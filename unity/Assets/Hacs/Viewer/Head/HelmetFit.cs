@@ -68,10 +68,11 @@ namespace Hacs.Viewer
         private const double Clearance = 0.17, SeatBand = 0.2, SeatEdge = 0.1, SeatCloth = 0.15;
         private const double NearFace = 0.3, VisorReach = 0.15, Under = 0.5, Closed = 0.3, Drop = 0.1, Rise = 0.35, Most = 1.35, Gap = 0.003, Slight = 0.002, Wall = 0.5, Crown = 0.6, Far = 0.4;
         // (a hat baked standing off the head and made to be pulled down on it: the Landsknecht's barett, whose band the page sets 0.65 head radii over the
-        // head's centre, 2 cm clear of the skull all round, with the web's hair volume under it; seated on the brow like any band hat it comes down 3.7 cm,
-        // past the 1 cm any other piece may drop)
+        // head's centre, 2 cm clear of the skull all round, with the web's hair volume under it. Its band is seated on the brow itself (PulledSeat), not
+        // 0.2 head radii above it as a band hat's, its crown over the skull and its brim down to the brow as the reference sheets' (aw-reference-images
+        // armour/sheets/landsknechts-1); the eyes' clearance still holds it: it comes down 5 cm, past the 1 cm any other piece may drop)
         private static readonly HashSet<string> Pulled = new HashSet<string> { "barett" };
-        private const double PulledDrop = 0.45;
+        private const double PulledDrop = 0.8, PulledSeat = 0.0;
         private const int Passes = 4;
         private const int ClothAround = 48, ClothUp = 24;
         private const double ClothReach = 0.6, ClothCentre = 0.1;
@@ -333,7 +334,7 @@ namespace Hacs.Viewer
             if (!column.Covers && column.Brim != null)
             {
                 Kinds.TryGetValue(g.Kind, out string type);
-                double seat = type == null ? double.NaN : Seat(type);
+                double seat = type == null ? double.NaN : Pulled.Contains(g.Kind) ? PulledSeat : Seat(type);
                 double clear = marks.Eye[1] + Clearance * r - column.Brim.Value;
                 double lift = Math.Max(0, clear);
                 if (!double.IsNaN(seat) && column.Band != null) lift = Math.Max(marks.Brow[1] + seat * r - column.Band.Value, clear);
