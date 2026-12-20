@@ -473,6 +473,18 @@ namespace Hacs.Menu.UI
         }
 
         // main.js askSide: before a battle card starts, Play red / Play blue / Just watch; the answer is the request's PlayAs (the side the player controls, or none).
+        // The side pick's buttons in the menu's own dress: dark ground, a thin gold rule, warm text.
+        private static void SideButtonLook(Button button)
+        {
+            button.style.backgroundColor = new Color(0.09f, 0.08f, 0.065f, 0.95f);
+            button.style.color = new Color(0.93f, 0.86f, 0.7f);
+            button.style.borderTopColor = button.style.borderBottomColor = button.style.borderLeftColor = button.style.borderRightColor = new Color(0.72f, 0.58f, 0.32f, 0.8f);
+            button.style.borderTopWidth = button.style.borderBottomWidth = button.style.borderLeftWidth = button.style.borderRightWidth = 1;
+            button.style.borderTopLeftRadius = button.style.borderTopRightRadius = button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = 2;
+            button.style.paddingTop = button.style.paddingBottom = 10;
+            button.style.paddingLeft = button.style.paddingRight = 18;
+        }
+
         private void AskSide(GameRequest request, Func<SideChoice, GameRequest> build = null, SideBrief[] briefs = null)
         {
             if (document == null) { StartGame(request); return; }
@@ -501,13 +513,16 @@ namespace Hacs.Menu.UI
                     StartGame(build != null ? build(picked) : SidePick.Apply(request, picked));
                 }) { name = "side-" + choice.ToString().ToLowerInvariant(), text = SideText(choice, briefs) };
                 button.style.fontSize = 18;
-                button.style.minWidth = 220;
+                button.style.minWidth = 260;
+                SideButtonLook(button);
                 button.style.marginTop = 6;
                 button.style.whiteSpace = WhiteSpace.Normal;
                 _overlay.Add(button);
             }
             var cancel = new Button(() => { _overlay?.RemoveFromHierarchy(); _overlay = null; }) { name = "side-cancel", text = SetupWords.Of(_strings, "back") };
             cancel.style.marginTop = 14;
+            SideButtonLook(cancel);
+            cancel.style.minWidth = 120;
             _overlay.Add(cancel);
             document.rootVisualElement.Add(_overlay);
         }

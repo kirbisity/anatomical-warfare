@@ -17,7 +17,7 @@ namespace Hacs.Menu.UI
         private readonly FloorView _floor;
         private readonly Label _note;
         private readonly Button[] _sides = new Button[3];
-        private readonly Button[] _plays = new Button[2];
+        private readonly Button[] _plays = new Button[3];
         private readonly VisualElement _units;
         private readonly Button _erase, _fight;
         private Button _general;

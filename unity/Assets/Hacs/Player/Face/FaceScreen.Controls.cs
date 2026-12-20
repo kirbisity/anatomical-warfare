@@ -320,9 +320,14 @@ namespace Hacs.Player.FaceMaker
                     dot.style.borderTopLeftRadius = dot.style.borderTopRightRadius = dot.style.borderBottomLeftRadius = dot.style.borderBottomRightRadius = 6;
                     dot.style.backgroundColor = ColorOf(choice.Swatch);
                     dot.style.marginRight = 6;
-                    chip.style.flexDirection = FlexDirection.Row;
-                    chip.style.alignItems = Align.Center;
-                    chip.Insert(0, dot);
+                    dot.style.position = Position.Absolute;
+                    dot.style.left = 8;
+                    dot.style.top = new StyleLength(new Length(50, LengthUnit.Percent));
+                    dot.style.marginTop = -6;
+                    chip.style.paddingLeft = 26;
+                    chip.style.flexShrink = 0;
+                    chip.style.whiteSpace = WhiteSpace.NoWrap;
+                    chip.Add(dot);
                 }
                 row.Add(chip);
             }

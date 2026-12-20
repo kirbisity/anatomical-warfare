@@ -156,6 +156,7 @@ MonoBehaviour:
   duelLayout: {fileID: 9197481963319205126, guid: d1e15c2a7b3f4a6e9c0d5b8f2a1e7c34, type: 3}
   warLayout: {fileID: 9197481963319205126, guid: 2e114b3eeb014e2ab339631a200980fc, type: 3}
   settingsLayout: {fileID: 9197481963319205126, guid: 7dec0efc13ec4de79262834766ee5dd0, type: 3}
+  sandboxLayout: {fileID: 9197481963319205126, guid: a4f686678c7645808ebaf8c868c91e7b, type: 3}
   uiStrings: {fileID: 4900000, guid: 741fcf0f2e0519e41a20642746751bce, type: 3}
   names: {fileID: 4900000, guid: 1fb4b7ec0e9595d49b4660f26a877f55, type: 3}
   catalog: {fileID: 4900000, guid: 2dbd956344ef3d24c9d7a86dddde1975, type: 3}
