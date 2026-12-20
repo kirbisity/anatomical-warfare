@@ -63,6 +63,11 @@ namespace Hacs.Viewer
         public double Crown, Edge, Front, Top;
         /// <summary>A rounded volume the cap is blown out to (front, back, up, side, lift), or null.</summary>
         public double[] Round;
+        /// <summary>
+        /// A shaved crown (hairmass.js cap.shaved): where the cap's hair begins (polar, rad from the crown) over the ears and behind; in front of the
+        /// ears it begins nowhere, the crown and brow bare. Null: the cap from the crown down.
+        /// </summary>
+        public double ShavedSide = double.NaN, ShavedBack = double.NaN;
         /// <summary>The hang (none: no hanging cards): the fringe's height (NaN: the face open), the sides' and the back's (NaN: none there), drape, flare.</summary>
         public bool Hang;
         public double Fringe = double.NaN, Sides = double.NaN, Back = double.NaN, Drape, Flare;
@@ -178,6 +183,8 @@ namespace Hacs.Viewer
             shapes["sakayaki"].Scalp = "pate";
             shapes["queue"].Scalp = "front";
             shapes["kegul"].Scalp = "band";
+            shapes["kegul"].ShavedSide = 1.3;
+            shapes["kegul"].ShavedBack = 1.25;
             shapes["fade"].Stubble = 0.45;
             shapes["twoBlock"].Stubble = 0.55;
             shapes["topKnotFade"].Stubble = 0.4;

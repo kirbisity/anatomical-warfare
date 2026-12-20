@@ -332,6 +332,20 @@ namespace Hacs.Viewer
             }
 
             /// <summary>Whether the cap's hair stands here (not cut to a fade's stubble, not under a hat's crown), 0 to 1.</summary>
+            /// <summary>
+            /// (hairmass.js hairShavedFrom) A shaved crown's cap: none above where its hair begins, `ShavedBack` behind, `ShavedSide` over the ears,
+            /// and in front of the ears nowhere (2.6 rad, past the hairline). <paramref name="u"/>: the atlas column, 0.5 the face's middle.
+            /// </summary>
+            private double ShavedMask(double polar, double u)
+            {
+                if (double.IsNaN(_shape.ShavedSide)) return 1;
+                double f = Math.Min(1, 2 * Math.Abs((((u % 1) + 1) % 1) - 0.5));
+                double from = f >= 0.5
+                    ? _shape.ShavedSide + (_shape.ShavedBack - _shape.ShavedSide) * Smooth(0.5, 1, f)
+                    : _shape.ShavedSide + (2.6 - _shape.ShavedSide) * (1 - Smooth(0.28, 0.5, f));
+                return Smooth(from - 0.04, from + 0.06, polar);
+            }
+
             private double CapMask(double polar)
             {
                 double m = 1;
@@ -411,7 +425,7 @@ namespace Hacs.Viewer
                     // (the painted scalp's cover, its density taken out: a fade's crop is the stubble under the cap; the cap's own mask)
                     double paint = HeadPaint.Cover(u, vv, _g.Scalp);
                     double density = Math.Max(0.05, _g.Scalp.Density);
-                    cover[v] = Math.Min(1, paint / density) * CapMask(HeadSurface.PolarOf(p));
+                    cover[v] = Math.Min(1, paint / density) * CapMask(HeadSurface.PolarOf(p)) * ShavedMask(HeadSurface.PolarOf(p), u);
                 }
                 float kind = _shape.Curly ? HairMesh.ShellCurly : HairMesh.ShellStraight;
                 // (a thick cap, curls, wants more layers to read as a volume)
