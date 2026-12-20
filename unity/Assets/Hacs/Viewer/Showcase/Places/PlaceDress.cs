@@ -166,8 +166,10 @@ namespace Hacs.Viewer.Showcase.Places
             Add(new PlaceDress { Key = "carrhae", Grass = 0x8a8452, Dry = 0xa89466, Soil = 0x9c8462, Rock = 0x7a6c5a, BladeLow = 0.06, BladeHigh = 0.22, DryShare = 0.85 });
             Add(new PlaceDress { Key = "catalaunian" });
             // Agincourt, 25 October 1415: fresh plough soaked by the night's rain (PLACE_ENV.agincourt's "dark wet earth over most of it"): the bare ground the wood's wet
-            // mud scan (Poly Haven mud_forest), its colour the place's own soil, in place of the field's dry earth
-            Add(new PlaceDress { Key = "agincourt", SoilMap = "mud_forest", SoilTile = 4f });
+            // mud scan (Poly Haven mud_forest), its colour the place's own soil, in place of the field's dry earth. The straw is last summer's stubble in what the
+            // plough missed: short stalks over the same mud, so the ground under the straw blades is the mud and the straw between (half of each, 0x5e5238), not the
+            // straw's own colour laid flat over the grass scan (a flat pale patch three times the mud's light; the blades stood on it are the stubble)
+            Add(new PlaceDress { Key = "agincourt", SoilMap = "mud_forest", SoilTile = 4f, Dry = 0x5e5238 });
             Add(new PlaceDress { Key = "cerignola" });
             Add(new PlaceDress { Key = "lastgate", HazeGain = 0.35f });
             return t;
