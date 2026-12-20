@@ -398,5 +398,30 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             ResolvedLook shiroyama = PlaceLookResolver.ResolveLevel("shiroyama");
             Assert.That(PlaceLookResolver.MarchShare(shiroyama.RootData, shiroyama.Data), Is.EqualTo(1), "a mist thinner than the wood's own: the wood's march as tuned");
         }
+
+        [Test]
+        public void UnderABattleCardsMistTheMenAreHazedAsThePageHazesThem()
+        {
+            // the page's FogExp2 for the men agrees with the haze at ENV.air.fogMatch: exp(-(d 40)^2) = exp(-extinction 40)
+            double v = 226, d = PlaceLookResolver.WebFog(v);
+            Assert.That(Math.Exp(-(d * 40) * (d * 40)), Is.EqualTo(Math.Exp(-Hacs.Viewer.Env.EnvConfig.Air.Koschmieder / v * 40)).Within(1e-12));
+            Assert.That(d, Is.GreaterThan(2 * PlaceLookResolver.AirFog(v)), "thicker near than the 2% at the visibility");
+            // a battle card's weather is brought, a place's own day is not
+            ResolvedLook wokou = PlaceLookResolver.ResolveLevel("wokou");
+            Assert.That(wokou.Brought, Is.True);
+            Assert.That(PlaceLookResolver.Resolve("canaltown").Brought, Is.False);
+            Assert.That(PlaceLookResolver.Resolve("meadow").Brought, Is.False);
+            // brought: never thinner than the page's; the place's own day: as its family moves it
+            double fog = PlaceLookResolver.FogFor(0.0019, wokou.Deltas.FogGain, 1, wokou.Data.Visibility, true);
+            Assert.That(fog, Is.EqualTo(PlaceLookResolver.WebFog(wokou.Data.Visibility)).Within(1e-12));
+            Assert.That(PlaceLookResolver.FogFor(0.0019, wokou.Deltas.FogGain, 1, wokou.Data.Visibility), Is.EqualTo(PlaceLookResolver.AirFog(wokou.Data.Visibility)).Within(1e-12));
+            Assert.That(PlaceLookResolver.FogFor(0.05, 1, 1, wokou.Data.Visibility, true), Is.EqualTo(0.05), "a family's thicker fog kept");
+            // hazed as the page: a battle card's mist thicker than its family's root's; not the places under their own day, nor a mist thinner than the wood's own
+            Assert.That(PlaceLookResolver.HazedAsThePage(wokou), Is.True);
+            Assert.That(PlaceLookResolver.HazedAsThePage(PlaceLookResolver.ResolveLevel("nanjing")), Is.True);
+            Assert.That(PlaceLookResolver.HazedAsThePage(PlaceLookResolver.ResolveLevel("sekigahara")), Is.False);
+            Assert.That(PlaceLookResolver.HazedAsThePage(PlaceLookResolver.Resolve("meadow")), Is.False);
+            Assert.That(PlaceLookResolver.HazedAsThePage(PlaceLookResolver.Resolve("sengoku")), Is.False);
+        }
     }
 }

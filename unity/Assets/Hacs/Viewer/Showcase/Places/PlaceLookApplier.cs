@@ -236,7 +236,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (12-20: under a closed sky (a wet gloom or a full cover: PlaceData.Lid) a staged place's air is the cloud's grey, not its family's sunlit one; the director
             // clears the view to this colour there (ShowcaseDirector.UnderLid), so it is the sky as well. The open air's own dome and haze draw it there: not moved)
             if (r.Data.Source != PlaceSource.OpenAir && r.Data.Lid > 0) spec.FogColour = Overcast(spec.FogColour, (float)r.Data.Lid);
-            spec.FogDensity = (float)PlaceLookResolver.FogFor(spec.FogDensity, d.FogGain, hazeFollow, r.Data.Visibility);
+            spec.FogDensity = (float)PlaceLookResolver.FogFor(spec.FogDensity, d.FogGain, hazeFollow, r.Data.Visibility, PlaceLookResolver.HazedAsThePage(r));
         }
 
         /// <summary>How far a closed sky takes a staged place's air to the cloud's grey (at a full lid).</summary>
@@ -350,6 +350,18 @@ namespace Hacs.Viewer.Showcase.Places
             ResolvedLook r = Resolve(place);
             if (look != r.RootLook || r.IsRoot) return 1f;
             return (float)PlaceLookResolver.MarchShare(r.RootData, r.Data);
+        }
+
+        /// <summary>
+        /// Whether the renderer's fog is on for <paramref name="look"/> at <paramref name="place"/> (ShowcaseDirector: RenderSettings.fog): only where the men are hazed as the
+        /// page hazes them (<see cref="PlaceLookResolver.HazedAsThePage"/>). (12-20: the player's builds stripped every fog variant, the scenes having fog off, so the men's
+        /// fog the families' numbers name was never drawn there and every look was judged without it; it stays off where it was tuned off)
+        /// </summary>
+        public static bool MensFog(int look, string place)
+        {
+            if (_bypass || string.IsNullOrEmpty(place)) return false;
+            ResolvedLook r = Resolve(place);
+            return look == r.RootLook && PlaceLookResolver.HazedAsThePage(r);
         }
 
         /// <summary>The post's numbers a look has at a place (its family's, for the family's look: the director's one stack), or null (the look's own profile, as before).</summary>

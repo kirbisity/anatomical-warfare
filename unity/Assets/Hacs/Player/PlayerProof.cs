@@ -519,7 +519,17 @@ namespace Hacs.Player
         private IEnumerator Shot(string name)
         {
             // (the frame's exposure and light beside each still: a blown or dark still says which part did it)
-            if (Object.FindAnyObjectByType<ShowcaseDirector>() is ShowcaseDirector lit) Line(name + " " + lit.LookReport());
+            if (Object.FindAnyObjectByType<ShowcaseDirector>() is ShowcaseDirector lit)
+            {
+                Line(name + " " + lit.LookReport());
+                // (the camera's pose, to shoot the web's page from the same eye: same distance, same haze)
+                Camera eye = lit.Viewer != null ? lit.Viewer.ViewCamera : null;
+                if (eye != null)
+                {
+                    Vector3 p = eye.transform.position, f = eye.transform.forward;
+                    Line(string.Format(CultureInfo.InvariantCulture, "{0} camera at {1:F2} {2:F2} {3:F2} looking {4:F4} {5:F4} {6:F4} fov {7:F1}", name, p.x, p.y, p.z, f.x, f.y, f.z, eye.fieldOfView));
+                }
+            }
             // (batch mode, as under the live bridge: end-of-frame never comes, so the cameras are rendered into a texture; the UI overlay is not in it)
             if (Application.isBatchMode)
             {

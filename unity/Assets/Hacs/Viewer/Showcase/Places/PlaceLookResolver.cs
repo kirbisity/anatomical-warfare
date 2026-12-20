@@ -209,6 +209,11 @@ namespace Hacs.Viewer.Showcase.Places
         public PlaceCaps Caps;
         /// <summary>The preset of the one weather the place is drawn under (a custom battle's pick, a mode's town weather), or null: its own weather or the level's.</summary>
         public WeatherPreset Preset;
+        /// <summary>
+        /// The weather is the page's, brought to the place: a battle card's (ResolveLevel) or a custom battle's pick (ResolvePreset), not the place's own day that its family's
+        /// look was tuned under. What the open air does not draw itself (the men, a staged place's houses) is hazed there as the page hazes it (<see cref="PlaceLookResolver.WebFog"/>).
+        /// </summary>
+        public bool Brought;
     }
 
     public static class PlaceLookResolver
@@ -252,7 +257,10 @@ namespace Hacs.Viewer.Showcase.Places
         public static ResolvedLook ResolveLevel(string level, PlaceTier tier = PlaceTier.Pc, PlaceTableData table = null)
         {
             LevelEntry e = PlaceLevels.Level(level);
-            return e == null ? null : Resolve(e.Scene, tier, e.Weather, table, level);
+            if (e == null) return null;
+            ResolvedLook r = Resolve(e.Scene, tier, e.Weather, table, level);
+            r.Brought = e.Weather != null;
+            return r;
         }
 
         /// <summary>A mode's place (the Last Gate, Dunnottar, the Last Night) under its weather: a town kit's weather is its preset (the Last Night's, PY_NIGHT). Null for an unknown mode.</summary>
@@ -265,7 +273,12 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>A place under a preset of the one weather (a custom battle's pick, WeatherPresets.For); null: under its own weather.</summary>
-        public static ResolvedLook ResolvePreset(string key, WeatherPreset preset, PlaceTier tier = PlaceTier.Pc, PlaceTableData table = null) => Resolve(key, tier, null, table, null, preset);
+        public static ResolvedLook ResolvePreset(string key, WeatherPreset preset, PlaceTier tier = PlaceTier.Pc, PlaceTableData table = null)
+        {
+            ResolvedLook r = Resolve(key, tier, null, table, null, preset);
+            r.Brought = preset != null;
+            return r;
+        }
 
         /// <summary>The open air's place for a key (PLACE_ENV, or a town kit's once it has described itself), or null.</summary>
         public static EnvPlace OpenPlace(string key) => EnvPlaces.Place(key) ?? PlaceLevels.TownPlace(key);
@@ -500,11 +513,28 @@ namespace Hacs.Viewer.Showcase.Places
         /// own air (<see cref="AirFog"/>). A look whose fog is many times its clear air's (the field's: 17 times its 18 km) does not carry that many times into a thick
         /// one (the canal town's mist of 380 m, where it hid all past 30 m); a look whose fog is under its air's (the wood's) moves by the ratio alone.
         /// </summary>
-        public static double FogFor(double rootFog, double fogGain, double follow, double placeVisibility)
+        public static double FogFor(double rootFog, double fogGain, double follow, double placeVisibility, bool brought = false)
         {
             double moved = rootFog * Math.Pow(fogGain, follow);
-            return Math.Min(moved, Math.Max(rootFog, AirFog(placeVisibility)));
+            double fog = Math.Min(moved, Math.Max(rootFog, AirFog(placeVisibility)));
+            // (12-20: under a weather the page brought (a battle card's mist) no thinner than the page's own: at the 2% of the visibility the men stood crisp out of
+            // a mist that had half hidden the ground behind them, and a staged place (the canal town, whose houses the page hazes as its land) showed no mist at all)
+            return brought ? Math.Max(fog, WebFog(placeVisibility)) : fog;
         }
+
+        /// <summary>
+        /// Whether what the open air does not draw (the men, a staged place's houses) is hazed at the page's density (<see cref="WebFog"/>): under a weather the page brought
+        /// (<see cref="ResolvedLook.Brought"/>) in the open air, whose haze is thicker than the family's root's (as <see cref="MarchShare"/>: a mist thinner than the wood's
+        /// own keeps the wood's look as tuned). A place under its own day, and the roots, as they were.
+        /// </summary>
+        public static bool HazedAsThePage(ResolvedLook r) => r != null && r.Brought && r.Data != null && r.Data.Open && r.DeltasFromData && r.Deltas.FogGain > 1;
+
+        /// <summary>
+        /// The page's density for what its open air does not draw (env/index.js :402 and :928, the renderer's FogExp2 over the men and props): Unity's exponential-squared
+        /// fog that agrees with the haze (Koschmieder over <paramref name="visibility"/>, per m) at ENV.air.fogMatch, 40 m, about the far side of a floor: sqrt(extinction / 40).
+        /// A 226 m mist (Wokou's): 0.0208, 2% left at 95 m, where AirFog leaves it at 226.
+        /// </summary>
+        public static double WebFog(double visibility) => visibility > 0 ? Math.Sqrt(Hacs.Viewer.Env.EnvConfig.Air.Koschmieder / visibility / Hacs.Viewer.Env.EnvConfig.Air.FogMatch) : 0;
 
         /// <summary>
         /// The light a root's canopy lets through on the mean (its share open, <paramref name="lit"/>, at full; the rest at <paramref name="shade"/>): the family's sun and

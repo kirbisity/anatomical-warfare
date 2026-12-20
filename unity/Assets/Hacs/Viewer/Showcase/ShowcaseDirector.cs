@@ -757,7 +757,9 @@ namespace Hacs.Viewer.Showcase
             // F3: the look's three colours until the fight's probe has given its own: ApplyAmbient)
             _ambientHave = false;
             ApplyAmbient();
-            RenderSettings.fog = true;
+            // (12-20: the men's fog only where they are hazed as the page hazes them, a battle card's mist (PlaceLookApplier.MensFog); the player's builds had stripped it
+            // everywhere until the scene kept the exponential-squared variants, so every place under its own day was tuned without it)
+            RenderSettings.fog = Places.PlaceLookApplier.MensFog(_look, Shown);
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = l.FogColour;
             RenderSettings.fogDensity = l.FogDensity;
@@ -1164,11 +1166,11 @@ namespace Hacs.Viewer.Showcase
             var stack = VolumeManager.instance.stack;
             var adjust = stack?.GetComponent<ColorAdjustments>();
             var tone = stack?.GetComponent<Tonemapping>();
-            return string.Format(ci, "look: place {0}, family {1} (root {2}), look {3}, stage {4}, open air {5}; exposure base {6:F2} + meter {7:F2} + key {8:F2} (level light {9:F3} against the root's {10:F3}); in force {11:F2}, tone {12}, contrast {13:F1}, saturation {14:F1}; sun {15:F2} x luma {16:F3} at {17:F1} deg, fill up {18} down {23} sunward {24}, view clear {25}, ambient {19}, fog {20:F4}, deltas ev {21:F2} sun gain {22:F3}",
+            return string.Format(ci, "look: place {0}, family {1} (root {2}), look {3}, stage {4}, open air {5}; exposure base {6:F2} + meter {7:F2} + key {8:F2} (level light {9:F3} against the root's {10:F3}); in force {11:F2}, tone {12}, contrast {13:F1}, saturation {14:F1}; sun {15:F2} x luma {16:F3} at {17:F1} deg, fill up {18} down {23} sunward {24}, view clear {25}, ambient {19}, fog {26}{20:F4}, deltas ev {21:F2} sun gain {22:F3}",
                 Shown ?? "-", r?.Family ?? "-", r?.IsRoot, _look, _stage != null ? _stage.Key : "-", OpenAir, _exposureBase, _meter, _key, LevelLight, r != null ? Places.PlaceLookApplier.Family(r.Family).RootLight : 0f,
                 adjust != null ? adjust.postExposure.value : float.NaN, tone != null ? tone.mode.value.ToString() : "-", adjust != null ? adjust.contrast.value : float.NaN, adjust != null ? adjust.saturation.value : float.NaN,
                 sun != null ? sun.intensity : 0f, sun != null ? Luma(sun.color) : 0f, sun != null ? Elevation(sun) : 0f, AmbientSeen.up, RenderSettings.ambientMode + " " + RenderSettings.ambientIntensity.ToString("F2", ci), RenderSettings.fogDensity,
-                r != null && r.DeltasFromData ? r.Deltas.Ev : 0, r != null && r.DeltasFromData ? r.Deltas.SunGain : 1, AmbientSeen.down, AmbientSeen.sunward, viewer != null && viewer.ViewCamera != null ? viewer.ViewCamera.clearFlags + " " + viewer.ViewCamera.backgroundColor : "-");
+                r != null && r.DeltasFromData ? r.Deltas.Ev : 0, r != null && r.DeltasFromData ? r.Deltas.SunGain : 1, AmbientSeen.down, AmbientSeen.sunward, viewer != null && viewer.ViewCamera != null ? viewer.ViewCamera.clearFlags + " " + viewer.ViewCamera.backgroundColor : "-", RenderSettings.fog ? "on " + RenderSettings.fogMode + " " : "off ");
         }
 
         private static float Luma(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
