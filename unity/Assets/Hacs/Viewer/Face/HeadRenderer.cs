@@ -426,8 +426,8 @@ namespace Hacs.Viewer
             float[] hair = { drawnHair.r, drawnHair.g, drawnHair.b };
             block.SetColor(ColourId, new Color(skin[0] / neutral, skin[1] / neutral, skin[2] / neutral, 1f));
             // (round 16: the skin the body's neck is painted in, which the skirt turns to where it meets it; made linear by Unity, as the body's is)
-            // (the body's own skin, not a made face's toned one: the body is drawn in the cast's)
-            block.SetColor("_HeadSkin", new Color(tone.r / 255f, tone.g / 255f, tone.b / 255f, 1f));
+            // (a made face's toned skin: the skirt and neck follow the tone slider as the face does; the photo cast's own tone was a seam at the neck)
+            block.SetColor("_HeadSkin", new Color(Mathf.Min(1f, skin[0]), Mathf.Min(1f, skin[1]), Mathf.Min(1f, skin[2]), 1f));
             // (D61: _Color is a SetColor, made linear by Unity; the hair's tints over it and the neutral they are drawn at are made linear here)
             // (the shader paints hair at tint x _Neutral x _Color: each tint made so that comes to the hair's linear value)
             float Lin(float over, float s) => LookColor.Over(over * Mathf.Max(0.05f, s), s / neutral) / LookColor.ToLinear(neutral);

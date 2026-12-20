@@ -41,7 +41,8 @@ namespace Hacs.Player.FaceMaker
             FaceSculpt smokey = FaceSculpt.Default("westAfrican", "female");
             smokey.Makeup = smokey.Makeup.WithLook("smokeyEye").WithStrength(1);
             list.Add(("7-smokey-deep-skin", CustomFace.FromSculpt(smokey), "neutral"));
-            FaceSculpt surface = FaceSculpt.Default("northEuropean", "male").With("skinTone", 60).With("roughness", 50).With("luster", 230).With("normalStrength", 230).With("age", 235);
+            // (a dark tone: the slider darkens upward, skin.js surfaceValues 2^(-1.5 x offset); 60 had drawn him pale)
+            FaceSculpt surface = FaceSculpt.Default("northEuropean", "male").With("skinTone", 200).With("roughness", 50).With("luster", 230).With("normalStrength", 230).With("age", 235);
             list.Add(("8-surface-tone-gloss-age", CustomFace.FromSculpt(surface), "neutral"));
             return list;
         }

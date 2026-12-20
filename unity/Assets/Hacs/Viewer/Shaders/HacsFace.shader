@@ -329,7 +329,9 @@ Shader "Hacs/Face"
             float mole = step(faceHash(floor(moleCell) + _Seed * 3.3), _Moles) * sstep(0.2, 0.1, length(frac(moleCell) - 0.5));
             texel.rgb *= 1.0 - float3(0.45, 0.5, 0.5) * mole * area.a;
             // (lane 2: age lines deeper than the page's 0.1 and 0.2, which left a man of 75 with a 30-year-old's skin)
-            texel.rgb *= 1.0 - area.b * _Wrinkles * 0.2;
+            // (face polish: each line broken along its length, deeper here and fainter there, so the map's four even bars read as fine lines, not ridges)
+            float ageBreak = lerp(0.3, 1.0, faceNoise(float2(uv.x * 90.0, uv.y * 14.0 + _Seed * 2.3)));
+            texel.rgb *= 1.0 - area.b * _Wrinkles * 0.2 * ageBreak;
             // (lane 2) Age: mottled skin and brown spots on the forehead, temples and cheeks; the nasolabial fold; the brows greying; the lips thinning.
             float faceSkin = sstep(0.3, 0.2, du) * sstep(0.17, 0.24, row) * sstep(0.95, 0.85, row);
             float mottle = faceNoise(uv * float2(120.0, 60.0) + _Seed) - 0.5;
@@ -620,7 +622,6 @@ Shader "Hacs/Face"
             // The relief: the head model's, the face's own fine relief, age lines and pores over it; flat over an open eye, a shut lid and the mouth's inside.
             float3 mapN = tex2D(_Relief, uv).xyz * 2.0 - 1.0;
             mapN.xy += (tex2D(_Fine, uv).xy * 2.0 - 1.0) * _FineGain;
-            mapN.xy += (tex2D(_Wrinkle, uv).xy * 2.0 - 1.0) * _Wrinkles * 0.45;
             mapN.xy += (tex2D(_Pores, uv * float2(40.0, 20.0)).xy * 2.0 - 1.0) * 0.5 * area.a;
             // (lane 2: the fold's crease, the cheek above it standing over it)
             mapN.x += sign(uv.x - 0.5) * foldAt * foldDeep * 0.5 * sign(foldLine);
@@ -629,6 +630,9 @@ Shader "Hacs/Face"
             mapN.xy = lerp(mapN.xy, tex2D(_Relief, uv).xy * 2.0 - 1.0, saturate(-_NormalBlend));
             mapN.xy += (tex2D(_Fine, uv).xy * 2.0 - 1.0) * _FineGain * saturate(_NormalBlend);
             mapN.xy *= _NormalStrength;
+            // (face polish: the age lines after the relief's strength, which flattens them but never deepens them: at 0.45 and the strength slider's
+            // up to 4x a made face of 75 had the map's four forehead bars carved as ridges; the page's 0.2, a little more for a crowd's old men)
+            mapN.xy += (tex2D(_Wrinkle, uv).xy * 2.0 - 1.0) * _Wrinkles * 0.28 * ageBreak * min(_NormalStrength, 1.0);
             mapN = lerp(mapN, float3(0, 0, 1), max(max(faceEyeOpen, lidDown), mouthIn));
             mapN.x += (faceNoise(float2(uv.x * 900.0, (1.0 - uv.y) * 45.0 + _HairSeed)) - 0.5) * 1.2 * scalp;
             o.Normal = normalize(mapN);

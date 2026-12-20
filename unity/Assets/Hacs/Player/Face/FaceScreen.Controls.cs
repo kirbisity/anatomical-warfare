@@ -351,17 +351,41 @@ namespace Hacs.Player.FaceMaker
         private Texture2D ThumbOf(int index)
         {
             if (_thumbs.TryGetValue(index, out Texture2D made)) return made;
+            // (face polish: the data's thumbnail is the face's texture map at 16-odd pixels, flattened about the neutral grey: a blank tile with two dots. The
+            // face is drawn instead from its albedo map's face, which the photo is laid on front-on, times the face's skin as the head's paint takes it)
             Hacs.Viewer.FaceData data = _preview.Data;
-            int w = data.ThumbWidth, h = data.ThumbHeight;
-            byte[] raw = data.Thumbs[index];
-            if (raw == null || raw.Length < w * h * 3) return _thumbs[index] = null;
-            // (the file's rows run top down; a texture's run bottom up)
-            var flipped = new byte[raw.Length];
-            for (int y = 0; y < h; y++) Buffer.BlockCopy(raw, (h - 1 - y) * w * 3, flipped, y * w * 3, w * 3);
-            var texture = new Texture2D(w, h, TextureFormat.RGB24, false) { filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
-            texture.LoadRawTextureData(flipped);
+            var albedo = Resources.Load<Texture2D>("Faces/" + _faceIds[index] + "-albedo");
+            if (albedo == null) return _thumbs[index] = null;
+            const int size = 96;
+            RenderTexture target = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            // (the face's square on the map: u 0.345..0.655, v 0.13..0.75 from the foot, eyes to chin)
+            Graphics.Blit(albedo, target, new Vector2(0.31f, 0.62f), new Vector2(0.345f, 0.13f));
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+            RenderTexture was = RenderTexture.active;
+            RenderTexture.active = target;
+            texture.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+            RenderTexture.active = was;
+            RenderTexture.ReleaseTemporary(target);
+            Color skin = SkinOf(_faceIds[index]);
+            float neutral = (float)Math.Max(0.05, data.Neutral);
+            Color32[] pixels = texture.GetPixels32();
+            for (int k = 0; k < pixels.Length; k++)
+            {
+                Color32 c = pixels[k];
+                pixels[k] = new Color32(Scale(c.r, skin.r / neutral), Scale(c.g, skin.g / neutral), Scale(c.b, skin.b / neutral), 255);
+            }
+            texture.SetPixels32(pixels);
             texture.Apply();
             return _thumbs[index] = texture;
+        }
+
+        private static byte Scale(byte value, float by) => (byte)Mathf.Clamp(Mathf.RoundToInt(value * by), 0, 255);
+
+        // The skin the manifest gives a photo face (sRGB), a middling skin where it gives none.
+        private Color SkinOf(string id)
+        {
+            string hex = _preview.Manifest?.Of(id)?.Skin;
+            return hex != null && ColorUtility.TryParseHtmlString(hex.StartsWith("#") ? hex : "#" + hex, out Color c) ? c : new Color(0.78f, 0.6f, 0.48f);
         }
 
         // A set's name as a person reads it: "westAfrican" -> "West African".
