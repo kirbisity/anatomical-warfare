@@ -103,6 +103,29 @@ namespace Hacs.Viewer.Env
             };
         }
 
+        /// <summary>The wetness times the gloom from which a wet sky starts to close, and the span over which it closes fully (see <see cref="LidOf"/>).</summary>
+        public const double WetLidFrom = 0.12, WetLidSpan = 0.15;
+
+        /// <summary>
+        /// How closed the sky is (0 open, 1 a grey lid): air.js's (cover - 0.7) / 0.3, or a wet and gloomy weather's, whichever is more. A weather that wets the
+        /// ground under a gloom (showers, the canal town's mist and rain) is a grey sky, whatever its cloud cover: the source's cover for them (0.42 to 0.66) left the
+        /// clear blue between the clouds, so a rain fell from a blue sky. A dry weather (wet 0) or a bright wet one (the open air's mist, gloom 0) is as the source has it.
+        /// </summary>
+        public static double LidOf(double cover, EnvWeather weather) => Math.Min(1, Math.Max(0, Math.Max((cover - 0.7) / 0.3, WetLid(weather))));
+
+        /// <summary>The wet gloom's own lid (0..1): wetness times gloom past <see cref="WetLidFrom"/>.</summary>
+        public static double WetLid(EnvWeather weather) => Math.Min(1, Math.Max(0, (weather.Wet * weather.Gloom - WetLidFrom) / WetLidSpan));
+
+        /// <summary>The share of the sun a wet lid takes away: under it the sun is a pale disc through the cloud, the light the lid's grey fill (the source's 0.85-0.9 sun lit a rain as a clear day).</summary>
+        public const double WetVeil = 0.75;
+
+        /// <summary>
+        /// The sun's share through the weather: its own, veiled by the wet lid past the cloud cover's own (<see cref="WetVeil"/>). A dry weather, and a closed one
+        /// whose low sun the source gives already (overcast, rain), are as the source has them.
+        /// </summary>
+        public static double SunThrough(double cover, EnvWeather weather) =>
+            weather.Sun * (1 - WetVeil * Math.Max(0, WetLid(weather) - Math.Min(1, Math.Max(0, (cover - 0.7) / 0.3))));
+
         /// <summary>Everything the light needs, from a place's description and the weather on it (air.js envAirState).</summary>
         public static EnvAirState State(EnvPlace place, EnvWeather weather)
         {
@@ -116,11 +139,11 @@ namespace Hacs.Viewer.Env
             {
                 Sun = sun,
                 SunMass = AirMass(sun[1]),
-                SunShare = weather.Sun,
+                SunShare = SunThrough(cover, weather),
                 HazeDepth = EnvConfig.Air.Koschmieder / visibility * hazeHeight,
                 Cover = cover,
                 Gloom = weather.Gloom,
-                Lid = Math.Min(1, Math.Max(0, (cover - 0.7) / 0.3)),
+                Lid = LidOf(cover, weather),
                 HazeHeight = hazeHeight,
                 Visibility = visibility,
                 Tint = weather.Tint,
@@ -139,7 +162,7 @@ namespace Hacs.Viewer.Env
             double wide = 1 - EnvConfig.Air.HazeForward * EnvConfig.Air.HazeForward;
             air.SunColour = new double[3];
             for (int c = 0; c < 3; c++)
-                air.SunColour[c] = EnvConfig.Air.SunGain * weather.Sun * (weather.Beam != null ? weather.Beam[c] : 1)
+                air.SunColour[c] = EnvConfig.Air.SunGain * air.SunShare * (weather.Beam != null ? weather.Beam[c] : 1)
                     * JsMath.Pow(EnvConfig.Air.SunPower * JsMath.Exp(-(EnvConfig.Air.RayleighDepth[c] + air.HazeDepth * wide) * air.SunMass), 1 / 2.2);
             air.Strewn = 1 - JsMath.Exp(-air.HazeDepth * wide * air.SunMass);
             air.Extinction = EnvConfig.Air.Koschmieder / air.Visibility;
@@ -209,7 +232,7 @@ namespace Hacs.Viewer.Env
             for (int c = 0; c < 3; c++) air.Bounce[c] = thrown * (air.SkyLight[c] + air.SunColour[c] * sun[1]) * (1 + (cast[c] - 1) * (1 - weather.Snow));
             air.CloudLit = new double[3];
             for (int c = 0; c < 3; c++)
-                air.CloudLit[c] = Math.Min(EnvConfig.Air.CloudMost, 0.72 * air.SunColour[c] / Math.Max(0.05, weather.Sun) * Math.Max(weather.Sun, 0.45) + 0.42 * air.SkyLight[c]);
+                air.CloudLit[c] = Math.Min(EnvConfig.Air.CloudMost, 0.72 * air.SunColour[c] / Math.Max(0.05, air.SunShare) * Math.Max(air.SunShare, 0.45) + 0.42 * air.SkyLight[c]);
             double skyMean = (air.SkyLight[0] + air.SkyLight[1] + air.SkyLight[2]) / 3;
             air.CloudDark = new double[3];
             for (int c = 0; c < 3; c++) air.CloudDark[c] = (0.55 * skyMean + 0.45 * air.SkyLight[c]) * EnvConfig.Air.CloudBase * (1.15 - 0.8 * weather.Gloom);

@@ -142,5 +142,31 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(d.Visibility, Is.EqualTo(storm.Weather.Visibility.Value));
             Assert.That(d.Wet, Is.EqualTo(PlaceLevels.StageLook(PlaceLevels.DefaultStageLook).Wet));
         }
+
+        /// <summary>
+        /// A wet gloom closes the sky (EnvAir.LidOf): the canal town's damp and rain (cover 0.42 and 0.6 in the source, the clear blue between their clouds) are
+        /// under a grey lid, their sun veiled; its dry day, the clear and the mist (wet but bright), and the overcast and rain whose cover closes them already,
+        /// are as the source has them.
+        /// </summary>
+        [Test]
+        public void AWetGloomClosesTheSkyAndADryOrClosedOneIsAsTheSourceHasIt()
+        {
+            foreach (string key in new[] { "damp", "rain" })
+            {
+                EnvWeather w = WeatherPresets.For("canaltown", key).Weather;
+                Assert.That(EnvAir.LidOf(w.Cover.Value, w), Is.EqualTo(1).Within(1e-9), key + ": a grey lid");
+                Assert.That(EnvAir.SunThrough(w.Cover.Value, w), Is.LessThan(0.5 * w.Sun), key + ": the sun veiled");
+            }
+            EnvWeather dry = WeatherPresets.For("canaltown", "dry").Weather;
+            Assert.That(EnvAir.LidOf(dry.Cover.Value, dry), Is.EqualTo(0), "dry: the source's broken sky");
+            Assert.That(EnvAir.SunThrough(dry.Cover.Value, dry), Is.EqualTo(dry.Sun));
+            foreach (string name in new[] { "clear", "mist", "cloudy", "overcast", "rain" })
+            {
+                EnvWeather w = EnvLookup.Weather(name);
+                double cover = w.Cover ?? 0;
+                Assert.That(EnvAir.LidOf(cover, w), Is.EqualTo(Math.Min(1, Math.Max(0, (cover - 0.7) / 0.3))).Within(1e-12), name + ": the cover's lid");
+                Assert.That(EnvAir.SunThrough(cover, w), Is.EqualTo(w.Sun), name + ": the sun as the source has it");
+            }
+        }
     }
 }

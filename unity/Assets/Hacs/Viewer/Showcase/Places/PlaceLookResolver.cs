@@ -145,6 +145,8 @@ namespace Hacs.Viewer.Showcase.Places
         public double MeterStops;
         public double Ev, Contrast, Saturation, White, Warmth, Split, Bloom;
         public double Cover, Wet, Snow;
+        /// <summary>How closed the sky is (EnvAir.LidOf: the cloud cover's lid, or a wet and gloomy weather's), 0 to 1; 0 outside the open air.</summary>
+        public double Lid;
         public string FallKind;
         public double? FallShare;
         public bool Night;
@@ -303,6 +305,7 @@ namespace Hacs.Viewer.Showcase.Places
             d.Night = p.Night;
             Grade(d, w);
             d.Cover = w.Cover ?? d.Cover;
+            d.Lid = EnvAir.LidOf(d.Cover, w);
             d.Wet = w.Wet;
             d.Snow = w.Snow;
             d.FallKind = w.FallKind;
@@ -345,6 +348,7 @@ namespace Hacs.Viewer.Showcase.Places
                 d.Night = day.Night != null;
                 Grade(d, weather);
                 d.Cover = weather.Cover ?? day.CloudCover;
+                d.Lid = state.Lid;
                 d.Wet = weather.Wet;
                 d.Snow = weather.Snow;
                 d.FallKind = weather.FallKind;

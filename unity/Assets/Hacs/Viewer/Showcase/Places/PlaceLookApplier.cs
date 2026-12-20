@@ -206,7 +206,20 @@ namespace Hacs.Viewer.Showcase.Places
             // (round 6: and no magenta in it: where red and blue both stand over green (a high sun's fog under the grade's tint, the ridges mauve) green is lifted to
             // their mean, its lightness kept. A low sun's orange fog (green over the mean of red and blue) is as it was)
             spec.FogColour = NoMagenta(spec.FogColour);
+            // (12-20: under a closed sky (a wet gloom or a full cover: PlaceData.Lid) a staged place's air is the cloud's grey, not its family's sunlit one; the director
+            // clears the view to this colour there (ShowcaseDirector.UnderLid), so it is the sky as well. The open air's own dome and haze draw it there: not moved)
+            if (r.Data.Source != PlaceSource.OpenAir && r.Data.Lid > 0) spec.FogColour = Overcast(spec.FogColour, (float)r.Data.Lid);
             spec.FogDensity = (float)PlaceLookResolver.FogFor(spec.FogDensity, d.FogGain, hazeFollow, r.Data.Visibility);
+        }
+
+        /// <summary>How far a closed sky takes a staged place's air to the cloud's grey (at a full lid).</summary>
+        public const float OvercastGrey = 0.75f;
+
+        /// <summary>The air's colour under a lid of <paramref name="lid"/> (0..1): toward a cool grey of its own lightness, <see cref="OvercastGrey"/> of the way at a full lid.</summary>
+        public static Color Overcast(Color c, float lid)
+        {
+            float y = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+            return Color.Lerp(c, new Color(y * 0.97f, y, y * 1.04f, c.a), OvercastGrey * Mathf.Clamp01(lid));
         }
 
         /// <summary>A colour with its green lifted to the mean of its red and blue where it is under it (no magenta cast), its lightness kept.</summary>

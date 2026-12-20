@@ -975,16 +975,17 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The probe's far plane past the open air's sky dome (EnvRig: a sphere of this radius round the view camera, drawn first and under all else).</summary>
         public const float DomeReach = 1000f;
 
-        /// <summary>The cloud cover from which the sky is closed (the open air's lid, EnvAir.State: (cover - 0.7) / 0.3, past half): overcast, rain, snow.</summary>
-        public const double LidCover = 0.85;
+        /// <summary>The open air's lid (EnvAir.LidOf) from which the sky is closed: past half, a cloud cover of 0.85 (overcast, rain, snow) or a wet gloom (showers, the canal town's mist and rain).</summary>
+        public const double LidFrom = 0.5;
 
         /// <summary>
-        /// The open air under a closed sky (the place's weather's cover at <see cref="LidCover"/> or more). The family's sky is its root's clear day (the field's golden
+        /// A place under a closed sky (the place's weather's lid at <see cref="LidFrom"/> or more: its cloud cover, or a wet gloom). The family's sky is its root's clear day (the field's golden
         /// hour, the procedural sky's blue): under a lid of cloud it is not the sky. There the rig's dome is (EnvRig: the place's day under its weather, its clouds and
-        /// its grey lid): the view does not draw the family's skybox over it, and the probe takes its light from it (<see cref="SkyOfProbe"/>). A clear or broken sky
-        /// keeps the family's.
+        /// its grey lid): the view does not draw the family's skybox over it, and the probe takes its light from it (<see cref="SkyOfProbe"/>). A staged place (no dome:
+        /// the canal town's rain) is cleared to its air's colour, greyed under the lid (PlaceLookApplier.Overcast), so its sky is the cloud's grey and its fill too.
+        /// A clear or broken sky keeps the family's.
         /// </summary>
-        public bool UnderLid => OpenAir && Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Cover ?? 0) >= LidCover;
+        public bool UnderLid => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Lid ?? 0) >= LidFrom;
 
         /// <summary>
         /// The probe sees the sky the view sees. Under a closed sky that is the rig's dome (<see cref="UnderLid"/>): the probe's far plane (600 m) cut the dome (1000 m)

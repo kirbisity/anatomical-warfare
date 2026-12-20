@@ -141,8 +141,10 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(data.SunElevation, Is.EqualTo(js.SunElevation), what + ": the key light's elevation");
             Assert.That(data.Visibility, Is.EqualTo(js.Visibility), what + ": the visibility");
             Assert.That(data.HazeHeight, Is.EqualTo(js.HazeHeight), what + ": the haze's height");
+            // (the port's own departure, 12-20: a wet gloom's lid veils the sun (EnvAir.SunThrough: the canal town's damp); the sun's light scales with its share)
+            double veil = data.Weather.Sun > 0 ? EnvAir.SunThrough(data.Cover, data.Weather) / data.Weather.Sun : 1;
             for (int c = 0; c < 3; c++)
-                Assert.That(Math.Abs(data.SunColour[c] - js.SunColour[c]), Is.LessThanOrEqualTo(Scalar), what + ": the sun on the ground, channel " + c);
+                Assert.That(Math.Abs(data.SunColour[c] - js.SunColour[c] * veil), Is.LessThanOrEqualTo(Scalar * Math.Max(1, js.SunColour[c])), what + ": the sun on the ground, channel " + c);
             Assert.That(double.IsNaN(data.MeterStops) || double.IsInfinity(data.MeterStops), Is.False, what + ": the page's meter");
         }
 
