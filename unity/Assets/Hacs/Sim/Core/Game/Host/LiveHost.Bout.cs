@@ -60,6 +60,16 @@ namespace Hacs.Game.Host
 
         private readonly HrplWriter _out = new HrplWriter(1 << 16);
         private readonly HrplWriter _frameBytes = new HrplWriter(1 << 16);
+        // (lane smooth-near: main.js smoothProxies for each frame written; the world put back after)
+        private readonly LiveProxyBlend _proxies = new LiveProxyBlend();
+
+        /// <summary>
+        /// (lane smooth-near) Each frame draws a big battle's poses between their beats, as the page draws them (main.js smoothProxies), so a man posed
+        /// every few steps moves in every frame; only the frame changes, never the world. Off: the poses as stepped (a bench compares the two).
+        /// </summary>
+        public bool SmoothProxies = true;
+        /// <summary>(lane smooth-near) The poses the last frame written drew between their beats.</summary>
+        public int ProxiesBlended { get; private set; }
         // (one sound for the sidecar, livesim.mjs:41 createLiveSound: its voices go out once a bout)
         private readonly HrplCues _sound = new HrplCues();
 
@@ -357,7 +367,10 @@ namespace Hacs.Game.Host
                 }
             }
             _frameBytes.Reset();
-            bool keyframe = encoder.WriteFrame(frame, _frameBytes, bout.Key);
+            ProxiesBlended = SmoothProxies ? _proxies.Apply(bout.World, 0) : 0;
+            bool keyframe;
+            try { keyframe = encoder.WriteFrame(frame, _frameBytes, bout.Key); }
+            finally { _proxies.Restore(); }
             bout.Key = false;
             LiveWounds w = bout.Wounds;
             w.Frame();
