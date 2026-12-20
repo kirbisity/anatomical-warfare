@@ -14,9 +14,15 @@ namespace Hacs.Content
         public readonly double PoseEvery;
         /// <summary>The steps between a far pose's root moves (Roots.Prelude's moveRoot, for the time since): 1, every step.</summary>
         public readonly double RootEvery;
+        /// <summary>
+        /// The live frames between a far pose's fresh channels (LiveEncoder.WriteFrame): between them his last channels are written again, so the
+        /// viewer holds him; 1, every frame. Only the encoding: the world is untouched.
+        /// </summary>
+        public readonly double FrameEvery;
 
-        public PaceLevel(double shareCap, double beatScale, double poseEvery, double rootEvery)
+        public PaceLevel(double shareCap, double beatScale, double poseEvery, double rootEvery, double frameEvery)
         {
+            FrameEvery = frameEvery;
             ShareCap = shareCap;
             BeatScale = beatScale;
             PoseEvery = poseEvery;
@@ -30,11 +36,11 @@ namespace Hacs.Content
         /// <summary>Level 0 (as the simulation is) and the cheaper ones, in order. Level 0's values are never read: the sim takes its own paths there.</summary>
         public readonly PaceLevel[] Levels =
         {
-            new PaceLevel(1.0, 1.0, 6, 1),
-            new PaceLevel(0.45, 1.5, 8, 2),
-            new PaceLevel(0.35, 2.0, 10, 3),
-            new PaceLevel(0.25, 3.0, 12, 4),
-            new PaceLevel(0.2, 4.0, 18, 6),
+            new PaceLevel(1.0, 1.0, 6, 1, 1),
+            new PaceLevel(0.45, 1.5, 8, 2, 2),
+            new PaceLevel(0.35, 2.0, 10, 3, 2),
+            new PaceLevel(0.25, 3.0, 12, 4, 3),
+            new PaceLevel(0.2, 4.0, 18, 6, 3),
         };
 
         // ---- what is never made cheaper at any level: the near circle ----

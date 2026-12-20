@@ -89,6 +89,7 @@ namespace Hacs.Content
             now.BeatScale = row.BeatScale;
             now.PoseEvery = row.PoseEvery;
             now.RootEvery = row.RootEvery;
+            now.FrameEvery = row.FrameEvery;
             now.NearFar = tables.NearFar;
             now.InFullFloor = tables.InFullFloor;
         }

@@ -27,6 +27,8 @@ namespace Hacs.Sim.Engine
         public double PoseEvery;
         /// <summary>A far pose's root moved every this many steps (Roots.Prelude), for the time since.</summary>
         public double RootEvery = 1;
+        /// <summary>A far pose's channels written fresh every this many live frames (LiveEncoder.WriteFrame), held between.</summary>
+        public double FrameEvery = 1;
         /// <summary>Each man's root time owed (s) since his root last moved, by his index (Roots.Prelude); grown as the men are.</summary>
         public double[] RootOwed = new double[0];
     }

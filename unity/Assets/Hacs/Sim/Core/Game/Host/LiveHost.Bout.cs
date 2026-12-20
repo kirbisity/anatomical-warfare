@@ -246,6 +246,7 @@ namespace Hacs.Game.Host
                 Lost = new double[world.Fighters.Count],
             };
             for (int i = 0; i < bout.Lost.Length; i++) bout.Lost[i] = double.NaN;
+            bout.Encoder.HoldFar = HoldFarFrames;
             _bout = bout;
             bout.Request = request;
             if (entry != null && entry.Mode == GameModes.Tutorial)

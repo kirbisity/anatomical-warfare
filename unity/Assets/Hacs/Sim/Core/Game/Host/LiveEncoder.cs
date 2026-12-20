@@ -185,6 +185,17 @@ namespace Hacs.Game.Host
         }
 
         /// <summary>hrpl.mjs writeFrame(frame, out, { key }) with `live`: returns whether the frame is absolute (frame 0, a keyframe asked for, or a delta that does not fit).</summary>
+        /// <summary>
+        /// (lane pace) Whether a man's channels are held this frame: a pose on foot the player does not perceive (a ghost, a far pose), up, off his
+        /// own frame beat (spread by his id). Anyone near, fighting, falling or mounted is written fresh every frame.
+        /// </summary>
+        /// <summary>(lane pace) Far poses' channels held off their frame beat at a pace level (PaceLevel.FrameEvery); false: every man fresh every frame.</summary>
+        public bool HoldFar = true;
+
+        private static bool HeldFar(Fighter fighter, int frame, double every) =>
+            fighter.Detail == FighterDetails.Proxy && fighter.Mount == null && fighter.State == FighterStates.Up && (fighter.Ghost == true || fighter.PoseFar == true)
+            && (frame + fighter.Id) % every != 0;
+
         public bool WriteFrame(int frame, HrplWriter out_, bool key)
         {
             IBoutView bout = _world;
@@ -192,10 +203,14 @@ namespace Hacs.Game.Host
             // (each man's channels are made in a buffer of his own kept from frame to frame: every place is written each frame)
             var heads = _heads ?? (_heads = new HrplHead[men]);
             var channels = _channels ?? (_channels = new double[men][]);
+            PaceNow pace = _world.Engine.Pace;
+            bool holding = HoldFar && pace.Level > 0 && pace.FrameEvery > 1 && frame > 0 && !key;
             for (int index = 0; index < men; index++)
             {
                 // (in the source's order: the head's weapons enter the table as the held channels are made, then the arms' shield)
                 heads[index] = HrplFrames.Head(bout, State, index);
+                // (lane pace: a far pose off his frame beat keeps the channels he was last written with: the viewer holds him)
+                if (holding && channels[index] != null && HeldFar(_world.Fighters[index], frame, pace.FrameEvery)) continue;
                 double[] all = channels[index] ?? (channels[index] = new double[State.Previous[index].Length]);
                 int count = 0;
                 try

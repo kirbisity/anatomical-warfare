@@ -80,6 +80,8 @@ namespace Hacs.Game.Host
         /// runs clock-free (CSharpSim), and a clock that reads 0 never adapts anyway.
         /// </summary>
         public bool Adapt;
+        /// <summary>(lane pace) A paced bout's encoder holds far poses' channels off their frame beat (LiveEncoder.HoldFar); false, never (a bench's A/B).</summary>
+        public bool HoldFarFrames = true;
 
         /// <summary>The runtime the hello names (livesim's: Node's version, V8's).</summary>
         public const string Runtime = "hacs-csharp";

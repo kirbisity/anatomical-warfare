@@ -53,7 +53,7 @@ namespace Hacs.Sim.Tests.Bench
             public readonly List<string> Errors = new List<string>();
         }
 
-        private static Run Start(int n, Func<double> clock, bool adapt)
+        private static Run Start(int n, Func<double> clock, bool adapt, bool hold = true)
         {
             var run = new Run();
             run.Host = new LiveHost(BigBattleBench.HostData.Value, clock, (kind, payload, length) =>
@@ -61,6 +61,11 @@ namespace Hacs.Sim.Tests.Bench
                 if (kind == LivePackets.Error) run.Errors.Add(Encoding.UTF8.GetString(payload, 0, length).Split('\n')[0]);
             });
             run.Host.Adapt = adapt;
+            run.Host.HoldFarFrames = hold;
+            // (the sound's men as typed numbers beside a short packet, as the player's C# producer sends them: CSharpSim.TypedSound)
+            var sound = new SoundFrame();
+            run.Host.SoundRent = () => sound;
+            run.Host.SoundSend = _ => { };
             byte[] start = Encoding.UTF8.GetBytes("{\"entry\":{\"mode\":\"custom\",\"battle\":" + BigBattleBench.CustomFile(n / 2) + "},\"seed\":1,\"playAs\":-1}");
             run.Host.Receive(LivePackets.Start, start, start.Length);
             Assert.That(run.Errors, Is.Empty, "the start");
@@ -191,13 +196,13 @@ namespace Hacs.Sim.Tests.Bench
         }
 
         /// <summary>The simulated player: 40 s of wall on a clock <paramref name="ratio"/> times this runtime's, the answers at display frames.</summary>
-        private static string Simulate(double ratio, bool adapt, double wallSeconds, out double kept, out int finalLevel)
+        private static string Simulate(double ratio, bool adapt, double wallSeconds, out double kept, out int finalLevel, bool hold = true)
         {
             var sw = Stopwatch.StartNew();
             double wall = 0, tickWall = 0, tickReal = 0;
             bool inTick = false;
             double Clock() => inTick ? tickWall + (sw.Elapsed.TotalMilliseconds - tickReal) * ratio : wall;
-            Run run = Start(510, Clock, adapt);
+            Run run = Start(510, Clock, adapt, hold);
             double world0 = run.Host.World.Time, lastSent = -FrameMs;
             var levels = new StringBuilder();
             int lastLevel = -1, ticks = 0, cuts = 0;
@@ -231,8 +236,30 @@ namespace Hacs.Sim.Tests.Bench
             kept = (run.Host.World.Time - world0) / (wall / 1000);
             finalLevel = run.Host.Host.Pacing?.Level ?? 0;
             PaceController pace = run.Host.Host.Pacing;
-            return (adapt ? "controller on" : "controller off") + ": the world advanced " + F(run.Host.World.Time - world0, "0.0") + " s in " + F(wall / 1000, "0.0") + " s of wall (" + F(kept) + "x real time), "
+            return (adapt ? "controller on" + (hold ? "" : ", far frames not held") : "controller off") + ": the world advanced " + F(run.Host.World.Time - world0, "0.0") + " s in " + F(wall / 1000, "0.0") + " s of wall (" + F(kept) + "x real time), "
                 + ticks + " ticks, " + cuts + " over the 45 ms budget" + (pace != null ? ", sheds " + pace.Sheds + ", raises " + pace.Raises : "") + "; " + Census(run.Host.World) + "\n  levels: " + levels;
+        }
+
+        /// <summary>
+        /// Back to back, twice in turn so the machine's load falls on each alike: no controller, the controller with far frames never held, the
+        /// controller as it is. HACS_PACE_RATIO (2.0 by default here: the closed-loop ratio that reproduced the player's 0.44x).
+        /// </summary>
+        [Test, Timeout(3600000)]
+        public void ControllerAB()
+        {
+            string given = Environment.GetEnvironmentVariable("HACS_PACE_RATIO");
+            double ratio = given != null && double.TryParse(given, NumberStyles.Float, CultureInfo.InvariantCulture, out double r) ? r : 2.0;
+            double seconds = Env("HACS_PACE_SECONDS", 40);
+            var o = new StringBuilder("### pace A/B: the simulated player, custom510 watched, clock ratio " + F(ratio) + ", frames " + F(FrameMs) + " ms, " + seconds + " s of wall, each twice in turn\n");
+            var kept = new double[3];
+            for (int round = 0; round < 2; round++)
+                for (int v = 0; v < 3; v++)
+                {
+                    o.Append("round ").Append(round + 1).Append(", ").Append(Simulate(ratio, v > 0, seconds, out double k, out _, hold: v == 2)).Append('\n');
+                    kept[v] += k / 2;
+                }
+            o.Append("mean x real time: off ").Append(F(kept[0])).Append(", on without far frames held ").Append(F(kept[1])).Append(", on ").Append(F(kept[2])).Append('\n');
+            Emit(o.ToString());
         }
 
         [Test, Timeout(3600000)]
