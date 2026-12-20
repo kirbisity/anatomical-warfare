@@ -383,7 +383,7 @@ namespace Hacs.Viewer
         {
             FaceCast cast = record.Cast;
             string id = cast.FaceId ?? _data.FaceIds[cast.Face];
-            HeadShape shape = FaceBases.ShapeForCast(_data, _data.FaceSets[cast.Face], id, female);
+            HeadShape shape = MadeFaces.ShapeFor(_data, cast, female, MadeFaces.Of(cast));
             return new[] { id + "-albedo", "relief-" + (female ? "female" : "male") + "-" + shape.Relief, "rough", id + "-normal", "detail", "wrinkles", "pores" };
         }
 
@@ -418,11 +418,16 @@ namespace Hacs.Viewer
             // (v13: a face colour tints the tone, and the hair's tint is worked against it so black hair stays black)
             Color32 tone = cast.Tone;
             float[] skin = { tone.r / 255f, tone.g / 255f, tone.b / 255f };
+            // (a made face: its surface sliders and makeup; its tone takes the skin lighter or darker first, as skin.js updateSkin does, the hair's tint then
+            // worked against the toned skin and the makeup's colours fitted to it)
+            MadePaint paint = MadeFaces.Of(cast)?.Paint(new Color(skin[0], skin[1], skin[2], 1f), neutral);
+            if (paint != null) for (int c = 0; c < 3; c++) skin[c] *= paint.ToneScale;
             Color drawnHair = DrawnHair(cast.Paint);
             float[] hair = { drawnHair.r, drawnHair.g, drawnHair.b };
             block.SetColor(ColourId, new Color(skin[0] / neutral, skin[1] / neutral, skin[2] / neutral, 1f));
             // (round 16: the skin the body's neck is painted in, which the skirt turns to where it meets it; made linear by Unity, as the body's is)
-            block.SetColor("_HeadSkin", new Color(skin[0], skin[1], skin[2], 1f));
+            // (the body's own skin, not a made face's toned one: the body is drawn in the cast's)
+            block.SetColor("_HeadSkin", new Color(tone.r / 255f, tone.g / 255f, tone.b / 255f, 1f));
             // (D61: _Color is a SetColor, made linear by Unity; the hair's tints over it and the neutral they are drawn at are made linear here)
             // (the shader paints hair at tint x _Neutral x _Color: each tint made so that comes to the hair's linear value)
             float Lin(float over, float s) => LookColor.Over(over * Mathf.Max(0.05f, s), s / neutral) / LookColor.ToLinear(neutral);
@@ -451,6 +456,7 @@ namespace Hacs.Viewer
             block.SetFloat("_Mustache", mustache ? 0.85f : 0f);
             // (lane hair) a shaved pate drawn as stubble, not the photo's pale one
             block.SetFloat("_Shaved", HairCardsOn && (cast.HairScalp == "pate" || cast.HairScalp == "front" || cast.HairScalp == "band") ? 1f : 0f);
+            if (paint != null) SetPaint(block, paint, cast);
             return block;
         }
 

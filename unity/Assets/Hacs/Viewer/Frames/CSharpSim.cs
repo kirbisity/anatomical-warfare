@@ -183,7 +183,7 @@ namespace Hacs.Viewer
         /// <param name="clockFree">No tick cut by the budget (a proof's run, the twin).</param>
         /// <param name="warmUpSteps">The throwaway bout's steps before the first start (0: none); null: <see cref="WarmUpAsked"/>.</param>
         /// <param name="wireVersion">The HRPL version spoken: the newest by default; the twin asks for the page's (12), as the node sidecar speaks it.</param>
-        public CSharpSim(bool clockFree = false, int? warmUpSteps = null, int wireVersion = RecordedJsFrames.RebuiltVersion)
+        public CSharpSim(bool clockFree = false, int? warmUpSteps = null, int wireVersion = RecordedJsFrames.SculptVersion)
         {
             ClockFree = clockFree;
             _wireVersion = wireVersion;

@@ -31,6 +31,8 @@ namespace Hacs.Player.FaceMaker
         private FaceStudio.Pose _pose = FaceStudio.Expressions()[0];
         private bool _female;
         private int _seed = 1;
+        /// <summary>What the head drawn was built of but its paint (the face without its sculpt's surface and makeup, the sculpt's shape key, the pose): the same, a change repaints it.</summary>
+        private string _built;
 
         /// <summary>The head's turn about the vertical, degrees: 0 front, positive to the player's right.</summary>
         public float Yaw = 20f;
@@ -84,6 +86,8 @@ namespace Hacs.Player.FaceMaker
             {
                 FaceData data = FaceData.Shared();
                 if (data == null) return null;
+                // (a made face's sculpt drawn: the viewer's heads read it through this)
+                MadeFaceReader.Install();
                 Material material = Resources.Load<Material>("FacePreview");
                 if (material == null)
                 {
@@ -112,12 +116,30 @@ namespace Hacs.Player.FaceMaker
             foreach (FaceStudio.Pose p in FaceStudio.Expressions()) if (p.Name == pose) chosen = p; // js-for-of
             _pose = chosen;
             FaceRecord record = RecordOf(face, out _female);
+            string built = BuiltKey(face, chosen.Name);
+            if (record != null && _head != null && built == _built)
+            {
+                // (only the sculpt's surface or makeup changed: the head's paint again, no head built)
+                _heads.RepaintStudio(_head, record, _female);
+                Render();
+                return;
+            }
             _head?.Dispose();
             _head = null;
+            _built = null;
             if (record == null) return;
             _head = _heads.Studio(record, _female, _female ? Radius * 0.95 : Radius, _seed);
             _head?.Settle(_pose.Frame());
+            if (_head != null) _built = built;
             Render();
+        }
+
+        /// <summary>The face as its head is built (every field but the sculpt's paint: its shape key stands for the sculpt), and the pose.</summary>
+        private static string BuiltKey(CustomFace face, string pose)
+        {
+            CustomFace plain = face.Copy();
+            plain.Sculpt = null;
+            return plain.ToJson() + "|" + (face.Sculpt?.ShapeKey() ?? "") + "|" + pose;
         }
 
         /// <summary>
@@ -152,6 +174,8 @@ namespace Hacs.Player.FaceMaker
             cast.HairLength = shape?.Length ?? "short";
             cast.HairScalp = shape?.Scalp ?? "";
             cast.HairStubble = shape?.Stubble ?? -1;
+            // (the sculpt the fight carries too, HRPL v15: the head shaped and painted by it)
+            cast.Sculpt = face.Sculpt?.ToJson();
             return record;
         }
 
@@ -182,9 +206,16 @@ namespace Hacs.Player.FaceMaker
             _head?.Dispose();
             _head = null;
             _heads?.Dispose();
-            if (_rig != null) UnityEngine.Object.Destroy(_rig);
-            if (_target != null) { _target.Release(); UnityEngine.Object.Destroy(_target); }
-            if (_material != null) UnityEngine.Object.Destroy(_material);
+            if (_rig != null) Destroy(_rig);
+            if (_target != null) { _target.Release(); Destroy(_target); }
+            if (_material != null) Destroy(_material);
+        }
+
+        // (an editor tool's preview, FaceHeadShots, is freed out of play mode, where Destroy is not allowed)
+        private static void Destroy(UnityEngine.Object thing)
+        {
+            if (Application.isPlaying) UnityEngine.Object.Destroy(thing);
+            else UnityEngine.Object.DestroyImmediate(thing);
         }
     }
 }

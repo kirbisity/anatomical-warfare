@@ -219,6 +219,8 @@ namespace Hacs.Game.Frames
         /// <summary>seed, stubble, freckles, moles, redness, wrinkles.</summary>
         public double[] Detail;
         public double Age;
+        /// <summary>(HRPL v15, HrplSculpt) A made face's sculpt (the customiser's sliders and makeup, FaceSculpt's JSON as text), or null: drawn only, the viewer shapes and paints the head by it.</summary>
+        public string Sculpt;
     }
 
     /// <summary>photoface.js's casting state: photoCastCount (resetPhotoCasting sets it 0). The producer's, one a fight.</summary>
@@ -545,7 +547,7 @@ namespace Hacs.Game.Frames
                 seed, sex == "male" ? Share(made, "stubble", stubble) : 0, Share(made, "freckles", (HrplFaceTables.Freckles(set) ?? 0) * light * 0.3),
                 Share(made, "moles", 0.005), Share(made, "redness", light * 0.3), Share(made, "wrinkles", Js.Min(1, Js.Max(Js.Max(0, (age - 35) / 35), (bodyFat - 0.25) * 1.2))),
             };
-            return new HrplCast { FaceId = faceId, Set = set, Sex = sex, Face = face, Skin = skin.HexStyle(), Hair = hair.HexStyle(), Jitter = jitter, Detail = detail, Age = age };
+            return new HrplCast { FaceId = faceId, Set = set, Sex = sex, Face = face, Skin = skin.HexStyle(), Hair = hair.HexStyle(), Jitter = jitter, Detail = detail, Age = age, Sculpt = CustomText(made, "sculpt") };
         }
 
         private static string CustomText(OrderedMap<string, JsValue> made, string key) =>

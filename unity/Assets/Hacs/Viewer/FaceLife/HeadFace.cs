@@ -53,7 +53,8 @@ namespace Hacs.Viewer
         public HeadFace(HeadGeometry head, double[] axes, int fighter, bool blinks = true, uint viewSeed = 0)
         {
             double r = head.Radius;
-            Expressions = new HeadExpressions(ModelOf(head.Skull), new[] { axes[0] * r, axes[1] * r, axes[2] * r });
+            // (a made face's expressions are worked out on the landmarks its sculpt left: solver.js `head.sculpted?.marks`; none, read off the points)
+            Expressions = new HeadExpressions(ModelOf(head.Skull), new[] { axes[0] * r, axes[1] * r, axes[2] * r }, head.Skull.SculptMarks);
             Rig = new FaceRig(fighter, blinks, viewSeed);
             _fearParts = FaceExpression.Create(fighter).FearParts;
             _rest = new Vector3[head.SkullVertices];

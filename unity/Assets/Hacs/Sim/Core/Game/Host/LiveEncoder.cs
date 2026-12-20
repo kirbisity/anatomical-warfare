@@ -46,7 +46,7 @@ namespace Hacs.Game.Host
         public LiveEncoder(Tables t, World world, HrplSpec spec, HrplFaceManifest faces, int version = HrplHeaderRecords.Version, RiderEra era = null)
         {
             _era = era ?? RiderEra.None();
-            if (version != HrplHeaderRecords.Version && version != HrplEra.Version && version != HrplRebuilt.Version) throw new ArgumentOutOfRangeException(nameof(version), "the wire speaks HRPL " + HrplHeaderRecords.Version + " (the page's), " + HrplEra.Version + " (K-ERA's) or " + HrplRebuilt.Version + " (K-ERA's with the REBUILT packet)");
+            if (version != HrplHeaderRecords.Version && version != HrplEra.Version && version != HrplRebuilt.Version && version != HrplSculpt.Version) throw new ArgumentOutOfRangeException(nameof(version), "the wire speaks HRPL " + HrplHeaderRecords.Version + " (the page's), " + HrplEra.Version + " (K-ERA's), " + HrplRebuilt.Version + " (K-ERA's with the REBUILT packet) or " + HrplSculpt.Version + " (and the made faces' sculpts)");
             _version = version;
             _headBlow = new double[world.Fighters.Count][];
             _t = t;
@@ -96,7 +96,7 @@ namespace Hacs.Game.Host
             return tablesAt;
         }
 
-        /// <summary>One man's block of the header, in the header's order: FIGHTER, BODY, BASE, HORSE, OUTFIT, FACE, TACK, CROWD, and v13's ERA.</summary>
+        /// <summary>One man's block of the header, in the header's order: FIGHTER, BODY, BASE, HORSE, OUTFIT, FACE, TACK, CROWD, v13's ERA and v15's SCULPT.</summary>
         private void WriteMan(HrplWriter out_, int who, bool[] full, int[] colourings)
         {
             IBoutView bout = _world;
@@ -111,6 +111,7 @@ namespace Hacs.Game.Host
             if (horse != null) HrplHeader.WriteTack(out_, horse);
             HrplBody.WriteCrowd(out_, bout, who, colourings, full);
             if (_version >= HrplEra.Version) HrplEra.WriteFighter(out_, _t, _era, man, _faces[who], horse);
+            if (_version >= HrplSculpt.Version) HrplSculpt.WriteFighter(out_, _faces[who]);
         }
 
         // ---- v14: a man rebuilt ------------------------------------------------------------------------------------------------------
