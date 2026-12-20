@@ -40,6 +40,15 @@ namespace Hacs.Viewer.Showcase.Places
             set { if (_weatherKey == value) return; _weatherKey = value; Forget(); }
         }
 
+        /// <summary>The battle card a live bout is (its key "battle-KEY", LiveHost's mode and key), or null for a bout of any other mode or a card with no look of its own (PlaceLevels).</summary>
+        public static string LevelOfBout(string boutKey)
+        {
+            const string battle = "battle-";
+            if (boutKey == null || !boutKey.StartsWith(battle, System.StringComparison.Ordinal)) return null;
+            string level = boutKey.Substring(battle.Length);
+            return PlaceLevels.Level(level) != null ? level : null;
+        }
+
         /// <summary>Takes the bout's weather key from its level's data (<see cref="WeatherPresets.KeyOf"/>: defensive; null data or no key is each place's own weather).</summary>
         public static void PickFrom(Hacs.Content.LevelPlain levelData) => WeatherKey = WeatherPresets.KeyOf(levelData);
 

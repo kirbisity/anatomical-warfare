@@ -2412,7 +2412,14 @@ namespace Hacs.Viewer.Showcase
             _liveShots = true;
             // (the place's look, as the captures and the clip set it: the wood in mist for Sekigahara)
             // (U-WEATHER: a custom battle's weather, or null for each place's own, set before the viewer opens the bout and Opened applies the look)
-            Live.Opening += w => Places.PlaceLookApplier.WeatherKey = w.Shown?.WeatherKey;
+            // (a battle card's bout, "battle-KEY": its place under the card's own weather, as the web's enterLevel brings it (envWeatherOf: the level's fog as
+            // the open air's mist, its sun, its variant). The look took no level here, so every card stood its place under the place's own day: Shiroyama's grey
+            // morning after the bombardment, a 316 m mist under a 15-degree sun, was the wood's golden 31-degree day, its greens lit yellow)
+            Live.Opening += w =>
+            {
+                Places.PlaceLookApplier.WeatherKey = w.Shown?.WeatherKey;
+                Places.PlaceLookApplier.Level = Places.PlaceLookApplier.LevelOfBout(w.Shown?.Key);
+            };
             Live.Opened += w =>
             {
                 SetLook(ShowcaseLooks.For(w.Shown));
