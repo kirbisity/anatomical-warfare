@@ -157,6 +157,12 @@ namespace Hacs.Sim.Engine
         [Lives(Lifetime.Scratch)] public GlovedFistsCache FistsSeen = new GlovedFistsCache();
         /// <summary>Perf lane: strikers()'s list, refilled per attacker (the source's is a fresh array each call).</summary>
         [Lives(Lifetime.Scratch)] public List<Hacs.Sim.Physics.Striker> StrikerList = new List<Hacs.Sim.Physics.Striker>();
+        /// <summary>Perf lane: the blades' strikers (with their own arrays), handed out afresh by each strikers() call and good until the next.</summary>
+        [Lives(Lifetime.Scratch)] public List<Hacs.Sim.Physics.Striker> StrikerPool = new List<Hacs.Sim.Physics.Striker>();
+        [Lives(Lifetime.Scratch)] public int StrikerUsed;
+        /// <summary>Perf lane: collideStriker's closest points and contact normal for the capsule it is testing (copied for what keeps them).</summary>
+        [Lives(Lifetime.Scratch)] public Hacs.Sim.Physics.Closest ClosestScratch = new Hacs.Sim.Physics.Closest { OnFirst = new double[3], OnSecond = new double[3] };
+        [Lives(Lifetime.Scratch)] public double[] NormalScratch = new double[3];
         [Lives(Lifetime.Scratch)] public double[] MotorAim = new double[3];           // :6592
         [Lives(Lifetime.Scratch)] public double[] MotorVelocity = new double[3];      // :6593
         [Lives(Lifetime.Scratch)] public double[] Want = new double[3];               // :6695
