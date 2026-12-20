@@ -2030,7 +2030,8 @@ namespace Hacs.Viewer.Showcase
         /// </summary>
         private void PlaceHaze()
         {
-            if (_stage != null || !OpenAir || Shown == null) return;
+            // (battles only: a duel in the wood keeps the owner's tuned flagship mist)
+            if (_stage != null || !OpenAir || Shown == null || viewer == null || viewer.Source == null || viewer.Source.FighterCount <= 2) return;
             float gain = Places.PlaceDress.For(Shown).HazeGain;
             Vector4 haze = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Haze), rayleigh = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Rayleigh);
             if (gain == 1f || haze == _hazeSet) return;
