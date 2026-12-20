@@ -557,10 +557,14 @@ namespace Hacs.Viewer
             }
         }
 
+        /// <summary>(Unity) How far over the trunk piece it is laid on a kit's strap stands (of the body's girth, over the piece's inflation).</summary>
+        internal const double StrapStand = 0.03;
+
         /// <summary>stripOn (:2452): a strap or a cord laid over a piece, from [place along the rings, angle] to another, `width` rad round the piece, `out` times its radius.</summary>
         internal static void StripOn(ArmourMesh mesh, IList<ArmourRing> rings, double[] from, double[] to, double width, double out_, string role, BonesFunc bones)
         {
-            const int steps = 8;
+            // (Unity: 16 lengths, not 8, so a strap bends with the piece under it as it runs round the back and the flank)
+            const int steps = 16;
             for (int step = 0; step < steps; step++)
             {
                 double a = (double)step / steps;

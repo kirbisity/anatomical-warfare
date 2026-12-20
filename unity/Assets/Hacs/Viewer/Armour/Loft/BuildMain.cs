@@ -934,6 +934,9 @@ namespace Hacs.Viewer
             }
             // :5676-5694 the kit's trunk and skirt pieces (a field per pale drawn sharp, paleOn, except in a crowd)
             bool SharpPale(DressValue paint) => Js2.Truthy(paint.Get("heraldry")) && armor.Get("heraldry").AsString() == "pale" && !lowDetail;
+            // (Unity: the kit's outermost trunk piece, which its straps are laid on)
+            ArmourRings strapRings = null;
+            double strapInflate = 0;
             foreach (DressValue piece in ArmorPieces(kit, "trunk", "l"))
             {
                 double from = piece[0].Number, to = piece[1].Number, inflate = piece[2].Number;
@@ -943,6 +946,7 @@ namespace Hacs.Viewer
                 double bonedRings = Js2.Truthy(paint.Get("boning")) && !lowDetail ? LOFT.Get("boned").Get("rings").Number : 1;
                 int count = Count(Math.Max(4, Js.Round(14 * bonedRings * (to - from))));
                 ArmourRings rings = Js2.Truthy(kit.Get("straight")) ? StraightRings(from, to, count) : TrunkRings(from, to, count);
+                if (inflate >= strapInflate) { strapRings = rings; strapInflate = inflate; }
                 // :5679-5687 (a kit's steel breastplate, rigidBreastplate, is ridged and its borders roped)
                 bool ridgedPiece = Js2.Truthy(kit.Get("rigidBreastplate")) && paint.IsString && paint.Text == "steel";
                 TablePiece(rings, inflate, sharpPale ? Js2.Text("cloth") : paint, Abdomen, ridgedPiece ? RidgedPlate : (ShapeFunc)null, "trunk", PaintPieces.PieceMaterial(paint),
@@ -978,12 +982,26 @@ namespace Hacs.Viewer
             if (kit != null && Js2.Truthy(kit.Get("straps")) && !lowDetail)
             {
                 // ([from t, from angle, to t, to angle, width rad, out, role])
-                ArmourRings rings = TrunkRings(0, 1, 20);
                 DressValue straps = kit.Get("straps");
-                for (int s = 0; s < straps.Count; s++)
+                if (strapRings != null)
                 {
-                    DressValue strap = straps[s];
-                    StripOn(mesh, rings, new[] { strap[0].Number * 20, strap[1].Number }, new[] { strap[2].Number * 20, strap[3].Number }, strap[4].Number, strap[5].Number, strap[6].Text, Abdomen);
+                    // (Unity: laid on the trunk piece they cross, its own rings, StrapStand over it, so they ride it as it is fitted (ridePiece: the
+                    // points of the piece last lofted on a ring) and bend with it; on rings of their own at the table's `out`, the sepoy's crossbelts
+                    // lay up to 3 cm inside his coat in places and 2 cm or more off it in others, and showed at the flank in frills and a sliver)
+                    for (int s = 0; s < straps.Count; s++)
+                    {
+                        DressValue strap = straps[s];
+                        StripOn(mesh, strapRings, new[] { PlaceAt(strapRings, strap[0].Number), strap[1].Number }, new[] { PlaceAt(strapRings, strap[2].Number), strap[3].Number }, strap[4].Number, strapInflate + StrapStand, strap[6].Text, Abdomen);
+                    }
+                }
+                else
+                {
+                    ArmourRings rings = TrunkRings(0, 1, 20);
+                    for (int s = 0; s < straps.Count; s++)
+                    {
+                        DressValue strap = straps[s];
+                        StripOn(mesh, rings, new[] { strap[0].Number * 20, strap[1].Number }, new[] { strap[2].Number * 20, strap[3].Number }, strap[4].Number, strap[5].Number, strap[6].Text, Abdomen);
+                    }
                 }
             }
             // :5706-5714 studs on the trunk ([t, angle, half-size rad, out, role]): buttons, bosses
