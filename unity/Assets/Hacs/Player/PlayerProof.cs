@@ -460,6 +460,8 @@ namespace Hacs.Player
 
         private IEnumerator Shot(string name)
         {
+            // (the frame's exposure and light beside each still: a blown or dark still says which part did it)
+            if (Object.FindAnyObjectByType<ShowcaseDirector>() is ShowcaseDirector lit) Line(name + " " + lit.LookReport());
             // (batch mode, as under the live bridge: end-of-frame never comes, so the cameras are rendered into a texture; the UI overlay is not in it)
             if (Application.isBatchMode)
             {

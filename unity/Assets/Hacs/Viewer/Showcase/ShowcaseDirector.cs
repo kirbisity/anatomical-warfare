@@ -1110,6 +1110,21 @@ namespace Hacs.Viewer.Showcase
         /// </summary>
         public float LevelLight => sun == null ? 0f : (float)Places.PlaceLookResolver.LevelLight(_sunIntensity * Luma(sun.color), Elevation(sun), _sunThrough, Luma(AmbientSeen.up));
 
+        /// <summary>The frame's exposure and light as the director set them (the player proof's look line): the place, its family, the exposure's parts, the sun and the sky's fill.</summary>
+        public string LookReport()
+        {
+            var r = Shown != null ? Places.PlaceLookApplier.Resolve(Shown) : null;
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            var stack = VolumeManager.instance.stack;
+            var adjust = stack?.GetComponent<ColorAdjustments>();
+            var tone = stack?.GetComponent<Tonemapping>();
+            return string.Format(ci, "look: place {0}, family {1} (root {2}), look {3}, stage {4}, open air {5}; exposure base {6:F2} + meter {7:F2} + key {8:F2} (level light {9:F3} against the root's {10:F3}); in force {11:F2}, tone {12}, contrast {13:F1}, saturation {14:F1}; sun {15:F2} x luma {16:F3} at {17:F1} deg, fill up {18}, ambient {19}, fog {20:F4}, deltas ev {21:F2} sun gain {22:F3}",
+                Shown ?? "-", r?.Family ?? "-", r?.IsRoot, _look, _stage != null ? _stage.Key : "-", OpenAir, _exposureBase, _meter, _key, LevelLight, r != null ? Places.PlaceLookApplier.Family(r.Family).RootLight : 0f,
+                adjust != null ? adjust.postExposure.value : float.NaN, tone != null ? tone.mode.value.ToString() : "-", adjust != null ? adjust.contrast.value : float.NaN, adjust != null ? adjust.saturation.value : float.NaN,
+                sun != null ? sun.intensity : 0f, sun != null ? Luma(sun.color) : 0f, sun != null ? Elevation(sun) : 0f, AmbientSeen.up, RenderSettings.ambientMode + " " + RenderSettings.ambientIntensity.ToString("F2", ci), RenderSettings.fogDensity,
+                r != null && r.DeltasFromData ? r.Deltas.Ev : 0, r != null && r.DeltasFromData ? r.Deltas.SunGain : 1);
+        }
+
         private static float Luma(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
 
         private static float Elevation(Light light) { Vector3 down = light.transform.forward; return -Mathf.Asin(Mathf.Clamp(down.y, -1f, 1f)) * Mathf.Rad2Deg; }
