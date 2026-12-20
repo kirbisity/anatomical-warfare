@@ -165,7 +165,9 @@ namespace Hacs.Viewer.Showcase.Places
             // Carrhae, 53 BC: the Harran plain in early summer, a dry steppe of short burnt grass on tan loess (not a salt flat)
             Add(new PlaceDress { Key = "carrhae", Grass = 0x8a8452, Dry = 0xa89466, Soil = 0x9c8462, Rock = 0x7a6c5a, BladeLow = 0.06, BladeHigh = 0.22, DryShare = 0.85 });
             Add(new PlaceDress { Key = "catalaunian" });
-            Add(new PlaceDress { Key = "agincourt" });
+            // Agincourt, 25 October 1415: fresh plough soaked by the night's rain (PLACE_ENV.agincourt's "dark wet earth over most of it"): the bare ground the wood's wet
+            // mud scan (Poly Haven mud_forest), its colour the place's own soil, in place of the field's dry earth
+            Add(new PlaceDress { Key = "agincourt", SoilMap = "mud_forest", SoilTile = 4f });
             Add(new PlaceDress { Key = "cerignola" });
             Add(new PlaceDress { Key = "lastgate", HazeGain = 0.35f });
             return t;

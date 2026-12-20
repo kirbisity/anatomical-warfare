@@ -121,6 +121,17 @@ namespace Hacs.Viewer.Showcase.Places
             return layers.ToArray();
         }
 
+        /// <summary>The bare ground's smoothness dry, and soaked (the weather's wet at 1): wet earth takes a dull sheen of the sky, the grass and straw do not.</summary>
+        public const float DrySmooth = 0.05f, WetSmooth = 0.4f;
+
+        /// <summary>The soil's and the rock's sheen under the place's weather (<paramref name="wet"/>, 0..1: PlaceData.Wet; Agincourt's soaked plough is 1).</summary>
+        public static void Wetten(TerrainLayer[] layers, double wet)
+        {
+            float w = Mathf.Clamp01((float)wet);
+            foreach (TerrainLayer layer in layers)
+                if (layer != null && (layer.name == Names[Soil] || layer.name == Names[Rock])) layer.smoothness = Mathf.Lerp(DrySmooth, WetSmooth, w);
+        }
+
         /// <summary>The scale that brings a map whose mean is <paramref name="mean"/> to <paramref name="want"/> (per channel; 1 where the mean is not known).</summary>
         public static Vector4 Tint(Color want, Color? mean) =>
             mean is Color m ? new Vector4(want.r / Mathf.Max(0.02f, m.r), want.g / Mathf.Max(0.02f, m.g), want.b / Mathf.Max(0.02f, m.b), 1f) : new Vector4(1f, 1f, 1f, 1f);
