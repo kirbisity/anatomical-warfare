@@ -258,14 +258,15 @@ namespace Hacs.Viewer.Showcase.Editor
 
         private const string PolyHavenTables = "Assets/Hacs/Player/Resources/" + PolyHavenTable.ResourcesFolder;
 
-        /// <summary>One <see cref="PolyHavenTable"/> per Poly Haven folder, under Resources, from the same loader the editor's looks use (the importer's settings put right as it does).</summary>
+        /// <summary>One <see cref="PolyHavenTable"/> per scanned folder (Poly Haven's and ambientCG's: PolyHavenTable.Roots), under Resources, from the same loader the editor's looks use (the importer's settings put right as it does).</summary>
         private static void MakeTables(string folder)
         {
             if (AssetDatabase.IsValidFolder(folder)) AssetDatabase.DeleteAsset(folder);
             Directory.CreateDirectory(Path.Combine(Unity, folder));
             AssetDatabase.Refresh();
             int objects = 0, folders = 0;
-            foreach (string dir in Directory.GetDirectories(Path.Combine(Unity, ShowcaseForest.Root.TrimEnd('/'))))
+            foreach (string root in PolyHavenTable.Roots)
+            foreach (string dir in Directory.Exists(Path.Combine(Unity, root.TrimEnd('/'))) ? Directory.GetDirectories(Path.Combine(Unity, root.TrimEnd('/'))) : Array.Empty<string>())
             {
                 string id = Path.GetFileName(dir);
                 var paths = new List<string>();
@@ -273,7 +274,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 foreach (string file in Directory.GetFiles(dir))
                 {
                     if (file.EndsWith(".meta", StringComparison.Ordinal)) continue;
-                    string path = ShowcaseForest.Root + id + "/" + Path.GetFileName(file);
+                    string path = root + id + "/" + Path.GetFileName(file);
                     Type type = AssetDatabase.GetMainAssetTypeAtPath(path);
                     if (type == null) continue;
                     UnityEngine.Object asset = LiveLook.LoadAsset(path, type);
@@ -403,6 +404,11 @@ namespace Hacs.Viewer.Showcase.Editor
         {
             "Universal Render Pipeline/Lit", "Universal Render Pipeline/Unlit", "Universal Render Pipeline/Particles/Unlit", "Universal Render Pipeline/Simple Lit",
             "Skybox/Panoramic", ShowcaseForest.SkyShaderName, "Skybox/Procedural", "Shader Graphs/BloodDecal", "Hidden/Universal Render Pipeline/Blit", "Sprites/Default", "UI/Default",
+            // (the terrain engine's own: an instanced Terrain makes its normal map on the GPU with these. No scene of the build holds a Terrain (the stages are made
+            // at run time), so the player had none: every stage's ground drew with no normal, unlit, near black (Carrhae's sand dark brown, Agincourt's field black)
+            // while the editor's was right)
+            "Hidden/TerrainEngine/GenerateNormalmap", "Hidden/TerrainEngine/HeightBlitCopy", "Hidden/TerrainEngine/CrossBlendNeighbors", "Hidden/TerrainEngine/TerrainLayerUtils",
+            "Hidden/TerrainEngine/TerrainBlitCopyZWrite",
         };
 
         private static List<UnityEngine.Object> AlwaysIncluded()

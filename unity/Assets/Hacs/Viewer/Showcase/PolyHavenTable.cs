@@ -13,6 +13,12 @@ namespace Hacs.Viewer.Showcase
     public sealed class PolyHavenTable : ScriptableObject
     {
         public const string ResourcesFolder = "hacs-polyhaven";
+        /// <summary>
+        /// The scanned assets' roots a player answers from its tables: Poly Haven's and ambientCG's. The ambientCG scans (the ground's grass, earth and rock layers,
+        /// PlaceGround.RolesOf) were not in the tables: a player found none, the field family's places (Agincourt) stood a Terrain with no layers and drew it white,
+        /// and the dust's lost their grass. A folder's id is its name under its root (the ids do not overlap).
+        /// </summary>
+        public static readonly string[] Roots = { ShowcaseForest.Root, "Assets/ThirdParty/AmbientCG/" };
         public string[] Paths = Array.Empty<string>();
         public UnityEngine.Object[] Objects = Array.Empty<UnityEngine.Object>();
 
@@ -27,11 +33,12 @@ namespace Hacs.Viewer.Showcase
             ShowcaseForest.Load = Find;
         }
 
-        /// <summary>The asset at a project path ("Assets/ThirdParty/PolyHaven/&lt;id&gt;/&lt;file&gt;"), or null.</summary>
+        /// <summary>The asset at a project path ("Assets/ThirdParty/PolyHaven/&lt;id&gt;/&lt;file&gt;", or under another of <see cref="Roots"/>), or null.</summary>
         public static UnityEngine.Object Find(string path, Type type)
         {
-            const string root = ShowcaseForest.Root;
-            if (!path.StartsWith(root, StringComparison.Ordinal)) return null;
+            string root = null;
+            foreach (string r in Roots) if (path.StartsWith(r, StringComparison.Ordinal)) { root = r; break; }
+            if (root == null) return null;
             string rest = path.Substring(root.Length);
             int slash = rest.IndexOf('/');
             if (slash < 0) return null;
