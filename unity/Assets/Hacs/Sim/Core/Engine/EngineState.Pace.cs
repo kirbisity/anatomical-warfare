@@ -29,6 +29,8 @@ namespace Hacs.Sim.Engine
         public double RootEvery = 1;
         /// <summary>A far pose's channels written fresh every this many live frames (LiveEncoder.WriteFrame), held between.</summary>
         public double FrameEvery = 1;
+        /// <summary>Any man on foot the player does not perceive held between frame beats, not only the far poses (LiveEncoder.WriteFrame).</summary>
+        public bool HoldUnperceived;
         /// <summary>Each man's root time owed (s) since his root last moved, by his index (Roots.Prelude); grown as the men are.</summary>
         public double[] RootOwed = new double[0];
     }

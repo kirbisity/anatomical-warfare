@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Game.Frames;
@@ -185,13 +184,13 @@ namespace Hacs.Game.Host
     /// </summary>
     public sealed class LooseCache
     {
-        private Dictionary<object, LooseFragment> _last = new Dictionary<object, LooseFragment>();
-        private Dictionary<object, LooseFragment> _now = new Dictionary<object, LooseFragment>();
+        private OrderedMap<object, LooseFragment> _last = new OrderedMap<object, LooseFragment>();
+        private OrderedMap<object, LooseFragment> _now = new OrderedMap<object, LooseFragment>();
 
         /// <summary>A new packet: what the last one wrote becomes what is looked up.</summary>
         public void Turn()
         {
-            Dictionary<object, LooseFragment> last = _last;
+            OrderedMap<object, LooseFragment> last = _last;
             _last = _now;
             _now = last;
             _now.Clear();

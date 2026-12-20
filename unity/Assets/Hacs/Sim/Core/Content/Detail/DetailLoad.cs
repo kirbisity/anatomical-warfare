@@ -90,6 +90,7 @@ namespace Hacs.Content
             now.PoseEvery = row.PoseEvery;
             now.RootEvery = row.RootEvery;
             now.FrameEvery = row.FrameEvery;
+            now.HoldUnperceived = row.HoldUnperceived;
             now.NearFar = tables.NearFar;
             now.InFullFloor = tables.InFullFloor;
         }
