@@ -312,22 +312,16 @@ namespace Hacs.Player.FaceMaker
             foreach (FaceChoice choice in choices) // js-for-of
             {
                 FaceChoice c = choice;
-                VisualElement chip = Chip(choice.Title.Pick(lang), choice.Value == held, () => { pick(c.Value); Changed(); Redraw(); });
+                Button chip = Chip(choice.Title.Pick(lang), choice.Value == held, () => { pick(c.Value); Changed(); Redraw(); });
                 if (colours && choice.Swatch.Length > 0)
                 {
-                    var dot = new VisualElement();
-                    dot.style.width = dot.style.height = 12;
-                    dot.style.borderTopLeftRadius = dot.style.borderTopRightRadius = dot.style.borderBottomLeftRadius = dot.style.borderBottomRightRadius = 6;
-                    dot.style.backgroundColor = ColorOf(choice.Swatch);
-                    dot.style.marginRight = 6;
-                    dot.style.position = Position.Absolute;
-                    dot.style.left = 8;
-                    dot.style.top = new StyleLength(new Length(50, LengthUnit.Percent));
-                    dot.style.marginTop = -6;
-                    chip.style.paddingLeft = 26;
+                    // A colour is shown as its swatch, its name as the tooltip.
+                    chip.tooltip = chip.text;
+                    chip.text = "";
+                    chip.style.width = 30;
+                    chip.style.height = 30;
                     chip.style.flexShrink = 0;
-                    chip.style.whiteSpace = WhiteSpace.NoWrap;
-                    chip.Add(dot);
+                    chip.style.backgroundColor = ColorOf(choice.Swatch);
                 }
                 row.Add(chip);
             }
