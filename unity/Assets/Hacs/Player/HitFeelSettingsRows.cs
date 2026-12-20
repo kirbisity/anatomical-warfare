@@ -50,10 +50,13 @@ namespace Hacs.Player
                 shown.style.width = 48;
                 shown.style.marginBottom = 0;
                 shown.style.unityTextAlign = TextAnchor.MiddleRight;
+                // (the percentage greys with its slider when the switch is off)
+                shown.SetEnabled(box.value);
                 box.RegisterValueChangedCallback(e =>
                 {
                     settings.SetOn(name, e.newValue);
                     slider.SetEnabled(e.newValue);
+                    shown.SetEnabled(e.newValue);
                     HitFeelPrefs.Save();
                 });
                 slider.RegisterValueChangedCallback(e =>
