@@ -428,7 +428,7 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 // the hump bridge across the branch, seen face on from the square; the rows of houses either side fronting the water, a lane left at the bridge's feet
                 float across = Z(far + 16f), span = branch + 3f;
-                HumpBridge(new Vector3(bxm - span / 2f, 0, across), new Vector3(bxm + span / 2f, 0, across), 1.6f, 2.6f);
+                HumpBridge(new Vector3(bxm - span / 2f, 0, across), new Vector3(bxm + span / 2f, 0, across), 1.6f, 2.6f, level - 0.05f, half);
                 foreach (float s in new[] { -1f, 1f })
                 {
                     float rowX = bxm + s * (half + 0.8f + 4.5f + (s < 0f ? (float)d.BranchLane : 0f));
@@ -449,8 +449,8 @@ namespace Hacs.Viewer.Showcase.Places
             // the hump bridge across the band, at one end
             // (next5: on the side away from the branch, where it leads off one: at +x the two crossed at its mouth)
             float bx = (branch > 0f && bxm > 0f ? -1f : 1f) * (_hx * 0.6f + 4f);
-            HumpBridge(new Vector3(bx, 0, Z(canal - 1.5f)), new Vector3(bx, 0, Z(far + 1.5f)), 1.6f, 2.4f);
-            Kit.Cylinder("jn-stone", new Vector3(bx, -2.5f, Z(canal + wide / 2)), 2.2f, 2.6f, 10);
+            // (12-20: one arch over the band, as the water towns' bridges span their canals; the pier that stood under its crown is gone)
+            HumpBridge(new Vector3(bx, 0, Z(canal - 1.5f)), new Vector3(bx, 0, Z(far + 1.5f)), 1.6f, 2.4f, level - 0.05f, wide / 2f);
             // the square's own side: the houses round the lane, and the far ends
             for (float x = -hx; x < hx; x += R(7f, 10f)) if (Free(x, Z(-hz - 5f), 4f)) House("jiangnan", x, Z(-hz - 5f), R(6f, 8.5f), 9f, 2, Yaw(0f));
             // (next4: the side rows front the square, their shopfronts on it: at 270 and 90 the left row faced away and the right showed the square its back walls)
@@ -461,11 +461,13 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>
-        /// A humped stone bridge from <paramref name="from"/> to <paramref name="to"/> (level ends on the banks): its deck rising <paramref name="rise"/> m in a half sine, <paramref name="half"/> m
-        /// either side of its line, and a parapet along each edge. In 16 lengths, each parapet stone standing from under the deck's lower end to over its higher (at 8 a parapet
-        /// stood as a stair of loose blocks, black against the bright water).
+        /// A humped stone bridge from <paramref name="from"/> to <paramref name="to"/> (level ends on the banks), one arch over the water: its deck rising <paramref name="rise"/> m
+        /// in a half sine, <paramref name="half"/> m either side of its line, a low parapet along each edge; under it an arch <paramref name="opening"/> m either side of
+        /// its middle springing from <paramref name="spring"/> (the water), its barrel's underside and the spandrel walls about it. Each face is one sweep of
+        /// <see cref="BridgeLengths"/> lengths, so the parapets run as one smooth curve: (12-20) built of boxes, a parapet stone a length standing from under the
+        /// deck to over it, it read from the battle's fixed view as a stair of black blocks, with nothing under the deck but the water seen through it.
         /// </summary>
-        private void HumpBridge(Vector3 from, Vector3 to, float half, float rise)
+        private void HumpBridge(Vector3 from, Vector3 to, float half, float rise, float spring, float opening)
         {
             Kit.Begin("bridge");
             Vector3 way = to - from;
@@ -474,20 +476,55 @@ namespace Hacs.Viewer.Showcase.Places
             if (length < 0.5f) return;
             way /= length;
             Vector3 side = new Vector3(way.z, 0, -way.x);
-            float yaw = Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg;
-            const int Lengths = 16;
-            for (int k = 0; k < Lengths; k++)
+            const float Wall = 0.22f, Parapet = 0.55f, Deck = 0.4f, Foot = -2.6f;
+            float outer = half + Wall, middle = length / 2f;
+            float ra = Mathf.Min(opening, middle - 0.5f), crown = rise - Deck - 0.2f, ar = Mathf.Max(0.5f, crown - spring);
+            float Top(float x) => Mathf.Sin(Mathf.Clamp01(x / length) * Mathf.PI) * rise + 0.05f;
+            bool InArch(float x) => Mathf.Abs(x - middle) < ra - 1e-4f;
+            float Arch(float x) { float u = (x - middle) / ra; return spring + ar * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u)); }
+            Vector3 P(float x, float y, float z) => from + way * x + Vector3.up * y + side * z;
+            // the stations along it: even lengths, and the arch's springing lines so its edge is a corner
+            var xs = new System.Collections.Generic.List<float>();
+            for (int k = 0; k <= BridgeLengths; k++) xs.Add(length * k / BridgeLengths);
+            xs.Add(middle - ra); xs.Add(middle + ra);
+            xs.Sort();
+            for (int k = 0; k + 1 < xs.Count; k++)
             {
-                float t0 = k / (float)Lengths, t1 = (k + 1) / (float)Lengths;
-                float y0 = Mathf.Sin(t0 * Mathf.PI) * rise + 0.05f, y1 = Mathf.Sin(t1 * Mathf.PI) * rise + 0.05f;
-                Vector3 p0 = from + way * (length * t0), p1 = from + way * (length * t1);
-                Kit.Slab("jn-stone", p0 - side * half + Vector3.up * y0, p0 + side * half + Vector3.up * y0, p1 + side * half + Vector3.up * y1, p1 - side * half + Vector3.up * y1);
-                Vector3 mid = (p0 + p1) / 2f;
-                float low = Mathf.Min(y0, y1) - 0.15f, high = Mathf.Max(y0, y1) + 0.7f;
+                float x0 = xs[k], x1 = xs[k + 1];
+                if (x1 - x0 < 1e-3f) continue;
+                float y0 = Top(x0), y1 = Top(x1), p0 = y0 + Parapet, p1 = y1 + Parapet;
+                // the deck, between the parapets
+                Kit.Face("jn-bridge", P(x0, y0, -half), P(x1, y1, -half), P(x1, y1, half), P(x0, y0, half), Vector3.up);
+                bool arch = InArch((x0 + x1) / 2f);
+                float b0 = arch ? Arch(x0) : Foot, b1 = arch ? Arch(x1) : Foot;
                 foreach (float s in new[] { -1f, 1f })
-                    Kit.Box("jn-stone", mid + side * (s * (half + 0.1f)) + Vector3.up * low, new Vector3(0.25f, high - low, length / Lengths + 0.04f), yaw);
+                {
+                    Vector3 o = side * s;
+                    // the parapet's inner face, its coping, and the outer face from the coping down to the arch (or the ground): the spandrel wall
+                    Kit.Face("jn-bridge", P(x0, y0, s * half), P(x1, y1, s * half), P(x1, p1, s * half), P(x0, p0, s * half), -o);
+                    Kit.Face("jn-bridge", P(x0, p0, s * half), P(x1, p1, s * half), P(x1, p1, s * outer), P(x0, p0, s * outer), Vector3.up);
+                    Kit.Face("jn-bridge", P(x0, b0, s * outer), P(x1, b1, s * outer), P(x1, p1, s * outer), P(x0, p0, s * outer), o);
+                }
+                // the arch's barrel, seen from the water
+                if (arch)
+                {
+                    float xm = (x0 + x1) / 2f, ym = Arch(xm);
+                    Vector3 inward = -(way * ((xm - middle) / (ra * ra)) + Vector3.up * ((ym - spring) / (ar * ar)));
+                    Kit.Face("jn-bridge", P(x0, b0, -outer), P(x1, b1, -outer), P(x1, b1, outer), P(x0, b0, outer), inward);
+                }
             }
+            // the parapets' ends on the banks, and the abutments' faces under the arch's springing lines
+            foreach (float s in new[] { -1f, 1f })
+            {
+                Kit.Face("jn-bridge", P(0, Foot, s * half), P(0, Foot, s * outer), P(0, Top(0) + Parapet, s * outer), P(0, Top(0) + Parapet, s * half), -way);
+                Kit.Face("jn-bridge", P(length, Foot, s * half), P(length, Foot, s * outer), P(length, Top(length) + Parapet, s * outer), P(length, Top(length) + Parapet, s * half), way);
+            }
+            Kit.Face("jn-bridge", P(middle - ra, Foot, -outer), P(middle - ra, Foot, outer), P(middle - ra, spring, outer), P(middle - ra, spring, -outer), way);
+            Kit.Face("jn-bridge", P(middle + ra, Foot, -outer), P(middle + ra, Foot, outer), P(middle + ra, spring, outer), P(middle + ra, spring, -outer), -way);
         }
+
+        /// <summary>The lengths a hump bridge's sweep is drawn in.</summary>
+        internal const int BridgeLengths = 32;
 
         private void Cajamarca()
         {

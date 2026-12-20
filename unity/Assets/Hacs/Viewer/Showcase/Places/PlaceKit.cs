@@ -79,6 +79,9 @@ namespace Hacs.Viewer.Showcase.Places
             // (the tiles a mid grey: at 0.44 the roofs read near black and navy under the sky's fill, where the photographs' are a weathered dark grey)
             ["jn-tiles"] = new Surface("Rock030", new Color(0.54f, 0.54f, 0.54f), 1.6f, 0.85f, 1.3f),
             ["jn-stone"] = new Surface("large_sandstone_blocks_01", new Color(0.5f, 0.53f, 0.57f), 2.5f, 0.9f, 1f),
+            // (12-20: the hump bridges' granite, a weathered pale grey as the water towns' arched bridges are (aw-reference-images architecture/east-asian-towns-and-palaces
+            // chinese-water-town-canal-stone-bridge-dawn-04): in the quays' darker jn-stone, shadowed on their faces, they read as black arches against the bright water)
+            ["jn-bridge"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.88f, 0.96f), 2.6f, 0.9f, 0.5f),
             ["rubble"] = new Surface("Rock030", new Color(0.9f, 0.86f, 0.78f), 3f, 1f, 1.2f),
             ["linen"] = new Surface("rough_linen", new Color(0.92f, 0.88f, 0.8f), 1.5f, 1f, 0.6f, true),
             ["redcloth"] = new Surface("rough_linen", new Color(0.7f, 0.18f, 0.14f), 1.5f, 1f, 0.6f, true),
@@ -261,6 +264,19 @@ namespace Hacs.Viewer.Showcase.Places
             if (n.y < 0) n = -n;
             float w = Vector3.Distance(a0, a1), l = Vector3.Distance(a0, b0);
             B(surface).Quad(a0, a1, b1, b0, n, new Vector2(0, 0), new Vector2(w, 0), new Vector2(w, l), new Vector2(0, l), White);
+        }
+
+        /// <summary>A quad a, b, c, d facing <paramref name="facing"/> (any way: a wall, an arch's underside), its uv in metres along a to b and a to d.</summary>
+        public void Face(string surface, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing)
+        {
+            Vector3 u = b - a, v = d - a;
+            float ul = u.magnitude;
+            if (ul < 1e-5f) { u = c - d; ul = u.magnitude; }
+            if (ul < 1e-5f) return;
+            u /= ul;
+            Vector3 w = (v - u * Vector3.Dot(v, u)).normalized;
+            Vector2 Uv(Vector3 p) => new Vector2(Vector3.Dot(p - a, u), Vector3.Dot(p - a, w));
+            B(surface).Quad(a, b, c, d, facing, Uv(a), Uv(b), Uv(c), Uv(d), White);
         }
 
         // ---- standing the pieces
