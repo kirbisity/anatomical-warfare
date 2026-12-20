@@ -203,6 +203,15 @@ namespace Hacs.Viewer
         }
 
         // ---- hitfeel.js
+
+        /// <summary>
+        /// The player's hit-feel settings (hitfeel.js createHitFeel's `settings`, the Settings screen's Hit feel rows: Hacs.Prefs.HitFeelSettings). Read as they are now,
+        /// each effect scaled by its level (its intensity when on, else 0; hitfeel.js `level`); the defaults (every effect on at 1) until the fight hands the kept ones in.
+        /// </summary>
+        public Hacs.Prefs.HitFeelSettings Settings = new Hacs.Prefs.HitFeelSettings();
+
+        private double Level(string name) => Settings == null ? 1 : Settings.Level(name);
+
         public enum Beat { Hit, Block, Deflect, BigDeflect, Execution, Flinch }
         public enum Way { Landed, Taken, Blocked, Guarded, Deflected, Turned, Executed, Flinched }
 
@@ -288,8 +297,9 @@ namespace Hacs.Viewer
             _pulses.Add(new Pulse { Start = now, Strength = strength, Beat = beat, Way = way, Held = held, Harm = way == Way.Taken ? e.harm : 0, Screen = drained, ScreenSeconds = drainedSeconds });
             while (_pulses.Count > 8) _pulses.RemoveAt(0);
             // (hitfeel.js hear: the mist is off the struck place: a blow he lands or takes, not one stopped on a guard)
-            if (beat == Beat.Hit && e.at != null && e.at.Length >= 3)
-                Puffs.Enqueue(new Puff { Point = e.at, Normal = NormalOf(e), Size = 0.26 * (0.4 + 0.6 * strength), Opacity = Math.Min(0.6, 0.45 * strength), Seconds = 0.35 });
+            double puff = Level("puff");
+            if (puff > 0 && beat == Beat.Hit && e.at != null && e.at.Length >= 3)
+                Puffs.Enqueue(new Puff { Point = e.at, Normal = NormalOf(e), Size = 0.26 * (0.4 + 0.6 * strength), Opacity = Math.Min(0.6, 0.45 * strength * puff), Seconds = 0.35 });
         }
 
         private static double Clamp(double v, double lo = 0, double hi = 1) => Math.Max(lo, Math.Min(hi, v));
@@ -302,6 +312,8 @@ namespace Hacs.Viewer
         /// <summary>hitfeel.js pace: the share of the fight's pace now: 1, or less in a hit-stop and the little slowing after it.</summary>
         public double HitPace(double now)
         {
+            double amount = Level("hitStop");
+            if (amount <= 0) return 1;
             Forget(now);
             double share = 1;
             foreach (Pulse pulse in _pulses)
@@ -309,12 +321,12 @@ namespace Hacs.Viewer
                 Stop spec = !pulse.Held ? null : pulse.Beat == Beat.Hit ? (pulse.Way == Way.Landed ? HitStop : null) : BeatStop[pulse.Beat];
                 if (spec == null || pulse.Strength < spec.From) continue;
                 double over = spec.From < 1 ? (pulse.Strength - spec.From) / (1 - spec.From) : 1;
-                double hold = spec.Light + (spec.Heavy - spec.Light) * over;
+                double hold = (spec.Light + (spec.Heavy - spec.Light) * over) * amount;
                 double age = now - pulse.Start;
                 if (age < 0) continue;
                 if (age < hold) { share = Math.Min(share, spec.Slowest); continue; }
                 double after = age - hold;
-                double slowed = spec.Dilate ? 1 - (1 - spec.DilateTo) * over * Math.Min(1, 1.0) * (1 - Clamp(after / spec.DilateSeconds)) : 1;
+                double slowed = spec.Dilate ? 1 - (1 - spec.DilateTo) * over * Math.Min(1, amount) * (1 - Clamp(after / spec.DilateSeconds)) : 1;
                 // (ease 0: the JS divides by 0 to Infinity or NaN; Clamp(NaN) is NaN, whose Math.min/max stay NaN: a beat with no ease holds no pace)
                 double eased = spec.Ease > 0 ? Clamp(after / spec.Ease) : (after > 0 ? 1 : 0);
                 share = Math.Min(share, spec.Slowest + (slowed - spec.Slowest) * eased);
@@ -325,6 +337,7 @@ namespace Hacs.Viewer
         /// <summary>hitfeel.js frame: the execution's framing, let go as it ends (the page calls it every frame; it clears the framing, which the hold reads). Degrees of narrowing.</summary>
         public double Frame(double now)
         {
+            double amount = Level("frame");
             if (!Framing) return 0;
             double smooth(double x) => Smooth(Clamp(x));
             double into = smooth((now - _framingStart) / 0.5);
@@ -332,7 +345,7 @@ namespace Hacs.Viewer
             double outShare = 1 - smooth((now - from) / 0.9);
             if (now - from >= 0.9) { _framingStart = double.NaN; _framingBlow = double.NaN; return 0; }
             double punched = !double.IsNaN(_framingBlow) && now >= _framingBlow ? 3 * Math.Pow(1 - Clamp((now - _framingBlow) / 0.25), 2) : 0;
-            return 5 * into * outShare + punched;
+            return amount * (5 * into * outShare + punched);
         }
 
         // ---- hitfeel.js vignette, dim, screen: the screen's own feel of a blow, with a man played (slice V1)
@@ -340,13 +353,15 @@ namespace Hacs.Viewer
         /// <summary>hitfeel.js vignette: how dark the edges are now (0..1): a blow on a body's.</summary>
         public double Vignette(double now)
         {
+            double amount = Level("vignette");
+            if (amount <= 0) return 0;
             double most = 0;
             for (int i = 0; i < _pulses.Count; i++)
             {
                 Pulse pulse = _pulses[i];
                 if (pulse.Strength < 0.4 || (pulse.Beat != Beat.Hit && pulse.Beat != Beat.Execution && pulse.Way != Way.Blocked)) continue;
                 double left = 1 - (now - pulse.Start) / 0.4;
-                if (left > 0) most = Math.Max(most, 0.5 * ((pulse.Strength - 0.4) / (1 - 0.4)) * left * left);
+                if (left > 0) most = Math.Max(most, 0.5 * amount * ((pulse.Strength - 0.4) / (1 - 0.4)) * left * left);
             }
             return Clamp(most);
         }
@@ -354,13 +369,15 @@ namespace Hacs.Viewer
         /// <summary>hitfeel.js dim: how dim the whole screen is now (0..1): by the harm of the blows he took.</summary>
         public double Dim(double now)
         {
+            double amount = Level("dim");
+            if (amount <= 0) return 0;
             double most = 0;
             for (int i = 0; i < _pulses.Count; i++)
             {
                 Pulse pulse = _pulses[i];
                 if (pulse.Harm < 0.05) continue;
                 double left = 1 - (now - pulse.Start) / 0.9;
-                if (left > 0) most = Math.Max(most, 0.4 * Clamp((pulse.Harm - 0.05) / (0.8 - 0.05)) * left * left);
+                if (left > 0) most = Math.Max(most, 0.4 * amount * Clamp((pulse.Harm - 0.05) / (0.8 - 0.05)) * left * left);
             }
             return Clamp(most);
         }
@@ -368,6 +385,8 @@ namespace Hacs.Viewer
         /// <summary>hitfeel.js screen: how far the colour is drained from the screen's edges now (0..1): the biggest moments only.</summary>
         public double Screen(double now)
         {
+            double amount = Level("screen");
+            if (amount <= 0) return 0;
             double most = 0;
             for (int i = 0; i < _pulses.Count; i++)
             {
@@ -376,9 +395,9 @@ namespace Hacs.Viewer
                 double age = now - pulse.Start;
                 if (age < 0 || age > pulse.ScreenSeconds) continue;
                 double left = 1 - age / pulse.ScreenSeconds;
-                most = Math.Max(most, pulse.Screen * Math.Min(1, age / 0.04) * left * left * (3 - 2 * left));
+                most = Math.Max(most, pulse.Screen * amount * Math.Min(1, age / 0.04) * left * left * (3 - 2 * left));
             }
-            return most;
+            return Clamp(most);
         }
 
         /// <summary>drama.js drawFlash: the white over the screen now (0..1): the moment's flash, gone in FlashSeconds.</summary>

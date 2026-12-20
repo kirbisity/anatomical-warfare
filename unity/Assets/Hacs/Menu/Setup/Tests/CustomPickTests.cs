@@ -144,5 +144,18 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(again.Faction("blue"), Is.EqualTo(blue));
             if (new List<string>(desk.Grounds).Contains("pyongyang")) Assert.That(desk.MapIcon("pyongyang"), Is.EqualTo("castle"));
         }
+
+        [Test]
+        public void TheCanalTown_IsOffered_AndPickedWithItsOwnWeathers()
+        {
+            SetupDesk desk = Desk;
+            Assert.That(desk.Grounds, Does.Contain("canaltown"), "the canal town's ground is made (D56 C1), not skipped");
+            Assert.That(desk.MapLabel("canaltown"), Is.EqualTo("Jiangnan canal town"));
+            Assert.That(desk.MapIcon("canaltown"), Is.EqualTo("pagoda"));
+            var pick = new CustomPick(desk);
+            Assert.That(pick.PickMap("canaltown"), Is.True);
+            Assert.That(pick.Map, Is.EqualTo("canaltown"));
+            Assert.That(desk.WeathersOf("canaltown").Default, Is.EqualTo("damp"));
+        }
     }
 }

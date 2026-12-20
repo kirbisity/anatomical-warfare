@@ -325,8 +325,13 @@ namespace Hacs.Viewer.Showcase.Fx
             _last = fightSeconds;
             _now = fightSeconds;
             Lights(fightSeconds);
+            // (the player's Blade trails level, a live fight's only: combatfx.js trails, `level('trail')`; a replay draws them as tuned)
+            _trail.Amount = _liveOptions != null ? HitFeelPrefs.Level("trail") : 1f;
             _trail.Update(fightSeconds, drawn);
         }
+
+        /// <summary>The player's Contact sparks level as the sparks read it (combatfx.js burst: `Math.min(1.5, level('sparks'))`): a live fight's only, 1 for a replay.</summary>
+        private float SparkAmount => _liveOptions != null ? Mathf.Min(1.5f, HitFeelPrefs.Level("sparks")) : 1f;
 
         public void Clear()
         {
@@ -377,10 +382,14 @@ namespace Hacs.Viewer.Showcase.Fx
             if (b.Kind == ImpactPlan.BurstKind.Chips) { Chip(b, rng); Chipped++; return; }
             ImpactRules.SparkSpec spec = b.Kind == ImpactPlan.BurstKind.Deflect ? ImpactRules.Deflect : ImpactRules.Clash;
             ParticleSystem system = b.Kind == ImpactPlan.BurstKind.Deflect ? _deflect : _clash;
+            // (combatfx.js burst: none at a sparks level of 0, else the count by it)
+            float amount = SparkAmount;
+            if (amount <= 0f) return;
+            int count = amount == 1f ? b.Count : Mathf.RoundToInt(b.Count * amount);
             // hitfeel.js's tint: how far from white-yellow toward orange the sparks burn
             Color32 hot = Color.Lerp(new Color(1f, 0.95f, 0.8f), new Color(1f, 0.66f, 0.32f), spec.Tint);
             var p = new ParticleSystem.EmitParams { position = b.Point };
-            for (int k = 0; k < b.Count; k++)
+            for (int k = 0; k < count; k++)
             {
                 // weaponview.js spawnSparks: a random way (a little up), those thrown along the blade's scrape drawn toward it by the cone
                 Vector3 d = new Vector3(R() - 0.5f, R() * 0.9f - 0.1f, R() - 0.5f).normalized;
@@ -448,6 +457,8 @@ namespace Hacs.Viewer.Showcase.Fx
 
         private void Lights(float now)
         {
+            // (combatfx.js burst: the light's peak by the sparks level too, none at 0)
+            float amount = SparkAmount;
             // the brightest recent flashes light the men: peak * exp(-age / seconds), a hand's breadth above the meeting (combatfx.js)
             float v0 = 0, v1 = 0;
             int i0 = -1, i1 = -1;
@@ -457,7 +468,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 ImpactPlan.Burst b = Plan.Bursts[i];
                 if (!b.Lit) continue;
                 ImpactRules.SparkSpec spec = b.Kind == ImpactPlan.BurstKind.Deflect ? ImpactRules.Deflect : ImpactRules.Clash;
-                float v = b.LightPeak * Mathf.Exp(-(now - b.Seconds) / spec.LightSeconds);
+                float v = b.LightPeak * amount * Mathf.Exp(-(now - b.Seconds) / spec.LightSeconds);
                 if (v > v0) { v1 = v0; i1 = i0; v0 = v; i0 = i; }
                 else if (v > v1) { v1 = v; i1 = i; }
             }
@@ -604,7 +615,7 @@ namespace Hacs.Viewer.Showcase.Fx
             Jolt = Vector3.zero;
             Narrow = 0f;
             if (!On) return;
-            Plan.FeelLive(_now, realNow, out Vector3 jolt, out float narrow);
+            Plan.FeelLive(_now, realNow, out Vector3 jolt, out float narrow, HitFeelPrefs.Level("kick"), HitFeelPrefs.Level("fov"));
             camera.transform.position += jolt;
             camera.fieldOfView = Mathf.Max(5f, camera.fieldOfView - narrow);
             Jolt = jolt;

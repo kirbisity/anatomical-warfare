@@ -172,7 +172,7 @@ namespace Hacs.Menu.UI
                 card.RemoveFromClassList(Button.ussClassName);
                 card.AddToClassList("card");
                 card.AddToClassList(duel.Live ? "gold" : "off");
-                card.tooltip = duel.Live ? duel.Note : duel.Why;
+                card.tooltip = duel.Live ? duel.NoteIn(_strings) : duel.Why;
                 if (duel.Live) card.Add(Shadows.CardShadow());   // .choice.soon: box-shadow none
                 var corners = new CornerBrackets();
                 corners.AddToClassList("corners");
@@ -183,14 +183,14 @@ namespace Hacs.Menu.UI
                 card.Add(glyph);
                 var words = new VisualElement { pickingMode = PickingMode.Ignore };
                 words.AddToClassList("words");
-                var kicker = new Label { userData = duel.Live ? duel.Kicker : "NOT LIVE YET" };
+                var kicker = new Label { userData = duel.Live ? duel.KickerIn(_strings) : "NOT LIVE YET" };
                 kicker.AddToClassList("kicker");
                 _kickers.Add(kicker);
                 words.Add(kicker);
-                var name = new Label(duel.Title);
+                var name = new Label(duel.TitleIn(_strings));
                 name.AddToClassList("name");
                 words.Add(name);
-                var note = new Label(duel.Live ? duel.Note : duel.Why);
+                var note = new Label(duel.Live ? duel.NoteIn(_strings) : duel.Why);
                 note.AddToClassList("note");
                 words.Add(note);
                 card.Add(words);

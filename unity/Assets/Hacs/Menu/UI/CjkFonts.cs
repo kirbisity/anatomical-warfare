@@ -29,6 +29,29 @@ namespace Hacs.Menu.UI
 
         private static FontAsset _regular, _bold;
         private static bool _warned;
+        private static Font _imgui;
+        private static bool _imguiTried;
+
+        /// <summary>
+        /// The Regular face as a legacy dynamic font, for what is drawn with IMGUI (the live scene's loading card: GUIStyle.font), whose default skin has no Chinese;
+        /// null when the fonts are not installed (the default font is kept). Made once, the first time it is asked for.
+        /// </summary>
+        public static Font Imgui
+        {
+            get
+            {
+                if (_imguiTried) return _imgui;
+                _imguiTried = true;
+                if (!Present) return null;
+                try { _imgui = new Font(Path.Combine(Directory, RegularFile)); }
+                catch (System.Exception problem)
+                {
+                    Debug.LogWarning("[menu] the Chinese font could not be loaded for IMGUI: " + problem.Message);
+                    _imgui = null;
+                }
+                return _imgui;
+            }
+        }
 
         /// <summary>Where the files are looked for.</summary>
         public static string Directory => Path.Combine(Application.streamingAssetsPath, "Fonts");

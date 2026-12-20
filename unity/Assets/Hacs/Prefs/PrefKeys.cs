@@ -52,6 +52,8 @@ namespace Hacs.Prefs
         public const string CameraBreath = Prefix + "cameraBreath";
         public const string CameraView = Prefix + "cameraView";
         public const string FightControls = Prefix + "fightControls";
+        /// <summary>The hit feel (<see cref="HitFeelSettings"/>: hitfeel.js's JSON).</summary>
+        public const string HitFeel = Prefix + "hitfeel";
 
         /// <summary>Every pref that was kept under the old prefix.</summary>
         public static readonly IReadOnlyList<PrefKey> All = new[]
@@ -78,6 +80,12 @@ namespace Hacs.Prefs
             new PrefKey("fightControls", LegacyPrefix + "fightControls", PrefKind.String),
         };
 
+        /// <summary>The hit feel, with the key the web kept it under (hitfeel.js HITFEEL.key; copied once like <see cref="All"/>, listed apart so the other lists stay as they were).</summary>
+        public static readonly IReadOnlyList<PrefKey> Feel = new[]
+        {
+            new PrefKey("hitfeel", "gladiator-hitfeel", PrefKind.String),
+        };
+
         /// <summary>
         /// For each key: if the new key is absent and the old one present, copy the old value over; otherwise nothing. Never overwrites, never removes,
         /// so running it again changes nothing. Run once at startup, before any read. Returns how many keys it copied.
@@ -88,6 +96,7 @@ namespace Hacs.Prefs
             int copied = 0;
             foreach (PrefKey key in All) copied += CopyOne(store, key);
             foreach (PrefKey key in Display) copied += CopyOne(store, key);
+            foreach (PrefKey key in Feel) copied += CopyOne(store, key);
             return copied;
         }
 

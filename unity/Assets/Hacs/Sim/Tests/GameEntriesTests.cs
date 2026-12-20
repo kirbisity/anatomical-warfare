@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Hacs.Content;
 using Hacs.Game;
 using Hacs.Game.Frames;
 using Hacs.Game.Host;
@@ -169,6 +170,23 @@ namespace Hacs.Sim.Tests
             Run run = Start(entry.Json(), 2, 0);
             Tick(run, 20);
             Assert.That(run.Errors, Is.Empty);
+        }
+
+        /// <summary>
+        /// D56 C1: the canal town's ground (CUSTOM_BATTLE.maps.canaltown, a getter) is a custom battle the host starts on the wokou court and
+        /// steps, the place's first weather its own.
+        /// </summary>
+        [Test, Timeout(600000)]
+        public void ACustomBattleOnTheCanalTownStartsAndStepsThroughTheHost()
+        {
+            GameContent content = HostData.Value.Game;
+            LevelPlain battle = content.Custom.ChangeBattle(content.Custom.FirstBattle(), map: LevelPlain.Of("canaltown"));
+            Run run = Start("{\"mode\":\"custom\",\"battle\":" + battle.Json() + "}", 3, -1);
+            Assert.That(run.Errors, Is.Empty, "the start");
+            Assert.That(run.Host.World, Is.Not.Null, "the bout's world");
+            Assert.That(run.Host.World.Fighters.Count, Is.GreaterThanOrEqualTo(2));
+            Tick(run, 50);
+            Assert.That(run.Errors, Is.Empty, "50 ticks on the canal town");
         }
 
         [TestCase("lastgate"), TestCase("story")]

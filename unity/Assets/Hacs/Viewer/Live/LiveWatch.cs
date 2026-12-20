@@ -217,6 +217,7 @@ namespace Hacs.Viewer
             Pad.Begin(entry ? -1 : PlayAs);
             _adoptPlayer = entry && PlayAs >= 0;
             Feel.Reset();
+            Feel.Settings = HitFeelPrefs.Current;
             _keyAt = double.NaN;
             Sim.StartBout(LiveStart.Json(Fight, seed, PlayAs));
         }

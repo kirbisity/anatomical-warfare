@@ -3,8 +3,8 @@
 // made afresh is a random army (freshSide: randomarmy.js) costing what the player's costs (matchEnemy, rollSide, changeBattle, firstBattle).
 // CUSTOM_BATTLE is CustomBattleTables' (gen-setups.mjs). A man loaded from a saved setup holds his inputs: a plain object read from JSON, or (made
 // in C#) the BodyInputs themselves (LevelPlain.OfInputs), as the source's object.
-// Not reachable yet, thrown where reached (NotPortedException): the grounds `pyongyang` and `canaltown` (CUSTOM_BATTLE.maps' getters over
-// places/pyongyang.js and places/canaltown.js, B7's), and drawUp's 'level' order (muster.js: physics.js spacedRoom, B3-S). i18n/words.js tname
+// The grounds `pyongyang` and `canaltown` (CUSTOM_BATTLE.maps' getters over places/pyongyang.js and places/canaltown.js) are made here on
+// first use. Not reachable yet, thrown where reached (NotPortedException): drawUp's 'level' order (muster.js: physics.js spacedRoom, B3-S). i18n/words.js tname
 // is the module's own at its default language, 'en' (the English name: the page's language is not the simulation's).
 using System;
 using System.Collections.Generic;
@@ -98,10 +98,6 @@ namespace Hacs.Content
         /// <summary>`key in CUSTOM_BATTLE.maps`.</summary>
         public bool HasMap(string key) => key != null && (_c["maps"].Has(key) || _getters.Contains(key));
 
-        /// <summary>
-        /// `CUSTOM_BATTLE.maps[key]`: the ground, null for none. The two made on first use (:76 pyongyang, :79 canaltown: getters, each made once)
-        /// are made here; the canal town (places/canaltown.js CANAL_TOWN.court, no lane's yet) is thrown.
-        /// </summary>
         /// <summary>The ground <paramref name="key"/> as the content has it (the made-in-code pyongyang too), null for none; throws NotPortedException for a ground not ported.</summary>
         public DataNode GroundOf(string key) => MapNamed(key);
 
@@ -112,7 +108,34 @@ namespace Hacs.Content
             if (!_getters.Contains(key)) return null;
             // :76 `get pyongyang() { return (customPyongyangMade ??= customPyongyang()); }`
             if (key == "pyongyang") return _pyongyangMade ??= CustomPyongyang();
-            throw new NotPortedException("custombattle.js CUSTOM_BATTLE.maps." + key + ": a ground made of places/canaltown.js CANAL_TOWN.court (not ported: B7 holds Pyongyang only)");
+            // :79 `get canaltown() { return (customCanalTownMade ??= customCanalTown()); }`
+            if (key == "canaltown") return _canalTownMade ??= CustomCanalTown();
+            throw new NotPortedException("custombattle.js CUSTOM_BATTLE.maps." + key + ": a getter ground this port does not make");
+        }
+
+        // ---- :187 customCanalTown ------------------------------------------------------------------------------------------------------
+
+        private DataNode _canalTownMade;
+
+        /// <summary>places/canaltown.js CANAL_TOWN.court: the battle's court on the quay square (story/battles/02-wokou.js: arena halfX 18, halfZ 9), kept clear and level by the place.</summary>
+        public const double CanalTownCourtHalfX = 18, CanalTownCourtHalfZ = 9;
+
+        /// <summary>
+        /// :187 customCanalTown(): the Jiangnan canal town of the wokou chapter as a custom battle's ground: the square's court (CANAL_TOWN.court,
+        /// level paving at the ground's own height, so the floor is the place's; no works), the battle's camera (02-wokou.js view.camera), and the
+        /// place's own weathers (CANAL_TOWN_WEATHER: damp, rain, dry; the first the default).
+        /// </summary>
+        private static DataNode CustomCanalTown()
+        {
+            string Weather(string key, string label, string icon) => "{\"key\":\"" + key + "\",\"label\":\"" + label + "\",\"icon\":\"" + icon + "\"}";
+            string json = "{\"label\":\"Jiangnan canal town\",\"icon\":\"pagoda\""
+                + ",\"arena\":{\"halfX\":" + Js.NumberToString(CanalTownCourtHalfX) + ",\"halfZ\":" + Js.NumberToString(CanalTownCourtHalfZ) + "}"
+                + ",\"camera\":{\"yaw\":-0.5,\"pitch\":0.42,\"distance\":22,\"maxDistance\":28}"
+                + ",\"weathers\":[" + string.Join(",",
+                    Weather("damp", "Mist after rain", "haze"),
+                    Weather("rain", "Showers", "rain"),
+                    Weather("dry", "Broken cloud, dry", "cloud")) + "]}";
+            return Data.ParseJson(json, "custombattle.js:187 customCanalTown()");
         }
 
         // ---- :203 customPyongyang ------------------------------------------------------------------------------------------------------

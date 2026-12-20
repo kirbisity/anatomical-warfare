@@ -247,9 +247,10 @@ namespace Hacs.Viewer.Showcase.Fx
 
         /// <summary>
         /// The jolt and the narrowing of a live fight (hitfeel.js offset and fov): each pulse the picture has reached (<paramref name="fightSeconds"/>) is stamped with
-        /// <paramref name="realNow"/> once, and ages in real seconds as the page's does, so a slowed moment's pulse is as long on screen as the page's.
+        /// <paramref name="realNow"/> once, and ages in real seconds as the page's does, so a slowed moment's pulse is as long on screen as the page's. <paramref name="kick"/>
+        /// and <paramref name="fov"/>: the player's levels of the two (hitfeel.js `level('kick')`, `level('fov')`; 1 as tuned, 0 for none).
         /// </summary>
-        public void FeelLive(float fightSeconds, double realNow, out Vector3 jolt, out float narrow)
+        public void FeelLive(float fightSeconds, double realNow, out Vector3 jolt, out float narrow, float kick = 1f, float fov = 1f)
         {
             jolt = Vector3.zero;
             narrow = 0f;
@@ -269,14 +270,14 @@ namespace Hacs.Viewer.Showcase.Fx
                 if (age <= ImpactRules.KickSeconds)
                 {
                     float swing = Mathf.Sin(2f * Mathf.PI * ImpactRules.KickHz * (float)age) * Mathf.Exp(-(float)age / ImpactRules.KickDecay);
-                    float metres = ImpactRules.KickMetres * p.Strength * ImpactRules.KickShare(p.Beat) * swing;
+                    float metres = ImpactRules.KickMetres * p.Strength * ImpactRules.KickShare(p.Beat) * kick * swing;
                     jolt += p.Into * metres;
                     jolt.y -= Mathf.Abs(metres) * 0.3f;
                 }
                 if (age <= ImpactRules.FovSeconds)
                 {
                     float left = 1f - (float)age / ImpactRules.FovSeconds;
-                    narrow = Mathf.Max(narrow, ImpactRules.FovDegrees * p.Strength * ImpactRules.FovShare(p.Beat) * left * left * (3f - 2f * left));
+                    narrow = Mathf.Max(narrow, ImpactRules.FovDegrees * p.Strength * ImpactRules.FovShare(p.Beat) * fov * left * left * (3f - 2f * left));
                 }
             }
         }
