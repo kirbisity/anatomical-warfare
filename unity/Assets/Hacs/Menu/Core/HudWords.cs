@@ -66,6 +66,8 @@ namespace Hacs.Menu
             ["neitherWon"] = ("Neither side won", "双方未分胜负"),
             ["red"] = ("Red", "红方"),
             ["blue"] = ("Blue", "蓝方"),
+            // (a watched battle's summary: the winning side by its colour, as "Red wins"; no side is the watcher's own)
+            ["wins"] = ("wins", "胜"),
             ["holdsField"] = ("holds the field", "占据战场"),
             ["men"] = ("Men", "兵力"),
             ["standing"] = ("Still standing", "仍在战斗"),

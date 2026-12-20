@@ -297,17 +297,22 @@ namespace Hacs.Player
             if (ReferenceEquals(r, _drawn) && over == _summaryShown) return;
             _drawn = r;
             _summaryShown = over;
-            Color mine = r.Corner == "red" ? Red : Blue, theirs = r.Corner == "red" ? Blue : Red;
+            // (a watched battle has no side of the watcher's: the corner the reading counts from may be either, so the sides are shown red on the left and blue on the
+            // right by their colours' names, never "your side" and "enemy")
+            bool watched = !watch.Played;
+            bool flip = watched && r.Corner != "red";
+            BattleCount left = flip ? r.Theirs : r.Mine, right = flip ? r.Mine : r.Theirs;
+            Color mine = r.Corner == "red" ^ flip ? Red : Blue, theirs = r.Corner == "red" ^ flip ? Blue : Red;
 
             // the front: where the two sides' fit meet (battlebar.js barLayout)
-            int fitBoth = r.Mine.Fit + r.Theirs.Fit, total = r.Mine.Start + r.Theirs.Start;
-            float front = fitBoth > 0 ? 100f * r.Mine.Fit / fitBoth : total > 0 ? 100f * r.Mine.Start / total : 50f;
+            int fitBoth = left.Fit + right.Fit, total = left.Start + right.Start;
+            float front = fitBoth > 0 ? 100f * left.Fit / fitBoth : total > 0 ? 100f * left.Start / total : 50f;
             _fillMine.style.width = Length.Percent(front);
             _fillMine.style.backgroundColor = mine;
             _fillTheirs.style.width = Length.Percent(100f - front);
             _fillTheirs.style.backgroundColor = theirs;
-            _mineText.text = W("yourSide") + "  " + r.Mine.Fit + " / " + r.Mine.Start;
-            _theirsText.text = r.Theirs.Fit + " / " + r.Theirs.Start + "  " + W("enemy");
+            _mineText.text = (watched ? W("red") : W("yourSide")) + "  " + left.Fit + " / " + left.Start;
+            _theirsText.text = right.Fit + " / " + right.Start + "  " + (watched ? W("blue") : W("enemy"));
             SideEdge(_mineText, mine, true);
             SideEdge(_theirsText, theirs, false);
 
@@ -321,7 +326,7 @@ namespace Hacs.Player
             Light(_group, r.CanCommand, false);
 
             _summary.style.display = over ? DisplayStyle.Flex : DisplayStyle.None;
-            if (over) Summarize(r);
+            if (over) Summarize(r, watched, left, right);
         }
 
         private static void Light(Button b, bool enabled, bool lit)
@@ -330,22 +335,24 @@ namespace Hacs.Player
             b.style.backgroundColor = lit ? Lit : Idle;
         }
 
-        private void Summarize(BattleReading r)
+        private void Summarize(BattleReading r, bool watched, BattleCount mine, BattleCount theirs)
         {
             bool draw = r.Winner == "draw";
             bool won = r.Winner == r.Corner;
-            _title.text = draw ? W("draw") : won ? W("victory") : W("defeat");
-            _title.style.color = draw ? Ink : won ? new Color(0.9f, 0.75f, 0.3f) : new Color(0.8f, 0.35f, 0.3f);
+            // (watched: the winner by its colour, "Red wins", in its colour; played: victory or defeat for the player's side)
+            string winner = W(r.Winner == "red" ? "red" : "blue");
+            _title.text = draw ? W("draw") : watched ? winner + (_lang == Lang.Zh ? "" : " ") + W("wins") : won ? W("victory") : W("defeat");
+            _title.style.color = draw ? Ink : watched ? (r.Winner == "red" ? Red : Blue) : won ? new Color(0.9f, 0.75f, 0.3f) : new Color(0.8f, 0.35f, 0.3f);
             int whole = (int)Math.Max(0, Math.Round(r.Time));
             _sub.text = (draw ? W("neitherWon") : W(r.Winner == "red" ? "red" : "blue") + (_lang == Lang.Zh ? "" : " ") + W("holdsField")) + (string.IsNullOrEmpty(r.How) ? "" : "  -  " + r.How)
                 + "  -  " + (whole / 60).ToString(CultureInfo.InvariantCulture) + ":" + (whole % 60).ToString("00", CultureInfo.InvariantCulture);
             _rows.Clear();
-            Row("", W("yourSide"), W("enemy"), true);
-            Row(W("men"), r.Mine.Start, r.Theirs.Start);
-            Row(W("standing"), r.Mine.Fit, r.Theirs.Fit);
-            Row(W("killed"), r.Mine.Dead, r.Theirs.Dead);
-            Row(W("fled"), r.Mine.Fled, r.Theirs.Fled);
-            Row(W("wounded"), r.Mine.Lost - r.Mine.Dead - r.Mine.Fled, r.Theirs.Lost - r.Theirs.Dead - r.Theirs.Fled);
+            Row("", watched ? W("red") : W("yourSide"), watched ? W("blue") : W("enemy"), true);
+            Row(W("men"), mine.Start, theirs.Start);
+            Row(W("standing"), mine.Fit, theirs.Fit);
+            Row(W("killed"), mine.Dead, theirs.Dead);
+            Row(W("fled"), mine.Fled, theirs.Fled);
+            Row(W("wounded"), mine.Lost - mine.Dead - mine.Fled, theirs.Lost - theirs.Dead - theirs.Fled);
         }
 
         private void Row(string label, int mine, int theirs) =>
