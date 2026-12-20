@@ -4,6 +4,7 @@ using Hacs.Game.Frames;
 using Hacs.Menu.Setup;
 using Hacs.Viewer;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Hacs.Player.FaceMaker
 {
@@ -27,6 +28,7 @@ namespace Hacs.Player.FaceMaker
         private readonly GameObject _rig;
         private readonly Camera _camera;
         private readonly RenderTexture _target;
+        private readonly Light _light;
         private HeadRenderer.StudioHead _head;
         private FaceStudio.Pose _pose = FaceStudio.Expressions()[0];
         private bool _female;
@@ -63,6 +65,9 @@ namespace Hacs.Player.FaceMaker
             light.type = LightType.Directional;
             light.intensity = 1.1f;
             light.shadows = LightShadows.None;
+            // (on only while the head is drawn: a directional light lights every camera's scene, the menu's backdrop too)
+            light.enabled = false;
+            _light = light;
         }
 
         private static readonly Vector3 Origin = new Vector3(0f, 5000f, 0f);
@@ -88,14 +93,17 @@ namespace Hacs.Player.FaceMaker
                 if (data == null) return null;
                 // (a made face's sculpt drawn: the viewer's heads read it through this)
                 MadeFaceReader.Install();
-                Material material = Resources.Load<Material>("FacePreview");
+                // (the head is drawn by the pipeline in force: the built-in pipeline's Hacs/Face, a surface shader, draws nothing under URP, where only the hair
+                // was drawn and the face screen showed a dark smear of the hair's inside (the Windows player, whose menu runs under the Showcase level's URP);
+                // under URP the showcase's own face shader, as a fight's close-up draws it)
+                Material material = GraphicsSettings.currentRenderPipeline != null ? UrpMaterial() : Resources.Load<Material>("FacePreview");
                 if (material == null)
                 {
                     Shader shader = Shader.Find("Hacs/Face");
                     if (shader == null) return null;
                     material = new Material(shader);
                 }
-                else material = new Material(material);
+                else if (material.name != "face preview (URP)") material = new Material(material);
                 HrplFaceManifest manifest = HrplFaceManifest.Read(CSharpSim.PackFile);
                 return new FacePreview(data, manifest, material);
             }
@@ -105,6 +113,15 @@ namespace Hacs.Player.FaceMaker
                 return null;
             }
         }
+
+        /// <summary>The URP face's material (Hacs/Showcase/Face, plain: no _PAINTED), or null where the build lacks the shader.</summary>
+        private static Material UrpMaterial()
+        {
+            Shader shader = Shader.Find(UrpFaceShader);
+            return shader == null ? null : new Material(shader) { name = "face preview (URP)" };
+        }
+
+        public const string UrpFaceShader = "Hacs/Showcase/Face";
 
         /// <summary>The expression poses the studio has, by name, that a face is worth seeing in.</summary>
         public static readonly string[] PoseNames = { "neutral", "smirk", "fury", "shout", "pain", "fear" };
@@ -198,7 +215,13 @@ namespace Hacs.Player.FaceMaker
             _camera.transform.position = aim + look * (float)(r * 5.2) + new Vector3(0f, (float)(0.05 * r), 0f);
             _camera.transform.rotation = Quaternion.LookRotation(aim - _camera.transform.position, Vector3.up);
             _heads.DrawStudio(_head, matrix, _camera);
-            _camera.Render();
+            // (URP lights a surface by its main light, RenderSettings.sun where one is set: the menu's backdrop sun, not the preview's. The preview's is the sun
+            // for its own picture, the backdrop's put back after)
+            Light sun = RenderSettings.sun;
+            RenderSettings.sun = _light;
+            _light.enabled = true;
+            try { _camera.Render(); }
+            finally { RenderSettings.sun = sun; _light.enabled = false; }
         }
 
         public void Dispose()
