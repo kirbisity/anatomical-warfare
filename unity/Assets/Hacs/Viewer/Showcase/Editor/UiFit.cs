@@ -191,6 +191,9 @@ namespace Hacs.Viewer.Showcase.Editor
                     Open("OpenWar", first.Key);
                     Open("AskSide", Hacs.Menu.GameRequest.Battle(first.BattleKeys[0]), null, null);
                     Shoot("14-side-pick");
+                    // (the side pick is an overlay over the root, which Back does not close: left, it lay over the face screen's shot)
+                    document.rootVisualElement.Q("side-pick")?.RemoveFromHierarchy();
+                    typeof(MenuRouter).GetField("_overlay", Any)?.SetValue(router, null);
                     router.Back();
                     router.Back();
                 }
