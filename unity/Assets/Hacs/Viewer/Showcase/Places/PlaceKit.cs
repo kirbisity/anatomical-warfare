@@ -76,7 +76,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["jn-plaster"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.82f, 0.78f), 3f, 1f, 0.9f),
             ["jn-plaster-old"] = new Surface("painted_plaster_wall", new Color(0.66f, 0.68f, 0.64f), 2.2f, 1f, 1.1f),
             ["darkwood"] = new Surface("weathered_planks", new Color(0.42f, 0.35f, 0.3f), 1.6f, 0.9f, 0.9f),
-            ["jn-tiles"] = new Surface("Rock030", new Color(0.44f, 0.45f, 0.47f), 1.6f, 0.85f, 1.3f),
+            // (the tiles a mid grey: at 0.44 the roofs read near black and navy under the sky's fill, where the photographs' are a weathered dark grey)
+            ["jn-tiles"] = new Surface("Rock030", new Color(0.54f, 0.54f, 0.54f), 1.6f, 0.85f, 1.3f),
             ["jn-stone"] = new Surface("large_sandstone_blocks_01", new Color(0.5f, 0.53f, 0.57f), 2.5f, 0.9f, 1f),
             ["rubble"] = new Surface("Rock030", new Color(0.9f, 0.86f, 0.78f), 3f, 1f, 1.2f),
             ["linen"] = new Surface("rough_linen", new Color(0.92f, 0.88f, 0.8f), 1.5f, 1f, 0.6f, true),

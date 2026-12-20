@@ -172,7 +172,9 @@ namespace Hacs.Viewer.Showcase.Places
                     // (12-20, against the Nanxun canal photographs: lime plaster weathered grey over a ground storey of dark timber shopfronts on most houses, a
                     // grey stone plinth on the rest; dark lattice windows; grey tile roofs and the stepped horse-head gables in the same plaster, capped in tile)
                     string plaster = Pick(3) == 0 ? "jn-plaster-old" : "jn-plaster";
-                    bool shop = Pick(3) != 0;
+                    // (shopfronts on a town's houses of two storeys; a village's one-storey house (the Pearl River's) is plastered to the plinth with a
+                    // door and two windows: timber fronts on them made the village a row of dark sheds, and its upper windows stood over the eaves)
+                    bool shop = Pick(3) != 0 && storeys > 1;
                     Kit.Box("jn-stone", foot + down, new Vector3(width + 0.04f, 1.45f, depth + 0.04f), yaw);
                     Kit.Box(plaster, foot + Vector3.up * 0.4f, new Vector3(width - 0.02f, wall - 0.4f, depth - 0.02f), yaw);
                     if (shop)
@@ -186,14 +188,24 @@ namespace Hacs.Viewer.Showcase.Places
                             foot + front * (depth / 2 + 0.9f) + Vector3.up * (storey - 0.45f) + along * (width / 2), foot + front * (depth / 2 + 0.9f) + Vector3.up * (storey - 0.45f) - along * (width / 2));
                     }
                     else Door(foot, front, along, width, depth, yaw, 0f, 1.6f, 2.2f, "darkwood");
-                    Windows(foot + Vector3.up * storey, front, along, width, depth, yaw, storey, 1.1f, 0.9f, "darkwood");
+                    if (storeys > 1) Windows(foot + Vector3.up * storey, front, along, width, depth, yaw, storey, 1.1f, 0.9f, "darkwood");
+                    else for (int e = -1; e <= 1; e += 2) Kit.Box("darkwood", foot + front * (depth / 2) + along * (e * width * 0.3f) + Vector3.up * (storey * 0.42f), new Vector3(0.9f, 0.8f, 0.1f), yaw);
                     Kit.Gable("jn-tiles", plaster, foot + Vector3.up * wall, depth, width, 0, depth * 0.38f, 0.7f, yaw + 90f, 0.18f);
-                    // the stepped horse-head gables standing above the roof at each end
+                    // the stepped horse-head gables standing above the roof at each end: the end wall in three steps down from the ridge to the eaves
+                    // on each side, each capped in tile (one flat-topped slab read from the square as a row of chimneys)
+                    float rise = depth * 0.38f;
+                    (float at, float span, float top)[] steps = { (0f, 0.3f, rise + 0.8f), (0.25f, 0.2f, rise * 0.6f + 0.65f), (0.42f, 0.16f, rise * 0.22f + 0.5f) };
                     for (int e = -1; e <= 1; e += 2)
                     {
                         Vector3 end = foot + along * (e * (width / 2 + 0.12f));
-                        Kit.Box(plaster, end + Vector3.up * wall, new Vector3(0.25f, depth * 0.38f + 0.9f, depth * 0.7f), yaw);
-                        Kit.Box("jn-tiles", end + Vector3.up * (wall + depth * 0.38f + 0.9f), new Vector3(0.45f, 0.18f, depth * 0.72f), yaw);
+                        foreach ((float at, float span, float top) in steps)
+                            for (int f = -1; f <= 1; f += 2)
+                            {
+                                if (at == 0f && f > 0) continue;
+                                Vector3 step = end + front * (f * at * depth);
+                                Kit.Box(plaster, step + Vector3.up * wall, new Vector3(0.25f, top, span * depth), yaw);
+                                Kit.Box("jn-tiles", step + Vector3.up * (wall + top), new Vector3(0.45f, 0.16f, span * depth + 0.08f), yaw);
+                            }
                     }
                     break;
                 }
