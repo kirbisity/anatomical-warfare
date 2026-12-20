@@ -278,8 +278,11 @@ namespace Hacs.Viewer
                     int collections = GC.CollectionCount(0);
                     try
                     {
+                        int boutBefore = host.BoutNumber;
                         host.Receive(input.Kind, input.Payload, input.Payload.Length);
-                        if (input.Kind == LivePackets.Start) { making.PlaceFx = host.PlaceFx; making.WeatherKey = host.WeatherKey; making.PlaceKey = host.PlaceKey; }
+                        // (a bout made anew inside a tick, the tutorial's part begun again where the trainee died, has its place told as a start's is:
+                        // the header blanks the colosseum, and the yard came back as a bare field, the walk of 12-20)
+                        if (input.Kind == LivePackets.Start || host.BoutNumber != boutBefore) { making.PlaceFx = host.PlaceFx; making.WeatherKey = host.WeatherKey; making.PlaceKey = host.PlaceKey; }
                         if (making.Tick || input.Kind == LivePackets.Start) PublishTouchReads(host);
                         if (making.Tick)
                         {

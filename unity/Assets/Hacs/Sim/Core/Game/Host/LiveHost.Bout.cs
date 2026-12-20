@@ -97,6 +97,8 @@ namespace Hacs.Game.Host
         public string WeatherKey => _bout?.WeatherKey;
         /// <summary>(U-WEATHER) The bout's real place key ("agincourt", "legion", ...; the recorded header blanks all but ring, field, sarhu, sengoku); null with no bout. In-process only.</summary>
         public string PlaceKey => _bout?.Encoder.PlaceKey;
+        /// <summary>The bout's number (1 the first; 0 none): a tick that ends it and makes it anew (a tutorial part begun again) changes it.</summary>
+        public int BoutNumber => _bout?.Number ?? 0;
 
         /// <summary>(lane B4c) Whether the bout is over and how: its mode's own end (E-MODES' rules) or the verdict; null while it goes on or with no bout.</summary>
         public string Ended => _bout == null ? null : GameEntries.EndOf(_bout.World, _bout.Entry != null ? _data.Modes.Of(_bout.Entry.Mode) : null);
