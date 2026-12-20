@@ -243,6 +243,7 @@ namespace Hacs.Viewer
             int start = ctx.Start, count = ctx.Count;
             mesh.UnderLayer = new SortedSet<int>();
             var cells = new Dictionary<(string, int, int), List<Layer>>();
+            var drawn = new HashSet<int>(mesh.Indices);
             Layer Placed(string name, Layer layer, out Place place)
             {
                 FitFrame frame = ctx.Frames[name];
@@ -363,13 +364,14 @@ namespace Hacs.Viewer
                 if (!ctx.Frames.ContainsKey(layer.Name)) continue;
                 Placed(layer.Name, layer, out Place place);
                 layer.Placed = true; layer.T = place.T; layer.Angle = place.Angle; layer.R = place.R; layer.Out = place.Out;
-                if (layer.Skin) continue;
+                // (Unity: a point no triangle keeps, in a hole cut in its piece or above a hung panel's top, is no surface to hold anything inside.)
+                if (layer.Skin || !drawn.Contains(layer.Vertex)) continue;
                 var key = KeyOf(layer.Name, RowOf(layer.T), ColumnOf(layer.Angle));
                 if (!cells.TryGetValue(key, out List<Layer> list)) cells[key] = list = new List<Layer>();
                 list.Add(layer);
             }
             // Each outer piece's surface at a place on a part.
-            bool within = false;
+            bool within = false, coversThigh = false;
             int limiting = int.MinValue;
             bool hasLimiting = false;
             // (made once and cleared each call: a cleared dictionary keeps the order of what is put in it next, as a new one)
@@ -380,6 +382,7 @@ namespace Hacs.Viewer
             {
                 double limit = double.PositiveInfinity;
                 within = false;
+                coversThigh = false;
                 hasLimiting = false;
                 int row = RowOf(placeT), column = ColumnOf(placeAngle);
                 below.Clear();
@@ -409,6 +412,10 @@ namespace Hacs.Viewer
                         double span = high.T - low.T;
                         r = low.R + (high.R - low.R) * (span > 1e-6 ? (placeT - low.T) / span : 0);
                         within = within || !low.Torn;
+                        // (Unity: a piece with holes cut in it covers a thigh under it between two of its points that are drawn: a hole's points that
+                        // no triangle keeps are not in the cells at all. Taken whole as not covering, a skirt split for the legs left the thighs under
+                        // it all the way up, where it is whole, neither held in nor left out.)
+                        coversThigh = coversThigh || !low.Torn || !layer.Skin;
                     }
                     else
                     {
@@ -589,13 +596,16 @@ namespace Hacs.Viewer
                 Layer held = layer.Copy();
                 held.T = onTrunk.T; held.Angle = onTrunk.Angle; held.R = onTrunk.R; held.Out = onTrunk.Out;
                 double hang = Surface("trunk", held.T, held.Angle, held);
-                if (!within) continue;
+                if (!coversThigh) continue;
                 // (Unity: "armoured" is any lofted kit, a wool coat as well as plate. Only under armour itself, a fauld hanging open over the thighs,
                 // is the thigh's piece left drawn and held in below the trunk's foot only; under a cloth skirt (a coat's, a robe's, a surcoat's) it
                 // is held inside the skirt from the hip down and left out where it lies close under it, as without armour.)
                 bool underArmour = armoured && hasLimiting && piecePlace.TryGetValue(limiting, out int limitingPlace) && limitingPlace >= DressPlace.Armour;
+                // (Unity: left out where it lies close under, or out through, the piece over it, under armour as under cloth: held in where it was
+                // built, the thigh's top still swings out through a skirt as the hip bends, which no holding in at rest stops (the bannerman's
+                // trousers at the front of his hips in the stance, through his studded skirt). Only the holding in is not done under an open fauld.)
+                if (hang + spec.LayMargin - onTrunk.R < spec.LayHideGap) foreach (int vertex in layer.Group ?? new[] { layer.Vertex }) mesh.UnderLayer.Add(vertex);
                 if (underArmour && onTrunk.T >= spec.LayTrunkFoot) continue;
-                if (!underArmour && hang + spec.LayMargin - onTrunk.R < spec.LayHideGap) foreach (int vertex in layer.Group ?? new[] { layer.Vertex }) mesh.UnderLayer.Add(vertex);
                 if (onTrunk.R > hang && hang > 0)
                 {
                     double pull = (hang - onTrunk.R) / onTrunk.R;
