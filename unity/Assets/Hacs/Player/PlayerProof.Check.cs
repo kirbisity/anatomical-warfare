@@ -59,12 +59,14 @@ namespace Hacs.Player
 
         private IEnumerator CanalPick(string weather) => GroundPick("canaltown", weather);
 
-        private IEnumerator GroundPick(string map, string weather)
+        private IEnumerator GroundPick(string map, string weather, string red = null, string blue = null)
         {
             yield return OpenLevels();
             yield return Wrap(PressNamed("custom", MenuRoot), () => MenuRoot.Q("custom-picker") != null, "the picker");
             yield return PressNamed("map-" + map, MenuRoot.Q("custom-picker"));
             if (weather != null) yield return PressNamed("weather-" + weather, MenuRoot.Q("custom-picker"));
+            if (red != null) yield return PickFaction("red", red);
+            if (blue != null) yield return PickFaction("blue", blue);
             yield return Wrap(PressText(Words.T("battle.placing"), MenuRoot), () => MenuRoot.Q<FloorView>() != null, "the placing map");
             MusterSheet sheet = SheetOf(Floor);
             Note("red " + sheet.Count("red") + ", blue " + sheet.Count("blue"));
@@ -130,6 +132,136 @@ namespace Hacs.Player
                 Note(string.Format(CultureInfo.InvariantCulture, "fixed view mean {0:F1} {1:F1} {2:F1}", r / n, g / n, b / n));
             }
             Object.Destroy(still);
+        }
+
+        // ---- the face screen's slider rows, in English and Chinese (-hacsWalk face) ----------------------------------------------------------
+
+        private IEnumerator WalkFace()
+        {
+            yield return Step("face screen, English: the General group's rows", FaceRows(), "01-en");
+            yield return Home();
+            yield return Step("face screen, Chinese: the General group's rows", FaceInChinese(), "02-zh");
+            yield return Home();
+            yield return Wrap(Open(HomeAction.Settings), () => MenuRoot.Q("rows") != null, "the settings");
+            yield return PressText("English", MenuRoot);
+            Expect(Words.Lang == Lang.En, "back to English: " + Words.Lang);
+        }
+
+        private IEnumerator FaceRows()
+        {
+            yield return Wrap(Open(HomeAction.Settings), () => MenuRoot.Q("rows") != null, "the settings");
+            yield return PressNamed("face-open", MenuRoot);
+            yield return Until(() => MenuRoot.Q("face-screen") != null, 10, "the face screen");
+            yield return new WaitForSecondsRealtime(1.5f);
+            VisualElement gender = MenuRoot.Q("face-slider-gender");
+            Expect(gender != null, "no Masculine-Feminine slider");
+            MenuRoot.Q<ScrollView>("face-controls")?.ScrollTo(gender);
+            yield return new WaitForSecondsRealtime(0.5f);
+            // (the row's name stays in its column, left of its slider: on one line it fits the column, or it wraps onto more lines; its box ends before the slider)
+            VisualElement row = gender.parent;
+            Label name = row.Q<Label>();
+            Vector2 line = name.MeasureTextSize(name.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+            bool fits = line.x <= name.contentRect.width + 0.5f, wraps = name.resolvedStyle.whiteSpace == WhiteSpace.Normal && name.contentRect.height >= line.y * 1.5f;
+            Note(string.Format(CultureInfo.InvariantCulture, "'{0}': one line {1:F0} px wide in a {2:F0} px column ({3}); label {4:F0}-{5:F0} x, {6:F0} high; slider from {7:F0}", name.text, line.x,
+                name.contentRect.width, fits ? "fits" : wraps ? "wrapped" : "runs over", name.worldBound.xMin, name.worldBound.xMax, name.worldBound.height, gender.worldBound.xMin));
+            Expect(name.worldBound.xMax <= gender.worldBound.xMin + 0.5f && (fits || wraps), "the label runs under its slider");
+            yield return Shot(_walkPath + "-rows-" + (Words.Lang == Lang.Zh ? "zh" : "en"));
+        }
+
+        private IEnumerator FaceInChinese()
+        {
+            yield return Wrap(Open(HomeAction.Settings), () => MenuRoot.Q("rows") != null, "the settings");
+            yield return PressText("中文", MenuRoot);
+            Expect(Words.Lang == Lang.Zh, "the language is " + Words.Lang);
+            yield return Home();
+            yield return FaceRows();
+        }
+
+        /// <summary>A side's faction in the custom picker: its region's tab opened (each tried in turn till the faction is in its row), scrolled into view, then pressed.</summary>
+        private IEnumerator PickFaction(string corner, string key)
+        {
+            VisualElement picker = MenuRoot.Q("custom-picker");
+            Button Tab() => picker.Q("factions-" + corner)?.Q<Button>("faction-" + key);
+            int regions = picker.Q("regions-" + corner)?.Query<Button>().ToList().Count ?? 0;
+            for (int r = 0; r < regions && Tab() == null; r++)
+            {
+                Button region = picker.Q("regions-" + corner).Query<Button>().ToList()[r];
+                region.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(region);
+                yield return null;
+                yield return Press(region, corner + " region " + r);
+            }
+            Button tab = Tab();
+            (picker.Q("factions-" + corner) as ScrollView)?.ScrollTo(tab);
+            yield return null;
+            yield return null;
+            yield return Press(tab, "faction-" + key);
+            Note(corner + " " + key);
+        }
+
+        // ---- a standard's cloth up close (-hacsWalk flags) ----------------------------------------------------------------------------------
+
+        private IEnumerator WalkFlags()
+        {
+            // (the knights' banner, then the Ming command flag against the sancak, then the nobori against the vexillum: each side's leader carries its standard)
+            string[][] sides = { new string[] { null, null }, new[] { "ming", "ottomans" }, new[] { "japanese", "romans" } };
+            for (int n = 0; n < sides.Length; n++)
+            {
+                string[] s = sides[n];
+                yield return Step("canal town, dry: picked and placed" + (s[0] != null ? ", " + s[0] + " against " + s[1] : ""), GroundPick("canaltown", "dry", s[0], s[1]), "01-setup-" + n);
+                yield return Step("a standard's cloth from either side, close", FlagsClose(), null);
+                yield return Home();
+            }
+        }
+
+        private IEnumerator FlagsClose()
+        {
+            yield return PressText(SetupWords.Of(Words, "watch"), MenuRoot);
+            yield return PressText(SetupWords.Of(Words, "fight"), MenuRoot);
+            GameSession session = GameSession.Current;
+            yield return Until(() => session.Phase != GamePhase.Menu, 10, "the run begun");
+            yield return Until(() => session.Phase != GamePhase.Loading, 240, "loading");
+            Expect(session.Phase == GamePhase.Playing, "after loading: " + session.Phase + " " + session.Outcome);
+            yield return new WaitForSecondsRealtime(1f);
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            BattleViewer viewer = Object.FindAnyObjectByType<BattleViewer>();
+            Expect(director != null && viewer != null && viewer.Source != null, "no director or viewer");
+            var weapons = viewer.Source.Weapons;
+            int shots = 0;
+            var seen = new HashSet<string>();
+            for (int i = 0; i < viewer.Drawn.FighterCount && shots < 2; i++)
+            {
+                FrameBuffer f = viewer.Drawn;
+                int kind = f.MainKind[i];
+                if (!FrameFlags.HasMain(f.Flags[i]) || kind >= weapons.Count) continue;
+                string key = weapons[kind].Kind;
+                if (Array.IndexOf(StandardCloths.Kinds, key) < 0 || !seen.Add(key + weapons[kind].Colour)) continue;
+                director.HoldFov = 40f;
+                director.HoldFirst = true;
+                director.Holding = true;
+                try
+                {
+                    foreach (float side in new[] { 1f, -1f })
+                    {
+                        for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime)
+                        {
+                            // (the cloth's middle, a little up the staff from the grip, and its face: the weapon's own x)
+                            if (WeaponPlacement.Weapon(viewer.Drawn.MainArms, i * 9, out Matrix4x4 m))
+                            {
+                                Vector3 cloth = m.MultiplyPoint3x4(new Vector3(0f, 1.35f, 0.3f));
+                                Vector3 face = ((Vector3)m.GetColumn(0)).normalized;
+                                director.HoldAim = cloth;
+                                director.HoldEye = cloth + face * (side * 1.9f) + Vector3.up * 0.25f;
+                            }
+                            yield return null;
+                        }
+                        yield return Shot(_walkPath + "-" + key + "-" + i + "-" + (side > 0 ? "front" : "back"));
+                    }
+                    Note(key + " of fighter " + i);
+                    shots++;
+                }
+                finally { director.Holding = false; }
+            }
+            Expect(shots > 0, "no standard carried in the battle");
         }
 
         // ---- the hit feel -----------------------------------------------------------------------------------------------------------------

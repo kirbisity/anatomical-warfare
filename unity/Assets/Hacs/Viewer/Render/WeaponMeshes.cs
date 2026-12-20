@@ -55,9 +55,11 @@ namespace Hacs.Viewer
         /// <summary>The mesh at <paramref name="index"/>, made on first use (the heater cut and painted as the page paints it: <see cref="HeaterShield"/>).</summary>
         public Mesh Get(int index) => _meshes[index] ??= Make(Drawn(_file.Entries[index]));
 
-        /// <summary>The entry as the viewer draws it: the baked one, but the heater's and the oval's (whose painting the bake could not carry) made by <see cref="HeaterShield"/> and <see cref="OvalShield"/>.</summary>
+        /// <summary>The entry as the viewer draws it: the baked one, but the heater's and the oval's (whose painting the bake could not carry) made by <see cref="HeaterShield"/> and <see cref="OvalShield"/>,
+        /// and a standard's cloth painted as the page paints it (<see cref="StandardCloths"/>).</summary>
         public static WeaponMeshFile.Entry Drawn(WeaponMeshFile.Entry e)
         {
+            if (e.Kind == 0) return StandardCloths.Paint(e);
             if (e.Kind != 1 || e.Vertices == 0) return e;
             if (e.Key == HeaterShield.Key) return HeaterShield.Make(e);
             // (the late Roman oval: its baked face is the uncut painted rectangle, the square plane behind the oval)

@@ -411,6 +411,30 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
+        public void EveryStandardsClothCarriesItsPainting_OnBothFaces()
+        {
+            // (the bake keeps a canvas' first fill only: every standard was a plain sheet of its side's colour, close up untextured)
+            WeaponMeshFile file = WeaponMeshFile.FromBytes(File.ReadAllBytes(Path.Combine(Viewer, "Weapons", "weaponmeshes.bytes")));
+            foreach (string key in StandardCloths.Kinds)
+            {
+                WeaponMeshFile.Entry baked = file.Entries[file.IndexOf(key, 0)];
+                WeaponMeshFile.Entry drawn = WeaponMeshes.Drawn(baked);
+                Assert.Greater(drawn.Vertices, baked.Vertices + 2, key + ": its painting laid on");
+                int front = 0, back = 0;
+                for (int v = baked.Vertices; v < drawn.Vertices; v++)
+                {
+                    Assert.AreEqual(0, drawn.Rgba[v * 4 + 3], key + ": the painting keeps its own colours, not the side's");
+                    if (drawn.Normals[v * 3] > 0.9f) front++;
+                    else if (drawn.Normals[v * 3] < -0.9f) back++;
+                }
+                Assert.AreEqual(drawn.Vertices - baked.Vertices, front + back, key + ": all of it on the cloth's two faces");
+                Assert.AreEqual(front, back, key + ": the same on both faces");
+                foreach (int i in drawn.Indices) Assert.Less(i, drawn.Vertices);
+            }
+            Assert.AreSame(file.Entries[file.IndexOf("tug", 0)], WeaponMeshes.Drawn(file.Entries[file.IndexOf("tug", 0)]), "the tug has no cloth");
+        }
+
+        [Test]
         public void TheSegmentataTileHasThreeHoopsAndDarkGaps()
         {
             var t = new Texture2D(2, 2);
