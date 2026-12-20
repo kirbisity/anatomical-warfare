@@ -182,6 +182,29 @@ namespace Hacs.Viewer.Showcase.Editor
                 Shoot("11-custom");
                 router.Back();
                 if (Hacs.Menu.Duels.All.Count > 0) { Open("OpenDuel", Hacs.Menu.Duels.All[0].Key); Shoot("12-duel"); router.Back(); }
+                Open("OpenSandbox");
+                Shoot("13-sandbox");
+                router.Back();
+                if (first != null && first.BattleKeys.Count > 0)
+                {
+                    router.OnHomeChosen(HomeAction.Battle);
+                    Open("OpenWar", first.Key);
+                    Open("AskSide", Hacs.Menu.GameRequest.Battle(first.BattleKeys[0]), null, null);
+                    Shoot("14-side-pick");
+                    router.Back();
+                    router.Back();
+                }
+                Type launcher = null;
+                foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+                    launcher = launcher ?? assembly.GetType("Hacs.Player.FaceMaker.FaceLauncher");
+                if (launcher != null)
+                {
+                    try { launcher.GetMethod("Open", new[] { typeof(MenuRouter) }).Invoke(null, new object[] { router }); }
+                    catch (Exception e) { Debug.LogError("[uifit] face: " + (e.InnerException ?? e)); }
+                    router.Backdrop.Seek(4f);
+                    Shoot("15-face");
+                    router.Back();
+                }
 
                 settings.targetTexture = null;
                 target.Release();
