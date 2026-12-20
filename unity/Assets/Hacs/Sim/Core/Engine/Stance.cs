@@ -16,11 +16,16 @@ namespace Hacs.Sim.Engine
         /// </summary>
         public Stance Copy()
         {
-            var copy = (Stance)MemberwiseClone();
+            // (Every field, one by one: MemberwiseClone is a runtime call, and a man's stance is copied each step.)
+            var copy = new Stance
+            {
+                Blade = Blade, Crouch = Crouch, Width = Width, Lean = Lean, GuardHeight = GuardHeight,
+                StoredStagger = StoredStagger, StoredEven = StoredEven, StoredWeight = StoredWeight, StoredLunge = StoredLunge, StoredGuard = StoredGuard,
+                _jsKeyMask0 = _jsKeyMask0, _keyLog = _keyLog,
+            };
             if (_keyLog != null)
             {
-                copy._keyLog = JsKeyLog.Of();
-                for (int i = 0; i < _keyLog.Count; i++) copy._keyLog.Set(_keyLog.KeyAt(i), _keyLog.UndefinedAt(i));
+                copy._keyLog = _keyLog.Copy();
             }
             return copy;
         }
