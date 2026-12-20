@@ -172,6 +172,22 @@ namespace Hacs.Player.FaceMaker
             return body;
         }
 
+        /// <summary>
+        /// A slider row's name, in a column of its own: it wraps onto a second line where it is longer than the column ("Masculine-Feminine Balance" ran
+        /// one line on under its slider), and the slider keeps a gap from it.
+        /// </summary>
+        private static Label RowLabel(string text)
+        {
+            var label = new Label(text);
+            label.style.width = 130;
+            label.style.flexShrink = 0;
+            label.style.whiteSpace = WhiteSpace.Normal;
+            label.style.overflow = Overflow.Hidden;
+            label.style.marginRight = 8;
+            label.style.color = Muted;
+            return label;
+        }
+
         private VisualElement SculptRow(SculptSlider slider, Lang lang)
         {
             string name = slider.Title.Pick(lang);
@@ -179,11 +195,7 @@ namespace Hacs.Player.FaceMaker
             row.style.flexDirection = FlexDirection.Row;
             row.style.alignItems = Align.Center;
             row.style.marginTop = 4;
-            var label = new Label(name);
-            label.style.width = 130;
-            label.style.flexShrink = 0;
-            label.style.color = Muted;
-            row.Add(label);
+            row.Add(RowLabel(name));
             var control = new SliderInt(FaceSculpt.Min, FaceSculpt.Max) { value = _sculpt.Get(slider.Id), name = "face-slider-" + slider.Id, tooltip = _strings.T("face.value", Vars("name", name)) };
             control.style.flexGrow = 1;
             control.style.flexShrink = 1;
@@ -252,11 +264,7 @@ namespace Hacs.Player.FaceMaker
             row.style.flexDirection = FlexDirection.Row;
             row.style.alignItems = Align.Center;
             row.style.marginTop = 4;
-            var label = new Label(title);
-            label.style.width = 130;
-            label.style.flexShrink = 0;
-            label.style.color = Muted;
-            row.Add(label);
+            row.Add(RowLabel(title));
             var control = new SliderInt(min, max) { value = value, name = name };
             control.style.flexGrow = 1;
             control.style.flexShrink = 1;
