@@ -22,6 +22,9 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
         float _Flush, _Bruise, _BruiseSide, _SkinEnv, _Catchlight, _Age, _Female, _Sheen, _HairGrey, _Shaved;
         float4 _GreyTint;
         float4 _ScatterTint;
+        float _NormalStrength, _NormalBlend, _Luster, _RoughScale, _MkOn, _MkBlushLift;
+        float4 _MkBlushC, _MkShadowC, _MkCreaseC, _MkLipC, _MkLinerC, _MkContourC, _MkHighC, _MkPaleC;
+        float4 _MkBase, _MkFace, _MkBlush, _MkShadow, _MkShine, _MkLiner, _MkLip;
 
         // Standard's output and the oily zone's weight (the second lobe's: forehead, nose, cheekbones)
         struct SurfaceOutputSkin
@@ -102,6 +105,20 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             hairEdge += (faceNoise(float2(uv.x * 140.0, _HairSeed + 11.0)) - 0.5) * 0.016;
             float ear = sstep(1.0, 0.6, length(float2((du - 0.258) / 0.035, (row - 0.48) / 0.09)));
             return sstep(hairEdge + 0.012, hairEdge - 0.02, row) * (1.0 - ear);
+        }
+
+        // A made face's makeup (photoface.js makeupGLSL's helpers). The texel is linear and _Neutral is the atlas's neutral made linear, so a ratio of colours is
+        // the page's ratio made linear; a factor the page multiplies a colour by is raised to 2.2 here (mkLay's shade's bounds, the lifts and darkenings).
+        float mkLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
+        float mkSq(float x) { return x * x; }
+        float mkEllipse(float2 p, float2 c, float2 r) { return length((p - c) / r); }
+        float mkBlob(float2 p, float2 c, float2 r) { float2 d = (p - c) / r; return exp(-dot(d, d)); }
+        float2 mkSegment(float2 p, float2 a, float2 b) { float2 ab = b - a; float t = saturate(dot(p - a, ab) / max(dot(ab, ab), 1e-8)); return float2(length(p - a - ab * t), t); }
+        float mkFall(float near, float far, float x) { return 1.0 - sstep(near, far, x); }
+        float3 mkLay(float3 base, float3 pigment, float a)
+        {
+            float shade = clamp(sqrt(mkLum(base) / max(_Neutral, 1e-4)), 0.27, 1.78);
+            return lerp(base, pigment * shade, saturate(a));
         }
 
         // The sun let a way through the skin: the term the light's cosine is replaced by (PHOTO_FACES.scatter), the whole no brighter for it.
@@ -204,6 +221,105 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             float3 lipSkin = cheekTone * lum(texel.rgb) / max(1e-3, lum(cheekTone));
             texel.rgb = lerp(texel.rgb, lipSkin * 1.04, cryK * 0.85 * max(upperOuter, lowerOuter) * sstep(_MouthBand.z * 1.35, _MouthBand.z * 0.85, du));
             texel.rgb = lerp(texel.rgb, lerp(texel.rgb, lipSkin, 0.35) * 1.05, cryK * lipBand);
+            // A made face's makeup (photoface.js makeupGLSL, PHOTO_MAKEUP): foundation, the pale base, concealer, highlight, contour, blush, eye shadow and
+            // its crease, shimmer and glitter, liner and its wing, mascara, brow fill, lip colour and its gloss, and the base's finish, each at the atlas's own
+            // landmarks. (The page's level rows of a sculpted head, vFaceRow, are not carried: the face's laid-over parts go by the atlas's rows too.)
+            float mkRough = 1.0;
+            if (_MkOn > 0.5)
+            {
+                float2 mkP = float2(du * 2.0, row);
+                float2 mkF = mkP;
+                float2 mkE = float2(EyeU * 2.0, EyeRow);
+                float2 mkH = float2(EyeHalf.x * 2.0, EyeHalf.y);
+                float2 mkQ = (mkP - mkE) / mkH;
+                float mkAlmond = mkQ.x * mkQ.x + mkQ.y * mkQ.y * (1.0 + 0.8 * mkQ.x * mkQ.x);
+                float mkBare = sstep(0.8, 1.0, mkAlmond);
+                float3 mkBase = texel.rgb;
+                float mkRedness = texel.r / max(texel.g, 1e-3);
+                // Foundation: the skin's detail smoothed (a blurred mip), its colour cast greyed to the skin's own, off the beard's stubble.
+                float3 mkEven = tex2Dlod(_MainTex, float4(uv, 0, 3)).rgb;
+                float mkCover = _MkBase.x * area.a * (1.0 - area.r * _Stubble) * mkBare;
+                mkBase = mkEven + (mkBase - mkEven) * (1.0 - 0.75 * mkCover);
+                mkBase = lerp(mkBase, mkLum(mkBase).xxx, 0.45 * mkCover);
+                // The lips' place (the pale base is kept off them; the lip colour goes on them last).
+                float mkOver = _MkLip.w;
+                float mkLipD = mkEllipse(mkP, float2(0.0, MouthRow + 0.004), float2(0.11, 0.024) * float2(1.0 + 0.1 * mkOver, 1.0 + 0.18 * mkOver));
+                float mkLips = mkFall(0.7, 1.0, mkLipD) * lerp(0.7 + 0.4 * mkOver, 1.0, sstep(1.02, 1.15, mkRedness));
+                // A pale base over the face's front.
+                float mkFront = mkFall(0.297, 0.54, mkF.x) * sstep(0.14, 0.24, mkF.y) * mkFall(0.87, 0.97, mkF.y);
+                mkBase = lerp(mkBase, mkBase * _MkPaleC.rgb / _Neutral, _MkBase.z * mkFront * mkBare * (1.0 - mkLips));
+                // Concealer under the eyes.
+                float mkUnder = mkBlob(mkP, mkE + mkH * float2(-0.1, 2.3), mkH * float2(1.2, 1.3)) * mkBare * _MkBase.w;
+                mkBase = lerp(mkBase, lerp(mkBase, mkLum(mkBase).xxx, 0.2) * 1.233, mkUnder);
+                // Highlight (cheekbones, the nose's bridge, under the brow's tail, the cupid's bow, the chin; the forehead broad and not glossed) and contour.
+                float mkHigh = mkBlob(mkF, float2(0.22, 0.52), float2(0.05, 0.012));
+                mkHigh = max(mkHigh, mkBlob(mkF, float2(0.0, 0.53), float2(0.012, 0.055)));
+                mkHigh = max(mkHigh, mkBlob(mkP, mkE + float2(0.04, -0.03), float2(0.035, 0.006)));
+                mkHigh = max(mkHigh, mkBlob(mkP, float2(0.0, MouthRow - 0.026), float2(0.018, 0.004)));
+                mkHigh = max(mkHigh, mkBlob(mkF, float2(0.0, 0.835), float2(0.03, 0.012)));
+                float mkGloss = mkHigh * _MkFace.x * mkBare;
+                mkHigh = max(mkHigh, 0.7 * mkBlob(mkF, float2(0.0, 0.33), float2(0.05, 0.04)));
+                mkHigh *= _MkFace.x * mkBare;
+                mkBase = lerp(mkBase, mkBase * _MkHighC.rgb / _Neutral, 0.6 * mkHigh);
+                mkRough *= 1.0 - 0.55 * mkGloss;
+                float2 mkS = mkSegment(mkF, float2(0.3, 0.52), float2(0.17, 0.6));
+                float mkShade = exp(-mkSq(mkS.x / 0.022)) * (1.0 - 0.5 * mkS.y);
+                mkS = mkSegment(mkF, float2(0.022, 0.47), float2(0.03, 0.585));
+                mkShade = max(mkShade, 0.7 * exp(-mkSq(mkS.x / 0.006)));
+                mkS = mkSegment(mkF, float2(0.3, 0.7), float2(0.14, 0.86));
+                mkShade = max(mkShade, 0.8 * exp(-mkSq(mkS.x / 0.025)));
+                mkShade = max(mkShade, 0.6 * mkBlob(mkF, float2(0.3, 0.3), float2(0.07, 0.05)));
+                mkBase = lerp(mkBase, mkBase * _MkContourC.rgb / _Neutral, 0.7 * mkShade * _MkFace.y * mkBare);
+                // Blush: an ellipse at its place, swept up toward the temple by its lift, laid sheer over the skin (a tint, its luminance held to 1).
+                float mkTilt = 0.5 * _MkBlushLift;
+                float2 mkD = mkF - float2(_MkBlush.z * 2.0, _MkBlush.y);
+                mkD = float2(dot(mkD, float2(cos(mkTilt), -sin(mkTilt))), dot(mkD, float2(sin(mkTilt), cos(mkTilt))));
+                float2 mkR = max(float2(_MkBlush.w * 1.25 * (1.0 + 0.5 * _MkBlushLift), _MkBlush.w), 1e-4);
+                float mkBell = exp(-0.5 * dot(mkD / mkR, mkD / mkR));
+                float mkBlushA = mkBell * mkBell * mkBell * min(1.0, _MkBlush.x) * mkBare;
+                float3 mkTint = pow(max(_MkBlushC.rgb / _Neutral, 1e-4), 1.6);
+                mkTint /= max(1.0, mkLum(mkTint));
+                mkBase *= lerp(float3(1, 1, 1), mkTint, mkBlushA);
+                // Eye shadow: the lid's ellipse raised and widened by its reach and smoke; the lower lid's; the crease colour at the outer corner, high, and under.
+                float mkSmoke = _MkShadow.z;
+                float mkReach = _MkShadow.y;
+                float mkLid = mkFall(0.55 - 0.3 * mkSmoke, 1.0, mkEllipse(mkP, mkE + mkH * float2(0.15 * mkSmoke, -0.4 - 1.3 * mkReach), mkH * float2(1.3 + 0.5 * mkSmoke, 1.7 + 3.2 * mkReach)));
+                float mkLow = mkFall(0.45, 1.0, mkEllipse(mkP, mkE + mkH * float2(0.15, 0.45), mkH * float2(1.2 + 0.2 * mkSmoke, 1.0 + 0.8 * _MkShadow.w))) * _MkShadow.w * sstep(-0.4, 0.2, mkQ.y);
+                float mkShadowA = max(mkLid, mkLow) * mkBare * _MkShadow.x;
+                float mkCrease = saturate(mkSmoke * (0.9 * sstep(-0.5, 1.1, mkQ.x) + 0.8 * mkFall(-2.2, -0.9, mkQ.y) + 0.9 * mkLow / max(max(mkLid, mkLow), 1e-3)));
+                float3 mkShadowC = lerp(_MkShadowC.rgb, _MkCreaseC.rgb, mkCrease);
+                mkBase = mkLay(mkBase, mkShadowC, mkShadowA);
+                mkBase *= 1.0 + 0.26 * _MkShine.x * mkShadowA * (1.0 - mkCrease);
+                mkRough *= (1.0 - 0.6 * _MkShine.x * mkShadowA) * (1.0 - 0.85 * _MkShine.y * mkShadowA);
+                // Glitter: specks over the foil, scattered out and down onto the cheek.
+                float2 mkCell = uv * float2(900.0, 450.0);
+                float mkSpeckHash = faceHash(floor(mkCell) + 7.1);
+                float mkSpeck = step(0.9, mkSpeckHash) * mkFall(0.15, 0.45, length(frac(mkCell) - 0.5));
+                float mkScatter = mkFall(0.6, 1.0, mkEllipse(mkP, mkE + mkH * float2(1.2, 3.5), mkH * float2(2.6, 4.0)));
+                float mkGlitter = _MkShine.y * mkSpeck * max(mkShadowA, 0.6 * mkScatter) * mkBare;
+                mkBase = lerp(mkBase, lerp(_MkShadowC.rgb, _MkCreaseC.rgb, step(0.95, mkSpeckHash)) * 2.44, mkGlitter);
+                mkRough *= 1.0 - 0.9 * mkGlitter;
+                // Liner along the upper rim, thicker to the outer corner; its wing; the lower rim's.
+                float mkRimW = 0.12 + 0.22 * _MkLiner.x * (0.6 + 0.4 * saturate(mkQ.x));
+                float mkLine = exp(-mkSq((mkAlmond - 1.0) / mkRimW)) * mkFall(-0.1, 0.35, mkQ.y) * _MkLiner.x;
+                mkLine = max(mkLine, exp(-mkSq((mkAlmond - 1.0) / 0.14)) * sstep(-0.05, 0.4, mkQ.y) * _MkLiner.z);
+                float2 mkWing = mkSegment(mkP, mkE + mkH * float2(0.92, -0.05), mkE + mkH * float2(0.92 + _MkLiner.y, -0.05 - 1.4 * _MkLiner.y));
+                mkLine = max(mkLine, exp(-mkSq(mkWing.x / (mkH.y * 0.32 * (1.0 - 0.8 * mkWing.y) + 1e-4))) * step(0.01, _MkLiner.y) * _MkLiner.x * step(0.9, mkQ.x));
+                mkBase = lerp(mkBase, _MkLinerC.rgb, saturate(mkLine) * (1.0 - 0.7 * (1.0 - mkBare)));
+                // Mascara: the lash line darkened in strands just outside the upper rim.
+                float mkLash = exp(-mkSq((mkAlmond - 1.2) / 0.35)) * mkFall(-0.3, 0.1, mkQ.y) * (0.55 + 0.45 * step(0.45, faceHash(float2(floor(mkQ.x * 16.0), 3.0))));
+                mkBase *= pow(saturate(1.0 - 0.65 * _MkFace.w * mkLash * mkBare), 2.2);
+                // Brow fill: the brow's stroke darkened toward a soft brown-black.
+                float2 mkBrow = mkSegment(mkP, float2((EyeU - 0.034) * 2.0, EyeRow - 0.047), float2((EyeU + 0.04) * 2.0, EyeRow - 0.05));
+                float mkBrowA = exp(-mkSq(mkBrow.x / 0.0085)) * sqrt(sin(3.14159 * saturate(mkBrow.y * 0.9 + 0.05)));
+                mkBase = lerp(mkBase, mkBase * float3(0.149, 0.119, 0.105), 0.75 * _MkFace.z * mkBrowA);
+                // Lips: the colour (stronger at the middle for a gradient lip), its gloss or matte on the roughness; the base's finish on the face's skin.
+                float mkLipA = _MkLip.x * mkLips * lerp(1.0, mkFall(0.3, 1.0, mkLipD), _MkLip.z);
+                mkBase = mkLay(mkBase, _MkLipC.rgb, mkLipA);
+                mkRough *= lerp(1.0, _MkLip.y > 0.0 ? 1.0 - 0.85 * _MkLip.y : 1.0 - 0.6 * _MkLip.y, mkLips);
+                mkRough *= lerp(1.0, _MkBase.y > 0.0 ? 1.0 - 0.5 * _MkBase.y : 1.0 - 0.6 * _MkBase.y, area.a * mkBare);
+                texel.rgb = mkBase;
+            }
             // The scalp's hair, painted to an irregular hairline, and a beard's or moustache's density under its cards.
             float strandTone = faceNoise(float2(uv.x * 900.0, (1.0 - uv.y) * 45.0 + _HairSeed));
             // (lane 2: grey comes hair by hair, salt and pepper, the share of grey hairs rising with age; a grey hair a neutral white, not the page's brownish blond)
@@ -248,6 +364,15 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
                 float3 lidPaint = tex2D(_MainTex, float2(uv.x, eye.y - 0.042 + (uv.y - eye.y) * 0.4)).rgb * 0.96;
                 float lidRim = 1.0 - (1.0 - tex2D(_Fine, uv - float2(0.0, EyeHalf.y * 0.2)).b);
                 float lash = max(1.0 - sstep(0.0, 0.2, lidEdge), lidRim * sstep(0.0, 0.25, faceEyeOpen));
+                if (_MkOn > 0.5)
+                {
+                    // (photoface.js makeupLidGLSL: the shut lid's pale base and shadow, the liner along its moving edge)
+                    lidPaint = lerp(lidPaint, lidPaint * _MkPaleC.rgb / _Neutral, _MkBase.z);
+                    lidPaint = mkLay(lidPaint, lerp(_MkShadowC.rgb, _MkCreaseC.rgb, 0.45 * _MkShadow.z), 0.95 * _MkShadow.x);
+                    float lidToEdge = min(d.y - (1.0 - 2.0 * lid), d.y < 0.0 ? 1.0 - length(d) : 9.0);
+                    float lidLine = exp(-mkSq(lidToEdge / (0.1 + 0.25 * _MkLiner.x))) * max(_MkLiner.x, 0.8 * _MkFace.w);
+                    lidPaint = lerp(lidPaint, _MkLinerC.rgb, saturate(lidLine));
+                }
                 lidPaint *= 1.0 - 0.7 * lash;
                 texel.rgb = lerp(texel.rgb, lidPaint, shut);
                 faceEyeOpen *= 1.0 - shut;
@@ -357,14 +482,20 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             mapN.xy += (tex2D(_Pores, uv * float2(40.0, 20.0)).xy * 2.0 - 1.0) * 0.5 * area.a;
             // (lane 2: the fold's crease, the cheek above it standing over it)
             mapN.x += sign(uv.x - 0.5) * foldAt * foldDeep * 0.5 * sign(foldLine);
+            // (a made face's relief: its blend toward the head model's bare relief (below neutral) or more of the face's own fine relief (above: the page's
+            // procedural folds are not drawn here), then its strength; at their defaults, 0 and 1, nothing changes)
+            mapN.xy = lerp(mapN.xy, tex2D(_Relief, uv).xy * 2.0 - 1.0, saturate(-_NormalBlend));
+            mapN.xy += (tex2D(_Fine, uv).xy * 2.0 - 1.0) * _FineGain * saturate(_NormalBlend);
+            mapN.xy *= _NormalStrength;
             mapN = lerp(mapN, float3(0, 0, 1), max(max(faceEyeOpen, lidDown), mouthIn));
             mapN.x += (faceNoise(float2(uv.x * 900.0, (1.0 - uv.y) * 45.0 + _HairSeed)) - 0.5) * 1.2 * scalp;
             o.Normal = normalize(mapN);
-            float roughness = tex2D(_Rough, uv).g;
+            float roughness = saturate(tex2D(_Rough, uv).g * _RoughScale);
             roughness = lerp(roughness, max(roughness, 0.7), scalp);
             roughness = lerp(roughness, 0.12, faceEyeOpen);
             roughness = lerp(roughness, 0.45, mouthIn);
             roughness = lerp(roughness, min(roughness, 0.5), bruiseShine * 0.8);
+            if (_MkOn > 0.5) roughness = clamp(roughness * mkRough, 0.05, 1.0);
         #ifdef HACS_SHOWCASE
             // (round 20, the showcase look only: its URP twin defines HACS_SHOWCASE; the parity looks are as they were) the painted beard under the beard's
             // strands is hair, matte, not skin: with the skin's gloss (and the oily lobe) it shone as one smooth black slab
@@ -372,7 +503,7 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
         #endif
             // (lane 2) The oily zone the second lobe shines on: the forehead, the nose and the cheekbones.
             float tZone = max(max(forehead * 0.9, exp(-pow(du / 0.03, 2.0) - pow((row - 0.52) / 0.09, 2.0))), exp(-pow((du - 0.12) / 0.04, 2.0) - pow((row - 0.5) / 0.035, 2.0)) * 0.7);
-            o.Oily = tZone * (1.0 - scalp) * (1.0 - faceEyeOpen) * (1.0 - mouthIn) + bruiseShine * 0.6;
+            o.Oily = (tZone * (1.0 - scalp) * (1.0 - faceEyeOpen) * (1.0 - mouthIn) + bruiseShine * 0.6) * _Luster;
         #ifdef HACS_SHOWCASE
             o.Oily *= 1.0 - saturate(beardCover * 1.5);
         #endif

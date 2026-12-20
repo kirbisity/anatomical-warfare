@@ -27,6 +27,8 @@ namespace Hacs.Viewer
         public float[] SkirtShares, SkirtNeckNormals;
         /// <summary>The vertices on the head's sides, whose nearest is an ear's texture coordinate (uvAt).</summary>
         internal int[] Sides;
+        /// <summary>(a made face) The landmarks as its sculpt left them (solver.js `head.sculpted.marks`: its expressions are worked out on them), or null: a head with no sculpt.</summary>
+        public Dictionary<string, double[]> SculptMarks;
 
         public int Vertices => Positions.Length / 3;
 
@@ -50,7 +52,7 @@ namespace Hacs.Viewer
     /// src/headlattice.js: the head of a photo face on the head model. A lattice of points laid out on the photo atlas, mixed from the five base heads
     /// by the cast's shares, plus the face's own residual, bent by the body's morph; the skirt that runs its skin onto the body's neck; normals and
     /// tangents per point; the colours painted per vertex. Ported in the source's order of operations (doubles where the JS has numbers, float where
-    /// it stores a Float32Array). The made-face sculptor (`sculpt`) is not on the battle path and is left out.
+    /// it stores a Float32Array). A made face's sculptor (`sculpt`: <see cref="IMadeFace"/>) runs on the points in unit space once the body's morph has moved them.
     /// </summary>
     public static class HeadLattice
     {
@@ -433,8 +435,10 @@ namespace Hacs.Viewer
         /// <summary>
         /// buildLatticeHead on the cast path: <paramref name="weights"/> his set's shares of the bases (over the data's bases), <paramref name="residual"/> his face's own
         /// head over the half lattice or null, <paramref name="jitter"/> width, eyeRow, mouthRow, <paramref name="morph"/> the body's (null: none), <paramref name="radius"/> the head's.
+        /// <paramref name="sculpt"/>: a made face (the face customiser's sliders), run on the points in unit space after the morph (the web's `sculpt`): the head's
+        /// surface, its skirt, normals, tangents and the expressions' landmarks follow it. Null: the head as the mix and the morph make it.
         /// </summary>
-        public static LatticeHead Build(FaceData data, double radius, MorphWeights? morph, double[] weights, float[] residual, double[] jitter, bool coarse, bool female, bool lid = true, bool drawn = false, Scratch scratch = null)
+        public static LatticeHead Build(FaceData data, double radius, MorphWeights? morph, double[] weights, float[] residual, double[] jitter, bool coarse, bool female, bool lid = true, bool drawn = false, Scratch scratch = null, IMadeFace sculpt = null)
         {
             Scratch ws = scratch ?? LocalFor(female, coarse);
             bool outs = scratch != null && scratch.Outputs;
@@ -513,6 +517,15 @@ namespace Hacs.Viewer
                     finalUnit[v * 3 + 2] = z + (mz - z) * PhotoHead.MorphGain;
                 }
                 else { finalUnit[v * 3] = x; finalUnit[v * 3 + 1] = y; finalUnit[v * 3 + 2] = z; }
+            }
+            // a made face's sculpt on the formed points (headlattice.js: `sculpt({ points: formed, uvs, rowCount, stride })`), the uvs the lattice's own
+            Dictionary<string, double[]> sculptMarks = null;
+            if (sculpt != null)
+            {
+                var sculptUvs = new double[count * 2];
+                for (int v = 0; v < count; v++) { sculptUvs[v * 2] = 0.5 + dus[v % stride]; sculptUvs[v * 2 + 1] = 1 - rows[v / stride]; }
+                double[] moved = sculpt.Sculpt(finalUnit, sculptUvs, out sculptMarks);
+                if (moved != null && moved.Length == finalUnit.Length) Array.Copy(moved, finalUnit, finalUnit.Length);
             }
             double[] final = outs ? Scratch.Take(ref ws.Final, finalUnit.Length) : new double[finalUnit.Length];
             for (int v = 0; v < count; v++)
@@ -755,6 +768,7 @@ namespace Hacs.Viewer
                 Sides = outs ? SidesInto(sides, ws) : sides.ToArray(),
                 Unit = finalUnit,
                 RowValues = rows,
+                SculptMarks = sculptMarks,
             };
         }
     }

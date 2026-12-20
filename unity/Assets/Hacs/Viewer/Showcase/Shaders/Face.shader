@@ -48,6 +48,28 @@ Shader "Hacs/Showcase/Face"
         _HairGrey ("The share of the hairs gone grey", Float) = 0
         _GreyTint ("A grey hair over the skin", Vector) = (1, 1, 1, 0)
         _Shaved ("A shaved pate (queue, sakayaki, kegul): drawn as stubble", Float) = 0
+        // A made face (the face customiser, HeadRenderer.SetPaint): its surface sliders and its makeup. The defaults draw every other face as before.
+        _NormalStrength ("Relief strength (a made face's)", Float) = 1
+        _NormalBlend ("Relief blend (-1 bare .. 1 more fine relief)", Float) = 0
+        _Luster ("Luster (the oily lobe's and the sky's reflection)", Float) = 1
+        _RoughScale ("Roughness factor", Float) = 1
+        _MkOn ("Makeup worn", Float) = 0
+        _MkBlushC ("Makeup: blush", Vector) = (0, 0, 0, 0)
+        _MkShadowC ("Makeup: eye shadow", Vector) = (0, 0, 0, 0)
+        _MkCreaseC ("Makeup: crease", Vector) = (0, 0, 0, 0)
+        _MkLipC ("Makeup: lip", Vector) = (0, 0, 0, 0)
+        _MkLinerC ("Makeup: liner", Vector) = (0, 0, 0, 0)
+        _MkContourC ("Makeup: contour", Vector) = (0, 0, 0, 0)
+        _MkHighC ("Makeup: highlight", Vector) = (0, 0, 0, 0)
+        _MkPaleC ("Makeup: pale base", Vector) = (0, 0, 0, 0)
+        _MkBase ("Makeup: cover, finish, pale, under", Vector) = (0, 0, 0, 0)
+        _MkFace ("Makeup: highlight, contour, brow, lashes", Vector) = (0, 0, 0, 0)
+        _MkBlush ("Makeup: blush, row, out, size", Vector) = (0, 0, 0, 0)
+        _MkBlushLift ("Makeup: blush lift", Float) = 0
+        _MkShadow ("Makeup: shadow, reach, smoke, lower", Vector) = (0, 0, 0, 0)
+        _MkShine ("Makeup: shimmer, metal", Vector) = (0, 0, 0, 0)
+        _MkLiner ("Makeup: liner, wing, lower", Vector) = (0, 0, 0, 0)
+        _MkLip ("Makeup: lip, gloss, gradient, over", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {

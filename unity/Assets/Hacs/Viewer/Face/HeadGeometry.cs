@@ -258,11 +258,13 @@ namespace Hacs.Viewer
             FaceCast cast = record.Cast;
             string set = data.FaceSets[cast.Face];
             if (cast.FaceId == null) cast.FaceId = data.FaceIds[cast.Face];
-            HeadShape shape = FaceBases.ShapeForCast(data, set, cast.FaceId, female);
+            // (a made face: its own shares of the bases, its photo's residual and its sculpt, MadeFaces; none, the cast's set's)
+            IMadeFace made = MadeFaces.Of(cast);
+            HeadShape shape = MadeFaces.ShapeFor(data, cast, female, made);
             float[] residual = !painted ? FaceBases.Residual(data, shape.Residual, ws) : null;
             MorphWeights morph = FaceMorph.Weights(female, record.Morph);
             LatticeHead skull;
-            using (MarkLattice.Auto()) skull = HeadLattice.Build(data, radius, morph, shape.Weights, residual, cast.Jitter, painted, female, drawn: drawn && !painted, scratch: ws);
+            using (MarkLattice.Auto()) skull = HeadLattice.Build(data, radius, morph, shape.Weights, residual, cast.Jitter, painted, female, drawn: drawn && !painted, scratch: ws, sculpt: made);
             int sv = skull.Vertices;
             double[] skullAxes = data.Skull;
             var geometry = new HeadGeometry { Skull = skull, SkullVertices = sv, Vertices = sv + 2 * SculptedEarVertices, Painted = painted, Radius = radius, Near = skull.Indices, Far = skull.FarIndices };
