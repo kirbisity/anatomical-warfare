@@ -55,6 +55,11 @@ namespace Hacs.Viewer.Showcase.Places
         /// between two rows of houses, a bridge across it), where the band alone lay along the back of the square, mostly under its quay's lip from a lens on the square.
         /// </summary>
         public double BranchX, BranchWidth, BranchReach = 150;
+        /// <summary>
+        /// A quay lane this many metres wide along the branch's -x bank, its houses stood back behind it (0: houses on both banks at the water). Nanxun's and
+        /// Zhouzhuang's "a street on one bank, houses on the water on the other": from a lens off the square's -x corner the near bank's row stood on the water and hid it.
+        /// </summary>
+        public double BranchLane;
 
         /// <summary>The fought floor and the margin the sim reads, plus a clearance: nothing is dressed or carved inside (|x| &lt;= halfX + Keep, |z| &lt;= halfZ + Keep).</summary>
         public const double Keep = EnvLie.Margin + 1.0;
@@ -152,9 +157,12 @@ namespace Hacs.Viewer.Showcase.Places
             // thicker than the open air's. The canal stays behind the fight (+z), where every staged place stands its backdrop and the battle's cameras look
             // (the web has it south of the square, but its cameras are not these): its water raised to 0.3 m under the quay (a canal brimming after the rains), where the source has it at a
             // man's waist (1.25 m), which a lens 20-30 m off on the near side could not see past the quay's lip; the far wall and the houses on the water stand over it)
+            // (next5: the band 15 m wide, the width of Nanxun's and Zhujiajiao's main canals, and the branch leading off it 10 m to +x of the square's middle, 12 m
+            // wide: from the high corner view (the walk's fixed view) the 9 m band was a strip between the square's edge and the far houses, and the branch at x = 0
+            // ran off to the left behind the side row; now the water lies across the middle of that view and the branch leads away from its centre)
             Add(new PlaceDress { Key = "canaltown", Grass = 0x4f6a36, Dry = 0x6f6a4c, Soil = 0x7c7868, SoilMap = "sandstone_blocks_05", SoilTile = 2.5f, Cover = 0.06f, BladeLow = 0.04, BladeHigh = 0.15, DryShare = 0.15,
-                Bare = Any(Square(130, 70, 3, 1.0), StreetX(0, 4)), SeaSide = 1, SeaFrom = 1, SeaWidth = 9, SeaLevel = -0.3, SeaSurface = "canal", WetDark = true, HazeGain = 3.5f,
-                BranchX = 0, BranchWidth = 11, BranchReach = 150 });
+                Bare = Any(Square(130, 70, 3, 1.0), StreetX(0, 4), StreetZ(0, 8)), SeaSide = 1, SeaFrom = 1, SeaWidth = 15, SeaLevel = -0.3, SeaSurface = "canal", WetDark = true, HazeGain = 3.5f,
+                BranchX = 10, BranchWidth = 12, BranchReach = 150, BranchLane = 8 });   // (the lane: StreetZ(0, 8), x = BranchX - BranchWidth / 2 - BranchLane / 2)
             Add(new PlaceDress { Key = "cajamarca", Grass = 0x6b7442, Dry = 0x9a8a58, Soil = 0x8a7458, SoilMap = "Ground054", Cover = 0.5f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 0.55,
                 Bare = Square(22, 16, 4, 0.7) });
             // snow: the grass role laid in white, the soil a trodden slush

@@ -400,7 +400,9 @@ namespace Hacs.Viewer.Showcase.Places
             // from a lens on the square and behind the far bank's row of houses, so the battle's opening view read a square before a street of houses, not a
             // water town; the branch's water runs away from the lens between the houses, the middle of the backdrop)
             float far = canal + wide, branch = (float)d.BranchWidth, bxm = (float)d.BranchX, half = branch / 2f, reach = (float)d.BranchReach;
-            bool Mouth(float x, float w) => branch > 0f && Mathf.Abs(x - bxm) < half + 10.6f + w / 2f;
+            // (the far row opens over the branch's mouth, its banks' rows and the lane on its -x bank (PlaceDress.BranchLane))
+            float lane = (float)d.BranchLane;
+            bool Mouth(float x, float w) => branch > 0f && x - bxm < half + 10.6f + w / 2f && bxm - x < half + 10.6f + lane + w / 2f;
             // the embankment's stone face (the far one broken by the branch's mouth) and the far bank's houses
             Kit.Begin("canal embankment", low: true);
             Kit.Box("jn-stone", new Vector3(0, -2.5f, Z(canal - 0.4f)), new Vector3(240f, 2.6f, 0.8f), 0f);
@@ -429,7 +431,7 @@ namespace Hacs.Viewer.Showcase.Places
                 HumpBridge(new Vector3(bxm - span / 2f, 0, across), new Vector3(bxm + span / 2f, 0, across), 1.6f, 2.6f);
                 foreach (float s in new[] { -1f, 1f })
                 {
-                    float rowX = bxm + s * (half + 0.8f + 4.5f);
+                    float rowX = bxm + s * (half + 0.8f + 4.5f + (s < 0f ? (float)d.BranchLane : 0f));
                     // (from a quay walk along the far bank, where the band's own bridge comes down)
                     for (float z = far + 4.5f; z < far + reach - 6f; )
                     {
@@ -445,7 +447,8 @@ namespace Hacs.Viewer.Showcase.Places
                 Boat(bxm + R(-1f, 1f), level + 0.05f, Z(far + R(24f, 40f)), R(-10, 10), 6f);
             }
             // the hump bridge across the band, at one end
-            float bx = _hx * 0.6f + 4f;
+            // (next5: on the side away from the branch, where it leads off one: at +x the two crossed at its mouth)
+            float bx = (branch > 0f && bxm > 0f ? -1f : 1f) * (_hx * 0.6f + 4f);
             HumpBridge(new Vector3(bx, 0, Z(canal - 1.5f)), new Vector3(bx, 0, Z(far + 1.5f)), 1.6f, 2.4f);
             Kit.Cylinder("jn-stone", new Vector3(bx, -2.5f, Z(canal + wide / 2)), 2.2f, 2.6f, 10);
             // the square's own side: the houses round the lane, and the far ends
