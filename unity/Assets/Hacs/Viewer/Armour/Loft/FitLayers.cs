@@ -515,6 +515,7 @@ namespace Hacs.Viewer
             }
             // (Unity: outermost first, so each piece is held inside the pieces over it where they were drawn in to, not where they were built:
             // a gap of `margin` between each two, out to in; the skin last, inside them all. Stable: in build order between equal ranks.)
+            var drawnPoints = new HashSet<int>();
             var keyed = new (double rank, int index)[layers.Count];
             for (int i = 0; i < layers.Count; i++) keyed[i] = (layers[i].Rank, i);
             Array.Sort(keyed, (a, b) => a.rank != b.rank ? b.rank.CompareTo(a.rank) : a.index.CompareTo(b.index));
@@ -533,6 +534,7 @@ namespace Hacs.Viewer
                     if (limit < floor) { limit = floor; squeezed = true; }
                 }
                 bool covered = within;
+                if (!layer.Skin && !layer.Over) drawnPoints.Add(layer.Vertex);
                 // (A piece up to the trunk's top, a coat to the neck, goes over the shoulder's cap and holds its skin however far.)
                 bool overCap = hasLimiting && ctx.PieceTop.TryGetValue(limiting, out double lpt) && lpt >= spec.ClosedTopTrunk && !ctx.RibPieces.Contains(limiting);
                 bool beside = layer.Skin ? layer.Arm : (ctx.Shares[layer.Vertex] != null && ctx.Shares[layer.Vertex].Capped);
@@ -583,17 +585,70 @@ namespace Hacs.Viewer
                 // (High on a thigh, under a trunk piece hanging over it: held inside it from the trunk's own axis.)
                 if (!layer.Name.EndsWith("Thigh") || ctx.Trunk == null) continue;
                 Place onTrunk = PlaceOf("trunk", layer.Vertex);
-                if ((armoured && onTrunk.T >= spec.LayTrunkFoot) || onTrunk.R < 1e-6) continue;
+                if (onTrunk.R < 1e-6) continue;
                 Layer held = layer.Copy();
                 held.T = onTrunk.T; held.Angle = onTrunk.Angle; held.R = onTrunk.R; held.Out = onTrunk.Out;
                 double hang = Surface("trunk", held.T, held.Angle, held);
                 if (!within) continue;
-                if (!armoured && hang + spec.LayMargin - onTrunk.R < spec.LayHideGap) foreach (int vertex in layer.Group ?? new[] { layer.Vertex }) mesh.UnderLayer.Add(vertex);
+                // (Unity: "armoured" is any lofted kit, a wool coat as well as plate. Only under armour itself, a fauld hanging open over the thighs,
+                // is the thigh's piece left drawn and held in below the trunk's foot only; under a cloth skirt (a coat's, a robe's, a surcoat's) it
+                // is held inside the skirt from the hip down and left out where it lies close under it, as without armour.)
+                bool underArmour = armoured && hasLimiting && piecePlace.TryGetValue(limiting, out int limitingPlace) && limitingPlace >= DressPlace.Armour;
+                if (underArmour && onTrunk.T >= spec.LayTrunkFoot) continue;
+                if (!underArmour && hang + spec.LayMargin - onTrunk.R < spec.LayHideGap) foreach (int vertex in layer.Group ?? new[] { layer.Vertex }) mesh.UnderLayer.Add(vertex);
                 if (onTrunk.R > hang && hang > 0)
                 {
                     double pull = (hang - onTrunk.R) / onTrunk.R;
                     foreach (int vertex in layer.Group ?? new[] { layer.Vertex }) mesh.SetP(vertex, D3.Add(mesh.P(vertex), new D3(onTrunk.Out.X * pull, onTrunk.Out.Y * pull, onTrunk.Out.Z * pull)));
                 }
+            }
+            CloseUnder(mesh, drawnPoints);
+        }
+
+        /// <summary>Passes of <see cref="CloseUnder"/>: a run of drawn points this long, one wide, between points left out goes.</summary>
+        private const int CloseUnderPasses = 4;
+
+        /// <summary>
+        /// (Unity) A piece's point left drawn where nearly all it shares a triangle with are left out (at most two of its neighbours drawn, at least four
+        /// left out): left out with them. A triangle is dropped only where all three of its points are under (FitFinish Inside), so one drawn point among
+        /// pulled-in, hidden ones kept every triangle round it, drawn from it to them across whatever lies over them: the sepoy's trousers' seat, a
+        /// column of four points under his coat tails' vent, showed through the tails in flat patches. Done a few passes, so such a run goes whole.
+        /// </summary>
+        private static void CloseUnder(FitMesh mesh, HashSet<int> drawnPoints)
+        {
+            if (mesh.UnderLayer == null || drawnPoints.Count == 0) return;
+            var open = new List<int>();
+            foreach (int vertex in drawnPoints) if (!mesh.UnderLayer.Contains(vertex)) open.Add(vertex);
+            if (open.Count == 0) return;
+            var wanted = new HashSet<int>(open);
+            var around = new Dictionary<int, List<int>>();
+            List<int> indices = mesh.Indices;
+            for (int corner = 0; corner + 2 < indices.Count; corner += 3)
+                for (int k = 0; k < 3; k++)
+                {
+                    int v = indices[corner + k];
+                    if (!wanted.Contains(v)) continue;
+                    if (!around.TryGetValue(v, out List<int> list)) around[v] = list = new List<int>();
+                    list.Add(indices[corner + (k + 1) % 3]);
+                    list.Add(indices[corner + (k + 2) % 3]);
+                }
+            for (int pass = 0; pass < CloseUnderPasses; pass++)
+            {
+                var add = new List<int>();
+                foreach (int vertex in open)
+                {
+                    if (mesh.UnderLayer.Contains(vertex) || !around.TryGetValue(vertex, out List<int> list)) continue;
+                    int outside = 0, under = 0;
+                    foreach (int other in list)
+                    {
+                        if (other == vertex) continue;
+                        if (mesh.UnderLayer.Contains(other)) under++;
+                        else outside++;
+                    }
+                    if (outside <= 2 && under >= 4) add.Add(vertex);
+                }
+                if (add.Count == 0) break;
+                foreach (int vertex in add) mesh.UnderLayer.Add(vertex);
             }
         }
 
