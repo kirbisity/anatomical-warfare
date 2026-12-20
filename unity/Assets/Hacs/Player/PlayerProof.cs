@@ -151,12 +151,18 @@ namespace Hacs.Player
 
         private static string Ms(List<float> sorted, double q) => sorted.Count == 0 ? "n/a" : sorted[Math.Min(sorted.Count - 1, (int)(q * sorted.Count))].ToString("F2", CultureInfo.InvariantCulture);
 
-        /// <summary>The verdict's winner ("red wins (rout)" gives red), or "none" for a draw or an end with no side named.</summary>
+        /// <summary>The verdict's winner: a battle's side ("red wins (rout)" gives red), a duel's man ("KO — Dre wins" gives Dre), "none (draw)" for a draw
+        /// ("draw (time)"), or "none (...)" for an end with no side named.</summary>
         private static string WinnerOf(string outcome)
         {
             if (string.IsNullOrEmpty(outcome)) return "none";
+            if (outcome.StartsWith("draw", StringComparison.OrdinalIgnoreCase)) return "none (draw)";
             int wins = outcome.IndexOf(" wins", StringComparison.Ordinal);
-            return wins > 0 ? outcome.Substring(0, wins) : "none (" + outcome + ")";
+            if (wins <= 0) return "none (" + outcome + ")";
+            string who = outcome.Substring(0, wins);
+            // (a duel's line is "{how} — {name} wins": the name after the dash)
+            int dash = who.LastIndexOf(" — ", StringComparison.Ordinal);
+            return dash >= 0 ? who.Substring(dash + 3) : who;
         }
 
         private static int Over(List<float> values, float ms)
