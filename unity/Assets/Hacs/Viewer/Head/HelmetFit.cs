@@ -67,6 +67,11 @@ namespace Hacs.Viewer
         private const double DrawnEye = -0.06, DrawnEyeAcross = 0.36, DrawnBrow = 0.24;
         private const double Clearance = 0.17, SeatBand = 0.2, SeatEdge = 0.1, SeatCloth = 0.15;
         private const double NearFace = 0.3, VisorReach = 0.15, Under = 0.5, Closed = 0.3, Drop = 0.1, Rise = 0.35, Most = 1.35, Gap = 0.003, Slight = 0.002, Wall = 0.5, Crown = 0.6, Far = 0.4;
+        // (a hat baked standing off the head and made to be pulled down on it: the Landsknecht's barett, whose band the page sets 0.65 head radii over the
+        // head's centre, 2 cm clear of the skull all round, with the web's hair volume under it; seated on the brow like any band hat it comes down 3.7 cm,
+        // past the 1 cm any other piece may drop)
+        private static readonly HashSet<string> Pulled = new HashSet<string> { "barett" };
+        private const double PulledDrop = 0.45;
         private const int Passes = 4;
         private const int ClothAround = 48, ClothUp = 24;
         private const double ClothReach = 0.6, ClothCentre = 0.1;
@@ -78,7 +83,7 @@ namespace Hacs.Viewer
         private static Dictionary<string, string> BuildKinds()
         {
             var kinds = new Dictionary<string, string>();
-            foreach (string k in new[] { "shako", "topHat", "furHat", "loovuuz", "bork", "qingHat", "policeCap", "feltHat", "guanYuCap", "cuirassierHelm", "beanie", "turban", "mingHat", "jingasa", "kasa", "widowCap", "cap", "hat", "boonie", "hachimaki", "llautu", "featherBand" }) kinds[k] = "band";
+            foreach (string k in new[] { "shako", "topHat", "furHat", "loovuuz", "bork", "qingHat", "policeCap", "feltHat", "guanYuCap", "cuirassierHelm", "beanie", "turban", "mingHat", "jingasa", "kasa", "widowCap", "cap", "hat", "boonie", "hachimaki", "llautu", "featherBand", "barett" }) kinds[k] = "band";
             foreach (string k in new[] { "kettleHat", "morion", "cabasset", "potHelmet", "kabuto", "mingHelm", "qingHelm", "hanHelm", "steppeHelm", "pagodaHelm", "ayyubidHelm", "chichak", "spangenhelm", "ridgeHelm", "montefortino", "galea", "arenaHelm", "opsHelmet", "riotHelmet", "headguard", "bascinet" }) kinds[k] = "edge";
             foreach (string k in new[] { "katozukin", "bashlyk", "clothWrap", "headWrap" }) kinds[k] = "cloth";
             return kinds;
@@ -332,7 +337,7 @@ namespace Hacs.Viewer
                 double clear = marks.Eye[1] + Clearance * r - column.Brim.Value;
                 double lift = Math.Max(0, clear);
                 if (!double.IsNaN(seat) && column.Band != null) lift = Math.Max(marks.Brow[1] + seat * r - column.Band.Value, clear);
-                lift = Math.Min(Rise * r, Math.Max(-Drop * r, lift));
+                lift = Math.Min(Rise * r, Math.Max(-(Pulled.Contains(g.Kind) ? PulledDrop : Drop) * r, lift));
                 if (Math.Abs(lift) > 1e-4)
                 {
                     g.Lift += lift;
