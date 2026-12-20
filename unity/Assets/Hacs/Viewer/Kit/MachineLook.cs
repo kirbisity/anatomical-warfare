@@ -89,11 +89,28 @@ namespace Hacs.Viewer
         /// </summary>
         public static Color32 SkinOf(FighterInfo info)
         {
-            Color32 own = info?.Skin ?? new Color32(200, 160, 130, 255);
+            Color32 own = MadeTone(info, info?.Skin ?? new Color32(200, 160, 130, 255));
             DressValue look = info?.Dress?.Raw("look");
             if (look == null || !look.IsObject) return own;
             int hex = Hex(look.Get("skinColor"), -1);
             return hex < 0 ? own : new Color32((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex, own.a == 0 ? (byte)255 : own.a);
+        }
+
+        /// <summary>
+        /// A man with a made face (<see cref="FaceCast.Sculpt"/>): <paramref name="skin"/> taken lighter or darker by its tone slider as his head's is
+        /// (<see cref="MadePaint.ToneScale"/>, worked on his cast's tone as <see cref="HeadRenderer"/> works it), so the body, hands and neck meet a toned face with
+        /// no step in colour. No made face (or no reader): <paramref name="skin"/> as it is.
+        /// </summary>
+        public static Color32 MadeTone(FighterInfo info, Color32 skin)
+        {
+            FaceCast cast = info?.Body?.Face?.Cast;
+            IMadeFace made = MadeFaces.Of(cast);
+            if (made == null) return skin;
+            Color32 tone = cast.Tone;
+            float scale = made.Paint(new Color(tone.r / 255f, tone.g / 255f, tone.b / 255f, 1f), 0f).ToneScale;
+            if (scale == 1f) return skin;
+            byte Scaled(byte c) => (byte)Mathf.Clamp(Mathf.RoundToInt(c * scale), 0, 255);
+            return new Color32(Scaled(skin.r), Scaled(skin.g), Scaled(skin.b), skin.a);
         }
 
         /// <summary>A colour value ('#rrggbb', '#rgb' or a number) as 0xrrggbb, else <paramref name="or"/>.</summary>

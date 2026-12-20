@@ -176,7 +176,12 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             texel.rgb = lerp(texel.rgb, texel.rgb * float3(1.05, 0.88, 0.88), area.g * _Redness);
             // (lane 2) A faint lasting redness on every skin: cheeks, nose and ears.
             float earAt = sstep(1.0, 0.4, length(float2((du - 0.258) / 0.04, (row - 0.48) / 0.1)));
-            float lasting = saturate(area.g * 0.6 + earAt * 0.7);
+            // (tone: the ears' blood shows through a fair skin; a dark skin's melanin hides most of it, so a dark face's ears keep its colour and are not
+            // drawn pink on it: the ears' redness, baked and painted, and the red light through their rim go with how fair the skin is. _Color x _Neutral
+            // is the toned skin, linear: a made face's tone slider moves it)
+            float fair = sstep(0.06, 0.3, lum(_Color.rgb) * _Neutral);
+            float earShell = step(IN.color.a, 0.99);
+            float lasting = saturate(area.g * 0.6 + earAt * 0.7 * fair);
             texel.rgb *= lerp(float3(1, 1, 1), float3(1.03, 0.94, 0.93), lasting);
             float hairDot = step(0.5, faceHash(floor(uv * float2(1100.0, 550.0)) + _Seed));
             texel.rgb *= lerp(float3(1, 1, 1), _HairTint.rgb, area.r * _Stubble * (0.3 + 0.55 * hairDot));
@@ -381,7 +386,7 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
                 lidDown = max(lidDown, shut);
             }
             // (lane 2) The flush of effort: blood up in the cheeks, nose and ears (the detail map's ruddy areas, and some over the whole face).
-            float flushAt = saturate(0.35 + area.g * 0.9 + earAt * 0.6) * (1.0 - scalp) * (1.0 - faceEyeOpen);
+            float flushAt = saturate(0.35 + area.g * 0.9 + earAt * 0.6 * fair) * (1.0 - scalp) * (1.0 - faceEyeOpen);
             texel.rgb *= lerp(float3(1, 1, 1), float3(1.06, 0.8, 0.78), saturate(_Flush * 1.2) * flushAt);
             // A bruised head (_Bruise: the damage times the bruise share, at most 0.6): blotches round the struck side's eye socket, over its cheekbone and one
             // off-centre patch on its brow, the other side a third as much; a dark blue-purple core with a yellow-green rim, and a swollen sheen.
@@ -404,7 +409,9 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             float3 skinTone = _Color.rgb;
             // (lane 2: the eye's white not taken all the way to the skin's tone, which greys it on a dark face)
             skinTone = lerp(skinTone, lum(skinTone) * float3(1, 1, 1) + 0.15 * (1.0 - lum(skinTone)), sstep(0.3, 0.7, faceEyeOpen) * 0.6);
-            float3 albedo = skinTone * texel.rgb * IN.color.rgb;
+            // (the sculpted ear's vertex colours: its shade, and its redness (HeadGeometries; the shell, its vertex alpha under 1) only as much as the skin is fair)
+            float3 vertexPaint = lerp(IN.color.rrr, IN.color.rgb, lerp(1.0, fair, earShell));
+            float3 albedo = skinTone * texel.rgb * vertexPaint;
             // The mouth's inside: the lip line's strip, as far as the jaw has pulled it open here (rest: shut, nothing drawn).
             float mouthT = (row - _MouthBand.x) / (_MouthBand.y - _MouthBand.x);
             float cry = cryK;
@@ -524,7 +531,7 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             float keyLight = saturate(Key(_LightColor0.rgb));
             o.Emission = _Catchlight * glintAt * sstep(0.4, 0.8, faceEyeOpen) * float3(0.95, 0.97, 1.0) * (sky * 0.5 + _LightColor0.rgb * 0.5) * sstep(0.05, 0.6, keyLight + lum(sky) * 0.5);
             o.Smoothness = 1.0 - roughness;
-            o.Thin = 1.0 - IN.color.a;
+            o.Thin = (1.0 - IN.color.a) * lerp(0.4, 1.0, fair);
             o.Alpha = 1;
         #endif
         }

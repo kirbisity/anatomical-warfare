@@ -11,6 +11,8 @@ namespace Hacs.Viewer.Showcase.Editor
     ///   Unity -batchmode -projectPath unity -executeMethod Hacs.Viewer.Showcase.Editor.NeckCapture.Capture -captureOut DIR
     ///       [-necks duel:0:150,2v2:1:300 (fight:man:frame, a replay's name or path)] [-looks -1,3 (-1: the fight's own)] [-distance 0.55] [-yaw 35] [-drop 0.14 (m under the head's origin)]
     ///       [-roles (round 16: the lofted armour, the bodies, the kit and the heads left out in turn, and each armour part drawn as chrome, to tell what a piece on the screen is)]
+    ///       [-sculpt FILE (a made face's sculpt, the customiser's JSON, worn by every man shot: his head shaped and painted by it, his body toned with it; the made
+    ///       face reader, the player's, put in by its name)]
     /// Writes neck-FIGHT-mMAN-lookL.png and logs each man's cast skin, the skin his body is drawn in and how he is drawn. Needs graphics.
     /// </summary>
     public static class NeckCapture
@@ -31,6 +33,12 @@ namespace Hacs.Viewer.Showcase.Editor
             float drop = float.Parse(ShowcaseCapture.Argument("-drop") ?? "0.14", System.Globalization.CultureInfo.InvariantCulture);
             float yaw = float.Parse(ShowcaseCapture.Argument("-yaw") ?? "35", System.Globalization.CultureInfo.InvariantCulture);
             bool roles = global::Hacs.Prefs.EditorArgs.Get().Contains("-roles");
+            string sculptFile = ShowcaseCapture.Argument("-sculpt");
+            string sculpt = sculptFile != null ? File.ReadAllText(sculptFile).Trim() : null;
+            // (the made face's reader is the player's, which this assembly does not reference: put in by its name, as its play-mode hook would)
+            if (sculpt != null && MadeFaces.Reader == null)
+                Type.GetType("Hacs.Player.FaceMaker.MadeFaceReader, Hacs.Player")?.GetMethod("Install")?.Invoke(null, null);
+            if (sculpt != null && MadeFaces.Reader == null) throw new InvalidOperationException("-sculpt: no made face reader (Hacs.Player.FaceMaker.MadeFaceReader)");
             var looks = new List<int>();
             foreach (string l in (ShowcaseCapture.Argument("-looks") ?? "-1,3").Split(',')) looks.Add(int.Parse(l));
             var shots = new Queue<(string Fight, int Man, int Frame, int Look, bool Bare)>();
@@ -91,6 +99,9 @@ namespace Hacs.Viewer.Showcase.Editor
                     if (open != shot.Fight)
                     {
                         source = RecordedJsFrames.FromFile(FxBench.ReplayPath(shot.Fight));
+                        if (sculpt != null)
+                            foreach (var s in shots.Append(shot))
+                                if (s.Fight == shot.Fight && source.Fighter(s.Man).Body?.Face?.Cast is FaceCast worn) worn.Sculpt = sculpt;
                         viewer.Open(source);
                         viewer.Playback.Playing = false;
                         open = shot.Fight;
@@ -129,7 +140,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 RenderTexture.active = target;
                 image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
                 RenderTexture.active = null;
-                string name = "neck-" + Path.GetFileNameWithoutExtension(shot.Fight) + "-m" + shot.Man + (shot.Bare ? "-bare" : "") + "-look" + shot.Look + ".png";
+                string name = "neck-" + Path.GetFileNameWithoutExtension(shot.Fight) + "-m" + shot.Man + (shot.Bare ? "-bare" : "") + (sculpt != null ? "-made" : "") + "-look" + shot.Look + ".png";
                 File.WriteAllBytes(Path.Combine(outDir, name), image.EncodeToPNG());
                 if (roles)
                 {
