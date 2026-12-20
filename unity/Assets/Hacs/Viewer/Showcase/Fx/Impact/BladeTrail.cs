@@ -47,6 +47,8 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>Quads laid last frame (the most lit of them, for the log).</summary>
         public int Shown;
         public float Brightest;
+        /// <summary>The player's Blade trails level (combatfx.js trails: none at 0, else each streak's light by `Math.min(2, level('trail'))`); 1 as tuned.</summary>
+        public float Amount = 1f;
 
         public BladeTrail(Transform parent, IFrameSource source, ImpactPlan plan, int a, int b, float boost)
         {
@@ -96,6 +98,12 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             _positions.Clear(); _colours.Clear(); _indices.Clear();
             Shown = 0; Brightest = 0f;
+            if (Amount <= 0f)
+            {
+                _mesh.Clear();
+                _object.SetActive(false);
+                return;
+            }
             float fs = _source.FrameSeconds;
             int first = Mathf.Max(0, Mathf.CeilToInt((now - ImpactRules.TrailSeconds) / fs) - 1);
             int last = Mathf.Min(_source.FrameCount - 1, Mathf.FloorToInt(now / fs - 1e-4f));
@@ -233,7 +241,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 Sample m = list[i];
                 float fresh = Mathf.Clamp01(1f - (now - m.Time) / ImpactRules.TrailSeconds);
                 float fast = Mathf.Clamp01((m.Speed - ImpactRules.TrailFrom) / (ImpactRules.TrailFull - ImpactRules.TrailFrom));
-                float lit = ImpactRules.TrailPeak * Mathf.Pow(fresh, 1.5f) * fast * fast * (3f - 2f * fast);
+                float lit = ImpactRules.TrailPeak * Mathf.Min(2f, Amount) * Mathf.Pow(fresh, 1.5f) * fast * fast * (3f - 2f * fast);
                 peak = Mathf.Max(peak, lit);
                 _positions.Add(m.Hand + m.Dir * near);
                 _positions.Add(m.Hand + m.Dir * far);

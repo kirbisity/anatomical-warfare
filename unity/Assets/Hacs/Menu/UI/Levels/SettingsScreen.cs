@@ -8,7 +8,7 @@ namespace Hacs.Menu.UI
     /// <summary>
     /// The rows of the page's Settings that the Unity menu has (menu.js settings()): the language (English or Chinese, the page's `settings.language`), the
     /// reduced-motion choice (Auto follows the system, as `prefers-reduced-motion` does on the page; the player can also set it), the picture, camera and controls
-    /// rows (<see cref="DisplaySettings"/>), the sound mixer (made by the player's assembly, which sees the sound: <see cref="AudioSection"/>), and the buttons to the
+    /// rows (<see cref="DisplaySettings"/>), the sound mixer (made by the player's assembly, which sees the sound: <see cref="AudioSection"/>), the hit feel (<see cref="HitFeelSection"/>), and the buttons to the
     /// test bench and the face screen. Each takes effect at once; the router stores them (the mixer keeps its own).
     /// </summary>
     public sealed class SettingsScreen : IDisposable
@@ -38,6 +38,12 @@ namespace Hacs.Menu.UI
         /// sound) from the strings, null where there is none. Set once before the menu opens; read each time the rows are drawn.
         /// </summary>
         public static Func<Strings, VisualElement> AudioSection;
+
+        /// <summary>
+        /// The Hit feel section (the page's hitFeelPanel: each effect a switch and an intensity), made by the player's assembly (this one cannot see the fight's feel) from the
+        /// strings, null where there is none. Set once before the menu opens; read each time the rows are drawn.
+        /// </summary>
+        public static Func<Strings, VisualElement> HitFeelSection;
 
         public SettingsScreen(VisualTreeAsset layout, Strings strings, MotionSetting motion, bool systemReduced, Func<DisplaySetting, string> read = null)
         {
@@ -96,6 +102,8 @@ namespace Hacs.Menu.UI
             foreach (DisplaySetting setting in DisplaySettings.All) _rows.Add(DisplayRow(setting));
             VisualElement audio = AudioSection?.Invoke(_strings);
             if (audio != null) _rows.Add(audio);
+            VisualElement hitFeel = HitFeelSection?.Invoke(_strings);
+            if (hitFeel != null) _rows.Add(hitFeel);
             var bench = new Button { text = BenchLabel.Pick(_strings.Lang), name = "bench-open" };
             bench.RemoveFromClassList(Button.ussClassName);
             bench.AddToClassList("option");

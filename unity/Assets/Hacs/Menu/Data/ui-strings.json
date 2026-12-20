@@ -347,6 +347,106 @@
     "en": "How your blows land, each scaled by the blow itself. To try some alone: #hitfeel=kick,thump at the end of the address (or all, none).",
     "zh": "你的每一击落下去是什么感觉，力道越大反馈越重。想单独试几项：在网址末尾加 #hitfeel=kick,thump（或 all、none）。"
   },
+  "settings.hitfeel.game": {
+    "en": "How your blows land, each scaled by the blow itself. Each effect on or off, and how strong.",
+    "zh": "你的每一击落下去是什么感觉，力道越大反馈越重。每一项可开可关，也可调强弱。"
+  },
+  "settings.hitfeel.effect.kick": {
+    "en": "Camera kick",
+    "zh": "镜头震动"
+  },
+  "settings.hitfeel.effect.kick.note": {
+    "en": "The view jolts along the blow",
+    "zh": "画面顺着这一击猛地一抖"
+  },
+  "settings.hitfeel.effect.hitStop": {
+    "en": "Hit-stop",
+    "zh": "顿帧"
+  },
+  "settings.hitfeel.effect.hitStop.note": {
+    "en": "A heavy blow holds the moment",
+    "zh": "重击落下，时间顿住一瞬"
+  },
+  "settings.hitfeel.effect.puff": {
+    "en": "Impact mist",
+    "zh": "击打尘雾"
+  },
+  "settings.hitfeel.effect.puff.note": {
+    "en": "Sweat and dust off the struck place",
+    "zh": "挨打处溅起汗水和尘土"
+  },
+  "settings.hitfeel.effect.vignette": {
+    "en": "Dark edges",
+    "zh": "暗角"
+  },
+  "settings.hitfeel.effect.vignette.note": {
+    "en": "The edges dim on a heavy blow",
+    "zh": "重击时画面四周一暗"
+  },
+  "settings.hitfeel.effect.dim": {
+    "en": "Dim on a hard hit",
+    "zh": "受创变暗"
+  },
+  "settings.hitfeel.effect.dim.note": {
+    "en": "The screen darkens by the harm taken",
+    "zh": "受伤越重，画面暗得越多"
+  },
+  "settings.hitfeel.effect.haptic": {
+    "en": "Vibration",
+    "zh": "振动"
+  },
+  "settings.hitfeel.effect.haptic.note": {
+    "en": "A buzz on phones that have it",
+    "zh": "支持的手机会震一下"
+  },
+  "settings.hitfeel.effect.thump": {
+    "en": "Body thump",
+    "zh": "闷响"
+  },
+  "settings.hitfeel.effect.thump.note": {
+    "en": "A low thud under the blow",
+    "zh": "这一击底下一声低沉的闷响"
+  },
+  "settings.hitfeel.effect.fov": {
+    "en": "Focus punch",
+    "zh": "视野收缩"
+  },
+  "settings.hitfeel.effect.fov.note": {
+    "en": "The view narrows for an instant",
+    "zh": "视野一瞬间收窄"
+  },
+  "settings.hitfeel.effect.sparks": {
+    "en": "Contact sparks",
+    "zh": "兵刃火花"
+  },
+  "settings.hitfeel.effect.sparks.note": {
+    "en": "Sparks and a flash where steel meets steel",
+    "zh": "钢铁相击处迸出火花和闪光"
+  },
+  "settings.hitfeel.effect.trail": {
+    "en": "Blade trails",
+    "zh": "刀光"
+  },
+  "settings.hitfeel.effect.trail.note": {
+    "en": "A pale streak behind a fast blade",
+    "zh": "快刀身后一道淡淡的光痕"
+  },
+  "settings.hitfeel.effect.screen": {
+    "en": "Screen pulse",
+    "zh": "画面褪色"
+  },
+  "settings.hitfeel.effect.screen.note": {
+    "en": "Colour drains from the edges on the biggest moments",
+    "zh": "最重的一刻，画面四周褪去颜色"
+  },
+  "settings.hitfeel.effect.frame": {
+    "en": "Finisher framing",
+    "zh": "处决镜头"
+  },
+  "settings.hitfeel.effect.frame.note": {
+    "en": "The view closes in through an execution",
+    "zh": "处决时镜头推近"
+  },
   "menu.controls.body": {
     "en": "Body",
     "zh": "点身体"
