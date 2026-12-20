@@ -403,6 +403,8 @@ namespace Hacs.Menu.UI
             card.Add(pick);
             VisualElement adds = SetupKit.Row();
             adds.style.flexWrap = Wrap.NoWrap;
+            // (the adds keep their width: the card gives way. With the list's scrollbar in the panel the two squeezed to one character a line, "+" over "5")
+            adds.style.flexShrink = 0;
             adds.style.display = DisplayStyle.None;
             adds.Add(AddButton(corner, key, 5));
             adds.Add(AddButton(corner, key, 50));
@@ -421,6 +423,8 @@ namespace Hacs.Menu.UI
             add.style.paddingLeft = 8;
             add.style.paddingRight = 8;
             add.tooltip = W("addMany");
+            add.style.flexShrink = 0;
+            add.style.whiteSpace = WhiteSpace.NoWrap;
             return add;
         }
 
