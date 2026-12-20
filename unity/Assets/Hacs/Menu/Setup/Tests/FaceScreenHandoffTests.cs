@@ -65,7 +65,7 @@ namespace Hacs.Menu.Setup.Tests
             {
                 FaceParse refused = FaceEditor.ParseText(bad);
                 Assert.That(refused.Ok, Is.False, bad);
-                Assert.That(refused.Error, Is.AnyOf("empty", "tooLarge", "notJson", "notFace"));
+                Assert.That(new[] { "empty", "tooLarge", "notJson", "notFace" }, Does.Contain(refused.Error), bad);
             }
         }
     }
