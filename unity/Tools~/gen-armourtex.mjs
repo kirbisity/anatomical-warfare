@@ -1,4 +1,4 @@
-// The armour tile and cloth atlas textures of the lofted armour (slice G4-W1c): node unity/Tools~/gen-armourtex.mjs [--check] [--all]
+// The armour tile and cloth atlas textures of the lofted armour (slice G4-W1c): node unity/Tools~/gen-armourtex.mjs [--check] [--all] [--drawn]
 //   src/detailmaps-data.js (DETAIL_MAP_DATA: each armour tile's `albedo` (RGB, A the first lace mask), `normal` (RGB tangent space, OpenGL; A the
 //   second mask) and `orm` (occlusion, roughness, metalness) as base64 WebP) and src/clothmaps-data.js (CLOTH_MAP_DATA: the atlas as one WebP)
 //   -> Assets/Hacs/Viewer/Resources/Armour/<name>.png (+ .meta: repeat wrap, trilinear, 8x aniso; linear (not sRGB) for the normal and ORM maps),
@@ -7,16 +7,22 @@
 // `--check` decodes again and fails unless every committed file is byte-equal. Without `--all` only the tiles the duel's two men wear are made (plate,
 // fluted, harnessEdge, mail, yokohagi, sugake, kozane: TILES below); `--all` makes every armour tile (the ground tiles are never made).
 // A decoded pixel can differ from Chrome's in the last bit (two WebP decoders): a look difference, not a geometry one.
+// The tiles drawn in code (src/drawntiles.js DRAWN_TILES: the corset's satin, lace, paisley, velvet, rope) are made too, straight from their bytes as
+// PNG (no WebP); all three maps linear, as the page's DataTextures are (its albedo a grey the role colour is multiplied by). Without them a part
+// cut in one of those tiles found no textures and wore polished steel (SplitMaterials.Make): the Regency coat's velvet collar shone as a mirror.
+// `--drawn` makes those alone.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { deflateSync } from 'node:zlib';
 
 const root = join(import.meta.dirname, '..', '..');
 const CHECK = process.argv.includes('--check');
 const ALL = process.argv.includes('--all');
+const DRAWN = process.argv.includes('--drawn');
 const OUT = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Resources', 'Armour');
 const TILES = ['plate', 'fluted', 'harnessEdge', 'mail', 'yokohagi', 'sugake', 'kozane'];
 // (The cloth atlas is data too: normal RG, shade B, roughness A, read linear as the page loads it.)
@@ -24,6 +30,27 @@ const LINEAR = new Set(['normal', 'orm', 'atlas']);
 
 const { DETAIL_MAP_DATA } = await import(pathToFileURL(join(root, 'src', 'detailmaps-data.js')).href);
 const { CLOTH_MAP_DATA } = await import(pathToFileURL(join(root, 'src', 'clothmaps-data.js')).href);
+const { DRAWN_TILES } = await import(pathToFileURL(join(root, 'src', 'drawntiles.js')).href);
+
+/** RGBA bytes as an 8-bit RGBA PNG (no filter, deflated). */
+function pngOf(width, height, rgba) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (bytes) => { let c = 0xffffffff; for (const b of bytes) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type, data) => {
+    const head = Buffer.alloc(8); head.writeUInt32BE(data.length, 0); head.write(type, 4, 'ascii');
+    const tail = Buffer.alloc(4); tail.writeUInt32BE(crc(Buffer.concat([head.subarray(4), data])), 0);
+    return Buffer.concat([head, data, tail]);
+  };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4); ihdr.set([8, 6, 0, 0, 0], 8);
+  const raw = Buffer.alloc((width * 4 + 1) * height);
+  for (let y = 0; y < height; y += 1) Buffer.from(rgba.buffer, rgba.byteOffset + y * width * 4, width * 4).copy(raw, y * (width * 4 + 1) + 1);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+}
+const drawnFiles = new Map();
+for (const [name, draw] of Object.entries(DRAWN_TILES)) {
+  const tile = draw();
+  for (const map of ['albedo', 'normal', 'orm']) drawnFiles.set(`tile-${name}-${map}`, pngOf(tile.width, tile.height, tile[map]));
+}
 
 const names = (ALL ? Object.keys(DETAIL_MAP_DATA).filter((name) => DETAIL_MAP_DATA[name].kind === 'armour') : TILES);
 const work = mkdtempSync(join(tmpdir(), 'hacs-armourtex-'));
@@ -70,7 +97,7 @@ const IOS = `  - serializedVersion: 4
 `;
 // Empty keys carry Unity's trailing space, as Unity writes them, so an import leaves the file as it is.
 const meta = (name) => {
-  const linear = LINEAR.has(name.split('-').at(-1)) ? 0 : 1;
+  const linear = LINEAR.has(name.split('-').at(-1)) || drawnFiles.has(name) ? 0 : 1;
   const sizeLimit = 2048;
   const platform = (target) => `  - serializedVersion: 4
     buildTarget: ${target}
@@ -203,6 +230,11 @@ for (const file of readdirSync(png).sort()) {
 }
 files.set('tiles.json', Buffer.from(`${JSON.stringify(info)}\n`));
 rmSync(work, { recursive: true, force: true });
+if (DRAWN) files.clear();
+for (const [name, bytes] of drawnFiles) {
+  files.set(`${name}.png`, bytes);
+  files.set(`${name}.png.meta`, Buffer.from(meta(name)));
+}
 
 const same = (a, b) => a.length === b.length && a.equals(b);
 const norm = (name, bytes) => (name.endsWith('.meta') || name.endsWith('.json') ? Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n')) : bytes);

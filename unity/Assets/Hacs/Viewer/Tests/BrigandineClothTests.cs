@@ -23,6 +23,18 @@ namespace Hacs.Viewer.Tests
             Assert.IsFalse(SplitMaterials.LookOf(SplitRole.Tile, "bifu", false, false).Fabric);
         }
 
+        /// <summary>
+        /// Every tile drawn in code (src/drawntiles.js: the corset's satin, lace, paisley, velvet, rope) has its three maps baked
+        /// (gen-armourtex.mjs): without them a part cut in one wore polished steel, the Regency waistcoat's brocade a mirror.
+        /// </summary>
+        [Test]
+        public void EveryDrawnTile_HasItsMapsBaked()
+        {
+            foreach (string tile in new[] { "corsetSatin", "lace", "paisley", "velvet", "rope" })
+                foreach (string map in new[] { "albedo", "normal", "orm" })
+                    Assert.IsNotNull(UnityEngine.Resources.Load<UnityEngine.Texture2D>("Armour/tile-" + tile + "-" + map), tile + " " + map);
+        }
+
         [Test]
         public void TheKitsNewRolesComeFromTheDress()
         {
