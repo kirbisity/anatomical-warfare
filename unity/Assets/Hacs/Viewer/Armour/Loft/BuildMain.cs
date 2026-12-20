@@ -1679,6 +1679,9 @@ namespace Hacs.Viewer
         /// <summary>laceUv (:5175): the lace's tile over a run where the detail maps are drawn (not in a crowd), else none.</summary>
         private static UvMaker LaceUv(ArmourRings rings, double inflate) => Js2.Truthy(LoftData.Shared.Tables.Get("DETAIL_MAPS").Get("on")) ? ArmourDetail.TileUv(rings, inflate, "lace") : null;
 
+        /// <summary>(Unity) How much a gown's fullness (its depth's flare) takes from its swing: the share it swings is 1 / (1 + this x the flare).</summary>
+        internal const double GownSwayFullness = 0.5;
+
         /// <summary>
         /// A gown's skirt (:5471-5550, LOFT.gowns): belled out from the waist (from the corset's foot over one), its folds deepening to the hem; the hem's
         /// band (a braid, or a pleated flounce) and an overskirt hung aslant over it with lace at its edge, where it is drawn fine (`sides`).
@@ -1693,6 +1696,9 @@ namespace Hacs.Viewer
             double tiers = G("tiers", 0), bell = G("bell", 0.5), bustleOf = G("bustle", 0), hips = G("hips", 0);
             double depthFlare = gown.Get("depthFlare").Number, flare = gown.Get("flare").Number, gownHem = gown.Get("hem").Number;
             bool hasSides = Js2.Truthy(gown.Get("sides"));
+            // (Unity: a full skirt swings less the fuller it is, its weight of cloth and petticoats held out round her: a share 1 / (1 + GownSwayFullness
+            // times its depth's flare). Swung whole, the ball gown blew out to one side like a cape and its overskirt crossed the lace under its hem.)
+            double gownSwing = 1 / (1 + GownSwayFullness * depthFlare);
             ArmourRings GownRings(double hem, double fuller, int rings, double[] stops, out Func<double, double> linear)
             {
                 double hemAt = skirtTo(hem);
@@ -1712,7 +1718,7 @@ namespace Hacs.Viewer
                     u => ((u >= -0.12 ? unbulgedDepth(u) : waistDepth * (1 + depthFlare * Down(u))) + Bustle(u)) * Fullness(u),
                     u => u >= -0.12 ? bodyWidth(u) : bodyWidth(-0.12) * (1 + hips * Math.Min(1, 3 * Down(u)) + flare * Down(u)) * Fullness(u),
                     u => unbulgedLean(Math.Max(u, -0.12)) - Bustle(u), stops);
-                foreach (ArmourRing ring in made) ring.Down = Math.Max(0, (-0.12 - ring.T) / (-0.12 - hemAt));
+                foreach (ArmourRing ring in made) { ring.Down = Math.Max(0, (-0.12 - ring.T) / (-0.12 - hemAt)); ring.Swing = gownSwing; }
                 return made;
             }
             DressValue snug = LoftTable.Get("gownSnug");

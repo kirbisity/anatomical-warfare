@@ -55,6 +55,8 @@ namespace Hacs.Viewer
         public int Place;
         /// <summary>`ring.hung` (NaN: undefined).</summary>
         public double Hung = double.NaN;
+        /// <summary>(Unity) The share of its cloth's free swing a ring's points take (NaN: all of it): a full gown's, by its fullness (GownOn).</summary>
+        public double Swing = double.NaN;
         /// <summary>`ring.flare` (NaN: undefined), read by shape functions.</summary>
         public double Flare = double.NaN;
         /// <summary>A shell's row (lacedShell): its paint, how far out, its v.</summary>

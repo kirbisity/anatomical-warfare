@@ -223,7 +223,7 @@ namespace Hacs.Viewer
                     Id = id, Center = ring.Center, DepthAxis = ring.DepthAxis, WidthAxis = ring.WidthAxis, HasAlong = ring.Along.HasValue, Along = ring.Along ?? default,
                     Depth = ring.Depth, Width = ring.Width, T = ring.T, Piece = ring.Piece, Kind = ring.Kind,
                     Free = ring.Free, Collar = ring.Collar, Band = ring.Band, Over = ring.Over, Torn = ring.Torn, Place = ring.Place,
-                    Hang = ring.Hang != 0 ? ring.Hang : double.NaN, Fall = ring.Fall,
+                    Hang = ring.Hang != 0 ? ring.Hang : double.NaN, Fall = ring.Fall, Swing = ring.Swing,
                 });
                 return id;
             }

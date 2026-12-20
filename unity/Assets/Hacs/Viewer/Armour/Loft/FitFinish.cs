@@ -705,6 +705,9 @@ namespace Hacs.Viewer
                 bool garment = LoftRoles.Fabric.Contains(role) || (cut && spec.EasedRoles.Contains(role) && !still);
                 bool pinnedHere = give == 0 && garment && Pinned(vertex);
                 sway[vertex] = (float)(give != 0 ? -loose * give : loose > 0 ? loose : garment && !pinnedHere && !still ? spec.SwayLying : 0);
+                // (Unity: a ring's own share of the swing, ArmourRing.Swing: a ball gown's)
+                FitRing swingRing = mesh.RingOfVertex(vertex);
+                if (swingRing != null && !double.IsNaN(swingRing.Swing)) sway[vertex] = (float)(sway[vertex] * swingRing.Swing);
                 if ((pinnedHere || still) && loose > 0) pins[vertex] = 1;
                 if (give != 0) bends[vertex] = (float)spec.T.F("armourRows.bend." + KindAt(vertex), 1);
                 if (sway[vertex] != 0) any = true;

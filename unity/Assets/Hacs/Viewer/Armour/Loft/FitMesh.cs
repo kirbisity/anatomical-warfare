@@ -23,6 +23,8 @@ namespace Hacs.Viewer
         public int Id;
         /// <summary>A hung bag's ring (fallOf): `ring.hang` (its depth, m) and `ring.fall` (its limb's bone); NaN where the ring has none.</summary>
         public double Hang = double.NaN, Fall = double.NaN;
+        /// <summary>(Unity) ArmourRing.Swing: the share of its cloth's swing its points take (NaN: all of it).</summary>
+        public double Swing = double.NaN;
     }
 
     /// <summary>A skin part's frame on the loft (baseParts[name]): its ends and forward axis, and what it can be asked.</summary>
