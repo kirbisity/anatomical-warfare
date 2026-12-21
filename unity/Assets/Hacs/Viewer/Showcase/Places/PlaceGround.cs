@@ -189,6 +189,18 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
+        /// <summary>(next20) Every layer's colour scaled by <paramref name="tint"/> (linear: the weather's warmth on the ground, PlaceLookApplier.GroundTint).</summary>
+        public static void Warm(TerrainLayer[] layers, Color tint)
+        {
+            if (tint == Color.white) return;
+            foreach (TerrainLayer layer in layers)
+            {
+                if (layer == null) continue;
+                Vector4 m = layer.diffuseRemapMax;
+                layer.diffuseRemapMax = new Vector4(m.x * tint.r, m.y * tint.g, m.z * tint.b, m.w);
+            }
+        }
+
         /// <summary>The scale that brings a map whose mean is <paramref name="mean"/> to <paramref name="want"/> (per channel; 1 where the mean is not known).</summary>
         public static Vector4 Tint(Color want, Color? mean) =>
             mean is Color m ? new Vector4(want.r / Mathf.Max(0.02f, m.r), want.g / Mathf.Max(0.02f, m.g), want.b / Mathf.Max(0.02f, m.b), 1f) : new Vector4(1f, 1f, 1f, 1f);

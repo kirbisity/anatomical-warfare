@@ -347,6 +347,22 @@ namespace Hacs.Viewer.Showcase.Places
             return WeatherLookOf(Resolve(place));
         }
 
+        /// <summary>(next20) The weather's warmth on the ground at <paramref name="place"/> (PlaceWeatherLook.GroundRed, GroundBlue: linear scales; white where none).</summary>
+        public static Color GroundTint(string place)
+        {
+            PlaceWeatherLook finish = WeatherLook(place);
+            return finish == null ? Color.white : new Color(finish.GroundRed, 1f, finish.GroundBlue, 1f);
+        }
+
+        /// <summary>(next20) An sRGB ground colour warmed as the weather warms the ground at <paramref name="place"/> (<see cref="GroundTint"/>, in linear light).</summary>
+        public static Color Warmed(string place, Color colour)
+        {
+            Color t = GroundTint(place);
+            if (t == Color.white) return colour;
+            Color l = colour.linear;
+            return new Color(l.r * t.r, l.g * t.g, l.b * t.b, colour.a).gamma;
+        }
+
         private static PlaceWeatherLook WeatherLookOf(ResolvedLook r)
         {
             if (r == null || r.Data == null || r.Data.Source != PlaceSource.OpenAir || r.IsRoot) return null;

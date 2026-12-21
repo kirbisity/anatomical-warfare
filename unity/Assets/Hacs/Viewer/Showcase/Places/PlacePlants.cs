@@ -157,6 +157,8 @@ namespace Hacs.Viewer.Showcase.Places
                 return surface(p);
             }
             Color[] colours = PlaceGround.ColoursOf(land);
+            // (next20: warmed as the weather warms the ground, as the terrain's layers are)
+            for (int c = 0; c < colours.Length; c++) colours[c] = PlaceLookApplier.Warmed(key, colours[c]);
             var lists = new Dictionary<string, (Model model, bool cast, List<Matrix4x4> at)>();
             void Put(string models, Func<Model[]> make, int pick, Vector3 at, float turn, Vector3 scale, bool cast)
             {

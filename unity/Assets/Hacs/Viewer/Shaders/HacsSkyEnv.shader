@@ -89,12 +89,27 @@ Shader "Hacs/SkyEnv"
             }
 
             float uHacsDomeGain;
+            // (next20, the showcase's weather finish: PlaceWeatherLook via ShowcaseDirector.SetSkyFinish; unset (0) in the page's own look: as it is)
+            float4 uHacsSkyTint;    // rgb the dome's colour scaled; w 1 when set
+            float4 uHacsNightHigh;  // rgb a night's zenith colour (linear); w the floor: the least light, a share of that colour's
+            float4 uHacsNightLow;   // rgb its horizon colour; w 1: the night re-hued
+            float4 uHacsSkyBreak;   // x the break round the sun (the cos of its edge off the sun; 0 none)
+
+            // A night's dome re-hued: its light kept, its colour the blue hour's from the horizon up, never under the floor.
+            float3 NightHue(float3 colour, float3 dir)
+            {
+                if (uHacsNightLow.w < 0.5) return colour;
+                const float3 luma = float3(0.2126, 0.7152, 0.0722);
+                float3 hue = lerp(uHacsNightLow.rgb, uHacsNightHigh.rgb, saturate(sqrt(saturate(dir.y)) * 1.4));
+                float light = max(dot(hue, luma), 1e-5);
+                return hue * max(dot(colour, luma) / light, uHacsNightHigh.w);
+            }
 
             float4 frag(v2f i) : SV_Target
             {
                 float3 dir = normalize(HacsDirJs(i.dir));
                 float3 eye = HacsJs(_WorldSpaceCameraPos);
-                float3 colour = envSky(dir);
+                float3 colour = NightHue(envSky(dir), dir);
                 float toSun = dot(dir, uEnvSunDir);
                 float up = max(dir.y, 0.0);
                 float3 sunTint = uEnvSunColour / max(max(uEnvSunColour.r, uEnvSunColour.g), max(uEnvSunColour.b, 0.05));
@@ -109,6 +124,15 @@ Shader "Hacs/SkyEnv"
                     float4 layer = envSkyCloud(dir, eye, float(level) / (HACS_CLOUD_LEVELS - 1.0));
                     cloud = lerp(cloud, layer.rgb, layer.a);
                     density = lerp(density, 1.0, layer.a);
+                }
+                // (next20: the storm's break round the sun: the deck torn open there, its ragged edge by the sheet's own lumps, the torn edges lit bright)
+                if (uHacsSkyBreak.x > 0.0 && dir.y > 0.0)
+                {
+                    float rag = HacsNoiseSheet((eye.xz + dir.xz / (dir.y + 0.05) * uEnvCloud.w) * uEnvCloud.z, 0.7, float2(0.21, 0.64)).a;
+                    float open = HacsSmooth(uHacsSkyBreak.x, lerp(uHacsSkyBreak.x, 1.0, 0.45), toSun + (rag - 0.5) * (1.0 - uHacsSkyBreak.x) * 1.2);
+                    float rim = open * (1.0 - open) * 4.0;
+                    cloud += sunTint * sunPower * rim * density * 1.6;
+                    density *= 1.0 - open;
                 }
                 float lining = pow(max(toSun, 0.0), 24.0) * (1.0 - density * 0.7);
                 cloud += sunTint * sunPower * lining * 0.9;
@@ -137,13 +161,14 @@ Shader "Hacs/SkyEnv"
                         share += point_.y < uEnvCloud.w ? envAirSun(point_) * 0.25 : 0.25;
                     }
                 }
-                colour = lerp(envAirlightIn(dir, max(share, 0.0)), colour, dir.y > 0.0 ? exp(-column) : 0.0);
+                colour = lerp(NightHue(envAirlightIn(dir, max(share, 0.0)), dir), colour, dir.y > 0.0 ? exp(-column) : 0.0);
 
                 // A grain of half a display step: the table is 8 bits and a clear sky would band without it.
                 float dither = frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5453) - 0.5;
                 colour += dither * HACS_SKY_DITHER;
                 // (the showcase's balanced open air: the page's sky in the director's light, ShowcaseDirector's dome gain; unset (0) in the page's own look: as it is)
                 colour *= uHacsDomeGain > 0.0 ? uHacsDomeGain : 1.0;
+                if (uHacsSkyTint.w > 0.5) colour *= uHacsSkyTint.rgb;
                 return float4(colour, 1.0);
             }
             ENDCG

@@ -39,5 +39,64 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             }
             finally { PlaceWeatherLook.Tunes.Remove("tunedTestPlace"); }
         }
+
+        // (next20) The steppe's warmth is the ground's and its dust's, not the frame's: its sky and men stay neutral.
+        [Test]
+        public void TheSteppesWarmthIsOnTheGroundAndTheHazeNotTheFrame()
+        {
+            PlaceWeatherLook steppe = PlaceWeatherLook.Steppe;
+            Assert.That(steppe.Red, Is.EqualTo(1f));
+            Assert.That(steppe.Blue, Is.EqualTo(1f));
+            Assert.That(steppe.GroundRed, Is.GreaterThan(1f));
+            Assert.That(steppe.GroundBlue, Is.LessThan(1f));
+            Assert.That(steppe.HazeRed, Is.GreaterThanOrEqualTo(steppe.HazeBlue));
+            Assert.That(steppe.Tussocks, Is.GreaterThan(0f), "a dry steppe's grass stands in tussocks");
+            Assert.That(steppe.Pebbles, Is.GreaterThan(0f), "and its gravel lies loose");
+            Assert.That(PlaceWeatherLook.StormBreak.Tussocks, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void APlacesTuneScalesTheGroundsAndHazesWarmthAndCanTakeTheDryGroundAway()
+        {
+            PlaceWeatherLook.Tunes["tunedTestPlace"] = new PlaceWeatherLook.Tune { GroundRed = 0.9f, GroundBlue = 1.2f, HazeRed = 0.8f, HazeBlue = 1.1f, Dry = 0f };
+            try
+            {
+                PlaceWeatherLook steppe = PlaceWeatherLook.Steppe, tuned = PlaceWeatherLook.For("tunedTestPlace", "steppe", false);
+                Assert.That(tuned.GroundRed, Is.EqualTo(steppe.GroundRed * 0.9f).Within(1e-6f));
+                Assert.That(tuned.GroundBlue, Is.EqualTo(steppe.GroundBlue * 1.2f).Within(1e-6f));
+                Assert.That(tuned.HazeRed, Is.EqualTo(steppe.HazeRed * 0.8f).Within(1e-6f));
+                Assert.That(tuned.HazeBlue, Is.EqualTo(steppe.HazeBlue * 1.1f).Within(1e-6f));
+                Assert.That(tuned.Tussocks, Is.EqualTo(0f));
+                Assert.That(tuned.Pebbles, Is.EqualTo(0f));
+                Assert.That(steppe.Tussocks, Is.GreaterThan(0f), "the shared finish is left alone");
+            }
+            finally { PlaceWeatherLook.Tunes.Remove("tunedTestPlace"); }
+        }
+
+        // (next20) A night is the blue hour's: its dome re-hued blue from the horizon up, never black, and no frame-wide cast to turn its horizon green.
+        [Test]
+        public void TheBlueHoursDomeIsBlueAndNeverBlack()
+        {
+            PlaceWeatherLook night = PlaceWeatherLook.For("anyPlace", "clear", false, night: true);
+            Assert.That(night, Is.SameAs(PlaceWeatherLook.BlueHour));
+            Assert.That(night.Blue, Is.EqualTo(1f));
+            Assert.That(night.NightFloor, Is.GreaterThan(0f));
+            foreach (int hex in new[] { night.NightZenith, night.NightHorizon })
+            {
+                int r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255;
+                Assert.That(b, Is.GreaterThan(g), "blue over green: " + hex.ToString("x6"));
+                Assert.That(g, Is.GreaterThanOrEqualTo(r));
+            }
+        }
+
+        // (next20) Screen shafts are the storm's alone (off until judged live); no clear weather or night draws them.
+        [Test]
+        public void NoClearWeatherOrNightDrawsScreenShafts()
+        {
+            Assert.That(PlaceWeatherLook.StormBreak.ScreenShafts, Is.GreaterThanOrEqualTo(0f));
+            Assert.That(PlaceWeatherLook.Steppe.ScreenShafts, Is.EqualTo(0f));
+            Assert.That(PlaceWeatherLook.BlueHour.ScreenShafts, Is.EqualTo(0f));
+            Assert.That(PlaceWeatherLook.Own.ScreenShafts, Is.EqualTo(0f));
+        }
     }
 }

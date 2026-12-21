@@ -38,6 +38,8 @@ namespace Hacs.Viewer.Showcase.Places
         public PlaceDressing Dressing { get; private set; }
         /// <summary>The indirect blades (PlaceBlades, terrain design S1), or null: off until proven in Unity (PlaceBlades.Enabled).</summary>
         public PlaceBlades Blades { get; private set; }
+        /// <summary>(next20) The dry ground's pebbles and stones (PlacePebbles: the weather's finish lays them), or null.</summary>
+        public PlacePebbles Pebbles { get; private set; }
         /// <summary>The landscape layer's plan (PlaceLandscape: relief, water, trees and rocks, buildings beyond the floor), or null where no piece is on for the place.</summary>
         public PlaceLandscape.Plan Landscape { get; private set; }
         /// <summary>The landscape layer stood (its water's surfaces, its trees and rocks), or null.</summary>
@@ -134,6 +136,13 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.Blades = PlaceBlades.Stand(key, drawn, LandPlaces.Find(key) ?? PlaceGround.DressedLand(key, stage.Family), PlacePlants.PlantedOf(key), stage.Land?.Map,
                     PlaceLookApplier.CapsFor(key), stage.Landscape != null && stage.Landscape.Has(PlaceLandscape.Piece.Water) ? (x, z) => stage.Landscape.Wet(x, z) : (Func<double, double, bool>)null);
             }
+            if (live && drawn != null && !dress.Indoor && PlaceLookApplier.WeatherLook(key) is PlaceWeatherLook dry && dry.Pebbles > 0f)
+            {
+                // (next20: the steppe's loose gravel and stones over its dun earth, in the land's rock and soil colours warmed as the ground is)
+                Color[] colours = PlaceGround.ColoursOf(LandPlaces.Find(key) ?? PlaceGround.DressedLand(key, stage.Family));
+                stage.Pebbles = PlacePebbles.Lay(key, (x, z) => drawn.SampleHeight(new Vector3(x, 0f, z)) + drawn.GetPosition().y,
+                    PlaceLookApplier.Warmed(key, colours[PlaceGround.Rock]), PlaceLookApplier.Warmed(key, colours[PlaceGround.Soil]), dry.Pebbles);
+            }
             if (live && drawn != null && PlaceDress.Enabled)
             {
                 // (lane 4: the set dressing, on the ground as drawn, outside the floor and its margin; the landscape's buildings with it, on their pads, the far Terrain's ground past the near one)
@@ -191,6 +200,8 @@ namespace Hacs.Viewer.Showcase.Places
             int nearSplat = Near.Samples, farSplat = (Far.Samples - 1) / 2 + 1;
             _layers = PlaceGround.Layers(Family, land, PlaceGround.RolesFor(Key, Family));
             PlaceGround.Wetten(_layers, PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0, dress.WetDark);
+            // (next20: the weather's warmth on the ground, not on the frame: the steppe's dun earth under a pale sky)
+            PlaceGround.Warm(_layers, PlaceLookApplier.GroundTint(Key));
             bool phone = PlaceLookApplier.Tier == PlaceTier.Phone;
             float[,,] nearRoles = PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, Land?.Map, dress.BladeShare);
             PlaceGround.Paint(nearRoles, Near.Size, dress.Bare);
@@ -304,6 +315,8 @@ namespace Hacs.Viewer.Showcase.Places
             Scenery = null;
             Blades?.Dispose();
             Blades = null;
+            Pebbles?.Dispose();
+            Pebbles = null;
             Dressing?.Dispose();
             Dressing = null;
             Plants?.Dispose();

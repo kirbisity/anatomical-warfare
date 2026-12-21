@@ -24,6 +24,32 @@ namespace Hacs.Viewer.Showcase.Places
         public float Glow = 1f;
 
         /// <summary>
+        /// (next20) The ground's own warmth, red and blue scaled on the land's colours (the terrain's layers, the blades, the pebbles), where the grade's
+        /// <see cref="Red"/> and <see cref="Blue"/> tint the whole frame, sky and men too: the steppe's dun earth under a pale sky.
+        /// </summary>
+        public float GroundRed = 1f, GroundBlue = 1f;
+        /// <summary>(next20) The land's haze's colour, red and blue scaled (the dust's warm air, the plain's blue-grey distance).</summary>
+        public float HazeRed = 1f, HazeBlue = 1f;
+        /// <summary>(next20) The dome's colour, red and blue scaled.</summary>
+        public float SkyRed = 1f, SkyBlue = 1f;
+        /// <summary>
+        /// (next20) A night dome re-hued (0: as the sky table draws it): its light kept, its colour <see cref="NightHorizon"/> at the horizon to <see cref="NightZenith"/>
+        /// overhead (sRGB hex), and at least <see cref="NightFloor"/> of the zenith colour's light, so it never goes black. The page's night table, its horizon glow a
+        /// yellow-green under a blue night light, drew a green band under a black sky.
+        /// </summary>
+        public int NightZenith, NightHorizon;
+        public float NightFloor;
+        /// <summary>(next20) The dry ground's grass in tussocks: the blades stood only in clumps this many metres apart (0: an even sward, or none where the place has none).</summary>
+        public float Tussocks;
+        /// <summary>(next20) Pebbles and stones a square metre over the near ground (0: none).</summary>
+        public float Pebbles;
+        /// <summary>
+        /// (next20) The sun's shafts drawn in the screen (ShowcaseShafts: the sky's bright break blurred out from the sun's place): their strength (0: none), and the break in
+        /// the cloud round the sun (<see cref="Break"/>: its width, the cos of its angle off the sun; 0 none).
+        /// </summary>
+        public float ScreenShafts, Break;
+
+        /// <summary>
         /// The storm breaking (ENV_WEATHER heavy: a dark deck at 0.72 cover, gloom 0.85): a storm-grey sky, the sun through its gaps in broad moving patches over the land, lit
         /// slopes beside dark hollows, shafts in the haze, far hills blue-grey. Judged against the owner's reference for the meadow (next18/ref/meadow-target.png) and the
         /// page's stills at the battle's three poses.
@@ -34,6 +60,10 @@ namespace Hacs.Viewer.Showcase.Places
             // over the fixed view (top luma 82), the break's glow and shafts toward the sun; a cloud under 700 m at a quarter of the sun put a whole view in its shade)
             Name = "heavy", Exposure = -0.1f, Contrast = 25f, Saturation = -20f, Red = 1.08f, Blue = 0.88f, Dome = 0.3f, Haze = 0.7f, HazeLight = 0.6f, Meter = 0f,
             CloudSize = 500f, CloudLit = 0.5f, CloudShade = 0.4f, CloudSoft = 0.06f, CloudDrift = 6f, Shafts = 6f,
+            // (next20: thickening the march's air (Shafts 6) drew a brighter veil, never rays: the reference's rays are the break's light streaked out from the sun.
+            // ShowcaseShafts draws them, but at 1 (gain 0.9) it blew the view toward the sun (wide2) out to a white haze, luma 247 against the page's 133: off until
+            // judged live (ScreenShafts, Break, ShowcaseShafts.Gain and Bright are knobs))
+            ScreenShafts = 0f, Break = 0f,
         };
 
         /// <summary>Any other weather a place has of its own, unlike its root's (Agincourt's overcast): the grade and the haze, no break in the cloud.</summary>
@@ -52,8 +82,12 @@ namespace Hacs.Viewer.Showcase.Places
         {
             // (next19 k1, against the references and the page at the fixed pose: Tumu's ground luma 135 against the page's 130 and the reference's 133, its saturation 0.52
             // against the reference's 0.46 (the page's grey 0.18); at -22 and a 1.8 haze it stood washed white, luma 164 under a 195 sky)
-            Name = "steppe", Exposure = -0.35f, Contrast = 25f, Saturation = 10f, Red = 1.08f, Blue = 0.86f, Dome = 1f, Haze = 1f, HazeLight = 1f, Meter = 0.5f,
-            Shafts = 1.6f,
+            // (next20 k1: Tumu's ground 169, 134, 97 against the reference's 170, 132, 93; the Gobi's saturation 0.41 against 0.45; the far land paler in a thicker
+            // neutral haze, 181, 155, 123 against 199, 178, 156)
+            // (next20: the warmth moved off the frame onto the ground and its dust: the frame's red 1.08 and blue 0.86 drew Tumu's and the Gobi's sky sepia (179, 163,
+            // 147) where the references' is a pale washed blue (193, 196, 200), and the men with it)
+            Name = "steppe", Exposure = -0.35f, Contrast = 25f, Saturation = 10f, Red = 1f, Blue = 1f, Dome = 1f, HazeLight = 1f, Meter = 0.5f,
+            Shafts = 1.6f, GroundRed = 1.25f, GroundBlue = 0.97f, HazeRed = 1f, HazeBlue = 1f, Haze = 1.6f, Tussocks = 2.2f, Pebbles = 1.2f,
         };
 
         /// <summary>
@@ -64,9 +98,27 @@ namespace Hacs.Viewer.Showcase.Places
         {
             // (next19 n1/n2: the Edo mansion's snow at luma 70 and saturation 0.66, twice the page's 32 and the reference's 31; a stop and more down it was a flat navy with
             // the lamps' pools lost, so less down, the blue's saturation taken out of the snow and the lamps raised)
-            Name = "night", Exposure = -0.75f, Contrast = 25f, Saturation = -30f, Red = 1.02f, Blue = 0.92f, Dome = 1.6f, Haze = 0.8f, HazeLight = 1f, Meter = 0f,
-            Shafts = 1f, Lamps = 4f, Glow = 3f,
+            // (next20: the frame's blue 0.92 and the page's night table's yellow-green horizon drew a green band under a black sky: the dome re-hued to the blue hour's
+            // (the owner's reference's sky 11, 15, 24 overhead), the haze blue with it)
+            Name = "night", Exposure = -0.75f, Contrast = 25f, Saturation = -30f, Red = 1f, Blue = 1f, Dome = 1.6f, Haze = 0.8f, HazeLight = 1f, Meter = 0f,
+            Shafts = 1f, Lamps = 4f, Glow = 3f, NightZenith = 0x0c1630, NightHorizon = 0x2a3248, NightFloor = 1f,
         };
+
+        /// <summary>
+        /// (next20) The land's haze in this finish's colour (linear rgb in, out): its red and blue scaled, and by night the blue hour's horizon hue at the haze's own light
+        /// (the page's night table's horizon is a yellow-green: the men's fog and the march's air lit by it drew a green band over the land's edge).
+        /// </summary>
+        public void HazeColour(ref float r, ref float g, ref float b)
+        {
+            r *= HazeRed; b *= HazeBlue;
+            if (NightHorizon == 0) return;
+            float hr = Lin((NightHorizon >> 16) & 255), hg = Lin((NightHorizon >> 8) & 255), hb = Lin(NightHorizon & 255);
+            float light = 0.2126f * r + 0.7152f * g + 0.0722f * b, hue = 0.2126f * hr + 0.7152f * hg + 0.0722f * hb;
+            float k = hue > 1e-6f ? light / hue : 0f;
+            r = hr * k; g = hg * k; b = hb * k;
+        }
+
+        private static float Lin(int c) { float s = c / 255f; return s <= 0.04045f ? s / 12.92f : (float)System.Math.Pow((s + 0.055f) / 1.055f, 2.4); }
 
         /// <summary>The weathers with a finish of their own, by the weather's name.</summary>
         public static readonly Dictionary<string, PlaceWeatherLook> Named = new Dictionary<string, PlaceWeatherLook> { ["heavy"] = StormBreak, ["steppe"] = Steppe, ["night"] = BlueHour };
@@ -81,6 +133,12 @@ namespace Hacs.Viewer.Showcase.Places
         public sealed class Tune
         {
             public float Exposure, Saturation, Red = 1f, Blue = 1f;
+            /// <summary>(next20) The ground's and the haze's warmth scaled (over the finish's <see cref="GroundRed"/>, <see cref="HazeRed"/> and their blues).</summary>
+            public float GroundRed = 1f, GroundBlue = 1f, HazeRed = 1f, HazeBlue = 1f;
+            /// <summary>(next20) The land's haze times this (its share of the page's).</summary>
+            public float Haze = 1f;
+            /// <summary>(next20) The ground's tussocks and pebbles kept (1) or not (0): an open grassland under the steppe's air has a sward, not tussocks.</summary>
+            public float Dry = 1f;
         }
 
         /// <summary>The places' tunes, by place key.</summary>
@@ -88,7 +146,9 @@ namespace Hacs.Viewer.Showcase.Places
         {
             // (next19: the plain's olive grassland under the steppe's air: its warmth taken back to the page's olive (the steppe's red and blue on its grass drew a saturated
             // yellow, blue channel 22 of 255))
-            ["plain"] = new Tune { Saturation = -25f, Red = 0.95f, Blue = 1.12f },
+            // (next20: the warmth on the ground now, not the frame: the plain's own grass olive under the steppe's dun (net red 0.95, blue 1.03), its far land
+            // in a blue-grey haze as the page's (net red 0.9, blue 1.08); a sward, no tussocks)
+            ["plain"] = new Tune { Saturation = -25f, GroundRed = 0.76f, GroundBlue = 1.06f, HazeRed = 0.9f, HazeBlue = 1.08f, Haze = 1.56f, Dry = 0f },
             // (Carrhae's high noon sun metered a stop under the page's pale Harran plain: luma 71 against 170)
             ["carrhae"] = new Tune { Exposure = 1f, Saturation = -10f },
         };
@@ -111,6 +171,13 @@ namespace Hacs.Viewer.Showcase.Places
             tuned.Saturation += tune.Saturation;
             tuned.Red *= tune.Red;
             tuned.Blue *= tune.Blue;
+            tuned.GroundRed *= tune.GroundRed;
+            tuned.GroundBlue *= tune.GroundBlue;
+            tuned.HazeRed *= tune.HazeRed;
+            tuned.HazeBlue *= tune.HazeBlue;
+            tuned.Haze *= tune.Haze;
+            tuned.Tussocks *= tune.Dry;
+            tuned.Pebbles *= tune.Dry;
             return tuned;
         }
     }

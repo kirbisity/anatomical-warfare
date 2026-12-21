@@ -40,6 +40,8 @@ float4 _HeightArea;
 Texture2D<float> _Density;
 float4 _DensityArea;
 SamplerState linear_clamp_sampler;
+// (next20) Tussocks: x their spacing (m; 0: the density map's even sward), y the share of the clumps' cells that hold one, z a tussock's radius as a share of the spacing.
+float4 _Clump;
 
 uint Hash(uint v)
 {
@@ -79,6 +81,24 @@ float DensityAt(float2 xz)
     return saturate(_Density.SampleLevel(linear_clamp_sampler, uv, 0));
 }
 
+// (next20) How far inside a tussock (0..1) a point lies: one at most in each cell of the spacing, at a hashed spot and size.
+float ClumpAt(float2 xz)
+{
+    float spacing = _Clump.x;
+    int2 home = (int2)floor(xz / spacing);
+    float most = 0.0;
+    [unroll] for (int dz = -1; dz <= 1; dz++)
+        [unroll] for (int dx = -1; dx <= 1; dx++)
+        {
+            int cx = home.x + dx, cz = home.y + dz;
+            if (Random(cx, cz, 9001u, 5u) >= _Clump.y) continue;
+            float2 centre = (float2(cx, cz) + 0.15 + 0.7 * float2(Random(cx, cz, 9001u, 6u), Random(cx, cz, 9001u, 7u))) * spacing;
+            float radius = spacing * _Clump.z * (0.55 + 0.9 * Random(cx, cz, 9001u, 8u));
+            most = max(most, 1.0 - smoothstep(0.35, 1.0, length(xz - centre) / radius));
+        }
+    return most;
+}
+
 bool Seen(float3 centre, float radius)
 {
     [unroll] for (int p = 0; p < 6; p++)
@@ -104,7 +124,8 @@ void Grow(uint3 group : SV_GroupID, uint thread : SV_GroupIndex)
     // (the cell as a whole: its ground at the middle, give or take a cell's rise each way and the tallest blade)
     float2 middle = lo + 0.5 * cell;
     if (!Seen(float3(middle.x, GroundAt(middle) + 0.5 * tallest, middle.y), 1.75 * cell + tallest)) return;
-    uint slots = (uint)_Lod2.z;
+    // (next20: a tussock's blades denser than the sward's, _Clump.w times its slots)
+    uint slots = (uint)(_Lod2.z * (_Clump.x > 0.0 ? max(1.0, _Clump.w) : 1.0));
     uint looked = min(slots, (uint)ceil(slots * keepMost * scale));
     for (uint s = thread; s < looked; s += 64u)
     {
@@ -112,7 +133,7 @@ void Grow(uint3 group : SV_GroupID, uint thread : SV_GroupIndex)
         // (stratified by the slot, BladeField.Threshold: slot s grows only where the share wanted is over s / slots, so the first `looked` slots are all that can)
         float threshold = (s + Random(cx, cz, s, 2u)) / slots;
         float keep = Keep(Distance(xz));
-        float want = DensityAt(xz) * keep * scale;
+        float want = (_Clump.x > 0.0 ? ClumpAt(xz) : DensityAt(xz)) * keep * scale;
         if (threshold >= want) continue;
         float y = GroundAt(xz);
         if (!Seen(float3(xz.x, y + 0.5 * tallest, xz.y), tallest)) continue;

@@ -25,7 +25,14 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(12-21) The places the blades were judged at and measured (500 men, 60 fps held) and stand by default: the meadow, Canton's and Sanyuanli's pearlRiver, the field.</summary>
         public static readonly System.Collections.Generic.HashSet<string> Defaults = new System.Collections.Generic.HashSet<string> { "meadow", "pearlRiver", "field" };
         /// <summary>Whether the blades stand at <paramref name="key"/>.</summary>
-        public static bool For(string key) => !Off && (Enabled || (key != null && Defaults.Contains(key)));
+        public static bool For(string key) => !Off && (Enabled || (key != null && (Defaults.Contains(key) || Tussocked(key) > 0f)));
+
+        /// <summary>(next20) The spacing (m) of the tussocks the weather's finish stands on a dry ground at <paramref name="key"/> (PlaceWeatherLook.Tussocks; 0 none).</summary>
+        public static float Tussocked(string key) => key != null && PlaceLookApplier.WeatherLook(key) is PlaceWeatherLook finish ? finish.Tussocks : 0f;
+        /// <summary>(next20) A tussock's share of the clumps' cells that hold one, its radius as a share of the spacing, and its blades' height (m, least and most).</summary>
+        public static float TussockShare = 0.55f, TussockRadius = 0.22f, TussockLow = 0.22f, TussockHigh = 0.5f;
+        /// <summary>(next20) A tussock's blades a square metre over the sward's finest (a clump is dense where the ground round it is bare).</summary>
+        public static float TussockDensity = 6f;
         /// <summary>The share of the blades grown, 0..1, at runtime (lowered if a big battle drops under 60 fps: the owner's yes, 12-21).</summary>
         public static float DensityScale = 1f;
         /// <summary>Blades a square metre where all grow: the page's finest sward's.</summary>
@@ -53,7 +60,7 @@ namespace Hacs.Viewer.Showcase.Places
         private static readonly int BladesId = Shader.PropertyToID("_Blades"), ArgsId = Shader.PropertyToID("_Args"), CapacityId = Shader.PropertyToID("_Capacity"),
             CameraId = Shader.PropertyToID("_Camera"), LodId = Shader.PropertyToID("_Lod"), Lod2Id = Shader.PropertyToID("_Lod2"), CellsId = Shader.PropertyToID("_Cells"),
             PlanesId = Shader.PropertyToID("_Planes"), HeightId = Shader.PropertyToID("_Height"), HeightAreaId = Shader.PropertyToID("_HeightArea"),
-            DensityId = Shader.PropertyToID("_Density"), DensityAreaId = Shader.PropertyToID("_DensityArea");
+            DensityId = Shader.PropertyToID("_Density"), DensityAreaId = Shader.PropertyToID("_DensityArea"), ClumpId = Shader.PropertyToID("_Clump");
 
         /// <summary>
         /// The blades of <paramref name="key"/> on <paramref name="near"/> (its heights read once), their density from <paramref name="map"/> (the near map; null: everywhere),
@@ -92,7 +99,8 @@ namespace Hacs.Viewer.Showcase.Places
             }
             _scaleCap = caps.BladeDensity > 0 ? caps.BladeDensity : 1f;
             Capacity = Math.Max(1024, (int)Math.Ceiling(1.5 * BladeField.Expected(Lod, Peak, 1, _scaleCap)));
-            _tallest = (float)(land.BladeHigh * 1.5);
+            float tussocks = Tussocked(key);
+            _tallest = (float)(Math.Max(land.BladeHigh, tussocks > 0f ? TussockHigh : 0f) * 1.5);
 
             // (the near Terrain's heights, in metres, a texel a sample: the compute stands each blade's foot on them)
             TerrainData data = near.terrainData;
@@ -132,11 +140,13 @@ namespace Hacs.Viewer.Showcase.Places
 
             _material = new Material(shader) { name = "PlaceBlades " + key, hideFlags = HideFlags.DontSave };
             GrassLayer finest = PlantTables.GrassLayers[0];
-            _material.SetVector("uBlades", new Vector4((float)land.BladeLow, (float)land.BladeHigh, planted != null ? (float)planted.GrassFlowers : 0f, 0.35f));
+            _material.SetVector("uBlades", tussocks > 0f ? new Vector4(TussockLow, TussockHigh, 0f, 0.35f)
+                : new Vector4((float)land.BladeLow, (float)land.BladeHigh, planted != null ? (float)planted.GrassFlowers : 0f, 0.35f));
             _material.SetFloat("uRoot", (float)finest.Root);
             _material.SetFloat("uWidth", (float)finest.Width);
-            _material.SetColor("uGrass", PlaceGround.Hex(land.Grass));
-            _material.SetColor("uDry", PlaceGround.Hex(land.Dry));
+            // (next20: warmed as the weather warms the ground)
+            _material.SetColor("uGrass", PlaceLookApplier.Warmed(key, PlaceGround.Hex(land.Grass)));
+            _material.SetColor("uDry", PlaceLookApplier.Warmed(key, PlaceGround.Hex(land.Dry)));
             int[] flowers = planted?.FlowerColours ?? new int[0];
             int a = flowers.Length > 0 ? flowers[0] : 0xffffff, b = flowers.Length > 1 ? flowers[1] : a;
             _material.SetColor("uFlowerA", PlaceGround.Hex(a));
@@ -150,6 +160,8 @@ namespace Hacs.Viewer.Showcase.Places
             _compute.SetVector(HeightAreaId, new Vector4(_corner.x, _step, _corner.z, r));
             _compute.SetVector(DensityAreaId, new Vector4((float)(2 * LandTune.TerrainMapHalf), 0, 0, 0));
             _compute.SetInt(CapacityId, Capacity);
+            // (next20: a dry steppe's grass in tussocks, clumps on bare ground, not an even sward: the blades stand only in them)
+            _compute.SetVector(ClumpId, new Vector4(tussocks, TussockShare, TussockRadius, tussocks > 0f ? TussockDensity : 1f));
             Debug.Log("[places] " + key + ": indirect blades to " + Lod.Reach + " m, " + Capacity + " at most (" + (int)BladeField.Expected(Lod, Peak, 1, _scaleCap) + " expected on full sward)");
             RenderPipelineManager.beginCameraRendering += Draw;
         }

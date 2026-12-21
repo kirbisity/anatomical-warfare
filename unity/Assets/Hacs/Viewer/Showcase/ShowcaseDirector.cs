@@ -85,6 +85,7 @@ namespace Hacs.Viewer.Showcase
         private Tonemapping _switchTone;
         private ColorAdjustments _switchAdjust;
         private ShowcaseVolumetric _volumetric;
+        private ShowcaseShafts _shafts;
         private ShowcaseLeaves _leaves;
         public ShowcaseLeaves Leaves => _leaves;
         private readonly System.Collections.Generic.List<Light> _torches = new System.Collections.Generic.List<Light>();
@@ -216,6 +217,7 @@ namespace Hacs.Viewer.Showcase
             _dust = new ShowcaseDust(transform);
             _leaves = new ShowcaseLeaves(transform, leafShader != null ? leafShader : Shader.Find("Hacs/Showcase/Leaf"));
             _volumetric = new ShowcaseVolumetric(volumetricShader != null ? volumetricShader : Shader.Find("Hacs/Showcase/Volumetric"));
+            _shafts = new ShowcaseShafts();
             _quality = new global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality(transform);
             _smoke = new global::Hacs.Viewer.Showcase.Fx.GunSmoke(transform);
             _weather = new global::Hacs.Viewer.Showcase.Fx.WeatherFx(transform);
@@ -243,6 +245,7 @@ namespace Hacs.Viewer.Showcase
             RenderPipelineManager.beginContextRendering -= OnBeginRendering;
             RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
             _volumetric?.Destroy(); _volumetric = null;
+            _shafts?.Destroy(); _shafts = null;
             _leaves?.Destroy(); _leaves = null;
             if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
             _dust?.Destroy(); _dust = null;
@@ -854,6 +857,14 @@ namespace Hacs.Viewer.Showcase
                     RenderSettings.fogDensity = (float)Places.PlaceLookResolver.WebFog(haze.Data.Visibility) * Mathf.Sqrt(hazeShare);
                 }
             }
+            // (next20: the weather's haze in its own colour (the dust's warm air, the plain's blue-grey distance, the blue hour's), and its dome's: the warmth off the frame)
+            if (weatherLook != null && OpenAir)
+            {
+                Color fog = RenderSettings.fogColor.linear;
+                weatherLook.HazeColour(ref fog.r, ref fog.g, ref fog.b);
+                RenderSettings.fogColor = new Color(fog.r, fog.g, fog.b, 1f).gamma;
+            }
+            SetSkyFinish(weatherLook != null && OpenAir ? weatherLook : null);
             _fogSquared = RenderSettings.fogDensity;
             {
                 Places.ResolvedLook resolved = Shown != null ? Places.PlaceLookApplier.Resolve(Shown) : null;
@@ -1261,6 +1272,22 @@ namespace Hacs.Viewer.Showcase
         }
         private string _sunOverSkyOf;
         private static readonly int DomeGainId = Shader.PropertyToID("uHacsDomeGain");
+        private static readonly int SkyTintId = Shader.PropertyToID("uHacsSkyTint"), NightHighId = Shader.PropertyToID("uHacsNightHigh"), NightLowId = Shader.PropertyToID("uHacsNightLow"),
+            BreakId = Shader.PropertyToID("uHacsSkyBreak");
+
+        /// <summary>
+        /// (next20) The weather's finish on the dome (HacsSkyEnv): its colour's red and blue scaled; a night re-hued from its horizon's colour to its zenith's, never under
+        /// the floor's light (w of the high colour; the low's w 1: on); the break in the cloud round the sun (x its cos, 0 none). Null: the dome as the table draws it.
+        /// </summary>
+        private static void SetSkyFinish(Places.PlaceWeatherLook finish)
+        {
+            Shader.SetGlobalVector(SkyTintId, finish != null ? new Vector4(finish.SkyRed, 1f, finish.SkyBlue, 1f) : Vector4.one);
+            bool night = finish != null && finish.NightZenith != 0;
+            Color high = night ? Places.PlaceGround.Hex(finish.NightZenith).linear : Color.black, low = night ? Places.PlaceGround.Hex(finish.NightHorizon).linear : Color.black;
+            Shader.SetGlobalVector(NightHighId, new Vector4(high.r, high.g, high.b, night ? finish.NightFloor : 0f));
+            Shader.SetGlobalVector(NightLowId, new Vector4(low.r, low.g, low.b, night ? 1f : 0f));
+            Shader.SetGlobalVector(BreakId, new Vector4(finish != null ? finish.Break : 0f, 0f, 0f, 0f));
+        }
 
         /// <summary>
         /// (12-21) The page's sun over its sky on level ground at the place as it stands (EnvAir.SunOverSky of its day under a brought weather), in the open air with no canopy
@@ -1598,6 +1625,10 @@ namespace Hacs.Viewer.Showcase
                 if (_shot == ShotKind.Orbit && camera.transform.forward.y > -0.05f) aim = eye + camera.transform.forward * 20f;
                 (_stage?.Dressing ?? _ringCrowd).ClearView(eye, aim);
             }
+            // (next20: the weather's shafts in the screen, the storm's break streaked toward the eye: only where its finish asks)
+            if (_begun && viewer != null && camera == viewer.ViewCamera && _shafts != null && _shafts.Ready && OpenAir
+                && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook rays && rays.ScreenShafts > 0f)
+                _shafts.Enqueue(camera, sun, rays.ScreenShafts, RenderSettings.fogColor.linear);
             if (!_begun || viewer == null || camera != viewer.ViewCamera || _volumetric == null || !_volumetric.Ready || !Profile.Volumetric) return;
             ShowcaseLook l = LookHere(_lookHere3);
             ShowcaseAir air = l.Air;
@@ -1618,6 +1649,8 @@ namespace Hacs.Viewer.Showcase
             // (F4: the mist's own light in the shade is the look's fog colour, as the eye sees it: linear here)
             // (12-21: under the page's balanced sky it is that sky's horizon in the director's light, as the men's fog is: the family's cream laid a warm veil over Tumu)
             Color sky = _domeGain != 1f && OpenAir ? _pageHorizon * _domeGain : l.FogColour.linear;
+            // (next20: the march's air lit in the weather's haze colour, as the men's fog is: the blue hour's, not the night table's green)
+            if (OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook hazeLook) hazeLook.HazeColour(ref sky.r, ref sky.g, ref sky.b);
             // (L0: the tier's march: the iPhone's at most 24 steps at half resolution)
             Places.PlaceCaps caps = Places.PlaceLookApplier.CapsFor(Shown);
             if (caps.MarchSteps > 0) air.Steps = Mathf.Min(air.Steps, caps.MarchSteps);
