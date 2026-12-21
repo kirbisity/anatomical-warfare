@@ -64,6 +64,18 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             Assert.Less((shade.b / SmokeRules.Albedo.b) / (shade.r / SmokeRules.Albedo.r), 0.5f * blue.b / blue.r + 0.5f);
         }
 
+        /// <summary>12-20: the battle's wide shot held inside a floor ringed by its natural edges: how far a level ray from inside runs to the box's side.</summary>
+        [Test]
+        public void TheWideShotsRayEndsAtTheFloorsBox()
+        {
+            Assert.AreEqual(22f, ShowcaseDirector.BoxInside(Vector3.zero, Vector3.forward, 32f, 22f), 1e-4f);
+            Assert.AreEqual(22f, ShowcaseDirector.BoxInside(Vector3.zero, Vector3.back, 32f, 22f), 1e-4f);
+            Assert.AreEqual(27f, ShowcaseDirector.BoxInside(new Vector3(5f, 0f, 0f), Vector3.right, 32f, 22f), 1e-4f);
+            Vector3 way = new Vector3(1f, 0f, 1f).normalized;
+            Assert.AreEqual(22f * Mathf.Sqrt(2f), ShowcaseDirector.BoxInside(Vector3.zero, way, 32f, 22f), 1e-3f);
+            Assert.AreEqual(0f, ShowcaseDirector.BoxInside(new Vector3(0f, 0f, 40f), Vector3.forward, 32f, 22f));
+        }
+
         [Test]
         public void EachStepSpendsMoreThanTheOneBelow()
         {

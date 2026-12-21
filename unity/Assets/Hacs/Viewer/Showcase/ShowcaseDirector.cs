@@ -474,6 +474,18 @@ namespace Hacs.Viewer.Showcase
             return a < 1e-9f || disc < 0f ? float.MaxValue : (-b + Mathf.Sqrt(disc)) / (2f * a);
         }
 
+        /// <summary>How far from <paramref name="from"/> along the level <paramref name="way"/> (unit) the box of half sizes hx (x), hz (z) about the world's middle ends; 0 from outside it.</summary>
+        public static float BoxInside(Vector3 from, Vector3 way, float hx, float hz)
+        {
+            if (Mathf.Abs(from.x) >= hx || Mathf.Abs(from.z) >= hz) return 0f;
+            float t = float.MaxValue;
+            if (way.x > 1e-6f) t = Mathf.Min(t, (hx - from.x) / way.x);
+            else if (way.x < -1e-6f) t = Mathf.Min(t, (-hx - from.x) / way.x);
+            if (way.z > 1e-6f) t = Mathf.Min(t, (hz - from.z) / way.z);
+            else if (way.z < -1e-6f) t = Mathf.Min(t, (-hz - from.z) / way.z);
+            return t;
+        }
+
         private void HideFloor(BattleViewer v, bool hide)
         {
             foreach (Renderer r in _floorHidden) if (r != null) r.enabled = true;
@@ -1720,6 +1732,18 @@ namespace Hacs.Viewer.Showcase
                         {
                             fov = Mathf.Min(52f, 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(15f * Mathf.Deg2Rad) * d / inside));
                             rise = Mathf.Max(rise, ColosseumLook.Plan.Podium + 1.6f);
+                            d = inside;
+                        }
+                    }
+                    else if (battle && _stage == null && source.Arena != null && Hacs.Viewer.Env.Plants.NaturalEdges.Has(Shown))
+                    {
+                        // (12-20: a floor the viewer rings with its natural edges (NaturalEdges: a wood's three rows from 5 m past the floor's margin) has no open
+                        // ground past its margin; Pavia's 69 men put the lens 40 m off across a 20 m floor, inside the wood, the frame all trunks and leaves. Held
+                        // inside the floor and its margin, the lens widened to keep the men as large, as in the Colosseum)
+                        float inside = BoxInside(centre, view, source.Arena.HalfX + (float)Hacs.Viewer.Land.EnvLie.Margin, source.Arena.HalfZ + (float)Hacs.Viewer.Land.EnvLie.Margin) - 1f;
+                        if (inside < d && inside > 4f)
+                        {
+                            fov = Mathf.Min(52f, 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(15f * Mathf.Deg2Rad) * d / inside));
                             d = inside;
                         }
                     }
