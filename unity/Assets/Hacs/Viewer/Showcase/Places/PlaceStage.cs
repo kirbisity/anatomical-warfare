@@ -127,7 +127,7 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 // (terrain design S1: the page's sward grown on the graphics card to about 40 m, over the near map's sward; the tufts above stay as accents)
                 stage.Blades = PlaceBlades.Stand(key, drawn, LandPlaces.Find(key) ?? PlaceGround.DressedLand(key, stage.Family), PlacePlants.PlantedOf(key), stage.Land?.Map,
-                    PlaceLookApplier.CapsFor(key));
+                    PlaceLookApplier.CapsFor(key), stage.Landscape != null && stage.Landscape.Has(PlaceLandscape.Piece.Water) ? (x, z) => stage.Landscape.Wet(x, z) : (Func<double, double, bool>)null);
             }
             if (live && drawn != null && PlaceDress.Enabled)
             {

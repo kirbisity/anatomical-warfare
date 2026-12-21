@@ -620,7 +620,18 @@ namespace Hacs.Viewer.Showcase
         /// </summary>
         private Model Impostor(Model model, Shader shader, ForestLook look)
         {
-            Mesh mesh = model.Mesh;
+            (Mesh cards, Material material) = BakeImpostor(model.Mesh, model.Materials, shader, look, _owned);
+            return new Model { Mesh = cards, Materials = new[] { material }, Height = model.Height, Radius = model.Radius };
+        }
+
+        /// <summary>
+        /// (12-21, shared with the landscape's far trees: PlaceLandscapeStage) <paramref name="mesh"/> drawn in <paramref name="materials"/> (each with Hacs/Showcase/Forest's
+        /// HacsBake pass) baked into an impostor: its crossed cards and their material on <paramref name="shader"/> (Hacs/Showcase/ForestImpostor); everything made is added to
+        /// <paramref name="owned"/>.
+        /// </summary>
+        internal static (Mesh cards, Material material) BakeImpostor(Mesh mesh, Material[] materials, Shader shader, ForestLook look, List<UnityEngine.Object> owned)
+        {
+            var _owned = owned;
             Bounds b = mesh.bounds;
             float r = Mathf.Max(Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)), Mathf.Max(Mathf.Abs(b.min.z), Mathf.Abs(b.max.z))) * 1.02f;
             float y0 = Mathf.Min(0f, b.min.y), y1 = b.max.y * 1.01f;
@@ -649,9 +660,9 @@ namespace Hacs.Viewer.Showcase
                     Matrix4x4 view = Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * eye.inverse;
                     cmd.SetViewport(new Rect(k * w, 0, w, h));
                     cmd.SetViewProjectionMatrices(view, Matrix4x4.Ortho(-r, r, y0, y1, 0.1f, 2f * r + 20f));
-                    for (int s = 0; s < mesh.subMeshCount && s < model.Materials.Length; s++)
+                    for (int s = 0; s < mesh.subMeshCount && s < materials.Length; s++)
                     {
-                        Material m = model.Materials[s];
+                        Material m = materials[s];
                         int bake = m != null ? m.FindPass("HacsBake") : -1;
                         if (bake >= 0) cmd.DrawMesh(mesh, Matrix4x4.identity, m, s, bake);
                     }
@@ -700,7 +711,7 @@ namespace Hacs.Viewer.Showcase
             material.SetVector("_Wind", new Vector4(look.CrownSway, 0, 14f, 0));
             material.SetFloat("_Rough", look.LeafRough);
             _owned.Add(material);
-            return new Model { Mesh = cards, Materials = new[] { material }, Height = model.Height, Radius = model.Radius };
+            return (cards, material);
         }
 
         private void Stand(Model model, Vector3 at, float turn, float scale, float sink, bool cast, float girth = 1f, Model caster = null)

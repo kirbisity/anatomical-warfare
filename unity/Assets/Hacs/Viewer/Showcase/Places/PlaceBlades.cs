@@ -60,7 +60,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// coloured and as tall as <paramref name="land"/>'s blades, flowering as <paramref name="planted"/> says (or none), capped by <paramref name="caps"/>. Null where the
         /// card or the build lacks what they need (a compute shader, the shader, an RFloat texture).
         /// </summary>
-        public static PlaceBlades Stand(string key, UnityEngine.Terrain near, LandPlace land, PlantPlace planted, NearMapData map, PlaceCaps caps)
+        public static PlaceBlades Stand(string key, UnityEngine.Terrain near, LandPlace land, PlantPlace planted, NearMapData map, PlaceCaps caps, Func<double, double, bool> wet = null)
         {
             if (!For(key) || near == null || near.terrainData == null || land == null) return null;
             var compute = Resources.Load<ComputeShader>("PlaceBlades");
@@ -71,10 +71,10 @@ namespace Hacs.Viewer.Showcase.Places
                 Debug.LogWarning("[places] " + key + ": the indirect blades cannot stand here (compute " + SystemInfo.supportsComputeShaders + ", shader " + (shader != null) + ")");
                 return null;
             }
-            return new PlaceBlades(key, compute, shader, near, land, planted, map, caps);
+            return new PlaceBlades(key, compute, shader, near, land, planted, map, caps, wet);
         }
 
-        private PlaceBlades(string key, ComputeShader compute, Shader shader, UnityEngine.Terrain near, LandPlace land, PlantPlace planted, NearMapData map, PlaceCaps caps)
+        private PlaceBlades(string key, ComputeShader compute, Shader shader, UnityEngine.Terrain near, LandPlace land, PlantPlace planted, NearMapData map, PlaceCaps caps, Func<double, double, bool> wet)
         {
             _compute = compute;
             _reset = compute.FindKernel("Reset");
@@ -111,6 +111,15 @@ namespace Hacs.Viewer.Showcase.Places
             // (the density over the near map's square, in its layout)
             int size = map != null ? map.Size : 1;
             float[] density = map != null ? BladeField.DensityFromNearMap(map.Values, size) : new[] { 1f };
+            // (12-21, next16: none in the landscape's water, a river, a pond or a paddy (Unity's x, z; the texture's v runs along -z): the rice stands there, not the sward)
+            if (wet != null)
+            {
+                if (map == null) { size = 512; density = new float[size * size]; for (int k = 0; k < density.Length; k++) density[k] = 1f; }
+                double area = 2 * LandTune.TerrainMapHalf;
+                for (int j = 0; j < size; j++)
+                    for (int i = 0; i < size; i++)
+                        if (density[j * size + i] > 0 && wet(((i + 0.5) / size - 0.5) * area, -((j + 0.5) / size - 0.5) * area)) density[j * size + i] = 0f;
+            }
             _density = new Texture2D(size, size, TextureFormat.RFloat, false, true) { name = "PlaceBlades density " + key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
             _density.SetPixelData(density, 0);
             _density.Apply(false, true);

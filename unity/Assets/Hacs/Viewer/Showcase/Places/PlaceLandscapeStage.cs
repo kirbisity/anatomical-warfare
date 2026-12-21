@@ -134,15 +134,49 @@ namespace Hacs.Viewer.Showcase.Places
         {
             foreach (PlaceWater.River r in Plan.Rivers)
             {
-                if (r.Kind == PlaceWater.Kind.Flowing || r.Kind == PlaceWater.Kind.Frozen) Sheet("river", PlaceWater.Surface(r), r.Kind == PlaceWater.Kind.Frozen ? "ice" : "stream");
+                if (r.Kind == PlaceWater.Kind.Flowing) Sheet("river", PlaceWater.Surface(r), null, WaterLook.River);
+                else if (r.Kind == PlaceWater.Kind.Frozen) Sheet("river", PlaceWater.Surface(r), "ice", null);
                 Spline(r);
             }
-            foreach (PlaceWater.Pond p in Plan.Ponds) Sheet("pond", PlaceWater.Surface(p), "stream");
-            if (Plan.Paddies.Count > 0) Sheet("paddies", PlaceWater.Surface(Plan.Paddies), "rice");
+            foreach (PlaceWater.Pond p in Plan.Ponds) Sheet("pond", PlaceWater.Surface(p), null, WaterLook.Pond);
+            if (Plan.Paddies.Count > 0)
+            {
+                Sheet("paddies", PlaceWater.Surface(Plan.Paddies), null, WaterLook.Paddy);
+                Paddies();
+            }
         }
 
-        // (one water surface: the pure mesh as a Unity one, on the kit's water material (URP Lit, smooth, the sky's reflection))
-        private void Sheet(string name, PlaceWater.Mesh water, string surface)
+        /// <summary>
+        /// (12-21, next16) The landscape water's looks on Hacs/Showcase/Water: shallow and deep colours (linear), the depth (m) of the deep colour and of full opacity, the
+        /// ripples' strength and wavelength (m), the reflection's roughness. Rivers and ponds a peaty green-brown over their beds, dark where deep; the paddies a thin
+        /// muddy olive sheet (the web's 0x3e4a3a) between the rice, letting the mud through.
+        /// </summary>
+        public sealed class WaterLook
+        {
+            public Color Shallow, Deep;
+            public float DeepAt, Clear, Shore, MinAlpha, Ripple, RippleScale, Rough, SkyGain = 1.3f, Reflect = 1f;
+            public static readonly WaterLook River = new WaterLook { Shallow = new Color(0.10f, 0.12f, 0.08f), Deep = new Color(0.012f, 0.03f, 0.035f), DeepAt = 1.2f, Clear = 0.9f, Shore = 0.1f, MinAlpha = 0.3f, Ripple = 0.4f, RippleScale = 1.8f, Rough = 0.06f, SkyGain = 0.7f, Reflect = 0.6f };
+            public static readonly WaterLook Pond = new WaterLook { Shallow = new Color(0.09f, 0.11f, 0.07f), Deep = new Color(0.01f, 0.028f, 0.03f), DeepAt = 1.0f, Clear = 0.8f, Shore = 0.1f, MinAlpha = 0.3f, Ripple = 0.22f, RippleScale = 2.2f, Rough = 0.05f, SkyGain = 0.7f, Reflect = 0.6f };
+            public static readonly WaterLook Paddy = new WaterLook { Shallow = new Color(0.07f, 0.08f, 0.05f), Deep = new Color(0.035f, 0.045f, 0.03f), DeepAt = 0.25f, Clear = 0.2f, Shore = 0.03f, MinAlpha = 0.55f, Ripple = 0.12f, RippleScale = 1.2f, Rough = 0.12f, SkyGain = 1.1f, Reflect = 0.4f };
+        }
+
+        private readonly Dictionary<WaterLook, Material> _waters = new Dictionary<WaterLook, Material>();
+
+        private Material WaterOf(WaterLook look)
+        {
+            if (_waters.TryGetValue(look, out Material made)) return made;
+            Shader shader = Shader.Find("Hacs/Showcase/Water");
+            if (shader == null) return null;
+            var m = new Material(shader) { name = "Place landscape water", hideFlags = HideFlags.DontSave };
+            m.SetColor("_Shallow", look.Shallow.gamma); m.SetColor("_Deep", look.Deep.gamma);
+            m.SetFloat("_DeepAt", look.DeepAt); m.SetFloat("_Clear", look.Clear); m.SetFloat("_Shore", look.Shore); m.SetFloat("_MinAlpha", look.MinAlpha);
+            m.SetFloat("_Ripple", look.Ripple); m.SetFloat("_RippleScale", look.RippleScale); m.SetFloat("_Rough", look.Rough); m.SetFloat("_SkyGain", look.SkyGain); m.SetFloat("_Reflect", look.Reflect);
+            _owned.Add(m);
+            return _waters[look] = m;
+        }
+
+        // (one water surface: the pure mesh as a Unity one, on the landscape's water shader (else the kit's surface: URP Lit, smooth, the sky's reflection))
+        private void Sheet(string name, PlaceWater.Mesh water, string surface, WaterLook look)
         {
             if (water.Count == 0) return;
             var vertices = new Vector3[water.Count];
@@ -166,10 +200,50 @@ namespace Hacs.Viewer.Showcase.Places
             go.transform.SetParent(_root.transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = _kit.MaterialOf(surface, null);
+            Material material = look != null ? WaterOf(look) : null;
+            renderer.sharedMaterial = material != null ? material : _kit.MaterialOf(surface ?? "stream", null);
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.lightProbeUsage = LightProbeUsage.Off;
+            renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbesAndSkybox;
             Waters++;
+        }
+
+        /// <summary>
+        /// (12-21, next16) The paddies as the web draws them (props/pearlriver.js paddies): red-earth bunds along each paddy's two edges (0.4 m wide, their tops 0.17 m over
+        /// the water, their feet carried down as the terrace's face), and the young rice in rows 0.6 m apart, a clump every 0.6 m (the web's cones, 0.34 m high,
+        /// 0.8 to 1.3 of that), standing out of the water.
+        /// </summary>
+        private void Paddies()
+        {
+            var random = new System.Random(4121);
+            double R() => random.NextDouble();
+            _kit.Begin("Landscape paddy bunds", low: true);
+            foreach (PlaceWater.Paddy p in Plan.Paddies)
+            {
+                float x = (float)p.X, z = (float)p.Z, w = (float)(2 * p.HalfW), d = (float)(2 * p.HalfD), top = (float)p.Level + 0.17f;
+                _kit.Box("bund-earth", new Vector3(x, top - 1.37f, z - d / 2), new Vector3(w + 0.5f, 1.37f, 0.5f), 0f);
+                _kit.Box("bund-earth", new Vector3(x - w / 2, top - 1.37f, z), new Vector3(d + 0.5f, 1.37f, 0.5f), 90f);
+            }
+            _kit.Begin("Landscape paddy rice", low: true, cast: false);
+            foreach (PlaceWater.Paddy p in Plan.Paddies)
+            {
+                float y = (float)p.Level - 0.04f;
+                // (rows 0.6 m apart along the paddy's long side, a clump every 0.35 m in a row: the stripes that read from the battle's camera)
+                bool alongX = p.HalfW >= p.HalfD;
+                double ha = alongX ? p.HalfW : p.HalfD, hc = alongX ? p.HalfD : p.HalfW;
+                for (double c = -hc + 0.4; c < hc - 0.3; c += 0.6)
+                    for (double a = -ha + 0.35; a < ha - 0.3; a += 0.35)
+                    {
+                        float scale = 0.85f + 0.4f * (float)R();
+                        double u = alongX ? a : c, v = alongX ? c : a;
+                        var foot = new Vector3((float)(p.X + u + (R() - 0.5) * 0.06), y, (float)(p.Z + v + (R() - 0.5) * 0.06));
+                        _kit.Cone("rice-plant", foot, 0.2f * scale, 0.5f * scale, 4);
+                    }
+            }
+            // (the rice's blades turned to the sky, as the wood's foliage: lit as leaves, not as dark cones)
+            Shader forest = Shader.Find("Hacs/Showcase/Forest");
+            if (forest != null) _kit.MaterialOf("rice-plant", forest).SetFloat("_Foliage", 0.7f);
+            _kit.Build(_root.transform);
         }
 
         // (the river's line as a spline, every tenth point a knot at its water's level: the editor's handle on it, for PlaceAuthoring to carve from later)
@@ -279,42 +353,82 @@ namespace Hacs.Viewer.Showcase.Places
             return things;
         }
 
-        // ---- the draw (PlacePlants' way: one buffer, a batch a model's submesh, the Forest shader)
+        // ---- the draw (PlacePlants' way: one buffer, a batch a model's submesh and a cell of the land, the Forest shader)
+
+        /// <summary>
+        /// (12-21, next16) Past this far from the middle (m) a tree stands as its impostor (ShowcaseForest's crossed cards, baked once at the stand from the tree's whole
+        /// far self in its own dressed materials): six triangles in place of thousands, and the far woods read as full crowns, not the thinned selves' speckle.
+        /// </summary>
+        public static float ImpostorFrom = 200f;
+        /// <summary>The land's cells (m): each batch is one cell's, so the camera's frustum (and each shadow cascade's) culls the cells it does not see.</summary>
+        public static float CellNear = 128f, CellFar = 320f;
+        /// <summary>The small rocks and shrubs stop here (m): a few pixels farther out.</summary>
+        public static float SmallTo = 320f;
+        /// <summary>The impostors' tint (0..1): their baked crowns read pale and minty beside the meshes, which shade themselves.</summary>
+        public static float ImpostorShade = 0.85f;
+
+        private readonly Dictionary<string, PlacePlants.Model> _impostors = new Dictionary<string, PlacePlants.Model>();
 
         private void Draw(Func<double, double, double> height)
         {
             Shader shader = Shader.Find("Hacs/Showcase/Forest");
             if (shader == null || ShowcaseForest.Load == null || Things.Count == 0) return;
+            Shader impostorShader = PlaceLookApplier.Tier == PlaceTier.Phone ? null : Shader.Find("Hacs/Showcase/ForestImpostor");
             using IDisposable held = ShowcaseForest.HoldModelBytes();
             var look = new ForestLook();
             ShowcaseTuning.Apply("forest", look);
             LandPlace land = LandPlaces.Find(Plan.Key) ?? PlaceGround.DressedLand(Plan.Key, Plan.Family);
             Color rock = PlaceGround.ColoursOf(land)[3];
             var lists = new Dictionary<string, (PlacePlants.Model model, bool cast, List<Matrix4x4> at)>();
+            var bands = new long[4];
+            PlacePlants.Model[] SetOf(string specs, PlaceScatter.Kind thing, int source)
+            {
+                string name = specs + "/" + thing;
+                if (_models.TryGetValue(name, out PlacePlants.Model[] set)) return set;
+                TreeKind kind = PlantTables.Kinds[source];
+                Color leaf = PlaceGround.Hex(kind.Leaf[0]), leaf2 = PlaceGround.Hex(kind.Leaf[Math.Min(1, kind.Leaf.Length - 1)]), bark = PlaceGround.Hex(kind.Bark);
+                Action<Material> dress = thing >= PlaceScatter.Kind.Rock ? m => PlacePlants.Stone(m, rock)
+                    : thing == PlaceScatter.Kind.Shrub ? m => PlacePlants.Leafy(m, look, leaf, leaf2)
+                    : (Action<Material>)(m => PlacePlants.Tree(m, look, leaf, leaf2, bark));
+                return _models[name] = PlacePlants.ModelsOf(shader, specs, dress, _owned);
+            }
             foreach (PlaceScatter.Thing t in Things)
             {
                 var at = new Vector3((float)t.X, (float)height(t.X, t.Z), (float)t.Z);
                 float far = new Vector2(at.x, at.z).magnitude;
                 int pick = (int)(Math.Abs(t.X * 7.13 + t.Z * 3.71) * 10.0);
-                string specs = Specs(t.Kind, far, pick, out int source);
+                bool tree = t.Kind <= PlaceScatter.Kind.Young;
+                bool card = tree && impostorShader != null && far > ImpostorFrom;
+                string specs = card ? Whole(t.Kind) : Specs(t.Kind, far, pick, out _);
                 if (specs == null) continue;
-                string name = specs + "/" + t.Kind;
-                if (!_models.TryGetValue(name, out PlacePlants.Model[] set))
-                {
-                    TreeKind kind = PlantTables.Kinds[source];
-                    Color leaf = PlaceGround.Hex(kind.Leaf[0]), leaf2 = PlaceGround.Hex(kind.Leaf[Math.Min(1, kind.Leaf.Length - 1)]), bark = PlaceGround.Hex(kind.Bark);
-                    Action<Material> dress = t.Kind >= PlaceScatter.Kind.Rock ? m => PlacePlants.Stone(m, rock)
-                        : t.Kind == PlaceScatter.Kind.Shrub ? m => PlacePlants.Leafy(m, look, leaf, leaf2)
-                        : (Action<Material>)(m => PlacePlants.Tree(m, look, leaf, leaf2, bark));
-                    _models[name] = set = PlacePlants.ModelsOf(shader, specs, dress, _owned);
-                }
+                Source(t.Kind, out int source);
+                PlacePlants.Model[] set = SetOf(specs, t.Kind, source);
                 if (set.Length == 0) continue;
-                PlacePlants.Model model = set[pick % set.Length];
+                int one = pick % set.Length;
+                PlacePlants.Model model = set[one];
+                string name = specs + "/" + t.Kind + "#" + one;
+                if (card)
+                {
+                    if (!_impostors.TryGetValue(name, out PlacePlants.Model cards))
+                    {
+                        (Mesh mesh, Material material) = ShowcaseForest.BakeImpostor(model.Mesh, model.Materials, impostorShader, look, _owned);
+                        // (the cards miss the crown's own shade inside it, which the whole tree's needles give: darkened to the meshes' tone beside them, a little varied)
+                        material.SetColor("_Tint", new Color(ImpostorShade, ImpostorShade, ImpostorShade));
+                        material.SetColor("_Tint2", new Color(ImpostorShade * 0.8f, ImpostorShade * 0.82f, ImpostorShade * 0.8f));
+                        _impostors[name] = cards = new PlacePlants.Model { Mesh = mesh, Materials = new[] { material }, Height = model.Height, Radius = model.Radius };
+                    }
+                    model = cards;
+                    name += "@cards";
+                }
                 bool rockish = t.Kind >= PlaceScatter.Kind.Rock;
                 float scale = rockish ? (float)t.Height : Mathf.Clamp((float)t.Height / Mathf.Max(0.1f, model.Height), 0.4f, 2.2f);
-                string group = name + "#" + pick % set.Length + (far < ShadowTo ? "+" : "-");
-                if (!lists.TryGetValue(group, out var list)) lists[group] = list = (model, far < ShadowTo, new List<Matrix4x4>());
+                bool cast = far < ShadowTo;
+                float size = far < MidTo ? CellNear : CellFar;
+                string group = name + (cast ? "+" : "-") + Mathf.FloorToInt(at.x / size) + "," + Mathf.FloorToInt(at.z / size) + "/" + size;
+                if (!lists.TryGetValue(group, out var list)) lists[group] = list = (model, cast, new List<Matrix4x4>());
                 list.at.Add(Matrix4x4.TRS(at - Vector3.up * 0.05f * scale, Quaternion.Euler(0f, (float)t.Turn, 0f), Vector3.one * scale));
+                int band = card ? 3 : far <= FarTo ? 0 : far <= MidTo ? 1 : 2;
+                for (int sub = 0; sub < model.Mesh.subMeshCount; sub++) bands[band] += model.Mesh.GetIndexCount(sub) / 3;
             }
             var all = new List<Matrix4x4>();
             foreach (var pair in lists)
@@ -334,11 +448,37 @@ namespace Hacs.Viewer.Showcase.Places
                 }
                 all.AddRange(at);
             }
+            Debug.Log("[places] " + Plan.Key + "'s landscape trees by band (M triangles): to " + FarTo + " m " + (bands[0] / 1e6).ToString("0.00") + ", to " + MidTo + " m " + (bands[1] / 1e6).ToString("0.00")
+                + ", beyond " + (bands[2] / 1e6).ToString("0.00") + ", impostors past " + ImpostorFrom + " m " + (bands[3] / 1e6).ToString("0.000") + " (" + _impostors.Count + " baked); " + _batches.Count + " batches");
             if (all.Count == 0) return;
             _buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, all.Count, 64);
             _buffer.SetData(all);
             foreach (Batch b in _batches) b.Block.SetBuffer("_HacsTufts", _buffer);
             RenderPipelineManager.beginCameraRendering += DrawFor;
+        }
+
+        // (a tree's whole far self, every needle: what its impostor is baked from)
+        private string Whole(PlaceScatter.Kind kind)
+        {
+            switch (kind)
+            {
+                case PlaceScatter.Kind.Pine: return "pine_tree_01@_far";
+                case PlaceScatter.Kind.Fir: return "fir_tree_01@_far";
+                case PlaceScatter.Kind.Broad: return "island_tree_01@_far";
+                default: return "pine_sapling_medium@_far|fir_sapling_medium@_far";
+            }
+        }
+
+        // (the source kind whose colours a thing takes: PlantTables.KindNames; the place's broadleaf, Canton's camphor, else the source's broadleaf)
+        private void Source(PlaceScatter.Kind kind, out int source)
+        {
+            switch (kind)
+            {
+                case PlaceScatter.Kind.Pine: case PlaceScatter.Kind.Fir: case PlaceScatter.Kind.Young: source = 1; break;
+                case PlaceScatter.Kind.Broad: source = Plan.Key == "pearlRiver" ? 10 : 0; break;
+                case PlaceScatter.Kind.Shrub: source = 2; break;
+                default: source = 0; break;
+            }
         }
 
         /// <summary>
@@ -347,22 +487,22 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         private string Specs(PlaceScatter.Kind kind, float far, int pick, out int source)
         {
+            Source(kind, out source);
             // (12-21, measured at 500 men: 64M triangles cost 4 ms; the mid and far bands thinned harder)
             string lighter = far <= FarTo ? "" : far <= MidTo ? "~10" : far <= LightTo ? "~32" : "~48";
             string young = far <= FarTo ? "~2" : far <= MidTo ? "~12" : "~32";
             bool whole = far <= WholeTo;
-            // (the place's broadleaf: Canton's camphor, else the source's broadleaf)
-            int broad = Plan.Key == "pearlRiver" ? 10 : 0;
             switch (kind)
             {
-                case PlaceScatter.Kind.Pine: source = 1; return whole ? "pine_tree_01" : "pine_tree_01@_far" + lighter;
-                case PlaceScatter.Kind.Fir: source = 1; return whole ? "fir_tree_01" : "fir_tree_01@_far" + lighter;
+                case PlaceScatter.Kind.Pine: return whole ? "pine_tree_01" : "pine_tree_01@_far" + lighter;
+                case PlaceScatter.Kind.Fir: return whole ? "fir_tree_01" : "fir_tree_01@_far" + lighter;
                 // (12-21: Poly Haven's island tree (CC0), the owner's yes: the broadleaf, Canton's camphor and banyan; its far self (27 thousand triangles) near, thinned farther)
-                case PlaceScatter.Kind.Broad: source = broad; return whole ? "island_tree_01" : "island_tree_01@_far" + (far <= FarTo ? "" : far <= MidTo ? "~4" : far <= LightTo ? "~12" : "~16");
-                case PlaceScatter.Kind.Young: source = 1; return "pine_sapling_medium@_far" + young + "|fir_sapling_medium@_far" + young;
-                case PlaceScatter.Kind.Shrub: source = 2; return far <= LightTo ? "shrub_02" : null;
-                case PlaceScatter.Kind.Dead: source = 0; return far <= FarTo ? "dead_tree_trunk" : null;
-                default: source = 0; return far <= LightTo ? "rock_moss_set_01" : null;
+                case PlaceScatter.Kind.Broad: return whole ? "island_tree_01" : "island_tree_01@_far" + (far <= FarTo ? "" : far <= MidTo ? "~4" : far <= LightTo ? "~12" : "~16");
+                case PlaceScatter.Kind.Young: return "pine_sapling_medium@_far" + young + "|fir_sapling_medium@_far" + young;
+                case PlaceScatter.Kind.Shrub: return far <= SmallTo ? "shrub_02" : null;
+                case PlaceScatter.Kind.Dead: return far <= FarTo ? "dead_tree_trunk" : null;
+                case PlaceScatter.Kind.Rock: return far <= SmallTo ? "rock_moss_set_01" : null;
+                default: return far <= LightTo ? "rock_moss_set_01" : null;
             }
         }
 
@@ -381,6 +521,7 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (UnityEngine.Object o in _owned) if (o != null) UnityEngine.Object.DestroyImmediate(o);
             _owned.Clear();
             _models.Clear();
+            _impostors.Clear();
             _kit.Dispose();
             if (_root != null) UnityEngine.Object.DestroyImmediate(_root);
             _root = null;

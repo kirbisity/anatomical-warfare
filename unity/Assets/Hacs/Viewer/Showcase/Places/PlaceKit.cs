@@ -123,6 +123,9 @@ namespace Hacs.Viewer.Showcase.Places
             // (12-21: the landscape's rivers and ponds: a dark peaty green, a breeze's roughness so a high view does not see a blue mirror of the sky)
             ["stream"] = new Surface(null, new Color(0.04f, 0.055f, 0.045f), 8f, 0.55f, 0f) { Water = true },
             ["rice"] = new Surface("Grass004", new Color(0.3f, 0.4f, 0.16f), 2.5f, 1f, 1.2f),
+            // (12-21, next16: the paddies' red-earth bunds and the young rice in its rows, the web's colours (props/pearlriver.js: bund 0x7a4a30, rice 0x5a8a2e))
+            ["bund-earth"] = new Surface("Ground054", new Color(0.74f, 0.42f, 0.25f), 2f, 1f, 1f),
+            ["rice-plant"] = new Surface("Grass004", new Color(0.62f, 0.9f, 0.3f), 1f, 1f, 0.5f, true),
         };
 
         /// <summary>One piece: its shapes per surface, and when built its renderers.</summary>
