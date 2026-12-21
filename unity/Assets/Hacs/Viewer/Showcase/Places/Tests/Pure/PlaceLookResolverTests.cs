@@ -423,5 +423,26 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(PlaceLookResolver.HazedAsThePage(PlaceLookResolver.Resolve("meadow")), Is.False);
             Assert.That(PlaceLookResolver.HazedAsThePage(PlaceLookResolver.Resolve("sengoku")), Is.False);
         }
+
+        [Test]
+        public void AnOpenAirPlaceOfTheDustUnderAClearSkyIsTheFieldsNotTheArenasSepia()
+        {
+            // Tumu: the Gobi steppe under the card's clear sky is drawn by the open air's clear-day family, moved by its own data
+            ResolvedLook tumu = PlaceLookResolver.ResolveLevel("tumu");
+            Assert.That(tumu.Data.WeatherName, Is.EqualTo("clear"));
+            Assert.That(tumu.Family, Is.EqualTo(PlaceFamilies.Field));
+            Assert.That(tumu.Planned, Is.EqualTo(PlaceFamilies.Dust));
+            Assert.That(tumu.DeltasFromData, Is.True);
+            // under a dust the family is the dust's: the place's own day, its dust cards, the root
+            Assert.That(PlaceLookResolver.Resolve("mobei").Family, Is.EqualTo(PlaceFamilies.Dust));
+            Assert.That(PlaceLookResolver.ResolveLevel("ainJalut").Family, Is.EqualTo(PlaceFamilies.Dust));
+            Assert.That(PlaceLookResolver.ResolveLevel("hattin").Family, Is.EqualTo(PlaceFamilies.Dust));
+            Assert.That(PlaceLookResolver.Resolve("carrhae").Family, Is.EqualTo(PlaceFamilies.Dust));
+            Assert.That(PlaceLookResolver.Resolve("colosseum").Family, Is.EqualTo(PlaceFamilies.Dust));
+            Assert.That(PlaceLookResolver.Resolve("colosseum").IsRoot, Is.True);
+            // the rule touches no other family
+            Assert.That(PlaceFamilies.DrawnBy(PlaceFamilies.Mist, "sengoku", tumu.Data), Is.EqualTo(PlaceFamilies.Mist));
+            Assert.That(PlaceFamilies.DrawnBy(PlaceFamilies.Dust, "colosseum", tumu.Data), Is.EqualTo(PlaceFamilies.Dust));
+        }
     }
 }

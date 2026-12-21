@@ -35,6 +35,19 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The ShowcaseLooks index of a built family's root look, else -1.</summary>
         public static int RootLookOf(string family) => family == Dust ? LookDust : family == Mist ? LookMist : family == Field ? LookGoldenHour : family == Night ? LookNight : -1;
 
+        /// <summary>
+        /// The family that draws <paramref name="key"/> under its data <paramref name="data"/>, its table's being <paramref name="family"/>: the Dust family is the dust's air,
+        /// its root's sepia grade (white balance +10, a warm filter and tones), the Colosseum's sky and its warm ambient; a place of it in the open air under another
+        /// weather (a clear day the page brings) is drawn by the Field, the open air's clear-day family, which its data then moves. 12-20: Tumu (the Gobi steppe under the
+        /// card's clear sky, PLACE_ENV.mobei's grey-brown gravel) drew an orange desert under a cream sky where the page's same view is grey-brown under a pale one.
+        /// The root itself, and every place under a dust (Mobei, Ain Jalut, Carrhae, Hattin), keep the family.
+        /// </summary>
+        public static string DrawnBy(string family, string key, PlaceData data) =>
+            family == Dust && key != RootOf(Dust) && data != null && data.Open && data.WeatherName != DustWeather ? Field : family;
+
+        /// <summary>The open air's dust weather (ENV.weathers.dust), the air the Dust family was tuned under.</summary>
+        public const string DustWeather = "dust";
+
         /// <summary>The family that draws a place of <paramref name="family"/> now: itself if built, else Field (golden hour: every place but the two flagships' had it before L0).</summary>
         public static string StandIn(string family) => IsBuilt(family) ? family : Field;
     }
@@ -225,9 +238,9 @@ namespace Hacs.Viewer.Showcase.Places
         {
             table ??= PlaceTableData.Default();
             PlaceTableRow row = table.Row(key);
-            string family = row.Family;
-            string root = PlaceFamilies.RootOf(family);
             PlaceData data = DataOf(key ?? "", weather, preset);
+            string family = PlaceFamilies.DrawnBy(row.Family, key, data);
+            string root = PlaceFamilies.RootOf(family);
             PlaceData rootData = root != null ? DataOf(root, null) : data;
             // (the root is itself only under its own weather: Sekigahara's level mist is the wood under another air, so its data moves it)
             bool isRoot = key == root && weather == null && preset == null;
