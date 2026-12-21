@@ -136,6 +136,25 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             Assert.Less(grid.Reach(outside, new[] { -1.0, 0.0, 0.0 }, 4.2, 0.42), 1.5, "from outside the crown the post is whole");
         }
 
+        /// <summary>12-21: under a closed sky a family's post loses its sun's colour (no filter, white balance or tones) and takes no other look's: the page grades a lid by its weather alone.</summary>
+        [Test]
+        public void UnderALidThePostLosesTheSunsColourOnly()
+        {
+            ShowcasePost golden = ShowcaseLooks.PostOf(ShowcaseLooks.GoldenHour);
+            ShowcasePost lid = Places.PlaceLookApplier.UnderLid(golden, 1f);
+            Assert.AreEqual(0f, lid.Temperature);
+            Assert.AreEqual(0f, lid.Tint);
+            Assert.AreEqual(Color.white, lid.Filter);
+            Assert.AreEqual(Places.PlaceLookApplier.Untoned, lid.Shadows);
+            Assert.AreEqual(Places.PlaceLookApplier.Untoned, lid.Highlights);
+            Assert.AreEqual(golden.Contrast, lid.Contrast);
+            Assert.AreEqual(golden.Saturation, lid.Saturation);
+            Assert.AreEqual(golden.Exposure, lid.Exposure);
+            ShowcasePost half = Places.PlaceLookApplier.UnderLid(golden, 0.5f);
+            Assert.AreEqual(golden.Temperature * 0.5f, half.Temperature, 1e-5f);
+            Assert.AreEqual(golden.Temperature, Places.PlaceLookApplier.UnderLid(golden, 0f).Temperature, "an open sky: as it was");
+        }
+
         /// <summary>12-20: the open air's fill keeps its colour by the ground's grass against its family's root's: the root, the meadow, the field's battles and the wood
         /// as they were; Tumu's dry steppe half of it, Sarhu's straw the walled towns' share; a family whose root has no land not moved.</summary>
         [Test]
