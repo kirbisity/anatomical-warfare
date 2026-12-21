@@ -441,6 +441,21 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void TheFogFallsAsThePagesHazeDoesAndThinsForAHighEye()
+        {
+            // (next16) Unity's exponential fog agrees with the page's exponential-squared one at ENV.air.fogMatch, and is far thinner beyond it
+            double squared = PlaceLookResolver.WebFog(282), exp = PlaceLookResolver.ExpFog(squared, 2, 26);
+            double match = Hacs.Viewer.Env.EnvConfig.Air.FogMatch;
+            Assert.That(Math.Exp(-exp * match), Is.EqualTo(Math.Exp(-(squared * match) * (squared * match))).Within(1e-12));
+            Assert.That(Math.Exp(-exp * 300), Is.GreaterThan(1000 * Math.Exp(-(squared * 300) * (squared * 300))));
+            // the chase camera's few metres: as tuned; from 60 m up a 26 m haze's mean over the sight line: thinner, never thicker
+            Assert.That(PlaceLookResolver.ExpFog(squared, PlaceLookResolver.FogEyeFrom, 26), Is.EqualTo(exp).Within(1e-15));
+            double high = PlaceLookResolver.ExpFog(squared, 60, 26);
+            Assert.That(high, Is.LessThan(exp * 0.5).And.GreaterThan(exp * 0.3));
+            Assert.That(PlaceLookResolver.ExpFog(squared, 60, 0), Is.EqualTo(exp), "no haze height known: no thinning");
+        }
+
+        [Test]
         public void AnOpenAirPlaceOfTheDustUnderAClearSkyIsTheFieldsNotTheArenasSepia()
         {
             // Tumu: the Gobi steppe under the card's clear sky is drawn by the open air's clear-day family, moved by its own data

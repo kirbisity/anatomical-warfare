@@ -557,6 +557,24 @@ namespace Hacs.Viewer.Showcase.Places
         /// fog that agrees with the haze (Koschmieder over <paramref name="visibility"/>, per m) at ENV.air.fogMatch, 40 m, about the far side of a floor: sqrt(extinction / 40).
         /// A 226 m mist (Wokou's): 0.0208, 2% left at 95 m, where AirFog leaves it at 226.
         /// </summary>
+        /// <summary>
+        /// (12-21, next16) Unity's exponential fog density (per m) that draws the page's open-air haze for an eye <paramref name="eyeY"/> m up: the extinction at which a
+        /// plain exponential agrees with the exponential-squared <paramref name="squared"/> at ENV.air.fogMatch (40 m: squared^2 x 40, the page's own relation, WebFog),
+        /// times the haze's mean over a sight line from the eye's height above <see cref="FogEyeFrom"/> down to the ground (air.js envHazeThrough's column,
+        /// <paramref name="hazeHeight"/> m its scale; none known: 1). A battle camera at a man's height sees the fog as tuned; a high one looks down through thinner air.
+        /// </summary>
+        public static double ExpFog(double squared, double eyeY, double hazeHeight)
+        {
+            double extinction = squared * squared * Hacs.Viewer.Env.EnvConfig.Air.FogMatch;
+            double h = Math.Max(0, eyeY - FogEyeFrom);
+            if (hazeHeight <= 0 || h <= 0) return extinction;
+            double x = h / hazeHeight;
+            return extinction * (x < 1e-4 ? 1 : (1 - Math.Exp(-x)) / x);
+        }
+
+        /// <summary>The eye's height (m) under which the fog is the tuned one: the chase camera's few metres over the field.</summary>
+        public const double FogEyeFrom = 8;
+
         public static double WebFog(double visibility) => visibility > 0 ? Math.Sqrt(Hacs.Viewer.Env.EnvConfig.Air.Koschmieder / visibility / Hacs.Viewer.Env.EnvConfig.Air.FogMatch) : 0;
 
         /// <summary>

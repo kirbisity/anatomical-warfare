@@ -801,7 +801,8 @@ namespace Hacs.Viewer.Showcase
             // (12-20: the men's fog only where they are hazed as the page hazes them, a battle card's mist (PlaceLookApplier.MensFog); the player's builds had stripped it
             // everywhere until the scene kept the exponential-squared variants, so every place under its own day was tuned without it)
             RenderSettings.fog = Places.PlaceLookApplier.MensFog(_look, Shown);
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            // (12-21, next16: exponential, its density from the page's exponential-squared one each frame by the eye's height: FogNow)
+            RenderSettings.fogMode = FogMode.Exponential;
             // (and the men's fog is the dome's horizon in the director's light: the family's cream fog over Canton's distant ridges drew a white wall under its dark sky)
             RenderSettings.fogColor = domeGain != 1f ? (_pageHorizon * domeGain).gamma : l.FogColour;
             RenderSettings.fogDensity = l.FogDensity;
@@ -819,6 +820,12 @@ namespace Hacs.Viewer.Showcase
                     _hits.Snow = Mathf.Max(data != null ? (float)data.Snow : 0f, weather.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Snow ? weather.Share : 0f);
                     if (_dust != null) _hits.DustTone = _dust.Colour;
                 }
+            }
+            _fogSquared = RenderSettings.fogDensity;
+            {
+                Places.ResolvedLook resolved = Shown != null ? Places.PlaceLookApplier.Resolve(Shown) : null;
+                _fogHazeHeight = resolved?.Data != null && resolved.Data.HazeHeight > 0 ? resolved.Data.HazeHeight : 0;
+                FogNow(viewer != null && viewer.ViewCamera != null ? viewer.ViewCamera.transform.position.y : 0f);
             }
             if (_smoke != null)
             {
@@ -1203,6 +1210,22 @@ namespace Hacs.Viewer.Showcase
         private double _sunOverSky, _pageDirect;
         private Color _pageSunTint, _pageHorizon;
         private float _domeGain = 1f;
+        // (12-21, next16) the men's fog as the look gives it (the page's exponential-squared density) and the place's haze height (m; 0: none known)
+        private float _fogSquared;
+        private double _fogHazeHeight;
+
+        /// <summary>
+        /// (12-21, next16) The fog drawn for an eye <paramref name="eyeY"/> m up: Unity's exponential fog, at the page's exponential-squared density's own extinction
+        /// (they agree at ENV.air.fogMatch, 40 m) thinned by the haze's height over the eye (PlaceLookResolver.ExpFog). The squared fog grew with the square of
+        /// the distance, so past the match it was far denser than the page's haze, which falls as a plain exponential and thins with height: from the battle's
+        /// high views Pavia's and Sanyuanli's land drew a solid grey, where the page sees its hills.
+        /// </summary>
+        private void FogNow(float eyeY)
+        {
+            if (_fogSquared <= 0f) return;
+            RenderSettings.fogMode = FogMode.Exponential;
+            RenderSettings.fogDensity = (float)Places.PlaceLookResolver.ExpFog(_fogSquared, eyeY, _fogHazeHeight);
+        }
         private string _sunOverSkyOf;
         private static readonly int DomeGainId = Shader.PropertyToID("uHacsDomeGain");
 
@@ -1518,6 +1541,7 @@ namespace Hacs.Viewer.Showcase
 
         private void BeginCamera(ScriptableRenderContext context, Camera camera)
         {
+            if (viewer != null && camera == viewer.ViewCamera && RenderSettings.fog) FogNow(camera.transform.position.y);
             // (lane 4: a staged place's tall pieces between the lens and the fight draw their shadows only)
             if (_begun && viewer != null && camera == viewer.ViewCamera && (_stage?.Dressing ?? _ringCrowd) != null)
             {
