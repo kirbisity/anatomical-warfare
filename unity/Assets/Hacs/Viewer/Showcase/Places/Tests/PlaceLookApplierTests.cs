@@ -27,9 +27,17 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             PlaceLookApplier.Tier = PlaceTier.Pc;
         }
 
+        // (next19: the tests that read Carrhae as the dust family's place turn PlaceFamilies.DustSteppeByField off; its default draws the open steppe by the Field)
+        private static void CarrhaeUnderTheDust()
+        {
+            PlaceFamilies.DustSteppeByField = false;
+            PlaceLookApplier.Forget();
+        }
+
         [TearDown]
         public void Restore()
         {
+            if (!PlaceFamilies.DustSteppeByField) { PlaceFamilies.DustSteppeByField = true; PlaceLookApplier.Forget(); }
             ShowcaseLooks.Tune = _tune;
             PlaceLookApplier.Bypass = false;
             PlaceLookApplier.Level = null;
@@ -74,7 +82,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(ShowcaseLooks.ForPlace(""), Is.EqualTo(ShowcaseLooks.GoldenHour));
             // the families' other places (PLAN-PLACES section 3)
             Assert.That(ShowcaseLooks.ForPlace("lastgate"), Is.EqualTo(ShowcaseLooks.Mist));
-            Assert.That(ShowcaseLooks.ForPlace("carrhae"), Is.EqualTo(ShowcaseLooks.Dust));
+            Assert.That(ShowcaseLooks.ForPlace("carrhae"), Is.EqualTo(ShowcaseLooks.GoldenHour), "(next19) the open steppe under its dust: the Field, the steppe's finish over it");
             Assert.That(ShowcaseLooks.ForPlace("meadow"), Is.EqualTo(ShowcaseLooks.GoldenHour));
             Assert.That(ShowcaseLooks.ForPlace("ring"), Is.EqualTo(ShowcaseLooks.GoldenHour), "an interim place: the field's family stands in");
             // the A/B's before: the old rule
@@ -179,6 +187,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         [Test]
         public void TheSkyAndTheCookieAreTheFamilysNumbers()
         {
+            CarrhaeUnderTheDust();
             var wood = new ForestLook();
             var colosseum = new Colosseum.ColosseumLook();
             PlaceSky woodSky = PlaceLookApplier.SkyNumbers("sengoku", wood, colosseum);
@@ -239,6 +248,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         [Test]
         public void APlaceIsExposedForItsLightAgainstItsRootsAndARootNot()
         {
+            CarrhaeUnderTheDust();
             PlaceFamily dust = PlaceLookApplier.Family(PlaceFamilies.Dust);
             float kept = dust.RootLight;
             try
@@ -293,6 +303,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         [Test]
         public void APlaceReadsItsFamilysKeptLook()
         {
+            CarrhaeUnderTheDust();
             string colosseum = PlaceLookApplier.TuningFileFor("colosseum"), wood = PlaceLookApplier.TuningFileFor("sengoku");
             Assert.That(File.Exists(colosseum) && File.Exists(wood), Is.True);
             Assert.That(PlaceLookApplier.TuningFileFor("carrhae"), Is.EqualTo(colosseum), "the dust's places read the Colosseum's");

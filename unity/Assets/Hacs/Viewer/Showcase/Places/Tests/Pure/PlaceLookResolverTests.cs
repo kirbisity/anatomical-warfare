@@ -262,7 +262,9 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Assert.That(r.Family, Is.EqualTo(PlaceFamilies.Field), kv.Key);
                 Assert.That(r.Interim, Is.True, kv.Key);
             }
-            foreach (string key in new[] { "carrhae", "mobei" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Dust), key);
+            // (next19: the steppes under the open air's dust are drawn by the Field, planned Dust: PlaceFamilies.DustSteppeByField)
+            foreach (string key in new[] { "carrhae", "mobei" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Field), key);
+            foreach (string key in new[] { "carrhae", "mobei" }) Assert.That(PlaceLookResolver.Resolve(key).Planned, Is.EqualTo(PlaceFamilies.Dust), key);
             foreach (string key in new[] { "meadow", "agincourt", "sarhu", "pearlRiver", "cerignola", "catalaunian", "plain" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Field), key);
             // (round 5: the electric night places are the Night family's, rooted on the port; the daylight ones once planned Night are the Field's)
             foreach (string key in new[] { "port", "subway", "stadium" })
@@ -464,11 +466,19 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(tumu.Family, Is.EqualTo(PlaceFamilies.Field));
             Assert.That(tumu.Planned, Is.EqualTo(PlaceFamilies.Dust));
             Assert.That(tumu.DeltasFromData, Is.True);
-            // under a dust the family is the dust's: the place's own day, its dust cards, the root
-            Assert.That(PlaceLookResolver.Resolve("mobei").Family, Is.EqualTo(PlaceFamilies.Dust));
-            Assert.That(PlaceLookResolver.ResolveLevel("ainJalut").Family, Is.EqualTo(PlaceFamilies.Dust));
-            Assert.That(PlaceLookResolver.ResolveLevel("hattin").Family, Is.EqualTo(PlaceFamilies.Dust));
-            Assert.That(PlaceLookResolver.Resolve("carrhae").Family, Is.EqualTo(PlaceFamilies.Dust));
+            // (next19) under a dust too the open steppe is the Field's (the steppe's finish over it); the switch off, the dust's family as before
+            Assert.That(PlaceLookResolver.Resolve("mobei").Family, Is.EqualTo(PlaceFamilies.Field));
+            Assert.That(PlaceLookResolver.ResolveLevel("ainJalut").Family, Is.EqualTo(PlaceFamilies.Field));
+            Assert.That(PlaceLookResolver.ResolveLevel("hattin").Family, Is.EqualTo(PlaceFamilies.Field));
+            Assert.That(PlaceLookResolver.Resolve("carrhae").Family, Is.EqualTo(PlaceFamilies.Field));
+            PlaceFamilies.DustSteppeByField = false;
+            try
+            {
+                Assert.That(PlaceLookResolver.Resolve("mobei").Family, Is.EqualTo(PlaceFamilies.Dust));
+                Assert.That(PlaceLookResolver.ResolveLevel("hattin").Family, Is.EqualTo(PlaceFamilies.Dust));
+                Assert.That(PlaceLookResolver.Resolve("carrhae").Family, Is.EqualTo(PlaceFamilies.Dust));
+            }
+            finally { PlaceFamilies.DustSteppeByField = true; }
             Assert.That(PlaceLookResolver.Resolve("colosseum").Family, Is.EqualTo(PlaceFamilies.Dust));
             Assert.That(PlaceLookResolver.Resolve("colosseum").IsRoot, Is.True);
             // the rule touches no other family

@@ -38,6 +38,7 @@ namespace Hacs.Viewer.Showcase.Places
             _hx = (float)halfX; _hz = (float)halfZ;
             _ground = ground ?? ((x, z) => 0f);
             _random = new System.Random(Hash(key));
+            Kit.GlowGain = PlaceLookApplier.WeatherLook(Key)?.Glow ?? 1f;
             Plan();
         }
 

@@ -43,7 +43,14 @@ namespace Hacs.Viewer.Showcase.Places
         /// The root itself, and every place under a dust (Mobei, Ain Jalut, Carrhae, Hattin), keep the family.
         /// </summary>
         public static string DrawnBy(string family, string key, PlaceData data) =>
-            family == Dust && key != RootOf(Dust) && data != null && data.Open && data.WeatherName != DustWeather ? Field : family;
+            family == Dust && key != RootOf(Dust) && data != null && data.Open && (data.WeatherName != DustWeather || DustSteppeByField) ? Field : family;
+
+        /// <summary>
+        /// (next19) Whether a place under the open air's dust (the Gobi, Carrhae, Ain Jalut, Hattin) is drawn by the Field too, the steppe's finish (PlaceWeatherLook.Steppe)
+        /// over it, in place of the Colosseum's arena grade: as round 4 found for the plain and 12-20 for Tumu, the sepia drew the page's pale grey-beige steppe (next19's
+        /// web stills of both) an orange desert under brown mountains, against the owner's steppe references. Off, they keep the Dust family as before.
+        /// </summary>
+        public static bool DustSteppeByField = true;
 
         /// <summary>The open air's dust weather (ENV.weathers.dust), the air the Dust family was tuned under.</summary>
         public const string DustWeather = "dust";

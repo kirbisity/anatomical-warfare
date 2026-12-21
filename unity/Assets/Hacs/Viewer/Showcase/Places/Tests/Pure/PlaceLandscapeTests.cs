@@ -24,6 +24,26 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             PlaceLandscape.Make(key, family, hx, hz, Ground, pieces);
 
         [Test]
+        public void ThePagesLandIsAddedOnceNotOverTheSourcesOwnGround()
+        {
+            // (next19: on a ground that is already the source's land (PlaceStage's LandView), the plan adds only the family's hills; on a level ground it adds the page's
+            // land itself. Twice, the plain's 400 m far ridges stood 800 m, a pale wall at 9 degrees where the page's horizon is at 4.4)
+            var mine = PlaceLandscape.Make("plain", PlaceFamilies.Field, 22, 11, Ground, PlaceLandscape.Piece.Relief, groundHasWeb: true);
+            var level = PlaceLandscape.Make("plain", PlaceFamilies.Field, 22, 11, Ground, PlaceLandscape.Piece.Relief);
+            Assert.That(mine.Recipe.Web, Is.Not.Null, "the plain has the page's land");
+            double hillsAtMost = mine.Recipe.Hills * mine.Recipe.Grow * 1.6, mineMost = 0, levelMost = 0;
+            for (double r = 2000; r <= 8000; r += 250)
+                for (int k = 0; k < 24; k++)
+                {
+                    double a = k * Math.PI / 12, x = r * Math.Cos(a), z = r * Math.Sin(a);
+                    mineMost = Math.Max(mineMost, Math.Abs(mine.Extra(x, z)));
+                    levelMost = Math.Max(levelMost, Math.Abs(level.Extra(x, z)));
+                }
+            Assert.That(mineMost, Is.LessThanOrEqualTo(hillsAtMost), "over the source's own land only the family's hills");
+            Assert.That(levelMost, Is.GreaterThan(150), "over a level ground the page's far ridges");
+        }
+
+        [Test]
         public void TheSwitchesArePerPlaceAndOffByDefault()
         {
             Assert.That(PlaceLandscape.For("meadow"), Is.EqualTo(PlaceLandscape.Piece.None));

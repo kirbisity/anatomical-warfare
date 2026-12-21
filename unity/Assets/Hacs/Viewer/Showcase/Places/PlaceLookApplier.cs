@@ -349,8 +349,10 @@ namespace Hacs.Viewer.Showcase.Places
 
         private static PlaceWeatherLook WeatherLookOf(ResolvedLook r)
         {
-            if (r == null || r.Data == null || r.Data.Source != PlaceSource.OpenAir || r.IsRoot || r.Data.Night) return null;
-            return PlaceWeatherLook.For(r.Key, r.Data.WeatherName, r.OwnWeather);
+            if (r == null || r.Data == null || r.Data.Source != PlaceSource.OpenAir || r.IsRoot) return null;
+            // (next19: a dry ground (a place planned in the Dust family: the steppe's gravel and sand) under a clear or dusty sky takes the steppe's finish; an open-air
+            // night the blue hour's)
+            return PlaceWeatherLook.For(r.Key, r.Data.WeatherName, r.OwnWeather, r.Planned == PlaceFamilies.Dust, r.Data.Night);
         }
 
         /// <summary>

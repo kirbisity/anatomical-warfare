@@ -200,9 +200,11 @@ namespace Hacs.Viewer.Showcase.Places
             Add(new PlaceDress { Key = "plain", BladeShare = 0.7, Bare = (x, z) => 1 - Smooth(1.2, 3.2, Math.Abs(z - (34 + 9 * Math.Sin(x / 38.0))) + (EnvNoise.At(x / 7.0, z / 7.0, 2) - 0.5) * 1.5) });
             // Mobei, 119 BC: the Gobi's northern steppe, thin dry grass on gravelly loess. (12-21: its ground the land's own, PLACE_ENV.mobei's grey-brown gravel (grass
             // 0x8a8658, straw 0xa39a66, soil 0xa8967c); the photo index's darker ochre steppe, 0x86745a soil and 0x9c8a5a straw, drew Tumu's grey steppe sepia beside the page's)
-            Add(new PlaceDress { Key = "mobei", BladeShare = 0.15 });
+            // (next19: its bare ground the steppe's gravel, pebbles over sand (Poly Haven's gravelly_sand), as the owner's steppe references: the arena's raked sand_01 read
+            // as a smooth beige sheet)
+            Add(new PlaceDress { Key = "mobei", BladeShare = 0.15, SoilMap = "gravelly_sand", SoilTile = 4f });
             // Carrhae, 53 BC: the Harran plain in early summer, a dry steppe of short burnt grass on tan loess (not a salt flat)
-            Add(new PlaceDress { Key = "carrhae", BladeShare = 0.08, Grass = 0x8a8452, Dry = 0xa89466, Soil = 0x9c8462, Rock = 0x7a6c5a, BladeLow = 0.06, BladeHigh = 0.22, DryShare = 0.85 });
+            Add(new PlaceDress { Key = "carrhae", BladeShare = 0.08, SoilMap = "gravelly_sand", SoilTile = 4f, Grass = 0x8a8452, Dry = 0xa89466, Soil = 0x9c8462, Rock = 0x7a6c5a, BladeLow = 0.06, BladeHigh = 0.22, DryShare = 0.85 });
             Add(new PlaceDress { Key = "catalaunian" });
             // Agincourt, 25 October 1415: fresh plough soaked by the night's rain (PLACE_ENV.agincourt's "dark wet earth over most of it"): the bare ground the wood's wet
             // mud scan (Poly Haven mud_forest), its colour the place's own soil, in place of the field's dry earth. The straw is last summer's stubble in what the

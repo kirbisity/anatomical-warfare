@@ -33,7 +33,9 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>The lit paper screens' saved material (Places/Resources), its amber and how many times over it glows (the emission is the colour times it).</summary>
         public const string ShojiResource = "PlaceShoji";
-        public static readonly Color ShojiColour = new Color(1f, 0.2f, 0.04f);
+        // (next19: the page's own amber, edomansion.js's shoji emissive 0xffb860 in linear; the red-orange 0.2, 0.04 drew the Edo mansion's lit screens as red stripes where
+        // the page's and the owner's night references glow a warm paper amber)
+        public static readonly Color ShojiColour = new Color(1f, 0.479f, 0.117f);
         public const float ShojiGlow = 1.4f;
 
         /// <summary>The kit's surfaces by name. Tints are linear multipliers over the scan's own colours.</summary>
@@ -332,6 +334,9 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>A surface's material, made once: the wood's shader with the scan's colour, normal and arm maps, tinted; water as a smooth dark sheet (URP Lit).</summary>
+        /// <summary>(next19) The lit screens' glow times this (PlaceWeatherLook.Glow: the blue hour's paper lamps strong against its blue), set before the kit is built.</summary>
+        public float GlowGain = 1f;
+
         public Material MaterialOf(string surface, Shader shader)
         {
             if (_materials.TryGetValue(surface, out Material made)) return made;
@@ -342,6 +347,15 @@ namespace Hacs.Viewer.Showcase.Places
                 // (a paper screen with a lamp behind it: its own warm light, whatever the night's sun does. Round 9: the saved material under Resources
                 // (PlaceLookBuilder.BuildShoji), URP Lit with _EMISSION on, so a player build keeps the variant; nothing is made at run time. Not owned: never destroyed)
                 Material saved = Resources.Load<Material>(ShojiResource);
+                if (saved != null && GlowGain != 1f)
+                {
+                    // (next19: under a weather's finish that asks it (the blue hour's), a copy glowing GlowGain times over: the same variant, the saved asset untouched)
+                    var brighter = new Material(saved) { hideFlags = HideFlags.DontSave, name = "Place " + surface + " x" + GlowGain };
+                    brighter.SetColor("_EmissionColor", ShojiColour * ShojiGlow * GlowGain);
+                    _owned.Add(brighter);
+                    _materials[surface] = brighter;
+                    return brighter;
+                }
                 if (saved != null) { _materials[surface] = saved; return saved; }
                 m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.DontSave, name = "Place " + surface };
                 m.SetColor("_BaseColor", s.Tint);

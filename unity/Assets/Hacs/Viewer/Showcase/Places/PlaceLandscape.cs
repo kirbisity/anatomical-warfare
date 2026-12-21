@@ -275,6 +275,10 @@ namespace Hacs.Viewer.Showcase.Places
             public Func<double, double, double> Ground, Shaped;
             /// <summary>The area the floor lock holds (the floor and the margin the sim reads).</summary>
             public PlaceFloorLock.Area Locked;
+            /// <summary>(next19) Whether <see cref="Ground"/> is the source's own land already (PlaceStage's LandView height field: its fall, rolls and far ridges): then the
+            /// page's land (<see cref="WebLand"/>) is not added again. Added twice it stood every horizon at twice the page's height (the plain's 400 m far ridges as an 800 m
+            /// pale wall, 9 degrees up where the page's are 4.4).</summary>
+            public bool GroundHasWeb;
 
             /// <summary>Whether a piece is on in this plan.</summary>
             public bool Has(Piece p) => (Pieces & p) != 0;
@@ -303,8 +307,10 @@ namespace Hacs.Viewer.Showcase.Places
                         // (next18: the family's hills in HillOctaves broad octaves, not five down to 10 m (crumpled ground from every high view), over the page's own land
                         // where the place has one (its fall off the brow, its far rolls and ridges), in place of the general rise)
                         var hills = new PlaceRelief.Recipe { Amplitude = Recipe.Hills, Wavelength = Recipe.HillLength, Ridge = Recipe.Ridge, Octaves = HillOctaves, Seed = Seed };
-                        double land = PlaceRelief.Relief(x, z, hills) * grow;
-                        land += Recipe.Web != null ? WebLand(Recipe.Web, x, z, d - Recipe.Quiet) : Recipe.Bowl * Smooth(d / Math.Max(1, Recipe.BowlTo));
+                        // (next19: over the source's own land the family's hills only at WebHills of their height: the page's land is the place's relief, its near rolls
+                        // and far ridges; the family's 30 m domes over it stood a hill before the meadow's wide view where the page's opens on its valley)
+                        double land = PlaceRelief.Relief(x, z, hills) * grow * (GroundHasWeb ? WebHills : 1);
+                        land += Recipe.Web != null ? (GroundHasWeb ? 0 : WebLand(Recipe.Web, x, z, d - Recipe.Quiet)) : Recipe.Bowl * Smooth(d / Math.Max(1, Recipe.BowlTo));
                         // (the valleys: the hills fade to the river's floor, which stays a little above the river's own ground)
                         double valley = 1;
                         foreach (PlaceWater.River r in Rivers) valley = Math.Min(valley, Smooth((r.Across(x, z) - r.Half) / Math.Max(1, Recipe.Valley)));
@@ -385,9 +391,11 @@ namespace Hacs.Viewer.Showcase.Places
                 }
         }
 
-        /// <summary>A smoothstep of t clamped to 0..1.</summary>
         /// <summary>(next18) Whether a place with the page's own land takes the page's relief (<see cref="Recipe.Web"/>).</summary>
         public static bool WebRelief = true;
+
+        /// <summary>(next19) The share of the family's hills kept over a ground that is the source's own land (<see cref="Plan.GroundHasWeb"/>).</summary>
+        public static double WebHills = 0;
 
         /// <summary>(next18) The octaves of the family's hills (each twice as fine and half as high): 2, broad rolling hills; it was 5, down to some 10 m.</summary>
         public static int HillOctaves = 2;
@@ -410,6 +418,7 @@ namespace Hacs.Viewer.Showcase.Places
             return y;
         }
 
+        /// <summary>A smoothstep of t clamped to 0..1.</summary>
         public static double Smooth(double t) { t = Math.Min(1, Math.Max(0, t)); return t * t * (3 - 2 * t); }
 
         /// <summary>A stable hash of a key (the same on every machine).</summary>
@@ -419,13 +428,13 @@ namespace Hacs.Viewer.Showcase.Places
         /// The plan of <paramref name="key"/> (its family <paramref name="family"/>) round a floor of half sizes on <paramref name="ground"/> (the land as the stage lays it,
         /// Unity's frame), with <paramref name="pieces"/> on (default: the place's switches). The margin is the sim's (EnvLie.Margin).
         /// </summary>
-        public static Plan Make(string key, string family, double halfX, double halfZ, Func<double, double, double> ground, Piece? pieces = null)
+        public static Plan Make(string key, string family, double halfX, double halfZ, Func<double, double, double> ground, Piece? pieces = null, bool groundHasWeb = false)
         {
             Recipe r = RecipeFor(key, family);
             var plan = new Plan
             {
                 Key = key, Family = family, HalfX = halfX, HalfZ = halfZ, Recipe = r, Pieces = pieces ?? For(key), Seed = 1000 + Hash(key) % 9000,
-                Ground = ground ?? ((x, z) => 0), Locked = new PlaceFloorLock.Area(halfX, halfZ, EnvLie.Margin),
+                Ground = ground ?? ((x, z) => 0), GroundHasWeb = groundHasWeb && ground != null, Locked = new PlaceFloorLock.Area(halfX, halfZ, EnvLie.Margin),
             };
             var random = new Random(plan.Seed);
             PlaceDress dress = PlaceDress.For(key);

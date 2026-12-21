@@ -104,7 +104,7 @@ namespace Hacs.Viewer.Showcase.Places
                 // (next17: the landscape is the place's planned family's (PLAN-PLACES: the snow towns', the coasts', the towns'), not its look's stand-in: Edo's and
                 // Pyongyang's snow, drawn by the Field's look until the Snow family is built, stood the field's broadleaf woods, black on the snow)
                 string planned = PlaceLookApplier.Resolve(key).Planned;
-                stage.Landscape = PlaceLandscape.Make(key, string.IsNullOrEmpty(planned) ? stage.Family : planned, halfX, halfZ, ground);
+                stage.Landscape = PlaceLandscape.Make(key, string.IsNullOrEmpty(planned) ? stage.Family : planned, halfX, halfZ, ground, null, stage.Land != null);
             }
             // (a place a person has authored (PARITY D57) is its saved land as painted; the ground is made only for a place without one)
             if (ShowcaseForest.Load?.Invoke(PlaceAuthored.LandPath(key), typeof(PlaceAuthoredLand)) is PlaceAuthoredLand authored && authored.Near != null)

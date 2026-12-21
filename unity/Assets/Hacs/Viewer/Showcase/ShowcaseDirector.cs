@@ -744,7 +744,8 @@ namespace Hacs.Viewer.Showcase
             foreach (Light other in FindObjectsByType<Light>()) if (other != sun) other.enabled = false;
             // (round 5: in the Night family the lamps are the key light and the moon a faint fill: the night look's moon is tuned for the open field's torches)
             bool electric = Shown != null && Places.PlaceLookApplier.Resolve(Shown)?.Family == Places.PlaceFamilies.Night;
-            _stage?.Dressing?.LampsOn(electric ? NightLampGain : 1f);
+            // (next19: and a weather's finish its lamps' share: the blue hour's warm pools on the snow)
+            _stage?.Dressing?.LampsOn((electric ? NightLampGain : 1f) * (Places.PlaceLookApplier.WeatherLook(Shown)?.Lamps ?? 1f));
             sun.enabled = true;
             sun.type = LightType.Directional;
             sun.color = l.SunColour;
