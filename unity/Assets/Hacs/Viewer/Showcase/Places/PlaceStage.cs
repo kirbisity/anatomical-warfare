@@ -36,6 +36,8 @@ namespace Hacs.Viewer.Showcase.Places
         public PlacePlants Plants { get; private set; }
         /// <summary>The place's set dressing (PlaceDressing), or null.</summary>
         public PlaceDressing Dressing { get; private set; }
+        /// <summary>The indirect blades (PlaceBlades, terrain design S1), or null: off until proven in Unity (PlaceBlades.Enabled).</summary>
+        public PlaceBlades Blades { get; private set; }
         private TerrainData _data, _farData;
         private Material _material;
         private TerrainLayer[] _layers = Array.Empty<TerrainLayer>();
@@ -109,6 +111,12 @@ namespace Hacs.Viewer.Showcase.Places
                 // (thinner than a land's meadow: a town's or a shore's grass is its verges and waste ground, and the phone pays for every tuft)
                 stage.Plants = new PlacePlants(key, null, null, null, halfX, halfZ, at => drawn.SampleHeight(at) + drawn.GetPosition().y, share * 0.4f,
                     PlaceGround.DressedLand(key, stage.Family), bare == null ? (Func<double, double, double>)null : (x, z) => 1 - 0.85 * bare(x, -z));
+            }
+            if (live && drawn != null && PlaceBlades.Enabled && !dress.Indoor)
+            {
+                // (terrain design S1: the page's sward grown on the graphics card to about 40 m, over the near map's sward; the tufts above stay as accents)
+                stage.Blades = PlaceBlades.Stand(key, drawn, LandPlaces.Find(key) ?? PlaceGround.DressedLand(key, stage.Family), PlacePlants.PlantedOf(key), stage.Land?.Map,
+                    PlaceLookApplier.CapsFor(key));
             }
             if (live && drawn != null && PlaceDress.Enabled)
             {
@@ -256,6 +264,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         public void Dispose()
         {
+            Blades?.Dispose();
+            Blades = null;
             Dressing?.Dispose();
             Dressing = null;
             Plants?.Dispose();

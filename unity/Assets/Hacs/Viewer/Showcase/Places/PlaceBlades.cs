@@ -1,0 +1,195 @@
+using System;
+using Hacs.Viewer.Env.Plants;
+using Hacs.Viewer.Land;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// The indirect blades of a stood place (terrain design S1, section 2.5): the page's sward grown on the graphics card round the camera to about 40 m, in place of
+    /// the 16 m ring of Poly Haven tufts that reads as an even lawn. Each frame PlaceBlades.compute grows the blades the place's density map lets stand (its near
+    /// map's sward, thinned where the ground is bare), thinned with distance and widened to cover the same ground (BladeField, tested in dotnet-places), on the
+    /// near Terrain's own heights, culled by the camera's frustum; Graphics.RenderMeshIndirect draws them with Hacs/Places/Blades (the page's blade: per-blade height
+    /// and colour, straw in patches, a darker root, the gust). They cast no shadow.
+    /// <para><b>Off by default</b> (<see cref="Enabled"/>): nothing changes until it is proven in Unity (frame time at 500 men on the laptop, the iPhone's). The
+    /// density can be lowered at runtime (<see cref="DensityScale"/>), and the tier's caps set the reach and the phone's share (PlaceCaps.BladeReach, BladeDensity).</para>
+    /// Decoration only: the sim is never asked.
+    /// </summary>
+    public sealed class PlaceBlades : IDisposable
+    {
+        /// <summary>Stand the indirect blades on a stood place. Off until proven in Unity (the design's gate: 60 fps at 500 men on the laptop).</summary>
+        public static bool Enabled = false;
+        /// <summary>The share of the blades grown, 0..1, at runtime (lowered if a big battle drops under 60 fps: the owner's yes, 12-21).</summary>
+        public static float DensityScale = 1f;
+        /// <summary>Blades a square metre where all grow: the page's finest sward's.</summary>
+        public static float Peak = (float)BladeField.WebPerSquareMetre;
+        /// <summary>Grow them for the scene view's camera too (the editor's look; off: the game's cameras only).</summary>
+        public static bool InSceneView = false;
+
+        public int Capacity { get; private set; }
+        public BladeField.Lod Lod { get; private set; }
+
+        private readonly ComputeShader _compute;
+        private readonly int _reset, _grow, _clamp;
+        private readonly Material _material;
+        private readonly Mesh _blade;
+        private readonly GraphicsBuffer _blades, _args;
+        private readonly Texture2D _height, _density;
+        private readonly float[,] _heights;
+        private readonly Vector3 _corner;
+        private readonly float _step;
+        private readonly float _scaleCap;
+        private readonly float _tallest;
+        private readonly Plane[] _planes = new Plane[6];
+        private readonly Vector4[] _planeVectors = new Vector4[6];
+
+        private static readonly int BladesId = Shader.PropertyToID("_Blades"), ArgsId = Shader.PropertyToID("_Args"), CapacityId = Shader.PropertyToID("_Capacity"),
+            CameraId = Shader.PropertyToID("_Camera"), LodId = Shader.PropertyToID("_Lod"), Lod2Id = Shader.PropertyToID("_Lod2"), CellsId = Shader.PropertyToID("_Cells"),
+            PlanesId = Shader.PropertyToID("_Planes"), HeightId = Shader.PropertyToID("_Height"), HeightAreaId = Shader.PropertyToID("_HeightArea"),
+            DensityId = Shader.PropertyToID("_Density"), DensityAreaId = Shader.PropertyToID("_DensityArea");
+
+        /// <summary>
+        /// The blades of <paramref name="key"/> on <paramref name="near"/> (its heights read once), their density from <paramref name="map"/> (the near map; null: everywhere),
+        /// coloured and as tall as <paramref name="land"/>'s blades, flowering as <paramref name="planted"/> says (or none), capped by <paramref name="caps"/>. Null where the
+        /// card or the build lacks what they need (a compute shader, the shader, an RFloat texture).
+        /// </summary>
+        public static PlaceBlades Stand(string key, UnityEngine.Terrain near, LandPlace land, PlantPlace planted, NearMapData map, PlaceCaps caps)
+        {
+            if (!Enabled || near == null || near.terrainData == null || land == null) return null;
+            var compute = Resources.Load<ComputeShader>("PlaceBlades");
+            Shader shader = Shader.Find("Hacs/Places/Blades");
+            if (!SystemInfo.supportsComputeShaders || !SystemInfo.supportsIndirectArgumentsBuffer || compute == null || shader == null || !shader.isSupported
+                || !SystemInfo.SupportsTextureFormat(TextureFormat.RFloat))
+            {
+                Debug.LogWarning("[places] " + key + ": the indirect blades cannot stand here (compute " + SystemInfo.supportsComputeShaders + ", shader " + (shader != null) + ")");
+                return null;
+            }
+            return new PlaceBlades(key, compute, shader, near, land, planted, map, caps);
+        }
+
+        private PlaceBlades(string key, ComputeShader compute, Shader shader, UnityEngine.Terrain near, LandPlace land, PlantPlace planted, NearMapData map, PlaceCaps caps)
+        {
+            _compute = compute;
+            _reset = compute.FindKernel("Reset");
+            _grow = compute.FindKernel("Grow");
+            _clamp = compute.FindKernel("Clamp");
+
+            // (the tier: the phone's reach and share from its caps; a zero is the PC's)
+            Lod = BladeField.Lod.For(PlaceLookApplier.Tier);
+            if (caps.BladeReach > 0)
+            {
+                double share = caps.BladeReach / Lod.Reach;
+                Lod.Reach = caps.BladeReach;
+                Lod.FadeFrom *= share;
+                Lod.Near = Math.Min(Lod.Near, Lod.FadeFrom);
+            }
+            _scaleCap = caps.BladeDensity > 0 ? caps.BladeDensity : 1f;
+            Capacity = Math.Max(1024, (int)Math.Ceiling(1.5 * BladeField.Expected(Lod, Peak, 1, _scaleCap)));
+            _tallest = (float)(land.BladeHigh * 1.5);
+
+            // (the near Terrain's heights, in metres, a texel a sample: the compute stands each blade's foot on them)
+            TerrainData data = near.terrainData;
+            int r = data.heightmapResolution;
+            _corner = near.GetPosition();
+            _step = data.size.x / (r - 1);
+            float[,] unit = data.GetHeights(0, 0, r, r);
+            _heights = new float[r, r];
+            var texels = new float[r * r];
+            for (int j = 0; j < r; j++)
+                for (int i = 0; i < r; i++) texels[j * r + i] = _heights[j, i] = _corner.y + unit[j, i] * data.size.y;
+            _height = new Texture2D(r, r, TextureFormat.RFloat, false, true) { name = "PlaceBlades height " + key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
+            _height.SetPixelData(texels, 0);
+            _height.Apply(false, true);
+
+            // (the density over the near map's square, in its layout)
+            int size = map != null ? map.Size : 1;
+            float[] density = map != null ? BladeField.DensityFromNearMap(map.Values, size) : new[] { 1f };
+            _density = new Texture2D(size, size, TextureFormat.RFloat, false, true) { name = "PlaceBlades density " + key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
+            _density.SetPixelData(density, 0);
+            _density.Apply(false, true);
+
+            _blade = PlantField.BladeMesh(PlantTables.GrassLayers[0].Segments);
+            _blade.hideFlags = HideFlags.DontSave;
+            _blades = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Capacity, 32);
+            _args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.Raw, 5, sizeof(uint));
+            _args.SetData(new uint[] { _blade.GetIndexCount(0), 0, _blade.GetIndexStart(0), _blade.GetBaseVertex(0), 0 });
+
+            _material = new Material(shader) { name = "PlaceBlades " + key, hideFlags = HideFlags.DontSave };
+            GrassLayer finest = PlantTables.GrassLayers[0];
+            _material.SetVector("uBlades", new Vector4((float)land.BladeLow, (float)land.BladeHigh, planted != null ? (float)planted.GrassFlowers : 0f, 0.35f));
+            _material.SetFloat("uRoot", (float)finest.Root);
+            _material.SetFloat("uWidth", (float)finest.Width);
+            _material.SetColor("uGrass", PlaceGround.Hex(land.Grass));
+            _material.SetColor("uDry", PlaceGround.Hex(land.Dry));
+            int[] flowers = planted?.FlowerColours ?? new int[0];
+            int a = flowers.Length > 0 ? flowers[0] : 0xffffff, b = flowers.Length > 1 ? flowers[1] : a;
+            _material.SetColor("uFlowerA", PlaceGround.Hex(a));
+            _material.SetColor("uFlowerB", PlaceGround.Hex(b));
+            _material.SetBuffer(BladesId, _blades);
+
+            _compute.SetBuffer(_grow, BladesId, _blades);
+            foreach (int kernel in new[] { _reset, _grow, _clamp }) _compute.SetBuffer(kernel, ArgsId, _args);
+            _compute.SetTexture(_grow, HeightId, _height);
+            _compute.SetTexture(_grow, DensityId, _density);
+            _compute.SetVector(HeightAreaId, new Vector4(_corner.x, _step, _corner.z, r));
+            _compute.SetVector(DensityAreaId, new Vector4((float)(2 * LandTune.TerrainMapHalf), 0, 0, 0));
+            _compute.SetInt(CapacityId, Capacity);
+            Debug.Log("[places] " + key + ": indirect blades to " + Lod.Reach + " m, " + Capacity + " at most (" + (int)BladeField.Expected(Lod, Peak, 1, _scaleCap) + " expected on full sward)");
+            RenderPipelineManager.beginCameraRendering += Draw;
+        }
+
+        /// <summary>The near Terrain's height (m) at Unity's (x, z), bilinear over its samples (as the compute reads it).</summary>
+        public float GroundAt(float x, float z)
+        {
+            int r = _heights.GetLength(0);
+            float u = Mathf.Clamp((x - _corner.x) / _step, 0, r - 1), v = Mathf.Clamp((z - _corner.z) / _step, 0, r - 1);
+            int i = Mathf.Min(r - 2, (int)u), j = Mathf.Min(r - 2, (int)v);
+            float fu = u - i, fv = v - j;
+            float a = Mathf.Lerp(_heights[j, i], _heights[j, i + 1], fu), b = Mathf.Lerp(_heights[j + 1, i], _heights[j + 1, i + 1], fu);
+            return Mathf.Lerp(a, b, fv);
+        }
+
+        private void Draw(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera.cameraType != CameraType.Game && !(InSceneView && camera.cameraType == CameraType.SceneView)) return;
+            float scale = Mathf.Clamp01(DensityScale) * _scaleCap;
+            if (scale <= 0f) return;
+            Vector3 eye = camera.transform.position;
+            float above = Mathf.Max(0f, eye.y - GroundAt(eye.x, eye.z));
+            if (above > Lod.Reach) return;
+            GeometryUtility.CalculateFrustumPlanes(camera, _planes);
+            for (int p = 0; p < 6; p++) _planeVectors[p] = new Vector4(_planes[p].normal.x, _planes[p].normal.y, _planes[p].normal.z, _planes[p].distance);
+            int across = BladeField.CellsAcross(Lod);
+            int first = BladeField.CellOf(eye.x - Lod.Reach), firstZ = BladeField.CellOf(eye.z - Lod.Reach);
+            _compute.SetVector(CameraId, new Vector4(eye.x, above, eye.z, scale));
+            _compute.SetVector(LodId, new Vector4((float)Lod.Near, (float)Lod.Falloff, (float)Lod.Least, (float)Lod.FadeFrom));
+            _compute.SetVector(Lod2Id, new Vector4((float)Lod.Reach, (float)BladeField.Cell, BladeField.Slots(Peak), _tallest));
+            _compute.SetInts(CellsId, first, firstZ, across, 0);
+            _compute.SetVectorArray(PlanesId, _planeVectors);
+            _compute.Dispatch(_reset, 1, 1, 1);
+            _compute.Dispatch(_grow, across, across, 1);
+            _compute.Dispatch(_clamp, 1, 1, 1);
+            var rp = new RenderParams(_material)
+            {
+                camera = camera,
+                worldBounds = new Bounds(eye, Vector3.one * (2f * (float)Lod.Reach + 2f * _tallest)),
+                shadowCastingMode = ShadowCastingMode.Off,
+                receiveShadows = true,
+                layer = 0,
+            };
+            Graphics.RenderMeshIndirect(rp, _blade, _args, 1, 0);
+        }
+
+        public void Dispose()
+        {
+            RenderPipelineManager.beginCameraRendering -= Draw;
+            _blades?.Release();
+            _args?.Release();
+            if (_height != null) UnityEngine.Object.DestroyImmediate(_height);
+            if (_density != null) UnityEngine.Object.DestroyImmediate(_density);
+            if (_material != null) UnityEngine.Object.DestroyImmediate(_material);
+            if (_blade != null) UnityEngine.Object.DestroyImmediate(_blade);
+        }
+    }
+}
