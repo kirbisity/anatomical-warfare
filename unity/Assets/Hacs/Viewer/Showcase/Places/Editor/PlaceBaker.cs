@@ -158,6 +158,8 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             Transform rt = root.transform;
             if (Quaternion.Angle(rt.rotation, Quaternion.identity) > 1e-3f || (rt.lossyScale - Vector3.one).sqrMagnitude > 1e-10f)
                 throw new InvalidOperationException(Name(rt) + ": a place root is its frame; it may be moved but not turned or scaled");
+            // (an authored place's floor is the sim's, or it is not baked: PlaceFloorLocker, terrain design S1)
+            if (root.TryGetComponent(out PlaceAuthored authored)) PlaceFloorLocker.Check(authored);
             var bake = new Baking(root, options, report);
             bake.Walk(rt, null);
             string json = bake.Json();
