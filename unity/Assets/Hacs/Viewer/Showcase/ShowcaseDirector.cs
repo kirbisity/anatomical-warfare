@@ -784,7 +784,10 @@ namespace Hacs.Viewer.Showcase
             else
             {
                 _awning?.Destroy(); _awning = null;
-                _gobo.Apply(sun, cookie == Places.PlaceGoboKind.Canopy ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero, l.GoboHero);
+                // (next18: in the open air with no cookie of its own, a weather's broken cloud is the sun's cookie: the clouds' shadows over the land, the shafts through the gaps)
+                Places.PlaceWeatherLook skies = cookie == Places.PlaceGoboKind.None && OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
+                if (skies != null && skies.CloudSize > 0f) _gobo.ApplyClouds(sun, skies.CloudSize, skies.CloudLit, skies.CloudShade, skies.CloudSoft, skies.CloudDrift, l.GoboSeed);
+                else _gobo.Apply(sun, cookie == Places.PlaceGoboKind.Canopy ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero, l.GoboHero);
             }
             _sunIntensity = sun.intensity;
             // (12-21: where the fill is balanced to the page's sky the sun is the page's sun too, its colour the place's under its weather, its luma the look's: the family's
@@ -799,7 +802,7 @@ namespace Hacs.Viewer.Showcase
             float domeGain = 1f;
             if (pageSun && _pageDirect > 1e-4)
                 domeGain = Profile.DomeGain * _sunIntensity * Luma(sun.color) * Mathf.Max(0f, Mathf.Sin(Elevation(sun) * Mathf.Deg2Rad)) / (float)_pageDirect;
-            if (pageSun && Places.PlaceLookApplier.UnderPageSky(Shown)) domeGain *= Places.PlaceLookApplier.PageSkyDome;
+            if (pageSun && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook finish) domeGain *= finish.Dome;
             Shader.SetGlobalFloat(DomeGainId, domeGain);
             _domeGain = domeGain;
             RenderSettings.sun = sun;
@@ -837,15 +840,16 @@ namespace Hacs.Viewer.Showcase
             // (next18: under the page's own sky the land is hazed as the page hazes it, its visibility's haze (WebFog) times PageSkyHaze: the meadow's far hills, ridge
             // behind ridge into the blue-grey, where the fog was off and they stood a saturated green to the horizon)
             // (and under any open sky where the fog is off, at LandHaze: the plain's far ridges, the page's land since next18, stood sharp and near without it)
-            bool underPage = Places.PlaceLookApplier.UnderPageSky(Shown);
-            float hazeShare = underPage ? Places.PlaceLookApplier.PageSkyHaze : Places.PlaceLookApplier.LandHaze;
+            Places.PlaceWeatherLook weatherLook = Places.PlaceLookApplier.WeatherLook(Shown);
+            bool underPage = weatherLook != null;
+            float hazeShare = underPage ? weatherLook.Haze : Places.PlaceLookApplier.LandHaze;
             if (!RenderSettings.fog && OpenAir && hazeShare > 0f && Shown != null)
             {
                 Places.ResolvedLook haze = Places.PlaceLookApplier.Resolve(Shown);
                 if (haze?.Data != null && haze.Data.Visibility > 0)
                 {
                     RenderSettings.fog = true;
-                    if (underPage && _pageRing.maxColorComponent > 1e-4f) RenderSettings.fogColor = (_pageRing * domeGain * Places.PlaceLookApplier.PageSkyHazeLight).gamma;
+                    if (underPage && _pageRing.maxColorComponent > 1e-4f) RenderSettings.fogColor = (_pageRing * domeGain * weatherLook.HazeLight).gamma;
                     RenderSettings.fogDensity = (float)Places.PlaceLookResolver.WebFog(haze.Data.Visibility) * Mathf.Sqrt(hazeShare);
                 }
             }
@@ -1435,7 +1439,7 @@ namespace Hacs.Viewer.Showcase
             float want = Mathf.Min(Profile.AdaptUp, -into * Profile.Adapt) * (OpenAir ? 1f : 0f);
             // (next18: under the page's own sky the page meters the light on the land, not the way the lens looks: the meadow's view toward its low sun behind the cloud
             // went 0.9 stop darker than the view away from it, where the page's stills of both stand at one brightness)
-            if (Places.PlaceLookApplier.UnderPageSky(Shown)) want *= Places.PlaceLookApplier.PageSkyMeter;
+            if (Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook finish) want *= finish.Meter;
             _meter = snap ? want : Mathf.Lerp(_meter, want, 0.06f);
             // (L0: a place lit otherwise than its family's root is exposed for its own light, incident metering; 0 at a root)
             _key = Places.PlaceLookApplier.KeyFor(_look, Shown, LevelLight);
@@ -1583,6 +1587,7 @@ namespace Hacs.Viewer.Showcase
 
         private void BeginCamera(ScriptableRenderContext context, Camera camera)
         {
+            if (_gobo != null && sun != null) _gobo.Drift(sun, Time.time);
             if (viewer != null && camera == viewer.ViewCamera && RenderSettings.fog) FogNow(camera.transform.position.y);
             // (lane 4: a staged place's tall pieces between the lens and the fight draw their shadows only)
             if (_begun && viewer != null && camera == viewer.ViewCamera && (_stage?.Dressing ?? _ringCrowd) != null)
@@ -1601,6 +1606,8 @@ namespace Hacs.Viewer.Showcase
                 // the place's own haze (the env's uEnvHaze: its green light's extinction at the ground, w one over its height), times the look's share of it
                 Vector4 haze = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Haze);
                 air.Extinction *= haze.y * Places.PlaceLookApplier.MarchShare(_look, Shown);
+                // (next18: a weather's finish thickens the lit air its shafts stand in: the storm's break, its sun through the cloud's gaps in columns of haze)
+                if (Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook shafts && shafts.Shafts > 0f) air.Extinction *= shafts.Shafts;
                 if (haze.w > 1e-5f) air.Height = 1f / haze.w;
             }
             // (L0: off the open air, a look whose air is a share of the place's haze takes the place's own from its data, not the share as 1/m)

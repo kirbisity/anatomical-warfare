@@ -322,36 +322,35 @@ namespace Hacs.Viewer.Showcase.Places
             }
             if (!r.Override.IsIdentity) exposure += r.Override.ExposureStops;
             // (next18) under the page's own sky in the open air (the meadow's heavy cloud, a brought weather) the frame graded to the page's at the same pose
-            if (r.OwnWeather && r.Data != null && r.Data.Source == PlaceSource.OpenAir)
+            PlaceWeatherLook finish = WeatherLookOf(r);
+            if (finish != null)
             {
-                // (the weather's stops over the meter taken back by PageSkyExposure's share where they open the lens: the page's meter reads the cloud's gloom and its
-                // grade's ev rides on that; Unity's meter (the family root's light) does not, so the heavy weather's half stop lifted the meadow over the page's)
-                if (r.DeltasFromData) exposure += PageSkyExposure * (float)Math.Max(0, r.Deltas.Ev) / 0.5f;
-                contrast = Mathf.Clamp(contrast + PageSkyContrast, -100f, 100f);
-                saturation = Mathf.Clamp(saturation + PageSkySaturation, -100f, 100f);
-                filter = new Color(filter.r * PageSkyRed, filter.g, filter.b * PageSkyBlue, filter.a);
+                // (next18: the weather's finish, shared by every place under it (PlaceWeatherLook), the place's own colour and light over it)
+                exposure += finish.Exposure;
+                contrast = Mathf.Clamp(contrast + finish.Contrast, -100f, 100f);
+                saturation = Mathf.Clamp(saturation + finish.Saturation, -100f, 100f);
+                filter = new Color(filter.r * finish.Red, filter.g, filter.b * finish.Blue, filter.a);
             }
         }
 
         /// <summary>(next18) The land's haze under any other open sky whose look draws no fog: the share of the page's haze for the place's visibility.</summary>
         public static float LandHaze = 1f;
 
-        /// <summary>
-        /// (next18) Under the place's own weather unlike its root's in the open air (ResolvedLook.OwnWeather: the meadow's heavy cloud, Agincourt's overcast; a brought weather (Canton's, Sanyuanli's) keeps its grade as tuned): stops, contrast and saturation (URP's units) added to the grade, the colour filter's red
-        /// and blue scaled, the dome's light scaled, the land's haze (the page's for the place's visibility, extinction times <see cref="PageSkyHaze"/>, in the colour of the
-        /// page's sky round the horizon times <see cref="PageSkyHazeLight"/>) where the men's fog is not drawn, and the meter's turn toward the sun (times <see cref="PageSkyMeter"/>).
-        /// Measured against the page's stills of the meadow at the battle's three poses (lum.py: mean luma and HSV saturation, 1280x720, rows 100-650): the meadow under its
-        /// heavy cloud drew mean luma 108 / 107 / 56 (fixed / wide1 / wide2) and ground saturation 0.80, where the page's are 77 / 73 / 77 and 0.45; the sky a pale blue with
-        /// white wisps over a saturated green to the horizon (the fog off), the page's a dark broken deck over blue-grey ridges. With these: 69 / 88 / 77, a dark deck, hazed ridges.
-        /// </summary>
-        public static float PageSkyExposure = -0.3f /* per half stop of the weather's own lift */, PageSkyContrast = 10f, PageSkySaturation = -35f, PageSkyRed = 1.05f, PageSkyBlue = 1f, PageSkyDome = 0.45f, PageSkyHaze = 1.2f, PageSkyHazeLight = 0.8f, PageSkyMeter = 0f;
+        /// <summary>(next18) Whether <paramref name="place"/> has a weather's finish (<see cref="WeatherLook"/>): the grade's, the dome's, the haze's and the clouds' moves.</summary>
+        public static bool UnderPageSky(string place) => WeatherLook(place) != null;
 
-        /// <summary>(next18) Whether <paramref name="place"/> stands under its own weather, unlike its root's, in the open air (the grade's, the dome's and the haze's moves above).</summary>
-        public static bool UnderPageSky(string place)
+        /// <summary>(next18) The weather's finish at <paramref name="place"/> in the open air (PlaceWeatherLook.For: its weather's own, or the one for a weather of its own
+        /// unlike its root's), or null: its look as tuned.</summary>
+        public static PlaceWeatherLook WeatherLook(string place)
         {
-            if (_bypass || string.IsNullOrEmpty(place)) return false;
-            ResolvedLook r = Resolve(place);
-            return r != null && r.OwnWeather && r.Data != null && r.Data.Source == PlaceSource.OpenAir;
+            if (_bypass || string.IsNullOrEmpty(place)) return null;
+            return WeatherLookOf(Resolve(place));
+        }
+
+        private static PlaceWeatherLook WeatherLookOf(ResolvedLook r)
+        {
+            if (r == null || r.Data == null || r.Data.Source != PlaceSource.OpenAir || r.IsRoot || r.Data.Night) return null;
+            return PlaceWeatherLook.For(r.Key, r.Data.WeatherName, r.OwnWeather);
         }
 
         /// <summary>

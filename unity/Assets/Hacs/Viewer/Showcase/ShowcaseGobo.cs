@@ -20,6 +20,7 @@ namespace Hacs.Viewer.Showcase
         {
             if (sun == null) return;
             bool on = lit > 0f && lit < 1f && size > 0f;
+            _cloudSize = 0f;
             Shader.SetGlobalFloat("_HacsGobo", on ? 1f : 0f);
             if (!on) { sun.cookie = null; return; }
             string made = lit + "|" + shade + "|" + soft + "|" + seed + "|" + hero / size;
@@ -30,6 +31,66 @@ namespace Hacs.Viewer.Showcase
             // (the tile's middle, where the floor's own opening is, over the floor's middle: URP lays a tile over twice the size, its middle at the offset in the sun's own axes)
             Vector3 middle = sun.transform.InverseTransformPoint(new Vector3(0f, 1f, 0f));
             data.lightCookieOffset = new Vector2(middle.x, middle.y) + drift;
+        }
+
+        private Vector2 _cloudMiddle;
+        private float _cloudSize, _cloudDrift;
+
+        /// <summary>
+        /// (next18) The clouds' shadows (PlaceWeatherLook: a storm breaking): the same cookie, a tile <paramref name="size"/> m of broad cloud masses, <paramref name="lit"/>
+        /// of it in the gaps, <paramref name="shade"/> of the sun left under the cloud, edges <paramref name="soft"/> wide; <see cref="Drift"/> moves it on with the wind.
+        /// _HacsGobo is 2 so the shaders that light by the page's own cloud field (the blades) read this one instead, one shadow on all.
+        /// </summary>
+        public void ApplyClouds(Light sun, float size, float lit, float shade, float soft, float drift, int seed)
+        {
+            if (sun == null) return;
+            if (!(size > 0f && lit > 0f && lit < 1f)) { Apply(sun, 0f, 0f, 1f, 0f, 0, Vector2.zero); return; }
+            string made = "clouds|" + lit + "|" + shade + "|" + soft + "|" + seed;
+            if (_texture == null || made != _made) { MakeClouds(lit, shade, soft, seed); _made = made; }
+            Shader.SetGlobalFloat("_HacsGobo", 2f);
+            sun.cookie = _texture;
+            var data = sun.GetUniversalAdditionalLightData();
+            data.lightCookieSize = new Vector2(size, size);
+            Vector3 middle = sun.transform.InverseTransformPoint(new Vector3(0f, 1f, 0f));
+            _cloudMiddle = new Vector2(middle.x, middle.y);
+            _cloudSize = size;
+            _cloudDrift = drift;
+            Drift(sun, Time.time);
+        }
+
+        /// <summary>(next18) The clouds moved on with the wind to <paramref name="time"/> s (a cloud cookie only).</summary>
+        public void Drift(Light sun, float time)
+        {
+            if (sun == null || _cloudSize <= 0f || !_made.StartsWith("clouds|")) return;
+            float along = Mathf.Repeat(time * _cloudDrift, 2f * _cloudSize);
+            sun.GetUniversalAdditionalLightData().lightCookieOffset = _cloudMiddle + new Vector2(along * 0.8f, along * 0.6f);
+        }
+
+        private void MakeClouds(float lit, float shade, float soft, int seed)
+        {
+            const int n = 512;
+            if (_texture == null)
+                _texture = new Texture2D(n, n, TextureFormat.RGBA32, true, true) { name = "Cloud shadows", hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            var values = new float[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x + 0.5f) / n, v = (y + 0.5f) / n;
+                    // (cumulus masses a few hundred metres across, their edges torn)
+                    values[y * n + x] = Noise(u, v, 3, seed) * 0.42f + Noise(u, v, 7, seed + 1) * 0.3f + Noise(u, v, 16, seed + 2) * 0.18f + Noise(u, v, 37, seed + 3) * 0.1f;
+                }
+            var sorted = (float[])values.Clone();
+            System.Array.Sort(sorted);
+            float edge = sorted[Mathf.Clamp(Mathf.RoundToInt((1f - lit) * (sorted.Length - 1)), 0, sorted.Length - 1)];
+            var pixels = new Color32[n * n];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                float open = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(edge - soft, edge + soft, values[i]));
+                byte b = (byte)Mathf.RoundToInt(Mathf.Clamp01(Mathf.Lerp(shade, 1f, open)) * 255f);
+                pixels[i] = new Color32(b, b, b, b);
+            }
+            _texture.SetPixels32(pixels);
+            _texture.Apply(true);
         }
 
         private static float Hash(int x, int y, int seed)

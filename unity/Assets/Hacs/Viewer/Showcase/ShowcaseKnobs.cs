@@ -23,25 +23,41 @@ namespace Hacs.Viewer.Showcase
                 if (args[i] == "-hacsKnob") Set(args[i + 1]);
         }
 
+        // Type.Field (a static) or Type.Static.Field (a field of a static's object: Places.PlaceWeatherLook.StormBreak.CloudLit), the type the longest name that is one
+        private static bool Find(Assembly assembly, string path, out object owner, out FieldInfo field)
+        {
+            owner = null; field = null;
+            string[] names = path.Split('.');
+            for (int k = names.Length - 1; k >= 1; k--)
+            {
+                string typeName = string.Join(".", names, 0, k);
+                Type type = assembly.GetType("Hacs.Viewer.Showcase." + typeName) ?? assembly.GetType(typeName);
+                if (type == null) continue;
+                field = type.GetField(names[k], BindingFlags.Public | BindingFlags.Static);
+                for (int i = k + 1; field != null && i < names.Length; i++)
+                {
+                    owner = field.GetValue(owner);
+                    field = owner?.GetType().GetField(names[i], BindingFlags.Public | BindingFlags.Instance);
+                }
+                return field != null;
+            }
+            return false;
+        }
+
         public static void Set(string spec)
         {
             Assembly assembly = typeof(ShowcaseKnobs).Assembly;
             foreach (string pair in spec.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string[] kv = pair.Split('=');
-                int dot = kv[0].LastIndexOf('.');
-                if (kv.Length != 2 || dot <= 0) { Debug.LogWarning("[knob] not Type.Field=value: " + pair); continue; }
-                string typeName = kv[0].Substring(0, dot), field = kv[0].Substring(dot + 1);
-                Type type = assembly.GetType("Hacs.Viewer.Showcase." + typeName) ?? assembly.GetType(typeName);
-                FieldInfo f = type?.GetField(field, BindingFlags.Public | BindingFlags.Static);
-                if (f == null) { Debug.LogWarning("[knob] no static field " + kv[0]); continue; }
+                if (kv.Length != 2 || !Find(assembly, kv[0], out object owner, out FieldInfo f)) { Debug.LogWarning("[knob] no field " + pair); continue; }
                 object value;
                 if (f.FieldType == typeof(float)) value = float.Parse(kv[1], CultureInfo.InvariantCulture);
                 else if (f.FieldType == typeof(double)) value = double.Parse(kv[1], CultureInfo.InvariantCulture);
                 else if (f.FieldType == typeof(int)) value = int.Parse(kv[1], CultureInfo.InvariantCulture);
                 else if (f.FieldType == typeof(bool)) value = kv[1] == "1" || kv[1] == "true";
                 else { Debug.LogWarning("[knob] " + kv[0] + " is a " + f.FieldType.Name); continue; }
-                f.SetValue(null, value);
+                f.SetValue(owner, value);
                 Debug.Log("[knob] " + kv[0] + " = " + value);
             }
         }

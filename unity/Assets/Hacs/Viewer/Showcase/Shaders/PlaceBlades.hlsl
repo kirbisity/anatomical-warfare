@@ -27,6 +27,15 @@ float uRoot;
 float uWidth;
 float4 uGrass, uDry, uFlowerA, uFlowerB;
 
+// (next18) 2 while the sun wears a weather's broken cloud as its cookie (ShowcaseGobo.ApplyClouds): the blades take their cloud shadow from it, the land's, the trees'
+// and the men's one shadow, not the page's own cloud field (envSunShare).
+float _HacsGobo;
+float BladeCloud(float3 world)
+{
+    float2 uv = mul(_MainLightWorldToLight, float4(world.x, world.y, -world.z, 1.0)).xy * 0.5 + 0.5;
+    return SAMPLE_TEXTURE2D_LOD(_MainLightCookieTexture, sampler_MainLightCookieTexture, uv, 0.0).r;
+}
+
 struct appdata { float4 vertex : POSITION; uint id : SV_InstanceID; };
 struct v2f
 {
@@ -101,7 +110,7 @@ v2f BladeVert(appdata v)
     float facing = 0.35 + 0.65 * max(dot(normal, uEnvSunDir), 0.0);
     float through = pow(max(dot(view, uEnvSunDir), 0.0), 3.0) * PL_GRASS_THROUGH * t;
     float2 cover = envCover(xz);
-    float sunShare = map.b * cover.y * envSunShare(world);
+    float sunShare = map.b * cover.y * (_HacsGobo > 1.5 ? BladeCloud(world) : envSunShare(world));
     float3 sunLight = uEnvSunColour * (facing + through) * sunShare;
     float3 skyLight = (lerp(uEnvBounce, uEnvSkyLight, 0.55 + 0.45 * t) + uEnvSkyLight * PL_GRASS_SHEEN * over * t) * cover.x * bodies.z;
 
