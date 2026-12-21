@@ -23,7 +23,8 @@ namespace Hacs.Viewer.Showcase.Fx
         private float _last = float.NaN;
         private readonly System.Random _random = new System.Random(1593);
         public bool On = true;
-        /// <summary>The wind's drift on the smoke (m/s, Unity axes) and its colour (the sun's and sky's light on grey-white powder smoke).</summary>
+        /// <summary>The wind's drift on the smoke (m/s, Unity axes) and its colour (the sun's and sky's light on grey-white powder smoke, SmokeRules.Light: in the scene's
+        /// light units, so it may pass 1; the material's base colour, every puff in the air taking it at once).</summary>
         public Vector3 Drift = new Vector3(0.6f, 0.12f, 0.2f);
         public Color Tint = new Color(0.78f, 0.77f, 0.74f, 1f);
         /// <summary>Shots smoked in all, and clouds in the air now (the proof reads them).</summary>
@@ -81,13 +82,23 @@ namespace Hacs.Viewer.Showcase.Fx
         public void SetAir(Vector3 drift, Color tint)
         {
             Drift = drift;
-            Tint = tint;
+            SetLight(tint);
             var v = _smoke.velocityOverLifetime;
             v.enabled = true;
             v.space = ParticleSystemSimulationSpace.World;
             v.x = new ParticleSystem.MinMaxCurve(drift.x);
             v.y = new ParticleSystem.MinMaxCurve(drift.y);
             v.z = new ParticleSystem.MinMaxCurve(drift.z);
+        }
+
+        /// <summary>
+        /// The light's colour on the clouds (<see cref="Tint"/>). 12-20: in the material, HDR, not in the puffs' colours: a particle's colour is 8 bits a channel, and a
+        /// puff emitted kept its colour while the probe's ambient eased in.
+        /// </summary>
+        public void SetLight(Color tint)
+        {
+            Tint = tint;
+            _smokeMaterial.SetColor("_BaseColor", new Color(tint.r, tint.g, tint.b, 1f));
         }
 
         private static void Soft(Material m, float near, float far)
@@ -261,7 +272,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 p.startLifetime = life * (0.6f + 0.4f * (float)_random.NextDouble());
                 p.rotation = (float)_random.NextDouble() * 360f;
                 float shade = 0.82f + 0.18f * (float)_random.NextDouble();
-                p.startColor = new Color(Tint.r * shade, Tint.g * shade, Tint.b * shade, s.Kind == GunKind.Cannon ? 0.6f : 0.42f);
+                p.startColor = new Color(shade, shade, shade, s.Kind == GunKind.Cannon ? 0.6f : 0.42f);
                 _smoke.Emit(p, 1);
             }
             var flash = new ParticleSystem.EmitParams

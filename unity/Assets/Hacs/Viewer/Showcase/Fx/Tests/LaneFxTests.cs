@@ -44,6 +44,26 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             Assert.AreEqual(GunKind.None, SmokeRules.KindOf(""));
         }
 
+        /// <summary>12-20: a puff is drawn in the scene's own light as the page lights it (albedo times the ambient and the sun's wrap): white-grey under a grey light,
+        /// brighter under a bright one, and a blue sky's fill keeps only part of its colour.</summary>
+        [Test]
+        public void GunSmokeIsLitAsThePageLightsAPuff()
+        {
+            Color grey = new Color(0.5f, 0.5f, 0.5f), sun = new Color(1f, 0.95f, 0.9f);
+            Color c = SmokeRules.Light(grey, sun, 1f);
+            Assert.AreEqual(SmokeRules.Albedo.r * (0.5f * SmokeRules.AmbientShare + 1f * SmokeRules.SunWrap), c.r, 1e-5f);
+            Assert.AreEqual(SmokeRules.Albedo.b * (0.5f * SmokeRules.AmbientShare + 0.9f * SmokeRules.SunWrap), c.b, 1e-5f);
+            // as light as the light on it: twice the light, twice the colour (HDR, past 1 where the light is)
+            Color twice = SmokeRules.Light(grey * 2f, sun, 2f);
+            Assert.AreEqual(c.g * 2f, twice.g, 1e-5f);
+            // a blue fill alone (Sarhu's probe): its light kept, its blue over red cut to under half of what it was
+            Color blue = new Color(0.28f, 0.38f, 0.83f);
+            Color shade = SmokeRules.Light(blue, Color.black, 0f);
+            float y = 0.2126f * blue.r + 0.7152f * blue.g + 0.0722f * blue.b, ys = 0.2126f * shade.r / SmokeRules.Albedo.r + 0.7152f * shade.g / SmokeRules.Albedo.g + 0.0722f * shade.b / SmokeRules.Albedo.b;
+            Assert.AreEqual(y * SmokeRules.AmbientShare, ys, 1e-4f);
+            Assert.Less((shade.b / SmokeRules.Albedo.b) / (shade.r / SmokeRules.Albedo.r), 0.5f * blue.b / blue.r + 0.5f);
+        }
+
         [Test]
         public void EachStepSpendsMoreThanTheOneBelow()
         {

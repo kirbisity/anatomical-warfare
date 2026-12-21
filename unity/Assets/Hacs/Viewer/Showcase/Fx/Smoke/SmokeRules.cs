@@ -43,6 +43,32 @@ namespace Hacs.Viewer.Showcase.Fx
             return GunKind.None;
         }
 
+        /// <summary>Black powder smoke's albedo: off-white, a little warm (battlefx.js BATTLE_FX.smokeAlbedo).</summary>
+        public static readonly Color Albedo = new Color(0.86f, 0.85f, 0.82f, 1f);
+        /// <summary>The share of the ambient a puff takes (battlefx.js: ambient times 0.8 + 0.2 n.y, n.y about 0 over a ball) and the sun's mean wrap over its face.</summary>
+        public const float AmbientShare = 0.8f, SunWrap = 0.45f;
+        /// <summary>
+        /// The share of the ambient's colour (against grey of its own light) a puff keeps: a cloud scatters the light many times over, and the page's sky fill under a
+        /// mist is the mist's grey, where the probe here sees the family's clear sky (Sarhu's fill from above 2.9 times as blue as red). The walled towns' pale walls keep
+        /// as much (ShowcaseDirector.WalledAmbientColour).
+        /// </summary>
+        public const float AmbientColour = 0.45f;
+
+        /// <summary>
+        /// The colour a puff is drawn in, in the scene's own light units (an unlit particle through the same exposure and grade as every lit surface): as the page lights
+        /// it (battlefx.js BATTLE_FX_SMOKE_FRAGMENT, battleFxLighting), its albedo times the ambient (<paramref name="ambient"/>: the sky's fill all round the puff, its colour
+        /// kept by <see cref="AmbientColour"/>) at <see cref="AmbientShare"/>, and the sun's light (colour times intensity, through any cookie) at its mean wrap. 12-20: the
+        /// puffs had a display colour made from the look's sky colour (blue) and a share of the sun, and under Sarhu's mist (a dim sun) they drew dark blue where the
+        /// page's are white.
+        /// </summary>
+        public static Color Light(Color ambient, Color sun, float sunIntensity)
+        {
+            float y = 0.2126f * ambient.r + 0.7152f * ambient.g + 0.0722f * ambient.b;
+            Color fill = Color.Lerp(new Color(y, y, y), ambient, AmbientColour) * AmbientShare;
+            Color lit = fill + sun * (Mathf.Max(0f, sunIntensity) * SunWrap);
+            return new Color(Albedo.r * Mathf.Max(0f, lit.r), Albedo.g * Mathf.Max(0f, lit.g), Albedo.b * Mathf.Max(0f, lit.b), 1f);
+        }
+
         /// <summary>Whether an event is a shot (by its kind).</summary>
         public static bool IsShot(string kind) => kind != null && Array.IndexOf(ShotKinds, kind) >= 0;
 

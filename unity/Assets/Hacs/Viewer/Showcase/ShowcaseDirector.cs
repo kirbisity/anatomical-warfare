@@ -781,10 +781,7 @@ namespace Hacs.Viewer.Showcase
             if (_smoke != null)
             {
                 Hacs.Viewer.Env.EnvWind wind = Shown != null ? Places.PlaceLookApplier.Resolve(Shown)?.Data?.Wind : null;
-                Color lit = Color.Lerp(RenderSettings.ambientSkyColor, sun.color * Mathf.Min(1.5f, l.SunIntensity), 0.45f);
-                float grey = Mathf.Clamp(lit.maxColorComponent, 0.35f, 1f);
-                _smoke.SetAir(global::Hacs.Viewer.Showcase.Fx.SmokeRules.Drift(wind != null ? wind.X : 0.6, wind != null ? wind.Z : 0.3, wind != null ? wind.Speed : 0.6),
-                    new Color(0.74f * lit.r / grey, 0.73f * lit.g / grey, 0.71f * lit.b / grey, 1f) * Mathf.Lerp(0.5f, 0.9f, grey));
+                _smoke.SetAir(global::Hacs.Viewer.Showcase.Fx.SmokeRules.Drift(wind != null ? wind.X : 0.6, wind != null ? wind.Z : 0.3, wind != null ? wind.Speed : 0.6), SmokeLight());
             }
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
             RenderSettings.reflectionIntensity = 1f;
@@ -931,6 +928,23 @@ namespace Hacs.Viewer.Showcase
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Custom;
             RenderSettings.ambientProbe = _ambient * Profile.AmbientFill;
+            _smoke?.SetLight(SmokeLight());
+        }
+
+        private static readonly Vector3[] _smokeWays = { Vector3.up, Vector3.down, new Vector3(0.7071f, 0f, 0.7071f), new Vector3(-0.7071f, 0f, -0.7071f) };
+        private readonly Color[] _smokeSeen = new Color[4];
+
+        /// <summary>
+        /// The gun smoke's colour in the light the director has put on (SmokeRules.Light, as the page lights a puff): the ambient as the men take it (the probe's, else the
+        /// look's three colours) all round the puff (from above, below and the sides), and the sun through its cookie.
+        /// </summary>
+        private Color SmokeLight()
+        {
+            RenderSettings.ambientProbe.Evaluate(_smokeWays, _smokeSeen);
+            Color round = (_smokeSeen[0] + _smokeSeen[1] + _smokeSeen[2] + _smokeSeen[3]) * 0.25f;
+            return sun != null && sun.enabled
+                ? global::Hacs.Viewer.Showcase.Fx.SmokeRules.Light(round, sun.color, sun.intensity * _sunThrough)
+                : global::Hacs.Viewer.Showcase.Fx.SmokeRules.Light(round, Color.black, 0f);
         }
 
         private RenderTexture _probeTarget;
