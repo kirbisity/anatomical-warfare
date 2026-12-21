@@ -66,6 +66,9 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             if (land.Far != null) authored.Far = StandTerrain(land.Far, land.FarAt, "Far terrain", place.transform, false);
             authored.Placed = new GameObject("Placed").transform;
             authored.Placed.SetParent(place.transform, false);
+            // (the floor and the sim's margin re-stamped from the sim's own ground before the first save: PlaceFloorLocker, terrain design S1)
+            PlaceFloorLock.Check floor = PlaceFloorLocker.Lock(authored, true);
+            if (floor != null && !floor.Same) Debug.LogError("[places] " + key + ": " + floor);
             AssetDatabase.SaveAssets();
             EditorSceneManager.SaveScene(scene, scenePath);
             return scenePath;

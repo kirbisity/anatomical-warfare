@@ -10,7 +10,9 @@
     "Unity.RenderPipelines.Core.Runtime",
     "Unity.RenderPipelines.Universal.Runtime",
     "Unity.InputSystem",
-    "SteamAudioUnity"
+    "SteamAudioUnity",
+    "Unity.Splines",
+    "Unity.Mathematics"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
@@ -19,6 +21,12 @@
   "precompiledReferences": [],
   "autoReferenced": false,
   "defineConstraints": [],
-  "versionDefines": [],
+  "versionDefines": [
+    {
+      "name": "com.unity.splines",
+      "expression": "2.0.0",
+      "define": "HACS_SPLINES"
+    }
+  ],
   "noEngineReferences": false
 }

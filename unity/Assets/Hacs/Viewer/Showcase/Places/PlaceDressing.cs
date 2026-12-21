@@ -26,10 +26,15 @@ namespace Hacs.Viewer.Showcase.Places
         private int _lights;
         private readonly System.Collections.Generic.List<Light> _lamps = new System.Collections.Generic.List<Light>();
 
-        /// <summary>Plan (no Unity objects yet) the dressing of <paramref name="key"/> round a floor of half sizes on <paramref name="ground"/> (the height at Unity x, z).</summary>
-        public PlaceDressing(string key, double halfX, double halfZ, Func<float, float, float> ground)
+        /// <summary>The landscape layer's plan (PlaceLandscape), or null: its buildings stand with the dressing when its Buildings piece is on.</summary>
+        private readonly PlaceLandscape.Plan _landscape;
+
+        /// <summary>Plan (no Unity objects yet) the dressing of <paramref name="key"/> round a floor of half sizes on <paramref name="ground"/> (the height at Unity x, z);
+        /// <paramref name="landscape"/>: the landscape layer's plan, whose buildings stand with it.</summary>
+        public PlaceDressing(string key, double halfX, double halfZ, Func<float, float, float> ground, PlaceLandscape.Plan landscape = null)
         {
             Key = key;
+            _landscape = landscape;
             _hx = (float)halfX; _hz = (float)halfZ;
             _ground = ground ?? ((x, z) => 0f);
             _random = new System.Random(Hash(key));
@@ -94,20 +99,77 @@ namespace Hacs.Viewer.Showcase.Places
                 case "port": Port(); break;
                 case "subway": Subway(); break;
                 case "stadium": Arena(); break;
-                case "meadow": Village("tudor", 30, 7, true); Fences(28); Haystacks(6, 30); break;
+                // (the landscape layer on: no fence (the owner's rule: natural edges), its hamlets stand beyond)
+                case "meadow": Village("tudor", 30, 7, true); if (_landscape == null) Fences(28); Haystacks(6, 30); break;
                 case "agincourt": Village("tudor", 45, 5, false); Baggage(30, true); Stakes(); break;
                 case "cerignola": Masserie(); Vines(); break;
                 case "catalaunian": WagonLaager(6, true); Camp(6); break;
                 case "mobei": Gers(34, 16); WagonLaager(30, true); Trunks(6); break;
                 case "carrhae": MudVillage(110, true); Beehives(40, 10); Baggage(64, true); Trunks(10); break;
                 case "plain": Trunks(8); Farmyard(); LoneTree(-52f, _hz + 75f, 1f); LoneTree(80f, _hz + 130f, 0.8f); break;
-                case "pearlRiver": Village("jiangnan", 30, 6, false, far: true); Paddies(); break;
+                // (the landscape layer's buildings on: the web's own Lingnan row and hill forts (PlaceLandscape.PlannedSites) in place of the stand-in village)
+                case "pearlRiver": if (!Builds) Village("jiangnan", 30, 6, false, far: true); Paddies(); break;
                 case "lastgate": CastleGate(); break;
                 case "stage": Yard(); break;
                 case "dunnottar": Dunnottar(); break;
                 case "ring": RingCrowd(); break;
             }
             Sea();
+            if (Builds) Landscape();
+        }
+
+        // (the landscape layer's buildings are on)
+        private bool Builds => _landscape != null && _landscape.Has(PlaceLandscape.Piece.Buildings);
+
+        /// <summary>The landscape layer's buildings (PlaceLandscape.Site): its houses in their styles and its hill forts, each on its pad.</summary>
+        private void Landscape()
+        {
+            foreach (PlaceLandscape.Site s in _landscape.Sites)
+            {
+                if (s.Style == "fort") HillFort((float)s.X, (float)s.Z, (float)s.Radius, (float)s.Yaw);
+                else House(s.Style, (float)s.X, (float)s.Z, (float)s.Width, (float)s.Depth, s.Storeys, (float)s.Yaw);
+            }
+        }
+
+        /// <summary>
+        /// A hill fort on its mound (props/pearlriver.js hillFort: the Four Forts north of Canton): a ring of grey brick wall with crenels round the top, a two-eaved gate
+        /// tower facing <paramref name="yaw"/>'s way (the field), and the camps' banners along the wall. The mound is the land's (PlaceLandscape.Mound).
+        /// </summary>
+        private void HillFort(float x, float z, float radius, float yaw)
+        {
+            Kit.Begin("hill fort");
+            const int segments = 28;
+            const float high = 3.4f, thick = 0.9f;
+            Vector3 middle = On(x, z);
+            for (int k = 0; k < segments; k++)
+            {
+                float a0 = k * 2f * Mathf.PI / segments, a1 = (k + 1) * 2f * Mathf.PI / segments, am = (a0 + a1) / 2f;
+                var at = new Vector3(x + Mathf.Sin(am) * radius, 0f, z + Mathf.Cos(am) * radius);
+                float len = 2f * radius * Mathf.Sin(Mathf.PI / segments) + 0.1f;
+                // (its foot a metre into the mound, where the ring meets the slope)
+                at.y = Mathf.Min(_ground(at.x, at.z), middle.y) - 1f;
+                float turn = am * Mathf.Rad2Deg;
+                // (the segment's length along the ring: its local x the tangent when turned by its angle about the middle)
+                Kit.Box("lingnan-brick", at, new Vector3(len, high + 1f, thick), turn);
+                if (k % 2 == 0) Kit.Box("lingnan-brick", at + Vector3.up * (high + 1f), new Vector3(len * 0.5f, 0.6f, thick), turn);
+                if (k % 7 == 3)
+                {
+                    // (a banner on its pole over the wall: the Green Standard's and the Banners' colours)
+                    Vector3 pole = at + Vector3.up * (high + 1f);
+                    Kit.Pole("darkwood", pole, pole + Vector3.up * 5f, 0.06f, 0.05f, 5);
+                    Kit.Box(k % 14 == 3 ? "redcloth" : "bluecloth", pole + Vector3.up * 3.6f + Quaternion.Euler(0, turn, 0) * Vector3.right * 0.75f, new Vector3(1.5f, 1.3f, 0.04f), turn);
+                }
+            }
+            // (the gate tower: a hall over the gate on the wall's line, toward the field, two eaves of grey tile)
+            Vector3 face = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+            Vector3 gate = new Vector3(x, 0, z) + face * radius;
+            gate.y = Mathf.Min(_ground(gate.x, gate.z), middle.y) - 1f;
+            Kit.Box("lingnan-brick", gate, new Vector3(7f, high + 2.2f, 4.5f), yaw);
+            Kit.Box("dark", gate + face * 2.3f + Vector3.up * 1f, new Vector3(2.4f, 3f, 0.1f), yaw);
+            Vector3 hall = gate + Vector3.up * (high + 2.2f);
+            Kit.Box("darkwood", hall, new Vector3(6f, 2.6f, 3.8f), yaw);
+            Kit.Hip("jn-tiles", hall + Vector3.up * 1.5f, 5.6f, 8.2f, 0, 0.8f, 0.9f, yaw + 90f);
+            Kit.Hip("jn-tiles", hall + Vector3.up * 2.6f, 4.4f, 6.8f, 0, 1.6f, 0.7f, yaw + 90f);
         }
 
         /// <summary>The water the stage carved the land down for (PlaceDress.SeaSide): one level sheet past the shore, out to the far land's reach.</summary>
@@ -206,6 +268,29 @@ namespace Hacs.Viewer.Showcase.Places
                                 Kit.Box(plaster, step + Vector3.up * wall, new Vector3(0.25f, top, span * depth), yaw);
                                 Kit.Box("jn-tiles", step + Vector3.up * (wall + top), new Vector3(0.45f, 0.16f, span * depth + 0.08f), yaw);
                             }
+                    }
+                    break;
+                }
+                case "lingnan":
+                {
+                    // (12-21, the landscape layer: props/pearlriver.js lingnanHouse, Canton's village edge: grey brick walls on a stone plinth, a dark grey tile roof
+                    // between two wok-ear gables (镬耳墙) standing over it, their curved tops in dark coping; a dark door and two small windows on the front)
+                    Kit.Box("jn-stone", foot + down, new Vector3(width + 0.06f, 1.35f, depth + 0.06f), yaw);
+                    Kit.Box("lingnan-brick", foot + Vector3.up * 0.35f, new Vector3(width, wall + 0.3f, depth), yaw);
+                    Door(foot, front, along, width, depth, yaw, 0f, 1.4f, 2.4f, "darkwood");
+                    for (int e = -1; e <= 1; e += 2) Kit.Box("darkwood", foot + front * (depth / 2) + along * (e * width * 0.3f) + Vector3.up * (wall * 0.62f), new Vector3(0.7f, 0.6f, 0.1f), yaw);
+                    float rise = depth * 0.3f;
+                    Kit.Gable("jn-tiles", "lingnan-brick", foot + Vector3.up * (wall + 0.3f), depth, width, 0, rise, 0.25f, yaw + 90f, 0.16f);
+                    // (the wok ears: each end wall rising past the ridge in a rounded crown, laid as stacked courses narrowing to the top, each capped dark)
+                    (float span, float top)[] crown = { (1.0f, rise + 0.5f), (0.8f, rise + 1.3f), (0.55f, rise + 1.9f), (0.3f, rise + 2.25f) };
+                    for (int e = -1; e <= 1; e += 2)
+                    {
+                        Vector3 end = foot + along * (e * (width / 2 + 0.1f)) + Vector3.up * (wall + 0.3f);
+                        foreach ((float span, float top) in crown)
+                        {
+                            Kit.Box("lingnan-brick", end, new Vector3(0.3f, top, span * (depth + 0.4f)), yaw);
+                            Kit.Box("lingnan-coping", end + Vector3.up * top, new Vector3(0.42f, 0.14f, span * (depth + 0.4f) + 0.1f), yaw);
+                        }
                     }
                     break;
                 }

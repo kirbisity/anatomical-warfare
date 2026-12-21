@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// The landscape's trees and rocks (PlaceLandscape; pure, no Unity): woods where the family's clumping noise says, lone trees between, rocks where the land is steep
+    /// and boulders in the rivers' beds; by the family's densities and kinds, thinner on the steep, never on the floor and its keep, in the water or on a pad, and
+    /// past the near planting's reach (PlacePlants: the source's own planting stands there). Unity's frame about the floor's middle. PlaceLandscapeStage writes them
+    /// into the Terrains' treeInstances (Unity's own, painted over in the editor) and draws them; the camera arm's trunks (<see cref="Posts"/>) come from the same list.
+    /// </summary>
+    public static class PlaceScatter
+    {
+        public enum Kind { Pine, Fir, Broad, Young, Shrub, Dead, Rock, Boulder }
+
+        /// <summary>One thing stood: its kind, where (Unity x, z), how tall (m; a rock its size) and its turn (degrees).</summary>
+        public struct Thing
+        {
+            public Kind Kind;
+            public double X, Z, Height, Turn;
+        }
+
+        public static bool IsTree(Kind k) => k <= Kind.Dead;
+
+        /// <summary>A trunk the camera keeps out of: every tree but a shrub.</summary>
+        public static bool IsTrunk(Kind k) => IsTree(k) && k != Kind.Shrub;
+
+        /// <summary>The kinds' heights (m, least and most).</summary>
+        public static readonly double[][] Heights =
+        {
+            new double[] { 14, 22 }, new double[] { 12, 20 }, new double[] { 9, 15 }, new double[] { 4, 8 }, new double[] { 1, 2.6 }, new double[] { 6, 10 },
+            new double[] { 0.4, 1.6 }, new double[] { 1.4, 3.4 },
+        };
+
+        /// <summary>Where and how many: the trees start <see cref="From"/> m past the kept rectangle and past <see cref="NearReach"/> m of the middle, out to <see cref="Reach"/> m;
+        /// the most of each; the steepest slope a tree stands on, and the slope rocks begin on.</summary>
+        public sealed class Rules
+        {
+            public double From = 8, NearReach = 25, Reach = 1800;
+            public int MaxTrees = 9000, MaxRocks = 2500;
+            public double TreeSlope = 0.9, RockSlope = 0.35;
+            /// <summary>The bands: out to each distance (m from the middle), the cell (m) one draw covers.</summary>
+            public double[] BandTo = { 300, 800, 1800 }, BandCell = { 6, 10, 18 };
+        }
+
+        private static double Unit(int a, int b, int seed, int salt)
+        {
+            unchecked
+            {
+                uint h = (uint)a * 0x8da6b343u ^ (uint)b * 0xd8163841u ^ (uint)(seed + salt * 977) * 0xcb1ab31fu;
+                h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12; h *= 0x297a2d39u; h ^= h >> 15;
+                return (h & 0xffffff) / 16777216.0;
+            }
+        }
+
+        private static Kind Pick(double[] weights, double u)
+        {
+            double sum = 0;
+            for (int k = 0; k < weights.Length; k++) sum += weights[k];
+            if (sum <= 0) return Kind.Shrub;
+            double at = u * sum;
+            for (int k = 0; k < weights.Length; k++) { if (at < weights[k]) return (Kind)k; at -= weights[k]; }
+            return (Kind)(weights.Length - 1);
+        }
+
+        /// <summary>
+        /// The trees and rocks of <paramref name="plan"/> on <paramref name="heightAt"/> (the land as laid, Unity x, z), under <paramref name="rules"/>. The nearest are kept
+        /// when a cap is reached. The same plan gives the same list on every machine.
+        /// </summary>
+        public static List<Thing> Plan(PlaceLandscape.Plan plan, Func<double, double, double> heightAt, Rules rules = null)
+        {
+            rules = rules ?? new Rules();
+            var trees = new List<Thing>();
+            var rocks = new List<Thing>();
+            PlaceLandscape.Recipe r = plan.Recipe;
+            bool wantTrees = plan.Has(PlaceLandscape.Piece.Trees), wantRocks = plan.Has(PlaceLandscape.Piece.Rocks);
+            if (!wantTrees && !wantRocks) return trees;
+            int seed = plan.Seed;
+            double inner = 0;
+            for (int band = 0; band < rules.BandTo.Length; band++)
+            {
+                double outer = Math.Min(rules.Reach, rules.BandTo[band]), cell = rules.BandCell[band];
+                if (outer <= inner) break;
+                int cells = (int)Math.Ceiling(outer / cell);
+                double area = cell * cell / 10000.0;
+                for (int gz = -cells; gz < cells; gz++)
+                    for (int gx = -cells; gx < cells; gx++)
+                    {
+                        double cx = (gx + 0.5) * cell, cz = (gz + 0.5) * cell;
+                        double ring = Math.Max(Math.Abs(cx), Math.Abs(cz));
+                        if (ring < inner || ring >= outer) continue;
+                        double x = cx + (Unit(gx, gz, seed, band * 10 + 1) - 0.5) * cell, z = cz + (Unit(gx, gz, seed, band * 10 + 2) - 0.5) * cell;
+                        if (!Free(plan, x, z, rules)) continue;
+                        double slope = PlaceLandscape.Slope(heightAt, x, z, 3);
+                        if (wantTrees)
+                        {
+                            double wood = 0.5 + 0.5 * PlaceRelief.Noise(x / r.WoodScale + 17.3, z / r.WoodScale - 4.1, seed + 31) * 1.2 + 0.15 * PlaceRelief.Noise(x / (r.WoodScale * 0.3), z / (r.WoodScale * 0.3), seed + 37);
+                            bool inWood = wood > 1 - r.Woods;
+                            double expected = (inWood ? r.WoodDensity : r.LoneDensity) * area * Math.Min(1, Math.Max(0, (rules.TreeSlope - slope) / 0.3));
+                            int count = (int)Math.Floor(expected) + (Unit(gx, gz, seed, band * 10 + 3) < expected - Math.Floor(expected) ? 1 : 0);
+                            for (int k = 0; k < count; k++)
+                            {
+                                double tx = k == 0 ? x : cx + (Unit(gx, gz, seed, band * 10 + 20 + k) - 0.5) * cell, tz = k == 0 ? z : cz + (Unit(gx, gz, seed, band * 10 + 40 + k) - 0.5) * cell;
+                                if (k > 0 && !Free(plan, tx, tz, rules)) continue;
+                                // (the wood's edge has the young and the shrubs; its heart the tall)
+                                double[] weights = (double[])r.Kinds.Clone();
+                                if (inWood && wood < 1 - r.Woods + 0.08) { weights[(int)Kind.Young] *= 2.5; weights[(int)Kind.Shrub] *= 2.5; }
+                                Kind kind = Pick(weights, Unit(gx, gz, seed, band * 10 + 60 + k));
+                                trees.Add(Make(kind, tx, tz, Unit(gx, gz, seed, band * 10 + 80 + k), Unit(gx, gz, seed, band * 10 + 100 + k)));
+                            }
+                        }
+                        if (wantRocks)
+                        {
+                            double steep = Math.Min(2, Math.Max(0, (slope - rules.RockSlope * 0.5) / rules.RockSlope));
+                            double expected = r.RockDensity * area * (0.08 + steep);
+                            if (Unit(gx, gz, seed, band * 10 + 5) < expected)
+                            {
+                                // (a cluster: one rock and two to four smaller about it)
+                                bool big = Unit(gx, gz, seed, band * 10 + 6) < 0.3 * steep;
+                                rocks.Add(Make(big ? Kind.Boulder : Kind.Rock, x, z, Unit(gx, gz, seed, band * 10 + 7), Unit(gx, gz, seed, band * 10 + 8)));
+                                int more = 2 + (int)(Unit(gx, gz, seed, band * 10 + 9) * 3);
+                                for (int k = 0; k < more; k++)
+                                {
+                                    double a = Unit(gx, gz, seed, 200 + k) * 2 * Math.PI, d = 1.2 + Unit(gx, gz, seed, 220 + k) * 2.8;
+                                    double rx = x + Math.Cos(a) * d, rz = z + Math.Sin(a) * d;
+                                    if (!Free(plan, rx, rz, rules)) continue;
+                                    Thing small = Make(Kind.Rock, rx, rz, Unit(gx, gz, seed, 240 + k), Unit(gx, gz, seed, 260 + k));
+                                    small.Height *= 0.6;
+                                    rocks.Add(small);
+                                }
+                            }
+                        }
+                    }
+                inner = outer;
+            }
+            if (wantRocks) Beds(plan, rocks, rules);
+            Keep(trees, rules.MaxTrees);
+            Keep(rocks, rules.MaxRocks);
+            trees.AddRange(rocks);
+            return trees;
+        }
+
+        // (the boulders in the rivers' beds and at their edges, every 12 m or so, a third of the time)
+        private static void Beds(PlaceLandscape.Plan plan, List<Thing> rocks, Rules rules)
+        {
+            if (!plan.Has(PlaceLandscape.Piece.Water)) return;
+            int salt = 0;
+            foreach (PlaceWater.River river in plan.Rivers)
+            {
+                for (int i = 1; i + 1 < river.X.Length; i += 3)
+                {
+                    salt++;
+                    if (Unit(i, salt, plan.Seed, 300) > 0.35) continue;
+                    if (Math.Max(Math.Abs(river.X[i]), Math.Abs(river.Z[i])) > rules.Reach) continue;
+                    double tx = river.X[i + 1] - river.X[i - 1], tz = river.Z[i + 1] - river.Z[i - 1], l = Math.Sqrt(tx * tx + tz * tz);
+                    double nx = -tz / l, nz = tx / l;
+                    double side = Unit(i, salt, plan.Seed, 301) < 0.5 ? -1 : 1, across = side * (river.Half - 0.5 + Unit(i, salt, plan.Seed, 302) * 2.5);
+                    double x = river.X[i] + nx * across, z = river.Z[i] + nz * across;
+                    if (PlaceDress.Kept(x, z, plan.HalfX, plan.HalfZ, rules.From)) continue;
+                    Thing t = Make(Unit(i, salt, plan.Seed, 303) < 0.4 ? Kind.Boulder : Kind.Rock, x, z, Unit(i, salt, plan.Seed, 304), Unit(i, salt, plan.Seed, 305));
+                    rocks.Add(t);
+                }
+            }
+        }
+
+        // (a place free for a tree or a rock: past the keep by From and past the near planting, out of the water and off the pads)
+        private static bool Free(PlaceLandscape.Plan plan, double x, double z, Rules rules) =>
+            !PlaceDress.Kept(x, z, plan.HalfX, plan.HalfZ, rules.From) && x * x + z * z >= rules.NearReach * rules.NearReach
+            && !plan.Wet(x, z, 2.5) && !plan.OnPad(x, z, 3) && !OnMound(plan, x, z);
+
+        // (a fort's top kept clear: its wall and its yard)
+        private static bool OnMound(PlaceLandscape.Plan plan, double x, double z)
+        {
+            foreach (PlaceLandscape.Mound m in plan.Mounds) if ((x - m.X) * (x - m.X) + (z - m.Z) * (z - m.Z) < m.Radius * m.Radius * 1.3) return true;
+            return false;
+        }
+
+        private static Thing Make(Kind kind, double x, double z, double u, double turn)
+        {
+            double[] h = Heights[(int)kind];
+            return new Thing { Kind = kind, X = x, Z = z, Height = h[0] + (h[1] - h[0]) * u, Turn = turn * 360 };
+        }
+
+        // (over a cap, the nearest kept)
+        private static void Keep(List<Thing> things, int most)
+        {
+            if (things.Count <= most) return;
+            things.Sort((a, b) => (a.X * a.X + a.Z * a.Z).CompareTo(b.X * b.X + b.Z * b.Z));
+            things.RemoveRange(most, things.Count - most);
+        }
+
+        /// <summary>
+        /// The trunks the camera arm keeps out of (ShowcaseForest.Posts' form: x and z in the source's axes (Unity's z turned over), radius, foot and top, m), of the
+        /// trees within <paramref name="reach"/> m of the middle, each on <paramref name="heightAt"/>.
+        /// </summary>
+        public static List<double[]> Posts(IEnumerable<Thing> things, Func<double, double, double> heightAt, double reach)
+        {
+            var posts = new List<double[]>();
+            foreach (Thing t in things)
+            {
+                if (!IsTrunk(t.Kind) || t.X * t.X + t.Z * t.Z > reach * reach) continue;
+                double foot = heightAt(t.X, t.Z);
+                posts.Add(new[] { t.X, -t.Z, Math.Min(1.6, 0.05 * t.Height + 0.15), foot, foot + t.Height });
+            }
+            return posts;
+        }
+    }
+}

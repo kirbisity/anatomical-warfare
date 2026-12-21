@@ -1,0 +1,128 @@
+// The indirect blades' vertex and fragment (terrain design S1, section 2.5; PlaceBlades.cs draws them, PlaceBlades.compute grows them). The page's blade
+// (src/env/grass.js ENV_GRASS_VERTEX, as Hacs/Showcase/Grass carries it): an arc of its own length, bent by the gust where it stands, its colour green to straw
+// in broad patches and blade by blade, its root darker in its neighbours' shade (uRoot), lit by the sun through and the sky, and the haze worked once a
+// vertex. What differs: a blade is not a ring tile's but one the compute grew where the density map lets one stand, on the Terrain's own height, as tall as
+// its threshold lets it emerge, and as wide as its distance thinned its neighbours (grass.js envGrassQuality). Included by each pass of
+// Places/Resources/PlaceBlades.shader after HacsUrpEnv.hlsl, HacsUrpAir.g.hlsl and HacsUrpPlants.g.hlsl (JS axes; HacsPlantsClip mirrors z for Unity).
+#ifndef HACS_PLACE_BLADES_INCLUDED
+#define HACS_PLACE_BLADES_INCLUDED
+
+// One blade, as PlaceBlades.compute writes it: where it stands (Unity's world), its own numbers, how much wider than the page's finest and how far it has emerged.
+struct PlaceBlade
+{
+    float3 at;
+    float r1;
+    float r2;
+    float widen;
+    float emerge;
+    float pad;
+};
+StructuredBuffer<PlaceBlade> _Blades;
+
+// x, y: the least and most a blade stands (m); z: the share of blades in flower; w: how much a blade turns to face the camera.
+float4 uBlades;
+// The root's share of the tip's brightness (the page's finest sward's: 0.3).
+float uRoot;
+// A blade's width at the root where all of them grow (m: the page's finest, 0.018).
+float uWidth;
+float4 uGrass, uDry, uFlowerA, uFlowerB;
+
+struct appdata { float4 vertex : POSITION; uint id : SV_InstanceID; };
+struct v2f
+{
+    float4 pos : SV_POSITION;
+    float3 lit : TEXCOORD0;
+    float3 base : TEXCOORD1;
+    SHADOW_COORDS(2)
+};
+
+v2f BladeVert(appdata v)
+{
+    v2f o = (v2f)0;
+    float2 aBlade = v.vertex.xy;
+    PlaceBlade blade = _Blades[v.id];
+    float3 cam = cameraPosition;
+    float2 xz = float2(blade.at.x, -blade.at.z);
+    float4 map = envMap(xz);
+    float r1 = blade.r1;
+    float r2 = blade.r2;
+    float r3 = frac(r1 * 37.7 + r2 * 11.3);
+    float snow = uEnvWet.y;
+    // Rank tussocks: where the noise says so the grass stands taller and darker, a few metres of it together.
+    float rank = smoothstep(PL_RANK_EDGE0, PL_RANK_EDGE1, envNoise(xz / PL_RANK_SCALE_A + 0.21).b * 0.7 + envNoise(xz / PL_RANK_SCALE_B).g * 0.3);
+    float tall = lerp(uBlades.x, uBlades.y, r1) * map.g * envInMap(xz) * blade.emerge * (1.0 - 0.45 * snow) * (1.0 + PL_RANK_TALLER * rank);
+    float t = aBlade.y;
+
+    // The wind where this blade stands: the drag on a stem goes as the square of the air's speed.
+    float speed = envGust(xz);
+    float push = speed * speed / PL_GRASS_FLAT_SQ;
+    float bend = push / sqrt(1.0 + push * push);
+    float shiver = sin(uEnvTime * (3.1 + 2.7 * r3) + r2 * 40.0) * 0.07 * min(speed * 0.35, 1.6);
+    float turn = r2 * 6.2831853;
+    float2 rest = float2(cos(turn), sin(turn)) * PL_GRASS_LEAN * (0.4 + r3);
+    float3 bodies = envBodies(float3(xz.x, blade.at.y, xz.y));
+    float2 lean = rest + uEnvWind.xy * (bend * (0.75 + 0.5 * r3) + shiver) + bodies.xy * 1.2 * (1.0 - envPressClock());
+    float over = min(length(lean), 0.96);
+    float4 pressed = envPress(xz + lean * tall * 0.5 + (float2(r2, r3) - 0.5) * PL_PRESS_TEXEL15);
+    float laid = pressed.x < tall ? sqrt(max(1.0 - (pressed.x * pressed.x) / max(tall * tall, 1e-6), 0.0)) : 0.0;
+    float trod = max(laid - over, 0.0);
+    if (laid > over)
+    {
+        lean = length(pressed.zw) > 0.05 ? normalize(pressed.zw) + 0.35 * normalize(lean + float2(1e-4, 0.0)) : lean;
+        over = min(laid, 0.995);
+    }
+    lean = lean / max(length(lean), 1e-4) * over;
+
+    // The blade is an arc of its own length: its tip comes down as it goes over. Its root a little under the Terrain, as the page's is under its land.
+    float3 world = float3(xz.x, blade.at.y - 0.03, xz.y);
+    world.xz += lean * tall * t * t;
+    world.y += tall * t * lerp(1.0, sqrt(1.0 - over * over), t);
+    // Its width: across the lean, turned part way to the camera so a tuft does not vanish edge-on (more so the wider, as the page's coarser rings turn more).
+    float2 toEye = normalize(cam.xz - xz + float2(1e-4, 0.0));
+    float2 side = float2(-sin(turn * 1.7), cos(turn * 1.7));
+    float2 facing2 = float2(-toEye.y, toEye.x);
+    float face = min(0.85, uBlades.w + 0.1 * (blade.widen - 1.0));
+    side = normalize(lerp(side, facing2 * sign(dot(side, facing2) + 1e-4), face));
+    float width = uWidth * blade.widen * (1.0 - t * t) * (0.6 + 0.8 * r3);
+    world.xz += side * aBlade.x * width * 0.5 * step(0.012, tall);
+
+    // Colour: green to straw in broad patches and blade by blade, the root in its neighbours' shade.
+    float dry = clamp(envDryAt(xz) + (r1 - 0.5) * 0.5, 0.0, 1.0);
+    float3 colour = lerp(uGrass.rgb, uDry.rgb, dry * (1.0 - 0.5 * rank)) * (0.82 + 0.36 * r2) * (1.0 - PL_RANK_DARKER * rank);
+    colour *= lerp(lerp(uRoot, 1.0, trod), 1.08, t);
+    float flower = step(1.0 - uBlades.z, r3) * smoothstep(0.7, 0.9, t);
+    colour = lerp(colour, lerp(uFlowerA.rgb, uFlowerB.rgb, step(0.5, r1)), flower);
+    colour = lerp(colour, float3(0.92, 0.94, 0.97), snow * smoothstep(0.25, 0.8, t) * 0.85);
+    colour *= 1.0 - 0.18 * uEnvWet.x;
+
+    // Light: the field's surface leans with the blades; against the sun the leaf glows; a bent blade shows its gloss to the sky.
+    float3 normal = normalize(float3(-lean.x * 0.8 * (1.0 - trod), 1.0, -lean.y * 0.8 * (1.0 - trod)));
+    float3 view = normalize(world - cam);
+    float facing = 0.35 + 0.65 * max(dot(normal, uEnvSunDir), 0.0);
+    float through = pow(max(dot(view, uEnvSunDir), 0.0), 3.0) * PL_GRASS_THROUGH * t;
+    float2 cover = envCover(xz);
+    float sunShare = map.b * cover.y * envSunShare(world);
+    float3 sunLight = uEnvSunColour * (facing + through) * sunShare;
+    float3 skyLight = (lerp(uEnvBounce, uEnvSkyLight, 0.55 + 0.45 * t) + uEnvSkyLight * PL_GRASS_SHEEN * over * t) * cover.x * bodies.z;
+
+    // The haze once a vertex: the lit part and the rest, so the fragment only applies the shadow.
+    float distance_ = length(world - cam);
+    float grain = lerp(frac(sin(dot(xz, float2(12.9898, 78.233))) * 43758.5453), 0.5, smoothstep(PL_SHADE_OWN_0, PL_SHADE_OWN_1, distance_));
+    float3 through_, air_;
+    envHazeSplitSteps(world, grain, (int)PL_SHADE_STEPS_GRASS, through_, air_);
+    o.lit = colour * sunLight * through_;
+    o.base = colour * skyLight * through_ + air_;
+    o.pos = HacsPlantsClip(world);
+    // A blade with no height is not drawn.
+    if (tall < 0.012) o.pos = float4(2.0, 2.0, 2.0, 1.0);
+    TRANSFER_SHADOW(o)
+    return o;
+}
+
+v2f BladeVertUrp(appdata v) { HacsUrpAirBegin(); return BladeVert(v); }
+// The sun's shadow on the lit part only (the sky's light is not shadowed): grass.js gl_FragColor = vLit * getShadowMask() + vBase.
+float4 BladeFragUrp(v2f i) : SV_Target { HacsUrpAirBegin(); return float4(i.lit * SHADOW_ATTENUATION(i) + i.base, 1.0); }
+float4 BladeFragDepth(v2f i) : SV_Target { return i.pos.z; }
+float4 BladeFragNormals(v2f i) : SV_Target { return float4(NormalizeNormalPerPixel(float3(0, 1, 0)), 0.0); }
+
+#endif

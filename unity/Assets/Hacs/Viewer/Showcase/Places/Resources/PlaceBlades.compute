@@ -1,0 +1,137 @@
+// The indirect blades' growing (terrain design S1, section 2.5): each frame, round the camera, the blades that stand and are seen, written for one
+// Graphics.RenderMeshIndirect. The maths is BladeField.cs's (tested there), number for number: one thread group a cell of BladeField.Cell m, the cell's places
+// (slots) at the page's finest sward's density, each slot's spot and numbers hashed from the cell and the slot (PCG), a blade grown where its threshold is
+// under the density map's share times the share its distance keeps times the runtime scale; culled by the camera's frustum, its foot on the Terrain's height.
+#pragma kernel Reset
+#pragma kernel Grow
+#pragma kernel Clamp
+
+struct PlaceBlade
+{
+    float3 at;
+    float r1;
+    float r2;
+    float widen;
+    float emerge;
+    float pad;
+};
+
+RWStructuredBuffer<PlaceBlade> _Blades;
+// The draw's arguments (GraphicsBuffer.IndirectDrawIndexedArgs): index count, instance count (byte 4), start index, base vertex, start instance.
+RWByteAddressBuffer _Args;
+uint _Capacity;
+
+// xyz: the camera (Unity's world; y its height above the ground under it); w: the density scale (0..1).
+float4 _Camera;
+// near, falloff, least, fade from (BladeField.Lod)
+float4 _Lod;
+// reach (m), cell (m), slots a cell, the tallest blade (m)
+float4 _Lod2;
+// x, y: the first cell of the camera's square (its x and z index); z: the cells across
+int4 _Cells;
+// The camera's six planes (xyz the normal into the frustum, w the distance), GeometryUtility.CalculateFrustumPlanes's.
+float4 _Planes[6];
+
+// The near Terrain's heights (m, Unity's world y) a texel a sample; x, z its first sample (Unity's world), y the step (m), w the samples a side.
+Texture2D<float> _Height;
+float4 _HeightArea;
+// The density (0..1) over the near map's square, laid in the JS's axes as the near map (uv = (x, -z) / span + 0.5); x the span (m).
+Texture2D<float> _Density;
+float4 _DensityArea;
+SamplerState linear_clamp_sampler;
+
+uint Hash(uint v)
+{
+    uint state = v * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+float Random(int cx, int cz, uint slot, uint channel)
+{
+    uint h = Hash((uint)cx ^ Hash((uint)cz ^ Hash(slot ^ Hash(channel * 0x9E3779B9u))));
+    return (h >> 8u) * (1.0 / 16777216.0);
+}
+
+float Keep(float distance)
+{
+    float nearM = _Lod.x, falloff = _Lod.y, least = _Lod.z, fadeFrom = _Lod.w, reach = _Lod2.x;
+    if (distance >= reach) return 0.0;
+    float keep = distance <= nearM ? 1.0 : max(least, pow(nearM / distance, falloff));
+    return keep * (1.0 - smoothstep(fadeFrom, reach, distance));
+}
+
+float Widen(float keep) { return min(8.0, 1.0 / sqrt(max(keep, 1.0 / 64.0))); }
+
+// The camera's distance to a point on the ground (its height above the ground counted).
+float Distance(float2 xz) { float2 d = xz - _Camera.xz; return sqrt(dot(d, d) + _Camera.y * _Camera.y); }
+
+float GroundAt(float2 xz)
+{
+    float2 uv = ((xz - _HeightArea.xz) / _HeightArea.y + 0.5) / _HeightArea.w;
+    return _Height.SampleLevel(linear_clamp_sampler, uv, 0);
+}
+
+float DensityAt(float2 xz)
+{
+    float2 uv = float2(xz.x, -xz.y) / _DensityArea.x + 0.5;
+    return saturate(_Density.SampleLevel(linear_clamp_sampler, uv, 0));
+}
+
+bool Seen(float3 centre, float radius)
+{
+    [unroll] for (int p = 0; p < 6; p++)
+        if (dot(_Planes[p].xyz, centre) + _Planes[p].w < -radius) return false;
+    return true;
+}
+
+[numthreads(1, 1, 1)]
+void Reset(uint3 id : SV_DispatchThreadID)
+{
+    _Args.Store(4, 0u);
+}
+
+[numthreads(64, 1, 1)]
+void Grow(uint3 group : SV_GroupID, uint thread : SV_GroupIndex)
+{
+    int cx = _Cells.x + (int)group.x, cz = _Cells.y + (int)group.y;
+    float cell = _Lod2.y, tallest = _Lod2.w, scale = saturate(_Camera.w);
+    float2 lo = float2(cx, cz) * cell, hi = lo + cell;
+    float2 off = max(0.0, max(lo - _Camera.xz, _Camera.xz - hi));
+    float keepMost = Keep(sqrt(dot(off, off) + _Camera.y * _Camera.y));
+    if (keepMost <= 0.0 || scale <= 0.0) return;
+    // (the cell as a whole: its ground at the middle, give or take a cell's rise each way and the tallest blade)
+    float2 middle = lo + 0.5 * cell;
+    if (!Seen(float3(middle.x, GroundAt(middle) + 0.5 * tallest, middle.y), 1.75 * cell + tallest)) return;
+    uint slots = (uint)_Lod2.z;
+    uint looked = min(slots, (uint)ceil(slots * keepMost * scale));
+    for (uint s = thread; s < looked; s += 64u)
+    {
+        float2 xz = (float2(cx, cz) + float2(Random(cx, cz, s, 0u), Random(cx, cz, s, 1u))) * cell;
+        // (stratified by the slot, BladeField.Threshold: slot s grows only where the share wanted is over s / slots, so the first `looked` slots are all that can)
+        float threshold = (s + Random(cx, cz, s, 2u)) / slots;
+        float keep = Keep(Distance(xz));
+        float want = DensityAt(xz) * keep * scale;
+        if (threshold >= want) continue;
+        float y = GroundAt(xz);
+        if (!Seen(float3(xz.x, y + 0.5 * tallest, xz.y), tallest)) continue;
+        uint at;
+        _Args.InterlockedAdd(4, 1u, at);
+        if (at >= _Capacity) continue;
+        PlaceBlade b;
+        b.at = float3(xz.x, y, xz.y);
+        b.r1 = Random(cx, cz, s, 3u);
+        b.r2 = Random(cx, cz, s, 4u);
+        b.widen = Widen(keep);
+        float shorter = saturate((want - threshold) / (0.25 * want)), full = want * want * want * want;
+        b.emerge = lerp(shorter, 1.0, saturate(full));
+        b.pad = 0.0;
+        _Blades[at] = b;
+    }
+}
+
+[numthreads(1, 1, 1)]
+void Clamp(uint3 id : SV_DispatchThreadID)
+{
+    _Args.Store(4, min(_Args.Load(4), _Capacity));
+}
