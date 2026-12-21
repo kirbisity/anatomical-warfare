@@ -125,6 +125,16 @@ namespace Hacs.Viewer
                 Intent = me.HasIntent ? new[] { me.IntentX, me.IntentZ } : null,
                 Aspect = Aspect,
             };
+            StepOn(input, now, dt);
+            return true;
+        }
+
+        /// <summary>
+        /// The follow camera stepped on a man from <paramref name="input"/> (what <see cref="Step"/> reads from the sidecar for the man played; a watched battle card's
+        /// chase reads it from the frames, ShowcaseDirector.ChaseCamera), kept above the ground and clear of the scenery; <see cref="Eye"/> and <see cref="Target"/> placed.
+        /// </summary>
+        public void StepOn(FollowCam.Input input, double now, double dt)
+        {
             Orbit = Follow.Update(input, now, dt);
             AboveGround();
             double[] eye = FollowCam.OrbitCamera(Orbit.Target, Orbit.Yaw, Orbit.Pitch, Orbit.Distance);
@@ -139,7 +149,6 @@ namespace Hacs.Viewer
             Target = new Vector3((float)Orbit.Target[0], (float)Orbit.Target[1], (float)-Orbit.Target[2]);
             Placed = true;
             _hasView = true;
-            return true;
         }
 
         // watchcam.js orbitAboveGround: the pitch raised until the camera is `clearance` over the ground under it (a few passes for a slope)

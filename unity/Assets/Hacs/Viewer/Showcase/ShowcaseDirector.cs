@@ -1525,6 +1525,7 @@ namespace Hacs.Viewer.Showcase
             MouseCamera.Gesture gesture = MouseInput ? _mouse.Step(ReadPointer(), Time.unscaledTime) : new MouseCamera.Gesture { Zoom = 1f };
             if (Live != null && Live.Played) { PlayMouse(v, gesture); PlayCamera(v); LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
             if (WatchMouse(v, gesture)) { LiveFx(v); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
+            if (ChaseCamera(v)) { LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
             LiveShot(v);
             Meter(v.ViewCamera, _snapShot);
             ShotMeter.Start();
@@ -2445,9 +2446,15 @@ namespace Hacs.Viewer.Showcase
                 if (!LiveTouch.Wanted) Touch.UsePc();
             }
             // (hud-rest: the camera bar's state and its Frame all, and the language switch's relabelling of the touch controls)
-            Hud.CameraMode = () => Held == MouseHold.Auto ? 0 : Held == MouseHold.Follow ? 2 : 1;
-            Hud.CameraFollowed = () => Followed;
-            Hud.FrameAll = () => { Camera cam = Live?.Viewer?.ViewCamera; if (cam != null && Held != MouseHold.Auto) GiveBack(cam); };
+            Hud.CameraMode = () => Held == MouseHold.Auto ? (Chasing ? 2 : 0) : Held == MouseHold.Follow ? 2 : 1;
+            Hud.CameraFollowed = () => Held == MouseHold.Auto ? Chased : Followed;
+            // (Frame all: the mouse's camera, or a battle card's chase, given to the battle's shots)
+            Hud.FrameAll = () =>
+            {
+                Camera cam = Live?.Viewer?.ViewCamera;
+                if (cam != null && Held != MouseHold.Auto) GiveBack(cam);
+                else if (Chasing) { _chaseOff = true; Chasing = false; _snapShot = true; }
+            };
             Hud.LanguageChanged = () => { if (Touch != null) Touch.Build(Touch.Scheme); };
             _liveShots = true;
             // (the place's look, as the captures and the clip set it: the wood in mist for Sekigahara)
@@ -2714,6 +2721,100 @@ namespace Hacs.Viewer.Showcase
             if (_dofVolume != null) _dofVolume.weight = 0f;
             Meter(camera, _snapShot);
             _snapShot = false;
+        }
+
+        // ---- 12-20 (the owner): a battle card opens behind the general
+
+        /// <summary>A battle card's bout key ("battle-KEY": LiveHost's mode and key).</summary>
+        public static bool IsBattleCard(string boutKey) => boutKey != null && boutKey.StartsWith("battle-", StringComparison.Ordinal);
+
+        /// <summary>The corner a battle card gives the player (GameRequest.Battle's playAs 0: the red, the page's "you").</summary>
+        public const int CardCorner = 0;
+
+        /// <summary>The chase is on: a watched battle card's camera is the follow camera behind its general (the camera bar's "following"), until Frame all gives it to the shots.</summary>
+        public bool Chasing { get; private set; }
+        /// <summary>The man the chase stands behind (-1: none).</summary>
+        public int Chased => Chasing ? _chaseMan : -1;
+
+        private readonly LivePad _chase = new LivePad();
+        private LiveJsFrames _chaseBout;
+        private int _chaseMan = -1;
+        private bool _chaseOff, _chaseHave;
+        private Vector3 _chaseLast;
+        private double _chaseVx, _chaseVz;
+
+        /// <summary>
+        /// 12-20 (the owner): a battle card watched opens as the page's level view does, on the follow camera (followcam.js FOLLOW_CAM: 4.2 m back, 0.26 rad up, over his
+        /// right shoulder, the page's 40 degrees, kept above the ground and clear of the scenery by the arm) behind the general of the side the card gives the player;
+        /// its input read from the frames, as the sidecar gives it for a man played: his pelvis, down or not, his velocity on the floor, and the way he faces taken as
+        /// the way to the enemy's men still up (the frames carry no heading). The mouse's own camera goes over it; Frame all gives the camera to the battle's shots
+        /// for the rest of the bout; the general out, the shots take it. Custom battles, the sandbox and the duels keep the shots. Whether it placed the camera.
+        /// </summary>
+        private bool ChaseCamera(BattleViewer v)
+        {
+            LiveJsFrames bout = Live?.Shown;
+            FrameBuffer frame = v.Drawn;
+            Camera camera = v.ViewCamera;
+            if (Live == null || Live.Played || bout == null || frame == null || camera == null || Cut != null || !IsBattleCard(bout.Key)) { Chasing = false; return false; }
+            if (!ReferenceEquals(bout, _chaseBout))
+            {
+                _chaseBout = bout; _chaseMan = -1; _chaseOff = false; _chaseHave = false;
+                _chase.Begin(-1);
+            }
+            if (_chaseOff || Held != MouseHold.Auto) { Chasing = false; _chaseHave = false; return false; }
+            if (_chaseMan < 0 || _chaseMan >= frame.FighterCount)
+            {
+                _chaseMan = -1;
+                for (int i = 0; i < frame.FighterCount && _chaseMan < 0; i++) if (bout.Hud != null && bout.Hud.IsGeneral(i) && bout.Fighter(i).Corner == CardCorner) _chaseMan = i;
+                if (_chaseMan < 0) { Chasing = false; return false; }
+            }
+            int state = FrameFlags.State(frame.Flags[_chaseMan]);
+            if (state == FrameFlags.Out) { Chasing = false; return false; }
+            Vector3 me = frame.Particle(_chaseMan, P.Pelvis);
+            // (the way he faces: to the middle of the enemy's men still up)
+            Vector3 foes = Vector3.zero; int up = 0;
+            for (int i = 0; i < frame.FighterCount; i++)
+            {
+                if (bout.Fighter(i).Corner == CardCorner || FrameFlags.State(frame.Flags[i]) == FrameFlags.Out) continue;
+                foes += frame.Particle(i, P.Pelvis); up++;
+            }
+            Vector3 way = up > 0 ? Flat(foes / up - me) : Vector3.forward;
+            if (way.sqrMagnitude < 1e-4f) way = Vector3.forward;
+            float dt = v.Playback.Playing ? Time.unscaledDeltaTime : 0f;
+            if (_chaseHave && dt > 1e-4f)
+            {
+                // (JS axes: z negated)
+                _chaseVx = (me.x - _chaseLast.x) / dt;
+                _chaseVz = -(me.z - _chaseLast.z) / dt;
+            }
+            else if (!_chaseHave) { _chaseVx = 0; _chaseVz = 0; }
+            _chaseLast = me; _chaseHave = true;
+            double speed = Math.Sqrt(_chaseVx * _chaseVx + _chaseVz * _chaseVz);
+            _chase.Ground = GroundAt;
+            _chase.World = Live.Pad.World;
+            _chase.Aspect = camera.aspect;
+            bool fresh = !_chase.Placed;
+            _chase.StepOn(new FollowCam.Input
+            {
+                Me = new double[] { me.x, me.y, -me.z },
+                Facing = Math.Atan2(way.z, way.x),
+                Down = state == FrameFlags.Down,
+                Speed = speed,
+                Velocity = new[] { _chaseVx, 0, _chaseVz },
+                Room = _chase.Room,
+                Moving = speed > 0.5,
+                Aspect = camera.aspect,
+            }, Live.Now, dt);
+            Chasing = true;
+            camera.transform.position = _chase.Eye;
+            camera.transform.LookAt(_chase.Target, Vector3.up);
+            camera.fieldOfView = LivePad.Fov;
+            if (_dofVolume != null) _dofVolume.weight = 0f;
+            // (the shots and the mouse take the camera from here)
+            _eye = _chase.Eye; _aim = _chase.Target; _eyeVelocity = Vector3.zero; _aimVelocity = Vector3.zero;
+            Meter(camera, fresh || _snapShot);
+            _snapShot = false;
+            return true;
         }
 
         // ---- round 21: the mouse's camera
