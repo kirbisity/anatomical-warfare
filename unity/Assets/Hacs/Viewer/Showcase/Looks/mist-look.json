@@ -1,5 +1,5 @@
 {
-  "profile": { "NeutralTone": false, "AmbientFill": 2.4, "Exposure": 0.85, "Adapt": 1.5, "AdaptUp": 0.15, "LeafGain": 5, "Fill": 3.5, "CampGain": 1.15, "Contrast": 18, "Saturation": -4,
+  "profile": { "NeutralTone": false, "AmbientFill": 2.4, "Exposure": 0.85, "Adapt": 1.5, "AdaptUp": 0.15, "LeafGain": 5, "Fill": 3.5, "CampGain": 1.15, "Contrast": 30, "Saturation": -4, "Ao": 0.9, "AoRadius": 0.7,
     "Bamboo": [0.5, 0.45, 0.37, 0.4], "ClothThrough": 0.15, "CurtainGain": 0.3,
     "Steel": [0.03, 0.2, 1, 0.78], "Gilt": [1, 0.72, 0.3, 0.7], "Reflection": 1.2 },
   "look": { "SunIntensity": 8, "SunColour": [1, 0.9, 0.74], "FogColour": [0.55, 0.6, 0.6], "FogDensity": 0.003, "SunLift": 16,
