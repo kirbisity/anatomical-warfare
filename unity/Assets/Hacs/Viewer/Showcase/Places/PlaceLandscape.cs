@@ -45,6 +45,10 @@ namespace Hacs.Viewer.Showcase.Places
             Switches[key] = on ? had | pieces : had & ~pieces;
         }
 
+        /// <summary>Whether the place's old sea (PlaceDress.SeaSide) gives way to the landscape's water: Canton's flat paddy sheet behind the camera, where the web's own paddies
+        /// (PlannedSites) are laid as terraces with the water piece on.</summary>
+        public static bool SeaGivesWay(string key) => key == "pearlRiver" && On(key, Piece.Water);
+
         /// <summary>Every switch off.</summary>
         public static void Reset() { Switches.Clear(); Everywhere = Piece.None; }
 
@@ -128,7 +132,7 @@ namespace Hacs.Viewer.Showcase.Places
                 default:
                     r = new Recipe { Hills = 12, HillLength = 170, Ridge = 0.3, Quiet = 8, Rise = 80, Grow = 2.5, GrowTo = 700, Bowl = 12, BowlTo = 600,
                         River = PlaceWater.Kind.Flowing, RiverHalf = 4, RiverDepth = 1.2, RiverFrom = 60, Valley = 55, Ponds = 1,
-                        Woods = 0.4, WoodScale = 200, WoodDensity = 150, LoneDensity = 4, RockDensity = 10, Style = "tudor", Hamlets = 2, Houses = 5 };
+                        Woods = 0.4, WoodScale = 200, WoodDensity = 150, LoneDensity = 4, RockDensity = 10, Kinds = new double[] { 0.35, 0.25, 1.3, 0.4, 0.6, 0.05 }, Style = "tudor", Hamlets = 2, Houses = 5 };
                     break;
             }
             // (the place's own style where it has one: the period's houses)
@@ -136,7 +140,8 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 case "cerignola": r.Style = "masseria"; r.Kinds = new double[] { 0.2, 0, 1, 0.3, 1, 0.05 }; break;
                 case "carrhae": r.Style = "mud"; break;
-                case "mobei": r.Style = null; r.Hamlets = 0; break;                     // (the steppe's people live in gers: PlaceDressing.Gers stands them)
+                case "mobei": r.Style = null; r.Hamlets = 0; r.Woods = 0.03; r.WoodDensity = 30; r.LoneDensity = 0.15; r.RockDensity = 16; r.River = PlaceWater.Kind.Dry; r.Ponds = 0;
+                    r.Kinds = new double[] { 0, 0, 0.3, 0, 1.6, 0.2 }; break;   // (the Gobi's steppe: shrubs and a rare elm, stones and a dry wash, no wood)                     // (the steppe's people live in gers: PlaceDressing.Gers stands them)
                 case "sarhu": r.Style = "hanok"; break;
                 case "sengoku": case "lastgate": r.Style = "edo"; break;
                 case "pearlRiver": r.Style = "lingnan"; r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; r.Kinds = new double[] { 0.6, 0, 1.2, 0.5, 1, 0.02 }; break;  // (the web's own: PlannedSites)
@@ -329,7 +334,7 @@ namespace Hacs.Viewer.Showcase.Places
             }
             PlannedSites(plan, random);
             plan.Shaped = (x, z) => plan.Ground(x, z) + plan.Extra(x, z);
-            foreach (PlaceWater.River river in plan.Rivers) river.Settle(plan.Shaped);
+            foreach (PlaceWater.River river in plan.Rivers) { river.Settle(plan.Shaped); river.Trim(plan.Shaped, 4, 60); }
             // (the web's own ponds, placed by PlannedSites)
             foreach (PlaceWater.Pond pond in plan.Ponds) pond.Settle(plan.Shaped);
             if (plan.Has(Piece.Water))
@@ -461,7 +466,7 @@ namespace Hacs.Viewer.Showcase.Places
 
         private static void AddFort(Plan plan, double x, double z, double radius, double rise)
         {
-            plan.Mounds.Add(new Mound { X = x, Z = z, Radius = radius * 1.2, Rise = rise });
+            plan.Mounds.Add(new Mound { X = x, Z = z, Radius = radius * 1.2, Rise = rise, Foot = 4.5 });   // (12-21: a broad green hill as the web's, under the splat's rock slope; at 2.6 it was a bare red cone)
             plan.Sites.Add(new Site { Style = "fort", X = x, Z = z, Radius = radius, Width = 2 * radius, Depth = 2 * radius, Yaw = 180 });
             plan.Pads.Add(new Pad { X = x, Z = z, HalfW = radius * 1.1, HalfD = radius * 1.1, Skirt = radius * 0.6 });
         }

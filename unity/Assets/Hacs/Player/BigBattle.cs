@@ -25,11 +25,13 @@ namespace Hacs.Player
         /// <summary>The request for a key, or null where the key is not one made here (a battle card's key: the caller asks for that).</summary>
         public static GameRequest Made(string key)
         {
-            if (TryCount(key, "custom", out int men)) return GameRequest.Custom(CustomFile(Math.Min(men, CustomCap) / 2), seed: 1, playAs: -1);
-            // ("sandboxN@place": the same sandbox stood at another place: the Last Gate's planted trees, a mode on hold, reached for the proof)
-            string place = "colosseum";
+            // ("sandboxN@place": the same sandbox stood at another place: the Last Gate's planted trees, a mode on hold, reached for the proof;
+            // "customN@map": the custom battle on another of its maps (12-21: the landscape's frame time at 500 men on a stood place, catalaunian))
+            string place = null;
             int at = key?.IndexOf('@') ?? -1;
             if (at > 0) { place = key.Substring(at + 1); key = key.Substring(0, at); }
+            if (TryCount(key, "custom", out int men)) return GameRequest.Custom(CustomFile(Math.Min(men, CustomCap) / 2, place ?? "field"), seed: 1, playAs: -1);
+            place ??= "colosseum";
             if (TryCount(key, "sandbox", out int fighters))
             {
                 var red = new List<string>();
@@ -54,9 +56,12 @@ namespace Hacs.Player
         /// A custom battle's file (the saved-setup format the game reads, CustomBattles.SettleBattle) with <paramref name="perSide"/> men on each side, laid
         /// in rows facing each other across the open field (90 by 60), the first man of each side its general.
         /// </summary>
-        public static string CustomFile(int perSide)
+        public static string CustomFile(int perSide) => CustomFile(perSide, "field");
+
+        /// <summary>The same on the custom battle's map <paramref name="map"/> (one of CUSTOM_BATTLE.maps: an arena as large as the field's for 500 men).</summary>
+        public static string CustomFile(int perSide, string map)
         {
-            var o = new StringBuilder("{\"version\":1,\"map\":\"field\",\"weather\":null,\"factions\":{\"red\":\"england\",\"blue\":\"japanese\"},\"allies\":{\"red\":[],\"blue\":[]},\"sides\":{");
+            var o = new StringBuilder("{\"version\":1,\"map\":\"" + map + "\",\"weather\":null,\"factions\":{\"red\":\"england\",\"blue\":\"japanese\"},\"allies\":{\"red\":[],\"blue\":[]},\"sides\":{");
             Side(o, "red", perSide, -1, RedUnits, "plate@england");
             o.Append(',');
             Side(o, "blue", perSide, 1, BlueUnits, "nanban");

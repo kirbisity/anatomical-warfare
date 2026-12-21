@@ -127,6 +127,7 @@ namespace Hacs.Player
             yield return Shot(_walkPath + "-02-early");
             yield return new WaitForSecondsRealtime(5f);
             yield return Shot(_walkPath + "-03-later");
+            yield return WideViews(_walkPath);
         }
     }
 }

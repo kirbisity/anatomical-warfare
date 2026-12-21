@@ -38,6 +38,31 @@ namespace Hacs.Viewer.Showcase.Editor
             return errors.ToString();
         }
 
+        /// <summary>The places' own shaders and compute shaders (Places/Resources), checked from the live bridge: the answer in unity/Live/places-shaders.txt.</summary>
+        public static void Places()
+        {
+            var report = new StringBuilder();
+            const string dir = "Assets/Hacs/Viewer/Showcase/Places/Resources";
+            foreach (string guid in AssetDatabase.FindAssets("t:Shader", new[] { dir }))
+            {
+                var shader = AssetDatabase.LoadAssetAtPath<Shader>(AssetDatabase.GUIDToAssetPath(guid));
+                string errors = Errors(shader);
+                report.Append(shader.name).Append(errors.Length == 0 ? " compiles\n" : " ERRORS:\n" + errors);
+            }
+            foreach (string guid in AssetDatabase.FindAssets("t:ComputeShader", new[] { dir }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var compute = AssetDatabase.LoadAssetAtPath<ComputeShader>(path);
+                var errors = new StringBuilder();
+                foreach (ShaderMessage message in ShaderUtil.GetComputeShaderMessages(compute))
+                    if (message.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error)
+                        errors.Append(message.file).Append(" (").Append(message.line).Append("): ").Append(message.message).Append('\n');
+                report.Append(path).Append(errors.Length == 0 ? " compiles\n" : " ERRORS:\n" + errors);
+            }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(Application.dataPath, "../Live/places-shaders.txt"), report.ToString());
+            Debug.Log("[places] shaders:\n" + report);
+        }
+
         public static void All()
         {
             int bad = 0;

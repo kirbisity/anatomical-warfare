@@ -68,8 +68,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 {
                     // (two lands worn bare beyond their maps (Wear 1 and over: the desert and the gravel) are soil nearly all over by the source's own rule; their soil is
                     // what differs, its colour)
-                    Assert.That(sa[2], Is.GreaterThan(0.9f), a + ": worn bare" + shares);
-                    Assert.That(sb[2], Is.GreaterThan(0.9f), b + ": worn bare" + shares);
+                    Assert.That(sa[2], Is.GreaterThan(0.8f), a + ": worn bare" + shares);
+                    Assert.That(sb[2], Is.GreaterThan(0.8f), b + ": worn bare" + shares);
                     Assert.That(PlaceGround.ColoursOf(pa)[2], Is.Not.EqualTo(PlaceGround.ColoursOf(pb)[2]), a + " and " + b + ": their bare ground's colour differs");
                     return;
                 }

@@ -17,7 +17,9 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The water stands this far (m) below the land it was settled on.</summary>
         public const double Freeboard = 0.6;
         /// <summary>The banks' rise (m per m) from the water's edge, and how far (m) past the edge a carve reaches before it fades back into the land.</summary>
-        public const double BankSlope = 0.35, BankReach = 30;
+        // (12-21, judged in Unity: at 0.35 over 30 m a river settled under a rolling land cut a gorge with pale rock walls where the fade met the land; a gentler bank reaching
+        // 90 m meets the land on its own before the fade, so the river lies in a green valley)
+        public const double BankSlope = 0.22, BankReach = 90;
         /// <summary>The spacing (m) of a river's points.</summary>
         public const double Step = 4;
 
@@ -74,6 +76,26 @@ namespace Hacs.Viewer.Showcase.Places
                 if (Math.Abs(t) > Reach) return double.PositiveInfinity;
                 double lean = Lean(t);
                 return Math.Abs(c - Centre(t)) / Math.Sqrt(1 + lean * lean);
+            }
+
+            /// <summary>
+            /// (12-21, judged in Unity) Keep only the river's run that lies in its land: settled to run only down over 2.6 km of rolling hills, its water fell to the
+            /// whole run's lowest point and cut a gorge tens of metres deep on its high side, the houses' pads left standing on pillars. Trimmed to the stretch about its
+            /// nearest point to the field where the land stands at most <paramref name="deepest"/> m over the water (at least <paramref name="least"/> points), then settled
+            /// again on that stretch alone, its ends rounded by the carve as a stream rising from and sinking into its valley.
+            /// </summary>
+            public void Trim(Func<double, double, double> ground, double deepest, int least)
+            {
+                int n = X.Length, mid = n / 2;
+                double Depth(int i) => ground(X[i], Z[i]) - Level[i];
+                int a = mid, b = mid;
+                while (a > 0 && Depth(a - 1) <= deepest) a--;
+                while (b < n - 1 && Depth(b + 1) <= deepest) b++;
+                while (b - a + 1 < Math.Min(least, n)) { if (a > 0) a--; if (b < n - 1) b++; }
+                if (a == 0 && b == n - 1) return;
+                double[] Slice(double[] v) { var o = new double[b - a + 1]; Array.Copy(v, a, o, 0, o.Length); return o; }
+                X = Slice(X); Z = Slice(Z); Level = Slice(Level);
+                Settle(ground);
             }
 
             /// <summary>
@@ -193,7 +215,7 @@ namespace Hacs.Viewer.Showcase.Places
                         int k = j * n + i;
                         double level = river.Level[s] + (river.Level[s + 1] - river.Level[s]) * t;
                         double cut = Math.Min(heights[k], Profile(r, river.Half, river.Depth, level));
-                        double w = 1 - PlaceLandscape.Smooth((r - reach * 0.6) / (reach * 0.4));
+                        double w = 1 - PlaceLandscape.Smooth((r - reach * 0.75) / (reach * 0.25));
                         double h = heights[k] + (cut - heights[k]) * w;
                         if (!best.TryGetValue(k, out double had) || h < had) best[k] = h;
                     }

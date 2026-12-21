@@ -108,7 +108,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "carrhae": MudVillage(110, true); Beehives(40, 10); Baggage(64, true); Trunks(10); break;
                 case "plain": Trunks(8); Farmyard(); LoneTree(-52f, _hz + 75f, 1f); LoneTree(80f, _hz + 130f, 0.8f); break;
                 // (the landscape layer's buildings on: the web's own Lingnan row and hill forts (PlaceLandscape.PlannedSites) in place of the stand-in village)
-                case "pearlRiver": if (!Builds) Village("jiangnan", 30, 6, false, far: true); Paddies(); break;
+                case "pearlRiver": if (!Builds) Village("jiangnan", 30, 6, false, far: true); if (!PlaceLandscape.SeaGivesWay(Key)) Paddies(); break;
                 case "lastgate": CastleGate(); break;
                 case "stage": Yard(); break;
                 case "dunnottar": Dunnottar(); break;
@@ -176,7 +176,7 @@ namespace Hacs.Viewer.Showcase.Places
         private void Sea()
         {
             PlaceDress d = PlaceDress.For(Key);
-            if (d.SeaSide == 0 || Key == "port" || Key == "jiangnan" || Key == "canaltown") return;
+            if (d.SeaSide == 0 || Key == "port" || Key == "jiangnan" || Key == "canaltown" || PlaceLandscape.SeaGivesWay(Key)) return;
             float shore = _hz + (float)PlaceDress.Keep + (float)d.SeaFrom;
             float width = d.SeaWidth > 0 ? (float)d.SeaWidth + 6f : 3000f;
             Kit.Begin("water", low: true, cast: false);

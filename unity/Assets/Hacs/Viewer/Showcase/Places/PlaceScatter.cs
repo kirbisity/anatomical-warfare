@@ -39,6 +39,9 @@ namespace Hacs.Viewer.Showcase.Places
             public double From = 8, NearReach = 25, Reach = 1800;
             public int MaxTrees = 9000, MaxRocks = 2500;
             public double TreeSlope = 0.9, RockSlope = 0.35;
+            /// <summary>(12-21, judged in Unity) a wood starts this many metres past the locked area, full by <see cref="WoodFull"/> m: the chase camera sees the fight against
+            /// open ground and a wood's edge beyond it, not through trunks; lone trees nearer are a third as many.</summary>
+            public double WoodFrom = 40, WoodFull = 90;
             /// <summary>The bands: out to each distance (m from the middle), the cell (m) one draw covers.</summary>
             public double[] BandTo = { 300, 800, 1800 }, BandCell = { 6, 10, 18 };
         }
@@ -96,7 +99,8 @@ namespace Hacs.Viewer.Showcase.Places
                         {
                             double wood = 0.5 + 0.5 * PlaceRelief.Noise(x / r.WoodScale + 17.3, z / r.WoodScale - 4.1, seed + 31) * 1.2 + 0.15 * PlaceRelief.Noise(x / (r.WoodScale * 0.3), z / (r.WoodScale * 0.3), seed + 37);
                             bool inWood = wood > 1 - r.Woods;
-                            double expected = (inWood ? r.WoodDensity : r.LoneDensity) * area * Math.Min(1, Math.Max(0, (rules.TreeSlope - slope) / 0.3));
+                            double off = plan.OutOfLock(x, z), open = Math.Min(1, Math.Max(0, (off - rules.WoodFrom) / (rules.WoodFull - rules.WoodFrom)));
+                            double expected = (inWood ? r.WoodDensity * open : r.LoneDensity * (0.33 + 0.67 * open)) * area * Math.Min(1, Math.Max(0, (rules.TreeSlope - slope) / 0.3));
                             int count = (int)Math.Floor(expected) + (Unit(gx, gz, seed, band * 10 + 3) < expected - Math.Floor(expected) ? 1 : 0);
                             for (int k = 0; k < count; k++)
                             {

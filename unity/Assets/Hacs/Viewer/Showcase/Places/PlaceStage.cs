@@ -123,7 +123,7 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.Plants = new PlacePlants(key, null, null, null, halfX, halfZ, at => drawn.SampleHeight(at) + drawn.GetPosition().y, share * 0.4f,
                     PlaceGround.DressedLand(key, stage.Family), bare == null ? (Func<double, double, double>)null : (x, z) => 1 - 0.85 * bare(x, -z));
             }
-            if (live && drawn != null && PlaceBlades.Enabled && !dress.Indoor)
+            if (live && drawn != null && PlaceBlades.For(key) && !dress.Indoor)
             {
                 // (terrain design S1: the page's sward grown on the graphics card to about 40 m, over the near map's sward; the tufts above stay as accents)
                 stage.Blades = PlaceBlades.Stand(key, drawn, LandPlaces.Find(key) ?? PlaceGround.DressedLand(key, stage.Family), PlacePlants.PlantedOf(key), stage.Land?.Map,
@@ -172,7 +172,7 @@ namespace Hacs.Viewer.Showcase.Places
             Func<double, double, double> shaped = Landscape != null ? Landscape.Shaped : ground;
             Heights = PlaceRelief.Heights(shaped, halfX, halfZ, EnvLie.Margin, recipe);
             // (lane 4: the sea or the canal carved into the land past the floor (PlaceDress.Carve never touches the floor and its margin))
-            if (dress.SeaSide != 0) Carve(Heights, Near, dress, halfX, halfZ, 0);
+            if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(Heights, Near, dress, halfX, halfZ, 0);
             if (Landscape != null)
             {
                 // (the landscape's rivers, ponds, paddies and building pads, outside the kept rectangle; the seam laid again so the far Terrain meets the near one)
@@ -181,7 +181,7 @@ namespace Hacs.Viewer.Showcase.Places
             }
             FarHeights = PlaceRelief.FarHeights(shaped, Heights, recipe);
             Far = PlaceRelief.FarFor(Near);
-            if (dress.SeaSide != 0) Carve(FarHeights, Far, dress, halfX, halfZ, Near.Half);
+            if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(FarHeights, Far, dress, halfX, halfZ, Near.Half);
             Landscape?.Apply(FarHeights, Far, Near.Half);
             int nearSplat = Near.Samples, farSplat = (Far.Samples - 1) / 2 + 1;
             _layers = PlaceGround.Layers(Family, land, PlaceGround.RolesFor(Key, Family));

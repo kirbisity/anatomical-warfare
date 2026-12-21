@@ -51,10 +51,37 @@ namespace Hacs.Viewer.Showcase.Places
         {
             if (_argsRead) return;
             _argsRead = true;
+            Defaults();
             string[] args = global::Hacs.Prefs.EditorArgs.Get();
             for (int i = 0; args != null && i + 1 < args.Length; i++)
-                if (args[i] == "-hacsLandscape") PlaceLandscape.Parse(args[i + 1]);
+            {
+                // (-hacsLandscape off: none, the defaults too; else the spec adds to them)
+                if (args[i] == "-hacsLandscape") { if (args[i + 1] == "off") PlaceLandscape.Reset(); else PlaceLandscape.Parse(args[i + 1]); }
+                // (-hacsBlades on|off|<density 0..1>: the indirect blades for a proof or a bench)
+                if (args[i] == "-hacsBlades")
+                {
+                    string v = args[i + 1];
+                    if (v == "off") { PlaceBlades.Enabled = false; PlaceBlades.Off = true; }
+                    else
+                    {
+                        PlaceBlades.Enabled = true;
+                        if (float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float d)) PlaceBlades.DensityScale = d;
+                    }
+                }
+            }
         }
+
+        /// <summary>
+        /// (12-21) The places whose landscape was judged in Unity and kept on: the meadow, Canton and Sanyuanli's pearlRiver, and the field (Pavia, the custom battles'
+        /// open field), each with every piece; Tumu's steppe (mobei) with its relief, dry wash, scrub and stones. Every other place stays as it was until judged.
+        /// </summary>
+        public static void Defaults()
+        {
+            foreach (string key in DefaultPlaces) PlaceLandscape.Turn(key, PlaceLandscape.Piece.All);
+        }
+
+        /// <summary>The places <see cref="Defaults"/> turns on.</summary>
+        public static readonly string[] DefaultPlaces = { "meadow", "pearlRiver", "field", "mobei" };
 
         /// <summary>The height of the land as laid at Unity (x, z): the near Terrain inside its square, else the far one.</summary>
         public static Func<double, double, double> HeightOn(Terrain near, Terrain far) => (x, z) =>
@@ -107,11 +134,11 @@ namespace Hacs.Viewer.Showcase.Places
         {
             foreach (PlaceWater.River r in Plan.Rivers)
             {
-                if (r.Kind == PlaceWater.Kind.Flowing || r.Kind == PlaceWater.Kind.Frozen) Sheet("river", PlaceWater.Surface(r), r.Kind == PlaceWater.Kind.Frozen ? "ice" : "canal");
+                if (r.Kind == PlaceWater.Kind.Flowing || r.Kind == PlaceWater.Kind.Frozen) Sheet("river", PlaceWater.Surface(r), r.Kind == PlaceWater.Kind.Frozen ? "ice" : "stream");
                 Spline(r);
             }
-            foreach (PlaceWater.Pond p in Plan.Ponds) Sheet("pond", PlaceWater.Surface(p), "canal");
-            if (Plan.Paddies.Count > 0) Sheet("paddies", PlaceWater.Surface(Plan.Paddies), "paddy");
+            foreach (PlaceWater.Pond p in Plan.Ponds) Sheet("pond", PlaceWater.Surface(p), "stream");
+            if (Plan.Paddies.Count > 0) Sheet("paddies", PlaceWater.Surface(Plan.Paddies), "rice");
         }
 
         // (one water surface: the pure mesh as a Unity one, on the kit's water material (URP Lit, smooth, the sky's reflection))
@@ -133,6 +160,7 @@ namespace Hacs.Viewer.Showcase.Places
             mesh.uv = uv;
             mesh.triangles = water.Triangles.ToArray();
             mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
             _owned.Add(mesh);
             var go = new GameObject("Landscape " + name) { hideFlags = HideFlags.DontSave };
             go.transform.SetParent(_root.transform, false);
@@ -184,6 +212,9 @@ namespace Hacs.Viewer.Showcase.Places
                     go.name = kinds[k].ToString();
                     go.hideFlags = HideFlags.HideAndDontSave;
                     UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
+                    // (12-21: a holder with a LODGroup is a mesh tree to the Terrain: no "must use Nature/Soft Occlusion" warning, no billboard shader asked for)
+                    var lods = go.AddComponent<LODGroup>();
+                    lods.SetLODs(new[] { new LOD(0.01f, new Renderer[] { go.GetComponent<Renderer>() }) });
                     go.transform.SetParent(_holders.transform, false);
                     held = go.transform;
                 }
@@ -221,6 +252,7 @@ namespace Hacs.Viewer.Showcase.Places
                 }
                 catch (Exception e) { Debug.LogWarning("[places] the landscape's trees were not written into " + terrain.name + "'s store: " + e.Message); }
                 terrain.drawTreesAndFoliage = false;
+                terrain.treeDistance = 0f; terrain.treeBillboardDistance = 0f;
             }
         }
 
@@ -311,12 +343,12 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>
         /// The models a thing stands as at <paramref name="far"/> m from the middle (ShowcaseForest's manifests: "id", "id@_far", "~n" one needle card in n kept), and the
-        /// source kind whose colours it takes (PlantTables.KindNames). No broadleaf model is in the project: a broadleaf stands as a pine or fir in its own leaf colours,
-        /// as PlacePlants stands one (a download to ask the owner for).
+        /// source kind whose colours it takes (PlantTables.KindNames). A broadleaf stands as Poly Haven's island tree (its leaf cards cut by alpha) in its kind's leaf colours.
         /// </summary>
         private string Specs(PlaceScatter.Kind kind, float far, int pick, out int source)
         {
-            string lighter = far <= FarTo ? "" : far <= MidTo ? "~6" : far <= LightTo ? "~24" : "~32";
+            // (12-21, measured at 500 men: 64M triangles cost 4 ms; the mid and far bands thinned harder)
+            string lighter = far <= FarTo ? "" : far <= MidTo ? "~10" : far <= LightTo ? "~32" : "~48";
             string young = far <= FarTo ? "~2" : far <= MidTo ? "~12" : "~32";
             bool whole = far <= WholeTo;
             // (the place's broadleaf: Canton's camphor, else the source's broadleaf)
@@ -325,7 +357,8 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 case PlaceScatter.Kind.Pine: source = 1; return whole ? "pine_tree_01" : "pine_tree_01@_far" + lighter;
                 case PlaceScatter.Kind.Fir: source = 1; return whole ? "fir_tree_01" : "fir_tree_01@_far" + lighter;
-                case PlaceScatter.Kind.Broad: source = broad; return whole ? "pine_tree_01|fir_tree_01" : "pine_tree_01@_far" + lighter + "|fir_tree_01@_far" + lighter;
+                // (12-21: Poly Haven's island tree (CC0), the owner's yes: the broadleaf, Canton's camphor and banyan; its far self (27 thousand triangles) near, thinned farther)
+                case PlaceScatter.Kind.Broad: source = broad; return whole ? "island_tree_01" : "island_tree_01@_far" + (far <= FarTo ? "" : far <= MidTo ? "~4" : far <= LightTo ? "~12" : "~16");
                 case PlaceScatter.Kind.Young: source = 1; return "pine_sapling_medium@_far" + young + "|fir_sapling_medium@_far" + young;
                 case PlaceScatter.Kind.Shrub: source = 2; return far <= LightTo ? "shrub_02" : null;
                 case PlaceScatter.Kind.Dead: source = 0; return far <= FarTo ? "dead_tree_trunk" : null;

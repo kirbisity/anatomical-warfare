@@ -17,8 +17,9 @@ struct PlaceBlade
 };
 
 RWStructuredBuffer<PlaceBlade> _Blades;
-// The draw's arguments (GraphicsBuffer.IndirectDrawIndexedArgs): index count, instance count (byte 4), start index, base vertex, start instance.
-RWByteAddressBuffer _Args;
+// The draw's arguments (GraphicsBuffer.IndirectDrawIndexedArgs): index count, instance count ([1]), start index, base vertex, start instance.
+// (12-21: a structured uint buffer: an indirect-arguments buffer cannot also be Raw on D3D11 ("Ignoring Raw"), so the byte-address view bound nothing and no blade grew)
+RWStructuredBuffer<uint> _Args;
 uint _Capacity;
 
 // xyz: the camera (Unity's world; y its height above the ground under it); w: the density scale (0..1).
@@ -88,7 +89,7 @@ bool Seen(float3 centre, float radius)
 [numthreads(1, 1, 1)]
 void Reset(uint3 id : SV_DispatchThreadID)
 {
-    _Args.Store(4, 0u);
+    _Args[1] = 0u;
 }
 
 [numthreads(64, 1, 1)]
@@ -116,7 +117,7 @@ void Grow(uint3 group : SV_GroupID, uint thread : SV_GroupIndex)
         float y = GroundAt(xz);
         if (!Seen(float3(xz.x, y + 0.5 * tallest, xz.y), tallest)) continue;
         uint at;
-        _Args.InterlockedAdd(4, 1u, at);
+        InterlockedAdd(_Args[1], 1u, at);
         if (at >= _Capacity) continue;
         PlaceBlade b;
         b.at = float3(xz.x, y, xz.y);
@@ -133,5 +134,5 @@ void Grow(uint3 group : SV_GroupID, uint thread : SV_GroupIndex)
 [numthreads(1, 1, 1)]
 void Clamp(uint3 id : SV_DispatchThreadID)
 {
-    _Args.Store(4, min(_Args.Load(4), _Capacity));
+    _Args[1] = min(_Args[1], _Capacity);
 }

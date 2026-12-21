@@ -435,7 +435,9 @@ namespace Hacs.Viewer.Showcase
             string key = arena != null ? ShowcaseLooks.PlaceOf(v.Source) : null;
             // (the open fields the viewer draws in the web's own look, the field and Sarhu, are stood too once the dressing is on: Terrain, scanned layers, the wood's plants)
             // (off for now: the stage's grass reads paler than the viewer's own field, the most-seen place; on when the stage's grass and ground grade match it)
-            bool restaged = RestageDrawn && (key == PlaceSpec.Field || key == PlaceSpec.Sarhu);
+            // (12-21: or where the place's landscape layer is switched on (PlaceLandscape: hills, water, trees, buildings round the field): the viewer's own field has none)
+            Places.PlaceLandscapeStage.ReadArgs();
+            bool restaged = (RestageDrawn || (key != null && Places.PlaceLandscape.For(key) != Places.PlaceLandscape.Piece.None)) && (key == PlaceSpec.Field || key == PlaceSpec.Sarhu);
             bool want = StagePlaces && key != null && (!PlaceSpec.Drawn(key) || (restaged && Places.PlaceDress.Enabled)) && key != PlaceSpec.Colosseum && Places.PlaceLevels.Arena(key) != null;
             string made = want ? key + "|" + arena.HalfX + "|" + arena.HalfZ + "|" + Places.PlaceLookApplier.Tier + "|" + Places.PlaceDress.Enabled : "";
             if (made == _stageMade && (_stage != null) == want) { HideFloor(v, want); return; }
@@ -2661,10 +2663,11 @@ namespace Hacs.Viewer.Showcase
         public ICameraWorld CameraWorld()
         {
             var worlds = new System.Collections.Generic.List<ICameraWorld>();
-            if (_forest != null && _forest.Posts.Count > 0)
+            System.Collections.Generic.List<double[]> posts = ScenePosts();
+            if (posts.Count > 0)
             {
                 var grid = new OccluderGrid();
-                foreach (double[] p in _forest.Posts) grid.AddPost(p[0], p[1], p[2], p[3], p[4]);
+                foreach (double[] p in posts) grid.AddPost(p[0], p[1], p[2], p[3], p[4]);
                 worlds.Add(grid);
             }
             if (_colosseum != null)
@@ -2673,6 +2676,15 @@ namespace Hacs.Viewer.Showcase
                 worlds.Add(new RoomWorld((x, z, y) => (x / rx) * (x / rx) + (z / rz) * (z / rz) < 1));
             }
             return worlds.Count == 0 ? null : new JoinedWorld(worlds.ToArray());
+        }
+
+        /// <summary>The trunks the camera's arm and the sound keep to: the wood's, and a stood place's landscape trees near the field (PlaceStage.Posts). JS axes.</summary>
+        private System.Collections.Generic.List<double[]> ScenePosts()
+        {
+            var posts = new System.Collections.Generic.List<double[]>();
+            if (_forest != null) posts.AddRange(_forest.Posts);
+            if (_stage != null) posts.AddRange(_stage.Posts);
+            return posts;
         }
 
         private GameObject _soundSolids;
@@ -2685,12 +2697,13 @@ namespace Hacs.Viewer.Showcase
         {
             if (_soundSolids != null) Destroy(_soundSolids);
             _soundSolids = null;
-            if (_forest == null || _forest.Posts.Count == 0) { SteamAudioScene.Clear(); return; }
+            System.Collections.Generic.List<double[]> posts = ScenePosts();
+            if (posts.Count == 0) { SteamAudioScene.Clear(); return; }
             // (slice V2: the same trunks, and the camps' fence, curtains and banners, as Steam Audio's geometry)
-            SteamAudioScene.Mark(_forest.Posts, _camps);
+            SteamAudioScene.Mark(posts, _camps);
             _soundSolids = new GameObject("HACS sound solids");
             _soundSolids.transform.SetParent(transform, false);
-            foreach (double[] p in _forest.Posts)
+            foreach (double[] p in posts)
             {
                 var trunk = _soundSolids.AddComponent<CapsuleCollider>();
                 float low = (float)p[3], high = (float)p[4];

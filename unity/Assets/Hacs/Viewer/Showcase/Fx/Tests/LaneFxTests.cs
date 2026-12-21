@@ -175,7 +175,8 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             Assert.AreEqual(1f, Places.PlaceGround.FillColourKept("field", Places.PlaceFamilies.Field, walled));
             Assert.AreEqual(1f, Places.PlaceGround.FillColourKept("meadow", Places.PlaceFamilies.Field, walled));
             Assert.AreEqual(1f, Places.PlaceGround.FillColourKept("sengoku", Places.PlaceFamilies.Mist, walled));
-            Assert.AreEqual(0.5f, Places.PlaceGround.FillColourKept("mobei", Places.PlaceFamilies.Field, walled), 1e-4f, "Tumu: 0.3 of grass against the field's 0.6");
+            // (12-21: mobei's ground the land's own (PlaceDress), its blades and straw share the default: 0.45 kept)
+            Assert.AreEqual(0.45f, Places.PlaceGround.FillColourKept("mobei", Places.PlaceFamilies.Field, walled), 1e-4f, "Tumu: its thin grass against the field's");
             Assert.AreEqual(walled, Places.PlaceGround.FillColourKept("sarhu", Places.PlaceFamilies.Field, walled), 1e-4f);
             Assert.AreEqual(1f, Places.PlaceGround.FillColourKept("carrhae", Places.PlaceFamilies.Dust, walled), "the Colosseum has no land");
             Assert.AreEqual(1f, Places.PlaceGround.FillColourKept("ring", Places.PlaceFamilies.Field, walled), "no land of its own");

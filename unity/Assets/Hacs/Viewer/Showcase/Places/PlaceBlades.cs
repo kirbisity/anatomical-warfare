@@ -20,6 +20,12 @@ namespace Hacs.Viewer.Showcase.Places
     {
         /// <summary>Stand the indirect blades on a stood place. Off until proven in Unity (the design's gate: 60 fps at 500 men on the laptop).</summary>
         public static bool Enabled = false;
+        /// <summary>(12-21) Off everywhere, the defaults too (-hacsBlades off).</summary>
+        public static bool Off = false;
+        /// <summary>(12-21) The places the blades were judged at and measured (500 men, 60 fps held) and stand by default: the meadow, Canton's and Sanyuanli's pearlRiver, the field.</summary>
+        public static readonly System.Collections.Generic.HashSet<string> Defaults = new System.Collections.Generic.HashSet<string> { "meadow", "pearlRiver", "field" };
+        /// <summary>Whether the blades stand at <paramref name="key"/>.</summary>
+        public static bool For(string key) => !Off && (Enabled || (key != null && Defaults.Contains(key)));
         /// <summary>The share of the blades grown, 0..1, at runtime (lowered if a big battle drops under 60 fps: the owner's yes, 12-21).</summary>
         public static float DensityScale = 1f;
         /// <summary>Blades a square metre where all grow: the page's finest sward's.</summary>
@@ -56,7 +62,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static PlaceBlades Stand(string key, UnityEngine.Terrain near, LandPlace land, PlantPlace planted, NearMapData map, PlaceCaps caps)
         {
-            if (!Enabled || near == null || near.terrainData == null || land == null) return null;
+            if (!For(key) || near == null || near.terrainData == null || land == null) return null;
             var compute = Resources.Load<ComputeShader>("PlaceBlades");
             Shader shader = Shader.Find("Hacs/Places/Blades");
             if (!SystemInfo.supportsComputeShaders || !SystemInfo.supportsIndirectArgumentsBuffer || compute == null || shader == null || !shader.isSupported
@@ -112,7 +118,7 @@ namespace Hacs.Viewer.Showcase.Places
             _blade = PlantField.BladeMesh(PlantTables.GrassLayers[0].Segments);
             _blade.hideFlags = HideFlags.DontSave;
             _blades = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Capacity, 32);
-            _args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.Raw, 5, sizeof(uint));
+            _args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 5, sizeof(uint));
             _args.SetData(new uint[] { _blade.GetIndexCount(0), 0, _blade.GetIndexStart(0), _blade.GetBaseVertex(0), 0 });
 
             _material = new Material(shader) { name = "PlaceBlades " + key, hideFlags = HideFlags.DontSave };
@@ -179,7 +185,17 @@ namespace Hacs.Viewer.Showcase.Places
                 layer = 0,
             };
             Graphics.RenderMeshIndirect(rp, _blade, _args, 1, 0);
+            // (12-21: the count grown, read back now and then for the log: the proof's word that the blades stand, and how near the capacity they come)
+            if (++_draws % 600 == 120)
+                UnityEngine.Rendering.AsyncGPUReadback.Request(_args, r =>
+                {
+                    if (r.hasError) return;
+                    var a = r.GetData<uint>();
+                    Debug.Log("[places] blades drawn: " + a[1] + " of " + Capacity + " (index count " + a[0] + "; the eye " + above.ToString("0.0") + " m over the ground, scale " + scale.ToString("0.00") + ")");
+                });
         }
+
+        private int _draws;
 
         public void Dispose()
         {

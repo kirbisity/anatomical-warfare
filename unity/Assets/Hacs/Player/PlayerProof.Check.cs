@@ -95,6 +95,7 @@ namespace Hacs.Player
             yield return new WaitForSecondsRealtime(3f);
             yield return Shot(_walkPath + "-02-" + weather + "-early");
             yield return new WaitForSecondsRealtime(6f);
+            yield return WideViews(_walkPath + "-02-" + weather);
         }
 
         /// <summary>The eye and aim of <see cref="FixedView"/> (m, Unity's axes): high off the field's corner, looking over its middle to the far side and the sky.</summary>
@@ -104,13 +105,27 @@ namespace Hacs.Player
         /// A still of the place from one fixed view as the battle opens (the camera held, <see cref="ShowcaseDirector.Holding"/>), the same shot in every build and run:
         /// the auto camera's stills follow the fight, so two runs' stills differ by where it looked. Its mean brightness is logged.
         /// </summary>
-        private IEnumerator FixedView(string name)
+        /// <summary>(12-21, -hacsWide) the landscape round the field from high up: behind one end, and across from the far corner.</summary>
+        private static readonly Vector3[] WideEyes = { new Vector3(-150f, 60f, -190f), new Vector3(190f, 75f, 150f) }, WideAims = { new Vector3(0f, 0f, 60f), new Vector3(-20f, 0f, -20f) };
+
+        private static bool Wide() => System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? new string[0], "-hacsWide") >= 0;
+
+        // (the wide stills, where -hacsWide asks for them)
+        private IEnumerator WideViews(string prefix)
+        {
+            if (!Wide()) yield break;
+            for (int i = 0; i < WideEyes.Length; i++) yield return FixedView(prefix + "-wide" + (i + 1), WideEyes[i], WideAims[i], 55f);
+        }
+
+        private IEnumerator FixedView(string name) => FixedView(name, FixedEye, FixedAim, 50f);
+
+        private IEnumerator FixedView(string name, Vector3 eye, Vector3 aim, float fov)
         {
             ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
             if (director == null) { Note("no director: no fixed view"); yield break; }
-            director.HoldEye = FixedEye;
-            director.HoldAim = FixedAim;
-            director.HoldFov = 50f;
+            director.HoldEye = eye;
+            director.HoldAim = aim;
+            director.HoldFov = fov;
             director.HoldFirst = true;
             director.Holding = true;
             try
