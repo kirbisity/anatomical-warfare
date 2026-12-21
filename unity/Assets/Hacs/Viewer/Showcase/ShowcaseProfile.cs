@@ -78,6 +78,10 @@ namespace Hacs.Viewer.Showcase
         /// (post.js: the meter closes for a sky over the land's light), where the director's, keyed to the land, burnt Canton's cumulus deck to a cream haze at 1;
         /// 0.5 draws it the page's grey (sky luminance 0.45 against the page's 0.45 at Canton's fixed shot).</summary>
         public float DomeGain = 0.5f;
+        /// <summary>(12-21) Where the fill is balanced: the page's own light probe at the place, its shape and colour (ShowcaseDirector.PageFill); off: the director's take scaled.</summary>
+        public bool PageFill = true;
+        /// <summary>Added to the grade's saturation where the fill is balanced to the page's sky (ShowcaseDirector.ApplyGrade): the page's chroma under the kept look's steeper curve.</summary>
+        public float BalancedSaturation = -16f;
         /// <summary>Added to the look's saturation and contrast (the grade's).</summary>
         public float Saturation = -8f, Contrast = 6f;
         /// <summary>The tone curve: URP's Neutral (true; the page has none, and ACES in the project's gamma space crushed the shade) or ACES.</summary>
@@ -170,6 +174,8 @@ namespace Hacs.Viewer.Showcase
                     case "balance": Balance = v > 0.5f; break;
                     case "pagesun": PageSun = v > 0.5f; break;
                     case "domegain": DomeGain = v; break;
+                    case "pagefill": PageFill = v > 0.5f; break;
+                    case "balancedsaturation": BalancedSaturation = v; break;
                     case "saturation": Saturation = v; break;
                     case "contrast": Contrast = v; break;
                     case "neutraltone": NeutralTone = v > 0.5f; break;

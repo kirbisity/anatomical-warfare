@@ -1222,7 +1222,7 @@ namespace Hacs.Viewer.Showcase
                 // meter keys to, went 1.4 stops darker balanced)
                 var resolved = Places.PlaceLookApplier.Resolve(Shown);
                 var data = resolved != null && resolved.Brought ? resolved.Data : null;
-                _sunOverSky = 0; _pageDirect = 0; _pageSunTint = Color.black;
+                _sunOverSky = 0; _pageDirect = 0; _pageSunTint = Color.black; _pageFillHave = false;
                 if (data?.Day != null && data.Weather != null && !data.Night)
                 {
                     var air = Hacs.Viewer.Env.EnvAir.State(data.Day, data.Weather);
@@ -1233,9 +1233,41 @@ namespace Hacs.Viewer.Showcase
                     double peak = Math.Max(c[0], Math.Max(c[1], Math.Max(c[2], 1e-6)));
                     _pageSunTint = new Color((float)(c[0] / peak), (float)(c[1] / peak), (float)(c[2] / peak), 1f);
                     _pageHorizon = new Color((float)air.Horizon[0], (float)air.Horizon[1], (float)air.Horizon[2], 1f);
+                    _pageFill = PageFill(air, data.Day.MeterSky ?? 1);
+                    _pageFillHave = true;
                 }
                 return _sunOverSky;
             }
+        }
+
+        private SphericalHarmonicsL2 _pageFill;
+        private bool _pageFillHave;
+
+        /// <summary>
+        /// (12-21) The page's own light probe at the place (env/index.js: probeLiteProject of envSkyAt, its intensity the place's meter share), in Unity's harmonics
+        /// and axes, in the page's units: the sky to the horizon and the land's bounce under it (air.bounce times 1.6), as the page's men and land take it. Its colour
+        /// is the page's sky's: the director's take, desaturated grey for a bare ground (AmbientColourKept), under the page's warm sun drew Tumu's grey steppe sepia
+        /// (ground saturation 0.52 against the page's 0.18), where the page's blue sky fill holds it neutral. <see cref="Balanced"/> keeps its amount from above.
+        /// </summary>
+        private static SphericalHarmonicsL2 PageFill(Hacs.Viewer.Env.EnvAirState air, double meter)
+        {
+            var sh = new SphericalHarmonicsL2();
+            const int rows = 16, columns = 32;
+            var rgb = new double[3];
+            for (int i = 0; i < rows; i++)
+            {
+                double th = (i + 0.5) / rows * Math.PI, solid = Math.Sin(th) * (Math.PI / rows) * (2 * Math.PI / columns);
+                for (int j = 0; j < columns; j++)
+                {
+                    double ph = (j + 0.5) / columns * 2 * Math.PI;
+                    double x = Math.Sin(th) * Math.Cos(ph), y = Math.Cos(th), z = Math.Sin(th) * Math.Sin(ph);
+                    // (Unity's z is the page's -z)
+                    Hacs.Viewer.Env.EnvAir.SkyAt(air, x, y, -z, rgb);
+                    // (as the director's own take (ReadProbe): a direction's radiance times its solid angle over pi, so the harmonics read irradiance over pi)
+                    sh.AddDirectionalLight(new Vector3((float)x, (float)y, (float)z), new Color((float)rgb[0], (float)rgb[1], (float)rgb[2], 1f), (float)(solid * meter / Math.PI));
+                }
+            }
+            return sh;
         }
 
         /// <summary>
@@ -1255,6 +1287,15 @@ namespace Hacs.Viewer.Showcase
             // (12-21: in the root's own units: the root's light (PlaceFamily.RootLight) was metered off the probe before AmbientFill, so the balanced fill is too; metered
             // as drawn (times AmbientFill) every balanced battle was keyed about a stop under its root, the men's lit sides as dark as their root's shade)
             keyUp = (float)(direct / ratio / Mathf.Max(1f, Profile.AmbientFill));
+            // (the page's own probe where the profile takes it (PageFill): its shape and colour the page's, held to the balanced fill from above as the director's take
+            // is. Unity's harmonics of a directional light read about twice the page's for the same light (SphericalHarmonicsL2.AddDirectionalLight's normalisation),
+            // so put in the director's light literally (its sun on the level over the page's) the page's probe filled every shade 1.85 times over)
+            if (Profile.PageFill && _pageFillHave)
+            {
+                _pageFill.Evaluate(new[] { Vector3.up }, up);
+                float own = Luma(up[0]);
+                if (own > 1e-6f) return _pageFill * (float)(direct / ratio / Profile.AmbientFill / own);
+            }
             return sh * (float)(direct / ratio / fill);
         }
 
@@ -1455,6 +1496,10 @@ namespace Hacs.Viewer.Showcase
             Places.PlaceLookApplier.Grade(_look, Shown, ref exposure, ref contrast, ref saturation, ref filter);
             _exposureBase = exposure + Profile.Exposure;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key);
+            // (12-21: and where the fill is balanced to the page's sky (SunOverSky) the page's colour: the kept look's contrast (30, in the log) and ACES spread each
+            // channel's distance from the grey about twice as far as the page's own curve (post.js: a contrast of 1.28), so the page's grey steppe at Tumu drew ochre
+            // (saturation 0.31 against the page's 0.17) and Canton's grass and Sanyuanli's a richer green than the page's (0.82 and 0.74 against 0.75 and 0.52))
+            if (SunOverSky > 0) saturation += Profile.BalancedSaturation;
             _switchAdjust.saturation.Override(Mathf.Clamp(saturation + Profile.Saturation, -100f, 100f));
             _switchAdjust.contrast.Override(Mathf.Clamp(contrast + Profile.Contrast, -100f, 100f));
             _switchAdjust.colorFilter.Override(filter);
