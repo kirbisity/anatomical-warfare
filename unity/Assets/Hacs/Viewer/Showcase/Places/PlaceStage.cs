@@ -38,6 +38,12 @@ namespace Hacs.Viewer.Showcase.Places
         public PlaceDressing Dressing { get; private set; }
         /// <summary>The indirect blades (PlaceBlades, terrain design S1), or null: off until proven in Unity (PlaceBlades.Enabled).</summary>
         public PlaceBlades Blades { get; private set; }
+        /// <summary>The landscape layer's plan (PlaceLandscape: relief, water, trees and rocks, buildings beyond the floor), or null where no piece is on for the place.</summary>
+        public PlaceLandscape.Plan Landscape { get; private set; }
+        /// <summary>The landscape layer stood (its water's surfaces, its trees and rocks), or null.</summary>
+        public PlaceLandscapeStage Scenery { get; private set; }
+        /// <summary>The landscape's trunks near the field for the camera arm and the sound (ShowcaseForest.Posts' form), empty without its trees.</summary>
+        public System.Collections.Generic.List<double[]> Posts => Scenery?.Posts ?? new System.Collections.Generic.List<double[]>();
         private TerrainData _data, _farData;
         private Material _material;
         private TerrainLayer[] _layers = Array.Empty<TerrainLayer>();
@@ -90,6 +96,11 @@ namespace Hacs.Viewer.Showcase.Places
                 ground = (x, z) => height.At(x, -z);
             }
             stage.Family = PlaceLookApplier.Resolve(key).Family;
+            // (the landscape layer, by the place's switches (PlaceLandscape.On, -hacsLandscape): planned on the ground as given, so its relief is 0 over the floor and the
+            // margin the sim reads; never indoors)
+            PlaceLandscapeStage.ReadArgs();
+            if (PlaceLandscape.For(key) != PlaceLandscape.Piece.None && !PlaceDress.For(key).Indoor)
+                stage.Landscape = PlaceLandscape.Make(key, stage.Family, halfX, halfZ, ground);
             // (a place a person has authored (PARITY D57) is its saved land as painted; the ground is made only for a place without one)
             if (ShowcaseForest.Load?.Invoke(PlaceAuthored.LandPath(key), typeof(PlaceAuthoredLand)) is PlaceAuthoredLand authored && authored.Near != null)
                 stage.StandAuthored(authored, parent);
@@ -120,9 +131,15 @@ namespace Hacs.Viewer.Showcase.Places
             }
             if (live && drawn != null && PlaceDress.Enabled)
             {
-                // (lane 4: the set dressing, on the ground as drawn, outside the floor and its margin)
-                stage.Dressing = new PlaceDressing(key, halfX, halfZ, (x, z) => drawn.SampleHeight(new Vector3(x, 0, z)) + drawn.GetPosition().y);
+                // (lane 4: the set dressing, on the ground as drawn, outside the floor and its margin; the landscape's buildings with it, on their pads, the far Terrain's ground past the near one)
+                Func<double, double, double> laid = PlaceLandscapeStage.HeightOn(drawn, stage.FarTerrain);
+                stage.Dressing = new PlaceDressing(key, halfX, halfZ, (x, z) => (float)laid(x, z), stage.Landscape);
                 stage.Dressing.Stand(parent);
+            }
+            if (live && drawn != null && stage.Landscape != null)
+            {
+                // (the landscape layer: its water's surfaces, its trees and rocks in the Terrains' own store)
+                stage.Scenery = PlaceLandscapeStage.Stand(stage.Landscape, drawn, stage.FarTerrain, parent);
             }
             return stage;
         }
@@ -151,12 +168,21 @@ namespace Hacs.Viewer.Showcase.Places
             // (the grids are the floor's (PlaceRelief.NearFor, FarFor), not fixed: a larger place a larger grid at the same metres a sample, and its splat at the same
             // metres a texel: one a metre near, two samples' worth far)
             Near = PlaceRelief.NearFor(halfX, halfZ, EnvLie.Margin);
-            Heights = PlaceRelief.Heights(ground, halfX, halfZ, EnvLie.Margin, recipe);
+            // (the landscape layer's relief and forts' mounds added to the ground beyond the floor (0 over it and the margin: PlaceLandscape.Plan.Extra))
+            Func<double, double, double> shaped = Landscape != null ? Landscape.Shaped : ground;
+            Heights = PlaceRelief.Heights(shaped, halfX, halfZ, EnvLie.Margin, recipe);
             // (lane 4: the sea or the canal carved into the land past the floor (PlaceDress.Carve never touches the floor and its margin))
             if (dress.SeaSide != 0) Carve(Heights, Near, dress, halfX, halfZ, 0);
-            FarHeights = PlaceRelief.FarHeights(ground, Heights, recipe);
+            if (Landscape != null)
+            {
+                // (the landscape's rivers, ponds, paddies and building pads, outside the kept rectangle; the seam laid again so the far Terrain meets the near one)
+                Landscape.Apply(Heights, Near);
+                PlaceRelief.SeamEdge(Heights);
+            }
+            FarHeights = PlaceRelief.FarHeights(shaped, Heights, recipe);
             Far = PlaceRelief.FarFor(Near);
             if (dress.SeaSide != 0) Carve(FarHeights, Far, dress, halfX, halfZ, Near.Half);
+            Landscape?.Apply(FarHeights, Far, Near.Half);
             int nearSplat = Near.Samples, farSplat = (Far.Samples - 1) / 2 + 1;
             _layers = PlaceGround.Layers(Family, land, PlaceGround.RolesFor(Key, Family));
             PlaceGround.Wetten(_layers, PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0, dress.WetDark);
@@ -264,6 +290,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         public void Dispose()
         {
+            Scenery?.Dispose();
+            Scenery = null;
             Blades?.Dispose();
             Blades = null;
             Dressing?.Dispose();

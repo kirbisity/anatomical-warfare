@@ -123,7 +123,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>Round 13: the triangles by model and whether they cast, for the budget's log.</summary>
         public readonly SortedDictionary<string, long> Cost = new SortedDictionary<string, long>();
 
-        private sealed class Model { public Mesh Mesh; public Material[] Materials; public float Height, Radius; }
+        internal sealed class Model { public Mesh Mesh; public Material[] Materials; public float Height, Radius; }
         private sealed class Batch { public Mesh Mesh; public int Sub; public Material Material; public int Count; public Bounds Bounds; public bool Cast; public MaterialPropertyBlock Block; }
 
         private readonly List<Batch> _batches = new List<Batch>();
@@ -316,7 +316,7 @@ namespace Hacs.Viewer.Showcase.Places
 
         // ---- the materials, dressed as the wood dresses its own, in the source's colours over each map's mean
 
-        private static void Tree(Material m, ForestLook look, Color leaf, Color leaf2, Color bark)
+        internal static void Tree(Material m, ForestLook look, Color leaf, Color leaf2, Color bark)
         {
             if (m.name.Contains("twig"))
             {
@@ -330,7 +330,7 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
-        private static void Leafy(Material m, ForestLook look, Color leaf, Color leaf2)
+        internal static void Leafy(Material m, ForestLook look, Color leaf, Color leaf2)
         {
             m.SetColor("_Tint", Over(m, leaf)); m.SetColor("_Tint2", Over(m, leaf2)); m.SetFloat("_Foliage", 0.45f); m.SetFloat("_Cull", 0f);
             m.SetColor("_Translucency", look.GrassThrough); m.SetVector("_Wind", new Vector4(0.03f, 0.012f, 0.6f, 0)); m.SetFloat("_Rough", look.LeafRough);
@@ -344,7 +344,7 @@ namespace Hacs.Viewer.Showcase.Places
             m.SetColor("_Translucency", look.GrassThrough); m.SetVector("_Wind", new Vector4(look.GrassSway, look.GrassShake, 0.3f, 0)); m.SetFloat("_Rough", look.GrassRough);
         }
 
-        private static void Stone(Material m, Color rock)
+        internal static void Stone(Material m, Color rock)
         {
             Color tint = Over(m, rock);
             m.SetColor("_Tint", tint); m.SetColor("_Tint2", tint);
@@ -364,7 +364,10 @@ namespace Hacs.Viewer.Showcase.Places
 
         // the models of the named assets ("id" every mesh of it, "id:letter" one, "id@suffix" its other manifest; '|' between them), their materials made and dressed
         // (ShowcaseForest's manifests: "mat name diff nor arm", "mesh file.bytes materials")
-        private Model[] Models(Shader shader, string specs, Action<Material> dress)
+        private Model[] Models(Shader shader, string specs, Action<Material> dress) => ModelsOf(shader, specs, dress, _owned);
+
+        /// <summary>The models of <paramref name="specs"/> (as <see cref="Models"/>), their materials made, dressed and added to <paramref name="owned"/> (the landscape's trees share it: PlaceLandscapeStage).</summary>
+        internal static Model[] ModelsOf(Shader shader, string specs, Action<Material> dress, List<UnityEngine.Object> owned)
         {
             var models = new List<Model>();
             foreach (string spec in specs.Split('|'))
@@ -382,7 +385,7 @@ namespace Hacs.Viewer.Showcase.Places
                     if (f.Length >= 5 && f[0] == "mat")
                     {
                         var m = new Material(shader) { name = f[1], hideFlags = HideFlags.DontSave, enableInstancing = true };
-                        _owned.Add(m);
+                        owned.Add(m);
                         if (f[2] != "-" && ShowcaseForest.Load(root + f[2], typeof(Texture)) is Texture diff) m.SetTexture("_BaseMap", diff);
                         if (f[3] != "-" && ShowcaseForest.Load(root + f[3], typeof(Texture)) is Texture nor) m.SetTexture("_NormalMap", nor);
                         if (f[4] != "-" && ShowcaseForest.Load(root + f[4], typeof(Texture)) is Texture arm) m.SetTexture("_ArmMap", arm);

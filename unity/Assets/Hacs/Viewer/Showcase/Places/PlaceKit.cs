@@ -82,6 +82,10 @@ namespace Hacs.Viewer.Showcase.Places
             // (12-20: the hump bridges' granite, a weathered pale grey as the water towns' arched bridges are (aw-reference-images architecture/east-asian-towns-and-palaces
             // chinese-water-town-canal-stone-bridge-dawn-04): in the quays' darker jn-stone, shadowed on their faces, they read as black arches against the bright water)
             ["jn-bridge"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.88f, 0.96f), 2.6f, 0.9f, 0.5f),
+            // (12-21, the landscape layer: Canton's Lingnan village row, grey brick (青砖) under dark grey tile with dark coping on its wok-ear gables (props/pearlriver.js
+            // lingnanHouse: walls of brick, the roof 0x34363a, the coping 0x2e3034); the hill forts' grey brick walls)
+            ["lingnan-brick"] = new Surface("sandstone_blocks_05", new Color(0.52f, 0.54f, 0.56f), 1.4f, 1f, 1.1f),
+            ["lingnan-coping"] = new Surface("Rock030", new Color(0.26f, 0.27f, 0.28f), 1.6f, 0.85f, 1.2f),
             ["rubble"] = new Surface("Rock030", new Color(0.9f, 0.86f, 0.78f), 3f, 1f, 1.2f),
             ["linen"] = new Surface("rough_linen", new Color(0.92f, 0.88f, 0.8f), 1.5f, 1f, 0.6f, true),
             ["redcloth"] = new Surface("rough_linen", new Color(0.7f, 0.18f, 0.14f), 1.5f, 1f, 0.6f, true),
