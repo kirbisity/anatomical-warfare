@@ -233,6 +233,7 @@ namespace Hacs.Viewer.Showcase
         {
             if (!_begun) return;
             _begun = false;
+            Shader.SetGlobalFloat(DomeGainId, 1f);   // (the page's own look draws its dome in its own units)
             if (_probeTarget != null) { if (probe != null && probe.realtimeTexture == _probeTarget) probe.realtimeTexture = null; _probeTarget.Release(); DestroyImmediate(_probeTarget); _probeTarget = null; }
             ShaderLookup.Override = null;
             Shader.SetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook, _hacsLookBefore);
@@ -742,7 +743,13 @@ namespace Hacs.Viewer.Showcase
             sun.shadowBias = 0.02f;
             sun.shadowNormalBias = 0.5f;
             sun.transform.rotation = Quaternion.Euler(l.SunElevation, l.SunAzimuth, 0f);
-            if (l.SunFromAir && OpenAir)
+            // (L0: the cookie is the family's kind, put on where its stand's solids stand: the wood's canopy, the Colosseum's awning; known before the sun is aimed,
+            // the balance (SunOverSky) reads what the sun comes through)
+            Places.PlaceGoboKind cookie = Places.PlaceLookApplier.GoboFor(_look, Shown, _forest != null, _colosseum != null);
+            _sunThrough = cookie == Places.PlaceGoboKind.Canopy ? (float)Places.PlaceLookResolver.CanopyMean(l.GoboLit, l.GoboShade) : 1f;
+            _sunOverSkyOf = null;
+            bool pageSun = Profile.PageSun && SunOverSky > 0;
+            if ((l.SunFromAir || pageSun) && OpenAir)
             {
                 // the open air's own sun (the place's day, EnvRig: uEnvSunDir in the JS's axes), the one the land's near map baked its shade and the trees' shadows for,
                 // so that the cascades' shadows and the map's lie the same way
@@ -750,7 +757,9 @@ namespace Hacs.Viewer.Showcase
                 if (way.y > 0.01f)
                 {
                     var toward = new Vector3(way.x, way.y, -way.z).normalized;
-                    if (l.SunLift != 0f)
+                    // (12-21: and where the sun is the page's (pageSun) it stands where the page's does, the family's sun (PlaceLookResolver.SunFor) and lift not over it:
+                    // Canton's stood at 58 degrees, the men's upright sides lit at cos 58 of it, their red coats a maroon under the page's grey sky)
+                    if (l.SunLift != 0f && !pageSun)
                     {
                         float rise = Mathf.Clamp(Mathf.Asin(toward.y) * Mathf.Rad2Deg + l.SunLift, 2f, 85f) * Mathf.Deg2Rad;
                         var flat = new Vector3(toward.x, 0, toward.z).normalized;
@@ -760,8 +769,6 @@ namespace Hacs.Viewer.Showcase
                 }
             }
             _gobo ??= new ShowcaseGobo();
-            // (L0: the cookie is the family's kind, put on where its stand's solids stand: the wood's canopy, the Colosseum's awning)
-            Places.PlaceGoboKind cookie = Places.PlaceLookApplier.GoboFor(_look, Shown, _forest != null, _colosseum != null);
             if (cookie == Places.PlaceGoboKind.Awning) { sun.cookie = null; (_awning ??= new Hacs.Viewer.Showcase.Colosseum.ColosseumGobo()).Apply(sun, ColosseumLook); }
             else
             {
@@ -769,7 +776,20 @@ namespace Hacs.Viewer.Showcase
                 _gobo.Apply(sun, cookie == Places.PlaceGoboKind.Canopy ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero, l.GoboHero);
             }
             _sunIntensity = sun.intensity;
-            _sunThrough = cookie == Places.PlaceGoboKind.Canopy ? (float)Places.PlaceLookResolver.CanopyMean(l.GoboLit, l.GoboShade) : 1f;
+            // (12-21: where the fill is balanced to the page's sky the sun is the page's sun too, its colour the place's under its weather, its luma the look's: the family's
+            // golden-hour sun under the page's grey sky drew Tumu's grey steppe sepia once the blue fill that had cooled it was balanced away)
+            if (pageSun && _pageSunTint.maxColorComponent > 1e-3f)
+            {
+                float luma = Luma(l.SunColour), own = Luma(_pageSunTint);
+                if (own > 1e-4f) sun.color = new Color(_pageSunTint.r * luma / own, _pageSunTint.g * luma / own, _pageSunTint.b * luma / own, 1f);
+            }
+            // (and the dome, drawn in the page's units, put in the director's: the page's sky times the director's sun on the level over the page's, as the fill is
+            // (Balanced). Unscaled, Canton's dark cumulus deck drew as a cream haze under the director's exposure)
+            float domeGain = 1f;
+            if (pageSun && _pageDirect > 1e-4)
+                domeGain = Profile.DomeGain * _sunIntensity * Luma(sun.color) * Mathf.Max(0f, Mathf.Sin(Elevation(sun) * Mathf.Deg2Rad)) / (float)_pageDirect;
+            Shader.SetGlobalFloat(DomeGainId, domeGain);
+            _domeGain = domeGain;
             RenderSettings.sun = sun;
 
             // (F2: the sky's fill on the shade, the profile's: the A/B found the showcase's shade near black where the page's reads.
@@ -780,7 +800,8 @@ namespace Hacs.Viewer.Showcase
             // everywhere until the scene kept the exponential-squared variants, so every place under its own day was tuned without it)
             RenderSettings.fog = Places.PlaceLookApplier.MensFog(_look, Shown);
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = l.FogColour;
+            // (and the men's fog is the dome's horizon in the director's light: the family's cream fog over Canton's distant ridges drew a white wall under its dark sky)
+            RenderSettings.fogColor = domeGain != 1f ? (_pageHorizon * domeGain).gamma : l.FogColour;
             RenderSettings.fogDensity = l.FogDensity;
             // (lane 5: the place's rain or snow, its fog thickened by it, and the smoke's drift in its wind and colour in its light)
             if (_weather != null)
@@ -816,7 +837,9 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector("_HacsSkyHorizon", l.SkyHorizon);
             Shader.SetGlobalVector("_HacsSkyGlow", new Vector4(l.SkyGlow.r, l.SkyGlow.g, l.SkyGlow.b, Mathf.Max(1f, l.SkyGlowTight)));
             Shader.SetGlobalVector("_HacsSkySunDir", new Vector4(toSun.x, toSun.y, toSun.z, l.SkyCloud));
-            Shader.SetGlobalVector("_HacsAirTone", l.AirTone);
+            // (the land's airlight is the dome's sky too: the far ridges in the page's units drew as a cream wall under the director's exposure)
+            Color airTone = Color.Lerp(Color.white, l.AirTone, l.AirTone.a) * domeGain;
+            Shader.SetGlobalVector("_HacsAirTone", domeGain != 1f ? new Vector4(airTone.r, airTone.g, airTone.b, 1f) : (Vector4)l.AirTone);
             _ambientHave = false;
             _probeAge = 1 << 20; _probeTaken = false; _probeWait = 0; _probeAgain = false; _probeRetries = 0;
             // (under a closed sky the rig's dome is the sky, not the family's: see UnderLid; under a battle's weather in the open air too: see DomeSky)
@@ -1175,8 +1198,11 @@ namespace Hacs.Viewer.Showcase
             AmbientSeen = (seen[0], seen[1], seen[2]);
         }
 
-        private double _sunOverSky;
+        private double _sunOverSky, _pageDirect;
+        private Color _pageSunTint, _pageHorizon;
+        private float _domeGain = 1f;
         private string _sunOverSkyOf;
+        private static readonly int DomeGainId = Shader.PropertyToID("uHacsDomeGain");
 
         /// <summary>
         /// (12-21) The page's sun over its sky on level ground at the place as it stands (EnvAir.SunOverSky of its day under a brought weather), in the open air with no canopy
@@ -1196,7 +1222,18 @@ namespace Hacs.Viewer.Showcase
                 // meter keys to, went 1.4 stops darker balanced)
                 var resolved = Places.PlaceLookApplier.Resolve(Shown);
                 var data = resolved != null && resolved.Brought ? resolved.Data : null;
-                _sunOverSky = data?.Day != null && data.Weather != null && !data.Night ? Hacs.Viewer.Env.EnvAir.SunOverSky(Hacs.Viewer.Env.EnvAir.State(data.Day, data.Weather), data.Day.MeterSky ?? 1) : 0;
+                _sunOverSky = 0; _pageDirect = 0; _pageSunTint = Color.black;
+                if (data?.Day != null && data.Weather != null && !data.Night)
+                {
+                    var air = Hacs.Viewer.Env.EnvAir.State(data.Day, data.Weather);
+                    _sunOverSky = Hacs.Viewer.Env.EnvAir.SunOverSky(air, data.Day.MeterSky ?? 1);
+                    // (the page's sun on the level, in its sky's units (SunOverSky's numerator over pi), and its colour)
+                    double[] c = air.SunColour;
+                    _pageDirect = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) * Math.Max(0, air.Sun[1]);
+                    double peak = Math.Max(c[0], Math.Max(c[1], Math.Max(c[2], 1e-6)));
+                    _pageSunTint = new Color((float)(c[0] / peak), (float)(c[1] / peak), (float)(c[2] / peak), 1f);
+                    _pageHorizon = new Color((float)air.Horizon[0], (float)air.Horizon[1], (float)air.Horizon[2], 1f);
+                }
                 return _sunOverSky;
             }
         }
@@ -1215,9 +1252,9 @@ namespace Hacs.Viewer.Showcase
             sh.Evaluate(new[] { Vector3.up }, up);
             float fill = Luma(up[0]) * Profile.AmbientFill;
             if (direct <= 1e-4f || fill <= 1e-4f) return sh;
-            // (the meter reads the fill as it is drawn, times AmbientFill: the balanced probe's own, below the drawn fill by that factor, metered Canton's darker shade
-            // as a darker day and opened the camera 0.65 EV, the sunlit grass and the plate washed out)
-            keyUp = (float)(direct / ratio);
+            // (12-21: in the root's own units: the root's light (PlaceFamily.RootLight) was metered off the probe before AmbientFill, so the balanced fill is too; metered
+            // as drawn (times AmbientFill) every balanced battle was keyed about a stop under its root, the men's lit sides as dark as their root's shade)
+            keyUp = (float)(direct / ratio / Mathf.Max(1f, Profile.AmbientFill));
             return sh * (float)(direct / ratio / fill);
         }
 
@@ -1270,11 +1307,12 @@ namespace Hacs.Viewer.Showcase
             var stack = VolumeManager.instance.stack;
             var adjust = stack?.GetComponent<ColorAdjustments>();
             var tone = stack?.GetComponent<Tonemapping>();
-            return string.Format(ci, "look: place {0}, family {1} (root {2}), look {3}, stage {4}, open air {5}; exposure base {6:F2} + meter {7:F2} + key {8:F2} (level light {9:F3} against the root's {10:F3}); in force {11:F2}, tone {12}, contrast {13:F1}, saturation {14:F1}; sun {15:F2} x luma {16:F3} at {17:F1} deg, fill up {18} down {23} sunward {24}, view clear {25}, ambient {19}, fog {26}{20:F4}, deltas ev {21:F2} sun gain {22:F3}",
+            return string.Format(ci, "look: place {0}, family {1} (root {2}), look {3}, stage {4}, open air {5}; exposure base {6:F2} + meter {7:F2} + key {8:F2} (level light {9:F3} against the root's {10:F3}); in force {11:F2}, tone {12}, contrast {13:F1}, saturation {14:F1}; sun {15:F2} x luma {16:F3} {27} at {17:F1} deg, fill up {18} down {23} sunward {24}, view clear {25}, ambient {19}, fog {26}{20:F4}, deltas ev {21:F2} sun gain {22:F3}",
                 Shown ?? "-", r?.Family ?? "-", r?.IsRoot, _look, _stage != null ? _stage.Key : "-", OpenAir, _exposureBase, _meter, _key, LevelLight, r != null ? Places.PlaceLookApplier.Family(r.Family).RootLight : 0f,
                 adjust != null ? adjust.postExposure.value : float.NaN, tone != null ? tone.mode.value.ToString() : "-", adjust != null ? adjust.contrast.value : float.NaN, adjust != null ? adjust.saturation.value : float.NaN,
                 sun != null ? sun.intensity : 0f, sun != null ? Luma(sun.color) : 0f, sun != null ? Elevation(sun) : 0f, AmbientSeen.up, RenderSettings.ambientMode + " " + RenderSettings.ambientIntensity.ToString("F2", ci), RenderSettings.fogDensity,
-                r != null && r.DeltasFromData ? r.Deltas.Ev : 0, r != null && r.DeltasFromData ? r.Deltas.SunGain : 1, AmbientSeen.down, AmbientSeen.sunward, viewer != null && viewer.ViewCamera != null ? viewer.ViewCamera.clearFlags + " " + viewer.ViewCamera.backgroundColor : "-", RenderSettings.fog ? "on " + RenderSettings.fogMode + " " : "off ");
+                r != null && r.DeltasFromData ? r.Deltas.Ev : 0, r != null && r.DeltasFromData ? r.Deltas.SunGain : 1, AmbientSeen.down, AmbientSeen.sunward, viewer != null && viewer.ViewCamera != null ? viewer.ViewCamera.clearFlags + " " + viewer.ViewCamera.backgroundColor : "-", RenderSettings.fog ? "on " + RenderSettings.fogMode + " " : "off ", sun != null ? sun.color.ToString() : "-") + string.Format(ci, ", dome gain {0:F3}, filter {1}, white balance {2:F1}/{3:F1}", _domeGain, adjust != null ? adjust.colorFilter.value.ToString() : "-",
+                    stack?.GetComponent<WhiteBalance>()?.temperature.value ?? float.NaN, stack?.GetComponent<WhiteBalance>()?.tint.value ?? float.NaN);
         }
 
         private static float Luma(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
@@ -1457,7 +1495,8 @@ namespace Hacs.Viewer.Showcase
             // (air too thin to see a shaft in over the march: not drawn)
             if (air.Extinction * air.Reach < 0.02f) return;
             // (F4: the mist's own light in the shade is the look's fog colour, as the eye sees it: linear here)
-            Color sky = l.FogColour.linear;
+            // (12-21: under the page's balanced sky it is that sky's horizon in the director's light, as the men's fog is: the family's cream laid a warm veil over Tumu)
+            Color sky = _domeGain != 1f && OpenAir ? _pageHorizon * _domeGain : l.FogColour.linear;
             // (L0: the tier's march: the iPhone's at most 24 steps at half resolution)
             Places.PlaceCaps caps = Places.PlaceLookApplier.CapsFor(Shown);
             if (caps.MarchSteps > 0) air.Steps = Mathf.Min(air.Steps, caps.MarchSteps);

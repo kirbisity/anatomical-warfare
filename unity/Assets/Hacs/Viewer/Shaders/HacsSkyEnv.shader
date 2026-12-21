@@ -88,6 +88,8 @@ Shader "Hacs/SkyEnv"
                 return (dot(dir, toward) < 0.0 || out2 > 1.2) ? float3(0, 0, 0) : moon;
             }
 
+            float uHacsDomeGain;
+
             float4 frag(v2f i) : SV_Target
             {
                 float3 dir = normalize(HacsDirJs(i.dir));
@@ -140,6 +142,8 @@ Shader "Hacs/SkyEnv"
                 // A grain of half a display step: the table is 8 bits and a clear sky would band without it.
                 float dither = frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5453) - 0.5;
                 colour += dither * HACS_SKY_DITHER;
+                // (the showcase's balanced open air: the page's sky in the director's light, ShowcaseDirector's dome gain; unset (0) in the page's own look: as it is)
+                colour *= uHacsDomeGain > 0.0 ? uHacsDomeGain : 1.0;
                 return float4(colour, 1.0);
             }
             ENDCG

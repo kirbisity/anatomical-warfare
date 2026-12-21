@@ -71,6 +71,13 @@ namespace Hacs.Viewer.Showcase
         public bool DomeSky = true;
         /// <summary>The probe's fill kept to the page's sun-to-sky balance in the open air (ShowcaseDirector.Balanced); off: the probe times AmbientFill as before.</summary>
         public bool Balance = true;
+        /// <summary>(12-21) Where the fill is balanced (ShowcaseDirector.SunOverSky): the sun's colour the page's own at the place under its weather (its luma the look's), and the
+        /// dome's sky in the director's light (<see cref="DomeGain"/> times the director's sun on the level over the page's); off: the look's sun and the dome in the page's units.</summary>
+        public bool PageSun = true;
+        /// <summary>The balanced dome's light times this, over the director's sun over the page's (as the fill is): the page's tone curve holds its sky under the shoulder
+        /// (post.js: the meter closes for a sky over the land's light), where the director's, keyed to the land, burnt Canton's cumulus deck to a cream haze at 1;
+        /// 0.5 draws it the page's grey (sky luminance 0.45 against the page's 0.45 at Canton's fixed shot).</summary>
+        public float DomeGain = 0.5f;
         /// <summary>Added to the look's saturation and contrast (the grade's).</summary>
         public float Saturation = -8f, Contrast = 6f;
         /// <summary>The tone curve: URP's Neutral (true; the page has none, and ACES in the project's gamma space crushed the shade) or ACES.</summary>
@@ -161,6 +168,8 @@ namespace Hacs.Viewer.Showcase
                     case "sungain": SunGain = v; break;
                     case "domesky": DomeSky = v > 0.5f; break;
                     case "balance": Balance = v > 0.5f; break;
+                    case "pagesun": PageSun = v > 0.5f; break;
+                    case "domegain": DomeGain = v; break;
                     case "saturation": Saturation = v; break;
                     case "contrast": Contrast = v; break;
                     case "neutraltone": NeutralTone = v > 0.5f; break;
