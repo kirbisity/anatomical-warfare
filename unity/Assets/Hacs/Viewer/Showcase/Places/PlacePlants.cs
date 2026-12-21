@@ -318,7 +318,7 @@ namespace Hacs.Viewer.Showcase.Places
 
         internal static void Tree(Material m, ForestLook look, Color leaf, Color leaf2, Color bark)
         {
-            if (m.name.Contains("twig"))
+            if (m.name.Contains("twig") || m.name.Contains("leaves") || m.name.Contains("branches"))
             {
                 m.SetColor("_Tint", Over(m, leaf)); m.SetColor("_Tint2", Over(m, leaf2)); m.SetFloat("_Foliage", 0.35f); m.SetFloat("_Cull", 0f);
                 m.SetColor("_Translucency", look.NeedleThrough); m.SetVector("_Wind", new Vector4(look.CrownSway, look.CrownShake, 14f, 0)); m.SetFloat("_Rough", look.LeafRough); m.SetFloat("_NormalScale", 0.5f);
@@ -389,6 +389,8 @@ namespace Hacs.Viewer.Showcase.Places
                         if (f[2] != "-" && ShowcaseForest.Load(root + f[2], typeof(Texture)) is Texture diff) m.SetTexture("_BaseMap", diff);
                         if (f[3] != "-" && ShowcaseForest.Load(root + f[3], typeof(Texture)) is Texture nor) m.SetTexture("_NormalMap", nor);
                         if (f[4] != "-" && ShowcaseForest.Load(root + f[4], typeof(Texture)) is Texture arm) m.SetTexture("_ArmMap", arm);
+                        // (12-21: a leaf card's colour map carries its cut-out in alpha: "cut" in the manifest's sixth field)
+                        if (f.Length >= 6 && f[5] == "cut") { m.EnableKeyword("_HACS_CUT"); m.SetFloat("_Cutoff", 0.4f); }
                         dress(m);
                         materials[f[1]] = m;
                     }

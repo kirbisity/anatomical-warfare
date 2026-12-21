@@ -17,6 +17,7 @@ Shader "Hacs/Showcase/Forest"
         _Translucency ("Sun let through (rgb, a: how tight toward the sun)", Color) = (0, 0, 0, 4)
         _Wind ("Wind: sway m, flutter m, height m of full sway, 0", Vector) = (0, 0, 1, 0)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+        _Cutoff ("Leaf cards: the base map's alpha cut here (keyword _HACS_CUT)", Float) = 0.5
     }
     SubShader
     {
@@ -58,6 +59,7 @@ Shader "Hacs/Showcase/Forest"
         half _Rough;
         half _Foliage;
         half _Cull;
+        half _Cutoff;
         CBUFFER_END
         float4 _HacsWind;
 
@@ -78,6 +80,14 @@ Shader "Hacs/Showcase/Forest"
             float3 shake = float3(sin(t * 6.1 + positionWS.x * 2.9 + positionWS.y * 1.7), sin(t * 5.3 + positionWS.z * 3.1 + positionWS.x * 1.3) * 0.6, sin(t * 6.7 + positionWS.z * 2.3 + positionWS.y * 2.1));
             positionWS += shake * (_Wind.y * away * strength * (0.4 + 0.6 * gust));
             return positionWS;
+        }
+
+        // (12-21) leaf cards (the island tree's leaves and twigs): the base map's alpha cut, only where the material has _HACS_CUT (the needles and the kit stay opaque)
+        void Cut(float2 uv)
+        {
+        #if defined(_HACS_CUT)
+            clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a - _Cutoff);
+        #endif
         }
         ENDHLSL
 
@@ -101,6 +111,7 @@ Shader "Hacs/Showcase/Forest"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP   // (the phone renderer is Forward+)
+            #pragma multi_compile_local _ _HACS_CUT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -137,6 +148,9 @@ Shader "Hacs/Showcase/Forest"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+            #if defined(_HACS_CUT)
+                clip(base.a - _Cutoff);
+            #endif
                 half3 albedo = base.rgb * lerp(_Tint.rgb, _Tint2.rgb, input.vary);
                 half3 arm = SAMPLE_TEXTURE2D(_ArmMap, sampler_ArmMap, input.uv).rgb;
                 half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv), _NormalScale);
@@ -194,12 +208,16 @@ Shader "Hacs/Showcase/Forest"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #pragma multi_compile_local _ _HACS_CUT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
             float3 _LightPosition;
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            float4 Vert(Attributes input) : SV_POSITION
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            Varyings Vert(Attributes input)
             {
+                Varyings o;
+                o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 UNITY_SETUP_INSTANCE_ID(input);
                 float3 positionWS = Blown(TransformObjectToWorld(input.positionOS.xyz), input.positionOS.xyz);
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
@@ -214,9 +232,10 @@ Shader "Hacs/Showcase/Forest"
             #else
                 positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE);
             #endif
-                return positionCS;
+                o.positionCS = positionCS;
+                return o;
             }
-            half4 Frag() : SV_Target { return 0; }
+            half4 Frag(Varyings input) : SV_Target { Cut(input.uv); return 0; }
             ENDHLSL
         }
 
@@ -229,13 +248,18 @@ Shader "Hacs/Showcase/Forest"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            struct Attributes { float4 positionOS : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            float4 Vert(Attributes input) : SV_POSITION
+            #pragma multi_compile_local _ _HACS_CUT
+            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            Varyings Vert(Attributes input)
             {
+                Varyings o;
                 UNITY_SETUP_INSTANCE_ID(input);
-                return TransformWorldToHClip(Blown(TransformObjectToWorld(input.positionOS.xyz), input.positionOS.xyz));
+                o.positionCS = TransformWorldToHClip(Blown(TransformObjectToWorld(input.positionOS.xyz), input.positionOS.xyz));
+                o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                return o;
             }
-            half4 Frag(float4 positionCS : SV_POSITION) : SV_Target { return positionCS.z; }
+            half4 Frag(Varyings input) : SV_Target { Cut(input.uv); return input.positionCS.z; }
             ENDHLSL
         }
 
@@ -248,18 +272,21 @@ Shader "Hacs/Showcase/Forest"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; half3 normalWS : TEXCOORD0; };
+            #pragma multi_compile_local _ _HACS_CUT
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; half3 normalWS : TEXCOORD0; float2 uv : TEXCOORD1; };
             Varyings Vert(Attributes input)
             {
                 Varyings o;
                 UNITY_SETUP_INSTANCE_ID(input);
                 o.positionCS = TransformWorldToHClip(Blown(TransformObjectToWorld(input.positionOS.xyz), input.positionOS.xyz));
                 o.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 return o;
             }
             half4 Frag(Varyings input, bool front : SV_IsFrontFace) : SV_Target
             {
+                Cut(input.uv);
                 half3 n = normalize(input.normalWS);
                 if (_Foliage > 0.0) n = normalize(lerp(front ? n : -n, half3(0, 1, 0), _Foliage));
                 return half4(n, 0);
@@ -278,6 +305,7 @@ Shader "Hacs/Showcase/Forest"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_local _ _HACS_CUT
             float _HacsBakeNormal;
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 normalVS : TEXCOORD1; };
@@ -292,6 +320,7 @@ Shader "Hacs/Showcase/Forest"
             }
             half4 Frag(Varyings input, bool front : SV_IsFrontFace) : SV_Target
             {
+                Cut(input.uv);
                 if (_HacsBakeNormal > 0.5)
                 {
                     float3 n = normalize(front ? input.normalVS : -input.normalVS);
