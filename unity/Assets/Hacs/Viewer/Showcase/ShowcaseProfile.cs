@@ -63,6 +63,14 @@ namespace Hacs.Viewer.Showcase
         public float ShadowDensity = 0.9f;
         /// <summary>SSAO's intensity (the renderer feature's).</summary>
         public float Ao = 0.6f;
+        /// <summary>SSAO's radius (m; 0: the renderer asset's own).</summary>
+        public float AoRadius = 0f;
+        /// <summary>The look's sun times this.</summary>
+        public float SunGain = 1f;
+        /// <summary>The open air's dome is the sky under a brought weather (ShowcaseDirector.DomeSky); off: the family's skybox there, as before.</summary>
+        public bool DomeSky = true;
+        /// <summary>The probe's fill kept to the page's sun-to-sky balance in the open air (ShowcaseDirector.Balanced); off: the probe times AmbientFill as before.</summary>
+        public bool Balance = true;
         /// <summary>Added to the look's saturation and contrast (the grade's).</summary>
         public float Saturation = -8f, Contrast = 6f;
         /// <summary>The tone curve: URP's Neutral (true; the page has none, and ACES in the project's gamma space crushed the shade) or ACES.</summary>
@@ -149,6 +157,10 @@ namespace Hacs.Viewer.Showcase
                     case "ambientfill": AmbientFill = v; break;
                     case "shadowdensity": ShadowDensity = v; break;
                     case "ao": Ao = v; break;
+                    case "aoradius": AoRadius = v; break;
+                    case "sungain": SunGain = v; break;
+                    case "domesky": DomeSky = v > 0.5f; break;
+                    case "balance": Balance = v > 0.5f; break;
                     case "saturation": Saturation = v; break;
                     case "contrast": Contrast = v; break;
                     case "neutraltone": NeutralTone = v > 0.5f; break;
@@ -157,10 +169,18 @@ namespace Hacs.Viewer.Showcase
                     case "reflection": Reflection = v; break;
                     case "dofstop": DofStop = v; break;
                     case "adapt": Adapt = v; break;
-                    default: throw new ArgumentException("no showcase value " + kv[0] + " (exposure, ambientfill, shadowdensity, ao, saturation, contrast, neutraltone, volumetricstrength, probeevery, reflection, dofstop, adapt)");
+                    default: throw new ArgumentException("no showcase value " + kv[0] + " (exposure, ambientfill, shadowdensity, ao, aoradius, saturation, contrast, neutraltone, volumetricstrength, probeevery, reflection, dofstop, adapt)");
                 }
             }
             return this;
+        }
+
+        /// <summary>A built player's profile with the command line's <c>-hacsSet name=value,...</c> over it (a look's numbers tried on one build); none: as it is.</summary>
+        public static void SetFromCommandLine(ShowcaseProfile profile)
+        {
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
+            for (int i = 0; profile != null && args != null && i + 1 < args.Length; i++)
+                if (args[i] == "-hacsSet") profile.With(args[i + 1]);
         }
     }
 }

@@ -126,7 +126,11 @@ namespace Hacs.Viewer.Showcase
         /// The showcase draws with its own quality level ("Showcase", whose render pipeline is the URP asset); the project's other levels, the parity look's, have none.
         /// The scene puts it on as it opens, and puts the level back when it closes.
         /// </summary>
-        private void Awake() => Begin();
+        private void Awake()
+        {
+            ShowcaseProfile.SetFromCommandLine(Profile);
+            Begin();
+        }
 
         /// <summary>Put the showcase on (idempotent; a scene that is playing does it as it opens, the editor captures call it).</summary>
         public void Begin()
@@ -523,6 +527,7 @@ namespace Hacs.Viewer.Showcase
             JsonUtility.FromJsonOverwrite(_profileGiven, Profile);
             ForestLook = new ForestLook();
             ShowcaseTuning.Apply("profile", Profile);
+            ShowcaseProfile.SetFromCommandLine(Profile);   // (a player's -hacsSet over the kept file's values: a number tried on one build)
             ShowcaseTuning.Apply("forest", ForestLook);
             ColosseumLook = new Hacs.Viewer.Showcase.Colosseum.ColosseumLook();
             ShowcaseTuning.Apply("colosseum", ColosseumLook);
@@ -720,6 +725,8 @@ namespace Hacs.Viewer.Showcase
         public void ApplyLook()
         {
             if (viewer == null) return;
+            _sunOverSkyOf = null;   // (the balance of the place as it stands now: a level on the same place is another weather)
+            _ambientUpKey = -1f;
             PlaceHaze();
             ShowcaseLook l = LookHere(_lookHere0);
             foreach (Light other in FindObjectsByType<Light>()) if (other != sun) other.enabled = false;
@@ -729,7 +736,7 @@ namespace Hacs.Viewer.Showcase
             sun.enabled = true;
             sun.type = LightType.Directional;
             sun.color = l.SunColour;
-            sun.intensity = l.SunIntensity * (electric ? NightMoonShare : 1f);
+            sun.intensity = l.SunIntensity * Profile.SunGain * (electric ? NightMoonShare : 1f);
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = Mathf.Clamp01(l.ShadowStrength * Profile.ShadowDensity);
             sun.shadowBias = 0.02f;
@@ -812,8 +819,8 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector("_HacsAirTone", l.AirTone);
             _ambientHave = false;
             _probeAge = 1 << 20; _probeTaken = false; _probeWait = 0; _probeAgain = false; _probeRetries = 0;
-            // (under a closed sky the rig's dome is the sky, not the family's: see UnderLid)
-            viewer.ViewCamera.clearFlags = UnderLid ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
+            // (under a closed sky the rig's dome is the sky, not the family's: see UnderLid; under a battle's weather in the open air too: see DomeSky)
+            viewer.ViewCamera.clearFlags = DomeSky ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
             viewer.ViewCamera.backgroundColor = l.FogColour;
 
             if (lookVolume != null) lookVolume.sharedProfile = LookProfile(_look);
@@ -1016,6 +1023,14 @@ namespace Hacs.Viewer.Showcase
         public bool UnderLid => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Lid ?? 0) >= LidFrom;
 
         /// <summary>
+        /// (12-21) The open air's dome is the sky the view and the probe see: under a closed sky (<see cref="UnderLid"/>), and wherever the open air stands under a weather
+        /// brought to the place (a battle card's, a custom battle's pick: ResolvedLook.Brought). The family's skybox is its root's own day: Canton, fought under the
+        /// page's clear weather over the Pearl River's building cumulus (cover 0.38, a sheet that leaves little blue), drew the field's clear golden-hour gradient
+        /// where the page draws a dark, heavy sky; the dome is the page's sky (sky.js), its cloud and its light the place's under that weather.
+        /// </summary>
+        public bool DomeSky => UnderLid || (Profile.DomeSky && Shown != null && OpenAir && (Places.PlaceLookApplier.Resolve(Shown)?.Brought ?? false));
+
+        /// <summary>
         /// The probe sees the sky the view sees. Under a closed sky that is the rig's dome (<see cref="UnderLid"/>): the probe's far plane (600 m) cut the dome (1000 m)
         /// away and its clear drew the family's procedural sky in its place, the root's clear blue whatever the weather: Agincourt's overcast was lit by a blue fill
         /// (0.26, 0.35, 0.66 up), its field slate blue. Under the lid the probe now reaches past the dome and clears to the view's colour, the skybox not drawn over
@@ -1025,7 +1040,9 @@ namespace Hacs.Viewer.Showcase
         {
             if (_probeFar < 0f) { _probeFar = probe.farClipPlane; _probeClear = probe.clearFlags; }
             Camera view = viewer != null ? viewer.ViewCamera : null;
-            if (UnderLid && view != null)
+            // (12-21: the dome is in the page's units; the probe takes it where its fill is balanced to the sun (SunOverSky) or under a lid. Under the wood's canopy the
+            // probe keeps the family's sky: Shiroyama's dome-lit probe filled the wood's shade three times over)
+            if ((UnderLid || DomeSky && SunOverSky > 0) && view != null)
             {
                 probe.farClipPlane = Mathf.Max(_probeFar, DomeReach * 1.25f);
                 probe.clearFlags = ReflectionProbeClearFlags.SolidColor;
@@ -1149,6 +1166,7 @@ namespace Hacs.Viewer.Showcase
             // (12-20: and a ground with less grass than its family's root's the same, by its share: PlaceGround.FillColourKept. Tumu's steppe drew lavender)
             float kept = AmbientColourKept();
             if (kept < 1f) sh = Desaturated(sh, kept);
+            sh = Balanced(sh, out _ambientUpKey);
             _ambientWant = sh;
             if (!_ambientHave) { _ambient = sh; _ambientHave = true; }
             var ways = new[] { Vector3.up, Vector3.down, sun != null ? -sun.transform.forward : Vector3.forward };
@@ -1156,6 +1174,55 @@ namespace Hacs.Viewer.Showcase
             sh.Evaluate(ways, seen);
             AmbientSeen = (seen[0], seen[1], seen[2]);
         }
+
+        private double _sunOverSky;
+        private string _sunOverSkyOf;
+
+        /// <summary>
+        /// (12-21) The page's sun over its sky on level ground at the place as it stands (EnvAir.SunOverSky of its day under a brought weather), in the open air with no canopy
+        /// over the sun (the wood's cookie: its sun and its probe are the canopy's), not by night; else 0. The director's sun is the family look's and its fill the probe's
+        /// times the kept file's AmbientFill (2.4): Canton's grass stood at 1.4 times its shade where the page's stands at 2.2, and the open air's dome, the page's sky in the
+        /// page's units, filled it at 2.6 against a sun of 0.34 on the level, an overcast's flat light (<see cref="Balanced"/>).
+        /// </summary>
+        public double SunOverSky
+        {
+            get
+            {
+                // (not under a lid: its sky is the dome already and its fill the page's; balanced, Sanyuanli's sun of 0.04 of its sky keyed the meter 1.6 stops down)
+                if (!Profile.Balance || !OpenAir || UnderLid || Shown == null || _sunThrough < 1f) return 0;
+                if (_sunOverSkyOf == Shown) return _sunOverSky;
+                _sunOverSkyOf = Shown;
+                // (a weather brought by a battle card or a pick only, as DomeSky: a place under its own weather keeps its family's look as tuned; the meadow, the root the
+                // meter keys to, went 1.4 stops darker balanced)
+                var resolved = Places.PlaceLookApplier.Resolve(Shown);
+                var data = resolved != null && resolved.Brought ? resolved.Data : null;
+                _sunOverSky = data?.Day != null && data.Weather != null && !data.Night ? Hacs.Viewer.Env.EnvAir.SunOverSky(Hacs.Viewer.Env.EnvAir.State(data.Day, data.Weather), data.Day.MeterSky ?? 1) : 0;
+                return _sunOverSky;
+            }
+        }
+
+        /// <summary>
+        /// The probe's nine harmonics scaled so that the fill from above (times the profile's <see cref="ShowcaseProfile.AmbientFill"/>) stands to the look's sun on the level
+        /// as the page's sky stands to its sun (<see cref="SunOverSky"/>): the colour and the shape the probe's, the light-dark balance the page's. Elsewhere as they are.
+        /// </summary>
+        private SphericalHarmonicsL2 Balanced(SphericalHarmonicsL2 sh, out float keyUp)
+        {
+            keyUp = -1f;
+            double ratio = SunOverSky;
+            if (ratio <= 1e-3 || sun == null) return sh;
+            float direct = _sunIntensity * Luma(sun.color) * Mathf.Max(0f, Mathf.Sin(Elevation(sun) * Mathf.Deg2Rad));
+            var up = new Color[1];
+            sh.Evaluate(new[] { Vector3.up }, up);
+            float fill = Luma(up[0]) * Profile.AmbientFill;
+            if (direct <= 1e-4f || fill <= 1e-4f) return sh;
+            // (the meter reads the fill as it is drawn, times AmbientFill: the balanced probe's own, below the drawn fill by that factor, metered Canton's darker shade
+            // as a darker day and opened the camera 0.65 EV, the sunlit grass and the plate washed out)
+            keyUp = (float)(direct / ratio);
+            return sh * (float)(direct / ratio / fill);
+        }
+
+        /// <summary>The sky's light from above the meter reads where the fill is balanced (the drawn fill), else -1: the probe's (<see cref="LevelLight"/>).</summary>
+        private float _ambientUpKey = -1f;
 
         /// <summary>The Night family's lamps times this (its key light), and its moon's share of the night look's (a faint fill).</summary>
         public float NightLampGain = 4f, NightMoonShare = 0.3f;
@@ -1193,7 +1260,7 @@ namespace Hacs.Viewer.Showcase
         /// The light on level ground here as the director lights it (PlaceLookResolver.LevelLight): the look's sun on the level, through its cookie's mean (the wood's canopy),
         /// plus the ambient's light from above. What a place is exposed by against its family's root (PlaceLookApplier.KeyFor).
         /// </summary>
-        public float LevelLight => sun == null ? 0f : (float)Places.PlaceLookResolver.LevelLight(_sunIntensity * Luma(sun.color), Elevation(sun), _sunThrough, Luma(AmbientSeen.up));
+        public float LevelLight => sun == null ? 0f : (float)Places.PlaceLookResolver.LevelLight(_sunIntensity * Luma(sun.color), Elevation(sun), _sunThrough, _ambientUpKey >= 0f ? _ambientUpKey : Luma(AmbientSeen.up));
 
         /// <summary>The frame's exposure and light as the director set them (the player proof's look line): the place, its family, the exposure's parts, the sun and the sky's fill.</summary>
         public string LookReport()
@@ -1279,7 +1346,7 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector("_HacsGilt", new Vector4(p.Gilt.r, p.Gilt.g, p.Gilt.b, p.Gilt.a));
             Shader.SetGlobalVector("_HacsLacquer", p.Lacquer);
             if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;
-            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao) { feature.SetActive(p.Ssao && !caps.NoSsao); SetAo(ssao, p.Ao); }
+            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao) { feature.SetActive(p.Ssao && !caps.NoSsao); SetAo(ssao, p.Ao, p.AoRadius); }
             ApplyGrade();
             if (_leaves != null) _leaves.On = p.Leaves;
             ShowcaseLeaves.Gain = p.LeafGain;
@@ -1318,7 +1385,10 @@ namespace Hacs.Viewer.Showcase
 
         // SSAO's intensity (URP keeps its settings internal: set by reflection, as the builder sets the asset's)
         private static System.Reflection.FieldInfo _aoSettings, _aoIntensity;
-        private static void SetAo(ScreenSpaceAmbientOcclusion ssao, float intensity)
+        private static System.Reflection.FieldInfo _aoRadius;
+        private static float _aoRadiusOwn = -1f;
+
+        private static void SetAo(ScreenSpaceAmbientOcclusion ssao, float intensity, float radius = 0f)
         {
             const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
             _aoSettings ??= typeof(ScreenSpaceAmbientOcclusion).GetField("m_Settings", any);
@@ -1326,6 +1396,10 @@ namespace Hacs.Viewer.Showcase
             if (settings == null) return;
             _aoIntensity ??= settings.GetType().GetField("Intensity", any);
             _aoIntensity?.SetValue(settings, intensity);
+            _aoRadius ??= settings.GetType().GetField("Radius", any);
+            if (_aoRadius == null) return;
+            if (_aoRadiusOwn < 0f) _aoRadiusOwn = (float)_aoRadius.GetValue(settings);
+            _aoRadius.SetValue(settings, radius > 0f ? radius : _aoRadiusOwn);
         }
 
         /// <summary>The profile's tone curve, and its exposure, saturation and contrast added to the look's grade (F2).</summary>

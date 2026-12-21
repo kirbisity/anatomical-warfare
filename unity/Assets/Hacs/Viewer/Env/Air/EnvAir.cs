@@ -249,6 +249,31 @@ namespace Hacs.Viewer.Env
             return air;
         }
 
+        /// <summary>
+        /// (12-21) The page's sun over its sky on level ground, as the page's renderer lights a matte face (three r128, legacy lights): the sun's luminance times the
+        /// sine of its height against the sky's irradiance on the level divided by pi (the light probe's), the probe at the place's meter share. Canton's clear forenoon
+        /// is 1.2 (the sunlit grass 2.2 times its shade), Pavia's mist 0.57, a closed sky near 0. A light rig in other units (the director's family look) keeps the page's
+        /// light-dark balance by setting its fill to its own sun on the level over this.
+        /// </summary>
+        public static double SunOverSky(EnvAirState air, double meter = 1)
+        {
+            const int rows = 24, columns = 48;
+            var rgb = new double[3];
+            double sky = 0;
+            for (int i = 0; i < rows; i++)
+            {
+                double th = (i + 0.5) / rows * Math.PI / 2, y = Math.Cos(th), ring = Math.Sin(th) * (Math.PI / 2 / rows) * (2 * Math.PI / columns);
+                for (int j = 0; j < columns; j++)
+                {
+                    double ph = (j + 0.5) / columns * 2 * Math.PI;
+                    SkyAt(air, Math.Sin(th) * Math.Cos(ph), y, Math.Sin(th) * Math.Sin(ph), rgb);
+                    sky += (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) * y * ring;
+                }
+            }
+            double sun = (0.2126 * air.SunColour[0] + 0.7152 * air.SunColour[1] + 0.0722 * air.SunColour[2]) * Math.Max(0, air.Sun[1]);
+            return sky * meter > 1e-9 ? Math.PI * sun / (sky * meter) : 0;
+        }
+
         /// <summary>The table read on the processor, with the ground below the horizon (for the light probe; air.js envSkyAt).</summary>
         public static void SkyAt(EnvAirState air, double x, double y, double z, double[] outRgb)
         {
