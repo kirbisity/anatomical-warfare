@@ -251,7 +251,14 @@ namespace Hacs.Viewer.Showcase.Places
                     if (map != null)
                     {
                         double inMap = 1 - EnvTerrain.Smooth(0.86, 0.98, Math.Max(Math.Abs(x), Math.Abs(z)) / (MapSpan * 0.5));
-                        if (inMap > 0) worn = farWorn + (MapAt(map, x, z, 3) - farWorn) * inMap;
+                        if (inMap > 0)
+                        {
+                            // (12-21: the terrain is the page's blades as well as its ground: a worn patch's short blades (grass.js: as tall as the map's sward) stand
+                            // over its bare earth and hide most of it from the battle's camera, as only a lane trodden to nothing stays bare; Unity's own tufts are a
+                            // few clumps near the floor, not the page's sward of blades over the whole land)
+                            double near = MapAt(map, x, z, 3) * (1 - BladeCover(MapAt(map, x, z, 1) * (land.BladeLow + land.BladeHigh) * 0.5));
+                            worn = farWorn + (near - farWorn) * inMap;
+                        }
                     }
                     double dry = DryAt(x, z, land.DryShare);
                     double coarse = EnvNoise.At(x / 190.0, z / 190.0, 3);
@@ -262,6 +269,18 @@ namespace Hacs.Viewer.Showcase.Places
                     splat[az, ax, Rock] = (float)rock;
                 }
             return splat;
+        }
+
+        /// <summary>
+        /// The share of the ground the page's blades of <paramref name="tall"/> m hide, seen from the follow camera's pitch (FOLLOW_CAM.pitch): its sward is the finest blade
+        /// layer's (ENV.grass.layers[0]: count over the tile's area, each blade a taper of its root's width, half of it as a triangle), and the blades' side seen against
+        /// the ground's top (cot pitch), the cover 1 - exp(-that). A worn patch's blades a tenth of a metre tall hide some three quarters of it; a lane trodden to a centimetre, a tenth.
+        /// </summary>
+        public static double BladeCover(double tall)
+        {
+            Hacs.Viewer.Env.Plants.GrassLayer sward = Hacs.Viewer.Env.Plants.PlantTables.GrassLayers[0];
+            double side = sward.Count / (sward.Tile * sward.Tile) * sward.Width * 0.5 / Math.Tan(FollowCam.Pitch);
+            return 1 - Math.Exp(-side * Math.Max(0, tall));
         }
 
         /// <summary>The splat for a Terrain whose layers are some of the roles (a role whose layer is not there goes to the first layer's).</summary>

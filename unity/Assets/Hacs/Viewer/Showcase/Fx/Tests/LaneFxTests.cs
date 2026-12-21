@@ -136,6 +136,17 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             Assert.Less(grid.Reach(outside, new[] { -1.0, 0.0, 0.0 }, 4.2, 0.42), 1.5, "from outside the crown the post is whole");
         }
 
+        /// <summary>12-21: the page's blades over a worn patch hide the ground as its finest layer's sward does from the follow camera's pitch: none for no blade, most for a hand's height.</summary>
+        [Test]
+        public void ThePagesBladesHideTheWornGroundByTheirHeight()
+        {
+            Assert.AreEqual(0.0, Places.PlaceGround.BladeCover(0), 1e-9);
+            double side = 110000.0 / (16 * 16) * 0.018 * 0.5 / System.Math.Tan(0.26);
+            Assert.AreEqual(1 - System.Math.Exp(-side * 0.1), Places.PlaceGround.BladeCover(0.1), 1e-9);
+            Assert.Greater(Places.PlaceGround.BladeCover(0.1), 0.7, "a worn patch's tenth of a metre of blades");
+            Assert.Less(Places.PlaceGround.BladeCover(0.01), 0.2, "a lane trodden to a centimetre stays bare");
+        }
+
         /// <summary>12-21: under a closed sky a family's post loses its sun's colour (no filter, white balance or tones) and takes no other look's: the page grades a lid by its weather alone.</summary>
         [Test]
         public void UnderALidThePostLosesTheSunsColourOnly()
