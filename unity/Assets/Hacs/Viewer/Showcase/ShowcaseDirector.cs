@@ -2742,13 +2742,39 @@ namespace Hacs.Viewer.Showcase
         private bool _chaseOff, _chaseHave;
         private Vector3 _chaseLast;
         private double _chaseVx, _chaseVz;
+        /// <summary>Seconds (the bout's own, as it plays) the man chased has lain out (-1: up), for the hand-off (<see cref="HandOffFaint"/>).</summary>
+        private double _chaseOut = -1;
+
+        /// <summary>main.js HAND_OFF.faint: the man played's death is seen this long (s) before he wakes as the next man of his side.</summary>
+        public const double HandOffFaint = 5;
+
+        /// <summary>
+        /// battlegeneral.js handOffTarget, read from a frame: the man of the fallen's side still on his feet nearest where he fell, not one who commands
+        /// (the page passes over the side's commander and the AI's successor: the HUD packet's generals); -1 for nobody. (The frames carry neither the
+        /// fled nor the crawling, whom the page also passes over: a crawler is down, a man fled is out of the frames' field soon enough.)
+        /// </summary>
+        public static int HandOffTarget(FrameBuffer frame, int fallen, Func<int, int> cornerOf, Func<int, bool> commands)
+        {
+            Vector3 at = frame.Particle(fallen, P.Pelvis);
+            int corner = cornerOf(fallen), best = -1;
+            float least = float.PositiveInfinity;
+            for (int i = 0; i < frame.FighterCount; i++)
+            {
+                if (i == fallen || cornerOf(i) != corner || FrameFlags.State(frame.Flags[i]) != FrameFlags.Up || commands(i)) continue;
+                Vector3 p = frame.Particle(i, P.Pelvis);
+                float apart = new Vector2(p.x - at.x, p.z - at.z).magnitude;
+                if (apart < least) { least = apart; best = i; }
+            }
+            return best;
+        }
 
         /// <summary>
         /// 12-20 (the owner): a battle card watched opens as the page's level view does, on the follow camera (followcam.js FOLLOW_CAM: 4.2 m back, 0.26 rad up, over his
         /// right shoulder, the page's 40 degrees, kept above the ground and clear of the scenery by the arm) behind the general of the side the card gives the player;
         /// its input read from the frames, as the sidecar gives it for a man played: his pelvis, down or not, his velocity on the floor, and the way he faces taken as
         /// the way to the enemy's men still up (the frames carry no heading). The mouse's own camera goes over it; Frame all gives the camera to the battle's shots
-        /// for the rest of the bout; the general out, the shots take it. Custom battles, the sandbox and the duels keep the shots. Whether it placed the camera.
+        /// for the rest of the bout; the man followed out, it holds on where he lies for the page's faint and then stands behind the next man of his side (main.js
+        /// keepHandOff, battlegeneral.js handOffTarget: <see cref="HandOffTarget"/>). Custom battles, the sandbox and the duels keep the shots. Whether it placed the camera.
         /// </summary>
         private bool ChaseCamera(BattleViewer v)
         {
@@ -2758,18 +2784,38 @@ namespace Hacs.Viewer.Showcase
             if (Live == null || Live.Played || bout == null || frame == null || camera == null || Cut != null || !IsBattleCard(bout.Key)) { Chasing = false; return false; }
             if (!ReferenceEquals(bout, _chaseBout))
             {
-                _chaseBout = bout; _chaseMan = -1; _chaseOff = false; _chaseHave = false;
+                _chaseBout = bout; _chaseMan = -1; _chaseOff = false; _chaseHave = false; _chaseOut = -1;
                 _chase.Begin(-1);
             }
             if (_chaseOff || Held != MouseHold.Auto) { Chasing = false; _chaseHave = false; return false; }
             if (_chaseMan < 0 || _chaseMan >= frame.FighterCount)
             {
                 _chaseMan = -1;
-                for (int i = 0; i < frame.FighterCount && _chaseMan < 0; i++) if (bout.Hud != null && bout.Hud.IsGeneral(i) && bout.Fighter(i).Corner == CardCorner) _chaseMan = i;
+                // (the card side's general as the bout was set up, the page's man played (state.lead): the first its HUD packets named, though he has fallen since)
+                if (bout.Hud != null)
+                    foreach (int i in bout.Hud.Named)
+                        if (i >= 0 && i < frame.FighterCount && bout.Fighter(i).Corner == CardCorner) { _chaseMan = i; break; }
                 if (_chaseMan < 0) { Chasing = false; return false; }
             }
+            float dt = v.Playback.Playing ? Time.unscaledDeltaTime : 0f;
             int state = FrameFlags.State(frame.Flags[_chaseMan]);
-            if (state == FrameFlags.Out) { Chasing = false; return false; }
+            // (main.js keepHandOff: the man followed falls; his death is seen HAND_OFF.faint s, the camera where he lies; then it stands behind the
+            //  nearest man of his side still up, and again at each later fall; with nobody left to wake as it stays where he lies)
+            if (state != FrameFlags.Out) _chaseOut = -1;
+            else
+            {
+                _chaseOut = _chaseOut < 0 ? 0 : _chaseOut + dt;
+                if (_chaseOut >= HandOffFaint)
+                {
+                    int next = HandOffTarget(frame, _chaseMan, i => bout.Fighter(i).Corner, i => bout.Hud != null && bout.Hud.IsGeneral(i));
+                    if (next >= 0)
+                    {
+                        _chaseMan = next; _chaseOut = -1; _chaseHave = false;
+                        _chase.Begin(-1);
+                        state = FrameFlags.State(frame.Flags[_chaseMan]);
+                    }
+                }
+            }
             Vector3 me = frame.Particle(_chaseMan, P.Pelvis);
             // (the way he faces: to the middle of the enemy's men still up)
             Vector3 foes = Vector3.zero; int up = 0;
@@ -2780,7 +2826,6 @@ namespace Hacs.Viewer.Showcase
             }
             Vector3 way = up > 0 ? Flat(foes / up - me) : Vector3.forward;
             if (way.sqrMagnitude < 1e-4f) way = Vector3.forward;
-            float dt = v.Playback.Playing ? Time.unscaledDeltaTime : 0f;
             if (_chaseHave && dt > 1e-4f)
             {
                 // (JS axes: z negated)
@@ -2798,7 +2843,7 @@ namespace Hacs.Viewer.Showcase
             {
                 Me = new double[] { me.x, me.y, -me.z },
                 Facing = Math.Atan2(way.z, way.x),
-                Down = state == FrameFlags.Down,
+                Down = state != FrameFlags.Up,
                 Speed = speed,
                 Velocity = new[] { _chaseVx, 0, _chaseVz },
                 Room = _chase.Room,

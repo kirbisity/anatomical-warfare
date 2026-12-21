@@ -561,7 +561,20 @@ namespace Hacs.Viewer
         /// <summary>A defeat stands called, not yet the verdict (the Conclude button shows).</summary>
         public bool VerdictPending => _wire.p != 0;
 
-        internal void Read(Wire wire) => _wire = wire ?? new Wire();
+        internal void Read(Wire wire)
+        {
+            _wire = wire ?? new Wire();
+            for (int i = 0; i < _wire.g.Length; i++) if (!_named.Contains(_wire.g[i])) _named.Add(_wire.g[i]);
+        }
+
+        private readonly System.Collections.Generic.List<int> _named = new System.Collections.Generic.List<int>();
+
+        /// <summary>
+        /// Every man the packets have named as commanding his side this bout, in the order first named: the sides' generals as the bout was set up first, then each
+        /// successor (the packet names only the men still up, and the sim runs ahead of the picture: a general killed in the first second is gone from
+        /// <see cref="IsGeneral"/> before the picture has shown him).
+        /// </summary>
+        public System.Collections.Generic.IReadOnlyList<int> Named => _named;
 
         /// <summary>The man's nausea and chill, 0..1 (0 where the packet names him not).</summary>
         public void Afflictions(int man, out float nausea, out float chill)
