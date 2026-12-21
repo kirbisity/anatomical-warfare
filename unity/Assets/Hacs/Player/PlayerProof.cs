@@ -529,6 +529,8 @@ namespace Hacs.Player
                     Vector3 p = eye.transform.position, f = eye.transform.forward;
                     Line(string.Format(CultureInfo.InvariantCulture, "{0} camera at {1:F2} {2:F2} {3:F2} looking {4:F4} {5:F4} {6:F4} fov {7:F1}", name, p.x, p.y, p.z, f.x, f.y, f.z, eye.fieldOfView));
                 }
+                string chase = lit.ChaseReport();
+                if (chase.Length > 0) Line(name + " " + chase);
             }
             // (batch mode, as under the live bridge: end-of-frame never comes, so the cameras are rendered into a texture; the UI overlay is not in it)
             if (Application.isBatchMode)

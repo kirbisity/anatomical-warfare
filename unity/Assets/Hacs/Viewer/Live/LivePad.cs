@@ -137,6 +137,9 @@ namespace Hacs.Viewer
         {
             Orbit = Follow.Update(input, now, dt);
             AboveGround();
+            // (camerarig.js update: a cut, a look point that jumped more than CUT m since the frame before (a man put somewhere new, a respawn, a hand-off to the next
+            // man of his side), starts the arm where it should be, not where it was: the walls round the last man left no deficit or turn on the next)
+            if (Cuts(Orbit.Target)) Arm.Reset();
             double[] eye = FollowCam.OrbitCamera(Orbit.Target, Orbit.Yaw, Orbit.Pitch, Orbit.Distance);
             // then clear of the scenery (camerarig.js update): pulled in along its line, round a corner or up and over, from the man's chest; the player's own turn only shortens
             CameraArm.Result arm = Arm.Solve(new CameraArm.Input { Target = Orbit.Target, Subject = Orbit.Subject, Yaw = Orbit.Yaw, Pitch = Orbit.Pitch, Distance = Orbit.Distance }, World, dt, Follow.WasManual);
@@ -149,6 +152,20 @@ namespace Hacs.Viewer
             Target = new Vector3((float)Orbit.Target[0], (float)Orbit.Target[1], (float)-Orbit.Target[2]);
             Placed = true;
             _hasView = true;
+        }
+
+        /// <summary>camerarig.js CUT (m): a look point further than this from where it was a frame before has been put somewhere (no man moves 2 m in a frame).</summary>
+        public const double CutJump = 2;
+
+        private double[] _lastAt;
+
+        // camerarig.js update's `jumped`: the look point moved more than CutJump m since the last step (the first step is no cut: the arm is not ready yet)
+        private bool Cuts(double[] at)
+        {
+            bool jumped = _lastAt != null && CameraArm.Hypot(at[0] - _lastAt[0], at[1] - _lastAt[1], at[2] - _lastAt[2]) > CutJump;
+            _lastAt ??= new double[3];
+            _lastAt[0] = at[0]; _lastAt[1] = at[1]; _lastAt[2] = at[2];
+            return jumped;
         }
 
         // watchcam.js orbitAboveGround: the pitch raised until the camera is `clearance` over the ground under it (a few passes for a slope)

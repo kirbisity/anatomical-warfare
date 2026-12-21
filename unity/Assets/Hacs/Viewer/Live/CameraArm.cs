@@ -424,14 +424,38 @@ namespace Hacs.Viewer
             }
         }
 
+        /// <summary>A post's trunk, as a share of the post (the crown's 0.3 of its width), within these (m): what is solid of a tree whose crown a man stands under.</summary>
+        public const double TrunkShare = 0.5, TrunkLeast = 0.15, TrunkMost = 0.6;
+
+        /// <summary>The radius a post keeps against an arm that starts at (<paramref name="fromX"/>, <paramref name="fromZ"/>): its own, or, for a man standing under its crown (inside
+        /// the post), its trunk's; 0 (nothing) for a man against the trunk itself.</summary>
+        public static double PostRadius(double[] p, double fromX, double fromZ)
+        {
+            double dx = fromX - p[0], dz = fromZ - p[1], apart2 = dx * dx + dz * dz;
+            if (apart2 >= p[2] * p[2]) return p[2];
+            double trunk = Math.Min(p[2], Math.Max(TrunkLeast, Math.Min(TrunkMost, p[2] * TrunkShare)));
+            return apart2 >= trunk * trunk ? trunk : 0;
+        }
+
         /// <summary>Whether a ball of <paramref name="radius"/> at (x, y, z) touches an occupied voxel or a post.</summary>
-        public bool Touches(double x, double y, double z, double radius)
+        public bool Touches(double x, double y, double z, double radius) => Touches(x, y, z, radius, double.NaN, double.NaN);
+
+        /// <summary>
+        /// <see cref="Touches(double,double,double,double)"/> for an arm that starts at (<paramref name="fromX"/>, <paramref name="fromZ"/>) (NaN: nowhere): a post the start stands
+        /// inside is a crown over the man, open, and only its trunk is in the way (<see cref="PostRadius"/>). (12-21: the page's battles keep their trees off the floor, so its
+        /// arm never starts inside a post; the wood's stand on it, and a man under a pine's 1.6 m post had every way out blocked at the arm's first half metre: the camera
+        /// sat in his back, Shiroyama's hand-off to Tokunaga a view of the grass. occluders.js's own rule for the start of the arm, OCCLUDERS.skip: the look point is by
+        /// the man and may stand against a wall, so nothing counts there.)
+        /// </summary>
+        public bool Touches(double x, double y, double z, double radius, double fromX, double fromZ)
         {
             if (posts.TryGetValue(Key((long)Math.Floor(x / PostCell), 0, (long)Math.Floor(z / PostCell)), out List<double[]> found))
             {
                 foreach (double[] p in found)
                 {
-                    double dx0 = x - p[0], dz0 = z - p[1], reachSum = p[2] + radius;
+                    double pr = double.IsNaN(fromX) ? p[2] : PostRadius(p, fromX, fromZ);
+                    if (pr <= 0) continue;
+                    double dx0 = x - p[0], dz0 = z - p[1], reachSum = pr + radius;
                     if (y > p[3] - radius && y < p[4] + radius && dx0 * dx0 + dz0 * dz0 < reachSum * reachSum) return true;
                 }
             }
@@ -467,7 +491,7 @@ namespace Hacs.Viewer
             for (double along = clear + Step; ; along += Step)
             {
                 double s = Math.Min(along, length);
-                if (Touches(from[0] + dir[0] * s, from[1] + dir[1] * s, from[2] + dir[2] * s, radius))
+                if (Touches(from[0] + dir[0] * s, from[1] + dir[1] * s, from[2] + dir[2] * s, radius, from[0], from[2]))
                 {
                     hit = s;
                     break;
@@ -480,7 +504,7 @@ namespace Hacs.Viewer
             for (int pass = 0; pass < 5; pass++)
             {
                 double middle = (clear + high) / 2;
-                if (Touches(from[0] + dir[0] * middle, from[1] + dir[1] * middle, from[2] + dir[2] * middle, radius)) high = middle;
+                if (Touches(from[0] + dir[0] * middle, from[1] + dir[1] * middle, from[2] + dir[2] * middle, radius, from[0], from[2])) high = middle;
                 else clear = middle;
             }
             return clear;

@@ -104,6 +104,38 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
 
         private readonly int[] corners = new int[6];
 
+        /// <summary>12-21 (camerarig.js CUT): the follow camera put on another man (the chase's hand-off) starts its arm where it should be: the trunk that held it short
+        /// behind the last man leaves no deficit on the next, in the open; a man walking on (no jump) keeps the arm's slow let-out.</summary>
+        [Test]
+        public void TheArmStartsAgainWhenTheLookPointIsCut()
+        {
+            var grid = new Hacs.Viewer.OccluderGrid();
+            grid.AddPost(-2.2, 0.0, 0.5, 0.0, 6.0);   // a trunk behind the first man (facing +x: the camera stands at -x)
+            var pad = new Hacs.Viewer.LivePad { World = grid };
+            Hacs.Viewer.FollowCam.Input At(double x) => new Hacs.Viewer.FollowCam.Input { Me = new[] { x, 0.95, 0.0 }, Facing = 0 };
+            for (int k = 0; k < 30; k++) pad.StepOn(At(0), k / 60.0, 1 / 60.0);
+            Assert.Greater(pad.Pulled, 1.0, "the trunk holds the arm short behind the first man");
+            pad.Begin(-1);
+            pad.StepOn(At(30), 0.5, 1 / 60.0);
+            Assert.AreEqual(0.0, pad.Pulled, 1e-6, "the next man, in the open, has the whole arm at once");
+            Assert.AreEqual(2.0, Hacs.Viewer.LivePad.CutJump, "camerarig.js CUT");
+        }
+
+        /// <summary>12-21: a man under a tree's crown (inside its post) has the arm's ways out but through the trunk; a post he is not inside keeps its whole radius.</summary>
+        [Test]
+        public void UnderATreesCrownOnlyItsTrunkIsInTheArmsWay()
+        {
+            var grid = new Hacs.Viewer.OccluderGrid();
+            grid.AddPost(0.0, 0.0, 1.6, 0.0, 12.0);
+            double[] chest = { 1.0, 1.4, 0.0 };
+            Assert.AreEqual(4.2, grid.Reach(chest, new[] { 1.0, 0.0, 0.0 }, 4.2, 0.42), 1e-9, "away from the trunk: the whole arm");
+            Assert.Less(grid.Reach(chest, new[] { -1.0, 0.0, 0.0 }, 4.2, 0.42), 0.6, "through the trunk: stopped at it");
+            Assert.AreEqual(0.6, Hacs.Viewer.OccluderGrid.PostRadius(new[] { 0.0, 0.0, 1.6, 0.0, 12.0 }, 1.0, 0.0), 1e-9, "the trunk: half the post, at most 0.6 m");
+            Assert.AreEqual(0.0, Hacs.Viewer.OccluderGrid.PostRadius(new[] { 0.0, 0.0, 1.6, 0.0, 12.0 }, 0.3, 0.0), "against the trunk itself: nothing");
+            double[] outside = { 3.0, 1.4, 0.0 };
+            Assert.Less(grid.Reach(outside, new[] { -1.0, 0.0, 0.0 }, 4.2, 0.42), 1.5, "from outside the crown the post is whole");
+        }
+
         /// <summary>12-20: the open air's fill keeps its colour by the ground's grass against its family's root's: the root, the meadow, the field's battles and the wood
         /// as they were; Tumu's dry steppe half of it, Sarhu's straw the walled towns' share; a family whose root has no land not moved.</summary>
         [Test]

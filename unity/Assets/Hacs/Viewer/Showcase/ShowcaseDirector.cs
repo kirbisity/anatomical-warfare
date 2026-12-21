@@ -2747,6 +2747,15 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The man the chase stands behind (-1: none).</summary>
         public int Chased => Chasing ? _chaseMan : -1;
 
+        /// <summary>The chase's state for a proof's log (empty when not chasing): the man, his pelvis, the orbit's look point, distance and pitch, and what the arm took.</summary>
+        public string ChaseReport()
+        {
+            if (!Chasing || !_chase.Placed) return "";
+            FollowCam.Orbit o = _chase.Orbit;
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, "chase man {0} at {1:F2} {2:F2} {3:F2}, look point {4:F2} {5:F2} {6:F2}, distance {7:F2} pitch {8:F3}, arm pulled {9:F2} way {10}",
+                _chaseMan, _chaseLast.x, _chaseLast.y, _chaseLast.z, o.Target[0], o.Target[1], -o.Target[2], o.Distance, o.Pitch, _chase.Pulled, _chase.Arm.Key);
+        }
+
         private readonly LivePad _chase = new LivePad();
         private LiveJsFrames _chaseBout;
         private int _chaseMan = -1;
