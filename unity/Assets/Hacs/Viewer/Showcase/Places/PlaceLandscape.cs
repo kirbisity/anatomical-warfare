@@ -1,0 +1,508 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Viewer.Land;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// The landscape round a battlefield (owner, 2026-12-21: "more terrain variation, hills, slopes, rivers, trees, rocks, buildings, anything that makes the field not a
+    /// fenced flat ground"): one shared layer every staged place takes, by its family and its own seed. Pure (no Unity): Unity's frame about the floor's middle
+    /// (x east, z north; the source's z turned over), metres.
+    /// <list type="bullet">
+    /// <item><b>Relief</b> (<see cref="Plan.Extra"/>): hills, ridges and a rise away from the field, added to the ground beyond the locked floor. It is exactly 0 over the floor
+    /// and the margin the sim reads and over a quiet band beyond them, then rises smoothly: the floor lock's stamp (PlaceFloorLock) still wins there.</item>
+    /// <item><b>Water</b> (<see cref="PlaceWater"/>): a river or stream in its valley, ponds and paddies, carved into the heights outside the kept rectangle; the water is a natural edge.</item>
+    /// <item><b>Trees and rocks</b> (<see cref="PlaceScatter"/>): woods, lone trees and rock clusters, by family, slope and clumping, off the floor, the water and the pads.</item>
+    /// <item><b>Buildings</b> (<see cref="Site"/>): the web's own per place (Canton's hill forts and its grey village row), else a hamlet or two by family, each on a
+    /// flattened pad (<see cref="Pad"/>).</item>
+    /// </list>
+    /// Each piece is behind a per-place switch (<see cref="On"/>), off until the Unity session has judged it for that place. Decoration only: the sim never reads any of it.
+    /// </summary>
+    public static class PlaceLandscape
+    {
+        [Flags]
+        public enum Piece { None = 0, Relief = 1, Water = 2, Trees = 4, Rocks = 8, Buildings = 16, All = Relief | Water | Trees | Rocks | Buildings }
+
+        // ---- the switches
+
+        private static readonly Dictionary<string, Piece> Switches = new Dictionary<string, Piece>();
+
+        /// <summary>Pieces on for every place (the Unity session's quick look); a place's own switch adds to it.</summary>
+        public static Piece Everywhere = Piece.None;
+
+        /// <summary>Whether <paramref name="piece"/> is on for <paramref name="key"/>.</summary>
+        public static bool On(string key, Piece piece) =>
+            ((Everywhere | (key != null && Switches.TryGetValue(key, out Piece p) ? p : Piece.None)) & piece) != 0;
+
+        /// <summary>What is on for <paramref name="key"/>.</summary>
+        public static Piece For(string key) => Everywhere | (key != null && Switches.TryGetValue(key, out Piece p) ? p : Piece.None);
+
+        /// <summary>Turn <paramref name="pieces"/> on or off for <paramref name="key"/> ("*" for every place).</summary>
+        public static void Turn(string key, Piece pieces, bool on = true)
+        {
+            if (key == "*") { Everywhere = on ? Everywhere | pieces : Everywhere & ~pieces; return; }
+            Switches.TryGetValue(key, out Piece had);
+            Switches[key] = on ? had | pieces : had & ~pieces;
+        }
+
+        /// <summary>Every switch off.</summary>
+        public static void Reset() { Switches.Clear(); Everywhere = Piece.None; }
+
+        /// <summary>
+        /// Switches from a spec: "meadow:relief+water,pearlRiver:all,*:trees" (a key, or * for all, then the pieces joined by '+'; a key alone is all). Unknown pieces are
+        /// ignored. The command line's -hacsLandscape takes the same.
+        /// </summary>
+        public static void Parse(string spec)
+        {
+            if (string.IsNullOrEmpty(spec)) return;
+            foreach (string entry in spec.Split(','))
+            {
+                string[] kv = entry.Trim().Split(':');
+                if (kv[0].Length == 0) continue;
+                Piece pieces = kv.Length < 2 ? Piece.All : Piece.None;
+                if (kv.Length > 1)
+                    foreach (string name in kv[1].Split('+'))
+                        if (Enum.TryParse(name.Trim(), true, out Piece p)) pieces |= p;
+                Turn(kv[0], pieces);
+            }
+        }
+
+        // ---- the family's recipe
+
+        /// <summary>A family's landscape: its relief, its water, its cover and its buildings' style.</summary>
+        public sealed class Recipe
+        {
+            /// <summary>Hills (m, about the peak) and their wavelength (m), the share ridged; how far beyond the locked floor the land stays as it is (m), then over how many metres it rises to full.</summary>
+            public double Hills, HillLength, Ridge, Quiet, Rise;
+            /// <summary>The hills grow this many times over by <see cref="GrowTo"/> m out (the far hills higher than the near ones).</summary>
+            public double Grow, GrowTo;
+            /// <summary>A general rise of the land away from the field (m by <see cref="BowlTo"/> m out): a camera behind the general sees land climbing to a skyline, not a plain.</summary>
+            public double Bowl, BowlTo;
+            /// <summary>The river: none, flowing, frozen or a dry wash; its half width and depth (m), how far past the kept rectangle its near bank lies (m, the least), and its valley's half width (m: the hills fade into a floor there).</summary>
+            public PlaceWater.Kind River;
+            public double RiverHalf, RiverDepth, RiverFrom, Valley;
+            /// <summary>Ponds to place (0 or more).</summary>
+            public int Ponds;
+            /// <summary>The woods: their share of the land (0..1), their clump size (m), trees per hectare inside them and lone trees per hectare outside; rocks per hectare on the steep.</summary>
+            public double Woods, WoodScale, WoodDensity, LoneDensity, RockDensity;
+            /// <summary>The trees' kinds' weights: pine, fir, broadleaf, young, shrub, dead.</summary>
+            public double[] Kinds = { 1, 1, 0, 0.4, 0.6, 0.05 };
+            /// <summary>The hamlets' house style (PlaceDressing.House), null: none; how many hamlets, houses each.</summary>
+            public string Style;
+            public int Hamlets, Houses;
+        }
+
+        /// <summary>The recipe of a family (PlaceFamilies' ids), with the place's own touches (its style).</summary>
+        public static Recipe RecipeFor(string key, string family)
+        {
+            Recipe r;
+            switch (family)
+            {
+                case PlaceFamilies.Mist:
+                    r = new Recipe { Hills = 24, HillLength = 150, Ridge = 0.6, Quiet = 10, Rise = 90, Grow = 2.5, GrowTo = 700, Bowl = 30, BowlTo = 600,
+                        River = PlaceWater.Kind.Flowing, RiverHalf = 5, RiverDepth = 1.4, RiverFrom = 70, Valley = 60, Ponds = 0,
+                        Woods = 0.65, WoodScale = 220, WoodDensity = 180, LoneDensity = 6, RockDensity = 22, Kinds = new double[] { 1, 1.2, 0, 0.6, 0.6, 0.08 }, Style = "edo", Hamlets = 1, Houses = 4 };
+                    break;
+                case PlaceFamilies.Dust:
+                    r = new Recipe { Hills = 9, HillLength = 230, Ridge = 0.5, Quiet = 12, Rise = 110, Grow = 3, GrowTo = 900, Bowl = 6, BowlTo = 700,
+                        River = PlaceWater.Kind.Dry, RiverHalf = 4, RiverDepth = 1.2, RiverFrom = 90, Valley = 70, Ponds = 0,
+                        Woods = 0.05, WoodScale = 300, WoodDensity = 40, LoneDensity = 0.6, RockDensity = 30, Kinds = new double[] { 0, 0, 0.3, 0, 1.5, 0.3 }, Style = "mud", Hamlets = 1, Houses = 5 };
+                    break;
+                case PlaceFamilies.Snow:
+                    r = new Recipe { Hills = 14, HillLength = 190, Ridge = 0.35, Quiet = 10, Rise = 90, Grow = 2.5, GrowTo = 800, Bowl = 14, BowlTo = 600,
+                        River = PlaceWater.Kind.Frozen, RiverHalf = 4, RiverDepth = 0.9, RiverFrom = 80, Valley = 60, Ponds = 0,
+                        Woods = 0.4, WoodScale = 240, WoodDensity = 140, LoneDensity = 3, RockDensity = 14, Kinds = new double[] { 1.4, 1, 0, 0.5, 0.2, 0.1 }, Style = "hanok", Hamlets = 1, Houses = 4 };
+                    break;
+                case PlaceFamilies.Town:
+                    r = new Recipe { Hills = 6, HillLength = 220, Ridge = 0.2, Quiet = 40, Rise = 120, Grow = 3, GrowTo = 900, Bowl = 10, BowlTo = 800,
+                        River = PlaceWater.Kind.None, Woods = 0.25, WoodScale = 260, WoodDensity = 90, LoneDensity = 2, RockDensity = 4, Kinds = new double[] { 0.6, 0.6, 0, 0.5, 0.8, 0.05 } };
+                    break;
+                case PlaceFamilies.Coast:
+                    r = new Recipe { Hills = 10, HillLength = 200, Ridge = 0.35, Quiet = 14, Rise = 100, Grow = 2.5, GrowTo = 800, Bowl = 12, BowlTo = 600,
+                        River = PlaceWater.Kind.None, Woods = 0.2, WoodScale = 240, WoodDensity = 70, LoneDensity = 1.5, RockDensity = 18, Kinds = new double[] { 1, 0.4, 0, 0.4, 1.2, 0.1 } };
+                    break;
+                case PlaceFamilies.Night:
+                    r = new Recipe { Hills = 4, HillLength = 220, Ridge = 0.2, Quiet = 40, Rise = 120, Grow = 2, GrowTo = 900, Bowl = 6, BowlTo = 800, River = PlaceWater.Kind.None,
+                        Woods = 0.1, WoodScale = 260, WoodDensity = 60, LoneDensity = 0.5, RockDensity = 4 };
+                    break;
+                default:
+                    r = new Recipe { Hills = 12, HillLength = 170, Ridge = 0.3, Quiet = 8, Rise = 80, Grow = 2.5, GrowTo = 700, Bowl = 12, BowlTo = 600,
+                        River = PlaceWater.Kind.Flowing, RiverHalf = 4, RiverDepth = 1.2, RiverFrom = 60, Valley = 55, Ponds = 1,
+                        Woods = 0.4, WoodScale = 200, WoodDensity = 150, LoneDensity = 4, RockDensity = 10, Style = "tudor", Hamlets = 2, Houses = 5 };
+                    break;
+            }
+            // (the place's own style where it has one: the period's houses)
+            switch (key)
+            {
+                case "cerignola": r.Style = "masseria"; r.Kinds = new double[] { 0.2, 0, 1, 0.3, 1, 0.05 }; break;
+                case "carrhae": r.Style = "mud"; break;
+                case "mobei": r.Style = null; r.Hamlets = 0; break;                     // (the steppe's people live in gers: PlaceDressing.Gers stands them)
+                case "sarhu": r.Style = "hanok"; break;
+                case "sengoku": case "lastgate": r.Style = "edo"; break;
+                case "pearlRiver": r.Style = "lingnan"; r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; r.Kinds = new double[] { 0.6, 0, 1.2, 0.5, 1, 0.02 }; break;  // (the web's own: PlannedSites)
+                case "dunnottar": r.Style = null; r.Hamlets = 0; r.River = PlaceWater.Kind.None; break;   // (a sea stack's headland: the sea is its water)
+                case "colosseum": case "ring": case "stadium": case "subway": case "port": r.Style = null; r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; break;
+            }
+            // (a place that has the sea or a canal already (PlaceDress.SeaSide) takes no river of its own: its water is that)
+            if (PlaceDress.For(key).SeaSide != 0) { r.River = PlaceWater.Kind.None; r.Ponds = 0; }
+            return r;
+        }
+
+        // ---- the plan
+
+        /// <summary>A flattened pad (a house's or a fort's): a rectangle about (X, Z), half sizes, turned <see cref="Yaw"/> degrees; levelled to <see cref="Level"/> m, the land blending back over <see cref="Skirt"/> m.</summary>
+        public sealed class Pad
+        {
+            public double X, Z, HalfW, HalfD, Yaw, Skirt = 6, Level;
+        }
+
+        /// <summary>A hill raised for a fort: <see cref="Rise"/> m over the land, flat-topped out to <see cref="Radius"/> m, down to the land by <see cref="Radius"/> * <see cref="Foot"/>.</summary>
+        public sealed class Mound
+        {
+            public double X, Z, Radius, Rise, Foot = 2.6;
+        }
+
+        /// <summary>A building to stand: a house in a style, or a hill fort (Style "fort"); its middle, width along its front and depth (m), storeys, and yaw (degrees, its front facing local +z turned so).</summary>
+        public sealed class Site
+        {
+            public string Style;
+            public double X, Z, Width, Depth, Yaw, Radius;
+            public int Storeys = 1;
+        }
+
+        /// <summary>The whole landscape of one place round one floor.</summary>
+        public sealed class Plan
+        {
+            public string Key, Family;
+            public double HalfX, HalfZ;
+            public Recipe Recipe;
+            public Piece Pieces;
+            public int Seed;
+            public readonly List<PlaceWater.River> Rivers = new List<PlaceWater.River>();
+            public readonly List<PlaceWater.Pond> Ponds = new List<PlaceWater.Pond>();
+            public readonly List<PlaceWater.Paddy> Paddies = new List<PlaceWater.Paddy>();
+            public readonly List<Mound> Mounds = new List<Mound>();
+            public readonly List<Pad> Pads = new List<Pad>();
+            public readonly List<Site> Sites = new List<Site>();
+            /// <summary>The ground as given (the sim's lie and the source's land, or level) and the shaped one (with <see cref="Extra"/>).</summary>
+            public Func<double, double, double> Ground, Shaped;
+            /// <summary>The area the floor lock holds (the floor and the margin the sim reads).</summary>
+            public PlaceFloorLock.Area Locked;
+
+            /// <summary>Whether a piece is on in this plan.</summary>
+            public bool Has(Piece p) => (Pieces & p) != 0;
+
+            /// <summary>The distance (m) from (x, z) out to the locked area (0 inside).</summary>
+            public double OutOfLock(double x, double z)
+            {
+                double dx = Math.Max(0, Math.Abs(x) - Locked.HalfX), dz = Math.Max(0, Math.Abs(z) - Locked.HalfZ);
+                return Math.Sqrt(dx * dx + dz * dz);
+            }
+
+            /// <summary>
+            /// What the landscape adds to the ground at (x, z): the family's hills (growing outward) and the rise away from the field, faded into each river's valley floor,
+            /// plus the forts' mounds. Exactly 0 within <see cref="Recipe.Quiet"/> m of the locked area, and so over the floor and its margin.
+            /// </summary>
+            public double Extra(double x, double z)
+            {
+                double extra = 0;
+                if (Has(Piece.Relief))
+                {
+                    double d = OutOfLock(x, z);
+                    if (d > Recipe.Quiet)
+                    {
+                        double w = Smooth((d - Recipe.Quiet) / Math.Max(1, Recipe.Rise));
+                        double grow = 1 + (Recipe.Grow - 1) * Smooth(d / Math.Max(1, Recipe.GrowTo));
+                        var hills = new PlaceRelief.Recipe { Amplitude = Recipe.Hills, Wavelength = Recipe.HillLength, Ridge = Recipe.Ridge, Octaves = 5, Seed = Seed };
+                        double land = PlaceRelief.Relief(x, z, hills) * grow + Recipe.Bowl * Smooth(d / Math.Max(1, Recipe.BowlTo));
+                        // (the valleys: the hills fade to the river's floor, which stays a little above the river's own ground)
+                        double valley = 1;
+                        foreach (PlaceWater.River r in Rivers) valley = Math.Min(valley, Smooth((r.Across(x, z) - r.Half) / Math.Max(1, Recipe.Valley)));
+                        extra = w * land * (0.15 + 0.85 * valley);
+                    }
+                }
+                foreach (Mound m in Mounds)
+                {
+                    double r = Math.Sqrt((x - m.X) * (x - m.X) + (z - m.Z) * (z - m.Z));
+                    double t = (r - m.Radius) / Math.Max(1, m.Radius * (m.Foot - 1));
+                    if (t < 1) extra += m.Rise * (1 - Smooth(t));
+                }
+                return extra;
+            }
+
+            /// <summary>
+            /// The water, the paddies and the pads laid into a grid's heights (m, [j * n + i], Unity's frame) outside the kept rectangle (PlaceDress.Keep), and for the far grid
+            /// outside the near square and its edge (<paramref name="inside"/> m of the middle: the near Terrain's own there). Rivers and ponds only lower the land; paddies
+            /// and pads level it (terraces); none touches the locked floor.
+            /// </summary>
+            public void Apply(double[] heights, PlaceRelief.Grid grid, double inside = 0)
+            {
+                Func<double, double, bool> skip = (x, z) => PlaceDress.Kept(x, z, HalfX, HalfZ) || (inside > 0 && Math.Abs(x) <= inside && Math.Abs(z) <= inside);
+                if (Has(Piece.Water))
+                {
+                    foreach (PlaceWater.River r in Rivers) PlaceWater.Carve(heights, grid, r, skip);
+                    foreach (PlaceWater.Pond p in Ponds) PlaceWater.Carve(heights, grid, p, skip);
+                    foreach (PlaceWater.Paddy p in Paddies) PlaceWater.Carve(heights, grid, p, skip);
+                }
+                if (Has(Piece.Buildings)) foreach (Pad p in Pads) Level(heights, grid, p, skip);
+            }
+
+            /// <summary>Whether (x, z) is under water (a river's channel, a pond, a paddy) with <paramref name="clear"/> m to spare.</summary>
+            public bool Wet(double x, double z, double clear = 0)
+            {
+                if (!Has(Piece.Water)) return false;
+                foreach (PlaceWater.River r in Rivers) if (r.Across(x, z) < r.Half + clear) return true;
+                foreach (PlaceWater.Pond p in Ponds) if (p.Inside(x, z, clear)) return true;
+                foreach (PlaceWater.Paddy p in Paddies) if (Math.Abs(x - p.X) < p.HalfW + clear && Math.Abs(z - p.Z) < p.HalfD + clear) return true;
+                return false;
+            }
+
+            /// <summary>Whether (x, z) is on a pad with <paramref name="clear"/> m to spare.</summary>
+            public bool OnPad(double x, double z, double clear = 0)
+            {
+                if (!Has(Piece.Buildings)) return false;
+                foreach (Pad p in Pads) if (Inside(p, x, z, clear)) return true;
+                return false;
+            }
+        }
+
+        private static bool Inside(Pad p, double x, double z, double clear)
+        {
+            // (the pad's own axes: along, Unity's right turned by the yaw (cos, -sin); its front, forward turned (sin, cos))
+            double a = p.Yaw * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a);
+            double dx = x - p.X, dz = z - p.Z, u = dx * c - dz * s, v = dx * s + dz * c;
+            return Math.Abs(u) <= p.HalfW + clear && Math.Abs(v) <= p.HalfD + clear;
+        }
+
+        private static void Level(double[] heights, PlaceRelief.Grid grid, Pad p, Func<double, double, bool> skip)
+        {
+            int n = grid.Samples;
+            double reach = Math.Sqrt(p.HalfW * p.HalfW + p.HalfD * p.HalfD) + p.Skirt + grid.Step;
+            int i0 = Math.Max(0, (int)Math.Floor((p.X - reach + grid.Half) / grid.Step)), i1 = Math.Min(n - 1, (int)Math.Ceiling((p.X + reach + grid.Half) / grid.Step));
+            int j0 = Math.Max(0, (int)Math.Floor((p.Z - reach + grid.Half) / grid.Step)), j1 = Math.Min(n - 1, (int)Math.Ceiling((p.Z + reach + grid.Half) / grid.Step));
+            double a = p.Yaw * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a);
+            for (int j = j0; j <= j1; j++)
+                for (int i = i0; i <= i1; i++)
+                {
+                    double x = grid.X(i), z = grid.X(j);
+                    if (skip(x, z)) continue;
+                    double dx = x - p.X, dz = z - p.Z, u = Math.Abs(dx * c - dz * s) - p.HalfW, v = Math.Abs(dx * s + dz * c) - p.HalfD;
+                    double out_ = Math.Sqrt(Math.Max(0, u) * Math.Max(0, u) + Math.Max(0, v) * Math.Max(0, v));
+                    double t = 1 - Smooth(out_ / Math.Max(1e-6, p.Skirt));
+                    if (t <= 0) continue;
+                    int k = j * n + i;
+                    heights[k] += (p.Level - heights[k]) * t;
+                }
+        }
+
+        /// <summary>A smoothstep of t clamped to 0..1.</summary>
+        public static double Smooth(double t) { t = Math.Min(1, Math.Max(0, t)); return t * t * (3 - 2 * t); }
+
+        /// <summary>A stable hash of a key (the same on every machine).</summary>
+        public static int Hash(string s) { unchecked { int h = 17; foreach (char c in s ?? "") h = h * 31 + c; return h & 0x7fffffff; } }
+
+        /// <summary>
+        /// The plan of <paramref name="key"/> (its family <paramref name="family"/>) round a floor of half sizes on <paramref name="ground"/> (the land as the stage lays it,
+        /// Unity's frame), with <paramref name="pieces"/> on (default: the place's switches). The margin is the sim's (EnvLie.Margin).
+        /// </summary>
+        public static Plan Make(string key, string family, double halfX, double halfZ, Func<double, double, double> ground, Piece? pieces = null)
+        {
+            Recipe r = RecipeFor(key, family);
+            var plan = new Plan
+            {
+                Key = key, Family = family, HalfX = halfX, HalfZ = halfZ, Recipe = r, Pieces = pieces ?? For(key), Seed = 1000 + Hash(key) % 9000,
+                Ground = ground ?? ((x, z) => 0), Locked = new PlaceFloorLock.Area(halfX, halfZ, EnvLie.Margin),
+            };
+            var random = new Random(plan.Seed);
+            PlaceDress dress = PlaceDress.For(key);
+            // (the river first: the hills make its valley)
+            if (plan.Has(Piece.Water) && r.River != PlaceWater.Kind.None)
+            {
+                // (behind the fight (+z) or off one end, never on the sea's side; its near bank RiverFrom to twice that past the kept rectangle)
+                int pick = random.Next(3);
+                int axis = pick == 0 ? 0 : 1, side = pick == 2 ? -1 : 1;
+                if (axis == 0 && dress.SeaSide == 1) side = -1;
+                double from = r.RiverFrom * (1 + random.NextDouble());
+                double half = axis == 0 ? halfZ : halfX;
+                plan.Rivers.Add(PlaceWater.River.Meander(r.River, axis, side * (half + PlaceDress.Keep + from + r.RiverHalf), r.RiverHalf, r.RiverDepth,
+                    2600, half + PlaceDress.Keep + r.RiverHalf + 12, plan.Seed));
+            }
+            PlannedSites(plan, random);
+            plan.Shaped = (x, z) => plan.Ground(x, z) + plan.Extra(x, z);
+            foreach (PlaceWater.River river in plan.Rivers) river.Settle(plan.Shaped);
+            // (the web's own ponds, placed by PlannedSites)
+            foreach (PlaceWater.Pond pond in plan.Ponds) pond.Settle(plan.Shaped);
+            if (plan.Has(Piece.Water))
+            {
+                for (int k = 0; k < r.Ponds; k++)
+                {
+                    for (int tries = 0; tries < 24; tries++)
+                    {
+                        double ang = random.NextDouble() * 2 * Math.PI, dist = 70 + random.NextDouble() * 160;
+                        double x = Math.Cos(ang) * (halfX + dist), z = Math.Sin(ang) * (halfZ + dist);
+                        double rx = 9 + random.NextDouble() * 10, rz = rx * (0.55 + random.NextDouble() * 0.35);
+                        var pond = new PlaceWater.Pond { X = x, Z = z, Rx = rx, Rz = rz, Turn = random.NextDouble() * 180, Depth = 1.2 };
+                        if (PlaceDress.Kept(x, z, halfX, halfZ, Math.Max(rx, rz) + pond.Bank + 4) || plan.Wet(x, z, Math.Max(rx, rz) + PlaceWater.BankReach + 6) || plan.OnPad(x, z, Math.Max(rx, rz) + 10)) continue;
+                        if (Slope(plan.Shaped, x, z, rx) > 0.12) continue;
+                        pond.Settle(plan.Shaped);
+                        plan.Ponds.Add(pond);
+                        break;
+                    }
+                }
+                foreach (PlaceWater.Paddy p in plan.Paddies) p.Settle(plan.Shaped);
+            }
+            Hamlets(plan, random);
+            foreach (Pad p in plan.Pads) p.Level = PadLevel(plan.Shaped, p);
+            return plan;
+        }
+
+        /// <summary>The land's slope (rise over run) at (x, z) over <paramref name="span"/> m each way.</summary>
+        public static double Slope(Func<double, double, double> h, double x, double z, double span = 2)
+        {
+            double gx = (h(x + span, z) - h(x - span, z)) / (2 * span), gz = (h(x, z + span) - h(x, z - span)) / (2 * span);
+            return Math.Sqrt(gx * gx + gz * gz);
+        }
+
+        // (a pad's level: the mean of the land under it, so it cuts as much as it fills)
+        private static double PadLevel(Func<double, double, double> h, Pad p)
+        {
+            double sum = 0; int count = 0;
+            double a = p.Yaw * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a);
+            for (int i = -2; i <= 2; i++)
+                for (int j = -2; j <= 2; j++)
+                {
+                    double u = i / 2.0 * p.HalfW, v = j / 2.0 * p.HalfD;
+                    sum += h(p.X + u * c + v * s, p.Z - u * s + v * c);
+                    count++;
+                }
+            return sum / count;
+        }
+
+        /// <summary>
+        /// The web's own buildings and water per place (its props), in Unity's frame (the web's z turned over). Canton and Sanyuanli (pearlRiver, props/pearlriver.js):
+        /// the paddies along the near side and, for Sanyuanli, round the far side and the ends; the long grey row of Lingnan houses beyond the floor's +x end; the
+        /// village's fengshui pond; and the two hill forts north of the city on their hills beyond the far side.
+        /// </summary>
+        private static void PlannedSites(Plan plan, Random random)
+        {
+            double hx = plan.HalfX, hz = plan.HalfZ;
+            switch (plan.Key)
+            {
+                case "pearlRiver":
+                {
+                    var web = new Random(141);
+                    if (plan.Has(Piece.Buildings))
+                    {
+                        // (the village's edge: six houses along the field's +x end, every other set back 2 m, the last two 14 m back; then a second row of four behind)
+                        double front = hx + 26;
+                        for (int k = 0; k < 6; k++)
+                        {
+                            double zWeb = -30 + k * 14 + (web.NextDouble() - 0.5) * 1.5;
+                            double x = front + (k % 2) * 2 + (k > 3 ? 14 : 0), length = 11 + web.NextDouble() * 2, width = 8.5 + web.NextDouble();
+                            AddHouse(plan, "lingnan", x, -zWeb, length, width, -90 + (web.NextDouble() - 0.5) * 0.06 * 180 / Math.PI);
+                        }
+                        for (int k = 0; k < 4; k++) AddHouse(plan, "lingnan", front + 17 + (web.NextDouble() - 0.5) * 3, -(-23 + k * 14), 11, 9, -90);
+                        // (the hill forts north of the city, the web's -(halfZ + 92) and -(halfZ + 118): Unity's +z, behind the fight)
+                        AddFort(plan, -34, hz + 92, 13, 16);
+                        AddFort(plan, 58, hz + 118, 11, 21);
+                    }
+                    if (plan.Has(Piece.Water))
+                    {
+                        // (the paddies: the web's band along its +z side (Unity's -z) 2 to 26 m out, and Sanyuanli's far side and ends; and the fengshui pond at the village's end)
+                        foreach (double[] c in PaddyGrid(new Random(77), hx, hz, 'z', 2, 26)) if (-c[1] < 0) plan.Paddies.Add(PlaceWater.Paddy.Of(c[0], -c[1], c[2], c[3]));
+                        foreach (double[] c in PaddyGrid(new Random(78), hx, hz, 'z', 2, 22)) if (-c[1] > 0) plan.Paddies.Add(PlaceWater.Paddy.Of(c[0], -c[1], c[2], c[3]));
+                        foreach (double[] c in PaddyGrid(new Random(79), hx, hz, 'x', 2, 20)) plan.Paddies.Add(PlaceWater.Paddy.Of(c[0], -c[1], c[2], c[3]));
+                        plan.Paddies.RemoveAll(p => Overlaps(p, hx, hz));
+                        plan.Ponds.Add(new PlaceWater.Pond { X = hx + 26, Z = 48, Rx = 7, Rz = 4.5, Depth = 1.0 });
+                    }
+                    break;
+                }
+            }
+        }
+
+        // (a paddy overlapping the kept rectangle)
+        private static bool Overlaps(PlaceWater.Paddy p, double hx, double hz) =>
+            Math.Abs(p.X) - p.HalfW < hx + PlaceDress.Keep && Math.Abs(p.Z) - p.HalfD < hz + PlaceDress.Keep;
+
+        /// <summary>
+        /// The web's paddy grid (props/pearlriver.js paddyGrid): [x, z, width, depth] of each paddy in the band from <paramref name="near"/> to <paramref name="far"/> m beyond the
+        /// floor on a side, in the web's frame. Paddies 5 to 8.5 m along, 4.5 to 7.5 m deep; none on the corners where the other side's band has them.
+        /// </summary>
+        public static List<double[]> PaddyGrid(Random random, double halfX, double halfZ, char side, double near, double far)
+        {
+            var cells = new List<double[]>();
+            double along = side == 'z' ? halfX + far : halfZ + far;
+            for (double o = near; o < far;)
+            {
+                double depth = 4.5 + random.NextDouble() * 3;
+                for (double at = -along; at < along;)
+                {
+                    double width = 5 + random.NextDouble() * 3.5;
+                    foreach (int sign in new[] { -1, 1 })
+                    {
+                        double x = side == 'z' ? at + width / 2 : sign * (halfX + o + depth / 2), z = side == 'z' ? sign * (halfZ + o + depth / 2) : at + width / 2;
+                        double w = side == 'z' ? width : depth, d = side == 'z' ? depth : width;
+                        if (side == 'x' && Math.Abs(z) > halfZ + near) continue;
+                        if (Math.Abs(x) - w / 2 < halfX + 1.5 && Math.Abs(z) - d / 2 < halfZ + 1.5) continue;
+                        cells.Add(new[] { x, z, w, d });
+                    }
+                    at += width;
+                }
+                o += depth;
+            }
+            return cells;
+        }
+
+        private static void AddHouse(Plan plan, string style, double x, double z, double width, double depth, double yaw, int storeys = 1)
+        {
+            plan.Sites.Add(new Site { Style = style, X = x, Z = z, Width = width, Depth = depth, Yaw = yaw, Storeys = storeys });
+            plan.Pads.Add(new Pad { X = x, Z = z, HalfW = width / 2 + 1, HalfD = depth / 2 + 1, Yaw = yaw, Skirt = 6 });
+        }
+
+        private static void AddFort(Plan plan, double x, double z, double radius, double rise)
+        {
+            plan.Mounds.Add(new Mound { X = x, Z = z, Radius = radius * 1.2, Rise = rise });
+            plan.Sites.Add(new Site { Style = "fort", X = x, Z = z, Radius = radius, Width = 2 * radius, Depth = 2 * radius, Yaw = 180 });
+            plan.Pads.Add(new Pad { X = x, Z = z, HalfW = radius * 1.1, HalfD = radius * 1.1, Skirt = radius * 0.6 });
+        }
+
+        /// <summary>
+        /// The generic rule where the web leaves the land bare: the family's hamlets, each a cluster of houses round a middle 140 to 420 m out, on gentle ground, off the water
+        /// and each other; the houses facing the middle, on their pads.
+        /// </summary>
+        private static void Hamlets(Plan plan, Random random)
+        {
+            Recipe r = plan.Recipe;
+            if (!plan.Has(Piece.Buildings) || r.Style == null || r.Hamlets <= 0) return;
+            var middles = new List<double[]>();
+            for (int h = 0; h < r.Hamlets; h++)
+            {
+                for (int tries = 0; tries < 40; tries++)
+                {
+                    // (behind the fight or off its ends, where a battle's cameras look: the near side kept open for the chase camera)
+                    double ang = Math.PI * (0.1 + 0.8 * random.NextDouble()), dist = 140 + random.NextDouble() * 280;
+                    double cx = Math.Cos(ang) * (plan.HalfX + dist), cz = Math.Sin(ang) * (plan.HalfZ + dist);
+                    if (plan.Wet(cx, cz, 40) || Slope(plan.Shaped, cx, cz, 12) > 0.14) continue;
+                    if (middles.Exists(m => Math.Abs(m[0] - cx) + Math.Abs(m[1] - cz) < 160)) continue;
+                    if (plan.Sites.Exists(s => Math.Abs(s.X - cx) + Math.Abs(s.Z - cz) < 80)) continue;
+                    middles.Add(new[] { cx, cz });
+                    int stood = 0;
+                    for (int k = 0; k < r.Houses * 4 && stood < r.Houses; k++)
+                    {
+                        double a = random.NextDouble() * 2 * Math.PI, d = 9 + random.NextDouble() * 22;
+                        double x = cx + Math.Cos(a) * d, z = cz + Math.Sin(a) * d;
+                        double width = 7 + random.NextDouble() * 3, depth = 5.5 + random.NextDouble() * 2;
+                        double clear = Math.Max(width, depth) / 2 + 2;
+                        if (PlaceDress.Kept(x, z, plan.HalfX, plan.HalfZ, clear + 20) || plan.Wet(x, z, clear + 6) || plan.OnPad(x, z, clear + 3)) continue;
+                        if (Slope(plan.Shaped, x, z, 6) > 0.2) continue;
+                        // (the front, local +z, toward the hamlet's middle)
+                        double yaw = Math.Atan2(cx - x, cz - z) * 180 / Math.PI;
+                        AddHouse(plan, r.Style, x, z, width, depth, Math.Round(yaw / 15) * 15, random.NextDouble() < 0.25 ? 2 : 1);
+                        stood++;
+                    }
+                    break;
+                }
+            }
+        }
+    }
+}
