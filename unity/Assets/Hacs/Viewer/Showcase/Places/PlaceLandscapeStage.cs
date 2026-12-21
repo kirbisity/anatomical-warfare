@@ -410,7 +410,8 @@ namespace Hacs.Viewer.Showcase.Places
                 Action<Material> dress = thing >= PlaceScatter.Kind.Rock ? m => PlacePlants.Stone(m, rock)
                     : thing == PlaceScatter.Kind.Shrub ? m => PlacePlants.Leafy(m, look, leaf, leaf2)
                     : (Action<Material>)(m => PlacePlants.Tree(m, look, leaf, leaf2, bark));
-                PlacePlants.Model[] made = PlacePlants.ModelsOf(shader, specs, dress, _owned);
+                PlacePlants.Model[] made = specs.StartsWith("round") ? PlaceRoundTree.Models(kind, specs.EndsWith("@far"), shader, look, leaf, leaf2, bark, _owned)
+                    : PlacePlants.ModelsOf(shader, specs, dress, _owned);
                 if (snow > 0f && thing < PlaceScatter.Kind.Rock)
                     foreach (PlacePlants.Model m in made) foreach (Material material in m.Materials) if (material != null) material.SetFloat(SnowId, snow);
                 return _models[name] = made;
@@ -487,6 +488,9 @@ namespace Hacs.Viewer.Showcase.Places
         /// crowns on white ground; by eye).</summary>
         public static float SnowOnTrees = 0.8f;
 
+        /// <summary>(next18) The broad-leaved trees as the page's round crowns (PlaceRoundTree), not Poly Haven's island tree.</summary>
+        public static bool RoundCrowns = true;
+
         /// <summary>(next17) The snow on the landscape's trees: <see cref="SnowOnTrees"/> where the place's family is the snow's, else as much as its weather lays (PlaceData.Snow).</summary>
         public static float SnowOn(PlaceLandscape.Plan plan)
         {
@@ -502,7 +506,7 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 case PlaceScatter.Kind.Pine: return "pine_tree_01@_far";
                 case PlaceScatter.Kind.Fir: return "fir_tree_01@_far";
-                case PlaceScatter.Kind.Broad: return "island_tree_01@_far";
+                case PlaceScatter.Kind.Broad: return RoundCrowns ? "round" : "island_tree_01@_far";
                 default: return "pine_sapling_medium@_far|fir_sapling_medium@_far";
             }
         }
@@ -536,7 +540,10 @@ namespace Hacs.Viewer.Showcase.Places
                 case PlaceScatter.Kind.Pine: return whole ? "pine_tree_01" : "pine_tree_01@_far" + lighter;
                 case PlaceScatter.Kind.Fir: return whole ? "fir_tree_01" : "fir_tree_01@_far" + lighter;
                 // (12-21: Poly Haven's island tree (CC0), the owner's yes: the broadleaf, Canton's camphor and banyan; its far self (27 thousand triangles) near, thinned farther)
-                case PlaceScatter.Kind.Broad: return whole ? "island_tree_01" : "island_tree_01@_far" + (far <= FarTo ? "" : far <= MidTo ? "~4" : far <= LightTo ? "~12" : "~16");
+                case PlaceScatter.Kind.Broad:
+                    // (next18: the page's own round crowns, PlaceRoundTree; the far ones with fewer cards and rounder cores)
+                    if (RoundCrowns) return far <= FarTo ? "round" : "round@far";
+                    return whole ? "island_tree_01" : "island_tree_01@_far" + (far <= FarTo ? "" : far <= MidTo ? "~4" : far <= LightTo ? "~12" : "~16");
                 case PlaceScatter.Kind.Young: return "pine_sapling_medium@_far" + young + "|fir_sapling_medium@_far" + young;
                 case PlaceScatter.Kind.Shrub: return far <= SmallTo ? "shrub_02" : null;
                 case PlaceScatter.Kind.Dead: return far <= FarTo ? "dead_tree_trunk" : null;

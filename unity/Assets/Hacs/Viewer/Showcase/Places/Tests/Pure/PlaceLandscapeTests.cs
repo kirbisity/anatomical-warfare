@@ -234,8 +234,12 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Assert.That(PlaceDress.Kept(s.X, s.Z, 9, 7, 20), Is.False);
                 Assert.That(plan.Wet(s.X, s.Z, 4), Is.False);
             }
-            double[] h = NearHeights(plan, out PlaceRelief.Grid grid);
+            // (next18: a grid a metre a sample over 1024 m, the hamlets 140 to 420 m out: on the page's own land's fall off the meadow's brow they stand past the near grid's 256)
+            var grid = new PlaceRelief.Grid(1025, 1.0);
             int n = grid.Samples, levelled = 0;
+            var h = new double[n * n];
+            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) h[j * n + i] = plan.Shaped(grid.X(i), grid.X(j));
+            plan.Apply(h, grid);
             foreach (PlaceLandscape.Pad p in plan.Pads)
             {
                 int i = (int)Math.Round((p.X + grid.Half) / grid.Step), j = (int)Math.Round((p.Z + grid.Half) / grid.Step);

@@ -20,6 +20,8 @@ Shader "Hacs/Showcase/Forest"
         _Cutoff ("Leaf cards: the base map's alpha cut here (keyword _HACS_CUT)", Float) = 0.5
         _Snow ("Snow lying on what faces the sky (0..1)", Float) = 0
         _SnowColour ("Snow's colour", Color) = (0.86, 0.9, 0.95, 1)
+        _VertexShade ("The vertex colour's shade on the albedo (0: none; the round crowns' baked inside and underside)", Float) = 0
+        _Wrap ("The sun wrapped round (0: Lambert; 1: the page's crown light, n.l x 0.7 + 0.3)", Float) = 0
     }
     SubShader
     {
@@ -64,6 +66,8 @@ Shader "Hacs/Showcase/Forest"
         half _Cutoff;
         half _Snow;
         half4 _SnowColour;
+        half _VertexShade;
+        half _Wrap;
         CBUFFER_END
         float4 _HacsWind;
 
@@ -118,7 +122,7 @@ Shader "Hacs/Showcase/Forest"
             #pragma multi_compile_local _ _HACS_CUT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; half4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -128,6 +132,7 @@ Shader "Hacs/Showcase/Forest"
                 half4 tangentWS : TEXCOORD3;
                 half fog : TEXCOORD4;
                 half vary : TEXCOORD5;
+                half shade : TEXCOORD6;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -145,6 +150,7 @@ Shader "Hacs/Showcase/Forest"
                 o.fog = ComputeFogFactor(o.positionCS.z);
                 float3 origin = TransformObjectToWorld(float3(0, 0, 0));
                 o.vary = frac(sin(dot(origin.xz, float2(12.9898, 78.233))) * 43758.5453);
+                o.shade = lerp(1.0, input.color.r, _VertexShade);
                 return o;
             }
 
@@ -155,7 +161,7 @@ Shader "Hacs/Showcase/Forest"
             #if defined(_HACS_CUT)
                 clip(base.a - _Cutoff);
             #endif
-                half3 albedo = base.rgb * lerp(_Tint.rgb, _Tint2.rgb, input.vary);
+                half3 albedo = base.rgb * lerp(_Tint.rgb, _Tint2.rgb, input.vary) * input.shade;
                 half3 arm = SAMPLE_TEXTURE2D(_ArmMap, sampler_ArmMap, input.uv).rgb;
                 half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv), _NormalScale);
                 half3 n = normalize(input.normalWS);
@@ -201,6 +207,14 @@ Shader "Hacs/Showcase/Forest"
                     half toward = pow(saturate(dot(inputData.viewDirectionWS, -sun.direction)), max(1.0, _Translucency.a));
                     half lit = saturate(dot(-normalWS, sun.direction)) * 0.6 + 0.4;
                     colour.rgb += albedo * _Translucency.rgb * sun.color * (sun.shadowAttenuation * lit * (0.25 + toward));
+                }
+                if (_Wrap > 0.0)
+                {
+                    // (next18) the page's crown light: the sun wrapped round the mass (n.l x 0.7 + 0.3), less what Lambert already gave
+                    Light sunW = GetMainLight(inputData.shadowCoord, input.positionWS, inputData.shadowMask);
+                    half nl = dot(normalWS, sunW.direction);
+                    half wrap = max(nl * 0.7 + 0.3, 0.0) - saturate(nl);
+                    colour.rgb += albedo * sunW.color * (sunW.shadowAttenuation * sunW.distanceAttenuation * wrap * _Wrap);
                 }
                 colour.rgb = MixFog(colour.rgb, input.fog);
                 return half4(colour.rgb, 1);
@@ -317,8 +331,8 @@ Shader "Hacs/Showcase/Forest"
             #pragma fragment Frag
             #pragma multi_compile_local _ _HACS_CUT
             float _HacsBakeNormal;
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 normalVS : TEXCOORD1; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; half4 color : COLOR; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 normalVS : TEXCOORD1; half shade : TEXCOORD2; };
             Varyings Vert(Attributes input)
             {
                 Varyings o;
@@ -326,6 +340,7 @@ Shader "Hacs/Showcase/Forest"
                 o.positionCS = TransformWorldToHClip(positionWS);
                 o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 o.normalVS = mul((float3x3)UNITY_MATRIX_V, TransformObjectToWorldNormal(input.normalOS));
+                o.shade = lerp(1.0, input.color.r, _VertexShade);
                 return o;
             }
             half4 Frag(Varyings input, bool front : SV_IsFrontFace) : SV_Target
@@ -339,7 +354,7 @@ Shader "Hacs/Showcase/Forest"
                     return half4(n * 0.5 + 0.5, 1);
                 }
                 half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
-                return half4(base.rgb * (_Tint.rgb + _Tint2.rgb) * 0.5, 1);
+                return half4(base.rgb * (_Tint.rgb + _Tint2.rgb) * 0.5 * input.shade, 1);
             }
             ENDHLSL
         }

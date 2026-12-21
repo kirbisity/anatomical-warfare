@@ -79,6 +79,9 @@ namespace Hacs.Viewer.Showcase.Places
         {
             /// <summary>Hills (m, about the peak) and their wavelength (m), the share ridged; how far beyond the locked floor the land stays as it is (m), then over how many metres it rises to full.</summary>
             public double Hills, HillLength, Ridge, Quiet, Rise;
+            /// <summary>(next18) The page's own land (config.js PLACE_ENV terrain: its fall and its far rolls and ridges) where the place has one and <see cref="WebRelief"/> is on:
+            /// the relief is the page's broad rolling hills, not the family's five octaves of noise down to 10 m (crumpled ground from every high view).</summary>
+            public Hacs.Viewer.Land.LandPlace Web;
             /// <summary>The hills grow this many times over by <see cref="GrowTo"/> m out (the far hills higher than the near ones).</summary>
             public double Grow, GrowTo;
             /// <summary>A general rise of the land away from the field (m by <see cref="BowlTo"/> m out): a camera behind the general sees land climbing to a skyline, not a plain.</summary>
@@ -208,6 +211,7 @@ namespace Hacs.Viewer.Showcase.Places
                 r.LoneDensity *= share;
             }
             LandPlace land = LandPlaces.Find(key), rootLand = root == null ? null : LandPlaces.Find(root);
+            if (WebRelief && land != null && land.Layers != null && land.Layers.Length > 0) r.Web = land;
             if (land != null && rootLand != null && rootLand.WoodsCover > 0) r.Woods = Math.Min(r.Woods, r.Woods * land.WoodsCover / rootLand.WoodsCover);
             // (the broadleaf: the web's broad-leaved kind most planted over the band)
             int broad = -1; double most = 0;
@@ -296,8 +300,11 @@ namespace Hacs.Viewer.Showcase.Places
                     {
                         double w = Smooth((d - Recipe.Quiet) / Math.Max(1, Recipe.Rise));
                         double grow = 1 + (Recipe.Grow - 1) * Smooth(d / Math.Max(1, Recipe.GrowTo));
-                        var hills = new PlaceRelief.Recipe { Amplitude = Recipe.Hills, Wavelength = Recipe.HillLength, Ridge = Recipe.Ridge, Octaves = 5, Seed = Seed };
-                        double land = PlaceRelief.Relief(x, z, hills) * grow + Recipe.Bowl * Smooth(d / Math.Max(1, Recipe.BowlTo));
+                        // (next18: the family's hills in HillOctaves broad octaves, not five down to 10 m (crumpled ground from every high view), over the page's own land
+                        // where the place has one (its fall off the brow, its far rolls and ridges), in place of the general rise)
+                        var hills = new PlaceRelief.Recipe { Amplitude = Recipe.Hills, Wavelength = Recipe.HillLength, Ridge = Recipe.Ridge, Octaves = HillOctaves, Seed = Seed };
+                        double land = PlaceRelief.Relief(x, z, hills) * grow;
+                        land += Recipe.Web != null ? WebLand(Recipe.Web, x, z, d - Recipe.Quiet) : Recipe.Bowl * Smooth(d / Math.Max(1, Recipe.BowlTo));
                         // (the valleys: the hills fade to the river's floor, which stays a little above the river's own ground)
                         double valley = 1;
                         foreach (PlaceWater.River r in Rivers) valley = Math.Min(valley, Smooth((r.Across(x, z) - r.Half) / Math.Max(1, Recipe.Valley)));
@@ -379,6 +386,30 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>A smoothstep of t clamped to 0..1.</summary>
+        /// <summary>(next18) Whether a place with the page's own land takes the page's relief (<see cref="Recipe.Web"/>).</summary>
+        public static bool WebRelief = true;
+
+        /// <summary>(next18) The octaves of the family's hills (each twice as fine and half as high): 2, broad rolling hills; it was 5, down to some 10 m.</summary>
+        public static int HillOctaves = 2;
+
+        /// <summary>
+        /// (next18) The page's land beyond the fought ground (terrain.js envHeightField): its fall over <paramref name="out_"/> m out (a brow's land falling away), then each
+        /// roll and ridge (lie.js envLieRoll) grown in from its From to its Full, in the page's frame (Unity's z is the page's -z).
+        /// </summary>
+        public static double WebLand(Hacs.Viewer.Land.LandPlace land, double x, double z, double out_)
+        {
+            if (out_ <= 0) return 0;
+            double y = 0;
+            if (land.HasFall) y -= land.FallDrop * Smooth((out_ - land.FallFrom) / Math.Max(1, land.FallTo - land.FallFrom));
+            for (int i = 0; i < land.Layers.Length; i++)
+            {
+                Hacs.Viewer.Land.LandLayer layer = land.Layers[i];
+                double share = Smooth((out_ - layer.From) / Math.Max(1, layer.Full - layer.From));
+                if (share > 0) y += share * Hacs.Viewer.Land.EnvLie.Roll(land, layer, i, x, -z);
+            }
+            return y;
+        }
+
         public static double Smooth(double t) { t = Math.Min(1, Math.Max(0, t)); return t * t * (3 - 2 * t); }
 
         /// <summary>A stable hash of a key (the same on every machine).</summary>

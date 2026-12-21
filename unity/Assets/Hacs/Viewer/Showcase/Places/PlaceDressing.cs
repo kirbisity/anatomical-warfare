@@ -203,7 +203,10 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 case "tudor":
                 {
-                    string limewash = Pick(3) == 0 ? "ochre" : "plaster";
+                    // (next18: limewashed and thatched, as the page's cottages are (props/rural.js: limewash #e9e4d6, long-straw thatch); a third ochre and a third
+                    // in red tiles stood as bright yellow and red boxes beside the page's white-and-straw village. Pick(3) still drawn: the rest of the street keeps its draws)
+                    Pick(3);
+                    const string limewash = "plaster";
                     Kit.Box(limewash, foot + down, new Vector3(width, wall * 0.5f + 1f, depth), yaw);
                     // the jettied upper storey
                     float jetty = storeys > 1 ? 0.45f : 0f;
@@ -225,7 +228,8 @@ namespace Hacs.Viewer.Showcase.Places
                     }
                     Door(foot, front, along, width, depth, yaw, 0f, 1.0f, 2.1f, "timber");
                     Windows(foot + Vector3.up * (wall * 0.5f) + front * jetty, front, along, width, depth + jetty, yaw, wall * 0.5f, 0.7f, 0.9f);
-                    Kit.Gable(Pick(3) == 0 ? "redtiles" : "thatch", limewash, foot + Vector3.up * wall + front * (jetty / 2), depth + jetty, width, 0, depth * 0.55f, 0.5f, yaw + 90f, 0.3f);
+                    Pick(3);
+                    Kit.Gable("thatch", limewash, foot + Vector3.up * wall + front * (jetty / 2), depth + jetty, width, 0, depth * 0.55f, 0.5f, yaw + 90f, 0.3f);
                     if (Pick(3) == 0) Kit.Box("stone", foot + along * (width * 0.3f) + Vector3.up * (wall + depth * 0.3f) - front * (depth * 0.15f), new Vector3(0.7f, 2.2f, 0.7f), yaw);
                     break;
                 }

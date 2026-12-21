@@ -129,6 +129,7 @@ namespace Hacs.Viewer.Showcase
         private void Awake()
         {
             ShowcaseProfile.SetFromCommandLine(Profile);
+            ShowcaseKnobs.FromCommandLine();
             Begin();
         }
 
@@ -538,6 +539,7 @@ namespace Hacs.Viewer.Showcase
             ForestLook = new ForestLook();
             ShowcaseTuning.Apply("profile", Profile);
             ShowcaseProfile.SetFromCommandLine(Profile);   // (a player's -hacsSet over the kept file's values: a number tried on one build)
+            ShowcaseKnobs.FromCommandLine();   // (next18: a player's -hacsKnob Type.Field=value: the looks' static numbers tried on one build)
             ShowcaseTuning.Apply("forest", ForestLook);
             ColosseumLook = new Hacs.Viewer.Showcase.Colosseum.ColosseumLook();
             ShowcaseTuning.Apply("colosseum", ColosseumLook);
@@ -797,6 +799,7 @@ namespace Hacs.Viewer.Showcase
             float domeGain = 1f;
             if (pageSun && _pageDirect > 1e-4)
                 domeGain = Profile.DomeGain * _sunIntensity * Luma(sun.color) * Mathf.Max(0f, Mathf.Sin(Elevation(sun) * Mathf.Deg2Rad)) / (float)_pageDirect;
+            if (pageSun && Places.PlaceLookApplier.UnderPageSky(Shown)) domeGain *= Places.PlaceLookApplier.PageSkyDome;
             Shader.SetGlobalFloat(DomeGainId, domeGain);
             _domeGain = domeGain;
             RenderSettings.sun = sun;
@@ -829,6 +832,21 @@ namespace Hacs.Viewer.Showcase
                     _hits.Wet = Mathf.Max(data != null ? (float)data.Wet : 0f, weather.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Rain ? weather.Share : 0f);
                     _hits.Snow = Mathf.Max(data != null ? (float)data.Snow : 0f, weather.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Snow ? weather.Share : 0f);
                     if (_dust != null) _hits.DustTone = _dust.Colour;
+                }
+            }
+            // (next18: under the page's own sky the land is hazed as the page hazes it, its visibility's haze (WebFog) times PageSkyHaze: the meadow's far hills, ridge
+            // behind ridge into the blue-grey, where the fog was off and they stood a saturated green to the horizon)
+            // (and under any open sky where the fog is off, at LandHaze: the plain's far ridges, the page's land since next18, stood sharp and near without it)
+            bool underPage = Places.PlaceLookApplier.UnderPageSky(Shown);
+            float hazeShare = underPage ? Places.PlaceLookApplier.PageSkyHaze : Places.PlaceLookApplier.LandHaze;
+            if (!RenderSettings.fog && OpenAir && hazeShare > 0f && Shown != null)
+            {
+                Places.ResolvedLook haze = Places.PlaceLookApplier.Resolve(Shown);
+                if (haze?.Data != null && haze.Data.Visibility > 0)
+                {
+                    RenderSettings.fog = true;
+                    if (underPage && _pageRing.maxColorComponent > 1e-4f) RenderSettings.fogColor = (_pageRing * domeGain * Places.PlaceLookApplier.PageSkyHazeLight).gamma;
+                    RenderSettings.fogDensity = (float)Places.PlaceLookResolver.WebFog(haze.Data.Visibility) * Mathf.Sqrt(hazeShare);
                 }
             }
             _fogSquared = RenderSettings.fogDensity;
@@ -1218,7 +1236,7 @@ namespace Hacs.Viewer.Showcase
         }
 
         private double _sunOverSky, _pageDirect;
-        private Color _pageSunTint, _pageHorizon;
+        private Color _pageSunTint, _pageHorizon, _pageRing;
         private float _domeGain = 1f;
         // (12-21, next16) the men's fog as the look gives it (the page's exponential-squared density) and the place's haze height (m; 0: none known)
         private float _fogSquared;
@@ -1269,6 +1287,16 @@ namespace Hacs.Viewer.Showcase
                     double peak = Math.Max(c[0], Math.Max(c[1], Math.Max(c[2], 1e-6)));
                     _pageSunTint = new Color((float)(c[0] / peak), (float)(c[1] / peak), (float)(c[2] / peak), 1f);
                     _pageHorizon = new Color((float)air.Horizon[0], (float)air.Horizon[1], (float)air.Horizon[2], 1f);
+                    // (next18: the page's sky a few degrees over the horizon, the mean all the way round: the haze's colour as its far hills take it, blue-grey under the
+                    // meadow's cloud, where the horizon toward the low sun (Horizon) is a warm cream and fogged the far land beige)
+                    var ring = new double[3]; double rr = 0, rg = 0, rb = 0;
+                    for (int k = 0; k < 24; k++)
+                    {
+                        double a = k * Math.PI * 2 / 24;
+                        Hacs.Viewer.Env.EnvAir.SkyAt(air, Math.Cos(a) * 0.9986, 0.0523, Math.Sin(a) * 0.9986, ring);
+                        rr += ring[0] / 24; rg += ring[1] / 24; rb += ring[2] / 24;
+                    }
+                    _pageRing = new Color((float)rr, (float)rg, (float)rb, 1f);
                     _pageFill = PageFill(air, data.Day.MeterSky ?? 1);
                     _pageFillHave = true;
                 }
@@ -1405,6 +1433,9 @@ namespace Hacs.Viewer.Showcase
             Vector3 view = Flat(camera.transform.forward), toSun = Flat(-sun.transform.forward);
             float into = view.sqrMagnitude > 1e-6f && toSun.sqrMagnitude > 1e-6f ? Vector3.Dot(view.normalized, toSun.normalized) : 0f;
             float want = Mathf.Min(Profile.AdaptUp, -into * Profile.Adapt) * (OpenAir ? 1f : 0f);
+            // (next18: under the page's own sky the page meters the light on the land, not the way the lens looks: the meadow's view toward its low sun behind the cloud
+            // went 0.9 stop darker than the view away from it, where the page's stills of both stand at one brightness)
+            if (Places.PlaceLookApplier.UnderPageSky(Shown)) want *= Places.PlaceLookApplier.PageSkyMeter;
             _meter = snap ? want : Mathf.Lerp(_meter, want, 0.06f);
             // (L0: a place lit otherwise than its family's root is exposed for its own light, incident metering; 0 at a root)
             _key = Places.PlaceLookApplier.KeyFor(_look, Shown, LevelLight);

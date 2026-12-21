@@ -36,14 +36,16 @@ namespace Hacs.Viewer.Showcase.Places
         /// the most of each; the steepest slope a tree stands on, and the slope rocks begin on.</summary>
         public sealed class Rules
         {
-            public double From = 8, NearReach = 25, Reach = 1800;
-            public int MaxTrees = 9000, MaxRocks = 2500;
+            public double From = 8, NearReach = 25, Reach = 2600;
+            // (next18: out to 2600 m, the page's far woods' reach (config.js: the meadow's 9000 broadleaf from 480 to 2600 m), 24000 at most: at 1800 m and 9000 the nearest
+            // kept left the far hills bare and pale beyond the first kilometre, where the page's are dark with wood; past 200 m each is a six-triangle impostor)
+            public int MaxTrees = 24000, MaxRocks = 2500;
             public double TreeSlope = 0.9, RockSlope = 0.35;
             /// <summary>(12-21, judged in Unity) a wood starts this many metres past the locked area, full by <see cref="WoodFull"/> m: the chase camera sees the fight against
             /// open ground and a wood's edge beyond it, not through trunks; lone trees nearer are a third as many.</summary>
             public double WoodFrom = 40, WoodFull = 90;
             /// <summary>The bands: out to each distance (m from the middle), the cell (m) one draw covers.</summary>
-            public double[] BandTo = { 300, 800, 1800 }, BandCell = { 6, 10, 18 };
+            public double[] BandTo = { 300, 800, 1800, 2600 }, BandCell = { 6, 10, 18, 24 };
         }
 
         private static double Unit(int a, int b, int seed, int salt)
