@@ -376,6 +376,22 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void EveryTierIsLitByTheProbeVolumesWhereTheyAreBakedAndTheBladesThePhoneCaps()
+        {
+            // (the owner, 12-21: APV on both the PC and the iPhone, tuned back by the caps if the phone asks; the phone's blades to 25 m at a quarter)
+            PlaceCaps phone = PlaceCaps.For(PlaceTier.Phone), pc = PlaceCaps.For(PlaceTier.Pc);
+            Assert.That(PlaceCaps.ProbesOn(pc, true), Is.True);
+            Assert.That(PlaceCaps.ProbesOn(phone, true), Is.True);
+            Assert.That(PlaceCaps.ProbesOn(phone, false), Is.False, "(not baked: the global SH)");
+            Assert.That(PlaceCaps.ProbesOn(new PlaceCaps { NoProbes = true }, true), Is.False, "(the fall-back switch)");
+            Assert.That(PlaceCaps.ProbesOn(default(PlaceCaps), true), Is.True, "(an asset saved before the switch has it on)");
+            Assert.That(phone.BladeReach, Is.EqualTo(25f));
+            Assert.That(phone.BladeDensity, Is.EqualTo(0.25f));
+            Assert.That(pc.BladeReach, Is.EqualTo(0f));
+            Assert.That(pc.BladeDensity, Is.EqualTo(0f));
+        }
+
+        [Test]
         public void AHazyPlaceIsStoppedDownForItsMistsOwnLightAsThePagesMeterIs()
         {
             // (12-20: the director's key meters the light on the ground; the page's meter also sees a frame full of bright mist (EnvToneMath.Meter's haze))

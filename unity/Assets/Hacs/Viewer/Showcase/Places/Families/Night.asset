@@ -103,6 +103,9 @@ MonoBehaviour:
     TerrainResolution: 513
     NoSsao: 1
     RenderScale: 0.8
+    BladeReach: 25
+    BladeDensity: 0.25
+    NoProbes: 0
   Effects: []
   Ground: []
   Plants: []
