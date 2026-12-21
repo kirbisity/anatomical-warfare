@@ -158,18 +158,35 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public const float PavedWetDark = 0.3f;
 
+        /// <summary>
+        /// The share of its dry colour a ground role keeps under the weather's <paramref name="wet"/> (0..1), as the open air's land darkens it (terrain.js: colour times
+        /// 1 - wet (1 - ENV.terrain.wetDarken) mix(0.35, 1, worn)): the bare soil and the rock (worn) to 0.58 at a soaking, the grass and the straw, which shed the rain, to 0.85.
+        /// </summary>
+        public static float WetShare(int role, double wet)
+        {
+            float w = Mathf.Clamp01((float)wet);
+            float worn = role == Soil || role == Rock ? 1f : 0.35f;
+            return 1f - w * (1f - (float)LandTune.TerrainWetDarken) * worn;
+        }
+
         /// <summary>The soil's and the rock's sheen under the place's weather (<paramref name="wet"/>, 0..1: PlaceData.Wet; Agincourt's soaked plough is 1).</summary>
-        /// <para><paramref name="darken"/> (PlaceDress.WetDark): the paving's colour darkened too, to <see cref="PavedWetDark"/> of its dry self at a soaking.</para>
+        /// <para><paramref name="darken"/> (PlaceDress.WetDark): the paving's colour darkened instead to <see cref="PavedWetDark"/> of its dry self at a soaking.</para>
+        /// <para>12-20: every role's colour darkened as the open air's land darkens it (<see cref="WetShare"/>): Sanyuanli's rain-soaked grass drew as bright as Canton's
+        /// sunny day, a vivid lawn where the page's is a dark wet green.</para>
         public static void Wetten(TerrainLayer[] layers, double wet, bool darken = false)
         {
             float w = Mathf.Clamp01((float)wet);
             float dark = Mathf.Lerp(1f, PavedWetDark, w);
             foreach (TerrainLayer layer in layers)
-                if (layer != null && (layer.name == Names[Soil] || layer.name == Names[Rock]))
-                {
-                    layer.smoothness = Mathf.Lerp(DrySmooth, WetSmooth, w);
-                    if (darken) { Vector4 m = layer.diffuseRemapMax; layer.diffuseRemapMax = new Vector4(m.x * dark, m.y * dark, m.z * dark, m.w); }
-                }
+            {
+                if (layer == null) continue;
+                int role = Array.IndexOf(Names, layer.name);
+                if (role < 0) continue;
+                bool bare = role == Soil || role == Rock;
+                if (bare) layer.smoothness = Mathf.Lerp(DrySmooth, WetSmooth, w);
+                float share = darken && bare ? dark : WetShare(role, w);
+                if (share < 1f) { Vector4 m = layer.diffuseRemapMax; layer.diffuseRemapMax = new Vector4(m.x * share, m.y * share, m.z * share, m.w); }
+            }
         }
 
         /// <summary>The scale that brings a map whose mean is <paramref name="mean"/> to <paramref name="want"/> (per channel; 1 where the mean is not known).</summary>

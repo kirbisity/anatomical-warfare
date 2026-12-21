@@ -188,8 +188,10 @@ namespace Hacs.Viewer.Showcase.Places
             Add(new PlaceDress { Key = "stage", Grass = 0x56703a, Cover = 0.8f, Bare = Square(6, 6, 3, 0.4) });
             Add(new PlaceDress { Key = "dunnottar", Grass = 0x4c6436, Dry = 0x7c7a52, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.4, SeaSide = 1, SeaFrom = 20, SeaLevel = -30 });
             // the lands with their own colours and planting: only what they add (bare yards, water)
-            // (round 10: the land's laterite red read as maroon patches through the grass: a wet paddy-bank brown with a trace of the red)
-            Add(new PlaceDress { Key = "pearlRiver", Soil = 0x7a6040, PaleWalls = true, SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "paddy" });
+            // (round 10 laid a paddy-bank brown, 0x7a6040, over the land's laterite, which read as maroon patches through the grass. 12-20: the land's own red earth
+            // (PLACE_ENV.pearlRiver: "red earth (laterite) where the grass is worn through"), as the page draws Canton's and Sanyuanli's worn ground from the same poses,
+            // red-brown paths through the green, darkened by Sanyuanli's rain (PlaceGround.WetShare))
+            Add(new PlaceDress { Key = "pearlRiver", PaleWalls = true, SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "paddy" });
             Add(new PlaceDress { Key = "meadow" });
             // (round 13: a cart track across the plain behind the fight, bending, to the farmyard)
             Add(new PlaceDress { Key = "plain", Bare = (x, z) => 1 - Smooth(1.2, 3.2, Math.Abs(z - (34 + 9 * Math.Sin(x / 38.0))) + (EnvNoise.At(x / 7.0, z / 7.0, 2) - 0.5) * 1.5) });

@@ -76,6 +76,60 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             Assert.AreEqual(0f, ShowcaseDirector.BoxInside(new Vector3(0f, 0f, 40f), Vector3.forward, 32f, 22f));
         }
 
+        /// <summary>12-20: the chase's hand-off (battlegeneral.js handOffTarget): the nearest man of the fallen's side still up, not one who commands; nobody: -1.</summary>
+        [Test]
+        public void TheChaseWakesAsTheNearestManOfHisSideStillUp()
+        {
+            var frame = new Hacs.Viewer.FrameBuffer(6, new int[6]);
+            void At(int man, float x, float z, int state, int corner)
+            {
+                frame.Particles[man * Hacs.Viewer.FrameBuffer.ParticleFloats + Hacs.Sim.P.Pelvis * 3] = x;
+                frame.Particles[man * Hacs.Viewer.FrameBuffer.ParticleFloats + Hacs.Sim.P.Pelvis * 3 + 2] = z;
+                frame.Flags[man] = (byte)state;
+                corners[man] = corner;
+            }
+            At(0, 0f, 0f, Hacs.Viewer.FrameFlags.Out, 0);   // the general, fallen
+            At(1, 1f, 0f, Hacs.Viewer.FrameFlags.Up, 1);    // the enemy, nearest
+            At(2, 2f, 0f, Hacs.Viewer.FrameFlags.Down, 0);  // down: passed over
+            At(3, 3f, 0f, Hacs.Viewer.FrameFlags.Up, 0);    // the successor who commands: passed over
+            At(4, 0f, 5f, Hacs.Viewer.FrameFlags.Up, 0);    // the nearest who may be woken as
+            At(5, 9f, 0f, Hacs.Viewer.FrameFlags.Up, 0);
+            Assert.AreEqual(4, ShowcaseDirector.HandOffTarget(frame, 0, i => corners[i], i => i == 3));
+            frame.Flags[4] = Hacs.Viewer.FrameFlags.Out;
+            Assert.AreEqual(5, ShowcaseDirector.HandOffTarget(frame, 0, i => corners[i], i => i == 3));
+            frame.Flags[5] = Hacs.Viewer.FrameFlags.Out;
+            Assert.AreEqual(-1, ShowcaseDirector.HandOffTarget(frame, 0, i => corners[i], i => i == 3), "nobody left to wake as");
+            Assert.AreEqual(5.0, ShowcaseDirector.HandOffFaint, "main.js HAND_OFF.faint");
+        }
+
+        private readonly int[] corners = new int[6];
+
+        /// <summary>12-20: the open air's fill keeps its colour by the ground's grass against its family's root's: the root, the meadow, the field's battles and the wood
+        /// as they were; Tumu's dry steppe half of it, Sarhu's straw the walled towns' share; a family whose root has no land not moved.</summary>
+        [Test]
+        public void TheFillKeepsItsColourByTheGroundsGrassAgainstItsRoots()
+        {
+            const float walled = 0.45f;
+            Assert.AreEqual(1f, Places.PlaceGround.FillColourKept("field", Places.PlaceFamilies.Field, walled));
+            Assert.AreEqual(1f, Places.PlaceGround.FillColourKept("meadow", Places.PlaceFamilies.Field, walled));
+            Assert.AreEqual(1f, Places.PlaceGround.FillColourKept("sengoku", Places.PlaceFamilies.Mist, walled));
+            Assert.AreEqual(0.5f, Places.PlaceGround.FillColourKept("mobei", Places.PlaceFamilies.Field, walled), 1e-4f, "Tumu: 0.3 of grass against the field's 0.6");
+            Assert.AreEqual(walled, Places.PlaceGround.FillColourKept("sarhu", Places.PlaceFamilies.Field, walled), 1e-4f);
+            Assert.AreEqual(1f, Places.PlaceGround.FillColourKept("carrhae", Places.PlaceFamilies.Dust, walled), "the Colosseum has no land");
+            Assert.AreEqual(1f, Places.PlaceGround.FillColourKept("ring", Places.PlaceFamilies.Field, walled), "no land of its own");
+        }
+
+        /// <summary>12-20: wet ground darkens as the open air's land does (terrain.js): the bare soil and the rock to 0.58 at a soaking, the grass and straw to 0.85.</summary>
+        [Test]
+        public void WetGroundDarkensAsTheOpenAirsLandDoes()
+        {
+            Assert.AreEqual(0.58f, Places.PlaceGround.WetShare(Places.PlaceGround.Soil, 1), 1e-4f);
+            Assert.AreEqual(0.58f, Places.PlaceGround.WetShare(Places.PlaceGround.Rock, 1), 1e-4f);
+            Assert.AreEqual(1f - 0.42f * 0.35f, Places.PlaceGround.WetShare(Places.PlaceGround.Grass, 1), 1e-4f);
+            Assert.AreEqual(1f - 0.42f * 0.35f * 0.35f, Places.PlaceGround.WetShare(Places.PlaceGround.Dry, 0.35), 1e-4f, "a mist's 0.35");
+            Assert.AreEqual(1f, Places.PlaceGround.WetShare(Places.PlaceGround.Soil, 0), 1e-6f, "dry: as it was");
+        }
+
         [Test]
         public void EachStepSpendsMoreThanTheOneBelow()
         {
