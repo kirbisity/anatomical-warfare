@@ -374,7 +374,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (12-21: in the open air under a brought weather the sky is the page's (ShowcaseDirector.DomeSky) and the sun's colour the place's own (Move's tint): the family's
             // golden-hour colour over them is a second sun's. Canton under the page's grey cumulus drew its grass olive, Tumu's steppe yellow. The page grades a brought
             // weather by that weather alone (Grade's filter), as under a lid)
-            if (r.Data != null && r.Brought && r.Data.Source == PlaceSource.OpenAir) return UnderLid(post, 1f);
+            if (r.Data != null && r.PageSky && r.Data.Source == PlaceSource.OpenAir) return UnderLid(post, 1f);
             return r.Data != null && r.Data.Lid > 0 ? UnderLid(post, (float)r.Data.Lid) : post;
         }
 

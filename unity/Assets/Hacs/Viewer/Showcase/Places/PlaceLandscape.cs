@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hacs.Viewer.Env.Plants;
 using Hacs.Viewer.Land;
 
 namespace Hacs.Viewer.Showcase.Places
@@ -94,6 +95,10 @@ namespace Hacs.Viewer.Showcase.Places
             /// <summary>The hamlets' house style (PlaceDressing.House), null: none; how many hamlets, houses each.</summary>
             public string Style;
             public int Hamlets, Houses;
+            /// <summary>(next17) The source kind (PlantTables.KindNames) whose colours a broadleaf and a shrub take, and the broadleaf's heights (m, least and most; null: PlaceScatter's):
+            /// the place's own planting's where the web has one (<see cref="FromWeb"/>).</summary>
+            public int BroadSource = 0, ShrubSource = 2;
+            public double[] BroadHeights;
         }
 
         /// <summary>The recipe of a family (PlaceFamilies' ids), with the place's own touches (its style).</summary>
@@ -115,7 +120,8 @@ namespace Hacs.Viewer.Showcase.Places
                 case PlaceFamilies.Snow:
                     r = new Recipe { Hills = 14, HillLength = 190, Ridge = 0.35, Quiet = 10, Rise = 90, Grow = 2.5, GrowTo = 800, Bowl = 14, BowlTo = 600,
                         River = PlaceWater.Kind.Frozen, RiverHalf = 4, RiverDepth = 0.9, RiverFrom = 80, Valley = 60, Ponds = 0,
-                        Woods = 0.4, WoodScale = 240, WoodDensity = 140, LoneDensity = 3, RockDensity = 14, Kinds = new double[] { 1.4, 1, 0, 0.5, 0.2, 0.1 }, Style = "hanok", Hamlets = 1, Houses = 4 };
+                        Woods = 0.4, WoodScale = 240, WoodDensity = 140, LoneDensity = 3, RockDensity = 14, Kinds = new double[] { 1.4, 1, 0, 0.3, 0.05, 0.6 }, Style = "hanok", Hamlets = 1, Houses = 4 };
+                    // (next17: the web's snow towns plant pines and bare trees, half and half (places/pyongyang.js: 'pine' : 'bare'): the bare as the dead, few saplings and no shrubs)
                     break;
                 case PlaceFamilies.Town:
                     r = new Recipe { Hills = 6, HillLength = 220, Ridge = 0.2, Quiet = 40, Rise = 120, Grow = 3, GrowTo = 900, Bowl = 10, BowlTo = 800,
@@ -143,15 +149,87 @@ namespace Hacs.Viewer.Showcase.Places
                 case "mobei": r.Style = null; r.Hamlets = 0; r.Woods = 0.03; r.WoodDensity = 30; r.LoneDensity = 0.15; r.RockDensity = 16; r.River = PlaceWater.Kind.Dry; r.Ponds = 0;
                     r.Kinds = new double[] { 0, 0, 0.3, 0, 1.6, 0.2 }; break;   // (the Gobi's steppe: shrubs and a rare elm, stones and a dry wash, no wood)                     // (the steppe's people live in gers: PlaceDressing.Gers stands them)
                 case "sarhu": r.Style = "hanok"; break;
-                case "sengoku": case "lastgate": r.Style = "edo"; break;
+                case "sengoku": case "lastgate": case "edoMansion": r.Style = "edo"; break;
                 case "pearlRiver": r.Style = "lingnan"; r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; r.Kinds = new double[] { 0.6, 0, 1.2, 0.5, 1, 0.02 }; break;  // (the web's own: PlannedSites)
                 case "dunnottar": r.Style = null; r.Hamlets = 0; r.River = PlaceWater.Kind.None; break;   // (a sea stack's headland: the sea is its water)
                 case "colosseum": case "ring": case "stadium": case "subway": case "port": r.Style = null; r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; break;
             }
             // (a place that has the sea or a canal already (PlaceDress.SeaSide) takes no river of its own: its water is that)
             if (PlaceDress.For(key).SeaSide != 0) { r.River = PlaceWater.Kind.None; r.Ponds = 0; }
+            FromWeb(key, family, r);
             return r;
         }
+
+        /// <summary>The source's kinds that stand as trees taller than a man (PlantTables.KindNames), and of those the broad-leaved.</summary>
+        private static readonly string[] TallKinds = { "broadleaf", "pine", "olive", "banyan", "camphor", "bamboo", "autumn" }, BroadKinds = { "broadleaf", "banyan", "camphor", "autumn" };
+        // (the olive is not one the landscape's broadleaf takes: the island tree at an olive's 4 to 7 m in its grey-green leaf drew Cerignola's groves as bare grey
+        // twigs; its olives stay the family's broadleaf, by eye nearer the page's dark round crowns)
+
+        /// <summary>The band (m from the middle) the web's tree density is read over: past the near planting, out to where the far woods are the land's paint.</summary>
+        public const double WebFrom = 120, WebTo = 800;
+
+        /// <summary>
+        /// The web's planting's trees a hectare of <paramref name="kinds"/> over <see cref="WebFrom"/> to <see cref="WebTo"/> m (config.js PLACE_ENV trees: each stand's count spread
+        /// evenly over its ring), or NaN where the web plants no open-air place of that key.
+        /// </summary>
+        public static double WebDensity(string key, string[] kinds)
+        {
+            PlantPlace place = Array.Find(PlantTables.Places, p => p.Name == key);
+            if (place == null) return double.NaN;
+            double trees = 0;
+            foreach (TreeStand stand in place.Trees)
+            {
+                if (Array.IndexOf(kinds, PlantTables.KindNames[stand.Kind]) < 0) continue;
+                double lo = Math.Max(stand.From, WebFrom), hi = Math.Min(stand.To, WebTo);
+                if (hi > lo) trees += stand.Count * (hi * hi - lo * lo) / (stand.To * stand.To - stand.From * stand.From);
+            }
+            return trees / (Math.PI * (WebTo * WebTo - WebFrom * WebFrom) / 10000);
+        }
+
+        /// <summary>
+        /// (next17) A family's recipe moved to the place's own planting where the web has one (PlantTables, config.js PLACE_ENV): the owner's "a solid wall of trees" behind the
+        /// plain, where the page has a few lone trees and clumps on open grassland. The woods' share is at most the family's times the place's woods cover over its root's
+        /// (LandPlace.WoodsCover: the plain's 0.12 against the field's 0.4), the trees a hectare at most the family's times the place's tall trees over its root's over the same
+        /// band (<see cref="WebDensity"/>: the plain's 0.2 against the field's 2.0); never more than the family's, which its root was judged with (the meadow and Canton's wood,
+        /// denser on the page than the field's, stay as they are). A place the web plants no tree on (Carrhae, the Gobi) stands none taller than a shrub. The broadleaf takes the
+        /// place's own broad-leaved kind (Canton's camphor: its colours and heights), the shrubs its own low cover (Carrhae's grey camelthorn).
+        /// </summary>
+        private static void FromWeb(string key, string family, Recipe r)
+        {
+            PlantPlace place = key == null ? null : Array.Find(PlantTables.Places, p => p.Name == key);
+            if (place == null) return;
+            string root = PlaceFamilies.RootOf(family);
+            double mine = WebDensity(key, TallKinds), roots = root == null ? double.NaN : WebDensity(root, TallKinds);
+            if (mine <= 0) { r.Kinds = (double[])r.Kinds.Clone(); r.Kinds[0] = r.Kinds[1] = r.Kinds[2] = r.Kinds[3] = 0; }
+            else if (roots > 0)
+            {
+                double share = Math.Min(1, Math.Max(MinWebShare, mine / roots));
+                r.WoodDensity *= share;
+                r.LoneDensity *= share;
+            }
+            LandPlace land = LandPlaces.Find(key), rootLand = root == null ? null : LandPlaces.Find(root);
+            if (land != null && rootLand != null && rootLand.WoodsCover > 0) r.Woods = Math.Min(r.Woods, r.Woods * land.WoodsCover / rootLand.WoodsCover);
+            // (the broadleaf: the web's broad-leaved kind most planted over the band)
+            int broad = -1; double most = 0;
+            foreach (string kind in BroadKinds)
+            {
+                double d = WebDensity(key, new[] { kind });
+                if (d > most) { most = d; broad = Array.IndexOf(PlantTables.KindNames, kind); }
+            }
+            // (the source's own broadleaf keeps the family's heights its woods were judged with; another kind brings its own)
+            if (broad > 0)
+            {
+                r.BroadSource = broad;
+                TreeKind k = PlantTables.Kinds[broad];
+                r.BroadHeights = new[] { k.HeightLo, k.HeightHi };
+            }
+            // (the shrubs: the web's own shrub where it plants one, else its camelthorn)
+            bool Has(string kind) => Array.Exists(place.Trees, t => PlantTables.KindNames[t.Kind] == kind);
+            r.ShrubSource = Array.IndexOf(PlantTables.KindNames, Has("shrub") || !Has("thorn") ? "shrub" : "thorn");
+        }
+
+        /// <summary>The least share of its family's trees a place with trees of its own on the page keeps (the plain's 0.1).</summary>
+        public const double MinWebShare = 0.1;
 
         // ---- the plan
 

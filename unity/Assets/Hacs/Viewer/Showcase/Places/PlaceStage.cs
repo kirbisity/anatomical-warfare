@@ -100,7 +100,12 @@ namespace Hacs.Viewer.Showcase.Places
             // margin the sim reads; never indoors)
             PlaceLandscapeStage.ReadArgs();
             if (PlaceLandscape.For(key) != PlaceLandscape.Piece.None && !PlaceDress.For(key).Indoor)
-                stage.Landscape = PlaceLandscape.Make(key, stage.Family, halfX, halfZ, ground);
+            {
+                // (next17: the landscape is the place's planned family's (PLAN-PLACES: the snow towns', the coasts', the towns'), not its look's stand-in: Edo's and
+                // Pyongyang's snow, drawn by the Field's look until the Snow family is built, stood the field's broadleaf woods, black on the snow)
+                string planned = PlaceLookApplier.Resolve(key).Planned;
+                stage.Landscape = PlaceLandscape.Make(key, string.IsNullOrEmpty(planned) ? stage.Family : planned, halfX, halfZ, ground);
+            }
             // (a place a person has authored (PARITY D57) is its saved land as painted; the ground is made only for a place without one)
             if (ShowcaseForest.Load?.Invoke(PlaceAuthored.LandPath(key), typeof(PlaceAuthoredLand)) is PlaceAuthoredLand authored && authored.Near != null)
                 stage.StandAuthored(authored, parent);
@@ -187,12 +192,17 @@ namespace Hacs.Viewer.Showcase.Places
             _layers = PlaceGround.Layers(Family, land, PlaceGround.RolesFor(Key, Family));
             PlaceGround.Wetten(_layers, PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0, dress.WetDark);
             bool phone = PlaceLookApplier.Tier == PlaceTier.Phone;
-            float[,,] nearRoles = PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, Land?.Map);
+            float[,,] nearRoles = PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, Land?.Map, dress.BladeShare);
             PlaceGround.Paint(nearRoles, Near.Size, dress.Bare);
             Terrain = Lay("Place stage terrain " + Key, Heights, Near, nearSplat, nearRoles, phone ? 8 : 5, true, parent, out _data);  // (round 5: PC 5, was 3: the near terrain's share of a stood frame)
             FarTerrain = Lay("Place stage far terrain " + Key, FarHeights, Far, farSplat, PlaceGround.Splat(farSplat, Far.Samples, Far.Size, FarHeights, land, null),
                 phone ? 16 : 6, false, parent, out _farData);
+            // (next17: the rain standing in the worn ground's hollows, as the page's terrain draws it: Agincourt's plough)
+            double wet = PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0;
+            if (wet > 0 && Land?.Map != null && Terrain != null) _puddles = PlacePuddles.Lay(Terrain, Land.Map, wet, halfX, halfZ, parent);
         }
+
+        private GameObject _puddles;
 
         /// <summary>The sea carved into a grid's heights (row by Unity z, column by x), past <paramref name="inside"/> m of the middle (the far grid leaves the near square alone).</summary>
         public static void Carve(double[] heights, PlaceRelief.Grid grid, PlaceDress dress, double halfX, double halfZ, double inside)
@@ -304,6 +314,8 @@ namespace Hacs.Viewer.Showcase.Places
             Land = null;
             Rig?.Off(_camera);
             Rig = null;
+            PlacePuddles.Remove(_puddles);
+            _puddles = null;
             if (Terrain != null) UnityEngine.Object.DestroyImmediate(Terrain.gameObject);
             if (FarTerrain != null) UnityEngine.Object.DestroyImmediate(FarTerrain.gameObject);
             Terrain = FarTerrain = null;

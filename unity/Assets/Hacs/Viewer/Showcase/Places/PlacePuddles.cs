@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Viewer.Land;
+using UnityEngine;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// (next17) The rain standing in the hollows of worn, level ground, as the page's terrain draws it (env/terrain.js: "water stands only in the hollows of worn, level
+    /// ground"): where its one smooth noise (a cell 0.9 m, read at xz / 14) is under ENV.terrain.puddles (0.4), on ground worn past half (smoothstep 0.3..0.6 of the
+    /// near map's bare share) and level (a normal 0.97 up), within the near map. Agincourt's soaked plough drew a green lawn where the page's is dark mud and sky-white
+    /// pools. Drawn as the kit's water is (URP Lit, opaque, smooth): a sheet a couple of centimetres over the terrain, cut to the noise's shores (marching squares).
+    /// </summary>
+    public static class PlacePuddles
+    {
+        /// <summary>
+        /// The pools' level in the noise, the shores' cell (m) and the reach about the floor's middle (m). The page fills to ENV.terrain.puddles (0.4, a third of the
+        /// ground) but only where its grained, bumped normal is within 0.97 of up, which dries the shallow hollows' rims; a sheet over the terrain's smooth normal
+        /// at 0.4 stood half the field under water against the page's scattered pools. 0.3 (a fifth of the ground before the wear) by eye against the page's still.
+        /// </summary>
+        public const double Level = 0.3, Cell = 0.5, Reach = 110, Over = 0.02;
+        /// <summary>The water's colour and smoothness (by eye: the plough's brown under a few centimetres, a still surface).</summary>
+        public static Color Colour = new Color(0.09f, 0.08f, 0.065f);
+        public static float Smooth = 0.93f;
+
+        /// <summary>The water's share at the source's (x, z), positive inside a pool: the noise under its level, on worn ground, times the weather's wet.</summary>
+        public static double At(NearMapData map, double x, double z)
+        {
+            double hollow = EnvNoise.At(x / 14.0 + 0.71, z / 14.0 + 0.29, 0);
+            double worn = PlaceGround.MapAt(map, x, z, 3);
+            return Math.Min(Level - hollow, (worn - 0.45) * 0.2);
+        }
+
+        /// <summary>Lay the pools on <paramref name="terrain"/> (null where none stand); <paramref name="wet"/> under 0.3 stands none (a damp day's ground holds no pools).</summary>
+        public static GameObject Lay(Terrain terrain, NearMapData map, double wet, double halfX, double halfZ, Transform parent)
+        {
+            if (wet < 0.3) return null;
+            double reach = Math.Min(Reach, LandTune.TerrainMapHalf * 0.86);
+            int n = (int)(2 * reach / Cell) + 1;
+            var value = new double[n * n];
+            Vector3 origin = terrain.transform.position;
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    double x = -reach + i * Cell, zUnity = -reach + j * Cell;
+                    double v = At(map, x, -zUnity);
+                    // (level ground only: the terrain's slope here)
+                    Vector3 normal = terrain.terrainData.GetInterpolatedNormal((float)((x - origin.x) / terrain.terrainData.size.x), (float)((zUnity - origin.z) / terrain.terrainData.size.z));
+                    if (normal.y < 0.97f) v = Math.Min(v, -0.01);
+                    value[j * n + i] = v;
+                }
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            var corner = new Vector2[4];
+            var val = new double[4];
+            var poly = new List<Vector2>(8);
+            for (int j = 0; j < n - 1; j++)
+                for (int i = 0; i < n - 1; i++)
+                {
+                    val[0] = value[j * n + i]; val[1] = value[j * n + i + 1]; val[2] = value[(j + 1) * n + i + 1]; val[3] = value[(j + 1) * n + i];
+                    if (val[0] <= 0 && val[1] <= 0 && val[2] <= 0 && val[3] <= 0) continue;
+                    float x0 = (float)(-reach + i * Cell), z0 = (float)(-reach + j * Cell), c = (float)Cell;
+                    corner[0] = new Vector2(x0, z0); corner[1] = new Vector2(x0 + c, z0); corner[2] = new Vector2(x0 + c, z0 + c); corner[3] = new Vector2(x0, z0 + c);
+                    poly.Clear();
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int m = (k + 1) % 4;
+                        if (val[k] > 0) poly.Add(corner[k]);
+                        if ((val[k] > 0) != (val[m] > 0)) poly.Add(Vector2.Lerp(corner[k], corner[m], (float)(val[k] / (val[k] - val[m]))));
+                    }
+                    if (poly.Count < 3) continue;
+                    int first = vertices.Count;
+                    foreach (Vector2 p in poly)
+                        vertices.Add(new Vector3(p.x, terrain.SampleHeight(new Vector3(p.x, 0, p.y)) + origin.y + (float)Over, p.y));
+                    for (int k = 1; k < poly.Count - 1; k++) { triangles.Add(first); triangles.Add(first + k + 1); triangles.Add(first + k); }
+                }
+            if (triangles.Count == 0) return null;
+            var mesh = new Mesh { name = "Place puddles", hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            var normals = new Vector3[vertices.Count];
+            for (int k = 0; k < normals.Length; k++) normals[k] = Vector3.up;
+            mesh.normals = normals;
+            mesh.RecalculateBounds();
+            var go = new GameObject("Place puddles") { hideFlags = HideFlags.DontSave };
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.BlendProbesAndSkybox;
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit != null)
+            {
+                // (muddy water, smooth: by the Fresnel it is the sky's grey-white seen low and the mud's brown seen down into, the page's mirrored pools)
+                var water = new Material(lit) { hideFlags = HideFlags.DontSave, name = "Place puddles" };
+                water.SetColor("_BaseColor", Colour);
+                water.SetFloat("_Smoothness", Smooth);
+                water.SetFloat("_Metallic", 0f);
+                water.SetFloat("_EnvironmentReflections", 1f);
+                renderer.sharedMaterial = water;
+            }
+            return go;
+        }
+
+        /// <summary>The pools and their mesh gone.</summary>
+        public static void Remove(GameObject pools)
+        {
+            if (pools == null) return;
+            MeshFilter filter = pools.GetComponent<MeshFilter>();
+            if (filter != null && filter.sharedMesh != null) UnityEngine.Object.DestroyImmediate(filter.sharedMesh);
+            MeshRenderer renderer = pools.GetComponent<MeshRenderer>();
+            if (renderer != null && renderer.sharedMaterial != null) UnityEngine.Object.DestroyImmediate(renderer.sharedMaterial);
+            UnityEngine.Object.DestroyImmediate(pools);
+        }
+    }
+}

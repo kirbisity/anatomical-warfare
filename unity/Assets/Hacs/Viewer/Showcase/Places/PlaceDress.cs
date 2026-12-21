@@ -24,6 +24,9 @@ namespace Hacs.Viewer.Showcase.Places
         public double BladeLow = double.NaN, BladeHigh = double.NaN, DryShare = double.NaN;
         /// <summary>The share of the wood's tufts sown (0: none: a tournament ground, a hall, a paved port).</summary>
         public float Cover = 1f;
+        /// <summary>(next17) The share of the page's blades drawn (config.js PLACE_ENV grass.share, left out 1), each widened to cover the same ground, so their cover goes as
+        /// its square root (env/grass.js envGrassQuality): Agincourt's plough 0.5, the deserts' few tufts less. The terrain's worn earth is hidden by that much less sward.</summary>
+        public double BladeShare = 1;
         /// <summary>
         /// Whitewashed houses under the open sky outside the Town family (round 11, Pearl River's village): the director keeps only part of the sky fill's
         /// colour, as on a Town place, or the walls and the soil read lavender under the blue fill.
@@ -194,20 +197,20 @@ namespace Hacs.Viewer.Showcase.Places
             Add(new PlaceDress { Key = "pearlRiver", PaleWalls = true, SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "rice" });   // (12-21: rice standing in the paddies, as the web's; the smooth "paddy" sheet threw the white sky back)
             Add(new PlaceDress { Key = "meadow" });
             // (round 13: a cart track across the plain behind the fight, bending, to the farmyard)
-            Add(new PlaceDress { Key = "plain", Bare = (x, z) => 1 - Smooth(1.2, 3.2, Math.Abs(z - (34 + 9 * Math.Sin(x / 38.0))) + (EnvNoise.At(x / 7.0, z / 7.0, 2) - 0.5) * 1.5) });
+            Add(new PlaceDress { Key = "plain", BladeShare = 0.7, Bare = (x, z) => 1 - Smooth(1.2, 3.2, Math.Abs(z - (34 + 9 * Math.Sin(x / 38.0))) + (EnvNoise.At(x / 7.0, z / 7.0, 2) - 0.5) * 1.5) });
             // Mobei, 119 BC: the Gobi's northern steppe, thin dry grass on gravelly loess. (12-21: its ground the land's own, PLACE_ENV.mobei's grey-brown gravel (grass
             // 0x8a8658, straw 0xa39a66, soil 0xa8967c); the photo index's darker ochre steppe, 0x86745a soil and 0x9c8a5a straw, drew Tumu's grey steppe sepia beside the page's)
-            Add(new PlaceDress { Key = "mobei" });
+            Add(new PlaceDress { Key = "mobei", BladeShare = 0.15 });
             // Carrhae, 53 BC: the Harran plain in early summer, a dry steppe of short burnt grass on tan loess (not a salt flat)
-            Add(new PlaceDress { Key = "carrhae", Grass = 0x8a8452, Dry = 0xa89466, Soil = 0x9c8462, Rock = 0x7a6c5a, BladeLow = 0.06, BladeHigh = 0.22, DryShare = 0.85 });
+            Add(new PlaceDress { Key = "carrhae", BladeShare = 0.08, Grass = 0x8a8452, Dry = 0xa89466, Soil = 0x9c8462, Rock = 0x7a6c5a, BladeLow = 0.06, BladeHigh = 0.22, DryShare = 0.85 });
             Add(new PlaceDress { Key = "catalaunian" });
             // Agincourt, 25 October 1415: fresh plough soaked by the night's rain (PLACE_ENV.agincourt's "dark wet earth over most of it"): the bare ground the wood's wet
             // mud scan (Poly Haven mud_forest), its colour the place's own soil, in place of the field's dry earth. The straw is last summer's stubble in what the
             // plough missed: short stalks over the same mud, so the ground under the straw blades is the mud and the straw between (half of each, 0x5e5238), not the
             // straw's own colour laid flat over the grass scan (a flat pale patch three times the mud's light; the blades stood on it are the stubble)
-            Add(new PlaceDress { Key = "agincourt", SoilMap = "mud_forest", SoilTile = 4f, Dry = 0x5e5238 });
+            Add(new PlaceDress { Key = "agincourt", BladeShare = 0.5, SoilMap = "mud_forest", SoilTile = 4f, Dry = 0x5e5238 });
             Add(new PlaceDress { Key = "cerignola" });
-            Add(new PlaceDress { Key = "lastgate", HazeGain = 0.35f });
+            Add(new PlaceDress { Key = "lastgate", BladeShare = 0.6, HazeGain = 0.35f });
             // (the wood's mist, 200 m (the env's own weather), drew a battle's wide and tracking frames, 30 to 80 m deep, a pale veil (nagashino, shiroyama: half the
             // light of men 40 m off the mist's); at 0.4 (about 500 m) it is a morning mist, the far trees soft and the men clear)
             Add(new PlaceDress { Key = "sengoku", HazeGain = 0.4f });

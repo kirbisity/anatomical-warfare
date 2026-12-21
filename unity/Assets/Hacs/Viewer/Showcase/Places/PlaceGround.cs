@@ -234,7 +234,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// the floor, at <paramref name="resolution"/> texels a side. In Unity's world the source's z is turned over (LandMeshes): the source's (x, z) is (x, -z) here.
         /// <paramref name="map"/>: the near map (envBuildNearMap) where the stage has the source's land, its bare share within its reach; null: the land's far wear everywhere.
         /// </summary>
-        public static float[,,] Splat(int resolution, int samples, double size, double[] heights, LandPlace land, NearMapData map)
+        public static float[,,] Splat(int resolution, int samples, double size, double[] heights, LandPlace land, NearMapData map, double bladeShare = 1)
         {
             var splat = new float[resolution, resolution, 4];
             double step = size / (samples - 1), half = size / 2;
@@ -256,7 +256,7 @@ namespace Hacs.Viewer.Showcase.Places
                             // (12-21: the terrain is the page's blades as well as its ground: a worn patch's short blades (grass.js: as tall as the map's sward) stand
                             // over its bare earth and hide most of it from the battle's camera, as only a lane trodden to nothing stays bare; Unity's own tufts are a
                             // few clumps near the floor, not the page's sward of blades over the whole land)
-                            double near = MapAt(map, x, z, 3) * (1 - BladeCover(MapAt(map, x, z, 1) * (land.BladeLow + land.BladeHigh) * 0.5));
+                            double near = MapAt(map, x, z, 3) * (1 - BladeCover(MapAt(map, x, z, 1) * (land.BladeLow + land.BladeHigh) * 0.5, bladeShare));
                             worn = farWorn + (near - farWorn) * inMap;
                         }
                     }
@@ -276,10 +276,11 @@ namespace Hacs.Viewer.Showcase.Places
         /// layer's (ENV.grass.layers[0]: count over the tile's area, each blade a taper of its root's width, half of it as a triangle), and the blades' side seen against
         /// the ground's top (cot pitch), the cover 1 - exp(-that). A worn patch's blades a tenth of a metre tall hide some three quarters of it; a lane trodden to a centimetre, a tenth.
         /// </summary>
-        public static double BladeCover(double tall)
+        public static double BladeCover(double tall, double share = 1)
         {
             Hacs.Viewer.Env.Plants.GrassLayer sward = Hacs.Viewer.Env.Plants.PlantTables.GrassLayers[0];
-            double side = sward.Count / (sward.Tile * sward.Tile) * sward.Width * 0.5 / Math.Tan(FollowCam.Pitch);
+            // (next17: a share of the blades drawn, each widened by its inverse square root (PlaceDress.BladeShare): their cover by its square root)
+            double side = sward.Count / (sward.Tile * sward.Tile) * sward.Width * 0.5 / Math.Tan(FollowCam.Pitch) * Math.Sqrt(Math.Max(0, Math.Min(1, share)));
             return 1 - Math.Exp(-side * Math.Max(0, tall));
         }
 

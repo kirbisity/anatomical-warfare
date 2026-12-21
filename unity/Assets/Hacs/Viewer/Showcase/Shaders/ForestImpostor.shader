@@ -14,6 +14,8 @@ Shader "Hacs/Showcase/ForestImpostor"
         _Rough ("Roughness", Float) = 0.8
         _Translucency ("Sun let through (rgb, a: how tight toward the sun)", Color) = (0, 0, 0, 4)
         _Wind ("Wind: sway m, flutter m, height m of full sway, 0", Vector) = (0, 0, 1, 0)
+        _Snow ("Snow lying on what faces the sky (0..1)", Float) = 0
+        _SnowColour ("Snow's colour", Color) = (0.86, 0.9, 0.95, 1)
     }
     SubShader
     {
@@ -51,6 +53,8 @@ Shader "Hacs/Showcase/ForestImpostor"
         float4 _Wind;
         half _Cutoff;
         half _Rough;
+        half _Snow;
+        half4 _SnowColour;
         CBUFFER_END
         float4 _HacsWind;
 
@@ -128,6 +132,8 @@ Shader "Hacs/Showcase/ForestImpostor"
                 half3 baked = SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv).xyz * 2.0 - 1.0;
                 half3 n = normalize(input.normalWS), t = normalize(input.tangentWS);
                 half3 normalWS = normalize(t * baked.x + half3(0, 1, 0) * baked.y + n * (front ? baked.z : -baked.z));
+                // (next17) the snow on the crown's tops, by the baked normal (Hacs/Showcase/Forest's own)
+                if (_Snow > 0.0) albedo = lerp(albedo, _SnowColour.rgb, _Snow * saturate((normalWS.y - 0.15) * 2.0));
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = input.positionWS;

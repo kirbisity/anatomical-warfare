@@ -237,6 +237,14 @@ namespace Hacs.Viewer.Showcase.Places
         /// look was tuned under. What the open air does not draw itself (the men, a staged place's houses) is hazed there as the page hazes it (<see cref="PlaceLookResolver.WebFog"/>).
         /// </summary>
         public bool Brought;
+        /// <summary>
+        /// (next17) The place stands under a weather of its own that is not its family root's (the meadow's heavy cloud over the field's clear day): its family's look was
+        /// tuned under another sky. Under its own weather the meadow drew the field's clear blue golden-hour sky and its blue fill, graded by the heavy weather's
+        /// saturation and coolness: grass teal from every height, where the page's meadow is a dark green under a grey deck.
+        /// </summary>
+        public bool OwnWeather;
+        /// <summary>(next17) The page's sky and light are drawn here (the open air's dome, the page's fill and sun, its grade alone): a weather brought, or the place's own unlike its root's.</summary>
+        public bool PageSky => Brought || OwnWeather;
     }
 
     public static class PlaceLookResolver
@@ -273,6 +281,7 @@ namespace Hacs.Viewer.Showcase.Places
                 Override = row.Override,
                 Caps = PlaceCaps.For(tier),
                 Preset = preset,
+                OwnWeather = fromData && weather == null && preset == null && !data.Night && data.Source == PlaceSource.OpenAir && data.WeatherName != null && rootData.WeatherName != null && data.WeatherName != rootData.WeatherName,
             };
         }
 

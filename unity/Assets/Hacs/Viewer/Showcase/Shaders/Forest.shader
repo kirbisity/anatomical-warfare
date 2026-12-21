@@ -18,6 +18,8 @@ Shader "Hacs/Showcase/Forest"
         _Wind ("Wind: sway m, flutter m, height m of full sway, 0", Vector) = (0, 0, 1, 0)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         _Cutoff ("Leaf cards: the base map's alpha cut here (keyword _HACS_CUT)", Float) = 0.5
+        _Snow ("Snow lying on what faces the sky (0..1)", Float) = 0
+        _SnowColour ("Snow's colour", Color) = (0.86, 0.9, 0.95, 1)
     }
     SubShader
     {
@@ -60,6 +62,8 @@ Shader "Hacs/Showcase/Forest"
         half _Foliage;
         half _Cull;
         half _Cutoff;
+        half _Snow;
+        half4 _SnowColour;
         CBUFFER_END
         float4 _HacsWind;
 
@@ -162,6 +166,12 @@ Shader "Hacs/Showcase/Forest"
                 {
                     if (!front) normalWS = -normalWS;
                     normalWS = normalize(lerp(normalWS, half3(0, 1, 0), _Foliage));
+                }
+                // (next17) snow lying on what faces the sky: a snowy place's crowns and boughs white on their tops (PlaceLandscapeStage: the place's snow share)
+                if (_Snow > 0.0)
+                {
+                    half3 g = front ? n : -n;
+                    albedo = lerp(albedo, _SnowColour.rgb, _Snow * saturate((g.y - 0.15) * 2.0));
                 }
 
                 InputData inputData = (InputData)0;

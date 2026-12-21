@@ -310,5 +310,27 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 }
             }
         }
+
+        [Test]
+        public void AFamilysWoodsFollowThePlacesOwnPlanting()
+        {
+            // (next17: the plain's lone trees and clumps on open grassland, not the field's wall of woods: its woods share and trees a hectare from the page's)
+            PlaceLandscape.Recipe field = PlaceLandscape.RecipeFor("field", PlaceFamilies.Field), plain = PlaceLandscape.RecipeFor("plain", PlaceFamilies.Field);
+            Assert.That(plain.Woods, Is.EqualTo(field.Woods * 0.12 / 0.4).Within(1e-9));
+            Assert.That(plain.WoodDensity, Is.LessThan(field.WoodDensity * 0.2));
+            Assert.That(PlaceLandscape.WebDensity("plain", new[] { "broadleaf" }), Is.LessThan(PlaceLandscape.WebDensity("field", new[] { "broadleaf" })));
+            // (never denser than the family the root was judged with: the meadow's wood stays)
+            Assert.That(PlaceLandscape.RecipeFor("meadow", PlaceFamilies.Field).WoodDensity, Is.EqualTo(field.WoodDensity));
+            // (a place the page plants no tree on stands none: Carrhae's shrubs its camelthorn)
+            PlaceLandscape.Recipe carrhae = PlaceLandscape.RecipeFor("carrhae", PlaceFamilies.Dust);
+            Assert.That(carrhae.Kinds.Take(4), Is.All.EqualTo(0));
+            Assert.That(PlantTablesName(carrhae.ShrubSource), Is.EqualTo("thorn"));
+            // (Canton's broadleaf its camphor, at a camphor's height)
+            PlaceLandscape.Recipe canton = PlaceLandscape.RecipeFor("pearlRiver", PlaceFamilies.Field);
+            Assert.That(PlantTablesName(canton.BroadSource), Is.EqualTo("camphor"));
+            Assert.That(canton.BroadHeights, Is.Not.Null);
+        }
+
+        private static string PlantTablesName(int kind) => Hacs.Viewer.Env.Plants.PlantTables.KindNames[kind];
     }
 }

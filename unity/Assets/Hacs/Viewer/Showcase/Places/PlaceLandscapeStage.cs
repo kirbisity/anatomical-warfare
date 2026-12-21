@@ -152,7 +152,7 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (PlaceWater.River r in Plan.Rivers)
             {
                 if (r.Kind == PlaceWater.Kind.Flowing) Sheet("river", PlaceWater.Surface(r), null, WaterLook.River);
-                else if (r.Kind == PlaceWater.Kind.Frozen) Sheet("river", PlaceWater.Surface(r), "ice", null);
+                else if (r.Kind == PlaceWater.Kind.Frozen) Sheet("river", PlaceWater.Surface(r), "river-ice", null);
                 Spline(r);
             }
             foreach (PlaceWater.Pond p in Plan.Ponds) Sheet("pond", PlaceWater.Surface(p), null, WaterLook.Pond);
@@ -174,7 +174,7 @@ namespace Hacs.Viewer.Showcase.Places
             public float DeepAt, Clear, Shore, MinAlpha, Ripple, RippleScale, Rough, SkyGain = 1.3f, Reflect = 1f;
             public static readonly WaterLook River = new WaterLook { Shallow = new Color(0.10f, 0.12f, 0.08f), Deep = new Color(0.012f, 0.03f, 0.035f), DeepAt = 1.2f, Clear = 0.9f, Shore = 0.1f, MinAlpha = 0.3f, Ripple = 0.4f, RippleScale = 1.8f, Rough = 0.06f, SkyGain = 0.7f, Reflect = 0.6f };
             public static readonly WaterLook Pond = new WaterLook { Shallow = new Color(0.09f, 0.11f, 0.07f), Deep = new Color(0.01f, 0.028f, 0.03f), DeepAt = 1.0f, Clear = 0.8f, Shore = 0.1f, MinAlpha = 0.3f, Ripple = 0.22f, RippleScale = 2.2f, Rough = 0.05f, SkyGain = 0.7f, Reflect = 0.6f };
-            public static readonly WaterLook Paddy = new WaterLook { Shallow = new Color(0.07f, 0.08f, 0.05f), Deep = new Color(0.035f, 0.045f, 0.03f), DeepAt = 0.25f, Clear = 0.2f, Shore = 0.03f, MinAlpha = 0.55f, Ripple = 0.12f, RippleScale = 1.2f, Rough = 0.12f, SkyGain = 1.1f, Reflect = 0.4f };
+            public static readonly WaterLook Paddy = new WaterLook { Shallow = new Color(0.07f, 0.08f, 0.05f), Deep = new Color(0.035f, 0.045f, 0.03f), DeepAt = 0.25f, Clear = 0.2f, Shore = 0.03f, MinAlpha = 0.55f, Ripple = 0.12f, RippleScale = 1.2f, Rough = 0.12f, SkyGain = 1.1f, Reflect = 0.2f };  // (next17: Reflect the web's own, paddyLook.water.userData.reflects 0.2: at 0.4 the sky's grey between the young rice read as bare sheets)
         }
 
         private readonly Dictionary<WaterLook, Material> _waters = new Dictionary<WaterLook, Material>();
@@ -245,16 +245,15 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (PlaceWater.Paddy p in Plan.Paddies)
             {
                 float y = (float)p.Level - 0.04f;
-                // (rows 0.6 m apart along the paddy's long side, a clump every 0.35 m in a row: the stripes that read from the battle's camera)
-                bool alongX = p.HalfW >= p.HalfD;
-                double ha = alongX ? p.HalfW : p.HalfD, hc = alongX ? p.HalfD : p.HalfW;
-                for (double c = -hc + 0.4; c < hc - 0.3; c += 0.6)
-                    for (double a = -ha + 0.35; a < ha - 0.3; a += 0.35)
+                // (next17: the web's own planting (props/pearlriver.js paddies): a clump every 0.6 m each way, each a cone 0.07 m round, 1.6 times that across,
+                // 0.34 m high, 0.8 to 1.3 of it. Rows 0.6 m apart with a clump every 0.35 m of 0.2 by 0.5 m cones on four sides stood the near rice as stiff
+                // green saw-toothed hedges where the page's are soft tufts)
+                for (double u = -p.HalfW + 0.4; u < p.HalfW - 0.3; u += RiceStep)
+                    for (double v = -p.HalfD + 0.4; v < p.HalfD - 0.3; v += RiceStep)
                     {
-                        float scale = 0.85f + 0.4f * (float)R();
-                        double u = alongX ? a : c, v = alongX ? c : a;
-                        var foot = new Vector3((float)(p.X + u + (R() - 0.5) * 0.06), y, (float)(p.Z + v + (R() - 0.5) * 0.06));
-                        _kit.Cone("rice-plant", foot, 0.2f * scale, 0.5f * scale, 4);
+                        float scale = 0.8f + 0.5f * (float)R();
+                        var foot = new Vector3((float)(p.X + u + (R() - 0.5) * 0.1), y, (float)(p.Z + v + (R() - 0.5) * 0.1));
+                        _kit.Cone("rice-plant", foot, RiceRadius * scale, RiceHeight * scale, 6);
                     }
             }
             // (the rice's blades turned to the sky, as the wood's foliage: lit as leaves, not as dark cones)
@@ -262,6 +261,9 @@ namespace Hacs.Viewer.Showcase.Places
             if (forest != null) _kit.MaterialOf("rice-plant", forest).SetFloat("_Foliage", 0.7f);
             _kit.Build(_root.transform);
         }
+
+        /// <summary>(next17) A rice clump's cone: its radius and height (m) before its 0.8 to 1.3 (the web's 0.07 x 1.6 and 0.34).</summary>
+        public const float RiceRadius = 0.112f, RiceHeight = 0.34f, RiceStep = 0.6f;
 
         // (the river's line as a spline, every tenth point a knot at its water's level: the editor's handle on it, for PlaceAuthoring to carve from later)
         private void Spline(PlaceWater.River r)
@@ -396,6 +398,7 @@ namespace Hacs.Viewer.Showcase.Places
             ShowcaseTuning.Apply("forest", look);
             LandPlace land = LandPlaces.Find(Plan.Key) ?? PlaceGround.DressedLand(Plan.Key, Plan.Family);
             Color rock = PlaceGround.ColoursOf(land)[3];
+            float snow = SnowOn(Plan);
             var lists = new Dictionary<string, (PlacePlants.Model model, bool cast, List<Matrix4x4> at)>();
             var bands = new long[4];
             PlacePlants.Model[] SetOf(string specs, PlaceScatter.Kind thing, int source)
@@ -407,7 +410,10 @@ namespace Hacs.Viewer.Showcase.Places
                 Action<Material> dress = thing >= PlaceScatter.Kind.Rock ? m => PlacePlants.Stone(m, rock)
                     : thing == PlaceScatter.Kind.Shrub ? m => PlacePlants.Leafy(m, look, leaf, leaf2)
                     : (Action<Material>)(m => PlacePlants.Tree(m, look, leaf, leaf2, bark));
-                return _models[name] = PlacePlants.ModelsOf(shader, specs, dress, _owned);
+                PlacePlants.Model[] made = PlacePlants.ModelsOf(shader, specs, dress, _owned);
+                if (snow > 0f && thing < PlaceScatter.Kind.Rock)
+                    foreach (PlacePlants.Model m in made) foreach (Material material in m.Materials) if (material != null) material.SetFloat(SnowId, snow);
+                return _models[name] = made;
             }
             foreach (PlaceScatter.Thing t in Things)
             {
@@ -432,6 +438,7 @@ namespace Hacs.Viewer.Showcase.Places
                         // (the cards miss the crown's own shade inside it, which the whole tree's needles give: darkened to the meshes' tone beside them, a little varied)
                         material.SetColor("_Tint", new Color(ImpostorShade, ImpostorShade, ImpostorShade));
                         material.SetColor("_Tint2", new Color(ImpostorShade * 0.8f, ImpostorShade * 0.82f, ImpostorShade * 0.8f));
+                        if (snow > 0f) material.SetFloat(SnowId, snow);
                         _impostors[name] = cards = new PlacePlants.Model { Mesh = mesh, Materials = new[] { material }, Height = model.Height, Radius = model.Radius };
                     }
                     model = cards;
@@ -474,6 +481,20 @@ namespace Hacs.Viewer.Showcase.Places
             RenderPipelineManager.beginCameraRendering += DrawFor;
         }
 
+        private static readonly int SnowId = Shader.PropertyToID("_Snow");
+
+        /// <summary>(next17) The share of a tree's sky-facing boughs the snow lies on in a snow place (the web's snow towns: pines with snow on their tiers, not dark green
+        /// crowns on white ground; by eye).</summary>
+        public static float SnowOnTrees = 0.8f;
+
+        /// <summary>(next17) The snow on the landscape's trees: <see cref="SnowOnTrees"/> where the place's family is the snow's, else as much as its weather lays (PlaceData.Snow).</summary>
+        public static float SnowOn(PlaceLandscape.Plan plan)
+        {
+            if (plan.Family == PlaceFamilies.Snow) return SnowOnTrees;
+            double weather = PlaceLookApplier.Resolve(plan.Key)?.Data?.Snow ?? 0;
+            return Mathf.Clamp01((float)weather) * SnowOnTrees;
+        }
+
         // (a tree's whole far self, every needle: what its impostor is baked from)
         private string Whole(PlaceScatter.Kind kind)
         {
@@ -486,14 +507,15 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
-        // (the source kind whose colours a thing takes: PlantTables.KindNames; the place's broadleaf, Canton's camphor, else the source's broadleaf)
+        // (the source kind whose colours a thing takes: PlantTables.KindNames; the place's own broad-leaved kind and shrub (PlaceLandscape.FromWeb: Canton's camphor,
+        // Carrhae's camelthorn), else the source's broadleaf and shrub)
         private void Source(PlaceScatter.Kind kind, out int source)
         {
             switch (kind)
             {
                 case PlaceScatter.Kind.Pine: case PlaceScatter.Kind.Fir: case PlaceScatter.Kind.Young: source = 1; break;
-                case PlaceScatter.Kind.Broad: source = Plan.Key == "pearlRiver" ? 10 : 0; break;
-                case PlaceScatter.Kind.Shrub: source = 2; break;
+                case PlaceScatter.Kind.Broad: source = Plan.Recipe.BroadSource; break;
+                case PlaceScatter.Kind.Shrub: source = Plan.Recipe.ShrubSource; break;
                 default: source = 0; break;
             }
         }

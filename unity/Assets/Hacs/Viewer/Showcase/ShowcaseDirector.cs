@@ -818,7 +818,10 @@ namespace Hacs.Viewer.Showcase
             {
                 global::Hacs.Viewer.Showcase.Fx.WeatherPlan weather = global::Hacs.Viewer.Showcase.Fx.WeatherFx.PlanFor(Shown);
                 _weather.Set(weather);
-                RenderSettings.fogDensity = l.FogDensity * weather.FogGain;
+                // (next17: not where the men are hazed as the page hazes them (PlaceLookResolver.HazedAsThePage): that density is the page's own for the weather's
+                // visibility, the rain's or snow's thickening in it already; times the fall's gain again, Sanyuanli's rain stood at 0.011 against the page's 0.0061 and
+                // its high view was a grey wall where the page's shows the field, the paddies and the village)
+                if (!Places.PlaceLookResolver.HazedAsThePage(Shown != null ? Places.PlaceLookApplier.Resolve(Shown) : null)) RenderSettings.fogDensity = l.FogDensity * weather.FogGain;
                 if (_hits != null)
                 {
                     // (the landed blow's spray and snow: the place's wet and snow, or the weather's fall)
@@ -1067,7 +1070,7 @@ namespace Hacs.Viewer.Showcase
         /// page's clear weather over the Pearl River's building cumulus (cover 0.38, a sheet that leaves little blue), drew the field's clear golden-hour gradient
         /// where the page draws a dark, heavy sky; the dome is the page's sky (sky.js), its cloud and its light the place's under that weather.
         /// </summary>
-        public bool DomeSky => UnderLid || (Profile.DomeSky && Shown != null && OpenAir && (Places.PlaceLookApplier.Resolve(Shown)?.Brought ?? false));
+        public bool DomeSky => UnderLid || (Profile.DomeSky && Shown != null && OpenAir && (Places.PlaceLookApplier.Resolve(Shown)?.PageSky ?? false));
 
         /// <summary>
         /// The probe sees the sky the view sees. Under a closed sky that is the rig's dome (<see cref="UnderLid"/>): the probe's far plane (600 m) cut the dome (1000 m)
@@ -1253,7 +1256,8 @@ namespace Hacs.Viewer.Showcase
                 // (a weather brought by a battle card or a pick only, as DomeSky: a place under its own weather keeps its family's look as tuned; the meadow, the root the
                 // meter keys to, went 1.4 stops darker balanced)
                 var resolved = Places.PlaceLookApplier.Resolve(Shown);
-                var data = resolved != null && resolved.Brought ? resolved.Data : null;
+                // (next17: or the place's own weather unlike its root's, ResolvedLook.OwnWeather: the meadow's heavy cloud)
+                var data = resolved != null && resolved.PageSky ? resolved.Data : null;
                 _sunOverSky = 0; _pageDirect = 0; _pageSunTint = Color.black; _pageFillHave = false;
                 if (data?.Day != null && data.Weather != null && !data.Night)
                 {

@@ -119,6 +119,9 @@ namespace Hacs.Viewer.Showcase.Places
             ["canal"] = new Surface(null, new Color(0.06f, 0.09f, 0.07f), 8f, 0.22f, 0f) { Water = true },
             ["paddy"] = new Surface(null, new Color(0.16f, 0.17f, 0.12f), 8f, 0.1f, 0f) { Water = true },
             ["ice"] = new Surface(null, new Color(0.55f, 0.62f, 0.66f), 8f, 0.25f, 0f) { Water = true },
+            // (next17: a landscape river frozen under snow (PlaceWater.Kind.Frozen): white-grey snow-dusted ice, matt, not the sea's smooth sheet, which mirrored the dark
+            // land round it and drew Pyongyang's river a black band across the snow from high up)
+            ["river-ice"] = new Surface(null, new Color(0.62f, 0.68f, 0.72f), 8f, 0.75f, 0f) { Water = true },
             // (12-21: the landscape's paddies as the web draws Canton's: young rice standing in its plots, green between earthen bunds, not open water mirroring the sky)
             // (12-21: the landscape's rivers and ponds: a dark peaty green, a breeze's roughness so a high view does not see a blue mirror of the sky)
             ["stream"] = new Surface(null, new Color(0.04f, 0.055f, 0.045f), 8f, 0.55f, 0f) { Water = true },

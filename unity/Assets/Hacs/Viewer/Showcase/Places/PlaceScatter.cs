@@ -110,7 +110,11 @@ namespace Hacs.Viewer.Showcase.Places
                                 double[] weights = (double[])r.Kinds.Clone();
                                 if (inWood && wood < 1 - r.Woods + 0.08) { weights[(int)Kind.Young] *= 2.5; weights[(int)Kind.Shrub] *= 2.5; }
                                 Kind kind = Pick(weights, Unit(gx, gz, seed, band * 10 + 60 + k));
-                                trees.Add(Make(kind, tx, tz, Unit(gx, gz, seed, band * 10 + 80 + k), Unit(gx, gz, seed, band * 10 + 100 + k)));
+                                Thing tree = Make(kind, tx, tz, Unit(gx, gz, seed, band * 10 + 80 + k), Unit(gx, gz, seed, band * 10 + 100 + k));
+                                // (next17: a broadleaf as tall as the place's own broad-leaved kind: Canton's camphor 12 to 20 m)
+                                if (kind == Kind.Broad && r.BroadHeights != null)
+                                    tree.Height = r.BroadHeights[0] + (r.BroadHeights[1] - r.BroadHeights[0]) * Unit(gx, gz, seed, band * 10 + 80 + k);
+                                trees.Add(tree);
                             }
                         }
                         if (wantRocks)

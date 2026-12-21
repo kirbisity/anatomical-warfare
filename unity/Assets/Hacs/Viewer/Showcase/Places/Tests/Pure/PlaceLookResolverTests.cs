@@ -475,5 +475,17 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(PlaceFamilies.DrawnBy(PlaceFamilies.Mist, "sengoku", tumu.Data), Is.EqualTo(PlaceFamilies.Mist));
             Assert.That(PlaceFamilies.DrawnBy(PlaceFamilies.Dust, "colosseum", tumu.Data), Is.EqualTo(PlaceFamilies.Dust));
         }
+
+        [Test]
+        public void APlaceUnderItsOwnWeatherDrawsThePagesSky()
+        {
+            // (next17: the meadow's heavy cloud is not the field's clear day: its sky and light the page's, not the field's golden hour graded by the heavy weather)
+            Assert.That(PlaceLookResolver.Resolve("meadow").OwnWeather, Is.True);
+            Assert.That(PlaceLookResolver.Resolve("meadow").PageSky, Is.True);
+            Assert.That(PlaceLookResolver.Resolve("field").OwnWeather, Is.False);
+            Assert.That(PlaceLookResolver.Resolve("plain").OwnWeather, Is.False);
+            Assert.That(PlaceLookResolver.Resolve("edoMansion").OwnWeather, Is.False, "a night keeps its own look");
+            Assert.That(PlaceLookResolver.Resolve("canaltown").OwnWeather, Is.False, "a staged town keeps its own look");
+        }
     }
 }
