@@ -87,6 +87,29 @@ namespace Hacs.Viewer.Showcase.Places
             return copy;
         }
 
+        /// <summary>
+        /// The share of a place's ground that is green grass, as its land and dressing lay it (1 less the straw share, PlaceDress over the land's DryShare); NaN for a place
+        /// with no land of its own (a hall, the Colosseum's sand, the ring: <see cref="LandPlaces.Find"/> null).
+        /// </summary>
+        public static double GreenShare(string place, string family) =>
+            LandPlaces.Find(place) == null && double.IsNaN(PlaceDress.For(place).DryShare) ? double.NaN : 1 - Math.Min(1, Math.Max(0, DressedLand(place, family).DryShare));
+
+        /// <summary>
+        /// 12-20: the share of the open air's fill colour (the probe's: the family's clear sky, some 2.7 times as blue as red) a place keeps, 1 the probe's own. A family's
+        /// grade was tuned on its root's own ground: the field's green grass takes that blue fill and the golden hour's magenta-warm grade back to the page's olive. A ground
+        /// with less grass than its root's (Tumu's dry gravel steppe, Sarhu's straw) has nothing green for the grade to answer and drew lavender, as the walled towns'
+        /// whitewash did (<paramref name="walled"/>, their share). The share is the place's grass over its root's, at least <paramref name="walled"/> and at most 1: the root,
+        /// the meadow, the field's own battles and the wood's keep the fill as it is. A family whose root has no land of its own (the Colosseum's, the port's) is not moved.
+        /// </summary>
+        public static float FillColourKept(string place, string family, float walled)
+        {
+            string root = PlaceFamilies.RootOf(family);
+            if (place == null || root == null || LandPlaces.Find(root) == null) return 1f;
+            double mine = GreenShare(place, family), roots = GreenShare(root, family);
+            if (double.IsNaN(mine) || !(roots > 1e-6)) return 1f;
+            return (float)Math.Min(1, Math.Max(walled, mine / roots));
+        }
+
         /// <summary>The bare ground of the place's dressing laid over a splat (PlaceDress.Bare: a square, a street, a beach): its share of the grass and straw moved to the soil.</summary>
         public static void Paint(float[,,] splat, double size, Func<double, double, double> bare)
         {

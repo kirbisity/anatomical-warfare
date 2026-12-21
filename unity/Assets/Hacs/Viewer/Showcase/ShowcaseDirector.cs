@@ -1146,7 +1146,9 @@ namespace Hacs.Viewer.Showcase
             // paving's bounce under the warm sun adds red, so the walls drew lavender. On a Town place the fill keeps its light but only part of its colour; the field's
             // grass and every other family keep the probe's fill as it is)
             // (the ring's white canvas the same under its lifted sun: it read cold lavender)
-            if ((_stage != null && (Places.PlaceLookApplier.Resolve(_stage.Key).Planned == Places.PlaceFamilies.Town || Places.PlaceDress.For(_stage.Key).PaleWalls)) || Shown == "ring") sh = Desaturated(sh, WalledAmbientColour);
+            // (12-20: and a ground with less grass than its family's root's the same, by its share: PlaceGround.FillColourKept. Tumu's steppe drew lavender)
+            float kept = AmbientColourKept();
+            if (kept < 1f) sh = Desaturated(sh, kept);
             _ambientWant = sh;
             if (!_ambientHave) { _ambient = sh; _ambientHave = true; }
             var ways = new[] { Vector3.up, Vector3.down, sun != null ? -sun.transform.forward : Vector3.forward };
@@ -1160,6 +1162,15 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>The share of the probe's colour a walled town's ambient keeps (1 the probe's own, 0 grey of the same light).</summary>
         public float WalledAmbientColour = 0.45f;
+
+        /// <summary>The share of the probe's colour the ambient keeps here: a walled town's (a Town place, pale walls, the ring), else by the ground's grass against its root's.</summary>
+        public float AmbientColourKept()
+        {
+            if ((_stage != null && (Places.PlaceLookApplier.Resolve(_stage.Key).Planned == Places.PlaceFamilies.Town || Places.PlaceDress.For(_stage.Key).PaleWalls)) || Shown == "ring") return WalledAmbientColour;
+            string place = _stage != null ? _stage.Key : Shown;
+            if (string.IsNullOrEmpty(place)) return 1f;
+            return Places.PlaceGround.FillColourKept(place, Places.PlaceLookApplier.Resolve(place).Family, WalledAmbientColour);
+        }
 
         /// <summary>Nine harmonics with their colour drawn toward its own grey by 1 - <paramref name="keep"/>, coefficient by coefficient (a linear map, so every way's light is
         /// its grey plus <paramref name="keep"/> of its colour).</summary>
