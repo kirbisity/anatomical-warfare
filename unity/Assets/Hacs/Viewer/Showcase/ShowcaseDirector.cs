@@ -513,8 +513,15 @@ namespace Hacs.Viewer.Showcase
             }
             Transform arena = v.transform.Find("Arena");
             if (arena == null) return;
+            // (next16: where the landscape's relief stands, the replay's far hills too (the open plains' ring of flattened domes, 12-48 m across, at the floor's
+            // height): the land's own hills take their place, and the domes, sunk in or floating over the shaped ground, read as dark ellipses on Tumu's sand)
+            bool relief = _stage?.Landscape != null && _stage.Landscape.Has(Places.PlaceLandscape.Piece.Relief);
             foreach (Transform child in arena)
-                if (child.localScale.y <= 0.11f && child.localPosition.y <= 0.01f && child.TryGetComponent(out Renderer r) && r.enabled) { r.enabled = false; _floorHidden.Add(r); }
+            {
+                bool flat = child.localScale.y <= 0.11f && child.localPosition.y <= 0.01f;
+                bool hill = relief && child.localScale.x >= 8f && Mathf.Abs(child.localScale.x - child.localScale.z) < 0.01f && child.localPosition.y <= 0.01f;
+                if ((flat || hill) && child.TryGetComponent(out Renderer r) && r.enabled) { r.enabled = false; _floorHidden.Add(r); }
+            }
         }
 
         /// <summary>Read the kept values and, over them, <paramref name="over"/> (the live loop's look.json), and put them on: the profile, the wood, the look.</summary>

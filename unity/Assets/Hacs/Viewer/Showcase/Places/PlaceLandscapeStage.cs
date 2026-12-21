@@ -72,16 +72,30 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>
-        /// (12-21) The places whose landscape was judged in Unity and kept on: the meadow, Canton and Sanyuanli's pearlRiver, and the field (Pavia, the custom battles'
-        /// open field), each with every piece; Tumu's steppe (mobei) with its relief, dry wash, scrub and stones. Every other place stays as it was until judged.
+        /// (12-21) The places whose landscape was judged in Unity and kept on, each with the pieces kept (<see cref="DefaultPlaces"/>): the meadow, Canton and Sanyuanli's
+        /// pearlRiver, the field (Pavia, the custom battles' open field) and Tumu's steppe (mobei) first; (next16) every other open-air place family by family, judged from
+        /// the battle's camera and from high up. Indoor places (the subway, the stadium, the ring) never take it.
         /// </summary>
         public static void Defaults()
         {
-            foreach (string key in DefaultPlaces) PlaceLandscape.Turn(key, PlaceLandscape.Piece.All);
+            foreach (KeyValuePair<string, PlaceLandscape.Piece> place in DefaultPlaces) PlaceLandscape.Turn(place.Key, place.Value);
         }
 
-        /// <summary>The places <see cref="Defaults"/> turns on.</summary>
-        public static readonly string[] DefaultPlaces = { "meadow", "pearlRiver", "field", "mobei" };
+        private const PlaceLandscape.Piece Land = PlaceLandscape.Piece.Relief | PlaceLandscape.Piece.Trees | PlaceLandscape.Piece.Rocks;
+
+        /// <summary>The places <see cref="Defaults"/> turns on, and their pieces.</summary>
+        public static readonly Dictionary<string, PlaceLandscape.Piece> DefaultPlaces = new Dictionary<string, PlaceLandscape.Piece>
+        {
+            ["meadow"] = PlaceLandscape.Piece.All, ["pearlRiver"] = PlaceLandscape.Piece.All, ["field"] = PlaceLandscape.Piece.All, ["mobei"] = PlaceLandscape.Piece.All,
+            // (next16: the rest of the open air)
+            ["plain"] = PlaceLandscape.Piece.All, ["catalaunian"] = PlaceLandscape.Piece.All, ["agincourt"] = PlaceLandscape.Piece.All, ["cerignola"] = PlaceLandscape.Piece.All,
+            ["carrhae"] = PlaceLandscape.Piece.All, ["cajamarca"] = PlaceLandscape.Piece.All, ["sarhu"] = PlaceLandscape.Piece.All,
+            ["jiangnan"] = PlaceLandscape.Piece.All, ["town"] = PlaceLandscape.Piece.All, ["edoMansion"] = PlaceLandscape.Piece.All, ["hospitallerFort"] = PlaceLandscape.Piece.All,
+            ["coastFort"] = PlaceLandscape.Piece.All, ["coastVillage"] = PlaceLandscape.Piece.All, ["port"] = Land, ["canaltown"] = PlaceLandscape.Piece.All,
+            ["pyongyang"] = PlaceLandscape.Piece.All, ["pyongyangtown"] = PlaceLandscape.Piece.All,
+            // (left off: sengoku, the wood's flagship, stands its own forest (ShowcaseForest) and no stage; the port keeps its night harbour's own buildings and water,
+            // the land round it only; the Colosseum, lastgate, dunnottar and the stage are walled or authored grounds of their own)
+        };
 
         /// <summary>The height of the land as laid at Unity (x, z): the near Terrain inside its square, else the far one.</summary>
         public static Func<double, double, double> HeightOn(Terrain near, Terrain far) => (x, z) =>
@@ -116,6 +130,9 @@ namespace Hacs.Viewer.Showcase.Places
                 if (things.Count == 0)
                 {
                     things = PlaceScatter.Plan(plan, height, rules);
+                    // (next16: none in the place's own sea, canal or lake (PlaceDress's sea, carved into the Terrain past its shore): the coasts' woods stood in the water)
+                    PlaceDress dress = PlaceDress.For(plan.Key);
+                    if (dress.SeaSide != 0) things.RemoveAll(t => dress.SeaPull(t.X, t.Z, plan.HalfX, plan.HalfZ) > 0.02);
                     Write(things, near, far);
                     things = Read(near, far);
                 }
