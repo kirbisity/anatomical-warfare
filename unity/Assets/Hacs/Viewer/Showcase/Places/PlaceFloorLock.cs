@@ -6,7 +6,7 @@ namespace Hacs.Viewer.Showcase.Places
     /// <summary>
     /// The floor lock (terrain design S1, section 2.2; pure, no Unity): an authored place's near Terrain over the fought floor and the margin the sim reads is the
     /// sim's own ground, whatever a person sculpts. <see cref="Stamp"/> writes those samples from the sim's height (the world's `works.ground` fields as
-    /// Worlds.ArenaOnItsGround lays them: the place's .hland, or EnvLie's lie, sampled by Terrain.FieldHeight as FieldWorks.ReliefAt samples them); <see cref="SameFloor"/>
+    /// Worlds.ArenaOnItsGround lays them: the place's .hland, or EnvLie's lie, read through the viewer's seam to the sim's ground, Land/EnvLie.At, which is the sim's own Terrain.FieldHeight over each field's box as FieldWorks.ReliefAt reads it); <see cref="SameFloor"/>
     /// fails where a sample the Terrain holds is further from the sim's height than Unity's 16-bit heightmap can come. The sim never reads the Terrain: this keeps
     /// the drawn floor the fought one, so nothing the sim does changes. Beyond the margin the land is free.
     /// <para>Frames: the sim's (x, z) is Unity's (x, -z) (LandMeshes, PlaceStage). A grid here is Unity's: sample (i, j) at Unity x = <see cref="Lattice.X"/>(i), z =
@@ -50,17 +50,15 @@ namespace Hacs.Viewer.Showcase.Places
         public static Func<double, double, double> SimGround(IList<global::Hacs.Sim.Engine.Ground> fields)
         {
             if (fields == null || fields.Count == 0) return null;
-            var kept = new List<global::Hacs.Sim.Engine.Ground>(fields);
+            // (each field read through the viewer's seam to the sim's ground, Land/EnvLie.At: the sim's own Terrain.FieldHeight over the field's box, 0 outside it)
+            var kept = new List<global::Hacs.Viewer.Land.LieField>();
+            foreach (global::Hacs.Sim.Engine.Ground f in fields)
+                kept.Add(new global::Hacs.Viewer.Land.LieField { AtX = f.At[0], AtZ = f.At[1], Size = f.Size, Cells = f.Cells, Heights = f.Heights, Base = f.Base ?? 0 });
             return (x, z) =>
             {
                 double height = 0;
                 for (int g = 0; g < kept.Count; g++)
-                {
-                    global::Hacs.Sim.Engine.Ground f = kept[g];
-                    double x0 = f.At[0] - f.Size[0] / 2, x1 = f.At[0] + f.Size[0] / 2, z0 = f.At[1] - f.Size[1] / 2, z1 = f.At[1] + f.Size[1] / 2;
-                    if (x < x0 || x > x1 || z < z0 || z > z1) continue;
-                    height += global::Hacs.Sim.Physics.Terrain.FieldHeight(f.Heights, f.Cells[0], f.Cells[1], (x - x0) / f.Size[0], (z - z0) / f.Size[1]);
-                }
+                    if (global::Hacs.Viewer.Land.EnvLie.At(kept[g], x, z, out double h)) height += h;
                 return height;
             };
         }

@@ -30,6 +30,10 @@
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceLookResolver.cs" Link="Places\PlaceLookResolver.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceRelief.cs" Link="Places\PlaceRelief.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceFloorLock.cs" Link="Places\PlaceFloorLock.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Land\EnvLie.cs" Link="Land\EnvLie.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Land\EnvNoise.cs" Link="Land\EnvNoise.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Land\LandPlace.cs" Link="Land\LandPlace.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Land\LandData.g.cs" Link="Land\LandData.g.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\BladeField.cs" Link="Places\BladeField.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\WeatherPresets.cs" Link="Places\WeatherPresets.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\Tests\Pure\**\*.cs" Link="Tests\%(RecursiveDir)%(Filename)%(Extension)" />

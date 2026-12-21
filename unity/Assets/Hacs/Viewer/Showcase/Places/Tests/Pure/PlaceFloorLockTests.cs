@@ -1,30 +1,35 @@
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
-using Hacs.Sim.Physics;
 using NUnit.Framework;
 
 namespace Hacs.Viewer.Showcase.Places.Tests
 {
     // The floor lock (terrain design S1, section 2.2): an authored place's near Terrain over the floor and the sim's margin is stamped from the sim's own ground, and a
-    // check fails where a held sample is further from it than Unity's 16-bit heightmap can come. The sim's ground here is a .hland-shaped field, laid as the sim
-    // lays it (works.ground), so the lock's height is FieldWorks.ReliefAt's to the bit.
+    // check fails where a held sample is further from it than Unity's 16-bit heightmap can come. The sim's ground here is a field laid as the sim lays it
+    // (works.ground), read through the viewer's seam to the sim's own Terrain.FieldHeight (Land/EnvLie.At).
     public sealed class PlaceFloorLockTests
     {
         private const double HalfX = 25, HalfZ = 15, Margin = 2;
 
-        // (an uneven field over the floor and the margin, its own rise along z so a turned-over z would show: 1 m cells, minimum corner (-27, -17))
-        private static LandField Field()
+        // (an uneven field over the floor and the margin, its own rise along z so a turned-over z would show: 1 m cells, minimum corner (-27, -17), as a .hland's ToGround lays it)
+        private static Ground Field()
         {
             const int nu = 54, nv = 34;
-            var samples = new ushort[(nu + 1) * (nv + 1)];
+            var heights = new double[(nu + 1) * (nv + 1)];
             var random = new Random(7);
             for (int j = 0; j <= nv; j++)
-                for (int i = 0; i <= nu; i++) samples[i + j * (nu + 1)] = (ushort)(20000 + j * 600 + random.Next(0, 3000));
-            return new LandField { Nu = nu, Nv = nv, Cell = 1, OriginX = -27, OriginZ = -17, Range = 8, Zero = 4, Samples = samples };
+                for (int i = 0; i <= nu; i++) heights[i + j * (nu + 1)] = -1.5 + j * 0.07 + random.NextDouble() * 0.4;
+            return new Ground { At = new double[] { 0, 0 }, Size = new double[] { nu, nv }, Cells = new double[] { nu, nv }, Heights = heights, Base = 0 };
         }
 
-        private static Arena ArenaOn(LandField land) => new Arena { HalfX = HalfX, HalfZ = HalfZ, Works = new Works { Ground = new List<Ground> { land.ToGround() } } };
+        private static Arena ArenaOn(Ground field) => new Arena { HalfX = HalfX, HalfZ = HalfZ, Works = new Works { Ground = new List<Ground> { field } } };
+
+        // (LandFieldTests' small field: 2 x 2 cells of 2 m, minimum corner (-2, -2); rows z = -2: 0 1 2, z = 0: 0.5 2 3, z = 2: 1 2 4)
+        private static Ground Small() => new Ground
+        {
+            At = new double[] { 0, 0 }, Size = new double[] { 4, 4 }, Cells = new double[] { 2, 2 }, Heights = new double[] { 0, 1, 2, 0.5, 2, 3, 1, 2, 4 }, Base = 0,
+        };
 
         private static PlaceFloorLock.Area Area => new PlaceFloorLock.Area(HalfX, HalfZ, Margin);
 
@@ -41,21 +46,31 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
-        public void TheLocksGroundIsTheSimsReliefToTheBit()
+        // (the sim's FieldHeight by hand, LandFieldTests' values: corners, edges, and both sides of a cell's diagonal)
+        [TestCase(-2, -2, 0.0)]
+        [TestCase(0, 0, 2.0)]
+        [TestCase(2, 2, 4.0)]
+        [TestCase(-2, 2, 1.0)]
+        [TestCase(-1, -2, 0.5)]
+        [TestCase(-2, -1, 0.25)]
+        [TestCase(-0.5, -1.5, 1.0)]
+        [TestCase(-1.5, -0.5, 0.75)]
+        public void TheLocksGroundIsTheSimsFieldHeight(double x, double z, double want)
         {
-            LandField land = Field();
-            Arena arena = ArenaOn(land);
-            Func<double, double, double> sim = PlaceFloorLock.SimGround(arena);
-            GridWorks works = FieldWorks.WorksOf(new MemoTables(), arena);
-            var random = new Random(3);
-            for (int k = 0; k < 2000; k++)
-            {
-                double x = -27 + random.NextDouble() * 54, z = -17 + random.NextDouble() * 34;
-                Assert.That(BitConverter.DoubleToInt64Bits(sim(x, z)), Is.EqualTo(BitConverter.DoubleToInt64Bits(FieldWorks.ReliefAt(works, x, z))), "(" + x + ", " + z + ")");
-            }
-            Assert.That(sim(-27, -17), Is.EqualTo(land.HeightAt(0, 0)));
-            Assert.That(sim(27, 17), Is.EqualTo(land.HeightAt(54, 34)));
+            Func<double, double, double> sim = PlaceFloorLock.SimGround(new List<Ground> { Small() });
+            Assert.That(sim(x, z), Is.EqualTo(want).Within(1e-12));
+        }
+
+        [Test]
+        public void TheLocksGroundCoversItsFieldsAndNoMore()
+        {
+            Func<double, double, double> sim = PlaceFloorLock.SimGround(ArenaOn(Field()));
+            Assert.That(sim(-27, -17), Is.EqualTo(Field().Heights[0]).Within(1e-12));
+            Assert.That(sim(27, 17), Is.EqualTo(Field().Heights[Field().Heights.Length - 1]).Within(1e-12));
             Assert.That(sim(40, 0), Is.EqualTo(0), "(no field covers it: the sim's ground there is 0)");
+            // (two fields over one point add, as the sim's relief adds them)
+            Func<double, double, double> two = PlaceFloorLock.SimGround(new List<Ground> { Small(), Small() });
+            Assert.That(two(0, 0), Is.EqualTo(4.0).Within(1e-12));
             Assert.That(PlaceFloorLock.SimGround(new Arena { HalfX = 10, HalfZ = 10 }), Is.Null, "(an arena with no ground has nothing to lock)");
         }
 
