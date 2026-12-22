@@ -97,9 +97,9 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>
         /// A body of masonry: <paramref name="ring"/> its outline at its head, <paramref name="top"/> the world height of its walk, <paramref name="foot"/> the ground's under it (Unity x, z). Its
         /// sides lean out to a battered foot, a cordon runs round its head and a parapet stands on it. <paramref name="bare"/>: a bit for each side that has neither (it stands
-        /// against another body), numbered from the ring's first corner.
+        /// against another body), numbered from the ring's first corner. Not <paramref name="crowned"/>: no side has a cordon or a parapet (a wall shot down to that height).
         /// </summary>
-        public static void Body(TownMesh m, double[][] ring, double top, Func<double, double, double> foot, FortStyle st, int detail, int bare = 0)
+        public static void Body(TownMesh m, double[][] ring, double top, Func<double, double, double> foot, FortStyle st, int detail, int bare = 0, bool crowned = true)
         {
             int n = ring.Length;
             double low = 1e9;
@@ -134,6 +134,7 @@ namespace Hacs.Viewer.Showcase.Places
                 }
                 if (plain) continue;
                 Weather(m, a, b, length, ring, mid, k, j, top, low + lift, st, detail);
+                if (!crowned) continue;
                 if (st.Cordon > 0) Roll(m, a, b, top, st, detail);
                 Crown(m, a, b, top, st, detail);
             }
@@ -258,14 +259,12 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static void BrokenEnd(TownMesh m, double x, double deep, double z0, double z1, double low, double high, Func<double, double, double> foot, FortStyle st, int detail, int seed)
         {
-            FortStyle plain = st.Copy();
-            plain.Cordon = 0;
             int steps = 4;
             for (int k = 0; k < steps; k++)
             {
                 double a = z0 + (z1 - z0) * k / steps, b = z0 + (z1 - z0) * (k + 1) / steps, top = low + (high - low) * (k + 0.15 + 0.5 * TownMesh.Hash(k, seed, 61)) / steps;
                 double from = Math.Min(a, b), to = Math.Max(a, b);
-                Body(m, new double[][] { new double[] { x - deep, from }, new double[] { x, from }, new double[] { x, to }, new double[] { x - deep, to } }, top, foot, plain, Math.Min(detail, 1), 13);
+                Body(m, new double[][] { new double[] { x - deep, from }, new double[] { x, from }, new double[] { x, to }, new double[] { x - deep, to } }, top, foot, st, Math.Min(detail, 1), 13, false);
                 for (int i = 0; i < (detail >= 2 ? 7 : 3); i++)
                     Block(m, x - deep * TownMesh.Hash(i, k, seed), top, a + (b - a) * (0.55 + 0.4 * TownMesh.Hash(k, i, seed + 1)), 0.35 + 0.4 * TownMesh.Hash(i, k, seed + 2), st.Wall, seed + i * 7 + k);
             }

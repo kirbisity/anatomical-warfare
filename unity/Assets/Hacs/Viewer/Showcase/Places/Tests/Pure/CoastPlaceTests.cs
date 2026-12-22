@@ -101,7 +101,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 P3[] wall = Points(CoastPlace.For("hospitallerFort", card).Build()).Where(p => Math.Abs(p.X - b.X) < 0.01 && Math.Abs(p.Z) < 18).ToArray();
                 foreach (int side in new[] { -1, 1 })
                 {
-                    P3[] end = wall.Where(p => p.Z * side >= CoastPlace.Open - 1e-6 && p.Z * side < CoastPlace.Open + 1.2).ToArray();
+                    P3[] end = wall.Where(p => p.Z * side >= CoastPlace.Open - 1e-6 && p.Z * side < CoastPlace.Open + 1).ToArray();   // (the first of the end's four steps, 1.1 m of it)
                     Assert.That(end.Max(p => p.Y), Is.InRange(b.Height, b.Height + 1.2), "the first broken step stands a little over the stub");
                 }
             }

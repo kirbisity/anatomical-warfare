@@ -33,7 +33,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                             Assert.That(double.IsNaN(v) || double.IsInfinity(v), Is.False, what);
                         Assert.That(r.Data.SunElevation, Is.InRange(1, 86), what);
                         if (hour != null) Assert.That(r.Data.Night, Is.EqualTo(hour == "night"), what);
-                        if (r.Data.Night) Assert.That(Finish(r).Name, Is.EqualTo("night"), what + ": the one blue hour");
+                        if (r.Data.Night) Assert.That(Finish(r).Name, Is.EqualTo(place == "canaltown" ? "townnight" : "night"), what + ": the one blue hour, but for the canal town's own lamplit night (12-22: under the snow towns' it was black)");
                         resolved++;
                     }
             TestContext.WriteLine(Offered.Length + " places, " + resolved + " pairs");
