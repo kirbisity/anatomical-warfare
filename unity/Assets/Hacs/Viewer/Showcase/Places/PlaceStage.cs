@@ -198,7 +198,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(FarHeights, Far, dress, halfX, halfZ, Near.Half);
             Landscape?.Apply(FarHeights, Far, Near.Half);
             int nearSplat = Near.Samples, farSplat = (Far.Samples - 1) / 2 + 1;
-            _layers = PlaceGround.Layers(Family, land, PlaceGround.RolesFor(Key, Family));
+            _layers = PlaceGround.Layers(Family, land, PlaceGround.RolesFor(Key, Family), PlaceLookApplier.WeatherLook(Key)?.DryGreen ?? 0f);
             PlaceGround.Wetten(_layers, PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0, dress.WetDark);
             // (next20: the weather's warmth on the ground, not on the frame: the steppe's dun earth under a pale sky)
             PlaceGround.Warm(_layers, PlaceLookApplier.GroundTint(Key));

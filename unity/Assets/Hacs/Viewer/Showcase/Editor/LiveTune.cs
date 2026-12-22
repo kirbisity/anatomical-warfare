@@ -21,6 +21,8 @@ namespace Hacs.Viewer.Showcase.Editor
     ///   "pose"    : "fixed" | "wide1" | "wide2" (the walk's stills' poses, <see cref="LiveHold"/>), or "eye", "aim" [x,y,z] and "fov"
     ///   "settle"  : seconds waited before the still (default 1.5; the meter and the grass settle)
     ///   "shot"    : a .png path: the cameras rendered at "width" x "height" (default 1920x1080; no UI overlay, as a batch still)
+    ///   "get"     : "Type.Field,..." the knobs' values now, added to the report
+    ///   "motion"  : the camera's motion blur kept in the still (off by default: a still rendered out of the frame's loop smears); "nodof": the focus blur off
     ///   "end"     : the held battle let go (the walk ends and Play with it)
     /// The answer has "ok", "error", "report" (the director's look report and the camera) and "log" (the editor's lines while it ran).
     /// </summary>
@@ -30,8 +32,8 @@ namespace Hacs.Viewer.Showcase.Editor
         [Serializable]
         private sealed class Cmd
         {
-            public string id = "", knobs = "", call = "", pose = "", shot = "";
-            public bool refresh, restage, retune, end;
+            public string id = "", knobs = "", call = "", pose = "", shot = "", get = "";
+            public bool refresh, restage, retune, end, motion, nodof;
             public float[] eye = new float[0], aim = new float[0];
             public float fov, settle = 1.5f, timeout = 120f;
             public int width = 1920, height = 1080;
@@ -42,7 +44,7 @@ namespace Hacs.Viewer.Showcase.Editor
 
         private static Cmd _cmd;
         private static double _began, _shootAt;
-        private static int _frames;
+        private static int _frames, _primed, _primedAt;
         private static bool _applied;
         private static readonly List<string> Log = new List<string>();
         private static double _next, _beat;
@@ -77,7 +79,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 try { text = File.ReadAllText(file); File.Delete(file); } catch (IOException) { return; }
                 try { _cmd = JsonUtility.FromJson<Cmd>(text); } catch (Exception e) { Answer(Path.GetFileNameWithoutExtension(file), false, "bad json: " + e.Message, ""); return; }
                 if (string.IsNullOrEmpty(_cmd.id)) _cmd.id = Path.GetFileNameWithoutExtension(file);
-                _began = now; _applied = false; _frames = 0; Log.Clear();
+                _began = now; _applied = false; _frames = 0; _primed = 0; _primedAt = -1; Log.Clear();
                 return;
             }
             try { Step(now); }
@@ -124,7 +126,26 @@ namespace Hacs.Viewer.Showcase.Editor
             }
             // (at least a few game frames and the settle's seconds: the meter, the grass's instancing and the probe catch up)
             if (now < _shootAt || Time.frameCount < _frames + 6) return;
-            if (!string.IsNullOrEmpty(c.shot)) Shoot(c.shot, Math.Max(64, c.width), Math.Max(64, c.height));
+            // (a batch editor draws no game view: the camera's history (its last frame's matrices, the motion blur's and the anti-aliasing's) is its last render's, the last
+            // still's at another pose. Rendered on a few frames first, at the still's size, the history is this pose's)
+            if (!string.IsNullOrEmpty(c.shot) && _primed < 3)
+            {
+                if (Time.frameCount != _primedAt) { Render(null, Math.Max(64, c.width), Math.Max(64, c.height)); _primed++; _primedAt = Time.frameCount; }
+                return;
+            }
+            if (!string.IsNullOrEmpty(c.shot))
+            {
+                // (a still rendered out of the frame's loop has the frame before's matrices: the camera's motion blur smeared a held view. Off unless "motion"; "nodof": the focus blur off too)
+                var off = new List<UnityEngine.Rendering.VolumeComponent>();
+                foreach (UnityEngine.Rendering.Volume v in Object.FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsSortMode.None))
+                {
+                    if (v.sharedProfile == null) continue;
+                    foreach (UnityEngine.Rendering.VolumeComponent comp in v.sharedProfile.components)
+                        if (comp.active && (!c.motion && comp is UnityEngine.Rendering.Universal.MotionBlur || c.nodof && comp is UnityEngine.Rendering.Universal.DepthOfField)) { comp.active = false; off.Add(comp); }
+                }
+                try { Shoot(c.shot, Math.Max(64, c.width), Math.Max(64, c.height)); }
+                finally { foreach (var comp in off) comp.active = true; }
+            }
             Done(true, "");
         }
 
@@ -144,10 +165,12 @@ namespace Hacs.Viewer.Showcase.Editor
         }
 
         /// <summary>The game's cameras rendered into one texture, by depth, and written as a PNG (the UI overlay is not in it).</summary>
-        public static void Shoot(string path, int width, int height)
+        public static void Shoot(string path, int width, int height) => Render(path, width, height);
+
+        // the game's cameras rendered into one texture, by depth; written as a PNG when a path is given
+        private static void Render(string path, int width, int height)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
-            var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            var target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
             Camera[] cameras = Camera.allCameras;
             Array.Sort(cameras, (a, b) => a.depth.CompareTo(b.depth));
             foreach (Camera cam in cameras)
@@ -157,14 +180,17 @@ namespace Hacs.Viewer.Showcase.Editor
                 cam.Render();
                 cam.targetTexture = null;
             }
-            var shot = new Texture2D(width, height, TextureFormat.RGB24, false);
-            RenderTexture.active = target;
-            shot.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-            RenderTexture.active = null;
-            File.WriteAllBytes(path, shot.EncodeToPNG());
-            Object.DestroyImmediate(shot);
-            target.Release();
-            Object.DestroyImmediate(target);
+            if (path != null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
+                var shot = new Texture2D(width, height, TextureFormat.RGB24, false);
+                RenderTexture.active = target;
+                shot.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                RenderTexture.active = null;
+                File.WriteAllBytes(path, shot.EncodeToPNG());
+                Object.DestroyImmediate(shot);
+            }
+            RenderTexture.ReleaseTemporary(target);
         }
 
         private static void Done(bool ok, string error)
@@ -180,8 +206,37 @@ namespace Hacs.Viewer.Showcase.Editor
                     report += string.Format(CultureInfo.InvariantCulture, " | camera at {0:F2} {1:F2} {2:F2} looking {3:F3} {4:F3} {5:F3} fov {6:F1}", p.x, p.y, p.z, f.x, f.y, f.z, eye.fieldOfView);
                 }
             }
+            foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.type == LightType.Directional && l.enabled && l.intensity > 0f)
+                {
+                    Vector3 to = -l.transform.forward;
+                    report += string.Format(CultureInfo.InvariantCulture, " | sun {0} toward {1:F3} {2:F3} {3:F3} intensity {4:F2} shadows {5} strength {6:F2}", l.name, to.x, to.y, to.z, l.intensity, l.shadows, l.shadowStrength);
+                }
+            report += " | " + RenderState();
+            if (!string.IsNullOrEmpty(_cmd.get)) report += " | " + ShowcaseKnobs.Get(_cmd.get);
             Answer(_cmd.id, ok, error, report);
             _cmd = null;
+        }
+
+        // (the HDR and the shading as the frame has them: the pipeline's HDR and shadows, the post stack's resolved tone curve, bloom and grade)
+        private static string RenderState()
+        {
+            var b = new StringBuilder();
+            if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp)
+                b.AppendFormat(CultureInfo.InvariantCulture, "hdr {0} ({1}), shadows {2:F0} m x{3} cascades at {4}, soft {5}, msaa {6}", urp.supportsHDR, urp.hdrColorBufferPrecision, urp.shadowDistance, urp.shadowCascadeCount, urp.mainLightShadowmapResolution, urp.supportsSoftShadows, urp.msaaSampleCount);
+            var stack = UnityEngine.Rendering.VolumeManager.instance.stack;
+            if (stack != null)
+            {
+                var tone = stack.GetComponent<UnityEngine.Rendering.Universal.Tonemapping>();
+                var bloom = stack.GetComponent<UnityEngine.Rendering.Universal.Bloom>();
+                var adjust = stack.GetComponent<UnityEngine.Rendering.Universal.ColorAdjustments>();
+                var lgg = stack.GetComponent<UnityEngine.Rendering.Universal.LiftGammaGain>();
+                if (tone != null) b.Append(", tone ").Append(tone.mode.value);
+                if (bloom != null) b.AppendFormat(CultureInfo.InvariantCulture, ", bloom {0:F2} threshold {1:F2} scatter {2:F2}", bloom.intensity.value, bloom.threshold.value, bloom.scatter.value);
+                if (adjust != null) b.AppendFormat(CultureInfo.InvariantCulture, ", exposure {0:F2} contrast {1:F1} saturation {2:F1}", adjust.postExposure.value, adjust.contrast.value, adjust.saturation.value);
+                if (lgg != null) b.AppendFormat(CultureInfo.InvariantCulture, ", lgg w {0:F2} {1:F2} {2:F2}", lgg.lift.value.w, lgg.gamma.value.w, lgg.gain.value.w);
+            }
+            return b.ToString();
         }
 
         private static string Esc(string s) => (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "").Replace("\t", " ");

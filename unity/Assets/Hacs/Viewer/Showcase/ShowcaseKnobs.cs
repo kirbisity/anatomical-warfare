@@ -44,6 +44,16 @@ namespace Hacs.Viewer.Showcase
             return false;
         }
 
+        /// <summary>(live1) The values now of "Type.Field,Type.Static.Field,...", as "name=value" joined by commas (unknown names as "name=?").</summary>
+        public static string Get(string spec)
+        {
+            Assembly assembly = typeof(ShowcaseKnobs).Assembly;
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (string name in spec.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                parts.Add(name + "=" + (Find(assembly, name.Trim(), out object owner, out FieldInfo f) ? System.Convert.ToString(f.GetValue(owner), CultureInfo.InvariantCulture) : "?"));
+            return string.Join(",", parts);
+        }
+
         public static void Set(string spec)
         {
             Assembly assembly = typeof(ShowcaseKnobs).Assembly;

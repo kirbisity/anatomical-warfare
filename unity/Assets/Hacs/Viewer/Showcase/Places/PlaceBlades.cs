@@ -146,7 +146,7 @@ namespace Hacs.Viewer.Showcase.Places
             _material.SetFloat("uWidth", (float)finest.Width);
             // (next20: warmed as the weather warms the ground)
             _material.SetColor("uGrass", PlaceLookApplier.Warmed(key, PlaceGround.Hex(land.Grass)));
-            _material.SetColor("uDry", PlaceLookApplier.Warmed(key, PlaceGround.Hex(land.Dry)));
+            _material.SetColor("uDry", PlaceLookApplier.Warmed(key, Color.Lerp(PlaceGround.Hex(land.Dry), PlaceGround.Hex(land.Grass), Mathf.Clamp01(PlaceLookApplier.WeatherLook(key)?.DryGreen ?? 0f))));
             int[] flowers = planted?.FlowerColours ?? new int[0];
             int a = flowers.Length > 0 ? flowers[0] : 0xffffff, b = flowers.Length > 1 ? flowers[1] : a;
             _material.SetColor("uFlowerA", PlaceGround.Hex(a));

@@ -50,6 +50,20 @@ namespace Hacs.Viewer.Showcase.Places
         public float ScreenShafts, Break;
 
         /// <summary>
+        /// (live1) The finish's HDR and shading, over the family's post (ShowcaseDirector.ApplyFinishPost, a volume over the look's): the tone curve (<see cref="Tone"/>: 0
+        /// the look's, 1 ACES, 2 Neutral); the bloom (<see cref="Bloom"/> its intensity, threshold and scatter; under 0: the look's); the colour grade in HDR before the
+        /// curve (<see cref="Lift"/>, <see cref="Gamma"/>, <see cref="Gain"/>: offsets of LiftGammaGain's w; <see cref="ShadowsCool"/>: the shadows tinted toward blue
+        /// and <see cref="HighlightsWarm"/> the highlights toward the sun's warmth, ShadowsMidtonesHighlights); the ambient occlusion (<see cref="Ao"/> SSAO's intensity
+        /// and radius; under 0: the profile's); the sun's shadows (<see cref="ShadowSoft"/>: the light's angular size in degrees for the soft filter, 0 the default).
+        /// </summary>
+        public int Tone;
+        public float Bloom = -1f, BloomThreshold = -1f, BloomScatter = -1f;
+        public float Lift, Gamma, Gain, ShadowsCool, HighlightsWarm;
+        public float Ao = -1f, AoRadius;
+        /// <summary>(live1) The straw's colour (the ground's dry layer, the dry blades) moved this share toward the grass's (0: the land's own).</summary>
+        public float DryGreen;
+
+        /// <summary>
         /// The storm breaking (ENV_WEATHER heavy: a dark deck at 0.72 cover, gloom 0.85): a storm-grey sky, the sun through its gaps in broad moving patches over the land, lit
         /// slopes beside dark hollows, shafts in the haze, far hills blue-grey. Judged against the owner's reference for the meadow (next18/ref/meadow-target.png) and the
         /// page's stills at the battle's three poses.

@@ -79,7 +79,7 @@ namespace Hacs.Viewer.Showcase.Fx
                     return new QualitySpec
                     {
                         Quality = LookQuality.High, Msaa = 4, RenderScale = 1f, RenderScaleLeast = 0.8f,
-                        Cascades = 4, ShadowResolution = 4096, ShadowReach = 70f, ShadowReachMost = 120f, SoftShadows = 3,
+                        Cascades = 4, ShadowResolution = 4096, ShadowReach = 70f, ShadowReachMost = 320f, SoftShadows = 3,   // (live1: most 320 (was 120): from the wide views the trees round the field stood unshadowed)
                         Ssao = true, BloomGain = 0.75f, BloomHighQuality = true, BloomQuarter = false, VignetteMost = 0.2f, GrainGain = 0.6f,
                         MotionBlur = true, Volumetric = true,
                         Particles = 1f, SmokeMost = 48, SmokeLinger = 15f, WeatherMost = 6000,

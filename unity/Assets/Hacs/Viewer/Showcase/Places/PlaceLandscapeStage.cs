@@ -30,7 +30,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// near planting is PlacePlants' to 25 m), the asset's far self to <see cref="FarTo"/>, one needle card in 6 to <see cref="MidTo"/>, in 24 to <see cref="LightTo"/>, in 32
         /// beyond; shrubs and rocks to <see cref="LightTo"/>; shadows to <see cref="ShadowTo"/>. Estimates to tune on the laptop at 500 men (the log gives the triangles).
         /// </summary>
-        public static float WholeTo = 0f, FarTo = 80f, MidTo = 250f, LightTo = 700f, ShadowTo = 100f;
+        public static float WholeTo = 0f, FarTo = 80f, MidTo = 250f, LightTo = 700f, ShadowTo = 300f;   // (live1: shadows to 300, was 100: the meadow's trees seen wide cast none)
         /// <summary>The trunks handed to the camera arm: within this many metres of the middle.</summary>
         public static double PostReach = 250;
 

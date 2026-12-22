@@ -1534,8 +1534,14 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector("_HacsGilt", new Vector4(p.Gilt.r, p.Gilt.g, p.Gilt.b, p.Gilt.a));
             Shader.SetGlobalVector("_HacsLacquer", p.Lacquer);
             if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;
-            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao) { feature.SetActive(p.Ssao && !caps.NoSsao); SetAo(ssao, p.Ao, p.AoRadius); }
+            Places.PlaceWeatherLook finishAo = OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
+            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao)
+            {
+                feature.SetActive(p.Ssao && !caps.NoSsao);
+                SetAo(ssao, finishAo != null && finishAo.Ao >= 0f ? finishAo.Ao : p.Ao, finishAo != null && finishAo.AoRadius > 0f ? finishAo.AoRadius : p.AoRadius);
+            }
             ApplyGrade();
+            ApplyFinishPost(finishAo);
             if (_leaves != null) _leaves.On = p.Leaves;
             ShowcaseLeaves.Gain = p.LeafGain;
             if (_switchBloom != null) _switchBloom.active = !p.Bloom;     // (this volume's bloom only exists to turn the look's down to nothing)
@@ -1569,6 +1575,51 @@ namespace Hacs.Viewer.Showcase
             if (_flare != null) _flare.SetActive(p.Flare && l.SunElevation < 40f && _torchesWanted == 0);
             // (lane 5: the quality step's renderer, shadows and post over the look's)
             _quality?.Apply(p, new[] { _tuneVolume != null ? _tuneVolume.sharedProfile : null, LookProfile(_look) }, sun, rendererData);
+        }
+
+        private Volume _finishVolume;
+
+        /// <summary>
+        /// (live1) The weather's finish's HDR over the look's post (PlaceWeatherLook.Tone, Bloom, Lift/Gamma/Gain, ShadowsCool, HighlightsWarm): a volume over the tuning's,
+        /// its components overriding only what the finish names. None: no weight.
+        /// </summary>
+        private void ApplyFinishPost(Places.PlaceWeatherLook f)
+        {
+            if (_finishVolume == null)
+            {
+                var o = new GameObject("Showcase weather finish") { hideFlags = HideFlags.DontSave };
+                o.transform.SetParent(transform, false);
+                _finishVolume = o.AddComponent<Volume>();
+                _finishVolume.isGlobal = true;
+                _finishVolume.priority = 40;
+                var made = ScriptableObject.CreateInstance<VolumeProfile>();
+                made.hideFlags = HideFlags.DontSave;
+                made.Add<Tonemapping>(false);
+                made.Add<Bloom>(false);
+                made.Add<LiftGammaGain>(false);
+                made.Add<ShadowsMidtonesHighlights>(false);
+                _finishVolume.sharedProfile = made;
+            }
+            VolumeProfile profile = _finishVolume.sharedProfile;
+            _finishVolume.weight = f != null ? 1f : 0f;
+            if (f == null) return;
+            profile.TryGet(out Tonemapping tone);
+            tone.active = f.Tone > 0;
+            tone.mode.Override(f.Tone == 2 ? TonemappingMode.Neutral : TonemappingMode.ACES);
+            profile.TryGet(out Bloom bloom);
+            bloom.active = Profile.Bloom && (f.Bloom >= 0f || f.BloomThreshold >= 0f || f.BloomScatter >= 0f);
+            bloom.intensity.overrideState = f.Bloom >= 0f; bloom.intensity.value = Mathf.Max(0f, f.Bloom);
+            bloom.threshold.overrideState = f.BloomThreshold >= 0f; bloom.threshold.value = Mathf.Max(0f, f.BloomThreshold);
+            bloom.scatter.overrideState = f.BloomScatter >= 0f; bloom.scatter.value = Mathf.Clamp01(f.BloomScatter);
+            profile.TryGet(out LiftGammaGain lgg);
+            lgg.active = f.Lift != 0f || f.Gamma != 0f || f.Gain != 0f;
+            lgg.lift.Override(new Vector4(1f, 1f, 1f, f.Lift));
+            lgg.gamma.Override(new Vector4(1f, 1f, 1f, f.Gamma));
+            lgg.gain.Override(new Vector4(1f, 1f, 1f, f.Gain));
+            profile.TryGet(out ShadowsMidtonesHighlights smh);
+            smh.active = f.ShadowsCool != 0f || f.HighlightsWarm != 0f;
+            smh.shadows.Override(new Vector4(1f - f.ShadowsCool * 0.5f, 1f - f.ShadowsCool * 0.2f, 1f + f.ShadowsCool, 0f));
+            smh.highlights.Override(new Vector4(1f + f.HighlightsWarm, 1f + f.HighlightsWarm * 0.4f, 1f - f.HighlightsWarm * 0.6f, 0f));
         }
 
         // SSAO's intensity (URP keeps its settings internal: set by reflection, as the builder sets the asset's)
@@ -1808,7 +1859,7 @@ namespace Hacs.Viewer.Showcase
                 _motionBlur.intensity.Override(Mathf.Min(0.5f, (1f / 120f) / frameSeconds));
             }
             // (a live game's camera held where the caller put it (a proof's fixed view, the same in every build): over the follow and the shots)
-            if (Live != null && Holding) { PlaceHeld(v.ViewCamera); Meter(v.ViewCamera, HoldFirst); HoldFirst = false; return; }
+            if (Live != null && Holding) { PlaceHeld(v.ViewCamera); Meter(v.ViewCamera, HoldFirst); HoldFirst = false; _quality?.Frame(v.ViewCamera, v.Drawn); return; }   // (live1: and the shadows' reach for the held eye: the wide stills' stood at the least, 70 m)
             // (round 21: the mouse's camera, as the page's: read once a frame, before the camera is placed)
             MouseCamera.Gesture gesture = MouseInput ? _mouse.Step(ReadPointer(), Time.unscaledTime) : new MouseCamera.Gesture { Zoom = 1f };
             if (Live != null && Live.Played) { PlayMouse(v, gesture); PlayCamera(v); LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }

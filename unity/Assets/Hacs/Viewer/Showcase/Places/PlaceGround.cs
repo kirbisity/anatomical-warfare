@@ -127,23 +127,28 @@ namespace Hacs.Viewer.Showcase.Places
                 }
         }
 
-        public static TerrainLayer[] Layers(string family, LandPlace land, Role[] roles = null)
+        /// <summary>(live1) The scans' normal maps' strength and the tiles' size, times these (1: the scans' own).</summary>
+        public static float NormalScale = 1f, TileScale = 1f;
+
+        public static TerrainLayer[] Layers(string family, LandPlace land, Role[] roles = null, float dryGreen = 0f)
         {
             if (ShowcaseForest.Load == null) return Array.Empty<TerrainLayer>();
             roles ??= RolesOf(family);
             Color[] colours = ColoursOf(land);
+            // (live1: a weather's finish moves the straw's colour toward the grass's: the meadow's dry patches drew a yellow camouflage over the green)
+            if (dryGreen > 0f) colours[Dry] = Color.Lerp(colours[Dry], colours[Grass], Mathf.Clamp01(dryGreen));
             var layers = new List<TerrainLayer>();
             for (int k = 0; k < roles.Length; k++)
             {
                 if (!(ShowcaseForest.Load(roles[k].Colour, typeof(Texture2D)) is Texture2D colour)) continue;
-                var layer = new TerrainLayer { name = roles[k].Name, hideFlags = HideFlags.DontSave, diffuseTexture = colour, tileSize = new Vector2(roles[k].Tile, roles[k].Tile), smoothness = 0.05f, metallic = 0f,
+                var layer = new TerrainLayer { name = roles[k].Name, hideFlags = HideFlags.DontSave, diffuseTexture = colour, tileSize = new Vector2(roles[k].Tile, roles[k].Tile) * TileScale, smoothness = 0.05f, metallic = 0f,
                     smoothnessSource = TerrainLayerSmoothnessSource.ConstantOnly };  // (not the map's alpha: an opaque map read as smoothness 1 mirrored the sky across the ground)
                 layer.diffuseRemapMin = Vector4.zero;
                 // (the mean is read back in the project's colour space (linear: the sRGB map linearised as it is sampled) and the remap is a raw vector Unity never
                 // converts: the land's sRGB colour is made linear to match. Divided as sRGB over a linear mean, the ground came out bright and blue-violet, the
                 // channels the colour is darkest in (a soil's blue) lifted most)
                 layer.diffuseRemapMax = Tint(QualitySettings.activeColorSpace == ColorSpace.Linear ? colours[k].linear : colours[k], MeanOf(roles[k].Colour, colour));
-                if (ShowcaseForest.Load(roles[k].Normal, typeof(Texture2D)) is Texture2D normal) { layer.normalMapTexture = normal; layer.normalScale = 1f; }
+                if (ShowcaseForest.Load(roles[k].Normal, typeof(Texture2D)) is Texture2D normal) { layer.normalMapTexture = normal; layer.normalScale = NormalScale; }
                 layers.Add(layer);
             }
             return layers.ToArray();
