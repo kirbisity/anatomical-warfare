@@ -142,7 +142,7 @@ namespace Hacs.Viewer.Showcase.Places
                             }
                         break;
                     }
-                    case "jars": { TownFrame f = Front(s, 0); GiwaKit.Jars(Mesh(f.At), f, (int)n[0], house, Detail(f.At), (int)n[1]); break; }
+                    case "jars": { TownFrame f = Front(s, 0); GiwaKit.Jars(Mesh(f.At), f, (int)n[0], house, Detail(f.At), (int)n[1], 0.62); break; }
                     case "yardwall":
                     {
                         TownFrame f = Along(s, 0);

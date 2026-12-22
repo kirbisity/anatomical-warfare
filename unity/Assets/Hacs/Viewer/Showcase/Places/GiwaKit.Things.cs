@@ -291,14 +291,14 @@ namespace Hacs.Viewer.Showcase.Places
             for (double y = 0.4; y < high; y += 0.4) m.Pole("log", f.P(-0.25, y, h + 0.12), f.P(0.25, y, h + 0.12), 0.03, 0.03, 4);
         }
 
-        /// <summary>A few brown-glazed jars (onggi) in rows about the frame's foot, snow on their lids.</summary>
-        public static void Jars(TownMesh m, TownFrame f, int count, TownStyle st, int detail, int seed)
+        /// <summary>A few brown-glazed jars (onggi) in rows about the frame's foot, or (<paramref name="row"/>) in one row at that spacing, snow on their lids.</summary>
+        public static void Jars(TownMesh m, TownFrame f, int count, TownStyle st, int detail, int seed, double row = 0)
         {
             if (detail == 0) return;
             int cols = (int)Math.Ceiling(Math.Sqrt(count * 1.5)), rows = (int)Math.Ceiling(count / (double)cols);
             for (int k = 0; k < count; k++)
             {
-                double h = 0.5 + 0.5 * TownMesh.Hash(k, seed, 31), x = -(cols - 1) * 0.375 + k % cols * 0.75, z = -(rows - 1) * 0.375 + k / cols * 0.75;
+                double h = 0.5 + 0.5 * TownMesh.Hash(k, seed, 31), x = row > 0 ? (k - (count - 1) / 2.0) * row : -(cols - 1) * 0.375 + k % cols * 0.75, z = row > 0 ? 0 : -(rows - 1) * 0.375 + k / cols * 0.75;
                 m.Lump("onggi", f.P(x, h * 0.42, z), new P3(0.3 * h + 0.06, h * 0.52, 0.3 * h + 0.06), 0, 0, 0, k + seed, 0.82, detail >= 2 ? 10 : 6, detail >= 2 ? 5 : 3, st.White, st.Snow * 1.3, 0.75, true);
             }
         }
