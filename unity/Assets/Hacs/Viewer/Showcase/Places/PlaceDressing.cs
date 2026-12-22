@@ -198,6 +198,7 @@ namespace Hacs.Viewer.Showcase.Places
             var foot = new Vector3(x, 0, z);
             foot.y = Low(foot, width, depth, yaw) - 0.05f + lift;
             Kit.Begin(style + " house");
+            Kit.AgeGround = foot.y;
             float storey = style == "hut" || style == "fisher" ? 2.4f : style == "hanok" || style == "edo" ? 2.9f : 3.0f;
             float wall = storey * storeys;
             Vector3 down = Vector3.down * 1f;

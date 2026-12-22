@@ -410,7 +410,7 @@ namespace Hacs.Viewer.Showcase.Places
                 Action<Material> dress = thing >= PlaceScatter.Kind.Rock ? m => PlacePlants.Stone(m, rock)
                     : thing == PlaceScatter.Kind.Shrub ? m => PlacePlants.Leafy(m, look, leaf, leaf2)
                     : (Action<Material>)(m => PlacePlants.Tree(m, look, leaf, leaf2, bark));
-                PlacePlants.Model[] made = specs.StartsWith("round") ? PlaceRoundTree.Models(specs.StartsWith("round-bush") ? Bush(kind) : kind, specs.EndsWith("@far"), shader, look, leaf, leaf2, bark, _owned)
+                PlacePlants.Model[] made = specs.StartsWith("round") ? PlaceRoundTree.Models(specs.StartsWith("round-bush") ? Bush(kind) : specs.StartsWith("round-young") ? Sapling(kind) : kind, specs.EndsWith("@far"), shader, look, leaf, leaf2, bark, _owned)
                     : PlacePlants.ModelsOf(shader, specs, dress, _owned);
                 if (snow > 0f && thing < PlaceScatter.Kind.Rock)
                     foreach (PlacePlants.Model m in made) foreach (Material material in m.Materials) if (material != null) material.SetFloat(SnowId, snow);
@@ -426,6 +426,7 @@ namespace Hacs.Viewer.Showcase.Places
                 string specs = card ? Whole(t.Kind) : Specs(t.Kind, far, pick, out _);
                 if (specs == null) continue;
                 Source(t.Kind, out int source);
+                if (specs.StartsWith("round-young")) source = Plan.Recipe.BroadSource;
                 PlacePlants.Model[] set = SetOf(specs, t.Kind, source);
                 if (set.Length == 0) continue;
                 int one = pick % set.Length;
@@ -502,6 +503,19 @@ namespace Hacs.Viewer.Showcase.Places
             Picture = kind.Picture, Leaf = kind.Leaf, Vary = kind.Vary,
         };
 
+        /// <summary>(live4) A young broad-leaved tree of <paramref name="kind"/>: a third of its height, its crown a little rounder and lower, its stem thin.</summary>
+        private static TreeKind Sapling(TreeKind kind) => new TreeKind
+        {
+            Name = kind.Name + " young", HeightLo = 3.5, HeightHi = 6.5, CrownWide = kind.CrownWide * 1.1, CrownTall = kind.CrownTall * 1.15, CrownAt = kind.CrownAt * 0.95, Fork = kind.Fork,
+            Card = kind.Card * 1.5, Trunk = kind.Trunk * 0.9, Boughs = false, Tuft = kind.Tuft, Limbs = Math.Max(4, kind.Limbs - 2), Cards = kind.Cards, Bark = kind.Bark,
+            Picture = kind.Picture, Leaf = kind.Leaf, Vary = kind.Vary,
+        };
+
+        /// <summary>(live4) A broad-leaved landscape (no pines or firs in the place's recipe): its young trees are young broadleaves, not conifer saplings (the pine
+        /// saplings' thinned cards stood as bare white skeletons among the meadow's oaks).</summary>
+        private bool Broadleaved => RoundCrowns && Plan.Recipe.Kinds != null && Plan.Recipe.Kinds.Length > (int)PlaceScatter.Kind.Fir
+            && Plan.Recipe.Kinds[(int)PlaceScatter.Kind.Pine] + Plan.Recipe.Kinds[(int)PlaceScatter.Kind.Fir] <= 0;
+
         /// <summary>(next17) The snow on the landscape's trees: <see cref="SnowOnTrees"/> where the place's family is the snow's, else as much as its weather lays (PlaceData.Snow).</summary>
         public static float SnowOn(PlaceLandscape.Plan plan)
         {
@@ -518,7 +532,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case PlaceScatter.Kind.Pine: return "pine_tree_01@_far";
                 case PlaceScatter.Kind.Fir: return "fir_tree_01@_far";
                 case PlaceScatter.Kind.Broad: return RoundCrowns ? "round" : "island_tree_01@_far";
-                default: return "pine_sapling_medium@_far|fir_sapling_medium@_far";
+                default: return Broadleaved ? "round-young@far" : "pine_sapling_medium@_far|fir_sapling_medium@_far";
             }
         }
 
@@ -555,7 +569,7 @@ namespace Hacs.Viewer.Showcase.Places
                     // (next18: the page's own round crowns, PlaceRoundTree; the far ones with fewer cards and rounder cores)
                     if (RoundCrowns) return far <= FarTo ? "round" : "round@far";
                     return whole ? "island_tree_01" : "island_tree_01@_far" + (far <= FarTo ? "" : far <= MidTo ? "~4" : far <= LightTo ? "~12" : "~16");
-                case PlaceScatter.Kind.Young: return "pine_sapling_medium@_far" + young + "|fir_sapling_medium@_far" + young;
+                case PlaceScatter.Kind.Young: return Broadleaved ? (far <= FarTo ? "round-young" : "round-young@far") : "pine_sapling_medium@_far" + young + "|fir_sapling_medium@_far" + young;
                 // (live3: a bush as a low round crown on the ground, the trees' own builder: Poly Haven's shrub stood as a few thin bright shoots)
                 case PlaceScatter.Kind.Shrub: return far > SmallTo ? null : RoundBushes ? (far <= FarTo ? "round-bush" : "round-bush@far") : "shrub_02";
                 case PlaceScatter.Kind.Dead: return far <= FarTo ? "dead_tree_trunk" : null;

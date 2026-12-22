@@ -40,6 +40,26 @@ namespace Hacs.Viewer.Showcase.Colosseum
             if (swap) { Indices.Add(k); Indices.Add(j); } else { Indices.Add(j); Indices.Add(k); }
         }
 
+        /// <summary>(live4) <see cref="Triangle(Vector3, Vector3, Vector3, Vector3, Vector2, Vector2, Vector2, Color32)"/> with a shade at each corner.</summary>
+        public void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector3 facing, Vector2 ua, Vector2 ub, Vector2 uc, Color32 sa, Color32 sb, Color32 sc)
+        {
+            Vector3 n = Vector3.Cross(b - a, c - a);
+            if (n.sqrMagnitude < 1e-12f) return;
+            n.Normalize();
+            bool swap = Vector3.Dot(n, facing) < 0f;
+            if (swap) n = -n;
+            int i = Add(a, n, ua / Tile, sa), j = Add(b, n, ub / Tile, sb), k = Add(c, n, uc / Tile, sc);
+            Indices.Add(i);
+            if (swap) { Indices.Add(k); Indices.Add(j); } else { Indices.Add(j); Indices.Add(k); }
+        }
+
+        /// <summary>(live4) A quad with a shade at each corner.</summary>
+        public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud, Color32 sa, Color32 sb, Color32 sc, Color32 sd)
+        {
+            Triangle(a, b, c, facing, ua, ub, uc, sa, sb, sc);
+            Triangle(a, c, d, facing, ua, uc, ud, sa, sc, sd);
+        }
+
         /// <summary>A quad a, b, c, d round its edge, facing <paramref name="facing"/>; its uv in metres.</summary>
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud, Color32 shade)
         {

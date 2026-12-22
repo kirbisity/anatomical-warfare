@@ -33,7 +33,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static float BarkGain = 4f, Through = 2f;
 
         /// <summary>(live4) The leaves' tints times <see cref="LeafGain"/>, their red times <see cref="LeafWarm"/> and blue over it (the crowns' mid green, yellow-green in the sun, as the reference's).</summary>
-        public static float LeafGain = 1.35f, LeafWarm = 1.12f;
+        public static float LeafGain = 1.22f, LeafWarm = 1.1f;
 
         private static Texture2D _atlas;
         /// <summary>(live4) The cards from the scanned leaves' sprays (PlaceLeafSpray), not the page's drawn atlas.</summary>

@@ -149,7 +149,8 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 case "cerignola": r.Style = "masseria"; r.Kinds = new double[] { 0.2, 0, 1, 0.3, 1, 0.05 }; break;
                 case "carrhae": r.Style = "mud"; break;
-                case "meadow": r.Ponds = 0; break;   // (live3: the brow's pond on the slope read as a dark hole from the wide views; a village green on a down has none)
+                // (live4: a down's oaks and their young, no pines or firs: thinned far, the conifers stood as bare pale skeletons among the oaks, and the owner's reference has none)
+                case "meadow": r.Ponds = 0; r.Kinds = new double[] { 0, 0, 1.6, 0.4, 0.6, 0.05 }; break;   // (live3: the brow's pond on the slope read as a dark hole from the wide views; a village green on a down has none)
                 case "mobei": r.Style = null; r.Hamlets = 0; r.Woods = 0.03; r.WoodDensity = 30; r.LoneDensity = 0.15; r.RockDensity = 16; r.River = PlaceWater.Kind.Dry; r.Ponds = 0;
                     r.Kinds = new double[] { 0, 0, 0.3, 0, 1.6, 0.2 }; break;   // (the Gobi's steppe: shrubs and a rare elm, stones and a dry wash, no wood)                     // (the steppe's people live in gers: PlaceDressing.Gers stands them)
                 case "sarhu": r.Style = "hanok"; break;

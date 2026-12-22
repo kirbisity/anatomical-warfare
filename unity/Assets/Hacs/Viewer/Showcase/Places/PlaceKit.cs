@@ -21,6 +21,8 @@ namespace Hacs.Viewer.Showcase.Places
             public string Map;
             public Color Tint;
             public float Rough, Normal, Tile;
+            /// <summary>(live4) The vertex colour's shade on the albedo (the forest shader's _VertexShade): the thatch's eaves, ridge and streaks.</summary>
+            public bool Shaded;
             /// <summary>Both faces drawn (cloth, thin boards).</summary>
             public bool TwoSided;
             /// <summary>Smooth and dark (water): no map, the tint is the colour.</summary>
@@ -28,7 +30,7 @@ namespace Hacs.Viewer.Showcase.Places
             /// <summary>Lit from behind (paper screens with a lamp inside): no map, the tint is the colour and its glow, this many times over.</summary>
             public float Glow;
             public Surface(string map, Color tint, float tile, float rough = 1f, float normal = 1f, bool twoSided = false)
-            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; }
+            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; }
         }
 
         /// <summary>The lit paper screens' saved material (Places/Resources), its amber and how many times over it glows (the emission is the colour times it).</summary>
@@ -42,9 +44,10 @@ namespace Hacs.Viewer.Showcase.Places
         public static readonly Dictionary<string, Surface> Surfaces = new Dictionary<string, Surface>
         {
             // (live3: aged limewash, off-white going ochre-grey, not a clean white; the whitewash a little brighter)
-            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.86f, 0.83f, 0.74f), 3f, 1f, 0.6f),
-            ["ochre"] = new Surface("painted_plaster_wall", new Color(1.0f, 0.86f, 0.6f), 3f, 1f, 0.6f),
-            ["whitewash"] = new Surface("painted_plaster_wall", new Color(0.93f, 0.91f, 0.84f), 3f, 1f, 0.5f),
+            // (live4: a little greyer, and Shaded: the walls darker toward their foot (Box))
+            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.82f, 0.79f, 0.69f), 3f, 1f, 0.6f) { Shaded = true },
+            ["ochre"] = new Surface("painted_plaster_wall", new Color(1.0f, 0.86f, 0.6f), 3f, 1f, 0.6f) { Shaded = true },
+            ["whitewash"] = new Surface("painted_plaster_wall", new Color(0.9f, 0.88f, 0.8f), 3f, 1f, 0.5f) { Shaded = true },
             ["mud"] = new Surface("rough_plaster_broken", new Color(0.78f, 0.62f, 0.46f), 3f, 1f, 0.8f),
             // (weathered timber, grey-brown: over the lifted planks scan about sRGB 120, 101, 83; at 0.42, 0.33, 0.25 fences and cart shafts drew near black from 60 m)
             ["timber"] = new Surface("weathered_planks", new Color(0.78f, 0.78f, 0.72f), 2f, 1f, 1f),
@@ -54,7 +57,9 @@ namespace Hacs.Viewer.Showcase.Places
             ["greyplanks"] = new Surface("weathered_planks", new Color(0.75f, 0.74f, 0.72f), 2.5f, 1f, 1f),
             // (round 2: the green scan under the old tint drew the thatch a lime yellow beside the page's golden-brown long straw: less green, more red)
             // (live3: weathered long straw, grey-brown going to straw (about sRGB 124, 110, 86 over the scan's mean 96, 109, 48, lifted to the scan floor; the tint is sRGB, made linear by SetColor): at 1.15, 0.66, 0.4 it read as rust or tile)
-            ["thatch"] = new Surface("Grass004", new Color(0.98f, 0.77f, 1.28f), 1.6f, 1f, 1.4f),
+            // (live4: Poly Haven's thatch_roof_angled scan (CC0), its reeds running down the slope, where the grass scan read as a flat grey noise; aged grey-brown
+            // straw, shaded in its vertex colour (Thatch: mossy dark eaves, a dark ridge, streaks run down under the eaves))
+            ["thatch"] = new Surface("thatch_roof_angled", new Color(1.25f, 1.1f, 0.85f), 1.3f, 1f, 1.3f) { Shaded = true },
             ["tiles"] = new Surface("Rock030", new Color(0.58f, 0.58f, 0.6f), 2f, 0.9f, 1.2f),
             ["redtiles"] = new Surface("Rock030", new Color(0.95f, 0.5f, 0.36f), 2f, 0.9f, 1.2f),
             ["stone"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.8f, 0.76f), 4f, 1f, 1f),
@@ -165,6 +170,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             _piece = new Piece { Name = name, Low = low, Cast = cast };
             Pieces.Add(_piece);
+            AgeGround = float.NaN;
             return _piece;
         }
 
@@ -186,6 +192,11 @@ namespace Hacs.Viewer.Showcase.Places
         private static Vector3 Turn(Vector3 v, float yaw) => Quaternion.Euler(0f, yaw, 0f) * v;
 
         /// <summary>A box from <paramref name="foot"/> (its middle at the bottom) <paramref name="size"/> wide (x), tall (y), deep (z), turned <paramref name="yaw"/>; <paramref name="bottom"/> false leaves the underside off.</summary>
+        /// <summary>(live4) A Shaded surface's walls: their light at the foot, and the height (m over the box's foot) they are whole by.</summary>
+        public static float AgedFoot = 0.7f, AgedRise = 2.2f;
+        /// <summary>(live4) The ground a building being stood rises from (world y; NaN: each box's own foot): a house's upper storey is not aged as if it stood on the ground.</summary>
+        public float AgeGround = float.NaN;
+
         public void Box(string surface, Vector3 foot, Vector3 size, float yaw, bool bottom = false)
         {
             StoneBuilder b = B(surface);
@@ -193,10 +204,15 @@ namespace Hacs.Viewer.Showcase.Places
             Vector3 P(float x, float y, float z) => foot + Turn(new Vector3(x, y, z), yaw);
             Vector3 ex = Turn(Vector3.right, yaw), ez = Turn(Vector3.forward, yaw);
             // the four sides: uv along the side and up
-            b.Quad(P(-hx, 0, -hz), P(hx, 0, -hz), P(hx, h, -hz), P(-hx, h, -hz), -ez, new Vector2(0, 0), new Vector2(size.x, 0), new Vector2(size.x, h), new Vector2(0, h), White);
-            b.Quad(P(hx, 0, hz), P(-hx, 0, hz), P(-hx, h, hz), P(hx, h, hz), ez, new Vector2(0, 0), new Vector2(size.x, 0), new Vector2(size.x, h), new Vector2(0, h), White);
-            b.Quad(P(hx, 0, -hz), P(hx, 0, hz), P(hx, h, hz), P(hx, h, -hz), ex, new Vector2(0, 0), new Vector2(size.z, 0), new Vector2(size.z, h), new Vector2(0, h), White);
-            b.Quad(P(-hx, 0, hz), P(-hx, 0, -hz), P(-hx, h, -hz), P(-hx, h, hz), -ex, new Vector2(0, 0), new Vector2(size.z, 0), new Vector2(size.z, h), new Vector2(0, h), White);
+            // (live4: a Shaded surface's sides aged from the foot up: splashed and green-grey low down, as limewash weathers, AgedFoot of its light at the ground and
+            // whole by AgedRise m; the face's corners differ a little, so no two walls are the same white)
+            bool aged = Surfaces.TryGetValue(surface, out Surface own) && own.Shaded;
+            float rise = float.IsNaN(AgeGround) ? 0f : foot.y - AgeGround;
+            Color32 Up(float y, float side) => aged ? StoneBuilder.Grey(Mathf.Lerp(AgedFoot, 1f, Mathf.Clamp01((y + rise) / AgedRise)) * (0.94f + 0.06f * Mathf.Sin(side * 1.7f + foot.x * 0.37f + foot.z * 0.23f))) : White;
+            b.Quad(P(-hx, 0, -hz), P(hx, 0, -hz), P(hx, h, -hz), P(-hx, h, -hz), -ez, new Vector2(0, 0), new Vector2(size.x, 0), new Vector2(size.x, h), new Vector2(0, h), Up(0, 0), Up(0, 1), Up(h, 1), Up(h, 0));
+            b.Quad(P(hx, 0, hz), P(-hx, 0, hz), P(-hx, h, hz), P(hx, h, hz), ez, new Vector2(0, 0), new Vector2(size.x, 0), new Vector2(size.x, h), new Vector2(0, h), Up(0, 2), Up(0, 3), Up(h, 3), Up(h, 2));
+            b.Quad(P(hx, 0, -hz), P(hx, 0, hz), P(hx, h, hz), P(hx, h, -hz), ex, new Vector2(0, 0), new Vector2(size.z, 0), new Vector2(size.z, h), new Vector2(0, h), Up(0, 1), Up(0, 2), Up(h, 2), Up(h, 1));
+            b.Quad(P(-hx, 0, hz), P(-hx, 0, -hz), P(-hx, h, -hz), P(-hx, h, hz), -ex, new Vector2(0, 0), new Vector2(size.z, 0), new Vector2(size.z, h), new Vector2(0, h), Up(0, 3), Up(0, 0), Up(h, 0), Up(h, 3));
             b.Quad(P(-hx, h, -hz), P(hx, h, -hz), P(hx, h, hz), P(-hx, h, hz), Vector3.up, new Vector2(0, 0), new Vector2(size.x, 0), new Vector2(size.x, size.z), new Vector2(0, size.z), White);
             if (bottom) b.Quad(P(-hx, 0, -hz), P(-hx, 0, hz), P(hx, 0, hz), P(hx, 0, -hz), Vector3.down, new Vector2(0, 0), new Vector2(0, size.z), new Vector2(size.x, size.z), new Vector2(size.x, 0), White);
         }
@@ -388,13 +404,31 @@ namespace Hacs.Viewer.Showcase.Places
             // the slab's skin, each quad facing away from the section's middle
             Vector3 middle = P(0f, wallTop + (ridgeY - wallTop) * 0.4f, 0f);
             Color32 tone = StoneBuilder.Grey(shade);
+            // (live4: the straw aged as a roof ages, in the vertex shade (a Shaded surface): damp and moss darken the eaves and the bullnose, the ridge darker, the
+            // rain's streaks run down from the eaves in uneven bands along the roof, the underside in shadow; the straw's courses a little uneven in their light)
+            float eaveY = ridgeY - eaveRun * s;
+            Color32 Aged(float x, int i, float y)
+            {
+                float h = Mathf.Clamp01((y - eaveY) / Mathf.Max(0.1f, ridgeY - eaveY));
+                bool under = section[i].z < 0.25f, nose = section[i].z > 0.25f && section[i].z < 0.75f;
+                float streak = 0.8f + 0.2f * Mathf.Sin(x * 3.1f + p0) * Mathf.Sin(x * 1.3f + p1) + 0.12f * Mathf.Sin(x * 7.7f + p2);
+                float t = Mathf.Lerp(1f, streak, 1f - h);
+                t *= Mathf.Lerp(0.62f, 1f, Mathf.SmoothStep(0f, 0.35f, h));
+                t *= h > 0.92f ? 0.82f : 1f;
+                t *= 0.93f + 0.07f * Mathf.Sin(h * 23f + x * 0.4f + p1);
+                if (nose) t *= 0.6f;
+                if (under) t *= 0.5f;
+                return StoneBuilder.Grey(shade * t);
+            }
             for (int j = 0; j < rings.Count - 1; j++)
                 for (int i = 0; i < n - 1; i++)
                 {
                     Vector3 a = grid[j][i], bb = grid[j + 1][i], cc = grid[j + 1][i + 1], d = grid[j][i + 1];
                     Vector3 facing = (a + bb + cc + d) * 0.25f - middle;
                     float x0 = rings[j].x + X, x1 = rings[j + 1].x + X;
-                    b.Quad(a, bb, cc, d, facing, new Vector2(x0, along[i]), new Vector2(x1, along[i]), new Vector2(x1, along[i + 1]), new Vector2(x0, along[i + 1]), tone);
+                    float ay = Vector3.Dot(a - foot, Vector3.up), by_ = Vector3.Dot(bb - foot, Vector3.up), cy = Vector3.Dot(cc - foot, Vector3.up), dy = Vector3.Dot(d - foot, Vector3.up);
+                    b.Quad(a, bb, cc, d, facing, new Vector2(x0, along[i]), new Vector2(x1, along[i]), new Vector2(x1, along[i + 1]), new Vector2(x0, along[i + 1]),
+                        Aged(x0, i, ay), Aged(x1, i, by_), Aged(x1, i + 1, cy), Aged(x0, i + 1, dy));
                 }
             // the thinned ends, closed
             for (int e = 0; e < 2; e++)
@@ -404,7 +438,12 @@ namespace Hacs.Viewer.Showcase.Places
                 for (int i = 0; i < n - 1; i++) mid += grid[j][i];
                 mid /= n - 1;
                 Vector3 way = Turn(new Vector3(e == 0 ? -1f : 1f, 0f, 0f), yaw);
-                for (int i = 0; i < n - 1; i++) b.Triangle(grid[j][i], grid[j][i + 1], mid, way, Vector2.zero, new Vector2(0.3f, 0f), new Vector2(0f, 0.3f), tone);
+                // (live4: the ends' straw runs down them (uv the section's own across and up) in the eaves' shade, where a stretched speck of the map drew a bright patch)
+                Vector2 midUv = Vector2.zero;
+                for (int i = 0; i < n - 1; i++) midUv += new Vector2(section[i].x, section[i].y);
+                midUv /= n - 1;
+                Color32 end = StoneBuilder.Grey(shade * 0.62f);
+                for (int i = 0; i < n - 1; i++) b.Triangle(grid[j][i], grid[j][i + 1], mid, way, new Vector2(section[i].x, section[i].y), new Vector2(section[i + 1].x, section[i + 1].y), midUv, end);
             }
             return ridgeY + thickness / c;
         }
@@ -509,6 +548,7 @@ namespace Hacs.Viewer.Showcase.Places
                 m.SetFloat("_Rough", s.Rough); m.SetFloat("_NormalScale", s.Normal);
                 m.SetVector("_Wind", Vector4.zero);
                 m.SetFloat("_Cull", s.TwoSided ? 0f : 2f);
+                m.SetFloat("_VertexShade", s.Shaded ? 1f : 0f);
             }
             m.enableInstancing = true;
             _materials[surface] = m;
