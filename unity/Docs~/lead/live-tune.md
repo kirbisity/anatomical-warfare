@@ -14,6 +14,8 @@ bash unity/Tools~/live/tune.sh hold ground-meadow               # a custom battl
 bash unity/Tools~/live/tune.sh shot C:/x/a.png fixed            # a 1920x1080 still at the walk's fixed pose (wide1, wide2: the -hacsWide poses)
 bash unity/Tools~/live/tune.sh shot C:/x/b.png wide2 "Places.PlaceWeatherLook.StormBreak.CloudLit=0.6" restage
 bash unity/Tools~/live/tune.sh do '{"knobs":"ShowcaseShafts.Gain=0.4","retune":true,"eye":[0,30,-80],"aim":[0,0,0],"fov":50,"shot":"C:/x/c.png"}'
+bash unity/Tools~/live/tune.sh hold ground-pyongyang -hour night -weather snow   # held at an hour under a weather (a player's -hacsHour, -hacsWeather)
+bash unity/Tools~/live/tune.sh sky dusk mist C:/x/d.png fixed    # the held place stood again at another hour and weather, and a still (- : the battle's own)
 bash unity/Tools~/live/tune.sh end                              # let the battle go: the walk and Play end, the bridge's queue runs again
 python unity/Tools~/live/sheet.py out.jpg -w 800 live=a.png web=web.png ref=ref.png
 bash unity/Tools~/live/build.sh C:/x/build                        # the player build through the kept editor; a try whose editor the watchdog kills is sent again
@@ -24,6 +26,8 @@ bash unity/Tools~/live/build.sh C:/x/build                        # the player b
   static parameterless method. `refresh` re-imports a changed shader or texture in Play. A C# change needs `end`, `bridge.sh send refresh`, `hold` again (about 30 s).
 - The stills are the cameras rendered into a texture (no UI), at the same poses as the built player's walk stills (`-hacsWalk ground-KEY -hacsWide`), so they sit beside
   them and the page's. A knob tried live goes into the shared finishes (PlaceWeatherLook) or the place's tune, never a per-shot hack.
+- The place, the hour and the weather are three settings (`Places/PlaceHours.cs`): the hour moves the sun or puts up the moon, the weather gives cloud, haze, fall and wet,
+  the place only its small tune (`PlaceWeatherLook.Tunes`). A night is the shared `BlueHour`, a snow day the shared `SnowDay`; no place has a night of its own.
 - Static knobs set live last until Play ends (the next Play reloads the domain). Write the values you keep into the code.
 - The answer's report is the director's look report (exposure, sun, fill, fog) and the camera's pose.
 

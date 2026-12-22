@@ -50,6 +50,8 @@ namespace Hacs.Viewer
         /// custom battle's pick); null, or a null weather: the place's own (EnvRig.Apply).
         /// </summary>
         public static System.Func<string, (EnvWeather Weather, string Variant)> WeatherOf;
+        /// <summary>(12-22) The open air a place is lit by where it is not its own (an asked hour's day: PlaceLookApplier.AirOf); null, or null given: its own.</summary>
+        public static System.Func<string, EnvPlace> AirOf;
         /// <summary>Leave the paddock rail out (the unit sheets' captures: the rail crossed the figure; Fable review 1, B #12). Capture only: a fight keeps it.</summary>
         public static bool NoRail;
         private readonly Dictionary<string, LandView> _lands = new Dictionary<string, LandView>();
@@ -303,7 +305,7 @@ namespace Hacs.Viewer
                     // (12-20: a battle card on a place drawn here (the wood, the field) was lit by the place's own day: Shiroyama's 15-degree misty morning came out
                     // as the wood's 31-degree day, its haze the wood's clear air under the level's thick fog colour; the staged places (PlaceStage) took the level's)
                     (EnvWeather weather, string variant) = WeatherOf != null ? WeatherOf(_spec.Place) : default;
-                    rig.Apply(_spec.Place, camera, _sun, weather, variant);
+                    rig.Apply(_spec.Place, camera, _sun, weather, variant, AirOf?.Invoke(_spec.Place));
                 }
                 if (rig.OpenAir) StandLand(rig);
                 _rim.enabled = false;

@@ -128,12 +128,15 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         public void TheLastNightAndTheStormArePresetsOfTheOneWeatherAndKeepTheirLooks()
         {
             WeatherPreset night = WeatherPresets.For("pyongyangtown", "night");
-            Assert.That(night.Overlay && night.Night, Is.True);
+            // (12-22, the owner's call: day and night are settings of one place: the night is no overlay on the town's day but the open air's own, under the shared blue hour)
+            Assert.That(night.Night && !night.Overlay, Is.True);
+            Assert.That(night.Air, Is.SameAs(WeatherPresets.PyongyangAir));
             Assert.That(night.Weather, Is.SameAs(PlaceLevels.PyNight));
             ResolvedLook r = PlaceLookResolver.ResolveMode("pyongyangNight");
             Assert.That(r.Preset, Is.Not.Null);
             Assert.That(r.Preset.Name, Is.EqualTo("night"));
-            Assert.That(r.DeltasFromData, Is.False, "the Last Night keeps its family's look, as before presets");
+            Assert.That(r.Data.Night && r.Data.Source == PlaceSource.OpenAir, Is.True);
+            Assert.That(PlaceWeatherLook.For(r.Key, r.Data.WeatherName, r.OwnWeather, false, r.Data.Night).Name, Is.EqualTo("night"));
             WeatherPreset storm = WeatherPresets.Storm("dunnottar", null);
             Assert.That(storm.Name, Is.EqualTo(PlaceLevels.DefaultStageLook));
             Assert.That(WeatherPresets.Storm("field", null), Is.Null);

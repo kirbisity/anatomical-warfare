@@ -55,7 +55,7 @@ namespace Hacs.Viewer.Env
         /// <paramref name="weather"/> (the one weather's parameters the place is drawn under: a level's or a preset's, Showcase/Places/WeatherPresets; null: its own),
         /// the place as <paramref name="variant"/> has it where it has one (a level's: Nanjing's dawn on the field, env/index.js envPlaceIn; null: its own day).
         /// </summary>
-        public void Apply(string place, Camera camera, Light sun, EnvWeather weather = null, string variant = null)
+        public void Apply(string place, Camera camera, Light sun, EnvWeather weather = null, string variant = null, EnvPlace air = null)
         {
             _given = weather;
             _variant = variant;
@@ -63,7 +63,8 @@ namespace Hacs.Viewer.Env
             _camera = camera;
             _sun = sun;
             _place = place;
-            EnvPlace own = EnvPlaces.Place(place);
+            // (12-22: `air`: the place's open air where the showcase gives one, an asked hour's or a town's the tables do not hold; null: the page's)
+            EnvPlace own = air ?? EnvPlaces.Place(place);
             if (own == null) { ApplyHall(camera, sun); return; }
             ApplyOpen(own, camera, sun);
         }

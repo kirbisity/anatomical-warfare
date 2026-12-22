@@ -143,7 +143,23 @@ namespace Hacs.Viewer.Showcase.Places
         private static readonly Dictionary<string, PlaceDress> Table = Build();
 
         /// <summary>The place's dressing data (a place not in the table: an empty one, its land's own cover).</summary>
-        public static PlaceDress For(string key) => Enabled && key != null && Table.TryGetValue(key, out PlaceDress d) ? d : new PlaceDress { Key = key };
+        public static PlaceDress For(string key) =>
+            !Enabled || key == null ? new PlaceDress { Key = key } : Thaws.TryGetValue(key, out PlaceDress thaw) && Thawed != null && Thawed(key) ? thaw : Table.TryGetValue(key, out PlaceDress d) ? d : new PlaceDress { Key = key };
+
+        /// <summary>(12-22) Whether a snowed-in place now lies bare (PlaceLookApplier: its weather lays no snow); null: never. A place in <see cref="Thaws"/> then has its winter ground without the snow.</summary>
+        public static Func<string, bool> Thawed;
+
+        /// <summary>The snow places' ground without snow: straw-coloured winter grass, frozen earth.</summary>
+        private static readonly Dictionary<string, PlaceDress> Thaws = new Dictionary<string, PlaceDress>
+        {
+            ["pyongyang"] = Thaw("pyongyang"), ["pyongyangtown"] = Thaw("pyongyangtown"),
+        };
+
+        private static PlaceDress Thaw(string key) => new PlaceDress
+        {
+            Key = key, Grass = 0x8a8058, Dry = 0x9c8b5e, Soil = 0x6e5f4b, SoilMap = "Ground054", Rock = 0x77777a, Cover = 0.4f, BladeLow = 0.1, BladeHigh = 0.45, DryShare = 0.95,
+            Bare = (x, z) => KoreaTown.For(key).Trodden(x, z), NoRiver = true,
+        };
 
         /// <summary>The keys the table dresses by name.</summary>
         public static IEnumerable<string> Keys => Table.Keys;

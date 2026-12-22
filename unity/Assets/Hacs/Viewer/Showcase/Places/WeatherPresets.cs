@@ -27,6 +27,8 @@ namespace Hacs.Viewer.Showcase.Places
         public EnvPlace Air;
         /// <summary>Laid over the place's data as it is (no open air): its key light at <see cref="SunAzimuth"/>, <see cref="SunElevation"/>, the night's when <see cref="Night"/>.</summary>
         public bool Overlay, Night;
+        /// <summary>(12-22) The hour the place was asked at (PlaceHours.Compose: "" where only a weather was), or null: a preset of a ground's own.</summary>
+        public string Hour;
         public double SunAzimuth, SunElevation;
         /// <summary>The town kit's ground under it (CANAL_TOWN_WEATHER, PYONGYANG_WEATHER: wet, pools, snow lying, mist), or null.</summary>
         public TownWeatherEntry Ground;
@@ -89,6 +91,9 @@ namespace Hacs.Viewer.Showcase.Places
         public static string GroundOf(string place) =>
             place == "pyongyang" || place == "pyongyangtown" ? "pyongyang" : place == "canaltown" ? "canaltown" : null;
 
+        /// <summary>(12-22) The open air of a place the page's tables do not hold and the showcase stages under it: Pyongyang's, on both its stages; else null.</summary>
+        public static EnvPlace AirOf(string place) => GroundOf(place) == "pyongyang" ? PyongyangAir : null;
+
         /// <summary>A weather a preset names that the open air's tables do not hold (Pyongyang's own, made inside its kit), or null.</summary>
         public static EnvWeather Weather(string name)
         {
@@ -146,19 +151,21 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>`{ ...ENV_WEATHER[over], ...own, name }`: a weather of the town's own over one of ENV_WEATHER.</summary>
         private static EnvWeather Own(string name, string over, Action<EnvWeather> own)
         {
-            EnvWeather w = EnvLookup.Weather(over).With(null, null, name);
+            EnvWeather w = (EnvLookup.Weather(over) ?? SiegeSnow()).With(null, null, name);
             own(w);
             return w;
         }
 
+        private static EnvWeather SiegeSnow() => Own("siegesnow", "flurries", w =>
+        {
+            w.Grade = new EnvGrade { Contrast = 1.55, White = 4, Saturation = 1.0, Warmth = 0.0, Ev = -0.35, Split = 0.2 };
+            w.Cover = 0.32; w.Deck = 0.7; w.Sun = 1; w.Gloom = 0.1; w.Fine = 0.3; w.Visibility = 1800; w.HazeHeight = 70; w.Glare = new[] { 2.2, 9 }; w.Shafts = 1.8;
+            Fall(w, "snow", 1, new[] { 0.04, 0.16 }, 0.3, 12000);
+        });
+
         private static readonly EnvWeather[] Siege =
         {
-            Own("siegesnow", "flurries", w =>
-            {
-                w.Grade = new EnvGrade { Contrast = 1.55, White = 4, Saturation = 1.0, Warmth = 0.0, Ev = -0.35, Split = 0.2 };
-                w.Cover = 0.32; w.Deck = 0.7; w.Sun = 1; w.Gloom = 0.1; w.Fine = 0.3; w.Visibility = 1800; w.HazeHeight = 70; w.Glare = new[] { 2.2, 9 }; w.Shafts = 1.8;
-                Fall(w, "snow", 1, new[] { 0.04, 0.16 }, 0.3, 12000);
-            }),
+            SiegeSnow(),
             Own("siegedawn", "flurries", w =>
             {
                 w.Grade = new EnvGrade { Contrast = 1.8, White = 4, Saturation = 0.92, Warmth = -0.14, Ev = -0.4 };
@@ -188,6 +195,21 @@ namespace Hacs.Viewer.Showcase.Places
                 w.Cover = 0.5; w.Sun = 1; w.Gloom = 0.85; w.Visibility = 14000;
                 Fall(w, "snow", 1, new[] { 0.04, 0.16 }, 0.12, 4000);
             }),
+            // (12-22: the common weathers the source has none of, for any hour (PlaceHours.WeatherFor): Pyongyang's clear cold day with its snow lying and its morning mist in
+            // the low ground; a snow day with the sun through it; a blizzard; a rainstorm)
+            Own("siegeclear", "clear", w =>
+            {
+                w.Grade = new EnvGrade { Contrast = 1.35, Saturation = 0.95, Warmth = 0.0 };
+                w.Cover = 0.22; w.Visibility = 14000; w.HazeHeight = 300; w.Snow = 0.62;
+            }),
+            Own("siegemist", "siegesnow", w =>
+            {
+                w.Cover = 0.3; w.Visibility = 520; w.HazeHeight = 34; w.Wind = 0.4; w.Gust = 0;
+                Fall(w, null, null, null, null, null);
+            }),
+            Own("snowday", "flurries", w => { w.Cover = 0.45; w.Visibility = 2600; w.HazeHeight = 160; w.Sun = 0.95; w.Gloom = 0.2; }),
+            Own("blizzard", "snow", w => { w.Visibility = 260; w.HazeHeight = 400; w.Gloom = 0.75; w.Wind = 2.4; w.Gust = 0.35; w.FallShare = 1; }),
+            Own("rainstorm", "rain", w => { w.Visibility = 1500; w.Gloom = 0.9; w.Wind = 2.3; w.Gust = 0.35; w.FallShare = 1; }),
         };
 
         // (`fall: { kind, share, under, least, thick }`, or `fall: null`: none)
@@ -214,6 +236,9 @@ namespace Hacs.Viewer.Showcase.Places
                 ["siegesnow"] = Day(PyHour, PyShadeSky, "siegesnow"),
                 ["siegemorning"] = Day(PyMorning, null, "siegesnow"),
                 ["siegelate"] = Day(PyLate, null, "siegesnow"),
+                // (12-22: the Last Night on the same town: PY_NIGHT's moon in the open air's night, no longer laid over the town's day)
+                ["siegenight"] = Day(PyHour, null, "siegesnow").AtHour(PlaceLevels.PyNightMoon.Azimuth, PlaceLevels.PyNightMoon.Elevation,
+                    new EnvNight { MoonAzimuth = PlaceLevels.PyNightMoon.Azimuth, MoonElevation = PlaceLevels.PyNightMoon.Elevation, MoonPhase = 0.47 }),
             };
             return own;
         }
@@ -226,8 +251,7 @@ namespace Hacs.Viewer.Showcase.Places
                 list.Add(new WeatherPreset { Key = "pyongyang/" + key, Place = "pyongyang", Name = key, Weather = Weather(air) ?? EnvLookup.Weather(air), Air = PyongyangAir, Ground = GroundEntry(PlaceLevels.PyongyangWeather, key) });
             list.Add(new WeatherPreset
             {
-                Key = "pyongyang/night", Place = "pyongyang", Name = "night", Weather = PlaceLevels.PyNight, Overlay = true, Night = true,
-                SunAzimuth = PlaceLevels.PyNightMoon.Azimuth, SunElevation = PlaceLevels.PyNightMoon.Elevation, Ground = GroundEntry(PlaceLevels.PyongyangWeather, "night"),
+                Key = "pyongyang/night", Place = "pyongyang", Name = "night", Weather = PlaceLevels.PyNight, Air = PyongyangAir, Night = true, Ground = GroundEntry(PlaceLevels.PyongyangWeather, "night"),
             });
             return list;
         }

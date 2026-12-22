@@ -448,7 +448,7 @@ namespace Hacs.Viewer.Showcase
             Places.PlaceLandscapeStage.ReadArgs();
             bool restaged = (RestageDrawn || (key != null && Places.PlaceLandscape.For(key) != Places.PlaceLandscape.Piece.None)) && (key == PlaceSpec.Field || key == PlaceSpec.Sarhu);
             bool want = StagePlaces && key != null && (!PlaceSpec.Drawn(key) || (restaged && Places.PlaceDress.Enabled)) && key != PlaceSpec.Colosseum && Places.PlaceLevels.Arena(key) != null;
-            string made = want ? key + "|" + arena.HalfX + "|" + arena.HalfZ + "|" + Places.PlaceLookApplier.Tier + "|" + Places.PlaceDress.Enabled : "";
+            string made = want ? key + "|" + arena.HalfX + "|" + arena.HalfZ + "|" + Places.PlaceLookApplier.Tier + "|" + Places.PlaceDress.Enabled + "|" + Places.PlaceLookApplier.SkyKey : "";   // (12-22: and its sky: the snow lying, the lit windows, the open air)
             if (made == _stageMade && (_stage != null) == want) { HideFloor(v, want); return; }
             _stage?.Dispose(); _stage = null;
             _stageMade = made;
@@ -2908,6 +2908,8 @@ namespace Hacs.Viewer.Showcase
             {
                 Places.PlaceLookApplier.WeatherKey = w.Shown?.WeatherKey;
                 Places.PlaceLookApplier.Level = Places.PlaceLookApplier.LevelOfBout(w.Shown?.Key);
+                // (12-22: a custom battle's hour, picked beside its weather in the menu; every other battle's its own)
+                Places.PlaceLookApplier.HourKey = w.Shown?.Key != null && w.Shown.Key.StartsWith("custom", System.StringComparison.Ordinal) ? global::Hacs.Prefs.BattleSky.HourFor(w.Shown.PlaceKey) : null;
             };
             Live.Opened += w =>
             {

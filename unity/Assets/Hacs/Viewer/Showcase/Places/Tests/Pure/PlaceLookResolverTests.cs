@@ -85,10 +85,20 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             ResolvedLook r = PlaceLookResolver.Resolve(key);
             LevelAir js = PlaceLevels.OwnAir(key);
             EnvPlace place = EnvPlaces.Place(key);
+            // (12-22, the owner's call: Pyongyang goes through the open air, its own (places/pyongyang.js's, WeatherPresets.PyongyangAir), which the page's tables do not hold)
+            if (WeatherPresets.AirOf(key) is EnvPlace town)
+            {
+                Assert.That(js, Is.Null, key);
+                Assert.That(r.Data.Source, Is.EqualTo(PlaceSource.OpenAir), key);
+                Assert.That(r.Data.SunElevation, Is.EqualTo(PlaceLevels.PySunElevation).Within(1e-6), key + ": PY_SUN");
+                Assert.That(PlaceLookResolver.Turn(r.Data.SunAzimuth - PlaceLevels.PySunAzimuth), Is.EqualTo(0).Within(1e-6), key + ": PY_SUN");
+                Assert.That(r.Data.Visibility, Is.EqualTo(town.OwnWeather.Visibility), key);
+                return;
+            }
             if (js == null)
             {
                 Assert.That(r.Data.Open, Is.False, key + ": the open air does not draw it");
-                Assert.That(place == null || key == "pyongyang" || key == "pyongyangtown", Is.True);
+                Assert.That(place, Is.Null);
                 return;
             }
             Assert.That(r.Data.Open, Is.True);
@@ -116,6 +126,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             foreach (LevelEntry e in PlaceLevels.Levels)
             {
                 ResolvedLook r = PlaceLookResolver.ResolveLevel(e.Key);
+                if (WeatherPresets.AirOf(e.Scene) != null) { Assert.That(r.Data.Source, Is.EqualTo(PlaceSource.OpenAir), e.Key); continue; }   // (12-22: Pyongyang's own open air)
                 if (e.Air == null)
                 {
                     Assert.That(r.Data.Open, Is.False, e.Key + ": the open air stands aside (the older looks' night, or a place it does not draw)");
@@ -222,23 +233,20 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         [Test]
         public void APlaceTheOpenAirDoesNotDrawKeepsItsFamilysLook()
         {
-            foreach (string key in new[] { "ring", "subway", "stadium", "port", "stage", "dunnottar", "pyongyang", "pyongyangtown" })
+            foreach (string key in new[] { "ring", "subway", "stadium", "port", "stage", "dunnottar" })
             {
                 ResolvedLook r = PlaceLookResolver.Resolve(key);
                 Assert.That(r.Data.Open, Is.False, key);
                 Assert.That(r.DeltasFromData, Is.False, key);
                 Assert.That(r.Deltas.IsIdentity, Is.True, key + ": PLACE_LIGHT is another measure than the open air's");
             }
-            // their own light is still carried: the storm's sun, the town's winter sun
+            // their own light is still carried: the storm's sun
             StageLookEntry storm = PlaceLevels.StageLook(PlaceLevels.DefaultStageLook);
             ResolvedLook dunnottar = PlaceLookResolver.Resolve("dunnottar");
             Assert.That(dunnottar.Data.Source, Is.EqualTo(PlaceSource.Storm));
             Assert.That(dunnottar.Data.SunElevation, Is.EqualTo(storm.SunEl));
             Assert.That(dunnottar.Data.SunAzimuth, Is.EqualTo(storm.SunAz * Math.PI / 180));
-            ResolvedLook town = PlaceLookResolver.Resolve("pyongyangtown");
-            Assert.That(town.Data.Source, Is.EqualTo(PlaceSource.Town));
-            Assert.That(town.Data.SunElevation, Is.EqualTo(PlaceLevels.PySunElevation));
-            // the Last Night: the town under PY_NIGHT, its key light the moon
+            // the Last Night: the town under PY_NIGHT, its key light the moon (12-22: in the open air's own night)
             ResolvedLook night = PlaceLookResolver.ResolveMode("pyongyangNight");
             Assert.That(night.Data.Night, Is.True);
             Assert.That(night.Data.WeatherName, Is.EqualTo("siegenight"));

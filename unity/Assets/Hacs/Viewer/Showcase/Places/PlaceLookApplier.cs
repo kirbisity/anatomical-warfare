@@ -40,6 +40,26 @@ namespace Hacs.Viewer.Showcase.Places
             set { if (_weatherKey == value) return; _weatherKey = value; Forget(); }
         }
 
+        /// <summary>(12-22) The hour the bout is seen at (the custom battle picker's, Prefs' BattleSky; null: as its weather has it). The command line's or the tuner's goes over it (PlaceHours.Hour).</summary>
+        public static string HourKey
+        {
+            get => _hourKey;
+            set { if (_hourKey == value) return; _hourKey = value; Forget(); }
+        }
+        private static string _hourKey, _lastHour, _lastWeather;
+        private static bool _argsRead;
+
+        /// <summary>(12-22) What the sky is asked to be now, as one key: a stage stood under another is stood again.</summary>
+        public static string SkyKey => (PlaceHours.Hour ?? _hourKey) + "|" + (PlaceHours.Weather ?? _weatherKey) + "|" + _level;
+
+        /// <summary>(12-22) The open air <paramref name="place"/> is lit by where it is not the page's own of that place: an asked hour's day, or Pyongyang's; null: the page's (EnvPlaces).</summary>
+        public static Hacs.Viewer.Env.EnvPlace AirOf(string place)
+        {
+            if (_bypass || string.IsNullOrEmpty(place)) return null;
+            ResolvedLook r = Resolve(place);
+            return r?.Data == null || r.Data.Source != PlaceSource.OpenAir ? null : r.Preset?.Air ?? WeatherPresets.AirOf(place);
+        }
+
         /// <summary>The battle card a live bout is (its key "battle-KEY", LiveHost's mode and key), or null for a bout of any other mode or a card with no look of its own (PlaceLevels).</summary>
         public static string LevelOfBout(string boutKey)
         {
@@ -57,7 +77,10 @@ namespace Hacs.Viewer.Showcase.Places
 #if UNITY_EDITOR
         [UnityEditor.InitializeOnLoadMethod]
 #endif
-        private static void LightTheViewersAir() => Hacs.Viewer.PlaceView.WeatherOf = WeatherOfOpenAir;
+        private static void LightTheViewersAir() { Hacs.Viewer.PlaceView.WeatherOf = WeatherOfOpenAir; Hacs.Viewer.PlaceView.AirOf = AirOf; PlaceDress.Thawed = Bared; }
+
+        /// <summary>(12-22) Whether <paramref name="place"/>'s weather lays no snow (PlaceDress.Thaws: a snow town's ground on a bare day).</summary>
+        private static bool Bared(string place) => !_bypass && Resolve(place)?.Data is PlaceData d && d.Open && d.Snow <= 0;
 
         /// <summary>The weather and variant <paramref name="place"/>'s open air is drawn under (<see cref="Resolve"/>'s), or none (its own: under the bypass, or a place not in the open air).</summary>
         public static (Hacs.Viewer.Env.EnvWeather Weather, string Variant) WeatherOfOpenAir(string place)
@@ -141,8 +164,15 @@ namespace Hacs.Viewer.Showcase.Places
             // Mobei white), and the hall's lamps. A bare land is lit as the open field's day)
             if (string.IsNullOrEmpty(place)) place = BarePlace;
             // (round 24: the place asked for a frame, its key not joined again: the last one kept; a level, tier or table change forgets it)
-            if (_lastSet && string.Equals(place, _lastPlace, StringComparison.Ordinal)) return _last;
-            string key = (place ?? "") + "|" + _level + "|" + (int)Tier + "|" + _weatherKey;
+            if (!_argsRead)
+            {
+                _argsRead = true;
+                if (PlaceHours.ReadArgs(global::Hacs.Prefs.EditorArgs.Get()) is string unknown) Debug.LogWarning("[places] -hacsHour " + unknown + " is none of " + string.Join(", ", PlaceHours.Hours));
+            }
+            if (_lastSet && string.Equals(place, _lastPlace, StringComparison.Ordinal) && _lastHour == PlaceHours.Hour && _lastWeather == PlaceHours.Weather) return _last;
+            _lastHour = PlaceHours.Hour; _lastWeather = PlaceHours.Weather;
+            string hour = PlaceHours.Hour ?? _hourKey;
+            string key = (place ?? "") + "|" + (int)Tier + "|" + SkyKey;
             if (_resolved.TryGetValue(key, out ResolvedLook r)) { _lastPlace = place; _last = r; _lastSet = true; return r; }
             LevelEntry level = _level != null ? PlaceLevels.Level(_level) : null;
             ModeEntry mode = _level != null && level == null ? PlaceLevels.Mode(_level) : null;
@@ -152,6 +182,13 @@ namespace Hacs.Viewer.Showcase.Places
             else if (level != null && level.Scene == place) r = PlaceLookResolver.ResolveLevel(_level, Tier, Data);
             else if (mode != null && mode.Place == place) r = PlaceLookResolver.ResolveMode(_level, Tier, Data);
             else r = PlaceLookResolver.Resolve(place, Tier, null, Data);
+            // (12-22: an hour, or a weather over the battle's own, asked: the place under the three together (PlaceHours); nothing asked, as it was)
+            if ((hour != null || PlaceHours.Weather != null) && PlaceHours.Compose(place, hour, PlaceHours.Weather ?? _weatherKey, r.Data?.Weather) is WeatherPreset sky)
+            {
+                string level_ = r.Level;
+                r = PlaceLookResolver.ResolvePreset(place, sky, Tier, Data);
+                r.Level = level_;
+            }
             _resolved[key] = r;
             _lastPlace = place; _last = r; _lastSet = true;
             return r;
@@ -378,7 +415,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (r == null || r.Data == null || r.Data.Source != PlaceSource.OpenAir || r.IsRoot) return null;
             // (next19: a dry ground (a place planned in the Dust family: the steppe's gravel and sand) under a clear or dusty sky takes the steppe's finish; an open-air
             // night the blue hour's)
-            return PlaceWeatherLook.For(r.Key, r.Data.WeatherName, r.OwnWeather, r.Planned == PlaceFamilies.Dust, r.Data.Night);
+            return PlaceHours.Lamped(PlaceWeatherLook.For(r.Key, r.Data.WeatherName, r.OwnWeather, r.Planned == PlaceFamilies.Dust, r.Data.Night), r);
         }
 
         /// <summary>

@@ -126,6 +126,16 @@ namespace Hacs.Viewer.Showcase.Places
             return trees;
         }
 
+        /// <summary>Where the paper lanterns hang nearest the fight (Unity x, z), nearest first: the yard gates' and the temple's, for the few real lamps a night can have.</summary>
+        public List<double[]> Lamps(int count)
+        {
+            var at = new List<double[]>();
+            foreach (Item g in Items) if (g.Kind == "yardgate") at.Add(new[] { g.N[0] - Shift, -g.N[1] });
+            foreach (double[] l in Lanterns) at.Add(new[] { l[0] - Shift, -l[1] });
+            at.Sort((a, b) => Out(a[0], a[1]).CompareTo(Out(b[0], b[1])));
+            return at.GetRange(0, Math.Min(count, at.Count));
+        }
+
         private bool Modelled(Item item) => (item.Kind == "pinetree" || item.Kind == "baretree") && item.First >= 0 && Solids[item.First].At[0] < KoreaGround.WallX;
 
         /// <summary>How trodden (0..1) the ground is at Unity's (x, z): the streets, the lanes, the square, the road out of the gate and the strip before the wall: slush and frozen mud where the snow is worn.</summary>

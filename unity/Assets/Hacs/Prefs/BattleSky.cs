@@ -1,0 +1,40 @@
+// The hour a custom battle is seen at (owner, 2026-12-22): picked in the menu beside the weather, read by the showcase as the battle opens. It is a wish about the picture
+// alone, so it is kept here, between the menu and the viewer, and never goes into the battle's file or to the sim. Pure (no Unity).
+using System;
+
+namespace Hacs.Prefs
+{
+    public static class BattleSky
+    {
+        /// <summary>The hours, in the day's order (the showcase's PlaceHours.Hours; a test holds the two together).</summary>
+        public static readonly string[] Hours = { "dawn", "morning", "noon", "late", "dusk", "night" };
+
+        /// <summary>
+        /// The custom battle's grounds an hour is offered on: those staged under the open air. Not the halls (the subway, the stadium), the quay with its own night, the canal
+        /// town (its kit's light alone), nor the Sengoku valley, whose wood stands under its own mist and has not been seen at other hours. (A test holds them to the showcase's rule.)
+        /// </summary>
+        public static readonly string[] Grounds =
+        {
+            "field", "plain", "meadow", "sarhu", "town", "jiangnan", "cajamarca", "coastFort", "mobei", "catalaunian", "carrhae", "agincourt", "cerignola", "coastVillage", "hospitallerFort",
+            "edoMansion", "pearlRiver", "pyongyang",
+        };
+
+        /// <summary>The ground the hour was picked for, and the hour; null: as the weather has it.</summary>
+        public static string Ground { get; private set; }
+        public static string Hour { get; private set; }
+
+        public static bool Offers(string ground) => ground != null && Array.IndexOf(Grounds, ground) >= 0;
+
+        /// <summary>Pick <paramref name="hour"/> (null: as the weather has it) for a battle on <paramref name="ground"/>; false where it is not offered.</summary>
+        public static bool Pick(string ground, string hour)
+        {
+            if (hour != null && (!Offers(ground) || Array.IndexOf(Hours, hour) < 0)) return false;
+            Ground = ground;
+            Hour = hour;
+            return true;
+        }
+
+        /// <summary>The hour picked for <paramref name="ground"/>, or null.</summary>
+        public static string HourFor(string ground) => ground != null && ground == Ground ? Hour : null;
+    }
+}

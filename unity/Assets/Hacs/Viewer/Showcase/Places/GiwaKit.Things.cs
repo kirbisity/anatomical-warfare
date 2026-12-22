@@ -103,9 +103,22 @@ namespace Hacs.Viewer.Showcase.Places
                 m.Box(st.Plank, f, Math.Min(x, x - s * 0.1), Math.Max(x, x - s * 0.1), 0.1, high - 0.25, -0.45 - way / 2, -0.45, 0.7);
             }
             m.Box(st.Timber, f, -way / 2 - 0.35, way / 2 + 0.35, high, high + 0.26, -0.7, 0.7, 0.8, true);
+            // (a paper lantern hung before and behind the lintel, burning when the hour lights the windows)
+            if (detail > 0) foreach (int s in Sides) PaperLantern(m, f.Child(way * 0.28 * s, high - 0.08, s * 0.82), 0.34, st, st.Lit > 0.2);
             TownStyle small = st.Copy();
             small.Overhang = 0.7; small.Lift = Math.Min(st.Lift, 0.4); small.Ridge = 0.26; small.Break = 0.35;
             Roof(m, f, way + 0.9, 1.6, high + 0.26, small, detail);
+        }
+
+        /// <summary>A hanging paper lantern (deungnong), its hook at the frame's foot: a square frame of dark wood round oiled paper, <paramref name="size"/> m tall.</summary>
+        public static void PaperLantern(TownMesh m, TownFrame f, double size, TownStyle st, bool lit)
+        {
+            double r = size * 0.32, top = -size * 0.35, foot = top - size;
+            m.Pole(st.Timber, f.P(0, top, 0), f.P(0, 0, 0), 0.012, 0.012, 3);
+            m.Box(lit ? st.Lamp : st.Paper, f, -r, r, foot + 0.03, top - 0.03, -r, r, 1, false, false);
+            m.Box(st.Timber, f, -r - 0.03, r + 0.03, top - 0.04, top, -r - 0.03, r + 0.03, 0.9, true);
+            m.Box(st.Timber, f, -r - 0.02, r + 0.02, foot, foot + 0.04, -r - 0.02, r + 0.02, 0.9, true);
+            foreach (int x in Sides) foreach (int z in Sides) m.Box(st.Timber, f, x * r - 0.014, x * r + 0.014, foot, top, z * r - 0.014, z * r + 0.014, 0.9, false, false);
         }
 
         /// <summary>A stone pagoda of <paramref name="tiers"/> storeys, <paramref name="size"/> m across its lowest body: bodies drawn in tier by tier under broad thin eaves turned up at the corners.</summary>

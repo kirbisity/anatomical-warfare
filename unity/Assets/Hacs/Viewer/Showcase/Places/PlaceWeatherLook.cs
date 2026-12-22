@@ -11,7 +11,7 @@ namespace Hacs.Viewer.Showcase.Places
     /// tile <see cref="CloudSize"/> m across, <see cref="CloudLit"/> of it in sun, <see cref="CloudShade"/> of the sun left under the cloud, drifting at
     /// <see cref="CloudDrift"/> m/s) and the shafts the volumetric march draws through the gaps (<see cref="Shafts"/>: the march's air thickened by it). Pure (no UnityEngine).
     /// </summary>
-    public sealed class PlaceWeatherLook
+    public sealed partial class PlaceWeatherLook
     {
         public string Name;
         /// <summary>Stops, contrast and saturation added to the grade (URP's units).</summary>

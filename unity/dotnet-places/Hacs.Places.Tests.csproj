@@ -42,6 +42,9 @@
     <Compile Include="..\Assets\Hacs\Viewer\Env\Plants\PlantTables.g.cs" Link="Env\Plants\PlantTables.g.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\BladeField.cs" Link="Places\BladeField.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\WeatherPresets.cs" Link="Places\WeatherPresets.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceHours.cs" Link="Places\PlaceHours.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceWeatherLook.Snow.cs" Link="Places\PlaceWeatherLook.Snow.cs" />
+    <Compile Include="..\Assets\Hacs\Prefs\BattleSky.cs" Link="Prefs\BattleSky.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\TownMesh.cs" Link="Places\TownMesh.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\GiwaKit.cs" Link="Places\GiwaKit.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\GiwaKit.Stone.cs" Link="Places\GiwaKit.Stone.cs" />

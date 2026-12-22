@@ -320,7 +320,7 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>The open air's place for a key (PLACE_ENV, or a town kit's once it has described itself), or null.</summary>
-        public static EnvPlace OpenPlace(string key) => EnvPlaces.Place(key) ?? PlaceLevels.TownPlace(key);
+        public static EnvPlace OpenPlace(string key) => PlaceHours.AirOf(key) ?? PlaceLevels.TownPlace(key);
 
         /// <summary>
         /// The weather the open air puts on a place under a level's (env/index.js envWeatherOf, :54-78): a weather the level names (`env`); none for the older looks'
@@ -391,7 +391,7 @@ namespace Hacs.Viewer.Showcase.Places
                 // the open air (air.js envAirState): the day under the weather, its key light (the moon by night), the weather's haze over the place's air
                 EnvPlace day = EnvPlaces.Day(own, weather, own.Variants != null && level?.Variant != null && own.Variants.ContainsKey(level.Variant) ? level.Variant : null);
                 double[] keyLight = EnvAir.KeyOf(day);
-                d.Source = EnvPlaces.Place(key) != null ? PlaceSource.OpenAir : PlaceSource.Town;
+                d.Source = PlaceHours.AirOf(key) != null ? PlaceSource.OpenAir : PlaceSource.Town;
                 d.Open = true;
                 d.Day = day;
                 d.Weather = weather;
@@ -423,15 +423,7 @@ namespace Hacs.Viewer.Showcase.Places
             EnvWeather mist = EnvPlaces.Mist(fog[0], fog[1]);
             d.Visibility = mist.Visibility.Value;
             d.HazeHeight = mist.HazeHeight.Value;
-            if (key == "pyongyang" || key == "pyongyangtown")
-            {
-                // (the town kit's day: places/pyongyang.js PY_SUN; its open air is made inside its builder, :2297, and is not exported)
-                d.Source = PlaceSource.Town;
-                d.HasSun = true;
-                d.SunAzimuth = PlaceLevels.PySunAzimuth;
-                d.SunElevation = PlaceLevels.PySunElevation;
-            }
-            else if (WeatherPresets.Storm(key, null) is WeatherPreset storm)
+            if (WeatherPresets.Storm(key, null) is WeatherPreset storm)
             {
                 // (the storm's look a run starts in, a preset of the one weather: WeatherPresets.Storm)
                 d.Source = PlaceSource.Storm;

@@ -75,6 +75,17 @@ namespace Hacs.Viewer.Env
             return p;
         }
 
+        /// <summary>(12-22) This place at another hour: its sun (or by <paramref name="night"/> its moon and stars) there, one day whatever the weather.</summary>
+        public EnvPlace AtHour(double sunAzimuth, double sunElevation, EnvNight night)
+        {
+            var p = (EnvPlace)MemberwiseClone();
+            p.SunAzimuth = sunAzimuth;
+            p.SunElevation = sunElevation;
+            p.Night = night;
+            p.Other = null; p.OtherThan = null; p.Days = null; p.Variants = null;
+            return p;
+        }
+
         /// <summary>(live10) This day with its sun at <paramref name="degrees"/> over the horizon (the showcase's finish: the steppe's low sun and long shadows).</summary>
         public EnvPlace SunAt(double degrees)
         {

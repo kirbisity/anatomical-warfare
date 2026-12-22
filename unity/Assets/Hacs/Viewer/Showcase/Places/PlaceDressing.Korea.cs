@@ -15,13 +15,16 @@ namespace Hacs.Viewer.Showcase.Places
         public static KoreaTown.Settings KoreaSettings(string key)
         {
             PlaceData day = PlaceLookApplier.Resolve(key)?.Data;
-            return new KoreaTown.Settings { Snow = Mathf.Clamp01((float)(day?.Snow ?? 0.62) * KoreaSnow) };
+            return new KoreaTown.Settings { Snow = Mathf.Clamp01((float)(day?.Snow ?? 0.62) * KoreaSnow), Lit = PlaceHours.Lit(day) };
         }
 
         private void Korea()
         {
             KoreaTown town = KoreaTown.For(Key);
-            foreach (KoreaTown.Block block in town.Build(KoreaSettings(Key))) Kit.Lay(block.Name, block.Mesh, block.Low, block.Cast);
+            KoreaTown.Settings set = KoreaSettings(Key);
+            foreach (KoreaTown.Block block in town.Build(set)) Kit.Lay(block.Name, block.Mesh, block.Low, block.Cast);
+            // (by night, and as it comes and goes, the lanterns nearest the fight throw real light; their strength is the weather's finish's: PlaceWeatherLook.Lamps)
+            if (set.Lit > 0.2) foreach (double[] at in town.Lamps(4)) Lamp((float)at[0], (float)at[1], new Color(1f, 0.66f, 0.34f), 9f, 2.9f);
             // (the frozen Taedong south of the town: a sheet a hand over the ice's level, its shore where the bank comes up through it)
             Kit.Begin("river ice", low: true, cast: false);
             Kit.Flat("river-ice", new Vector3(0f, (float)KoreaGround.IceLevel + 0.08f, -360f), 3000f, 400f, 0f);
