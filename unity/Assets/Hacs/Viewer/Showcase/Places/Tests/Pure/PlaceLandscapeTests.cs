@@ -175,7 +175,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                     Assert.That(PlaceDress.Kept(r.X[s], r.Z[s], plan.HalfX, plan.HalfZ, r.Half + 12), Is.False, "the river's middle at " + r.X[s] + ", " + r.Z[s]);
         }
 
-        [TestCase("meadow", PlaceFamilies.Field)]
+        // (live2: the meadow lays no river (PlaceDress.NoRiver); the field's battles are the Field family's river)
+        [TestCase("field", PlaceFamilies.Field)]
         [TestCase("sengoku", PlaceFamilies.Mist)]
         [TestCase("pyongyangtown", PlaceFamilies.Snow)]
         public void ARiverRunsOnlyDownhillUnderItsBanks(string key, string family)
@@ -322,7 +323,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         public void TheWatersSurfacesFaceUp()
         {
             PlaceLandscape.Plan plan = Make("pearlRiver", PlaceFamilies.Field);
-            foreach (PlaceWater.Mesh mesh in new[] { PlaceWater.Surface(plan.Paddies), PlaceWater.Surface(plan.Ponds[0]), PlaceWater.Surface(Make("meadow", PlaceFamilies.Field).Rivers[0]) })
+            foreach (PlaceWater.Mesh mesh in new[] { PlaceWater.Surface(plan.Paddies), PlaceWater.Surface(plan.Ponds[0]), PlaceWater.Surface(Make("field", PlaceFamilies.Field).Rivers[0]) })
             {
                 Assert.That(mesh.Triangles.Count, Is.GreaterThan(0));
                 for (int t = 0; t < mesh.Triangles.Count; t += 3)

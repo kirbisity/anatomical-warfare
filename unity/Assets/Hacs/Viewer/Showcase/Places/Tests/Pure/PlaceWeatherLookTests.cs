@@ -9,7 +9,9 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         [Test]
         public void EveryPlaceUnderTheHeavyWeatherSharesTheStormBreak()
         {
-            Assert.That(PlaceWeatherLook.For("meadow", "heavy", true), Is.SameAs(PlaceWeatherLook.StormBreak));
+            // (live2: the meadow tunes its sun's turn and ground over the storm's finish: a tuned copy of it, the finish itself unchanged)
+            Assert.That(PlaceWeatherLook.For("meadow", "heavy", true).Name, Is.EqualTo(PlaceWeatherLook.StormBreak.Name));
+            Assert.That(PlaceWeatherLook.For("meadow", "heavy", true).SunTurn, Is.EqualTo(160f));
             Assert.That(PlaceWeatherLook.For("anyOtherPlace", "heavy", false), Is.SameAs(PlaceWeatherLook.StormBreak));
             Assert.That(PlaceWeatherLook.StormBreak.CloudSize, Is.GreaterThan(0f));
         }
