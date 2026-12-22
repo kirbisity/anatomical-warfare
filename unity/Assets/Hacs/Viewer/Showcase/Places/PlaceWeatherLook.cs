@@ -20,6 +20,11 @@ namespace Hacs.Viewer.Showcase.Places
         public float CloudSize, CloudLit, CloudShade = 1f, CloudSoft = 0.1f, CloudDrift;
         /// <summary>(live5) The cloud shadows' grain (ShowcaseGobo: 0 many small patches, 1 fewer larger pools; under 0 the gobo's own default).</summary>
         public float CloudBroad = -1f;
+        /// <summary>
+        /// (final) The fight opens at a sunlit pool's near edge (ShowcaseGobo.ApplyClouds): the sun on the floor and for about three times <see cref="CloudOpen"/> m
+        /// ahead of it (ahead: <see cref="CloudOpenTurn"/> degrees from Unity +z toward +x, the way the opening cameras look), cloud shade behind. 0: wherever the tile falls.
+        /// </summary>
+        public float CloudOpen, CloudOpenTurn;
         public float Shafts = 1f;
         /// <summary>(next19) The place's own lamps (PlaceDressing's: lanterns, fires) times this: a night's warm pools against its blue.</summary>
         public float Lamps = 1f;
@@ -66,11 +71,20 @@ namespace Hacs.Viewer.Showcase.Places
         public int Tone;
         public float Bloom = -1f, BloomThreshold = -1f, BloomScatter = -1f;
         public float Lift, Gamma, Gain, ShadowsCool, HighlightsWarm;
+        /// <summary>
+        /// (final) The shade's colour muted and the sunlit colour kept (URP's saturation-by-luminance curve): saturation falls to 1 - <see cref="ShadeMute"/> at black and is
+        /// whole from the luminance <see cref="ShadeMuteTo"/> up. The owner's storm-break reference has a muted olive land with colour only in the pools of sun. 0: off.
+        /// </summary>
+        public float ShadeMute, ShadeMuteTo = 0.3f;
         public float Ao = -1f, AoRadius;
         /// <summary>(live1) The straw's colour (the ground's dry layer, the dry blades) moved this share toward the grass's (0: the land's own).</summary>
         public float DryGreen;
         /// <summary>(live1) The sun's light and the sky's fill times these in the open air: the lit land against its shade (the storm's break: a bright sun, a dark fill).</summary>
         public float SunGain = 1f, FillGain = 1f;
+        /// <summary>(final) The sky's fill on the figures against the land's (HacsUrpForward's _HacsFigureFillMore): over 1 the men in shade keep their shape.</summary>
+        public float FigureFill = 1f;
+        /// <summary>(final) The low broad leaves' colour (PlacePlants: shrubs, dock, bracken) kept this much (1 whole; under 1 toward an olive grey and darker).</summary>
+        public float LowLeafGain = 1f;
         /// <summary>(live1) The ground's scans' tiles times this (1: the scans' own): the steppe's sand from high up repeated in a grid at 5 m.</summary>
         public float GroundTile = 1f;
         /// <summary>(round 2) The ground's scans' normal maps times this (over PlaceGround.NormalScale): the battle's own ground, which the sim holds flat, catches a low
@@ -156,6 +170,12 @@ namespace Hacs.Viewer.Showcase.Places
         public float BladeDry;
         /// <summary>(live10) The blades' own red and blue scaled (linear, over the ground's warmth): the steppe's straw golden, not lime.</summary>
         public float BladeRed = 1f, BladeBlue = 1f;
+        /// <summary>(final) The share of the ground's warmth (<see cref="GroundRed"/>, <see cref="GroundBlue"/>) laid on the bare earth's layer (1: as on the
+        /// grass): the meadow's yellow-green warmth turned its brown soil orange, rust blotches over the land from high up.</summary>
+        public float SoilWarm = 1f;
+        /// <summary>(final) The meadow flowers' drifts over the land (PlaceFlowerDrifts: one drift field for the blades' petals near and the pale patches of
+        /// flower heads seen from far): heads' clusters a square metre inside a drift (0: none, and the blades' flowers in their own noise as before).</summary>
+        public float Flowers;
 
         /// <summary>
         /// The storm breaking (ENV_WEATHER heavy: a dark deck at 0.72 cover, gloom 0.85): a storm-grey sky, the sun through its gaps in broad moving patches over the land, lit
@@ -172,13 +192,17 @@ namespace Hacs.Viewer.Showcase.Places
             // the sun brighter over a darker fill, the trees' long shadows across the slopes (the shadows' reach was the fault there); the highlights warm and the
             // shade cool in the grade, a soft bloom; the break opened round the sun, the sky toward it bright as the reference's (luma 150 against 147).
             // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
-            Name = "heavy", Exposure = 1f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.2f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
+            Name = "heavy", Exposure = 1.3f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.2f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
             HazeRed = 1f, HazeBlue = 1f, GroundRed = 1.22f, GroundBlue = 0.72f, DryGreen = 0.6f, GroundNormal = 1.8f,
             // (live7, the reference's sunlit pools on the hills between the clouds' shadows: the shadows' edges harder (0.1), a little more of the land under cloud
             // and less sun left there, the sun brighter over a darker fill, so a pool in the sun stands out of the shade round it; the sky as it was)
-            CloudSize = 2400f, CloudLit = 0.4f, CloudShade = 0.12f, CloudSoft = 0.1f, CloudDrift = 6f, CloudBroad = 1f, Shafts = 0.6f,
+            // (final, against the reference's land: mostly dark (ground median luma 60) with a few bright yellow-green pools (p95 133), where ours stood an even
+            // lawn (median 93, p95 127): a third of the land in sun, in smaller pools (a tile 1000 m, the weight back on the finer masses, so the near field
+            // holds two or three pools and not one cloud's edge), the fill lower, a tenth of a stop more for the pools)
+            CloudSize = 1000f, CloudLit = 0.33f, CloudShade = 0.14f, CloudSoft = 0.1f, CloudDrift = 1.5f, CloudBroad = 0.3f, CloudOpen = 45f, CloudOpenTurn = 30f, Shafts = 0.6f,
+            SoilWarm = 0.35f, Flowers = 0.9f,
             ScreenShafts = 0f, Break = 0.95f,
-            SunGain = 4.6f, FillGain = 0.5f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
+            SunGain = 4.6f, FillGain = 0.45f, FigureFill = 1.7f, LowLeafGain = 0.45f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, ShadeMute = 0.45f, ShadeMuteTo = 0.25f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
             // (round 2, judged live against the reference at the fixed pose: the page's sheet under the haze drew a flat grey with darker blobs, and the break round a
             // sun behind the camera was never seen (the meadow's tune turns its day to face the views). The deck its own: near-solid, dark slate, its lumps lit on
             // their sunward sides and their thin edges silver toward the sun, seen through a quarter of the haze; the break narrow (18 degrees), its gaps bright, the
@@ -334,8 +358,11 @@ namespace Hacs.Viewer.Showcase.Places
             // surface, as the lit stones in the reference are. The exposure's key meters the moon (more moon only darkened the frame), so the finish's
             // exposure up 2.2 EV and what rose with it held back: the sky's fill (0.12: the shade stays black), the torches, lamps and paper. Snow 20-35,
             // the garden, the roofs' snow and the town round the walls read at the fixed view and wide1; the sky's glow a quarter (2.5: the player drew it bluer than the editor) above a faint rim)
-            Shafts = 0.25f, Haze = 0.12f, Contrast = 15f, SunGain = 0.95f, FillGain = 0.12f, ShadowsCool = 0.05f, Saturation = -25f, Torches = 2f,
-            Lamps = 2f, Glow = 1.4f, NightZenith = 0x05070f, NightHorizon = 0x1a2236, NightFloor = 1f, NightSky = 2.5f, OwnBalance = true, GlowWarm = 0.8f,
+            // (live12, the lead: wide1's horizon a bright blue band (luma 59, blue 106) where the lantern reference's far hills are dark and only faintly cool.
+            // The night's haze is what lit it, added over the far land in the horizon's blue: a quarter of it (0.03) and the horizon's hue greyer (1c2029):
+            // the far land 30 at saturation 0.53, level with the near snow, no band; the near views unchanged to a unit)
+            Shafts = 0.25f, Haze = 0.03f, Contrast = 15f, SunGain = 0.95f, FillGain = 0.12f, ShadowsCool = 0.05f, Saturation = -25f, Torches = 2f,
+            Lamps = 2f, Glow = 1.4f, NightZenith = 0x05070f, NightHorizon = 0x1c2029, NightFloor = 1f, NightSky = 2.5f, OwnBalance = true, GlowWarm = 0.8f,
             Bloom = 0.8f, BloomThreshold = 0.6f, BloomScatter = 0.75f, HighlightsWarm = 0.3f,
         };
 

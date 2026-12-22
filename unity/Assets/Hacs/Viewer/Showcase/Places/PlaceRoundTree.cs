@@ -30,16 +30,16 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The wrap of the sun round the crown (Forest's _Wrap: the page's facing = n.l x 0.7 + 0.3).</summary>
         public static float Wrap = 1f;
         /// <summary>(live3) The bark's tint's gain over the kind's bark colour, and the leaves' light let through times the look's (the crowns' lit edges toward a low sun).</summary>
-        public static float BarkGain = 4f, Through = 2f;
+        public static float BarkGain = 4f, Through = 1.6f;   // (final: 1.6, was 2: under the storm break's hard sun the crowns glowed lime)
         /// <summary>(live7) The trunk's foot: its flare's widening over the trunk's radius and how tall (m) it runs, the buttress roots and how far out (times the trunk's
         /// radius) they reach; the bark's shade at the ground and the height (m) it is whole by; the bark's age (moss and damp low down).</summary>
         public static float Flare = 1.6f, FlareTall = 0.9f, RootReach = 4f, FootShade = 0.5f, FootRise = 1.6f, BarkAge = 0.8f;
         public static int Roots = 5;
 
         /// <summary>(live4) The leaves' tints times <see cref="LeafGain"/>, their red times <see cref="LeafWarm"/> and blue over it (the crowns' mid green, yellow-green in the sun, as the reference's).</summary>
-        public static float LeafGain = 1.22f, LeafWarm = 1.1f;
+        public static float LeafGain = 1.1f, LeafWarm = 1.1f;   // (final: 1.1, was 1.22: the near crowns brighter than the grass under them)
         /// <summary>(live4) A bush's leaves times this over a crown's; how far apart the two tints each plant picks between are.</summary>
-        public static float BushGain = 1.15f, TintSpread = 0.25f;
+        public static float BushGain = 0.9f, TintSpread = 0.25f;   // (final: 0.9, was 1.15: pale lime balls at the trees' feet)
 
         private static Texture2D _atlas;
         /// <summary>(live4) The cards from the scanned leaves' sprays (PlaceLeafSpray), not the page's drawn atlas.</summary>

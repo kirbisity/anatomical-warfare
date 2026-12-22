@@ -805,7 +805,7 @@ namespace Hacs.Viewer.Showcase
                 _awning?.Destroy(); _awning = null;
                 // (next18: in the open air with no cookie of its own, a weather's broken cloud is the sun's cookie: the clouds' shadows over the land, the shafts through the gaps)
                 Places.PlaceWeatherLook skies = cookie == Places.PlaceGoboKind.None && OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
-                if (skies != null && skies.CloudSize > 0f) _gobo.ApplyClouds(sun, skies.CloudSize, skies.CloudLit, skies.CloudShade, skies.CloudSoft, skies.CloudDrift, l.GoboSeed, skies.CloudBroad);
+                if (skies != null && skies.CloudSize > 0f) _gobo.ApplyClouds(sun, skies.CloudSize, skies.CloudLit, skies.CloudShade, skies.CloudSoft, skies.CloudDrift, l.GoboSeed, skies.CloudBroad, skies.CloudOpen, skies.CloudOpenTurn);
                 else _gobo.Apply(sun, cookie == Places.PlaceGoboKind.Canopy ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero, l.GoboHero);
             }
             _sunIntensity = sun.intensity;
@@ -1615,6 +1615,7 @@ namespace Hacs.Viewer.Showcase
             Vector4 steel = p.Steel;
             if (SteelSmoothKnob >= 0) steel.w = SteelSmoothKnob;
             Shader.SetGlobalVector("_HacsSteel", steel);
+            Shader.SetGlobalFloat("_HacsFigureFillMore", OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook figures ? Mathf.Max(0f, figures.FigureFill) - 1f : 0f);
             Shader.SetGlobalVector("_HacsSteelGround", new Vector4(SteelGroundHue, SteelGroundLight, OpenAir ? SteelGroundShare : 0f, 0));
             Shader.SetGlobalVector("_HacsSteelSky", new Vector4(SteelSkyHue, SteelSkyLight, OpenAir ? SteelSkyShare : 0f, SteelSkyFlat));
             Shader.SetGlobalVector("_HacsGilt", new Vector4(p.Gilt.r, p.Gilt.g, p.Gilt.b, p.Gilt.a));
@@ -1685,6 +1686,7 @@ namespace Hacs.Viewer.Showcase
                 made.Add<LiftGammaGain>(false);
                 made.Add<ShadowsMidtonesHighlights>(false);
                 made.Add<WhiteBalance>(false);
+                made.Add<ColorCurves>(false);
                 _finishVolume.sharedProfile = made;
             }
             VolumeProfile profile = _finishVolume.sharedProfile;
@@ -1711,7 +1713,22 @@ namespace Hacs.Viewer.Showcase
             wb.active = f.OwnBalance;
             wb.temperature.Override(f.Temperature);
             wb.tint.Override(f.Tint);
+            // (final: the shade's colour muted, the sunlit colour kept: saturation by luminance, from 1 - ShadeMute at black to whole at ShadeMuteTo)
+            profile.TryGet(out ColorCurves curves);
+            curves.active = f.ShadeMute > 0f;
+            if (curves.active)
+            {
+                string made = f.ShadeMute + "|" + f.ShadeMuteTo;
+                if (made != _shadeMuteMade)
+                {
+                    _shadeMuteMade = made;
+                    float to = Mathf.Clamp(f.ShadeMuteTo, 0.02f, 0.98f);
+                    var curve = new AnimationCurve(new Keyframe(0f, 0.5f * (1f - Mathf.Clamp01(f.ShadeMute)), 0f, 0f), new Keyframe(to, 0.5f, 0f, 0f), new Keyframe(1f, 0.5f, 0f, 0f));
+                    curves.lumVsSat.Override(new TextureCurve(curve, 0.5f, false, new Vector2(0f, 1f)));
+                }
+            }
         }
+        private string _shadeMuteMade;
 
         // SSAO's intensity (URP keeps its settings internal: set by reflection, as the builder sets the asset's)
         private static System.Reflection.FieldInfo _aoSettings, _aoIntensity;
@@ -1767,7 +1784,8 @@ namespace Hacs.Viewer.Showcase
 
         private void BeginCamera(ScriptableRenderContext context, Camera camera)
         {
-            if (_gobo != null && sun != null) _gobo.Drift(sun, Time.time);
+            // (final: a weather that opens the fight in a pool of sun drifts its clouds by the fight's own clock, so every fight opens the same)
+            if (_gobo != null && sun != null) _gobo.Drift(sun, _gobo.Opened && viewer != null && viewer.Playback != null ? viewer.Playback.Time : Time.time);
             if (viewer != null && camera == viewer.ViewCamera && RenderSettings.fog) FogNow(camera.transform.position.y);
             // (lane 4: a staged place's tall pieces between the lens and the fight draw their shadows only)
             if (_begun && viewer != null && camera == viewer.ViewCamera && (_stage?.Dressing ?? _ringCrowd) != null)

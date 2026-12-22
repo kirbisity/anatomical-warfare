@@ -40,6 +40,8 @@ namespace Hacs.Viewer.Showcase.Places
         public PlaceBlades Blades { get; private set; }
         /// <summary>(next20) The dry ground's pebbles and stones (PlacePebbles: the weather's finish lays them), or null.</summary>
         public PlacePebbles Pebbles { get; private set; }
+        /// <summary>(final) The meadow flowers' drifts (PlaceFlowerDrifts: the weather's finish lays them), or null.</summary>
+        public PlaceFlowerDrifts Flowers { get; private set; }
         /// <summary>The landscape layer's plan (PlaceLandscape: relief, water, trees and rocks, buildings beyond the floor), or null where no piece is on for the place.</summary>
         public PlaceLandscape.Plan Landscape { get; private set; }
         /// <summary>The landscape layer stood (its water's surfaces, its trees and rocks), or null.</summary>
@@ -155,6 +157,11 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.Blades = PlaceBlades.Stand(key, drawn, LandPlaces.Find(key) ?? PlaceGround.DressedLand(key, stage.Family), PlacePlants.PlantedOf(key), stage.Land?.Map,
                     PlaceLookApplier.CapsFor(key), stage.Landscape != null && stage.Landscape.Has(PlaceLandscape.Piece.Water) ? (x, z) => stage.Landscape.Wet(x, z) : (Func<double, double, bool>)null);
             }
+            // (final: the meadow flowers' drifts, the blades' petals near and the Terrain's own details far, where the weather's finish asks for them and the place flowers)
+            PlaceFlowerDrifts.Clear();
+            if (live && drawn != null && !dress.Indoor && !stage.Authored && PlaceLookApplier.WeatherLook(key) is PlaceWeatherLook flowery && flowery.Flowers > 0f
+                && PlacePlants.PlantedOf(key) is Hacs.Viewer.Env.Plants.PlantPlace flowers && flowers.GrassFlowers > 0 && flowers.FlowerColours != null && flowers.FlowerColours.Length > 0)
+                stage.Flowers = PlaceFlowerDrifts.Lay(drawn, flowery.Flowers, PlaceGround.Hex(flowers.FlowerColours[0]), PlaceGround.Hex(flowers.FlowerColours[Math.Min(1, flowers.FlowerColours.Length - 1)]));
             if (live && drawn != null && !dress.Indoor && PlaceLookApplier.WeatherLook(key) is PlaceWeatherLook dry && dry.Pebbles > 0f)
             {
                 // (next20: the steppe's loose gravel and stones over its dun earth, in the land's rock and soil colours warmed as the ground is)
@@ -278,7 +285,7 @@ namespace Hacs.Viewer.Showcase.Places
                 PlaceLookApplier.WeatherLook(Key)?.GroundNormal ?? 1f);
             PlaceGround.Wetten(_layers, PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0, dress.WetDark);
             // (next20: the weather's warmth on the ground, not on the frame: the steppe's dun earth under a pale sky)
-            PlaceGround.Warm(_layers, PlaceLookApplier.GroundTint(Key));
+            PlaceGround.Warm(_layers, PlaceLookApplier.GroundTint(Key), PlaceLookApplier.WeatherLook(Key)?.SoilWarm ?? 1f);
             bool phone = PlaceLookApplier.Tier == PlaceTier.Phone;
             float[,,] nearRoles = PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, Land?.Map, dress.BladeShare);
             PlaceGround.Paint(nearRoles, Near.Size, dress.Bare);
@@ -418,6 +425,8 @@ namespace Hacs.Viewer.Showcase.Places
             Blades = null;
             Pebbles?.Dispose();
             Pebbles = null;
+            Flowers?.Dispose();
+            Flowers = null;
             Dressing?.Dispose();
             Dressing = null;
             Plants?.Dispose();

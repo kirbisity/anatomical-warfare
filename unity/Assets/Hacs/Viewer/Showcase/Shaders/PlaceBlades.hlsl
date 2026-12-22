@@ -37,6 +37,10 @@ float _HacsGobo;
 float _HacsBladeCalm;
 // (live3) x the blades darkened at their roots by this share (their own and their neighbours' shade), y the clumps' hearts darkened by this share
 float4 _HacsBladeShade;
+// (final) the flowers' drifts over the near Terrain (PlaceFlowerDrifts: one field for the blades' petals and the Terrain's flower heads): the picture, and
+// xy its corner (Unity x, z), zw one over its size (0: no picture, the blades' own noise)
+TEXTURE2D(_HacsFlowerDrift); SAMPLER(sampler_HacsFlowerDrift);
+float4 _HacsFlowerDriftSpan;
 float BladeCloud(float3 world)
 {
     float2 uv = mul(_MainLightWorldToLight, float4(world.x, world.y, -world.z, 1.0)).xy * 0.5 + 0.5;
@@ -125,6 +129,14 @@ v2f BladeVert(appdata v)
     // (live4: under a calmed sward (PlaceWeatherLook.BladeCalm) the flowers stand in drifts, as a meadow's do, and a little dimmer: one on every few tips over
     // the whole field read as a white glitter)
     float drift = smoothstep(0.55, 0.72, HacsNoise(xz * 0.045 + float2(0.37, 0.11)).r);
+    if (_HacsFlowerDriftSpan.z > 0.0)
+    {
+        // (the shared drifts: more of the tips in flower inside one, none between them)
+        float2 duv = (blade.at.xz - _HacsFlowerDriftSpan.xy) * _HacsFlowerDriftSpan.zw;
+        drift = SAMPLE_TEXTURE2D_LOD(_HacsFlowerDrift, sampler_HacsFlowerDrift, duv, 0.0).r * step(0.0, min(duv.x, duv.y)) * step(max(duv.x, duv.y), 1.0);
+        flower = step(1.0 - min(1.0, uBlades.z * 2.5), r3) * smoothstep(0.7, 0.9, t) * drift;
+    }
+    else
     flower *= lerp(1.0, drift * 1.6, saturate(_HacsBladeCalm));
     // (live6: a petal's light a little under the leaf's (white and yellow at the sun's full strength went over the bloom's threshold: glowing tufts round the
     // men in the close views), and a trodden blade, laid in the trampled sward, darker in its neighbours' shade and the earth: flat-laid blades lit full by the sun

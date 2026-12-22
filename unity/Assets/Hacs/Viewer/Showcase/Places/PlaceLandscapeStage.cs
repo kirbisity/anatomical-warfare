@@ -394,7 +394,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The small rocks and shrubs stop here (m): a few pixels farther out.</summary>
         public static float SmallTo = 320f;
         /// <summary>The impostors' tint (0..1): their baked crowns read pale and minty beside the meshes, which shade themselves.</summary>
-        public static float ImpostorShade = 0.85f;
+        public static float ImpostorShade = 1f;   // (final: 1, was 0.85. Proven live at the meadow's wide view with ImpostorFrom 5000: the near-black wood beside the lime copse was the cards past 200 m from the floor, darkened, against whole trees brightened; the two brought to one tone)
         /// <summary>(live5) The far woods stood past the planted trees (PlaceScatter.FarWoods), batched in cells <see cref="CellFarthest"/> m across past the scatter's reach.</summary>
         public static bool FarWoods = true;
         public static float CellFarthest = 1600f;

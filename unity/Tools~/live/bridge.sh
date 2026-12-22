@@ -46,11 +46,15 @@ cmd_start() {
   local exe; exe="$(unity_exe)"
   [ -f "$exe" ] || die "no Unity at $exe (set UNITY_EXE; the Unity Hub must be running for the licence)"
   rm -f "$LIVE/bridge.json" "$LIVE/state.json" "$LIVE/exit.txt"
+  # (a new editor: the waiters of the last one give up (cmd_send), their commands cleared so the new editor does not run them)
+  date +%s%N > "$LIVE/epoch"; rm -f "$LIVE/cmd"/*.json
   local winproj winexe winlog
   winproj="$(cygpath -w "$PROJECT")"; winexe="$(cygpath -w "$exe")"; winlog="$(cygpath -w "$LIVE/editor.log")"
   # (started straight from bash and detached: cmd.exe "start" from Git Bash launched nothing.
   #  -batchmode with no -quit: the editor keeps ticking and needs no Hub sign-in token; a windowed editor quit at once with "Access token is unavailable")
-  nohup "$exe" -batchmode -hacsLive -projectPath "$winproj" -mute -job-worker-count 2 -logFile "$winlog" >/dev/null 2>&1 &
+  #  (final: one import worker at most and none kept standing by: each worker is another Unity.exe of 1 GB or more, and a recompile with two standing by
+  #   sat at the memory watchdog's 5 GB line. Command-line only, so the owner's own editor keeps its settings)
+  nohup "$exe" -batchmode -hacsLive -projectPath "$winproj" -mute -job-worker-count 2 -desiredWorkerCount 1 -standbyWorkerCount 0 -logFile "$winlog" >/dev/null 2>&1 &
   disown 2>/dev/null || true
   echo "bridge: starting the editor on $winproj (log $LIVE/editor.log); waiting up to $wait s for the first import"
   local t=0
@@ -97,9 +101,18 @@ cmd_send() {
   local id; id="$(newid)"
   body "$op" "$id" "$json" > "$LIVE/cmd/$id.tmp"
   mv "$LIVE/cmd/$id.tmp" "$LIVE/cmd/$id.json"
-  local res="$LIVE/res/$id.json" t=0
+  local res="$LIVE/res/$id.json" t=0 born
+  born="$(cat "$LIVE/epoch" 2>/dev/null)"
   while [ ! -f "$res" ]; do
     sleep 0.5; t=$((t + 1))
+    # (final: a waiter whose editor died, or was started anew, gives up: a hold's day-long "send play" outlived each editor the memory watchdog killed)
+    if [ $((t % 20)) -eq 0 ]; then
+      if [ "$(cat "$LIVE/epoch" 2>/dev/null)" != "$born" ] || { [ -z "$(unity_pids)" ] && [ "$(beat_age)" -gt 30 ]; }; then
+        rm -f "$LIVE/cmd/$id.json"
+        echo "gone $op $id: the editor it waited on is no longer there" >&2
+        return 4
+      fi
+    fi
     if [ "$t" -ge $((timeout * 2)) ]; then
       rm -f "$LIVE/cmd/$id.json"
       echo "timeout $op $id: no answer in $timeout s (heartbeat $(beat_age) s old; bridge.sh ping)" >&2
