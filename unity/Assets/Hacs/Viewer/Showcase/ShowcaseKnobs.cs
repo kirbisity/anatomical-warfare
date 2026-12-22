@@ -66,6 +66,7 @@ namespace Hacs.Viewer.Showcase
                 else if (f.FieldType == typeof(double)) value = double.Parse(kv[1], CultureInfo.InvariantCulture);
                 else if (f.FieldType == typeof(int)) value = int.Parse(kv[1], CultureInfo.InvariantCulture);
                 else if (f.FieldType == typeof(bool)) value = kv[1] == "1" || kv[1] == "true";
+                else if (f.FieldType == typeof(string)) value = kv[1] == "null" ? null : kv[1];
                 else { Debug.LogWarning("[knob] " + kv[0] + " is a " + f.FieldType.Name); continue; }
                 f.SetValue(owner, value);
                 Debug.Log("[knob] " + kv[0] + " = " + value);

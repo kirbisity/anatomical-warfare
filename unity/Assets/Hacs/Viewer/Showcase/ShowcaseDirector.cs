@@ -884,6 +884,7 @@ namespace Hacs.Viewer.Showcase
                 RenderSettings.fogColor = new Color(fog.r, fog.g, fog.b, 1f).gamma;
             }
             SetSkyFinish(weatherLook != null && OpenAir ? weatherLook : null, kit);
+            SetSkyMap(weatherLook != null && OpenAir ? weatherLook : null, sun, _gobo != null ? _gobo.CloudGround(sun) : Vector2.zero);
             // (round 2: the sun's beams under the break, in the world, where the finish asks for them)
             (_beams ??= new ShowcaseBeams()).Apply(transform, sun, weatherLook != null && OpenAir ? weatherLook.Beams : 0f, weatherLook != null ? weatherLook.BeamCount : 0, Vector3.zero, 7);
             _fogSquared = RenderSettings.fogDensity;
@@ -1316,6 +1317,38 @@ namespace Hacs.Viewer.Showcase
         /// (next20) The weather's finish on the dome (HacsSkyEnv): its colour's red and blue scaled; a night re-hued from its horizon's colour to its zenith's, never under
         /// the floor's light (w of the high colour; the low's w 1: on); the break in the cloud round the sun (x its cos, 0 none). Null: the dome as the table draws it.
         /// </summary>
+        private static readonly int SkyMapId = Shader.PropertyToID("uHacsSkyMap"), SkyMapTexelId = Shader.PropertyToID("uHacsSkyMap_TexelSize"),
+            SkyMapAId = Shader.PropertyToID("uHacsSkyMapA"), SkyMapDId = Shader.PropertyToID("uHacsSkyMapD"), SkyMapBId = Shader.PropertyToID("uHacsSkyMapB"), SkyMapCId = Shader.PropertyToID("uHacsSkyMapC");
+        private static Texture _skyMap;
+        private static string _skyMapOf;
+
+        /// <summary>
+        /// (live6) The finish's photographed sky on the dome (PlaceWeatherLook.SkyMapPath; none: the deck alone): loaded by its project path (the editor's assets, the
+        /// player's tables), turned so its sun is the day's sun <paramref name="sun"/> round the up axis and its sun's height warped to the day's, drifting with the
+        /// clouds' shadows (<paramref name="drift"/>, m/s over the ground).
+        /// </summary>
+        private static void SetSkyMap(Places.PlaceWeatherLook finish, Light sun, Vector2 drift)
+        {
+            Texture map = null;
+            if (finish != null && !string.IsNullOrEmpty(finish.SkyMapPath) && finish.SkyMapShare > 0f && sun != null && ShowcaseForest.Load != null)
+            {
+                if (_skyMapOf != finish.SkyMapPath) { _skyMap = ShowcaseForest.Load(finish.SkyMapPath, typeof(Texture)) as Texture; _skyMapOf = finish.SkyMapPath; }
+                map = _skyMap;
+            }
+            if (map == null) { Shader.SetGlobalVector(SkyMapAId, Vector4.zero); return; }
+            Vector3 toSun = -sun.transform.forward;
+            float azimuth = Mathf.Atan2(toSun.x, toSun.z) / (2f * Mathf.PI);
+            float height = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(toSun.y, -1f, 1f)) * Mathf.Rad2Deg, 2f, 85f);
+            float warp = Mathf.Log(Mathf.Clamp(finish.SkyMapSunEl, 1f, 89f) / 90f) / Mathf.Log(height / 90f);
+            Shader.SetGlobalTexture(SkyMapId, map);
+            Shader.SetGlobalVector(SkyMapTexelId, new Vector4(1f / map.width, 1f / map.height, map.width, map.height));
+            Shader.SetGlobalVector(SkyMapAId, new Vector4(finish.SkyMapShare, Mathf.Repeat(finish.SkyMapSunU - finish.SkyMapMirror * azimuth, 1f), finish.SkyMapGain, warp));
+            Shader.SetGlobalVector(SkyMapBId, new Vector4(finish.SkyMapContrast, finish.SkyMapPivot, finish.SkyMapSaturation, finish.SkyMapMost));
+            Shader.SetGlobalVector(SkyMapCId, new Vector4(finish.SkyMapMirror, finish.SkyMapGlow, finish.SkyMapHaze, finish.SkyMapHazeRise));
+            // (the clouds overhead drifting with their shadows on the land (ShowcaseGobo.CloudGround), a layer SkyMapHeight m up, over a cycle of SkyMapCycle s)
+            Shader.SetGlobalVector(SkyMapDId, new Vector4(drift.x, drift.y, finish.SkyMapHeight, finish.SkyMapCycle));
+        }
+
         private static void SetSkyFinish(Places.PlaceWeatherLook finish, Places.PlaceWeatherLook kit = null)
         {
             Shader.SetGlobalVector(SkyTintId, finish != null ? new Vector4(finish.SkyRed, 1f, finish.SkyBlue, 1f) : Vector4.one);

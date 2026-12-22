@@ -98,6 +98,50 @@ Shader "Hacs/SkyEnv"
             float4 uHacsSkyDeck;    // (round 2) x the storm deck's cover (0: the page's sheet); y its shade; z the break's light; w the torn edges' light
             float4 uHacsDeckCells;  // (live5) x the deck's billows (0: round 4's streaks); y their cells' size (times the deck's scale); z the sun's march through them; w their drift
 
+            // (live6, PlaceWeatherLook.SkyMap: a photographed sky over the deck, an equirectangular HDR picture: the procedural deck read as marbled smoke, not cloud)
+            sampler2D uHacsSkyMap;
+            float4 uHacsSkyMap_TexelSize;
+            float4 uHacsSkyMapA;    // x its share (0: none); y its turn (a share of a turn added to u: its sun put at ours); z its gain; w the elevation's warp (a power: its sun's height put at ours)
+            float4 uHacsSkyMapB;    // x its contrast (a power on its light about y, the pivot); z its saturation; w its brightest (the sun is the Light's: the probe's ambient takes the sky)
+            float4 uHacsSkyMapD;    // xy the clouds' drift over the ground (m/s, world x, z: the cookie's); z the layer's height (m); w the cross-fade's cycle (s)
+            float4 uHacsSkyMapC;    // x its u's sign (1 or -1: the picture's east); y the break's glow added round the sun; z the haze's share over it high up; w the height (sine) by which that share is reached from the horizon's whole haze
+
+            // (live6) The photographed sky the way w (world) looks, from above the horizon: its elevation warped so its sun's height is ours, its azimuth turned so its
+            // sun is ours, graded (gain, contrast about the pivot, saturation). lod: the picture's level for the pixel's angle.
+            float3 SkyMapTake(float3 w, float lod);
+            // (live6) The picture drifting with the clouds' shadows: the way w met on a layer uHacsSkyMapD.z up, moved back along the drift, two takes half a cycle
+            // apart cross-faded (each at most half a cycle's drift off its home) so the clouds go on drifting and the break stays round the sun.
+            float3 SkyMapAt(float3 w, float lod)
+            {
+                float2 v = uHacsSkyMapD.xy;
+                if (dot(v, v) < 1e-6 || uHacsSkyMapD.w <= 0.0) return SkyMapTake(w, lod);
+                float cycle = uHacsSkyMapD.w, height = max(uHacsSkyMapD.z, 1.0);
+                float a = frac(_Time.y / cycle), b = frac(a + 0.5);
+                float h = max(w.y, 0.02);
+                float2 p = w.xz / h * height;
+                float2 pa = p - v * (a - 0.5) * cycle, pb = p - v * (b - 0.5) * cycle;
+                // (each take alone for most of its time, the two crossed over a tenth of the cycle: a long even blend of two takes apart read as a double exposure)
+                float wa = smoothstep(0.4, 0.6, 1.0 - abs(2.0 * a - 1.0));
+                float3 ca = SkyMapTake(normalize(float3(pa.x, height, pa.y)), lod);
+                float3 cb = SkyMapTake(normalize(float3(pb.x, height, pb.y)), lod);
+                return lerp(cb, ca, wa);
+            }
+
+            float3 SkyMapTake(float3 w, float lod)
+            {
+                float az = atan2(w.x, w.z) * (1.0 / 6.2831853);
+                float el = asin(saturate(w.y)) * (2.0 / 3.14159265);
+                float src = pow(max(el, 1e-4), uHacsSkyMapA.w);
+                float2 uv = float2(frac(az * uHacsSkyMapC.x + uHacsSkyMapA.y), 0.5 + 0.5 * src);
+                float3 c = max(tex2Dlod(uHacsSkyMap, float4(uv, 0.0, lod)).rgb, 0.0) * uHacsSkyMapA.z;
+                float l = max(dot(c, float3(0.2126, 0.7152, 0.0722)), 1e-5);
+                float pivot = max(uHacsSkyMapB.y, 1e-4);
+                float lc = pivot * pow(l / pivot, uHacsSkyMapB.x);
+                lc = lc / (1.0 + lc / max(uHacsSkyMapB.w, 0.01));
+                c *= lc / l;
+                return lerp(lc.xxx, c, uHacsSkyMapB.z);
+            }
+
             #define BREAK_CLOUD 1.0
             // (live5) A hash of a cell: two numbers in 0..1 (Dave Hoskins's, no sine: stable far from the origin).
             float2 DeckHash(float2 p)
@@ -160,6 +204,9 @@ Shader "Hacs/SkyEnv"
                 float3 sunTint = uEnvSunColour / max(max(uEnvSunColour.r, uEnvSunColour.g), max(uEnvSunColour.b, 0.05));
                 float sunPower = clamp(max(uEnvSunColour.r, uEnvSunColour.g), 0.0, 1.2);
                 float above = step(0.0, dir.y) * step(1e-6, dir.y);
+                // (live6: the photographed sky's level for this pixel's angle, out of any branch: one texel of the picture is a turn over its width)
+                float3 wdir = normalize(i.dir);
+                float mapLod = max(0.0, log2(max(length(ddx(wdir)), length(ddy(wdir))) * uHacsSkyMap_TexelSize.z / 6.2831853));
 
                 // The clouds have depth: the sheet is met at its base and again at levels above it, where a cloud is narrower and in the sun.
                 float density = 0.0;
@@ -288,9 +335,20 @@ Shader "Hacs/SkyEnv"
                     cloud += sunTint * sunPower * rim * density * 1.6;
                     density *= 1.0 - open;
                 }
+                // (live6: the photographed sky over the deck, where the finish gives one: its clouds the cloud, the haze and the horizon still ours)
+                if (uHacsSkyMapA.x > 0.0 && dir.y > 0.0)
+                {
+                    float3 m = SkyMapAt(normalize(i.dir), mapLod);
+                    float3 silverM = lerp(sunTint, float3(1.0, 1.0, 1.0), 0.6);
+                    m += silverM * sunPower * uHacsSkyMapC.y * pow(saturate(toSun), 12.0);
+                    cloud = lerp(cloud, m, uHacsSkyMapA.x);
+                    density = lerp(density, 1.0, uHacsSkyMapA.x);
+                    deckVeil = max(deckVeil, uHacsSkyMapA.x);
+                }
                 float lining = pow(max(toSun, 0.0), 24.0) * (1.0 - density * 0.7);
                 cloud += sunTint * sunPower * lining * 0.9;
-                density *= HacsSmooth(0.0, HACS_CLOUD_HORIZON_FADE, up) * above;
+                // (live6: the photographed sky reaches down to the horizon, its own haze there: the page's sheet's fade had left a band of bare dome over the land)
+                density *= lerp(HacsSmooth(0.0, HACS_CLOUD_HORIZON_FADE, up), HacsSmooth(0.0, 0.01, up), saturate(uHacsSkyMapA.x)) * above;
 
                 // The sun: its disc and the glare round it, behind the cloud.
                 float disc = HacsSmooth(cos(HACS_DISC_RADIUS * 1.25), cos(HACS_DISC_RADIUS), toSun);
@@ -317,6 +375,8 @@ Shader "Hacs/SkyEnv"
                 }
                 // (round 2: the storm's deck seen through less of the haze, uHacsDeckForm.w its share: the haze looked up through had washed the deck to a cream veil)
                 float seen = uHacsSkyDeck.x > 0.0 ? lerp(1.0, uHacsDeckForm.w, max(density, deckVeil * 0.85)) : 1.0;
+                // (live6: over the photographed sky the haze whole at the horizon, where it meets the land's, and thin above: the deck's quarter blurred the picture's clouds to a smear)
+                if (uHacsSkyMapA.x > 0.0) seen = lerp(seen, lerp(1.0, uHacsSkyMapC.z, HacsSmooth(0.0, max(uHacsSkyMapC.w, 1e-3), dir.y)), uHacsSkyMapA.x);
                 colour = lerp(NightHue(envAirlightIn(dir, max(share, 0.0)), dir), colour, dir.y > 0.0 ? exp(-column * seen) : 0.0);
 
                 // A grain of half a display step: the table is 8 bits and a clear sky would band without it.

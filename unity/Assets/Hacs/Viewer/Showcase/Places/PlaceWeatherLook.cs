@@ -118,6 +118,24 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(live5) The sward's colour taken this share toward its own grey (<see cref="BladeGrey"/>: a lawn's saturation down to a meadow's), and varied over
         /// a few metres to tens (<see cref="BladeVary"/>: darker, cooler patches and lighter, warmer ones), where it stood one even green near the camera.</summary>
         public float BladeGrey, BladeVary;
+        /// <summary>(live6) A short lawn of blades between the near map's swards (PlaceBlades: <see cref="BladeLawn"/> of the slots, <see cref="BladeLawnHeight"/> of the sward's
+        /// height; 0: bare between them, a flat texture to the camera's feet), none on the paths, the floors and the water.</summary>
+        public float BladeLawn, BladeLawnHeight = 0.4f;
+        /// <summary>
+        /// (live6) A photographed sky over the deck (HacsSkyEnv; null: the deck alone): an equirectangular HDR picture under Assets/ThirdParty (<see cref="SkyMapPath"/>),
+        /// <see cref="SkyMapShare"/> of the dome's cloud, turned so its sun (<see cref="SkyMapSunU"/> across the picture, <see cref="SkyMapSunEl"/> degrees up) stands
+        /// at the day's sun (its elevation warped to match), times <see cref="SkyMapGain"/>, its light a power <see cref="SkyMapContrast"/> about
+        /// <see cref="SkyMapPivot"/> (its light eased under <see cref="SkyMapMost"/>: the sun is the Light's, and the probe's ambient takes the dome), its saturation <see cref="SkyMapSaturation"/>, the sun's glow <see cref="SkyMapGlow"/> added round the break. The haze, the
+        /// horizon and the dome's grade stay the shader's own; the probe takes the dome, so the ambient and the reflections are the picture's.
+        /// </summary>
+        public string SkyMapPath;
+        public float SkyMapShare = 1f, SkyMapGain = 1f, SkyMapContrast = 1f, SkyMapPivot = 0.5f, SkyMapSaturation = 1f, SkyMapGlow, SkyMapSunU = 0.5f, SkyMapSunEl = 22f, SkyMapMirror = 1f, SkyMapMost = 4f;
+        /// <summary>(live6) The haze looked up through over the photographed sky: whole at the horizon (it meets the land's), <see cref="SkyMapHaze"/> of it above <see cref="SkyMapHazeRise"/> (the sine of the height).</summary>
+        public float SkyMapHaze = 0.1f, SkyMapHazeRise = 0.15f;
+        /// <summary>(live6) The photographed clouds drift with their shadows on the land (ShowcaseGobo.CloudGround) as a layer <see cref="SkyMapHeight"/> m up; a picture
+        /// cannot drift for ever, so two takes of it a half cycle apart cross-fade over <see cref="SkyMapCycle"/> s, each moved at most half a cycle's drift off its home
+        /// (the break stays round the sun).</summary>
+        public float SkyMapHeight = 1500f, SkyMapCycle = 120f;
 
         /// <summary>
         /// The storm breaking (ENV_WEATHER heavy: a dark deck at 0.72 cover, gloom 0.85): a storm-grey sky, the sun through its gaps in broad moving patches over the land, lit
@@ -135,7 +153,7 @@ namespace Hacs.Viewer.Showcase.Places
             // shade cool in the grade, a soft bloom; the break opened round the sun, the sky toward it bright as the reference's (luma 150 against 147).
             // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
             Name = "heavy", Exposure = 0.75f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.24f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
-            HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.22f, GroundBlue = 0.72f, DryGreen = 0.6f, GroundNormal = 1.8f,
+            HazeRed = 1f, HazeBlue = 1f, GroundRed = 1.22f, GroundBlue = 0.72f, DryGreen = 0.6f, GroundNormal = 1.8f,
             CloudSize = 2400f, CloudLit = 0.42f, CloudShade = 0.12f, CloudSoft = 0.15f, CloudDrift = 6f, CloudBroad = 1f, Shafts = 0.6f,
             ScreenShafts = 0f, Break = 0.95f,
             SunGain = 3.4f, FillGain = 0.5f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
@@ -163,10 +181,17 @@ namespace Hacs.Viewer.Showcase.Places
             // exposure more and the dome held back: sunlit pools against dark shade, as the reference's; the beams wider and softer, a few more visible; the land's
             // haze about half (the reference's middle distance is clear and green, only its far ridges hazed), the far hills' relief and the far woods now read;
             // the sward greyer and varied in patches. wide1 sky / middle / ground 113-127 / 76-95 / 48-75 against the reference's 121-128 / 85-93 / 43-81)
-            Beams = 0.12f, BeamCount = 20,
-            Aerial = 0.8f, AerialLight = 0.6f, AerialSky = 1f, AerialSkyRise = 5f,
-            BladeCalm = 0.9f, BladeRoot = 0.5f, BladeClump = 0.35f, BladeGrey = 0.5f, BladeVary = 0.6f, DeckSoft = 2f, DeckVolume = 1f, DeckBillow = 1f, DeckCells = 6f, DeckMarch = 2.5f, Ao = 1.2f, AoRadius = 0.8f,
+            // (live6, the owner: "the light looks artificial and deliberate". The procedural deck read as marbled smoke: a photographed sky over it (SkyMap: ambientCG's
+            // DaySkyHDRI021B, a stratocumulus deck with the sun through a thin patch at 32 degrees, CC0), its sun turned onto ours and its height warped to our 22, its
+            // light a power 1.8 about 1 (a dark deck, a bright break) eased under 3; the haze whole at the horizon and a tenth above. Its rival, DaySkyHDRI060B (a blue
+            // break in a white deck), read as fair weather. The haze's blue and red back to 1 and the land's airlight 0.8: away from the sun (wide2) the horizon stood a
+            // navy band, the page's a grey mist. The beams half: under a real sky the fans read as an effect. wide1 sky 139 / 124 / 124 against the reference's 113-128)
+            Beams = 0.06f, BeamCount = 20,
+            Aerial = 0.8f, AerialLight = 0.8f, AerialSky = 1f, AerialSkyRise = 5f,
+            BladeCalm = 0.9f, BladeRoot = 0.5f, BladeClump = 0.35f, BladeGrey = 0.5f, BladeVary = 0.6f, BladeLawn = 1f, BladeLawnHeight = 0.35f, DeckSoft = 2f, DeckVolume = 1f, DeckBillow = 1f, DeckCells = 6f, DeckMarch = 2.5f, Ao = 1.2f, AoRadius = 0.8f,
             DeckCover = 1f, DeckShade = 0.25f, BreakLight = 1f, DeckRims = 1f, DeckScale = 0.15f, DeckWarp = 0.3f, DeckRelief = 3f, DeckHaze = 0.25f, DeckGap = 0.6f,
+            SkyMapPath = "Assets/ThirdParty/AmbientCG/DaySkyHDRI021B/DaySkyHDRI021B_4K_HDR.exr", SkyMapSunU = 0.503f, SkyMapSunEl = 32f, SkyMapShare = 1f,
+            SkyMapGain = 1f, SkyMapContrast = 1.8f, SkyMapPivot = 1f, SkyMapMost = 3f, SkyMapSaturation = 0.85f, SkyMapHaze = 0.1f, SkyMapHazeRise = 0.25f,
         };
 
         /// <summary>
@@ -178,7 +203,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static PlaceWeatherLook Kit = new PlaceWeatherLook
         {
             Name = "kit", Aerial = 1f, AerialLight = 0.8f,   // (no wash on the dome: a clear day's blue went lavender)
-            BladeCalm = 0.6f, BladeRoot = 0.45f, BladeClump = 0.3f, BladeGrey = 0.35f, BladeVary = 0.5f, Ao = 1.1f, AoRadius = 0.8f,
+            BladeCalm = 0.6f, BladeRoot = 0.45f, BladeClump = 0.3f, BladeGrey = 0.35f, BladeVary = 0.5f, Ao = 1.1f, AoRadius = 0.8f, BladeLawn = 1f, BladeLawnHeight = 0.35f,
         };
         public static bool KitOn = true;
 
@@ -202,6 +227,9 @@ namespace Hacs.Viewer.Showcase.Places
         public static PlaceWeatherLook Own = new PlaceWeatherLook
         {
             Name = "own", Exposure = 0f, Contrast = 10f, Saturation = -35f, Red = 1.05f, Blue = 1f, Dome = 0.45f, Haze = 1.2f, HazeLight = 0.8f, Meter = 0f,
+            // (live6, judged at Agincourt's fixed and wide views: the ground kit's air (WithKitGround) in place of Unity's fog, which stood a beige wall on the far land
+            // under the grey overcast; at the kit's 1 the far woods stood dark against the sky, at 3.5 the near field went into a fog; an overcast's air thicker)
+            Aerial = 2f, AerialLight = 0.8f,
         };
 
         /// <summary>
@@ -322,9 +350,30 @@ namespace Hacs.Viewer.Showcase.Places
                 : place != null && Picks.TryGetValue(place, out string pick) && Named.TryGetValue(pick, out PlaceWeatherLook picked) ? picked
                 : ownWeather ? Own : null;
             if (look == null) return look;
+            if (KitOn && (look == Own || look == Steppe)) look = WithKitGround(look, look == Own);
             if (weatherName != null && WeatherTunes.TryGetValue(weatherName, out Tune weather)) look = Tuned(look, weather);
             if (place != null && Tunes.TryGetValue(place, out Tune tune)) look = Tuned(look, tune);
             return look;
+        }
+
+        /// <summary>
+        /// (live6) The ground kit's gains (<see cref="Kit"/>: the aerial perspective, the sward shaded in itself and calmed, the ambient occlusion) laid on a finish that
+        /// has none of its own: Agincourt's and the other own weathers' (<see cref="Own"/>) and the steppe's, which kept Unity's one-colour fog and the even sward when
+        /// the kit reached only the places with no finish. <paramref name="green"/>: a green ground's too (its air, its grey and its short lawn); the steppe keeps its
+        /// own dust haze (under the kit's air its far mountains stood a sharp mauve band where the references' melt into a milky horizon), its dun colour, no lawn.
+        /// </summary>
+        public static PlaceWeatherLook WithKitGround(PlaceWeatherLook look, bool green)
+        {
+            PlaceWeatherLook kit = (PlaceWeatherLook)look.MemberwiseClone();
+            if (green && kit.Aerial <= 0f) { kit.Aerial = Kit.Aerial; kit.AerialLight = Kit.AerialLight; }
+            if (kit.BladeCalm <= 0f) kit.BladeCalm = Kit.BladeCalm;
+            if (kit.BladeRoot <= 0f) kit.BladeRoot = Kit.BladeRoot;
+            if (kit.BladeClump <= 0f) kit.BladeClump = Kit.BladeClump;
+            if (kit.BladeVary <= 0f) kit.BladeVary = Kit.BladeVary;
+            if (kit.Ao < 0f) { kit.Ao = Kit.Ao; kit.AoRadius = Kit.AoRadius; }
+            if (green && kit.BladeGrey <= 0f) kit.BladeGrey = Kit.BladeGrey;
+            if (green && kit.BladeLawn <= 0f) { kit.BladeLawn = Kit.BladeLawn; kit.BladeLawnHeight = Kit.BladeLawnHeight; }
+            return kit;
         }
 
         private static PlaceWeatherLook Tuned(PlaceWeatherLook look, Tune tune)

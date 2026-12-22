@@ -62,12 +62,30 @@ namespace Hacs.Viewer.Showcase
             Drift(sun, Time.time);
         }
 
+        /// <summary>The cloud cookie's drift in its plane, light space (m/s a unit of CloudDrift).</summary>
+        public static readonly Vector2 DriftWay = new Vector2(0.8f, 0.6f);
+
+        /// <summary>
+        /// (live6) The clouds' shadows' velocity over level ground (Unity's world x, z; m/s): the cookie moves along <see cref="DriftWay"/> in the light's plane (URP's
+        /// uv = (light-space position - offset) / size, so a growing offset carries the pattern with it), carried down the sun's rays onto the ground. Zero with no cloud
+        /// cookie. The photographed sky drifts at the same (HacsSkyEnv), so the shadows and the clouds overhead go one way together.
+        /// </summary>
+        public Vector2 CloudGround(Light sun)
+        {
+            if (sun == null || _cloudSize <= 0f || _made == null || !_made.StartsWith("clouds|")) return Vector2.zero;
+            Vector3 d = sun.transform.TransformDirection(new Vector3(DriftWay.x, DriftWay.y, 0f)) * _cloudDrift;
+            Vector3 rays = sun.transform.forward;
+            if (Mathf.Abs(rays.y) < 0.05f) return Vector2.zero;
+            Vector3 g = d - d.y / rays.y * rays;
+            return new Vector2(g.x, g.z);
+        }
+
         /// <summary>(next18) The clouds moved on with the wind to <paramref name="time"/> s (a cloud cookie only).</summary>
         public void Drift(Light sun, float time)
         {
             if (sun == null || _cloudSize <= 0f || !_made.StartsWith("clouds|")) return;
             float along = Mathf.Repeat(time * _cloudDrift, 2f * _cloudSize);
-            sun.GetUniversalAdditionalLightData().lightCookieOffset = _cloudMiddle + new Vector2(along * 0.8f, along * 0.6f);
+            sun.GetUniversalAdditionalLightData().lightCookieOffset = _cloudMiddle + along * DriftWay;
         }
 
         private void MakeClouds(float lit, float shade, float soft, int seed, float broad)

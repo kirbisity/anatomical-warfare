@@ -19,9 +19,28 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         [Test]
         public void AnOwnWeatherWithoutAFinishGetsTheOwnOneAndABroughtOneNone()
         {
-            Assert.That(PlaceWeatherLook.For("agincourt", "overcast", true), Is.SameAs(PlaceWeatherLook.Own));
+            // (live6: the own finish with the ground kit laid on it: its grade the own one's)
+            PlaceWeatherLook agincourt = PlaceWeatherLook.For("agincourt", "overcast", true);
+            Assert.That(agincourt.Name, Is.EqualTo(PlaceWeatherLook.Own.Name));
+            Assert.That(agincourt.Saturation, Is.EqualTo(PlaceWeatherLook.Own.Saturation));
             Assert.That(PlaceWeatherLook.For("pearlRiver", "overcast", false), Is.Null);
             Assert.That(PlaceWeatherLook.Own.CloudSize, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void TheGroundKitIsLaidOnTheOwnAndSteppeFinishesAndLeavesThemAlone()
+        {
+            PlaceWeatherLook own = PlaceWeatherLook.WithKitGround(PlaceWeatherLook.Own, true);
+            Assert.That(own.Aerial, Is.EqualTo(PlaceWeatherLook.Own.Aerial));
+            Assert.That(own.Ao, Is.EqualTo(PlaceWeatherLook.Kit.Ao));
+            Assert.That(own.BladeLawn, Is.EqualTo(PlaceWeatherLook.Kit.BladeLawn));
+            Assert.That(PlaceWeatherLook.Own.BladeCalm, Is.EqualTo(0f));
+            PlaceWeatherLook steppe = PlaceWeatherLook.WithKitGround(PlaceWeatherLook.Steppe, false);
+            Assert.That(steppe.BladeCalm, Is.EqualTo(PlaceWeatherLook.Kit.BladeCalm));
+            Assert.That(steppe.Aerial, Is.EqualTo(PlaceWeatherLook.Steppe.Aerial));
+            Assert.That(steppe.BladeLawn, Is.EqualTo(0f));
+            Assert.That(steppe.BladeGrey, Is.EqualTo(0f));
+            Assert.That(steppe.Tussocks, Is.EqualTo(PlaceWeatherLook.Steppe.Tussocks));
         }
 
         [Test]
