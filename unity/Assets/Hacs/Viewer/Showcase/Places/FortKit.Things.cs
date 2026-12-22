@@ -361,6 +361,22 @@ namespace Hacs.Viewer.Showcase.Places
         public static void ShoreRock(TownMesh m, double x, double y, double z, double size, double sea, string surface, int detail, int seed)
         {
             double flat = 0.24 + 0.34 * TownMesh.Hash(seed, 1, 97), turn = 360 * TownMesh.Hash(seed, 2, 97);
+            if (size > 1.1 && surface == "shorerock")
+            {
+                // (limestone breaks in its beds: two or three slabs one on another, each a little askew, dipping the same way)
+                double under = y - size * 0.3, dip = 0.12 * (TownMesh.Hash(seed, 4, 97) - 0.3);
+                for (int k = 0; k < 3; k++)
+                {
+                    if (k == 2 && TownMesh.Hash(seed, 5, 97) < 0.45) break;
+                    var f = new TownFrame(new P3(x + 0.25 * size * (TownMesh.Hash(seed, k, 98) - 0.5), under, z + 0.25 * size * (TownMesh.Hash(seed, k, 99) - 0.5)), turn + 26 * (TownMesh.Hash(seed, k, 100) - 0.5));
+                    double w = size * (1.05 - 0.22 * k), d = w * (0.55 + 0.3 * TownMesh.Hash(seed, k, 101)), h = size * (0.26 + 0.12 * TownMesh.Hash(seed, k, 102));
+                    m.Beam(surface, f, -w, w * 0.2, -0.2, 0, h - dip * w, h, -d, d, 0.6);
+                    m.Beam(surface, f, w * 0.2, w, 0, 0, h, h + dip * w - 0.1 * size, -d * 0.8, d * 0.9, 0.6);
+                    under += h * 0.92;
+                }
+                if (y - size * 0.3 < sea + 0.4) m.Lump("weedrock", new P3(x, sea - 0.1, z), new P3(size * 1.08, 0.42, size * 0.8), turn, 0.12, 4, seed + 1, 0.9, detail >= 2 ? 9 : 6, 2);
+                return;
+            }
             int around = detail >= 2 ? 9 : 6, up = detail >= 2 ? 4 : 3;
             m.Lump(surface, new P3(x, y, z), new P3(size, size * flat, size * (0.6 + 0.35 * TownMesh.Hash(seed, 3, 97))), turn, 0.18, 9, seed, 0.9, around, up);
             // (the weed's dark skirt)

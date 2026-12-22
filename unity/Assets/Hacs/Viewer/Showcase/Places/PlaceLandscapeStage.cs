@@ -192,14 +192,22 @@ namespace Hacs.Viewer.Showcase.Places
         private Material WaterOf(WaterLook look)
         {
             if (_waters.TryGetValue(look, out Material made)) return made;
+            Material m = MakeWater(look);
+            if (m == null) return null;
+            _owned.Add(m);
+            return _waters[look] = m;
+        }
+
+        /// <summary>A material of the landscape's water shader in <paramref name="look"/>, the caller's to destroy (12-22: the coasts' sea too: PlaceSea); null without the shader.</summary>
+        public static Material MakeWater(WaterLook look)
+        {
             Shader shader = Shader.Find("Hacs/Showcase/Water");
             if (shader == null) return null;
             var m = new Material(shader) { name = "Place landscape water", hideFlags = HideFlags.DontSave };
             m.SetColor("_Shallow", look.Shallow.gamma); m.SetColor("_Deep", look.Deep.gamma);
             m.SetFloat("_DeepAt", look.DeepAt); m.SetFloat("_Clear", look.Clear); m.SetFloat("_Shore", look.Shore); m.SetFloat("_MinAlpha", look.MinAlpha);
             m.SetFloat("_Ripple", look.Ripple); m.SetFloat("_RippleScale", look.RippleScale); m.SetFloat("_Rough", look.Rough); m.SetFloat("_SkyGain", look.SkyGain); m.SetFloat("_Reflect", look.Reflect);
-            _owned.Add(m);
-            return _waters[look] = m;
+            return m;
         }
 
         // (one water surface: the pure mesh as a Unity one, on the landscape's water shader (else the kit's surface: URP Lit, smooth, the sky's reflection))

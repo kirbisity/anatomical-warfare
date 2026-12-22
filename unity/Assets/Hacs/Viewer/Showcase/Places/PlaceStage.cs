@@ -110,6 +110,9 @@ namespace Hacs.Viewer.Showcase.Places
             // (12-22: the canal town: level paving and its canal, as its plan has them)
             CanalTown canal = CanalTown.For(key);
             if (canal != null) ground = canal.GroundAt;
+            // (12-22: the coasts: level where the fight is, falling to their sea: CoastGround)
+            CoastPlace coast = CoastPlace.For(key, PlaceLookApplier.Level);
+            if (coast != null) ground = coast.GroundAt;
             stage.Family = PlaceLookApplier.Resolve(key).Family;
             // (the landscape layer, by the place's switches (PlaceLandscape.On, -hacsLandscape): planned on the ground as given, so its relief is 0 over the floor and the
             // margin the sim reads; never indoors)
@@ -119,7 +122,8 @@ namespace Hacs.Viewer.Showcase.Places
                 // (next17: the landscape is the place's planned family's (PLAN-PLACES: the snow towns', the coasts', the towns'), not its look's stand-in: Edo's and
                 // Pyongyang's snow, drawn by the Field's look until the Snow family is built, stood the field's broadleaf woods, black on the snow)
                 string planned = PlaceLookApplier.Resolve(key).Planned;
-                stage.Landscape = PlaceLandscape.Make(key, string.IsNullOrEmpty(planned) ? stage.Family : planned, halfX, halfZ, ground, null, stage.Land != null || korea != null || canal != null);
+                stage.Landscape = PlaceLandscape.Make(key, string.IsNullOrEmpty(planned) ? stage.Family : planned, halfX, halfZ, ground, null, stage.Land != null || korea != null || canal != null || coast != null);
+                if (coast != null) stage.Landscape.Held = coast.Held;
                 if (canal != null) stage.Landscape.Held = (x, z) => CanalTown.Held(x, z);
                 // (12-22: the woods and the hedges a battle card's walls stand for, in the landscape's own trees)
                 stage.Landscape.Planted.AddRange(PlaceWorks.Woods(PlaceLookApplier.Level));
@@ -178,6 +182,7 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.Dressing = new PlaceDressing(key, halfX, halfZ, (x, z) => (float)laid(x, z), stage.Landscape);
                 stage.Dressing.Stand(parent);
             }
+            if (live && drawn != null && coast != null && PlaceDress.Enabled) stage.Sea = PlaceSea.Stand(coast, parent);
             // (12-22: and what the open battle card stands on its floor: stakes, a palisade, a breach, a stream)
             if (live && drawn != null)
                 stage.Works = PlaceWorksStand.Stand(PlaceLookApplier.Level, key, halfX, halfZ,
@@ -255,7 +260,7 @@ namespace Hacs.Viewer.Showcase.Places
             Func<double, double, double> shaped = Landscape != null ? Landscape.Shaped : ground;
             // (Pyongyang's near ground is the town's to its edges: no family hills on it, and no erosion wearing down the wall's bank and the terraces' hill)
             PlaceRelief.Recipe near = recipe;
-            if (KoreaTown.Has(Key) || CanalTown.Has(Key)) { recipe.Amplitude = near.Amplitude = 0; near.Erosion = 0; }
+            if (KoreaTown.Has(Key) || CanalTown.Has(Key) || CoastPlace.Has(Key)) { recipe.Amplitude = near.Amplitude = 0; near.Erosion = 0; }
             Heights = PlaceRelief.Heights(shaped, halfX, halfZ, EnvLie.Margin, near);
             // (lane 4: the sea or the canal carved into the land past the floor (PlaceDress.Carve never touches the floor and its margin))
             if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(Heights, Near, dress, halfX, halfZ, 0);
@@ -327,6 +332,8 @@ namespace Hacs.Viewer.Showcase.Places
         private PlaceKit _trenches;
         /// <summary>(12-22) The open battle card's works, stood (null: none).</summary>
         public PlaceWorksStand Works { get; private set; }
+        /// <summary>(12-22) A coast's sea (null: no coast).</summary>
+        public PlaceSea Sea { get; private set; }
         private GameObject _trenchRoot;
 
         /// <summary>The sea carved into a grid's heights (row by Unity z, column by x), past <paramref name="inside"/> m of the middle (the far grid leaves the near square alone).</summary>
@@ -451,6 +458,8 @@ namespace Hacs.Viewer.Showcase.Places
             _puddles = null;
             Works?.Dispose();
             Works = null;
+            Sea?.Dispose();
+            Sea = null;
             _trenches?.Dispose();
             _trenches = null;
             if (_trenchRoot != null) UnityEngine.Object.DestroyImmediate(_trenchRoot);

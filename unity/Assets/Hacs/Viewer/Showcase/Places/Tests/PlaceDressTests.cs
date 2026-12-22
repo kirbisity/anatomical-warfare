@@ -108,12 +108,12 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         {
             PlaceArenaEntry a = PlaceLevels.Arena("dunnottar");
             var dressing = new PlaceDressing("dunnottar", a.HalfX, a.HalfZ, (x, z) => 0f);
-            double shore = a.HalfZ + PlaceDress.Keep + PlaceDress.For("dunnottar").SeaFrom;
             int points = 0;
-            double sea = PlaceDress.For("dunnottar").SeaLevel;
+            CoastPlace coast = CoastPlace.For("dunnottar", null);
+            double shore = 71 - 12, sea = coast.Coast.Sea;   // (12-22: the clifftop's edge, its coves cut back a tenth or so of a side)
             foreach (Vector3 p in dressing.Points())
             {
-                if (Math.Abs(p.y - sea) < 1e-3) continue;   // (the sea's own sheet starts under the cliff)
+                if (p.y < sea + 25 || Math.Abs(p.x) > 60) continue;   // (the foam, the rocks and the cliffs' own buttresses are the whole coast's)
                 points++;
                 Assert.That(p.z, Is.GreaterThan(shore), "beyond the cliff's edge, across the sea");
             }
@@ -194,8 +194,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         [Test]
         public void TheStageCarveKeepsTheNearGridsFloor()
         {
-            PlaceDress d = PlaceDress.For("coastFort");
-            PlaceArenaEntry a = PlaceLevels.Arena("coastFort");
+            PlaceDress d = PlaceDress.For("port");   // (12-22: the coasts' seas are their own ground now)
+            PlaceArenaEntry a = PlaceLevels.Arena("port");
             PlaceRelief.Grid grid = PlaceRelief.NearFor(a.HalfX, a.HalfZ, EnvLie.Margin);
             var h = new double[grid.Samples * grid.Samples];
             PlaceStage.Carve(h, grid, d, a.HalfX, a.HalfZ, 0);

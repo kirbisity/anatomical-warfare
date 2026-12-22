@@ -60,7 +60,11 @@
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\GiwaKit.Jiangnan.cs" Link="Places\GiwaKit.Jiangnan.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\CanalTownPlan.g.cs" Link="Places\CanalTownPlan.g.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\CanalTown.cs" Link="Places\CanalTown.cs" />
-    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\CanalView.cs" Link="Places\CanalView.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\WaterView.cs" Link="Places\WaterView.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\CoastGround.cs" Link="Places\CoastGround.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\FortKit.cs" Link="Places\FortKit.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\FortKit.Things.cs" Link="Places\FortKit.Things.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\CoastPlace.cs" Link="Places\CoastPlace.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PyongyangKinds.g.cs" Link="Places\PyongyangKinds.g.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\Tests\Pure\**\*.cs" Link="Tests\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>

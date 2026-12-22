@@ -159,6 +159,9 @@ namespace Hacs.Viewer.Showcase.Places
                 case "sengoku": case "lastgate": case "edoMansion": r.Style = "edo"; break;
                 case "pearlRiver": r.Style = "lingnan"; r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; r.Kinds = new double[] { 0.6, 0, 1.2, 0.5, 1, 0.02 }; break;  // (the web's own: PlannedSites)
                 case "dunnottar": r.Style = null; r.Hamlets = 0; r.River = PlaceWater.Kind.None; break;   // (a sea stack's headland: the sea is its water)
+                // (12-22: the coasts: their sea is their water and their own buildings stand; low dry scrub, a few trees)
+                case "hospitallerFort": r.Style = null; r.Hamlets = 0; r.Woods = 0.04; r.LoneDensity = 1; r.Kinds = new double[] { 0, 0, 0.35, 0, 2.2, 0.03 }; break;
+                case "coastFort": case "coastVillage": r.Hamlets = 0; break;
                 case "colosseum": case "ring": case "stadium": case "subway": case "port": r.Style = null; r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; break;
             }
             // (a place that has the sea or a canal already (PlaceDress.SeaSide) takes no river of its own: its water is that)

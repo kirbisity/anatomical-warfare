@@ -41,8 +41,8 @@ namespace Hacs.Viewer.Showcase.Places
             FocusHalfZ = plan == Plan.Dunnottar ? 40 : 10;
         }
 
-        /// <summary>The curtain's face and thickness (web hospitaller.js HOSPITALLER_PLAN line, thick), where the breach's stubs stand to (open), and the wall's whole height (rise).</summary>
-        public const double Face = -3.5, Deep = 3.6, Open = 11, Rise = 8.5;
+        /// <summary>The curtain's face and thickness (web hospitaller.js HOSPITALLER_PLAN line, thick), where the breach's stubs stand to (the floor's margin, a metre past the sim's own: PlaceWorks draws them on to here), and the wall's whole height (rise).</summary>
+        public const double Face = -3.5, Deep = 3.6, Open = 12, Rise = 8.5;
 
         private static double[] V(double x, double z) => new double[] { x, z };
 
@@ -51,22 +51,23 @@ namespace Hacs.Viewer.Showcase.Places
         {
             if (plan == Plan.Malta || plan == Plan.Rhodes)
             {
-                // (the spur: 36 m to the north water, 60 to the south, widening to the mainland; across the north harbour a long bare ridge, across the south one a town under its castle)
+                // (the spur: 41 m to the north water, 60 to the south, bending away south to the mainland, so that who looks out from the breach along the fight has the harbour's mouth
+                // before him past the enemy's guns; across the north harbour a long bare ridge, across the south one a town under its castle)
                 return new CoastGround(CoastGround.Kind.Rock, -3)
-                    .Add(new double[][] { V(6000, 900), V(900, 420), V(420, 190), V(240, 104), V(150, 74), V(90, 58), V(55, 47), V(28, 41), V(0, 41), V(-20, 43), V(-44, 47), V(-66, 45), V(-86, 34), V(-98, 14), V(-99, -10),
-                        V(-91, -32), V(-72, -50), V(-46, -60), V(-20, -61), V(6, -60), V(32, -61), V(64, -68), V(104, -84), V(165, -112), V(265, -176), V(440, -300), V(900, -700), V(6000, -1600) }, 0, 0, 0.42, 7)
-                    .Add(new double[][] { V(-900, 300), V(-420, 270), V(-160, 300), V(60, 330), V(240, 390), V(520, 560), V(900, 1000), V(-900, 1000) }, 34, 190, 0.35, 11)
-                    .Add(new double[][] { V(-600, -1000), V(560, -1000), V(430, -470), V(230, -340), V(30, -290), V(-60, -250), V(-150, -300), V(-340, -380) }, 24, 150, 0.35, 13);
+                    .Add(new double[][] { V(6000, -900), V(1200, -430), V(520, -210), V(300, -120), V(190, -56), V(132, -14), V(102, 16), V(72, 34), V(42, 42), V(20, 41), V(0, 41), V(-20, 43), V(-44, 47), V(-66, 45), V(-86, 34), V(-98, 14), V(-99, -10),
+                        V(-91, -32), V(-72, -50), V(-46, -60), V(-20, -61), V(6, -60), V(40, -65), V(90, -88), V(150, -146), V(240, -240), V(420, -430), V(900, -900), V(6000, -2600) }, 0, 0, 0.42, 7)
+                    .Add(new double[][] { V(-900, 300), V(-420, 270), V(-160, 300), V(60, 326), V(190, 340), V(262, 420), V(230, 620), V(100, 1000), V(-900, 1000) }, 34, 190, 0.35, 11)
+                    .Add(new double[][] { V(-700, -1000), V(60, -1000), V(50, -520), V(30, -340), V(-40, -262), V(-150, -296), V(-340, -380) }, 24, 150, 0.35, 13);
             }
             if (plan == Plan.Zeelandia)
                 // (the sand spit between the open sea and the lagoon, the fort at its west end)
                 return new CoastGround(CoastGround.Kind.Sand, -1.7)
-                    .Add(new double[][] { V(6000, 700), V(700, 330), V(300, 126), V(120, 70), V(50, 48), V(0, 43), V(-50, 46), V(-100, 50), V(-150, 40), V(-178, 10), V(-166, -28), V(-110, -48), V(-50, -47), V(0, -46), V(60, -52),
-                        V(140, -76), V(320, -140), V(700, -320), V(6000, -900) }, 0, 0, 0.16, 17)
+                    .Add(new double[][] { V(6000, -500), V(700, -190), V(420, -150), V(260, -84), V(180, -32), V(130, 6), V(90, 34), V(48, 46), V(0, 43), V(-50, 46), V(-100, 50), V(-150, 40), V(-178, 10), V(-166, -28), V(-110, -48), V(-50, -47), V(0, -46), V(60, -52),
+                        V(140, -84), V(240, -150), V(420, -260), V(700, -420), V(6000, -1400) }, 0, 0, 0.16, 17)
                     .Add(new double[][] { V(-900, -900), V(500, -900), V(300, -520), V(-100, -430), V(-500, -470) }, 6, 120, 0.2, 19);
             if (plan == Plan.Village)
                 return new CoastGround(CoastGround.Kind.Sand, -1.6)
-                    .Add(new double[][] { V(3000, 260), V(420, 100), V(170, 78), V(70, 50), V(0, 41), V(-60, 45), V(-130, 66), V(-260, 60), V(-520, 130), V(-3000, 420), V(-3000, -3000), V(3000, -3000) }, 0, 0, 0.18, 23)
+                    .Add(new double[][] { V(3000, -700), V(700, -330), V(330, -190), V(210, -90), V(150, -18), V(104, 26), V(56, 44), V(0, 41), V(-60, 45), V(-130, 66), V(-260, 60), V(-520, 130), V(-3000, 420), V(-3000, -3000), V(3000, -3000) }, 0, 0, 0.18, 23)
                     .Add(new double[][] { V(120, 330), V(210, 316), V(300, 350), V(280, 420), V(170, 430) }, 46, 60, 0.4, 29)
                     .Add(new double[][] { V(-330, 520), V(-190, 480), V(-60, 520), V(-120, 640), V(-300, 640) }, 74, 90, 0.4, 31)
                     .Add(new double[][] { V(-46, 214), V(-28, 208), V(-18, 226), V(-36, 238) }, 11, 14, 0.5, 37);
@@ -324,9 +325,9 @@ namespace Hacs.Viewer.Showcase.Places
             Battery(27, -17, 17, -90);
             Battery(33, -26, -8, -90);
             Harbour(1);
-            FarFort(40, 372, 26);
-            FarTown(-300, 60, -400, -262, 60, 9);
-            FarFort(-62, -274, 30);
+            FarFort(196, 384, 24);
+            FarTown(-300, 40, -420, -270, 60, 9);
+            FarFort(-44, -290, 26);
             for (int k = 0; k < 9; k++) FortKit.Cypress(Mesh(-70 + k * 5.5, 36), -70 + k * 5.5, GroundAt(-70 + k * 5.5, 31), 31, 6 + 3 * TownMesh.Hash(k, 1, 111), 1, k);
         }
 
@@ -347,8 +348,8 @@ namespace Hacs.Viewer.Showcase.Places
             Rows(-84, -9, -52, 34, new double[][] { new double[] { -30, 40, -13, 13 }, new double[] { -84, -42, -7, 30 }, new double[] { -14, 10, -42, -28 }, new double[] { -14, 10, 24, 60 } }, 15);
             Battery(27, -17, 17, -90);
             Harbour(1);
-            FarTown(-300, 60, -400, -262, 40, 9);
-            FarFort(40, 372, 26);
+            FarTown(-300, 40, -420, -270, 40, 9);
+            FarFort(196, 384, 24);
             for (int k = 0; k < 11; k++)
             {
                 double x = k < 6 ? 24 + 7 * k : -30 - 8 * (k - 6), z = k < 6 ? 27 + 3 * TownMesh.Hash(k, 1, 113) : -20 + 14 * TownMesh.Hash(k, 1, 113);
@@ -376,7 +377,7 @@ namespace Hacs.Viewer.Showcase.Places
             double sea = Coast.Sea;
             FortKit.Ship(Mesh(44, 84), new TownFrame(new P3(44, sea, 84), 78), 40, 5.6, 1.9, 2, false, 18, detail);
             FortKit.Ship(Mesh(-6, 104), new TownFrame(new P3(-6, sea, 104), 96), 40, 5.6, 1.9, 2, false, 18, detail);
-            FortKit.Ship(Mesh(96, 150), new TownFrame(new P3(96, sea, 150), 40), 34, 9, 3.6, 3, true, 0, detail);
+            FortKit.Ship(Mesh(196, 62), new TownFrame(new P3(196, sea, 62), -20), 34, 9, 3.6, 3, true, 0, detail);
             FortKit.Ship(Mesh(52, -112), new TownFrame(new P3(52, sea, -112), 100), 40, 5.6, 1.9, 2, false, 18, detail);
             FortKit.Ship(Mesh(-30, -100), new TownFrame(new P3(-30, sea, -100), 70), 30, 5, 1.8, 2, false, 14, detail);
             for (int k = 0; k < 9; k++)
@@ -435,7 +436,7 @@ namespace Hacs.Viewer.Showcase.Places
             double sea = Coast.Sea;
             FortKit.Ship(Mesh(-40, 130), new TownFrame(new P3(-40, sea, 130), 80), 38, 9.5, 4.2, 3, true, 0, 1);
             FortKit.Ship(Mesh(20, 190), new TownFrame(new P3(20, sea, 190), 95), 38, 9.5, 4.2, 3, true, 0, 1);
-            for (int k = 0; k < 9; k++) FortKit.Ship(Mesh(70 + 26 * k, 120 + 14 * k, k > 2), new TownFrame(new P3(70 + 26 * k, sea, 125 + 15 * k + 30 * TownMesh.Hash(k, 1, 123)), 200 + 30 * TownMesh.Hash(k, 2, 123)), 24, 6.5, 2.8, 2, true, 0, k < 3 ? 1 : 0);
+            for (int k = 0; k < 9; k++) FortKit.Ship(Mesh(120 + 34 * k, 90, k > 2), new TownFrame(new P3(120 + 34 * k, sea, 96 - 14 * k + 60 * TownMesh.Hash(k, 1, 123)), 200 + 30 * TownMesh.Hash(k, 2, 123)), 24, 6.5, 2.8, 2, true, 0, k < 3 ? 1 : 0);
             for (int k = 0; k < 6; k++) FortKit.Skiff(Mesh(24 + 9 * k, 34), Stand(24 + 9 * k, 33 + 3 * TownMesh.Hash(k, 1, 124), 20 * TownMesh.Hash(k, 2, 124) - 10), 6, k % 2 == 0 ? "bluecloth" : "redcloth", Detail(24 + 9 * k, 34));
         }
 

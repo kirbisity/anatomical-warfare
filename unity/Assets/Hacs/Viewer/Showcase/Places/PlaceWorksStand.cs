@@ -13,8 +13,9 @@ namespace Hacs.Viewer.Showcase.Places
         public static PlaceWorksStand Stand(string card, string place, double halfX, double halfZ, Func<double, double, double> ground, Transform parent)
         {
             if (!PlaceWorks.Draws(card)) return null;
-            // (the Knights' pale globigerina at Rhodes and Malta, as their bastion's; grey stone anywhere else)
-            PlaceWorks.Laid laid = PlaceWorks.Lay(card, halfX, halfZ, ground, place == "hospitallerFort" ? "limestone" : "citystone");
+            // (a breach is of the wall it is broken in: the coast's own stone; grey stone anywhere else)
+            CoastPlace coast = CoastPlace.For(place, card);
+            PlaceWorks.Laid laid = PlaceWorks.Lay(card, halfX, halfZ, ground, coast != null ? CoastPlace.StyleOf(coast.What).Wall : "citystone");
             if (laid.Vertices == 0) return null;
             var stand = new PlaceWorksStand { _root = new GameObject("Works " + card) { hideFlags = HideFlags.DontSave } };
             stand._root.transform.SetParent(parent, false);

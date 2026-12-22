@@ -55,11 +55,12 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["cutwood"] = new Surface("weathered_planks", new Color(1.15f, 0.95f, 0.66f), 1.2f, 0.9f, 0.7f);
             Surfaces["edgestrip"] = new Surface("Ground054", new Color(1.5f, 1.05f, 0.2f), 1f, 0.8f, 0.8f);
             Surfaces["mire"] = new Surface("Ground054", new Color(0.3f, 0.25f, 0.19f), 2.2f, 0.45f, 1.2f) { Shaded = true };
+            CoastSurfaces();
             Surfaces["bronze"] = new Surface("Rock030", new Color(0.33f, 0.29f, 0.2f), 1.5f, 0.45f, 0.6f);
         }
 
         /// <summary>The surfaces that throw no shadow of their own: the snow and the paper lying on what already does, and the dark of an opening.</summary>
-        private static bool Lying(string surface) => surface == "snowroof" || surface == "hanji" || surface == "oldpaper" || surface == "dark" || surface == "shoji";
+        private static bool Lying(string surface) => surface == "snowroof" || surface == "hanji" || surface == "oldpaper" || surface == "foam" || surface == "wetrock" || surface == "wetsand" || surface == "cliffwet" || surface == "wallstain" || surface == "dark" || surface == "shoji";
 
         /// <summary>
         /// Put <paramref name="mesh"/> in as pieces named <paramref name="name"/>: what throws a shadow, and what only lies on it (the snow, paper and lamps: a third of a snowed-in

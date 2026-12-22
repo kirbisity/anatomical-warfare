@@ -122,8 +122,8 @@ namespace Hacs.Viewer.Showcase.Places
                 }
         }
 
-        /// <summary>How far (m) past the sim's own stub the drawn curtain runs on, away from the cameras (Unity +z), to the walls standing behind the fight.</summary>
-        public static double CurtainOn = 24;
+        /// <summary>How far (m) past the sim's own stubs their drawn ends run, over the floor's margin, to the curtain the place stands (CoastPlace.Open).</summary>
+        public const double ToCurtain = 1;
 
         /// <summary>
         /// A breach's two broken ends (worksview.js worksBreach): the curtain as thick as it is, back from its face at x, on its battered foot, its end thrown down in ragged steps to the
@@ -136,10 +136,9 @@ namespace Hacs.Viewer.Showcase.Places
             double end = b.Gap / 2, back = b.X - b.Thick;
             foreach (int s in new[] { -1, 1 })
             {
-                Piece(s, end + 1.9, b.Out, b.Height);
+                Piece(s, end + 1.9, b.Out + ToCurtain, b.Height);
                 Piece(s, end + 0.9, end + 1.9, b.Height * 0.66);
                 Piece(s, end, end + 0.9, b.Height * 0.34);
-                if (s > 0) Piece(s, b.Out, b.Out + CurtainOn, b.Height);
                 // the courses torn up along the broken tops
                 for (int k = 0; k < 12; k++)
                 {

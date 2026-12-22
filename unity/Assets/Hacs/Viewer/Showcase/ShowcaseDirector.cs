@@ -2240,12 +2240,12 @@ namespace Hacs.Viewer.Showcase
                         rise = Mathf.Max(rise, 6.5f);
                     }
                     eye = centre + view * d + Vector3.up * rise;
-                    // (12-22: the canal town's wide from the town's side of its square, high enough to see the water down behind the quay: CanalView)
-                    if (battle && Places.CanalTown.Has(_stage?.Key))
+                    // (12-22: the canal town's wide and the coasts' from where their water lies behind the fight: WaterView)
+                    if (battle && Places.WaterView.Has(_stage?.Key))
                     {
-                        (Places.P3 over, Places.P3 to) = Places.CanalView.Wide(new Places.P3(centre.x, centre.y, centre.z));
+                        (Places.P3 over, Places.P3 to) = Places.WaterView.Wide(_stage.Key, new Places.P3(centre.x, centre.y, centre.z), spread);
                         eye = new Vector3((float)over.X, (float)over.Y, (float)over.Z); aim = new Vector3((float)to.X, (float)to.Y, (float)to.Z);
-                        fov = (float)Places.CanalView.WideFov;
+                        fov = (float)Places.WaterView.WideFov;
                     }
                     aperture = 2.2f; focal = 85f; weight = 1f;
                     break;
@@ -3266,7 +3266,7 @@ namespace Hacs.Viewer.Showcase
         private double _chaseVx, _chaseVz;
         /// <summary>Seconds (the bout's own, as it plays) the man chased has lain out (-1: up), for the hand-off (<see cref="HandOffFaint"/>).</summary>
         private double _chaseOut = -1;
-        /// <summary>Seconds this bout has played under the chase camera, for the canal town's opening view (Places.CanalView).</summary>
+        /// <summary>Seconds this bout has played under the chase camera, for the opening view of a place on the water (Places.WaterView).</summary>
         private double _chaseAge;
 
         /// <summary>main.js HAND_OFF.faint: the man played's death is seen this long (s) before he wakes as the next man of his side.</summary>
@@ -3376,14 +3376,14 @@ namespace Hacs.Viewer.Showcase
             }, Live.Now, dt);
             Chasing = true;
             Vector3 chaseEye = _chase.Eye, chaseAim = _chase.Target;
-            // (12-22: on the canal town the battle opens behind him from higher, turned to the canal, and comes down to the chase camera: Places.CanalView)
-            if (Places.CanalTown.Has(_stage?.Key))
+            // (12-22: on the canal town and the coasts the battle opens behind him from higher, the water in the frame, and comes down to the chase camera: Places.WaterView)
+            if (Places.WaterView.Has(_stage?.Key))
             {
                 _chaseAge += dt;
-                float open = (float)Places.CanalView.Share(_chaseAge);
+                float open = (float)Places.WaterView.Share(_chaseAge);
                 if (open > 0f)
                 {
-                    (Places.P3 over, Places.P3 to) = Places.CanalView.Opening(new Places.P3(me.x, me.y, me.z), way.x, way.z);
+                    (Places.P3 over, Places.P3 to) = Places.WaterView.Opening(_stage.Key, new Places.P3(me.x, me.y, me.z), way.x, way.z);
                     chaseEye = Vector3.Lerp(chaseEye, new Vector3((float)over.X, (float)over.Y, (float)over.Z), open);
                     chaseAim = Vector3.Lerp(chaseAim, new Vector3((float)to.X, (float)to.Y, (float)to.Z), open);
                 }

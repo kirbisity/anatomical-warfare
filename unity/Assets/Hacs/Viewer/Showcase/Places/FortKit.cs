@@ -56,6 +56,24 @@ namespace Hacs.Viewer.Showcase.Places
             return made;
         }
 
+        /// <summary>An outline each of whose sides k is moved out by its own <paramref name="by"/>[k] m, its corners where the moved sides meet.</summary>
+        public static double[][] OutsetSides(double[][] ring, double[] by)
+        {
+            int n = ring.Length;
+            var made = new double[n][];
+            for (int k = 0; k < n; k++)
+            {
+                int e = (k + n - 1) % n;
+                double[] a = ring[e], b = ring[k], c = ring[(k + 1) % n];
+                double ux = b[0] - a[0], uz = b[1] - a[1], ul = Math.Sqrt(ux * ux + uz * uz), vx = c[0] - b[0], vz = c[1] - b[1], vl = Math.Sqrt(vx * vx + vz * vz);
+                double px = uz / ul, pz = -ux / ul, qx = vz / vl, qz = -vx / vl, det = px * qz - pz * qx, x, z;
+                if (Math.Abs(det) < 0.12) { double d = Math.Max(by[e], by[k]); x = d * px; z = d * pz; }
+                else { x = (by[e] * qz - by[k] * pz) / det; z = (px * by[k] - qx * by[e]) / det; }
+                made[k] = new double[] { b[0] + x, b[1] + z };
+            }
+            return made;
+        }
+
         /// <summary>A round or many-sided outline of <paramref name="sides"/> corners about (x, z).</summary>
         public static double[][] Round(double x, double z, double radius, int sides, double turn)
         {
@@ -88,7 +106,16 @@ namespace Hacs.Viewer.Showcase.Places
             for (int k = 0; k < n; k++) low = Math.Min(low, foot(ring[k][0], ring[k][1]));
             low -= 0.8;
             double high = top - low, lift = Math.Min(st.FootHigh + 0.8, high * 0.5);
-            double[][] mid = Outset(ring, st.Batter * (high - lift)), down = Outset(ring, st.Batter * high + st.FootOut);
+            // (a side that stands against another body stands upright)
+            var leanMid = new double[n];
+            var leanDown = new double[n];
+            for (int k = 0; k < n; k++)
+            {
+                bool against = (bare >> k & 1) != 0;
+                leanMid[k] = against ? 0 : st.Batter * (high - lift);
+                leanDown[k] = against ? 0 : st.Batter * high + st.FootOut;
+            }
+            double[][] mid = OutsetSides(ring, leanMid), down = OutsetSides(ring, leanDown);
             for (int k = 0; k < n; k++)
             {
                 int j = (k + 1) % n;
@@ -238,13 +265,13 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 double a = z0 + (z1 - z0) * k / steps, b = z0 + (z1 - z0) * (k + 1) / steps, top = low + (high - low) * (k + 0.15 + 0.5 * TownMesh.Hash(k, seed, 61)) / steps;
                 double from = Math.Min(a, b), to = Math.Max(a, b);
-                Body(m, new double[][] { new double[] { x, to }, new double[] { x - deep, to }, new double[] { x - deep, from }, new double[] { x, from } }, top, foot, plain, Math.Min(detail, 1), 15);
+                Body(m, new double[][] { new double[] { x - deep, from }, new double[] { x, from }, new double[] { x, to }, new double[] { x - deep, to } }, top, foot, plain, Math.Min(detail, 1), 13);
                 for (int i = 0; i < (detail >= 2 ? 7 : 3); i++)
-                    Block(m, x - deep * TownMesh.Hash(i, k, seed), top, from + (to - from) * TownMesh.Hash(k, i, seed + 1), 0.35 + 0.4 * TownMesh.Hash(i, k, seed + 2), st.Wall, seed + i * 7 + k);
+                    Block(m, x - deep * TownMesh.Hash(i, k, seed), top, a + (b - a) * (0.55 + 0.4 * TownMesh.Hash(k, i, seed + 1)), 0.35 + 0.4 * TownMesh.Hash(i, k, seed + 2), st.Wall, seed + i * 7 + k);
             }
             for (int i = 0; i < (detail >= 2 ? 40 : 14); i++)
             {
-                double out_ = 5 * Math.Pow(TownMesh.Hash(i, 1, seed), 1.4), bx = x + 0.6 + out_, bz = z0 + (z1 - z0) * (TownMesh.Hash(i, 2, seed) * 1.3 - 0.05);
+                double out_ = 5 * Math.Pow(TownMesh.Hash(i, 1, seed), 1.4), bx = x + 0.6 + out_, bz = z0 + (z1 - z0) * (TownMesh.Hash(i, 2, seed) * 1.15 + 0.14);
                 Block(m, bx, foot(bx, bz) + Math.Max(0, 0.9 - out_ * 0.4) * TownMesh.Hash(i, 3, seed), bz, 0.25 + 0.6 * TownMesh.Hash(i, 4, seed), st.Wall, seed + i);
             }
         }

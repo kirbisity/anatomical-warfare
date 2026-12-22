@@ -192,21 +192,21 @@ namespace Hacs.Viewer.Showcase.Places
                 Bare = (x, z) => KoreaTown.For("pyongyang").Trodden(x, z), NoRiver = true });   // (12-22: the frozen Taedong is in the town's own ground (KoreaGround), at the place's south)
             Add(new PlaceDress { Key = "pyongyangtown", Grass = 0xdde2e8, Dry = 0xc8ccd0, Soil = TroddenSnow, SoilMap = "painted_plaster_wall", SoilTile = 5f, Rock = 0x77777a, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.15f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1,
                 Bare = (x, z) => KoreaTown.For("pyongyangtown").Trodden(x, z), NoRiver = true });
-            // the coasts
+            // the coasts (12-22: their shores, their sea and what stands on them are CoastPlace's; the shore's slope is bare rock or sand)
             Add(new PlaceDress { Key = "coastFort", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xcdbb94, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.45f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,
-                Bare = (x, z) => Smooth(-30, 10, z), SeaSide = 1, SeaFrom = 34 });
+                Bare = CoastPlace.For("coastFort", null).Bare, NoRiver = true });
             Add(new PlaceDress { Key = "coastVillage", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xcdbb94, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.5f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,
-                Bare = (x, z) => Smooth(-25, 12, z), SeaSide = 1, SeaFrom = 30 });
+                Bare = CoastPlace.For("coastVillage", null).Bare, NoRiver = true });
             // (round 10: the soil Malta's terra rossa, a warm brown at the wall's foot, not the same pale sand as the wall)
             Add(new PlaceDress { Key = "hospitallerFort", Grass = 0x6a6a3c, Dry = 0xa88a5e, Soil = 0x946644, SoilMap = "gravelly_sand", Rock = 0xb8ac94, Cover = 0.45f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 0.75,
-                Bare = Square(17, 12, 4, 0.55), SeaSide = 1, SeaFrom = 120 });
+                Bare = CoastPlace.For("hospitallerFort", null).Bare, NoRiver = true });
             Add(new PlaceDress { Key = "port", Grass = 0x50583a, Dry = 0x6a684e, Soil = 0x5a5a58, SoilMap = "Ground054", Rock = 0x606060, Cover = 0f,
                 Bare = (x, z) => 1, SeaSide = 1, SeaFrom = 22, SeaLevel = -2.5 });
             // halls: no cover; the floor's own
             Add(new PlaceDress { Key = "subway", Soil = 0x6c6a66, SoilMap = "Ground054", Cover = 0f, Indoor = true, Bare = (x, z) => 1 });
             Add(new PlaceDress { Key = "stadium", Soil = 0x46464b, SoilMap = "Ground054", Cover = 0f, Indoor = true, Bare = (x, z) => 1 });
             Add(new PlaceDress { Key = "stage", Grass = 0x56703a, Cover = 0.8f, Bare = Square(6, 6, 3, 0.4) });
-            Add(new PlaceDress { Key = "dunnottar", Grass = 0x4c6436, Dry = 0x7c7a52, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.4, SeaSide = 1, SeaFrom = 20, SeaLevel = -30 });
+            Add(new PlaceDress { Key = "dunnottar", Grass = 0x4c6436, Dry = 0x7c7a52, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.4, Bare = CoastPlace.For("dunnottar", null).Bare, NoRiver = true });
             // the lands with their own colours and planting: only what they add (bare yards, water)
             // (round 10 laid a paddy-bank brown, 0x7a6040, over the land's laterite, which read as maroon patches through the grass. 12-20: the land's own red earth
             // (PLACE_ENV.pearlRiver: "red earth (laterite) where the grass is worn through"), as the page draws Canton's and Sanyuanli's worn ground from the same poses,

@@ -235,9 +235,9 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         {
             foreach (int way in new[] { -1, 1 })
                 foreach (double z in new[] { -4.0, 0, 3 })
-                    Assert.That(WaterSeen(CanalView.Opening(new P3(-10 * way, 1, z), way, 0), 40), Is.GreaterThan(3), "behind the general at z " + z);
-            foreach (double z in new[] { -3.0, 0, 3 }) Assert.That(WaterSeen(CanalView.Wide(new P3(0, 1, z)), CanalView.WideFov), Is.GreaterThan(3), "the custom ground's wide");
-            Assert.That(CanalView.Share(0) == 1 && CanalView.Share(CanalView.Hold) == 1 && CanalView.Share(CanalView.Hold + CanalView.Ease) == 0);
+                    Assert.That(WaterSeen(WaterView.Opening("canaltown", new P3(-10 * way, 1, z), way, 0), 40), Is.GreaterThan(3), "behind the general at z " + z);
+            foreach (double z in new[] { -3.0, 0, 3 }) Assert.That(WaterSeen(WaterView.Wide("canaltown", new P3(0, 1, z), 10), WaterView.WideFov), Is.GreaterThan(3), "the custom ground's wide");
+            Assert.That(WaterView.Share(0) == 1 && WaterView.Share(WaterView.Hold) == 1 && WaterView.Share(WaterView.Hold + WaterView.Ease) == 0);
         }
 
         [Test]

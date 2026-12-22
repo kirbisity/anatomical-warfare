@@ -123,11 +123,11 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             foreach (P3 p in all) if (Math.Abs(p.Z) < b.Gap / 2 - 0.4) Assert.That(p.Y, Is.LessThan(1.3), "what is spilt into the gap is rubble, not wall");
             foreach (int side in new[] { -1, 1 })
             {
-                P3[] stub = all.Where(p => p.Z * side > b.Gap / 2 + 2 && p.Z * side <= b.Out + 1e-9).ToArray();
+                P3[] stub = all.Where(p => p.Z * side > b.Gap / 2 + 2 && p.Z * side <= b.Out + PlaceWorks.ToCurtain + 1e-9).ToArray();
                 Assert.That(stub.Any(p => Math.Abs(p.Y - b.Height) < 1e-6 && Math.Abs(p.X - b.X) < 1e-6), "its face stands to the sim's height at the sim's line");
                 Assert.That(stub.Any(p => Math.Abs(p.Y - b.Height) < 1e-6 && Math.Abs(p.X - (b.X - b.Thick)) < 1e-6), "and its back");
             }
-            Assert.That(all.Min(p => p.Z), Is.GreaterThan(-b.Out - 0.5), "no curtain on the cameras' side past the sim's");
+            Assert.That(all.Min(p => p.Z), Is.GreaterThan(-b.Out - 1.5), "the stubs end where the curtain takes them up");
         }
 
         [Test]

@@ -24,6 +24,13 @@ namespace Hacs.Viewer.Showcase
         public static readonly Pose Wide1 = new Pose { Eye = new Vector3(-150f, 60f, -190f), Aim = new Vector3(0f, 0f, 60f), Fov = 55f };
         public static readonly Pose Wide2 = new Pose { Eye = new Vector3(190f, 75f, 150f), Aim = new Vector3(-20f, 0f, -20f), Fov = 55f };
 
+        private static readonly Pose[] Shores =
+        {
+            new Pose { Eye = new Vector3(15f, 8.5f, -23f), Aim = new Vector3(-4f, 1.4f, 9f), Fov = 52f },
+            new Pose { Eye = new Vector3(70f, 48f, -125f), Aim = new Vector3(-12f, 0f, 6f), Fov = 55f },
+            new Pose { Eye = new Vector3(105f, 46f, 125f), Aim = new Vector3(-14f, 0f, -4f), Fov = 55f },
+        };
+
         /// <summary>
         /// (12-22) The places whose own stand in the way of the walk's three poses: the canal town's houses stand where the fixed eye does, its fields where the wide ones look from
         /// (fixed: from the court's north-west corner over the fight to the quay and the houses on the water; the wides: over the south rows, and from the back street).
@@ -35,6 +42,14 @@ namespace Hacs.Viewer.Showcase
                 new Pose { Eye = new Vector3(-17f, 6.5f, 8.8f), Aim = new Vector3(7f, 0.6f, -9f), Fov = 55f },
                 new Pose { Eye = new Vector3(-95f, 38f, -105f), Aim = new Vector3(4f, 0f, 6f), Fov = 55f },
                 new Pose { Eye = new Vector3(105f, 42f, 100f), Aim = new Vector3(-6f, 0f, -12f), Fov = 55f },
+            },
+            // (the coasts: the walk's eye stood in the fort or its bastion; from the besiegers' side of the curtain over the breach to the north water, and from the sea either way)
+            ["hospitallerFort"] = Shores, ["coastFort"] = Shores, ["coastVillage"] = Shores,
+            ["dunnottar"] = new[]
+            {
+                new Pose { Eye = new Vector3(-28f, 7f, 20f), Aim = new Vector3(12f, -4f, 160f), Fov = 50f },
+                new Pose { Eye = new Vector3(-150f, 40f, 40f), Aim = new Vector3(20f, -14f, 190f), Fov = 55f },
+                new Pose { Eye = new Vector3(190f, 45f, 330f), Aim = new Vector3(20f, -10f, 170f), Fov = 55f },
             },
         };
 

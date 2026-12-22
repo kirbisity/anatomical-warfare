@@ -1,0 +1,49 @@
+using UnityEngine;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>The coastal forts' surfaces (12-22; FortKit's and CoastPlace's names). First values, not judged in Unity.</summary>
+    public sealed partial class PlaceKit
+    {
+        private static void CoastSurfaces()
+        {
+            const string ashlar = "large_sandstone_blocks_01", rock = "Rock030", boards = "weathered_planks";
+            var soot = new Color(0.66f, 0.63f, 0.58f, 1f);
+            Surface Stone(string map, float r, float g, float b, float tile, float age, float broad) =>
+                new Surface(map, new Color(r, g, b), tile, 1f, 1.2f) { Shaded = true, Age = age, AgeTint = new Color(0.74f, 0.67f, 0.56f, 1f), MossTint = new Color(0.74f, 0.7f, 0.6f, 1f), DampFrom = 0.32f, DampGain = 2.4f, AgeBroad = broad };
+            // Malta's globigerina: honey ashlar, darker and pitted at the foot, paler where it is dressed; Rhodes' greyer; the rain's dark runs
+            Surfaces["malta-stone"] = Stone(ashlar, 1.06f, 0.9f, 0.64f, 3.6f, 0.7f, 0.6f);
+            Surfaces["malta-foot"] = Stone(ashlar, 0.92f, 0.75f, 0.51f, 3.2f, 0.8f, 0.7f);
+            Surfaces["malta-trim"] = Stone(ashlar, 1.16f, 1.02f, 0.78f, 5f, 0.4f, 0.3f);
+            Surfaces["rhodes-stone"] = Stone(ashlar, 0.92f, 0.84f, 0.68f, 3f, 0.9f, 0.9f);
+            Surfaces["wallstain"] = new Surface(ashlar, new Color(0.5f, 0.42f, 0.32f), 3.6f, 1f, 1.2f) { Shaded = true };
+            // Zeelandia's: red brick, the grey-white stone of its foot, lime flaking off brick
+            Surfaces["fortbrick"] = Stone("sandstone_blocks_05", 0.86f, 0.4f, 0.28f, 1.6f, 0.7f, 0.7f);
+            Surfaces["coralstone"] = Stone(ashlar, 0.92f, 0.9f, 0.84f, 2.6f, 0.6f, 0.4f);
+            Surfaces["limedbrick"] = new Surface("painted_plaster_wall", new Color(0.86f, 0.8f, 0.74f), 2.4f, 1f, 1.1f) { Shaded = true, Age = 1f, AgeTint = new Color(0.62f, 0.44f, 0.38f, 1f), DampFrom = 0.3f, DampGain = 3f, AgeBroad = 1f };
+            Surfaces["dun-rubble"] = Stone(rock, 0.72f, 0.56f, 0.44f, 2.4f, 0.8f, 0.6f);
+            Surfaces["marble"] = new Surface("painted_plaster_wall", new Color(0.95f, 0.93f, 0.88f), 2f, 0.6f, 0.3f);
+            // the shore
+            Surfaces["shorerock"] = new Surface(rock, new Color(0.95f, 0.84f, 0.64f), 2.2f, 1f, 1.5f) { Shaded = true, Age = 0.5f, AgeTint = soot };
+            Surfaces["wetrock"] = new Surface(rock, new Color(0.42f, 0.36f, 0.27f), 2.6f, 0.35f, 1.2f) { Shaded = true };
+            Surfaces["cliffwet"] = new Surface(rock, new Color(0.22f, 0.18f, 0.16f), 3f, 0.4f, 1.4f) { Shaded = true };
+            Surfaces["wetsand"] = new Surface("Ground054", new Color(0.62f, 0.52f, 0.38f), 3f, 0.3f, 0.4f) { Shaded = true };
+            Surfaces["weedrock"] = new Surface(rock, new Color(0.17f, 0.17f, 0.09f), 1.4f, 0.45f, 1.4f) { Shaded = true };
+            Surfaces["foam"] = new Surface("painted_plaster_wall", new Color(1.5f, 1.55f, 1.56f), 1.2f, 1f, 0.8f);
+            // guns, boats and their gear
+            Surfaces["gunmetal"] = new Surface(rock, new Color(0.13f, 0.13f, 0.135f), 1f, 0.45f, 0.4f);
+            Surfaces["wicker"] = new Surface(boards, new Color(0.62f, 0.46f, 0.27f), 0.5f, 1f, 1.6f) { Shaded = true };
+            Surfaces["hullwood"] = new Surface(boards, new Color(0.5f, 0.34f, 0.21f), 1.8f, 0.8f, 0.9f, true) { Shaded = true };
+            Surfaces["hulltar"] = new Surface(boards, new Color(0.14f, 0.11f, 0.09f), 1.8f, 0.6f, 0.9f, true) { Shaded = true };
+            Surfaces["sailcloth"] = new Surface("rough_linen", new Color(0.9f, 0.84f, 0.7f), 1.5f, 1f, 0.6f, true);
+            Surfaces["ordercloth"] = new Surface("rough_linen", new Color(0.62f, 0.05f, 0.05f), 1.5f, 1f, 0.6f, true);
+            Surfaces["orangecloth"] = new Surface("rough_linen", new Color(0.9f, 0.36f, 0.08f), 1.5f, 1f, 0.6f, true);
+            Surfaces["rope"] = new Surface(boards, new Color(0.45f, 0.36f, 0.24f), 0.5f, 1f, 0.8f);
+            Surfaces["netting"] = new Surface("rough_linen", new Color(0.36f, 0.3f, 0.2f), 0.4f, 1f, 1.2f, true) { Shaded = true };
+            // the dry country's plants
+            Surfaces["palmtrunk"] = new Surface(boards, new Color(0.5f, 0.39f, 0.27f), 0.6f, 1f, 1.8f) { Shaded = true };
+            Surfaces["palmleaf"] = new Surface("Grass004", new Color(0.4f, 0.52f, 0.22f), 0.7f, 0.8f, 0.6f, true) { Shaded = true };
+            Surfaces["cypressleaf"] = new Surface("Grass004", new Color(0.15f, 0.22f, 0.12f), 0.6f, 1f, 1.4f) { Shaded = true };
+        }
+    }
+}
