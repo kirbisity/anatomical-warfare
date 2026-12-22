@@ -106,6 +106,17 @@ v2f BladeVert(appdata v)
     // (live3: the sward shaded in itself: dark low down, darker in the dense hearts of its clumps, lighter at the tips that reach the light)
     float clump = HacsNoise(xz * 0.17 + float2(0.31, 0.57)).g * 0.6 + HacsNoise(xz * 0.53 + float2(0.71, 0.13)).b * 0.4;
     colour *= lerp(1.0 - saturate(_HacsBladeShade.x), 1.0, smoothstep(0.0, 0.85, t)) * (1.0 - saturate(_HacsBladeShade.y) * smoothstep(0.4, 0.75, clump) * (1.0 - 0.6 * t));
+    // (live5: the sward varied over a few metres to tens, darker and cooler in some patches, lighter and warmer in others (_HacsBladeShade.w), and its colour
+    // taken toward its own grey (_HacsBladeShade.z): the near lawn stood one even, saturated green)
+    if (_HacsBladeShade.w > 0.0 || _HacsBladeShade.z > 0.0)
+    {
+        float patch = HacsNoise(xz * 0.021 + float2(0.83, 0.29)).r * 0.55 + HacsNoise(xz * 0.075 + float2(0.19, 0.47)).g * 0.45;
+        float vary = saturate(_HacsBladeShade.w);
+        colour *= lerp(1.0, lerp(0.72, 1.2, smoothstep(0.25, 0.75, patch)), vary);
+        colour *= lerp(float3(1.0, 1.0, 1.0), lerp(float3(0.94, 1.0, 1.1), float3(1.08, 1.02, 0.84), smoothstep(0.3, 0.7, patch)), vary);
+        float grey = dot(colour, float3(0.2126, 0.7152, 0.0722));
+        colour = lerp(colour, grey * float3(1.04, 1.0, 0.88), saturate(_HacsBladeShade.z));   // (toward an olive grey: a neutral one read blue under the cool shade)
+    }
     float flower = step(1.0 - uBlades.z, r3) * smoothstep(0.7, 0.9, t);
     // (live4: under a calmed sward (PlaceWeatherLook.BladeCalm) the flowers stand in drifts, as a meadow's do, and a little dimmer: one on every few tips over
     // the whole field read as a white glitter)

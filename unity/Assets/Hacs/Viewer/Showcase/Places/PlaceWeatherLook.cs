@@ -17,6 +17,8 @@ namespace Hacs.Viewer.Showcase.Places
         public float Exposure, Contrast, Saturation;
         public float Red = 1f, Blue = 1f, Dome = 1f, Haze, HazeLight = 1f, Meter = 1f;
         public float CloudSize, CloudLit, CloudShade = 1f, CloudSoft = 0.1f, CloudDrift;
+        /// <summary>(live5) The cloud shadows' grain (ShowcaseGobo: 0 many small patches, 1 fewer larger pools; under 0 the gobo's own default).</summary>
+        public float CloudBroad = -1f;
         public float Shafts = 1f;
         /// <summary>(next19) The place's own lamps (PlaceDressing's: lanterns, fires) times this: a night's warm pools against its blue.</summary>
         public float Lamps = 1f;
@@ -104,10 +106,17 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(live4) The deck's volume (HacsSkyEnv; 0: round 3's flat deck): torn soft edges, each lump shaded by its slope to the sun, grey hearts and lit rims, a
         /// lower layer of scud under it, the sky darker toward the top of the frame.</summary>
         public float DeckVolume;
+        /// <summary>(live5) The deck's billows (HacsSkyEnv; 0: round 4's noise): rounded puffs over its masses, <see cref="DeckCells"/> times the deck's scale
+        /// across, the sun's light marched through them (<see cref="DeckMarch"/>: their sunward sides and rims lit, hearts and far sides grey), boiling at
+        /// <see cref="DeckBoil"/>.</summary>
+        public float DeckBillow, DeckCells = 4f, DeckMarch, DeckBoil = 0.05f;
         /// <summary>(live3) The blades' light let through toward the sun and their gloss taken down by this share (0: the page's): a low sun ahead glittered on every tip.</summary>
         public float BladeCalm;
         /// <summary>(live3) The sward shaded in itself (PlaceBlades): the blades darkened at their roots by <see cref="BladeRoot"/>, the clumps' hearts by <see cref="BladeClump"/>.</summary>
         public float BladeRoot, BladeClump;
+        /// <summary>(live5) The sward's colour taken this share toward its own grey (<see cref="BladeGrey"/>: a lawn's saturation down to a meadow's), and varied over
+        /// a few metres to tens (<see cref="BladeVary"/>: darker, cooler patches and lighter, warmer ones), where it stood one even green near the camera.</summary>
+        public float BladeGrey, BladeVary;
 
         /// <summary>
         /// The storm breaking (ENV_WEATHER heavy: a dark deck at 0.72 cover, gloom 0.85): a storm-grey sky, the sun through its gaps in broad moving patches over the land, lit
@@ -124,11 +133,11 @@ namespace Hacs.Viewer.Showcase.Places
             // the sun brighter over a darker fill, the trees' long shadows across the slopes (the shadows' reach was the fault there); the highlights warm and the
             // shade cool in the grade, a soft bloom; the break opened round the sun, the sky toward it bright as the reference's (luma 150 against 147).
             // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
-            Name = "heavy", Exposure = 0.42f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.3f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
+            Name = "heavy", Exposure = 0.75f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.24f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
             HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.22f, GroundBlue = 0.6f, DryGreen = 0.6f, GroundNormal = 1.8f,
-            CloudSize = 1800f, CloudLit = 0.5f, CloudShade = 0.12f, CloudSoft = 0.22f, CloudDrift = 6f, Shafts = 0.6f,
+            CloudSize = 2400f, CloudLit = 0.42f, CloudShade = 0.12f, CloudSoft = 0.15f, CloudDrift = 6f, CloudBroad = 1f, Shafts = 0.6f,
             ScreenShafts = 0f, Break = 0.95f,
-            SunGain = 2.6f, FillGain = 0.7f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
+            SunGain = 3.4f, FillGain = 0.5f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
             // (round 2, judged live against the reference at the fixed pose: the page's sheet under the haze drew a flat grey with darker blobs, and the break round a
             // sun behind the camera was never seen (the meadow's tune turns its day to face the views). The deck its own: near-solid, dark slate, its lumps lit on
             // their sunward sides and their thin edges silver toward the sun, seen through a quarter of the haze; the break narrow (18 degrees), its gaps bright, the
@@ -147,9 +156,15 @@ namespace Hacs.Viewer.Showcase.Places
             // Then, with the trees' shadows over the whole land (PlaceTreeShade) and the deck's volume, against the reference at wide1: exposure 0.42, saturation -11,
             // the ground yellow-green (net red 1.59, blue 0.48), the straw most of the way to the grass, the clouds' patches on the land smaller and crisper, the
             // beams a little stronger and the deck darker: wide1 sky / middle / ground luma 144 / 106 / 77 against the reference's 147 / 109 / 76)
-            Beams = 0.09f, BeamCount = 30,
-            Aerial = 1.5f, AerialLight = 0.6f, AerialSky = 1f, AerialSkyRise = 5f,
-            BladeCalm = 0.9f, BladeRoot = 0.5f, BladeClump = 0.35f, DeckSoft = 2f, DeckVolume = 1f, Ao = 1.2f, AoRadius = 0.8f,
+            // (live5, against the reference at the three poses: the deck's streaks turned to billows (rounded puffs over its masses, lit by a short march toward the
+            // sun: their sunward sides and the rims round the break bright, hearts and far sides slate); the clouds' shadows on the land fewer and larger (the
+            // cookie's weight on its broad masses, a tile 2400 m across, 0.42 in sun) and the sun harder over a lower fill (3.4 over 0.5), a third of a stop of
+            // exposure more and the dome held back: sunlit pools against dark shade, as the reference's; the beams wider and softer, a few more visible; the land's
+            // haze about half (the reference's middle distance is clear and green, only its far ridges hazed), the far hills' relief and the far woods now read;
+            // the sward greyer and varied in patches. wide1 sky / middle / ground 113-127 / 76-95 / 48-75 against the reference's 121-128 / 85-93 / 43-81)
+            Beams = 0.12f, BeamCount = 20,
+            Aerial = 0.8f, AerialLight = 0.6f, AerialSky = 1f, AerialSkyRise = 5f,
+            BladeCalm = 0.9f, BladeRoot = 0.5f, BladeClump = 0.35f, BladeGrey = 0.5f, BladeVary = 0.6f, DeckSoft = 2f, DeckVolume = 1f, DeckBillow = 1f, DeckCells = 6f, DeckMarch = 2.5f, Ao = 1.2f, AoRadius = 0.8f,
             DeckCover = 1f, DeckShade = 0.25f, BreakLight = 1f, DeckRims = 1f, DeckScale = 0.15f, DeckWarp = 0.3f, DeckRelief = 3f, DeckHaze = 0.25f, DeckGap = 0.6f,
         };
 

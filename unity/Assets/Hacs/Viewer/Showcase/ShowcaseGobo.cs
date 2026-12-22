@@ -41,12 +41,16 @@ namespace Hacs.Viewer.Showcase
         /// of it in the gaps, <paramref name="shade"/> of the sun left under the cloud, edges <paramref name="soft"/> wide; <see cref="Drift"/> moves it on with the wind.
         /// _HacsGobo is 2 so the shaders that light by the page's own cloud field (the blades) read this one instead, one shadow on all.
         /// </summary>
-        public void ApplyClouds(Light sun, float size, float lit, float shade, float soft, float drift, int seed)
+        /// <summary>(live5) The cloud shadows' grain: 0 the four octaves as they were (many small patches), 1 the broad ones (fewer, larger sunlit pools).</summary>
+        public static float Broad;
+
+        public void ApplyClouds(Light sun, float size, float lit, float shade, float soft, float drift, int seed, float broad = -1f)
         {
             if (sun == null) return;
             if (!(size > 0f && lit > 0f && lit < 1f)) { Apply(sun, 0f, 0f, 1f, 0f, 0, Vector2.zero); return; }
-            string made = "clouds|" + lit + "|" + shade + "|" + soft + "|" + seed;
-            if (_texture == null || made != _made) { MakeClouds(lit, shade, soft, seed); _made = made; }
+            if (broad < 0f) broad = Broad;
+            string made = "clouds|" + lit + "|" + shade + "|" + soft + "|" + seed + "|" + broad;
+            if (_texture == null || made != _made) { MakeClouds(lit, shade, soft, seed, broad); _made = made; }
             Shader.SetGlobalFloat("_HacsGobo", 2f);
             sun.cookie = _texture;
             var data = sun.GetUniversalAdditionalLightData();
@@ -66,7 +70,7 @@ namespace Hacs.Viewer.Showcase
             sun.GetUniversalAdditionalLightData().lightCookieOffset = _cloudMiddle + new Vector2(along * 0.8f, along * 0.6f);
         }
 
-        private void MakeClouds(float lit, float shade, float soft, int seed)
+        private void MakeClouds(float lit, float shade, float soft, int seed, float broad)
         {
             const int n = 512;
             if (_texture == null)
@@ -77,7 +81,9 @@ namespace Hacs.Viewer.Showcase
                 {
                     float u = (x + 0.5f) / n, v = (y + 0.5f) / n;
                     // (cumulus masses a few hundred metres across, their edges torn)
-                    values[y * n + x] = Noise(u, v, 3, seed) * 0.42f + Noise(u, v, 7, seed + 1) * 0.3f + Noise(u, v, 16, seed + 2) * 0.18f + Noise(u, v, 37, seed + 3) * 0.1f;
+                    // (live5, broad: the weight moved to the largest masses, the sunlit pools fewer and larger, their edges still torn by the fine octaves)
+                    values[y * n + x] = Noise(u, v, 3, seed) * Mathf.Lerp(0.42f, 0.6f, broad) + Noise(u, v, 7, seed + 1) * Mathf.Lerp(0.3f, 0.24f, broad)
+                        + Noise(u, v, 16, seed + 2) * Mathf.Lerp(0.18f, 0.1f, broad) + Noise(u, v, 37, seed + 3) * Mathf.Lerp(0.1f, 0.06f, broad);
                 }
             var sorted = (float[])values.Clone();
             System.Array.Sort(sorted);

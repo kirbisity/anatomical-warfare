@@ -96,6 +96,48 @@ Shader "Hacs/SkyEnv"
             float4 uHacsSkyBreak;   // x the break round the sun (the cos of its edge off the sun; 0 none); z (live3) the deck's edges' softness (0: 1); w (live4) the deck's volume (0: flat)
             float4 uHacsDeckForm;   // (round 2) x the deck's lumps' scale; y their warp; z the relief's light; w the haze's share over it
             float4 uHacsSkyDeck;    // (round 2) x the storm deck's cover (0: the page's sheet); y its shade; z the break's light; w the torn edges' light
+            float4 uHacsDeckCells;  // (live5) x the deck's billows (0: round 4's streaks); y their cells' size (times the deck's scale); z the sun's march through them; w their drift
+
+            // (live5) A hash of a cell: two numbers in 0..1 (Dave Hoskins's, no sine: stable far from the origin).
+            float2 DeckHash(float2 p)
+            {
+                float3 p3 = frac(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973));
+                p3 += dot(p3, p3.yzx + 33.33);
+                return frac((p3.xx + p3.yz) * p3.zy);
+            }
+
+            // (live5) Rounded puffs: the nearest of a cell's jittered points (Worley's F1), each a dome (1 at its heart, 0 where the next cell's begins), the
+            // points drifting slowly round their cells so the billows boil.
+            float DeckPuffs(float2 p, float t)
+            {
+                float2 i = floor(p), f = frac(p);
+                float d = 8.0;
+                [unroll] for (int y = -1; y <= 1; y++)
+                [unroll] for (int x = -1; x <= 1; x++)
+                {
+                    float2 o = float2(x, y);
+                    float2 h = DeckHash(i + o);
+                    h = 0.5 + 0.4 * sin(t * (0.6 + h.yx) + 6.2831 * h);
+                    float2 r = o + h - f;
+                    d = min(d, dot(r, r));
+                }
+                return sqrt(saturate(1.0 - d * 2.0));
+            }
+
+            // (live5) The deck's billows: two sizes of puffs, the smaller faded where it would be under two pixels (toward the horizon), over the deck's broad
+            // masses (n): the masses say where the cloud is, the puffs give its edges and its underside round lumps in place of the noise's streaks.
+            float DeckBillow(float2 q, float n, float sc, float cs, float px)
+            {
+                float t = uEnvTime * uHacsDeckCells.w;
+                float2 drift = float2(t, t * 0.37) * 0.05;
+                float fadeA = saturate(1.6 - px * cs * 2.0);
+                float fadeB = saturate(1.6 - px * cs * 2.3 * 2.0);
+                float a = lerp(0.6, DeckPuffs(q * cs + drift, t), fadeA);
+                float b = lerp(0.6, DeckPuffs(q * cs * 2.3 + float2(3.7, 1.3) + drift * 1.6, t * 1.4), fadeB);
+                float mass = HacsNoiseSheet(q, sc, float2(0.41, 0.27)).r;
+                float billowed = saturate(0.5 + 2.4 * (mass * 0.5 + a * 0.32 + b * 0.18 - 0.55));
+                return lerp(n, billowed, saturate(uHacsDeckCells.x));
+            }
 
             // A night's dome re-hued: its light kept, its colour the blue hour's from the horizon up, never under the floor.
             float3 NightHue(float3 colour, float3 dir)
@@ -141,10 +183,13 @@ Shader "Hacs/SkyEnv"
                     float sc = uHacsDeckForm.x;
                     #define HACS_DECK(at) saturate(0.5 + 2.2 * (HacsNoiseSheet(at, sc, float2(0.41, 0.27)).r * 0.5 + HacsNoiseSheet(at, sc * 2.3, float2(0.77, 0.05)).a * 0.3 \
                         + HacsNoiseSheet(at, sc * 5.1, float2(0.29, 0.93)).b * 0.2 - 0.5))
-                    float n = HACS_DECK(q);
+                    float cs = sc * max(uHacsDeckCells.y, 0.01);
+                    float px = max(length(gHacsGradX), length(gHacsGradY));
+                    #define HACS_DECKN(at) (uHacsDeckCells.x > 0.0 ? DeckBillow(at, HACS_DECK(at), sc, cs, px) : HACS_DECK(at))
+                    float n = HACS_DECKN(q);
                     // (the deck's relief: denser toward the sun is a shadowed side, thinner a lit one)
                     float2 sunward = normalize(uEnvSunDir.xz + float2(1e-4, 0.0)) * (0.25 / sc);
-                    float n2 = HACS_DECK(q + sunward);
+                    float n2 = HACS_DECKN(q + sunward);
                     float edge = uHacsSkyBreak.x > 0.0 ? uHacsSkyBreak.x : 2.0;
                     float torn = HacsSmooth(edge, lerp(edge, 1.0, 0.5), toSun + (n - 0.5) * 0.3 * (1.0 - edge));
                     float thresh = lerp(0.5 - uHacsSkyDeck.x * 0.3, 0.55, torn);
@@ -175,16 +220,40 @@ Shader "Hacs/SkyEnv"
                     if (vol > 0.0)
                     {
                         float fine = HacsNoiseSheet(q, sc * 13.0, float2(0.63, 0.31)).g;
-                        float ne = n + (fine - 0.5) * 0.24 * vol * (1.0 - thick);
+                        float ne = n + (fine - 0.5) * 0.24 * vol * (1.0 - thick) * (1.0 - 0.7 * saturate(uHacsDeckCells.x));
                         cover = HacsSmooth(thresh - 0.2 * soft, thresh + 0.24 * soft, ne);
                         float e = 0.18 / sc;
-                        float2 slope = float2(HACS_DECK(q + float2(e, 0.0)) - n, HACS_DECK(q + float2(0.0, e)) - n);
                         float2 toSunXZ = normalize(uEnvSunDir.xz + float2(1e-4, 0.0));
-                        float facing = saturate(0.5 - dot(slope, toSunXZ) * 9.0);
+                        float facing;
+                        if (uHacsDeckCells.z > 0.0)
+                        {
+                            // (live5) the sun's light marched a few steps up through the billows toward it: a puff's sunward side and the thin rims round the
+                            // break lit, its far side and the deck's hearts in its own shade (Beer's law over the depth met on the way)
+                            float od = saturate(ne - thresh) * 0.5;
+                            float stepLen = 0.35 / cs;
+                            [unroll] for (int k = 1; k <= 3; k++) od += saturate(HACS_DECKN(q + toSunXZ * stepLen * k) - thresh) * (k == 3 ? 1.5 : 1.0);
+                            facing = exp(-od * uHacsDeckCells.z * 4.0);
+                        }
+                        else
+                        {
+                            float2 slope = float2(HACS_DECK(q + float2(e, 0.0)) - n, HACS_DECK(q + float2(0.0, e)) - n);
+                            facing = saturate(0.5 - dot(slope, toSunXZ) * 9.0);
+                        }
                         float under = lerp(1.25, 0.42, pow(saturate((ne - thresh) * 2.6), 0.7));
                         float3 grey = uEnvCloudDark * uHacsSkyDeck.y * under * lerp(0.75, 1.35, facing) * lerp(0.8, 1.15, billow);
                         float rim = saturate(1.0 - (ne - thresh) * 7.0) * cover;
                         float3 lit = silver * sunPower * uHacsSkyDeck.w * (rim * (0.12 + 0.9 * glow + 0.5 * torn) * facing);
+                        if (uHacsDeckCells.x > 0.0)
+                        {
+                            // (live5) the billows' own light: a lump's depth over a wider range (thin parts a pale grey, thick hearts slate), its sunward
+                            // side lit by the march, a silver of the sun through the thin parts toward the break
+                            float tk = HacsSmooth(thresh - 0.05, thresh + 0.6, ne);
+                            float underB = lerp(1.7, 0.36, tk);
+                            float3 greyB = uEnvCloudDark * uHacsSkyDeck.y * underB * lerp(0.6, 1.45, facing);
+                            float3 litB = silver * sunPower * uHacsSkyDeck.w * facing * (1.0 - tk) * (0.06 + 1.1 * glow + 0.4 * torn) + lit * 0.5;
+                            float kb = saturate(uHacsDeckCells.x);
+                            grey = lerp(grey, greyB, kb); lit = lerp(lit, litB, kb);
+                        }
                         deck = lerp(deck, grey + lit + uEnvCloudLit * glow * 0.25 * (1.0 - thick), vol);
                         // the scud: lower (its plane at 0.55 of the deck's), smaller, faster, darker; its tops lit toward the sun
                         float2 p2 = (eye.xz + dir.xz / (dir.y + 0.05) * uEnvCloud.w * 0.55) * uEnvCloud.z - uEnvCloudTravel * 1.7;

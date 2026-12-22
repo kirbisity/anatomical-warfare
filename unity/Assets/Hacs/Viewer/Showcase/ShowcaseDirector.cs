@@ -805,7 +805,7 @@ namespace Hacs.Viewer.Showcase
                 _awning?.Destroy(); _awning = null;
                 // (next18: in the open air with no cookie of its own, a weather's broken cloud is the sun's cookie: the clouds' shadows over the land, the shafts through the gaps)
                 Places.PlaceWeatherLook skies = cookie == Places.PlaceGoboKind.None && OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
-                if (skies != null && skies.CloudSize > 0f) _gobo.ApplyClouds(sun, skies.CloudSize, skies.CloudLit, skies.CloudShade, skies.CloudSoft, skies.CloudDrift, l.GoboSeed);
+                if (skies != null && skies.CloudSize > 0f) _gobo.ApplyClouds(sun, skies.CloudSize, skies.CloudLit, skies.CloudShade, skies.CloudSoft, skies.CloudDrift, l.GoboSeed, skies.CloudBroad);
                 else _gobo.Apply(sun, cookie == Places.PlaceGoboKind.Canopy ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero, l.GoboHero);
             }
             _sunIntensity = sun.intensity;
@@ -1308,7 +1308,7 @@ namespace Hacs.Viewer.Showcase
         private Material _nightSky;
         private static readonly int DomeGainId = Shader.PropertyToID("uHacsDomeGain");
         private static readonly int SkyTintId = Shader.PropertyToID("uHacsSkyTint"), NightHighId = Shader.PropertyToID("uHacsNightHigh"), NightLowId = Shader.PropertyToID("uHacsNightLow"),
-            BladeCalmId = Shader.PropertyToID("_HacsBladeCalm"), BladeShadeId = Shader.PropertyToID("_HacsBladeShade"), BreakId = Shader.PropertyToID("uHacsSkyBreak"), DeckId = Shader.PropertyToID("uHacsSkyDeck"), DeckFormId = Shader.PropertyToID("uHacsDeckForm");
+            BladeCalmId = Shader.PropertyToID("_HacsBladeCalm"), BladeShadeId = Shader.PropertyToID("_HacsBladeShade"), BreakId = Shader.PropertyToID("uHacsSkyBreak"), DeckId = Shader.PropertyToID("uHacsSkyDeck"), DeckFormId = Shader.PropertyToID("uHacsDeckForm"), DeckCellsId = Shader.PropertyToID("uHacsDeckCells");
 
         /// <summary>
         /// (next20) The weather's finish on the dome (HacsSkyEnv): its colour's red and blue scaled; a night re-hued from its horizon's colour to its zenith's, never under
@@ -1323,9 +1323,10 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector(NightLowId, new Vector4(low.r, low.g, low.b, night ? 1f : 0f));
             Shader.SetGlobalVector(BreakId, new Vector4(finish != null ? finish.Break : 0f, finish != null ? finish.DeckGap : 1f, finish != null ? finish.DeckSoft : 0f, finish != null ? finish.DeckVolume : 0f));
             Shader.SetGlobalFloat(BladeCalmId, finish != null ? finish.BladeCalm : 0f);
-            Shader.SetGlobalVector(BladeShadeId, finish != null ? new Vector4(finish.BladeRoot, finish.BladeClump, 0f, 0f) : Vector4.zero);
+            Shader.SetGlobalVector(BladeShadeId, finish != null ? new Vector4(finish.BladeRoot, finish.BladeClump, finish.BladeGrey, finish.BladeVary) : Vector4.zero);
             Shader.SetGlobalVector(DeckId, finish != null ? new Vector4(finish.DeckCover, finish.DeckShade, finish.BreakLight, finish.DeckRims) : Vector4.zero);
             Shader.SetGlobalVector(DeckFormId, finish != null ? new Vector4(finish.DeckScale, finish.DeckWarp, finish.DeckRelief, finish.DeckHaze) : Vector4.zero);
+            Shader.SetGlobalVector(DeckCellsId, finish != null ? new Vector4(finish.DeckBillow, finish.DeckCells, finish.DeckMarch, finish.DeckBoil) : Vector4.zero);
         }
 
         /// <summary>

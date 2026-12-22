@@ -13,7 +13,7 @@ namespace Hacs.Viewer.Showcase
         private static readonly int AxisId = Shader.PropertyToID("_HacsBeamAxis"), TintId = Shader.PropertyToID("_HacsBeamTint");
 
         /// <summary>The beams' feet from the field's middle (m, nearest and farthest), their spread either side of the sun's way (degrees), the cloud's base over the land (m), their widths (m), and the fade near the eye (m).</summary>
-        public static float Near = 250f, Far = 2600f, Spread = 38f, Base = 650f, Thin = 30f, Wide = 160f, Fade = 120f;
+        public static float Near = 250f, Far = 2600f, Spread = 38f, Base = 650f, Thin = 70f, Wide = 300f, Fade = 120f;   // (live5: 70 and 300, were 30 and 160: thin bright lines, where the reference's rays are broad and soft)
         /// <summary>The beams' light times this (over the finish's).</summary>
         public static float Gain = 1f;
 

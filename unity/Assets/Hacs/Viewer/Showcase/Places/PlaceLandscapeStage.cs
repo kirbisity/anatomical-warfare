@@ -139,6 +139,8 @@ namespace Hacs.Viewer.Showcase.Places
                 }
                 stage.Things = things;
                 stage.Posts = PlaceScatter.Posts(things, height, PostReach);
+                // (live5: the far woods past the planted trees, drawn only: no trunks for the camera, not written into the Terrains)
+                if (!phone && FarWoods) { stage.Things = new List<PlaceScatter.Thing>(things); stage.Things.AddRange(PlaceScatter.FarWoods(plan, height)); }
                 stage.Draw(height);
             }
             Debug.Log("[places] " + plan.Key + "'s landscape (" + plan.Pieces + "): " + plan.Rivers.Count + " rivers, " + plan.Ponds.Count + " ponds, " + plan.Paddies.Count + " paddies, "
@@ -386,6 +388,9 @@ namespace Hacs.Viewer.Showcase.Places
         public static float SmallTo = 320f;
         /// <summary>The impostors' tint (0..1): their baked crowns read pale and minty beside the meshes, which shade themselves.</summary>
         public static float ImpostorShade = 0.85f;
+        /// <summary>(live5) The far woods stood past the planted trees (PlaceScatter.FarWoods), batched in cells <see cref="CellFarthest"/> m across past the scatter's reach.</summary>
+        public static bool FarWoods = true;
+        public static float CellFarthest = 1600f;
 
         private readonly Dictionary<string, PlacePlants.Model> _impostors = new Dictionary<string, PlacePlants.Model>();
 
@@ -451,7 +456,7 @@ namespace Hacs.Viewer.Showcase.Places
                 bool rockish = t.Kind >= PlaceScatter.Kind.Rock;
                 float scale = rockish ? (float)t.Height : Mathf.Clamp((float)t.Height / Mathf.Max(0.1f, model.Height), 0.4f, 2.2f);
                 bool cast = far < ShadowTo;
-                float size = far < MidTo ? CellNear : CellFar;
+                float size = far < MidTo ? CellNear : far < PlaceScatter.FarFrom ? CellFar : CellFarthest;
                 string group = name + (cast ? "+" : "-") + Mathf.FloorToInt(at.x / size) + "," + Mathf.FloorToInt(at.z / size) + "/" + size;
                 if (!lists.TryGetValue(group, out var list)) lists[group] = list = (model, cast, new List<Matrix4x4>());
                 list.at.Add(Matrix4x4.TRS(at - Vector3.up * 0.05f * scale, Quaternion.Euler(0f, (float)t.Turn, 0f), Vector3.one * scale));
