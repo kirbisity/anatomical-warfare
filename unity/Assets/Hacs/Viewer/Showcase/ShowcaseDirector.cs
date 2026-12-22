@@ -762,7 +762,7 @@ namespace Hacs.Viewer.Showcase
             sun.enabled = true;
             sun.type = LightType.Directional;
             sun.color = l.SunColour;
-            sun.intensity = l.SunIntensity * Profile.SunGain * (electric ? NightMoonShare : 1f);
+            sun.intensity = l.SunIntensity * Profile.SunGain * (electric ? NightMoonShare : 1f) * (OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook lit ? lit.SunGain : 1f);
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = Mathf.Clamp01(l.ShadowStrength * Profile.ShadowDensity);
             sun.shadowBias = 0.02f;
@@ -1012,6 +1012,9 @@ namespace Hacs.Viewer.Showcase
             }
         }
 
+        // (live1: the weather's finish's share of the sky's fill in the open air: the storm's break, its sunlit land against a dark shade)
+        private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain : 1f;
+
         private void ApplyAmbient()
         {
             ShowcaseLook l = LookHere(_lookHere1);
@@ -1032,7 +1035,7 @@ namespace Hacs.Viewer.Showcase
                 return;
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Custom;
-            RenderSettings.ambientProbe = _ambient * Profile.AmbientFill;
+            RenderSettings.ambientProbe = _ambient * (Profile.AmbientFill * FinishFill);
             _smoke?.SetLight(SmokeLight());
         }
 

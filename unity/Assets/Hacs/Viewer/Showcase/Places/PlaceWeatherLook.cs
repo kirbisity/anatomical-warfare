@@ -62,6 +62,8 @@ namespace Hacs.Viewer.Showcase.Places
         public float Ao = -1f, AoRadius;
         /// <summary>(live1) The straw's colour (the ground's dry layer, the dry blades) moved this share toward the grass's (0: the land's own).</summary>
         public float DryGreen;
+        /// <summary>(live1) The sun's light and the sky's fill times these in the open air: the lit land against its shade (the storm's break: a bright sun, a dark fill).</summary>
+        public float SunGain = 1f, FillGain = 1f;
 
         /// <summary>
         /// The storm breaking (ENV_WEATHER heavy: a dark deck at 0.72 cover, gloom 0.85): a storm-grey sky, the sun through its gaps in broad moving patches over the land, lit
@@ -72,12 +74,17 @@ namespace Hacs.Viewer.Showcase.Places
         {
             // (next18 m3 and a10, against the owner's reference and the page: ground luma 58 / 77 / 78 at the three poses, the reference's near land 52, mid 81; the sky a dark deck
             // over the fixed view (top luma 82), the break's glow and shafts toward the sun; a cloud under 700 m at a quarter of the sun put a whole view in its shade)
-            Name = "heavy", Exposure = -0.1f, Contrast = 25f, Saturation = -20f, Red = 1.08f, Blue = 0.88f, Dome = 0.3f, Haze = 0.7f, HazeLight = 0.6f, Meter = 0f,
-            CloudSize = 500f, CloudLit = 0.5f, CloudShade = 0.4f, CloudSoft = 0.06f, CloudDrift = 6f, Shafts = 6f,
-            // (next20: thickening the march's air (Shafts 6) drew a brighter veil, never rays: the reference's rays are the break's light streaked out from the sun.
-            // ShowcaseShafts draws them, but at 1 (gain 0.9) it blew the view toward the sun (wide2) out to a white haze, luma 247 against the page's 133: off until
-            // judged live (ScreenShafts, Break, ShowcaseShafts.Gain and Bright are knobs))
-            ScreenShafts = 0f, Break = 0f,
+            // (live1, judged live in the kept editor against the reference and the page at the three poses, some forty stills: the march's air at 6 drew a cream wall
+            // toward the sun (wide2 luma 154 in the middle distance against the reference's 109): at 1.5 with the land's haze 1.4, blue-grey, the far ridges stand
+            // behind each other. The straw's yellow camouflage moved most of the way to the grass (DryGreen); the green warmed toward the reference's yellow-green;
+            // the sun brighter over a darker fill, the trees' long shadows across the slopes (the shadows' reach was the fault there); the highlights warm and the
+            // shade cool in the grade, a soft bloom; the break opened round the sun, the sky toward it bright as the reference's (luma 150 against 147).
+            // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
+            Name = "heavy", Exposure = 0.5f, Contrast = 42f, Saturation = -16f, Red = 1.08f, Blue = 0.88f, Dome = 0.3f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
+            HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.12f, GroundBlue = 0.75f, DryGreen = 0.6f,
+            CloudSize = 1500f, CloudLit = 0.5f, CloudShade = 0.3f, CloudSoft = 0.12f, CloudDrift = 6f, Shafts = 1.5f,
+            ScreenShafts = 0f, Break = 0.85f,
+            SunGain = 1.3f, FillGain = 0.7f, HighlightsWarm = 0.25f, ShadowsCool = 0.15f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
         };
 
         /// <summary>Any other weather a place has of its own, unlike its root's (Agincourt's overcast): the grade and the haze, no break in the cloud.</summary>

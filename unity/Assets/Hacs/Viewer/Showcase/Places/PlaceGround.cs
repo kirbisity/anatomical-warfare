@@ -127,8 +127,8 @@ namespace Hacs.Viewer.Showcase.Places
                 }
         }
 
-        /// <summary>(live1) The scans' normal maps' strength and the tiles' size, times these (1: the scans' own).</summary>
-        public static float NormalScale = 1f, TileScale = 1f;
+        /// <summary>(live1) The scans' normal maps' strength and the tiles' size, times these (1: the scans' own; the normals at 1.6: the ground's relief caught the low sun, judged live on the meadow).</summary>
+        public static float NormalScale = 1.6f, TileScale = 1f;
 
         public static TerrainLayer[] Layers(string family, LandPlace land, Role[] roles = null, float dryGreen = 0f)
         {
