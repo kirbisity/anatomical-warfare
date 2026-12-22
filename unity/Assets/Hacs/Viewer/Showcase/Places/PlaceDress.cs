@@ -177,9 +177,9 @@ namespace Hacs.Viewer.Showcase.Places
             Add(new PlaceDress { Key = "edoMansion", Grass = 0xe4e8ee, Dry = 0xcfd3d8, Soil = 0x8c8a86, Rock = 0x7a7a7c, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.12f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 1,
                 Bare = Square(19, 11, 3, 0.35) });
             Add(new PlaceDress { Key = "pyongyang", Grass = 0xdde2e8, Dry = 0xc8ccd0, Soil = 0x7e7a74, Rock = 0x77777a, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.15f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1,
-                Bare = StreetX(0, 12, 3), SeaSide = 1, SeaFrom = 45, SeaLevel = -2, SeaSurface = "ice" });
+                Bare = (x, z) => KoreaTown.For("pyongyang").Trodden(x, z), NoRiver = true });   // (12-22: the frozen Taedong is in the town's own ground (KoreaGround), at the place's south)
             Add(new PlaceDress { Key = "pyongyangtown", Grass = 0xdde2e8, Dry = 0xc8ccd0, Soil = 0x7e7a74, Rock = 0x77777a, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.15f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1,
-                Bare = Any(StreetX(0, 8, 2), StreetZ(0, 6, 2), Square(27, 16, 2, 0.4)) });
+                Bare = (x, z) => KoreaTown.For("pyongyangtown").Trodden(x, z), NoRiver = true });
             // the coasts
             Add(new PlaceDress { Key = "coastFort", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xcdbb94, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.45f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,
                 Bare = (x, z) => Smooth(-30, 10, z), SeaSide = 1, SeaFrom = 34 });

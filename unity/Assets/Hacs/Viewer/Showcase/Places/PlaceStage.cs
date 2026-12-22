@@ -100,6 +100,9 @@ namespace Hacs.Viewer.Showcase.Places
                 HeightField height = stage.Land.Height;
                 ground = (x, z) => height.At(x, -z);
             }
+            // (Pyongyang: the sim's own fields of ground under the town drawn from its solids, and the web's far country beyond them (KoreaGround))
+            KoreaTown korea = KoreaTown.For(key);
+            if (korea != null) ground = korea.Ground.At;
             stage.Family = PlaceLookApplier.Resolve(key).Family;
             // (the landscape layer, by the place's switches (PlaceLandscape.On, -hacsLandscape): planned on the ground as given, so its relief is 0 over the floor and the
             // margin the sim reads; never indoors)
@@ -109,7 +112,14 @@ namespace Hacs.Viewer.Showcase.Places
                 // (next17: the landscape is the place's planned family's (PLAN-PLACES: the snow towns', the coasts', the towns'), not its look's stand-in: Edo's and
                 // Pyongyang's snow, drawn by the Field's look until the Snow family is built, stood the field's broadleaf woods, black on the snow)
                 string planned = PlaceLookApplier.Resolve(key).Planned;
-                stage.Landscape = PlaceLandscape.Make(key, string.IsNullOrEmpty(planned) ? stage.Family : planned, halfX, halfZ, ground, null, stage.Land != null);
+                stage.Landscape = PlaceLandscape.Make(key, string.IsNullOrEmpty(planned) ? stage.Family : planned, halfX, halfZ, ground, null, stage.Land != null || korea != null);
+                // (the landscape gives way to the town, its river and its far streets, and stands the town's own trees with its own)
+                if (korea != null)
+                {
+                    stage.Landscape.Held = (x, z) => korea.Held(x, z);
+                    foreach (KoreaTown.Planted t in korea.Trees())
+                        stage.Landscape.Planted.Add(new PlaceScatter.Thing { Kind = t.Pine ? PlaceScatter.Kind.Pine : PlaceScatter.Kind.Dead, X = t.X, Z = t.Z, Height = t.High, Turn = t.Turn });
+                }
             }
             // (a place a person has authored (PARITY D57) is its saved land as painted; the ground is made only for a place without one)
             if (ShowcaseForest.Load?.Invoke(PlaceAuthored.LandPath(key), typeof(PlaceAuthoredLand)) is PlaceAuthoredLand authored && authored.Near != null)
@@ -224,7 +234,10 @@ namespace Hacs.Viewer.Showcase.Places
             Near = PlaceRelief.NearFor(halfX, halfZ, EnvLie.Margin);
             // (the landscape layer's relief and forts' mounds added to the ground beyond the floor (0 over it and the margin: PlaceLandscape.Plan.Extra))
             Func<double, double, double> shaped = Landscape != null ? Landscape.Shaped : ground;
-            Heights = PlaceRelief.Heights(shaped, halfX, halfZ, EnvLie.Margin, recipe);
+            // (Pyongyang's near ground is the town's to its edges: no family hills on it, and no erosion wearing down the wall's bank and the terraces' hill)
+            PlaceRelief.Recipe near = recipe;
+            if (KoreaTown.Has(Key)) { recipe.Amplitude = near.Amplitude = 0; near.Erosion = 0; }
+            Heights = PlaceRelief.Heights(shaped, halfX, halfZ, EnvLie.Margin, near);
             // (lane 4: the sea or the canal carved into the land past the floor (PlaceDress.Carve never touches the floor and its margin))
             if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(Heights, Near, dress, halfX, halfZ, 0);
             if (Landscape != null)

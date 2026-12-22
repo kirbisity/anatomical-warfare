@@ -134,6 +134,7 @@ namespace Hacs.Viewer.Showcase.Places
                     // (next16: none in the place's own sea, canal or lake (PlaceDress's sea, carved into the Terrain past its shore): the coasts' woods stood in the water)
                     PlaceDress dress = PlaceDress.For(plan.Key);
                     if (dress.SeaSide != 0) things.RemoveAll(t => dress.SeaPull(t.X, t.Z, plan.HalfX, plan.HalfZ) > 0.02);
+                    things.AddRange(plan.Planted);
                     Write(things, near, far);
                     things = Read(near, far);
                 }

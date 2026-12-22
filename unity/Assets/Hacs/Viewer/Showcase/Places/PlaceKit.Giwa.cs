@@ -1,0 +1,83 @@
+using System;
+using Hacs.Viewer.Showcase.Colosseum;
+using UnityEngine;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// The giwa town kit in PlaceKit (12-22): the surfaces its shapes name, and <see cref="Lay"/>, which puts a pure <see cref="TownMesh"/> (GiwaKit's roofs, houses, walls,
+    /// gates, lanterns, rocks and trees) into a piece. New names only: no other place's surface is changed by them.
+    /// </summary>
+    public sealed partial class PlaceKit
+    {
+        // (after the field initialisers: the kit's own table stands)
+        static PlaceKit()
+        {
+            var soot = new Color(0.62f, 0.62f, 0.62f, 1f);
+            // the roofs: dark grey fired tile, weathered uneven; the ridges' stacked tile a little paler, a gate's plastered white and gone grey
+            Surfaces["giwa"] = new Surface("Rock030", new Color(0.4f, 0.41f, 0.43f), 1.4f, 0.8f, 1.1f) { Shaded = true, Age = 0.5f, AgeTint = soot };
+            Surfaces["giwa-ridge"] = new Surface("Rock030", new Color(0.5f, 0.5f, 0.51f), 0.9f, 0.85f, 1.2f) { Shaded = true, Age = 0.5f, AgeTint = soot };
+            Surfaces["ridge-pale"] = new Surface("painted_plaster_wall", new Color(0.68f, 0.67f, 0.63f), 2f, 1f, 0.7f) { Shaded = true, Age = 0.9f, AgeTint = soot, AgeBroad = 0.8f };
+            // the timber: smoke-dark under the eaves; a gate's red columns and green beams (dancheong), dulled by winters
+            Surfaces["eavewood"] = new Surface("weathered_planks", new Color(0.36f, 0.29f, 0.23f), 1.4f, 0.95f, 1f) { Shaded = true, Age = 0.4f, AgeTint = new Color(1.15f, 1.12f, 1.08f, 1f) };
+            Surfaces["redpost"] = new Surface("weathered_planks", new Color(0.46f, 0.17f, 0.13f), 1.4f, 0.8f, 0.7f) { Shaded = true, Age = 0.5f, AgeTint = new Color(0.8f, 0.78f, 0.76f, 1f) };
+            Surfaces["dancheong"] = new Surface("weathered_planks", new Color(0.2f, 0.42f, 0.35f), 1.4f, 0.8f, 0.6f) { Shaded = true, Age = 0.5f, AgeTint = new Color(0.82f, 0.8f, 0.76f, 1f) };
+            Surfaces["hanji"] = new Surface("painted_plaster_wall", new Color(0.78f, 0.74f, 0.64f), 2f, 1f, 0.2f);
+            // the stone: cold grey granite, its pale dressed coping, grey brick, and the wall's great rust-stained footing stones
+            Surfaces["granite"] = new Surface("large_sandstone_blocks_01", new Color(0.56f, 0.6f, 0.66f), 2.6f, 1f, 1.3f) { Shaded = true, Age = 0.8f, AgeTint = new Color(0.66f, 0.64f, 0.6f, 1f), DampFrom = 0.2f, DampGain = 2.2f, AgeBroad = 0.9f };
+            Surfaces["granite-pale"] = new Surface("large_sandstone_blocks_01", new Color(0.72f, 0.76f, 0.82f), 3.2f, 1f, 0.9f) { Shaded = true, Age = 0.6f, AgeTint = new Color(0.7f, 0.69f, 0.66f, 1f), AgeBroad = 0.6f };
+            Surfaces["greybrick"] = new Surface("sandstone_blocks_05", new Color(0.44f, 0.47f, 0.51f), 1.5f, 1f, 1.2f) { Shaded = true, Age = 0.7f, AgeTint = soot, AgeBroad = 0.9f };
+            Surfaces["citystone"] = new Surface("large_sandstone_blocks_01", new Color(0.6f, 0.56f, 0.5f), 4.6f, 1f, 1.5f) { Shaded = true, Age = 0.9f, AgeTint = new Color(0.7f, 0.6f, 0.48f, 1f), DampFrom = 0.3f, DampGain = 1.8f, AgeBroad = 1.1f };
+            Surfaces["boulder"] = new Surface("Rock030", new Color(0.36f, 0.35f, 0.34f), 2.4f, 1f, 1.6f) { Shaded = true, Age = 0.5f, AgeTint = soot };
+            // the trees and a siege's timber
+            Surfaces["pinebark"] = new Surface("weathered_planks", new Color(0.5f, 0.31f, 0.23f), 1.2f, 1f, 1.5f);
+            Surfaces["needles"] = new Surface("Grass004", new Color(0.17f, 0.24f, 0.16f), 0.7f, 1f, 1.4f) { Shaded = true };
+            Surfaces["rustleaf"] = new Surface("Grass004", new Color(1.05f, 0.36f, 0.16f), 0.6f, 1f, 0.6f, true) { Shaded = true };
+            Surfaces["log"] = new Surface("weathered_planks", new Color(0.62f, 0.5f, 0.38f), 1.2f, 1f, 1.2f) { Age = 0.5f, AgeTint = soot };
+            Surfaces["charred"] = new Surface("weathered_planks", new Color(0.12f, 0.11f, 0.1f), 1.2f, 1f, 1.4f);
+            Surfaces["onggi"] = new Surface("Rock030", new Color(0.32f, 0.2f, 0.14f), 2f, 0.4f, 0.3f);
+            Surfaces["bronze"] = new Surface("Rock030", new Color(0.33f, 0.29f, 0.2f), 1.5f, 0.45f, 0.6f);
+        }
+
+        /// <summary>The surfaces that throw no shadow of their own: the snow and the paper lying on what already does, and the dark of an opening.</summary>
+        private static bool Lying(string surface) => surface == "snowroof" || surface == "hanji" || surface == "dark" || surface == "shoji";
+
+        /// <summary>
+        /// Put <paramref name="mesh"/> in as pieces named <paramref name="name"/>: what throws a shadow, and what only lies on it (the snow, paper and lamps: a third of a snowed-in
+        /// town's triangles, kept out of every shadow cascade).
+        /// </summary>
+        public void Lay(string name, TownMesh mesh, bool low = false, bool cast = true)
+        {
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool any = false;
+                foreach (var part in mesh.Parts)
+                {
+                    if (part.Value.Indices.Count == 0 || Lying(part.Key) != (pass == 1)) continue;
+                    if (!any) { Begin(pass == 0 ? name : name + " snow", low, cast && pass == 0); any = true; }
+                    StoneBuilder b = B(part.Key);
+                    int first = b.Positions.Count;
+                    float tile = b.Tile;
+                    TownMesh.Part p = part.Value;
+                    for (int i = 0; i < p.Positions.Count; i++)
+                    {
+                        P3 at = p.Positions[i], n = p.Normals[i];
+                        b.Positions.Add(new Vector3((float)at.X, (float)at.Y, (float)at.Z));
+                        b.Normals.Add(new Vector3((float)n.X, (float)n.Y, (float)n.Z));
+                        b.Uvs.Add(new Vector2((float)p.U[i] / tile, (float)p.V[i] / tile));
+                        b.Colours.Add(StoneBuilder.Grey(p.Shade[i]));
+                    }
+                    foreach (int i in p.Indices) b.Indices.Add(first + i);
+                }
+            }
+        }
+
+        /// <summary>One of the giwa kit's shapes as a piece of its own, for any place: <c>Kit.Giwa("gate", at, yaw, (m, f) =&gt; GiwaKit.YardGate(m, f, 2.4, 3.6, TownStyle.House(), 2));</c></summary>
+        public void Giwa(string name, Vector3 foot, float yaw, Action<TownMesh, TownFrame> shape, bool low = false, bool cast = true)
+        {
+            var mesh = new TownMesh();
+            shape(mesh, new TownFrame(new P3(foot.x, foot.y, foot.z), yaw));
+            Lay(name, mesh, low, cast);
+        }
+    }
+}

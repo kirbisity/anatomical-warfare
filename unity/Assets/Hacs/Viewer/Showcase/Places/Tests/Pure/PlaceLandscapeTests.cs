@@ -178,7 +178,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         // (live2: the meadow lays no river (PlaceDress.NoRiver); the field's battles are the Field family's river)
         [TestCase("field", PlaceFamilies.Field)]
         [TestCase("sengoku", PlaceFamilies.Mist)]
-        [TestCase("pyongyangtown", PlaceFamilies.Snow)]
+        [TestCase("edoMansion", PlaceFamilies.Snow)]   // (12-22: Pyongyang lays no river of the landscape's: the frozen Taedong is in its own ground)
         public void ARiverRunsOnlyDownhillUnderItsBanks(string key, string family)
         {
             PlaceLandscape.Plan plan = Make(key, family);

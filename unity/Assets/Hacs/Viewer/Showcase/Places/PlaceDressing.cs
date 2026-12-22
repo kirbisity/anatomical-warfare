@@ -94,8 +94,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "jiangnan": case "canaltown": WaterTown(); break;
                 case "cajamarca": Cajamarca(); break;
                 case "edoMansion": Edo(); break;
-                case "pyongyang": Pyongyang(true); break;
-                case "pyongyangtown": Pyongyang(false); break;
+                case "pyongyang": case "pyongyangtown": Korea(); break;
                 case "coastFort": Zeelandia(); break;
                 case "coastVillage": FishingBeach(); break;
                 case "hospitallerFort": Bastion(); break;

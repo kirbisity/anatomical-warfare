@@ -154,6 +154,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "mobei": r.Style = null; r.Hamlets = 0; r.Woods = 0.03; r.WoodDensity = 30; r.LoneDensity = 0.15; r.RockDensity = 16; r.River = PlaceWater.Kind.Dry; r.Ponds = 0;
                     r.Kinds = new double[] { 0, 0, 0.3, 0, 1.6, 0.2 }; break;   // (the Gobi's steppe: shrubs and a rare elm, stones and a dry wash, no wood)                     // (the steppe's people live in gers: PlaceDressing.Gers stands them)
                 case "sarhu": r.Style = "hanok"; break;
+                case "pyongyang": case "pyongyangtown": r.Hamlets = 0; break;   // (12-22: the town itself stands, and its far streets: KoreaTown)
                 case "sengoku": case "lastgate": case "edoMansion": r.Style = "edo"; break;
                 case "pearlRiver": r.Style = "lingnan"; r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; r.Kinds = new double[] { 0.6, 0, 1.2, 0.5, 1, 0.02 }; break;  // (the web's own: PlannedSites)
                 case "dunnottar": r.Style = null; r.Hamlets = 0; r.River = PlaceWater.Kind.None; break;   // (a sea stack's headland: the sea is its water)
@@ -284,6 +285,12 @@ namespace Hacs.Viewer.Showcase.Places
             /// <summary>(round 2) The place's swells (PlaceDress.Swell, SwellLength): rolls a few metres high over the land beyond the floor.</summary>
             public double Swell, SwellLength = 90;
 
+            /// <summary>(12-22) Where the place's own ground and buildings stand and the landscape gives way (1: wholly, 0: not at all; Unity x, z): no hills, water, trees or rocks of its
+            /// own there. Null: nowhere past the kept rectangle.</summary>
+            public Func<double, double, double> Held;
+            /// <summary>(12-22) The place's own trees, stood with the landscape's in the same models.</summary>
+            public readonly List<PlaceScatter.Thing> Planted = new List<PlaceScatter.Thing>();
+
             /// <summary>Whether a piece is on in this plan.</summary>
             public bool Has(Piece p) => (Pieces & p) != 0;
 
@@ -323,6 +330,7 @@ namespace Hacs.Viewer.Showcase.Places
                             land += Swell * PlaceRelief.Relief(x, z, new PlaceRelief.Recipe { Amplitude = 1, Wavelength = SwellLength, Ridge = 0, Octaves = 4, Seed = Seed + 7 })
                                 * Smooth((d - Recipe.Quiet) / 40.0);
                         extra = w * land * (0.15 + 0.85 * valley);
+                        if (Held != null) extra *= 1 - Held(x, z);
                     }
                 }
                 foreach (Mound m in Mounds)
@@ -351,9 +359,10 @@ namespace Hacs.Viewer.Showcase.Places
                 if (Has(Piece.Buildings)) foreach (Pad p in Pads) Level(heights, grid, p, skip);
             }
 
-            /// <summary>Whether (x, z) is under water (a river's channel, a pond, a paddy) with <paramref name="clear"/> m to spare.</summary>
+            /// <summary>Whether (x, z) is no ground of the landscape's: held by the place's own (<see cref="Held"/>), or under water (a river's channel, a pond, a paddy) with <paramref name="clear"/> m to spare.</summary>
             public bool Wet(double x, double z, double clear = 0)
             {
+                if (Held != null && Held(x, z) > 0.5) return true;
                 if (!Has(Piece.Water)) return false;
                 foreach (PlaceWater.River r in Rivers) if (r.Across(x, z) < r.Half + clear) return true;
                 foreach (PlaceWater.Pond p in Ponds) if (p.Inside(x, z, clear)) return true;

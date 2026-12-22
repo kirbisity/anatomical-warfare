@@ -13,7 +13,7 @@ namespace Hacs.Viewer.Showcase.Places
     /// so each piece is one renderer a surface (few draw calls, SRP-batched), and a piece that stands between the camera and the fight can be put to shadows only
     /// (<see cref="ClearView"/>). Every texture is laid by the metre (uv in metres over the surface's tile). Decoration only: no collider is made.
     /// </summary>
-    public sealed class PlaceKit : IDisposable
+    public sealed partial class PlaceKit : IDisposable
     {
         /// <summary>A surface: a scanned map (Poly Haven or ambientCG id) tinted, how rough and how bumpy, and the metres one tile spans.</summary>
         public struct Surface
