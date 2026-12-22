@@ -267,6 +267,7 @@ namespace Hacs.Viewer.Showcase
             _colosseum?.Destroy(); _colosseum = null; _colosseumMade = "";
             _stage?.Dispose(); _stage = null; _stageMade = ""; _floorHidden.Clear();
             _ringCrowd?.Dispose(); _ringCrowd = null; _ringMade = ""; _placeStood = null;
+            _works?.Dispose(); _works = null; _worksMade = "";
             _awning?.Destroy(); _awning = null;
             foreach (VolumeProfile made in _lookMade.Values) if (made != null) DestroyImmediate(made);
             _lookMade.Clear();
@@ -582,6 +583,7 @@ namespace Hacs.Viewer.Showcase
             StandForest(v);
             StandColosseum(v);
             StandStage(v);
+            StandWorks(v);
             StandRingCrowd(v);
         }
 
@@ -596,6 +598,22 @@ namespace Hacs.Viewer.Showcase
             _stage?.Dispose(); _stage = null; _stageMade = "";
             HideFloor(v, false);
             _ringCrowd?.Dispose(); _ringCrowd = null; _ringMade = "";
+            _works?.Dispose(); _works = null; _worksMade = "";
+        }
+
+        // (12-22: a battle card's works (Nagashino's palisade and stream) on a ground no stage draws; a stage stands them itself)
+        private Places.PlaceWorksStand _works;
+        private string _worksMade = "";
+        private void StandWorks(BattleViewer v)
+        {
+            var arena = v.Source?.Arena;
+            string card = Places.PlaceLookApplier.Level;
+            bool want = StagePlaces && _stage == null && arena != null && Places.PlaceWorks.Draws(card);
+            string made = want ? card + "|" + arena.HalfX + "|" + arena.HalfZ : "";
+            if (made == _worksMade) return;
+            _works?.Dispose(); _works = null;
+            _worksMade = made;
+            if (want) _works = Places.PlaceWorksStand.Stand(card, arena.Place, arena.HalfX, arena.HalfZ, (x, z) => GroundAt(new Vector3((float)x, 0f, (float)z)), transform);
         }
 
         /// <summary>Sekigahara's wood stood real (the profile's forest switch): built when the place opens or a value of it has changed, taken down for any other place.</summary>
@@ -699,6 +717,8 @@ namespace Hacs.Viewer.Showcase
             if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
             var arena = v.Source?.Arena;
             if (arena == null || arena.Place != "sengoku" || !Profile.Camps) return;
+            // (12-22: a card of its own ground in the wood (Nagashino, Shiroyama: arena.camps false) has none of Sekigahara's curtains and palisades)
+            if (Places.LevelWorks.For(Places.PlaceLookApplier.Level)?.Camps == false) return;
             _camps = Hacs.Viewer.Showcase.Camps.SengokuCamps.Stand(transform, arena.HalfX, arena.HalfZ, Resolve, 1f);
             _campWind = _camps != null ? _camps.GetComponent<Hacs.Viewer.Showcase.Camps.CampWind>() : null;
             if (_campWind != null) _campWind.Own = false;
@@ -1788,12 +1808,14 @@ namespace Hacs.Viewer.Showcase
             if (_gobo != null && sun != null) _gobo.Drift(sun, _gobo.Opened && viewer != null && viewer.Playback != null ? viewer.Playback.Time : Time.time);
             if (viewer != null && camera == viewer.ViewCamera && RenderSettings.fog) FogNow(camera.transform.position.y);
             // (lane 4: a staged place's tall pieces between the lens and the fight draw their shadows only)
-            if (_begun && viewer != null && camera == viewer.ViewCamera && (_stage?.Dressing ?? _ringCrowd) != null)
+            Places.PlaceWorksStand works = _stage?.Works ?? _works;
+            if (_begun && viewer != null && camera == viewer.ViewCamera && ((_stage?.Dressing ?? _ringCrowd) != null || works != null))
             {
                 Vector3 eye = camera.transform.position;
                 Vector3 aim = _shot == ShotKind.Orbit ? eye + camera.transform.forward * Mathf.Max(2f, (eye.y - 1f) / Mathf.Max(0.05f, -camera.transform.forward.y)) : _aim;
                 if (_shot == ShotKind.Orbit && camera.transform.forward.y > -0.05f) aim = eye + camera.transform.forward * 20f;
-                (_stage?.Dressing ?? _ringCrowd).ClearView(eye, aim);
+                (_stage?.Dressing ?? _ringCrowd)?.ClearView(eye, aim);
+                works?.ClearView(eye, aim);
             }
             // (next20: the weather's shafts in the screen, the storm's break streaked toward the eye: only where its finish asks)
             if (_begun && viewer != null && camera == viewer.ViewCamera && _shafts != null && _shafts.Ready && OpenAir
@@ -2207,6 +2229,15 @@ namespace Hacs.Viewer.Showcase
                             fov = Mathf.Min(52f, 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(15f * Mathf.Deg2Rad) * d / inside));
                             d = inside;
                         }
+                    }
+                    // (12-22: a field between two woods (Agincourt's walls): seen down its length from behind the player's own men, over their heads, not from inside the trees)
+                    double wood = battle ? Places.PlaceWorks.WoodAt(Places.PlaceLookApplier.Level) : double.PositiveInfinity;
+                    if (!double.IsInfinity(wood))
+                    {
+                        Vector3 own = CardCorner == 0 ? red : blue;
+                        (double wayX, double wayZ) = Places.PlaceWorks.BetweenWoods(own.x - centre.x, view.z, centre.z, d, wood);
+                        view = new Vector3((float)wayX, 0f, (float)wayZ);
+                        rise = Mathf.Max(rise, 6.5f);
                     }
                     eye = centre + view * d + Vector3.up * rise;
                     // (12-22: the canal town's wide from the town's side of its square, high enough to see the water down behind the quay: CanalView)
@@ -2744,7 +2775,7 @@ namespace Hacs.Viewer.Showcase
             if (_splash != null)
             {
                 _splash.Fords.Clear();
-                _splash.Fords.AddRange(global::Hacs.Viewer.Showcase.Fx.SplashRules.FordsOf(fx, GroundAt));
+                _splash.Fords.AddRange(global::Hacs.Viewer.Showcase.Fx.SplashRules.FordsOf(fx, GroundAt, (_stage?.Works ?? _works) != null ? (float)Places.PlaceWorks.WaterTop : float.NaN));
             }
             if (_fire != null && fx != null)
             {

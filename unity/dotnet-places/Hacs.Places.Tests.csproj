@@ -47,7 +47,8 @@
     <Compile Include="..\Assets\Hacs\Prefs\BattleSky.cs" Link="Prefs\BattleSky.cs" />
     <Compile Include="..\Assets\Hacs\Prefs\PlaceAlias.cs" Link="Prefs\PlaceAlias.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceTrench.cs" Link="Places\PlaceTrench.cs" />
-    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\LevelDitches.g.cs" Link="Places\LevelDitches.g.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\LevelWorks.g.cs" Link="Places\LevelWorks.g.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceWorks.cs" Link="Places\PlaceWorks.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceWeatherLook.Town.cs" Link="Places\PlaceWeatherLook.Town.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\TownMesh.cs" Link="Places\TownMesh.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\GiwaKit.cs" Link="Places\GiwaKit.cs" />

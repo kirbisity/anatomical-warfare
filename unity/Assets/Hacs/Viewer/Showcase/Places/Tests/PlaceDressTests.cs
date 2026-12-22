@@ -237,6 +237,24 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             }
         }
 
+        /// <summary>(12-22) The subway's edge and its pit are the sim's: the platform is whole to the edge and nothing is drawn over the pit at a man's feet.</summary>
+        [Test]
+        public void TheSubwaysPitIsWhereTheSimDropsAMan()
+        {
+            PlaceArenaEntry a = PlaceLevels.Arena("subway");
+            Hacs.Sim.Engine.Drop drop = LevelWorks.For("subway").Drop;
+            var dressing = new PlaceDressing("subway", a.HalfX, a.HalfZ, null);
+            float edge = float.MaxValue, bed = float.MinValue;
+            foreach (Vector3 p in dressing.Points())
+            {
+                if (Math.Abs(p.y - 0.01f) < 1e-4f) edge = Math.Min(edge, p.z);
+                if (p.z < -drop.At - 0.05 && p.z > -drop.To + 0.5 && p.y < 1f) bed = Math.Max(bed, p.y);
+            }
+            Assert.That(edge, Is.EqualTo(-drop.At).Within(1e-3), "the platform ends at the sim's edge, on its side");
+            Assert.That(bed, Is.InRange(drop.Floor - 0.01, drop.Floor + 0.25), "the ties and rails lie on the sim's track bed");
+            dressing.Dispose();
+        }
+
         [Test]
         public void TheDressingIsTheSameEachTime()
         {

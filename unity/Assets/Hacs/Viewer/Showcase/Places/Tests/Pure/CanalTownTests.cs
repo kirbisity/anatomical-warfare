@@ -51,7 +51,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         {
             (double near, double far) = PlaceTrench.Range("canaltown", HalfZ);
             PlaceTrench trench = PlaceTrench.Of("qiJiguang", near, far).Single();
-            Func<double, double, double> sim = EnvLie.Relief(new Works { Ditches = LevelDitches.Of["qiJiguang"] });
+            Func<double, double, double> sim = EnvLie.Relief(new Works { Ditches = LevelWorks.For("qiJiguang").Works.Ditches });
             var mesh = new TownMesh();
             trench.Lay(mesh);
             double deepest = 0, highest = 0;
@@ -103,7 +103,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             PlaceTrench trench = PlaceTrench.Of("cerignola", near, far).Single();
             // (a slope under it, as the place's land: the ditch is dug into the ground that is there)
             trench.Ground = (x, z) => 0.05 * x - 0.02 * z;
-            Func<double, double, double> sim = EnvLie.Relief(new Works { Ditches = LevelDitches.Of["cerignola"] });
+            Func<double, double, double> sim = EnvLie.Relief(new Works { Ditches = LevelWorks.For("cerignola").Works.Ditches });
             var mesh = new TownMesh();
             trench.Lay(mesh);
             double deepest = 0;

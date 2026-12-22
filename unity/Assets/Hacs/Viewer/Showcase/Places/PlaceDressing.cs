@@ -103,7 +103,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "stadium": Arena(); break;
                 // (the landscape layer on: no fence (the owner's rule: natural edges), its hamlets stand beyond)
                 case "meadow": Village("tudor", 30, 7, true); if (_landscape == null) Fences(28); Haystacks(6, 30); break;
-                case "agincourt": Village("tudor", 45, 5, false); Baggage(30, true); Stakes(); break;
+                case "agincourt": Village("tudor", 45, 5, false); Baggage(30, true); break;
                 case "cerignola": Masserie(); Vines(); break;
                 case "catalaunian": WagonLaager(6, true); Camp(6); break;
                 case "mobei": Gers(34, 16); WagonLaager(30, true); Trunks(6); break;
@@ -943,12 +943,6 @@ namespace Hacs.Viewer.Showcase.Places
             Gardjola(new Vector3(0, p.y + high - 0.4f, z0 + 0.6f));
             Gardjola(new Vector3(-15.2f, p.y + high - 0.4f, z0 + 13.6f));
             Gardjola(new Vector3(15.2f, p.y + high - 0.4f, z0 + 13.6f));
-            Kit.Begin("breach rubble", low: true);
-            for (int k = 0; k < 40; k++)
-            {
-                float x = R(-8, 8), z = z0 - R(2, 9);
-                if (Free(x, z, 1)) Kit.Box("rubble", On(x, z) + Vector3.down * 0.3f, new Vector3(R(0.4f, 1.4f), R(0.3f, 0.9f), R(0.4f, 1.4f)), R(0, 90));
-            }
             // the town inside the walls: the conventual church behind the -x curtain (its dome and twin belfries clear the parapet from the fight), flat-roofed houses
             // in rows behind it (seen from the wide shot), their fronts to the fight
             // (round 11: the town climbs its hill behind the walls on terraces, so its rows show over the parapet from the fight's level, and the church stands
@@ -1049,39 +1043,47 @@ namespace Hacs.Viewer.Showcase.Places
             // New York, 1:40 a.m.: the platform's grey concrete and cream tiled wall, green-painted steel columns, the slab overhead, the track's pit beside it, and
             // at both ends the walls that close the platform and the tunnel running on dark (round 14: the hall stood open at its ends, the sky and the land seen
             // down it, and its concrete drew as sand)
+            // (12-22: the edge and the pit where the sim has them (LevelWorks' drop: its +z, Unity's -z): men went over an edge 2.1 m off the middle through a platform drawn on past it,
+            // to a track on the other side. The cameras look over the track to the platform and its tiled wall)
+            Hacs.Sim.Engine.Drop drop = LevelWorks.For("subway").Drop;
+            float edge = -(float)drop.At, beyond = -(float)drop.To, bed = (float)drop.Floor, track = (edge + beyond) / 2f, across = edge - beyond;
             float hx = _hx + 30f, hz = _hz + 5f, tunnel = 16f;
             Kit.Begin("platform floor", low: true, cast: false);
-            Kit.Flat("platform", new Vector3(0, 0.01f, 0), 2 * hx, 2 * hz, 0f);
+            Kit.Flat("platform", new Vector3(0, 0.01f, (hz + edge) / 2f), 2 * hx, hz - edge, 0f);
             Kit.Begin("track pit", low: true);
             float run = hx + tunnel;
-            Kit.Box("dark", new Vector3(0, -1.3f, hz + 3f), new Vector3(2 * run, 0.2f, 6f), 0f);
-            for (float x = -run; x < run; x += 0.6f) Kit.Box("timber", new Vector3(x, -1.12f, hz + 3f), new Vector3(0.22f, 0.12f, 2.6f), 0f);
-            Kit.Pole("steel", new Vector3(-run, -1f, hz + 2.3f), new Vector3(run, -1f, hz + 2.3f), 0.06f, 0.06f, 4);
-            Kit.Pole("steel", new Vector3(-run, -1f, hz + 3.7f), new Vector3(run, -1f, hz + 3.7f), 0.06f, 0.06f, 4);
-            Kit.Box("tunnel", new Vector3(0, -1.3f, hz - 0.2f), new Vector3(2 * hx, 1.3f, 0.4f), 0f);
+            Kit.Box("dark", new Vector3(0, bed - 0.2f, track), new Vector3(2 * run, 0.2f, across), 0f);
+            for (float x = -run; x < run; x += 0.6f) Kit.Box("timber", new Vector3(x, bed, track), new Vector3(0.22f, 0.1f, 2.6f), 0f);
+            Kit.Pole("steel", new Vector3(-run, bed + 0.14f, track - 0.72f), new Vector3(run, bed + 0.14f, track - 0.72f), 0.06f, 0.06f, 4);
+            Kit.Pole("steel", new Vector3(-run, bed + 0.14f, track + 0.72f), new Vector3(run, bed + 0.14f, track + 0.72f), 0.06f, 0.06f, 4);
+            // (the platform's face, its top a hand under the floor sheet; and the yellow strip along the edge)
+            Kit.Box("tunnel", new Vector3(0, bed - 0.2f, edge + 0.2f), new Vector3(2 * hx, 0.2f - bed, 0.4f), 0f);
+            Kit.Begin("edge strip", low: true, cast: false);
+            Kit.Flat("edgestrip", new Vector3(0, 0.016f, edge + 0.3f), 2 * hx, 0.5f, 0f);
             Kit.Begin("platform wall");
-            Kit.Box("subwaytile", new Vector3(0, -0.5f, -hz - 0.3f), new Vector3(2 * hx, 5f, 0.6f), 0f);
+            Kit.Box("subwaytile", new Vector3(0, -0.5f, hz + 0.3f), new Vector3(2 * hx, 5f, 0.6f), 0f);
             Kit.Begin("far wall");
-            Kit.Box("subwaytile", new Vector3(0, -1.5f, hz + 6.4f), new Vector3(2 * hx, 6f, 0.6f), 0f);
+            Kit.Box("subwaytile", new Vector3(0, bed - 0.3f, beyond - 0.3f), new Vector3(2 * hx, 4.8f - bed, 0.6f), 0f);
             Kit.Begin("ceiling");
-            Kit.Box("slab", new Vector3(0, 4.2f, 3f), new Vector3(2 * hx, 0.5f, 2 * hz + 8f), 0f, bottom: true);  // (round 5: its underside drawn: seen from below, a box without one was open sky)
+            Kit.Box("slab", new Vector3(0, 4.2f, (hz + beyond) / 2f), new Vector3(2 * hx, 0.5f, hz - beyond + 1.2f), 0f, bottom: true);  // (round 5: its underside drawn: seen from below, a box without one was open sky)
             for (int s = -1; s <= 1; s += 2)
             {
                 // the platform's end wall, from the back wall to the edge, and over the track the tunnel: its lining either side, its roof and, far down it, black
                 Kit.Begin("end wall");
-                Kit.Box("subwaytile", new Vector3(s * (hx + 0.3f), -0.5f, -0.3f), new Vector3(0.6f, 5.2f, 2 * hz + 0.6f), 0f);
+                Kit.Box("subwaytile", new Vector3(s * (hx + 0.3f), -0.5f, (hz + edge) / 2f), new Vector3(0.6f, 5.2f, hz - edge), 0f);
                 Kit.Begin("tunnel");
                 float mid = s * (hx + tunnel / 2f);
-                Kit.Box("tunnel", new Vector3(mid, -1.3f, hz - 0.3f), new Vector3(tunnel, 5.5f, 0.6f), 0f);
-                Kit.Box("tunnel", new Vector3(mid, -1.5f, hz + 6.4f), new Vector3(tunnel, 6f, 0.6f), 0f);
-                Kit.Box("tunnel", new Vector3(mid, 4.2f, hz + 3f), new Vector3(tunnel, 0.5f, 7.2f), 0f, bottom: true);
-                Kit.Box("tunnel", new Vector3(s * (run + 0.3f), -1.5f, hz + 3f), new Vector3(0.6f, 6f, 7.2f), 0f);
+                Kit.Box("tunnel", new Vector3(mid, bed - 0.2f, edge + 0.3f), new Vector3(tunnel, 4.4f - bed, 0.6f), 0f);
+                Kit.Box("tunnel", new Vector3(mid, bed - 0.3f, beyond - 0.3f), new Vector3(tunnel, 4.8f - bed, 0.6f), 0f);
+                Kit.Box("tunnel", new Vector3(mid, 4.2f, track), new Vector3(tunnel, 0.5f, across + 1.2f), 0f, bottom: true);
+                Kit.Box("tunnel", new Vector3(s * (run + 0.3f), bed - 0.3f, track), new Vector3(0.6f, 4.8f - bed, across + 1.2f), 0f);
             }
             for (float x = -hx + 3; x < hx; x += 6f)
             {
+                // (between the fought floor and the edge)
                 Kit.Begin("column", low: false);
-                Kit.Box("girder", new Vector3(x, 0, hz - 0.8f), new Vector3(0.35f, 4.2f, 0.35f), 0f);
-                Kit.Box("girder", new Vector3(x, -1.2f, hz + 6f), new Vector3(0.35f, 5.4f, 0.35f), 0f);
+                Kit.Box("girder", new Vector3(x, 0, (edge - _hz) / 2f), new Vector3(0.3f, 4.2f, 0.3f), 0f);
+                Kit.Box("girder", new Vector3(x, bed, beyond + 0.2f), new Vector3(0.35f, 4.2f - bed, 0.35f), 0f);
             }
             for (int k = 0; k < 4; k++) Lamp((k - 1.5f) * 9f, 0f, new Color(0.95f, 0.92f, 0.78f), 10f, 3.6f);
         }
@@ -1216,24 +1218,6 @@ namespace Hacs.Viewer.Showcase.Places
                 float x = behind ? Mathf.Cos(a) * 26f : -_hx - from + Mathf.Cos(a) * 26f, z = behind ? _hz + from + 26f + Mathf.Sin(a) * 26f : Mathf.Sin(a) * 26f;
                 Cart(x, z, -a * Mathf.Rad2Deg);
             }
-        }
-
-        /// <summary>
-        /// Agincourt, 1415 (round 9): the English archers' sharpened stakes, two staggered rows along the far side, driven in slanting toward the fight (the French came
-        /// at them across the field). The field had nothing but far houses and the baggage, and read as an empty grey plain.
-        /// </summary>
-        private void Stakes()
-        {
-            float z0 = _hz + (float)PlaceDress.Keep + 3f;
-            Kit.Begin("stakes", low: true);
-            for (int row = 0; row < 2; row++)
-                for (float x = -_hx - 10f; x < _hx + 10f; x += 1.3f)
-                {
-                    float px = x + (row == 1 ? 0.65f : 0f) + R(-0.15f, 0.15f), pz = z0 + row * 1.6f + R(-0.2f, 0.2f);
-                    Vector3 foot = On(px, pz);
-                    Vector3 tip = foot + new Vector3(R(-0.15f, 0.15f), 1.25f, -1.25f);
-                    Kit.Pole("stakewood", foot + Vector3.down * 0.3f, tip, 0.07f, 0.015f, 5);
-                }
         }
 
         /// <summary>

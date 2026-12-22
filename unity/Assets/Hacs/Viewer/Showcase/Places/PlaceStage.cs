@@ -121,6 +121,8 @@ namespace Hacs.Viewer.Showcase.Places
                 string planned = PlaceLookApplier.Resolve(key).Planned;
                 stage.Landscape = PlaceLandscape.Make(key, string.IsNullOrEmpty(planned) ? stage.Family : planned, halfX, halfZ, ground, null, stage.Land != null || korea != null || canal != null);
                 if (canal != null) stage.Landscape.Held = (x, z) => CanalTown.Held(x, z);
+                // (12-22: the woods and the hedges a battle card's walls stand for, in the landscape's own trees)
+                stage.Landscape.Planted.AddRange(PlaceWorks.Woods(PlaceLookApplier.Level));
                 // (the landscape gives way to the town, its river and its far streets, and stands the town's own trees with its own)
                 if (korea != null)
                 {
@@ -176,6 +178,10 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.Dressing = new PlaceDressing(key, halfX, halfZ, (x, z) => (float)laid(x, z), stage.Landscape);
                 stage.Dressing.Stand(parent);
             }
+            // (12-22: and what the open battle card stands on its floor: stakes, a palisade, a breach, a stream)
+            if (live && drawn != null)
+                stage.Works = PlaceWorksStand.Stand(PlaceLookApplier.Level, key, halfX, halfZ,
+                    stage.Authored ? PlaceLandscapeStage.HeightOn(drawn, stage.FarTerrain) : PlaceTrench.On(stage.Heights, stage.Near), parent);
             if (live && drawn != null && stage.Landscape != null)
             {
                 // (the landscape layer: its water's surfaces, its trees and rocks in the Terrains' own store)
@@ -276,6 +282,8 @@ namespace Hacs.Viewer.Showcase.Places
                 _trenchRoot.transform.SetParent(parent, false);
                 _trenches.Build(_trenchRoot.transform);
             }
+            // (12-22: past a floor's edge (the subway's platform) the Terrain is let down under the track bed: level at the platform's height, it lay over the pit and hid it)
+            PlaceWorks.LowerPast(LevelWorks.For(Key)?.Drop, Heights, Near);
             FarHeights = PlaceRelief.FarHeights(shaped, Heights, recipe);
             Far = PlaceRelief.FarFor(Near);
             if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(FarHeights, Far, dress, halfX, halfZ, Near.Half);
@@ -317,6 +325,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         private GameObject _puddles;
         private PlaceKit _trenches;
+        /// <summary>(12-22) The open battle card's works, stood (null: none).</summary>
+        public PlaceWorksStand Works { get; private set; }
         private GameObject _trenchRoot;
 
         /// <summary>The sea carved into a grid's heights (row by Unity z, column by x), past <paramref name="inside"/> m of the middle (the far grid leaves the near square alone).</summary>
@@ -439,6 +449,8 @@ namespace Hacs.Viewer.Showcase.Places
             Rig = null;
             PlacePuddles.Remove(_puddles);
             _puddles = null;
+            Works?.Dispose();
+            Works = null;
             _trenches?.Dispose();
             _trenches = null;
             if (_trenchRoot != null) UnityEngine.Object.DestroyImmediate(_trenchRoot);

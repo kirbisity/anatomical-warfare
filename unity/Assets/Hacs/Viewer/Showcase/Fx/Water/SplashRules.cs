@@ -51,7 +51,8 @@ namespace Hacs.Viewer.Showcase.Fx
 
         private static int Count<T>(IReadOnlyList<T> list) => list == null ? 0 : list.Count;
 
-        public static List<Ford> FordsOf(Hacs.Sim.Engine.PlaceFxView fx, System.Func<Vector3, float> ground)
+        /// <summary>The fords of a place's soft ground; <paramref name="drawnTop"/>: how high over the ground (m) the water is drawn, where the place draws it (NaN: at the sim's own depth).</summary>
+        public static List<Ford> FordsOf(Hacs.Sim.Engine.PlaceFxView fx, System.Func<Vector3, float> ground, float drawnTop = float.NaN)
         {
             var fords = new List<Ford>();
             if (fx == null || fx.Soft == null) return fords;
@@ -62,7 +63,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 float minX = (float)s.MinX, maxX = (float)s.MaxX, minZ = (float)s.MinZ, maxZ = (float)s.MaxZ, water = (float)s.Water;
                 var middle = new Vector3((minX + maxX) * 0.5f, 0f, (minZ + maxZ) * 0.5f);
                 float depth = Mathf.Max(0.05f, water > 0f ? water : (float)s.Depth);
-                float surface = (ground != null ? ground(middle) : 0f) + (water > 0f ? water : 0f);
+                float surface = (ground != null ? ground(middle) : 0f) + (!float.IsNaN(drawnTop) ? drawnTop : water > 0f ? water : 0f);
                 fords.Add(new Ford(new Vector3(minX, surface, minZ), new Vector3(maxX, surface, maxZ), depth));
             }
             return fords;

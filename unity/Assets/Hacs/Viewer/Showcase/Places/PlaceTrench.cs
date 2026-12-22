@@ -63,7 +63,8 @@ namespace Hacs.Viewer.Showcase.Places
         public static List<PlaceTrench> Of(string level, double near, double far)
         {
             var trenches = new List<PlaceTrench>();
-            if (level == null || !LevelDitches.Of.TryGetValue(level, out List<Ditch> ditches)) return trenches;
+            List<Ditch> ditches = LevelWorks.For(level)?.Works?.Ditches;
+            if (ditches == null) return trenches;
             foreach (Ditch d in ditches)
             {
                 var t = new PlaceTrench(d, -far, -near);

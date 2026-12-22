@@ -106,9 +106,13 @@ namespace Hacs.Viewer.Land
         /// </summary>
         public static Func<double, double, double> Relief(global::Hacs.Sim.Engine.Works works)
         {
-            var compiled = FieldWorks.WorksOf(new global::Hacs.Sim.Engine.MemoTables(), new global::Hacs.Sim.Engine.Arena { Works = works });
+            var compiled = Compiled(works);
             return (x, z) => FieldWorks.ReliefAt(compiled, x, z);
         }
+
+        /// <summary>(12-22) A level's works as the sim compiles them: each stake's foot and point, each stretch of wall that stands between its gaps, for what is drawn of them (Showcase/Places/PlaceWorks).</summary>
+        public static global::Hacs.Sim.Engine.GridWorks Compiled(global::Hacs.Sim.Engine.Works works) =>
+            FieldWorks.WorksOf(new global::Hacs.Sim.Engine.MemoTables(), new global::Hacs.Sim.Engine.Arena { Works = works });
 
         /// <summary>envLieOf: the fought ground of an open-air place under `arena`, or null (the ring, a place with no near rolls, a place that draws itself).</summary>
         public static LieField Of(LandPlace place, LieArena arena)
