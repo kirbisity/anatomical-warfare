@@ -1,83 +1,18 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using Hacs.Content;
 
 namespace Hacs.Viewer.Showcase.Places
 {
-    /// <summary>
-    /// A solid of a place as the drawing reads it: the sim's own numbers (terrain.js's keys), copied once out of the place's content, so nothing here reaches into the engine's
-    /// physics. The place's frame and metres; a slab, stairs, a ramp, a wall or a field, each with the numbers its kind has.
-    /// </summary>
-    public sealed class TownSolid
-    {
-        public string Kind;
-        public double[] At, Size, Cells, Heights;
-        public double? Yaw, Top, Bottom, From, To, Steps, Rise;
-
-        /// <summary>The place's solids (PyongyangTown.Solids()), in its order.</summary>
-        public static List<TownSolid> Of(PyongyangTown sim)
-        {
-            var solids = new List<TownSolid>();
-            foreach (var s in sim.Solids())
-                solids.Add(new TownSolid { Kind = s.Kind, At = s.At, Size = s.Size, Cells = s.Cells, Heights = s.Heights, Yaw = s.Yaw, Top = s.Top, Bottom = s.Bottom, From = s.From, To = s.To, Steps = s.Steps, Rise = s.Rise });
-            return solids;
-        }
-    }
-
     /// <summary>
     /// The walled town of Pyongyang, 1593, drawn from the sim's own solids (pure: no Unity). The sim's list (PyongyangTown.Solids()) is what men walk on and are stopped by;
     /// PyongyangKinds names each of its 931 solids from the live plan; here each is drawn where the sim has it, by GiwaKit's shapes, its height the building's own and
     /// not its collision top. Merged by block and by surface (<see cref="Build"/>). Two stages stand the one town: the town fight's (key "pyongyangtown", the place moved by
     /// -PY_TOWN_FIGHT.at) and the walls' (key "pyongyang", the place as it is). A night, a thaw or another town is other <see cref="Settings"/>, never another plan.
     /// </summary>
-    public sealed class KoreaTown
+    public sealed class KoreaTown : TownPlan
     {
-        /// <summary>One thing of the plan: its kind, its solids (from <see cref="First"/>, <see cref="Count"/> of them; -1 and 0: none) and its kind's numbers.</summary>
-        public sealed class Item
-        {
-            public string Kind;
-            public int First, Count;
-            public double[] N;
-        }
-
-        /// <summary>What may change of the town and not its plan.</summary>
-        public sealed class Settings
-        {
-            /// <summary>The houses' style and the gates', halls' and pavilions'. Their snow and their lit windows are set from <see cref="Snow"/> and <see cref="Lit"/>.</summary>
-            public TownStyle House = TownStyle.House(), Palace = TownStyle.Palace();
-            /// <summary>The snow lying (0: bare), the share of the windows lit, whether the stone lanterns burn.</summary>
-            public double Snow = 0.45, Lit;
-            public bool Lanterns = true;
-            /// <summary>How far (m) from the fight a house is drawn in full, then across-the-street; past that a skyline. The gates, halls and pavilions keep their detail twice as far.</summary>
-            public double Full = 30, Middle = 90;
-            /// <summary>Past this far (m) a block throws no shadow.</summary>
-            public double Shadows = 90;
-            /// <summary>The blocks' size (m) near the fight, over the town and over the far town.</summary>
-            public double Near = 20, Block = 40, Far = 90;
-            /// <summary>The drawn-only town east of the walked streets.</summary>
-            public bool FarTown = true;
-        }
-
-        /// <summary>A merged block: its mesh, whether it is far from the cameras' line (never hidden for the view), whether it throws a shadow.</summary>
-        public sealed class Block
-        {
-            public string Name;
-            public readonly TownMesh Mesh = new TownMesh();
-            public bool Low, Cast;
-        }
-
-        /// <summary>A tree to stand as the landscape's own model, not as a kit shape: the open country's pines and bare trees (Unity x, z; m; degrees).</summary>
-        public struct Planted { public bool Pine; public double X, Z, High, Turn; }
-
-        public readonly string Key;
-        public readonly double Shift;
-        public readonly IReadOnlyList<TownSolid> Solids;
-        public readonly List<Item> Items = new List<Item>();
         public readonly KoreaGround Ground;
-        /// <summary>The ground the fight and its cameras hold (Unity, half sizes about <see cref="FocusX"/>): details and blocks are sized by the distance from it.</summary>
-        public readonly double FocusX, FocusHalfX, FocusHalfZ;
-
         private static readonly Dictionary<string, KoreaTown> Made = new Dictionary<string, KoreaTown>();
 
         /// <summary>Whether <paramref name="key"/>'s stage is this town.</summary>
@@ -92,20 +27,9 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         public KoreaTown(string key, PyongyangTown sim)
+            : base(key, key == "pyongyangtown" ? sim.TownFightAt[0] : 0, TownSolid.Of(sim), PyongyangKinds.Rows, PyongyangKinds.Solids, "gen-pyongyang-town.mjs")
         {
-            Key = key;
             bool fight = key == "pyongyangtown";
-            Shift = fight ? sim.TownFightAt[0] : 0;
-            Solids = TownSolid.Of(sim);
-            if (Solids.Count != PyongyangKinds.Solids) throw new InvalidOperationException("Pyongyang has " + Solids.Count + " solids, its kinds name " + PyongyangKinds.Solids + " (rerun unity/Tools~/gen-pyongyang-town.mjs)");
-            foreach (string line in PyongyangKinds.Rows.Split('\n'))
-            {
-                string[] parts = line.Trim().Split(' ');
-                if (parts.Length < 3) continue;
-                var item = new Item { Kind = parts[0], First = int.Parse(parts[1], CultureInfo.InvariantCulture), Count = int.Parse(parts[2], CultureInfo.InvariantCulture), N = new double[parts.Length - 3] };
-                for (int k = 3; k < parts.Length; k++) item.N[k - 3] = double.Parse(parts[k], CultureInfo.InvariantCulture);
-                Items.Add(item);
-            }
             Ground = new KoreaGround(Solids, Shift);
             FocusX = fight ? 0 : -32; FocusHalfX = fight ? 14 : 38; FocusHalfZ = 9;
         }
@@ -113,27 +37,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The kinds of solid that are no thing to draw: the ground itself, and the walks' invisible bounds at the edges of the place.</summary>
         public static bool Unseen(string kind) => kind == "field" || kind == "bound";
 
-        /// <summary>The distance (m) from the fight's ground out to Unity's (x, z).</summary>
-        public double Out(double x, double z)
-        {
-            double dx = Math.Max(0, Math.Abs(x - FocusX) - FocusHalfX), dz = Math.Max(0, Math.Abs(z) - FocusHalfZ);
-            return Math.Sqrt(dx * dx + dz * dz);
-        }
-
-        // ---- the solids in Unity's frame (the place's (x, z) is (x - shift, -z); a solid's own u axis is local +x of Along, a building's front local +z of Front)
-
-        private P3 At(TownSolid s, double y) => new P3(s.At[0] - Shift, y, -s.At[1]);
-        private static double Degrees(TownSolid s) => (s.Yaw ?? 0) * 180 / Math.PI;
-        private TownFrame Along(TownSolid s, double y) => new TownFrame(At(s, y), -Degrees(s));
-        private TownFrame Front(TownSolid s, double y) => new TownFrame(At(s, y), 180 - Degrees(s));
-
-        private double Lowest(TownFrame f, double w, double d)
-        {
-            double low = double.MaxValue;
-            for (int i = -1; i <= 1; i++)
-                for (int j = -1; j <= 1; j++) { P3 p = f.P(i * w / 2, 0, j * d / 2); low = Math.Min(low, Ground.At(p.X, p.Z)); }
-            return low;
-        }
+        public override double GroundAt(double x, double z) => Ground.At(x, z);
 
         /// <summary>The open country's trees (outside the walls), for the landscape's own tree models.</summary>
         public List<Planted> Trees()
@@ -202,32 +106,18 @@ namespace Hacs.Viewer.Showcase.Places
         // ---- the drawing
 
         /// <summary>The town in merged blocks. <paramref name="only"/>: one item alone (the tests').</summary>
-        public List<Block> Build(Settings set = null, Item only = null)
+        public override List<Block> Build(Settings set = null, Item only = null)
         {
             set = set ?? new Settings();
             TownStyle house = set.House.Copy(), palace = set.Palace.Copy();
             house.Snow = palace.Snow = set.Snow; house.Lit = palace.Lit = set.Lit;
-            var blocks = new Dictionary<string, Block>();
-
-            Block On(double x, double z, bool far = false)
-            {
-                double d = Out(x, z);
-                bool near = d < set.Full;
-                double size = far ? set.Far : near ? set.Near : set.Block;
-                int i = (int)Math.Floor(x / size), j = (int)Math.Floor(z / size);
-                string name = (far ? "far town " : near ? "street " : "town ") + i + " " + j;
-                if (blocks.TryGetValue(name, out Block block)) return block;
-                double middle = Out((i + 0.5) * size, (j + 0.5) * size);
-                return blocks[name] = new Block { Name = name, Low = !near, Cast = !far && middle < set.Shadows + size / 2 };
-            }
-            // (a landmark keeps its detail twice as far as a house)
-            int Detail(double x, double z, bool landmark = false) { double d = Out(x, z) * (landmark ? 0.5 : 1); return d < set.Full ? 2 : d < set.Middle ? 1 : 0; }
+            var merge = new Merge(this, set);
+            Block On(double x, double z, bool far = false) => merge.On(x, z, far);
+            int Detail(double x, double z, bool landmark = false) => merge.Detail(x, z, landmark);
 
             foreach (Item item in only != null ? new List<Item> { only } : Items) Draw(item);
             if (only == null) Accents();
-            var made = new List<Block>();
-            foreach (Block b in blocks.Values) if (b.Mesh.Vertices > 0) made.Add(b);
-            return made;
+            return merge.Blocks();
 
             void Draw(Item item)
             {

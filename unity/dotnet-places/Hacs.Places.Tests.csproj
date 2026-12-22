@@ -54,6 +54,7 @@
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\GiwaKit.Stone.cs" Link="Places\GiwaKit.Stone.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\GiwaKit.Things.cs" Link="Places\GiwaKit.Things.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\KoreaGround.cs" Link="Places\KoreaGround.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\TownPlan.cs" Link="Places\TownPlan.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\KoreaTown.cs" Link="Places\KoreaTown.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PyongyangKinds.g.cs" Link="Places\PyongyangKinds.g.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\Tests\Pure\**\*.cs" Link="Tests\%(RecursiveDir)%(Filename)%(Extension)" />
