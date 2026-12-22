@@ -3987,6 +3987,38 @@
     "en": "Weather",
     "zh": "天气"
   },
+  "battle.hour": {
+    "en": "Time of day",
+    "zh": "时刻"
+  },
+  "hour.any": {
+    "en": "The weather's own",
+    "zh": "随天气"
+  },
+  "hour.dawn": {
+    "en": "Dawn",
+    "zh": "黎明"
+  },
+  "hour.morning": {
+    "en": "Morning",
+    "zh": "上午"
+  },
+  "hour.noon": {
+    "en": "Noon",
+    "zh": "正午"
+  },
+  "hour.late": {
+    "en": "Late afternoon",
+    "zh": "傍晚前"
+  },
+  "hour.dusk": {
+    "en": "Dusk",
+    "zh": "黄昏"
+  },
+  "hour.night": {
+    "en": "Night",
+    "zh": "夜晚"
+  },
   "battle.redSide": {
     "en": "Red side",
     "zh": "红方"

@@ -223,6 +223,28 @@ namespace Hacs.Menu.UI
                 line.Add(_weatherBox);
                 row.schedule.Execute(() => CornerPicker.Reveal(row));
             }
+            // (12-22: the hour the battle is seen at, beside its weather, on the grounds it works on (Prefs' BattleSky): the picture only, never the battle's file)
+            if (Hacs.Prefs.BattleSky.Offers(_pick.Map))
+            {
+                VisualElement box = SetupKit.Column();
+                box.style.flexShrink = 0;
+                box.style.marginLeft = _narrow ? 0 : 10;
+                box.Add(Heading(_strings.T("battle.hour")));
+                ScrollView row = CornerPicker.Row("hours");
+                string map = _pick.Map, picked = Hacs.Prefs.BattleSky.HourFor(map);
+                void Hour(string key)
+                {
+                    row.Add(CornerPicker.Tab("hour-" + (key ?? "any"), _strings.T("hour." + (key ?? "any")), "#D9B35E", picked == key, "", null, () =>
+                    {
+                        if (Hacs.Prefs.BattleSky.Pick(map, key)) RefreshGround();
+                    }));
+                }
+                Hour(null);
+                foreach (string key in Hacs.Prefs.BattleSky.Hours) Hour(key); // js-for-of
+                box.Add(row);
+                line.Add(box);
+                row.schedule.Execute(() => CornerPicker.Reveal(row));
+            }
             _maps.schedule.Execute(() => CornerPicker.Reveal(_maps));
         }
 
