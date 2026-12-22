@@ -165,6 +165,18 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void TheLawnStandsWhereTheGroundIsNotBareWhateverTheSward()
+        {
+            // (live6: full sward, half bare, no sward, sward with bare all: the lawn one less its bareness half again, none on a bare path)
+            var values = new float[] { 0, 1, 1, 0, 0, 1, 1, 0.5f, 0, 0, 1, 0, 0, 0.4f, 1, 1 };
+            float[] lawn = BladeField.LawnFromNearMap(values, 2);
+            Assert.That(lawn[0], Is.EqualTo(1f));
+            Assert.That(lawn[1], Is.EqualTo(0.25f).Within(1e-6));
+            Assert.That(lawn[2], Is.EqualTo(1f));
+            Assert.That(lawn[3], Is.EqualTo(0f));
+        }
+
+        [Test]
         public void TheBudgetIsTheDesignsAndTheCountMatchesIt()
         {
             double pc = BladeField.Expected(Pc, BladeField.WebPerSquareMetre, 1, 1);

@@ -42,6 +42,9 @@ float4 _DensityArea;
 SamplerState linear_clamp_sampler;
 // (next20) Tussocks: x their spacing (m; 0: the density map's even sward), y the share of the clumps' cells that hold one, z a tussock's radius as a share of the spacing.
 float4 _Clump;
+// (live6) The short lawn between the swards: _LawnMap its share (0..1) over the near map's square (as _Density); _Lawn x the share of the slots it grows, y its blades' height (a share of the sward's).
+Texture2D<float> _LawnMap;
+float4 _Lawn;
 
 uint Hash(uint v)
 {
@@ -133,7 +136,14 @@ void Grow(uint3 group : SV_GroupID, uint thread : SV_GroupIndex)
         // (stratified by the slot, BladeField.Threshold: slot s grows only where the share wanted is over s / slots, so the first `looked` slots are all that can)
         float threshold = (s + Random(cx, cz, s, 2u)) / slots;
         float keep = Keep(Distance(xz));
-        float want = (_Clump.x > 0.0 ? ClumpAt(xz) : DensityAt(xz)) * keep * scale;
+        float sward = _Clump.x > 0.0 ? ClumpAt(xz) : DensityAt(xz);
+        float lawn = 0.0;
+        if (_Clump.x <= 0.0 && _Lawn.x > 0.0)
+        {
+            float2 luv = float2(xz.x, -xz.y) / _DensityArea.x + 0.5;
+            lawn = saturate(_LawnMap.SampleLevel(linear_clamp_sampler, luv, 0)) * _Lawn.x;
+        }
+        float want = max(sward, lawn) * keep * scale;
         if (threshold >= want) continue;
         float y = GroundAt(xz);
         if (!Seen(float3(xz.x, y + 0.5 * tallest, xz.y), tallest)) continue;
@@ -147,7 +157,9 @@ void Grow(uint3 group : SV_GroupID, uint thread : SV_GroupIndex)
         b.widen = Widen(keep);
         float shorter = saturate((want - threshold) / (0.25 * want)), full = want * want * want * want;
         b.emerge = lerp(shorter, 1.0, saturate(full));
-        b.pad = 0.0;
+
+        // (live6: the lawn's height share, the shader's floor under the near map's grass share (thin or none between the swards))
+        b.pad = lawn > 0.0 ? _Lawn.y : 0.0;
         _Blades[at] = b;
     }
 }

@@ -175,5 +175,20 @@ namespace Hacs.Viewer.Showcase.Places
             }
             return density;
         }
+
+        /// <summary>
+        /// (live6) The short lawn's share (0..1) over the near map's texels (the same layout): one less its bareness (none on a path or a floor), wherever the
+        /// map's grass is thin or none (its share, green, stood a few centimetres: the ground read bare to the camera's feet between the tall swards).
+        /// </summary>
+        public static float[] LawnFromNearMap(float[] values, int size)
+        {
+            var lawn = new float[size * size];
+            for (int k = 0; k < lawn.Length; k++)
+            {
+                float bare = values[k * 4 + 3];
+                lawn[k] = (float)Math.Max(0, Math.Min(1, 1 - 1.5 * bare));
+            }
+            return lawn;
+        }
     }
 }

@@ -35,6 +35,10 @@ namespace Hacs.Viewer.Showcase.Places
         public static float TussockDensity = 6f;
         /// <summary>The share of the blades grown, 0..1, at runtime (lowered if a big battle drops under 60 fps: the owner's yes, 12-21).</summary>
         public static float DensityScale = 1f;
+        /// <summary>(live6) The short lawn between the swards times this (a live knob; 0: none).</summary>
+        public static float LawnScale = 1f;
+        private Texture2D _lawn;
+        private float _lawnShare, _lawnHeight;
         /// <summary>Blades a square metre where all grow: the page's finest sward's.</summary>
         public static float Peak = (float)BladeField.WebPerSquareMetre;
         /// <summary>Grow them for the scene view's camera too (the editor's look; off: the game's cameras only).</summary>
@@ -60,7 +64,8 @@ namespace Hacs.Viewer.Showcase.Places
         private static readonly int BladesId = Shader.PropertyToID("_Blades"), ArgsId = Shader.PropertyToID("_Args"), CapacityId = Shader.PropertyToID("_Capacity"),
             CameraId = Shader.PropertyToID("_Camera"), LodId = Shader.PropertyToID("_Lod"), Lod2Id = Shader.PropertyToID("_Lod2"), CellsId = Shader.PropertyToID("_Cells"),
             PlanesId = Shader.PropertyToID("_Planes"), HeightId = Shader.PropertyToID("_Height"), HeightAreaId = Shader.PropertyToID("_HeightArea"),
-            DensityId = Shader.PropertyToID("_Density"), DensityAreaId = Shader.PropertyToID("_DensityArea"), ClumpId = Shader.PropertyToID("_Clump");
+            DensityId = Shader.PropertyToID("_Density"), DensityAreaId = Shader.PropertyToID("_DensityArea"), ClumpId = Shader.PropertyToID("_Clump"),
+            LawnId = Shader.PropertyToID("_Lawn"), LawnMapId = Shader.PropertyToID("_LawnMap");
 
         /// <summary>
         /// The blades of <paramref name="key"/> on <paramref name="near"/> (its heights read once), their density from <paramref name="map"/> (the near map; null: everywhere),
@@ -119,18 +124,28 @@ namespace Hacs.Viewer.Showcase.Places
             // (the density over the near map's square, in its layout)
             int size = map != null ? map.Size : 1;
             float[] density = map != null ? BladeField.DensityFromNearMap(map.Values, size) : new[] { 1f };
+            // (live6: the ground between the near map's swards, not bare (no path, no water), a short lawn: the near ground stood a flat texture to the camera's feet
+            // between the tall patches. The finish's or the shared kit's BladeLawn its share of the slots, BladeLawnHeight its blades' height)
+            float[] lawn = map != null ? BladeField.LawnFromNearMap(map.Values, size) : new[] { 0f };
             // (12-21, next16: none in the landscape's water, a river, a pond or a paddy (Unity's x, z; the texture's v runs along -z): the rice stands there, not the sward)
             if (wet != null)
             {
-                if (map == null) { size = 512; density = new float[size * size]; for (int k = 0; k < density.Length; k++) density[k] = 1f; }
+                if (map == null) { size = 512; density = new float[size * size]; lawn = new float[size * size]; for (int k = 0; k < density.Length; k++) density[k] = 1f; }
                 double area = 2 * LandTune.TerrainMapHalf;
                 for (int j = 0; j < size; j++)
                     for (int i = 0; i < size; i++)
-                        if (density[j * size + i] > 0 && wet(((i + 0.5) / size - 0.5) * area, -((j + 0.5) / size - 0.5) * area)) density[j * size + i] = 0f;
+                        if (wet(((i + 0.5) / size - 0.5) * area, -((j + 0.5) / size - 0.5) * area)) { density[j * size + i] = 0f; if (lawn.Length == density.Length) lawn[j * size + i] = 0f; }
             }
             _density = new Texture2D(size, size, TextureFormat.RFloat, false, true) { name = "PlaceBlades density " + key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
             _density.SetPixelData(density, 0);
             _density.Apply(false, true);
+            int lawnSize = lawn.Length == density.Length ? size : 1;
+            _lawn = new Texture2D(lawnSize, lawnSize, TextureFormat.RFloat, false, true) { name = "PlaceBlades lawn " + key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
+            _lawn.SetPixelData(lawnSize == size ? lawn : new[] { 0f }, 0);
+            _lawn.Apply(false, true);
+            PlaceWeatherLook sward = PlaceLookApplier.WeatherLook(key) ?? PlaceLookApplier.GroundKit(key);
+            _lawnShare = tussocks > 0f || sward == null ? 0f : sward.BladeLawn;
+            _lawnHeight = sward != null ? sward.BladeLawnHeight : 0.4f;
 
             _blade = PlantField.BladeMesh(PlantTables.GrassLayers[0].Segments);
             _blade.hideFlags = HideFlags.DontSave;
@@ -157,6 +172,7 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (int kernel in new[] { _reset, _grow, _clamp }) _compute.SetBuffer(kernel, ArgsId, _args);
             _compute.SetTexture(_grow, HeightId, _height);
             _compute.SetTexture(_grow, DensityId, _density);
+            _compute.SetTexture(_grow, LawnMapId, _lawn);
             _compute.SetVector(HeightAreaId, new Vector4(_corner.x, _step, _corner.z, r));
             _compute.SetVector(DensityAreaId, new Vector4((float)(2 * LandTune.TerrainMapHalf), 0, 0, 0));
             _compute.SetInt(CapacityId, Capacity);
@@ -190,6 +206,7 @@ namespace Hacs.Viewer.Showcase.Places
             int across = BladeField.CellsAcross(Lod);
             int first = BladeField.CellOf(eye.x - Lod.Reach), firstZ = BladeField.CellOf(eye.z - Lod.Reach);
             _compute.SetVector(CameraId, new Vector4(eye.x, above, eye.z, scale));
+            _compute.SetVector(LawnId, new Vector4(_lawnShare * LawnScale, _lawnHeight, 0f, 0f));
             _compute.SetVector(LodId, new Vector4((float)Lod.Near, (float)Lod.Falloff, (float)Lod.Least, (float)Lod.FadeFrom));
             _compute.SetVector(Lod2Id, new Vector4((float)Lod.Reach, (float)BladeField.Cell, BladeField.Slots(Peak), _tallest));
             _compute.SetInts(CellsId, first, firstZ, across, 0);
@@ -225,6 +242,7 @@ namespace Hacs.Viewer.Showcase.Places
             _args?.Release();
             if (_height != null) UnityEngine.Object.DestroyImmediate(_height);
             if (_density != null) UnityEngine.Object.DestroyImmediate(_density);
+            if (_lawn != null) UnityEngine.Object.DestroyImmediate(_lawn);
             if (_material != null) UnityEngine.Object.DestroyImmediate(_material);
             if (_blade != null) UnityEngine.Object.DestroyImmediate(_blade);
         }

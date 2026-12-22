@@ -26,6 +26,9 @@ float uRoot;
 // A blade's width at the root where all of them grow (m: the page's finest, 0.018).
 float uWidth;
 float4 uGrass, uDry, uFlowerA, uFlowerB;
+// (live6) a petal's albedo against its colour's; a fully trodden blade darkened by this share
+#define PL_PETAL 0.6
+#define PL_TROD_DARK 0.45
 
 // (next18) 2 while the sun wears a weather's broken cloud as its cookie (ShowcaseGobo.ApplyClouds): the blades take their cloud shadow from it, the land's, the trees'
 // and the men's one shadow, not the page's own cloud field (envSunShare).
@@ -63,7 +66,8 @@ v2f BladeVert(appdata v)
     float snow = uEnvWet.y;
     // Rank tussocks: where the noise says so the grass stands taller and darker, a few metres of it together.
     float rank = smoothstep(PL_RANK_EDGE0, PL_RANK_EDGE1, envNoise(xz / PL_RANK_SCALE_A + 0.21).b * 0.7 + envNoise(xz / PL_RANK_SCALE_B).g * 0.3);
-    float tall = lerp(uBlades.x, uBlades.y, r1) * map.g * envInMap(xz) * blade.emerge * (1.0 - 0.45 * snow) * (1.0 + PL_RANK_TALLER * rank);
+    // (live6: a lawn's blade (blade.pad, its height share) stands where the near map has no grass: the ground there stood bare to the camera's feet)
+    float tall = lerp(uBlades.x, uBlades.y, r1) * max(map.g, blade.pad) * envInMap(xz) * blade.emerge * (1.0 - 0.45 * snow) * (1.0 + PL_RANK_TALLER * rank);
     float t = aBlade.y;
 
     // The wind where this blade stands: the drag on a stem goes as the square of the air's speed.
@@ -122,7 +126,11 @@ v2f BladeVert(appdata v)
     // the whole field read as a white glitter)
     float drift = smoothstep(0.55, 0.72, HacsNoise(xz * 0.045 + float2(0.37, 0.11)).r);
     flower *= lerp(1.0, drift * 1.6, saturate(_HacsBladeCalm));
-    colour = lerp(colour, lerp(uFlowerA.rgb, uFlowerB.rgb, step(0.5, r1)) * (1.0 - 0.3 * saturate(_HacsBladeCalm)), saturate(flower));
+    // (live6: a petal's light a little under the leaf's (white and yellow at the sun's full strength went over the bloom's threshold: glowing tufts round the
+    // men in the close views), and a trodden blade, laid in the trampled sward, darker in its neighbours' shade and the earth: flat-laid blades lit full by the sun
+    // read as bright tufts)
+    colour = lerp(colour, lerp(uFlowerA.rgb, uFlowerB.rgb, step(0.5, r1)) * (1.0 - 0.3 * saturate(_HacsBladeCalm)) * PL_PETAL, saturate(flower));
+    colour *= 1.0 - PL_TROD_DARK * saturate(trod * 2.0);
     colour = lerp(colour, float3(0.92, 0.94, 0.97), snow * smoothstep(0.25, 0.8, t) * 0.85);
     colour *= 1.0 - 0.18 * uEnvWet.x;
 
@@ -131,7 +139,7 @@ v2f BladeVert(appdata v)
     float3 view = normalize(world - cam);
     float facing = 0.35 + 0.65 * max(dot(normal, uEnvSunDir), 0.0);
     float calm = 1.0 - saturate(_HacsBladeCalm);
-    float through = pow(max(dot(view, uEnvSunDir), 0.0), 3.0) * PL_GRASS_THROUGH * t * calm;
+    float through = pow(max(dot(view, uEnvSunDir), 0.0), 3.0) * PL_GRASS_THROUGH * t * calm * (1.0 - saturate(flower));
     float2 cover = envCover(xz);
     float sunShare = map.b * cover.y * (_HacsGobo > 1.5 ? BladeCloud(world) : envSunShare(world));
     float3 sunLight = uEnvSunColour * (facing + through) * sunShare;
