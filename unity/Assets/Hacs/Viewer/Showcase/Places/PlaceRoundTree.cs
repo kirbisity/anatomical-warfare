@@ -34,6 +34,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>(live4) The leaves' tints times <see cref="LeafGain"/>, their red times <see cref="LeafWarm"/> and blue over it (the crowns' mid green, yellow-green in the sun, as the reference's).</summary>
         public static float LeafGain = 1.22f, LeafWarm = 1.1f;
+        /// <summary>(live4) A bush's leaves times this over a crown's; how far apart the two tints each plant picks between are.</summary>
+        public static float BushGain = 1.15f, TintSpread = 0.25f;
 
         private static Texture2D _atlas;
         /// <summary>(live4) The cards from the scanned leaves' sprays (PlaceLeafSpray), not the page's drawn atlas.</summary>
@@ -59,10 +61,14 @@ namespace Hacs.Viewer.Showcase.Places
             bark_.SetVector("_Wind", new Vector4(look.CrownSway, 0, 14f, 0));
             var core = new Material(shader) { name = "round_core", hideFlags = HideFlags.DontSave, enableInstancing = true };
             var cards = new Material(shader) { name = "round_cards", hideFlags = HideFlags.DontSave, enableInstancing = true };
-            Color Leafy(Color c) => new Color(c.r * LeafGain * LeafWarm, c.g * LeafGain, c.b * LeafGain / LeafWarm, c.a);
+            // (live4: a bush lighter than a crown (its leaves low in the shade of the grass round it drew it as a dark blob), and the two tints apart, so each plant
+            // stands somewhere between a cooler deeper green and a warmer yellow-green (the shader's per-plant pick between them))
+            float gain = LeafGain * (kind.Name != null && kind.Name.EndsWith(" bush", StringComparison.Ordinal) ? BushGain : 1f);
+            Color Leafy(Color c, float r, float g, float b) => new Color(c.r * gain * LeafWarm * r, c.g * gain * g, c.b * gain / LeafWarm * b, c.a);
             foreach (Material m in new[] { core, cards })
             {
-                m.SetColor("_Tint", Leafy(leaf)); m.SetColor("_Tint2", Leafy(leaf2));
+                m.SetColor("_Tint", Leafy(leaf, 1f - TintSpread * 0.5f, 1f - TintSpread * 0.3f, 1f + TintSpread * 0.2f));
+                m.SetColor("_Tint2", Leafy(leaf2, 1f + TintSpread * 0.6f, 1f + TintSpread * 0.4f, 1f - TintSpread));
                 m.SetFloat("_Foliage", 0f);
                 m.SetFloat("_VertexShade", 1f);
                 m.SetFloat("_Wrap", Wrap);
