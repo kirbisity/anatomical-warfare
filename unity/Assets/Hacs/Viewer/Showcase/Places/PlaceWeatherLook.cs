@@ -156,6 +156,12 @@ namespace Hacs.Viewer.Showcase.Places
         public float BladeDry;
         /// <summary>(live10) The blades' own red and blue scaled (linear, over the ground's warmth): the steppe's straw golden, not lime.</summary>
         public float BladeRed = 1f, BladeBlue = 1f;
+        /// <summary>(final) The share of the ground's warmth (<see cref="GroundRed"/>, <see cref="GroundBlue"/>) laid on the bare earth's layer (1: as on the
+        /// grass): the meadow's yellow-green warmth turned its brown soil orange, rust blotches over the land from high up.</summary>
+        public float SoilWarm = 1f;
+        /// <summary>(final) The meadow flowers' drifts over the land (PlaceFlowerDrifts: one drift field for the blades' petals near and the pale patches of
+        /// flower heads seen from far): heads' clusters a square metre inside a drift (0: none, and the blades' flowers in their own noise as before).</summary>
+        public float Flowers;
 
         /// <summary>
         /// The storm breaking (ENV_WEATHER heavy: a dark deck at 0.72 cover, gloom 0.85): a storm-grey sky, the sun through its gaps in broad moving patches over the land, lit
@@ -172,13 +178,17 @@ namespace Hacs.Viewer.Showcase.Places
             // the sun brighter over a darker fill, the trees' long shadows across the slopes (the shadows' reach was the fault there); the highlights warm and the
             // shade cool in the grade, a soft bloom; the break opened round the sun, the sky toward it bright as the reference's (luma 150 against 147).
             // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
-            Name = "heavy", Exposure = 1f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.2f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
+            Name = "heavy", Exposure = 1.1f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.2f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
             HazeRed = 1f, HazeBlue = 1f, GroundRed = 1.22f, GroundBlue = 0.72f, DryGreen = 0.6f, GroundNormal = 1.8f,
             // (live7, the reference's sunlit pools on the hills between the clouds' shadows: the shadows' edges harder (0.1), a little more of the land under cloud
             // and less sun left there, the sun brighter over a darker fill, so a pool in the sun stands out of the shade round it; the sky as it was)
-            CloudSize = 2400f, CloudLit = 0.4f, CloudShade = 0.12f, CloudSoft = 0.1f, CloudDrift = 6f, CloudBroad = 1f, Shafts = 0.6f,
+            // (final, against the reference's land: mostly dark (ground median luma 60) with a few bright yellow-green pools (p95 133), where ours stood an even
+            // lawn (median 93, p95 127): a third of the land in sun, in smaller pools (a tile 1000 m, the weight back on the finer masses, so the near field
+            // holds two or three pools and not one cloud's edge), the fill lower, a tenth of a stop more for the pools)
+            CloudSize = 1000f, CloudLit = 0.33f, CloudShade = 0.1f, CloudSoft = 0.1f, CloudDrift = 6f, CloudBroad = 0.3f, Shafts = 0.6f,
+            SoilWarm = 0.35f, Flowers = 0.9f,
             ScreenShafts = 0f, Break = 0.95f,
-            SunGain = 4.6f, FillGain = 0.5f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
+            SunGain = 4.6f, FillGain = 0.38f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
             // (round 2, judged live against the reference at the fixed pose: the page's sheet under the haze drew a flat grey with darker blobs, and the break round a
             // sun behind the camera was never seen (the meadow's tune turns its day to face the views). The deck its own: near-solid, dark slate, its lumps lit on
             // their sunward sides and their thin edges silver toward the sun, seen through a quarter of the haze; the break narrow (18 degrees), its gaps bright, the

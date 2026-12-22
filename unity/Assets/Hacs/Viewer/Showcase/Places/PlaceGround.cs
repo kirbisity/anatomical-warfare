@@ -245,14 +245,16 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>(next20) Every layer's colour scaled by <paramref name="tint"/> (linear: the weather's warmth on the ground, PlaceLookApplier.GroundTint).</summary>
-        public static void Warm(TerrainLayer[] layers, Color tint)
+        /// <summary>(final) The bare earth's layer takes <paramref name="soil"/> of it (PlaceWeatherLook.SoilWarm).</summary>
+        public static void Warm(TerrainLayer[] layers, Color tint, float soil = 1f)
         {
             if (tint == Color.white) return;
             foreach (TerrainLayer layer in layers)
             {
                 if (layer == null) continue;
                 Vector4 m = layer.diffuseRemapMax;
-                layer.diffuseRemapMax = new Vector4(m.x * tint.r, m.y * tint.g, m.z * tint.b, m.w);
+                Color t = layer.name == Names[Soil] ? Color.Lerp(new Color(tint.g, tint.g, tint.g, 1f), tint, soil) : tint;
+                layer.diffuseRemapMax = new Vector4(m.x * t.r, m.y * t.g, m.z * t.b, m.w);
             }
         }
 
