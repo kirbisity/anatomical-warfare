@@ -30,7 +30,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(next20) The spacing (m) of the tussocks the weather's finish stands on a dry ground at <paramref name="key"/> (PlaceWeatherLook.Tussocks; 0 none).</summary>
         public static float Tussocked(string key) => key != null && PlaceLookApplier.WeatherLook(key) is PlaceWeatherLook finish ? finish.Tussocks : 0f;
         /// <summary>(next20) A tussock's share of the clumps' cells that hold one, its radius as a share of the spacing, and its blades' height (m, least and most).</summary>
-        public static float TussockShare = 0.55f, TussockRadius = 0.22f, TussockLow = 0.22f, TussockHigh = 0.5f;
+        public static float TussockShare = 0.55f, TussockRadius = 0.35f, TussockLow = 0.22f, TussockHigh = 0.75f;   // (live1: radius 0.35, high 0.75 (were 0.22, 0.5): the references' clumps read from the battle's view)
         /// <summary>(next20) A tussock's blades a square metre over the sward's finest (a clump is dense where the ground round it is bare).</summary>
         public static float TussockDensity = 6f;
         /// <summary>The share of the blades grown, 0..1, at runtime (lowered if a big battle drops under 60 fps: the owner's yes, 12-21).</summary>

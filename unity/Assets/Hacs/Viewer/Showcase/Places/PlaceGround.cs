@@ -130,7 +130,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(live1) The scans' normal maps' strength and the tiles' size, times these (1: the scans' own; the normals at 1.6: the ground's relief caught the low sun, judged live on the meadow).</summary>
         public static float NormalScale = 1.6f, TileScale = 1f;
 
-        public static TerrainLayer[] Layers(string family, LandPlace land, Role[] roles = null, float dryGreen = 0f)
+        public static TerrainLayer[] Layers(string family, LandPlace land, Role[] roles = null, float dryGreen = 0f, float tile = 1f)
         {
             if (ShowcaseForest.Load == null) return Array.Empty<TerrainLayer>();
             roles ??= RolesOf(family);
@@ -141,7 +141,7 @@ namespace Hacs.Viewer.Showcase.Places
             for (int k = 0; k < roles.Length; k++)
             {
                 if (!(ShowcaseForest.Load(roles[k].Colour, typeof(Texture2D)) is Texture2D colour)) continue;
-                var layer = new TerrainLayer { name = roles[k].Name, hideFlags = HideFlags.DontSave, diffuseTexture = colour, tileSize = new Vector2(roles[k].Tile, roles[k].Tile) * TileScale, smoothness = 0.05f, metallic = 0f,
+                var layer = new TerrainLayer { name = roles[k].Name, hideFlags = HideFlags.DontSave, diffuseTexture = colour, tileSize = new Vector2(roles[k].Tile, roles[k].Tile) * (TileScale * tile), smoothness = 0.05f, metallic = 0f,
                     smoothnessSource = TerrainLayerSmoothnessSource.ConstantOnly };  // (not the map's alpha: an opaque map read as smoothness 1 mirrored the sky across the ground)
                 layer.diffuseRemapMin = Vector4.zero;
                 // (the mean is read back in the project's colour space (linear: the sRGB map linearised as it is sampled) and the remap is a raw vector Unity never

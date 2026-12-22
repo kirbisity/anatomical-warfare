@@ -64,6 +64,8 @@ namespace Hacs.Viewer.Showcase.Places
         public float DryGreen;
         /// <summary>(live1) The sun's light and the sky's fill times these in the open air: the lit land against its shade (the storm's break: a bright sun, a dark fill).</summary>
         public float SunGain = 1f, FillGain = 1f;
+        /// <summary>(live1) The ground's scans' tiles times this (1: the scans' own): the steppe's sand from high up repeated in a grid at 5 m.</summary>
+        public float GroundTile = 1f;
 
         /// <summary>
         /// The storm breaking (ENV_WEATHER heavy: a dark deck at 0.72 cover, gloom 0.85): a storm-grey sky, the sun through its gaps in broad moving patches over the land, lit
@@ -107,8 +109,10 @@ namespace Hacs.Viewer.Showcase.Places
             // neutral haze, 181, 155, 123 against 199, 178, 156)
             // (next20: the warmth moved off the frame onto the ground and its dust: the frame's red 1.08 and blue 0.86 drew Tumu's and the Gobi's sky sepia (179, 163,
             // 147) where the references' is a pale washed blue (193, 196, 200), and the men with it)
-            Name = "steppe", Exposure = -0.35f, Contrast = 25f, Saturation = 10f, Red = 1f, Blue = 1f, Dome = 1f, HazeLight = 1f, Meter = 0.5f,
-            Shafts = 1.6f, GroundRed = 1.25f, GroundBlue = 0.97f, HazeRed = 1f, HazeBlue = 1f, Haze = 1.6f, Tussocks = 2.2f, Pebbles = 1.2f,
+            // (live1, judged live against both references at Tumu's fixed, wide and sun-facing views: the sand's tile in a grid from high up (tiles times 4, the gravel
+            // still fine at the fixed view); the dome brighter, the pale washed sky of the references (luma 208 against 203, was 166); more and taller tussocks, more stones)
+            Name = "steppe", Exposure = -0.35f, Contrast = 25f, Saturation = 10f, Red = 1f, Blue = 1f, Dome = 1.5f, HazeLight = 1f, Meter = 0.5f,
+            Shafts = 1.6f, GroundRed = 1.25f, GroundBlue = 0.97f, HazeRed = 1f, HazeBlue = 1f, Haze = 1.6f, Tussocks = 1.4f, Pebbles = 2f, GroundTile = 4f,
         };
 
         /// <summary>
@@ -158,6 +162,8 @@ namespace Hacs.Viewer.Showcase.Places
             public float GroundRed = 1f, GroundBlue = 1f, HazeRed = 1f, HazeBlue = 1f;
             /// <summary>(next20) The land's haze times this (its share of the page's).</summary>
             public float Haze = 1f;
+            /// <summary>(live1) The page's dome's light times this (over the finish's <see cref="Dome"/>).</summary>
+            public float Dome = 1f;
             /// <summary>(next20) The ground's tussocks and pebbles kept (1) or not (0): an open grassland under the steppe's air has a sward, not tussocks.</summary>
             public float Dry = 1f;
         }
@@ -171,7 +177,15 @@ namespace Hacs.Viewer.Showcase.Places
             // in a blue-grey haze as the page's (net red 0.9, blue 1.08); a sward, no tussocks)
             ["plain"] = new Tune { Saturation = -25f, GroundRed = 0.76f, GroundBlue = 1.06f, HazeRed = 0.9f, HazeBlue = 1.08f, Haze = 1.56f, Dry = 0f },
             // (Carrhae's high noon sun metered a stop under the page's pale Harran plain: luma 71 against 170)
-            ["carrhae"] = new Tune { Exposure = 1f, Saturation = -10f },
+            // (live1: under the steppe's brighter dome a quarter stop back: ground luma 130 against the reference's 136)
+            ["carrhae"] = new Tune { Exposure = 0.75f, Saturation = -10f },
+        };
+
+        /// <summary>(live1) The weathers' tunes over the finish, by weather name, before the place's own.</summary>
+        public static readonly Dictionary<string, Tune> WeatherTunes = new Dictionary<string, Tune>
+        {
+            // (live1: a dust storm (Mobei) under the steppe's brighter dome went white (sky and middle luma 216/219 against the reference's 203/180): dome and haze held back)
+            ["dust"] = new Tune { Dome = 0.8f, Haze = 0.69f },
         };
 
         /// <summary>
@@ -186,7 +200,14 @@ namespace Hacs.Viewer.Showcase.Places
                 : dry && weatherName != null && System.Array.IndexOf(DryWeathers, weatherName) >= 0 ? Steppe
                 : place != null && Picks.TryGetValue(place, out string pick) && Named.TryGetValue(pick, out PlaceWeatherLook picked) ? picked
                 : ownWeather ? Own : null;
-            if (look == null || place == null || !Tunes.TryGetValue(place, out Tune tune)) return look;
+            if (look == null) return look;
+            if (weatherName != null && WeatherTunes.TryGetValue(weatherName, out Tune weather)) look = Tuned(look, weather);
+            if (place != null && Tunes.TryGetValue(place, out Tune tune)) look = Tuned(look, tune);
+            return look;
+        }
+
+        private static PlaceWeatherLook Tuned(PlaceWeatherLook look, Tune tune)
+        {
             PlaceWeatherLook tuned = (PlaceWeatherLook)look.MemberwiseClone();
             tuned.Exposure += tune.Exposure;
             tuned.Saturation += tune.Saturation;
@@ -197,6 +218,7 @@ namespace Hacs.Viewer.Showcase.Places
             tuned.HazeRed *= tune.HazeRed;
             tuned.HazeBlue *= tune.HazeBlue;
             tuned.Haze *= tune.Haze;
+            tuned.Dome *= tune.Dome;
             tuned.Tussocks *= tune.Dry;
             tuned.Pebbles *= tune.Dry;
             return tuned;
