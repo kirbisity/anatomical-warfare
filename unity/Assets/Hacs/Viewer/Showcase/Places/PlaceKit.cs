@@ -60,9 +60,9 @@ namespace Hacs.Viewer.Showcase.Places
             // 0.8 m only; over the whole wall the cottages drew dark from the wide views), rain streaks under the eaves (Age))
             // (live8: the metre's grime averaged out from 30 to 80 m and the walls read clean and light there: the broad weathering (AgeBroad), grey-ochre patches
             // metres across and long rain runs from the eaves; at 1.5 the walls read old from the far side of the green, the door's view still a limewash)
-            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.77f, 0.71f, 0.58f), 3f, 1f, 0.6f) { Shaded = true, Age = 1f, AgeTint = new Color(0.8f, 0.75f, 0.63f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f, AgeBroad = 1.5f },
+            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.69f, 0.64f, 0.52f), 3f, 1f, 0.6f) { Shaded = true, Age = 1f, AgeTint = new Color(0.8f, 0.75f, 0.63f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f, AgeBroad = 1.5f },
             ["ochre"] = new Surface("painted_plaster_wall", new Color(0.94f, 0.8f, 0.56f), 3f, 1f, 0.6f) { Shaded = true, Age = 0.8f, AgeTint = new Color(0.86f, 0.82f, 0.72f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f, AgeBroad = 1.5f },
-            ["whitewash"] = new Surface("painted_plaster_wall", new Color(0.87f, 0.83f, 0.73f), 3f, 1f, 0.5f) { Shaded = true, Age = 0.85f, AgeTint = new Color(0.86f, 0.82f, 0.72f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f, AgeBroad = 1.5f },
+            ["whitewash"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.76f, 0.67f), 3f, 1f, 0.5f) { Shaded = true, Age = 0.85f, AgeTint = new Color(0.86f, 0.82f, 0.72f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f, AgeBroad = 1.5f },
             ["mud"] = new Surface("rough_plaster_broken", new Color(0.78f, 0.62f, 0.46f), 3f, 1f, 0.8f),
             // (weathered timber, grey-brown: over the lifted planks scan about sRGB 120, 101, 83; at 0.42, 0.33, 0.25 fences and cart shafts drew near black from 60 m)
             ["timber"] = new Surface("weathered_planks", new Color(0.72f, 0.71f, 0.65f), 2f, 1f, 1f) { Age = 0.6f, AgeTint = new Color(1.2f, 1.18f, 1.14f, 1f) },

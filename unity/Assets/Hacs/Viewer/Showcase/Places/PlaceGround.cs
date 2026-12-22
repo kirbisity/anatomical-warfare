@@ -306,6 +306,7 @@ namespace Hacs.Viewer.Showcase.Places
             var splat = new float[resolution, resolution, 4];
             double step = size / (samples - 1), half = size / 2;
             double farWorn = Math.Min(1, Math.Max(0, (land.Wear - 0.5) * 2));
+            bool fine = size / Math.Max(1, resolution - 1) <= 2.0;
             for (int az = 0; az < resolution; az++)
                 for (int ax = 0; ax < resolution; ax++)
                 {
@@ -328,6 +329,16 @@ namespace Hacs.Viewer.Showcase.Places
                         }
                     }
                     double dry = DryAt(x, z, land.DryShare);
+                    if (fine && Mottle > 0)
+                    {
+                        // (live9) the sward's own grain at the middle distance, where the blades have ended and the scans' tiles average to one flat green: tussocks
+                        // and drifts of the paler, drier grass a few metres across, and small trodden patches, so the land keeps a texture from 40 m to the floor's edge
+                        double tuft = EnvNoise.Value(x / 3.1, z / 3.1, 71) * 0.55 + EnvNoise.Value(x / 9.0, z / 9.0, 72) * 0.45;
+                        dry = Math.Min(1, Math.Max(0, dry + (tuft - 0.5) * 1.3 * Mottle));
+                        // (the trodden patches small and few: at 17 m they joined the source's worn blobs into brown splashes)
+                        double tread = EnvNoise.Value(x / 2.7, z / 2.7, 73) * 0.65 + EnvNoise.Value(x / 7.0, z / 7.0, 74) * 0.35;
+                        worn = Math.Min(1, worn + EnvTerrain.Smooth(0.68, 0.84, tread) * 0.3 * Mottle);
+                    }
                     double coarse = EnvNoise.At(x / 190.0, z / 190.0, 3);
                     double rock = EnvTerrain.Smooth(LandTune.TerrainRockFrom, LandTune.TerrainRockTo, slope + (coarse - 0.5) * 0.3);
                     splat[az, ax, Grass] = (float)((1 - worn) * (1 - dry) * (1 - rock));
@@ -365,6 +376,10 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>envDryAt: where the grass has gone to straw, 0..1, at the source's (x, z): broad patches and fine, more of them the drier the land.</summary>
+        /// <summary>(live9) The sward's grain over a fine splat (a texel 2 m or less: the near Terrain): tussocks and drifts of drier grass and small trodden patches,
+        /// metres across, times this (0: the source's land alone). The shared ground kit: every open-air place's near land.</summary>
+        public static float Mottle = 1f;
+
         public static double DryAt(double x, double z, double dryShare)
         {
             double broad = EnvNoise.At(x / 620.0, z / 620.0, 2);

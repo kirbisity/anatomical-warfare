@@ -201,7 +201,13 @@ namespace Hacs.Viewer.Showcase.Places
             BladeCalm = 0.9f, BladeRoot = 0.2f, BladeClump = 0.2f, BladeGrey = 0.25f, BladeVary = 0.6f, BladeLawn = 1f, BladeLawnHeight = 0.35f, DeckSoft = 2f, DeckVolume = 1f, DeckBillow = 1f, DeckCells = 6f, DeckMarch = 2.5f, Ao = 1.2f, AoRadius = 0.8f,
             DeckCover = 1f, DeckShade = 0.25f, BreakLight = 1f, DeckRims = 1f, DeckScale = 0.15f, DeckWarp = 0.3f, DeckRelief = 3f, DeckHaze = 0.25f, DeckGap = 0.6f,
             SkyMapPath = "Assets/ThirdParty/AmbientCG/DaySkyHDRI021B/DaySkyHDRI021B_4K_HDR.exr", SkyMapSunU = 0.503f, SkyMapSunEl = 32f, SkyMapShare = 1f,
-            SkyMapGain = 1f, SkyMapContrast = 1.8f, SkyMapPivot = 1f, SkyMapMost = 3f, SkyMapSaturation = 0.85f, SkyMapHaze = 0.1f, SkyMapHazeRise = 0.25f,
+            SkyMapGain = 0.72f, SkyMapContrast = 1.5f, SkyMapPivot = 1f, SkyMapMost = 3f, SkyMapSaturation = 0.85f, SkyMapHaze = 0.1f, SkyMapHazeRise = 0.12f,
+            // (live9, the sky's mood against the reference: the deck read pale and a little green, wide1's top bands 146 / 151 / 148 against its 113 / 121 / 128.
+            // Most of that was the horizon's haze laid up to a quarter of the way up the dome over the deck: its rise halved (0.12) and the picture's light 0.72
+            // with a gentler power (1.5), so the deck's body darkens without the dark side's slate going black (a steeper power about a higher pivot drew the
+            // sky away from the sun near-black navy, closeup e), the dome a touch cooler (red 0.98, blue 1.04). The land's exposure is keyed to the ground's
+            // light, so the land holds (wide1 ground 75 to 74); wide1 now 120 / 118 / 130 at the top, wide2's horizon a grey mist, no navy band)
+            SkyRed = 0.98f, SkyBlue = 1.04f,
         };
 
         /// <summary>
