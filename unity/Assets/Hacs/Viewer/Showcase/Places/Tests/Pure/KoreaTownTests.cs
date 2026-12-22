@@ -351,6 +351,40 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(blocks.Any(b => !b.Low), "the streets round the fight can be cleared for the view");
         }
 
+        /// <summary>
+        /// Pyongyang to the vertex, so that moving its code cannot move the town. The totals are those measured at 88e6b954f. TownPrint.txt holds more, a hash of every block's every
+        /// surface (positions, normals, uv, shade and indices): HACS_WRITE_PRINT=1 writes it, to be done on the commit before a move and compared on the one after.
+        /// </summary>
+        [TestCase("pyongyangtown", 80, 650, 1089804, 762393)]
+        [TestCase("pyongyang", 77, 603, 827054, 512900)]
+        public void TheTownIsTheSameToTheVertex(string key, int blocks, int renderers, int vertices, int triangles)
+        {
+            List<KoreaTown.Block> built = KoreaTown.For(key).Build();
+            var print = new List<string>();
+            foreach (KoreaTown.Block b in built.OrderBy(b => b.Name, StringComparer.Ordinal))
+                foreach (KeyValuePair<string, TownMesh.Part> part in b.Mesh.Parts.OrderBy(q => q.Key, StringComparer.Ordinal))
+                {
+                    ulong h = 14695981039346656037UL;
+                    void Mix(long v) { unchecked { for (int i = 0; i < 8; i++) { h ^= (byte)(v >> (8 * i)); h *= 1099511628211UL; } } }
+                    void Real(double v) => Mix(BitConverter.DoubleToInt64Bits(v));
+                    TownMesh.Part m = part.Value;
+                    for (int i = 0; i < m.Positions.Count; i++)
+                    {
+                        P3 a = m.Positions[i], n = m.Normals[i];
+                        Real(a.X); Real(a.Y); Real(a.Z); Real(n.X); Real(n.Y); Real(n.Z); Real(m.U[i]); Real(m.V[i]); Real(m.Shade[i]);
+                    }
+                    foreach (int i in m.Indices) Mix(i);
+                    print.Add(key + "|" + b.Name + "|" + (b.Low ? "low" : "near") + (b.Cast ? "+cast" : "") + "|" + part.Key + "|" + m.Positions.Count + "|" + h.ToString("x16"));
+                }
+            string file = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Here()), "TownPrint-" + key + ".txt");
+            if (Environment.GetEnvironmentVariable("HACS_WRITE_PRINT") == "1") System.IO.File.WriteAllText(file, string.Join("\n", print) + "\n");
+            Assert.That((built.Count, built.Sum(b => b.Mesh.Parts.Count), built.Sum(b => b.Mesh.Vertices), built.Sum(b => b.Mesh.Triangles)), Is.EqualTo((blocks, renderers, vertices, triangles)));
+            if (System.IO.File.Exists(file)) Assert.That(print, Is.EqualTo(System.IO.File.ReadAllText(file).Replace("\r\n", "\n").TrimEnd('\n').Split('\n')));
+            else TestContext.WriteLine("no " + file + ": only the totals were compared");
+        }
+
+        private static string Here([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
+
         [Test]
         public void TheSnowIsASettingAndTheTownStandsBare()
         {
