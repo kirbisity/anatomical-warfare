@@ -71,7 +71,9 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(steppe.Blue, Is.EqualTo(1f));
             Assert.That(steppe.GroundRed, Is.GreaterThan(1f));
             Assert.That(steppe.GroundBlue, Is.LessThan(1f));
-            Assert.That(steppe.HazeRed, Is.GreaterThanOrEqualTo(steppe.HazeBlue));
+            // (live11: the far dunes read a pink band where the reference's distance melts into a pale grey-blue: the warmth all on the ground, the dust's haze cool)
+            Assert.That(steppe.HazeRed, Is.LessThanOrEqualTo(1f));
+            Assert.That(steppe.HazeBlue, Is.GreaterThanOrEqualTo(steppe.HazeRed));
             Assert.That(steppe.Tussocks, Is.GreaterThan(0f), "a dry steppe's grass stands in tussocks");
             Assert.That(steppe.Pebbles, Is.GreaterThan(0f), "and its gravel lies loose");
             Assert.That(PlaceWeatherLook.StormBreak.Tussocks, Is.EqualTo(0f));

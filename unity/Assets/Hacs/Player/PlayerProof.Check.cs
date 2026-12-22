@@ -169,6 +169,22 @@ namespace Hacs.Player
                     var pose = global::Hacs.Viewer.Showcase.LiveHold.SunPose(-RenderSettings.sun.transform.forward, facing);
                     yield return FixedView(prefix + (facing ? "-sun" : "-away"), pose.Eye, pose.Aim, pose.Fov);
                 }
+            // (live11, -hacsView NAME=ex,ey,ez,ax,ay,az[,fov], repeatable: a still from any pose, as the live tuner's shots are taken, so a look judged in the editor
+            // is judged again in the player from the same eye: glows and bloom differ between them)
+            string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? new string[0];
+            for (int i = 0; i + 1 < args.Length; i++)
+            {
+                if (args[i] != "-hacsView") continue;
+                string[] named = args[i + 1].Split('=');
+                if (named.Length != 2) { Note("-hacsView wants NAME=ex,ey,ez,ax,ay,az[,fov]: " + args[i + 1]); continue; }
+                string[] f = named[1].Split(',');
+                var v = new float[7];
+                v[6] = 50f;
+                bool ok = f.Length == 6 || f.Length == 7;
+                for (int k = 0; ok && k < f.Length; k++) ok = float.TryParse(f[k], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v[k]);
+                if (!ok) { Note("-hacsView wants NAME=ex,ey,ez,ax,ay,az[,fov]: " + args[i + 1]); continue; }
+                yield return FixedView(prefix + "-" + named[0], new Vector3(v[0], v[1], v[2]), new Vector3(v[3], v[4], v[5]), v[6]);
+            }
         }
 
         private IEnumerator FixedView(string name) => FixedView(name, FixedEye, FixedAim, 50f);

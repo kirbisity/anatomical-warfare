@@ -289,7 +289,10 @@ namespace Hacs.Viewer.Showcase.Places
                     if (!Free(q.x, q.y, 0.4f)) continue;
                     float r = R(0.24f, 0.4f), g = _ground(q.x, q.y);
                     Kit.Blob("greystone", new Vector3(q.x, g - 0.04f, q.y), new Vector3(r, 0.1f, r * R(0.7f, 0.9f)), R(0, 360), 0.15f, Pick(10000), 0.5f, 9, 2);
-                    Kit.Blob("snow", new Vector3(q.x, g - 0.02f, q.y), new Vector3(r + 0.14f, 0.07f, r * 0.85f + 0.14f), R(0, 360), 0.2f, Pick(10000), 0f, 10, 2);
+                    Kit.Blob(PathSurface, new Vector3(q.x, g - 0.02f, q.y), new Vector3(r + 0.14f, 0.07f, r * 0.85f + 0.14f), R(0, 360), 0.2f, Pick(10000), 0f, 10, 2);
+                    // (live11, judged in the player: still black ovals down the lit path from the fixed view; each stone under a crust of snow, its dark showing only
+                    // at the edge, as a garden's stones lie in a snowfall nobody has swept; rim and crust in the path's own white: the kit's "snow" reads darker than it)
+                    Kit.Blob(PathSurface, new Vector3(q.x, g + 0.05f, q.y), new Vector3(r * 0.78f, 0.045f, r * 0.62f), R(0, 360), 0.3f, Pick(10000), 0f, 10, 2);
                 }
             }
         }
