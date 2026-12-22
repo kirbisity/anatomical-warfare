@@ -77,7 +77,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (live4: Poly Haven's thatch_roof_angled scan (CC0), its reeds running down the slope, where the grass scan read as a flat grey noise; aged grey-brown
             // straw, shaded in its vertex colour (Thatch: mossy dark eaves, a dark ridge, streaks run down under the eaves))
             // (live7: the straw weathered grey in patches, moss green-dark along the eaves and the bullnose where the vertex shade is low)
-            ["thatch"] = new Surface("thatch_roof_angled", new Color(1.5f, 1.34f, 1.02f), 1.3f, 1f, 1.3f) { Shaded = true, Age = 0.6f, AgeTint = new Color(0.88f, 0.85f, 0.78f, 1f), MossTint = new Color(0.78f, 0.84f, 0.62f, 1f), DampFrom = 0.32f, DampGain = 1.6f },
+            ["thatch"] = new Surface("thatch_roof_angled", new Color(1.36f, 1.24f, 0.98f), 1.3f, 1f, 1.3f) { Shaded = true, Age = 0.85f, AgeTint = new Color(0.88f, 0.85f, 0.78f, 1f), MossTint = new Color(0.78f, 0.84f, 0.62f, 1f), DampFrom = 0.32f, DampGain = 1.6f },
             ["tiles"] = new Surface("Rock030", new Color(0.58f, 0.58f, 0.6f), 2f, 0.9f, 1.2f),
             ["redtiles"] = new Surface("Rock030", new Color(0.95f, 0.5f, 0.36f), 2f, 0.9f, 1.2f),
             ["stone"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.8f, 0.76f), 4f, 1f, 1f) { Age = 0.5f, AgeTint = new Color(0.66f, 0.66f, 0.6f, 1f) },

@@ -46,6 +46,8 @@ cmd_start() {
   local exe; exe="$(unity_exe)"
   [ -f "$exe" ] || die "no Unity at $exe (set UNITY_EXE; the Unity Hub must be running for the licence)"
   rm -f "$LIVE/bridge.json" "$LIVE/state.json" "$LIVE/exit.txt"
+  # (a new editor: the waiters of the last one give up (cmd_send), their commands cleared so the new editor does not run them)
+  date +%s%N > "$LIVE/epoch"; rm -f "$LIVE/cmd"/*.json
   local winproj winexe winlog
   winproj="$(cygpath -w "$PROJECT")"; winexe="$(cygpath -w "$exe")"; winlog="$(cygpath -w "$LIVE/editor.log")"
   # (started straight from bash and detached: cmd.exe "start" from Git Bash launched nothing.
@@ -99,9 +101,18 @@ cmd_send() {
   local id; id="$(newid)"
   body "$op" "$id" "$json" > "$LIVE/cmd/$id.tmp"
   mv "$LIVE/cmd/$id.tmp" "$LIVE/cmd/$id.json"
-  local res="$LIVE/res/$id.json" t=0
+  local res="$LIVE/res/$id.json" t=0 born
+  born="$(cat "$LIVE/epoch" 2>/dev/null)"
   while [ ! -f "$res" ]; do
     sleep 0.5; t=$((t + 1))
+    # (final: a waiter whose editor died, or was started anew, gives up: a hold's day-long "send play" outlived each editor the memory watchdog killed)
+    if [ $((t % 20)) -eq 0 ]; then
+      if [ "$(cat "$LIVE/epoch" 2>/dev/null)" != "$born" ] || { [ -z "$(unity_pids)" ] && [ "$(beat_age)" -gt 30 ]; }; then
+        rm -f "$LIVE/cmd/$id.json"
+        echo "gone $op $id: the editor it waited on is no longer there" >&2
+        return 4
+      fi
+    fi
     if [ "$t" -ge $((timeout * 2)) ]; then
       rm -f "$LIVE/cmd/$id.json"
       echo "timeout $op $id: no answer in $timeout s (heartbeat $(beat_age) s old; bridge.sh ping)" >&2

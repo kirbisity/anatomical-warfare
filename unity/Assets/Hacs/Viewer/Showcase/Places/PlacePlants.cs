@@ -231,7 +231,17 @@ namespace Hacs.Viewer.Showcase.Places
                         string ids = s.Form == Form.Shrub ? "shrub_02" : s.Form == Form.Fern ? "fern_02" : "grass_medium_01|grass_medium_02";
                         string name = ids + "/" + tag;
                         if (!_models.TryGetValue(name, out Model[] set))
-                            _models[name] = set = Models(shader, ids, m => { if (s.Form == Form.Tuft) Blade(m, look, leaf); else Leafy(m, look, leaf, leaf2); });
+                            _models[name] = set = Models(shader, ids, m =>
+                            {
+                                if (s.Form == Form.Tuft) Blade(m, look, leaf);
+                                else
+                                {
+                                    // (final: the weather's finish on the low broad leaves (dock, bracken, shrubs): under the storm's hard sun they stood as emerald blobs on an olive land)
+                                    float low = PlaceLookApplier.WeatherLook(key)?.LowLeafGain ?? 1f;
+                                    Color Low(Color c) { float g = c.grayscale; return low >= 1f ? c : Color.Lerp(new Color(g * 1.05f, g, g * 0.8f, c.a), c, low) * Mathf.Lerp(0.7f, 1f, low); }
+                                    Leafy(m, look, Low(leaf), Low(leaf2));
+                                }
+                            });
                         if (set.Length == 0) break;
                         Model model = set[pick % set.Length];
                         float scale = (float)s.Height / Mathf.Max(0.05f, model.Height);

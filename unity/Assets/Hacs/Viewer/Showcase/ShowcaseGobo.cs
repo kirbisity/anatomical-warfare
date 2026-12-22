@@ -95,9 +95,7 @@ namespace Hacs.Viewer.Showcase
                             float score = 0f, least = 1f;
                             foreach (Vector2 s in sunlit) { float o = OpenAt(h + s); score += o / sunlit.Length; least = Mathf.Min(least, o); }
                             foreach (Vector2 s in shaded) score -= OpenAt(h + s) / shaded.Length;
-                            // (and the sun stays on the floor while the clouds move on: the tile that comes over it in the fight's first 40 s is open too)
-                            for (int k = 1; k <= 4; k++) least = Mathf.Min(least, OpenAt(h - DriftWay * (drift * 10f * k / (2f * size))));
-                            score += 2f * least;
+                            score += least;
                             if (score > best) { best = score; _openAt = h; }
                         }
                 }
