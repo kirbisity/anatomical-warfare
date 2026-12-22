@@ -13,13 +13,19 @@ namespace Hacs.Viewer.Showcase.Blood
     {
         public const int Cell = 64, DryLevels = 4;
 
+        /// <summary>A place's ground under soaked blood (the director sets them for the place shown): the tone's gain where it has sunk in, and how far it browns there.</summary>
+        public static float SoakShade = 1f, SoakBrown = 0f;
         /// <summary>bloodTone (linear).</summary>
         public static Color Tone(double soak, double wet, double deep)
         {
             double lr = Mix(0.16, 0.42, wet), lg = Mix(0.014, 0.01, wet), lb = Mix(0.014, 0.02, wet);
             double sr = Mix(0.2, 0.34, wet), sg = Mix(0.024, 0.012, wet), sb = Mix(0.02, 0.02, wet);
             double k = Mix(1.0, 0.5, deep);
-            return new Color((float)(Mix(lr, sr, soak) * k), (float)(Mix(lg, sg, soak) * k), (float)(Mix(lb, sb, soak) * k));
+            double r = Mix(lr, sr, soak) * k, g = Mix(lg, sg, soak) * k, b = Mix(lb, sb, soak) * k;
+            // (a place's own ground under soaked blood: darker as the ground drinks it, browner as it dries; 1 and 0 leave the page's tone)
+            double shade = Mix(1.0, SoakShade, soak), brown = SoakBrown * soak * (1 - 0.6 * wet);
+            r *= shade; g *= shade; b *= shade;
+            return new Color((float)Mix(r, r * 0.62, brown), (float)Mix(g, r * 0.2, brown), (float)Mix(b, r * 0.09, brown));
         }
 
         /// <summary>bloodRough.</summary>
@@ -104,7 +110,10 @@ namespace Hacs.Viewer.Showcase.Blood
                         a *= soak != 0 ? 0.78 + 0.22 * grain : 0.92 + 0.08 * grain;
                         int at = (level * Cell * 4 + y) * w + x;
                         float shade = (float)(0.9 + 0.1 * grain);
-                        colour[at] = new Color(tone.r * shade, tone.g * shade, tone.b * shade, (float)a);
+                        // (a browning ground: the blot's thin edge has dried brown and fades into the ground)
+                        float thin = soak != 0 ? SoakBrown * (float)(1 - Smooth(0.25, 0.85, a)) : 0f;
+                        if (thin > 0f) a *= 1 - 0.35 * thin;
+                        colour[at] = new Color(Mathf.Lerp(tone.r, tone.r * 0.7f, thin) * shade, Mathf.Lerp(tone.g, tone.r * 0.34f, thin) * shade, Mathf.Lerp(tone.b, tone.r * 0.2f, thin) * shade, (float)a);
                         mask[at] = new Color32(0, 255, smooth, (byte)Math.Round(255 * a));
                     }
             }

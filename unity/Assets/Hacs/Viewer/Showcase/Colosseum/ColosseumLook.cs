@@ -91,6 +91,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
         // ---- the sand's wear (the forest's Wear on sand: where the record's men stand and plant their feet the raked sand is churned)
         public float Tread = 0.5f, Scuff = 2.6f, TreadWide = 1.2f, ScuffWide = 0.36f, Path = 0.25f, Patches = 0.5f, BareSpots = 0.3f;
         /// <summary>The rake's lines: their spacing (m) and depth (the normal's tilt), gone where the sand is trodden.</summary>
+        public float BloodShade = 0.45f, BloodBrown = 0.6f;
         public float RakeSpacing = 0.11f, RakeDepth = 0.5f, RakeWander = 0.25f, RakeShade = 0.06f;
     }
 }
