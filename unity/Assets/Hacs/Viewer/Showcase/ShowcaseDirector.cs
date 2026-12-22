@@ -552,6 +552,16 @@ namespace Hacs.Viewer.Showcase
             ApplyLook();
         }
 
+        /// <summary>
+        /// (live1) The place stood again from its numbers now and its look put on (the live tuner, unity/Docs~/lead/live-tune.md: a knob the stage reads when it stands,
+        /// the ground's colours, the grass, the weather's finish, tried without leaving Play).
+        /// </summary>
+        public void Restage()
+        {
+            _stageMade = "\u0001";
+            Retune(_over);
+        }
+
         private string _placeStood;
 
         /// <summary>

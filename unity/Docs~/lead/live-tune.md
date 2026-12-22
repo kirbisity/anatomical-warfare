@@ -1,0 +1,36 @@
+# The live tuner: a place held open in the one kept editor, its look tuned without leaving Play
+
+Why: a player build per look change costs minutes; the owner asked for one window kept open and the tuning iterated in it. The tuner holds a battle open in Play in
+the bridge's editor (`live-bridge.md`) and takes knob changes and stills in about two seconds each. Code: `Viewer/Showcase/LiveHold.cs` (the hold and the poses),
+`PlayerProof.Check.cs` WalkHold (the walk that opens the battle and holds it), `Viewer/Showcase/Editor/LiveTune.cs` (the commands), `Tools~/live/tune.sh` (the client),
+`Tools~/live/sheet.py` (side-by-side sheets with each image's sky, middle and ground colours).
+
+## Use
+
+```
+bash unity/Tools~/live/bridge.sh start                          # the one editor (batch mode: no window), Unity Hub running
+bash unity/Tools~/live/bridge.sh send refresh                   # after a C# change (out of Play only)
+bash unity/Tools~/live/tune.sh hold ground-meadow               # a custom battle on the meadow (or hold level-tumu: a battle card), paused, camera at the fixed pose
+bash unity/Tools~/live/tune.sh shot C:/x/a.png fixed            # a 1920x1080 still at the walk's fixed pose (wide1, wide2: the -hacsWide poses)
+bash unity/Tools~/live/tune.sh shot C:/x/b.png wide2 "Places.PlaceWeatherLook.StormBreak.CloudLit=0.6" restage
+bash unity/Tools~/live/tune.sh do '{"knobs":"ShowcaseShafts.Gain=0.4","retune":true,"eye":[0,30,-80],"aim":[0,0,0],"fov":50,"shot":"C:/x/c.png"}'
+bash unity/Tools~/live/tune.sh end                              # let the battle go: the walk and Play end, the bridge's queue runs again
+python unity/Tools~/live/sheet.py out.jpg -w 800 live=a.png web=web.png ref=ref.png
+```
+
+- `knobs` are a player's `-hacsKnob` (ShowcaseKnobs: public static fields, and fields of static objects such as `Places.PlaceWeatherLook.StormBreak.Haze`). `restage`
+  stands the place again (ground colours, grass, plants: anything read when the stage stands); `retune` only puts the look on again (grade, sky, haze). `call` runs any
+  static parameterless method. `refresh` re-imports a changed shader or texture in Play. A C# change needs `end`, `bridge.sh send refresh`, `hold` again (about 30 s).
+- The stills are the cameras rendered into a texture (no UI), at the same poses as the built player's walk stills (`-hacsWalk ground-KEY -hacsWide`), so they sit beside
+  them and the page's. A knob tried live goes into the shared finishes (PlaceWeatherLook) or the place's tune, never a per-shot hack.
+- Static knobs set live last until Play ends (the next Play reloads the domain). Write the values you keep into the code.
+- The answer's report is the director's look report (exposure, sun, fill, fog) and the camera's pose.
+
+## How it works, and what bit
+
+- A batch editor in Play runs no `EditorApplication.update`, so the bridge's queue waits and the tuner is called by the held walk itself every frame (`LiveHold.Tick`).
+- `LiveRefresh.Active` reads the editor's own command line for `-hacsLive`: through `EditorArgs.Get()` (the job's args under a bridge job) the domain Play reloads had the
+  bridge unhooked, and the editor never answered again after a `play` (fixed here).
+- A tune command is taken only while a battle is held (a file taken before Play was lost to Play's reload).
+- `Live/tune/release` lets the held battle go when the tuner does not answer; `Live/tune/beat.txt` is its heartbeat (frame, held, the command running).
+- The editor's still and the built player's at the same pose matched to within a unit of luma at the meadow's fixed pose (live1).

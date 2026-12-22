@@ -57,6 +57,53 @@ namespace Hacs.Player
             yield return Home();
         }
 
+        /// <summary>
+        /// (live1) -hacsWalk hold-ground-KEY | hold-level-KEY: the battle opened as the walk's stills open it, a few seconds fought, paused, the camera held at the fixed
+        /// pose, until the live tuner lets it go (<see cref="LiveHold.Release"/>; unity/Docs~/lead/live-tune.md). Only for the kept editor: a player never asks for it.
+        /// </summary>
+        private IEnumerator WalkHold(string what)
+        {
+            LiveHold.Release = false;
+            LiveHold.Held = false;
+            if (what.StartsWith("level-", StringComparison.Ordinal)) yield return Step(what + ": the battle opened", LevelRun(what.Substring(6)), null);
+            else
+            {
+                string map = what.StartsWith("ground-", StringComparison.Ordinal) ? what.Substring(7) : what;
+                yield return Step(map + ": picked and placed", GroundPick(map, null), null);
+                yield return Step(map + ": the battle opened", HoldFight(), null);
+            }
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            if (director == null) { Row("hold", "FAIL", null, "no director"); yield break; }
+            yield return new WaitForSecondsRealtime(1.5f);
+            if (LiveGameFlow.Running?.Watch?.Viewer is BattleViewer viewer) viewer.Playback.Playing = false;
+            director.HoldEye = LiveHold.Fixed.Eye; director.HoldAim = LiveHold.Fixed.Aim; director.HoldFov = LiveHold.Fixed.Fov;
+            director.HoldFirst = true; director.Holding = true;
+            LiveHold.Held = true;
+            Line("held: " + what);
+            // (Live/tune/release: the way out when the tuner is not answering)
+            string release = System.IO.Path.Combine(Application.dataPath, "..", "Live", "tune", "release");
+            while (!LiveHold.Release)
+            {
+                try { LiveHold.Tick?.Invoke(); }
+                catch (Exception e) { Line("the tuner threw: " + e); }
+                if (Time.frameCount % 30 == 0 && System.IO.File.Exists(release)) { System.IO.File.Delete(release); LiveHold.Release = true; }
+                yield return null;
+            }
+            LiveHold.Held = false;
+            director.Holding = false;
+            Row("hold " + what, "pass", null, "released");
+        }
+
+        private IEnumerator HoldFight()
+        {
+            yield return PressText(SetupWords.Of(Words, "watch"), MenuRoot);
+            yield return PressText(SetupWords.Of(Words, "fight"), MenuRoot);
+            GameSession session = GameSession.Current;
+            yield return Until(() => session.Phase != GamePhase.Menu, 10, "the run begun");
+            yield return Until(() => session.Phase != GamePhase.Loading, 240, "loading");
+            Expect(session.Phase == GamePhase.Playing, "after loading: " + session.Phase + " " + session.Outcome);
+        }
+
         private IEnumerator CanalPick(string weather) => GroundPick("canaltown", weather);
 
         private IEnumerator GroundPick(string map, string weather, string red = null, string blue = null)
