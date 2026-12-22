@@ -1765,6 +1765,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(live10) The screens' thrown light's strength (a share of their glow; 0: none).</summary>
         public static float SpillGain = 0.9f;
         public static Color SpillColour = new Color(1f, 0.62f, 0.3f);
+        /// <summary>(live12) The snow's glints in the thrown light (PlaceSpill's _Glint: a glint's light times the pool's there; 0: none).</summary>
+        public static float SpillGlint = 8f;
         private readonly System.Collections.Generic.List<Vector3> _spillAt = new System.Collections.Generic.List<Vector3>();
         private readonly System.Collections.Generic.List<Vector2> _spillUv = new System.Collections.Generic.List<Vector2>(), _spillNear = new System.Collections.Generic.List<Vector2>();
         private Material _spillMaterial;
@@ -1809,6 +1811,7 @@ namespace Hacs.Viewer.Showcase.Places
             Color glow = SpillColour * (PlaceKit.ShojiGlow * Kit.GlowGain * SpillGain);
             _spillMaterial = new Material(shader) { hideFlags = HideFlags.DontSave, name = "Place spill" };
             _spillMaterial.SetColor("_SpillColour", glow);
+            _spillMaterial.SetFloat("_Glint", SpillGlint);
             var go = new GameObject("Place spill") { hideFlags = HideFlags.DontSave };
             go.transform.SetParent(Root.transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;

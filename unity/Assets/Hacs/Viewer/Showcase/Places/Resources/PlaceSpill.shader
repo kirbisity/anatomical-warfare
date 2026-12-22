@@ -8,6 +8,7 @@ Shader "Hacs/Places/Spill"
     Properties
     {
         _SpillColour ("Light", Color) = (1, 0.5, 0.15, 1)
+        _Glint ("Glints", Float) = 0
     }
     SubShader
     {
@@ -26,10 +27,11 @@ Shader "Hacs/Places/Spill"
 
             CBUFFER_START(UnityPerMaterial)
             float4 _SpillColour;
+            float _Glint;
             CBUFFER_END
 
             struct Attributes { float4 position : POSITION; float2 uv : TEXCOORD0; float2 near : TEXCOORD1; };
-            struct Varyings { float4 position : SV_POSITION; float3 uv : TEXCOORD0; float fog : TEXCOORD1; };
+            struct Varyings { float4 position : SV_POSITION; float3 uv : TEXCOORD0; float fog : TEXCOORD1; float3 world : TEXCOORD2; };
 
             Varyings Vert(Attributes input)
             {
@@ -38,6 +40,7 @@ Shader "Hacs/Places/Spill"
                 o.position = TransformWorldToHClip(world);
                 o.uv = float3(input.uv, input.near.x);
                 o.fog = ComputeFogFactor(o.position.z);
+                o.world = world;
                 return o;
             }
 
@@ -54,6 +57,18 @@ Shader "Hacs/Places/Spill"
                 c.g = lerp(c.r * 0.82, c.g, share);
                 c.b = lerp(c.r * 0.5, c.b, share);
                 float3 light = c * across * fall;
+                // (live12: the snow's crystals glinting in a lamp's light, as fresh snow does near a lantern: a few cells in a hundred, a couple of centimetres
+                // each, catch the light toward the eye, which ones by where the eye stands, so they twinkle as it moves; gone with the distance, where a cell is
+                // under a pixel and would only shimmer)
+                if (_Glint > 0.0)
+                {
+                    float2 cell = floor(input.world.xz * 36.0);
+                    float h = frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
+                    float3 eye = normalize(_WorldSpaceCameraPos - input.world);
+                    float catchIt = frac(h * 91.7 + dot(eye, float3(3.1, 5.7, 2.3)) * 3.0);
+                    float near = saturate(1.0 - distance(_WorldSpaceCameraPos, input.world) / 40.0);
+                    light += c * fall * across * _Glint * step(0.975, h) * smoothstep(0.7, 0.95, catchIt) * near;
+                }
                 // (thinned by the night's haze as the scene is: the fog's share of it lost)
                 light *= ComputeFogIntensity(input.fog);
                 return half4(light, 0.0);

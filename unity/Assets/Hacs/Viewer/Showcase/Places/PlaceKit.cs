@@ -189,6 +189,8 @@ namespace Hacs.Viewer.Showcase.Places
             /// <summary>Low things (a fence, a cart) never hide the fight: they are not put to shadows only.</summary>
             public bool Low;
             public bool Cast = true;
+            /// <summary>(live12) Put to shadows only by the last <see cref="ClearView"/>.</summary>
+            public bool Hidden;
         }
 
         public readonly List<Piece> Pieces = new List<Piece>();
@@ -585,10 +587,53 @@ namespace Hacs.Viewer.Showcase.Places
 
         // ---- standing the pieces
 
+        /// <summary>
+        /// (live12) The low pieces (<see cref="Piece.Low"/>: the lanterns, mounds, fences, paths, drifts, the town's rows beyond a wall, which never hide the fight)
+        /// gathered by cells this many metres across into one piece a cell, a renderer a surface a cell (0: each its own). The Edo mansion stood 147 pieces in 521
+        /// renderers, each drawn again into every shadow cascade, and its battle ran a frame slower than the meadow's at 500 men.
+        /// </summary>
+        public static float MergeCell = 40f;
+
+        /// <summary>(live12) The low pieces merged by cell (<see cref="MergeCell"/>): their surfaces' shapes appended into one builder a surface a cell.</summary>
+        private void MergeLow()
+        {
+            if (MergeCell <= 0f) return;
+            var kept = new List<Piece>(Pieces.Count);
+            var cells = new Dictionary<(int, int, bool), Piece>();
+            foreach (Piece piece in Pieces)
+            {
+                if (!piece.Low || piece.Parts.Count == 0) { kept.Add(piece); continue; }
+                Vector3 lo = new Vector3(float.MaxValue, 0f, float.MaxValue), hi = new Vector3(float.MinValue, 0f, float.MinValue);
+                foreach (StoneBuilder part in piece.Parts.Values)
+                    foreach (Vector3 p in part.Positions) { lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); }
+                if (lo.x > hi.x) { kept.Add(piece); continue; }
+                var key = (Mathf.FloorToInt((lo.x + hi.x) * 0.5f / MergeCell), Mathf.FloorToInt((lo.z + hi.z) * 0.5f / MergeCell), piece.Cast);
+                if (!cells.TryGetValue(key, out Piece cell))
+                {
+                    cell = new Piece { Name = "low cell " + key.Item1 + " " + key.Item2, Low = true, Cast = piece.Cast };
+                    cells[key] = cell;
+                    kept.Add(cell);
+                }
+                foreach (KeyValuePair<string, StoneBuilder> part in piece.Parts)
+                {
+                    if (!cell.Parts.TryGetValue(part.Key, out StoneBuilder into)) cell.Parts[part.Key] = into = new StoneBuilder { Tile = part.Value.Tile };
+                    int first = into.Positions.Count;
+                    into.Positions.AddRange(part.Value.Positions);
+                    into.Normals.AddRange(part.Value.Normals);
+                    into.Uvs.AddRange(part.Value.Uvs);
+                    into.Colours.AddRange(part.Value.Colours);
+                    foreach (int i in part.Value.Indices) into.Indices.Add(first + i);
+                }
+            }
+            Pieces.Clear();
+            Pieces.AddRange(kept);
+        }
+
         /// <summary>Build every piece under <paramref name="parent"/>: a renderer a surface a piece, on the wood's shader in the scanned maps; returns the pieces built.</summary>
         public int Build(Transform parent)
         {
             Shader shader = Shader.Find("Hacs/Showcase/Forest");
+            MergeLow();
             int built = 0;
             foreach (Piece piece in Pieces)
             {
@@ -782,7 +827,8 @@ namespace Hacs.Viewer.Showcase.Places
             var ray = new Ray(eye, length > 1e-4f ? way / length : Vector3.forward);
             foreach (Piece piece in Pieces)
             {
-                if (piece.Renderers.Count == 0) continue;
+                // (live12: a low piece is never hidden, so never touched: setting 521 renderers' state every frame cost the Edo mansion's camera)
+                if (piece.Renderers.Count == 0 || piece.Low) continue;
                 bool block = false;
                 // (a piece wholly above the lens and the fight (a hall's ceiling, a truss) never stands between them: the 4-metre rule hid the subway's ceiling)
                 if (!piece.Low && piece.Bounds.min.y <= Mathf.Max(eye.y, aim.y))
@@ -791,6 +837,8 @@ namespace Hacs.Viewer.Showcase.Places
                     fat.Expand(radius * 2f);
                     block = fat.Contains(eye) || (fat.IntersectRay(ray, out float at) && at < length) || piece.Bounds.SqrDistance(eye) < near * near;
                 }
+                if (block == piece.Hidden) { if (block) hidden++; continue; }
+                piece.Hidden = block;
                 foreach (Renderer r in piece.Renderers)
                 {
                     if (block) { if (r.shadowCastingMode != ShadowCastingMode.Off) r.shadowCastingMode = ShadowCastingMode.ShadowsOnly; else r.enabled = false; }

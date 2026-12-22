@@ -48,11 +48,12 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>A black pine (matsu) clipped to clouds, <paramref name="height"/> m: its trunk leaning in an S, limbs out to flat pads of needles each under its
-        /// cap of snow, one at the crown; <paramref name="pads"/> of them (fewer for the city's far pines).</summary>
-        public void Matsu(float x, float z, float height, int pads = 6, float lean = -1f)
+        /// cap of snow, one at the crown; <paramref name="pads"/> of them (fewer for the city's far pines); <paramref name="low"/>: one that never stands between the lens
+        /// and the fight (beyond a wall), merged with the low pieces round it (PlaceKit.MergeCell).</summary>
+        public void Matsu(float x, float z, float height, int pads = 6, float lean = -1f, bool low = false)
         {
             if (!Free(x, z, height * 0.4f)) return;
-            Kit.Begin("matsu");
+            Kit.Begin("matsu", low);
             Vector3 p = On(x, z);
             float way = lean >= 0f ? lean : R(0, 360);
             Vector3 side = Quaternion.Euler(0, way, 0) * Vector3.forward;
@@ -351,7 +352,7 @@ namespace Hacs.Viewer.Showcase.Places
                     float o = 14f + row * 15f;
                     for (float u = -span - row * 10f; u < span + row * 10f; u += R(9f, 14f))
                     {
-                        if (Pick(7) == 0) { Vector3 t = At(u, o + R(-2, 2)); Matsu(t.x, t.z, R(5f, 8f), 3); Kit.Begin("town row", low: true); continue; }
+                        if (Pick(7) == 0) { Vector3 t = At(u, o + R(-2, 2)); Matsu(t.x, t.z, R(5f, 8f), 3, low: true); Kit.Begin("town row", low: true); continue; }
                         float w = R(7f, 12f), d = R(6f, 9f), storeys = Pick(4) == 0 ? 2 : 1;
                         Vector3 f = At(u, o + R(-1.5f, 1.5f));
                         f.y = Low(f, w, d, yaw) - 0.05f;
@@ -413,6 +414,7 @@ namespace Hacs.Viewer.Showcase.Places
             float sz = -(_hz + 6f);
             Path(new[] { new Vector2(-_hx - 2f, sz), new Vector2(-6f, sz - 1.5f), new Vector2(6f, sz - 0.5f), new Vector2(_hx + 2f, sz - 2f) }, 1.3f, stones: true);
             Toro(-7f, sz + 1.5f, 1f, true);
+            Lamp(-7f, sz + 1.5f, new Color(1f, 0.6f, 0.3f), 7f, 1.15f);
             Toro(8f, sz + 1.3f, 1f, true);
             Matsu(13f, sz - 7f, 7f, 7);
             Matsu(-14f, sz - 8f, 5f, 6);
@@ -424,11 +426,16 @@ namespace Hacs.Viewer.Showcase.Places
             Rock(5f, sz - 6.5f, 1.1f); Rock(6.4f, sz - 5.6f, 0.6f); Rock(-4f, sz - 5f, 0.7f);
             // (live11, the lead: the fixed view read an empty courtyard: the south-west corner of the garden, where that view's foreground falls (its eye
             // at -28, -22), a pine over a snow-lantern, azaleas and rocks at the stepping path's start)
-            Matsu(-24.5f, -9f, 5.5f, 6);
-            Toro(-22.8f, -14.6f, 0.9f, true, yukimi: true);
-            Shrubs(-25.5f, -13f, 1f, 4);
-            Shrubs(-21.8f, -19.5f, 0.8f, 3);
-            Rock(-24f, -17f, 0.9f); Rock(-22.8f, -17.8f, 0.5f);
+            // (live12, judged in the player: that group stood under and left of the frame (the lantern 7 m from the eye, below its foot). Moved out to where the
+            // fixed view's ground is, 12 to 18 m out: the pine over the stepping path on the frame's right, the lantern by the stepping path in the frame's lower
+            // middle, lit (a real lamp: its light on the azaleas and the rocks round it, not only a pool on the snow), the south garden's first lantern lit too)
+            Matsu(-11.5f, -20.5f, 5.5f, 6, 330f);
+            Toro(-16f, -14.3f, 1f, true);
+            Lamp(-16f, -14.3f, new Color(1f, 0.6f, 0.3f), 7f, 1.15f);
+            Shrubs(-19.2f, -14.6f, 0.85f, 3);
+            Shrubs(-22.6f, -12.2f, 0.9f, 3);
+            Shrubs(-13.2f, -14.4f, 0.7f, 2);
+            Rock(-17.6f, -14.3f, 0.6f); Rock(-14.2f, -14.1f, 0.7f); Rock(-21.6f, -14.8f, 0.5f);
             Kura(wx - 6.5f, -(wz - 6.5f), 7f, 5.5f, 0f);
             Takegaki(new Vector2(_hx + 3f, -(wz - 14f)), new Vector2(wx - 0.5f, -(wz - 14f)));
             // the paths from the gate to the residence and the fight

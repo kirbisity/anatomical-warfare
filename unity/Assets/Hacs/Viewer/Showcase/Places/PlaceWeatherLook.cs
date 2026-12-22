@@ -334,8 +334,11 @@ namespace Hacs.Viewer.Showcase.Places
             // surface, as the lit stones in the reference are. The exposure's key meters the moon (more moon only darkened the frame), so the finish's
             // exposure up 2.2 EV and what rose with it held back: the sky's fill (0.12: the shade stays black), the torches, lamps and paper. Snow 20-35,
             // the garden, the roofs' snow and the town round the walls read at the fixed view and wide1; the sky's glow a quarter (2.5: the player drew it bluer than the editor) above a faint rim)
-            Shafts = 0.25f, Haze = 0.12f, Contrast = 15f, SunGain = 0.95f, FillGain = 0.12f, ShadowsCool = 0.05f, Saturation = -25f, Torches = 2f,
-            Lamps = 2f, Glow = 1.4f, NightZenith = 0x05070f, NightHorizon = 0x1a2236, NightFloor = 1f, NightSky = 2.5f, OwnBalance = true, GlowWarm = 0.8f,
+            // (live12, the lead: wide1's horizon a bright blue band (luma 59, blue 106) where the lantern reference's far hills are dark and only faintly cool.
+            // The night's haze is what lit it, added over the far land in the horizon's blue: a quarter of it (0.03) and the horizon's hue greyer (1c2029):
+            // the far land 30 at saturation 0.53, level with the near snow, no band; the near views unchanged to a unit)
+            Shafts = 0.25f, Haze = 0.03f, Contrast = 15f, SunGain = 0.95f, FillGain = 0.12f, ShadowsCool = 0.05f, Saturation = -25f, Torches = 2f,
+            Lamps = 2f, Glow = 1.4f, NightZenith = 0x05070f, NightHorizon = 0x1c2029, NightFloor = 1f, NightSky = 2.5f, OwnBalance = true, GlowWarm = 0.8f,
             Bloom = 0.8f, BloomThreshold = 0.6f, BloomScatter = 0.75f, HighlightsWarm = 0.3f,
         };
 
