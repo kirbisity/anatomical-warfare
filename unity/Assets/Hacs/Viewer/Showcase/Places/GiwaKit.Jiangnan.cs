@@ -1,0 +1,394 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// The kit's Jiangnan pieces (12-22, against the Nanxun and Zhejiang photographs in aw-reference-images): row houses with their ridge along the street, lime walls stepped over the
+    /// roofs in horse-head gables, a pent roof over the shopfronts; a hump bridge and a slab one, quays with moss at the water line, a lane's brick gate, boats, willows, a lamp post, a
+    /// door lion. Each stands alone and takes its sizes, so any water town may use them.
+    /// </summary>
+    public static partial class GiwaKit
+    {
+        /// <summary>
+        /// A plain roof of two slopes, its ridge along local x whatever the plan (a street's row), hollow, its gables closed in the wall's own plaster. <paramref name="plate"/>: the wall's
+        /// head; <paramref name="verge"/>: how far the tiles run past the end walls. Returns the ridge's height.
+        /// </summary>
+        public static double RowRoof(TownMesh m, TownFrame f, double w, double d, double plate, TownStyle st, int detail, double verge = 0.1)
+        {
+            double o = st.Overhang, run = d / 2 + o, rise = st.Rise * run, hw = w / 2 + verge;
+            double Profile(double t) => (1 - st.Sag) * t + st.Sag * t * t;
+            double eave = plate + 0.14 - rise * Profile(o / run), top = eave + rise;
+            foreach (int s in Sides) Slope(m, f, -hw, hw, s, run, 0, t => eave + rise * Profile(t), st, detail);
+            foreach (int s in Sides)
+            {
+                // the gable's end wall, under the slopes' line
+                int cuts = detail > 0 ? 4 : 2;
+                for (int k = 0; k < cuts; k++)
+                    foreach (int side in Sides)
+                    {
+                        double z0 = d / 2 * (1 - k / (double)cuts), z1 = d / 2 * (1 - (k + 1.0) / cuts), y0 = eave + rise * Profile((run - z0) / run) - 0.06, y1 = eave + rise * Profile((run - z1) / run) - 0.06;
+                        m.Quad(st.Gable, f.P(s * w / 2, plate, side * z0), f.P(s * w / 2, plate, side * z1), f.P(s * w / 2, y1, side * z1), f.P(s * w / 2, y0, side * z0), f.Way(s, 0, 0), 0.95, 0.85, z0);
+                    }
+            }
+            var ridge = new List<P3>();
+            int bits = detail > 0 ? 6 : 1;
+            for (int k = 0; k <= bits; k++) { double t = 2.0 * k / bits - 1; ridge.Add(f.P(t * hw, top - 0.04 + st.Lift * Math.Pow(Math.Abs(t), 4), 0)); }
+            m.Bar(st.RidgeTile, ridge, st.RidgeWide, st.Ridge, 0.06);
+            if (detail > 0) Dust(m, st, ridge, st.RidgeWide, st.Ridge, Seed(f, 13, 7));
+            return top + st.Ridge;
+        }
+
+        /// <summary>
+        /// One slope of tile on local x from x0 to x1, falling toward local z's side <paramref name="s"/>: its eave <paramref name="run"/> m out from <paramref name="head"/> (z), its height
+        /// by <paramref name="y"/> (0 at the eave, 1 at the head): furrows and rows of tile, round tiles closing them at the eave, a dark edge and underside, snow where it lies.
+        /// </summary>
+        private static void Slope(TownMesh m, TownFrame f, double x0, double x1, int s, double run, double head, Func<double, double> y, TownStyle st, int detail)
+        {
+            P3 At(double x, double t) => f.P(x, y(t), s * (head + run * (1 - t)));
+            P3 out_ = f.Way(0, 0, s);
+            double fall = y(1) - y(0);
+            P3 up = f.Way(0, run, s * fall).Unit;
+            int stations = detail >= 2 ? 4 : detail == 1 ? 3 : 2, cols = detail == 0 ? 1 : Math.Max(2, (int)Math.Round((x1 - x0) / (detail >= 2 ? st.RowEvery : st.RowEvery * 1.9)));
+            double tile = detail >= 2 ? st.Row : st.Row * 1.45, slant = Math.Sqrt(run * run + fall * fall);
+            TownMesh.Part pan = m.Of(st.Tile);
+            P3 Normal(double t) { double e = 0.02, a = Math.Max(0, t - e), b = Math.Min(1, t + e); return f.Way(0, run * (b - a), s * (y(b) - y(a))).Unit; }
+            for (int c = 0; c < cols; c++)
+            {
+                double a = x0 + (x1 - x0) * c / cols, b = x0 + (x1 - x0) * (c + 1) / cols;
+                int first = pan.Positions.Count;
+                for (int k = 0; k <= stations; k++)
+                {
+                    double t = k / (double)stations;
+                    P3 n = Normal(t);
+                    pan.Add(At(a, t), n, a, t * slant, 1);
+                    pan.Add(At(b, t), n, b, t * slant, 1);
+                }
+                for (int k = 0; k < stations; k++) { int i = first + 2 * k; pan.Face(i, i + 1, i + 3, up); pan.Face(i, i + 3, i + 2, up); }
+            }
+            for (int c = 0; detail > 0 && c <= cols; c++)
+            {
+                double x = x0 + (x1 - x0) * c / cols;
+                int first = pan.Positions.Count;
+                P3 side = f.Way(1, 0, 0);
+                for (int k = 0; k <= stations; k++)
+                {
+                    double t = k / (double)stations;
+                    P3 n = Normal(t), p = At(x, t);
+                    pan.Add(p - side * tile, (n - side).Unit, 0, t * slant, 1);
+                    pan.Add(p + n * (tile * 1.15), n, tile, t * slant, 1);
+                    pan.Add(p + side * tile, (n + side).Unit, 2 * tile, t * slant, 1);
+                }
+                for (int k = 0; k < stations; k++)
+                    for (int q = 0; q < 2; q++)
+                    {
+                        int i = first + 3 * k + q;
+                        P3 facing = pan.Normals[i] + pan.Normals[i + 1];
+                        pan.Face(i, i + 1, i + 4, facing);
+                        pan.Face(i, i + 4, i + 3, facing);
+                    }
+                if (detail >= 2) m.Disc(st.RidgeTile, At(x, 0) + out_ * 0.02 + P3.Up * (tile * 0.2), out_, tile * 1.12, 6);
+            }
+            P3 down = P3.Up * -0.12;
+            m.Quad(st.Under, At(x0, 0) + down, At(x1, 0) + down, At(x1, 0), At(x0, 0), out_, 0.8, 1, x0);
+            if (detail > 0) m.Quad(st.Under, At(x0, 0) + down, At(x1, 0) + down, At(x1, 1) + down, At(x0, 1) + down, -P3.Up, 0.7, 0.45, x0);
+            if (st.Snow <= 0) return;
+            int seed = Seed(f, 5, 9) + s, patches = Math.Max(1, (int)Math.Round((x1 - x0) / (detail >= 2 ? st.RowEvery : 0.9)));
+            for (int c = 0; c < patches; c++)
+                for (int k = 0; k < 3; k++)
+                {
+                    double a = x0 + (x1 - x0) * (c + 0.2) / patches, b = x0 + (x1 - x0) * (c + 0.8) / patches, t0 = 0.08 + 0.3 * k, t1 = t0 + 0.3;
+                    P3 mid = At((a + b) / 2, (t0 + t1) / 2);
+                    if (TownMesh.Broken(mid.X, mid.Z, 1.9, seed) > 0.1 + st.Snow) continue;
+                    P3 lift = up * (tile * 0.5 + 0.02);
+                    m.Quad(st.White, At(a, t0) + lift, At(b, t0 + 0.03) + lift, At(b, t1) + lift, At(a, t1) + lift, up);
+                }
+        }
+
+        /// <summary>
+        /// A horse-head gable (matou qiang): an end wall standing over the roof in level steps, each under its own little tiled coping turned up at its outer end. In the plane of local
+        /// x = <paramref name="x"/>, <paramref name="thick"/> thick toward the house, for a house <paramref name="d"/> deep whose wall head is <paramref name="plate"/> and ridge <paramref name="ridge"/>.
+        /// </summary>
+        public static void HorseHead(TownMesh m, TownFrame f, double x, double d, double plate, double ridge, TownStyle st, int detail, double thick = 0.3)
+        {
+            double half = d / 2 + 0.28, inner = x > 0 ? x - thick : x, outer = inner + thick;
+            int steps = d > 6 ? 3 : 2;
+            for (int k = 0; k < steps; k++)
+            {
+                // (each step stands over the roof where it is highest under it: its own inner end)
+                double za = half * k / steps, zb = half * (k + 1.0) / steps, top = plate + (ridge - plate) * (1 - za / half) + 0.42;
+                if (k == 0)
+                {
+                    m.Box(st.Wall, f, inner, outer, 0, top, -zb, zb, 0.55, false, false);
+                    Coping(-zb - 0.1, zb + 0.1, top, true);
+                    continue;
+                }
+                foreach (int s in Sides)
+                {
+                    m.Box(st.Wall, f, inner, outer, 0, top, Math.Min(s * za, s * zb), Math.Max(s * za, s * zb), 0.55, false, false);
+                    Coping(Math.Min(s * za, s * (zb + 0.12)), Math.Max(s * za, s * (zb + 0.12)), top, false, s);
+                }
+            }
+            void Coping(double z0, double z1, double top, bool both, int out_ = 0)
+            {
+                TownFrame g = f.Child((inner + outer) / 2, 0, (z0 + z1) / 2, 90);
+                double l = (z1 - z0) / 2;
+                Cap(m, g, -l, l, top, top, thick / 2 + 0.16, 0.16, st, Math.Min(1, detail), st.Tile, true);
+                if (detail == 0) return;
+                // (the ridge along it, its outer end lifted in a horn)
+                foreach (int s in Sides)
+                {
+                    if (!both && s != out_) continue;
+                    double z = s > 0 ? z1 : z0, mid = (z0 + z1) / 2;
+                    m.Bar(st.RidgeTile, new List<P3> { f.P((inner + outer) / 2, top + 0.13, mid), f.P((inner + outer) / 2, top + 0.13, z - s * 0.4), f.P((inner + outer) / 2, top + 0.34, z + s * 0.1) }, 0.12, 0.12);
+                }
+            }
+        }
+
+        /// <summary>
+        /// A row house of one or two storeys, its front local +z: lime walls on a stone foot, dark timber shopfront and lattice, a pent roof over the ground floor
+        /// (<paramref name="pent"/>), horse-head gables (<paramref name="gables"/>: 1 the -x end, 2 the +x, 3 both), its back on the water (<paramref name="water"/>: piles, a lattice gallery).
+        /// </summary>
+        public static void RowHouse(TownMesh m, TownFrame f, double w, double d, double h0, double h1, bool pent, bool shop, bool water, int gables, TownStyle st, int detail, int seed, double under)
+        {
+            double high = h0 + h1;
+            m.Box(st.Wall, f, -w / 2, w / 2, 0, high, -d / 2, d / 2, 0.5, false, false);
+            if (detail == 0)
+            {
+                double top = RowRoof(m, f, w, d, high, st, 0, gables == 3 ? -0.05 : 0.1);
+                Ends(top);
+                return;
+            }
+            m.Box(st.Stone, f, -w / 2 - 0.05, w / 2 + 0.05, -under, 0.3, -d / 2 - 0.05, d / 2 + 0.05, 0.55);
+            Frame(m, f, w, d, h0, st, detail, seed, shop);
+            if (h1 > 0)
+            {
+                m.Box(st.Timber, f, -w / 2, w / 2, h0 - 0.05, h0 + 0.2, d / 2, d / 2 + 0.14, 0.8, true);
+                Frame(m, f.Child(0, h0, 0), w, d, h1, st, detail, seed + 7, false);
+            }
+            if (pent)
+            {
+                // (the lean-to over the shopfront, on the beam between the storeys)
+                double run = 1.15, foot = h0 - 0.42;
+                Slope(m, f, -w / 2, w / 2, 1, run, d / 2, t => foot + 0.5 * ((1 - st.Sag) * t + st.Sag * t * t), st, detail);
+            }
+            Ends(RowRoof(m, f, w, d, high, st, detail, gables == 3 ? -0.05 : 0.1));
+            TownFrame back = f.Child(0, 0, 0, 180);
+            if (water)
+            {
+                // the gallery over the canal: piles in the water, a boarded apron, a run of lattice, the upper windows
+                double z = d / 2 + 0.55;
+                int bays = Math.Max(2, (int)Math.Round(w / 2.2));
+                for (int k = 0; k <= bays; k++) m.Pole(st.Column, back.P(-w / 2 + 0.12 + (w - 0.24) * k / bays, -under, z - 0.08), back.P(-w / 2 + 0.12 + (w - 0.24) * k / bays, h0 - 0.1, z - 0.08), 0.1, 0.09, 5);
+                m.Box(st.Timber, back, -w / 2, w / 2, -0.16, 0.02, d / 2, z, 0.7, true);
+                m.Box(st.Plank, back, -w / 2, w / 2, 0.02, 0.95, z - 0.06, z, 0.6);
+                m.Box(TownMesh.Hash(seed, 5, 22) < st.Lit ? st.Lamp : st.Paper, back, -w / 2, w / 2, 0.95, h0 - 0.35, z - 0.05, z - 0.03, 1, false, false);
+                for (double x = -w / 2; x <= w / 2; x += detail >= 2 ? 0.24 : 0.6) m.Quad(st.Timber, back.P(x, 0.95, z - 0.02), back.P(x + 0.05, 0.95, z - 0.02), back.P(x + 0.05, h0 - 0.35, z - 0.02), back.P(x, h0 - 0.35, z - 0.02), back.Way(0, 0, 1));
+                Slope(m, back, -w / 2, w / 2, 1, 0.95, d / 2, t => h0 - 0.4 + 0.42 * t, st, Math.Min(1, detail));
+            }
+            // (two small windows in the back's upper wall, each under its own tiled hood)
+            if (h1 > 0)
+                foreach (int s in Sides)
+                {
+                    double x = s * w * 0.24, y = h0 + 0.7;
+                    m.Box(st.Timber, back, x - 0.45, x + 0.45, y, y + 1.05, d / 2, d / 2 + 0.05, 0.8);
+                    m.Quad(TownMesh.Hash(seed, s + 6, 22) < st.Lit ? st.Lamp : "dark", back.P(x - 0.36, y + 0.09, d / 2 + 0.055), back.P(x + 0.36, y + 0.09, d / 2 + 0.055), back.P(x + 0.36, y + 0.96, d / 2 + 0.055), back.P(x - 0.36, y + 0.96, d / 2 + 0.055), back.Way(0, 0, 1));
+                    m.Quad(st.Tile, back.P(x - 0.6, y + 1.12, d / 2 + 0.42), back.P(x + 0.6, y + 1.12, d / 2 + 0.42), back.P(x + 0.6, y + 1.32, d / 2), back.P(x - 0.6, y + 1.32, d / 2), back.Way(0, 1, 0.5));
+                }
+            // (the gables' faces a finger proud of the house's own end walls)
+            void Ends(double ridge)
+            {
+                if ((gables & 1) != 0) HorseHead(m, f, -w / 2 - 0.02, d, high, ridge, st, detail);
+                if ((gables & 2) != 0) HorseHead(m, f, w / 2 + 0.02, d, high, ridge, st, detail);
+            }
+        }
+
+        // ---- the water's edge
+
+        /// <summary>
+        /// A length of quay, local x0 to x1, its face local +z at z 0: coursed stone from the bed up, green with moss from under the water line to a hand over it, a coping of long slabs
+        /// whose top is y 0, <paramref name="deep"/> m back from the face.
+        /// </summary>
+        public static void Quay(TownMesh m, TownFrame f, double x0, double x1, double bed, double water, TownStyle st, int detail, double deep = 0.55)
+        {
+            int pieces = Math.Max(1, (int)Math.Round((x1 - x0) / (detail >= 2 ? 2.2 : detail == 1 ? 5 : 20)));
+            for (int k = 0; k < pieces; k++)
+            {
+                double a = x0 + (x1 - x0) * k / pieces, b = x0 + (x1 - x0) * (k + 1) / pieces;
+                double Line(double x) { P3 p = f.P(x, 0, 0); return water + 0.12 + 0.3 * TownMesh.Hash((int)Math.Floor(p.X * 2), (int)Math.Floor(p.Z * 2), 91); }
+                P3 out_ = f.Way(0, 0, 1);
+                m.Quad("moss", f.P(a, bed - 0.3, 0), f.P(b, bed - 0.3, 0), f.P(b, Line(b), 0), f.P(a, Line(a), 0), out_, 0.45, 0.7, a, bed);
+                m.Quad(st.Stone, f.P(a, Line(a), 0), f.P(b, Line(b), 0), f.P(b, -0.18, 0), f.P(a, -0.18, 0), out_, 0.6, 0.9, a, water);
+                m.Box(st.Coping, f, a + 0.01, b - 0.01, -0.18, 0.02 + 0.015 * TownMesh.Hash(k, (int)Math.Floor(f.At.X), 92), -deep, 0.06, 0.8);
+            }
+            if (st.Snow > 0) Snow(m, f, x0, x1, -deep, 0, (x, z) => 0.03, st, detail, 1.4);
+        }
+
+        /// <summary>
+        /// A humped stone bridge crossing along local x over a water <paramref name="span"/> m wide, its banks at y 0: stepped approaches to a level crest <paramref name="high"/> m up and
+        /// <paramref name="flat"/> m long, one round arch with its ring of cut stones, balustrades stepping with it.
+        /// </summary>
+        public static void HumpBridge(TownMesh m, TownFrame f, double span, double high, double flat, double wide, double water, TownStyle st, int detail)
+        {
+            const double tread = 0.4, deck = 0.45;
+            int risers = Math.Max(2, (int)Math.Round(high / 0.17));
+            double rise = high / risers, half = flat / 2 + (risers - 1) * tread, a = span * 0.41, crown = high - deck - water, hw = wide / 2;
+            double Top(double s) { double o = Math.Abs(s) - flat / 2; return o <= 0 ? high : high - (Math.Min(risers - 2, Math.Floor(o / tread - 1e-6)) + 1) * rise; }
+            double Under(double s) { double q = Math.Abs(s); return q >= span / 2 ? -0.5 : q >= a ? water - 1 : water + crown * Math.Sqrt(Math.Max(0, 1 - s * s / (a * a))); }
+            var cuts = new List<double> { -half, half, -span / 2, span / 2, -a, a };
+            for (int k = 0; k < risers; k++) foreach (int s in Sides) cuts.Add(s * (flat / 2 + k * tread));
+            int arc = detail >= 2 ? 14 : detail == 1 ? 10 : 6;
+            for (int k = 1; k < arc; k++) cuts.Add(-a * Math.Cos(Math.PI * k / arc));
+            cuts.RemoveAll(s => Math.Abs(s) > half + 1e-6);
+            cuts.Sort();
+            for (int k = 0; k + 1 < cuts.Count; k++)
+            {
+                double s0 = cuts[k], s1 = cuts[k + 1];
+                if (s1 - s0 < 1e-4) continue;
+                double y = Top((s0 + s1) / 2), u0 = Math.Min(y, Under(s0 + 1e-6)), u1 = Math.Min(y, Under(s1 - 1e-6));
+                foreach (int side in Sides) m.Quad(st.Stone, f.P(s0, u0, side * hw), f.P(s1, u1, side * hw), f.P(s1, y, side * hw), f.P(s0, y, side * hw), f.Way(0, 0, side), 0.75, 0.95, s0);
+                m.Quad(st.Coping, f.P(s0, y, -hw), f.P(s1, y, -hw), f.P(s1, y, hw), f.P(s0, y, hw), P3.Up, 0.85, 0.85, s0);
+            }
+            foreach (int side in Sides)
+                for (int k = 0; k < risers; k++)
+                {
+                    double s = side * (flat / 2 + k * tread), y1 = high - k * rise, y0 = high - (k + 1) * rise;
+                    m.Quad(st.Coping, f.P(s, y0 - (k == risers - 1 ? 0.3 : 0), -hw), f.P(s, y0 - (k == risers - 1 ? 0.3 : 0), hw), f.P(s, y1, hw), f.P(s, y1, -hw), f.Way(side, 0, 0), 0.6, 0.8);
+                }
+            for (int k = 0; k < arc; k++)
+            {
+                double t0 = Math.PI * k / arc, t1 = Math.PI * (k + 1) / arc, tm = (t0 + t1) / 2;
+                P3 On(double t, double r, double z) => f.P(-(a + r) * Math.Cos(t), water + (crown + r) * Math.Sin(t), z);
+                m.Quad(st.Stone, On(t0, 0, -hw), On(t1, 0, -hw), On(t1, 0, hw), On(t0, 0, hw), f.Way(Math.Cos(tm), -Math.Sin(tm), 0), 0.5, 0.5);
+                if (detail > 0) foreach (int side in Sides) m.Quad(st.Coping, On(t0, 0, side * (hw + 0.05)), On(t1, 0, side * (hw + 0.05)), On(t1, 0.34, side * (hw + 0.05)), On(t0, 0.34, side * (hw + 0.05)), f.Way(0, 0, side), 0.8, k % 2 == 0 ? 0.95 : 0.84);
+            }
+            foreach (int side in Sides)
+            {
+                double z = side * (hw - 0.14);
+                Balustrade(m, f.P(-half, 0, z), f.P(-flat / 2, high, z), st, detail, 0.85);
+                Balustrade(m, f.P(-flat / 2, high, z), f.P(flat / 2, high, z), st, detail, 0.85);
+                Balustrade(m, f.P(flat / 2, high, z), f.P(half, 0, z), st, detail, 0.85);
+            }
+        }
+
+        /// <summary>A flat bridge of stone slabs on two piers, crossing along local x level with its banks.</summary>
+        public static void SlabBridge(TownMesh m, TownFrame f, double span, double wide, double water, TownStyle st, int detail)
+        {
+            m.Box(st.Coping, f, -span / 2 - 0.3, span / 2 + 0.3, -0.34, 0.02, -wide / 2, wide / 2, 0.8, true);
+            foreach (int s in Sides) m.Box(st.Stone, f, s * span / 6 - 0.28, s * span / 6 + 0.28, water - 1.4, -0.34, -wide / 2 + 0.2, wide / 2 - 0.2, 0.5, false, false);
+            foreach (int s in Sides) Balustrade(m, f.P(-span / 2 - 0.2, 0.02, s * (wide / 2 - 0.14)), f.P(span / 2 + 0.2, 0.02, s * (wide / 2 - 0.14)), st, detail, 0.85);
+        }
+
+        /// <summary>
+        /// A brick gate across a lane, <paramref name="wide"/> along local x and <paramref name="thick"/> deep, <paramref name="high"/> m: a round-headed way through its middle in its ring of
+        /// stones, a tablet over it, tiles along its top.
+        /// </summary>
+        public static void LaneGate(TownMesh m, TownFrame f, double wide, double way, double high, double thick, TownStyle st, int detail)
+        {
+            double hw = wide / 2, a = way / 2, spring = 2.0, t = thick / 2;
+            int arc = detail >= 2 ? 12 : 7;
+            foreach (int s in Sides)
+            {
+                m.Box(st.Brick, f, s > 0 ? a : -hw, s > 0 ? hw : -a, -0.4, high, -t, t, 0.6, false, false);
+                TownFrame g = s > 0 ? f : f.Child(0, 0, 0, 180);
+                P3 out_ = g.Way(0, 0, 1);
+                for (int k = 0; k < arc; k++)
+                {
+                    double t0 = Math.PI * k / arc, t1 = Math.PI * (k + 1) / arc, tm = (t0 + t1) / 2;
+                    P3 On(double q, double r, double z) => g.P(-(a + r) * Math.Cos(q), spring + (a + r) * Math.Sin(q), z);
+                    m.Quad(st.Brick, On(t0, 0, t), On(t1, 0, t), g.P(-a * Math.Cos(t1), high, t), g.P(-a * Math.Cos(t0), high, t), out_, 0.9, 1, k);
+                    m.Quad(st.Coping, On(t0, 0, t + 0.04), On(t1, 0, t + 0.04), On(t1, 0.28, t + 0.04), On(t0, 0.28, t + 0.04), out_, 0.85, k % 2 == 0 ? 0.95 : 0.82);
+                    if (s > 0) m.Quad(st.Brick, On(t0, 0, -t), On(t1, 0, -t), On(t1, 0, t), On(t0, 0, t), g.Way(Math.Cos(tm), -Math.Sin(tm), 0), 0.55, 0.55);
+                }
+                m.Box(st.Coping, g, -0.7, 0.7, spring + a + 0.45, spring + a + 0.9, t, t + 0.05, 0.9, true);
+            }
+            Cap(m, f, -hw, hw, high, high, t + 0.22, 0.3, st, detail, st.Tile);
+        }
+
+        // ---- things of the water town
+
+        /// <summary>A river boat about <paramref name="length"/> m long, floating at the frame's foot, its bow local +z: a flat-bottomed hull turned up at both ends, boards, a mat awning on hoops, a pole laid along it.</summary>
+        public static void Boat(TownMesh m, TownFrame f, double length, bool awning, TownStyle st, int detail)
+        {
+            int n = detail >= 2 ? 8 : 5;
+            P3 Rim(int k, int s) { double t = 2.0 * k / n - 1; return f.P(s * length * 0.115 * Math.Sqrt(Math.Max(0.06, 1 - Math.Pow(Math.Abs(t), 2.6))), 0.34 + 0.34 * t * t * t * t, t * length / 2); }
+            P3 Keel(int k, int s) { double t = 2.0 * k / n - 1; return f.P(s * length * 0.075 * Math.Sqrt(Math.Max(0.05, 1 - t * t)), -0.2 + 0.42 * Math.Pow(Math.Abs(t), 3), t * length / 2 * 0.93); }
+            for (int k = 0; k < n; k++)
+            {
+                foreach (int s in Sides) m.Quad("boatwood", Keel(k, s), Keel(k + 1, s), Rim(k + 1, s), Rim(k, s), f.Way(s, 0.2, 0), 0.6, 0.95, k);
+                m.Quad("boatwood", Rim(k, -1) - P3.Up * 0.2, Rim(k + 1, -1) - P3.Up * 0.2, Rim(k + 1, 1) - P3.Up * 0.2, Rim(k, 1) - P3.Up * 0.2, P3.Up, 0.7, 0.7, k);
+                if (detail > 0) foreach (int s in Sides) m.Bar("boatwood", new List<P3> { Rim(k, s), Rim(k + 1, s) }, 0.09, 0.05, 0.03);
+            }
+            foreach (int e in new[] { 0, n }) m.Quad("boatwood", Keel(e, -1), Keel(e, 1), Rim(e, 1), Rim(e, -1), f.Way(0, 0, e == 0 ? -1 : 1), 0.7, 0.95);
+            if (awning)
+            {
+                double r = length * 0.115, l = length * 0.2;
+                int arc = detail >= 2 ? 7 : 4;
+                for (int k = 0; k < arc; k++)
+                {
+                    double a0 = Math.PI * k / arc, a1 = Math.PI * (k + 1) / arc;
+                    P3 On(double a, double z) => f.P(r * Math.Cos(a), 0.35 + 0.92 * Math.Sin(a), z);
+                    foreach (int side in Sides) m.Quad("matting", On(a0, -l), On(a1, -l), On(a1, l), On(a0, l), f.Way(Math.Cos((a0 + a1) / 2), Math.Sin((a0 + a1) / 2), 0) * side, side > 0 ? 0.95 : 0.5, side > 0 ? 0.95 : 0.5);
+                }
+            }
+            if (detail > 0) m.Pole("boatwood", f.P(0.2, 0.42, -length * 0.42), f.P(0.34, 0.6, length * 0.46), 0.03, 0.025, 4);
+        }
+
+        /// <summary>A willow at the water: a thick leaning trunk, a few limbs, and long green strands hung from them almost to the ground.</summary>
+        public static void Willow(TownMesh m, P3 foot, double high, TownStyle st, int detail, int seed)
+        {
+            var random = new Random(seed * 113 + 5);
+            double R(double a, double b) => a + random.NextDouble() * (b - a);
+            double way = R(0, 2 * Math.PI);
+            P3 fork = foot + new P3(Math.Cos(way) * high * 0.1, high * 0.42, Math.Sin(way) * high * 0.1);
+            m.Pole("bark", foot - P3.Up * 0.3, fork, high * 0.045, high * 0.032, detail >= 2 ? 8 : 5);
+            int limbs = detail >= 2 ? 9 : detail == 1 ? 7 : 5, strands = detail >= 2 ? 20 : detail == 1 ? 11 : 5;
+            double wide = detail >= 2 ? 0.1 : detail == 1 ? 0.2 : 0.55;
+            TownMesh.Part leaf = m.Of("willowleaf");
+            for (int k = 0; k < limbs; k++)
+            {
+                double a = way + 2 * Math.PI * k / limbs + R(-0.3, 0.3), reach = high * R(0.2, 0.36);
+                P3 crest = fork + new P3(Math.Cos(a) * reach * 0.6, high * R(0.4, 0.56), Math.Sin(a) * reach * 0.6), end = fork + new P3(Math.Cos(a) * reach, high * R(0.3, 0.42), Math.Sin(a) * reach);
+                m.Pole("bark", fork, crest, high * 0.018, high * 0.009, detail > 0 ? 5 : 3);
+                m.Pole("bark", crest, end, high * 0.009, high * 0.004, 3);
+                for (int j = 0; j < strands; j++)
+                {
+                    P3 from = P3.Lerp(j % 3 == 0 ? fork + (crest - fork) * 0.7 : crest, end, R(0, 1)) + new P3(R(-0.6, 0.6), R(-0.1, 0.35), R(-0.6, 0.6));
+                    double hang = Math.Min(from.Y - foot.Y - 0.5, high * R(0.3, 0.62)), turn = R(0, 2 * Math.PI), sway = R(0.05, 0.3);
+                    var side = new P3(Math.Cos(turn), 0, Math.Sin(turn));
+                    P3 out_ = new P3(from.X - fork.X, 0.6, from.Z - fork.Z).Unit;
+                    int before = -1, bits = detail >= 2 ? 3 : 2;
+                    for (int q = 0; q <= bits; q++)
+                    {
+                        double t = q / (double)bits, w = wide * (q == 0 ? 0.6 : q == bits ? 0.25 : 1.15);
+                        P3 p = from + P3.Up * (-hang * t) + new P3(out_.X, 0, out_.Z) * (sway * Math.Sin(t * 2.2));
+                        int i = leaf.Add(p - side * w, out_, 0, hang * t, 0.72 + 0.28 * t);
+                        leaf.Add(p + side * w, out_, 2 * w, hang * t, 0.72 + 0.28 * t);
+                        if (before >= 0) { P3 facing = P3.Cross(side, P3.Up); leaf.Face(before, before + 1, i + 1, facing); leaf.Face(before, i + 1, i, facing); }
+                        before = i;
+                    }
+                }
+            }
+        }
+
+        /// <summary>A lamp post at a bridge's head: a dark pole, its arm out along local +x, a paper lantern on it.</summary>
+        public static void LampPost(TownMesh m, TownFrame f, double high, TownStyle st, bool lit)
+        {
+            m.Pole(st.Column, f.P(0, -0.3, 0), f.P(0, high, 0), 0.07, 0.055, 6, true);
+            m.Pole(st.Column, f.P(0, high - 0.12, 0), f.P(0.6, high - 0.12, 0), 0.03, 0.03, 4);
+            PaperLantern(m, f.Child(0.55, high - 0.12, 0), 0.38, st, lit);
+        }
+
+        /// <summary>A seated stone lion on its plinth by a way's mouth, facing local +z.</summary>
+        public static void Lion(TownMesh m, TownFrame f, TownStyle st, int detail)
+        {
+            m.Box(st.Stone, f, -0.38, 0.38, -0.2, 0.62, -0.5, 0.5, 0.6);
+            m.Box(st.Coping, f, -0.42, 0.42, 0.62, 0.72, -0.54, 0.54, 0.9, true);
+            if (detail == 0) return;
+            int around = detail >= 2 ? 12 : 8, up = detail >= 2 ? 7 : 5;
+            m.Lump(st.Stone, f.P(0, 1.05, -0.12), new P3(0.27, 0.42, 0.34), f.Yaw, 0.08, 0, 5, 0.9, around, up, null, 0, 0.6, true);
+            m.Lump(st.Stone, f.P(0, 1.55, 0.14), new P3(0.27, 0.27, 0.27), f.Yaw, 0.16, 0, 9, 0.95, around, up, null, 0, 0.6, true);
+            foreach (int s in Sides) m.Pole(st.Stone, f.P(s * 0.15, 0.72, 0.26), f.P(s * 0.13, 1.25, 0.12), 0.07, 0.09, 6);
+        }
+    }
+}

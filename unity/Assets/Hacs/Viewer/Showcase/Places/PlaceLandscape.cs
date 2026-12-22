@@ -155,6 +155,7 @@ namespace Hacs.Viewer.Showcase.Places
                     r.Kinds = new double[] { 0, 0, 0.3, 0, 1.6, 0.2 }; break;   // (the Gobi's steppe: shrubs and a rare elm, stones and a dry wash, no wood)                     // (the steppe's people live in gers: PlaceDressing.Gers stands them)
                 case "sarhu": r.Style = "hanok"; break;
                 case "pyongyang": case "pyongyangtown": r.Hamlets = 0; break;   // (12-22: the town itself stands, and its far streets: KoreaTown)
+                case "canaltown": r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; break;   // (12-22: its own rows run out both ways along its own canal: CanalTown)
                 case "sengoku": case "lastgate": case "edoMansion": r.Style = "edo"; break;
                 case "pearlRiver": r.Style = "lingnan"; r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; r.Kinds = new double[] { 0.6, 0, 1.2, 0.5, 1, 0.02 }; break;  // (the web's own: PlannedSites)
                 case "dunnottar": r.Style = null; r.Hamlets = 0; r.River = PlaceWater.Kind.None; break;   // (a sea stack's headland: the sea is its water)

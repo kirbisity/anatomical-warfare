@@ -24,11 +24,11 @@ namespace Hacs.Viewer.Showcase.Places
         public Func<double, double, double> Ground = (x, z) => 0;
 
         /// <summary>
-        /// Where a card's ditch is drawn on <paramref name="key"/> (Unity z), past the fought floor's half depth: on the canal town's square from the near row's house fronts to the
-        /// quay; on Cerignola's slope to the vines behind the near side and short of the masseria's yard beyond the far one.
+        /// Where a card's ditch is drawn on <paramref name="key"/> (Unity z), past the fought floor's half depth: on the canal town's square from the
+        /// quay's back to the north row's house fronts; on Cerignola's slope to the vines behind the near side and short of the masseria's yard beyond the far one.
         /// </summary>
         public static (double near, double far) Range(string key, double halfZ) => key == "canaltown"
-            ? (-(halfZ + 7) - 0.4, halfZ + PlaceDress.Keep + PlaceDress.For(key).SeaFrom - 0.9)
+            ? (-(CanalTown.Bank - 0.55), CanalTown.Bank - 0.8)
             : (-(halfZ + 9), halfZ + 18);
 
         /// <summary>A grid of heights (m, [j * samples + i], Unity's frame) as a ground, straight between its samples.</summary>

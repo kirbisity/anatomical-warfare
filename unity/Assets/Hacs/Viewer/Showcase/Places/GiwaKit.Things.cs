@@ -155,7 +155,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// A tree kept in its rust leaves through the winter (the Korean oak, the maple): a leaning trunk forking to a broad crown of leaf sprays, a few leaves on the snow round
         /// its foot (on <paramref name="ground"/>). <paramref name="leaves"/> 0: a bare tree, snow on its boughs.
         /// </summary>
-        public static void RustTree(TownMesh m, P3 foot, double high, TownStyle st, int detail, int seed, double leaves = 1, Func<double, double, double> ground = null)
+        public static void RustTree(TownMesh m, P3 foot, double high, TownStyle st, int detail, int seed, double leaves = 1, Func<double, double, double> ground = null, string leafSurface = "rustleaf")
         {
             var random = new Random(seed * 131 + 7);
             double R(double a, double b) => a + random.NextDouble() * (b - a);
@@ -191,7 +191,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (leaves <= 0) return;
             int per = (int)Math.Round((detail >= 2 ? 11 : detail == 1 ? 7 : 6) * leaves);
             double size = detail >= 2 ? 0.17 : detail == 1 ? 0.32 : 0.75, cloud = high * (detail == 0 ? 0.13 : 0.085);
-            TownMesh.Part leaf = m.Of("rustleaf");
+            TownMesh.Part leaf = m.Of(leafSurface);
             void Leaf(P3 at, P3 normal, double s, double shade)
             {
                 // (one leaf: a long diamond, its light the crown's own, brighter to the outside)

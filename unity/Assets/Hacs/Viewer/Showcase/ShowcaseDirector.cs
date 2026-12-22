@@ -2104,7 +2104,7 @@ namespace Hacs.Viewer.Showcase
             // Held either way until the side is clearly the wrong one, so the lens does not hop across the men)
             if (battle && _stage?.Dressing != null)
             {
-                if (side.z * _sideSign > BackdropTurn) _sideSign = -_sideSign;
+                if (side.z * _sideSign * Backdrop > BackdropTurn) _sideSign = -_sideSign;
                 side *= _sideSign;
             }
             Vector3 mid = (pa2 + pb2) * 0.5f;
@@ -2159,7 +2159,7 @@ namespace Hacs.Viewer.Showcase
                     Vector3 view = new Vector3(across.z, 0, -across.x);
                     if (battle && _stage?.Dressing != null)
                     {
-                        if (view.z * _wideSign > BackdropTurn) _wideSign = -_wideSign;
+                        if (view.z * _wideSign * Backdrop > BackdropTurn) _wideSign = -_wideSign;
                         view *= _wideSign;
                     }
                     float d = Mathf.Max(22f, spread * 1.9f + 8f);
@@ -2191,6 +2191,13 @@ namespace Hacs.Viewer.Showcase
                         }
                     }
                     eye = centre + view * d + Vector3.up * rise;
+                    // (12-22: the canal town's wide from the town's side of its square, high enough to see the water down behind the quay: CanalView)
+                    if (battle && Places.CanalTown.Has(_stage?.Key))
+                    {
+                        (Places.P3 over, Places.P3 to) = Places.CanalView.Wide(new Places.P3(centre.x, centre.y, centre.z));
+                        eye = new Vector3((float)over.X, (float)over.Y, (float)over.Z); aim = new Vector3((float)to.X, (float)to.Y, (float)to.Z);
+                        fov = (float)Places.CanalView.WideFov;
+                    }
                     aperture = 2.2f; focal = 85f; weight = 1f;
                     break;
                 }
@@ -2407,6 +2414,8 @@ namespace Hacs.Viewer.Showcase
         /// must point before it is turned about.</summary>
         private float _sideSign = 1f, _wideSign = 1f;
         public const float BackdropTurn = 0.3f;
+        // (12-22: which side of the fight the place's backdrop stands on: PlaceDress.Backdrop)
+        private int Backdrop => _stage != null ? Places.PlaceDress.For(_stage.Key).Backdrop : 1;
 
         /// <summary>A battle's close shots' lens (mm) and stop at the least: the pair the shot frames both in focus.</summary>
         public const float BattleFocal = 50f, BattleAperture = 8f;
@@ -3208,6 +3217,8 @@ namespace Hacs.Viewer.Showcase
         private double _chaseVx, _chaseVz;
         /// <summary>Seconds (the bout's own, as it plays) the man chased has lain out (-1: up), for the hand-off (<see cref="HandOffFaint"/>).</summary>
         private double _chaseOut = -1;
+        /// <summary>Seconds this bout has played under the chase camera, for the canal town's opening view (Places.CanalView).</summary>
+        private double _chaseAge;
 
         /// <summary>main.js HAND_OFF.faint: the man played's death is seen this long (s) before he wakes as the next man of his side.</summary>
         public const double HandOffFaint = 5;
@@ -3248,7 +3259,7 @@ namespace Hacs.Viewer.Showcase
             if (Live == null || Live.Played || bout == null || frame == null || camera == null || Cut != null || !IsBattleCard(bout.Key)) { Chasing = false; return false; }
             if (!ReferenceEquals(bout, _chaseBout))
             {
-                _chaseBout = bout; _chaseMan = -1; _chaseOff = false; _chaseHave = false; _chaseOut = -1;
+                _chaseBout = bout; _chaseMan = -1; _chaseOff = false; _chaseHave = false; _chaseOut = -1; _chaseAge = 0;
                 _chase.Begin(-1);
             }
             if (_chaseOff || Held != MouseHold.Auto) { Chasing = false; _chaseHave = false; return false; }
@@ -3315,12 +3326,25 @@ namespace Hacs.Viewer.Showcase
                 Aspect = camera.aspect,
             }, Live.Now, dt);
             Chasing = true;
-            camera.transform.position = _chase.Eye;
-            camera.transform.LookAt(_chase.Target, Vector3.up);
+            Vector3 chaseEye = _chase.Eye, chaseAim = _chase.Target;
+            // (12-22: on the canal town the battle opens behind him from higher, turned to the canal, and comes down to the chase camera: Places.CanalView)
+            if (Places.CanalTown.Has(_stage?.Key))
+            {
+                _chaseAge += dt;
+                float open = (float)Places.CanalView.Share(_chaseAge);
+                if (open > 0f)
+                {
+                    (Places.P3 over, Places.P3 to) = Places.CanalView.Opening(new Places.P3(me.x, me.y, me.z), way.x, way.z);
+                    chaseEye = Vector3.Lerp(chaseEye, new Vector3((float)over.X, (float)over.Y, (float)over.Z), open);
+                    chaseAim = Vector3.Lerp(chaseAim, new Vector3((float)to.X, (float)to.Y, (float)to.Z), open);
+                }
+            }
+            camera.transform.position = chaseEye;
+            camera.transform.LookAt(chaseAim, Vector3.up);
             camera.fieldOfView = LivePad.Fov;
             if (_dofVolume != null) _dofVolume.weight = 0f;
             // (the shots and the mouse take the camera from here)
-            _eye = _chase.Eye; _aim = _chase.Target; _eyeVelocity = Vector3.zero; _aimVelocity = Vector3.zero;
+            _eye = chaseEye; _aim = chaseAim; _eyeVelocity = Vector3.zero; _aimVelocity = Vector3.zero;
             Meter(camera, fresh || _snapShot);
             _snapShot = false;
             return true;

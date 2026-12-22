@@ -115,6 +115,90 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(deepest, Is.LessThan(-1.1), "the great ditch before the Spanish line");
         }
 
+        private static IEnumerable<P3> Points(IEnumerable<TownPlan.Block> blocks) => blocks.SelectMany(b => b.Mesh.Parts.Values).SelectMany(q => q.Positions);
+
+        [Test]
+        public void EverySolidOfThePlanIsNamedOnceAndDrawnWhereItStands()
+        {
+            CanalTown town = CanalTown.For("canaltown");
+            var named = new int[town.Solids.Count];
+            foreach (TownPlan.Item item in town.Items)
+            {
+                for (int k = 0; k < item.Count; k++) named[item.First + k]++;
+                if (CanalTown.Unseen(item.Kind)) continue;
+                P3[] drawn = Points(town.Build(null, item)).ToArray();
+                if (item.Count == 0) { Assert.That(drawn, Is.Not.Empty, item.Kind); continue; }
+                if (item.Kind == "jars" && drawn.Length == 0) continue;   // (jars on the skyline are not drawn)
+                TownSolid s = town.Solids[item.First], e = town.Solids[item.First + item.Count - 1];
+                if (item.Kind == "quayrail" && drawn.Length == 0) { Assert.That(town.Out(s.At[0], -s.At[1]) + s.Size[0] > 45 || s.Size[0] < 0.75, "a rail near the fight is drawn"); continue; }
+                double x = (s.At[0] + e.At[0]) / 2, z = -(s.At[1] + e.At[1]) / 2;
+                Assert.That(drawn.Min(p => p.X) - 0.1 < x && drawn.Max(p => p.X) + 0.1 > x && drawn.Min(p => p.Z) - 0.1 < z && drawn.Max(p => p.Z) + 0.1 > z, item.Kind + " " + item.First + " stands elsewhere");
+                Assert.That(drawn.Min(p => p.Y), Is.LessThan(0.35), item.Kind + " " + item.First + " floats");
+                if (item.Kind != "house") continue;
+                // (its walls are the solid's: nothing but the eaves, the pent roof, the lanterns and the gallery past them)
+                double turned = Math.Abs(Math.Sin(s.Yaw.Value)), w = s.Size[0] * (1 - turned) + s.Size[1] * turned, d = s.Size[1] * (1 - turned) + s.Size[0] * turned;
+                Assert.That(drawn.Max(p => p.X) - drawn.Min(p => p.X), Is.InRange(w - 0.1, w + 3), "house " + item.First);
+                Assert.That(drawn.Max(p => p.Z) - drawn.Min(p => p.Z), Is.InRange(d - 0.1, d + 3), "house " + item.First);
+            }
+            Assert.That(named, Is.All.EqualTo(1));
+        }
+
+        [Test]
+        public void TheTownIsWithinItsVerticesAndItsCourtIsClear()
+        {
+            List<TownPlan.Block> built = CanalTown.For("canaltown").Build();
+            int vertices = built.Sum(b => b.Mesh.Vertices);
+            TestContext.WriteLine(built.Count + " blocks, " + built.Sum(b => b.Mesh.Parts.Count) + " renderers (" + built.Where(b => b.Cast).Sum(b => b.Mesh.Parts.Count) + " casting), " + vertices + " vertices, " + built.Sum(b => b.Mesh.Triangles) + " triangles");
+            Assert.That(vertices, Is.InRange(150000, 450000));
+            Assert.That(built.Count, Is.LessThan(150));
+            foreach (P3 p in Points(built))
+            {
+                Assert.That(!double.IsNaN(p.X + p.Y + p.Z));
+                // (over 3 m the square's old tree, at its west end, may reach its boughs)
+                Assert.That(p.Y > 3 || Math.Abs(p.X) >= CanalTown.CourtX || Math.Abs(p.Z) >= CanalTown.CourtZ, "on the court at " + p.X + ", " + p.Y + ", " + p.Z);
+            }
+            foreach (P3 n in built.SelectMany(b => b.Mesh.Parts.Values).SelectMany(q => q.Normals)) if (!(Math.Abs(n.Length - 1) < 1e-6)) Assert.Fail("a normal of length " + n.Length);
+        }
+
+        [Test]
+        public void ItsGroundIsLevelButForTheCanalWhichIsUnderWaterAtTheQuays()
+        {
+            CanalTown town = CanalTown.For("canaltown");
+            for (double x = -40; x <= 40; x += 1)
+                for (double z = -11; z <= 40; z += 1) Assert.That(town.GroundAt(x, z), Is.EqualTo(0));
+            foreach (double z in new[] { -CanalTown.Bank, -15, -CanalTown.FarBank }) Assert.That(town.GroundAt(0, z), Is.LessThan(CanalTown.Water - 0.2), "the water meets the quay's face at " + z);
+            Assert.That(town.GroundAt(0, -19), Is.EqualTo(0), "the far bank");
+            Assert.That(CanalTown.Held(0, 0) == 1 && CanalTown.Held(200, -15) == 1 && CanalTown.Held(0, 200) == 0);
+            Assert.That(CanalTown.Paved(0, 0) == 1 && CanalTown.Paved(0, 300) == 0);
+        }
+
+        /// <summary>The share (%) of the picture that is the canal's water, seen over the quay's kerb and low panels.</summary>
+        private static double WaterSeen((P3 Eye, P3 Aim) view, double fov, double aspect = 16.0 / 9)
+        {
+            P3 f = (view.Aim - view.Eye).Unit, r = P3.Cross(P3.Up, f).Unit, u = P3.Cross(f, r);
+            double t = Math.Tan(fov * Math.PI / 360);
+            int seen = 0;
+            for (int i = 0; i < 160; i++)
+                for (int j = 0; j < 90; j++)
+                {
+                    P3 d = f + r * (((i + 0.5) / 80 - 1) * t * aspect) + u * (((j + 0.5) / 45 - 1) * t);
+                    if (d.Y >= 0 || d.Z >= 0) continue;
+                    double z = view.Eye.Z + d.Z * (CanalTown.Water - view.Eye.Y) / d.Y;
+                    if (z < -CanalTown.Bank && z > -CanalTown.FarBank && view.Eye.Y + d.Y * (-CanalTown.Bank - view.Eye.Z) / d.Z > 0.4) seen++;
+                }
+            return 100.0 * seen / (160 * 90);
+        }
+
+        [Test]
+        public void TheOpeningCamerasSeeTheWater()
+        {
+            foreach (int way in new[] { -1, 1 })
+                foreach (double z in new[] { -4.0, 0, 3 })
+                    Assert.That(WaterSeen(CanalView.Opening(new P3(-10 * way, 1, z), way, 0), 40), Is.GreaterThan(3), "behind the general at z " + z);
+            foreach (double z in new[] { -3.0, 0, 3 }) Assert.That(WaterSeen(CanalView.Wide(new P3(0, 1, z)), CanalView.WideFov), Is.GreaterThan(3), "the custom ground's wide");
+            Assert.That(CanalView.Share(0) == 1 && CanalView.Share(CanalView.Hold) == 1 && CanalView.Share(CanalView.Hold + CanalView.Ease) == 0);
+        }
+
         [Test]
         public void TheCanalTownTakesTheHourAndTheWeather()
         {

@@ -36,11 +36,26 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["log"] = new Surface("weathered_planks", new Color(0.62f, 0.5f, 0.38f), 1.2f, 1f, 1.2f) { Age = 0.5f, AgeTint = soot };
             Surfaces["charred"] = new Surface("weathered_planks", new Color(0.12f, 0.11f, 0.1f), 1.2f, 1f, 1.4f);
             Surfaces["onggi"] = new Surface("Rock030", new Color(0.32f, 0.2f, 0.14f), 2f, 0.4f, 0.3f);
+            // the canal town (12-22, the Nanxun photographs): lime plaster gone grey in streaks and dark at its feet, small dark tile, oiled timber near black, quay stone and its worn slabs,
+            // the moss at the water line; its boats, their matting, its willows and broad trees
+            Surfaces["limewash"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.81f, 0.79f), 3f, 1f, 0.7f) { Shaded = true, Age = 1f, AgeTint = new Color(0.5f, 0.52f, 0.53f, 1f), MossTint = new Color(0.4f, 0.46f, 0.38f, 1f), DampFrom = 0.2f, DampGain = 2.6f, AgeBroad = 1.7f };
+            Surfaces["wa"] = new Surface("Rock030", new Color(0.27f, 0.28f, 0.29f), 1.2f, 0.75f, 1.1f) { Shaded = true, Age = 0.6f, AgeTint = soot, MossTint = new Color(0.55f, 0.62f, 0.45f, 1f) };
+            Surfaces["wa-ridge"] = new Surface("Rock030", new Color(0.33f, 0.34f, 0.35f), 0.9f, 0.8f, 1.2f) { Shaded = true, Age = 0.5f, AgeTint = soot };
+            Surfaces["shopwood"] = new Surface("weathered_planks", new Color(0.24f, 0.17f, 0.13f), 1.4f, 0.75f, 1f) { Shaded = true, Age = 0.4f, AgeTint = new Color(1.2f, 1.15f, 1.1f, 1f) };
+            Surfaces["quaystone"] = new Surface("large_sandstone_blocks_01", new Color(0.5f, 0.53f, 0.54f), 2.6f, 0.9f, 1.2f) { Shaded = true, Age = 0.9f, AgeTint = new Color(0.6f, 0.6f, 0.56f, 1f), DampFrom = 0.25f, DampGain = 2.4f, AgeBroad = 0.8f };
+            Surfaces["quayslab"] = new Surface("large_sandstone_blocks_01", new Color(0.62f, 0.65f, 0.66f), 3.2f, 0.8f, 0.8f) { Shaded = true, Age = 0.6f, AgeTint = new Color(0.68f, 0.68f, 0.65f, 1f), AgeBroad = 0.5f };
+            Surfaces["moss"] = new Surface("large_sandstone_blocks_01", new Color(0.2f, 0.27f, 0.15f), 2.6f, 0.7f, 1.2f) { Shaded = true, Age = 0.7f, AgeTint = new Color(0.6f, 0.7f, 0.5f, 1f) };
+            Surfaces["oldpaper"] = new Surface("painted_plaster_wall", new Color(0.3f, 0.27f, 0.22f), 2f, 1f, 0.2f);
+            Surfaces["redpaper"] = new Surface("painted_plaster_wall", new Color(0.62f, 0.12f, 0.07f), 1f, 0.9f, 0.2f);
+            Surfaces["boatwood"] = new Surface("weathered_planks", new Color(0.36f, 0.28f, 0.21f), 1.6f, 0.85f, 1f, true) { Shaded = true };
+            Surfaces["matting"] = new Surface("weathered_planks", new Color(0.55f, 0.47f, 0.33f), 0.5f, 1f, 1.3f, true) { Shaded = true };
+            Surfaces["willowleaf"] = new Surface("Grass004", new Color(0.52f, 0.68f, 0.28f), 0.6f, 1f, 0.5f, true) { Shaded = true };
+            Surfaces["greenleaf"] = new Surface("Grass004", new Color(0.32f, 0.46f, 0.2f), 0.6f, 1f, 0.6f, true) { Shaded = true };
             Surfaces["bronze"] = new Surface("Rock030", new Color(0.33f, 0.29f, 0.2f), 1.5f, 0.45f, 0.6f);
         }
 
         /// <summary>The surfaces that throw no shadow of their own: the snow and the paper lying on what already does, and the dark of an opening.</summary>
-        private static bool Lying(string surface) => surface == "snowroof" || surface == "hanji" || surface == "dark" || surface == "shoji";
+        private static bool Lying(string surface) => surface == "snowroof" || surface == "hanji" || surface == "oldpaper" || surface == "dark" || surface == "shoji";
 
         /// <summary>
         /// Put <paramref name="mesh"/> in as pieces named <paramref name="name"/>: what throws a shadow, and what only lies on it (the snow, paper and lamps: a third of a snowed-in

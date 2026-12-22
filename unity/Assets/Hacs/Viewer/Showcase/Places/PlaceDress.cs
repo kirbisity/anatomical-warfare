@@ -68,6 +68,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// Zhouzhuang's "a street on one bank, houses on the water on the other": from a lens off the square's -x corner the near bank's row stood on the water and hid it.
         /// </summary>
         public double BranchLane;
+        /// <summary>The side (Unity z) what is worth seeing stands on behind a battle: 1 beyond the fight (every place's), -1 the near side (the canal town's water): its side shots look that way.</summary>
+        public int Backdrop = 1;
 
         /// <summary>The fought floor and the margin the sim reads, plus a clearance: nothing is dressed or carved inside (|x| &lt;= halfX + Keep, |z| &lt;= halfZ + Keep).</summary>
         public const double Keep = EnvLie.Margin + 1.0;
@@ -174,17 +176,10 @@ namespace Hacs.Viewer.Showcase.Places
             // the towns: trodden earth or paving in the square and the streets, weeds at the edges
             Add(new PlaceDress { Key = "town", Grass = 0x56703a, Dry = 0x8d8452, Soil = 0x7a6a52, SoilMap = "Ground054", Cover = 0.55f, BladeLow = 0.08, BladeHigh = 0.3, DryShare = 0.3,
                 Bare = Any(Square(14, 11, 3, 0.85), StreetX(0, 5), StreetZ(-6, 4)) });
-            // (12-20, the canal town against the Nanxun canal photographs and the web's town: the square and its lanes paved to the houses in grey granite
-            // flags (no grass verge before the cameras: weeds only in the joints far out), the flags dark when the weather is wet; the mist on the water
-            // thicker than the open air's. The canal stays behind the fight (+z), where every staged place stands its backdrop and the battle's cameras look
-            // (the web has it south of the square, but its cameras are not these): its water raised to 0.3 m under the quay (a canal brimming after the rains), where the source has it at a
-            // man's waist (1.25 m), which a lens 20-30 m off on the near side could not see past the quay's lip; the far wall and the houses on the water stand over it)
-            // (next5: the band 15 m wide, the width of Nanxun's and Zhujiajiao's main canals, and the branch leading off it 10 m to +x of the square's middle, 12 m
-            // wide: from the high corner view (the walk's fixed view) the 9 m band was a strip between the square's edge and the far houses, and the branch at x = 0
-            // ran off to the left behind the side row; now the water lies across the middle of that view and the branch leads away from its centre)
+            // (12-22: the canal is the town's own ground (CanalTown), on its plan's side, Unity's -z; so the battle's side shots stand on the square's town side and look over the
+            // fight to the water)
             Add(new PlaceDress { Key = "canaltown", Grass = 0x4f6a36, Dry = 0x6f6a4c, Soil = 0x7c7868, SoilMap = "sandstone_blocks_05", SoilTile = 2.5f, Cover = 0.06f, BladeLow = 0.04, BladeHigh = 0.15, DryShare = 0.15,
-                Bare = Any(Square(130, 70, 3, 1.0), StreetX(0, 4), StreetZ(0, 8)), SeaSide = 1, SeaFrom = 1, SeaWidth = 15, SeaLevel = -0.3, SeaSurface = "canal", WetDark = true, HazeGain = 1.5f,   // (12-22: it was 3.5 on a town the open air did not light; under it the mist is the air's own, and the two cards bring a thicker one)
-                BranchX = 10, BranchWidth = 12, BranchReach = 150, BranchLane = 8 });   // (the lane: StreetZ(0, 8), x = BranchX - BranchWidth / 2 - BranchLane / 2)
+                Bare = CanalTown.Paved, NoRiver = true, Backdrop = -1, WetDark = true, HazeGain = 1.5f });   // (the haze: it was 3.5 on a town the open air did not light; under it the mist is the air's own, and the two cards bring a thicker one)
             Add(new PlaceDress { Key = "cajamarca", Grass = 0x6b7442, Dry = 0x9a8a58, Soil = 0x8a7458, SoilMap = "Ground054", Cover = 0.5f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 0.55,
                 Bare = Square(22, 16, 4, 0.7) });
             // snow: the grass role laid in white, the soil a trodden slush

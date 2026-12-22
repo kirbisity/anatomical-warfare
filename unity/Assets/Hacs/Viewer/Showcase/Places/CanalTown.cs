@@ -1,0 +1,237 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// The Jiangnan canal town (places/canaltown.js) drawn from its plan's own solids (12-22; pure: no Unity): the row houses, the walls and the lane's gate, the quays, the hump bridge
+    /// and the slab one, the water steps, the boats, the willows. The sim has no table of them, so they come from the live plan (CanalTownPlan, unity/Tools~/gen-canal-town.mjs). The plan's
+    /// side is kept: its canal lies at its +z, Unity's -z. The custom ground's court (18 by 9 m, half sizes) and both cards' floors (14 by 9) lie on the square, clear of everything.
+    /// </summary>
+    public sealed class CanalTown : TownPlan
+    {
+        // canaltown.js CANAL_TOWN: the canal's banks (the plan's z), its water and bed, the quay lane, the court
+        public const double Bank = 11.5, FarBank = 18.5, Water = -1.25, Bed = -2.2, CourtX = 18, CourtZ = 9;
+        /// <summary>How deep the Terrain is let down under the canal (m; past the plan's bed, so that a metre a sample is under the water at the quay's face), and how far it runs each way (x).</summary>
+        public const double Dug = 3.2, Reach = 230;
+
+        private static CanalTown _made;
+
+        public static bool Has(string key) => key == "canaltown";
+
+        /// <summary>The town of a stage's key, made once; null for any other place.</summary>
+        public static CanalTown For(string key) => Has(key) ? _made ??= new CanalTown() : null;
+
+        public CanalTown() : base("canaltown", 0, Read(CanalTownPlan.Solids), CanalTownPlan.Rows, CanalTownPlan.Count, "gen-canal-town.mjs")
+        {
+            FocusX = 0; FocusHalfX = CourtX; FocusHalfZ = CourtZ;
+        }
+
+        /// <summary>The generated table's solids: a line each, kind, at x z, size u v, yaw, top, bottom, from, to, steps, rise (_: none).</summary>
+        private static List<TownSolid> Read(string table)
+        {
+            var solids = new List<TownSolid>();
+            foreach (string line in table.Split('\n'))
+            {
+                string[] p = line.Trim().Split(' ');
+                if (p.Length < 12) continue;
+                double N(int k) => double.Parse(p[k], CultureInfo.InvariantCulture);
+                double? Or(int k) => p[k] == "_" ? (double?)null : N(k);
+                solids.Add(new TownSolid { Kind = p[0], At = new[] { N(1), N(2) }, Size = new[] { N(3), N(4) }, Yaw = N(5), Top = Or(6), Bottom = Or(7), From = Or(8), To = Or(9), Steps = Or(10), Rise = Or(11) });
+            }
+            return solids;
+        }
+
+        /// <summary>The kinds of solid that are ground, not things: the two banks and the canal's bed.</summary>
+        public static bool Unseen(string kind) => kind == "bank" || kind == "bed";
+
+        /// <summary>The ground's height at Unity's (x, z): level, but for the canal, whose sides the quays' stone faces hide.</summary>
+        public override double GroundAt(double x, double z) =>
+            Math.Abs(x) > Reach ? 0 : -Dug * Math.Max(0, Math.Min(1, Math.Min(-z - (Bank - 0.5), FarBank + 0.5 + z)));
+
+        /// <summary>Where the landscape's hills, trees and rocks give way to the town and its canal (1: wholly), fading over <paramref name="fade"/> m past them.</summary>
+        public static double Held(double x, double z, double fade = 45)
+        {
+            double town = Math.Max(Math.Abs(x) - 128, Math.Max(-62 - z, z - 68)), canal = Math.Max(Math.Abs(x) - Reach, Math.Max(-24 - z, z + 6));
+            return 1 - PlaceLandscape.Smooth(Math.Max(0, Math.Min(town, canal)) / Math.Max(1e-6, fade));
+        }
+
+        // the plan's paved ways (Unity x0, x1, z0, z1): the square, the quay lane, the two cross lanes, the back street, the lane north, the south street
+        private static readonly double[][] Ways =
+        {
+            new double[] { -26, 22, -11.5, 11 }, new double[] { -70, 70, -11.5, -6.5 }, new double[] { -48, -44, -11.5, 30 }, new double[] { 44, 48, -11.5, 30 },
+            new double[] { -52, 52, 26, 30 }, new double[] { 4, 7.5, 11, 62 }, new double[] { -48, 48, -31, -27 },
+        };
+
+        /// <summary>How far (0..1) the ground is stone and trodden earth at Unity's (x, z): the paved ways wholly, the yards between the rows mostly, nothing past the town.</summary>
+        public static double Paved(double x, double z)
+        {
+            double off = double.MaxValue;
+            foreach (double[] w in Ways) off = Math.Min(off, Math.Max(Math.Max(w[0] - x, x - w[1]), Math.Max(w[2] - z, z - w[3])));
+            double way = 1 - PlaceLandscape.Smooth(off / 1.5), yards = 0.45 + 0.35 * PlaceRelief.Noise(x / 6.0, z / 6.0, 57);
+            double town = 1 - PlaceLandscape.Smooth(Math.Max(Math.Abs(x) - 120, Math.Max(-56 - z, z - 62)) / 12);
+            return Math.Max(0, Math.Min(1, Math.Max(way, yards * town)));
+        }
+
+        // ---- the lanterns under the eaves (Unity x, y, z), as canaltown.js ctDressing hangs them: two at a shop's front or one, one at some of the houses'
+
+        private IEnumerable<P3> Hung(Item item, TownFrame f, double w, double d)
+        {
+            int seed = (int)item.N[8];
+            if (item.N[5] > 0 || item.N[4] == 0 && TownMesh.Hash(seed, 1, 61) > 0.3) yield break;
+            double y = item.N[1] - (item.N[3] > 0 ? 0.55 : 0.35), z = d / 2 + (item.N[3] > 0 ? 1.0 : 0.5);
+            if (TownMesh.Hash(seed, 2, 61) < 0.6) { yield return f.P(-w / 2 + 0.7, y, z); yield return f.P(w / 2 - 0.7, y, z); }
+            else yield return f.P(0, y, z);
+        }
+
+        /// <summary>The lanterns nearest the fight (Unity x, z), nearest first, for the few real lamps a night can have.</summary>
+        public List<double[]> Lamps(int count)
+        {
+            var at = new List<double[]>();
+            foreach (Item item in Items)
+                if (item.Kind == "house")
+                {
+                    TownSolid s = Solids[item.First];
+                    foreach (P3 p in Hung(item, Front(s, 0), s.Size[0], s.Size[1])) at.Add(new[] { p.X, p.Z });
+                }
+            at.Sort((a, b) => Out(a[0], a[1]).CompareTo(Out(b[0], b[1])));
+            return at.GetRange(0, Math.Min(count, at.Count));
+        }
+
+        // ---- the drawing
+
+        /// <summary>The town's settings: its own style, less of it drawn in full than Pyongyang's (its rows stand closer), so the whole town is under 450 000 vertices.</summary>
+        public static Settings Own(double lit = 0) => new Settings { House = TownStyle.Jiangnan(), Palace = TownStyle.Jiangnan(), Snow = 0, Lit = lit, Full = 14, Middle = 45, Shadows = 70 };
+
+        public override List<Block> Build(Settings set = null, Item only = null)
+        {
+            set = set ?? Own();
+            TownStyle house = set.House.Copy();
+            house.Snow = set.Snow; house.Lit = set.Lit;
+            TownStyle lamp = house.Copy();
+            lamp.Paper = "redpaper";
+            var merge = new Merge(this, set);
+            TownMesh Mesh(P3 p) => merge.On(p.X, p.Z).Mesh;
+            int Detail(P3 p, bool landmark = false) => merge.Detail(p.X, p.Z, landmark);
+            foreach (Item item in only != null ? new List<Item> { only } : Items) Draw(item);
+            return merge.Blocks();
+
+            void Draw(Item item)
+            {
+                TownSolid s = item.First >= 0 ? Solids[item.First] : null, last = item.First >= 0 ? Solids[item.First + item.Count - 1] : null;
+                double[] n = item.N;
+                switch (item.Kind)
+                {
+                    case "house":
+                    {
+                        bool far = n[5] > 0;
+                        if (far && !set.FarTown) break;
+                        TownFrame f = Front(s, s.Bottom.Value + 1);
+                        double w = s.Size[0], d = s.Size[1];
+                        TownMesh m = merge.On(f.At.X, f.At.Z, far).Mesh;
+                        int detail = far ? 0 : Detail(f.At);
+                        // (the plan's "left" gable is its front's local -x, which turning z over makes the +x end here)
+                        int ends = (int)n[7], gables = (ends & 1) << 1 | ends >> 1;
+                        GiwaKit.RowHouse(m, f, w, d, n[1], n[2], n[3] > 0, n[4] > 0, n[6] > 0, gables, house, detail, (int)n[8], n[6] > 0 ? Dug : 0.4);
+                        if (detail > 0) foreach (P3 p in Hung(item, f, w, d))
+                            {
+                                // (on its iron arm out from the beam)
+                                Mesh(p).Pole(house.Timber, p - f.Way(0, 0, n[3] > 0 ? 1.0 : 0.5), p, 0.025, 0.02, 4);
+                                GiwaKit.PaperLantern(Mesh(p), new TownFrame(p, f.Yaw), 0.42, lamp, set.Lit > 0);
+                            }
+                        break;
+                    }
+                    case "jars": { TownFrame f = Front(s, 0); GiwaKit.Jars(Mesh(f.At), f, (int)n[0], house, Detail(f.At), (int)n[1]); break; }
+                    case "yardwall":
+                    {
+                        TownFrame f = Along(s, 0);
+                        double half = s.Size[0] / 2;
+                        TownMesh m = Mesh(f.At);
+                        GiwaKit.YardWall(m, f, -half, half, s.Size[1], 2.7, 0.4, house, Detail(f.At), false);
+                        if (n[0] > 0) foreach (int side in new[] { -1, 1 }) m.Box(house.Plank, f, -1, 1, 0, 2.2, side > 0 ? 0 : -s.Size[1] / 2 - 0.06, side > 0 ? s.Size[1] / 2 + 0.06 : 0, 0.6);
+                        break;
+                    }
+                    case "lanegate":
+                    {
+                        // (its two solids are the wall either side of the way)
+                        TownFrame f = new TownFrame(P3.Lerp(At(s, 0), At(last, 0), 0.5), -Degrees(s));
+                        double wide = (At(last, 0) - At(s, 0)).Length + (s.Size[0] + last.Size[0]) / 2;
+                        GiwaKit.LaneGate(Mesh(f.At), f, wide, n[0], n[1], s.Size[1], house, Detail(f.At, true));
+                        break;
+                    }
+                    case "archbridge": { TownFrame f = Along(s, 0); GiwaKit.HumpBridge(Mesh(f.At), f, n[0], n[1], n[2], s.Size[1], Water, house, Detail(f.At, true)); break; }
+                    case "slabbridge": { TownFrame f = Along(s, 0); GiwaKit.SlabBridge(Mesh(f.At), f, n[0], s.Size[1], Water, house, Detail(f.At, true)); break; }
+                    case "watersteps":
+                    {
+                        TownFrame f = Along(s, s.From.Value);
+                        int detail = Math.Max(1, Detail(f.At, true));
+                        GiwaKit.Stairs(Mesh(f.At), f, s.Size[0], s.Size[1], (int)s.Steps.Value, s.Rise.Value, house, detail, s.From.Value + Dug, false);
+                        TownSolid landing = Solids[item.First + 1];
+                        TownFrame l = Along(landing, landing.Top.Value);
+                        GiwaKit.Terrace(Mesh(l.At), l, landing.Size[0], landing.Size[1], landing.Top.Value + Dug, house, detail, "moss");
+                        break;
+                    }
+                    case "quayrail": case "quaykerb":
+                    {
+                        TownFrame f = Along(s, 0.02);
+                        Pieces(s.Size[0], (a, b) =>
+                        {
+                            P3 mid = f.P((a + b) / 2, 0, 0);
+                            if (item.Kind == "quayrail") GiwaKit.Balustrade(Mesh(mid), f.P(a, 0, 0), f.P(b, 0, 0), house, Detail(mid), 0.85);
+                            else Mesh(mid).Box(house.Coping, f, a, b, 0, 0.36, -0.15, 0.15, 0.8);
+                        });
+                        break;
+                    }
+                    case "quay":
+                    {
+                        // (the plan's quays run with the water on their right; Unity's z turned over, the face is local +z of a frame from b to a)
+                        P3 a0 = new P3(n[0], 0, -n[1]), b0 = new P3(n[2], 0, -n[3]), way = (a0 - b0).Unit;
+                        var f = new TownFrame(P3.Lerp(a0, b0, 0.5), -Math.Atan2(way.Z, way.X) * 180 / Math.PI);
+                        Pieces((a0 - b0).Length, (a, b) =>
+                        {
+                            P3 mid = f.P((a + b) / 2, 0, 0);
+                            GiwaKit.Quay(Mesh(mid), f, a, b, Bed, Water, house, Detail(mid), 0.5);
+                        });
+                        break;
+                    }
+                    case "willow": { P3 foot = At(s, 0); GiwaKit.Willow(Mesh(foot), foot, n[0], house, Detail(foot, true), (int)n[1]); break; }
+                    case "tree":
+                    {
+                        P3 foot = s != null ? At(s, 0) : new P3(n[3], 0, -n[4]);
+                        TownMesh m = Mesh(foot);
+                        int detail = Detail(foot);
+                        if (n[2] > 0)
+                        {
+                            // (the square's old tree in its ring of stone, a bed of earth in it)
+                            TownFrame ring = Along(s, 0);
+                            double r = s.Size[0] / 2;
+                            foreach (int e in new[] { -1, 1 })
+                            {
+                                m.Box(house.Coping, ring, -r, r, -0.2, 0.42, e > 0 ? r - 0.25 : -r, e > 0 ? r : -r + 0.25, 0.7);
+                                m.Box(house.Coping, ring, e > 0 ? r - 0.25 : -r, e > 0 ? r : -r + 0.25, -0.2, 0.42, -r + 0.25, r - 0.25, 0.7);
+                            }
+                            m.Box("earth", ring, -r + 0.25, r - 0.25, 0, 0.32, -r + 0.25, r - 0.25);
+                            foot = foot + P3.Up * 0.3;
+                        }
+                        GiwaKit.RustTree(m, foot, n[0], house, detail, (int)Math.Abs(n[1]), 1.6, null, "greenleaf");
+                        break;
+                    }
+                    // (a boat lies along its local x in the plan, its bow our local +z)
+                    case "boat": { var f = new TownFrame(new P3(n[0], Water, -n[1]), 90 - n[2] * 180 / Math.PI); GiwaKit.Boat(Mesh(f.At), f, 6.2, n[3] > 0, house, Math.Max(1, Detail(f.At, true))); break; }
+                    case "lion": { TownFrame f = Front(s, 0); GiwaKit.Lion(Mesh(f.At), f, house, Detail(f.At, true)); break; }
+                    // (its arm out over the way to the bridge)
+                    case "lamppost": { P3 foot = At(s, 0); GiwaKit.LampPost(Mesh(foot), new TownFrame(foot, 180), n[0], lamp, set.Lit > 0); break; }
+                    default: if (!Unseen(item.Kind)) throw new InvalidOperationException("no shape for the canal town's " + item.Kind); break;
+                }
+            }
+
+            // (a long run cut in lengths of about 10 m, each in its own block at its own detail)
+            void Pieces(double length, Action<double, double> draw)
+            {
+                int count = Math.Max(1, (int)Math.Round(length / 10));
+                for (int k = 0; k < count; k++) draw(-length / 2 + length * k / count, -length / 2 + length * (k + 1) / count);
+            }
+        }
+    }
+}
