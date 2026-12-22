@@ -34,3 +34,8 @@ python unity/Tools~/live/sheet.py out.jpg -w 800 live=a.png web=web.png ref=ref.
 - A tune command is taken only while a battle is held (a file taken before Play was lost to Play's reload).
 - `Live/tune/release` lets the held battle go when the tuner does not answer; `Live/tune/beat.txt` is its heartbeat (frame, held, the command running).
 - The editor's still and the built player's at the same pose matched to within a unit of luma at the meadow's fixed pose (live1).
+- Glows are judged in the player (live2). The Edo mansion's lit screens drew yellow in the editor's stills and red-orange in the built player's, with the same material
+  in both (`Place shoji x3`: URP Lit, `_EMISSION`, emission (4.2, 0.9, 0.1), RealtimeEmissive), the same URP asset (HDR on, 32-bit buffer, HDR grading, ACES) and the
+  same still size (1920 and 1280 alike). What differs: the editor's look line meters the level brighter (key +0.09 at level light 0.535 against the player's -0.25 at
+  0.678, 0.34 EV), and the editor's still is the camera rendered into an ARGB32 texture where the player's is the screen. Neither alone explains the hue: an emission
+  this saturated is where the two diverge, so a lit window, lamp or fire is checked in a player still before it is called right; land, sky and cloud matched to a unit.

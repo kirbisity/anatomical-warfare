@@ -46,6 +46,9 @@ namespace Hacs.Viewer.Showcase.Places
         public bool Indoor;
         /// <summary>(round 2) The landscape lays no river here (its draws still made: the rest of the plan stands as it did).</summary>
         public bool NoRiver;
+        /// <summary>(round 2) Swells (m) laid over the land beyond the locked floor, SwellLength (m) across, in three octaves: the ground's rolls and swales that catch
+        /// a low sun (0: none). The fought ground stays the sim's.</summary>
+        public double Swell, SwellLength = 90;
         /// <summary>The bare ground (0..1) at Unity (x, z): a square, a street, a beach; null: none beyond the land's own wear.</summary>
         public Func<double, double, double> Bare;
         /// <summary>The sea (or a river, a lake): the side it lies on (+1 the +z side, -1 the -z side, 0 none), how far past the floor's edge its shore is (m), and its level (m).</summary>
@@ -198,7 +201,7 @@ namespace Hacs.Viewer.Showcase.Places
             // red-brown paths through the green, darkened by Sanyuanli's rain (PlaceGround.WetShare))
             Add(new PlaceDress { Key = "pearlRiver", PaleWalls = true, SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "rice" });   // (12-21: rice standing in the paddies, as the web's; the smooth "paddy" sheet threw the white sky back)
             // (round 2: no river: the landscape's trimmed stream stood in the wide view as a grey pole on the field, where the page's meadow has none)
-            Add(new PlaceDress { Key = "meadow", NoRiver = true });
+            Add(new PlaceDress { Key = "meadow", NoRiver = true, Swell = 18, SwellLength = 220 });
             // (round 13: a cart track across the plain behind the fight, bending, to the farmyard)
             Add(new PlaceDress { Key = "plain", BladeShare = 0.7, Bare = (x, z) => 1 - Smooth(1.2, 3.2, Math.Abs(z - (34 + 9 * Math.Sin(x / 38.0))) + (EnvNoise.At(x / 7.0, z / 7.0, 2) - 0.5) * 1.5) });
             // Mobei, 119 BC: the Gobi's northern steppe, thin dry grass on gravelly loess. (12-21: its ground the land's own, PLACE_ENV.mobei's grey-brown gravel (grass

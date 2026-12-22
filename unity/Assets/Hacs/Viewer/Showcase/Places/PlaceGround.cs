@@ -130,7 +130,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(live1) The scans' normal maps' strength and the tiles' size, times these (1: the scans' own; the normals at 1.6: the ground's relief caught the low sun, judged live on the meadow).</summary>
         public static float NormalScale = 1.6f, TileScale = 1f;
 
-        public static TerrainLayer[] Layers(string family, LandPlace land, Role[] roles = null, float dryGreen = 0f, float tile = 1f)
+        public static TerrainLayer[] Layers(string family, LandPlace land, Role[] roles = null, float dryGreen = 0f, float tile = 1f, float normals = 1f)
         {
             if (ShowcaseForest.Load == null) return Array.Empty<TerrainLayer>();
             roles ??= RolesOf(family);
@@ -148,7 +148,7 @@ namespace Hacs.Viewer.Showcase.Places
                 // converts: the land's sRGB colour is made linear to match. Divided as sRGB over a linear mean, the ground came out bright and blue-violet, the
                 // channels the colour is darkest in (a soil's blue) lifted most)
                 layer.diffuseRemapMax = Tint(QualitySettings.activeColorSpace == ColorSpace.Linear ? colours[k].linear : colours[k], MeanOf(roles[k].Colour, colour));
-                if (ShowcaseForest.Load(roles[k].Normal, typeof(Texture2D)) is Texture2D normal) { layer.normalMapTexture = normal; layer.normalScale = NormalScale; }
+                if (ShowcaseForest.Load(roles[k].Normal, typeof(Texture2D)) is Texture2D normal) { layer.normalMapTexture = normal; layer.normalScale = NormalScale * normals; }
                 layers.Add(layer);
             }
             return layers.ToArray();

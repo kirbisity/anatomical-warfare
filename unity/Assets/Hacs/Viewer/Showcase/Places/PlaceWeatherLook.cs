@@ -66,6 +66,9 @@ namespace Hacs.Viewer.Showcase.Places
         public float SunGain = 1f, FillGain = 1f;
         /// <summary>(live1) The ground's scans' tiles times this (1: the scans' own): the steppe's sand from high up repeated in a grid at 5 m.</summary>
         public float GroundTile = 1f;
+        /// <summary>(round 2) The ground's scans' normal maps times this (over PlaceGround.NormalScale): the battle's own ground, which the sim holds flat, catches a low
+        /// sun in its small bumps.</summary>
+        public float GroundNormal = 1f;
         /// <summary>(live1) A night's own sky's light (its zenith's and horizon's colours times this), where the page's dome is not drawn.</summary>
         public float NightSky = 1f;
         /// <summary>(live1) The finish's own white balance over the family's (its temperature and tint), where <see cref="OwnBalance"/>: the golden hour's warm green-ward balance
@@ -105,10 +108,10 @@ namespace Hacs.Viewer.Showcase.Places
             // shade cool in the grade, a soft bloom; the break opened round the sun, the sky toward it bright as the reference's (luma 150 against 147).
             // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
             Name = "heavy", Exposure = 0.75f, Contrast = 42f, Saturation = -16f, Red = 1.08f, Blue = 0.88f, Dome = 0.3f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
-            HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.3f, GroundBlue = 0.6f, DryGreen = 0.6f,
-            CloudSize = 1500f, CloudLit = 0.5f, CloudShade = 0.12f, CloudSoft = 0.12f, CloudDrift = 6f, Shafts = 0.6f,
+            HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.3f, GroundBlue = 0.6f, DryGreen = 0.45f, GroundNormal = 1.8f,
+            CloudSize = 2400f, CloudLit = 0.5f, CloudShade = 0.12f, CloudSoft = 0.12f, CloudDrift = 6f, Shafts = 0.6f,
             ScreenShafts = 0f, Break = 0.95f,
-            SunGain = 2f, FillGain = 0.5f, HighlightsWarm = 0.4f, ShadowsCool = 0.25f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
+            SunGain = 2f, FillGain = 0.5f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
             // (round 2, judged live against the reference at the fixed pose: the page's sheet under the haze drew a flat grey with darker blobs, and the break round a
             // sun behind the camera was never seen (the meadow's tune turns its day to face the views). The deck its own: near-solid, dark slate, its lumps lit on
             // their sunward sides and their thin edges silver toward the sun, seen through a quarter of the haze; the break narrow (18 degrees), its gaps bright, the
@@ -217,7 +220,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (live1: under the steppe's brighter dome a quarter stop back: ground luma 130 against the reference's 136)
             // (round 2: the meadow's day turned to face its battle's views (the fixed and the first wide pose), the owner's reference's backlit storm break: the break and
             // its rays over the land in front, the trees' shadows toward the eye, where the page's sun stood behind the camera and its break was never seen)
-            ["meadow"] = new Tune { SunTurn = 160f },
+            ["meadow"] = new Tune { SunTurn = 160f, GroundRed = 1.3f, GroundBlue = 0.8f, Saturation = -6f },
             ["carrhae"] = new Tune { Exposure = 0.75f, Saturation = -10f },
         };
 

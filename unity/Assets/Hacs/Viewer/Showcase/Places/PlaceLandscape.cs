@@ -279,6 +279,8 @@ namespace Hacs.Viewer.Showcase.Places
             /// page's land (<see cref="WebLand"/>) is not added again. Added twice it stood every horizon at twice the page's height (the plain's 400 m far ridges as an 800 m
             /// pale wall, 9 degrees up where the page's are 4.4).</summary>
             public bool GroundHasWeb;
+            /// <summary>(round 2) The place's swells (PlaceDress.Swell, SwellLength): rolls a few metres high over the land beyond the floor.</summary>
+            public double Swell, SwellLength = 90;
 
             /// <summary>Whether a piece is on in this plan.</summary>
             public bool Has(Piece p) => (Pieces & p) != 0;
@@ -314,6 +316,10 @@ namespace Hacs.Viewer.Showcase.Places
                         // (the valleys: the hills fade to the river's floor, which stays a little above the river's own ground)
                         double valley = 1;
                         foreach (PlaceWater.River r in Rivers) valley = Math.Min(valley, Smooth((r.Across(x, z) - r.Half) / Math.Max(1, Recipe.Valley)));
+                        // (round 2: the place's swells, a few metres over tens: the land beyond the floor rolls, its slopes lit and shaded by a low sun)
+                        if (Swell > 0)
+                            land += Swell * PlaceRelief.Relief(x, z, new PlaceRelief.Recipe { Amplitude = 1, Wavelength = SwellLength, Ridge = 0, Octaves = 4, Seed = Seed + 7 })
+                                * Smooth((d - Recipe.Quiet) / 40.0);
                         extra = w * land * (0.15 + 0.85 * valley);
                     }
                 }
@@ -438,6 +444,7 @@ namespace Hacs.Viewer.Showcase.Places
             };
             var random = new Random(plan.Seed);
             PlaceDress dress = PlaceDress.For(key);
+            plan.Swell = dress.Swell; plan.SwellLength = dress.SwellLength;
             // (the river first: the hills make its valley)
             if (plan.Has(Piece.Water) && r.River != PlaceWater.Kind.None)
             {
