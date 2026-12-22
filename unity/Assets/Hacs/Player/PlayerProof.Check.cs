@@ -162,6 +162,13 @@ namespace Hacs.Player
         {
             if (!Wide()) yield break;
             for (int i = 0; i < WideEyes.Length; i++) yield return FixedView(prefix + "-wide" + (i + 1), WideEyes[i], WideAims[i], 55f);
+            // (live10, -hacsSun: a man's eye toward the sun and away from it, as the owner's steppe references are taken: LiveHold.SunPose)
+            if (System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? new string[0], "-hacsSun") >= 0 && RenderSettings.sun != null)
+                foreach (bool facing in new[] { true, false })
+                {
+                    var pose = global::Hacs.Viewer.Showcase.LiveHold.SunPose(-RenderSettings.sun.transform.forward, facing);
+                    yield return FixedView(prefix + (facing ? "-sun" : "-away"), pose.Eye, pose.Aim, pose.Fov);
+                }
         }
 
         private IEnumerator FixedView(string name) => FixedView(name, FixedEye, FixedAim, 50f);

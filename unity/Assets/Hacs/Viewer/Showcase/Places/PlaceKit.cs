@@ -573,6 +573,39 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(live1) The lit screens' green and blue times this (its square for the blue): under 1 a deeper orange (PlaceWeatherLook.GlowWarm).</summary>
         public float GlowWarm = 1f;
 
+        /// <summary>(live10) The lit screens drawn in their lattice (<see cref="Lattice"/>), a tile <see cref="LatticeTile"/> m (two panes by two).</summary>
+        public static bool ShojiLattice = true;
+        public static Vector2 LatticeTile = new Vector2(0.62f, 0.56f);
+        /// <summary>(live10) The lattice's bars' width (a share of the tile) and their light (a share of the paper's).</summary>
+        public static float LatticeBar = 0.045f, LatticeDark = 0.08f;
+        private static Texture2D _lattice;
+
+        /// <summary>(live10) The paper in its wooden grid: two panes across and two up a tile, the bars dark, the paper a little uneven (its fibre), made once.</summary>
+        public static Texture2D Lattice()
+        {
+            if (_lattice != null) return _lattice;
+            const int n = 128;
+            var pixels = new Color32[n * n];
+            var rng = new System.Random(1702);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x + 0.5f) / n, v = (y + 0.5f) / n;
+                    float du = Mathf.Min(Mathf.Abs(Mathf.Repeat(u, 0.5f)), 0.5f - Mathf.Repeat(u, 0.5f)), dv = Mathf.Min(Mathf.Repeat(v, 0.5f), 0.5f - Mathf.Repeat(v, 0.5f));
+                    float bar = Mathf.Min(du, dv) < LatticeBar * 0.5f ? 1f : 0f;
+                    float paper = 0.9f + 0.1f * (float)rng.NextDouble();
+                    // (the paper a touch brighter in each pane's middle: the lamp's light through it)
+                    paper *= 0.88f + 0.12f * Mathf.Clamp01(Mathf.Min(du, dv) * 8f);
+                    float l = Mathf.Lerp(paper, LatticeDark, bar);
+                    byte c = (byte)Mathf.RoundToInt(Mathf.Clamp01(l) * 255f);
+                    pixels[y * n + x] = new Color32(c, c, c, 255);
+                }
+            _lattice = new Texture2D(n, n, TextureFormat.RGBA32, true, false) { name = "PlaceShoji lattice", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4, hideFlags = HideFlags.DontSave };
+            _lattice.SetPixels32(pixels);
+            _lattice.Apply(true, false);
+            return _lattice;
+        }
+
         public Material MaterialOf(string surface, Shader shader)
         {
             if (_materials.TryGetValue(surface, out Material made)) return made;
@@ -583,12 +616,21 @@ namespace Hacs.Viewer.Showcase.Places
                 // (a paper screen with a lamp behind it: its own warm light, whatever the night's sun does. Round 9: the saved material under Resources
                 // (PlaceLookBuilder.BuildShoji), URP Lit with _EMISSION on, so a player build keeps the variant; nothing is made at run time. Not owned: never destroyed)
                 Material saved = Resources.Load<Material>(ShojiResource);
-                if (saved != null && (GlowGain != 1f || GlowWarm != 1f))
+                if (saved != null && (GlowGain != 1f || GlowWarm != 1f || ShojiLattice))
                 {
                     // (next19: under a weather's finish that asks it (the blue hour's), a copy glowing GlowGain times over: the same variant, the saved asset untouched)
                     var brighter = new Material(saved) { hideFlags = HideFlags.DontSave, name = "Place " + surface + " x" + GlowGain };
                     Color warm = new Color(ShojiColour.r, ShojiColour.g * GlowWarm, ShojiColour.b * GlowWarm * GlowWarm);
                     brighter.SetColor("_EmissionColor", warm * ShojiGlow * GlowGain);
+                    // (live10: the screens' lattice (kumiko), a grid of panes in the paper's light: the lit screens were flat glowing panels where the owner's night
+                    // references and the page show the paper in its wooden grid. The box's uv is in metres, so the map is laid a pane pair per tile)
+                    if (ShojiLattice)
+                    {
+                        Texture2D lattice = Lattice();
+                        brighter.SetTexture("_BaseMap", lattice);
+                        brighter.SetTexture("_EmissionMap", lattice);
+                        brighter.SetTextureScale("_BaseMap", new Vector2(1f / LatticeTile.x, 1f / LatticeTile.y));
+                    }
                     _owned.Add(brighter);
                     _materials[surface] = brighter;
                     return brighter;

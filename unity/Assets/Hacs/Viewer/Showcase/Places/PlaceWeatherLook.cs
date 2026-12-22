@@ -309,7 +309,10 @@ namespace Hacs.Viewer.Showcase.Places
             // green band: the blue hour's own gradient sky (NightSky); the golden hour's warm green-ward white balance off (it turned the blue teal); the saturation
             // the family took out given back, a deep blue sky (sky 9, 22, 45) over blue snow; the screens a deeper orange, the lamps blooming warm)
             Name = "night", Exposure = -1.2f, Contrast = 30f, Saturation = 0f, Red = 1f, Blue = 1f, Dome = 1.6f, Haze = 0.8f, HazeLight = 1f, Meter = 0f,
-            Shafts = 1f, Lamps = 4f, Glow = 3f, NightZenith = 0x0a1230, NightHorizon = 0x2a3a66, NightFloor = 1f, NightSky = 9f, OwnBalance = true, GlowWarm = 0.45f,
+            // (live10, against both night references and the page at the mansion: the screens flat glowing panels, red-orange in the player, the snow in front
+            // of them unlit. The paper in its lattice (PlaceKit.Lattice), an amber nearer the references' (GlowWarm 0.7: their paper amber to cream, not red), its
+            // light thrown on the verandah's boards and out over the snow in front of each screen (PlaceDressing.Spill))
+            Shafts = 1f, Lamps = 4f, Glow = 3f, NightZenith = 0x0a1230, NightHorizon = 0x2a3a66, NightFloor = 1f, NightSky = 9f, OwnBalance = true, GlowWarm = 0.7f,
             Bloom = 0.8f, BloomThreshold = 0.6f, BloomScatter = 0.75f, HighlightsWarm = 0.3f,
         };
 

@@ -26,8 +26,28 @@ namespace Hacs.Viewer.Showcase
 
         public static bool Named(string name, out Pose pose)
         {
+            if ((name == "sun" || name == "away") && RenderSettings.sun != null) { pose = SunPose(-RenderSettings.sun.transform.forward, name == "sun"); return true; }
             pose = name == "fixed" ? Fixed : name == "wide1" ? Wide1 : name == "wide2" ? Wide2 : default;
             return name == "fixed" || name == "wide1" || name == "wide2";
+        }
+
+        /// <summary>
+        /// (live10) A man's eye on the field toward the sun or away from it, as the owner's steppe references are taken: <paramref name="facing"/>, 50 m off the field's
+        /// middle on the far side from the sun, looking 18 degrees left of it and 3.5 up (the sun high in the frame's right third); else 50 m sunward, the sun behind,
+        /// looking 6.5 degrees down over the field. <paramref name="toSun"/>: the way to the sun (unit, Unity's axes).
+        /// </summary>
+        public static Pose SunPose(Vector3 toSun, bool facing)
+        {
+            Vector3 h = new Vector3(toSun.x, 0f, toSun.z);
+            h = h.sqrMagnitude > 1e-6f ? h.normalized : Vector3.forward;
+            if (facing)
+            {
+                Vector3 eye = -h * 50f + Vector3.up * 1.7f;
+                Vector3 look = Quaternion.AngleAxis(-18f, Vector3.up) * h;
+                return new Pose { Eye = eye, Aim = eye + look * 100f + Vector3.up * 6.1f, Fov = 50f };
+            }
+            Vector3 back = h * 50f + Vector3.up * 1.7f;
+            return new Pose { Eye = back, Aim = back - h * 100f - Vector3.up * 11.4f, Fov = 50f };
         }
     }
 }

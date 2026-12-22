@@ -51,6 +51,7 @@ namespace Hacs.Viewer.Showcase.Places
             Pieces = Kit.Build(Root.transform);
             foreach (LampAt l in _planLamps) MakeLamp(l);
             ShadowNearest();
+            MakeSpill();
         }
 
         /// <summary>Keep the fight in view (PlaceKit.ClearView).</summary>
@@ -472,6 +473,13 @@ namespace Hacs.Viewer.Showcase.Places
                     {
                         Vector3 at = foot + front * (depth / 2 + 0.03f) + along * (-width / 2 + bay * (k + 0.5f)) + Vector3.up * 0.7f;
                         Kit.Box(k % 5 == 2 ? "timber" : "shoji", at, new Vector3(bay - 0.3f, 1.75f, 0.06f), yaw);
+                        // (live10: its light on the verandah's boards and out over the snow)
+                        if (k % 5 != 2)
+                        {
+                            Vector3 mid = foot + front * (depth / 2) + along * (-width / 2 + bay * (k + 0.5f));
+                            Spill(mid + front * 0.05f + Vector3.up * 0.555f, front, along, bay + 0.4f, 1.45f, 1f, false);
+                            Spill(mid + front * 1.5f, front, along, bay + 1.6f, 5f, 0.4f, true);
+                        }
                     }
                     Kit.Box("timber", foot + front * (depth / 2 + 0.06f) + Vector3.up * 2.45f, new Vector3(width, 0.2f, 0.12f), yaw);
                     Kit.Box("planks", foot + front * (depth / 2 + 0.75f) + Vector3.up * 0.42f, new Vector3(width, 0.12f, 1.5f), yaw);
@@ -1742,6 +1750,66 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
+        // ---- the lit screens' light on the ground (live10)
+
+        /// <summary>(live10) The screens' thrown light's strength (a share of their glow; 0: none).</summary>
+        public static float SpillGain = 0.6f;
+        public static Color SpillColour = new Color(1f, 0.62f, 0.3f);
+        private readonly System.Collections.Generic.List<Vector3> _spillAt = new System.Collections.Generic.List<Vector3>();
+        private readonly System.Collections.Generic.List<Vector2> _spillUv = new System.Collections.Generic.List<Vector2>(), _spillNear = new System.Collections.Generic.List<Vector2>();
+        private Material _spillMaterial;
+
+        /// <summary>A quad of a lit screen's light from <paramref name="start"/> (its near edge's middle) out along <paramref name="front"/>, <paramref name="width"/> across and
+        /// <paramref name="reach"/> out, <paramref name="share"/> of the light at its near edge; <paramref name="onGround"/>: its corners laid on the ground.</summary>
+        private void Spill(Vector3 start, Vector3 front, Vector3 along, float width, float reach, float share, bool onGround)
+        {
+            Vector3 Corner(float a, float o)
+            {
+                Vector3 p = start + along * (a - 0.5f) * width + front * o * reach;
+                if (onGround) p.y = _ground(p.x, p.z) + 0.04f;
+                return p;
+            }
+            int n = 8;
+            for (int i = 0; i < n; i++)
+            {
+                float o0 = (float)i / n, o1 = (float)(i + 1) / n;
+                foreach (var (a, o) in new[] { (0f, o0), (1f, o0), (1f, o1), (0f, o0), (1f, o1), (0f, o1) })
+                {
+                    _spillAt.Add(Corner(a, o));
+                    _spillUv.Add(new Vector2(a, o));
+                    _spillNear.Add(new Vector2(share, 0f));
+                }
+            }
+        }
+
+        private void MakeSpill()
+        {
+            if (_spillAt.Count == 0 || SpillGain <= 0f || Kit.GlowGain <= 1f) return;
+            Shader shader = Shader.Find("Hacs/Places/Spill");
+            if (shader == null) return;
+            var mesh = new Mesh { name = "Place spill " + Key, hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(_spillAt);
+            mesh.SetUVs(0, _spillUv);
+            mesh.SetUVs(1, _spillNear);
+            var tris = new int[_spillAt.Count];
+            for (int i = 0; i < tris.Length; i++) tris[i] = i;
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            // (the light on the boards and the snow a warm amber, yellower than the paper's own deep glow: its orange added over the blue snow drew magenta)
+            Color glow = SpillColour * (PlaceKit.ShojiGlow * Kit.GlowGain * SpillGain);
+            _spillMaterial = new Material(shader) { hideFlags = HideFlags.DontSave, name = "Place spill" };
+            _spillMaterial.SetColor("_SpillColour", glow);
+            var go = new GameObject("Place spill") { hideFlags = HideFlags.DontSave };
+            go.transform.SetParent(Root.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = _spillMaterial;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            _spillMesh = mesh;
+        }
+        private Mesh _spillMesh;
+
         // ---- lamps
 
         /// <summary>
@@ -1816,6 +1884,8 @@ namespace Hacs.Viewer.Showcase.Places
         public void Dispose()
         {
             Kit.Dispose();
+            if (_spillMaterial != null) UnityEngine.Object.DestroyImmediate(_spillMaterial);
+            if (_spillMesh != null) UnityEngine.Object.DestroyImmediate(_spillMesh);
             if (Root != null) UnityEngine.Object.DestroyImmediate(Root);
             Root = null;
             _lamps.Clear();
