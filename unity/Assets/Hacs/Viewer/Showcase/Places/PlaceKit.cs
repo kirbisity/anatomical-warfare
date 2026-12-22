@@ -35,10 +35,13 @@ namespace Hacs.Viewer.Showcase.Places
             public Color AgeTint, MossTint;
             /// <summary>(live7) The damp's start (the vertex shade's darkening it comes on past) and its gain (0: the shader's 0.05 and 3.2, a wall's foot).</summary>
             public float DampFrom, DampGain;
+            /// <summary>(live8) The broad weathering (the Forest shader's _AgeDamp.z, 0..1): discoloured patches metres across and long rain runs that read at 30 to 80 m,
+            /// where the metre's grime averages out and an old limewash read clean.</summary>
+            public float AgeBroad;
             /// <summary>(live7) The soil's darkening round a building's foot (Hacs/Showcase/TreeShade's contact, multiplied over the ground and the grass): no map.</summary>
             public bool Contact;
             public Surface(string map, Color tint, float tile, float rough = 1f, float normal = 1f, bool twoSided = false)
-            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; Contact = false; }
+            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; AgeBroad = 0f; Contact = false; }
         }
 
         /// <summary>The lit paper screens' saved material (Places/Resources), its amber and how many times over it glows (the emission is the colour times it).</summary>
@@ -55,9 +58,11 @@ namespace Hacs.Viewer.Showcase.Places
             // (live4: a little greyer, and Shaded: the walls darker toward their foot (Box))
             // (live7, the owner: "properly aged": an old limewash, ochre-grey and patchy, dirt and green damp rising ragged from the foot (DampFrom: its lowest
             // 0.8 m only; over the whole wall the cottages drew dark from the wide views), rain streaks under the eaves (Age))
-            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.77f, 0.71f, 0.58f), 3f, 1f, 0.6f) { Shaded = true, Age = 1f, AgeTint = new Color(0.8f, 0.75f, 0.63f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f },
-            ["ochre"] = new Surface("painted_plaster_wall", new Color(0.94f, 0.8f, 0.56f), 3f, 1f, 0.6f) { Shaded = true, Age = 0.8f, AgeTint = new Color(0.86f, 0.82f, 0.72f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f },
-            ["whitewash"] = new Surface("painted_plaster_wall", new Color(0.87f, 0.83f, 0.73f), 3f, 1f, 0.5f) { Shaded = true, Age = 0.85f, AgeTint = new Color(0.86f, 0.82f, 0.72f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f },
+            // (live8: the metre's grime averaged out from 30 to 80 m and the walls read clean and light there: the broad weathering (AgeBroad), grey-ochre patches
+            // metres across and long rain runs from the eaves; at 1.5 the walls read old from the far side of the green, the door's view still a limewash)
+            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.77f, 0.71f, 0.58f), 3f, 1f, 0.6f) { Shaded = true, Age = 1f, AgeTint = new Color(0.8f, 0.75f, 0.63f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f, AgeBroad = 1.5f },
+            ["ochre"] = new Surface("painted_plaster_wall", new Color(0.94f, 0.8f, 0.56f), 3f, 1f, 0.6f) { Shaded = true, Age = 0.8f, AgeTint = new Color(0.86f, 0.82f, 0.72f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f, AgeBroad = 1.5f },
+            ["whitewash"] = new Surface("painted_plaster_wall", new Color(0.87f, 0.83f, 0.73f), 3f, 1f, 0.5f) { Shaded = true, Age = 0.85f, AgeTint = new Color(0.86f, 0.82f, 0.72f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f, AgeBroad = 1.5f },
             ["mud"] = new Surface("rough_plaster_broken", new Color(0.78f, 0.62f, 0.46f), 3f, 1f, 0.8f),
             // (weathered timber, grey-brown: over the lifted planks scan about sRGB 120, 101, 83; at 0.42, 0.33, 0.25 fences and cart shafts drew near black from 60 m)
             ["timber"] = new Surface("weathered_planks", new Color(0.72f, 0.71f, 0.65f), 2f, 1f, 1f) { Age = 0.6f, AgeTint = new Color(1.2f, 1.18f, 1.14f, 1f) },
@@ -632,7 +637,7 @@ namespace Hacs.Viewer.Showcase.Places
                 m.SetFloat("_Age", s.Age * AgeGain);
                 if (s.AgeTint.a > 0f) m.SetColor("_AgeTint", s.AgeTint);
                 if (s.MossTint.a > 0f) m.SetColor("_MossTint", s.MossTint);
-                if (s.DampGain > 0f) m.SetVector("_AgeDamp", new Vector4(s.DampFrom, s.DampGain, 0f, 0f));
+                if (s.DampGain > 0f || s.AgeBroad > 0f) m.SetVector("_AgeDamp", new Vector4(s.DampGain > 0f ? s.DampFrom : 0.05f, s.DampGain > 0f ? s.DampGain : 3.2f, s.AgeBroad * AgeBroadGain, 0f));
             }
             m.enableInstancing = true;
             _materials[surface] = m;
@@ -645,6 +650,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>(live7) Every weathered surface's age times this (a knob: 0 the clean kit of round 6).</summary>
         public static float AgeGain = 1f;
+        /// <summary>(live8) The broad weathering times this (a live knob).</summary>
+        public static float AgeBroadGain = 1f;
 
         /// <summary>
         /// A surface's tint with its scan's darkness taken out: a scan whose mean lightness is under <see cref="ScanFloor"/> has the tint raised by the shortfall (its hue

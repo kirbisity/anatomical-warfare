@@ -24,7 +24,7 @@ Shader "Hacs/Showcase/Forest"
         _Wrap ("The sun wrapped round (0: Lambert; 1: the page's crown light, n.l x 0.7 + 0.3)", Float) = 0
         _Age ("Weathered (0..1): patchy grime, rain streaks and a ragged damp line over the vertex shade (the kit's old walls, timber and thatch)", Float) = 0
         _AgeTint ("The grime's colour (times the albedo where it lies)", Color) = (0.72, 0.68, 0.56, 1)
-        _AgeDamp ("The damp: x the vertex shade's darkening it starts at, y how fast it comes on", Vector) = (0.05, 3.2, 0, 0)
+        _AgeDamp ("The damp: x the vertex shade's darkening it starts at, y how fast it comes on; z the broad weathering (patches and runs that read from afar)", Vector) = (0.05, 3.2, 0, 0)
         _MossTint ("The damp's and moss's colour (times the albedo low down, where the vertex shade is dark)", Color) = (0.55, 0.6, 0.42, 1)
     }
     SubShader
@@ -97,6 +97,15 @@ Shader "Hacs/Showcase/Forest"
             float streak = AgeNoise(float3(p.x * 3.1 + p.z * 3.1, p.y * 0.22, p.z * 0.7 - p.x * 0.7));
             float grime = saturate((patch - 0.38) * 2.2) * 0.75 + saturate((streak - 0.55) * 3.0) * 0.45;
             albedo = lerp(albedo, albedo * _AgeTint.rgb, saturate(grime * _Age));
+            // (live8) the broad weathering (_AgeDamp.z, a limewash's): the grime above is a metre's and reads at the door; from 30 to 80 m it averages out and
+            // the wall read clean. Discoloured patches a few metres across and long grey rain runs, a hand to half a metre wide, from the eaves down
+            if (_AgeDamp.z > 0.0)
+            {
+                float broad = AgeNoise(p * 0.33 + 5.3) * 0.6 + AgeNoise(p * 0.12 + 2.1) * 0.4;
+                float runs = AgeNoise(float3(p.x * 1.4 + p.z * 1.4, p.y * 0.12, p.z * 0.45 - p.x * 0.45));
+                float dirt = saturate((broad - 0.36) * 1.9) * 0.7 + saturate((runs - 0.48) * 2.6) * 0.6;
+                albedo = lerp(albedo, albedo * _AgeTint.rgb * half3(0.8, 0.82, 0.8), saturate(dirt * _AgeDamp.z));
+            }
             // the damp: the vertex shade's gradient pushed by the noise into a ragged tide line, below it the moss's colour and the shade
             float wet = saturate((1.0 - shade - _AgeDamp.x) * _AgeDamp.y + (patch - 0.5) * 0.9 * _Age);
             albedo = lerp(albedo, albedo * _MossTint.rgb, saturate(wet * _Age));
