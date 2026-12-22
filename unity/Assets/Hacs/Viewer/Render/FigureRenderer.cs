@@ -109,9 +109,9 @@ namespace Hacs.Viewer
                 // battle's man, G1's ball in the helm's colour stands for it, else he stands headless under G1's crown floating over his collar)
                 else if (_heads.Closed(i) && !_helmDrawn) Ball(headP, head, info.Helm.a > 0 ? info.Helm : armoured ? info.Armour : skin);
                 if (info.Helm.a > 0 && !_helmDrawn) _balls.Add(Matrix4x4.TRS(headP + Vector3.up * (head * 0.38f), Quaternion.identity, new Vector3(head * 1.14f, head * 0.78f, head * 1.14f)), info.Helm);
-                // (the corner's bobble only over a crowd man, drawn on his template as BodyRenderer's crowd rule says: the page draws none over a man in full,
-                // and G1's own crowd, more than 6, would put one over each of 7 or 8 men drawn in full)
-                if (crowd && crowdMan && !_helmDrawn) Ball(headP + Vector3.up * (head * 1.9f), head * 0.5f, corner);
+                // (no corner bobble over a lofted man, crowd or not: the page's crowd men are baked bodies with none over them, the bobble is only G1's stick
+                // figure's. live8: kept over the crowd's lofted men it stood as a glossy red ball floating over the heads of the red side's hatless men in
+                // every close view)
                 if (!(HandsFeet != null && HandsFeet.DrawsHands(i))) { Ball(lHa, hand, skin); Ball(rHa, hand, skin); }
                 if (!(HandsFeet != null && HandsFeet.DrawsFeet(i))) Feet(lHip, rHip, lFo, rFo, foot, boot);
                 return;
