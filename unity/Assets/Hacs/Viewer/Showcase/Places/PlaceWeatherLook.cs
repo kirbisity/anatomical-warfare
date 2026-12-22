@@ -187,7 +187,8 @@ namespace Hacs.Viewer.Showcase.Places
             // yellow, blue channel 22 of 255))
             // (next20: the warmth on the ground now, not the frame: the plain's own grass olive under the steppe's dun (net red 0.95, blue 1.03), its far land
             // in a blue-grey haze as the page's (net red 0.9, blue 1.08); a sward, no tussocks)
-            ["plain"] = new Tune { Saturation = -25f, GroundRed = 0.76f, GroundBlue = 1.06f, HazeRed = 0.9f, HazeBlue = 1.08f, Haze = 1.56f, Dry = 0f },
+            // (live1: its far hills still sand-tan under the dust's warm air (the page's are olive and blue-grey): the haze bluer (net red 0.72, blue 1.28), the grass a little greener)
+            ["plain"] = new Tune { Saturation = -25f, GroundRed = 0.7f, GroundBlue = 1.06f, HazeRed = 0.72f, HazeBlue = 1.28f, Haze = 1.56f, Dry = 0f },
             // (Carrhae's high noon sun metered a stop under the page's pale Harran plain: luma 71 against 170)
             // (live1: under the steppe's brighter dome a quarter stop back: ground luma 130 against the reference's 136)
             ["carrhae"] = new Tune { Exposure = 0.75f, Saturation = -10f },
