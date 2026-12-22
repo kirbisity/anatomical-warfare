@@ -225,6 +225,8 @@ namespace Hacs.Viewer.Showcase.Places
                     // the rubble plinth (a little proud of the wall, down into the ground) and the limewashed walls on it
                     Kit.Box("rubble", foot + down, new Vector3(2f * hw + 0.12f, 1f + plinth, 2f * hd + 0.12f), yaw);
                     Kit.Box(limewash, foot + Vector3.up * plinth, new Vector3(2f * hw, top - plinth, 2f * hd), yaw);
+                    // (live3: the splash and damp at the wall's foot, a grimy band over the plinth, and the drip line under the eaves' edge)
+                    Kit.Box("grime", foot + Vector3.up * (plinth - 0.02f), new Vector3(2f * hw + 0.02f, 0.38f, 2f * hd + 0.02f), yaw);
                     if (framed)
                         for (int cx = -1; cx <= 1; cx += 2)
                             for (int cz = -1; cz <= 1; cz += 2)
@@ -350,6 +352,7 @@ namespace Hacs.Viewer.Showcase.Places
                     Pick(3);
                     const string limewash = "plaster";
                     Kit.Box(limewash, foot + down, new Vector3(width, wall * 0.5f + 1f, depth), yaw);
+                    Kit.Box("grime", foot + down, new Vector3(width + 0.02f, 1.4f, depth + 0.02f), yaw);
                     // the jettied upper storey
                     float jetty = storeys > 1 ? 0.45f : 0f;
                     Kit.Box(limewash, foot + Vector3.up * (wall * 0.5f) + front * (jetty / 2), new Vector3(width, wall * 0.5f, depth + jetty), yaw);

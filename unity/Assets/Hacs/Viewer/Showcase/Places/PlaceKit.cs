@@ -93,6 +93,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["lingnan-brick"] = new Surface("sandstone_blocks_05", new Color(0.52f, 0.54f, 0.56f), 1.4f, 1f, 1.1f),
             ["lingnan-coping"] = new Surface("Rock030", new Color(0.26f, 0.27f, 0.28f), 1.6f, 0.85f, 1.2f),
             // (live3: the plinth's rubble green-grey with damp and moss at the foot of the walls)
+            // (live3: the walls' foot, splashed and green with damp)
+            ["grime"] = new Surface("rough_plaster_broken", new Color(0.52f, 0.53f, 0.42f), 2f, 1f, 0.8f),
             ["rubble"] = new Surface("Rock030", new Color(0.74f, 0.77f, 0.62f), 3f, 1f, 1.2f),
             ["linen"] = new Surface("rough_linen", new Color(0.92f, 0.88f, 0.8f), 1.5f, 1f, 0.6f, true),
             ["redcloth"] = new Surface("rough_linen", new Color(0.7f, 0.18f, 0.14f), 1.5f, 1f, 0.6f, true),
@@ -435,7 +437,8 @@ namespace Hacs.Viewer.Showcase.Places
                     renderer.shadowCastingMode = water || !piece.Cast ? ShadowCastingMode.Off : s.TwoSided ? ShadowCastingMode.TwoSided : ShadowCastingMode.On;
                     renderer.receiveShadows = true;
                     renderer.lightProbeUsage = LightProbeUsage.Off;
-                    renderer.reflectionProbeUsage = water ? ReflectionProbeUsage.BlendProbesAndSkybox : ReflectionProbeUsage.Off;
+                    // (live3: every surface takes the sky's reflection, the glass's faint sky and the walls' share of the scene's colour; the matte ones by their roughness)
+                    renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbesAndSkybox;
                     piece.Renderers.Add(renderer);
                     Renderers++;
                     if (first) { piece.Bounds = renderer.bounds; first = false; } else piece.Bounds.Encapsulate(renderer.bounds);

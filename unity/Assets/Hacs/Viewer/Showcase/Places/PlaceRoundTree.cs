@@ -22,11 +22,13 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The cards' size times the kind's (ENV_TREES card: a share of the height).</summary>
         public static float CardSize = 1.1f;
         /// <summary>Each mass's core: its radius's share of the mass's, and the core's shade beside the cards' (darker: the crown's inside seen between the leaves).</summary>
-        public static float CoreRadius = 0.7f, CoreShade = 0.55f;
+        public static float CoreRadius = 0.7f, CoreShade = 0.72f;
         /// <summary>The variants built of each kind.</summary>
         public static int Variants = 3;
         /// <summary>The wrap of the sun round the crown (Forest's _Wrap: the page's facing = n.l x 0.7 + 0.3).</summary>
         public static float Wrap = 1f;
+        /// <summary>(live3) The bark's tint's gain over the kind's bark colour, and the leaves' light let through times the look's (the crowns' lit edges toward a low sun).</summary>
+        public static float BarkGain = 4f, Through = 2f;
 
         private static Texture2D _atlas;
 
@@ -36,7 +38,8 @@ namespace Hacs.Viewer.Showcase.Places
             var bark_ = new Material(shader) { name = "round_trunk", hideFlags = HideFlags.DontSave, enableInstancing = true };
             if (ShowcaseForest.Load?.Invoke(ShowcaseForest.Root + "island_tree_01/island_tree_01_trunk_diff_1k.jpg", typeof(Texture)) is Texture t) bark_.SetTexture("_BaseMap", t);
             if (ShowcaseForest.Load?.Invoke(ShowcaseForest.Root + "island_tree_01/island_tree_01_trunk_nor_gl_1k.png", typeof(Texture)) is Texture n) bark_.SetTexture("_NormalMap", n);
-            Color barkTint = bark * 2.2f;
+            // (live3: the bark's tint times BarkGain over the dark trunk scan: at 2.2 the trunks drew black against the light)
+            Color barkTint = new Color(Mathf.Min(2.5f, bark.r * BarkGain), Mathf.Min(2.5f, bark.g * BarkGain), Mathf.Min(2.5f, bark.b * BarkGain), 1f);
             bark_.SetColor("_Tint", barkTint); bark_.SetColor("_Tint2", barkTint * 0.85f);
             bark_.SetFloat("_Rough", look.BarkRough);
             bark_.SetFloat("_Cull", 0f);
@@ -49,7 +52,8 @@ namespace Hacs.Viewer.Showcase.Places
                 m.SetFloat("_Foliage", 0f);
                 m.SetFloat("_VertexShade", 1f);
                 m.SetFloat("_Wrap", Wrap);
-                m.SetColor("_Translucency", look.NeedleThrough);
+                Color through = look.NeedleThrough;
+                m.SetColor("_Translucency", new Color(through.r * Through, through.g * Through, through.b * Through, through.a));
                 m.SetVector("_Wind", new Vector4(look.CrownSway, m == cards ? look.CrownShake : 0f, 14f, 0));
                 m.SetFloat("_Rough", 1f);
                 m.SetFloat("_Cull", 0f);

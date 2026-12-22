@@ -410,7 +410,7 @@ namespace Hacs.Viewer.Showcase.Places
                 Action<Material> dress = thing >= PlaceScatter.Kind.Rock ? m => PlacePlants.Stone(m, rock)
                     : thing == PlaceScatter.Kind.Shrub ? m => PlacePlants.Leafy(m, look, leaf, leaf2)
                     : (Action<Material>)(m => PlacePlants.Tree(m, look, leaf, leaf2, bark));
-                PlacePlants.Model[] made = specs.StartsWith("round") ? PlaceRoundTree.Models(kind, specs.EndsWith("@far"), shader, look, leaf, leaf2, bark, _owned)
+                PlacePlants.Model[] made = specs.StartsWith("round") ? PlaceRoundTree.Models(specs.StartsWith("round-bush") ? Bush(kind) : kind, specs.EndsWith("@far"), shader, look, leaf, leaf2, bark, _owned)
                     : PlacePlants.ModelsOf(shader, specs, dress, _owned);
                 if (snow > 0f && thing < PlaceScatter.Kind.Rock)
                     foreach (PlacePlants.Model m in made) foreach (Material material in m.Materials) if (material != null) material.SetFloat(SnowId, snow);
@@ -490,6 +490,17 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>(next18) The broad-leaved trees as the page's round crowns (PlaceRoundTree), not Poly Haven's island tree.</summary>
         public static bool RoundCrowns = true;
+        /// <summary>(live3) Bushes stood as low round crowns (<see cref="Bush"/>), not the shrub scan; their crown's width, height and the trunk's share.</summary>
+        public static bool RoundBushes = true;
+        public static float BushWide = 0.75f, BushTall = 0.8f, BushTrunk = 0.004f;
+
+        /// <summary>A bush of the broad-leaved <paramref name="kind"/>'s leaves: the crown brought down to the ground, a stub of a stem.</summary>
+        private static TreeKind Bush(TreeKind kind) => new TreeKind
+        {
+            Name = kind.Name + " bush", HeightLo = 1.2, HeightHi = 2.4, CrownWide = BushWide, CrownTall = BushTall, CrownAt = BushTall * 0.55, Fork = 0.2,
+            Card = kind.Card * 1.6, Trunk = BushTrunk, Boughs = false, Tuft = kind.Tuft, Limbs = Math.Max(3, kind.Limbs), Cards = kind.Cards, Bark = kind.Bark,
+            Picture = kind.Picture, Leaf = kind.Leaf, Vary = kind.Vary,
+        };
 
         /// <summary>(next17) The snow on the landscape's trees: <see cref="SnowOnTrees"/> where the place's family is the snow's, else as much as its weather lays (PlaceData.Snow).</summary>
         public static float SnowOn(PlaceLandscape.Plan plan)
@@ -545,7 +556,8 @@ namespace Hacs.Viewer.Showcase.Places
                     if (RoundCrowns) return far <= FarTo ? "round" : "round@far";
                     return whole ? "island_tree_01" : "island_tree_01@_far" + (far <= FarTo ? "" : far <= MidTo ? "~4" : far <= LightTo ? "~12" : "~16");
                 case PlaceScatter.Kind.Young: return "pine_sapling_medium@_far" + young + "|fir_sapling_medium@_far" + young;
-                case PlaceScatter.Kind.Shrub: return far <= SmallTo ? "shrub_02" : null;
+                // (live3: a bush as a low round crown on the ground, the trees' own builder: Poly Haven's shrub stood as a few thin bright shoots)
+                case PlaceScatter.Kind.Shrub: return far > SmallTo ? null : RoundBushes ? (far <= FarTo ? "round-bush" : "round-bush@far") : "shrub_02";
                 case PlaceScatter.Kind.Dead: return far <= FarTo ? "dead_tree_trunk" : null;
                 case PlaceScatter.Kind.Rock: return far <= SmallTo ? "rock_moss_set_01" : null;
                 default: return far <= LightTo ? "rock_moss_set_01" : null;

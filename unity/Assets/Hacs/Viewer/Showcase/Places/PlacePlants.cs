@@ -206,6 +206,22 @@ namespace Hacs.Viewer.Showcase.Places
                         float scale = Mathf.Clamp((float)s.Height / Mathf.Max(0.1f, model.Height), 0.7f, 1.7f);
                         Put(name, () => set, pick, at - Vector3.up * 0.04f * scale, (float)s.Turn, new Vector3(scale * (tall ? look.Girth : 1f), scale, scale * (tall ? look.Girth : 1f)), far < (tall ? look.ShadowTrees : look.ShadowYoung));
                         Trees++;
+                        // (live3: the trunk's skirt: shrubs and ferns at its foot, so it does not stand straight out of the lawn)
+                        if (tall && far < SkirtReach)
+                            for (int k = 0; k < SkirtPlants; k++)
+                            {
+                                double u = Math.Abs(Math.Sin(pick * 12.9898 + k * 78.233)) % 1.0, v = Math.Abs(Math.Sin(pick * 4.1414 + k * 31.7)) % 1.0;
+                                double a = u * 2 * Math.PI, d = 1.0 + 2.6 * v;
+                                double sx = s.X + Math.Cos(a) * d, sz = s.Z + Math.Sin(a) * d;
+                                var sat = new Vector3((float)sx, Ground(sx, sz), -(float)sz);
+                                bool fern = k % 3 == 2;
+                                string sids = fern ? "fern_02" : "shrub_02";
+                                string sname = sids + "/skirt/" + tag;
+                                Color sl = leaf, sl2 = leaf2;
+                                Put(sname, () => Models(shader, sids, m => Leafy(m, look, sl, sl2)), pick + k, sat, (float)(v * 360.0),
+                                    Vector3.one * (float)((fern ? 0.7 : 0.55) + 0.6 * u), far < look.ShadowYoung);
+                                Plants++;
+                            }
                         break;
                     }
                     case Form.Shrub:
@@ -320,7 +336,11 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>(live3) The landscape's trees: the crowns' sun wrapped round (Forest _Wrap: a lit side, not a dark blob), their light let through times
         /// <see cref="CrownThrough"/>, the bark's colour times <see cref="BarkLift"/> (grey-brown, not black).</summary>
-        public static float CrownWrap = 0.45f, CrownThrough = 1.6f, BarkLift = 1.7f;
+        public static float CrownWrap = 0.6f, CrownThrough = 1.6f, BarkLift = 2.2f;
+
+        /// <summary>(live3) The planted trees' skirts: within this many metres of the middle each tall tree has this many shrubs and ferns at its foot.</summary>
+        public static float SkirtReach = 220f;
+        public static int SkirtPlants = 4;
 
         internal static void Tree(Material m, ForestLook look, Color leaf, Color leaf2, Color bark)
         {
