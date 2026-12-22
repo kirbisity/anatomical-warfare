@@ -228,6 +228,8 @@ namespace Hacs.Viewer.Showcase.Places
                 r.BroadSource = broad;
                 TreeKind k = PlantTables.Kinds[broad];
                 r.BroadHeights = new[] { k.HeightLo, k.HeightHi };
+                // (final: the meadow's oaks from saplings to old trees: of one family's height they stood along the brow as a row of equal crowns)
+                if (key == "meadow") r.BroadHeights = new[] { k.HeightLo * 0.5, k.HeightHi * 1.2 };
             }
             // (the shrubs: the web's own shrub where it plants one, else its camelthorn)
             bool Has(string kind) => Array.Exists(place.Trees, t => PlantTables.KindNames[t.Kind] == kind);

@@ -60,9 +60,11 @@ namespace Hacs.Viewer.Showcase.Places
             // 0.8 m only; over the whole wall the cottages drew dark from the wide views), rain streaks under the eaves (Age))
             // (live8: the metre's grime averaged out from 30 to 80 m and the walls read clean and light there: the broad weathering (AgeBroad), grey-ochre patches
             // metres across and long rain runs from the eaves; at 1.5 the walls read old from the far side of the green, the door's view still a limewash)
-            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.69f, 0.64f, 0.52f), 3f, 1f, 0.6f) { Shaded = true, Age = 1f, AgeTint = new Color(0.8f, 0.75f, 0.63f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f, AgeBroad = 1.5f },
+            // (final: paler. Under the storm's low fill the shaded walls and the thatch ran together as one dark brown box from the green; an old limewash is still the
+            // palest thing in a village, its grime in the patches. Thatch lighter too, a weathered straw against the wall's shade)
+            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.82f, 0.77f, 0.65f), 3f, 1f, 0.6f) { Shaded = true, Age = 0.85f, AgeTint = new Color(0.8f, 0.75f, 0.63f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f, AgeBroad = 1.5f },
             ["ochre"] = new Surface("painted_plaster_wall", new Color(0.94f, 0.8f, 0.56f), 3f, 1f, 0.6f) { Shaded = true, Age = 0.8f, AgeTint = new Color(0.86f, 0.82f, 0.72f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f, AgeBroad = 1.5f },
-            ["whitewash"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.76f, 0.67f), 3f, 1f, 0.5f) { Shaded = true, Age = 0.85f, AgeTint = new Color(0.86f, 0.82f, 0.72f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f, AgeBroad = 1.5f },
+            ["whitewash"] = new Surface("painted_plaster_wall", new Color(0.92f, 0.88f, 0.79f), 3f, 1f, 0.5f) { Shaded = true, Age = 0.75f, AgeTint = new Color(0.86f, 0.82f, 0.72f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f, AgeBroad = 1.5f },
             ["mud"] = new Surface("rough_plaster_broken", new Color(0.78f, 0.62f, 0.46f), 3f, 1f, 0.8f),
             // (weathered timber, grey-brown: over the lifted planks scan about sRGB 120, 101, 83; at 0.42, 0.33, 0.25 fences and cart shafts drew near black from 60 m)
             ["timber"] = new Surface("weathered_planks", new Color(0.72f, 0.71f, 0.65f), 2f, 1f, 1f) { Age = 0.6f, AgeTint = new Color(1.2f, 1.18f, 1.14f, 1f) },
@@ -75,7 +77,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (live4: Poly Haven's thatch_roof_angled scan (CC0), its reeds running down the slope, where the grass scan read as a flat grey noise; aged grey-brown
             // straw, shaded in its vertex colour (Thatch: mossy dark eaves, a dark ridge, streaks run down under the eaves))
             // (live7: the straw weathered grey in patches, moss green-dark along the eaves and the bullnose where the vertex shade is low)
-            ["thatch"] = new Surface("thatch_roof_angled", new Color(1.25f, 1.1f, 0.85f), 1.3f, 1f, 1.3f) { Shaded = true, Age = 0.6f, AgeTint = new Color(0.88f, 0.85f, 0.78f, 1f), MossTint = new Color(0.78f, 0.84f, 0.62f, 1f), DampFrom = 0.32f, DampGain = 1.6f },
+            ["thatch"] = new Surface("thatch_roof_angled", new Color(1.5f, 1.34f, 1.02f), 1.3f, 1f, 1.3f) { Shaded = true, Age = 0.6f, AgeTint = new Color(0.88f, 0.85f, 0.78f, 1f), MossTint = new Color(0.78f, 0.84f, 0.62f, 1f), DampFrom = 0.32f, DampGain = 1.6f },
             ["tiles"] = new Surface("Rock030", new Color(0.58f, 0.58f, 0.6f), 2f, 0.9f, 1.2f),
             ["redtiles"] = new Surface("Rock030", new Color(0.95f, 0.5f, 0.36f), 2f, 0.9f, 1.2f),
             ["stone"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.8f, 0.76f), 4f, 1f, 1f) { Age = 0.5f, AgeTint = new Color(0.66f, 0.66f, 0.6f, 1f) },

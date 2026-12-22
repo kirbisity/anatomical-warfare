@@ -20,7 +20,7 @@ namespace Hacs.Viewer.Showcase
         {
             if (sun == null) return;
             bool on = lit > 0f && lit < 1f && size > 0f;
-            _cloudSize = 0f;
+            _cloudSize = 0f; Opened = false;
             Shader.SetGlobalFloat("_HacsGobo", on ? 1f : 0f);
             if (!on) { sun.cookie = null; return; }
             string made = lit + "|" + shade + "|" + soft + "|" + seed + "|" + hero / size;
@@ -44,7 +44,17 @@ namespace Hacs.Viewer.Showcase
         /// <summary>(live5) The cloud shadows' grain: 0 the four octaves as they were (many small patches), 1 the broad ones (fewer, larger sunlit pools).</summary>
         public static float Broad;
 
-        public void ApplyClouds(Light sun, float size, float lit, float shade, float soft, float drift, int seed, float broad = -1f)
+        /// <summary>
+        /// (final) The fight opens at a pool's near edge: with <paramref name="open"/> m over 0 the cloud tile is laid so that the sun falls on the floor's middle and
+        /// the land ahead of it (ahead: <paramref name="openTurn"/> degrees from Unity +z toward +x) and cloud shade lies on the land behind, by the best such place in
+        /// the tile; <see cref="Opened"/> then says to drift it by the fight's clock (ShowcaseDirector), so every fight opens the same and the pool moves on with it.
+        /// </summary>
+        public bool Opened { get; private set; }
+        private float[] _open;
+        private Vector2 _openAt;
+        private string _openMade;
+
+        public void ApplyClouds(Light sun, float size, float lit, float shade, float soft, float drift, int seed, float broad = -1f, float open = 0f, float openTurn = 0f)
         {
             if (sun == null) return;
             if (!(size > 0f && lit > 0f && lit < 1f)) { Apply(sun, 0f, 0f, 1f, 0f, 0, Vector2.zero); return; }
@@ -57,6 +67,42 @@ namespace Hacs.Viewer.Showcase
             data.lightCookieSize = new Vector2(size, size);
             Vector3 middle = sun.transform.InverseTransformPoint(new Vector3(0f, 1f, 0f));
             _cloudMiddle = new Vector2(middle.x, middle.y);
+            Opened = open > 0f && _open != null;
+            if (Opened)
+            {
+                // (URP: a tile's uv is (light-space xy - offset) / size / 2 + 1/2, so a tile is 2 size across)
+                Vector3 ahead = Quaternion.Euler(0f, openTurn, 0f) * Vector3.forward, side = Vector3.Cross(Vector3.up, ahead);
+                Vector3 rays = sun.transform.forward;
+                // (a step over level ground, as the cookie sees it: carried up the sun's rays into the light's plane)
+                Vector2 Step(float a, float s)
+                {
+                    Vector3 w = ahead * a * open + side * s * open;
+                    Vector3 l = sun.transform.InverseTransformVector(w);
+                    return new Vector2(l.x, l.y) / (2f * size);
+                }
+                string want = made + "|" + open + "|" + openTurn + "|" + size + "|" + drift + "|" + sun.transform.rotation;
+                if (want != _openMade)
+                {
+                    _openMade = want;
+                    var sunlit = new[] { Step(-0.4f, 0f), Step(-0.3f, 0.5f), Step(-0.3f, -0.5f), Step(0f, 0f), Step(0.5f, 0f), Step(1f, 0f), Step(1f, 0.8f), Step(1f, -0.8f), Step(2f, 0f), Step(2f, 1.2f), Step(2f, -1.2f), Step(3f, 0f) };
+                    var shaded = new[] { Step(-1.1f, 0f), Step(-1.3f, 0.8f), Step(-1.3f, -0.8f), Step(-2f, 0f), Step(-2f, 1.5f), Step(-2f, -1.5f), Step(-3f, 0f) };
+                    float best = float.NegativeInfinity;
+                    const int grid = 96;
+                    for (int j = 0; j < grid; j++)
+                        for (int i = 0; i < grid; i++)
+                        {
+                            var h = new Vector2((i + 0.5f) / grid, (j + 0.5f) / grid);
+                            float score = 0f, least = 1f;
+                            foreach (Vector2 s in sunlit) { float o = OpenAt(h + s); score += o / sunlit.Length; least = Mathf.Min(least, o); }
+                            foreach (Vector2 s in shaded) score -= OpenAt(h + s) / shaded.Length;
+                            // (and the sun stays on the floor while the clouds move on: the tile that comes over it in the fight's first 40 s is open too)
+                            for (int k = 1; k <= 4; k++) least = Mathf.Min(least, OpenAt(h - DriftWay * (drift * 10f * k / (2f * size))));
+                            score += 2f * least;
+                            if (score > best) { best = score; _openAt = h; }
+                        }
+                }
+                _cloudMiddle -= (2f * _openAt - Vector2.one) * size;
+            }
             _cloudSize = size;
             _cloudDrift = drift;
             Drift(sun, Time.time);
@@ -107,14 +153,25 @@ namespace Hacs.Viewer.Showcase
             System.Array.Sort(sorted);
             float edge = sorted[Mathf.Clamp(Mathf.RoundToInt((1f - lit) * (sorted.Length - 1)), 0, sorted.Length - 1)];
             var pixels = new Color32[n * n];
+            _open = new float[n * n];
+            _openMade = null;
             for (int i = 0; i < pixels.Length; i++)
             {
                 float open = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(edge - soft, edge + soft, values[i]));
+                _open[i] = open;
                 byte b = (byte)Mathf.RoundToInt(Mathf.Clamp01(Mathf.Lerp(shade, 1f, open)) * 255f);
                 pixels[i] = new Color32(b, b, b, b);
             }
             _texture.SetPixels32(pixels);
             _texture.Apply(true);
+        }
+
+        // how open the cloud tile is at a uv (0 under cloud, 1 in a gap), the tile repeating
+        private float OpenAt(Vector2 uv)
+        {
+            const int n = 512;
+            int x = (int)(Mathf.Repeat(uv.x, 1f) * n) % n, y = (int)(Mathf.Repeat(uv.y, 1f) * n) % n;
+            return _open[y * n + x];
         }
 
         private static float Hash(int x, int y, int seed)
