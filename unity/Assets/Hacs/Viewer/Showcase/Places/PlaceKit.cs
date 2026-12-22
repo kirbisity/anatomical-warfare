@@ -41,9 +41,10 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The kit's surfaces by name. Tints are linear multipliers over the scan's own colours.</summary>
         public static readonly Dictionary<string, Surface> Surfaces = new Dictionary<string, Surface>
         {
-            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.95f, 0.92f, 0.86f), 3f, 1f, 0.6f),
+            // (live3: aged limewash, off-white going ochre-grey, not a clean white; the whitewash a little brighter)
+            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.86f, 0.83f, 0.74f), 3f, 1f, 0.6f),
             ["ochre"] = new Surface("painted_plaster_wall", new Color(1.0f, 0.86f, 0.6f), 3f, 1f, 0.6f),
-            ["whitewash"] = new Surface("painted_plaster_wall", new Color(1.05f, 1.05f, 1.02f), 3f, 1f, 0.5f),
+            ["whitewash"] = new Surface("painted_plaster_wall", new Color(0.93f, 0.91f, 0.84f), 3f, 1f, 0.5f),
             ["mud"] = new Surface("rough_plaster_broken", new Color(0.78f, 0.62f, 0.46f), 3f, 1f, 0.8f),
             // (weathered timber, grey-brown: over the lifted planks scan about sRGB 120, 101, 83; at 0.42, 0.33, 0.25 fences and cart shafts drew near black from 60 m)
             ["timber"] = new Surface("weathered_planks", new Color(0.78f, 0.78f, 0.72f), 2f, 1f, 1f),
@@ -52,7 +53,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["planks"] = new Surface("brown_planks_03", new Color(0.85f, 0.8f, 0.72f), 2.5f, 1f, 1f),
             ["greyplanks"] = new Surface("weathered_planks", new Color(0.75f, 0.74f, 0.72f), 2.5f, 1f, 1f),
             // (round 2: the green scan under the old tint drew the thatch a lime yellow beside the page's golden-brown long straw: less green, more red)
-            ["thatch"] = new Surface("Grass004", new Color(1.15f, 0.66f, 0.4f), 1.6f, 1f, 1.4f),
+            // (live3: weathered long straw, grey-brown going to straw (about sRGB 124, 110, 86 over the scan's mean 96, 109, 48, lifted to the scan floor; the tint is sRGB, made linear by SetColor): at 1.15, 0.66, 0.4 it read as rust or tile)
+            ["thatch"] = new Surface("Grass004", new Color(0.98f, 0.77f, 1.28f), 1.6f, 1f, 1.4f),
             ["tiles"] = new Surface("Rock030", new Color(0.58f, 0.58f, 0.6f), 2f, 0.9f, 1.2f),
             ["redtiles"] = new Surface("Rock030", new Color(0.95f, 0.5f, 0.36f), 2f, 0.9f, 1.2f),
             ["stone"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.8f, 0.76f), 4f, 1f, 1f),
@@ -78,7 +80,8 @@ namespace Hacs.Viewer.Showcase.Places
             // scan is a pinkish white (171/163/160) and the sky fills it blue, so the tints lean green-yellow to bring it to a plain grey)
             ["jn-plaster"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.82f, 0.78f), 3f, 1f, 0.9f),
             ["jn-plaster-old"] = new Surface("painted_plaster_wall", new Color(0.66f, 0.68f, 0.64f), 2.2f, 1f, 1.1f),
-            ["darkwood"] = new Surface("weathered_planks", new Color(0.42f, 0.35f, 0.3f), 1.6f, 0.9f, 0.9f),
+            // (live3: weathered oak, silvered grey-brown: at 0.42, 0.35, 0.3 the cottages' framing read black)
+            ["darkwood"] = new Surface("weathered_planks", new Color(0.64f, 0.58f, 0.52f), 1.6f, 0.9f, 0.9f),
             // (the tiles a mid grey: at 0.44 the roofs read near black and navy under the sky's fill, where the photographs' are a weathered dark grey)
             ["jn-tiles"] = new Surface("Rock030", new Color(0.54f, 0.54f, 0.54f), 1.6f, 0.85f, 1.3f),
             ["jn-stone"] = new Surface("large_sandstone_blocks_01", new Color(0.5f, 0.53f, 0.57f), 2.5f, 0.9f, 1f),
@@ -89,13 +92,14 @@ namespace Hacs.Viewer.Showcase.Places
             // lingnanHouse: walls of brick, the roof 0x34363a, the coping 0x2e3034); the hill forts' grey brick walls)
             ["lingnan-brick"] = new Surface("sandstone_blocks_05", new Color(0.52f, 0.54f, 0.56f), 1.4f, 1f, 1.1f),
             ["lingnan-coping"] = new Surface("Rock030", new Color(0.26f, 0.27f, 0.28f), 1.6f, 0.85f, 1.2f),
-            ["rubble"] = new Surface("Rock030", new Color(0.9f, 0.86f, 0.78f), 3f, 1f, 1.2f),
+            // (live3: the plinth's rubble green-grey with damp and moss at the foot of the walls)
+            ["rubble"] = new Surface("Rock030", new Color(0.74f, 0.77f, 0.62f), 3f, 1f, 1.2f),
             ["linen"] = new Surface("rough_linen", new Color(0.92f, 0.88f, 0.8f), 1.5f, 1f, 0.6f, true),
             ["redcloth"] = new Surface("rough_linen", new Color(0.7f, 0.18f, 0.14f), 1.5f, 1f, 0.6f, true),
             ["bluecloth"] = new Surface("rough_linen", new Color(0.22f, 0.3f, 0.52f), 1.5f, 1f, 0.6f, true),
             ["hessian"] = new Surface("hessian_230", new Color(0.7f, 0.64f, 0.52f), 1f, 1f, 0.8f, true),
             ["felt"] = new Surface("hessian_230", new Color(0.86f, 0.8f, 0.68f), 1.5f, 1f, 0.8f),
-            ["hay"] = new Surface("Grass004", new Color(1.1f, 0.88f, 0.48f), 1.2f, 1f, 1.5f),
+            ["hay"] = new Surface("Grass004", new Color(1.02f, 0.82f, 1.15f), 1.2f, 1f, 1.5f),
             ["concrete"] = new Surface("Ground054", new Color(0.6f, 0.6f, 0.6f), 6f, 0.8f, 0.4f),
             ["steel"] = new Surface("weathered_planks", new Color(0.3f, 0.32f, 0.34f), 4f, 0.5f, 0.2f),
             ["container-red"] = new Surface("weathered_planks", new Color(0.62f, 0.16f, 0.1f), 1.2f, 0.7f, 0.5f),
@@ -112,7 +116,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["girder"] = new Surface("painted_plaster_wall", new Color(0.38f, 0.53f, 0.45f), 2f, 0.5f, 0.6f),
             ["tunnel"] = new Surface("Ground054", new Color(0.16f, 0.16f, 0.18f), 4f, 1f, 0.5f),
             ["seats"] = new Surface("brown_planks_03", new Color(0.25f, 0.24f, 0.3f), 1.5f, 0.8f, 0.6f),
-            ["dark"] = new Surface("Ground054", new Color(0.1f, 0.1f, 0.11f), 6f, 1f, 0.3f),
+            // (live3: the glass a little glossy, a faint sky in it)
+            ["dark"] = new Surface("Ground054", new Color(0.1f, 0.1f, 0.11f), 6f, 0.3f, 0.3f),
             ["edotiles"] = new Surface("Rock030", new Color(0.8f, 0.8f, 0.82f), 2f, 0.9f, 1.2f),
             ["shoji"] = new Surface(null, ShojiColour, 1f, 1f, 0f) { Glow = ShojiGlow },
             ["snowroof"] = new Surface("painted_plaster_wall", new Color(1.1f, 1.12f, 1.18f), 4f, 1f, 0.3f),

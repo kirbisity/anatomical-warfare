@@ -196,7 +196,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         [Test]
         public void CarvingOnlyLowersTheLandAndAPondsBanksHoldItsWater()
         {
-            PlaceLandscape.Plan plan = Make("meadow", PlaceFamilies.Field, 9, 7);
+            PlaceLandscape.Plan plan = Make("field", PlaceFamilies.Field, 9, 7);   // (live3: the meadow lays no pond of its own)
             Assert.That(plan.Ponds, Has.Count.EqualTo(1), "the field family's pond");
             PlaceRelief.Grid grid = PlaceRelief.NearFor(9, 7, EnvLie.Margin);
             int n = grid.Samples;

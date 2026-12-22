@@ -46,6 +46,9 @@ namespace Hacs.Viewer.Showcase.Places
             public double WoodFrom = 40, WoodFull = 90;
             /// <summary>The bands: out to each distance (m from the middle), the cell (m) one draw covers.</summary>
             public double[] BandTo = { 300, 800, 1800, 2600 }, BandCell = { 6, 10, 18, 24 };
+            /// <summary>(live3) Undergrowth: within <see cref="SkirtReach"/> m of the middle each trunk has a skirt of shrubs at its foot (<see cref="SkirtShrubs"/> on the
+            /// mean, 1.2 to 3.5 m out), and each building's pad <see cref="PadShrubs"/> about it, so no trunk or wall stands straight out of a lawn.</summary>
+            public double SkirtReach = 450, SkirtShrubs = 1.4, PadShrubs = 4;
         }
 
         private static double Unit(int a, int b, int seed, int salt)
@@ -67,6 +70,10 @@ namespace Hacs.Viewer.Showcase.Places
             for (int k = 0; k < weights.Length; k++) { if (at < weights[k]) return (Kind)k; at -= weights[k]; }
             return (Kind)(weights.Length - 1);
         }
+
+        /// <summary>(live3) The woods' noise at Unity (<paramref name="x"/>, <paramref name="z"/>): a wood stands where it passes 1 - the recipe's <see cref="PlaceLandscape.Recipe.Woods"/>.</summary>
+        public static double WoodAt(PlaceLandscape.Recipe r, int seed, double x, double z) =>
+            0.5 + 0.5 * PlaceRelief.Noise(x / r.WoodScale + 17.3, z / r.WoodScale - 4.1, seed + 31) * 1.2 + 0.15 * PlaceRelief.Noise(x / (r.WoodScale * 0.3), z / (r.WoodScale * 0.3), seed + 37);
 
         /// <summary>
         /// The trees and rocks of <paramref name="plan"/> on <paramref name="heightAt"/> (the land as laid, Unity x, z), under <paramref name="rules"/>. The nearest are kept
@@ -99,7 +106,7 @@ namespace Hacs.Viewer.Showcase.Places
                         double slope = PlaceLandscape.Slope(heightAt, x, z, 3);
                         if (wantTrees)
                         {
-                            double wood = 0.5 + 0.5 * PlaceRelief.Noise(x / r.WoodScale + 17.3, z / r.WoodScale - 4.1, seed + 31) * 1.2 + 0.15 * PlaceRelief.Noise(x / (r.WoodScale * 0.3), z / (r.WoodScale * 0.3), seed + 37);
+                            double wood = WoodAt(r, seed, x, z);
                             bool inWood = wood > 1 - r.Woods;
                             double off = plan.OutOfLock(x, z), open = Math.Min(1, Math.Max(0, (off - rules.WoodFrom) / (rules.WoodFull - rules.WoodFrom)));
                             double expected = (inWood ? r.WoodDensity * open : r.LoneDensity * (0.33 + 0.67 * open)) * area * Math.Min(1, Math.Max(0, (rules.TreeSlope - slope) / 0.3));
@@ -117,6 +124,20 @@ namespace Hacs.Viewer.Showcase.Places
                                 if (kind == Kind.Broad && r.BroadHeights != null)
                                     tree.Height = r.BroadHeights[0] + (r.BroadHeights[1] - r.BroadHeights[0]) * Unit(gx, gz, seed, band * 10 + 80 + k);
                                 trees.Add(tree);
+                                // (live3: the trunk's skirt of undergrowth)
+                                if (IsTrunk(kind) && rules.SkirtShrubs > 0 && tx * tx + tz * tz < rules.SkirtReach * rules.SkirtReach)
+                                {
+                                    double want = rules.SkirtShrubs * (0.4 + 1.2 * Unit(gx, gz, seed, band * 10 + 120 + k));
+                                    for (int s = 0; s < (int)Math.Round(want); s++)
+                                    {
+                                        double a = Unit(gx, gz, seed, 300 + k * 7 + s) * 2 * Math.PI, d = 1.2 + 2.3 * Unit(gx, gz, seed, 340 + k * 7 + s);
+                                        double sx = tx + Math.Cos(a) * d, sz = tz + Math.Sin(a) * d;
+                                        if (!Free(plan, sx, sz, rules)) continue;
+                                        Thing shrub = Make(Kind.Shrub, sx, sz, Unit(gx, gz, seed, 380 + k * 7 + s), Unit(gx, gz, seed, 420 + k * 7 + s));
+                                        shrub.Height *= 0.7 + 0.6 * Unit(gx, gz, seed, 460 + k * 7 + s);
+                                        trees.Add(shrub);
+                                    }
+                                }
                             }
                         }
                         if (wantRocks)
@@ -142,6 +163,22 @@ namespace Hacs.Viewer.Showcase.Places
                         }
                     }
                 inner = outer;
+            }
+            if (wantTrees && rules.PadShrubs > 0 && plan.Has(PlaceLandscape.Piece.Buildings))
+            {
+                // (live3: shrubs and bramble about the cottages, against their walls' ends and the garden's edge)
+                int i = 0;
+                foreach (PlaceLandscape.Pad pad in plan.Pads)
+                {
+                    i++;
+                    for (int s = 0; s < rules.PadShrubs; s++)
+                    {
+                        double a = Unit(i, s, seed, 501) * 2 * Math.PI, reach = Math.Max(pad.HalfW, pad.HalfD) + 1.5 + 3 * Unit(i, s, seed, 502);
+                        double sx = pad.X + Math.Cos(a) * reach, sz = pad.Z + Math.Sin(a) * reach;
+                        if (PlaceDress.Kept(sx, sz, plan.HalfX, plan.HalfZ, rules.From) || plan.Wet(sx, sz, 2.5) || plan.OnPad(sx, sz, 0.5)) continue;
+                        trees.Add(Make(Kind.Shrub, sx, sz, Unit(i, s, seed, 503), Unit(i, s, seed, 504)));
+                    }
+                }
             }
             if (wantRocks) Beds(plan, rocks, rules);
             Keep(trees, rules.MaxTrees);

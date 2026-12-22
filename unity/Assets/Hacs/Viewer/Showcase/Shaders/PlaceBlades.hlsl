@@ -30,6 +30,10 @@ float4 uGrass, uDry, uFlowerA, uFlowerB;
 // (next18) 2 while the sun wears a weather's broken cloud as its cookie (ShowcaseGobo.ApplyClouds): the blades take their cloud shadow from it, the land's, the trees'
 // and the men's one shadow, not the page's own cloud field (envSunShare).
 float _HacsGobo;
+// (live3) the blades' light toward the sun and their gloss to the sky taken down by this share (PlaceWeatherLook.BladeCalm; unset 0: as the page's)
+float _HacsBladeCalm;
+// (live3) x the blades darkened at their roots by this share (their own and their neighbours' shade), y the clumps' hearts darkened by this share
+float4 _HacsBladeShade;
 float BladeCloud(float3 world)
 {
     float2 uv = mul(_MainLightWorldToLight, float4(world.x, world.y, -world.z, 1.0)).xy * 0.5 + 0.5;
@@ -99,6 +103,9 @@ v2f BladeVert(appdata v)
     float dry = clamp(envDryAt(xz) + (r1 - 0.5) * 0.5, 0.0, 1.0);
     float3 colour = lerp(uGrass.rgb, uDry.rgb, dry * (1.0 - 0.5 * rank)) * (0.82 + 0.36 * r2) * (1.0 - PL_RANK_DARKER * rank);
     colour *= lerp(lerp(uRoot, 1.0, trod), 1.08, t);
+    // (live3: the sward shaded in itself: dark low down, darker in the dense hearts of its clumps, lighter at the tips that reach the light)
+    float clump = HacsNoise(xz * 0.17 + float2(0.31, 0.57)).g * 0.6 + HacsNoise(xz * 0.53 + float2(0.71, 0.13)).b * 0.4;
+    colour *= lerp(1.0 - saturate(_HacsBladeShade.x), 1.0, smoothstep(0.0, 0.85, t)) * (1.0 - saturate(_HacsBladeShade.y) * smoothstep(0.4, 0.75, clump) * (1.0 - 0.6 * t));
     float flower = step(1.0 - uBlades.z, r3) * smoothstep(0.7, 0.9, t);
     colour = lerp(colour, lerp(uFlowerA.rgb, uFlowerB.rgb, step(0.5, r1)), flower);
     colour = lerp(colour, float3(0.92, 0.94, 0.97), snow * smoothstep(0.25, 0.8, t) * 0.85);
@@ -108,11 +115,12 @@ v2f BladeVert(appdata v)
     float3 normal = normalize(float3(-lean.x * 0.8 * (1.0 - trod), 1.0, -lean.y * 0.8 * (1.0 - trod)));
     float3 view = normalize(world - cam);
     float facing = 0.35 + 0.65 * max(dot(normal, uEnvSunDir), 0.0);
-    float through = pow(max(dot(view, uEnvSunDir), 0.0), 3.0) * PL_GRASS_THROUGH * t;
+    float calm = 1.0 - saturate(_HacsBladeCalm);
+    float through = pow(max(dot(view, uEnvSunDir), 0.0), 3.0) * PL_GRASS_THROUGH * t * calm;
     float2 cover = envCover(xz);
     float sunShare = map.b * cover.y * (_HacsGobo > 1.5 ? BladeCloud(world) : envSunShare(world));
     float3 sunLight = uEnvSunColour * (facing + through) * sunShare;
-    float3 skyLight = (lerp(uEnvBounce, uEnvSkyLight, 0.55 + 0.45 * t) + uEnvSkyLight * PL_GRASS_SHEEN * over * t) * cover.x * bodies.z;
+    float3 skyLight = (lerp(uEnvBounce, uEnvSkyLight, 0.55 + 0.45 * t) + uEnvSkyLight * PL_GRASS_SHEEN * over * t * calm) * cover.x * bodies.z;
 
     // The haze once a vertex: the lit part and the rest, so the fragment only applies the shadow.
     float distance_ = length(world - cam);

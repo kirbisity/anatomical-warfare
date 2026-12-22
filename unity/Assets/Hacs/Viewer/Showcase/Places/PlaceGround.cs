@@ -154,6 +154,56 @@ namespace Hacs.Viewer.Showcase.Places
             return layers.ToArray();
         }
 
+        /// <summary>(live3) The far woods' paint (PlaceStage: the far Terrain's own layer in the bare earth's place, a canopy): its strength (0: none), from how far
+        /// out it grows in (m from the middle, full at twice that), the canopy's colour (sRGB 0..255) and its crowns' grain.</summary>
+        public static float FarWood = 1f, FarWoodFrom = 350f;
+        public static float FarWoodRed = 52f, FarWoodGreen = 66f, FarWoodBlue = 40f, FarWoodGrain = 0.35f;
+
+        /// <summary>(live3) The layers with a wood canopy's after them: a canopy's picture (<see cref="FarWoodRed"/>, green, blue).</summary>
+        public static TerrainLayer[] WithWood(TerrainLayer[] layers)
+        {
+            TerrainLayer grass = Array.Find(layers, l => l != null && l.name == Names[Grass]) ?? layers[0];
+            // (its own picture, not the grass scan tinted: past the base map's distance the Terrain draws its base map, which takes no layer's tint, and a tinted
+            // grass there stood as bright as the grass. The crowns a grain of darker and lighter over the canopy's colour)
+            const int n = 64;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "wood canopy", hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Repeat };
+            var px = new Color32[n * n];
+            var rng = new System.Random(7);
+            for (int i = 0; i < px.Length; i++)
+            {
+                float g = 1f + FarWoodGrain * ((float)rng.NextDouble() * 2f - 1f);
+                px[i] = new Color32((byte)Mathf.Clamp(FarWoodRed * g, 0, 255), (byte)Mathf.Clamp(FarWoodGreen * g, 0, 255), (byte)Mathf.Clamp(FarWoodBlue * g, 0, 255), 255);
+            }
+            tex.SetPixels32(px);
+            tex.Apply(true, false);
+            var wood = new TerrainLayer { name = "wood", hideFlags = HideFlags.DontSave, diffuseTexture = tex, tileSize = new Vector2(24f, 24f), smoothness = 0.02f,
+                metallic = 0f, smoothnessSource = TerrainLayerSmoothnessSource.ConstantOnly, diffuseRemapMin = Vector4.zero, diffuseRemapMax = Vector4.one };
+            // (in the bare earth's place, so the far Terrain keeps four layers, one pass: a fifth layer's second pass drew nothing past the base map's distance;
+            // the far land's bare earth goes to the grass (ToLayers))
+            int soil = Array.FindIndex(layers, l => l != null && l.name == Names[Soil]);
+            var all = new TerrainLayer[soil >= 0 ? layers.Length : layers.Length + 1];
+            Array.Copy(layers, all, layers.Length);
+            all[soil >= 0 ? soil : layers.Length] = wood;
+            return all;
+        }
+
+        /// <summary>(live3) <paramref name="wood"/>'s share (0..1 at Unity x, z) of each texel of a Terrain <paramref name="size"/> m across centred on the floor given to layer <paramref name="at"/>, the rest scaled down.</summary>
+        public static int WoodLayer(TerrainLayer[] layers) => Array.FindIndex(layers, l => l != null && l.name == "wood");
+        public static void PaintWood(float[,,] splat, double size, int at, Func<double, double, double> wood)
+        {
+            int a = splat.GetLength(0), n = splat.GetLength(2);
+            double half = size / 2;
+            for (int az = 0; az < a; az++)
+                for (int ax = 0; ax < a; ax++)
+                {
+                    double x = -half + ax * size / (a - 1), z = -half + az * size / (a - 1);
+                    float w = (float)Math.Min(1, Math.Max(0, wood(x, z)));
+                    if (w <= 0) continue;
+                    for (int k = 0; k < n; k++) splat[az, ax, k] *= 1 - w;
+                    splat[az, ax, at] += w;
+                }
+        }
+
         /// <summary>The bare ground's smoothness dry, and soaked (the weather's wet at 1): wet earth takes a dull sheen of the sky, the grass and straw do not.</summary>
         public const float DrySmooth = 0.05f, WetSmooth = 0.4f;
 

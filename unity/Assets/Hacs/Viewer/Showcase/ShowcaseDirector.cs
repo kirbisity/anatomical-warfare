@@ -87,6 +87,7 @@ namespace Hacs.Viewer.Showcase
         private ShowcaseVolumetric _volumetric;
         private ShowcaseShafts _shafts;
         private ShowcaseBeams _beams;
+        private ShowcaseAerial _aerial;
         private ShowcaseLeaves _leaves;
         public ShowcaseLeaves Leaves => _leaves;
         private readonly System.Collections.Generic.List<Light> _torches = new System.Collections.Generic.List<Light>();
@@ -219,6 +220,7 @@ namespace Hacs.Viewer.Showcase
             _leaves = new ShowcaseLeaves(transform, leafShader != null ? leafShader : Shader.Find("Hacs/Showcase/Leaf"));
             _volumetric = new ShowcaseVolumetric(volumetricShader != null ? volumetricShader : Shader.Find("Hacs/Showcase/Volumetric"));
             _shafts = new ShowcaseShafts();
+            _aerial = new ShowcaseAerial();
             _quality = new global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality(transform);
             _smoke = new global::Hacs.Viewer.Showcase.Fx.GunSmoke(transform);
             _weather = new global::Hacs.Viewer.Showcase.Fx.WeatherFx(transform);
@@ -248,6 +250,7 @@ namespace Hacs.Viewer.Showcase
             _volumetric?.Destroy(); _volumetric = null;
             _shafts?.Destroy(); _shafts = null;
             _beams?.Destroy(); _beams = null;
+            _aerial?.Destroy(); _aerial = null;
             _leaves?.Destroy(); _leaves = null;
             if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
             _dust?.Destroy(); _dust = null;
@@ -859,7 +862,9 @@ namespace Hacs.Viewer.Showcase
             Places.PlaceWeatherLook weatherLook = Places.PlaceLookApplier.WeatherLook(Shown);
             bool underPage = weatherLook != null;
             float hazeShare = underPage ? weatherLook.Haze : Places.PlaceLookApplier.LandHaze;
-            if (!RenderSettings.fog && OpenAir && hazeShare > 0f && Shown != null)
+            // (live3: a finish with its own aerial perspective hazes the land itself (ShowcaseAerial): no fog on it)
+            bool aerial = underPage && OpenAir && weatherLook.Aerial > 0f && _aerial != null && _aerial.Ready && !ShowcaseAerial.Off;
+            if (!RenderSettings.fog && OpenAir && hazeShare > 0f && Shown != null && !aerial)
             {
                 Places.ResolvedLook haze = Places.PlaceLookApplier.Resolve(Shown);
                 if (haze?.Data != null && haze.Data.Visibility > 0)
@@ -1303,7 +1308,7 @@ namespace Hacs.Viewer.Showcase
         private Material _nightSky;
         private static readonly int DomeGainId = Shader.PropertyToID("uHacsDomeGain");
         private static readonly int SkyTintId = Shader.PropertyToID("uHacsSkyTint"), NightHighId = Shader.PropertyToID("uHacsNightHigh"), NightLowId = Shader.PropertyToID("uHacsNightLow"),
-            BreakId = Shader.PropertyToID("uHacsSkyBreak"), DeckId = Shader.PropertyToID("uHacsSkyDeck"), DeckFormId = Shader.PropertyToID("uHacsDeckForm");
+            BladeCalmId = Shader.PropertyToID("_HacsBladeCalm"), BladeShadeId = Shader.PropertyToID("_HacsBladeShade"), BreakId = Shader.PropertyToID("uHacsSkyBreak"), DeckId = Shader.PropertyToID("uHacsSkyDeck"), DeckFormId = Shader.PropertyToID("uHacsDeckForm");
 
         /// <summary>
         /// (next20) The weather's finish on the dome (HacsSkyEnv): its colour's red and blue scaled; a night re-hued from its horizon's colour to its zenith's, never under
@@ -1316,7 +1321,9 @@ namespace Hacs.Viewer.Showcase
             Color high = night ? Places.PlaceGround.Hex(finish.NightZenith).linear : Color.black, low = night ? Places.PlaceGround.Hex(finish.NightHorizon).linear : Color.black;
             Shader.SetGlobalVector(NightHighId, new Vector4(high.r, high.g, high.b, night ? finish.NightFloor : 0f));
             Shader.SetGlobalVector(NightLowId, new Vector4(low.r, low.g, low.b, night ? 1f : 0f));
-            Shader.SetGlobalVector(BreakId, new Vector4(finish != null ? finish.Break : 0f, finish != null ? finish.DeckGap : 1f, 0f, 0f));
+            Shader.SetGlobalVector(BreakId, new Vector4(finish != null ? finish.Break : 0f, finish != null ? finish.DeckGap : 1f, finish != null ? finish.DeckSoft : 0f, 0f));
+            Shader.SetGlobalFloat(BladeCalmId, finish != null ? finish.BladeCalm : 0f);
+            Shader.SetGlobalVector(BladeShadeId, finish != null ? new Vector4(finish.BladeRoot, finish.BladeClump, 0f, 0f) : Vector4.zero);
             Shader.SetGlobalVector(DeckId, finish != null ? new Vector4(finish.DeckCover, finish.DeckShade, finish.BreakLight, finish.DeckRims) : Vector4.zero);
             Shader.SetGlobalVector(DeckFormId, finish != null ? new Vector4(finish.DeckScale, finish.DeckWarp, finish.DeckRelief, finish.DeckHaze) : Vector4.zero);
         }
@@ -1717,6 +1724,16 @@ namespace Hacs.Viewer.Showcase
             if (_begun && viewer != null && camera == viewer.ViewCamera && _shafts != null && _shafts.Ready && OpenAir
                 && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook rays && rays.ScreenShafts > 0f)
                 _shafts.Enqueue(camera, sun, rays.ScreenShafts, RenderSettings.fogColor.linear);
+            // (live3: the land's aerial perspective, where the weather's finish asks for it)
+            if (_begun && viewer != null && camera == viewer.ViewCamera && _aerial != null && _aerial.Ready && OpenAir
+                && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook ap && ap.Aerial > 0f)
+            {
+                float hr = 1f, hg = 1f, hb = 1f;
+                ap.HazeColour(ref hr, ref hg, ref hb);
+                _aerial.Enqueue(camera, new Vector4(ap.Aerial, ap.AerialAir, ap.AerialLight, ap.AerialShare),
+                    new Vector4(ap.SkyRed * hr, hg, ap.SkyBlue * hb, ap.AerialSky),
+                    new Vector4(ap.Mist, ap.MistHeight, GroundAt(Vector3.zero) + ap.MistFloor, ap.AerialSkyRise));
+            }
             if (!_begun || viewer == null || camera != viewer.ViewCamera || _volumetric == null || !_volumetric.Ready || !Profile.Volumetric) return;
             ShowcaseLook l = LookHere(_lookHere3);
             ShowcaseAir air = l.Air;

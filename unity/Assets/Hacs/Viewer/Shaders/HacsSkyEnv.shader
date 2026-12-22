@@ -93,7 +93,7 @@ Shader "Hacs/SkyEnv"
             float4 uHacsSkyTint;    // rgb the dome's colour scaled; w 1 when set
             float4 uHacsNightHigh;  // rgb a night's zenith colour (linear); w the floor: the least light, a share of that colour's
             float4 uHacsNightLow;   // rgb its horizon colour; w 1: the night re-hued
-            float4 uHacsSkyBreak;   // x the break round the sun (the cos of its edge off the sun; 0 none)
+            float4 uHacsSkyBreak;   // x the break round the sun (the cos of its edge off the sun; 0 none); z (live3) the deck's edges' softness (0: 1)
             float4 uHacsDeckForm;   // (round 2) x the deck's lumps' scale; y their warp; z the relief's light; w the haze's share over it
             float4 uHacsSkyDeck;    // (round 2) x the storm deck's cover (0: the page's sheet); y its shade; z the break's light; w the torn edges' light
 
@@ -148,7 +148,8 @@ Shader "Hacs/SkyEnv"
                     float edge = uHacsSkyBreak.x > 0.0 ? uHacsSkyBreak.x : 2.0;
                     float torn = HacsSmooth(edge, lerp(edge, 1.0, 0.5), toSun + (n - 0.5) * 0.3 * (1.0 - edge));
                     float thresh = lerp(0.5 - uHacsSkyDeck.x * 0.3, 0.55, torn);
-                    float cover = HacsSmooth(thresh - 0.18, thresh + 0.2, n);
+                    float soft = uHacsSkyBreak.z > 0.0 ? uHacsSkyBreak.z : 1.0;
+                    float cover = HacsSmooth(thresh - 0.18 * soft, thresh + 0.2 * soft, n);
                     float thick = saturate((n - thresh) * 3.0);
                     float glow = pow(saturate(toSun * 0.5 + 0.5), 6.0);
                     float relief = saturate(0.5 + (n - n2) * uHacsDeckForm.z);

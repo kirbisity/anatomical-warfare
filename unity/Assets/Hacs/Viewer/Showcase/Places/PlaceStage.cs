@@ -155,8 +155,45 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 // (the landscape layer: its water's surfaces, its trees and rocks in the Terrains' own store)
                 stage.Scenery = PlaceLandscapeStage.Stand(stage.Landscape, drawn, stage.FarTerrain, parent);
+                if (!stage.Authored && stage.Scenery != null) stage.LitterUnder(stage.Scenery.Things);
             }
             return stage;
+        }
+
+        /// <summary>(live3) The leaf litter and bare earth at each trunk's foot on the near Terrain (its soil layer, <see cref="Litter"/> of it at the trunk, out to
+        /// <see cref="LitterReach"/> m), so a tree stands in its own litter and shade, not straight out of the lawn.</summary>
+        public static float Litter = 0.75f, LitterReach = 3.2f;
+
+        private void LitterUnder(System.Collections.Generic.List<PlaceScatter.Thing> things)
+        {
+            if (_data == null || Litter <= 0f || things == null) return;
+            int soil = Array.FindIndex(_data.terrainLayers, l => l != null && l.name == "soil");
+            if (soil < 0) return;
+            int a = _data.alphamapResolution, n = _data.alphamapLayers;
+            float[,,] splat = _data.GetAlphamaps(0, 0, a, a);
+            double size = _data.size.x, half = size / 2, texel = size / (a - 1);
+            bool any = false;
+            foreach (PlaceScatter.Thing t in things)
+            {
+                if (!PlaceScatter.IsTree(t.Kind) || Math.Abs(t.X) > half || Math.Abs(t.Z) > half) continue;
+                double reach = LitterReach * (t.Kind == PlaceScatter.Kind.Shrub ? 0.6 : 1);
+                int r = (int)Math.Ceiling(reach / texel);
+                int cx = (int)Math.Round((t.X + half) / texel), cz = (int)Math.Round((t.Z + half) / texel);
+                for (int dz = -r; dz <= r; dz++)
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        int ix = cx + dx, iz = cz + dz;
+                        if (ix < 0 || iz < 0 || ix >= a || iz >= a) continue;
+                        double d = Math.Sqrt(dx * dx + dz * dz) * texel / reach;
+                        if (d >= 1) continue;
+                        float w = (float)(Litter * (1 - PlaceLandscape.Smooth(d)) * (0.75 + 0.25 * Math.Sin(ix * 1.7 + iz * 2.3)));
+                        if (w <= splat[iz, ix, soil]) continue;
+                        float rest = 1f - splat[iz, ix, soil], keep = rest > 1e-4f ? (1f - w) / rest : 0f;
+                        for (int k = 0; k < n; k++) splat[iz, ix, k] = k == soil ? w : splat[iz, ix, k] * keep;
+                        any = true;
+                    }
+            }
+            if (any) _data.SetAlphamaps(0, 0, splat);
         }
 
         /// <summary>The authored land stood as it is: copies of its saved Terrains' data (the stage never writes the assets), where they were saved to lie.</summary>
@@ -208,8 +245,26 @@ namespace Hacs.Viewer.Showcase.Places
             float[,,] nearRoles = PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, Land?.Map, dress.BladeShare);
             PlaceGround.Paint(nearRoles, Near.Size, dress.Bare);
             Terrain = Lay("Place stage terrain " + Key, Heights, Near, nearSplat, nearRoles, phone ? 8 : 5, true, parent, out _data);  // (round 5: PC 5, was 3: the near terrain's share of a stood frame)
+            // (live3: the woods past the planted trees painted on the far ground, a dark canopy where the scatter's woods stand: the meadow's far hills, bare and pale
+            // beyond the nearest 24000 trees, where the page's are dark with wood; their dark masses give the far land its shape in the haze)
+            TerrainLayer[] farLayers = _layers;
+            Func<double, double, double> farWood = null;
+            if (Landscape != null && Landscape.Has(PlaceLandscape.Piece.Trees) && Landscape.Recipe.Woods > 0.1 && PlaceGround.FarWood > 0f && _layers.Length > 0)
+            {
+                farLayers = PlaceGround.WithWood(_layers);
+                PlaceLandscape.Recipe r = Landscape.Recipe;
+                int seed = Landscape.Seed;
+                farWood = (x, z) =>
+                {
+                    double ring = Math.Sqrt(x * x + z * z);
+                    double reach = PlaceLandscape.Smooth((ring - PlaceGround.FarWoodFrom) / PlaceGround.FarWoodFrom);
+                    if (reach <= 0) return 0;
+                    double edge = 1 - r.Woods;
+                    return reach * PlaceLandscape.Smooth((PlaceScatter.WoodAt(r, seed, x, z) - edge) / 0.06) * PlaceGround.FarWood;
+                };
+            }
             FarTerrain = Lay("Place stage far terrain " + Key, FarHeights, Far, farSplat, PlaceGround.Splat(farSplat, Far.Samples, Far.Size, FarHeights, land, null),
-                phone ? 16 : 6, false, parent, out _farData);
+                phone ? 16 : 6, false, parent, out _farData, farLayers, farWood);
             // (next17: the rain standing in the worn ground's hollows, as the page's terrain draws it: Agincourt's plough)
             double wet = PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0;
             if (wet > 0 && Land?.Map != null && Terrain != null) _puddles = PlacePuddles.Lay(Terrain, Land.Map, wet, halfX, halfZ, parent);
@@ -235,8 +290,10 @@ namespace Hacs.Viewer.Showcase.Places
         /// Unity's largest heightmap (4097 a side, 4 km at a metre a sample); a grid past it is the place to cut into tiles of the same heights (their shared edges, and
         /// Terrain.SetNeighbors), nothing above this needing to change.
         /// </summary>
-        private Terrain Lay(string name, double[] heights, PlaceRelief.Grid grid, int splatSize, float[,,] roles, float pixelError, bool shadows, Transform parent, out TerrainData data)
+        private Terrain Lay(string name, double[] heights, PlaceRelief.Grid grid, int splatSize, float[,,] roles, float pixelError, bool shadows, Transform parent, out TerrainData data,
+            TerrainLayer[] layers = null, Func<double, double, double> wood = null)
         {
+            layers ??= _layers;
             int samples = grid.Samples;
             double size = grid.Size;
             double low = double.MaxValue, high = double.MinValue;
@@ -248,10 +305,12 @@ namespace Hacs.Viewer.Showcase.Places
             data = new TerrainData { name = name, hideFlags = HideFlags.DontSave, heightmapResolution = samples, alphamapResolution = splatSize, baseMapResolution = 512 };
             data.size = new Vector3((float)size, (float)range, (float)size);
             data.SetHeights(0, 0, unit);
-            if (_layers.Length > 0)
+            if (layers.Length > 0)
             {
-                data.terrainLayers = _layers;
-                data.SetAlphamaps(0, 0, PlaceGround.ToLayers(roles, _layers));
+                data.terrainLayers = layers;
+                float[,,] splat = PlaceGround.ToLayers(roles, layers);
+                if (wood != null && PlaceGround.WoodLayer(layers) is int w && w >= 0) PlaceGround.PaintWood(splat, size, w, wood);
+                data.SetAlphamaps(0, 0, splat);
             }
             return Place(name, data, new Vector3((float)(-size / 2), (float)low, (float)(-size / 2)), pixelError, shadows, parent);
         }
@@ -337,6 +396,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (_data != null) UnityEngine.Object.DestroyImmediate(_data);
             if (_farData != null) UnityEngine.Object.DestroyImmediate(_farData);
             if (_material != null) UnityEngine.Object.DestroyImmediate(_material);
+            if (_farData != null) foreach (TerrainLayer layer in _farData.terrainLayers) if (layer != null && Array.IndexOf(_layers, layer) < 0) { UnityEngine.Object.DestroyImmediate(layer.diffuseTexture); UnityEngine.Object.DestroyImmediate(layer); }
             foreach (TerrainLayer layer in _layers) if (layer != null) UnityEngine.Object.DestroyImmediate(layer);
             _layers = Array.Empty<TerrainLayer>();
         }

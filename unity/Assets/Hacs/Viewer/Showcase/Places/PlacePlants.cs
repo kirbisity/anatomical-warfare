@@ -318,12 +318,19 @@ namespace Hacs.Viewer.Showcase.Places
 
         // ---- the materials, dressed as the wood dresses its own, in the source's colours over each map's mean
 
+        /// <summary>(live3) The landscape's trees: the crowns' sun wrapped round (Forest _Wrap: a lit side, not a dark blob), their light let through times
+        /// <see cref="CrownThrough"/>, the bark's colour times <see cref="BarkLift"/> (grey-brown, not black).</summary>
+        public static float CrownWrap = 0.45f, CrownThrough = 1.6f, BarkLift = 1.7f;
+
         internal static void Tree(Material m, ForestLook look, Color leaf, Color leaf2, Color bark)
         {
+            bark = new Color(Mathf.Min(1f, bark.r * BarkLift), Mathf.Min(1f, bark.g * BarkLift), Mathf.Min(1f, bark.b * BarkLift), bark.a);
             if (m.name.Contains("twig") || m.name.Contains("leaves") || m.name.Contains("branches"))
             {
                 m.SetColor("_Tint", Over(m, leaf)); m.SetColor("_Tint2", Over(m, leaf2)); m.SetFloat("_Foliage", 0.35f); m.SetFloat("_Cull", 0f);
-                m.SetColor("_Translucency", look.NeedleThrough); m.SetVector("_Wind", new Vector4(look.CrownSway, look.CrownShake, 14f, 0)); m.SetFloat("_Rough", look.LeafRough); m.SetFloat("_NormalScale", 0.5f);
+                Color through = look.NeedleThrough;
+                m.SetColor("_Translucency", new Color(through.r * CrownThrough, through.g * CrownThrough, through.b * CrownThrough, through.a)); m.SetVector("_Wind", new Vector4(look.CrownSway, look.CrownShake, 14f, 0)); m.SetFloat("_Rough", look.LeafRough); m.SetFloat("_NormalScale", 0.5f);
+                m.SetFloat("_Wrap", CrownWrap);
             }
             else
             {

@@ -91,6 +91,20 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(round 2) The sun's beams under the break in the world (ShowcaseBeams): their light, a share of the sun's (0: none), and how many.</summary>
         public float Beams;
         public int BeamCount = 40;
+        /// <summary>
+        /// (live3) The land's aerial perspective (ShowcaseAerial, in place of Unity's one-colour fog on the land): the page's haze's extinction times <see cref="Aerial"/>
+        /// (0: none, the fog as before), thinning with height, blue first (the clear air's times <see cref="AerialAir"/>), filled with the sky's horizon light that way
+        /// times <see cref="AerialLight"/>; <see cref="AerialShare"/> of the sun on the air; the dome's horizon washed <see cref="AerialSky"/> toward it, falling off upward at <see cref="AerialSkyRise"/>. A mist in the
+        /// hollows: <see cref="Mist"/> its extinction (1/m) at <see cref="MistFloor"/> m over the field's ground, thinning over <see cref="MistHeight"/> m.
+        /// </summary>
+        public float Aerial, AerialAir = 1f, AerialLight = 1f, AerialShare = 0.7f, AerialSky, AerialSkyRise = 12f;
+        public float Mist, MistHeight = 20f, MistFloor;
+        /// <summary>(live3) The deck's edges' softness (1: as round 2's; more: wider, softer edges, less a cut-out).</summary>
+        public float DeckSoft = 1f;
+        /// <summary>(live3) The blades' light let through toward the sun and their gloss taken down by this share (0: the page's): a low sun ahead glittered on every tip.</summary>
+        public float BladeCalm;
+        /// <summary>(live3) The sward shaded in itself (PlaceBlades): the blades darkened at their roots by <see cref="BladeRoot"/>, the clumps' hearts by <see cref="BladeClump"/>.</summary>
+        public float BladeRoot, BladeClump;
 
         /// <summary>
         /// The storm breaking (ENV_WEATHER heavy: a dark deck at 0.72 cover, gloom 0.85): a storm-grey sky, the sun through its gaps in broad moving patches over the land, lit
@@ -107,19 +121,27 @@ namespace Hacs.Viewer.Showcase.Places
             // the sun brighter over a darker fill, the trees' long shadows across the slopes (the shadows' reach was the fault there); the highlights warm and the
             // shade cool in the grade, a soft bloom; the break opened round the sun, the sky toward it bright as the reference's (luma 150 against 147).
             // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
-            Name = "heavy", Exposure = 0.75f, Contrast = 42f, Saturation = -16f, Red = 1.08f, Blue = 0.88f, Dome = 0.3f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
+            Name = "heavy", Exposure = 0.4f, Contrast = 42f, Saturation = -16f, Red = 1.08f, Blue = 0.88f, Dome = 0.3f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
             HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.3f, GroundBlue = 0.6f, DryGreen = 0.45f, GroundNormal = 1.8f,
-            CloudSize = 2400f, CloudLit = 0.5f, CloudShade = 0.12f, CloudSoft = 0.12f, CloudDrift = 6f, Shafts = 0.6f,
+            CloudSize = 2400f, CloudLit = 0.5f, CloudShade = 0.12f, CloudSoft = 0.35f, CloudDrift = 6f, Shafts = 0.6f,
             ScreenShafts = 0f, Break = 0.95f,
-            SunGain = 2f, FillGain = 0.5f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
+            SunGain = 1.6f, FillGain = 0.7f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
             // (round 2, judged live against the reference at the fixed pose: the page's sheet under the haze drew a flat grey with darker blobs, and the break round a
             // sun behind the camera was never seen (the meadow's tune turns its day to face the views). The deck its own: near-solid, dark slate, its lumps lit on
             // their sunward sides and their thin edges silver toward the sun, seen through a quarter of the haze; the break narrow (18 degrees), its gaps bright, the
             // gaps elsewhere a cool dim sky. A 32-degree break, a cream wall over the top of the frame. The rays the screen's shafts could not draw (a soft cream glow
             // over the whole top, at any strength) are sheets of lit air in the world under the break (Beams). The land dappled harder: the cloud's shade 0.12 of the
             // sun, the sun twice the look's over half its fill, a quarter stop of exposure back; the march's air thinner (0.6), its cream veil off the middle distance; the ground's warmth toward the reference's olive, the highlights warmer)
-            Beams = 0.06f, BeamCount = 30,
-            DeckCover = 1f, DeckShade = 0.3f, BreakLight = 1f, DeckRims = 3f, DeckScale = 0.15f, DeckWarp = 0.3f, DeckRelief = 3f, DeckHaze = 0.25f, DeckGap = 0.6f,
+            // (live3, against the owner's "the web still has better depth and fog; the light looks artificial and deliberate": the land hazed as the page hazes it
+            // (ShowcaseAerial: thick low down, blue first, in the sky's own horizon light, the dome's horizon washed to meet it), where Unity's one-colour fog at half
+            // the sky's light stood a flat wall under a brighter horizon; ground luma at wide1 from the near to the far band 59 to 90 against the page's 60 to 91.
+            // The light toward weather: the sun 1.6 over 0.7 of its fill (was 2 over 0.5) and four tenths of a stop of exposure off, the beams half, the deck's
+            // edges twice as soft and their silver a third, the cloud's shadows on the land softer; the blades' glitter toward a low sun calmed, the sward
+            // shaded in itself (dark roots and clump hearts), the ambient occlusion up so the men, the trees and the walls sit in the grass)
+            Beams = 0.03f, BeamCount = 30,
+            Aerial = 1.5f, AerialLight = 0.6f, AerialSky = 1f, AerialSkyRise = 5f,
+            BladeCalm = 0.7f, BladeRoot = 0.5f, BladeClump = 0.35f, DeckSoft = 2f, Ao = 1.2f, AoRadius = 0.8f,
+            DeckCover = 1f, DeckShade = 0.3f, BreakLight = 1f, DeckRims = 1f, DeckScale = 0.15f, DeckWarp = 0.3f, DeckRelief = 3f, DeckHaze = 0.25f, DeckGap = 0.6f,
         };
 
         /// <summary>Any other weather a place has of its own, unlike its root's (Agincourt's overcast): the grade and the haze, no break in the cloud.</summary>
