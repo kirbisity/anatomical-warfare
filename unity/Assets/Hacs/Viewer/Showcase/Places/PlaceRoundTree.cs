@@ -33,7 +33,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static float BarkGain = 4f, Through = 2f;
         /// <summary>(live7) The trunk's foot: its flare's widening over the trunk's radius and how tall (m) it runs, the buttress roots and how far out (times the trunk's
         /// radius) they reach; the bark's shade at the ground and the height (m) it is whole by; the bark's age (moss and damp low down).</summary>
-        public static float Flare = 1.2f, FlareTall = 0.9f, RootReach = 4f, FootShade = 0.5f, FootRise = 1.6f, BarkAge = 0.8f;
+        public static float Flare = 1.6f, FlareTall = 0.9f, RootReach = 4f, FootShade = 0.5f, FootRise = 1.6f, BarkAge = 0.8f;
         public static int Roots = 5;
 
         /// <summary>(live4) The leaves' tints times <see cref="LeafGain"/>, their red times <see cref="LeafWarm"/> and blue over it (the crowns' mid green, yellow-green in the sun, as the reference's).</summary>

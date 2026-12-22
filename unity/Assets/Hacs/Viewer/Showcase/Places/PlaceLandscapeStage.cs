@@ -486,7 +486,8 @@ namespace Hacs.Viewer.Showcase.Places
                     int one = random.Next(set.Length);
                     PlacePlants.Model m = set[one];
                     float sc = size / Mathf.Max(0.05f, m.Height);
-                    string group = key + "#" + one + (cast ? "+" : "-") + Mathf.FloorToInt(p.x / CellNear) + "," + Mathf.FloorToInt(p.z / CellNear) + "/foot";
+                    string group = key + "#" + one + (cast ? "+" : "-") + Mathf.FloorToInt(p.x / CellFar) + "," + Mathf.FloorToInt(p.z / CellFar) + "/foot";
+                    // (in the far cells (CellFar), not the near: the feet's small things in 128 m cells were 230 more draw calls)
                     if (!lists.TryGetValue(group, out var list)) lists[group] = list = (m, cast, new List<Matrix4x4>());
                     list.at.Add(Matrix4x4.TRS(p - Vector3.up * 0.04f * sc, Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f), Vector3.one * sc));
                 }
@@ -558,8 +559,8 @@ namespace Hacs.Viewer.Showcase.Places
         public static float BushWide = 0.75f, BushTall = 0.8f, BushTrunk = 0.004f;
         /// <summary>(live7) A broad tree's foot within <see cref="FootReach"/> m: the share with a bush or two at it and the bushes' height (m), ferns and long grass
         /// tufts (to <see cref="FootSmallTo"/> m) and their heights, the tufts' colour times the land's grass, and how near the foot casts shadows.</summary>
-        public static float FootReach = 260f, FootSmallTo = 140f, FootBushShare = 0.7f, FootBush = 1.1f, FootFern = 0.7f, FootGrass = 1f, FootGrassShade = 0.9f, FootFernShade = 0.75f, FootShadow = 120f;
-        public static int FootFerns = 3, FootTufts = 12;
+        public static float FootReach = 260f, FootSmallTo = 140f, FootBushShare = 0.7f, FootBush = 1.1f, FootFern = 0.7f, FootGrass = 1.2f, FootGrassShade = 0.9f, FootFernShade = 0.75f, FootShadow = 120f;
+        public static int FootFerns = 4, FootTufts = 18;
 
         /// <summary>A bush of the broad-leaved <paramref name="kind"/>'s leaves: the crown brought down to the ground, a stub of a stem.</summary>
         private static TreeKind Bush(TreeKind kind) => new TreeKind
