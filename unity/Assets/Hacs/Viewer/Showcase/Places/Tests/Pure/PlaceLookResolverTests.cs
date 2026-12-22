@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Hacs.Prefs;
 using Hacs.Viewer.Env;
 using NUnit.Framework;
 
@@ -13,7 +15,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         // the tolerance EnvAirTests holds EnvAir.State's scalars to the JS's by (the sun's light on the ground is that state's)
         private const double Scalar = 1e-12;
 
-        private static IEnumerable<string> Keys() => PlaceLevels.Keys;
+        private static IEnumerable<string> Keys() => PlaceLevels.Keys.Where(k => !PlaceAlias.IsOld(k));   // (12-22: the source's 29 but the old water town, which is the canal town)
 
         [Test]
         public void TheKeysAreTheSourcesTwentyNineAndTheTableHasEachOnce()
@@ -21,7 +23,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(PlaceLevels.Keys.Length, Is.EqualTo(29));
             Assert.That(new HashSet<string>(PlaceLevels.Keys).Count, Is.EqualTo(29));
             PlaceTableData table = PlaceTableData.Default();
-            Assert.That(new HashSet<string>(table.Rows.Keys), Is.EquivalentTo(PlaceLevels.Keys));
+            Assert.That(new HashSet<string>(table.Rows.Keys), Is.EquivalentTo(Keys()));
             foreach (PlaceTableRow row in table.Rows.Values)
             {
                 Assert.That(row.Override.IsIdentity, Is.True, row.Key + ": L0 tunes no place beyond its data");
@@ -63,7 +65,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             {
                 ResolvedLook r = PlaceLookResolver.ResolveLevel(e.Key);
                 Assert.That(r, Is.Not.Null, e.Key);
-                Assert.That(r.Key, Is.EqualTo(e.Scene));
+                Assert.That(r.Key, Is.EqualTo(PlaceAlias.Of(e.Scene)));
                 Assert.That(r.Level, Is.EqualTo(e.Key));
                 // (a level that brings a weather moves even a root's place by its data; one that brings none, Thirty on the field, is the root as it stands)
                 Assert.That(r.IsRoot, Is.EqualTo(e.Weather == null && r.Root == e.Scene), e.Key + ": the root only under its own weather");
@@ -86,7 +88,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             LevelAir js = PlaceLevels.OwnAir(key);
             EnvPlace place = EnvPlaces.Place(key);
             // (12-22, the owner's call: Pyongyang goes through the open air, its own (places/pyongyang.js's, WeatherPresets.PyongyangAir), which the page's tables do not hold)
-            if (WeatherPresets.AirOf(key) is EnvPlace town)
+            if (WeatherPresets.GroundOf(key) == "pyongyang" && WeatherPresets.AirOf(key) is EnvPlace town)
             {
                 Assert.That(js, Is.Null, key);
                 Assert.That(r.Data.Source, Is.EqualTo(PlaceSource.OpenAir), key);
@@ -115,7 +117,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             }
             else
             {
-                Assert.That(r.Data.Source, Is.EqualTo(PlaceSource.Town), key + ": a town kit's own air");
+                Assert.That(r.Data.Source, Is.EqualTo(PlaceSource.OpenAir), key + ": a town kit's own air (12-22: the canal town stands under it, as the water town did)");
             }
         }
 
@@ -126,7 +128,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             foreach (LevelEntry e in PlaceLevels.Levels)
             {
                 ResolvedLook r = PlaceLookResolver.ResolveLevel(e.Key);
-                if (WeatherPresets.AirOf(e.Scene) != null) { Assert.That(r.Data.Source, Is.EqualTo(PlaceSource.OpenAir), e.Key); continue; }   // (12-22: Pyongyang's own open air)
+                if (WeatherPresets.AirOf(PlaceAlias.Of(e.Scene)) != null) { Assert.That(r.Data.Source, Is.EqualTo(PlaceSource.OpenAir), e.Key); continue; }   // (12-22: Pyongyang's own open air, and the canal town's)
                 if (e.Air == null)
                 {
                     Assert.That(r.Data.Open, Is.False, e.Key + ": the open air stands aside (the older looks' night, or a place it does not draw)");
@@ -503,7 +505,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(PlaceLookResolver.Resolve("field").OwnWeather, Is.False);
             Assert.That(PlaceLookResolver.Resolve("plain").OwnWeather, Is.False);
             Assert.That(PlaceLookResolver.Resolve("edoMansion").OwnWeather, Is.False, "a night keeps its own look");
-            Assert.That(PlaceLookResolver.Resolve("canaltown").OwnWeather, Is.False, "a staged town keeps its own look");
+            Assert.That(PlaceLookResolver.Resolve("canaltown").OwnWeather, Is.True, "(12-22) the canal town's damp morning, under the open air now, is not the field's clear day");
         }
     }
 }

@@ -110,7 +110,7 @@ namespace Hacs.Player
         {
             yield return OpenLevels();
             yield return Wrap(PressNamed("custom", MenuRoot), () => MenuRoot.Q("custom-picker") != null, "the picker");
-            yield return PressNamed("map-" + map, MenuRoot.Q("custom-picker"));
+            yield return PressNamed("map-" + Hacs.Prefs.PlaceAlias.Of(map), MenuRoot.Q("custom-picker"));
             if (weather != null) yield return PressNamed("weather-" + weather, MenuRoot.Q("custom-picker"));
             if (red != null) yield return PickFaction("red", red);
             if (blue != null) yield return PickFaction("blue", blue);

@@ -9,7 +9,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
     /// <summary>A place, an hour and a weather are three settings (PlaceHours): every pair resolves on every place that offers them, the place itself never forks, and Pyongyang, day and night, stands under the open air.</summary>
     public sealed class PlaceHoursTests
     {
-        private static readonly string[] Offered = PlaceLevels.Keys.Where(PlaceHours.Offers).ToArray();
+        private static readonly string[] Offered = PlaceLevels.Keys.Where(k => !PlaceAlias.IsOld(k) && PlaceHours.Offers(k)).ToArray();
 
         private static ResolvedLook At(string place, string hour, string weather) => PlaceLookResolver.ResolvePreset(place, PlaceHours.Compose(place, hour, weather, PlaceLookResolver.Resolve(place).Data.Weather));
         private static PlaceWeatherLook Finish(ResolvedLook r) => PlaceHours.Lamped(PlaceWeatherLook.For(r.Key, r.Data.WeatherName, r.OwnWeather, r.Planned == PlaceFamilies.Dust, r.Data.Night), r);
@@ -75,7 +75,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         {
             Assert.That(PlaceHours.Compose("meadow", null, null), Is.Null);
             Assert.That(PlaceHours.Compose("meadow", "teatime", "frogs"), Is.Null);
-            foreach (string hall in new[] { "ring", "subway", "stadium", "port", "canaltown", null }) { Assert.That(PlaceHours.Offers(hall), Is.False); Assert.That(PlaceHours.Compose(hall, "night", "snow"), Is.Null); }
+            foreach (string hall in new[] { "ring", "subway", "stadium", "port", null }) { Assert.That(PlaceHours.Offers(hall), Is.False); Assert.That(PlaceHours.Compose(hall, "night", "snow"), Is.Null); }
         }
 
         [Test]

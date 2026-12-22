@@ -157,5 +157,33 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(pick.Map, Is.EqualTo("canaltown"));
             Assert.That(desk.WeathersOf("canaltown").Default, Is.EqualTo("damp"));
         }
+
+        [Test]
+        public void TheOldWaterTown_IsNotOffered_AndABattleKeptOnIt_OpensOnTheCanalTown_WithNothingElseLost()
+        {
+            SetupDesk desk = Desk;
+            Assert.That(desk.Grounds, Does.Not.Contain("jiangnan").And.Contain("canaltown"));
+            var pick = new CustomPick(desk);
+            pick.PickMap("canaltown");
+            pick.PickFaction("red", desk.Factions.Factions[2].Key);
+            pick.PickFaction("blue", desk.Factions.Factions[4].Key);
+            pick.ToggleAdding("red");
+            pick.PickFaction("red", desk.Factions.Factions[5].Key);
+            string now = pick.Sheet().Save();
+            // (a file as it was kept while the picker had the water town: that ground, and no weather, which it had none of)
+            var file = Hacs.Content.LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(now, "kept"));
+            string old = file.With(("map", Hacs.Content.LevelPlain.Of("jiangnan")), ("weather", Hacs.Content.LevelPlain.Null)).Json();
+            Assert.That(desk.ReadPicks(old, out string map, out string weather, out string red, out string blue, out List<string> redAllies, out List<string> blueAllies), Is.True);
+            Assert.That(map, Is.EqualTo("canaltown"));
+            Assert.That(red, Is.EqualTo(pick.Faction("red")));
+            Assert.That(blue, Is.EqualTo(pick.Faction("blue")));
+            Assert.That(redAllies, Is.EqualTo(pick.AlliesOf("red")));
+            MusterSheet opened = desk.CustomFromFile(old), same = desk.CustomFromFile(now);
+            Assert.That(opened, Is.Not.Null);
+            foreach (string corner in new[] { "red", "blue" }) Assert.That(opened.Count(corner), Is.EqualTo(same.Count(corner)), corner);
+            Assert.That(opened.PlaceName, Is.EqualTo(same.PlaceName));
+            Assert.That(new CustomPick(desk, old).Map, Is.EqualTo("canaltown"));
+            Assert.That(desk.Custom("jiangnan", red, blue).PlaceName, Is.EqualTo(same.PlaceName));
+        }
     }
 }

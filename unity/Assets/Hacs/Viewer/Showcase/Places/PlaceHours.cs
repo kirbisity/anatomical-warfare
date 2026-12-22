@@ -37,7 +37,11 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>The open air a place is staged under: the page's (PLACE_ENV), or Pyongyang's own; null where the open air does not draw it (a hall, the quay, a town kit's light alone).</summary>
-        public static EnvPlace AirOf(string place) => EnvPlaces.Place(place) ?? WeatherPresets.AirOf(place);
+        public static EnvPlace AirOf(string place)
+        {
+            place = Hacs.Prefs.PlaceAlias.Of(place);
+            return EnvPlaces.Place(place) ?? WeatherPresets.AirOf(place);
+        }
 
         /// <summary>Whether an hour can be picked for <paramref name="place"/>: it stands under the open air. (The Colosseum's arena light is its own, tuned to its one hour.)</summary>
         public static bool Offers(string place) => place != null && place != "colosseum" && AirOf(place) != null;

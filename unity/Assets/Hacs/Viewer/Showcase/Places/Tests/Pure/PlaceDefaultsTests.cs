@@ -10,11 +10,11 @@ namespace Hacs.Viewer.Showcase.Places.Tests
     /// <summary>
     /// Every place, battle card, mode and custom weather keeps the look it had before the hour and the weather became settings (12-22): with neither picked, what each resolves to
     /// is, value for value, what it was at commit 6205a5273 (PlaceDefaults.txt, written by this test's own <see cref="Lines"/> there; HACS_WRITE_DEFAULTS=1 writes it again).
-    /// Pyongyang alone is left out: the owner's call moved it to the open air's sky (PlaceHoursTests holds it).
+    /// Left out by the owner's calls: Pyongyang, moved to the open air's sky (PlaceHoursTests), and the one Jiangnan town with its two cards (CanalTownTests).
     /// </summary>
     public sealed class PlaceDefaultsTests
     {
-        private static bool Korean(string key) => key != null && key.StartsWith("pyongyang", StringComparison.Ordinal);
+        private static bool Moved(string key) => key != null && (key.StartsWith("pyongyang", StringComparison.Ordinal) || Hacs.Prefs.PlaceAlias.Of(key) == "canaltown");
 
         public static List<string> Lines()
         {
@@ -38,12 +38,12 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             }
             foreach (string key in PlaceLevels.Keys)
             {
-                if (Korean(key)) continue;
+                if (Moved(key)) continue;
                 Add("place " + key, PlaceLookResolver.Resolve(key));
                 foreach (string weather in WeatherPresets.Keys(key)) Add("place " + key + "/" + weather, PlaceLookResolver.ResolvePreset(key, WeatherPresets.For(key, weather)));
             }
-            foreach (LevelEntry level in PlaceLevels.Levels) if (!Korean(level.Scene)) Add("card " + level.Key, PlaceLookResolver.ResolveLevel(level.Key));
-            foreach (ModeEntry mode in PlaceLevels.Modes) if (!Korean(mode.Place)) Add("mode " + mode.Key, PlaceLookResolver.ResolveMode(mode.Key));
+            foreach (LevelEntry level in PlaceLevels.Levels) if (!Moved(level.Scene)) Add("card " + level.Key, PlaceLookResolver.ResolveLevel(level.Key));
+            foreach (ModeEntry mode in PlaceLevels.Modes) if (!Moved(mode.Place)) Add("mode " + mode.Key, PlaceLookResolver.ResolveMode(mode.Key));
             return lines;
         }
 

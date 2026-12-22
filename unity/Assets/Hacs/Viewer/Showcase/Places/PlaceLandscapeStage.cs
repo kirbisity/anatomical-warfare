@@ -91,7 +91,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (next16: the rest of the open air)
             ["plain"] = PlaceLandscape.Piece.All, ["catalaunian"] = PlaceLandscape.Piece.All, ["agincourt"] = PlaceLandscape.Piece.All, ["cerignola"] = PlaceLandscape.Piece.All,
             ["carrhae"] = PlaceLandscape.Piece.All, ["cajamarca"] = PlaceLandscape.Piece.All, ["sarhu"] = PlaceLandscape.Piece.All,
-            ["jiangnan"] = PlaceLandscape.Piece.All, ["town"] = PlaceLandscape.Piece.All, ["edoMansion"] = PlaceLandscape.Piece.All, ["hospitallerFort"] = PlaceLandscape.Piece.All,
+            ["town"] = PlaceLandscape.Piece.All, ["edoMansion"] = PlaceLandscape.Piece.All, ["hospitallerFort"] = PlaceLandscape.Piece.All,
             ["coastFort"] = PlaceLandscape.Piece.All, ["coastVillage"] = PlaceLandscape.Piece.All, ["port"] = Land, ["canaltown"] = PlaceLandscape.Piece.All,
             ["pyongyang"] = PlaceLandscape.Piece.All, ["pyongyangtown"] = PlaceLandscape.Piece.All,
             // (left off: sengoku, the wood's flagship, stands its own forest (ShowcaseForest) and no stage; the port keeps its night harbour's own buildings and water,

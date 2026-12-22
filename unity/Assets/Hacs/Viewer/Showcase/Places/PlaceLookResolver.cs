@@ -142,7 +142,7 @@ namespace Hacs.Viewer.Showcase.Places
             // under its lifted sun), the training yard and Dunnottar (a dusk headland) were planned Night but are daylight places: the Field draws them, as before)
             foreach (string k in new[] { "ring", "stage", "dunnottar" }) t.Add(k, PlaceFamilies.Field);
             foreach (string k in new[] { "pyongyang", "pyongyangtown", "edoMansion" }) t.Add(k, PlaceFamilies.Snow);
-            foreach (string k in new[] { "town", "jiangnan", "canaltown", "cajamarca" }) t.Add(k, PlaceFamilies.Town);
+            foreach (string k in new[] { "town", "canaltown", "cajamarca" }) t.Add(k, PlaceFamilies.Town);
             foreach (string k in new[] { "coastFort", "coastVillage", "hospitallerFort" }) t.Add(k, PlaceFamilies.Coast);
             foreach (string k in new[] { "port", "subway", "stadium" }) t.Add(k, PlaceFamilies.Night);
             return t;
@@ -262,6 +262,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static ResolvedLook Resolve(string key, PlaceTier tier = PlaceTier.Pc, LevelWeather weather = null, PlaceTableData table = null, string level = null, WeatherPreset preset = null)
         {
             table ??= PlaceTableData.Default();
+            key = global::Hacs.Prefs.PlaceAlias.Of(key);   // (a card's scene, by the name the place goes by now)
             PlaceTableRow row = table.Row(key);
             PlaceData data = DataOf(key ?? "", weather, preset);
             string family = PlaceFamilies.DrawnBy(row.Family, key, data);

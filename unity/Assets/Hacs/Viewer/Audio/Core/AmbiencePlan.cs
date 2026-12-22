@@ -70,7 +70,7 @@ namespace Hacs.Viewer.Audio
                 case "coastFort": return P(52, surf: 68, birds: 2);
                 case "coastVillage": return P(50, surf: 66, birds: 3);
                 case "hospitallerFort": return P(42, surf: 40, birds: 3);
-                case "jiangnan": return P(38, birds: 5, flow: 48, market: 50);
+                case "canaltown": return P(38, birds: 5, flow: 48, market: 50);
                 case "cajamarca": return P(44, birds: 3);
                 case "edoMansion": return P(30, birds: 0);
                 case "mobei": return P(54, birds: 1);

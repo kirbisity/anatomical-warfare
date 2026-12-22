@@ -10,12 +10,11 @@ namespace Hacs.Prefs
         public static readonly string[] Hours = { "dawn", "morning", "noon", "late", "dusk", "night" };
 
         /// <summary>
-        /// The custom battle's grounds an hour is offered on: those staged under the open air. Not the halls (the subway, the stadium), the quay with its own night, the canal
-        /// town (its kit's light alone), nor the Sengoku valley, whose wood stands under its own mist and has not been seen at other hours. (A test holds them to the showcase's rule.)
+        /// The custom battle's grounds an hour is offered on: those staged under the open air. Not the halls (the subway, the stadium), the quay with its own night, nor the Sengoku valley, whose wood stands under its own mist and has not been seen at other hours. (A test holds them to the showcase's rule.)
         /// </summary>
         public static readonly string[] Grounds =
         {
-            "field", "plain", "meadow", "sarhu", "town", "jiangnan", "cajamarca", "coastFort", "mobei", "catalaunian", "carrhae", "agincourt", "cerignola", "coastVillage", "hospitallerFort",
+            "field", "plain", "meadow", "sarhu", "town", "canaltown", "cajamarca", "coastFort", "mobei", "catalaunian", "carrhae", "agincourt", "cerignola", "coastVillage", "hospitallerFort",
             "edoMansion", "pearlRiver", "pyongyang",
         };
 

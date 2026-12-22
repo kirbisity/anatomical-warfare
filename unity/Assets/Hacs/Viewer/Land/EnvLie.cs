@@ -100,6 +100,16 @@ namespace Hacs.Viewer.Land
             return true;
         }
 
+        /// <summary>
+        /// (12-22) The ground a level's works make (its ditches, banks and fields), the sim's own relief of them at the sim's (x, z): the viewer's seam to it, for what is drawn
+        /// where men go down and climb (Showcase/Places/PlaceTrench).
+        /// </summary>
+        public static Func<double, double, double> Relief(global::Hacs.Sim.Engine.Works works)
+        {
+            var compiled = FieldWorks.WorksOf(new global::Hacs.Sim.Engine.MemoTables(), new global::Hacs.Sim.Engine.Arena { Works = works });
+            return (x, z) => FieldWorks.ReliefAt(compiled, x, z);
+        }
+
         /// <summary>envLieOf: the fought ground of an open-air place under `arena`, or null (the ring, a place with no near rolls, a place that draws itself).</summary>
         public static LieField Of(LandPlace place, LieArena arena)
         {

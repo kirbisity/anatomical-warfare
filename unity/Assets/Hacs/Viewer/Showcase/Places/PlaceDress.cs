@@ -174,8 +174,6 @@ namespace Hacs.Viewer.Showcase.Places
             // the towns: trodden earth or paving in the square and the streets, weeds at the edges
             Add(new PlaceDress { Key = "town", Grass = 0x56703a, Dry = 0x8d8452, Soil = 0x7a6a52, SoilMap = "Ground054", Cover = 0.55f, BladeLow = 0.08, BladeHigh = 0.3, DryShare = 0.3,
                 Bare = Any(Square(14, 11, 3, 0.85), StreetX(0, 5), StreetZ(-6, 4)) });
-            Add(new PlaceDress { Key = "jiangnan", Grass = 0x4f6a36, Dry = 0x7f7a4c, Soil = 0x8a8a86, SoilMap = "sandstone_blocks_05", SoilTile = 3f, Cover = 0.35f, BladeLow = 0.06, BladeHigh = 0.25, DryShare = 0.15,
-                Bare = Any(Square(16, 11, 2, 0.95), StreetX(0, 4)), SeaSide = 1, SeaFrom = 1, SeaWidth = 9, SeaLevel = -1.2, SeaSurface = "canal" });
             // (12-20, the canal town against the Nanxun canal photographs and the web's town: the square and its lanes paved to the houses in grey granite
             // flags (no grass verge before the cameras: weeds only in the joints far out), the flags dark when the weather is wet; the mist on the water
             // thicker than the open air's. The canal stays behind the fight (+z), where every staged place stands its backdrop and the battle's cameras look
@@ -185,7 +183,7 @@ namespace Hacs.Viewer.Showcase.Places
             // wide: from the high corner view (the walk's fixed view) the 9 m band was a strip between the square's edge and the far houses, and the branch at x = 0
             // ran off to the left behind the side row; now the water lies across the middle of that view and the branch leads away from its centre)
             Add(new PlaceDress { Key = "canaltown", Grass = 0x4f6a36, Dry = 0x6f6a4c, Soil = 0x7c7868, SoilMap = "sandstone_blocks_05", SoilTile = 2.5f, Cover = 0.06f, BladeLow = 0.04, BladeHigh = 0.15, DryShare = 0.15,
-                Bare = Any(Square(130, 70, 3, 1.0), StreetX(0, 4), StreetZ(0, 8)), SeaSide = 1, SeaFrom = 1, SeaWidth = 15, SeaLevel = -0.3, SeaSurface = "canal", WetDark = true, HazeGain = 3.5f,
+                Bare = Any(Square(130, 70, 3, 1.0), StreetX(0, 4), StreetZ(0, 8)), SeaSide = 1, SeaFrom = 1, SeaWidth = 15, SeaLevel = -0.3, SeaSurface = "canal", WetDark = true, HazeGain = 1.5f,   // (12-22: it was 3.5 on a town the open air did not light; under it the mist is the air's own, and the two cards bring a thicker one)
                 BranchX = 10, BranchWidth = 12, BranchReach = 150, BranchLane = 8 });   // (the lane: StreetZ(0, 8), x = BranchX - BranchWidth / 2 - BranchLane / 2)
             Add(new PlaceDress { Key = "cajamarca", Grass = 0x6b7442, Dry = 0x9a8a58, Soil = 0x8a7458, SoilMap = "Ground054", Cover = 0.5f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 0.55,
                 Bare = Square(22, 16, 4, 0.7) });

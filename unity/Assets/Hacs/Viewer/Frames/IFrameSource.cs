@@ -128,7 +128,9 @@ namespace Hacs.Viewer
         public Color32 Ground, Sky;
         public ArenaFeature[] Features;
         /// <summary>The place the page draws the fight in ("ring", "field", "sarhu": drawn from the page's own tables, <see cref="PlaceSpec"/>); "" for any other, drawn from the features (HRPL v3; older files have none).</summary>
-        public string Place = "";
+        /// <para>(12-22) By the name it goes by now (PlaceAlias: the old water town is the canal town): whatever the viewer keys to a place reads it here.</para>
+        public string Place { get => _place; set => _place = Hacs.Prefs.PlaceAlias.Of(value); }
+        private string _place = "";
     }
 
     public enum FeatureKind : byte

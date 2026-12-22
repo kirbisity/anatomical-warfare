@@ -10,7 +10,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
     // moves the splat's weight and keeps its sum; tournament grounds and halls grow no cover; the dressing is the same each time it is planned.
     public sealed class PlaceDressTests
     {
-        private static bool Staged(string key) => !PlaceSpec.Drawn(key) && key != PlaceSpec.Colosseum;
+        private static bool Staged(string key) => !PlaceSpec.Drawn(key) && key != PlaceSpec.Colosseum && !Hacs.Prefs.PlaceAlias.IsOld(key);
 
         [Test]
         public void TheGroundKeepsItsAmbientWhereTheAmbientIsSampledPerVertex()
@@ -159,7 +159,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         {
             foreach (string key in PlaceLevels.Keys)
                 if (PlaceDress.Tournament(key) && PlaceDress.Keys.Contains(key)) Assert.That(PlaceDress.For(key).Cover, Is.EqualTo(0f), key + ": no cover on a tournament ground or in a hall");
-            foreach (string key in new[] { "town", "jiangnan", "cajamarca", "edoMansion", "coastFort", "hospitallerFort", "meadow", "agincourt" })
+            foreach (string key in new[] { "town", "canaltown", "cajamarca", "edoMansion", "coastFort", "hospitallerFort", "meadow", "agincourt" })
                 Assert.That(PlaceDress.For(key).Cover, Is.GreaterThan(0f), key + ": the owner's rule: cover runs through a fought field");
         }
 
@@ -236,7 +236,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         [Test]
         public void TheDressingIsTheSameEachTime()
         {
-            foreach (string key in new[] { "town", "jiangnan", "port", "mobei" })
+            foreach (string key in new[] { "town", "canaltown", "port", "mobei" })
             {
                 PlaceArenaEntry a = PlaceLevels.Arena(key);
                 var one = new PlaceDressing(key, a.HalfX, a.HalfZ, (x, z) => 0f);

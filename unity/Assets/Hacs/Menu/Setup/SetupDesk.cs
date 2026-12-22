@@ -42,6 +42,7 @@ namespace Hacs.Menu.Setup
                 var list = new List<string>();
                 foreach (string key in Maps.Keys)
                 {
+                    if (Hacs.Menu.Grounds.IsOld(key)) continue;   // (12-22: the old water town: the canal town is offered in its place)
                     try
                     {
                         _content.Custom.CustomWeathersOf(key);
@@ -82,12 +83,24 @@ namespace Hacs.Menu.Setup
         /// <summary>The saved sides of a setup sheet over this content's store (what the battle setup screen is handed).</summary>
         public SideSaves SideSavesFor(MusterSheet sheet, Func<string> read, Action<string> write) => new SideSaves(sheet, Saves(read, write));
 
+        /// <summary>
+        /// A kept battle's file with its ground by the name it goes by now (12-22: a battle kept on the old water town opens on the canal town), all else in it as it was: the sides,
+        /// their men, factions, allies, the man played. The two courts are the same 18 by 9 m.
+        /// </summary>
+        private LevelPlain Kept(string battleJson)
+        {
+            LevelPlain file = LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(battleJson, "battle"));
+            string map = file["map"].Kind == LevelPlain.Kinds.String ? file["map"].Text() : null;
+            if (Hacs.Menu.Grounds.IsOld(map)) file = file.With(("map", LevelPlain.Of(Hacs.Menu.Grounds.Of(map))));
+            return _content.Custom.SettleBattle(file);
+        }
+
         /// <summary>The setup of a custom battle from its file as <see cref="MusterSheet.Save"/> wrote it (the one kept last); null where the file will not read.</summary>
         public MusterSheet CustomFromFile(string battleJson)
         {
             try
             {
-                LevelPlain file = _content.Custom.SettleBattle(LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(battleJson, "battle")));
+                LevelPlain file = Kept(battleJson);
                 return MusterSheet.OfCustom(_content, file);
             }
             catch (Exception)
@@ -106,7 +119,7 @@ namespace Hacs.Menu.Setup
             blueAllies = new List<string>();
             try
             {
-                LevelPlain file = _content.Custom.SettleBattle(LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(battleJson, "battle")));
+                LevelPlain file = Kept(battleJson);
                 map = file["map"].Text();
                 if (file["weather"].Kind == LevelPlain.Kinds.String) weather = file["weather"].Text();
                 red = file["factions"]["red"].Text();
@@ -122,14 +135,14 @@ namespace Hacs.Menu.Setup
         }
 
         /// <summary>The setup of a custom battle on <paramref name="map"/> between the two factions.</summary>
-        public MusterSheet Custom(string map, string red, string blue) => MusterSheet.ForCustom(_content, map, red, blue);
+        public MusterSheet Custom(string map, string red, string blue) => MusterSheet.ForCustom(_content, Hacs.Menu.Grounds.Of(map), red, blue);
 
         /// <summary>
         /// The setup of a custom battle on <paramref name="map"/> in <paramref name="weather"/> (one of <see cref="WeathersOf"/>; null: the content's default), the two
         /// factions each with allies fighting beside them (at most <see cref="MaxAllies"/> a side; their men are in the side's army).
         /// </summary>
         public MusterSheet Custom(string map, string red, string blue, string weather, IReadOnlyList<string> redAllies, IReadOnlyList<string> blueAllies) =>
-            MusterSheet.ForCustom(_content, map, red, blue, weather, redAllies, blueAllies);
+            MusterSheet.ForCustom(_content, Hacs.Menu.Grounds.Of(map), red, blue, weather, redAllies, blueAllies);
 
         /// <summary>The weathers the ground <paramref name="map"/> offers (none where it has no weathers of its own), the content's default first.</summary>
         public CustomWeathers WeathersOf(string map) => CustomWeathers.Of(_content, map);

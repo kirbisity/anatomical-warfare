@@ -163,6 +163,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (round 19: an empty place resolved as the ring's hall: its PLACE_LIGHT fog read as an 87 m mist, the march's haze over the whole frame (Carrhae and
             // Mobei white), and the hall's lamps. A bare land is lit as the open field's day)
             if (string.IsNullOrEmpty(place)) place = BarePlace;
+            place = global::Hacs.Prefs.PlaceAlias.Of(place);
             // (round 24: the place asked for a frame, its key not joined again: the last one kept; a level, tier or table change forgets it)
             if (!_argsRead)
             {
@@ -179,7 +180,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (the bout's pick of the one weather's presets: a custom battle's weather key on its ground)
             WeatherPreset picked = _weatherKey != null ? WeatherPresets.For(place, _weatherKey) : null;
             if (picked != null) r = PlaceLookResolver.ResolvePreset(place, picked, Tier, Data);
-            else if (level != null && level.Scene == place) r = PlaceLookResolver.ResolveLevel(_level, Tier, Data);
+            else if (level != null && global::Hacs.Prefs.PlaceAlias.Of(level.Scene) == place) r = PlaceLookResolver.ResolveLevel(_level, Tier, Data);
             else if (mode != null && mode.Place == place) r = PlaceLookResolver.ResolveMode(_level, Tier, Data);
             else r = PlaceLookResolver.Resolve(place, Tier, null, Data);
             // (12-22: an hour, or a weather over the battle's own, asked: the place under the three together (PlaceHours); nothing asked, as it was)

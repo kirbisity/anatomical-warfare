@@ -242,6 +242,12 @@ namespace Hacs.Viewer.Showcase.Places
             Heights = PlaceRelief.Heights(shaped, halfX, halfZ, EnvLie.Margin, near);
             // (lane 4: the sea or the canal carved into the land past the floor (PlaceDress.Carve never touches the floor and its margin))
             if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(Heights, Near, dress, halfX, halfZ, 0);
+            // (12-22: under a card's own ditch, drawn by its mesh (PlaceDressing.Trench), the Terrain let down out of its way)
+            if (Key == "canaltown")
+            {
+                (double near_, double far_) = PlaceDressing.CanalSquare(halfZ);
+                foreach (PlaceTrench trench in PlaceTrench.Of(PlaceLookApplier.Level, near_, far_)) trench.Lower(Heights, Near);
+            }
             if (Landscape != null)
             {
                 // (the landscape's rivers, ponds, paddies and building pads, outside the kept rectangle; the seam laid again so the far Terrain meets the near one)

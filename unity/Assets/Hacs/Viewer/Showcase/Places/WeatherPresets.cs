@@ -91,8 +91,9 @@ namespace Hacs.Viewer.Showcase.Places
         public static string GroundOf(string place) =>
             place == "pyongyang" || place == "pyongyangtown" ? "pyongyang" : place == "canaltown" ? "canaltown" : null;
 
-        /// <summary>(12-22) The open air of a place the page's tables do not hold and the showcase stages under it: Pyongyang's, on both its stages; else null.</summary>
-        public static EnvPlace AirOf(string place) => GroundOf(place) == "pyongyang" ? PyongyangAir : null;
+        /// <summary>(12-22) The open air of a place the page's tables do not hold and the showcase stages under it: Pyongyang's, on both its stages, and the canal town's
+        /// own (PlaceLevels.TownPlace), once the source's `jiangnan`, whose cards stood under the open air, is the same place; else null.</summary>
+        public static EnvPlace AirOf(string place) => GroundOf(place) == "pyongyang" ? PyongyangAir : place == "canaltown" ? PlaceLevels.TownPlace(place) : null;
 
         /// <summary>A weather a preset names that the open air's tables do not hold (Pyongyang's own, made inside its kit), or null.</summary>
         public static EnvWeather Weather(string name)

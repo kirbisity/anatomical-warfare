@@ -91,7 +91,7 @@ namespace Hacs.Viewer.Showcase.Places
             switch (Key)
             {
                 case "town": Town(); break;
-                case "jiangnan": case "canaltown": WaterTown(); break;
+                case "canaltown": WaterTown(); Trench(); break;
                 case "cajamarca": Cajamarca(); break;
                 case "edoMansion": Edo(); break;
                 case "pyongyang": case "pyongyangtown": Korea(); break;
@@ -178,7 +178,7 @@ namespace Hacs.Viewer.Showcase.Places
         private void Sea()
         {
             PlaceDress d = PlaceDress.For(Key);
-            if (d.SeaSide == 0 || Key == "port" || Key == "jiangnan" || Key == "canaltown" || PlaceLandscape.SeaGivesWay(Key)) return;
+            if (d.SeaSide == 0 || Key == "port" || Key == "canaltown" || PlaceLandscape.SeaGivesWay(Key)) return;
             float shore = _hz + (float)PlaceDress.Keep + (float)d.SeaFrom;
             float width = d.SeaWidth > 0 ? (float)d.SeaWidth + 6f : 3000f;
             Kit.Begin("water", low: true, cast: false);
