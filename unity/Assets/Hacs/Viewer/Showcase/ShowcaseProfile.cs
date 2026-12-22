@@ -114,7 +114,8 @@ namespace Hacs.Viewer.Showcase
         /// <summary>F5: the frame's budget: the pipeline's MSAA samples (0: as the asset has it), how far the sun's shadows reach (m; 0: the asset's) and in how many cascades.</summary>
         public int Msaa = 0, Cascades = 0;
         public float ShadowReach = 0f;
-        public UnityEngine.Vector4 Steel = new UnityEngine.Vector4(0.05f, 0.25f, 1f, 0.9f);
+        // (live9: the plate's smoothness 0.9 to 0.75: worn, slightly dull plate, not a bright mirror that read as plastic up close)
+        public UnityEngine.Vector4 Steel = new UnityEngine.Vector4(0.05f, 0.25f, 1f, 0.75f);
         public UnityEngine.Color Gilt = new UnityEngine.Color(1f, 0.74f, 0.3f, 1f);
         public UnityEngine.Vector4 Lacquer = new UnityEngine.Vector4(1f, 0.88f, 0.5f, 0.6f);
 

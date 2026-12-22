@@ -13,6 +13,17 @@ float4 _HacsGilt;     // rgb gilt brass's colour, a how strongly it catches the 
 float4 _HacsLacquer;  // x the lacquer's clear coat, y its smoothness, z how much its colour deepens, w the silk lacing's sheen
 #endif
 
+// (live9) What a metal mirrors below its horizon: the probe stands over the fight and sees the open meadow lit by the sun, olive and as bright as the
+// storm's deck, so plate and helmets took a strong green sheen from it. A man's plate looking down sees the ground at his feet instead: trodden, shaded
+// by the men and their legs, duller and less green. x the ground's colour kept (0 grey, 1 the probe's), y its light kept, z the share (0: the probe's ground as it is)
+float4 _HacsSteelGround;
+half3 HacsSteelGroundFix(half3 env, half3 r)
+{
+    half below = half(smoothstep(0.08, -0.45, r.y)) * half(_HacsSteelGround.z);
+    half lum = dot(env, half3(0.2126, 0.7152, 0.0722));
+    return lerp(env, lerp(lum.xxx, env, half(_HacsSteelGround.x)) * half(_HacsSteelGround.y), below);
+}
+
 #if defined(HACS_FINISH) || defined(HACS_SKIN_DETAIL)
 // (the value noise the armour's finish and a bare body's skin are made of)
 float HacsFinishHash(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -254,6 +265,20 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     sd.clearCoatSmoothness = 1;
 
     half4 color = UniversalFragmentPBR(d, sd);
+    if (sd.metallic > 0.4 && _HacsSteelGround.z > 0)
+    {
+        // (live9) the mirror's ground made the trodden, shaded ground at a man's feet (HacsSteelGroundFix): URP's reflection taken again and the difference added
+        half3 rg = reflect(-d.viewDirectionWS, d.normalWS);
+        if (rg.y < 0.08)
+        {
+            SurfaceData sb = sd;
+            BRDFData brdf;
+            InitializeBRDFData(sb, brdf);
+            half3 env = GlossyEnvironmentReflection(rg, d.positionWS, brdf.perceptualRoughness, 1.0h, d.normalizedScreenSpaceUV);
+            half fresnel = Pow4(1.0h - saturate(dot(d.normalWS, d.viewDirectionWS)));
+            color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * (HacsSteelGroundFix(env, rg) - env) * sd.occlusion;
+        }
+    }
 
     Light sun = GetMainLight(d.shadowCoord, i.positionWS, d.shadowMask);
     half nl = dot(d.normalWS, sun.direction);
@@ -306,6 +331,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half fres = 0.04 + 0.96 * pow(1 - nvc, 5.0);
         half3 refl = reflect(-d.viewDirectionWS, d.normalWS);
         half3 sky = GlossyEnvironmentReflection(refl, i.positionWS, 0.06, s.occlusion, d.normalizedScreenSpaceUV);
+        if (_HacsSteelGround.z > 0) sky = HacsSteelGroundFix(sky, refl);
         half3 h = normalize(sun.direction + d.viewDirectionWS);
         color.rgb += (sky * fres + sun.color * lit * pow(saturate(dot(d.normalWS, h)), 500.0) * 1.6) * s.coat * _HacsClearCoat;
     }

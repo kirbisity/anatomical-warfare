@@ -1577,6 +1577,16 @@ namespace Hacs.Viewer.Showcase
         // ---- what URP adds
 
         /// <summary>Put the profile's switches on: the surface globals the showcase shaders read, SSAO, bloom, motion blur, the sun's shadow filter and flare, the torches, the dust.</summary>
+        /// <summary>(live9, the live tuner) The armour's finish's knobs over the profile's (negative: the profile's): its plate's smoothness (_HacsSteel.w).</summary>
+        public static float SteelSmoothKnob = -1f;
+        /// <summary>
+        /// (live9) What a metal mirrors below its horizon (HacsUrpForward HacsSteelGroundFix): the probe's open, sunlit meadow made the trodden, shaded ground at a
+        /// man's feet (the open air only: a hall's probe sees its own floor): its colour kept by <see cref="SteelGroundHue"/>, its light by <see cref="SteelGroundLight"/>, in by <see cref="SteelGroundShare"/> (0: the probe's).
+        /// </summary>
+        public static float SteelGroundHue = 0.35f, SteelGroundLight = 0.6f, SteelGroundShare = 1f;
+        /// <summary>(live9, the live tuner's "call") The profile put on again in the one director there is.</summary>
+        public static void ApplyProfileNow() { var d = FindFirstObjectByType<ShowcaseDirector>(); if (d != null) d.ApplyProfile(); }
+
         public void ApplyProfile()
         {
             ShowcaseProfile p = Profile;
@@ -1596,7 +1606,10 @@ namespace Hacs.Viewer.Showcase
                 if (caps.Msaa > 0) urp.msaaSampleCount = Mathf.Min(urp.msaaSampleCount, caps.Msaa);
                 if (caps.Cascades > 0) urp.shadowCascadeCount = Mathf.Min(urp.shadowCascadeCount, caps.Cascades);
             }
-            Shader.SetGlobalVector("_HacsSteel", p.Steel);
+            Vector4 steel = p.Steel;
+            if (SteelSmoothKnob >= 0) steel.w = SteelSmoothKnob;
+            Shader.SetGlobalVector("_HacsSteel", steel);
+            Shader.SetGlobalVector("_HacsSteelGround", new Vector4(SteelGroundHue, SteelGroundLight, OpenAir ? SteelGroundShare : 0f, 0));
             Shader.SetGlobalVector("_HacsGilt", new Vector4(p.Gilt.r, p.Gilt.g, p.Gilt.b, p.Gilt.a));
             Shader.SetGlobalVector("_HacsLacquer", p.Lacquer);
             if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;

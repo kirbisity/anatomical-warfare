@@ -24,6 +24,11 @@ namespace Hacs.Viewer.Showcase
         // config.js:741 and 743; the sizes, particles.js ENV_PARTICLE_DRAWN (leaves 2, motes 1)
         /// <summary>F5: the falling leaves' count times this (the motes are left as they are).</summary>
         public static float Gain = 1f;
+        /// <summary>
+        /// (live9, a deliberate difference from the page) A mote fades in from <see cref="MoteNearFrom"/> to <see cref="MoteNearTo"/> m from the eye, and none is brighter
+        /// than <see cref="MoteCap"/>: within a few metres of a close camera the page's motes drew as glowing green-yellow orbs (bloomed). At range they are as before.
+        /// </summary>
+        public static float MoteNearFrom = 2f, MoteNearTo = 4f, MoteCap = 0.25f;
         private static readonly Kind LeafKind = new Kind { Box = new Vector3(40, 12, 40), Count = 260, Fall = 0.9f, Ride = 0.9f, Size = 0.07f, Wander = 0.9f, Sizes = 2f };
         private static readonly Kind MoteKind = new Kind { Box = new Vector3(22, 7, 22), Count = 900, Fall = 0.02f, Ride = 1f, Size = 0.008f, Wander = 0.25f, Sizes = 1f };
 
@@ -187,6 +192,8 @@ namespace Hacs.Viewer.Showcase
             Vector4 w = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Wind);
             Vector3 wind = new Vector3(w.x, 0, -w.y) * w.z;
 
+            _moteMaterial.SetVector("_MoteNear", new Vector4(MoteNearFrom, Mathf.Max(MoteNearTo, MoteNearFrom + 0.01f), 0, 0));
+            _moteMaterial.SetFloat("_MoteCap", MoteCap);
             Step(_leaves, LeafKind, _leafShare, _leafColours, centre, camera, wind, dt, ref _leafOwed, true);
             Step(_motes, MoteKind, _moteShare, _moteColours, centre, camera, wind, dt, ref _moteOwed, false);
             _filled = true;

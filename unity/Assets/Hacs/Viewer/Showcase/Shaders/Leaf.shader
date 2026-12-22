@@ -11,6 +11,8 @@ Shader "Hacs/Showcase/Leaf"
     {
         _Through ("Sun let through toward the sun", Float) = 1.6
         _MoteSize ("A mote's size (m)", Float) = 0.008
+        _MoteNear ("A mote's fade in from the eye (x to y m)", Vector) = (2, 4, 0, 0)
+        _MoteCap ("A mote's brightest", Float) = 0.25
         [Toggle(_GLOW)] _Glow ("Mote (added, seen by forward scatter)", Float) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst", Float) = 0
@@ -43,6 +45,8 @@ Shader "Hacs/Showcase/Leaf"
 
             float _Through;
             float _MoteSize;
+            float4 _MoteNear;   // (x, y: a mote's fade in from x to y metres from the eye)
+            float _MoteCap;     // (a mote's brightest)
 
             struct Attributes
             {
@@ -86,14 +90,18 @@ Shader "Hacs/Showcase/Leaf"
                 // (nothing drawn at the eye: the page's fade within 0.25 to 0.9 m of it)
                 float near = smoothstep(0.25, 0.9, distance(input.positionWS, eye));
             #if defined(_GLOW)
-                float cover = (1.0 - smoothstep(0.35, 1.0, length(uv))) * near;
+                // (live9, a deliberate difference from the page: a mote within a few metres of the eye drew as a glowing green-yellow orb, a bokeh ball
+                // the page's tiny points never make. Motes fade out closer than 4 m (gone by 2 m), so the drift reads as motes in the sun at range only)
+                float dEye = distance(input.positionWS, eye);
+                float cover = (1.0 - smoothstep(0.35, 1.0, length(uv))) * smoothstep(_MoteNear.x, _MoteNear.y, dEye);
                 float seed = input.color.a;
                 float twinkle = 0.55 + 0.45 * sin(_Time.y * (2.0 + 5.0 * seed) + seed * 60.0);
                 float3 colour = input.color.rgb * sun.color * lit * (0.12 + 1.6 * pow(toward, 5.0)) * twinkle * cover;
                 // (round 19: a mote smaller than a pixel landed whole on the one pixel it happened to cover, three times white against the sun: the frame's fireflies,
                 // bloomed. Its light now spread as its share of that pixel, and no mote brighter than the bloom's knee)
                 float px = _MoteSize * UNITY_MATRIX_P[1][1] * _ScreenParams.y * 0.5 / max(distance(input.positionWS, eye), 1e-3);
-                colour = min(colour * saturate(px * px), 0.6);
+                // (live9: and none brighter than a third of the bloom's knee, so no mote blooms into an orb at any range)
+                colour = min(colour * saturate(px * px), _MoteCap);
                 colour = MixFogColor(colour, 0, input.fog);
                 return half4(colour, 1.0);
             #else
