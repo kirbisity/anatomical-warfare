@@ -295,6 +295,112 @@ namespace Hacs.Viewer.Showcase.Places
             B(surface).Quad(a, b, c, d, facing, Uv(a), Uv(b), Uv(c), Uv(d), White);
         }
 
+        /// <summary>A triangle a, b, c facing <paramref name="facing"/> (a gable end), its uv in metres along a to b and up from that edge.</summary>
+        public void Tri(string surface, Vector3 a, Vector3 b, Vector3 c, Vector3 facing)
+        {
+            Vector3 u = b - a;
+            if (u.sqrMagnitude < 1e-10f) return;
+            u.Normalize();
+            Vector3 w = ((c - a) - u * Vector3.Dot(c - a, u)).normalized;
+            Vector2 Uv(Vector3 p) => new Vector2(Vector3.Dot(p - a, u), Vector3.Dot(p - a, w));
+            B(surface).Triangle(a, b, c, facing, Uv(a), Uv(b), Uv(c), White);
+        }
+
+        /// <summary>
+        /// A long-straw thatched roof, ridge along local x (turned <paramref name="yaw"/>) (props/rural.js ruralThatchSlab): one slab <paramref name="thickness"/> deep wound round its ridge,
+        /// its eaves rounded off in a bullnose, its ends (the verges, <paramref name="verge"/> past the gables) thinned and drooped, the surface lumpy as thatch is. Its underside rests on
+        /// the wall tops at +-<paramref name="halfSpan"/>, <paramref name="wallTop"/> up from <paramref name="foot"/> (the middle of the plan). Returns the outer apex's height over the foot.
+        /// </summary>
+        public float Thatch(string surface, Vector3 foot, float halfLength, float halfSpan, float wallTop, float pitchDegrees, float overhang, float verge, float thickness, float yaw, int seed, float shade = 1f)
+        {
+            StoneBuilder b = B(surface);
+            float pitch = pitchDegrees * Mathf.Deg2Rad, c = Mathf.Cos(pitch), s = Mathf.Sin(pitch);
+            float ridgeY = wallTop + halfSpan * Mathf.Tan(pitch);
+            float eaveRun = (halfSpan + overhang) / c;
+            Vector3 P(float x, float y, float z) => foot + Turn(new Vector3(x, y, z), yaw);
+
+            // the profile's right half (z >= 0) from the outer apex round the eave to the inner apex: (z, y, 1 where the outer face takes the lumps)
+            List<Vector3> Half(float T)
+            {
+                var pts = new List<Vector3>();
+                Vector2 inner = new Vector2(eaveRun * c, ridgeY - eaveRun * s), outer = new Vector2(inner.x + s * T, inner.y + c * T);
+                const int run = 4;
+                for (int k = 0; k <= run; k++) pts.Add(new Vector3(Mathf.Lerp(0f, outer.x, k / (float)run), Mathf.Lerp(ridgeY + T / c, outer.y, k / (float)run), 1f));
+                float cz = inner.x + s * T / 2, cy = inner.y + c * T / 2;
+                for (int k = 1; k <= 3; k++)
+                {
+                    float a = Mathf.PI * k / 4f;
+                    pts.Add(new Vector3(cz + T / 2 * (Mathf.Cos(a) * s + Mathf.Sin(a) * c), cy + T / 2 * (Mathf.Cos(a) * c - Mathf.Sin(a) * s), 0.5f));
+                }
+                for (int k = 0; k <= 2; k++) pts.Add(new Vector3(Mathf.Lerp(inner.x, 0f, k / 2f), Mathf.Lerp(inner.y, ridgeY, k / 2f), 0f));
+                return pts;
+            }
+            List<Vector3> Loop(float T)
+            {
+                List<Vector3> right = Half(T);
+                var loop = new List<Vector3>(right);
+                for (int k = right.Count - 2; k >= 1; k--) loop.Add(new Vector3(-right[k].x, right[k].y, right[k].z));
+                loop.Add(right[0]);
+                return loop;
+            }
+
+            float X = halfLength + verge;
+            // the rings along the ridge: x and a thickness factor (the ends thin to 0.42)
+            var rings = new List<Vector2>
+            {
+                new Vector2(-X, 0.42f), new Vector2(-X + 0.07f, 0.8f), new Vector2(-X + 0.2f, 0.97f)
+            };
+            int inside = Mathf.Max(2, Mathf.CeilToInt((2 * X - 0.4f) / 0.8f));
+            for (int k = 1; k < inside; k++) rings.Add(new Vector2(-X + 0.2f + (2 * X - 0.4f) * k / inside, 1f));
+            rings.Add(new Vector2(X - 0.2f, 0.97f)); rings.Add(new Vector2(X - 0.07f, 0.8f)); rings.Add(new Vector2(X, 0.42f));
+
+            var random = new System.Random(seed);
+            float p0 = (float)random.NextDouble() * 10f, p1 = (float)random.NextDouble() * 10f, p2 = (float)random.NextDouble() * 10f;
+            float Lump(float x, float v) => 0.035f * (Mathf.Sin(x * 2.3f + v * 1.9f + p0) * Mathf.Sin(x * 1.1f - v * 2.7f + p1) + 0.5f * Mathf.Sin(x * 6.1f + v * 4.3f + p2));
+
+            List<Vector3> section = Loop(thickness);
+            int n = section.Count;
+            var along = new float[n];
+            for (int i = 1; i < n; i++) along[i] = along[i - 1] + Mathf.Sqrt((section[i].x - section[i - 1].x) * (section[i].x - section[i - 1].x) + (section[i].y - section[i - 1].y) * (section[i].y - section[i - 1].y));
+            var grid = new Vector3[rings.Count][];
+            for (int j = 0; j < rings.Count; j++)
+            {
+                List<Vector3> loop = Loop(thickness * rings[j].y);
+                grid[j] = new Vector3[n];
+                float f = rings[j].y;
+                for (int i = 0; i < n; i++)
+                {
+                    float z = loop[i].x, y = loop[i].y;
+                    float bump = f < 0.5f ? 0f : loop[i].z * Lump(rings[j].x, along[i]) * f;
+                    float nz = z == 0f ? 0f : Mathf.Sign(z) * s;
+                    float droop = f < 1f ? (1f - f) * 0.08f : 0f;
+                    grid[j][i] = P(rings[j].x, y + bump * c - droop, z + bump * nz);
+                }
+            }
+            // the slab's skin, each quad facing away from the section's middle
+            Vector3 middle = P(0f, wallTop + (ridgeY - wallTop) * 0.4f, 0f);
+            Color32 tone = StoneBuilder.Grey(shade);
+            for (int j = 0; j < rings.Count - 1; j++)
+                for (int i = 0; i < n - 1; i++)
+                {
+                    Vector3 a = grid[j][i], bb = grid[j + 1][i], cc = grid[j + 1][i + 1], d = grid[j][i + 1];
+                    Vector3 facing = (a + bb + cc + d) * 0.25f - middle;
+                    float x0 = rings[j].x + X, x1 = rings[j + 1].x + X;
+                    b.Quad(a, bb, cc, d, facing, new Vector2(x0, along[i]), new Vector2(x1, along[i]), new Vector2(x1, along[i + 1]), new Vector2(x0, along[i + 1]), tone);
+                }
+            // the thinned ends, closed
+            for (int e = 0; e < 2; e++)
+            {
+                int j = e == 0 ? 0 : rings.Count - 1;
+                Vector3 mid = Vector3.zero;
+                for (int i = 0; i < n - 1; i++) mid += grid[j][i];
+                mid /= n - 1;
+                Vector3 way = Turn(new Vector3(e == 0 ? -1f : 1f, 0f, 0f), yaw);
+                for (int i = 0; i < n - 1; i++) b.Triangle(grid[j][i], grid[j][i + 1], mid, way, Vector2.zero, new Vector2(0.3f, 0f), new Vector2(0f, 0.3f), tone);
+            }
+            return ridgeY + thickness / c;
+        }
+
         // ---- standing the pieces
 
         /// <summary>Build every piece under <paramref name="parent"/>: a renderer a surface a piece, on the wood's shader in the scanned maps; returns the pieces built.</summary>

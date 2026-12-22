@@ -193,6 +193,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public void House(string style, float x, float z, float width, float depth, int storeys, float yaw, float lift = 0f)
         {
+            // (round 2: a one-storey "tudor" is the web's cottage (props/rural.js ruralCottage): the meadow's and Agincourt's villages and the landscape's hamlets)
+            if (style == "tudor" && storeys <= 1) style = "cottage";
             var foot = new Vector3(x, 0, z);
             foot.y = Low(foot, width, depth, yaw) - 0.05f + lift;
             Kit.Begin(style + " house");
@@ -203,6 +205,144 @@ namespace Hacs.Viewer.Showcase.Places
             Vector3 along = Quaternion.Euler(0, yaw, 0) * Vector3.right;
             switch (style)
             {
+//          // (12-21: a one-storey "tudor" is the web's cottage: the meadow's and Agincourt's villages and the landscape layer's hamlets)
+//          if (style == "tudor" && storeys <= 1) style = "cottage";
+
+                case "cottage":
+                {
+                    // (12-21, props/rural.js ruralCottage: a rubble plinth, limewashed daub walls, oak framing on most (corner posts, sill, mid rail and wall plate, posts at each opening,
+                    // corner braces, the gables' king post and struts), small casements with oak surrounds and plank shutters, a ledged plank door over a stone step, a thick steep
+                    // long-straw thatch (50 degrees, 0.42 m at the eaves, rolled over, overhanging the gables) with a straw ridge roll, a stone stack through the ridge near one gable with
+                    // cap and pot. One storey: the footprint is width by a span of a third of depth, clamped (the web's 4.4 by 3.0). The same three Pick(3) draws as the old "tudor")
+                    bool framed = Pick(3) != 0;
+                    int chimneyEnd = Pick(3) == 0 ? -1 : 1;
+                    int variant = Pick(3);
+                    string limewash = variant == 1 ? "whitewash" : "plaster";
+                    const string oak = "darkwood";
+                    const float plinth = 0.45f, top = 2.45f;
+                    float hw = width / 2f, hd = Mathf.Clamp(depth * 0.32f, 1.5f, 2.0f);
+                    float ridgeInner = top + hd * Mathf.Tan(50f * Mathf.Deg2Rad);
+                    // the rubble plinth (a little proud of the wall, down into the ground) and the limewashed walls on it
+                    Kit.Box("rubble", foot + down, new Vector3(2f * hw + 0.12f, 1f + plinth, 2f * hd + 0.12f), yaw);
+                    Kit.Box(limewash, foot + Vector3.up * plinth, new Vector3(2f * hw, top - plinth, 2f * hd), yaw);
+                    if (framed)
+                        for (int cx = -1; cx <= 1; cx += 2)
+                            for (int cz = -1; cz <= 1; cz += 2)
+                                Kit.Box(oak, foot + along * (cx * hw) + front * (cz * hd) + Vector3.up * plinth, new Vector3(0.17f, top - plinth, 0.17f), yaw);
+
+                    // one wall of it in its own frame (the web's: x along the wall, z out of it, door on the front): turn about the middle, how far out it stands, its half width,
+                    // its casements {x, sill, width, height, shutters}, whether it has the door, whether it is a gable
+                    void CottageFace(float turn, float at, float half, float[][] windows, bool hasDoor, bool gable)
+                    {
+                        float fy = yaw + turn;
+                        Quaternion spin = Quaternion.Euler(0, fy, 0);
+                        Vector3 Q(float px, float py, float pz) => foot + spin * new Vector3(px, py, at + pz);
+                        // (the web's ruralBox: width, height, depth, then the middle)
+                        void Bc(string surf, float bw, float bh, float bd, float px, float pyc, float pz) => Kit.Box(surf, Q(px, pyc - bh / 2f, pz), new Vector3(bw, bh, bd), fy);
+                        const float doorW = 1.0f, doorBottom = 0.15f, doorTop = 1.95f;
+                        var openings = new System.Collections.Generic.List<float[]>();
+                        foreach (float[] wd in windows) openings.Add(new[] { wd[0] - wd[2] / 2f, wd[1], wd[0] + wd[2] / 2f, wd[1] + wd[3] });
+                        if (hasDoor) openings.Add(new[] { -doorW / 2f, doorBottom, doorW / 2f, doorTop });
+                        bool Blocked(float xa, float xb, float yy)
+                        {
+                            foreach (float[] o in openings) if (xb > o[0] && xa < o[2] && yy > o[1] - 0.1f && yy < o[3] + 0.1f) return true;
+                            return false;
+                        }
+                        bool InOpening(float px) { foreach (float[] o in openings) if (px > o[0] && px < o[2]) return true; return false; }
+
+                        if (gable)
+                            Kit.Tri(limewash, Q(-half, top, 0f), Q(half, top, 0f), Q(0f, ridgeInner - 0.04f, 0f), spin * Vector3.forward);
+                        foreach (float[] wd in windows)
+                        {
+                            float wx = wd[0], sill = wd[1], ww = wd[2], wh = wd[3], y1 = sill + wh;
+                            // the casement: dark leaded glass in an oak surround with a mullion, a sloped sill and a lintel
+                            Bc("dark", ww, wh, 0.02f, wx, sill + wh / 2f, 0.02f);
+                            Bc(oak, ww + 0.2f, 0.07f, 0.14f, wx, sill - 0.035f, 0.06f);
+                            Bc(oak, ww + (framed ? 0.2f : 0.36f), framed ? 0.09f : 0.13f, 0.09f, wx, y1 + 0.05f, 0.03f);
+                            Bc(oak, 0.07f, wh, 0.07f, wx - ww / 2f - 0.035f, sill + wh / 2f, 0.03f);
+                            Bc(oak, 0.07f, wh, 0.07f, wx + ww / 2f + 0.035f, sill + wh / 2f, 0.03f);
+                            Bc(oak, 0.04f, wh, 0.05f, wx, sill + wh / 2f, 0.045f);
+                            if (wd[4] > 0f)
+                            {
+                                // ledged plank shutters folded back flat against the wall
+                                float leaf = ww / 2f + 0.02f;
+                                for (int sd = -1; sd <= 1; sd += 2)
+                                    Bc("timber", leaf, wh + 0.04f, 0.03f, wx + sd * (ww / 2f + 0.09f + leaf / 2f), sill + wh / 2f, 0.05f);
+                            }
+                        }
+                        if (hasDoor)
+                        {
+                            // a ledged door of dark boards behind an oak frame, iron straps, over a stone step
+                            Bc("darkwood", doorW - 0.04f, doorTop - doorBottom - 0.02f, 0.05f, 0f, (doorTop + doorBottom) / 2f, 0.09f);
+                            Bc("dark", (doorW - 0.04f) * 0.7f, 0.045f, 0.02f, -0.12f, doorBottom + 0.3f, 0.125f);
+                            Bc("dark", (doorW - 0.04f) * 0.7f, 0.045f, 0.02f, -0.12f, doorTop - 0.3f, 0.125f);
+                            Bc("timber", 0.09f, doorTop - doorBottom + 0.09f, 0.1f, -(doorW / 2f + 0.045f), (doorTop + doorBottom + 0.09f) / 2f, 0.05f);
+                            Bc("timber", 0.09f, doorTop - doorBottom + 0.09f, 0.1f, doorW / 2f + 0.045f, (doorTop + doorBottom + 0.09f) / 2f, 0.05f);
+                            Bc("timber", doorW + 0.3f, 0.12f, 0.1f, 0f, doorTop + 0.06f, 0.05f);
+                            Bc("stone", doorW + 0.3f, doorBottom + 0.05f, 0.5f, 0f, (doorBottom + 0.05f) / 2f, 0.02f);
+                        }
+                        if (framed)
+                        {
+                            // oak proud of the daub: posts at the corners and each opening's sides, a sill beam, mid rail and wall plate between them, studs in the wide bays, corner braces
+                            var posts = new System.Collections.Generic.List<float> { -half + 0.09f, half - 0.09f };
+                            foreach (float[] o in openings) { posts.Add(o[0] - 0.07f); posts.Add(o[2] + 0.07f); }
+                            if (gable) posts.Add(0f);
+                            posts.Sort();
+                            foreach (float px in posts)
+                            {
+                                if (InOpening(px)) continue;
+                                bool atDoor = hasDoor && Mathf.Abs(Mathf.Abs(px) - (doorW / 2f + 0.07f)) < 0.01f;
+                                float bottom = atDoor ? doorBottom : plinth;
+                                Bc(oak, 0.15f, top - bottom, 0.08f, px, (top + bottom) / 2f, 0.012f);
+                            }
+                            for (int k = 0; k < posts.Count - 1; k++)
+                            {
+                                float gap = posts[k + 1] - posts[k];
+                                int studs = Mathf.FloorToInt(gap / 1.1f);
+                                for (int q = 1; q <= studs; q++)
+                                {
+                                    float px = posts[k] + gap * q / (studs + 1);
+                                    if (!InOpening(px)) Bc(oak, 0.1f, top - plinth, 0.07f, px, (top + plinth) / 2f, 0.01f);
+                                }
+                                float xa = posts[k] + 0.075f, xb = posts[k + 1] - 0.075f;
+                                if (xb - xa < 0.05f) continue;
+                                foreach (float ry in new[] { plinth + 0.07f, 1.78f, top - 0.07f })
+                                    if (!Blocked(xa, xb, ry)) Bc(oak, xb - xa, 0.14f, 0.08f, (xa + xb) / 2f, ry, 0.012f);
+                            }
+                            for (int sd = -1; sd <= 1; sd += 2)
+                            {
+                                float xPost = sd * (half - 0.09f), xTop = sd * (half - 0.75f);
+                                if (Blocked(Mathf.Min(xPost, xTop), Mathf.Max(xPost, xTop), 2.1f)) continue;
+                                Kit.Pole(oak, Q(xPost - sd * 0.07f, 1.86f, 0.03f), Q(xTop, top - 0.14f, 0.03f), 0.05f, 0.05f, 4);
+                            }
+                            if (gable)
+                            {
+                                // the gable's king post and raking struts
+                                float kingTop = ridgeInner - 0.35f;
+                                if (windows.Length == 0) Bc(oak, 0.15f, kingTop - top, 0.08f, 0f, (kingTop + top) / 2f, 0.012f);
+                                for (int sd = -1; sd <= 1; sd += 2)
+                                    Kit.Pole(oak, Q(sd * (half - 0.35f), top + 0.08f, 0.03f), Q(sd * 0.1f, ridgeInner - 0.6f, 0.03f), 0.05f, 0.05f, 4);
+                            }
+                        }
+                        else if (gable) Bc(oak, half * 2f + 0.1f, 0.16f, 0.08f, 0f, top - 0.05f, 0.012f);
+                    }
+
+                    float wx0 = Mathf.Min(hw * 0.62f, hw - 0.9f);
+                    CottageFace(0f, hd, hw, new[] { new[] { -wx0, 1.0f, 0.72f, 0.66f, 1f }, new[] { wx0, 1.0f, 0.72f, 0.66f, 1f } }, true, false);
+                    CottageFace(180f, hd, hw, new[] { new[] { -hw * 0.4f, 1.0f, 0.7f, 0.62f, 0f }, new[] { hw * 0.43f, 1.05f, 0.55f, 0.55f, 0f } }, false, false);
+                    CottageFace(90f, hw, hd, variant == 0 ? new[] { new[] { 0f, 2.7f, 0.46f, 0.48f, 0f } } : new float[0][], false, true);
+                    CottageFace(-90f, hw, hd, new float[0][], false, true);
+
+                    // the thatch and its ridge roll (the web's block-cut ridge in fresh straw; the liggers left out: too fine to see)
+                    float apex = Kit.Thatch("thatch", foot, hw, hd, top, 50f, 0.5f, 0.3f, 0.42f, yaw, Hash(Key) + Mathf.RoundToInt(x * 31f + z * 17f), 1f);
+                    Kit.Pole("hay", foot + along * (-(hw + 0.15f)) + Vector3.up * (apex - 0.02f), foot + along * (hw + 0.15f) + Vector3.up * (apex - 0.02f), 0.17f, 0.17f, 6);
+                    // the stone stack through the ridge near one gable, its cap and a clay pot
+                    float stackX = chimneyEnd * (hw - 0.7f), stackTop = apex + 0.95f, stackBase = ridgeInner - 0.9f;
+                    Kit.Box("stone", foot + along * stackX + Vector3.up * stackBase, new Vector3(0.72f, stackTop - stackBase, 0.64f), yaw);
+                    Kit.Box("stone", foot + along * stackX + Vector3.up * stackTop, new Vector3(0.86f, 0.08f, 0.8f), yaw);
+                    Kit.Cylinder("brick", foot + along * stackX + Vector3.up * (stackTop + 0.08f), 0.12f, 0.34f, 6, 0.1f);
+                    break;
+                }
                 case "tudor":
                 {
                     // (next18: limewashed and thatched, as the page's cottages are (props/rural.js: limewash #e9e4d6, long-straw thatch); a third ochre and a third
