@@ -1940,7 +1940,9 @@ namespace Hacs.Viewer.Showcase
             {
                 _fire.SetQualityIfChanged(global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Spec.Quality);
                 _fire.GroundAt = GroundAtFn;
-                _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position);
+                // (live11: a night finish's torches stronger and wider (the blue hour's: the men near the fire warmly lit, as the references' people near a lamp are))
+                float torchGain = OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook fireLook ? fireLook.Torches : 1f;
+                _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position, global::Hacs.Viewer.Showcase.Fx.FireRules.TorchIntensity * torchGain, Mathf.Sqrt(torchGain));
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("fire");
             if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAtFn); }

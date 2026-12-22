@@ -479,6 +479,7 @@ namespace Hacs.Viewer.Showcase.Places
                             Vector3 mid = foot + front * (depth / 2) + along * (-width / 2 + bay * (k + 0.5f));
                             Spill(mid + front * 0.05f + Vector3.up * 0.555f, front, along, bay + 0.4f, 1.45f, 1f, false);
                             Spill(mid + front * 1.5f, front, along, bay + 1.6f, 5f, 0.4f, true);
+                            Spill(mid + front * 0.1f + Vector3.up * (wall - 0.12f), front, along, bay + 0.6f, 2.2f, 0.35f, false);
                         }
                     }
                     Kit.Box("timber", foot + front * (depth / 2 + 0.06f) + Vector3.up * 2.45f, new Vector3(width, 0.2f, 0.12f), yaw);
@@ -490,7 +491,20 @@ namespace Hacs.Viewer.Showcase.Places
                     }
                     Vector3 eaves = foot + front * 0.75f + Vector3.up * wall;
                     Kit.Hip("edotiles", eaves, depth + 1.5f, width, 0, depth * 0.32f, 0.9f, yaw + 90f);
-                    Kit.Hip("snowroof", eaves + Vector3.up * 0.14f, depth + 1.5f, width, 0, depth * 0.32f, 0.78f, yaw + 90f);
+                    // (live11, the lead: the roofs flat dark slabs. The snow held back off the eaves (it slides), so a band of the tile shows round the roof
+                    // with its rows of round tiles (the ribs) running down to the eaves; the eaves' underside lit by the screens below)
+                    Kit.Hip("snowroof", eaves + Vector3.up * 0.14f, depth + 1.5f, width, 0, depth * 0.32f, -0.15f, yaw + 90f);
+                    {
+                        float half = (depth + 1.5f) / 2f + 0.9f, rise = depth * 0.32f, y0 = -0.9f * rise / ((depth + 1.5f) / 2f);
+                        Vector3 Roof(float lx, float ly, float lz) => eaves + Quaternion.Euler(0, yaw + 90f, 0) * new Vector3(lx, ly, lz);
+                        float slope = Mathf.Sqrt(half * half + (rise - y0) * (rise - y0)), up = Mathf.Min(1f, 1.25f / slope);
+                        foreach (float sx in new[] { -1f, 1f })
+                            for (float lz = -width / 2f - 0.6f; lz <= width / 2f + 0.6f; lz += 0.32f)
+                            {
+                                Vector3 a = Roof(sx * half, y0 + 0.04f, lz), b = Vector3.Lerp(a, Roof(0f, rise + 0.04f, lz), up);
+                                Kit.Pole("edotiles", a, b, 0.07f, 0.07f, 4);
+                            }
+                    }
                     // (live11: the ridge's tiled cap and its end tiles (onigawara) over the snow, and the dark earth and stones under the eaves where no snow
                     // falls, along the front past the verandah and along the back)
                     float ridgeHalf = Mathf.Max(0f, width / 2f - (depth + 1.5f) / 2f);

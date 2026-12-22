@@ -75,16 +75,27 @@ namespace Hacs.Viewer.Showcase.Places
                 Vector3 elbow = from + out_ * reach * 0.6f + Vector3.down * reach * 0.12f;
                 Vector3 end = from + out_ * reach + Vector3.up * (crown ? 0.25f : R(0.05f, 0.3f));
                 if (!crown) { Kit.Pole("bark", from, elbow, 0.03f * height, 0.022f * height, 5); Kit.Pole("bark", elbow, end, 0.022f * height, 0.014f * height, 5); }
-                float rx = crown ? height * 0.2f : reach * 0.6f + 0.55f, ry = Mathf.Max(0.32f, height * 0.085f), rz = rx * R(0.7f, 0.9f);
-                // (each cloud two or three lumps of needles run together, under one cap of snow lying on their tops)
-                int lumps = crown ? 3 : 4;
-                for (int l = 0; l < lumps; l++)
+                float rx = crown ? height * 0.2f : reach * 0.6f + 0.55f, rz = rx * R(0.7f, 0.9f), ry = Mathf.Max(0.35f, rx * 0.45f);
+                // (the lead's review: flat grey plates. Each cloud a rounded heap of needle lumps, dark green on its sides and underside, the snow only a cap
+                // on its top; a second, smaller cloud off the elbow on some limbs, so the branching is not a row of plates on sticks)
+                void Cloud(Vector3 at, float cx, float cy, float cz, float t2)
                 {
-                    Vector3 off = Quaternion.Euler(0, turn + l * 120f + R(-30, 30), 0) * Vector3.forward * rx * 0.35f * (l == 0 ? 0f : 1f);
-                    float sx = rx * (l == 0 ? 0.85f : 0.62f), sy = ry * (l == 0 ? 1f : 0.85f), sz = rz * (l == 0 ? 0.85f : 0.62f);
-                    Kit.Blob("pine", end + off + Vector3.down * (l == 0 ? 0f : ry * 0.2f), new Vector3(sx, sy, sz), turn + l * 50f, 0.35f, Pick(10000), 0.8f, 10, 4);
+                    int lumps = 4;
+                    for (int l = 0; l < lumps; l++)
+                    {
+                        Vector3 off = l == 0 ? Vector3.zero : Quaternion.Euler(0, t2 + l * 120f + R(-30, 30), 0) * Vector3.forward * cx * R(0.3f, 0.45f) + Vector3.down * cy * R(0.05f, 0.3f);
+                        float k = l == 0 ? 0.85f : R(0.5f, 0.65f);
+                        Kit.Blob("pine", at + off, new Vector3(cx * k, cy * (l == 0 ? 1f : 0.8f), cz * k), t2 + l * 50f, 0.35f, Pick(10000), 0.85f, 10, 4);
+                    }
+                    Kit.Blob("snow", at + Vector3.up * cy * 0.62f, new Vector3(cx * 0.78f, cy * 0.36f, cz * 0.72f), t2, 0.3f, Pick(10000), 0f, 12, 3);
                 }
-                Kit.Blob("snow", end + Vector3.up * ry * 0.55f, new Vector3(rx * 0.95f, ry * 0.6f, rz * 0.92f), turn, 0.22f, Pick(10000), 0f, 12, 3);
+                Cloud(end, rx, ry, rz, turn);
+                if (!crown && Pick(2) == 0)
+                {
+                    Vector3 twig = elbow + Quaternion.Euler(0, turn + R(-70, 70), 0) * Vector3.forward * reach * 0.35f + Vector3.up * R(0.2f, 0.6f);
+                    Kit.Pole("bark", elbow, twig, 0.016f * height, 0.01f * height, 4);
+                    Cloud(twig, rx * 0.55f, ry * 0.7f, rz * 0.55f, turn + 40f);
+                }
             }
         }
 
@@ -120,8 +131,8 @@ namespace Hacs.Viewer.Showcase.Places
                 if (!Free(cx, cz, r)) continue;
                 float g = _ground(cx, cz);
                 float turn = R(0, 360);
-                Kit.Blob("shrub", new Vector3(cx, g - 0.06f, cz), new Vector3(r, r * 0.62f, r * 0.85f), turn, 0.12f, Pick(10000), 0f, 12, 4);
-                Kit.Blob("snow", new Vector3(cx, g + r * 0.1f, cz), new Vector3(r * 0.93f, r * 0.56f, r * 0.8f), turn, 0.1f, Pick(10000), 0f, 12, 4);
+                Kit.Blob("shrub", new Vector3(cx, g - 0.06f, cz), new Vector3(r, r * 0.62f, r * 0.85f), turn, 0.2f, Pick(10000), 0f, 12, 4);
+                Kit.Blob("snow", new Vector3(cx, g + r * 0.33f, cz), new Vector3(r * 0.74f, r * 0.3f, r * 0.64f), turn + R(-20, 20), 0.25f, Pick(10000), 0f, 12, 3);
             }
         }
 
@@ -271,11 +282,14 @@ namespace Hacs.Viewer.Showcase.Places
                 float length = d.magnitude;
                 if (length < 0.1f) continue;
                 Vector2 side = new Vector2(-d.y, d.x) / length * (width / 2f);
-                for (float t = 0.4f; t < length; t += R(0.75f, 0.95f))
+                // (each stone sunk in a rim of snow, set off the line by a hand's breadth either way and at uneven strides: a row of black ovals read)
+                for (float t = 0.4f; t < length; t += R(0.6f, 1.15f))
                 {
-                    Vector2 q = Vector2.Lerp(a, b, t / length) + side * R(-0.4f, 0.4f) / Mathf.Max(0.01f, width / 2f) * 0.3f;
+                    Vector2 q = Vector2.Lerp(a, b, t / length) + side.normalized * R(-0.35f, 0.35f);
                     if (!Free(q.x, q.y, 0.4f)) continue;
-                    Kit.Cylinder("greystone", new Vector3(q.x, _ground(q.x, q.y) - 0.06f, q.y), R(0.28f, 0.38f), 0.14f, 7);
+                    float r = R(0.24f, 0.4f), g = _ground(q.x, q.y);
+                    Kit.Blob("greystone", new Vector3(q.x, g - 0.04f, q.y), new Vector3(r, 0.1f, r * R(0.7f, 0.9f)), R(0, 360), 0.15f, Pick(10000), 0.5f, 9, 2);
+                    Kit.Blob("snow", new Vector3(q.x, g - 0.02f, q.y), new Vector3(r + 0.14f, 0.07f, r * 0.85f + 0.14f), R(0, 360), 0.2f, Pick(10000), 0f, 10, 2);
                 }
             }
         }

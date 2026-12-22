@@ -23,6 +23,8 @@ namespace Hacs.Viewer.Showcase.Places
         public float Shafts = 1f;
         /// <summary>(next19) The place's own lamps (PlaceDressing's: lanterns, fires) times this: a night's warm pools against its blue.</summary>
         public float Lamps = 1f;
+        /// <summary>(live11) The torches round the fight (ShowcaseDirector's night torches) times this, their reach by its root.</summary>
+        public float Torches = 1f;
         /// <summary>(next19) The lit paper screens' glow times this (PlaceKit.GlowGain).</summary>
         public float Glow = 1f;
 
@@ -308,7 +310,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (live1, judged live at the Edo mansion against both night references: where the page's dome is not drawn Unity's procedural sky after sunset drew the
             // green band: the blue hour's own gradient sky (NightSky); the golden hour's warm green-ward white balance off (it turned the blue teal); the saturation
             // the family took out given back, a deep blue sky (sky 9, 22, 45) over blue snow; the screens a deeper orange, the lamps blooming warm)
-            Name = "night", Exposure = -1.2f, Saturation = 0f, Red = 1f, Blue = 1f, Dome = 1.6f, HazeLight = 1f, Meter = 0f,
+            Name = "night", Exposure = -1.2f, Red = 1f, Blue = 1f, Dome = 1.6f, HazeLight = 1f, Meter = 0f,
             // (live10, against both night references and the page at the mansion: the screens flat glowing panels, red-orange in the player, the snow in front
             // of them unlit. The paper in its lattice (PlaceKit.Lattice), an amber nearer the references' (GlowWarm 0.7: their paper amber to cream, not red), its
             // light thrown on the verandah's boards and out over the snow in front of each screen (PlaceDressing.Spill). In the player at 0.7 the paper read
@@ -318,8 +320,11 @@ namespace Hacs.Viewer.Showcase.Places
             // near black with a faint grey-blue rise to the horizon (14 times 05070f to 1a2238, was 9 times 0a1230 to 2a3a66), the night's haze and its lit
             // march thinned (0.12 and 0.25: they glowed the far land and the horizon blue), the contrast eased so the shade stays a dim grey-blue and not crushed, its shadows
             // cooled a touch. Snow luma 7-10 under a sky of 3-10; the screens, the spill and the lanterns carry the frame)
-            Shafts = 0.25f, Haze = 0.12f, Contrast = 15f, SunGain = 0.7f, FillGain = 0.45f, ShadowsCool = 0.15f,
-            Lamps = 4f, Glow = 3f, NightZenith = 0x05070f, NightHorizon = 0x1a2238, NightFloor = 1f, NightSky = 14f, OwnBalance = true, GlowWarm = 0.8f,
+            // (live11, the lead's review: overshot into a uniform navy murk, the men lost in it. Black and warm, not navy: the shade's blue taken down
+            // (saturation -12, the fill 0.4, the shadows barely cooled), the moon up a little for the snow's and the roofs' edges (0.95), the sky darker
+            // (10); the torches round the fight twice as strong and wider, so the men near them are warmly lit)
+            Shafts = 0.25f, Haze = 0.12f, Contrast = 15f, SunGain = 0.95f, FillGain = 0.4f, ShadowsCool = 0.05f, Saturation = -12f, Torches = 2.2f,
+            Lamps = 4f, Glow = 3f, NightZenith = 0x05070f, NightHorizon = 0x1a2238, NightFloor = 1f, NightSky = 10f, OwnBalance = true, GlowWarm = 0.8f,
             Bloom = 0.8f, BloomThreshold = 0.6f, BloomScatter = 0.75f, HighlightsWarm = 0.3f,
         };
 

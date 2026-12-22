@@ -265,7 +265,7 @@ namespace Hacs.Viewer.Showcase.Fx
         /// Stand a fire under each enabled torch light (the head just under the light), step them to <paramref name="seconds"/> (the fight's time), flicker the
         /// lights round <paramref name="intensity"/>, and give the nearest <see cref="FireSpec.ShadowedLights"/> their shadows.
         /// </summary>
-        public void Update(IReadOnlyList<Light> lights, double seconds, Vector3 eye, float intensity = FireRules.TorchIntensity)
+        public void Update(IReadOnlyList<Light> lights, double seconds, Vector3 eye, float intensity = FireRules.TorchIntensity, float reach = 1f)
         {
             _root.SetActive(On);
             if (!On) return;
@@ -289,7 +289,7 @@ namespace Hacs.Viewer.Showcase.Fx
                     f.Pole.localPosition = new Vector3(0, -h * 0.5f, 0);
                 }
                 l.intensity = intensity * FireRules.Flicker(seconds, i);
-                l.range = _spec.LightRange;
+                l.range = _spec.LightRange * reach;
                 _rank.Add(((l.transform.position - eye).sqrMagnitude, i));
             }
             for (int k = t; k < _torches.Count; k++) _torches[k].Root.gameObject.SetActive(false);
