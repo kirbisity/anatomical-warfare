@@ -124,9 +124,11 @@ namespace Hacs.Viewer.Showcase.Colosseum
 
         /// <summary>
         /// A section swept round the ellipse from angle t0 to t1 in <paramref name="steps"/>: each stretch of the section a band of flat quads, facing the sand and the sky
-        /// (<paramref name="facing"/>: x toward the sand, y up; the default suits everything seen from the arena) or as given. <paramref name="shade"/> gives each point's grey from its place.
+        /// (<paramref name="facing"/>: x toward the sand, y up; the default suits everything seen from the arena) or as given. A <paramref name="moulded"/> section is a moulding's
+        /// outline drawn from its foot to its top with the stone behind it: each stretch faces away from the stone, so a cornice's soffit faces down (facing the sky it was
+        /// culled from below and the sky showed through as a line). <paramref name="shade"/> gives each point's grey from its place.
         /// </summary>
-        public void Sweep(StoneBuilder b, IList<RingPoint> section, float t0 = 0f, float t1 = Mathf.PI * 2f, int steps = 240, Vector2? facing = null, Func<Vector3, float> shade = null)
+        public void Sweep(StoneBuilder b, IList<RingPoint> section, float t0 = 0f, float t1 = Mathf.PI * 2f, int steps = 240, Vector2? facing = null, Func<Vector3, float> shade = null, bool moulded = false)
         {
             Vector2 f = facing ?? new Vector2(1f, 1f);
             float along = 0f;
@@ -141,6 +143,11 @@ namespace Hacs.Viewer.Showcase.Colosseum
                     Vector3 a = Point(p, ta), c = Point(q, ta), d = Point(q, tb), e = Point(p, tb);
                     float tm = (ta + tb) * 0.5f;
                     Vector3 toward = -_plan.Out(1f, tm) * f.x + Vector3.up * f.y;
+                    if (moulded)
+                    {
+                        Vector3 inward = -_plan.Out(1f, tm).normalized, run = Point(q, tm) - Point(p, tm);
+                        toward = inward * run.y - Vector3.up * Vector3.Dot(run, inward);
+                    }
                     var shadeA = StoneBuilder.Grey(shade != null ? shade((a + d) * 0.5f) : 1f);
                     b.Quad(a, c, d, e, toward, new Vector2(ta * mean, along), new Vector2(ta * mean, along + span), new Vector2(tb * mean, along + span), new Vector2(tb * mean, along), shadeA);
                 }

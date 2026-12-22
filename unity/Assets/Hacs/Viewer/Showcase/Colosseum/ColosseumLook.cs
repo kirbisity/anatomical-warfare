@@ -21,12 +21,24 @@ namespace Hacs.Viewer.Showcase.Colosseum
         /// <summary>The travertine of the walls and seats, the podium's facing, the plaster inside the galleries, the awning's cloth, the gates' and masts' wood.</summary>
         public string StoneMap = "large_sandstone_blocks_01", PodiumMap = "sandstone_cracks", GalleryMap = "rough_plaster_broken", LinenMap = "rough_linen", WoodMap = "weathered_planks";
         /// <summary>The sand raked smooth, and the sand churned and pebbly where the men have fought.</summary>
-        public string SandMap = "sand_01", ChurnedMap = "sandy_gravel_02";
+        // (final rounds: Poly Haven's sand_01 is a mottled olive ground that drew the arena as cracked marble; the fine warm sandy_gravel_02 is the raked sand,
+        // the pebbly gravelly_sand what shows where the crust is broken)
+        public string SandMap = "sandy_gravel_02", ChurnedMap = "gravelly_sand";
         /// <summary>Metres a tile of each covers.</summary>
         public float StoneTile = 3f, PodiumTile = 3f, LinenTile = 2f, WoodTile = 1.2f, SandTile = 2.2f, ChurnedTile = 1.6f;
         public Color StoneTint = new Color(0.86f, 0.80f, 0.70f), StoneTint2 = new Color(0.78f, 0.71f, 0.60f);
         public Color PodiumTint = new Color(0.90f, 0.86f, 0.78f), GalleryTint = new Color(0.40f, 0.36f, 0.30f);
-        public Color SandTint = new Color(0.92f, 0.80f, 0.62f), ChurnedTint = new Color(0.80f, 0.68f, 0.52f);
+        // (final rounds: with ArenaSand the tints are the sand's own colours, each scan divided by its mean (SandMean, ChurnedMean): the page's sand is #c9a675,
+        // the references' paler and dustier)
+        public Color SandTint = new Color(0.80f, 0.69f, 0.53f), ChurnedTint = new Color(0.62f, 0.50f, 0.36f);
+        public Color SandMean = new Color(0.60f, 0.447f, 0.318f), ChurnedMean = new Color(0.569f, 0.431f, 0.298f);
+        /// <summary>The sand's slow change of light and of warmth over metres (shares), the wear everywhere before the fight (patches of broken crust), the churned
+        /// scan's normal, the pits' depth where churned, the slow swell.</summary>
+        public float SandVary = 0.16f, SandWarm = 0.06f, SandUsed = 0.5f, ChurnedNormal = 1.4f, SandPits = 0.8f, SandSwell = 0.25f;
+        /// <summary>The old stone (the Forest shader's weathering): how aged, the broad discolouring seen from afar, the grime's colour over the stone's, the dust
+        /// at a wall's foot (its colour, the vertex shade it starts under and how fast it comes on).</summary>
+        public float StoneAge = 0.8f, StoneBroad = 0.7f, FootFrom = 0.03f, FootGain = 3.2f;
+        public Color StoneGrime = new Color(0.62f, 0.56f, 0.47f, 1f), StoneFoot = new Color(0.80f, 0.68f, 0.50f, 1f);
         public Color WoodTint = new Color(0.62f, 0.52f, 0.42f), IronTint = new Color(0.22f, 0.20f, 0.17f);
         public float StoneRough = 1f, StoneNormal = 1f, SandRough = 1f, SandNormal = 1.2f;
 
@@ -79,6 +91,6 @@ namespace Hacs.Viewer.Showcase.Colosseum
         // ---- the sand's wear (the forest's Wear on sand: where the record's men stand and plant their feet the raked sand is churned)
         public float Tread = 0.5f, Scuff = 2.6f, TreadWide = 1.2f, ScuffWide = 0.36f, Path = 0.25f, Patches = 0.5f, BareSpots = 0.3f;
         /// <summary>The rake's lines: their spacing (m) and depth (the normal's tilt), gone where the sand is trodden.</summary>
-        public float RakeSpacing = 0.11f, RakeDepth = 0.5f;
+        public float RakeSpacing = 0.11f, RakeDepth = 0.5f, RakeWander = 0.25f, RakeShade = 0.06f;
     }
 }

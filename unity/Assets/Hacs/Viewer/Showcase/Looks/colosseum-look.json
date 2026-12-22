@@ -1,16 +1,10 @@
 {
-  "profile": { "NeutralTone": false, "AmbientFill": 0.3, "Exposure": -0.6, "Adapt": 0.4, "AdaptUp": 0.15, "Leaves": false, "Flare": false, "Subsurface": true, "Sweat": true },
-  "look": { "SunElevation": 67, "SunLift": 13, "SunIntensity": 3.4, "FogDensity": 0.0008, "Air": { "Sun": 0.9, "Sky": 0.05, "Forward": 0.7, "Extinction": 0.03 } },
-  "colosseum": {
-    "PodiumMap": "white_sandstone_blocks_02", "PodiumTint": [0.82, 0.76, 0.66], "StoneTint": [1.05, 1.0, 0.9], "StoneTint2": [0.9, 0.85, 0.75],
-    "GalleryTint": [0.5, 0.45, 0.38], "LinenTint": [1.0, 0.95, 0.82], "LinenTint2": [0.9, 0.8, 0.62],
-    "SandTint": [0.9, 0.92, 0.98], "SandTile": 1.6, "SandNormal": 2.0, "PodiumTile": 3.2, "StoneTile": 5, "Kit": { "ShieldField": [0.52, 0.06, 0.05], "ShieldDust": 0.3, "HipDeep": 1.2, "ClothFall": 0.34, "Tan": [0.853, 0.8, 0.74, 0.5], "Crest": 1.5, "Plume": [0.7, 0.66, 0.58], "Grille": [0.42, 0.28, 0.12] },
-    "Dust": { "Lit": [0.95, 0.86, 0.7, 0.75], "Shade": [0.52, 0.45, 0.35, 0.55], "PerMetre": 10, "Rise": 0.4, "Throw": 1.9, "Plant": 16, "Blow": 26, "Hanging": 30, "HangThick": 0.3, "Old": 1.25, "Life": 2.4 },
-    "SkyExposure": 1.6, "OchreShare": 0.24, "MadderShare": 0.2, "WoadShare": 0.14, "Undyed": [0.58, 0.52, 0.42], "Toga": [0.68, 0.65, 0.58], "SkyTint": [0.6, 0.56, 0.5]
-  },
-  "grade": { "Vignette": { "intensity": 0.1 }, "WhiteBalance": { "temperature": -2, "tint": 0 }, "ColorAdjustments": { "contrast": 26, "colorFilter": [1, 0.985, 0.96, 1] } },
+  "profile": { "NeutralTone": false, "AmbientFill": 0.5, "Exposure": -0.55, "Adapt": 0.4, "AdaptUp": 0.15, "Leaves": false, "Flare": false, "Subsurface": true, "Sweat": true },
+  "look": { "SunElevation": 67, "SunLift": 13, "SunIntensity": 3.4, "FogDensity": 0.0008, "Air": { "Sun": 0.5, "Sky": 0.05, "Forward": 0.7, "Extinction": 0.022 }, "AmbientGround": [0.4, 0.36, 0.3, 1], "AmbientEquator": [0.5, 0.48, 0.45, 1] },
+  "colosseum": { "PodiumMap": "sandstone_blocks_05", "StoneMap": "sandstone_blocks_05", "PodiumTint": [1.2, 1.3, 1.42], "StoneTint": [1.2, 1.3, 1.42], "StoneTint2": [1.08, 1.16, 1.26], "GalleryTint": [0.5, 0.45, 0.38], "LinenTint": [1.0, 0.95, 0.82], "LinenTint2": [0.9, 0.8, 0.62], "SandTile": 1.7, "SandNormal": 1.0, "PodiumTile": 5, "StoneTile": 5, "Kit": { "ShieldField": [0.52, 0.06, 0.05], "ShieldDust": 0.3, "HipDeep": 1.2, "ClothFall": 0.34, "Tan": [0.853, 0.8, 0.74, 0.5], "Crest": 1.5, "Plume": [0.7, 0.66, 0.58], "Grille": [0.42, 0.28, 0.12] }, "Dust": { "Lit": [0.95, 0.86, 0.7, 0.75], "Shade": [0.52, 0.45, 0.35, 0.55], "PerMetre": 10, "Rise": 0.4, "Throw": 1.9, "Plant": 16, "Blow": 26, "Hanging": 30, "HangThick": 0.3, "Old": 1.25, "Life": 2.4 }, "SkyExposure": 1.6, "OchreShare": 0.16, "MadderShare": 0.1, "WoadShare": 0.06, "Undyed": [0.66, 0.6, 0.5], "Toga": [0.8, 0.78, 0.72], "SkyTint": [0.6, 0.56, 0.5], "StoneGrime": [0.8, 0.76, 0.68, 1], "SandUsed": 0.25, "ChurnedTint": [0.5, 0.41, 0.31], "Ochre": [0.62, 0.5, 0.3], "Madder": [0.5, 0.26, 0.2], "Woad": [0.3, 0.36, 0.44], "RakeDepth": 0.8, "RakeShade": 0.14, "SandTint": [0.6, 0.5, 0.38], "StoneAge": 0.45, "StoneNormal": 0.45 },
+  "grade": { "Vignette": { "intensity": 0.1 }, "WhiteBalance": { "temperature": -16, "tint": 0 }, "ColorAdjustments": { "contrast": 12, "colorFilter": [1, 1, 1, 1], "saturation": -16 } },
   "views": {
-    "c1-hero": { "at": 0.70, "eye": [1.3, 0.7, -1.9], "aim": [-1.2, 1.2, 0.1], "fov": 38, "aperture": 11 },
+    "c1-hero": { "at": 0.7, "eye": [1.3, 0.7, -1.9], "aim": [-1.2, 1.2, 0.1], "fov": 38, "aperture": 11 },
     "c2-behind": { "at": 5.8333, "eye": [2.2, 0.9, -1.6], "aim": [-1.5, 1.5, 0.6], "fov": 42, "aperture": 11 },
     "c3-clash": { "at": 2.6, "eye": [1.2, 1.15, -1.4], "aim": [-0.25, 1.0, 0.4], "fov": 30, "aperture": 11 },
     "c4-wide": { "at": 5.8333, "eye": [15.5, 3.0, -7.5], "aim": [-3, 6.5, 2], "fov": 58, "aperture": 16 },
