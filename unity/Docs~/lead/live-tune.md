@@ -16,6 +16,7 @@ bash unity/Tools~/live/tune.sh shot C:/x/b.png wide2 "Places.PlaceWeatherLook.St
 bash unity/Tools~/live/tune.sh do '{"knobs":"ShowcaseShafts.Gain=0.4","retune":true,"eye":[0,30,-80],"aim":[0,0,0],"fov":50,"shot":"C:/x/c.png"}'
 bash unity/Tools~/live/tune.sh end                              # let the battle go: the walk and Play end, the bridge's queue runs again
 python unity/Tools~/live/sheet.py out.jpg -w 800 live=a.png web=web.png ref=ref.png
+bash unity/Tools~/live/build.sh C:/x/build                        # the player build through the kept editor; a try whose editor the watchdog kills is sent again
 ```
 
 - `knobs` are a player's `-hacsKnob` (ShowcaseKnobs: public static fields, and fields of static objects such as `Places.PlaceWeatherLook.StormBreak.Haze`). `restage`
