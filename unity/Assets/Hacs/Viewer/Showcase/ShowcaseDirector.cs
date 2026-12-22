@@ -863,7 +863,9 @@ namespace Hacs.Viewer.Showcase
             bool underPage = weatherLook != null;
             float hazeShare = underPage ? weatherLook.Haze : Places.PlaceLookApplier.LandHaze;
             // (live3: a finish with its own aerial perspective hazes the land itself (ShowcaseAerial): no fog on it)
-            bool aerial = underPage && OpenAir && weatherLook.Aerial > 0f && _aerial != null && _aerial.Ready && !ShowcaseAerial.Off;
+            // (live5: or the shared ground kit's, where the place has no finish)
+            Places.PlaceWeatherLook kit = OpenAir ? Places.PlaceLookApplier.GroundKit(Shown) : null;
+            bool aerial = OpenAir && kit != null && kit.Aerial > 0f && _aerial != null && _aerial.Ready && !ShowcaseAerial.Off;
             if (!RenderSettings.fog && OpenAir && hazeShare > 0f && Shown != null && !aerial)
             {
                 Places.ResolvedLook haze = Places.PlaceLookApplier.Resolve(Shown);
@@ -881,7 +883,7 @@ namespace Hacs.Viewer.Showcase
                 weatherLook.HazeColour(ref fog.r, ref fog.g, ref fog.b);
                 RenderSettings.fogColor = new Color(fog.r, fog.g, fog.b, 1f).gamma;
             }
-            SetSkyFinish(weatherLook != null && OpenAir ? weatherLook : null);
+            SetSkyFinish(weatherLook != null && OpenAir ? weatherLook : null, kit);
             // (round 2: the sun's beams under the break, in the world, where the finish asks for them)
             (_beams ??= new ShowcaseBeams()).Apply(transform, sun, weatherLook != null && OpenAir ? weatherLook.Beams : 0f, weatherLook != null ? weatherLook.BeamCount : 0, Vector3.zero, 7);
             _fogSquared = RenderSettings.fogDensity;
@@ -1314,7 +1316,7 @@ namespace Hacs.Viewer.Showcase
         /// (next20) The weather's finish on the dome (HacsSkyEnv): its colour's red and blue scaled; a night re-hued from its horizon's colour to its zenith's, never under
         /// the floor's light (w of the high colour; the low's w 1: on); the break in the cloud round the sun (x its cos, 0 none). Null: the dome as the table draws it.
         /// </summary>
-        private static void SetSkyFinish(Places.PlaceWeatherLook finish)
+        private static void SetSkyFinish(Places.PlaceWeatherLook finish, Places.PlaceWeatherLook kit = null)
         {
             Shader.SetGlobalVector(SkyTintId, finish != null ? new Vector4(finish.SkyRed, 1f, finish.SkyBlue, 1f) : Vector4.one);
             bool night = finish != null && finish.NightZenith != 0;
@@ -1322,8 +1324,9 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector(NightHighId, new Vector4(high.r, high.g, high.b, night ? finish.NightFloor : 0f));
             Shader.SetGlobalVector(NightLowId, new Vector4(low.r, low.g, low.b, night ? 1f : 0f));
             Shader.SetGlobalVector(BreakId, new Vector4(finish != null ? finish.Break : 0f, finish != null ? finish.DeckGap : 1f, finish != null ? finish.DeckSoft : 0f, finish != null ? finish.DeckVolume : 0f));
-            Shader.SetGlobalFloat(BladeCalmId, finish != null ? finish.BladeCalm : 0f);
-            Shader.SetGlobalVector(BladeShadeId, finish != null ? new Vector4(finish.BladeRoot, finish.BladeClump, finish.BladeGrey, finish.BladeVary) : Vector4.zero);
+            Places.PlaceWeatherLook blades = finish ?? kit;
+            Shader.SetGlobalFloat(BladeCalmId, blades != null ? blades.BladeCalm : 0f);
+            Shader.SetGlobalVector(BladeShadeId, blades != null ? new Vector4(blades.BladeRoot, blades.BladeClump, blades.BladeGrey, blades.BladeVary) : Vector4.zero);
             Shader.SetGlobalVector(DeckId, finish != null ? new Vector4(finish.DeckCover, finish.DeckShade, finish.BreakLight, finish.DeckRims) : Vector4.zero);
             Shader.SetGlobalVector(DeckFormId, finish != null ? new Vector4(finish.DeckScale, finish.DeckWarp, finish.DeckRelief, finish.DeckHaze) : Vector4.zero);
             Shader.SetGlobalVector(DeckCellsId, finish != null ? new Vector4(finish.DeckBillow, finish.DeckCells, finish.DeckMarch, finish.DeckBoil) : Vector4.zero);
@@ -1564,7 +1567,7 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector("_HacsGilt", new Vector4(p.Gilt.r, p.Gilt.g, p.Gilt.b, p.Gilt.a));
             Shader.SetGlobalVector("_HacsLacquer", p.Lacquer);
             if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;
-            Places.PlaceWeatherLook finishAo = OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
+            Places.PlaceWeatherLook finishAo = OpenAir ? Places.PlaceLookApplier.GroundKit(Shown) : null;
             if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao)
             {
                 feature.SetActive(p.Ssao && !caps.NoSsao);
@@ -1727,7 +1730,7 @@ namespace Hacs.Viewer.Showcase
                 _shafts.Enqueue(camera, sun, rays.ScreenShafts, RenderSettings.fogColor.linear);
             // (live3: the land's aerial perspective, where the weather's finish asks for it)
             if (_begun && viewer != null && camera == viewer.ViewCamera && _aerial != null && _aerial.Ready && OpenAir
-                && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook ap && ap.Aerial > 0f)
+                && Places.PlaceLookApplier.GroundKit(Shown) is Places.PlaceWeatherLook ap && ap.Aerial > 0f)
             {
                 float hr = 1f, hg = 1f, hb = 1f;
                 ap.HazeColour(ref hr, ref hg, ref hb);

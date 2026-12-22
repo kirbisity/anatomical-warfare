@@ -347,6 +347,16 @@ namespace Hacs.Viewer.Showcase.Places
             return WeatherLookOf(Resolve(place));
         }
 
+        /// <summary>(live5) The ground kit at <paramref name="place"/>: its weather's finish where it has one, else the shared kit (PlaceWeatherLook.KitFor): the
+        /// aerial perspective, the sward's shading and the ambient occlusion, read by every open-air place.</summary>
+        public static PlaceWeatherLook GroundKit(string place)
+        {
+            if (_bypass || string.IsNullOrEmpty(place)) return null;
+            ResolvedLook r = Resolve(place);
+            if (r == null || r.Data == null || r.Data.Source != PlaceSource.OpenAir || r.IsRoot) return null;
+            return WeatherLookOf(r) ?? PlaceWeatherLook.KitFor(r.Key, r.Data.WeatherName);
+        }
+
         /// <summary>(next20) The weather's warmth on the ground at <paramref name="place"/> (PlaceWeatherLook.GroundRed, GroundBlue: linear scales; white where none).</summary>
         public static Color GroundTint(string place)
         {

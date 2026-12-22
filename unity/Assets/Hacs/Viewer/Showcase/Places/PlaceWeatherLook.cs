@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Hacs.Viewer.Showcase.Places
@@ -168,6 +169,35 @@ namespace Hacs.Viewer.Showcase.Places
             DeckCover = 1f, DeckShade = 0.25f, BreakLight = 1f, DeckRims = 1f, DeckScale = 0.15f, DeckWarp = 0.3f, DeckRelief = 3f, DeckHaze = 0.25f, DeckGap = 0.6f,
         };
 
+        /// <summary>
+        /// (live5) The shared ground kit for an open-air place with no weather finish of its own (<see cref="KitFor"/>): the land's aerial perspective in place of
+        /// Unity's one-colour fog, the sward shaded in itself, greyed and varied, its tips calmed, and the ambient occlusion. The meadow's gains (rounds 3 to 5) sat in
+        /// StormBreak alone, so Sanyuanli's rain and Catalaunian's clear day kept the flat fog wall and the lawn's even saturated green. Only these fields are read
+        /// from it; the grade, the dome and the sun stay the place's look as tuned.
+        /// </summary>
+        public static PlaceWeatherLook Kit = new PlaceWeatherLook
+        {
+            Name = "kit", Aerial = 1f, AerialLight = 0.8f,   // (no wash on the dome: a clear day's blue went lavender)
+            BladeCalm = 0.6f, BladeRoot = 0.45f, BladeClump = 0.3f, BladeGrey = 0.35f, BladeVary = 0.5f, Ao = 1.1f, AoRadius = 0.8f,
+        };
+        public static bool KitOn = true;
+
+        /// <summary>(live5) The ground kit's air lighter under these weathers (a mist is lit through: at the kit's 0.8 Pavia's white mist went a dark blue-grey).</summary>
+        public static readonly Dictionary<string, float> KitAirLight = new Dictionary<string, float> { ["mist"] = 1.25f, ["fog"] = 1.25f };
+
+        /// <summary>(live5) The ground kit at <paramref name="place"/> under <paramref name="weatherName"/>: <see cref="Kit"/> with the place's tune's
+        /// <see cref="Tune.Aerial"/> and <see cref="Tune.Grey"/>, its air's light by <see cref="KitAirLight"/>.</summary>
+        public static PlaceWeatherLook KitFor(string place, string weatherName = null)
+        {
+            if (!KitOn) return null;
+            bool tuned = place != null && Tunes.ContainsKey(place), lit = weatherName != null && KitAirLight.ContainsKey(weatherName);
+            if (!tuned && !lit) return Kit;
+            PlaceWeatherLook kit = (PlaceWeatherLook)Kit.MemberwiseClone();
+            if (tuned) { Tune tune = Tunes[place]; kit.Aerial *= tune.Aerial; kit.BladeGrey = Math.Min(1f, kit.BladeGrey * tune.Grey); }
+            if (lit) kit.AerialLight *= KitAirLight[weatherName];
+            return kit;
+        }
+
         /// <summary>Any other weather a place has of its own, unlike its root's (Agincourt's overcast): the grade and the haze, no break in the cloud.</summary>
         public static PlaceWeatherLook Own = new PlaceWeatherLook
         {
@@ -251,6 +281,8 @@ namespace Hacs.Viewer.Showcase.Places
             public float Dry = 1f;
             /// <summary>(round 2) Degrees the day's sun is turned (over the finish's <see cref="PlaceWeatherLook.SunTurn"/>).</summary>
             public float SunTurn;
+            /// <summary>(live5) The ground kit's aerial perspective and the sward's grey times these (<see cref="KitFor"/>, a place with no finish).</summary>
+            public float Aerial = 1f, Grey = 1f;
         }
 
         /// <summary>The places' tunes, by place key.</summary>
