@@ -1753,7 +1753,7 @@ namespace Hacs.Viewer.Showcase.Places
         // ---- the lit screens' light on the ground (live10)
 
         /// <summary>(live10) The screens' thrown light's strength (a share of their glow; 0: none).</summary>
-        public static float SpillGain = 0.6f;
+        public static float SpillGain = 0.9f;
         public static Color SpillColour = new Color(1f, 0.62f, 0.3f);
         private readonly System.Collections.Generic.List<Vector3> _spillAt = new System.Collections.Generic.List<Vector3>();
         private readonly System.Collections.Generic.List<Vector2> _spillUv = new System.Collections.Generic.List<Vector2>(), _spillNear = new System.Collections.Generic.List<Vector2>();

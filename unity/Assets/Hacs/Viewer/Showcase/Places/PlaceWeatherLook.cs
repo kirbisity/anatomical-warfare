@@ -291,7 +291,7 @@ namespace Hacs.Viewer.Showcase.Places
             // warmer (the sun-behind reference's pale sand, luma 120-150), a stop and two thirds less exposure for the brighter land and sky, a softer, wider bloom.
             // Facing the sun: sky bands 185-229 against the reference's 176-239; sun behind: ground 112-173 against 120-138)
             Exposure = -0.65f, GroundRed = 1.35f, GroundBlue = 0.88f, GroundLight = 1.35f, BladeDry = 1f, BladeRed = 1.15f, BladeBlue = 0.9f, BladeCalm = 0.05f,
-            SkyHaze = 0.4f, SkyHazeRise = 0.25f, SkyHighRed = 0.75f, SkyHighBlue = 1.12f, SkyHighRise = 0.35f, SunGlow = 5f, SunGlowTight = 800f, CloudGain = 0f,
+            SkyHaze = 0.4f, SkyHazeRise = 0.25f, SkyHighRed = 0.75f, SkyHighBlue = 1.12f, SkyHighRise = 0.35f, SunGlow = 6.5f, SunGlowTight = 800f, CloudGain = 0f,
             Bloom = 0.5f, BloomThreshold = 1f, BloomScatter = 0.75f,
         };
 
@@ -311,8 +311,9 @@ namespace Hacs.Viewer.Showcase.Places
             Name = "night", Exposure = -1.2f, Contrast = 30f, Saturation = 0f, Red = 1f, Blue = 1f, Dome = 1.6f, Haze = 0.8f, HazeLight = 1f, Meter = 0f,
             // (live10, against both night references and the page at the mansion: the screens flat glowing panels, red-orange in the player, the snow in front
             // of them unlit. The paper in its lattice (PlaceKit.Lattice), an amber nearer the references' (GlowWarm 0.7: their paper amber to cream, not red), its
-            // light thrown on the verandah's boards and out over the snow in front of each screen (PlaceDressing.Spill))
-            Shafts = 1f, Lamps = 4f, Glow = 3f, NightZenith = 0x0a1230, NightHorizon = 0x2a3a66, NightFloor = 1f, NightSky = 9f, OwnBalance = true, GlowWarm = 0.7f,
+            // light thrown on the verandah's boards and out over the snow in front of each screen (PlaceDressing.Spill). In the player at 0.7 the paper read
+            // 211, 114, 66 against the mansion reference's amber 153-173, 96-100, 41-57 with cream hot spots: a touch more yellow, 0.8)
+            Shafts = 1f, Lamps = 4f, Glow = 3f, NightZenith = 0x0a1230, NightHorizon = 0x2a3a66, NightFloor = 1f, NightSky = 9f, OwnBalance = true, GlowWarm = 0.8f,
             Bloom = 0.8f, BloomThreshold = 0.6f, BloomScatter = 0.75f, HighlightsWarm = 0.3f,
         };
 
