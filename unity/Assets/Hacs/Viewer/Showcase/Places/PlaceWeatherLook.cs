@@ -317,7 +317,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (live1, judged live at the Edo mansion against both night references: where the page's dome is not drawn Unity's procedural sky after sunset drew the
             // green band: the blue hour's own gradient sky (NightSky); the golden hour's warm green-ward white balance off (it turned the blue teal); the saturation
             // the family took out given back, a deep blue sky (sky 9, 22, 45) over blue snow; the screens a deeper orange, the lamps blooming warm)
-            Name = "night", Exposure = -1.2f, Red = 1f, Blue = 1f, Dome = 1.6f, HazeLight = 1f, Meter = 0f,
+            Name = "night", Exposure = 1f, Red = 1f, Blue = 1f, Dome = 1.6f, HazeLight = 1f, Meter = 0f,
             // (live10, against both night references and the page at the mansion: the screens flat glowing panels, red-orange in the player, the snow in front
             // of them unlit. The paper in its lattice (PlaceKit.Lattice), an amber nearer the references' (GlowWarm 0.7: their paper amber to cream, not red), its
             // light thrown on the verandah's boards and out over the snow in front of each screen (PlaceDressing.Spill). In the player at 0.7 the paper read
@@ -330,8 +330,12 @@ namespace Hacs.Viewer.Showcase.Places
             // (live11, the lead's review: overshot into a uniform navy murk, the men lost in it. Black and warm, not navy: the shade's blue taken down
             // (saturation -12, the fill 0.4, the shadows barely cooled), the moon up a little for the snow's and the roofs' edges (0.95), the sky darker
             // (10); the torches round the fight twice as strong and wider, so the men near them are warmly lit)
-            Shafts = 0.25f, Haze = 0.12f, Contrast = 15f, SunGain = 0.95f, FillGain = 0.4f, ShadowsCool = 0.05f, Saturation = -12f, Torches = 2.2f,
-            Lamps = 4f, Glow = 3f, NightZenith = 0x05070f, NightHorizon = 0x1a2238, NightFloor = 1f, NightSky = 10f, OwnBalance = true, GlowWarm = 0.8f,
+            // (live11, the lead's second review: the darkness and the men right, but the landscape asked for gone in it: the moonlit snow the brightest unlit
+            // surface, as the lit stones in the reference are. The exposure's key meters the moon (more moon only darkened the frame), so the finish's
+            // exposure up 2.2 EV and what rose with it held back: the sky's fill (0.12: the shade stays black), the torches, lamps and paper. Snow 20-35,
+            // the garden, the roofs' snow and the town round the walls read at the fixed view and wide1; the sky's glow a quarter (2.5: the player drew it bluer than the editor) above a faint rim)
+            Shafts = 0.25f, Haze = 0.12f, Contrast = 15f, SunGain = 0.95f, FillGain = 0.12f, ShadowsCool = 0.05f, Saturation = -25f, Torches = 2f,
+            Lamps = 2f, Glow = 1.4f, NightZenith = 0x05070f, NightHorizon = 0x1a2236, NightFloor = 1f, NightSky = 2.5f, OwnBalance = true, GlowWarm = 0.8f,
             Bloom = 0.8f, BloomThreshold = 0.6f, BloomScatter = 0.75f, HighlightsWarm = 0.3f,
         };
 

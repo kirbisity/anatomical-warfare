@@ -422,6 +422,13 @@ namespace Hacs.Viewer.Showcase.Places
             Shrubs(-10f, sz - 4.5f, 1f, 4);
             Shrubs(_hx + 1f, sz + 1f, 0.9f, 3);
             Rock(5f, sz - 6.5f, 1.1f); Rock(6.4f, sz - 5.6f, 0.6f); Rock(-4f, sz - 5f, 0.7f);
+            // (live11, the lead: the fixed view read an empty courtyard: the south-west corner of the garden, where that view's foreground falls (its eye
+            // at -28, -22), a pine over a snow-lantern, azaleas and rocks at the stepping path's start)
+            Matsu(-24.5f, -9f, 5.5f, 6);
+            Toro(-22.8f, -14.6f, 0.9f, true, yukimi: true);
+            Shrubs(-25.5f, -13f, 1f, 4);
+            Shrubs(-21.8f, -19.5f, 0.8f, 3);
+            Rock(-24f, -17f, 0.9f); Rock(-22.8f, -17.8f, 0.5f);
             Kura(wx - 6.5f, -(wz - 6.5f), 7f, 5.5f, 0f);
             Takegaki(new Vector2(_hx + 3f, -(wz - 14f)), new Vector2(wx - 0.5f, -(wz - 14f)));
             // the paths from the gate to the residence and the fight

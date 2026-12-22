@@ -477,8 +477,10 @@ namespace Hacs.Viewer.Showcase.Places
                         if (k % 5 != 2)
                         {
                             Vector3 mid = foot + front * (depth / 2) + along * (-width / 2 + bay * (k + 0.5f));
-                            Spill(mid + front * 0.05f + Vector3.up * 0.555f, front, along, bay + 0.4f, 1.45f, 1f, false);
-                            Spill(mid + front * 1.5f, front, along, bay + 1.6f, 5f, 0.4f, true);
+                            // (live11, the lead's review of the player stills: a hard neon strip along the wall's foot; the boards' light halved and the snow's a
+                            // soft pool out from the verandah's edge, wide enough that the bays' pools meet, reaching the garden in front)
+                            Spill(mid + front * 0.05f + Vector3.up * 0.555f, front, along, bay + 0.4f, 1.45f, 0.25f, false);
+                            Spill(mid + front * 1.2f, front, along, bay + 3f, 8f, 0.5f, true);
                             Spill(mid + front * 0.1f + Vector3.up * (wall - 0.12f), front, along, bay + 0.6f, 2.2f, 0.35f, false);
                         }
                     }
