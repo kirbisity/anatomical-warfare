@@ -97,6 +97,14 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
+        /// <summary>A plan drawn by its own hand, with no table of the sim's solids (the coasts: CoastPlace; the sim fights on their bare floor and the card's works).</summary>
+        protected TownPlan(string key)
+        {
+            Key = key;
+            Solids = new List<TownSolid>();
+            Items = new List<Item>();
+        }
+
         /// <summary>The ground's height (m) at Unity's (x, z).</summary>
         public abstract double GroundAt(double x, double z);
 
