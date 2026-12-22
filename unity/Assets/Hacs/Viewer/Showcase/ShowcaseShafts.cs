@@ -16,10 +16,12 @@ namespace Hacs.Viewer.Showcase
     public sealed class ShowcaseShafts
     {
         private static readonly int SunId = Shader.PropertyToID("_HacsShaftSun"), TintId = Shader.PropertyToID("_HacsShaftTint"), StepId = Shader.PropertyToID("_HacsShaftStep"),
-            MaskId = Shader.PropertyToID("_HacsShaftMask");
+            MaskId = Shader.PropertyToID("_HacsShaftMask"), ReachId = Shader.PropertyToID("_HacsShaftReach");
 
         /// <summary>The sky's light a pixel must pass to throw a ray, as a share over the haze's light at the horizon; the run's length as a share of the way to the sun; the decay along it; the strength's scale.</summary>
         public static float Bright = 1.6f, Length = 0.85f, Decay = 0.965f, Gain = 0.22f;
+        /// <summary>(round 2) How far from the sun's place on the screen the sky throws rays (screen heights; 0 anywhere): only the break.</summary>
+        public static float Reach = 0.9f;
         /// <summary>Off everywhere (-hacsKnob ShowcaseShafts.Off=1).</summary>
         public static bool Off;
 
@@ -55,6 +57,7 @@ namespace Hacs.Viewer.Showcase
             float threshold = Bright * Mathf.Max(1e-3f, horizon.r * 0.2126f + horizon.g * 0.7152f + horizon.b * 0.0722f);
             _material.SetVector(SunId, new Vector4(at.x, at.y, strength * Gain * fade, threshold));
             _material.SetVector(TintId, new Vector4(s.r, s.g, s.b, Length));
+            _material.SetFloat(ReachId, Reach);
             camera.GetUniversalAdditionalCameraData().scriptableRenderer?.EnqueuePass(_pass);
         }
 

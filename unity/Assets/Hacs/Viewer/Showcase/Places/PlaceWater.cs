@@ -298,8 +298,12 @@ namespace Hacs.Viewer.Showcase.Places
                 int a = Math.Max(0, i - 1), b = Math.Min(n - 1, i + 1);
                 double tx = river.X[b] - river.X[a], tz = river.Z[b] - river.Z[a], l = Math.Sqrt(tx * tx + tz * tz);
                 double nx = -tz / l, nz = tx / l;
-                mesh.Add(river.X[i] - nx * w, river.Level[i], river.Z[i] - nz * w);
-                mesh.Add(river.X[i] + nx * w, river.Level[i], river.Z[i] + nz * w);
+                // (round 2: the water narrowed to a point over its last points where the river was trimmed short of the far land: its square end in the meadow's
+                // wide view read as a grey pole standing on the field)
+                double end = Math.Min(i, n - 1 - i) / 5.0, taper = end >= 1 ? 1 : 0.1 + 0.9 * end * end * (3 - 2 * end);
+                double wi = w * taper;
+                mesh.Add(river.X[i] - nx * wi, river.Level[i], river.Z[i] - nz * wi);
+                mesh.Add(river.X[i] + nx * wi, river.Level[i], river.Z[i] + nz * wi);
                 if (i == 0) continue;
                 int p = 2 * (i - 1), q = 2 * i;
                 Quad(mesh, p, p + 1, q + 1, q);

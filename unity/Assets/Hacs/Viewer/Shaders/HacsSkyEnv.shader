@@ -94,6 +94,8 @@ Shader "Hacs/SkyEnv"
             float4 uHacsNightHigh;  // rgb a night's zenith colour (linear); w the floor: the least light, a share of that colour's
             float4 uHacsNightLow;   // rgb its horizon colour; w 1: the night re-hued
             float4 uHacsSkyBreak;   // x the break round the sun (the cos of its edge off the sun; 0 none)
+            float4 uHacsDeckForm;   // (round 2) x the deck's lumps' scale; y their warp; z the relief's light; w the haze's share over it
+            float4 uHacsSkyDeck;    // (round 2) x the storm deck's cover (0: the page's sheet); y its shade; z the break's light; w the torn edges' light
 
             // A night's dome re-hued: its light kept, its colour the blue hour's from the horizon up, never under the floor.
             float3 NightHue(float3 colour, float3 dir)
@@ -125,7 +127,49 @@ Shader "Hacs/SkyEnv"
                     cloud = lerp(cloud, layer.rgb, layer.a);
                     density = lerp(density, 1.0, layer.a);
                 }
-                // (next20: the storm's break round the sun: the deck torn open there, its ragged edge by the sheet's own lumps, the torn edges lit bright)
+                // (round 2, PlaceWeatherLook.Deck: the storm's own deck over the page's sheet: a near-solid layer of heavy cloud in four octaves, dark in its thick
+                // cores and paler at its thin parts, torn open round the sun (the break, uHacsSkyBreak.x its edge) where only the thick cores stay, their thin
+                // edges lit bright by the sun behind them (the silver linings bloom catches), the sky through the gap bright toward the sun)
+                float deckVeil = 0.0;
+                if (uHacsSkyDeck.x > 0.0 && dir.y > 0.0)
+                {
+                    float2 p = (eye.xz + dir.xz / (dir.y + 0.05) * uEnvCloud.w) * uEnvCloud.z - uEnvCloudTravel;
+                    gHacsGradX = ddx(p);
+                    gHacsGradY = ddy(p);
+                    float2 warp = float2(HacsNoiseSheet(p, 0.11, float2(0.13, 0.71)).r, HacsNoiseSheet(p, 0.11, float2(0.57, 0.29)).g) - 0.5;
+                    float2 q = p + warp * uHacsDeckForm.y;
+                    float sc = uHacsDeckForm.x;
+                    #define HACS_DECK(at) saturate(0.5 + 2.2 * (HacsNoiseSheet(at, sc, float2(0.41, 0.27)).r * 0.5 + HacsNoiseSheet(at, sc * 2.3, float2(0.77, 0.05)).a * 0.3 \
+                        + HacsNoiseSheet(at, sc * 5.1, float2(0.29, 0.93)).b * 0.2 - 0.5))
+                    float n = HACS_DECK(q);
+                    // (the deck's relief: denser toward the sun is a shadowed side, thinner a lit one)
+                    float2 sunward = normalize(uEnvSunDir.xz + float2(1e-4, 0.0)) * (0.25 / sc);
+                    float n2 = HACS_DECK(q + sunward);
+                    float edge = uHacsSkyBreak.x > 0.0 ? uHacsSkyBreak.x : 2.0;
+                    float torn = HacsSmooth(edge, lerp(edge, 1.0, 0.5), toSun + (n - 0.5) * 0.3 * (1.0 - edge));
+                    float thresh = lerp(0.5 - uHacsSkyDeck.x * 0.3, 0.55, torn);
+                    float cover = HacsSmooth(thresh - 0.18, thresh + 0.2, n);
+                    float thick = saturate((n - thresh) * 3.0);
+                    float glow = pow(saturate(toSun * 0.5 + 0.5), 6.0);
+                    float relief = saturate(0.5 + (n - n2) * uHacsDeckForm.z);
+                    float billow = HacsNoiseSheet(q, sc * 9.0, float2(0.17, 0.59)).a;
+                    float3 deck = uEnvCloudDark * uHacsSkyDeck.y * lerp(1.2, 0.5, thick) * lerp(0.6, 1.5, relief) * lerp(0.7, 1.25, billow);
+                    deck = lerp(deck, uEnvCloudLit, glow * 0.3 * (1.0 - thick));
+                    float thin = cover * (1.0 - saturate((n - thresh) * 4.0));
+                    float3 silver = lerp(sunTint, float3(1.0, 1.0, 1.0), 0.6);
+                    deck += silver * sunPower * uHacsSkyDeck.w * (thin * (glow * 0.3 + torn) + relief * relief * torn * 0.3);
+                    // (the gaps away from the break a cooler, darker sky (uHacsSkyBreak.y its light), the break's the brighter)
+                    // (a higher, thinner veil behind the deck, at its own scale: the gaps away from the break show grey layered cloud, not bright sky cut-outs)
+                    float nv = HACS_DECK(p * 0.6 + float2(13.1, 7.7));
+                    float veil = HacsSmooth(0.2, 0.6, nv) * (1.0 - torn * 0.8);
+                    deckVeil = veil;
+                    float3 veilColour = uEnvCloudDark * uHacsSkyDeck.y * 1.7 + silver * sunPower * uHacsSkyDeck.w * glow * 0.15;
+                    colour *= lerp(uHacsSkyBreak.y * float3(0.9, 0.97, 1.08), uHacsSkyDeck.z, torn * (0.3 + 0.7 * glow));
+                    colour = lerp(colour, veilColour, veil);
+                    cloud = deck;
+                    density = cover;
+                }
+                else                 // (next20: the storm's break round the sun: the deck torn open there, its ragged edge by the sheet's own lumps, the torn edges lit bright)
                 if (uHacsSkyBreak.x > 0.0 && dir.y > 0.0)
                 {
                     float rag = HacsNoiseSheet((eye.xz + dir.xz / (dir.y + 0.05) * uEnvCloud.w) * uEnvCloud.z, 0.7, float2(0.21, 0.64)).a;
@@ -161,7 +205,9 @@ Shader "Hacs/SkyEnv"
                         share += point_.y < uEnvCloud.w ? envAirSun(point_) * 0.25 : 0.25;
                     }
                 }
-                colour = lerp(NightHue(envAirlightIn(dir, max(share, 0.0)), dir), colour, dir.y > 0.0 ? exp(-column) : 0.0);
+                // (round 2: the storm's deck seen through less of the haze, uHacsDeckForm.w its share: the haze looked up through had washed the deck to a cream veil)
+                float seen = uHacsSkyDeck.x > 0.0 ? lerp(1.0, uHacsDeckForm.w, max(density, deckVeil * 0.85)) : 1.0;
+                colour = lerp(NightHue(envAirlightIn(dir, max(share, 0.0)), dir), colour, dir.y > 0.0 ? exp(-column * seen) : 0.0);
 
                 // A grain of half a display step: the table is 8 bits and a clear sky would band without it.
                 float dither = frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5453) - 0.5;

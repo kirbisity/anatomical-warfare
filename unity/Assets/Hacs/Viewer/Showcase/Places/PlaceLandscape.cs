@@ -447,7 +447,7 @@ namespace Hacs.Viewer.Showcase.Places
                 if (axis == 0 && dress.SeaSide == 1) side = -1;
                 double from = r.RiverFrom * (1 + random.NextDouble());
                 double half = axis == 0 ? halfZ : halfX;
-                plan.Rivers.Add(PlaceWater.River.Meander(r.River, axis, side * (half + PlaceDress.Keep + from + r.RiverHalf), r.RiverHalf, r.RiverDepth,
+                if (!dress.NoRiver) plan.Rivers.Add(PlaceWater.River.Meander(r.River, axis, side * (half + PlaceDress.Keep + from + r.RiverHalf), r.RiverHalf, r.RiverDepth,
                     2600, half + PlaceDress.Keep + r.RiverHalf + 12, plan.Seed));
             }
             PlannedSites(plan, random);

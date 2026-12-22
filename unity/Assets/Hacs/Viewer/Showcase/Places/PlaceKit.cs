@@ -51,7 +51,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["stakewood"] = new Surface("weathered_planks", new Color(0.8f, 0.68f, 0.52f), 2f, 1f, 1f),
             ["planks"] = new Surface("brown_planks_03", new Color(0.85f, 0.8f, 0.72f), 2.5f, 1f, 1f),
             ["greyplanks"] = new Surface("weathered_planks", new Color(0.75f, 0.74f, 0.72f), 2.5f, 1f, 1f),
-            ["thatch"] = new Surface("Grass004", new Color(0.92f, 0.74f, 0.42f), 1.6f, 1f, 1.4f),
+            // (round 2: the green scan under the old tint drew the thatch a lime yellow beside the page's golden-brown long straw: less green, more red)
+            ["thatch"] = new Surface("Grass004", new Color(1.15f, 0.66f, 0.4f), 1.6f, 1f, 1.4f),
             ["tiles"] = new Surface("Rock030", new Color(0.58f, 0.58f, 0.6f), 2f, 0.9f, 1.2f),
             ["redtiles"] = new Surface("Rock030", new Color(0.95f, 0.5f, 0.36f), 2f, 0.9f, 1.2f),
             ["stone"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.8f, 0.76f), 4f, 1f, 1f),

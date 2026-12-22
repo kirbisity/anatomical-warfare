@@ -58,6 +58,14 @@ namespace Hacs.Viewer.Env
         public string OtherThan;
         public EnvPlace Other;
         public Dictionary<string, EnvPlace> Days, Variants;
+
+        /// <summary>(round 2) This day with its sun turned <paramref name="degrees"/> round the up axis (the showcase's place tune: the meadow's break faced from its views).</summary>
+        public EnvPlace SunTurned(double degrees)
+        {
+            var p = (EnvPlace)MemberwiseClone();
+            p.SunAzimuth += degrees * System.Math.PI / 180.0;
+            return p;
+        }
     }
 
     /// <summary>wind.js PLACE_WIND, as placeWind gives it: the unit way (x, z) the wind blows, its speed (m/s) and gustiness (0..1).</summary>

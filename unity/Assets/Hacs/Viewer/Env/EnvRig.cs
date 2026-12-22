@@ -39,6 +39,9 @@ namespace Hacs.Viewer.Env
         /// <summary>The meter's last exposure (for the captures' log).</summary>
         public static float LastExposure;
 
+        /// <summary>(round 2) Degrees the day's sun is turned round the up axis before the air is made (0: the page's).</summary>
+        public float SunTurn;
+
         public EnvRig(Shader skyShader, Shader steelShader)
         {
             _dome = new Material(skyShader) { hideFlags = HideFlags.HideAndDontSave };
@@ -90,6 +93,8 @@ namespace Hacs.Viewer.Env
             _weather = _given ?? own.OwnWeather;
             // (12-20: the level's variant too, as envPlaceIn takes it: Nanjing's 6-degree dawn on the field was drawn as the field's own day)
             _day = EnvPlaces.Day(own, _weather, _variant);
+            // (round 2: the showcase's turn of the day's sun, PlaceWeatherLook.SunTurn: the sky, the land's baked shade and the cascades all from the one turned sun)
+            if (SunTurn != 0f && _day.Night == null) _day = _day.SunTurned(SunTurn);
             _air = EnvAir.State(_day, _weather);
             _tone = EnvToneMath.Of(_air, _weather, _day);
             _base = EnvPlaces.WindOf(_place);

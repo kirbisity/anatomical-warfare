@@ -74,6 +74,20 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(live1) The lit paper screens' warmth (PlaceKit.GlowWarm: their green and blue scaled; 1 the saved colour's).</summary>
         public float GlowWarm = 1f;
         public float Temperature, Tint;
+        /// <summary>(round 2) The day's sun turned this many degrees round the up axis (EnvRig.SunTurn; the place's <see cref="Tune.SunTurn"/> adds): 0 the page's.</summary>
+        public float SunTurn;
+        /// <summary>
+        /// (round 2) The storm's own deck on the dome (HacsSkyEnv, over the page's sheet; <see cref="DeckCover"/> 0: none): its cover, its shade (the page's dark cloud
+        /// times it), the sky's light through the break (<see cref="BreakLight"/>, times the dome's toward the sun) and the light on the torn edges (<see cref="DeckRims"/>).
+        /// </summary>
+        public float DeckCover, DeckShade = 1f, BreakLight = 1f, DeckRims;
+        /// <summary>(round 2) The deck's lumps: their scale on the page's sheet, their warp (the billows' twist), the relief's light (their sunward sides lit), the share of the haze looked up through over it.</summary>
+        public float DeckScale = 0.3f, DeckWarp = 2.5f, DeckRelief = 6f, DeckHaze = 1f;
+        /// <summary>(round 2) The sky's light in the deck's gaps away from the break (cooled a little).</summary>
+        public float DeckGap = 1f;
+        /// <summary>(round 2) The sun's beams under the break in the world (ShowcaseBeams): their light, a share of the sun's (0: none), and how many.</summary>
+        public float Beams;
+        public int BeamCount = 40;
 
         /// <summary>
         /// The storm breaking (ENV_WEATHER heavy: a dark deck at 0.72 cover, gloom 0.85): a storm-grey sky, the sun through its gaps in broad moving patches over the land, lit
@@ -90,11 +104,19 @@ namespace Hacs.Viewer.Showcase.Places
             // the sun brighter over a darker fill, the trees' long shadows across the slopes (the shadows' reach was the fault there); the highlights warm and the
             // shade cool in the grade, a soft bloom; the break opened round the sun, the sky toward it bright as the reference's (luma 150 against 147).
             // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
-            Name = "heavy", Exposure = 0.5f, Contrast = 42f, Saturation = -16f, Red = 1.08f, Blue = 0.88f, Dome = 0.3f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
-            HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.12f, GroundBlue = 0.75f, DryGreen = 0.6f,
-            CloudSize = 1500f, CloudLit = 0.5f, CloudShade = 0.3f, CloudSoft = 0.12f, CloudDrift = 6f, Shafts = 1.5f,
-            ScreenShafts = 0f, Break = 0.85f,
-            SunGain = 1.3f, FillGain = 0.7f, HighlightsWarm = 0.25f, ShadowsCool = 0.15f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
+            Name = "heavy", Exposure = 0.75f, Contrast = 42f, Saturation = -16f, Red = 1.08f, Blue = 0.88f, Dome = 0.3f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
+            HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.3f, GroundBlue = 0.6f, DryGreen = 0.6f,
+            CloudSize = 1500f, CloudLit = 0.5f, CloudShade = 0.12f, CloudSoft = 0.12f, CloudDrift = 6f, Shafts = 0.6f,
+            ScreenShafts = 0f, Break = 0.95f,
+            SunGain = 2f, FillGain = 0.5f, HighlightsWarm = 0.4f, ShadowsCool = 0.25f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
+            // (round 2, judged live against the reference at the fixed pose: the page's sheet under the haze drew a flat grey with darker blobs, and the break round a
+            // sun behind the camera was never seen (the meadow's tune turns its day to face the views). The deck its own: near-solid, dark slate, its lumps lit on
+            // their sunward sides and their thin edges silver toward the sun, seen through a quarter of the haze; the break narrow (18 degrees), its gaps bright, the
+            // gaps elsewhere a cool dim sky. A 32-degree break, a cream wall over the top of the frame. The rays the screen's shafts could not draw (a soft cream glow
+            // over the whole top, at any strength) are sheets of lit air in the world under the break (Beams). The land dappled harder: the cloud's shade 0.12 of the
+            // sun, the sun twice the look's over half its fill, a quarter stop of exposure back; the march's air thinner (0.6), its cream veil off the middle distance; the ground's warmth toward the reference's olive, the highlights warmer)
+            Beams = 0.06f, BeamCount = 30,
+            DeckCover = 1f, DeckShade = 0.3f, BreakLight = 1f, DeckRims = 3f, DeckScale = 0.15f, DeckWarp = 0.3f, DeckRelief = 3f, DeckHaze = 0.25f, DeckGap = 0.6f,
         };
 
         /// <summary>Any other weather a place has of its own, unlike its root's (Agincourt's overcast): the grade and the haze, no break in the cloud.</summary>
@@ -178,6 +200,8 @@ namespace Hacs.Viewer.Showcase.Places
             public float Dome = 1f;
             /// <summary>(next20) The ground's tussocks and pebbles kept (1) or not (0): an open grassland under the steppe's air has a sward, not tussocks.</summary>
             public float Dry = 1f;
+            /// <summary>(round 2) Degrees the day's sun is turned (over the finish's <see cref="PlaceWeatherLook.SunTurn"/>).</summary>
+            public float SunTurn;
         }
 
         /// <summary>The places' tunes, by place key.</summary>
@@ -191,6 +215,9 @@ namespace Hacs.Viewer.Showcase.Places
             ["plain"] = new Tune { Saturation = -25f, GroundRed = 0.7f, GroundBlue = 1.06f, HazeRed = 0.72f, HazeBlue = 1.28f, Haze = 1.56f, Dry = 0f },
             // (Carrhae's high noon sun metered a stop under the page's pale Harran plain: luma 71 against 170)
             // (live1: under the steppe's brighter dome a quarter stop back: ground luma 130 against the reference's 136)
+            // (round 2: the meadow's day turned to face its battle's views (the fixed and the first wide pose), the owner's reference's backlit storm break: the break and
+            // its rays over the land in front, the trees' shadows toward the eye, where the page's sun stood behind the camera and its break was never seen)
+            ["meadow"] = new Tune { SunTurn = 160f },
             ["carrhae"] = new Tune { Exposure = 0.75f, Saturation = -10f },
         };
 
@@ -234,6 +261,7 @@ namespace Hacs.Viewer.Showcase.Places
             tuned.Dome *= tune.Dome;
             tuned.Tussocks *= tune.Dry;
             tuned.Pebbles *= tune.Dry;
+            tuned.SunTurn += tune.SunTurn;
             return tuned;
         }
     }

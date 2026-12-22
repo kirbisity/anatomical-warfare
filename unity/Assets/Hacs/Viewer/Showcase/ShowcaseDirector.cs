@@ -86,6 +86,7 @@ namespace Hacs.Viewer.Showcase
         private ColorAdjustments _switchAdjust;
         private ShowcaseVolumetric _volumetric;
         private ShowcaseShafts _shafts;
+        private ShowcaseBeams _beams;
         private ShowcaseLeaves _leaves;
         public ShowcaseLeaves Leaves => _leaves;
         private readonly System.Collections.Generic.List<Light> _torches = new System.Collections.Generic.List<Light>();
@@ -246,6 +247,7 @@ namespace Hacs.Viewer.Showcase
             RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
             _volumetric?.Destroy(); _volumetric = null;
             _shafts?.Destroy(); _shafts = null;
+            _beams?.Destroy(); _beams = null;
             _leaves?.Destroy(); _leaves = null;
             if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
             _dust?.Destroy(); _dust = null;
@@ -875,6 +877,8 @@ namespace Hacs.Viewer.Showcase
                 RenderSettings.fogColor = new Color(fog.r, fog.g, fog.b, 1f).gamma;
             }
             SetSkyFinish(weatherLook != null && OpenAir ? weatherLook : null);
+            // (round 2: the sun's beams under the break, in the world, where the finish asks for them)
+            (_beams ??= new ShowcaseBeams()).Apply(transform, sun, weatherLook != null && OpenAir ? weatherLook.Beams : 0f, weatherLook != null ? weatherLook.BeamCount : 0, Vector3.zero, 7);
             _fogSquared = RenderSettings.fogDensity;
             {
                 Places.ResolvedLook resolved = Shown != null ? Places.PlaceLookApplier.Resolve(Shown) : null;
@@ -1299,7 +1303,7 @@ namespace Hacs.Viewer.Showcase
         private Material _nightSky;
         private static readonly int DomeGainId = Shader.PropertyToID("uHacsDomeGain");
         private static readonly int SkyTintId = Shader.PropertyToID("uHacsSkyTint"), NightHighId = Shader.PropertyToID("uHacsNightHigh"), NightLowId = Shader.PropertyToID("uHacsNightLow"),
-            BreakId = Shader.PropertyToID("uHacsSkyBreak");
+            BreakId = Shader.PropertyToID("uHacsSkyBreak"), DeckId = Shader.PropertyToID("uHacsSkyDeck"), DeckFormId = Shader.PropertyToID("uHacsDeckForm");
 
         /// <summary>
         /// (next20) The weather's finish on the dome (HacsSkyEnv): its colour's red and blue scaled; a night re-hued from its horizon's colour to its zenith's, never under
@@ -1312,7 +1316,9 @@ namespace Hacs.Viewer.Showcase
             Color high = night ? Places.PlaceGround.Hex(finish.NightZenith).linear : Color.black, low = night ? Places.PlaceGround.Hex(finish.NightHorizon).linear : Color.black;
             Shader.SetGlobalVector(NightHighId, new Vector4(high.r, high.g, high.b, night ? finish.NightFloor : 0f));
             Shader.SetGlobalVector(NightLowId, new Vector4(low.r, low.g, low.b, night ? 1f : 0f));
-            Shader.SetGlobalVector(BreakId, new Vector4(finish != null ? finish.Break : 0f, 0f, 0f, 0f));
+            Shader.SetGlobalVector(BreakId, new Vector4(finish != null ? finish.Break : 0f, finish != null ? finish.DeckGap : 1f, 0f, 0f));
+            Shader.SetGlobalVector(DeckId, finish != null ? new Vector4(finish.DeckCover, finish.DeckShade, finish.BreakLight, finish.DeckRims) : Vector4.zero);
+            Shader.SetGlobalVector(DeckFormId, finish != null ? new Vector4(finish.DeckScale, finish.DeckWarp, finish.DeckRelief, finish.DeckHaze) : Vector4.zero);
         }
 
         /// <summary>

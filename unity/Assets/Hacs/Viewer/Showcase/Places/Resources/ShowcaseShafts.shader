@@ -21,6 +21,7 @@ Shader "Hacs/Showcase/Shafts"
             float4 _HacsShaftTint;
             float4 _HacsShaftStep;
             TEXTURE2D(_HacsShaftMask);
+            float _HacsShaftReach; // (round 2) x the bright sky throws rays only this far from the sun's place (screen heights; 0: anywhere)
 
             #define SHAFT_SAMPLES 24
         ENDHLSL
@@ -47,7 +48,10 @@ Shader "Hacs/Showcase/Shafts"
                 // (fading toward the screen's edge: a ray must not start at the frame's border)
                 float2 edge = min(uv, 1.0 - uv);
                 float inside = saturate(min(edge.x, edge.y) * 20.0);
-                return half4(sky * inside * saturate(over).xxx, 1.0);
+                // (round 2: only the break near the sun throws rays: the bright haze along the horizon smeared into a cream wall over the frame)
+                float2 off = (uv - _HacsShaftSun.xy) * float2(_ScreenParams.x / _ScreenParams.y, 1.0);
+                float near = _HacsShaftReach > 0.0 ? saturate(1.0 - length(off) / _HacsShaftReach) : 1.0;
+                return half4(sky * inside * near * near * saturate(over).xxx, 1.0);
             }
             ENDHLSL
         }
