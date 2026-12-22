@@ -11,7 +11,7 @@ namespace Hacs.Viewer.Showcase.Places
     /// and battlefields (photo-index.md): Maidstone's timber-framed square, the Zhejiang canal towns, the Daedongmun gate, the Zeelandia brick bastion, the Rhodes and
     /// Malta limestone, the Edo samurai residences' white walls and gates.
     /// </summary>
-    public sealed class PlaceDressing : IDisposable
+    public sealed partial class PlaceDressing : IDisposable
     {
         public readonly string Key;
         public GameObject Root { get; private set; }
@@ -491,6 +491,14 @@ namespace Hacs.Viewer.Showcase.Places
                     Vector3 eaves = foot + front * 0.75f + Vector3.up * wall;
                     Kit.Hip("edotiles", eaves, depth + 1.5f, width, 0, depth * 0.32f, 0.9f, yaw + 90f);
                     Kit.Hip("snowroof", eaves + Vector3.up * 0.14f, depth + 1.5f, width, 0, depth * 0.32f, 0.78f, yaw + 90f);
+                    // (live11: the ridge's tiled cap and its end tiles (onigawara) over the snow, and the dark earth and stones under the eaves where no snow
+                    // falls, along the front past the verandah and along the back)
+                    float ridgeHalf = Mathf.Max(0f, width / 2f - (depth + 1.5f) / 2f);
+                    Vector3 top = eaves + Vector3.up * (depth * 0.32f + 0.12f);
+                    Kit.Pole("edotiles", top - along * (ridgeHalf + 0.3f), top + along * (ridgeHalf + 0.3f), 0.26f, 0.26f, 6);
+                    foreach (float e in new[] { -1f, 1f }) Kit.Box("edotiles", top + along * e * (ridgeHalf + 0.35f) + Vector3.down * 0.2f, new Vector3(0.3f, 0.75f, 0.6f), yaw);
+                    Kit.Box("earth", foot + front * (depth / 2 + 2.1f) + Vector3.up * 0.02f, new Vector3(width + 1.4f, 0.06f, 1.2f), yaw);
+                    Kit.Box("earth", foot - front * (depth / 2 + 0.6f) + Vector3.up * 0.02f, new Vector3(width + 1.4f, 0.06f, 1.4f), yaw);
                     break;
                 }
                 case "inca":
@@ -804,24 +812,10 @@ namespace Hacs.Viewer.Showcase.Places
             House("edo", end + 4.5f, -2f, 2 * hz, 9f, 1, 270f);
             float wx = end + 12f, wz = back + 22f, gateX = -25f;
             CompoundWall(wx, wz, "whitewash", "edotiles", 2.4f, true, skirt: "timber", gateX: gateX);
-            // the gate in the far wall past the residence's -x end
-            Kit.Begin("gate");
-            Vector3 g = On(gateX, wz);
-            Kit.Box("timber", g + Vector3.down, new Vector3(5f, 5.2f, 1.2f), 0f);
-            Kit.Hip("edotiles", g + Vector3.up * 4.2f, 2.6f, 6.2f, 0, 1f, 0.8f, 90f);
-            Kit.Hip("snowroof", g + Vector3.up * 4.34f, 2.6f, 6.2f, 0, 1f, 0.7f, 90f);
-            for (int k = -1; k <= 1; k += 2)
-            {
-                // a stone lantern (toro): pedestal, the lit fire box, its cap under snow
-                float lx = k * _hx * 0.55f, lz = back + 8f;
-                Kit.Begin("toro");
-                Vector3 t = On(lx, lz);
-                Kit.Pole("greystone", t, t + Vector3.up * 1.1f, 0.18f, 0.14f, 8);
-                Kit.Box("shoji", t + Vector3.up * 1.1f, new Vector3(0.42f, 0.42f, 0.42f), 0f);
-                Kit.Hip("snowroof", t + Vector3.up * 1.52f, 0.5f, 0.5f, 0, 0.3f, 0.2f, 0f);
-                Lamp(lx, lz, new Color(1f, 0.62f, 0.32f), 9f, 1.3f);
-            }
-            Pines(6, wx + 1, wz + 1);
+            // (live11, the owner: "the edo landscape need to be more detailed": a roofed gate, the garden, the yards and the city round the walls)
+            JapaneseGate(gateX, wz, 0f);
+            EdoGrounds(wx, wz, back + 10f, gateX);
+            EdoTown(wx, wz);
         }
 
         private void Pyongyang(bool wall)

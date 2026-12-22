@@ -164,6 +164,18 @@ namespace Hacs.Viewer.Showcase.Places
             ["rice"] = new Surface("Grass004", new Color(0.3f, 0.4f, 0.16f), 2.5f, 1f, 1.2f),
             // (12-21, next16: the paddies' red-earth bunds and the young rice in its rows, the web's colours (props/pearlriver.js: bund 0x7a4a30, rice 0x5a8a2e))
             ["bund-earth"] = new Surface("Ground054", new Color(0.74f, 0.42f, 0.25f), 2f, 1f, 1f),
+            // (live11: the Edo mansion's garden and its city round it in winter: the black pines' needles, the clipped azaleas' darker leaf under their snow,
+            // their bark and the maples', the garden's rocks, the trodden snow of the paths, the dark earth and stones under the eaves where no snow falls,
+            // the bamboo of the fences, the storehouses' black-and-white tiled skirt)
+            ["pine"] = new Surface("Grass004", new Color(0.2f, 0.27f, 0.17f), 0.8f, 1f, 1.4f),
+            ["shrub"] = new Surface("Grass004", new Color(0.17f, 0.24f, 0.15f), 0.6f, 1f, 1.2f),
+            ["bark"] = new Surface("weathered_planks", new Color(0.4f, 0.33f, 0.28f), 1.2f, 1f, 1.4f),
+            ["rock"] = new Surface("Rock030", new Color(0.52f, 0.52f, 0.54f), 2.5f, 1f, 1.5f),
+            ["trodden"] = new Surface("painted_plaster_wall", new Color(1.6f, 1.6f, 1.66f), 3f, 1f, 1.2f),
+            ["earth"] = new Surface("Ground054", new Color(0.3f, 0.28f, 0.26f), 3f, 1f, 1f),
+            ["bamboo"] = new Surface("weathered_planks", new Color(0.78f, 0.74f, 0.5f), 0.8f, 0.9f, 0.8f),
+            ["namako"] = new Surface("sandstone_blocks_05", new Color(0.32f, 0.33f, 0.35f), 0.9f, 0.8f, 1f),
+            ["snow"] = new Surface("painted_plaster_wall", new Color(1.05f, 1.07f, 1.12f), 4f, 1f, 0.4f),
             ["rice-plant"] = new Surface("Grass004", new Color(0.62f, 0.9f, 0.3f), 1f, 1f, 0.5f, true),
         };
 
@@ -365,6 +377,50 @@ namespace Hacs.Viewer.Showcase.Places
                 Vector3 n = height > 1e-3f ? new Vector3(Mathf.Cos(am) * height, radius, Mathf.Sin(am) * height).normalized : Vector3.up;
                 b.Triangle(p0, p1, tip, n, new Vector2(radius * a0, 0), new Vector2(radius * a1, 0), new Vector2(radius * am, slant), White);
             }
+        }
+
+        /// <summary>
+        /// (live11) A rounded lump (a rock, a snow mound or drift, a clipped shrub, a pine's cloud of needles): an ellipsoid <paramref name="radii"/> about
+        /// <paramref name="middle"/>, turned <paramref name="yaw"/>, its surface pushed in and out by <paramref name="lumpy"/> of its size (seeded by
+        /// <paramref name="seed"/>, so the same lump each time), smooth-shaded; <paramref name="from"/> the share of its height below the middle it is drawn down to
+        /// (0: the upper half only, a dome; 1: the whole), the cut closed by a flat underside.
+        /// </summary>
+        public void Blob(string surface, Vector3 middle, Vector3 radii, float yaw, float lumpy, int seed, float from = 0f, int around = 12, int up = 6)
+        {
+            StoneBuilder b = B(surface);
+            float low = -Mathf.Asin(Mathf.Clamp01(from));
+            int rows = up + (from > 0f ? Mathf.CeilToInt(up * -low / (Mathf.PI / 2f)) : 0);
+            var pts = new Vector3[rows + 1, around + 1];
+            var nrm = new Vector3[rows + 1, around + 1];
+            float Noise(float a, float e)
+            {
+                // (a few lobes of a seeded sum of sines round the lump: smooth, no two alike)
+                float h = seed * 0.6180339f;
+                return Mathf.Sin(a * 2f + h * 7.1f) * Mathf.Cos(e * 3f + h * 3.3f) * 0.6f + Mathf.Sin(a * 3f + e * 2f + h * 11.7f) * 0.4f;
+            }
+            for (int i = 0; i <= rows; i++)
+            {
+                float e = Mathf.Lerp(low, Mathf.PI / 2f, i / (float)rows);
+                for (int j = 0; j <= around; j++)
+                {
+                    float a = Mathf.PI * 2f * (j % around) / around;
+                    float k = 1f + lumpy * Noise(a, e) * Mathf.Cos(e);
+                    var unit = new Vector3(Mathf.Cos(a) * Mathf.Cos(e), Mathf.Sin(e), Mathf.Sin(a) * Mathf.Cos(e));
+                    pts[i, j] = middle + Turn(new Vector3(unit.x * radii.x * k, unit.y * radii.y * k, unit.z * radii.z * k), yaw);
+                    nrm[i, j] = Turn(new Vector3(unit.x / Mathf.Max(0.01f, radii.x), unit.y / Mathf.Max(0.01f, radii.y), unit.z / Mathf.Max(0.01f, radii.z)).normalized, yaw);
+                }
+            }
+            float girth = Mathf.PI * (radii.x + radii.z);
+            Vector2 U(int i, int j) => new Vector2(girth * j / around, (radii.y + radii.x) * i / rows);
+            for (int i = 0; i < rows; i++)
+                for (int j = 0; j < around; j++)
+                {
+                    b.SmoothTriangle(pts[i, j], pts[i, j + 1], pts[i + 1, j + 1], nrm[i, j], nrm[i, j + 1], nrm[i + 1, j + 1], U(i, j), U(i, j + 1), U(i + 1, j + 1), White);
+                    if (i + 1 < rows) b.SmoothTriangle(pts[i, j], pts[i + 1, j + 1], pts[i + 1, j], nrm[i, j], nrm[i + 1, j + 1], nrm[i + 1, j], U(i, j), U(i + 1, j + 1), U(i + 1, j), White);
+                }
+            Vector3 bottom = middle + Vector3.up * (Mathf.Sin(low) * radii.y);
+            for (int j = 0; j < around; j++)
+                b.Triangle(pts[0, j], pts[0, j + 1], bottom, Vector3.down, Vector2.zero, Vector2.right, Vector2.up, White);
         }
 
         /// <summary>A flat level quad (water, a floor, a paved yard) <paramref name="width"/> by <paramref name="length"/> about <paramref name="middle"/>.</summary>

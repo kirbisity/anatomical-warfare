@@ -308,12 +308,18 @@ namespace Hacs.Viewer.Showcase.Places
             // (live1, judged live at the Edo mansion against both night references: where the page's dome is not drawn Unity's procedural sky after sunset drew the
             // green band: the blue hour's own gradient sky (NightSky); the golden hour's warm green-ward white balance off (it turned the blue teal); the saturation
             // the family took out given back, a deep blue sky (sky 9, 22, 45) over blue snow; the screens a deeper orange, the lamps blooming warm)
-            Name = "night", Exposure = -1.2f, Contrast = 30f, Saturation = 0f, Red = 1f, Blue = 1f, Dome = 1.6f, Haze = 0.8f, HazeLight = 1f, Meter = 0f,
+            Name = "night", Exposure = -1.2f, Saturation = 0f, Red = 1f, Blue = 1f, Dome = 1.6f, HazeLight = 1f, Meter = 0f,
             // (live10, against both night references and the page at the mansion: the screens flat glowing panels, red-orange in the player, the snow in front
             // of them unlit. The paper in its lattice (PlaceKit.Lattice), an amber nearer the references' (GlowWarm 0.7: their paper amber to cream, not red), its
             // light thrown on the verandah's boards and out over the snow in front of each screen (PlaceDressing.Spill). In the player at 0.7 the paper read
             // 211, 114, 66 against the mansion reference's amber 153-173, 96-100, 41-57 with cream hot spots: a touch more yellow, 0.8)
-            Shafts = 1f, Lamps = 4f, Glow = 3f, NightZenith = 0x0a1230, NightHorizon = 0x2a3a66, NightFloor = 1f, NightSky = 9f, OwnBalance = true, GlowWarm = 0.8f,
+            // (live11, judged against both night references, mostly black with warm pools: the night too blue and too bright (snow luma 40-45, a saturated navy
+            // sky, the far trees and land glowing blue). The moon at 0.7 and the sky's fill at 0.45 (a faint cool light, the silhouettes still read), the dome
+            // near black with a faint grey-blue rise to the horizon (14 times 05070f to 1a2238, was 9 times 0a1230 to 2a3a66), the night's haze and its lit
+            // march thinned (0.12 and 0.25: they glowed the far land and the horizon blue), the contrast eased so the shade stays a dim grey-blue and not crushed, its shadows
+            // cooled a touch. Snow luma 7-10 under a sky of 3-10; the screens, the spill and the lanterns carry the frame)
+            Shafts = 0.25f, Haze = 0.12f, Contrast = 15f, SunGain = 0.7f, FillGain = 0.45f, ShadowsCool = 0.15f,
+            Lamps = 4f, Glow = 3f, NightZenith = 0x05070f, NightHorizon = 0x1a2238, NightFloor = 1f, NightSky = 14f, OwnBalance = true, GlowWarm = 0.8f,
             Bloom = 0.8f, BloomThreshold = 0.6f, BloomScatter = 0.75f, HighlightsWarm = 0.3f,
         };
 

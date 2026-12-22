@@ -47,7 +47,13 @@ Shader "Hacs/Places/Spill"
                 float across = smoothstep(0.0, 0.4, input.uv.x) * smoothstep(1.0, 0.6, input.uv.x);
                 float out_ = input.uv.y;
                 float fall = input.uv.z * exp(-out_ * 3.2) * (1.0 - out_) * (1.0 - out_);
-                float3 light = _SpillColour.rgb * across * fall;
+                // (live11: its tail yellower: the amber's red outlasting its green over the blue snow drew a magenta rim where the pool met the shade, so the
+                // colour's green and blue are raised toward its red as the light falls off)
+                float share = saturate(fall / max(input.uv.z, 1e-3));
+                float3 c = _SpillColour.rgb;
+                c.g = lerp(c.r * 0.82, c.g, share);
+                c.b = lerp(c.r * 0.5, c.b, share);
+                float3 light = c * across * fall;
                 // (thinned by the night's haze as the scene is: the fog's share of it lost)
                 light *= ComputeFogIntensity(input.fog);
                 return half4(light, 0.0);

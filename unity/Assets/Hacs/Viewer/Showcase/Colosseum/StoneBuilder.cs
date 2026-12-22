@@ -53,6 +53,17 @@ namespace Hacs.Viewer.Showcase.Colosseum
             if (swap) { Indices.Add(k); Indices.Add(j); } else { Indices.Add(j); Indices.Add(k); }
         }
 
+        /// <summary>(live11) A triangle with a normal at each corner (a rounded shape's smooth shading: a rock, a snow mound, a pine's pad), wound to face the normals' mean.</summary>
+        public void SmoothTriangle(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Vector2 ua, Vector2 ub, Vector2 uc, Color32 shade)
+        {
+            Vector3 n = Vector3.Cross(b - a, c - a);
+            if (n.sqrMagnitude < 1e-12f) return;
+            bool swap = Vector3.Dot(n, na + nb + nc) < 0f;
+            int i = Add(a, na, ua / Tile, shade), j = Add(b, nb, ub / Tile, shade), k = Add(c, nc, uc / Tile, shade);
+            Indices.Add(i);
+            if (swap) { Indices.Add(k); Indices.Add(j); } else { Indices.Add(j); Indices.Add(k); }
+        }
+
         /// <summary>(live4) A quad with a shade at each corner.</summary>
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud, Color32 sa, Color32 sb, Color32 sc, Color32 sd)
         {
