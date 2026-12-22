@@ -40,19 +40,16 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         [Test]
         public void OnlyQiJiguangsFloorHasATrench()
         {
-            (double near, double far) = PlaceDressing_CanalSquare();
+            (double near, double far) = PlaceTrench.Range("canaltown", HalfZ);
             Assert.That(PlaceTrench.Of("qiJiguang", near, far), Has.Count.EqualTo(1));
             Assert.That(PlaceTrench.Of("wokou", near, far), Is.Empty);
             Assert.That(PlaceTrench.Of(null, near, far), Is.Empty);
         }
 
-        // (PlaceDressing.CanalSquare's, whose file is Unity's: the near row's fronts and the quay)
-        private static (double, double) PlaceDressing_CanalSquare() => (-(HalfZ + 7) - 0.4, HalfZ + PlaceDress.Keep + PlaceDress.For("canaltown").SeaFrom - 0.9);
-
         [Test]
         public void TheTrenchIsDrawnAsTheSimHasItAndNothingElseStandsOnTheFloor()
         {
-            (double near, double far) = PlaceDressing_CanalSquare();
+            (double near, double far) = PlaceTrench.Range("canaltown", HalfZ);
             PlaceTrench trench = PlaceTrench.Of("qiJiguang", near, far).Single();
             Func<double, double, double> sim = EnvLie.Relief(new Works { Ditches = LevelDitches.Of["qiJiguang"] });
             var mesh = new TownMesh();
@@ -74,7 +71,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         [Test]
         public void TheTerrainLiesUnderTheTrenchAndIsWholePastIt()
         {
-            (double near, double far) = PlaceDressing_CanalSquare();
+            (double near, double far) = PlaceTrench.Range("canaltown", HalfZ);
             PlaceTrench trench = PlaceTrench.Of("qiJiguang", near, far).Single();
             PlaceRelief.Grid grid = PlaceRelief.NearFor(HalfX, HalfZ, 2);
             int n = grid.Samples;
@@ -97,6 +94,25 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Assert.That(Ground(row.Min(p => p.X), row.Key), Is.EqualTo(0).Within(1e-9), "a hole past the trench's edge");
                 Assert.That(Ground(row.Max(p => p.X), row.Key), Is.EqualTo(0).Within(1e-9), "a hole past the bank's edge");
             }
+        }
+
+        [Test]
+        public void CerignolasDitchIsDrawnOnItsOwnSlopeAsTheSimHasIt()
+        {
+            (double near, double far) = PlaceTrench.Range("cerignola", 9);
+            PlaceTrench trench = PlaceTrench.Of("cerignola", near, far).Single();
+            // (a slope under it, as the place's land: the ditch is dug into the ground that is there)
+            trench.Ground = (x, z) => 0.05 * x - 0.02 * z;
+            Func<double, double, double> sim = EnvLie.Relief(new Works { Ditches = LevelDitches.Of["cerignola"] });
+            var mesh = new TownMesh();
+            trench.Lay(mesh);
+            double deepest = 0;
+            foreach (P3 p in mesh.Parts.Values.SelectMany(q => q.Positions).Where(q => Math.Abs(q.Z) <= 9))
+            {
+                Assert.That(p.Y, Is.EqualTo(trench.Ground(p.X, p.Z) + sim(p.X, -p.Z)).Within(0.03));
+                deepest = Math.Min(deepest, p.Y - trench.Ground(p.X, p.Z));
+            }
+            Assert.That(deepest, Is.LessThan(-1.1), "the great ditch before the Spanish line");
         }
 
         [Test]

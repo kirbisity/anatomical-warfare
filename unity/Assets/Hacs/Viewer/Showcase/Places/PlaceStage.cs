@@ -242,17 +242,28 @@ namespace Hacs.Viewer.Showcase.Places
             Heights = PlaceRelief.Heights(shaped, halfX, halfZ, EnvLie.Margin, near);
             // (lane 4: the sea or the canal carved into the land past the floor (PlaceDress.Carve never touches the floor and its margin))
             if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(Heights, Near, dress, halfX, halfZ, 0);
-            // (12-22: under a card's own ditch, drawn by its mesh (PlaceDressing.Trench), the Terrain let down out of its way)
-            if (Key == "canaltown")
-            {
-                (double near_, double far_) = PlaceDressing.CanalSquare(halfZ);
-                foreach (PlaceTrench trench in PlaceTrench.Of(PlaceLookApplier.Level, near_, far_)) trench.Lower(Heights, Near);
-            }
             if (Landscape != null)
             {
                 // (the landscape's rivers, ponds, paddies and building pads, outside the kept rectangle; the seam laid again so the far Terrain meets the near one)
                 Landscape.Apply(Heights, Near);
                 PlaceRelief.SeamEdge(Heights);
+            }
+            // (12-22: a card's own ditch (Qi Jiguang's trench, Cerignola's), a mesh finer than the Terrain, which is let down out of its way)
+            (double nearZ, double farZ) = PlaceTrench.Range(Key, halfZ);
+            foreach (PlaceTrench trench in PlaceTrench.Of(PlaceLookApplier.Level, nearZ, farZ))
+            {
+                trench.Ground = PlaceTrench.On((double[])Heights.Clone(), Near);
+                trench.Lower(Heights, Near);
+                var dug = new TownMesh();
+                trench.Lay(dug);
+                _trenches ??= new PlaceKit();
+                _trenches.Lay("trench", dug, low: true);
+            }
+            if (_trenches != null)
+            {
+                _trenchRoot = new GameObject("Place trenches " + Key) { hideFlags = HideFlags.DontSave };
+                _trenchRoot.transform.SetParent(parent, false);
+                _trenches.Build(_trenchRoot.transform);
             }
             FarHeights = PlaceRelief.FarHeights(shaped, Heights, recipe);
             Far = PlaceRelief.FarFor(Near);
@@ -294,6 +305,8 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         private GameObject _puddles;
+        private PlaceKit _trenches;
+        private GameObject _trenchRoot;
 
         /// <summary>The sea carved into a grid's heights (row by Unity z, column by x), past <paramref name="inside"/> m of the middle (the far grid leaves the near square alone).</summary>
         public static void Carve(double[] heights, PlaceRelief.Grid grid, PlaceDress dress, double halfX, double halfZ, double inside)
@@ -413,6 +426,10 @@ namespace Hacs.Viewer.Showcase.Places
             Rig = null;
             PlacePuddles.Remove(_puddles);
             _puddles = null;
+            _trenches?.Dispose();
+            _trenches = null;
+            if (_trenchRoot != null) UnityEngine.Object.DestroyImmediate(_trenchRoot);
+            _trenchRoot = null;
             if (Terrain != null) UnityEngine.Object.DestroyImmediate(Terrain.gameObject);
             if (FarTerrain != null) UnityEngine.Object.DestroyImmediate(FarTerrain.gameObject);
             Terrain = FarTerrain = null;

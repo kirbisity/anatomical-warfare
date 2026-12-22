@@ -91,7 +91,7 @@ namespace Hacs.Viewer.Showcase.Places
             switch (Key)
             {
                 case "town": Town(); break;
-                case "canaltown": WaterTown(); Trench(); break;
+                case "canaltown": WaterTown(); break;
                 case "cajamarca": Cajamarca(); break;
                 case "edoMansion": Edo(); break;
                 case "pyongyang": case "pyongyangtown": Korea(); break;

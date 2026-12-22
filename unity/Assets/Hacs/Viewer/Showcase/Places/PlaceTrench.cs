@@ -20,6 +20,27 @@ namespace Hacs.Viewer.Showcase.Places
         private readonly double _low, _high;
         private readonly Func<double, double, double> _relief;
 
+        /// <summary>The ground the ditch is dug in (Unity x, z: the height, m): the Terrain as it was before it was let down (<see cref="On"/>); level where none is given.</summary>
+        public Func<double, double, double> Ground = (x, z) => 0;
+
+        /// <summary>
+        /// Where a card's ditch is drawn on <paramref name="key"/> (Unity z), past the fought floor's half depth: on the canal town's square from the near row's house fronts to the
+        /// quay; on Cerignola's slope to the vines behind the near side and short of the masseria's yard beyond the far one.
+        /// </summary>
+        public static (double near, double far) Range(string key, double halfZ) => key == "canaltown"
+            ? (-(halfZ + 7) - 0.4, halfZ + PlaceDress.Keep + PlaceDress.For(key).SeaFrom - 0.9)
+            : (-(halfZ + 9), halfZ + 18);
+
+        /// <summary>A grid of heights (m, [j * samples + i], Unity's frame) as a ground, straight between its samples.</summary>
+        public static Func<double, double, double> On(double[] heights, PlaceRelief.Grid grid) => (x, z) =>
+        {
+            int n = grid.Samples;
+            double u = Math.Max(0, Math.Min(n - 1.0001, (x + grid.Half) / grid.Step)), v = Math.Max(0, Math.Min(n - 1.0001, (z + grid.Half) / grid.Step));
+            int i = (int)u, j = (int)v;
+            double a = u - i, b = v - j;
+            return heights[j * n + i] * (1 - a) * (1 - b) + heights[j * n + i + 1] * a * (1 - b) + heights[(j + 1) * n + i] * (1 - a) * b + heights[(j + 1) * n + i + 1] * a * b;
+        };
+
         /// <summary>The ditch's ends, the sim's z, as drawn (held inside the ground there is: a square between a quay and its houses).</summary>
         public readonly double From, To;
 
@@ -66,12 +87,15 @@ namespace Hacs.Viewer.Showcase.Places
         private double Left(double z) => Line(z) + _low - Margin - 0.5 * TownMesh.Hash((int)Math.Floor(z * 2.5), 1, 71);
         private double Right(double z) => Line(z) + _high + Margin + 0.5 * TownMesh.Hash((int)Math.Floor(z * 2.5), 2, 71);
 
-        /// <summary>The drawn ground at the sim's (x, z): the sim's relief, filled in over the last <see cref="Taper"/> m of each end, which lie off the fought floor.</summary>
-        public double Height(double x, double z)
+        /// <summary>The ditch's own depth or bank (m) at the sim's (x, z): the sim's relief, filled in over the last <see cref="Taper"/> m of each end, which lie off the fought floor.</summary>
+        public double Dug(double x, double z)
         {
             double end = Math.Max(0, Math.Min(1, Math.Min(z - From, To - z) / Taper));
             return _relief(x, z) * end;
         }
+
+        /// <summary>The drawn ground at the sim's (x, z).</summary>
+        public double Height(double x, double z) => Ground(x, -z) + Dug(x, z);
 
         /// <summary>Lay the ditch into <paramref name="m"/>: dug earth, darker and wetter down in it.</summary>
         public void Lay(TownMesh m, string surface = "earth")
@@ -84,9 +108,9 @@ namespace Hacs.Viewer.Showcase.Places
                 double z = From + (To - From) * j / along, l = Left(z), r = Right(z);
                 for (int i = 0; i <= across; i++)
                 {
-                    double x = l + (r - l) * i / across, h = Height(x, z), e = 0.06;
+                    double x = l + (r - l) * i / across, h = Dug(x, z), e = 0.06;
                     var n = new P3(-(Height(x + e, z) - Height(x - e, z)) / (2 * e), 1, (Height(x, z + e) - Height(x, z - e)) / (2 * e));
-                    part.Add(new P3(x, h + Proud, -z), n.Unit, x, z, h < 0 ? 1 + 0.55 * h : 0.92 + 0.08 * TownMesh.Hash(i, j, 72));
+                    part.Add(new P3(x, Height(x, z) + Proud, -z), n.Unit, x, z, h < 0 ? 1 + 0.55 * h : 0.92 + 0.08 * TownMesh.Hash(i, j, 72));
                 }
             }
             for (int j = 0; j < along; j++)
