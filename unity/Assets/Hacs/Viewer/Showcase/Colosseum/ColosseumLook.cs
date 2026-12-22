@@ -73,7 +73,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
         /// <summary>The share of the seats taken, a seat's width (m), the share of the seated who have stood up, and of those standing who have an arm up.</summary>
         public float Crowd = 0.9f, Seat = 0.56f, Standing = 0.3f, Cheering = 0.5f;
         /// <summary>How tall a spectator is drawn (m, standing), and how much each one's size varies.</summary>
-        public float CrowdTall = 1.66f, CrowdVary = 0.1f;
+        public float CrowdTall = 1.66f, CrowdVary = 0.1f, CrowdSkin = 1f;
         /// <summary>The cheer: how far an arm swings (rad), how fast (1/s), and the wave that runs round the bowl (its speed, rad/s; 0 none).</summary>
         public float CheerSwing = 0.5f, CheerRate = 5f, CheerWave = 0.6f;
         /// <summary>Roman tunics: undyed wool, ochre, madder red, woad blue, and the share of each (the rest undyed); the senators' rows (the first two) in white.</summary>

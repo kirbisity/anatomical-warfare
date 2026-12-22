@@ -87,7 +87,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
             {
                 int first = b.Colours.Count;
                 RingShapes.Pole(b, from, to, r0, r1, 1f, sides);
-                for (int i = first; i < b.Colours.Count; i++) b.Colours[i] = c;
+                for (int i = first; i < b.Colours.Count; i++) b.Colours[i] = new Color32(c.r, c.g, c.b, 255);
             }
             bool seated = pose == 0;
             float hip = seated ? 0.45f : 0.9f, shoulder = hip + 0.52f;
@@ -182,6 +182,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
                     _owned.Add(material);
                     material.SetColor("_Tint", tunics[tunic]); material.SetColor("_Tint2", tunics[tunic] * 0.78f);
                     material.SetFloat("_Rough", 1f);
+                    // (the plain figure's skin and hair darken its tunic's colour by their red (Shaders/Forest's vertex shade): heads read dark, limbs browned, not a mannequin of one cloth)
+                    material.SetFloat("_VertexShade", look.CrowdSkin);
                     // (lane 4: the crowd stirs: the Forest shader's flutter on the raised arms and heads (more the higher and farther out), a little sway; the Colosseum's
                     // _HacsWind carries the fight's clock, so a frame of the clip is the same every time)
                     material.SetVector("_Wind", new Vector4(pose == 0 ? 0.004f : 0.01f, pose == 2 ? 0.07f : pose == 1 ? 0.03f : 0.02f, 2.0f, 0f));
