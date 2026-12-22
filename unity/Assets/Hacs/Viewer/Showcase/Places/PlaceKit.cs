@@ -336,6 +336,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>A surface's material, made once: the wood's shader with the scan's colour, normal and arm maps, tinted; water as a smooth dark sheet (URP Lit).</summary>
         /// <summary>(next19) The lit screens' glow times this (PlaceWeatherLook.Glow: the blue hour's paper lamps strong against its blue), set before the kit is built.</summary>
         public float GlowGain = 1f;
+        /// <summary>(live1) The lit screens' green and blue times this (its square for the blue): under 1 a deeper orange (PlaceWeatherLook.GlowWarm).</summary>
+        public float GlowWarm = 1f;
 
         public Material MaterialOf(string surface, Shader shader)
         {
@@ -347,11 +349,12 @@ namespace Hacs.Viewer.Showcase.Places
                 // (a paper screen with a lamp behind it: its own warm light, whatever the night's sun does. Round 9: the saved material under Resources
                 // (PlaceLookBuilder.BuildShoji), URP Lit with _EMISSION on, so a player build keeps the variant; nothing is made at run time. Not owned: never destroyed)
                 Material saved = Resources.Load<Material>(ShojiResource);
-                if (saved != null && GlowGain != 1f)
+                if (saved != null && (GlowGain != 1f || GlowWarm != 1f))
                 {
                     // (next19: under a weather's finish that asks it (the blue hour's), a copy glowing GlowGain times over: the same variant, the saved asset untouched)
                     var brighter = new Material(saved) { hideFlags = HideFlags.DontSave, name = "Place " + surface + " x" + GlowGain };
-                    brighter.SetColor("_EmissionColor", ShojiColour * ShojiGlow * GlowGain);
+                    Color warm = new Color(ShojiColour.r, ShojiColour.g * GlowWarm, ShojiColour.b * GlowWarm * GlowWarm);
+                    brighter.SetColor("_EmissionColor", warm * ShojiGlow * GlowGain);
                     _owned.Add(brighter);
                     _materials[surface] = brighter;
                     return brighter;

@@ -66,6 +66,14 @@ namespace Hacs.Viewer.Showcase.Places
         public float SunGain = 1f, FillGain = 1f;
         /// <summary>(live1) The ground's scans' tiles times this (1: the scans' own): the steppe's sand from high up repeated in a grid at 5 m.</summary>
         public float GroundTile = 1f;
+        /// <summary>(live1) A night's own sky's light (its zenith's and horizon's colours times this), where the page's dome is not drawn.</summary>
+        public float NightSky = 1f;
+        /// <summary>(live1) The finish's own white balance over the family's (its temperature and tint), where <see cref="OwnBalance"/>: the golden hour's warm green-ward balance
+        /// (+5, +6) turned the blue hour's sky teal.</summary>
+        public bool OwnBalance;
+        /// <summary>(live1) The lit paper screens' warmth (PlaceKit.GlowWarm: their green and blue scaled; 1 the saved colour's).</summary>
+        public float GlowWarm = 1f;
+        public float Temperature, Tint;
 
         /// <summary>
         /// The storm breaking (ENV_WEATHER heavy: a dark deck at 0.72 cover, gloom 0.85): a storm-grey sky, the sun through its gaps in broad moving patches over the land, lit
@@ -125,8 +133,12 @@ namespace Hacs.Viewer.Showcase.Places
             // the lamps' pools lost, so less down, the blue's saturation taken out of the snow and the lamps raised)
             // (next20: the frame's blue 0.92 and the page's night table's yellow-green horizon drew a green band under a black sky: the dome re-hued to the blue hour's
             // (the owner's reference's sky 11, 15, 24 overhead), the haze blue with it)
-            Name = "night", Exposure = -0.75f, Contrast = 25f, Saturation = -30f, Red = 1f, Blue = 1f, Dome = 1.6f, Haze = 0.8f, HazeLight = 1f, Meter = 0f,
-            Shafts = 1f, Lamps = 4f, Glow = 3f, NightZenith = 0x0c1630, NightHorizon = 0x2a3248, NightFloor = 1f,
+            // (live1, judged live at the Edo mansion against both night references: where the page's dome is not drawn Unity's procedural sky after sunset drew the
+            // green band: the blue hour's own gradient sky (NightSky); the golden hour's warm green-ward white balance off (it turned the blue teal); the saturation
+            // the family took out given back, a deep blue sky (sky 9, 22, 45) over blue snow; the screens a deeper orange, the lamps blooming warm)
+            Name = "night", Exposure = -1.2f, Contrast = 30f, Saturation = 0f, Red = 1f, Blue = 1f, Dome = 1.6f, Haze = 0.8f, HazeLight = 1f, Meter = 0f,
+            Shafts = 1f, Lamps = 4f, Glow = 3f, NightZenith = 0x0a1230, NightHorizon = 0x2a3a66, NightFloor = 1f, NightSky = 14f, OwnBalance = true, GlowWarm = 0.1f,
+            Bloom = 0.8f, BloomThreshold = 0.6f, BloomScatter = 0.75f, HighlightsWarm = 0.3f,
         };
 
         /// <summary>

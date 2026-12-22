@@ -39,6 +39,7 @@ namespace Hacs.Viewer.Showcase.Places
             _ground = ground ?? ((x, z) => 0f);
             _random = new System.Random(Hash(key));
             Kit.GlowGain = PlaceLookApplier.WeatherLook(Key)?.Glow ?? 1f;
+            Kit.GlowWarm = PlaceLookApplier.WeatherLook(Key)?.GlowWarm ?? 1f;
             Plan();
         }
 

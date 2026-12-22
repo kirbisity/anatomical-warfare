@@ -894,6 +894,18 @@ namespace Hacs.Viewer.Showcase
             if (_colosseum != null) { _colosseum.Retune(ColosseumLook); if (_colosseum.Sky != null) RenderSettings.skybox = _colosseum.Sky; }
             // (L0: one sky for every place, made from its family's numbers (the kept file's at the root): the HDRI on Skybox/Panoramic, Unity's procedural sky, the mist's)
             if (Places.PlaceLookApplier.SkyFor(_look, Shown, l, Places.PlaceLookApplier.SkyNumbers(Shown, ForestLook, ColosseumLook)) is Material one) RenderSettings.skybox = one;
+            // (live1: a night finish's own sky where the page's dome is not drawn (a place under its own night: the Edo mansion): Unity's procedural sky after sunset
+            // drew a yellow-green band at the horizon under a black zenith. The blue hour's gradient from its horizon's colour to its zenith's, the mist's sky's shader)
+            if (weatherLook != null && OpenAir && weatherLook.NightZenith != 0 && !DomeSky && Shader.Find("Hacs/Showcase/MistSky") is Shader nightShader)
+            {
+                if (_nightSky == null) _nightSky = new Material(nightShader) { hideFlags = HideFlags.DontSave };
+                Color z = Places.PlaceGround.Hex(weatherLook.NightZenith).linear * weatherLook.NightSky, h = Places.PlaceGround.Hex(weatherLook.NightHorizon).linear * weatherLook.NightSky;
+                _nightSky.SetVector("_HacsSkyZenith", new Vector4(z.r, z.g, z.b, 1f));
+                _nightSky.SetVector("_HacsSkyHorizon", new Vector4(h.r, h.g, h.b, 1f));
+                _nightSky.SetVector("_HacsSkyGlow", new Vector4(0f, 0f, 0f, 8f));
+                _nightSky.SetVector("_HacsSkySunDir", new Vector4(0f, 1f, 0f, 0.12f));
+                RenderSettings.skybox = _nightSky;
+            }
             // (F3: the mist's sky reads its light from these: the camera's sky and the probe's are one)
             Vector3 toSun = -sun.transform.forward;
             Shader.SetGlobalVector("_HacsSkyZenith", l.SkyZenith);
@@ -1284,6 +1296,7 @@ namespace Hacs.Viewer.Showcase
             RenderSettings.fogDensity = (float)Places.PlaceLookResolver.ExpFog(_fogSquared, eyeY, _fogHazeHeight);
         }
         private string _sunOverSkyOf;
+        private Material _nightSky;
         private static readonly int DomeGainId = Shader.PropertyToID("uHacsDomeGain");
         private static readonly int SkyTintId = Shader.PropertyToID("uHacsSkyTint"), NightHighId = Shader.PropertyToID("uHacsNightHigh"), NightLowId = Shader.PropertyToID("uHacsNightLow"),
             BreakId = Shader.PropertyToID("uHacsSkyBreak");
@@ -1601,6 +1614,7 @@ namespace Hacs.Viewer.Showcase
                 made.Add<Bloom>(false);
                 made.Add<LiftGammaGain>(false);
                 made.Add<ShadowsMidtonesHighlights>(false);
+                made.Add<WhiteBalance>(false);
                 _finishVolume.sharedProfile = made;
             }
             VolumeProfile profile = _finishVolume.sharedProfile;
@@ -1623,6 +1637,10 @@ namespace Hacs.Viewer.Showcase
             smh.active = f.ShadowsCool != 0f || f.HighlightsWarm != 0f;
             smh.shadows.Override(new Vector4(1f - f.ShadowsCool * 0.5f, 1f - f.ShadowsCool * 0.2f, 1f + f.ShadowsCool, 0f));
             smh.highlights.Override(new Vector4(1f + f.HighlightsWarm, 1f + f.HighlightsWarm * 0.4f, 1f - f.HighlightsWarm * 0.6f, 0f));
+            profile.TryGet(out WhiteBalance wb);
+            wb.active = f.OwnBalance;
+            wb.temperature.Override(f.Temperature);
+            wb.tint.Override(f.Tint);
         }
 
         // SSAO's intensity (URP keeps its settings internal: set by reflection, as the builder sets the asset's)
