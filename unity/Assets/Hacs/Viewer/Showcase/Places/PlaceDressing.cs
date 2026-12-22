@@ -336,14 +336,14 @@ namespace Hacs.Viewer.Showcase.Places
                     CottageFace(90f, hw, hd, variant == 0 ? new[] { new[] { 0f, 2.7f, 0.46f, 0.48f, 0f } } : new float[0][], false, true);
                     CottageFace(-90f, hw, hd, new float[0][], false, true);
 
-                    // the thatch and its ridge roll (the web's block-cut ridge in fresh straw; the liggers left out: too fine to see)
+                    // the thatch and its ridge roll (the liggers left out: too fine to see; live7: the roll in the roof's own weathered straw, where the fresh straw's bright bar read new)
                     float apex = Kit.Thatch("thatch", foot, hw, hd, top, 50f, 0.5f, 0.3f, 0.42f, yaw, Hash(Key) + Mathf.RoundToInt(x * 31f + z * 17f), 1f);
-                    Kit.Pole("hay", foot + along * (-(hw + 0.15f)) + Vector3.up * (apex - 0.02f), foot + along * (hw + 0.15f) + Vector3.up * (apex - 0.02f), 0.17f, 0.17f, 6);
+                    Kit.Pole("thatch", foot + along * (-(hw + 0.15f)) + Vector3.up * (apex - 0.02f), foot + along * (hw + 0.15f) + Vector3.up * (apex - 0.02f), 0.17f, 0.17f, 6);
                     // the stone stack through the ridge near one gable, its cap and a clay pot
                     float stackX = chimneyEnd * (hw - 0.7f), stackTop = apex + 0.95f, stackBase = ridgeInner - 0.9f;
                     Kit.Box("stone", foot + along * stackX + Vector3.up * stackBase, new Vector3(0.72f, stackTop - stackBase, 0.64f), yaw);
                     Kit.Box("stone", foot + along * stackX + Vector3.up * stackTop, new Vector3(0.86f, 0.08f, 0.8f), yaw);
-                    Kit.Cylinder("brick", foot + along * stackX + Vector3.up * (stackTop + 0.08f), 0.12f, 0.34f, 6, 0.1f);
+                    Kit.Cylinder("chimneypot", foot + along * stackX + Vector3.up * (stackTop + 0.08f), 0.12f, 0.34f, 6, 0.1f);
                     break;
                 }
                 case "tudor":

@@ -154,9 +154,11 @@ namespace Hacs.Viewer.Showcase.Places
             // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
             Name = "heavy", Exposure = 0.75f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.24f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
             HazeRed = 1f, HazeBlue = 1f, GroundRed = 1.22f, GroundBlue = 0.72f, DryGreen = 0.6f, GroundNormal = 1.8f,
-            CloudSize = 2400f, CloudLit = 0.42f, CloudShade = 0.12f, CloudSoft = 0.15f, CloudDrift = 6f, CloudBroad = 1f, Shafts = 0.6f,
+            // (live7, the reference's sunlit pools on the hills between the clouds' shadows: the shadows' edges harder (0.1), a little more of the land under cloud
+            // and less sun left there, the sun brighter over a darker fill, so a pool in the sun stands out of the shade round it; the sky as it was)
+            CloudSize = 2400f, CloudLit = 0.4f, CloudShade = 0.08f, CloudSoft = 0.1f, CloudDrift = 6f, CloudBroad = 1f, Shafts = 0.6f,
             ScreenShafts = 0f, Break = 0.95f,
-            SunGain = 3.4f, FillGain = 0.5f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
+            SunGain = 4.6f, FillGain = 0.4f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
             // (round 2, judged live against the reference at the fixed pose: the page's sheet under the haze drew a flat grey with darker blobs, and the break round a
             // sun behind the camera was never seen (the meadow's tune turns its day to face the views). The deck its own: near-solid, dark slate, its lumps lit on
             // their sunward sides and their thin edges silver toward the sun, seen through a quarter of the haze; the break narrow (18 degrees), its gaps bright, the

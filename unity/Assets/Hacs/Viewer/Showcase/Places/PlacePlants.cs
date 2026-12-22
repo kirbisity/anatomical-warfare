@@ -366,7 +366,7 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         // (a blade's colour as the source varies it, 0.82 to 1.18 of the land's, here from one tuft to the next)
-        private static void Blade(Material m, ForestLook look, Color colour)
+        internal static void Blade(Material m, ForestLook look, Color colour)
         {
             Color tint = Over(m, colour);
             m.SetColor("_Tint", tint * 0.82f); m.SetColor("_Tint2", tint * 1.18f); m.SetFloat("_Foliage", 0.6f); m.SetFloat("_Cull", 0f);

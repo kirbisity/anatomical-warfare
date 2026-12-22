@@ -22,6 +22,11 @@ namespace Hacs.Viewer.Showcase.Places
         public static float Longest = 3.2f, Farthest = 3f;
         /// <summary>Drawn inside the shadow maps' reach too (a test of where they lie).</summary>
         public static float Always;
+        /// <summary>(live7) The dark soil and litter under a tree (its contact with the ground, drawn whatever the sun does, near and far): its radius times the tree's
+        /// height, its strength, and the farthest tree (m) that has one.</summary>
+        public static float Contact = 0.26f, ContactStrength = 0.65f, ContactReach = 600f;
+        /// <summary>(live7) How far over the ground (m) the contact lies: over the short grass's blades, so it darkens them as well as the soil.</summary>
+        public static float ContactLift = 0.35f;
 
         private struct Tree { public Vector3 Foot; public float Height, Radius, CrownAt; }
 
@@ -103,6 +108,30 @@ namespace Hacs.Viewer.Showcase.Places
                     for (int i = 0; i < Across - 1; i++)
                     {
                         int a = first + j * Across + i, b = a + 1, d = a + Across, e = d + 1;
+                        tri.Add(a); tri.Add(d); tri.Add(b); tri.Add(b); tri.Add(d); tri.Add(e);
+                    }
+            }
+            // (live7) the contact under each near tree: a round soft patch about the trunk, its colour's red 0 (the shader's flag: drawn always, in the soil's colour)
+            foreach (Tree t in _trees)
+            {
+                if (Contact <= 0f || new Vector2(t.Foot.x, t.Foot.z).magnitude > ContactReach) continue;
+                float r = Mathf.Max(0.8f, t.Height * Contact);
+                int first = p.Count;
+                const int n = 7;
+                for (int j = 0; j < n; j++)
+                    for (int i = 0; i < n; i++)
+                    {
+                        float u = i / (n - 1f) * 2f - 1f, v = j / (n - 1f) * 2f - 1f;
+                        var at = new Vector2(t.Foot.x + u * r, t.Foot.z + v * r);
+                        float y = (float)_height(at.x, at.y) + ContactLift;
+                        float k = Mathf.Pow(Mathf.Clamp01(1f - (u * u + v * v)), 1.3f);
+                        p.Add(new Vector3(at.x, y, at.y));
+                        c.Add(new Color32(0, 255, 255, (byte)Mathf.RoundToInt(Mathf.Clamp01(k * ContactStrength) * 255f)));
+                    }
+                for (int j = 0; j < n - 1; j++)
+                    for (int i = 0; i < n - 1; i++)
+                    {
+                        int a = first + j * n + i, b = a + 1, d = a + n, e = d + 1;
                         tri.Add(a); tri.Add(d); tri.Add(b); tri.Add(b); tri.Add(d); tri.Add(e);
                     }
             }

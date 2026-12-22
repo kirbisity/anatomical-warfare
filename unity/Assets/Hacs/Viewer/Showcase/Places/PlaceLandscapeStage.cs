@@ -467,9 +467,57 @@ namespace Hacs.Viewer.Showcase.Places
                 if (!lists.TryGetValue(group, out var list)) lists[group] = list = (model, cast, new List<Matrix4x4>());
                 list.at.Add(Matrix4x4.TRS(at - Vector3.up * 0.05f * scale, Quaternion.Euler(0f, (float)t.Turn, 0f), Vector3.one * scale));
                 if (tree) _shade.Add(at, model.Height * scale, model.Radius * scale, 0.62f);
+                if (t.Kind == PlaceScatter.Kind.Broad && far < FootReach) Foot(at, scale * model.Height, far, pick);
                 int band = card ? 3 : far <= FarTo ? 0 : far <= MidTo ? 1 : 2;
                 for (int sub = 0; sub < model.Mesh.subMeshCount; sub++) bands[band] += model.Mesh.GetIndexCount(sub) / 3;
             }
+            // (live7, the owner: "at bottom of the tree the transition need to be natural, some bushes as well": a broad tree near enough to see has a skirt at its
+            // foot, as a field tree has where the mower and the cattle do not reach: a low bush or two, ferns and long grass clumped round the trunk, darker soil under
+            // them (PlaceTreeShade's contact), each tree's own draw of them)
+            void Foot(Vector3 at, float tall, float far, int pick)
+            {
+                Source(PlaceScatter.Kind.Shrub, out int shrubSource);
+                Color[] colours = PlaceGround.ColoursOf(land);
+                var random = new System.Random(pick * 7 + 3);
+                float trunk = Mathf.Max(0.25f, tall * 0.035f);
+                void Put(string key, PlacePlants.Model[] set, Vector3 p, float size, bool cast)
+                {
+                    if (set.Length == 0) return;
+                    int one = random.Next(set.Length);
+                    PlacePlants.Model m = set[one];
+                    float sc = size / Mathf.Max(0.05f, m.Height);
+                    string group = key + "#" + one + (cast ? "+" : "-") + Mathf.FloorToInt(p.x / CellNear) + "," + Mathf.FloorToInt(p.z / CellNear) + "/foot";
+                    if (!lists.TryGetValue(group, out var list)) lists[group] = list = (m, cast, new List<Matrix4x4>());
+                    list.at.Add(Matrix4x4.TRS(p - Vector3.up * 0.04f * sc, Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f), Vector3.one * sc));
+                }
+                Vector3 Round(float from, float to)
+                {
+                    float a = (float)random.NextDouble() * Mathf.PI * 2f, d = Mathf.Lerp(from, to, (float)random.NextDouble());
+                    var p = at + new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d);
+                    p.y = (float)height(p.x, p.z);
+                    return p;
+                }
+                bool near = far <= FarTo, cast = far < FootShadow;
+                int bushes = random.NextDouble() < FootBushShare ? 1 + (random.NextDouble() < 0.4 ? 1 : 0) : 0;
+                if (bushes > 0)
+                {
+                    PlacePlants.Model[] set = SetOf(near ? "round-bush" : "round-bush@far", PlaceScatter.Kind.Shrub, shrubSource);
+                    for (int k = 0; k < bushes; k++) Put("foot-bush" + (near ? "" : "@far"), set, Round(trunk * 1.2f, trunk * 1.2f + 1.4f), FootBush * (0.7f + 0.6f * (float)random.NextDouble()), cast);
+                }
+                if (far > FootSmallTo) return;
+                string fern = "fern_02/foot";
+                if (!_models.TryGetValue(fern, out PlacePlants.Model[] ferns)) _models[fern] = ferns = PlacePlants.ModelsOf(shader, "fern_02", m =>
+                {
+                    // (in the land's own grass green, darker, and little light let through: in the shrub's leaf colours, lit through, they glowed a neon green)
+                    PlacePlants.Leafy(m, look, colours[0] * FootFernShade, colours[0] * (FootFernShade * 0.8f));
+                    m.SetColor("_Translucency", look.GrassThrough * 0.3f);
+                }, _owned);
+                for (int k = 0; k < FootFerns; k++) Put(fern, ferns, Round(trunk, trunk + 1.6f), FootFern * (0.7f + 0.6f * (float)random.NextDouble()), cast && far < 60f);
+                string grass = "grass/foot";
+                if (!_models.TryGetValue(grass, out PlacePlants.Model[] tufts)) _models[grass] = tufts = PlacePlants.ModelsOf(shader, "grass_medium_01|grass_medium_02", m => PlacePlants.Blade(m, look, colours[0] * FootGrassShade), _owned);
+                for (int k = 0; k < FootTufts; k++) Put(grass, tufts, Round(trunk * 0.6f, trunk + 2.2f), FootGrass * (0.7f + 0.6f * (float)random.NextDouble()), false);
+            }
+
             var all = new List<Matrix4x4>();
             foreach (var pair in lists)
             {
@@ -508,6 +556,10 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(live3) Bushes stood as low round crowns (<see cref="Bush"/>), not the shrub scan; their crown's width, height and the trunk's share.</summary>
         public static bool RoundBushes = true;
         public static float BushWide = 0.75f, BushTall = 0.8f, BushTrunk = 0.004f;
+        /// <summary>(live7) A broad tree's foot within <see cref="FootReach"/> m: the share with a bush or two at it and the bushes' height (m), ferns and long grass
+        /// tufts (to <see cref="FootSmallTo"/> m) and their heights, the tufts' colour times the land's grass, and how near the foot casts shadows.</summary>
+        public static float FootReach = 260f, FootSmallTo = 140f, FootBushShare = 0.7f, FootBush = 1.1f, FootFern = 0.7f, FootGrass = 1f, FootGrassShade = 0.9f, FootFernShade = 0.75f, FootShadow = 120f;
+        public static int FootFerns = 3, FootTufts = 12;
 
         /// <summary>A bush of the broad-leaved <paramref name="kind"/>'s leaves: the crown brought down to the ground, a stub of a stem.</summary>
         private static TreeKind Bush(TreeKind kind) => new TreeKind

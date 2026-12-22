@@ -22,6 +22,10 @@ Shader "Hacs/Showcase/Forest"
         _SnowColour ("Snow's colour", Color) = (0.86, 0.9, 0.95, 1)
         _VertexShade ("The vertex colour's shade on the albedo (0: none; the round crowns' baked inside and underside)", Float) = 0
         _Wrap ("The sun wrapped round (0: Lambert; 1: the page's crown light, n.l x 0.7 + 0.3)", Float) = 0
+        _Age ("Weathered (0..1): patchy grime, rain streaks and a ragged damp line over the vertex shade (the kit's old walls, timber and thatch)", Float) = 0
+        _AgeTint ("The grime's colour (times the albedo where it lies)", Color) = (0.72, 0.68, 0.56, 1)
+        _AgeDamp ("The damp: x the vertex shade's darkening it starts at, y how fast it comes on", Vector) = (0.05, 3.2, 0, 0)
+        _MossTint ("The damp's and moss's colour (times the albedo low down, where the vertex shade is dark)", Color) = (0.55, 0.6, 0.42, 1)
     }
     SubShader
     {
@@ -68,8 +72,36 @@ Shader "Hacs/Showcase/Forest"
         half4 _SnowColour;
         half _VertexShade;
         half _Wrap;
+        half _Age;
+        half4 _AgeTint;
+        half4 _MossTint;
+        half4 _AgeDamp;
         CBUFFER_END
         float4 _HacsWind;
+
+        // (live7) the kit's weathering, in the world's metres so no two walls age alike and no tile repeats: patches of grime (two octaves of value noise, a metre
+        // and a third of one), rain streaks run down from the tops (noise stretched tall), and the vertex shade's damp line made ragged and tinted with moss
+        float AgeHash(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float AgeNoise(float3 x)
+        {
+            float3 i = floor(x), f = frac(x);
+            f = f * f * (3.0 - 2.0 * f);
+            return lerp(lerp(lerp(AgeHash(i), AgeHash(i + float3(1, 0, 0)), f.x), lerp(AgeHash(i + float3(0, 1, 0)), AgeHash(i + float3(1, 1, 0)), f.x), f.y),
+                        lerp(lerp(AgeHash(i + float3(0, 0, 1)), AgeHash(i + float3(1, 0, 1)), f.x), lerp(AgeHash(i + float3(0, 1, 1)), AgeHash(i + float3(1, 1, 1)), f.x), f.y), f.z);
+        }
+        // the albedo weathered: shade is the vertex shade (1 high and clean, under 1 toward the foot or the eaves)
+        half3 Aged(half3 albedo, float3 p, half shade)
+        {
+            if (_Age <= 0.0) return albedo * shade;
+            float patch = AgeNoise(p * 0.9) * 0.65 + AgeNoise(p * 2.7 + 13.1) * 0.35;
+            float streak = AgeNoise(float3(p.x * 3.1 + p.z * 3.1, p.y * 0.22, p.z * 0.7 - p.x * 0.7));
+            float grime = saturate((patch - 0.38) * 2.2) * 0.75 + saturate((streak - 0.55) * 3.0) * 0.45;
+            albedo = lerp(albedo, albedo * _AgeTint.rgb, saturate(grime * _Age));
+            // the damp: the vertex shade's gradient pushed by the noise into a ragged tide line, below it the moss's colour and the shade
+            float wet = saturate((1.0 - shade - _AgeDamp.x) * _AgeDamp.y + (patch - 0.5) * 0.9 * _Age);
+            albedo = lerp(albedo, albedo * _MossTint.rgb, saturate(wet * _Age));
+            return albedo * lerp(shade, saturate(shade + (patch - 0.5) * 0.25), saturate(_Age));
+        }
 
         // the wind on a vertex: the whole plant leaning with the gusts (more the higher), its ends shaking
         float3 Blown(float3 positionWS, float3 positionOS)
@@ -133,6 +165,7 @@ Shader "Hacs/Showcase/Forest"
                 half fog : TEXCOORD4;
                 half vary : TEXCOORD5;
                 half shade : TEXCOORD6;
+                half occlusion : TEXCOORD7;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -151,6 +184,7 @@ Shader "Hacs/Showcase/Forest"
                 float3 origin = TransformObjectToWorld(float3(0, 0, 0));
                 o.vary = frac(sin(dot(origin.xz, float2(12.9898, 78.233))) * 43758.5453);
                 o.shade = lerp(1.0, input.color.r, _VertexShade);
+                o.occlusion = lerp(1.0, input.color.a, _VertexShade);
                 return o;
             }
 
@@ -161,7 +195,7 @@ Shader "Hacs/Showcase/Forest"
             #if defined(_HACS_CUT)
                 clip(base.a - _Cutoff);
             #endif
-                half3 albedo = base.rgb * lerp(_Tint.rgb, _Tint2.rgb, input.vary) * input.shade;
+                half3 albedo = Aged(base.rgb * lerp(_Tint.rgb, _Tint2.rgb, input.vary), input.positionWS, input.shade);
                 half3 arm = SAMPLE_TEXTURE2D(_ArmMap, sampler_ArmMap, input.uv).rgb;
                 half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv), _NormalScale);
                 half3 n = normalize(input.normalWS);
@@ -195,7 +229,7 @@ Shader "Hacs/Showcase/Forest"
                 surface.albedo = albedo;
                 surface.metallic = 0;
                 surface.smoothness = 1.0 - saturate(arm.g * _Rough);
-                surface.occlusion = arm.r;
+                surface.occlusion = arm.r * input.occlusion;
                 surface.alpha = 1;
                 surface.normalTS = normalTS;
 

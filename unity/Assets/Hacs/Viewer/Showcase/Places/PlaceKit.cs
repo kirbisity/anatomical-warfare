@@ -29,8 +29,14 @@ namespace Hacs.Viewer.Showcase.Places
             public bool Water;
             /// <summary>Lit from behind (paper screens with a lamp inside): no map, the tint is the colour and its glow, this many times over.</summary>
             public float Glow;
+            /// <summary>(live7) Weathered (the Forest shader's _Age, 0..1): patchy grime, rain streaks, the damp's ragged tide line and moss; the grime's and the moss's
+            /// colours (alpha 0: the shader's own).</summary>
+            public float Age;
+            public Color AgeTint, MossTint;
+            /// <summary>(live7) The damp's start (the vertex shade's darkening it comes on past) and its gain (0: the shader's 0.05 and 3.2, a wall's foot).</summary>
+            public float DampFrom, DampGain;
             public Surface(string map, Color tint, float tile, float rough = 1f, float normal = 1f, bool twoSided = false)
-            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; }
+            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; }
         }
 
         /// <summary>The lit paper screens' saved material (Places/Resources), its amber and how many times over it glows (the emission is the colour times it).</summary>
@@ -45,12 +51,13 @@ namespace Hacs.Viewer.Showcase.Places
         {
             // (live3: aged limewash, off-white going ochre-grey, not a clean white; the whitewash a little brighter)
             // (live4: a little greyer, and Shaded: the walls darker toward their foot (Box))
-            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.82f, 0.79f, 0.69f), 3f, 1f, 0.6f) { Shaded = true },
-            ["ochre"] = new Surface("painted_plaster_wall", new Color(1.0f, 0.86f, 0.6f), 3f, 1f, 0.6f) { Shaded = true },
-            ["whitewash"] = new Surface("painted_plaster_wall", new Color(0.9f, 0.88f, 0.8f), 3f, 1f, 0.5f) { Shaded = true },
+            // (live7, the owner: "properly aged": an old limewash, ochre-grey and patchy, dirt and green damp rising ragged from the foot, rain streaks under the eaves (Age))
+            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.75f, 0.63f), 3f, 1f, 0.6f) { Shaded = true, Age = 1f, AgeTint = new Color(0.7f, 0.66f, 0.54f, 1f), MossTint = new Color(0.56f, 0.6f, 0.44f, 1f) },
+            ["ochre"] = new Surface("painted_plaster_wall", new Color(0.94f, 0.8f, 0.56f), 3f, 1f, 0.6f) { Shaded = true, Age = 0.8f, AgeTint = new Color(0.7f, 0.66f, 0.54f, 1f), MossTint = new Color(0.56f, 0.6f, 0.44f, 1f) },
+            ["whitewash"] = new Surface("painted_plaster_wall", new Color(0.87f, 0.83f, 0.73f), 3f, 1f, 0.5f) { Shaded = true, Age = 0.85f, AgeTint = new Color(0.7f, 0.66f, 0.54f, 1f), MossTint = new Color(0.56f, 0.6f, 0.44f, 1f) },
             ["mud"] = new Surface("rough_plaster_broken", new Color(0.78f, 0.62f, 0.46f), 3f, 1f, 0.8f),
             // (weathered timber, grey-brown: over the lifted planks scan about sRGB 120, 101, 83; at 0.42, 0.33, 0.25 fences and cart shafts drew near black from 60 m)
-            ["timber"] = new Surface("weathered_planks", new Color(0.78f, 0.78f, 0.72f), 2f, 1f, 1f),
+            ["timber"] = new Surface("weathered_planks", new Color(0.72f, 0.71f, 0.65f), 2f, 1f, 1f) { Age = 0.6f, AgeTint = new Color(0.66f, 0.64f, 0.6f, 1f) },
             // (fresh-cut stakes: the archers cut them in the woods on the march, split and sharpened, pale wood not yet weathered)
             ["stakewood"] = new Surface("weathered_planks", new Color(0.8f, 0.68f, 0.52f), 2f, 1f, 1f),
             ["planks"] = new Surface("brown_planks_03", new Color(0.85f, 0.8f, 0.72f), 2.5f, 1f, 1f),
@@ -59,10 +66,11 @@ namespace Hacs.Viewer.Showcase.Places
             // (live3: weathered long straw, grey-brown going to straw (about sRGB 124, 110, 86 over the scan's mean 96, 109, 48, lifted to the scan floor; the tint is sRGB, made linear by SetColor): at 1.15, 0.66, 0.4 it read as rust or tile)
             // (live4: Poly Haven's thatch_roof_angled scan (CC0), its reeds running down the slope, where the grass scan read as a flat grey noise; aged grey-brown
             // straw, shaded in its vertex colour (Thatch: mossy dark eaves, a dark ridge, streaks run down under the eaves))
-            ["thatch"] = new Surface("thatch_roof_angled", new Color(1.25f, 1.1f, 0.85f), 1.3f, 1f, 1.3f) { Shaded = true },
+            // (live7: the straw weathered grey in patches, moss green-dark along the eaves and the bullnose where the vertex shade is low)
+            ["thatch"] = new Surface("thatch_roof_angled", new Color(1.25f, 1.1f, 0.85f), 1.3f, 1f, 1.3f) { Shaded = true, Age = 0.6f, AgeTint = new Color(0.8f, 0.78f, 0.72f, 1f), MossTint = new Color(0.62f, 0.7f, 0.45f, 1f), DampFrom = 0.3f, DampGain = 2.2f },
             ["tiles"] = new Surface("Rock030", new Color(0.58f, 0.58f, 0.6f), 2f, 0.9f, 1.2f),
             ["redtiles"] = new Surface("Rock030", new Color(0.95f, 0.5f, 0.36f), 2f, 0.9f, 1.2f),
-            ["stone"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.8f, 0.76f), 4f, 1f, 1f),
+            ["stone"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.8f, 0.76f), 4f, 1f, 1f) { Age = 0.5f, AgeTint = new Color(0.66f, 0.66f, 0.6f, 1f) },
             ["greystone"] = new Surface("large_sandstone_blocks_01", new Color(0.62f, 0.62f, 0.62f), 4f, 1f, 1f),
             ["incastone"] = new Surface("sandstone_blocks_05", new Color(0.72f, 0.66f, 0.6f), 3f, 1f, 1.2f),
             // (round 10: honey globigerina limestone, as Birgu's walls are, and its weathered foot; it was a pale near-white that read as one bland block)
@@ -78,7 +86,9 @@ namespace Hacs.Viewer.Showcase.Places
             ["skin"] = new Surface("painted_plaster_wall", new Color(0.78f, 0.6f, 0.48f), 3f, 1f, 0.3f),
             ["leaves"] = new Surface("Grass004", new Color(0.62f, 0.8f, 0.4f), 2f, 1f, 1.2f),
             ["limestone-foot"] = new Surface("white_sandstone_blocks_02", new Color(0.6f, 0.52f, 0.4f), 4f, 1f, 1.2f),
-            ["brick"] = new Surface("sandstone_blocks_05", new Color(0.85f, 0.42f, 0.3f), 1.6f, 1f, 1.2f),
+            // (live7: a chimney's clay pot, sooted and weathered, not the brick's bright red)
+            ["chimneypot"] = new Surface("sandstone_blocks_05", new Color(0.62f, 0.4f, 0.32f), 1.6f, 1f, 1f) { Age = 0.8f, AgeTint = new Color(0.55f, 0.52f, 0.5f, 1f) },
+            ["brick"] = new Surface("sandstone_blocks_05", new Color(0.85f, 0.42f, 0.3f), 1.6f, 1f, 1.2f) { Age = 0.5f, AgeTint = new Color(0.62f, 0.62f, 0.6f, 1f) },
             ["paving"] = new Surface("sandstone_blocks_05", new Color(0.62f, 0.6f, 0.58f), 3f, 1f, 0.8f),
             // (12-20, the Jiangnan water towns against the Nanxun canal photographs (aw-reference-images battlefields/wokou): lime plaster gone grey with
             // the damp, not a fresh pinkish white; the shopfronts' and lattices' timber near black-brown; grey tiles; the quays' grey granite. The plaster
@@ -86,7 +96,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["jn-plaster"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.82f, 0.78f), 3f, 1f, 0.9f),
             ["jn-plaster-old"] = new Surface("painted_plaster_wall", new Color(0.66f, 0.68f, 0.64f), 2.2f, 1f, 1.1f),
             // (live3: weathered oak, silvered grey-brown: at 0.42, 0.35, 0.3 the cottages' framing read black)
-            ["darkwood"] = new Surface("weathered_planks", new Color(0.64f, 0.58f, 0.52f), 1.6f, 0.9f, 0.9f),
+            // (live7: darker with age, grime in patches (Age))
+            ["darkwood"] = new Surface("weathered_planks", new Color(0.6f, 0.54f, 0.48f), 1.6f, 0.95f, 0.9f) { Age = 0.6f, AgeTint = new Color(0.7f, 0.68f, 0.62f, 1f) },
             // (the tiles a mid grey: at 0.44 the roofs read near black and navy under the sky's fill, where the photographs' are a weathered dark grey)
             ["jn-tiles"] = new Surface("Rock030", new Color(0.54f, 0.54f, 0.54f), 1.6f, 0.85f, 1.3f),
             ["jn-stone"] = new Surface("large_sandstone_blocks_01", new Color(0.5f, 0.53f, 0.57f), 2.5f, 0.9f, 1f),
@@ -99,8 +110,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["lingnan-coping"] = new Surface("Rock030", new Color(0.26f, 0.27f, 0.28f), 1.6f, 0.85f, 1.2f),
             // (live3: the plinth's rubble green-grey with damp and moss at the foot of the walls)
             // (live3: the walls' foot, splashed and green with damp)
-            ["grime"] = new Surface("rough_plaster_broken", new Color(0.52f, 0.53f, 0.42f), 2f, 1f, 0.8f),
-            ["rubble"] = new Surface("Rock030", new Color(0.74f, 0.77f, 0.62f), 3f, 1f, 1.2f),
+            ["grime"] = new Surface("rough_plaster_broken", new Color(0.52f, 0.53f, 0.42f), 2f, 1f, 0.8f) { Age = 0.7f },
+            ["rubble"] = new Surface("Rock030", new Color(0.74f, 0.77f, 0.62f), 3f, 1f, 1.2f) { Age = 0.7f, AgeTint = new Color(0.62f, 0.66f, 0.5f, 1f) },
             ["linen"] = new Surface("rough_linen", new Color(0.92f, 0.88f, 0.8f), 1.5f, 1f, 0.6f, true),
             ["redcloth"] = new Surface("rough_linen", new Color(0.7f, 0.18f, 0.14f), 1.5f, 1f, 0.6f, true),
             ["bluecloth"] = new Surface("rough_linen", new Color(0.22f, 0.3f, 0.52f), 1.5f, 1f, 0.6f, true),
@@ -124,7 +135,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["tunnel"] = new Surface("Ground054", new Color(0.16f, 0.16f, 0.18f), 4f, 1f, 0.5f),
             ["seats"] = new Surface("brown_planks_03", new Color(0.25f, 0.24f, 0.3f), 1.5f, 0.8f, 0.6f),
             // (live3: the glass a little glossy, a faint sky in it)
-            ["dark"] = new Surface("Ground054", new Color(0.1f, 0.1f, 0.11f), 6f, 0.3f, 0.3f),
+            // (live7: the windows' old glass dark and only faintly glossy, a dull sheen of the sky, not a mirror)
+            ["dark"] = new Surface("Ground054", new Color(0.1f, 0.1f, 0.11f), 6f, 0.5f, 0.3f),
             ["edotiles"] = new Surface("Rock030", new Color(0.8f, 0.8f, 0.82f), 2f, 0.9f, 1.2f),
             ["shoji"] = new Surface(null, ShojiColour, 1f, 1f, 0f) { Glow = ShojiGlow },
             ["snowroof"] = new Surface("painted_plaster_wall", new Color(1.1f, 1.12f, 1.18f), 4f, 1f, 0.3f),
@@ -194,6 +206,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>A box from <paramref name="foot"/> (its middle at the bottom) <paramref name="size"/> wide (x), tall (y), deep (z), turned <paramref name="yaw"/>; <paramref name="bottom"/> false leaves the underside off.</summary>
         /// <summary>(live4) A Shaded surface's walls: their light at the foot, and the height (m over the box's foot) they are whole by.</summary>
         public static float AgedFoot = 0.7f, AgedRise = 2.2f;
+        /// <summary>(live7) A Shaded surface's walls under the eaves: their light at the top and how far down (m) the shadow reaches.</summary>
+        public static float EavesShade = 0.7f, EavesDrop = 0.7f;
         /// <summary>(live4) The ground a building being stood rises from (world y; NaN: each box's own foot): a house's upper storey is not aged as if it stood on the ground.</summary>
         public float AgeGround = float.NaN;
 
@@ -208,11 +222,31 @@ namespace Hacs.Viewer.Showcase.Places
             // whole by AgedRise m; the face's corners differ a little, so no two walls are the same white)
             bool aged = Surfaces.TryGetValue(surface, out Surface own) && own.Shaded;
             float rise = float.IsNaN(AgeGround) ? 0f : foot.y - AgeGround;
-            Color32 Up(float y, float side) => aged ? StoneBuilder.Grey(Mathf.Lerp(AgedFoot, 1f, Mathf.Clamp01((y + rise) / AgedRise)) * (0.94f + 0.06f * Mathf.Sin(side * 1.7f + foot.x * 0.37f + foot.z * 0.23f))) : White;
-            b.Quad(P(-hx, 0, -hz), P(hx, 0, -hz), P(hx, h, -hz), P(-hx, h, -hz), -ez, new Vector2(0, 0), new Vector2(size.x, 0), new Vector2(size.x, h), new Vector2(0, h), Up(0, 0), Up(0, 1), Up(h, 1), Up(h, 0));
-            b.Quad(P(hx, 0, hz), P(-hx, 0, hz), P(-hx, h, hz), P(hx, h, hz), ez, new Vector2(0, 0), new Vector2(size.x, 0), new Vector2(size.x, h), new Vector2(0, h), Up(0, 2), Up(0, 3), Up(h, 3), Up(h, 2));
-            b.Quad(P(hx, 0, -hz), P(hx, 0, hz), P(hx, h, hz), P(hx, h, -hz), ex, new Vector2(0, 0), new Vector2(size.z, 0), new Vector2(size.z, h), new Vector2(0, h), Up(0, 1), Up(0, 2), Up(h, 2), Up(h, 1));
-            b.Quad(P(-hx, 0, hz), P(-hx, 0, -hz), P(-hx, h, -hz), P(-hx, h, hz), -ex, new Vector2(0, 0), new Vector2(size.z, 0), new Vector2(size.z, h), new Vector2(0, h), Up(0, 3), Up(0, 0), Up(h, 0), Up(h, 3));
+            // (live7: and in the shadow of the eaves at the top, EavesShade of its light there, whole EavesDrop m down: the vertex colour's alpha, which the shader takes as
+            // occlusion alone (no damp). The sides are cut into rows at the damp's rise and the eaves' drop so each gradient lies where it belongs, not across the whole wall)
+            Color32 Up(float y, float side)
+            {
+                if (!aged) return White;
+                float wet = Mathf.Lerp(AgedFoot, 1f, Mathf.Clamp01((y + rise) / AgedRise)) * (0.94f + 0.06f * Mathf.Sin(side * 1.7f + foot.x * 0.37f + foot.z * 0.23f));
+                float eaves = Mathf.Lerp(EavesShade, 1f, Mathf.Clamp01((h - y) / EavesDrop));
+                return StoneBuilder.Grey(wet, eaves);
+            }
+            var rows = new List<float> { 0f };
+            if (aged)
+            {
+                float a = AgedRise - rise, e = h - EavesDrop;
+                if (a > 0.05f && a < h - 0.05f) rows.Add(a);
+                if (e > rows[rows.Count - 1] + 0.05f && e < h - 0.05f) rows.Add(e);
+            }
+            rows.Add(h);
+            for (int k = 0; k < rows.Count - 1; k++)
+            {
+                float y0 = rows[k], y1 = rows[k + 1];
+                b.Quad(P(-hx, y0, -hz), P(hx, y0, -hz), P(hx, y1, -hz), P(-hx, y1, -hz), -ez, new Vector2(0, y0), new Vector2(size.x, y0), new Vector2(size.x, y1), new Vector2(0, y1), Up(y0, 0), Up(y0, 1), Up(y1, 1), Up(y1, 0));
+                b.Quad(P(hx, y0, hz), P(-hx, y0, hz), P(-hx, y1, hz), P(hx, y1, hz), ez, new Vector2(0, y0), new Vector2(size.x, y0), new Vector2(size.x, y1), new Vector2(0, y1), Up(y0, 2), Up(y0, 3), Up(y1, 3), Up(y1, 2));
+                b.Quad(P(hx, y0, -hz), P(hx, y0, hz), P(hx, y1, hz), P(hx, y1, -hz), ex, new Vector2(0, y0), new Vector2(size.z, y0), new Vector2(size.z, y1), new Vector2(0, y1), Up(y0, 1), Up(y0, 2), Up(y1, 2), Up(y1, 1));
+                b.Quad(P(-hx, y0, hz), P(-hx, y0, -hz), P(-hx, y1, -hz), P(-hx, y1, hz), -ex, new Vector2(0, y0), new Vector2(size.z, y0), new Vector2(size.z, y1), new Vector2(0, y1), Up(y0, 3), Up(y0, 0), Up(y1, 0), Up(y1, 3));
+            }
             b.Quad(P(-hx, h, -hz), P(hx, h, -hz), P(hx, h, hz), P(-hx, h, hz), Vector3.up, new Vector2(0, 0), new Vector2(size.x, 0), new Vector2(size.x, size.z), new Vector2(0, size.z), White);
             if (bottom) b.Quad(P(-hx, 0, -hz), P(-hx, 0, hz), P(hx, 0, hz), P(hx, 0, -hz), Vector3.down, new Vector2(0, 0), new Vector2(0, size.z), new Vector2(size.x, size.z), new Vector2(size.x, 0), White);
         }
@@ -549,6 +583,10 @@ namespace Hacs.Viewer.Showcase.Places
                 m.SetVector("_Wind", Vector4.zero);
                 m.SetFloat("_Cull", s.TwoSided ? 0f : 2f);
                 m.SetFloat("_VertexShade", s.Shaded ? 1f : 0f);
+                m.SetFloat("_Age", s.Age * AgeGain);
+                if (s.AgeTint.a > 0f) m.SetColor("_AgeTint", s.AgeTint);
+                if (s.MossTint.a > 0f) m.SetColor("_MossTint", s.MossTint);
+                if (s.DampGain > 0f) m.SetVector("_AgeDamp", new Vector4(s.DampFrom, s.DampGain, 0f, 0f));
             }
             m.enableInstancing = true;
             _materials[surface] = m;
@@ -558,6 +596,9 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>The least mean lightness (linear, Rec. 709) a surface's scan is drawn with: the tints are factors written for scans of about this lightness.</summary>
         public const float ScanFloor = 0.25f;
+
+        /// <summary>(live7) Every weathered surface's age times this (a knob: 0 the clean kit of round 6).</summary>
+        public static float AgeGain = 1f;
 
         /// <summary>
         /// A surface's tint with its scan's darkness taken out: a scan whose mean lightness is under <see cref="ScanFloor"/> has the tint raised by the shortfall (its hue

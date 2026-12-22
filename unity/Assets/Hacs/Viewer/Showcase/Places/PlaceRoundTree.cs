@@ -31,6 +31,10 @@ namespace Hacs.Viewer.Showcase.Places
         public static float Wrap = 1f;
         /// <summary>(live3) The bark's tint's gain over the kind's bark colour, and the leaves' light let through times the look's (the crowns' lit edges toward a low sun).</summary>
         public static float BarkGain = 4f, Through = 2f;
+        /// <summary>(live7) The trunk's foot: its flare's widening over the trunk's radius and how tall (m) it runs, the buttress roots and how far out (times the trunk's
+        /// radius) they reach; the bark's shade at the ground and the height (m) it is whole by; the bark's age (moss and damp low down).</summary>
+        public static float Flare = 1.2f, FlareTall = 0.9f, RootReach = 4f, FootShade = 0.5f, FootRise = 1.6f, BarkAge = 0.8f;
+        public static int Roots = 5;
 
         /// <summary>(live4) The leaves' tints times <see cref="LeafGain"/>, their red times <see cref="LeafWarm"/> and blue over it (the crowns' mid green, yellow-green in the sun, as the reference's).</summary>
         public static float LeafGain = 1.22f, LeafWarm = 1.1f;
@@ -58,6 +62,10 @@ namespace Hacs.Viewer.Showcase.Places
             bark_.SetColor("_Tint", barkTint); bark_.SetColor("_Tint2", barkTint * 0.85f);
             bark_.SetFloat("_Rough", look.BarkRough);
             bark_.SetFloat("_Cull", 0f);
+            bark_.SetFloat("_VertexShade", 1f);
+            bark_.SetFloat("_Age", BarkAge);
+            bark_.SetColor("_AgeTint", new Color(0.78f, 0.76f, 0.7f, 1f));
+            bark_.SetColor("_MossTint", new Color(0.62f, 0.72f, 0.4f, 1f));
             bark_.SetVector("_Wind", new Vector4(look.CrownSway, 0, 14f, 0));
             var core = new Material(shader) { name = "round_core", hideFlags = HideFlags.DontSave, enableInstancing = true };
             var cards = new Material(shader) { name = "round_cards", hideFlags = HideFlags.DontSave, enableInstancing = true };
@@ -119,6 +127,22 @@ namespace Hacs.Viewer.Showcase.Places
             float trunkR = (float)(kind.Trunk * height);
             float fork = (float)((kind.CrownAt - kind.CrownTall * kind.Fork) * height);
             Tube(l, Vector3.zero, new Vector3(0, Mathf.Max(fork, 0.3f * h) + 0.4f, 0), trunkR, trunkR * 0.7f, far ? 5 : 7, far ? 1 : 3);
+            // (live7, the owner: "at bottom of the tree the transition need to be natural": the trunk flares into the ground on buttress roots, sunk a little, not a
+            // pole stabbed into the lawn; the bark darker and mossy toward the foot (the bark's vertex shade and age))
+            if (trunkR > 0.05f && Flare > 0f)
+            {
+                Tube(l, new Vector3(0, -0.25f, 0), new Vector3(0, FlareTall, 0), trunkR * (1f + Flare), trunkR * 1.02f, far ? 5 : 8, far ? 1 : 2);
+                int roots = far ? 3 : Roots;
+                var rootRandom = new EnvNoise.Generator(seed + 7919);
+                double turn = rootRandom.Next() * Math.PI * 2;
+                for (int k = 0; k < roots; k++)
+                {
+                    float a = (float)(turn + k * Math.PI * 2 / roots + (rootRandom.Next() - 0.5) * 0.8);
+                    float reach = trunkR * RootReach * (0.75f + 0.5f * (float)rootRandom.Next());
+                    var way = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    Tube(l, way * (trunkR * 0.5f) + Vector3.up * (FlareTall * 0.7f), way * reach + Vector3.down * 0.12f, trunkR * 0.5f, trunkR * 0.12f, far ? 3 : 5, far ? 1 : 2);
+                }
+            }
             foreach (Mass m in masses)
             {
                 var from = new Vector3((float)m.FromX * h, (float)m.FromY * h, (float)m.FromZ * h);
@@ -222,7 +246,8 @@ namespace Hacs.Viewer.Showcase.Places
                     float an = i * Mathf.PI * 2 / segments;
                     Vector3 n = side * Mathf.Cos(an) + other * Mathf.Sin(an);
                     Vector3 tg = Vector3.Cross(up, n);
-                    l.Add(centre + n * r, n, new Vector2((float)i / segments, length * t / 1.5f), Color.white, new Vector4(tg.x, tg.y, tg.z, 1f));
+                    Vector3 at = centre + n * r;
+                    l.Add(at, n, new Vector2((float)i / segments, length * t / 1.5f), Grey(Mathf.Lerp(FootShade, 1f, Mathf.Clamp01((at.y + 0.1f) / FootRise))), new Vector4(tg.x, tg.y, tg.z, 1f));
                 }
             }
             for (int k = 0; k < rings; k++)
