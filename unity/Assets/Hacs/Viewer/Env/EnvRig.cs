@@ -41,6 +41,8 @@ namespace Hacs.Viewer.Env
 
         /// <summary>(round 2) Degrees the day's sun is turned round the up axis before the air is made (0: the page's).</summary>
         public float SunTurn;
+        /// <summary>(live10) The day's sun's height (degrees over the horizon; 0: the page's), and its cloud's cover times <see cref="CloudGain"/> (1: the page's).</summary>
+        public float SunHeight, CloudGain = 1f;
 
         public EnvRig(Shader skyShader, Shader steelShader)
         {
@@ -95,6 +97,8 @@ namespace Hacs.Viewer.Env
             _day = EnvPlaces.Day(own, _weather, _variant);
             // (round 2: the showcase's turn of the day's sun, PlaceWeatherLook.SunTurn: the sky, the land's baked shade and the cascades all from the one turned sun)
             if (SunTurn != 0f && _day.Night == null) _day = _day.SunTurned(SunTurn);
+            if (SunHeight > 0f && _day.Night == null) _day = _day.SunAt(SunHeight);
+            if (CloudGain != 1f && _day.Night == null) _weather = _weather.Clouded(CloudGain, _day.CloudCover);
             _air = EnvAir.State(_day, _weather);
             _tone = EnvToneMath.Of(_air, _weather, _day);
             _base = EnvPlaces.WindOf(_place);

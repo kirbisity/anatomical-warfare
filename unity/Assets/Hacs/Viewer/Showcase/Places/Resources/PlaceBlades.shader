@@ -1,6 +1,6 @@
 // Hacs/Places/Blades: the indirect blades of a stood place (terrain design S1, section 2.5). PlaceBlades.compute grows them round the camera from the place's
 // density map; PlaceBlades.cs draws them with Graphics.RenderMeshIndirect. The look is the page's blade (Shaders/PlaceBlades.hlsl). They cast no shadow (the
-// design's budget: they receive the sun's); they are in the depth and depth-normals passes so the depth prime and SSAO see them. Under Resources so a player
+// design's budget: they receive the sun's) but a dry steppe's sparse tussocks (live10); they are in the depth and depth-normals passes so the depth prime and SSAO see them. Under Resources so a player
 // build keeps it (it is found by name only when PlaceBlades.Enabled).
 Shader "Hacs/Places/Blades"
 {
@@ -47,6 +47,26 @@ Shader "Hacs/Places/Blades"
             #pragma vertex BladeVertUrp
             #pragma fragment BladeFragDepth
             #define HACS_PASS_DEPTH
+            #include "Assets/Hacs/Viewer/Showcase/Shaders/HacsUrpEnv.hlsl"
+            #include "Assets/Hacs/Viewer/Showcase/Shaders/HacsUrpAir.g.hlsl"
+            #include "Assets/Hacs/Viewer/Showcase/Shaders/HacsUrpPlants.g.hlsl"
+            #include "Assets/Hacs/Viewer/Showcase/Shaders/PlaceBlades.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            // (live10: a dry steppe's sparse tussocks cast the low sun's long shadows, PlaceBlades.CastsShadows; an even sward does not)
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            Cull Off
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex BladeVertUrp
+            #pragma fragment BladeFragDepth
+            #define HACS_PASS_SHADOW
             #include "Assets/Hacs/Viewer/Showcase/Shaders/HacsUrpEnv.hlsl"
             #include "Assets/Hacs/Viewer/Showcase/Shaders/HacsUrpAir.g.hlsl"
             #include "Assets/Hacs/Viewer/Showcase/Shaders/HacsUrpPlants.g.hlsl"

@@ -34,6 +34,14 @@ namespace Hacs.Viewer.Env
             if (name != null) w.Name = name;
             return w;
         }
+
+        /// <summary>(live10) This weather with its cloud's cover times <paramref name="gain"/> over <paramref name="placeCover"/> (the place's, where the weather has none).</summary>
+        public EnvWeather Clouded(double gain, double placeCover)
+        {
+            var w = (EnvWeather)MemberwiseClone();
+            w.Cover = System.Math.Max(0, System.Math.Min(1, (Cover ?? placeCover) * gain));
+            return w;
+        }
     }
 
     /// <summary>A place's `night` (air.js envNightOf, over ENV.night): a null is left to ENV.night's.</summary>
@@ -64,6 +72,14 @@ namespace Hacs.Viewer.Env
         {
             var p = (EnvPlace)MemberwiseClone();
             p.SunAzimuth += degrees * System.Math.PI / 180.0;
+            return p;
+        }
+
+        /// <summary>(live10) This day with its sun at <paramref name="degrees"/> over the horizon (the showcase's finish: the steppe's low sun and long shadows).</summary>
+        public EnvPlace SunAt(double degrees)
+        {
+            var p = (EnvPlace)MemberwiseClone();
+            p.SunElevation = degrees;
             return p;
         }
     }

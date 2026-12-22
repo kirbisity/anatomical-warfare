@@ -76,6 +76,8 @@ namespace Hacs.Viewer.Showcase.Places
                 // (the open air under the weather the place is drawn under: the one weather's, its own or a level's or a preset's)
                 PlaceData lit = PlaceLookApplier.Resolve(key)?.Data;
                 stage.Rig.SunTurn = PlaceLookApplier.WeatherLook(key)?.SunTurn ?? 0f;
+                stage.Rig.SunHeight = PlaceLookApplier.WeatherLook(key)?.SunHeight ?? 0f;
+                stage.Rig.CloudGain = PlaceLookApplier.WeatherLook(key)?.CloudGain ?? 1f;
                 stage.Rig.Apply(key, camera, sun, lit?.Weather, lit?.Variant);
                 // (round 12: the place's own haze gain over the open air's, PlaceDress.HazeGain: the Last Gate's mist thinned so the gate stands in it)
                 float gain = PlaceDress.For(key).HazeGain;

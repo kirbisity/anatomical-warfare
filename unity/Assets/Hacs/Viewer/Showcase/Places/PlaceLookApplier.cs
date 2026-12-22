@@ -361,7 +361,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static Color GroundTint(string place)
         {
             PlaceWeatherLook finish = WeatherLook(place);
-            return finish == null ? Color.white : new Color(finish.GroundRed, 1f, finish.GroundBlue, 1f);
+            return finish == null ? Color.white : new Color(finish.GroundRed * finish.GroundLight, finish.GroundLight, finish.GroundBlue * finish.GroundLight, 1f);
         }
 
         /// <summary>(next20) An sRGB ground colour warmed as the weather warms the ground at <paramref name="place"/> (<see cref="GroundTint"/>, in linear light).</summary>

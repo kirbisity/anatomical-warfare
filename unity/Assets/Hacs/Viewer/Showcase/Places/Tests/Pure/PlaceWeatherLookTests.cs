@@ -36,7 +36,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(own.BladeLawn, Is.EqualTo(PlaceWeatherLook.Kit.BladeLawn));
             Assert.That(PlaceWeatherLook.Own.BladeCalm, Is.EqualTo(0f));
             PlaceWeatherLook steppe = PlaceWeatherLook.WithKitGround(PlaceWeatherLook.Steppe, false);
-            Assert.That(steppe.BladeCalm, Is.EqualTo(PlaceWeatherLook.Kit.BladeCalm));
+            Assert.That(steppe.BladeCalm, Is.EqualTo(PlaceWeatherLook.Steppe.BladeCalm), "(live10) the steppe's own: its straw glows against the sun");
+            Assert.That(steppe.BladeRoot, Is.EqualTo(PlaceWeatherLook.Kit.BladeRoot));
             Assert.That(steppe.Aerial, Is.EqualTo(PlaceWeatherLook.Steppe.Aerial));
             Assert.That(steppe.BladeLawn, Is.EqualTo(0f));
             Assert.That(steppe.BladeGrey, Is.EqualTo(0f));
@@ -92,6 +93,23 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Assert.That(steppe.Tussocks, Is.GreaterThan(0f), "the shared finish is left alone");
             }
             finally { PlaceWeatherLook.Tunes.Remove("tunedTestPlace"); }
+        }
+
+        // (live10) The steppe facing its sun: a sun in the sky, a sky that goes blue overhead, straw tussocks; Tumu's sun low, Carrhae's noon kept; a grassland keeps its green.
+        [Test]
+        public void TheSteppeShowsItsSunAndStrawAndAPlaceTuneSetsItsSunsHeight()
+        {
+            PlaceWeatherLook steppe = PlaceWeatherLook.Steppe;
+            Assert.That(steppe.SunGlow, Is.GreaterThan(0f));
+            Assert.That(steppe.SkyHaze, Is.GreaterThan(0f).And.LessThan(1f));
+            Assert.That(steppe.BladeDry, Is.GreaterThan(0.5f));
+            Assert.That(steppe.SunHeight, Is.EqualTo(0f), "the shared finish keeps each day's sun");
+            Assert.That(PlaceWeatherLook.For("mobei", "clear", false, true).SunHeight, Is.GreaterThan(0f).And.LessThan(25f));
+            Assert.That(PlaceWeatherLook.For("carrhae", "dust", false, true).SunHeight, Is.EqualTo(0f));
+            PlaceWeatherLook plain = PlaceWeatherLook.For("plain", "clear", false);
+            Assert.That(plain.BladeDry, Is.EqualTo(0f));
+            Assert.That(plain.GroundLight, Is.EqualTo(1f));
+            Assert.That(PlaceWeatherLook.StormBreak.SunGlow, Is.EqualTo(0f));
         }
 
         // (next20) A night is the blue hour's: its dome re-hued blue from the horizon up, never black, and no frame-wide cast to turn its horizon green.

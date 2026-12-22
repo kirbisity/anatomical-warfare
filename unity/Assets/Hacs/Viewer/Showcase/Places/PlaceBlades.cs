@@ -30,9 +30,11 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(next20) The spacing (m) of the tussocks the weather's finish stands on a dry ground at <paramref name="key"/> (PlaceWeatherLook.Tussocks; 0 none).</summary>
         public static float Tussocked(string key) => key != null && PlaceLookApplier.WeatherLook(key) is PlaceWeatherLook finish ? finish.Tussocks : 0f;
         /// <summary>(next20) A tussock's share of the clumps' cells that hold one, its radius as a share of the spacing, and its blades' height (m, least and most).</summary>
-        public static float TussockShare = 0.55f, TussockRadius = 0.35f, TussockLow = 0.22f, TussockHigh = 0.75f;   // (live1: radius 0.35, high 0.75 (were 0.22, 0.5): the references' clumps read from the battle's view)
+        // (live1: radius 0.35, high 0.75 (were 0.22, 0.5): the references' clumps read from the battle's view)
+        // (live10: from a man's height they read as flat golden mats; the references' are tall narrow bunches: radius 0.22, 0.3 to 0.95 m, denser in the clump)
+        public static float TussockShare = 0.55f, TussockRadius = 0.22f, TussockLow = 0.3f, TussockHigh = 0.95f;
         /// <summary>(next20) A tussock's blades a square metre over the sward's finest (a clump is dense where the ground round it is bare).</summary>
-        public static float TussockDensity = 6f;
+        public static float TussockDensity = 9f;
         /// <summary>The share of the blades grown, 0..1, at runtime (lowered if a big battle drops under 60 fps: the owner's yes, 12-21).</summary>
         public static float DensityScale = 1f;
         /// <summary>(live6) The short lawn between the swards times this (a live knob; 0: none).</summary>
@@ -145,6 +147,8 @@ namespace Hacs.Viewer.Showcase.Places
             _lawn.Apply(false, true);
             PlaceWeatherLook sward = PlaceLookApplier.WeatherLook(key) ?? PlaceLookApplier.GroundKit(key);
             _lawnShare = tussocks > 0f || sward == null ? 0f : sward.BladeLawn;
+            // (live10: a dry steppe's tussocks, sparse, cast the low sun's long shadows (the references'); an even sward does not, the design's budget)
+            _castsShadows = tussocks > 0f && TussockShadows;
             _lawnHeight = sward != null ? sward.BladeLawnHeight : 0.4f;
 
             _blade = PlantField.BladeMesh(PlantTables.GrassLayers[0].Segments);
@@ -160,8 +164,9 @@ namespace Hacs.Viewer.Showcase.Places
             _material.SetFloat("uRoot", (float)finest.Root);
             _material.SetFloat("uWidth", (float)finest.Width);
             // (next20: warmed as the weather warms the ground)
-            _material.SetColor("uGrass", PlaceLookApplier.Warmed(key, PlaceGround.Hex(land.Grass)));
-            _material.SetColor("uDry", PlaceLookApplier.Warmed(key, Color.Lerp(PlaceGround.Hex(land.Dry), PlaceGround.Hex(land.Grass), Mathf.Clamp01(PlaceLookApplier.WeatherLook(key)?.DryGreen ?? 0f))));
+            // (live10: a dry steppe's blades taken toward the straw, PlaceWeatherLook.BladeDry: its tussocks stood green where the references' are golden)
+            _material.SetColor("uGrass", BladeTinted(key, PlaceLookApplier.Warmed(key, Color.Lerp(PlaceGround.Hex(land.Grass), PlaceGround.Hex(land.Dry), Mathf.Clamp01(PlaceLookApplier.WeatherLook(key)?.BladeDry ?? 0f)))));
+            _material.SetColor("uDry", BladeTinted(key, PlaceLookApplier.Warmed(key, Color.Lerp(PlaceGround.Hex(land.Dry), PlaceGround.Hex(land.Grass), Mathf.Clamp01(PlaceLookApplier.WeatherLook(key)?.DryGreen ?? 0f)))));
             int[] flowers = planted?.FlowerColours ?? new int[0];
             int a = flowers.Length > 0 ? flowers[0] : 0xffffff, b = flowers.Length > 1 ? flowers[1] : a;
             _material.SetColor("uFlowerA", PlaceGround.Hex(a));
@@ -218,7 +223,7 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 camera = camera,
                 worldBounds = new Bounds(eye, Vector3.one * (2f * (float)Lod.Reach + 2f * _tallest)),
-                shadowCastingMode = ShadowCastingMode.Off,
+                shadowCastingMode = _castsShadows ? ShadowCastingMode.On : ShadowCastingMode.Off,
                 receiveShadows = true,
                 layer = 0,
             };
@@ -234,6 +239,18 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         private int _draws;
+        /// <summary>(live10) An sRGB blade colour with the finish's own blade tint (PlaceWeatherLook.BladeRed, BladeBlue; linear) over the ground's warmth.</summary>
+        private static Color BladeTinted(string key, Color colour)
+        {
+            PlaceWeatherLook finish = PlaceLookApplier.WeatherLook(key);
+            if (finish == null || (finish.BladeRed == 1f && finish.BladeBlue == 1f)) return colour;
+            Color l = colour.linear;
+            return new Color(l.r * finish.BladeRed, l.g, l.b * finish.BladeBlue, colour.a).gamma;
+        }
+
+        private bool _castsShadows;
+        /// <summary>(live10) The tussocks of a dry ground cast the sun's shadows.</summary>
+        public static bool TussockShadows = true;
 
         public void Dispose()
         {

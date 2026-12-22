@@ -31,6 +31,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <see cref="Red"/> and <see cref="Blue"/> tint the whole frame, sky and men too: the steppe's dun earth under a pale sky.
         /// </summary>
         public float GroundRed = 1f, GroundBlue = 1f;
+        /// <summary>(live10) The ground's own light, its colours times this (1: the land's): the steppe's pale sand under a high sun, not a dark gravel.</summary>
+        public float GroundLight = 1f;
         /// <summary>(next20) The land's haze's colour, red and blue scaled (the dust's warm air, the plain's blue-grey distance).</summary>
         public float HazeRed = 1f, HazeBlue = 1f;
         /// <summary>(next20) The dome's colour, red and blue scaled.</summary>
@@ -136,6 +138,22 @@ namespace Hacs.Viewer.Showcase.Places
         /// cannot drift for ever, so two takes of it a half cycle apart cross-fade over <see cref="SkyMapCycle"/> s, each moved at most half a cycle's drift off its home
         /// (the break stays round the sun).</summary>
         public float SkyMapHeight = 1500f, SkyMapCycle = 120f;
+
+        /// <summary>
+        /// (live10) A clear day's sky toward the sun (HacsSkyEnv): the haze looked up through, whole at the horizon, <see cref="SkyHaze"/> of it above
+        /// <see cref="SkyHazeRise"/> (the sine of the height; <see cref="SkyHaze"/> 0: the page's haze all the way up), so the sky goes blue overhead over a milky
+        /// horizon; the sun's disc and its glare drawn through the haze at <see cref="SunGlow"/> (0: the haze hides them), the glare's width a power
+        /// <see cref="SunGlowTight"/> of the cos off the sun (smaller: wider). The steppe facing its sun drew a flat cream sky with no sun in it.
+        /// </summary>
+        public float SkyHaze, SkyHazeRise = 0.3f, SunGlow, SunGlowTight = 300f;
+        /// <summary>(live10) The dome's colour overhead, red and blue scaled (1: as it is), reached at <see cref="SkyHighRise"/> (the sine of the height) and eased round the sun: the steppe's cream dome toward its low sun cooled to a pale blue above.</summary>
+        public float SkyHighRed = 1f, SkyHighBlue = 1f, SkyHighRise = 0.5f;
+        /// <summary>(live10) The day's sun stood at this height (degrees; 0: the page's): the steppe's low sun and its long shadows. The cloud's cover times <see cref="CloudGain"/>.</summary>
+        public float SunHeight, CloudGain = 1f;
+        /// <summary>(live10) The blades' green taken this share toward the straw's (a dry steppe's tussocks golden, not green; 0: the land's own grass).</summary>
+        public float BladeDry;
+        /// <summary>(live10) The blades' own red and blue scaled (linear, over the ground's warmth): the steppe's straw golden, not lime.</summary>
+        public float BladeRed = 1f, BladeBlue = 1f;
 
         /// <summary>
         /// The storm breaking (ENV_WEATHER heavy: a dark deck at 0.72 cover, gloom 0.85): a storm-grey sky, the sun through its gaps in broad moving patches over the land, lit
@@ -264,8 +282,17 @@ namespace Hacs.Viewer.Showcase.Places
             // 147) where the references' is a pale washed blue (193, 196, 200), and the men with it)
             // (live1, judged live against both references at Tumu's fixed, wide and sun-facing views: the sand's tile in a grid from high up (tiles times 4, the gravel
             // still fine at the fixed view); the dome brighter, the pale washed sky of the references (luma 208 against 203, was 166); more and taller tussocks, more stones)
-            Name = "steppe", Exposure = -0.35f, Contrast = 25f, Saturation = 10f, Red = 1f, Blue = 1f, Dome = 1.5f, HazeLight = 1f, Meter = 0.5f,
-            Shafts = 1.6f, GroundRed = 1.25f, GroundBlue = 0.97f, HazeRed = 1f, HazeBlue = 1f, Haze = 1.6f, Tussocks = 1.4f, Pebbles = 2f, GroundTile = 4f,
+            Name = "steppe", Contrast = 25f, Saturation = 10f, Red = 1f, Blue = 1f, Dome = 1.5f, HazeLight = 1f, Meter = 0.5f,
+            Shafts = 1.6f, HazeRed = 1f, HazeBlue = 1f, Haze = 1.6f, Tussocks = 1.4f, Pebbles = 2f, GroundTile = 4f,
+            // (live10, judged live at Tumu against both references from their own eyes (a man's height, the sun 18 degrees right of the view and the sun behind),
+            // round 9's untuned sheet: facing the sun the sky stood a flat cream with no sun in it, the tussocks green. The haze looked up through thinned toward
+            // the sun overhead (0.4 of it) and the dome cooled above (red 0.75, blue 1.12), so it goes a pale blue over a milky horizon; the sun's blown disc and
+            // its glare drawn through the haze; no cloud; the blades all straw, warmed golden and let glow against the sun (calm 0.05); the dun ground lighter and
+            // warmer (the sun-behind reference's pale sand, luma 120-150), a stop and two thirds less exposure for the brighter land and sky, a softer, wider bloom.
+            // Facing the sun: sky bands 185-229 against the reference's 176-239; sun behind: ground 112-173 against 120-138)
+            Exposure = -0.65f, GroundRed = 1.35f, GroundBlue = 0.88f, GroundLight = 1.35f, BladeDry = 1f, BladeRed = 1.15f, BladeBlue = 0.9f, BladeCalm = 0.05f,
+            SkyHaze = 0.4f, SkyHazeRise = 0.25f, SkyHighRed = 0.75f, SkyHighBlue = 1.12f, SkyHighRise = 0.35f, SunGlow = 5f, SunGlowTight = 800f, CloudGain = 0f,
+            Bloom = 0.5f, BloomThreshold = 1f, BloomScatter = 0.75f,
         };
 
         /// <summary>
@@ -325,6 +352,8 @@ namespace Hacs.Viewer.Showcase.Places
             public float Dry = 1f;
             /// <summary>(round 2) Degrees the day's sun is turned (over the finish's <see cref="PlaceWeatherLook.SunTurn"/>).</summary>
             public float SunTurn;
+            /// <summary>(live10) The day's sun's height (degrees; 0: the finish's): the steppe's low sun at Tumu, where Carrhae keeps its noon.</summary>
+            public float SunHeight;
             /// <summary>(live5) The ground kit's aerial perspective and the sward's grey times these (<see cref="KitFor"/>, a place with no finish).</summary>
             public float Aerial = 1f, Grey = 1f;
         }
@@ -337,13 +366,16 @@ namespace Hacs.Viewer.Showcase.Places
             // (next20: the warmth on the ground now, not the frame: the plain's own grass olive under the steppe's dun (net red 0.95, blue 1.03), its far land
             // in a blue-grey haze as the page's (net red 0.9, blue 1.08); a sward, no tussocks)
             // (live1: its far hills still sand-tan under the dust's warm air (the page's are olive and blue-grey): the haze bluer (net red 0.72, blue 1.28), the grass a little greener)
-            ["plain"] = new Tune { Saturation = -25f, GroundRed = 0.7f, GroundBlue = 1.06f, HazeRed = 0.72f, HazeBlue = 1.28f, Haze = 1.56f, Dry = 0f },
+            // (live10: the steppe's exposure a third of a stop down for its lighter sand; the plain's grass, which keeps its own light, given it back)
+            ["plain"] = new Tune { Exposure = 0.3f, Saturation = -25f, GroundRed = 0.7f, GroundBlue = 1.06f, HazeRed = 0.72f, HazeBlue = 1.28f, Haze = 1.56f, Dry = 0f },
             // (Carrhae's high noon sun metered a stop under the page's pale Harran plain: luma 71 against 170)
             // (live1: under the steppe's brighter dome a quarter stop back: ground luma 130 against the reference's 136)
             // (round 2: the meadow's day turned to face its battle's views (the fixed and the first wide pose), the owner's reference's backlit storm break: the break and
             // its rays over the land in front, the trees' shadows toward the eye, where the page's sun stood behind the camera and its break was never seen)
             ["meadow"] = new Tune { SunTurn = 160f, GroundRed = 1.3f, GroundBlue = 0.8f, Saturation = -6f },
             ["carrhae"] = new Tune { Exposure = 0.75f, Saturation = -10f },
+            // (live10: the steppe's references' low sun and long shadows: Tumu's and Mobei's sun at 19 degrees (the page's 34), the sun in the view toward it)
+            ["mobei"] = new Tune { SunHeight = 19f },
         };
 
         /// <summary>(live1) The weathers' tunes over the finish, by weather name, before the place's own.</summary>
@@ -407,7 +439,13 @@ namespace Hacs.Viewer.Showcase.Places
             tuned.Dome *= tune.Dome;
             tuned.Tussocks *= tune.Dry;
             tuned.Pebbles *= tune.Dry;
+            // (live10: the dry ground's straw blades, their gold and the sand's light kept where it is dry; an open grassland keeps its own green sward and light)
+            tuned.BladeDry *= tune.Dry;
+            tuned.BladeRed = 1f + (tuned.BladeRed - 1f) * tune.Dry;
+            tuned.BladeBlue = 1f + (tuned.BladeBlue - 1f) * tune.Dry;
+            tuned.GroundLight = 1f + (tuned.GroundLight - 1f) * tune.Dry;
             tuned.SunTurn += tune.SunTurn;
+            if (tune.SunHeight > 0f) tuned.SunHeight = tune.SunHeight;
             return tuned;
         }
     }

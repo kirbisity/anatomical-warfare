@@ -96,6 +96,8 @@ Shader "Hacs/SkyEnv"
             float4 uHacsSkyBreak;   // x the break round the sun (the cos of its edge off the sun; 0 none); z (live3) the deck's edges' softness (0: 1); w (live4) the deck's volume (0: flat)
             float4 uHacsDeckForm;   // (round 2) x the deck's lumps' scale; y their warp; z the relief's light; w the haze's share over it
             float4 uHacsSkyDeck;    // (round 2) x the storm deck's cover (0: the page's sheet); y its shade; z the break's light; w the torn edges' light
+            float4 uHacsSkyHigh;    // (live10) rgb the dome's colour scaled overhead, toward the sun most (1: as it is), w the height (sine) it is reached by; w 0: unset
+            float4 uHacsSkySun;     // (live10) x the haze's share looked up through overhead (0: unset, the page's); y the height (sine) it is reached by; z the sun's disc and glare through the haze; w the glare's tightness
             float4 uHacsDeckCells;  // (live5) x the deck's billows (0: round 4's streaks); y their cells' size (times the deck's scale); z the sun's march through them; w their drift
 
             // (live6, PlaceWeatherLook.SkyMap: a photographed sky over the deck, an equirectangular HDR picture: the procedural deck read as marbled smoke, not cloud)
@@ -377,7 +379,24 @@ Shader "Hacs/SkyEnv"
                 float seen = uHacsSkyDeck.x > 0.0 ? lerp(1.0, uHacsDeckForm.w, max(density, deckVeil * 0.85)) : 1.0;
                 // (live6: over the photographed sky the haze whole at the horizon, where it meets the land's, and thin above: the deck's quarter blurred the picture's clouds to a smear)
                 if (uHacsSkyMapA.x > 0.0) seen = lerp(seen, lerp(1.0, uHacsSkyMapC.z, HacsSmooth(0.0, max(uHacsSkyMapC.w, 1e-3), dir.y)), uHacsSkyMapA.x);
-                colour = lerp(NightHue(envAirlightIn(dir, max(share, 0.0)), dir), colour, dir.y > 0.0 ? exp(-column * seen) : 0.0);
+                // (live10: the sky overhead toward the sun cooled: the dust's cream glare spread over the whole dome toward a low sun, where the reference's goes
+                // pale blue a few tens of degrees off it)
+                if (uHacsSkyHigh.w > 0.0 && dir.y > 0.0)
+                    colour *= lerp(float3(1.0, 1.0, 1.0), uHacsSkyHigh.rgb, HacsSmooth(0.0, uHacsSkyHigh.w, dir.y) * (1.0 - pow(max(toSun, 0.0), 24.0)));
+                // (live10: a clear day's haze thinner overhead, the sky blue above a milky horizon)
+                // (toward the sun most: away from it the sky stood a deep blue where the reference's sun-behind sky is a pale washed one)
+                if (uHacsSkySun.x > 0.0) seen *= lerp(1.0, uHacsSkySun.x, HacsSmooth(0.0, max(uHacsSkySun.y, 1e-3), dir.y) * saturate(0.5 + 0.5 * toSun));
+                float clearSight = dir.y > 0.0 ? exp(-column * seen) : 0.0;
+                colour = lerp(NightHue(envAirlightIn(dir, max(share, 0.0)), dir), colour, clearSight);
+                // (live10: the sun's disc and its glare seen through the haze, which had swallowed them: the steppe facing its sun showed no sun)
+                if (uHacsSkySun.z > 0.0 && uEnvNight.w < 0.5)
+                {
+                    float halo = pow(max(toSun, 0.0), max(uHacsSkySun.w, 1.0));
+                    // (a blown core a few degrees across, as a lens sees a low sun through dust, over a soft glare round it)
+                    float core = HacsSmooth(0.55, 0.9, halo);
+                    float wide = pow(max(toSun, 0.0), max(uHacsSkySun.w * 0.04, 1.0));
+                    colour += sunTint * sunPower * uHacsSkySun.z * (disc * HACS_DISC_GAIN + core * 4.0 + halo * 1.5 + wide * 0.2) * (1.0 - density) * (1.0 - clearSight) * step(0.0, dir.y + 0.01);
+                }
 
                 // A grain of half a display step: the table is 8 bits and a clear sky would band without it.
                 float dither = frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5453) - 0.5;

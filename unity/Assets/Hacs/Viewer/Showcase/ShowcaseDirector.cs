@@ -1311,7 +1311,7 @@ namespace Hacs.Viewer.Showcase
         private Material _nightSky;
         private static readonly int DomeGainId = Shader.PropertyToID("uHacsDomeGain");
         private static readonly int SkyTintId = Shader.PropertyToID("uHacsSkyTint"), NightHighId = Shader.PropertyToID("uHacsNightHigh"), NightLowId = Shader.PropertyToID("uHacsNightLow"),
-            BladeCalmId = Shader.PropertyToID("_HacsBladeCalm"), BladeShadeId = Shader.PropertyToID("_HacsBladeShade"), BreakId = Shader.PropertyToID("uHacsSkyBreak"), DeckId = Shader.PropertyToID("uHacsSkyDeck"), DeckFormId = Shader.PropertyToID("uHacsDeckForm"), DeckCellsId = Shader.PropertyToID("uHacsDeckCells");
+            BladeCalmId = Shader.PropertyToID("_HacsBladeCalm"), BladeShadeId = Shader.PropertyToID("_HacsBladeShade"), BreakId = Shader.PropertyToID("uHacsSkyBreak"), DeckId = Shader.PropertyToID("uHacsSkyDeck"), DeckFormId = Shader.PropertyToID("uHacsDeckForm"), DeckCellsId = Shader.PropertyToID("uHacsDeckCells"), SkySunId = Shader.PropertyToID("uHacsSkySun"), SkyHighId = Shader.PropertyToID("uHacsSkyHigh");
 
         /// <summary>
         /// (next20) The weather's finish on the dome (HacsSkyEnv): its colour's red and blue scaled; a night re-hued from its horizon's colour to its zenith's, never under
@@ -1363,6 +1363,8 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector(DeckId, finish != null ? new Vector4(finish.DeckCover, finish.DeckShade, finish.BreakLight, finish.DeckRims) : Vector4.zero);
             Shader.SetGlobalVector(DeckFormId, finish != null ? new Vector4(finish.DeckScale, finish.DeckWarp, finish.DeckRelief, finish.DeckHaze) : Vector4.zero);
             Shader.SetGlobalVector(DeckCellsId, finish != null ? new Vector4(finish.DeckBillow, finish.DeckCells, finish.DeckMarch, finish.DeckBoil) : Vector4.zero);
+            Shader.SetGlobalVector(SkyHighId, finish != null && (finish.SkyHighRed != 1f || finish.SkyHighBlue != 1f) ? new Vector4(finish.SkyHighRed, 1f, finish.SkyHighBlue, finish.SkyHighRise) : Vector4.zero);
+            Shader.SetGlobalVector(SkySunId, finish != null ? new Vector4(finish.SkyHaze, finish.SkyHazeRise, finish.SunGlow, finish.SunGlowTight) : Vector4.zero);
         }
 
         /// <summary>
