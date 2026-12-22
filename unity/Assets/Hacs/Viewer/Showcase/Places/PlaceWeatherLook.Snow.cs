@@ -19,7 +19,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static readonly string[] SnowDays = { "siegesnow", "siegedawn", "siegemorning", "siegelate", "siegeovercast", "siegesnowhazy", "siegeclear", "siegemist", "snowday", "blizzard" };
 
         // (after every field's own value: the table is made)
-        static PlaceWeatherLook() { foreach (string name in SnowDays) if (!Named.ContainsKey(name)) Named[name] = SnowDay; foreach (string name in WetTowns) if (!Named.ContainsKey(name)) Named[name] = WetTown; }
+        static PlaceWeatherLook() { foreach (string name in SnowDays) if (!Named.ContainsKey(name)) Named[name] = SnowDay; foreach (string name in WetTowns) if (!Named.ContainsKey(name)) Named[name] = WetTown; Picks["canaltown"] = "canalmist"; Nights["canaltown"] = TownNight = LampTown(); }
 
         /// <summary>A copy of its own, to change.</summary>
         public PlaceWeatherLook Copy() => (PlaceWeatherLook)MemberwiseClone();

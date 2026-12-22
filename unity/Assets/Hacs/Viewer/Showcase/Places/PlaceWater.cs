@@ -171,6 +171,8 @@ namespace Hacs.Viewer.Showcase.Places
         public sealed class Paddy
         {
             public double X, Z, HalfW, HalfD, Level;
+            /// <summary>Whether young rice stands in it (12-22: else open water between its bunds).</summary>
+            public bool Rice = true;
             /// <summary>The water's depth over the paddy's floor (m) and the skirt (m) its terrace blends back over.</summary>
             public const double Water = 0.15, Skirt = 1.5;
 

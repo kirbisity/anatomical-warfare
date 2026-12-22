@@ -190,6 +190,47 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void ItsLanternsStandRoundTheCourtAndItsNightIsItsOwn()
+        {
+            List<double[]> lamps = CanalTown.For("canaltown").Lamps();
+            Assert.That(lamps.Count, Is.EqualTo(4), "the four real lamps a phone can pay for");
+            foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) Assert.That(lamps.Count(l => l[0] * x > 2 && l[2] * z > 5), Is.EqualTo(1), "a lamp at each quarter of the court");
+            foreach (double[] l in lamps) Assert.That(Math.Abs(l[0]) < 20 && Math.Abs(l[2]) < 12 && l[1] > 1.5 && l[1] < 4, "at " + l[0] + ", " + l[1] + ", " + l[2]);
+            Assert.That(PlaceWeatherLook.For("canaltown", "canalmist", true, false, true), Is.SameAs(PlaceWeatherLook.TownNight));
+            Assert.That(PlaceWeatherLook.For("edoMansion", "x", true, false, true), Is.SameAs(PlaceWeatherLook.BlueHour));
+            Assert.That(PlaceWeatherLook.TownNight.Lamps, Is.GreaterThan(PlaceWeatherLook.BlueHour.Lamps));
+            Assert.That(PlaceWeatherLook.For("canaltown", "mist", false), Is.SameAs(PlaceWeatherLook.WetTown), "the two cards' mist is the town's too");
+        }
+
+        [Test]
+        public void ItsMistLetsTheHousesAtSixtyMetresBeSeen()
+        {
+            foreach (string card in new[] { "wokou", "qiJiguang" })
+            {
+                double thin = Hacs.Viewer.Env.EnvConfig.Air.Koschmieder / PlaceLookResolver.ResolveLevel(card).Data.Visibility * PlaceDress.For("canaltown").HazeGain;
+                Assert.That(Math.Exp(-thin * 60), Is.GreaterThan(0.6), card);
+            }
+        }
+
+        [Test]
+        public void TheTownStandsAmongItsFields()
+        {
+            CanalTown town = CanalTown.For("canaltown");
+            PlaceLandscape.Plan plan = PlaceLandscape.Make("canaltown", PlaceFamilies.Town, 18, 9, town.GroundAt, PlaceLandscape.Piece.All, true);
+            TestContext.WriteLine(plan.Paddies.Count + " paddies, " + plan.Sites.Count + " houses, " + plan.Planted.Count + " planted");
+            Assert.That(plan.Paddies.Count, Is.InRange(30, 200));
+            Assert.That(plan.Sites.Count, Is.GreaterThan(25));
+            foreach (PlaceWater.Paddy p in plan.Paddies)
+            {
+                Assert.That(p.Rice, Is.False);
+                for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) Assert.That(town.GroundAt(p.X + i * p.HalfW, p.Z + j * p.HalfD), Is.EqualTo(0), "a paddy in a canal at " + p.X + ", " + p.Z);
+                Assert.That(Math.Abs(p.X) - p.HalfW > 118 || p.Z - p.HalfD > 60 || p.Z + p.HalfD < -60, "a paddy in the town");
+            }
+            foreach (PlaceScatter.Thing t in plan.Planted) Assert.That(town.GroundAt(t.X, t.Z), Is.EqualTo(0), "a tree in the water");
+            Assert.That(town.GroundAt(129, 100), Is.LessThan(CanalTown.Water - 0.2), "a side canal runs out through them");
+        }
+
+        [Test]
         public void TheOpeningCamerasSeeTheWater()
         {
             foreach (int way in new[] { -1, 1 })

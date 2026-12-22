@@ -76,7 +76,8 @@ namespace Hacs.Player
             if (director == null) { Row("hold", "FAIL", null, "no director"); yield break; }
             yield return new WaitForSecondsRealtime(1.5f);
             if (LiveGameFlow.Running?.Watch?.Viewer is BattleViewer viewer) viewer.Playback.Playing = false;
-            director.HoldEye = LiveHold.Fixed.Eye; director.HoldAim = LiveHold.Fixed.Aim; director.HoldFov = LiveHold.Fixed.Fov;
+            LiveHold.Pose at = LiveHold.At(LiveHold.Place, 0);
+            director.HoldEye = at.Eye; director.HoldAim = at.Aim; director.HoldFov = at.Fov;
             director.HoldFirst = true; director.Holding = true;
             LiveHold.Held = true;
             Line("held: " + what);
@@ -145,23 +146,18 @@ namespace Hacs.Player
             yield return WideViews(_walkPath + "-02-" + weather);
         }
 
-        /// <summary>The eye and aim of <see cref="FixedView"/> (m, Unity's axes): high off the field's corner, looking over its middle to the far side and the sky.</summary>
-        private static readonly Vector3 FixedEye = new Vector3(-28f, 7f, -22f), FixedAim = new Vector3(6f, 1.5f, 4f);
-
         /// <summary>
         /// A still of the place from one fixed view as the battle opens (the camera held, <see cref="ShowcaseDirector.Holding"/>), the same shot in every build and run:
         /// the auto camera's stills follow the fight, so two runs' stills differ by where it looked. Its mean brightness is logged.
         /// </summary>
-        /// <summary>(12-21, -hacsWide) the landscape round the field from high up: behind one end, and across from the far corner.</summary>
-        private static readonly Vector3[] WideEyes = { new Vector3(-150f, 60f, -190f), new Vector3(190f, 75f, 150f) }, WideAims = { new Vector3(0f, 0f, 60f), new Vector3(-20f, 0f, -20f) };
-
         private static bool Wide() => System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? new string[0], "-hacsWide") >= 0;
 
         // (the wide stills, where -hacsWide asks for them)
         private IEnumerator WideViews(string prefix)
         {
             if (!Wide()) yield break;
-            for (int i = 0; i < WideEyes.Length; i++) yield return FixedView(prefix + "-wide" + (i + 1), WideEyes[i], WideAims[i], 55f);
+            // (12-21: the landscape round the field from high up: behind one end, and across from the far corner; or the place's own two: LiveHold.Own)
+            for (int i = 1; i <= 2; i++) { global::Hacs.Viewer.Showcase.LiveHold.Pose wide = global::Hacs.Viewer.Showcase.LiveHold.At(global::Hacs.Viewer.Showcase.LiveHold.Place, i); yield return FixedView(prefix + "-wide" + i, wide.Eye, wide.Aim, wide.Fov); }
             // (live10, -hacsSun: a man's eye toward the sun and away from it, as the owner's steppe references are taken: LiveHold.SunPose)
             if (System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? new string[0], "-hacsSun") >= 0 && RenderSettings.sun != null)
                 foreach (bool facing in new[] { true, false })
@@ -187,7 +183,11 @@ namespace Hacs.Player
             }
         }
 
-        private IEnumerator FixedView(string name) => FixedView(name, FixedEye, FixedAim, 50f);
+        private IEnumerator FixedView(string name)
+        {
+            global::Hacs.Viewer.Showcase.LiveHold.Pose at = global::Hacs.Viewer.Showcase.LiveHold.At(global::Hacs.Viewer.Showcase.LiveHold.Place, 0);
+            return FixedView(name, at.Eye, at.Aim, at.Fov);
+        }
 
         private IEnumerator FixedView(string name, Vector3 eye, Vector3 aim, float fov)
         {

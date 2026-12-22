@@ -24,10 +24,30 @@ namespace Hacs.Viewer.Showcase
         public static readonly Pose Wide1 = new Pose { Eye = new Vector3(-150f, 60f, -190f), Aim = new Vector3(0f, 0f, 60f), Fov = 55f };
         public static readonly Pose Wide2 = new Pose { Eye = new Vector3(190f, 75f, 150f), Aim = new Vector3(-20f, 0f, -20f), Fov = 55f };
 
+        /// <summary>
+        /// (12-22) The places whose own stand in the way of the walk's three poses: the canal town's houses stand where the fixed eye does, its fields where the wide ones look from
+        /// (fixed: from the court's north-west corner over the fight to the quay and the houses on the water; the wides: over the south rows, and from the back street).
+        /// </summary>
+        public static readonly System.Collections.Generic.Dictionary<string, Pose[]> Own = new System.Collections.Generic.Dictionary<string, Pose[]>
+        {
+            ["canaltown"] = new[]
+            {
+                new Pose { Eye = new Vector3(-17f, 6.5f, 8.8f), Aim = new Vector3(7f, 0.6f, -9f), Fov = 55f },
+                new Pose { Eye = new Vector3(-95f, 38f, -105f), Aim = new Vector3(4f, 0f, 6f), Fov = 55f },
+                new Pose { Eye = new Vector3(105f, 42f, 100f), Aim = new Vector3(-6f, 0f, -12f), Fov = 55f },
+            },
+        };
+
+        /// <summary>The pose <paramref name="which"/> (0 fixed, 1 and 2 the wides) at <paramref name="place"/>: its own, else the walk's.</summary>
+        public static Pose At(string place, int which) => place != null && Own.TryGetValue(place, out Pose[] own) ? own[which] : which == 0 ? Fixed : which == 1 ? Wide1 : Wide2;
+
+        /// <summary>The key of the place now standing (null: none staged).</summary>
+        public static string Place { get { ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>(); return director != null ? director.Stage?.Key : null; } }
+
         public static bool Named(string name, out Pose pose)
         {
             if ((name == "sun" || name == "away") && RenderSettings.sun != null) { pose = SunPose(-RenderSettings.sun.transform.forward, name == "sun"); return true; }
-            pose = name == "fixed" ? Fixed : name == "wide1" ? Wide1 : name == "wide2" ? Wide2 : default;
+            pose = name == "fixed" ? At(Place, 0) : name == "wide1" ? At(Place, 1) : name == "wide2" ? At(Place, 2) : default;
             return name == "fixed" || name == "wide1" || name == "wide2";
         }
 

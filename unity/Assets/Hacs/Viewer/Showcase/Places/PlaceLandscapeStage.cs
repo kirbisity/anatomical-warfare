@@ -254,6 +254,7 @@ namespace Hacs.Viewer.Showcase.Places
             _kit.Begin("Landscape paddy rice", low: true, cast: false);
             foreach (PlaceWater.Paddy p in Plan.Paddies)
             {
+                if (!p.Rice) continue;
                 float y = (float)p.Level - 0.04f;
                 // (next17: the web's own planting (props/pearlriver.js paddies): a clump every 0.6 m each way, each a cone 0.07 m round, 1.6 times that across,
                 // 0.34 m high, 0.8 to 1.3 of it. Rows 0.6 m apart with a clump every 0.35 m of 0.2 by 0.5 m cones on four sides stood the near rice as stiff

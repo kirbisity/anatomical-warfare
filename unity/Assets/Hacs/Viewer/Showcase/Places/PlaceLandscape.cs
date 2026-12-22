@@ -155,7 +155,7 @@ namespace Hacs.Viewer.Showcase.Places
                     r.Kinds = new double[] { 0, 0, 0.3, 0, 1.6, 0.2 }; break;   // (the Gobi's steppe: shrubs and a rare elm, stones and a dry wash, no wood)                     // (the steppe's people live in gers: PlaceDressing.Gers stands them)
                 case "sarhu": r.Style = "hanok"; break;
                 case "pyongyang": case "pyongyangtown": r.Hamlets = 0; break;   // (12-22: the town itself stands, and its far streets: KoreaTown)
-                case "canaltown": r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; break;   // (12-22: its own rows run out both ways along its own canal: CanalTown)
+                case "canaltown": r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; r.Kinds = new double[] { 0, 0, 1.4, 0.8, 0.8, 0.02 }; r.Woods = 0.12; r.Hills = 2; break;   // (12-22: its own rows run out both ways along its own canal: CanalTown)
                 case "sengoku": case "lastgate": case "edoMansion": r.Style = "edo"; break;
                 case "pearlRiver": r.Style = "lingnan"; r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; r.Kinds = new double[] { 0.6, 0, 1.2, 0.5, 1, 0.02 }; break;  // (the web's own: PlannedSites)
                 case "dunnottar": r.Style = null; r.Hamlets = 0; r.River = PlaceWater.Kind.None; break;   // (a sea stack's headland: the sea is its water)
@@ -561,7 +561,54 @@ namespace Hacs.Viewer.Showcase.Places
                     }
                     break;
                 }
+                case "canaltown": TownFields(plan); break;
             }
+        }
+
+        /// <summary>
+        /// (12-22) What a Jiangnan town stands in, past its last rows: flooded paddies in strips between bunds, rows of mulberries on the banks, hamlets of lime-walled houses beyond, trees
+        /// about them. Seen from high up the town was an island on a bare green plain.
+        /// </summary>
+        private static void TownFields(Plan plan)
+        {
+            var random = new Random(1561);
+            double R(double a, double b) => a + random.NextDouble() * (b - a);
+            var hamlets = new[] { new double[] { -205, 92 }, new double[] { 60, 178 }, new double[] { 214, 60 }, new double[] { -70, -196 }, new double[] { 178, -150 }, new double[] { -232, -108 } };
+            if (plan.Has(Piece.Buildings))
+                foreach (double[] h in hamlets)
+                    for (int k = 0; k < 6; k++)
+                        AddHouse(plan, "jiangnan", h[0] + (k % 3 - 1) * 12 + R(-1, 1), h[1] + (k < 3 ? -8 : 8) + R(-1, 1), R(7, 9), 7.5, k < 3 ? 0 : 180, k % 2 == 0 ? 2 : 1);
+            bool Clear(double x, double z, double w, double d)
+            {
+                if (Math.Abs(x) < 122 + w / 2 && z + d / 2 > -66 && z - d / 2 < 68) return false;                                // (the town)
+                if (Math.Abs(Math.Abs(x) - 129) < w / 2 + 8 || z - d / 2 < -8 && z + d / 2 > -22) return false;                    // (the canals and their banks)
+                foreach (double[] h in hamlets) if (Math.Abs(x - h[0]) < 25 + w / 2 && Math.Abs(z - h[1]) < 19 + d / 2) return false;
+                return Math.Abs(x) + w / 2 < 250 && Math.Abs(z) + d / 2 < 250;
+            }
+            for (double z = -244; z < 244;)
+            {
+                double depth = R(15, 24);
+                for (double x = -246 + R(0, 8); x < 246;)
+                {
+                    double width = R(24, 44), mx = x + width / 2, mz = z + depth / 2;
+                    x += width + 1.6;
+                    if (!Clear(mx, mz, width, depth)) continue;
+                    double kind = random.NextDouble();
+                    if (kind < 0.62 && plan.Has(Piece.Water))
+                    {
+                        PlaceWater.Paddy p = PlaceWater.Paddy.Of(mx, mz, width - 1.4, depth - 1.4);
+                        p.Rice = false;   // (new-flooded: a clump every 0.6 m over these would be a million corners)
+                        plan.Paddies.Add(p);
+                    }
+                    else if (kind < 0.85)
+                        // (mulberries, pollarded low, in rows)
+                        for (double u = 2; u < width - 1; u += 4.5)
+                            for (double v = 2; v < depth - 1; v += 6) plan.Planted.Add(new PlaceScatter.Thing { Kind = PlaceScatter.Kind.Young, X = mx - width / 2 + u + R(-0.3, 0.3), Z = mz - depth / 2 + v + R(-0.3, 0.3), Height = R(2.6, 3.8), Turn = R(0, 360) });
+                }
+                z += depth + 1.6;
+            }
+            foreach (double[] h in hamlets)
+                for (int k = 0; k < 9; k++) plan.Planted.Add(new PlaceScatter.Thing { Kind = k < 4 ? PlaceScatter.Kind.Broad : PlaceScatter.Kind.Shrub, X = h[0] + (k % 2 == 0 ? -1 : 1) * R(20, 25), Z = h[1] + R(-18, 18), Height = k < 4 ? R(7, 12) : R(1.2, 2.2), Turn = R(0, 360) });
         }
 
         // (a paddy overlapping the kept rectangle)
