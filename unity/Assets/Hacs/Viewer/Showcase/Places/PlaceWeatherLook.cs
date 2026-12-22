@@ -101,6 +101,9 @@ namespace Hacs.Viewer.Showcase.Places
         public float Mist, MistHeight = 20f, MistFloor;
         /// <summary>(live3) The deck's edges' softness (1: as round 2's; more: wider, softer edges, less a cut-out).</summary>
         public float DeckSoft = 1f;
+        /// <summary>(live4) The deck's volume (HacsSkyEnv; 0: round 3's flat deck): torn soft edges, each lump shaded by its slope to the sun, grey hearts and lit rims, a
+        /// lower layer of scud under it, the sky darker toward the top of the frame.</summary>
+        public float DeckVolume;
         /// <summary>(live3) The blades' light let through toward the sun and their gloss taken down by this share (0: the page's): a low sun ahead glittered on every tip.</summary>
         public float BladeCalm;
         /// <summary>(live3) The sward shaded in itself (PlaceBlades): the blades darkened at their roots by <see cref="BladeRoot"/>, the clumps' hearts by <see cref="BladeClump"/>.</summary>
@@ -121,11 +124,11 @@ namespace Hacs.Viewer.Showcase.Places
             // the sun brighter over a darker fill, the trees' long shadows across the slopes (the shadows' reach was the fault there); the highlights warm and the
             // shade cool in the grade, a soft bloom; the break opened round the sun, the sky toward it bright as the reference's (luma 150 against 147).
             // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
-            Name = "heavy", Exposure = 0.4f, Contrast = 42f, Saturation = -16f, Red = 1.08f, Blue = 0.88f, Dome = 0.3f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
-            HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.3f, GroundBlue = 0.6f, DryGreen = 0.45f, GroundNormal = 1.8f,
+            Name = "heavy", Exposure = 0.55f, Contrast = 42f, Saturation = -8f, Red = 1.08f, Blue = 0.88f, Dome = 0.3f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
+            HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.12f, GroundBlue = 0.72f, DryGreen = 0.45f, GroundNormal = 1.8f,
             CloudSize = 2400f, CloudLit = 0.5f, CloudShade = 0.12f, CloudSoft = 0.35f, CloudDrift = 6f, Shafts = 0.6f,
             ScreenShafts = 0f, Break = 0.95f,
-            SunGain = 1.6f, FillGain = 0.7f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
+            SunGain = 2.6f, FillGain = 0.7f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
             // (round 2, judged live against the reference at the fixed pose: the page's sheet under the haze drew a flat grey with darker blobs, and the break round a
             // sun behind the camera was never seen (the meadow's tune turns its day to face the views). The deck its own: near-solid, dark slate, its lumps lit on
             // their sunward sides and their thin edges silver toward the sun, seen through a quarter of the haze; the break narrow (18 degrees), its gaps bright, the
@@ -138,9 +141,12 @@ namespace Hacs.Viewer.Showcase.Places
             // The light toward weather: the sun 1.6 over 0.7 of its fill (was 2 over 0.5) and four tenths of a stop of exposure off, the beams half, the deck's
             // edges twice as soft and their silver a third, the cloud's shadows on the land softer; the blades' glitter toward a low sun calmed, the sward
             // shaded in itself (dark roots and clump hearts), the ambient occlusion up so the men, the trees and the walls sit in the grass)
-            Beams = 0.03f, BeamCount = 30,
+            // (live4, against the owner's reference after round 3 went dim and olive (wide1 ground 75 at saturation 0.52, the reference's 76 at 0.65): the land greener
+            // and brighter, its red and blue back toward the grass's own (net red 1.46, blue 0.58), the sun brighter over the same fill (2.6 over 0.7) and a sixth
+            // of a stop of exposure back, the grade's saturation given back (-8); the beams moderate again; the blades' tips a soft sheen, not a glitter)
+            Beams = 0.06f, BeamCount = 30,
             Aerial = 1.5f, AerialLight = 0.6f, AerialSky = 1f, AerialSkyRise = 5f,
-            BladeCalm = 0.7f, BladeRoot = 0.5f, BladeClump = 0.35f, DeckSoft = 2f, Ao = 1.2f, AoRadius = 0.8f,
+            BladeCalm = 0.9f, BladeRoot = 0.5f, BladeClump = 0.35f, DeckSoft = 2f, DeckVolume = 1f, Ao = 1.2f, AoRadius = 0.8f,
             DeckCover = 1f, DeckShade = 0.3f, BreakLight = 1f, DeckRims = 1f, DeckScale = 0.15f, DeckWarp = 0.3f, DeckRelief = 3f, DeckHaze = 0.25f, DeckGap = 0.6f,
         };
 

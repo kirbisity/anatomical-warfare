@@ -93,7 +93,7 @@ Shader "Hacs/SkyEnv"
             float4 uHacsSkyTint;    // rgb the dome's colour scaled; w 1 when set
             float4 uHacsNightHigh;  // rgb a night's zenith colour (linear); w the floor: the least light, a share of that colour's
             float4 uHacsNightLow;   // rgb its horizon colour; w 1: the night re-hued
-            float4 uHacsSkyBreak;   // x the break round the sun (the cos of its edge off the sun; 0 none); z (live3) the deck's edges' softness (0: 1)
+            float4 uHacsSkyBreak;   // x the break round the sun (the cos of its edge off the sun; 0 none); z (live3) the deck's edges' softness (0: 1); w (live4) the deck's volume (0: flat)
             float4 uHacsDeckForm;   // (round 2) x the deck's lumps' scale; y their warp; z the relief's light; w the haze's share over it
             float4 uHacsSkyDeck;    // (round 2) x the storm deck's cover (0: the page's sheet); y its shade; z the break's light; w the torn edges' light
 
@@ -167,6 +167,38 @@ Shader "Hacs/SkyEnv"
                     float3 veilColour = uEnvCloudDark * uHacsSkyDeck.y * 1.7 + silver * sunPower * uHacsSkyDeck.w * glow * 0.15;
                     colour *= lerp(uHacsSkyBreak.y * float3(0.9, 0.97, 1.08), uHacsSkyDeck.z, torn * (0.3 + 0.7 * glow));
                     colour = lerp(colour, veilColour, veil);
+                    // (live4, uHacsSkyBreak.w the deck's volume (0: round 3's): the clouds were flat cut-outs. The deck as a lumpy base seen from under it: its
+                    // fine billows eat the thin parts (soft, torn edges), each lump shaded by its slope against the sun (the side toward the sun lit, the far
+                    // side and the thick hearts grey), the rims toward the sun bright; a lower, darker layer of scud at its own height drifting faster under it
+                    // (the layers' parallax); the whole sky darker toward the top of the frame, away from the break)
+                    float vol = uHacsSkyBreak.w;
+                    if (vol > 0.0)
+                    {
+                        float fine = HacsNoiseSheet(q, sc * 13.0, float2(0.63, 0.31)).g;
+                        float ne = n + (fine - 0.5) * 0.24 * vol * (1.0 - thick);
+                        cover = HacsSmooth(thresh - 0.2 * soft, thresh + 0.24 * soft, ne);
+                        float e = 0.18 / sc;
+                        float2 slope = float2(HACS_DECK(q + float2(e, 0.0)) - n, HACS_DECK(q + float2(0.0, e)) - n);
+                        float2 toSunXZ = normalize(uEnvSunDir.xz + float2(1e-4, 0.0));
+                        float facing = saturate(0.5 - dot(slope, toSunXZ) * 9.0);
+                        float under = lerp(1.25, 0.42, pow(saturate((ne - thresh) * 2.6), 0.7));
+                        float3 grey = uEnvCloudDark * uHacsSkyDeck.y * under * lerp(0.75, 1.35, facing) * lerp(0.8, 1.15, billow);
+                        float rim = saturate(1.0 - (ne - thresh) * 7.0) * cover;
+                        float3 lit = silver * sunPower * uHacsSkyDeck.w * (rim * (0.12 + 0.9 * glow + 0.5 * torn) * facing);
+                        deck = lerp(deck, grey + lit + uEnvCloudLit * glow * 0.25 * (1.0 - thick), vol);
+                        // the scud: lower (its plane at 0.55 of the deck's), smaller, faster, darker; its tops lit toward the sun
+                        float2 p2 = (eye.xz + dir.xz / (dir.y + 0.05) * uEnvCloud.w * 0.55) * uEnvCloud.z - uEnvCloudTravel * 1.7;
+                        float s2 = HACS_DECK(p2 * 1.8 + float2(5.3, 2.1) + warp * 0.6);
+                        float c2 = HacsSmooth(0.62, 0.8, s2 + (fine - 0.5) * 0.1) * (1.0 - torn * 0.6) * vol;
+                        float3 scud = uEnvCloudDark * uHacsSkyDeck.y * lerp(0.95, 0.55, saturate((s2 - 0.62) * 4.0)) + silver * sunPower * uHacsSkyDeck.w * glow * 0.35 * (1.0 - saturate((s2 - 0.62) * 6.0));
+                        deck = lerp(deck, scud, c2 * cover);
+                        float3 below = lerp(colour, scud, c2);
+                        colour = below;
+                        cover = max(cover, c2);
+                        // darker toward the top of the frame, away from the sun's break
+                        float zenith = 1.0 - 0.45 * vol * HacsSmooth(0.12, 0.75, dir.y) * (1.0 - glow * 0.8);
+                        deck *= zenith; colour *= zenith;
+                    }
                     cloud = deck;
                     density = cover;
                 }

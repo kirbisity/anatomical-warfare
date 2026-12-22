@@ -465,7 +465,7 @@ namespace Hacs.Viewer.Showcase.Places
                 bounds.Expand(2f * most * new Vector3(model.Radius, model.Height, model.Radius) + Vector3.one);
                 for (int sub = 0; sub < model.Mesh.subMeshCount; sub++)
                 {
-                    if (sub >= model.Materials.Length || model.Materials[sub] == null) continue;
+                    if (sub >= model.Materials.Length || model.Materials[sub] == null || model.Mesh.GetIndexCount(sub) == 0) continue;
                     var block = new MaterialPropertyBlock();
                     block.SetInt("_HacsTuftBase", all.Count);
                     _batches.Add(new Batch { Mesh = model.Mesh, Sub = sub, Material = model.Materials[sub], Count = at.Count, Bounds = bounds, Cast = cast, Block = block });

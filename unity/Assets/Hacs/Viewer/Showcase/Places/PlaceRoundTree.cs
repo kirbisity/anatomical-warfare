@@ -12,17 +12,19 @@ namespace Hacs.Viewer.Showcase.Places
     /// lit by the way the whole crown's surface faces there (half its mass's roundness, half the crown's: the crown shades as one) and darker inside and beneath (the
     /// page's open = mix(1 - inner, 1, depth^2) x (0.72 + 0.28 n.y), in the vertex colour), over a dark solid core per mass so the crown reads dense, not see-through.
     /// The trunk and the limbs that carry the masses under it. Poly Haven's island tree it replaces read thin, wispy and grey beside the page's round dark crowns.
-    /// Submeshes: 0 bark, 1 the cores, 2 the cards; all on Hacs/Showcase/Forest with its vertex shade on.
+    /// (live4) The cards carry sprays of Poly Haven's scanned leaves (PlaceLeafSpray), 800 a near tree, and the cores are off: the smooth core balls between the page's
+    /// drawn sprigs read as clip-art blobs at close range; the leaves' tints a little lighter and warmer (the reference's mid green crowns).
+    /// Submeshes: 0 bark, 1 the cores (empty when off), 2 the cards; all on Hacs/Showcase/Forest with its vertex shade on.
     /// </summary>
     internal static class PlaceRoundTree
     {
         /// <summary>Leaf cards a near tree (the page's near band: 340); a far one's share of them.</summary>
-        public static int Cards = 340;
+        public static int Cards = 800;
         public static float FarCards = 0.4f;
         /// <summary>The cards' size times the kind's (ENV_TREES card: a share of the height).</summary>
-        public static float CardSize = 1.1f;
+        public static float CardSize = 1f;
         /// <summary>Each mass's core: its radius's share of the mass's, and the core's shade beside the cards' (darker: the crown's inside seen between the leaves).</summary>
-        public static float CoreRadius = 0.7f, CoreShade = 0.72f;
+        public static float CoreRadius = 0f, CoreShade = 0.72f;
         /// <summary>The variants built of each kind.</summary>
         public static int Variants = 3;
         /// <summary>The wrap of the sun round the crown (Forest's _Wrap: the page's facing = n.l x 0.7 + 0.3).</summary>
@@ -30,11 +32,22 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(live3) The bark's tint's gain over the kind's bark colour, and the leaves' light let through times the look's (the crowns' lit edges toward a low sun).</summary>
         public static float BarkGain = 4f, Through = 2f;
 
+        /// <summary>(live4) The leaves' tints times <see cref="LeafGain"/>, their red times <see cref="LeafWarm"/> and blue over it (the crowns' mid green, yellow-green in the sun, as the reference's).</summary>
+        public static float LeafGain = 1.35f, LeafWarm = 1.12f;
+
         private static Texture2D _atlas;
+        /// <summary>(live4) The cards from the scanned leaves' sprays (PlaceLeafSpray), not the page's drawn atlas.</summary>
+        public static bool Sprays = true;
+        private static bool _sprays;
 
         public static PlacePlants.Model[] Models(TreeKind kind, bool far, Shader shader, ForestLook look, Color leaf, Color leaf2, Color bark, List<UnityEngine.Object> owned)
         {
-            _atlas ??= PlantField.LeafAtlas(out _);
+            if (_atlas == null || _sprays != Sprays)
+            {
+                Texture2D sprays = Sprays ? PlaceLeafSpray.Atlas() : null;
+                _sprays = sprays != null;
+                _atlas = sprays != null ? sprays : PlantField.LeafAtlas(out _);
+            }
             var bark_ = new Material(shader) { name = "round_trunk", hideFlags = HideFlags.DontSave, enableInstancing = true };
             if (ShowcaseForest.Load?.Invoke(ShowcaseForest.Root + "island_tree_01/island_tree_01_trunk_diff_1k.jpg", typeof(Texture)) is Texture t) bark_.SetTexture("_BaseMap", t);
             if (ShowcaseForest.Load?.Invoke(ShowcaseForest.Root + "island_tree_01/island_tree_01_trunk_nor_gl_1k.png", typeof(Texture)) is Texture n) bark_.SetTexture("_NormalMap", n);
@@ -46,9 +59,10 @@ namespace Hacs.Viewer.Showcase.Places
             bark_.SetVector("_Wind", new Vector4(look.CrownSway, 0, 14f, 0));
             var core = new Material(shader) { name = "round_core", hideFlags = HideFlags.DontSave, enableInstancing = true };
             var cards = new Material(shader) { name = "round_cards", hideFlags = HideFlags.DontSave, enableInstancing = true };
+            Color Leafy(Color c) => new Color(c.r * LeafGain * LeafWarm, c.g * LeafGain, c.b * LeafGain / LeafWarm, c.a);
             foreach (Material m in new[] { core, cards })
             {
-                m.SetColor("_Tint", leaf); m.SetColor("_Tint2", leaf2);
+                m.SetColor("_Tint", Leafy(leaf)); m.SetColor("_Tint2", Leafy(leaf2));
                 m.SetFloat("_Foliage", 0f);
                 m.SetFloat("_VertexShade", 1f);
                 m.SetFloat("_Wrap", Wrap);
@@ -106,7 +120,9 @@ namespace Hacs.Viewer.Showcase.Places
                 Tube(l, from, Vector3.Lerp(from, to, 0.85f), trunkR * 0.55f, trunkR * 0.2f, far ? 4 : 5, 1);
             }
             // the cores: a sphere a mass, flattened as the mass is, shaded as the crown
+            // (live4: no cores by default: with the scanned sprays the crown is dense enough, and the cores' smooth balls read as clip-art between the leaves)
             (Vector3[] sphere, int[] faces) = Ico(far ? 1 : 2);
+            if (CoreRadius > 0.05f)
             foreach (Mass m in masses)
             {
                 var c = new Vector3((float)m.X * h, (float)m.Y * h, (float)m.Z * h);
@@ -137,9 +153,11 @@ namespace Hacs.Viewer.Showcase.Places
                 float roll = (float)(random.Next() * Math.PI * 2);
                 Vector3 a = (side * Mathf.Cos(roll) + up * Mathf.Sin(roll)) * size * 0.5f, b = (-side * Mathf.Sin(roll) + up * Mathf.Cos(roll)) * size * 0.5f;
                 // (the atlas's dense round sprays (tiles 0 and 1, as the page picks a broadleaf's), and the twig spray at the rim)
-                int tile = o[6] > 0.8 && random.Next() < PlantTables.Twigs ? PlantTables.TwigTile : (int)Math.Floor(random.Next() * 2);
-                var corner = new Vector2(tile % PlantTables.Atlas, tile / PlantTables.Atlas) / PlantTables.Atlas;
-                float span = 1f / PlantTables.Atlas;
+                int grid = _sprays ? PlaceLeafSpray.Grid : PlantTables.Atlas;
+                int tile = _sprays ? (int)Math.Floor(random.Next() * grid * grid) % (grid * grid)
+                    : o[6] > 0.8 && random.Next() < PlantTables.Twigs ? PlantTables.TwigTile : (int)Math.Floor(random.Next() * 2);
+                var corner = new Vector2(tile % grid, tile / grid) / grid;
+                float span = 1f / grid;
                 double vary = 0.85 + random.Next() * 0.3;
                 Color shade = Grey(Open(o[6], n.y) * vary);
                 Vector3 an = a.normalized;

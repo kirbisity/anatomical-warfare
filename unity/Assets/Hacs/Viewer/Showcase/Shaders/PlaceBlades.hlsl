@@ -107,7 +107,11 @@ v2f BladeVert(appdata v)
     float clump = HacsNoise(xz * 0.17 + float2(0.31, 0.57)).g * 0.6 + HacsNoise(xz * 0.53 + float2(0.71, 0.13)).b * 0.4;
     colour *= lerp(1.0 - saturate(_HacsBladeShade.x), 1.0, smoothstep(0.0, 0.85, t)) * (1.0 - saturate(_HacsBladeShade.y) * smoothstep(0.4, 0.75, clump) * (1.0 - 0.6 * t));
     float flower = step(1.0 - uBlades.z, r3) * smoothstep(0.7, 0.9, t);
-    colour = lerp(colour, lerp(uFlowerA.rgb, uFlowerB.rgb, step(0.5, r1)), flower);
+    // (live4: under a calmed sward (PlaceWeatherLook.BladeCalm) the flowers stand in drifts, as a meadow's do, and a little dimmer: one on every few tips over
+    // the whole field read as a white glitter)
+    float drift = smoothstep(0.55, 0.72, HacsNoise(xz * 0.045 + float2(0.37, 0.11)).r);
+    flower *= lerp(1.0, drift * 1.6, saturate(_HacsBladeCalm));
+    colour = lerp(colour, lerp(uFlowerA.rgb, uFlowerB.rgb, step(0.5, r1)) * (1.0 - 0.3 * saturate(_HacsBladeCalm)), saturate(flower));
     colour = lerp(colour, float3(0.92, 0.94, 0.97), snow * smoothstep(0.25, 0.8, t) * 0.85);
     colour *= 1.0 - 0.18 * uEnvWet.x;
 
