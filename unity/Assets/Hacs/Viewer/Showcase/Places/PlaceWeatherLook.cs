@@ -124,9 +124,9 @@ namespace Hacs.Viewer.Showcase.Places
             // the sun brighter over a darker fill, the trees' long shadows across the slopes (the shadows' reach was the fault there); the highlights warm and the
             // shade cool in the grade, a soft bloom; the break opened round the sun, the sky toward it bright as the reference's (luma 150 against 147).
             // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
-            Name = "heavy", Exposure = 0.55f, Contrast = 42f, Saturation = -8f, Red = 1.08f, Blue = 0.88f, Dome = 0.3f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
-            HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.12f, GroundBlue = 0.72f, DryGreen = 0.45f, GroundNormal = 1.8f,
-            CloudSize = 2400f, CloudLit = 0.5f, CloudShade = 0.12f, CloudSoft = 0.35f, CloudDrift = 6f, Shafts = 0.6f,
+            Name = "heavy", Exposure = 0.42f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.3f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
+            HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.22f, GroundBlue = 0.6f, DryGreen = 0.6f, GroundNormal = 1.8f,
+            CloudSize = 1800f, CloudLit = 0.5f, CloudShade = 0.12f, CloudSoft = 0.22f, CloudDrift = 6f, Shafts = 0.6f,
             ScreenShafts = 0f, Break = 0.95f,
             SunGain = 2.6f, FillGain = 0.7f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
             // (round 2, judged live against the reference at the fixed pose: the page's sheet under the haze drew a flat grey with darker blobs, and the break round a
@@ -143,11 +143,14 @@ namespace Hacs.Viewer.Showcase.Places
             // shaded in itself (dark roots and clump hearts), the ambient occlusion up so the men, the trees and the walls sit in the grass)
             // (live4, against the owner's reference after round 3 went dim and olive (wide1 ground 75 at saturation 0.52, the reference's 76 at 0.65): the land greener
             // and brighter, its red and blue back toward the grass's own (net red 1.46, blue 0.58), the sun brighter over the same fill (2.6 over 0.7) and a sixth
-            // of a stop of exposure back, the grade's saturation given back (-8); the beams moderate again; the blades' tips a soft sheen, not a glitter)
-            Beams = 0.06f, BeamCount = 30,
+            // of a stop of exposure back, the grade's saturation given back (-8); the beams moderate again; the blades' tips a soft sheen, not a glitter.
+            // Then, with the trees' shadows over the whole land (PlaceTreeShade) and the deck's volume, against the reference at wide1: exposure 0.42, saturation -11,
+            // the ground yellow-green (net red 1.59, blue 0.48), the straw most of the way to the grass, the clouds' patches on the land smaller and crisper, the
+            // beams a little stronger and the deck darker: wide1 sky / middle / ground luma 144 / 106 / 77 against the reference's 147 / 109 / 76)
+            Beams = 0.09f, BeamCount = 30,
             Aerial = 1.5f, AerialLight = 0.6f, AerialSky = 1f, AerialSkyRise = 5f,
             BladeCalm = 0.9f, BladeRoot = 0.5f, BladeClump = 0.35f, DeckSoft = 2f, DeckVolume = 1f, Ao = 1.2f, AoRadius = 0.8f,
-            DeckCover = 1f, DeckShade = 0.3f, BreakLight = 1f, DeckRims = 1f, DeckScale = 0.15f, DeckWarp = 0.3f, DeckRelief = 3f, DeckHaze = 0.25f, DeckGap = 0.6f,
+            DeckCover = 1f, DeckShade = 0.25f, BreakLight = 1f, DeckRims = 1f, DeckScale = 0.15f, DeckWarp = 0.3f, DeckRelief = 3f, DeckHaze = 0.25f, DeckGap = 0.6f,
         };
 
         /// <summary>Any other weather a place has of its own, unlike its root's (Agincourt's overcast): the grade and the haze, no break in the cloud.</summary>

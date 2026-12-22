@@ -41,6 +41,7 @@ namespace Hacs.Viewer.Showcase.Places
         private sealed class Batch { public Mesh Mesh; public int Sub; public Material Material; public int Count; public Bounds Bounds; public bool Cast; public MaterialPropertyBlock Block; }
         private readonly List<Batch> _batches = new List<Batch>();
         private GraphicsBuffer _buffer;
+        private PlaceTreeShade _shade;
 
         private PlaceLandscapeStage(PlaceLandscape.Plan plan) => Plan = plan;
 
@@ -400,6 +401,7 @@ namespace Hacs.Viewer.Showcase.Places
             Color rock = PlaceGround.ColoursOf(land)[3];
             float snow = SnowOn(Plan);
             var lists = new Dictionary<string, (PlacePlants.Model model, bool cast, List<Matrix4x4> at)>();
+            _shade = new PlaceTreeShade(height);
             var bands = new long[4];
             PlacePlants.Model[] SetOf(string specs, PlaceScatter.Kind thing, int source)
             {
@@ -453,6 +455,7 @@ namespace Hacs.Viewer.Showcase.Places
                 string group = name + (cast ? "+" : "-") + Mathf.FloorToInt(at.x / size) + "," + Mathf.FloorToInt(at.z / size) + "/" + size;
                 if (!lists.TryGetValue(group, out var list)) lists[group] = list = (model, cast, new List<Matrix4x4>());
                 list.at.Add(Matrix4x4.TRS(at - Vector3.up * 0.05f * scale, Quaternion.Euler(0f, (float)t.Turn, 0f), Vector3.one * scale));
+                if (tree) _shade.Add(at, model.Height * scale, model.Radius * scale, 0.62f);
                 int band = card ? 3 : far <= FarTo ? 0 : far <= MidTo ? 1 : 2;
                 for (int sub = 0; sub < model.Mesh.subMeshCount; sub++) bands[band] += model.Mesh.GetIndexCount(sub) / 3;
             }
@@ -583,6 +586,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView) return;
             foreach (Batch b in _batches)
                 Graphics.DrawMeshInstancedProcedural(b.Mesh, b.Sub, b.Material, b.Bounds, b.Count, b.Block, b.Cast ? ShadowCastingMode.On : ShadowCastingMode.Off, true, 0, camera, LightProbeUsage.Off);
+            _shade?.Draw(camera);
         }
 
         public void Dispose()
@@ -590,6 +594,7 @@ namespace Hacs.Viewer.Showcase.Places
             RenderPipelineManager.beginCameraRendering -= DrawFor;
             _batches.Clear();
             _buffer?.Release(); _buffer = null;
+            _shade?.Dispose(); _shade = null;
             foreach (UnityEngine.Object o in _owned) if (o != null) UnityEngine.Object.DestroyImmediate(o);
             _owned.Clear();
             _models.Clear();
