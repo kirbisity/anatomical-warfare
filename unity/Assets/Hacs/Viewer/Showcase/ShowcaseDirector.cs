@@ -1615,6 +1615,7 @@ namespace Hacs.Viewer.Showcase
             Vector4 steel = p.Steel;
             if (SteelSmoothKnob >= 0) steel.w = SteelSmoothKnob;
             Shader.SetGlobalVector("_HacsSteel", steel);
+            Shader.SetGlobalFloat("_HacsFigureFillMore", OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook figures ? Mathf.Max(0f, figures.FigureFill) - 1f : 0f);
             Shader.SetGlobalVector("_HacsSteelGround", new Vector4(SteelGroundHue, SteelGroundLight, OpenAir ? SteelGroundShare : 0f, 0));
             Shader.SetGlobalVector("_HacsSteelSky", new Vector4(SteelSkyHue, SteelSkyLight, OpenAir ? SteelSkyShare : 0f, SteelSkyFlat));
             Shader.SetGlobalVector("_HacsGilt", new Vector4(p.Gilt.r, p.Gilt.g, p.Gilt.b, p.Gilt.a));

@@ -17,6 +17,9 @@ float4 _HacsLacquer;  // x the lacquer's clear coat, y its smoothness, z how muc
 // storm's deck, so plate and helmets took a strong green sheen from it. A man's plate looking down sees the ground at his feet instead: trodden, shaded
 // by the men and their legs, duller and less green. x the ground's colour kept (0 grey, 1 the probe's), y its light kept, z the share (0: the probe's ground as it is)
 float4 _HacsSteelGround;
+// (final) the sky's fill on the figures over the land's, less one (0: the land's own): PlaceWeatherLook.FigureFill. Under a storm's low fill the men in cloud
+// shade and their shaded sides drew near black, where the eye still reads a man by the sky's light on him
+float _HacsFigureFillMore;
 half3 HacsSteelGroundFix(half3 env, half3 r)
 {
     half below = half(smoothstep(0.08, -0.45, r.y)) * half(_HacsSteelGround.z);
@@ -257,7 +260,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     d.shadowCoord = float4(0, 0, 0, 0);
 #endif
     d.fogCoord = InitializeInputDataFog(float4(i.positionWS, 1.0), i.fogFactor);
-    d.bakedGI = max(half3(0, 0, 0), SampleSH(d.normalWS));
+    d.bakedGI = max(half3(0, 0, 0), SampleSH(d.normalWS)) * half(1.0 + _HacsFigureFillMore);
     d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
     d.shadowMask = half4(1, 1, 1, 1);
 

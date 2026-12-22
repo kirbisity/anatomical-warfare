@@ -81,6 +81,8 @@ namespace Hacs.Viewer.Showcase.Places
         public float DryGreen;
         /// <summary>(live1) The sun's light and the sky's fill times these in the open air: the lit land against its shade (the storm's break: a bright sun, a dark fill).</summary>
         public float SunGain = 1f, FillGain = 1f;
+        /// <summary>(final) The sky's fill on the figures against the land's (HacsUrpForward's _HacsFigureFillMore): over 1 the men in shade keep their shape.</summary>
+        public float FigureFill = 1f;
         /// <summary>(live1) The ground's scans' tiles times this (1: the scans' own): the steppe's sand from high up repeated in a grid at 5 m.</summary>
         public float GroundTile = 1f;
         /// <summary>(round 2) The ground's scans' normal maps times this (over PlaceGround.NormalScale): the battle's own ground, which the sim holds flat, catches a low
@@ -198,7 +200,7 @@ namespace Hacs.Viewer.Showcase.Places
             CloudSize = 1000f, CloudLit = 0.33f, CloudShade = 0.08f, CloudSoft = 0.1f, CloudDrift = 3f, CloudBroad = 0.3f, CloudOpen = 45f, CloudOpenTurn = 30f, Shafts = 0.6f,
             SoilWarm = 0.35f, Flowers = 0.9f,
             ScreenShafts = 0f, Break = 0.95f,
-            SunGain = 4.6f, FillGain = 0.32f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, ShadeMute = 0.45f, ShadeMuteTo = 0.25f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
+            SunGain = 4.6f, FillGain = 0.32f, FigureFill = 1.7f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, ShadeMute = 0.45f, ShadeMuteTo = 0.25f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
             // (round 2, judged live against the reference at the fixed pose: the page's sheet under the haze drew a flat grey with darker blobs, and the break round a
             // sun behind the camera was never seen (the meadow's tune turns its day to face the views). The deck its own: near-solid, dark slate, its lumps lit on
             // their sunward sides and their thin edges silver toward the sun, seen through a quarter of the haze; the break narrow (18 degrees), its gaps bright, the
