@@ -135,7 +135,7 @@ namespace Hacs.Viewer.Showcase.Places
             // shade cool in the grade, a soft bloom; the break opened round the sun, the sky toward it bright as the reference's (luma 150 against 147).
             // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
             Name = "heavy", Exposure = 0.75f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.24f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
-            HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.22f, GroundBlue = 0.6f, DryGreen = 0.6f, GroundNormal = 1.8f,
+            HazeRed = 0.92f, HazeBlue = 1.15f, GroundRed = 1.22f, GroundBlue = 0.72f, DryGreen = 0.6f, GroundNormal = 1.8f,
             CloudSize = 2400f, CloudLit = 0.42f, CloudShade = 0.12f, CloudSoft = 0.15f, CloudDrift = 6f, CloudBroad = 1f, Shafts = 0.6f,
             ScreenShafts = 0f, Break = 0.95f,
             SunGain = 3.4f, FillGain = 0.5f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,

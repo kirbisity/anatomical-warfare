@@ -27,6 +27,9 @@ namespace Hacs.Player
         {
             // ("sandboxN@place": the same sandbox stood at another place: the Last Gate's planted trees, a mode on hold, reached for the proof;
             // "customN@map": the custom battle on another of its maps (12-21: the landscape's frame time at 500 men on a stood place, catalaunian))
+            // (live5: "ground-KEY", the walk's own name for a custom battle on the ground KEY: the custom battle's 500 on that ground, the landscape's real
+            // cost at the battle's size (-hacsBattle ground-meadow answered "no level ground-meadow": it was taken for a battle card's key))
+            if (key != null && key.StartsWith("ground-", StringComparison.Ordinal) && key.Length > 7) key = "custom" + CustomCap + "@" + key.Substring(7);
             string place = null;
             int at = key?.IndexOf('@') ?? -1;
             if (at > 0) { place = key.Substring(at + 1); key = key.Substring(0, at); }

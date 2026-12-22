@@ -98,6 +98,7 @@ Shader "Hacs/SkyEnv"
             float4 uHacsSkyDeck;    // (round 2) x the storm deck's cover (0: the page's sheet); y its shade; z the break's light; w the torn edges' light
             float4 uHacsDeckCells;  // (live5) x the deck's billows (0: round 4's streaks); y their cells' size (times the deck's scale); z the sun's march through them; w their drift
 
+            #define BREAK_CLOUD 1.0
             // (live5) A hash of a cell: two numbers in 0..1 (Dave Hoskins's, no sine: stable far from the origin).
             float2 DeckHash(float2 p)
             {
@@ -253,6 +254,13 @@ Shader "Hacs/SkyEnv"
                             float3 litB = silver * sunPower * uHacsSkyDeck.w * facing * (1.0 - tk) * (0.06 + 1.1 * glow + 0.4 * torn) + lit * 0.5;
                             float kb = saturate(uHacsDeckCells.x);
                             grey = lerp(grey, greyB, kb); lit = lerp(lit, litB, kb);
+                            // (in the break the billows stay, sunlit cumulus: white where they face the sun and thin, a soft grey under their hearts, the
+                            // bright sky between them, where the break had stood as one flat cream blot)
+                            float inBreak = saturate(torn * 1.6) * kb * BREAK_CLOUD;
+                            cover = max(cover, inBreak * HacsSmooth(0.35, 0.6, ne));
+                            float3 bright = silver * sunPower * uHacsSkyDeck.w * (0.3 + 0.8 * facing) * lerp(1.05, 0.5, tk) + uEnvCloudDark * uHacsSkyDeck.y * 0.6;
+                            grey = lerp(grey, bright, inBreak * 0.9);
+                            lit *= 1.0 - inBreak * 0.6;
                         }
                         deck = lerp(deck, grey + lit + uEnvCloudLit * glow * 0.25 * (1.0 - thick), vol);
                         // the scud: lower (its plane at 0.55 of the deck's), smaller, faster, darker; its tops lit toward the sun
