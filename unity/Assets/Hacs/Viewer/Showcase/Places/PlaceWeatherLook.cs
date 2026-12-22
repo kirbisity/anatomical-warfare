@@ -152,13 +152,13 @@ namespace Hacs.Viewer.Showcase.Places
             // the sun brighter over a darker fill, the trees' long shadows across the slopes (the shadows' reach was the fault there); the highlights warm and the
             // shade cool in the grade, a soft bloom; the break opened round the sun, the sky toward it bright as the reference's (luma 150 against 147).
             // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
-            Name = "heavy", Exposure = 0.75f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.24f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
+            Name = "heavy", Exposure = 1.2f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.175f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
             HazeRed = 1f, HazeBlue = 1f, GroundRed = 1.22f, GroundBlue = 0.72f, DryGreen = 0.6f, GroundNormal = 1.8f,
             // (live7, the reference's sunlit pools on the hills between the clouds' shadows: the shadows' edges harder (0.1), a little more of the land under cloud
             // and less sun left there, the sun brighter over a darker fill, so a pool in the sun stands out of the shade round it; the sky as it was)
-            CloudSize = 2400f, CloudLit = 0.4f, CloudShade = 0.08f, CloudSoft = 0.1f, CloudDrift = 6f, CloudBroad = 1f, Shafts = 0.6f,
+            CloudSize = 2400f, CloudLit = 0.4f, CloudShade = 0.12f, CloudSoft = 0.1f, CloudDrift = 6f, CloudBroad = 1f, Shafts = 0.6f,
             ScreenShafts = 0f, Break = 0.95f,
-            SunGain = 4.6f, FillGain = 0.4f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
+            SunGain = 4.6f, FillGain = 0.5f, HighlightsWarm = 0.4f, ShadowsCool = 0.12f, Bloom = 0.35f, BloomThreshold = 0.9f, BloomScatter = 0.7f,
             // (round 2, judged live against the reference at the fixed pose: the page's sheet under the haze drew a flat grey with darker blobs, and the break round a
             // sun behind the camera was never seen (the meadow's tune turns its day to face the views). The deck its own: near-solid, dark slate, its lumps lit on
             // their sunward sides and their thin edges silver toward the sun, seen through a quarter of the haze; the break narrow (18 degrees), its gaps bright, the
@@ -188,9 +188,16 @@ namespace Hacs.Viewer.Showcase.Places
             // light a power 1.8 about 1 (a dark deck, a bright break) eased under 3; the haze whole at the horizon and a tenth above. Its rival, DaySkyHDRI060B (a blue
             // break in a white deck), read as fair weather. The haze's blue and red back to 1 and the land's airlight 0.8: away from the sun (wide2) the horizon stood a
             // navy band, the page's a grey mist. The beams half: under a real sky the fans read as an effect. wide1 sky 139 / 124 / 124 against the reference's 113-128)
+            // (live8, the land under the break lit as the reference's: the director keys its exposure to the light on the level (KeyFor: the sun and the fill),
+            // so the sun's gain alone moves nothing (4.6 to 9: the land's luma the same to a unit, the key two thirds of a stop down); the land stood dim olive
+            // because the frame's exposure was held back for the sky. Exposure up 0.45 of a stop with the dome down as much (the sky's top bands as round 7's or
+            // darker), the land's air thinner and darker (the middle distance clear, the far ridges blue-grey, not a milky veil), the fill a little up and a
+            // little sun left under the cloud (the near sward in a cloud's shade read black-green, luma 22 at the foot of the fixed view, now 33), the sward's
+            // own shading and grey eased (its shade read blue). Judged at the three poses with the drift held at 0 and running: wide1 land 58-101 against the
+            // reference's 43-85, the sunlit pools yellow-green against the cloud's shade)
             Beams = 0.06f, BeamCount = 20,
-            Aerial = 0.8f, AerialLight = 0.8f, AerialSky = 1f, AerialSkyRise = 5f,
-            BladeCalm = 0.9f, BladeRoot = 0.5f, BladeClump = 0.35f, BladeGrey = 0.5f, BladeVary = 0.6f, BladeLawn = 1f, BladeLawnHeight = 0.35f, DeckSoft = 2f, DeckVolume = 1f, DeckBillow = 1f, DeckCells = 6f, DeckMarch = 2.5f, Ao = 1.2f, AoRadius = 0.8f,
+            Aerial = 0.55f, AerialLight = 0.65f, AerialSky = 1f, AerialSkyRise = 5f,
+            BladeCalm = 0.9f, BladeRoot = 0.2f, BladeClump = 0.2f, BladeGrey = 0.25f, BladeVary = 0.6f, BladeLawn = 1f, BladeLawnHeight = 0.35f, DeckSoft = 2f, DeckVolume = 1f, DeckBillow = 1f, DeckCells = 6f, DeckMarch = 2.5f, Ao = 1.2f, AoRadius = 0.8f,
             DeckCover = 1f, DeckShade = 0.25f, BreakLight = 1f, DeckRims = 1f, DeckScale = 0.15f, DeckWarp = 0.3f, DeckRelief = 3f, DeckHaze = 0.25f, DeckGap = 0.6f,
             SkyMapPath = "Assets/ThirdParty/AmbientCG/DaySkyHDRI021B/DaySkyHDRI021B_4K_HDR.exr", SkyMapSunU = 0.503f, SkyMapSunEl = 32f, SkyMapShare = 1f,
             SkyMapGain = 1f, SkyMapContrast = 1.8f, SkyMapPivot = 1f, SkyMapMost = 3f, SkyMapSaturation = 0.85f, SkyMapHaze = 0.1f, SkyMapHazeRise = 0.25f,
