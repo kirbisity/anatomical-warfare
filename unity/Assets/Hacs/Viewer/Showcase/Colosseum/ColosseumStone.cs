@@ -105,9 +105,9 @@ namespace Hacs.Viewer.Showcase.Colosseum
             }
             // the cornice along the whole podium, the balustrade's inscribed face and its coping, the deck behind
             float top = _p.Podium;
-            _r.Sweep(Podium, new[] { new RingPoint(1f, top - 0.25f, -0.04f), new RingPoint(1f, top - 0.18f, -0.04f), new RingPoint(1f, top - 0.07f, -0.15f), new RingPoint(1f, top, -0.15f), new RingPoint(1f, top, -0.02f) }, 0f, Mathf.PI * 2f, 320, null, q => 0.95f);
+            _r.Sweep(Podium, new[] { new RingPoint(1f, top - 0.25f, -0.04f), new RingPoint(1f, top - 0.18f, -0.04f), new RingPoint(1f, top - 0.07f, -0.15f), new RingPoint(1f, top, -0.15f), new RingPoint(1f, top, -0.02f) }, 0f, Mathf.PI * 2f, 320, null, q => 0.95f, moulded: true);
             _r.Sweep(Inscribed, new[] { new RingPoint(1f, top, -0.02f), new RingPoint(1f, top + _p.Balustrade, -0.02f) }, 0f, Mathf.PI * 2f, 320, new Vector2(1f, 0f), q => 0.93f);
-            _r.Sweep(Podium, new[] { new RingPoint(1f, top + _p.Balustrade, -0.05f), new RingPoint(1f, top + _p.Balustrade + 0.1f, -0.03f), new RingPoint(1f, top + _p.Balustrade + 0.1f, 0.22f), new RingPoint(1f, _p.DeckY, 0.22f) }, 0f, Mathf.PI * 2f, 320, null, q => 0.98f);
+            _r.Sweep(Podium, new[] { new RingPoint(1f, top + _p.Balustrade, -0.05f), new RingPoint(1f, top + _p.Balustrade + 0.1f, -0.03f), new RingPoint(1f, top + _p.Balustrade + 0.1f, 0.22f), new RingPoint(1f, _p.DeckY, 0.22f) }, 0f, Mathf.PI * 2f, 320, null, q => 0.98f, moulded: true);
             _r.Sweep(Podium, new[] { new RingPoint(1f, _p.DeckY, 0.22f), new RingPoint(_p.FirstTread, _p.DeckY) }, 0f, Mathf.PI * 2f, 320, new Vector2(0f, 1f), q => 0.9f);
         }
 
@@ -128,7 +128,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
             {
                 // the upper band's front: the first arcade's cornice carries a low parapet
                 float s = _p.UpperS0, y0 = _p.UpperY0;
-                _r.Sweep(Travertine, new[] { new RingPoint(s, y0, -0.38f), new RingPoint(s, y0 + 0.8f, -0.38f), new RingPoint(s, y0 + 0.8f, -0.16f) }, 0f, Mathf.PI * 2f, 240, null, q => 0.9f);
+                _r.Sweep(Travertine, new[] { new RingPoint(s, y0, -0.38f), new RingPoint(s, y0 + 0.8f, -0.38f), new RingPoint(s, y0 + 0.8f, -0.16f) }, 0f, Mathf.PI * 2f, 240, null, q => 0.9f, moulded: true);
             }
         }
 
@@ -154,7 +154,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
             }
             // the entablature all the way round: architrave, frieze, the cornice standing out
             float e = y0 + entablature, top = y0 + storey;
-            _r.Sweep(Travertine, new[] { new RingPoint(s, e, 0f), new RingPoint(s, e, -0.26f), new RingPoint(s, e + 0.17f, -0.26f), new RingPoint(s, e + 0.17f, -0.22f), new RingPoint(s, e + 0.34f, -0.22f), new RingPoint(s, e + 0.45f, -0.39f), new RingPoint(s, top, -0.39f), new RingPoint(s, top, 0f) }, 0f, Mathf.PI * 2f, 320, null, q => 0.94f);
+            _r.Sweep(Travertine, new[] { new RingPoint(s, e, 0f), new RingPoint(s, e, -0.26f), new RingPoint(s, e + 0.17f, -0.26f), new RingPoint(s, e + 0.17f, -0.22f), new RingPoint(s, e + 0.34f, -0.22f), new RingPoint(s, e + 0.45f, -0.39f), new RingPoint(s, top, -0.39f), new RingPoint(s, top, 0f) }, 0f, Mathf.PI * 2f, 320, null, q => 0.94f, moulded: true);
             if (gallery)
             {
                 // the gallery behind the arches: its floor, its back wall and its vault, in shade
@@ -176,7 +176,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
             EllipsePath path = _r.Path(s);
             float bay = path.Length / _p.Bays;
             _r.Sweep(Travertine, new[] { new RingPoint(s, y0, 0f), new RingPoint(s, y1, 0f) }, 0f, Mathf.PI * 2f, 320, new Vector2(1f, 0f), q => 0.88f + 0.06f * Mathf.PerlinNoise(q.x * 0.21f, q.z * 0.21f));
-            _r.Sweep(Travertine, new[] { new RingPoint(s, y1, 0f), new RingPoint(s, y1, -0.12f), new RingPoint(s, y1 + 0.12f, -0.3f), new RingPoint(s, y1 + 0.42f, -0.3f), new RingPoint(s, y1 + 0.42f, 0.45f) }, 0f, Mathf.PI * 2f, 320, null, q => 0.9f);
+            _r.Sweep(Travertine, new[] { new RingPoint(s, y1, 0f), new RingPoint(s, y1, -0.12f), new RingPoint(s, y1 + 0.12f, -0.3f), new RingPoint(s, y1 + 0.42f, -0.3f), new RingPoint(s, y1 + 0.42f, 0.45f) }, 0f, Mathf.PI * 2f, 320, null, q => 0.9f, moulded: true);
             for (int i = 0; i < _p.Bays; i++)
             {
                 float pier = i * bay;

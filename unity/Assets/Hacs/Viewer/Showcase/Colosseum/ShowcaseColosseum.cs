@@ -47,6 +47,18 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 m.SetVector("_Wind", Vector4.zero); m.SetFloat("_Cull", 2f);
                 return m;
             }
+            // (final rounds) old stone: the builder's own shades drawn (the dirt up a wall's foot, the dark under a cornice, a bay paler or darker than the next, the
+            // senators' rows: baked in the vertices since C1 and never read, the shader's _VertexShade being 0), and the kit's weathering over it (the Forest shader's
+            // _Age: grime in patches, rain runs from the cornices, the broad discolouring that reads from across the bowl, the dust's tide line at the sand)
+            Material Old(Material m, float age, float broad)
+            {
+                m.SetFloat("_VertexShade", 1f);
+                m.SetFloat("_Age", age);
+                m.SetColor("_AgeTint", look.StoneGrime);
+                m.SetColor("_MossTint", look.StoneFoot);
+                m.SetVector("_AgeDamp", new Vector4(look.FootFrom, look.FootGain, broad, 0f));
+                return m;
+            }
             void Stand(string name, StoneBuilder builder, Material material, ShadowCastingMode shadows)
             {
                 if (builder.Triangles == 0) return;
@@ -62,10 +74,20 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 renderer.lightProbeUsage = LightProbeUsage.Off;
             }
 
-            _sand = Surface(look.SandMap, look.SandTint, look.SandTint, look.SandRough, look.SandNormal);
+            // (final rounds) the sand: an arena's sand of its own (Hacs/Places/ArenaSand: raked, trodden, churned where the men fight); without the shader, the scan as before
+            Shader sandShader = Shader.Find("Hacs/Places/ArenaSand");
+            if (sandShader != null)
+            {
+                _sand = new Material(sandShader) { hideFlags = HideFlags.DontSave };
+                _owned.Add(_sand);
+                void Scan(string property, string id, string kind) { if (ShowcaseForest.Load != null && ShowcaseForest.Load(Root + id + "/" + id + "_" + kind + "_2k.jpg", typeof(Texture)) is Texture t) _sand.SetTexture(property, t); }
+                Scan("_BaseMap", look.SandMap, "diff"); Scan("_NormalMap", look.SandMap, "nor_gl"); Scan("_CoarseMap", look.ChurnedMap, "diff"); Scan("_CoarseNormal", look.ChurnedMap, "nor_gl");
+                TuneSand(look);
+            }
+            else _sand = Surface(look.SandMap, look.SandTint, look.SandTint, look.SandRough, look.SandNormal);
             Stand("Colosseum sand", stone.Sand, _sand, ShadowCastingMode.Off);
-            Stand("Colosseum travertine", stone.Travertine, Surface(look.StoneMap, look.StoneTint, look.StoneTint2, look.StoneRough, look.StoneNormal), ShadowCastingMode.TwoSided);
-            Stand("Colosseum podium", stone.Podium, Surface(look.PodiumMap, look.PodiumTint, look.PodiumTint, look.StoneRough, look.StoneNormal), ShadowCastingMode.TwoSided);
+            Stand("Colosseum travertine", stone.Travertine, Old(Surface(look.StoneMap, look.StoneTint, look.StoneTint2, look.StoneRough, look.StoneNormal), look.StoneAge, look.StoneBroad), ShadowCastingMode.TwoSided);
+            Stand("Colosseum podium", stone.Podium, Old(Surface(look.PodiumMap, look.PodiumTint, look.PodiumTint, look.StoneRough, look.StoneNormal), look.StoneAge, look.StoneBroad), ShadowCastingMode.TwoSided);
             // the balustrade: the page's inscriptions cut in marble slabs (the wall's uv runs right to left seen from the sand: the picture is turned to read)
             Material slab = Surface(look.PodiumMap, Color.white, Color.white, look.StoneRough * 0.8f, 1f);
             (Texture2D slabColour, Texture2D slabRelief) = KitPaint.Inscribed(look, 0f);
@@ -73,8 +95,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
             slab.SetTexture("_BaseMap", slabColour); slab.SetTexture("_NormalMap", slabRelief);
             slab.SetTextureScale("_BaseMap", new Vector2(-look.SlabRepeats / (Mathf.PI * (look.Plan.Rx + look.Plan.Rz)), 1f / look.Plan.Balustrade));
             Stand("Colosseum balustrade", stone.Inscribed, slab, ShadowCastingMode.Off);
-            Stand("Colosseum galleries", stone.Gallery, Surface(look.GalleryMap, look.GalleryTint, look.GalleryTint, 1f, 1f), ShadowCastingMode.Off);
-            Stand("Colosseum timber", stone.Wood, Surface(look.WoodMap, look.WoodTint, look.WoodTint, 1f, 1f), ShadowCastingMode.Off);
+            Stand("Colosseum galleries", stone.Gallery, Old(Surface(look.GalleryMap, look.GalleryTint, look.GalleryTint, 1f, 1f), look.StoneAge, 0f), ShadowCastingMode.Off);
+            Stand("Colosseum timber", stone.Wood, Old(Surface(look.WoodMap, look.WoodTint, look.WoodTint, 1f, 1f), 0f, 0f), ShadowCastingMode.Off);
             Material iron = Surface(look.WoodMap, look.IronTint, look.IronTint, 0.6f, 0.3f);
             Stand("Colosseum iron", stone.Iron, iron, ShadowCastingMode.Off);
             // the awning: both faces drawn, the sun let through the cloth (the surfaces under it are shaded by the cookie, not by its mesh: no shadow cast twice)
@@ -91,6 +113,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
             var worn = new ForestLook { Tread = look.Tread, Scuff = look.Scuff, TreadWide = look.TreadWide, ScuffWide = look.ScuffWide, Path = look.Path, Patches = look.Patches, BareSpots = look.BareSpots, MudMargin = 3f };
             Wear = new ShowcaseForest.Wear(viewer != null ? viewer.Source : null, worn, _ => 0f, halfX, halfZ);
             _owned.Add(Wear.Map);
+            if (sandShader != null) { _sand.SetTexture("_WearMap", Wear.Map); _wearHalf = Wear.Half; TuneSand(look); }
 
             _viewer = viewer;
             _kit = new GladiatorKit(viewer != null ? viewer.Source : null, look.Kit);
@@ -111,9 +134,24 @@ namespace Hacs.Viewer.Showcase.Colosseum
             }
         }
 
+        private float _wearHalf;
+        /// <summary>The sand's numbers on its material (ArenaSand).</summary>
+        private void TuneSand(ColosseumLook look)
+        {
+            if (_sand == null || !_sand.HasProperty("_Rake")) return;
+            _sand.SetColor("_Tint", look.SandTint); _sand.SetColor("_Churned", look.ChurnedTint);
+            _sand.SetColor("_MeanFine", look.SandMean); _sand.SetColor("_MeanCoarse", look.ChurnedMean);
+            _sand.SetVector("_Tiles", new Vector4(look.SandTile, look.SandTile * 2.53f, look.ChurnedTile, 0f));
+            _sand.SetVector("_WearArea", new Vector4(_wearHalf > 0f ? 0.5f / _wearHalf : 0f, 0f, look.SandUsed, 0f));
+            _sand.SetVector("_Rake", new Vector4(look.RakeSpacing, look.RakeDepth, look.RakeWander, look.RakeShade));
+            _sand.SetVector("_Relief", new Vector4(look.SandNormal, look.ChurnedNormal, look.SandPits, look.SandSwell));
+            _sand.SetVector("_Vary", new Vector4(look.SandVary, look.SandWarm, look.SandRough, 0f));
+        }
+
         /// <summary>The values that need no building again: the sky's.</summary>
         public void Retune(ColosseumLook look)
         {
+            TuneSand(look);
             if (_sky == null) return;
             _sky.SetFloat("_Rotation", Mathf.Repeat(look.SkyTurn, 360f));
             _sky.SetFloat("_Exposure", look.SkyExposure);

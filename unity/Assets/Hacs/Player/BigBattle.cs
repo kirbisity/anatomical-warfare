@@ -39,6 +39,10 @@ namespace Hacs.Player
             int at = key?.IndexOf('@') ?? -1;
             if (at > 0) { place = key.Substring(at + 1); key = key.Substring(0, at); }
             if (TryCount(key, "custom", out int men)) return GameRequest.Custom(CustomFile(Math.Min(men, CustomCap) / 2, place ?? "field"), seed: 1, playAs: -1);
+            // (final rounds: "versus-RED-BLUE", a Deadliest Warrior pair by their kinds ("versus-plate-tosei"), watched, in the Colosseum unless a place is asked:
+            // the arena's look judged on the mode's own pair)
+            if (key != null && key.StartsWith("versus-", StringComparison.Ordinal) && key.Split('-').Length == 3)
+                return GameRequest.Versus(key.Split('-')[1], key.Split('-')[2], place ?? "colosseum", seed: 1, playAs: -1);
             place ??= "colosseum";
             if (TryCount(key, "sandbox", out int fighters))
             {

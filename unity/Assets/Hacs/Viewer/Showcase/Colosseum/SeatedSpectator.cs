@@ -1,5 +1,6 @@
 using System;
 using Hacs.Sim;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Hacs.Viewer.Showcase.Colosseum
@@ -132,14 +133,44 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 }
                 uv[v] = new Vector2((texel + 0.5f) / Texels, 0.5f);
             }
+            // the head (the lofted skin ends at the neck: the game draws a man's head apart, and the crowd sat headless): a plain egg on the neck, its crown and back hair
+            D3 headAt = Points(body, pose)[P.Head];
+            float r = (float)body.Lengths[BodyRecord.HeadRadius];
+            var centre = new Vector3(-(float)headAt.Z, (float)headAt.Y - r * 0.3f, (float)headAt.X);
+            const int rings = 5, around = 8;
+            var headVertices = new List<Vector3>(); var headNormals = new List<Vector3>(); var headUv = new List<Vector2>(); var headTriangles = new List<int>();
+            for (int i = 0; i <= rings; i++)
+            {
+                float lat = Mathf.PI * (i / (float)rings - 0.5f), y = Mathf.Sin(lat), ring = Mathf.Cos(lat);
+                for (int k = 0; k < around; k++)
+                {
+                    float turn = k * Mathf.PI * 2f / around;
+                    var way = new Vector3(Mathf.Sin(turn) * ring, y, Mathf.Cos(turn) * ring);
+                    headVertices.Add(centre + new Vector3(way.x * r * 0.82f, way.y * r * 1.12f, way.z * r * 0.95f));
+                    headNormals.Add(way);
+                    bool hair = way.y > 0.2f || (way.z < 0.1f && way.y > -0.4f);
+                    headUv.Add(new Vector2(((hair ? HairTexel : SkinTexel) + 0.5f) / Texels, 0.5f));
+                }
+            }
+            for (int i = 0; i < rings; i++)
+                for (int k = 0; k < around; k++)
+                {
+                    int a0 = n + i * around + k, a1 = n + i * around + (k + 1) % around, b0 = a0 + around, b1 = a1 + around;
+                    headTriangles.AddRange(new[] { a0, a1, b0, a1, b1, b0 });
+                }
+            var allVertices = new List<Vector3>(vertices); allVertices.AddRange(headVertices);
+            var allNormals = new List<Vector3>(unityNormals); allNormals.AddRange(headNormals);
+            var allUv = new List<Vector2>(uv); allUv.AddRange(headUv);
+            vertices = allVertices.ToArray(); unityNormals = allNormals.ToArray(); uv = allUv.ToArray();
             var mesh = new Mesh { name = name, hideFlags = HideFlags.DontSave };
-            if (n > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            if (vertices.Length > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.vertices = vertices;
             mesh.normals = unityNormals;
             mesh.uv = uv;
             // (the rig's numbers are the sim's and the sim's are Unity's, as the viewer draws its men: three.js's counter-clockwise front read in Unity's
             // left-handed frame is Unity's clockwise front, so the triangles are kept as they are)
-            int[] triangles = far != null ? far.Indices : skin.Indices;
+            var allTriangles = new List<int>(far != null ? far.Indices : skin.Indices); allTriangles.AddRange(headTriangles);
+            int[] triangles = allTriangles.ToArray();
             mesh.triangles = triangles;
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();

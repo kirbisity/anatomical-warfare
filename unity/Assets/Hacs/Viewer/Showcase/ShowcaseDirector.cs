@@ -1955,6 +1955,9 @@ namespace Hacs.Viewer.Showcase
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("probe");
             // (FX-B: the blood and the marks of harm, from the record and its wounds file)
+            // (the sand drinks blood dark and dries it brown; every other place keeps the page's tone)
+            global::Hacs.Viewer.Showcase.Blood.BloodLook.SoakShade = _colosseum != null ? ColosseumLook.BloodShade : 1f;
+            global::Hacs.Viewer.Showcase.Blood.BloodLook.SoakBrown = _colosseum != null ? ColosseumLook.BloodBrown : 0f;
             (BloodFx ??= new global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood(transform)).Update(v.Source, v.Playback.Time, v.ViewCamera);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood");
             // (lane 5: the gun smoke and the weather, by the fight's time; the sun's shadow reach for the battle camera)

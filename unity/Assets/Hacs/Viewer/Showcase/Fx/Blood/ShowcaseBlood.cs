@@ -94,6 +94,7 @@ namespace Hacs.Viewer.Showcase.Blood
             _root.gameObject.SetActive(on);
             if (!on) return;
             EnsureFeature();
+            GroundOfPlace();
             Bind();
             Player.Blood.Relief = ShowcaseDirector.OpenAir;
             Vector3 eye = camera != null ? camera.transform.position : Vector3.zero;
@@ -168,6 +169,7 @@ namespace Hacs.Viewer.Showcase.Blood
                 Texture2D b = BloodLook.NewMap(BloodLook.Cell * 4, BloodLook.Cell * 4 * BloodLook.DryLevels, false, $"FX-B stains {soak}");
                 Texture2D m = BloodLook.NewMap(b.width, b.height, true, $"FX-B stains mask {soak}");
                 BloodLook.StainAtlas(splat, soak, b, m);
+                _soakBase[soak] = b; _soakMask[soak] = m; _soakSplat = splat; _soakMade = new Vector2(BloodLook.SoakShade, BloodLook.SoakBrown);
                 _stainMaterials[soak] = DecalMaterial($"FX-B stains {soak}", b, m);
             }
             Texture2D mb = BloodLook.NewMap(BloodLook.Cell * 4, BloodLook.Cell * BloodLook.DryLevels, false, "FX-B marks");
@@ -268,6 +270,19 @@ namespace Hacs.Viewer.Showcase.Blood
             _freeCells.Push(_poolCell[slot]);
             _poolCell[slot] = -1;
             _poolVersion[slot] = -1;
+        }
+
+        private readonly Texture2D[] _soakBase = new Texture2D[2], _soakMask = new Texture2D[2];
+        private float[] _soakSplat;
+        private Vector2 _soakMade;
+
+        /// <summary>The stains drawn again when the place's ground has changed under them (<see cref="BloodLook.SoakShade"/>, <see cref="BloodLook.SoakBrown"/>).</summary>
+        private void GroundOfPlace()
+        {
+            var now = new Vector2(BloodLook.SoakShade, BloodLook.SoakBrown);
+            if (_soakBase[0] == null || now == _soakMade) return;
+            _soakMade = now;
+            for (int soak = 0; soak < 2; soak++) BloodLook.StainAtlas(_soakSplat, soak, _soakBase[soak], _soakMask[soak]);
         }
 
         private Material DecalMaterial(string name, Texture2D b, Texture2D m)
