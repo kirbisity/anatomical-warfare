@@ -169,7 +169,7 @@ namespace Hacs.Viewer.Showcase.Blood
                 Texture2D b = BloodLook.NewMap(BloodLook.Cell * 4, BloodLook.Cell * 4 * BloodLook.DryLevels, false, $"FX-B stains {soak}");
                 Texture2D m = BloodLook.NewMap(b.width, b.height, true, $"FX-B stains mask {soak}");
                 BloodLook.StainAtlas(splat, soak, b, m);
-                if (soak == 1) { _soakBase = b; _soakMask = m; _soakSplat = splat; _soakMade = new Vector2(BloodLook.SoakShade, BloodLook.SoakBrown); }
+                _soakBase[soak] = b; _soakMask[soak] = m; _soakSplat = splat; _soakMade = new Vector2(BloodLook.SoakShade, BloodLook.SoakBrown);
                 _stainMaterials[soak] = DecalMaterial($"FX-B stains {soak}", b, m);
             }
             Texture2D mb = BloodLook.NewMap(BloodLook.Cell * 4, BloodLook.Cell * BloodLook.DryLevels, false, "FX-B marks");
@@ -272,17 +272,17 @@ namespace Hacs.Viewer.Showcase.Blood
             _poolVersion[slot] = -1;
         }
 
-        private Texture2D _soakBase, _soakMask;
+        private readonly Texture2D[] _soakBase = new Texture2D[2], _soakMask = new Texture2D[2];
         private float[] _soakSplat;
         private Vector2 _soakMade;
 
-        /// <summary>The soaked stains drawn again when the place's ground has changed under them (<see cref="BloodLook.SoakShade"/>, <see cref="BloodLook.SoakBrown"/>).</summary>
+        /// <summary>The stains drawn again when the place's ground has changed under them (<see cref="BloodLook.SoakShade"/>, <see cref="BloodLook.SoakBrown"/>).</summary>
         private void GroundOfPlace()
         {
             var now = new Vector2(BloodLook.SoakShade, BloodLook.SoakBrown);
-            if (_soakBase == null || now == _soakMade) return;
+            if (_soakBase[0] == null || now == _soakMade) return;
             _soakMade = now;
-            BloodLook.StainAtlas(_soakSplat, 1, _soakBase, _soakMask);
+            for (int soak = 0; soak < 2; soak++) BloodLook.StainAtlas(_soakSplat, soak, _soakBase[soak], _soakMask[soak]);
         }
 
         private Material DecalMaterial(string name, Texture2D b, Texture2D m)
