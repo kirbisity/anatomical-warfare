@@ -262,7 +262,11 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>Any other weather a place has of its own, unlike its root's (Agincourt's overcast): the grade and the haze, no break in the cloud.</summary>
         public static PlaceWeatherLook Own = new PlaceWeatherLook
         {
-            Name = "own", Exposure = 0f, Contrast = 10f, Saturation = -35f, Red = 1.05f, Blue = 1f, Dome = 0.45f, Haze = 1.2f, HazeLight = 0.8f, Meter = 0f,
+            Name = "own", Exposure = -0.2f, Contrast = 24f, Saturation = -30f, Red = 1.05f, Blue = 1f, Dome = 0.42f, Haze = 1.2f, HazeLight = 0.8f, Meter = 0f,
+            // (live11, against the page's Agincourt still: a soaked October plough, dark brown mud under a grey sky with the pools mirroring it, where Unity's
+            // was a pale grey day over a green lawn: the grade's contrast up (24), the field's ground browner and its blades greyer; the pools' mirror is
+            // PlacePuddles.Metal. Ground 49 (brown) against the page's 51, before 58 (green))
+            GroundRed = 1.3f, GroundBlue = 0.8f, BladeGrey = 0.7f,
             // (live6, judged at Agincourt's fixed and wide views: the ground kit's air (WithKitGround) in place of Unity's fog, which stood a beige wall on the far land
             // under the grey overcast; at the kit's 1 the far woods stood dark against the sky, at 3.5 the near field went into a fog; an overcast's air thicker)
             Aerial = 2f, AerialLight = 0.8f,
@@ -285,7 +289,10 @@ namespace Hacs.Viewer.Showcase.Places
             // (live1, judged live against both references at Tumu's fixed, wide and sun-facing views: the sand's tile in a grid from high up (tiles times 4, the gravel
             // still fine at the fixed view); the dome brighter, the pale washed sky of the references (luma 208 against 203, was 166); more and taller tussocks, more stones)
             Name = "steppe", Contrast = 25f, Saturation = 10f, Red = 1f, Blue = 1f, Dome = 1.5f, HazeLight = 1f, Meter = 0.5f,
-            Shafts = 1.6f, HazeRed = 1f, HazeBlue = 1f, Haze = 1.6f, Tussocks = 1.4f, Pebbles = 2f, GroundTile = 4f,
+            // (live11, the sun-behind reference's pale sand with its gravel near the eye, where Unity's near ground read a dark gravel (luma 71-98 against 120-136):
+            // the scans' bumps eased (0.4: at the low sun every pebble's shade side darkened the near ground), half the stones; the far dunes a pink band where
+            // the reference's distance melts into a pale grey-blue: the dust's haze thicker and cooler (2.2, red 0.88, blue 1.1). Near ground 110-150)
+            Shafts = 1.6f, HazeRed = 0.88f, HazeBlue = 1.1f, Haze = 2.2f, Tussocks = 1.4f, Pebbles = 1f, GroundTile = 4f, GroundNormal = 0.4f,
             // (live10, judged live at Tumu against both references from their own eyes (a man's height, the sun 18 degrees right of the view and the sun behind),
             // round 9's untuned sheet: facing the sun the sky stood a flat cream with no sun in it, the tussocks green. The haze looked up through thinned toward
             // the sun overhead (0.4 of it) and the dome cooled above (red 0.75, blue 1.12), so it goes a pale blue over a milky horizon; the sun's blown disc and
@@ -382,7 +389,8 @@ namespace Hacs.Viewer.Showcase.Places
             // in a blue-grey haze as the page's (net red 0.9, blue 1.08); a sward, no tussocks)
             // (live1: its far hills still sand-tan under the dust's warm air (the page's are olive and blue-grey): the haze bluer (net red 0.72, blue 1.28), the grass a little greener)
             // (live10: the steppe's exposure a third of a stop down for its lighter sand; the plain's grass, which keeps its own light, given it back)
-            ["plain"] = new Tune { Exposure = 0.3f, Saturation = -25f, GroundRed = 0.7f, GroundBlue = 1.06f, HazeRed = 0.72f, HazeBlue = 1.28f, Haze = 1.56f, Dry = 0f },
+            // (live11: the steppe's haze cooler and thicker; the plain's own held as it was (net red 0.72, blue 1.28, 2.5 of the page's))
+            ["plain"] = new Tune { Exposure = 0.3f, Saturation = -25f, GroundRed = 0.7f, GroundBlue = 1.06f, HazeRed = 0.82f, HazeBlue = 1.16f, Haze = 1.13f, Dry = 0f },
             // (Carrhae's high noon sun metered a stop under the page's pale Harran plain: luma 71 against 170)
             // (live1: under the steppe's brighter dome a quarter stop back: ground luma 130 against the reference's 136)
             // (round 2: the meadow's day turned to face its battle's views (the fixed and the first wide pose), the owner's reference's backlit storm break: the break and

@@ -24,6 +24,17 @@ half3 HacsSteelGroundFix(half3 env, half3 r)
     return lerp(env, lerp(lum.xxx, env, half(_HacsSteelGround.x)) * half(_HacsSteelGround.y), below);
 }
 
+// (live11) And what it mirrors above: the probe's open sky, a clear blue overhead, made the steppe's conical helmets mirror chrome. Worn plate under an
+// open sky shows a dull, paler band of it: the sky looked up at flattened toward its horizon (w: the height kept, 1 as it is), x its colour kept (0 grey),
+// y its light kept, z the share (0: the probe's sky as it is)
+float4 _HacsSteelSky;
+half3 HacsSteelSkyFix(half3 env, half3 envHorizon, half3 r)
+{
+    half above = half(smoothstep(0.08, 0.3, r.y)) * half(_HacsSteelSky.z);
+    half lum = dot(envHorizon, half3(0.2126, 0.7152, 0.0722));
+    return lerp(env, lerp(lum.xxx, envHorizon, half(_HacsSteelSky.x)) * half(_HacsSteelSky.y), above);
+}
+
 #if defined(HACS_FINISH) || defined(HACS_SKIN_DETAIL)
 // (the value noise the armour's finish and a bare body's skin are made of)
 float HacsFinishHash(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -265,18 +276,28 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     sd.clearCoatSmoothness = 1;
 
     half4 color = UniversalFragmentPBR(d, sd);
-    if (sd.metallic > 0.4 && _HacsSteelGround.z > 0)
+    if (sd.metallic > 0.4 && (_HacsSteelGround.z > 0 || _HacsSteelSky.z > 0))
     {
-        // (live9) the mirror's ground made the trodden, shaded ground at a man's feet (HacsSteelGroundFix): URP's reflection taken again and the difference added
+        // (live9) the mirror's ground made the trodden, shaded ground at a man's feet (HacsSteelGroundFix): URP's reflection taken again and the difference added;
+        // (live11) and its sky the dull pale band toward the horizon (HacsSteelSkyFix), not the clear blue overhead
         half3 rg = reflect(-d.viewDirectionWS, d.normalWS);
-        if (rg.y < 0.08)
+        bool below = rg.y < 0.08 && _HacsSteelGround.z > 0, above = rg.y >= 0.08 && _HacsSteelSky.z > 0;
+        if (below || above)
         {
             SurfaceData sb = sd;
             BRDFData brdf;
             InitializeBRDFData(sb, brdf);
             half3 env = GlossyEnvironmentReflection(rg, d.positionWS, brdf.perceptualRoughness, 1.0h, d.normalizedScreenSpaceUV);
+            half3 fixedEnv;
+            if (below) fixedEnv = HacsSteelGroundFix(env, rg);
+            else
+            {
+                half3 rh = normalize(half3(rg.x, rg.y * half(_HacsSteelSky.w), rg.z));
+                half3 envHorizon = GlossyEnvironmentReflection(rh, d.positionWS, brdf.perceptualRoughness, 1.0h, d.normalizedScreenSpaceUV);
+                fixedEnv = HacsSteelSkyFix(env, envHorizon, rg);
+            }
             half fresnel = Pow4(1.0h - saturate(dot(d.normalWS, d.viewDirectionWS)));
-            color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * (HacsSteelGroundFix(env, rg) - env) * sd.occlusion;
+            color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * (fixedEnv - env) * sd.occlusion;
         }
     }
 

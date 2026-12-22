@@ -20,8 +20,12 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public const double Level = 0.3, Cell = 0.5, Reach = 110, Over = 0.02;
         /// <summary>The water's colour and smoothness (by eye: the plough's brown under a few centimetres, a still surface).</summary>
-        public static Color Colour = new Color(0.09f, 0.08f, 0.065f);
+        public static Color Colour = new Color(0.3f, 0.29f, 0.27f);
         public static float Smooth = 0.93f;
+        /// <summary>(live11) The water's mirror at every angle (URP's metallic: its F0 the colour's share): seen down from a man's height or the fixed pose a
+        /// dielectric's 2% drew the pools near the eye as black holes, where Agincourt's page and a wet field mirror the grey sky in them. With the colour's grey
+        /// 0.3 at 0.55 a quarter of the sky stands in them at any angle, the mud's brown faint under it.</summary>
+        public static float Metal = 0.55f;
 
         /// <summary>The water's share at the source's (x, z), positive inside a pool: the noise under its level, on worn ground, times the weather's wet.</summary>
         public static double At(NearMapData map, double x, double z)
@@ -95,7 +99,7 @@ namespace Hacs.Viewer.Showcase.Places
                 var water = new Material(lit) { hideFlags = HideFlags.DontSave, name = "Place puddles" };
                 water.SetColor("_BaseColor", Colour);
                 water.SetFloat("_Smoothness", Smooth);
-                water.SetFloat("_Metallic", 0f);
+                water.SetFloat("_Metallic", Metal);
                 water.SetFloat("_EnvironmentReflections", 1f);
                 renderer.sharedMaterial = water;
             }

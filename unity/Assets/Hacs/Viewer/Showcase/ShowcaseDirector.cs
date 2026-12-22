@@ -1586,6 +1586,10 @@ namespace Hacs.Viewer.Showcase
         /// man's feet (the open air only: a hall's probe sees its own floor): its colour kept by <see cref="SteelGroundHue"/>, its light by <see cref="SteelGroundLight"/>, in by <see cref="SteelGroundShare"/> (0: the probe's).
         /// </summary>
         public static float SteelGroundHue = 0.35f, SteelGroundLight = 0.6f, SteelGroundShare = 1f;
+        /// <summary>(live11) The steel's mirror of the open sky (HacsSteelSkyFix): the sky looked up at flattened to <see cref="SteelSkyFlat"/> of its height, toward the
+        /// horizon's paler band, its colour kept by <see cref="SteelSkyHue"/>, its light by <see cref="SteelSkyLight"/>, in by <see cref="SteelSkyShare"/> (0: the probe's).
+        /// The steppe's conical helmets mirrored a clear blue sky as chrome; judged at Tumu at 0.3, 0.4 and 0.4: a worn grey iron (0.7 of the light still chrome).</summary>
+        public static float SteelSkyHue = 0.3f, SteelSkyLight = 0.4f, SteelSkyShare = 1f, SteelSkyFlat = 0.4f;
         /// <summary>(live9, the live tuner's "call") The profile put on again in the one director there is.</summary>
         public static void ApplyProfileNow() { var d = FindFirstObjectByType<ShowcaseDirector>(); if (d != null) d.ApplyProfile(); }
 
@@ -1612,6 +1616,7 @@ namespace Hacs.Viewer.Showcase
             if (SteelSmoothKnob >= 0) steel.w = SteelSmoothKnob;
             Shader.SetGlobalVector("_HacsSteel", steel);
             Shader.SetGlobalVector("_HacsSteelGround", new Vector4(SteelGroundHue, SteelGroundLight, OpenAir ? SteelGroundShare : 0f, 0));
+            Shader.SetGlobalVector("_HacsSteelSky", new Vector4(SteelSkyHue, SteelSkyLight, OpenAir ? SteelSkyShare : 0f, SteelSkyFlat));
             Shader.SetGlobalVector("_HacsGilt", new Vector4(p.Gilt.r, p.Gilt.g, p.Gilt.b, p.Gilt.a));
             Shader.SetGlobalVector("_HacsLacquer", p.Lacquer);
             if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;
