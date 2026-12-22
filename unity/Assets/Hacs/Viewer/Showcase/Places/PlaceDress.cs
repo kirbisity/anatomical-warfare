@@ -157,6 +157,9 @@ namespace Hacs.Viewer.Showcase.Places
             ["pyongyang"] = Thaw("pyongyang"), ["pyongyangtown"] = Thaw("pyongyangtown"),
         };
 
+        /// <summary>Pyongyang's streets: snow trodden grey, with earth in it (12-22, first seen in Unity: the earth's own scan under its strong relief read as dark rippled sand).</summary>
+        private const int TroddenSnow = 0xb4b3b1;
+
         private static PlaceDress Thaw(string key) => new PlaceDress
         {
             Key = key, Grass = 0x8a8058, Dry = 0x9c8b5e, Soil = 0x6e5f4b, SoilMap = "Ground054", Rock = 0x77777a, Cover = 0.4f, BladeLow = 0.1, BladeHigh = 0.45, DryShare = 0.95,
@@ -179,15 +182,15 @@ namespace Hacs.Viewer.Showcase.Places
             // (12-22: the canal is the town's own ground (CanalTown), on its plan's side, Unity's -z; so the battle's side shots stand on the square's town side and look over the
             // fight to the water)
             Add(new PlaceDress { Key = "canaltown", Grass = 0x4f6a36, Dry = 0x6f6a4c, Soil = 0x7c7868, SoilMap = "sandstone_blocks_05", SoilTile = 2.5f, Cover = 0.06f, BladeLow = 0.04, BladeHigh = 0.15, DryShare = 0.15,
-                Bare = CanalTown.Paved, NoRiver = true, Backdrop = -1, WetDark = true, HazeGain = 1.5f });   // (the haze: it was 3.5 on a town the open air did not light; under it the mist is the air's own, and the two cards bring a thicker one)
+                Bare = CanalTown.Paved, NoRiver = true, Backdrop = -1, WetDark = true, HazeGain = 0.45f });   // (the haze: 3.5 on a town the open air did not light, then 1.5, a fog wall under the cards' own mist (226 m); at 0.45 of either the houses at 60 m read)
             Add(new PlaceDress { Key = "cajamarca", Grass = 0x6b7442, Dry = 0x9a8a58, Soil = 0x8a7458, SoilMap = "Ground054", Cover = 0.5f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 0.55,
                 Bare = Square(22, 16, 4, 0.7) });
             // snow: the grass role laid in white, the soil a trodden slush
             Add(new PlaceDress { Key = "edoMansion", Grass = 0xe4e8ee, Dry = 0xcfd3d8, Soil = 0x8c8a86, Rock = 0x7a7a7c, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.12f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 1,
                 Bare = Square(19, 11, 3, 0.35) });
-            Add(new PlaceDress { Key = "pyongyang", Grass = 0xdde2e8, Dry = 0xc8ccd0, Soil = 0x7e7a74, Rock = 0x77777a, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.15f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1,
+            Add(new PlaceDress { Key = "pyongyang", Grass = 0xdde2e8, Dry = 0xc8ccd0, Soil = TroddenSnow, SoilMap = "painted_plaster_wall", SoilTile = 5f, Rock = 0x77777a, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.15f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1,
                 Bare = (x, z) => KoreaTown.For("pyongyang").Trodden(x, z), NoRiver = true });   // (12-22: the frozen Taedong is in the town's own ground (KoreaGround), at the place's south)
-            Add(new PlaceDress { Key = "pyongyangtown", Grass = 0xdde2e8, Dry = 0xc8ccd0, Soil = 0x7e7a74, Rock = 0x77777a, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.15f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1,
+            Add(new PlaceDress { Key = "pyongyangtown", Grass = 0xdde2e8, Dry = 0xc8ccd0, Soil = TroddenSnow, SoilMap = "painted_plaster_wall", SoilTile = 5f, Rock = 0x77777a, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.15f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1,
                 Bare = (x, z) => KoreaTown.For("pyongyangtown").Trodden(x, z), NoRiver = true });
             // the coasts
             Add(new PlaceDress { Key = "coastFort", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xcdbb94, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.45f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,

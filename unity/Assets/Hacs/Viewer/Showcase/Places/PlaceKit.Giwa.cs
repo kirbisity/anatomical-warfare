@@ -27,7 +27,7 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["granite"] = new Surface("large_sandstone_blocks_01", new Color(0.56f, 0.6f, 0.66f), 2.6f, 1f, 1.3f) { Shaded = true, Age = 0.8f, AgeTint = new Color(0.66f, 0.64f, 0.6f, 1f), DampFrom = 0.2f, DampGain = 2.2f, AgeBroad = 0.9f };
             Surfaces["granite-pale"] = new Surface("large_sandstone_blocks_01", new Color(0.72f, 0.76f, 0.82f), 3.2f, 1f, 0.9f) { Shaded = true, Age = 0.6f, AgeTint = new Color(0.7f, 0.69f, 0.66f, 1f), AgeBroad = 0.6f };
             Surfaces["greybrick"] = new Surface("sandstone_blocks_05", new Color(0.44f, 0.47f, 0.51f), 1.5f, 1f, 1.2f) { Shaded = true, Age = 0.7f, AgeTint = soot, AgeBroad = 0.9f };
-            Surfaces["citystone"] = new Surface("large_sandstone_blocks_01", new Color(0.6f, 0.56f, 0.5f), 4.6f, 1f, 1.5f) { Shaded = true, Age = 0.9f, AgeTint = new Color(0.7f, 0.6f, 0.48f, 1f), DampFrom = 0.3f, DampGain = 1.8f, AgeBroad = 1.1f };
+            Surfaces["citystone"] = new Surface("large_sandstone_blocks_01", new Color(1f, 0.98f, 0.95f), 4.6f, 1f, 1.3f) { Shaded = true, Age = 0.7f, AgeTint = new Color(0.8f, 0.74f, 0.66f, 1f), MossTint = new Color(0.78f, 0.78f, 0.76f, 1f), DampFrom = 0.42f, DampGain = 1.8f, AgeBroad = 0.7f };   // (first seen in Unity: the outer face near black in the shade)
             Surfaces["boulder"] = new Surface("Rock030", new Color(0.36f, 0.35f, 0.34f), 2.4f, 1f, 1.6f) { Shaded = true, Age = 0.5f, AgeTint = soot };
             // the trees and a siege's timber
             Surfaces["pinebark"] = new Surface("weathered_planks", new Color(0.5f, 0.31f, 0.23f), 1.2f, 1f, 1.5f);
@@ -38,7 +38,7 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["onggi"] = new Surface("Rock030", new Color(0.32f, 0.2f, 0.14f), 2f, 0.4f, 0.3f);
             // the canal town (12-22, the Nanxun photographs): lime plaster gone grey in streaks and dark at its feet, small dark tile, oiled timber near black, quay stone and its worn slabs,
             // the moss at the water line; its boats, their matting, its willows and broad trees
-            Surfaces["limewash"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.81f, 0.79f), 3f, 1f, 0.7f) { Shaded = true, Age = 1f, AgeTint = new Color(0.5f, 0.52f, 0.53f, 1f), MossTint = new Color(0.4f, 0.46f, 0.38f, 1f), DampFrom = 0.2f, DampGain = 2.6f, AgeBroad = 1.7f };
+            Surfaces["limewash"] = new Surface("painted_plaster_wall", new Color(1.05f, 1.06f, 1.03f), 3f, 1f, 0.7f) { Shaded = true, Age = 0.8f, AgeTint = new Color(0.7f, 0.72f, 0.72f, 1f), MossTint = new Color(0.58f, 0.62f, 0.53f, 1f), DampFrom = 0.22f, DampGain = 5f, AgeBroad = 0.8f };   // (first seen in Unity: near black. Its shade runs the whole height of a wall, so its damp and its broad grime, both tuned for a cottage's foot, lay over all of it)
             Surfaces["wa"] = new Surface("Rock030", new Color(0.27f, 0.28f, 0.29f), 1.2f, 0.75f, 1.1f) { Shaded = true, Age = 0.6f, AgeTint = soot, MossTint = new Color(0.55f, 0.62f, 0.45f, 1f) };
             Surfaces["wa-ridge"] = new Surface("Rock030", new Color(0.33f, 0.34f, 0.35f), 0.9f, 0.8f, 1.2f) { Shaded = true, Age = 0.5f, AgeTint = soot };
             Surfaces["shopwood"] = new Surface("weathered_planks", new Color(0.24f, 0.17f, 0.13f), 1.4f, 0.75f, 1f) { Shaded = true, Age = 0.4f, AgeTint = new Color(1.2f, 1.15f, 1.1f, 1f) };

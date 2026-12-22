@@ -119,13 +119,13 @@ namespace Hacs.Viewer.Showcase.Places
                 double za = half * k / steps, zb = half * (k + 1.0) / steps, top = plate + (ridge - plate) * (1 - za / half) + 0.42;
                 if (k == 0)
                 {
-                    m.Box(st.Wall, f, inner, outer, 0, top, -zb, zb, 0.55, false, false);
+                    m.Box(st.Wall, f, inner, outer, 0, top, -zb, zb, 0.72, false, false);
                     Coping(-zb - 0.1, zb + 0.1, top, true);
                     continue;
                 }
                 foreach (int s in Sides)
                 {
-                    m.Box(st.Wall, f, inner, outer, 0, top, Math.Min(s * za, s * zb), Math.Max(s * za, s * zb), 0.55, false, false);
+                    m.Box(st.Wall, f, inner, outer, 0, top, Math.Min(s * za, s * zb), Math.Max(s * za, s * zb), 0.72, false, false);
                     Coping(Math.Min(s * za, s * (zb + 0.12)), Math.Max(s * za, s * (zb + 0.12)), top, false, s);
                 }
             }
@@ -152,7 +152,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static void RowHouse(TownMesh m, TownFrame f, double w, double d, double h0, double h1, bool pent, bool shop, bool water, int gables, TownStyle st, int detail, int seed, double under)
         {
             double high = h0 + h1;
-            m.Box(st.Wall, f, -w / 2, w / 2, 0, high, -d / 2, d / 2, 0.5, false, false);
+            m.Box(st.Wall, f, -w / 2, w / 2, 0, high, -d / 2, d / 2, 0.72, false, false);
             if (detail == 0)
             {
                 double top = RowRoof(m, f, w, d, high, st, 0, gables == 3 ? -0.05 : 0.1);

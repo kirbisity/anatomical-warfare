@@ -30,6 +30,10 @@ namespace Hacs.Player
             // (live5: "ground-KEY", the walk's own name for the ground KEY, is 500 men on that ground, the landscape's real cost at the battle's size:
             // "ground-meadow" was taken for a battle card's key ("no level ground-meadow"), and the custom battle on the meadow keeps 107 a side (its
             // small floor's cap), so it is the sandbox's 500 stood there, which has no cap on its sides)
+            // (12-22: a ground the custom battle makes in code (the canal town's court, Pyongyang's field before its walls) is no sandbox place: its floor is not in the
+            // engine's table of them. It is fought as the custom battle fights it, its men laid to fit it and its own caps on them)
+            if (key != null && key.StartsWith("ground-", StringComparison.Ordinal) && MadeGrounds.TryGetValue(Hacs.Prefs.PlaceAlias.Of(key.Substring(7)), out double[] floor))
+                return GameRequest.Custom(CustomFile(CustomCap / 2, Hacs.Prefs.PlaceAlias.Of(key.Substring(7)), floor[0], floor[1], floor[2]), seed: 1, playAs: -1);
             if (key != null && key.StartsWith("ground-", StringComparison.Ordinal) && key.Length > 7) key = "sandbox" + CustomCap + "@" + key.Substring(7);
             string place = null;
             int at = key?.IndexOf('@') ?? -1;
@@ -45,6 +49,9 @@ namespace Hacs.Player
             }
             return null;
         }
+
+        /// <summary>The custom battle's grounds made in code (CustomBattle's getters): the middle the sides stand about (x), how far each may stand back from it and to the sides (m).</summary>
+        private static readonly Dictionary<string, double[]> MadeGrounds = new Dictionary<string, double[]> { ["canaltown"] = new double[] { 0, 16.5, 8 }, ["pyongyang"] = new double[] { -33, 26, 8 } };
 
         /// <summary>The request for any key the proof can start: a made one, else the battle card of that name.</summary>
         public static GameRequest Of(string key) => Made(key) ?? GameRequest.Battle(key, playAs: -1);
@@ -65,22 +72,29 @@ namespace Hacs.Player
         /// <summary>The same on the custom battle's map <paramref name="map"/> (one of CUSTOM_BATTLE.maps: an arena as large as the field's for 500 men).</summary>
         public static string CustomFile(int perSide, string map)
         {
+            return CustomFile(perSide, map, 0, double.PositiveInfinity, double.PositiveInfinity);
+        }
+
+        /// <summary>The same with the sides about x = <paramref name="middle"/>, no man past <paramref name="back"/> m from it nor <paramref name="wide"/> m to the side: as many as fit.</summary>
+        private static string CustomFile(int perSide, string map, double middle, double back, double wide)
+        {
             var o = new StringBuilder("{\"version\":1,\"map\":\"" + map + "\",\"weather\":null,\"factions\":{\"red\":\"england\",\"blue\":\"japanese\"},\"allies\":{\"red\":[],\"blue\":[]},\"sides\":{");
-            Side(o, "red", perSide, -1, RedUnits, "plate@england");
+            Side(o, "red", perSide, -1, RedUnits, "plate@england", middle, back, wide);
             o.Append(',');
-            Side(o, "blue", perSide, 1, BlueUnits, "nanban");
+            Side(o, "blue", perSide, 1, BlueUnits, "nanban", middle, back, wide);
             return o.Append("},\"lead\":{\"corner\":\"red\",\"index\":0},\"rolls\":0,\"tier\":0.5,\"budgetScale\":1}").ToString();
         }
 
-        private static void Side(StringBuilder o, string corner, int men, int dir, string[] units, string general)
+        private static void Side(StringBuilder o, string corner, int men, int dir, string[] units, string general, double middle, double back, double wide)
         {
-            const int perRow = 37;
             const double columnStep = 1.5, rowStep = 1.8, nearest = 4;
+            int perRow = Math.Min(37, wide > 1000 ? 37 : 1 + (int)(2 * wide / columnStep));
+            if (back < 1000) men = Math.Min(men, perRow * (1 + (int)((back - nearest) / rowStep)));
             o.Append('"').Append(corner).Append("\":{\"men\":[");
             for (int i = 0; i < men; i++)
             {
                 int row = i / perRow, col = i % perRow;
-                double x = dir * (nearest + row * rowStep), z = (col - (perRow - 1) / 2.0) * columnStep;
+                double x = middle + dir * (nearest + row * rowStep), z = (col - (perRow - 1) / 2.0) * columnStep;
                 if (i > 0) o.Append(',');
                 o.Append("{\"unit\":\"").Append(i == 0 ? general : units[i % units.Length]).Append("\",\"at\":[")
                     .Append(x.ToString("0.###", CultureInfo.InvariantCulture)).Append(',').Append(z.ToString("0.###", CultureInfo.InvariantCulture)).Append(']');

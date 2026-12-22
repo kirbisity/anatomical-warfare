@@ -139,11 +139,11 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
-        public void OnlyTheMistyWoodsThinTheirHazeAndTheCanalThickensItsMist()
+        public void OnlyTheMistyWoodsAndTheCanalThinTheirHaze()
         {
             foreach (string key in PlaceDress.Keys)
                 if (key == "lastgate" || key == "sengoku") Assert.That(PlaceDress.For(key).HazeGain, Is.InRange(0.2f, 0.6f), key);
-                else if (key == "canaltown") Assert.That(PlaceDress.For(key).HazeGain, Is.InRange(1.5f, 5f), key + ": the mist lying on the canal");
+                else if (key == "canaltown") Assert.That(PlaceDress.For(key).HazeGain, Is.InRange(0.3f, 0.7f), key + ": its mist, and its two cards' own, thin enough to see the houses at 60 m (12-22: at 1.5 a fog wall)");
                 else Assert.That(PlaceDress.For(key).HazeGain, Is.EqualTo(1f), key);
         }
 

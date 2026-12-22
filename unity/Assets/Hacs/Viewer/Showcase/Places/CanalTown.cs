@@ -48,12 +48,18 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>The ground's height at Unity's (x, z): level, but for the canal, whose sides the quays' stone faces hide.</summary>
         public override double GroundAt(double x, double z) =>
-            Math.Abs(x) > Reach ? 0 : -Dug * Math.Max(0, Math.Min(1, Math.Min(-z - (Bank - 0.5), FarBank + 0.5 + z)));
+            Math.Max(Math.Abs(x), Math.Abs(z)) > Reach ? 0 : -Dug * Math.Max(0, Math.Min(1, Math.Max(Math.Min(-z - (Bank - 0.5), FarBank + 0.5 + z), SideHalf - Math.Abs(Math.Abs(x) - SideCanals[1]))));
+
+        /// <summary>The two canals crossing the town's own past its last houses and out through the fields (Unity x; they are the viewer's, past the plan's reach), and their half width (m).</summary>
+        public static readonly double[] SideCanals = { -129, 129 };
+        public const double SideHalf = 4;
+        // (a length of quay across a side canal's mouth is left out)
+        private static bool Mouth(double x) => Math.Abs(Math.Abs(x) - SideCanals[1]) < 8.5;
 
         /// <summary>Where the landscape's hills, trees and rocks give way to the town and its canal (1: wholly), fading over <paramref name="fade"/> m past them.</summary>
         public static double Held(double x, double z, double fade = 45)
         {
-            double town = Math.Max(Math.Abs(x) - 128, Math.Max(-62 - z, z - 68)), canal = Math.Max(Math.Abs(x) - Reach, Math.Max(-24 - z, z + 6));
+            double town = Math.Max(Math.Abs(x) - 128, Math.Max(-62 - z, z - 68)), canal = Math.Min(Math.Max(Math.Abs(x) - Reach, Math.Max(-24 - z, z + 6)), Math.Max(Math.Abs(Math.Abs(x) - SideCanals[1]) - 8, Math.Abs(z) - Reach));
             return 1 - PlaceLandscape.Smooth(Math.Max(0, Math.Min(town, canal)) / Math.Max(1e-6, fade));
         }
 
@@ -85,18 +91,27 @@ namespace Hacs.Viewer.Showcase.Places
             else yield return f.P(0, y, z);
         }
 
-        /// <summary>The lanterns nearest the fight (Unity x, z), nearest first, for the few real lamps a night can have.</summary>
-        public List<double[]> Lamps(int count)
+        /// <summary>The court's own lantern posts on the quay's edge (Unity x, z), either side of the water steps, their arms in over the court.</summary>
+        public static readonly double[][] Posts = { new[] { -9.0, -10.7 }, new[] { 14.0, -10.7 } };
+
+        /// <summary>Where the few real lamps of a night hang (Unity x, height, z): the two posts on the quay, and across the court the two eaves' lanterns nearest over against them.</summary>
+        public List<double[]> Lamps()
         {
             var at = new List<double[]>();
-            foreach (Item item in Items)
-                if (item.Kind == "house")
+            foreach (double[] p in Posts) at.Add(new[] { p[0], 2.5, p[1] + 0.9 });
+            foreach (double[] p in Posts)
+            {
+                double[] best = null;
+                foreach (Item item in Items)
                 {
+                    if (item.Kind != "house") continue;
                     TownSolid s = Solids[item.First];
-                    foreach (P3 p in Hung(item, Front(s, 0), s.Size[0], s.Size[1])) at.Add(new[] { p.X, p.Z });
+                    foreach (P3 l in Hung(item, Front(s, 0), s.Size[0], s.Size[1]))
+                        if (l.Z > 8 && l.Z < 12 && (best == null || Math.Abs(l.X - p[0]) < Math.Abs(best[0] - p[0]))) best = new[] { l.X, l.Y - 0.4, l.Z - 0.5 };
                 }
-            at.Sort((a, b) => Out(a[0], a[1]).CompareTo(Out(b[0], b[1])));
-            return at.GetRange(0, Math.Min(count, at.Count));
+                if (best != null) at.Add(best);
+            }
+            return at;
         }
 
         // ---- the drawing
@@ -115,7 +130,24 @@ namespace Hacs.Viewer.Showcase.Places
             TownMesh Mesh(P3 p) => merge.On(p.X, p.Z).Mesh;
             int Detail(P3 p, bool landmark = false) => merge.Detail(p.X, p.Z, landmark);
             foreach (Item item in only != null ? new List<Item> { only } : Items) Draw(item);
+            if (only == null)
+            {
+                foreach (double[] p in Posts) { var foot = new P3(p[0], 0, p[1]); GiwaKit.LampPost(Mesh(foot), new TownFrame(foot, -90), 2.9, lamp, set.Lit > 0); }
+                Banks();
+            }
             return merge.Blocks();
+
+            // (willows along the two side canals out through the fields, and moss and stone at their mouths)
+            void Banks()
+            {
+                foreach (double x in SideCanals)
+                    for (int k = 0; k < 14; k++)
+                    {
+                        double z = (k < 7 ? 1 : -1) * (30 + 26 * (k % 7) + 9 * TownMesh.Hash(k, (int)x, 65)), at = x + (k % 2 == 0 ? 1 : -1) * (SideHalf + 1.6);
+                        var foot = new P3(at, 0, z);
+                        GiwaKit.Willow(Mesh(foot), foot, 6 + 2 * TownMesh.Hash(k, (int)x, 66), house, 0, k * 31 + (int)x);
+                    }
+            }
 
             void Draw(Item item)
             {
@@ -178,6 +210,7 @@ namespace Hacs.Viewer.Showcase.Places
                         Pieces(s.Size[0], (a, b) =>
                         {
                             P3 mid = f.P((a + b) / 2, 0, 0);
+                            if (Mouth(mid.X)) return;
                             if (item.Kind == "quayrail") GiwaKit.Balustrade(Mesh(mid), f.P(a, 0, 0), f.P(b, 0, 0), house, Detail(mid), 0.85);
                             else Mesh(mid).Box(house.Coping, f, a, b, 0, 0.36, -0.15, 0.15, 0.8);
                         });
@@ -191,6 +224,7 @@ namespace Hacs.Viewer.Showcase.Places
                         Pieces((a0 - b0).Length, (a, b) =>
                         {
                             P3 mid = f.P((a + b) / 2, 0, 0);
+                            if (Mouth(mid.X)) return;
                             GiwaKit.Quay(Mesh(mid), f, a, b, Bed, Water, house, Detail(mid), 0.5);
                         });
                         break;
