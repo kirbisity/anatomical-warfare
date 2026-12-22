@@ -152,7 +152,7 @@ namespace Hacs.Viewer.Showcase.Places
             // the sun brighter over a darker fill, the trees' long shadows across the slopes (the shadows' reach was the fault there); the highlights warm and the
             // shade cool in the grade, a soft bloom; the break opened round the sun, the sky toward it bright as the reference's (luma 150 against 147).
             // The screen shafts stay off: from every pose the sun stands above the frame (22 degrees up), and their streaks only veiled the view)
-            Name = "heavy", Exposure = 1.2f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.175f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
+            Name = "heavy", Exposure = 1f, Contrast = 42f, Saturation = -11f, Red = 1.08f, Blue = 0.88f, Dome = 0.2f, Haze = 1.4f, HazeLight = 0.5f, Meter = 0f,
             HazeRed = 1f, HazeBlue = 1f, GroundRed = 1.22f, GroundBlue = 0.72f, DryGreen = 0.6f, GroundNormal = 1.8f,
             // (live7, the reference's sunlit pools on the hills between the clouds' shadows: the shadows' edges harder (0.1), a little more of the land under cloud
             // and less sun left there, the sun brighter over a darker fill, so a pool in the sun stands out of the shade round it; the sky as it was)
@@ -194,7 +194,8 @@ namespace Hacs.Viewer.Showcase.Places
             // darker), the land's air thinner and darker (the middle distance clear, the far ridges blue-grey, not a milky veil), the fill a little up and a
             // little sun left under the cloud (the near sward in a cloud's shade read black-green, luma 22 at the foot of the fixed view, now 33), the sward's
             // own shading and grey eased (its shade read blue). Judged at the three poses with the drift held at 0 and running: wide1 land 58-101 against the
-            // reference's 43-85, the sunlit pools yellow-green against the cloud's shade)
+            // reference's 43-85, the sunlit pools yellow-green against the cloud's shade; then a quarter stop back, exposure 1 and the dome 0.2: with the drift
+            // running and the near field in sun the land stood at 78-111, a lawn)
             Beams = 0.06f, BeamCount = 20,
             Aerial = 0.55f, AerialLight = 0.65f, AerialSky = 1f, AerialSkyRise = 5f,
             BladeCalm = 0.9f, BladeRoot = 0.2f, BladeClump = 0.2f, BladeGrey = 0.25f, BladeVary = 0.6f, BladeLawn = 1f, BladeLawnHeight = 0.35f, DeckSoft = 2f, DeckVolume = 1f, DeckBillow = 1f, DeckCells = 6f, DeckMarch = 2.5f, Ao = 1.2f, AoRadius = 0.8f,
