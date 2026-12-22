@@ -2,10 +2,29 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Hacs.Content;
-using SolidSpec = Hacs.Sim.Physics.SolidSpec;
 
 namespace Hacs.Viewer.Showcase.Places
 {
+    /// <summary>
+    /// A solid of a place as the drawing reads it: the sim's own numbers (terrain.js's keys), copied once out of the place's content, so nothing here reaches into the engine's
+    /// physics. The place's frame and metres; a slab, stairs, a ramp, a wall or a field, each with the numbers its kind has.
+    /// </summary>
+    public sealed class TownSolid
+    {
+        public string Kind;
+        public double[] At, Size, Cells, Heights;
+        public double? Yaw, Top, Bottom, From, To, Steps, Rise;
+
+        /// <summary>The place's solids (PyongyangTown.Solids()), in its order.</summary>
+        public static List<TownSolid> Of(PyongyangTown sim)
+        {
+            var solids = new List<TownSolid>();
+            foreach (var s in sim.Solids())
+                solids.Add(new TownSolid { Kind = s.Kind, At = s.At, Size = s.Size, Cells = s.Cells, Heights = s.Heights, Yaw = s.Yaw, Top = s.Top, Bottom = s.Bottom, From = s.From, To = s.To, Steps = s.Steps, Rise = s.Rise });
+            return solids;
+        }
+    }
+
     /// <summary>
     /// The walled town of Pyongyang, 1593, drawn from the sim's own solids (pure: no Unity). The sim's list (PyongyangTown.Solids()) is what men walk on and are stopped by;
     /// PyongyangKinds names each of its 931 solids from the live plan; here each is drawn where the sim has it, by GiwaKit's shapes, its height the building's own and
@@ -53,7 +72,7 @@ namespace Hacs.Viewer.Showcase.Places
 
         public readonly string Key;
         public readonly double Shift;
-        public readonly IReadOnlyList<SolidSpec> Solids;
+        public readonly IReadOnlyList<TownSolid> Solids;
         public readonly List<Item> Items = new List<Item>();
         public readonly KoreaGround Ground;
         /// <summary>The ground the fight and its cameras hold (Unity, half sizes about <see cref="FocusX"/>): details and blocks are sized by the distance from it.</summary>
@@ -77,7 +96,7 @@ namespace Hacs.Viewer.Showcase.Places
             Key = key;
             bool fight = key == "pyongyangtown";
             Shift = fight ? sim.TownFightAt[0] : 0;
-            Solids = sim.Solids();
+            Solids = TownSolid.Of(sim);
             if (Solids.Count != PyongyangKinds.Solids) throw new InvalidOperationException("Pyongyang has " + Solids.Count + " solids, its kinds name " + PyongyangKinds.Solids + " (rerun unity/Tools~/gen-pyongyang-town.mjs)");
             foreach (string line in PyongyangKinds.Rows.Split('\n'))
             {
@@ -103,10 +122,10 @@ namespace Hacs.Viewer.Showcase.Places
 
         // ---- the solids in Unity's frame (the place's (x, z) is (x - shift, -z); a solid's own u axis is local +x of Along, a building's front local +z of Front)
 
-        private P3 At(SolidSpec s, double y) => new P3(s.At[0] - Shift, y, -s.At[1]);
-        private static double Degrees(SolidSpec s) => (s.Yaw ?? 0) * 180 / Math.PI;
-        private TownFrame Along(SolidSpec s, double y) => new TownFrame(At(s, y), -Degrees(s));
-        private TownFrame Front(SolidSpec s, double y) => new TownFrame(At(s, y), 180 - Degrees(s));
+        private P3 At(TownSolid s, double y) => new P3(s.At[0] - Shift, y, -s.At[1]);
+        private static double Degrees(TownSolid s) => (s.Yaw ?? 0) * 180 / Math.PI;
+        private TownFrame Along(TownSolid s, double y) => new TownFrame(At(s, y), -Degrees(s));
+        private TownFrame Front(TownSolid s, double y) => new TownFrame(At(s, y), 180 - Degrees(s));
 
         private double Lowest(TownFrame f, double w, double d)
         {
@@ -212,7 +231,7 @@ namespace Hacs.Viewer.Showcase.Places
 
             void Draw(Item item)
             {
-                SolidSpec s = item.First >= 0 ? Solids[item.First] : null, last = item.First >= 0 ? Solids[item.First + item.Count - 1] : null;
+                TownSolid s = item.First >= 0 ? Solids[item.First] : null, last = item.First >= 0 ? Solids[item.First + item.Count - 1] : null;
                 double[] n = item.N;
                 TownMesh Mesh(P3 p) => On(p.X, p.Z).Mesh;
                 switch (item.Kind)
@@ -220,7 +239,7 @@ namespace Hacs.Viewer.Showcase.Places
                     case "rampart": Rampart(item); break;
                     case "gate":
                     {
-                        SolidSpec mid = Solids[item.First + 2];
+                        TownSolid mid = Solids[item.First + 2];
                         double foot = mid.Bottom.Value - n[1] - n[2];
                         TownFrame f = Front(mid, foot);
                         GiwaKit.GateBlock(Mesh(f.At), f, n[0] + 2 * s.Size[0], mid.Size[1], mid.Top.Value - foot, n[0], n[1], n[2], palace, Detail(f.At.X, f.At.Z, true));
@@ -266,7 +285,7 @@ namespace Hacs.Viewer.Showcase.Places
                     case "terraceend":
                         for (int k = 0; k < item.Count; k++)
                         {
-                            SolidSpec e = Solids[item.First + k];
+                            TownSolid e = Solids[item.First + k];
                             TownFrame f = Along(e, e.Bottom.Value + 0.5);
                             GiwaKit.Parapet(Mesh(f.At), f, -e.Size[0] / 2, e.Size[0] / 2, 0, 0, -e.Size[1] / 2, e.Size[1] / 2, 1.05, palace, Detail(f.At.X, f.At.Z, true));
                         }
@@ -389,7 +408,7 @@ namespace Hacs.Viewer.Showcase.Places
                 int segments = (int)item.N[0];
                 for (int k = 0; k < segments; k++)
                 {
-                    SolidSpec face = Solids[item.First + 2 * k], walk = Solids[item.First + 2 * k + 1];
+                    TownSolid face = Solids[item.First + 2 * k], walk = Solids[item.First + 2 * k + 1];
                     TownFrame f = Along(face, 0);
                     P3 out_ = At(face, 0) - At(walk, 0);
                     bool flip = P3.Dot(f.Way(0, 0, 1), out_) < 0;
@@ -413,7 +432,7 @@ namespace Hacs.Viewer.Showcase.Places
                 }
                 for (int k = 2 * segments; k < item.Count; k++)
                 {
-                    SolidSpec end = Solids[item.First + k];
+                    TownSolid end = Solids[item.First + k];
                     double top = end.Top.Value - 3, half = end.Size[0] / 2 - 0.45;   // (within the wall's own body: the sim's block stands half a metre out of its face)
                     TownFrame f = Along(end, top);
                     TownMesh m = On(f.At.X, f.At.Z).Mesh;
@@ -425,7 +444,7 @@ namespace Hacs.Viewer.Showcase.Places
             // a terrace and the flights up to it, with a balustrade round a high one's edge, open at its stairs
             void Terraced(int first, int count, bool rails)
             {
-                SolidSpec slab = Solids[first];
+                TownSolid slab = Solids[first];
                 double w = slab.Size[0], d = slab.Size[1], top = slab.Top.Value;
                 TownFrame f = Front(slab, top);
                 int detail = Detail(f.At.X, f.At.Z, rails);
@@ -434,7 +453,7 @@ namespace Hacs.Viewer.Showcase.Places
                 var gaps = new List<double[]>();
                 for (int k = 1; k < count; k++)
                 {
-                    SolidSpec s = Solids[first + k];
+                    TownSolid s = Solids[first + k];
                     TownFrame g = Along(s, s.From.Value);
                     TownMesh m = On(g.At.X, g.At.Z).Mesh;
                     double run = s.Size[0], wide = s.Size[1], high = s.Steps.Value * s.Rise.Value;
@@ -467,7 +486,7 @@ namespace Hacs.Viewer.Showcase.Places
                 if (steps > 0) Terraced(item.First, steps, true);
                 double x = 0, z = 0;
                 int count = item.Count - steps;
-                for (int k = 0; k < count; k++) { SolidSpec p = Solids[item.First + steps + k]; x += p.At[0]; z += p.At[1]; }
+                for (int k = 0; k < count; k++) { TownSolid p = Solids[item.First + steps + k]; x += p.At[0]; z += p.At[1]; }
                 double foot = Solids[item.First + steps].Top.Value - n[5];
                 var f = new TownFrame(new P3(x / count - Shift, foot, -z / count), 180 - n[0] * 180 / Math.PI);
                 P3 right = f.Way(1, 0, 0), front = f.Way(0, 0, 1);

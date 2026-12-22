@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using SolidSpec = Hacs.Sim.Physics.SolidSpec;
 using Hacs.Viewer.Land;
 
 namespace Hacs.Viewer.Showcase.Places
@@ -33,10 +32,10 @@ namespace Hacs.Viewer.Showcase.Places
         private readonly List<LieField> _fields = new List<LieField>();
 
         /// <summary>The ground of the place whose <paramref name="solids"/> these are, its frame's middle at the place's x = <paramref name="shift"/>.</summary>
-        public KoreaGround(IEnumerable<SolidSpec> solids, double shift)
+        public KoreaGround(IEnumerable<TownSolid> solids, double shift)
         {
             Shift = shift;
-            foreach (SolidSpec s in solids)
+            foreach (TownSolid s in solids)
                 if (s.Kind == "field") _fields.Add(new LieField { AtX = s.At[0], AtZ = s.At[1], Size = s.Size, Cells = s.Cells, Heights = s.Heights });
         }
 

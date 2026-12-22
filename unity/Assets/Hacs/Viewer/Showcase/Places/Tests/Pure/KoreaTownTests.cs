@@ -4,7 +4,6 @@ using System.Linq;
 using Hacs.Content;
 using NUnit.Framework;
 using Ditch = Hacs.Sim.Engine.Ditch;
-using SolidSpec = Hacs.Sim.Physics.SolidSpec;
 
 namespace Hacs.Viewer.Showcase.Places.Tests
 {
@@ -64,7 +63,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         /// <summary>Points over a solid's footprint in Unity's frame, with its share along its own u axis (0..1).</summary>
-        private static IEnumerable<(double X, double Z, double U)> Footprint(KoreaTown town, SolidSpec s)
+        private static IEnumerable<(double X, double Z, double U)> Footprint(KoreaTown town, TownSolid s)
         {
             double yaw = s.Yaw ?? 0, c = Math.Cos(yaw), n = Math.Sin(yaw);
             int nu = Math.Max(4, (int)Math.Min(24, s.Size[0] / 0.5)), nv = Math.Max(4, (int)Math.Min(12, s.Size[1] / 0.5));
@@ -104,12 +103,12 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             int covered = 0;
             foreach (KoreaTown.Item item in town.Items.Where(i => i.First >= 0 && !KoreaTown.Unseen(i.Kind)))
             {
-                SolidSpec first = town.Solids[item.First];
+                TownSolid first = town.Solids[item.First];
                 if (trees.Any(t => Math.Abs(t.X - (first.At[0] - town.Shift)) < 1e-6 && Math.Abs(t.Z + first.At[1]) < 1e-6)) { covered += item.Count; continue; }
                 var sheet = new Sheet(Drawn(town, item));
                 for (int k = 0; k < item.Count; k++)
                 {
-                    SolidSpec s = town.Solids[item.First + k];
+                    TownSolid s = town.Solids[item.First + k];
                     int all = 0, over = 0;
                     foreach ((double x, double z, double _) in Footprint(town, s))
                     {
@@ -134,7 +133,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             foreach (KoreaTown.Item item in town.Items.Where(i => i.First >= 0))
                 for (int k = 0; k < item.Count; k++)
                 {
-                    SolidSpec s = town.Solids[item.First + k];
+                    TownSolid s = town.Solids[item.First + k];
                     if (s.Kind != "slab" && s.Kind != "ramp" && s.Kind != "stairs") continue;
                     var sheet = new Sheet(Drawn(town, item));
                     int all = 0, right = 0;
@@ -157,11 +156,11 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         public void NothingStandsOnTheFoughtFloorWhereTheSimHasNothing(string key, double hx, double hz)
         {
             KoreaTown town = KoreaTown.For(key);
-            SolidSpec[] solids = town.Items.Where(i => i.First >= 0 && !KoreaTown.Unseen(i.Kind)).SelectMany(i => Enumerable.Range(i.First, i.Count)).Select(i => town.Solids[i]).ToArray();
+            TownSolid[] solids = town.Items.Where(i => i.First >= 0 && !KoreaTown.Unseen(i.Kind)).SelectMany(i => Enumerable.Range(i.First, i.Count)).Select(i => town.Solids[i]).ToArray();
             bool InSolid(P3 p)
             {
                 double px = p.X + town.Shift, pz = -p.Z;
-                foreach (SolidSpec s in solids)
+                foreach (TownSolid s in solids)
                 {
                     double dx = px - s.At[0], dz = pz - s.At[1], yaw = s.Yaw ?? 0, u = dx * Math.Cos(yaw) - dz * Math.Sin(yaw), v = dx * Math.Sin(yaw) + dz * Math.Cos(yaw);
                     if (Math.Abs(u) < s.Size[0] / 2 + 0.3 && Math.Abs(v) < s.Size[1] / 2 + 0.3) return true;
@@ -207,7 +206,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                         foreach (P3 v in p.Positions) { low = Math.Min(low, v.Y); }
                 if (item.First >= 0)
                 {
-                    SolidSpec s = town.Solids[item.First];
+                    TownSolid s = town.Solids[item.First];
                     foreach ((double x, double z, double _) in Footprint(town, s)) ground = Math.Min(ground, town.Ground.At(x, z));
                 }
                 else
@@ -218,8 +217,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 // (the pagoda, the lanterns and the bell's house stand on the temple's terraces, a tor's upper block on its heart)
                 if (item.First >= 0)
                 {
-                    SolidSpec s = town.Solids[item.First];
-                    foreach (SolidSpec floor in town.Solids.Where((f, k) => f.Kind == "slab" && (k < item.First || k >= item.First + item.Count)))
+                    TownSolid s = town.Solids[item.First];
+                    foreach (TownSolid floor in town.Solids.Where((f, k) => f.Kind == "slab" && (k < item.First || k >= item.First + item.Count)))
                         if (Math.Abs(floor.At[0] - s.At[0]) < floor.Size[0] / 2 && Math.Abs(floor.At[1] - s.At[1]) < floor.Size[1] / 2 && floor.Top.Value < s.Bottom.Value + 2.5) ground = Math.Max(ground, floor.Top.Value);
                     if (item.Kind == "rock" && item.N[0] > ground + 0.5) ground = item.N[0];
                 }
@@ -231,10 +230,10 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         public void TheGroundIsTheSimsFieldsAndTheWebsFarCountryMeetsThem()
         {
             KoreaTown town = KoreaTown.For("pyongyang");
-            SolidSpec[] fields = town.Solids.Where(s => s.Kind == "field").ToArray();
+            TownSolid[] fields = town.Solids.Where(s => s.Kind == "field").ToArray();
             for (int f = 0; f < 3; f++)
             {
-                SolidSpec s = fields[f];
+                TownSolid s = fields[f];
                 int nu = (int)s.Cells[0], nv = (int)s.Cells[1];
                 for (int j = 0; j <= nv; j++)
                     for (int i = 0; i <= nu; i++)
