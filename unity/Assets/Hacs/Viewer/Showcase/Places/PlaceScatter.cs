@@ -75,17 +75,18 @@ namespace Hacs.Viewer.Showcase.Places
         public static double WoodAt(PlaceLandscape.Recipe r, int seed, double x, double z) =>
             0.5 + 0.5 * PlaceRelief.Noise(x / r.WoodScale + 17.3, z / r.WoodScale - 4.1, seed + 31) * 1.2 + 0.15 * PlaceRelief.Noise(x / (r.WoodScale * 0.3), z / (r.WoodScale * 0.3), seed + 37);
 
-        /// <summary>(live5) The far woods as trees: past <see cref="FarFrom"/> m (the planted trees' reach) out to <see cref="FarReach"/> m, a clump of broad crowns a
+        /// <summary>(live5) The far woods as trees: past <paramref name="from"/> m (the planted trees' farthest; else <see cref="FarFrom"/>) out to <see cref="FarReach"/> m, a clump of broad crowns a
         /// <see cref="FarCell"/> m cell where the woods' noise says wood (as the near scatter reads it) and along the hedgerows between the fields (a second noise's
         /// contour), as broad trees <see cref="FarTall"/> times their kind's height: each is a six-triangle impostor (PlaceLandscapeStage), a few pixels across, and
         /// together they draw the far hills' dark woods and treelines in the haze, where the far Terrain stood bare and pale beyond the planted 2.6 km.</summary>
         public static double FarFrom = 2500, FarReach = 7000, FarCell = 70, FarHedges = 0.035, FarTall = 1.8;
-        public static int FarMost = 16000;
+        public static int FarMost = 30000, FarClump = 3;
 
-        public static List<Thing> FarWoods(PlaceLandscape.Plan plan, Func<double, double, double> heightAt)
+        public static List<Thing> FarWoods(PlaceLandscape.Plan plan, Func<double, double, double> heightAt, double from = -1)
         {
             var far = new List<Thing>();
-            if (!plan.Has(PlaceLandscape.Piece.Trees) || FarMost <= 0 || FarReach <= FarFrom) return far;
+            if (from < 0) from = FarFrom;
+            if (!plan.Has(PlaceLandscape.Piece.Trees) || FarMost <= 0 || FarReach <= from) return far;
             PlaceLandscape.Recipe r = plan.Recipe;
             if (r.Woods <= 0.1) return far;
             int seed = plan.Seed;
@@ -96,17 +97,23 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     double x = (gx + Unit(gx, gz, seed, 501)) * FarCell, z = (gz + Unit(gx, gz, seed, 502)) * FarCell;
                     double ring = Math.Sqrt(x * x + z * z);
-                    if (ring < FarFrom || ring > FarReach || plan.Wet(x, z, 4)) continue;
+                    if (ring < from || ring > FarReach || plan.Wet(x, z, 4)) continue;
                     double wood = WoodAt(r, seed, x, z);
                     double hedge = 0.5 + 0.5 * PlaceRelief.Noise(x / 420.0 + 3.7, z / 420.0 - 8.9, seed + 53);
                     bool inWood = wood > edge, onHedge = Math.Abs(hedge - 0.5) < FarHedges;
                     if (!inWood && !onHedge) continue;
-                    if (!inWood && Unit(gx, gz, seed, 503) > 0.7) continue;
-                    if (PlaceLandscape.Slope(heightAt, x, z, 8) > 0.9) continue;
-                    Thing t = Make(Kind.Broad, x, z, Unit(gx, gz, seed, 504), Unit(gx, gz, seed, 505));
-                    if (r.BroadHeights != null) t.Height = r.BroadHeights[0] + (r.BroadHeights[1] - r.BroadHeights[0]) * Unit(gx, gz, seed, 504);
-                    t.Height *= FarTall * (inWood ? 1.0 : 0.8);
-                    far.Add(t);
+                    // (a wood's cell holds a clump of three, a hedgerow's two: the far woods read as dark masses and lines, not a scatter of dots)
+                    int count = inWood ? FarClump : 2;
+                    for (int k = 0; k < count; k++)
+                    {
+                        double tx = x + (k == 0 ? 0 : (Unit(gx, gz, seed, 510 + k) - 0.5) * FarCell * 0.8), tz = z + (k == 0 ? 0 : (Unit(gx, gz, seed, 520 + k) - 0.5) * FarCell * 0.8);
+                        if (k > 0 && plan.Wet(tx, tz, 4)) continue;
+                        if (PlaceLandscape.Slope(heightAt, tx, tz, 8) > 0.9) continue;
+                        Thing t = Make(Kind.Broad, tx, tz, Unit(gx, gz, seed, 504 + k * 7), Unit(gx, gz, seed, 505 + k * 7));
+                        if (r.BroadHeights != null) t.Height = r.BroadHeights[0] + (r.BroadHeights[1] - r.BroadHeights[0]) * Unit(gx, gz, seed, 504 + k * 7);
+                        t.Height *= (1 + (FarTall - 1) * Math.Min(1, Math.Max(0, (ring - from) / 2500))) * (inWood ? 1.0 : 0.8);   // (larger crowns farther: clumps, not single trees, a few pixels each)
+                        far.Add(t);
+                    }
                 }
             if (far.Count > FarMost) Keep(far, FarMost);
             return far;
