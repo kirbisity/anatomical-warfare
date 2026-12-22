@@ -228,6 +228,8 @@ namespace Hacs.Viewer.Showcase.Places
                     Kit.Box(limewash, foot + Vector3.up * plinth, new Vector3(2f * hw, top - plinth, 2f * hd), yaw);
                     // (live3: the splash and damp at the wall's foot, a grimy band over the plinth, and the drip line under the eaves' edge)
                     Kit.Box("grime", foot + Vector3.up * (plinth - 0.02f), new Vector3(2f * hw + 0.02f, 0.38f, 2f * hd + 0.02f), yaw);
+                    // (live7: the soil darkened round the foot, where the eaves drip and the grass is trodden: the house sits in the land)
+                    Kit.Contact(foot, hw + 0.06f, hd + 0.06f, yaw, _ground);
                     if (framed)
                         for (int cx = -1; cx <= 1; cx += 2)
                             for (int cz = -1; cz <= 1; cz += 2)

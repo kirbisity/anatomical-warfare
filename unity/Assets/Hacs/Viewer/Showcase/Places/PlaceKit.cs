@@ -35,8 +35,10 @@ namespace Hacs.Viewer.Showcase.Places
             public Color AgeTint, MossTint;
             /// <summary>(live7) The damp's start (the vertex shade's darkening it comes on past) and its gain (0: the shader's 0.05 and 3.2, a wall's foot).</summary>
             public float DampFrom, DampGain;
+            /// <summary>(live7) The soil's darkening round a building's foot (Hacs/Showcase/TreeShade's contact, multiplied over the ground and the grass): no map.</summary>
+            public bool Contact;
             public Surface(string map, Color tint, float tile, float rough = 1f, float normal = 1f, bool twoSided = false)
-            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; }
+            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; Contact = false; }
         }
 
         /// <summary>The lit paper screens' saved material (Places/Resources), its amber and how many times over it glows (the emission is the colour times it).</summary>
@@ -51,13 +53,14 @@ namespace Hacs.Viewer.Showcase.Places
         {
             // (live3: aged limewash, off-white going ochre-grey, not a clean white; the whitewash a little brighter)
             // (live4: a little greyer, and Shaded: the walls darker toward their foot (Box))
-            // (live7, the owner: "properly aged": an old limewash, ochre-grey and patchy, dirt and green damp rising ragged from the foot, rain streaks under the eaves (Age))
-            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.75f, 0.63f), 3f, 1f, 0.6f) { Shaded = true, Age = 1f, AgeTint = new Color(0.7f, 0.66f, 0.54f, 1f), MossTint = new Color(0.56f, 0.6f, 0.44f, 1f) },
-            ["ochre"] = new Surface("painted_plaster_wall", new Color(0.94f, 0.8f, 0.56f), 3f, 1f, 0.6f) { Shaded = true, Age = 0.8f, AgeTint = new Color(0.7f, 0.66f, 0.54f, 1f), MossTint = new Color(0.56f, 0.6f, 0.44f, 1f) },
-            ["whitewash"] = new Surface("painted_plaster_wall", new Color(0.87f, 0.83f, 0.73f), 3f, 1f, 0.5f) { Shaded = true, Age = 0.85f, AgeTint = new Color(0.7f, 0.66f, 0.54f, 1f), MossTint = new Color(0.56f, 0.6f, 0.44f, 1f) },
+            // (live7, the owner: "properly aged": an old limewash, ochre-grey and patchy, dirt and green damp rising ragged from the foot (DampFrom: its lowest
+            // 0.8 m only; over the whole wall the cottages drew dark from the wide views), rain streaks under the eaves (Age))
+            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.77f, 0.71f, 0.58f), 3f, 1f, 0.6f) { Shaded = true, Age = 1f, AgeTint = new Color(0.8f, 0.75f, 0.63f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f },
+            ["ochre"] = new Surface("painted_plaster_wall", new Color(0.94f, 0.8f, 0.56f), 3f, 1f, 0.6f) { Shaded = true, Age = 0.8f, AgeTint = new Color(0.86f, 0.82f, 0.72f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f },
+            ["whitewash"] = new Surface("painted_plaster_wall", new Color(0.87f, 0.83f, 0.73f), 3f, 1f, 0.5f) { Shaded = true, Age = 0.85f, AgeTint = new Color(0.86f, 0.82f, 0.72f, 1f), MossTint = new Color(0.6f, 0.64f, 0.48f, 1f), DampFrom = 0.19f, DampGain = 6f },
             ["mud"] = new Surface("rough_plaster_broken", new Color(0.78f, 0.62f, 0.46f), 3f, 1f, 0.8f),
             // (weathered timber, grey-brown: over the lifted planks scan about sRGB 120, 101, 83; at 0.42, 0.33, 0.25 fences and cart shafts drew near black from 60 m)
-            ["timber"] = new Surface("weathered_planks", new Color(0.72f, 0.71f, 0.65f), 2f, 1f, 1f) { Age = 0.6f, AgeTint = new Color(0.66f, 0.64f, 0.6f, 1f) },
+            ["timber"] = new Surface("weathered_planks", new Color(0.72f, 0.71f, 0.65f), 2f, 1f, 1f) { Age = 0.6f, AgeTint = new Color(1.2f, 1.18f, 1.14f, 1f) },
             // (fresh-cut stakes: the archers cut them in the woods on the march, split and sharpened, pale wood not yet weathered)
             ["stakewood"] = new Surface("weathered_planks", new Color(0.8f, 0.68f, 0.52f), 2f, 1f, 1f),
             ["planks"] = new Surface("brown_planks_03", new Color(0.85f, 0.8f, 0.72f), 2.5f, 1f, 1f),
@@ -67,7 +70,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (live4: Poly Haven's thatch_roof_angled scan (CC0), its reeds running down the slope, where the grass scan read as a flat grey noise; aged grey-brown
             // straw, shaded in its vertex colour (Thatch: mossy dark eaves, a dark ridge, streaks run down under the eaves))
             // (live7: the straw weathered grey in patches, moss green-dark along the eaves and the bullnose where the vertex shade is low)
-            ["thatch"] = new Surface("thatch_roof_angled", new Color(1.25f, 1.1f, 0.85f), 1.3f, 1f, 1.3f) { Shaded = true, Age = 0.6f, AgeTint = new Color(0.8f, 0.78f, 0.72f, 1f), MossTint = new Color(0.62f, 0.7f, 0.45f, 1f), DampFrom = 0.3f, DampGain = 2.2f },
+            ["thatch"] = new Surface("thatch_roof_angled", new Color(1.25f, 1.1f, 0.85f), 1.3f, 1f, 1.3f) { Shaded = true, Age = 0.6f, AgeTint = new Color(0.88f, 0.85f, 0.78f, 1f), MossTint = new Color(0.78f, 0.84f, 0.62f, 1f), DampFrom = 0.32f, DampGain = 1.6f },
             ["tiles"] = new Surface("Rock030", new Color(0.58f, 0.58f, 0.6f), 2f, 0.9f, 1.2f),
             ["redtiles"] = new Surface("Rock030", new Color(0.95f, 0.5f, 0.36f), 2f, 0.9f, 1.2f),
             ["stone"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.8f, 0.76f), 4f, 1f, 1f) { Age = 0.5f, AgeTint = new Color(0.66f, 0.66f, 0.6f, 1f) },
@@ -96,8 +99,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["jn-plaster"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.82f, 0.78f), 3f, 1f, 0.9f),
             ["jn-plaster-old"] = new Surface("painted_plaster_wall", new Color(0.66f, 0.68f, 0.64f), 2.2f, 1f, 1.1f),
             // (live3: weathered oak, silvered grey-brown: at 0.42, 0.35, 0.3 the cottages' framing read black)
-            // (live7: darker with age, grime in patches (Age))
-            ["darkwood"] = new Surface("weathered_planks", new Color(0.6f, 0.54f, 0.48f), 1.6f, 0.95f, 0.9f) { Age = 0.6f, AgeTint = new Color(0.7f, 0.68f, 0.62f, 1f) },
+            // (live7: old oak weathered silver-grey in patches (Age, a tint over 1), as exposed oak goes; darkened grime on it drew the framed cottages black from afar)
+            ["darkwood"] = new Surface("weathered_planks", new Color(0.6f, 0.54f, 0.48f), 1.6f, 0.95f, 0.9f) { Age = 0.6f, AgeTint = new Color(1.25f, 1.22f, 1.18f, 1f) },
             // (the tiles a mid grey: at 0.44 the roofs read near black and navy under the sky's fill, where the photographs' are a weathered dark grey)
             ["jn-tiles"] = new Surface("Rock030", new Color(0.54f, 0.54f, 0.54f), 1.6f, 0.85f, 1.3f),
             ["jn-stone"] = new Surface("large_sandstone_blocks_01", new Color(0.5f, 0.53f, 0.57f), 2.5f, 0.9f, 1f),
@@ -151,6 +154,7 @@ namespace Hacs.Viewer.Showcase.Places
             ["river-ice"] = new Surface(null, new Color(0.62f, 0.68f, 0.72f), 8f, 0.75f, 0f) { Water = true },
             // (12-21: the landscape's paddies as the web draws Canton's: young rice standing in its plots, green between earthen bunds, not open water mirroring the sky)
             // (12-21: the landscape's rivers and ponds: a dark peaty green, a breeze's roughness so a high view does not see a blue mirror of the sky)
+            ["contact"] = new Surface(null, new Color(0.5f, 0.46f, 0.36f), 1f) { Contact = true },
             ["stream"] = new Surface(null, new Color(0.04f, 0.055f, 0.045f), 8f, 0.55f, 0f) { Water = true },
             ["rice"] = new Surface("Grass004", new Color(0.3f, 0.4f, 0.16f), 2.5f, 1f, 1.2f),
             // (12-21, next16: the paddies' red-earth bunds and the young rice in its rows, the web's colours (props/pearlriver.js: bund 0x7a4a30, rice 0x5a8a2e))
@@ -295,6 +299,42 @@ namespace Hacs.Viewer.Showcase.Places
             r.Triangle(a, t0, b, Turn(new Vector3(0, hx, -(y1 - y0)).normalized, yaw), new Vector2(0, 0), new Vector2(hx, s), new Vector2(2 * hx, 0), White);
             r.Triangle(c, t1, d, Turn(new Vector3(0, hx, y1 - y0).normalized, yaw), new Vector2(0, 0), new Vector2(hx, s), new Vector2(2 * hx, 0), White);
         }
+
+        /// <summary>(live7) The darkened soil round a building's foot, its walls <paramref name="halfW"/> by <paramref name="halfD"/> about <paramref name="middle"/> (turned
+        /// <paramref name="yaw"/>): a band <see cref="ContactWide"/> m out from the walls, <see cref="ContactStrength"/> at the wall fading to none, laid on
+        /// <paramref name="ground"/> (x, z: the height) <see cref="ContactLift"/> m up, over the short grass, so the house sits in the land, not on it.</summary>
+        public void Contact(Vector3 middle, float halfW, float halfD, float yaw, Func<float, float, float> ground)
+        {
+            if (ContactStrength <= 0f || ground == null || Shader.Find("Hacs/Showcase/TreeShade") == null) return;
+            StoneBuilder b = B("contact");
+            float w = ContactWide;
+            byte inner = (byte)Mathf.RoundToInt(Mathf.Clamp01(ContactStrength) * 255f);
+            var cIn = new Color32(0, 255, 255, inner);
+            var cOut = new Color32(0, 255, 255, 0);
+            Vector3 G(Vector3 local)
+            {
+                Vector3 p = middle + Turn(local, yaw);
+                p.y = ground(p.x, p.z) + ContactLift;
+                return p;
+            }
+            // each side a run of quads about a metre long, from the wall out; the corners are filled by running each side out past its ends
+            void Side(Vector3 from, Vector3 to, Vector3 outward)
+            {
+                float length = (to - from).magnitude;
+                int n = Mathf.Max(1, Mathf.CeilToInt(length));
+                for (int k = 0; k < n; k++)
+                {
+                    Vector3 a = Vector3.Lerp(from, to, k / (float)n), c = Vector3.Lerp(from, to, (k + 1) / (float)n);
+                    b.Quad(G(a), G(c), G(c + outward * w), G(a + outward * w), Vector3.up, Vector2.zero, Vector2.right, Vector2.one, Vector2.up, cIn, cIn, cOut, cOut);
+                }
+            }
+            Side(new Vector3(-halfW - w, 0, halfD), new Vector3(halfW + w, 0, halfD), Vector3.forward);
+            Side(new Vector3(halfW + w, 0, -halfD), new Vector3(-halfW - w, 0, -halfD), Vector3.back);
+            Side(new Vector3(halfW, 0, halfD), new Vector3(halfW, 0, -halfD), Vector3.right);
+            Side(new Vector3(-halfW, 0, -halfD), new Vector3(-halfW, 0, halfD), Vector3.left);
+        }
+        /// <summary>(live7) The contact round a building: how far out (m), how dark at the wall (0..1 of the soil's colour), how far over the ground.</summary>
+        public static float ContactWide = 1.6f, ContactStrength = 0.6f, ContactLift = 0.3f;
 
         /// <summary>A pole (a post, a log, a mast, a beam) from <paramref name="from"/> to <paramref name="to"/>.</summary>
         public void Pole(string surface, Vector3 from, Vector3 to, float r0, float r1, int sides = 6) => RingShapes.Pole(B(surface), from, to, r0, r1, 1f, sides);
@@ -507,8 +547,9 @@ namespace Hacs.Viewer.Showcase.Places
                     var renderer = o.AddComponent<MeshRenderer>();
                     renderer.sharedMaterial = MaterialOf(part.Key, shader);
                     bool water = Surfaces.TryGetValue(part.Key, out Surface s) && s.Water;
-                    renderer.shadowCastingMode = water || !piece.Cast ? ShadowCastingMode.Off : s.TwoSided ? ShadowCastingMode.TwoSided : ShadowCastingMode.On;
-                    renderer.receiveShadows = true;
+                    bool contact = s.Contact;
+                    renderer.shadowCastingMode = water || contact || !piece.Cast ? ShadowCastingMode.Off : s.TwoSided ? ShadowCastingMode.TwoSided : ShadowCastingMode.On;
+                    renderer.receiveShadows = !contact;
                     renderer.lightProbeUsage = LightProbeUsage.Off;
                     // (live3: every surface takes the sky's reflection, the glass's faint sky and the walls' share of the scene's colour; the matte ones by their roughness)
                     renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbesAndSkybox;
@@ -552,6 +593,11 @@ namespace Hacs.Viewer.Showcase.Places
                 m.SetColor("_BaseColor", s.Tint);
                 m.EnableKeyword("_EMISSION");
                 m.SetColor("_EmissionColor", s.Tint * s.Glow);
+            }
+            else if (s.Contact)
+            {
+                m = new Material(Shader.Find("Hacs/Showcase/TreeShade")) { hideFlags = HideFlags.DontSave, name = "Place " + surface };
+                m.SetColor("_Soil", s.Tint);
             }
             else if (s.Water || shader == null)
             {
