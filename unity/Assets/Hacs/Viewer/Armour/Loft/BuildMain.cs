@@ -751,7 +751,9 @@ namespace Hacs.Viewer
                 int robeFrom = mesh.Count;
                 // (Unity: `skirtLegs`, a close robe weighed to the shins too, so below the knee it follows each leg rather than riding the thigh's line out)
                 int[] robeBones = Js2.Truthy(topShape.Get("skirtLegs")) ? new[] { Rig.Pelvis, Rig.LThigh, Rig.RThigh, Rig.LShin, Rig.RShin } : hanging3;
-                Loft(mesh, topSkirt, sides, color: "top", inflate: Js2.Num(topShape.Get("skirtLoose"), 1.2), capStart: false, capEnd: false, bones: (ring, front) => robeBones);
+                // (on skirt bones a crowd man's long robe keeps all its sides: with half of them none of its points behind go with a leg stretched back, which stands out of it whole)
+                mesh.Tube |= Js2.Num(topShape.Get("skirt"), 0) >= 1;
+                Loft(mesh, topSkirt, LoftSkirts.On && Js2.Num(topShape.Get("skirt"), 0) >= 1 ? (int)LOFT.Get("sides").Number : sides, color: "top", inflate: Js2.Num(topShape.Get("skirtLoose"), 1.2), capStart: false, capEnd: false, bones: (ring, front) => robeBones);
                 // (Unity: `skirtWeighAt`, a long robe weighed no lower than this far down the thigh (thigh lengths): below it every point takes the
                 // bones of the ring there at its angle, so it hangs from the hips and is carried part way with the thighs, not swung out along them)
                 DressValue weighTo = topShape.Get("skirtWeighAt");

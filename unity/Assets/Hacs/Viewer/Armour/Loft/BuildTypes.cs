@@ -160,6 +160,8 @@ namespace Hacs.Viewer
         /// <summary>Stiff bodies made so far (`mesh.bodies`), and the kind of each (`mesh.kinds`, body number to kind; bodies are numbered from 1).</summary>
         public int Bodies;
         public readonly Dictionary<int, string> Kinds = new Dictionary<int, string>();
+        /// <summary>A robe to the knee or lower was lofted as one closed tube round both legs.</summary>
+        public bool Tube;
         /// <summary>The piece being built as one body (`mesh.body`; 0: none).</summary>
         public int Body;
         public bool Stiffens = true;

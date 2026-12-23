@@ -13,6 +13,8 @@ namespace Hacs.Viewer.Tests
     public class CrowdLodTests
     {
         private static string Viewer => Path.Combine(Application.dataPath, "Hacs", "Viewer");
+        // (what the men are drawn in: with a graphics device a draw without a material throws)
+        private static Material SkinMaterial() => new Material(Shader.Find("Hacs/Skinned")) { enableInstancing = true };
         private static RecordedJsFrames Load(string key) => RecordedJsFrames.FromFile(Path.Combine(Viewer, "Replays", key + ".bytes"));
 
         // ---- crowdlod.js
@@ -142,7 +144,8 @@ namespace Hacs.Viewer.Tests
         public void TheRendererPosesAndChoosesAsTheJs()
         {
             RecordedJsFrames battle = Load("sarhu60");
-            var bodies = new BodyRenderer(null);
+            Material skin = SkinMaterial();
+            var bodies = new BodyRenderer(skin);
             var cameraObject = new GameObject("test camera");
             try
             {
@@ -185,6 +188,7 @@ namespace Hacs.Viewer.Tests
             {
                 bodies.Dispose();
                 UnityEngine.Object.DestroyImmediate(cameraObject);
+                UnityEngine.Object.DestroyImmediate(skin);
             }
         }
 
@@ -201,7 +205,8 @@ namespace Hacs.Viewer.Tests
             // the duel, drawn at frame 150 after a seek: the renderer's rows for the first man against his bones worked here as the seek
             // works them (the 30 frames before, then 150) and skinned as three.js does, in the JS's axes
             RecordedJsFrames duel = Load("duel");
-            var bodies = new BodyRenderer(null);
+            Material skin = SkinMaterial();
+            var bodies = new BodyRenderer(skin);
             var cameraObject = new GameObject("test camera");
             try
             {
@@ -254,6 +259,7 @@ namespace Hacs.Viewer.Tests
             {
                 bodies.Dispose();
                 UnityEngine.Object.DestroyImmediate(cameraObject);
+                UnityEngine.Object.DestroyImmediate(skin);
             }
         }
     }

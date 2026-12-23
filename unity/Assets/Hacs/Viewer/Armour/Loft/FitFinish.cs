@@ -140,6 +140,7 @@ namespace Hacs.Viewer
             if (inputs.HideCovered && covered != null)
             {
                 byte[] inside = Inside(mesh, covered, spec);
+                if (mesh.Tube && LoftSkirts.On) LoftSkirts.Within(positions, normals, boneMask, colors, mesh.WornPart, inputs.Frames, inside);
                 var kept = new List<int>(indices.Length);
                 for (int corner = 0; corner < indices.Length; corner += 3)
                 {

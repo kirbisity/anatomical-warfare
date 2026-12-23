@@ -84,6 +84,25 @@ namespace Hacs.Viewer
 
         /// <summary>How far a kit may be drawn in or let out across a bone.</summary>
         public const double GirthLeast = 0.85, GirthMost = 1.20;
+        /// <summary>The room an armoured upper arm takes toward his side (m, the kit's body's), and the slope his arms rest at (its sine): how wide a coat may be before they hang into it.</summary>
+        public const double ArmRoom = 0.06, ArmRest = 0.139;
+        /// <summary>How much of his own girth a coat keeps at his sides however his arms hang: a heavy man's coat is not drawn far inside him, nor its skirt onto his hips, which a kit leaves drawn.</summary>
+        public const double SideLeast = 0.84, HipLeast = 0.90;
+
+        /// <summary>
+        /// How wide the kit is at a trunk bone, side to side: by his own girth, but no wider than his resting arms leave it, as the kit's body's arms do there. A slim man's
+        /// shoulders are narrower by more than his trunk, a heavy man's arms thicker on shoulders no wider. The chest, where the shoulder pieces hang, is no narrower than his shoulders.
+        /// </summary>
+        private static double Side(int bone, double girth, BoneFrame[] bind, BoneFrame[] own, double arm)
+        {
+            double At(BoneFrame[] f) => Math.Abs(f[Rig.LUpperArm].Origin.Z - f[Rig.RUpperArm].Origin.Z) / 2;
+            double Room(BoneFrame[] f, double thick) => At(f) + D3.Length(D3.Sub(f[Rig.LUpperArm].End, f[Rig.LUpperArm].Origin)) * ArmRest - ArmRoom * thick;
+            double was = Room(bind, 1), wide = At(bind);
+            if (was < 1e-3 || wide < 1e-3) return girth;
+            double side = Math.Min(girth, Room(own, arm) / was);
+            if (bone == Rig.Chest) side = Math.Min(girth, Math.Max(side, At(own) / wide));
+            return Math.Max((bone == Rig.Pelvis ? HipLeast : SideLeast) * girth, side);
+        }
 
         /// <summary>
         /// <paramref name="bind"/>: the kit's body's bind frames; <paramref name="own"/>: the wearer's; <paramref name="girth"/>: his width over the
@@ -99,11 +118,12 @@ namespace Hacs.Viewer
             {
                 double g = girth == null ? 1 : Math.Max(GirthLeast, Math.Min(GirthMost, girth[bone]));
                 wearer.Girth[bone] = bone == Rig.Head ? head : g;
-                // (scale(g, along, g) × inverse: the rows of x and z)
+                double side = bone == Rig.Pelvis || bone == Rig.Spine || bone == Rig.Chest ? Side(bone, g, bind, own, girth == null ? 1 : Math.Max(GirthLeast, Math.Min(GirthMost, girth[Rig.LUpperArm]))) : g;
+                // (scale(g, along, side) × inverse: the rows of x and z)
                 for (int column = 0; bone != Rig.Head && column < 4; column++)
                 {
                     inverses[bone * Skinning.Floats + column * 4] *= g;
-                    inverses[bone * Skinning.Floats + column * 4 + 2] *= g;
+                    inverses[bone * Skinning.Floats + column * 4 + 2] *= side;
                 }
                 wearer.Inverses[bone] = Affine.Of(inverses, bone * Skinning.Floats);
             }

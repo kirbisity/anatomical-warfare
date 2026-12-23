@@ -202,6 +202,7 @@ namespace Hacs.Viewer
             }
             mesh.Stiff = built.Stiff.ToArray();
             foreach (KeyValuePair<int, string> kind in built.Kinds) mesh.Kinds[kind.Key] = kind.Value;
+            mesh.Tube = built.Tube;
             mesh.RingT = Flat(built.RingT, n);
             mesh.RingA = Flat(built.RingA, n);
             mesh.Uvs = new double[n * 2];

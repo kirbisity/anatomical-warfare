@@ -147,7 +147,8 @@ namespace Hacs.Viewer.Tests
             var missing = new SortedSet<string>();
             foreach (HelmetPiece p in Looks.File.Pieces)
             {
-                if (p.Sheet.Length == 0) continue;
+                // (the head wrap's weave is made in code: HeadWrapTests)
+                if (p.Sheet.Length == 0 || p.Sheet == HeadWrap.Sheet) continue;
                 for (int kind = HelmetSheetFile.Albedo; kind <= HelmetSheetFile.Orm; kind++)
                 {
                     HelmetSheetFile.Image image = own.Find(p.Sheet, kind) ?? replays.Find(p.Sheet, kind);

@@ -13,6 +13,8 @@ namespace Hacs.Viewer
         public readonly KitBones Bones;
         /// <summary>The bits (a part's place among the first 24) of what goes with a helmet knocked off.</summary>
         public readonly int HelmetBits;
+        /// <summary>The bits of its two hands.</summary>
+        public readonly int HandBits;
         private Mesh _mesh;
         private Material _material;
 
@@ -21,6 +23,7 @@ namespace Hacs.Viewer
             File = file;
             Bones = new KitBones(bind, file.Bones, file.Kit + "." + file.Level);
             for (int part = 0; part < file.Parts.Length && part < KitMeshes.MaskedParts; part++) if (file.Parts[part].StartsWith("helmet.", StringComparison.Ordinal)) HelmetBits |= 1 << part;
+                else if (file.Parts[part] == "lHand" || file.Parts[part] == "rHand") HandBits |= 1 << part;
         }
 
         public Mesh Mesh => _mesh != null ? _mesh : _mesh = KitMeshes.Of(File);
@@ -63,7 +66,20 @@ namespace Hacs.Viewer
         public static readonly Dictionary<string, string> Wearers = new Dictionary<string, string>
         {
             { "mingElite/0", "MingOfficer" },
+            { "knight/0", "KnightGothic" },
         };
+
+        /// <summary>Whose colours a kit's four tints are (KitZones), by the roles of the wearer's own look: its cloth, the lighter cloth and sleeves, the sash and tufts, the lacquer; "corner" his side's. The first of them that he has.</summary>
+        private static readonly Dictionary<string, string[]> Roles = new Dictionary<string, string[]>
+        {
+            { "KnightGothic", new[] { "top", "top", "corner", "armor" } },
+        };
+        /// <summary>The kits whose hands are whole gauntlets, closed: a man whose own jointed ones the game draws has those, over the kit's vambraces.</summary>
+        private static readonly HashSet<string> Gauntlets = new HashSet<string> { "KnightGothic" };
+        public static bool HasGauntlets(string kit) => Gauntlets.Contains(kit);
+
+        private static readonly string[] CoatRoles = { "cloth", "cloth2", "strap", "armor" };
+        public static string[] RolesOf(string kit) => Roles.TryGetValue(kit, out string[] his) ? his : CoatRoles;
 
         private static readonly string[] LevelNames = { "near", "crowd", "far" };
         private static readonly Dictionary<string, KitSet> Sets = new Dictionary<string, KitSet>();
