@@ -144,7 +144,7 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (int s in new[] { 1, -1 })
             {
                 var along = new List<(double At, int Line)>();
-                int sides = (int)Math.Ceiling(w.Length / 0.12);
+                int sides = (int)Math.Ceiling(w.Length / 0.2);
                 for (int k = 0; k <= sides; k++) along.Add((half * (1 - 2.0 * k / sides), -1));
                 for (int l = 0; l < lines.Count; l++) if (lines[l].Side == s) foreach (int by in new[] { -1, 0, 1 }) along.Add((lines[l].At + 0.014 * by, by == 0 ? l : -1));
                 along.Sort((p, q) => q.At.CompareTo(p.At));
@@ -217,7 +217,7 @@ namespace Hacs.Viewer.Showcase.Places
             Flat(0.55, true);
             Flat(0, true);
             // gravel in its faces, and ends of straw
-            for (int k = 0; k < (int)(w.Length * 90); k++)
+            for (int k = 0; k < (int)(w.Length * 32); k++)
             {
                 double s = k % 2 == 0 ? 1 : -1, at = half * (2 * TownMesh.Hash(k, seed, 81) - 1), y = 0.05 + (Top(at) - 0.09) * TownMesh.Hash(k, seed, 82);
                 P3 on = f.P(at, y, s * (Reach(0, y, 0) + 0.0005)), way = f.Way(0, 0.06, s).Unit, side = f.Way(1, 0, 0);
