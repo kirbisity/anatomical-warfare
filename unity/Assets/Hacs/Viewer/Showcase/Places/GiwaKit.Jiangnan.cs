@@ -233,14 +233,36 @@ namespace Hacs.Viewer.Showcase.Places
                     // (the shop's board over its lean-to: dark lacquer, a gilt ground for its name)
                     double half = Math.Min(0.9, w * 0.2);
                     m.Box("lacquer", f, -half, half, h0 + 0.42, h0 + 0.9, d / 2 + 0.05, d / 2 + 0.11, 0.9, true);
-                    m.Quad("gilt", f.P(-half + 0.08, h0 + 0.5, d / 2 + 0.115), f.P(half - 0.08, h0 + 0.5, d / 2 + 0.115), f.P(half - 0.08, h0 + 0.82, d / 2 + 0.115), f.P(-half + 0.08, h0 + 0.82, d / 2 + 0.115), f.Way(0, 0, 1));
+                    m.Box("lacquer", f, -half - 0.05, half + 0.05, h0 + 0.38, h0 + 0.94, d / 2 + 0.03, d / 2 + 0.07, 0.8, true);
+                    // (pass 3: its name in three or four gilt characters, each a few brush strokes: no letter of any script, the weight of one)
+                    int marks = half > 0.7 ? 4 : 3;
+                    for (int c = 0; c < marks; c++)
+                    {
+                        double cx = (c - (marks - 1) / 2.0) * (2 * half - 0.3) / marks, cy = h0 + 0.66, face = d / 2 + 0.113;
+                        for (int q = 0; q < 5; q++)
+                        {
+                            double a = TownMesh.Hash(seed + c, q, 35), b = TownMesh.Hash(seed + c, q, 36);
+                            bool flat = q % 2 == 0;
+                            double x0 = cx + (a - 0.5) * 0.16, y0 = cy + (b - 0.5) * 0.24, l = 0.07 + 0.09 * TownMesh.Hash(seed + c, q, 37), t = 0.014;
+                            m.Quad("gilt", f.P(x0 - (flat ? l : t), y0 - (flat ? t : l), face), f.P(x0 + (flat ? l : t), y0 - (flat ? t : l), face), f.P(x0 + (flat ? l : t), y0 + (flat ? t : l), face), f.P(x0 - (flat ? l : t), y0 + (flat ? t : l), face), f.Way(0, 0, 1));
+                        }
+                    }
+                }
+                if (TownMesh.Hash(seed, 8, 24) < 0.6 && w > 3.4)
+                {
+                    // (pass 3: a door standing half open on the dark of the room, its leaf turned out)
+                    double x = -at * 0.6;
+                    m.Box(st.Timber, f, x - 0.5, x + 0.5, 0.26, 2.1, d / 2 + 0.03, d / 2 + 0.075, 0.8, true);
+                    m.Quad("dark", f.P(x - 0.42, 0.3, d / 2 + 0.08), f.P(x + 0.42, 0.3, d / 2 + 0.08), f.P(x + 0.42, 2.02, d / 2 + 0.08), f.P(x - 0.42, 2.02, d / 2 + 0.08), f.Way(0, 0, 1));
+                    TownFrame door = f.Child(x - 0.42, 0, d / 2 + 0.085, -62);
+                    m.Box(st.Plank, door, 0, 0.42, 0.3, 2.02, 0, 0.035, 0.8, true);
                 }
                 if (shop && TownMesh.Hash(seed, 3, 24) < 0.55)
                 {
                     double x = w * (TownMesh.Hash(seed, 4, 24) - 0.5) * 0.6, z = d / 2 + 0.9;
                     string cloth = TownMesh.Hash(seed, 5, 24) < 0.5 ? "indigocloth" : "palecloth";
                     m.Pole(st.Timber, f.P(x - 0.5, h0 - 0.6, z), f.P(x + 0.5, h0 - 0.6, z), 0.02, 0.02, 4);
-                    for (int j = 0; j < 3; j++) m.Quad(cloth, f.P(x - 0.48 + 0.33 * j, h0 - 1.55, z), f.P(x - 0.48 + 0.33 * j + 0.3, h0 - 1.55, z), f.P(x - 0.48 + 0.33 * j + 0.3, h0 - 0.62, z), f.P(x - 0.48 + 0.33 * j, h0 - 0.62, z), f.Way(0, 0, 1));
+                    for (int j = 0; j < 3; j++) Folded(m, f.Child(x - 0.48 + 0.33 * j, h0 - 0.62, z), cloth, 0.3, 0.8 + 0.2 * TownMesh.Hash(seed, j, 32), seed + j);
                 }
             }
             // (the gables' faces a finger proud of the house's own end walls)
@@ -389,17 +411,17 @@ namespace Hacs.Viewer.Showcase.Places
             double R(double a, double b) => a + random.NextDouble() * (b - a);
             double way = R(0, 2 * Math.PI);
             P3 fork = foot + new P3(Math.Cos(way) * high * 0.1, high * 0.42, Math.Sin(way) * high * 0.1);
-            m.Pole("bark", foot - P3.Up * 0.3, fork, high * 0.045, high * 0.032, detail >= 2 ? 8 : 5);
-            int limbs = detail >= 2 ? 9 : detail == 1 ? 7 : 5, strands = detail >= 2 ? 14 : detail == 1 ? 9 : 5;
+            m.Pole("willowbark", foot - P3.Up * 0.3, fork, high * 0.045, high * 0.032, detail >= 2 ? 8 : 5);
+            int limbs = detail >= 2 ? 9 : detail == 1 ? 7 : 5, strands = detail >= 2 ? 20 : detail == 1 ? 13 : 5;
             // (final, pass 2: the strands thin and uneven, a limb with many beside one with few: they hung as one green curtain)
-            double wide = detail >= 2 ? 0.05 : detail == 1 ? 0.1 : 0.5;
+            double wide = detail >= 2 ? 0.05 : detail == 1 ? 0.07 : 0.5;
             TownMesh.Part leaf = m.Of("willowleaf");
             for (int k = 0; k < limbs; k++)
             {
                 double a = way + 2 * Math.PI * k / limbs + R(-0.3, 0.3), reach = high * R(0.2, 0.36);
                 P3 crest = fork + new P3(Math.Cos(a) * reach * 0.6, high * R(0.4, 0.56), Math.Sin(a) * reach * 0.6), end = fork + new P3(Math.Cos(a) * reach, high * R(0.3, 0.42), Math.Sin(a) * reach);
-                m.Pole("bark", fork, crest, high * 0.018, high * 0.009, detail > 0 ? 5 : 3);
-                m.Pole("bark", crest, end, high * 0.009, high * 0.004, 3);
+                m.Pole("willowbark", fork, crest, high * 0.018, high * 0.009, detail > 0 ? 5 : 3);
+                m.Pole("willowbark", crest, end, high * 0.009, high * 0.004, 3);
                 int own = detail == 0 ? strands : (int)Math.Round(strands * R(0.45, 1.25));
                 for (int j = 0; j < own; j++)
                 {
@@ -407,6 +429,26 @@ namespace Hacs.Viewer.Showcase.Places
                     double hang = Math.Min(from.Y - foot.Y - 0.5, high * R(0.16, 0.66)), turn = R(0, 2 * Math.PI), sway = R(0.05, 0.3);
                     var side = new P3(Math.Cos(turn), 0, Math.Sin(turn));
                     P3 out_ = new P3(from.X - fork.X, 0.6, from.Z - fork.Z).Unit;
+                    if (detail >= 2)
+                    {
+                        // (final, pass 3: close to, a hanging twig thin as a cord with small narrow leaves down it, turned every way: the strands drew as green straps)
+                        int leaves = Math.Max(4, (int)(hang / 0.3));
+                        P3 last = from;
+                        for (int q = 1; q <= leaves; q++)
+                        {
+                            double t = q / (double)leaves;
+                            P3 p = from + P3.Up * (-hang * t) + new P3(out_.X, 0, out_.Z) * (sway * Math.Sin(t * 2.2));
+                            if (q % 3 == 0 || q == leaves) { m.Pole("willowleaf", last, p, 0.006, 0.005, 3); last = p; }
+                            double spin = turn + q * 2.4, length = R(0.12, 0.2);
+                            var fall = new P3(Math.Cos(spin) * 0.75, -0.65, Math.Sin(spin) * 0.75);
+                            P3 across = new P3(-Math.Sin(spin), 0, Math.Cos(spin)) * 0.022, tip = p + fall * length, facing = P3.Cross(across, fall).Unit;
+                            int i = leaf.Add(p - across, facing, 0, 0, 0.8);
+                            leaf.Add(p + across, facing, 0.05, 0, 0.8);
+                            leaf.Add(tip, facing, 0.025, length, 1);
+                            leaf.Face(i, i + 1, i + 2, facing);
+                        }
+                        continue;
+                    }
                     int before = -1, bits = detail >= 2 ? 3 : 2;
                     for (int q = 0; q <= bits; q++)
                     {
@@ -421,6 +463,31 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
+        /// <summary>(final, pass 3) A hung cloth from local (0, 0, 0) down <paramref name="drop"/> and <paramref name="wide"/> along +x, in soft folds: narrow strips in and out of its plane, shaded in the hollows.</summary>
+        private static void Folded(TownMesh m, TownFrame f, string cloth, double wide, double drop, int seed)
+        {
+            int folds = Math.Max(3, (int)Math.Round(wide / 0.09));
+            double z0 = 0, low0 = drop;
+            for (int k = 1; k <= folds; k++)
+            {
+                double x0 = wide * (k - 1) / folds, x1 = wide * k / folds, z1 = k == folds ? 0 : (k % 2 == 0 ? -1 : 1) * (0.012 + 0.02 * TownMesh.Hash(seed, k, 33)), low1 = drop * (0.94 + 0.06 * TownMesh.Hash(seed, k, 34));
+                double shade = z1 < z0 ? 0.72 : 1;
+                m.Quad(cloth, f.P(x0, -low0, z0 * 2.2), f.P(x1, -low1, z1 * 2.2), f.P(x1, 0, z1), f.P(x0, 0, z0), f.Way(z0 - z1, 0, x1 - x0), shade, shade);
+                z0 = z1; low0 = low1;
+            }
+        }
+
+        /// <summary>(final, pass 3) A round red lantern hung at local (0, 0, 0): a paper globe between two dark caps, a tassel under it.</summary>
+        public static void RoundLantern(TownMesh m, TownFrame f, double size, TownStyle st, bool lit, int detail)
+        {
+            double r = size * 0.5, mid = -size * 0.35 - r * 0.85;
+            m.Pole(st.Timber, f.P(0, mid + r * 0.8, 0), f.P(0, 0, 0), 0.01, 0.01, 3);
+            m.Lump(lit ? st.Lamp : st.Paper, f.P(0, mid, 0), new P3(r, r * 0.85, r), f.Yaw, 0, 0, 3, 0.9, detail >= 2 ? 12 : 8, detail >= 2 ? 7 : 5, null, 0, 0.6, true);
+            m.Pole("lacquer", f.P(0, mid + r * 0.78, 0), f.P(0, mid + r * 0.9, 0), r * 0.42, r * 0.38, 8, true);
+            m.Pole("lacquer", f.P(0, mid - r * 0.9, 0), f.P(0, mid - r * 0.78, 0), r * 0.38, r * 0.42, 8, true);
+            m.Pole("gilt", f.P(0, mid - r * 0.9 - size * 0.45, 0), f.P(0, mid - r * 0.9, 0), 0.02, 0.012, 4);
+        }
+
         /// <summary>(final, pass 2) A pole of washing out from a wall along local +z, <paramref name="wide"/> along x: a bamboo pole on two arms, a few cloths over it.</summary>
         private static void Washing(TownMesh m, TownFrame f, double wide, int seed)
         {
@@ -431,7 +498,7 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 double w = 0.3 + 0.35 * TownMesh.Hash(seed, k, 25), drop = 0.45 + 0.5 * TownMesh.Hash(seed, k, 26);
                 string cloth = TownMesh.Hash(seed, k, 27) < 0.4 ? "indigocloth" : TownMesh.Hash(seed, k, 27) < 0.8 ? "palecloth" : "redpaper";
-                m.Quad(cloth, f.P(x, 0.1 - drop, 0.76), f.P(x + w, 0.1 - drop, 0.76), f.P(x + w, 0.11, 0.76), f.P(x, 0.11, 0.76), f.Way(0, 0, 1));
+                Folded(m, f.Child(x, 0.11, 0.76), cloth, w, drop, seed + k);
                 x += w + 0.08 + 0.25 * TownMesh.Hash(seed, k, 28);
             }
         }
