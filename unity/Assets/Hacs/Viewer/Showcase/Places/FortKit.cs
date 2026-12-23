@@ -269,12 +269,13 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>A tuft of dry plants, three blades fanned from a root at (x, y, z), leaning out along (ox, oz) (a wall's way out; 0: upright).</summary>
         public static void Tuft(TownMesh m, double x, double y, double z, double ox, double oz, double size, string surface, int seed)
         {
-            for (int k = 0; k < 3; k++)
+            // (pass 2: three broad blades were flat wedges a metre across. Six dry stems, each a thin spike)
+            for (int k = 0; k < 6; k++)
             {
-                double a = 2 * Math.PI * (k / 3.0 + 0.25 * TownMesh.Hash(seed, k, 155)), ca = Math.Cos(a), sa = Math.Sin(a);
-                double w = size * (0.5 + 0.4 * TownMesh.Hash(seed, k, 156)), h = size * (0.55 + 0.6 * TownMesh.Hash(seed, k, 157)), lx = (ox * 0.35 + ca * 0.3) * h, lz = (oz * 0.35 + sa * 0.3) * h;
-                m.Quad(surface, new P3(x - ca * w * 0.12, y, z - sa * w * 0.12), new P3(x + ca * w * 0.12, y, z + sa * w * 0.12), new P3(x + lx + ca * w / 2, y + h, z + lz + sa * w / 2),
-                    new P3(x + lx - ca * w / 2, y + h, z + lz - sa * w / 2), new P3(-sa, 0.2, ca), 0.5, 1);
+                double a = 2 * Math.PI * (k / 6.0 + 0.3 * TownMesh.Hash(seed, k, 155)), ca = Math.Cos(a), sa = Math.Sin(a);
+                double w = 0.02 + size * 0.035 * (0.6 + 0.8 * TownMesh.Hash(seed, k, 156)), h = size * (0.3 + 0.45 * TownMesh.Hash(seed, k, 157)), lean = 0.25 + 0.5 * TownMesh.Hash(seed, k, 158);
+                double lx = (ox * 0.35 + ca * lean) * h, lz = (oz * 0.35 + sa * lean) * h;
+                m.Tri(surface, new P3(x + sa * w, y, z - ca * w), new P3(x - sa * w, y, z + ca * w), new P3(x + lx, y + h, z + lz), new P3(ca, 0.5, sa), 0.9);
             }
         }
 
