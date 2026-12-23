@@ -87,6 +87,7 @@ namespace Hacs.Player
             string release = System.IO.Path.Combine(Application.dataPath, "..", "Live", "tune", "release");
             while (!LiveHold.Release)
             {
+                LiveHold.Stepped();
                 try { LiveHold.Tick?.Invoke(); }
                 catch (Exception e) { Line("the tuner threw: " + e); }
                 if (Time.frameCount % 30 == 0 && System.IO.File.Exists(release)) { System.IO.File.Delete(release); LiveHold.Release = true; }

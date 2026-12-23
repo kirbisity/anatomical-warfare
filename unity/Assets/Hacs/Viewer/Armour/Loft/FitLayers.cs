@@ -311,7 +311,7 @@ namespace Hacs.Viewer
             {
                 foreach (var (name, row, column) in mine)
                     for (int dr = -1; dr <= 1; dr++)
-                        for (int dc = -spec.LaySpread; dc <= spec.LaySpread; dc++)
+                        for (int dc = -ctx.Spread; dc <= ctx.Spread; dc++)
                             if (theirs.Contains(KeyOf(name, row + dr, column + dc))) return true;
                 return false;
             }
@@ -389,7 +389,7 @@ namespace Hacs.Viewer
                 above.Clear();
                 pieces.Clear();
                 for (int dr = -spec.LayReach; dr <= spec.LayReach; dr++)
-                    for (int dc = -spec.LaySpread; dc <= spec.LaySpread; dc++)
+                    for (int dc = -ctx.Spread; dc <= ctx.Spread; dc++)
                     {
                         if (!cells.TryGetValue(KeyOf(name, row + dr, column + dc), out List<Layer> list)) continue;
                         foreach (Layer outer in list)
@@ -426,13 +426,13 @@ namespace Hacs.Viewer
                         if (layer.Skin && hem && layer.R - (end.R - spec.LayMargin) > spec.LayHemPull) continue;
                         r = end.R;
                     }
-                    double facet = r * PageMath.Cos(Math.PI / spec.Sides);
+                    double facet = r * PageMath.Cos(Math.PI / ctx.Sides);
                     double margin = layer.Skin ? spec.LaySkinMargin : spec.LayMargin;
                     if (facet - margin < limit) { limit = facet - margin; limiting = piece; hasLimiting = true; }
                 }
                 return limit;
             }
-            double sag = 1 / PageMath.Cos(Math.PI / spec.Sides);
+            double sag = 1 / PageMath.Cos(Math.PI / ctx.Sides);
             // A piece's upper hem stands outside the skin under it, `hemStand` (m) past the skin's furthest point in its cell and those beside it.
             var skinReach = new Dictionary<(string, int, int), double>();
             foreach (Layer layer in layers)
@@ -454,7 +454,7 @@ namespace Hacs.Viewer
                 double most = 0;
                 int row = RowOf(layer.T), column = ColumnOf(layer.Angle);
                 for (int dr = -1; dr <= 1; dr++)
-                    for (int dc = -spec.LaySpread; dc <= spec.LaySpread; dc++)
+                    for (int dc = -ctx.Spread; dc <= ctx.Spread; dc++)
                         most = Math.Max(most, skinReach.TryGetValue(KeyOf(layer.Name, row + dr, column + dc), out double r) ? r : 0);
                 double want = most * sag + spec.LayHemStand;
                 if (most > 0 && layer.R < want) Push(layer, want);
@@ -476,7 +476,7 @@ namespace Hacs.Viewer
                 int row = RowOf(layer.T), column = ColumnOf(layer.Angle);
                 double thisTop = ctx.PieceTop.TryGetValue(layer.Piece, out double lt) ? lt : double.NegativeInfinity;
                 for (int dr = -1; dr <= 1; dr++)
-                    for (int dc = -spec.LaySpread; dc <= spec.LaySpread; dc++)
+                    for (int dc = -ctx.Spread; dc <= ctx.Spread; dc++)
                         if (cells.TryGetValue(KeyOf(layer.Name, row + dr, column + dc), out List<Layer> list))
                             foreach (Layer under in list)
                             {
@@ -493,7 +493,7 @@ namespace Hacs.Viewer
                 double most = 0;
                 int row = RowOf(layer.T), column = ColumnOf(layer.Angle);
                 for (int dr = -1; dr <= 1; dr++)
-                    for (int dc = -spec.LaySpread; dc <= spec.LaySpread; dc++)
+                    for (int dc = -ctx.Spread; dc <= ctx.Spread; dc++)
                         if (cells.TryGetValue(KeyOf(layer.Name, row + dr, column + dc), out List<Layer> list))
                             foreach (Layer under in list) if (!under.Over) most = Math.Max(most, under.R);
                 double want = most + spec.LayMargin;
@@ -509,7 +509,7 @@ namespace Hacs.Viewer
                     double deepest = 0;
                     int r0 = RowOf(place.T), c0 = ColumnOf(place.Angle);
                     for (int dr = -1; dr <= 1; dr++)
-                        for (int dc = -spec.LaySpread; dc <= spec.LaySpread; dc++)
+                        for (int dc = -ctx.Spread; dc <= ctx.Spread; dc++)
                             if (cells.TryGetValue(KeyOf(thigh, r0 + dr, c0 + dc), out List<Layer> list))
                                 foreach (Layer under in list) if (!under.Over) deepest = Math.Max(deepest, under.R);
                     double reach = deepest + spec.LayMargin;

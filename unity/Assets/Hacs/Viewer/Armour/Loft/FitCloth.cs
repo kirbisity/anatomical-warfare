@@ -31,6 +31,12 @@ namespace Hacs.Viewer
         public IFitParts Parts;
         public bool Armoured;
         public int Start, Count;
+        /// <summary>
+        /// The sides the pieces were lofted with, and how many cells round a part a layer's surface is looked for in: the page's (LOFT.sides, layers.spread),
+        /// but for a crowd's coarser loft its own fewer sides, whose flats sag further inside their corners, and as many more cells as its points are apart.
+        /// Left at the page's, a coarse coat's flats cut inside the corners of the robe under it, which showed through in strips.
+        /// </summary>
+        public int Sides, Spread;
         public readonly Dictionary<string, FitFrame> Frames = new Dictionary<string, FitFrame>();
         public readonly List<string> FrameOrder = new List<string>();
         /// <summary>The base skin's part by vertex (null: not a base point of a part).</summary>
@@ -81,6 +87,8 @@ namespace Hacs.Viewer
             long lap = System.Diagnostics.Stopwatch.GetTimestamp();
             void Lap(string step) { if (Laps != null) { Laps(step, lap); lap = System.Diagnostics.Stopwatch.GetTimestamp(); } }
             var ctx = new FitContext { Mesh = mesh, Spec = spec, Parts = parts, Armoured = armoured, Start = mesh.Base.Start, Count = mesh.Base.Count };
+            ctx.Sides = detail != null ? detail.Fewer(spec.Sides) : spec.Sides;
+            ctx.Spread = ctx.Sides == spec.Sides ? spec.LaySpread : (int)Math.Ceiling(spec.LaySpread * spec.Sides / (double)ctx.Sides);
             int start = ctx.Start, count = ctx.Count;
             foreach (FitPart part in partList)
             {

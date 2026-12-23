@@ -112,7 +112,7 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>(final) The kicked dust's own light: the sun's share that a thin cloud scatters to the eye and the sky's (the puffs are unlit: drawn in their
         /// albedo they glowed over a ground lit a fifth as bright, yellow orbs at the steppe's exposure, and stood white at night).</summary>
-        public static float SunShare = 0.4f, SkyShare = 1f;
+        public static float SunShare = 0.8f, SkyShare = 1f;
         /// <summary>(final) The light on the dust (linear; the director's, each frame: <see cref="LightOf"/>).</summary>
         public Color Light = Color.white;
         /// <summary>(final) How loose the ground is (0: none kicked up; ImpactRules.LooseOf, or a place's own kicked stuff: snow's powder).</summary>
@@ -120,7 +120,7 @@ namespace Hacs.Viewer.Showcase
         /// <summary>(final) The men whose feet another effect reads (ImpactFx's plan: the two and the nearest to them); the rest are read here.</summary>
         public System.Func<int, bool> ReadElsewhere;
         /// <summary>(final) A hoof's cloud: puffs a touchdown at a gallop, their size (m, young), life (s) and thickness over the colour's; how far from the eye a horse or man is still read (m).</summary>
-        public static float HoofPuffs = 2f, HoofSize = 0.55f, HoofLife = 2.6f, HoofThick = 0.8f, FootThick = 0.6f, Reach = 110f;
+        public static float HoofPuffs = 6f, HoofSize = 1.5f, HoofLife = 3.6f, HoofThick = 0.55f, FootThick = 0.6f, Reach = 160f;
 
         /// <summary>(final) The light a thin low cloud of dust throws back: the sky's from above and a share of the sun's (linear).</summary>
         public static Color LightOf()
@@ -181,10 +181,22 @@ namespace Hacs.Viewer.Showcase
                     HorseInfo horse = source.Fighter(i).Horse;
                     if (horse == null || frame.Horse == null) continue;
                     int legs = frame.HorseOffset[i] + horse.Capsules * 6;
+                    // (a horse's dust is by its pace, not by a footfall caught between two frames: at a low frame rate a gallop's hoof is down and up again
+                    // between two drawn frames and nothing was raised. Each hoof near the ground of a moving horse throws puffs at a rate by its speed)
+                    Vector3 seat = frame.Particle(i, P.Pelvis);
+                    float pace = 0f;
+                    Vector3 way = Vector3.zero;
+                    if (_last.TryGetValue(i * 8 + 2, out Vector3 was) && dt > 0f)
+                    {
+                        way = new Vector3(seat.x - was.x, 0f, seat.z - was.z) / dt;
+                        pace = way.magnitude;
+                    }
+                    _last[i * 8 + 2] = seat;
+                    if (pace < 1.5f || pace > 30f) continue;
                     for (int leg = 0; leg < 4; leg++)
                     {
                         int at = legs + (leg * 3 + 2) * 3;   // root, knee, hoof of a leg: nine floats
-                        Step(i * 8 + 2 + leg, new Vector3(frame.Horse[at], frame.Horse[at + 1], frame.Horse[at + 2]), span, true, lit, rest);
+                        Hoof(new Vector3(frame.Horse[at], frame.Horse[at + 1], frame.Horse[at + 2]), way, pace, dt, lit);
                     }
                 }
                 else if (!rest || ReadElsewhere == null || !ReadElsewhere(i))
@@ -198,6 +210,27 @@ namespace Hacs.Viewer.Showcase
                 _system.Simulate(dt, true, false, false);
                 if (_seeds != null && Seeds && !rest) _seeds.Simulate(dt, true, false, false);
             }
+        }
+
+        private void Hoof(Vector3 at, Vector3 way, float pace, float dt, Color lit)
+        {
+            float floor = ShowcaseDirector.GroundAt(at);
+            if (at.y - floor > 0.22f) return;
+            float hard = Mathf.Clamp01(pace / 5f);
+            if (Random.value > HoofPuffs * pace * dt * 0.2f) return;
+            Color c = lit;
+            c.a = Mathf.Min(0.6f, lit.a * HoofThick * (0.6f + 0.4f * hard) * Mathf.Min(1f, Amount * 2f));
+            var p = new ParticleSystem.EmitParams
+            {
+                position = new Vector3(at.x + Random.Range(-0.15f, 0.15f), floor + 0.25f, at.z + Random.Range(-0.15f, 0.15f)),
+                // (carried a short way with the horse, thrown out a little, rising slowly)
+                velocity = way * Random.Range(0.04f, 0.16f) + new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(0.15f, 0.5f), Random.Range(-0.4f, 0.4f)),
+                startColor = c,
+                startSize = HoofSize * Random.Range(0.7f, 1.3f) * (0.6f + 0.6f * hard),
+                startLifetime = HoofLife * Random.Range(0.7f, 1.2f),
+            };
+            _system.Emit(p, 1);
+            Emitted++;
         }
 
         // (a touchdown: the foot or hoof was clear of the ground and is on it now, moving; faster, more and wider)

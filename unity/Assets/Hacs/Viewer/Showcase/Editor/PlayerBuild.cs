@@ -160,7 +160,8 @@ namespace Hacs.Viewer.Showcase.Editor
             FullScreenMode fullScreen = PlayerSettings.fullScreenMode;
             int width = PlayerSettings.defaultScreenWidth, height = PlayerSettings.defaultScreenHeight;
             bool resizable = PlayerSettings.resizableWindow, background = PlayerSettings.runInBackground;
-            bool il2cpp = !mac && Il2CppInstalled();
+            // (-hacsMono: a Mono player though IL2CPP is installed: no il2cpp.exe and no C++ compile, for pictures when memory is short. Never for frame times)
+            bool il2cpp = !mac && Il2CppInstalled() && Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsMono") < 0;
             string tables = PolyHavenTables;
             RenderPipelineAsset pipelineBefore = GraphicsSettings.defaultRenderPipeline;
             List<UnityEngine.Object> shadersBefore = AlwaysIncluded();

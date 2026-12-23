@@ -1029,8 +1029,8 @@ namespace Hacs.Viewer.Showcase.Places
             Kit.Cylinder("gerroof", p + Vector3.up * wall, rad + 0.07f, rise, 18, crown);
             Kit.Cylinder("gerfelt", p + Vector3.up * (wall + rise - 0.02f), crown + 0.04f, 0.1f, 10, crown * 0.7f);
             // (the rope bands that hold the felt: three round the wall, one at the eave)
-            foreach (float h in new[] { 0.45f, 0.9f, 1.32f }) Kit.Cylinder("rope", p + Vector3.up * h, rad + 0.012f, 0.05f, 18);
-            Kit.Cylinder("rope", p + Vector3.up * (wall - 0.03f), rad + 0.085f, 0.06f, 18);
+            foreach (float h in new[] { 0.45f, 0.9f, 1.32f }) Kit.Cylinder("rope", p + Vector3.up * h, rad + 0.012f, 0.035f, 18);
+            Kit.Cylinder("rope", p + Vector3.up * (wall - 0.03f), rad + 0.085f, 0.04f, 18);
             // (the door to the south-east, a painted timber frame and leaf, low as a ger's is)
             float yaw = 135f + R(-12f, 12f);
             Vector3 front = Quaternion.Euler(0, yaw, 0) * Vector3.forward;

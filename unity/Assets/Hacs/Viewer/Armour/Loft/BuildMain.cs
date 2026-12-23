@@ -48,6 +48,8 @@ namespace Hacs.Viewer
         public double Sides = 1, Rows = 1;
         /// <summary>The skin's samples' spacing in the fit (LOFT.fit.sampling) times this: 2, half as many along an edge.</summary>
         public double Sampling = 1;
+        /// <summary>A side count at this share: an even count, as the page's are (the pieces split at the middle front and back), at least 6.</summary>
+        public int Fewer(int n) => Math.Max(6, 2 * (int)Math.Round(n * Sides / 2));
     }
 
     /// <summary>The build itself (buildLoftBodySteps), in the source's order of operations; the branches the duel's two men do not run throw.</summary>
@@ -201,10 +203,8 @@ namespace Hacs.Viewer
             int trunkSides = (int)LOFT.Get("medium").Get("trunkSides").Number;
             if (detail != null)
             {
-                // (an even count, as the page's are: the pieces split at the middle front and back)
-                int Fewer(int n) => Math.Max(6, 2 * (int)Math.Round(n * detail.Sides / 2));
-                sides = Fewer(sides);
-                trunkSides = Fewer(trunkSides);
+                sides = detail.Fewer(sides);
+                trunkSides = detail.Fewer(trunkSides);
                 rowDensity *= detail.Rows;
             }
             // :4987-4999 the rings on the base mesh's own joints

@@ -28,6 +28,8 @@ namespace Hacs.Viewer.Showcase.Places
         public double Drift;
         /// <summary>(final) The strength of the grass and straw roles' normal map (1: the ground's own; a rippled sand laid quieter).</summary>
         public float GrassRelief = 1f;
+        /// <summary>(final) The straw role's own tile (0: the grass role's): two sizes of one scan mixed do not show either's tile.</summary>
+        public float DryTile;
         public Func<double, double, double> Track;
         public float SoilTile = 5f, GrassTile = 6f;
         /// <summary>The ground cover's blades (m, low and high) and its straw share where the place has no land of its own; NaN keeps the land's.</summary>
@@ -258,8 +260,8 @@ namespace Hacs.Viewer.Showcase.Places
             // (final: not one sheet of gravel. Pale fine sand (the same scan finer and laid flat, the grass and straw roles: no green lies on this ground, and a second scan showed its tile as a grid from the wide views; the wash's banks the gravel's own stone, not a dark band) in drifts, the gravel in spreads
             // between, as the owner's steppe references; the page's own cart track across the field (PLACE_ENV.mobei ground.paths) worn to the sand; low swells
             // beyond the fought floor)
-            Add(new PlaceDress { Key = "mobei", BladeShare = 0.15, SoilMap = "gravelly_sand", SoilTile = 4f, GrassMap = "gravelly_sand", GrassTile = 2.3f, GrassRelief = 0.3f, Grass = 0xb3a184, Dry = 0xbca98a, Rock = 0x94846c, Drift = 0.4,
-                Track = (x, z) => SteppeTrack(x, z), Swell = 2.5, SwellLength = 160 });
+            Add(new PlaceDress { Key = "mobei", BladeShare = 0.15, SoilMap = "gravelly_sand", SoilTile = 4f, GrassMap = "gravelly_sand", GrassTile = 2.3f, DryTile = 3.37f, GrassRelief = 0.3f, Grass = 0xc8b896, Dry = 0x988262, Rock = 0x94846c, Drift = 0.42,
+                Track = (x, z) => SteppeTrack(x, z), Swell = 6, SwellLength = 150 });
             // Carrhae, 53 BC: the Harran plain in early summer, a dry steppe of short burnt grass on tan loess (not a salt flat)
             Add(new PlaceDress { Key = "carrhae", BladeShare = 0.08, SoilMap = "gravelly_sand", SoilTile = 4f, Grass = 0x8a8452, Dry = 0xa89466, Soil = 0x9c8462, Rock = 0x7a6c5a, BladeLow = 0.06, BladeHigh = 0.22, DryShare = 0.85 });
             Add(new PlaceDress { Key = "catalaunian" });

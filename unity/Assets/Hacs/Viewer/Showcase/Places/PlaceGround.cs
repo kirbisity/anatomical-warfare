@@ -67,7 +67,7 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceDress d = PlaceDress.For(place);
             Role Scan(string name, string id, float tile) => id.StartsWith("Grass0") || id.StartsWith("Ground0") || id.StartsWith("Rock0") ? AmbientCg(name, id, tile) : PolyHaven(name, id, tile);
             if (d.SoilMap != null) roles[Soil] = Scan("soil", d.SoilMap, d.SoilTile);
-            if (d.GrassMap != null) { roles[Grass] = Scan("grass", d.GrassMap, d.GrassTile); roles[Dry] = Scan("dry", d.GrassMap, d.GrassTile); roles[Grass].Flat = roles[Dry].Flat = 1f - d.GrassRelief; }
+            if (d.GrassMap != null) { roles[Grass] = Scan("grass", d.GrassMap, d.GrassTile); roles[Dry] = Scan("dry", d.GrassMap, d.DryTile > 0f ? d.DryTile : d.GrassTile); roles[Grass].Flat = roles[Dry].Flat = 1f - d.GrassRelief; }
             return roles;
         }
 
@@ -346,17 +346,19 @@ namespace Hacs.Viewer.Showcase.Places
                         double tread = EnvNoise.Value(x / 2.7, z / 2.7, 73) * 0.65 + EnvNoise.Value(x / 7.0, z / 7.0, 74) * 0.35;
                         worn = Math.Min(1, worn + EnvTerrain.Smooth(0.68, 0.84, tread) * 0.3 * Mottle);
                     }
+                    double driftSand = -1, driftMix = 0;
                     if (drift > 0)
                     {
                         // (final: a dry ground is not one sheet of gravel: fine sand lies in drifts tens of metres across with smaller patches in them, the
                         // gravel in spreads between (PlaceDress.Drift: the share of the worn ground that is the fine one, the grass and straw roles' scan))
                         // (each octave on its own turned axes: a lattice noise's blotches line up along x and z, and three of them on the same axes drew a grid from high up)
                         double x1 = x * 0.829 - z * 0.559, z1 = x * 0.559 + z * 0.829, x2 = x * 0.454 + z * 0.891, z2 = -x * 0.891 + z * 0.454, x3 = x * 0.966 + z * 0.259, z3 = -x * 0.259 + z * 0.966;
-                        double broad = EnvNoise.Value(x1 / 53.0, z1 / 53.0, 81) * 0.5 + EnvNoise.Value(x2 / 17.3, z2 / 17.3, 82) * 0.32 + EnvNoise.Value(x3 / 5.1, z3 / 5.1, 83) * 0.18;
+                        double broad = EnvNoise.Value(x2 / 171.0, z2 / 171.0, 84) * 0.3 + EnvNoise.Value(x1 / 53.0, z1 / 53.0, 81) * 0.34 + EnvNoise.Value(x2 / 17.3, z2 / 17.3, 82) * 0.23 + EnvNoise.Value(x3 / 5.1, z3 / 5.1, 83) * 0.13;
+                        driftSand = 0; driftMix = EnvNoise.Value(x3 / 29.0, z3 / 29.0, 85) * 0.6 + EnvNoise.Value(x1 / 7.3, z1 / 7.3, 86) * 0.4;
                         // (the noise sits about a half: the threshold moved so that about `drift` of the ground is over it)
                         double edge = 0.5 + (0.5 - drift) * 0.6;
                         double sand = EnvTerrain.Smooth(edge - 0.05, edge + 0.05, broad);
-                        worn = Math.Max(worn, 1 - sand);
+                        worn = Math.Max(worn, 1 - sand); driftSand = sand;
                     }
                     if (track != null)
                     {
@@ -370,6 +372,16 @@ namespace Hacs.Viewer.Showcase.Places
                     splat[az, ax, Dry] = (float)((1 - worn) * dry * (1 - rock));
                     splat[az, ax, Soil] = (float)(worn * (1 - rock));
                     splat[az, ax, Rock] = (float)rock;
+                    if (driftSand >= 0)
+                    {
+                        // (final: the three scans laid at three tile sizes and never one alone: the fine ground its two roles mixed by a noise, and the stony
+                        // ground a third the second of them the same way. One scan alone over a plain shows its tile as a grid of pale blotches from high up)
+                        double soft = 1 - worn, mix = EnvTerrain.Smooth(0.3, 0.7, driftMix);
+                        double second = soft * (1 - mix) + worn * 0.4 * mix;
+                        splat[az, ax, Grass] = (float)(soft * mix * (1 - rock));
+                        splat[az, ax, Dry] = (float)(second * (1 - rock));
+                        splat[az, ax, Soil] = (float)(worn * (1 - 0.4 * mix) * (1 - rock));
+                    }
                 }
             return splat;
         }
