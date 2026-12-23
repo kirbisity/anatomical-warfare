@@ -60,7 +60,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
         /// <summary>The lit air's share under the open middle: the one great column of lit dust, held down so that the shafts between the widths read against it.</summary>
         public float OculusAir = 0.35f;
         /// <summary>The sand's dust under the men (ImpactFx's ground dust): its thickness, size and life over the rule's own, and its colour.</summary>
-        public float DustGain = 1.6f, DustWide = 1.5f, DustLong = 1.8f;
+        public float DustGain = 2.4f, DustWide = 1.5f, DustLong = 1.8f;
         public Color DustColour = new Color(0.80f, 0.72f, 0.58f, 0.5f);
 
         // ---- the sky

@@ -101,7 +101,7 @@ namespace Hacs.Viewer.Showcase.Fx
             _smokeMaterial.SetColor("_BaseColor", new Color(tint.r, tint.g, tint.b, 1f));
         }
 
-        private static void Soft(Material m, float near, float far)
+        internal static void Soft(Material m, float near, float far)
         {
             m.SetFloat("_SoftParticlesEnabled", 1f);
             m.SetFloat("_SoftParticlesNearFadeDistance", near);

@@ -141,6 +141,7 @@ namespace Hacs.Viewer.Showcase.Fx
             _hot = ParticleMaterial(_dotTexture, true, new Color(SparkHot, SparkHot * 0.8f, SparkHot * 0.55f, 1f), false);
             _flashMaterial = ParticleMaterial(_starTexture, true, new Color(FlashHot, FlashHot, FlashHot, 1f), false);
             _soft = ParticleMaterial(_puffTexture, false, Color.white, false);
+            GunSmoke.Soft(_soft, 0f, 0.6f);
             _solid = ParticleMaterial(_clodTexture, false, Color.white, false);
 
             _clash = Make("Sparks clash", _hot, ParticleSystemRenderMode.Stretch, 1500, ImpactRules.Clash.Gravity);

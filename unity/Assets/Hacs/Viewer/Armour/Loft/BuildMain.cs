@@ -1547,11 +1547,13 @@ namespace Hacs.Viewer
                 // (Unity: under a robe that reaches the knee the trousers' thighs are drawn close to the leg (the robe stands off 1.12 at its closest, the Ming's):
                 // a wide stance parts a close robe and the thigh shows between its halves, and left undrawn it showed bare where the page has dark trousers
                 // (the Ming foot at Tumu, both sides at Pyongyang))
+                // (final: and in the robe's own cloth: a deep stance carries the thigh out through the hung skirt, which does not follow it, and dark trousers
+                // showed there in patches on a pale robe; in the robe's cloth it reads as the skirt lying over the thigh. The shins below the hem are the trousers'.)
                 else if (legReach[0] > 0 && !skirted)
                 {
                     bool underRobe = Js2.Num(topShape.Get("skirt"), 0) >= 1;
                     ArmourRings thighCloth = ThighRings(-0.05, legReach[0], ragLeg != null ? (int)ragLeg.Get("thigh").Number : Count(Math.Max(3, Js.Round(9 * legReach[0]))));
-                    Loft(mesh, thighCloth, ragLeg != null ? (int)ragLeg.Get("sides").Number : creased ? sides * 2 : sides, paint: legPattern, inflate: underRobe ? Math.Min(legLoose, 1.05) : legLoose, capStart: false, capEnd: false, shape: creased ? creaseShape : null);
+                    Loft(mesh, thighCloth, ragLeg != null ? (int)ragLeg.Get("sides").Number : creased ? sides * 2 : sides, paint: underRobe ? topPattern : legPattern, inflate: underRobe ? Math.Min(legLoose, 1.05) : legLoose, capStart: false, capEnd: false, shape: creased ? creaseShape : null);
                 }
                 // :6091 hakama bloused out at the knee, where they are tied over the shin guards
                 if (bottomKind == "hakama" && !skirted && !longHakama) Loft(mesh, ThighRings(0.72, 1.06, Count(3)), sides, color: "kit", inflate: 1.48, capStart: false, capEnd: false);

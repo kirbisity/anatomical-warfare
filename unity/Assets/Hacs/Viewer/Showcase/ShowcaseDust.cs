@@ -80,6 +80,8 @@ namespace Hacs.Viewer.Showcase
             _material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             _material.SetFloat("_ZWrite", 0);
             _material.SetOverrideTag("RenderType", "Transparent");
+            // (final: faded where it meets a body or the ground: a puff behind a rider cut a bright hard outline round him)
+            global::Hacs.Viewer.Showcase.Fx.GunSmoke.Soft(_material, 0f, 0.9f);
             _material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             _material.renderQueue = 3000;
             _material.SetTexture("_BaseMap", _puff);
@@ -112,7 +114,7 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>(final) The kicked dust's own light: the sun's share that a thin cloud scatters to the eye and the sky's (the puffs are unlit: drawn in their
         /// albedo they glowed over a ground lit a fifth as bright, yellow orbs at the steppe's exposure, and stood white at night).</summary>
-        public static float SunShare = 0.8f, SkyShare = 1f;
+        public static float SunShare = 0.5f, SkyShare = 1f;
         /// <summary>(final) The light on the dust (linear; the director's, each frame: <see cref="LightOf"/>).</summary>
         public Color Light = Color.white;
         /// <summary>(final) How loose the ground is (0: none kicked up; ImpactRules.LooseOf, or a place's own kicked stuff: snow's powder).</summary>

@@ -1920,7 +1920,7 @@ namespace Hacs.Viewer.Showcase
         // ---- the shots
 
         /// <summary>(final) The kicked dust's colour: the ground's soil taken this share toward white, and its thickness (the colour's alpha).</summary>
-        public static float DustPale = 0.55f, DustThin = 0.5f;
+        public static float DustPale = 0.3f, DustThin = 0.46f;
 
         /// <summary>(final) How much the ground at <paramref name="place"/> gives when kicked (0..1): the page's looseness (ImpactRules.LooseOf), or a place's own
         /// kicked stuff (PlaceDress.Kicked: snow's powder), as loose as trodden earth.</summary>

@@ -59,6 +59,6 @@ namespace Hacs.Viewer.Showcase.Fx
 
         /// <summary>The fall's speed (m/s), the drops' or flakes' size (m) and their life in the box round the camera (s).</summary>
         public static (float speed, float size, float life) Body(FallKind kind) =>
-            kind == FallKind.Rain ? (8.5f, 0.018f, 1.7f) : kind == FallKind.Snow ? (1.1f, 0.04f, 13f) : kind == FallKind.Ash ? (0.6f, 0.03f, 18f) : (0f, 0f, 0f);
+            kind == FallKind.Rain ? (8.5f, 0.018f, 1.7f) : kind == FallKind.Snow ? (1.1f, 0.016f, 13f) : kind == FallKind.Ash ? (0.6f, 0.03f, 18f) : (0f, 0f, 0f);
     }
 }
