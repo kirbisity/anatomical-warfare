@@ -8,7 +8,8 @@
     "Hacs.Menu.Setup",
     "Hacs.Prefs",
     "Hacs.Viewer",
-    "Hacs.Viewer.Showcase"
+    "Hacs.Viewer.Showcase",
+    "Unity.InputSystem"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

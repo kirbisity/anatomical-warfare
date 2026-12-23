@@ -23,8 +23,24 @@ namespace Hacs.Viewer.Showcase
         public Action MenuRequested;
         /// <summary>The key legend is open (slice LS5): folded by default, the Keys button and F1 open it.</summary>
         public bool LegendOpen;
+        /// <summary>The game's own battle screen is up (the player's BattleHud): the clock, the footer, the log, the banner and the played man's status are its, and this draws only the screen's effects, the marks over the men and the loading cover.</summary>
+        public bool Quiet;
+        /// <summary>Quiet, the corner cards too (their test read-outs stay with -hacsDev).</summary>
+        public bool QuietCards = true;
+
+        private void Hush()
+        {
+            if (!Quiet) return;
+            Show(_keys, false); Show(_controls, false); Show(_cameraBar, false); Show(_log, false); Show(_conclude, false);
+            Show(_banner, false); Show(_lock, false); Show(_pausedMark, false); Show(_status, false); Show(_clock, false);
+            if (QuietCards) Show(_hud, false);
+        }
+
         /// <summary>The HUD's tree (the tests press its buttons: hud-again, hud-menu, hud-keys).</summary>
         public VisualElement Root => _root;
+
+        /// <summary>The roots of the HUDs drawn beside this one (the player's battle HUD): a click on one is that HUD's, no blow and no turn of the camera (ShowcaseDirector.OverUi).</summary>
+        public static readonly System.Collections.Generic.HashSet<VisualElement> OtherRoots = new System.Collections.Generic.HashSet<VisualElement>();
 
         private UIDocument _doc;
         private VisualElement _root, _hud, _keys, _banner, _controls, _loading, _again, _bannerMenu;
@@ -371,7 +387,7 @@ namespace Hacs.Viewer.Showcase
             for (int i = 0; i < 3; i++) _modes[i].EnableInClassList("on", Watch.Pad.Player == i - 1);
             Show(_cameraBar, open && !played && !Touch);
             Show(_log, open && !played);
-            if (!open) { Show(_cameraBar, false); Show(_log, false); Show(_conclude, false); Show(_banner, false); Show(_lock, false); Show(_pausedMark, false); Show(_status, false); return; }
+            if (!open) { Show(_cameraBar, false); Show(_log, false); Show(_conclude, false); Show(_banner, false); Show(_lock, false); Show(_pausedMark, false); Show(_status, false); Hush(); return; }
             Playback playback = Watch.Viewer.Playback;
             for (int i = 0; i < 3; i++) _speeds[i].EnableInClassList("on", Mathf.Abs(playback.Speed - SpeedValues[i]) < 1e-4f);
             _pause.text = W(playback.Playing ? "pause" : "resume");
@@ -411,6 +427,7 @@ namespace Hacs.Viewer.Showcase
             PaintLog(bout);
             // (main.js keepConclude: a defeat called, not yet the verdict, and the fight not over; a man played or watched alike)
             Show(_conclude, bout.Hud.VerdictPending && status.Winner == 0 && !ended);
+            Hush();
         }
 
         /// <summary>The camera bar's note (main.js showCameraBar: fight.autoCamera, fight.zoomed, fight.following) and Frame all while the camera is not the shots'.</summary>

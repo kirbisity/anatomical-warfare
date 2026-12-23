@@ -89,5 +89,100 @@ namespace Hacs.Sim.Tests
             Tick(watched, 2);
             Assert.That(HostData.Value.Battle.CanCommand, Is.False, "watching, nobody gives orders");
         }
+
+        private static void Send(LiveHost host, string key, double t)
+        {
+            var o = new HrplWriter(256);
+            foreach (string down in new[] { "true", "false" })
+            {
+                byte[] json = Encoding.UTF8.GetBytes("{\"view\":{\"eye\":[-5,0],\"at\":[-1,0],\"half\":0.6},\"keys\":[{\"key\":\"" + key + "\",\"down\":" + down + ",\"t\":" + t.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}]}");
+                o.Reset();
+                o.F64(HostSpec.MostSteps * SimStep.Step); o.F64(1); o.F64(t); o.U8(0); o.Bytes(json);
+                byte[] payload = o.Done();
+                host.Receive(LivePackets.Tick, payload, payload.Length);
+            }
+        }
+
+        [Test, Timeout(600000)]
+        public void TheScreensReading_HasTheSidesNames_HisArms_AndHisBody()
+        {
+            LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"port\"}", 0, out string error);
+            Assert.That(error, Is.Null);
+            Tick(host, 2);
+            BattleReading r = HostData.Value.Battle;
+            Assert.That(r.MineNames, Is.Not.Empty, "the side's name");
+            Assert.That(r.TheirNames, Is.Not.Empty);
+            Assert.That(string.Join("", r.MineNames), Does.Not.Match(@", \d{3,4}$"));
+            Assert.That(r.Arms, Is.Not.Empty);
+            Assert.That(r.Arms[0].Key, Is.EqualTo("all"));
+            Assert.That(r.Arms[0].Fit, Is.EqualTo(r.Mine.Fit - 1), "all his men but himself");
+            Assert.That(r.Arms[0].Orders, Does.Contain("hold").And.Contain("line"));
+            Assert.That(r.Body.Health, Is.All.EqualTo(1.0).Within(1e-9));
+            Assert.That(r.PlayerOut, Is.False);
+            Assert.That(r.WakeAs, Is.EqualTo(-1), "he stands: nobody is to wake as");
+            Assert.That(r.Mine.General, Is.Not.Null);
+        }
+
+        [Test, Timeout(600000)]
+        public void AShapeOrderedOnTheGround_StandsThere_AndItsOwnKeyStillAboutHim()
+        {
+            LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"port\"}", 0, out string error);
+            Assert.That(error, Is.Null);
+            Tick(host, 2);
+            BattleReading r = HostData.Value.Battle;
+            double Middle(int axis)
+            {
+                double sum = 0;
+                int n = 0;
+                foreach (var place in host.World.Commands["red"].Places) { sum += place.Value[axis]; n++; }
+                return sum / n;
+            }
+            Send(host, KeyOfLine(), 1);
+            Assert.That(HostData.Value.Battle.Standing, Is.EqualTo("line"));
+            double ownX = Middle(0), ownZ = Middle(1);
+            Assert.That(Math.Abs(ownX - r.X) + Math.Abs(ownZ - r.Z), Is.LessThan(8), "about the man who orders it");
+            double toX = r.X * 0.5, toZ = r.Z + (r.Z > 0 ? -6 : 6);
+            Send(host, HostPad.OrderKey("line", 1, 0, toX, toZ), 2);
+            Assert.That(HostData.Value.Battle.OrderSerial, Is.EqualTo(2));
+            Assert.That(Middle(0) - ownX, Is.EqualTo(toX - r.X).Within(2.5));
+            Assert.That(Middle(1) - ownZ, Is.EqualTo(toZ - r.Z).Within(2.5));
+            Send(host, "order-charge@1,0,0,0", 3);
+            Assert.That(HostData.Value.Battle.Standing, Is.EqualTo("line"), "only a shape has a place");
+        }
+
+        [Test, Timeout(600000)]
+        public void WakingAsAnother_KeepsHisSidesFireHeld_AndWatchingTakesItBack()
+        {
+            LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"port\"}", 0, out string error);
+            Assert.That(error, Is.Null);
+            Tick(host, 2);
+            Assume.That(HostData.Value.Battle.CanFire, Is.True, "the port's red side has shot");
+            Send(host, HostSpec.FireOrderKey, 1);
+            Assert.That(HostData.Value.Battle.HoldingFire, Is.True);
+            int general = HostData.Value.Battle.Player;
+            Fighter next = host.World.Fighters.Find(f => f.Corner == "red" && f.Id != general);
+            Play(host, next.Id, true, 2);
+            Assert.That(HostData.Value.Battle.Player, Is.EqualTo(next.Id));
+            Assert.That(HostData.Value.Battle.CanCommand, Is.False, "an ordinary soldier");
+            Assert.That(HostData.Value.Battle.Barred, Is.EqualTo("fight.onlyGeneral"));
+            Assert.That(HostData.Value.Battle.HoldingFire, Is.True, "the shot still holds its fire");
+            Play(host, null, false, 3);
+            Assert.That(HostData.Value.Battle.HoldingFire, Is.False, "leaving play takes every order back, as on the page");
+        }
+
+        private static void Play(LiveHost host, int? player, bool wake, double t)
+        {
+            var o = new HrplWriter(256);
+            byte[] json = Encoding.UTF8.GetBytes("{\"play\":{\"player\":" + (player.HasValue ? player.Value.ToString() : "null") + (wake ? ",\"wake\":true" : "") + "},\"view\":{\"eye\":[-5,0],\"at\":[-1,0],\"half\":0.6}}");
+            o.F64(HostSpec.MostSteps * SimStep.Step); o.F64(1); o.F64(t); o.U8(0); o.Bytes(json);
+            byte[] payload = o.Done();
+            host.Receive(LivePackets.Tick, payload, payload.Length);
+        }
+
+        private static string KeyOfLine()
+        {
+            for (int i = 0; i < HostSpec.CommandOrderCount; i++) if (HostSpec.CommandOrderKind(i) == "line") return HostSpec.CommandOrderKey(i);
+            return null;
+        }
     }
 }

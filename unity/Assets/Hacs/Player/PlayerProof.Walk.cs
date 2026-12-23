@@ -52,6 +52,7 @@ namespace Hacs.Player
                 IEnumerator body = _walkPath == "custom" ? WalkCustom() : _walkPath == "dw" ? WalkVersus() : _walkPath == "rosters" ? WalkRosters()
                     : _walkPath == "tutorial" ? WalkTutorial() : _walkPath == "sandbox" ? WalkSandbox() : _walkPath == "settings" ? WalkSettings()
                     : _walkPath == "canal" ? WalkCanal() : _walkPath == "plants" ? WalkPlants() : _walkPath == "hitfeel" ? WalkHitFeel() : _walkPath == "zh" ? WalkChinese() : _walkPath == "layout" ? WalkLayout() : _walkPath == "face" ? WalkFace() : _walkPath == "flags" ? WalkFlags() : _walkPath == "cloth" ? WalkCloth() : _walkPath.StartsWith("kitduel-", StringComparison.Ordinal) ? WalkKitDuel(_walkPath.Substring(8)) : _walkPath.StartsWith("kitline-", StringComparison.Ordinal) ? WalkKitLine(_walkPath.Substring(8)) : _walkPath.StartsWith("kitcrowd-", StringComparison.Ordinal) ? WalkKitCrowd(_walkPath.Substring(9)) : _walkPath.StartsWith("kitcost-", StringComparison.Ordinal) ? WalkKitCost(_walkPath.Substring(8)) : _walkPath.StartsWith("kits-", StringComparison.Ordinal) ? WalkKits(_walkPath.Substring(5)) : _walkPath.StartsWith("hold-", StringComparison.Ordinal) ? WalkHold(_walkPath.Substring(5)) : _walkPath.StartsWith("level-", StringComparison.Ordinal) ? WalkLevel(_walkPath.Substring(6)) : _walkPath.StartsWith("ground-", StringComparison.Ordinal) ? WalkGround(_walkPath.Substring(7)) : null;
+                body ??= UiPath(_walkPath);
                 if (body == null) { Row("-", "FAIL", null, "no path " + _walkPath); continue; }
                 yield return Guard(body, "the path");
                 // (whatever the path left: back to the menu's home for the next)
@@ -186,6 +187,12 @@ namespace Hacs.Player
         {
             foreach (VisualElement root in within != null ? new[] { within } : Roots())
                 foreach (Button b in root.Query<Button>(name).ToList()) if (Shown(b)) return b;
+            // (Menu, Restart, Setup and the language stand in the pause: opened as a player opens it, the button is there from the next frame, and answers at once)
+            if (within == null && BattleHud.Running != null && BattleHud.Running.InPause(name) is Button held)
+            {
+                BattleHud.Running.PauseOpen = true;
+                return held;
+            }
             return null;
         }
 

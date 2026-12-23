@@ -66,6 +66,8 @@ namespace Hacs.Menu.UI
         {
             button.style.backgroundColor = on ? Gold : Plate;
             button.style.color = on ? OnGold : Ink;
+            // (dark on gold reads thin: the chosen one is bold)
+            button.style.unityFontStyleAndWeight = on ? FontStyle.Bold : FontStyle.Normal;
         }
 
         public static void Border(VisualElement element, Color colour)

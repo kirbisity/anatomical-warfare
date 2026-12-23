@@ -73,6 +73,13 @@ namespace Hacs.Player
             }
             // (gap items C3, D1, R4, T4) -hacsWalk [paths]: the main paths walked by their screens' own buttons, walk.md (PlayerProof.Walk.cs)
             int walk = Array.IndexOf(args, "-hacsWalk");
+            // -hacsUi [KEY]: the battle screen's states, a still of each (PlayerProof.Ui.cs)
+            int ui = Array.IndexOf(args, "-hacsUi");
+            if (ui >= 0 && walk < 0)
+            {
+                proof._walk = "ui-" + (ui + 1 < args.Length && !args[ui + 1].StartsWith("-", StringComparison.Ordinal) ? args[ui + 1] : "tumu") + ",uiduel,uihands-" + (ui + 1 < args.Length && !args[ui + 1].StartsWith("-", StringComparison.Ordinal) ? args[ui + 1] : "tumu") + ",uifall,uicost";
+                Application.logMessageReceived += proof.Heard;
+            }
             if (walk >= 0)
             {
                 proof._walk = walk + 1 < args.Length && !args[walk + 1].StartsWith("-", StringComparison.Ordinal) ? args[walk + 1] : "all";

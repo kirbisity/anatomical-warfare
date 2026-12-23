@@ -4,8 +4,12 @@
 // lost as wounded or taken). Made by the host's own thread after each tick and published whole to LiveHostData.Battle (an immutable reading swapped
 // in; the data is the process's one, CSharpSim.Data), so the player's frame thread reads the latest without touching the world while the worker steps it.
 using System.Collections.Generic;
+using Hacs.Content;
+using Hacs.Sim;
 using Hacs.Sim.AI;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
 
 namespace Hacs.Game.Host
 {
@@ -13,7 +17,38 @@ namespace Hacs.Game.Host
     public sealed class BattleCount
     {
         public int Start, Fit, Dead, Fled;
+        /// <summary>Fit men badly hurt (battlebar.js's hurt share), counted from the men's health the status sends.</summary>
+        public int Hurt;
+        /// <summary>Men who broke at some point (a 'panic' event), men taken (yielded and spared, still on the field) and men who came back to the fight: battletally.js.</summary>
+        public int Broke, Taken, Rallied;
+        /// <summary>The time the side's general was out of the fight (NaN: he is not, or the side has none), and the time it was first half broken or lost (NaN: never).</summary>
+        public double GeneralFell = double.NaN;
+        public string General;
         public int Lost => Start - Fit;
+    }
+
+    /// <summary>An arm of the player's side he may order apart (command.js COMMAND_GROUPS), or 'all': its men at the start and still fit, their mean fear (0..1), how many are broken, the order over it, the orders it may take, and where it stands ([x, z]).</summary>
+    public sealed class ArmReading
+    {
+        public string Key;
+        public int Start, Fit, Broken, OnFoot;
+        public double Fear;
+        public string Standing = "free";
+        public string[] Orders = System.Array.Empty<string>();
+        public double X, Z;
+    }
+
+    /// <summary>
+    /// The body of the man played, part by part: health 0..1 (physics.js partHealth, the worse of a limb's two segments; a leg also by its bruises), and whether a bone of it is
+    /// broken or it is cut off. In order: head, trunk, left arm, right arm, left leg, right leg.
+    /// </summary>
+    public sealed class BodyReading
+    {
+        public static readonly string[] Names = { "head", "trunk", "lArm", "rArm", "lLeg", "rLeg" };
+        public readonly double[] Health = { 1, 1, 1, 1, 1, 1 };
+        public readonly bool[] Broken = new bool[6], Severed = new bool[6];
+        public double Blood, Concussion;
+        public bool Bleeding;
     }
 
     /// <summary>What the battle HUD shows now: both sides' counts ("mine" is the player's corner), the orders, and the verdict once there is one.</summary>
@@ -33,28 +68,100 @@ namespace Hacs.Game.Host
         /// <summary>The verdict's winning corner ("red", "blue", "draw") and how; null while the battle goes on.</summary>
         public string Winner, How;
         public bool Over => Winner != null;
+        /// <summary>The sides' names as the content gives them, in English (a side of several armies: each); empty where it has none.</summary>
+        public string[] MineNames = System.Array.Empty<string>(), TheirNames = System.Array.Empty<string>();
+        /// <summary>The arms he may order (the first 'all'); empty while he commands nobody.</summary>
+        public ArmReading[] Arms = System.Array.Empty<ArmReading>();
+        /// <summary>Why a man of a side that takes orders may give none: a key of the ui strings (fight.byDoctrine, fight.generalFallen, fight.onlyGeneral); null: he may, or his side takes none.</summary>
+        public string Barred;
+        /// <summary>The serial of the order over the arm he addresses (0: none), and whether it is the last charge.</summary>
+        public double OrderSerial;
+        public bool FinalMade;
+        /// <summary>Men put out for good by the player's own hand (battletally.js noteFinisher), over every man he has played.</summary>
+        public int ByHand;
+        /// <summary>The man with the most such (two or more), his corner and how many; null: none.</summary>
+        public string Best, BestCorner;
+        public int BestCount;
+        /// <summary>The man played (-1: watched), where he stands, his body, and once he is out (or has fled) the man he may wake as (battlegeneral.js handOffTarget; -1: nobody).</summary>
+        public int Player = -1;
+        public double X, Z;
+        public BodyReading Body;
+        public bool PlayerOut;
+        public int WakeAs = -1;
+        public bool BattleMode;
     }
 
     /// <summary>A bout's reader: keeps the dead (battletally.js isDeath over the events, each read once) between readings.</summary>
     public sealed class BattleTally
     {
-        private readonly List<bool> _killed = new List<bool>();
+        // (each by the men's ids: killed, broke at some point, put out for good, played; how many each put out; the arm each went out in)
+        private readonly List<bool> _killed = new List<bool>(), _broke = new List<bool>(), _finished = new List<bool>(), _played = new List<bool>();
+        private int[] _by = System.Array.Empty<int>();
+        private string[] _arm = System.Array.Empty<string>();
+        private readonly double[] _fell = { double.NaN, double.NaN };
+        private readonly int[] _rallied = new int[2], _general = { -1, -1 };
         private int _seen;
+        /// <summary>The sides' names (red, blue), set by the host as the bout is made (main.js sideName).</summary>
+        public string[] Red = System.Array.Empty<string>(), Blue = System.Array.Empty<string>();
+
+        private static void Mark(List<bool> marks, int id)
+        {
+            while (marks.Count <= id) marks.Add(false);
+            marks[id] = true;
+        }
+
+        private static bool Marked(List<bool> marks, int id) => id < marks.Count && marks[id];
+
+        /// <summary>main.js sideName: a level's own names for its sides (a custom battle's: joined by <see cref="CustomBattles"/>' separator), else its armies' labels without a muster's year ("The French, 1346").</summary>
+        public void NameSides(LevelPlain level, Scenarios scenarios)
+        {
+            if (level == null) return;
+            Red = NamesOf(level, scenarios, "red");
+            Blue = NamesOf(level, scenarios, "blue");
+        }
+
+        private static string[] NamesOf(LevelPlain level, Scenarios scenarios, string corner)
+        {
+            var names = new List<string>();
+            LevelPlain own = level["sideNames"].IsNullish ? LevelPlain.Undefined : level["sideNames"][corner];
+            if (own.Kind == LevelPlain.Kinds.String) names.AddRange(own.Text().Split(new[] { " \u00b7 " }, System.StringSplitOptions.RemoveEmptyEntries));
+            else if (!level["armies"].IsNullish && level["armies"][corner].Kind == LevelPlain.Kinds.Array)
+                foreach (LevelPlain key in level["armies"][corner].Items) // js-for-of (a read)
+                {
+                    if (key.Kind != LevelPlain.Kinds.String || !scenarios.Armies.Has(key.Text()) || !scenarios.Armies[key.Text()].Has("label")) continue;
+                    names.Add(System.Text.RegularExpressions.Regex.Replace(scenarios.Armies[key.Text()]["label"].Text(), @", \d{3,4}$", ""));
+                }
+            return names.ToArray();
+        }
 
         private static bool IsDeath(SimEvent e) =>
             e.Kind == "killed" || e.Kind == "bledOut" || e.Kind == "died" || e.Kind == "drowned" || (e.Kind == "severed" && e.Joint == "neck");
 
-        public BattleReading Read(AiData ai, World world, int? player)
+        /// <summary>A fit man under this share of his health is hurt (battletally.js WOUNDED_AT: a quarter gone).</summary>
+        public const double HurtUnder = 0.75;
+
+        /// <summary>The reading now. <paramref name="health"/>: each man's health 0..1 by his id, as the status sends it (null: no man is counted hurt).</summary>
+        public BattleReading Read(AiData ai, World world, int? player, double[] health = null)
         {
+            if (_by.Length < world.Fighters.Count) { System.Array.Resize(ref _by, world.Fighters.Count); System.Array.Resize(ref _arm, world.Fighters.Count); }
             List<SimEvent> events = world.Events;
             for (; _seen < events.Count; _seen++)
             {
                 SimEvent e = events[_seen];
-                if (!IsDeath(e) || e.Fighter == null) continue;
+                if (e.Fighter == null) continue;
                 int id = (int)e.Fighter.Value;
-                if (id < 0) continue;
-                while (_killed.Count <= id) _killed.Add(false);
-                _killed[id] = true;
+                if (id < 0 || id >= world.Fighters.Count) continue;
+                if (e.Kind == "panic") Mark(_broke, id);
+                else if (e.Kind == "rally" && e.Effects != null && e.Effects.Count > 0 && e.Effects[0] == "comes back to the fight") _rallied[world.Fighters[id].Corner == "red" ? 0 : 1]++;
+                bool death = IsDeath(e);
+                if ((death || e.Kind == "knockout") && !Marked(_finished, id))
+                {
+                    // (battletally.js noteFinisher: each man counted once, to the first who put him out; himself, to nobody)
+                    int by = e.Attacker != null && e.Attacker.Value >= 0 && e.Attacker.Value < world.Fighters.Count && e.Attacker.Value != id ? (int)e.Attacker.Value : -1;
+                    Mark(_finished, id);
+                    if (by >= 0) _by[by]++;
+                }
+                if (death) Mark(_killed, id);
             }
             Fighter me = player != null && player.Value >= 0 && player.Value < world.Fighters.Count ? world.Fighters[player.Value] : null;
             string corner = me != null ? me.Corner : "red";
@@ -68,21 +175,45 @@ namespace Hacs.Game.Host
                 BattleCount side = f.Corner == corner ? reading.Mine : f.Corner == other ? reading.Theirs : null;
                 if (side == null) continue;
                 side.Start++;
-                if (Hacs.Sim.Physics.IntentFns.InFight(f) && f.Panicked != true) side.Fit++;
+                if (f.Id < _broke.Count && _broke[f.Id]) side.Broke++;
+                if (f.Yielded != null && f.Spared == true && f.Fled != true) side.Taken++;
+                if (Hacs.Sim.Physics.IntentFns.InFight(f) && f.Panicked != true)
+                {
+                    side.Fit++;
+                    if (health != null && health[f.Id] < HurtUnder) side.Hurt++;
+                }
                 else if (f.Id < _killed.Count && _killed[f.Id]) side.Dead++;
                 else if (f.Fled == true) side.Fled++;
             }
             reading.Battle = red > 1 && blue > 1;
+            reading.BattleMode = world.BattleMode == true;
+            reading.Mine.Rallied = _rallied[corner == "red" ? 0 : 1];
+            reading.Theirs.Rallied = _rallied[corner == "red" ? 1 : 0];
+            reading.MineNames = corner == "red" ? Red : Blue;
+            reading.TheirNames = corner == "red" ? Blue : Red;
+            Generals(world, reading, corner);
+            Kills(world, reading, me);
             if (me != null)
             {
+                reading.Player = me.Id;
+                reading.X = me.X[P.Pelvis * 3];
+                reading.Z = me.X[P.Pelvis * 3 + 2];
+                reading.Body = BodyOf(world, me);
+                reading.PlayerOut = me.State == "out" || me.Fled == true;
+                if (reading.PlayerOut && reading.BattleMode) reading.WakeAs = (Steady(world, me) ?? BattleGeneralFns.HandOffTarget(world, me))?.Id ?? -1;
+                if (CommandFns.OrdersBarred(ai, world, me))
+                    reading.Barred = !string.IsNullOrEmpty(DoctrineFns.SideDoctrine(ai, world, corner)) ? "fight.byDoctrine"
+                        : AiFns.CommanderOf(world, corner) == null ? "fight.generalFallen" : "fight.onlyGeneral";
+                reading.HoldingFire = CommandFns.HoldingFire(world, corner);
+                reading.FinalMade = FinalChargeFns.FinalChargeMade(world, corner);
                 reading.CanCommand = CommandFns.CanCommand(ai, world, me);
                 if (reading.CanCommand)
                 {
                     reading.Group = CommandFns.ChosenGroup(ai, world, me);
                     reading.Standing = CommandFns.StandingOrder(world, corner, reading.Group);
                     reading.CanFire = CommandFns.HasShot(world, me);
-                    reading.HoldingFire = CommandFns.HoldingFire(world, corner);
                     reading.CanFinalCharge = CommandFns.CanFinalCharge(ai, world, me);
+                    Arms(ai, world, me, reading);
                 }
             }
             if (world.Verdict != null)
@@ -91,6 +222,128 @@ namespace Hacs.Game.Host
                 reading.How = world.Verdict.How ?? "";
             }
             return reading;
+        }
+
+        // the generals: who led each side as the battle began, and when he was out of the fight
+        private void Generals(World world, BattleReading reading, string corner)
+        {
+            for (int c = 0; c < 2; c++)
+            {
+                string side = c == 0 ? "red" : "blue";
+                if (_general[c] < 0)
+                {
+                    double? led = world.BattleMode == true ? AiFns.CommanderOf(world, side) : null;
+                    if (led != null && led.Value >= 0 && led.Value < world.Fighters.Count) _general[c] = (int)led.Value;
+                }
+                if (_general[c] < 0) continue;
+                Fighter general = world.Fighters[_general[c]];
+                if (double.IsNaN(_fell[c]) && (general.State == "out" || general.Fled == true)) _fell[c] = world.Time;
+                BattleCount count = side == corner ? reading.Mine : reading.Theirs;
+                count.General = general.Body.Inputs.Name;
+                count.GeneralFell = _fell[c];
+            }
+        }
+
+        /// <summary>
+        /// The nearest man handOffTarget could choose who has not broken: the page takes the nearest of all, and so may wake the player in a man running for his life; with none
+        /// but broken men left, that is who he wakes as here too. Up on his feet or in the saddle, never down, fled, crawling, or the man leading the side.
+        /// </summary>
+        private static Fighter Steady(World world, Fighter fallen)
+        {
+            double? general = AiFns.CommanderOf(world, fallen.Corner);
+            double? leader = world.Generals != null && world.Generals.TryGetValue(fallen.Corner, out General led) ? led?.Id : null;
+            Fighter best = null;
+            double least = double.PositiveInfinity;
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter f = world.Fighters[i];
+                if (ReferenceEquals(f, fallen) || f.Corner != fallen.Corner || f.Id == general || f.Id == leader || f.State != "up" || f.Panicked == true || f.Fled == true || f.Crawling == true) continue;
+                double dx = f.X[P.Pelvis * 3] - fallen.X[P.Pelvis * 3], dz = f.X[P.Pelvis * 3 + 2] - fallen.X[P.Pelvis * 3 + 2];
+                if (dx * dx + dz * dz >= least) continue;
+                least = dx * dx + dz * dz;
+                best = f;
+            }
+            return best;
+        }
+
+        private void Kills(World world, BattleReading reading, Fighter me)
+        {
+            if (me != null) Mark(_played, me.Id);
+            for (int id = 0; id < world.Fighters.Count; id++)
+            {
+                int count = _by[id];
+                if (count > 0 && Marked(_played, id)) reading.ByHand += count;
+                if (count < 2 || count <= reading.BestCount) continue;
+                Fighter best = world.Fighters[id];
+                reading.BestCount = count;
+                reading.Best = best.Body.Inputs.Name;
+                reading.BestCorner = best.Corner;
+            }
+        }
+
+        // the arms he may order apart: a man's arm is kept from when he is first read (groupOf's own `??=`, asked only of the men the order bar's groupsFor asks)
+        private void Arms(AiData ai, World world, Fighter me, BattleReading reading)
+        {
+            List<string> groups = CommandFns.GroupsFor(ai, world, me);
+            var arms = new ArmReading[groups.Count];
+            for (int i = 0; i < arms.Length; i++)
+            {
+                List<Hacs.Sim.AI.CommandOrdersTableItem> orders = CommandFns.OrdersFor(ai, world, me.Corner, groups[i]);
+                var kinds = new string[orders.Count];
+                for (int k = 0; k < kinds.Length; k++) kinds[k] = orders[k].Kind;
+                arms[i] = new ArmReading { Key = groups[i], Standing = CommandFns.StandingOrder(world, me.Corner, groups[i]), Orders = kinds };
+            }
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter f = world.Fighters[i];
+                if (f.Corner != me.Corner || ReferenceEquals(f, me)) continue;
+                bool fit = IntentFns.InFight(f) && f.Panicked != true, there = f.State != "out";
+                string arm = _arm[f.Id];
+                if (arm == null)
+                {
+                    if (!there) continue;
+                    _arm[f.Id] = arm = CommandFns.GroupOf(f);
+                }
+                for (int a = 0; a < arms.Length; a++)
+                {
+                    if (arms[a].Key != "all" && arms[a].Key != arm) continue;
+                    arms[a].Start++;
+                    if (there && f.Panicked == true && f.Fled != true) arms[a].Broken++;
+                    if (!fit) continue;
+                    arms[a].Fit++;
+                    if (f.Mount == null) arms[a].OnFoot++;
+                    arms[a].Fear += f.Fear ?? 0;
+                    arms[a].X += f.X[P.Pelvis * 3];
+                    arms[a].Z += f.X[P.Pelvis * 3 + 2];
+                }
+            }
+            for (int a = 0; a < arms.Length; a++)
+                if (arms[a].Fit > 0) { arms[a].Fear /= arms[a].Fit; arms[a].X /= arms[a].Fit; arms[a].Z /= arms[a].Fit; }
+            reading.Arms = arms;
+            Command over = CommandFns.OrderOver(world, me.Corner, reading.Group);
+            reading.OrderSerial = over != null ? over.Serial : 0;
+        }
+
+        private static readonly string[] Upper = { "head", "trunk", "lUpperArm", "rUpperArm", "lThigh", "rThigh" }, Lower = { null, null, "lForearm", "rForearm", "lShank", "rShank" };
+
+        /// <summary>The body of <paramref name="man"/>, part by part.</summary>
+        public static BodyReading BodyOf(World world, Fighter man)
+        {
+            Tables t = world.Tables;
+            var body = new BodyReading { Blood = Js.Min(1, (man.BloodLost ?? 0) / Wounding.CollapseAt(t)), Concussion = Js.Min(1, man.Concussion / Wounding.ConcussionCapacity(t, man)), Bleeding = Hacs.Sim.Body.Maiming.BleedingFast(t, man) };
+            for (int i = 0; i < 6; i++)
+            {
+                double health = Wounding.PartHealth(t, man, Upper[i]);
+                if (Lower[i] != null) health = Js.Min(health, Wounding.PartHealth(t, man, Lower[i]));
+                if (i >= 4) health = Js.Min(health, 1 - Js.Min(1, (i == 4 ? man.LegDamage.L : man.LegDamage.R) / Wounding.LegCapacity(t)));
+                body.Health[i] = health;
+                body.Severed[i] = man.SeveredCapsules != null && (man.SeveredCapsules.Contains(Upper[i]) || Lower[i] != null && man.SeveredCapsules.Contains(Lower[i]));
+                if (man.Broken == null) continue;
+                for (int slot = 0; slot < man.Broken.Slots; slot++)
+                    if (man.Broken.TryAt(slot, out string joint) && joint != "neck" && t.JointSegments.TryGetValue(joint, out string[] segments)
+                        && (System.Array.IndexOf(segments, Upper[i]) >= 0 || Lower[i] != null && System.Array.IndexOf(segments, Lower[i]) >= 0)) body.Broken[i] = true;
+            }
+            return body;
         }
     }
 }

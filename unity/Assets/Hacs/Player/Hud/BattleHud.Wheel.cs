@@ -1,0 +1,495 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Hacs.Game.Host;
+using Hacs.Menu;
+using Hacs.Sim.AI;
+using Hacs.Viewer;
+using Hacs.Viewer.Guides;
+using Hacs.Viewer.Showcase;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UIElements;
+
+namespace Hacs.Player
+{
+    /// <summary>
+    /// The order wheel: held open (Ctrl, a pad's left trigger) or opened by the drum on a touch screen, low in the screen where the strip of orders stands, so the field stays clear.
+    /// The way the mouse, the stick or the finger points is the order; let go gives it. While an order is aimed the ground shows what it will do (<see cref="OrderPreview"/>): where
+    /// each man of a shape would stand, by the simulation's own layout, or the way the men would go. A shape faces the way the player looks, or the man he is locked on; pressed on
+    /// the ground it is drawn up there instead, and dragged it faces the way dragged.
+    /// </summary>
+    public sealed partial class BattleHud
+    {
+        /// <summary>The wheel's orders clockwise from the top: forward up, back down.</summary>
+        private static readonly string[] Sectors = { "advance", "charge", "formation", "free", "fallback", "rally", "hold", "fire" };
+
+        private const float WheelOut = 128f, WheelIn = 54f;
+
+        private VisualElement _field, _wheelShapes;
+        private OrderWheel _wheel;
+        private Label _wheelArm, _wheelSay, _wheelHint;
+        private Button _wheelFinal, _drum;
+        private readonly Label[] _sectorWords = new Label[Sectors.Length];
+        private readonly Dictionary<string, Button> _shapeRows = new Dictionary<string, Button>();
+        private int _sector = -1;
+        private string _shape = "line";
+        private bool _sticky, _placed, _dragging;
+        private Vector2 _placeAt, _placeWay;
+        private OrderPreview _preview;
+        private double _finalSince = double.NaN;
+
+        /// <summary>The wheel is open.</summary>
+        public bool WheelOpen { get; private set; }
+
+        private void BuildWheel()
+        {
+            // (the whole screen while it is open: the press on the ground and the aim are its, no blow)
+            _field = HudKit.Box(_root, "wheel-field", true);
+            _field.name = "wheel-field";
+            _wheel = new OrderWheel(WheelIn, WheelOut, Sectors.Length);
+            _field.Add(_wheel);
+            for (int i = 0; i < Sectors.Length; i++)
+            {
+                float angle = i * Mathf.PI * 2f / Sectors.Length, mid = (WheelIn + WheelOut) / 2f + 1f;
+                VisualElement face = HudKit.Box(_wheel, "sector");
+                face.style.left = WheelOut + Mathf.Sin(angle) * mid - 34f;
+                face.style.top = WheelOut - Mathf.Cos(angle) * mid - 19f;
+                var icon = new HudIcon(Sectors[i]);
+                icon.AddToClassList("sector-icon");
+                face.Add(icon);
+                _sectorWords[i] = HudKit.Text(face, "sector-word", W("order." + (Sectors[i] == "fire" ? "holdFire" : Sectors[i])));
+            }
+            VisualElement hub = HudKit.Box(_wheel, "hub");
+            _wheelArm = HudKit.Text(hub, "name");
+            _wheelSay = HudKit.Text(hub, "hub-say");
+            _wheelShapes = HudKit.Box(_field, "shape-list plate", true);
+            _shapeRows.Clear();
+            foreach (string kind in Shapes)
+            {
+                string each = kind;
+                Button row = HudKit.Press(_wheelShapes, "wheel-" + kind, null, () => { _shape = each; if (_sticky) WheelGive(); }, "shape-row");
+                var icon = new HudIcon(kind);
+                icon.AddToClassList("shape-icon");
+                row.Add(icon);
+                HudKit.Text(row, "press-word", W(kind == "form" ? "order.places" : "order." + kind));
+                row.RegisterCallback<PointerEnterEvent>(_ => _shape = each);
+                _shapeRows[kind] = row;
+            }
+            _wheelHint = HudKit.Text(_field, "wheel-hint plate");
+            _wheelFinal = HudKit.Press(_field, "wheel-final", W("order.finalCharge"), null, "wheel-final", "finalCharge");
+            HoldToGive(_wheelFinal);
+            HoldToGive(_final);
+            _field.RegisterCallback<PointerMoveEvent>(e => FieldMove(e.localPosition));
+            _field.RegisterCallback<PointerDownEvent>(e => { if (e.button == 1 || e.button == 2) return; if (ReferenceEquals(e.target, _field)) FieldDown(e.localPosition); });
+            _field.RegisterCallback<PointerUpEvent>(e => { if (e.button != 1 && e.button != 2) FieldUp(e.localPosition); });
+            HudKit.Show(_field, false);
+            _drum = HudKit.Press(_root, "hud-orders", null, () => { if (WheelOpen) WheelCancel(); else { _sticky = true; WheelStart(); } }, "drum");
+            var drum = new HudIcon("charge");
+            drum.AddToClassList("sector-icon");
+            _drum.Add(drum);
+            HudKit.Text(_drum, "press-word", W("hud.orders"));
+            HudKit.Show(_drum, false);
+        }
+
+        // ---- open, aim, give ------------------------------------------------------------------------------------------------------
+
+        private void WheelHeld(bool down)
+        {
+            if (down) { if (!WheelOpen) { _sticky = false; WheelStart(); } }
+            else if (WheelOpen && !_sticky) { if (_sector >= 0 && !_dragging) WheelGive(); else if (!_dragging) WheelCancel(); }
+        }
+
+        /// <summary>Opens the wheel where the man played may give orders; false where he may not.</summary>
+        public bool WheelStart()
+        {
+            if (_read == null || !_read.CanCommand || _read.FinalMade || PauseOpen) return false;
+            WheelOpen = true;
+            _sector = -1;
+            _placed = _dragging = false;
+            ShapesOpen = false;
+            Did("wheel");
+            return true;
+        }
+
+        public void WheelCancel()
+        {
+            WheelOpen = false;
+            _placed = _dragging = false;
+            if (_preview != null) _preview.Hide();
+            if (_field != null) HudKit.Show(_field, false);
+        }
+
+        /// <summary>Points the wheel along <paramref name="way"/> (screen axes, y down).</summary>
+        public void WheelAim(Vector2 way)
+        {
+            if (way.sqrMagnitude < 1e-4f) return;
+            float turn = Mathf.Atan2(way.x, -way.y) / (Mathf.PI * 2f);
+            int sector = Mathf.RoundToInt((turn + 1f) * Sectors.Length) % Sectors.Length;
+            if (!Offers(Sectors[sector])) return;
+            _sector = sector;
+        }
+
+        /// <summary>The next of the shapes the arm may take.</summary>
+        public void WheelShape(int step)
+        {
+            if (_sector < 0 || Sectors[_sector] != "formation") return;
+            int at = Array.IndexOf(Shapes, _shape);
+            for (int i = 0; i < Shapes.Length; i++)
+            {
+                at = (at + step + Shapes.Length) % Shapes.Length;
+                if (Offered(Shapes[at])) { _shape = Shapes[at]; return; }
+            }
+        }
+
+        private ArmReading ArmNow()
+        {
+            if (_read == null) return null;
+            foreach (ArmReading arm in _read.Arms) if (arm.Key == _read.Group) return arm;
+            return null;
+        }
+
+        private bool Offered(string kind)
+        {
+            ArmReading arm = ArmNow();
+            return arm != null && Array.IndexOf(arm.Orders, kind) >= 0;
+        }
+
+        private bool Offers(string sector)
+        {
+            if (sector == "fire") return _read != null && _read.CanFire;
+            if (sector != "formation") return Offered(sector);
+            foreach (string kind in Shapes) if (Offered(kind)) return true;
+            return false;
+        }
+
+        /// <summary>Gives the order the wheel points at, and closes it.</summary>
+        public void WheelGive()
+        {
+            if (!WheelOpen) return;
+            string sector = _sector >= 0 ? Sectors[_sector] : null;
+            if (sector == "fire") SendKey(HostSpec.FireOrderKey);
+            else if (sector == "formation" && Offered(_shape))
+            {
+                if (_placed) SendKey(HostPad.OrderKey(_shape, _placeWay.x, -_placeWay.y, _placeAt.x, -_placeAt.y));   // (the sim's z is the picture's turned round)
+                else SendKey(KeyOf(_shape));
+            }
+            else if (sector != null && sector != "formation" && Offered(sector)) SendKey(KeyOf(sector));
+            WheelCancel();
+        }
+
+        // ---- the pointer on the open wheel ----------------------------------------------------------------------------------------
+
+        private Vector2 WheelCentre => _wheel.layout.center;
+
+        private void FieldMove(Vector2 at)
+        {
+            if (!WheelOpen) return;
+            if (_dragging)
+            {
+                if (Ground(at, out Vector2 to) && (to - _placeAt).magnitude > 0.8f) _placeWay = (to - _placeAt).normalized;
+                return;
+            }
+            Vector2 way = at - WheelCentre;
+            // (past the wheel's edge the pointer is on the field or the list: the order stays)
+            if (way.magnitude > WheelIn * 0.5f && way.magnitude < WheelOut * 1.12f) WheelAim(way);
+        }
+
+        private void FieldDown(Vector2 at)
+        {
+            if (!WheelOpen) return;
+            float far = (at - WheelCentre).magnitude;
+            if (far <= WheelOut * 1.12f) { FieldMove(at); return; }
+            if (_sector < 0 || Sectors[_sector] != "formation" || _shape == "form" || !Ground(at, out Vector2 to)) { if (_sticky) WheelCancel(); return; }
+            _placed = _dragging = true;
+            _placeAt = to;
+            _placeWay = Way();
+        }
+
+        private void FieldUp(Vector2 at)
+        {
+            if (!WheelOpen) return;
+            if (_dragging) { _dragging = false; WheelGive(); return; }
+            float far = (at - WheelCentre).magnitude;
+            if (far > WheelOut * 1.12f) return;
+            if (far < WheelIn * 0.7f) { WheelCancel(); return; }
+            FieldMove(at);
+            // (on Formation the shapes are to be picked first)
+            if (_sector >= 0 && Sectors[_sector] != "formation") WheelGive();
+        }
+
+        /// <summary>Where a point of the screen (this panel's units) lies on the ground, within 120 m; the eye's ray walked to the land.</summary>
+        private bool Ground(Vector2 at, out Vector2 ground)
+        {
+            ground = default;
+            LiveWatch watch = Watch;
+            Camera cam = watch != null && watch.Viewer != null ? watch.Viewer.ViewCamera : null;
+            Rect panel = _root.layout;
+            if (cam == null || !(panel.width > 0) || !(panel.height > 0)) return false;
+            Ray ray = cam.ScreenPointToRay(new Vector3(at.x / panel.width * cam.pixelWidth, (1f - at.y / panel.height) * cam.pixelHeight, 0f));
+            for (float t = 1f; t < 120f; t += 0.4f)
+            {
+                Vector3 p = ray.origin + ray.direction * t;
+                if (p.y > (watch.Pad.Ground != null ? watch.Pad.Ground(p) : 0f)) continue;
+                ground = new Vector2(p.x, p.z);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>The way an order given now goes (the picture's x, z): at the man he is locked on, else as the camera looks (HostPad.OrderSide's own).</summary>
+        private Vector2 Way()
+        {
+            LiveWatch watch = Watch;
+            LivePlayer me = _bout != null ? _bout.Player : null;
+            Vector2 way = me != null && me.HasFoe ? new Vector2((float)(me.FoeX - _read.X), (float)-(me.FoeZ - _read.Z)) : Vector2.zero;
+            if (way.sqrMagnitude < 1e-4f && watch != null && watch.Viewer != null && watch.Viewer.ViewCamera != null)
+            {
+                Vector3 look = watch.Viewer.ViewCamera.transform.forward;
+                way = new Vector2(look.x, look.z);
+            }
+            return way.sqrMagnitude < 1e-6f ? Vector2.right : way.normalized;
+        }
+
+        // ---- each frame -----------------------------------------------------------------------------------------------------------
+
+        private void DrawWheel(LiveWatch watch, LiveJsFrames bout, BattleReading r, bool army)
+        {
+            if (WheelOpen && (!army || !r.CanCommand || r.FinalMade)) WheelCancel();
+            HudKit.Show(_drum, Touch && army && r.CanCommand && !WheelOpen);
+            HudKit.Show(_field, WheelOpen);
+            HoldFinal();
+            if (!WheelOpen) return;
+            ArmReading arm = ArmNow();
+            if (arm == null) { WheelCancel(); return; }
+            string sector = _sector >= 0 ? Sectors[_sector] : null;
+            for (int i = 0; i < Sectors.Length; i++)
+            {
+                VisualElement face = _sectorWords[i].parent;
+                face.EnableInClassList("aimed-at", i == _sector);
+                face.style.opacity = Offers(Sectors[i]) ? 1f : 0.3f;
+            }
+            _wheel.Aimed = _sector;
+            HudKit.Set(_sectorWords[7], W(r.HoldingFire ? "order.fireAtWill" : "order.holdFire"));
+            HudKit.Set(_wheelArm, W("order.group." + arm.Key) + " " + arm.Fit.ToString(CultureInfo.InvariantCulture));
+            HudKit.Set(_wheelSay, sector == null ? W("wheel.choose") : W("wheel." + (sector == "formation" ? "shape" : sector == "fire" ? r.HoldingFire ? "fireAtWill" : "holdFire" : sector)));
+            bool shapes = sector == "formation";
+            if (shapes && !Offered(_shape)) WheelShape(1);
+            HudKit.Show(_wheelShapes, shapes);
+            if (shapes)
+                foreach (KeyValuePair<string, Button> row in _shapeRows)
+                {
+                    HudKit.Show(row.Value, Offered(row.Key));
+                    row.Value.EnableInClassList("on", row.Key == _shape);
+                }
+            HudKit.Show(_wheelFinal, r.CanFinalCharge);
+            HudKit.Set(_wheelHint, W(shapes ? _onPad ? "wheel.turnPad" : _sticky ? "wheel.turnTouch" : "wheel.turn" : _onPad ? "wheel.givePad" : _sticky ? "wheel.giveTouch" : "wheel.give"));
+            Preview(watch, bout, r, arm, sector);
+        }
+
+        private void Preview(LiveWatch watch, LiveJsFrames bout, BattleReading r, ArmReading arm, string sector)
+        {
+            _preview ??= new OrderPreview(transform);
+            FrameBuffer drawn = watch.Viewer.Drawn;
+            Func<Vector3, float> land = watch.Pad.Ground;
+            float Height(float x, float z) => land != null ? land(new Vector3(x, 0f, z)) : 0f;
+            var me = new Vector2((float)r.X, (float)-r.Z);
+            var men = new Vector2((float)arm.X, (float)-arm.Z);
+            Vector2 way = Way();
+            _preview.Begin();
+            if (sector == "formation")
+            {
+                Vector2 at = _placed ? _placeAt : me, face = _placed ? _placeWay : way;
+                if (_shape != "original" && _shape != "form" && arm.OnFoot > 0)
+                {
+                    LiveHostData data = CSharpSim.Data;
+                    ShapeLayout layout = CommandFns.ShapeLayoutOf(data.Ai, _shape, arm.OnFoot, data.T.Config.Spacing.Foot);
+                    // (the sim's left of a way [x, z] is [-z, x]; the picture's y is the sim's z turned round, so there it is (y, -x))
+                    var left = new Vector2(face.y, -face.x);
+                    float front = 0f;
+                    foreach (double[] local in layout.Local)
+                    {
+                        _preview.Man(at + face * (float)local[0] + left * (float)local[1], Height);
+                        front = Mathf.Max(front, (float)local[0]);
+                    }
+                    _preview.Arrow(at + face * (front + 1.2f), at + face * (front + 4f), Height, 0f);
+                }
+                else _preview.Ring(at, 2.5f, Height);
+            }
+            else if (sector == "charge") _preview.Arrow(men, men + way * 14f, Height, 1f);
+            else if (sector == "advance" || sector == "fallback")
+            {
+                // (the march goes at the middle of their men, or straight back from it: command.js startMarch)
+                Vector2 enemy = Enemy(drawn, bout, r) - men;
+                Vector2 to = enemy.sqrMagnitude > 1e-4f ? enemy.normalized : way;
+                _preview.Arrow(men, men + to * (sector == "advance" ? 9f : -6f), Height, 0f);
+            }
+            else if (sector == "rally") _preview.Ring(me, 3.2f, Height);
+            else if (sector == "hold") _preview.Ring(men, 3.2f, Height);
+            _preview.End();
+        }
+
+        private readonly List<GuideMan> _men = new List<GuideMan>();
+
+        private Vector2 Enemy(FrameBuffer drawn, LiveJsFrames bout, BattleReading r)
+        {
+            if (drawn == null) return Vector2.zero;
+            GuideScene.Men(drawn, bout.Fighter, bout.FighterCount, _men);
+            int mine = r.Corner == "red" ? 0 : 1, n = 0;
+            Vector2 sum = Vector2.zero;
+            foreach (GuideMan man in _men) if (man.Corner != mine && man.Up) { sum += man.At; n++; }
+            return n > 0 ? sum / n : Vector2.zero;
+        }
+
+        // ---- the last charge, once a battle: held, not tapped ---------------------------------------------------------------------
+
+        /// <summary>Seconds its key or button is held before the last charge is given.</summary>
+        public const float FinalHold = 0.6f;
+
+        private void HoldToGive(Button b)
+        {
+            b.RegisterCallback<PointerDownEvent>(e => _finalSince = Time.unscaledTimeAsDouble, TrickleDown.TrickleDown);
+            b.RegisterCallback<PointerUpEvent>(e => _finalSince = double.NaN, TrickleDown.TrickleDown);
+            b.RegisterCallback<PointerLeaveEvent>(e => _finalSince = double.NaN);
+            var filled = new VisualElement { name = "held", pickingMode = PickingMode.Ignore };
+            filled.AddToClassList("held");
+            b.Insert(0, filled);
+        }
+
+        private void HoldFinal()
+        {
+            if (_finalKey && double.IsNaN(_finalSince)) _finalSince = Time.unscaledTimeAsDouble;
+            float share = double.IsNaN(_finalSince) || _read == null || !_read.CanFinalCharge ? 0f : Mathf.Clamp01((float)((Time.unscaledTimeAsDouble - _finalSince) / FinalHold));
+            if (share != _finalShare)
+            {
+                _finalShare = share;
+                _final.Q("held").style.width = _wheelFinal.Q("held").style.width = Length.Percent(share * 100f);
+            }
+            if (share < 1f) return;
+            _finalSince = double.NaN;
+            _finalKey = false;
+            SendKey(HostSpec.FinalChargeKey);
+            if (WheelOpen) WheelCancel();
+        }
+
+        private bool _finalKey;
+        private float _finalShare;
+    }
+
+    /// <summary>The wheel's disc: its sectors see-through dark, the one aimed at gold, the hub darker.</summary>
+    internal sealed class OrderWheel : VisualElement
+    {
+        private readonly float _in, _out;
+        private readonly int _count;
+        private int _aimed = -1;
+        public int Aimed { get => _aimed; set { if (_aimed == value) return; _aimed = value; MarkDirtyRepaint(); } }
+
+        public OrderWheel(float inner, float outer, int count)
+        {
+            _in = inner; _out = outer; _count = count;
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("wheel");
+            style.width = style.height = outer * 2f;
+            generateVisualContent += Draw;
+        }
+
+        private void Draw(MeshGenerationContext mgc)
+        {
+            Painter2D p = mgc.painter2D;
+            var c = new Vector2(_out, _out);
+            float step = 360f / _count;
+            for (int i = 0; i < _count; i++)
+            {
+                float mid = i * step - 90f, from = mid - step / 2f + 0.8f, to = mid + step / 2f - 0.8f;
+                p.fillColor = i == _aimed ? new Color(HudKit.Gold.r, HudKit.Gold.g, HudKit.Gold.b, 0.94f) : new Color(0.047f, 0.043f, 0.035f, 0.62f);
+                p.strokeColor = new Color(0.93f, 0.9f, 0.83f, 0.16f);
+                p.lineWidth = 1f;
+                p.BeginPath();
+                p.Arc(c, _out - 1f, Angle.Degrees(from), Angle.Degrees(to));
+                p.Arc(c, _in, Angle.Degrees(to), Angle.Degrees(from), ArcDirection.CounterClockwise);
+                p.ClosePath();
+                p.Fill();
+                p.Stroke();
+            }
+            p.fillColor = new Color(0.047f, 0.043f, 0.035f, 0.8f);
+            p.strokeColor = new Color(HudKit.Gold.r, HudKit.Gold.g, HudKit.Gold.b, 0.8f);
+            p.BeginPath();
+            p.Arc(c, _in - 3f, Angle.Degrees(0f), Angle.Degrees(360f));
+            p.Fill();
+            p.Stroke();
+        }
+    }
+
+    /// <summary>What an order aimed at would do, laid on the ground in the battle guides' gold: a mark where each man would stand, an arrow the way they would go, a ring where they would gather or stay.</summary>
+    internal sealed class OrderPreview
+    {
+        private readonly GameObject _object;
+        private readonly Mesh _mesh;
+        private readonly Material _material;
+        private readonly GuideMeshData _data = new GuideMeshData();
+        private readonly List<PathSample> _scratch = new List<PathSample>();
+
+        public OrderPreview(Transform parent)
+        {
+            _object = new GameObject("Anatomical Warfare order preview") { hideFlags = HideFlags.DontSave };
+            _object.transform.SetParent(parent, false);
+            _mesh = new Mesh { name = "order preview", hideFlags = HideFlags.DontSave };
+            _mesh.MarkDynamic();
+            _object.AddComponent<MeshFilter>().sharedMesh = _mesh;
+            var renderer = _object.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = _material = TutorialGuides.MakeMaterial();
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            _object.SetActive(false);
+        }
+
+        public void Hide() => _object.SetActive(false);
+
+        public void Destroy()
+        {
+            UnityEngine.Object.Destroy(_object);
+            UnityEngine.Object.Destroy(_mesh);
+            UnityEngine.Object.Destroy(_material);
+        }
+
+        public void Begin() => _data.Clear();
+
+        /// <summary>A man's place: a small gold square, edged dark.</summary>
+        public void Man(Vector2 at, Func<float, float, float> ground)
+        {
+            Square(at, 0.34f, ground, GuideLook.Edge, GuideLook.Lift);
+            Square(at, 0.22f, ground, GuideLook.Gold, GuideLook.Lift + 0.02f);
+        }
+
+        private void Square(Vector2 at, float half, Func<float, float, float> ground, Color32 colour, float lift)
+        {
+            int Corner(float x, float z) => _data.Add(new Vector3(at.x + x, ground(at.x + x, at.y + z) + lift, at.y + z), colour);
+            int a = Corner(0f, half), b = Corner(half, 0f), c = Corner(0f, -half), d = Corner(-half, 0f);
+            _data.Quad(a, b, c, d);
+        }
+
+        public void Ring(Vector2 at, float radius, Func<float, float, float> ground) => GuideGeometry.RingMesh(_data, at, radius, ground, _scratch);
+
+        /// <summary>The way they would go; <paramref name="run"/> 1 a charge, its chevrons running.</summary>
+        public void Arrow(Vector2 from, Vector2 to, Func<float, float, float> ground, float run)
+        {
+            if ((to - from).sqrMagnitude < 0.01f) return;
+            if (run > 0f) GuideGeometry.RoadMesh(_data, new[] { from, to }, ground, Time.unscaledTime * GuideLook.Crawl * 1.6f, _scratch);
+            else GuideGeometry.Ribbon(_data, GuideGeometry.Resample(new[] { from, to }, GuideLook.Step, false, _scratch), GuideLook.LineWidth, ground, GuideLook.Gold);
+            if (run <= 0f) GuideGeometry.Arrowhead(_data, to, (to - from).normalized, ground);
+        }
+
+        public void End()
+        {
+            _mesh.Clear();
+            bool any = _data.Vertices.Count > 0;
+            _object.SetActive(any);
+            if (!any) return;
+            if (_data.Vertices.Count > 65000) _mesh.indexFormat = IndexFormat.UInt32;
+            _mesh.SetVertices(_data.Vertices);
+            _mesh.SetColors(_data.Colours);
+            _mesh.SetTriangles(_data.Triangles, 0);
+            _mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 4000f);
+        }
+    }
+}

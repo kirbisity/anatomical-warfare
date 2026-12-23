@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UIElements;
+using Hacs.Menu;
 using Hacs.Sim;
 
 namespace Hacs.Viewer.Showcase
@@ -74,7 +75,7 @@ namespace Hacs.Viewer.Showcase
             _deflectMap.SetPixels32(column);
             _deflectMap.Apply(false, true);
             _deflect.style.backgroundImage = new StyleBackground(_deflectMap);
-            var word = new Label("DEFLECT") { pickingMode = PickingMode.Ignore };
+            var word = new Label(HudWords.Of(LiveTouch.Language(), "touch.deflect").ToUpperInvariant()) { pickingMode = PickingMode.Ignore };
             word.AddToClassList("deflect-word");
             _deflect.Add(word);
             _marks = Layer(root, "fx-icons");
@@ -301,6 +302,7 @@ namespace Hacs.Viewer.Showcase
             if (art != null)
             {
                 string title = Titles.TryGetValue(art, out string named) ? named : "Weapon art";
+                if (LiveLaunch.Words != null) title = LiveLaunch.Words.Name(title);
                 if (_caption.text != title) _caption.text = title;
                 _caption.style.display = DisplayStyle.Flex;
                 _caption.style.opacity = (float)captionOpacity;
@@ -311,10 +313,15 @@ namespace Hacs.Viewer.Showcase
             List<LiveFeel.Icon> icons = feel.IconsNow(now);
             Camera cam = watch.Viewer != null ? watch.Viewer.ViewCamera : null;
             FrameBuffer drawn = watch.Viewer != null ? watch.Viewer.Drawn : null;
-            int used = 0;
+            int used = 0, others = 0;
+            // (a battle's marks are few, small and fade with the distance: MarkRules; a duel's are the page's)
+            LiveJsFrames bout = watch.Shown;
+            bool battle = bout != null && bout.FighterCount > 2;
+            int locked = bout != null && bout.Status != null ? bout.Status.Lock : -1;
+            Lang lang = LiveTouch.Language();
             if (cam != null && drawn != null && panel.width > 0 && cam.pixelWidth > 0)
             {
-                for (int i = 0; i < icons.Count; i++)
+                for (int i = icons.Count - 1; i >= 0; i--)
                 {
                     LiveFeel.Icon icon = icons[i];
                     if (icon.Fighter < 0 || icon.Fighter >= drawn.FighterCount) continue;
@@ -324,6 +331,14 @@ namespace Hacs.Viewer.Showcase
                     Vector3 screen = cam.WorldToScreenPoint(at);
                     float opacity = screen.z > 0 ? (float)LiveFeel.IconOpacity(age, icon.Rank) : 0f;
                     if (opacity <= 0.001f) continue;
+                    if (battle)
+                    {
+                        bool mine = played && icon.Fighter == watch.Pad.Player, target = played && icon.Fighter == locked, general = bout.Hud.IsGeneral(icon.Fighter);
+                        float strength = MarkRules.Strength(icon.Kind, true, mine, target, general, screen.z, others);
+                        if (strength <= 0f) continue;
+                        if (!mine && !target && !general) others++;
+                        opacity *= strength;
+                    }
                     if (used == _labels.Count)
                     {
                         var made = new Label { pickingMode = PickingMode.Ignore };
@@ -332,7 +347,8 @@ namespace Hacs.Viewer.Showcase
                         _labels.Add(made);
                     }
                     Label label = _labels[used++];
-                    (string word, string tone) = LiveFeel.Icons[icon.Kind];
+                    string tone = LiveFeel.Icons[icon.Kind].tone, word = HudWords.Of(lang, DramaKey(icon.Kind));
+                    label.EnableInClassList("small", battle);
                     if (label.text != word) label.text = word;
                     label.EnableInClassList("ko", tone == "ko");
                     label.EnableInClassList("down", tone == "down");
@@ -362,6 +378,9 @@ namespace Hacs.Viewer.Showcase
             for (int i = used; i < _labels.Count; i++) if (_labels[i].style.display != DisplayStyle.None) _labels[i].style.display = DisplayStyle.None;
             IconsNow = used;
         }
+
+        private static readonly Dictionary<string, string> DramaKeys = new Dictionary<string, string>();
+        private static string DramaKey(string kind) => DramaKeys.TryGetValue(kind, out string key) ? key : DramaKeys[kind] = "drama." + kind;
 
         private readonly int[] _iconMan = new int[16], _iconRank = new int[16];
         private readonly float[] _l = new float[16], _t = new float[16], _w = new float[16];

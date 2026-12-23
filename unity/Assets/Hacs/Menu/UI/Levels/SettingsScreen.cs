@@ -45,6 +45,9 @@ namespace Hacs.Menu.UI
         /// </summary>
         public static Func<Strings, VisualElement> HitFeelSection;
 
+        /// <summary>The fight's keys and the battle screen's choices, made by the player's assembly (this one cannot see the fight's input), null where there is none.</summary>
+        public static Func<Strings, VisualElement> KeysSection;
+
         public SettingsScreen(VisualTreeAsset layout, Strings strings, MotionSetting motion, bool systemReduced, Func<DisplaySetting, string> read = null)
         {
             _read = read ?? (setting => setting.Fallback);
@@ -100,6 +103,8 @@ namespace Hacs.Menu.UI
                 Bind();
             }));
             foreach (DisplaySetting setting in DisplaySettings.All) _rows.Add(DisplayRow(setting));
+            VisualElement keys = KeysSection?.Invoke(_strings);
+            if (keys != null) _rows.Add(keys);
             VisualElement audio = AudioSection?.Invoke(_strings);
             if (audio != null) _rows.Add(audio);
             VisualElement hitFeel = HitFeelSection?.Invoke(_strings);

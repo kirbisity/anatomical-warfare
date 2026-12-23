@@ -151,6 +151,10 @@ namespace Hacs.Sim.AI
             return world?.BattleMode == true && SideTakesOrders(d, world, fighter) && !BattleGeneralFns.IsCommander(world, fighter);
         }
 
+        /// <summary>command.js:283 orderOver: the order standing over this arm (its own, else the side's), or null: what a new call is told by.</summary>
+        public static Command OrderOver(World world, string corner, string group = "all") =>
+            (group == "all" ? null : ArmOf(ArmsOf(world, corner), group)) ?? SideCommandOf(world, corner);
+
         // ---- command.js:277 standingOrder ----------------------------------------------------------------------------------------------
 
         /// <summary>command.js:277 standingOrder: the order his side (or one arm of it) is under, or 'free': an arm's own order over the side's.</summary>
@@ -185,7 +189,8 @@ namespace Hacs.Sim.AI
         /// command.js:311 giveOrder(world, by, kind, { dir, group }): give his side (or the arm `group`) an order, `dir` ([x, z], for a charge) the
         /// way to go; 'free' takes it back (null). Null where he may not give it.
         /// </summary>
-        public static Command GiveOrder(AiData d, World world, Fighter by, string kind, double[] dir = null, string group = "all")
+        /// <remarks><paramref name="place"/> ([x, z]; Unity only): a shape is drawn up about it instead of about the man who gives the order; null, as the page.</remarks>
+        public static Command GiveOrder(AiData d, World world, Fighter by, string kind, double[] dir = null, string group = "all", double[] place = null)
         {
             if (world.Commands == null) world.Commands = new OrderedMap<string, Command>(jsObjectKeys: true);
             if (world.GroupCommands == null) world.GroupCommands = new OrderedMap<string, GroupCommand>(jsObjectKeys: true);
@@ -224,7 +229,7 @@ namespace Hacs.Sim.AI
             // Formation: each man's own place, fixed in the world ([x, z] by his id).
             if (kind == "form") command.Places = ClonePlaces(world.FormPlaces[by.Corner]);
             // A shape: each man's place in it, fixed in the world where it was drawn up.
-            if (Array.IndexOf(d.Command.OrderShapes, kind) >= 0) command.Places = ShapePlaces(d, world, by, kind, way, group);
+            if (Array.IndexOf(d.Command.OrderShapes, kind) >= 0) command.Places = ShapePlaces(d, world, by, kind, way, group, place);
             if (group == "all")
             {
                 world.Commands[by.Corner] = command;
@@ -284,7 +289,7 @@ namespace Hacs.Sim.AI
         /// world by id: laid out in the frame of `way` from where he stands, each taken by the nearest man still without one, the front first
         /// (a line's, and a deep crescent's, front rank to its shooters first).
         /// </summary>
-        private static OrderedMap<string, double[]> ShapePlaces(AiData d, World world, Fighter by, string kind, double[] way, string group = "all")
+        private static OrderedMap<string, double[]> ShapePlaces(AiData d, World world, Fighter by, string kind, double[] way, string group = "all", double[] about = null)
         {
             var men = new List<Fighter>();
             for (int i = 0; i < world.Fighters.Count; i++)
@@ -292,10 +297,10 @@ namespace Hacs.Sim.AI
                 Fighter fighter = world.Fighters[i];
                 if (fighter.Corner == by.Corner && !ReferenceEquals(fighter, by) && fighter.State != "out" && fighter.Mount == null && HearsOrders(world, fighter) && (group == "all" || GroupOf(fighter) == group)) men.Add(fighter);
             }
-            double[] at = CommandAt(by);
+            double[] at = about ?? CommandAt(by);
             double[] left = { -way[1], way[0] };
             // The formation the side began in: each man his own starting place, he himself standing in his.
-            if (kind == "original") return StartPlaces(world, by, way, men);
+            if (kind == "original") return StartPlaces(world, by, way, men, about);
             double edge = d.Command.Command.March.Edge;
             Arena arena = world.Arena;
             Laid Placed(double scale)

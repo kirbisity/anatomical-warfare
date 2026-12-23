@@ -1,0 +1,205 @@
+/* The battle screen (Player/Hud), in the menus' language: lamp-dark plates with one thin line, gold for what is chosen or the player's, names in the title face, words and every
+   figure in the condensed face (the title face's old figures read an 11 as II). Every word stands on a plate, so it reads on snow, sky and night alike. */
+@import url("project://database/Assets/Hacs/Menu/UI/Theme.uss");
+
+:root { background-color: rgba(0, 0, 0, 0); }
+
+.bh { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-font-definition: var(--display-semibold); font-size: 13px; color: var(--fg); }
+.bh Label { margin: 0; padding: 0; }
+.plate { background-color: rgba(12, 11, 9, 0.74); border-width: 1px; border-color: rgba(236, 229, 211, 0.16); border-radius: 3px; }
+.name { -unity-font-definition: var(--title); -unity-font-style: bold; }
+.soft { color: var(--soft); }
+.muted { color: var(--muted); }
+.gold { color: var(--gold); }
+.warn { color: rgb(255, 179, 92); }
+.bad { color: rgb(255, 143, 134); }
+.row { flex-direction: row; align-items: center; }
+.spread { justify-content: space-between; }
+.fades { transition-property: opacity; transition-duration: 0.25s; }
+.still .fades { transition-duration: 0s; }
+
+/* buttons */
+.bh-button { -unity-font-definition: var(--display-semibold); font-size: 13px; color: var(--soft); background-color: rgba(12, 11, 9, 0.55); border-width: 1px; border-color: rgba(236, 229, 211, 0.2); border-radius: 2px; padding: 7px 14px; margin: 0; flex-direction: row; align-items: center; justify-content: center; }
+.bh-button:hover { color: var(--fg); border-color: var(--gold); }
+.bh-button:active { background-color: rgba(216, 178, 94, 0.25); }
+.bh-button:disabled { opacity: 0.4; }
+.bh-button.primary, .bh-button.on { color: var(--on-gold); background-color: var(--gold); border-color: var(--gold); }
+.cap { -unity-font-definition: var(--mono); font-size: 11px; color: var(--soft); background-color: rgba(12, 11, 9, 0.7); border-width: 1px; border-color: rgba(236, 229, 211, 0.34); border-radius: 2px; padding: 1px 5px; -unity-text-align: middle-center; min-width: 18px; }
+.bh .cap { padding: 1px 5px; }
+.bh-button .cap { margin-left: 9px; }
+.bh-button.primary .cap, .bh-button.on .cap { color: var(--on-gold); border-color: rgba(27, 21, 8, 0.45); background-color: rgba(27, 21, 8, 0.1); }
+.square { width: 34px; height: 34px; padding: 0; margin-left: 6px; }
+.square.wide { width: 44px; height: 44px; }
+
+/* the strength bar */
+.strength { position: absolute; top: 12px; left: 50%; width: 660px; translate: -50% 0; padding: 6px 14px 7px 14px; }
+.strength .name { font-size: 19px; white-space: nowrap; overflow: hidden; }
+.side { flex-direction: row; align-items: center; flex-grow: 1; flex-basis: 0; overflow: hidden; }
+.side.right { justify-content: flex-end; }
+.clock { font-size: 20px; min-width: 76px; -unity-text-align: middle-center; color: var(--fg); }
+.track { height: 9px; margin-top: 5px; margin-bottom: 5px; }
+.counts { font-size: 13px; }
+.number { font-size: 16px; margin-right: 5px; }
+.bh .counts .number { margin-right: 5px; }
+.by-hand { font-size: 12px; min-width: 120px; -unity-text-align: middle-center; }
+
+/* the corner's buttons, the news, the camera's line */
+.corner { position: absolute; top: 12px; right: 12px; flex-direction: row; }
+.news { position: absolute; left: 16px; bottom: 16px; padding: 7px 12px; flex-direction: row; align-items: center; max-width: 440px; }
+.when { -unity-font-definition: var(--mono); font-size: 11.5px; color: var(--muted); width: 44px; flex-shrink: 0; }
+.what { font-size: 13.5px; white-space: normal; flex-shrink: 1; }
+.log-panel { position: absolute; left: 16px; bottom: 58px; width: 400px; max-height: 46%; padding: 12px 14px; background-color: rgba(12, 11, 9, 0.88); }
+.log-panel .name { font-size: 20px; }
+.log-row { flex-direction: row; padding: 4px 0; border-bottom-width: 1px; border-bottom-color: rgba(236, 229, 211, 0.1); }
+.log-row .what { font-size: 13px; color: var(--soft); }
+.log-row.big .what { color: var(--fg); }
+.camera { position: absolute; bottom: 16px; left: 50%; translate: -50% 0; flex-direction: row; align-items: center; padding: 5px 5px 5px 14px; }
+.camera .name { font-size: 18px; white-space: nowrap; }
+.bh .camera .name { margin: 0 14px 0 8px; }
+.camera .bh-button { margin-left: 5px; }
+.conclude { position: absolute; top: 104px; left: 50%; translate: -50% 0; }
+
+/* the man played */
+.me { position: absolute; left: 16px; bottom: 16px; width: 286px; padding: 10px 12px; flex-direction: row; }
+.figure { width: 46px; height: 90px; margin-right: 12px; flex-shrink: 0; }
+.me .name { font-size: 19px; white-space: nowrap; }
+.me-rest { flex-grow: 1; flex-basis: 0; }
+.badge { font-size: 11px; color: var(--gold); letter-spacing: 1px; }
+.me .line { font-size: 12px; color: var(--soft); white-space: nowrap; }
+.bh .me .line { margin-top: 6px; }
+.bar { height: 7px; margin-top: 5px; background-color: rgba(12, 11, 9, 0.85); border-width: 1px; border-color: rgba(0, 0, 0, 0.6); overflow: hidden; }
+.bar.slim { height: 5px; }
+.bar.hair { height: 4px; margin-top: 3px; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; }
+.fill.stamina { background-color: #6fb3d9; }
+.fill.debt { background-color: rgb(255, 74, 82); }
+.fill.adrenaline { background-color: #ff8a3d; }
+.fill.nausea { background-color: rgb(152, 158, 52); }
+.fill.chill { background-color: rgb(192, 218, 242); }
+
+/* the pause and the end */
+.shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(12, 11, 9, 0.62); }
+.shade.light { background-color: rgba(12, 11, 9, 0.36); align-items: center; justify-content: center; }
+.pause-menu { position: absolute; left: 72px; top: 96px; width: 290px; }
+.pause-menu .name { font-size: 38px; white-space: normal; }
+.bh .pause-menu .name { margin-bottom: 16px; }
+.pause-menu .gold { font-size: 12.5px; letter-spacing: 1px; }
+.pause-menu .bh-button { font-size: 15px; padding: 10px 16px; margin-top: 6px; justify-content: space-between; background-color: rgba(12, 11, 9, 0.72); }
+.pause-menu .bh-button.primary { background-color: var(--gold); }
+.pause-menu .bh-button.apart { margin-top: 22px; }
+.result { width: 760px; max-width: 96%; padding: 24px 32px; background-color: rgba(12, 11, 9, 0.9); }
+.result .title { font-size: 40px; white-space: normal; }
+.result .why { font-size: 15px; color: var(--soft); white-space: normal; }
+.bh .result .why { margin-top: 4px; margin-bottom: 12px; }
+.chart { height: 130px; margin-bottom: 8px; }
+.tally { flex-direction: row; align-items: center; margin-top: 4px; }
+.tally-side { flex-grow: 1; flex-basis: 0; flex-direction: row; align-items: center; font-size: 15px; overflow: hidden; }
+.tally-figure { width: 84px; -unity-text-align: middle-right; font-size: 17px; }
+.tally.head .tally-figure { font-size: 13px; color: var(--muted); }
+.foot { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 20px; }
+.foot .bh-button { margin-left: 8px; }
+
+/* a narrow screen (a phone upright) */
+.narrow .strength { left: 12px; right: 12px; width: auto; translate: 0 0; padding: 5px 10px; }
+.narrow .strength .name { font-size: 16px; }
+.narrow .by-hand { min-width: 60px; }
+.narrow .news { max-width: 100%; }
+.narrow .camera { left: 12px; right: 12px; translate: 0 0; justify-content: center; flex-wrap: wrap; }
+.narrow .pause-menu { left: 24px; right: 24px; top: 84px; width: auto; }
+.narrow .result { padding: 18px 16px; }
+.narrow .result .title { font-size: 28px; }
+.narrow .tally-figure { width: 50px; font-size: 15px; }
+.narrow .tally.head .tally-figure { font-size: 10.5px; }
+.narrow .foot { flex-wrap: wrap; }
+/* a low one (a phone on its side) */
+.low .strength { width: 336px; left: 60%; padding: 4px 12px; }
+.low .strength .name { font-size: 16px; }
+.low .pause-menu { top: 12px; }
+.low .pause-menu .name { font-size: 22px; }
+.bh.low .pause-menu .name { margin-bottom: 4px; }
+.low .pause-menu .bh-button { padding: 9px 16px; margin-top: 4px; }
+.low .result { padding: 12px 20px; }
+.low .result .title { font-size: 24px; }
+.low .chart { display: none; }
+
+/* the orders and the arms */
+.army { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; align-items: center; }
+.barred { color: var(--soft); }
+.bh .barred { padding: 6px 14px; }
+.orders { flex-direction: row; padding: 4px; margin-bottom: 6px; }
+.bh-button.order { width: 64px; height: 50px; padding: 4px 2px; flex-direction: column; border-width: 0; background-color: rgba(0, 0, 0, 0); font-size: 11px; margin: 0 1px; }
+.bh-button.order:hover { background-color: rgba(236, 229, 211, 0.1); }
+.bh-button.order.on { background-color: var(--gold); }
+.order-icon { width: 18px; height: 18px; margin-bottom: 3px; }
+.order .press-word { -unity-text-align: middle-center; white-space: normal; }
+.order-key { position: absolute; right: 3px; top: 1px; -unity-font-definition: var(--mono); font-size: 9.5px; color: var(--muted); }
+.order.on .order-key { color: rgba(27, 21, 8, 0.75); }
+.divide { width: 1px; margin: 5px 4px; background-color: rgba(236, 229, 211, 0.16); }
+.bh-button.arm { width: 126px; padding: 6px 9px; margin: 0 3px; flex-direction: column; align-items: stretch; background-color: rgba(12, 11, 9, 0.74); }
+.bh-button.arm.chosen { border-color: var(--gold); border-width: 2px; padding: 5px 8px; }
+.arm-men { font-size: 18px; color: var(--fg); }
+.arm-foot { font-size: 11px; margin-top: 3px; }
+.bh-button .arm-key { position: absolute; left: -2px; top: -10px; margin-left: 0; }
+.narrow .army, .low .army { bottom: auto; }
+
+/* on a touch screen: the arms small at the top left, the orders in the wheel, clear of the thumbs */
+.touch .army { left: 12px; top: 10px; bottom: auto; translate: 0 0; align-items: flex-start; }
+.touch.narrow .army { top: 84px; }
+.touch .orders { display: none; }
+.touch .bh-button.arm { width: 58px; padding: 4px 6px; margin: 0 2px 0 0; min-height: 44px; }
+.touch .arm-foot { display: none; }
+
+/* the fight of the man played */
+.dark { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; }
+.dark .name { font-size: 30px; color: var(--soft); -unity-text-align: middle-center; white-space: normal; }
+.foe { position: absolute; padding: 4px 9px 6px 9px; min-width: 104px; }
+.foe-lock { width: 13px; height: 13px; margin-right: 5px; color: var(--lock); }
+.toast { position: absolute; flex-direction: row; align-items: center; padding: 4px 11px; border-left-width: 3px; }
+.toast-blow { font-size: 15px; }
+.bh .toast .toast-blow { margin-right: 8px; }
+.toast.coming { border-left-width: 1px; border-color: rgba(255, 106, 92, 0.85); }
+.bh .toast.coming .cap { margin: 0 7px 0 9px; }
+.hints { position: absolute; right: 16px; bottom: 16px; padding: 6px 12px 7px 12px; }
+.hint { padding: 3px 0; justify-content: flex-start; }
+.bh .hint .cap { min-width: 44px; margin-right: 9px; }
+
+/* the order wheel, low, where the strip of orders stood */
+.wheel-field { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(12, 11, 9, 0.06); }
+.wheel { position: absolute; left: 50%; bottom: 44px; translate: -50% 0; }
+.sector { position: absolute; width: 68px; height: 38px; align-items: center; justify-content: center; color: var(--fg); }
+.sector-icon { width: 19px; height: 19px; }
+.sector-word { font-size: 11px; -unity-text-align: middle-center; white-space: normal; }
+.sector.aimed-at { color: var(--on-gold); }
+.hub { position: absolute; left: 78px; top: 78px; width: 100px; height: 100px; align-items: center; justify-content: center; }
+.hub .name { font-size: 18px; white-space: nowrap; }
+.hub-say { font-size: 10.5px; color: var(--soft); -unity-text-align: middle-center; white-space: normal; max-width: 88px; }
+.shape-list { position: absolute; left: 50%; bottom: 64px; translate: 146px 0; padding: 4px; }
+.bh-button.shape-row { justify-content: flex-start; border-width: 0; padding: 6px 12px 6px 8px; background-color: rgba(0, 0, 0, 0); }
+.bh-button.shape-row.on { background-color: var(--gold); }
+.shape-icon { width: 17px; height: 17px; margin-right: 9px; }
+.wheel-hint { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; color: var(--soft); font-size: 12.5px; -unity-text-align: middle-center; }
+.bh .wheel-hint { padding: 5px 12px; }
+.bh-button.wheel-final { position: absolute; left: 50%; bottom: 64px; translate: -100% 0; margin-left: -146px; background-color: rgba(12, 11, 9, 0.74); overflow: hidden; }
+.held { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background-color: rgba(214, 68, 47, 0.75); }
+.bh-button.drum { position: absolute; bottom: 12px; left: 50%; width: 66px; height: 66px; translate: -50% 0; border-radius: 33px; flex-direction: column; padding: 0; font-size: 12px; color: var(--on-gold); background-color: var(--gold); border-color: var(--on-gold); }
+.narrow .shape-list { translate: 0 0; left: auto; right: 8px; bottom: 312px; }
+.narrow .bh-button.wheel-final { translate: 0 0; margin-left: 0; left: 8px; bottom: 312px; }
+.touch .bh-button.shape-row { min-height: 44px; }
+.aimed { border-color: var(--fg); border-width: 2px; }
+
+.tight .army { bottom: 140px; }
+
+/* the pause's other half: the settings' rows in the menus' own dress */
+.pause-side { position: absolute; left: 420px; right: 72px; top: 96px; bottom: 56px; padding: 16px 22px; background-color: rgba(12, 11, 9, 0.88); }
+.tabs { margin-bottom: 14px; }
+.tabs .bh-button { font-size: 15px; margin-right: 6px; }
+.row-block { margin-bottom: 14px; }
+.row-title { font-size: 12.5px; color: var(--gold); letter-spacing: 0.6px; }
+.bh .row-title { margin-bottom: 5px; }
+.row-note { font-size: 13px; color: var(--muted); white-space: normal; }
+.bh .row-note { margin-bottom: 10px; }
+.options { flex-direction: row; flex-wrap: wrap; }
+.option { min-height: 32px; margin: 0 6px 6px 0; padding: 5px 13px; border-width: 1px; border-color: rgba(216, 178, 94, 0.4); border-radius: 2px; background-color: rgba(0, 0, 0, 0); color: var(--muted); }
+.option:hover { border-color: var(--gold); color: var(--fg); }
+.option.on { background-color: rgba(216, 178, 94, 0.18); color: var(--gold); }
+.narrow .pause-side, .low .pause-side { display: none; }

@@ -23,6 +23,7 @@ namespace Hacs.Viewer
         private double _stickDx, _stickDy, _stickAmount;
         private double _eyeX, _eyeZ, _atX, _atZ, _half;
         private int? _play;
+        private bool _wake;
 
         /// <summary>The keys held now (page names).</summary>
         public IReadOnlyCollection<string> Held => _held;
@@ -91,9 +92,11 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Watch (null) or Play (the man's id) switched mid-bout.</summary>
-        public void Play(int? player)
+        /// <param name="wake">The man played fell and the player wakes as this one: his side keeps its orders.</param>
+        public void Play(int? player, bool wake = false)
         {
             _play = player;
+            _wake = wake;
             _hasPlay = true;
         }
 
@@ -112,7 +115,7 @@ namespace Hacs.Viewer
             bool first = true;
             if (_hasPlay)
             {
-                j.Append("\"play\":{\"player\":").Append(_play.HasValue ? _play.Value.ToString(CultureInfo.InvariantCulture) : "null").Append('}');
+                j.Append("\"play\":{\"player\":").Append(_play.HasValue ? _play.Value.ToString(CultureInfo.InvariantCulture) : "null").Append(_wake ? ",\"wake\":true}" : "}");
                 first = false;
             }
             if (_hasView)

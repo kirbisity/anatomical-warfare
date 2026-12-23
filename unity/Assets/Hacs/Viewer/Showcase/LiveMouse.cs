@@ -32,6 +32,9 @@ namespace Hacs.Viewer.Showcase
         public static float DragFromPx => DragFrom * DisplayScale;
 
 #if ENABLE_INPUT_SYSTEM
+        /// <summary>The mouse strikes (the player's setting): off, its left button only turns the view and presses the screen's buttons.</summary>
+        public static bool Strikes = true;
+
         /// <summary>Set by the HUD side: true for a screen point (px, top-left origin) over a HUD control, whose click is the control's and no blow.</summary>
         public static Func<Vector2, bool> OverUi;
 
@@ -51,7 +54,7 @@ namespace Hacs.Viewer.Showcase
         public static void Poll(LiveKeys keys, double now)
         {
             Mouse mouse = Mouse.current;
-            if (mouse == null || !Application.isFocused) { _down = false; return; }
+            if (mouse == null || !Application.isFocused || !Strikes) { _down = false; return; }
             Vector2 at = mouse.position.ReadValue();
             if (mouse.leftButton.wasPressedThisFrame)
             {
@@ -119,6 +122,7 @@ namespace Hacs.Viewer.Showcase
 
         private static readonly Vector2[] Figure = new Vector2[5];
 #else
+        public static bool Strikes = true;
         public static System.Func<UnityEngine.Vector2, bool> OverUi;
         public static void Poll(LiveKeys keys, double now) { }
 #endif

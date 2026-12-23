@@ -188,6 +188,7 @@ namespace Hacs.Game.Host
             DataNode command = NodeOr(request, "command");
             GameEntry entry = null;
             string weatherKey = null;
+            Hacs.Content.LevelPlain sides = null;
             if (NodeOr(request, "entry") != null)
             {
                 // (lane B4c) a game's entry: one of the menu's modes, made by the one path (GameEntries), its man played the side `playAs` asks for
@@ -197,6 +198,7 @@ namespace Hacs.Game.Host
                 GameBout made = GameEntries.Create(entry, seed ?? 1, _data.Game, _data.Modes.Of(entry.Mode), playAs);
                 world = made.World;
                 weatherKey = made.WeatherKey;
+                sides = (made.Level as SimSetup.ScenarioBoutLevel)?.Level.Data ?? (made.Level as SimSetup.CustomBoutLevel)?.Level.Data;
                 title = TextOr(request, "title", made.Title);
                 key = TextOr(request, "key", entry.Mode + (entry.Key != null ? "-" + entry.Key : ""));
                 place = made.Place;
@@ -253,6 +255,8 @@ namespace Hacs.Game.Host
             bout.Encoder.HoldFar = HoldFarFrames;
             _bout = bout;
             bout.Request = request;
+            // (the battle HUD's names for the sides)
+            if (sides != null) bout.Tally.NameSides(sides, _data.Levels);
             if (entry != null && entry.Mode == GameModes.Tutorial)
             {
                 // (the tutorial's card: the battle's part reads the played general, the yard's the trainee and his orders; a part begun again resumes at its step)

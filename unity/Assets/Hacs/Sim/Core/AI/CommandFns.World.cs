@@ -65,12 +65,12 @@ namespace Hacs.Sim.AI
         /// <summary>
         /// The men's start places (recordStartPlaces) laid about `by` facing `way`: id -> (x, z), only for men with a start place.
         /// </summary>
-        public static OrderedMap<string, double[]> StartPlaces(World world, Fighter by, double[] way, List<Fighter> men)
+        public static OrderedMap<string, double[]> StartPlaces(World world, Fighter by, double[] way, List<Fighter> men, double[] about = null)
         {
             OrderedMap<string, double[]> layout = null;
             if (world.StartPlaces != null) world.StartPlaces.TryGetValue(by.Corner, out layout);
             double[] own = layout != null && layout.TryGetValue(Js.NumberToString(by.Id), out double[] mine) ? mine : new double[] { 0, 0 };
-            double[] at = CommandAt(by);
+            double[] at = about ?? CommandAt(by);
             double[] left = { -way[1], way[0] };
             var places = new OrderedMap<string, double[]>(jsObjectKeys: true);
             for (int i = 0; i < men.Count; i++)

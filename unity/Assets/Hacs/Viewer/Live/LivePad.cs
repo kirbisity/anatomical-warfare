@@ -77,12 +77,13 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Watch (−1) or Play (the man's id) switched mid-bout (main.js segmented('#modes')): sent with the next tick.</summary>
-        public void Switch(int player)
+        /// <param name="wake">The man played fell and the player wakes as this one (main.js keepHandOff): his side keeps its orders.</param>
+        public void Switch(int player, bool wake = false)
         {
             if (player == Player) return;
             Player = player;
             Keys.Forget();
-            Keys.Play(player >= 0 ? player : (int?)null);
+            Keys.Play(player >= 0 ? player : (int?)null, wake);
             Follow.Reset();
             Placed = false;
         }

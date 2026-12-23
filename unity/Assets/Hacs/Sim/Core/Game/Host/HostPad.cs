@@ -374,6 +374,7 @@ namespace Hacs.Game.Host
             else if (key == HostSpec.FinalChargeKey && CanFinalCharge(fighter)) OrderFinalCharge();
             else if (OrderKind(key) != null) OrderSide(OrderKind(key));
             else if (key == "[" || key == "]") ChooseOrderGroup(key == "]" ? 1 : -1);
+            else if (key.StartsWith(OrderPrefix, StringComparison.Ordinal)) OrderPlaced(key.Substring(OrderPrefix.Length));
             else if (key.StartsWith(ClickPrefix, StringComparison.Ordinal)) Click(key);
             else if (key.StartsWith(AskPrefix, StringComparison.Ordinal)) AskMove(key.Substring(AskPrefix.Length), false);
             else if (key.StartsWith(AskAgainPrefix, StringComparison.Ordinal)) AskMove(key.Substring(AskAgainPrefix.Length), true);
@@ -389,6 +390,38 @@ namespace Hacs.Game.Host
         // request on the orders). A man with a weapon in his hands asks for his weapon's blows on the hand keys the same way: J a thrust at his body, K a
         // cut from above at his head, U a cut at his head from his right and Y one from his left (the screen's sides); the kicks, the knees and the
         // elbows stay theirs. A click of the mouse is the page's tap: the viewer sends the place it landed as a key `click-<zone>-<l|m|r>`.
+
+        private const string OrderPrefix = "order-";
+
+        /// <summary>
+        /// The key of an order given with its own way and place, as the screen's order wheel sends one drawn on the ground: `order-line@dx,dz,x,z` (the sim's axes). The page has
+        /// no such order: there a shape stands about the man who gives it and faces the way he looks, which is what the order's own key still does.
+        /// </summary>
+        public static string OrderKey(string kind, double dx, double dz, double x, double z) =>
+            OrderPrefix + kind + "@" + Js.NumberToString(dx) + "," + Js.NumberToString(dz) + "," + Js.NumberToString(x) + "," + Js.NumberToString(z);
+
+        private void OrderPlaced(string text)
+        {
+            int at = text.IndexOf('@');
+            if (at <= 0) return;
+            string kind = text.Substring(0, at);
+            string[] parts = text.Substring(at + 1).Split(',');
+            if (parts.Length != 4) return;
+            var n = new double[4];
+            for (int i = 0; i < 4; i++)
+            {
+                try { n[i] = Js.ParseNumber(parts[i]); }
+                catch (FormatException) { return; }
+                if (double.IsNaN(n[i]) || double.IsInfinity(n[i])) return;
+            }
+            Fighter fighter = Me();
+            if (!CanCommand(fighter) || Array.IndexOf(_k.Ai.Command.OrderShapes, kind) < 0) return;
+            string group = CommandFns.ChosenGroup(_k.Ai, _world, fighter);
+            var dir = new[] { n[0], n[1] };
+            var place = new[] { n[2], n[3] };
+            _act(new SimAction { Kind = "order", Fighter = fighter.Id, Order = kind, Dir = dir, At = place, Group = group },
+                new JsJson().Open().Value("kind", "order").Value("fighter", fighter.Id).Value("order", kind).Value("dir", dir).Value("at", place).Value("group", group).Close().Text);
+        }
 
         private const string ClickPrefix = "click-";
         private const string AskPrefix = "ask-";
@@ -722,12 +755,14 @@ namespace Hacs.Game.Host
         /// Watch or Play switched (main.js segmented('#modes') 2772-2786): walk mode left, the orders new (<paramref name="renew"/>: the orders made
         /// to read as newOrders()), the movement keys let go, the side's orders taken back.
         /// </summary>
-        public void Mode(Action<int?> setPlayer, int? player, Action renew)
+        /// <param name="wake">The man played fell and the player wakes as this one (main.js keepHandOff): the side's orders are not taken back (the fallen giver's lapse of themselves, and its shot still holds its fire).</param>
+        public void Mode(Action<int?> setPlayer, int? player, Action renew, bool wake = false)
         {
             if (Me()?.Walking == true) SetWalking(false);
             setPlayer(player);
             renew();
             _fightKeys.Clear();
+            if (wake) return;
             _act(new SimAction { Kind = "clearOrders" }, "{\"kind\":\"clearOrders\"}");
         }
 
