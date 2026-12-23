@@ -23,6 +23,8 @@ namespace Hacs.Viewer.Showcase.Places
             stand._kit.Lay("works water", laid.Water, low: true, cast: false);
             stand._kit.Lay("works walls", laid.Tall);
             stand._kit.Build(stand._root.transform);
+            // (the meadow's variants: standing rain mirrors the frame, as the canal does; the camera keeps its opaque colour only while such a card stands)
+            if (laid.Water.Parts.ContainsKey("puddle")) stand._root.AddComponent<WaterMirror>();
             Debug.Log("[places] " + card + "'s works at " + place + ": " + laid.Vertices + " vertices");
             return stand;
         }

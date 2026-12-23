@@ -48,8 +48,12 @@ namespace Hacs.Viewer.Showcase.Places
             if (spec.Breach != null) LayBreach(laid.Tall, spec.Breach, ground, stone);
             foreach (GridWorksSoft s in works.Soft)
             {
-                if (OwnGround(s, halfX, halfZ)) continue;
+                // (the meadow's variants: a plough is laid even where it is the whole floor (Agincourt's): on the place's own ground its rain was a sheet over the
+                // Terrain, cut by the Terrain's own triangles into straight-edged shards)
+                bool plough = s.Surface != "water" && Ploughed.Contains(card);
+                if (OwnGround(s, halfX, halfZ) && !plough) continue;
                 if (s.Surface == "water") LayStream(laid, s, halfX, halfZ, ground);
+                else if (plough) LayPlough(laid, s, ground);
                 else LayMud(laid, s, ground);
             }
             return laid;
@@ -270,15 +274,98 @@ namespace Hacs.Viewer.Showcase.Places
                 if (j > 0) Strip(mud, first + (j - 1) * (nx + 1), nx + 1);
             }
             if (s.Water <= 0) return;
+            LayPuddles(laid, s, ground);
+        }
+
+        /// <summary>(the meadow's variants) Where (Unity x, z) a card's own mud lies, which stands its own rain (null: a card with none): the land's puddles keep off it.</summary>
+        public static Func<double, double, bool> MudOf(string card, double halfX, double halfZ)
+        {
+            Works spec = LevelWorks.For(card)?.Works;
+            if (spec?.Soft == null) return null;
+            var mud = new List<GridWorksSoft>();
+            foreach (GridWorksSoft s in EnvLie.Compiled(spec).Soft) if (s.Surface != "water" && (Ploughed.Contains(card) || !OwnGround(s, halfX, halfZ))) mud.Add(s);
+            if (mud.Count == 0) return null;
+            return (x, z) => { foreach (GridWorksSoft s in mud) if (x > s.X[0] - 1 && x < s.X[1] + 1 && -z > s.Z[0] - 1 && -z < s.Z[1] + 1) return true; return false; };
+        }
+
+        /// <summary>(the meadow's variants) The cards whose mud is a fresh plough soaked by a night's rain (Agincourt: sown wheat land, 25 October 1415), not a paddy's churned clay.</summary>
+        public static readonly HashSet<string> Ploughed = new HashSet<string> { "agincourt" };
+
+        /// <summary>
+        /// (the meadow's variants) A plough's grid (m along the furrows and across them), the width of a land between two water furrows (m: the plough scan's tile, so each
+        /// furrow lies in the same one of its seven), a water furrow's half width and depth (m), the lands' crown, the swing of the ground's level along the field (which
+        /// leaves the furrows' water in lengths, not unbroken lines) and the depth of the hoof holes where it is churned. The grid keeps a card's works under the
+        /// forty thousand corners its test allows (Agincourt's 100 m by 23 m: thirty thousand).
+        /// </summary>
+        /// <para><see cref="PloughLift"/>: the whole of it over the ground (m), so that the Terrain under it, drawn in coarser triangles than its heights are read at, never shows through.</para>
+        public static double PloughLift = 0.04;
+        public static double PloughAlong = 0.42, PloughAcross = 0.2, PloughLand = 3.0, PloughFurrowHalf = 0.32, PloughFurrowDeep = 0.045, PloughCrown = 0.015, PloughSwing = 0.035, PloughHoles = 0.022;
+
+        /// <summary>
+        /// (the meadow's variants) Fresh plough after rain: heavy clay in lands along the soft ground's long side, a water furrow between each pair, the level swinging a few
+        /// centimetres along the field so the rain stands in lengths of the furrows and in the low lands; churned in blotches to hoof holes that hold their own small pools.
+        /// Darker where it is low and wet. At the ground's level, as <see cref="LayMud"/>: the men sink into it as the sim sinks them.
+        /// </summary>
+        private static void LayPlough(Laid laid, GridWorksSoft s, Func<double, double, double> ground)
+        {
+            const double over = 0.9;
+            double x0 = s.X[0] - over, x1 = s.X[1] + over, z0 = -s.Z[1] - over, z1 = -s.Z[0] + over;
+            // (the furrows run along the longer side: u the way along, v across)
+            bool alongX = s.X[1] - s.X[0] >= s.Z[1] - s.Z[0];
+            int nx = (int)Math.Ceiling((x1 - x0) / (alongX ? PloughAlong : PloughAcross)), nz = (int)Math.Ceiling((z1 - z0) / (alongX ? PloughAcross : PloughAlong));
+            double Churn(double x, double z) => PlaceLandscape.Smooth((PlaceRelief.Noise(x / 7, z / 7, 75) + 0.12) / 0.45);
+            double Over(double x, double z, out double churn)
+            {
+                double u = alongX ? x : z, v = alongX ? z : x;
+                double across = v + 0.12 * PlaceRelief.Noise(u / 9, v / 5, 71), t = across / PloughLand;
+                t -= Math.Floor(t);
+                double furrow = 1 - PlaceLandscape.Smooth(Math.Min(t, 1 - t) * PloughLand / PloughFurrowHalf);
+                churn = Churn(x, z);
+                return MudWater + PloughCrown - PloughFurrowDeep * furrow * (1 - 0.6 * churn) + PloughSwing * PlaceRelief.Noise(u / 9, v / 14, 72)
+                    // (the holes and the clods longer along the furrows than across, as the grid is: finer than it they would only be noise on its corners)
+                    + churn * (PloughHoles * PlaceRelief.Noise(u / 0.9, v / 0.5, 73) + 0.6 * PloughHoles * PlaceRelief.Noise(u / 0.55, v / 0.28, 74)) + 0.006 * PlaceRelief.Noise(u / 0.7, v / 0.3, 76);
+            }
+            double High(double x, double z, out double churn)
+            {
+                double inside = Math.Min(Math.Min(x - s.X[0], s.X[1] - x), Math.Min(z + s.Z[1], -s.Z[0] - z)) + 0.35 * PlaceRelief.Noise(x / 1.6, z / 1.6, 64);
+                return -0.05 + (0.05 + Over(x, z, out churn)) * PlaceLandscape.Smooth((inside + 0.5) / 0.8);
+            }
+            double H(double x, double z) => ground(x, z) + High(x, z, out _);
+            TownMesh.Part mud = laid.Low.Of("plough");
+            double lift = PloughLift;
+            int first = mud.Positions.Count;
+            for (int j = 0; j <= nz; j++)
+            {
+                for (int i = 0; i <= nx; i++)
+                {
+                    double x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz, e = 0.06;
+                    var n = new P3(-(H(x + e, z) - H(x - e, z)) / (2 * e), 1, -(H(x, z + e) - H(x, z - e)) / (2 * e));
+                    double high = High(x, z, out double churn);
+                    // (the scan's furrows along the map's u: the way along)
+                    // (the lift eased in over the rim, which stays under the ground)
+                    mud.Add(new P3(x, ground(x, z) + high + lift * PlaceLandscape.Smooth((high + 0.05) / 0.05), z), n.Unit, alongX ? x : z, alongX ? z : x, Math.Max(0.35, 0.72 + 5 * (high - MudWater) - 0.12 * churn));
+                }
+                if (j > 0) Strip(mud, first + (j - 1) * (nx + 1), nx + 1);
+            }
+            if (s.Water > 0) LayPuddles(laid, s, ground, lift);
+        }
+
+        // (the rain standing on a patch of mud: one sheet at the clay's middle height, which the clay's own relief cuts into pools)
+        private static void LayPuddles(Laid laid, GridWorksSoft s, Func<double, double, double> ground, double lift = 0)
+        {
             // (a corner a metre, so the sheet lies with the ground; half the clay stands out of it)
-            TownMesh.Part water = laid.Water.Of("stream");
-            int sheet = water.Positions.Count, wx = Math.Max(1, (int)Math.Ceiling(s.X[1] - s.X[0])), wz = Math.Max(1, (int)Math.Ceiling(s.Z[1] - s.Z[0]));
+            // (the meadow's variants: the sheet kept inside the patch's worn edge, where the clay dips under the ground: past it the sheet lay over the grass, a straight shore)
+            TownMesh.Part water = laid.Water.Of("puddle");
+            const double inset = 0.6;
+            double ax = s.X[0] + inset, bx = s.X[1] - inset, az = s.Z[0] + inset, bz = s.Z[1] - inset;
+            if (bx <= ax || bz <= az) return;
+            int sheet = water.Positions.Count, wx = Math.Max(1, (int)Math.Ceiling(bx - ax)), wz = Math.Max(1, (int)Math.Ceiling(bz - az));
             for (int j = 0; j <= wz; j++)
             {
                 for (int i = 0; i <= wx; i++)
                 {
-                    double x = s.X[0] + (s.X[1] - s.X[0]) * i / wx, z = -s.Z[1] + (s.Z[1] - s.Z[0]) * j / wz;
-                    water.Add(new P3(x, ground(x, z) + MudWater, z), P3.Up, x, z, 1);
+                    double x = ax + (bx - ax) * i / wx, z = -bz + (bz - az) * j / wz;
+                    water.Add(new P3(x, ground(x, z) + MudWater + lift, z), P3.Up, x, z, 1);
                 }
                 if (j > 0) Strip(water, sheet + (j - 1) * (wx + 1), wx + 1);
             }

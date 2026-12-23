@@ -278,7 +278,10 @@ namespace Hacs.Viewer.Showcase.Places
             // mud scan (Poly Haven mud_forest), its colour the place's own soil, in place of the field's dry earth. The straw is last summer's stubble in what the
             // plough missed: short stalks over the same mud, so the ground under the straw blades is the mud and the straw between (half of each, 0x5e5238), not the
             // straw's own colour laid flat over the grass scan (a flat pale patch three times the mud's light; the blades stood on it are the stubble)
-            Add(new PlaceDress { Key = "agincourt", BladeShare = 0.5, SoilMap = "mud_forest", SoilTile = 4f, Dry = 0x5e5238 });
+            // (the meadow's variants: the wood's mud scan read as a forest floor, dead leaves and twigs on it. The bare ground is a plough's: Poly Haven's farm_furrows
+            // made to tile along its furrows (Tools~/textures/furrows.py), seven furrows to a 3 m tile, running along the field (the map's u is x); the card's own
+            // mud over the fought floor is the same scan in relief (PlaceWorks.LayPlough))
+            Add(new PlaceDress { Key = "agincourt", BladeShare = 0.5, SoilMap = "farm_furrows", SoilTile = 3f, Dry = 0x5e5238 });
             Add(new PlaceDress { Key = "cerignola" });
             Add(new PlaceDress { Key = "lastgate", BladeShare = 0.6, HazeGain = 0.35f });
             // (the wood's mist, 200 m (the env's own weather), drew a battle's wide and tracking frames, 30 to 80 m deep, a pale veil (nagashino, shiroyama: half the

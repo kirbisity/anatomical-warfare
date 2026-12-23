@@ -50,6 +50,8 @@
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\LevelWorks.g.cs" Link="Places\LevelWorks.g.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceWorks.cs" Link="Places\PlaceWorks.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceWeatherLook.Town.cs" Link="Places\PlaceWeatherLook.Town.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceWeatherLook.Plough.cs" Link="Places\PlaceWeatherLook.Plough.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceAutumn.cs" Link="Places\PlaceAutumn.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\TownMesh.cs" Link="Places\TownMesh.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\GiwaKit.cs" Link="Places\GiwaKit.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\GiwaKit.Stone.cs" Link="Places\GiwaKit.Stone.cs" />

@@ -37,7 +37,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                     else if (wall.Kind == "palisade") Assert.That(Points(laid.Low, "log"), Is.Not.Empty, card);
                     else Assert.That(wall.Kind == "stone" && w.PlaceDraws == true && w.Breach != null, card + ": a wall of a kind nothing draws: " + wall.Kind);
                 foreach (GridWorksSoft s in EnvLie.Compiled(w).Soft)
-                    Assert.That(Points(laid.Low, "mire").Any() || PlaceWorks.OwnGround(s, Floors[card].X, Floors[card].Z), card + ": its soft ground");
+                    Assert.That(Points(laid.Low, "mire").Any() || Points(laid.Low, "plough").Any() || PlaceWorks.OwnGround(s, Floors[card].X, Floors[card].Z), card + ": its soft ground");
                 TestContext.WriteLine(card + ": " + laid.Vertices + " vertices, " + PlaceWorks.Woods(card).Count + " trees and bushes");
                 Assert.That(laid.Vertices, Is.LessThan(40000), card);
                 foreach (TownMesh m in new[] { laid.Low, laid.Water, laid.Tall })

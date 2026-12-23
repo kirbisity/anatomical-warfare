@@ -20,11 +20,28 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         public void AnOwnWeatherWithoutAFinishGetsTheOwnOneAndABroughtOneNone()
         {
             // (live6: the own finish with the ground kit laid on it: its grade the own one's)
-            PlaceWeatherLook agincourt = PlaceWeatherLook.For("agincourt", "overcast", true);
-            Assert.That(agincourt.Name, Is.EqualTo(PlaceWeatherLook.Own.Name));
-            Assert.That(agincourt.Saturation, Is.EqualTo(PlaceWeatherLook.Own.Saturation));
+            PlaceWeatherLook own = PlaceWeatherLook.For("catalaunian", "overcast", true);
+            Assert.That(own.Name, Is.EqualTo(PlaceWeatherLook.Own.Name));
+            Assert.That(own.Saturation, Is.EqualTo(PlaceWeatherLook.Own.Saturation));
             Assert.That(PlaceWeatherLook.For("pearlRiver", "overcast", false), Is.Null);
             Assert.That(PlaceWeatherLook.Own.CloudSize, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void AgincourtsDayIsTheMorningAfterRainMadeAfterTheStormBreakWhichStaysAsItWas()
+        {
+            // (the meadow's variants: Agincourt's overcast was the own finish's, near black; it picks the morning after rain, a copy of the storm break)
+            PlaceWeatherLook agincourt = PlaceWeatherLook.For("agincourt", "overcast", true);
+            Assert.That(agincourt, Is.SameAs(PlaceWeatherLook.AfterRain));
+            Assert.That(PlaceWeatherLook.For("anyOtherPlace", "afterrain", false), Is.SameAs(PlaceWeatherLook.AfterRain), "by name over any place");
+            Assert.That(agincourt, Is.Not.SameAs(PlaceWeatherLook.StormBreak));
+            Assert.That(agincourt.SkyMapPath, Is.EqualTo(PlaceWeatherLook.StormBreak.SkyMapPath), "the one photographed deck");
+            Assert.That(agincourt.Exposure, Is.GreaterThan(PlaceWeatherLook.Own.Exposure + 0.5f), "light, not the own finish's dusk");
+            Assert.That(agincourt.CloudShade, Is.GreaterThan(PlaceWeatherLook.StormBreak.CloudShade), "a thin deck's soft shade");
+            Assert.That(agincourt.Flowers, Is.EqualTo(0f));
+            Assert.That(PlaceWeatherLook.StormBreak.Flowers, Is.GreaterThan(0f));
+            Assert.That(PlaceWeatherLook.For("meadow", "heavy", true).Name, Is.EqualTo("heavy"));
+            Assert.That(PlaceWeatherLook.For("agincourt", "overcast", true, false, true).Name, Is.EqualTo(PlaceWeatherLook.BlueHour.Name), "its night is still the blue hour");
         }
 
         [Test]

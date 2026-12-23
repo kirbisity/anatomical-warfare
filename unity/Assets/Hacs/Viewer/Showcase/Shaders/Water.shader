@@ -12,6 +12,9 @@
 //     weather's): a long swell under the chop, both steeper with the wind and running with it (_SeaWay); the far water rough in the mean, so it mirrors the sky above
 //     the horizon's haze and less of it (a level mirror to the horizon read white); the sky's hue in the body; whitecaps in streaks along the wind; lace where the
 //     water is thin over rock, sand or a hull (the depth under it), surging; the sun's road in sparkles toward it.
+//   - (the meadow's variants: Agincourt) a puddle: standing water a few centimetres deep over mud. Its shore wanders (_ShoreNoise: the bed taken a little higher and
+//     lower by a fine noise, so the sheet's straight cuts through the mud's mesh do not show); a sheet laid over level ground gives its own depth (_BankDepth: uv2.x,
+//     m); and under rain (_HacsRain, the weather's fall) rings spread from the drops (_Rings: any water's, 0 for every water that does not ask).
 //   _HacsWind (the place's wind, Hacs/Showcase/Forest's): xz its way, y the clock (s), w its strength.
 Shader "Hacs/Showcase/Water"
 {
@@ -35,6 +38,9 @@ Shader "Hacs/Showcase/Water"
         _Scum ("Scum along the banks (0: none)", Float) = 0
         _ScumWidth ("Scum's reach from a bank (m)", Float) = 1.6
         _ScumColour ("Scum colour", Color) = (0.2, 0.27, 0.08, 1)
+        _ShoreNoise ("Puddle: the shore's wander (m of water; 0: none)", Float) = 0
+        _BankDepth ("Puddle: uv2.x is the water's depth (m) (0: not)", Float) = 0
+        _Rings ("Rain rings (times the weather's rain; 0: none)", Float) = 0
         _SeaWind ("Sea: the wind (0 calm .. 1 storm)", Float) = 0.2
         _SeaWay ("Sea: the wind's way (xy: world x, z)", Vector) = (0.8, 0.6, 0, 0)
         _SeaFoam ("Sea: foam colour", Color) = (0.86, 0.9, 0.9, 1)
@@ -97,8 +103,12 @@ Shader "Hacs/Showcase/Water"
             half _SeaGlitter;
             half _SeaRough;
             half _SeaSky;
+            half _ShoreNoise;
+            half _BankDepth;
+            half _Rings;
             CBUFFER_END
             float _HacsMirror;
+            float _HacsRain;
             float4 _HacsWind;
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float2 bank : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -155,6 +165,32 @@ Shader "Hacs/Showcase/Water"
                 float3 n2 = NoiseD(q * 2.3 - t * 0.27 * way.yx + 17.0);
                 s += (n1.yz + n2.yz * 0.5) * 0.35;
                 return s * 0.25;
+            }
+
+            // rain on the water: the slope of the rings spreading from drops (one a cell of two sizes, each a second or so old), at p (m) and time t
+            float2 Rings(float2 p, float t)
+            {
+                float2 s = 0;
+                [unroll] for (int l = 0; l < 2; l++)
+                {
+                    float cell = 0.45 + 0.3 * l;
+                    float2 q = p / cell + l * 13.7;
+                    float2 i = floor(q);
+                    [unroll] for (int y = -1; y <= 1; y++)
+                    [unroll] for (int x = -1; x <= 1; x++)
+                    {
+                        float2 c = i + float2(x, y);
+                        float h = Hash(c + l * 5.3);
+                        float2 at = c + 0.5 + (float2(Hash(c + 3.1), Hash(c + 7.7)) - 0.5) * 0.7;
+                        float age = frac(t * (0.8 + 0.5 * h) + h * 7.0);
+                        float2 d = (q - at) * cell;
+                        float dist = length(d);
+                        float x1 = (dist - age * 0.4) / 0.025;
+                        float ring = exp(-x1 * x1) * (1.0 - age) * (1.0 - age);
+                        s += (d / max(dist, 1e-4)) * (-x1 * ring);
+                    }
+                }
+                return s;
             }
 
             // the frame's own colour where the ray from p along r (unit) first meets what the depth texture holds; a: how far it is to be believed (0: no hit, or off the frame)
@@ -224,6 +260,10 @@ Shader "Hacs/Showcase/Water"
                 float along = max(0.0, sceneEye - sheetEye);
                 // (straight down: the view's depth over the eye's depth along the view, so a grazing look does not read deep where the water is shallow)
                 float down = along * saturate(v.y * 1.2 + 0.08);
+                // (a puddle: a sheet over level ground carries its own depth; its shore wanders by a fine noise)
+                if (_BankDepth > 0.0) down = min(down, max(input.bank, 0.0));
+                if (_ShoreNoise > 0.0)
+                    down = max(0.0, down + (NoiseD(positionWS.xz * 3.1 + 7.0).x * 0.65 + NoiseD(positionWS.xz * 9.7).x * 0.35 - 0.5) * _ShoreNoise);
 
                 // ripples, calmer far away (their wavelength well under a pixel there: they would only shimmer)
                 float t = _HacsWind.y > 0 ? _HacsWind.y : _Time.y;
@@ -249,6 +289,8 @@ Shader "Hacs/Showcase/Water"
                 // (the far water's slopes, under a pixel there, in the mean)
                 half seaSigma = (0.07 + 0.2 * seaWind) * _SeaRough;
                 #endif
+                half rain = _Rings * _HacsRain;
+                if (rain > 0.001) slope += Rings(positionWS.xz, t) * (rain * 0.5 * calm);
                 half3 n = normalize(half3(-slope.x, 1.0, -slope.y));
 
                 // the sky in the water: the reflection probe, or the sky's own ambient where none was drawn; Fresnel (water's f0 0.02)
