@@ -225,6 +225,8 @@ namespace Hacs.Viewer
                 D3[] bind = BaseBody.BindJointsOf(rigs[body.Has(BodyRecord.Female) ? 1 : 0], Rig.BindPoints(body), body.HeightM, body.Base.Apart, body.Base.WristToFist).Bind;
                 string kitHands = man.Hands ? bodies.KitHands(i) : null;
                 if (kitHands != null) dress.Cover = kitHands;
+                // (the knight's gauntlets of his kit's own bright steel, whatever his outfit's is)
+                if (kitHands == "gothic") dress.SteelHex = 0xb7bcc4;
                 for (int s = 0; s < 2; s++)
                 {
                     char side = s == 0 ? 'l' : 'r';

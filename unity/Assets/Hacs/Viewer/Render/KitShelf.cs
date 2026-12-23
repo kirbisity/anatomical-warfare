@@ -150,6 +150,9 @@ namespace Hacs.Viewer
         };
         private static KitTuck[] Both(int left, int right, double from, double to, double by) => new[] { new KitTuck { Bone = left, From = from, To = to, By = by }, new KitTuck { Bone = right, From = from, To = to, By = by } };
 
+        /// <summary>How much brighter (linear) than his dye a kit's first tint is worn: the samurai's lacing, narrow cords over dark lacquer, was lost in shade.</summary>
+        public static float LiftOf(string kit) => kit == "SamuraiTosei" ? 2.2f : 1f;
+
         private static readonly string[] CoatRoles = { "cloth", "cloth2", "strap", "armor" };
         public static string[] RolesOf(string kit) => Roles.TryGetValue(kit, out string[] his) ? his : CoatRoles;
 

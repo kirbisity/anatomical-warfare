@@ -136,7 +136,7 @@ namespace Hacs.Viewer
                 BindFramesOf(info.Body, group.Rig, group.Body.Base, own);
             }
             string colours = info.Corner + "|" + info.Dress.Kind + "|" + info.Dress.Design + "|" + ColourKey(info.Dress);
-            if (!tints.TryGetValue(colours, out Vector4[] his)) tints[colours] = his = TintsOf(info, group?.Dress ?? ArmourPipeline.DressOf(info.Dress), KitShelf.RolesOf(set.Name));
+            if (!tints.TryGetValue(colours, out Vector4[] his)) tints[colours] = his = TintsOf(info, group?.Dress ?? ArmourPipeline.DressOf(info.Dress), KitShelf.RolesOf(set.Name), KitShelf.LiftOf(set.Name));
             string[] less = KitShelf.LessOf(info.Dress);
             return new Worn
             {
@@ -149,7 +149,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The kit's four colours on a man, by the roles his lofted armour would have been painted in (<see cref="KitShelf.RolesOf"/>).</summary>
-        private static Vector4[] TintsOf(FighterInfo info, ArmourDress dress, string[] roles)
+        private static Vector4[] TintsOf(FighterInfo info, ArmourDress dress, string[] roles, float lift)
         {
             RolePalette palette = dress?.Worn == null ? null
                 : ArmourSkins.Plan(info.Dress, new ArmourDress { Look = dress.Worn, Faction = dress.Faction, Outfit = dress.Outfit }, HexOf(MachineLook.SkinOf(info)), HexOf(info.CornerColour))?.Palette;
@@ -159,6 +159,7 @@ namespace Hacs.Viewer
                 R128Color c = palette?.Get(roles[t]);
                 tints[t] = roles[t] == "corner" ? LookColor.ToLinear((Vector4)(Color)info.CornerColour) : c == null ? Vector4.one : LookColor.ToLinear(new Vector4((float)c.R, (float)c.G, (float)c.B, 1f));
             }
+            tints[0] = new Vector4(Mathf.Min(1f, tints[0].x * lift), Mathf.Min(1f, tints[0].y * lift), Mathf.Min(1f, tints[0].z * lift), tints[0].w);
             return tints;
         }
 

@@ -136,7 +136,15 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
     {
         // the polish: fine grooves along the plate, a few longer scratches across them; they tilt the shading normal, so the reflections streak
         float groove = HacsNoise(at * float3(900.0, 14.0, 900.0)) - 0.5;
+#ifdef HACS_KIT
+        // (a modelled kit's plates have metres of their own, uv: hairlines a third of a mm wide, each piece polished its own way, gone before a pixel is as wide as a few)
+        float turned = i.uv1.y * 2.4;
+        float2 along = float2(i.uv.x * cos(turned) - i.uv.y * sin(turned), i.uv.x * sin(turned) + i.uv.y * cos(turned));
+        float seen = saturate(2.0 - max(fwidth(i.uv.x), fwidth(i.uv.y)) * 1500.0);
+        float scratch = 0.45 * seen * pow(saturate(HacsNoise(float3(along.x * 34.0, along.y * 1500.0, i.uv1.y)) * HacsNoise(at * 23.0 + 3.0) * 1.9 - 0.25), 3.0);
+#else
         float scratch = pow(saturate(HacsNoise(at * float3(60.0, 700.0, 60.0) + 7.0) * HacsNoise(at * 23.0 + 3.0) * 1.9 - 0.25), 3.0);
+#endif
         s.normalTS = normalize(half3(s.normalTS.x + groove * _HacsSteel.x * steel, s.normalTS.y + scratch * _HacsSteel.y * steel, s.normalTS.z));
         // slow clouds of duller and brighter polish, and the edges of a plate rubbed bright (where the surface turns fast)
         float cloud = HacsNoise(at * 9.0 + 11.0) * 0.6 + HacsNoise(at * 31.0) * 0.4;
