@@ -72,7 +72,7 @@ namespace Hacs.Sim.Engine
                 modules.Add(file);
                 modules.Add(holder);
             }, readData);
-            return new Tables(tables.Config, tables._leafBody, tables.Ballistics, tables.BallGun, tables.Weapons, tables.Loadout, tables.Outfits, tables.Body, tables.Pose,
+            return new Tables(tables.Config, tables._leafBody, tables.Ballistics, tables.BallGun, tables.Weapons, tables.Loadout, tables.Outfits, tables.ArmourBuild, tables.Body, tables.Pose,
                 tables.OutfitSets, tables.Peoples, tables.RobotDogs, tables.Horses, tables.Moves, tables.Flame, tables.Artillery, tables.TableStrengths, tables.Formation, tables.Finisher, modules.ToArray());
         }
     }
