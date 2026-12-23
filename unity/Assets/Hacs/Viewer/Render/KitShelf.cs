@@ -270,6 +270,28 @@ namespace Hacs.Viewer
             return dress;
         }
 
+        /// <summary>
+        /// What shows of the wearer's own clothes under a kit dyed to go with it, as drawn only: the bascinet knight's kit brings his hose as far as mid-thigh in a dark shade of its first
+        /// tint, and his own trousers over the seat are the same.
+        /// </summary>
+        public static void Dye(RolePalette palette, ArmourDress dress, DressInputs record, int cornerHex, int skinHex)
+        {
+            if (dress.Kit.Name != "KnightBascinet" || dress.Worn == null) return;
+            R128Color tint = PaintRoles.RoleColors(HandsFeetDress.DressFor(record, dress.Worn), cornerHex, new R128Color(skinHex)).Get(RolesOf(dress.Kit.Name, record)[0]);
+            if (tint == null) return;
+            // (KitZone's cloth_dark, a share of the linear colour)
+            double dark = Math.Pow(KitZone.Named("cloth_dark").R, 1 / 2.2);
+            foreach (string role in new[] { "kit", "trim2" })
+            {
+                int at = palette.Names.IndexOf(role);
+                if (at < 0) continue;
+                R128Color c = palette.Colors[at] = tint.Clone();
+                c.R *= dark;
+                c.G *= dark;
+                c.B *= dark;
+            }
+        }
+
         /// <summary>The finished body less what the kit's covers hide (plain arrays: a worker's).</summary>
         public static FitFinal Cut(FitFinal f, KitSet kit, BoneFrame[] frames, double[] girth)
         {
