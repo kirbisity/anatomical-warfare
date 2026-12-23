@@ -2,10 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
-using Hacs.Content;
-using Hacs.Game.Host;
-using Hacs.Menu;
-using Hacs.Menu.UI;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
 using UnityEngine;
@@ -105,28 +101,12 @@ namespace Hacs.Player
         /// </summary>
         private IEnumerator WalkKitDuel(string key)
         {
-            yield return Step(key + ": the duel opened", key == "knight" ? KnightDuel() : LevelRun(key), null);
+            yield return Step(key + ": the duel opened", LevelRun(key), null);
             WearAlso();
             yield return Step(key + ": standing", DuelAt(key + "-0stand", _ => true, 3f, 20f, true), null);
             yield return Step(key + ": a blow from overhead", DuelAt(key + "-1over", v => KitCheck.HandOverHead(v) > 0.12f, 0f, 60f, false), null);
             yield return Step(key + ": a clinch", DuelAt(key + "-2clinch", v => KitCheck.Apart(v) < 0.62f, 0f, 90f, false), null);
             yield return Home();
-        }
-
-        /// <summary>The Noble Knight in his own first design (the Gothic harness; the card fights as England's, whose knights wear another) against the samurai's card, watched in the Colosseum.</summary>
-        private IEnumerator KnightDuel()
-        {
-            GameContent content = Hacs.Menu.Setup.VersusFighters.Load(ReadSimData).Content;
-            SavedFighter knight = SavedFighters.OfRoster(content, "plate"), samurai = SavedFighters.OfRoster(content, "tosei");
-            knight.Inputs.Set("outfit", SetupValue.NewObject().Set("kind", "knight").Set("design", 0.0));
-            knight.Faction = "empire";
-            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = "colosseum", Seed = 1, PlayAs = -1, Title = "knight against samurai", FightersJson = "{\"red\":[" + SavedFighters.JsonOf(knight) + "],\"blue\":[" + SavedFighters.JsonOf(samurai) + "]}" };
-            Expect(MenuRouter.StartGame(request), "the duel was refused");
-            GameSession session = GameSession.Current;
-            yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 240, "loading");
-            Expect(session.Phase == GamePhase.Playing, "after loading: " + session.Phase + " " + session.Outcome);
-            IFrameSource source = Watched?.Source;
-            for (int i = 0; source != null && i < source.FighterCount; i++) Note(source.Fighter(i).Name + " " + source.Fighter(i).Dress?.Kind + "/" + source.Fighter(i).Dress?.Design + " of " + source.Fighter(i).Dress?.Faction);
         }
 
         // (-hacsKitWearer KIND/DESIGN: that look in a kit too, for this walk only)

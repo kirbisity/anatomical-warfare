@@ -208,6 +208,7 @@ namespace Hacs.Viewer
             Release();
             int n = source.FighterCount;
             LoadLap.Men = n;
+            KitShelf.Men(source);
             _men = new Man[n];
             _culled = new bool[n];
             _posed = source.CreateBuffer();

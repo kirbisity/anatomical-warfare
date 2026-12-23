@@ -62,12 +62,30 @@ namespace Hacs.Viewer
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
         }
 
-        /// <summary>Whose outfit wears a kit: "kind/design" to the kit's name.</summary>
+        /// <summary>Whose outfit wears a kit, and in which fights (<see cref="KitWearers"/>), to the kit's name.</summary>
         public static readonly Dictionary<string, string> Wearers = new Dictionary<string, string>
         {
             { "mingElite/0", "MingOfficer" },
-            { "knight/0", "KnightGothic" },
+            { "knight/0@plate", "KnightGothic" },
+            { "knight/*@plate", "KnightGothic" },
         };
+        private static readonly KitWearers Worn = new KitWearers(Wearers);
+        // (each duellist's corner by his dress record: the shelf is asked with that alone)
+        private static readonly Dictionary<DressInputs, int> Carded = new Dictionary<DressInputs, int>();
+
+        /// <summary>The fight about to open, from its request (LiveGameFlow): a battle's key, or a duel's cards and whether the player picked each man's armour. None of it: a fight without a key.</summary>
+        public static void Fight(string level = null, string red = null, bool redChosen = false, string blue = null, bool blueChosen = false) => Worn.Fight(level, red, redChosen, blue, blueChosen);
+
+        /// <summary>The men of a source about to be built: the first of each corner is his card's.</summary>
+        public static void Men(IFrameSource source)
+        {
+            Carded.Clear();
+            for (int i = 0; i < source.FighterCount && Carded.Count < 2; i++)
+            {
+                FighterInfo info = source.Fighter(i);
+                if (info.Dress != null && info.Corner >= 0 && info.Corner < 2 && !Carded.ContainsValue(info.Corner)) Carded[info.Dress] = info.Corner;
+            }
+        }
 
         /// <summary>Whose colours a kit's four tints are (KitZones), by the roles of the wearer's own look: its cloth, the lighter cloth and sleeves, the sash and tufts, the lacquer; "corner" his side's. The first of them that he has.</summary>
         private static readonly Dictionary<string, string[]> Roles = new Dictionary<string, string[]>
@@ -100,7 +118,8 @@ namespace Hacs.Viewer
         public static KitSet Of(DressInputs dress)
         {
             if (!On || dress == null || dress.Female) return null;
-            if (!Wearers.TryGetValue(dress.Kind + "/" + (int)dress.Design, out string name)) return null;
+            string name = Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1);
+            if (name == null) return null;
             if (!Sets.TryGetValue(name, out KitSet set)) Sets[name] = set = Load(name);
             return set;
         }
