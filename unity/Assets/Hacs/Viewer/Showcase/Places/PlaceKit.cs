@@ -178,6 +178,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["stream"] = new Surface(null, new Color(0.04f, 0.055f, 0.045f), 8f, 0.55f, 0f) { Water = true },
             ["rice"] = new Surface("Grass004", new Color(0.3f, 0.4f, 0.16f), 2.5f, 1f, 1.2f),
             // (12-21, next16: the paddies' red-earth bunds and the young rice in its rows, the web's colours (props/pearlriver.js: bund 0x7a4a30, rice 0x5a8a2e))
+            ["bund-loam"] = new Surface("Grass004", new Color(0.33f, 0.36f, 0.2f), 2f, 1f, 1f),
+            ["rice-ripe"] = new Surface("Grass004", new Color(0.44f, 0.46f, 0.17f), 2.5f, 1f, 1.2f),
             ["bund-earth"] = new Surface("Ground054", new Color(0.74f, 0.42f, 0.25f), 2f, 1f, 1f),
             // (live11: the Edo mansion's garden and its city round it in winter: the black pines' needles, the clipped azaleas' darker leaf under their snow,
             // their bark and the maples', the garden's rocks, the trodden snow of the paths, the dark earth and stones under the eaves where no snow falls,
@@ -779,6 +781,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             if (_materials.TryGetValue(surface, out Material made)) return made;
             Surface s = Surfaces.TryGetValue(surface, out Surface found) ? found : new Surface("Ground054", Color.white, 3f);
+            if (Retint != null) s.Tint = Retinted(surface, s.Tint);
             Material m;
             if (s.Glow > 0f)
             {
@@ -863,6 +866,21 @@ namespace Hacs.Viewer.Showcase.Places
             _materials[surface] = m;
             _owned.Add(m);
             return m;
+        }
+
+        /// <summary>(final) Surfaces' tints tried in a built player without a rebuild (a knob: -hacsKnob Places.PlaceKit.Retint=shopwood:0.4;0.3;0.2|wa:0.3;0.3;0.3); null: the table's.</summary>
+        public static string Retint;
+
+        private static Color Retinted(string surface, Color tint)
+        {
+            foreach (string one in Retint.Split('|'))
+            {
+                string[] kv = one.Split(':');
+                if (kv.Length != 2 || kv[0] != surface) continue;
+                string[] c = kv[1].Split(';');
+                if (c.Length == 3) return new Color(float.Parse(c[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(c[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(c[2], System.Globalization.CultureInfo.InvariantCulture), tint.a);
+            }
+            return tint;
         }
 
         /// <summary>The least mean lightness (linear, Rec. 709) a surface's scan is drawn with: the tints are factors written for scans of about this lightness.</summary>

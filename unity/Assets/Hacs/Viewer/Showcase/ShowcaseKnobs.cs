@@ -67,6 +67,9 @@ namespace Hacs.Viewer.Showcase
                 else if (f.FieldType == typeof(int)) value = int.Parse(kv[1], CultureInfo.InvariantCulture);
                 else if (f.FieldType == typeof(bool)) value = kv[1] == "1" || kv[1] == "true";
                 else if (f.FieldType == typeof(string)) value = kv[1] == "null" ? null : kv[1];
+                // (final, the canal town: a colour as r;g;b, the alpha kept)
+                else if (f.FieldType == typeof(Color) && kv[1].Split(';') is string[] c && c.Length == 3)
+                    value = new Color(float.Parse(c[0], CultureInfo.InvariantCulture), float.Parse(c[1], CultureInfo.InvariantCulture), float.Parse(c[2], CultureInfo.InvariantCulture), ((Color)f.GetValue(owner)).a);
                 else { Debug.LogWarning("[knob] " + kv[0] + " is a " + f.FieldType.Name); continue; }
                 f.SetValue(owner, value);
                 Debug.Log("[knob] " + kv[0] + " = " + value);

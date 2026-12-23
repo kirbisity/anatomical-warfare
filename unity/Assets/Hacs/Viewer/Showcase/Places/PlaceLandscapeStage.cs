@@ -182,6 +182,9 @@ namespace Hacs.Viewer.Showcase.Places
         {
             public Color Shallow, Deep;
             public float DeepAt, Clear, Shore, MinAlpha, Ripple, RippleScale, Rough, SkyGain = 1.3f, Reflect = 1f;
+            /// <summary>(final, the canal town) The frame mirrored in the water (0: none; Water.shader _Mirror), its least share at any angle, and the banks' scum (0: none), its reach (m) and colour.</summary>
+            public float Mirror, MirrorFloor, Scum, ScumWidth = 1.6f, Glint = 1f;
+            public Color ScumColour = new Color(0.2f, 0.27f, 0.08f);
             public static readonly WaterLook River = new WaterLook { Shallow = new Color(0.10f, 0.12f, 0.08f), Deep = new Color(0.012f, 0.03f, 0.035f), DeepAt = 1.2f, Clear = 0.9f, Shore = 0.1f, MinAlpha = 0.3f, Ripple = 0.4f, RippleScale = 1.8f, Rough = 0.06f, SkyGain = 0.7f, Reflect = 0.6f };
             public static readonly WaterLook Pond = new WaterLook { Shallow = new Color(0.09f, 0.11f, 0.07f), Deep = new Color(0.01f, 0.028f, 0.03f), DeepAt = 1.0f, Clear = 0.8f, Shore = 0.1f, MinAlpha = 0.3f, Ripple = 0.22f, RippleScale = 2.2f, Rough = 0.05f, SkyGain = 0.7f, Reflect = 0.6f };
             public static readonly WaterLook Paddy = new WaterLook { Shallow = new Color(0.07f, 0.08f, 0.05f), Deep = new Color(0.035f, 0.045f, 0.03f), DeepAt = 0.25f, Clear = 0.2f, Shore = 0.03f, MinAlpha = 0.55f, Ripple = 0.12f, RippleScale = 1.2f, Rough = 0.12f, SkyGain = 1.1f, Reflect = 0.2f };  // (next17: Reflect the web's own, paddyLook.water.userData.reflects 0.2: at 0.4 the sky's grey between the young rice read as bare sheets)
@@ -207,6 +210,7 @@ namespace Hacs.Viewer.Showcase.Places
             m.SetColor("_Shallow", look.Shallow.gamma); m.SetColor("_Deep", look.Deep.gamma);
             m.SetFloat("_DeepAt", look.DeepAt); m.SetFloat("_Clear", look.Clear); m.SetFloat("_Shore", look.Shore); m.SetFloat("_MinAlpha", look.MinAlpha);
             m.SetFloat("_Ripple", look.Ripple); m.SetFloat("_RippleScale", look.RippleScale); m.SetFloat("_Rough", look.Rough); m.SetFloat("_SkyGain", look.SkyGain); m.SetFloat("_Reflect", look.Reflect);
+            m.SetFloat("_Glint", look.Glint); m.SetFloat("_Mirror", look.Mirror); m.SetFloat("_MirrorFloor", look.MirrorFloor); m.SetFloat("_Scum", look.Scum); m.SetFloat("_ScumWidth", look.ScumWidth); m.SetColor("_ScumColour", look.ScumColour.gamma);
             return m;
         }
 
@@ -253,11 +257,22 @@ namespace Hacs.Viewer.Showcase.Places
             var random = new System.Random(4121);
             double R() => random.NextDouble();
             _kit.Begin("Landscape paddy bunds", low: true);
+            // (final, the canal town: Jiangnan's bunds are grey loam under grass, not Canton's red earth, which drew orange lines round every plot from above)
+            string bund = CanalTown.Has(Plan.Key) ? "bund-loam" : "bund-earth";
             foreach (PlaceWater.Paddy p in Plan.Paddies)
             {
                 float x = (float)p.X, z = (float)p.Z, w = (float)(2 * p.HalfW), d = (float)(2 * p.HalfD), top = (float)p.Level + 0.17f;
-                _kit.Box("bund-earth", new Vector3(x, top - 1.37f, z - d / 2), new Vector3(w + 0.5f, 1.37f, 0.5f), 0f);
-                _kit.Box("bund-earth", new Vector3(x - w / 2, top - 1.37f, z), new Vector3(d + 0.5f, 1.37f, 0.5f), 90f);
+                _kit.Box(bund, new Vector3(x, top - 1.37f, z - d / 2), new Vector3(w + 0.5f, 1.37f, 0.5f), 0f);
+                _kit.Box(bund, new Vector3(x - w / 2, top - 1.37f, z), new Vector3(d + 0.5f, 1.37f, 0.5f), 90f);
+            }
+            if (CanalTown.Has(Plan.Key))
+            {
+                // (and its fields a patchwork: three plots in five stand in rice, a green sheet a hand over the water, where every plot was the same grey flood; no clumps:
+                // these lie 70 m and more from any fight)
+                _kit.Begin("Landscape paddy crop", low: true, cast: false);
+                int k = 0;
+                foreach (PlaceWater.Paddy p in Plan.Paddies)
+                    if (k++ * 7 % 10 < 6) _kit.Flat(k % 3 == 0 ? "rice-ripe" : "rice", new Vector3((float)p.X, (float)p.Level + 0.1f, (float)p.Z), (float)(2 * p.HalfW) - 0.5f, (float)(2 * p.HalfD) - 0.5f, 0f);
             }
             _kit.Begin("Landscape paddy rice", low: true, cast: false);
             foreach (PlaceWater.Paddy p in Plan.Paddies)

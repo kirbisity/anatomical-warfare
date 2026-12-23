@@ -9,7 +9,10 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static PlaceWeatherLook WetTown = new PlaceWeatherLook
         {
-            Name = "wettown", Exposure = 0.9f, Contrast = 6f, Saturation = -10f, Dome = 0.95f, Haze = 0.35f, HazeLight = 1.05f, Meter = 0.2f, Aerial = 0.6f, AerialLight = 1.05f,
+            // (final: seen in the player at 2560 against the page: the haze and the aerial perspective near halved (the far bank and the rows behind it read), the colour kept
+            // (a card's mist greyed it to -53: no lower than -16), a thin mist lying on the canal)
+            Name = "wettown", Exposure = 1.15f, Contrast = 6f, Saturation = 8f, SaturationLeast = -6f, ContrastMost = 42f, MistFill = 2f, MistSun = 0.65f, OwnFogShare = 0.5f, HazeRed = 0.9f, HazeBlue = 1.06f, Dome = 0.95f, Haze = 0.2f, HazeLight = 1.05f, Meter = 0.2f, Aerial = 0.17f, AerialLight = 1.05f,
+            Mist = 0.007f, MistHeight = 1.8f, MistFloor = -1.2f,
             SunGain = 1.1f, FillGain = 1.6f, FigureFill = 1.2f, Shafts = 0.4f,
             Bloom = 0.3f, BloomThreshold = 1f, BloomScatter = 0.7f, ShadowsCool = 0.08f, HighlightsWarm = 0.12f, Ao = 1.1f, AoRadius = 0.8f,
         };
@@ -22,10 +25,14 @@ namespace Hacs.Viewer.Showcase.Places
 
         private static PlaceWeatherLook LampTown()
         {
-            PlaceWeatherLook night = BlueHourBefore();
+            // (final, the canal town: on the blue hour as the Edo mansion's night measured it (amber under the clip, the neutral tone, the shade's blue muted), not the
+            // values before it, which drew the town a flat navy wash with pale pink windows; a town has no snow to carry the moon, so more moon and sky on its lime walls)
+            PlaceWeatherLook night = BlueHour.Copy();
             night.Name = "townnight";
-            night.Exposure = 1.7f; night.Contrast = 6f; night.SunGain = 1.8f; night.FillGain = 0.45f; night.FigureFill = 1.4f;
-            night.Lamps = 3.5f; night.Glow = 2.4f; night.Torches = 2.4f;
+            // (seen in the player at 2560: at the blue hour's exposure the town was a navy dark with pale windows; two stops up, the colour kept, the paper a deep amber,
+            // the far haze at the night sky's own light, where the day's haze re-hued stood a pale band under the stars)
+            night.Exposure = 2.4f; night.SunGain = 1.6f; night.FillGain = 0.45f; night.Saturation = 5f; night.Temperature = -6f; night.Tint = -20f; night.ShadeMute = 0.6f;
+            night.Lamps = 4f; night.Glow = 1.6f; night.GlowWarm = 0.55f; night.Torches = 2f; night.Bloom = 1.2f; night.HighlightsWarm = 1f; night.NightHazeLight = 2.5f;
             return night;
         }
 

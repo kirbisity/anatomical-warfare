@@ -99,7 +99,7 @@ namespace Hacs.Viewer.Showcase.Places
         public double Height(double x, double z) => Ground(x, -z) + Dug(x, z);
 
         /// <summary>Lay the ditch into <paramref name="m"/>: dug earth, darker and wetter down in it.</summary>
-        public void Lay(TownMesh m, string surface = "earth")
+        public void Lay(TownMesh m, string surface = "dugclay")
         {
             int along = (int)Math.Ceiling((To - From) / Along), across = (int)Math.Ceiling((_high - _low + 2 * Margin + 0.6) / Across);
             TownMesh.Part part = m.Of(surface);
@@ -111,7 +111,7 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     double x = l + (r - l) * i / across, h = Dug(x, z), e = 0.06;
                     var n = new P3(-(Height(x + e, z) - Height(x - e, z)) / (2 * e), 1, (Height(x, z + e) - Height(x, z - e)) / (2 * e));
-                    part.Add(new P3(x, Height(x, z) + Proud, -z), n.Unit, x, z, h < 0 ? 1 + 0.55 * h : 0.92 + 0.08 * TownMesh.Hash(i, j, 72));
+                    part.Add(new P3(x, Height(x, z) + Proud, -z), n.Unit, x, z, h < 0 ? Math.Max(0.62, 1 + 0.3 * h) : 0.92 + 0.08 * TownMesh.Hash(i, j, 72));
                 }
             }
             for (int j = 0; j < along; j++)
