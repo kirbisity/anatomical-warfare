@@ -34,7 +34,7 @@ namespace Hacs.Viewer
             public int Own, At;
             public int Level = KitLevels.Crowd, Frame = -1;
             public KitSwing Near, Crowd;
-            public bool HelmetOff, Hold;
+            public bool HelmetOff, HandsOff, Hold;
         }
 
         private readonly KitLevels _kitLevels = new KitLevels();
@@ -55,6 +55,12 @@ namespace Hacs.Viewer
         public bool KitFeet(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("feet");
         /// <summary>Whether his kit has sleeves of its own, over the hand's wrist.</summary>
         public bool KitSleeves(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("top");
+        /// <summary>At the hands' build: whether his kit's hands are gauntlets the game's own jointed ones take the place of; the kit's are then not drawn.</summary>
+        public bool KitGauntlets(int i)
+        {
+            Worn kit = i < _men.Length ? _men[i]?.Kit : null;
+            return kit != null && (kit.HandsOff = KitShelf.HasGauntlets(kit.Set.Name));
+        }
         /// <summary>The level (<see cref="KitLevels"/>) the man's kit is drawn at, -1 without one.</summary>
         public int KitLevelOf(int i) => i < _men.Length && _men[i]?.Kit != null ? _men[i].Kit.Level : -1;
         /// <summary>His kit's helmet is knocked off (or on).</summary>
@@ -210,7 +216,7 @@ namespace Hacs.Viewer
                 _boneRows[to++] = kit.Tints[t].z;
                 _boneRows[to++] = 1f;
             }
-            _boneRows[to] = kit.HelmetOff ? model.HelmetBits : 0;
+            _boneRows[to] = (kit.HelmetOff ? model.HelmetBits : 0) | (kit.HandsOff ? model.HandBits : 0);
         }
 
         /// <summary>The seconds of the fight since a man's pieces were last moved on (none the first time).</summary>

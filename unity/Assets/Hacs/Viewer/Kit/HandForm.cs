@@ -1073,6 +1073,13 @@ namespace Hacs.Viewer
             public bool Sleeved;
             public double OuterA, OuterB, Heel;
 
+            /// <summary>
+            /// A gauntlet's wrist over a modelled vambrace (the armour kits'), which ends 6 cm behind the wrist, 30 by 29 mm in half breadth and 13 mm off the arm's line: the cuff
+            /// centred on it, its mouth wide of it.
+            /// </summary>
+            public static WristFitResult OverVambrace(double heel) =>
+                new WristFitResult { FarA = 0.031, FarB = 0.027, FarX = -0.013, NearA = 0.027, NearB = 0.021, NearX = -0.013, Sleeved = true, OuterA = 0.052, OuterB = 0.050, Heel = heel };
+
             /// <summary>The fit as wardrobe.js buildHand gives it to handParts: every number to 4 mm (`coarse`) and `heel` the builder's own.</summary>
             public WristFitResult Coarse(double heel)
             {
