@@ -397,11 +397,8 @@ namespace Hacs.Game.Host
         /// The key of an order given with its own way and place, as the screen's order wheel sends one drawn on the ground: `order-line@dx,dz,x,z` (the sim's axes). The page has
         /// no such order: there a shape stands about the man who gives it and faces the way he looks, which is what the order's own key still does.
         /// </summary>
-        public static string OrderKey(string kind, double dx, double dz, double x, double z)
-        {
-            System.Globalization.CultureInfo c = System.Globalization.CultureInfo.InvariantCulture;
-            return OrderPrefix + kind + "@" + dx.ToString("0.####", c) + "," + dz.ToString("0.####", c) + "," + x.ToString("0.###", c) + "," + z.ToString("0.###", c);
-        }
+        public static string OrderKey(string kind, double dx, double dz, double x, double z) =>
+            OrderPrefix + kind + "@" + Js.NumberToString(dx) + "," + Js.NumberToString(dz) + "," + Js.NumberToString(x) + "," + Js.NumberToString(z);
 
         private void OrderPlaced(string text)
         {

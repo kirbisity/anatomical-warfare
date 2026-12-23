@@ -8,6 +8,7 @@ using Hacs.Content;
 using Hacs.Sim;
 using Hacs.Sim.AI;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
 
 namespace Hacs.Game.Host
@@ -93,10 +94,10 @@ namespace Hacs.Game.Host
     /// <summary>A bout's reader: keeps the dead (battletally.js isDeath over the events, each read once) between readings.</summary>
     public sealed class BattleTally
     {
-        private readonly List<bool> _killed = new List<bool>(), _broke = new List<bool>();
-        private readonly Dictionary<int, int> _finisher = new Dictionary<int, int>(), _by = new Dictionary<int, int>();
-        private readonly Dictionary<int, string> _arm = new Dictionary<int, string>();
-        private readonly HashSet<int> _played = new HashSet<int>();
+        // (each by the men's ids: killed, broke at some point, put out for good, played; how many each put out; the arm each went out in)
+        private readonly List<bool> _killed = new List<bool>(), _broke = new List<bool>(), _finished = new List<bool>(), _played = new List<bool>();
+        private int[] _by = System.Array.Empty<int>();
+        private string[] _arm = System.Array.Empty<string>();
         private readonly double[] _fell = { double.NaN, double.NaN };
         private readonly int[] _rallied = new int[2], _general = { -1, -1 };
         private int _seen;
@@ -108,6 +109,8 @@ namespace Hacs.Game.Host
             while (marks.Count <= id) marks.Add(false);
             marks[id] = true;
         }
+
+        private static bool Marked(List<bool> marks, int id) => id < marks.Count && marks[id];
 
         /// <summary>main.js sideName: a level's own names for its sides (a custom battle's: joined by <see cref="CustomBattles"/>' separator), else its armies' labels without a muster's year ("The French, 1346").</summary>
         public void NameSides(LevelPlain level, Scenarios scenarios)
@@ -140,6 +143,7 @@ namespace Hacs.Game.Host
         /// <summary>The reading now. <paramref name="health"/>: each man's health 0..1 by his id, as the status sends it (null: no man is counted hurt).</summary>
         public BattleReading Read(AiData ai, World world, int? player, double[] health = null)
         {
+            if (_by.Length < world.Fighters.Count) { System.Array.Resize(ref _by, world.Fighters.Count); System.Array.Resize(ref _arm, world.Fighters.Count); }
             List<SimEvent> events = world.Events;
             for (; _seen < events.Count; _seen++)
             {
@@ -150,12 +154,12 @@ namespace Hacs.Game.Host
                 if (e.Kind == "panic") Mark(_broke, id);
                 else if (e.Kind == "rally" && e.Effects != null && e.Effects.Count > 0 && e.Effects[0] == "comes back to the fight") _rallied[world.Fighters[id].Corner == "red" ? 0 : 1]++;
                 bool death = IsDeath(e);
-                if ((death || e.Kind == "knockout") && !_finisher.ContainsKey(id))
+                if ((death || e.Kind == "knockout") && !Marked(_finished, id))
                 {
                     // (battletally.js noteFinisher: each man counted once, to the first who put him out; himself, to nobody)
                     int by = e.Attacker != null && e.Attacker.Value >= 0 && e.Attacker.Value < world.Fighters.Count && e.Attacker.Value != id ? (int)e.Attacker.Value : -1;
-                    _finisher[id] = by;
-                    if (by >= 0) _by[by] = (_by.TryGetValue(by, out int had) ? had : 0) + 1;
+                    Mark(_finished, id);
+                    if (by >= 0) _by[by]++;
                 }
                 if (death) Mark(_killed, id);
             }
@@ -264,13 +268,14 @@ namespace Hacs.Game.Host
 
         private void Kills(World world, BattleReading reading, Fighter me)
         {
-            if (me != null) _played.Add(me.Id);
-            foreach (KeyValuePair<int, int> each in _by)
+            if (me != null) Mark(_played, me.Id);
+            for (int id = 0; id < world.Fighters.Count; id++)
             {
-                if (_played.Contains(each.Key)) reading.ByHand += each.Value;
-                if (each.Value < 2 || each.Value < reading.BestCount || each.Value == reading.BestCount && reading.Best != null) continue;
-                Fighter best = world.Fighters[each.Key];
-                reading.BestCount = each.Value;
+                int count = _by[id];
+                if (count > 0 && Marked(_played, id)) reading.ByHand += count;
+                if (count < 2 || count <= reading.BestCount) continue;
+                Fighter best = world.Fighters[id];
+                reading.BestCount = count;
                 reading.Best = best.Body.Inputs.Name;
                 reading.BestCorner = best.Corner;
             }
@@ -293,7 +298,8 @@ namespace Hacs.Game.Host
                 Fighter f = world.Fighters[i];
                 if (f.Corner != me.Corner || ReferenceEquals(f, me)) continue;
                 bool fit = IntentFns.InFight(f) && f.Panicked != true, there = f.State != "out";
-                if (!_arm.TryGetValue(f.Id, out string arm))
+                string arm = _arm[f.Id];
+                if (arm == null)
                 {
                     if (!there) continue;
                     _arm[f.Id] = arm = CommandFns.GroupOf(f);
@@ -324,12 +330,12 @@ namespace Hacs.Game.Host
         public static BodyReading BodyOf(World world, Fighter man)
         {
             Tables t = world.Tables;
-            var body = new BodyReading { Blood = System.Math.Min(1, (man.BloodLost ?? 0) / Wounding.CollapseAt(t)), Concussion = System.Math.Min(1, man.Concussion / Wounding.ConcussionCapacity(t, man)), Bleeding = Hacs.Sim.Body.Maiming.BleedingFast(t, man) };
+            var body = new BodyReading { Blood = Js.Min(1, (man.BloodLost ?? 0) / Wounding.CollapseAt(t)), Concussion = Js.Min(1, man.Concussion / Wounding.ConcussionCapacity(t, man)), Bleeding = Hacs.Sim.Body.Maiming.BleedingFast(t, man) };
             for (int i = 0; i < 6; i++)
             {
                 double health = Wounding.PartHealth(t, man, Upper[i]);
-                if (Lower[i] != null) health = System.Math.Min(health, Wounding.PartHealth(t, man, Lower[i]));
-                if (i >= 4) health = System.Math.Min(health, 1 - System.Math.Min(1, (i == 4 ? man.LegDamage.L : man.LegDamage.R) / Wounding.LegCapacity(t)));
+                if (Lower[i] != null) health = Js.Min(health, Wounding.PartHealth(t, man, Lower[i]));
+                if (i >= 4) health = Js.Min(health, 1 - Js.Min(1, (i == 4 ? man.LegDamage.L : man.LegDamage.R) / Wounding.LegCapacity(t)));
                 body.Health[i] = health;
                 body.Severed[i] = man.SeveredCapsules != null && (man.SeveredCapsules.Contains(Upper[i]) || Lower[i] != null && man.SeveredCapsules.Contains(Lower[i]));
                 if (man.Broken == null) continue;
