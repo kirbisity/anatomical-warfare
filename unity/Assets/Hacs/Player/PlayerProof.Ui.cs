@@ -325,7 +325,8 @@ namespace Hacs.Player
 
         private IEnumerator LiftsFire()
         {
-            Expect(CSharpSim.Data.Battle.CanCommand, "the woken man has no command");
+            Expect(GameSession.Current.Phase != GamePhase.Ended, "the battle is over: nothing shown");
+            Expect(CSharpSim.Data.Battle.CanCommand && CSharpSim.Data.Battle.Player != _fallen, "the woken man has no command");
             Key(HostSpec.FireOrderKey);
             yield return Until(() => !CSharpSim.Data.Battle.HoldingFire, 5, "the fire freed");
         }
