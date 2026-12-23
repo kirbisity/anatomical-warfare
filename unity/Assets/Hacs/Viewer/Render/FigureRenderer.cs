@@ -32,7 +32,7 @@ namespace Hacs.Viewer
 
         /// <summary>The page's helmets (slice G4-W2): a lofted man it draws a helmet for gets no G1 helm ellipsoid.</summary>
         public HelmetDresser Helmets;
-        private bool _helmDrawn, _machine;
+        private bool _helmDrawn, _machine, _fists;
 
         public FigureRenderer(Material material, bool castShadows = true, WeaponRenderer arms = null)
         {
@@ -64,6 +64,7 @@ namespace Hacs.Viewer
                 if (info.Horse != null && !(horses != null && horses.Draws(i))) DrawHorse(info, frame, i);
                 _helmDrawn = Helmets != null && bodies != null && bodies.Lofted(i) && Helmets.Draws(source, i, bodies);
                 _machine = bodies != null && bodies.Machine(i) == MachineKind.Robot;
+                _fists = bodies != null && bodies.KitFists(i);
                 DrawMan(info, frame, i, crowd, bodies != null && bodies.Lofted(i), bodies != null && bodies.CrowdMan(i));
                 if (bodies != null && bodies.Lofted(i)) HandsFeet?.Add(source, frame, bodies, i);
                 DrawWeapons(source, frame, i, arms);
@@ -112,7 +113,7 @@ namespace Hacs.Viewer
                 // (no corner bobble over a lofted man, crowd or not: the page's crowd men are baked bodies with none over them, the bobble is only G1's stick
                 // figure's. live8: kept over the crowd's lofted men it stood as a glossy red ball floating over the heads of the red side's hatless men in
                 // every close view)
-                if (!(HandsFeet != null && HandsFeet.DrawsHands(i))) { Ball(lHa, hand, skin); Ball(rHa, hand, skin); }
+                if (!_fists && !(HandsFeet != null && HandsFeet.DrawsHands(i))) { Ball(lHa, hand, skin); Ball(rHa, hand, skin); }
                 if (!(HandsFeet != null && HandsFeet.DrawsFeet(i))) Feet(lHip, rHip, lFo, rFo, foot, boot);
                 return;
             }

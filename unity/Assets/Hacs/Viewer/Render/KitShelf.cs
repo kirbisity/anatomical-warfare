@@ -171,6 +171,10 @@ namespace Hacs.Viewer
         /// <summary>How much brighter (linear) than his dye a kit's first tint is worn: the samurai's lacing, narrow cords over dark lacquer, was lost in shade.</summary>
         public static float LiftOf(string kit) => kit == "SamuraiTosei" ? 2.2f : 1f;
 
+        /// <summary>The parts a side's badge is worn on, laid in the surface itself (HacsBadge.hlsl).</summary>
+        private static readonly string[] BadgeParts = { "surcoat", "breast", "back", "coat", "cuirass" };
+        public static bool Bears(string part) => Array.IndexOf(BadgeParts, part) >= 0;
+
         private static readonly string[] CoatRoles = { "cloth", "cloth2", "strap", "armor" };
         private static readonly string[] BareRoles = { "top", "top", "leather", "armor" };
         /// <summary>The roles of a kit's tints on a man of this dress: without the jupon the knight's first is his own cotte's.</summary>
@@ -314,6 +318,8 @@ namespace Hacs.Viewer
     {
         /// <summary>How many of a file's first parts can be hidden for a man alone.</summary>
         public const int MaskedParts = 24;
+        /// <summary>Added to the colour a vertex takes where the side's badge is worn (KIT_BADGE_SLOTS, HacsKitVert.hlsl).</summary>
+        private const int BadgeSlots = 8;
 
         /// <summary>The mesh: colour a zone's (its alpha, on the coarse levels, ten times how far (m) a point is from its piece's edge: <see cref="KitEdges"/>), uv0 (metres, metalness, roughness), uv1 (the wearer's colour it takes or -1, its part, sway, its finish), uv2 its bones, uv3 their weights.</summary>
         public static Mesh Of(KitFile kit)
@@ -356,7 +362,7 @@ namespace Hacs.Viewer
                 flat[v] = new Vector2(uv[v * 2], uv[v * 2 + 1]);
                 float closer = zone.Closer > 0 ? zone.Closer : 1f;
                 uv0.Add(new Vector4(flat[v].x * closer, flat[v].y * closer, zone.Metallic, zone.Roughness));
-                uv1.Add(new Vector4(zone.Tint, partOf[v], sway[v], zone.Finish));
+                uv1.Add(new Vector4(zone.Tint + (KitShelf.Bears(kit.Parts[partOf[v]]) ? BadgeSlots : 0), partOf[v], sway[v], zone.Finish));
                 bones.Add(new Vector4(boneOf[v * 4], boneOf[v * 4 + 1], boneOf[v * 4 + 2], boneOf[v * 4 + 3]));
                 weights.Add(new Vector4(weight[v * 4], weight[v * 4 + 1], weight[v * 4 + 2], weight[v * 4 + 3]));
             }

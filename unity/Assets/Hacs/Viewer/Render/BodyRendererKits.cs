@@ -16,7 +16,7 @@ namespace Hacs.Viewer
     {
         /// <summary>The bones the armour's shader has a swing for: the rig's and the skirts' (whose swing is their own: none here).</summary>
         private const int SwayBones = Rig.BoneCount + SkirtBones.Count;
-        /// <summary>The head of a kit's block, in bones of three rows: the four colours, then the parts hidden (bits) and a spare row.</summary>
+        /// <summary>The head of a kit's block, in bones of three rows: the four colours, then the parts hidden (bits) and his badge.</summary>
         private const int KitHeader = 2;
         /// <summary>The wind's push at full strength, a share of the piece's weight: cloth's, and a plated panel's.</summary>
         private const double ClothPush = 0.5, PlatePush = 0.2;
@@ -36,6 +36,8 @@ namespace Hacs.Viewer
             /// <summary>His kit's place among the fight's, and the parts of it he goes without at each level (bits).</summary>
             public int SetAt;
             public int[] Less;
+            /// <summary>His side's badge (<see cref="SignsKit.Sewn"/>).</summary>
+            public Vector4 Badge;
             public KitSwing Near, Crowd;
             public bool HelmetOff, HandsOff, Hold;
         }
@@ -73,6 +75,8 @@ namespace Hacs.Viewer
             if (kit != null) kit.HandsOff = worn != null;
             return worn;
         }
+        /// <summary>Whether his kit's own hands are drawn (a crowd man's: gauntlets, or fists in its sleeves).</summary>
+        public bool KitFists(int i) => i < _men.Length && _men[i]?.Kit != null && !_men[i].Kit.HandsOff && _men[i].Kit.Set.Levels[_men[i].Kit.Level].HandBits != 0;
         /// <summary>The level (<see cref="KitLevels"/>) the man's kit is drawn at, -1 without one.</summary>
         public int KitLevelOf(int i) => i < _men.Length && _men[i]?.Kit != null ? _men[i].Kit.Level : -1;
         /// <summary>His kit's helmet is knocked off (or on).</summary>
@@ -140,6 +144,7 @@ namespace Hacs.Viewer
             string[] less = KitShelf.LessOf(info.Dress);
             return new Worn
             {
+                Badge = SignsKit.Sewn(info.Dress),
                 Less = new[] { set.Levels[0].BitsOf(less), set.Levels[1].BitsOf(less), set.Levels[2].BitsOf(less) },
                 Set = set, Tints = his, Level = man.Crowd ? KitLevels.Crowd : KitLevels.Near,
                 Wearer = KitWearer.Fit(set.Bind, own, KitBodies.GirthOf(info.Body), info.Body.Lengths[BodyRecord.HeadRadius] / set.HeadRadius, set.Most),
@@ -253,6 +258,9 @@ namespace Hacs.Viewer
                 _boneRows[to++] = 1f;
             }
             _boneRows[to] = (kit.HelmetOff ? model.HelmetBits : 0) | (kit.HandsOff ? model.HandBits : 0) | kit.Less[kit.Level];
+            _boneRows[to + 1] = kit.Badge.x;
+            _boneRows[to + 2] = kit.Badge.y;
+            _boneRows[to + 3] = kit.Badge.z;
             if (KitTimed) _kitTicks += System.Diagnostics.Stopwatch.GetTimestamp() - began;
         }
 

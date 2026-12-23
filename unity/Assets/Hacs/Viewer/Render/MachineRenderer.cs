@@ -115,10 +115,12 @@ namespace Hacs.Viewer
                 MachineLook look = MachineLook.Of(info);
                 List<RobotShell.Piece> made = OyoroiKit.Is(look.Armor) ? OyoroiKit.Build(info.Body, look.Armor) : null;
                 // the side's badge (a surcoat's cross) and sash, which the web draws on every man and the Sim already writes into his outfit
-                if (info.Dress != null && SignsKit.Has(info.Dress.Badge, info.Dress.Sash))
+                // (the badge is sewn on what he wears, HacsBadge.hlsl, but over an o-yoroi)
+                DressValue badge = SignsKit.OnBoard(look.Armor) ? info.Dress?.Badge : null;
+                if (info.Dress != null && SignsKit.Has(badge, info.Dress.Sash))
                 {
                     made = made ?? new List<RobotShell.Piece>();
-                    made.AddRange(SignsKit.Build(info.Body, info.Dress.Badge, info.Dress.Sash));
+                    made.AddRange(SignsKit.Build(info.Body, badge, info.Dress.Sash));
                 }
                 return made;
             }

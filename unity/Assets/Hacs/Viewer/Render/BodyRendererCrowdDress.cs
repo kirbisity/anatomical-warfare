@@ -518,6 +518,7 @@ namespace Hacs.Viewer
                             Materials = dressed.Materials,
                             Men = g.Variants[k].Men.ToArray(),
                             Dress = true,
+                            Badge = BadgeOf(g.Info),
                         };
                     }
                 }
@@ -682,6 +683,7 @@ namespace Hacs.Viewer
                     Materials = dressed.Materials,
                     Men = g.Variants[k].Men.ToArray(),
                     Dress = true,
+                    Badge = BadgeOf(g.Info),
                 });
                 g.Vertices += made[k].Paint.Final.Vertices + made[k].Far.Vertices;
                 foreach (int i in g.Variants[k].Men)
