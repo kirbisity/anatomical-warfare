@@ -27,7 +27,7 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["shorerock"] = new Surface(rock, new Color(0.95f, 0.84f, 0.64f), 2.2f, 1f, 1.5f) { Shaded = true, Age = 0.5f, AgeTint = soot };
             Surfaces["wetrock"] = new Surface(rock, new Color(0.42f, 0.36f, 0.27f), 2.6f, 0.35f, 1.2f) { Shaded = true };
             Surfaces["cliffwet"] = new Surface(rock, new Color(0.22f, 0.18f, 0.16f), 3f, 0.4f, 1.4f) { Shaded = true };
-            Surfaces["wetsand"] = new Surface("Ground054", new Color(0.62f, 0.52f, 0.38f), 3f, 0.3f, 0.4f) { Shaded = true };
+            Surfaces["wetsand"] = new Surface("Ground054", new Color(1.15f, 0.98f, 0.76f), 3f, 0.3f, 0.4f) { Shaded = true };   // (final: 0.62 0.52 0.38 over the dark soil map drew a black road along Zeelandia's white strand)
             Surfaces["weedrock"] = new Surface(rock, new Color(0.17f, 0.17f, 0.09f), 1.4f, 0.45f, 1.4f) { Shaded = true };
             Surfaces["foam"] = new Surface("painted_plaster_wall", new Color(1.5f, 1.55f, 1.56f), 1.2f, 1f, 0.8f);
             // guns, boats and their gear

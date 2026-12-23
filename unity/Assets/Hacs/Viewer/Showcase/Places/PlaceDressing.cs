@@ -788,7 +788,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (round 8: the residence narrower than the shots so the compound's far wall, white over a board skirt under its snowy tile cap, and its gate
             // show past its -x end; the wing on the +x end inside the wall; two stone lanterns before the verandah, their lamps the warm pools on the snow)
             House("edo", 0, back + 15.5f, 2 * _hx + 6f, 11f, 1, 180f);
-            House("edo", end + 4.5f, -2f, 2 * hz, 9f, 1, 270f);
+            House("edo", end + 5f, -2f, 2 * hz, 9f, 1, 270f);   // (final: half a metre out: its eaves' rib tiles stood 0.4 m into the margin the sim reads, 2.4 m up)
             float wx = end + 12f, wz = back + 22f, gateX = -25f;
             CompoundWall(wx, wz, "whitewash", "edotiles", 2.4f, true, skirt: "timber", gateX: gateX);
             // (live11, the owner: "the edo landscape need to be more detailed": a roofed gate, the garden, the yards and the city round the walls)

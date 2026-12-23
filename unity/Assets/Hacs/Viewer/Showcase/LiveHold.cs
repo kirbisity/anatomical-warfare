@@ -43,6 +43,9 @@ namespace Hacs.Viewer.Showcase
                 new Pose { Eye = new Vector3(-95f, 38f, -105f), Aim = new Vector3(4f, 0f, 6f), Fov = 55f },
                 new Pose { Eye = new Vector3(105f, 42f, 100f), Aim = new Vector3(-6f, 0f, -12f), Fov = 55f },
             },
+            // (final: Agincourt's field lies between two woods and the walk's eye stood inside the southern one, a black frame: from the wood's edge at the field's
+            // west end down its length; the wides stand over the trees as they did)
+            ["agincourt"] = new[] { new Pose { Eye = new Vector3(-40f, 8f, -5f), Aim = new Vector3(6f, 1.5f, 2f), Fov = 50f }, Wide1, Wide2 },
             // (the coasts: the walk's eye stood in the fort or its bastion; from the besiegers' side of the curtain over the breach to the north water, and from the sea either way)
             ["hospitallerFort"] = Shores, ["coastFort"] = Shores, ["coastVillage"] = Shores,
             ["dunnottar"] = new[]

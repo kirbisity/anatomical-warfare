@@ -229,6 +229,9 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                     // clear, and so is the margin within a man's height out to them)
                     if (key == "canaltown" && p.y > 3f) continue;   // (the square's old tree reaches its boughs over the west end)
                     if (key == "canaltown" && Math.Abs(p.x) < a.HalfX + EnvLie.Margin && Math.Abs(p.z) > a.HalfZ + (p.y > 1.7f ? 0 : 0.45)) continue;
+                    // (final: Pyongyang's west wall crosses its floor where the sim has it (PYONGYANG_PLACE.wall.x = 1, the ladders' wall): its face, body and bank are the
+                    // sim's own solids drawn, not dressing put on the fought ground. Hidden until now behind the Edo wing's failure, which came first)
+                    if (key == "pyongyang" && p.x > KoreaGround.WallX - 3 && p.x < KoreaGround.WallBack + 3) continue;
                     if (inside && !hall) Assert.Fail(key + ": a dressing point stands on the fought floor at " + p);
                     if (inside && hall && p.y > 1.6f && p.y < 3.5f) Assert.Fail(key + ": only the floor, the ring's ropes and the ceiling in a hall's fought area: " + p);
                 }
