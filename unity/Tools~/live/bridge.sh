@@ -53,8 +53,8 @@ cmd_start() {
   # (started straight from bash and detached: cmd.exe "start" from Git Bash launched nothing.
   #  -batchmode with no -quit: the editor keeps ticking and needs no Hub sign-in token; a windowed editor quit at once with "Access token is unavailable")
   #  (final: one import worker at most and none kept standing by: each worker is another Unity.exe of 1 GB or more, and a recompile with two standing by
-  #   sat at the memory watchdog's 5 GB line. Command-line only, so the owner's own editor keeps its settings)
-  nohup "$exe" -batchmode -hacsLive -projectPath "$winproj" -mute -job-worker-count 2 -desiredWorkerCount 1 -standbyWorkerCount 0 -logFile "$winlog" >/dev/null 2>&1 &
+  #   sat at the memory watchdog's 5 GB line; HACS_WORKERS=0 for none, when memory is shorter still. Command-line only, so the owner's own editor keeps its settings)
+  nohup "$exe" -batchmode -hacsLive -projectPath "$winproj" -mute -job-worker-count 2 -desiredWorkerCount ${HACS_WORKERS:-1} -standbyWorkerCount 0 -logFile "$winlog" >/dev/null 2>&1 &
   disown 2>/dev/null || true
   echo "bridge: starting the editor on $winproj (log $LIVE/editor.log); waiting up to $wait s for the first import"
   local t=0

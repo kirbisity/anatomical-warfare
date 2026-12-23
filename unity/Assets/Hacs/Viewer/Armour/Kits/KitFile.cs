@@ -54,7 +54,8 @@ namespace Hacs.Viewer
                     raw = all.ToArray();
                 }
             }
-            catch (InvalidDataException) { throw new InvalidDataException(name + ": not a kit file (not gzip)"); }
+            // (Unity's Mono says an IOException of bytes that are no gzip)
+            catch (Exception e) when (e is InvalidDataException || e is IOException) { throw new InvalidDataException(name + ": not a kit file (not gzip)"); }
             if (raw.Length < 12 || raw[0] != 'A' || raw[1] != 'W' || raw[2] != 'K' || raw[3] != 'T') throw new InvalidDataException(name + ": not a kit file (no AWKT)");
             uint version = BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(4)), header = BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(8));
             if (version != 1) throw new InvalidDataException(name + ": kit file version " + version + ", this reads 1");
