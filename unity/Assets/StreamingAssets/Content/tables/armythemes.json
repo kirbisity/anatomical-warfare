@@ -60,7 +60,6 @@
       "mingIronLamellar": {
         "paint": {
           "top": "field",
-          "armor.cloth": "field",
           "head.tassel": "accent"
         }
       }
@@ -126,7 +125,6 @@
           "mingIronLamellar": {
             "paint": {
               "top": "field",
-              "armor.cloth": "field",
               "head.tassel": "accent"
             }
           },
@@ -162,8 +160,6 @@
           "mingIronLamellar": {
             "paint": {
               "top": "field",
-              "armor.cloth": "field",
-              "armor.cloth2": "accent",
               "head.tassel": "accent"
             }
           },
@@ -1303,7 +1299,7 @@
       },
       {
         "class": "elite",
-        "kinds": ["mingElite"],
+        "kinds": ["mingElite", "mingIronLamellar"],
         "coat": [
           {
             "name": "madder",

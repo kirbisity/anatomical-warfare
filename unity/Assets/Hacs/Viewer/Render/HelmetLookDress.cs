@@ -31,7 +31,8 @@ namespace Hacs.Viewer
 
         /// <summary>The look keys of each finish.</summary>
         public static bool Riot(string look) => look == "look=riot.0" || look == "look=swat.0";
-        public static bool MingElite(string look) => look.StartsWith("look=mingElite.", StringComparison.Ordinal);
+        /// <summary>The Ming elite's jiandingkui and hood: the guard's looks and the frontier horse's (mingIronLamellar wears the same elite set, the owner's rule 12-23).</summary>
+        public static bool MingElite(string look) => look.StartsWith("look=mingElite.", StringComparison.Ordinal) || look.StartsWith("look=mingIronLamellar.", StringComparison.Ordinal);
         public static bool YongHelmet(string look) => look == "look=mingBrigandine.0";
 
         /// <summary>

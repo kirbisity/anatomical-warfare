@@ -247,7 +247,7 @@ namespace Hacs.Sim.Tests
             for (int k = 0; k < keys.Length; k++)
             {
                 DataNode kinds = all[keys[k]]["kinds"];
-                string[] ming = { "mingGarrison", "mingBrigandine", "mingEliteInfantry", "mingElite" };
+                string[] ming = { "mingGarrison", "mingBrigandine", "mingEliteInfantry", "mingElite", "mingIronLamellar" };
                 for (int i = 0; i < ming.Length; i++)
                 {
                     Assert.That(kinds.Has(ming[i]), keys[k] + " dresses " + ming[i]);
@@ -257,5 +257,95 @@ namespace Hacs.Sim.Tests
             }
             Assert.That(all["mingDark"]["every"]["sash"].Text(), Does.StartWith("#"), "mingDark's men wear a sash");
         }
+        // ---- by outfit kind (not only the roster's units: the scenarios' horsemen, the levels' casts, the Last Gate's garrison) -------------------------
+
+        /// <summary>Every Ming outfit kind a cast, a scenario or the roster dresses a man in: each must be ruled by a palette class (the owner's rule 12-23).</summary>
+        private static readonly string[] MingKinds = { "mingGarrison", "mingBrigandine", "mingEliteInfantry", "mingElite", "mingIronLamellar" };
+
+        [Test]
+        public void EveryMingOutfitKind_IsRuledByAPaletteClass()
+        {
+            for (int i = 0; i < MingKinds.Length; i++)
+            {
+                Assert.That(T.Outfits.Outfits.ContainsKey(MingKinds[i]), MingKinds[i] + " is an outfit");
+                Assert.That(Themes.PaletteOf(MingKinds[i]), Is.Not.Null, MingKinds[i] + " is in a palette class");
+            }
+            Assert.That(Regular(Themes.PaletteOf("mingIronLamellar")), Is.False, "the Liaodong horse (heavy cavalry) is elite");
+        }
+
+        [Test]
+        public void EveryDealtDesignOfEveryMingKind_HasItsCoatInItsClass_AndTheClassGear()
+        {
+            for (int k = 0; k < MingKinds.Length; k++)
+            {
+                string kind = MingKinds[k];
+                DataNode palette = Themes.PaletteOf(kind);
+                DataNode gear = palette["gear"];
+                OutfitSpec spec = T.Outfits.Outfits[kind];
+                List<int> designs = Dealt(spec);
+                Assert.That(designs.Count, Is.GreaterThan(0), kind + " deals designs");
+                for (int i = 0; i < designs.Count; i++)
+                {
+                    OutfitDesign d = spec.Designs[designs[i]];
+                    string at = kind + "." + designs[i] + " (" + d.Label + ")";
+                    Assert.That(InSet(d.Armor.Cloth, palette["coat"]), at + ": coat " + d.Armor.Cloth);
+                    DataNode armour = T.LeafBody.ArmorKinds.Kind(d.Armor.Kind);
+                    Assert.That(armour, Is.Not.Null, at + " is drawn");
+                    if (Regular(palette))
+                    {
+                        Assert.That(Listed(d.Top.Color, palette["tunic"]), at + ": tunic " + d.Top.Color);
+                        Assert.That(armour.Has("upperArm") || armour.Has("forearm") || armour.Has("skirt"), Is.False, at + ": the vest alone");
+                    }
+                    else
+                    {
+                        Assert.That(d.Armor.Color.ToLowerInvariant(), Is.EqualTo(Steel), at + ": steel arm guards");
+                        Assert.That(ClothSkirt(armour.Has("skirt") ? armour["skirt"] : null) && Lames(armour.Has("upperArm") ? armour["upperArm"] : null)
+                            && Lames(armour.Has("forearm") ? armour["forearm"] : null) && armour.Has("mirrors"), at + ": the full set");
+                        Assert.That(d.Head.Kind == "mingHelm" && d.Head.Design == gear["helmet"].Text() && string.Equals(d.Head.Tassel, gear["plume"].Text(), StringComparison.OrdinalIgnoreCase), at + ": jiandingkui, red plume");
+                    }
+                }
+            }
+        }
+
+        /// <summary>The roles a kit part is painted in (the last element of its piece, or of each piece of a list of pieces).</summary>
+        private static void RolesOf(DataNode slot, List<string> into)
+        {
+            if (slot == null || !slot.IsArray || slot.Count == 0) return;
+            if (slot[0].IsArray) { for (int i = 0; i < slot.Count; i++) RolesOf(slot[i], into); return; }
+            DataNode last = slot[slot.Count - 1];
+            if (last.IsString) into.Add(last.Text());
+        }
+
+        [Test]
+        public void TheRegularVest_PaintsItsBeltAndTassels_OnlyInTheCoatOrTheTunic()
+        {
+            DataNode vest = T.LeafBody.ArmorKinds.Kind("mingVest");
+            var roles = new List<string>();
+            RolesOf(vest["belt"], roles);
+            RolesOf(vest["tassels"], roles);
+            Assert.That(roles.Count, Is.GreaterThan(0));
+            for (int i = 0; i < roles.Count; i++) Assert.That(roles[i], Is.EqualTo("cloth").Or.EqualTo("top"), "a vest piece in role " + roles[i]);
+        }
+
+        [Test]
+        public void TheEliteArmGuards_AreDrawnInTheSteelRole_NotItsDarkerShade()
+        {
+            DataNode elite = T.LeafBody.ArmorKinds.Kind("mingElite");
+            foreach (string part in new[] { "upperArm", "forearm" })
+            {
+                DataNode slot = elite[part];
+                var stack = new List<DataNode> { slot };
+                int lames = 0;
+                while (stack.Count > 0)
+                {
+                    DataNode n = stack[stack.Count - 1];
+                    stack.RemoveAt(stack.Count - 1);
+                    if (n.IsArray) { for (int i = 0; i < n.Count; i++) stack.Add(n[i]); }
+                    else if (n.IsObject && n.Has("lames")) { lames++; Assert.That(n["base"].Text(), Is.EqualTo("steel"), part + " lames in the steel role (#a8b0b8 itself)"); }
+                }
+                Assert.That(lames, Is.GreaterThan(0), part);
+            }
+        }
+
     }
 }
