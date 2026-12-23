@@ -390,7 +390,7 @@ namespace Hacs.Viewer.Showcase.Places
             double way = R(0, 2 * Math.PI);
             P3 fork = foot + new P3(Math.Cos(way) * high * 0.1, high * 0.42, Math.Sin(way) * high * 0.1);
             m.Pole("bark", foot - P3.Up * 0.3, fork, high * 0.045, high * 0.032, detail >= 2 ? 8 : 5);
-            int limbs = detail >= 2 ? 9 : detail == 1 ? 7 : 5, strands = detail >= 2 ? 20 : detail == 1 ? 11 : 5;
+            int limbs = detail >= 2 ? 9 : detail == 1 ? 7 : 5, strands = detail >= 2 ? 14 : detail == 1 ? 9 : 5;
             // (final, pass 2: the strands thin and uneven, a limb with many beside one with few: they hung as one green curtain)
             double wide = detail >= 2 ? 0.05 : detail == 1 ? 0.1 : 0.5;
             TownMesh.Part leaf = m.Of("willowleaf");
