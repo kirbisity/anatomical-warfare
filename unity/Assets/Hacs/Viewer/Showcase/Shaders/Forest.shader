@@ -78,6 +78,7 @@ Shader "Hacs/Showcase/Forest"
         half4 _AgeDamp;
         CBUFFER_END
         float4 _HacsWind;
+        float _HacsFoliageFillMore;
 
         // (live7) the kit's weathering, in the world's metres so no two walls age alike and no tile repeats: patches of grime (two octaves of value noise, a metre
         // and a third of one), rain streaks run down from the tops (noise stretched tall), and the vertex shade's damp line made ragged and tinted with moss
@@ -231,6 +232,8 @@ Shader "Hacs/Showcase/Forest"
                 inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 inputData.fogCoord = input.fog;
                 inputData.bakedGI = SampleSH(normalWS);
+                // (final, Edo pass 3) a night's needles and leaves lit by more of the sky than the land (PlaceWeatherLook.FoliageFill): black against the sky else
+                if (_Foliage > 0.0 || _Snow > 0.0 || _Wrap > 0.0) inputData.bakedGI *= (1.0 + _HacsFoliageFillMore);
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 inputData.shadowMask = half4(1, 1, 1, 1);
 

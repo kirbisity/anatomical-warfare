@@ -472,7 +472,34 @@ namespace Hacs.Viewer.Showcase.Places
             Kura(wx - 6.5f, -(wz - 6.5f), 7f, 5.5f, 0f);
             Takegaki(new Vector2(_hx + 3f, -(wz - 14f)), new Vector2(wx - 0.5f, -(wz - 14f)));
             // the paths from the gate to the residence and the fight
-            Path(new[] { new Vector2(gateX, wz - 0.5f), new Vector2(gateX + 1.5f, front + 1f), new Vector2(-_hx - 3.5f, front - 4f), new Vector2(-_hx - 3.5f, _hz + 2f) }, 1.6f);
+            Path(new[] { new Vector2(gateX + 1.5f, front - 3f), new Vector2(-_hx - 3.5f, front - 4f), new Vector2(-_hx - 3.5f, _hz + 2f) }, 1.6f);
+            // (final, Edo pass 3: the yard. A swept path from the gate to the residence (dark ground showing, a low bank of snow each side), the snow trodden
+            // along both verandahs, lanterns inside the gate so it and the wall read in the mid ground, and one trained pine's limb across the fixed view's
+            // upper right, near the lens and clear of the fight)
+            {
+                string was = PathSurface;
+                PathSurface = "swept";
+                var sweep = new[] { new Vector2(gateX, wz - 1f), new Vector2(gateX + 1.5f, front - 3f), new Vector2(-_hx * 0.44f, front - 3f) };
+                Path(sweep, 2.2f);
+                PathSurface = was;
+                Kit.Begin("swept banks", low: true);
+                for (int k = 0; k + 1 < sweep.Length; k++)
+                {
+                    Vector2 d = sweep[k + 1] - sweep[k];
+                    float length = d.magnitude, yaw = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg + 90f;
+                    Vector2 side = new Vector2(-d.y, d.x) / length * 1.35f;
+                    for (float t = 1f; t < length - 0.5f; t += 2.6f)
+                        foreach (float e in new[] { -1f, 1f })
+                        {
+                            Vector2 q = sweep[k] + d * (t / length) + side * e;
+                            if (Free(q.x, q.y, 1.4f)) Drift(q.x, q.y, yaw, 2.8f, 0.2f, 0.5f);
+                        }
+                }
+                Path(new[] { new Vector2(-_hx * 0.44f, front - 3f), new Vector2(_hx + 4f, front - 3f) }, 1.6f);
+                Toro(gateX - 2.4f, wz - 3f, 1f, true);
+                Toro(gateX + 2.4f, wz - 3f, 1f, true);
+                Matsu(-25.5f, -23.5f, 8f, 5, 60f);
+            }
             // drifts at the walls' feet inside, and under the halls' back eaves
             for (int side = 0; side < 4; side++)
             {

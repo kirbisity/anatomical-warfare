@@ -188,6 +188,7 @@ namespace Hacs.Viewer.Showcase.Places
             ["bark"] = new Surface("weathered_planks", new Color(0.4f, 0.33f, 0.28f), 1.2f, 1f, 1.4f),
             ["rock"] = new Surface("Rock030", new Color(0.52f, 0.52f, 0.54f), 2.5f, 1f, 1.5f),
             ["trodden"] = new Surface("painted_plaster_wall", new Color(1.6f, 1.6f, 1.66f), 3f, 1f, 1.2f),
+            ["swept"] = new Surface("Ground054", new Color(0.34f, 0.34f, 0.35f), 2.5f, 1f, 1f),
             ["earth"] = new Surface("Ground054", new Color(0.3f, 0.28f, 0.26f), 3f, 1f, 1f),
             ["bamboo"] = new Surface("weathered_planks", new Color(0.78f, 0.74f, 0.5f), 0.8f, 0.9f, 0.8f),
             ["namako"] = new Surface("sandstone_blocks_05", new Color(0.32f, 0.33f, 0.35f), 0.9f, 0.8f, 1f),
@@ -851,6 +852,8 @@ namespace Hacs.Viewer.Showcase.Places
                 m.SetVector("_Wind", Vector4.zero);
                 m.SetFloat("_Cull", s.TwoSided ? 0f : 2f);
                 m.SetFloat("_VertexShade", s.Shaded ? 1f : 0f);
+                // (final, Edo pass 3: a pine's and a shrub's lumps lit round by the moon, and by the night's foliage fill (Forest: _Wrap > 0))
+                if (surface == "pine" || surface == "shrub") m.SetFloat("_Wrap", 0.5f);
                 m.SetFloat("_Age", s.Age * AgeGain);
                 if (s.AgeTint.a > 0f) m.SetColor("_AgeTint", s.AgeTint);
                 if (s.MossTint.a > 0f) m.SetColor("_MossTint", s.MossTint);

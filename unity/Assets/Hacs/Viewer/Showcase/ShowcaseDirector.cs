@@ -1637,6 +1637,12 @@ namespace Hacs.Viewer.Showcase
             if (SteelSmoothKnob >= 0) steel.w = SteelSmoothKnob;
             Shader.SetGlobalVector("_HacsSteel", steel);
             Shader.SetGlobalFloat("_HacsFigureFillMore", OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook figures ? Mathf.Max(0f, figures.FigureFill) - 1f : 0f);
+            // (final, Edo pass 3: the same for needles and leaves, and a cool rim on the men; both nothing unless the finish asks)
+            {
+                Places.PlaceWeatherLook own = OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
+                Shader.SetGlobalFloat("_HacsFoliageFillMore", own != null ? Mathf.Max(0f, own.FoliageFill) - 1f : 0f);
+                Shader.SetGlobalVector("_HacsNightRim", own != null ? new Vector4(own.RimR, own.RimG, own.RimB, 0f) : Vector4.zero);
+            }
             Shader.SetGlobalVector("_HacsSteelGround", new Vector4(SteelGroundHue, SteelGroundLight, OpenAir ? SteelGroundShare : 0f, 0));
             Shader.SetGlobalVector("_HacsSteelSky", new Vector4(SteelSkyHue, SteelSkyLight, OpenAir ? SteelSkyShare : 0f, SteelSkyFlat));
             Shader.SetGlobalVector("_HacsGilt", new Vector4(p.Gilt.r, p.Gilt.g, p.Gilt.b, p.Gilt.a));

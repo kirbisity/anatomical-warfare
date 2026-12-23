@@ -565,6 +565,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(next17) The share of a tree's sky-facing boughs the snow lies on in a snow place (the web's snow towns: pines with snow on their tiers, not dark green
         /// crowns on white ground; by eye).</summary>
         public static float SnowOnTrees = 0.8f;
+        /// <summary>(final, Edo pass 3) A garden's pines drawn whole (every needle) within this of the middle (m); 0: none. Set by the stage for the place.</summary>
+        public static float GardenWholeTo = 0f;
 
         /// <summary>(next18) The broad-leaved trees as the page's round crowns (PlaceRoundTree), not Poly Haven's island tree.</summary>
         public static bool RoundCrowns = true;
@@ -640,7 +642,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (12-21, measured at 500 men: 64M triangles cost 4 ms; the mid and far bands thinned harder)
             string lighter = far <= FarTo ? "" : far <= MidTo ? "~10" : far <= LightTo ? "~32" : "~48";
             string young = far <= FarTo ? "~2" : far <= MidTo ? "~12" : "~32";
-            bool whole = far <= WholeTo;
+            bool whole = far <= WholeTo || (kind == PlaceScatter.Kind.Pine && far <= GardenWholeTo);
             switch (kind)
             {
                 case PlaceScatter.Kind.Pine: return whole ? "pine_tree_01" : "pine_tree_01@_far" + lighter;

@@ -214,7 +214,9 @@ namespace Hacs.Viewer.Showcase.Fx
                 var head = new GameObject("Head") { hideFlags = HideFlags.DontSave };
                 head.transform.SetParent(f.Root, false);
                 head.AddComponent<MeshFilter>().sharedMesh = _poleMesh;
-                head.AddComponent<MeshRenderer>().sharedMaterial = _pitch;
+                // (final, Edo pass 3: the torch's own light stands over its head and pole: their shadow fell straight down, a dark disc at its foot)
+                { var hr = head.AddComponent<MeshRenderer>(); hr.sharedMaterial = _pitch; hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 head.transform.localScale = new Vector3(0.085f, 0.09f, 0.085f);
                 head.transform.localPosition = new Vector3(0f, -0.06f, 0f);
                 f.Head = head.transform;

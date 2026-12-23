@@ -20,6 +20,8 @@ float4 _HacsSteelGround;
 // (final) the sky's fill on the figures over the land's, less one (0: the land's own): PlaceWeatherLook.FigureFill. Under a storm's low fill the men in cloud
 // shade and their shaded sides drew near black, where the eye still reads a man by the sky's light on him
 float _HacsFigureFillMore;
+// (final, Edo pass 3) a cool rim where a figure faces the sky, a night finish's (PlaceWeatherLook.Rim); zero: none
+float4 _HacsNightRim;
 half3 HacsSteelGroundFix(half3 env, half3 r)
 {
     half below = half(smoothstep(0.08, -0.45, r.y)) * half(_HacsSteelGround.z);
@@ -279,6 +281,11 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     sd.clearCoatSmoothness = 1;
 
     half4 color = UniversalFragmentPBR(d, sd);
+    if (_HacsNightRim.r + _HacsNightRim.g + _HacsNightRim.b > 0)
+    {
+        half rim = pow(1.0h - saturate(dot(d.normalWS, d.viewDirectionWS)), 3.0h) * saturate(d.normalWS.y * 0.5h + 0.6h);
+        color.rgb += half3(_HacsNightRim.rgb) * rim * (1.0h - sd.metallic) * (s.skin > 0 ? 0.3h : 1.0h);
+    }
     if (sd.metallic > 0.4 && (_HacsSteelGround.z > 0 || _HacsSteelSky.z > 0))
     {
         // (live9) the mirror's ground made the trodden, shaded ground at a man's feet (HacsSteelGroundFix): URP's reflection taken again and the difference added;

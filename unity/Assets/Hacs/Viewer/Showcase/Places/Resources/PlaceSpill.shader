@@ -9,6 +9,9 @@ Shader "Hacs/Places/Spill"
     {
         _SpillColour ("Light", Color) = (1, 0.5, 0.15, 1)
         _Glint ("Glints", Float) = 0
+        _Fall ("Fall outward", Float) = 3.2
+        _TailGreen ("Tail green", Float) = 0.82
+        _TailBlue ("Tail blue", Float) = 0.5
     }
     SubShader
     {
@@ -28,6 +31,9 @@ Shader "Hacs/Places/Spill"
             CBUFFER_START(UnityPerMaterial)
             float4 _SpillColour;
             float _Glint;
+            float _Fall;
+            float _TailGreen;
+            float _TailBlue;
             CBUFFER_END
 
             struct Attributes { float4 position : POSITION; float2 uv : TEXCOORD0; float2 near : TEXCOORD1; };
@@ -49,13 +55,13 @@ Shader "Hacs/Places/Spill"
                 // (soft at its sides, as a lamp's light through paper spreads; falling off fast outward, gone before the quad's far edge)
                 float across = smoothstep(0.0, 0.4, input.uv.x) * smoothstep(1.0, 0.6, input.uv.x);
                 float out_ = input.uv.y;
-                float fall = input.uv.z * exp(-out_ * 3.2) * (1.0 - out_) * (1.0 - out_);
+                float fall = input.uv.z * exp(-out_ * _Fall) * (1.0 - out_) * (1.0 - out_);
                 // (live11: its tail yellower: the amber's red outlasting its green over the blue snow drew a magenta rim where the pool met the shade, so the
                 // colour's green and blue are raised toward its red as the light falls off)
                 float share = saturate(fall / max(input.uv.z, 1e-3));
                 float3 c = _SpillColour.rgb;
-                c.g = lerp(c.r * 0.82, c.g, share);
-                c.b = lerp(c.r * 0.5, c.b, share);
+                c.g = lerp(c.r * _TailGreen, c.g, share);
+                c.b = lerp(c.r * _TailBlue, c.b, share);
                 float3 light = c * across * fall;
                 // (live12: the snow's crystals glinting in a lamp's light, as fresh snow does near a lantern: a few cells in a hundred, a couple of centimetres
                 // each, catch the light toward the eye, which ones by where the eye stands, so they twinkle as it moves; gone with the distance, where a cell is

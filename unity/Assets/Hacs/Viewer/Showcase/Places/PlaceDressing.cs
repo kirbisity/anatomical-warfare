@@ -192,7 +192,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// from it, <paramref name="storeys"/> high. Its foot sits on the lowest ground under it, its walls going a metre below.
         /// </summary>
         /// <summary>(final) An Edo hall's lit screens' light on its verandah's boards, the snow before it and its verandah roof's underside (shares of the screens').</summary>
-        public static float EdoBoards = 0.18f, EdoSnow = 0.5f, EdoEaves = 0.5f;
+        public static float EdoBoards = 0.18f, EdoSnow = 0.45f, EdoEaves = 0.8f;
 
         public void House(string style, float x, float z, float width, float depth, int storeys, float yaw, float lift = 0f)
         {
@@ -493,8 +493,9 @@ namespace Hacs.Viewer.Showcase.Places
                         // bays' pools meet; final: and up the verandah roof's underside along its slope, each by its room's lamp)
                         float g = level[v];
                         Spill(mid + front * 0.05f + Vector3.up * 0.555f, front, along, bay + 0.4f, 1.45f, EdoBoards * g, false);
-                        Spill(mid + front * 1.2f, front, along, bay + 3f, 8f, EdoSnow * g, true);
-                        Spill(mid + front * 0.12f + Vector3.up * (wall + tuck - 0.2f), slope, along, bay + 0.6f, 2.2f, EdoEaves * g, false);
+                        // (pass 3: from the verandah's edge, a bay less its post wide and fanning out, so each post leaves a wedge of shade and no line lies under the boards)
+                        Spill(mid + front * 1.55f, front, along, bay - 0.16f, 5f, EdoSnow * g, true, 1.6f);
+                        Spill(mid + front * 0.12f + Vector3.up * (wall + tuck - 0.125f), slope, along, bay + 0.6f, 2.2f, EdoEaves * g, false);
                     }
                     // the posts: the wall's at each bay, the sides' and the back's
                     for (int k = 0; k <= bays; k++)
@@ -1541,6 +1542,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>(live10) The screens' thrown light's strength (a share of their glow; 0: none).</summary>
         public static float SpillGain = 0.9f;
+        /// <summary>(final) The thrown light's fall outward (the shader's exponent) and its tail's green and blue as shares of its red.</summary>
+        public static float SpillFall = 0.8f, SpillTailGreen = 0.6f, SpillTailBlue = 0.28f;
         public static Color SpillColour = new Color(1f, 0.62f, 0.3f);
         /// <summary>(live12) The snow's glints in the thrown light (PlaceSpill's _Glint: a glint's light times the pool's there; 0: none).</summary>
         public static float SpillGlint = 8f;
@@ -1551,11 +1554,11 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>A quad of a lit screen's light from <paramref name="start"/> (its near edge's middle) out along <paramref name="front"/>, <paramref name="width"/> across and
         /// <paramref name="reach"/> out, <paramref name="share"/> of the light at its near edge; <paramref name="onGround"/>: its corners laid on the ground.</summary>
-        private void Spill(Vector3 start, Vector3 front, Vector3 along, float width, float reach, float share, bool onGround)
+        private void Spill(Vector3 start, Vector3 front, Vector3 along, float width, float reach, float share, bool onGround, float fan = 0f)
         {
             Vector3 Corner(float a, float o)
             {
-                Vector3 p = start + along * (a - 0.5f) * width + front * o * reach;
+                Vector3 p = start + along * (a - 0.5f) * (width + 2f * fan * o) + front * o * reach;
                 if (onGround) p.y = _ground(p.x, p.z) + 0.04f;
                 return p;
             }
@@ -1590,6 +1593,12 @@ namespace Hacs.Viewer.Showcase.Places
             _spillMaterial = new Material(shader) { hideFlags = HideFlags.DontSave, name = "Place spill" };
             _spillMaterial.SetColor("_SpillColour", glow);
             _spillMaterial.SetFloat("_Glint", SpillGlint);
+            // (final, Edo pass 3: a pool 2 to 3 m deep, amber to its edge: the tail's green raised to 0.82 of its red drew a yellow-green band on blue snow)
+            // (the pool is Edo's own tune: the other places keep the shader's first fall and tail)
+            bool edo = Key == "edoMansion";
+            _spillMaterial.SetFloat("_Fall", edo ? SpillFall : 3.2f);
+            _spillMaterial.SetFloat("_TailGreen", edo ? SpillTailGreen : 0.82f);
+            _spillMaterial.SetFloat("_TailBlue", edo ? SpillTailBlue : 0.5f);
             var go = new GameObject("Place spill") { hideFlags = HideFlags.DontSave };
             go.transform.SetParent(Root.transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;

@@ -129,6 +129,7 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.Landscape.Planted.AddRange(PlaceWorks.Woods(PlaceLookApplier.Level));
                 // (final: a place's garden, in the landscape's own pines and scanned rocks)
                 stage.Landscape.Planted.AddRange(PlaceDressing.Garden(key, halfX, halfZ));
+                PlaceLandscapeStage.GardenWholeTo = key == "edoMansion" ? 42.0f : 0f;
                 // (the landscape gives way to the town, its river and its far streets, and stands the town's own trees with its own)
                 if (korea != null)
                 {
