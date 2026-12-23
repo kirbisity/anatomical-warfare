@@ -3504,7 +3504,9 @@ namespace Hacs.Viewer.Showcase
         /// </summary>
         public bool OverUi(Vector2 topLeft)
         {
-            return Over(Hud != null ? Hud.Root : null, topLeft) || Over(Touch != null ? Touch.Root : null, topLeft);
+            if (Over(Hud != null ? Hud.Root : null, topLeft) || Over(Touch != null ? Touch.Root : null, topLeft)) return true;
+            foreach (UnityEngine.UIElements.VisualElement root in LiveHud.OtherRoots) if (Over(root, topLeft)) return true;
+            return false;
         }
 
         private static bool Over(UnityEngine.UIElements.VisualElement root, Vector2 topLeft)

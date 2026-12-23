@@ -47,6 +47,7 @@ namespace Hacs.Player
 
         private void OnDisable()
         {
+            if (_root != null) Hacs.Viewer.Showcase.LiveHud.OtherRoots.Remove(_root);
             if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); }
             Hacs.Viewer.Showcase.HudKeepOut.Clear(this);
             _doc = null;
@@ -118,7 +119,9 @@ namespace Hacs.Player
             VisualElement top = _doc.rootVisualElement;
             top.Clear();
             top.pickingMode = PickingMode.Ignore;
+            if (_root != null) Hacs.Viewer.Showcase.LiveHud.OtherRoots.Remove(_root);
             _root = Box(top);
+            Hacs.Viewer.Showcase.LiveHud.OtherRoots.Add(_root);   // (a click on an order is the order's, no blow)
             _root.style.position = Position.Absolute;
             _root.style.left = _root.style.top = _root.style.right = _root.style.bottom = 0;
             _root.style.display = DisplayStyle.None;

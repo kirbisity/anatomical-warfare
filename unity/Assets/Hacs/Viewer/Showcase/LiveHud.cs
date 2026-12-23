@@ -26,6 +26,9 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The HUD's tree (the tests press its buttons: hud-again, hud-menu, hud-keys).</summary>
         public VisualElement Root => _root;
 
+        /// <summary>The roots of the HUDs drawn beside this one (the player's battle HUD): a click on one is that HUD's, no blow and no turn of the camera (ShowcaseDirector.OverUi).</summary>
+        public static readonly System.Collections.Generic.HashSet<VisualElement> OtherRoots = new System.Collections.Generic.HashSet<VisualElement>();
+
         private UIDocument _doc;
         private VisualElement _root, _hud, _keys, _banner, _controls, _loading, _again, _bannerMenu;
         private readonly Card[] _cards = new Card[2];
