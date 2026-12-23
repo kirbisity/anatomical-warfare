@@ -108,13 +108,9 @@ namespace Hacs.Sim.Physics
 
         public StruckSide(Tables t, Fighter fighter, string key, double[] normal) { _t = t; _fighter = fighter; _key = key; _normal = normal; }
 
-        internal bool Within(PieceReach reach)
+        internal bool Within(PieceReach reach, double along)
         {
-            if (reach.Round != null)
-            {
-                double round = Gaps.RoundOf(_t, _fighter, _normal);
-                if (round < reach.Round[0] || round > reach.Round[1]) return false;
-            }
+            if (reach.Round != null && Gaps.RoundOf(_t, _fighter, _normal) > reach.RoundAt(along)) return false;
             return reach.Open == null || Gaps.TowardOpening(_t, _fighter, _key, reach.Open, _normal) < reach.OpenFrom;
         }
     }
@@ -247,7 +243,7 @@ namespace Hacs.Sim.Physics
                 // (A piece round only some of the part is not there on the side it leaves open; one that yields is met only where nothing else is.)
                 if (piece.Reach != null)
                 {
-                    if (struck != null && !struck.Within(piece.Reach)) continue;
+                    if (struck != null && !struck.Within(piece.Reach, along)) continue;
                     if (piece.Reach.Yields) { yielding = yielding ?? piece; continue; }
                 }
                 return piece;

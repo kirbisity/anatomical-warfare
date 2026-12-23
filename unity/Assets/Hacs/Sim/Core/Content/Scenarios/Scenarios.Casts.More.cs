@@ -98,27 +98,27 @@ namespace Hacs.Content
             {
                 DataNode french = agincourt["french"];
                 // (The newer harness to the first of each company, its front and its leaders, the older behind, every other of those under a jupon: Cast.Peoples.cs InHarness has what it rests on.)
-                Func<string, BodyInputs> Dealt(string company, bool mounted)
+                Func<string, BodyInputs> Dealt(DataNode side, string company, Func<string, string, bool, BodyInputs> make)
                 {
-                    bool dealt = french.Has("older");
-                    int newer = dealt ? (int)Js.Round(Total(french[company]) * (1 - french["older"][company].Number())) : 0, at = 0;
+                    bool dealt = side.Has("older");
+                    int newer = dealt ? (int)Js.Round(Total(side[company]) * (1 - side["older"][company].Number())) : 0, at = 0;
                     return style =>
                     {
                         int man = at++;
-                        return c.FrenchKnight(random, style, mounted, !dealt ? null : man < newer ? "newer" : "older", (man - newer) % 2 == 1);
+                        return make(style, !dealt ? null : man < newer ? "newer" : "older", (man - newer) % 2 == 1);
                     };
                 }
                 List<BodyInputs> red = Join(
-                    Company(french["foot"], Dealt("foot", false)),
+                    Company(french["foot"], Dealt(french, "foot", (style, harness, jupon) => c.FrenchKnight(random, style, false, harness, jupon))),
                     Company(french["retinue"], style => c.FrenchFoot(random, style)),
                     CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style)),
-                    Company(french["horse"], Dealt("horse", true)));
+                    Company(french["horse"], Dealt(french, "horse", (style, harness, jupon) => c.FrenchKnight(random, style, true, harness, jupon))));
                 // :1117 agincourtArchers: the longbow, a share with the lead maul at the belt, the rest the falchion.
                 DataNode english = agincourt["english"];
                 List<BodyInputs> archers = CompanyOf("longbow", english["archer"], style => c.EnglishArcher(random, style));
                 for (int index = 0; index < archers.Count; index++)
                     if (index % english["maulEvery"].Number() < english["maul"].Number()) archers[index] = c.With(archers[index], ("arms", c.ArmsOf("maul")));
-                List<BodyInputs> blue = Join(archers, Company(english["men"], style => c.EnglishManAtArms(random, style, french.Has("older") ? "newer" : null)));
+                List<BodyInputs> blue = Join(archers, Company(english["men"], Dealt(english, "men", (style, harness, jupon) => c.EnglishManAtArms(random, style, harness, jupon))));
                 return CastSides.Of(red, blue);
             };
 

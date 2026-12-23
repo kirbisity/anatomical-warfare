@@ -39,8 +39,21 @@ namespace Hacs.Sim.Armour
     /// </summary>
     public sealed class PieceReach
     {
-        /// <summary>`round`: on the trunk, the degrees round from straight ahead it covers, either side ([0, 95]: a breastplate to just past the side line); null: all round.</summary>
-        public double[] Round;
+        /// <summary>
+        /// `round`: on the trunk, how many degrees round from straight ahead it goes, either side, up its height: [t, degrees] points, straight between them and level past the ends (a breastplate
+        /// to just past the side line, cut in at the arm-holes above); null: all round.
+        /// </summary>
+        public double[][] Round;
+
+        /// <summary>How far round it goes at <paramref name="along"/> of the part (degrees); 180 for one that goes all round.</summary>
+        internal double RoundAt(double along)
+        {
+            if (Round == null) return 180;
+            if (along <= Round[0][0]) return Round[0][1];
+            for (int i = 1; i < Round.Length; i++)
+                if (along <= Round[i][0]) return Round[i - 1][1] + (Round[i][1] - Round[i - 1][1]) * (along - Round[i - 1][0]) / (Round[i][0] - Round[i - 1][0]);
+            return Round[Round.Length - 1][1];
+        }
 
         /// <summary>`open`: on a limb, the side it leaves open, as a gap's `faces` (trunk, inside, crease); null: closed.</summary>
         public string Open;
@@ -64,7 +77,10 @@ namespace Hacs.Sim.Armour
                 DataNode v = member.Value;
                 switch (member.Key)
                 {
-                    case "round": reach.Round = new[] { v[0].Number(), v[1].Number() }; break;
+                    case "round":
+                        reach.Round = new double[v.Count][];
+                        for (int i = 0; i < v.Count; i++) reach.Round[i] = new[] { v[i][0].Number(), v[i][1].Number() };
+                        break;
                     case "open": reach.Open = v.Text(); break;
                     case "openFrom": reach.OpenFrom = v.Number(); break;
                     case "thick": reach.Thick = v.Number(); break;

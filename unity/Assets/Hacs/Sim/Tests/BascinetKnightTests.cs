@@ -34,18 +34,22 @@ namespace Hacs.Sim.Tests
         }
 
         [TestCase("trunk", 0.6, 0, "steel", TestName = "breast: plate")]
-        [TestCase("trunk", 0.6, 80, "steel", TestName = "side of the breastplate: plate")]
+        [TestCase("trunk", 0.45, 80, "steel", TestName = "side of the breastplate: plate")]
+        [TestCase("trunk", 0.6, 80, "mail", TestName = "arm-hole of the breastplate: mail")]
+        [TestCase("trunk", 0.45, 110, "mail", TestName = "behind the side line: mail")]
         [TestCase("trunk", 0.6, 180, "mail", TestName = "back: mail")]
         [TestCase("trunk", 0.12, 0, "mail", TestName = "belly below the waist: mail")]
         [TestCase("trunk", 0.97, 0, "mail", TestName = "above the breastplate: mail")]
         [TestCase("lUpperArm", 0.5, 90, "steel", TestName = "upper arm: plate")]
         [TestCase("lForearm", 0.5, 90, "steel", TestName = "forearm: plate")]
         [TestCase("lThigh", 0.15, 0, "mail", TestName = "hip under the skirt: mail")]
-        [TestCase("lThigh", 0.4, 0, "steel", TestName = "cuisse under the skirt: plate")]
+        [TestCase("lThigh", 0.3, 0, "mail", TestName = "thigh above the cuisse: mail")]
+        [TestCase("lThigh", 0.45, 0, "steel", TestName = "cuisse under the skirt: plate")]
         [TestCase("lThigh", 0.7, 0, "steel", TestName = "front of the thigh: plate")]
-        [TestCase("lThigh", 0.4, 180, "mail", TestName = "back of the thigh under the skirt: mail")]
+        [TestCase("lThigh", 0.45, 180, "mail", TestName = "back of the thigh under the skirt: mail")]
         [TestCase("lThigh", 0.7, 180, "bare", TestName = "back of the thigh: hose")]
         [TestCase("lShank", 0.5, 180, "steel", TestName = "calf: plate")]
+        [TestCase("lShank", 0.13, 180, "bare", TestName = "top of the calf: hose")]
         public void PlateIsOnlyWhereHisHarnessHasIt(string key, double along, double round, string stuff)
         {
             foreach (double design in new[] { 8.0, 9.0 }) Assert.That(Met(Standing(design), key, along, round).Stuff, Is.EqualTo(stuff), "design " + design);
@@ -106,7 +110,9 @@ namespace Hacs.Sim.Tests
             Assert.That(foot.FindAll(d => d == 8 || d == 9).Count / (double)foot.Count, Is.EqualTo(0.6).Within(0.03));
             Assert.That(foot.GetRange(0, 7), Is.All.EqualTo(10), "the first of the line, who stand in front");
             Assert.That(horse, Is.EqualTo(new[] { 10.0, 10.0, 8.0 }));
-            foreach (BodyInputs man in cast["blue"]) if (man.Outfit.Kind == "knight") Assert.That(man.Outfit.Design, Is.EqualTo(10), "the English in the plate of their year too"); // js-for-of
+            var english = new List<double>();
+            foreach (BodyInputs man in cast["blue"]) if (man.Outfit.Kind == "knight") english.Add(man.Outfit.Design.Value); // js-for-of
+            Assert.That(english, Is.EqualTo(new[] { 10.0, 10.0, 8.0, 9.0, 8.0 }), "the English by the same judgement: two newer in front, three older");
         }
     }
 }

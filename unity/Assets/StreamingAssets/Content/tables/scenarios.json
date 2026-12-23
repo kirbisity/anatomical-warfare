@@ -1817,7 +1817,10 @@
           "warhammer": 4
         },
         "maul": 2,
-        "maulEvery": 5
+        "maulEvery": 5,
+        "older": {
+          "men": 0.6
+        }
       },
       "french": {
         "foot": {
