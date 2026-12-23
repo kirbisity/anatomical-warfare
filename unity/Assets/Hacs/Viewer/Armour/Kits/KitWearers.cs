@@ -5,7 +5,7 @@ namespace Hacs.Viewer
     /// <summary>
     /// Who wears which modelled kit. An entry is an outfit's "kind/design", anywhere; or "kind/design@KEY" or "kind/*@KEY", only in the fight KEY names: a battle's key, or a duel card's, for the man
     /// that card put in the ring. So a harness of 1480 goes to the duel's knight and not to an English one at Agincourt in the same outfit. What a man is drawn in only: his gear, his cover and his
-    /// fight are his outfit's. No UnityEngine here.
+    /// fight are his outfit's. A kit's name may be followed by parts of it left off him ("Kit-helmet.crest"). No UnityEngine here.
     /// </summary>
     public sealed class KitWearers
     {

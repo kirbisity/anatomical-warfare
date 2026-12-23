@@ -27,6 +27,14 @@ namespace Hacs.Viewer
                 else if (file.Parts[part] == "lHand" || file.Parts[part] == "rHand") HandBits |= 1 << part;
         }
 
+        /// <summary>The bits of the parts named, of those that can be hidden.</summary>
+        public int BitsOf(string[] parts)
+        {
+            int bits = 0;
+            for (int part = 0; parts != null && part < File.Parts.Length && part < KitMeshes.MaskedParts; part++) if (Array.IndexOf(parts, File.Parts[part]) >= 0) bits |= 1 << part;
+            return bits;
+        }
+
         public Mesh Mesh => _mesh != null ? _mesh : _mesh = KitMeshes.Of(File);
         public Material Material => _material != null ? _material : _material = KitMeshes.MaterialOf(File);
     }
@@ -40,6 +48,10 @@ namespace Hacs.Viewer
         public double HeadRadius;
         public string[] Replaces;
         public KitCover[] Covers;
+
+        /// <summary>Whether a man posed for the crowd's level can be drawn on the far one's mesh too (its shadow's, <see cref="BodyRenderer.KitShadowsFar"/>): it rides the rig's bones alone, the first of any level's, and has the same parts.</summary>
+        public bool FarOnCrowd => _farOnCrowd ??= Levels[KitLevels.Far] != Levels[KitLevels.Crowd] && Levels[KitLevels.Far].Bones.Bones.Length == 0 && string.Join("|", Levels[KitLevels.Far].File.Parts) == string.Join("|", Levels[KitLevels.Crowd].File.Parts);
+        private bool? _farOnCrowd;
 
         public bool Takes(string piece) => Array.IndexOf(Replaces, piece) >= 0;
     }
@@ -66,15 +78,23 @@ namespace Hacs.Viewer
         /// <summary>Whose outfit wears a kit, and in which fights (<see cref="KitWearers"/>), to the kit's name.</summary>
         public static readonly Dictionary<string, string> Wearers = new Dictionary<string, string>
         {
+            // (the brigandine's three cloths; his other designs are scale and lamellar)
             { "mingElite/0", "MingOfficer" },
+            { "mingElite/1", "MingOfficer" },
+            { "mingElite/2", "MingOfficer" },
             { "knight/0@plate", "KnightGothic" },
             { "knight/*@plate", "KnightGothic" },
+            { "knight/*@duel-sengoku", "KnightGothic" },
             // (the pointed kabuto and black dou of about 1590 to 1600: the One-Eyed Dragon on his cards, and his outfit in the battles of those years)
             { "samuraiTosei/*@tosei", "SamuraiTosei" },
             { "samuraiTosei/*@duel-sengoku", "SamuraiTosei" },
             { "samuraiTosei/2@pyongyang", "SamuraiTosei" },
             { "samuraiTosei/2@byeokjegwan", "SamuraiTosei" },
             { "samuraiTosei/2@sekigahara", "SamuraiTosei" },
+            // (russet, under the same bowl, which has no crest)
+            { "samuraiTosei/1@pyongyang", "SamuraiTosei-helmet.crest" },
+            { "samuraiTosei/1@byeokjegwan", "SamuraiTosei-helmet.crest" },
+            { "samuraiTosei/1@sekigahara", "SamuraiTosei-helmet.crest" },
         };
         private static readonly KitWearers Worn = new KitWearers(Wearers);
         // (each duellist's corner by his dress record: the shelf is asked with that alone)
@@ -140,11 +160,31 @@ namespace Hacs.Viewer
         public static KitSet Of(DressInputs dress)
         {
             if (!On || dress == null || dress.Female) return null;
-            string name = Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1);
+            string name = NameOf(dress);
             if (name == null) return null;
+            int less = name.IndexOf('-');
+            if (less >= 0) name = name.Substring(0, less);
             if (!Sets.TryGetValue(name, out KitSet set)) Sets[name] = set = Load(name);
             return set;
         }
+
+        private static string NameOf(DressInputs dress) => Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1) ?? StandIn(dress);
+
+        /// <summary>The parts of his kit a man of this dress goes without (a crest his helmet has not), null for none.</summary>
+        public static string[] LessOf(DressInputs dress)
+        {
+            string name = NameOf(dress);
+            int less = name == null ? -1 : name.IndexOf('-');
+            return less < 0 ? null : name.Substring(less + 1).Split('-');
+        }
+
+        /// <summary>
+        /// (a measure, <c>-hacsKitStandIn foot|all</c>) A kit to time in the place of ones not yet modelled: the Ming officer's on all the Ming foot, or on every man of a fight who has none
+        /// of his own.
+        /// </summary>
+        public static string Standing = Asked("-hacsKitStandIn");
+        private static string StandIn(DressInputs dress) =>
+            Standing == "all" || Standing == "foot" && (dress.Kind == "mingBrigandine" || dress.Kind == "mingGarrison" || dress.Kind == "mingEliteInfantry") ? "MingOfficer" : null;
 
         /// <summary>Read the files again at the next battle (a kit just written).</summary>
         public static void Forget() => Sets.Clear();

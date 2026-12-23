@@ -597,7 +597,7 @@ namespace Hacs.Viewer
                 DrawSkin(skin, skin.Far, far: true, shadow: true);
                 DrawSkin(skin, skin.Far, far: true, shadow: false);
             }
-            DrawKits();
+            DrawKits(eye);
         }
 
         /// <summary>A man's bones from fighter <paramref name="i"/>'s particles of <paramref name="frame"/> (Unity axes, z mirrored back to the JS's), carried on from his last.</summary>
