@@ -25,6 +25,9 @@ namespace Hacs.Player
             yield return Step(key + ": the battle opened", level ? LevelRun(key) : HoldFight(), null);
             float from = Time.time;
             string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? new string[0];
+            // (-hacsKitWearer KIND/DESIGN: that look in the officer's kit too, for this walk only: no battle has a kit's wearer on a horse)
+            int more = Array.IndexOf(args, "-hacsKitWearer");
+            if (more >= 0 && more + 1 < args.Length) KitShelf.Wearers[args[more + 1]] = "MingOfficer";
             int asked = Array.IndexOf(args, "-hacsKitsAt");
             foreach (string at in (asked >= 0 && asked + 1 < args.Length ? args[asked + 1] : "4,12,24").Split(','))
             {

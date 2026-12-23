@@ -241,6 +241,8 @@ namespace Hacs.Viewer
                             + (skinIndex[v * 4 + 2] == armBone ? skinWeight[v * 4 + 2] : 0) + (skinIndex[v * 4 + 3] == armBone ? skinWeight[v * 4 + 3] : 0)) >= 0.5;
                         HandForm.WristFitResult wrist = HandForm.WristFit(built, in armFrame, handAt, body.Base.WristToFist, body.HeightM / 1.8, onArm, v => regions == null || regions[v] == "skin");
                         hand.Fit = wrist?.Coarse(dress.Heel);
+                        // (a kit's sleeve hides the loft's, and what is left of the forearm to measure is bare)
+                        if (hand.Fit != null && bodies.KitSleeves(i)) hand.Fit.Sleeved = true;
                     }
                     string dressKey = dress.Cover + "|" + side + "|" + dress.Heel.ToString("R") + "|" + dress.Face.ToString("R") + "|" + dress.Girth.ToString("R") + "|" + dress.GloveHex + "|" + dress.SteelHex + "|" + dress.SkinHex
                         + "|" + (hand.Fit == null ? "nofit" : hand.Fit.FarA + "," + hand.Fit.FarB + "," + hand.Fit.FarX + "," + hand.Fit.FarZ + "," + hand.Fit.NearA + "," + hand.Fit.NearB + "," + hand.Fit.NearX + "," + hand.Fit.NearZ + "," + hand.Fit.Sleeved + "," + hand.Fit.OuterA + "," + hand.Fit.OuterB);

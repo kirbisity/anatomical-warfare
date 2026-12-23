@@ -14,10 +14,15 @@ namespace Hacs.Viewer
         /// <summary>Left before, left behind, right before, right behind, each hip then knee.</summary>
         public const int Panels = 4, Count = Panels * 2;
 
-        /// <summary>How far (rad) the cloth at the hips swings of itself, either way.</summary>
-        public const double Swings = 0.6;
+        /// <summary>How far (rad) the cloth at the hips hangs or swings of itself from the pelvis' own line, either way: as far as a man on his hands and knees.</summary>
+        public const double Swings = 1.35;
         /// <summary>How much of the other leg's push a panel takes: the cloth is one round both.</summary>
         public const double Other = 0.35;
+
+        /// <summary>How much of the way a knee has pushed its cloth out the hem is drawn back in below it (the cloth is only so wide round), and at the most how steeply (rad).</summary>
+        public const double Drawn = 0.7, DrawnMost = 0.6;
+        /// <summary>From this slope of a shin to this (rad from plumb), the cloth before it goes from standing out over the ground to lying along the shin: a man on his knees.</summary>
+        private const double KneelsAt = 0.9, KneelsFull = 1.3;
 
         private static readonly D3 Down = new D3(0, -1, 0);
 
@@ -74,13 +79,14 @@ namespace Hacs.Viewer
         public void Pose(BoneFrame[] frames, in KitAir air, KitSwing swing, double dt, Affine[] into)
         {
             D3 x = frames[Rig.Pelvis].X, y = frames[Rig.Pelvis].Y, z = frames[Rig.Pelvis].Z;
-            double hangs = KitBones.Upright(y.Y);
             bool still = swing.Fresh || !swing.Sprung || dt > KitBones.Gap;
             for (int leg = 0; leg < 2; leg++)
             {
                 Affine thigh = into[leg == 0 ? Rig.LThigh : Rig.RThigh], shin = into[leg == 0 ? Rig.LShin : Rig.RShin];
                 D3 hip = thigh.Point(_hip[leg]), knee = thigh.Point(_knee[leg]), foot = shin.Point(_foot[leg]), along = Unit(D3.Sub(knee, hip), Down), low = Unit(D3.Sub(foot, shin.Point(_knee[leg])), Down);
                 Angles(along, x, y, z, out double alpha, out double beta);
+                // (it hangs by an upright pelvis, or by a thigh that stands: on his hands and knees his hips lie level over plumb thighs)
+                double hangs = KitBones.Upright(Math.Max(y.Y, -along.Y));
                 Affine other = into[leg == 0 ? Rig.RThigh : Rig.LThigh];
                 Angles(Unit(D3.Sub(other.Point(_knee[1 - leg]), other.Point(_hip[1 - leg])), Down), x, y, z, out double beside, out _);
                 double side = leg == 0 ? 1 : -1;
@@ -94,10 +100,11 @@ namespace Hacs.Viewer
                     int at = leg * 4 + panel * 2;
                     double way = panel == 0 ? 1 : -1;
                     // the hips' cloth: hung, or out where its leg (or a share of the other) carries it
-                    double goal = plumb + _alpha[leg * 2], swungA = Moved(swing, at, 0, goal, _thigh, dt, restart);
+                    // (plumb, though his legs stood apart as it was cut: his leg holds it out from there, no further)
+                    double goal = plumb + way * Math.Min(0, way * _alpha[leg * 2]), swungA = Moved(swing, at, 0, goal, _thigh, dt, restart);
                     double a = Outward(swungA, plumb + _alpha[leg * 2] + Other * (beside - _alpha[(1 - leg) * 2] - plumb), way);
                     a = Outward(a, alpha, way);
-                    double swungB = Moved(swing, at, 1, aslant + _beta[leg * 2], _thigh, dt, restart), b = Outward(swungB, beta, side);
+                    double swungB = Moved(swing, at, 1, aslant + side * Math.Min(0, side * _beta[leg * 2]), _thigh, dt, restart), b = Outward(swungB, beta, side);
                     Settle(swing, at, a, b, swungA, swungB);
                     Affine upper = into[Rig.BoneCount + at] = Swung(thigh, along, Way(a, b, x, y, z), _hip[leg], hip);
 
@@ -105,17 +112,33 @@ namespace Hacs.Viewer
                     D3 bend = upper.Point(_knee[leg]);
                     Angles(Unit(D3.Sub(foot, bend), Down), x, y, z, out double shinAlpha, out double shinBeta);
                     double length = Math.Max(0.1, _below);
-                    swungA = Moved(swing, at + 1, 0, Hang(pull, hangs, x, y) + _alpha[leg * 2 + 1], length, dt, restart);
-                    swungB = Moved(swing, at + 1, 1, aslant + _beta[leg * 2 + 1], length, dt, restart);
+                    // (and in again under a knee that has pushed it out: the hem is only so wide)
+                    D3 across = D3.Sub(bend, hip);
+                    double inA = Draw(way * D3.Dot(across, x) - Ahead(leg, way), length) * hangs, inB = Draw(side * D3.Dot(across, z) - Aside(leg), length) * hangs;
+                    swungA = Moved(swing, at + 1, 0, Hang(pull, hangs, x, y) + way * (Math.Min(0, way * _alpha[leg * 2 + 1]) - inA), length, dt, restart);
+                    swungB = Moved(swing, at + 1, 1, aslant + side * (Math.Min(0, side * _beta[leg * 2 + 1]) - inB), length, dt, restart);
                     a = Outward(swungA, shinAlpha, way);
                     b = Outward(swungB, shinBeta, side);
-                    if (hangs > 0.5 && !double.IsNegativeInfinity(air.GroundY)) a = OverGround(a, b, bend, x, y, z, _below, air.GroundY + KitBones.GroundGap, way);
+                    if (hangs > 0.5 && !double.IsNegativeInfinity(air.GroundY))
+                    {
+                        // (the angle straight down in the pelvis' axes: how far his shin slopes from it)
+                        double lies = way > 0 ? Math.Max(0, Math.Min(1, (Math.Acos(Math.Max(-1, Math.Min(1, -D3.Dot(low, D3.UnitY)))) - KneelsAt) / (KneelsFull - KneelsAt))) : 0;
+                        double over = OverGround(a, b, bend, x, y, z, _below, air.GroundY + KitBones.GroundGap, way);
+                        a = over == a ? a : over + (shinAlpha - over) * lies;
+                    }
                     Settle(swing, at + 1, a, b, swungA, swungB);
                     into[Rig.BoneCount + at + 1] = Swung(shin, low, Way(a, b, x, y, z), _knee[leg], bend);
                 }
             }
             swing.Fresh = false;
         }
+
+        /// <summary>How far before (or behind) his hip, and aside of it, the knee of a leg is as the cloth was cut (m).</summary>
+        private double Ahead(int leg, double way) => Math.Max(0, way * (_knee[leg].X - _hip[leg].X));
+        private double Aside(int leg) => Math.Max(0, (leg == 0 ? 1 : -1) * (_knee[leg].Z - _hip[leg].Z));
+
+        /// <summary>The slope inward (rad) of the cloth under a knee that has pushed it <paramref name="far"/> m out.</summary>
+        private static double Draw(double far, double length) => far <= 0 ? 0 : Math.Min(DrawnMost, Math.Atan(Drawn * far / length));
 
         /// <summary>Straight down the pull as the cloth from the knee takes it: all of it, however the hips lean.</summary>
         private static double Hang(in D3 pull, double hangs, in D3 x, in D3 y) => hangs * Math.Atan2(D3.Dot(pull, x), -D3.Dot(pull, y));

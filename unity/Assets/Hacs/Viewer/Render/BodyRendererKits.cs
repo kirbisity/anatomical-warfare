@@ -53,6 +53,8 @@ namespace Hacs.Viewer
         /// <summary>Whether the man's kit has a helmet, or footwear, of its own: the game's is not drawn on him.</summary>
         public bool KitHead(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("head");
         public bool KitFeet(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("feet");
+        /// <summary>Whether his kit has sleeves of its own, over the hand's wrist.</summary>
+        public bool KitSleeves(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("top");
         /// <summary>The level (<see cref="KitLevels"/>) the man's kit is drawn at, -1 without one.</summary>
         public int KitLevelOf(int i) => i < _men.Length && _men[i]?.Kit != null ? _men[i].Kit.Level : -1;
         /// <summary>His kit's helmet is knocked off (or on).</summary>
