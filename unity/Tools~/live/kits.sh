@@ -12,7 +12,7 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LIVE="$(cd "$HERE/../.." && pwd)/Live"
 T="$HERE/tune.sh"
-C="Hacs.Viewer.Showcase.Editor.KitCheck"
+C="Hacs.Viewer.Showcase.KitCheck"
 H="Hacs.Viewer.Showcase.LiveHold"
 
 call() { bash "$T" do "{\"call\":\"$1\",\"settle\":${2:-0.5}}" -t 600 | cut -c1-160; local s=${PIPESTATUS[0]}; grep -h "\[kits\]" "$(ls -t "$LIVE"/tune/res/*.json | head -1)" | sed 's/^"//; s/",\{0,1\}$//'; return "$s"; }
