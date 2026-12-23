@@ -112,7 +112,7 @@
 .narrow .tally.head .tally-figure { font-size: 10.5px; }
 .narrow .foot { flex-wrap: wrap; }
 /* a low one (a phone on its side) */
-.low .strength { width: 380px; left: 55%; padding: 4px 12px; }
+.low .strength { width: 336px; left: 60%; padding: 4px 12px; }
 .low .strength .name { font-size: 16px; }
 .low .pause-menu { top: 12px; }
 .low .pause-menu .name { font-size: 22px; }
@@ -124,7 +124,8 @@
 
 /* the orders and the arms */
 .army { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; align-items: center; }
-.barred { padding: 6px 14px; color: var(--soft); }
+.barred { color: var(--soft); }
+.bh .barred { padding: 6px 14px; }
 .orders { flex-direction: row; padding: 4px; margin-bottom: 6px; }
 .bh-button.order { width: 64px; height: 50px; padding: 4px 2px; flex-direction: column; border-width: 0; background-color: rgba(0, 0, 0, 0); font-size: 11px; margin: 0 1px; }
 .bh-button.order:hover { background-color: rgba(236, 229, 211, 0.1); }
@@ -176,7 +177,8 @@
 .bh-button.shape-row { justify-content: flex-start; border-width: 0; padding: 6px 12px 6px 8px; background-color: rgba(0, 0, 0, 0); }
 .bh-button.shape-row.on { background-color: var(--gold); }
 .shape-icon { width: 17px; height: 17px; margin-right: 9px; }
-.wheel-hint { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; padding: 5px 12px; color: var(--soft); font-size: 12.5px; -unity-text-align: middle-center; }
+.wheel-hint { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; color: var(--soft); font-size: 12.5px; -unity-text-align: middle-center; }
+.bh .wheel-hint { padding: 5px 12px; }
 .bh-button.wheel-final { position: absolute; left: 50%; bottom: 64px; translate: -100% 0; margin-left: -146px; background-color: rgba(12, 11, 9, 0.74); overflow: hidden; }
 .held { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background-color: rgba(214, 68, 47, 0.75); }
 .bh-button.drum { position: absolute; bottom: 12px; left: 50%; width: 66px; height: 66px; translate: -50% 0; border-radius: 33px; flex-direction: column; padding: 0; font-size: 12px; color: var(--on-gold); background-color: var(--gold); border-color: var(--on-gold); }

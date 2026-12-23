@@ -234,7 +234,7 @@ namespace Hacs.Player
             var at = new Vector2(chest.x / cam.pixelWidth * Screen.width, chest.y / cam.pixelHeight * Screen.height);
             InputSystem.QueueStateEvent(mouse, new MouseState { position = at });
             yield return null;
-            InputSystem.QueueStateEvent(mouse, new MouseState { position = at }.WithButton(MouseButton.Left));
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = at }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
             yield return null;
             yield return null;
             InputSystem.QueueStateEvent(mouse, new MouseState { position = at });
