@@ -86,22 +86,27 @@ namespace Hacs.Viewer
         public const double GirthLeast = 0.85, GirthMost = 1.20;
         /// <summary>The room an armoured upper arm takes toward his side (m, the kit's body's), and the slope his arms rest at (its sine): how wide a coat may be before they hang into it.</summary>
         public const double ArmRoom = 0.06, ArmRest = 0.139;
-        /// <summary>How much of his own girth a coat keeps at his sides however his arms hang: a heavy man's coat is not drawn far inside him, nor its skirt onto his hips, which a kit leaves drawn.</summary>
-        public const double SideLeast = 0.84, HipLeast = 0.90;
+        /// <summary>How much of his own girth a coat keeps at his sides however his arms hang: a heavy man's coat is not drawn far inside him.</summary>
+        public const double SideLeast = 0.84;
+        /// <summary>A thigh's half breadth at the hip (m, the kit's body's): over his hips, which a kit leaves drawn, it is never narrower than they are.</summary>
+        public const double ThighHalf = 0.085;
 
         /// <summary>
         /// How wide the kit is at a trunk bone, side to side: by his own girth, but no wider than his resting arms leave it, as the kit's body's arms do there. A slim man's
-        /// shoulders are narrower by more than his trunk, a heavy man's arms thicker on shoulders no wider. The chest, where the shoulder pieces hang, is no narrower than his shoulders.
+        /// shoulders are narrower by more than his trunk, a heavy man's arms thicker on shoulders no wider. The chest, where the shoulder pieces hang, goes by his shoulders.
         /// </summary>
-        private static double Side(int bone, double girth, BoneFrame[] bind, BoneFrame[] own, double arm)
+        private static double Side(int bone, double girth, BoneFrame[] bind, BoneFrame[] own, double arm, double thigh)
         {
             double At(BoneFrame[] f) => Math.Abs(f[Rig.LUpperArm].Origin.Z - f[Rig.RUpperArm].Origin.Z) / 2;
             double Room(BoneFrame[] f, double thick) => At(f) + D3.Length(D3.Sub(f[Rig.LUpperArm].End, f[Rig.LUpperArm].Origin)) * ArmRest - ArmRoom * thick;
             double was = Room(bind, 1), wide = At(bind);
             if (was < 1e-3 || wide < 1e-3) return girth;
+            // (the chest by his shoulders alone: narrowed on a broad man, his shoulder blades came through its back)
+            if (bone == Rig.Chest) return girth * Math.Min(1, At(own) / wide);
             double side = Math.Min(girth, Room(own, arm) / was);
-            if (bone == Rig.Chest) side = Math.Min(girth, Math.Max(side, At(own) / wide));
-            return Math.Max((bone == Rig.Pelvis ? HipLeast : SideLeast) * girth, side);
+            if (bone != Rig.Pelvis) return Math.Max(SideLeast * girth, side);
+            double Hips(BoneFrame[] f, double thick) => Math.Abs(f[Rig.LThigh].Origin.Z - f[Rig.RThigh].Origin.Z) / 2 + ThighHalf * thick;
+            return Math.Max(Math.Min(girth, Hips(own, thigh) / Hips(bind, 1)), side);
         }
 
         /// <summary>
@@ -118,7 +123,7 @@ namespace Hacs.Viewer
             {
                 double g = girth == null ? 1 : Math.Max(GirthLeast, Math.Min(GirthMost, girth[bone]));
                 wearer.Girth[bone] = bone == Rig.Head ? head : g;
-                double side = bone == Rig.Pelvis || bone == Rig.Spine || bone == Rig.Chest ? Side(bone, g, bind, own, girth == null ? 1 : Math.Max(GirthLeast, Math.Min(GirthMost, girth[Rig.LUpperArm]))) : g;
+                double side = bone == Rig.Pelvis || bone == Rig.Spine || bone == Rig.Chest ? Side(bone, g, bind, own, girth == null ? 1 : Math.Max(GirthLeast, Math.Min(GirthMost, girth[Rig.LUpperArm])), girth == null ? 1 : Math.Max(1, girth[Rig.LThigh])) : g;
                 // (scale(g, along, side) × inverse: the rows of x and z)
                 for (int column = 0; bone != Rig.Head && column < 4; column++)
                 {

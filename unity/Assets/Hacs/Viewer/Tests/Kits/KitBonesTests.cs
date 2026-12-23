@@ -379,9 +379,11 @@ namespace Hacs.Viewer.Tests
             }
             Assert.That(Of(slim, Girth(1.02, 0.85), Rig.Spine).Side, Is.InRange(0.86, 0.94));
             Assert.That(Of(slim, Girth(1.02, 0.85), Rig.Spine).Deep, Is.EqualTo(1.02).Within(1e-6), "as deep as he is");
-            // (a heavy man: thick arms on shoulders no wider; his coat keeps most of his girth, its skirt more)
+            // (a heavy man: thick arms on shoulders no wider; his coat keeps most of his girth, its skirt his hips)
             Assert.That(Of(bind, Girth(1.2, 1.2), Rig.Spine).Side, Is.EqualTo(1.2 * KitWearer.SideLeast).Within(1e-6));
-            Assert.That(Of(bind, Girth(1.2, 1.2), Rig.Pelvis).Side, Is.EqualTo(1.2 * KitWearer.HipLeast).Within(1e-6));
+            double[] big = Girth(1.2, 1.2);
+            big[Rig.LThigh] = big[Rig.RThigh] = 1.3;
+            Assert.That(Of(bind, big, Rig.Pelvis).Side, Is.InRange(1.1, 1.2), "over his own hips");
             Assert.That(Of(bind, Girth(1.2, 1.2), Rig.Spine).Deep, Is.EqualTo(1.2).Within(1e-6));
         }
 

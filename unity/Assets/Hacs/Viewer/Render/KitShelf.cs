@@ -78,6 +78,18 @@ namespace Hacs.Viewer
         private static readonly HashSet<string> Gauntlets = new HashSet<string> { "KnightGothic" };
         public static bool HasGauntlets(string kit) => Gauntlets.Contains(kit);
 
+        /// <summary>
+        /// Stretches a kit covers past what its file says: the knight's fauld comes down to a sixth of the pelvis, and the hose of a big man stood out through its hoops; the officer's
+        /// coat closes at the collar, and a broad man's shoulder blades stood out through its back.
+        /// </summary>
+        private static readonly Dictionary<string, KitCover[]> Hidden = new Dictionary<string, KitCover[]>
+        {
+            { "KnightGothic", new[] { Round(Rig.Pelvis, 0.24, 0.45) } },
+            { "MingOfficer", new[] { Round(Rig.LClavicle, 0.12, 0.45), Round(Rig.RClavicle, 0.12, 0.45), Behind(Rig.Chest, 0.8, 0.97) } },
+        };
+        private static KitCover Round(int bone, double from, double to) => new KitCover { Bone = bone, From = from, To = to, ArcFrom = -Math.PI, ArcTo = Math.PI, Clothes = true };
+        private static KitCover Behind(int bone, double from, double to) => new KitCover { Bone = bone, From = from, To = to, ArcFrom = Math.PI * 0.6, ArcTo = Math.PI * 1.4, Clothes = true };
+
         private static readonly string[] CoatRoles = { "cloth", "cloth2", "strap", "armor" };
         public static string[] RolesOf(string kit) => Roles.TryGetValue(kit, out string[] his) ? his : CoatRoles;
 
@@ -118,6 +130,12 @@ namespace Hacs.Viewer
                 catch (InvalidDataException e) { Debug.LogError("[kits] " + e.Message); }
             }
             if (!any) return null;
+            if (Hidden.TryGetValue(name, out KitCover[] more))
+            {
+                var covers = new List<KitCover>(set.Covers);
+                covers.AddRange(more);
+                set.Covers = covers.ToArray();
+            }
             for (int level = 1; level < 3; level++) set.Levels[level] ??= set.Levels[level - 1];
             for (int level = 1; level >= 0; level--) set.Levels[level] ??= set.Levels[level + 1];
             return set;

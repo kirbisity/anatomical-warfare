@@ -2,6 +2,10 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using Hacs.Content;
+using Hacs.Game.Host;
+using Hacs.Menu;
+using Hacs.Menu.UI;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
 using UnityEngine;
@@ -26,8 +30,7 @@ namespace Hacs.Player
             float from = Time.time;
             string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? new string[0];
             // (-hacsKitWearer KIND/DESIGN: that look in the officer's kit too, for this walk only: no battle has a kit's wearer on a horse)
-            int more = Array.IndexOf(args, "-hacsKitWearer");
-            if (more >= 0 && more + 1 < args.Length) KitShelf.Wearers[args[more + 1]] = "MingOfficer";
+            WearAlso();
             int asked = Array.IndexOf(args, "-hacsKitsAt");
             foreach (string at in (asked >= 0 && asked + 1 < args.Length ? args[asked + 1] : "4,12,24").Split(','))
             {
@@ -96,6 +99,79 @@ namespace Hacs.Player
             }
         }
 
+        /// <summary>
+        /// -hacsWalk kitduel-KEY ("versus-plate-tosei"): a duel stopped soon after it opens (the kit's wearer from four sides and close by, his kit and his loft), then at the
+        /// first blow swung from over his head, and at the first clinch.
+        /// </summary>
+        private IEnumerator WalkKitDuel(string key)
+        {
+            yield return Step(key + ": the duel opened", key == "knight" ? KnightDuel() : LevelRun(key), null);
+            WearAlso();
+            yield return Step(key + ": standing", DuelAt(key + "-0stand", _ => true, 3f, 20f, true), null);
+            yield return Step(key + ": a blow from overhead", DuelAt(key + "-1over", v => KitCheck.HandOverHead(v) > 0.12f, 0f, 60f, false), null);
+            yield return Step(key + ": a clinch", DuelAt(key + "-2clinch", v => KitCheck.Apart(v) < 0.62f, 0f, 90f, false), null);
+            yield return Home();
+        }
+
+        /// <summary>The Noble Knight in his own first design (the Gothic harness; the card fights as England's, whose knights wear another) against the samurai's card, watched in the Colosseum.</summary>
+        private IEnumerator KnightDuel()
+        {
+            GameContent content = Hacs.Menu.Setup.VersusFighters.Load(ReadSimData).Content;
+            SavedFighter knight = SavedFighters.OfRoster(content, "plate"), samurai = SavedFighters.OfRoster(content, "tosei");
+            knight.Inputs.Set("outfit", SetupValue.NewObject().Set("kind", "knight").Set("design", 0.0));
+            knight.Faction = "empire";
+            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = "colosseum", Seed = 1, PlayAs = -1, Title = "knight against samurai", FightersJson = "{\"red\":[" + SavedFighters.JsonOf(knight) + "],\"blue\":[" + SavedFighters.JsonOf(samurai) + "]}" };
+            Expect(MenuRouter.StartGame(request), "the duel was refused");
+            GameSession session = GameSession.Current;
+            yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 240, "loading");
+            Expect(session.Phase == GamePhase.Playing, "after loading: " + session.Phase + " " + session.Outcome);
+            IFrameSource source = Watched?.Source;
+            for (int i = 0; source != null && i < source.FighterCount; i++) Note(source.Fighter(i).Name + " " + source.Fighter(i).Dress?.Kind + "/" + source.Fighter(i).Dress?.Design + " of " + source.Fighter(i).Dress?.Faction);
+        }
+
+        // (-hacsKitWearer KIND/DESIGN: that look in a kit too, for this walk only)
+        private static void WearAlso()
+        {
+            string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? new string[0];
+            int more = Array.IndexOf(args, "-hacsKitWearer");
+            if (more >= 0 && more + 1 < args.Length) KitShelf.Wearers[args[more + 1]] = args[more + 1].StartsWith("knight", StringComparison.Ordinal) ? "KnightGothic" : "MingOfficer";
+        }
+
+        private IEnumerator DuelAt(string name, Func<BattleViewer, bool> now, float after, float most, bool both)
+        {
+            float began = Time.time;
+            BattleViewer viewer = Watched;
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            Expect(viewer != null && director != null, "no duel to look at");
+            while (Time.time - began < after || !now(viewer)) { if (Time.time - began > most) { Note("it did not come in " + most + " s"); yield break; } yield return null; }
+            viewer.Playback.Playing = false;
+            var screens = new List<VisualElement>();
+            foreach (UIDocument screen in Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+                if (screen.rootVisualElement != null) { screens.Add(screen.rootVisualElement); screen.rootVisualElement.style.display = DisplayStyle.None; }
+            try
+            {
+                Expect(KitCheck.TryPick(KitCheck.Who.Wearer) || KitCheck.TryPick(KitCheck.Who.Wearer), "nobody wears a kit here");
+                foreach (bool on in both ? new[] { true, false } : new[] { true })
+                {
+                    if (both) yield return KitSwitch(on, on);
+                    foreach (bool near in new[] { false, true })
+                        foreach (int side in new[] { 25, 100, 190, -80 })
+                        {
+                            if (near) KitCheck.Near(); else KitCheck.Whole();
+                            KitCheck.Look(side);
+                            yield return KitShot(name + "-" + side + (near ? "-near" : "") + (on ? "-on" : "-off"));
+                        }
+                }
+                if (both) yield return KitSwitch(true, true);
+            }
+            finally
+            {
+                foreach (VisualElement screen in screens) screen.style.display = StyleKeyword.Null;
+                director.Holding = false;
+                viewer.Playback.Playing = true;
+            }
+        }
+
         private static BattleViewer Watched => LiveGameFlow.Running?.Watch?.Viewer as BattleViewer;
 
         private IEnumerator KitsAt(string name, float when)
@@ -107,7 +183,7 @@ namespace Hacs.Player
             viewer.Playback.Playing = false;
             var screens = new List<VisualElement>();
             foreach (UIDocument screen in Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
-                if (screen.rootVisualElement != null && screen.rootVisualElement.visible) { screens.Add(screen.rootVisualElement); screen.rootVisualElement.visible = false; }
+                if (screen.rootVisualElement != null) { screens.Add(screen.rootVisualElement); screen.rootVisualElement.style.display = DisplayStyle.None; }
             try
             {
                 LiveHold.Pose pose = LiveHold.At(LiveHold.Place, 0);
@@ -165,8 +241,8 @@ namespace Hacs.Player
             }
             finally
             {
-                KitCheck.Neither();
-                foreach (VisualElement screen in screens) screen.visible = true;
+                KitCheck.Both();
+                foreach (VisualElement screen in screens) screen.style.display = StyleKeyword.Null;
                 director.Holding = false;
                 viewer.Playback.SetSpeed(1f);
                 viewer.Playback.Playing = true;

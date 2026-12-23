@@ -107,6 +107,9 @@ namespace Hacs.Viewer
                     double a = Outward(swungA, plumb + _alpha[leg * 2] + Other * (beside - _alpha[(1 - leg) * 2] - plumb), way);
                     a = Carried(a, alpha, way, ThighEase);
                     double swungB = Moved(swing, at, 1, aslant + side * Math.Min(0, side * _beta[leg * 2]), _thigh, dt, restart), b = Outward(swungB, beta, side);
+                    // (down on the ground his cloth lies with his legs: nothing hangs, and from a knee drawn up it stood on like a tent)
+                    a += (alpha - a) * (1 - hangs);
+                    b += (beta - b) * (1 - hangs);
                     Settle(swing, at, a, b, swungA, swungB);
                     Affine upper = into[Rig.BoneCount + at] = Swung(thigh, along, Way(a, b, x, y, z), _hip[leg], hip);
 
@@ -121,6 +124,8 @@ namespace Hacs.Viewer
                     swungB = Moved(swing, at + 1, 1, aslant + side * (Math.Min(0, side * _beta[leg * 2 + 1]) - inB), length, dt, restart);
                     a = Carried(swungA, shinAlpha, way, ShinEase);
                     b = Outward(swungB, shinBeta, side);
+                    a += (shinAlpha - a) * (1 - hangs);
+                    b += (shinBeta - b) * (1 - hangs);
                     if (hangs > 0.5 && !double.IsNegativeInfinity(air.GroundY))
                     {
                         double lies = way > 0 ? Math.Max(0, Math.Min(1, (slope - KneelsAt) / (KneelsFull - KneelsAt))) : 0;

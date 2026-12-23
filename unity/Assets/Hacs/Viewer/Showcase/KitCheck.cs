@@ -132,6 +132,21 @@ namespace Hacs.Viewer.Showcase
             LiveHold.Run();
         }
 
+        /// <summary>How far (m) the higher of the first man's hands is over his head, and how far he and the second are apart: when to stop a duel.</summary>
+        public static float HandOverHead(BattleViewer viewer)
+        {
+            FrameBuffer f = viewer.Drawn;
+            return Mathf.Max(f.Particle(0, P.LHand).y, f.Particle(0, P.RHand).y) - f.Particle(0, P.Head).y;
+        }
+
+        public static float Apart(BattleViewer viewer)
+        {
+            FrameBuffer f = viewer.Drawn;
+            Vector3 d = f.Particle(0, P.Pelvis) - f.Particle(1, P.Pelvis);
+            d.y = 0;
+            return d.magnitude;
+        }
+
         // ---- from where
 
         public static void Front() => Look(25);
