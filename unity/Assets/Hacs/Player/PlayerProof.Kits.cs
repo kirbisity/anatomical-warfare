@@ -1,9 +1,11 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace Hacs.Player
@@ -41,23 +43,27 @@ namespace Hacs.Player
             ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
             Expect(viewer != null && director != null, "no battle to look at");
             viewer.Playback.Playing = false;
+            var screens = new List<VisualElement>();
+            foreach (UIDocument screen in Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+                if (screen.rootVisualElement != null && screen.rootVisualElement.visible) { screens.Add(screen.rootVisualElement); screen.rootVisualElement.visible = false; }
             try
             {
                 LiveHold.Pose pose = LiveHold.At(LiveHold.Place, 0);
                 foreach (bool on in new[] { false, true })
                 {
-                    KitCheck.Set(false, on);
+                    yield return KitSwitch(false, on);
                     director.HoldEye = pose.Eye; director.HoldAim = pose.Aim; director.HoldFov = pose.Fov;
                     director.HoldFirst = true; director.Holding = true;
                     yield return KitShot(name + "-field" + (on ? "-on" : "-off"));
                 }
                 int taken = 0;
+                KitCheck.Whole();
                 foreach (KitCheck.Who who in new[] { KitCheck.Who.Walker, KitCheck.Who.Strider, KitCheck.Who.Strider, KitCheck.Who.Kneeler, KitCheck.Who.Rider, KitCheck.Who.Fallen })
                 {
                     if (!KitCheck.TryPick(who)) continue;
                     foreach (bool on in new[] { false, true })
                     {
-                        KitCheck.Set(false, on);
+                        yield return KitSwitch(false, on);
                         foreach (int side in new[] { 25, 100 })
                         {
                             KitCheck.Look(side);
@@ -66,34 +72,56 @@ namespace Hacs.Player
                     }
                     taken++;
                 }
-                KitCheck.Set(true, true);
-                yield return null;
-                yield return null;
+                yield return KitSwitch(true, true);
                 if (KitCheck.TryPick(KitCheck.Who.Wearer))
                 {
                     foreach (bool on in new[] { true, false })
                     {
-                        KitCheck.Set(on, on);
-                        foreach (int side in new[] { 25, 100, 190, -60 })
+                        yield return KitSwitch(on, on);
+                        foreach (bool near in new[] { false, true })
                         {
-                            KitCheck.Look(side);
-                            yield return KitShot(name + "-wearer" + side + (on ? "-on" : "-off"));
+                            foreach (int side in new[] { 25, 100, 190, -80 })
+                            {
+                                if (near) KitCheck.Near(); else KitCheck.Whole();
+                                KitCheck.Look(side);
+                                yield return KitShot(name + "-wearer" + side + (near ? "-near" : "") + (on ? "-on" : "-off"));
+                            }
                         }
                     }
+                    KitCheck.Whole();
+                    // (his kit and the skirts in motion: a still each fifth of a second of the fight at a fifth of its pace, the camera going with him)
+                    yield return KitSwitch(true, true);
+                    viewer.Playback.SetSpeed(0.2f);
+                    viewer.Playback.Playing = true;
+                    for (int n = 0; n < 10; n++)
+                    {
+                        for (float until = Time.realtimeSinceStartup + 1f; Time.realtimeSinceStartup < until;) { KitCheck.Look(100); director.HoldFirst = false; yield return null; }
+                        yield return Shot(name + "-moving" + n.ToString("00", CultureInfo.InvariantCulture));
+                    }
                 }
-                KitCheck.Neither();
                 Note(taken + " men looked at");
             }
             finally
             {
+                KitCheck.Neither();
+                foreach (VisualElement screen in screens) screen.visible = true;
                 director.Holding = false;
+                viewer.Playback.SetSpeed(1f);
                 viewer.Playback.Playing = true;
             }
         }
 
+        // (the bodies made again take seconds: a few frames let by before the time a still waits is counted)
+        private static IEnumerator KitSwitch(bool kits, bool skirts)
+        {
+            KitCheck.Set(kits, skirts);
+            for (int i = 0; i < 6; i++) yield return null;
+        }
+
         private IEnumerator KitShot(string name)
         {
-            yield return new WaitForSecondsRealtime(0.8f);
+            for (int i = 0; i < 4; i++) yield return null;
+            yield return new WaitForSecondsRealtime(0.6f);
             KitCheck.Caption();
             yield return Shot(name);
             yield return null;

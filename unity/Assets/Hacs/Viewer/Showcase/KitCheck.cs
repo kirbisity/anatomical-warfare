@@ -68,7 +68,7 @@ namespace Hacs.Viewer.Showcase
 
         private static double Worth(Who who, int i)
         {
-            FrameBuffer f = Viewer.Bodies.Posed;
+            FrameBuffer f = Viewer.Drawn;
             bool mounted = FrameFlags.Mounted(f.Flags[i]), up = FrameFlags.State(f.Flags[i]) == FrameFlags.Up, kit = Viewer.Bodies.KitLevelOf(i) >= 0;
             switch (who)
             {
@@ -88,7 +88,7 @@ namespace Hacs.Viewer.Showcase
         // how far the two thighs are apart (degrees)
         private static double Apart(int i)
         {
-            FrameBuffer f = Viewer.Bodies.Posed;
+            FrameBuffer f = Viewer.Drawn;
             return Vector3.Angle(f.Particle(i, P.LKnee) - f.Particle(i, P.LHip), f.Particle(i, P.RKnee) - f.Particle(i, P.RHip));
         }
 
@@ -138,8 +138,8 @@ namespace Hacs.Viewer.Showcase
         public static void LeftSide() => Look(100);
         public static void Back() => Look(190);
         public static void RightSide() => Look(-60);
-        public static void Near() { _away = 1.6f; Look(_side); }
-        public static void Whole() { _away = 3.2f; Look(_side); }
+        public static void Near() { _away = 1.7f; Look(_side); }
+        public static void Whole() { _away = 3.2f; if (_man >= 0) Look(_side); }
         public static void Far() { _away = 14f; Look(_side); }
         public static void Low() { _high = -0.45f; Look(_side); _high = 0.35f; }
 
@@ -148,11 +148,11 @@ namespace Hacs.Viewer.Showcase
         {
             if (_man < 0) throw new InvalidOperationException("pick a man first");
             _side = degrees;
-            FrameBuffer f = Viewer.Bodies.Posed;
+            FrameBuffer f = Viewer.Drawn;
             Vector3 ahead = Vector3.Cross(f.Particle(_man, P.LHip) - f.Particle(_man, P.RHip), Vector3.up);
             ahead.y = 0;
             ahead = ahead.sqrMagnitude > 1e-6f ? ahead.normalized : Vector3.right;
-            Vector3 aim = f.Particle(_man, P.Pelvis) + Vector3.up * (_away < 2f ? 0.35f : 0.05f);
+            Vector3 aim = f.Particle(_man, P.Pelvis) + Vector3.up * (_away < 2f ? 0.3f : 0.05f);
             ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
             director.HoldEye = aim + Quaternion.AngleAxis(degrees, Vector3.up) * ahead * _away + Vector3.up * _high;
             director.HoldAim = aim;
@@ -164,6 +164,7 @@ namespace Hacs.Viewer.Showcase
         /// <summary>A line on what a still of the man picked shows, for its caption.</summary>
         public static void Caption()
         {
+            if (_man < 0) return;
             var o = new StringBuilder("[kits] man " + _man + " from " + _side.ToString("F0", CultureInfo.InvariantCulture) + " degrees");
             if (Viewer.Bodies.FramesOf(_man) is BoneFrame[] b)
                 o.AppendFormat(CultureInfo.InvariantCulture, ", thighs {0:F0} and {1:F0} from plumb, hips' rise {2:F2}", Math.Acos(Math.Max(-1, Math.Min(1, -b[Rig.LThigh].Y.Y))) * 180 / Math.PI, Math.Acos(Math.Max(-1, Math.Min(1, -b[Rig.RThigh].Y.Y))) * 180 / Math.PI, b[Rig.Pelvis].Y.Y);

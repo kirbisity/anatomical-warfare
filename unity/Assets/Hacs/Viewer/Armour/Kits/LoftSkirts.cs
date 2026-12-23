@@ -21,8 +21,9 @@ namespace Hacs.Viewer
             /// <summary>Where round, from the middle before and from the middle behind, the cloth passes from a leg's panel to its flank, which goes with the leg whichever way it
             /// moves (its own bones); and how far either side of the middle from one leg's panel to the other's.</summary>
             public const double FlankFrom = 55, FlankFull = 88, Middle = 10;
-            /// <summary>A skirt shorter than this below the hips is left on the thighs (a jacket's hem).</summary>
-            public const double Least = 0.12;
+            /// <summary>A skirt shorter than this below the hips (two thirds of the thigh) is left on the thighs: a tunic's or a jacket's, and the laced plates of a samurai's
+            /// kusazuri or a tasset, whose stiff panels go with one thigh each and crumple hung between the two.</summary>
+            public const double Least = 0.29;
             /// <summary>What is left of a skirt point's own looseness: its swing is its bones' now, the shader's a stir of the wind.</summary>
             public const double Stir = 0.3;
             /// <summary>How much of the trousers above a robe's hem (shin lengths) keeps its own colour, the rest under it in the robe's.</summary>
