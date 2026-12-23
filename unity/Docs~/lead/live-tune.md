@@ -56,3 +56,16 @@ The kept editor cannot build IL2CPP here: with it open the C++ stage runs out of
    further on: try 1 died while importing (an import worker was up: hence `-desiredWorkerCount 0`), try 2 in the C++ compile at 2.9 GB free, try 3 finished in two minutes.
 4. `GameAssembly.dll` beside the exe says it is IL2CPP. Then restore the editor's side-effect files before committing.
 5. (12-23, later) With about 8.7 GB free at the start it failed eleven times running: every C++ object was already compiled, and the watchdog killed it at the link each time (2.7 to 3.8 GB free against its 4 GB limit; the editor holds 3 GB, `il2cpp.exe` 2.3 GB, then the linker). `-desiredWorkerCount 0` is refused ("Failed to set desired worker count 0") and an import worker of 0.75 GB still starts. It needs about 10 GB free at the start, so close the browser first, or ask the owner.
+
+## An IL2CPP player when memory is short: the link without the editor (12-23, works at 6.6 to 9 GB free)
+
+`bash unity/Tools~/live/build-il2cpp.sh OUT` (Unity Hub running; no editor or player open). What it does, and why each part:
+
+1. The editor builds as above (step 2). It writes the build's plan, `Library/Bee/Player<hash>.dag`, and starts it; the watchdog usually kills the editor somewhere on the way.
+2. Unity's own `bee_backend.exe` then runs that plan with no editor open: `bee_backend.exe --threads=3 --dagfile=Library/Bee/Player<hash>.dag <the linked GameAssembly.dll in Library/Bee/artifacts>`
+   (from `unity/`). It takes 0.1 GB itself, and the compiler and linker have the machine: 83 seconds for 240 steps, the link among them.
+3. The editor again: it finds the link done, runs Burst and copies the player (33 seconds).
+
+- Give bee the linked `GameAssembly.dll` as its target, never `Player`: one step of the whole (Burst, `GenerateNativePluginsForAssemblies`) is asked of the editor, and without one bee waits for it for ever.
+- A bee that is killed forgets what it did (its state is saved when it ends): its next run compiles the same files again.
+- The first tries may die before there is a plan (importing, shaders); the script tries six times, and each starts further on.

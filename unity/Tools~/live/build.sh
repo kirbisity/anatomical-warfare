@@ -5,6 +5,7 @@
 # Why: `bridge.sh send build` waits on its answer file for up to its timeout, and an editor the watchdog has killed never answers, so a plain loop hung
 # there for the whole timeout (live7). Here the send runs in the background and the editor is watched: when it is gone (twice, 20 s apart) the try is
 # abandoned, the editor started again and the build sent again. Unity Hub must be running (the licence). The send's own output is in Live/build-send.out.
+# (for an IL2CPP player see build-il2cpp.sh: this one, in the kept editor, is for Mono.)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT="$(cd "$HERE/../.." && pwd)"
