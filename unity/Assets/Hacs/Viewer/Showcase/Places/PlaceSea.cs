@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using Hacs.Viewer.Env;
+using Hacs.Viewer.Showcase.Fx;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -6,26 +9,67 @@ namespace Hacs.Viewer.Showcase.Places
 {
     /// <summary>
     /// A coast's sea (12-22): one level sheet at the coast's own level out to the horizon, on the landscape's water shader, so it is clear over the shelving shore, green and then blue
-    /// over the deep, and has no edge of its own where it meets the ground (the bed is the Terrain's: CoastGround). Its foam and its wet shore are CoastPlace's meshes.
+    /// over the deep, and has no edge of its own where it meets the ground (the bed is the Terrain's: CoastGround).
+    /// (final) The shader's sea (Water.shader _SEA): its chop, whitecaps, shore lace and glitter by the weather's wind, so a calm and a storm are one sea (<see cref="WindOf"/>); a
+    /// bed under the far water, past the Terrain's end, so the far sea has a depth behind it as the land has (the aerial perspective took it for sky and washed it white); and
+    /// in a storm the swell bursting on the shore's rocks in spray (one pooled Particle System).
     /// </summary>
     public sealed class PlaceSea : IDisposable
     {
-        /// <summary>The Mediterranean's water, a sand coast's, the North Sea's. First values, not judged in Unity.</summary>
-        public static readonly PlaceLandscapeStage.WaterLook Blue = new PlaceLandscapeStage.WaterLook { Shallow = new Color(0.1f, 0.3f, 0.29f), Deep = new Color(0.008f, 0.06f, 0.11f), DeepAt = 3.2f, Clear = 2.2f, Shore = 0.12f, MinAlpha = 0.25f, Ripple = 0.5f, RippleScale = 3.6f, Rough = 0.1f };
-        public static readonly PlaceLandscapeStage.WaterLook Sand = new PlaceLandscapeStage.WaterLook { Shallow = new Color(0.2f, 0.3f, 0.24f), Deep = new Color(0.015f, 0.075f, 0.1f), DeepAt = 2.6f, Clear = 1.4f, Shore = 0.08f, MinAlpha = 0.25f, Ripple = 0.55f, RippleScale = 4.2f, Rough = 0.12f };
-        public static readonly PlaceLandscapeStage.WaterLook North = new PlaceLandscapeStage.WaterLook { Shallow = new Color(0.07f, 0.13f, 0.13f), Deep = new Color(0.01f, 0.035f, 0.05f), DeepAt = 2.5f, Clear = 1.2f, Shore = 0.15f, MinAlpha = 0.4f, Ripple = 0.8f, RippleScale = 6f, Rough = 0.14f };
+        /// <summary>The Mediterranean's water, a sand coast's, the North Sea's. Second values (final, before Unity's eye): judged in the slot.</summary>
+        public static readonly PlaceLandscapeStage.WaterLook Blue = new PlaceLandscapeStage.WaterLook
+        {
+            Sea = true, Shallow = new Color(0.07f, 0.26f, 0.25f), Deep = new Color(0.006f, 0.055f, 0.14f), DeepAt = 3.2f, Clear = 2.2f, Shore = 0.12f, MinAlpha = 0.3f, Ripple = 0.8f, RippleScale = 3.6f, Rough = 0.1f, Glitter = 1.6f,
+            SkyGain = 1f, Reflect = 0.75f, SeaRough = 2.8f, Surf = 0.45f, SeaSky = 0.55f,
+        };
+        public static readonly PlaceLandscapeStage.WaterLook Sand = new PlaceLandscapeStage.WaterLook
+        {
+            Sea = true, Shallow = new Color(0.17f, 0.28f, 0.22f), Deep = new Color(0.012f, 0.07f, 0.1f), DeepAt = 2.6f, Clear = 1.4f, Shore = 0.08f, MinAlpha = 0.3f, Ripple = 0.55f, RippleScale = 4.2f, Rough = 0.12f,
+            SkyGain = 1f, Reflect = 0.75f, SeaRough = 2.8f, Surf = 0.35f, SeaSky = 0.5f,
+        };
+        public static readonly PlaceLandscapeStage.WaterLook North = new PlaceLandscapeStage.WaterLook
+        {
+            Sea = true, Shallow = new Color(0.06f, 0.12f, 0.12f), Deep = new Color(0.008f, 0.03f, 0.045f), DeepAt = 2.5f, Clear = 1.2f, Shore = 0.15f, MinAlpha = 0.4f, Ripple = 0.8f, RippleScale = 6f, Rough = 0.14f,
+            SkyGain = 1f, Reflect = 0.8f, SeaRough = 2.8f, Surf = 0.7f, SeaSky = 0.35f, WindLeast = 0.6f, Glitter = 0.5f,
+        };
+
+        /// <summary>The sea's wind asked outright (0 calm .. 1 storm; a knob); under 0: the weather's (<see cref="WindOf"/>).</summary>
+        public static float Wind = -1f;
+        /// <summary>The weather's wind times this, and the way it blows (Unity x, z).</summary>
+        public static float WindGain = 1f, WayX = -0.55f, WayZ = -0.83f;
+        /// <summary>The spray: the wind it starts at, bursts a second at a full storm, how high it is thrown (m/s), its size (m), its light (the foam's white times this), on or off.</summary>
+        public static float SprayFrom = 0.45f, SprayRate = 1.6f, SprayUp = 9f, SpraySize = 2.2f, SprayLight = 0.8f;
+        public static bool Spray = true;
+
+        /// <summary>
+        /// The sea's wind (0 calm .. 1 storm) under a weather: from its wind and gusts and the gloom of its sky. A clear day 0.07, a fair one 0.18, an overcast 0.4, the storm breaking
+        /// (heavy) 0.7, a rainstorm 1. Pure.
+        /// </summary>
+        public static float WindOf(EnvWeather weather)
+        {
+            if (weather == null) return 0.1f;
+            double w = (weather.Wind - 0.9) / 1.4 + weather.Gust * 1.5 + weather.Gloom * 0.3;
+            return (float)Math.Max(0, Math.Min(1, w));
+        }
 
         private GameObject _root;
-        private Material _material;
+        private Material _material, _bedMaterial, _sprayMaterial;
         private Mesh _mesh;
+        private ParticleSystem _spray;
+        private string _key;
+        private float _least, _wind, _sprayOwed, _last = -1f;
+        private int _frame = -1, _seed = 1;
+        private readonly List<Vector3> _rocks = new List<Vector3>();
+        private static readonly int WindId = Shader.PropertyToID("_SeaWind"), WayId = Shader.PropertyToID("_SeaWay");
 
         public static PlaceSea Stand(CoastPlace coast, Transform parent)
         {
-            Material material = PlaceLandscapeStage.MakeWater(coast.What == CoastPlace.Plan.Dunnottar ? North : coast.Coast.Shore == CoastGround.Kind.Sand ? Sand : Blue);
+            PlaceLandscapeStage.WaterLook look = coast.What == CoastPlace.Plan.Dunnottar ? North : coast.Coast.Shore == CoastGround.Kind.Sand ? Sand : Blue;
+            Material material = PlaceLandscapeStage.MakeWater(look);
             if (material == null) return null;
             const float reach = 4000f;
             const int cells = 40;
-            var sea = new PlaceSea { _material = material };
+            var sea = new PlaceSea { _material = material, _key = coast.Key, _least = look.WindLeast, _wind = look.WindLeast };
             // (in cells, finer toward the middle, so the fog and the sun's glint are carried by near corners)
             var points = new Vector3[(cells + 1) * (cells + 1)];
             var normals = new Vector3[points.Length];
@@ -43,6 +87,7 @@ namespace Hacs.Viewer.Showcase.Places
                 }
             sea._mesh = new Mesh { name = "Place sea " + coast.Key, hideFlags = HideFlags.DontSave, vertices = points, normals = normals, uv = uv, triangles = triangles };
             sea._mesh.RecalculateBounds();
+            sea._mesh.RecalculateTangents();
             sea._root = new GameObject("Place sea " + coast.Key) { hideFlags = HideFlags.DontSave };
             sea._root.transform.SetParent(parent, false);
             sea._root.AddComponent<MeshFilter>().sharedMesh = sea._mesh;
@@ -51,15 +96,110 @@ namespace Hacs.Viewer.Showcase.Places
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.lightProbeUsage = LightProbeUsage.Off;
             renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbesAndSkybox;
+            if (look.Mirror > 0f) sea._root.AddComponent<WaterMirror>();
+            sea.MakeBed(coast, look);
+            sea.MakeSpray(coast, look);
+            RenderPipelineManager.beginCameraRendering += sea.Drive;
             return sea;
+        }
+
+        // (the bed under the deep: the same sheet 7.4 m down, where CoastGround's own bed lies, opaque and dark, so the far water past the Terrain's end has a depth behind it)
+        private void MakeBed(CoastPlace coast, PlaceLandscapeStage.WaterLook look)
+        {
+            // (the kit's own surface shader, which every player holds, as it holds every wall of the place and the water's own; a plain dark colour, no map)
+            Shader surface = Shader.Find("Hacs/Showcase/Forest");
+            if (surface == null) { Debug.LogWarning("[places] the sea's bed has no shader: the far water will stand before the sky"); return; }
+            _bedMaterial = new Material(surface) { hideFlags = HideFlags.DontSave, name = "Place sea bed" };
+            Color deep = (look.Deep * 0.6f).gamma;
+            deep.a = 1f;
+            _bedMaterial.SetColor("_Tint", deep); _bedMaterial.SetColor("_Tint2", deep);
+            _bedMaterial.SetFloat("_Rough", 1f); _bedMaterial.SetFloat("_NormalScale", 0f);
+            _bedMaterial.SetVector("_Wind", Vector4.zero);
+            var bed = new GameObject("Place sea bed " + coast.Key) { hideFlags = HideFlags.DontSave };
+            bed.transform.SetParent(_root.transform, false);
+            bed.transform.localPosition = new Vector3(0f, -7.4f, 0f);
+            bed.AddComponent<MeshFilter>().sharedMesh = _mesh;
+            var renderer = bed.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = _bedMaterial;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.lightProbeUsage = LightProbeUsage.Off;
+            renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
+
+        // (where the swell breaks: the mainland shore's own corners within 130 m of the fight, on a rock or a cliff shore; one system of soft white puffs, 500 at the most)
+        private void MakeSpray(CoastPlace coast, PlaceLandscapeStage.WaterLook look)
+        {
+            if (coast.Coast.Shore == CoastGround.Kind.Sand) return;
+            foreach (double[] p in coast.Coast.Lands[0].Shore)
+                if (p[0] * p[0] + p[1] * p[1] < 130.0 * 130.0) _rocks.Add(new Vector3((float)p[0], (float)coast.Coast.Sea, (float)p[1]));
+            if (_rocks.Count == 0) return;
+            Color foam = look.Foam;
+            _sprayMaterial = ImpactFx.ParticleMaterial(FxParts.Soft(64), false, new Color(foam.r, foam.g, foam.b, 1f), true);
+            _spray = FxParts.Make(_root.transform, "Sea spray", _sprayMaterial, 500, 0.55f);
+            var grow = _spray.sizeOverLifetime;
+            grow.enabled = true;
+            grow.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.35f, 2.2f, 2.2f), new Keyframe(1f, 1f, 0.2f, 0.2f)));
+            FxParts.FadeOut(_spray, 0.25f);
+        }
+
+        // (once a frame, before its first camera: the weather's wind to the water, the spray stepped)
+        private void Drive(ScriptableRenderContext context, Camera camera)
+        {
+            if (_material == null || Time.frameCount == _frame) return;
+            _frame = Time.frameCount;
+            float wind = Wind >= 0f ? Wind : Mathf.Max(_least, WindOf(PlaceLookApplier.Resolve(_key)?.Data?.Weather) * WindGain);
+            _wind = Mathf.Clamp01(wind);
+            _material.SetFloat(WindId, _wind);
+            _material.SetVector(WayId, new Vector4(WayX, WayZ, 0f, 0f));
+            if (_spray == null) return;
+            float now = Time.time, dt = _last < 0f ? 0f : Mathf.Clamp(now - _last, 0f, 0.1f);
+            _last = now;
+            float storm = Spray ? Mathf.Clamp01((_wind - SprayFrom) / Mathf.Max(0.01f, 1f - SprayFrom)) : 0f;
+            if (storm > 0f && dt > 0f && camera != null)
+            {
+                _sprayOwed += dt * SprayRate * (0.35f + 0.65f * storm);
+                Vector3 eye = camera.transform.position;
+                while (_sprayOwed >= 1f) { _sprayOwed -= 1f; Burst(eye, storm); }
+            }
+            if (dt > 0f && _spray.particleCount > 0) _spray.Simulate(dt, false, false, false);
+        }
+
+        // (a wave breaks on one of the rocks before the eye: a column thrown up and a little inland, opening as it rises, falling back as mist)
+        private void Burst(Vector3 eye, float storm)
+        {
+            var rng = new System.Random(_seed++ * 7919);
+            float R() => (float)rng.NextDouble();
+            Vector3 at = _rocks[rng.Next(_rocks.Count)];
+            for (int tries = 0; tries < 4 && (at - eye).sqrMagnitude > 150f * 150f; tries++) at = _rocks[rng.Next(_rocks.Count)];
+            Vector3 inland = new Vector3(-at.x, 0f, -at.z).normalized;
+            int puffs = 26 + (int)(22 * storm);
+            float up = SprayUp * (0.6f + 0.6f * storm) * (0.7f + 0.6f * R());
+            Color foam = new Color(SprayLight, SprayLight, SprayLight, 1f);
+            for (int k = 0; k < puffs; k++)
+            {
+                float turn = R() * 6.2832f, wide = 0.4f + 1.6f * R(), rise = up * (0.35f + 0.65f * R());
+                _spray.Emit(new ParticleSystem.EmitParams
+                {
+                    position = at + new Vector3((R() - 0.5f) * 2.4f, 0.2f + 0.5f * R(), (R() - 0.5f) * 2.4f),
+                    velocity = new Vector3(Mathf.Cos(turn) * wide, rise, Mathf.Sin(turn) * wide) + inland * (1.2f * R()),
+                    startLifetime = 0.9f + 1.3f * R(),
+                    startSize = SpraySize * (0.5f + 1.1f * R()),
+                    startColor = new Color(foam.r, foam.g, foam.b, 0.22f + 0.3f * R()),
+                    rotation = R() * 360f,
+                }, 1);
+            }
         }
 
         public void Dispose()
         {
+            RenderPipelineManager.beginCameraRendering -= Drive;
             if (_root != null) UnityEngine.Object.DestroyImmediate(_root);
             if (_mesh != null) UnityEngine.Object.DestroyImmediate(_mesh);
             if (_material != null) UnityEngine.Object.DestroyImmediate(_material);
-            _root = null; _mesh = null; _material = null;
+            if (_bedMaterial != null) UnityEngine.Object.DestroyImmediate(_bedMaterial);
+            if (_sprayMaterial != null) UnityEngine.Object.DestroyImmediate(_sprayMaterial);
+            _root = null; _mesh = null; _material = null; _bedMaterial = null; _sprayMaterial = null; _spray = null;
         }
     }
 }

@@ -228,7 +228,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// A vessel at its moorings, <paramref name="length"/> m long, its bow local +z, the frame's foot the water: a hull swept up at bow and stern, a deck, a castle aft,
         /// <paramref name="masts"/> masts with their sails furled on lateen yards (or, <paramref name="square"/>, square ones with tops), a galley's bank of <paramref name="oars"/> oars a side.
         /// </summary>
-        public static void Ship(TownMesh m, TownFrame f, double length, double beam, double board, int masts, bool square, int oars, int detail)
+        public static void Ship(TownMesh m, TownFrame f, double length, double beam, double board, int masts, bool square, int oars, int detail, bool sailing = false)
         {
             int n = detail > 0 ? 10 : 6;
             double Half(double t) => beam / 2 * Math.Sqrt(Math.Max(0.02, 1 - Math.Pow(Math.Abs(t), t > 0 ? 2.4 : 4)));
@@ -261,7 +261,15 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     double yl = length * 0.36;
                     m.Pole("darkwood", f.P(0.2, tall * 0.55, z + yl * 0.55), f.P(0.2, tall * 1.18, z - yl * 0.75), 0.1, 0.05, 5);
-                    m.Pole("sailcloth", f.P(0.2, tall * 0.56, z + yl * 0.5), f.P(0.2, tall * 1.12, z - yl * 0.65), 0.3, 0.12, 6, true, 0.9);
+                    if (sailing)
+                    {
+                        // (12-23: the lateen sail set: a triangle from the yard, its clew sheeted aft, bellied to leeward)
+                        P3 tack = f.P(0.2, tall * 0.56, z + yl * 0.52), peak = f.P(0.2, tall * 1.16, z - yl * 0.72), clew = f.P(beam * 0.3, board * 1.7, z - yl * 0.5), belly = f.P(beam * 0.5, tall * 0.66, z - yl * 0.18);
+                        m.Tri("sailcloth", tack, peak, belly, f.Way(1, 0, 0), 0.95);
+                        m.Tri("sailcloth", peak, clew, belly, f.Way(1, 0, 0), 0.85);
+                        m.Tri("sailcloth", clew, tack, belly, f.Way(1, 0, 0), 0.9);
+                    }
+                    else m.Pole("sailcloth", f.P(0.2, tall * 0.56, z + yl * 0.5), f.P(0.2, tall * 1.12, z - yl * 0.65), 0.3, 0.12, 6, true, 0.9);
                 }
                 if (detail > 0) foreach (int s in Sides) for (int e = -1; e <= 1; e++) m.Pole("rope", f.P(s * beam * 0.46, board, z + e * 0.9), f.P(0, tall * 0.8, z), 0.018, 0.018, 3);
             }
@@ -357,30 +365,211 @@ namespace Hacs.Viewer.Showcase.Places
             m.Lump("cypressleaf", new P3(x, y + high * 0.42, z), new P3(high * 0.095, high * 0.58, high * 0.095), 360 * TownMesh.Hash(seed, 1, 96), 0.22, 0, seed, 0.55, around, up);
         }
 
-        /// <summary>A shore rock: a bedded slab or a boulder, wet and weedy at its foot where the sea reaches it.</summary>
+        /// <summary>
+        /// A shore rock: on a limestone shore (<paramref name="surface"/> "shorerock", 12-23: the owner's sunny fort over its rocks) low flat beds one over another, each broader than the one
+        /// under it, the lowest worn back into a notch where the sea works at it, black-green with weed there and dark and wet over it; else a boulder, wet and weedy at its foot where the sea
+        /// reaches it. (x, y, z): its foot.
+        /// </summary>
         public static void ShoreRock(TownMesh m, double x, double y, double z, double size, double sea, string surface, int detail, int seed)
         {
             double flat = 0.24 + 0.34 * TownMesh.Hash(seed, 1, 97), turn = 360 * TownMesh.Hash(seed, 2, 97);
-            if (size > 1.1 && surface == "shorerock")
+            if (surface == "shorerock")
             {
-                // (limestone breaks in its beds: two or three slabs one on another, each a little askew, dipping the same way)
-                double under = y - size * 0.3, dip = 0.12 * (TownMesh.Hash(seed, 4, 97) - 0.3);
-                for (int k = 0; k < 3; k++)
+                int sides = detail >= 2 ? 7 : detail == 1 ? 6 : 5;
+                double r = size * (1.15 + 0.35 * TownMesh.Hash(seed, 3, 97)), d = r * (0.55 + 0.3 * TownMesh.Hash(seed, 4, 97)), bed = y - 0.35;
+                if (bed < sea + 0.3)
                 {
-                    if (k == 2 && TownMesh.Hash(seed, 5, 97) < 0.45) break;
-                    var f = new TownFrame(new P3(x + 0.25 * size * (TownMesh.Hash(seed, k, 98) - 0.5), under, z + 0.25 * size * (TownMesh.Hash(seed, k, 99) - 0.5)), turn + 26 * (TownMesh.Hash(seed, k, 100) - 0.5));
-                    double w = size * (1.05 - 0.22 * k), d = w * (0.55 + 0.3 * TownMesh.Hash(seed, k, 101)), h = size * (0.26 + 0.12 * TownMesh.Hash(seed, k, 102));
-                    m.Beam(surface, f, -w, w * 0.2, -0.2, 0, h - dip * w, h, -d, d, 0.6);
-                    m.Beam(surface, f, w * 0.2, w, 0, 0, h, h + dip * w - 0.1 * size, -d * 0.8, d * 0.9, 0.6);
-                    under += h * 0.92;
+                    // (the notch, and the wet band over it)
+                    Slab(m, surface, x, z, Math.Min(bed, sea - 0.7), sea + 0.25, r * 0.7, d * 0.7, turn, sides, seed, 0.5, FortKit.WeedTone);
+                    if (detail == 0) { Slab(m, surface, x, z, sea + 0.2, sea + 0.2 + size * 0.3, r, d, turn + 9, sides, seed + 1, 0.75); return; }
+                    Slab(m, surface, x, z, sea + 0.2, sea + 0.6, r * 0.96, d * 0.96, turn + 9, sides, seed + 1, 0.6, FortKit.WetTone);
+                    bed = sea + 0.55;
                 }
-                if (y - size * 0.3 < sea + 0.4) m.Lump("weedrock", new P3(x, sea - 0.1, z), new P3(size * 1.08, 0.42, size * 0.8), turn, 0.12, 4, seed + 1, 0.9, detail >= 2 ? 9 : 6, 2);
+                else if (bed < sea + 1.1 && detail > 0)
+                {
+                    Slab(m, surface, x, z, bed - 0.3, bed + 0.25, r, d, turn, sides, seed + 1, 0.6, FortKit.WetTone);
+                    bed += 0.2;
+                }
+                // (the beds over it, the upper one smaller and pushed aside)
+                int beds = size > 1.4 && detail > 0 ? 2 : 1;
+                for (int k = 0; k < beds; k++)
+                {
+                    double h = size * (0.2 + 0.12 * TownMesh.Hash(seed, k, 102)), s = 1.04 - 0.3 * k, ox = 0.3 * r * k * (TownMesh.Hash(seed, k, 98) - 0.5), oz = 0.3 * d * k * (TownMesh.Hash(seed, k, 99) - 0.5);
+                    Slab(m, surface, x + ox, z + oz, bed - 0.05, bed + h, r * s, d * s, turn + 14 * (TownMesh.Hash(seed, k, 100) - 0.5), sides, seed + 2 + k, 0.62);
+                    bed += h;
+                }
                 return;
             }
             int around = detail >= 2 ? 9 : 6, up = detail >= 2 ? 4 : 3;
             m.Lump(surface, new P3(x, y, z), new P3(size, size * flat, size * (0.6 + 0.35 * TownMesh.Hash(seed, 3, 97))), turn, 0.18, 9, seed, 0.9, around, up);
             // (the weed's dark skirt)
             if (y - size * flat * 0.4 < sea + 0.3) m.Lump("weedrock", new P3(x, sea - 0.1, z), new P3(size * 1.02, 0.42, size * 0.95), turn, 0.12, 4, seed + 1, 0.9, around, 2);
+        }
+
+        /// <summary>
+        /// A bed of rock: an uneven outline of <paramref name="sides"/> corners about (x, z) (half sizes <paramref name="rx"/>, <paramref name="rz"/>, turned <paramref name="turn"/> degrees),
+        /// standing from <paramref name="y0"/> to <paramref name="y1"/>, the edge of its head worn round; <paramref name="low"/> its sides' light at the foot.
+        /// (final) <paramref name="tone"/>: its whole light (the wet and the weedy beds are the dry rock's own surface, dark: its damp tints them olive, and a shore's cell is one piece
+        /// to draw where three surfaces made it three).
+        /// </summary>
+        /// <summary>(final) The light of the weedy and the wet beds of a shore's rock, on its own surface.</summary>
+        public const double WeedTone = 0.2, WetTone = 0.48;
+
+        public static void Slab(TownMesh m, string surface, double x, double z, double y0, double y1, double rx, double rz, double turn, int sides, int seed, double low, double tone = 1)
+        {
+            if (y1 - y0 < 0.02 || sides < 3) return;
+            var f = new TownFrame(new P3(x, 0, z), turn);
+            var edge = new double[sides][];
+            var head = new double[sides][];
+            double bevel = Math.Min(0.35 * (y1 - y0), 0.16 * Math.Min(rx, rz)), yb = y1 - bevel;
+            for (int k = 0; k < sides; k++)
+            {
+                double a = 2 * Math.PI * (k + 0.35 * (TownMesh.Hash(seed, k, 171) - 0.5)) / sides, s = 0.78 + 0.3 * TownMesh.Hash(seed, k, 172);
+                double cx = Math.Cos(a) * rx * s, cz = Math.Sin(a) * rz * s, inset = Math.Max(0.3, 1 - bevel / Math.Max(0.1, Math.Min(rx, rz) * s));
+                P3 e = f.P(cx, 0, cz), h = f.P(cx * inset, 0, cz * inset);
+                edge[k] = new double[] { e.X, e.Z };
+                head[k] = new double[] { h.X, h.Z };
+            }
+            var top = new P3(x, y1, z);
+            for (int k = 0; k < sides; k++)
+            {
+                int j = (k + 1) % sides;
+                P3 e0 = new P3(edge[k][0], 0, edge[k][1]), e1 = new P3(edge[j][0], 0, edge[j][1]), h0 = new P3(head[k][0], 0, head[k][1]), h1 = new P3(head[j][0], 0, head[j][1]);
+                double wx = (e0.X + e1.X) / 2 - x, wz = (e0.Z + e1.Z) / 2 - z;
+                m.Quad(surface, new P3(e0.X, y0, e0.Z), new P3(e1.X, y0, e1.Z), new P3(e1.X, yb, e1.Z), new P3(e0.X, yb, e0.Z), new P3(wx, 0, wz), low * tone, 0.9 * tone, k * 1.3, y0);
+                m.Quad(surface, new P3(e0.X, yb, e0.Z), new P3(e1.X, yb, e1.Z), new P3(h1.X, y1, h1.Z), new P3(h0.X, y1, h0.Z), new P3(wx, 0.8, wz), 0.9 * tone, tone, k * 1.3, yb);
+                m.Tri(surface, new P3(h0.X, y1, h0.Z), new P3(h1.X, y1, h1.Z), top, P3.Up, tone);
+            }
+        }
+
+        // ---- the country about the fort (12-23)
+
+        /// <summary>
+        /// A modest church of the sixteenth century, its front local +z, <paramref name="d"/> m deep behind it: a plain nave under a flat roof and its cornice, a raised head over the front,
+        /// a door and a round window; a bell-cot pierced for two bells on the front's head, or (<paramref name="tower"/>) a low square bell tower beside the nave under a low stone pyramid.
+        /// </summary>
+        public static void Chapel(TownMesh m, TownFrame f, double w, double d, double high, bool tower, FortStyle st, int detail)
+        {
+            m.Box(st.Wall, f, -w / 2, w / 2, -1.5, high, -d, 0, 0.65);
+            m.Box(st.Trim, f, -w / 2 - 0.18, w / 2 + 0.18, high, high + 0.4, -d - 0.18, 0.18, 0.9, true);
+            m.Box(st.Wall, f, -w * 0.32, w * 0.32, high + 0.4, high + 1.7, -0.7, 0, 0.9);
+            m.Box(st.Trim, f, -w * 0.34, w * 0.34, high + 1.7, high + 1.95, -0.8, 0.1, 0.9, true);
+            if (tower)
+            {
+                double tx = w / 2 + 2.1, tz = -d * 0.62, th = high + 5.2;
+                m.Box(st.Wall, f, tx - 2, tx + 2, -1.5, th, tz - 2, tz + 2, 0.65);
+                m.Box(st.Trim, f, tx - 2.2, tx + 2.2, th, th + 0.3, tz - 2.2, tz + 2.2, 0.9, true);
+                P3 apex = f.P(tx, th + 2.4, tz);
+                double[] px = new double[] { -2.2, 2.2, 2.2, -2.2 }, pz = new double[] { -2.2, -2.2, 2.2, 2.2 };
+                for (int k = 0; k < 4; k++)
+                {
+                    int q = (k + 1) % 4;
+                    m.Tri(st.Trim, f.P(tx + px[k], th + 0.3, tz + pz[k]), f.P(tx + px[q], th + 0.3, tz + pz[q]), apex, f.Way((px[k] + px[q]) / 2, 1, (pz[k] + pz[q]) / 2), 0.9);
+                }
+                for (int k = 0; k < 4 && detail > 0; k++) m.Box("dark", new TownFrame(f.P(tx, 0, tz), f.Yaw + 90 * k), -0.55, 0.55, th - 2.6, th - 0.7, 2, 2.02, 1, false, false);
+            }
+            else
+            {
+                m.Box(st.Wall, f, -1.7, 1.7, high + 1.95, high + 4.3, -0.55, -0.05, 0.9);
+                m.Box(st.Trim, f, -1.85, 1.85, high + 4.3, high + 4.5, -0.65, 0.05, 0.9, true);
+                if (detail > 0) foreach (int s in Sides) m.Box("dark", f, s * 0.8 - 0.42, s * 0.8 + 0.42, high + 2.4, high + 3.9, -0.05, -0.03, 1, false, false);
+            }
+            if (detail == 0) return;
+            m.Box("darkwood", f, -1.1, 1.1, 0, 3.3, 0, 0.05, 0.6);
+            m.Box(st.Trim, f, -1.6, 1.6, 3.3, 3.75, 0, 0.3, 0.9, true);
+            m.Disc("dark", f.P(0, high * 0.68, 0.03), f.Way(0, 0, 1), 0.75, 8);
+            for (int k = 0; k < 3; k++) foreach (int s in Sides) m.Box("dark", f, s > 0 ? w / 2 : -w / 2 - 0.02, s > 0 ? w / 2 + 0.02 : -w / 2, high * 0.55, high * 0.85, -3.5 - 5 * k, -2.5 - 5 * k, 1, false, false);
+        }
+
+        /// <summary>
+        /// A windmill of the islands: a round stone tower, a conical wooden cap, and six spars from the hub at its face (local +z), a lateen triangle of sail on each, sheeted to the next.
+        /// The frame's foot: the ground.
+        /// </summary>
+        public static void Windmill(TownMesh m, TownFrame f, double high, FortStyle st, int detail)
+        {
+            int n = detail > 0 ? 10 : 7;
+            m.Pole(st.Wall, f.P(0, -1.2, 0), f.P(0, high, 0), 2.7, 2.35, n);
+            m.Pole(st.Trim, f.P(0, high, 0), f.P(0, high + 0.25, 0), 2.5, 2.5, n);
+            m.Pole("darkwood", f.P(0, high + 0.25, 0), f.P(0, high + 2.7, 0), 2.55, 0.08, n);
+            double y = high - 0.3, reach = Math.Min(high * 0.7, 6.5);
+            P3 hub = f.P(0, y, 3.0);
+            m.Pole("darkwood", f.P(0, y, 1.6), hub, 0.2, 0.16, 5, true);
+            for (int k = 0; k < 6; k++)
+            {
+                double a = Math.PI * 2 * k / 6 + 0.35, b = a + 0.62;
+                P3 tip = f.P(Math.Cos(a) * reach, y + Math.Sin(a) * reach, 3.05);
+                m.Pole("darkwood", hub, tip, 0.07, 0.04, 4);
+                m.Tri("sailcloth", f.P(Math.Cos(a) * reach * 0.16, y + Math.Sin(a) * reach * 0.16, 3.08), tip, f.P(Math.Cos(b) * reach * 0.66, y + Math.Sin(b) * reach * 0.66, 3.08), f.Way(0, 0, 1), 0.92);
+            }
+            if (detail == 0) return;
+            // (deep enough to stand out of the many-sided drum wherever its corners fall)
+            m.Box("darkwood", f, -0.55, 0.55, 0, 2.1, 2.4, 2.7, 0.6);
+            m.Box("dark", f, -0.35, 0.35, high * 0.55, high * 0.55 + 0.8, 2.2, 2.52, 1, false, false);
+        }
+
+        /// <summary>An Ottoman tent of plain cloth: a low round wall and a tall cone over it to a finial; <paramref name="radius"/> m about its pole.</summary>
+        public static void Tent(TownMesh m, double x, double y, double z, double radius, double high, int detail)
+        {
+            int n = detail >= 2 ? 12 : 8;
+            double wall = high * 0.32;
+            m.Pole("tentcloth", new P3(x, y - 0.3, z), new P3(x, y + wall, z), radius, radius, n, false, 0.85);
+            m.Pole("tentcloth", new P3(x, y + wall, z), new P3(x, y + high, z), radius * 1.06, 0.06, n);
+            m.Pole("darkwood", new P3(x, y + high - 0.1, z), new P3(x, y + high + 0.7, z), 0.05, 0.03, 4);
+            if (detail > 0) m.Box("dark", new TownFrame(new P3(x, y, z), 360 * TownMesh.Hash((int)Math.Floor(x), (int)Math.Floor(z), 181)), -0.5, 0.5, 0, wall + 0.3, radius * 0.86, radius * 0.99, 1, false, false);
+        }
+
+        /// <summary>An awning: a cloth on four poles, sloping to local +z, <paramref name="w"/> by <paramref name="d"/> m.</summary>
+        public static void Awning(TownMesh m, TownFrame f, double w, double d, double high)
+        {
+            P3 a = f.P(-w / 2, high, -d / 2), b = f.P(w / 2, high, -d / 2), c = f.P(w / 2, high - 0.6, d / 2), e = f.P(-w / 2, high - 0.6, d / 2);
+            m.Quad("tentcloth", a, b, c, e, P3.Up, 0.9, 1);
+            foreach (int s in Sides) foreach (int t in Sides) m.Pole("log", f.P(s * w / 2, -0.3, t * d / 2), f.P(s * w / 2, t > 0 ? high - 0.6 : high, t * d / 2), 0.06, 0.05, 4);
+        }
+
+        /// <summary>A mantlet: a screen of planks the gunners worked behind, leaning back from local +z on two props.</summary>
+        public static void Mantlet(TownMesh m, TownFrame f, double w, double high, int detail)
+        {
+            P3 a = f.P(-w / 2, -0.2, 0), b = f.P(w / 2, -0.2, 0), c = f.P(w / 2, high, -0.55), e = f.P(-w / 2, high, -0.55);
+            m.Quad("darkwood", a, b, c, e, f.Way(0, 0.4, 1), 0.7, 0.95);
+            m.Quad("darkwood", f.P(w / 2, -0.2, -0.06), f.P(-w / 2, -0.2, -0.06), f.P(-w / 2, high, -0.61), f.P(w / 2, high, -0.61), f.Way(0, -0.4, -1), 0.5, 0.7);
+            foreach (int s in Sides) m.Pole("log", f.P(s * w * 0.3, -0.2, -1.4), f.P(s * w * 0.3, high * 0.75, -0.48), 0.06, 0.05, detail >= 2 ? 5 : 4);
+        }
+
+        /// <summary>Round shot stacked in a pyramid by a gun.</summary>
+        public static void ShotPile(TownMesh m, double x, double y, double z, double ball, int detail)
+        {
+            int around = detail >= 2 ? 6 : 4;
+            for (int layer = 0; layer < 3; layer++)
+            {
+                int row = 3 - layer;
+                for (int i = 0; i < row; i++)
+                    for (int j = 0; j < row; j++)
+                    {
+                        double bx = x + (i - (row - 1) / 2.0) * ball * 2, bz = z + (j - (row - 1) / 2.0) * ball * 2;
+                        m.Lump("gunmetal", new P3(bx, y + ball + layer * ball * 1.42, bz), new P3(ball, ball, ball), 0, 0, 0, layer * 9 + i * 3 + j, 0.8, around, 2);
+                    }
+            }
+        }
+
+        /// <summary>A sharpened stake driven in aslant, its point out along (ox, oz) and up.</summary>
+        public static void Stake(TownMesh m, double x, double y, double z, double ox, double oz, double length)
+        {
+            m.Pole("log", new P3(x, y - 0.3, z), new P3(x + ox * length * 0.6, y + length * 0.8, z + oz * length * 0.6), 0.07, 0.015, 4);
+        }
+
+        /// <summary>A fascine: a long bundle of brushwood bound, lying from <paramref name="a"/> to <paramref name="b"/>.</summary>
+        public static void Fascine(TownMesh m, P3 a, P3 b, int detail) => m.Pole("wicker", a, b, 0.22, 0.22, detail >= 2 ? 6 : 4, true, 0.8);
+
+        /// <summary>A low clump of scrub (or of dry stalks), its foot at (x, y, z).</summary>
+        public static void Bush(TownMesh m, double x, double y, double z, double size, string surface, int detail, int seed) =>
+            m.Lump(surface, new P3(x, y + size * 0.12, z), new P3(size, size * (0.45 + 0.25 * TownMesh.Hash(seed, 1, 182)), size * (0.7 + 0.3 * TownMesh.Hash(seed, 2, 182))), 360 * TownMesh.Hash(seed, 3, 182), 0.3, 0, seed, 0.5, detail >= 2 ? 7 : 5, 2);
+
+        /// <summary>An olive or a carob in a field: a short crooked trunk and a broad low crown.</summary>
+        public static void FieldTree(TownMesh m, double x, double y, double z, double high, int detail, int seed)
+        {
+            double lean = 0.4 * (TownMesh.Hash(seed, 1, 183) - 0.5) * high, way = 2 * Math.PI * TownMesh.Hash(seed, 2, 183), tx = x + Math.Cos(way) * lean, tz = z + Math.Sin(way) * lean;
+            m.Pole("bark", new P3(x, y - 0.3, z), new P3(tx, y + high * 0.45, tz), 0.22, 0.15, 5);
+            m.Lump("oliveleaf", new P3(tx, y + high * 0.66, tz), new P3(high * 0.48, high * 0.3, high * 0.42), 360 * TownMesh.Hash(seed, 3, 183), 0.28, 0, seed, 0.7, detail > 0 ? 7 : 5, detail > 0 ? 3 : 2);
         }
     }
 }

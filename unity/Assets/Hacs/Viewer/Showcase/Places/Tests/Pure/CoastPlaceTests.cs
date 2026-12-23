@@ -89,6 +89,32 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(SeaSeen(coast, WaterView.Wide(key, new P3(0, 1, 0), 8), WaterView.WideFov), Is.GreaterThan(4), "the wide");
         }
 
+        [TestCase("hospitallerFort", "malta")]
+        [TestCase("hospitallerFort", "rhodes")]
+        public void NothingTallStandsBetweenTheWideViewAndTheFight(string key, string card)
+        {
+            // (12-23: the ground before the wall is strewn with the siege's rubble, but low where the wide view (WaterView.Wide, from the south-east over the ditch) looks down at the fight)
+            CoastPlace coast = CoastPlace.For(key, card);
+            foreach (P3 p in Points(coast.Build()))
+                if (p.X > 1 && p.X < 16 && p.Z > -27 && p.Z < -12.5) Assert.That(p.Y, Is.LessThan(Math.Max(0, coast.GroundAt(p.X, p.Z)) + 1.2), "at " + p.X + ", " + p.Z);
+        }
+
+        [TestCase("hospitallerFort", "malta")]
+        [TestCase("hospitallerFort", "rhodes")]
+        public void TheFieldsLieWhereTheCoastsOwnGroundIsLevelAndHeld(string key, string card)
+        {
+            // (12-23: the terraced farmland stands only where CoastGround is the true ground: level, and wholly within the landscape's held circle, whose hills come back past it)
+            CoastPlace coast = CoastPlace.For(key, card);
+            P3[] fields = coast.Build().SelectMany(b => b.Mesh.Parts.Where(q => q.Key == "fieldgreen" || q.Key == "fieldbrown")).SelectMany(q => q.Value.Positions).ToArray();
+            Assert.That(fields.Length, Is.GreaterThan(20), "a farmland, not a field");
+            foreach (P3 p in fields)
+            {
+                Assert.That(coast.GroundAt(p.X, p.Z), Is.EqualTo(0), "level at " + p.X + ", " + p.Z);
+                Assert.That(coast.Held(p.X, p.Z), Is.EqualTo(1).Within(1e-9), "held at " + p.X + ", " + p.Z);
+                Assert.That(Math.Sqrt(p.X * p.X + p.Z * p.Z), Is.GreaterThan(100), "far from the fight at " + p.X + ", " + p.Z);
+            }
+        }
+
         [Test]
         public void TheCurtainComesDownToTheBreachsStubs()
         {
