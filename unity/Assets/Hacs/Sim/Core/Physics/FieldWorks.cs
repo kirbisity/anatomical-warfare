@@ -807,13 +807,14 @@ namespace Hacs.Sim.Physics
             {
                 Wall wall = walls[w];
                 double distance = NearestOnWall(wall, x, z, out double atX, out double atZ, out double t);
-                if (distance > FieldWorksSpec.Walls.Near) continue;
+                double off = distance - HalfThick(wall);
+                if (off > FieldWorksSpec.Walls.Near) continue;
                 // Into it (toward its line): that much of the step is turned along it, all of it at `touch`.
                 double nx = (x - atX) / Js.Or(distance, 1);
                 double nz = (z - atZ) / Js.Or(distance, 1);
                 double into = -(vx * nx + vz * nz);
                 if (into <= 0) continue;
-                double share = Js.Min(1, Js.Max(0, (FieldWorksSpec.Walls.Near - distance) / (FieldWorksSpec.Walls.Near - FieldWorksSpec.Walls.Touch)));
+                double share = Js.Min(1, Js.Max(0, (FieldWorksSpec.Walls.Near - off) / (FieldWorksSpec.Walls.Near - FieldWorksSpec.Walls.Touch)));
                 vx += nx * into * share;
                 vz += nz * into * share;
                 // What he wanted into it goes along it instead, toward the nearer end of this stretch, the way he chose kept while he is at this wall.
@@ -953,12 +954,37 @@ namespace Hacs.Sim.Physics
             {
                 Wall wall = walls[w];
                 double distance = NearestOnWall(wall, fighter.Root[0], fighter.Root[1], out double atX, out double atZ, out _);
-                if (distance >= FieldWorksSpec.Walls.Root) continue;
-                double scale = distance > 1e-6 ? FieldWorksSpec.Walls.Root / distance : 0;
-                double sideX = distance > 1e-6 ? fighter.Root[0] - atX : -wall.U[1] * FieldWorksSpec.Walls.Root;
-                double sideZ = distance > 1e-6 ? fighter.Root[1] - atZ : wall.U[0] * FieldWorksSpec.Walls.Root;
+                double root = FieldWorksSpec.Walls.Root + HalfThick(wall);
+                if (distance >= root) continue;
+                double scale = distance > 1e-6 ? root / distance : 0;
+                double sideX = distance > 1e-6 ? fighter.Root[0] - atX : -wall.U[1] * root;
+                double sideZ = distance > 1e-6 ? fighter.Root[1] - atZ : wall.U[0] * root;
                 fighter.Root = new[] { atX + sideX * Js.Or(scale, 1), atZ + sideZ * Js.Or(scale, 1) };
             }
+        }
+
+        /// <summary>
+        /// How far (m) a wall stands out from its line on either side: half its thickness for low earth (kind "earth": as thick as what stops the shot, its cover; its ends rounded as far out),
+        /// nothing for a palisade, a wood's edge or a curtain, which are met at their line, as ever.
+        /// </summary>
+        public static double HalfThick(Wall wall) => wall.Kind == "earth" && wall.Cover != null ? wall.Cover.Thick / 2 : 0;
+
+        /// <summary>
+        /// Whether low earth stands between two points, a blade's hand and what it would strike: the straight way crosses a wall of it under its top. (Its line is where it is crossed, as a
+        /// missile crosses it: cover.js screenOnPath.)
+        /// </summary>
+        public static bool EarthBetween(World world, double[] from, double[] to)
+        {
+            GridWorks works = WorksOf(world.Memo, world.Arena);
+            if (works == null) return false;
+            for (int w = 0; w < works.Walls.Count; w++)
+            {
+                Wall wall = works.Walls[w];
+                if (!(HalfThick(wall) > 0) || !WallCrosses(new[] { from[0], from[2] }, new[] { to[0], to[2] }, wall.A, wall.B)) continue;
+                double before = Math.Abs((from[0] - wall.A[0]) * wall.U[1] - (from[2] - wall.A[1]) * wall.U[0]), after = Math.Abs((to[0] - wall.A[0]) * wall.U[1] - (to[2] - wall.A[1]) * wall.U[0]);
+                if (from[1] + (to[1] - from[1]) * before / Js.Or(before + after, 1) < wall.Height) return true;
+            }
+            return false;
         }
 
         /// <summary>nearestOnWall (:798): the nearest point of a wall to (x, z) (`at`), how far along it (`t`); returns how far.</summary>
@@ -1004,8 +1030,17 @@ namespace Hacs.Sim.Physics
                     Wall wall = walls[w];
                     if (fighter.X[b + 1] - radius > wall.Height) continue;
                     double distance = NearestOnWall(wall, fighter.X[b], fighter.X[b + 2], out double atX, out double atZ, out _);
-                    double keep = radius + FieldWorksSpec.Walls.Thick;
+                    double half = HalfThick(wall), keep = radius + FieldWorksSpec.Walls.Thick + half;
                     if (distance >= keep) continue;
+                    // (Low earth has a top: a part that was over it comes down on it, a man thrown across it lies on it.)
+                    if (half > 0 && fighter.Prev[b + 1] - radius >= wall.Height - FieldWorksSpec.Climb.Span / 2)
+                    {
+                        if (distance > half) continue;
+                        double falling = fighter.X[b + 1] - fighter.Prev[b + 1];
+                        fighter.X[b + 1] = wall.Height + radius;
+                        fighter.Prev[b + 1] = fighter.X[b + 1] - Js.Max(0, falling);
+                        continue;
+                    }
                     // Which side he is on: where the part was before this substep.
                     NearestOnWall(wall, fighter.Prev[b], fighter.Prev[b + 2], out double beforeX, out double beforeZ, out _);
                     double nx = fighter.Prev[b] - beforeX;
@@ -1229,7 +1264,7 @@ namespace Hacs.Sim.Physics
                 double x = horse.At[0] + f0 * (front + along);
                 double z = horse.At[1] + f1 * (front + along);
                 Wall wall = null;
-                for (int w = 0; w < works.Walls.Count && wall == null; w++) if (NearestOnWall(works.Walls[w], x, z, out _, out _, out _) < 0.3) wall = works.Walls[w];
+                for (int w = 0; w < works.Walls.Count && wall == null; w++) if (NearestOnWall(works.Walls[w], x, z, out _, out _, out _) < 0.3 + HalfThick(works.Walls[w])) wall = works.Walls[w];
                 if (wall != null && wall.Height < clearance)
                 {
                     OfferHurdle(horse, along, wall.Height);
@@ -1290,7 +1325,7 @@ namespace Hacs.Sim.Physics
                 Wall wall = works.Walls[w];
                 if (wall.Height < feet) continue;
                 double distance = NearestOnWall(wall, front[0], front[1], out double atX, out double atZ, out _);
-                double reach = 0.25 * horse.Withers;
+                double reach = 0.25 * horse.Withers + HalfThick(wall);
                 if (distance >= reach) continue;
                 double nx = horse.At[0] - atX;
                 double nz = horse.At[1] - atZ;
@@ -1326,7 +1361,7 @@ namespace Hacs.Sim.Physics
                     double t = (px - wall.A[0]) * wall.U[0] + (pz - wall.A[1]) * wall.U[1];
                     if (t < 0 || t > wall.Length) continue;
                     double off = side * ((px - wall.A[0]) * n0 + (pz - wall.A[1]) * n1);
-                    double keep = share * withers + FieldWorksSpec.Walls.Thick;
+                    double keep = share * withers + FieldWorksSpec.Walls.Thick + HalfThick(wall);
                     if (off >= keep) continue;
                     // (Only a round that reached the wall from the middle's side: the far side of a wall's end is not its to cross.)
                     double middle = side * ((horse.At[0] - wall.A[0]) * n0 + (horse.At[1] - wall.A[1]) * n1);

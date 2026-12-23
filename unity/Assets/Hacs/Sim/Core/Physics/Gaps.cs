@@ -26,6 +26,8 @@ namespace Hacs.Sim.Physics
         public JsValue Mail = JsValue.Undefined;
         public TableMap<OutfitGuard> Hung;
         public string MailMake;
+        /// <summary>`wide`: the zones no plate of this kit covers at all, open to whatever comes (Unity's own: a gap not named is a chink between plates, to be found).</summary>
+        public string[] Wide;
     }
 
     /// <summary>gaps.js:34 gapTrunkFrame's `{ pelvis, spine, up, left, forward }`.</summary>
@@ -94,9 +96,10 @@ namespace Hacs.Sim.Physics
             if (own.Has("mail")) view.Mail = own.Mail;
             if (own.Has("hung")) view.Hung = own.Hung;
             if (own.Has("mailMake")) view.MailMake = own.MailMake;
+            if (own.Has("wide")) view.Wide = own.Wide;
             // (A key of the kit's gaps this view does not carry would be a new key to read: none of outfits.js has one.)
             for (int i = 0; i < own.Keys.Count; i++)
-                if (own.Keys[i] is string key && key != "thrust" && key != "swing" && key != "lacing" && key != "opens" && key != "under" && key != "closed" && key != "mail" && key != "hung" && key != "mailMake")
+                if (own.Keys[i] is string key && key != "thrust" && key != "swing" && key != "lacing" && key != "opens" && key != "under" && key != "closed" && key != "mail" && key != "hung" && key != "mailMake" && key != "wide")
                     throw new NotPortedException("physics/gaps.js:30 gapsOf: gear.gaps." + key + " has no place in GapsView");
             return view;
         }
@@ -221,11 +224,31 @@ namespace Hacs.Sim.Physics
             return "lacing";
         }
 
-        /// <summary>gaps.js:123 gapChance(gear, zone, mode): how often a blow landing in gap `zone` of this kit finds the opening.</summary>
+        /// <summary>How many degrees round from straight ahead of his trunk a surface faces.</summary>
+        internal static double RoundOf(Tables t, Fighter fighter, double[] normal)
+        {
+            GapTrunkFrame frame = TrunkFrame(t, fighter);
+            return RoundFrom(normal, frame.Up, frame.Forward, frame.Left);
+        }
+
+        /// <summary>How squarely a surface of the limb at <paramref name="key"/> faces the side `faces` names (a gap's: trunk, inside, crease); -1 where there is no such side.</summary>
+        internal static double TowardOpening(Tables t, Fighter fighter, string key, string faces, double[] normal)
+        {
+            SegmentSpec segment = t.Body.Segments[key];
+            double[] a = GapPoint(t, fighter, segment.From);
+            double[] toward = Opening(t, fighter, key, faces, a, V3.Normalize(V3.Sub(GapPoint(t, fighter, segment.To), a)), TrunkFrame(t, fighter));
+            return toward == null ? -1 : V3.Dot(normal, toward);
+        }
+
+        /// <summary>Whether no plate of this kit covers gap `zone` (`gaps.wide`): what comes there meets what is under it, not found but met.</summary>
+        public static bool IsWide(Tables t, GearTraits gear, string zone) => !string.IsNullOrEmpty(zone) && Contains(GapsOf(t, gear).Wide, zone);
+
+        /// <summary>gaps.js:123 gapChance(gear, zone, mode): how often a blow landing in gap `zone` of this kit finds the opening (always, where it is wide).</summary>
         public static double GapChance(Tables t, GearTraits gear, string zone, string mode)
         {
             if (string.IsNullOrEmpty(zone)) return 0;
             GapsView gaps = GapsOf(t, gear);
+            if (Contains(gaps.Wide, zone)) return 1;
             if (zone == "lacing") return mode == "thrust" ? N(gaps.Thrust) * N(gaps.Lacing) : 0;
             BladesGapZone spec = t.Weapons.Blades.Gaps.Zones[zone];
             // (An open face: bare as much of it as the helmet leaves bare, not found.)

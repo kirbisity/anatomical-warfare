@@ -72,8 +72,8 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["greenleaf"] = new Surface("Grass004", new Color(0.32f, 0.46f, 0.2f), 0.6f, 1f, 0.6f, true) { Shaded = true };
             // a card's works (12-22, PlaceWorks): fresh-cut points, wet clay
             Surfaces["cutwood"] = new Surface("weathered_planks", new Color(1.15f, 0.95f, 0.66f), 1.2f, 0.9f, 0.7f);
-            // (final, the canal town: a card's ditch and its bank, fresh-dug yellow-brown clay, damp; in the kit's "earth" (0.3 over a dark scan) Qi Jiguang's trench was a black slab on the square)
-            Surfaces["dugclay"] = new Surface("Ground054", new Color(0.66f, 0.52f, 0.36f), 2.2f, 0.8f, 1.2f) { Shaded = true };
+            // (Qi Jiguang's breastwork: rammed earth, a grey-brown clay; the kit's "earth" (0.3 over a dark scan) is a black slab among grey flags)
+            Surfaces["rammedearth"] = new Surface("Ground054", new Color(0.68f, 0.63f, 0.58f), 0.7f, 1f, 1.5f) { Shaded = true };
             Surfaces["edgestrip"] = new Surface("Ground054", new Color(1.5f, 1.05f, 0.2f), 1f, 0.8f, 0.8f);
             Surfaces["mire"] = new Surface("Ground054", new Color(0.3f, 0.25f, 0.19f), 2.2f, 0.45f, 1.2f) { Shaded = true };
             CoastSurfaces();

@@ -48,6 +48,8 @@ namespace Hacs.Viewer
         public double HeadRadius;
         public string[] Replaces;
         public KitCover[] Covers;
+        /// <summary>How far it is let out for a stout man, over its own body.</summary>
+        public double Most => Name == "KnightBascinet" ? 1.10 : KitWearer.GirthMost;   // (its elbows go into its jupon beyond that)
 
         /// <summary>Whether a man posed for the crowd's level can be drawn on the far one's mesh too (its shadow's, <see cref="BodyRenderer.KitShadowsFar"/>): it rides the rig's bones alone, the first of any level's, and has the same parts.</summary>
         public bool FarOnCrowd => _farOnCrowd ??= Levels[KitLevels.Far] != Levels[KitLevels.Crowd] && Levels[KitLevels.Far].Bones.Bones.Length == 0 && string.Join("|", Levels[KitLevels.Far].File.Parts) == string.Join("|", Levels[KitLevels.Crowd].File.Parts);
@@ -89,9 +91,9 @@ namespace Hacs.Viewer
             { "knight/0@plate", "KnightGothic" },
             { "knight/*@plate", "KnightGothic" },
             { "knight/*@duel-sengoku", "KnightGothic" },
-            // (the harness of about 1400, wherever it is worn: bare, and under the jupon)
+            // (the harness of about 1400, wherever it is worn: bare, and under the jupon, whose sleeves cover the shoulder plates whole and whose skirt the mail's)
             { "knight/8", "KnightBascinet-surcoat-belt-dagger" },
-            { "knight/9", "KnightBascinet" },
+            { "knight/9", "KnightBascinet-lShoulder-rShoulder-mail.skirt" },
             // (the pointed kabuto and black dou of about 1590 to 1600: the One-Eyed Dragon on his cards, and his outfit in the battles of those years)
             { "samuraiTosei/*@tosei", "SamuraiTosei" },
             { "samuraiTosei/*@duel-sengoku", "SamuraiTosei" },
@@ -157,12 +159,21 @@ namespace Hacs.Viewer
         /// </summary>
         private static readonly Dictionary<string, KitTuck[]> Tucked = new Dictionary<string, KitTuck[]>
         {
-            { "KnightGothic", Both(Rig.LThigh, Rig.RThigh, -0.14, 0.34, 0.020).Concat(Both(Rig.LThigh, Rig.RThigh, 0.26, 1.1, 0.008)).Concat(Both(Rig.LShin, Rig.RShin, -0.1, 0.36, 0.010)).ToArray() },
+            { "KnightGothic", Both(Rig.LThigh, Rig.RThigh, -0.14, 0.34, 0.020).Concat(Both(Rig.LThigh, Rig.RThigh, 0.26, 1.1, 0.008)).Concat(Both(Rig.LShin, Rig.RShin, -0.1, 0.36, 0.010))
+                // (his legs and hips whole, where he is wider than the harness is ever let out)
+                .Concat(Both(Rig.LThigh, Rig.RThigh, -0.4, 1.3, 0, true)).Concat(Both(Rig.LShin, Rig.RShin, -0.3, 1.3, 0, true)).Append(new KitTuck { Bone = Rig.Pelvis, From = -2, To = 1.3, Whole = true }).ToArray() },
+            // (his own trousers over the seat, in that harness's most, and clear of the jupon's skirt at the hips)
+            { "KnightBascinet", Both(Rig.LThigh, Rig.RThigh, -0.4, 1.3, 0, true).Concat(Both(Rig.LThigh, Rig.RThigh, -0.4, 0.5, 0.045)).Append(new KitTuck { Bone = Rig.Pelvis, From = -2, To = 1.3, By = 0.045, Whole = true }).ToArray() },
         };
-        private static KitTuck[] Both(int left, int right, double from, double to, double by) => new[] { new KitTuck { Bone = left, From = from, To = to, By = by }, new KitTuck { Bone = right, From = from, To = to, By = by } };
+        private static KitTuck[] Both(int left, int right, double from, double to, double by, bool whole = false) =>
+            new[] { new KitTuck { Bone = left, From = from, To = to, By = by, Whole = whole }, new KitTuck { Bone = right, From = from, To = to, By = by, Whole = whole } };
 
         /// <summary>How much brighter (linear) than his dye a kit's first tint is worn: the samurai's lacing, narrow cords over dark lacquer, was lost in shade.</summary>
         public static float LiftOf(string kit) => kit == "SamuraiTosei" ? 2.2f : 1f;
+
+        /// <summary>The parts a side's badge is worn on, laid in the surface itself (HacsBadge.hlsl).</summary>
+        private static readonly string[] BadgeParts = { "surcoat", "breast", "back", "coat", "cuirass" };
+        public static bool Bears(string part) => Array.IndexOf(BadgeParts, part) >= 0;
 
         private static readonly string[] CoatRoles = { "cloth", "cloth2", "strap", "armor" };
         private static readonly string[] BareRoles = { "top", "top", "leather", "armor" };
@@ -263,13 +274,35 @@ namespace Hacs.Viewer
             return dress;
         }
 
+        /// <summary>
+        /// What shows of the wearer's own clothes under a kit dyed to go with it, as drawn only: the bascinet knight's kit brings his hose as far as mid-thigh in a dark shade of its first
+        /// tint, and his own trousers over the seat are the same.
+        /// </summary>
+        public static void Dye(RolePalette palette, ArmourDress dress, DressInputs record, int cornerHex, int skinHex)
+        {
+            if (dress.Kit.Name != "KnightBascinet" || dress.Worn == null) return;
+            R128Color tint = PaintRoles.RoleColors(HandsFeetDress.DressFor(record, dress.Worn), cornerHex, new R128Color(skinHex)).Get(RolesOf(dress.Kit.Name, record)[0]);
+            if (tint == null) return;
+            // (KitZone's cloth_dark, a share of the linear colour)
+            double dark = Math.Pow(KitZone.Named("cloth_dark").R, 1 / 2.2);
+            foreach (string role in new[] { "kit", "trim2" })
+            {
+                int at = palette.Names.IndexOf(role);
+                if (at < 0) continue;
+                R128Color c = palette.Colors[at] = tint.Clone();
+                c.R *= dark;
+                c.G *= dark;
+                c.B *= dark;
+            }
+        }
+
         /// <summary>The finished body less what the kit's covers hide (plain arrays: a worker's).</summary>
-        public static FitFinal Cut(FitFinal f, KitSet kit, BoneFrame[] frames)
+        public static FitFinal Cut(FitFinal f, KitSet kit, BoneFrame[] frames, double[] girth)
         {
             if (kit.Covers == null || kit.Covers.Length == 0) return f;
             int[] indices = KitCovers.Kept(f.Indices, KitCovers.Inside(f.Positions, f.Regions, f.SkinIndex, f.SkinWeight, frames, kit.Covers), out int[] order);
             float[] positions = KitCovers.Pick(f.Positions, order, 3);
-            if (Tucked.TryGetValue(kit.Name, out KitTuck[] tucks)) KitCovers.TuckIn(positions, KitCovers.Pick(f.SkinIndex, order, 4), KitCovers.Pick(f.SkinWeight, order, 4), frames, tucks);
+            if (Tucked.TryGetValue(kit.Name, out KitTuck[] tucks)) KitCovers.TuckIn(positions, KitCovers.Pick(f.SkinIndex, order, 4), KitCovers.Pick(f.SkinWeight, order, 4), frames, tucks, girth, kit.Most);
             return new FitFinal
             {
                 Vertices = order.Length, Indices = indices, Positions = positions, Normals = KitCovers.Pick(f.Normals, order, 3), Uvs = KitCovers.Pick(f.Uvs, order, 2),
@@ -285,6 +318,8 @@ namespace Hacs.Viewer
     {
         /// <summary>How many of a file's first parts can be hidden for a man alone.</summary>
         public const int MaskedParts = 24;
+        /// <summary>Added to the colour a vertex takes where the side's badge is worn (KIT_BADGE_SLOTS, HacsKitVert.hlsl).</summary>
+        private const int BadgeSlots = 8;
 
         /// <summary>The mesh: colour a zone's (its alpha, on the coarse levels, ten times how far (m) a point is from its piece's edge: <see cref="KitEdges"/>), uv0 (metres, metalness, roughness), uv1 (the wearer's colour it takes or -1, its part, sway, its finish), uv2 its bones, uv3 their weights.</summary>
         public static Mesh Of(KitFile kit)
@@ -327,7 +362,7 @@ namespace Hacs.Viewer
                 flat[v] = new Vector2(uv[v * 2], uv[v * 2 + 1]);
                 float closer = zone.Closer > 0 ? zone.Closer : 1f;
                 uv0.Add(new Vector4(flat[v].x * closer, flat[v].y * closer, zone.Metallic, zone.Roughness));
-                uv1.Add(new Vector4(zone.Tint, partOf[v], sway[v], zone.Finish));
+                uv1.Add(new Vector4(zone.Tint + (KitShelf.Bears(kit.Parts[partOf[v]]) ? BadgeSlots : 0), partOf[v], sway[v], zone.Finish));
                 bones.Add(new Vector4(boneOf[v * 4], boneOf[v * 4 + 1], boneOf[v * 4 + 2], boneOf[v * 4 + 3]));
                 weights.Add(new Vector4(weight[v * 4], weight[v * 4 + 1], weight[v * 4 + 2], weight[v * 4 + 3]));
             }

@@ -6,7 +6,7 @@ using Hacs.Viewer.Land;
 namespace Hacs.Viewer.Showcase.Places
 {
     /// <summary>
-    /// A battle card's works drawn where the sim has them (pure; 12-22): a drawer for each kind (stakes, a palisade, a stone wall, a breach, a stream, mud), each reading the card's
+    /// A battle card's works drawn where the sim has them (pure; 12-22): a drawer for each kind (stakes, a palisade, a stone wall, low rammed earth, a breach, a stream, mud), each reading the card's
     /// own row (LevelWorks) as the sim compiles it (EnvLie.Compiled), so any card with such a work has it drawn, on whatever place it is fought. A wood's edge and a hedge are trees for
     /// the landscape to stand (<see cref="Woods"/>); a ditch is PlaceTrench's. Unity's frame about the floor's middle (the sim's z turned over).
     /// </summary>
@@ -44,6 +44,7 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (GridWorksStake s in works.Stakes) LayStake(laid.Low, s, ground);
             foreach (Wall w in works.Walls)
                 if (w.Kind == "palisade") LayPalisade(laid.Low, w, ground);
+                else if (w.Kind == "earth") LayEarth(laid.Low, w, ground);
                 else if (w.Kind == "stone" && spec.PlaceDraws != true) LayStoneWall(laid.Tall, w, ground, stone);
             if (spec.Breach != null) LayBreach(laid.Tall, spec.Breach, ground, stone);
             foreach (GridWorksSoft s in works.Soft)
@@ -103,6 +104,158 @@ namespace Hacs.Viewer.Showcase.Places
             if (w.Cover == null) return;
             var face = new TownFrame(P3.Lerp(On(0), On(w.Length), 0.5), yaw);
             m.Box("mud", face, -w.Length / 2, w.Length / 2, -0.2, w.Height, -w.Cover.Thick / 2, w.Cover.Thick / 2, 0.6);
+        }
+
+        // ---- rammed earth
+
+        /// <summary>A layer of earth rammed at once (m), and how many of them a pair of form boards stands high.</summary>
+        private const double Course = 0.1;
+        private const int Lift = 3;
+
+        /// <summary>
+        /// A low length of rammed earth (kind "earth": Qi Jiguang's breastwork), inside what the sim stops men and shot on: straight faces on a slight batter, square ends with their corners
+        /// broken, a flat top at each length's own height, the far end slumped; thin uneven layers with gravel and straw in them, the joints of the form boards, a crack or two, damp at the foot
+        /// and dusty above, a little spoil round it; behind it the carrying baskets and poles it was made with.
+        /// </summary>
+        private static void LayEarth(TownMesh m, Wall w, Func<double, double, double> ground)
+        {
+            int seed = (int)Math.Floor(w.A[0] * 31 + w.A[1] * 17);
+            double half = w.Length / 2, thick = EnvLie.HalfThick(w), x = (w.A[0] + w.B[0]) / 2, z = -(w.A[1] + w.B[1]) / 2;
+            var f = new TownFrame(new P3(x, ground(x, z), z), Math.Atan2(w.U[1], w.U[0]) * 180 / Math.PI);
+            double Smooth(double t) { t = Math.Max(0, Math.Min(1, t)); return t * t * (3 - 2 * t); }
+            double Noise(double u, double v, int of)
+            {
+                int i = (int)Math.Floor(u), j = (int)Math.Floor(v);
+                double a = Smooth(u - i), b = Smooth(v - j);
+                double Row(int row) => TownMesh.Hash(i, row, seed + of) * (1 - a) + TownMesh.Hash(i + 1, row, seed + of) * a;
+                return Row(j) * (1 - b) + Row(j + 1) * b;
+            }
+            double high = w.Height - 0.02 - 0.12 * TownMesh.Hash(3, seed, 70), end = half + 0.75 * thick;
+            double Top(double at) => high - 0.34 * Math.Pow(Smooth((-at - end + 0.6) / 0.6), 1.5) - 0.03 * Noise(at * 3, 0, 1) - 0.05 * Smooth((Noise(at * 6, 5, 2) - 0.68) * 6);
+
+            // (what stands upright on both faces: the cracks, from the top down to a height, and the joints of the boards, in one lift each)
+            var lines = new List<(double At, int Side, double From, double To, bool Crack)>();
+            for (int k = 0; k < 2; k++) lines.Add((half * (k == 0 ? -0.45 : 0.6) + 0.3 * (TownMesh.Hash(k, seed, 71) - 0.5), k == 0 ? 1 : -1, high * (0.25 + 0.35 * TownMesh.Hash(k, seed, 72)), 9, true));
+            foreach (int s in new[] { -1, 1 })
+                for (int lift = 0; lift * Lift * Course < high; lift++) lines.Add((half * (0.9 * TownMesh.Hash(lift, seed + s, 73) - 0.45), s, lift * Lift * Course, (lift + 1) * Lift * Course, false));
+
+            // round its foot once: where each column is (its place along the line, its share of the thickness along and out), the way it faces, and the line it is of
+            var round = new List<(double At, double Along, double Out, P3 Way, int Line)>();
+            foreach (int s in new[] { 1, -1 })
+            {
+                var along = new List<(double At, int Line)>();
+                int sides = (int)Math.Ceiling(w.Length / 0.2);
+                for (int k = 0; k <= sides; k++) along.Add((half * (1 - 2.0 * k / sides), -1));
+                for (int l = 0; l < lines.Count; l++) if (lines[l].Side == s) foreach (int by in new[] { -1, 0, 1 }) along.Add((lines[l].At + 0.014 * by, by == 0 ? l : -1));
+                along.Sort((p, q) => q.At.CompareTo(p.At));
+                if (s < 0) along.Reverse();
+                foreach ((double at, int line) in along) round.Add((at, 0, s, new P3(0, 0, s), line));
+                // (the end the side runs to: its corner broken, then its flat)
+                double e = -s;
+                round.Add((e * half, e * 0.5, s, new P3(0, 0, s), -1));
+                round.Add((e * half, e * 0.70, s * 0.70, new P3(e, 0, s).Unit, -1));
+                foreach (double across in new[] { 0.35, 0.0, -0.35 }) round.Add((e * half, e * 0.75, s * across, new P3(e, 0, 0), -1));
+                round.Add((e * half, e * 0.70, -s * 0.70, new P3(e, 0, -s).Unit, -1));
+                round.Add((e * half, e * 0.5, -s, new P3(0, 0, -s), -1));
+            }
+            int n = round.Count, before = -1;
+            TownMesh.Part part = m.Of("rammedearth");
+            void Ring(Func<int, (P3 At, P3 Normal, double Shade)> corner, double v, bool join)
+            {
+                int first = part.Positions.Count;
+                double run = 0;
+                for (int k = 0; k <= n; k++)
+                {
+                    (P3 p, P3 normal, double shade) = corner(k % n);
+                    if (k > 0) { P3 step = p - part.Positions[part.Positions.Count - 1]; run += Math.Sqrt(step.X * step.X + step.Z * step.Z); }
+                    part.Add(p, normal.Unit, run, v, Math.Max(0, Math.Min(1, shade)));
+                }
+                if (join)
+                    for (int k = 0; k < n; k++)
+                    {
+                        P3 facing = part.Normals[before + k] + part.Normals[first + k];
+                        part.Face(before + k, before + k + 1, first + k + 1, facing);
+                        part.Face(before + k, first + k + 1, first + k, facing);
+                    }
+                before = first;
+            }
+            double Reach(int k, double y, double inset) => Math.Max(0, thick - 0.055 * Math.Max(0, y) / high - inset);
+            void Face(double y, double seam, double tone, bool join = true) => Ring(k =>
+            {
+                (double at, double along, double out_, P3 way, int line) = round[k];
+                double place = at + along * thick, u = k * 0.11, top = Top(place), up = Math.Min(y, top);
+                // (each layer's seam comes and goes along it)
+                double here = seam * Smooth((Noise(u * 2.2, y * 31, 3) - 0.3) * 2.5);
+                bool on = line >= 0 && up >= lines[line].From && up <= lines[line].To, crack = on && lines[line].Crack;
+                double inset = 0.008 * here + 0.012 * Noise(u * 4, y * 14, 4) + 0.03 * Smooth(1 - (top - up) / 0.07) * Smooth((Noise(place * 5, 2, 5) - 0.45) * 4) + (crack ? 0.03 : on ? 0.004 : 0);
+                double r = Reach(k, up, inset), damp = 0.5 + 0.5 * Smooth((up + 0.22 * Noise(u * 1.5, 1, 6) - 0.08) / 0.42);
+                double shade = 0.86 * damp * tone * (1 - 0.42 * here) * (0.72 + 0.28 * Noise(u * 3, y * 9, 7)) * (crack ? 0.35 : on ? 0.72 : 1) + 0.12 * Smooth(1 - (top - up) / 0.12);
+                P3 p = f.P(at + along * r, up, out_ * r);
+                return (y <= 0 ? new P3(p.X, ground(p.X, p.Z) + y, p.Z) : p, f.Way(way.X, 0.06, way.Z), shade);
+            }, y, join);
+            Face(-0.06, 0, 0.9, false);
+            for (double low = 0; low < high;)
+            {
+                int c = (int)Math.Round(low / Course);
+                double tall = Course * (0.82 + 0.38 * TownMesh.Hash(c, seed, 74)), tone = 0.74 + 0.26 * TownMesh.Hash(c, seed, 75);
+                if (high - low - tall < 0.05) tall = high - low;
+                if (low > 0) Face(low, c % Lift == 0 ? 1.6 : 1, tone);
+                Face(low + tall * 0.22, 0, tone);
+                Face(low + tall * 0.85, 0, tone);
+                low += tall;
+            }
+            Face(high, 0, 1);
+            // the top: its own edge, a middle, and the line down it
+            void Flat(double share, bool join) => Ring(k =>
+            {
+                (double at, double along, double out_, P3 _, int line) = round[k];
+                double r = Reach(k, high, 0.012) * share, place = at + along * r;
+                double y = Top(at + along * thick * (share < 1 ? share : 1)) - (line >= 0 && lines[line].Crack && share > 0 ? 0.015 : 0) + (share < 1 ? 0.012 * Noise(place * 7, share * 5, 8) : 0);
+                return (f.P(place, y, out_ * r), f.Way(-0.25 * Smooth((-place - end + 0.6) / 0.6), 1, 0), 0.9 + 0.1 * Noise(place * 6, out_ * 3, 9));
+            }, share * thick, join);
+            Flat(1, false);
+            Flat(0.55, true);
+            Flat(0, true);
+            // gravel in its faces, and ends of straw
+            for (int k = 0; k < (int)(w.Length * 32); k++)
+            {
+                double s = k % 2 == 0 ? 1 : -1, at = half * (2 * TownMesh.Hash(k, seed, 81) - 1), y = 0.05 + (Top(at) - 0.09) * TownMesh.Hash(k, seed, 82);
+                P3 on = f.P(at, y, s * (Reach(0, y, 0) + 0.0005)), way = f.Way(0, 0.06, s).Unit, side = f.Way(1, 0, 0);
+                if (k % 3 > 0) m.Disc("rammedearth", on, way, 0.006 + 0.014 * Math.Pow(TownMesh.Hash(k, seed, 83), 2), 6, 0.25 + 0.75 * TownMesh.Hash(k, seed, 84));
+                else
+                {
+                    double lean = 2.4 * (TownMesh.Hash(k, seed, 85) - 0.5), size = 0.025 + 0.035 * TownMesh.Hash(k, seed, 86);
+                    P3 run = side * Math.Cos(lean) + P3.Up * Math.Sin(lean), across = P3.Cross(run, way).Unit;
+                    m.Tri("hessian", on - run * size, on + run * size, on + run * size * 0.4 + across * 0.006, way, 1);
+                }
+            }
+            // the spoil along its foot: flat crumbs a man treads down
+            for (int k = 0; k < 16; k++)
+            {
+                double s = TownMesh.Hash(k, seed, 73) < 0.5 ? -1 : 1, at = (half + thick) * (2 * TownMesh.Hash(k, seed, 74) - 1), size = 0.05 + 0.11 * TownMesh.Hash(k, seed, 75);
+                double side = Math.Abs(at) > half ? Math.Sqrt(Math.Max(0, thick * thick - (Math.Abs(at) - half) * (Math.Abs(at) - half))) : thick;
+                P3 p = f.P(at, 0, s * (side + 0.12 * TownMesh.Hash(k, seed, 76)));
+                m.Lump("rammedearth", new P3(p.X, ground(p.X, p.Z), p.Z), new P3(size, size * 0.4, size * 0.8), 360 * TownMesh.Hash(k, seed, 77), 0.15, 2, seed + k, 0.7, 7, 3);
+            }
+            // behind it (the squads' side, the greater x): a carrying basket or two of earth at its end, the poles they were slung on, and a rammer
+            double back = f.Way(0, 0, 1).X > 0 ? 1 : -1;
+            int baskets = 1 + (TownMesh.Hash(1, seed, 78) < 0.6 ? 1 : 0);
+            for (int k = 0; k < baskets; k++)
+            {
+                P3 p = f.P(-half + 0.1 + 0.42 * k, 0, back * (thick + 0.17));
+                p = new P3(p.X, ground(p.X, p.Z), p.Z);
+                m.Pole("basket", p, p + P3.Up * 0.2, 0.12, 0.165, 10, false, 0.85);
+                m.Pole("rammedearth", p + P3.Up * 0.16, p + P3.Up * 0.215, 0.155, 0.07, 10, true, 0.8);
+            }
+            for (int k = 0; k < 2; k++)
+            {
+                P3 a = f.P(-half * 0.2, 0, back * (thick + 0.07 + 0.06 * k)), b = f.P(half + 0.25 + 0.1 * k, 0, back * (thick + 0.05 + 0.09 * k));
+                m.Pole("bamboo", new P3(a.X, ground(a.X, a.Z) + 0.024, a.Z), new P3(b.X, ground(b.X, b.Z) + 0.024, b.Z), 0.022, 0.018, 6, true, 0.9);
+            }
+            P3 foot = f.P(half * 0.55, 0, back * (thick + 0.2)), head = f.P(half * 0.62, 1.22, back * (thick - 0.02));
+            foot = new P3(foot.X, ground(foot.X, foot.Z), foot.Z);
+            m.Pole("cutwood", foot, foot + (head - foot) * 0.2, 0.05, 0.05, 8, true, 0.7);
+            m.Pole("bamboo", foot + (head - foot) * 0.2, head, 0.02, 0.018, 6, true, 0.9);
         }
 
         // ---- stone

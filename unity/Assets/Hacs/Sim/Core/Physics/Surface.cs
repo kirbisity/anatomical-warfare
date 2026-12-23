@@ -171,7 +171,7 @@ namespace Hacs.Sim.Physics
             SoftSpot soft = arena?.Works != null ? FieldWorks.SoftAt(FieldWorks.WorksOf(world.Memo, arena), x, z) : default;
             // (Water standing over mud is heard as it is stepped in, a splash with the squelch: step.js.)
             if (soft.Area != null) return new SurfaceSpot(soft.Area.Surface, FieldWorks.StandingWater(soft));
-            // A ditch dug across a paved place (Qi Jiguang's trench in the water town's square) is earth, and so is its bank.
+            // A ditch dug across a paved place is earth, and so is its bank.
             if (arena?.Works != null && FieldWorks.ReliefAt(FieldWorks.WorksOf(world.Memo, arena), x, z) != 0) return new SurfaceSpot("earth", 0);
             string surface = (world.Place != null ? world.Tables.Surface.PlaceSurface[world.Place] : null) ?? (arena?.Ring == true ? "wood" : arena?.Drop != null ? "stone" : "earth");
             return new SurfaceSpot(surface, 0);

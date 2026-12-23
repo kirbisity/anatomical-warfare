@@ -23,7 +23,7 @@
           "key": "hundredYears",
           "label": "Hundred Years' War",
           "years": "1337–1453",
-          "units": ["joan", "plate", "footSpear"],
+          "units": ["joan", "bascinetKnight", "plate", "footSpear"],
           "armies": ["france1415"],
           "general": "plate@france",
           "retainer": {
@@ -675,6 +675,7 @@
       "commons.rebel": "levy",
       "england.archer": "line",
       "england.manAtArms": "elite",
+      "france1415.bascinet": "elite",
       "france1415.knight": "elite",
       "france1415.horse": "elite",
       "france1415.retinue": "line",

@@ -34,6 +34,10 @@
         "proof": 1,
         "vph": 150
       },
+      "lowSteel": {
+        "proof": 1.2,
+        "vph": 180
+      },
       "steel": {
         "proof": 1.35,
         "vph": 230
@@ -1979,6 +1983,90 @@
             },
             "fit": "tight",
             "chosen": true
+          },
+          {
+            "label": "Bascinet and mail",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#26324f"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#2a2622"
+            },
+            "armor": {
+              "kind": "knightBascinet",
+              "color": "#aeb4bc",
+              "mail": "#6f737a",
+              "leather": "#4a2e1a",
+              "gold": "#c9a23a"
+            },
+            "head": {
+              "kind": "bascinet",
+              "color": "#aeb4bc",
+              "pointed": true,
+              "design": "hounskull"
+            },
+            "feet": {
+              "kind": "sabaton",
+              "color": "#aeb4bc"
+            }
+          },
+          {
+            "label": "Bascinet and jupon",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#26324f"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#2a2622"
+            },
+            "armor": {
+              "kind": "knightJupon",
+              "color": "#aeb4bc",
+              "mail": "#6f737a",
+              "cloth": "#2450a8",
+              "cloth2": "#b08a34",
+              "leather": "#8c1f22",
+              "gold": "#c9a23a"
+            },
+            "head": {
+              "kind": "bascinet",
+              "color": "#aeb4bc",
+              "pointed": true,
+              "design": "hounskull"
+            },
+            "feet": {
+              "kind": "sabaton",
+              "color": "#aeb4bc"
+            }
+          },
+          {
+            "label": "White harness of 1415",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#3a2a22"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#2a2622"
+            },
+            "armor": {
+              "kind": "plate",
+              "color": "#b4bac2",
+              "fluted": false
+            },
+            "head": {
+              "kind": "bascinet",
+              "color": "#b4bac2",
+              "pointed": false,
+              "design": "hounskull"
+            },
+            "feet": {
+              "kind": "sabaton",
+              "color": "#b4bac2"
+            }
           }
         ]
       },

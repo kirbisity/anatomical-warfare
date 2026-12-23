@@ -130,9 +130,11 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 Works = new Works
                 {
-                    Ditches = new List<Ditch>
+                    Walls = new List<WorksWall>
                     {
-                        new Ditch { Points = new List<double[]> { new double[] { 9.7, -15.5, 0.9, 1 }, new double[] { 9.2, -10.2, 1.1, 1.15 }, new double[] { 9.749999999999998, -4.6, 0.95, 0.9 }, new double[] { 9.099999999999998, 0.6, 1.05, 1.05 }, new double[] { 9.499999999999998, 6.1, 0.85, 1.1 }, new double[] { 9.799999999999999, 11.8, 1, 0.92 } }, Profile = new List<double[]> { new double[] { -1.25, 0 }, new double[] { -0.75, -0.65 }, new double[] { -0.25, -0.7 }, new double[] { 0.2, 0.3 }, new double[] { 0.85, 0.35 }, new double[] { 1.5, 0 } }, Apron = 0.3 },
+                        new WorksWall { Points = new List<double[]> { new double[] { 11, -6.3 }, new double[] { 11.06, -4.7 } }, Height = 1.1, Kind = "earth", Cover = new WallCover { Material = "earth", Thick = 0.7 } },
+                        new WorksWall { Points = new List<double[]> { new double[] { 10.92, -0.6 }, new double[] { 10.88, 0.8 } }, Height = 1.05, Kind = "earth", Cover = new WallCover { Material = "earth", Thick = 0.7 } },
+                        new WorksWall { Points = new List<double[]> { new double[] { 11.05, 4.6 }, new double[] { 10.97, 6.2 } }, Height = 1.12, Kind = "earth", Cover = new WallCover { Material = "earth", Thick = 0.7 } },
                     },
                 },
             },

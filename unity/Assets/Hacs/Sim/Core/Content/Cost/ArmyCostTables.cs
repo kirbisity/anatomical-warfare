@@ -34,7 +34,7 @@ namespace Hacs.Content
         private ArmyCostTables()
         {
             ArmyCost = new ArmyCostTable(90.0, 75.0, 0.35, 25000.0, 0.5, 3.0, 0.003);
-            MetalGrade = Numbers(("poorIron", 0.6), ("iron", 1.0), ("bronze", 1.0), ("steel", 1.8), ("hardenedSteel", 3.2));
+            MetalGrade = Numbers(("poorIron", 0.6), ("iron", 1.0), ("lowSteel", 1.4), ("bronze", 1.0), ("steel", 1.8), ("hardenedSteel", 3.2));
             ClothCut = 0.5;
             BreedWorth = Numbers(("destrier", 4.0), ("warhorse", 1.0), ("arabian", 1.5), ("turkoman", 1.5), ("steppe", 0.3), ("mingBorder", 0.8), ("manchu", 0.5), ("japanese", 0.6));
             EraPrices = Records(

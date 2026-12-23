@@ -166,6 +166,16 @@ namespace Hacs.Viewer
 
         /// <summary>Whether this renderer draws fighter <paramref name="i"/>'s hands (and feet): G1's ball and foot are left out then.</summary>
         public bool DrawsHands(int i) => i < _men.Length && _men[i] != null && _men[i].Hands;
+        /// <summary>The colour of a crowd man's fist, which is a ball: his gauntlet's steel or his glove, else his skin.</summary>
+        public Color32 FistOf(int i, Color32 skin)
+        {
+            HandsFeetDress d = i < _men.Length ? _men[i]?.Dress : null;
+            if (d == null) return skin;
+            // (steel in the shade of a hand, not the plate's bright paint)
+            if (d.Cover == "steel" || d.Cover == "hourglass" || d.Cover == "gothic" || d.Cover == "mitten" || d.Cover == "mailMitten") return Colour(d.SteelHex, 0.6f);
+            return d.Cover == "kid" && d.GloveHex >= 0 ? Colour(d.GloveHex, 1f) : skin;
+        }
+        private static Color32 Colour(int hex, float share) => new Color32((byte)((hex >> 16 & 255) * share), (byte)((hex >> 8 & 255) * share), (byte)((hex & 255) * share), 255);
         public bool DrawsFeet(int i) => (_bodies != null && _bodies.KitFeet(i)) || i < _men.Length && _men[i] != null && _men[i].Feet && !(_men[i].Crowd && _bodies != null && _bodies.Far(i));
         /// <summary>(w4l) Whether crowd men near the camera wear their footwear (`-hacsCrowdFeet 0`: G1's foot, for measuring its cost).</summary>
         public static bool CrowdFeetOn = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsCrowdFeet") is int at && at >= 0 && at + 1 < global::Hacs.Prefs.EditorArgs.Get().Length

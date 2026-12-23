@@ -73,7 +73,7 @@ namespace Hacs.Viewer
         /// <summary>Where a wearer's elbow is drawn: <paramref name="elbow"/> itself, but on a heavy man whose arm would lie in his kit.</summary>
         public D3 Elbow(in D3 shoulder, in D3 elbow, in D3 hand, in BoneFrame hips, KitWearer wearer)
         {
-            double heavy = Math.Max(0, Math.Min(1, (wearer.Girth[Rig.Pelvis] - HeavyFrom) / (HeavyFull - HeavyFrom)));
+            double heavy = Math.Max(0, Math.Min(1, (wearer.Stout - HeavyFrom) / (HeavyFull - HeavyFrom)));
             if (heavy <= 0) return elbow;
             double lack = 0;
             for (int i = 0; i < Places.Length; i++) lack = Math.Max(lack, (_clear[i] - Clear(Along(shoulder, elbow, hand, Places[i]), hips, wearer.Girth[Rig.Pelvis], wearer.Wide)) / Shares[i]);

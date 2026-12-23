@@ -30,11 +30,12 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Works w = LevelWorks.For(card).Works;
                 PlaceWorks.Laid laid = Lay(card);
                 if (w.Stakes != null) Assert.That(Points(laid.Low, "stakewood"), Is.Not.Empty, card);
-                if (w.Ditches != null) { (double near, double far) = PlaceTrench.Range(card, Floors[card].Z); Assert.That(PlaceTrench.Of(card, near, far), Has.Count.EqualTo(w.Ditches.Count), card); }
+                if (w.Ditches != null) { (double near, double far) = PlaceTrench.Range(Floors[card].Z); Assert.That(PlaceTrench.Of(card, near, far), Has.Count.EqualTo(w.Ditches.Count), card); }
                 if (w.Breach != null) Assert.That(laid.Tall.Vertices, Is.GreaterThan(0), card);
                 foreach (WorksWall wall in w.Walls ?? new List<WorksWall>())
                     if (wall.Kind == "wood") Assert.That(PlaceWorks.Woods(card), Is.Not.Empty, card);
                     else if (wall.Kind == "palisade") Assert.That(Points(laid.Low, "log"), Is.Not.Empty, card);
+                    else if (wall.Kind == "earth") Assert.That(Points(laid.Low, "rammedearth"), Is.Not.Empty, card);
                     else Assert.That(wall.Kind == "stone" && w.PlaceDraws == true && w.Breach != null, card + ": a wall of a kind nothing draws: " + wall.Kind);
                 foreach (GridWorksSoft s in EnvLie.Compiled(w).Soft)
                     Assert.That(Points(laid.Low, "mire").Any() || PlaceWorks.OwnGround(s, Floors[card].X, Floors[card].Z), card + ": its soft ground");
@@ -64,6 +65,31 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Assert.That(cut.Min(p => (p - tip).Length), Is.LessThan(0.01), "the point of stake " + s.Id);
                 Assert.That(wood.Where(p => (p - new P3(s.Foot[0], foot, -s.Foot[1])).Length < 1.2).Min(p => p.Y), Is.LessThan(foot - 0.2), "stake " + s.Id + " is driven in");
             }
+        }
+
+        [Test]
+        public void QiJiguangsEarthIsAsThickAndHighAsTheSimsOnTheGroundWithItsGapsOpen()
+        {
+            List<Wall> walls = EnvLie.Compiled(LevelWorks.For("qiJiguang").Works).Walls;
+            Assert.That(walls.Count, Is.EqualTo(3));
+            P3[] earth = Points(Lay("qiJiguang").Low, "rammedearth").ToArray(), all = Points(Lay("qiJiguang").Low).ToArray();
+            double Off(Wall w, P3 p)
+            {
+                double t = Math.Max(0, Math.Min(w.Length, (p.X - w.A[0]) * w.U[0] + (-p.Z - w.A[1]) * w.U[1]));
+                return Math.Sqrt(Math.Pow(p.X - w.A[0] - w.U[0] * t, 2) + Math.Pow(-p.Z - w.A[1] - w.U[1] * t, 2));
+            }
+            foreach (Wall w in walls)
+            {
+                double half = EnvLie.HalfThick(w);
+                P3[] own = earth.Where(p => Off(w, p) < 1).ToArray();
+                double High(P3 p) => p.Y - Ground(p.X, p.Z);
+                Assert.That(own.Max(High), Is.InRange(w.Height - 0.2, w.Height + 0.01), "its top");
+                Assert.That(own.Min(High), Is.LessThan(0), "it stands in the ground, not over it");
+                // (over the spoil at its foot nothing of the earth is outside what the sim stops men on)
+                Assert.That(own.Where(p => High(p) > 0.25).Max(p => Off(w, p)), Is.EqualTo(half).Within(0.03));
+            }
+            // (nothing stands or lies in the gaps for a squad to walk through)
+            foreach (P3 p in all) Assert.That(walls.Min(w => Off(w, p)), Is.LessThan(0.8), "something at " + p.X + ", " + p.Z);
         }
 
         [Test]

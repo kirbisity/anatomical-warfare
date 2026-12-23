@@ -275,15 +275,14 @@ namespace Hacs.Viewer.Showcase.Places
                 Landscape.Apply(Heights, Near);
                 PlaceRelief.SeamEdge(Heights);
             }
-            // (12-22: a card's own ditch (Qi Jiguang's trench, Cerignola's), a mesh finer than the Terrain, which is let down out of its way)
-            (double nearZ, double farZ) = PlaceTrench.Range(Key, halfZ);
+            // (12-22: a card's own ditch (Cerignola's), a mesh finer than the Terrain, which is let down out of its way)
+            (double nearZ, double farZ) = PlaceTrench.Range(halfZ);
             foreach (PlaceTrench trench in PlaceTrench.Of(PlaceLookApplier.Level, nearZ, farZ))
             {
                 trench.Ground = PlaceTrench.On((double[])Heights.Clone(), Near);
                 trench.Lower(Heights, Near);
                 var dug = new TownMesh();
-                // (the canal town's in wet clay and no darker than 0.62 of it: among grey flags its dark earth drew a black slab; Cerignola's in the meadow as it was)
-                if (Key == "canaltown") trench.Lay(dug, "dugclay", true); else trench.Lay(dug);
+                trench.Lay(dug);
                 _trenches ??= new PlaceKit();
                 _trenches.Lay("trench", dug, low: true);
             }

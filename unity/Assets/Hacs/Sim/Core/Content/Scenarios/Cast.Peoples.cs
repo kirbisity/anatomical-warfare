@@ -101,17 +101,35 @@ namespace Hacs.Content
             return BuiltLike(soldier, PeriodBuild("english", "archer"), random);
         }
 
-        /// <summary>cast.js:887 englishManAtArms(random, style).</summary>
-        public BodyInputs EnglishManAtArms(Rng random, string style = "longsword") => BuiltLike(NobleKnight(random, style), PeriodBuild("english", "manAtArms"), random);
+        /// <summary>
+        /// The two harnesses of Agincourt's men-at-arms, knight designs of their own sets (outfitsets.json): "older", the late 14th-century one (bascinet and mail aventail, a breastplate without
+        /// a back, mail between: designs 8 and 9, bare and under the jupon), and "newer", the white harness of about 1415 (design 10: the full plate, in steel not hardened through).
+        /// What it rests on, and what is our judgement:
+        /// - The older harness is of about 1380-1400 and was 15 to 35 years old at the battle; the bascinet with its aventail was the common head defence until then (Capwell), plate at the throat
+        ///   came about 1400-1410. Waurin and Le Fevre have the French in long coats of steel to the knee, leg harness, and white harness above. No source counts either: DeVries (2015), "could only be
+        ///   guessed at".
+        /// - The share worn is therefore OUR JUDGEMENT, to be changed freely (scenarios.json AGINCOURT.french.older and english.older): on foot 3 in 5 older (0.6; a fair range is 0.40-0.75), of the picked
+        ///   mounted wings 1 in 3; of the English, as mixed by the same reasoning, 3 in 5; the newer goes to the first of each company, who stand in front and lead (the great lords pressed into the vanguard).
+        /// - The steel (outfits.json ARMOUR_METALS): 48 pieces of the 14th century (Williams 2003): 29 % iron, 35 % low-carbon steel, 23 % medium-carbon not hardened through, 12 % hardened: "lowSteel" 1.2
+        ///   (range 1.0-1.8). North Italian marked armour of the 15th century (Williams, 72 pieces): 33 low-carbon and 35 medium-carbon, 28 not hardened, 29 partly, 19 well; unmarked, 12 of 44 hardened at
+        ///   all: between the two, "steel" 1.35 (range 1.2-1.6), not the 1.8 of the best harness of about 1480.
+        /// </summary>
+        private BodyInputs InHarness(BodyInputs man, string harness, bool jupon = false) =>
+            harness == null ? man : With(man, ("outfit", BodyOutfit.JsWith(man.Outfit, ("design", harness == "older" ? jupon ? 9.0 : 8.0 : 10.0))));
 
-        /// <summary>cast.js:896 frenchKnight(random, style, { mounted }).</summary>
-        public BodyInputs FrenchKnight(Rng random, string style = "longsword", bool mounted = false)
+        /// <summary>cast.js:887 englishManAtArms(random, style); in one of the harnesses of 1415 (<see cref="InHarness"/>) where one is named.</summary>
+        public BodyInputs EnglishManAtArms(Rng random, string style = "longsword", string harness = null, bool jupon = false) =>
+            InHarness(BuiltLike(NobleKnight(random, style), PeriodBuild("english", "manAtArms"), random), harness, jupon);
+
+        /// <summary>cast.js:896 frenchKnight(random, style, { mounted }); in one of the harnesses of 1415 (<see cref="InHarness"/>) where one is named.</summary>
+        public BodyInputs FrenchKnight(Rng random, string style = "longsword", bool mounted = false, string harness = null, bool jupon = false)
         {
             BodyInputs knight = NobleKnight(random, style);
             string name = PickOne(new[] { "Messire", "Messire", "Sire" }, random) + " "
                 + PickOne(new[] { "Jean", "Guillaume", "Charles", "Louis", "Pierre", "Jacques", "Robert", "Antoine", "Philippe", "Raoul" }, random) + " "
                 + PickOne(new[] { "de Croÿ", "d'Albret", "de Rambures", "de Bournonville", "de Montmorency", "de Bacqueville", "de Hangest", "d'Aumont", "de Lannoy", "de Saveuse" }, random);
             BodyInputs built = BuiltLike(With(knight, ("name", name)), PeriodBuild("french", "knight"), random);
+            built = InHarness(built, harness, jupon);
             return mounted ? With(built, ("mounted", true)) : built;
         }
 

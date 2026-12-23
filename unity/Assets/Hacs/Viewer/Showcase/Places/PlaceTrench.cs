@@ -6,7 +6,7 @@ using Hacs.Viewer.Land;
 namespace Hacs.Viewer.Showcase.Places
 {
     /// <summary>
-    /// A battle card's ditch and its bank, drawn on the ground the sim makes of them (pure; 12-22: Qi Jiguang's trench across the canal town's square). Men go down into it and climb
+    /// A battle card's ditch and its bank, drawn on the ground the sim makes of them (pure; 12-22: Cerignola's before the Spanish line). Men go down into it and climb
     /// its bank by the sim's own relief (EnvLie.Relief), and the near Terrain, a sample a metre, cannot hold a ditch a metre and a half across: so the ditch is a fine mesh of dug
     /// earth, its heights the sim's, and the Terrain under it is let down out of its way (<see cref="Lower"/>). Unity's frame about the floor's middle (the sim's z turned over).
     /// </summary>
@@ -24,12 +24,9 @@ namespace Hacs.Viewer.Showcase.Places
         public Func<double, double, double> Ground = (x, z) => 0;
 
         /// <summary>
-        /// Where a card's ditch is drawn on <paramref name="key"/> (Unity z), past the fought floor's half depth: on the canal town's square from the
-        /// quay's back to the north row's house fronts; on Cerignola's slope to the vines behind the near side and short of the masseria's yard beyond the far one.
+        /// Where a card's ditch is drawn (Unity z), past the fought floor's half depth: on Cerignola's slope to the vines behind the near side and short of the masseria's yard beyond the far one.
         /// </summary>
-        public static (double near, double far) Range(string key, double halfZ) => key == "canaltown"
-            ? (-(CanalTown.Bank - 0.55), CanalTown.Bank - 0.8)
-            : (-(halfZ + 9), halfZ + 18);
+        public static (double near, double far) Range(double halfZ) => (-(halfZ + 9), halfZ + 18);
 
         /// <summary>A grid of heights (m, [j * samples + i], Unity's frame) as a ground, straight between its samples.</summary>
         public static Func<double, double, double> On(double[] heights, PlaceRelief.Grid grid) => (x, z) =>
@@ -41,7 +38,7 @@ namespace Hacs.Viewer.Showcase.Places
             return heights[j * n + i] * (1 - a) * (1 - b) + heights[j * n + i + 1] * a * (1 - b) + heights[(j + 1) * n + i] * (1 - a) * b + heights[(j + 1) * n + i + 1] * a * b;
         };
 
-        /// <summary>The ditch's ends, the sim's z, as drawn (held inside the ground there is: a square between a quay and its houses).</summary>
+        /// <summary>The ditch's ends, the sim's z, as drawn (held inside the ground there is).</summary>
         public readonly double From, To;
 
         private PlaceTrench(Ditch ditch, double from, double to)
@@ -99,7 +96,7 @@ namespace Hacs.Viewer.Showcase.Places
         public double Height(double x, double z) => Ground(x, -z) + Dug(x, z);
 
         /// <summary>Lay the ditch into <paramref name="m"/>: dug earth, darker and wetter down in it.</summary>
-        public void Lay(TownMesh m, string surface = "earth", bool pale = false)
+        public void Lay(TownMesh m, string surface = "earth")
         {
             int along = (int)Math.Ceiling((To - From) / Along), across = (int)Math.Ceiling((_high - _low + 2 * Margin + 0.6) / Across);
             TownMesh.Part part = m.Of(surface);
@@ -111,7 +108,7 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     double x = l + (r - l) * i / across, h = Dug(x, z), e = 0.06;
                     var n = new P3(-(Height(x + e, z) - Height(x - e, z)) / (2 * e), 1, (Height(x, z + e) - Height(x, z - e)) / (2 * e));
-                    part.Add(new P3(x, Height(x, z) + Proud, -z), n.Unit, x, z, h < 0 ? (pale ? Math.Max(0.62, 1 + 0.3 * h) : 1 + 0.55 * h) : 0.92 + 0.08 * TownMesh.Hash(i, j, 72));
+                    part.Add(new P3(x, Height(x, z) + Proud, -z), n.Unit, x, z, h < 0 ? 1 + 0.55 * h : 0.92 + 0.08 * TownMesh.Hash(i, j, 72));
                 }
             }
             for (int j = 0; j < along; j++)

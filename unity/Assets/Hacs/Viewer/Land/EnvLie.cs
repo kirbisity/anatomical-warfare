@@ -114,6 +114,9 @@ namespace Hacs.Viewer.Land
         public static global::Hacs.Sim.Engine.GridWorks Compiled(global::Hacs.Sim.Engine.Works works) =>
             FieldWorks.WorksOf(new global::Hacs.Sim.Engine.MemoTables(), new global::Hacs.Sim.Engine.Arena { Works = works });
 
+        /// <summary>How far (m) a compiled wall stands out from its line on either side, as the sim stops men on it (0 for a palisade).</summary>
+        public static double HalfThick(global::Hacs.Sim.Engine.Wall wall) => FieldWorks.HalfThick(wall);
+
         /// <summary>envLieOf: the fought ground of an open-air place under `arena`, or null (the ring, a place with no near rolls, a place that draws itself).</summary>
         public static LieField Of(LandPlace place, LieArena arena)
         {

@@ -4069,6 +4069,7 @@ namespace Hacs.Sim
         [Js("hung", Optional = true)] public readonly TableMap<OutfitGuard> Hung;
         [Js("mailMake", Optional = true)] public readonly string MailMake;
         [Js("opens", Optional = true)] public readonly bool? Opens;
+        [Js("wide", Optional = true)] public readonly string[] Wide;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitGaps() { }
@@ -4091,6 +4092,7 @@ namespace Hacs.Sim
                     case "hung": Hung = TableMap<OutfitGuard>.Read(v, links, (e0, l0) => global::Hacs.Sim.OutfitGuard.Read(e0, l0)); break;
                     case "mailMake": MailMake = v.IsNull ? null : v.Text(); break;
                     case "opens": Opens = v.IsNull ? (bool?)null : v.Bool(); break;
+                    case "wide": Wide = TableRead.Array(v, links, (e0, l0) => e0.IsNull ? null : e0.Text()); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-outfits.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -4111,6 +4113,7 @@ namespace Hacs.Sim
             Hung = b.Has("hung") ? b.Hung : a.Hung;
             MailMake = b.Has("mailMake") ? b.MailMake : a.MailMake;
             Opens = b.Has("opens") ? b.Opens : a.Opens;
+            Wide = b.Has("wide") ? b.Wide : a.Wide;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -4145,6 +4148,7 @@ namespace Hacs.Sim
             Hung = a.Hung;
             MailMake = a.MailMake;
             Opens = a.Opens;
+            Wide = a.Wide;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -4160,6 +4164,7 @@ namespace Hacs.Sim
                     case "hung": Hung = u ? default : (TableMap<OutfitGuard>)v; break;
                     case "mailMake": MailMake = u ? default : (string)v; break;
                     case "opens": Opens = u ? default : (bool?)v; break;
+                    case "wide": Wide = u ? default : (string[])v; break;
                 }
             }
         }
@@ -4177,6 +4182,7 @@ namespace Hacs.Sim
                 case "hung":
                 case "mailMake":
                 case "opens":
+                case "wide":
                     return true;
                 default: return false;
             }
@@ -4195,6 +4201,7 @@ namespace Hacs.Sim
                 case "hung": return Hung;
                 case "mailMake": return MailMake;
                 case "opens": return Opens;
+                case "wide": return Wide;
                 default: return null;
             }
         }

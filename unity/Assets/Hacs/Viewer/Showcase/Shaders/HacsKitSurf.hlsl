@@ -1,6 +1,7 @@
 // Hacs/Showcase/Kit's surface: a zone's colour, metal and roughness come with the vertex (KitZones.cs), and its finish (uv1.w) says how it is made. No textures: weave,
 // hide and hair are laid by the metres of uv0, and fade out before a pixel is as wide as they are.
 float HacsNoise(float3 x);   // (HacsUrpForward.hlsl)
+#include "HacsBadge.hlsl"
 
 // ---- what the coarse levels have drawn on them. A piece's edge is where the vertex colour's alpha is 0, ten times the metres from it (KitShelf.cs KitMeshes, KitEdges.cs); 1 on the near level, which has its
 // edges modelled. Each is drawn no finer than a pixel, fainter by as much, and gone before it would crowd.
@@ -104,7 +105,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         shine *= (1.15 - 0.30 * dull) * (1.0 - 0.45 * KitRim(i.color.a, 0.005, pixel));
         normal.xy = lean;
         s.albedo = half3(i.color.rgb * 1.9 * shine);
-        s.metallic = 0.85;
+        s.metallic = 0.7;
         s.smoothness = half(0.6 - 0.12 * dull);
         s.occlusion = half(saturate(0.45 + 1.2 * shine));
     }
@@ -152,6 +153,8 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     if (finish < 7) s.coat = finish == 4 ? 1 : finish == 0 ? 0.6 : 0;
     // (a plate's turned rim, dark under it)
     if (finish == 0 || finish == 4) s.occlusion = half(1.0 - 0.5 * KitRim(i.color.a, 0.004, pixel));
+    // (not on its laces and straps, which lie over it)
+    if (i.uv1.x > KIT_BADGE_SLOTS - 1.5 && finish != 2 && finish != 3) normal.xy *= 1.0 - HacsBadge(i.restOS, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3 + 4].yzw, finish == 1 || finish == 6, s);
     normal.z *= s.facing;
     s.normalTS = half3(normalize(normal));
     s.useTS = 1;

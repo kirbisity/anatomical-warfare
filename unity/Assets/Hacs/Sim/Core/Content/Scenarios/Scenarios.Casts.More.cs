@@ -97,17 +97,28 @@ namespace Hacs.Content
             _levelCasts["agincourt"] = random =>
             {
                 DataNode french = agincourt["french"];
+                // (The newer harness to the first of each company, its front and its leaders, the older behind, every other of those under a jupon: Cast.Peoples.cs InHarness has what it rests on.)
+                Func<string, BodyInputs> Dealt(DataNode side, string company, Func<string, string, bool, BodyInputs> make)
+                {
+                    bool dealt = side.Has("older");
+                    int newer = dealt ? (int)Js.Round(Total(side[company]) * (1 - side["older"][company].Number())) : 0, at = 0;
+                    return style =>
+                    {
+                        int man = at++;
+                        return make(style, !dealt ? null : man < newer ? "newer" : "older", (man - newer) % 2 == 1);
+                    };
+                }
                 List<BodyInputs> red = Join(
-                    Company(french["foot"], style => c.FrenchKnight(random, style, false)),
+                    Company(french["foot"], Dealt(french, "foot", (style, harness, jupon) => c.FrenchKnight(random, style, false, harness, jupon))),
                     Company(french["retinue"], style => c.FrenchFoot(random, style)),
                     CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style)),
-                    Company(french["horse"], style => c.FrenchKnight(random, style, true)));
+                    Company(french["horse"], Dealt(french, "horse", (style, harness, jupon) => c.FrenchKnight(random, style, true, harness, jupon))));
                 // :1117 agincourtArchers: the longbow, a share with the lead maul at the belt, the rest the falchion.
                 DataNode english = agincourt["english"];
                 List<BodyInputs> archers = CompanyOf("longbow", english["archer"], style => c.EnglishArcher(random, style));
                 for (int index = 0; index < archers.Count; index++)
                     if (index % english["maulEvery"].Number() < english["maul"].Number()) archers[index] = c.With(archers[index], ("arms", c.ArmsOf("maul")));
-                List<BodyInputs> blue = Join(archers, Company(english["men"], style => c.EnglishManAtArms(random, style)));
+                List<BodyInputs> blue = Join(archers, Company(english["men"], Dealt(english, "men", (style, harness, jupon) => c.EnglishManAtArms(random, style, harness, jupon))));
                 return CastSides.Of(red, blue);
             };
 
@@ -330,6 +341,11 @@ namespace Hacs.Content
                 return CastSides.Of(red, blue);
             };
 
+            // (His breastwork, scenarios.json SCENARIOS.qiJiguang.arena.works (owner, 12-23, in the place of the web's ditch across the square). What it rests on:
+            // - Attested: his Jixiao xinshu has a camp's wall raised and its ditch dug as part of the drill, by the men with spades and hoes (scroll 8), and each squad stand two lengths of
+            //   cloth wall 4 chi high (about 1.2 to 1.3 m) and 15 chi long before it, painted as brick, to fire from behind (scroll 15). Rammed earth between boards was the common way of building.
+            // - Our judgement: that a few such lengths would be rammed of earth in a town's square, their number, their 1.05 to 1.12 m by 0.7 m and their places: found in no source. The height is
+            //   the cloth wall's; earth-filled baskets as a breastwork are attested for him nowhere we could read, so the baskets are only what the earth was carried in.)
             // :556 qiJiguang.cast (qiJiguangLevel(), weapons)
             _levelCasts["qiJiguang"] = random =>
             {

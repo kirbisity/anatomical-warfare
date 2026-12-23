@@ -446,26 +446,6 @@
       "holdFire": true
     },
     "QI_DISCIPLINE": 1,
-    "QI_TRENCH": {
-      "before": 0.8,
-      "apron": 0.3,
-      "profile": [
-        [-1.25, 0],
-        [-0.75, -0.65],
-        [-0.25, -0.7],
-        [0.2, 0.3],
-        [0.85, 0.35],
-        [1.5, 0]
-      ],
-      "points": [
-        [-15.5, 0.3, 0.9, 1],
-        [-10.2, -0.2, 1.1, 1.15],
-        [-4.6, 0.35, 0.95, 0.9],
-        [0.6, -0.3, 1.05, 1.05],
-        [6.1, 0.1, 0.85, 1.1],
-        [11.8, 0.4, 1, 0.92]
-      ]
-    },
     "QI_UNARMED_MIX": ["spear", "dao", "spear", "dao", "spear", "spear", "dao", "spear", "dao", "spear", "swordShield", "spear"],
     "RIDERS_LOOSE": {
       "spacing": 5,
@@ -1452,6 +1432,12 @@
       "france1415": {
         "label": "The French, 1415",
         "ranks": {
+          "bascinet": {
+            "label": "Man-at-arms, bascinet and mail",
+            "kinds": ["knight"],
+            "designs": [8, 9],
+            "styles": ["longsword", "warhammer"]
+          },
           "knight": {
             "label": "Man-at-arms",
             "kinds": ["knight"],
@@ -1811,7 +1797,10 @@
           "warhammer": 4
         },
         "maul": 2,
-        "maulEvery": 5
+        "maulEvery": 5,
+        "older": {
+          "men": 0.6
+        }
       },
       "french": {
         "foot": {
@@ -1825,7 +1814,11 @@
         "horse": {
           "lance": 3
         },
-        "crossbow": 4
+        "crossbow": 4,
+        "older": {
+          "foot": 0.6,
+          "horse": 0.3333
+        }
       },
       "front": {
         "english": 7,
@@ -6135,25 +6128,42 @@
           "halfX": 14,
           "halfZ": 9,
           "works": {
-            "ditches": [
+            "walls": [
               {
                 "points": [
-                  [9.7, -15.5, 0.9, 1],
-                  [9.2, -10.2, 1.1, 1.15],
-                  [9.749999999999998, -4.6, 0.95, 0.9],
-                  [9.099999999999998, 0.6, 1.05, 1.05],
-                  [9.499999999999998, 6.1, 0.85, 1.1],
-                  [9.799999999999999, 11.8, 1, 0.92]
+                  [11, -6.3],
+                  [11.06, -4.7]
                 ],
-                "profile": [
-                  [-1.25, 0],
-                  [-0.75, -0.65],
-                  [-0.25, -0.7],
-                  [0.2, 0.3],
-                  [0.85, 0.35],
-                  [1.5, 0]
+                "height": 1.1,
+                "kind": "earth",
+                "cover": {
+                  "material": "earth",
+                  "thick": 0.7
+                }
+              },
+              {
+                "points": [
+                  [10.92, -0.6],
+                  [10.88, 0.8]
                 ],
-                "apron": 0.3
+                "height": 1.05,
+                "kind": "earth",
+                "cover": {
+                  "material": "earth",
+                  "thick": 0.7
+                }
+              },
+              {
+                "points": [
+                  [11.05, 4.6],
+                  [10.97, 6.2]
+                ],
+                "height": 1.12,
+                "kind": "earth",
+                "cover": {
+                  "material": "earth",
+                  "thick": 0.7
+                }
               }
             ]
           }
@@ -6534,7 +6544,7 @@
       }
     }
   },
-  "functions": ["ARMIES.legion.ranks.legionary.make", "ARMIES.legion.ranks.centurion.make", "ARMIES.legion.ranks.ala.make", "ARMIES.han.ranks.crossbow.make", "ARMIES.han.ranks.shield.make", "ARMIES.han.ranks.horse.make", "ARMIES.han.ranks.lancer.make", "ARMIES.lords.ranks.knight.make", "ARMIES.lords.ranks.knightFoot.make", "ARMIES.lords.ranks.foot.make", "ARMIES.commons.ranks.rebel.make", "ARMIES.east.ranks.samurai.make", "ARMIES.east.ranks.ashigaru.make", "ARMIES.east.ranks.horse.make", "ARMIES.west.ranks.samurai.make", "ARMIES.west.ranks.ashigaru.make", "ARMIES.west.ranks.horse.make", "ARMIES.ming.ranks.elite.make", "ARMIES.ming.ranks.brigandine.make", "ARMIES.ming.ranks.garrison.make", "ARMIES.ming.ranks.eliteInfantry.make", "ARMIES.ming.ranks.horse.make", "ARMIES.banners.ranks.banner.make", "ARMIES.banners.ranks.bayara.make", "ARMIES.banners.ranks.bayaraFoot.make", "ARMIES.spanish.ranks.hidalgo.make", "ARMIES.spanish.ranks.rodelero.make", "ARMIES.spanish.ranks.arquebusier.make", "ARMIES.spanish.ranks.horse.make", "ARMIES.inca.ranks.lord.make", "ARMIES.inca.ranks.commoner.make", "ARMIES.dutch.ranks.musketeer.make", "ARMIES.dutch.ranks.pikeman.make", "ARMIES.dutch.ranks.officer.make", "ARMIES.koxinga.ranks.ironMan.make", "ARMIES.koxinga.ranks.brigandine.make", "ARMIES.koxinga.ranks.lamellar.make", "ARMIES.koxinga.ranks.garrison.make", "ARMIES.koxinga.ranks.ronin.make", "ARMIES.hospitallers.ranks.knight.make", "ARMIES.hospitallers.ranks.sergeant.make", "ARMIES.ottomans.ranks.heavy.make", "ARMIES.ottomans.ranks.janissary.make", "ARMIES.ottomans.ranks.azap.make", "ARMIES.raiders.ranks.ronin.make", "ARMIES.raiders.ranks.samurai.make", "ARMIES.raiders.ranks.japanese.make", "ARMIES.raiders.ranks.chinese.make", "ARMIES.coast.ranks.garrison.make", "ARMIES.coast.ranks.brigandine.make", "ARMIES.qi.ranks.eliteInfantry.make", "ARMIES.qi.ranks.elite.make", "ARMIES.swat.ranks.officer.make", "ARMIES.infantry.ranks.rifleman.make", "ARMIES.yakuza.ranks.soldier.make", "ARMIES.xiongnu.ranks.rider.make", "ARMIES.crassus.ranks.legionary.make", "ARMIES.crassus.ranks.gauls.make", "ARMIES.parthians.ranks.archer.make", "ARMIES.parthians.ranks.cataphract.make", "ARMIES.lateRome.ranks.soldier.make", "ARMIES.visigoths.ranks.warrior.make", "ARMIES.visigoths.ranks.noble.make", "ARMIES.visigoths.ranks.horse.make", "ARMIES.huns.ranks.rider.make", "ARMIES.huns.ranks.noble.make", "ARMIES.germans.ranks.warrior.make", "ARMIES.oda.ranks.samurai.make", "ARMIES.oda.ranks.ashigaru.make", "ARMIES.oda.ranks.horse.make", "ARMIES.takeda.ranks.samurai.make", "ARMIES.takeda.ranks.ashigaru.make", "ARMIES.takeda.ranks.horse.make", "ARMIES.ako.ranks.ronin.make", "ARMIES.kira.ranks.retainer.make", "ARMIES.satsuma.ranks.samurai.make", "ARMIES.imperial1877.ranks.conscript.make", "ARMIES.british1841.ranks.line.make", "ARMIES.british1841.ranks.sepoy.make", "ARMIES.qing1841.ranks.greenStandard.make", "ARMIES.qing1841.ranks.villager.make", "ARMIES.qing1841.ranks.brave.make", "ARMIES.mongols.ranks.rider.make", "ARMIES.mongols.ranks.armoured.make", "ARMIES.oirats.ranks.rider.make", "ARMIES.oirats.ranks.armoured.make", "ARMIES.hungary1241.ranks.knight.make", "ARMIES.hungary1241.ranks.knightFoot.make", "ARMIES.hungary1241.ranks.foot.make", "ARMIES.mamluks.ranks.trooper.make", "ARMIES.mamluks.ranks.emir.make", "ARMIES.mamluks.ranks.auxiliary.make", "ARMIES.ming1449.ranks.garrison.make", "ARMIES.ming1449.ranks.brigandine.make", "ARMIES.ming1449.ranks.elite.make", "ARMIES.ming1449.ranks.horse.make", "ARMIES.england.ranks.archer.make", "ARMIES.england.ranks.manAtArms.make", "ARMIES.france1415.ranks.knight.make", "ARMIES.france1415.ranks.horse.make", "ARMIES.france1415.ranks.retinue.make", "ARMIES.gonzalo.ranks.arquebusier.make", "ARMIES.gonzalo.ranks.pike.make", "ARMIES.gonzalo.ranks.rodelero.make", "ARMIES.france1503.ranks.gendarme.make", "ARMIES.france1503.ranks.swiss.make", "ARMIES.france1503.ranks.crossbow.make", "ARMIES.france1525.ranks.gendarme.make", "ARMIES.france1525.ranks.swiss.make", "ARMIES.france1525.ranks.blackBand.make", "ARMIES.imperial1525.ranks.pike.make", "ARMIES.imperial1525.ranks.doppelsoeldner.make", "ARMIES.imperial1525.ranks.arquebusier.make", "ARMIES.imperial1525.ranks.horse.make", "ARMIES.tlaxcala.ranks.warrior.make", "ARMIES.mexica.ranks.warrior.make", "ARMIES.mexica.ranks.elite.make", "ARMIES.crusaders1187.ranks.brother.make", "ARMIES.crusaders1187.ranks.sergeant.make", "ARMIES.crusaders1187.ranks.foot.make", "ARMIES.ayyubids1187.ranks.light.make", "ARMIES.ayyubids1187.ranks.askari.make", "ARMIES.ayyubids1187.ranks.sultan.make", "ARMIES.bretons1351.ranks.manAtArms.make", "ARMIES.bemborough1351.ranks.manAtArms.make", "ARMIES.malta1565.ranks.knight.make", "ARMIES.malta1565.ranks.sergeant.make", "ARMIES.malta1565.ranks.spanish.make", "ARMIES.malta1565.ranks.maltese.make", "ARMIES.optimal.ranks.alpha.make", "ARMIES.optimal.ranks.beta.make", "ARMIES.optimal.ranks.gamma.make", "ARMIES.optimal.ranks.pike.make", "ARMIES.optimal.ranks.shot.make", "ARMIES.optimal.ranks.epsilon.make", "ARMIES.optimal.ranks.lancer.make", "AGINCOURT_LEVEL.cast", "CERIGNOLA_LEVEL.cast", "NAGASHINO_LEVEL.cast", "BYEOKJEGWAN_LEVEL.cast", "RONIN47_LEVEL.cast", "SHIROYAMA_LEVEL.cast", "CANTON_LEVEL.cast", "SANYUANLI_LEVEL.cast", "MOHI_LEVEL.cast", "AIN_JALUT_LEVEL.cast", "TUMU_LEVEL.cast", "PAVIA_LEVEL.cast", "OTUMBA_LEVEL.cast", "HATTIN_LEVEL.cast", "THIRTY_LEVEL.cast", "MALTA_LEVEL.cast", "SCENARIOS.legion.cast", "SCENARIOS.legion.wings.cast", "SCENARIOS.mobei.cast", "SCENARIOS.carrhae.cast", "SCENARIOS.catalaunian.cast", "SCENARIOS.rebellion.cast", "SCENARIOS.rebellion.wings.cast", "SCENARIOS.hattin.cast", "SCENARIOS.thirty.cast", "SCENARIOS.agincourt.cast", "SCENARIOS.cerignola.cast", "SCENARIOS.pavia.cast", "SCENARIOS.otumba.cast", "SCENARIOS.canton.cast", "SCENARIOS.sanyuanli.cast", "SCENARIOS.sekigahara.cast", "SCENARIOS.sekigahara.wings.cast", "SCENARIOS.nagashino.cast", "SCENARIOS.pyongyang.cast", "SCENARIOS.pyongyang.wings.cast", "SCENARIOS.byeokjegwan.cast", "SCENARIOS.ronin47.cast", "SCENARIOS.shiroyama.cast", "SCENARIOS.sarhu.cast", "SCENARIOS.sarhu.wings.cast", "SCENARIOS.cajamarca.cast", "SCENARIOS.zeelandia.cast", "SCENARIOS.nanjing.cast", "SCENARIOS.nanjing.wings.cast", "SCENARIOS.mohi.cast", "SCENARIOS.ainJalut.cast", "SCENARIOS.tumu.cast", "SCENARIOS.rhodes.cast", "SCENARIOS.malta.cast", "SCENARIOS.wokou.cast", "SCENARIOS.qiJiguang.cast", "SCENARIOS.port.cast"],
+  "functions": ["ARMIES.legion.ranks.legionary.make", "ARMIES.legion.ranks.centurion.make", "ARMIES.legion.ranks.ala.make", "ARMIES.han.ranks.crossbow.make", "ARMIES.han.ranks.shield.make", "ARMIES.han.ranks.horse.make", "ARMIES.han.ranks.lancer.make", "ARMIES.lords.ranks.knight.make", "ARMIES.lords.ranks.knightFoot.make", "ARMIES.lords.ranks.foot.make", "ARMIES.commons.ranks.rebel.make", "ARMIES.east.ranks.samurai.make", "ARMIES.east.ranks.ashigaru.make", "ARMIES.east.ranks.horse.make", "ARMIES.west.ranks.samurai.make", "ARMIES.west.ranks.ashigaru.make", "ARMIES.west.ranks.horse.make", "ARMIES.ming.ranks.elite.make", "ARMIES.ming.ranks.brigandine.make", "ARMIES.ming.ranks.garrison.make", "ARMIES.ming.ranks.eliteInfantry.make", "ARMIES.ming.ranks.horse.make", "ARMIES.banners.ranks.banner.make", "ARMIES.banners.ranks.bayara.make", "ARMIES.banners.ranks.bayaraFoot.make", "ARMIES.spanish.ranks.hidalgo.make", "ARMIES.spanish.ranks.rodelero.make", "ARMIES.spanish.ranks.arquebusier.make", "ARMIES.spanish.ranks.horse.make", "ARMIES.inca.ranks.lord.make", "ARMIES.inca.ranks.commoner.make", "ARMIES.dutch.ranks.musketeer.make", "ARMIES.dutch.ranks.pikeman.make", "ARMIES.dutch.ranks.officer.make", "ARMIES.koxinga.ranks.ironMan.make", "ARMIES.koxinga.ranks.brigandine.make", "ARMIES.koxinga.ranks.lamellar.make", "ARMIES.koxinga.ranks.garrison.make", "ARMIES.koxinga.ranks.ronin.make", "ARMIES.hospitallers.ranks.knight.make", "ARMIES.hospitallers.ranks.sergeant.make", "ARMIES.ottomans.ranks.heavy.make", "ARMIES.ottomans.ranks.janissary.make", "ARMIES.ottomans.ranks.azap.make", "ARMIES.raiders.ranks.ronin.make", "ARMIES.raiders.ranks.samurai.make", "ARMIES.raiders.ranks.japanese.make", "ARMIES.raiders.ranks.chinese.make", "ARMIES.coast.ranks.garrison.make", "ARMIES.coast.ranks.brigandine.make", "ARMIES.qi.ranks.eliteInfantry.make", "ARMIES.qi.ranks.elite.make", "ARMIES.swat.ranks.officer.make", "ARMIES.infantry.ranks.rifleman.make", "ARMIES.yakuza.ranks.soldier.make", "ARMIES.xiongnu.ranks.rider.make", "ARMIES.crassus.ranks.legionary.make", "ARMIES.crassus.ranks.gauls.make", "ARMIES.parthians.ranks.archer.make", "ARMIES.parthians.ranks.cataphract.make", "ARMIES.lateRome.ranks.soldier.make", "ARMIES.visigoths.ranks.warrior.make", "ARMIES.visigoths.ranks.noble.make", "ARMIES.visigoths.ranks.horse.make", "ARMIES.huns.ranks.rider.make", "ARMIES.huns.ranks.noble.make", "ARMIES.germans.ranks.warrior.make", "ARMIES.oda.ranks.samurai.make", "ARMIES.oda.ranks.ashigaru.make", "ARMIES.oda.ranks.horse.make", "ARMIES.takeda.ranks.samurai.make", "ARMIES.takeda.ranks.ashigaru.make", "ARMIES.takeda.ranks.horse.make", "ARMIES.ako.ranks.ronin.make", "ARMIES.kira.ranks.retainer.make", "ARMIES.satsuma.ranks.samurai.make", "ARMIES.imperial1877.ranks.conscript.make", "ARMIES.british1841.ranks.line.make", "ARMIES.british1841.ranks.sepoy.make", "ARMIES.qing1841.ranks.greenStandard.make", "ARMIES.qing1841.ranks.villager.make", "ARMIES.qing1841.ranks.brave.make", "ARMIES.mongols.ranks.rider.make", "ARMIES.mongols.ranks.armoured.make", "ARMIES.oirats.ranks.rider.make", "ARMIES.oirats.ranks.armoured.make", "ARMIES.hungary1241.ranks.knight.make", "ARMIES.hungary1241.ranks.knightFoot.make", "ARMIES.hungary1241.ranks.foot.make", "ARMIES.mamluks.ranks.trooper.make", "ARMIES.mamluks.ranks.emir.make", "ARMIES.mamluks.ranks.auxiliary.make", "ARMIES.ming1449.ranks.garrison.make", "ARMIES.ming1449.ranks.brigandine.make", "ARMIES.ming1449.ranks.elite.make", "ARMIES.ming1449.ranks.horse.make", "ARMIES.england.ranks.archer.make", "ARMIES.england.ranks.manAtArms.make", "ARMIES.france1415.ranks.knight.make", "ARMIES.france1415.ranks.bascinet.make", "ARMIES.france1415.ranks.horse.make", "ARMIES.france1415.ranks.retinue.make", "ARMIES.gonzalo.ranks.arquebusier.make", "ARMIES.gonzalo.ranks.pike.make", "ARMIES.gonzalo.ranks.rodelero.make", "ARMIES.france1503.ranks.gendarme.make", "ARMIES.france1503.ranks.swiss.make", "ARMIES.france1503.ranks.crossbow.make", "ARMIES.france1525.ranks.gendarme.make", "ARMIES.france1525.ranks.swiss.make", "ARMIES.france1525.ranks.blackBand.make", "ARMIES.imperial1525.ranks.pike.make", "ARMIES.imperial1525.ranks.doppelsoeldner.make", "ARMIES.imperial1525.ranks.arquebusier.make", "ARMIES.imperial1525.ranks.horse.make", "ARMIES.tlaxcala.ranks.warrior.make", "ARMIES.mexica.ranks.warrior.make", "ARMIES.mexica.ranks.elite.make", "ARMIES.crusaders1187.ranks.brother.make", "ARMIES.crusaders1187.ranks.sergeant.make", "ARMIES.crusaders1187.ranks.foot.make", "ARMIES.ayyubids1187.ranks.light.make", "ARMIES.ayyubids1187.ranks.askari.make", "ARMIES.ayyubids1187.ranks.sultan.make", "ARMIES.bretons1351.ranks.manAtArms.make", "ARMIES.bemborough1351.ranks.manAtArms.make", "ARMIES.malta1565.ranks.knight.make", "ARMIES.malta1565.ranks.sergeant.make", "ARMIES.malta1565.ranks.spanish.make", "ARMIES.malta1565.ranks.maltese.make", "ARMIES.optimal.ranks.alpha.make", "ARMIES.optimal.ranks.beta.make", "ARMIES.optimal.ranks.gamma.make", "ARMIES.optimal.ranks.pike.make", "ARMIES.optimal.ranks.shot.make", "ARMIES.optimal.ranks.epsilon.make", "ARMIES.optimal.ranks.lancer.make", "AGINCOURT_LEVEL.cast", "CERIGNOLA_LEVEL.cast", "NAGASHINO_LEVEL.cast", "BYEOKJEGWAN_LEVEL.cast", "RONIN47_LEVEL.cast", "SHIROYAMA_LEVEL.cast", "CANTON_LEVEL.cast", "SANYUANLI_LEVEL.cast", "MOHI_LEVEL.cast", "AIN_JALUT_LEVEL.cast", "TUMU_LEVEL.cast", "PAVIA_LEVEL.cast", "OTUMBA_LEVEL.cast", "HATTIN_LEVEL.cast", "THIRTY_LEVEL.cast", "MALTA_LEVEL.cast", "SCENARIOS.legion.cast", "SCENARIOS.legion.wings.cast", "SCENARIOS.mobei.cast", "SCENARIOS.carrhae.cast", "SCENARIOS.catalaunian.cast", "SCENARIOS.rebellion.cast", "SCENARIOS.rebellion.wings.cast", "SCENARIOS.hattin.cast", "SCENARIOS.thirty.cast", "SCENARIOS.agincourt.cast", "SCENARIOS.cerignola.cast", "SCENARIOS.pavia.cast", "SCENARIOS.otumba.cast", "SCENARIOS.canton.cast", "SCENARIOS.sanyuanli.cast", "SCENARIOS.sekigahara.cast", "SCENARIOS.sekigahara.wings.cast", "SCENARIOS.nagashino.cast", "SCENARIOS.pyongyang.cast", "SCENARIOS.pyongyang.wings.cast", "SCENARIOS.byeokjegwan.cast", "SCENARIOS.ronin47.cast", "SCENARIOS.shiroyama.cast", "SCENARIOS.sarhu.cast", "SCENARIOS.sarhu.wings.cast", "SCENARIOS.cajamarca.cast", "SCENARIOS.zeelandia.cast", "SCENARIOS.nanjing.cast", "SCENARIOS.nanjing.wings.cast", "SCENARIOS.mohi.cast", "SCENARIOS.ainJalut.cast", "SCENARIOS.tumu.cast", "SCENARIOS.rhodes.cast", "SCENARIOS.malta.cast", "SCENARIOS.wokou.cast", "SCENARIOS.qiJiguang.cast", "SCENARIOS.port.cast"],
   "getters": ["SCENARIOS.pyongyang.arena.terrain", "SCENARIOS.pyongyang.wings.arena.terrain"],
   "undefined": [],
   "skipped": {
