@@ -155,6 +155,8 @@ namespace Hacs.Viewer.Showcase
         public static void RightSide() => Look(-60);
         public static void Near() { _away = 1.7f; Look(_side); }
         public static void Whole() { _away = 3.2f; if (_man >= 0) Look(_side); }
+        /// <summary>From where a man is some 280 px tall at 1440p: the crowd level, close.</summary>
+        public static void Middle() { _away = 7f; Look(_side); }
         public static void Far() { _away = 14f; Look(_side); }
         public static void Low() { _high = -0.45f; Look(_side); _high = 0.35f; }
 

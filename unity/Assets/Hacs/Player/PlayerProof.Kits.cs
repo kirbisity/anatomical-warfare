@@ -151,9 +151,13 @@ namespace Hacs.Player
                     yield return KitTurns(from, viewer, CrowdWays.Length, 24);
                     foreach (int way in new[] { 1, 3 }) { CrowdWay(way); yield return KitShot(key + "-" + from + (way == 3 ? "-farshadows" : "-kits")); }
                     CrowdWay(1);
+                    if (midst) foreach (int side in new[] { 25, 190 }) { KitCheck.Middle(); KitCheck.Look(side); yield return KitShot(key + "-middle" + side + "-kits"); }
+                    if (midst) { KitCheck.Whole(); KitCheck.Look(25); }
                     KitCheck.Set(false, true);
                     yield return new WaitForSecondsRealtime(4f);
                     yield return KitTurns(from + ", lofted", viewer, 1, 24);
+                    if (midst) foreach (int side in new[] { 25, 190 }) { KitCheck.Middle(); KitCheck.Look(side); yield return KitShot(key + "-middle" + side + "-lofted"); }
+                    if (midst) { KitCheck.Whole(); KitCheck.Look(25); yield return new WaitForSecondsRealtime(1f); }
                     yield return KitShot(key + "-" + from + "-lofted");
                     KitCheck.Set(true, true);
                     yield return new WaitForSecondsRealtime(4f);

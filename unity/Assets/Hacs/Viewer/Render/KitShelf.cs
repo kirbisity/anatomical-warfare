@@ -196,12 +196,13 @@ namespace Hacs.Viewer
         }
 
         /// <summary>
-        /// (a measure, <c>-hacsKitStandIn foot|all</c>) A kit to time in the place of ones not yet modelled: the Ming officer's on all the Ming foot, or on every man of a fight who has none
-        /// of his own.
+        /// (a measure, <c>-hacsKitStandIn foot|all[:KIT]</c>) A kit to time in the place of ones not yet modelled: the Ming officer's, or the one named, on all the Ming foot, or on every man of a
+        /// fight who has none of his own.
         /// </summary>
         public static string Standing = Asked("-hacsKitStandIn");
         private static string StandIn(DressInputs dress) =>
-            Standing == "all" || Standing == "foot" && (dress.Kind == "mingBrigandine" || dress.Kind == "mingGarrison" || dress.Kind == "mingEliteInfantry") ? "MingOfficer" : null;
+            Standing == null || !Standing.StartsWith("all") && !(Standing.StartsWith("foot") && (dress.Kind == "mingBrigandine" || dress.Kind == "mingGarrison" || dress.Kind == "mingEliteInfantry")) ? null
+            : Standing.IndexOf(':') is int at && at > 0 ? Standing.Substring(at + 1) : "MingOfficer";
 
         /// <summary>Read the files again at the next battle (a kit just written).</summary>
         public static void Forget() => Sets.Clear();
