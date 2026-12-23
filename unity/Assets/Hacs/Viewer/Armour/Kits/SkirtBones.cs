@@ -1,0 +1,160 @@
+using System;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// The bones a lofted skirt hangs on (<see cref="LoftSkirts"/>), eight after the rig's 17: a panel before and a panel behind each leg, each from the hip
+    /// to the knee and from the knee down (the cloth at a leg's flank rides the leg's own bones). Modelled armour's panels stand off the legs and are stopped by them (<see cref="KitBones"/>); lofted cloth lies close
+    /// on them, so here each panel turns about the leg's own joint and is either <b>carried</b>, where its leg pushes out against it, and then goes exactly as the
+    /// leg does with the cloth as close over it as it was cut, or <b>hangs</b> plumb. So a stride lifts the front of the skirt and leaves the back hanging
+    /// behind the leg, and nothing of it folds in between the two. Angles are in the pelvis' axes: alpha forward, beta to the left, each from straight down.
+    /// </summary>
+    public sealed class SkirtBones
+    {
+        /// <summary>Left before, left behind, right before, right behind, each hip then knee.</summary>
+        public const int Panels = 4, Count = Panels * 2;
+
+        /// <summary>How far (rad) the cloth at the hips swings of itself, either way.</summary>
+        public const double Swings = 0.6;
+        /// <summary>How much of the other leg's push a panel takes: the cloth is one round both.</summary>
+        public const double Other = 0.35;
+
+        private static readonly D3 Down = new D3(0, -1, 0);
+
+        // each leg's joints and its hem's height, in the skin's bind pose, and its angles there
+        private readonly D3[] _hip = new D3[2], _knee = new D3[2], _foot = new D3[2];
+        private readonly double[] _alpha = new double[4], _beta = new double[4];
+        private readonly double _thigh, _below;
+
+        /// <param name="frames">The bones the skin was lofted on.</param>
+        /// <param name="hem">The hem's height.</param>
+        public SkirtBones(BoneFrame[] frames, double hem)
+        {
+            for (int leg = 0; leg < 2; leg++)
+            {
+                BoneFrame thigh = frames[leg == 0 ? Rig.LThigh : Rig.RThigh], shin = frames[leg == 0 ? Rig.LShin : Rig.RShin];
+                _hip[leg] = thigh.Origin;
+                _knee[leg] = shin.Origin;
+                _foot[leg] = shin.End;
+                Angles(D3.Normalize(D3.Sub(shin.Origin, thigh.Origin)), D3.UnitX, D3.UnitY, new D3(0, 0, 1), out _alpha[leg * 2], out _beta[leg * 2]);
+                Angles(D3.Normalize(D3.Sub(shin.End, shin.Origin)), D3.UnitX, D3.UnitY, new D3(0, 0, 1), out _alpha[leg * 2 + 1], out _beta[leg * 2 + 1]);
+            }
+            _thigh = D3.Length(D3.Sub(_knee[0], _hip[0]));
+            _below = Math.Max(0, _knee[0].Y - hem);
+        }
+
+        private static void Angles(in D3 way, in D3 x, in D3 y, in D3 z, out double alpha, out double beta)
+        {
+            alpha = Math.Atan2(D3.Dot(way, x), -D3.Dot(way, y));
+            beta = Math.Asin(Math.Max(-1, Math.Min(1, D3.Dot(way, z))));
+        }
+
+        private static D3 Way(double alpha, double beta, in D3 x, in D3 y, in D3 z)
+        {
+            double c = Math.Cos(beta);
+            return D3.Add(D3.Scale(z, Math.Sin(beta)), D3.Add(D3.Scale(x, c * Math.Sin(alpha)), D3.Scale(y, -c * Math.Cos(alpha))));
+        }
+
+        /// <summary><paramref name="bone"/>'s map turned the least way that takes <paramref name="from"/> to <paramref name="to"/> (unit), the point <paramref name="joint"/> of the bind pose set at <paramref name="at"/>.</summary>
+        private static Affine Swung(in Affine bone, in D3 from, in D3 to, in D3 joint, in D3 at)
+        {
+            Affine turned = bone;
+            D3 axis = D3.Cross(from, to);
+            double s = D3.Length(axis), c = D3.Dot(from, to);
+            if (s > 1e-7) turned = Affine.Multiply(Affine.Turn(D3.Zero, D3.Scale(axis, 1 / s), Math.Atan2(s, c)), bone);
+            turned.T = D3.Zero;
+            turned.T = D3.Sub(at, turned.Vector(joint));
+            return turned;
+        }
+
+        /// <summary>
+        /// The skirt's bones of a posed man after the rig's 17 already in <paramref name="into"/>. <paramref name="swing"/> (of <see cref="Count"/>): sprung, the cloth swings on by
+        /// <paramref name="dt"/> s; else it hangs where it would rest.
+        /// </summary>
+        public void Pose(BoneFrame[] frames, in KitAir air, KitSwing swing, double dt, Affine[] into)
+        {
+            D3 x = frames[Rig.Pelvis].X, y = frames[Rig.Pelvis].Y, z = frames[Rig.Pelvis].Z;
+            double hangs = KitBones.Upright(y.Y);
+            bool still = swing.Fresh || !swing.Sprung || dt > KitBones.Gap;
+            for (int leg = 0; leg < 2; leg++)
+            {
+                Affine thigh = into[leg == 0 ? Rig.LThigh : Rig.RThigh], shin = into[leg == 0 ? Rig.LShin : Rig.RShin];
+                D3 hip = thigh.Point(_hip[leg]), knee = thigh.Point(_knee[leg]), foot = shin.Point(_foot[leg]), along = Unit(D3.Sub(knee, hip), Down), low = Unit(D3.Sub(foot, shin.Point(_knee[leg])), Down);
+                Angles(along, x, y, z, out double alpha, out double beta);
+                Affine other = into[leg == 0 ? Rig.RThigh : Rig.LThigh];
+                Angles(Unit(D3.Sub(other.Point(_knee[1 - leg]), other.Point(_hip[1 - leg])), Down), x, y, z, out double beside, out _);
+                double side = leg == 0 ? 1 : -1;
+                bool restart = still;
+                D3 pull = KitBones.PullOn(air, swing, leg * 4, hip, dt, ref restart);
+                Angles(Unit(pull, Down), x, y, z, out double plumb, out double aslant);
+                plumb = Math.Max(-Swings, Math.Min(Swings, plumb * hangs));
+                aslant = Math.Max(-Swings, Math.Min(Swings, aslant * hangs));
+                for (int panel = 0; panel < 2; panel++)
+                {
+                    int at = leg * 4 + panel * 2;
+                    double way = panel == 0 ? 1 : -1;
+                    // the hips' cloth: hung, or out where its leg (or a share of the other) carries it
+                    double goal = plumb + _alpha[leg * 2], swungA = Moved(swing, at, 0, goal, _thigh, dt, restart);
+                    double a = Outward(swungA, plumb + _alpha[leg * 2] + Other * (beside - _alpha[(1 - leg) * 2] - plumb), way);
+                    a = Outward(a, alpha, way);
+                    double swungB = Moved(swing, at, 1, aslant + _beta[leg * 2], _thigh, dt, restart), b = Outward(swungB, beta, side);
+                    Settle(swing, at, a, b, swungA, swungB);
+                    Affine upper = into[Rig.BoneCount + at] = Swung(thigh, along, Way(a, b, x, y, z), _hip[leg], hip);
+
+                    // below the knee: from where that cloth's own knee has come to
+                    D3 bend = upper.Point(_knee[leg]);
+                    Angles(Unit(D3.Sub(foot, bend), Down), x, y, z, out double shinAlpha, out double shinBeta);
+                    double length = Math.Max(0.1, _below);
+                    swungA = Moved(swing, at + 1, 0, Hang(pull, hangs, x, y) + _alpha[leg * 2 + 1], length, dt, restart);
+                    swungB = Moved(swing, at + 1, 1, aslant + _beta[leg * 2 + 1], length, dt, restart);
+                    a = Outward(swungA, shinAlpha, way);
+                    b = Outward(swungB, shinBeta, side);
+                    if (hangs > 0.5 && !double.IsNegativeInfinity(air.GroundY)) a = OverGround(a, b, bend, x, y, z, _below, air.GroundY + KitBones.GroundGap, way);
+                    Settle(swing, at + 1, a, b, swungA, swungB);
+                    into[Rig.BoneCount + at + 1] = Swung(shin, low, Way(a, b, x, y, z), _knee[leg], bend);
+                }
+            }
+            swing.Fresh = false;
+        }
+
+        /// <summary>Straight down the pull as the cloth from the knee takes it: all of it, however the hips lean.</summary>
+        private static double Hang(in D3 pull, double hangs, in D3 x, in D3 y) => hangs * Math.Atan2(D3.Dot(pull, x), -D3.Dot(pull, y));
+
+        private static double Outward(double a, double leg, double way) => way > 0 ? Math.Max(a, leg) : Math.Min(a, leg);
+
+        private static double Moved(KitSwing swing, int bone, int line, double goal, double length, double dt, bool still)
+        {
+            if (still || !swing.Sprung) return goal;
+            double angle = swing.Angle[bone * 2 + line];
+            KitBones.Spring(ref angle, ref swing.Speed[bone * 2 + line], goal, length, dt);
+            return angle;
+        }
+
+        /// <summary>The angles kept, and none of the cloth's own speed left where a leg holds it out from where it had swung.</summary>
+        private static void Settle(KitSwing swing, int bone, double a, double b, double swungA, double swungB)
+        {
+            swing.Angle[bone * 2] = a;
+            swing.Angle[bone * 2 + 1] = b;
+            if (!swing.Sprung) return;
+            if (swing.Fresh || (a - swungA) * swing.Speed[bone * 2] < 0) swing.Speed[bone * 2] = 0;
+            if (swing.Fresh || (b - swungB) * swing.Speed[bone * 2 + 1] < 0) swing.Speed[bone * 2 + 1] = 0;
+        }
+
+        /// <summary>The angle, out from <paramref name="a"/> the panel's own way, at which the hem is over the ground.</summary>
+        private static double OverGround(double a, double b, in D3 bend, in D3 x, in D3 y, in D3 z, double length, double ground, double way)
+        {
+            if (length < 1e-3 || bend.Y + length * Way(a, b, x, y, z).Y >= ground) return a;
+            // (its height by alpha: c (x.y sin a - y.y cos a) + z.y sin b)
+            double c = Math.Cos(b), flat = c * Math.Sqrt(x.Y * x.Y + y.Y * y.Y);
+            if (flat < 1e-4) return a;
+            double plumb = Math.Atan2(-x.Y, y.Y), want = (bend.Y - ground + length * z.Y * Math.Sin(b)) / (length * flat);
+            return plumb + way * Math.Acos(Math.Max(-1, Math.Min(1, want)));
+        }
+
+        private static D3 Unit(in D3 v, in D3 otherwise)
+        {
+            double length = D3.Length(v);
+            return length > 1e-9 ? D3.Scale(v, 1 / length) : otherwise;
+        }
+    }
+}

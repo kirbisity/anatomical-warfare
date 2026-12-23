@@ -25,6 +25,9 @@ namespace Hacs.Viewer
         /// <summary>The Sim's tables and the man's tear (outfits.js ragTear(inputs.outfit)): where his rags are torn away (RagTorn and its kin). Null tables: no rags drawn torn.</summary>
         public Hacs.Sim.Engine.Tables Tables;
         public RagsPlain Tear;
+        /// <summary>The modelled kit he wears (KitShelf; null: none): what it brings is taken out of <see cref="Look"/>, and <see cref="Worn"/> is his look with it.</summary>
+        public KitSet Kit;
+        public DressValue Worn;
     }
 
     /// <summary>The lofted armour's build: <see cref="Pieces"/>.</summary>
@@ -1617,10 +1620,14 @@ namespace Hacs.Viewer
                         Hacs.Sim.Engine.Tables ragTables = dress.Tables;
                         ragged = (t, angle) => Outfits.RagHemTorn(ragTables, dress.Tear, side, t, angle);
                     }
+                    // (on skirt bones: what of the trousers' lower leg a robe hangs over is in the robe's cloth, as the thigh is: its top reaches up over the knee,
+                    // which a raised thigh brings out through the skirt)
+                    double robeTo = LoftSkirts.On ? (Js2.Num(topShape.Get("skirt"), 0) - 1) * Lg[BodyRecord.Thigh] / Lg[BodyRecord.Shank] - LoftSkirts.Spec.HemShows : double.NegativeInfinity;
+                    PaintFunc shinPattern = (ring, angle, index, step) => ring.T < robeTo ? "top" : legPattern(ring, angle, index, step);
                     // (long hakama: on from the knee's breadth, a hair inside it, to the hem)
                     if (longHakama)
                         Loft(mesh, Tagged(side + "Shin", HakamaLeg(straight, (hakamaSpec.Get("knee").Number / 1.2) * 0.985, hakamaSpec.Get("hem").Number / 1.2)), hakamaSides, paint: legPattern, shape: Flared, capStart: false, capEnd: false);
-                    else Loft(mesh, Tagged(side + "Shin", straight), ragLeg != null ? (int)ragLeg.Get("sides").Number : creased ? sides * 2 : sides, paint: legPattern, inflate: trouserInflate, capStart: false, capEnd: false, holes: ragged, shape: creased ? creaseShape : null);
+                    else Loft(mesh, Tagged(side + "Shin", straight), ragLeg != null ? (int)ragLeg.Get("sides").Number : creased ? sides * 2 : sides, paint: shinPattern, inflate: trouserInflate, capStart: false, capEnd: false, holes: ragged, shape: creased ? creaseShape : null);
                     // (:6140 joggers and track pants gathered into a cuff)
                     if (gathered) Loft(mesh, ShinRings(legReach[1] - 0.08, legReach[1], 1), sides, color: "trim2", inflate: 1.15, capStart: false, capEnd: false);
                 }

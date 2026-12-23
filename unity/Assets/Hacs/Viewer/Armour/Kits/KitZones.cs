@@ -1,0 +1,39 @@
+namespace Hacs.Viewer
+{
+    /// <summary>What a kit's zones are made of (kit v1's list): a colour, or a slot of the wearer's own with a share of it, how much metal, how rough, and which finish the kit's shader gives it. No UnityEngine here.</summary>
+    public struct KitZone
+    {
+        public const int Metal = 0, Cloth = 1, Hide = 2, Tuft = 3, Lacquer = 4;
+
+        /// <summary>The wearer's colour it takes (0-3), or -1: its own.</summary>
+        public int Tint;
+        /// <summary>Linear; over a tint, a share of it.</summary>
+        public float R, G, B;
+        public float Metallic, Roughness;
+        public int Finish;
+
+        private static KitZone Of(int tint, float r, float g, float b, float metallic, float roughness, int finish) =>
+            new KitZone { Tint = tint, R = r, G = g, B = b, Metallic = metallic, Roughness = roughness, Finish = finish };
+
+        /// <summary>The zone of a name; one not known is the kit's main cloth.</summary>
+        public static KitZone Named(string zone)
+        {
+            switch (zone)
+            {
+                case "steel": return Of(-1, 0.42f, 0.42f, 0.43f, 0.9f, 0.32f, Metal);
+                case "steel_dark": return Of(-1, 0.10f, 0.10f, 0.105f, 0.85f, 0.42f, Metal);
+                case "gilt": case "stud": return Of(-1, 0.67f, 0.39f, 0.056f, 0.95f, 0.3f, Metal);
+                case "lacquer": return Of(3, 1, 1, 1, 0.1f, 0.3f, Lacquer);
+                case "cloth_light": return Of(1, 1, 1, 1, 0, 0.88f, Cloth);
+                case "cloth_dark": return Of(0, 0.45f, 0.45f, 0.45f, 0, 0.93f, Cloth);
+                case "sleeve": return Of(1, 1, 1, 1, 0, 0.9f, Cloth);
+                case "sash": return Of(2, 1, 1, 1, 0, 0.75f, Cloth);
+                case "tuft": return Of(2, 1, 1, 1, 0, 0.8f, Tuft);
+                case "leather": return Of(-1, 0.075f, 0.035f, 0.018f, 0, 0.55f, Hide);
+                case "boot": return Of(-1, 0.012f, 0.011f, 0.011f, 0, 0.7f, Hide);
+                case "felt": return Of(-1, 0.6f, 0.57f, 0.5f, 0, 0.95f, Cloth);
+                default: return Of(0, 1, 1, 1, 0, 0.9f, Cloth);
+            }
+        }
+    }
+}

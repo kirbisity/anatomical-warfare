@@ -4,6 +4,7 @@
 // A shader file defines, before including this:
 //   HACS_SKINNED     the vertex is skinned by _Bones
 //   HACS_INST_COLOR  the colour is per instance (_Color, instanced)
+//   HACS_KIT         (with HACS_SKINNED) a modelled armour kit: his colours, his lost parts and the kit's own bones in his block (HacsKitVert.hlsl)
 //   HACS_SKIN_DETAIL (with HACS_SKINNED) a bare body's skin made in the shader: uv carries the rest point and the joint share (HacsSkinDetail)
 // and these local keywords, where the shader declares them:
 //   _HEAD_BANK       (w4s) a crowd's painted head: its vertex read from _HeadBank at its instance's _HeadSlot + SV_VertexID (HeadRenderer's banks: one
@@ -188,11 +189,16 @@ float4 _HeadSkin;       // the cast's skin (linear), the body's neck's paint
 #ifdef HACS_ARMOUR
 #include "HacsArmourSway.g.hlsl"
 #endif
+#ifdef HACS_KIT
+#include "HacsKitVert.hlsl"
+#endif
 
 void HacsSkin(Attributes a, inout float3 p, inout float3 n, inout float4 tan)
 {
 #ifdef HACS_ARMOUR
     HacsArmourSkin(a, p, n, tan);
+#elif defined(HACS_KIT)
+    HacsKitSkin(a, p, n, tan);
 #elif defined(HACS_SKINNED)
     int bs = (int)UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase);
     int4 bone = (int4)(a.bones + 0.5);
@@ -226,6 +232,8 @@ float4 HacsColour(Attributes a)
     [unroll] for (uint k = 0; k < 6; k++) c += _ShoeWeights[w + 1u + k].rgb * _ShoePalettes[m + k].rgb;
     c = round(saturate(c) * 255.0) / 255.0;
     return float4(HacsSrgbToLinear(c), _ShoeWeights[w].a);
+#elif defined(HACS_KIT)
+    return HacsKitColour(a);
 #else
     return a.color;
 #endif

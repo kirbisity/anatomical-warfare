@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using Hacs.Sim;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Hacs.Viewer.Showcase
+{
+    /// <summary>
+    /// The armour kits looked at in a battle held open (Tools~/live/kits.sh, each method a live tuner's "call"; and a built player's -hacsWalk kits-level-KEY): the two switches turned and every man's body made
+    /// again, a man picked (a kit's wearer, a rider in one, or the men in the deepest strides), and the held camera set round him.
+    /// </summary>
+    public static class KitCheck
+    {
+        private static int _man = -1;
+        private static float _side, _away = 3.2f, _high = 0.35f;
+
+        private static BattleViewer Viewer => Object.FindAnyObjectByType<BattleViewer>() ?? throw new InvalidOperationException("no battle is open");
+
+        // ---- the switches
+
+        public static void Neither() => Set(false, false);
+        public static void Kits() => Set(true, false);
+        public static void Skirts() => Set(false, true);
+        public static void Both() => Set(true, true);
+
+        public static void Set(bool kits, bool skirts)
+        {
+            KitShelf.On = kits;
+            LoftSkirts.On = skirts;
+            KitShelf.Forget();
+            string asked = System.IO.Path.Combine(Application.dataPath, "..", "Live", "kit-folder.txt");
+            if (System.IO.File.Exists(asked)) KitShelf.Folder = System.IO.File.ReadAllText(asked).Trim();
+            BattleViewer viewer = Viewer;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            viewer.Rebuilder.RebuildFighter(viewer.Source, 0);
+            Debug.Log("[kits] kits " + kits + ", skirts " + skirts + ", every body made again in " + clock.ElapsedMilliseconds + " ms");
+        }
+
+        /// <summary>The kits left out of the drawing (what their covers cut away is seen), and back.</summary>
+        public static void HideKits() => DrawParts.Kits = false;
+        public static void ShowKits() => DrawParts.Kits = true;
+
+        /// <summary>What was drawn of the kits in the last frame, and at which level each wearer is.</summary>
+        public static void Report()
+        {
+            BodyRenderer bodies = Viewer.Bodies;
+            var levels = new int[4];
+            for (int i = 0; i < Viewer.Source.FighterCount; i++) levels[bodies.KitLevelOf(i) + 1]++;
+            Debug.Log(string.Format(CultureInfo.InvariantCulture, "[kits] {0} men in kits drawn in {1} calls, {2} crowd solves; without {3}, near {4}, crowd {5}, far {6}; bodies {7} in {8} calls", bodies.KitMen, bodies.KitCalls, bodies.KitSolves,
+                levels[0], levels[1], levels[2], levels[3], bodies.Instances, bodies.Calls));
+        }
+
+        // ---- whom to look at
+
+        public static void Wearer() => Pick(Who.Wearer);
+        public static void KitRider() => Pick(Who.KitRider);
+        public static void Strider() => Pick(Who.Strider);
+        public static void Walker() => Pick(Who.Walker);
+        public static void Kneeler() => Pick(Who.Kneeler);
+        public static void Rider() => Pick(Who.Rider);
+        public static void Fallen() => Pick(Who.Fallen);
+
+        /// <summary>A kit's wearer, on foot or mounted; the next deepest stride; a man walking; one on a knee; one in the saddle; one down.</summary>
+        public enum Who { Wearer, KitRider, Strider, Walker, Kneeler, Rider, Fallen }
+
+        private static double Worth(Who who, int i)
+        {
+            FrameBuffer f = Viewer.Bodies.Posed;
+            bool mounted = FrameFlags.Mounted(f.Flags[i]), up = FrameFlags.State(f.Flags[i]) == FrameFlags.Up, kit = Viewer.Bodies.KitLevelOf(i) >= 0;
+            switch (who)
+            {
+                case Who.Wearer: return kit ? 1 : 0;
+                case Who.KitRider: return kit && mounted ? 1 : 0;
+                case Who.Rider: return mounted && up ? 1 : 0;
+                case Who.Fallen: return up || mounted ? 0 : 1;
+            }
+            if (mounted || !up) return 0;
+            double apart = Apart(i);
+            if (who == Who.Walker) return apart > 15 && apart < 32 ? 1 : 0;
+            if (who == Who.Strider) return apart - 35;
+            float ground = Mathf.Min(f.Particle(i, P.LFoot).y, f.Particle(i, P.RFoot).y);
+            return 0.22 - (Mathf.Min(f.Particle(i, P.LKnee).y, f.Particle(i, P.RKnee).y) - ground);
+        }
+
+        // how far the two thighs are apart (degrees)
+        private static double Apart(int i)
+        {
+            FrameBuffer f = Viewer.Bodies.Posed;
+            return Vector3.Angle(f.Particle(i, P.LKnee) - f.Particle(i, P.LHip), f.Particle(i, P.RKnee) - f.Particle(i, P.RHip));
+        }
+
+        // (the best after the last one picked: a second call gives the next)
+        private static Who _who;
+        private static readonly HashSet<int> Seen = new HashSet<int>();
+
+        private static void Pick(Who who)
+        {
+            if (!TryPick(who)) throw new InvalidOperationException("no more of: " + who);
+        }
+
+        /// <summary>The next man of the kind asked taken up, the camera before him; false where there is none left (the next call begins again).</summary>
+        public static bool TryPick(Who who)
+        {
+            if (who != _who) Seen.Clear();
+            _who = who;
+            int best = -1;
+            double most = 0;
+            for (int i = 0; i < Viewer.Source.FighterCount; i++)
+            {
+                if (Seen.Contains(i) || !Viewer.Bodies.Lofted(i)) continue;
+                double w = Worth(who, i);
+                if (w > most) { most = w; best = i; }
+            }
+            if (best < 0) { Seen.Clear(); return false; }
+            Seen.Add(best);
+            _man = best;
+            _side = 0;
+            FighterInfo info = Viewer.Source.Fighter(best);
+            Debug.Log("[kits] man " + best + " " + info.Name + " (" + info.Dress?.Kind + "/" + info.Dress?.Design + "), " + who + (Viewer.Bodies.CrowdMan(best) ? ", crowd" : ", lead") + ", kit level " + Viewer.Bodies.KitLevelOf(best));
+            Front();
+            return true;
+        }
+
+        /// <summary>The held fight played on two frames.</summary>
+        public static void StepTwo()
+        {
+            LiveHold.Steps = 2;
+            Time.captureDeltaTime = 1f / 60f;
+            LiveHold.Run();
+        }
+
+        // ---- from where
+
+        public static void Front() => Look(25);
+        public static void LeftSide() => Look(100);
+        public static void Back() => Look(190);
+        public static void RightSide() => Look(-60);
+        public static void Near() { _away = 1.6f; Look(_side); }
+        public static void Whole() { _away = 3.2f; Look(_side); }
+        public static void Far() { _away = 14f; Look(_side); }
+        public static void Low() { _high = -0.45f; Look(_side); _high = 0.35f; }
+
+        /// <summary>The held camera round the man picked: <paramref name="degrees"/> from straight ahead of him.</summary>
+        public static void Look(float degrees)
+        {
+            if (_man < 0) throw new InvalidOperationException("pick a man first");
+            _side = degrees;
+            FrameBuffer f = Viewer.Bodies.Posed;
+            Vector3 ahead = Vector3.Cross(f.Particle(_man, P.LHip) - f.Particle(_man, P.RHip), Vector3.up);
+            ahead.y = 0;
+            ahead = ahead.sqrMagnitude > 1e-6f ? ahead.normalized : Vector3.right;
+            Vector3 aim = f.Particle(_man, P.Pelvis) + Vector3.up * (_away < 2f ? 0.35f : 0.05f);
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            director.HoldEye = aim + Quaternion.AngleAxis(degrees, Vector3.up) * ahead * _away + Vector3.up * _high;
+            director.HoldAim = aim;
+            director.HoldFov = 40f;
+            director.HoldFirst = true;
+            director.Holding = true;
+        }
+
+        /// <summary>A line on what a still of the man picked shows, for its caption.</summary>
+        public static void Caption()
+        {
+            var o = new StringBuilder("[kits] man " + _man + " from " + _side.ToString("F0", CultureInfo.InvariantCulture) + " degrees");
+            if (Viewer.Bodies.FramesOf(_man) is BoneFrame[] b)
+                o.AppendFormat(CultureInfo.InvariantCulture, ", thighs {0:F0} and {1:F0} from plumb, hips' rise {2:F2}", Math.Acos(Math.Max(-1, Math.Min(1, -b[Rig.LThigh].Y.Y))) * 180 / Math.PI, Math.Acos(Math.Max(-1, Math.Min(1, -b[Rig.RThigh].Y.Y))) * 180 / Math.PI, b[Rig.Pelvis].Y.Y);
+            Debug.Log(o.ToString());
+        }
+    }
+}

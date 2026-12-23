@@ -166,7 +166,7 @@ namespace Hacs.Viewer
 
         /// <summary>Whether this renderer draws fighter <paramref name="i"/>'s hands (and feet): G1's ball and foot are left out then.</summary>
         public bool DrawsHands(int i) => i < _men.Length && _men[i] != null && _men[i].Hands;
-        public bool DrawsFeet(int i) => i < _men.Length && _men[i] != null && _men[i].Feet && !(_men[i].Crowd && _bodies != null && _bodies.Far(i));
+        public bool DrawsFeet(int i) => (_bodies != null && _bodies.KitFeet(i)) || i < _men.Length && _men[i] != null && _men[i].Feet && !(_men[i].Crowd && _bodies != null && _bodies.Far(i));
         /// <summary>(w4l) Whether crowd men near the camera wear their footwear (`-hacsCrowdFeet 0`: G1's foot, for measuring its cost).</summary>
         public static bool CrowdFeetOn = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsCrowdFeet") is int at && at >= 0 && at + 1 < global::Hacs.Prefs.EditorArgs.Get().Length
             ? global::Hacs.Prefs.EditorArgs.Get()[at + 1] != "0" : true;
@@ -282,7 +282,7 @@ namespace Hacs.Viewer
                     Mesh mesh = HandMesh(man, hand);
                     if (mesh != null) Place(mesh, in frames[armBone], frame.Particle(i, s == 0 ? P.LHand : P.RHand), man.HandScale, man.SkinBlock);
                 }
-            if (man.Feet && !(man.Crowd && bodies.Far(i)))
+            if (man.Feet && !bodies.KitFeet(i) && !(man.Crowd && bodies.Far(i)))
                 for (int s = 0; s < 2; s++)
                 {
                     int footBone = s == 0 ? Rig.LFoot : Rig.RFoot;

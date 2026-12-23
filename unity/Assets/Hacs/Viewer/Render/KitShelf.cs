@@ -1,0 +1,214 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hacs.Viewer
+{
+    /// <summary>One level of a kit made ready to draw: its file, its bones, and its mesh and material once a man wears it (the main thread's).</summary>
+    public sealed class KitModel
+    {
+        public readonly KitFile File;
+        public readonly KitBones Bones;
+        /// <summary>The bits (a part's place among the first 24) of what goes with a helmet knocked off.</summary>
+        public readonly int HelmetBits;
+        private Mesh _mesh;
+        private Material _material;
+
+        public KitModel(KitFile file, BoneFrame[] bind)
+        {
+            File = file;
+            Bones = new KitBones(bind, file.Bones, file.Kit + "." + file.Level);
+            for (int part = 0; part < file.Parts.Length && part < KitMeshes.MaskedParts; part++) if (file.Parts[part].StartsWith("helmet.", StringComparison.Ordinal)) HelmetBits |= 1 << part;
+        }
+
+        public Mesh Mesh => _mesh != null ? _mesh : _mesh = KitMeshes.Of(File);
+        public Material Material => _material != null ? _material : _material = KitMeshes.MaterialOf(File);
+    }
+
+    /// <summary>A kit's levels, near to far. One it has no file for is drawn at the nearest it has.</summary>
+    public sealed class KitSet
+    {
+        public string Name;
+        public readonly KitModel[] Levels = new KitModel[3];
+        public BoneFrame[] Bind;
+        public double HeadRadius;
+        public string[] Replaces;
+        public KitCover[] Covers;
+
+        public bool Takes(string piece) => Array.IndexOf(Replaces, piece) >= 0;
+    }
+
+    /// <summary>
+    /// The modelled armour kits (Resources/Armour/Kits/&lt;Kit&gt;.&lt;level&gt;.kit.bytes) and who wears which: by his outfit's kind and design. A man with none, or with the switch
+    /// off, is drawn in the lofted armour as ever.
+    /// </summary>
+    public static class KitShelf
+    {
+        /// <summary>The switch: <c>-hacsKits</c> (off by default).</summary>
+        public static bool On = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsKits") >= 0;
+
+        /// <summary><c>-hacsKitFolder DIR</c>: kit files are looked for there first (a modeller's, not yet imported).</summary>
+        public static string Folder = Asked("-hacsKitFolder");
+
+        private static string Asked(string name)
+        {
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
+            int at = Array.IndexOf(args, name);
+            return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
+        }
+
+        /// <summary>Whose outfit wears a kit: "kind/design" to the kit's name.</summary>
+        public static readonly Dictionary<string, string> Wearers = new Dictionary<string, string>
+        {
+            { "mingElite/0", "MingOfficer" },
+        };
+
+        private static readonly string[] LevelNames = { "near", "crowd", "far" };
+        private static readonly Dictionary<string, KitSet> Sets = new Dictionary<string, KitSet>();
+
+        /// <summary>The kit a man of this dress wears, or null (none for his outfit, no file, one that cannot be read, or the switch off). The main thread's.</summary>
+        public static KitSet Of(DressInputs dress)
+        {
+            if (!On || dress == null || dress.Female) return null;
+            if (!Wearers.TryGetValue(dress.Kind + "/" + (int)dress.Design, out string name)) return null;
+            if (!Sets.TryGetValue(name, out KitSet set)) Sets[name] = set = Load(name);
+            return set;
+        }
+
+        /// <summary>Read the files again at the next battle (a kit just written).</summary>
+        public static void Forget() => Sets.Clear();
+
+        private static KitSet Load(string name)
+        {
+            var set = new KitSet { Name = name };
+            bool any = false;
+            for (int level = 0; level < 3; level++)
+            {
+                string file = name + "." + LevelNames[level];
+                try
+                {
+                    byte[] bytes = Bytes(file);
+                    if (bytes == null) continue;
+                    KitFile read = KitFile.Read(bytes, file);
+                    set.Bind ??= KitBodies.Bind(read.Body, out set.HeadRadius) ?? throw new InvalidDataException(file + ": made on a body '" + read.Body + "' not known here");
+                    set.Levels[level] = new KitModel(read, set.Bind);
+                    // (the nearest level's covers and what it brings are the kit's: its levels are one kit)
+                    set.Covers ??= read.Covers;
+                    set.Replaces ??= read.Replaces;
+                    any = true;
+                }
+                catch (InvalidDataException e) { Debug.LogError("[kits] " + e.Message); }
+            }
+            if (!any) return null;
+            for (int level = 1; level < 3; level++) set.Levels[level] ??= set.Levels[level - 1];
+            for (int level = 1; level >= 0; level--) set.Levels[level] ??= set.Levels[level + 1];
+            return set;
+        }
+
+        private static byte[] Bytes(string file)
+        {
+            if (!string.IsNullOrEmpty(Folder))
+            {
+                string path = Path.Combine(Folder, file + ".kit.bytes");
+                if (File.Exists(path)) return File.ReadAllBytes(path);
+            }
+            return ResourceBytes.Take("Armour/Kits/" + file + ".kit");
+        }
+
+        // ---- the loft under a kit
+
+        /// <summary>The man's dress with what his kit brings taken out of his look, so the loft makes only the rest of him; his look as it was is kept beside it.</summary>
+        public static ArmourDress Under(ArmourDress dress, DressInputs record)
+        {
+            KitSet kit = dress == null ? null : Of(record);
+            if (kit == null) return dress;
+            dress.Kit = kit;
+            dress.Worn = dress.Look;
+            foreach (string piece in new[] { "armor", "top", "bottom", "feet" }) if (kit.Takes(piece)) dress.Look = Js2.With(dress.Look, piece, DressValue.Null);
+            return dress;
+        }
+
+        /// <summary>The finished body less what the kit's covers hide (plain arrays: a worker's).</summary>
+        public static FitFinal Cut(FitFinal f, KitSet kit, BoneFrame[] frames)
+        {
+            if (kit.Covers == null || kit.Covers.Length == 0) return f;
+            int[] indices = KitCovers.Kept(f.Indices, KitCovers.Inside(f.Positions, f.Regions, f.SkinIndex, f.SkinWeight, frames, kit.Covers), out int[] order);
+            return new FitFinal
+            {
+                Vertices = order.Length, Indices = indices, Positions = KitCovers.Pick(f.Positions, order, 3), Normals = KitCovers.Pick(f.Normals, order, 3), Uvs = KitCovers.Pick(f.Uvs, order, 2),
+                Regions = KitCovers.Pick(f.Regions, order, 1), Rigid = KitCovers.Pick(f.Rigid, order, 1), SkinIndex = KitCovers.Pick(f.SkinIndex, order, 4), SkinWeight = KitCovers.Pick(f.SkinWeight, order, 4),
+                Sway = KitCovers.Pick(f.Sway, order, 1), Air = KitCovers.Pick(f.Air, order, 1), FallOff = KitCovers.Pick(f.FallOff, order, 4), FallWay = KitCovers.Pick(f.FallWay, order, 4),
+                Covered = f.Covered, HiddenTriangles = f.HiddenTriangles + (f.Indices.Length - indices.Length) / 3, Skirt = f.Skirt,
+            };
+        }
+    }
+
+    /// <summary>A kit's level as a Unity mesh for <c>Hacs/Showcase/Kit</c> (Unity's axes: z mirrored, each triangle wound the other way), and its one material.</summary>
+    public static class KitMeshes
+    {
+        /// <summary>How many of a file's first parts can be hidden for a man alone.</summary>
+        public const int MaskedParts = 24;
+
+        /// <summary>The mesh: colour a zone's, uv0 (metres, metalness, roughness), uv1 (the wearer's colour it takes or -1, its part, sway, its finish), uv2 its bones, uv3 their weights.</summary>
+        public static Mesh Of(KitFile kit)
+        {
+            int n = kit.Vertices;
+            var points = new Vector3[n];
+            var normals = new Vector3[n];
+            var colours = new Color[n];
+            var flat = new Vector2[n];
+            var uv0 = new List<Vector4>(n);
+            var uv1 = new List<Vector4>(n);
+            var bones = new List<Vector4>(n);
+            var weights = new List<Vector4>(n);
+            var zones = new KitZone[kit.Zones.Length];
+            for (int z = 0; z < zones.Length; z++) zones[z] = KitZone.Named(kit.Zones[z]);
+            for (int v = 0; v < n; v++)
+            {
+                KitZone zone = zones[kit.Zone[v]];
+                points[v] = new Vector3(kit.Position[v * 3], kit.Position[v * 3 + 1], -kit.Position[v * 3 + 2]);
+                normals[v] = new Vector3(kit.Normal[v * 3], kit.Normal[v * 3 + 1], -kit.Normal[v * 3 + 2]);
+                // (an inner face, seen up a hem or into a sleeve, is in the piece's own shade)
+                float shade = kit.Side[v] == 1 ? 0.6f : 1f;
+                colours[v] = new Color(zone.R * shade, zone.G * shade, zone.B * shade, 1f);
+                flat[v] = new Vector2(kit.Uv[v * 2], kit.Uv[v * 2 + 1]);
+                uv0.Add(new Vector4(flat[v].x, flat[v].y, zone.Metallic, zone.Roughness));
+                uv1.Add(new Vector4(zone.Tint, kit.Part[v], kit.Sway[v], zone.Finish));
+                bones.Add(new Vector4(kit.BoneIndex[v * 4], kit.BoneIndex[v * 4 + 1], kit.BoneIndex[v * 4 + 2], kit.BoneIndex[v * 4 + 3]));
+                weights.Add(new Vector4(kit.Weights[v * 4], kit.Weights[v * 4 + 1], kit.Weights[v * 4 + 2], kit.Weights[v * 4 + 3]));
+            }
+            var triangles = new int[kit.Index.Length];
+            for (int t = 0; t < triangles.Length; t += 3)
+            {
+                triangles[t] = kit.Index[t];
+                triangles[t + 1] = kit.Index[t + 2];
+                triangles[t + 2] = kit.Index[t + 1];
+            }
+            var mesh = new Mesh { name = kit.Kit + "." + kit.Level, hideFlags = HideFlags.HideAndDontSave, indexFormat = n > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.vertices = points;
+            mesh.normals = normals;
+            mesh.colors = colours;
+            mesh.tangents = SplitMeshes.Tangents(points, normals, flat, new List<int[]> { triangles });
+            mesh.SetUVs(0, uv0);
+            mesh.SetUVs(1, uv1);
+            mesh.SetUVs(2, bones);
+            mesh.SetUVs(3, weights);
+            mesh.triangles = triangles;
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
+            return mesh;
+        }
+
+        /// <summary>The kits' material (Resources/Armour/Kits/HacsKit, which holds the shader for a build): one side drawn where the level has inner faces of its own, both where it is a single skin.</summary>
+        public static Material MaterialOf(KitFile kit)
+        {
+            var asset = Resources.Load<Material>("Armour/Kits/HacsKit");
+            if (asset == null) return null;
+            bool inner = Array.IndexOf(kit.Side, (byte)1) >= 0;
+            var material = new Material(asset) { name = "Kit " + kit.Kit + "." + kit.Level, hideFlags = HideFlags.HideAndDontSave, enableInstancing = true };
+            material.SetFloat("_Cull", (float)(inner ? CullMode.Back : CullMode.Off));
+            return material;
+        }
+    }
+}

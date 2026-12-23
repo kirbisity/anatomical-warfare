@@ -220,6 +220,7 @@ namespace Hacs.Viewer
         /// <summary>Whether a helmet is baked for fighter <paramref name="i"/> of the source (so G1's ellipsoid is left out).</summary>
         public bool Draws(IFrameSource source, int i, BodyRenderer bodies = null)
         {
+            if (bodies != null && bodies.KitHead(i)) return true;
             Bind(source);
             return i < _keys.Length && (_renderer.Has(KeyOf(source, i, bodies)) || _lookPieces[i] != null);
         }
@@ -261,6 +262,7 @@ namespace Hacs.Viewer
             _lookRenderer?.Begin();
             for (int i = 0; i < _keys.Length && posed != null; i++)
             {
+                if (bodies.KitHead(i)) { bodies.KitHelmetOff(i, HelmetOff(i, frame)); continue; }
                 string key = KeyOf(source, i, bodies);
                 if (!_renderer.Has(key) && _lookPieces[i] != null && !bodies.Culled(i)) { DrawLook(source, bodies, posed, frame, heads, i); continue; }
                 if (!_renderer.Has(key) || bodies.Culled(i)) continue;
@@ -411,6 +413,14 @@ namespace Hacs.Viewer
                 }
             }
             return i < _accessories.Length ? _accessories[i] : null;
+        }
+
+        /// <summary>Whether his helmet has been knocked off by <paramref name="frame"/>.</summary>
+        private bool HelmetOff(int i, int frame)
+        {
+            List<DressEvent> his = AccessoriesOf(i);
+            for (int e = 0; his != null && e < his.Count; e++) if (his[e].Helmet && his[e].Frame <= frame) return true;
+            return false;
         }
 
         private ulong HiddenOf(IFrameSource source, FrameBuffer posed, int i, int frame, HelmetMeshes meshes, int[] pieces)

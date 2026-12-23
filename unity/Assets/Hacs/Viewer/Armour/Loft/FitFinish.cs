@@ -65,6 +65,8 @@ namespace Hacs.Viewer
         public float[] Sway, Air, FallOff, FallWay;
         public FitCovered Covered;
         public int HiddenTriangles;
+        /// <summary>The hinge bones his skirts hang on, after the rig's 17 (<see cref="LoftSkirts"/>; null: none, or its switch off).</summary>
+        public SkirtBones Skirt;
     }
 
     /// <summary>
@@ -188,6 +190,7 @@ namespace Hacs.Viewer
                 heldRigid[vertex] = boneChest[vertex] || kind == "plate" || kind == "hung";
             }
             BaseHeatWeights(skinIndex, skinWeight, heat, weightPositions, inputs.Frames, heldRigid, inputs.HeatBoneNames, spec);
+            SkirtBones skirt = LoftSkirts.On ? LoftSkirts.Hang(positions, boneMask, inputs.Frames, skinIndex, skinWeight) : null;
             // (what is laid on cloth, decalOn, skinned and hung as the cloth under it: decalsFollow)
             ArmourLoft.DecalsFollow(mesh, usedOf, skinIndex, skinWeight, sway, stiff);
             // How each point's cloth moves by what it is (drapeOf): its swing scaled, and its share of the wind; armour keeps its own give.
@@ -200,12 +203,13 @@ namespace Hacs.Viewer
                     else if (pins[vertex] != 0 && sway[vertex] > 0) air[vertex] = (float)(-Math.Max(air[vertex], 1e-3));
                 }
             }
-            StiffWeights(skinIndex, skinWeight, stiff, mesh.Kinds, spec);
+            if (skirt != null) LoftSkirts.Settle(sway, boneMask);
+            StiffWeights(skinIndex, skinWeight, skirt == null ? stiff : LoftSkirts.NotSkirt(stiff, boneMask), mesh.Kinds, spec);
             PatchesFollow(mesh, usedOf, count, positions, colors, stiff, skinIndex, skinWeight, sway, air, fallOff, fallWay);
             return new FitFinal
             {
                 Vertices = count, Positions = positions, Normals = normals, Indices = indices, Regions = colors, Rigid = rigid, Uvs = uvs,
-                SkinIndex = skinIndex, SkinWeight = skinWeight, Sway = sway, Air = air, FallOff = fallOff, FallWay = fallWay, Covered = covered, HiddenTriangles = hidden,
+                SkinIndex = skinIndex, SkinWeight = skinWeight, Sway = sway, Air = air, FallOff = fallOff, FallWay = fallWay, Covered = covered, HiddenTriangles = hidden, Skirt = skirt,
             };
         }
 

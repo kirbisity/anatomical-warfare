@@ -226,7 +226,7 @@ namespace Hacs.Viewer
             paint.Final = new FitFinal
             {
                 Vertices = n, Positions = positions, Normals = normals, Uvs = uvs, Indices = indices, Regions = regions, Rigid = rigid,
-                SkinIndex = bones, SkinWeight = weights, Sway = Grow(f.Sway, 1), Air = Grow(f.Air, 1), FallOff = Grow(f.FallOff, 4), FallWay = Grow(f.FallWay, 4),
+                SkinIndex = bones, SkinWeight = weights, Sway = Grow(f.Sway, 1), Air = Grow(f.Air, 1), FallOff = Grow(f.FallOff, 4), FallWay = Grow(f.FallWay, 4), Skirt = f.Skirt,
                 Covered = f.Covered, HiddenTriangles = f.HiddenTriangles,
             };
             paint.Colors = colours;
