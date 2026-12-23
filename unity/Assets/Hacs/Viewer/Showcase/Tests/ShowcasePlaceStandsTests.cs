@@ -113,6 +113,9 @@ namespace Hacs.Viewer.Showcase.Tests
                     for (int i = arena.transform.childCount - 1; i >= 0; i--) Object.DestroyImmediate(arena.transform.GetChild(i).gameObject);
                     var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     floor.transform.SetParent(arena.transform, false);
+                    // (flat and at the ground, as the viewer's own floors are, and how the director knows one)
+                    floor.transform.localScale = new Vector3(30f, 0.1f, 30f);
+                    floor.transform.localPosition = new Vector3(0f, -0.05f, 0f);
                     Set(viewer, "_source", new AsPlace(recorded, "colosseum"));
                     director.StandPlaceNow();
                     Assert.NotNull(director.Colosseum, "bout " + bout + ": the amphitheatre stands");
