@@ -180,6 +180,8 @@ namespace Hacs.Menu.Tests
             Assert.That(MoveNames.Of("hammerOverhead"), Is.EqualTo("Hammer"));
             Assert.That(MoveNames.Of("artMordhau"), Is.EqualTo("Mordhau"));
             Assert.That(MoveNames.Of("nonsense"), Is.Null);
+            Assert.That(MoveNames.Of("hammerOverhead", Lang.En), Is.EqualTo("Hammer overhead"), "which of the hammer's blows");
+            Assert.That(MoveNames.Of("clubR", Lang.En), Is.EqualTo("Club"));
         }
     }
 }

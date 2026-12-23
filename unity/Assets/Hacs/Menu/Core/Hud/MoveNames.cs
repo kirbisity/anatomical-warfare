@@ -47,5 +47,23 @@ namespace Hacs.Menu
 
         /// <summary>The move's English name, or null where its key's own words are its name.</summary>
         public static string Of(string move) => move != null && Table.TryGetValue(move, out string name) ? name : null;
+
+        /// <summary>
+        /// The move's name in <paramref name="lang"/>'s table form: as <see cref="Of"/>, but in English a name that is only the weapon's ("Hammer", which the page tells from its other
+        /// blows by a small gloss after it) keeps the key's own words where they say which blow it is: "Hammer overhead", "Bat side". Null where the key's words are the name.
+        /// </summary>
+        public static string Of(string move, Lang lang)
+        {
+            string name = Of(move);
+            if (name == null || lang == Lang.Zh) return name;
+            var words = new System.Text.StringBuilder();
+            for (int i = 0; i < move.Length; i++)
+            {
+                if (char.IsUpper(move[i])) words.Append(' ');
+                words.Append(i == 0 ? char.ToUpperInvariant(move[i]) : char.ToLowerInvariant(move[i]));
+            }
+            string key = words.ToString();
+            return key.Length > name.Length + 3 && key.StartsWith(name + " ", System.StringComparison.Ordinal) ? key : name;
+        }
     }
 }

@@ -787,7 +787,7 @@ namespace Hacs.Viewer.Showcase
         {
             if (string.IsNullOrEmpty(move)) return "";
             // (the web's name for it: control.js MOVE_NAMES)
-            string named = MoveNames.Of(move);
+            string named = MoveNames.Of(move, lang);
             if (named != null) return LiveLaunch.Words != null && lang == Lang.Zh ? LiveLaunch.Words.Name(named) : named;
             string key = move == "lowKick" ? "action.LowKick" : move == "upElbow" ? "action.UpElbow" : move == "rHook" ? "action.RearHook" : "action." + char.ToUpperInvariant(move[0]) + move.Substring(1);
             string word = HudWords.Of(lang, key);

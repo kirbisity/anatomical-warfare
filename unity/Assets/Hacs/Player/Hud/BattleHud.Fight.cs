@@ -161,7 +161,7 @@ namespace Hacs.Player
 
         private string Blow(string move)
         {
-            string named = MoveNames.Of(move);
+            string named = MoveNames.Of(move, _lang);
             return named != null ? N(named) : LiveTouch.MoveWords(move, _lang);
         }
 

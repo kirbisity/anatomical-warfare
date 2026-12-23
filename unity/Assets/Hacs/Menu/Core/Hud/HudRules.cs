@@ -39,7 +39,7 @@ namespace Hacs.Menu
     /// <summary>What the body figure says in one line: the worst part and what it costs him.</summary>
     public static class BodyWords
     {
-        /// <summary>The parts in the sim's order (BodyReading.Names).</summary>
+        /// <summary>The parts in the sim's order.</summary>
         public static readonly string[] Parts = { "head", "trunk", "lArm", "rArm", "lLeg", "rLeg" };
 
         /// <summary>Under this health a part is worth a word; under <see cref="Bad"/> it is bad.</summary>
