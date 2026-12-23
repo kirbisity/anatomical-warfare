@@ -10,7 +10,7 @@ namespace Hacs.Viewer
     public static class LegCloth
     {
         /// <summary>What is left of the cloth's height over a leg flat on the ground: down to a finger off the thigh, and off the shin.</summary>
-        public const double Thigh = 0.70, Shin = 0.56;
+        public const double Thigh = 0.75, Shin = 0.70;
         /// <summary>From this of a limb's level share (the sine of its slope from plumb) to this, its cloth lies.</summary>
         private const double LevelFrom = 0.5, LevelFull = 0.85;
 
