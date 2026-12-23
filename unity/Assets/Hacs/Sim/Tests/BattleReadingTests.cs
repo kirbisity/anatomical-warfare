@@ -221,7 +221,7 @@ namespace Hacs.Sim.Tests
                 Assume.That(r.Over, Is.True, "the duel ends in the time given");
                 if (r.Winner == "draw" || r.Wound == null) continue;
                 told++;
-                Assert.That(r.Wound.How, Is.AnyOf("cut", "thrust", "blow"));
+                Assert.That(r.Wound.How, Is.EqualTo("cut").Or.EqualTo("thrust").Or.EqualTo("blow"));
                 Assert.That(r.Wound.Part, Is.Not.Empty);
                 Assert.That(r.Wound.Seconds, Is.GreaterThanOrEqualTo(0));
                 Assert.That(r.Wound.BledOut, Is.EqualTo(r.Wound.Bleeding > 0));
