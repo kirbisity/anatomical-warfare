@@ -17,10 +17,10 @@ namespace Hacs.Viewer
         public static class Spec
         {
             /// <summary>From where over the hip joints, down to where under them, the cloth passes from the pelvis to its panels; and either side of the knee.</summary>
-            public const double Waist = 0.05, Hip = -0.10, Knee = 0.06;
+            public const double Waist = 0.05, Hip = -0.10, Knee = 0.11;
             /// <summary>Where round, from the middle before and from the middle behind, the cloth passes from a leg's panel to its flank, which goes with the leg whichever way it
             /// moves (its own bones); and how far either side of the middle from one leg's panel to the other's.</summary>
-            public const double FlankFrom = 45, FlankFull = 80, Middle = 10;
+            public const double FlankFrom = 55, FlankFull = 88, Middle = 10;
             /// <summary>A skirt shorter than this below the hips is left on the thighs (a jacket's hem).</summary>
             public const double Least = 0.12;
             /// <summary>What is left of a skirt point's own looseness: its swing is its bones' now, the shader's a stir of the wind.</summary>
