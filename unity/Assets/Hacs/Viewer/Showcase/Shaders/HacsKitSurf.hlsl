@@ -105,7 +105,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         shine *= (1.15 - 0.30 * dull) * (1.0 - 0.45 * KitRim(i.color.a, 0.005, pixel));
         normal.xy = lean;
         s.albedo = half3(i.color.rgb * 1.9 * shine);
-        s.metallic = 0.85;
+        s.metallic = 0.7;
         s.smoothness = half(0.6 - 0.12 * dull);
         s.occlusion = half(saturate(0.45 + 1.2 * shine));
     }
