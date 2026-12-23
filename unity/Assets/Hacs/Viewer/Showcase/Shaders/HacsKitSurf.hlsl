@@ -38,6 +38,19 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.albedo *= half(0.55 + 0.75 * strand);
         s.sheen = 0.8;
     }
+    else if (finish == 5)
+    {
+        // mail: rows of rings 8 mm wide, each over the next, dark between them
+        float fade = saturate(2.0 - pixel / 0.0025);
+        float2 cell = uv / float2(0.008, 0.006);
+        cell.x += 0.5 * fmod(floor(cell.y), 2.0);
+        float2 at = frac(cell) - 0.5;
+        float ring = abs(length(at) - 0.36);
+        float wire = saturate(1.0 - ring / 0.16);
+        s.albedo *= half(lerp(0.62, 0.18 + 0.95 * wire, fade));
+        s.metallic *= half(lerp(1.0, 0.4 + 0.6 * wire, fade));
+        normal.xy = normalize(at + 1e-4) * sign(length(at) - 0.36) * saturate(ring / 0.16) * 0.7 * wire * fade;
+    }
     // (metal: its polish is HacsFinish's; a clear coat over it and over lacquer, as the lofted armour's and the helmets')
     s.coat = finish == 4 ? 1 : finish == 0 ? 0.6 : 0;
     normal.z *= s.facing;

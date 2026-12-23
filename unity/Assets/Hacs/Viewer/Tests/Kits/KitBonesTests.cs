@@ -350,6 +350,42 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
+        public void ACoatIsNoWiderThanHisRestingArmsLeaveIt()
+        {
+            BoneFrame[] bind = KitBodies.Bind("standard", out _);
+            double[] Girth(double trunk, double arm)
+            {
+                var girth = new double[Rig.BoneCount];
+                for (int i = 0; i < girth.Length; i++) girth[i] = 1;
+                girth[Rig.Pelvis] = girth[Rig.Spine] = girth[Rig.Chest] = trunk;
+                girth[Rig.LUpperArm] = girth[Rig.RUpperArm] = arm;
+                return girth;
+            }
+            // (how wide, and how deep, a point 10 cm out from the spine is drawn)
+            (double Side, double Deep) Of(BoneFrame[] own, double[] girth, int bone)
+            {
+                Affine map = KitWearer.Fit(bind, own, girth, 1).Inverses[bone];
+                D3 at = bind[bone].Origin;
+                return (D3.Length(D3.Sub(map.Point(D3.Add(at, D3.Scale(bind[bone].Z, 0.1))), map.Point(at))) / 0.1, D3.Length(D3.Sub(map.Point(D3.Add(at, D3.Scale(bind[bone].X, 0.1))), map.Point(at))) / 0.1);
+            }
+            Assert.That(Of(bind, Girth(1, 1), Rig.Spine).Side, Is.EqualTo(1).Within(1e-6), "the kit's own body");
+            // (a slim man: narrower shoulders on a trunk no narrower)
+            var slim = (BoneFrame[])bind.Clone();
+            foreach (int arm in new[] { Rig.LUpperArm, Rig.RUpperArm })
+            {
+                double away = -0.026 * Math.Sign(slim[arm].Origin.Z);
+                slim[arm].Origin = D3.Add(slim[arm].Origin, new D3(0, 0, away));
+                slim[arm].End = D3.Add(slim[arm].End, new D3(0, 0, away));
+            }
+            Assert.That(Of(slim, Girth(1.02, 0.85), Rig.Spine).Side, Is.InRange(0.86, 0.94));
+            Assert.That(Of(slim, Girth(1.02, 0.85), Rig.Spine).Deep, Is.EqualTo(1.02).Within(1e-6), "as deep as he is");
+            // (a heavy man: thick arms on shoulders no wider; his coat keeps most of his girth, its skirt more)
+            Assert.That(Of(bind, Girth(1.2, 1.2), Rig.Spine).Side, Is.EqualTo(1.2 * KitWearer.SideLeast).Within(1e-6));
+            Assert.That(Of(bind, Girth(1.2, 1.2), Rig.Pelvis).Side, Is.EqualTo(1.2 * KitWearer.HipLeast).Within(1e-6));
+            Assert.That(Of(bind, Girth(1.2, 1.2), Rig.Spine).Deep, Is.EqualTo(1.2).Within(1e-6));
+        }
+
+        [Test]
         public void AWearerIsFittedToHisLengthsAndGirth()
         {
             BoneFrame[] bind = KitBodies.Bind("standard", out _), own = Bind(1.1);

@@ -37,6 +37,65 @@ namespace Hacs.Player
             yield return Home();
         }
 
+        /// <summary>
+        /// -hacsWalk kitcost-level-KEY: what a kit costs, at one moment: the battle stopped, the camera before the wearer, and the frame timed with the kits not drawn,
+        /// drawn in their own bounds, and drawn unbounded, by turns, so a machine that slows down slows them all.
+        /// </summary>
+        private IEnumerator WalkKitCost(string what)
+        {
+            string key = what.Substring(what.IndexOf('-') + 1);
+            yield return Step(key + ": the battle opened", LevelRun(key), null);
+            yield return Step(key + ": the kit's cost", KitCost(), null);
+            yield return Home();
+        }
+
+        private IEnumerator KitCost()
+        {
+            yield return new WaitForSecondsRealtime(6f);
+            BattleViewer viewer = Watched;
+            Expect(viewer != null, "no battle to look at");
+            viewer.Playback.Playing = false;
+            int vsync = QualitySettings.vSyncCount;
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            try
+            {
+                Expect(KitCheck.TryPick(KitCheck.Who.Wearer), "nobody wears a kit here");
+                KitCheck.Whole();
+                yield return new WaitForSecondsRealtime(2f);
+                string[] names = { "no kits", "bounded", "unbounded" };
+                var taken = new List<float>[names.Length];
+                for (int k = 0; k < names.Length; k++) taken[k] = new List<float>();
+                for (int round = 0; round < 40; round++)
+                    for (int k = 0; k < names.Length; k++)
+                    {
+                        DrawParts.Kits = k > 0;
+                        BodyRenderer.KitBounds = k < 2;
+                        for (int f = 0; f < 36; f++)
+                        {
+                            yield return null;
+                            // (the frames still in hand from the way before)
+                            if (f >= 6) taken[k].Add(Time.unscaledDeltaTime * 1000f);
+                        }
+                    }
+                for (int k = 0; k < names.Length; k++)
+                {
+                    taken[k].Sort();
+                    float mean = 0;
+                    foreach (float ms in taken[k]) mean += ms / taken[k].Count;
+                    Line(string.Format(CultureInfo.InvariantCulture, "kit cost, {0}: p50 {1:F3} ms, mean {2:F3}, p95 {3:F3} over {4} frames", names[k], taken[k][taken[k].Count / 2], mean, taken[k][taken[k].Count * 95 / 100], taken[k].Count));
+                }
+                KitCheck.Report();
+            }
+            finally
+            {
+                DrawParts.Kits = true;
+                BodyRenderer.KitBounds = true;
+                QualitySettings.vSyncCount = vsync;
+                viewer.Playback.Playing = true;
+            }
+        }
+
         private static BattleViewer Watched => LiveGameFlow.Running?.Watch?.Viewer as BattleViewer;
 
         private IEnumerator KitsAt(string name, float when)

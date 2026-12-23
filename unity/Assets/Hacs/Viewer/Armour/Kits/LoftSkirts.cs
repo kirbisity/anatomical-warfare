@@ -17,7 +17,7 @@ namespace Hacs.Viewer
         public static class Spec
         {
             /// <summary>From where over the hip joints, down to where under them, the cloth passes from the pelvis to its panels; and either side of the knee.</summary>
-            public const double Waist = 0.05, Hip = -0.10, Knee = 0.11;
+            public const double Waist = 0.05, Hip = -0.10, Knee = 0.07;
             /// <summary>Where round, from the middle before and from the middle behind, the cloth passes from a leg's panel to its flank, which goes with the leg whichever way it
             /// moves (its own bones); and how far either side of the middle from one leg's panel to the other's.</summary>
             public const double FlankFrom = 55, FlankFull = 88, Middle = 10;
@@ -28,6 +28,8 @@ namespace Hacs.Viewer
             public const double Stir = 0.3;
             /// <summary>How much of the trousers above a robe's hem (shin lengths) keeps its own colour, the rest under it in the robe's.</summary>
             public const double HemShows = 0.12;
+            /// <summary>What a long skirt hides (<see cref="Within"/>): how far under its own top, how far over its hem (the legs are seen there), how far off its cloth may be, and how far a leg may stand out past it.</summary>
+            public const double Inside = 0.04, Hem = 0.16, Reach = 0.16, Round = 0.04;
             /// <summary>The thigh the figures are given for.</summary>
             public const double Thigh = 0.426888;
         }
@@ -76,6 +78,41 @@ namespace Hacs.Viewer
                 Write(shares, v, skinIndex, skinWeight);
             }
             return new SkirtBones(frames, hem);
+        }
+
+        /// <summary>
+        /// Marks (1) the points well above its hem that lie inside a long skirt, as cut: the legs and the trousers' seat. It hangs as one tube that parts nowhere, so they are seen
+        /// only where they come out through it. What is worn over it (a jacket's hem, a belt) lies outside its nearest cloth and is left.
+        /// </summary>
+        public static void Within(float[] positions, float[] normals, int[] masks, string[] roles, Dictionary<int, string> worn, BoneFrame[] frames, byte[] inside)
+        {
+            double hip = (frames[Rig.LThigh].Origin.Y + frames[Rig.RThigh].Origin.Y) / 2, knee = (frames[Rig.LShin].Origin.Y + frames[Rig.RShin].Origin.Y) / 2, k = (hip - knee) / Spec.Thigh;
+            double hem = double.PositiveInfinity, top = double.NegativeInfinity;
+            var skirt = new List<int>();
+            for (int v = 0; v < masks.Length; v++)
+            {
+                if (!IsSkirt(masks[v])) continue;
+                skirt.Add(v);
+                hem = Math.Min(hem, positions[v * 3 + 1]);
+                top = Math.Max(top, positions[v * 3 + 1]);
+            }
+            // (only under a skirt past the knee: under a shorter one the thigh is seen)
+            if (skirt.Count == 0 || hem > knee - Spec.Knee * k) return;
+            double low = hem + Spec.Hem * k, high = top - Spec.Inside * k;
+            for (int v = 0; v < masks.Length; v++)
+            {
+                double x = positions[v * 3], y = positions[v * 3 + 1], z = positions[v * 3 + 2], near = Spec.Reach * Spec.Reach;
+                if (y < low || y > high || inside[v] != 0 || IsSkirt(masks[v])) continue;
+                // (a coarse robe's flat sides cut inside the round of the legs they were laid on: a leg, or the trousers on it, is under it all the same)
+                bool leg = roles[v] == "kit" || roles[v] == "skin" || roles[v] == "top" && worn.TryGetValue(v, out string part) && (part.EndsWith("Thigh", StringComparison.Ordinal) || part.EndsWith("Shin", StringComparison.Ordinal));
+                int at = -1;
+                foreach (int s in skirt)
+                {
+                    double dx = positions[s * 3] - x, dy = positions[s * 3 + 1] - y, dz = positions[s * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz;
+                    if (d < near) { near = d; at = s; }
+                }
+                if (at >= 0 && (x - positions[at * 3]) * normals[at * 3] + (y - positions[at * 3 + 1]) * normals[at * 3 + 1] + (z - positions[at * 3 + 2]) * normals[at * 3 + 2] < (leg ? Spec.Round : 0)) inside[v] = 1;
+            }
         }
 
         /// <summary>The stiff bodies but the skirts': <see cref="Hang"/> has given those their weights, each point by its place, as the cloth under it.</summary>

@@ -52,6 +52,16 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
+        public void ALeadGoesCoarseOnlyWhenSmall()
+        {
+            Assert.That(KitLevels.LeadLevelOf(230, KitLevels.Near), Is.EqualTo(KitLevels.Near));
+            Assert.That(KitLevels.LeadLevelOf(210, KitLevels.Near), Is.EqualTo(KitLevels.Crowd));
+            Assert.That(KitLevels.LeadLevelOf(230, KitLevels.Crowd), Is.EqualTo(KitLevels.Crowd));
+            Assert.That(KitLevels.LeadLevelOf(260, KitLevels.Crowd), Is.EqualTo(KitLevels.Near));
+            Assert.That(KitLevels.LeadLevelOf(60, KitLevels.Crowd), Is.EqualTo(KitLevels.Far));
+        }
+
+        [Test]
         public void NoMoreThanTheShareIsSolvedAFrame()
         {
             var levels = new KitLevels();

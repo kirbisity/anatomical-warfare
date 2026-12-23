@@ -9,6 +9,8 @@ namespace Hacs.Viewer
         /// <summary>From how tall on the screen (px) a crowd man is drawn near, how many of them at most (the tallest), and under how tall he is far.</summary>
         public const double NearPx = 350, FarPx = 80;
         public const int NearMost = 8;
+        /// <summary>Under how tall (px) a lead, who keeps bones for every level of his own, goes from the near level to the crowd's.</summary>
+        public const double LeadPx = 220;
         /// <summary>How far past a line a man must come back before he changes again.</summary>
         public const double Hysteresis = 0.15;
         /// <summary>How many crowd men's pieces are worked out afresh a frame, the tallest first; the rest are every <see cref="RestEvery"/>th time they are posed, and between those keep their angles.</summary>
@@ -86,6 +88,9 @@ namespace Hacs.Viewer
 
         /// <summary>The level of a crowd man who is not in a near slot, from the one he was at.</summary>
         public static int LevelOf(double px, int was) => px < (was == Far ? FarPx * (1 + Hysteresis) : FarPx) ? Far : Crowd;
+
+        /// <summary>The level of a lead, from the one he was at.</summary>
+        public static int LeadLevelOf(double px, int was) => px >= (was == Near ? LeadPx : LeadPx * (1 + Hysteresis)) ? Near : LevelOf(px, was);
 
         /// <summary>Whether a crowd man's pieces keep their angles this time he is posed.</summary>
         public bool Holds(int man, double px, long frame) => px < _solvePx && (frame + man) % RestEvery != 0;

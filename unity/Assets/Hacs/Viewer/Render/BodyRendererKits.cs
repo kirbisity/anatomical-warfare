@@ -40,7 +40,7 @@ namespace Hacs.Viewer
         private readonly KitLevels _kitLevels = new KitLevels();
         private readonly List<KitSet> _kitSets = new List<KitSet>();
         private readonly int[] _slotAt = new int[KitLevels.NearMost];
-        private readonly KitStop[] _mounts = new KitStop[2];
+        private readonly KitStop[] _mounts = new KitStop[3];
         private int[] _kitMen = Array.Empty<int>();
         private Affine[] _boneMaps = Array.Empty<Affine>();
         private MaterialPropertyBlock _kitBlock;
@@ -82,7 +82,7 @@ namespace Hacs.Viewer
                 man.Kit = Wear(source, i, man, set, tints);
                 man.Kit.Own = man.Kit.At = at;
                 int full = set.Levels[KitLevels.Near].Bones.Count, few = Math.Max(set.Levels[KitLevels.Crowd].Bones.Count, set.Levels[KitLevels.Far].Bones.Count);
-                at += KitHeader + (man.Crowd ? few : full);
+                at += KitHeader + (man.Crowd ? few : Math.Max(few, full));
                 near = Math.Max(near, full);
                 most = Math.Max(most, Math.Max(full, few));
                 crowd |= man.Crowd;
@@ -115,27 +115,26 @@ namespace Hacs.Viewer
                 BindFramesOf(info.Body, group.Rig, group.Body.Base, own);
             }
             string colours = info.Corner + "|" + info.Dress.Kind + "|" + info.Dress.Design + "|" + ColourKey(info.Dress);
-            if (!tints.TryGetValue(colours, out Vector4[] his)) tints[colours] = his = TintsOf(info, group?.Dress ?? ArmourPipeline.DressOf(info.Dress));
+            if (!tints.TryGetValue(colours, out Vector4[] his)) tints[colours] = his = TintsOf(info, group?.Dress ?? ArmourPipeline.DressOf(info.Dress), KitShelf.RolesOf(set.Name));
             return new Worn
             {
-                Set = set, Tints = his,
+                Set = set, Tints = his, Level = man.Crowd ? KitLevels.Crowd : KitLevels.Near,
                 Wearer = KitWearer.Fit(set.Bind, own, KitBodies.GirthOf(info.Body), info.Body.Lengths[BodyRecord.HeadRadius] / set.HeadRadius),
                 Near = new KitSwing(set.Levels[KitLevels.Near].Bones.Hinges, true),
-                Crowd = group == null ? null : new KitSwing(set.Levels[KitLevels.Crowd].Bones.Hinges, false),
+                Crowd = new KitSwing(set.Levels[KitLevels.Crowd].Bones.Hinges, false),
             };
         }
 
-        /// <summary>The kit's four colours on a man, by the roles his lofted armour would have been painted in: its cloth, the binding, the sash and tufts, the lacquer.</summary>
-        private static Vector4[] TintsOf(FighterInfo info, ArmourDress dress)
+        /// <summary>The kit's four colours on a man, by the roles his lofted armour would have been painted in (<see cref="KitShelf.RolesOf"/>).</summary>
+        private static Vector4[] TintsOf(FighterInfo info, ArmourDress dress, string[] roles)
         {
             RolePalette palette = dress?.Worn == null ? null
                 : ArmourSkins.Plan(info.Dress, new ArmourDress { Look = dress.Worn, Faction = dress.Faction, Outfit = dress.Outfit }, HexOf(MachineLook.SkinOf(info)), HexOf(info.CornerColour))?.Palette;
-            string[] roles = { "cloth", "cloth2", "strap", "armor" };
             var tints = new Vector4[roles.Length];
             for (int t = 0; t < roles.Length; t++)
             {
                 R128Color c = palette?.Get(roles[t]);
-                tints[t] = c == null ? Vector4.one : LookColor.ToLinear(new Vector4((float)c.R, (float)c.G, (float)c.B, 1f));
+                tints[t] = roles[t] == "corner" ? LookColor.ToLinear((Vector4)(Color)info.CornerColour) : c == null ? Vector4.one : LookColor.ToLinear(new Vector4((float)c.R, (float)c.G, (float)c.B, 1f));
             }
             return tints;
         }
@@ -161,8 +160,7 @@ namespace Hacs.Viewer
         private void KitLevel(Man man, int i, double px)
         {
             Worn kit = man.Kit;
-            if (!man.Crowd) { kit.Level = KitLevels.Near; return; }
-            int slot = _kitLevels.SlotOf(i), level = slot >= 0 ? KitLevels.Near : KitLevels.LevelOf(px, kit.Level), at = slot >= 0 ? _slotAt[slot] : kit.Own;
+            int slot = man.Crowd ? _kitLevels.SlotOf(i) : -1, level = !man.Crowd ? KitLevels.LeadLevelOf(px, kit.Level) : slot >= 0 ? KitLevels.Near : KitLevels.LevelOf(px, kit.Level), at = slot >= 0 ? _slotAt[slot] : kit.Own;
             if (level != kit.Level || at != kit.At)
             {
                 (level == KitLevels.Near ? kit.Near : kit.Crowd).Reset();
@@ -170,7 +168,7 @@ namespace Hacs.Viewer
             }
             kit.Level = level;
             kit.At = at;
-            kit.Hold = level == KitLevels.Crowd && _kitLevels.Holds(i, px, _viewFrame);
+            kit.Hold = man.Crowd && level == KitLevels.Crowd && _kitLevels.Holds(i, px, _viewFrame);
         }
 
         /// <summary>The man's bones past the rig's, right after <see cref="Pose"/> (his rig's maps still in the shared arrays): his lofted skirts', and his kit's.</summary>
@@ -254,8 +252,15 @@ namespace Hacs.Viewer
             Vector3 p = frame.Particle(i, P.Pelvis);
             var seat = new D3(p.x, p.y - 0.17, -p.z);
             _mounts[1] = new KitStop { A = D3.Add(seat, D3.Scale(along, 0.22)), B = D3.Add(seat, D3.Scale(along, -0.22)), Ra = 0.13, Rb = 0.13 };
+            // (the saddle's cantle, across behind him, a war saddle's 11.5 cm over the seat: the back of a coat falls over it)
+            D3 across = D3.Normalize(D3.Cross(along, D3.UnitY)), up = D3.Cross(across, along);
+            if (up.Y < 0) up = D3.Scale(up, -1);
+            // (behind by his own hips: the barrel's capsule may run either way)
+            double behind = D3.Dot(_men[i].Frames[Rig.Pelvis].X, along) >= 0 ? -0.14 : 0.14;
+            var cantle = D3.Add(new D3(p.x, p.y, -p.z), D3.Add(D3.Scale(along, behind), D3.Scale(up, -0.025)));
+            _mounts[2] = new KitStop { A = D3.Add(cantle, D3.Scale(across, 0.08)), B = D3.Add(cantle, D3.Scale(across, -0.08)), Ra = 0.05, Rb = 0.05 };
             air.Mounts = _mounts;
-            air.MountCount = 2;
+            air.MountCount = 3;
         }
 
         /// <summary>The wearers drawn: a call a kit, a level and a shadow.</summary>
@@ -270,23 +275,40 @@ namespace Hacs.Viewer
                     {
                         KitModel model = _kitSets[s].Levels[level];
                         int count = 0;
+                        Vector3 low = Vector3.positiveInfinity, high = Vector3.negativeInfinity;
                         for (int k = 0; k < _kitMen.Length; k++)
                         {
                             Man man = _men[_kitMen[k]];
                             if (_culled[_kitMen[k]] || man.Kit.Set != _kitSets[s] || man.Kit.Level != level || man.Draw.Shadow != (shadow == 0)) continue;
-                            if (count == InstanceBatch.MaxPerCall) { FlushKit(model, count, shadow == 0); count = 0; }
+                            if (count == InstanceBatch.MaxPerCall) { FlushKit(model, count, shadow == 0, low, high); count = 0; }
                             _bases[count++] = man.Kit.At;
+                            Vector3 pelvis = _posed.Particle(_kitMen[k], P.Pelvis);
+                            low = Vector3.Min(low, pelvis);
+                            high = Vector3.Max(high, pelvis);
                         }
-                        FlushKit(model, count, shadow == 0);
+                        FlushKit(model, count, shadow == 0, low, high);
                     }
         }
 
-        private void FlushKit(KitModel model, int count, bool shadow)
+        /// <summary>How far from his hips (m) anything of a man's kit can be.</summary>
+        private const float KitReach = 2.2f;
+        /// <summary>The kits drawn within the bounds of the men in them, so that the camera and each of the sun's cascades leave out those it has none of (off, for a measure: drawn everywhere).</summary>
+        public static bool KitBounds = true;
+
+        private void FlushKit(KitModel model, int count, bool shadow, Vector3 low, Vector3 high)
         {
             if (count == 0) return;
             if (DrawTap.Sink != null) for (int k = 0; k < count; k++) DrawTap.Sink.Skinned(model.Mesh, 0, _boneRows, (int)_bases[k] + KitHeader, "kit:" + model.File.Kit);
             _kitBlock.SetFloatArray(BoneBaseId, _bases);
-            if (DrawParts.Armour && DrawParts.Kits && model.Material != null) Graphics.DrawMeshInstanced(model.Mesh, 0, model.Material, _identity, count, _kitBlock, shadow ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
+            if (DrawParts.Armour && DrawParts.Kits && model.Material != null)
+            {
+                var how = new RenderParams(model.Material)
+                {
+                    matProps = _kitBlock, receiveShadows = true, shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off, lightProbeUsage = LightProbeUsage.BlendProbes,
+                    worldBounds = KitBounds ? new Bounds((low + high) / 2, high - low + Vector3.one * (KitReach * 2)) : model.Mesh.bounds,
+                };
+                Graphics.RenderMeshInstanced(how, model.Mesh, 0, _identity, count);
+            }
             KitMen += count;
             KitCalls++;
         }

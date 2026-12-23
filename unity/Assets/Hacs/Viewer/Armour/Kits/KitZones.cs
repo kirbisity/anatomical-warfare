@@ -3,7 +3,7 @@ namespace Hacs.Viewer
     /// <summary>What a kit's zones are made of (kit v1's list): a colour, or a slot of the wearer's own with a share of it, how much metal, how rough, and which finish the kit's shader gives it. No UnityEngine here.</summary>
     public struct KitZone
     {
-        public const int Metal = 0, Cloth = 1, Hide = 2, Tuft = 3, Lacquer = 4;
+        public const int Metal = 0, Cloth = 1, Hide = 2, Tuft = 3, Lacquer = 4, Mail = 5;
 
         /// <summary>The wearer's colour it takes (0-3), or -1: its own.</summary>
         public int Tint;
@@ -29,6 +29,7 @@ namespace Hacs.Viewer
                 case "sleeve": return Of(1, 1, 1, 1, 0, 0.9f, Cloth);
                 case "sash": return Of(2, 1, 1, 1, 0, 0.75f, Cloth);
                 case "tuft": return Of(2, 1, 1, 1, 0, 0.8f, Tuft);
+                case "mail": return Of(-1, 0.30f, 0.30f, 0.31f, 0.85f, 0.42f, Mail);
                 case "leather": return Of(-1, 0.075f, 0.035f, 0.018f, 0, 0.55f, Hide);
                 case "boot": return Of(-1, 0.012f, 0.011f, 0.011f, 0, 0.7f, Hide);
                 case "felt": return Of(-1, 0.6f, 0.57f, 0.5f, 0, 0.95f, Cloth);
