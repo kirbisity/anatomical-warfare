@@ -19,18 +19,18 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The Mediterranean's water, a sand coast's, the North Sea's. Second values (final, before Unity's eye): judged in the slot.</summary>
         public static readonly PlaceLandscapeStage.WaterLook Blue = new PlaceLandscapeStage.WaterLook
         {
-            Sea = true, Shallow = new Color(0.07f, 0.26f, 0.25f), Deep = new Color(0.006f, 0.05f, 0.1f), DeepAt = 3.2f, Clear = 2.2f, Shore = 0.12f, MinAlpha = 0.3f, Ripple = 0.5f, RippleScale = 3.6f, Rough = 0.1f,
-            SkyGain = 1.1f, Reflect = 0.9f, Surf = 0.45f, SeaSky = 0.55f,
+            Sea = true, Shallow = new Color(0.07f, 0.26f, 0.25f), Deep = new Color(0.006f, 0.055f, 0.14f), DeepAt = 3.2f, Clear = 2.2f, Shore = 0.12f, MinAlpha = 0.3f, Ripple = 0.8f, RippleScale = 3.6f, Rough = 0.1f, Glitter = 1.6f,
+            SkyGain = 1f, Reflect = 0.75f, SeaRough = 2.8f, Surf = 0.45f, SeaSky = 0.55f,
         };
         public static readonly PlaceLandscapeStage.WaterLook Sand = new PlaceLandscapeStage.WaterLook
         {
             Sea = true, Shallow = new Color(0.17f, 0.28f, 0.22f), Deep = new Color(0.012f, 0.07f, 0.1f), DeepAt = 2.6f, Clear = 1.4f, Shore = 0.08f, MinAlpha = 0.3f, Ripple = 0.55f, RippleScale = 4.2f, Rough = 0.12f,
-            SkyGain = 1.1f, Reflect = 0.9f, Surf = 0.35f, SeaSky = 0.5f,
+            SkyGain = 1f, Reflect = 0.75f, SeaRough = 2.8f, Surf = 0.35f, SeaSky = 0.5f,
         };
         public static readonly PlaceLandscapeStage.WaterLook North = new PlaceLandscapeStage.WaterLook
         {
             Sea = true, Shallow = new Color(0.06f, 0.12f, 0.12f), Deep = new Color(0.008f, 0.03f, 0.045f), DeepAt = 2.5f, Clear = 1.2f, Shore = 0.15f, MinAlpha = 0.4f, Ripple = 0.8f, RippleScale = 6f, Rough = 0.14f,
-            SkyGain = 1f, Reflect = 0.9f, Surf = 0.7f, SeaSky = 0.35f, WindLeast = 0.6f, Glitter = 0.5f,
+            SkyGain = 1f, Reflect = 0.8f, SeaRough = 2.8f, Surf = 0.7f, SeaSky = 0.35f, WindLeast = 0.6f, Glitter = 0.5f,
         };
 
         /// <summary>The sea's wind asked outright (0 calm .. 1 storm; a knob); under 0: the weather's (<see cref="WindOf"/>).</summary>

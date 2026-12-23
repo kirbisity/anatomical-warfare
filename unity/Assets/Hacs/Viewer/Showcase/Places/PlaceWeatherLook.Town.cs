@@ -36,6 +36,52 @@ namespace Hacs.Viewer.Showcase.Places
             return night;
         }
 
+        /// <summary>
+        /// (final, the coastal fort) A fair day by the sea: a clear blue sky with small clouds, a high sun on pale stone, cool shade, the far shore in a thin blue haze. The coasts'
+        /// own day (they had no finish: the stand-in family's look drew them a cream wash, sea and sand white) and the weather "fair" anywhere. Judged against the owner's six
+        /// pictures (the sunny fort over its rocks, the fort across the water, the rampart over the fields).
+        /// </summary>
+        public static PlaceWeatherLook Coast = new PlaceWeatherLook
+        {
+            Name = "coast", Exposure = 0.25f, Contrast = -25f, Saturation = -5f, Temperature = -12f, Red = 0.92f, Blue = 1.04f, HazeRed = 0.85f, HazeBlue = 1.15f, Dome = 1f, Haze = 0.6f, HazeLight = 1f, Meter = 0.3f, Aerial = 0.6f, AerialLight = 0.9f,
+            SunGain = 1.2f, FillGain = 1.1f, FigureFill = 1.2f, SunHeight = 34f, CloudGain = 2f,
+            CloudSize = 800f, CloudLit = 0.82f, CloudShade = 0.6f, CloudSoft = 0.25f, CloudDrift = 2f,
+            Bloom = 0.15f, BloomThreshold = 1f, BloomScatter = 0.7f, ShadowsCool = 0.15f, HighlightsWarm = 0f, Ao = 1.1f, AoRadius = 0.8f,
+        };
+
+        /// <summary>
+        /// (final, the coastal fort) The storm breaking, asked for by name over any place (-hacsWeather stormbreak): the meadow's <see cref="StormBreak"/>, made after it,
+        /// so a sea's or a town's tuning of it leaves the meadow's own day as it was judged.
+        /// </summary>
+        public static PlaceWeatherLook SeaStorm;
+
+        private static PlaceWeatherLook StormAtSea()
+        {
+            PlaceWeatherLook storm = StormBreak.Copy();
+            storm.Name = "seastorm";
+            // (pale sand and limestone under the meadow's storm sun (gain 4.6 on dark grass) stood a blown yellow, the sea a bright cyan: the sun's gold a third, the
+            // frame a stop and a half down and greyer)
+            storm.Exposure = -0.2f; storm.SunGain = 1.8f; storm.Saturation = -30f; storm.Contrast = 30f; storm.GroundRed = 1.05f; storm.GroundBlue = 0.92f; storm.HighlightsWarm = 0.25f; storm.Dome = 0.45f;
+            // (the low sun behind the fort and the town from the besiegers' side, the pictures' town dark against the break and its road on the water; the meadow's own turn is its Tune's)
+            storm.SunTurn = 180f;
+            return storm;
+        }
+
+        /// <summary>(final, the coastal fort) A harbour by night: the lamplit town's, made after it.</summary>
+        public static PlaceWeatherLook CoastNight;
+
+        private static PlaceWeatherLook HarbourNight()
+        {
+            PlaceWeatherLook night = TownNight.Copy();
+            night.Name = "coastnight";
+            // (pale limestone and sand under the town's torches clipped white, the helmets blazing: the torches and their glow down)
+            night.Torches = 1f; night.Glow = 1f; night.Bloom = 0.7f;
+            return night;
+        }
+
+        /// <summary>(final) The coasts under the open air, which pick <see cref="Coast"/> for their own day.</summary>
+        public static readonly string[] Coasts = { "hospitallerFort", "coastFort", "coastVillage" };
+
         /// <summary>The places whose night is not the snow towns' blue hour.</summary>
         public static readonly System.Collections.Generic.Dictionary<string, PlaceWeatherLook> Nights = new System.Collections.Generic.Dictionary<string, PlaceWeatherLook>();
 

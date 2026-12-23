@@ -137,7 +137,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             set = set ?? Own();
             _merge = new Merge(this, set);
-            _batteries.Clear();
+            _batteries.Clear(); _bodies.Clear(); _bodyMeshes.Clear();
             _style = StyleOf(What).Copy();
             _style.Lit = set.Lit;
             Shoreline();
@@ -157,8 +157,35 @@ namespace Hacs.Viewer.Showcase.Places
         {
             double x = 0, z = 0;
             for (int k = 0; k < ring.Length; k++) { x += ring[k][0] / ring.Length; z += ring[k][1] / ring.Length; }
-            FortKit.Body(Mesh(x, z, far), ring, top, GroundAt, _style, far ? 0 : Detail(x, z), bare, true, Coast.Sea + 0.9);
-            if (!far) Skirt(ring, top, bare);
+            TownMesh m = Mesh(x, z, far);
+            FortKit.Body(m, ring, top, GroundAt, _style, far ? 0 : Detail(x, z), bare, true, Coast.Sea + 0.9);
+            if (!far) { Skirt(ring, top, bare); _bodies.Add(ring); _bodyMeshes.Add(m); }
+        }
+
+        private readonly List<double[][]> _bodies = new List<double[][]>();
+        private readonly List<TownMesh> _bodyMeshes = new List<TownMesh>();
+
+        /// <summary>
+        /// (final) The block of the body a thing at (x, z) stands on (a sentry box at a bastion's corner, a gun on its platform, a flag), else the ground's own there:
+        /// when the view hides a bastion what stands on it goes with it (PlaceKit.ClearView), and a box whose block was the town's coarse one hung in the air.
+        /// </summary>
+        private TownMesh Atop(double x, double z)
+        {
+            for (int b = _bodies.Count - 1; b >= 0; b--)
+            {
+                double[][] ring = _bodies[b];
+                bool inside = false;
+                double nearest = 1e9;
+                for (int k = 0, j = ring.Length - 1; k < ring.Length; j = k++)
+                {
+                    if ((ring[k][1] > z) != (ring[j][1] > z) && x < (ring[j][0] - ring[k][0]) * (z - ring[k][1]) / (ring[j][1] - ring[k][1]) + ring[k][0]) inside = !inside;
+                    double ex = ring[j][0] - ring[k][0], ez = ring[j][1] - ring[k][1], t = Math.Max(0, Math.Min(1, ((x - ring[k][0]) * ex + (z - ring[k][1]) * ez) / Math.Max(1e-9, ex * ex + ez * ez)));
+                    double px = ring[k][0] + ex * t - x, pz = ring[k][1] + ez * t - z;
+                    nearest = Math.Min(nearest, Math.Sqrt(px * px + pz * pz));
+                }
+                if (inside || nearest < 2.5) return _bodyMeshes[b];
+            }
+            return Mesh(x, z);
         }
 
         /// <summary>
@@ -601,16 +628,16 @@ namespace Hacs.Viewer.Showcase.Places
             for (int k = 0; k < 4; k++) Body(LowWall(k), 3.6, 11);
             // (12-23: blind arches along its middle, the owner's sunny fort over its rocks)
             for (int k = 1; k < 3; k++) FortKit.Arcade(Mesh(-22 - 12 * k, 41), LowWall(k), 2, 3.6, GroundAt, _style, Detail(-22 - 12 * k, 41), 3);
-            FortKit.Gardjola(Mesh(2, 40.6), new TownFrame(new P3(2.2, Rise + 1.6, 40.6), 60), _style, 2);
-            FortKit.Gardjola(Mesh(14, -44), new TownFrame(new P3(14.6, Rise + 2.2, -44), 90), _style, 2);
-            FortKit.Gardjola(Mesh(-5, 46), new TownFrame(new P3(-6, Rise + 1.6, 46.4), 0), _style, 1);
+            FortKit.Gardjola(Atop(2, 40.6), new TownFrame(new P3(2.2, Rise + 1.6, 40.6), 60), _style, 2);
+            FortKit.Gardjola(Atop(14, -44), new TownFrame(new P3(14.6, Rise + 2.2, -44), 90), _style, 2);
+            FortKit.Gardjola(Atop(-5, 46), new TownFrame(new P3(-6, Rise + 1.6, 46.4), 0), _style, 1);
             FortKit.Gate(Mesh(-2, -22), new TownFrame(new P3(Face, GroundAt(Face - 4, -22), -22), 90), 3, 5.6, 0.9, _style, 2);
             // the guns on the bastions, the cavalier behind, the Order's red with its white cross
             foreach (double[] g in new double[][] { new double[] { 0.2, 36, 75 }, new double[] { 8.5, -36, 62 }, new double[] { 10, -49, 118 }, new double[] { -7, 43.5, 10 } })
-                FortKit.Cannon(Mesh(g[0], g[1]), new TownFrame(new P3(g[0], g[1] > 0 ? Rise : Rise + 0.6, g[1]), g[2]), 2.8, 1);
+                FortKit.Cannon(Atop(g[0], g[1]), new TownFrame(new P3(g[0], g[1] > 0 ? Rise : Rise + 0.6, g[1]), g[2]), 2.8, 1);
             Body(FortKit.Square(-42, 14, 17, 17, 8), 14, 0);
-            FortKit.Flag(Mesh(-42, 14), new TownFrame(new P3(-42, 14, 14), -30), 11, 4.2, 2.8, "ordercloth", "linen");
-            FortKit.Flag(Mesh(4, -42), new TownFrame(new P3(4, Rise + 0.6, -42), -30), 8, 3.3, 2.2, "ordercloth", "linen");
+            FortKit.Flag(Atop(-42, 14), new TownFrame(new P3(-42, 14, 14), -30), 11, 4.2, 2.8, "ordercloth", "linen");
+            FortKit.Flag(Atop(4, -42), new TownFrame(new P3(4, Rise + 0.6, -42), -30), 8, 3.3, 2.2, "ordercloth", "linen");
             // (12-23: Senglea's church of 1565, before the domes and twin towers that came after the siege: a plain nave and a low bell tower)
             FortKit.Chapel(Mesh(-46, -14), Stand(-34, -14, 90), 10, 20, 9, true, _style, Detail(-40, -14));
             Rows(-84, -9, -52, 34, new double[][] { new double[] { -30, 40, -13, 13 }, new double[] { -58, -30, -24, 27 }, new double[] { -14, 10, -60, -30 }, new double[] { -18, 10, 26, 60 } }, 5);
@@ -638,7 +665,7 @@ namespace Hacs.Viewer.Showcase.Places
             Square(-48, 22, 9, 25);
             Square(-48, -2, 8, 22);
             Drum(-78, 22, 5, 22);
-            FortKit.Flag(Mesh(-48, 22), new TownFrame(new P3(-48, 25.5, 22), -30), 9, 4.2, 2.8, "ordercloth", "linen");
+            FortKit.Flag(Atop(-48, 22), new TownFrame(new P3(-48, 25.5, 22), -30), 9, 4.2, 2.8, "ordercloth", "linen");
             Rows(-84, -9, -52, 34, new double[][] { new double[] { -30, 40, -13, 13 }, new double[] { -84, -42, -7, 30 }, new double[] { -14, 10, -42, -28 }, new double[] { -14, 10, 24, 60 } }, 15);
             Battery(27, -17, 17, -90);
             Siege(true, 33);
@@ -718,16 +745,16 @@ namespace Hacs.Viewer.Showcase.Places
                     double[][] ring = { V(x - sx * 9, z - sz * 1), V(x - sx * 8, z + sz * 6), V(x + sx * 9, z + sz * 9), V(x + sx * 6, z - sz * 8), V(x - sx * 1, z - sz * 9) };
                     if (sx * sz > 0) Array.Reverse(ring);
                     Body(ring, top + 1);
-                    FortKit.Cannon(Mesh(x + sx * 5, z + sz * 5), new TownFrame(new P3(x + sx * 5, top + 1, z + sz * 5), Math.Atan2(sx, sz) * 180 / Math.PI), 3, 1);
+                    FortKit.Cannon(Atop(x + sx * 5, z + sz * 5), new TownFrame(new P3(x + sx * 5, top + 1, z + sz * 5), Math.Atan2(sx, sz) * 180 / Math.PI), 3, 1);
                 }
             FortKit.Gate(Mesh(cx + half, cz), new TownFrame(new P3(cx + half + 0.8, GroundAt(cx + half + 3, cz), cz), 90), 2.6, 5, 0.8, _style, 2);
             FortKit.DutchHouse(Mesh(cx - 4, cz + 8), new TownFrame(new P3(cx - 4, top, cz + 9), 180), 15, 7.5, 5.4, _style, 1);
             FortKit.DutchHouse(Mesh(cx - 4, cz - 9), new TownFrame(new P3(cx - 6, top, cz - 9), 0), 11, 6.5, 4.4, _style, 1);
             var staff = new TownFrame(new P3(cx + 12, top, cz + 2), -30);
             // (the Prince's flag: orange, white and blue)
-            FortKit.Flag(Mesh(cx + 12, cz + 2), staff, 12, 4.5, 1, "orangecloth", null);
-            FortKit.Flag(Mesh(cx + 12, cz + 2), staff, 11, 4.5, 1, "linen", null);
-            FortKit.Flag(Mesh(cx + 12, cz + 2), staff, 10, 4.5, 1, "bluecloth", null);
+            FortKit.Flag(Atop(cx + 12, cz + 2), staff, 12, 4.5, 1, "orangecloth", null);
+            FortKit.Flag(Atop(cx + 12, cz + 2), staff, 11, 4.5, 1, "linen", null);
+            FortKit.Flag(Atop(cx + 12, cz + 2), staff, 10, 4.5, 1, "bluecloth", null);
             // the town by the lagoon, brick and tile
             for (int k = 0; k < 9; k++)
             {

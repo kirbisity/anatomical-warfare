@@ -28,7 +28,7 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>Keep the fight in view: a wall between the lens and it throws its shadow only (PlaceKit.ClearView).</summary>
-        public void ClearView(Vector3 eye, Vector3 aim) => _kit.ClearView(eye, aim);
+        public void ClearView(Vector3 eye, Vector3 aim, PlaceDressing beside = null) => _kit.ClearView(eye, aim, 1.2f, 4f, beside?.Kit);
 
         public void Dispose()
         {

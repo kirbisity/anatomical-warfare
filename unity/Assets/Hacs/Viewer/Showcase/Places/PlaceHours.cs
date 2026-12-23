@@ -124,8 +124,8 @@ namespace Hacs.Viewer.Showcase.Places
                 case "storm": return WeatherPresets.Weather(winter ? "blizzard" : "rainstorm");
                 // (final, the coastal fort: two skies any place may be asked for by name, not on the menu's six: the storm breaking (the meadow's own weather: a dark deck,
                 // low gold light through its gaps; its finish is PlaceWeatherLook.StormBreak everywhere) and a fair day of small clouds)
-                case "stormbreak": return EnvLookup.Weather("heavy");
-                case "fair": { EnvWeather fair = EnvLookup.Weather("clear").With(null, null, "fair"); fair.Cover = FairCover; fair.Wind = 1.15; return fair; }
+                case "stormbreak": return EnvLookup.Weather("heavy").With(null, null, "stormbreak");
+                case "fair": { EnvWeather days = EnvPlaces.Place(place)?.OwnWeather; EnvWeather fair = (days != null && days.Name == "clear" ? days : EnvLookup.Weather("clear")).With(null, null, "fair"); fair.Cover = FairCover; fair.Wind = 1.15; return fair; }
                 default: return null;
             }
         }

@@ -294,6 +294,10 @@ Shader "Hacs/Showcase/Water"
                 half shade = sun.shadowAttenuation * sun.distanceAttenuation;
                 half deep = 1.0 - exp(-down / max(_DeepAt, 0.01));
                 half3 body = lerp(_Shallow.rgb, _Deep.rgb, deep);
+                #if defined(_SEA)
+                // (a sea under a wind is steel: its green and blue greyed as the wind rises, the pictures' storm water against their calm harbour's)
+                body = lerp(body, dot(body, half3(0.333, 0.333, 0.333)) * half3(0.8, 0.98, 1.05), 0.55 * saturate(_SeaWind));
+                #endif
                 // (the sky's light on the body taken grey: the blue of an evening sky's ambient, times a dark body, read as a bright blue ribbon from high up; the
                 // water's own colour is the body's, the sky's colour comes in by the reflection alone)
                 half3 ambient = SampleSH(half3(0, 1, 0));
@@ -305,7 +309,7 @@ Shader "Hacs/Showcase/Water"
                 half3 lit = body * (ambient + sun.color * (saturate(sun.direction.y) * 0.6 * shade));
                 #if defined(_SEA)
                 // (the light that comes back up through a wave's face: the shallow colour on the steep water, more in a wind)
-                lit += _Shallow.rgb * (ambient + sun.color * (0.5 * shade)) * (saturate(length(slope) * 1.6) * (0.1 + 0.25 * seaWind));
+                lit += _Shallow.rgb * (ambient + sun.color * (0.5 * shade)) * (saturate(length(slope) * 1.6) * (0.12 + 0.06 * seaWind));
                 #endif
                 if (_Scum > 0.0)
                 {
@@ -337,7 +341,10 @@ Shader "Hacs/Showcase/Water"
                 float lump = NoiseD(along2 * 0.17 + 7.3).x;
                 float fine = NoiseD(positionWS.xz * 2.3 + t * 0.2).x;
                 float capAt = lerp(0.9, 0.5, seaWind);
-                half caps = smoothstep(capAt, capAt + 0.1, streak * 0.5 + lump * 0.5 + (fine - 0.5) * 0.22) * saturate(seaWind * 3.0 - 0.3) * _SeaCaps;
+                // (the broken water's reach, and in it the foam marbled in fine streaks along the wind: one threshold on the broad noise drew solid white shards metres across)
+                float reach = smoothstep(capAt, capAt + 0.25, streak * 0.5 + lump * 0.5);
+                float marble = NoiseD(along2 * float2(0.55, 2.1) + 3.7).x * 0.6 + fine * 0.4;
+                half caps = reach * smoothstep(0.5, 0.78, marble + reach * 0.3) * 0.85 * saturate(seaWind * 3.0 - 0.3) * _SeaCaps;
                 // (far off the caps are under a pixel: their mean)
                 half capsSeen = saturate(1.0 - footprint / 1.2);
                 caps = lerp(saturate(seaWind * 3.0 - 0.3) * _SeaCaps * 0.5 * (0.5 - capAt * 0.5), caps, capsSeen);
@@ -348,7 +355,8 @@ Shader "Hacs/Showcase/Water"
                     float thin = 1.0 - saturate(down / over);
                     float surge = 0.5 + 0.5 * sin(t * 0.9 + NoiseD(positionWS.xz * 0.07).x * 12.0);
                     float web = NoiseD(positionWS.xz * 1.4 + t * float2(0.3, -0.2)).x * 0.6 + fine * 0.4;
-                    lace = smoothstep(0.12, 0.42, thin * 1.4 * (0.55 + 0.45 * surge) - (1.0 - web) * 0.6);
+                    // (torn by its web: on the depth alone it lay in white patches cut straight along the bed's facets)
+                    lace = saturate(thin * 1.3) * smoothstep(0.38, 0.66, web + thin * 0.3 * surge) * 0.9;
                 }
                 half foam = saturate(max(caps, lace));
                 half3 foamLit = _SeaFoam.rgb * (SampleSH(half3(0, 1, 0)) + sun.color * (saturate(sun.direction.y * 0.8 + 0.2) * shade));
