@@ -473,7 +473,7 @@ namespace Hacs.Sim.Physics
             double nearest = fighter.NearestFoe ?? double.PositiveInfinity;
             bool busy = fighter.Punch != null || fighter.Clinch != null || fighter.Pin != null || fighter.Pickup != null || fighter.Defence != null || fighter.Crawling == true || KneelOf(fighter) != null || fighter.State != FighterStates.Up;
             bool running = (fighter.Running == true || speed > spec.RunningSpeed) && !busy;
-            double want = (fighter.Walking == true || fighter.RunPose > 0.5) && !busy ? 1 : running && nearest > spec.GuardFrom ? Js.Min(1, (nearest - spec.GuardFrom) / (spec.RelaxFrom - spec.GuardFrom)) : 0;
+            double want = (fighter.Walking == true || fighter.RunPose > 0.5) && !busy ? 1 : running && nearest > spec.GuardFrom ? Js.Min(1, (nearest - spec.GuardFrom) / (spec.RelaxFrom - spec.GuardFrom)) * RunPace(world, fighter) : 0;
             fighter.Carry = (fighter.Carry ?? 0) + (want - (fighter.Carry ?? 0)) * Js.Min(1, spec.Ease * dt);
             fighter.JsSet("carry");
             if (fighter.Carry < 0.02) return;
