@@ -114,7 +114,7 @@ namespace Hacs.Player
         {
             string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? new string[0];
             int more = Array.IndexOf(args, "-hacsKitWearer");
-            if (more >= 0 && more + 1 < args.Length) KitShelf.Wearers[args[more + 1]] = args[more + 1].StartsWith("knight", StringComparison.Ordinal) ? "KnightGothic" : "MingOfficer";
+            if (more >= 0 && more + 1 < args.Length) KitShelf.Wearers[args[more + 1]] = args[more + 1].StartsWith("knight", StringComparison.Ordinal) ? "KnightGothic" : args[more + 1].StartsWith("samurai", StringComparison.Ordinal) ? "SamuraiTosei" : "MingOfficer";
         }
 
         private IEnumerator DuelAt(string name, Func<BattleViewer, bool> now, float after, float most, bool both)
