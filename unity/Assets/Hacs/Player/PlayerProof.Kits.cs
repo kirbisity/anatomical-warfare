@@ -2,6 +2,10 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using Hacs.Content;
+using Hacs.Game.Host;
+using Hacs.Menu;
+using Hacs.Menu.UI;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
 using UnityEngine;
@@ -206,12 +210,43 @@ namespace Hacs.Player
         /// </summary>
         private IEnumerator WalkKitDuel(string key)
         {
+            if (key == "heavy")
+            {
+                yield return Step("heavy: the duel opened", HeavyDuel(), null);
+                foreach (bool room in new[] { false, true })
+                {
+                    KitRoom.On = room;
+                    yield return Step("heavy: standing, elbows " + (room ? "clear" : "as fought"), DuelAt("heavy-" + (room ? "clear" : "asfought"), _ => true, room ? 0f : 3f, 20f, false), null);
+                }
+                yield return Home();
+                yield break;
+            }
             yield return Step(key + ": the duel opened", LevelRun(key), null);
             WearAlso();
             yield return Step(key + ": standing", DuelAt(key + "-0stand", _ => true, 3f, 20f, true), null);
             yield return Step(key + ": a blow from overhead", DuelAt(key + "-1over", v => KitCheck.HandOverHead(v) > 0.12f, 0f, 60f, false), null);
             yield return Step(key + ": a clinch", DuelAt(key + "-2clinch", v => KitCheck.Apart(v) < 0.62f, 0f, 90f, false), null);
             yield return Home();
+        }
+
+        // (kitduel-heavy) The Noble Knight a heavy man, with his long sword against himself with an arming sword and a heater, both in the Gothic kit.
+        private IEnumerator HeavyDuel()
+        {
+            KitShelf.Wearers["knight/0"] = "KnightGothic";
+            GameContent content = Hacs.Menu.Setup.VersusFighters.Load(ReadSimData).Content;
+            string Man(string style)
+            {
+                SavedFighter fighter = SavedFighters.OfRoster(content, "plate");
+                fighter.Inputs.Set("calories", 6000d).Set("exercise", 0.5d).Set("style", style);
+                fighter.Inputs.Get("outfit").Set("design", 0d);
+                return SavedFighters.JsonOf(fighter);
+            }
+            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = "colosseum", Seed = 1, PlayAs = -1, Title = "Two heavy knights", FightersJson = "{\"red\":[" + Man("longsword") + "],\"blue\":[" + Man("templar") + "]}" };
+            Expect(MenuRouter.StartGame(request), "the bout was refused");
+            GameSession session = GameSession.Current;
+            yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 240, "loading");
+            Expect(session.Phase == GamePhase.Playing, "after loading: " + session.Phase + " " + session.Outcome);
+            for (int i = 0; i < 2; i++) Note("man " + i + " trunk " + Watched.Source.Fighter(i).Body.SkinRadius(BodyRecord.TrunkSegment).ToString("F3", CultureInfo.InvariantCulture) + " m");
         }
 
         // (-hacsKitWearer KIND/DESIGN: that look in a kit too, for this walk only)

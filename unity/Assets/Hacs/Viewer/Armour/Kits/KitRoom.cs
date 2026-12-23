@@ -14,6 +14,9 @@ namespace Hacs.Viewer
         /// <summary>The bone's half thickness counted for an arm (m): more room than this it does not ask for.</summary>
         private const double Thick = 0.055;
 
+        /// <summary>(a proof's switch) Off: his elbows where the fight has them.</summary>
+        public static bool On = true;
+
         private const int Sectors = 24, Rows = 25;
         private const double Low = -0.15, Row = 0.02;
         // the kit's body standing easy: his elbow and hand from his shoulder (m), out to the left
