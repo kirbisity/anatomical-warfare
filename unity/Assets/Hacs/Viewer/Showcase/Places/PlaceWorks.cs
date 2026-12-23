@@ -54,7 +54,7 @@ namespace Hacs.Viewer.Showcase.Places
                 bool plough = s.Surface != "water" && Ploughed.Contains(card);
                 if (OwnGround(s, halfX, halfZ) && !plough) continue;
                 if (s.Surface == "water") LayStream(laid, s, halfX, halfZ, ground);
-                else if (plough) LayPlough(laid, s, ground);
+                else if (plough) LayPlough(laid, s, ground, card);
                 else LayMud(laid, s, ground);
             }
             return laid;
@@ -451,36 +451,63 @@ namespace Hacs.Viewer.Showcase.Places
         /// forty thousand corners its test allows (Agincourt's 100 m by 23 m: thirty thousand).
         /// </summary>
         /// <para><see cref="PloughLift"/>: the whole of it over the ground (m), so that the Terrain under it, drawn in coarser triangles than its heights are read at, never shows through.</para>
-        public static double PloughLift = 0.04;
-        public static double PloughAlong = 0.42, PloughAcross = 0.2, PloughLand = 3.0, PloughFurrowHalf = 0.32, PloughFurrowDeep = 0.045, PloughCrown = 0.015, PloughSwing = 0.035, PloughHoles = 0.022;
+        public static double PloughLift = 0.02;
+        /// <summary>(the second pass) A plough's level under a mud patch's (m): at 4 cm of lift over 4.5 cm of clay a fallen man lay under the field, a torso with no
+        /// head or legs showing. Its lands' tops now stand 3 cm over the floor the sim lays a body on, and its rain a centimetre and a half.</summary>
+        public static double PloughSink = 0.035;
+        public static double PloughAlong = 0.46, PloughAcross = 0.2, PloughLand = 3.0, PloughFurrowHalf = 0.32, PloughFurrowDeep = 0.045, PloughCrown = 0.015, PloughSwing = 0.035, PloughHoles = 0.03;
+
+        /// <summary>
+        /// (the meadow's variants, the second pass) Where a ploughed card's armies stand and meet, as spans along the furrows (m, from and to, pair after pair): there the
+        /// plough is trodden flat, its ridges gone into boot and hoof pits with their own small pools; the ridges stand clear only on the ground no one has crossed yet.
+        /// Agincourt: the French vanguard's standing ground and the ground before the English stakes, where they met. The picture's only: the sim's mud is one sheet.
+        /// </summary>
+        public static readonly Dictionary<string, double[]> Trodden = new Dictionary<string, double[]> { ["agincourt"] = new double[] { -50, -37, -7, 13 } };
 
         /// <summary>
         /// (the meadow's variants) Fresh plough after rain: heavy clay in lands along the soft ground's long side, a water furrow between each pair, the level swinging a few
         /// centimetres along the field so the rain stands in lengths of the furrows and in the low lands; churned in blotches to hoof holes that hold their own small pools.
         /// Darker where it is low and wet. At the ground's level, as <see cref="LayMud"/>: the men sink into it as the sim sinks them.
         /// </summary>
-        private static void LayPlough(Laid laid, GridWorksSoft s, Func<double, double, double> ground)
+        private static void LayPlough(Laid laid, GridWorksSoft s, Func<double, double, double> ground, string card = null)
         {
-            const double over = 0.9;
+            // (the second pass: the plough ended in a ruled edge. It now runs out past the soft ground in tongues up to three metres long, under the wood's scrub
+            // at the sides and into the grass at the ends)
+            const double over = 3.2;
             double x0 = s.X[0] - over, x1 = s.X[1] + over, z0 = -s.Z[1] - over, z1 = -s.Z[0] + over;
             // (the furrows run along the longer side: u the way along, v across)
             bool alongX = s.X[1] - s.X[0] >= s.Z[1] - s.Z[0];
             int nx = (int)Math.Ceiling((x1 - x0) / (alongX ? PloughAlong : PloughAcross)), nz = (int)Math.Ceiling((z1 - z0) / (alongX ? PloughAcross : PloughAlong));
-            double Churn(double x, double z) => PlaceLandscape.Smooth((PlaceRelief.Noise(x / 7, z / 7, 75) + 0.12) / 0.45);
+            double[] trodden = card != null && Trodden.TryGetValue(card, out double[] spans) ? spans : null;
+            double Churn(double x, double z)
+            {
+                double blotch = PlaceLandscape.Smooth((PlaceRelief.Noise(x / 7, z / 7, 75) + 0.12) / 0.45), band = 0;
+                if (trodden != null)
+                {
+                    // (a span's ends ragged by a few metres, and its tread thinner in patches)
+                    double along = (s.X[1] - s.X[0] >= s.Z[1] - s.Z[0] ? x : z) + 2.5 * PlaceRelief.Noise(x / 6, z / 4, 78);
+                    for (int k = 0; k + 1 < trodden.Length; k += 2) band = Math.Max(band, PlaceLandscape.Smooth(Math.Min(along - trodden[k], trodden[k + 1] - along) / 3.0 + 0.5));
+                    band *= 0.8 + 0.2 * PlaceRelief.Noise(x / 2.2, z / 2.2, 79);
+                }
+                return Math.Max(blotch * 0.7, Math.Min(1, band));
+            }
             double Over(double x, double z, out double churn)
             {
                 double u = alongX ? x : z, v = alongX ? z : x;
-                double across = v + 0.12 * PlaceRelief.Noise(u / 9, v / 5, 71), t = across / PloughLand;
+                // (the second pass: no ruled lines. The lands wander half a metre over a dozen metres and bend as one over the field's length; a furrow's depth
+                // comes and goes along it, slumped shut in lengths)
+                double across = v + 0.45 * PlaceRelief.Noise(u / 13, v / 5, 71) + 0.7 * PlaceRelief.Noise(u / 45, v / 30, 80), t = across / PloughLand;
+                double open = 0.35 + 0.65 * PlaceLandscape.Smooth(PlaceRelief.Noise(u / 4.5, v / 2.5, 77) + 0.6);
                 t -= Math.Floor(t);
                 double furrow = 1 - PlaceLandscape.Smooth(Math.Min(t, 1 - t) * PloughLand / PloughFurrowHalf);
                 churn = Churn(x, z);
-                return MudWater + PloughCrown - PloughFurrowDeep * furrow * (1 - 0.6 * churn) + PloughSwing * PlaceRelief.Noise(u / 9, v / 14, 72)
+                return MudWater - PloughSink + PloughCrown - PloughFurrowDeep * furrow * open * (1 - 0.85 * churn) + PloughSwing * PlaceRelief.Noise(u / 9, v / 14, 72)
                     // (the holes and the clods longer along the furrows than across, as the grid is: finer than it they would only be noise on its corners)
                     + churn * (PloughHoles * PlaceRelief.Noise(u / 0.9, v / 0.5, 73) + 0.6 * PloughHoles * PlaceRelief.Noise(u / 0.55, v / 0.28, 74)) + 0.006 * PlaceRelief.Noise(u / 0.7, v / 0.3, 76);
             }
             double High(double x, double z, out double churn)
             {
-                double inside = Math.Min(Math.Min(x - s.X[0], s.X[1] - x), Math.Min(z + s.Z[1], -s.Z[0] - z)) + 0.35 * PlaceRelief.Noise(x / 1.6, z / 1.6, 64);
+                double inside = Math.Min(Math.Min(x - s.X[0], s.X[1] - x), Math.Min(z + s.Z[1], -s.Z[0] - z)) + 0.35 * PlaceRelief.Noise(x / 1.6, z / 1.6, 64) + 1.0 + 1.4 * PlaceRelief.Noise(x / 5, z / 5, 65);
                 return -0.05 + (0.05 + Over(x, z, out churn)) * PlaceLandscape.Smooth((inside + 0.5) / 0.8);
             }
             double H(double x, double z) => ground(x, z) + High(x, z, out _);
@@ -494,13 +521,18 @@ namespace Hacs.Viewer.Showcase.Places
                     double x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz, e = 0.06;
                     var n = new P3(-(H(x + e, z) - H(x - e, z)) / (2 * e), 1, -(H(x, z + e) - H(x, z - e)) / (2 * e));
                     double high = High(x, z, out double churn);
-                    // (the scan's furrows along the map's u: the way along)
-                    // (the lift eased in over the rim, which stays under the ground)
-                    mud.Add(new P3(x, ground(x, z) + high + lift * PlaceLandscape.Smooth((high + 0.05) / 0.05), z), n.Unit, alongX ? x : z, alongX ? z : x, Math.Max(0.35, 0.72 + 5 * (high - MudWater) - 0.12 * churn));
+                    // (the second pass: the scan's ridges ran ruled and evenly spaced, a corduroy. Its map wanders with the lands, and where the ground is trodden
+                    // it is stirred at a pace's size, so the ridges there waver and break. Tried and dropped: a second scan for the trodden ground (its seam
+                    // followed the grid's quads in steps, and it read as dry sand) and the map drawn out across the ridges there (a wood's grain))
+                    double pu = alongX ? x : z, pv = alongX ? z : x;
+                    double mu = pu + churn * 0.5 * PlaceRelief.Noise(pu / 1.7, pv / 1.3, 84);
+                    double mv = pv + 0.45 * PlaceRelief.Noise(pu / 13, pv / 5, 71) + 0.7 * PlaceRelief.Noise(pu / 45, pv / 30, 80) + 0.07 * PlaceRelief.Noise(pu / 3.7, pv / 1.9, 82)
+                        + churn * (0.28 * PlaceRelief.Noise(pu / 2.1, pv / 1.4, 83) + 0.12 * PlaceRelief.Noise(pu / 0.9, pv / 0.7, 86));
+                    mud.Add(new P3(x, ground(x, z) + high + lift * PlaceLandscape.Smooth((high + 0.05) / 0.05), z), n.Unit, mu, mv, Math.Max(0.35, 0.72 + 5 * (high - MudWater + PloughSink) - 0.16 * churn));
                 }
                 if (j > 0) Strip(mud, first + (j - 1) * (nx + 1), nx + 1);
             }
-            if (s.Water > 0) LayPuddles(laid, s, ground, lift);
+            if (s.Water > 0) LayPuddles(laid, s, ground, lift - PloughSink);
         }
 
         // (the rain standing on a patch of mud: one sheet at the clay's middle height, which the clay's own relief cuts into pools)
@@ -537,6 +569,9 @@ namespace Hacs.Viewer.Showcase.Places
             if (spec?.Walls == null) return things;
             var random = new Random(4127);
             double R(double a, double b) => a + random.NextDouble() * (b - a);
+            double woodFrom = double.PositiveInfinity, woodTo = double.NegativeInfinity;
+            foreach (Wall w in EnvLie.Compiled(spec).Walls)
+                if (w.Kind == "wood") { woodFrom = Math.Min(woodFrom, Math.Min(w.A[0], w.B[0])); woodTo = Math.Max(woodTo, Math.Max(w.A[0], w.B[0])); }
             foreach (Wall w in EnvLie.Compiled(spec).Walls)
             {
                 if (w.Kind != "wood") continue;
@@ -550,12 +585,36 @@ namespace Hacs.Viewer.Showcase.Places
                     for (double t = R(0, 0.4); t < w.Length; t += R(0.55, 0.85)) Put(PlaceScatter.Kind.Shrub, t, R(-0.25, 0.25), w.Height * R(0.75, 1.1));
                     continue;
                 }
-                for (int row = 0; row < 3; row++)
-                    for (double t = R(0, 3); t < w.Length; t += R(2.7, 4.3)) Put(PlaceScatter.Kind.Broad, t, 1.1 + row * 2.6 + R(0, 1.1), row == 0 ? R(5, 11) : R(9, 20));
-                for (double t = R(0, 1); t < w.Length; t += R(0.9, 1.6)) Put(PlaceScatter.Kind.Shrub, t, R(0.5, 1.3), R(1, 2.4));
+                // (the second pass: the wood stood as a clipped box, a hedge wall along the line and a rectangle from above. Its edge now lies in bays some metres
+                // deep, the front trees and the scrub standing back in them and gone from the deepest; low scrub here and there stands forward at the
+                // line; behind, two more thin rows end it raggedly; and past each end it runs out over some metres (WoodRunsOut). The picture's only: the sim's wall is the line.)
+                int seed = 300 + (int)Math.Abs(mx * 7 + mz * 13);
+                double Bay(double t) => 4.5 * Math.Max(0, PlaceRelief.Noise(t / 11, 0.37, seed) + 0.15);
+                double Out(double t) => t < 0 ? -t : Math.Max(0, t - w.Length);
+                // (a wall of several lengths runs out at its two free ends only: past a joint its trees would stand before the next length's line, on the field)
+                bool Joint(double t) => Out(t) > 0 && w.A[0] + w.U[0] * t > woodFrom && w.A[0] + w.U[0] * t < woodTo;
+                for (int row = 0; row < 5; row++)
+                    for (double t = R(0, 3) - WoodRunsOut; t < w.Length + WoodRunsOut; t += R(2.7, 4.3))
+                    {
+                        double bay = Bay(t), keep = (row < 3 ? 1 : row == 3 ? 0.55 : 0.3) * (1 - Out(t) / WoodRunsOut);
+                        if (row == 0 && bay > 2.6) keep = 0;
+                        double back = 1.1 + row * 2.6 + R(0, 1.6) + (row < 2 ? bay : 0.5 * bay), high = row == 0 ? R(5, 11) : R(9, 20);
+                        if (random.NextDouble() < keep && !Joint(t)) Put(PlaceScatter.Kind.Broad, t, back, high);
+                    }
+                for (double t = R(0, 1) - WoodRunsOut * 0.6; t < w.Length + WoodRunsOut * 0.6; t += R(0.9, 1.6))
+                {
+                    double bay = Bay(t), keep = 1 - Out(t) / (WoodRunsOut * 0.6), back = R(0.5, 1.3) + bay * R(0.5, 1), high = R(1, 2.4);
+                    // (one in six forward at the line, and low; none before it: the field is the sim's)
+                    if (random.NextDouble() < 0.17) { back = R(0.32, 0.5); high = R(0.6, 1.3); }
+                    if (random.NextDouble() < keep && !Joint(t)) Put(PlaceScatter.Kind.Shrub, t, back, high);
+                }
             }
             return things;
         }
+
+        /// <summary>(the second pass) How far past a wood wall's ends its trees thin out to none (m). Measured (IL2CPP, Agincourt, p95 of 40 s): 24 m cost 4.3 ms
+        /// (18.2 against 13.9 with none), 12 m 17.1, 8 m 15.07, which is what the field had before the wood was mixed (15.02).</summary>
+        public static double WoodRunsOut = 8;
 
         /// <summary>How far from the floor's middle line (m, |z|) a card's woods come at their nearest; infinity for a card without any.</summary>
         public static double WoodAt(string card)

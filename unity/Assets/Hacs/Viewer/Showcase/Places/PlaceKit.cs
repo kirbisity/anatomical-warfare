@@ -183,7 +183,7 @@ namespace Hacs.Viewer.Showcase.Places
             ["puddle"] = new Surface(null, new Color(0.17f, 0.15f, 0.12f), 8f, 0.08f, 0f) { Water = true },
             // (the meadow's variants: a fresh plough's wet clay (PlaceWorks.LayMud on a ploughed card): Poly Haven's farm_furrows, its furrows along the map's u, a
             // tile of seven; tinted to the place's dark wet earth. FIRST VALUES, not yet judged in a still)
-            ["plough"] = new Surface("farm_furrows", new Color(0.82f, 0.8f, 0.86f), 3f, 0.5f, 1.4f) { Shaded = true },
+            ["plough"] = new Surface("farm_furrows", new Color(0.52f, 0.45f, 0.39f), 4.5f, 0.4f, 1.0f) { Shaded = true },
             ["rice"] = new Surface("Grass004", new Color(0.3f, 0.4f, 0.16f), 2.5f, 1f, 1.2f),
             // (12-21, next16: the paddies' red-earth bunds and the young rice in its rows, the web's colours (props/pearlriver.js: bund 0x7a4a30, rice 0x5a8a2e))
             ["bund-loam"] = new Surface("Grass004", new Color(0.33f, 0.36f, 0.2f), 2f, 1f, 1f),

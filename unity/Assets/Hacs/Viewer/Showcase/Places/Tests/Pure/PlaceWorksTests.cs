@@ -167,7 +167,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Assert.That(t.Kind == PlaceScatter.Kind.Broad || t.Kind == PlaceScatter.Kind.Shrub, "the meadow's oaks and bushes, no pine");
                 if (Math.Abs(t.X) < 49) Assert.That(Math.Abs(t.Z), Is.GreaterThan(Line(t.X) + (t.Kind == PlaceScatter.Kind.Broad ? 0.9 : 0.3)), "a tree on the field at " + t.X + ", " + t.Z);
             }
-            foreach (int side in new[] { -1, 1 }) Assert.That(woods.Count(t => t.Kind == PlaceScatter.Kind.Broad && t.Z * side > 0), Is.InRange(60, 120));
+            foreach (int side in new[] { -1, 1 }) Assert.That(woods.Count(t => t.Kind == PlaceScatter.Kind.Broad && t.Z * side > 0), Is.InRange(60, 140));   // (the second pass: two thin back rows and the ends running out)
 
             List<PlaceScatter.Thing> hedges = PlaceWorks.Woods("pavia");
             Assert.That(hedges.Select(t => t.Kind).Distinct(), Is.EqualTo(new[] { PlaceScatter.Kind.Shrub }));

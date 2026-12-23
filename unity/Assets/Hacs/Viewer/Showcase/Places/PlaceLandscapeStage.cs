@@ -201,11 +201,11 @@ namespace Hacs.Viewer.Showcase.Places
             /// (the meadow's variants: Agincourt) Rain standing on mud, a few centimetres of it: clear enough to show the clay under it looked down into, the sky and whoever
             /// stands over it mirrored looked along (the canal town's mirror), its edge thin and wandering, small wind ripples, rings under rain. FIRST VALUES, not yet judged in a still.
             /// </summary>
-            public static readonly WaterLook Puddle = new WaterLook { Shallow = new Color(0.17f, 0.14f, 0.1f), Deep = new Color(0.09f, 0.075f, 0.055f), DeepAt = 0.08f, Clear = 0.05f, Shore = 0.012f, MinAlpha = 0.45f,
-                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 1f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.3f, ShoreNoise = 0.012f, Rings = 1f };
+            public static readonly WaterLook Puddle = new WaterLook { Shallow = new Color(0.07f, 0.06f, 0.045f), Deep = new Color(0.04f, 0.033f, 0.025f), DeepAt = 0.08f, Clear = 0.05f, Shore = 0.012f, MinAlpha = 0.45f,
+                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 1f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.08f, ShoreNoise = 0.012f, Rings = 1f };
             /// <summary>(the meadow's variants) The same on level ground with no mud's relief under it (PlacePuddles): the sheet carries its depth.</summary>
             public static readonly WaterLook Pool = new WaterLook { Shallow = Puddle.Shallow, Deep = Puddle.Deep, DeepAt = 0.08f, Clear = 0.05f, Shore = 0.012f, MinAlpha = 0.45f,
-                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 1f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.3f, ShoreNoise = 0.008f, Rings = 1f, BankDepth = true };
+                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 0.6f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.08f, ShoreNoise = 0.008f, Rings = 1f, BankDepth = true };
             public static readonly WaterLook Paddy = new WaterLook { Shallow = new Color(0.07f, 0.08f, 0.05f), Deep = new Color(0.035f, 0.045f, 0.03f), DeepAt = 0.25f, Clear = 0.2f, Shore = 0.03f, MinAlpha = 0.55f, Ripple = 0.12f, RippleScale = 1.2f, Rough = 0.12f, SkyGain = 1.1f, Reflect = 0.2f };  // (next17: Reflect the web's own, paddyLook.water.userData.reflects 0.2: at 0.4 the sky's grey between the young rice read as bare sheets)
         }
 

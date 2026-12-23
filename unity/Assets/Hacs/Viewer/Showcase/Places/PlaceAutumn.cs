@@ -55,7 +55,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static readonly Dictionary<string, (float Leaves, int Twigs)> Thinned = new Dictionary<string, (float Leaves, int Twigs)>
         {
-            ["autumn oak"] = (0.9f, 0), ["autumn beech"] = (0.8f, 2), ["autumn hornbeam"] = (0.65f, 4), ["autumn ash"] = (0.12f, 9), ["autumn underwood"] = (0.7f, 3),
+            ["autumn oak"] = (0.9f, 0), ["autumn beech"] = (0.8f, 1), ["autumn hornbeam"] = (0.65f, 2), ["autumn ash"] = (0.12f, 9), ["autumn underwood"] = (0.75f, 1),
         };
     }
 }

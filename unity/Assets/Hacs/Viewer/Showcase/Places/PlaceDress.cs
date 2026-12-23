@@ -281,7 +281,9 @@ namespace Hacs.Viewer.Showcase.Places
             // (the meadow's variants: the wood's mud scan read as a forest floor, dead leaves and twigs on it. The bare ground is a plough's: Poly Haven's farm_furrows
             // made to tile along its furrows (Tools~/textures/furrows.py), seven furrows to a 3 m tile, running along the field (the map's u is x); the card's own
             // mud over the fought floor is the same scan in relief (PlaceWorks.LayPlough))
-            Add(new PlaceDress { Key = "agincourt", BladeShare = 0.5, SoilMap = "farm_furrows", SoilTile = 3f, Dry = 0x5e5238 });
+            // (the second pass: the furrows over the whole far land drew as moire stripes from the wide views: the wood's mud scan again for the Terrain's own
+            // bare ground; the furrows are the fought field's alone (PlaceWorks.LayPlough). More of the blades, so the plough ends in grass)
+            Add(new PlaceDress { Key = "agincourt", BladeShare = 0.8, SoilMap = "mud_forest", SoilTile = 4f, Dry = 0x5e5238 });
             Add(new PlaceDress { Key = "cerignola" });
             Add(new PlaceDress { Key = "lastgate", BladeShare = 0.6, HazeGain = 0.35f });
             // (the wood's mist, 200 m (the env's own weather), drew a battle's wide and tracking frames, 30 to 80 m deep, a pale veil (nagashino, shiroyama: half the
