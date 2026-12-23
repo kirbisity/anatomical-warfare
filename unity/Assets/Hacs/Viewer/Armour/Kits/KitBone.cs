@@ -76,8 +76,8 @@ namespace Hacs.Viewer
     /// </summary>
     public sealed class KitWearer
     {
-        /// <summary>17 × 16 doubles, column-major.</summary>
-        public double[] Inverses;
+        /// <summary>The rig's 17.</summary>
+        public Affine[] Inverses;
         public readonly double[] Girth = new double[Rig.BoneCount];
         /// <summary>His size against the kit's body.</summary>
         public double Size = 1;
@@ -91,20 +91,21 @@ namespace Hacs.Viewer
         /// </summary>
         public static KitWearer Fit(BoneFrame[] bind, BoneFrame[] own, double[] girth, double head)
         {
-            var wearer = new KitWearer { Inverses = Skinning.StretchedInverses(bind, own, head) };
+            var wearer = new KitWearer { Inverses = new Affine[Rig.BoneCount] };
+            double[] inverses = Skinning.StretchedInverses(bind, own, head);
             double was = D3.Length(D3.Sub(bind[Rig.LThigh].End, bind[Rig.LThigh].Origin)), now = D3.Length(D3.Sub(own[Rig.LThigh].End, own[Rig.LThigh].Origin));
             if (was > 1e-6) wearer.Size = now / was;
             for (int bone = 0; bone < Rig.BoneCount; bone++)
             {
                 double g = girth == null ? 1 : Math.Max(GirthLeast, Math.Min(GirthMost, girth[bone]));
                 wearer.Girth[bone] = bone == Rig.Head ? head : g;
-                if (bone == Rig.Head || g == 1) continue;
                 // (scale(g, along, g) × inverse: the rows of x and z)
-                for (int column = 0; column < 4; column++)
+                for (int column = 0; bone != Rig.Head && column < 4; column++)
                 {
-                    wearer.Inverses[bone * Skinning.Floats + column * 4] *= g;
-                    wearer.Inverses[bone * Skinning.Floats + column * 4 + 2] *= g;
+                    inverses[bone * Skinning.Floats + column * 4] *= g;
+                    inverses[bone * Skinning.Floats + column * 4 + 2] *= g;
                 }
+                wearer.Inverses[bone] = Affine.Of(inverses, bone * Skinning.Floats);
             }
             return wearer;
         }

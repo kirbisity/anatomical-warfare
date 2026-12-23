@@ -203,6 +203,7 @@ namespace Hacs.Viewer
                     else if (pins[vertex] != 0 && sway[vertex] > 0) air[vertex] = (float)(-Math.Max(air[vertex], 1e-3));
                 }
             }
+            if (skirt != null) LoftSkirts.Settle(sway, boneMask);
             StiffWeights(skinIndex, skinWeight, skirt == null ? stiff : LoftSkirts.NotSkirt(stiff, boneMask), mesh.Kinds, spec);
             PatchesFollow(mesh, usedOf, count, positions, colors, stiff, skinIndex, skinWeight, sway, air, fallOff, fallWay);
             return new FitFinal

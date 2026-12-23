@@ -23,6 +23,8 @@ namespace Hacs.Viewer
             public const double FlankFrom = 45, FlankFull = 80, Middle = 10;
             /// <summary>A skirt shorter than this below the hips is left on the thighs (a jacket's hem).</summary>
             public const double Least = 0.12;
+            /// <summary>What is left of a skirt point's own looseness: its swing is its bones' now, the shader's a stir of the wind.</summary>
+            public const double Stir = 0.3;
             /// <summary>The thigh the figures are given for.</summary>
             public const double Thigh = 0.426888;
         }
@@ -79,6 +81,12 @@ namespace Hacs.Viewer
             var kept = (int[])stiff.Clone();
             for (int v = 0; v < kept.Length; v++) if (IsSkirt(masks[v])) kept[v] = 0;
             return kept;
+        }
+
+        /// <summary>The skirts' points made as much less loose as their bones do the swinging of them (<see cref="Spec.Stir"/>).</summary>
+        public static void Settle(float[] sway, int[] masks)
+        {
+            for (int v = 0; sway != null && v < sway.Length; v++) if (IsSkirt(masks[v])) sway[v] = (float)(sway[v] * Spec.Stir);
         }
 
         private static double Smooth(double from, double to, double x)

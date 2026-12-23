@@ -189,7 +189,7 @@ namespace Hacs.Viewer
             }
             if (kit == null) return;
             KitModel model = kit.Set.Levels[kit.Level];
-            KitBones.RigInto(kit.Wearer, man.Frames, _boneMaps, _scratch);
+            KitBones.RigInto(kit.Wearer, man.Frames, _boneMaps);
             double dt = Since(ref kit.Frame, frame.Frame);
             KitSwing swing = kit.Level == KitLevels.Near ? kit.Near : kit.Crowd;
             // (a far level drawn from a nearer one's file has its bones too, its pieces as they hang)

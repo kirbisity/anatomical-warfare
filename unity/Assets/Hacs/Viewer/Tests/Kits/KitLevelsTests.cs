@@ -80,10 +80,11 @@ namespace Hacs.Viewer.Tests
             float[] positions = { 0.1f, (float)y, 0, 0.12f, (float)y, 0, -0.1f, (float)y, 0, 0.1f, (float)y, 0.1f };
             string[] regions = { "skin", "top", "skin", "skin" };
             int[] bones = { Rig.Chest, 0, 0, 0, Rig.Chest, 0, 0, 0, Rig.Chest, 0, 0, 0, Rig.LUpperArm, 0, 0, 0 };
+            float[] whole = { 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 };
             var cover = new KitCover { Bone = Rig.Chest, From = 0, To = 1, ArcFrom = -Math.PI / 2, ArcTo = Math.PI / 2, Clothes = true };
-            Assert.That(KitCovers.Inside(positions, regions, bones, bind, new[] { cover }), Is.EqualTo(new[] { true, true, false, false }));
+            Assert.That(KitCovers.Inside(positions, regions, bones, whole, bind, new[] { cover }), Is.EqualTo(new[] { true, true, false, false }));
             cover.Clothes = false;
-            Assert.That(KitCovers.Inside(positions, regions, bones, bind, new[] { cover }), Is.EqualTo(new[] { true, false, false, false }));
+            Assert.That(KitCovers.Inside(positions, regions, bones, whole, bind, new[] { cover }), Is.EqualTo(new[] { true, false, false, false }));
             int[] kept = KitCovers.Kept(new[] { 0, 1, 2, 0, 1, 0, 3, 2, 1 }, new[] { true, true, false, false }, out int[] order);
             Assert.That(kept.Length, Is.EqualTo(6));
             Assert.That(KitCovers.Pick(regions, order, 1), Is.EqualTo(new[] { "skin", "top", "skin", "skin" }));
@@ -98,7 +99,7 @@ namespace Hacs.Viewer.Tests
                 D3 middle = D3.Scale(D3.Add(bind[bone].Origin, bind[bone].End), 0.5);
                 float[] positions = { (float)middle.X, (float)middle.Y, (float)middle.Z + 0.1f, (float)middle.X, (float)middle.Y, (float)middle.Z - 0.1f };
                 var left = new KitCover { Bone = bone, From = 0, To = 1, ArcFrom = 60 * Math.PI / 180, ArcTo = 120 * Math.PI / 180, Clothes = true };
-                Assert.That(KitCovers.Inside(positions, new[] { "skin", "skin" }, new[] { bone, 0, 0, 0, bone, 0, 0, 0 }, bind, new[] { left }), Is.EqualTo(new[] { true, false }), Rig.Names[bone]);
+                Assert.That(KitCovers.Inside(positions, new[] { "skin", "skin" }, new[] { bone, 0, 0, 0, bone, 0, 0, 0 }, new float[] { 1, 0, 0, 0, 1, 0, 0, 0 }, bind, new[] { left }), Is.EqualTo(new[] { true, false }), Rig.Names[bone]);
             }
         }
     }

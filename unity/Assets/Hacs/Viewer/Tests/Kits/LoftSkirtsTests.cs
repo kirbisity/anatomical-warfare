@@ -45,7 +45,7 @@ namespace Hacs.Viewer.Tests
             public D3[] Posed(BoneFrame[] frames, KitSwing swing = null, double dt = 0)
             {
                 var into = new Affine[Rig.BoneCount + SkirtBones.Count];
-                KitBones.RigInto(KitWearer.Fit(Bind, Bind, null, 1), frames, into, new double[32]);
+                KitBones.RigInto(KitWearer.Fit(Bind, Bind, null, 1), frames, into);
                 Skirt.Pose(frames, new KitAir { GroundY = double.NegativeInfinity }, swing ?? new KitSwing(SkirtBones.Count, false), dt, into);
                 var points = new D3[Masks.Length];
                 for (int v = 0; v < points.Length; v++)

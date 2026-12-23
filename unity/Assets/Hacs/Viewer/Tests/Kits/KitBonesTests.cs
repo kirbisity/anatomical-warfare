@@ -85,7 +85,7 @@ namespace Hacs.Viewer.Tests
         private static Affine[] Posed(KitBones kit, BoneFrame[] frames, KitSwing swing = null, double dt = 0, KitAir? air = null, bool hold = false)
         {
             var into = new Affine[kit.Count];
-            KitBones.RigInto(KitWearer.Fit(kit.Bind, kit.Bind, null, 1), frames, into, new double[32]);
+            KitBones.RigInto(KitWearer.Fit(kit.Bind, kit.Bind, null, 1), frames, into);
             kit.Pose(frames, null, 1, air ?? Air, swing ?? new KitSwing(kit.Hinges, false), dt, hold, into);
             return into;
         }
@@ -357,7 +357,7 @@ namespace Hacs.Viewer.Tests
             for (int i = 0; i < girth.Length; i++) girth[i] = 1.5;
             KitWearer wearer = KitWearer.Fit(bind, own, girth, 1.05);
             var into = new Affine[Rig.BoneCount];
-            KitBones.RigInto(wearer, own, into, new double[32]);
+            KitBones.RigInto(wearer, own, into);
             Assert.That(D3.Length(D3.Sub(into[Rig.LThigh].Point(bind[Rig.LThigh].End), own[Rig.LThigh].End)), Is.LessThan(1e-6), "to his knee");
             D3 side = D3.Add(bind[Rig.LThigh].Origin, D3.Scale(bind[Rig.LThigh].X, 0.1));
             Assert.That(D3.Length(D3.Sub(into[Rig.LThigh].Point(side), own[Rig.LThigh].Origin)), Is.EqualTo(0.1 * KitWearer.GirthMost).Within(1e-6), "his girth, at most so much");

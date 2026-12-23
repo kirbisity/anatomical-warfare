@@ -121,15 +121,11 @@ namespace Hacs.Viewer
 
         private static Sphere EndOf(in KitStop stop, int end) => new Sphere { Bone = stop.Bone, At = end == 0 ? stop.A : stop.B, R = end == 0 ? stop.Ra : stop.Rb };
 
-        /// <summary>The rig's 17 bones of a posed man carrying the kit's bind pose (fitted to <paramref name="wearer"/>), into the first of <paramref name="into"/>. <paramref name="scratch"/>: 32 doubles.</summary>
-        public static void RigInto(KitWearer wearer, BoneFrame[] frames, Affine[] into, double[] scratch)
+        /// <summary>The rig's 17 bones of a posed man carrying the kit's bind pose (fitted to <paramref name="wearer"/>), into the first of <paramref name="into"/>.</summary>
+        public static void RigInto(KitWearer wearer, BoneFrame[] frames, Affine[] into)
         {
             for (int bone = 0; bone < Rig.BoneCount; bone++)
-            {
-                Rig.FrameMatrix(frames[bone], scratch, 0);
-                Skinning.Multiply(scratch, 0, wearer.Inverses, bone * Skinning.Floats, scratch, 16);
-                into[bone] = Affine.Of(scratch, 16);
-            }
+                into[bone] = Affine.Multiply(new Affine { X = frames[bone].X, Y = frames[bone].Y, Z = frames[bone].Z, T = frames[bone].Origin }, wearer.Inverses[bone]);
         }
 
         /// <summary>

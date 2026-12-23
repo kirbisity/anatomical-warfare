@@ -10,11 +10,11 @@ namespace Hacs.Viewer
     /// </summary>
     public static class KitCovers
     {
-        // a cover reaches only what rides the same part of him: an arm hanging beside the chest is not under the breastplate
-        private static readonly int[] PartOf = { 0, 0, 0, 1, 2, 0, 3, 3, 0, 4, 4, 5, 5, 5, 6, 6, 6 };
+        /// <summary>A cover reaches only what rides its own bone by this share: an arm hanging beside the chest is not under the breastplate, nor a thigh over the boot's foot.</summary>
+        public const double Rides = 0.05;
 
         /// <summary>Which points of a finished body are inside a cover. <paramref name="frames"/>: the bones it was lofted on; <paramref name="regions"/>: each point's role ("skin" his own).</summary>
-        public static bool[] Inside(float[] positions, string[] regions, int[] skinIndex, BoneFrame[] frames, KitCover[] covers)
+        public static bool[] Inside(float[] positions, string[] regions, int[] skinIndex, float[] skinWeight, BoneFrame[] frames, KitCover[] covers)
         {
             var inside = new bool[regions.Length];
             foreach (KitCover cover in covers)
@@ -28,8 +28,9 @@ namespace Hacs.Viewer
                 for (int v = 0; v < inside.Length; v++)
                 {
                     if (inside[v] || (!cover.Clothes && regions[v] != "skin")) continue;
-                    int bone = skinIndex[v * 4];
-                    if (bone >= Rig.BoneCount || PartOf[bone] != PartOf[cover.Bone]) continue;
+                    bool rides = false;
+                    for (int s = v * 4; s < v * 4 + 4; s++) rides |= skinIndex[s] == cover.Bone && skinWeight[s] >= Rides;
+                    if (!rides) continue;
                     D3 p = D3.Sub(new D3(positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]), f.Origin);
                     double t = D3.Dot(p, axis) / length;
                     if (t < cover.From || t > cover.To) continue;

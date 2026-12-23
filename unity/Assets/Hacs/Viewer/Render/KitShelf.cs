@@ -134,7 +134,7 @@ namespace Hacs.Viewer
         public static FitFinal Cut(FitFinal f, KitSet kit, BoneFrame[] frames)
         {
             if (kit.Covers == null || kit.Covers.Length == 0) return f;
-            int[] indices = KitCovers.Kept(f.Indices, KitCovers.Inside(f.Positions, f.Regions, f.SkinIndex, frames, kit.Covers), out int[] order);
+            int[] indices = KitCovers.Kept(f.Indices, KitCovers.Inside(f.Positions, f.Regions, f.SkinIndex, f.SkinWeight, frames, kit.Covers), out int[] order);
             return new FitFinal
             {
                 Vertices = order.Length, Indices = indices, Positions = KitCovers.Pick(f.Positions, order, 3), Normals = KitCovers.Pick(f.Normals, order, 3), Uvs = KitCovers.Pick(f.Uvs, order, 2),
