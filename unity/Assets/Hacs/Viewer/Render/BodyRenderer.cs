@@ -208,6 +208,7 @@ namespace Hacs.Viewer
             Release();
             int n = source.FighterCount;
             LoadLap.Men = n;
+            KitShelf.Men(source);
             _men = new Man[n];
             _culled = new bool[n];
             _posed = source.CreateBuffer();
@@ -596,7 +597,7 @@ namespace Hacs.Viewer
                 DrawSkin(skin, skin.Far, far: true, shadow: true);
                 DrawSkin(skin, skin.Far, far: true, shadow: false);
             }
-            DrawKits();
+            DrawKits(eye);
         }
 
         /// <summary>A man's bones from fighter <paramref name="i"/>'s particles of <paramref name="frame"/> (Unity axes, z mirrored back to the JS's), carried on from his last.</summary>
@@ -625,6 +626,15 @@ namespace Hacs.Viewer
             {
                 man.SwingRows[bone] = new Vector4(swing[bone * 3], swing[bone * 3 + 1], -swing[bone * 3 + 2], 0f);
                 man.HemRows[bone] = new Vector4(hem[bone * 3], hem[bone * 3 + 1], -hem[bone * 3 + 2], 0f);
+            }
+            if (man.Armour.Paint.Final.Skirt?.Legs != true) return;
+            // (a wide leg's cloth swings as its leg's does)
+            for (int bone = 0; bone < Rig.BoneCount; bone++)
+            {
+                int slot = LegCloth.SlotOf(bone);
+                if (slot < 0) continue;
+                man.SwingRows[slot] = man.SwingRows[bone];
+                man.HemRows[slot] = man.HemRows[bone];
             }
         }
 

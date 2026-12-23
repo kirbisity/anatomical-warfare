@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -26,6 +27,14 @@ namespace Hacs.Viewer
                 else if (file.Parts[part] == "lHand" || file.Parts[part] == "rHand") HandBits |= 1 << part;
         }
 
+        /// <summary>The bits of the parts named, of those that can be hidden; a neck guard's hair goes with it.</summary>
+        public int BitsOf(string[] parts)
+        {
+            int bits = 0;
+            for (int part = 0; parts != null && part < File.Parts.Length && part < KitMeshes.MaskedParts; part++) if (Array.IndexOf(parts, File.Parts[part]) >= 0 || File.Parts[part] == "helmet.plume" && Array.IndexOf(parts, "helmet.nape") >= 0) bits |= 1 << part;
+            return bits;
+        }
+
         public Mesh Mesh => _mesh != null ? _mesh : _mesh = KitMeshes.Of(File);
         public Material Material => _material != null ? _material : _material = KitMeshes.MaterialOf(File);
     }
@@ -39,6 +48,10 @@ namespace Hacs.Viewer
         public double HeadRadius;
         public string[] Replaces;
         public KitCover[] Covers;
+
+        /// <summary>Whether a man posed for the crowd's level can be drawn on the far one's mesh too (its shadow's, <see cref="BodyRenderer.KitShadowsFar"/>): it rides the rig's bones alone, the first of any level's, and has the same parts.</summary>
+        public bool FarOnCrowd => _farOnCrowd ??= Levels[KitLevels.Far] != Levels[KitLevels.Crowd] && Levels[KitLevels.Far].Bones.Bones.Length == 0 && string.Join("|", Levels[KitLevels.Far].File.Parts) == string.Join("|", Levels[KitLevels.Crowd].File.Parts);
+        private bool? _farOnCrowd;
 
         public bool Takes(string piece) => Array.IndexOf(Replaces, piece) >= 0;
     }
@@ -62,21 +75,58 @@ namespace Hacs.Viewer
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
         }
 
-        /// <summary>Whose outfit wears a kit: "kind/design" to the kit's name.</summary>
+        /// <summary>Whose outfit wears a kit, and in which fights (<see cref="KitWearers"/>), to the kit's name.</summary>
         public static readonly Dictionary<string, string> Wearers = new Dictionary<string, string>
         {
+            // (the brigandine's three cloths; his other designs are scale and lamellar)
             { "mingElite/0", "MingOfficer" },
-            { "knight/0", "KnightGothic" },
+            { "mingElite/1", "MingOfficer" },
+            { "mingElite/2", "MingOfficer" },
+            { "knight/0@plate", "KnightGothic" },
+            { "knight/*@plate", "KnightGothic" },
+            { "knight/*@duel-sengoku", "KnightGothic" },
+            // (the pointed kabuto and black dou of about 1590 to 1600: the One-Eyed Dragon on his cards, and his outfit in the battles of those years)
+            { "samuraiTosei/*@tosei", "SamuraiTosei" },
+            { "samuraiTosei/*@duel-sengoku", "SamuraiTosei" },
+            { "samuraiTosei/2@pyongyang", "SamuraiTosei" },
+            { "samuraiTosei/2@byeokjegwan", "SamuraiTosei" },
+            { "samuraiTosei/2@sekigahara", "SamuraiTosei" },
+            // (russet, under the same bowl, which has no crest)
+            { "samuraiTosei/1@pyongyang", "SamuraiTosei-helmet.crest" },
+            { "samuraiTosei/1@byeokjegwan", "SamuraiTosei-helmet.crest" },
+            { "samuraiTosei/1@sekigahara", "SamuraiTosei-helmet.crest" },
         };
+        private static readonly KitWearers Worn = new KitWearers(Wearers);
+        // (each duellist's corner by his dress record: the shelf is asked with that alone)
+        private static readonly Dictionary<DressInputs, int> Carded = new Dictionary<DressInputs, int>();
+
+        /// <summary>The fight about to open, from its request (LiveGameFlow): a battle's key, or a duel's cards and whether the player picked each man's armour. None of it: a fight without a key.</summary>
+        public static void Fight(string level = null, string red = null, bool redChosen = false, string blue = null, bool blueChosen = false) => Worn.Fight(level, red, redChosen, blue, blueChosen);
+
+        /// <summary>The men of a source about to be built: the first of each corner is his card's.</summary>
+        public static void Men(IFrameSource source)
+        {
+            Carded.Clear();
+            for (int i = 0; i < source.FighterCount && Carded.Count < 2; i++)
+            {
+                FighterInfo info = source.Fighter(i);
+                if (info.Dress != null && info.Corner >= 0 && info.Corner < 2 && !Carded.ContainsValue(info.Corner)) Carded[info.Dress] = info.Corner;
+            }
+        }
 
         /// <summary>Whose colours a kit's four tints are (KitZones), by the roles of the wearer's own look: its cloth, the lighter cloth and sleeves, the sash and tufts, the lacquer; "corner" his side's. The first of them that he has.</summary>
         private static readonly Dictionary<string, string[]> Roles = new Dictionary<string, string[]>
         {
             { "KnightGothic", new[] { "top", "top", "corner", "armor" } },
+            // (his main cloth is the lacing of his lames; the white is his helmet's hair, his sash and cords)
+            { "SamuraiTosei", new[] { "lace", "top", "cloth2", "armor" } },
         };
-        /// <summary>The kits whose hands are whole gauntlets, closed: a man whose own jointed ones the game draws has those, over the kit's vambraces.</summary>
-        private static readonly HashSet<string> Gauntlets = new HashSet<string> { "KnightGothic" };
-        public static bool HasGauntlets(string kit) => Gauntlets.Contains(kit);
+        /// <summary>
+        /// The kits whose hands are whole and closed, and what the game's own jointed ones wear in their place (HandForm.HandWear) on a man it draws those of: the gauntlets of the kit's
+        /// harness, whichever his outfit's design has.
+        /// </summary>
+        private static readonly Dictionary<string, string> Hands = new Dictionary<string, string> { { "KnightGothic", "gothic" }, { "SamuraiTosei", "tekko" } };
+        public static string HandsOf(string kit) => Hands.TryGetValue(kit, out string worn) ? worn : null;
 
         /// <summary>
         /// Stretches a kit covers past what its file says: the knight's fauld comes down to a sixth of the pelvis, and the hose of a big man stood out through its hoops; the officer's
@@ -90,6 +140,19 @@ namespace Hacs.Viewer
         private static KitCover Round(int bone, double from, double to) => new KitCover { Bone = bone, From = from, To = to, ArcFrom = -Math.PI, ArcTo = Math.PI, Clothes = true };
         private static KitCover Behind(int bone, double from, double to) => new KitCover { Bone = bone, From = from, To = to, ArcFrom = Math.PI * 0.6, ArcTo = Math.PI * 1.4, Clothes = true };
 
+        /// <summary>
+        /// What is left of the wearer's own clothes drawn in under the plates (<see cref="KitTuck"/>): the knight's hose, which stood out through the last hoop of the fauld over a raised thigh,
+        /// and at the edges of the cuisse and the greave.
+        /// </summary>
+        private static readonly Dictionary<string, KitTuck[]> Tucked = new Dictionary<string, KitTuck[]>
+        {
+            { "KnightGothic", Both(Rig.LThigh, Rig.RThigh, -0.14, 0.34, 0.020).Concat(Both(Rig.LThigh, Rig.RThigh, 0.26, 1.1, 0.008)).Concat(Both(Rig.LShin, Rig.RShin, -0.1, 0.36, 0.010)).ToArray() },
+        };
+        private static KitTuck[] Both(int left, int right, double from, double to, double by) => new[] { new KitTuck { Bone = left, From = from, To = to, By = by }, new KitTuck { Bone = right, From = from, To = to, By = by } };
+
+        /// <summary>How much brighter (linear) than his dye a kit's first tint is worn: the samurai's lacing, narrow cords over dark lacquer, was lost in shade.</summary>
+        public static float LiftOf(string kit) => kit == "SamuraiTosei" ? 2.2f : 1f;
+
         private static readonly string[] CoatRoles = { "cloth", "cloth2", "strap", "armor" };
         public static string[] RolesOf(string kit) => Roles.TryGetValue(kit, out string[] his) ? his : CoatRoles;
 
@@ -100,10 +163,31 @@ namespace Hacs.Viewer
         public static KitSet Of(DressInputs dress)
         {
             if (!On || dress == null || dress.Female) return null;
-            if (!Wearers.TryGetValue(dress.Kind + "/" + (int)dress.Design, out string name)) return null;
+            string name = NameOf(dress);
+            if (name == null) return null;
+            int less = name.IndexOf('-');
+            if (less >= 0) name = name.Substring(0, less);
             if (!Sets.TryGetValue(name, out KitSet set)) Sets[name] = set = Load(name);
             return set;
         }
+
+        private static string NameOf(DressInputs dress) => Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1) ?? StandIn(dress);
+
+        /// <summary>The parts of his kit a man of this dress goes without (a crest his helmet has not), null for none.</summary>
+        public static string[] LessOf(DressInputs dress)
+        {
+            string name = NameOf(dress);
+            int less = name == null ? -1 : name.IndexOf('-');
+            return less < 0 ? null : name.Substring(less + 1).Split('-');
+        }
+
+        /// <summary>
+        /// (a measure, <c>-hacsKitStandIn foot|all</c>) A kit to time in the place of ones not yet modelled: the Ming officer's on all the Ming foot, or on every man of a fight who has none
+        /// of his own.
+        /// </summary>
+        public static string Standing = Asked("-hacsKitStandIn");
+        private static string StandIn(DressInputs dress) =>
+            Standing == "all" || Standing == "foot" && (dress.Kind == "mingBrigandine" || dress.Kind == "mingGarrison" || dress.Kind == "mingEliteInfantry") ? "MingOfficer" : null;
 
         /// <summary>Read the files again at the next battle (a kit just written).</summary>
         public static void Forget() => Sets.Clear();
@@ -169,9 +253,11 @@ namespace Hacs.Viewer
         {
             if (kit.Covers == null || kit.Covers.Length == 0) return f;
             int[] indices = KitCovers.Kept(f.Indices, KitCovers.Inside(f.Positions, f.Regions, f.SkinIndex, f.SkinWeight, frames, kit.Covers), out int[] order);
+            float[] positions = KitCovers.Pick(f.Positions, order, 3);
+            if (Tucked.TryGetValue(kit.Name, out KitTuck[] tucks)) KitCovers.TuckIn(positions, KitCovers.Pick(f.SkinIndex, order, 4), KitCovers.Pick(f.SkinWeight, order, 4), frames, tucks);
             return new FitFinal
             {
-                Vertices = order.Length, Indices = indices, Positions = KitCovers.Pick(f.Positions, order, 3), Normals = KitCovers.Pick(f.Normals, order, 3), Uvs = KitCovers.Pick(f.Uvs, order, 2),
+                Vertices = order.Length, Indices = indices, Positions = positions, Normals = KitCovers.Pick(f.Normals, order, 3), Uvs = KitCovers.Pick(f.Uvs, order, 2),
                 Regions = KitCovers.Pick(f.Regions, order, 1), Rigid = KitCovers.Pick(f.Rigid, order, 1), SkinIndex = KitCovers.Pick(f.SkinIndex, order, 4), SkinWeight = KitCovers.Pick(f.SkinWeight, order, 4),
                 Sway = KitCovers.Pick(f.Sway, order, 1), Air = KitCovers.Pick(f.Air, order, 1), FallOff = KitCovers.Pick(f.FallOff, order, 4), FallWay = KitCovers.Pick(f.FallWay, order, 4),
                 Covered = f.Covered, HiddenTriangles = f.HiddenTriangles + (f.Indices.Length - indices.Length) / 3, Skirt = f.Skirt,

@@ -31,6 +31,10 @@ namespace Hacs.Viewer
         private readonly double[] _alpha = new double[4], _beta = new double[4];
         private readonly double _thigh, _below;
 
+        /// <summary>No skirt's: the wide legs' of long hakama (<see cref="LegCloth"/>), each on the bone of its own leg while he is up.</summary>
+        public readonly bool Legs;
+        public SkirtBones() { Legs = true; }
+
         /// <param name="frames">The bones the skin was lofted on.</param>
         /// <param name="hem">The hem's height.</param>
         public SkirtBones(BoneFrame[] frames, double hem)
@@ -78,6 +82,7 @@ namespace Hacs.Viewer
         /// </summary>
         public void Pose(BoneFrame[] frames, in KitAir air, KitSwing swing, double dt, Affine[] into)
         {
+            if (Legs) { LegCloth.Pose(frames, into); return; }
             D3 x = frames[Rig.Pelvis].X, y = frames[Rig.Pelvis].Y, z = frames[Rig.Pelvis].Z;
             // how far his shins slope from plumb, by the more upright of them: on both his knees they lie along the ground
             double slope = Math.Min(Slope(into[Rig.LShin], 0), Slope(into[Rig.RShin], 1));

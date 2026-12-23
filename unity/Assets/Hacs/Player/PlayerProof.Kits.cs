@@ -2,10 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
-using Hacs.Content;
-using Hacs.Game.Host;
-using Hacs.Menu;
-using Hacs.Menu.UI;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
 using UnityEngine;
@@ -100,12 +96,117 @@ namespace Hacs.Player
         }
 
         /// <summary>
-        /// -hacsWalk kitduel-KEY ("versus-plate-tosei"): a duel stopped soon after it opens (the kit's wearer from four sides and close by, his kit and his loft), then at the
+        /// -hacsWalk kitcrowd-level-KEY (with -hacsKitStandIn foot or all: KitShelf.Standing): what a kit costs worn by many. The battle stopped at -hacsKitsAt (12), from the battle's
+        /// own view and from the men's midst; from each the frame timed with the kits not drawn, drawn, drawn in one call without bounds, with the far level's shadows, and with no man
+        /// at the near level, by turns; then the same men in their lofted armour. A still of the far level's shadows beside the kits' own.
+        /// </summary>
+        private IEnumerator WalkKitCrowd(string what)
+        {
+            string key = what.Substring(what.IndexOf('-') + 1);
+            yield return Step(key + ": the battle opened", LevelRun(key), null);
+            yield return Step(key + ": many in kits", KitCrowd(key), null);
+            yield return Home();
+        }
+
+        private static readonly string[] CrowdWays = { "no kits", "kits", "one box", "far shadows", "none near" };
+
+        private static void CrowdWay(int way)
+        {
+            DrawParts.Kits = way != 0;
+            BodyRenderer.KitBounds = way != 2;
+            BodyRenderer.KitShadowsFar = way == 3;
+            KitLevels.NearSlots = way == 4 ? 0 : KitLevels.NearMost;
+        }
+
+        private IEnumerator KitCrowd(string key)
+        {
+            string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? new string[0];
+            int asked = Array.IndexOf(args, "-hacsKitsAt");
+            yield return new WaitForSecondsRealtime(asked >= 0 && asked + 1 < args.Length ? float.Parse(args[asked + 1], CultureInfo.InvariantCulture) : 12f);
+            BattleViewer viewer = Watched;
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            Expect(viewer != null && director != null, "no battle to look at");
+            viewer.Playback.Playing = false;
+            int vsync = QualitySettings.vSyncCount, rate = Application.targetFrameRate;
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            BodyRenderer.KitTimed = true;
+            try
+            {
+                LiveHold.Pose field = LiveHold.At(LiveHold.Place, 0);
+                foreach (bool midst in new[] { false, true })
+                {
+                    string from = midst ? "midst" : "field";
+                    if (midst)
+                    {
+                        Expect(KitCheck.TryPick(KitCheck.Who.Wearer) || KitCheck.TryPick(KitCheck.Who.Wearer), "nobody wears a kit here");
+                        KitCheck.Whole();
+                    }
+                    else { director.HoldEye = field.Eye; director.HoldAim = field.Aim; director.HoldFov = field.Fov; director.HoldFirst = true; director.Holding = true; }
+                    yield return new WaitForSecondsRealtime(2f);
+                    yield return KitTurns(from, viewer, CrowdWays.Length, 24);
+                    foreach (int way in new[] { 1, 3 }) { CrowdWay(way); yield return KitShot(key + "-" + from + (way == 3 ? "-farshadows" : "-kits")); }
+                    CrowdWay(1);
+                    KitCheck.Set(false, true);
+                    yield return new WaitForSecondsRealtime(4f);
+                    yield return KitTurns(from + ", lofted", viewer, 1, 24);
+                    yield return KitShot(key + "-" + from + "-lofted");
+                    KitCheck.Set(true, true);
+                    yield return new WaitForSecondsRealtime(4f);
+                    yield return KitTurns(from + ", kits again", viewer, 2, 24);
+                }
+            }
+            finally
+            {
+                CrowdWay(1);
+                BodyRenderer.KitTimed = false;
+                director.Holding = false;
+                QualitySettings.vSyncCount = vsync;
+                Application.targetFrameRate = rate;
+                viewer.Playback.Playing = true;
+            }
+        }
+
+        // The first ways by turns (one alone: the battle as it stands), a line for each.
+        private IEnumerator KitTurns(string from, BattleViewer viewer, int ways, int rounds)
+        {
+            var frames = new List<float>[ways];
+            var pose = new double[ways];
+            var draw = new double[ways];
+            var drawn = new string[ways];
+            for (int w = 0; w < ways; w++) frames[w] = new List<float>();
+            for (int round = 0; round < rounds; round++)
+                for (int w = 0; w < ways; w++)
+                {
+                    CrowdWay(ways == 1 ? 1 : w);
+                    for (int f = 0; f < 36; f++)
+                    {
+                        yield return null;
+                        // (the frames still in hand from the way before)
+                        if (f < 6) continue;
+                        frames[w].Add(Time.unscaledDeltaTime * 1000f);
+                        pose[w] += viewer.Bodies.KitPoseMs;
+                        draw[w] += viewer.Bodies.KitDrawMs;
+                    }
+                    drawn[w] = viewer.Bodies.KitMen + " men, " + viewer.Bodies.KitCalls + " calls, " + viewer.Bodies.KitSolves + " solves";
+                }
+            CrowdWay(1);
+            for (int w = 0; w < ways; w++)
+            {
+                List<float> taken = frames[w];
+                taken.Sort();
+                Line(string.Format(CultureInfo.InvariantCulture, "kit crowd, {0}, {1}: p50 {2:F3} ms, p95 {3:F3}; posing {4:F3} ms, calls {5:F3} ms; {6}", from, ways == 1 ? "all" : CrowdWays[w], taken[taken.Count / 2],
+                    taken[taken.Count * 95 / 100], pose[w] / taken.Count, draw[w] / taken.Count, drawn[w]));
+            }
+        }
+
+        /// <summary>
+        /// -hacsWalk kitduel-KEY ("versus-plate-tosei"): a duel stopped soon after it opens (each kit's wearer from four sides and close by, his kit and his loft), then at the
         /// first blow swung from over his head, and at the first clinch.
         /// </summary>
         private IEnumerator WalkKitDuel(string key)
         {
-            yield return Step(key + ": the duel opened", key == "knight" ? KnightDuel() : LevelRun(key), null);
+            yield return Step(key + ": the duel opened", LevelRun(key), null);
             WearAlso();
             yield return Step(key + ": standing", DuelAt(key + "-0stand", _ => true, 3f, 20f, true), null);
             yield return Step(key + ": a blow from overhead", DuelAt(key + "-1over", v => KitCheck.HandOverHead(v) > 0.12f, 0f, 60f, false), null);
@@ -113,28 +214,12 @@ namespace Hacs.Player
             yield return Home();
         }
 
-        /// <summary>The Noble Knight in his own first design (the Gothic harness; the card fights as England's, whose knights wear another) against the samurai's card, watched in the Colosseum.</summary>
-        private IEnumerator KnightDuel()
-        {
-            GameContent content = Hacs.Menu.Setup.VersusFighters.Load(ReadSimData).Content;
-            SavedFighter knight = SavedFighters.OfRoster(content, "plate"), samurai = SavedFighters.OfRoster(content, "tosei");
-            knight.Inputs.Set("outfit", SetupValue.NewObject().Set("kind", "knight").Set("design", 0.0));
-            knight.Faction = "empire";
-            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = "colosseum", Seed = 1, PlayAs = -1, Title = "knight against samurai", FightersJson = "{\"red\":[" + SavedFighters.JsonOf(knight) + "],\"blue\":[" + SavedFighters.JsonOf(samurai) + "]}" };
-            Expect(MenuRouter.StartGame(request), "the duel was refused");
-            GameSession session = GameSession.Current;
-            yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 240, "loading");
-            Expect(session.Phase == GamePhase.Playing, "after loading: " + session.Phase + " " + session.Outcome);
-            IFrameSource source = Watched?.Source;
-            for (int i = 0; source != null && i < source.FighterCount; i++) Note(source.Fighter(i).Name + " " + source.Fighter(i).Dress?.Kind + "/" + source.Fighter(i).Dress?.Design + " of " + source.Fighter(i).Dress?.Faction);
-        }
-
         // (-hacsKitWearer KIND/DESIGN: that look in a kit too, for this walk only)
         private static void WearAlso()
         {
             string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? new string[0];
             int more = Array.IndexOf(args, "-hacsKitWearer");
-            if (more >= 0 && more + 1 < args.Length) KitShelf.Wearers[args[more + 1]] = args[more + 1].StartsWith("knight", StringComparison.Ordinal) ? "KnightGothic" : "MingOfficer";
+            if (more >= 0 && more + 1 < args.Length) KitShelf.Wearers[args[more + 1]] = args[more + 1].StartsWith("knight", StringComparison.Ordinal) ? "KnightGothic" : args[more + 1].StartsWith("samurai", StringComparison.Ordinal) ? "SamuraiTosei" : "MingOfficer";
         }
 
         private IEnumerator DuelAt(string name, Func<BattleViewer, bool> now, float after, float most, bool both)
@@ -150,19 +235,27 @@ namespace Hacs.Player
                 if (screen.rootVisualElement != null) { screens.Add(screen.rootVisualElement); screen.rootVisualElement.style.display = DisplayStyle.None; }
             try
             {
-                Expect(KitCheck.TryPick(KitCheck.Who.Wearer) || KitCheck.TryPick(KitCheck.Who.Wearer), "nobody wears a kit here");
-                foreach (bool on in both ? new[] { true, false } : new[] { true })
+                // (each of the two who wears one)
+                for (int n = 0; n < 2; n++)
                 {
-                    if (both) yield return KitSwitch(on, on);
-                    foreach (bool near in new[] { false, true })
-                        foreach (int side in new[] { 25, 100, 190, -80 })
-                        {
-                            if (near) KitCheck.Near(); else KitCheck.Whole();
-                            KitCheck.Look(side);
-                            yield return KitShot(name + "-" + side + (near ? "-near" : "") + (on ? "-on" : "-off"));
-                        }
+                    if (!KitCheck.TryPick(KitCheck.Who.Wearer))
+                    {
+                        if (n > 0) break;
+                        Expect(KitCheck.TryPick(KitCheck.Who.Wearer), "nobody wears a kit here");
+                    }
+                    foreach (bool on in both ? new[] { true, false } : new[] { true })
+                    {
+                        if (both) yield return KitSwitch(on, on);
+                        foreach (bool near in new[] { false, true })
+                            foreach (int side in new[] { 25, 100, 190, -80 })
+                            {
+                                if (near) KitCheck.Near(); else KitCheck.Whole();
+                                KitCheck.Look(side);
+                                yield return KitShot(name + "-man" + n + "-" + side + (near ? "-near" : "") + (on ? "-on" : "-off"));
+                            }
+                    }
+                    if (both) yield return KitSwitch(true, true);
                 }
-                if (both) yield return KitSwitch(true, true);
             }
             finally
             {

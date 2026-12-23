@@ -72,13 +72,28 @@ namespace Hacs.Viewer.Tests
             {
                 int solved = 0;
                 for (int i = 0; i < px.Length; i++) if (!levels.Holds(i, px[i], frame)) solved++;
-                Assert.That(solved, Is.LessThanOrEqualTo(KitLevels.SolvesMost + 25), "frame " + frame);
+                Assert.That(solved, Is.LessThanOrEqualTo(KitLevels.SolvesMost + 5), "frame " + frame);
             }
             Assert.That(levels.Holds(1, 330, 1), Is.False, "the tallest always");
             var few = new double[60];
             for (int i = 0; i < few.Length; i++) few[i] = 90;
             Frame(levels, few);
             for (int i = 0; i < few.Length; i++) Assert.That(levels.Holds(i, 90, 1), Is.False);
+        }
+
+        [Test]
+        public void WithTheNearSlotsTakenAwayNobodyIsNear()
+        {
+            var levels = new KitLevels();
+            try
+            {
+                KitLevels.NearSlots = 0;
+                Frame(levels, new double[] { 900, 700, 400 });
+                for (int i = 0; i < 3; i++) Assert.That(levels.SlotOf(i), Is.EqualTo(-1));
+            }
+            finally { KitLevels.NearSlots = KitLevels.NearMost; }
+            Frame(levels, new double[] { 900, 700, 400 });
+            for (int i = 0; i < 3; i++) Assert.That(levels.SlotOf(i), Is.GreaterThanOrEqualTo(0));
         }
 
         [Test]
