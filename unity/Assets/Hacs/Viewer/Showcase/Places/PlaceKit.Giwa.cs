@@ -48,7 +48,7 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["limewash"] = new Surface("painted_plaster_wall", new Color(1.05f, 1.06f, 1.03f), 3f, 1f, 0.7f) { Shaded = true, Age = 0.8f, AgeTint = new Color(0.7f, 0.72f, 0.72f, 1f), MossTint = new Color(0.58f, 0.62f, 0.53f, 1f), DampFrom = 0.22f, DampGain = 5f, AgeBroad = 0.8f };   // (first seen in Unity: near black. Its shade runs the whole height of a wall, so its damp and its broad grime, both tuned for a cottage's foot, lay over all of it)
             Surfaces["wa"] = new Surface("Rock030", new Color(0.27f, 0.28f, 0.29f), 1.2f, 0.75f, 1.1f) { Shaded = true, Age = 0.6f, AgeTint = soot, MossTint = new Color(0.55f, 0.62f, 0.45f, 1f) };
             Surfaces["wa-ridge"] = new Surface("Rock030", new Color(0.33f, 0.34f, 0.35f), 0.9f, 0.8f, 1.2f) { Shaded = true, Age = 0.5f, AgeTint = soot };
-            Surfaces["shopwood"] = new Surface("weathered_planks", new Color(0.36f, 0.27f, 0.2f), 1.4f, 0.75f, 1f) { Shaded = true, Age = 0.4f, AgeTint = new Color(1.2f, 1.15f, 1.1f, 1f) };
+            Surfaces["shopwood"] = new Surface("weathered_planks", new Color(0.5f, 0.33f, 0.21f), 1.4f, 0.75f, 1f) { Shaded = true, Age = 0.4f, AgeTint = new Color(1.2f, 1.15f, 1.1f, 1f) };
             Surfaces["quaystone"] = new Surface("large_sandstone_blocks_01", new Color(0.5f, 0.53f, 0.54f), 2.6f, 0.9f, 1.2f) { Shaded = true, Age = 0.9f, AgeTint = new Color(0.6f, 0.6f, 0.56f, 1f), DampFrom = 0.25f, DampGain = 2.4f, AgeBroad = 0.8f };
             Surfaces["quayslab"] = new Surface("large_sandstone_blocks_01", new Color(0.62f, 0.65f, 0.66f), 3.2f, 0.8f, 0.8f) { Shaded = true, Age = 0.6f, AgeTint = new Color(0.68f, 0.68f, 0.65f, 1f), AgeBroad = 0.5f };
             Surfaces["moss"] = new Surface("large_sandstone_blocks_01", new Color(0.2f, 0.27f, 0.15f), 2.6f, 0.7f, 1.2f) { Shaded = true, Age = 0.7f, AgeTint = new Color(0.6f, 0.7f, 0.5f, 1f) };
@@ -56,6 +56,17 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["redpaper"] = new Surface("painted_plaster_wall", new Color(0.62f, 0.12f, 0.07f), 1f, 0.9f, 0.2f);
             Surfaces["boatwood"] = new Surface("weathered_planks", new Color(0.36f, 0.28f, 0.21f), 1.6f, 0.85f, 1f, true) { Shaded = true };
             Surfaces["matting"] = new Surface("weathered_planks", new Color(0.55f, 0.47f, 0.33f), 0.5f, 1f, 1.3f, true) { Shaded = true };
+            // (final, pass 2: bamboo and its leaf, the cloths at the shop doors and on the washing poles)
+            Surfaces["bamboo"] = new Surface("weathered_planks", new Color(0.45f, 0.52f, 0.25f), 1.2f, 0.7f, 0.5f) { Shaded = true };
+            Surfaces["bambooleaf"] = new Surface("Grass004", new Color(0.34f, 0.5f, 0.2f), 0.6f, 1f, 0.5f, true) { Shaded = true };
+            Surfaces["indigocloth"] = new Surface("painted_plaster_wall", new Color(0.16f, 0.22f, 0.36f), 1f, 1f, 0.3f, true);
+            Surfaces["palecloth"] = new Surface("painted_plaster_wall", new Color(0.74f, 0.7f, 0.6f), 1f, 1f, 0.3f, true);
+            // (final, pass 2: the canal town's own lime, a cream grey, rain-streaked and green at the foot; the shared "limewash" stays the forts' too)
+            Surfaces["townwash"] = new Surface("painted_plaster_wall", new Color(0.98f, 0.95f, 0.87f), 3f, 1f, 0.7f) { Shaded = true, Age = 1f, AgeTint = new Color(0.56f, 0.57f, 0.53f, 1f), MossTint = new Color(0.42f, 0.5f, 0.34f, 1f), DampFrom = 0.3f, DampGain = 5f, AgeBroad = 1.3f };
+            Surfaces["lacquer"] = new Surface("weathered_planks", new Color(0.16f, 0.07f, 0.05f), 1.4f, 0.5f, 0.6f) { Shaded = true };
+            Surfaces["gilt"] = new Surface("painted_plaster_wall", new Color(0.62f, 0.45f, 0.16f), 1f, 0.6f, 0.3f);
+            Surfaces["basket"] = new Surface("weathered_planks", new Color(0.62f, 0.5f, 0.3f), 0.5f, 1f, 1.2f) { Shaded = true };
+            Surfaces["goldleaf"] = new Surface("Grass004", new Color(0.95f, 0.62f, 0.16f), 0.6f, 1f, 0.6f, true) { Shaded = true };
             Surfaces["willowleaf"] = new Surface("Grass004", new Color(0.4f, 0.52f, 0.25f), 0.6f, 1f, 0.5f, true) { Shaded = true };
             Surfaces["greenleaf"] = new Surface("Grass004", new Color(0.32f, 0.46f, 0.2f), 0.6f, 1f, 0.6f, true) { Shaded = true };
             // a card's works (12-22, PlaceWorks): fresh-cut points, wet clay
