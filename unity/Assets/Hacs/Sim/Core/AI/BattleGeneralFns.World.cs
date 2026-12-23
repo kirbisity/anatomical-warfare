@@ -28,6 +28,19 @@ namespace Hacs.Sim.AI
         public static void Demote(World world, string corner) => world.Commanders[corner] = null;
 
         /// <summary>
+        /// Unity only (the page leaves a side whose general has fallen without orders for good, its shot told to hold holding for ever): the man the player plays takes the
+        /// command nobody holds. In Battle Mode, where the side's commander has fallen, and he is in the fight; else nothing (false). From then he is the side's commander as
+        /// the first one was: he gives its orders, the AI's general is he (keepGenerals), and when he falls the command is free again.
+        /// </summary>
+        public static bool Inherit(World world, Fighter fighter)
+        {
+            if (fighter == null || !AiFns.BattleModeOf(world) || world.Commanders == null || !world.Commanders.TryGetValue(fighter.Corner, out double? id) || id != null) return false;
+            if (!IntentFns.InFight(fighter) || fighter.Crawling == true) return false;
+            world.Commanders[fighter.Corner] = fighter.Id;
+            return true;
+        }
+
+        /// <summary>
         /// battlegeneral.js:236 keepCommanders: in Battle Mode, a commander fallen (out, or crawling off or broken when not played) is demoted for
         /// good and his guards let go. Out of Battle Mode it does nothing.
         /// </summary>

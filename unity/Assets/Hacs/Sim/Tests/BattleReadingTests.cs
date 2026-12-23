@@ -170,6 +170,35 @@ namespace Hacs.Sim.Tests
             Assert.That(HostData.Value.Battle.HoldingFire, Is.False, "leaving play takes every order back, as on the page");
         }
 
+        [Test, Timeout(600000)]
+        public void WithTheGeneralFallen_TheManWokenAsTakesCommand_AndLiftsTheFire()
+        {
+            LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"port\"}", 0, out string error);
+            Assert.That(error, Is.Null);
+            Tick(host, 2);
+            Assume.That(HostData.Value.Battle.CanFire, Is.True, "the port's red side has shot");
+            Send(host, HostSpec.FireOrderKey, 1);
+            Fighter general = host.World.Fighters[HostData.Value.Battle.Player];
+            general.State = "out";
+            Tick(host, 2);
+            BattleReading fallen = HostData.Value.Battle;
+            Assert.That(fallen.PlayerOut, Is.True);
+            Assert.That(fallen.CanCommand, Is.False);
+            Assert.That(fallen.WakeAs, Is.GreaterThanOrEqualTo(0));
+            Assert.That(fallen.WakeAs, Is.Not.EqualTo(general.Id));
+            Play(host, fallen.WakeAs, true, 4);
+            Tick(host, 1);
+            BattleReading woken = HostData.Value.Battle;
+            Assert.That(woken.Player, Is.EqualTo(fallen.WakeAs));
+            Assert.That(woken.HoldingFire, Is.True, "the shot does not start of itself");
+            Assert.That(woken.CanCommand, Is.True, "the command nobody holds is his");
+            Assert.That(woken.Barred, Is.Null);
+            Send(host, HostSpec.FireOrderKey, 5);
+            Assert.That(HostData.Value.Battle.HoldingFire, Is.False, "he lifts it");
+            Send(host, KeyOfLine(), 6);
+            Assert.That(HostData.Value.Battle.Standing, Is.EqualTo("line"));
+        }
+
         private static void Play(LiveHost host, int? player, bool wake, double t)
         {
             var o = new HrplWriter(256);

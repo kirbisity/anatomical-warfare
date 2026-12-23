@@ -762,8 +762,10 @@ namespace Hacs.Game.Host
             setPlayer(player);
             renew();
             _fightKeys.Clear();
-            if (wake) return;
-            _act(new SimAction { Kind = "clearOrders" }, "{\"kind\":\"clearOrders\"}");
+            if (!wake) _act(new SimAction { Kind = "clearOrders" }, "{\"kind\":\"clearOrders\"}");
+            // (a side whose general has fallen is not silenced for good: the man played now takes the command, where nobody holds it)
+            Fighter now = Me();
+            if (now != null && AiFns.BattleModeOf(_world) && _world.Commanders != null && _world.Commanders.TryGetValue(now.Corner, out double? held) && held == null) Act("inherit", now.Id);
         }
 
         /// <summary>

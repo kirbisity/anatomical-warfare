@@ -539,6 +539,8 @@ namespace Hacs.Player
             watch.PlayAs = watch.Shown.Fighter(man).Corner;
             watch.Pad.Switch(man);
             _handOff.Clear();
+            // (a common man taken where the general has fallen commands: said as his waking is)
+            _wakeToSay = watch.Shown.Hud.IsGeneral(man) || watch.Shown.FighterCount <= 2 ? -1 : man;
             _activeAt = Time.unscaledTime;
         }
 

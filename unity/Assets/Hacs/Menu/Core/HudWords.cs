@@ -298,6 +298,7 @@ namespace Hacs.Menu
             ["hud.retryTitle"] = ("The same fight from the start", "同一场战斗从头开始"),
             ["hud.orders"] = ("Orders", "下令"),
             ["hud.wakeAs"] = ("You fight on as {name}", "你作为{name}继续战斗"),
+            ["hud.inherits"] = ("{name} takes command. The orders are yours", "{name}接掌指挥，由你下令"),
             ["hud.fallenNext"] = ("You are down. {name} fights on", "你已倒下，{name}接着战斗"),
             ["hud.fallenNobody"] = ("You are down, and no one of your side is left standing", "你已倒下，我方无人站立"),
             ["wheel.choose"] = ("Point at an order", "指向一个命令"),

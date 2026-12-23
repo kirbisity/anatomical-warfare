@@ -38,7 +38,7 @@ namespace Hacs.Player
         private readonly Vector2[] _figure = new Vector2[5];
         private readonly HandOff _handOff = new HandOff();
         private double _fightClock;
-        private int _darkFor = -2;
+        private int _darkFor = -2, _wakeToSay = -1;
         private HintBook _learnt;
 
         private void BuildFight()
@@ -81,6 +81,7 @@ namespace Hacs.Player
         private void NewBoutFight()
         {
             _handOff.Clear();
+            _wakeToSay = -1;
             _fightClock = 0;
             _askKnown = false;
             _askSeen = null;
@@ -229,7 +230,13 @@ namespace Hacs.Player
             {
                 // (woken as the next man of his side; with nobody left, the fight is watched to its end. The next bout is his general's again: PlayAs holds the side.)
                 watch.Pad.Switch(_handOff.To, true);
-                if (_handOff.To >= 0 && _handOff.To < bout.FighterCount) _desk.Add(r.Time, W("hud.wakeAs").Replace("{name}", Man(bout, _handOff.To)), 3);
+                _wakeToSay = _handOff.To;
+            }
+            // (said once the sim plays him: whether the command came to him with it)
+            if (r != null && _wakeToSay >= 0 && r.Player == _wakeToSay && _wakeToSay < bout.FighterCount)
+            {
+                _desk.Add(r.Time, W(r.CanCommand ? "hud.inherits" : "hud.wakeAs").Replace("{name}", Man(bout, _wakeToSay)), 3);
+                _wakeToSay = -1;
             }
             float dark = over ? 0f : (float)_handOff.Dark(_fightClock);
             HudKit.Show(_dark, dark > 0.004f);

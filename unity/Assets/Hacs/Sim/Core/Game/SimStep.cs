@@ -373,6 +373,8 @@ namespace Hacs.Game
                 case "finalCharge": return CommandFns.GiveFinalCharge(k.Ai, world, world.Fighters[action.Fighter].Corner, world.Fighters[action.Fighter]);
                 // The arm the orders go to (command.js chooseGroup).
                 case "group": return CommandFns.ChooseGroup(k.Ai, world, world.Fighters[action.Fighter], action.StepBy, action.StepKey);
+                // The man played takes the command his fallen general left (Unity only: BattleGeneralFns.Inherit).
+                case "inherit": return BattleGeneralFns.Inherit(world, world.Fighters[action.Fighter]);
                 // Orders given while playing taken back (watching again: command.js clearOrders, B1b's by the lead's ruling).
                 case "clearOrders":
                     CommandFns.ClearOrders(world);
