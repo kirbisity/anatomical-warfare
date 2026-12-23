@@ -181,7 +181,7 @@ namespace Hacs.Viewer.Showcase.Places
                     return true;
                 }
                 int clumps = 0, trees = 0;
-                for (int k = 0; k < 900 && clumps < 54; k++)
+                for (int k = 0; k < 900 && clumps < 40; k++)
                 {
                     double x = -124 + 248 * TownMesh.Hash(k, 3, 71), z = -60 + 124 * TownMesh.Hash(k, 4, 71);
                     if (!Free(x, z, 2.2)) continue;

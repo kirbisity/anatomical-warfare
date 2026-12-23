@@ -11,7 +11,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             // (final: seen in the player at 2560 against the page: the haze and the aerial perspective near halved (the far bank and the rows behind it read), the colour kept
             // (a card's mist greyed it to -53: no lower than -16), a thin mist lying on the canal)
-            Name = "wettown", Exposure = 1.15f, Contrast = -10f, Saturation = 6f, SaturationLeast = 6f, Temperature = 10f, ContrastMost = 30f, MistFill = 2f, MistSun = 0.65f, OwnFogShare = 0.5f, HazeRed = 1f, HazeBlue = 0.98f, Dome = 0.95f, Haze = 0.2f, HazeLight = 1.05f, Meter = 0.2f, Aerial = 0.17f, AerialLight = 1.05f,
+            Name = "wettown", Exposure = 1.15f, Contrast = -10f, Saturation = 6f, SaturationLeast = 12f, Temperature = 10f, ContrastMost = 30f, MistFill = 2f, MistSun = 0.65f, OwnFogShare = 0.5f, HazeRed = 1.05f, HazeBlue = 0.95f, Dome = 0.95f, Haze = 0.2f, HazeLight = 1.05f, Meter = 0.2f, Aerial = 0.17f, AerialLight = 1.05f,
             Mist = 0.007f, MistHeight = 1.8f, MistFloor = -1.2f,
             SunGain = 1.1f, FillGain = 2.1f, FigureFill = 1.2f, Shafts = 0.4f,
             Bloom = 0.12f, BloomThreshold = 1f, BloomScatter = 0.7f, ShadowsCool = 0.14f, HighlightsWarm = 0.12f, Ao = 1.1f, AoRadius = 0.8f,

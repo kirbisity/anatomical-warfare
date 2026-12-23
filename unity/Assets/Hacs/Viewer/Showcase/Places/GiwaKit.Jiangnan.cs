@@ -432,16 +432,16 @@ namespace Hacs.Viewer.Showcase.Places
                     if (detail >= 2)
                     {
                         // (final, pass 3: close to, a hanging twig thin as a cord with small narrow leaves down it, turned every way: the strands drew as green straps)
-                        int leaves = Math.Max(4, (int)(hang / 0.3));
+                        int leaves = Math.Max(5, (int)(hang / 0.23));
                         P3 last = from;
                         for (int q = 1; q <= leaves; q++)
                         {
                             double t = q / (double)leaves;
                             P3 p = from + P3.Up * (-hang * t) + new P3(out_.X, 0, out_.Z) * (sway * Math.Sin(t * 2.2));
-                            if (q % 3 == 0 || q == leaves) { m.Pole("willowleaf", last, p, 0.006, 0.005, 3); last = p; }
-                            double spin = turn + q * 2.4, length = R(0.12, 0.2);
+                            if (q % 4 == 0 || q == leaves) { m.Pole("willowleaf", last, p, 0.007, 0.006, 3); last = p; }
+                            double spin = turn + q * 2.4, length = R(0.22, 0.36);
                             var fall = new P3(Math.Cos(spin) * 0.75, -0.65, Math.Sin(spin) * 0.75);
-                            P3 across = new P3(-Math.Sin(spin), 0, Math.Cos(spin)) * 0.022, tip = p + fall * length, facing = P3.Cross(across, fall).Unit;
+                            P3 across = new P3(-Math.Sin(spin), 0, Math.Cos(spin)) * 0.04, tip = p + fall * length, facing = P3.Cross(across, fall).Unit;
                             int i = leaf.Add(p - across, facing, 0, 0, 0.8);
                             leaf.Add(p + across, facing, 0.05, 0, 0.8);
                             leaf.Add(tip, facing, 0.025, length, 1);

@@ -22,8 +22,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static readonly PlaceLandscapeStage.WaterLook CanalWater = new PlaceLandscapeStage.WaterLook
         {
-            Shallow = new Color(0.02f, 0.04f, 0.024f), Deep = new Color(0.012f, 0.032f, 0.02f), DeepAt = 0.9f, Clear = 0.7f, Shore = 0.02f, MinAlpha = 0.85f, Ripple = 0.3f, RippleScale = 1.5f, Rough = 0.1f,
-            SkyGain = 0.45f, Reflect = 1f, Mirror = 1f, MirrorFloor = 0.12f, Scum = 1f, ScumWidth = 1.2f, ScumColour = new Color(0.06f, 0.085f, 0.02f), Glint = 0.3f,
+            Shallow = new Color(0.016f, 0.034f, 0.02f), Deep = new Color(0.012f, 0.032f, 0.02f), DeepAt = 0.9f, Clear = 0.7f, Shore = 0.02f, MinAlpha = 0.85f, Ripple = 0.3f, RippleScale = 1.5f, Rough = 0.1f,
+            SkyGain = 0.36f, Reflect = 0.75f, Mirror = 1f, MirrorFloor = 0.12f, Scum = 1f, ScumWidth = 1.2f, ScumColour = new Color(0.06f, 0.085f, 0.02f), Glint = 0.3f,
         };
 
         private Mesh _canalMesh;
