@@ -98,6 +98,23 @@ namespace Hacs.Sim.Physics
         internal GuardOver Copy() => new GuardOver().Spread(this);
     }
 
+    /// <summary>The surface a blow or a missile met on a man, by the way it faces: which pieces of his armour that go only part of the way round a part are there.</summary>
+    public sealed class StruckSide
+    {
+        private readonly Tables _t;
+        private readonly Fighter _fighter;
+        private readonly string _key;
+        private readonly double[] _normal;
+
+        public StruckSide(Tables t, Fighter fighter, string key, double[] normal) { _t = t; _fighter = fighter; _key = key; _normal = normal; }
+
+        internal bool Within(PieceReach reach, double along)
+        {
+            if (reach.Round != null && Gaps.RoundOf(_t, _fighter, _normal) > reach.RoundAt(along)) return false;
+            return reach.Open == null || Gaps.TowardOpening(_t, _fighter, _key, reach.Open, _normal) < reach.OpenFrom;
+        }
+    }
+
     public static partial class Arms
     {
         /// <summary>A kit's coverage on one side (coverage.js coverageOf), with what armourCoverOf adds: `main`, the kit's own stuff.</summary>
@@ -164,10 +181,13 @@ namespace Hacs.Sim.Physics
         /// protectionAt(gear, capsuleKey, along = null) (physics.js:969): what his kit stops where it struck (`along` the struck part, a to b; null
         /// for the part as a whole), with what it is made of there (`stuff`, where coverage is known) and whether that turns an edge.
         /// </summary>
-        public static GuardOver ProtectionAt(Tables t, GearTraits gear, string capsuleKey, double? along = null)
+        public static GuardOver ProtectionAt(Tables t, GearTraits gear, string capsuleKey, double? along = null) => ProtectionAt(t, gear, capsuleKey, along, null);
+
+        /// <summary>The same where a blow lands on the surface <paramref name="struck"/> faces: a piece that does not go all round the part is there only on the side it covers.</summary>
+        public static GuardOver ProtectionAt(Tables t, GearTraits gear, string capsuleKey, double? along, StruckSide struck)
         {
-            GuardOver guard = GuardAt(t, gear, capsuleKey, along);
-            string stuff = StuffAt(t, gear, capsuleKey, along);
+            GuardOver guard = GuardAt(t, gear, capsuleKey, along, struck);
+            string stuff = StuffAt(t, gear, capsuleKey, along, struck);
             if (stuff == null) return guard;
             string piece = along == null && stuff != "bare" ? WholeStuffAt(t, gear, capsuleKey) ?? stuff : stuff;
             bool? turns = guard.Worn == true && !IsArmour(t, piece) ? null : t.LeafBody.EdgeTurns.Bool(piece);
@@ -185,7 +205,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>stuffAt(gear, capsuleKey, along) (physics.js:997): the armour piece's material over a place, 'bare' where none; null (undefined) where not known.</summary>
-        private static string StuffAt(Tables t, GearTraits gear, string capsuleKey, double? along)
+        private static string StuffAt(Tables t, GearTraits gear, string capsuleKey, double? along, StruckSide struck)
         {
             ArmourCoverTable armour = t.LeafBody.ArmourCover;
             string part = PartOf(capsuleKey);
@@ -197,7 +217,7 @@ namespace Hacs.Sim.Physics
             string name = NameOf(part);
             if (!CoverHas(cover, name)) return null;
             if (along == null) return Coverage.CoveredShare(t, cover.Cover, ListPart(name)) >= 0.5 ? cover.Main : "bare";
-            CoverPiece over = Outermost(t, cover, name, along.Value);
+            CoverPiece over = Outermost(t, cover, name, along.Value, struck);
             return over?.Material ?? "bare";
         }
 
@@ -210,37 +230,62 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>`piecesAt(cover, name, along).find((piece) => armour.includes(piece.material) || (cover.quilted && piece.material === 'cloth'))`.</summary>
-        private static CoverPiece Outermost(Tables t, SideCover cover, string name, double along)
+        private static CoverPiece Outermost(Tables t, SideCover cover, string name, double along, StruckSide struck)
         {
+            CoverPiece yielding = null;
             // (PiecesAt's filter and reverse, walked from the last drawn: the first that is armour or quilted cloth.)
             List<CoverPiece> pieces = Coverage.PieceList(cover.Cover, ListPart(name));
             for (int i = pieces.Count - 1; i >= 0; i--)
             {
                 CoverPiece piece = pieces[i];
                 if (!(along >= piece.From && along <= piece.To)) continue;
-                if (IsArmour(t, piece.Material) || cover.Cover.Quilted && piece.Material == "cloth") return piece;
+                if (!(IsArmour(t, piece.Material) || cover.Cover.Quilted && piece.Material == "cloth")) continue;
+                // (A piece round only some of the part is not there on the side it leaves open; one that yields is met only where nothing else is.)
+                if (piece.Reach != null)
+                {
+                    if (struck != null && !struck.Within(piece.Reach, along)) continue;
+                    if (piece.Reach.Yields) { yielding = yielding ?? piece; continue; }
+                }
+                return piece;
             }
-            return null;
+            return yielding;
         }
 
         /// <summary>
         /// armourPieceAt(gear, capsuleKey, along) (physics.js:1016): the armour piece drawn outermost at a place on him (its slot and material),
         /// for what wears there; null where coverage is not known or no armour is drawn there.
         /// </summary>
-        public static CoverPiece ArmourPieceAt(Tables t, GearTraits gear, string capsuleKey, double? along)
+        public static CoverPiece ArmourPieceAt(Tables t, GearTraits gear, string capsuleKey, double? along, StruckSide struck = null)
         {
             string part = PartOf(capsuleKey);
             if (part == "head" || part == "Hand" || along == null) return null;
             SideCover cover = SideOf(ArmourCoverOf(t, gear), SideOfKey(capsuleKey));
             string name = NameOf(part);
             if (cover == null || !CoverHas(cover, name)) return null;
-            return Outermost(t, cover, name, along.Value);
+            return Outermost(t, cover, name, along.Value, struck);
+        }
+
+        /// <summary>
+        /// Whether plate is what is met at a place on a part some of whose plate goes only part of the way round (a breastplate without a back); null for a kit with no such piece on the part,
+        /// whose curve is its figure all over, as ever.
+        /// </summary>
+        public static bool? PlateAt(Tables t, GearTraits gear, string capsuleKey, double? along, StruckSide struck)
+        {
+            string part = PartOf(capsuleKey);
+            if (part == "head" || part == "Hand" || along == null) return null;
+            SideCover cover = SideOf(ArmourCoverOf(t, gear), SideOfKey(capsuleKey));
+            string name = NameOf(part);
+            if (cover == null || !CoverHas(cover, name)) return null;
+            List<CoverPiece> pieces = Coverage.PieceList(cover.Cover, ListPart(name));
+            bool sided = false;
+            for (int i = 0; i < pieces.Count && !sided; i++) sided = pieces[i].Reach?.Sided == true;
+            return sided ? Outermost(t, cover, name, along.Value, struck)?.Material == "steel" : (bool?)null;
         }
 
         /// <summary>guardAt(gear, capsuleKey, along) (physics.js:1026): the kit's guard, the foot's raised to what its shoe stops (FOOT_COVERS).</summary>
-        private static GuardOver GuardAt(Tables t, GearTraits gear, string capsuleKey, double? along)
+        private static GuardOver GuardAt(Tables t, GearTraits gear, string capsuleKey, double? along, StruckSide struck)
         {
-            GuardOver guard = KitGuardAt(t, gear, capsuleKey, along);
+            GuardOver guard = KitGuardAt(t, gear, capsuleKey, along, struck);
             FootCover shoe = gear.FootCover;
             if (shoe == null || along == null || along.Value < t.LeafBody.ArmourCover.FootFrom || !IsShank(capsuleKey)) return guard;
             if (shoe.Blunt <= (guard.Blunt ?? 0) && shoe.Cut <= (guard.Cut ?? 0) && shoe.Pierce <= (guard.Pierce ?? 0)) return guard;
@@ -251,8 +296,9 @@ namespace Hacs.Sim.Physics
         private static bool IsShank(string key) => key == "Shank" || key == "lShank" || key == "rShank";
 
         /// <summary>kitGuardAt(gear, capsuleKey, along) (physics.js:1036): the kit's figures over a place, its regions', its covered stuff's, or what is under.</summary>
-        private static GuardOver KitGuardAt(Tables t, GearTraits gear, string capsuleKey, double? along)
+        private static GuardOver KitGuardAt(Tables t, GearTraits gear, string capsuleKey, double? along, StruckSide struck)
         {
+            double thick = 1;
             ArmourCoverTable armour = t.LeafBody.ArmourCover;
             OutfitProtection protection = gear.Protection;
             TableMap<OutfitGuard> regions = protection.Regions;
@@ -304,9 +350,10 @@ namespace Hacs.Sim.Physics
                     }
                     else
                     {
-                        CoverPiece over = Outermost(t, cover, name, along.Value);
+                        CoverPiece over = Outermost(t, cover, name, along.Value, struck);
                         covered = over != null;
                         material = over?.Material;
+                        thick = over?.Thick ?? 1;
                     }
                     if (!covered) return Uncovered(t, gear, part);
                     TableObject stuff = material != cover.Main ? CoveredStuff(t, material) : null;
@@ -316,9 +363,20 @@ namespace Hacs.Sim.Physics
             OutfitGuard own = named ?? (regions != null ? regions[Weapons.BulletRegion(capsuleKey)] : null);
             // (The source's other exit here, `gear.deflects === undefined ? gear.protection`, is closed by the census: GearTraits.Deflects is a plain
             // bool, always held, so the copy with `deflects` is the only one: REVIEW-2 F9.)
-            if (own == null) return GuardOver.Of(protection).Set("deflects", gear.Deflects);
+            if (own == null) return Thinned(t, GuardOver.Of(protection).Set("deflects", gear.Deflects), thick);
             // (A kit's `bites`, its plates' own glancing of a point, is the plates'; a region of other stuff says its own.)
-            return GuardOver.Of(protection).Set("deflects", gear.Deflects).Set("bites", null).Spread(own);
+            return Thinned(t, GuardOver.Of(protection).Set("deflects", gear.Deflects).Set("bites", null).Spread(own), thick);
+        }
+
+        /// <summary>
+        /// The kit's plate where it is thinner (or thicker) than its figures are for: the energy its proof stands for, against an edge and a point, by its thickness to the power 1.6
+        /// (<see cref="CoverPiece.ThickPower"/>); a blow is spread by the plate's stiffness and what is under it: `blunt` as it was.
+        /// </summary>
+        private static GuardOver Thinned(Tables t, GuardOver guard, double thick)
+        {
+            if (thick == 1) return guard;
+            double proof = JsMath.Pow(thick, CoverPiece.ThickPower);
+            return guard.Set("cut", Weapons.CutOfEdgeProof(t, Weapons.EdgeProofOf(t, guard.Cut) * proof)).Set("pierce", Weapons.PierceOfPuncture(t, Weapons.PunctureOf(t, guard.Pierce) * proof));
         }
 
         /// <summary>`text.replace(find, with)`: the first occurrence only.</summary>

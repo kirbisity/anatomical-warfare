@@ -19,6 +19,77 @@ namespace Hacs.Sim.Armour
         public double To;
         public string Material;
         public string Slot;
+
+        /// <summary>
+        /// Where round the part the piece is, for one that does not go all round it (a breastplate without a back, a cuisse strapped behind); null for one that does, as every
+        /// piece the table draws without a fifth member.
+        /// </summary>
+        public PieceReach Reach;
+
+        /// <summary>How thick the plate is, as a share of the plate the kit's own figures are for: its proof goes with this to the <see cref="ThickPower"/>. 1 where the table says nothing.</summary>
+        public double Thick => Reach?.Thick ?? 1;
+
+        /// <summary>The energy to go through a sheet goes with its thickness to this power (Wierzbicki, in Williams, "What can scientific analysis tell us": twice the plate, three times the work).</summary>
+        public const double ThickPower = 1.6;
+    }
+
+    /// <summary>
+    /// A table piece's fifth member, `[from, to, inflate, paint, { round, open, thick, yields }]`, which the drawing does not read: what of the part's round it covers and how thick it
+    /// is. Unity's own (the web's pieces all go round and are one thickness); a piece without it is as it always was.
+    /// </summary>
+    public sealed class PieceReach
+    {
+        /// <summary>
+        /// `round`: on the trunk, how many degrees round from straight ahead it goes, either side, up its height: [t, degrees] points, straight between them and level past the ends (a breastplate
+        /// to just past the side line, cut in at the arm-holes above); null: all round.
+        /// </summary>
+        public double[][] Round;
+
+        /// <summary>How far round it goes at <paramref name="along"/> of the part (degrees); 180 for one that goes all round.</summary>
+        internal double RoundAt(double along)
+        {
+            if (Round == null) return 180;
+            if (along <= Round[0][0]) return Round[0][1];
+            for (int i = 1; i < Round.Length; i++)
+                if (along <= Round[i][0]) return Round[i - 1][1] + (Round[i][1] - Round[i - 1][1]) * (along - Round[i - 1][0]) / (Round[i][0] - Round[i - 1][0]);
+            return Round[Round.Length - 1][1];
+        }
+
+        /// <summary>`open`: on a limb, the side it leaves open, as a gap's `faces` (trunk, inside, crease); null: closed.</summary>
+        public string Open;
+
+        /// <summary>`openFrom`: how squarely a surface must face that side to be open (the cosine).</summary>
+        public double OpenFrom;
+
+        /// <summary>`thick`: see <see cref="CoverPiece.Thick"/>.</summary>
+        public double Thick = 1;
+
+        /// <summary>`yields`: a soft piece hanging over plate (a mail skirt over the cuisses): where plate is there too, the plate is what is met.</summary>
+        public bool Yields;
+
+        internal bool Sided => Round != null || Open != null;
+
+        internal static PieceReach Read(DataNode n)
+        {
+            var reach = new PieceReach();
+            foreach (var member in n.Members) // js-for-of
+            {
+                DataNode v = member.Value;
+                switch (member.Key)
+                {
+                    case "round":
+                        reach.Round = new double[v.Count][];
+                        for (int i = 0; i < v.Count; i++) reach.Round[i] = new[] { v[i][0].Number(), v[i][1].Number() };
+                        break;
+                    case "open": reach.Open = v.Text(); break;
+                    case "openFrom": reach.OpenFrom = v.Number(); break;
+                    case "thick": reach.Thick = v.Number(); break;
+                    case "yields": reach.Yields = v.Bool(); break;
+                    default: throw new FormatException(v.Path + ": a piece's reach has no such key");
+                }
+            }
+            return reach;
+        }
     }
 
     /// <summary>The coverage of an armour kind: a list of pieces per struck part, and the hand and the foot each a material or null.</summary>
@@ -83,6 +154,7 @@ namespace Hacs.Sim.Armour
             public double? To;
             public DataNode Paint;
             public string Stuff; // paint = { stuff } (a coverAlso piece)
+            public PieceReach Reach;
         }
 
         // The value of one slot of the kind as the source's `kind[slot]` holds it: a table node, or the list built from coverAlso; Null is the explicit null of `arms`.
@@ -94,7 +166,7 @@ namespace Hacs.Sim.Armour
 
         private static double? NumberAt(DataNode n, int index) => index < n.Count && n[index].IsNumber ? n[index].Number() : (double?)null;
 
-        private static RawPiece PieceOf(DataNode n) => new RawPiece { From = NumberAt(n, 0), To = NumberAt(n, 1), Paint = n.Count > 3 ? n[3] : null };
+        private static RawPiece PieceOf(DataNode n) => new RawPiece { From = NumberAt(n, 0), To = NumberAt(n, 1), Paint = n.Count > 3 ? n[3] : null, Reach = n.Count > 4 ? PieceReach.Read(n[4]) : null };
 
 
         /// <summary>The pieces of an armour kind's slot, for the left side (`pieces(kind, slot, side)`).</summary>
@@ -221,8 +293,8 @@ namespace Hacs.Sim.Armour
             {
                 double from = knees[i].From ?? double.NaN, to = knees[i].To ?? double.NaN;
                 string material = MaterialOf(knees[i]);
-                cover.Thigh.Add(new CoverPiece { From = Js.Max(0, from), To = Js.Min(1, to), Material = material, Slot = "knee" });
-                if (to > 1) cover.Shank.Add(new CoverPiece { From = 0, To = Js.Min(1, to - 1), Material = material, Slot = "knee" });
+                cover.Thigh.Add(new CoverPiece { From = Js.Max(0, from), To = Js.Min(1, to), Material = material, Slot = "knee", Reach = knees[i].Reach });
+                if (to > 1) cover.Shank.Add(new CoverPiece { From = 0, To = Js.Min(1, to - 1), Material = material, Slot = "knee", Reach = knees[i].Reach });
             }
             // The skirt: from the hip to its hem down the thigh, and on down the shank past the knee.
             List<RawPiece> skirt = Pieces(kind, over, "skirt", side);
@@ -230,8 +302,8 @@ namespace Hacs.Sim.Armour
             {
                 double hem = skirt[i].From ?? double.NaN;
                 string material = MaterialOf(skirt[i]);
-                cover.Thigh.Add(new CoverPiece { From = 0, To = Js.Min(1, hem), Material = material, Slot = "skirt" });
-                if (hem > 1) cover.Shank.Add(new CoverPiece { From = 0, To = Js.Min(1, (hem - 1) * armour.ThighOverShank), Material = material, Slot = "skirt" });
+                cover.Thigh.Add(new CoverPiece { From = 0, To = Js.Min(1, hem), Material = material, Slot = "skirt", Reach = skirt[i].Reach });
+                if (hem > 1) cover.Shank.Add(new CoverPiece { From = 0, To = Js.Min(1, (hem - 1) * armour.ThighOverShank), Material = material, Slot = "skirt", Reach = skirt[i].Reach });
             }
             if (fists == "gauntlet") cover.Hand = "steel";
             else if (hands == "tekko") cover.Hand = "tekko";
@@ -247,7 +319,7 @@ namespace Hacs.Sim.Armour
                 double from = pieces[i].From ?? double.NaN, to = pieces[i].To ?? double.NaN;
                 // (A forearm's `to` at or below 0 counts back from the wrist, ~0.98 of the way to the fist: loftbody.js.)
                 double end = part == "forearm" && to <= 0 ? 0.98 + to : to;
-                into.Add(new CoverPiece { From = Js.Max(0, from), To = Js.Min(part == "forearm" ? armour.HandFrom : 1, end), Material = MaterialOf(pieces[i]), Slot = slot });
+                into.Add(new CoverPiece { From = Js.Max(0, from), To = Js.Min(part == "forearm" ? armour.HandFrom : 1, end), Material = MaterialOf(pieces[i]), Slot = slot, Reach = pieces[i].Reach });
             }
         }
 

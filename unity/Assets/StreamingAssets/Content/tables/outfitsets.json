@@ -246,6 +246,74 @@
               "closed": ["neck"]
             }
           }
+        },
+        {
+          "key": "bascinet",
+          "designs": [8, 9],
+          "name": "Late 14th-century harness — bascinet and mail",
+          "blurb": {
+            "en": "The harness of about 1390: a pointed bascinet with a snouted visor, a round breastplate strapped over a mail shirt, plate on the arms and legs. There is no plate on the back, the belly, the armpit or the throat, only mail.\nMuch of the iron was soft and full of slag. A shirt like this was handed from father to son, and so was the confidence.\nMany French men-at-arms still wore it at Agincourt in 1415. The English carried daggers.",
+            "zh": "约一三九〇年的骑士甲：尖顶盔配犬吻面甲，圆鼓的胸甲用皮带系在锁子甲外，臂腿覆板甲。后背、小腹、腋下、咽喉都没有钢板，只有锁子甲。\n铁质多半偏软，夹着炉渣。这样的甲由父亲传给儿子，自信也一并传下。\n一四一五年的阿金库尔，许多法兰西重甲兵仍穿着它。英格兰人带着匕首。"
+          },
+          "patch": {
+            "metal": "lowSteel",
+            "extraMass": 0.253,
+            "bulletRating": 340,
+            "helmet": {
+              "mass": 3,
+              "padding": 0.7,
+              "curve": 0.92,
+              "face": "closed"
+            },
+            "protection": {
+              "bullet": {
+                "head": 0.3,
+                "torso": 0.5,
+                "limb": 0.2
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.6,
+                  "cut": 1,
+                  "pierce": 0.95,
+                  "deflects": true
+                }
+              }
+            },
+            "gaps": {
+              "mail": ["armpit", "elbow", "groin", "neck"],
+              "wide": ["armpit", "elbow", "groin", "neck", "knee"]
+            }
+          }
+        },
+        {
+          "key": "whiteHarness",
+          "designs": [10],
+          "name": "White harness — about 1415",
+          "blurb": {
+            "en": "The full plate of the first years of the fifteenth century: breast and back, hoops over the hips, steel at the throat. Heralds called it white because nothing covered it.\nThe steel was good but seldom hardened through; that came with the grandsons.\nIt cost a village and stopped an arrow. It did not stop the mud.",
+            "zh": "十五世纪初年的全身板甲：前胸后背俱全，胯上环片层叠，咽喉也有钢板。外面不罩布，传令官便称它为“白甲”。\n钢是好钢，却很少淬透；那要等到孙辈。\n它价抵一村，挡得住箭，挡不住泥。"
+          },
+          "patch": {
+            "metal": "steel",
+            "extraMass": 0.28,
+            "helmet": {
+              "mass": 3.2,
+              "padding": 0.7,
+              "curve": 0.92,
+              "face": "closed"
+            },
+            "protection": {
+              "regions": {
+                "head": {
+                  "blunt": 0.6,
+                  "cut": 1,
+                  "pierce": 0.95,
+                  "deflects": true
+                }
+              }
+            }
+          }
         }
       ],
       "gaziAlp": [

@@ -463,7 +463,8 @@
           "knight": {
             "paint": {
               "top": "field",
-              "bottom": "deep"
+              "bottom": "deep",
+              "armor.cloth": "field"
             }
           },
           "footman": {
@@ -545,7 +546,8 @@
           },
           "knight": {
             "paint": {
-              "top": "field"
+              "top": "field",
+              "armor.cloth": "field"
             }
           },
           "footman": {
@@ -571,7 +573,8 @@
           "knight": {
             "paint": {
               "top": "field",
-              "bottom": "deep"
+              "bottom": "deep",
+              "armor.cloth": "field"
             }
           },
           "footman": {
@@ -954,7 +957,8 @@
           "knight": {
             "paint": {
               "top": "field",
-              "bottom": "deep"
+              "bottom": "deep",
+              "armor.cloth": "field"
             }
           },
           "footman": {
@@ -1012,7 +1016,8 @@
           "knight": {
             "paint": {
               "top": "field",
-              "bottom": "deep"
+              "bottom": "deep",
+              "armor.cloth": "field"
             }
           },
           "footman": {

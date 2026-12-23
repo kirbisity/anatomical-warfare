@@ -25,9 +25,9 @@ namespace Hacs.Sim.Tests
         [Test]
         public void TheRosterHasEveryWarriorAndCardInTheSourcesOrder()
         {
-            // (roster.js at 515af919: 134 warriors, sorted heaviest armour first, and 143 cards; the generator's run said so.)
-            Assert.That(FactionsTests.R.Warriors.Count, Is.EqualTo(134));
-            Assert.That(FactionsTests.R.Cards.Count, Is.EqualTo(143));
+            // (roster.js at 515af919: 134 warriors, sorted heaviest armour first, and 143 cards; the Bascinet Knight, Unity's own, makes one more of each.)
+            Assert.That(FactionsTests.R.Warriors.Count, Is.EqualTo(135));
+            Assert.That(FactionsTests.R.Cards.Count, Is.EqualTo(144));
             Assert.That(FactionsTests.R.CardsOf("knights")[0].Faction, Is.EqualTo("england"), "an old key is the faction it stands for now");
             // The boxer's outfit holds undefined (`outfit: changes.outfit ?? base.outfit`, PRESETS.heavy has none): a key, last, undefined.
             RosterCard boxer = FactionsTests.R.Warrior("boxer");

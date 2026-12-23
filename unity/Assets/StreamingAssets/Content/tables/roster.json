@@ -123,7 +123,8 @@
       "bat": "Back-Alley Thug",
       "brawler": "Cage Wrestler",
       "mix": "Mixed Martial Artist",
-      "unskilled": "Rebel Peasant Leader"
+      "unskilled": "Rebel Peasant Leader",
+      "bascinetKnight": "Bascinet Knight"
     }
   },
   "links": {

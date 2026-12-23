@@ -36,7 +36,20 @@ namespace Hacs.Sim
             JsValue mail = Zones("mail");
             // (`!closed.length`: 'all' has three characters.)
             if (gaps == null && ((string[])closed.Object).Length == 0 && ((string[])mail.Object).Length == 0) return null;
-            return GapsWith(gaps, closed, mail, false, null);
+            return WideOf(GapsWith(gaps, closed, mail, false, null), gaps, helmGaps, zone => zone == "neck");
+        }
+
+        /// <summary>
+        /// The kit's gaps with its wide zones (`gaps.wide`, no plate there at all) after a slot changed: those of the slot's <paramref name="zones"/> are the piece's worn there, the rest the kit's own.
+        /// The gaps themselves where neither has any.
+        /// </summary>
+        private static OutfitGaps WideOf(OutfitGaps made, OutfitGaps own, OutfitGaps piece, System.Predicate<string> zones)
+        {
+            if (own?.Wide == null && piece?.Wide == null) return made;
+            var wide = new List<string>();
+            if (own?.Wide != null) wide.AddRange(System.Array.FindAll(own.Wide, zone => !zones(zone)));
+            if (piece?.Wide != null) wide.AddRange(System.Array.FindAll(piece.Wide, zones));
+            return OutfitGaps.JsWith(made, ("wide", wide.ToArray()));
         }
 
         /// <summary>

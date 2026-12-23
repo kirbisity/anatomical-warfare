@@ -205,8 +205,15 @@ namespace Hacs.Viewer
             double design = Math.Max(0, Math.Min(designs.Length - 1, srcDesign));
             OutfitDesign d = JsObj.At(designs, design);
             if (d?.Head == null) return null;
-            return srcKind + "." + design.ToString(CultureInfo.InvariantCulture);
+            string key = srcKind + "." + design.ToString(CultureInfo.InvariantCulture);
+            return BakedAs.TryGetValue(key, out string baked) ? baked : key;
         }
+
+        /// <summary>
+        /// Designs made since the bake whose helm it has under another design of the kit (its colours are each man's own, by role): the hounskull bascinets of the late 14th-century knight
+        /// (as the pointed one of knight/4) and of the white harness of 1415 (as knight/1's).
+        /// </summary>
+        private static readonly Dictionary<string, string> BakedAs = new Dictionary<string, string> { ["knight.8"] = "knight.4", ["knight.9"] = "knight.4", ["knight.10"] = "knight.1" };
 
         /// <summary>
         /// The man's colour for each role (0xRRGGBB; -1: his dress has none there, and the baked albedo stands): his helm as dressFor makes it (the look's head,

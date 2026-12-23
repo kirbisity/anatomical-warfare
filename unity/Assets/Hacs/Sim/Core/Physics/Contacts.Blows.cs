@@ -52,9 +52,9 @@ namespace Hacs.Sim.Physics
         /// goes in (`share`); and smooth steel lets the sideways part slide, so it twists the head round less (`twist`). Off the
         /// head, or bare-headed, nothing changes.
         /// </summary>
-        internal static (double Share, double Twist) HelmetGlance(World world, Fighter defender, CapsuleCacheList capsule, double[] relative, double closing)
+        internal static (double Share, double Twist) HelmetGlance(World world, Fighter defender, CapsuleCacheList capsule, double[] relative, double closing, double? along = null, double[] normal = null)
         {
-            double curve = SurfaceCurve(defender, capsule.Key);
+            double curve = SurfaceCurve(world.Tables, defender, capsule.Key, along, normal);
             if (!(curve > 0)) return (1, 1);
             double speed = V3.Length(relative);
             double square = speed > 1e-6 ? Js.Min(1, Js.Max(0, closing / speed)) : 1;
@@ -63,11 +63,12 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>physics.js:9192 surfaceCurve: how curved the hard surface a blow meets on this part is: his helmet on the head, a plate breastplate on the trunk.</summary>
-        public static double SurfaceCurve(Fighter defender, string key)
+        public static double SurfaceCurve(Tables t, Fighter defender, string key, double? along = null, double[] normal = null)
         {
             GearTraits gear = defender.Body.Gear;
             if (key == "head") return gear.Helmet != null ? gear.Helmet.Curve : 0;
-            if (key == "trunk") return gear.Breastplate;
+            // (A breastplate without a back is curved plate in front only.)
+            if (key == "trunk") return gear.Breastplate > 0 && normal != null && Arms.PlateAt(t, gear, key, along, new StruckSide(t, defender, key, normal)) == false ? 0 : gear.Breastplate;
             return 0;
         }
 
@@ -135,7 +136,7 @@ namespace Hacs.Sim.Physics
             double closing = -V3.Dot(V3.Sub(strikeVelocity, struckVelocity), normal);
             if (closing < cfg.MinImpactSpeed) return;
             punch.Landed = true;
-            (double glanceShare, double glanceTwist) = HelmetGlance(world, defender, capsule, V3.Sub(strikeVelocity, struckVelocity), closing);
+            (double glanceShare, double glanceTwist) = HelmetGlance(world, defender, capsule, V3.Sub(strikeVelocity, struckVelocity), closing, closest.T, normal);
 
             BodyModel body = defender.Body;
             string side = striker.Side;

@@ -1010,5 +1010,11 @@
   "set:combatBot/own": "1ez8kep",
   "set:miniHumanoid/own": "sbvrow",
   "set:exoArmoured/own": "169p9qy"
+ },
+ "standIns": {
+  "bascinetKnight": "plate@france",
+  "rank:france1415/bascinet": "rank:france1415/knight",
+  "set:knight/bascinet": "set:knight/hounskull",
+  "set:knight/whiteHarness": "set:knight/hounskull"
  }
 }

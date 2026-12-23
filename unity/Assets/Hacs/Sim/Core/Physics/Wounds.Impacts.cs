@@ -95,7 +95,7 @@ namespace Hacs.Sim.Physics
             else punch.Hits.Add(JsValue.Of(defender.Id));
             // On a curved helmet a blow not square to it skids. (An execution's point put to the sights; his neck is under the helmet's rim.)
             bool zoned = !string.IsNullOrEmpty(WoundsPending.FinisherZone(punch.Finisher)) && capsule.Key == "head";
-            (double Share, double Twist) glance = zoned || capsule.Neck == true ? (1.0, 1.0) : Contacts.HelmetGlance(world, defender, capsule, relative, closing);
+            (double Share, double Twist) glance = zoned || capsule.Neck == true ? (1.0, 1.0) : Contacts.HelmetGlance(world, defender, capsule, relative, closing, closest.T, normal);
             // (A finisher's point is driven down with his weight: never slower than `finisher.drive` m/s.)
             double goingIn = Js.Max(closing, punch.Finisher?.Drive ?? 0) * glance.Share * (onThrough ? punch.Through.Keep : 1);
 
@@ -160,13 +160,14 @@ namespace Hacs.Sim.Physics
             double[] contactPoint = V3.Add(closest.OnSecond, V3.Scale(normal, capsule.Radius));
             // What the armour there has left from the blows it has taken at that spot (physics/armourwear.js).
             ArmourSpot wornSpot = null;
+            var struck = new StruckSide(t, defender, capsule.Key, normal);
             if (!swungOff)
             {
-                Armour.CoverPiece piece = Arms.ArmourPieceAt(t, body.Gear, capsule.Key, closest.T);
+                Armour.CoverPiece piece = Arms.ArmourPieceAt(t, body.Gear, capsule.Key, closest.T, struck);
                 wornSpot = ArmourWearFns.ArmourSpotAt(t, defender, capsule.Key, closest.T, normal, piece != null, piece?.Slot, piece?.Material, capsule.Radius);
             }
             ArmourLeft worn = ArmourWearFns.ArmourWornAt(t, defender, wornSpot);
-            WoundGuard covered = swungOff ? GuardOf(hung.Under) : WoundGuard.Of(Arms.WornProtection(t, body.Gear, capsule.Key, Arms.ProtectionAt(t, body.Gear, capsule.Key, closest.T), worn));
+            WoundGuard covered = swungOff ? GuardOf(hung.Under) : WoundGuard.Of(Arms.WornProtection(t, body.Gear, capsule.Key, Arms.ProtectionAt(t, body.Gear, capsule.Key, closest.T, struck), worn));
             // Into a gap in rigid armour (BLADES.gaps): only where there is one (physics/gaps.js gapZoneAt), then only what is under it.
             bool rigid = Gaps.RigidAt(t, covered, body.Gear) && mix.Cut + mix.Pierce > 0.2;
             string neckGap = capsule.Neck == true && !Contains(Gaps.GapsOf(t, body.Gear).Closed, "neck") ? "neck" : null;
@@ -176,6 +177,8 @@ namespace Hacs.Sim.Physics
             // (An open face is not found but met: as often as it is bare: BLADES.gaps.zones `open`.)
             BladesGapZone zoneSpec = gapZone != null ? blades.Gaps.Zones[gapZone] : null;
             bool bareFace = gapZone != null && zoneSpec != null && zoneSpec.Open.HasValue && zoneSpec.Open.Value != 0 && !double.IsNaN(zoneSpec.Open.Value);
+            // (Where no plate covers the zone at all, the opening is met as the open face is: BLADES.gaps' chances are for a chink between plates.)
+            bareFace = bareFace || Gaps.IsWide(t, body.Gear, gapZone);
             double gapFound = gapZone == null ? 0 : bareFace ? Gaps.GapChance(t, body.Gear, gapZone, spec.Mode)
                 : (punch.Finisher != null ? punch.Finisher.Gap : spec.Placed ?? Gaps.GapChance(t, body.Gear, gapZone, spec.Mode)) * placed;
             // (A gap his own raised arm has opened is met, not found: physics/gaps.js gapExposure. An edge only where an edge goes.)

@@ -433,6 +433,35 @@
         "line": "Long sword · full plate"
       },
       {
+        "key": "bascinetKnight",
+        "title": "Bascinet Knight",
+        "inputs": {
+          "name": "Bascinet Knight",
+          "sex": "male",
+          "heightCm": 178,
+          "frame": "large",
+          "age": 30,
+          "exercise": 0.68,
+          "calories": 4425,
+          "style": "longsword",
+          "skill": 0.75,
+          "look": {
+            "skinTone": "light",
+            "hairStyle": "midLong",
+            "hairColor": "#3a2416",
+            "facialHair": "beard",
+            "eyeColor": "brown"
+          },
+          "outfit": {
+            "kind": "knight",
+            "design": 9
+          },
+          "accessories": []
+        },
+        "faction": "france",
+        "line": "Long sword · bascinet and mail"
+      },
+      {
         "key": "nanban",
         "title": "Christian Daimyō",
         "inputs": {
@@ -4512,6 +4541,38 @@
         },
         "line": "Long sword · full plate",
         "look": true
+      },
+      {
+        "key": "bascinetKnight",
+        "title": "Bascinet Knight",
+        "inputs": {
+          "name": "Bascinet Knight",
+          "sex": "male",
+          "heightCm": 178,
+          "frame": "large",
+          "age": 30,
+          "exercise": 0.68,
+          "calories": 4425,
+          "style": "longsword",
+          "skill": 0.75,
+          "look": {
+            "skinTone": "light",
+            "hairStyle": "midLong",
+            "hairColor": "#3a2416",
+            "facialHair": "beard",
+            "eyeColor": "brown"
+          },
+          "outfit": {
+            "kind": "knight",
+            "design": 9
+          },
+          "accessories": []
+        },
+        "faction": "france",
+        "line": "Long sword · bascinet and mail",
+        "unit": "bascinetKnight",
+        "period": "hundredYears",
+        "look": false
       },
       {
         "key": "joan",
@@ -9272,7 +9333,7 @@
   },
   "functions": [],
   "getters": [],
-  "undefined": ["WARRIORS[117].inputs.outfit", "CARDS[111].inputs.outfit"],
+  "undefined": ["WARRIORS[118].inputs.outfit", "CARDS[112].inputs.outfit"],
   "skipped": {
     "PAIRING": "the quick battle's numbers (pairedOpponent): nothing ported reads them"
   },

@@ -332,6 +332,7 @@ namespace Hacs.Sim
             string onlyStuff = null;
             if (stuffs.Count == 1) foreach (string one in stuffs) onlyStuff = one; // js-for-of
             OutfitGaps elbow = OutfitGaps.JsLiteral(("closed", Pick(t, ZonesOf(gaps, "closed"))), ("mail", JsValue.OfObject(Pick(t, ZonesOf(gaps, "mail")))), ("hung", gaps?.Hung));
+            if (gaps?.Wide != null) elbow = OutfitGaps.JsWith(elbow, ("wide", System.Array.FindAll(gaps.Wide, zone => JsObj.Includes(t.Outfits.ArmSlot.Zones, zone))));
             var piece = new ArmPiece(kind, at, spec, table, regions.ToMap(), handCover, fists, hands, elbow,
                 (spec.ExtraMass ?? 0) * t.Outfits.ArmSlot.Share * (covered / 4), coverKnown && covered > 0, ArmsIntegral(t, spec, look), coverKnown,
                 covered > 0 ? ArmourTier(best, onlyStuff) : "none");
@@ -480,7 +481,7 @@ namespace Hacs.Sim
                 kept.CopyTo(fresh);
                 return JsValue.OfObject(fresh);
             }
-            return GapsWith(gaps, Zones("closed"), Zones("mail"), true, armGaps.Hung);
+            return WideOf(GapsWith(gaps, Zones("closed"), Zones("mail"), true, armGaps.Hung), gaps, armGaps, zone => JsObj.Includes(zones, zone));
         }
 
         /// <summary>
