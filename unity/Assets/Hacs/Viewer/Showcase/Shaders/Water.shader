@@ -238,14 +238,19 @@ Shader "Hacs/Showcase/Water"
                 half seaWind = saturate(_SeaWind);
                 float2 seaWay = dot(_SeaWay.xy, _SeaWay.xy) > 1e-4 ? normalize(_SeaWay.xy) : way;
                 // (the chop with the wind and steeper with it; under it a swell five wavelengths long that no distance calms)
-                slope = Slope(positionWS.xz, t, seaWay, _Flow.xy) * (_Ripple * (0.45 + 1.5 * seaWind) * (0.12 + 0.88 * calm));
+                slope = Slope(positionWS.xz, t, seaWay, _Flow.xy) * (_Ripple * (0.75 + 1.3 * seaWind) * (0.12 + 0.88 * calm));
                 float swellK = 6.2831853 / max(_RippleScale * 5.0, 0.5);
                 float2 swellWay = normalize(seaWay + float2(0.3, -0.2));
-                float swellAt = dot(swellWay, positionWS.xz) * swellK - t * sqrt(9.8 * swellK);
-                slope += swellWay * (cos(swellAt) * (0.04 + 0.15 * seaWind));
+                // (pass 2: two pure waves drew the wide view in even stripes. Their crests bent and broken by a broad noise, each train strong in patches, and
+                // gone where a wavelength is under a few pixels)
+                float3 swellBend = NoiseD(positionWS.xz * 0.011 + 1.7);
+                float3 swellPatch = NoiseD(positionWS.xz * 0.023 + 9.1);
+                half swellSeen = saturate(1.0 - footprint * swellK * 0.8);
+                float swellAt = dot(swellWay, positionWS.xz) * swellK - t * sqrt(9.8 * swellK) + swellBend.x * 9.0;
+                slope += swellWay * (cos(swellAt) * (0.04 + 0.15 * seaWind) * (0.35 + 1.3 * swellPatch.x) * swellSeen);
                 float2 swellWay2 = normalize(seaWay + float2(-0.45, 0.35));
-                float swellAt2 = dot(swellWay2, positionWS.xz) * swellK * 1.7 - t * sqrt(9.8 * swellK * 1.7) + 2.1;
-                slope += swellWay2 * (cos(swellAt2) * (0.03 + 0.1 * seaWind));
+                float swellAt2 = dot(swellWay2, positionWS.xz) * swellK * 1.7 - t * sqrt(9.8 * swellK * 1.7) + 2.1 - swellBend.x * 7.0;
+                slope += swellWay2 * (cos(swellAt2) * (0.03 + 0.1 * seaWind) * (1.65 - 1.3 * swellPatch.x) * swellSeen);
                 // (the far water's slopes, under a pixel there, in the mean)
                 half seaSigma = (0.07 + 0.2 * seaWind) * _SeaRough;
                 #endif
@@ -329,7 +334,8 @@ Shader "Hacs/Showcase/Water"
                 // the sun's road: sparkles off small facets near the eye, a broad soft lobe far off
                 float3 facet = NoiseD(positionWS.xz * 5.3 + t * float2(0.9, 0.6));
                 half3 ng = normalize(n + half3(facet.y - 0.0, 0.0, facet.z) * (0.12 + 0.2 * seaWind));
-                half near = saturate(1.0 - footprint / 0.12);
+                // (pass 2: the sparkles held to 12 cm a pixel, a few metres off; to half a metre, the harbour across)
+                half near = saturate(1.0 - footprint / 0.5);
                 half sparkle = pow(saturate(dot(ng, h)), 140.0) * 6.0;
                 half road = pow(saturate(dot(normalize(half3(n.x * 0.3, 1.0, n.z * 0.3)), h)), 12.0 + 40.0 * (1.0 - seaWind)) * 0.5;
                 spec += lerp(road, sparkle, near) * _SeaGlitter * shade * saturate(sun.direction.y * 6.0 + 0.3);
@@ -356,7 +362,9 @@ Shader "Hacs/Showcase/Water"
                     float surge = 0.5 + 0.5 * sin(t * 0.9 + NoiseD(positionWS.xz * 0.07).x * 12.0);
                     float web = NoiseD(positionWS.xz * 1.4 + t * float2(0.3, -0.2)).x * 0.6 + fine * 0.4;
                     // (torn by its web: on the depth alone it lay in white patches cut straight along the bed's facets)
-                    lace = saturate(thin * 1.3) * smoothstep(0.38, 0.66, web + thin * 0.3 * surge) * 0.9;
+                    lace = saturate(thin * 1.3) * smoothstep(0.34, 0.62, web + thin * 0.3 * surge) * 0.9;
+                    // (pass 2: and a bright line at the water's very edge, coming and going with the surge)
+                    lace = max(lace, smoothstep(0.72, 0.95, thin) * smoothstep(0.25, 0.5, web + 0.3 * surge) * 0.85);
                 }
                 half foam = saturate(max(caps, lace));
                 half3 foamLit = _SeaFoam.rgb * (SampleSH(half3(0, 1, 0)) + sun.color * (saturate(sun.direction.y * 0.8 + 0.2) * shade));

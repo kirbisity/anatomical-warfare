@@ -24,8 +24,9 @@ namespace Hacs.Viewer.Showcase.Places
         };
         public static readonly PlaceLandscapeStage.WaterLook Sand = new PlaceLandscapeStage.WaterLook
         {
-            Sea = true, Shallow = new Color(0.17f, 0.28f, 0.22f), Deep = new Color(0.012f, 0.07f, 0.1f), DeepAt = 2.6f, Clear = 1.4f, Shore = 0.08f, MinAlpha = 0.3f, Ripple = 0.55f, RippleScale = 4.2f, Rough = 0.12f,
-            SkyGain = 1f, Reflect = 0.75f, SeaRough = 2.8f, Surf = 0.35f, SeaSky = 0.5f,
+            // (pass 2: the far water mirrored the horizon's pale haze and Zeelandia's ships hung over it as over a sea lying lower: the far facets look higher (SeaRough) and mirror less, the deep bluer)
+            Sea = true, Shallow = new Color(0.17f, 0.28f, 0.22f), Deep = new Color(0.01f, 0.065f, 0.125f), DeepAt = 2.6f, Clear = 1.4f, Shore = 0.08f, MinAlpha = 0.3f, Ripple = 0.7f, RippleScale = 4.2f, Rough = 0.12f, Glitter = 1.3f,
+            SkyGain = 1f, Reflect = 0.6f, SeaRough = 3.6f, Surf = 0.45f, SeaSky = 0.55f,
         };
         public static readonly PlaceLandscapeStage.WaterLook North = new PlaceLandscapeStage.WaterLook
         {
@@ -38,7 +39,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The weather's wind times this, and the way it blows (Unity x, z).</summary>
         public static float WindGain = 1f, WayX = -0.55f, WayZ = -0.83f;
         /// <summary>The spray: the wind it starts at, bursts a second at a full storm, how high it is thrown (m/s), its size (m), its light (the foam's white times this), on or off.</summary>
-        public static float SprayFrom = 0.45f, SprayRate = 1.6f, SprayUp = 9f, SpraySize = 2.2f, SprayLight = 0.8f;
+        public static float SprayFrom = 0.4f, SprayRate = 2.6f, SprayUp = 9f, SpraySize = 2.4f, SprayLight = 1f, SprayNear = 75f;
         public static bool Spray = true;
 
         /// <summary>
@@ -160,18 +161,20 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 _sprayOwed += dt * SprayRate * (0.35f + 0.65f * storm);
                 Vector3 eye = camera.transform.position;
-                while (_sprayOwed >= 1f) { _sprayOwed -= 1f; Burst(eye, storm); }
+                while (_sprayOwed >= 1f) { _sprayOwed -= 1f; Burst(eye, camera.transform.forward, storm); }
             }
             if (dt > 0f && _spray.particleCount > 0) _spray.Simulate(dt, false, false, false);
         }
 
         // (a wave breaks on one of the rocks before the eye: a column thrown up and a little inland, opening as it rises, falling back as mist)
-        private void Burst(Vector3 eye, float storm)
+        private void Burst(Vector3 eye, Vector3 ahead, float storm)
         {
             var rng = new System.Random(_seed++ * 7919);
             float R() => (float)rng.NextDouble();
             Vector3 at = _rocks[rng.Next(_rocks.Count)];
-            for (int tries = 0; tries < 4 && (at - eye).sqrMagnitude > 150f * 150f; tries++) at = _rocks[rng.Next(_rocks.Count)];
+            // (pass 2: no burst was seen in any still: one a second over all the shore within 150 m. Three in four break before the eye and within SprayNear of it)
+            bool before = R() < 0.75f;
+            for (int tries = 0; tries < 12 && ((at - eye).sqrMagnitude > (before ? SprayNear * SprayNear : 150f * 150f) || (before && Vector3.Dot(ahead, at - eye) < 0.5f * (at - eye).magnitude)); tries++) at = _rocks[rng.Next(_rocks.Count)];
             Vector3 inland = new Vector3(-at.x, 0f, -at.z).normalized;
             int puffs = 26 + (int)(22 * storm);
             float up = SprayUp * (0.6f + 0.6f * storm) * (0.7f + 0.6f * R());
@@ -185,7 +188,7 @@ namespace Hacs.Viewer.Showcase.Places
                     velocity = new Vector3(Mathf.Cos(turn) * wide, rise, Mathf.Sin(turn) * wide) + inland * (1.2f * R()),
                     startLifetime = 0.9f + 1.3f * R(),
                     startSize = SpraySize * (0.5f + 1.1f * R()),
-                    startColor = new Color(foam.r, foam.g, foam.b, 0.22f + 0.3f * R()),
+                    startColor = new Color(foam.r, foam.g, foam.b, 0.3f + 0.4f * R()),
                     rotation = R() * 360f,
                 }, 1);
             }
