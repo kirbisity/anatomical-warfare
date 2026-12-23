@@ -32,8 +32,8 @@
 #define BONE_CHEST 2
 
 float _ClothFloor[64];
-float4 _ClothSwing[17];
-float4 _ClothHem[17];
+float4 _ClothSwing[25];
+float4 _ClothHem[25];
 float _ClothClock, _ClothSoft, _ClothWet;
 float _ClothWindTime, _ClothWindStrength;
 float4 _ClothWindWay;

@@ -52,7 +52,11 @@ namespace Hacs.Viewer
             /// <summary>A machine (no skin: <see cref="MachineRenderer"/> draws his shells) or a robot dog's load (never drawn as a man), else none.</summary>
             public MachineKind Machine;
             /// <summary>His cloth's swing and hem per bone as the armour's shader reads them (Unity axes: z mirrored).</summary>
-            public readonly Vector4[] SwingRows = new Vector4[Rig.BoneCount], HemRows = new Vector4[Rig.BoneCount];
+            public readonly Vector4[] SwingRows = new Vector4[SwayBones], HemRows = new Vector4[SwayBones];
+            /// <summary>The first bone of his block of the buffer (<see cref="PlanBones"/>), his skirts' swing, and his modelled kit (null: none).</summary>
+            public int Block, SkirtFrame = -1;
+            public KitSwing SkirtSwing;
+            public Worn Kit;
             /// <summary>
             /// (round 12) A crowd man under <see cref="TinyPx"/>: drawn on the far body of the first template of his sex (<see cref="TinySkin"/>),
             /// stretched to his own bones (<see cref="TinyInverses"/>), so the tiny men of a battle share a few instanced calls, not one a man.
@@ -323,10 +327,11 @@ namespace Hacs.Viewer
             PlanCrowdDress(source);
             t = LoadLap.Add("bodies: crowd dress groups", t);
             if (_skins.Length == 0) { LoadLap.Add("bodies", began); return; }
-            _boneRows = new float[n * RowsPerMan * 4];
+            int bones = PlanBones(source);
+            _boneRows = new float[bones * 12];
             // (No graphics device, -nographics: the men are posed and chosen as ever, and nothing is sent to be drawn.)
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { LoadLap.Add("bodies", began); return; }
-            _bones = new ComputeBuffer(n * RowsPerMan, 16);
+            _bones = new ComputeBuffer(bones * 3, 16);
             _bones.SetData(_boneRows);
             _block.Clear();
             _block.SetBuffer(BonesId, _bones);
@@ -519,7 +524,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Fighter <paramref name="i"/>'s skinning rows as last posed (17 bones × 3 rows × 4, Unity axes): for tests.</summary>
-        public void BoneRows(int i, float[] into) => Array.Copy(_boneRows, i * RowsPerMan * 4, into, 0, RowsPerMan * 4);
+        public void BoneRows(int i, float[] into) => Array.Copy(_boneRows, _men[i].Block * 12, into, 0, RowsPerMan * 4);
 
         /// <summary>Pose the men due this frame from <paramref name="frame"/> (the blended frame), choose how each is drawn, and draw the skins.</summary>
         public void Draw(IFrameSource source, FrameBuffer frame, Camera camera)
@@ -541,6 +546,7 @@ namespace Hacs.Viewer
             double scale = CrowdLod.ScreenScale(camera.pixelHeight, camera.fieldOfView);
             Vector3 eye = camera.transform.position;
             DressFrameBegin();
+            KitFrameBegin(frame, eye, scale);
             for (int i = 0; i < _men.Length; i++)
             {
                 Man man = _men[i];
@@ -567,11 +573,13 @@ namespace Hacs.Viewer
                 if (man.Tiny) TinyMen++;
                 // (mac/crowdlooks: a crowd man whose group's dress is made is drawn in it, near or far; one not yet made asks for it, the nearest first)
                 man.Dressed = !man.Tiny && DressReady(man, distance);
+                if (man.Kit != null) KitLevel(man, i, px);
                 // (a man crossing the tiny line, or into his dress, is posed at once, his bones for the skin he is drawn on now)
                 if (BudgetOn && With(man) == man.PosedWith && !CrowdLod.PoseNow(Budget, px, fallen, man.Stale, safe: false, _viewFrame, i)) continue;
                 man.Stale = false;
                 _posed.CopyFighter(frame, i);
                 Pose(man, frame, i);
+                PoseMore(man, frame, source, i);
                 Sway(man, frame.Frame);
                 PosedMen++;
             }
@@ -588,6 +596,7 @@ namespace Hacs.Viewer
                 DrawSkin(skin, skin.Far, far: true, shadow: true);
                 DrawSkin(skin, skin.Far, far: true, shadow: false);
             }
+            DrawKits();
         }
 
         /// <summary>A man's bones from fighter <paramref name="i"/>'s particles of <paramref name="frame"/> (Unity axes, z mirrored back to the JS's), carried on from his last.</summary>
@@ -626,7 +635,7 @@ namespace Hacs.Viewer
             man.PosedWith = With(man);
             Skinning.BoneMatrices(man.Frames, man.Tiny ? man.TinyInverses : man.Dressed ? man.DressInverses : man.Inverses, _matrices, 0, _scratch);
             float[] rows = _boneRows;
-            int to = i * RowsPerMan * 4;
+            int to = man.Block * 12;
             for (int bone = 0; bone < Rig.BoneCount; bone++)
             {
                 int m = bone * Skinning.Floats;
@@ -651,6 +660,7 @@ namespace Hacs.Viewer
                 _men[i].HasPrevious = false;
                 _men[i].Stale = true;
                 _men[i].SwayFrame = -1;
+                LayAgain(_men[i]);
             }
             for (int k = Math.Max(0, frame - WarmFrames); k < frame; k++)
             {
@@ -680,7 +690,7 @@ namespace Hacs.Viewer
                 Man man = _men[i];
                 if (_culled[i] || man.Draw.Far != far || man.Draw.Shadow != shadow || man.Machine == MachineKind.Robot || man.Tiny || man.Dressed != skin.Dress) continue;
                 if (_count == InstanceBatch.MaxPerCall) Flush(skin, mesh, shadow);
-                _bases[_count] = i * Rig.BoneCount;
+                _bases[_count] = man.Block;
                 // (the armour's paint is in its vertex colours, the skin's too; a dressed crowd's far body likewise)
                 _colours[_count] = skin.Materials != null || skin.StandIn ? Vector4.one : man.Colour;
                 _count++;
@@ -696,7 +706,7 @@ namespace Hacs.Viewer
                 Man man = _men[i];
                 if (_culled[i] || !man.Tiny || man.Draw.Shadow != shadow) continue;
                 if (_count == InstanceBatch.MaxPerCall) Flush(skin, mesh, shadow, tiny: true);
-                _bases[_count] = i * Rig.BoneCount;
+                _bases[_count] = man.Block;
                 // (the armour's paint is in its vertex colours, the skin's too; mac/crowdlooks: a tiny crowd man takes his clothes' colour)
                 _colours[_count] = skin.Materials != null ? Vector4.one : man.HasTinyColour ? man.TinyColour : man.Colour;
                 _count++;

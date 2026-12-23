@@ -171,7 +171,7 @@ namespace Hacs.Viewer
             return at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], out int k) ? Math.Max(1, Math.Min(8, k)) : 4;
         }
 
-        private static readonly Vector4[] NoSwing = new Vector4[Rig.BoneCount];
+        private static readonly Vector4[] NoSwing = new Vector4[SwayBones];
 
         private sealed class DressGroup
         {
@@ -182,6 +182,8 @@ namespace Hacs.Viewer
             public ArmourDress Dress;
             public BaseRig Rig;
             public BoneFrame[] BindFrames;
+            /// <summary>The bones its skirts hang on (null: none, or not made yet).</summary>
+            public SkirtBones Skirt;
             public readonly List<int> Men = new List<int>();
             /// <summary>The group's paints: each its men, the man whose colours it wears, and its plan (null once made).</summary>
             public readonly List<Variant> Variants = new List<Variant>();
@@ -384,8 +386,8 @@ namespace Hacs.Viewer
             return false;
         }
 
-        /// <summary>Which inverses the man is posed with now: 0 his skin's, 1 his tiny body's, 2 his dress's.</summary>
-        private static int With(Man man) => man.Tiny ? 1 : man.Dressed ? 2 : 0;
+        /// <summary>Which inverses the man is posed with now: 0 his skin's, 1 his tiny body's, 2 his dress's; and past four, the level his kit is drawn at.</summary>
+        private static int With(Man man) => (man.Tiny ? 1 : man.Dressed ? 2 : 0) + (man.Kit == null ? 0 : 4 * (man.Kit.Level + 1));
 
         /// <summary>Once a frame: one finished build made into its meshes and materials, and the free workers given the wanted groups, nearest first.</summary>
         private void PumpCrowdDress()
@@ -542,7 +544,7 @@ namespace Hacs.Viewer
         private static Made[] Work(DressGroup g, LoftDetail detail)
         {
             var clock = Stopwatch.StartNew();
-            FitFinal built = Profile && detail == Detail ? ProfiledBuild(g) : ArmourPipeline.Build(g.Body, g.Dress, g.Rig, detail);
+            FitFinal built = Profile && detail == Detail && g.Dress.Kit == null ? ProfiledBuild(g) : ArmourPipeline.Build(g.Body, g.Dress, g.Rig, detail);
             long lap = Profile ? Stopwatch.GetTimestamp() : 0;
             long bytes = Profile ? GC.GetAllocatedBytesForCurrentThread() : 0;
             var made = new Made[g.Variants.Count];
@@ -671,6 +673,7 @@ namespace Hacs.Viewer
             {
                 Made[] made = g.Task.Result;
                 int k = g.Uploaded.Count;
+                g.Skirt = made[0].Paint.Final.Skirt;
                 ArmourSkin dressed = ArmourSkins.Make(made[k].Paint, _armourShader, SplitMeshes.Upload(made[k].Split));
                 g.Uploaded.Add(new Skin
                 {

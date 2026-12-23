@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// A lofted skirt (a robe's, a coat's, a fauld's, a tunic's) hung on bones of its own (<see cref="SkirtBones"/>), in place of a share of the pelvis and whichever
+    /// thigh is nearest. Every layer of it takes the same share of the same panels by its place round and down, so the layers move as one and none comes
+    /// through another. Which points are a skirt's is known by the bones the loft lets them take. No UnityEngine here.
+    /// </summary>
+    public static class LoftSkirts
+    {
+        /// <summary>The bones a loft gives a skirt's points: the pelvis and the thighs, and the shins with them on a close robe.</summary>
+        private const int Hanging = 1 << Rig.Pelvis | 1 << Rig.LThigh | 1 << Rig.RThigh, HangingLow = Hanging | 1 << Rig.LShin | 1 << Rig.RShin;
+
+        /// <summary>The figures of it (m, and degrees round), for a man of <see cref="Thigh"/>.</summary>
+        public static class Spec
+        {
+            /// <summary>From where over the hip joints, down to where under them, the cloth passes from the pelvis to its panels; and either side of the knee.</summary>
+            public const double Waist = 0.05, Hip = -0.10, Knee = 0.06;
+            /// <summary>Where round, from the middle before and from the middle behind, the cloth passes from a leg's panel to its flank, which goes with the leg whichever way it
+            /// moves (its own bones); and how far either side of the middle from one leg's panel to the other's.</summary>
+            public const double FlankFrom = 45, FlankFull = 80, Middle = 10;
+            /// <summary>A skirt shorter than this below the hips is left on the thighs (a jacket's hem).</summary>
+            public const double Least = 0.12;
+            /// <summary>The thigh the figures are given for.</summary>
+            public const double Thigh = 0.426888;
+        }
+
+        /// <summary>The switch, read by each build of a man's clothes (<c>-hacsSkirtBones</c>, BodyRenderer; off: his skirts ride his pelvis and thighs as ever).</summary>
+        public static bool On;
+
+        public static bool IsSkirt(int boneMask) => boneMask == Hanging || boneMask == HangingLow;
+
+        /// <summary>
+        /// Hangs the skirt points of a finished body (<paramref name="masks"/>: the bones each may take) on the skirt's bones, their weights rewritten in place, and
+        /// returns the bones; null, and nothing changed, where he has no skirt long enough.
+        /// </summary>
+        /// <param name="positions">The points as lofted, in the JS world's axes; <paramref name="frames"/>: the bones they were lofted on.</param>
+        public static SkirtBones Hang(float[] positions, int[] masks, BoneFrame[] frames, int[] skinIndex, float[] skinWeight)
+        {
+            double k = D3.Length(D3.Sub(frames[Rig.LThigh].End, frames[Rig.LThigh].Origin)) / Spec.Thigh, hip = (frames[Rig.LThigh].Origin.Y + frames[Rig.RThigh].Origin.Y) / 2, hem = double.PositiveInfinity;
+            var skirt = new List<int>();
+            for (int v = 0; v < masks.Length; v++)
+            {
+                if (!IsSkirt(masks[v])) continue;
+                skirt.Add(v);
+                hem = Math.Min(hem, positions[v * 3 + 1]);
+            }
+            if (skirt.Count == 0 || hip - hem < Spec.Least * k) return null;
+            double knee = (frames[Rig.LShin].Origin.Y + frames[Rig.RShin].Origin.Y) / 2;
+            D3 middle = frames[Rig.Pelvis].Origin;
+            var shares = new double[Rig.BoneCount + SkirtBones.Count];
+            foreach (int v in skirt)
+            {
+                Array.Clear(shares, 0, shares.Length);
+                double y = positions[v * 3 + 1], round = Math.Atan2(positions[v * 3 + 2] - middle.Z, positions[v * 3] - middle.X) * 180 / Math.PI;
+                double below = 1 - Smooth(hip + Spec.Hip * k, hip + Spec.Waist * k, y), shin = 1 - Smooth(knee - Spec.Knee * k, knee + Spec.Knee * k, y);
+                shares[Rig.Pelvis] = 1 - below;
+                // (round: 0 ahead, positive to the left)
+                double at = Math.Abs(round), edge = at < 90 ? at : 180 - at, flank = Smooth(Spec.FlankFrom, Spec.FlankFull, edge), left = Smooth(-Spec.Middle, Spec.Middle, edge * Math.Sign(round));
+                for (int leg = 0; leg < 2; leg++)
+                {
+                    double share = below * (leg == 0 ? left : 1 - left);
+                    int panel = Rig.BoneCount + leg * 4 + (at < 90 ? 0 : 2);
+                    shares[panel] = share * (1 - flank) * (1 - shin);
+                    shares[panel + 1] = share * (1 - flank) * shin;
+                    shares[leg == 0 ? Rig.LThigh : Rig.RThigh] = share * flank * (1 - shin);
+                    shares[leg == 0 ? Rig.LShin : Rig.RShin] = share * flank * shin;
+                }
+                Write(shares, v, skinIndex, skinWeight);
+            }
+            return new SkirtBones(frames, hem);
+        }
+
+        /// <summary>The stiff bodies but the skirts': <see cref="Hang"/> has given those their weights, each point by its place, as the cloth under it.</summary>
+        public static int[] NotSkirt(int[] stiff, int[] masks)
+        {
+            var kept = (int[])stiff.Clone();
+            for (int v = 0; v < kept.Length; v++) if (IsSkirt(masks[v])) kept[v] = 0;
+            return kept;
+        }
+
+        private static double Smooth(double from, double to, double x)
+        {
+            double t = Math.Max(0, Math.Min(1, (x - from) / (to - from)));
+            return t * t * (3 - 2 * t);
+        }
+
+        /// <summary>The four largest shares, summed to one.</summary>
+        private static void Write(double[] shares, int v, int[] skinIndex, float[] skinWeight)
+        {
+            double total = 0;
+            for (int slot = 0; slot < 4; slot++)
+            {
+                int most = 0;
+                for (int bone = 1; bone < shares.Length; bone++) if (shares[bone] > shares[most]) most = bone;
+                skinIndex[v * 4 + slot] = most;
+                skinWeight[v * 4 + slot] = (float)shares[most];
+                total += shares[most];
+                shares[most] = 0;
+            }
+            for (int slot = 0; slot < 4; slot++) skinWeight[v * 4 + slot] = (float)(skinWeight[v * 4 + slot] / total);
+        }
+    }
+}

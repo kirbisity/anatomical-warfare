@@ -36,7 +36,7 @@ namespace Hacs.Viewer
         public static ArmourDress DressOf(DressInputs dress)
         {
             if (dress == null || !dress.Inputs.IsObject || !DressTables.Get(out Tables t, out MemoTables memo)) return null;
-            return DressOf(dress, t, memo);
+            return KitShelf.Under(DressOf(dress, t, memo), dress);
         }
 
         /// <summary>outfitOf(inputs).look alone (no body built: the machines' and the coats' check, once a man), Null without the Sim's tables.</summary>
@@ -81,7 +81,8 @@ namespace Hacs.Viewer
                 // (loftbody.js :5101: the painted ribs are the plain loft's, never the sculpted base's)
                 Tight = dress.Look.Get("fit").AsString() == "tight", RibBand = false, HideCovered = true, HeatBoneNames = FitFinishInputs.HeatNamesOf(rig), SkinRig = rig,
             };
-            return FitFinish.Run(mesh, parts, Spec, inputs);
+            FitFinal final = FitFinish.Run(mesh, parts, Spec, inputs);
+            return dress.Kit == null ? final : KitShelf.Cut(final, dress.Kit, frames);
         }
 
         /// <summary>The build and the fit (loftbody.js :4939-6181): the pieces lofted, the base skin added (G5a's neck under the head), the pieces fitted to it.</summary>

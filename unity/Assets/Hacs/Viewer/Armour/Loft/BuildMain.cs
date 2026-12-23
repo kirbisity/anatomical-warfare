@@ -25,6 +25,9 @@ namespace Hacs.Viewer
         /// <summary>The Sim's tables and the man's tear (outfits.js ragTear(inputs.outfit)): where his rags are torn away (RagTorn and its kin). Null tables: no rags drawn torn.</summary>
         public Hacs.Sim.Engine.Tables Tables;
         public RagsPlain Tear;
+        /// <summary>The modelled kit he wears (KitShelf; null: none): what it brings is taken out of <see cref="Look"/>, and <see cref="Worn"/> is his look with it.</summary>
+        public KitSet Kit;
+        public DressValue Worn;
     }
 
     /// <summary>The lofted armour's build: <see cref="Pieces"/>.</summary>

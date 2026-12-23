@@ -1,0 +1,112 @@
+using System;
+
+namespace Hacs.Viewer
+{
+    /// <summary>A limb a hung piece may not enter: a tapered capsule on a bone, in the bind pose, its radii the limb with its clothes and a gap (m).</summary>
+    public struct KitStop
+    {
+        /// <summary>The bone that carries it (<see cref="Mount"/>: the horse's own, handed in posed).</summary>
+        public int Bone;
+        public D3 A, B;
+        public double Ra, Rb;
+        public const int Mount = -1;
+    }
+
+    /// <summary>
+    /// A bone the viewer works out itself, after the rig's 17 (the armour kits' contract, kit v1): a <b>mix</b>, a rigid share of the turn across a joint, or a
+    /// <b>hinge</b>, one stiff hung segment. In the bind pose, the JS world's axes; angles in radians.
+    /// </summary>
+    public sealed class KitBone
+    {
+        public string Name = "";
+        public bool Hinge;
+        /// <summary>A mix's two bones, joined at <see cref="B"/>'s origin, and its share of the turn from the one to the other.</summary>
+        public int A, B;
+        public double Share;
+        /// <summary>A hinge's parent: a rig bone, or a kit bone before it.</summary>
+        public int Parent;
+        /// <summary>Its hinge point, the hinge's line (unit; <see cref="Free"/>: none, it swings both ways), and the way it lies at rest (unit). Axis × rest points away from the body.</summary>
+        public D3 Joint, Axis, Rest;
+        public bool Free, Ground;
+        public double Length, HalfWidth, Limit, Pushed = Math.PI * 0.75, Hang = 1, Slide;
+        public KitStop[] Stops = Array.Empty<KitStop>();
+    }
+
+    /// <summary>What the air, the ground and his horse do to a man's hung pieces this frame.</summary>
+    public struct KitAir
+    {
+        /// <summary>The wind's push, a share of the piece's own weight (JS axes).</summary>
+        public D3 Wind;
+        /// <summary>The ground's height under him (m); negative infinity: none.</summary>
+        public double GroundY;
+        /// <summary>His horse's barrel and saddle, posed (JS axes), or none.</summary>
+        public KitStop[] Mounts;
+        public int MountCount;
+    }
+
+    /// <summary>
+    /// A man's hung pieces from frame to frame. A crowd man's are where they hang alone, held between solves; a man drawn near has their speeds and
+    /// where each hinge was, for the springs. Two angles a hinge: a free one swings about two lines.
+    /// </summary>
+    public sealed class KitSwing
+    {
+        public readonly double[] Angle, Slid, Speed;
+        public readonly D3[] At, Pace;
+        public bool Fresh = true;
+
+        public KitSwing(int hinges, bool sprung)
+        {
+            Angle = new double[hinges * 2];
+            Slid = new double[hinges];
+            if (!sprung) return;
+            Speed = new double[hinges * 2];
+            At = new D3[hinges];
+            Pace = new D3[hinges];
+        }
+
+        public bool Sprung => Speed != null;
+
+        /// <summary>Forget the past (a seek, a man back from off screen): the next solve lays every piece where it would hang at rest.</summary>
+        public void Reset() => Fresh = true;
+    }
+
+    /// <summary>
+    /// The kit's body against one wearer's: the inverses that carry a point of the kit's bind pose into each of his bones (stretched along the bone to his
+    /// length, and across it to his girth: <see cref="Fit"/>), and how much thicker his limbs are, for the stops.
+    /// </summary>
+    public sealed class KitWearer
+    {
+        /// <summary>17 × 16 doubles, column-major.</summary>
+        public double[] Inverses;
+        public readonly double[] Girth = new double[Rig.BoneCount];
+        /// <summary>His size against the kit's body.</summary>
+        public double Size = 1;
+
+        /// <summary>How far a kit may be drawn in or let out across a bone.</summary>
+        public const double GirthLeast = 0.85, GirthMost = 1.20;
+
+        /// <summary>
+        /// <paramref name="bind"/>: the kit's body's bind frames; <paramref name="own"/>: the wearer's; <paramref name="girth"/>: his width over the
+        /// kit's body's at each bone (null: the same); <paramref name="head"/>: his head's size over the kit's body's (the head is scaled whole).
+        /// </summary>
+        public static KitWearer Fit(BoneFrame[] bind, BoneFrame[] own, double[] girth, double head)
+        {
+            var wearer = new KitWearer { Inverses = Skinning.StretchedInverses(bind, own, head) };
+            double was = D3.Length(D3.Sub(bind[Rig.LThigh].End, bind[Rig.LThigh].Origin)), now = D3.Length(D3.Sub(own[Rig.LThigh].End, own[Rig.LThigh].Origin));
+            if (was > 1e-6) wearer.Size = now / was;
+            for (int bone = 0; bone < Rig.BoneCount; bone++)
+            {
+                double g = girth == null ? 1 : Math.Max(GirthLeast, Math.Min(GirthMost, girth[bone]));
+                wearer.Girth[bone] = bone == Rig.Head ? head : g;
+                if (bone == Rig.Head || g == 1) continue;
+                // (scale(g, along, g) × inverse: the rows of x and z)
+                for (int column = 0; column < 4; column++)
+                {
+                    wearer.Inverses[bone * Skinning.Floats + column * 4] *= g;
+                    wearer.Inverses[bone * Skinning.Floats + column * 4 + 2] *= g;
+                }
+            }
+            return wearer;
+        }
+    }
+}
