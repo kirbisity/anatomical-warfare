@@ -567,7 +567,7 @@ namespace Hacs.Player
             if (mouse != null)
             {
                 Vector2 at = mouse.position.ReadValue();
-                if ((at - _pointer).sqrMagnitude > 4f || pressed) _activeAt = Time.unscaledTime;
+                if ((at - _pointer).sqrMagnitude > 4f || pressed) _activeAt = Mathf.Max(_activeAt, Time.unscaledTime);
                 _pointer = at;
             }
             if (keys == null || !Application.isFocused) return;

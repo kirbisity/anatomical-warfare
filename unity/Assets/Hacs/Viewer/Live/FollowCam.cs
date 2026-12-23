@@ -401,6 +401,9 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The player zooms: the distance times 1/ratio, within its limits. Kept.</summary>
+        /// <summary>The player's zoom as it stands (1 as given, more farther back): the battle screen steps back while a formation is drawn up, and puts it as it was.</summary>
+        public double Zoomed { get => _zoom; set => _zoom = Math.Max(ZoomMin, Math.Min(ZoomMax, value)); }
+
         public void Zoom(double ratio) => _zoom = Math.Max(ZoomMin, Math.Min(ZoomMax, _zoom / Math.Max(0.2, ratio)));
 
         /// <summary>The player's viewpoint by index in <see cref="Views"/> (an unknown one is the default). The view eases to it.</summary>

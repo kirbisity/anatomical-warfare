@@ -93,7 +93,7 @@ namespace Hacs.Player
         /// <summary>He stands and takes what comes till a part of him is worse than sound (or the duel is over).</summary>
         private IEnumerator Wounded()
         {
-            bool Hurt() { BodyReading body = CSharpSim.Data.Battle?.Body; if (body == null) return false; for (int i = 0; i < 6; i++) if (BodyWords.Step(body.Health[i], body.Broken[i], body.Severed[i]) > 1) return true; return false; }
+            bool Hurt() { BodyReading body = CSharpSim.Data.Battle?.Body; if (body == null) return false; for (int i = 0; i < 6; i++) if (BodyWords.Step(body.Health[i], body.Broken[i], body.Severed[i]) > 0) return true; return false; }
             yield return Until(() => Hurt() || GameSession.Current.Phase == GamePhase.Ended, 90, "a wound");
             Expect(Hurt(), "the duel ended with him unhurt");
             BodyReading b = CSharpSim.Data.Battle.Body;
@@ -265,6 +265,9 @@ namespace Hacs.Player
             yield return Step("fire held by the general", HoldsFire(), null);
             yield return Step("the front man played till he falls", Falls(), "01-falling");
             yield return Step("woken as the next", Wakes(), "02-woken");
+            yield return Step("the general played till he falls", GeneralFalls(), "03-general");
+            yield return Step("woken with the command", Wakes(), "04-commands");
+            yield return Step("he lets them shoot again", LiftsFire(), "05-fire-free");
             yield return Home();
         }
 
@@ -303,6 +306,28 @@ namespace Hacs.Player
             Expect(GameSession.Current.Phase != GamePhase.Ended, "the battle ended before he fell");
             Note("man " + _fallen + " down at " + CSharpSim.Data.Battle.Time.ToString("F1", CultureInfo.InvariantCulture) + " s, next " + CSharpSim.Data.Battle.WakeAs + ", fire held " + CSharpSim.Data.Battle.HoldingFire);
             yield return new WaitForSecondsRealtime(3f);
+        }
+
+        private IEnumerator GeneralFalls()
+        {
+            LiveWatch live = LiveGameFlow.Running.Watch;
+            _fallen = -1;
+            for (int i = 0; i < live.Shown.FighterCount; i++) if (live.Shown.Fighter(i).Corner == 0 && live.Shown.Hud.IsGeneral(i)) _fallen = i;
+            Expect(_fallen >= 0 && FrameFlags.State(live.Viewer.Drawn.Flags[_fallen]) == FrameFlags.Up, "no general standing");
+            live.Pad.Switch(_fallen, true);
+            live.Viewer.Playback.SetSpeed(4f);
+            yield return Until(() => CSharpSim.Data.Battle.Player == _fallen && CSharpSim.Data.Battle.PlayerOut || GameSession.Current.Phase == GamePhase.Ended, 240, "the general's fall");
+            live.Viewer.Playback.SetSpeed(1f);
+            Expect(GameSession.Current.Phase != GamePhase.Ended, "the battle ended before he fell");
+            Note("general " + _fallen + " down, next " + CSharpSim.Data.Battle.WakeAs + ", fire held " + CSharpSim.Data.Battle.HoldingFire);
+            yield return new WaitForSecondsRealtime(3f);
+        }
+
+        private IEnumerator LiftsFire()
+        {
+            Expect(CSharpSim.Data.Battle.CanCommand, "the woken man has no command");
+            Key(HostSpec.FireOrderKey);
+            yield return Until(() => !CSharpSim.Data.Battle.HoldingFire, 5, "the fire freed");
         }
 
         private IEnumerator Wakes()
