@@ -119,6 +119,8 @@ namespace Hacs.Viewer.Showcase.Tests
                     Set(viewer, "_source", new AsPlace(recorded, "colosseum"));
                     director.StandPlaceNow();
                     Assert.NotNull(director.Colosseum, "bout " + bout + ": the amphitheatre stands");
+                    // (as its first drawn frame does)
+                    director.Colosseum.HideViewerArena();
                     Assert.IsFalse(floor.GetComponent<Renderer>().enabled, "bout " + bout + ": the viewer's own floor is not drawn under the amphitheatre");
                 }
             }

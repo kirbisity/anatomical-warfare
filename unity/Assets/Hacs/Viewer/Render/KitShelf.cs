@@ -84,7 +84,7 @@ namespace Hacs.Viewer
         /// </summary>
         private static readonly Dictionary<string, KitCover[]> Hidden = new Dictionary<string, KitCover[]>
         {
-            { "KnightGothic", new[] { Round(Rig.Pelvis, 0.24, 0.45) } },
+            { "KnightGothic", new[] { Round(Rig.Pelvis, 0.24, 0.45), Round(Rig.LThigh, -0.4, -0.08), Round(Rig.RThigh, -0.4, -0.08) } },
             { "MingOfficer", new[] { Round(Rig.LClavicle, 0.12, 0.45), Round(Rig.RClavicle, 0.12, 0.45), Behind(Rig.Chest, 0.8, 0.97) } },
         };
         private static KitCover Round(int bone, double from, double to) => new KitCover { Bone = bone, From = from, To = to, ArcFrom = -Math.PI, ArcTo = Math.PI, Clothes = true };

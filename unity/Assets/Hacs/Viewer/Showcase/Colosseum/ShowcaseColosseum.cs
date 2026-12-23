@@ -165,6 +165,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
         /// </summary>
         public void HideViewerArena()
         {
+            // (his own viewer's: another scene open beside it may have one of that name too)
+            if (_arenaHidden == null && _viewer != null && _viewer.transform.Find("Arena") is Transform own) _arenaHidden = own.gameObject;
             if (_arenaHidden == null) _arenaHidden = GameObject.Find("Arena");
             if (_arenaHidden == null) return;
             int count = _arenaHidden.transform.childCount;
