@@ -1833,8 +1833,9 @@ namespace Hacs.Viewer.Showcase
                 Vector3 eye = camera.transform.position;
                 Vector3 aim = _shot == ShotKind.Orbit ? eye + camera.transform.forward * Mathf.Max(2f, (eye.y - 1f) / Mathf.Max(0.05f, -camera.transform.forward.y)) : _aim;
                 if (_shot == ShotKind.Orbit && camera.transform.forward.y > -0.05f) aim = eye + camera.transform.forward * 20f;
-                (_stage?.Dressing ?? _ringCrowd)?.ClearView(eye, aim);
-                works?.ClearView(eye, aim);
+                // (final: the two kits judged together, what stands on a hidden piece of either going with it)
+                if (works != null) works.ClearView(eye, aim, _stage?.Dressing ?? _ringCrowd);
+                else (_stage?.Dressing ?? _ringCrowd)?.ClearView(eye, aim);
             }
             // (next20: the weather's shafts in the screen, the storm's break streaked toward the eye: only where its finish asks)
             if (_begun && viewer != null && camera == viewer.ViewCamera && _shafts != null && _shafts.Ready && OpenAir

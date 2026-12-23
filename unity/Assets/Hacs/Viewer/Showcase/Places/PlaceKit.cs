@@ -38,12 +38,15 @@ namespace Hacs.Viewer.Showcase.Places
             /// <summary>(live8) The broad weathering (the Forest shader's _AgeDamp.z, 0..1): discoloured patches metres across and long rain runs that read at 30 to 80 m,
             /// where the metre's grime averages out and an old limewash read clean.</summary>
             public float AgeBroad;
+            /// <summary>(final, the coastal fort) Dressed limestone's own weathering (Forest.shader _AgeDamp.w; 0 none): black run-off in tall narrow streaks from the wall's
+            /// head, ochre washes beside them, the face pitted in small dark hollows, each course a little its own tone.</summary>
+            public float Stone;
             /// <summary>(live7) The soil's darkening round a building's foot (Hacs/Showcase/TreeShade's contact, multiplied over the ground and the grass): no map.</summary>
             public bool Contact;
             /// <summary>(final) A hall's whole lit screen (PlaceKit.Screen): 0 none, else the variant + 1; the glow is Glow / ShojiGlow of the common screen's.</summary>
             public int Screen;
             public Surface(string map, Color tint, float tile, float rough = 1f, float normal = 1f, bool twoSided = false)
-            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; AgeBroad = 0f; Contact = false; Screen = 0; }
+            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; AgeBroad = 0f; Stone = 0f; Contact = false; Screen = 0; }
         }
 
         /// <summary>The lit paper screens' saved material (Places/Resources), its amber and how many times over it glows (the emission is the colour times it).</summary>
@@ -860,7 +863,7 @@ namespace Hacs.Viewer.Showcase.Places
                 m.SetFloat("_Age", s.Age * AgeGain);
                 if (s.AgeTint.a > 0f) m.SetColor("_AgeTint", s.AgeTint);
                 if (s.MossTint.a > 0f) m.SetColor("_MossTint", s.MossTint);
-                if (s.DampGain > 0f || s.AgeBroad > 0f) m.SetVector("_AgeDamp", new Vector4(s.DampGain > 0f ? s.DampFrom : 0.05f, s.DampGain > 0f ? s.DampGain : 3.2f, s.AgeBroad * AgeBroadGain, 0f));
+                if (s.DampGain > 0f || s.AgeBroad > 0f || s.Stone > 0f) m.SetVector("_AgeDamp", new Vector4(s.DampGain > 0f ? s.DampFrom : 0.05f, s.DampGain > 0f ? s.DampGain : 3.2f, s.AgeBroad * AgeBroadGain, s.Stone * StoneGain));
             }
             m.enableInstancing = true;
             _materials[surface] = m;
@@ -870,6 +873,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>(final) Surfaces' tints tried in a built player without a rebuild (a knob: -hacsKnob Places.PlaceKit.Retint=shopwood:0.4;0.3;0.2|wa:0.3;0.3;0.3); null: the table's.</summary>
         public static string Retint;
+        /// <summary>(final, the coastal fort) The limestone's weathering (Surface.Stone) times this (a knob).</summary>
+        public static float StoneGain = 1f;
 
         private static Color Retinted(string surface, Color tint)
         {
@@ -914,38 +919,83 @@ namespace Hacs.Viewer.Showcase.Places
         /// Keep the fight in view: a tall piece whose bounds cross the line from <paramref name="eye"/> to <paramref name="aim"/> (fattened by <paramref name="radius"/>) draws its
         /// shadow only, and so does one within <paramref name="near"/> of the lens (a wall filling the frame's edge); every other piece is drawn. Returns how many are hidden.
         /// </summary>
-        public int ClearView(Vector3 eye, Vector3 aim, float radius = 1.2f, float near = 4f)
+        public int ClearView(Vector3 eye, Vector3 aim, float radius = 1.2f, float near = 4f, PlaceKit beside = null)
         {
-            int hidden = 0;
+            // (its fellow kit's pieces are judged with it: a place's works and its dressing are two kits, the bastion in one and its sentry box in the other)
+            Sweep(eye, aim, radius, near);
+            if (beside != null) beside.Sweep(eye, aim, radius, near);
+            return Settle(beside) + (beside != null ? beside.Settle(this) : 0);
+        }
+
+        private void Sweep(Vector3 eye, Vector3 aim, float radius, float near)
+        {
             Vector3 way = aim - eye;
             float length = way.magnitude;
             var ray = new Ray(eye, length > 1e-4f ? way / length : Vector3.forward);
+            _blocking.Clear();
+            _rest.Clear();
+            float level = Mathf.Max(eye.y, aim.y);
             foreach (Piece piece in Pieces)
             {
-                // (live12: a low piece is never hidden, so never touched: setting 521 renderers' state every frame cost the Edo mansion's camera)
-                if (piece.Renderers.Count == 0 || piece.Low) continue;
+                if (piece.Renderers.Count == 0) continue;
                 bool block = false;
-                // (a piece wholly above the lens and the fight (a hall's ceiling, a truss) never stands between them: the 4-metre rule hid the subway's ceiling)
-                if (!piece.Low && piece.Bounds.min.y <= Mathf.Max(eye.y, aim.y))
+                // (a low piece is never between the lens and the fight; nor is a piece wholly above them (a hall's ceiling, a truss): the 4-metre rule hid the subway's ceiling)
+                if (!piece.Low && piece.Bounds.min.y <= level)
                 {
                     Bounds fat = piece.Bounds;
                     fat.Expand(radius * 2f);
                     block = fat.Contains(eye) || (fat.IntersectRay(ray, out float at) && at < length) || piece.Bounds.SqrDistance(eye) < near * near;
                 }
-                if (block == piece.Hidden) { if (block) hidden++; continue; }
-                piece.Hidden = block;
-                foreach (Renderer r in piece.Renderers)
-                {
-                    if (block) { if (r.shadowCastingMode != ShadowCastingMode.Off) r.shadowCastingMode = ShadowCastingMode.ShadowsOnly; else r.enabled = false; }
-                    else
-                    {
-                        r.enabled = true;
-                        if (r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) r.shadowCastingMode = ShadowCastingMode.On;
-                    }
-                }
-                if (block) hidden++;
+                (block ? _blocking : _rest).Add(piece);
             }
+        }
+
+        /// <summary>
+        /// The sweep's verdicts put on the renderers (only where one changed: live12, setting 521 renderers' state every frame cost the Edo mansion's camera).
+        /// (final, the coastal fort) What stands on a hidden piece goes with it: a bastion between the lens and the fight was put to its shadow and its sentry boxes,
+        /// its guns and its parapet's run-off were left hanging in the air. <paramref name="beside"/>: a fellow kit whose hidden pieces count too.
+        /// </summary>
+        private int Settle(PlaceKit beside)
+        {
+            int hidden = 0;
+            foreach (Piece piece in _blocking) if (Show(piece, false)) hidden++;
+            bool any = _blocking.Count > 0 || (beside != null && beside._blocking.Count > 0);
+            foreach (Piece piece in _rest)
+                if (Show(piece, !(any && (StandsOn(piece.Bounds, _blocking) || (beside != null && StandsOn(piece.Bounds, beside._blocking)))))) hidden++;
             return hidden;
+        }
+
+        private static bool StandsOn(Bounds b, List<Piece> blocking)
+        {
+            Vector3 c = b.center;
+            foreach (Piece under in blocking)
+            {
+                Bounds u = under.Bounds;
+                // (its foot in the hidden piece's upper half or over it, and within its plan: a house beside a hidden one stays, and a hall's ceiling over a hidden pillar)
+                if (b.min.y < u.center.y || u.max.y < b.min.y - 1.5f || c.x < u.min.x - 2.5f || c.x > u.max.x + 2.5f || c.z < u.min.z - 2.5f || c.z > u.max.z + 2.5f || b.size.x > u.size.x + 5f || b.size.z > u.size.z + 5f) continue;
+                return true;
+            }
+            return false;
+        }
+
+        private readonly List<Piece> _blocking = new List<Piece>(), _rest = new List<Piece>();
+
+        /// <summary>The piece drawn, or put to its shadow only; true when it is hidden.</summary>
+        private static bool Show(Piece piece, bool shown)
+        {
+            bool block = !shown;
+            if (block == piece.Hidden) return block;
+            piece.Hidden = block;
+            foreach (Renderer r in piece.Renderers)
+            {
+                if (block) { if (r.shadowCastingMode != ShadowCastingMode.Off) r.shadowCastingMode = ShadowCastingMode.ShadowsOnly; else r.enabled = false; }
+                else
+                {
+                    r.enabled = true;
+                    if (r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) r.shadowCastingMode = ShadowCastingMode.On;
+                }
+            }
+            return block;
         }
 
         public void Dispose()

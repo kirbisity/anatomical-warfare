@@ -24,6 +24,9 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The hour and the weather asked of every place now, over a battle's own (the player's -hacsHour and -hacsWeather, the live tuner's knobs of these names); null: none asked.</summary>
         public static string Hour, Weather;
 
+        /// <summary>(final, the coastal fort) The cloud's cover on a fair day (the weather "fair": small clouds in a blue sky).</summary>
+        public static double FairCover = 0.3;
+
         /// <summary>Take <c>-hacsHour night</c> and <c>-hacsWeather snow</c> from a command line; a name that is neither is left out and returned.</summary>
         public static string ReadArgs(string[] args)
         {
@@ -119,6 +122,10 @@ namespace Hacs.Viewer.Showcase.Places
                 case "rain": return EnvLookup.Weather("rain");
                 case "snow": return WeatherPresets.Weather("snowday");
                 case "storm": return WeatherPresets.Weather(winter ? "blizzard" : "rainstorm");
+                // (final, the coastal fort: two skies any place may be asked for by name, not on the menu's six: the storm breaking (the meadow's own weather: a dark deck,
+                // low gold light through its gaps; its finish is PlaceWeatherLook.StormBreak everywhere) and a fair day of small clouds)
+                case "stormbreak": return EnvLookup.Weather("heavy").With(null, null, "stormbreak");
+                case "fair": { EnvWeather days = EnvPlaces.Place(place)?.OwnWeather; EnvWeather fair = (days != null && days.Name == "clear" ? days : EnvLookup.Weather("clear")).With(null, null, "fair"); fair.Cover = FairCover; fair.Wind = 1.15; return fair; }
                 default: return null;
             }
         }
