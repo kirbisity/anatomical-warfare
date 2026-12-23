@@ -56,6 +56,12 @@ namespace Hacs.Viewer.Showcase.Places
         /// tone has it: the canal town's flags after rain. Off elsewhere: the lands' wet soils (Agincourt's plough) are coloured wet already.
         /// </summary>
         public bool WetDark;
+
+        /// <summary>(final, canal pass 2) The paving's smoothness at a soaking, where a place's worn flags shine more than wet earth does (0: PlaceGround.WetSmooth).</summary>
+        public float WetSheen;
+
+        /// <summary>A knob for a built player: the canal town's <see cref="WetSheen"/> (negative: the table's).</summary>
+        public static float SheenKnob = -1f;
         /// <summary>Indoors: no cover, the hall stands round the floor.</summary>
         public bool Indoor;
         /// <summary>(round 2) The landscape lays no river here (its draws still made: the rest of the plan stands as it did).</summary>
@@ -220,7 +226,7 @@ namespace Hacs.Viewer.Showcase.Places
                 Bare = Any(Square(14, 11, 3, 0.85), StreetX(0, 5), StreetZ(-6, 4)) });
             // (12-22: the canal is the town's own ground (CanalTown), on its plan's side, Unity's -z; so the battle's side shots stand on the square's town side and look over the
             // fight to the water)
-            Add(new PlaceDress { Key = "canaltown", Grass = 0x3d5230, Dry = 0x5f5c40, Soil = 0x7c7868, SoilMap = "sandstone_blocks_05", SoilTile = 2.5f, Cover = 0.06f, BladeLow = 0.04, BladeHigh = 0.15, DryShare = 0.15,
+            Add(new PlaceDress { Key = "canaltown", Grass = 0x44502e, Dry = 0x5c5c3c, Soil = 0x7c7868, SoilMap = "large_sandstone_blocks_01", SoilTile = 4.5f, WetSheen = 0.6f, Cover = 0.06f, BladeLow = 0.04, BladeHigh = 0.15, DryShare = 0.3,
                 Bare = CanalTown.Paved, NoRiver = true, Backdrop = -1, WetDark = true, HazeGain = 0.3f });   // (the haze: 3.5 on a town the open air did not light, then 1.5, a fog wall under the cards' own mist (226 m); at 0.45 of either the houses at 60 m read)
             Add(new PlaceDress { Key = "cajamarca", Grass = 0x6b7442, Dry = 0x9a8a58, Soil = 0x8a7458, SoilMap = "Ground054", Cover = 0.5f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 0.55,
                 Bare = Square(22, 16, 4, 0.7) });

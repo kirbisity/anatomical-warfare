@@ -587,21 +587,52 @@ namespace Hacs.Viewer.Showcase.Places
                 foreach (double[] h in hamlets)
                     for (int k = 0; k < 6; k++)
                         AddHouse(plan, "jiangnan", h[0] + (k % 3 - 1) * 12 + R(-1, 1), h[1] + (k < 3 ? -8 : 8) + R(-1, 1), R(7, 9), 7.5, k < 3 ? 0 : 180, k % 2 == 0 ? 2 : 1);
+            // (final, canal pass 2: lone farmsteads among the fields, each a house or two under a few trees)
+            var steads = new List<double[]>();
+            for (int k = 0; k < 14; k++)
+            {
+                double x = R(-225, 225), z = R(-225, 225);
+                bool free = !(Math.Abs(x) < 150 && z > -90 && z < 92) && Math.Abs(Math.Abs(x) - 129) > 24 && !(z < 4 && z > -34);
+                foreach (double[] h in hamlets) free &= Math.Abs(x - h[0]) > 48 || Math.Abs(z - h[1]) > 40;
+                foreach (double[] s in steads) free &= Math.Abs(x - s[0]) > 60 || Math.Abs(z - s[1]) > 50;
+                if (free) steads.Add(new[] { x, z });
+            }
+            foreach (double[] s in steads)
+            {
+                if (plan.Has(Piece.Buildings))
+                {
+                    AddHouse(plan, "jiangnan", s[0], s[1], R(8, 10), 7, 0, 1);
+                    if (R(0, 1) < 0.5) AddHouse(plan, "jiangnan", s[0] + 9.5, s[1] - 5, 6.5, 6, 90, 1);
+                }
+                for (int k = 0; k < 5; k++) plan.Planted.Add(new PlaceScatter.Thing { Kind = k < 2 ? PlaceScatter.Kind.Broad : PlaceScatter.Kind.Young, X = s[0] + R(-13, 15), Z = s[1] + (k % 2 == 0 ? 1 : -1) * R(7, 11), Height = k < 2 ? R(7, 10) : R(3, 5), Turn = R(0, 360) });
+            }
             bool Clear(double x, double z, double w, double d)
             {
-                if (Math.Abs(x) < 122 + w / 2 && z + d / 2 > -66 && z - d / 2 < 68) return false;                                // (the town)
-                if (Math.Abs(Math.Abs(x) - 129) < w / 2 + 8 || z - d / 2 < -8 && z + d / 2 > -22) return false;                    // (the canals and their banks)
+                foreach (double[] s in steads) if (Math.Abs(x - s[0]) < 19 + w / 2 && Math.Abs(z - s[1]) < 14 + d / 2) return false;
+                if (Math.Abs(x) < 120 + w / 2 && z + d / 2 > -68 && z - d / 2 < 70) return false;                                // (the town)
+                if (Math.Abs(Math.Abs(x) - 129) < w / 2 + 8 || z - d / 2 < -5 && z + d / 2 > -25) return false;                    // (the canals and their banks)
                 foreach (double[] h in hamlets) if (Math.Abs(x - h[0]) < 25 + w / 2 && Math.Abs(z - h[1]) < 19 + d / 2) return false;
                 return Math.Abs(x) + w / 2 < 250 && Math.Abs(z) + d / 2 < 250;
             }
-            for (double z = -244; z < 244;)
+            // (final, canal pass 2: the fields laid block by block between the canals and up to the town's last rows, each block filled to its edges: laid over
+            // the whole map and dropped where they crossed a canal or the town, they left a lawn sixty metres wide along every bank)
+            var blocks = new List<double[]>();
+            foreach (double[] zs in new[] { new double[] { -244, -27 }, new double[] { -3, 244 } })
+                foreach (double[] xs in new[] { new double[] { -246, -139 }, new double[] { 139, 246 } }) blocks.Add(new[] { xs[0], xs[1], zs[0], zs[1] });
+            blocks.Add(new double[] { -119, 119, -244, -70 });
+            blocks.Add(new double[] { -119, 119, 72, 244 });
+            foreach (double[] b in blocks)
+            for (double z = b[2]; z < b[3] - 8;)
             {
-                double depth = R(15, 24);
-                for (double x = -246 + R(0, 8); x < 246;)
+                double depth = Math.Min(R(15, 24), b[3] - z);
+                if (b[3] - z - depth < 9) depth = b[3] - z;
+                for (double x = b[0]; x < b[1] - 12;)
                 {
-                    double width = R(24, 44), mx = x + width / 2, mz = z + depth / 2;
+                    double width = Math.Min(R(24, 44), b[1] - x);
+                    if (b[1] - x - width < 14) width = b[1] - x;
+                    double mx = x + width / 2, mz = z + depth / 2;
                     x += width + 1.6;
-                    if (!Clear(mx, mz, width, depth)) continue;
+                    if (!Clear(mx, mz, width - 1.7, depth - 1.7)) continue;
                     double kind = random.NextDouble();
                     if (kind < 0.62 && plan.Has(Piece.Water))
                     {

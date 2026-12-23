@@ -272,7 +272,14 @@ namespace Hacs.Viewer.Showcase.Places
                 _kit.Begin("Landscape paddy crop", low: true, cast: false);
                 int k = 0;
                 foreach (PlaceWater.Paddy p in Plan.Paddies)
-                    if (k++ * 7 % 10 < 6) _kit.Flat(k % 3 == 0 ? "rice-ripe" : "rice", new Vector3((float)p.X, (float)p.Level + 0.1f, (float)p.Z), (float)(2 * p.HalfW) - 0.5f, (float)(2 * p.HalfD) - 0.5f, 0f);
+                {
+                    // (pass 2: the rice stands in from the bund, a rim of water round it, and in some plots in two beds with a water lane between: whole green slabs from above)
+                    if (k++ * 7 % 10 >= 4) continue;
+                    string crop = k % 3 == 0 ? "rice-ripe" : "rice";
+                    float w = (float)(2 * p.HalfW) - 2.4f, d = (float)(2 * p.HalfD) - 2.2f, y = (float)p.Level + 0.1f;
+                    if (k % 4 == 1) foreach (int side in new[] { -1, 1 }) _kit.Flat(crop, new Vector3((float)p.X + side * (w * 0.25f + 0.45f), y, (float)p.Z), w * 0.5f - 0.9f, d, 0f);
+                    else _kit.Flat(crop, new Vector3((float)p.X, y, (float)p.Z), w, d, 0f);
+                }
             }
             _kit.Begin("Landscape paddy rice", low: true, cast: false);
             foreach (PlaceWater.Paddy p in Plan.Paddies)

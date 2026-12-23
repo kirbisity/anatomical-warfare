@@ -2,6 +2,10 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using Hacs.Content;
+using Hacs.Game.Host;
+using Hacs.Menu;
+using Hacs.Menu.UI;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
 using UnityEngine;
@@ -108,6 +112,58 @@ namespace Hacs.Player
             yield return Home();
         }
 
+        /// <summary>
+        /// -hacsWalk kitline-KEY (-hacsKitLooks knight/9,knight/8; -hacsKitsAt 8,30,60): the battle stopped at each of those seconds, and of each outfit a man on his feet (from the middle
+        /// distance, whole and close), one at grips with an enemy, and one down.
+        /// </summary>
+        private IEnumerator WalkKitLine(string key)
+        {
+            yield return Step(key + ": the battle opened", LevelRun(key), null);
+            string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? new string[0];
+            string Asked(string name, string other) { int at = Array.IndexOf(args, name); return at >= 0 && at + 1 < args.Length ? args[at + 1] : other; }
+            float from = Time.time;
+            string[] looks = Asked("-hacsKitLooks", "knight/9,knight/8").Split(',');
+            foreach (string at in Asked("-hacsKitsAt", "8,30,60").Split(','))
+                yield return Step(key + ": at " + at + " s", KitLine(key + "-" + at, looks, from + float.Parse(at, CultureInfo.InvariantCulture)), null);
+            yield return Home();
+        }
+
+        private IEnumerator KitLine(string name, string[] looks, float when)
+        {
+            while (Time.time < when) yield return null;
+            BattleViewer viewer = Watched;
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            Expect(viewer != null && director != null, "no battle to look at");
+            viewer.Playback.Playing = false;
+            var screens = new List<VisualElement>();
+            foreach (UIDocument screen in Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+                if (screen.rootVisualElement != null) { screens.Add(screen.rootVisualElement); screen.rootVisualElement.style.display = DisplayStyle.None; }
+            int found = 0;
+            try
+            {
+                foreach (string look in looks)
+                {
+                    string of = name + "-" + look.Replace('/', '-');
+                    if (KitCheck.TryTake(look, KitCheck.Stands))
+                    {
+                        found++;
+                        foreach (int side in new[] { 25, 190 }) { KitCheck.Middle(); KitCheck.Look(side); yield return KitShot(of + "-middle" + side); }
+                        foreach (int side in new[] { 25, 100, 190, -80 }) { KitCheck.Whole(); KitCheck.Look(side); yield return KitShot(of + "-stand" + side); }
+                        foreach (int side in new[] { 25, 100, 190 }) { KitCheck.Near(); KitCheck.Look(side); yield return KitShot(of + "-near" + side); }
+                    }
+                    if (KitCheck.TryTake(look, KitCheck.Closes)) foreach (int side in new[] { 100, -80, 190 }) { KitCheck.Look(side); yield return KitShot(of + "-clinch" + side); }
+                    if (KitCheck.TryTake(look, KitCheck.Lies)) foreach (int side in new[] { 25, 100 }) { KitCheck.Look(side); yield return KitShot(of + "-down" + side); }
+                }
+                Note(found + " of " + looks.Length + " outfits found standing");
+            }
+            finally
+            {
+                foreach (VisualElement screen in screens) screen.style.display = StyleKeyword.Null;
+                director.Holding = false;
+                viewer.Playback.Playing = true;
+            }
+        }
+
         private static readonly string[] CrowdWays = { "no kits", "kits", "one box", "far shadows", "none near" };
 
         private static void CrowdWay(int way)
@@ -147,9 +203,13 @@ namespace Hacs.Player
                     yield return KitTurns(from, viewer, CrowdWays.Length, 24);
                     foreach (int way in new[] { 1, 3 }) { CrowdWay(way); yield return KitShot(key + "-" + from + (way == 3 ? "-farshadows" : "-kits")); }
                     CrowdWay(1);
+                    if (midst) foreach (int side in new[] { 25, 190 }) { KitCheck.Middle(); KitCheck.Look(side); yield return KitShot(key + "-middle" + side + "-kits"); }
+                    if (midst) { KitCheck.Whole(); KitCheck.Look(25); }
                     KitCheck.Set(false, true);
                     yield return new WaitForSecondsRealtime(4f);
                     yield return KitTurns(from + ", lofted", viewer, 1, 24);
+                    if (midst) foreach (int side in new[] { 25, 190 }) { KitCheck.Middle(); KitCheck.Look(side); yield return KitShot(key + "-middle" + side + "-lofted"); }
+                    if (midst) { KitCheck.Whole(); KitCheck.Look(25); yield return new WaitForSecondsRealtime(1f); }
                     yield return KitShot(key + "-" + from + "-lofted");
                     KitCheck.Set(true, true);
                     yield return new WaitForSecondsRealtime(4f);
@@ -206,12 +266,43 @@ namespace Hacs.Player
         /// </summary>
         private IEnumerator WalkKitDuel(string key)
         {
+            if (key == "heavy")
+            {
+                yield return Step("heavy: the duel opened", HeavyDuel(), null);
+                foreach (bool room in new[] { false, true })
+                {
+                    KitRoom.On = room;
+                    yield return Step("heavy: standing, elbows " + (room ? "clear" : "as fought"), DuelAt("heavy-" + (room ? "clear" : "asfought"), _ => true, room ? 0f : 3f, 20f, false), null);
+                }
+                yield return Home();
+                yield break;
+            }
             yield return Step(key + ": the duel opened", LevelRun(key), null);
             WearAlso();
             yield return Step(key + ": standing", DuelAt(key + "-0stand", _ => true, 3f, 20f, true), null);
             yield return Step(key + ": a blow from overhead", DuelAt(key + "-1over", v => KitCheck.HandOverHead(v) > 0.12f, 0f, 60f, false), null);
             yield return Step(key + ": a clinch", DuelAt(key + "-2clinch", v => KitCheck.Apart(v) < 0.62f, 0f, 90f, false), null);
             yield return Home();
+        }
+
+        // (kitduel-heavy) The Noble Knight a heavy man, with his long sword against himself with an arming sword and a heater, both in the Gothic kit.
+        private IEnumerator HeavyDuel()
+        {
+            KitShelf.Wearers["knight/0"] = "KnightGothic";
+            GameContent content = Hacs.Menu.Setup.VersusFighters.Load(ReadSimData).Content;
+            string Man(string style)
+            {
+                SavedFighter fighter = SavedFighters.OfRoster(content, "plate");
+                fighter.Inputs.Set("calories", 6000d).Set("exercise", 0.5d).Set("style", style);
+                fighter.Inputs.Get("outfit").Set("design", 0d);
+                return SavedFighters.JsonOf(fighter);
+            }
+            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = "colosseum", Seed = 1, PlayAs = -1, Title = "Two heavy knights", FightersJson = "{\"red\":[" + Man("longsword") + "],\"blue\":[" + Man("templar") + "]}" };
+            Expect(MenuRouter.StartGame(request), "the bout was refused");
+            GameSession session = GameSession.Current;
+            yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 240, "loading");
+            Expect(session.Phase == GamePhase.Playing, "after loading: " + session.Phase + " " + session.Outcome);
+            for (int i = 0; i < 2; i++) Note("man " + i + " trunk " + Watched.Source.Fighter(i).Body.SkinRadius(BodyRecord.TrunkSegment).ToString("F3", CultureInfo.InvariantCulture) + " m");
         }
 
         // (-hacsKitWearer KIND/DESIGN: that look in a kit too, for this walk only)

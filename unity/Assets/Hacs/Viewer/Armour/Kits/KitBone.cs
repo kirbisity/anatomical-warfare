@@ -79,8 +79,12 @@ namespace Hacs.Viewer
         /// <summary>The rig's 17.</summary>
         public Affine[] Inverses;
         public readonly double[] Girth = new double[Rig.BoneCount];
+        /// <summary>How much stouter than the kit's body he is himself, however far the kit is let out for it.</summary>
+        public double Stout = 1;
         /// <summary>His size against the kit's body.</summary>
         public double Size = 1;
+        /// <summary>How much wider, side to side, the kit is drawn at his hips than on its own body.</summary>
+        public double Wide = 1;
 
         /// <summary>How far a kit may be drawn in or let out across a bone.</summary>
         public const double GirthLeast = 0.85, GirthMost = 1.20;
@@ -111,19 +115,21 @@ namespace Hacs.Viewer
 
         /// <summary>
         /// <paramref name="bind"/>: the kit's body's bind frames; <paramref name="own"/>: the wearer's; <paramref name="girth"/>: his width over the
-        /// kit's body's at each bone (null: the same); <paramref name="head"/>: his head's size over the kit's body's (the head is scaled whole).
+        /// kit's body's at each bone (null: the same); <paramref name="head"/>: his head's size over the kit's body's (the head is scaled whole);
+        /// <paramref name="most"/>: how far this kit is let out.
         /// </summary>
-        public static KitWearer Fit(BoneFrame[] bind, BoneFrame[] own, double[] girth, double head)
+        public static KitWearer Fit(BoneFrame[] bind, BoneFrame[] own, double[] girth, double head, double most = GirthMost)
         {
-            var wearer = new KitWearer { Inverses = new Affine[Rig.BoneCount] };
+            var wearer = new KitWearer { Inverses = new Affine[Rig.BoneCount], Stout = girth == null ? 1 : girth[Rig.Pelvis] };
             double[] inverses = Skinning.StretchedInverses(bind, own, head);
             double was = D3.Length(D3.Sub(bind[Rig.LThigh].End, bind[Rig.LThigh].Origin)), now = D3.Length(D3.Sub(own[Rig.LThigh].End, own[Rig.LThigh].Origin));
             if (was > 1e-6) wearer.Size = now / was;
             for (int bone = 0; bone < Rig.BoneCount; bone++)
             {
-                double g = girth == null ? 1 : Math.Max(GirthLeast, Math.Min(GirthMost, girth[bone]));
+                double g = girth == null ? 1 : Math.Max(GirthLeast, Math.Min(most, girth[bone]));
                 wearer.Girth[bone] = bone == Rig.Head ? head : g;
-                double side = bone == Rig.Pelvis || bone == Rig.Spine || bone == Rig.Chest ? Side(bone, g, bind, own, girth == null ? 1 : Math.Max(GirthLeast, Math.Min(GirthMost, girth[Rig.LUpperArm])), girth == null ? 1 : Math.Max(1, girth[Rig.LThigh])) : g;
+                double side = bone == Rig.Pelvis || bone == Rig.Spine || bone == Rig.Chest ? Side(bone, g, bind, own, girth == null ? 1 : Math.Max(GirthLeast, Math.Min(most, girth[Rig.LUpperArm])), girth == null ? 1 : Math.Max(1, girth[Rig.LThigh])) : g;
+                if (bone == Rig.Pelvis) wearer.Wide = side;
                 // (scale(g, along, side) × inverse: the rows of x and z)
                 for (int column = 0; bone != Rig.Head && column < 4; column++)
                 {

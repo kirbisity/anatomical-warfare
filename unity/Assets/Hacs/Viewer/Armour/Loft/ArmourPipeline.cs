@@ -82,7 +82,7 @@ namespace Hacs.Viewer
                 Tight = dress.Look.Get("fit").AsString() == "tight", RibBand = false, HideCovered = true, HeatBoneNames = FitFinishInputs.HeatNamesOf(rig), SkinRig = rig,
             };
             FitFinal final = FitFinish.Run(mesh, parts, Spec, inputs);
-            return dress.Kit == null ? final : KitShelf.Cut(final, dress.Kit, frames);
+            return dress.Kit == null ? final : KitShelf.Cut(final, dress.Kit, frames, KitBodies.GirthOf(body));
         }
 
         /// <summary>The build and the fit (loftbody.js :4939-6181): the pieces lofted, the base skin added (G5a's neck under the head), the pieces fitted to it.</summary>

@@ -230,7 +230,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <para><paramref name="darken"/> (PlaceDress.WetDark): the paving's colour darkened instead to <see cref="PavedWetDark"/> of its dry self at a soaking.</para>
         /// <para>12-20: every role's colour darkened as the open air's land darkens it (<see cref="WetShare"/>): Sanyuanli's rain-soaked grass drew as bright as Canton's
         /// sunny day, a vivid lawn where the page's is a dark wet green.</para>
-        public static void Wetten(TerrainLayer[] layers, double wet, bool darken = false)
+        public static void Wetten(TerrainLayer[] layers, double wet, bool darken = false, float sheen = 0f)
         {
             float w = Mathf.Clamp01((float)wet);
             float dark = Mathf.Lerp(1f, PavedWetDark, w);
@@ -240,7 +240,7 @@ namespace Hacs.Viewer.Showcase.Places
                 int role = Array.IndexOf(Names, layer.name);
                 if (role < 0) continue;
                 bool bare = role == Soil || role == Rock;
-                if (bare) layer.smoothness = Mathf.Lerp(DrySmooth, WetSmooth, w);
+                if (bare) layer.smoothness = Mathf.Lerp(DrySmooth, sheen > 0f ? sheen : WetSmooth, w);
                 float share = darken && bare ? dark : WetShare(role, w);
                 if (share < 1f) { Vector4 m = layer.diffuseRemapMax; layer.diffuseRemapMax = new Vector4(m.x * share, m.y * share, m.z * share, m.w); }
             }

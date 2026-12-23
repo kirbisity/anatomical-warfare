@@ -282,7 +282,8 @@ namespace Hacs.Viewer.Showcase.Places
                 trench.Ground = PlaceTrench.On((double[])Heights.Clone(), Near);
                 trench.Lower(Heights, Near);
                 var dug = new TownMesh();
-                trench.Lay(dug);
+                // (the canal town's in wet clay and no darker than 0.62 of it: among grey flags its dark earth drew a black slab; Cerignola's in the meadow as it was)
+                if (Key == "canaltown") trench.Lay(dug, "dugclay", true); else trench.Lay(dug);
                 _trenches ??= new PlaceKit();
                 _trenches.Lay("trench", dug, low: true);
             }
@@ -301,7 +302,7 @@ namespace Hacs.Viewer.Showcase.Places
             int nearSplat = Near.Samples, farSplat = (Far.Samples - 1) / 2 + 1;
             _layers = PlaceGround.Layers(Family, land, PlaceGround.RolesFor(Key, Family), PlaceLookApplier.WeatherLook(Key)?.DryGreen ?? 0f, PlaceLookApplier.WeatherLook(Key)?.GroundTile ?? 1f,
                 PlaceLookApplier.WeatherLook(Key)?.GroundNormal ?? 1f);
-            PlaceGround.Wetten(_layers, PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0, dress.WetDark);
+            PlaceGround.Wetten(_layers, PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0, dress.WetDark, PlaceDress.SheenKnob >= 0f && dress.WetSheen > 0f ? PlaceDress.SheenKnob : dress.WetSheen);
             // (next20: the weather's warmth on the ground, not on the frame: the steppe's dun earth under a pale sky)
             PlaceGround.Warm(_layers, PlaceLookApplier.GroundTint(Key), PlaceLookApplier.WeatherLook(Key)?.SoilWarm ?? 1f);
             bool phone = PlaceLookApplier.Tier == PlaceTier.Phone;

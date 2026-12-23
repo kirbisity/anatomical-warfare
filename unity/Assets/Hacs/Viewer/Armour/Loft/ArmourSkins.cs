@@ -124,6 +124,7 @@ namespace Hacs.Viewer
             // render.js paintBody: dressFor(inputs, corner), roleColors(dress, skin)
             plan.Dress = HandsFeetDress.DressFor(record, dress.Look);
             plan.Palette = PaintRoles.RoleColors(plan.Dress, cornerHex, new R128Color(skinHex));
+            if (dress.Kit != null) KitShelf.Dye(plan.Palette, dress, record, cornerHex, skinHex);
             plan.Wear = ClothWear.AmountOf(record.Outfit);
             // render.js skinParts: the steel mask (none of a matte armour's steel)
             DressValue armor = plan.Dress.Get("armor");

@@ -136,13 +136,13 @@ namespace Hacs.Viewer
                 BindFramesOf(info.Body, group.Rig, group.Body.Base, own);
             }
             string colours = info.Corner + "|" + info.Dress.Kind + "|" + info.Dress.Design + "|" + ColourKey(info.Dress);
-            if (!tints.TryGetValue(colours, out Vector4[] his)) tints[colours] = his = TintsOf(info, group?.Dress ?? ArmourPipeline.DressOf(info.Dress), KitShelf.RolesOf(set.Name), KitShelf.LiftOf(set.Name));
+            if (!tints.TryGetValue(colours, out Vector4[] his)) tints[colours] = his = TintsOf(info, group?.Dress ?? ArmourPipeline.DressOf(info.Dress), KitShelf.RolesOf(set.Name, info.Dress), KitShelf.LiftOf(set.Name));
             string[] less = KitShelf.LessOf(info.Dress);
             return new Worn
             {
                 Less = new[] { set.Levels[0].BitsOf(less), set.Levels[1].BitsOf(less), set.Levels[2].BitsOf(less) },
                 Set = set, Tints = his, Level = man.Crowd ? KitLevels.Crowd : KitLevels.Near,
-                Wearer = KitWearer.Fit(set.Bind, own, KitBodies.GirthOf(info.Body), info.Body.Lengths[BodyRecord.HeadRadius] / set.HeadRadius),
+                Wearer = KitWearer.Fit(set.Bind, own, KitBodies.GirthOf(info.Body), info.Body.Lengths[BodyRecord.HeadRadius] / set.HeadRadius, set.Most),
                 Near = new KitSwing(set.Levels[KitLevels.Near].Bones.Hinges, true),
                 Crowd = new KitSwing(set.Levels[KitLevels.Crowd].Bones.Hinges, false),
             };
@@ -195,6 +195,21 @@ namespace Hacs.Viewer
             kit.Level = level;
             kit.At = at;
             kit.Hold = man.Crowd && level == KitLevels.Crowd && _kitLevels.Holds(i, px, _viewFrame);
+        }
+
+        /// <summary>A heavy wearer's elbows drawn clear of his kit (<see cref="KitRoom"/>), his bones worked out again if either has moved.</summary>
+        private void ClearKit(Man man)
+        {
+            bool moved = false;
+            for (int side = 0; side < 2; side++)
+            {
+                int elbow = side == 0 ? P.LElbow : P.RElbow;
+                D3 was = _points[elbow];
+                D3 now = man.Kit.Set.Room.Elbow(_points[side == 0 ? P.LShoulder : P.RShoulder], was, _points[side == 0 ? P.LHand : P.RHand], man.Frames[Rig.Pelvis], man.Kit.Wearer);
+                _points[elbow] = now;
+                moved |= D3.Length(D3.Sub(now, was)) > 1e-5;
+            }
+            if (moved) man.Rig.BoneFrames(_points, man.Frames);
         }
 
         /// <summary>The man's bones past the rig's, right after <see cref="Pose"/> (his rig's maps still in the shared arrays): his lofted skirts', and his kit's.</summary>
