@@ -77,7 +77,10 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (double[] w in Ways) off = Math.Min(off, Math.Max(Math.Max(w[0] - x, x - w[1]), Math.Max(w[2] - z, z - w[3])));
             double way = 1 - PlaceLandscape.Smooth(off / 1.5), yards = 0.45 + 0.35 * PlaceRelief.Noise(x / 6.0, z / 6.0, 57);
             double town = 1 - PlaceLandscape.Smooth(Math.Max(Math.Abs(x) - 120, Math.Max(-56 - z, z - 62)) / 12);
-            return Math.Max(0, Math.Min(1, Math.Max(way, yards * town)));
+            // (final, pass 2: the towpaths along the canal's and the side canals' banks out through the fields, and a dyke path to the north and the south)
+            double tow = Math.Min(Math.Min(Math.Abs(z + Bank - 2.2), Math.Abs(z + FarBank + 2.2)), Math.Min(Math.Abs(Math.Abs(x) - SideCanals[1] - SideHalf - 3.2), Math.Min(Math.Abs(x - 6), Math.Abs(x + 60))));
+            double path = 0.7 * (1 - PlaceLandscape.Smooth((tow - 0.7 + 0.5 * (PlaceRelief.Noise(x / 5.0, z / 5.0, 58) - 0.5)) / 0.8)) * (1 - town);
+            return Math.Max(0, Math.Min(1, Math.Max(Math.Max(way, yards * town), path)));
         }
 
         // ---- the lanterns under the eaves (Unity x, y, z), as canaltown.js ctDressing hangs them: two at a shop's front or one, one at some of the houses'
@@ -85,7 +88,7 @@ namespace Hacs.Viewer.Showcase.Places
         private IEnumerable<P3> Hung(Item item, TownFrame f, double w, double d)
         {
             int seed = (int)item.N[8];
-            if (item.N[5] > 0 || item.N[4] == 0 && TownMesh.Hash(seed, 1, 61) > 0.3) yield break;
+            if (item.N[5] > 0 || item.N[4] == 0 && TownMesh.Hash(seed, 1, 61) > 0.55) yield break;
             double y = item.N[1] - (item.N[3] > 0 ? 0.55 : 0.35), z = d / 2 + (item.N[3] > 0 ? 1.0 : 0.5);
             if (TownMesh.Hash(seed, 2, 61) < 0.6) { yield return f.P(-w / 2 + 0.7, y, z); yield return f.P(w / 2 - 0.7, y, z); }
             else yield return f.P(0, y, z);
@@ -134,6 +137,7 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 foreach (double[] p in Posts) { var foot = new P3(p[0], 0, p[1]); GiwaKit.LampPost(Mesh(foot), new TownFrame(foot, -90), 2.9, lamp, set.Lit > 0); }
                 Banks();
+                Groves();
             }
             return merge.Blocks();
 
@@ -146,6 +150,54 @@ namespace Hacs.Viewer.Showcase.Places
                         double z = (k < 7 ? 1 : -1) * (30 + 26 * (k % 7) + 9 * TownMesh.Hash(k, (int)x, 65)), at = x + (k % 2 == 0 ? 1 : -1) * (SideHalf + 1.6);
                         var foot = new P3(at, 0, z);
                         GiwaKit.Willow(Mesh(foot), foot, 6 + 2 * TownMesh.Hash(k, (int)x, 66), house, 0, k * 31 + (int)x);
+                    }
+                // (final, pass 2: and along the canal's own two banks out past the town, a willow or a clump of bamboo every twenty metres or so)
+                for (int k = 0; k < 24; k++)
+                {
+                    double x = (k % 2 == 0 ? 1 : -1) * (138 + 17 * (k / 4) + 8 * TownMesh.Hash(k, 5, 67)), z = k / 2 % 2 == 0 ? -Bank + 2.2 : -FarBank - 2.2;
+                    var foot = new P3(x, 0, z);
+                    if (TownMesh.Hash(k, 6, 67) < 0.65) GiwaKit.Willow(Mesh(foot), foot, 6 + 2.5 * TownMesh.Hash(k, 7, 67), house, 0, k * 17 + 3);
+                    else GiwaKit.Bamboo(Mesh(foot), foot, 7 + 2 * TownMesh.Hash(k, 8, 67), 0, k * 13 + 1);
+                }
+            }
+
+            // (final, pass 2: bamboo at the town's back walls and its ragged edge, and an autumn tree by each bridge's head, where the plan leaves the ground free:
+            // off the paved ways, the water and every solid, and far outside the floor, so nobody walks through them)
+            void Groves()
+            {
+                bool Free(double x, double z, double r)
+                {
+                    if (Math.Abs(x) < 34 && Math.Abs(z) < 24) return false;                                     // (the square, its margin and the fronts round it)
+                    if (z > -21 - r && z < -6 + r) return false;                                                // (the canal and its quay lane)
+                    foreach (double[] w in Ways) if (x > w[0] - r && x < w[1] + r && z > w[2] - r && z < w[3] + r) return false;
+                    foreach (double side in SideCanals) if (Math.Abs(x - side) < SideHalf + r + 1) return false;
+                    foreach (TownSolid s in Solids)
+                    {
+                        if (s.At == null || s.Size == null) continue;
+                        P3 c = At(s, 0);
+                        double reach = Math.Sqrt(s.Size[0] * s.Size[0] + s.Size[1] * s.Size[1]) / 2 + r;
+                        if ((c.X - x) * (c.X - x) + (c.Z - z) * (c.Z - z) < reach * reach) return false;
+                    }
+                    return true;
+                }
+                int clumps = 0, trees = 0;
+                for (int k = 0; k < 400 && clumps < 26; k++)
+                {
+                    double x = -124 + 248 * TownMesh.Hash(k, 3, 71), z = -60 + 124 * TownMesh.Hash(k, 4, 71);
+                    if (!Free(x, z, 2.2)) continue;
+                    var foot = new P3(x, 0, z);
+                    GiwaKit.Bamboo(Mesh(foot), foot, 6.5 + 3.5 * TownMesh.Hash(k, 5, 71), Detail(foot), k + 7);
+                    clumps++;
+                }
+                foreach (double[] head in new[] { new[] { -46.0, -4.0 }, new[] { -46.0, -25.0 }, new[] { 46.0, -25.0 } })
+                    for (int k = 0; k < 60; k++)
+                    {
+                        double x = head[0] + 16 * (TownMesh.Hash(k, trees, 72) - 0.5), z = head[1] + 10 * (TownMesh.Hash(k, trees, 73) - 0.5);
+                        if (!Free(x, z, 1.6)) continue;
+                        var foot = new P3(x, 0, z);
+                        GiwaKit.RustTree(Mesh(foot), foot, 7 + 2 * TownMesh.Hash(k, 6, 72), house, Detail(foot, true), 40 + trees, 1.5, null, trees == 1 ? "goldleaf" : "rustleaf");
+                        trees++;
+                        break;
                     }
             }
 
@@ -165,7 +217,9 @@ namespace Hacs.Viewer.Showcase.Places
                         int detail = far ? 0 : Detail(f.At);
                         // (the plan's "left" gable is its front's local -x, which turning z over makes the +x end here)
                         int ends = (int)n[7], gables = (ends & 1) << 1 | ends >> 1;
-                        GiwaKit.RowHouse(m, f, w, d, n[1], n[2], n[3] > 0, n[4] > 0, n[6] > 0, gables, house, detail, (int)n[8], n[6] > 0 ? Dug : 0.4);
+                        // (final, pass 2: the upper storeys of uneven height along a row, as built over generations: the drawing's only, the simulation's wall stands as it is)
+                        double upper = n[2] * (0.8 + 0.5 * TownMesh.Hash((int)n[8], 3, 74));
+                        GiwaKit.RowHouse(m, f, w, d, n[1], upper, n[3] > 0, n[4] > 0, n[6] > 0, gables, house, detail, (int)n[8], n[6] > 0 ? Dug : 0.4);
                         if (detail > 0) foreach (P3 p in Hung(item, f, w, d))
                             {
                                 // (on its iron arm out from the beam)
