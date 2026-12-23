@@ -136,6 +136,8 @@ namespace Hacs.Viewer
         {
             { "KnightGothic", new[] { Round(Rig.Pelvis, 0.24, 0.45), Round(Rig.LThigh, -0.4, -0.08), Round(Rig.RThigh, -0.4, -0.08) } },
             { "MingOfficer", new[] { Round(Rig.LClavicle, 0.12, 0.45), Round(Rig.RClavicle, 0.12, 0.45), Behind(Rig.Chest, 0.8, 0.97) } },
+            // (the nape beside his spine rides the collar bones, and stood out through the under-dress's collar)
+            { "SamuraiTosei", new[] { Round(Rig.LClavicle, -0.6, 0.4), Round(Rig.RClavicle, -0.6, 0.4) } },
         };
         private static KitCover Round(int bone, double from, double to) => new KitCover { Bone = bone, From = from, To = to, ArcFrom = -Math.PI, ArcTo = Math.PI, Clothes = true };
         private static KitCover Behind(int bone, double from, double to) => new KitCover { Bone = bone, From = from, To = to, ArcFrom = Math.PI * 0.6, ArcTo = Math.PI * 1.4, Clothes = true };
