@@ -17,7 +17,11 @@ for try in 1 2 3 4 5 6; do
   [ -n "$D" ] || { echo "  no plan yet: $(grep -v '^$' $L | tail -1 | cut -c1-120)"; continue; }
   grep -q GameAssembly $D.json || { echo "  $D is no IL2CPP plan"; continue; }
   while tasklist | grep -qi "unity.exe\|bee_backend"; do sleep 3; done
-  "$E/Data/Tools/BuildPipeline/bee_backend.exe" --threads=3 --dagfile="$D" --profile="Library/Bee/alone.traceevents" "$(grep -o 'Library/Bee/artifacts/WinPlayerBuildProgram/[a-z0-9]*/GameAssembly.dll' $D.json | head -1)" < /dev/null > Live/bee-$try.log 2>&1
-  echo "bee alone on $D exit $? $(since): $(grep -v '^$' Live/bee-$try.log | tail -1 | cut -c1-160)"
+  # (exit 4: it has written the C++ and wants to be run again on it)
+  for run in 1 2 3; do
+    "$E/Data/Tools/BuildPipeline/bee_backend.exe" --threads=3 --dagfile="$D" --profile="Library/Bee/alone.traceevents" "$(grep -o 'Library/Bee/artifacts/WinPlayerBuildProgram/[a-z0-9]*/GameAssembly.dll' $D.json | head -1)" < /dev/null > Live/bee-$try.log 2>&1; e=$?
+    [ $e = 4 ] || break
+  done
+  echo "bee alone on $D exit $e $(since): $(grep -v '^$' Live/bee-$try.log | tail -1 | cut -c1-160)"
 done
 echo "no build after 6 tries" >&2; exit 1

@@ -89,9 +89,9 @@ namespace Hacs.Viewer
             { "knight/0@plate", "KnightGothic" },
             { "knight/*@plate", "KnightGothic" },
             { "knight/*@duel-sengoku", "KnightGothic" },
-            // (the harness of about 1400, wherever it is worn: bare, and under the jupon)
+            // (the harness of about 1400, wherever it is worn: bare, and under the jupon, whose sleeves cover the shoulder plates whole)
             { "knight/8", "KnightBascinet-surcoat-belt-dagger" },
-            { "knight/9", "KnightBascinet" },
+            { "knight/9", "KnightBascinet-lShoulder-rShoulder" },
             // (the pointed kabuto and black dou of about 1590 to 1600: the One-Eyed Dragon on his cards, and his outfit in the battles of those years)
             { "samuraiTosei/*@tosei", "SamuraiTosei" },
             { "samuraiTosei/*@duel-sengoku", "SamuraiTosei" },
@@ -157,9 +157,12 @@ namespace Hacs.Viewer
         /// </summary>
         private static readonly Dictionary<string, KitTuck[]> Tucked = new Dictionary<string, KitTuck[]>
         {
-            { "KnightGothic", Both(Rig.LThigh, Rig.RThigh, -0.14, 0.34, 0.020).Concat(Both(Rig.LThigh, Rig.RThigh, 0.26, 1.1, 0.008)).Concat(Both(Rig.LShin, Rig.RShin, -0.1, 0.36, 0.010)).ToArray() },
+            { "KnightGothic", Both(Rig.LThigh, Rig.RThigh, -0.14, 0.34, 0.020).Concat(Both(Rig.LThigh, Rig.RThigh, 0.26, 1.1, 0.008)).Concat(Both(Rig.LShin, Rig.RShin, -0.1, 0.36, 0.010))
+                // (his legs and hips whole, where he is wider than the harness is ever let out)
+                .Concat(Both(Rig.LThigh, Rig.RThigh, -0.4, 1.3, 0, true)).Concat(Both(Rig.LShin, Rig.RShin, -0.3, 1.3, 0, true)).Append(new KitTuck { Bone = Rig.Pelvis, From = -2, To = 1.3, Whole = true }).ToArray() },
         };
-        private static KitTuck[] Both(int left, int right, double from, double to, double by) => new[] { new KitTuck { Bone = left, From = from, To = to, By = by }, new KitTuck { Bone = right, From = from, To = to, By = by } };
+        private static KitTuck[] Both(int left, int right, double from, double to, double by, bool whole = false) =>
+            new[] { new KitTuck { Bone = left, From = from, To = to, By = by, Whole = whole }, new KitTuck { Bone = right, From = from, To = to, By = by, Whole = whole } };
 
         /// <summary>How much brighter (linear) than his dye a kit's first tint is worn: the samurai's lacing, narrow cords over dark lacquer, was lost in shade.</summary>
         public static float LiftOf(string kit) => kit == "SamuraiTosei" ? 2.2f : 1f;
@@ -264,12 +267,12 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The finished body less what the kit's covers hide (plain arrays: a worker's).</summary>
-        public static FitFinal Cut(FitFinal f, KitSet kit, BoneFrame[] frames)
+        public static FitFinal Cut(FitFinal f, KitSet kit, BoneFrame[] frames, double[] girth)
         {
             if (kit.Covers == null || kit.Covers.Length == 0) return f;
             int[] indices = KitCovers.Kept(f.Indices, KitCovers.Inside(f.Positions, f.Regions, f.SkinIndex, f.SkinWeight, frames, kit.Covers), out int[] order);
             float[] positions = KitCovers.Pick(f.Positions, order, 3);
-            if (Tucked.TryGetValue(kit.Name, out KitTuck[] tucks)) KitCovers.TuckIn(positions, KitCovers.Pick(f.SkinIndex, order, 4), KitCovers.Pick(f.SkinWeight, order, 4), frames, tucks);
+            if (Tucked.TryGetValue(kit.Name, out KitTuck[] tucks)) KitCovers.TuckIn(positions, KitCovers.Pick(f.SkinIndex, order, 4), KitCovers.Pick(f.SkinWeight, order, 4), frames, tucks, girth);
             return new FitFinal
             {
                 Vertices = order.Length, Indices = indices, Positions = positions, Normals = KitCovers.Pick(f.Normals, order, 3), Uvs = KitCovers.Pick(f.Uvs, order, 2),
