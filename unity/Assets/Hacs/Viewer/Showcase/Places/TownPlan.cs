@@ -143,10 +143,11 @@ namespace Hacs.Viewer.Showcase.Places
             public Merge(TownPlan town, Settings set) { _town = town; _set = set; }
 
             /// <summary>The block for a thing at Unity's (x, z): small ones near the fight, which may be hidden for the view; the town's; the far town's.</summary>
-            public Block On(double x, double z, bool far = false)
+            public Block On(double x, double z, bool far = false, bool coarse = false)
             {
                 double d = _town.Out(x, z);
-                bool near = d < _set.Full;
+                // (coarse: a small low thing near the fight, a rock or a bush that never hides it, in the town's larger blocks: fewer pieces to draw)
+                bool near = d < _set.Full && !coarse;
                 double size = far ? _set.Far : near ? _set.Near : _set.Block;
                 int i = (int)Math.Floor(x / size), j = (int)Math.Floor(z / size);
                 string name = (far ? "far town " : near ? "street " : "town ") + i + " " + j;

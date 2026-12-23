@@ -38,12 +38,15 @@ namespace Hacs.Viewer.Showcase.Places
             /// <summary>(live8) The broad weathering (the Forest shader's _AgeDamp.z, 0..1): discoloured patches metres across and long rain runs that read at 30 to 80 m,
             /// where the metre's grime averages out and an old limewash read clean.</summary>
             public float AgeBroad;
+            /// <summary>(final, the coastal fort) Dressed limestone's own weathering (Forest.shader _AgeDamp.w; 0 none): black run-off in tall narrow streaks from the wall's
+            /// head, ochre washes beside them, the face pitted in small dark hollows, each course a little its own tone.</summary>
+            public float Stone;
             /// <summary>(live7) The soil's darkening round a building's foot (Hacs/Showcase/TreeShade's contact, multiplied over the ground and the grass): no map.</summary>
             public bool Contact;
             /// <summary>(final) A hall's whole lit screen (PlaceKit.Screen): 0 none, else the variant + 1; the glow is Glow / ShojiGlow of the common screen's.</summary>
             public int Screen;
             public Surface(string map, Color tint, float tile, float rough = 1f, float normal = 1f, bool twoSided = false)
-            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; AgeBroad = 0f; Contact = false; Screen = 0; }
+            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; AgeBroad = 0f; Stone = 0f; Contact = false; Screen = 0; }
         }
 
         /// <summary>The lit paper screens' saved material (Places/Resources), its amber and how many times over it glows (the emission is the colour times it).</summary>
@@ -860,7 +863,7 @@ namespace Hacs.Viewer.Showcase.Places
                 m.SetFloat("_Age", s.Age * AgeGain);
                 if (s.AgeTint.a > 0f) m.SetColor("_AgeTint", s.AgeTint);
                 if (s.MossTint.a > 0f) m.SetColor("_MossTint", s.MossTint);
-                if (s.DampGain > 0f || s.AgeBroad > 0f) m.SetVector("_AgeDamp", new Vector4(s.DampGain > 0f ? s.DampFrom : 0.05f, s.DampGain > 0f ? s.DampGain : 3.2f, s.AgeBroad * AgeBroadGain, 0f));
+                if (s.DampGain > 0f || s.AgeBroad > 0f || s.Stone > 0f) m.SetVector("_AgeDamp", new Vector4(s.DampGain > 0f ? s.DampFrom : 0.05f, s.DampGain > 0f ? s.DampGain : 3.2f, s.AgeBroad * AgeBroadGain, s.Stone * StoneGain));
             }
             m.enableInstancing = true;
             _materials[surface] = m;
@@ -870,6 +873,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>(final) Surfaces' tints tried in a built player without a rebuild (a knob: -hacsKnob Places.PlaceKit.Retint=shopwood:0.4;0.3;0.2|wa:0.3;0.3;0.3); null: the table's.</summary>
         public static string Retint;
+        /// <summary>(final, the coastal fort) The limestone's weathering (Surface.Stone) times this (a knob).</summary>
+        public static float StoneGain = 1f;
 
         private static Color Retinted(string surface, Color tint)
         {
