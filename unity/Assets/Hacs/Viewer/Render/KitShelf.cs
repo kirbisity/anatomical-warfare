@@ -27,11 +27,11 @@ namespace Hacs.Viewer
                 else if (file.Parts[part] == "lHand" || file.Parts[part] == "rHand") HandBits |= 1 << part;
         }
 
-        /// <summary>The bits of the parts named, of those that can be hidden.</summary>
+        /// <summary>The bits of the parts named, of those that can be hidden; a neck guard's hair goes with it.</summary>
         public int BitsOf(string[] parts)
         {
             int bits = 0;
-            for (int part = 0; parts != null && part < File.Parts.Length && part < KitMeshes.MaskedParts; part++) if (Array.IndexOf(parts, File.Parts[part]) >= 0) bits |= 1 << part;
+            for (int part = 0; parts != null && part < File.Parts.Length && part < KitMeshes.MaskedParts; part++) if (Array.IndexOf(parts, File.Parts[part]) >= 0 || File.Parts[part] == "helmet.plume" && Array.IndexOf(parts, "helmet.nape") >= 0) bits |= 1 << part;
             return bits;
         }
 

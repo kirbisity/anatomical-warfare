@@ -33,10 +33,17 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     }
     else if (finish == 3)
     {
-        // dyed hair: strands down the tuft
-        float strand = HacsNoise(float3(uv.x * 900.0, uv.y * 12.0, 2.0));
-        s.albedo *= half(0.55 + 0.75 * strand);
-        s.sheen = 0.8;
+        // hair: locks of 7 mm, strands and hairs down them, each until a pixel is half as wide; dark between them, each lit along its own round. A plume's barbs have no
+        // metres across them (every point of one the same uv): theirs run out sideways from the quill
+        float wide = max(length(ddx(i.positionWS)), length(ddy(i.positionWS)));
+        float3 at = pixel < 3e-6 ? float3(i.restOS.xy, i.restOS.z * 0.03) : float3(uv.x, uv.y * 0.012, 0.0);
+        float strands = saturate(2.0 - wide * 960.0), hairs = saturate(2.0 - wide * 2600.0);
+        float lock = HacsNoise(at * 150.0 + 2.0) - 0.5, strand = (HacsNoise(at * 480.0 + 5.0) - 0.5) * strands, hair = (HacsNoise(at * 1300.0 + 9.0) - 0.5) * hairs;
+        float over = lock * 1.1 + strand + hair * 0.7;
+        s.albedo *= half(clamp(0.86 + 0.62 * over, 0.42, 1.15));
+        s.smoothness = half(saturate(0.36 + 0.3 * over));
+        s.sheen = 0.5;
+        normal.x = lock * 0.6 + strand * 0.75 + hair * 0.35;
     }
     else if (finish == 5)
     {
@@ -50,6 +57,20 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.albedo *= half(lerp(0.62, 0.18 + 0.95 * wire, fade));
         s.metallic *= half(lerp(1.0, 0.4 + 0.6 * wire, fade));
         normal.xy = normalize(at + 1e-4) * sign(length(at) - 0.36) * saturate(ring / 0.16) * 0.7 * wire * fade;
+        // (dulled in patches, bright where it rubs)
+        float dull = smoothstep(0.35, 0.65, HacsNoise(i.restOS * 16.0 + 4.0));
+        s.metallic *= half(lerp(1.0, 0.72, dull));
+        s.albedo *= half(lerp(1.12, 0.78, dull));
+    }
+    else if (finish == 4)
+    {
+        // lacquer: rubbed thin and paler where a plate turns fast (its edges and rims), and scuffed in patches that break up its mirror
+        float turn = length(fwidth(i.normalWS)) / max(length(fwidth(i.positionWS)), 1e-5);
+        float worn = HacsNoise(i.restOS * 21.0 + 13.0);
+        float rubbed = smoothstep(45.0, 160.0, turn) * (0.35 + 0.65 * worn);
+        float scuff = smoothstep(0.5, 0.8, worn) * saturate(2.0 - pixel / 0.0012);
+        s.albedo = half3(s.albedo * (1.0 + 0.7 * rubbed) + float3(0.030, 0.026, 0.022) * rubbed + 0.006 * scuff);
+        normal.xy = (float2(HacsNoise(i.restOS * float3(420.0, 60.0, 420.0)), HacsNoise(i.restOS * float3(60.0, 420.0, 60.0) + 7.0)) - 0.5) * 0.10 * scuff;
     }
     // (metal: its polish is HacsFinish's; a clear coat over it and over lacquer, as the lofted armour's and the helmets')
     s.coat = finish == 4 ? 1 : finish == 0 ? 0.6 : 0;

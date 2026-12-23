@@ -201,7 +201,7 @@ namespace Hacs.Player
         }
 
         /// <summary>
-        /// -hacsWalk kitduel-KEY ("versus-plate-tosei"): a duel stopped soon after it opens (the kit's wearer from four sides and close by, his kit and his loft), then at the
+        /// -hacsWalk kitduel-KEY ("versus-plate-tosei"): a duel stopped soon after it opens (each kit's wearer from four sides and close by, his kit and his loft), then at the
         /// first blow swung from over his head, and at the first clinch.
         /// </summary>
         private IEnumerator WalkKitDuel(string key)
@@ -235,19 +235,27 @@ namespace Hacs.Player
                 if (screen.rootVisualElement != null) { screens.Add(screen.rootVisualElement); screen.rootVisualElement.style.display = DisplayStyle.None; }
             try
             {
-                Expect(KitCheck.TryPick(KitCheck.Who.Wearer) || KitCheck.TryPick(KitCheck.Who.Wearer), "nobody wears a kit here");
-                foreach (bool on in both ? new[] { true, false } : new[] { true })
+                // (each of the two who wears one)
+                for (int n = 0; n < 2; n++)
                 {
-                    if (both) yield return KitSwitch(on, on);
-                    foreach (bool near in new[] { false, true })
-                        foreach (int side in new[] { 25, 100, 190, -80 })
-                        {
-                            if (near) KitCheck.Near(); else KitCheck.Whole();
-                            KitCheck.Look(side);
-                            yield return KitShot(name + "-" + side + (near ? "-near" : "") + (on ? "-on" : "-off"));
-                        }
+                    if (!KitCheck.TryPick(KitCheck.Who.Wearer))
+                    {
+                        if (n > 0) break;
+                        Expect(KitCheck.TryPick(KitCheck.Who.Wearer), "nobody wears a kit here");
+                    }
+                    foreach (bool on in both ? new[] { true, false } : new[] { true })
+                    {
+                        if (both) yield return KitSwitch(on, on);
+                        foreach (bool near in new[] { false, true })
+                            foreach (int side in new[] { 25, 100, 190, -80 })
+                            {
+                                if (near) KitCheck.Near(); else KitCheck.Whole();
+                                KitCheck.Look(side);
+                                yield return KitShot(name + "-man" + n + "-" + side + (near ? "-near" : "") + (on ? "-on" : "-off"));
+                            }
+                    }
+                    if (both) yield return KitSwitch(true, true);
                 }
-                if (both) yield return KitSwitch(true, true);
             }
             finally
             {
