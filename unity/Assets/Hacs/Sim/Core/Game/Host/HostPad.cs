@@ -755,12 +755,14 @@ namespace Hacs.Game.Host
         /// Watch or Play switched (main.js segmented('#modes') 2772-2786): walk mode left, the orders new (<paramref name="renew"/>: the orders made
         /// to read as newOrders()), the movement keys let go, the side's orders taken back.
         /// </summary>
-        public void Mode(Action<int?> setPlayer, int? player, Action renew)
+        /// <param name="wake">The man played fell and the player wakes as this one (main.js keepHandOff): the side's orders are not taken back (the fallen giver's lapse of themselves, and its shot still holds its fire).</param>
+        public void Mode(Action<int?> setPlayer, int? player, Action renew, bool wake = false)
         {
             if (Me()?.Walking == true) SetWalking(false);
             setPlayer(player);
             renew();
             _fightKeys.Clear();
+            if (wake) return;
             _act(new SimAction { Kind = "clearOrders" }, "{\"kind\":\"clearOrders\"}");
         }
 

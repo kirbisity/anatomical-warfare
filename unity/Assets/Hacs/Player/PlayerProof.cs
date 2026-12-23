@@ -77,7 +77,7 @@ namespace Hacs.Player
             int ui = Array.IndexOf(args, "-hacsUi");
             if (ui >= 0 && walk < 0)
             {
-                proof._walk = "ui-" + (ui + 1 < args.Length && !args[ui + 1].StartsWith("-", StringComparison.Ordinal) ? args[ui + 1] : "tumu") + ",uiduel";
+                proof._walk = "ui-" + (ui + 1 < args.Length && !args[ui + 1].StartsWith("-", StringComparison.Ordinal) ? args[ui + 1] : "tumu") + ",uiduel,uihands-" + (ui + 1 < args.Length && !args[ui + 1].StartsWith("-", StringComparison.Ordinal) ? args[ui + 1] : "tumu") + ",uifall,uicost";
                 Application.logMessageReceived += proof.Heard;
             }
             if (walk >= 0)

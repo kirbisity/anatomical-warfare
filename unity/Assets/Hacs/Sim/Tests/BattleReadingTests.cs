@@ -150,6 +150,35 @@ namespace Hacs.Sim.Tests
             Assert.That(HostData.Value.Battle.Standing, Is.EqualTo("line"), "only a shape has a place");
         }
 
+        [Test, Timeout(600000)]
+        public void WakingAsAnother_KeepsHisSidesFireHeld_AndWatchingTakesItBack()
+        {
+            LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"port\"}", 0, out string error);
+            Assert.That(error, Is.Null);
+            Tick(host, 2);
+            Assume.That(HostData.Value.Battle.CanFire, Is.True, "the port's red side has shot");
+            Send(host, HostSpec.FireOrderKey, 1);
+            Assert.That(HostData.Value.Battle.HoldingFire, Is.True);
+            int general = HostData.Value.Battle.Player;
+            Fighter next = host.World.Fighters.Find(f => f.Corner == "red" && f.Id != general);
+            Play(host, next.Id, true, 2);
+            Assert.That(HostData.Value.Battle.Player, Is.EqualTo(next.Id));
+            Assert.That(HostData.Value.Battle.CanCommand, Is.False, "an ordinary soldier");
+            Assert.That(HostData.Value.Battle.Barred, Is.EqualTo("fight.onlyGeneral"));
+            Assert.That(HostData.Value.Battle.HoldingFire, Is.True, "the shot still holds its fire");
+            Play(host, null, false, 3);
+            Assert.That(HostData.Value.Battle.HoldingFire, Is.False, "leaving play takes every order back, as on the page");
+        }
+
+        private static void Play(LiveHost host, int? player, bool wake, double t)
+        {
+            var o = new HrplWriter(256);
+            byte[] json = Encoding.UTF8.GetBytes("{\"play\":{\"player\":" + (player.HasValue ? player.Value.ToString() : "null") + (wake ? ",\"wake\":true" : "") + "},\"view\":{\"eye\":[-5,0],\"at\":[-1,0],\"half\":0.6}}");
+            o.F64(HostSpec.MostSteps * SimStep.Step); o.F64(1); o.F64(t); o.U8(0); o.Bytes(json);
+            byte[] payload = o.Done();
+            host.Receive(LivePackets.Tick, payload, payload.Length);
+        }
+
         private static string KeyOfLine()
         {
             for (int i = 0; i < HostSpec.CommandOrderCount; i++) if (HostSpec.CommandOrderKind(i) == "line") return HostSpec.CommandOrderKey(i);

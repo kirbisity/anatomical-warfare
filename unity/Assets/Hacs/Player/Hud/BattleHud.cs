@@ -235,6 +235,13 @@ namespace Hacs.Player
         private void Update()
         {
             using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
+            FrameCost.Skip();
+            Draw();
+            FrameCost.Lap("battle hud");
+        }
+
+        private void Draw()
+        {
             if (_root == null) return;
             LiveWatch watch = Watch;
             Bind(watch);

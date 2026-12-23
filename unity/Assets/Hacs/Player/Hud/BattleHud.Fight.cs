@@ -228,7 +228,7 @@ namespace Hacs.Player
             if (battle && !over && watch.Played && r.Player >= 0 && _handOff.Step(_fightClock, r.Player, r.PlayerOut, r.WakeAs))
             {
                 // (woken as the next man of his side; with nobody left, the fight is watched to its end. The next bout is his general's again: PlayAs holds the side.)
-                watch.Pad.Switch(_handOff.To);
+                watch.Pad.Switch(_handOff.To, true);
                 if (_handOff.To >= 0 && _handOff.To < bout.FighterCount) _desk.Add(r.Time, W("hud.wakeAs").Replace("{name}", Man(bout, _handOff.To)), 3);
             }
             float dark = over ? 0f : (float)_handOff.Dark(_fightClock);

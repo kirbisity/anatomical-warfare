@@ -46,6 +46,7 @@ namespace Hacs.Player
         {
             // (the whole screen while it is open: the press on the ground and the aim are its, no blow)
             _field = HudKit.Box(_root, "wheel-field", true);
+            _field.name = "wheel-field";
             _wheel = new OrderWheel(WheelIn, WheelOut, Sectors.Length);
             _field.Add(_wheel);
             for (int i = 0; i < Sectors.Length; i++)

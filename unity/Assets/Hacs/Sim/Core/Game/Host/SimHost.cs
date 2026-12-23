@@ -87,6 +87,8 @@ namespace Hacs.Game.Host
         /// <summary>Watch or Play switched (`json.play !== undefined`), to <see cref="Player"/>.</summary>
         public bool Play;
         public int? Player;
+        /// <summary>The switch is a waking as another man (`json.play.wake`; Unity only: the page changes its own command there): the side keeps its orders.</summary>
+        public bool Wake;
         public PadView View;
         public List<PadKey> Keys = new List<PadKey>();
         public bool Blur;
@@ -107,6 +109,7 @@ namespace Hacs.Game.Host
                 tick.Play = true;
                 DataNode play = json["play"];
                 tick.Player = play.IsNull || !play.Has("player") || play["player"].IsNull ? (int?)null : play["player"].Int();
+                tick.Wake = !play.IsNull && play.Has("wake") && Truthy(play["wake"]);
             }
             if (json.Has("view") && Truthy(json["view"]))
             {
@@ -311,7 +314,7 @@ namespace Hacs.Game.Host
             Orders.Patch(tick.Orders);
             for (int i = 0; i < tick.Actions.Count; i++) Act(tick.Actions[i]);
             // The keys form (LS4): Watch or Play switched, the camera's view, the keys in the order they came, the window's focus lost.
-            if (tick.Play) Pad.Mode(id => Command.Player = id, tick.Player, Orders.Renew);
+            if (tick.Play) Pad.Mode(id => Command.Player = id, tick.Player, Orders.Renew, tick.Wake);
             if (tick.View != null)
             {
                 if (OnLook != null) Turned(tick.View);

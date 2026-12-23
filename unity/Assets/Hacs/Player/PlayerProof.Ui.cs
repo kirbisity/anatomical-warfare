@@ -1,17 +1,28 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
 using Hacs.Game.Host;
 using Hacs.Menu;
 using Hacs.Menu.UI;
 using Hacs.Viewer;
+using Hacs.Viewer.Showcase;
 using UnityEngine;
+using UnityEngine.UIElements;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+#endif
 
 namespace Hacs.Player
 {
     /// <summary>
     /// <c>-hacsUi [KEY]</c> (or <c>-hacsWalk ui-KEY</c>, <c>uiduel</c>): the battle screen opened state by state in a battle card (tumu when none is named) and in a duel, a still of
     /// each: watched, its log, command taken, the shapes, the wheel with its line on the ground, an order given, a blow and the lock, the pause's two halves, photo mode, the
-    /// language switched, and the end. The states are opened as a player opens them, by the screen's own buttons and keys.
+    /// language switched, and the end. The states are opened as a player opens them, by the screen's own buttons and keys. Then: <c>uihands-KEY</c>, a mouse and a pad fed by the
+    /// Input System's own state events (a click on the man, a stick, an order from the wheel) and a line drawn on the ground by the pointer; <c>uifall</c>, a man of the front rank
+    /// played and left standing till he falls and another is woken; <c>uicost</c>, custom500's frame time with the screen in command and without it. <c>uiphone-KEY</c> (with
+    /// -hacsTouch -hacsPhone) is the phone's layout, both ways up.
     /// </summary>
     public sealed partial class PlayerProof
     {
@@ -39,6 +50,12 @@ namespace Hacs.Player
             act();
             yield return new WaitForSecondsRealtime(after);
         }
+
+        private IEnumerator UiPath(string path) =>
+            path == "uiduel" ? WalkUiDuel() : path == "uifall" ? WalkUiFall() : path == "uicost" ? WalkUiCost()
+            : path.StartsWith("uihands-", StringComparison.Ordinal) ? WalkUiHands(path.Substring(8))
+            : path.StartsWith("uiphone-", StringComparison.Ordinal) ? WalkUiPhone(path.Substring(8))
+            : path.StartsWith("ui-", StringComparison.Ordinal) ? WalkUi(path.Substring(3)) : null;
 
         private IEnumerator WalkUi(string key)
         {
@@ -123,6 +140,243 @@ namespace Hacs.Player
             Expect(live.Failure == null, "the run failed: " + live.Failure);
             Note("verdict '" + GameSession.Current.Outcome + "'");
             yield return new WaitForSecondsRealtime(1.5f);
+        }
+
+        // ---- the hands: a mouse and a pad fed by state events -----------------------------------------------------------------------------
+
+        private IEnumerator WalkUiHands(string key)
+        {
+            yield return Step(key + ": the battle watched", LevelRun(key), null);
+            yield return Step("fought a little", For(4f), null);
+            yield return Step("command taken", Command(), null);
+            yield return Step("a line drawn on the ground", DrawnLine(), "01-drawn-line");
+#if ENABLE_INPUT_SYSTEM
+            Gamepad pad = null;
+            yield return Step("a pad plugged in", Do(() => pad = InputSystem.AddDevice<Gamepad>("walk pad"), 0.3f), null);
+            yield return Step("the pad's stick walks him", PadWalks(pad), "02-pad-walk");
+            yield return Step("the pad's wheel gives Hold", PadOrders(pad), "03-pad-wheel");
+            if (pad != null) InputSystem.RemoveDevice(pad);
+            yield return Home();
+            yield return Step("a duel played", DuelRun(), null);
+            yield return Step("closer", Closer(), null);
+            yield return Step("a click on his man strikes", MouseStrikes(), "04-mouse-strike");
+#endif
+            yield return Home();
+        }
+
+        private IEnumerator DrawnLine()
+        {
+            Expect(Hud.WheelStart(), "the wheel would not open");
+            Hud.WheelAim(Vector2.right);
+            yield return null;
+            yield return null;
+            VisualElement field = null;
+            foreach (VisualElement root in Roots()) field ??= root.Q("wheel-field");
+            Expect(field != null && Shown(field), "no field to draw on");
+            Rect box = field.worldBound;
+            BattleReading before = CSharpSim.Data.Battle;
+            Vector2 from = new Vector2(box.x + box.width * 0.3f, box.y + box.height * 0.62f), to = from + new Vector2(0f, -box.height * 0.1f);
+            PointerAt<PointerDownEvent>(field, EventType.MouseDown, from);
+            yield return null;
+            for (int i = 1; i <= 8; i++) { PointerAt<PointerMoveEvent>(field, EventType.MouseDrag, Vector2.Lerp(from, to, i / 8f)); yield return null; }
+            yield return Shot(_walkPath + "-00-drawing");
+            PointerAt<PointerUpEvent>(field, EventType.MouseUp, to);
+            yield return Until(() => CSharpSim.Data.Battle.OrderSerial > before.OrderSerial, 5, "the drawn order given");
+            Expect(CSharpSim.Data.Battle.Standing == "line", "the order standing is " + CSharpSim.Data.Battle.Standing);
+            yield return new WaitForSecondsRealtime(6f);
+            BattleReading now = CSharpSim.Data.Battle;
+            Note(string.Format(CultureInfo.InvariantCulture, "the men's middle {0:F1} {1:F1} before, {2:F1} {3:F1} after 6 s; the general at {4:F1} {5:F1}", before.Arms[0].X, before.Arms[0].Z, now.Arms[0].X, now.Arms[0].Z, now.X, now.Z));
+        }
+
+#if ENABLE_INPUT_SYSTEM
+        private static void Focus() => Expect(Application.isFocused, "the window has not the focus: the game rightly hears no hand");
+
+        private IEnumerator PadWalks(Gamepad pad)
+        {
+            Focus();
+            BattleReading a = CSharpSim.Data.Battle;
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = new Vector2(0f, 1f) });
+            yield return new WaitForSecondsRealtime(2.5f);
+            BattleReading b = CSharpSim.Data.Battle;
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            double went = Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Z - a.Z) * (b.Z - a.Z));
+            Note("went " + went.ToString("F2", CultureInfo.InvariantCulture) + " m in 2.5 s");
+            Expect(went > 0.5, "the stick did not move him");
+        }
+
+        private IEnumerator PadOrders(Gamepad pad)
+        {
+            Focus();
+            double serial = CSharpSim.Data.Battle.OrderSerial;
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = 1f });
+            yield return new WaitForSecondsRealtime(0.3f);
+            Expect(Hud.WheelOpen, "the trigger did not open the wheel");
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = 1f, rightStick = new Vector2(-1f, 0f) });
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Shot(_walkPath + "-03a-pad-aim");
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = 1f });
+            yield return null;
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return Until(() => CSharpSim.Data.Battle.OrderSerial > serial, 5, "the pad's order given");
+            Expect(CSharpSim.Data.Battle.Standing == "hold", "the order standing is " + CSharpSim.Data.Battle.Standing);
+        }
+
+        private IEnumerator MouseStrikes()
+        {
+            Focus();
+            Mouse mouse = Mouse.current;
+            Expect(mouse != null, "no mouse");
+            LiveWatch live = LiveGameFlow.Running.Watch;
+            var sim = live.Sim as CSharpSim;
+            HostAsk before = sim.LastAsk;
+            Camera cam = live.Viewer.ViewCamera;
+            Vector3 chest = cam.WorldToScreenPoint(live.Viewer.Drawn.Particle(1 - live.Pad.Player, Hacs.Sim.P.Neck));
+            var at = new Vector2(chest.x / cam.pixelWidth * Screen.width, chest.y / cam.pixelHeight * Screen.height);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = at });
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = at }.WithButton(MouseButton.Left));
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = at });
+            yield return Until(() => !ReferenceEquals(sim.LastAsk, before), 3, "the click asked for a blow");
+            Note("asked for " + sim.LastAsk.Move + " at the " + sim.LastAsk.Zone);
+        }
+#endif
+
+        // ---- his fall ---------------------------------------------------------------------------------------------------------------------
+
+        /// <summary>The man of the red side nearest the enemy's middle is played and does nothing until he falls (nothing here harms him): the picture closes, and the next man is woken.</summary>
+        private IEnumerator WalkUiFall()
+        {
+            yield return Step("a battle of forty", LevelRun("custom40"), null);
+            yield return Step("fire held by the general", HoldsFire(), null);
+            yield return Step("the front man played till he falls", Falls(), "01-falling");
+            yield return Step("woken as the next", Wakes(), "02-woken");
+            yield return Home();
+        }
+
+        private IEnumerator HoldsFire()
+        {
+            yield return Command();
+            Expect(CSharpSim.Data.Battle.CanFire, "his side has no shot");
+            Key(HostSpec.FireOrderKey);
+            yield return Until(() => CSharpSim.Data.Battle.HoldingFire, 5, "the fire held");
+        }
+
+        private int _fallen;
+
+        private IEnumerator Falls()
+        {
+            LiveWatch live = LiveGameFlow.Running.Watch;
+            FrameBuffer drawn = live.Viewer.Drawn;
+            Vector3 enemy = Vector3.zero;
+            int n = 0;
+            for (int i = 0; i < drawn.FighterCount; i++) if (live.Shown.Fighter(i).Corner == 1) { enemy += drawn.Particle(i, Hacs.Sim.P.Pelvis); n++; }
+            enemy /= Math.Max(1, n);
+            float least = float.MaxValue;
+            _fallen = -1;
+            for (int i = 0; i < drawn.FighterCount; i++)
+            {
+                if (live.Shown.Fighter(i).Corner != 0 || live.Shown.Hud.IsGeneral(i) || FrameFlags.State(drawn.Flags[i]) != FrameFlags.Up) continue;
+                float d = (drawn.Particle(i, Hacs.Sim.P.Pelvis) - enemy).sqrMagnitude;
+                if (d < least) { least = d; _fallen = i; }
+            }
+            Expect(_fallen >= 0, "no man of the front rank");
+            // (as waking passes the player on: his side keeps its orders)
+            live.Pad.Switch(_fallen, true);
+            live.Viewer.Playback.SetSpeed(4f);
+            yield return Until(() => CSharpSim.Data.Battle.Player == _fallen && CSharpSim.Data.Battle.PlayerOut || GameSession.Current.Phase == GamePhase.Ended, 240, "his fall");
+            live.Viewer.Playback.SetSpeed(1f);
+            Expect(GameSession.Current.Phase != GamePhase.Ended, "the battle ended before he fell");
+            Note("man " + _fallen + " down at " + CSharpSim.Data.Battle.Time.ToString("F1", CultureInfo.InvariantCulture) + " s, next " + CSharpSim.Data.Battle.WakeAs + ", fire held " + CSharpSim.Data.Battle.HoldingFire);
+            yield return new WaitForSecondsRealtime(3f);
+        }
+
+        private IEnumerator Wakes()
+        {
+            LiveWatch live = LiveGameFlow.Running.Watch;
+            bool held = CSharpSim.Data.Battle.HoldingFire;
+            yield return Until(() => live.Pad.Player != _fallen, 8, "the waking");
+            yield return new WaitForSecondsRealtime(1.2f);
+            BattleReading r = CSharpSim.Data.Battle;
+            Expect(live.Pad.Player >= 0 && r.Player == live.Pad.Player, "woke as " + live.Pad.Player + ", the sim plays " + r.Player);
+            Note("woke as " + r.Player + " (commands " + r.CanCommand + ", " + r.Barred + "), fire held " + r.HoldingFire);
+            Expect(r.HoldingFire == held, "the fire order did not outlive his waking");
+        }
+
+        // ---- what the screen costs ------------------------------------------------------------------------------------------------------------
+
+        /// <summary>custom500 commanded, the screen drawn and not (photo mode) in turns of 4 s, the same fight under both: the frame times side by side, and the screen's own script time.</summary>
+        private IEnumerator WalkUiCost()
+        {
+            yield return Step("custom500 watched", LevelRun("custom500"), null);
+            yield return Step("command taken", Command(), "01-command");
+            yield return Step("the frame time with the screen and without", CostTurns(), null);
+            yield return Home();
+        }
+
+        private IEnumerator CostTurns()
+        {
+            int vsync = QualitySettings.vSyncCount;
+            QualitySettings.vSyncCount = 0;
+            var with = new List<float>();
+            var without = new List<float>();
+            FrameCost.Reset();
+            for (int turn = 0; turn < 10; turn++)
+            {
+                bool on = turn % 2 == 0;
+                Hud.Photo = !on;
+                yield return new WaitForSecondsRealtime(0.4f);
+                List<float> into = on ? with : without;
+                float end = Time.realtimeSinceStartup + 4f;
+                while (Time.realtimeSinceStartup < end) { yield return null; into.Add(Time.unscaledDeltaTime * 1000f); }
+            }
+            Hud.Photo = false;
+            QualitySettings.vSyncCount = vsync;
+            string text = Times("with", with) + "; " + Times("without", without) + string.Format(CultureInfo.InvariantCulture, "; the screen p95 {0:+0.00;-0.00} ms, mean {1:+0.00;-0.00} ms", At95(with) - At95(without), Mean(with) - Mean(without));
+            Line("hud cost at custom500: " + text);
+            Line("script time by part, mean/worst ms: " + FrameCost.Summary());
+            Note(text);
+        }
+
+        private static float Mean(List<float> ms) { float sum = 0; foreach (float m in ms) sum += m; return sum / Math.Max(1, ms.Count); }
+
+        private static float At95(List<float> ms)
+        {
+            if (ms.Count == 0) return 0;
+            var sorted = new List<float>(ms);
+            sorted.Sort();
+            return sorted[(int)(0.95f * (sorted.Count - 1))];
+        }
+
+        private static string Times(string name, List<float> ms) => string.Format(CultureInfo.InvariantCulture, "{0}: {1} frames, mean {2:F2}, p95 {3:F2} ms", name, ms.Count, Mean(ms), At95(ms));
+
+        // ---- the phone ----------------------------------------------------------------------------------------------------------------------------
+
+        private IEnumerator WalkUiPhone(string key)
+        {
+            yield return Step("touch and a phone's sizes asked", Do(() => Expect(LiveTouch.Wanted && HudPanelScale.Phone, "run with -hacsTouch -hacsPhone"), 0.1f), null);
+            yield return Step(key + ": the battle watched", LevelRun(key), null);
+            for (int way = 0; way < 2; way++)
+            {
+                // (upright one unit a pixel, 393 by 852, which a desk's screen has the height for; on its side two)
+                bool upright = way == 0;
+                string name = upright ? "upright" : "side";
+                HudPanelScale.DpiOverride = upright ? 160f : 320f;
+                LiveTouch.SafeOverride = upright ? new TouchLayout.Insets { Top = 59, Bottom = 34 } : new TouchLayout.Insets { Left = 59, Right = 59, Bottom = 21 };
+                Screen.SetResolution(upright ? 393 : 1704, upright ? 852 : 786, FullScreenMode.Windowed);
+                yield return Step(name + ": watched", For(3f), "1-" + name + "-watch");
+                yield return Step(name + ": command taken", Command(), "2-" + name + "-command");
+                yield return Step(name + ": the wheel on a shape", Do(() => { Expect(Hud.WheelStart(), "the wheel would not open"); Hud.WheelAim(Vector2.right); }, 0.8f), "3-" + name + "-wheel");
+                yield return Step(name + ": the pause", Do(() => { Hud.WheelCancel(); Hud.PauseOpen = true; }, 0.8f), "4-" + name + "-pause");
+                Hud.PauseOpen = false;
+                Hud.JustWatch();
+            }
+            yield return Step("fought to its end", ToEnd(), "5-side-end");
+            HudPanelScale.DpiOverride = 0f;
+            LiveTouch.SafeOverride = null;
+            Screen.SetResolution(2560, 1440, FullScreenMode.Windowed);
+            yield return Home();
         }
     }
 }

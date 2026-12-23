@@ -204,6 +204,7 @@ namespace Hacs.Game.Host
                 if (CommandFns.OrdersBarred(ai, world, me))
                     reading.Barred = !string.IsNullOrEmpty(DoctrineFns.SideDoctrine(ai, world, corner)) ? "fight.byDoctrine"
                         : AiFns.CommanderOf(world, corner) == null ? "fight.generalFallen" : "fight.onlyGeneral";
+                reading.HoldingFire = CommandFns.HoldingFire(world, corner);
                 reading.FinalMade = FinalChargeFns.FinalChargeMade(world, corner);
                 reading.CanCommand = CommandFns.CanCommand(ai, world, me);
                 if (reading.CanCommand)
@@ -211,7 +212,6 @@ namespace Hacs.Game.Host
                     reading.Group = CommandFns.ChosenGroup(ai, world, me);
                     reading.Standing = CommandFns.StandingOrder(world, corner, reading.Group);
                     reading.CanFire = CommandFns.HasShot(world, me);
-                    reading.HoldingFire = CommandFns.HoldingFire(world, corner);
                     reading.CanFinalCharge = CommandFns.CanFinalCharge(ai, world, me);
                     Arms(ai, world, me, reading);
                 }
