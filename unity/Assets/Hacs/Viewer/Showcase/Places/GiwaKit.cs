@@ -11,6 +11,8 @@ namespace Hacs.Viewer.Showcase.Places
     {
         /// <summary>The snow lying (0: a bare town, 0.45: thin and broken, tile rows and joints showing through, 1: deep).</summary>
         public double Snow = 0.45;
+        /// <summary>(pass 3) How much more of it lies on the roofs than on the ground's things (times <see cref="Snow"/>; over 0.75 the tile rows are under it too).</summary>
+        public double RoofSnow = 1;
         /// <summary>The roof: its height a metre of half span, how hollow its slope is (0 straight), the corners' lift and their reach outward (m), the eaves past the wall (m),
         /// the share of the slope the gable stands back (near 0: a plain gable, 1: a full hip).</summary>
         public double Rise = 0.62, Sag = 0.42, Lift = 0.55, Flare = 0.28, Overhang = 1.1, Break = 0.5;
@@ -156,20 +158,21 @@ namespace Hacs.Viewer.Showcase.Places
                     // the snow: thin and broken in the furrows between the rows, held back from the eaves, over the rows too only when it lies deep
                     void Lying(double x0, double x1, int n, Func<double, double> endAt)
                     {
-                        bool deep = st.Snow > 0.75;
-                        double over = deep ? tile * 1.35 : 0.028, inset = deep || detail == 0 ? 0.02 : tile * 0.5;   // (final: from 0.85: the snow as wide as the tile rows striped every roof like a zebra from above)
+                        double lies = Math.Min(1, st.Snow * st.RoofSnow);
+                        bool deep = lies > 0.75;
+                        double over = deep ? tile * 1.35 : 0.028, inset = deep || detail == 0 ? 0.02 : tile * 0.3;   // (final: from 0.85: the snow as wide as the tile rows striped every roof like a zebra from above)
                         int bands = detail >= 2 ? 7 : 4;
                         for (int c = 0; c < n; c++)
                         {
                             double u0 = x0 + (x1 - x0) * c / n + inset, u1 = x0 + (x1 - x0) * (c + 1) / n - inset;
                             if (u1 - u0 < 0.04) continue;
-                            double end = Math.Min(endAt(u0), endAt(u1)), start = 0.2 + 0.35 * TownMesh.Hash(c, face, seed);
+                            double end = Math.Min(endAt(u0), endAt(u1)), start = 0.04 + 0.16 * TownMesh.Hash(c, face, seed);   // (pass 3: from 0.2 + 0.35: the roofs mostly white, the tile ridges showing through)
                             if (end - start < 0.15) continue;
                             bool Lies(int b)
                             {
                                 if (b < 0 || b >= bands) return false;
                                 P3 p = At(face, (u0 + u1) / 2, start + (end - start) * (b + 0.5) / bands);
-                                return TownMesh.Broken(p.X, p.Z, 2.1, seed) < 0.12 + st.Snow * 0.95;
+                                return TownMesh.Broken(p.X, p.Z, 2.1, seed) < 0.12 + lies * 0.95;
                             }
                             // (a patch: the bands that lie together, one strip, its ends drawn in to a ragged point)
                             double wide = u1 - u0;

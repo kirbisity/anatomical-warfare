@@ -82,9 +82,9 @@ namespace Hacs.Viewer.Showcase.Places
                 most = Math.Max(most, 0.6 * (1 - PlaceLandscape.Smooth((Math.Abs(pz) + (n - 0.5) * 7 - 6) / 6)) * PlaceLandscape.Smooth((px + 95) / 50));
             }
             // (final: the snow is not one sheet. Where it is trodden the wear is broken, ruts and hoof churn; off the ways, patches men and horses have crossed)
-            double churn = 0.5 + 0.5 * PlaceRelief.Noise(px / 0.9, pz / 0.9, 93), cross = 0.5 + 0.5 * PlaceRelief.Noise(px / 11.0, pz / 11.0, 94);
-            most *= 0.62 + 0.38 * churn;
-            most = Math.Max(most, 0.5 * PlaceLandscape.Smooth((cross - 0.62) / 0.14) * (0.5 + 0.5 * churn));
+            // (pass 3: clean snow is the ground; the wear is lanes where men and carts go, soft at their edges, never the whole street: all worn, it read as wet gravel)
+            double lane = 0.5 + 0.5 * PlaceRelief.Noise(px / 7.0, pz / 7.0, 93);
+            most *= 0.75 * PlaceLandscape.Smooth((lane - 0.42) / 0.3);
             return Math.Max(0, Math.Min(1, most));
         }
 
@@ -115,6 +115,7 @@ namespace Hacs.Viewer.Showcase.Places
             set = set ?? new Settings();
             TownStyle house = set.House.Copy(), palace = set.Palace.Copy();
             house.Snow = palace.Snow = set.Snow; house.Lit = palace.Lit = set.Lit;
+            house.RoofSnow = palace.RoofSnow = 1.8;   // (pass 3: the roofs mostly white, their ridges showing through: the references')
             var merge = new Merge(this, set);
             Block On(double x, double z, bool far = false) => merge.On(x, z, far);
             int Detail(double x, double z, bool landmark = false) => merge.Detail(x, z, landmark);

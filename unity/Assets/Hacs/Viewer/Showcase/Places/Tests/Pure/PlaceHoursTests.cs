@@ -116,7 +116,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(day.Data.FallKind, Is.EqualTo("snow"));
             Assert.That(day.Data.SunElevation, Is.EqualTo(PlaceLevels.PySunElevation).Within(1e-6));
             Assert.That(day.PageSky);
-            Assert.That(Finish(day), Is.SameAs(PlaceWeatherLook.SnowDay));
+            Assert.That(Finish(day), Is.SameAs(PlaceWeatherLook.SiegeDay));
             ResolvedLook night = PlaceLookResolver.ResolvePreset(place, WeatherPresets.For(place, "night"));
             Assert.That(night.Preset.Overlay, Is.False);
             Assert.That(night.Data.Night);

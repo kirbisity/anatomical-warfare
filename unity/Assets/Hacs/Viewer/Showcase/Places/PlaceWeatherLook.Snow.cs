@@ -9,11 +9,27 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static PlaceWeatherLook SnowDay = new PlaceWeatherLook
         {
-            Name = "snowday", Exposure = -0.55f, Contrast = 4f, Saturation = -16f, Red = 1f, Blue = 1.02f, Dome = 0.85f, Meter = 0.4f,
-            Haze = 1.5f, HazeLight = 0.78f, HazeRed = 0.97f, HazeBlue = 1.05f, Aerial = 1.1f, AerialLight = 0.78f, AerialSky = 0.15f, AerialSkyRise = 10f,
-            SunGain = 0.95f, FillGain = 2.4f, HighlightsWarm = 0.7f, ShadowsCool = 0.2f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
-            GroundNormal = 1.6f, Shafts = 1.3f, SunGlow = 3.5f, SunGlowTight = 300f, Ao = 1.1f, AoRadius = 0.8f, OwnBalance = true,
+            Name = "snowday", Exposure = 0f, Contrast = 14f, Saturation = -16f, Red = 1f, Blue = 1.02f, Dome = 0.75f, Meter = 0.4f,
+            Haze = 0.9f, HazeLight = 0.95f, HazeRed = 0.97f, HazeBlue = 1.05f, Aerial = 0.8f, AerialLight = 0.95f, AerialSky = 0.5f, AerialSkyRise = 10f,
+            SunGain = 1.35f, FillGain = 0.8f, HighlightsWarm = 0.35f, ShadowsCool = 0.22f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
+            GroundNormal = 1.6f, Shafts = 1.3f, SunGlow = 2.5f, SunGlowTight = 300f, Ao = 1.1f, AoRadius = 0.8f, OwnBalance = true,
         };
+
+        /// <summary>
+        /// (final) Pyongyang's own day, under its own weathers (the siege's): the snow day's, tuned at the town against the eight snow references. The common snow day
+        /// (<see cref="SnowDay"/>) is left as it was for the places that stand under it.
+        /// </summary>
+        public static PlaceWeatherLook SiegeDay = new PlaceWeatherLook
+        {
+            Name = "siegeday", Exposure = -0.5f, Contrast = -36f, Saturation = -18f, Red = 1.02f, Blue = 0.98f, Dome = 0.85f, Meter = 0.4f,
+            Haze = 1.5f, HazeLight = 0.78f, HazeRed = 0.97f, HazeBlue = 1.05f, Aerial = 1.1f, AerialLight = 0.78f, AerialSky = 0.15f, AerialSkyRise = 10f,
+            // (pass 3, by measure against the eight snow references (mean luma 135, 5th percentile 46, median 129, 95th 236, the shade a faint warm grey): the
+            // contrast taken down, the shade lifted and its blue taken out; black is left to the eaves and the gates)
+            SunGain = 1.15f, FillGain = 2.4f, HighlightsWarm = 1.0f, ShadowsCool = 0f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
+            GroundNormal = 1.0f, Shafts = 1.3f, SunGlow = 3.5f, SunGlowTight = 300f, Ao = 1.1f, AoRadius = 0.8f, OwnBalance = true,
+        };
+        public static readonly string[] SiegeDays = { "siegesnow", "siegedawn", "siegemorning", "siegelate", "siegeovercast", "siegesnowhazy", "siegeclear", "siegemist" };
+
 
         /// <summary>
         /// (final) The siege's night: Pyongyang's, the blue hour taken down to black and warm. The far mountains dark under the sky (the haze at the night horizon's own
@@ -25,7 +41,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             PlaceWeatherLook night = BlueHour.Copy();
             night.Name = "siegenight";
-            night.NightHazeLight = 3f; night.Exposure = 1.9f; night.Saturation = -45f; night.Lamps = 2.8f; night.Glow = 1.7f; night.Torches = 3.2f; night.SunGain = 1.6f; night.HighlightsWarm = 0.5f;
+            night.NightHazeLight = 3f; night.Exposure = 1.9f; night.Saturation = -45f; night.Lamps = 2.8f; night.Glow = 1.7f; night.Torches = 4.5f; night.SunGain = 0.8f; night.HighlightsWarm = 0.5f;
             return night;
         }
 
@@ -33,7 +49,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static readonly string[] SnowDays = { "siegesnow", "siegedawn", "siegemorning", "siegelate", "siegeovercast", "siegesnowhazy", "siegeclear", "siegemist", "snowday", "blizzard" };
 
         // (after every field's own value: the table is made)
-        static PlaceWeatherLook() { foreach (string name in SnowDays) if (!Named.ContainsKey(name)) Named[name] = SnowDay; foreach (string name in WetTowns) if (!Named.ContainsKey(name)) Named[name] = WetTown; Picks["canaltown"] = "canalmist"; Nights["canaltown"] = TownNight = LampTown(); Nights["pyongyang"] = Nights["pyongyangtown"] = SiegeNight = Siege(); }
+        static PlaceWeatherLook() { foreach (string name in SiegeDays) Named[name] = SiegeDay; foreach (string name in SnowDays) if (!Named.ContainsKey(name)) Named[name] = SnowDay; foreach (string name in WetTowns) if (!Named.ContainsKey(name)) Named[name] = WetTown; Picks["canaltown"] = "canalmist"; Nights["canaltown"] = TownNight = LampTown(); Nights["pyongyang"] = Nights["pyongyangtown"] = SiegeNight = Siege(); }
 
         /// <summary>A copy of its own, to change.</summary>
         public PlaceWeatherLook Copy() => (PlaceWeatherLook)MemberwiseClone();
