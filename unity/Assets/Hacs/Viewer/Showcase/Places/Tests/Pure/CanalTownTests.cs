@@ -8,7 +8,7 @@ using Works = Hacs.Sim.Engine.Works;
 
 namespace Hacs.Viewer.Showcase.Places.Tests
 {
-    /// <summary>One Jiangnan town (12-22): the old water town's name leads to the canal town everywhere the viewer looks a place up, its two battle cards are drawn there under their own weather, and Qi Jiguang's trench is drawn as the sim has it.</summary>
+    /// <summary>One Jiangnan town (12-22): the old water town's name leads to the canal town everywhere the viewer looks a place up, its two battle cards are drawn there under their own weather, and only Qi Jiguang's stands low earth on its square.</summary>
     public sealed class CanalTownTests
     {
         private const double HalfX = 14, HalfZ = 9;   // (the two cards' own floor)
@@ -40,68 +40,22 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
-        public void OnlyQiJiguangsFloorHasATrench()
+        public void NoCardDigsUpTheSquareAndOnlyQiJiguangsStandsEarthOnIt()
         {
-            (double near, double far) = PlaceTrench.Range("canaltown", HalfZ);
-            Assert.That(PlaceTrench.Of("qiJiguang", near, far), Has.Count.EqualTo(1));
-            Assert.That(PlaceTrench.Of("wokou", near, far), Is.Empty);
-            Assert.That(PlaceTrench.Of(null, near, far), Is.Empty);
-        }
-
-        [Test]
-        public void TheTrenchIsDrawnAsTheSimHasItAndNothingElseStandsOnTheFloor()
-        {
-            (double near, double far) = PlaceTrench.Range("canaltown", HalfZ);
-            PlaceTrench trench = PlaceTrench.Of("qiJiguang", near, far).Single();
-            Func<double, double, double> sim = EnvLie.Relief(new Works { Ditches = LevelWorks.For("qiJiguang").Works.Ditches });
-            var mesh = new TownMesh();
-            trench.Lay(mesh);
-            double deepest = 0, highest = 0;
-            foreach (TownMesh.Part part in mesh.Parts.Values)
-                foreach (P3 p in part.Positions)
-                {
-                    Assert.That(p.Z, Is.InRange(near - 1e-6, far + 1e-6), "between the houses and the quay");
-                    if (Math.Abs(p.Z) > HalfZ || Math.Abs(p.X) > HalfX) continue;
-                    Assert.That(p.Y, Is.EqualTo(sim(p.X, -p.Z)).Within(0.03), "the ground men stand on at " + p.X + ", " + p.Z);
-                    deepest = Math.Min(deepest, p.Y); highest = Math.Max(highest, p.Y);
-                }
-            Assert.That(deepest, Is.LessThan(-0.55), "the ditch is there to see");
-            Assert.That(highest, Is.GreaterThan(0.25), "and its bank");
-            Assert.That(mesh.Vertices, Is.LessThan(8000));
-        }
-
-        [Test]
-        public void TheTerrainLiesUnderTheTrenchAndIsWholePastIt()
-        {
-            (double near, double far) = PlaceTrench.Range("canaltown", HalfZ);
-            PlaceTrench trench = PlaceTrench.Of("qiJiguang", near, far).Single();
-            PlaceRelief.Grid grid = PlaceRelief.NearFor(HalfX, HalfZ, 2);
-            int n = grid.Samples;
-            var h = new double[n * n];
-            Assert.That(trench.Lower(h, grid), Is.GreaterThan(15));
-            double Ground(double x, double z)
-            {
-                double u = (x + grid.Half) / grid.Step, v = (z + grid.Half) / grid.Step;
-                int i = (int)Math.Floor(u), j = (int)Math.Floor(v);
-                double a = u - i, b = v - j;
-                return h[j * n + i] * (1 - a) * (1 - b) + h[j * n + i + 1] * a * (1 - b) + h[(j + 1) * n + i] * (1 - a) * b + h[(j + 1) * n + i + 1] * a * b;
-            }
-            var mesh = new TownMesh();
-            trench.Lay(mesh);
-            // (row by row of the mesh: the Terrain never over it on the fought floor, and level where the row ends)
-            foreach (IGrouping<double, P3> row in mesh.Parts.Values.SelectMany(p => p.Positions).GroupBy(p => p.Z))
-            {
-                if (Math.Abs(row.Key) > HalfZ) continue;
-                foreach (P3 p in row) Assert.That(Ground(p.X, p.Z), Is.LessThan(p.Y + 1e-6), "the paving shows through at " + p.X + ", " + p.Z);
-                Assert.That(Ground(row.Min(p => p.X), row.Key), Is.EqualTo(0).Within(1e-9), "a hole past the trench's edge");
-                Assert.That(Ground(row.Max(p => p.X), row.Key), Is.EqualTo(0).Within(1e-9), "a hole past the bank's edge");
-            }
+            (double near, double far) = PlaceTrench.Range(HalfZ);
+            foreach (string card in new[] { "wokou", "qiJiguang", null }) Assert.That(PlaceTrench.Of(card, near, far), Is.Empty, card);
+            Assert.That(LevelWorks.For("qiJiguang").Works.Ditches, Is.Null);
+            Assert.That(PlaceWorks.Draws("wokou"), Is.False);
+            PlaceWorks.Laid laid = PlaceWorks.Lay("qiJiguang", HalfX, HalfZ, (x, z) => 0);
+            Assert.That(laid.Low.Parts.Keys, Does.Contain("rammedearth"));
+            Assert.That(laid.Tall.Vertices + laid.Water.Vertices, Is.EqualTo(0), "low enough never to be hidden from the view");
+            Assert.That(laid.Vertices, Is.InRange(500, 12000));
         }
 
         [Test]
         public void CerignolasDitchIsDrawnOnItsOwnSlopeAsTheSimHasIt()
         {
-            (double near, double far) = PlaceTrench.Range("cerignola", 9);
+            (double near, double far) = PlaceTrench.Range(9);
             PlaceTrench trench = PlaceTrench.Of("cerignola", near, far).Single();
             // (a slope under it, as the place's land: the ditch is dug into the ground that is there)
             trench.Ground = (x, z) => 0.05 * x - 0.02 * z;

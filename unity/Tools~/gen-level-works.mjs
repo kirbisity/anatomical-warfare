@@ -16,7 +16,7 @@ const plain = (value) => String(value);
 // each kind's C# class and how its keys are written
 const KINDS = {
   stakes: ['Stake', { from: pair, to: pair, rows: plain, every: plain, rowGap: plain, toward: plain, height: plain, reach: plain, stagger: plain }],
-  walls: ['WorksWall', { points: pairs, height: plain, kind: text, gaps: pairs }],
+  walls: ['WorksWall', { points: pairs, height: plain, kind: text, gaps: pairs, cover: (value) => `new WallCover { Material = ${text(value.material)}, Thick = ${value.thick} }` }],
   ditches: ['Ditch', { points: pairs, from: pair, to: pair, profile: pairs, apron: plain }],
   soft: ['Soft', { x: pair, z: pair, depth: plain, firm: plain, viscosity: plain, footing: plain, surface: text, edge: plain, water: plain }],
   breach: ['Breach', { x: plain, gap: plain, height: plain, thick: plain, out: plain }],

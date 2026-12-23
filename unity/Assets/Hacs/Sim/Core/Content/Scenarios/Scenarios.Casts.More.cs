@@ -341,6 +341,11 @@ namespace Hacs.Content
                 return CastSides.Of(red, blue);
             };
 
+            // (His breastwork, scenarios.json SCENARIOS.qiJiguang.arena.works (owner, 12-23, in the place of the web's ditch across the square). What it rests on:
+            // - Attested: his Jixiao xinshu has a camp's wall raised and its ditch dug as part of the drill, by the men with spades and hoes (scroll 8), and each squad stand two lengths of
+            //   cloth wall 4 chi high (about 1.2 to 1.3 m) and 15 chi long before it, painted as brick, to fire from behind (scroll 15). Rammed earth between boards was the common way of building.
+            // - Our judgement: that a few such lengths would be rammed of earth in a town's square, their number, their 1.05 to 1.12 m by 0.7 m and their places: found in no source. The height is
+            //   the cloth wall's; earth-filled baskets as a breastwork are attested for him nowhere we could read, so the baskets are only what the earth was carried in.)
             // :556 qiJiguang.cast (qiJiguangLevel(), weapons)
             _levelCasts["qiJiguang"] = random =>
             {

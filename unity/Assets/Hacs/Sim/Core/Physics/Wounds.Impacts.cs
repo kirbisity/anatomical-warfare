@@ -89,6 +89,13 @@ namespace Hacs.Sim.Physics
             double[] relative = V3.Sub(bladeVelocity, struckVelocity);
             double closing = -V3.Dot(relative, normal);
             if (closing < cfg.MinImpactSpeed) return null;
+            // Low earth between the hand and him (a breastwork, a man's legs behind it): the blade is in the earth.
+            if (FieldWorks.EarthBetween(world, RootsFeetPlaceholders.Point(attacker.X, main), closest.OnSecond))
+            {
+                punch.Stopped = true;
+                if (RootsFeetPlaceholders.Ear(world)) SoundLog.SoundEvent(world, "arrowhit", closest.OnSecond, SoundLog.Data(new Sound { Speed = closing, Covering = "ground", Who = attacker.Id }, "at", "speed", "covering", "who"));
+                return false;
+            }
             // A blade running down along his neck, steeper than a cut that parts it, slides down it onto his shoulder: the blow is the shoulder's.
             if (capsule.Neck == true && !haft && EdgeSlant(defender, capsule, relative, weapon.Dir, normal) > 1 / JsMath.Pow(blades.TrunkCut.Steepest, 2)) return null;
             if (haft) punch.HaftHits.Add(defender.Id);

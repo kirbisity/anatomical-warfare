@@ -107,7 +107,8 @@ namespace Hacs.Sim.Physics
                     bool joined = false;
                     for (int o = 0; o < walls.Count && !joined; o++) joined = !ReferenceEquals(walls[o], wall) && DistanceToWall(walls[o], end) < WalkFieldSpec.Joined;
                     if (joined) continue;
-                    double[] node = { end[0] + wall.U[0] * outward * WalkFieldSpec.EndOff, end[1] + wall.U[1] * outward * WalkFieldSpec.EndOff };
+                    double endOff = WalkFieldSpec.EndOff + FieldWorks.HalfThick(wall);
+                    double[] node = { end[0] + wall.U[0] * outward * endOff, end[1] + wall.U[1] * outward * endOff };
                     if (Math.Abs(node[0]) < floorX && Math.Abs(node[1]) < floorZ) ends.Add(node);
                 }
             }

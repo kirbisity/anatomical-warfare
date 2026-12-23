@@ -56,10 +56,15 @@ namespace Hacs.Sim.Tests.Bench
             string[] kits = world.Fighters.Select(fighter => fighter.Corner + " " + KitOf(world, fighter)).ToArray();
             foreach (string kit in kits) outcome.Add(kit + " men");
             int read = 0;
+            // (how long each man on his feet has stood at a wall's face, no enemy near him, going nowhere: a man stuck)
+            var held = new double[world.Fighters.Count];
+            var where = world.Fighters.Select(f => (double[])f.Root.Clone()).ToArray();
+            GridWorks works = Hacs.Sim.Physics.FieldWorks.WorksOf(world.Memo, world.Arena);
             while (world.Time < most && world.Verdict == null)
             {
                 SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
                 BattleEnd.JudgeBattle(play.Ai, world);
+                if (works != null) Held(world, works, held, where, kits, outcome);
                 if (read > world.Events.Count) read = 0;
                 for (; read < world.Events.Count; read++)
                 {
@@ -87,9 +92,30 @@ namespace Hacs.Sim.Tests.Bench
                 outcome.Add(corner + " men", kits.Count(k => k.StartsWith(corner + " ", StringComparison.Ordinal)));
                 outcome.Add(corner + " lost", world.Fighters.Count(f => f.Corner == corner && f.State == "out"));
             }
+            outcome.Add("missiles stopped by the works", (int)world.Screened);
             outcome.Winner = world.Verdict == null ? "undecided" : world.Verdict.Winner ?? "draw";
             outcome.Seconds = world.Time;
             return outcome;
+        }
+
+        private static void Held(World world, GridWorks works, double[] held, double[][] where, string[] kits, Outcome outcome)
+        {
+            for (int i = 0; i < held.Length; i++)
+            {
+                Fighter man = world.Fighters[i];
+                bool at = false;
+                if (man.State == "up" && man.Crawling != true)
+                    foreach (Wall w in works.Walls)
+                    {
+                        double t = Math.Max(0, Math.Min(w.Length, (man.Root[0] - w.A[0]) * w.U[0] + (man.Root[1] - w.A[1]) * w.U[1]));
+                        at |= Math.Sqrt(Math.Pow(man.Root[0] - w.A[0] - w.U[0] * t, 2) + Math.Pow(man.Root[1] - w.A[1] - w.U[1] * t, 2)) < Hacs.Sim.Physics.FieldWorks.HalfThick(w) + 0.5;
+                    }
+                if (at) at = !world.Fighters.Exists(f => f.Corner != man.Corner && f.State != "out" && Math.Abs(f.Root[0] - man.Root[0]) + Math.Abs(f.Root[1] - man.Root[1]) < 4);
+                if (!at || Math.Abs(man.Root[0] - where[i][0]) + Math.Abs(man.Root[1] - where[i][1]) > 0.4) { held[i] = 0; where[i] = (double[])man.Root.Clone(); continue; }
+                double was = held[i];
+                held[i] += SimStep.Step;
+                if (was < 8 && held[i] >= 8) outcome.Add(kits[i].Split(' ')[0] + " men eight seconds at a wall going nowhere");
+            }
         }
 
         [Test, Timeout(7200000)]

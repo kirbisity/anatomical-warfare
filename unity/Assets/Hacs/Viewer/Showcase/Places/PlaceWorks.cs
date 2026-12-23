@@ -6,7 +6,7 @@ using Hacs.Viewer.Land;
 namespace Hacs.Viewer.Showcase.Places
 {
     /// <summary>
-    /// A battle card's works drawn where the sim has them (pure; 12-22): a drawer for each kind (stakes, a palisade, a stone wall, a breach, a stream, mud), each reading the card's
+    /// A battle card's works drawn where the sim has them (pure; 12-22): a drawer for each kind (stakes, a palisade, a stone wall, low rammed earth, a breach, a stream, mud), each reading the card's
     /// own row (LevelWorks) as the sim compiles it (EnvLie.Compiled), so any card with such a work has it drawn, on whatever place it is fought. A wood's edge and a hedge are trees for
     /// the landscape to stand (<see cref="Woods"/>); a ditch is PlaceTrench's. Unity's frame about the floor's middle (the sim's z turned over).
     /// </summary>
@@ -44,6 +44,7 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (GridWorksStake s in works.Stakes) LayStake(laid.Low, s, ground);
             foreach (Wall w in works.Walls)
                 if (w.Kind == "palisade") LayPalisade(laid.Low, w, ground);
+                else if (w.Kind == "earth") LayEarth(laid.Low, w, ground);
                 else if (w.Kind == "stone" && spec.PlaceDraws != true) LayStoneWall(laid.Tall, w, ground, stone);
             if (spec.Breach != null) LayBreach(laid.Tall, spec.Breach, ground, stone);
             foreach (GridWorksSoft s in works.Soft)
@@ -103,6 +104,108 @@ namespace Hacs.Viewer.Showcase.Places
             if (w.Cover == null) return;
             var face = new TownFrame(P3.Lerp(On(0), On(w.Length), 0.5), yaw);
             m.Box("mud", face, -w.Length / 2, w.Length / 2, -0.2, w.Height, -w.Cover.Thick / 2, w.Cover.Thick / 2, 0.6);
+        }
+
+        // ---- rammed earth
+
+        /// <summary>A course of rammed earth (m), and how many of them a pair of form boards stands high.</summary>
+        private const double Course = 0.105;
+        private const int Lift = 3;
+
+        /// <summary>
+        /// A low length of rammed earth (kind "earth": Qi Jiguang's breastwork), as thick and as high as the sim stops men and shot on it, its ends rounded as the sim's are: tan courses with
+        /// the line of the form boards' edge every third of them and the holes their ties left, the top worn round, on the ground it stands on with a little spoil at its foot; behind it the
+        /// carrying baskets and poles it was made with.
+        /// </summary>
+        private static void LayEarth(TownMesh m, Wall w, Func<double, double, double> ground)
+        {
+            int seed = (int)Math.Floor(w.A[0] * 31 + w.A[1] * 17);
+            double half = w.Length / 2, thick = EnvLie.HalfThick(w), x = (w.A[0] + w.B[0]) / 2, z = -(w.A[1] + w.B[1]) / 2;
+            var f = new TownFrame(new P3(x, ground(x, z), z), Math.Atan2(w.U[1], w.U[0]) * 180 / Math.PI);
+            // (round its foot once: along one face, round the end, back along the other: where each corner is on the line, and the way it faces)
+            var round = new List<(double At, double Along, double Out)>();
+            int sides = Math.Max(2, (int)Math.Ceiling(w.Length / 0.22));
+            const int turn = 8;
+            foreach (int s in new[] { 1, -1 })
+            {
+                for (int k = 0; k < sides; k++) round.Add((s * half * (1 - 2.0 * k / sides), 0, s));
+                for (int k = 0; k < turn; k++) { double a = Math.PI * k / turn; round.Add((-s * half, -s * Math.Sin(a), s * Math.Cos(a))); }
+            }
+            int n = round.Count, courses = Math.Max(4, (int)Math.Round((w.Height - 0.1) / Course));
+            TownMesh.Part part = m.Of("rammedearth");
+            int before = -1;
+            double run = 0;
+            // (how far down a place along it is worn (0 to 0.05 m), the same on both faces; the courses laid by eye, not to a string)
+            double Worn(double at) => 0.05 * (0.5 + 0.32 * Math.Sin(at * 3.7 + seed) + 0.18 * Math.Sin(at * 8.3 + 2 * seed));
+            double Wander(double at, double high) => high <= 0 ? 0 : 0.008 * Math.Sin(at * 4.3 + high * 9 + seed);
+            void Ring(double high, double inset, double shade, double up, double wear)
+            {
+                int first = part.Positions.Count;
+                run = 0;
+                for (int k = 0; k <= n; k++)
+                {
+                    (double at, double along, double out_) = round[k % n];
+                    double r = Math.Max(0, thick - inset) * (1 - 0.012 * TownMesh.Hash(k % n, (int)(high * 97), seed));
+                    P3 p = f.P(at + along * r, high - wear * Worn(at) + Wander(at, high), out_ * r);
+                    if (high <= 0) p = new P3(p.X, ground(p.X, p.Z) + high, p.Z);
+                    if (k > 0) run += (p - part.Positions[part.Positions.Count - 1]).Length;
+                    part.Add(p, (f.Way(along, 0, out_) * (1 - up) + P3.Up * (up + 1e-3)).Unit, run, high, shade);
+                }
+                if (before >= 0)
+                    for (int k = 0; k < n; k++)
+                    {
+                        P3 facing = part.Normals[before + k] + part.Normals[first + k];
+                        part.Face(before + k, before + k + 1, first + k + 1, facing);
+                        part.Face(before + k, first + k + 1, first + k, facing);
+                    }
+                before = first;
+            }
+            Ring(-0.06, 0, 0.6, 0, 0);
+            double top = w.Height - 0.1;
+            for (int c = 0; c < courses; c++)
+            {
+                double low = top * c / courses, tall = top / courses, batter = 0.05 * low / top, tone = 0.8 + 0.2 * TownMesh.Hash(c, seed, 72);
+                bool edge = c > 0 && c % Lift == 0;
+                if (c > 0) Ring(low, batter + (edge ? 0.014 : 0.005), edge ? 0.55 : 0.74, 0, 0);
+                Ring(low + tall * 0.3, batter, tone, 0, 0);
+                Ring(low + tall * 0.8, batter + 0.002, tone * 0.97, 0, 0);
+                // (the ties' holes, along each board's edge)
+                if (edge)
+                    foreach (int s in new[] { -1, 1 })
+                        for (double at = -half + 0.25; at < half; at += 0.62) m.Disc("rammedearth", f.P(at, low + 0.03, s * (thick - batter + 0.002)), f.Way(0, 0, s), 0.022, 6, 0.2);
+            }
+            // (worn round over the top)
+            Ring(top + 0.02, 0.06, 0.85, 0.35, 1);
+            Ring(top + 0.065, 0.11, 0.92, 0.7, 1);
+            Ring(top + 0.095, 0.2, 0.98, 0.95, 1);
+            Ring(top + 0.1, thick, 1, 1, 1);
+            // the spoil along its foot: flat crumbs a man treads down
+            for (int k = 0; k < 16; k++)
+            {
+                double s = TownMesh.Hash(k, seed, 73) < 0.5 ? -1 : 1, at = (half + thick) * (2 * TownMesh.Hash(k, seed, 74) - 1), size = 0.05 + 0.11 * TownMesh.Hash(k, seed, 75);
+                double side = Math.Abs(at) > half ? Math.Sqrt(Math.Max(0, thick * thick - (Math.Abs(at) - half) * (Math.Abs(at) - half))) : thick;
+                P3 p = f.P(at, 0, s * (side + 0.12 * TownMesh.Hash(k, seed, 76)));
+                m.Lump("rammedearth", new P3(p.X, ground(p.X, p.Z), p.Z), new P3(size, size * 0.4, size * 0.8), 360 * TownMesh.Hash(k, seed, 77), 0.15, 2, seed + k, 0.7, 7, 3);
+            }
+            // behind it (the squads' side, the greater x): a carrying basket or two of earth at its end, the poles they were slung on, and a rammer
+            double back = f.Way(0, 0, 1).X > 0 ? 1 : -1;
+            int baskets = 1 + (TownMesh.Hash(1, seed, 78) < 0.6 ? 1 : 0);
+            for (int k = 0; k < baskets; k++)
+            {
+                P3 p = f.P(-half + 0.1 + 0.42 * k, 0, back * (thick + 0.17));
+                p = new P3(p.X, ground(p.X, p.Z), p.Z);
+                m.Pole("basket", p, p + P3.Up * 0.2, 0.12, 0.165, 10, false, 0.85);
+                m.Pole("rammedearth", p + P3.Up * 0.16, p + P3.Up * 0.215, 0.155, 0.07, 10, true, 0.8);
+            }
+            for (int k = 0; k < 2; k++)
+            {
+                P3 a = f.P(-half * 0.2, 0, back * (thick + 0.07 + 0.06 * k)), b = f.P(half + 0.25 + 0.1 * k, 0, back * (thick + 0.05 + 0.09 * k));
+                m.Pole("bamboo", new P3(a.X, ground(a.X, a.Z) + 0.024, a.Z), new P3(b.X, ground(b.X, b.Z) + 0.024, b.Z), 0.022, 0.018, 6, true, 0.9);
+            }
+            P3 foot = f.P(half * 0.55, 0, back * (thick + 0.2)), head = f.P(half * 0.62, 1.22, back * (thick - 0.02));
+            foot = new P3(foot.X, ground(foot.X, foot.Z), foot.Z);
+            m.Pole("cutwood", foot, foot + (head - foot) * 0.2, 0.05, 0.05, 8, true, 0.7);
+            m.Pole("bamboo", foot + (head - foot) * 0.2, head, 0.02, 0.018, 6, true, 0.9);
         }
 
         // ---- stone
