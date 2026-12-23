@@ -87,6 +87,7 @@ namespace Hacs.Viewer.Showcase.Places
                 }
             sea._mesh = new Mesh { name = "Place sea " + coast.Key, hideFlags = HideFlags.DontSave, vertices = points, normals = normals, uv = uv, triangles = triangles };
             sea._mesh.RecalculateBounds();
+            sea._mesh.RecalculateTangents();
             sea._root = new GameObject("Place sea " + coast.Key) { hideFlags = HideFlags.DontSave };
             sea._root.transform.SetParent(parent, false);
             sea._root.AddComponent<MeshFilter>().sharedMesh = sea._mesh;
@@ -105,16 +106,15 @@ namespace Hacs.Viewer.Showcase.Places
         // (the bed under the deep: the same sheet 7.4 m down, where CoastGround's own bed lies, opaque and dark, so the far water past the Terrain's end has a depth behind it)
         private void MakeBed(CoastPlace coast, PlaceLandscapeStage.WaterLook look)
         {
-            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
-            if (lit == null) return;
-            _bedMaterial = new Material(lit) { hideFlags = HideFlags.DontSave, name = "Place sea bed" };
-            _bedMaterial.SetColor("_BaseColor", (look.Deep * 0.6f).gamma);
-            _bedMaterial.SetFloat("_Smoothness", 0f);
-            _bedMaterial.SetFloat("_Metallic", 0f);
-            _bedMaterial.SetFloat("_SpecularHighlights", 0f);
-            _bedMaterial.SetFloat("_EnvironmentReflections", 0f);
-            _bedMaterial.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
-            _bedMaterial.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            // (the kit's own surface shader, which every player holds, as it holds every wall of the place and the water's own; a plain dark colour, no map)
+            Shader surface = Shader.Find("Hacs/Showcase/Forest");
+            if (surface == null) { Debug.LogWarning("[places] the sea's bed has no shader: the far water will stand before the sky"); return; }
+            _bedMaterial = new Material(surface) { hideFlags = HideFlags.DontSave, name = "Place sea bed" };
+            Color deep = (look.Deep * 0.6f).gamma;
+            deep.a = 1f;
+            _bedMaterial.SetColor("_Tint", deep); _bedMaterial.SetColor("_Tint2", deep);
+            _bedMaterial.SetFloat("_Rough", 1f); _bedMaterial.SetFloat("_NormalScale", 0f);
+            _bedMaterial.SetVector("_Wind", Vector4.zero);
             var bed = new GameObject("Place sea bed " + coast.Key) { hideFlags = HideFlags.DontSave };
             bed.transform.SetParent(_root.transform, false);
             bed.transform.localPosition = new Vector3(0f, -7.4f, 0f);

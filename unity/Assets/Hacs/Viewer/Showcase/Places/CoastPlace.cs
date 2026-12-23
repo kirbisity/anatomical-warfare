@@ -123,6 +123,11 @@ namespace Hacs.Viewer.Showcase.Places
         private FortStyle _style;
 
         private TownMesh Mesh(double x, double z, bool far = false) => _merge.On(x, z, far).Mesh;
+        /// <summary>(final) The mesh of the small low things about the fight (rocks, rubble, scrub, the siege's gear): the town's 40 m blocks even where the street's 20 m ones are, a third of the pieces to draw.</summary>
+        private TownMesh Coarse(double x, double z) => _merge.On(x, z, false, true).Mesh;
+        /// <summary>(final) Where the batteries stand (x0, x1, z0, z1), so nothing is strewn through their gabions and guns.</summary>
+        private readonly List<double[]> _batteries = new List<double[]>();
+        private bool Gunned(double x, double z) { foreach (double[] b in _batteries) if (x > b[0] && x < b[1] && z > b[2] && z < b[3]) return true; return false; }
         private int Detail(double x, double z) => _merge.Detail(x, z, true);
         /// <summary>The detail of a small thing (a bush, a block of rubble): a house's, not a landmark's.</summary>
         private int Small(double x, double z) => _merge.Detail(x, z);
@@ -132,6 +137,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             set = set ?? Own();
             _merge = new Merge(this, set);
+            _batteries.Clear();
             _style = StyleOf(What).Copy();
             _style.Lit = set.Lit;
             Shoreline();
@@ -179,7 +185,7 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     double t = (i + 0.15 + 0.7 * TownMesh.Hash(k, i, 161)) / steps, px = ax + dx * t + nx * reach, pz = az + dz * t + nz * reach;
                     if (GroundAt(px, pz) > sea + 0.2 && GroundAt(px + nx * 12, pz + nz * 12) > sea + 0.2) continue;
-                    TownMesh m = Mesh(px, pz);
+                    TownMesh m = Coarse(px, pz);
                     int detail = Small(px, pz);
                     double o = -0.4;
                     for (int s = 0; s < 4; s++)
@@ -284,7 +290,7 @@ namespace Hacs.Viewer.Showcase.Places
                 if (!Inside(kept, at, shore, 0))
                 {
                     m.Box(_style.Wall, new TownFrame(new P3((start + x) / 2, 0, shore), 0), -(x - start) / 2, (x - start) / 2, sea - 1.2, Math.Max(gw, sea + 0.8) + 1.4, -0.7, 0.7, 0.7);
-                    FortKit.Slab(m, "weedrock", at, shore + 1.8, sea - 1.6, sea + 0.25, (x - start) * 0.6, 1.7, 0, 5, seed + column, 0.5);
+                    FortKit.Slab(m, "shorerock", at, shore + 1.8, sea - 1.6, sea + 0.25, (x - start) * 0.6, 1.7, 0, 5, seed + column, 0.5, FortKit.WeedTone);
                     FortKit.Slab(m, "shorerock", at + 0.6, shore + 1.4, sea + 0.2, sea + 0.75, (x - start) * 0.62, 1.6, 5, 5, seed + column + 1, 0.6);
                 }
                 // the rows up the slope
@@ -348,12 +354,13 @@ namespace Hacs.Viewer.Showcase.Places
         private void Battery(double x, double z0, double z1, double yaw)
         {
             int k = 0;
+            _batteries.Add(new double[] { x - 2.6, x + 3.4, z0 - 1.2, z1 + 1.5 });
             for (double z = z0; z <= z1; z += 1.25, k++)
             {
                 double at = x + 0.6 * Math.Sin(z * 0.35), y = GroundAt(at, z);
                 if (k % 7 == 3) { FortKit.Cannon(Mesh(at, z), new TownFrame(new P3(at + 0.8 * Math.Sign(-yaw), GroundAt(at, z), z), yaw), 2.8, Detail(at, z)); continue; }
-                FortKit.Gabion(Mesh(at, z), at, y, z, 1.1, Detail(at, z));
-                if (k % 7 != 2 && k % 7 != 4) FortKit.Gabion(Mesh(at, z), at + 1.15, y, z + 0.3, 1.0, Detail(at, z));
+                FortKit.Gabion(Coarse(at, z), at, y, z, 1.1, Detail(at, z));
+                if (k % 7 != 2 && k % 7 != 4) FortKit.Gabion(Coarse(at, z), at + 1.15, y, z + 0.3, 1.0, Detail(at, z));
             }
         }
 
@@ -387,18 +394,18 @@ namespace Hacs.Viewer.Showcase.Places
                 if (works && h < 0.45) { x = 20 + 14 * Math.Pow(u, 1.5); z = (2 * v - 1) * 15; size = 0.3 + 0.6 * TownMesh.Hash(i, 4, seed); }
                 else if (works && h < 0.75) { x = -2.6 + 9.6 * u; z = (TownMesh.Hash(i, 5, seed) < 0.5 ? -1 : 1) * (15 + 15 * v); size = 0.3 + 0.7 * TownMesh.Hash(i, 4, seed); }
                 else { x = -40 + 100 * u; z = (2 * v - 1) * 40; size = 0.25 + 0.4 * TownMesh.Hash(i, 4, seed); }
-                if (OnFloor(x, z, 3.8) || Built(x, z) || CoastGround.Inland(land, x, z) < 2) continue;
-                FortKit.Block(Mesh(x, z), x, GroundAt(x, z), z, size, _style.Wall, seed * 7 + i);
+                if (OnFloor(x, z, 3.8) || Built(x, z) || Gunned(x, z) || CoastGround.Inland(land, x, z) < 2) continue;
+                FortKit.Block(Coarse(x, z), x, GroundAt(x, z), z, size, _style.Wall, seed * 7 + i);
             }
             // the scrub and the thistles, thickest toward the shores
             int bushes = works ? 170 : 90;
             for (int i = 0; i < bushes; i++)
             {
                 double x = (works ? 18 : -30) + (works ? 92 : 100) * TownMesh.Hash(i, 11, seed), z = -90 + 135 * TownMesh.Hash(i, 12, seed), s = CoastGround.Inland(land, x, z);
-                if (s < 2.5 || (s > 24 && TownMesh.Hash(i, 13, seed) > 0.12) || OnFloor(x, z, 3.8) || Built(x, z)) continue;
+                if (s < 2.5 || (s > 24 && TownMesh.Hash(i, 13, seed) > 0.12) || OnFloor(x, z, 3.8) || Built(x, z) || Gunned(x, z)) continue;
                 double g = GroundAt(x, z), size = 0.3 + 0.55 * TownMesh.Hash(i, 14, seed);
                 // (past the near ground in the far town's big blocks: a bush throws no shadow worth a renderer of its own)
-                TownMesh m = Mesh(x, z, Out(x, z) > 34);
+                TownMesh m = Out(x, z) > 34 ? Mesh(x, z, true) : Coarse(x, z);
                 int detail = Small(x, z);
                 FortKit.Bush(m, x, g, z, size, TownMesh.Hash(i, 15, seed) < 0.6 ? "scrub" : "dryscrub", detail, seed + i);
                 if (detail < 2) continue;
@@ -416,7 +423,7 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 if (TownMesh.Hash((int)Math.Floor((z + 30) / 6), 1, seed + 1) < 0.3 || TownMesh.Hash(n, 2, seed + 1) < 0.12) continue;
                 double x = 45 + 0.5 * Math.Sin(z * 0.4);
-                FortKit.Gabion(Mesh(x, z), x, GroundAt(x, z), z, 1.05, Small(x, z));
+                FortKit.Gabion(Coarse(x, z), x, GroundAt(x, z), z, 1.05, Small(x, z));
             }
             // the sap: its trodden floor, its spoil bank to the walls' side with fascines on it, gabions at each turn
             double[][] sap = new double[][] { V(48, -2), V(57, 10), V(67, -3), V(77, 9), V(88, -4), V(100, 7) };
@@ -426,7 +433,7 @@ namespace Hacs.Viewer.Showcase.Places
                 double nx = uz, nz = -ux;
                 if (nx > 0) { nx = -nx; nz = -nz; }
                 double yaw = Math.Atan2(ux, uz) * 180 / Math.PI, mx = ax + dx / 2, mz = az + dz / 2;
-                TownMesh m = Mesh(mx, mz);
+                TownMesh m = Coarse(mx, mz);
                 int detail = Small(mx, mz);
                 double bx = ax - nx * 0.6, bz = az - nz * 0.6, cx = ax + nx * 0.6, cz = az + nz * 0.6;
                 m.Quad("spoil", new P3(bx, GroundAt(bx, bz) + 0.04, bz), new P3(bx + dx, GroundAt(bx + dx, bz + dz) + 0.04, bz + dz), new P3(cx + dx, GroundAt(cx + dx, cz + dz) + 0.04, cz + dz), new P3(cx, GroundAt(cx, cz) + 0.04, cz), P3.Up, 0.8, 0.8, ax, az);
@@ -448,15 +455,15 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (double z in new double[] { -12.5, -4.5, 3.5, 11.5 })
             {
                 double x = 24.5 + 0.4 * Math.Sin(z);
-                FortKit.Mantlet(Mesh(x, z), new TownFrame(new P3(x, GroundAt(x, z), z), -90 + 8 * Math.Sin(z * 3)), 2.2, 1.9, Small(x, z));
+                FortKit.Mantlet(Coarse(x, z), new TownFrame(new P3(x, GroundAt(x, z), z), -90 + 8 * Math.Sin(z * 3)), 2.2, 1.9, Small(x, z));
             }
             foreach (double[] p in new double[][] { V(30.2, -12), V(30.2, -3.3), V(30.2, 5.5), V(36, -21), V(36, -12.3) })
-                FortKit.ShotPile(Mesh(p[0], p[1]), p[0], GroundAt(p[0], p[1]), p[1], 0.11, Small(p[0], p[1]));
+                FortKit.ShotPile(Coarse(p[0], p[1]), p[0], GroundAt(p[0], p[1]), p[1], 0.11, Small(p[0], p[1]));
             for (int i = 0; i < 18; i++)
             {
                 double x = 50 + 0.95 * (i % 9) + 0.3 * TownMesh.Hash(i, 1, seed + 3), z = i < 9 ? 24 + 0.6 * TownMesh.Hash(i, 2, seed + 3) : -30 + 0.6 * TownMesh.Hash(i, 2, seed + 3);
                 if (CoastGround.Inland(land, x, z) < 3) continue;
-                FortKit.Stake(Mesh(x, z), x, GroundAt(x, z), z, -0.6, 0.15 * (TownMesh.Hash(i, 3, seed + 3) - 0.5), 1.6 + 0.4 * TownMesh.Hash(i, 4, seed + 3));
+                FortKit.Stake(Coarse(x, z), x, GroundAt(x, z), z, -0.6, 0.15 * (TownMesh.Hash(i, 3, seed + 3) - 0.5), 1.6 + 0.4 * TownMesh.Hash(i, 4, seed + 3));
             }
             // the camp, far back: plain conical tents and an awning or two
             for (int c = 0; c < 4; c++)
@@ -465,10 +472,10 @@ namespace Hacs.Viewer.Showcase.Places
                     double x = 77 + 8.5 * c + 3 * TownMesh.Hash(c, r, seed + 4), z = -58 + 10 * r + 3 * TownMesh.Hash(c, r, seed + 5);
                     if (TownMesh.Hash(c, r, seed + 6) < 0.18 || CoastGround.Inland(land, x, z) < 8) continue;
                     bool pasha = c == 1 && r == 2;
-                    FortKit.Tent(Mesh(x, z), x, GroundAt(x, z), z, pasha ? 4.2 : 2.3 + 0.9 * TownMesh.Hash(c, r, seed + 7), pasha ? 6.2 : 4.2 + TownMesh.Hash(c, r, seed + 8), Small(x, z));
+                    FortKit.Tent(Coarse(x, z), x, GroundAt(x, z), z, pasha ? 4.2 : 2.3 + 0.9 * TownMesh.Hash(c, r, seed + 7), pasha ? 6.2 : 4.2 + TownMesh.Hash(c, r, seed + 8), Small(x, z));
                 }
             foreach (double[] p in new double[][] { V(84, -15), V(104, -40) })
-                if (CoastGround.Inland(land, p[0], p[1]) > 6) FortKit.Awning(Mesh(p[0], p[1]), new TownFrame(new P3(p[0], GroundAt(p[0], p[1]), p[1]), -80), 5, 4, 2.6);
+                if (CoastGround.Inland(land, p[0], p[1]) > 6) FortKit.Awning(Coarse(p[0], p[1]), new TownFrame(new P3(p[0], GroundAt(p[0], p[1]), p[1]), -80), 5, 4, 2.6);
         }
 
         /// <summary>
@@ -516,7 +523,7 @@ namespace Hacs.Viewer.Showcase.Places
         private void Shoreline()
         {
             bool sand = Coast.Shore == CoastGround.Kind.Sand;
-            string wet = sand ? "wetsand" : Coast.Shore == CoastGround.Kind.Cliff ? "cliffwet" : "wetrock", rock = Coast.Shore == CoastGround.Kind.Cliff ? "cliff" : sand ? "boulder" : "shorerock";
+            string wet = sand ? "wetsand" : Coast.Shore == CoastGround.Kind.Cliff ? "cliffwet" : "shorerock", rock = Coast.Shore == CoastGround.Kind.Cliff ? "cliff" : sand ? "boulder" : "shorerock";
             for (int q = 0; q < Coast.Lands.Count; q++)
             {
                 double[][] ring = Coast.Lands[q].Shore;
@@ -528,7 +535,7 @@ namespace Hacs.Viewer.Showcase.Places
                     double mx = (ring[k][0] + ring[j][0]) / 2, mz = (ring[k][1] + ring[j][1]) / 2, dx = ring[j][0] - ring[k][0], dz = ring[j][1] - ring[k][1], length = Math.Sqrt(dx * dx + dz * dz), out_ = Out(mx, mz);
                     if (out_ > 260 || length < 0.2) continue;
                     bool far = out_ > 140;
-                    TownMesh m = Mesh(mx, mz, far);
+                    TownMesh m = far ? Mesh(mx, mz, true) : Coarse(mx, mz);
                     if (q == 0 && !far && Coast.Shore != CoastGround.Kind.Cliff)
                     {
                         Laid(m, wet, r0[k], r0[j], r1[j], r1[k], 0.06, 0.62, 0.72);
@@ -692,7 +699,7 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 double a = 2 * Math.PI * (k + 0.5) / 14, px = x + Math.Cos(a) * (size + 12), pz = z + Math.Sin(a) * (size + 12);
                 if (GroundAt(px, pz) > sea + 1.5) continue;
-                FortKit.Slab(m, "weedrock", px, pz, sea - 1.8, sea + 0.3, 5.2, 3.2, a * 180 / Math.PI, 5, k + 7, 0.5);
+                FortKit.Slab(m, "shorerock", px, pz, sea - 1.8, sea + 0.3, 5.2, 3.2, a * 180 / Math.PI, 5, k + 7, 0.5, FortKit.WeedTone);
                 FortKit.Slab(m, "shorerock", px - Math.Cos(a) * 0.8, pz - Math.Sin(a) * 0.8, sea + 0.25, sea + 1.1, 5.4, 3.4, a * 180 / Math.PI + 8, 5, k + 9, 0.6);
             }
             Body(FortKit.Round(x, z, size, 6, 0.4), g + 9, 63, true);

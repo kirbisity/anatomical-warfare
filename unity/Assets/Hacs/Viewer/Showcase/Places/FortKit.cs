@@ -173,7 +173,9 @@ namespace Hacs.Viewer.Showcase.Places
                     double wide = 0.12 + 0.3 * TownMesh.Hash(i, seed, 54), run = h * (0.12 + 0.5 * Math.Pow(TownMesh.Hash(i, seed, 55), 2));
                     double u0 = Math.Max(0.1, at - wide / 2), u1 = Math.Min(length - 0.1, at + wide / 2), slim = (u1 - u0) * 0.28;
                     if (u1 <= u0) continue;
-                    m.Quad(st.Stain, Face(u0 + slim, top - run, 0.012), Face(u1 - slim, top - run, 0.012), Face(u1, top - st.Cordon, 0.012), Face(u0, top - st.Cordon, 0.012), out_, 0.95, 0.75);
+                    // (final: the common stain is the wall's own stone, dark, so a wall's cell is not one more piece to draw for a hundred triangles of run-off)
+                    bool own = st.Stain == "wallstain";
+                    m.Quad(own ? st.Wall : st.Stain, Face(u0 + slim, top - run, 0.012), Face(u1 - slim, top - run, 0.012), Face(u1, top - st.Cordon, 0.012), Face(u0, top - st.Cordon, 0.012), out_, own ? 0.5 : 0.95, own ? 0.38 : 0.75);
                 }
             }
             if (detail < 2) return;

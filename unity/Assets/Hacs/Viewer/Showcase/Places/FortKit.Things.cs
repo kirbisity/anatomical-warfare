@@ -380,14 +380,14 @@ namespace Hacs.Viewer.Showcase.Places
                 if (bed < sea + 0.3)
                 {
                     // (the notch, and the wet band over it)
-                    Slab(m, "weedrock", x, z, Math.Min(bed, sea - 0.7), sea + 0.25, r * 0.7, d * 0.7, turn, sides, seed, 0.5);
+                    Slab(m, surface, x, z, Math.Min(bed, sea - 0.7), sea + 0.25, r * 0.7, d * 0.7, turn, sides, seed, 0.5, FortKit.WeedTone);
                     if (detail == 0) { Slab(m, surface, x, z, sea + 0.2, sea + 0.2 + size * 0.3, r, d, turn + 9, sides, seed + 1, 0.75); return; }
-                    Slab(m, "wetrock", x, z, sea + 0.2, sea + 0.6, r * 0.96, d * 0.96, turn + 9, sides, seed + 1, 0.6);
+                    Slab(m, surface, x, z, sea + 0.2, sea + 0.6, r * 0.96, d * 0.96, turn + 9, sides, seed + 1, 0.6, FortKit.WetTone);
                     bed = sea + 0.55;
                 }
                 else if (bed < sea + 1.1 && detail > 0)
                 {
-                    Slab(m, "wetrock", x, z, bed - 0.3, bed + 0.25, r, d, turn, sides, seed + 1, 0.6);
+                    Slab(m, surface, x, z, bed - 0.3, bed + 0.25, r, d, turn, sides, seed + 1, 0.6, FortKit.WetTone);
                     bed += 0.2;
                 }
                 // (the beds over it, the upper one smaller and pushed aside)
@@ -409,8 +409,13 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>
         /// A bed of rock: an uneven outline of <paramref name="sides"/> corners about (x, z) (half sizes <paramref name="rx"/>, <paramref name="rz"/>, turned <paramref name="turn"/> degrees),
         /// standing from <paramref name="y0"/> to <paramref name="y1"/>, the edge of its head worn round; <paramref name="low"/> its sides' light at the foot.
+        /// (final) <paramref name="tone"/>: its whole light (the wet and the weedy beds are the dry rock's own surface, dark: its damp tints them olive, and a shore's cell is one piece
+        /// to draw where three surfaces made it three).
         /// </summary>
-        public static void Slab(TownMesh m, string surface, double x, double z, double y0, double y1, double rx, double rz, double turn, int sides, int seed, double low)
+        /// <summary>(final) The light of the weedy and the wet beds of a shore's rock, on its own surface.</summary>
+        public const double WeedTone = 0.2, WetTone = 0.48;
+
+        public static void Slab(TownMesh m, string surface, double x, double z, double y0, double y1, double rx, double rz, double turn, int sides, int seed, double low, double tone = 1)
         {
             if (y1 - y0 < 0.02 || sides < 3) return;
             var f = new TownFrame(new P3(x, 0, z), turn);
@@ -431,9 +436,9 @@ namespace Hacs.Viewer.Showcase.Places
                 int j = (k + 1) % sides;
                 P3 e0 = new P3(edge[k][0], 0, edge[k][1]), e1 = new P3(edge[j][0], 0, edge[j][1]), h0 = new P3(head[k][0], 0, head[k][1]), h1 = new P3(head[j][0], 0, head[j][1]);
                 double wx = (e0.X + e1.X) / 2 - x, wz = (e0.Z + e1.Z) / 2 - z;
-                m.Quad(surface, new P3(e0.X, y0, e0.Z), new P3(e1.X, y0, e1.Z), new P3(e1.X, yb, e1.Z), new P3(e0.X, yb, e0.Z), new P3(wx, 0, wz), low, 0.9, k * 1.3, y0);
-                m.Quad(surface, new P3(e0.X, yb, e0.Z), new P3(e1.X, yb, e1.Z), new P3(h1.X, y1, h1.Z), new P3(h0.X, y1, h0.Z), new P3(wx, 0.8, wz), 0.9, 1, k * 1.3, yb);
-                m.Tri(surface, new P3(h0.X, y1, h0.Z), new P3(h1.X, y1, h1.Z), top, P3.Up, 1);
+                m.Quad(surface, new P3(e0.X, y0, e0.Z), new P3(e1.X, y0, e1.Z), new P3(e1.X, yb, e1.Z), new P3(e0.X, yb, e0.Z), new P3(wx, 0, wz), low * tone, 0.9 * tone, k * 1.3, y0);
+                m.Quad(surface, new P3(e0.X, yb, e0.Z), new P3(e1.X, yb, e1.Z), new P3(h1.X, y1, h1.Z), new P3(h0.X, y1, h0.Z), new P3(wx, 0.8, wz), 0.9 * tone, tone, k * 1.3, yb);
+                m.Tri(surface, new P3(h0.X, y1, h0.Z), new P3(h1.X, y1, h1.Z), top, P3.Up, tone);
             }
         }
 

@@ -24,7 +24,8 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["dun-rubble"] = Stone(rock, 0.72f, 0.56f, 0.44f, 2.4f, 0.8f, 0.6f);
             Surfaces["marble"] = new Surface("painted_plaster_wall", new Color(0.95f, 0.93f, 0.88f), 2f, 0.6f, 0.3f);
             // the shore
-            Surfaces["shorerock"] = new Surface(rock, new Color(0.95f, 0.84f, 0.64f), 2.2f, 1f, 1.5f) { Shaded = true, Age = 0.5f, AgeTint = soot };
+            // (final: its wet and weedy beds are itself, dark (FortKit.Slab's tone): the damp's olive on them)
+            Surfaces["shorerock"] = new Surface(rock, new Color(0.95f, 0.84f, 0.64f), 2.2f, 1f, 1.5f) { Shaded = true, Age = 0.5f, AgeTint = soot, MossTint = new Color(0.6f, 0.66f, 0.4f, 1f), DampFrom = 0.3f, DampGain = 3.5f };
             Surfaces["wetrock"] = new Surface(rock, new Color(0.42f, 0.36f, 0.27f), 2.6f, 0.35f, 1.2f) { Shaded = true };
             Surfaces["cliffwet"] = new Surface(rock, new Color(0.22f, 0.18f, 0.16f), 3f, 0.4f, 1.4f) { Shaded = true };
             Surfaces["wetsand"] = new Surface("Ground054", new Color(1.15f, 0.98f, 0.76f), 3f, 0.3f, 0.4f) { Shaded = true };   // (final: 0.62 0.52 0.38 over the dark soil map drew a black road along Zeelandia's white strand)
