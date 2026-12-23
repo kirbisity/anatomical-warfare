@@ -72,6 +72,23 @@ namespace Hacs.Sim.Physics
             return 0;
         }
 
+        /// <summary>
+        /// The outward normal of what is met on a part, with a breastplate's own swell: the trunk is a straight column here, a globose breast falls away above and below its deepest point.
+        /// `along` 0 the pelvis, 1 the neck. The swell's radius: a breast that stands back 6-7 cm at the neckline, 25 cm above its deepest point, is an arc of about 0.5 m (an estimate from
+        /// profiles of c. 1400-1480), for the 0.8 `breastplate` those harnesses have; a flatter one more. The normal itself off a breastplate. Written into nothing: a new array where it differs.
+        /// </summary>
+        internal static double[] ArmourNormal(Tables t, Fighter defender, string key, double along, double[] normal, double[] axis)
+        {
+            if (key != "trunk") return normal;
+            double curve = SurfaceCurve(t, defender, key, along, normal);
+            if (!(curve > 0)) return normal;
+            double length = V3.Length(axis);
+            double sine = Js.Max(-0.9, Js.Min(0.9, (along - SwellAt) * length * curve / SwellRadius));
+            return V3.Add(V3.Scale(normal, JsMath.Sqrt(1 - sine * sine)), V3.Scale(axis, sine / Js.Max(1e-9, length)));
+        }
+
+        private const double SwellAt = 0.45, SwellRadius = 0.4;
+
         /// <summary>physics.js:9200 glanceShare: of a blow along `dir` meeting a surface of this `curve` with outward `normal`, the share that goes in (the rest skids off).</summary>
         public static double GlanceShare(Config config, double curve, double[] dir, double[] normal)
         {

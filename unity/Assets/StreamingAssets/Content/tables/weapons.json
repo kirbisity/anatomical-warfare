@@ -2916,8 +2916,12 @@
           "brace": 0.15,
           "fullness": 0.45,
           "kept": 0.85,
-          "virtualKg": 0.015,
-          "arrowKg": 0.06
+          "stringKg": 0.005,
+          "tipKg": 0.034,
+          "arrowKg": 0.06,
+          "arrowLength": 0.76,
+          "arrowShaft": 0.0105,
+          "points": [{ "name": "bodkin", "width": 0.011 }, { "name": "broad", "width": 0.022 }]
         },
         "ammo": 36
       },
@@ -2949,14 +2953,36 @@
         "grip": 0.4,
         "ranged": true,
         "bow": true,
-        "drawN": 400,
+        "drawN": 445,
         "cast": {
           "drawLength": 0.76,
-          "brace": 0.16,
-          "fullness": 0.6,
-          "kept": 0.9,
-          "virtualKg": 0.01,
-          "arrowKg": 0.065
+          "brace": 0.17,
+          "fullness": 0.53,
+          "kept": 0.91,
+          "stringKg": 0.007,
+          "tipKg": 0.04,
+          "arrowKg": 0.065,
+          "arrowLength": 0.8,
+          "arrowShaft": 0.0095,
+          "points": [{ "name": "narrow", "width": 0.011 }, { "name": "broad", "width": 0.024 }]
+        },
+        "makes": {
+          "ottomans": {
+            "label": "Ottoman bow",
+            "drawN": 490,
+            "cast": {
+              "drawLength": 0.73,
+              "brace": 0.17,
+              "fullness": 0.52,
+              "kept": 0.91,
+              "stringKg": 0.006,
+              "tipKg": 0.027,
+              "arrowKg": 0.04,
+              "arrowLength": 0.7,
+              "arrowShaft": 0.0085,
+              "points": [{ "name": "narrow", "width": 0.009 }, { "name": "broad", "width": 0.016 }]
+            }
+          }
         },
         "ammo": 54
       },
@@ -2991,11 +3017,15 @@
         "drawN": 450,
         "cast": {
           "drawLength": 0.8,
-          "brace": 0.16,
-          "fullness": 0.57,
-          "kept": 0.88,
-          "virtualKg": 0.025,
-          "arrowKg": 0.09
+          "brace": 0.17,
+          "fullness": 0.54,
+          "kept": 0.91,
+          "stringKg": 0.01,
+          "tipKg": 0.055,
+          "arrowKg": 0.09,
+          "arrowLength": 0.88,
+          "arrowShaft": 0.0105,
+          "points": [{ "name": "narrow", "width": 0.011 }, { "name": "leaf", "width": 0.022 }]
         },
         "ammo": 36
       },
@@ -3033,8 +3063,12 @@
           "brace": 0.16,
           "fullness": 0.5,
           "kept": 0.85,
-          "virtualKg": 0.03,
-          "arrowKg": 0.09
+          "stringKg": 0.008,
+          "tipKg": 0.068,
+          "arrowKg": 0.09,
+          "arrowLength": 0.92,
+          "arrowShaft": 0.0095,
+          "points": [{ "name": "togari-ya", "width": 0.01 }, { "name": "yanagi-ba", "width": 0.018 }]
         },
         "ammo": 36
       },
@@ -3071,9 +3105,13 @@
           "drawLength": 0.86,
           "brace": 0.2,
           "fullness": 0.55,
-          "kept": 0.88,
-          "virtualKg": 0.045,
-          "arrowKg": 0.14
+          "kept": 0.91,
+          "stringKg": 0.024,
+          "tipKg": 0.08,
+          "arrowKg": 0.11,
+          "arrowLength": 1.0,
+          "arrowShaft": 0.012,
+          "points": [{ "name": "narrow", "width": 0.011 }, { "name": "leaf", "width": 0.025 }]
         },
         "ammo": 30
       },
@@ -3111,8 +3149,12 @@
           "brace": 0.165,
           "fullness": 0.45,
           "kept": 0.85,
-          "virtualKg": 0.02,
-          "arrowKg": 0.095
+          "stringKg": 0.007,
+          "tipKg": 0.044,
+          "arrowKg": 0.095,
+          "arrowLength": 0.78,
+          "arrowShaft": 0.0115,
+          "points": [{ "name": "bodkin", "width": 0.01 }, { "name": "barbed", "width": 0.022 }]
         },
         "ammo": 72
       },

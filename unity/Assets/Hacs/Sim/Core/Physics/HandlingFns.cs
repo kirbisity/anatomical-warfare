@@ -181,6 +181,9 @@ namespace Hacs.Sim.Physics
             return handled;
         }
 
+        /// <summary>The share of a full draw's energy stored by a man who can pull <paramref name="pulls"/> of the bow's draw weight, by the same draw curve.</summary>
+        public static double DrawEnergyAt(double fullness, double pulls) => pulls >= 1 ? 1 : JsMath.Pow(pulls, 1 / (1 - fullness));
+
         /// <summary>
         /// How far a man who pulls `pull` N draws a bow (`draw`, the share of its power stroke) and the share of its full draw's energy he stores
         /// (`drawEnergy`). JS `drawShares`.

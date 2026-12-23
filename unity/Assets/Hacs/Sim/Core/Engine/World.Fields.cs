@@ -786,8 +786,8 @@ namespace Hacs.Sim.Engine
         }
     }
 
-    /// <summary>world.arrows[]: 17 keys.</summary>
-    [JsKeys("id,owner,x,v,speed,energy,kg,projectile,bolt,thrown,dart,length,bounce,age,landed,done,passed")]
+    /// <summary>world.arrows[]: 17 keys, and `width` (Unity's own).</summary>
+    [JsKeys("id,owner,x,v,speed,energy,kg,projectile,bolt,thrown,dart,length,bounce,age,landed,done,passed,width")]
     public sealed partial class Arrow
     {
         public double Id;
@@ -807,6 +807,8 @@ namespace Hacs.Sim.Engine
         public bool Landed;
         public bool Done;
         [Js(Optional = true)] public List<double> Passed;
+        /// <summary>How wide a hole its head must open (m); null: a bodkin's.</summary>
+        [Js(Optional = true)] public double? Width;
     }
 
     /// <summary>world.standards&lt;&gt; (also world.standards.red, world.standards.blue): 5 keys.</summary>
