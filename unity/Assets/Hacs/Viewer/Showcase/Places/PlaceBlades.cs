@@ -35,6 +35,11 @@ namespace Hacs.Viewer.Showcase.Places
         public static float TussockShare = 0.55f, TussockRadius = 0.22f, TussockLow = 0.3f, TussockHigh = 0.95f;
         /// <summary>(next20) A tussock's blades a square metre over the sward's finest (a clump is dense where the ground round it is bare).</summary>
         public static float TussockDensity = 9f;
+        /// <summary>(final) The tussocks stand in drifts (0: evenly), a drift this many metres across; the share of the clumps that are a woody grey-brown scrub and its
+        /// colour (sRGB, warmed as the ground is); and how far the blades of a tussocked ground reach (m; fading from 0.75 of it): sparse clumps, seen as dots to a distance
+        /// where a sward's end is hidden by the sward.</summary>
+        public static float TussockDrift = 1f, TussockDriftSize = 26f, ScrubShare = 0.35f, TussockReach = 95f;
+        public static int ScrubColour = 0x6f6252;
         /// <summary>The share of the blades grown, 0..1, at runtime (lowered if a big battle drops under 60 fps: the owner's yes, 12-21).</summary>
         public static float DensityScale = 1f;
         /// <summary>(live6) The short lawn between the swards times this (a live knob; 0: none).</summary>
@@ -103,6 +108,11 @@ namespace Hacs.Viewer.Showcase.Places
                 Lod.Reach = caps.BladeReach;
                 Lod.FadeFrom *= share;
                 Lod.Near = Math.Min(Lod.Near, Lod.FadeFrom);
+            }
+            float tussocked = Tussocked(key);
+            if (tussocked > 0f && TussockReach > Lod.Reach && PlaceLookApplier.Tier != PlaceTier.Phone)
+            {
+                Lod.Reach = TussockReach; Lod.FadeFrom = TussockReach * 0.75; Lod.Near *= 2; Lod.Least = 0.05;
             }
             _scaleCap = caps.BladeDensity > 0 ? caps.BladeDensity : 1f;
             Capacity = Math.Max(1024, (int)Math.Ceiling(1.5 * BladeField.Expected(Lod, Peak, 1, _scaleCap)));
@@ -183,6 +193,9 @@ namespace Hacs.Viewer.Showcase.Places
             _compute.SetInt(CapacityId, Capacity);
             // (next20: a dry steppe's grass in tussocks, clumps on bare ground, not an even sward: the blades stand only in them)
             _compute.SetVector(ClumpId, new Vector4(tussocks, TussockShare, TussockRadius, tussocks > 0f ? TussockDensity : 1f));
+            _compute.SetVector("_ClumpDrift", new Vector4(tussocks > 0f ? TussockDrift : 0f, Mathf.Max(1f, TussockDriftSize), 0f, 0f));
+            Color scrub = PlaceLookApplier.Warmed(key, PlaceGround.Hex(ScrubColour));
+            _material.SetColor("uScrub", new Color(scrub.r, scrub.g, scrub.b, tussocks > 0f ? ScrubShare : 0f));
             Debug.Log("[places] " + key + ": indirect blades to " + Lod.Reach + " m, " + Capacity + " at most (" + (int)BladeField.Expected(Lod, Peak, 1, _scaleCap) + " expected on full sward)");
             RenderPipelineManager.beginCameraRendering += Draw;
         }

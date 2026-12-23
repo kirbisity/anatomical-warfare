@@ -17,6 +17,14 @@ namespace Hacs.Viewer.Showcase
         /// <summary>Called every frame while held (the editor's tuner hooks in here: a batch editor in Play does not run its own update).</summary>
         public static System.Action Tick;
 
+        /// <summary>(final) The held battle let run, slowly or at its pace, and stopped again (the tuner's "call"): dust, smoke and the fight seen moving in a still.</summary>
+        public static System.Action<bool> Playing;
+        public static System.Action<float> Pace;
+        public static void Run() { Pace?.Invoke(1f); Playing?.Invoke(true); }
+        /// <summary>At a quarter speed: a batch editor draws a few frames a second, and what reads the fight frame by frame (a footfall's dust) needs them close.</summary>
+        public static void Slow() { Pace?.Invoke(0.25f); Playing?.Invoke(true); }
+        public static void Stop() => Playing?.Invoke(false);
+
         public struct Pose { public Vector3 Eye, Aim; public float Fov; }
 
         /// <summary>The walk's three stills' poses (m, Unity's axes): high off the field's corner over its middle; behind one end from high up; across from the far corner.</summary>

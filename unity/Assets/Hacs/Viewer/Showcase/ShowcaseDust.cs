@@ -48,12 +48,12 @@ namespace Hacs.Viewer.Showcase
             shape.enabled = false;
             var size = _system.sizeOverLifetime;
             size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 0.4f), new Keyframe(1, 1.7f)));
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 0.4f), new Keyframe(0.25f, 1.1f), new Keyframe(1, 2.2f)));
             var colour = _system.colorOverLifetime;
             colour.enabled = true;
             var fade = new Gradient();
             fade.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
-                new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.12f), new GradientAlphaKey(0, 1) });
+                new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.12f), new GradientAlphaKey(0.45f, 0.5f), new GradientAlphaKey(0, 1) });
             colour.color = fade;
             var noise = _system.noise;
             noise.enabled = true;
@@ -110,25 +110,72 @@ namespace Hacs.Viewer.Showcase
             if (_puff != null) Object.DestroyImmediate(_puff);
         }
 
-        /// <summary>A frame has been drawn: puff dust where a foot or hoof that is down has moved, then step the system by the fight's time since the last (a slowed playhead steps it slowly).</summary>
+        /// <summary>(final) The kicked dust's own light: the sun's share that a thin cloud scatters to the eye and the sky's (the puffs are unlit: drawn in their
+        /// albedo they glowed over a ground lit a fifth as bright, yellow orbs at the steppe's exposure, and stood white at night).</summary>
+        public static float SunShare = 0.4f, SkyShare = 1f;
+        /// <summary>(final) The light on the dust (linear; the director's, each frame: <see cref="LightOf"/>).</summary>
+        public Color Light = Color.white;
+        /// <summary>(final) How loose the ground is (0: none kicked up; ImpactRules.LooseOf, or a place's own kicked stuff: snow's powder).</summary>
+        public float Amount = 1f;
+        /// <summary>(final) The men whose feet another effect reads (ImpactFx's plan: the two and the nearest to them); the rest are read here.</summary>
+        public System.Func<int, bool> ReadElsewhere;
+        /// <summary>(final) A hoof's cloud: puffs a touchdown at a gallop, their size (m, young), life (s) and thickness over the colour's; how far from the eye a horse or man is still read (m).</summary>
+        public static float HoofPuffs = 2f, HoofSize = 0.55f, HoofLife = 2.6f, HoofThick = 0.8f, FootThick = 0.6f, Reach = 110f;
+
+        /// <summary>(final) The light a thin low cloud of dust throws back: the sky's from above and a share of the sun's (linear).</summary>
+        public static Color LightOf()
+        {
+            var up = new[] { Vector3.up };
+            var sky = new Color[1];
+            RenderSettings.ambientProbe.Evaluate(up, sky);
+            Color light = sky[0] * (RenderSettings.ambientIntensity * SkyShare);
+            Light sun = RenderSettings.sun;
+            if (sun != null && sun.isActiveAndEnabled) light += sun.color.linear * (sun.intensity * SunShare);
+            light.a = 1f;
+            return light;
+        }
+
+        /// <summary><paramref name="albedo"/> (sRGB, its alpha the thickness) under the dust's light, as a particle's colour.</summary>
+        public Color Shade(Color albedo)
+        {
+            Color lit = albedo.linear * Light;
+            float most = Mathf.Max(lit.r, Mathf.Max(lit.g, lit.b));
+            if (most > 1f) lit /= most;
+            lit = lit.gamma;
+            lit.a = albedo.a;
+            return lit;
+        }
+
+        /// <summary>The dust's colour as it is drawn: <see cref="Colour"/> under its light.</summary>
+        public Color Lit => Shade(Colour);
+
+        /// <summary>A frame has been drawn: puff dust where a foot or hoof comes down moving, then step the system by the fight's time since the last (a slowed playhead steps it slowly).
+        /// (final) While ImpactFx draws the ground's dust for the men it reads (<see cref="Superseded"/>), the horses' hooves and the other men's feet are still read here: one
+        /// look (<see cref="Colour"/>, <see cref="Light"/>) for both.</summary>
         public void Update(BattleViewer v)
         {
-            _object.SetActive(On && !Superseded);
-            if (_seeds != null) _seeds.gameObject.SetActive(On && Seeds && !Superseded);
-            if (!On || Superseded) return;
+            bool rest = Superseded;
+            _object.SetActive(On && (!rest || Amount > 0.02f));
+            if (_seeds != null) _seeds.gameObject.SetActive(On && Seeds && !rest);
+            if (!On || (rest && Amount <= 0.02f)) return;
             FrameBuffer frame = v.Drawn;
             IFrameSource source = v.Source;
             if (frame == null || source == null) return;
             int advance = frame.Frame - _lastFrame;
             float now = v.Playback.Time;
             float dt = _lastTime < 0 ? 0 : now - _lastTime;
-            if (advance < 0 || advance > 4) { _last.Clear(); advance = 0; dt = 0; }
+            if (advance < 0 || advance > 12) { _last.Clear(); advance = 0; dt = 0; }
             if (dt < 0 || dt > 0.5f) dt = 0;
             _lastTime = now;
             _lastFrame = frame.Frame;
+            Camera camera = v.ViewCamera;
+            Vector3 eye = camera != null ? camera.transform.position : Vector3.zero;
+            float span = advance > 0 && source.FrameSeconds > 0 ? advance * source.FrameSeconds : 0f;
+            Color lit = Lit;
             for (int i = 0; i < frame.FighterCount; i++)
             {
                 if (FrameFlags.State(frame.Flags[i]) == FrameFlags.Out) continue;
+                if (camera != null && (frame.Particle(i, P.Pelvis) - eye).sqrMagnitude > Reach * Reach) continue;
                 if (FrameFlags.Mounted(frame.Flags[i]))
                 {
                     HorseInfo horse = source.Fighter(i).Horse;
@@ -137,48 +184,68 @@ namespace Hacs.Viewer.Showcase
                     for (int leg = 0; leg < 4; leg++)
                     {
                         int at = legs + (leg * 3 + 2) * 3;   // root, knee, hoof of a leg: nine floats
-                        Puff(i * 8 + 2 + leg, new Vector3(frame.Horse[at], frame.Horse[at + 1], frame.Horse[at + 2]), advance, 0.2f, 2, 1.4f);
+                        Step(i * 8 + 2 + leg, new Vector3(frame.Horse[at], frame.Horse[at + 1], frame.Horse[at + 2]), span, true, lit, rest);
                     }
                 }
-                else
+                else if (!rest || ReadElsewhere == null || !ReadElsewhere(i))
                 {
-                    Puff(i * 8, frame.Particle(i, P.LFoot), advance, 0.1f, 1, 1f);
-                    Puff(i * 8 + 1, frame.Particle(i, P.RFoot), advance, 0.1f, 1, 1f);
+                    Step(i * 8, frame.Particle(i, P.LFoot), span, false, lit, rest);
+                    Step(i * 8 + 1, frame.Particle(i, P.RFoot), span, false, lit, rest);
                 }
             }
             if (dt > 0)
             {
                 _system.Simulate(dt, true, false, false);
-                if (_seeds != null && Seeds) _seeds.Simulate(dt, true, false, false);
+                if (_seeds != null && Seeds && !rest) _seeds.Simulate(dt, true, false, false);
             }
         }
 
-        private void Puff(int key, Vector3 at, int advance, float ground, int count, float size)
+        // (a touchdown: the foot or hoof was clear of the ground and is on it now, moving; faster, more and wider)
+        private void Step(int key, Vector3 at, float span, bool hoof, Color lit, bool rest)
         {
-            if (_last.TryGetValue(key, out Vector3 before) && advance > 0 && at.y < ground && (at - before).sqrMagnitude > 0.0009f && before.y < ground + 0.15f)
+            float floor = ShowcaseDirector.GroundAt(at);
+            float over = at.y - floor, clear = hoof ? 0.16f : 0.13f;
+            Vector3 stored = new Vector3(at.x, over, at.z);
+            if (_last.TryGetValue(key, out Vector3 before) && span > 0f && over < clear && before.y >= clear)
             {
-                var p = new ParticleSystem.EmitParams { position = new Vector3(at.x, 0.05f, at.z), startColor = Colour, startSize = Random.Range(0.18f, 0.4f) * size };
-                for (int k = 0; k < count; k++)
+                float speed = new Vector2(at.x - before.x, at.z - before.z).magnitude / span;
+                if (speed > (hoof ? 1.2f : 1.6f))
                 {
-                    p.velocity = new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(0.1f, 0.5f), Random.Range(-0.3f, 0.3f));
-                    _system.Emit(p, 1);
-                    Emitted++;
-                }
-                if (Seeds && _seeds != null)
-                {
-                    // grass seeds and chaff kicked up off the stems where the foot struck: small, pale, slow to fall, fluttering in the air
-                    var s = new ParticleSystem.EmitParams { position = new Vector3(at.x, 0.12f, at.z) };
-                    for (int k = 0; k < 3 * count; k++)
+                    float hard = Mathf.Clamp01(speed / (hoof ? 9f : 5f));
+                    int count = hoof ? Mathf.Max(1, Mathf.RoundToInt(HoofPuffs * (0.4f + 0.6f * hard))) : 1;
+                    Vector3 way = new Vector3(at.x - before.x, 0f, at.z - before.z) / (span * Mathf.Max(0.01f, speed));
+                    Color c = lit;
+                    c.a = Mathf.Min(0.6f, lit.a * (hoof ? HoofThick : FootThick) * (0.5f + 0.5f * hard) * Mathf.Min(1f, Amount * 2f));
+                    for (int k = 0; k < count; k++)
                     {
-                        s.velocity = new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0.5f, 1.4f), Random.Range(-0.5f, 0.5f));
-                        s.startSize = Random.Range(0.014f, 0.03f);
-                        s.startColor = Color.Lerp(SeedColour, SeedColour2, Random.value);
-                        s.startLifetime = Random.Range(1.2f, 2.6f);
-                        _seeds.Emit(s, 1);
+                        var p = new ParticleSystem.EmitParams
+                        {
+                            position = new Vector3(at.x + Random.Range(-0.12f, 0.12f), floor + 0.08f, at.z + Random.Range(-0.12f, 0.12f)),
+                            // (thrown back and out a little, carried a short way with the stride, rising slowly)
+                            velocity = way * (speed * Random.Range(0.05f, 0.22f)) + new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(0.12f, 0.45f), Random.Range(-0.35f, 0.35f)),
+                            startColor = c,
+                            startSize = (hoof ? HoofSize : 0.3f) * Random.Range(0.7f, 1.3f) * (0.6f + 0.6f * hard),
+                            startLifetime = (hoof ? HoofLife : 1.4f) * Random.Range(0.7f, 1.2f),
+                        };
+                        _system.Emit(p, 1);
+                        Emitted++;
+                    }
+                    if (Seeds && !rest && _seeds != null)
+                    {
+                        // grass seeds and chaff kicked up off the stems where the foot struck: small, pale, slow to fall, fluttering in the air
+                        var s = new ParticleSystem.EmitParams { position = new Vector3(at.x, floor + 0.12f, at.z) };
+                        for (int k = 0; k < 3 * count; k++)
+                        {
+                            s.velocity = new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0.5f, 1.4f), Random.Range(-0.5f, 0.5f));
+                            s.startSize = Random.Range(0.014f, 0.03f);
+                            s.startColor = Shade(Color.Lerp(SeedColour, SeedColour2, Random.value));
+                            s.startLifetime = Random.Range(1.2f, 2.6f);
+                            _seeds.Emit(s, 1);
+                        }
                     }
                 }
             }
-            _last[key] = at;
+            _last[key] = stored;
         }
 
         // ---- grass seeds (slice F1): in the open air, where a foot or hoof strikes the grass

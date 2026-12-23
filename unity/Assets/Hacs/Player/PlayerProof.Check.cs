@@ -76,6 +76,8 @@ namespace Hacs.Player
             if (director == null) { Row("hold", "FAIL", null, "no director"); yield break; }
             yield return new WaitForSecondsRealtime(1.5f);
             if (LiveGameFlow.Running?.Watch?.Viewer is BattleViewer viewer) viewer.Playback.Playing = false;
+            LiveHold.Pace = pace => { if (LiveGameFlow.Running?.Watch?.Viewer is BattleViewer held) held.Playback.SetSpeed(pace); };
+            LiveHold.Playing = on => { if (LiveGameFlow.Running?.Watch?.Viewer is BattleViewer held) held.Playback.Playing = on; };
             LiveHold.Pose at = LiveHold.At(LiveHold.Place, 0);
             director.HoldEye = at.Eye; director.HoldAim = at.Aim; director.HoldFov = at.Fov;
             director.HoldFirst = true; director.Holding = true;

@@ -174,6 +174,18 @@ namespace Hacs.Viewer.Showcase.Fx
             n.frequency = 0.08f;
             n.scrollSpeed = 0.05f;
             s.GetComponent<ParticleSystemRenderer>().sortingFudge = 4f;
+            if (size < 0.5f)
+            {
+                // (final: a stove's or a cook fire's smoke: a thin wisp, close-set and soft, that climbs a dozen metres and is gone)
+                main.startLifetime = new ParticleSystem.MinMaxCurve(10f, 14f);
+                main.startSize = new ParticleSystem.MinMaxCurve(1.6f * size, 2.6f * size);
+                e.rateOverTime = 5f;
+                v.x = new ParticleSystem.MinMaxCurve(ColumnLean.x * 0.3f, ColumnLean.x * 0.42f);
+                v.y = new ParticleSystem.MinMaxCurve(0.85f, 1.05f);
+                v.z = new ParticleSystem.MinMaxCurve(ColumnLean.y * 0.3f, ColumnLean.y * 0.42f);
+                n.strength = 0.22f;
+                shape.radius = 0.08f; shape.position = Vector3.zero;
+            }
         }
 
         /// <summary>The way a column of smoke leans as it climbs (m/s east, north): the place's light air. A live knob.</summary>

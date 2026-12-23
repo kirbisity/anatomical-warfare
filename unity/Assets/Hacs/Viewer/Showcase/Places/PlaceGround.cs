@@ -21,6 +21,8 @@ namespace Hacs.Viewer.Showcase.Places
         {
             public string Name, Colour, Normal;
             public float Tile;
+            /// <summary>(final) How much of its normal map is laid flat (0: none).</summary>
+            public float Flat;
         }
 
         /// <summary>The four roles in the splat's order.</summary>
@@ -65,7 +67,7 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceDress d = PlaceDress.For(place);
             Role Scan(string name, string id, float tile) => id.StartsWith("Grass0") || id.StartsWith("Ground0") || id.StartsWith("Rock0") ? AmbientCg(name, id, tile) : PolyHaven(name, id, tile);
             if (d.SoilMap != null) roles[Soil] = Scan("soil", d.SoilMap, d.SoilTile);
-            if (d.GrassMap != null) { roles[Grass] = Scan("grass", d.GrassMap, d.GrassTile); roles[Dry] = Scan("dry", d.GrassMap, d.GrassTile); }
+            if (d.GrassMap != null) { roles[Grass] = Scan("grass", d.GrassMap, d.GrassTile); roles[Dry] = Scan("dry", d.GrassMap, d.GrassTile); roles[Grass].Flat = roles[Dry].Flat = 1f - d.GrassRelief; }
             return roles;
         }
 
@@ -148,7 +150,7 @@ namespace Hacs.Viewer.Showcase.Places
                 // converts: the land's sRGB colour is made linear to match. Divided as sRGB over a linear mean, the ground came out bright and blue-violet, the
                 // channels the colour is darkest in (a soil's blue) lifted most)
                 layer.diffuseRemapMax = Tint(QualitySettings.activeColorSpace == ColorSpace.Linear ? colours[k].linear : colours[k], MeanOf(roles[k].Colour, colour));
-                if (ShowcaseForest.Load(roles[k].Normal, typeof(Texture2D)) is Texture2D normal) { layer.normalMapTexture = normal; layer.normalScale = NormalScale * normals; }
+                if (ShowcaseForest.Load(roles[k].Normal, typeof(Texture2D)) is Texture2D normal) { layer.normalMapTexture = normal; layer.normalScale = NormalScale * normals * (1f - roles[k].Flat); }
                 layers.Add(layer);
             }
             return layers.ToArray();
@@ -305,7 +307,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// of snowed crags takes them lower: PlaceDress.RockFrom).
         /// <paramref name="map"/>: the near map (envBuildNearMap) where the stage has the source's land, its bare share within its reach; null: the land's far wear everywhere.
         /// </summary>
-        public static float[,,] Splat(int resolution, int samples, double size, double[] heights, LandPlace land, NearMapData map, double bladeShare = 1, double rockFrom = LandTune.TerrainRockFrom, double rockTo = LandTune.TerrainRockTo)
+        public static float[,,] Splat(int resolution, int samples, double size, double[] heights, LandPlace land, NearMapData map, double bladeShare = 1, double rockFrom = LandTune.TerrainRockFrom, double rockTo = LandTune.TerrainRockTo,
+            double drift = 0, Func<double, double, double> track = null)
         {
             var splat = new float[resolution, resolution, 4];
             double step = size / (samples - 1), half = size / 2;
@@ -342,6 +345,24 @@ namespace Hacs.Viewer.Showcase.Places
                         // (the trodden patches small and few: at 17 m they joined the source's worn blobs into brown splashes)
                         double tread = EnvNoise.Value(x / 2.7, z / 2.7, 73) * 0.65 + EnvNoise.Value(x / 7.0, z / 7.0, 74) * 0.35;
                         worn = Math.Min(1, worn + EnvTerrain.Smooth(0.68, 0.84, tread) * 0.3 * Mottle);
+                    }
+                    if (drift > 0)
+                    {
+                        // (final: a dry ground is not one sheet of gravel: fine sand lies in drifts tens of metres across with smaller patches in them, the
+                        // gravel in spreads between (PlaceDress.Drift: the share of the worn ground that is the fine one, the grass and straw roles' scan))
+                        // (each octave on its own turned axes: a lattice noise's blotches line up along x and z, and three of them on the same axes drew a grid from high up)
+                        double x1 = x * 0.829 - z * 0.559, z1 = x * 0.559 + z * 0.829, x2 = x * 0.454 + z * 0.891, z2 = -x * 0.891 + z * 0.454, x3 = x * 0.966 + z * 0.259, z3 = -x * 0.259 + z * 0.966;
+                        double broad = EnvNoise.Value(x1 / 53.0, z1 / 53.0, 81) * 0.5 + EnvNoise.Value(x2 / 17.3, z2 / 17.3, 82) * 0.32 + EnvNoise.Value(x3 / 5.1, z3 / 5.1, 83) * 0.18;
+                        // (the noise sits about a half: the threshold moved so that about `drift` of the ground is over it)
+                        double edge = 0.5 + (0.5 - drift) * 0.6;
+                        double sand = EnvTerrain.Smooth(edge - 0.05, edge + 0.05, broad);
+                        worn = Math.Max(worn, 1 - sand);
+                    }
+                    if (track != null)
+                    {
+                        // (a track: its ruts the fine ground, worn smooth; z in the source's sense)
+                        double t = track(x, z);
+                        if (t > 0) worn *= 1 - t;
                     }
                     double coarse = EnvNoise.At(x / 190.0, z / 190.0, 3);
                     double rock = EnvTerrain.Smooth(rockFrom, rockTo, slope + (coarse - 0.5) * 0.3);

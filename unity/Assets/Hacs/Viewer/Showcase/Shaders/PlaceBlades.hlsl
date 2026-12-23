@@ -26,6 +26,8 @@ float uRoot;
 // A blade's width at the root where all of them grow (m: the page's finest, 0.018).
 float uWidth;
 float4 uGrass, uDry, uFlowerA, uFlowerB;
+// (final) a dry ground's woody scrub: rgb its grey-brown, a the share of the clumps that are it (0: none); the rest vary pale to straw clump by clump
+float4 uScrub;
 // (live6) a petal's albedo against its colour's; a fully trodden blade darkened by this share
 #define PL_PETAL 0.6
 #define PL_TROD_DARK 0.45
@@ -110,6 +112,14 @@ v2f BladeVert(appdata v)
     // Colour: green to straw in broad patches and blade by blade, the root in its neighbours' shade.
     float dry = clamp(envDryAt(xz) + (r1 - 0.5) * 0.5, 0.0, 1.0);
     float3 colour = lerp(uGrass.rgb, uDry.rgb, dry * (1.0 - 0.5 * rank)) * (0.82 + 0.36 * r2) * (1.0 - PL_RANK_DARKER * rank);
+    if (uScrub.a > 0.0)
+    {
+        // (final: clump by clump (a noise a clump or two across): some a woody grey-brown scrub, the rest bleached pale to straw, lighter and darker)
+        float kind = HacsNoise(xz * 0.083 + float2(0.13, 0.77)).r, tone = HacsNoise(xz * 0.061 + float2(0.61, 0.29)).g;
+        colour *= lerp(0.74, 1.06, smoothstep(0.25, 0.75, tone));
+        colour = lerp(colour, dot(colour, float3(0.3, 0.6, 0.1)) * float3(1.1, 1.0, 0.8), 0.4 + 0.25 * smoothstep(0.35, 0.8, tone));
+        colour = lerp(colour, uScrub.rgb * (0.8 + 0.4 * r2), smoothstep(1.0 - uScrub.a - 0.06, 1.0 - uScrub.a + 0.06, kind));
+    }
     colour *= lerp(lerp(uRoot, 1.0, trod), 1.08, t);
     // (live3: the sward shaded in itself: dark low down, darker in the dense hearts of its clumps, lighter at the tips that reach the light)
     float clump = HacsNoise(xz * 0.17 + float2(0.31, 0.57)).g * 0.6 + HacsNoise(xz * 0.53 + float2(0.71, 0.13)).b * 0.4;

@@ -126,6 +126,11 @@ namespace Hacs.Viewer.Showcase.Places
             ["redcloth"] = new Surface("rough_linen", new Color(0.7f, 0.18f, 0.14f), 1.5f, 1f, 0.6f, true),
             ["bluecloth"] = new Surface("rough_linen", new Color(0.22f, 0.3f, 0.52f), 1.5f, 1f, 0.6f, true),
             ["hessian"] = new Surface("hessian_230", new Color(0.7f, 0.64f, 0.52f), 1f, 1f, 0.8f, true),
+            // (final: a ger's felt: pale, a little warm, dusty toward the ground; its roof the same a shade greyer (weathered by sun and smoke); rope; a painted door)
+            ["gerfelt"] = new Surface("painted_plaster_wall", new Color(1.22f, 1.24f, 1.17f), 3f, 1f, 0.35f) { Age = 0.45f, AgeTint = new Color(0.86f, 0.78f, 0.64f, 1f), AgeBroad = 0.4f },
+            ["gerroof"] = new Surface("painted_plaster_wall", new Color(1.12f, 1.13f, 1.06f), 3f, 1f, 0.35f) { Age = 0.6f, AgeTint = new Color(0.74f, 0.7f, 0.63f, 1f), AgeBroad = 0.6f },
+            ["rope"] = new Surface("hessian_230", new Color(0.42f, 0.36f, 0.28f), 0.6f, 1f, 0.8f),
+            ["gerdoor"] = new Surface("weathered_planks", new Color(1.25f, 0.5f, 0.22f), 1.2f, 1f, 0.8f),
             ["felt"] = new Surface("hessian_230", new Color(0.86f, 0.8f, 0.68f), 1.5f, 1f, 0.8f),
             ["hay"] = new Surface("Grass004", new Color(1.02f, 0.82f, 1.15f), 1.2f, 1f, 1.5f),
             ["concrete"] = new Surface("Ground054", new Color(0.6f, 0.6f, 0.6f), 6f, 0.8f, 0.4f),

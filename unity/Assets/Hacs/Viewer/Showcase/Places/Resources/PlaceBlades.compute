@@ -84,6 +84,19 @@ float DensityAt(float2 xz)
     return saturate(_Density.SampleLevel(linear_clamp_sampler, uv, 0));
 }
 
+// (final) x: how strongly the tussocks stand in drifts (0: evenly, one a cell by its share), y: a drift's size (m).
+float4 _ClumpDrift;
+
+// A smooth value noise over the integer lattice (0..1), from the cells' own hash.
+float PatchNoise(float2 p, uint channel)
+{
+    float2 i = floor(p), f = p - i;
+    f = f * f * (3.0 - 2.0 * f);
+    float a = Random((int)i.x, (int)i.y, 7001u, channel), b = Random((int)i.x + 1, (int)i.y, 7001u, channel);
+    float c = Random((int)i.x, (int)i.y + 1, 7001u, channel), d = Random((int)i.x + 1, (int)i.y + 1, 7001u, channel);
+    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+}
+
 // (next20) How far inside a tussock (0..1) a point lies: one at most in each cell of the spacing, at a hashed spot and size.
 float ClumpAt(float2 xz)
 {
@@ -94,9 +107,18 @@ float ClumpAt(float2 xz)
         [unroll] for (int dx = -1; dx <= 1; dx++)
         {
             int cx = home.x + dx, cz = home.y + dz;
-            if (Random(cx, cz, 9001u, 5u) >= _Clump.y) continue;
+            // (final: in drifts: fewer clumps, to none, where the two-scale patch noise is low (_ClumpDrift.x its strength), so bare lanes lie between)
+            float share = _Clump.y;
+            if (_ClumpDrift.x > 0.0)
+            {
+                float2 cell = float2(cx, cz) * spacing;
+                float patch = PatchNoise(cell / _ClumpDrift.y, 31u) * 0.6 + PatchNoise(cell / (_ClumpDrift.y * 0.27), 47u) * 0.4;
+                share *= lerp(1.0, smoothstep(0.34, 0.62, patch) * 1.5, _ClumpDrift.x);
+            }
+            if (Random(cx, cz, 9001u, 5u) >= share) continue;
             float2 centre = (float2(cx, cz) + 0.15 + 0.7 * float2(Random(cx, cz, 9001u, 6u), Random(cx, cz, 9001u, 7u))) * spacing;
-            float radius = spacing * _Clump.z * (0.55 + 0.9 * Random(cx, cz, 9001u, 8u));
+            float size = Random(cx, cz, 9001u, 8u);
+            float radius = spacing * _Clump.z * (_ClumpDrift.x > 0.0 ? 0.4 + 1.5 * size * size : 0.55 + 0.9 * size);
             most = max(most, 1.0 - smoothstep(0.35, 1.0, length(xz - centre) / radius));
         }
     return most;

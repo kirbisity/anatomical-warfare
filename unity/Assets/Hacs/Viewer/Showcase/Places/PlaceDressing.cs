@@ -986,21 +986,77 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
+        /// <summary>
+        /// (final) The steppe's camps (the owner's references next18/ref/steppe-*.png): gers of pale felt in close groups behind the fight on both sides, their doors to
+        /// the south-east, rope bands round the wall, a crown ring and a stove pipe with its smoke (FireFx's column, thin), a cart or two and bundles by them; a few
+        /// stood alone farther out. They stood as brown drums under a cone, strewn singly in two arcs.
+        /// </summary>
         private void Gers(float from, int count)
         {
-            for (int k = 0; k < count; k++)
+            int camps = Mathf.Max(2, count / 6), left = count;
+            for (int c = 0; c < camps; c++)
             {
-                // (behind the duel from either side: the cameras look across the fight's axis (x), so the far side is +z or -z)
-                float a = R(-0.7f, 0.7f) + (k % 2 == 0 ? Mathf.PI / 2 : -Mathf.PI / 2);
-                float r = _hz + from + R(0, 40);
-                float x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r;
-                Kit.Begin("ger");
-                Vector3 p = On(x, z);
-                float rad = R(2.6f, 3.4f);
-                Kit.Cylinder("felt", p + Vector3.down * 0.3f, rad, 1.9f, 14);
-                Kit.Cone("felt", p + Vector3.up * 1.6f, rad + 0.1f, 1.3f, 14);
+                float side = c % 2 == 0 ? 1f : -1f;
+                float cx = R(-22f, 22f) + (c / 2) * 46f * (c % 4 < 2 ? 1f : -1f), cz = side * (_hz + from + 10f + R(0, 14f) + (c / 2) * 30f);
+                int n = Mathf.Min(left, c < 2 ? 6 : 4);
+                left -= n;
+                for (int k = 0; k < n; k++)
+                {
+                    // (in a loose arc open to the south-east, 7 to 8 m between neighbours)
+                    float a = (k - (n - 1) * 0.5f) * 0.62f + R(-0.12f, 0.12f) + 2.2f, d = R(8f, 11f) + (k % 2) * 3.5f;
+                    Ger(cx + Mathf.Cos(a) * d, cz + Mathf.Sin(a) * d * 0.8f, R(2.5f, 3.3f), k % 3 != 2);
+                }
+                Cart(cx + R(-4f, 4f) - 12f, cz + R(-3f, 3f), R(0, 360));
+                if (c < 2) Cart(cx + 13f + R(0, 3f), cz + R(-5f, 5f), R(0, 360));
+                Bundles(cx + R(-2f, 2f), cz + R(-2f, 2f));
             }
-            Carts(4, _hx + from * 0.7f, _hz + 10f);
+            for (int k = 0; k < left; k++)
+            {
+                float a = R(-0.9f, 0.9f) + (k % 2 == 0 ? Mathf.PI / 2 : -Mathf.PI / 2), r = _hz + from + R(45f, 110f);
+                Ger(Mathf.Cos(a) * r, Mathf.Sin(a) * r, R(2.4f, 3f), k % 2 == 0);
+            }
+            Carts(3, _hx + from * 0.7f, _hz + 10f);
+        }
+
+        private void Ger(float x, float z, float rad, bool lit)
+        {
+            if (!Free(x, z, rad + 1f)) return;
+            Kit.Begin("ger");
+            Vector3 p = On(x, z);
+            const float wall = 1.55f, rise = 1.05f, crown = 0.55f;
+            // (the felt wall, a hand under the ground so no gap shows on a slope; the roof's low cone to the crown ring; the ring's cap)
+            Kit.Cylinder("gerfelt", p + Vector3.down * 0.3f, rad, wall + 0.3f, 18, rad * 0.985f);
+            Kit.Cylinder("gerroof", p + Vector3.up * wall, rad + 0.07f, rise, 18, crown);
+            Kit.Cylinder("gerfelt", p + Vector3.up * (wall + rise - 0.02f), crown + 0.04f, 0.1f, 10, crown * 0.7f);
+            // (the rope bands that hold the felt: three round the wall, one at the eave)
+            foreach (float h in new[] { 0.45f, 0.9f, 1.32f }) Kit.Cylinder("rope", p + Vector3.up * h, rad + 0.012f, 0.05f, 18);
+            Kit.Cylinder("rope", p + Vector3.up * (wall - 0.03f), rad + 0.085f, 0.06f, 18);
+            // (the door to the south-east, a painted timber frame and leaf, low as a ger's is)
+            float yaw = 135f + R(-12f, 12f);
+            Vector3 front = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+            Kit.Box("planks", p + front * (rad - 0.06f), new Vector3(1.0f, 1.4f, 0.22f), yaw);
+            Kit.Box("gerdoor", p + front * (rad + 0.03f) + Vector3.up * 0.06f, new Vector3(0.8f, 1.26f, 0.08f), yaw);
+            // (the stove's pipe out of the crown, and its smoke where the fire is lit)
+            Vector3 pipe = p + Vector3.up * (wall + rise) + front * -0.15f;
+            Kit.Pole("steel", pipe, pipe + Vector3.up * 0.85f, 0.06f, 0.06f, 6);
+            if (lit) Fires.Add(new Burning { At = pipe + Vector3.up * 0.9f, Fire = 0f, Column = GerSmoke, Smoke = new Color(0.6f, 0.59f, 0.58f, 0.2f) });
+        }
+
+        /// <summary>(final) A ger's stove smoke: FireFx's column, this many times a house fire's (thin and pale).</summary>
+        public static float GerSmoke = 0.3f;
+
+        // (what lies by a camp: sacks and bundles, a few water jars)
+        private void Bundles(float x, float z)
+        {
+            Kit.Begin("bundles", low: true);
+            for (int k = 0; k < 7; k++)
+            {
+                float bx = x + R(-5f, 5f), bz = z + R(-5f, 5f);
+                if (!Free(bx, bz, 1f)) continue;
+                Vector3 p = On(bx, bz);
+                if (k % 3 == 0) Kit.Cylinder("mud", p + Vector3.down * 0.05f, 0.22f, 0.5f, 8, 0.14f);
+                else Kit.Box(k % 2 == 0 ? "hessian" : "linen", p + Vector3.down * 0.05f, new Vector3(R(0.5f, 0.9f), R(0.3f, 0.5f), R(0.4f, 0.6f)), R(0, 360));
+            }
         }
 
         private void MudVillage(float from, bool behind = false)
@@ -1219,8 +1275,23 @@ namespace Hacs.Viewer.Showcase.Places
             Vector3 p = On(x, z);
             Vector3 along = Quaternion.Euler(0, yaw, 0) * Vector3.right, side = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
             Kit.Box("planks", p + Vector3.up * 0.75f, new Vector3(2.6f, 0.45f, 1.4f), yaw);
-            for (int s = -1; s <= 1; s += 2) Kit.Pole("timber", p + Vector3.up * 0.55f + side * (s * 0.78f), p + Vector3.up * 0.55f + side * (s * 0.9f), 0.55f, 0.55f, 10);
-            Kit.Pole("timber", p + along * 1.3f + Vector3.up * 0.8f, p + along * 3.4f + Vector3.up * 0.2f, 0.05f, 0.05f, 4);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                // (final: a wheel is its rim, its hub and its spokes: the rim alone, an open hoop, read as a bent leg)
+                Vector3 hub = p + Vector3.up * 0.55f + side * (s * 0.84f);
+                Kit.Pole("timber", hub - side * 0.06f, hub + side * 0.06f, 0.55f, 0.55f, 14);
+                Kit.Pole("timber", hub - side * 0.1f, hub + side * 0.1f, 0.09f, 0.09f, 6);
+                for (int k = 0; k < 4; k++)
+                {
+                    Vector3 spoke = Quaternion.AngleAxis(k * 45f, side) * Vector3.up * 0.54f;
+                    Kit.Pole("timber", hub - spoke, hub + spoke, 0.03f, 0.03f, 4);
+                }
+            }
+            // (final: two shafts to the ground and a rail down each side, as a cart has; one pole from the middle of the bed read as a box on a stick)
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Kit.Pole("timber", p + along * 1.3f + side * (s * 0.5f) + Vector3.up * 0.8f, p + along * 3.5f + side * (s * 0.42f) + Vector3.up * 0.12f, 0.045f, 0.04f, 5);
+            }
             if (Pick(2) == 0) Kit.Box("hay", p + Vector3.up * 1.2f, new Vector3(2.2f, 0.6f, 1.2f), yaw);
         }
 

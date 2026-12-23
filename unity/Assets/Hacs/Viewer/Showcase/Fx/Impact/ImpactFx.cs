@@ -55,7 +55,7 @@ namespace Hacs.Viewer.Showcase.Fx
             {
                 A = cut != null ? cut.A : 0,
                 B = cut != null ? cut.B : 1,
-                Loose = ImpactRules.LooseOf(place) * ImpactRules.DryShare(open ? wet : 0f, false),
+                Loose = ShowcaseDirector.KickedAmount(place) * ImpactRules.DryShare(open ? wet : 0f, false),
                 Wet = open ? wet : 0f,
                 Ground = ShowcaseDirector.GroundAt,
             };
@@ -81,13 +81,15 @@ namespace Hacs.Viewer.Showcase.Fx
             var options = new ImpactPlan.Options
             {
                 A = a, B = b,
-                Loose = ImpactRules.LooseOf(place) * ImpactRules.DryShare(open ? wet : 0f, false),
+                Loose = ShowcaseDirector.KickedAmount(place) * ImpactRules.DryShare(open ? wet : 0f, false),
                 Wet = open ? wet : 0f,
                 Ground = ShowcaseDirector.GroundAt,
             };
             ShowcaseSparks.Superseded = true;
             ShowcaseDust.Superseded = true;
             var fx = new ImpactFx(director, null, source, ImpactPlan.Begin(source, options)) { _liveOptions = options };
+            // (final: the men this plan reads; the director's dust reads the hooves and the other men's feet)
+            if (director.Dust != null) director.Dust.ReadElsewhere = fx.Plan.Reads;
             return fx;
         }
 
@@ -512,7 +514,8 @@ namespace Hacs.Viewer.Showcase.Fx
             var rng = _rng2.Reset(index * 104729 + 7);
             float R() => (float)rng.NextDouble();
             ShowcaseDust look = _director.Dust;
-            Color tone = look != null ? look.Colour : new Color(0.5f, 0.42f, 0.3f, 0.4f);
+            // (final: the dust under its own light, ShowcaseDust.Lit: unlit in its albedo it glowed over the lit ground)
+            Color tone = look != null ? look.Lit : new Color(0.5f, 0.42f, 0.3f, 0.4f);
             if (Plan.Loose > 0.02f)
             {
                 int puffs = g.Trail ? 1 : g.Count;
@@ -534,7 +537,7 @@ namespace Hacs.Viewer.Showcase.Fx
                         startLifetime = ImpactRules.Mix(ImpactRules.DustLife, s) * (0.8f + 0.4f * R()) * DustLong,
                         rotation = R() * 6.28f,
                     };
-                    float alpha = Mathf.Min(0.85f, ImpactRules.Mix(ImpactRules.DustThick, s) * Plan.Loose * DustBoost * DustGain);
+                    float alpha = Mathf.Min(0.6f, ImpactRules.Mix(ImpactRules.DustThick, s) * Plan.Loose * DustBoost * DustGain);
                     p.startColor = new Color(tone.r, tone.g, tone.b, alpha);
                     _dust.Emit(p, 1);
                 }
@@ -573,7 +576,7 @@ namespace Hacs.Viewer.Showcase.Fx
             }
             // free: grass, litter and seeds knocked up where a part comes down hard on the open ground (the director's seeds' colours)
             ShowcaseDust seeds = _director.Dust;
-            if (!g.Trail && g.Strength > 0.15f && ShowcaseDirector.OpenAir && seeds != null)
+            if (!g.Trail && g.Strength > 0.15f && ShowcaseDirector.OpenAir && seeds != null && seeds.Seeds)
             {
                 int bits = Mathf.FloorToInt(g.Count * 1.6f);
                 for (int k = 0; k < bits; k++)
@@ -584,7 +587,7 @@ namespace Hacs.Viewer.Showcase.Fx
                         position = g.At + new Vector3((R() - 0.5f) * 0.2f, 0.08f, (R() - 0.5f) * 0.2f),
                         velocity = new Vector3(Mathf.Cos(turn) * out_, 0.8f + 2.2f * g.Strength * R(), Mathf.Sin(turn) * out_),
                         startLifetime = 0.9f + 1.5f * R(), startSize = 0.012f + 0.022f * R(), rotation = R() * 6.28f,
-                        startColor = Color.Lerp(seeds.SeedColour, seeds.SeedColour2, R()),
+                        startColor = seeds.Shade(Color.Lerp(seeds.SeedColour, seeds.SeedColour2, R())),
                     }, 1);
                 }
             }

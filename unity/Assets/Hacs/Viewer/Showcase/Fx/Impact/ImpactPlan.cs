@@ -286,6 +286,9 @@ namespace Hacs.Viewer.Showcase.Fx
 
         // ---- the ground's dust: src/grounddust.js updateGroundDust over the record's frames
 
+        /// <summary>(final) Whether the ground's dust reads <paramref name="man"/> (the two and the nearest to them).</summary>
+        public bool Reads(int man) => _men != null && _men.Contains(man);
+
         private void RunGround(IFrameSource source, Options options, int frames = int.MaxValue)
         {
             int n = Math.Min(source.FrameCount, frames), count = source.FighterCount;

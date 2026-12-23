@@ -874,7 +874,7 @@ namespace Hacs.Viewer.Showcase
                     var data = Shown != null ? Places.PlaceLookApplier.Resolve(Shown)?.Data : null;
                     _hits.Wet = Mathf.Max(data != null ? (float)data.Wet : 0f, weather.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Rain ? weather.Share : 0f);
                     _hits.Snow = Mathf.Max(data != null ? (float)data.Snow : 0f, weather.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Snow ? weather.Share : 0f);
-                    if (_dust != null) _hits.DustTone = _dust.Colour;
+                    if (_dust != null) _hits.DustTone = _dust.Lit;
                 }
             }
             // (next18: under the page's own sky the land is hazed as the page hazes it, its visibility's haze (WebFog) times PageSkyHaze: the meadow's far hills, ridge
@@ -1919,6 +1919,14 @@ namespace Hacs.Viewer.Showcase
 
         // ---- the shots
 
+        /// <summary>(final) The kicked dust's colour: the ground's soil taken this share toward white, and its thickness (the colour's alpha).</summary>
+        public static float DustPale = 0.35f, DustThin = 0.36f;
+
+        /// <summary>(final) How much the ground at <paramref name="place"/> gives when kicked (0..1): the page's looseness (ImpactRules.LooseOf), or a place's own
+        /// kicked stuff (PlaceDress.Kicked: snow's powder), as loose as trodden earth.</summary>
+        public static float KickedAmount(string place) =>
+            Mathf.Max(global::Hacs.Viewer.Showcase.Fx.ImpactRules.LooseOf(place), place != null && Places.PlaceDress.For(place).Kicked != null ? 0.45f : 0f);
+
         /// <summary>After the viewer has placed its orbit camera: put a cinematic shot's camera in its place and set its depth of field.</summary>
         private void Place(BattleViewer v)
         {
@@ -1929,13 +1937,23 @@ namespace Hacs.Viewer.Showcase
                 bool open = OpenAir;
                 _dust.Seeds = open;
                 _dust.Colour = open ? new Color(0.50f, 0.42f, 0.30f, 0.42f) : new Color(0.66f, 0.58f, 0.44f, 0.5f);
-                if (_colosseum != null) _dust.Colour = ColosseumLook.DustColour;
-                if (_stage != null && Places.PlaceDress.For(_stage.Key).Kicked is float[] kicked) {
-                    // (snow: white powder, no chaff; the puffs are unlit, so by night they take the night's dark and do not glow)
-                    Color powder = new Color(kicked[0], kicked[1], kicked[2], kicked[3]);
-                    if (Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false)) powder = new Color(powder.r * 0.1f, powder.g * 0.1f, powder.b * 0.11f, powder.a);
-                    _dust.Colour = powder; _dust.Seeds = false;
+                if (_stage != null)
+                {
+                    Places.PlaceDress dress = Places.PlaceDress.For(_stage.Key);
+                    // (final: the dust is the ground's own: its bare soil as the place draws it (warmed with it), paled as fine dust is; seeds only off a sward)
+                    if (KickedAmount(_stage.Key) > 0.02f && dress.Kicked == null)
+                    {
+                        Color soil = Places.PlaceLookApplier.Warmed(_stage.Key, Places.PlaceGround.ColoursOf(Places.PlaceGround.DressedLand(_stage.Key, _stage.Family))[Places.PlaceGround.Soil]);
+                        soil = Color.Lerp(soil, Color.white, DustPale);
+                        _dust.Colour = new Color(soil.r, soil.g, soil.b, DustThin);
+                    }
+                    if (dress.BladeShare < 0.3) _dust.Seeds = false;
+                    // (snow: white powder, no chaff)
+                    if (dress.Kicked is float[] kicked) { _dust.Colour = new Color(kicked[0], kicked[1], kicked[2], kicked[3]); _dust.Seeds = false; }
                 }
+                if (_colosseum != null) { _dust.Colour = ColosseumLook.DustColour; _dust.Seeds = false; }
+                _dust.Amount = _stage != null ? KickedAmount(_stage.Key) : _colosseum != null ? 1f : 0.45f;
+                _dust.Light = ShowcaseDust.LightOf();
                 global::Hacs.Viewer.Showcase.Fx.ImpactFx.DustGain = _colosseum != null ? ColosseumLook.DustGain : 1f;
                 global::Hacs.Viewer.Showcase.Fx.ImpactFx.DustWide = _colosseum != null ? ColosseumLook.DustWide : 1f;
                 global::Hacs.Viewer.Showcase.Fx.ImpactFx.DustLong = _colosseum != null ? ColosseumLook.DustLong : 1f;

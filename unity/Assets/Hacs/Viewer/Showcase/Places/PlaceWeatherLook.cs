@@ -434,7 +434,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["meadow"] = new Tune { SunTurn = 160f, GroundRed = 1.3f, GroundBlue = 0.8f, Saturation = -6f },
             ["carrhae"] = new Tune { Exposure = 0.75f, Saturation = -10f },
             // (live10: the steppe's references' low sun and long shadows: Tumu's and Mobei's sun at 19 degrees (the page's 34), the sun in the view toward it)
-            ["mobei"] = new Tune { SunHeight = 19f },
+            // (final: measured against the two steppe references: the ground a quarter stop down (the sun-behind median 165 against 146))
+            ["mobei"] = new Tune { SunHeight = 19f, Exposure = -0.25f },
         };
 
         /// <summary>(live1) The weathers' tunes over the finish, by weather name, before the place's own.</summary>

@@ -23,6 +23,12 @@ namespace Hacs.Viewer.Showcase.Places
         public string SoilMap, GrassMap;
         /// <summary>(final) What feet and falls kick up off the ground (colour and thickness in the alpha); clear: the field's soil dust. Snow throws white powder, thin.</summary>
         public float[] Kicked;   // (red, green, blue, thickness; null: the soil's dust)
+        /// <summary>(final) A dry ground's fine stuff (sand) lying in drifts through its worn, stony ground: the share of it (0: none; PlaceGround.Splat), drawn by the
+        /// grass and straw roles (their scan the place's <see cref="GrassMap"/>); and a track across it (0..1 at the source's x, z), worn to the fine ground.</summary>
+        public double Drift;
+        /// <summary>(final) The strength of the grass and straw roles' normal map (1: the ground's own; a rippled sand laid quieter).</summary>
+        public float GrassRelief = 1f;
+        public Func<double, double, double> Track;
         public float SoilTile = 5f, GrassTile = 6f;
         /// <summary>The ground cover's blades (m, low and high) and its straw share where the place has no land of its own; NaN keeps the land's.</summary>
         public double BladeLow = double.NaN, BladeHigh = double.NaN, DryShare = double.NaN;
@@ -163,6 +169,29 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>Pyongyang's streets: snow trodden grey, with earth in it (12-22, first seen in Unity: the earth's own scan under its strong relief read as dark rippled sand).</summary>
         private const int TroddenSnow = 0xb9b7b5;   // (final: 0xb4b3b1 was the snow's own white in the day's light: no street was seen in it)
+        // (PLACE_ENV.mobei ground.paths: the page's track, its points (x, z in the source's sense))
+        private static readonly double[][] SteppePath = { new double[] { -400, 30 }, new double[] { -160, 9 }, new double[] { -50, 2 }, new double[] { 0, -3 }, new double[] { 60, -5 }, new double[] { 170, -16 }, new double[] { 420, -60 } };
+
+        /// <summary>(final) The steppe's cart track at the source's (x, z): two ruts worn to the sand 1.5 m apart, the crown between them left stony (1 in a rut).</summary>
+        public static double SteppeTrack(double x, double z)
+        {
+            double best = double.MaxValue;
+            for (int k = 0; k + 1 < SteppePath.Length; k++)
+            {
+                double ax = SteppePath[k][0], az = SteppePath[k][1], bx = SteppePath[k + 1][0], bz = SteppePath[k + 1][1];
+                double ux = bx - ax, uz = bz - az, t = Math.Max(0, Math.Min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz)));
+                double dx = x - ax - ux * t, dz = z - az - uz * t;
+                best = Math.Min(best, Math.Sqrt(dx * dx + dz * dz));
+            }
+            if (best > 3) return 0;
+            double wander = (EnvNoise.Value(x / 9.0, z / 9.0, 91) - 0.5) * 0.5;
+            double rut = Math.Abs(best + wander - 0.0);
+            // (a band 2.4 m wide, its two ruts its strongest, its crown and its edges half worn)
+            double band = 1 - Smooth(0.9, 1.5, rut);
+            double ruts = 1 - Smooth(0.2, 0.55, Math.Abs(rut - 0.75));
+            return Math.Min(1, band * (0.55 + 0.45 * ruts));
+        }
+
         /// <summary>(final) Kicked-up snow: white powder, thin and low (ShowcaseDust.Colour).</summary>
         public static readonly float[] SnowPowder = { 0.9f, 0.93f, 0.97f, 0.22f };
 
@@ -226,7 +255,11 @@ namespace Hacs.Viewer.Showcase.Places
             // 0x8a8658, straw 0xa39a66, soil 0xa8967c); the photo index's darker ochre steppe, 0x86745a soil and 0x9c8a5a straw, drew Tumu's grey steppe sepia beside the page's)
             // (next19: its bare ground the steppe's gravel, pebbles over sand (Poly Haven's gravelly_sand), as the owner's steppe references: the arena's raked sand_01 read
             // as a smooth beige sheet)
-            Add(new PlaceDress { Key = "mobei", BladeShare = 0.15, SoilMap = "gravelly_sand", SoilTile = 4f });
+            // (final: not one sheet of gravel. Pale fine sand (the same scan finer and laid flat, the grass and straw roles: no green lies on this ground, and a second scan showed its tile as a grid from the wide views; the wash's banks the gravel's own stone, not a dark band) in drifts, the gravel in spreads
+            // between, as the owner's steppe references; the page's own cart track across the field (PLACE_ENV.mobei ground.paths) worn to the sand; low swells
+            // beyond the fought floor)
+            Add(new PlaceDress { Key = "mobei", BladeShare = 0.15, SoilMap = "gravelly_sand", SoilTile = 4f, GrassMap = "gravelly_sand", GrassTile = 2.3f, GrassRelief = 0.3f, Grass = 0xb3a184, Dry = 0xbca98a, Rock = 0x94846c, Drift = 0.4,
+                Track = (x, z) => SteppeTrack(x, z), Swell = 2.5, SwellLength = 160 });
             // Carrhae, 53 BC: the Harran plain in early summer, a dry steppe of short burnt grass on tan loess (not a salt flat)
             Add(new PlaceDress { Key = "carrhae", BladeShare = 0.08, SoilMap = "gravelly_sand", SoilTile = 4f, Grass = 0x8a8452, Dry = 0xa89466, Soil = 0x9c8462, Rock = 0x7a6c5a, BladeLow = 0.06, BladeHigh = 0.22, DryShare = 0.85 });
             Add(new PlaceDress { Key = "catalaunian" });
