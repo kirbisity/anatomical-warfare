@@ -268,7 +268,7 @@ namespace Hacs.Game.Host
             }
             End(LivePackets.Status);
             // (slice S5: the battle HUD's read, published whole for the player's frame thread; no packet)
-            _data.Battle = _bout.Tally.Read(_data.Ai, world, _bout.Host.Command.Player);
+            _data.Battle = _bout.Tally.Read(_data.Ai, world, _bout.Host.Command.Player, f => 1 - AiFns.HurtShare(_data.Ai, t, f));
         }
 
         /// <summary>

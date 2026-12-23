@@ -47,13 +47,33 @@ namespace Hacs.Viewer
             keys.Add((Key.Quote, "'"));
             keys.Add((Key.LeftBracket, "["));
             keys.Add((Key.RightBracket, "]"));
+            // (for Route only: the page answers neither)
+            keys.Add((Key.LeftCtrl, "ctrl"));
+            keys.Add((Key.RightCtrl, "ctrl"));
+            keys.Add((Key.LeftAlt, "alt"));
             return keys.ToArray();
+        }
+
+        /// <summary>The key pressed this frame by its page name ("escape" too), or null: the controls' list asks it for an action's new key.</summary>
+        public static string PressedNow()
+        {
+            Keyboard board = Keyboard.current;
+            if (board == null) return null;
+            if (board.escapeKey.wasPressedThisFrame) return "escape";
+            foreach ((Key key, string name) in Keys) if (board[key] != null && board[key].wasPressedThisFrame) return name;
+            return null;
         }
 
         /// <summary>The keyboard is there.</summary>
         public static bool Present => Keyboard.current != null;
 
         private static bool _focused = true;
+
+        /// <summary>
+        /// The game's own say over the keys (the player's key book): a key pressed (true) or let go, by its page name, and the page's key it goes to the fight as; null: it does not
+        /// go there. Set, Shift changes no name (a runner's 8 is still an 8) and the sound's own keys (F8, M) are left to the settings. Null: the page's keys as they are.
+        /// </summary>
+        public static System.Func<string, bool, string> Route;
 
         // (the live watch reads the keyboard through this; the viewer's assembly knows no Input System)
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -70,8 +90,8 @@ namespace Hacs.Viewer
             if (board == null || !focused) return;
             // (slice V1, the sound's keys, V1-audio: F8 the page's mix or Unity's, M mute)
             var sound = Hacs.Viewer.Audio.HacsAudio.Current;
-            if (sound != null && board.f8Key.wasPressedThisFrame) Hacs.Viewer.Audio.HacsAudio.SetPageMix(!sound.Settings.PageMix);
-            if (sound != null && board.mKey.wasPressedThisFrame) Hacs.Viewer.Audio.HacsAudio.ToggleMute();
+            if (Route == null && sound != null && board.f8Key.wasPressedThisFrame) Hacs.Viewer.Audio.HacsAudio.SetPageMix(!sound.Settings.PageMix);
+            if (Route == null && sound != null && board.mKey.wasPressedThisFrame) Hacs.Viewer.Audio.HacsAudio.ToggleMute();
             bool shift = board.leftShiftKey.isPressed || board.rightShiftKey.isPressed;
             for (int i = 0; i < Keys.Length; i++)
             {
@@ -79,6 +99,20 @@ namespace Hacs.Viewer
                 var control = board[key];
                 if (control == null) continue;
                 bool pressed = control.wasPressedThisFrame, released = control.wasReleasedThisFrame;
+                if (Route != null)
+                {
+                    if (pressed)
+                    {
+                        PressedAs[i] = Route(name, true);
+                        if (PressedAs[i] != null) keys.Press(PressedAs[i], now);
+                    }
+                    if (!released || name == "shift" && shift) continue;
+                    Route(name, false);
+                    if (PressedAs[i] != null) keys.Release(PressedAs[i], now);
+                    PressedAs[i] = null;
+                    continue;
+                }
+                if (name == "ctrl" || name == "alt") continue;
                 if (pressed)
                 {
                     PressedAs[i] = shift && Shifted.TryGetValue(name, out string upper) ? upper : name;
@@ -88,6 +122,8 @@ namespace Hacs.Viewer
             }
         }
 #else
+        public static System.Func<string, bool, string> Route;
+        public static string PressedNow() => null;
         public static bool Present => false;
         public static void Poll(LiveKeys keys, double now) { }
 #endif

@@ -21,6 +21,10 @@ namespace Hacs.Viewer.Showcase
         /// <summary>(mac/phone-controls) A dpi the web-scaled panels take instead of the screen's (the proofs: -hudDpi 460, an iPhone's); 0 none.</summary>
         public static float DpiOverride;
 
+        /// <summary>The player's own size for the HUD (1 as designed): Settings' battle screen size. The touch controls and a phone keep the web's sizes, a finger's.</summary>
+        public static float UserScale = 1f;
+        private float _user = 1f;
+
         /// <summary>Seconds between the dpi's readings.</summary>
         public const float Every = 1f;
 
@@ -117,9 +121,10 @@ namespace Hacs.Viewer.Showcase
         private void LateUpdate()
         {
             using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
-            if (_kept.Count == 0 || Time.unscaledTime < _next && Screen.width == _width && Screen.height == _height) return;
+            if (_kept.Count == 0 || Time.unscaledTime < _next && Screen.width == _width && Screen.height == _height && _user == UserScale) return;
             _next = Time.unscaledTime + Every;
-            bool resized = Screen.width != _width || Screen.height != _height;
+            bool resized = Screen.width != _width || Screen.height != _height || _user != UserScale;
+            _user = UserScale;
             _width = Screen.width;
             _height = Screen.height;
             float dpi = Screen.dpi;
@@ -135,7 +140,7 @@ namespace Hacs.Viewer.Showcase
         private static void Apply(Kept kept, float dpi)
         {
             float scale = kept.Web || Phone ? WebScale(DpiOverride > 0f ? DpiOverride : dpi, Phone)
-                : ScaleFor(dpi, kept.FallbackDpi, kept.ReferenceDpi, kept.Scale, Screen.width, Screen.height, kept.LeastTarget);
+                : ScaleFor(dpi, kept.FallbackDpi, kept.ReferenceDpi, kept.Scale, Screen.width, Screen.height, kept.LeastTarget) * UserScale;
             if (kept.Settings.scale != scale) kept.Settings.scale = scale;
         }
     }

@@ -38,6 +38,11 @@ namespace Hacs.Viewer.Showcase
         /// </summary>
         public bool Pc { get; private set; }
 
+        /// <summary>The game's own battle screen is up: on a PC it has the man's plate, the marker and the keys, so of these only the Buttons scheme's fan is drawn.</summary>
+        public bool Quiet;
+        /// <summary>Not drawn at all for now (paused, photo mode).</summary>
+        public bool Away;
+
         /// <summary>Draw the controls for a mouse and keyboard (a PC), rebuilt now.</summary>
         public void UsePc() { Pc = true; Build(KeptScheme()); }
 
@@ -781,6 +786,9 @@ namespace Hacs.Viewer.Showcase
         public static string MoveWords(string move, Lang lang)
         {
             if (string.IsNullOrEmpty(move)) return "";
+            // (the web's name for it: control.js MOVE_NAMES)
+            string named = MoveNames.Of(move);
+            if (named != null) return LiveLaunch.Words != null && lang == Lang.Zh ? LiveLaunch.Words.Name(named) : named;
             string key = move == "lowKick" ? "action.LowKick" : move == "upElbow" ? "action.UpElbow" : move == "rHook" ? "action.RearHook" : "action." + char.ToUpperInvariant(move[0]) + move.Substring(1);
             string word = HudWords.Of(lang, key);
             if (word != key) return word;
@@ -823,8 +831,8 @@ namespace Hacs.Viewer.Showcase
             if (_root == null || Watch == null) return;
             if (_feel != Watch.Feel) { if (_feel != null) _feel.Heard -= Heard; _feel = Watch.Feel; if (_feel != null) _feel.Heard += Heard; }
             bool played = Live();
-            _root.style.display = played ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!played) { _taps.Clear(); _keyTaps.Clear(); _held.Clear(); EndStick(); _gestures.Reset(); _pointers.Clear(); _askKnown = false; _askSeen = null; _incomingMove = null; return; }
+            _root.style.display = played && !Away && !(Quiet && Pc && Scheme != TouchControls.Buttons) ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!played || Away) { _taps.Clear(); _keyTaps.Clear(); _held.Clear(); EndStick(); _gestures.Reset(); _pointers.Clear(); _askKnown = false; _askSeen = null; _incomingMove = null; return; }
             Relayout();
             float now = Now;
             Handle(_gestures.Tick(now));
@@ -941,6 +949,7 @@ namespace Hacs.Viewer.Showcase
             if (toast) _toast.style.opacity = Mathf.Clamp01((_toastUntil - now) / 0.3f);
             // (a PC: the marker, the toast and the rings are the mouse's own, LiveMouse's, not drawn here)
             if (Pc) foreach (VisualElement e in new VisualElement[] { _marker, _toast, _reticle, _zoneMark, _tapMark }) e.style.display = DisplayStyle.None;
+            if (Pc && Quiet) foreach (KeyValuePair<TouchPart, VisualElement> part in _parts) if (part.Key < TouchPart.Strike0) part.Value.style.display = DisplayStyle.None;
         }
 
         /// <summary>

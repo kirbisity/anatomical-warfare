@@ -60,7 +60,8 @@ namespace Hacs.Player
 
         private static VisualElement Build(Strings strings)
         {
-            HacsAudioSettings settings = HacsAudioSettings.Load();
+            // (in a fight, its own settings, so a slider is heard at once)
+            HacsAudioSettings settings = HacsAudio.Current != null && HacsAudio.Current.Settings != null ? HacsAudio.Current.Settings : HacsAudioSettings.Load();
             bool keep = !CommandLineMute();
             void Save() { if (keep) settings.Save(); }
 

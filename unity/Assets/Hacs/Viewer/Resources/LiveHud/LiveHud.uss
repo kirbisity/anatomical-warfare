@@ -201,7 +201,10 @@
     border-width: 1px;
     border-color: rgba(232, 224, 208, 0.3);
 }
+/* in a battle: a small mark, no board */
+.event-icon.small { font-size: 10px; letter-spacing: 0.6px; padding: 2px 5px 1px 5px; background-color: rgba(12, 11, 9, 0.7); border-color: rgba(232, 224, 208, 0.18); }
 .event-icon.ko { background-color: rgb(181, 48, 30); color: rgb(255, 255, 255); border-color: rgba(0, 0, 0, 0); font-size: 14px; }
+.event-icon.small.ko { font-size: 10px; background-color: rgba(70, 20, 14, 0.85); color: rgb(255, 196, 186); }
 .event-icon.bone { color: rgb(255, 185, 171); border-color: rgb(224, 53, 59); }
 .event-icon.down { color: var(--gold); border-color: rgba(214, 178, 94, 0.7); }
 /* #art-name (boxer.css 215) */

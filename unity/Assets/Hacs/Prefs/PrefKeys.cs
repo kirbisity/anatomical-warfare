@@ -55,6 +55,13 @@ namespace Hacs.Prefs
         /// <summary>The hit feel (<see cref="HitFeelSettings"/>: hitfeel.js's JSON).</summary>
         public const string HitFeel = Prefix + "hitfeel";
 
+        /// <summary>The player's own keys (Menu's KeyBook: "guard=q|roll=t") and the hints he has learnt (HintBook). New with the battle screen: nothing older to copy.</summary>
+        public const string Keys = Prefix + "keys";
+        public const string HintsLearnt = Prefix + "hintsLearnt";
+        /// <summary>The mouse strikes where it clicks ("on", the default, or "off"), and the battle screen's size (a percentage: "85", "100", "115", "130").</summary>
+        public const string MouseStrikes = Prefix + "mouseStrikes";
+        public const string HudSize = Prefix + "hudSize";
+
         /// <summary>Every pref that was kept under the old prefix.</summary>
         public static readonly IReadOnlyList<PrefKey> All = new[]
         {

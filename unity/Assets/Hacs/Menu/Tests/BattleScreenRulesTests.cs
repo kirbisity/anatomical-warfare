@@ -1,0 +1,185 @@
+using NUnit.Framework;
+
+namespace Hacs.Menu.Tests
+{
+    /// <summary>The battle screen's rules (Menu/Core/Hud): names that fit, the strength bar, the news, the end's reason, the marks over the men, the body's line.</summary>
+    public class BattleScreenRulesTests
+    {
+        private static SideNumbers Side(int start, int fit, int dead = 0, int fled = 0, int broke = 0, int taken = 0, string general = null, double fell = double.NaN) =>
+            new SideNumbers { Start = start, Fit = fit, Dead = dead, Fled = fled, Broke = broke, Taken = taken, General = general, GeneralFell = fell };
+
+        [Test]
+        public void ALongName_GivesUpItsTitle_NeverItsEnd()
+        {
+            Assert.That(HudNames.Short("Zhu Qizhen, the Zhengtong Emperor"), Is.EqualTo("Zhu Qizhen"));
+            Assert.That(HudNames.Short("Wang Zhen"), Is.EqualTo("Wang Zhen"));
+            Assert.That(HudNames.Short(null), Is.EqualTo(""));
+            Assert.That(HudNames.Fit("Short", 300, 19, 12), Is.EqualTo(19f));
+            Assert.That(HudNames.Fit(new string('x', 60), 300, 19, 0), Is.EqualTo(10f).Within(0.01f));
+            Assert.That(HudNames.Side(new[] { "The English", "The Prince" }, Lang.En, "Red"), Is.EqualTo("The English & The Prince"));
+            Assert.That(HudNames.Side(new string[0], Lang.Zh, "红队"), Is.EqualTo("红队"));
+        }
+
+        [Test]
+        public void TheStrengthBar_AddsUpToOne_AndItsFrontFollowsTheFit()
+        {
+            StrengthBar even = StrengthBar.Of(Side(50, 50), Side(50, 50));
+            Assert.That(even.Front, Is.EqualTo(0.5f).Within(1e-4f));
+            StrengthBar bar = StrengthBar.Of(Side(50, 40), Side(25, 10));
+            Assert.That(bar.LeftLost + bar.LeftHurt + bar.LeftFit + bar.RightFit + bar.RightHurt + bar.RightLost, Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(bar.Front, Is.EqualTo(0.8f).Within(1e-4f));
+            Assert.That(StrengthBar.Of(Side(50, 0), Side(25, 10)).Front, Is.GreaterThan(0f), "a side with nobody left keeps a sliver");
+        }
+
+        [Test]
+        public void TheNews_GathersSmallLosses_SaysMany_AndAGeneralAtOnce()
+        {
+            var desk = new NewsDesk();
+            desk.Read(0, Lang.En, "The Ming", Side(50, 50, general: "Zhu"), "The Oirats", Side(25, 25));
+            Assert.That(desk.Log, Is.Empty);
+            Assert.That(desk.Read(3, Lang.En, "The Ming", Side(50, 49, broke: 1, general: "Zhu"), "The Oirats", Side(25, 25)), Is.False, "one man waits");
+            Assert.That(desk.Read(4, Lang.En, "The Ming", Side(50, 44, broke: 6, general: "Zhu"), "The Oirats", Side(25, 25)), Is.True);
+            Assert.That(desk.Latest.Text, Is.EqualTo("The Ming: six men break and run"));
+            Assert.That(desk.Read(4.5, Lang.En, "The Ming", Side(50, 43, broke: 6, general: "Zhu", fell: 4.5), "The Oirats", Side(25, 25)), Is.True, "a general's fall does not wait");
+            Assert.That(desk.Latest.Text, Does.Contain("Zhu is down"));
+            Assert.That(desk.Latest.Weight, Is.EqualTo(3));
+            Assert.That(desk.Read(5, Lang.En, "The Ming", Side(50, 43, broke: 6, general: "Zhu", fell: 4.5), "The Oirats", Side(25, 25)), Is.False, "nothing is said twice");
+            Assert.That(desk.Read(9, Lang.En, "The Ming", Side(50, 43, broke: 6, general: "Zhu", fell: 4.5), "The Oirats", Side(25, 24, dead: 1)), Is.False);
+            Assert.That(desk.Read(17, Lang.En, "The Ming", Side(50, 43, broke: 6, general: "Zhu", fell: 4.5), "The Oirats", Side(25, 24, dead: 1)), Is.True);
+            Assert.That(desk.Latest.Text, Is.EqualTo("The Oirats: one man killed"));
+        }
+
+        [Test]
+        public void TheReason_IsReadFromTheCourse_AndSaysLessWhereItCannotTell()
+        {
+            var course = new BattleChronicle();
+            course.Read(0, Side(40, 40, general: "Mustafa"), Side(50, 50));
+            course.Read(100, Side(40, 30, dead: 8, broke: 2, general: "Mustafa", fell: 98), Side(50, 45, dead: 5));
+            course.Read(140, Side(40, 12, dead: 10, fled: 12, broke: 22, general: "Mustafa", fell: 98), Side(50, 44, dead: 6));
+            string why = course.Why(Lang.En, "The Ottomans", "The Knights", 1, "collapsed");
+            Assert.That(why, Is.EqualTo("The Ottomans broke at 2:20, 42 seconds after Mustafa went down. Ten were killed and twelve left the field."));
+            Assert.That(course.Why(Lang.Zh, "奥斯曼军", "骑士团", 1, "collapsed"), Does.StartWith("Mustafa倒下 42 秒后，奥斯曼军于 2:20 溃败。"));
+            Assert.That(course.Why(Lang.En, "a", "b", -1, "time"), Is.EqualTo(HudWords.Of(Lang.En, "why.time")));
+            var plain = new BattleChronicle();
+            plain.Read(0, Side(10, 10), Side(10, 10));
+            plain.Read(50, Side(10, 2, dead: 1), Side(10, 9));
+            Assert.That(plain.Why(Lang.En, "The Reds", "The Blues", 1, "collapsed"), Is.EqualTo("The Reds lost eight of ten men."), "neither broken nor mostly killed: only the count");
+        }
+
+        [Test]
+        public void ABattlesMarks_AreFew_AndTheDuelsAll()
+        {
+            Assert.That(MarkRules.Strength("knockdown", false, false, false, false, 100, 0), Is.EqualTo(1f));
+            Assert.That(MarkRules.Strength("knockdown", true, false, false, false, 5, 0), Is.EqualTo(0f));
+            Assert.That(MarkRules.Strength("knockdown", true, true, false, false, 5, 9), Is.EqualTo(1f), "his own always");
+            Assert.That(MarkRules.Strength("killed", true, false, false, false, 5, 0), Is.GreaterThan(0.5f));
+            Assert.That(MarkRules.Strength("killed", true, false, false, false, 5, MarkRules.Most), Is.EqualTo(0f));
+            Assert.That(MarkRules.Strength("killed", true, false, false, false, 13, 0), Is.LessThan(0.3f), "fading with the distance");
+            Assert.That(MarkRules.Strength("killed", true, false, false, true, 60, 9), Is.EqualTo(1f), "a general's fall is marked from anywhere");
+        }
+
+        [Test]
+        public void TheBodysLine_NamesTheWorstPart_AndWhatItCosts()
+        {
+            var sound = new double[] { 1, 1, 1, 1, 1, 1 };
+            var none = new bool[6];
+            Assert.That(BodyWords.Line(Lang.En, sound, none, none), Is.Null);
+            Assert.That(BodyWords.Line(Lang.En, new double[] { 1, 0.7, 1, 1, 1, 1 }, none, none), Is.EqualTo("Body hurt"));
+            Assert.That(BodyWords.Line(Lang.En, new double[] { 1, 0.7, 1, 0.2, 1, 1 }, none, none), Is.EqualTo("Right arm badly hurt: weaker blows"));
+            var broken = new bool[6];
+            broken[4] = true;
+            Assert.That(BodyWords.Line(Lang.Zh, new double[] { 0.1, 1, 1, 1, 0, 1 }, broken, none), Is.EqualTo("左腿骨折：行动迟缓"));
+            Assert.That(BodyWords.Step(1, false, false), Is.EqualTo(0));
+            Assert.That(BodyWords.Step(0, true, false), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void AnArmsMood_ComesOfItsFearAndItsBroken()
+        {
+            Assert.That(Mood.Key(0.1, 0, 20), Is.EqualTo("mood.steady"));
+            Assert.That(Mood.Key(0.4, 0, 20), Is.EqualTo("mood.wavering"));
+            Assert.That(Mood.Key(0.1, 6, 20), Is.EqualTo("mood.breaking"));
+            Assert.That(Mood.Key(0, 0, 0), Is.EqualTo("mood.gone"));
+        }
+    }
+}
+
+namespace Hacs.Menu.Tests
+{
+    /// <summary>The player's keys, the fall and waking as another, and the hints.</summary>
+    public class BattleScreenHandsTests
+    {
+        [Test]
+        public void EveryActionHasItsOwnKey_AndAWordInBoth()
+        {
+            var keys = new System.Collections.Generic.HashSet<string>();
+            foreach (KeyAction a in KeyBook.All)
+            {
+                Assert.That(keys.Add(a.First), Is.True, a.Id + " shares " + a.First);
+                Assert.That(HudWords.Of(Lang.En, a.Word), Is.Not.EqualTo(a.Word), a.Id);
+                Assert.That(HudWords.Of(Lang.Zh, a.Word), Is.Not.EqualTo(HudWords.Of(Lang.En, a.Word)), a.Id);
+            }
+        }
+
+        [Test]
+        public void AKeyGivenAway_ChangesPlaces_AndTheFightHearsThePagesOwn()
+        {
+            var book = new KeyBook();
+            Assert.That(book.Route("t"), Is.EqualTo("t"));
+            Assert.That(book.Bind("guard", "q"), Is.True);
+            Assert.That(book.Route("q"), Is.EqualTo("t"), "the new key goes to the fight as the page's guard");
+            Assert.That(book.Route("t"), Is.EqualTo("q"), "and the roll took the old one");
+            Assert.That(book.Route("arrowup"), Is.EqualTo("arrowup"));
+            Assert.That(book.Route("1"), Is.Null, "an arm is the screen's own");
+            Assert.That(book.Bind("guard", "escape"), Is.False);
+            KeyBook again = KeyBook.Load(book.Save());
+            Assert.That(again.KeyOf("guard"), Is.EqualTo("q"));
+            Assert.That(again.KeyOf("roll"), Is.EqualTo("t"));
+            again.Reset();
+            Assert.That(again.Save(), Is.EqualTo(""));
+            Assert.That(KeyBook.Load("guard=w").KeyOf("guard"), Is.EqualTo("t"), "a saved pair that would share a key is not taken");
+            Assert.That(KeyBook.Load("nonsense|=|x=").Changed, Is.False);
+        }
+
+        [Test]
+        public void HeFalls_ThePictureCloses_AndHeWakesAsTheNext()
+        {
+            var fall = new HandOff();
+            Assert.That(fall.Step(10, 3, false, -1), Is.False);
+            Assert.That(fall.Dark(10), Is.EqualTo(0));
+            Assert.That(fall.Step(11, 3, true, 8), Is.False);
+            Assert.That(fall.Falling, Is.True);
+            Assert.That(fall.Dark(13.5), Is.InRange(0.3, 0.7));
+            Assert.That(fall.Step(16, 3, true, 9), Is.True);
+            Assert.That(fall.To, Is.EqualTo(9), "whoever is nearest when he wakes");
+            Assert.That(fall.Step(16.1, 3, true, 9), Is.False, "the old man's death is not a new one");
+            Assert.That(fall.Falling, Is.False);
+            Assert.That(fall.Dark(17), Is.EqualTo(0));
+            Assert.That(fall.Step(20, 9, true, -1), Is.False);
+            Assert.That(fall.Falling, Is.True, "each later death the same");
+            Assert.That(fall.Step(26, 9, true, -1), Is.True);
+            Assert.That(fall.To, Is.EqualTo(-1), "nobody left");
+            Assert.That(fall.Step(27, 9, true, -1), Is.False);
+            Assert.That(fall.Falling, Is.False);
+        }
+
+        [Test]
+        public void AHint_IsGoneOnceLearnt_AndAChanceNever()
+        {
+            var book = new HintBook();
+            Assert.That(book.Pick(new[] { "special" }, new[] { "strike", "guard", "lock" }), Is.EqualTo(new[] { "special", "strike", "guard" }));
+            for (int i = 0; i < HintBook.Learnt; i++) Assert.That(book.Did("strike"), Is.True);
+            Assert.That(book.Did("strike"), Is.False);
+            book = HintBook.Load(book.Save());
+            Assert.That(book.Pick(new[] { "special" }, new[] { "strike", "guard", "lock" }), Is.EqualTo(new[] { "special", "guard", "lock" }));
+        }
+
+        [Test]
+        public void TheMovesHaveTheWebsNames()
+        {
+            Assert.That(MoveNames.Of("hammerOverhead"), Is.EqualTo("Hammer"));
+            Assert.That(MoveNames.Of("artMordhau"), Is.EqualTo("Mordhau"));
+            Assert.That(MoveNames.Of("nonsense"), Is.Null);
+        }
+    }
+}

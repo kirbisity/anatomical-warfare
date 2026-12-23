@@ -79,6 +79,8 @@ namespace Hacs.Game
         public string Order;
         /// <summary>`order`: the way a charge goes ([x, z]), or null (undefined: giveOrder's default).</summary>
         public double[] Dir;
+        /// <summary>`order`: where a shape is drawn up ([x, z]; Unity only: the player pressed the ground), or null: about the man who gives it, as the page.</summary>
+        public double[] At;
         /// <summary>`order`: the arm it goes to (undefined: giveOrder's default 'all').</summary>
         public string Group = "all";
         /// <summary>`fire`: Hold fire (true) or Fire at will (`Boolean(hold)`).</summary>
@@ -113,6 +115,10 @@ namespace Hacs.Game
                             action.Dir = new double[x.Items.Count];
                             for (int i = 0; i < x.Items.Count; i++) action.Dir[i] = x.Items[i].Number();
                         }
+                        break;
+                    case "at":
+                        if (x.IsNull) action.At = null;
+                        else action.At = new[] { x.Items[0].Number(), x.Items[1].Number() };
                         break;
                     case "group": action.Group = x.IsNull ? null : x.Text(); break;
                     case "hold": action.Hold = x.IsBool ? x.Bool() : !x.IsNull && (x.IsNumber ? x.Number() != 0 && !double.IsNaN(x.Number()) : x.Text().Length > 0); break;
@@ -360,7 +366,7 @@ namespace Hacs.Game
                     world.Fighters[action.Fighter].Move = 0;
                     return null;
                 // An order to the side (command.js giveOrder: `dir` the way a charge goes, `group` the arm).
-                case "order": return CommandFns.GiveOrder(k.Ai, world, world.Fighters[action.Fighter], action.Order, action.Dir, action.Group);
+                case "order": return CommandFns.GiveOrder(k.Ai, world, world.Fighters[action.Fighter], action.Order, action.Dir, action.Group, action.At);
                 // Hold fire, or fire at will (command.js giveFireOrder).
                 case "fire": return CommandFns.GiveFireOrder(k.Ai, world, world.Fighters[action.Fighter], action.Hold);
                 // The last charge, every man at the enemy, once a battle (command.js giveFinalCharge: its button).

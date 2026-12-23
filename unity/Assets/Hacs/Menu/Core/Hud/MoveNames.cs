@@ -1,0 +1,51 @@
+using System.Collections.Generic;
+
+namespace Hacs.Menu
+{
+    /// <summary>
+    /// The moves' names as the web shows them (src/control.js moveName over every move: MOVE_NAMES, a tap's own name, a mirrored blow's), in English; the names' table has the
+    /// Chinese. A move not here reads as its key in words, as there. Made by unity's scratch script from the web's source; only names that differ from the key's words are listed.
+    /// </summary>
+    public static class MoveNames
+    {
+        private static readonly Dictionary<string, string> Table = new Dictionary<string, string>
+        {
+            ["rHook"] = "Rear hook", ["spinKick"] = "Spinning kick", ["upElbow"] = "Rising elbow", ["palm"] = "Palm strike", ["taichiPush"] = "Push",
+            ["tsuppariL"] = "Tsuppari", ["tsuppariR"] = "Tsuppari", ["clubR"] = "Club", ["clubL"] = "Club", ["swipeR"] = "Swipe", ["swipeL"] = "Swipe",
+            ["gripLeg"] = "Grab", ["rush"] = "Charge", ["legSwing"] = "Leg strike", ["shomen"] = "Shōmen", ["gyakuKesa"] = "Gyaku-kesa", ["kataShomen"] = "Shōmen",
+            ["kataKesa"] = "Kesagiri", ["kataGyaku"] = "Gyaku-kesa", ["kataYoko"] = "Yokogiri", ["kataTsuki"] = "Tsuki", ["wakiKesa"] = "Kesagiri",
+            ["wakiTsuki"] = "Tsuki", ["wakiLow"] = "Low cut", ["wakiBeat"] = "Uchi-otoshi", ["kesaTsuki"] = "Kesa-tsuki", ["jodanGedan"] = "Jōdan-gedan",
+            ["hammerOverhead"] = "Hammer", ["hammerSide"] = "Hammer", ["hammerThrust"] = "Hammer", ["batOverhead"] = "Bat", ["batSide"] = "Bat",
+            ["naginataSweep"] = "Sweep", ["naginataCut"] = "Cut", ["naginataRising"] = "Rising cut", ["naginataThrust"] = "Thrust", ["spearHigh"] = "High thrust",
+            ["spearLow"] = "Low thrust", ["lanceHigh"] = "Lance at the face", ["upStab"] = "Rising stab", ["execute"] = "Finisher", ["gladiusThrust"] = "Thrust",
+            ["gladiusCut"] = "Cut", ["swordLunge"] = "Lunge", ["sicaHook"] = "Hooked cut", ["sicaThrust"] = "Thrust", ["staffButt"] = "Butt strike",
+            ["staffRise"] = "Rising blow", ["staffBeat"] = "Beat", ["staffSmash"] = "Long smash", ["staffWheel"] = "Flat wheel", ["staffSweep"] = "Low sweep",
+            ["maceOverhead"] = "Mace", ["maceSide"] = "Mace", ["maceOverheadLeft"] = "Mace", ["maceSideLeft"] = "Mace", ["botCut"] = "Blade cut",
+            ["botThrust"] = "Blade thrust", ["botSweep"] = "Blade sweep", ["shoot"] = "Shot", ["fireLong"] = "Shot", ["fireRifle"] = "Shot", ["firePump"] = "Shot",
+            ["fireVolley"] = "Volley", ["loose"] = "Arrow loosed", ["artIai"] = "Iai", ["artPommel"] = "Knaufschlag", ["artDrawCut"] = "Drawing cut",
+            ["artWheel"] = "Wheel cut", ["artCrush"] = "Crushing blow", ["artCrushClub"] = "Crushing blow", ["artCrushOne"] = "Crushing blow", ["artSpear"] = "Lunge",
+            ["artMordhau"] = "Mordhau", ["artHalfSword"] = "Half-sword", ["artKesagiri"] = "Kesagiri", ["artTsuki"] = "Tsuki", ["artWristCut"] = "Wrist cut",
+            ["artBackhand"] = "Backhand whirl", ["artLegSweep"] = "Leg sweep", ["artButt"] = "Butt strike", ["artCleave"] = "Cleaving chop", ["artBeak"] = "Beak",
+            ["artHook"] = "Hook and pull", ["artGrappleStab"] = "Grapple and stab", ["artLiverHook"] = "Liver hook", ["artSpinKick"] = "Spinning kick",
+            ["artTeep"] = "Teep", ["artShieldBash"] = "Shield bash", ["artShieldBashThrust"] = "Shield bash", ["artShieldCut"] = "Cut", ["artShieldThrust"] = "Thrust",
+            ["roundhouseMirror"] = "Switch roundhouse", ["lowKickMirror"] = "Switch low kick", ["elbowMirror"] = "Switch elbow", ["overhandMirror"] = "Reverse overhand",
+            ["forehandMirror"] = "Backhand", ["legSwingMirror"] = "Reverse leg strike", ["oberhauMirror"] = "Reverse oberhau", ["zwerchhauMirror"] = "Reverse zwerchhau",
+            ["unterhauMirror"] = "Reverse unterhau", ["yokogiriMirror"] = "Reverse yokogiri", ["kiriageMirror"] = "Reverse kiriage",
+            ["kataYokoMirror"] = "Reverse yokogiri", ["hammerOverheadMirror"] = "Reverse hammer", ["hammerSideMirror"] = "Reverse hammer",
+            ["naginataSweepMirror"] = "Reverse sweep", ["naginataCutMirror"] = "Reverse cut", ["naginataRisingMirror"] = "Reverse rising cut",
+            ["spearSweepMirror"] = "Reverse spear sweep", ["spearThrustPlus"] = "Spear thrust", ["spearThrustMinus"] = "Spear thrust",
+            ["lanceThrustPlus"] = "Lance thrust", ["lanceThrustMinus"] = "Lance thrust", ["lanceHighPlus"] = "Lance at the face",
+            ["lanceHighMinus"] = "Lance at the face", ["spearJabPlus"] = "Spear jab", ["spearJabMinus"] = "Spear jab", ["spearHighPlus"] = "High thrust",
+            ["spearHighMinus"] = "High thrust", ["gladiusCutMirror"] = "Reverse cut", ["spinKickMirror"] = "Switch spinning kick",
+            ["staffChopMirror"] = "Reverse staff chop", ["staffRiseMirror"] = "Reverse rising blow", ["staffSweepMirror"] = "Reverse low sweep", ["tapJabTwo"] = "Jab",
+            ["maceOverheadMirror"] = "Reverse mace", ["maceSideMirror"] = "Reverse mace", ["tapJab"] = "Jab", ["flickCutMirror"] = "Reverse flick cut",
+            ["kesagiriMirror"] = "Reverse kesagiri", ["batSideMirror"] = "Reverse bat", ["batOverheadMirror"] = "Reverse bat",
+            ["staffButtMirror"] = "Reverse butt strike", ["sicaHookMirror"] = "Reverse hooked cut", ["maceOverheadLeftMirror"] = "Reverse mace",
+            ["maceSideLeftMirror"] = "Reverse mace", ["tapJabLeft"] = "Jab", ["botCutMirror"] = "Reverse blade cut", ["botSweepMirror"] = "Reverse blade sweep",
+            ["zweiMittelhauMirror"] = "Reverse zwei mittelhau", ["zweiUnterhauMirror"] = "Reverse zwei unterhau",
+        };
+
+        /// <summary>The move's English name, or null where its key's own words are its name.</summary>
+        public static string Of(string move) => move != null && Table.TryGetValue(move, out string name) ? name : null;
+    }
+}
