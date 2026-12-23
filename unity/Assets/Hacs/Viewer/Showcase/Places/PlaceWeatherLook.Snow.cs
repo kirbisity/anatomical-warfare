@@ -9,10 +9,10 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static PlaceWeatherLook SnowDay = new PlaceWeatherLook
         {
-            Name = "snowday", Exposure = -0.45f, Contrast = 4f, Saturation = -16f, Red = 1f, Blue = 1.02f, Dome = 0.95f, Meter = 0.4f,
-            Haze = 1.5f, HazeLight = 0.95f, HazeRed = 0.97f, HazeBlue = 1.05f, Aerial = 1.4f, AerialLight = 0.95f, AerialSky = 0.5f, AerialSkyRise = 10f,
-            SunGain = 1.2f, FillGain = 2.3f, HighlightsWarm = 0.7f, ShadowsCool = 0.22f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
-            GroundNormal = 1.6f, Shafts = 1.3f, SunGlow = 5f, SunGlowTight = 60f, Ao = 1.1f, AoRadius = 0.8f, OwnBalance = true,
+            Name = "snowday", Exposure = -0.55f, Contrast = 4f, Saturation = -16f, Red = 1f, Blue = 1.02f, Dome = 0.85f, Meter = 0.4f,
+            Haze = 1.5f, HazeLight = 0.78f, HazeRed = 0.97f, HazeBlue = 1.05f, Aerial = 1.1f, AerialLight = 0.78f, AerialSky = 0.15f, AerialSkyRise = 10f,
+            SunGain = 0.95f, FillGain = 2.4f, HighlightsWarm = 0.7f, ShadowsCool = 0.2f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
+            GroundNormal = 1.6f, Shafts = 1.3f, SunGlow = 3.5f, SunGlowTight = 300f, Ao = 1.1f, AoRadius = 0.8f, OwnBalance = true,
         };
 
         /// <summary>
@@ -25,7 +25,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             PlaceWeatherLook night = BlueHour.Copy();
             night.Name = "siegenight";
-            night.NightHazeLight = 3f; night.Exposure = 1.5f; night.Saturation = -45f; night.Lamps = 2.8f; night.Glow = 1.7f; night.Torches = 2.4f; night.HighlightsWarm = 0.5f;
+            night.NightHazeLight = 3f; night.Exposure = 1.9f; night.Saturation = -45f; night.Lamps = 2.8f; night.Glow = 1.7f; night.Torches = 3.2f; night.SunGain = 1.6f; night.HighlightsWarm = 0.5f;
             return night;
         }
 

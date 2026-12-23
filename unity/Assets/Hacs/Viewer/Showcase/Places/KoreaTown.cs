@@ -70,7 +70,7 @@ namespace Hacs.Viewer.Showcase.Places
                 double[] v = i.N;
                 double d, half, strength;
                 if (i.Kind == "way") { d = Segment(px, pz, v[0], v[1], v[2], v[3]); half = v[4]; strength = v[5]; }
-                else { d = Math.Max(Math.Max(v[0] - px, px - v[1]), Math.Max(v[2] - pz, pz - v[3])) + 1; half = 1; strength = i.Kind == "flags" ? 0.55 : 0.45; }
+                else { d = Math.Max(Math.Max(v[0] - px, px - v[1]), Math.Max(v[2] - pz, pz - v[3])) + 1; half = 1; strength = i.Kind == "flags" ? 0.7 : 0.8; }
                 double soft = 0.6 + half * 0.35;
                 most = Math.Max(most, strength * (1 - PlaceLandscape.Smooth((d + (n - 0.5) * soft * 1.6 - half + soft) / (2 * soft))));
             }
@@ -81,6 +81,10 @@ namespace Hacs.Viewer.Showcase.Places
                 most = Math.Max(most, 0.85 * (1 - PlaceLandscape.Smooth((Math.Abs(pz - way) + (n - 0.5) * 2 - 1.2) / 2.4)));
                 most = Math.Max(most, 0.6 * (1 - PlaceLandscape.Smooth((Math.Abs(pz) + (n - 0.5) * 7 - 6) / 6)) * PlaceLandscape.Smooth((px + 95) / 50));
             }
+            // (final: the snow is not one sheet. Where it is trodden the wear is broken, ruts and hoof churn; off the ways, patches men and horses have crossed)
+            double churn = 0.5 + 0.5 * PlaceRelief.Noise(px / 0.9, pz / 0.9, 93), cross = 0.5 + 0.5 * PlaceRelief.Noise(px / 11.0, pz / 11.0, 94);
+            most *= 0.62 + 0.38 * churn;
+            most = Math.Max(most, 0.5 * PlaceLandscape.Smooth((cross - 0.62) / 0.14) * (0.5 + 0.5 * churn));
             return Math.Max(0, Math.Min(1, most));
         }
 

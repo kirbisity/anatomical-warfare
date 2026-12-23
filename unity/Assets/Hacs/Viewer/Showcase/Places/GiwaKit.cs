@@ -157,7 +157,7 @@ namespace Hacs.Viewer.Showcase.Places
                     void Lying(double x0, double x1, int n, Func<double, double> endAt)
                     {
                         bool deep = st.Snow > 0.75;
-                        double over = deep ? tile * 1.35 : 0.028, inset = deep || detail == 0 ? 0.02 : tile * 0.85;
+                        double over = deep ? tile * 1.35 : 0.028, inset = deep || detail == 0 ? 0.02 : tile * 0.5;   // (final: from 0.85: the snow as wide as the tile rows striped every roof like a zebra from above)
                         int bands = detail >= 2 ? 7 : 4;
                         for (int c = 0; c < n; c++)
                         {

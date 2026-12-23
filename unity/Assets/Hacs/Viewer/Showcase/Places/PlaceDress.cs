@@ -21,6 +21,8 @@ namespace Hacs.Viewer.Showcase.Places
         public double RockFrom = Hacs.Viewer.Land.LandTune.TerrainRockFrom, RockTo = Hacs.Viewer.Land.LandTune.TerrainRockTo;
         /// <summary>The soil role's scan (a PlaceKit-style id: Poly Haven or ambientCG), null for the family's; and the grass role's (snow, sand), null for the family's.</summary>
         public string SoilMap, GrassMap;
+        /// <summary>(final) What feet and falls kick up off the ground (colour and thickness in the alpha); clear: the field's soil dust. Snow throws white powder, thin.</summary>
+        public float[] Kicked;   // (red, green, blue, thickness; null: the soil's dust)
         public float SoilTile = 5f, GrassTile = 6f;
         /// <summary>The ground cover's blades (m, low and high) and its straw share where the place has no land of its own; NaN keeps the land's.</summary>
         public double BladeLow = double.NaN, BladeHigh = double.NaN, DryShare = double.NaN;
@@ -160,7 +162,9 @@ namespace Hacs.Viewer.Showcase.Places
         };
 
         /// <summary>Pyongyang's streets: snow trodden grey, with earth in it (12-22, first seen in Unity: the earth's own scan under its strong relief read as dark rippled sand).</summary>
-        private const int TroddenSnow = 0x8f8a84;   // (final: 0xb4b3b1 was the snow's own white in the day's light: no street was seen in it)
+        private const int TroddenSnow = 0x9c9a98;   // (final: 0xb4b3b1 was the snow's own white in the day's light: no street was seen in it)
+        /// <summary>(final) Kicked-up snow: white powder, thin and low (ShowcaseDust.Colour).</summary>
+        public static readonly float[] SnowPowder = { 0.9f, 0.93f, 0.97f, 0.22f };
 
         private static PlaceDress Thaw(string key) => new PlaceDress
         {
@@ -190,9 +194,9 @@ namespace Hacs.Viewer.Showcase.Places
             // snow: the grass role laid in white, the soil a trodden slush
             Add(new PlaceDress { Key = "edoMansion", Grass = 0xe4e8ee, Dry = 0xcfd3d8, Soil = 0x8c8a86, Rock = 0x7a7a7c, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.12f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 1,
                 Bare = Square(19, 11, 3, 0.35) });
-            Add(new PlaceDress { Key = "pyongyang", Grass = 0xdde2e8, Dry = 0xc8ccd0, Soil = TroddenSnow, SoilMap = "painted_plaster_wall", SoilTile = 5f, Rock = 0x5a5b60, RockFrom = 0.36, RockTo = 0.62, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.15f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1,
+            Add(new PlaceDress { Key = "pyongyang", Grass = 0xbec5ce, Dry = 0xb2b9c2, Soil = TroddenSnow, SoilMap = "snow_03", SoilTile = 7f, Rock = 0x5a5b60, RockFrom = 0.36, RockTo = 0.62, GrassMap = "snow_02", GrassTile = 7f, Cover = 0.15f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1, Kicked = SnowPowder,
                 Bare = (x, z) => KoreaTown.For("pyongyang").Trodden(x, z), NoRiver = true });   // (12-22: the frozen Taedong is in the town's own ground (KoreaGround), at the place's south)
-            Add(new PlaceDress { Key = "pyongyangtown", Grass = 0xdde2e8, Dry = 0xc8ccd0, Soil = TroddenSnow, SoilMap = "painted_plaster_wall", SoilTile = 5f, Rock = 0x5a5b60, RockFrom = 0.36, RockTo = 0.62, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.15f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1,
+            Add(new PlaceDress { Key = "pyongyangtown", Grass = 0xbec5ce, Dry = 0xb2b9c2, Soil = TroddenSnow, SoilMap = "snow_03", SoilTile = 7f, Rock = 0x5a5b60, RockFrom = 0.36, RockTo = 0.62, GrassMap = "snow_02", GrassTile = 7f, Cover = 0.15f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1, Kicked = SnowPowder,
                 Bare = (x, z) => KoreaTown.For("pyongyangtown").Trodden(x, z), NoRiver = true });
             // the coasts (12-22: their shores, their sea and what stands on them are CoastPlace's; the shore's slope is bare rock or sand)
             Add(new PlaceDress { Key = "coastFort", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xcdbb94, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.45f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,

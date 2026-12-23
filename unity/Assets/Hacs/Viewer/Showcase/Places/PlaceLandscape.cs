@@ -95,6 +95,9 @@ namespace Hacs.Viewer.Showcase.Places
             public double Woods, WoodScale, WoodDensity, LoneDensity, RockDensity;
             /// <summary>The trees' kinds' weights: pine, fir, broadleaf, young, shrub, dead.</summary>
             public double[] Kinds = { 1, 1, 0, 0.4, 0.6, 0.05 };
+            /// <summary>(final) The far woods: the kind that stands for a far grove (PlaceScatter.Kind: 2 a broadleaf), and the steepest ground one stands on.</summary>
+            public int FarKind = 2;
+            public double FarSlope = 0.9;
             /// <summary>The hamlets' house style (PlaceDressing.House), null: none; how many hamlets, houses each.</summary>
             public string Style;
             public int Hamlets, Houses;
@@ -154,7 +157,10 @@ namespace Hacs.Viewer.Showcase.Places
                 case "mobei": r.Style = null; r.Hamlets = 0; r.Woods = 0.03; r.WoodDensity = 30; r.LoneDensity = 0.15; r.RockDensity = 16; r.River = PlaceWater.Kind.Dry; r.Ponds = 0;
                     r.Kinds = new double[] { 0, 0, 0.3, 0, 1.6, 0.2 }; break;   // (the Gobi's steppe: shrubs and a rare elm, stones and a dry wash, no wood)                     // (the steppe's people live in gers: PlaceDressing.Gers stands them)
                 case "sarhu": r.Style = "hanok"; break;
-                case "pyongyang": case "pyongyangtown": r.Hamlets = 0; break;   // (12-22: the town itself stands, and its far streets: KoreaTown)
+                case "pyongyang": case "pyongyangtown": r.Hamlets = 0;
+                    // (final: the lower slopes dark with pine under their snow, as the web's and the references'; the far groves pines too, kept off the crags, where a
+                    // grove's great crowns stood as giant trees on the ridges)
+                    r.Woods = 0.55; r.WoodDensity = 190; r.Kinds = new double[] { 2, 1.4, 0, 0.2, 0.05, 0.4 }; r.FarKind = 0; r.FarSlope = 0.32; break;   // (12-22: the town itself stands, and its far streets: KoreaTown)
                 case "canaltown": r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; r.Kinds = new double[] { 0, 0, 1.4, 0.8, 0.8, 0.02 }; r.Woods = 0.12; r.Hills = 2; break;   // (12-22: its own rows run out both ways along its own canal: CanalTown)
                 case "sengoku": case "lastgate": case "edoMansion": r.Style = "edo"; break;
                 case "pearlRiver": r.Style = "lingnan"; r.Hamlets = 0; r.River = PlaceWater.Kind.None; r.Ponds = 0; r.Kinds = new double[] { 0.6, 0, 1.2, 0.5, 1, 0.02 }; break;  // (the web's own: PlannedSites)

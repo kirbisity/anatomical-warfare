@@ -108,8 +108,8 @@ namespace Hacs.Viewer.Showcase.Places
                     {
                         double tx = x + (k == 0 ? 0 : (Unit(gx, gz, seed, 510 + k) - 0.5) * FarCell * 0.8), tz = z + (k == 0 ? 0 : (Unit(gx, gz, seed, 520 + k) - 0.5) * FarCell * 0.8);
                         if (k > 0 && plan.Wet(tx, tz, 4)) continue;
-                        if (PlaceLandscape.Slope(heightAt, tx, tz, 8) > 0.9) continue;
-                        Thing t = Make(Kind.Broad, tx, tz, Unit(gx, gz, seed, 504 + k * 7), Unit(gx, gz, seed, 505 + k * 7));
+                        if (PlaceLandscape.Slope(heightAt, tx, tz, 8) > r.FarSlope) continue;
+                        Thing t = Make((Kind)r.FarKind, tx, tz, Unit(gx, gz, seed, 504 + k * 7), Unit(gx, gz, seed, 505 + k * 7));
                         if (r.BroadHeights != null) t.Height = r.BroadHeights[0] + (r.BroadHeights[1] - r.BroadHeights[0]) * Unit(gx, gz, seed, 504 + k * 7);
                         t.Height *= (1 + (FarTall - 1) * Math.Min(1, Math.Max(0, (ring - from) / 2500))) * (inWood ? 1.0 : 0.8);   // (larger crowns farther: clumps, not single trees, a few pixels each)
                         far.Add(t);

@@ -1930,6 +1930,12 @@ namespace Hacs.Viewer.Showcase
                 _dust.Seeds = open;
                 _dust.Colour = open ? new Color(0.50f, 0.42f, 0.30f, 0.42f) : new Color(0.66f, 0.58f, 0.44f, 0.5f);
                 if (_colosseum != null) _dust.Colour = ColosseumLook.DustColour;
+                if (_stage != null && Places.PlaceDress.For(_stage.Key).Kicked is float[] kicked) {
+                    // (snow: white powder, no chaff; the puffs are unlit, so by night they take the night's dark and do not glow)
+                    Color powder = new Color(kicked[0], kicked[1], kicked[2], kicked[3]);
+                    if (Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false)) powder = new Color(powder.r * 0.1f, powder.g * 0.1f, powder.b * 0.11f, powder.a);
+                    _dust.Colour = powder; _dust.Seeds = false;
+                }
                 global::Hacs.Viewer.Showcase.Fx.ImpactFx.DustGain = _colosseum != null ? ColosseumLook.DustGain : 1f;
                 global::Hacs.Viewer.Showcase.Fx.ImpactFx.DustWide = _colosseum != null ? ColosseumLook.DustWide : 1f;
                 global::Hacs.Viewer.Showcase.Fx.ImpactFx.DustLong = _colosseum != null ? ColosseumLook.DustLong : 1f;
