@@ -322,7 +322,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (_bypass || !look.SunFromAir || !PlaceSpec.Drawn(PlaceFamilies.RootOf(Resolve(place).Family))) return air;
             PlaceData data = Resolve(place).Data;
             air.Extinction *= (float)(Hacs.Viewer.Env.EnvConfig.Air.Koschmieder / data.Visibility);
-            air.Extinction *= PlaceDress.For(place).HazeGain;   // (round 12: a place's own haze gain, PlaceDress.HazeGain)
+            air.Extinction *= PlaceDress.For(place).HazeGain * PlaceDress.HazeKnob;   // (round 12: a place's own haze gain, PlaceDress.HazeGain)
             air.Height = (float)data.HazeHeight;
             return air;
         }
@@ -365,8 +365,8 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 // (next18: the weather's finish, shared by every place under it (PlaceWeatherLook), the place's own colour and light over it)
                 exposure += finish.Exposure;
-                contrast = Mathf.Clamp(contrast + finish.Contrast, -100f, 100f);
-                saturation = Mathf.Clamp(saturation + finish.Saturation, -100f, 100f);
+                contrast = Mathf.Clamp(Mathf.Min(contrast + finish.Contrast, finish.ContrastMost), -100f, 100f);
+                saturation = Mathf.Clamp(Mathf.Max(saturation + finish.Saturation, finish.SaturationLeast), -100f, 100f);
                 filter = new Color(filter.r * finish.Red, filter.g, filter.b * finish.Blue, filter.a);
             }
         }

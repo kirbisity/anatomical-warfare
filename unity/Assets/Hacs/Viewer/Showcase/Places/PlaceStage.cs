@@ -84,7 +84,7 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.Rig.CloudGain = PlaceLookApplier.WeatherLook(key)?.CloudGain ?? 1f;
                 stage.Rig.Apply(key, camera, sun, lit?.Weather, lit?.Variant, air);
                 // (round 12: the place's own haze gain over the open air's, PlaceDress.HazeGain: the Last Gate's mist thinned so the gate stands in it)
-                float gain = PlaceDress.For(key).HazeGain;
+                float gain = PlaceDress.For(key).HazeGain * PlaceDress.HazeKnob;
                 if (gain != 1f)
                 {
                     Vector4 haze = Shader.GetGlobalVector(EnvGlobals.Haze), rayleigh = Shader.GetGlobalVector(EnvGlobals.Rayleigh);

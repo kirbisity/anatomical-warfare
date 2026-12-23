@@ -34,7 +34,9 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(r.Data.WeatherName, Is.EqualTo("mist"));
             Assert.That(r.Brought);
             double[] fog = PlaceLevels.Level(card).Weather.Fog;
-            Assert.That(r.Data.Visibility, Is.EqualTo(Hacs.Viewer.Env.EnvPlaces.Mist(fog[0], fog[1]).Visibility).Within(1e-9));
+            // (final: the card's mist seen further at this town (PlaceLookResolver.MistReach): at the page's own the far bank was lost)
+            Assert.That(PlaceLookResolver.MistReach["canaltown"], Is.GreaterThan(1));
+            Assert.That(r.Data.Visibility, Is.EqualTo(Hacs.Viewer.Env.EnvPlaces.Mist(fog[0], fog[1]).Visibility * PlaceLookResolver.MistReach["canaltown"]).Within(1e-9));
         }
 
         [Test]

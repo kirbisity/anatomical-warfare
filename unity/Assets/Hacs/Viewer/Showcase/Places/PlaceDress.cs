@@ -49,6 +49,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// the Wide shot one white veil, the gate and the men lost in it; at 0.35 the mist still closes the distance and the gate stands in it.
         /// </summary>
         public float HazeGain = 1f;
+        /// <summary>(final) Every place's haze gain times this (a knob for a built player: 1 in the game).</summary>
+        public static float HazeKnob = 1f;
         /// <summary>
         /// Paved ground that the weather's wet darkens (PlaceGround.Wetten: the soil and the rock by EnvConfig.Terrain.WetDarken at a soaking), as the open air's
         /// tone has it: the canal town's flags after rain. Off elsewhere: the lands' wet soils (Agincourt's plough) are coloured wet already.
@@ -218,8 +220,8 @@ namespace Hacs.Viewer.Showcase.Places
                 Bare = Any(Square(14, 11, 3, 0.85), StreetX(0, 5), StreetZ(-6, 4)) });
             // (12-22: the canal is the town's own ground (CanalTown), on its plan's side, Unity's -z; so the battle's side shots stand on the square's town side and look over the
             // fight to the water)
-            Add(new PlaceDress { Key = "canaltown", Grass = 0x4f6a36, Dry = 0x6f6a4c, Soil = 0x7c7868, SoilMap = "sandstone_blocks_05", SoilTile = 2.5f, Cover = 0.06f, BladeLow = 0.04, BladeHigh = 0.15, DryShare = 0.15,
-                Bare = CanalTown.Paved, NoRiver = true, Backdrop = -1, WetDark = true, HazeGain = 0.45f });   // (the haze: 3.5 on a town the open air did not light, then 1.5, a fog wall under the cards' own mist (226 m); at 0.45 of either the houses at 60 m read)
+            Add(new PlaceDress { Key = "canaltown", Grass = 0x3d5230, Dry = 0x5f5c40, Soil = 0x7c7868, SoilMap = "sandstone_blocks_05", SoilTile = 2.5f, Cover = 0.06f, BladeLow = 0.04, BladeHigh = 0.15, DryShare = 0.15,
+                Bare = CanalTown.Paved, NoRiver = true, Backdrop = -1, WetDark = true, HazeGain = 0.3f });   // (the haze: 3.5 on a town the open air did not light, then 1.5, a fog wall under the cards' own mist (226 m); at 0.45 of either the houses at 60 m read)
             Add(new PlaceDress { Key = "cajamarca", Grass = 0x6b7442, Dry = 0x9a8a58, Soil = 0x8a7458, SoilMap = "Ground054", Cover = 0.5f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 0.55,
                 Bare = Square(22, 16, 4, 0.7) });
             // snow: the grass role laid in white, the soil a trodden slush

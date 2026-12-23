@@ -55,6 +55,7 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (LampAt l in _planLamps) MakeLamp(l);
             ShadowNearest();
             MakeSpill();
+            MakeCanalWater();
         }
 
         /// <summary>Keep the fight in view (PlaceKit.ClearView).</summary>
@@ -1689,6 +1690,8 @@ namespace Hacs.Viewer.Showcase.Places
             Kit.Dispose();
             if (_spillMaterial != null) UnityEngine.Object.DestroyImmediate(_spillMaterial);
             if (_spillMesh != null) UnityEngine.Object.DestroyImmediate(_spillMesh);
+            if (_canalMesh != null) UnityEngine.Object.DestroyImmediate(_canalMesh);
+            if (_canalMaterial != null) UnityEngine.Object.DestroyImmediate(_canalMaterial);
             if (Root != null) UnityEngine.Object.DestroyImmediate(Root);
             Root = null;
             _lamps.Clear();

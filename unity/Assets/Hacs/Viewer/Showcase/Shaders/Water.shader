@@ -3,7 +3,11 @@
 //   - depth: the scene's depth under the sheet gives the water's thickness along the view; the colour runs from the shallow tint to the deep one, the opacity rises with it;
 //   - the shore: the sheet fades out where the water is thin, so it meets its bank softly (no hard line where the mesh cuts the land);
 //   - the sky: Fresnel reflection of the reflection probe (unity_SpecCube0), or the sky's ambient (SH) where no probe has been drawn, and the sun's glint;
-//   - the place's fog over it all (MixFog), as everything else.
+//   - the place's fog over it all (MixFog), as everything else;
+//   - (final, the canal town) the mirror: where _Mirror is over 0 and the camera keeps its opaque colour (_HacsMirror, the director's), what stands over the water is
+//     in it: the reflected ray marched against the depth texture and read from the frame itself, so houses, bridges, boats, men and lamps lie in the water, broken
+//     by the ripples; past the frame's edge it gives way to the probe's sky. Off (0) for every water that does not ask: nothing is sampled;
+//   - the scum: where _Scum is over 0, drifts of duckweed along the banks (uv2.x: metres from the nearest bank), matt, the water's mirror gone under them.
 //   _HacsWind (the place's wind, Hacs/Showcase/Forest's): xz its way, y the clock (s), w its strength.
 Shader "Hacs/Showcase/Water"
 {
@@ -22,6 +26,11 @@ Shader "Hacs/Showcase/Water"
         _Reflect ("Reflection strength", Float) = 1
         _SkyGain ("The sky's ambient as reflection where there is no probe", Float) = 1.4
         _Glint ("Sun glint", Float) = 1
+        _Mirror ("Mirror of the frame (0: none)", Float) = 0
+        _MirrorFloor ("The least of the mirror at any angle", Float) = 0
+        _Scum ("Scum along the banks (0: none)", Float) = 0
+        _ScumWidth ("Scum's reach from a bank (m)", Float) = 1.6
+        _ScumColour ("Scum colour", Color) = (0.2, 0.27, 0.08, 1)
     }
     SubShader
     {
@@ -46,6 +55,7 @@ Shader "Hacs/Showcase/Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
             half4 _Shallow;
@@ -61,10 +71,16 @@ Shader "Hacs/Showcase/Water"
             half _Reflect;
             half _SkyGain;
             half _Glint;
+            half _Mirror;
+            half _MirrorFloor;
+            half _Scum;
+            float _ScumWidth;
+            half4 _ScumColour;
             CBUFFER_END
+            float _HacsMirror;
             float4 _HacsWind;
 
-            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float2 bank : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -72,6 +88,7 @@ Shader "Hacs/Showcase/Water"
                 float2 uv : TEXCOORD1;
                 float4 screen : TEXCOORD2;
                 half fog : TEXCOORD3;
+                half bank : TEXCOORD4;
             };
 
             Varyings Vert(Attributes input)
@@ -83,6 +100,7 @@ Shader "Hacs/Showcase/Water"
                 o.uv = input.uv;
                 o.screen = ComputeScreenPos(o.positionCS);
                 o.fog = ComputeFogFactor(o.positionCS.z);
+                o.bank = input.bank.x;
                 return o;
             }
 
@@ -116,6 +134,58 @@ Shader "Hacs/Showcase/Water"
                 float3 n2 = NoiseD(q * 2.3 - t * 0.27 * way.yx + 17.0);
                 s += (n1.yz + n2.yz * 0.5) * 0.35;
                 return s * 0.25;
+            }
+
+            // the frame's own colour where the ray from p along r (unit) first meets what the depth texture holds; a: how far it is to be believed (0: no hit, or off the frame)
+            half4 MirrorOf(float3 p, half3 r, float2 pixel)
+            {
+                // (steps growing by 1.4 from 0.3 m to about 130 m, each begun at a pixel's own offset so the steps do not band)
+                float jitter = frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
+                float t0 = 0.0, t1 = 0.3 * (1.0 + 0.4 * jitter);
+                float2 uv = 0; float found = 0.0;
+                [loop] for (int i = 0; i < 18; i++)
+                {
+                    float3 q = p + r * t1;
+                    float4 clip = TransformWorldToHClip(q);
+                    if (clip.w < 0.05) break;
+                    float2 at = clip.xy / clip.w * 0.5 + 0.5;
+                    #if UNITY_UV_STARTS_AT_TOP
+                    at.y = 1.0 - at.y;
+                    #endif
+                    if (at.x < 0.0 || at.x > 1.0 || at.y < 0.0 || at.y > 1.0) break;
+                    float raw = SampleSceneDepth(at);
+                    float scene = LinearEyeDepth(raw, _ZBufferParams);
+                    if (raw == UNITY_RAW_FAR_CLIP_VALUE) { uv = at; found = 0.6; }   // (the sky so far: kept, should nothing nearer be met)
+                    else if (scene < clip.w)
+                    {
+                        // (crossed: halve between the last step and this one)
+                        float lo = t0, hi = t1;
+                        [unroll] for (int k = 0; k < 5; k++)
+                        {
+                            float mid = 0.5 * (lo + hi);
+                            float4 c = TransformWorldToHClip(p + r * mid);
+                            float2 a2 = c.xy / c.w * 0.5 + 0.5;
+                            #if UNITY_UV_STARTS_AT_TOP
+                            a2.y = 1.0 - a2.y;
+                            #endif
+                            float s2 = LinearEyeDepth(SampleSceneDepth(a2), _ZBufferParams);
+                            if (s2 < c.w) hi = mid; else lo = mid;
+                        }
+                        float4 c2 = TransformWorldToHClip(p + r * hi);
+                        float2 a3 = c2.xy / c2.w * 0.5 + 0.5;
+                        #if UNITY_UV_STARTS_AT_TOP
+                        a3.y = 1.0 - a3.y;
+                        #endif
+                        float s3 = LinearEyeDepth(SampleSceneDepth(a3), _ZBufferParams);
+                        // (a thing nearer the eye than the ray, a man on the quay before the far bank's water, is not what the ray met: go on)
+                        if (c2.w - s3 < 0.6 + 0.08 * c2.w) { uv = a3; found = 1.0; break; }
+                    }
+                    t0 = t1; t1 *= 1.4;
+                }
+                if (found <= 0.0) return 0;
+                float2 edge = min(uv, 1.0 - uv);
+                float fade = saturate(edge.x * 12.0) * saturate(edge.y * 10.0);
+                return half4(SampleSceneColor(uv), found * fade);
             }
 
             half4 Frag(Varyings input) : SV_Target
@@ -160,6 +230,17 @@ Shader "Hacs/Showcase/Water"
                 half nv = saturate(dot(n, v));
                 half fresnel = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
                 fresnel *= _Reflect;
+                half mirror = _Mirror * _HacsMirror;
+                if (mirror > 0.0)
+                {
+                    // (the mirror's ray off ripples a third as steep: the frame's picture smears where the probe's sky only shimmers)
+                    half3 nm = normalize(half3(-slope.x * 0.35, 1.0, -slope.y * 0.35));
+                    half3 rm = reflect(-v, nm);
+                    rm.y = max(rm.y, 0.02);
+                    half4 seen = MirrorOf(positionWS + half3(0, 0.02, 0), normalize(rm), input.positionCS.xy);
+                    reflection = lerp(reflection, seen.rgb, seen.a * saturate(mirror));
+                    fresnel = saturate(max(fresnel, _MirrorFloor));
+                }
 
                 // the water's body: its colour by depth, lit by the sun (in its shadow) and the sky
                 float4 shadowCoord = TransformWorldToShadowCoord(positionWS);
@@ -172,6 +253,16 @@ Shader "Hacs/Showcase/Water"
                 half3 ambient = SampleSH(half3(0, 1, 0));
                 ambient = lerp(ambient, dot(ambient, half3(0.2126, 0.7152, 0.0722)).xxx, 0.8);
                 half3 lit = body * (ambient + sun.color * (saturate(sun.direction.y) * 0.6 * shade));
+                if (_Scum > 0.0)
+                {
+                    // (duckweed and litter drifted against the banks: patches, thick at the stone and thinning out)
+                    float near = saturate(1.0 - input.bank / max(_ScumWidth, 0.01));
+                    float patch = NoiseD(positionWS.xz * 0.9 + 3.1).x * 0.65 + NoiseD(positionWS.xz * 3.7).x * 0.35;
+                    half scum = smoothstep(0.46, 0.6, patch * (0.3 + 0.7 * near)) * saturate(near * 3.0) * saturate(_Scum);
+                    half3 weed = _ScumColour.rgb * (0.75 + 0.5 * NoiseD(positionWS.xz * 23.0).x);
+                    lit = lerp(lit, weed * (ambient + sun.color * (saturate(sun.direction.y) * shade)), scum);
+                    fresnel *= 1.0 - 0.9 * scum;
+                }
 
                 // the sun's glint off the ripples
                 half3 h = normalize(sun.direction + v);

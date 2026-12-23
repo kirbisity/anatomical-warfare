@@ -345,10 +345,18 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>A key's own data under a level's weather (null: its own), or under a preset of the one weather (<paramref name="preset"/>: its weather and its day over the level's).</summary>
+        /// <summary>(final) The places whose air is seen this many times further than the page's (under a card's own mist), and a knob over them for a built player.</summary>
+        public static readonly System.Collections.Generic.Dictionary<string, double> MistReach = new System.Collections.Generic.Dictionary<string, double> { ["canaltown"] = 2.4 };
+        public static double MistKnob = 1;
+
         public static PlaceData DataOf(string key, LevelWeather level, WeatherPreset preset = null)
         {
             PlaceData d = DataUnder(key, level, preset != null && !preset.Overlay ? preset : null);
             if (preset != null && preset.Overlay) Overlay(d, preset);
+            // (final, the canal town: the air seen further where the place says so (MistReach), a card's own mist: the page's
+            // wokou mist, half gone at 40 m, hid the far bank and the town. The place's own days keep the page's numbers; their haze is thinned where it is drawn
+            // (PlaceDress.HazeGain, PlaceWeatherLook.Aerial and OwnFogShare))
+            if (level?.Fog != null && preset == null && d != null && key != null && MistReach.TryGetValue(key, out double reach)) d.Visibility *= reach * MistKnob;
             return d;
         }
 

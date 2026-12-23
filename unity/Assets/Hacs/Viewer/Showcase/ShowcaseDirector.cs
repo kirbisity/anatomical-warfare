@@ -788,7 +788,7 @@ namespace Hacs.Viewer.Showcase
             sun.enabled = true;
             sun.type = LightType.Directional;
             sun.color = l.SunColour;
-            sun.intensity = l.SunIntensity * Profile.SunGain * (electric ? NightMoonShare : 1f) * (OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook lit ? lit.SunGain : 1f);
+            sun.intensity = l.SunIntensity * Profile.SunGain * (electric ? NightMoonShare : 1f) * (OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook lit ? lit.SunGain * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? lit.MistSun : 1f) : 1f);
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = Mathf.Clamp01(l.ShadowStrength * Profile.ShadowDensity);
             sun.shadowBias = 0.02f;
@@ -903,6 +903,18 @@ namespace Hacs.Viewer.Showcase
                 Color fog = RenderSettings.fogColor.linear;
                 weatherLook.HazeColour(ref fog.r, ref fog.g, ref fog.b);
                 RenderSettings.fogColor = new Color(fog.r, fog.g, fog.b, 1f).gamma;
+            }
+            // (final, the canal town: the fog on the men and the staged houses at the finish's share, and in the dome's horizon colour where it asks: the field
+            // family's cream fog at its full density stood a pale wall over the town's fields with a hard line under the grey sky)
+            if (weatherLook != null && OpenAir && RenderSettings.fog)
+            {
+                if (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName != "mist") RenderSettings.fogDensity *= weatherLook.OwnFogShare;
+                if (weatherLook.HorizonFog && _pageHorizon.maxColorComponent > 1e-4f)
+                {
+                    Color fog = _pageHorizon * domeGain;
+                    weatherLook.HazeColour(ref fog.r, ref fog.g, ref fog.b);
+                    RenderSettings.fogColor = new Color(fog.r, fog.g, fog.b, 1f).gamma;
+                }
             }
             SetSkyFinish(weatherLook != null && OpenAir ? weatherLook : null, kit);
             SetSkyMap(weatherLook != null && OpenAir ? weatherLook : null, sun, _gobo != null ? _gobo.CloudGround(sun) : Vector2.zero);
@@ -1058,7 +1070,7 @@ namespace Hacs.Viewer.Showcase
         }
 
         // (live1: the weather's finish's share of the sky's fill in the open air: the storm's break, its sunlit land against a dark shade)
-        private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain : 1f;
+        private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? f.MistFill : 1f) : 1f;
 
         private void ApplyAmbient()
         {

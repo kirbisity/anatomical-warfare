@@ -16,6 +16,16 @@ namespace Hacs.Viewer.Showcase.Places
         public string Name;
         /// <summary>Stops, contrast and saturation added to the grade (URP's units).</summary>
         public float Exposure, Contrast, Saturation;
+        /// <summary>(final, the canal town) The frame's saturation under this finish no lower than this (-100: no floor): a card's mist greyed the wet town to a monochrome.</summary>
+        public float SaturationLeast = -100f;
+        /// <summary>(final, the canal town) And its contrast no higher than this (100: no cap): the same mist's grade stood the town's oiled timber black.</summary>
+        public float ContrastMost = 100f;
+        /// <summary>(final, the canal town) Under a battle card's own mist (the weather "mist": EnvPlaces.Mist), the sun's and the sky's light times these over
+        /// <see cref="SunGain"/> and <see cref="FillGain"/>: a card's mist lit the town by a hard sun with a tenth of the sky under it, its shade near black.</summary>
+        public float MistSun = 1f, MistFill = 1f;
+        /// <summary>(final, the canal town) The fog on the men and the staged houses times this under the place's own days (a card's mist is its own), and in the dome's horizon colour (the family's own otherwise).</summary>
+        public float OwnFogShare = 1f;
+        public bool HorizonFog;
         public float Red = 1f, Blue = 1f, Dome = 1f, Haze, HazeLight = 1f, Meter = 1f;
         public float CloudSize, CloudLit, CloudShade = 1f, CloudSoft = 0.1f, CloudDrift;
         /// <summary>(live5) The cloud shadows' grain (ShowcaseGobo: 0 many small patches, 1 fewer larger pools; under 0 the gobo's own default).</summary>
