@@ -35,12 +35,14 @@ namespace Hacs.Menu
     /// The pre-drawn portraits' index (GameAssets/portraits/index.json, src/portraits-data.js PORTRAIT_INDEX): two sheets, each with its cell size, the cells across and
     /// the men in cell order. A man in the `card` sheet is shown from it, else from the `small` one (portraits.js sheetPortrait); a man in neither has no picture.
     /// The index's `prints` (the check that a man is still the one drawn) are not read: the sheets are the game's own.
+    /// `standIns` (Unity's own, by hand): a man, a set or a rank the sheets were never drawn with, to the key whose picture he is shown by until they are.
     /// A third sheet, `sets` (GameAssets/portraits/sets.png and sets.json: every armour set's model at card size, drawn by the page's own drawPortrait as
     /// tools/portraits.mjs draws the card sheet), stands between the two: an armour set's pop-up showed the small sheet's 64x80 cell blown up, soft.
     /// </summary>
     public sealed class PortraitIndex
     {
         private readonly Dictionary<string, int> _small, _card, _sets;
+        private readonly Dictionary<string, string> _standIns = new Dictionary<string, string>();
         private readonly int _smallW, _smallH, _smallColumns, _smallRows, _cardW, _cardH, _cardColumns, _cardRows, _setsW, _setsH, _setsColumns, _setsRows;
 
         private PortraitIndex(Dictionary<string, object> small, Dictionary<string, object> card, Dictionary<string, object> sets)
@@ -56,7 +58,9 @@ namespace Hacs.Menu
         {
             Dictionary<string, object> root = Json.Object(Json.Parse(json), "portraits index");
             Dictionary<string, object> sets = string.IsNullOrEmpty(setsJson) ? null : Json.Object(Json.Parse(setsJson), "portraits sets");
-            return new PortraitIndex(Json.Object(root["small"], "portraits.small"), Json.Object(root["card"], "portraits.card"), sets);
+            var index = new PortraitIndex(Json.Object(root["small"], "portraits.small"), Json.Object(root["card"], "portraits.card"), sets);
+            if (root.TryGetValue("standIns", out object standIns)) foreach (KeyValuePair<string, object> one in Json.Object(standIns, "portraits.standIns")) index._standIns[one.Key] = (string)one.Value;
+            return index;
         }
 
         private static void Read(Dictionary<string, object> sheet, out Dictionary<string, int> cells, out int w, out int h, out int columns, out int rows)
@@ -85,6 +89,7 @@ namespace Hacs.Menu
         {
             cell = default;
             if (key == null) return false;
+            if (_standIns.TryGetValue(key, out string other)) key = other;
             if (_card.TryGetValue(key, out int at)) { cell = new PortraitCell(true, at % _cardColumns, at / _cardColumns, _cardColumns, _cardRows, _cardW, _cardH); return true; }
             if (sets && _sets.TryGetValue(key, out at)) { cell = new PortraitCell(true, at % _setsColumns, at / _setsColumns, _setsColumns, _setsRows, _setsW, _setsH, true); return true; }
             if (_small.TryGetValue(key, out at)) { cell = new PortraitCell(false, at % _smallColumns, at / _smallColumns, _smallColumns, _smallRows, _smallW, _smallH); return true; }

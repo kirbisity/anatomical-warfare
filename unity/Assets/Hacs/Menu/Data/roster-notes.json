@@ -890,7 +890,15 @@
   "optimal.pike": "orderPike",
   "optimal.shot": "orderShot",
   "optimal.epsilon": "orderEpsilon",
-  "optimal.lancer": "orderLancer"
+  "optimal.lancer": "orderLancer",
+  "bascinetKnight": {
+   "en": "A French knight in his father's harness: good plate in front, mail everywhere a man is not supposed to be hit. He had heard that the new armour closed the gaps. It was expensive, and he did not intend to turn his back.",
+   "zh": "穿着父亲那副甲的法兰西骑士：正面是好钢板，凡是不该挨打的地方都只有锁子甲。他听说新式的甲把空隙都封上了。那太贵，而他也没打算转过身去。"
+  },
+  "france1415.bascinet": {
+   "en": "A man-at-arms of 1415 in the harness of the 1390s, still paid for and still trusted. It stopped arrows at the breast. The rest of him was mail, and the English had learned where the rest of him was.",
+   "zh": "一四一五年的重甲兵，穿的是一三九〇年代的甲，钱早已付清，也一直信得过。胸前挡得住箭，其余的地方是锁子甲；英格兰人早已摸清其余的地方在哪里。"
+  }
  },
  "styles": {
   "boxing": {

@@ -1,0 +1,112 @@
+using System.Collections.Generic;
+using Hacs.Content;
+using Hacs.Sim.Armour;
+using Hacs.Sim.Body;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
+using NUnit.Framework;
+
+namespace Hacs.Sim.Tests
+{
+    /// <summary>
+    /// The late 14th-century knight (knight designs 8 and 9, the set "bascinet"): plate only where his harness had it, by the side a blow lands on (PieceReach), mail or hose elsewhere, in thinner
+    /// and softer steel by the same rules as every plate; that no other kit is touched by those rules; and who wears him at Agincourt.
+    /// </summary>
+    public class BascinetKnightTests
+    {
+        private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
+
+        private static Fighter Standing(double design)
+        {
+            BodyInputs knight = BodyInputs.JsWith(BodyInputsClone.Of(T.Body.Presets["knight"]), ("outfit", BodyOutfit.JsLiteral(("kind", "knight"), ("design", design))));
+            var entries = new List<WorldEntry> { new WorldEntry { Inputs = knight, Corner = "red" }, new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["knight"]), Corner = "blue" } };
+            return Engine.Sim.CreateWorld(T, entries, new WorldOptions { Seed = 1, KitLevel = _ => 0 }).Fighters[0];
+        }
+
+        // (what is over a place of him on the side `round` degrees from the way he faces)
+        private static GuardOver Met(Fighter man, string key, double along, double round)
+        {
+            GapTrunkFrame frame = Gaps.TrunkFrame(T, man);
+            double angle = round * System.Math.PI / 180;
+            double[] normal = V3.Add(V3.Scale(frame.Forward, System.Math.Cos(angle)), V3.Scale(frame.Left, System.Math.Sin(angle)));
+            return Arms.ProtectionAt(T, man.Body.Gear, key, along, new StruckSide(T, man, key, normal));
+        }
+
+        [TestCase("trunk", 0.6, 0, "steel", TestName = "breast: plate")]
+        [TestCase("trunk", 0.6, 80, "steel", TestName = "side of the breastplate: plate")]
+        [TestCase("trunk", 0.6, 180, "mail", TestName = "back: mail")]
+        [TestCase("trunk", 0.12, 0, "mail", TestName = "belly below the waist: mail")]
+        [TestCase("trunk", 0.97, 0, "mail", TestName = "above the breastplate: mail")]
+        [TestCase("lUpperArm", 0.5, 90, "steel", TestName = "upper arm: plate")]
+        [TestCase("lForearm", 0.5, 90, "steel", TestName = "forearm: plate")]
+        [TestCase("lThigh", 0.15, 0, "mail", TestName = "hip under the skirt: mail")]
+        [TestCase("lThigh", 0.4, 0, "steel", TestName = "cuisse under the skirt: plate")]
+        [TestCase("lThigh", 0.7, 0, "steel", TestName = "front of the thigh: plate")]
+        [TestCase("lThigh", 0.4, 180, "mail", TestName = "back of the thigh under the skirt: mail")]
+        [TestCase("lThigh", 0.7, 180, "bare", TestName = "back of the thigh: hose")]
+        [TestCase("lShank", 0.5, 180, "steel", TestName = "calf: plate")]
+        public void PlateIsOnlyWhereHisHarnessHasIt(string key, double along, double round, string stuff)
+        {
+            foreach (double design in new[] { 8.0, 9.0 }) Assert.That(Met(Standing(design), key, along, round).Stuff, Is.EqualTo(stuff), "design " + design);
+        }
+
+        [Test]
+        public void TheOpenPlacesAreMetNotFoundAndMailIsUnderThemButBehindTheKnee()
+        {
+            GearTraits gear = Standing(8).Body.Gear, gothic = Standing(0).Body.Gear;
+            foreach (string zone in new[] { "armpit", "elbow", "groin", "neck", "knee" })
+            {
+                Assert.That(Gaps.GapChance(T, gear, zone, "thrust"), Is.EqualTo(1), zone);
+                Assert.That(Gaps.GapChance(T, gothic, zone, "thrust"), Is.EqualTo(T.Weapons.Blades.Gaps.Thrust), zone + " of the full plate is still a chink");
+            }
+            var steel = new WoundGuard { Blunt = 1, Cut = 1, Pierce = 1 };
+            Assert.That(Gaps.GapUnder(T, gear, "armpit", steel).Pierce, Is.EqualTo(T.Weapons.Blades.Gaps.Layers["mail"].Pierce));
+            Assert.That(Gaps.GapUnder(T, gear, "knee", steel).Pierce, Is.LessThan(T.Weapons.Blades.Gaps.Layers["mail"].Pierce));
+        }
+
+        [Test]
+        public void HisPlateIsThinnerAndSofterByTheSameRulesAndTheBackDoesNotGlance()
+        {
+            Fighter late = Standing(8), white = Standing(10), gothic = Standing(0);
+            double Joules(Fighter man) => Weapons.PunctureOf(T, Met(man, "trunk", 0.6, 0).Pierce);
+            Assert.That(Joules(late), Is.LessThan(Joules(white)), "1390 against 1415");
+            Assert.That(Joules(white), Is.LessThan(Joules(gothic)), "1415 against 1480");
+            Assert.That(late.Body.Gear.ExtraMass, Is.LessThan(white.Body.Gear.ExtraMass));
+            double[] back = V3.Scale(Gaps.TrunkFrame(T, late).Forward, -1);
+            Assert.That(Contacts.SurfaceCurve(T, late, "trunk", 0.6, back), Is.EqualTo(0));
+            Assert.That(Contacts.SurfaceCurve(T, late, "trunk", 0.6, V3.Scale(back, -1)), Is.EqualTo(late.Body.Gear.Breastplate));
+            Assert.That(Contacts.SurfaceCurve(T, gothic, "trunk", 0.6, back), Is.EqualTo(gothic.Body.Gear.Breastplate));
+        }
+
+        [Test]
+        public void NoOtherKitHasASidedOrThinnedPieceNorAWideGapAndIronIsStillTheMeasure()
+        {
+            foreach (string kind in T.LeafBody.ArmorKinds.Names()) // js-for-of
+            {
+                if (kind == "knightBascinet" || kind == "knightJupon") continue;
+                ArmourCover cover = Coverage.CoverageOf(T, kind);
+                foreach (List<CoverPiece> pieces in new[] { cover.Trunk, cover.UpperArm, cover.Forearm, cover.Thigh, cover.Shank }) // js-for-of
+                    foreach (CoverPiece piece in pieces) Assert.That(piece.Reach, Is.Null, kind); // js-for-of
+            }
+            for (int i = 0; i < T.Outfits.Outfits.Count; i++) Assert.That(T.Outfits.Outfits.ValueAt(i).Gaps?.Wide, Is.Null, T.Outfits.Outfits.KeyAt(i));
+            Assert.That(T.Outfits.ArmourMetals["iron"].Proof, Is.EqualTo(1));
+            Assert.That(T.Outfits.ArmourMetals["hardenedSteel"].Proof, Is.EqualTo(1.8));
+            Assert.That(T.Outfits.ArmourMetals["lowSteel"].Proof, Is.GreaterThan(1).And.LessThan(T.Outfits.ArmourMetals["steel"].Proof));
+        }
+
+        [Test]
+        public void AtAgincourtThreeInFiveFrenchOnFootWearHimTheNewerHarnessInFront()
+        {
+            Scenarios levels = OrdersTool.Levels;
+            CastSides cast = levels.BattleOf("agincourt").Cast(Rng.Seeded(3));
+            var foot = new List<double>();
+            var horse = new List<double>();
+            foreach (BodyInputs man in cast["red"]) if (man.Outfit.Kind == "knight") (man.Mounted == true ? horse : foot).Add(man.Outfit.Design.Value); // js-for-of
+            Assert.That(foot.FindAll(d => d == 8 || d == 9).Count / (double)foot.Count, Is.EqualTo(0.6).Within(0.03));
+            Assert.That(foot.GetRange(0, 7), Is.All.EqualTo(10), "the first of the line, who stand in front");
+            Assert.That(horse, Is.EqualTo(new[] { 10.0, 10.0, 8.0 }));
+            foreach (BodyInputs man in cast["blue"]) if (man.Outfit.Kind == "knight") Assert.That(man.Outfit.Design, Is.EqualTo(10), "the English in the plate of their year too"); // js-for-of
+        }
+    }
+}

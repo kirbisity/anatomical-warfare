@@ -53,7 +53,7 @@ namespace Hacs.Game.Frames
         {
             switch (kind)
             {
-                case "nanbanDo": case "conquistador": case "landsknecht": case "breastplate": return new[] { 0.32, 0.96 };
+                case "nanbanDo": case "conquistador": case "landsknecht": case "breastplate": case "knightBascinet": case "knightJupon": return new[] { 0.32, 0.96 };
                 case "orderVest": case "orderLight": return new[] { 0.5, 0.95 };
                 case "cuirass": return new[] { 0.3, 0.96 };
                 default: return null;
@@ -61,7 +61,7 @@ namespace Hacs.Game.Frames
         }
 
         /// <summary>The armour kinds the two read (for the harness's check against ARMOR_KINDS).</summary>
-        public static string[] ArmourKindsRead() => new[] { "nanbanDo", "conquistador", "orderVest", "orderLight", "corset", "overbust", "overbustSleeved", "landsknecht", "breastplate", "cuirass" };
+        public static string[] ArmourKindsRead() => new[] { "nanbanDo", "conquistador", "orderVest", "orderLight", "corset", "overbust", "overbustSleeved", "landsknecht", "breastplate", "knightBascinet", "knightJupon", "cuirass" };
 
         /// <summary>sculpt.js SCULPT's traits' numbers, by name (Shape/BaseShapeTables.g.cs, generated from the module).</summary>
         public static double Sculpt(string name)

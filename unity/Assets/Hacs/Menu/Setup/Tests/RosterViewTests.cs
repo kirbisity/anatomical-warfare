@@ -35,7 +35,7 @@ namespace Hacs.Menu.Setup.Tests
         [Test]
         public void Notes_AreTheSourcesTables_AStringNoteFollowedToTheNoteItStandsFor()
         {
-            Assert.That(Notes.UnitCount, Is.EqualTo(234), "src/unitnotes.js UNIT_NOTES");
+            Assert.That(Notes.UnitCount, Is.EqualTo(236), "src/unitnotes.js UNIT_NOTES, and the late 14th-century knight's two");
             Assert.That(Notes.StyleCount, Is.EqualTo(98), "src/stylenotes.js STYLE_NOTES");
             Assert.That(Notes.Unit("plate@england").Value.En, Does.StartWith("An English knight of the Hundred Years War"));
             Assert.That(Notes.Unit("plate@england").Value.Zh, Does.StartWith("百年战争的英格兰骑士"));

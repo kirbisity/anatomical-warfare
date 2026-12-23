@@ -327,7 +327,7 @@ namespace Hacs.Sim.AI
             bool rigid = Gaps.RigidAt(t, covered, gear) && mix.Cut.Value + mix.Pierce.Value > 0.2;
             string mark = spec.Placed.HasValue ? zone : laid && spec.Mode == "thrust" ? AimForOf(t, zone) : null;
             string marked = rigid && !string.IsNullOrEmpty(mark) ? Gaps.MarkGap(t, gear, mark) : null;
-            bool open = !string.IsNullOrEmpty(marked) && JsValueRead.Truthy(t.Weapons.Blades.Gaps.Zones[marked].Open ?? 0);
+            bool open = !string.IsNullOrEmpty(marked) && (JsValueRead.Truthy(t.Weapons.Blades.Gaps.Zones[marked].Open ?? 0) || Gaps.IsWide(t, gear, marked));
             double gapFound;
             WoundGuard gapUnder;
             bool gapMet;

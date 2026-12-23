@@ -857,7 +857,7 @@ namespace Hacs.Sim.Physics
             double along = Js.Max(0, Js.Min(1, V3.Dot(V3.Sub(hit.Point, a), axis) / Js.Max(1e-9, V3.Dot(axis, axis))));
             double[] normal = V3.Normalize(V3.Sub(hit.Point, V3.Add(a, V3.Scale(axis, along))));
             // A curved helmet or breastplate turns an arrow that does not meet it square: mostly glancing, it skids off; else it goes in with what is left.
-            double curve = hit.Throat ? 0 : Contacts.SurfaceCurve(victim, key);
+            double curve = hit.Throat ? 0 : Contacts.SurfaceCurve(t, victim, key, along, normal);
             if (curve > 0)
             {
                 double glance = Contacts.GlanceShare(world.Tables.Config, curve, dir, normal);
@@ -875,7 +875,7 @@ namespace Hacs.Sim.Physics
             string region = hit.Throat ? "head" : Weapons.BulletRegion(key);
             // (Armour hung beside a raised arm, the sode, has swung off it: physics/gaps.js hungOff.)
             HungOffResult hung = hit.Throat ? null : ShotPending.HungOff(t, victim, key);
-            PartGuard covered = hung != null && world.Rng.Next() < hung.Share ? ShotPending.GuardOf(hung.Under) : PartGuard.Of(hit.Throat ? Arms.ProtectionAt(t, gear, "trunk") : Arms.ProtectionAt(t, gear, key, Arms.AlongPart(t, victim, key, hit.Point)));
+            PartGuard covered = hung != null && world.Rng.Next() < hung.Share ? ShotPending.GuardOf(hung.Under) : PartGuard.Of(hit.Throat ? Arms.ProtectionAt(t, gear, "trunk") : Arms.ProtectionAt(t, gear, key, Arms.AlongPart(t, victim, key, hit.Point), new StruckSide(t, victim, key, normal)));
             GapsView gaps = ShotPending.GapsOf(t, gear);
             bool rigid = ShotPending.RigidAt(t, covered, gear);
             string zone = !rigid ? null : hit.Throat ? (gaps.Closed != null && Array.IndexOf(gaps.Closed, "neck") >= 0 ? null : "neck") : ShotPending.GapZoneAt(world.Tables, victim, key, hit.Point, normal);
