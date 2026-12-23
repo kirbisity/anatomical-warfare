@@ -627,6 +627,15 @@ namespace Hacs.Viewer
                 man.SwingRows[bone] = new Vector4(swing[bone * 3], swing[bone * 3 + 1], -swing[bone * 3 + 2], 0f);
                 man.HemRows[bone] = new Vector4(hem[bone * 3], hem[bone * 3 + 1], -hem[bone * 3 + 2], 0f);
             }
+            if (man.Armour.Paint.Final.Skirt?.Legs != true) return;
+            // (a wide leg's cloth swings as its leg's does)
+            for (int bone = 0; bone < Rig.BoneCount; bone++)
+            {
+                int slot = LegCloth.SlotOf(bone);
+                if (slot < 0) continue;
+                man.SwingRows[slot] = man.SwingRows[bone];
+                man.HemRows[slot] = man.HemRows[bone];
+            }
         }
 
         /// <summary>Pose a man: his bones, and their skinning matrices (three.js's, float32) into the bone buffer as three rows each, in Unity's axes (S M S, S the z mirror).</summary>

@@ -162,6 +162,8 @@ namespace Hacs.Viewer
         public readonly Dictionary<int, string> Kinds = new Dictionary<int, string>();
         /// <summary>A robe to the knee or lower was lofted as one closed tube round both legs.</summary>
         public bool Tube;
+        /// <summary>Long hakama: wide legs of cloth (<see cref="LegCloth"/>).</summary>
+        public bool WideLegs;
         /// <summary>The piece being built as one body (`mesh.body`; 0: none).</summary>
         public int Body;
         public bool Stiffens = true;

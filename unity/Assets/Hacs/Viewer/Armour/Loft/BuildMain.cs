@@ -1547,6 +1547,7 @@ namespace Hacs.Viewer
                     Flattened(Pleated(Widened(rings, from, to, thighR * 1.2), hakamaSpec.Get("pleats")[left ? 1 : 0].Number, hakamaSpec.Get("fold").Number, left ? -1 : 1), hakamaSpec.Get("flat").Number);
                 int hakamaSides = lowDetail ? sides : sides * 2;
                 mesh.Place = longHakama ? DressPlace.OverTop : DressPlace.Bottom;
+                mesh.WideLegs |= longHakama && !skirted;
                 if (longHakama && !skirted)
                     Loft(mesh, HakamaLeg(ThighRings(-0.05, 1.04, Count(9)), hakamaSpec.Get("hip").Number / 1.2, hakamaSpec.Get("knee").Number / 1.2), hakamaSides, paint: legPattern, shape: Flared, capStart: false, capEnd: false);
                 // (Unity: under a robe that reaches the knee the trousers' thighs are drawn close to the leg (the robe stands off 1.12 at its closest, the Ming's):

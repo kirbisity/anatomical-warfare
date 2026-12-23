@@ -113,7 +113,7 @@ namespace Hacs.Viewer
         public int[] Stiff;
         public Dictionary<int, string> Kinds = new Dictionary<int, string>();
         /// <summary>A closed robe hides his legs (<see cref="ArmourMesh.Tube"/>).</summary>
-        public bool Tube;
+        public bool Tube, WideLegs;
         /// <summary>mesh.ringT and ringA: NaN where the vertex has none.</summary>
         public double[] RingT, RingA;
         /// <summary>mesh.uvs: two a vertex, NaN where none.</summary>
