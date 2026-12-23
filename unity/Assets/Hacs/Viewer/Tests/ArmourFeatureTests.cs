@@ -24,6 +24,15 @@ namespace Hacs.Viewer.Tests
     /// </summary>
     public class ArmourFeatureTests
     {
+        // (the lofted armour whole, a kit's wearer's too: under his kit only what shows of it is made)
+        private bool _kits;
+
+        [SetUp]
+        public void WithoutKits() { _kits = KitShelf.On; KitShelf.On = false; }
+
+        [TearDown]
+        public void KitsAsTheyWere() => KitShelf.On = _kits;
+
         private const double Dt = 1.0 / 60;
 
         private static CustomBattles _custom;
