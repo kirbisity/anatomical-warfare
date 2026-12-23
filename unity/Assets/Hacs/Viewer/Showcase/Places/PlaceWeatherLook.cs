@@ -30,6 +30,8 @@ namespace Hacs.Viewer.Showcase.Places
         public float Lamps = 1f;
         /// <summary>(live11) The torches round the fight (ShowcaseDirector's night torches) times this, their reach by its root.</summary>
         public float Torches = 1f;
+        /// <summary>(final) How far a torch's light reaches, times its own; 0: the square root of <see cref="Torches"/>, as it was. A wide, soft pool that does not burn out at its foot.</summary>
+        public float TorchReach;
         /// <summary>(next19) The lit paper screens' glow times this (PlaceKit.GlowGain).</summary>
         public float Glow = 1f;
 

@@ -22,7 +22,7 @@ namespace Hacs.Viewer.Showcase.Places
         public int Brackets;
         public double BracketHigh = 0.55;
         public string Tile = "giwa", RidgeTile = "giwa-ridge", Gable = "hanokwall", Under = "eavewood", Wall = "hanokwall", Timber = "eavewood", Column = "eavewood", Paint = "eavewood",
-            Paper = "hanji", Plank = "greyplanks", Stone = "granite", Brick = "greybrick", Coping = "granite-pale", White = "snowroof", Lamp = "shoji", Red = "redpost", Rubble = "coldrubble";
+            Paper = "hanji", Plank = "greyplanks", Stone = "coldgranite", Brick = "coldbrick", Coping = "coldgranite-pale", White = "snowroof", Lamp = "shoji", Red = "redpost", Rubble = "coldrubble";
         /// <summary>The share (0..1) of the windows lit from within.</summary>
         public double Lit;
 
@@ -37,14 +37,14 @@ namespace Hacs.Viewer.Showcase.Places
         };
 
         /// <summary>A Ming town's house: grey brick walls, plain gables, the roof's corners hardly lifted.</summary>
-        public static TownStyle Ming() => new TownStyle { Rise = 0.58, Sag = 0.3, Lift = 0.2, Flare = 0.08, Overhang = 0.7, Break = 0.08, Wall = "greybrick", Gable = "greybrick" };
+        public static TownStyle Ming() => new TownStyle { Rise = 0.58, Sag = 0.3, Lift = 0.2, Flare = 0.08, Overhang = 0.7, Break = 0.08, Wall = "coldbrick", Gable = "coldbrick" };
 
         /// <summary>A Jiangnan water town's (12-22): old lime walls gone grey, dark oiled timber, small dark tile laid close, a slim ridge; no snow of its own.</summary>
         public static TownStyle Jiangnan() => new TownStyle
         {
             Snow = 0, Rise = 0.54, Sag = 0.2, Lift = 0.16, Flare = 0, Overhang = 0.75, RowEvery = 0.29, Row = 0.07, Ridge = 0.22, RidgeWide = 0.2,
             Tile = "wa", RidgeTile = "wa-ridge", Gable = "limewash", Wall = "limewash", Under = "shopwood", Timber = "shopwood", Column = "shopwood", Paint = "shopwood", Plank = "shopwood",
-            Stone = "quaystone", Coping = "quayslab", Red = "shopwood", Paper = "oldpaper", Rubble = "rubble",
+            Stone = "quaystone", Brick = "greybrick", Coping = "quayslab", Red = "shopwood", Paper = "oldpaper", Rubble = "rubble",
         };
 
         public TownStyle Copy() => (TownStyle)MemberwiseClone();

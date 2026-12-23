@@ -1,42 +1,42 @@
 pyongyangtown|far town 1 -1|low|citystone|144|0f4d2ea0899bafdf
+pyongyangtown|far town 1 -1|low|coldbrick|936|09592fd350b5ccd9
+pyongyangtown|far town 1 -1|low|coldgranite|244|f631a5159a53750b
+pyongyangtown|far town 1 -1|low|coldgranite-pale|864|facd73b6bd6ca7b0
 pyongyangtown|far town 1 -1|low|coldrubble|140|52d4dcad2a47cbe4
 pyongyangtown|far town 1 -1|low|eavewood|800|a2f42db504579ece
 pyongyangtown|far town 1 -1|low|giwa|960|99acb41d7b60bd3e
 pyongyangtown|far town 1 -1|low|giwa-ridge|2040|a9c0029c16b1bf75
-pyongyangtown|far town 1 -1|low|granite|244|f631a5159a53750b
-pyongyangtown|far town 1 -1|low|granite-pale|864|facd73b6bd6ca7b0
-pyongyangtown|far town 1 -1|low|greybrick|936|09592fd350b5ccd9
 pyongyangtown|far town 1 -1|low|hanokwall|240|f049b5b807d5f69d
 pyongyangtown|far town 1 -1|low|mud|112|11654f50d9a671d9
 pyongyangtown|far town 1 -1|low|snowroof|3996|9a3ad6e8253960c8
 pyongyangtown|far town 1 -1|low|thatch|700|e5d8ea88a09cec51
+pyongyangtown|far town 1 -2|low|coldgranite|100|772a5fa89244f715
 pyongyangtown|far town 1 -2|low|coldrubble|40|d5e9d616f67913d2
 pyongyangtown|far town 1 -2|low|eavewood|800|11551929db6b85a6
 pyongyangtown|far town 1 -2|low|giwa|952|84de9dfb4400be20
 pyongyangtown|far town 1 -2|low|giwa-ridge|2040|cdb12b474ff5da53
-pyongyangtown|far town 1 -2|low|granite|100|772a5fa89244f715
 pyongyangtown|far town 1 -2|low|hanokwall|240|75d713917509dc61
 pyongyangtown|far town 1 -2|low|mud|32|c898befb7ca83c99
 pyongyangtown|far town 1 -2|low|snowroof|2648|5ce66cb394322b7b
 pyongyangtown|far town 1 -2|low|thatch|200|997668e24d2a80e4
+pyongyangtown|far town 1 0|low|coldgranite|876|e903217904a0a1e4
+pyongyangtown|far town 1 0|low|coldgranite-pale|24|a674e89314d2c705
 pyongyangtown|far town 1 0|low|coldrubble|80|e59fc30690e33899
 pyongyangtown|far town 1 0|low|eavewood|7040|7d91f9528f550f2a
 pyongyangtown|far town 1 0|low|giwa|8096|67cf93757a4bdaf2
 pyongyangtown|far town 1 0|low|giwa-ridge|17544|c3a9ca5c7e242928
-pyongyangtown|far town 1 0|low|granite|876|e903217904a0a1e4
-pyongyangtown|far town 1 0|low|granite-pale|24|a674e89314d2c705
 pyongyangtown|far town 1 0|low|hanokwall|2080|a4f65e059b85e42d
 pyongyangtown|far town 1 0|low|mud|64|ed688e00a605e805
 pyongyangtown|far town 1 0|low|redpost|32|a0a0163892842f3d
 pyongyangtown|far town 1 0|low|ridge-pale|408|e4a7e7107e7ae534
 pyongyangtown|far town 1 0|low|snowroof|23478|caeeb4b9773b0b22
 pyongyangtown|far town 1 0|low|thatch|400|e17a6b4a4f08259f
+pyongyangtown|far town 1 1|low|coldgranite|56|29c1088186a596bb
+pyongyangtown|far town 1 1|low|coldgranite-pale|24|605bc1593ef86a09
 pyongyangtown|far town 1 1|low|coldrubble|40|f9fb83b90d9b45e8
 pyongyangtown|far town 1 1|low|eavewood|480|19ffeb3ce398a4ea
 pyongyangtown|far town 1 1|low|giwa|632|555d339ce540131f
 pyongyangtown|far town 1 1|low|giwa-ridge|816|44aeca0dbe2239be
-pyongyangtown|far town 1 1|low|granite|56|29c1088186a596bb
-pyongyangtown|far town 1 1|low|granite-pale|24|605bc1593ef86a09
 pyongyangtown|far town 1 1|low|hanokwall|112|78dd9c967bc62815
 pyongyangtown|far town 1 1|low|mud|32|43d8c233243c630d
 pyongyangtown|far town 1 1|low|redpost|32|d075cf1f88f56609
@@ -44,72 +44,72 @@ pyongyangtown|far town 1 1|low|ridge-pale|408|b97d16e0a5960c6f
 pyongyangtown|far town 1 1|low|snowroof|1824|2fcfe00f3eafeaae
 pyongyangtown|far town 1 1|low|thatch|200|3e92ee41172ac3da
 pyongyangtown|far town 2 -1|low|citystone|104|c801ca3927296d37
+pyongyangtown|far town 2 -1|low|coldbrick|676|77ca3a5cd83515f6
+pyongyangtown|far town 2 -1|low|coldgranite|160|0c0ab6144d92d4bc
+pyongyangtown|far town 2 -1|low|coldgranite-pale|648|56a62a4e341274cc
 pyongyangtown|far town 2 -1|low|coldrubble|100|a2d4ad9b328bc0fb
 pyongyangtown|far town 2 -1|low|eavewood|480|a37b81ccf1555641
 pyongyangtown|far town 2 -1|low|giwa|640|19e8d5054500e333
 pyongyangtown|far town 2 -1|low|giwa-ridge|816|fba947e7c09f6401
-pyongyangtown|far town 2 -1|low|granite|160|0c0ab6144d92d4bc
-pyongyangtown|far town 2 -1|low|granite-pale|648|56a62a4e341274cc
-pyongyangtown|far town 2 -1|low|greybrick|676|77ca3a5cd83515f6
 pyongyangtown|far town 2 -1|low|hanokwall|112|15ffa6f966f3db41
 pyongyangtown|far town 2 -1|low|mud|80|310669942328cdc9
 pyongyangtown|far town 2 -1|low|redpost|32|14ab5aa17e1cf015
 pyongyangtown|far town 2 -1|low|ridge-pale|408|aeb0008743a103aa
 pyongyangtown|far town 2 -1|low|snowroof|2750|31137fb8d9bddee3
 pyongyangtown|far town 2 -1|low|thatch|500|d12a5c4640a8e16d
+pyongyangtown|far town 2 -2|low|coldgranite|40|799a3f550b99e9f2
 pyongyangtown|far town 2 -2|low|coldrubble|40|1488c746e76a4842
 pyongyangtown|far town 2 -2|low|eavewood|320|2a5fd90c2bf41b87
 pyongyangtown|far town 2 -2|low|giwa|376|052e96ae7874f028
 pyongyangtown|far town 2 -2|low|giwa-ridge|816|0283f7ac969da2a8
-pyongyangtown|far town 2 -2|low|granite|40|799a3f550b99e9f2
 pyongyangtown|far town 2 -2|low|hanokwall|96|42c7e6948a5c5ec9
 pyongyangtown|far town 2 -2|low|mud|32|b376db82ae3cefe9
 pyongyangtown|far town 2 -2|low|snowroof|1238|061a872307f2ec55
 pyongyangtown|far town 2 -2|low|thatch|200|f476b57a1beab7a7
+pyongyangtown|far town 2 0|low|coldgranite|600|78c5cc6b3fd96a00
 pyongyangtown|far town 2 0|low|coldrubble|20|e138927fe544cc4a
 pyongyangtown|far town 2 0|low|eavewood|4800|75ecda9539c0d8c9
 pyongyangtown|far town 2 0|low|giwa|5464|6c55e60e5c54a799
 pyongyangtown|far town 2 0|low|giwa-ridge|12240|ee3bef5b24a74afe
-pyongyangtown|far town 2 0|low|granite|600|78c5cc6b3fd96a00
 pyongyangtown|far town 2 0|low|hanokwall|1440|1d767de266f8f9b9
 pyongyangtown|far town 2 0|low|mud|16|fd6460a21d5883a5
 pyongyangtown|far town 2 0|low|snowroof|15922|703ed2028c513e90
 pyongyangtown|far town 2 0|low|thatch|100|a42e53c421e34075
+pyongyangtown|far town 2 1|low|coldgranite|60|f19b84ca0fc6570a
 pyongyangtown|far town 2 1|low|eavewood|480|b0553843a917c4d8
 pyongyangtown|far town 2 1|low|giwa|584|c30f3d8733250671
 pyongyangtown|far town 2 1|low|giwa-ridge|1224|59084c1ad8e651cd
-pyongyangtown|far town 2 1|low|granite|60|f19b84ca0fc6570a
 pyongyangtown|far town 2 1|low|hanokwall|144|4ec06c410d7f7af5
 pyongyangtown|far town 2 1|low|snowroof|1800|e7ee0a005615b70f
 pyongyangtown|street -1 -1|near+cast|coldrubble|260|b9c46ad2efe2658f
 pyongyangtown|street -1 -1|near+cast|snowroof|180|63f40e2ed202d69a
+pyongyangtown|street -1 -2|near+cast|coldgranite|40|3508e83c82f4d9bd
+pyongyangtown|street -1 -2|near+cast|coldgranite-pale|108|38547d96fab8fedf
 pyongyangtown|street -1 -2|near+cast|coldrubble|720|517497445a0eefbd
 pyongyangtown|street -1 -2|near+cast|eavewood|120|51ceb694ae6e0e79
-pyongyangtown|street -1 -2|near+cast|granite|40|3508e83c82f4d9bd
-pyongyangtown|street -1 -2|near+cast|granite-pale|108|38547d96fab8fedf
 pyongyangtown|street -1 -2|near+cast|greyplanks|20|931070317cf60b83
 pyongyangtown|street -1 -2|near+cast|hanji|20|5d5c352822c331e7
 pyongyangtown|street -1 -2|near+cast|mud|16|3661495aa6316d81
 pyongyangtown|street -1 -2|near+cast|snowroof|812|d4b360aa4b1171f7
 pyongyangtown|street -1 -2|near+cast|thatch|399|ac241bd6a951a8c7
+pyongyangtown|street -1 0|near+cast|coldgranite|96|4664c5da11308319
+pyongyangtown|street -1 0|near+cast|coldgranite-pale|60|325c130296a14cff
 pyongyangtown|street -1 0|near+cast|coldrubble|40|a2dc734db60ea6e9
 pyongyangtown|street -1 0|near+cast|dark|64|e7e9330ff4cb8b5d
 pyongyangtown|street -1 0|near+cast|eavewood|5208|335c071a3ecd37db
 pyongyangtown|street -1 0|near+cast|giwa|12232|a0061d0c7ede8dba
 pyongyangtown|street -1 0|near+cast|giwa-ridge|5900|be469d5d0f06426f
-pyongyangtown|street -1 0|near+cast|granite|96|4664c5da11308319
-pyongyangtown|street -1 0|near+cast|granite-pale|60|325c130296a14cff
 pyongyangtown|street -1 0|near+cast|greyplanks|152|8323a454603e4461
 pyongyangtown|street -1 0|near+cast|hanji|96|e23edd74930a49f1
 pyongyangtown|street -1 0|near+cast|hanokwall|192|8be6466eddb75151
 pyongyangtown|street -1 0|near+cast|snowroof|6948|c0a77247692eb6c1
+pyongyangtown|street -1 1|near+cast|coldgranite|156|39ae305b18396ac3
+pyongyangtown|street -1 1|near+cast|coldgranite-pale|72|586435b320c1dd1b
 pyongyangtown|street -1 1|near+cast|coldrubble|20|d1665dcd9386b79b
 pyongyangtown|street -1 1|near+cast|dark|244|5dcab56fa10350ef
 pyongyangtown|street -1 1|near+cast|eavewood|11392|df8ac6f7e867aee1
 pyongyangtown|street -1 1|near+cast|giwa|20826|495a22d2abd1abd7
 pyongyangtown|street -1 1|near+cast|giwa-ridge|9688|48d86f529684a935
-pyongyangtown|street -1 1|near+cast|granite|156|39ae305b18396ac3
-pyongyangtown|street -1 1|near+cast|granite-pale|72|586435b320c1dd1b
 pyongyangtown|street -1 1|near+cast|greyplanks|260|488424750523c197
 pyongyangtown|street -1 1|near+cast|hanji|80|1b85236e08dc2e65
 pyongyangtown|street -1 1|near+cast|hanokwall|416|31dd7f08ccc53a2d
@@ -118,25 +118,25 @@ pyongyangtown|street -2 -1|near+cast|coldrubble|100|8f0b9f2b9dcc0f13
 pyongyangtown|street -2 -1|near+cast|snowroof|80|214853fc9b6ce6e6
 pyongyangtown|street -2 -2|near+cast|coldrubble|800|40e4d6afadb4b9c9
 pyongyangtown|street -2 -2|near+cast|snowroof|520|903ba5666b423437
+pyongyangtown|street -2 0|near+cast|coldgranite|108|5084815d64cd2947
+pyongyangtown|street -2 0|near+cast|coldgranite-pale|108|4eb5421736d8b804
 pyongyangtown|street -2 0|near+cast|coldrubble|60|3371628049a7e23b
 pyongyangtown|street -2 0|near+cast|eavewood|3052|7f9e2ce8785f9d1b
 pyongyangtown|street -2 0|near+cast|giwa|9740|2fd82cd84cd7347c
 pyongyangtown|street -2 0|near+cast|giwa-ridge|5090|4cd62d7394ac0f24
-pyongyangtown|street -2 0|near+cast|granite|108|5084815d64cd2947
-pyongyangtown|street -2 0|near+cast|granite-pale|108|4eb5421736d8b804
 pyongyangtown|street -2 0|near+cast|greyplanks|100|d87ef7e8833237ef
 pyongyangtown|street -2 0|near+cast|hanji|80|0c5b92ecf932dc25
 pyongyangtown|street -2 0|near+cast|hanokwall|128|714a62147903e775
 pyongyangtown|street -2 0|near+cast|onggi|3204|8fb6fdd16f02c203
 pyongyangtown|street -2 0|near+cast|snowroof|5898|6019fb0fb5adf097
 pyongyangtown|street -2 1|near+cast|bark|3376|6fbdfdc9e794041e
+pyongyangtown|street -2 1|near+cast|coldgranite|80|e50e43a73170802b
+pyongyangtown|street -2 1|near+cast|coldgranite-pale|36|0e3d703db217da3b
 pyongyangtown|street -2 1|near+cast|coldrubble|40|8a47148ca83e34fd
 pyongyangtown|street -2 1|near+cast|dark|92|bd24bc1a349030c3
 pyongyangtown|street -2 1|near+cast|eavewood|5768|030cf569f82f439f
 pyongyangtown|street -2 1|near+cast|giwa|10718|d296ca9557c3df79
 pyongyangtown|street -2 1|near+cast|giwa-ridge|5478|a30ef12396b940ba
-pyongyangtown|street -2 1|near+cast|granite|80|e50e43a73170802b
-pyongyangtown|street -2 1|near+cast|granite-pale|36|0e3d703db217da3b
 pyongyangtown|street -2 1|near+cast|greyplanks|116|a12e136b84216a0b
 pyongyangtown|street -2 1|near+cast|hanji|32|528fbd2536e34569
 pyongyangtown|street -2 1|near+cast|hanokwall|256|764fc60e4ba31c65
@@ -155,59 +155,59 @@ pyongyangtown|street 0 -1|near+cast|hanokwall|80|809f1f615a379655
 pyongyangtown|street 0 -1|near+cast|rustleaf|7408|e9090b94edf3c357
 pyongyangtown|street 0 -1|near+cast|snowroof|3664|0bd4d9fc546147bb
 pyongyangtown|street 0 -2|near+cast|citystone|24|9f49d5a2bc9dfa11
+pyongyangtown|street 0 -2|near+cast|coldbrick|368|0b044a2d28819269
+pyongyangtown|street 0 -2|near+cast|coldgranite|120|a8d38c88a32eeed2
+pyongyangtown|street 0 -2|near+cast|coldgranite-pale|1308|7cd27f72aa66f062
 pyongyangtown|street 0 -2|near+cast|coldrubble|40|79f1ed66c9ea9e95
 pyongyangtown|street 0 -2|near+cast|dancheong|7026|2a02b01295e93bd2
 pyongyangtown|street 0 -2|near+cast|dark|542|71a08546aae44429
 pyongyangtown|street 0 -2|near+cast|eavewood|1004|794309f5d23c93f8
 pyongyangtown|street 0 -2|near+cast|giwa|12680|84299eb45a6c7f75
 pyongyangtown|street 0 -2|near+cast|giwa-ridge|2072|2ba186ab3db8b439
-pyongyangtown|street 0 -2|near+cast|granite|120|a8d38c88a32eeed2
-pyongyangtown|street 0 -2|near+cast|granite-pale|1308|7cd27f72aa66f062
-pyongyangtown|street 0 -2|near+cast|greybrick|368|0b044a2d28819269
 pyongyangtown|street 0 -2|near+cast|hanji|64|457415703ea6d0ad
 pyongyangtown|street 0 -2|near+cast|hanokwall|32|381397179588b785
 pyongyangtown|street 0 -2|near+cast|onggi|1772|74f768da0a311a5e
 pyongyangtown|street 0 -2|near+cast|redpost|4816|455fb23563bb81e7
 pyongyangtown|street 0 -2|near+cast|ridge-pale|3564|a6efa5e83800620f
 pyongyangtown|street 0 -2|near+cast|snowroof|7788|af48aa6069b98271
+pyongyangtown|street 0 0|near+cast|coldgranite|40|d8182c2292e5062b
 pyongyangtown|street 0 0|near+cast|dark|96|87cda1388031e3e1
 pyongyangtown|street 0 0|near+cast|eavewood|4522|ddd61bda7363985d
 pyongyangtown|street 0 0|near+cast|giwa|8074|e2558aca92b8a858
 pyongyangtown|street 0 0|near+cast|giwa-ridge|3662|54575e8a5db180b0
-pyongyangtown|street 0 0|near+cast|granite|40|d8182c2292e5062b
 pyongyangtown|street 0 0|near+cast|greyplanks|116|85294e16345e06c6
 pyongyangtown|street 0 0|near+cast|hanji|16|f7954896adafd901
 pyongyangtown|street 0 0|near+cast|hanokwall|160|1235d54c48145385
 pyongyangtown|street 0 0|near+cast|snowroof|4694|87fbca087c9e01e8
+pyongyangtown|street 0 1|near+cast|coldgranite|60|b74372946cc92cbb
 pyongyangtown|street 0 1|near+cast|dark|140|30b7dca18f6609e7
 pyongyangtown|street 0 1|near+cast|eavewood|6608|895664c2f1ad8311
 pyongyangtown|street 0 1|near+cast|giwa|11936|756d50e65c901040
 pyongyangtown|street 0 1|near+cast|giwa-ridge|5448|08019eaf0e4bbdf2
-pyongyangtown|street 0 1|near+cast|granite|60|b74372946cc92cbb
 pyongyangtown|street 0 1|near+cast|greyplanks|112|3741b12d01ce91e3
 pyongyangtown|street 0 1|near+cast|hanji|16|bbead589ae282345
 pyongyangtown|street 0 1|near+cast|hanokwall|240|791b3e4a6da0e841
 pyongyangtown|street 0 1|near+cast|snowroof|7326|beb931d8f5a4d24d
+pyongyangtown|street 1 -1|near+cast|coldgranite|76|5b32cc48ed2d253f
+pyongyangtown|street 1 -1|near+cast|coldgranite-pale|60|bf12ddd3f6477a7b
 pyongyangtown|street 1 -1|near+cast|coldrubble|100|c74544c105ed43ff
 pyongyangtown|street 1 -1|near+cast|dark|40|173c85ed7a353645
 pyongyangtown|street 1 -1|near+cast|eavewood|2624|f316a35ae4169c10
 pyongyangtown|street 1 -1|near+cast|giwa|5330|71977d6eee93c3c8
 pyongyangtown|street 1 -1|near+cast|giwa-ridge|2512|be7f52a837c6cf62
-pyongyangtown|street 1 -1|near+cast|granite|76|5b32cc48ed2d253f
-pyongyangtown|street 1 -1|near+cast|granite-pale|60|bf12ddd3f6477a7b
 pyongyangtown|street 1 -1|near+cast|greyplanks|196|4fe50e90fbd2511c
 pyongyangtown|street 1 -1|near+cast|hanji|48|98b366ef28bac9b9
 pyongyangtown|street 1 -1|near+cast|hanokwall|96|55c3041c9aeaf119
 pyongyangtown|street 1 -1|near+cast|log|154|b5270109ef84ce08
 pyongyangtown|street 1 -1|near+cast|snowroof|3456|2d02d7e671e89bdd
+pyongyangtown|street 1 -2|near+cast|coldgranite|76|451cff29dc1d2e5f
+pyongyangtown|street 1 -2|near+cast|coldgranite-pale|60|01dc9bc0a6d005f7
 pyongyangtown|street 1 -2|near+cast|coldrubble|440|c8d8ba7c4c77ce94
 pyongyangtown|street 1 -2|near+cast|dark|36|e519d5e7134e9797
 pyongyangtown|street 1 -2|near+cast|earth|44|eafb34e2deb7a71b
 pyongyangtown|street 1 -2|near+cast|eavewood|2762|c0f88115b7559875
 pyongyangtown|street 1 -2|near+cast|giwa|6568|66ad2f77b558c630
 pyongyangtown|street 1 -2|near+cast|giwa-ridge|3194|7fd77832369d564f
-pyongyangtown|street 1 -2|near+cast|granite|76|451cff29dc1d2e5f
-pyongyangtown|street 1 -2|near+cast|granite-pale|60|01dc9bc0a6d005f7
 pyongyangtown|street 1 -2|near+cast|greyplanks|96|ad31469efec8caf9
 pyongyangtown|street 1 -2|near+cast|hanji|68|6af5956bba00cbb7
 pyongyangtown|street 1 -2|near+cast|hanokwall|96|cd31a04a4ce1ec2d
@@ -225,13 +225,13 @@ pyongyangtown|street 1 0|near+cast|hanji|32|db36ce02ab5e9ffd
 pyongyangtown|street 1 0|near+cast|hanokwall|80|fa8c88560bf7d931
 pyongyangtown|street 1 0|near+cast|log|536|5cd532e108219403
 pyongyangtown|street 1 0|near+cast|snowroof|1356|c4550c0e94b53685
+pyongyangtown|street 1 1|near+cast|coldgranite|16|456b73e9dcb6e0e1
+pyongyangtown|street 1 1|near+cast|coldgranite-pale|348|498d1a0418b68ca6
 pyongyangtown|street 1 1|near+cast|coldrubble|20|a2c2ace5abaf2dba
 pyongyangtown|street 1 1|near+cast|dancheong|2542|1c205673b64f517d
 pyongyangtown|street 1 1|near+cast|eavewood|588|b35e206dbd2ff822
 pyongyangtown|street 1 1|near+cast|giwa|6696|0182c850e4b7c9af
 pyongyangtown|street 1 1|near+cast|giwa-ridge|1428|ab3e1cf3fcbd31a7
-pyongyangtown|street 1 1|near+cast|granite|16|456b73e9dcb6e0e1
-pyongyangtown|street 1 1|near+cast|granite-pale|348|498d1a0418b68ca6
 pyongyangtown|street 1 1|near+cast|greyplanks|60|7b052ec25a1b82a2
 pyongyangtown|street 1 1|near+cast|hanji|48|c3c1602d58ee1a29
 pyongyangtown|street 1 1|near+cast|hanokwall|32|e6a8be9712eee031
@@ -241,24 +241,24 @@ pyongyangtown|street 1 1|near+cast|snowroof|3978|ea5dc79f2a43f170
 pyongyangtown|street 2 -1|near+cast|coldrubble|140|77b65b1830dd04f3
 pyongyangtown|street 2 -1|near+cast|snowroof|100|0aad24c8b1549084
 pyongyangtown|town -1 -1|low+cast|citystone|112|6ff2b18159f0fe62
+pyongyangtown|town -1 -1|low+cast|coldbrick|364|099c7a60f9e9160f
+pyongyangtown|town -1 -1|low+cast|coldgranite|84|cb8962b450fb8b86
+pyongyangtown|town -1 -1|low+cast|coldgranite-pale|448|e5eb9ab28740e499
 pyongyangtown|town -1 -1|low+cast|coldrubble|120|83879eee697a0245
 pyongyangtown|town -1 -1|low+cast|dark|112|f2d1a425d815adfd
 pyongyangtown|town -1 -1|low+cast|eavewood|120|966de3bb5368deed
-pyongyangtown|town -1 -1|low+cast|granite|84|cb8962b450fb8b86
-pyongyangtown|town -1 -1|low+cast|granite-pale|448|e5eb9ab28740e499
-pyongyangtown|town -1 -1|low+cast|greybrick|364|099c7a60f9e9160f
 pyongyangtown|town -1 -1|low+cast|greyplanks|20|77ddefc8731a7b37
 pyongyangtown|town -1 -1|low+cast|hanji|20|6ae007afdbc682a3
 pyongyangtown|town -1 -1|low+cast|mud|16|4b2422ca3dbd4c29
 pyongyangtown|town -1 -1|low+cast|snowroof|820|be637963a8db74c7
 pyongyangtown|town -1 -1|low+cast|thatch|221|e743cec340ef5c95
 pyongyangtown|town -1 -2|low+cast|bark|1168|d9523607c99f8ba8
+pyongyangtown|town -1 -2|low+cast|coldgranite|412|aa6220ba1be9837f
+pyongyangtown|town -1 -2|low+cast|coldgranite-pale|348|4240e76bab74c00a
 pyongyangtown|town -1 -2|low+cast|coldrubble|420|3a6b87b556e4b04a
 pyongyangtown|town -1 -2|low+cast|eavewood|6668|72aeaf7bbeb583e7
 pyongyangtown|town -1 -2|low+cast|giwa|10416|a29decd646a7db96
 pyongyangtown|town -1 -2|low+cast|giwa-ridge|6128|0efc9c8b42cb1380
-pyongyangtown|town -1 -2|low+cast|granite|412|aa6220ba1be9837f
-pyongyangtown|town -1 -2|low+cast|granite-pale|348|4240e76bab74c00a
 pyongyangtown|town -1 -2|low+cast|greyplanks|544|ca396fac5a154997
 pyongyangtown|town -1 -2|low+cast|hanji|388|d75bf8d16bfc8d07
 pyongyangtown|town -1 -2|low+cast|hanokwall|784|a0bdef80ee277165
@@ -269,13 +269,13 @@ pyongyangtown|town -1 -2|low+cast|snowroof|13182|7cc621db2d3309a4
 pyongyangtown|town -1 -2|low+cast|thatch|221|34d2530b38760fac
 pyongyangtown|town -1 -3|low+cast|bark|168|3bef4c7eca3b3a02
 pyongyangtown|town -1 -3|low+cast|citystone|16|2526dc0f437bd9f1
+pyongyangtown|town -1 -3|low+cast|coldgranite|116|2c4700176bac4aaf
+pyongyangtown|town -1 -3|low+cast|coldgranite-pale|3864|d32de132e1007e91
 pyongyangtown|town -1 -3|low+cast|coldrubble|1180|11b94d141d3ffa75
 pyongyangtown|town -1 -3|low+cast|dancheong|1408|0e595766bc6afb01
 pyongyangtown|town -1 -3|low+cast|eavewood|1632|544b496c4f180ff5
 pyongyangtown|town -1 -3|low+cast|giwa|3848|3482375f709bd392
 pyongyangtown|town -1 -3|low+cast|giwa-ridge|1224|922c23c179b1051e
-pyongyangtown|town -1 -3|low+cast|granite|116|2c4700176bac4aaf
-pyongyangtown|town -1 -3|low+cast|granite-pale|3864|d32de132e1007e91
 pyongyangtown|town -1 -3|low+cast|greyplanks|132|9ad300b13bf19bfb
 pyongyangtown|town -1 -3|low+cast|hanji|52|5ce7fd092c771807
 pyongyangtown|town -1 -3|low+cast|hanokwall|176|a958c11892a652e5
@@ -286,24 +286,24 @@ pyongyangtown|town -1 -3|low+cast|snowroof|6424|516afbd5f45a1af3
 pyongyangtown|town -1 -3|low+cast|thatch|421|1fd8fe51358beb84
 pyongyangtown|town -1 -4|low|coldrubble|200|ee4c7660b1be6c1d
 pyongyangtown|town -1 -4|low|snowroof|120|e4720e44024f103b
+pyongyangtown|town -1 0|low+cast|coldgranite|20|9d513ddbd1dbabec
+pyongyangtown|town -1 0|low+cast|coldgranite-pale|136|63f52eaee564418f
 pyongyangtown|town -1 0|low+cast|eavewood|1556|384001ec4659d7e3
 pyongyangtown|town -1 0|low+cast|giwa|2128|8efdd9b4e35fa376
 pyongyangtown|town -1 0|low+cast|giwa-ridge|1472|ea12b25f9a8e9785
-pyongyangtown|town -1 0|low+cast|granite|20|9d513ddbd1dbabec
-pyongyangtown|town -1 0|low+cast|granite-pale|136|63f52eaee564418f
 pyongyangtown|town -1 0|low+cast|greyplanks|88|cbce68b61c202aa1
 pyongyangtown|town -1 0|low+cast|hanji|32|0d98fa1589437c51
 pyongyangtown|town -1 0|low+cast|hanokwall|144|22d9eb907f96c6e1
 pyongyangtown|town -1 0|low+cast|snowroof|2080|6776125f38f23642
 pyongyangtown|town -1 1|low+cast|bark|584|63230267e3be5750
 pyongyangtown|town -1 1|low+cast|bronze|75|3892fb5bfe53cce6
+pyongyangtown|town -1 1|low+cast|coldgranite|196|8bbd4aac2f9e53c7
+pyongyangtown|town -1 1|low+cast|coldgranite-pale|4408|070b9b1d00374ba8
 pyongyangtown|town -1 1|low+cast|dancheong|4164|b483dbad1c017cc4
 pyongyangtown|town -1 1|low+cast|dark|32|77dcf19923b985b1
 pyongyangtown|town -1 1|low+cast|eavewood|6816|8f3751ce75654780
 pyongyangtown|town -1 1|low+cast|giwa|16976|5480c60ef8e264d0
 pyongyangtown|town -1 1|low+cast|giwa-ridge|5152|137a735fb6772696
-pyongyangtown|town -1 1|low+cast|granite|196|8bbd4aac2f9e53c7
-pyongyangtown|town -1 1|low+cast|granite-pale|4408|070b9b1d00374ba8
 pyongyangtown|town -1 1|low+cast|greyplanks|316|c987b04158be7f71
 pyongyangtown|town -1 1|low+cast|hanji|208|6ec926ffb8984b55
 pyongyangtown|town -1 1|low+cast|hanokwall|560|3274e0f91369a96d
@@ -314,11 +314,11 @@ pyongyangtown|town -1 1|low+cast|snowroof|14994|8b505aa9bcbe897a
 pyongyangtown|town -1 2|low+cast|bark|1504|320f57866295bb00
 pyongyangtown|town -1 2|low+cast|bronze|75|d3b5f40cf4fc2f65
 pyongyangtown|town -1 2|low+cast|citystone|48|7fc155305491f179
+pyongyangtown|town -1 2|low+cast|coldgranite|120|b764b815809d8bbd
+pyongyangtown|town -1 2|low+cast|coldgranite-pale|5754|60c46c7bb6593eed
 pyongyangtown|town -1 2|low+cast|dancheong|2112|5a72ff4d68213756
 pyongyangtown|town -1 2|low+cast|eavewood|1164|f1df136a803b8dfb
 pyongyangtown|town -1 2|low+cast|giwa|3832|f918fcf5a31adaf8
-pyongyangtown|town -1 2|low+cast|granite|120|b764b815809d8bbd
-pyongyangtown|town -1 2|low+cast|granite-pale|5754|60c46c7bb6593eed
 pyongyangtown|town -1 2|low+cast|greyplanks|40|3f24744aea04c769
 pyongyangtown|town -1 2|low+cast|hanji|32|b077eaba0764d1b9
 pyongyangtown|town -1 2|low+cast|hanokwall|16|d4605d3167c33135
@@ -333,11 +333,11 @@ pyongyangtown|town -1 3|low|pinebark|148|ee8f47f17f5b5935
 pyongyangtown|town -1 3|low|snowroof|324|d0785bde044dc38b
 pyongyangtown|town -2 -1|low+cast|bark|584|7ef51beb67eb3fab
 pyongyangtown|town -2 -1|low+cast|citystone|176|28860b427a98602b
+pyongyangtown|town -2 -1|low+cast|coldbrick|572|2a9a7b0eb9f583d3
+pyongyangtown|town -2 -1|low+cast|coldgranite|132|a01dd3e2ae276e0e
+pyongyangtown|town -2 -1|low+cast|coldgranite-pale|704|77a78e2c408983c8
 pyongyangtown|town -2 -1|low+cast|coldrubble|140|2cca703d2a8492c3
 pyongyangtown|town -2 -1|low+cast|dark|176|54458e96503dd429
-pyongyangtown|town -2 -1|low+cast|granite|132|a01dd3e2ae276e0e
-pyongyangtown|town -2 -1|low+cast|granite-pale|704|77a78e2c408983c8
-pyongyangtown|town -2 -1|low+cast|greybrick|572|2a9a7b0eb9f583d3
 pyongyangtown|town -2 -1|low+cast|log|84|cfdd4ac9f53a7828
 pyongyangtown|town -2 -1|low+cast|ordercloth|8|45e90f8ebd93d1b9
 pyongyangtown|town -2 -1|low+cast|rustleaf|1592|34a72e1ad1356edf
@@ -345,14 +345,14 @@ pyongyangtown|town -2 -1|low+cast|sailcloth|16|bb26ad9fd0921797
 pyongyangtown|town -2 -1|low+cast|snowroof|1740|d48c09d91d0e2dc9
 pyongyangtown|town -2 -2|low+cast|bark|1168|94723cdcc366a107
 pyongyangtown|town -2 -2|low+cast|citystone|128|3343245c7987e00c
+pyongyangtown|town -2 -2|low+cast|coldbrick|416|1d03b4a3e2e2e34d
+pyongyangtown|town -2 -2|low+cast|coldgranite|128|09b4a9716dac8279
+pyongyangtown|town -2 -2|low+cast|coldgranite-pale|560|f3de58de283e4d68
 pyongyangtown|town -2 -2|low+cast|coldrubble|180|22d4e0d8b143bc63
 pyongyangtown|town -2 -2|low+cast|dark|128|07d69807cd2eb74d
 pyongyangtown|town -2 -2|low+cast|eavewood|16|0c2498b66e8f3861
 pyongyangtown|town -2 -2|low+cast|giwa|44|743a7553fa0ec17f
 pyongyangtown|town -2 -2|low+cast|giwa-ridge|40|19fa7cda99580321
-pyongyangtown|town -2 -2|low+cast|granite|128|09b4a9716dac8279
-pyongyangtown|town -2 -2|low+cast|granite-pale|560|f3de58de283e4d68
-pyongyangtown|town -2 -2|low+cast|greybrick|416|1d03b4a3e2e2e34d
 pyongyangtown|town -2 -2|low+cast|hanokwall|32|8481b208218abc45
 pyongyangtown|town -2 -2|low+cast|log|28|ae46bfcf9b16c519
 pyongyangtown|town -2 -2|low+cast|onggi|780|9f1a89c72caff78a
@@ -362,39 +362,39 @@ pyongyangtown|town -2 -2|low+cast|snowroof|2860|a1fd1bc144b6fb79
 pyongyangtown|town -2 -3|low+cast|bark|752|be445dfe06959f32
 pyongyangtown|town -2 -3|low+cast|boulder|104|0e9d331fe995a2d1
 pyongyangtown|town -2 -3|low+cast|citystone|72|bddc31d1ffc3f155
+pyongyangtown|town -2 -3|low+cast|coldbrick|416|68ba3b973d5dd3c5
+pyongyangtown|town -2 -3|low+cast|coldgranite|84|78393bfa6a77edc7
+pyongyangtown|town -2 -3|low+cast|coldgranite-pale|424|639e6ec721f38bf9
 pyongyangtown|town -2 -3|low+cast|coldrubble|240|1b1e8869664d8941
 pyongyangtown|town -2 -3|low+cast|dark|16|c44672e9df5ac8b5
 pyongyangtown|town -2 -3|low+cast|eavewood|8|ae766ddd60dab1d5
 pyongyangtown|town -2 -3|low+cast|giwa|44|5d92d5421b37b8b9
 pyongyangtown|town -2 -3|low+cast|giwa-ridge|20|6d3328b6d7e9155b
-pyongyangtown|town -2 -3|low+cast|granite|84|78393bfa6a77edc7
-pyongyangtown|town -2 -3|low+cast|granite-pale|424|639e6ec721f38bf9
-pyongyangtown|town -2 -3|low+cast|greybrick|416|68ba3b973d5dd3c5
 pyongyangtown|town -2 -3|low+cast|hanokwall|32|72e508bc839ef901
 pyongyangtown|town -2 -3|low+cast|onggi|532|ea7e55904c7b223e
 pyongyangtown|town -2 -3|low+cast|rustleaf|2024|b12456b86f3226ff
 pyongyangtown|town -2 -3|low+cast|snowroof|1764|2d5164d8e81eee49
 pyongyangtown|town -2 -4|low|citystone|64|305a076cfa21042b
-pyongyangtown|town -2 -4|low|granite|104|785616b30d545572
-pyongyangtown|town -2 -4|low|granite-pale|444|b6d221fa251f5036
-pyongyangtown|town -2 -4|low|greybrick|416|385885e3fff679f3
+pyongyangtown|town -2 -4|low|coldbrick|416|385885e3fff679f3
+pyongyangtown|town -2 -4|low|coldgranite|104|785616b30d545572
+pyongyangtown|town -2 -4|low|coldgranite-pale|444|b6d221fa251f5036
 pyongyangtown|town -2 -4|low|snowroof|460|c74815e2752f1e11
 pyongyangtown|town -2 -5|low|citystone|40|68c4f4889c3a8574
-pyongyangtown|town -2 -5|low|granite|60|cbbfa7bd87001fdd
-pyongyangtown|town -2 -5|low|granite-pale|270|913ad5ddabb2c87b
-pyongyangtown|town -2 -5|low|greybrick|260|3d68ee98b5cbe834
+pyongyangtown|town -2 -5|low|coldbrick|260|3d68ee98b5cbe834
+pyongyangtown|town -2 -5|low|coldgranite|60|cbbfa7bd87001fdd
+pyongyangtown|town -2 -5|low|coldgranite-pale|270|913ad5ddabb2c87b
 pyongyangtown|town -2 -5|low|snowroof|288|bd4e608400ee9c31
 pyongyangtown|town -2 0|low+cast|bark|1168|1e5be3e30b032abb
 pyongyangtown|town -2 0|low+cast|charred|57|bc5b08a15d29c811
 pyongyangtown|town -2 0|low+cast|citystone|128|46de87825d456923
+pyongyangtown|town -2 0|low+cast|coldbrick|416|46c440f20ae1fbc5
+pyongyangtown|town -2 0|low+cast|coldgranite|192|5d5116ded9dd00bf
+pyongyangtown|town -2 0|low+cast|coldgranite-pale|700|7b9a970dcb742821
 pyongyangtown|town -2 0|low+cast|coldrubble|40|57cbfecbdccb138d
 pyongyangtown|town -2 0|low+cast|dark|160|6085ff334a5cbab1
 pyongyangtown|town -2 0|low+cast|eavewood|1704|a2863e3642c7b208
 pyongyangtown|town -2 0|low+cast|giwa|2772|08ea4ea89c099998
 pyongyangtown|town -2 0|low+cast|giwa-ridge|1512|97fcfd42c09c64e8
-pyongyangtown|town -2 0|low+cast|granite|192|5d5116ded9dd00bf
-pyongyangtown|town -2 0|low+cast|granite-pale|700|7b9a970dcb742821
-pyongyangtown|town -2 0|low+cast|greybrick|416|46c440f20ae1fbc5
 pyongyangtown|town -2 0|low+cast|greyplanks|120|c9e8152968e34635
 pyongyangtown|town -2 0|low+cast|hanji|64|97db2b69a3bed7b5
 pyongyangtown|town -2 0|low+cast|hanokwall|192|b75fa850e8f70491
@@ -406,14 +406,14 @@ pyongyangtown|town -2 0|low+cast|snowroof|4820|b1c6d9da405d096e
 pyongyangtown|town -2 1|low+cast|bark|584|5fa79ad956fcda60
 pyongyangtown|town -2 1|low+cast|charred|57|a483e7cb4b8c0081
 pyongyangtown|town -2 1|low+cast|citystone|88|12944a19ef7ce12b
+pyongyangtown|town -2 1|low+cast|coldbrick|816|711af4d02ff9676b
+pyongyangtown|town -2 1|low+cast|coldgranite|1360|cdb41a1354af398e
+pyongyangtown|town -2 1|low+cast|coldgranite-pale|2752|0c1c445928eb7783
 pyongyangtown|town -2 1|low+cast|dancheong|9270|3f10c41da700b602
 pyongyangtown|town -2 1|low+cast|dark|742|0c95a43a67b702bc
 pyongyangtown|town -2 1|low+cast|eavewood|1848|b18e2dbea268bf05
 pyongyangtown|town -2 1|low+cast|giwa|13502|f0ad9a833369a4dd
 pyongyangtown|town -2 1|low+cast|giwa-ridge|736|30cfedd27f0489e1
-pyongyangtown|town -2 1|low+cast|granite|1360|cdb41a1354af398e
-pyongyangtown|town -2 1|low+cast|granite-pale|2752|0c1c445928eb7783
-pyongyangtown|town -2 1|low+cast|greybrick|816|711af4d02ff9676b
 pyongyangtown|town -2 1|low+cast|greyplanks|48|6e59f07030e4ae95
 pyongyangtown|town -2 1|low+cast|hanji|64|775f727ebd6ded89
 pyongyangtown|town -2 1|low+cast|hanokwall|80|5e6a9cb1709f5aa1
@@ -426,17 +426,17 @@ pyongyangtown|town -2 1|low+cast|sailcloth|8|ea4dc40e77aa258e
 pyongyangtown|town -2 1|low+cast|shoji|64|340dd210ec1d2f81
 pyongyangtown|town -2 1|low+cast|snowroof|10872|c8045220a4483d96
 pyongyangtown|town -2 2|low+cast|citystone|72|df67e0fbce26a232
+pyongyangtown|town -2 2|low+cast|coldbrick|416|ae03c500d6dec22e
+pyongyangtown|town -2 2|low+cast|coldgranite|68|39ef34ac2b7ef5bd
+pyongyangtown|town -2 2|low+cast|coldgranite-pale|400|c3645d6c079d8d71
 pyongyangtown|town -2 2|low+cast|dark|16|47207b23e3694335
-pyongyangtown|town -2 2|low+cast|granite|68|39ef34ac2b7ef5bd
-pyongyangtown|town -2 2|low+cast|granite-pale|400|c3645d6c079d8d71
-pyongyangtown|town -2 2|low+cast|greybrick|416|ae03c500d6dec22e
 pyongyangtown|town -2 2|low+cast|log|28|85c2e917553aed3e
 pyongyangtown|town -2 2|low+cast|needles|268|c6818f06b1c66f7f
 pyongyangtown|town -2 2|low+cast|pinebark|148|37d44365d896fb1d
 pyongyangtown|town -2 2|low+cast|sailcloth|8|a6dd88478ef563dd
 pyongyangtown|town -2 2|low+cast|snowroof|764|913a4a4b95b1b5f6
-pyongyangtown|town -2 3|low|granite|20|a14809d9d1df078b
-pyongyangtown|town -2 3|low|granite-pale|30|1b89cd7bb9f38af1
+pyongyangtown|town -2 3|low|coldgranite|20|a14809d9d1df078b
+pyongyangtown|town -2 3|low|coldgranite-pale|30|1b89cd7bb9f38af1
 pyongyangtown|town -2 3|low|snowroof|32|3f7659263fe80aea
 pyongyangtown|town -3 -1|low+cast|boulder|692|ce5b02bad3c8ef3e
 pyongyangtown|town -3 -1|low+cast|snowroof|460|eef87ee38062553e
@@ -451,8 +451,8 @@ pyongyangtown|town -3 0|low+cast|log|18|ae5cce3d0498a8ba
 pyongyangtown|town -3 0|low+cast|ordercloth|4|4d08734ddf96af57
 pyongyangtown|town -3 0|low+cast|snowroof|1196|c29df7ee02a09689
 pyongyangtown|town -3 1|low+cast|charred|168|2d67b34e796f9ada
+pyongyangtown|town -3 1|low+cast|coldgranite-pale|24|5a7aa19ff2226a59
 pyongyangtown|town -3 1|low+cast|coldrubble|16|347188a8ee8deac5
-pyongyangtown|town -3 1|low+cast|granite-pale|24|5a7aa19ff2226a59
 pyongyangtown|town -3 1|low+cast|snowroof|72|8c8152b5ec1ccf15
 pyongyangtown|town -3 2|low|boulder|752|bec13108850ddbfe
 pyongyangtown|town -3 2|low|snowroof|400|af280fcbae9035d0
@@ -471,8 +471,8 @@ pyongyangtown|town -4 0|low|log|46|300576396a39dda6
 pyongyangtown|town -4 0|low|ordercloth|12|3829febd038c775e
 pyongyangtown|town -4 0|low|snowroof|488|2880c371026311a3
 pyongyangtown|town -4 1|low|boulder|1016|e1f425f9d93ffd9f
-pyongyangtown|town -4 1|low|granite|20|18351be8c21ce3c1
-pyongyangtown|town -4 1|low|granite-pale|24|5ed2f5dbbd5495a4
+pyongyangtown|town -4 1|low|coldgranite|20|18351be8c21ce3c1
+pyongyangtown|town -4 1|low|coldgranite-pale|24|5ed2f5dbbd5495a4
 pyongyangtown|town -4 1|low|snowroof|692|952b3e3a537bd740
 pyongyangtown|town -4 2|low|boulder|76|9d74e654a41796e7
 pyongyangtown|town -4 2|low|snowroof|52|ddcadefca85d6f17
@@ -487,18 +487,18 @@ pyongyangtown|town -5 1|low|snowroof|148|cca8e5a33be79ffa
 pyongyangtown|town -5 2|low|boulder|608|025949a1a794a3fd
 pyongyangtown|town -5 2|low|snowroof|416|67e2ce195e2b32ee
 pyongyangtown|town 0 -1|low+cast|citystone|112|50fa9ef54cbc23c6
+pyongyangtown|town 0 -1|low+cast|coldbrick|364|812323bd95bdcaeb
+pyongyangtown|town 0 -1|low+cast|coldgranite|84|d01681b06776b232
+pyongyangtown|town 0 -1|low+cast|coldgranite-pale|448|761ee4a89df6536d
 pyongyangtown|town 0 -1|low+cast|coldrubble|100|92988dc910e3de9f
 pyongyangtown|town 0 -1|low+cast|dark|112|33e9e9d0464f9531
-pyongyangtown|town 0 -1|low+cast|granite|84|d01681b06776b232
-pyongyangtown|town 0 -1|low+cast|granite-pale|448|761ee4a89df6536d
-pyongyangtown|town 0 -1|low+cast|greybrick|364|812323bd95bdcaeb
 pyongyangtown|town 0 -1|low+cast|snowroof|704|c8431c029b50ab39
+pyongyangtown|town 0 -2|low+cast|coldgranite|276|889342bae79a8a07
+pyongyangtown|town 0 -2|low+cast|coldgranite-pale|252|0fdcf59ff81d5ef7
 pyongyangtown|town 0 -2|low+cast|coldrubble|940|fac8afddb20aa9eb
 pyongyangtown|town 0 -2|low+cast|eavewood|3556|0d00e97735f5fe04
 pyongyangtown|town 0 -2|low+cast|giwa|5566|42fa9b18fb978150
 pyongyangtown|town 0 -2|low+cast|giwa-ridge|3044|ffc049b120e9b3c4
-pyongyangtown|town 0 -2|low+cast|granite|276|889342bae79a8a07
-pyongyangtown|town 0 -2|low+cast|granite-pale|252|0fdcf59ff81d5ef7
 pyongyangtown|town 0 -2|low+cast|greyplanks|320|3c953eb9a12eac79
 pyongyangtown|town 0 -2|low+cast|hanji|264|f124fb25b4307f25
 pyongyangtown|town 0 -2|low+cast|hanokwall|384|908d5da934d2db81
@@ -507,12 +507,12 @@ pyongyangtown|town 0 -2|low+cast|onggi|688|678d685ae5b5b52b
 pyongyangtown|town 0 -2|low+cast|snowroof|7006|792445b3c023e13a
 pyongyangtown|town 0 -2|low+cast|thatch|442|3b96d32f10898964
 pyongyangtown|town 0 -3|low+cast|bark|168|f3c037ab3e343700
+pyongyangtown|town 0 -3|low+cast|coldgranite|32|a1c2b6b1d5555e75
+pyongyangtown|town 0 -3|low+cast|coldgranite-pale|48|0833b561284e4b61
 pyongyangtown|town 0 -3|low+cast|coldrubble|1340|40f72dbabe820bbf
 pyongyangtown|town 0 -3|low+cast|eavewood|128|851e91bc88682f11
 pyongyangtown|town 0 -3|low+cast|giwa|22|1d63b6025c47b836
 pyongyangtown|town 0 -3|low+cast|giwa-ridge|20|91a78f3227730e03
-pyongyangtown|town 0 -3|low+cast|granite|32|a1c2b6b1d5555e75
-pyongyangtown|town 0 -3|low+cast|granite-pale|48|0833b561284e4b61
 pyongyangtown|town 0 -3|low+cast|greyplanks|20|d786aad7f6538f6b
 pyongyangtown|town 0 -3|low+cast|hanji|20|694af6c0e40a191b
 pyongyangtown|town 0 -3|low+cast|hanokwall|16|d32d440655784709
@@ -522,18 +522,18 @@ pyongyangtown|town 0 -3|low+cast|snowroof|1276|6dca97352480576c
 pyongyangtown|town 0 -3|low+cast|thatch|321|e1f78c652cd4a5bf
 pyongyangtown|town 0 -4|low|coldrubble|120|27e251f7e0c7983d
 pyongyangtown|town 0 -4|low|snowroof|80|649fb59f342e9c70
-pyongyangtown|town 0 0|low+cast|granite|40|c8d45f9c54866569
-pyongyangtown|town 0 0|low+cast|granite-pale|48|b1422e31f2633af5
+pyongyangtown|town 0 0|low+cast|coldgranite|40|c8d45f9c54866569
+pyongyangtown|town 0 0|low+cast|coldgranite-pale|48|b1422e31f2633af5
 pyongyangtown|town 0 0|low+cast|snowroof|20|770b14ed77e26a52
 pyongyangtown|town 0 1|low+cast|bark|584|ec4842c5901e35be
+pyongyangtown|town 0 1|low+cast|coldgranite|1396|bb2419f4b059d393
+pyongyangtown|town 0 1|low+cast|coldgranite-pale|1460|d4c781d3a186347d
 pyongyangtown|town 0 1|low+cast|coldrubble|20|f45bacddbe7795b7
 pyongyangtown|town 0 1|low+cast|dark|144|3fc0d0e38d359a9d
 pyongyangtown|town 0 1|low+cast|earth|188|bfab1134d73c288c
 pyongyangtown|town 0 1|low+cast|eavewood|9796|cd8bee74bf77b82a
 pyongyangtown|town 0 1|low+cast|giwa|15190|fa7867dfab1a53a8
 pyongyangtown|town 0 1|low+cast|giwa-ridge|8116|eebf1a76360bb021
-pyongyangtown|town 0 1|low+cast|granite|1396|bb2419f4b059d393
-pyongyangtown|town 0 1|low+cast|granite-pale|1460|d4c781d3a186347d
 pyongyangtown|town 0 1|low+cast|greyplanks|520|0fed0ca6e3eece3d
 pyongyangtown|town 0 1|low+cast|hanji|176|a89bc313f6a8f60d
 pyongyangtown|town 0 1|low+cast|hanokwall|896|703b85b58b6fe3a1
@@ -545,12 +545,12 @@ pyongyangtown|town 0 1|low+cast|shoji|64|8eb5ff80c23c301d
 pyongyangtown|town 0 1|low+cast|snowroof|15518|62a88fec09301f7e
 pyongyangtown|town 0 2|low+cast|bark|752|feea54cc715caa46
 pyongyangtown|town 0 2|low+cast|citystone|64|13dc3efb1d62fbf1
+pyongyangtown|town 0 2|low+cast|coldgranite|1374|8911dfb92bfc9cc7
+pyongyangtown|town 0 2|low+cast|coldgranite-pale|15668|85220d03b157dbbd
 pyongyangtown|town 0 2|low+cast|dancheong|2048|92dfcf9fda98cce0
 pyongyangtown|town 0 2|low+cast|earth|256|a3885a5cf28085b8
 pyongyangtown|town 0 2|low+cast|eavewood|776|72d5cbd7dbd2e8f7
 pyongyangtown|town 0 2|low+cast|giwa|3248|339c2a72c846fb87
-pyongyangtown|town 0 2|low+cast|granite|1374|8911dfb92bfc9cc7
-pyongyangtown|town 0 2|low+cast|granite-pale|15668|85220d03b157dbbd
 pyongyangtown|town 0 2|low+cast|greyplanks|140|d3e74ca0784e66f3
 pyongyangtown|town 0 2|low+cast|hanji|112|c360b88fe7f1b7c1
 pyongyangtown|town 0 2|low+cast|hanokwall|32|e2f767460e03005d
@@ -566,15 +566,15 @@ pyongyangtown|town 0 3|low|needles|1312|c5ec37f1c5a1daab
 pyongyangtown|town 0 3|low|pinebark|740|d2fc92f63cf884af
 pyongyangtown|town 0 3|low|snowroof|1568|195861476b8149b7
 pyongyangtown|town 1 -1|low+cast|citystone|120|e192011cdf1cb70c
+pyongyangtown|town 1 -1|low+cast|coldbrick|584|0acb73dca1a04cda
+pyongyangtown|town 1 -1|low+cast|coldgranite|396|db325a80c961cd38
+pyongyangtown|town 1 -1|low+cast|coldgranite-pale|1230|f870ca5518191fd8
 pyongyangtown|town 1 -1|low+cast|coldrubble|320|494253f9f4a98955
 pyongyangtown|town 1 -1|low+cast|dancheong|1756|ea42d2afb5a5fdf6
 pyongyangtown|town 1 -1|low+cast|dark|472|95ea9d55723e5c9e
 pyongyangtown|town 1 -1|low+cast|eavewood|4688|533eb23651718d2d
 pyongyangtown|town 1 -1|low+cast|giwa|9650|dc68da6931cae6a1
 pyongyangtown|town 1 -1|low+cast|giwa-ridge|3860|1d29ba2b63cd7f63
-pyongyangtown|town 1 -1|low+cast|granite|396|db325a80c961cd38
-pyongyangtown|town 1 -1|low+cast|granite-pale|1230|f870ca5518191fd8
-pyongyangtown|town 1 -1|low+cast|greybrick|584|0acb73dca1a04cda
 pyongyangtown|town 1 -1|low+cast|greyplanks|316|54bce9c0d1f5620b
 pyongyangtown|town 1 -1|low+cast|hanji|176|843ad3e5bcb46ef1
 pyongyangtown|town 1 -1|low+cast|hanokwall|512|577378d4c35ee009
@@ -583,12 +583,12 @@ pyongyangtown|town 1 -1|low+cast|redpost|1548|26aec989c65cebc4
 pyongyangtown|town 1 -1|low+cast|ridge-pale|1588|827f1d8ad60a3692
 pyongyangtown|town 1 -1|low+cast|snowroof|11300|4992c701500d62b5
 pyongyangtown|town 1 -2|low+cast|bark|1752|656aec88502120ca
+pyongyangtown|town 1 -2|low+cast|coldgranite|216|73f27ed897fca255
+pyongyangtown|town 1 -2|low+cast|coldgranite-pale|216|183949fe82571c35
 pyongyangtown|town 1 -2|low+cast|coldrubble|900|07cf3fb4d6c9cab3
 pyongyangtown|town 1 -2|low+cast|eavewood|4032|181414de07a1283a
 pyongyangtown|town 1 -2|low+cast|giwa|5486|05bb10ffca1e81d4
 pyongyangtown|town 1 -2|low+cast|giwa-ridge|3940|a289d747823cb4fd
-pyongyangtown|town 1 -2|low+cast|granite|216|73f27ed897fca255
-pyongyangtown|town 1 -2|low+cast|granite-pale|216|183949fe82571c35
 pyongyangtown|town 1 -2|low+cast|greyplanks|296|7988ac3201d3c241
 pyongyangtown|town 1 -2|low+cast|hanji|228|707bf8d0e467874b
 pyongyangtown|town 1 -2|low+cast|hanokwall|560|ca78f4c3877b6621
@@ -598,12 +598,12 @@ pyongyangtown|town 1 -2|low+cast|rustleaf|3184|a6f7e9fb38ffa71e
 pyongyangtown|town 1 -2|low+cast|snowroof|10208|3009de1c4b32266b
 pyongyangtown|town 1 -2|low+cast|thatch|321|6b758a178645bf09
 pyongyangtown|town 1 -3|low+cast|bark|168|68b5559d63661a9b
+pyongyangtown|town 1 -3|low+cast|coldgranite|108|914531b91341e3d7
+pyongyangtown|town 1 -3|low+cast|coldgranite-pale|92|b6f723c3616df4eb
 pyongyangtown|town 1 -3|low+cast|coldrubble|1240|45f95ebcb3350cc9
 pyongyangtown|town 1 -3|low+cast|eavewood|520|b97cdb5cc8443326
 pyongyangtown|town 1 -3|low+cast|giwa|470|69702fb045d7fb72
 pyongyangtown|town 1 -3|low+cast|giwa-ridge|836|19c2e8a4dddd497f
-pyongyangtown|town 1 -3|low+cast|granite|108|914531b91341e3d7
-pyongyangtown|town 1 -3|low+cast|granite-pale|92|b6f723c3616df4eb
 pyongyangtown|town 1 -3|low+cast|greyplanks|60|93e67949ed85835f
 pyongyangtown|town 1 -3|low+cast|hanji|20|d198a5c098bc8033
 pyongyangtown|town 1 -3|low+cast|hanokwall|160|bc812fa8ff040c59
@@ -614,14 +614,14 @@ pyongyangtown|town 1 -3|low+cast|thatch|421|6550c704b08d6071
 pyongyangtown|town 1 -4|low|coldrubble|340|bada7b47110309a3
 pyongyangtown|town 1 -4|low|snowroof|280|e0ab17d96d6e92b0
 pyongyangtown|town 1 0|low+cast|bark|1168|cbf066219fe2111d
+pyongyangtown|town 1 0|low+cast|coldgranite|112|1648ef8b68b593b5
+pyongyangtown|town 1 0|low+cast|coldgranite-pale|5122|07613c2f323695ad
 pyongyangtown|town 1 0|low+cast|coldrubble|40|677075ae327409f1
 pyongyangtown|town 1 0|low+cast|dancheong|8048|0929280351fda522
 pyongyangtown|town 1 0|low+cast|dark|168|b7fb152f202b4e41
 pyongyangtown|town 1 0|low+cast|eavewood|1176|870771d5f9fadb50
 pyongyangtown|town 1 0|low+cast|giwa|11688|815c3e82add2cec1
 pyongyangtown|town 1 0|low+cast|giwa-ridge|40|822baf5536eb640d
-pyongyangtown|town 1 0|low+cast|granite|112|1648ef8b68b593b5
-pyongyangtown|town 1 0|low+cast|granite-pale|5122|07613c2f323695ad
 pyongyangtown|town 1 0|low+cast|greyplanks|164|baec70a02b9c85a7
 pyongyangtown|town 1 0|low+cast|hanji|80|d021de983f55062d
 pyongyangtown|town 1 0|low+cast|hanokwall|64|f68a6cdb37d67871
@@ -629,14 +629,14 @@ pyongyangtown|town 1 0|low+cast|redpost|3866|459aa887af5b9204
 pyongyangtown|town 1 0|low+cast|ridge-pale|4580|00a44e5485649d85
 pyongyangtown|town 1 0|low+cast|rustleaf|3184|f1a049513b021883
 pyongyangtown|town 1 0|low+cast|snowroof|11126|76c990ab6ff7f2bf
+pyongyangtown|town 1 1|low+cast|coldgranite|820|b0256fce57a8efe4
+pyongyangtown|town 1 1|low+cast|coldgranite-pale|646|0d88e002a9e57821
 pyongyangtown|town 1 1|low+cast|coldrubble|20|3f135a2daa7a7f53
 pyongyangtown|town 1 1|low+cast|dancheong|6000|3fe11712c3345135
 pyongyangtown|town 1 1|low+cast|dark|128|4ed598b79b7adc75
 pyongyangtown|town 1 1|low+cast|eavewood|6824|845c12417418019d
 pyongyangtown|town 1 1|low+cast|giwa|17958|a8eaa1e2366d6cb0
 pyongyangtown|town 1 1|low+cast|giwa-ridge|5172|c1ea493ce68a0715
-pyongyangtown|town 1 1|low+cast|granite|820|b0256fce57a8efe4
-pyongyangtown|town 1 1|low+cast|granite-pale|646|0d88e002a9e57821
 pyongyangtown|town 1 1|low+cast|greyplanks|340|6219d73c1258a08e
 pyongyangtown|town 1 1|low+cast|hanji|144|c54139ca4b7b39e1
 pyongyangtown|town 1 1|low+cast|hanokwall|576|0791d258f274abd5
@@ -646,14 +646,14 @@ pyongyangtown|town 1 1|low+cast|shoji|32|802a04fb6c29d2dd
 pyongyangtown|town 1 1|low+cast|snowroof|13764|b976792893d92e64
 pyongyangtown|town 2 -1|low+cast|bark|1168|3c310f47f5461f8e
 pyongyangtown|town 2 -1|low+cast|citystone|32|bec5774bcba53100
+pyongyangtown|town 2 -1|low+cast|coldbrick|104|c10e6662e2565e35
+pyongyangtown|town 2 -1|low+cast|coldgranite|40|2f1c48a9f55a0687
+pyongyangtown|town 2 -1|low+cast|coldgranite-pale|152|7f4493c31cff77e5
 pyongyangtown|town 2 -1|low+cast|coldrubble|20|f5c37dcf59c98d5b
 pyongyangtown|town 2 -1|low+cast|dark|32|e6777221cd36e995
 pyongyangtown|town 2 -1|low+cast|eavewood|8|ab59a045ce59f729
 pyongyangtown|town 2 -1|low+cast|giwa|22|6e3fda1963cb0386
 pyongyangtown|town 2 -1|low+cast|giwa-ridge|20|54cc70cdfd318ee3
-pyongyangtown|town 2 -1|low+cast|granite|40|2f1c48a9f55a0687
-pyongyangtown|town 2 -1|low+cast|granite-pale|152|7f4493c31cff77e5
-pyongyangtown|town 2 -1|low+cast|greybrick|104|c10e6662e2565e35
 pyongyangtown|town 2 -1|low+cast|hanokwall|16|d6b6f069dd8838a9
 pyongyangtown|town 2 -1|low+cast|onggi|300|0addb2a272903bae
 pyongyangtown|town 2 -1|low+cast|rustleaf|1592|59f5edf374999ffa

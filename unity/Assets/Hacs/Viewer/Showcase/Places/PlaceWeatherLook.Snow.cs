@@ -21,12 +21,12 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static PlaceWeatherLook SiegeDay = new PlaceWeatherLook
         {
-            Name = "siegeday", Exposure = -0.5f, Contrast = -36f, Saturation = -18f, Red = 1.02f, Blue = 0.98f, Dome = 0.85f, Meter = 0.4f,
-            Haze = 1.5f, HazeLight = 0.78f, HazeRed = 0.97f, HazeBlue = 1.05f, Aerial = 1.1f, AerialLight = 0.78f, AerialSky = 0.15f, AerialSkyRise = 10f,
+            Name = "siegeday", Exposure = -0.5f, Contrast = -36f, Saturation = -18f, Red = 1.02f, Blue = 0.98f, Dome = 1.0f, Meter = 0.4f,
+            Haze = 1.5f, HazeLight = 0.9f, HazeRed = 1.05f, HazeBlue = 0.96f, Aerial = 1.1f, AerialLight = 0.9f, AerialSky = 0.15f, AerialSkyRise = 10f,
             // (pass 3, by measure against the eight snow references (mean luma 135, 5th percentile 46, median 129, 95th 236, the shade a faint warm grey): the
             // contrast taken down, the shade lifted and its blue taken out; black is left to the eaves and the gates)
             SunGain = 1.15f, FillGain = 2.4f, HighlightsWarm = 1.0f, ShadowsCool = 0f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
-            GroundNormal = 1.0f, Shafts = 1.3f, SunGlow = 3.5f, SunGlowTight = 300f, Ao = 1.1f, AoRadius = 0.8f, OwnBalance = true,
+            GroundNormal = 1.0f, Shafts = 1.3f, SunGlow = 5.5f, SunGlowTight = 120f, Ao = 1.1f, AoRadius = 0.8f, OwnBalance = true,
         };
         public static readonly string[] SiegeDays = { "siegesnow", "siegedawn", "siegemorning", "siegelate", "siegeovercast", "siegesnowhazy", "siegeclear", "siegemist" };
 
@@ -41,7 +41,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             PlaceWeatherLook night = BlueHour.Copy();
             night.Name = "siegenight";
-            night.NightHazeLight = 3f; night.Exposure = 1.9f; night.Saturation = -45f; night.Lamps = 2.8f; night.Glow = 1.7f; night.Torches = 4.5f; night.SunGain = 0.8f; night.HighlightsWarm = 0.5f;
+            night.NightHazeLight = 3f; night.Exposure = 1.9f; night.Saturation = -45f; night.Lamps = 2.8f; night.Glow = 1.7f; night.Torches = 3.0f; night.TorchReach = 4.5f; night.SunGain = 1.3f; night.Saturation = -22f; night.HighlightsWarm = 1.2f;   // (close-out: at 4.5 the pool burnt the snow and the men beside it white) night.HighlightsWarm = 0.5f;
             return night;
         }
 
