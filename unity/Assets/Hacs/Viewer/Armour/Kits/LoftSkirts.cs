@@ -25,6 +25,8 @@ namespace Hacs.Viewer
             public const double Least = 0.12;
             /// <summary>What is left of a skirt point's own looseness: its swing is its bones' now, the shader's a stir of the wind.</summary>
             public const double Stir = 0.3;
+            /// <summary>How much of the trousers above a robe's hem (shin lengths) keeps its own colour, the rest under it in the robe's.</summary>
+            public const double HemShows = 0.12;
             /// <summary>The thigh the figures are given for.</summary>
             public const double Thigh = 0.426888;
         }

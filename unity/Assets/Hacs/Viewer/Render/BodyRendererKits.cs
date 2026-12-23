@@ -284,7 +284,7 @@ namespace Hacs.Viewer
             if (count == 0) return;
             if (DrawTap.Sink != null) for (int k = 0; k < count; k++) DrawTap.Sink.Skinned(model.Mesh, 0, _boneRows, (int)_bases[k] + KitHeader, "kit:" + model.File.Kit);
             _kitBlock.SetFloatArray(BoneBaseId, _bases);
-            if (DrawParts.Armour && model.Material != null) Graphics.DrawMeshInstanced(model.Mesh, 0, model.Material, _identity, count, _kitBlock, shadow ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
+            if (DrawParts.Armour && DrawParts.Kits && model.Material != null) Graphics.DrawMeshInstanced(model.Mesh, 0, model.Material, _identity, count, _kitBlock, shadow ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
             KitMen += count;
             KitCalls++;
         }

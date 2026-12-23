@@ -8,7 +8,9 @@ namespace Hacs.Viewer
     public static class DrawParts
     {
         public static bool Bodies = true, Armour = true, Heads = true, Horses = true, Kit = true;
+        /// <summary>The modelled armour kits (KitShelf).</summary>
+        public static bool Kits = true;
 
-        public static void All(bool on) { Bodies = Armour = Heads = Horses = Kit = on; }
+        public static void All(bool on) { Bodies = Armour = Heads = Horses = Kit = Kits = on; }
     }
 }
