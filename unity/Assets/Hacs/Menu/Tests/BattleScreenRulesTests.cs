@@ -62,7 +62,7 @@ namespace Hacs.Menu.Tests
             Assert.That(course.Why(Lang.En, "a", "b", -1, "time"), Is.EqualTo(HudWords.Of(Lang.En, "why.time")));
             var plain = new BattleChronicle();
             plain.Read(0, Side(10, 10), Side(10, 10));
-            plain.Read(50, Side(10, 2, dead: 1), Side(10, 9));
+            plain.Read(50, Side(10, 2), Side(10, 9));
             Assert.That(plain.Why(Lang.En, "The Reds", "The Blues", 1, "collapsed"), Is.EqualTo("The Reds lost eight of ten men."), "neither broken nor mostly killed: only the count");
         }
 
@@ -179,6 +179,10 @@ namespace Hacs.Menu.Tests
         {
             Assert.That(MoveNames.Of("hammerOverhead"), Is.EqualTo("Hammer"));
             Assert.That(MoveNames.Of("artMordhau"), Is.EqualTo("Mordhau"));
+            Assert.That(NameParts.Chinese("Sire Charles de Montmorency"), Is.EqualTo("查理·德·蒙莫朗西爵士").Or.Contains("蒙莫朗西"));
+            Assert.That(NameParts.Chinese("Wang Da"), Is.EqualTo("王大"));
+            Assert.That(NameParts.Chinese("The French"), Is.EqualTo("法军"));
+            Assert.That(NameParts.Chinese("Somebody Unheardof"), Is.Null);
             Assert.That(MoveNames.Of("nonsense"), Is.Null);
             Assert.That(MoveNames.Of("hammerOverhead", Lang.En), Is.EqualTo("Hammer overhead"), "which of the hammer's blows");
             Assert.That(MoveNames.Of("clubR", Lang.En), Is.EqualTo("Club"));

@@ -293,6 +293,7 @@ namespace Hacs.Menu
             ["tag.reeling"] = ("Reeling", "踉跄"),
             ["tag.bleeding"] = ("Bleeding", "流血"),
             ["hud.fallen"] = ("{name}, down", "{name}已倒"),
+            ["hud.leaderless"] = ("General down", "主将已倒"),
             ["hud.justWatch"] = ("Hand over and watch", "交出指挥，只观战"),
             ["hud.retry"] = ("Same again", "重来此局"),
             ["hud.retryTitle"] = ("The same fight from the start", "同一场战斗从头开始"),

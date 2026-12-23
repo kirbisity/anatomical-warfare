@@ -32,6 +32,8 @@ namespace Hacs.Player
 
         /// <summary>Seconds without the mouse or a key before the corner and the camera's line go, and how long a piece of news stays.</summary>
         public const float IdleAfter = 4f, NewsFor = 6f;
+        /// <summary>A battle just opened keeps them this long (s), so whoever watches sees that he may take command.</summary>
+        public const float OpensFor = 15f;
 
         private UIDocument _doc;
         private VisualElement _root, _strength, _corner, _news, _camera, _logPanel;
@@ -104,8 +106,6 @@ namespace Hacs.Player
             if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); }
             HudKeepOut.Clear(this);
             if (_feel != null) { _feel.Heard -= Heard; _feel = null; }
-            _preview?.Destroy();
-            _preview = null;
             WheelOpen = false;
             _doc = null;
         }
@@ -172,11 +172,11 @@ namespace Hacs.Player
             VisualElement a = HudKit.Box(counts, "side");
             _sides[0].Number = HudKit.Text(a, "number");
             _sides[0].Of = HudKit.Text(a, "muted");
-            _sides[0].Leader = HudKit.Text(a, "soft");
+            _sides[0].Leader = HudKit.Text(a, "bad");
             _sides[0].Leader.style.marginLeft = 10;
             _byHand = HudKit.Text(counts, "by-hand gold");
             VisualElement b = HudKit.Box(counts, "side right");
-            _sides[1].Leader = HudKit.Text(b, "soft");
+            _sides[1].Leader = HudKit.Text(b, "bad");
             _sides[1].Leader.style.marginRight = 10;
             _sides[1].Number = HudKit.Text(b, "number");
             _sides[1].Of = HudKit.Text(b, "muted");
@@ -193,7 +193,7 @@ namespace Hacs.Player
             _logRows = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             _logRows.style.marginTop = 6;
             _logPanel.Add(_logRows);
-            HudKit.Show(_logPanel, _logOpen);
+            HudKit.Show(_logPanel, false);
         }
 
         private void BuildCamera()
@@ -212,7 +212,7 @@ namespace Hacs.Player
         // ---- the states the keys and the proof open --------------------------------------------------------------------------------
 
         /// <summary>The list of what happened is open.</summary>
-        public bool LogOpen { get => _logOpen; set { _logOpen = value; if (_logPanel != null) HudKit.Show(_logPanel, value); } }
+        public bool LogOpen { get => _logOpen; set => _logOpen = value; }
 
         /// <summary>Photo mode: nothing of the interface is drawn until a key or a button is pressed.</summary>
         public bool Photo
@@ -273,8 +273,9 @@ namespace Hacs.Player
             HudKit.Show(_conclude, bout.Hud.VerdictPending && bout.Status.Winner == 0 && !over && !PauseOpen);
             DrawPanels(watch, bout, r, over);
             bool idle = Time.unscaledTime - _activeAt > IdleAfter && !Touch && !PauseOpen;
-            _corner.style.opacity = !idle ? 1f : watch.Played ? 0.35f : 0f;
-            _camera.style.opacity = idle ? 0f : 1f;
+            _corner.style.opacity = _camera.style.opacity = idle ? 0.4f : 1f;
+            // (the end says it all: the bar would go on counting beside it)
+            HudKit.Show(_strength, _end.style.display != DisplayStyle.Flex);
         }
 
         private void Bind(LiveWatch watch)
@@ -297,6 +298,7 @@ namespace Hacs.Player
             _newsShown = null;
             _newsAt = -100f;
             _events = 0;
+            _activeAt = Time.unscaledTime + OpensFor - IdleAfter;
             _sidesDrawn = false;
             _meDrawn = null;
             _armyDrawn = null;
@@ -406,11 +408,10 @@ namespace Hacs.Player
             HudKit.Set(v.Number, n.Fit.ToString());
             HudKit.Set(v.Of, W("hud.of").Replace("{n}", n.Start.ToString()));
             v.Of.EnableInClassList("warn", false);
-            bool room = !Narrow && !Low && !string.IsNullOrEmpty(n.General);
-            HudKit.Show(v.Leader, room);
-            if (!room) return;
-            HudKit.Set(v.Leader, n.HasGeneralFallen ? W("hud.fallen").Replace("{name}", n.General) : n.General);
-            v.Leader.EnableInClassList("bad", n.HasGeneralFallen);
+            // (a general's name is the camera's line and the news; here only that a side has lost its own)
+            bool lost = !Narrow && !Low && n.HasGeneralFallen;
+            HudKit.Show(v.Leader, lost);
+            if (lost) HudKit.Set(v.Leader, W("hud.leaderless"));
         }
 
         private void Named(SideView v, string name, bool red)
@@ -484,6 +485,8 @@ namespace Hacs.Player
             if (Touch && watch.Played) { _news.style.bottom = StyleKeyword.Auto; _news.style.top = Narrow ? 136 : 76; }
             else { _news.style.top = StyleKeyword.Auto; _news.style.bottom = above ? 136 : Narrow ? 84 : 16; }
             _logPanel.style.bottom = above ? 136 : 58;
+            // (nothing has happened yet: nothing is drawn)
+            HudKit.Show(_logPanel, _logOpen && _desk.Log.Count > 0);
             if (!_logOpen) return;
             for (; _logDrawn < _desk.Log.Count; _logDrawn++)
             {

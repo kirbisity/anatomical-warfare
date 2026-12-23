@@ -446,16 +446,14 @@ namespace Hacs.Player
             Clear();
             MarkDirtyRepaint();
             if (course == null || course.Samples.Count < 2) return;
-            float last = -1f;
-            int row = 0;
+            int row = -1;
             var moments = new List<BattleChronicle.Moment>(course.Moments);
             moments.Sort((a, b) => a.Time.CompareTo(b.Time));
             foreach (BattleChronicle.Moment m in moments)
             {
                 if (m.Kind == "half") continue;
                 float at = Share(m.Time);
-                row = last >= 0f && at - last < 0.24f ? row + 1 : 0;
-                last = at;
+                row = (row + 1) % 3;   // (each on a row of its own: one written to the left of its mark ran into one written to the right)
                 Label l = HudKit.Text(this, "gold", words(m));
                 l.style.position = Position.Absolute;
                 l.style.fontSize = 12;

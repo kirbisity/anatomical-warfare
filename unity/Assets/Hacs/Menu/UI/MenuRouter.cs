@@ -150,6 +150,7 @@ namespace Hacs.Menu.UI
             CjkFonts.Install(document.panelSettings);   // Chinese needs the font whichever language is up now: it can be switched to
             PhoneScale(document.panelSettings);
             _strings = Strings.FromJson(uiStrings.text, names.text, language);
+            LiveLaunch.Catalog = _catalog;
             LiveLaunch.Words = _strings;   // (the live scene's loading card reads the menu's words)
             _catalog = MenuCatalog.FromJson(catalog.text);
             _emblems = Emblems.FromJson(emblems.text);

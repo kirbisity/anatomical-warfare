@@ -80,6 +80,7 @@ namespace Hacs.Player
             row.style.flexDirection = FlexDirection.Row;
             row.style.justifyContent = Justify.SpaceBetween;
             row.style.alignItems = Align.Center;
+            row.style.flexShrink = 0;
             row.style.borderBottomWidth = 1;
             row.style.borderBottomColor = new Color(0.93f, 0.9f, 0.83f, 0.12f);
             row.style.paddingTop = row.style.paddingBottom = 3;
@@ -88,7 +89,8 @@ namespace Hacs.Player
             cap.RemoveFromClassList(Button.ussClassName);
             cap.AddToClassList("option");
             cap.style.minHeight = 24;
-            cap.style.minWidth = 52;
+            cap.style.minWidth = 56;
+            cap.style.unityTextAlign = TextAnchor.MiddleCenter;
             cap.style.marginRight = 0;
             cap.style.paddingTop = cap.style.paddingBottom = 2;
             cap.style.paddingLeft = cap.style.paddingRight = 8;

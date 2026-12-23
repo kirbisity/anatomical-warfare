@@ -96,8 +96,10 @@ namespace Hacs.Player
 
         private IEnumerator Command()
         {
-            Hud.TakeCommand();
             LiveWatch live = LiveGameFlow.Running.Watch;
+            // (who commands comes with the first ticks)
+            yield return Until(() => live.Shown != null && live.Shown.Hud.Named.Count > 0, 10, "the generals named");
+            Hud.TakeCommand();
             Expect(live.Played, "Take command played nobody");
             yield return Until(() => CSharpSim.Data.Battle != null && CSharpSim.Data.Battle.Player == live.Pad.Player, 5, "the sim plays him");
             BattleReading r = CSharpSim.Data.Battle;

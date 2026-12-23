@@ -170,7 +170,10 @@ namespace Hacs.Player
 
         private string Title()
         {
-            string title = GameSession.Current.Request?.Title;
+            GameRequest request = GameSession.Current.Request;
+            string title = request?.Title;
+            // (a battle card by its own name, in the language now in force: its request may carry only its key)
+            if (request != null && request.Mode == GameModeKeys.Battle && request.Key != null && LiveLaunch.Catalog != null && LiveLaunch.Catalog.Battles.TryGetValue(request.Key, out Battle card)) title = card.Title;
             return string.IsNullOrEmpty(title) ? W("paused") : N(title);
         }
 
@@ -178,7 +181,7 @@ namespace Hacs.Player
         {
             int winner = r.Winner == "draw" ? -1 : (r.Winner == "red") == _leftRed ? 0 : 1;
             string kicker = GameSession.Current.Request?.Kicker;
-            HudKit.Set(_endWhen, (string.IsNullOrEmpty(kicker) ? Title() : kicker) + "   " + HudNames.Clock(r.Time));
+            HudKit.Set(_endWhen, (string.IsNullOrEmpty(kicker) ? Title() : kicker) + "  \u00b7  " + HudNames.Clock(r.Time));
             HudKit.Set(_endTitle, winner < 0 ? W("hud.drawn") : W("hud.holds").Replace("{side}", winner == 0 ? _leftName : _rightName));
             // (played: the player's own victory in gold)
             _endTitle.EnableInClassList("gold", watch.Played && winner == 0);

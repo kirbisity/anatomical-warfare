@@ -79,6 +79,8 @@ namespace Hacs.Menu
         /// loading card reads its words from here (ui strings `load.loading`). Null where no menu has opened (a run started straight into the live scene).
         /// </summary>
         public static Strings Words { get; set; }
+        /// <summary>The menu's battles, for the live scene to name its own by its key (null with no menu behind it).</summary>
+        public static MenuCatalog Catalog { get; set; }
         public static bool Pending => Duel != null;
 
         /// <summary>The last request of any mode handed over (kept after the live scene takes it): what a rematch re-sends. Null before any.</summary>

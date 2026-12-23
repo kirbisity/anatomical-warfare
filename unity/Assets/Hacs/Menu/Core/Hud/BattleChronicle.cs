@@ -87,7 +87,7 @@ namespace Hacs.Menu
             }
             else if (beaten.Fit == 0 && beaten.Dead == beaten.Start) said = Say(lang, "why.cutLast", name);
             else if (beaten.Dead * 2 >= beaten.Lost && beaten.Dead > 0) said = Say(lang, "why.cut", name);
-            else return Say(lang, "why.plain", name).Replace("{lost}", HudNames.Count(beaten.Lost, lang)).Replace("{men}", HudNames.Count(beaten.Start, lang));
+            else said = Say(lang, "why.plain", name).Replace("{lost}", HudNames.Count(beaten.Lost, lang)).Replace("{men}", HudNames.Count(beaten.Start, lang));
             string rest = beaten.Fled > 0 && beaten.Dead > 0 ? "why.rest" : beaten.Dead > 0 ? "why.restDead" : beaten.Fled > 0 ? "why.restFled" : null;
             if (rest == null) return said;
             string tail = HudWords.Of(lang, rest).Replace("{dead}", HudNames.Count(beaten.Dead, lang)).Replace("{fled}", HudNames.Count(beaten.Fled, lang)).Replace("{men}", HudNames.Count(beaten.Start, lang));

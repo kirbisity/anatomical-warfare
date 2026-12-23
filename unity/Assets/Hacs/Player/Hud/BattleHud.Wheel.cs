@@ -8,7 +8,6 @@ using Hacs.Viewer;
 using Hacs.Viewer.Guides;
 using Hacs.Viewer.Showcase;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 
 namespace Hacs.Player
@@ -45,6 +44,9 @@ namespace Hacs.Player
         private void BuildWheel()
         {
             // (the whole screen while it is open: the press on the ground and the aim are its, no blow)
+            _preview = new OrderPreview();
+            _root.Insert(1, _preview);
+            _preview.Hide();
             _field = HudKit.Box(_root, "wheel-field", true);
             _field.name = "wheel-field";
             _wheel = new OrderWheel(WheelIn, WheelOut, Sectors.Length);
@@ -289,14 +291,13 @@ namespace Hacs.Player
 
         private void Preview(LiveWatch watch, LiveJsFrames bout, BattleReading r, ArmReading arm, string sector)
         {
-            _preview ??= new OrderPreview(transform);
             FrameBuffer drawn = watch.Viewer.Drawn;
             Func<Vector3, float> land = watch.Pad.Ground;
             float Height(float x, float z) => land != null ? land(new Vector3(x, 0f, z)) : 0f;
             var me = new Vector2((float)r.X, (float)-r.Z);
             var men = new Vector2((float)arm.X, (float)-arm.Z);
             Vector2 way = Way();
-            _preview.Begin();
+            _preview.Begin(watch.Viewer.ViewCamera);
             if (sector == "formation")
             {
                 Vector2 at = _placed ? _placeAt : me, face = _placed ? _placeWay : way;
@@ -312,17 +313,17 @@ namespace Hacs.Player
                         _preview.Man(at + face * (float)local[0] + left * (float)local[1], Height);
                         front = Mathf.Max(front, (float)local[0]);
                     }
-                    _preview.Arrow(at + face * (front + 1.2f), at + face * (front + 4f), Height, 0f);
+                    _preview.Arrow(at + face * (front + 1f), at + face * (front + 3.2f), Height, false);
                 }
                 else _preview.Ring(at, 2.5f, Height);
             }
-            else if (sector == "charge") _preview.Arrow(men, men + way * 14f, Height, 1f);
+            else if (sector == "charge") _preview.Arrow(men, men + way * 14f, Height, true);
             else if (sector == "advance" || sector == "fallback")
             {
                 // (the march goes at the middle of their men, or straight back from it: command.js startMarch)
                 Vector2 enemy = Enemy(drawn, bout, r) - men;
                 Vector2 to = enemy.sqrMagnitude > 1e-4f ? enemy.normalized : way;
-                _preview.Arrow(men, men + to * (sector == "advance" ? 9f : -6f), Height, 0f);
+                _preview.Arrow(men, men + to * (sector == "advance" ? 9f : -6f), Height, false);
             }
             else if (sector == "rally") _preview.Ring(me, 3.2f, Height);
             else if (sector == "hold") _preview.Ring(men, 3.2f, Height);
@@ -401,7 +402,7 @@ namespace Hacs.Player
             for (int i = 0; i < _count; i++)
             {
                 float mid = i * step - 90f, from = mid - step / 2f + 0.8f, to = mid + step / 2f - 0.8f;
-                p.fillColor = i == _aimed ? new Color(HudKit.Gold.r, HudKit.Gold.g, HudKit.Gold.b, 0.94f) : new Color(0.047f, 0.043f, 0.035f, 0.62f);
+                p.fillColor = i == _aimed ? new Color(HudKit.Gold.r, HudKit.Gold.g, HudKit.Gold.b, 0.94f) : new Color(0.047f, 0.043f, 0.035f, 0.76f);
                 p.strokeColor = new Color(0.93f, 0.9f, 0.83f, 0.16f);
                 p.lineWidth = 1f;
                 p.BeginPath();
@@ -411,7 +412,7 @@ namespace Hacs.Player
                 p.Fill();
                 p.Stroke();
             }
-            p.fillColor = new Color(0.047f, 0.043f, 0.035f, 0.8f);
+            p.fillColor = new Color(0.047f, 0.043f, 0.035f, 0.9f);
             p.strokeColor = new Color(HudKit.Gold.r, HudKit.Gold.g, HudKit.Gold.b, 0.8f);
             p.BeginPath();
             p.Arc(c, _in - 3f, Angle.Degrees(0f), Angle.Degrees(360f));
@@ -420,76 +421,140 @@ namespace Hacs.Player
         }
     }
 
-    /// <summary>What an order aimed at would do, laid on the ground in the battle guides' gold: a mark where each man would stand, an arrow the way they would go, a ring where they would gather or stay.</summary>
-    internal sealed class OrderPreview
+    /// <summary>
+    /// What an order aimed at would do, drawn over the picture where it lies on the ground: a small gold disc where each man would stand, an arrow the way they would go, a ring where
+    /// they would gather or stay. Drawn on the screen, not in the scene, so it is the same gold in the sun, in snow and at night, and a far place is never smaller than can be seen.
+    /// </summary>
+    internal sealed class OrderPreview : VisualElement
     {
-        private readonly GameObject _object;
-        private readonly Mesh _mesh;
-        private readonly Material _material;
-        private readonly GuideMeshData _data = new GuideMeshData();
-        private readonly List<PathSample> _scratch = new List<PathSample>();
+        private readonly List<Vector3> _places = new List<Vector3>(), _line = new List<Vector3>();
+        private readonly List<int> _ends = new List<int>();
+        private Vector3 _tip, _from;
+        private bool _arrow, _run;
+        private Camera _eye;
 
-        public OrderPreview(Transform parent)
+        /// <summary>A man's disc on the ground (m), and the least it is drawn (units of the panel).</summary>
+        public const float Disc = 0.24f, Least = 2.2f;
+
+        public OrderPreview()
         {
-            _object = new GameObject("Anatomical Warfare order preview") { hideFlags = HideFlags.DontSave };
-            _object.transform.SetParent(parent, false);
-            _mesh = new Mesh { name = "order preview", hideFlags = HideFlags.DontSave };
-            _mesh.MarkDynamic();
-            _object.AddComponent<MeshFilter>().sharedMesh = _mesh;
-            var renderer = _object.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = _material = TutorialGuides.MakeMaterial();
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            _object.SetActive(false);
+            pickingMode = PickingMode.Ignore;
+            style.position = Position.Absolute;
+            style.left = style.top = style.right = style.bottom = 0;
+            generateVisualContent += Draw;
         }
 
-        public void Hide() => _object.SetActive(false);
+        public void Hide() => HudKit.Show(this, false);
 
-        public void Destroy()
+        public void Begin(Camera eye)
         {
-            UnityEngine.Object.Destroy(_object);
-            UnityEngine.Object.Destroy(_mesh);
-            UnityEngine.Object.Destroy(_material);
+            _eye = eye;
+            _places.Clear();
+            _line.Clear();
+            _ends.Clear();
+            _arrow = false;
         }
 
-        public void Begin() => _data.Clear();
+        private static Vector3 On(Vector2 at, Func<float, float, float> ground) => new Vector3(at.x, ground(at.x, at.y) + 0.04f, at.y);
 
-        /// <summary>A man's place: a small gold square, edged dark.</summary>
-        public void Man(Vector2 at, Func<float, float, float> ground)
+        public void Man(Vector2 at, Func<float, float, float> ground) => _places.Add(On(at, ground));
+
+        public void Ring(Vector2 at, float radius, Func<float, float, float> ground)
         {
-            Square(at, 0.34f, ground, GuideLook.Edge, GuideLook.Lift);
-            Square(at, 0.22f, ground, GuideLook.Gold, GuideLook.Lift + 0.02f);
+            for (int i = 0; i <= 40; i++) _line.Add(On(at + new Vector2(Mathf.Cos(i * Mathf.PI / 20f), Mathf.Sin(i * Mathf.PI / 20f)) * radius, ground));
+            _ends.Add(_line.Count);
         }
 
-        private void Square(Vector2 at, float half, Func<float, float, float> ground, Color32 colour, float lift)
-        {
-            int Corner(float x, float z) => _data.Add(new Vector3(at.x + x, ground(at.x + x, at.y + z) + lift, at.y + z), colour);
-            int a = Corner(0f, half), b = Corner(half, 0f), c = Corner(0f, -half), d = Corner(-half, 0f);
-            _data.Quad(a, b, c, d);
-        }
-
-        public void Ring(Vector2 at, float radius, Func<float, float, float> ground) => GuideGeometry.RingMesh(_data, at, radius, ground, _scratch);
-
-        /// <summary>The way they would go; <paramref name="run"/> 1 a charge, its chevrons running.</summary>
-        public void Arrow(Vector2 from, Vector2 to, Func<float, float, float> ground, float run)
+        /// <summary>The way they would go; <paramref name="run"/>: a charge, drawn double.</summary>
+        public void Arrow(Vector2 from, Vector2 to, Func<float, float, float> ground, bool run)
         {
             if ((to - from).sqrMagnitude < 0.01f) return;
-            if (run > 0f) GuideGeometry.RoadMesh(_data, new[] { from, to }, ground, Time.unscaledTime * GuideLook.Crawl * 1.6f, _scratch);
-            else GuideGeometry.Ribbon(_data, GuideGeometry.Resample(new[] { from, to }, GuideLook.Step, false, _scratch), GuideLook.LineWidth, ground, GuideLook.Gold);
-            if (run <= 0f) GuideGeometry.Arrowhead(_data, to, (to - from).normalized, ground);
+            int steps = Mathf.Max(2, Mathf.CeilToInt((to - from).magnitude / 0.8f));
+            for (int i = 0; i <= steps; i++) _line.Add(On(Vector2.Lerp(from, to, i / (float)steps), ground));
+            _ends.Add(_line.Count);
+            _arrow = true;
+            _run = run;
+            _tip = On(to, ground);
+            _from = On(Vector2.Lerp(to, from, Mathf.Min(1f, 1.1f / (to - from).magnitude)), ground);
         }
 
         public void End()
         {
-            _mesh.Clear();
-            bool any = _data.Vertices.Count > 0;
-            _object.SetActive(any);
-            if (!any) return;
-            if (_data.Vertices.Count > 65000) _mesh.indexFormat = IndexFormat.UInt32;
-            _mesh.SetVertices(_data.Vertices);
-            _mesh.SetColors(_data.Colours);
-            _mesh.SetTriangles(_data.Triangles, 0);
-            _mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 4000f);
+            HudKit.Show(this, _places.Count > 0 || _line.Count > 0);
+            MarkDirtyRepaint();
+        }
+
+        private bool Seen(Vector3 world, Rect r, out Vector2 at)
+        {
+            Vector3 s = _eye.WorldToScreenPoint(world);
+            at = new Vector2(s.x / _eye.pixelWidth * r.width, (1f - s.y / _eye.pixelHeight) * r.height);
+            return s.z > 0.3f;
+        }
+
+        private void Draw(MeshGenerationContext mgc)
+        {
+            Rect r = contentRect;
+            if (_eye == null || !(r.width > 0)) return;
+            Painter2D p = mgc.painter2D;
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+            Color dark = new Color(0.1f, 0.06f, 0.02f, 0.75f), gold = HudKit.Gold;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                p.strokeColor = pass == 0 ? dark : gold;
+                p.lineWidth = pass == 0 ? 6.5f : 3f;
+                int start = 0;
+                foreach (int end in _ends)
+                {
+                    p.BeginPath();
+                    bool drawing = false;
+                    for (int i = start; i < end; i++)
+                    {
+                        if (!Seen(_line[i], r, out Vector2 at)) { drawing = false; continue; }
+                        if (drawing) p.LineTo(at); else p.MoveTo(at);
+                        drawing = true;
+                    }
+                    p.Stroke();
+                    start = end;
+                }
+                if (_arrow) for (int head = 0; head < (_run ? 2 : 1); head++) Head(p, r, (_from - _tip) * head);
+            }
+            // (the far ones first: the near lie over them)
+            foreach (Vector3 place in _places)
+            {
+                if (!Seen(place, r, out Vector2 at) || at.x < -20f || at.y < -20f || at.x > r.width + 20f || at.y > r.height + 20f) continue;
+                Seen(place + _eye.transform.right * Disc, r, out Vector2 side);
+                Vector3 flat = Vector3.ProjectOnPlane(_eye.transform.forward, Vector3.up).normalized;
+                Seen(place + flat * Disc, r, out Vector2 deep);
+                float wide = Mathf.Max(Least, Mathf.Abs(side.x - at.x)), tall = Mathf.Max(Least * 0.6f, Mathf.Abs(deep.y - at.y));
+                Oval(p, at, wide + 1.8f, tall + 1.6f, dark);
+                Oval(p, at, wide, tall, gold);
+            }
+        }
+
+        private void Head(Painter2D p, Rect r, Vector3 back)
+        {
+            Vector3 way = (_tip - _from).normalized, across = Vector3.Cross(Vector3.up, way) * 0.75f;
+            if (!Seen(_tip + back, r, out Vector2 tip) || !Seen(_from + back + across, r, out Vector2 a) || !Seen(_from + back - across, r, out Vector2 b)) return;
+            p.BeginPath();
+            p.MoveTo(a);
+            p.LineTo(tip);
+            p.LineTo(b);
+            p.Stroke();
+        }
+
+        private static void Oval(Painter2D p, Vector2 at, float wide, float tall, Color colour)
+        {
+            p.fillColor = colour;
+            p.BeginPath();
+            for (int i = 0; i < 14; i++)
+            {
+                float a = i * Mathf.PI / 7f;
+                var v = new Vector2(at.x + Mathf.Cos(a) * wide, at.y + Mathf.Sin(a) * tall);
+                if (i == 0) p.MoveTo(v); else p.LineTo(v);
+            }
+            p.ClosePath();
+            p.Fill();
         }
     }
 }
