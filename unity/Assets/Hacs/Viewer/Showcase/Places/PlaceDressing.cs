@@ -130,6 +130,8 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (PlaceLandscape.Site s in _landscape.Sites)
             {
                 if (s.Style == "fort") HillFort((float)s.X, (float)s.Z, (float)s.Radius, (float)s.Yaw);
+                else if (s.Style == "castle") Castle((float)s.X, (float)s.Z, (float)s.Radius, (float)s.Yaw);
+                else if (s.Style == "church") Church((float)s.X, (float)s.Z, (float)s.Yaw);
                 else House(s.Style, (float)s.X, (float)s.Z, (float)s.Width, (float)s.Depth, s.Storeys, (float)s.Yaw);
             }
         }
@@ -173,6 +175,48 @@ namespace Hacs.Viewer.Showcase.Places
             Kit.Box("darkwood", hall, new Vector3(6f, 2.6f, 3.8f), yaw);
             Kit.Hip("jn-tiles", hall + Vector3.up * 1.5f, 5.6f, 8.2f, 0, 0.8f, 0.9f, yaw + 90f);
             Kit.Hip("jn-tiles", hall + Vector3.up * 2.6f, 4.4f, 6.8f, 0, 1.6f, 0.7f, yaw + 90f);
+        }
+
+        /// <summary>
+        /// (the meadow's variants: Azincourt's) A small castle of the fourteenth century, seen from far: a curtain wall about a yard <paramref name="radius"/> m in half
+        /// width with a round tower under a cone at each corner, a gatehouse toward <paramref name="yaw"/>, and a tall round keep inside the far corner. Grey stone,
+        /// dark roofs; a few merlons on the keep, none on the curtain (a few pixels at its distance).
+        /// </summary>
+        private void Castle(float x, float z, float radius, float yaw)
+        {
+            Kit.Begin("castle");
+            Quaternion turn = Quaternion.Euler(0, yaw, 0);
+            Vector3 middle = On(x, z);
+            Vector3 At(float u, float w) { Vector3 p = new Vector3(x, 0, z) + turn * new Vector3(u, 0, w); p.y = Mathf.Min(_ground(p.x, p.z), middle.y) - 1.5f; return p; }
+            const float wall = 8f, thick = 1.8f;
+            for (int side = 0; side < 4; side++)
+            {
+                bool along = side < 2;
+                float sign = side % 2 == 0 ? 1f : -1f;
+                Kit.Box("stone", along ? At(0, sign * radius) : At(sign * radius, 0), along ? new Vector3(2 * radius, wall + 1.5f, thick) : new Vector3(thick, wall + 1.5f, 2 * radius), yaw);
+                Vector3 corner = At(sign * radius, (side < 2 ? 1f : -1f) * radius);
+                Kit.Cylinder("stone", corner, 3.2f, wall + 5f, 10);
+                Kit.Cone("tiles", corner + Vector3.up * (wall + 5f), 3.6f, 4.5f, 10);
+            }
+            // (the gatehouse on the front wall, a dark arch in it)
+            Vector3 gate = At(0, radius);
+            Kit.Box("stone", gate, new Vector3(8f, wall + 5f, 5f), yaw);
+            Kit.Box("dark", gate + turn * Vector3.forward * 2.55f + Vector3.up * 1.5f, new Vector3(3f, 4f, 0.1f), yaw);
+            Kit.Gable("tiles", "stone", gate + Vector3.up * (wall + 5f), 5f, 8f, 0, 2.4f, 0.3f, yaw + 90f, 0.2f);
+            // (the keep: the donjon over the far corner, the tallest thing for a mile)
+            Vector3 keep = At(-radius * 0.45f, -radius * 0.45f);
+            const float high = 23f, round = 5.6f;
+            Kit.Cylinder("stone", keep, round, high, 14);
+            for (int k = 0; k < 10; k++)
+            {
+                float a = k * Mathf.PI * 2f / 10f;
+                Kit.Box("stone", keep + new Vector3(Mathf.Sin(a) * (round - 0.4f), high, Mathf.Cos(a) * (round - 0.4f)), new Vector3(1.5f, 1.1f, 0.7f), a * Mathf.Rad2Deg);
+            }
+            Kit.Cone("tiles", keep + Vector3.up * high, round - 1.2f, 6f, 14);
+            // (the hall against the back wall)
+            Vector3 hall = At(radius * 0.3f, -radius * 0.55f);
+            Kit.Box("stone", hall, new Vector3(radius * 0.9f, wall + 3f, 7f), yaw);
+            Kit.Gable("tiles", "stone", hall + Vector3.up * (wall + 3f), 7f, radius * 0.9f, 0, 3.2f, 0.3f, yaw + 90f, 0.2f);
         }
 
         /// <summary>The water the stage carved the land down for (PlaceDress.SeaSide): one level sheet past the shore, out to the far land's reach.</summary>

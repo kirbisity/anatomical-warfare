@@ -314,7 +314,7 @@ namespace Hacs.Viewer.Showcase.Places
             Func<double, double, double> farWood = null;
             if (Landscape != null && Landscape.Has(PlaceLandscape.Piece.Trees) && Landscape.Recipe.Woods > 0.1 && PlaceGround.FarWood > 0f && _layers.Length > 0)
             {
-                farLayers = PlaceGround.WithWood(_layers);
+                farLayers = PlaceGround.WithWood(_layers, Landscape.Recipe.Canopy);
                 PlaceLandscape.Recipe r = Landscape.Recipe;
                 int seed = Landscape.Seed;
                 farWood = (x, z) =>
@@ -330,7 +330,7 @@ namespace Hacs.Viewer.Showcase.Places
                 phone ? 16 : 6, false, parent, out _farData, farLayers, farWood);
             // (next17: the rain standing in the worn ground's hollows, as the page's terrain draws it: Agincourt's plough)
             double wet = PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0;
-            if (wet > 0 && Land?.Map != null && Terrain != null) _puddles = PlacePuddles.Lay(Terrain, Land.Map, wet, halfX, halfZ, parent);
+            if (wet > 0 && Land?.Map != null && Terrain != null) _puddles = PlacePuddles.Lay(Terrain, Land.Map, wet, halfX, halfZ, parent, PlaceWorks.MudOf(PlaceLookApplier.Level, halfX, halfZ));
         }
 
         private GameObject _puddles;

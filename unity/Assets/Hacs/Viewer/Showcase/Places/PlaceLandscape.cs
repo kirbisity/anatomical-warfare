@@ -105,6 +105,13 @@ namespace Hacs.Viewer.Showcase.Places
             /// the place's own planting's where the web has one (<see cref="FromWeb"/>).</summary>
             public int BroadSource = 0, ShrubSource = 2;
             public double[] BroadHeights;
+            /// <summary>(the meadow's variants) A wood of several broad-leaved kinds (an autumn wood's: PlaceAutumn), each tree one of them by its place, in the shares
+            /// <see cref="BroadShares"/> gives (an index into the mix a slot); and the underwood's own kind. Null: the one <see cref="BroadSource"/> and <see cref="ShrubSource"/>.</summary>
+            public TreeKind[] BroadMix;
+            public int[] BroadShares;
+            public TreeKind Shrub;
+            /// <summary>(the meadow's variants) The far woods' canopy painted on the far land (sRGB hex; 0: PlaceGround's green).</summary>
+            public int Canopy;
         }
 
         /// <summary>The recipe of a family (PlaceFamilies' ids), with the place's own touches (its style).</summary>
@@ -157,6 +164,11 @@ namespace Hacs.Viewer.Showcase.Places
                 case "mobei": r.Style = null; r.Hamlets = 0; r.Woods = 0.03; r.WoodDensity = 30; r.LoneDensity = 0.15; r.RockDensity = 16; r.River = PlaceWater.Kind.Dry; r.RiverDepth = 0.6; r.RiverHalf = 6; r.Ponds = 0;   // (final: the wash a shallow swale; 1.2 m deep it was a black trench under the low sun)
                     r.Kinds = new double[] { 0, 0, 0.3, 0, 1.6, 0.2 }; break;   // (the Gobi's steppe: shrubs and a rare elm, stones and a dry wash, no wood)                     // (the steppe's people live in gers: PlaceDressing.Gers stands them)
                 case "sarhu": r.Style = "hanok"; break;
+                // (the meadow's variants: Agincourt, late October in Artois: oak, beech and hornbeam woods turning, an ash or two bare, hazel and bramble under them,
+                // no conifers (their thinned saplings stood as pale skeletons in the middle distance, as on the meadow); no river or pond lay on the field; Azincourt
+                // and its castle stand beyond it (PlannedSites), one hamlet more by the family's rule)
+                case "agincourt": r.River = PlaceWater.Kind.None; r.Ponds = 0; r.Hamlets = 1; r.Kinds = new double[] { 0, 0, 1.5, 0.5, 1.1, 0.1 };
+                    r.BroadMix = PlaceAutumn.Wood; r.BroadShares = PlaceAutumn.Shares; r.Shrub = PlaceAutumn.Underwood; r.Canopy = PlaceAutumn.Canopy; break;
                 case "pyongyang": case "pyongyangtown": r.Hamlets = 0;
                     // (final: the lower slopes dark with pine under their snow, as the web's and the references'; the far groves pines too, kept off the crags, where a
                     // grove's great crowns stood as giant trees on the ridges)
@@ -571,6 +583,32 @@ namespace Hacs.Viewer.Showcase.Places
                     break;
                 }
                 case "canaltown": TownFields(plan); break;
+                case "agincourt": if (plan.Has(Piece.Buildings)) Azincourt(plan); break;
+            }
+        }
+
+        /// <summary>
+        /// (the meadow's variants) Azincourt beyond the field's north-west corner (Unity -x is north, where the French came from; -z is west): the village's houses round
+        /// its church, and the castle the battle was named for at the wood's end nearer the field, where the view down the field from the English line finds its tower
+        /// over the trees. Far enough to stand low in the haze.
+        /// </summary>
+        private static void Azincourt(Plan plan)
+        {
+            double hx = plan.HalfX, hz = plan.HalfZ;
+            var random = new Random(1415);
+            double cx = -(hx + 250), cz = -(hz + 95);
+            plan.Sites.Add(new Site { Style = "castle", X = -(hx + 185), Z = -(hz + 52), Radius = 15, Width = 34, Depth = 34, Yaw = 60 });
+            plan.Pads.Add(new Pad { X = -(hx + 185), Z = -(hz + 52), HalfW = 20, HalfD = 20, Skirt = 12 });
+            plan.Sites.Add(new Site { Style = "church", X = cx, Z = cz, Width = 12, Depth = 30, Yaw = 90 });
+            plan.Pads.Add(new Pad { X = cx, Z = cz - 8, HalfW = 8, HalfD = 18, Skirt = 8 });
+            int stood = 0;
+            for (int k = 0; k < 60 && stood < 9; k++)
+            {
+                double a = random.NextDouble() * 2 * Math.PI, d = 18 + random.NextDouble() * 38;
+                double x = cx + Math.Cos(a) * d, z = cz + Math.Sin(a) * d, width = 7 + random.NextDouble() * 3, depth = 5.5 + random.NextDouble() * 2;
+                if (plan.OnPad(x, z, Math.Max(width, depth) / 2 + 3)) continue;
+                AddHouse(plan, "tudor", x, z, width, depth, Math.Round(Math.Atan2(cx - x, cz - z) * 180 / Math.PI / 15) * 15, random.NextDouble() < 0.2 ? 2 : 1);
+                stood++;
             }
         }
 

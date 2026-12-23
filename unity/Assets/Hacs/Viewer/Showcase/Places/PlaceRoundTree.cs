@@ -46,7 +46,18 @@ namespace Hacs.Viewer.Showcase.Places
         public static bool Sprays = true;
         private static bool _sprays;
 
-        public static PlacePlants.Model[] Models(TreeKind kind, bool far, Shader shader, ForestLook look, Color leaf, Color leaf2, Color bark, List<UnityEngine.Object> owned)
+        // (the meadow's variants: a kind's leaves left on it (a share of Cards) and the bare twigs a mass that show for the fallen ones: PlaceAutumn.Thinned, by the
+        // kind's name (a bush's and a sapling's are their kind's); a kind not named keeps every leaf and shows no twig)
+        private static (float Leaves, int Twigs) ThinOf(TreeKind kind)
+        {
+            string name = kind.Name ?? "";
+            foreach (string suffix in new[] { " bush", " young" }) if (name.EndsWith(suffix, StringComparison.Ordinal)) name = name.Substring(0, name.Length - suffix.Length);
+            return PlaceAutumn.Thinned.TryGetValue(name, out (float Leaves, int Twigs) thin) ? thin : (1f, 0);
+        }
+
+        /// <param name="variants">How many are built (0: <see cref="Variants"/>).</param>
+        /// <param name="seed">Added to each one's seed: a kind's own shapes (0: the shapes every kind shares).</param>
+        public static PlacePlants.Model[] Models(TreeKind kind, bool far, Shader shader, ForestLook look, Color leaf, Color leaf2, Color bark, List<UnityEngine.Object> owned, int variants = 0, int seed = 0)
         {
             if (_atlas == null || _sprays != Sprays)
             {
@@ -90,11 +101,11 @@ namespace Hacs.Viewer.Showcase.Places
             cards.SetFloat("_Cutoff", 0.5f);
             cards.EnableKeyword("_HACS_CUT");
             owned.Add(bark_); owned.Add(core); owned.Add(cards);
-            var models = new PlacePlants.Model[Math.Max(1, Variants)];
+            var models = new PlacePlants.Model[Math.Max(1, variants > 0 ? variants : Variants)];
             double height = (kind.HeightLo + kind.HeightHi) / 2;
             for (int v = 0; v < models.Length; v++)
             {
-                Mesh mesh = Build(kind, height, 17 + v * 31 + (far ? 1000 : 0), far);
+                Mesh mesh = Build(kind, height, 17 + v * 31 + (far ? 1000 : 0) + seed, far);
                 owned.Add(mesh);
                 models[v] = new PlacePlants.Model { Mesh = mesh, Materials = new[] { bark_, core, cards }, Height = (float)height, Radius = (float)(kind.CrownWide * height * 0.9) };
             }
@@ -149,6 +160,26 @@ namespace Hacs.Viewer.Showcase.Places
                 var to = new Vector3((float)m.X * h, (float)m.Y * h, (float)m.Z * h);
                 Tube(l, from, Vector3.Lerp(from, to, 0.85f), trunkR * 0.55f, trunkR * 0.2f, far ? 4 : 5, 1);
             }
+            // (the meadow's variants: where the leaves have fallen the twigs show: thin sticks from each limb out to the crown's edge)
+            (float leaves, int twigs) = ThinOf(kind);
+            if (twigs > 0)
+            {
+                var end = new double[7];
+                int sticks = masses.Length * (far ? Math.Max(1, twigs / 2) : twigs);
+                for (int k = 0; k < sticks; k++)
+                {
+                    PlantBuild.CrownPoint(kind, random, masses, end);
+                    var tip = new Vector3((float)end[0] * h, (float)end[1] * h, (float)end[2] * h);
+                    Mass near = masses[0]; float best = float.MaxValue;
+                    foreach (Mass m in masses)
+                    {
+                        float d = (new Vector3((float)m.X * h, (float)m.Y * h, (float)m.Z * h) - tip).sqrMagnitude;
+                        if (d < best) { best = d; near = m; }
+                    }
+                    var root = Vector3.Lerp(new Vector3((float)near.FromX * h, (float)near.FromY * h, (float)near.FromZ * h), new Vector3((float)near.X * h, (float)near.Y * h, (float)near.Z * h), 0.45f + 0.4f * (float)random.Next());
+                    Tube(l, root, tip, trunkR * 0.16f, trunkR * 0.03f, 3, 1);
+                }
+            }
             // the cores: a sphere a mass, flattened as the mass is, shaded as the crown
             // (live4: no cores by default: with the scanned sprays the crown is dense enough, and the cores' smooth balls read as clip-art between the leaves)
             (Vector3[] sphere, int[] faces) = Ico(far ? 1 : 2);
@@ -168,7 +199,7 @@ namespace Hacs.Viewer.Showcase.Places
                 foreach (int f in faces) l.Sub[1].Add(first + f);
             }
             // the cards: the page's leaf cards on the outside of the masses
-            int count = Mathf.Max(8, Mathf.RoundToInt(Cards * (far ? FarCards : 1f)));
+            int count = Mathf.Max(8, Mathf.RoundToInt(Cards * (far ? FarCards : 1f) * leaves));
             var o = new double[7];
             for (int k = 0; k < count; k++)
             {

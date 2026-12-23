@@ -91,10 +91,14 @@ namespace Hacs.Viewer.Showcase.Fx
             return WeatherRules.Plan(fall, d.FallShare ?? d.Weather?.FallShare, w != null ? w.X : 0, w != null ? w.Z : 0, w != null ? w.Speed : 0, most);
         }
 
+        private static readonly int RainId = Shader.PropertyToID("_HacsRain");
+
         /// <summary>Set the weather (at a fight's opening, a look change, a forced weather).</summary>
         public void Set(WeatherPlan plan)
         {
             _plan = plan;
+            // (the meadow's variants: the rain's rings on standing water, Water.shader's _Rings)
+            Shader.SetGlobalFloat(RainId, plan.Fall == FallKind.Rain ? Mathf.Clamp01(plan.Share) : 0f);
             Configure(_rain, plan.Fall == FallKind.Rain ? plan : default, FallKind.Rain);
             // (ash falls as the snow's flakes do, slower, grey and fewer)
             bool flakes = plan.Fall == FallKind.Snow || plan.Fall == FallKind.Ash;

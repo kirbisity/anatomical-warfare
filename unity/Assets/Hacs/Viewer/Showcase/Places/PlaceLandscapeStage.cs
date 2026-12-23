@@ -184,6 +184,9 @@ namespace Hacs.Viewer.Showcase.Places
             public float DeepAt, Clear, Shore, MinAlpha, Ripple, RippleScale, Rough, SkyGain = 1.3f, Reflect = 1f;
             /// <summary>(final, the canal town) The frame mirrored in the water (0: none; Water.shader _Mirror), its least share at any angle, and the banks' scum (0: none), its reach (m) and colour.</summary>
             public float Mirror, MirrorFloor, Scum, ScumWidth = 1.6f, Glint = 1f;
+            /// <summary>(the meadow's variants) A puddle's: its shore's wander (m of water), whether its sheet carries its depth (uv2.x), and the rain's rings on it (times the weather's fall).</summary>
+            public float ShoreNoise, Rings;
+            public bool BankDepth;
             public Color ScumColour = new Color(0.2f, 0.27f, 0.08f);
             /// <summary>
             /// (final, the coastal fort) A sea (Water.shader _SEA; PlaceSea drives its wind from the weather): the least wind it ever has (0..1: a North Sea swell under any sky), its
@@ -194,6 +197,15 @@ namespace Hacs.Viewer.Showcase.Places
             public Color Foam = new Color(0.86f, 0.9f, 0.9f);
             public static readonly WaterLook River = new WaterLook { Shallow = new Color(0.10f, 0.12f, 0.08f), Deep = new Color(0.012f, 0.03f, 0.035f), DeepAt = 1.2f, Clear = 0.9f, Shore = 0.1f, MinAlpha = 0.3f, Ripple = 0.4f, RippleScale = 1.8f, Rough = 0.06f, SkyGain = 0.7f, Reflect = 0.6f };
             public static readonly WaterLook Pond = new WaterLook { Shallow = new Color(0.09f, 0.11f, 0.07f), Deep = new Color(0.01f, 0.028f, 0.03f), DeepAt = 1.0f, Clear = 0.8f, Shore = 0.1f, MinAlpha = 0.3f, Ripple = 0.22f, RippleScale = 2.2f, Rough = 0.05f, SkyGain = 0.7f, Reflect = 0.6f };
+            /// <summary>
+            /// (the meadow's variants: Agincourt) Rain standing on mud, a few centimetres of it: clear enough to show the clay under it looked down into, the sky and whoever
+            /// stands over it mirrored looked along (the canal town's mirror), its edge thin and wandering, small wind ripples, rings under rain. FIRST VALUES, not yet judged in a still.
+            /// </summary>
+            public static readonly WaterLook Puddle = new WaterLook { Shallow = new Color(0.17f, 0.14f, 0.1f), Deep = new Color(0.09f, 0.075f, 0.055f), DeepAt = 0.08f, Clear = 0.05f, Shore = 0.012f, MinAlpha = 0.45f,
+                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 1f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.3f, ShoreNoise = 0.012f, Rings = 1f };
+            /// <summary>(the meadow's variants) The same on level ground with no mud's relief under it (PlacePuddles): the sheet carries its depth.</summary>
+            public static readonly WaterLook Pool = new WaterLook { Shallow = Puddle.Shallow, Deep = Puddle.Deep, DeepAt = 0.08f, Clear = 0.05f, Shore = 0.012f, MinAlpha = 0.45f,
+                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 1f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.3f, ShoreNoise = 0.008f, Rings = 1f, BankDepth = true };
             public static readonly WaterLook Paddy = new WaterLook { Shallow = new Color(0.07f, 0.08f, 0.05f), Deep = new Color(0.035f, 0.045f, 0.03f), DeepAt = 0.25f, Clear = 0.2f, Shore = 0.03f, MinAlpha = 0.55f, Ripple = 0.12f, RippleScale = 1.2f, Rough = 0.12f, SkyGain = 1.1f, Reflect = 0.2f };  // (next17: Reflect the web's own, paddyLook.water.userData.reflects 0.2: at 0.4 the sky's grey between the young rice read as bare sheets)
         }
 
@@ -218,6 +230,7 @@ namespace Hacs.Viewer.Showcase.Places
             m.SetFloat("_DeepAt", look.DeepAt); m.SetFloat("_Clear", look.Clear); m.SetFloat("_Shore", look.Shore); m.SetFloat("_MinAlpha", look.MinAlpha);
             m.SetFloat("_Ripple", look.Ripple); m.SetFloat("_RippleScale", look.RippleScale); m.SetFloat("_Rough", look.Rough); m.SetFloat("_SkyGain", look.SkyGain); m.SetFloat("_Reflect", look.Reflect);
             m.SetFloat("_Glint", look.Glint); m.SetFloat("_Mirror", look.Mirror); m.SetFloat("_MirrorFloor", look.MirrorFloor); m.SetFloat("_Scum", look.Scum); m.SetFloat("_ScumWidth", look.ScumWidth); m.SetColor("_ScumColour", look.ScumColour.gamma);
+            m.SetFloat("_ShoreNoise", look.ShoreNoise); m.SetFloat("_BankDepth", look.BankDepth ? 1f : 0f); m.SetFloat("_Rings", look.Rings);
             if (look.Sea)
             {
                 m.EnableKeyword("_SEA");
@@ -465,14 +478,17 @@ namespace Hacs.Viewer.Showcase.Places
             var bands = new long[4];
             PlacePlants.Model[] SetOf(string specs, PlaceScatter.Kind thing, int source)
             {
-                string name = specs + "/" + thing;
+                // (the meadow's variants: a source under 0 is one of the recipe's own kinds (KindOf), each with models of its own)
+                string name = specs + "/" + thing + (source < 0 ? "~" + source : "");
                 if (_models.TryGetValue(name, out PlacePlants.Model[] set)) return set;
-                TreeKind kind = PlantTables.Kinds[source];
+                TreeKind kind = KindOf(source);
                 Color leaf = PlaceGround.Hex(kind.Leaf[0]), leaf2 = PlaceGround.Hex(kind.Leaf[Math.Min(1, kind.Leaf.Length - 1)]), bark = PlaceGround.Hex(kind.Bark);
                 Action<Material> dress = thing >= PlaceScatter.Kind.Rock ? m => PlacePlants.Stone(m, rock)
                     : thing == PlaceScatter.Kind.Shrub ? m => PlacePlants.Leafy(m, look, leaf, leaf2)
                     : (Action<Material>)(m => PlacePlants.Tree(m, look, leaf, leaf2, bark));
-                PlacePlants.Model[] made = specs.StartsWith("round") ? PlaceRoundTree.Models(specs.StartsWith("round-bush") ? Bush(kind) : specs.StartsWith("round-young") ? Sapling(kind) : kind, specs.EndsWith("@far"), shader, look, leaf, leaf2, bark, _owned)
+                // (a mixed wood's kind: one shape of its own a kind, so the wood's draws stay about as many as one kind's three)
+                PlacePlants.Model[] made = specs.StartsWith("round") ? PlaceRoundTree.Models(specs.StartsWith("round-bush") ? Bush(kind) : specs.StartsWith("round-young") ? Sapling(kind) : kind, specs.EndsWith("@far"), shader, look, leaf, leaf2, bark, _owned,
+                        source < 0 && source > ShrubOwn ? 1 : 0, source < 0 ? -source * 101 : 0)
                     : PlacePlants.ModelsOf(shader, specs, dress, _owned);
                 if (snow > 0f && thing < PlaceScatter.Kind.Rock)
                     foreach (PlacePlants.Model m in made) foreach (Material material in m.Materials) if (material != null) material.SetFloat(SnowId, snow);
@@ -489,11 +505,18 @@ namespace Hacs.Viewer.Showcase.Places
                 if (specs == null) continue;
                 Source(t.Kind, out int source);
                 if (specs.StartsWith("round-young")) source = Plan.Recipe.BroadSource;
+                // (the meadow's variants: in a mixed wood each broad-leaved tree and sapling is one of its kinds, by where it stands)
+                if (Plan.Recipe.BroadMix != null && specs.StartsWith("round") && (t.Kind == PlaceScatter.Kind.Broad || specs.StartsWith("round-young")))
+                {
+                    int[] shares = Plan.Recipe.BroadShares;
+                    int slot = (int)(Math.Abs(t.X * 3.37 + t.Z * 5.91) * 7.0);
+                    source = -1 - (shares != null && shares.Length > 0 ? shares[slot % shares.Length] : slot % Plan.Recipe.BroadMix.Length);
+                }
                 PlacePlants.Model[] set = SetOf(specs, t.Kind, source);
                 if (set.Length == 0) continue;
                 int one = pick % set.Length;
                 PlacePlants.Model model = set[one];
-                string name = specs + "/" + t.Kind + "#" + one;
+                string name = specs + "/" + t.Kind + (source < 0 ? "~" + source : "") + "#" + one;
                 if (card)
                 {
                     if (!_impostors.TryGetValue(name, out PlacePlants.Model cards))
@@ -654,6 +677,11 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
+        /// <summary>(the meadow's variants) The source that stands for the recipe's own underwood (<see cref="PlaceLandscape.Recipe.Shrub"/>); -1 - i is its mixed wood's kind i.</summary>
+        private const int ShrubOwn = -1000;
+
+        private TreeKind KindOf(int source) => source >= 0 ? PlantTables.Kinds[source] : source == ShrubOwn ? Plan.Recipe.Shrub : Plan.Recipe.BroadMix[-1 - source];
+
         // (the source kind whose colours a thing takes: PlantTables.KindNames; the place's own broad-leaved kind and shrub (PlaceLandscape.FromWeb: Canton's camphor,
         // Carrhae's camelthorn), else the source's broadleaf and shrub)
         private void Source(PlaceScatter.Kind kind, out int source)
@@ -662,7 +690,7 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 case PlaceScatter.Kind.Pine: case PlaceScatter.Kind.Fir: case PlaceScatter.Kind.Young: source = 1; break;
                 case PlaceScatter.Kind.Broad: source = Plan.Recipe.BroadSource; break;
-                case PlaceScatter.Kind.Shrub: source = Plan.Recipe.ShrubSource; break;
+                case PlaceScatter.Kind.Shrub: source = Plan.Recipe.Shrub != null ? ShrubOwn : Plan.Recipe.ShrubSource; break;
                 default: source = 0; break;
             }
         }

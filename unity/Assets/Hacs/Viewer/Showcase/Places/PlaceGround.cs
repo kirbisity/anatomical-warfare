@@ -162,8 +162,10 @@ namespace Hacs.Viewer.Showcase.Places
         public static float FarWoodRed = 52f, FarWoodGreen = 66f, FarWoodBlue = 40f, FarWoodGrain = 0.35f;
 
         /// <summary>(live3) The layers with a wood canopy's after them: a canopy's picture (<see cref="FarWoodRed"/>, green, blue).</summary>
-        public static TerrainLayer[] WithWood(TerrainLayer[] layers)
+        /// <para>(the meadow's variants) <paramref name="canopy"/>: the place's own canopy colour (sRGB hex; 0: the green above), an autumn wood's.</para>
+        public static TerrainLayer[] WithWood(TerrainLayer[] layers, int canopy = 0)
         {
+            float red = canopy != 0 ? (canopy >> 16) & 255 : FarWoodRed, green = canopy != 0 ? (canopy >> 8) & 255 : FarWoodGreen, blue = canopy != 0 ? canopy & 255 : FarWoodBlue;
             TerrainLayer grass = Array.Find(layers, l => l != null && l.name == Names[Grass]) ?? layers[0];
             // (its own picture, not the grass scan tinted: past the base map's distance the Terrain draws its base map, which takes no layer's tint, and a tinted
             // grass there stood as bright as the grass. The crowns a grain of darker and lighter over the canopy's colour)
@@ -174,7 +176,7 @@ namespace Hacs.Viewer.Showcase.Places
             for (int i = 0; i < px.Length; i++)
             {
                 float g = 1f + FarWoodGrain * ((float)rng.NextDouble() * 2f - 1f);
-                px[i] = new Color32((byte)Mathf.Clamp(FarWoodRed * g, 0, 255), (byte)Mathf.Clamp(FarWoodGreen * g, 0, 255), (byte)Mathf.Clamp(FarWoodBlue * g, 0, 255), 255);
+                px[i] = new Color32((byte)Mathf.Clamp(red * g, 0, 255), (byte)Mathf.Clamp(green * g, 0, 255), (byte)Mathf.Clamp(blue * g, 0, 255), 255);
             }
             tex.SetPixels32(px);
             tex.Apply(true, false);
