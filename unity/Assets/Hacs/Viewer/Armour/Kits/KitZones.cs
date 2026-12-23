@@ -4,8 +4,10 @@ namespace Hacs.Viewer
     public struct KitZone
     {
         public const int Metal = 0, Cloth = 1, Hide = 2, Tuft = 3, Lacquer = 4, Mail = 5;
-        /// <summary>What the coarse levels have drawn on them in place of the near level's pieces: a brigandine's rivet heads on its cloth, lames laced with pairs of cords, and small plates with a stitch each.</summary>
-        public const int Rivets = 6, Laced = 7, Stitched = 8;
+        /// <summary>What the coarse levels have drawn on them in place of the near level's pieces: a brigandine's rivet heads on its cloth, lames laced with pairs of cords (a skirt's, close set, and a shoulder guard's, wider), and small plates with a stitch each. Spaced as the near levels' are, so a man does not change as he comes near.</summary>
+        public const int Rivets = 6, Laced = 7, Stitched = 8, LacedWide = 9;
+        /// <summary>How much closer than its finish has it a pattern is set (0: as it has it).</summary>
+        public float Closer;
 
         /// <summary>The wearer's colour it takes (0-3), or -1: its own.</summary>
         public int Tint;
@@ -22,11 +24,18 @@ namespace Hacs.Viewer
         /// </summary>
         public static KitZone Coarse(string kit, string part, string zone)
         {
-            if (kit == "MingOfficer" && zone == "cloth") return Named("riveted");
+            if (kit == "MingOfficer" && zone == "cloth")
+            {
+                // (the neck guard's rivets are set closer than the coat's)
+                KitZone riveted = Named("riveted");
+                if (part == "helmet.nape") riveted.Closer = 1.45f;
+                return riveted;
+            }
             if (kit == "SamuraiTosei" && (zone == "cloth" || zone == "lacquer"))
             {
                 if (part == "lThighGuard" || part == "rThighGuard") return Named("stitched");
-                if (part == "lShoulder" || part == "rShoulder" || part.StartsWith("skirt.", System.StringComparison.Ordinal)) return Named("laced");
+                if (part == "lShoulder" || part == "rShoulder") return Named("laced_wide");
+                if (part.StartsWith("skirt.", System.StringComparison.Ordinal)) return Named("laced");
             }
             return Named(zone);
         }
@@ -47,6 +56,7 @@ namespace Hacs.Viewer
                 case "tuft": return Of(2, 1, 1, 1, 0, 0.8f, Tuft);
                 case "riveted": return Of(0, 1, 1, 1, 0, 0.9f, Rivets);
                 case "laced": return Of(3, 1, 1, 1, 0.1f, 0.3f, Laced);
+                case "laced_wide": return Of(3, 1, 1, 1, 0.1f, 0.3f, LacedWide);
                 case "stitched": return Of(3, 1, 1, 1, 0.1f, 0.3f, Stitched);
                 case "mail": return Of(-1, 0.30f, 0.30f, 0.31f, 0.85f, 0.42f, Mail);
                 case "leather": return Of(-1, 0.075f, 0.035f, 0.018f, 0, 0.55f, Hide);

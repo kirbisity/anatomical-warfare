@@ -324,7 +324,8 @@ namespace Hacs.Viewer
                 float shade = sideOf[v] == 1 ? 0.6f : 1f;
                 colours[v] = new Color(zone.R * shade, zone.G * shade, zone.B * shade, coarse ? edges.Distance[v] / KitEdges.Most : 1f);
                 flat[v] = new Vector2(uv[v * 2], uv[v * 2 + 1]);
-                uv0.Add(new Vector4(flat[v].x, flat[v].y, zone.Metallic, zone.Roughness));
+                float closer = zone.Closer > 0 ? zone.Closer : 1f;
+                uv0.Add(new Vector4(flat[v].x * closer, flat[v].y * closer, zone.Metallic, zone.Roughness));
                 uv1.Add(new Vector4(zone.Tint, partOf[v], sway[v], zone.Finish));
                 bones.Add(new Vector4(boneOf[v * 4], boneOf[v * 4 + 1], boneOf[v * 4 + 2], boneOf[v * 4 + 3]));
                 weights.Add(new Vector4(weight[v * 4], weight[v * 4 + 1], weight[v * 4 + 2], weight[v * 4 + 3]));
