@@ -46,8 +46,8 @@ namespace Hacs.Viewer
     /// </summary>
     public static class KitShelf
     {
-        /// <summary>The switch: <c>-hacsKits</c> (off by default).</summary>
-        public static bool On = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsKits") >= 0;
+        /// <summary>The switch, on; <c>-hacsNoKits</c> turns it off.</summary>
+        public static bool On = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsNoKits") < 0;
 
         /// <summary><c>-hacsKitFolder DIR</c>: kit files are looked for there first (a modeller's, not yet imported).</summary>
         public static string Folder = Asked("-hacsKitFolder");

@@ -21,8 +21,8 @@ namespace Hacs.Viewer
         /// <summary>The wind's push at full strength, a share of the piece's weight: cloth's, and a plated panel's.</summary>
         private const double ClothPush = 0.5, PlatePush = 0.2;
 
-        /// <summary><c>-hacsSkirtBones</c>: the lofted skirts on bones of their own (off by default).</summary>
-        private static readonly bool SkirtsAsked = LoftSkirts.On |= Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsSkirtBones") >= 0;
+        /// <summary>The lofted skirts on bones of their own (<see cref="LoftSkirts.On"/>), unless <c>-hacsNoSkirtBones</c>.</summary>
+        private static readonly bool SkirtsAsked = LoftSkirts.On &= Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsNoSkirtBones") < 0;
 
         /// <summary>A man's kit: the fit of it to him, his colours, and the level he is drawn at.</summary>
         private sealed class Worn

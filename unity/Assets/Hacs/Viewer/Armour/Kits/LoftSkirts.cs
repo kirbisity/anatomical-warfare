@@ -32,8 +32,8 @@ namespace Hacs.Viewer
             public const double Thigh = 0.426888;
         }
 
-        /// <summary>The switch, read by each build of a man's clothes (<c>-hacsSkirtBones</c>, BodyRenderer; off: his skirts ride his pelvis and thighs as ever).</summary>
-        public static bool On;
+        /// <summary>The switch, read by each build of a man's clothes (<c>-hacsNoSkirtBones</c> turns it off, BodyRenderer: his skirts then ride his pelvis and thighs).</summary>
+        public static bool On = true;
 
         public static bool IsSkirt(int boneMask) => boneMask == Hanging || boneMask == HangingLow;
 
