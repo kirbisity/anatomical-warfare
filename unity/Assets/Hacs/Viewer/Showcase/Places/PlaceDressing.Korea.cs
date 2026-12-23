@@ -18,6 +18,12 @@ namespace Hacs.Viewer.Showcase.Places
             return new KoreaTown.Settings { Snow = Mathf.Clamp01((float)(day?.Snow ?? 0.62) * KoreaSnow), Lit = PlaceHours.Lit(day) };
         }
 
+        /// <summary>A fire of the place's own (the director stands it: FireFx.AddPlace): where, the blaze's size in torches (0: none), its smoke column's (0: none) and colour.</summary>
+        public struct Burning { public Vector3 At; public float Fire, Column, Glow; public Color Smoke; }
+
+        /// <summary>The place's own fires and smoke.</summary>
+        public readonly System.Collections.Generic.List<Burning> Fires = new System.Collections.Generic.List<Burning>();
+
         private void Korea()
         {
             KoreaTown town = KoreaTown.For(Key);
@@ -25,6 +31,15 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (KoreaTown.Block block in town.Build(set)) Kit.Lay(block.Name, block.Mesh, block.Low, block.Cast);
             // (by night, and as it comes and goes, the lanterns nearest the fight throw real light; their strength is the weather's finish's: PlaceWeatherLook.Lamps)
             if (set.Lit > 0.2) foreach (double[] at in town.Lamps(4)) Lamp((float)at[0], (float)at[1], new Color(1f, 0.66f, 0.34f), 9f, 2.9f);
+            // (final: the siege. Smoke standing over the burning quarters and the besiegers' camps, fires at its foot where one is near, braziers on the wall by the gate.
+            // By night the smoke is dark against the sky and the fires are what is seen)
+            bool night = set.Lit > 0.5;
+            var smoke = night ? new Color(0.075f, 0.068f, 0.062f, 0.55f) : new Color(0.52f, 0.5f, 0.49f, 0.42f);
+            foreach (double[] f in KoreaTown.Siege)
+            {
+                float x = (float)(f[0] - town.Shift), z = (float)-f[1];
+                Fires.Add(new Burning { At = new Vector3(x, _ground(x, z) + (float)f[4], z), Fire = (float)f[2], Column = (float)f[3], Smoke = smoke, Glow = night ? 1f : 0.3f });
+            }
             // (the frozen Taedong south of the town: a sheet a hand over the ice's level, its shore where the bank comes up through it)
             Kit.Begin("river ice", low: true, cast: false);
             Kit.Flat("river-ice", new Vector3(0f, (float)KoreaGround.IceLevel + 0.08f, -360f), 3000f, 400f, 0f);

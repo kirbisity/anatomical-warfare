@@ -19,8 +19,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The brackets' tiers under the eaves (0: none, a house), their band's height (m).</summary>
         public int Brackets;
         public double BracketHigh = 0.55;
-        public string Tile = "giwa", RidgeTile = "giwa-ridge", Gable = "plaster", Under = "eavewood", Wall = "plaster", Timber = "eavewood", Column = "eavewood", Paint = "eavewood",
-            Paper = "hanji", Plank = "greyplanks", Stone = "granite", Brick = "greybrick", Coping = "granite-pale", White = "snowroof", Lamp = "shoji", Red = "redpost";
+        public string Tile = "giwa", RidgeTile = "giwa-ridge", Gable = "hanokwall", Under = "eavewood", Wall = "hanokwall", Timber = "eavewood", Column = "eavewood", Paint = "eavewood",
+            Paper = "hanji", Plank = "greyplanks", Stone = "granite", Brick = "greybrick", Coping = "granite-pale", White = "snowroof", Lamp = "shoji", Red = "redpost", Rubble = "coldrubble";
         /// <summary>The share (0..1) of the windows lit from within.</summary>
         public double Lit;
 
@@ -42,7 +42,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             Snow = 0, Rise = 0.54, Sag = 0.2, Lift = 0.16, Flare = 0, Overhang = 0.75, RowEvery = 0.29, Row = 0.07, Ridge = 0.22, RidgeWide = 0.2,
             Tile = "wa", RidgeTile = "wa-ridge", Gable = "limewash", Wall = "limewash", Under = "shopwood", Timber = "shopwood", Column = "shopwood", Paint = "shopwood", Plank = "shopwood",
-            Stone = "quaystone", Coping = "quayslab", Red = "shopwood", Paper = "oldpaper",
+            Stone = "quaystone", Coping = "quayslab", Red = "shopwood", Paper = "oldpaper", Rubble = "rubble",
         };
 
         public TownStyle Copy() => (TownStyle)MemberwiseClone();
@@ -409,7 +409,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static void Cottage(TownMesh m, TownFrame f, double w, double d, double high, TownStyle st, int detail, int seed, double under = 0.6)
         {
             m.Box("mud", f, -w / 2, w / 2, 0, high, -d / 2, d / 2, 0.6, false, false);
-            m.Box("rubble", f, -w / 2 - 0.12, w / 2 + 0.12, -under, 0.32, -d / 2 - 0.12, d / 2 + 0.12, 0.7);
+            m.Box(st.Rubble, f, -w / 2 - 0.12, w / 2 + 0.12, -under, 0.32, -d / 2 - 0.12, d / 2 + 0.12, 0.7);
             if (detail > 0)
             {
                 double z = d / 2, x = w * (TownMesh.Hash(seed, 1, 23) - 0.5) * 0.4, wx = x + (x > 0 ? -1.7 : 1.7);

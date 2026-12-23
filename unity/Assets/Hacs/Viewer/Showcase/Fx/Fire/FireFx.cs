@@ -14,14 +14,14 @@ namespace Hacs.Viewer.Showcase.Fx
         private sealed class Fire
         {
             public Transform Root, Pole, Head;
-            public ParticleSystem Flame, Core, Embers, Smoke;
+            public ParticleSystem Flame, Core, Embers, Smoke, Column, Glow;
             public float Size = 1f;
         }
 
         private readonly GameObject _root;
         private readonly Material _flame, _ember, _smoke, _wood, _pitch;
         private readonly Mesh _poleMesh;
-        private readonly List<Fire> _torches = new List<Fire>(), _blazes = new List<Fire>();
+        private readonly List<Fire> _torches = new List<Fire>(), _blazes = new List<Fire>(), _place = new List<Fire>();
         private FireSpec _spec = FireRules.For(LookQuality.High);
         private double _last = double.NaN;
         private readonly List<(float, int)> _rank = new List<(float, int)>();
@@ -57,6 +57,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 int n = 0;
                 foreach (Fire f in _torches) n += Count(f);
                 foreach (Fire f in _blazes) n += Count(f);
+                foreach (Fire f in _place) n += Count(f) + (f.Column != null ? f.Column.particleCount : 0);
                 return n;
             }
         }
@@ -73,6 +74,7 @@ namespace Hacs.Viewer.Showcase.Fx
         public void SetQuality(LookQuality q)
         {
             _spec = FireRules.For(q);
+            foreach (Fire f in _place) Rates(f);
             foreach (Fire f in _torches) Rates(f);
             foreach (Fire f in _blazes) Rates(f);
         }
@@ -85,6 +87,97 @@ namespace Hacs.Viewer.Showcase.Fx
             _blazes.Add(f);
             _last = double.NaN;
         }
+
+        /// <summary>
+        /// (final, Pyongyang's siege) A fire of the place's own, no fight's: at <paramref name="at"/> (its foot) a blaze <paramref name="fire"/> times a torch's (0: none),
+        /// and over it a column of smoke <paramref name="column"/> times a house fire's (0: none), <paramref name="smoke"/> its colour under the hour's light
+        /// (the particles are unlit: grey by day, near black by night). Kept apart from the fight's blazes, which come and go with its source.
+        /// </summary>
+        public void AddPlace(Vector3 at, float fire, float column, Color smoke, float glow = 0f)
+        {
+            Fire f;
+            if (fire > 0f) f = Make("Place fire " + _place.Count, fire, false);
+            else
+            {
+                f = new Fire { Size = 1f };
+                var o = new GameObject("Place smoke " + _place.Count) { hideFlags = HideFlags.DontSave };
+                o.transform.SetParent(_root.transform, false);
+                f.Root = o.transform;
+            }
+            f.Root.position = at;
+            if (column > 0f)
+            {
+                f.Column = FxParts.Make(f.Root, "Column", _smoke, 90, -0.002f);
+                Rising(f.Column, column, smoke);
+            }
+            if (fire > 0f && glow > 0f)
+            {
+                // (the fire's light in the smoke and the air round it: a few soft discs, added, that breathe; what a far fire is seen by at night)
+                f.Glow = FxParts.Make(f.Root, "Glow", _ember, 8, 0f);
+                var main = f.Glow.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 2.6f);
+                main.startSize = new ParticleSystem.MinMaxCurve(2.2f * fire, 3.4f * fire);
+                main.startColor = new Color(1f, 0.42f, 0.1f, 0.2f * glow);
+                var e = f.Glow.emission; e.enabled = true; e.rateOverTime = 2f;
+                var shape = f.Glow.shape; shape.enabled = true; shape.shapeType = ParticleSystemShapeType.Sphere; shape.radius = 0.12f * fire; shape.position = new Vector3(0, 0.35f * fire, 0);
+                FxParts.FadeOut(f.Glow, 0.5f);
+                f.Glow.GetComponent<ParticleSystemRenderer>().sortingFudge = 3f;
+            }
+            _place.Add(f);
+            _last = double.NaN;
+        }
+
+        public void ClearPlace()
+        {
+            foreach (Fire f in _place) if (f.Root != null) Object.DestroyImmediate(f.Root.gameObject);
+            _place.Clear();
+        }
+
+        public int PlaceFires => _place.Count;
+
+        // a siege's smoke: slow, wide, leaning with the wind as it climbs and thinning into the haze
+        private static void Rising(ParticleSystem s, float size, Color colour)
+        {
+            float k = Mathf.Sqrt(size);
+            var main = s.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(20f, 28f);
+            main.startSize = new ParticleSystem.MinMaxCurve(2.4f * size, 4f * size);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+            main.startColor = colour;
+            var e = s.emission; e.enabled = true; e.rateOverTime = 2f;
+            var shape = s.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.6f * size;
+            shape.position = new Vector3(0, 0.6f * size, 0);
+            var v = s.velocityOverLifetime;
+            v.enabled = true;
+            v.space = ParticleSystemSimulationSpace.World;
+            v.x = new ParticleSystem.MinMaxCurve(ColumnLean.x * 0.7f * k, ColumnLean.x * 1.2f * k);
+            v.y = new ParticleSystem.MinMaxCurve(1.5f * k, 2.1f * k);
+            v.z = new ParticleSystem.MinMaxCurve(ColumnLean.y * 0.7f * k, ColumnLean.y * 1.2f * k);
+            var z = s.sizeOverLifetime;
+            z.enabled = true;
+            z.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.4f), new Keyframe(0.3f, 1.5f), new Keyframe(1f, 3.6f)));
+            var c = s.colorOverLifetime;
+            c.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(0.5f, 0.47f, 0.45f), 0f), new GradientColorKey(new Color(0.85f, 0.85f, 0.85f), 0.3f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.05f), new GradientAlphaKey(0.6f, 0.35f), new GradientAlphaKey(0.3f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            c.color = g;
+            var r = s.rotationOverLifetime;
+            r.enabled = true;
+            r.z = new ParticleSystem.MinMaxCurve(-0.06f, 0.06f);
+            var n = s.noise;
+            n.enabled = true;
+            n.strength = 1.1f * k;
+            n.frequency = 0.08f;
+            n.scrollSpeed = 0.05f;
+            s.GetComponent<ParticleSystemRenderer>().sortingFudge = 4f;
+        }
+
+        /// <summary>The way a column of smoke leans as it climbs (m/s east, north): the place's light air. A live knob.</summary>
+        public static Vector2 ColumnLean = new Vector2(1.5f, 0.5f);
 
         public void ClearBlazes()
         {
@@ -129,6 +222,7 @@ namespace Hacs.Viewer.Showcase.Fx
 
         private void Rates(Fire f)
         {
+            if (f.Flame == null) return;
             float s = Mathf.Sqrt(f.Size);
             var e = f.Flame.emission; e.enabled = true; e.rateOverTime = _spec.Flames * s;
             var c = f.Core.emission; c.enabled = true; c.rateOverTime = _spec.Flames * 0.6f * s;
@@ -300,6 +394,13 @@ namespace Hacs.Viewer.Showcase.Fx
             bool seek = dt < 0 || dt > 0.5;
             for (int k = 0; k < t; k++) Step(_torches[k], seek, (float)dt);
             foreach (Fire f in _blazes) Step(f, seek, (float)dt);
+            foreach (Fire f in _place)
+            {
+                Step(f, seek, (float)dt);
+                // (a column has been climbing for as long as it lives)
+                Step(f.Glow, seek, (float)dt);
+                if (f.Column != null) { if (seek) f.Column.Simulate(30f, false, true, false); else if (dt > 0) f.Column.Simulate((float)dt, false, false, false); }
+            }
             _last = seconds;
         }
 

@@ -73,6 +73,7 @@ namespace Hacs.Viewer.Showcase
         public global::Hacs.Viewer.Showcase.Fx.SplashFx Splash => _splash;
         public global::Hacs.Viewer.Showcase.Fx.HitFx Hits => _hits;
         private global::Hacs.Viewer.Showcase.Fx.FireFx _fire;
+        private Places.PlaceDressing _firePlace;
         private global::Hacs.Viewer.Showcase.Fx.SplashFx _splash;
         private global::Hacs.Viewer.Showcase.Fx.HitFx _hits;
         private int _torchesWanted;
@@ -257,7 +258,7 @@ namespace Hacs.Viewer.Showcase
             _smoke?.Destroy(); _smoke = null;
             _weather?.Destroy(); _weather = null;
             if (global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water == _splash) global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water = null;
-            _fire?.Destroy(); _fire = null;
+            _fire?.Destroy(); _fire = null; _firePlace = null;
             _splash?.Destroy(); _splash = null;
             _hits?.Destroy(); _hits = null;
             _quality?.Destroy(); _quality = null;
@@ -1988,6 +1989,13 @@ namespace Hacs.Viewer.Showcase
             {
                 _fire.SetQualityIfChanged(global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Spec.Quality);
                 _fire.GroundAt = GroundAtFn;
+                // (final: the place's own fires and smoke, a siege's: stood with its dressing, gone with it)
+                if (!ReferenceEquals(_firePlace, _stage?.Dressing))
+                {
+                    _firePlace = _stage?.Dressing;
+                    _fire.ClearPlace();
+                    if (_firePlace != null) foreach (Places.PlaceDressing.Burning b in _firePlace.Fires) _fire.AddPlace(b.At, b.Fire, b.Column, b.Smoke, b.Glow);
+                }
                 // (live11: a night finish's torches stronger and wider (the blue hour's: the men near the fire warmly lit, as the references' people near a lamp are))
                 float torchGain = OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook fireLook ? fireLook.Torches : 1f;
                 _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position, global::Hacs.Viewer.Showcase.Fx.FireRules.TorchIntensity * torchGain, Mathf.Sqrt(torchGain));

@@ -136,7 +136,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(r.Preset, Is.Not.Null);
             Assert.That(r.Preset.Name, Is.EqualTo("night"));
             Assert.That(r.Data.Night && r.Data.Source == PlaceSource.OpenAir, Is.True);
-            Assert.That(PlaceWeatherLook.For(r.Key, r.Data.WeatherName, r.OwnWeather, false, r.Data.Night).Name, Is.EqualTo("night"));
+            Assert.That(PlaceWeatherLook.For(r.Key, r.Data.WeatherName, r.OwnWeather, false, r.Data.Night).Name, Is.EqualTo("siegenight"));   // (final: Pyongyang's own night finish, a copy of the blue hour's)
             WeatherPreset storm = WeatherPresets.Storm("dunnottar", null);
             Assert.That(storm.Name, Is.EqualTo(PlaceLevels.DefaultStageLook));
             Assert.That(WeatherPresets.Storm("field", null), Is.Null);

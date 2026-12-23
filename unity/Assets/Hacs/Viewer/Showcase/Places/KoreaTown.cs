@@ -243,7 +243,7 @@ namespace Hacs.Viewer.Showcase.Places
                         double foot = s.Bottom.Value + 2;
                         TownFrame f = Front(s, foot + 0.7);
                         TownMesh m = Mesh(f.At);
-                        GiwaKit.Terrace(m, f, s.Size[0], s.Size[1], f.At.Y - Lowest(f, s.Size[0], s.Size[1]) + 0.4, house, 1, "rubble");
+                        GiwaKit.Terrace(m, f, s.Size[0], s.Size[1], f.At.Y - Lowest(f, s.Size[0], s.Size[1]) + 0.4, house, 1, house.Rubble);
                         for (int k = 0; k < 7; k++)
                         {
                             double x = s.Size[0] * (0.42 - 0.28 * (k % 4)), z = s.Size[1] * (k < 4 ? 0.4 : -0.4);
@@ -402,6 +402,33 @@ namespace Hacs.Viewer.Showcase.Places
                     }
             }
 
+            // a banner on its pole: a tall narrow one hung from an arm at the top, or a pennon, the cloth blown a little off the pole's line
+            void Banner(double x, double z, double high, int kind, int seed)
+            {
+                if (Out(x, z) > 2 * set.Middle) return;
+                var foot = new P3(x, Ground.At(x, z), z);
+                TownMesh m = On(x, z).Mesh;
+                P3 top = foot + P3.Up * high;
+                m.Pole("log", foot - P3.Up * 0.3, top, 0.05, 0.03, 5, true);
+                double yaw = 0.35 + 0.9 * (TownMesh.Hash(seed, 3, 5) - 0.5);
+                P3 way = new P3(Math.Cos(yaw), 0, Math.Sin(yaw)), side = new P3(-way.Z, 0, way.X);
+                string cloth = kind == 0 ? "sailcloth" : "ordercloth";
+                if (kind < 2)
+                {
+                    double w = 0.72, h = high * 0.6;
+                    m.Pole("log", top - P3.Up * 0.1, top - P3.Up * 0.1 + way * (w + 0.06), 0.02, 0.02, 4);
+                    P3 a = top - P3.Up * 0.12, b = a + way * w;
+                    P3 a1 = a - P3.Up * (h / 2), b1 = b - P3.Up * (h / 2) + side * 0.16, a2 = a - P3.Up * h, b2 = b - P3.Up * h + side * 0.05 - way * 0.06;
+                    m.Quad(cloth, a1, b1, b, a, side);
+                    m.Quad(cloth, a2, b2, b1, a1, side);
+                }
+                else
+                {
+                    P3 a = top - P3.Up * 0.1, b = top - P3.Up * 1.0, tip = top - P3.Up * 0.75 + way * 1.5 + side * 0.2;
+                    m.Quad(cloth, b, tip, tip, a, side);
+                }
+            }
+
             // what the plan does not have, off the fighting floors: lit stone lanterns either side of the gates' ways, and a few rust-red trees where the streets open
             void Accents()
             {
@@ -410,6 +437,20 @@ namespace Hacs.Viewer.Showcase.Places
                     double x = p[0] - Shift, z = -p[1];
                     GiwaKit.Lantern(On(x, z).Mesh, new TownFrame(new P3(x, Ground.At(x, z), z), 0), 2.1, palace, Detail(x, z, true), set.Lanterns);
                 }
+                // (final: the siege's own. Banners on the wall either side of the gate and over the camps, an iron basket of fire on its stand where a brazier burns)
+                for (int k = 0; k < Banners.Length; k++) Banner(Banners[k][0] - Shift, -Banners[k][1], Banners[k][2], (int)Banners[k][3], k);
+                foreach (double[] p in Siege)
+                {
+                    if (p[4] < 0.5 || p[2] > 4) continue;   // (a brazier's stand; a burning house has none)
+                    double x = p[0] - Shift, z = -p[1], g = Ground.At(x, z);
+                    TownMesh m = On(x, z).Mesh;
+                    for (int leg = 0; leg < 3; leg++)
+                    {
+                        double a = leg * 2.094 + 0.4;
+                        m.Pole("charred", new P3(x + 0.34 * Math.Cos(a), g - 0.05, z + 0.34 * Math.Sin(a)), new P3(x - 0.1 * Math.Cos(a), g + p[4] - 0.12, z - 0.1 * Math.Sin(a)), 0.03, 0.025, 4);
+                    }
+                    m.Pole("charred", new P3(x, g + p[4] - 0.3, z), new P3(x, g + p[4], z), 0.13, 0.26, 8, true);
+                }
                 foreach (double[] p in Maples)
                 {
                     double x = p[0] - Shift, z = -p[1];
@@ -417,6 +458,25 @@ namespace Hacs.Viewer.Showcase.Places
                 }
             }
         }
+
+        /// <summary>
+        /// The siege (the place's x, z; a blaze's size in torches, 0 none; its smoke column's, 0 none; how high the fire stands, m: a brazier's basket):
+        /// quarters burning in the town, the besiegers' camp fires west of the wall and their smoke further off, braziers on the wall's walk by the gate.
+        /// </summary>
+        public static readonly double[][] Siege =
+        {
+            new double[] { 178, -48, 14, 6, 3 }, new double[] { 236, -128, 16, 8, 3 }, new double[] { 150, 72, 12, 5, 3 }, new double[] { 305, 24, 18, 9, 3 },
+            new double[] { -62, -28, 1.6, 0.8, 0 }, new double[] { -80, 16, 1.6, 0.8, 0 }, new double[] { -150, -20, 0, 3.5, 0 }, new double[] { -195, 70, 0, 3.5, 0 },
+            new double[] { 3.3, -64.5, 1.3, 0, 1.2 }, new double[] { 3.3, -35.5, 1.3, 0, 1.2 },
+        };
+
+        /// <summary>Banners (the place's x, z; the pole's height, m; 0 a tall white one, 1 a tall red, 2 a red pennon): the defenders' on the wall, the besiegers' at their fires.</summary>
+        public static readonly double[][] Banners =
+        {
+            new double[] { 3.4, -69, 4.6, 0 }, new double[] { 3.4, -74, 4.2, 1 }, new double[] { 3.4, -82, 4.6, 0 }, new double[] { 3.4, -31, 4.6, 0 }, new double[] { 3.4, -26, 4.2, 1 }, new double[] { 3.4, -18, 4.6, 0 },
+            new double[] { 3.4, 16, 4.4, 0 }, new double[] { 3.4, 24, 4.2, 1 }, new double[] { 3.4, 40, 4.6, 0 }, new double[] { 3.4, 62, 4.4, 0 },
+            new double[] { -64, -31, 4.2, 2 }, new double[] { -59.5, -26, 3.6, 2 }, new double[] { -82, 19, 4.2, 2 }, new double[] { -78, 13, 3.6, 2 }, new double[] { -66, -24, 5, 1 },
+        };
 
         /// <summary>Stone lanterns beside the ways (the place's x, z): the west gate's two sides, the temple's gate and its stair, the governor's gate.</summary>
         public static readonly double[][] Lanterns =

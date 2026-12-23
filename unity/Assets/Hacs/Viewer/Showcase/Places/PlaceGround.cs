@@ -301,9 +301,11 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>
         /// The splat of a Terrain (alphamap rows by z, columns by x, a weight a role) of <paramref name="samples"/> heights a side over <paramref name="size"/> m centred on
         /// the floor, at <paramref name="resolution"/> texels a side. In Unity's world the source's z is turned over (LandMeshes): the source's (x, z) is (x, -z) here.
+        /// <paramref name="rockFrom"/>, <paramref name="rockTo"/>: the slopes (rise over run) between which the ground goes from soil to bare rock (the land's own; a place
+        /// of snowed crags takes them lower: PlaceDress.RockFrom).
         /// <paramref name="map"/>: the near map (envBuildNearMap) where the stage has the source's land, its bare share within its reach; null: the land's far wear everywhere.
         /// </summary>
-        public static float[,,] Splat(int resolution, int samples, double size, double[] heights, LandPlace land, NearMapData map, double bladeShare = 1)
+        public static float[,,] Splat(int resolution, int samples, double size, double[] heights, LandPlace land, NearMapData map, double bladeShare = 1, double rockFrom = LandTune.TerrainRockFrom, double rockTo = LandTune.TerrainRockTo)
         {
             var splat = new float[resolution, resolution, 4];
             double step = size / (samples - 1), half = size / 2;
@@ -342,7 +344,7 @@ namespace Hacs.Viewer.Showcase.Places
                         worn = Math.Min(1, worn + EnvTerrain.Smooth(0.68, 0.84, tread) * 0.3 * Mottle);
                     }
                     double coarse = EnvNoise.At(x / 190.0, z / 190.0, 3);
-                    double rock = EnvTerrain.Smooth(LandTune.TerrainRockFrom, LandTune.TerrainRockTo, slope + (coarse - 0.5) * 0.3);
+                    double rock = EnvTerrain.Smooth(rockFrom, rockTo, slope + (coarse - 0.5) * 0.3);
                     splat[az, ax, Grass] = (float)((1 - worn) * (1 - dry) * (1 - rock));
                     splat[az, ax, Dry] = (float)((1 - worn) * dry * (1 - rock));
                     splat[az, ax, Soil] = (float)(worn * (1 - rock));

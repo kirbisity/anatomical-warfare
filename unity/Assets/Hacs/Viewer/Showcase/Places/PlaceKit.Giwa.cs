@@ -23,10 +23,14 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["redpost"] = new Surface("weathered_planks", new Color(0.46f, 0.17f, 0.13f), 1.4f, 0.8f, 0.7f) { Shaded = true, Age = 0.5f, AgeTint = new Color(0.8f, 0.78f, 0.76f, 1f) };
             Surfaces["dancheong"] = new Surface("weathered_planks", new Color(0.2f, 0.42f, 0.35f), 1.4f, 0.8f, 0.6f) { Shaded = true, Age = 0.5f, AgeTint = new Color(0.82f, 0.8f, 0.76f, 1f) };
             Surfaces["hanji"] = new Surface("painted_plaster_wall", new Color(0.78f, 0.74f, 0.64f), 2f, 1f, 0.2f);
+            // (final: a hanok's wall, the village plaster with its foot damp and grey: the shared one's foot is mossed green, and drew a green hedge along every wall in the snow)
+            Surfaces["hanokwall"] = new Surface("painted_plaster_wall", new Color(0.84f, 0.79f, 0.68f), 3f, 1f, 0.6f) { Shaded = true, Age = 0.85f, AgeTint = new Color(0.8f, 0.75f, 0.63f, 1f), MossTint = new Color(0.52f, 0.49f, 0.45f, 1f), DampFrom = 0.19f, DampGain = 3f, AgeBroad = 0.8f };
+            // (final: and the rough stone under a wall or a floor, cold grey: the shared rubble is a mossed green, a hedge under every yard wall in the snow)
+            Surfaces["coldrubble"] = new Surface("Rock030", new Color(0.66f, 0.66f, 0.66f), 3f, 1f, 1.2f) { Age = 0.7f, AgeTint = new Color(0.6f, 0.59f, 0.57f, 1f) };
             // the stone: cold grey granite, its pale dressed coping, grey brick, and the wall's great rust-stained footing stones
-            Surfaces["granite"] = new Surface("large_sandstone_blocks_01", new Color(0.56f, 0.6f, 0.66f), 2.6f, 1f, 1.3f) { Shaded = true, Age = 0.8f, AgeTint = new Color(0.66f, 0.64f, 0.6f, 1f), DampFrom = 0.2f, DampGain = 2.2f, AgeBroad = 0.9f };
-            Surfaces["granite-pale"] = new Surface("large_sandstone_blocks_01", new Color(0.72f, 0.76f, 0.82f), 3.2f, 1f, 0.9f) { Shaded = true, Age = 0.6f, AgeTint = new Color(0.7f, 0.69f, 0.66f, 1f), AgeBroad = 0.6f };
-            Surfaces["greybrick"] = new Surface("sandstone_blocks_05", new Color(0.44f, 0.47f, 0.51f), 1.5f, 1f, 1.2f) { Shaded = true, Age = 0.7f, AgeTint = soot, AgeBroad = 0.9f };
+            Surfaces["granite"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.85f, 0.9f), 2.6f, 1f, 1.3f) { Shaded = true, MossTint = new Color(0.5f, 0.48f, 0.45f, 1f), Age = 0.8f, AgeTint = new Color(0.66f, 0.64f, 0.6f, 1f), DampFrom = 0.2f, DampGain = 2.2f, AgeBroad = 0.9f };
+            Surfaces["granite-pale"] = new Surface("large_sandstone_blocks_01", new Color(0.72f, 0.76f, 0.82f), 3.2f, 1f, 0.9f) { Shaded = true, MossTint = new Color(0.5f, 0.48f, 0.45f, 1f), Age = 0.6f, AgeTint = new Color(0.7f, 0.69f, 0.66f, 1f), AgeBroad = 0.6f };
+            Surfaces["greybrick"] = new Surface("sandstone_blocks_05", new Color(0.6f, 0.63f, 0.67f), 1.5f, 1f, 1.2f) { Shaded = true, MossTint = new Color(0.5f, 0.48f, 0.45f, 1f), Age = 0.7f, AgeTint = soot, AgeBroad = 0.9f };
             Surfaces["citystone"] = new Surface("large_sandstone_blocks_01", new Color(1f, 0.98f, 0.95f), 4.6f, 1f, 1.3f) { Shaded = true, Age = 0.7f, AgeTint = new Color(0.8f, 0.74f, 0.66f, 1f), MossTint = new Color(0.78f, 0.78f, 0.76f, 1f), DampFrom = 0.42f, DampGain = 1.8f, AgeBroad = 0.7f };   // (first seen in Unity: the outer face near black in the shade)
             Surfaces["boulder"] = new Surface("Rock030", new Color(0.36f, 0.35f, 0.34f), 2.4f, 1f, 1.6f) { Shaded = true, Age = 0.5f, AgeTint = soot };
             // the trees and a siege's timber

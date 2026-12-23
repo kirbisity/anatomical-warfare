@@ -143,7 +143,7 @@ namespace Hacs.Viewer.Showcase.Places
             int seed = Seed(f, 7, 3);
             if (!field)
             {
-                m.Box("rubble", f, x0, x1, -under, 0.5, -t - 0.04, t + 0.04, 0.6);
+                m.Box(st.Rubble, f, x0, x1, -under, 0.5, -t - 0.04, t + 0.04, 0.6);
                 m.Box(st.Wall, f, x0, x1, 0.5, high - 0.2, -t, t, 0.75, false, false);
                 Cap(m, f, x0, x1, high - 0.2, high - 0.2, t + 0.22, 0.3, st, detail, st.Tile);
                 return;
@@ -153,7 +153,7 @@ namespace Hacs.Viewer.Showcase.Places
             for (int k = 0; k < n; k++)
             {
                 double a = x0 + (x1 - x0) * k / n, b = x0 + (x1 - x0) * (k + 1) / n;
-                m.Beam("rubble", f, a, b, -under, -under, H(k), H(k + 1), -t, t, 0.62);
+                m.Beam(st.Rubble, f, a, b, -under, -under, H(k), H(k + 1), -t, t, 0.62);
                 if (st.Snow > 0 && TownMesh.Hash(k, seed, 4) < 0.25 + st.Snow) m.Beam(st.White, f, a + 0.06, b - 0.05, H(k), H(k + 1), H(k) + 0.05 + 0.05 * st.Snow, H(k + 1) + 0.05, -t * 0.85, t * 0.8);
             }
         }

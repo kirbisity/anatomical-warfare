@@ -92,6 +92,8 @@ namespace Hacs.Viewer.Showcase.Places
         public float GroundNormal = 1f;
         /// <summary>(live1) A night's own sky's light (its zenith's and horizon's colours times this), where the page's dome is not drawn.</summary>
         public float NightSky = 1f;
+        /// <summary>(final) By night, the haze's light as a multiple of <see cref="NightHorizon"/>'s own (0: the day's haze light kept, in the night's hue: Edo's, with no far land to haze).</summary>
+        public float NightHazeLight;
         /// <summary>(live1) The finish's own white balance over the family's (its temperature and tint), where <see cref="OwnBalance"/>: the golden hour's warm green-ward balance
         /// (+5, +6) turned the blue hour's sky teal.</summary>
         public bool OwnBalance;
@@ -376,7 +378,8 @@ namespace Hacs.Viewer.Showcase.Places
             if (NightHorizon == 0) return;
             float hr = Lin((NightHorizon >> 16) & 255), hg = Lin((NightHorizon >> 8) & 255), hb = Lin(NightHorizon & 255);
             float light = 0.2126f * r + 0.7152f * g + 0.0722f * b, hue = 0.2126f * hr + 0.7152f * hg + 0.0722f * hb;
-            float k = hue > 1e-6f ? light / hue : 0f;
+            // (final: or its own light, where the finish says so: the day's haze light re-hued stood Pyongyang's far mountains a pale blue wall brighter than the night's sky)
+            float k = NightHazeLight > 0f ? NightHazeLight : hue > 1e-6f ? light / hue : 0f;
             r = hr * k; g = hg * k; b = hb * k;
         }
 

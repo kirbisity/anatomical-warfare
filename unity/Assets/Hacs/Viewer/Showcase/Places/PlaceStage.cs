@@ -261,6 +261,8 @@ namespace Hacs.Viewer.Showcase.Places
             // (Pyongyang's near ground is the town's to its edges: no family hills on it, and no erosion wearing down the wall's bank and the terraces' hill)
             PlaceRelief.Recipe near = recipe;
             if (KoreaTown.Has(Key) || CanalTown.Has(Key) || CoastPlace.Has(Key)) { recipe.Amplitude = near.Amplitude = 0; near.Erosion = 0; }
+            // (final: Pyongyang's mountains are crags, not downs: the field family's erosion wore every far slope to 26 degrees, smooth white dunes with no rock to show)
+            if (KoreaTown.Has(Key)) { recipe.Talus = 50; recipe.Erosion = 4; }
             Heights = PlaceRelief.Heights(shaped, halfX, halfZ, EnvLie.Margin, near);
             // (lane 4: the sea or the canal carved into the land past the floor (PlaceDress.Carve never touches the floor and its margin))
             if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(Heights, Near, dress, halfX, halfZ, 0);
@@ -300,7 +302,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (next20: the weather's warmth on the ground, not on the frame: the steppe's dun earth under a pale sky)
             PlaceGround.Warm(_layers, PlaceLookApplier.GroundTint(Key), PlaceLookApplier.WeatherLook(Key)?.SoilWarm ?? 1f);
             bool phone = PlaceLookApplier.Tier == PlaceTier.Phone;
-            float[,,] nearRoles = PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, Land?.Map, dress.BladeShare);
+            float[,,] nearRoles = PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, Land?.Map, dress.BladeShare, dress.RockFrom, dress.RockTo);
             PlaceGround.Paint(nearRoles, Near.Size, dress.Bare);
             Terrain = Lay("Place stage terrain " + Key, Heights, Near, nearSplat, nearRoles, phone ? 8 : 5, true, parent, out _data);  // (round 5: PC 5, was 3: the near terrain's share of a stood frame)
             // (live3: the woods past the planted trees painted on the far ground, a dark canopy where the scatter's woods stand: the meadow's far hills, bare and pale
@@ -321,7 +323,7 @@ namespace Hacs.Viewer.Showcase.Places
                     return reach * PlaceLandscape.Smooth((PlaceScatter.WoodAt(r, seed, x, z) - edge) / 0.06) * PlaceGround.FarWood;
                 };
             }
-            FarTerrain = Lay("Place stage far terrain " + Key, FarHeights, Far, farSplat, PlaceGround.Splat(farSplat, Far.Samples, Far.Size, FarHeights, land, null),
+            FarTerrain = Lay("Place stage far terrain " + Key, FarHeights, Far, farSplat, PlaceGround.Splat(farSplat, Far.Samples, Far.Size, FarHeights, land, null, 1, dress.RockFrom, dress.RockTo),
                 phone ? 16 : 6, false, parent, out _farData, farLayers, farWood);
             // (next17: the rain standing in the worn ground's hollows, as the page's terrain draws it: Agincourt's plough)
             double wet = PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0;

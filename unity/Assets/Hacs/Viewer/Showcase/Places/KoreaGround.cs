@@ -23,7 +23,10 @@ namespace Hacs.Viewer.Showcase.Places
         };
 
         /// <summary>How high (m) the far mountains stand (0: the web's low hills alone), from how far out they begin and over what distance they rise to it.</summary>
-        public static double MountainHigh = 160, MountainFrom = 320, MountainRise = 1500;
+        public static double MountainHigh = 440, MountainFrom = 220, MountainRise = 1100;
+
+        /// <summary>(final) How much of each finer fold of the mountains is kept (0.5: smooth, rounded; 0.68: broken crags), and how sharp their crests are (2: rounded; 3: knife-edged).</summary>
+        public static double MountainCrag = 0.6, MountainSharp = 2.2;
 
         /// <summary>The far country's hills rise with distance to here (PY_FAR.reach) and no further.</summary>
         public const double Reach = 1500;
@@ -101,14 +104,14 @@ namespace Hacs.Viewer.Showcase.Places
             double u = x / 1150, v = z / 1150;
             u += 0.3 * PlaceRelief.Noise(u * 0.7 + 5.1, v * 0.7 - 2.3, 71); v += 0.3 * PlaceRelief.Noise(u * 0.7 - 7.7, v * 0.7 + 1.9, 72);
             double sum = 0, amp = 1, norm = 0, freq = 1, carry = 1;
-            for (int o = 0; o < 5; o++)
+            for (int o = 0; o < 6; o++)
             {
                 // (each octave's crests stand on the one before's: spurs run down from the ridges, the valleys stay smooth)
                 double k = 1 - Math.Abs(PlaceRelief.Noise(u * freq, v * freq, 80 + o));
-                k *= k;
+                k = Math.Pow(k, MountainSharp);
                 sum += amp * k * carry; norm += amp;
                 carry = Math.Min(1, k * 1.4);
-                amp *= 0.5; freq *= 2.1;
+                amp *= MountainCrag; freq *= 2.1;
             }
             double way = 0.45 + 0.55 * Smooth(500, -900, z) + 0.25 * Smooth(200, -1200, x) - 0.2 * Smooth(200, 1200, x);
             return MountainHigh * grown * Math.Max(0, sum / norm - 0.12) * 1.5 * Math.Max(0.2, way) * (1 - Icy(z));

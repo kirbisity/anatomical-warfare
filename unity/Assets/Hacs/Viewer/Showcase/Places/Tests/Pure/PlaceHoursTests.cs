@@ -33,7 +33,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                             Assert.That(double.IsNaN(v) || double.IsInfinity(v), Is.False, what);
                         Assert.That(r.Data.SunElevation, Is.InRange(1, 86), what);
                         if (hour != null) Assert.That(r.Data.Night, Is.EqualTo(hour == "night"), what);
-                        if (r.Data.Night) Assert.That(Finish(r).Name, Is.EqualTo(place == "canaltown" ? "townnight" : "night"), what + ": the one blue hour, but for the canal town's own lamplit night (12-22: under the snow towns' it was black)");
+                        if (r.Data.Night) Assert.That(Finish(r).Name, Is.EqualTo(place == "canaltown" ? "townnight" : KoreaTown.Has(place) ? "siegenight" : "night"), what + ": the one blue hour, but for Pyongyang's siege night (final: black and warm, its far mountains dark) and the canal town's own lamplit night (12-22: under the snow towns' it was black)");
                         resolved++;
                     }
             TestContext.WriteLine(Offered.Length + " places, " + resolved + " pairs");
@@ -120,7 +120,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             ResolvedLook night = PlaceLookResolver.ResolvePreset(place, WeatherPresets.For(place, "night"));
             Assert.That(night.Preset.Overlay, Is.False);
             Assert.That(night.Data.Night);
-            Assert.That(Finish(night).Name, Is.EqualTo("night"));
+            Assert.That(Finish(night).Name, Is.EqualTo("siegenight"));   // (final: the blue hour taken down to black and warm: PlaceWeatherLook.SiegeNight)
             Assert.That(WeatherPresets.Keys(place).All(k => PlaceLookResolver.ResolvePreset(place, WeatherPresets.For(place, k)).Data.Source == PlaceSource.OpenAir));
         }
 

@@ -331,7 +331,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 for (double r = 200; r < 5000; r += 40) most = Math.Max(most, Math.Atan2(town.Ground.At(r * Math.Sin(bearing), r * Math.Cos(bearing)) - 2, r) * 180 / Math.PI);
                 return most;
             }
-            for (double b = -0.9; b <= 0.9; b += 0.15) Assert.That(Rise(b), Is.InRange(4, 28), "the skyline to the north, " + b);
+            for (double b = -0.9; b <= 0.9; b += 0.15) Assert.That(Rise(b), Is.InRange(4, 42), "the skyline to the north, " + b);   // (final: crags to 440 m, from 28 degrees at most)
             for (double x = -140; x < 140; x += 10) Assert.That(KoreaGround.Mountains(x, 0), Is.EqualTo(0));
             Assert.That(KoreaGround.Far(400, 350), Is.EqualTo(KoreaGround.IceLevel).Within(1e-9));
         }
@@ -355,8 +355,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         /// Pyongyang to the vertex, so that moving its code cannot move the town. The totals are those measured at 88e6b954f. TownPrint.txt holds more, a hash of every block's every
         /// surface (positions, normals, uv, shade and indices): HACS_WRITE_PRINT=1 writes it, to be done on the commit before a move and compared on the one after.
         /// </summary>
-        [TestCase("pyongyangtown", 80, 650, 1089804, 762393)]
-        [TestCase("pyongyang", 77, 603, 827054, 512900)]
+        [TestCase("pyongyangtown", 80, 671, 1090402, 762850)]   // (final: the siege's banners and braziers, the walls' cold rubble)
+        [TestCase("pyongyang", 79, 631, 827652, 513357)]
         public void TheTownIsTheSameToTheVertex(string key, int blocks, int renderers, int vertices, int triangles)
         {
             List<KoreaTown.Block> built = KoreaTown.For(key).Build();
