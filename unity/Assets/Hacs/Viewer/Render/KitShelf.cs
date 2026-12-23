@@ -27,11 +27,11 @@ namespace Hacs.Viewer
                 else if (file.Parts[part] == "lHand" || file.Parts[part] == "rHand") HandBits |= 1 << part;
         }
 
-        /// <summary>The bits of the parts named, of those that can be hidden; a neck guard's hair goes with it.</summary>
+        /// <summary>The bits of the parts named ("surcoat": its "surcoat.skirt" too), of those that can be hidden; a neck guard's hair goes with it.</summary>
         public int BitsOf(string[] parts)
         {
             int bits = 0;
-            for (int part = 0; parts != null && part < File.Parts.Length && part < KitMeshes.MaskedParts; part++) if (Array.IndexOf(parts, File.Parts[part]) >= 0 || File.Parts[part] == "helmet.plume" && Array.IndexOf(parts, "helmet.nape") >= 0) bits |= 1 << part;
+            for (int part = 0; parts != null && part < File.Parts.Length && part < KitMeshes.MaskedParts; part++) if (Array.Exists(parts, p => p == File.Parts[part] || File.Parts[part].StartsWith(p + ".", StringComparison.Ordinal)) || File.Parts[part] == "helmet.plume" && Array.IndexOf(parts, "helmet.nape") >= 0) bits |= 1 << part;
             return bits;
         }
 
@@ -52,6 +52,10 @@ namespace Hacs.Viewer
         /// <summary>Whether a man posed for the crowd's level can be drawn on the far one's mesh too (its shadow's, <see cref="BodyRenderer.KitShadowsFar"/>): it rides the rig's bones alone, the first of any level's, and has the same parts.</summary>
         public bool FarOnCrowd => _farOnCrowd ??= Levels[KitLevels.Far] != Levels[KitLevels.Crowd] && Levels[KitLevels.Far].Bones.Bones.Length == 0 && string.Join("|", Levels[KitLevels.Far].File.Parts) == string.Join("|", Levels[KitLevels.Crowd].File.Parts);
         private bool? _farOnCrowd;
+
+        /// <summary>The room its trunk takes from an arm (a heavy wearer's elbows), once a man wears it.</summary>
+        public KitRoom Room => _room ??= new KitRoom(Levels[KitLevels.Near].File, Bind);
+        private KitRoom _room;
 
         public bool Takes(string piece) => Array.IndexOf(Replaces, piece) >= 0;
     }
@@ -85,6 +89,9 @@ namespace Hacs.Viewer
             { "knight/0@plate", "KnightGothic" },
             { "knight/*@plate", "KnightGothic" },
             { "knight/*@duel-sengoku", "KnightGothic" },
+            // (the harness of about 1400, wherever it is worn: bare, and under the jupon)
+            { "knight/8", "KnightBascinet-surcoat-belt-dagger" },
+            { "knight/9", "KnightBascinet" },
             // (the pointed kabuto and black dou of about 1590 to 1600: the One-Eyed Dragon on his cards, and his outfit in the battles of those years)
             { "samuraiTosei/*@tosei", "SamuraiTosei" },
             { "samuraiTosei/*@duel-sengoku", "SamuraiTosei" },
@@ -120,12 +127,14 @@ namespace Hacs.Viewer
             { "KnightGothic", new[] { "top", "top", "corner", "armor" } },
             // (his main cloth is the lacing of his lames; the white is his helmet's hair, his sash and cords)
             { "SamuraiTosei", new[] { "lace", "top", "cloth2", "armor" } },
+            // (the jupon in his side's colour and, in its shade, the arming cotte; the jupon's sleeves; his belt)
+            { "KnightBascinet", new[] { "cloth", "cloth2", "leather", "armor" } },
         };
         /// <summary>
         /// The kits whose hands are whole and closed, and what the game's own jointed ones wear in their place (HandForm.HandWear) on a man it draws those of: the gauntlets of the kit's
         /// harness, whichever his outfit's design has.
         /// </summary>
-        private static readonly Dictionary<string, string> Hands = new Dictionary<string, string> { { "KnightGothic", "gothic" }, { "SamuraiTosei", "tekko" } };
+        private static readonly Dictionary<string, string> Hands = new Dictionary<string, string> { { "KnightGothic", "gothic" }, { "SamuraiTosei", "tekko" }, { "KnightBascinet", "hourglass" } };
         public static string HandsOf(string kit) => Hands.TryGetValue(kit, out string worn) ? worn : null;
 
         /// <summary>
@@ -156,6 +165,9 @@ namespace Hacs.Viewer
         public static float LiftOf(string kit) => kit == "SamuraiTosei" ? 2.2f : 1f;
 
         private static readonly string[] CoatRoles = { "cloth", "cloth2", "strap", "armor" };
+        private static readonly string[] BareRoles = { "top", "top", "leather", "armor" };
+        /// <summary>The roles of a kit's tints on a man of this dress: without the jupon the knight's first is his own cotte's.</summary>
+        public static string[] RolesOf(string kit, DressInputs dress) => LessOf(dress) is string[] less && Array.IndexOf(less, "surcoat") >= 0 ? BareRoles : RolesOf(kit);
         public static string[] RolesOf(string kit) => Roles.TryGetValue(kit, out string[] his) ? his : CoatRoles;
 
         private static readonly string[] LevelNames = { "near", "crowd", "far" };
@@ -273,10 +285,26 @@ namespace Hacs.Viewer
         /// <summary>How many of a file's first parts can be hidden for a man alone.</summary>
         public const int MaskedParts = 24;
 
-        /// <summary>The mesh: colour a zone's, uv0 (metres, metalness, roughness), uv1 (the wearer's colour it takes or -1, its part, sway, its finish), uv2 its bones, uv3 their weights.</summary>
+        /// <summary>The mesh: colour a zone's (its alpha, on the coarse levels, ten times how far (m) a point is from its piece's edge: <see cref="KitEdges"/>), uv0 (metres, metalness, roughness), uv1 (the wearer's colour it takes or -1, its part, sway, its finish), uv2 its bones, uv3 their weights.</summary>
         public static Mesh Of(KitFile kit)
         {
-            int n = kit.Vertices;
+            bool coarse = kit.Level != "near";
+            KitEdges edges = coarse ? new KitEdges(kit) : null;
+            int n = coarse ? edges.Distance.Length : kit.Vertices;
+            float[] position = kit.Position, normal = kit.Normal, uv = kit.Uv, sway = kit.Sway, weight = kit.Weights;
+            byte[] zoneOf = kit.Zone, partOf = kit.Part, sideOf = kit.Side;
+            int[] boneOf = kit.BoneIndex, index = coarse ? edges.Index : kit.Index;
+            if (coarse)
+            {
+                position = edges.Grown(position, 3);
+                normal = edges.Grown(normal, 3);
+                uv = edges.Grown(uv, 2);
+                sway = edges.Grown(sway, 1);
+                zoneOf = edges.Grown(zoneOf);
+                partOf = edges.Grown(partOf);
+                sideOf = edges.Grown(sideOf);
+                edges.Grown(kit.BoneIndex, kit.Weights, out boneOf, out weight);
+            }
             var points = new Vector3[n];
             var normals = new Vector3[n];
             var colours = new Color[n];
@@ -285,28 +313,28 @@ namespace Hacs.Viewer
             var uv1 = new List<Vector4>(n);
             var bones = new List<Vector4>(n);
             var weights = new List<Vector4>(n);
-            var zones = new KitZone[kit.Zones.Length];
-            for (int z = 0; z < zones.Length; z++) zones[z] = KitZone.Named(kit.Zones[z]);
+            var zones = new KitZone[kit.Zones.Length * kit.Parts.Length];
+            for (int z = 0; z < zones.Length; z++) zones[z] = coarse ? KitZone.Coarse(kit.Kit, kit.Parts[z / kit.Zones.Length], kit.Zones[z % kit.Zones.Length]) : KitZone.Named(kit.Zones[z % kit.Zones.Length]);
             for (int v = 0; v < n; v++)
             {
-                KitZone zone = zones[kit.Zone[v]];
-                points[v] = new Vector3(kit.Position[v * 3], kit.Position[v * 3 + 1], -kit.Position[v * 3 + 2]);
-                normals[v] = new Vector3(kit.Normal[v * 3], kit.Normal[v * 3 + 1], -kit.Normal[v * 3 + 2]);
+                KitZone zone = zones[partOf[v] * kit.Zones.Length + zoneOf[v]];
+                points[v] = new Vector3(position[v * 3], position[v * 3 + 1], -position[v * 3 + 2]);
+                normals[v] = new Vector3(normal[v * 3], normal[v * 3 + 1], -normal[v * 3 + 2]).normalized;
                 // (an inner face, seen up a hem or into a sleeve, is in the piece's own shade)
-                float shade = kit.Side[v] == 1 ? 0.6f : 1f;
-                colours[v] = new Color(zone.R * shade, zone.G * shade, zone.B * shade, 1f);
-                flat[v] = new Vector2(kit.Uv[v * 2], kit.Uv[v * 2 + 1]);
+                float shade = sideOf[v] == 1 ? 0.6f : 1f;
+                colours[v] = new Color(zone.R * shade, zone.G * shade, zone.B * shade, coarse ? edges.Distance[v] / KitEdges.Most : 1f);
+                flat[v] = new Vector2(uv[v * 2], uv[v * 2 + 1]);
                 uv0.Add(new Vector4(flat[v].x, flat[v].y, zone.Metallic, zone.Roughness));
-                uv1.Add(new Vector4(zone.Tint, kit.Part[v], kit.Sway[v], zone.Finish));
-                bones.Add(new Vector4(kit.BoneIndex[v * 4], kit.BoneIndex[v * 4 + 1], kit.BoneIndex[v * 4 + 2], kit.BoneIndex[v * 4 + 3]));
-                weights.Add(new Vector4(kit.Weights[v * 4], kit.Weights[v * 4 + 1], kit.Weights[v * 4 + 2], kit.Weights[v * 4 + 3]));
+                uv1.Add(new Vector4(zone.Tint, partOf[v], sway[v], zone.Finish));
+                bones.Add(new Vector4(boneOf[v * 4], boneOf[v * 4 + 1], boneOf[v * 4 + 2], boneOf[v * 4 + 3]));
+                weights.Add(new Vector4(weight[v * 4], weight[v * 4 + 1], weight[v * 4 + 2], weight[v * 4 + 3]));
             }
-            var triangles = new int[kit.Index.Length];
+            var triangles = new int[index.Length];
             for (int t = 0; t < triangles.Length; t += 3)
             {
-                triangles[t] = kit.Index[t];
-                triangles[t + 1] = kit.Index[t + 2];
-                triangles[t + 2] = kit.Index[t + 1];
+                triangles[t] = index[t];
+                triangles[t + 1] = index[t + 2];
+                triangles[t + 2] = index[t + 1];
             }
             var mesh = new Mesh { name = kit.Kit + "." + kit.Level, hideFlags = HideFlags.HideAndDontSave, indexFormat = n > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.vertices = points;

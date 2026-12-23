@@ -81,6 +81,8 @@ namespace Hacs.Viewer
         public readonly double[] Girth = new double[Rig.BoneCount];
         /// <summary>His size against the kit's body.</summary>
         public double Size = 1;
+        /// <summary>How much wider, side to side, the kit is drawn at his hips than on its own body.</summary>
+        public double Wide = 1;
 
         /// <summary>How far a kit may be drawn in or let out across a bone.</summary>
         public const double GirthLeast = 0.85, GirthMost = 1.20;
@@ -124,6 +126,7 @@ namespace Hacs.Viewer
                 double g = girth == null ? 1 : Math.Max(GirthLeast, Math.Min(GirthMost, girth[bone]));
                 wearer.Girth[bone] = bone == Rig.Head ? head : g;
                 double side = bone == Rig.Pelvis || bone == Rig.Spine || bone == Rig.Chest ? Side(bone, g, bind, own, girth == null ? 1 : Math.Max(GirthLeast, Math.Min(GirthMost, girth[Rig.LUpperArm])), girth == null ? 1 : Math.Max(1, girth[Rig.LThigh])) : g;
+                if (bone == Rig.Pelvis) wearer.Wide = side;
                 // (scale(g, along, side) × inverse: the rows of x and z)
                 for (int column = 0; bone != Rig.Head && column < 4; column++)
                 {

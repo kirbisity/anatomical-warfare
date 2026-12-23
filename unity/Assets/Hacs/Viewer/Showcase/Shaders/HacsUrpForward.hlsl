@@ -132,6 +132,10 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
     if (_Fabric > 0.5 && s.facing < 0) steel = 0;
 #endif
     float3 at = i.restOS;
+#ifdef HACS_KIT
+    // (a kit's mail is its own surface's)
+    if (i.uv1.w > 4.5 && i.uv1.w < 5.5) steel = 0;
+#endif
     if (steel > 0)
     {
         // the polish: fine grooves along the plate, a few longer scratches across them; they tilt the shading normal, so the reflections streak

@@ -2,6 +2,28 @@
 // hide and hair are laid by the metres of uv0, and fade out before a pixel is as wide as they are.
 float HacsNoise(float3 x);   // (HacsUrpForward.hlsl)
 
+// ---- what the coarse levels have drawn on them. A piece's edge is where the vertex colour's alpha is 0, ten times the metres from it (KitShelf.cs KitMeshes, KitEdges.cs); 1 on the near level, which has its
+// edges modelled. Each is drawn no finer than a pixel, fainter by as much, and gone before it would crowd.
+// Within `wide` m of the edge.
+float KitRim(float edge, float wide, float pixel) { return (1.0 - smoothstep(0.0, max(wide, pixel * 0.9), edge * 0.1)) * saturate(2.5 - pixel / 0.012); }
+
+// A garment's bound edge: a darker band 9 mm wide and a stitched line inside it.
+float KitBound(float edge, float pixel)
+{
+    float m = edge * 0.1;
+    float band = (1.0 - smoothstep(0.009 - 0.5 * pixel, 0.009 + 0.5 * pixel, m)) * saturate(2.0 - pixel / 0.012), stitch = (1.0 - smoothstep(0.0, pixel * 0.6 + 0.0015, abs(m - 0.016))) * saturate(2.0 - pixel / 0.004);
+    return (1.0 - 0.62 * band) * (1.0 - 0.25 * stitch);
+}
+
+// Heads of radius r in rows `gap` apart (along, down), every other row half a step on.
+float KitDots(float2 uv, float2 gap, float r, float pixel)
+{
+    float row = floor(uv.y / gap.y), along = uv.x / gap.x + 0.5 * (row - 2.0 * floor(row * 0.5));
+    float2 off = float2((along - floor(along) - 0.5) * gap.x, uv.y - (row + 0.5) * gap.y);
+    float wide = max(r, 0.5 * pixel);
+    return (1.0 - smoothstep(wide - 0.5 * pixel, wide + 0.5 * pixel, length(off))) * saturate(1.5 * r * r / (wide * wide)) * (1.0 - smoothstep(gap.x * 0.20, gap.x * 0.42, pixel));
+}
+
 void HacsSurface(Varyings i, inout HacsSurf s)
 {
     int finish = (int)(i.uv1.w + 0.5);
@@ -19,6 +41,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         float over = sign(thread.x * thread.y);
         normal.xy = float2(thread.x * over, -thread.y * over) * 0.12 * fade;
         s.albedo *= half(0.92 + 0.16 * HacsNoise(float3(uv * 45.0, 3.0)));
+        s.albedo *= half(KitBound(i.color.a, pixel));
         s.sheen = 0.5;
     }
     else if (finish == 2)
@@ -47,20 +70,70 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     }
     else if (finish == 5)
     {
-        // mail: rows of rings 8 mm wide, each over the next, dark between them
-        float fade = saturate(2.0 - pixel / 0.0025);
-        float2 cell = uv / float2(0.008, 0.006);
-        cell.x += 0.5 * fmod(floor(cell.y), 2.0);
-        float2 at = frac(cell) - 0.5;
-        float ring = abs(length(at) - 0.36);
-        float wire = saturate(1.0 - ring / 0.16);
-        s.albedo *= half(lerp(0.62, 0.18 + 0.95 * wire, fade));
-        s.metallic *= half(lerp(1.0, 0.4 + 0.6 * wire, fade));
-        normal.xy = normalize(at + 1e-4) * sign(length(at) - 0.36) * saturate(ring / 0.16) * 0.7 * wire * fade;
-        // (dulled in patches, bright where it rubs)
+        // mail: two sets of rings through each other, bright where a ring lies over its neighbour, dark between them; further off a grain of them a few pixels wide, in rows,
+        // which stays on the mail and never shimmers. Its own dull iron, not the plates' polish (HacsFinish leaves it)
+        float ringing = saturate(2.0 - pixel / 0.0028);
+        float2 lean = 0.0;
+        float close = 0.0, mid = 0.55;
+        if (ringing > 0.0)
+        {
+            float best = 0.0, high = 0.0;
+            for (int o = 0; o < 2; o++)
+            {
+                float2 q = uv / float2(0.0085, 0.0105) + 0.5 * o, f = q - floor(q) - 0.5;
+                float at = length(f * float2(1.0, 0.86)), ring = saturate(1.0 - abs(at - 0.40) / 0.135);
+                float top = ring * (1.0 + 0.35 * sign(f.y) * min(1.0, abs(f.y) * 4.0));
+                if (top > high) { high = top; best = ring; lean = f * (at - 0.40) * 9.0; }
+            }
+            close = 0.12 + 1.05 * best * (0.62 + 0.38 * min(high, 1.3) / 1.3);
+        }
+        if (ringing < 1.0)
+        {
+            float octave = max(0.0, log2(max(pixel * 2.2, 0.0085) / 0.0085)), low = floor(octave);
+            float2 a = uv / (0.0085 * exp2(low) * float2(1.0, 0.62));
+            float grain = lerp(HacsNoise(float3(a, 3.0 + low)), HacsNoise(float3(a * 0.5, 4.0 + low)), octave - low);
+            mid = 0.46 + 0.8 * (grain - 0.5);
+            lean += (grain - 0.5) * float2(0.5, -0.7) * (1.0 - ringing);
+        }
+        float shine = lerp(mid, close, ringing);
+        // (dulled in patches, bright where it rubs, and dark along its edge)
         float dull = smoothstep(0.35, 0.65, HacsNoise(i.restOS * 16.0 + 4.0));
-        s.metallic *= half(lerp(1.0, 0.72, dull));
-        s.albedo *= half(lerp(1.12, 0.78, dull));
+        shine *= (1.08 - 0.26 * dull) * (1.0 - 0.45 * KitRim(i.color.a, 0.005, pixel));
+        normal.xy = lean;
+        s.albedo = half3(i.color.rgb * 1.9 * shine);
+        s.metallic = 0.85;
+        s.smoothness = half(0.62 - 0.12 * dull);
+        s.occlusion = half(saturate(0.35 + 0.75 * shine));
+    }
+    else if (finish == 6)
+    {
+        // a brigandine: the plates' rivet heads in rows on its cloth, every other row half a step on; its edges bound, a line of stitches inside the binding
+        float head = KitDots(uv, float2(0.044, 0.037), 0.0055, pixel);
+        s.albedo = half3(lerp(s.albedo * KitBound(i.color.a, pixel) * (0.92 + 0.16 * HacsNoise(float3(uv * 45.0, 3.0))), float3(0.67, 0.42, 0.10), head));
+        s.metallic = half(0.9 * head);
+        s.smoothness = half(lerp(s.smoothness, 0.7, head));
+        s.sheen = half(0.5 * (1.0 - head));
+    }
+    else if (finish == 7 || finish == 8)
+    {
+        // lames of lacquer, a dark step under each row, joined by pairs of cords in the lacing's colour (8: small plates, a stitch of it on each); a mean of the two far off
+        float3 lace = _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3].rgb;
+        bool cords = finish == 7;
+        float row = cords ? 0.036 : 0.034, gap = cords ? 0.044 : 0.030;
+        float y = uv.y / row + (cords ? 0.0 : 0.5), down = y - floor(y), away = smoothstep(gap * 0.20, gap * 0.42, pixel), over;
+        if (cords)
+        {
+            float x = uv.x / gap, off = abs(abs((x - floor(x) - 0.5) * gap) - 0.0045), wide = max(0.0022, 0.4 * pixel);
+            over = (1.0 - smoothstep(wide - 0.5 * pixel, wide + 0.5 * pixel, off)) * smoothstep(0.12, 0.22, down) * (1.0 - smoothstep(0.80, 0.90, down)) * saturate(0.0035 / wide + 0.15) * (1.0 - away);
+        }
+        else over = KitDots(uv, float2(gap, row), 0.0042, pixel);
+        over = max(over, (cords ? 0.16 : 0.05) * away);
+        float steps = 1.0 - smoothstep(row * 0.25, row * 0.55, pixel);
+        float under = (1.0 - smoothstep(0.0, 0.10, down)) * steps;
+        s.albedo = half3(lerp(s.albedo, lace, over) * (1.0 - 0.55 * under) * (1.0 + 0.35 * smoothstep(0.90, 1.0, down) * steps));
+        s.smoothness = half(lerp(s.smoothness, 0.2, over));
+        s.occlusion = half(1.0 - 0.5 * under);
+        s.coat = half(0.8 * (1.0 - over));
     }
     else if (finish == 4)
     {
@@ -73,7 +146,9 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         normal.xy = (float2(HacsNoise(i.restOS * float3(420.0, 60.0, 420.0)), HacsNoise(i.restOS * float3(60.0, 420.0, 60.0) + 7.0)) - 0.5) * 0.10 * scuff;
     }
     // (metal: its polish is HacsFinish's; a clear coat over it and over lacquer, as the lofted armour's and the helmets')
-    s.coat = finish == 4 ? 1 : finish == 0 ? 0.6 : 0;
+    if (finish != 7 && finish != 8) s.coat = finish == 4 ? 1 : finish == 0 ? 0.6 : 0;
+    // (a plate's turned rim, dark under it)
+    if (finish == 0 || finish == 4) s.occlusion = half(1.0 - 0.5 * KitRim(i.color.a, 0.004, pixel));
     normal.z *= s.facing;
     s.normalTS = half3(normalize(normal));
     s.useTS = 1;
