@@ -24,7 +24,7 @@ Shader "Hacs/Showcase/Forest"
         _Wrap ("The sun wrapped round (0: Lambert; 1: the page's crown light, n.l x 0.7 + 0.3)", Float) = 0
         _Age ("Weathered (0..1): patchy grime, rain streaks and a ragged damp line over the vertex shade (the kit's old walls, timber and thatch)", Float) = 0
         _AgeTint ("The grime's colour (times the albedo where it lies)", Color) = (0.72, 0.68, 0.56, 1)
-        _AgeDamp ("The damp: x the vertex shade's darkening it starts at, y how fast it comes on; z the broad weathering (patches and runs that read from afar)", Vector) = (0.05, 3.2, 0, 0)
+        _AgeDamp ("The damp: x the vertex shade's darkening it starts at, y how fast it comes on; z the broad weathering (patches and runs that read from afar); w dressed limestone's run-off, ochre and pitting", Vector) = (0.05, 3.2, 0, 0)
         _MossTint ("The damp's and moss's colour (times the albedo low down, where the vertex shade is dark)", Color) = (0.55, 0.6, 0.42, 1)
     }
     SubShader
@@ -106,6 +106,23 @@ Shader "Hacs/Showcase/Forest"
                 float runs = AgeNoise(float3(p.x * 1.4 + p.z * 1.4, p.y * 0.12, p.z * 0.45 - p.x * 0.45));
                 float dirt = saturate((broad - 0.36) * 1.9) * 0.7 + saturate((runs - 0.48) * 2.6) * 0.6;
                 albedo = lerp(albedo, albedo * _AgeTint.rgb * half3(0.8, 0.82, 0.8), saturate(dirt * _AgeDamp.z));
+            }
+            // (final, the coastal fort) dressed limestone (_AgeDamp.w): black run-off from the wall's head in tall narrow streaks, gathered in broad dirty stretches and
+            // clean ones; ochre washes where the stone weeps iron; the courses each a little their own tone (0.42 m); the face pitted in small dark hollows
+            if (_AgeDamp.w > 0.0)
+            {
+                float across = p.x * 0.7071 + p.z * 0.7071, other = p.z * 0.7071 - p.x * 0.7071;
+                float stretch = AgeNoise(float3(across * 0.16, p.y * 0.05, other * 0.16) + 9.7);
+                float run = AgeNoise(float3(across * 4.4, p.y * 0.1, other * 4.4)) * 0.6 + AgeNoise(float3(across * 11.0, p.y * 0.27, other * 11.0) + 3.3) * 0.4;
+                float black = saturate((run - 0.52) * 4.0) * saturate((stretch - 0.42) * 3.5);
+                float rust = saturate((AgeNoise(float3(across * 1.3, p.y * 0.16, other * 1.3) + 21.0) - 0.56) * 3.2) * saturate((0.62 - stretch) * 4.0 + 0.3);
+                float course = AgeHash(float3(floor(p.y / 0.42), 3.0, floor((across + other * 0.3) * 0.9 + floor(p.y / 0.42) * 0.37)));
+                float pit = saturate((AgeNoise(p * 9.0) * 0.6 + AgeNoise(p * 23.0 + 5.0) * 0.4 - 0.66) * 7.0) * saturate((AgeNoise(p * 0.7 + 31.0) - 0.35) * 2.5);
+                half s = saturate(_AgeDamp.w);
+                albedo *= lerp(1.0, 0.9 + 0.2 * course, s);
+                albedo = lerp(albedo, albedo * half3(1.08, 0.78, 0.46), saturate(rust * 0.75 * _AgeDamp.w));
+                albedo = lerp(albedo, albedo * half3(0.2, 0.19, 0.18), saturate(black * 0.8 * _AgeDamp.w));
+                albedo *= 1.0 - 0.55 * pit * s;
             }
             // the damp: the vertex shade's gradient pushed by the noise into a ragged tide line, below it the moss's colour and the shade
             float wet = saturate((1.0 - shade - _AgeDamp.x) * _AgeDamp.y + (patch - 0.5) * 0.9 * _Age);

@@ -97,9 +97,10 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>
         /// A body of masonry: <paramref name="ring"/> its outline at its head, <paramref name="top"/> the world height of its walk, <paramref name="foot"/> the ground's under it (Unity x, z). Its
         /// sides lean out to a battered foot, a cordon runs round its head and a parapet stands on it. <paramref name="bare"/>: a bit for each side that has neither (it stands
-        /// against another body), numbered from the ring's first corner. Not <paramref name="crowned"/>: no side has a cordon or a parapet (a wall shot down to that height).
+        /// against another body), numbered from the ring's first corner. Not <paramref name="crowned"/>: no side has a cordon or a parapet (a wall shot down to that height). Under
+        /// <paramref name="wet"/> (m: the sea's reach) nothing grows at its foot.
         /// </summary>
-        public static void Body(TownMesh m, double[][] ring, double top, Func<double, double, double> foot, FortStyle st, int detail, int bare = 0, bool crowned = true)
+        public static void Body(TownMesh m, double[][] ring, double top, Func<double, double, double> foot, FortStyle st, int detail, int bare = 0, bool crowned = true, double wet = -1e9)
         {
             int n = ring.Length;
             double low = 1e9;
@@ -134,9 +135,10 @@ namespace Hacs.Viewer.Showcase.Places
                 }
                 if (plain) continue;
                 Weather(m, a, b, length, ring, mid, k, j, top, low + lift, st, detail);
+                if (detail >= 2) Growth(m, a, b, length, mid, down, k, j, top, low, low + lift, foot, wet, st);
                 if (!crowned) continue;
-                if (st.Cordon > 0) Roll(m, a, b, top, st, detail);
-                Crown(m, a, b, top, st, detail);
+                if (st.Cordon > 0) Roll(m, ring, k, top, st, detail, bare);
+                Crown(m, a, b, top, st, detail, k);
             }
             // the walk
             double cx = 0, cz = 0;
@@ -161,7 +163,8 @@ namespace Hacs.Viewer.Showcase.Places
             var out_ = new P3(nx, 0.1, nz);
             if (st.Stain != null)
             {
-                int runs = (int)Math.Floor(length * (detail >= 2 ? 1.1 : 0.5));
+                // (12-23: thinned: the wall's shader stains the face itself now, the runs only where the cordon's joints let the water through)
+                int runs = (int)Math.Floor(length * (detail >= 2 ? 0.6 : 0.3));
                 for (int i = 0; i < runs; i++)
                 {
                     // (in clumps along the wall, where the cordon's joints let the water through)
@@ -184,30 +187,105 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
-        /// <summary>The cordon: a half-round course along a side's head.</summary>
-        private static void Roll(TownMesh m, double[] a, double[] b, double top, FortStyle st, int detail)
+        /// <summary>
+        /// The cordon: a half-round course along side <paramref name="k"/>'s head. Its ends are mitred where the next side is dressed too, so a salient corner's two rolls meet and leave
+        /// no notch; against a bare side (another body's) it ends square, as the next body's roll begins there.
+        /// </summary>
+        private static void Roll(TownMesh m, double[][] ring, int k, double top, FortStyle st, int detail, int bare)
         {
+            int n = ring.Length, j = (k + 1) % n, e = (k + n - 1) % n, after = (j + 1) % n;
+            double[] a = ring[k], b = ring[j];
             double dx = b[0] - a[0], dz = b[1] - a[1], length = Math.Sqrt(dx * dx + dz * dz), nx = dz / length, nz = -dx / length, r = st.Cordon;
+            double[] ma = (bare >> e & 1) == 0 ? Mitre(ring[e], a, b) : new double[] { nx, nz }, mb = (bare >> j & 1) == 0 ? Mitre(a, b, ring[after]) : new double[] { nx, nz };
             int arcs = detail >= 2 ? 4 : detail == 1 ? 2 : 1;
             for (int i = 0; i < arcs; i++)
             {
                 double q0 = Math.PI * i / arcs - Math.PI / 2, q1 = Math.PI * (i + 1) / arcs - Math.PI / 2, qm = (q0 + q1) / 2;
                 double o0 = r * Math.Cos(q0), o1 = r * Math.Cos(q1), y0 = top - 0.05 + r * Math.Sin(q0), y1 = top - 0.05 + r * Math.Sin(q1);
                 if (arcs == 1) { o0 = r; o1 = r; }
-                m.Quad(st.Trim, new P3(a[0] + nx * o0, y0, a[1] + nz * o0), new P3(b[0] + nx * o0, y0, b[1] + nz * o0), new P3(b[0] + nx * o1, y1, b[1] + nz * o1), new P3(a[0] + nx * o1, y1, a[1] + nz * o1),
+                m.Quad(st.Trim, new P3(a[0] + ma[0] * o0, y0, a[1] + ma[1] * o0), new P3(b[0] + mb[0] * o0, y0, b[1] + mb[1] * o0), new P3(b[0] + mb[0] * o1, y1, b[1] + mb[1] * o1), new P3(a[0] + ma[0] * o1, y1, a[1] + ma[1] * o1),
                     new P3(nx * Math.Cos(qm), Math.Sin(qm), nz * Math.Cos(qm)), 0.6 + 0.4 * i / arcs, 0.6 + 0.4 * (i + 1) / arcs);
             }
         }
 
-        /// <summary>What stands on a side's head, its outer face over the wall's: a gun parapet cut by splayed embrasures, plain merlons, or horned ones.</summary>
-        public static void Crown(TownMesh m, double[] a, double[] b, double top, FortStyle st, int detail)
+        /// <summary>How far (per metre out) corner <paramref name="b"/> moves when both its sides move out a metre (the mitre Outset makes).</summary>
+        private static double[] Mitre(double[] a, double[] b, double[] c)
+        {
+            double ux = b[0] - a[0], uz = b[1] - a[1], ul = Math.Max(1e-6, Math.Sqrt(ux * ux + uz * uz)), vx = c[0] - b[0], vz = c[1] - b[1], vl = Math.Max(1e-6, Math.Sqrt(vx * vx + vz * vz));
+            double px = uz / ul, pz = -ux / ul, qx = vz / vl, qz = -vx / vl, s = Math.Max(0.25, 1 + px * qx + pz * qz);
+            return new double[] { (px + qx) / s, (pz + qz) / s };
+        }
+
+        /// <summary>
+        /// What grows on a near wall and what the weather has taken from it (12-23, the owner's rampart and harbour pictures): tufts of dry plants at its foot, thickest in clumps, on the cordon
+        /// and in a few joints of its face; and a few blocks pitted or gone, shallow hollows dark under their heads. <paramref name="down"/>: the foot's outline at <paramref name="low"/>,
+        /// <paramref name="mid"/> where the foot meets the face at <paramref name="face"/>.
+        /// </summary>
+        private static void Growth(TownMesh m, double[] a, double[] b, double length, double[][] mid, double[][] down, int k, int j, double top, double low, double face, Func<double, double, double> foot, double wet, FortStyle st)
+        {
+            double nx = (b[1] - a[1]) / length, nz = -(b[0] - a[0]) / length, h = top - face, lift = face - low;
+            int seed = (int)Math.Floor(a[0] * 11 + a[1] * 17);
+            var out_ = new P3(nx, 0.1, nz);
+            // the foot: each tuft where the ground meets the battered foot
+            int tufts = (int)Math.Floor(length * 0.45);
+            for (int i = 0; i < tufts; i++)
+            {
+                double t = (i + TownMesh.Hash(i, seed, 141)) / tufts;
+                double dx0 = down[k][0] + (down[j][0] - down[k][0]) * t, dz0 = down[k][1] + (down[j][1] - down[k][1]) * t, mx = mid[k][0] + (mid[j][0] - mid[k][0]) * t, mz = mid[k][1] + (mid[j][1] - mid[k][1]) * t;
+                double g = foot(dx0 + nx * 0.3, dz0 + nz * 0.3);
+                if (g < wet || PlaceRelief.Noise(dx0 / 5, dz0 / 5, 142) < -0.15) continue;
+                double s = Math.Max(0, Math.Min(1, (g - low) / Math.Max(0.1, lift)));
+                double x = dx0 + (mx - dx0) * s + nx * 0.12, z = dz0 + (mz - dz0) * s + nz * 0.12;
+                Tuft(m, x, g - 0.05, z, nx, nz, 0.5 + 0.6 * TownMesh.Hash(i, seed, 143), TownMesh.Hash(i, seed, 144) < 0.55 ? "dryscrub" : "scrub", seed + i);
+            }
+            if (h < 2) return;
+            // the cordon's head, and the joints of the face, few
+            P3 Face(double u, double y, double proud)
+            {
+                double tt = u / length, ss = (y - face) / h;
+                double x0 = mid[k][0] + (mid[j][0] - mid[k][0]) * tt, z0 = mid[k][1] + (mid[j][1] - mid[k][1]) * tt, x1 = a[0] + (b[0] - a[0]) * tt, z1 = a[1] + (b[1] - a[1]) * tt;
+                return new P3(x0 + (x1 - x0) * ss + nx * proud, y, z0 + (z1 - z0) * ss + nz * proud);
+            }
+            int high = (int)Math.Floor(length * 0.08 + length * h * 0.005);
+            for (int i = 0; i < high; i++)
+            {
+                double u = 0.4 + (length - 0.8) * TownMesh.Hash(i, seed, 145), y = TownMesh.Hash(i, seed, 146) < 0.5 && st.Cordon > 0 ? top - 0.05 + st.Cordon * 0.6 : face + (h - 0.6) * TownMesh.Hash(i, seed, 147);
+                P3 p = Face(u, y, st.Cordon > 0 && y > top - 0.2 ? st.Cordon * 0.7 : 0.04);
+                Tuft(m, p.X, p.Y, p.Z, nx * 1.6, nz * 1.6, 0.3 + 0.3 * TownMesh.Hash(i, seed, 148), TownMesh.Hash(i, seed, 149) < 0.4 ? "scrub" : "dryscrub", seed + 50 + i);
+            }
+            // (the hollows: a block's face gone, its head in shadow; proud of the worn blocks and the runs, so none flickers through it)
+            int holes = (int)Math.Floor(length * h * 0.014);
+            for (int i = 0; i < holes; i++)
+            {
+                double w = 0.4 + 0.55 * TownMesh.Hash(i, seed, 150), hh = 0.25 + 0.3 * TownMesh.Hash(i, seed, 151), u = 0.3 + (length - w - 0.6) * TownMesh.Hash(i, seed, 152), y = face + 0.3 + (h - hh - 0.9) * Math.Pow(TownMesh.Hash(i, seed, 153), 1.6);
+                if (u < 0 || y + hh > top - 0.4) continue;
+                double tone = 0.85 + 0.15 * TownMesh.Hash(i, seed, 154);
+                m.Quad(st.Wall, Face(u, y, 0.026), Face(u + w, y, 0.026), Face(u + w, y + hh, 0.026), Face(u, y + hh, 0.026), out_, 0.66 * tone, 0.3 * tone, i * 1.3, i * 0.7);
+            }
+        }
+
+        /// <summary>A tuft of dry plants, three blades fanned from a root at (x, y, z), leaning out along (ox, oz) (a wall's way out; 0: upright).</summary>
+        public static void Tuft(TownMesh m, double x, double y, double z, double ox, double oz, double size, string surface, int seed)
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                double a = 2 * Math.PI * (k / 3.0 + 0.25 * TownMesh.Hash(seed, k, 155)), ca = Math.Cos(a), sa = Math.Sin(a);
+                double w = size * (0.5 + 0.4 * TownMesh.Hash(seed, k, 156)), h = size * (0.55 + 0.6 * TownMesh.Hash(seed, k, 157)), lx = (ox * 0.35 + ca * 0.3) * h, lz = (oz * 0.35 + sa * 0.3) * h;
+                m.Quad(surface, new P3(x - ca * w * 0.12, y, z - sa * w * 0.12), new P3(x + ca * w * 0.12, y, z + sa * w * 0.12), new P3(x + lx + ca * w / 2, y + h, z + lz + sa * w / 2),
+                    new P3(x + lx - ca * w / 2, y + h, z + lz - sa * w / 2), new P3(-sa, 0.2, ca), 0.5, 1);
+            }
+        }
+
+        /// <summary>What stands on a side's head, its outer face over the wall's: a gun parapet cut by splayed embrasures, plain merlons, or horned ones. <paramref name="alt"/>: the side's
+        /// number, its gun parapet's head a centimetre higher on every other side, so two sides' heads overlapping inside a corner never lie in one plane.</summary>
+        public static void Crown(TownMesh m, double[] a, double[] b, double top, FortStyle st, int detail, int alt = 0)
         {
             double dx = b[0] - a[0], dz = b[1] - a[1], length = Math.Sqrt(dx * dx + dz * dz);
             // (local x from b to a: then +z is the way out)
             var f = new TownFrame(new P3((a[0] + b[0]) / 2, top, (a[1] + b[1]) / 2), Math.Atan2(dz, -dx) * 180 / Math.PI);
             int count = Math.Max(1, (int)Math.Round(length / st.Every));
             double pitch = length / count, gap = pitch * st.Gap, t = st.Thick;
-            if (st.Crown == 0 || detail > 0) m.Box(st.Parapet, f, -length / 2, length / 2, 0, st.Crown == 0 ? 0.55 : 0.75, -t, 0, 0.8);
+            if (st.Crown == 0 || detail > 0) m.Box(st.Parapet, f, -length / 2, length / 2, 0, (st.Crown == 0 ? 0.55 : 0.75) + 0.01 * (alt % 2), -t, 0, 0.8);
             for (int k = 0; k < count; k++)
             {
                 double x0 = -length / 2 + pitch * k + gap / 2, x1 = x0 + pitch - gap, low = st.Crown == 0 ? 0.55 : detail > 0 ? 0.75 : 0;
@@ -249,7 +327,50 @@ namespace Hacs.Viewer.Showcase.Places
                     m.Box(st.Trim, f, x - 0.16, x + 0.16, -1.0, -0.55, -by - 0.1, -0.08, 0.7, true, false);
                     m.Box(st.Trim, f, x - 0.16, x + 0.16, -1.45, -1.0, -by - 0.1, -0.3, 0.55, true, false);
                 }
-                Crown(m, a, b, top, st, detail);
+                Crown(m, a, b, top, st, detail, k);
+            }
+        }
+
+        /// <summary>
+        /// A blind arcade along side <paramref name="k"/> of a body (as <see cref="Body"/> stands it: the same <paramref name="ring"/>, <paramref name="top"/> and ground): <paramref name="count"/>
+        /// round arches on square piers standing out from the battered face above its foot, a plain band over them under the cordon (the owner's sunny fort over its rocks). The piers run
+        /// down into the foot and their backs into the face, so nothing shows behind them.
+        /// </summary>
+        public static void Arcade(TownMesh m, double[][] ring, int k, double top, Func<double, double, double> foot, FortStyle st, int detail, int count)
+        {
+            int n = ring.Length, j = (k + 1) % n;
+            double low = 1e9;
+            for (int i = 0; i < n; i++) low = Math.Min(low, foot(ring[i][0], ring[i][1]));
+            low -= 0.8;
+            double high = top - low, lift = Math.Min(st.FootHigh + 0.8, high * 0.5), lean = st.Batter * (high - lift);
+            double[] a = ring[k], b = ring[j];
+            double dx = b[0] - a[0], dz = b[1] - a[1], length = Math.Sqrt(dx * dx + dz * dz);
+            if (length < 4 || count < 1) return;
+            double nx = dz / length, nz = -dx / length, proud = 0.35, deep = proud + lean + 0.4;
+            // (local x from b to a, +z out; the frame's foot on the face's foot line, the arcade's front proud of it)
+            var f = new TownFrame(new P3((a[0] + b[0]) / 2 + nx * (lean + proud), 0, (a[1] + b[1]) / 2 + nz * (lean + proud)), Math.Atan2(dz, -dx) * 180 / Math.PI);
+            double y0 = low + lift - 1.0, y1 = top - 0.3, band = y1 - 0.5, bay = (length - 0.6) / count, pier = Math.Min(1.3, bay * 0.22), r = (bay - pier) / 2, spring = Math.Max(y0 + 1.6, band - 0.35 - r), half = (length - 0.6) / 2;
+            if (band - y0 < r + 2.0) return;
+            int arc = detail >= 2 ? 8 : 4;
+            m.Box(st.Trim, f, -half - 0.1, half + 0.1, band, y1, -deep, 0.12, 0.9);
+            for (int i = 0; i <= count; i++)
+            {
+                double x = -half + bay * i;
+                m.Box(st.Wall, f, i == 0 ? x : x - pier / 2, i == count ? x : x + pier / 2, y0, band, -deep, 0, 0.7, false, false);
+            }
+            for (int i = 0; i < count; i++)
+            {
+                double c = -half + bay * (i + 0.5);
+                for (int q = 0; q < arc; q++)
+                {
+                    double q0 = Math.PI * q / arc, q1 = Math.PI * (q + 1) / arc, qm = (q0 + q1) / 2, x0 = c - r * Math.Cos(q0), x1 = c - r * Math.Cos(q1), h0 = spring + r * Math.Sin(q0), h1 = spring + r * Math.Sin(q1);
+                    // (the spandrel from the arch up to the band, the soffit back into the wall, the arch's ring of voussoirs a finger proud)
+                    m.Quad(st.Wall, f.P(x0, h0, 0), f.P(x1, h1, 0), f.P(x1, band, 0), f.P(x0, band, 0), f.Way(0, 0, 1), 0.9, 0.95, x0);
+                    m.Quad(st.Wall, f.P(x0, h0, 0), f.P(x1, h1, 0), f.P(x1, h1, -deep), f.P(x0, h0, -deep), f.Way(Math.Cos(qm), -Math.Sin(qm), 0), 0.5, 0.5);
+                    if (detail > 0)
+                        m.Quad(st.Trim, f.P(x0, h0, 0.03), f.P(x1, h1, 0.03), f.P(c - (r + 0.32) * Math.Cos(q1), spring + (r + 0.32) * Math.Sin(q1), 0.03), f.P(c - (r + 0.32) * Math.Cos(q0), spring + (r + 0.32) * Math.Sin(q0), 0.03),
+                            f.Way(0, 0, 1), q % 2 == 0 ? 0.95 : 0.82, q % 2 == 0 ? 0.95 : 0.82);
+                }
             }
         }
 

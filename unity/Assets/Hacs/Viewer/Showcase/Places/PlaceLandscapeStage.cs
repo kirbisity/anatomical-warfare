@@ -185,6 +185,13 @@ namespace Hacs.Viewer.Showcase.Places
             /// <summary>(final, the canal town) The frame mirrored in the water (0: none; Water.shader _Mirror), its least share at any angle, and the banks' scum (0: none), its reach (m) and colour.</summary>
             public float Mirror, MirrorFloor, Scum, ScumWidth = 1.6f, Glint = 1f;
             public Color ScumColour = new Color(0.2f, 0.27f, 0.08f);
+            /// <summary>
+            /// (final, the coastal fort) A sea (Water.shader _SEA; PlaceSea drives its wind from the weather): the least wind it ever has (0..1: a North Sea swell under any sky), its
+            /// foam's colour, its whitecaps, the depth (m) the shore's lace lies over in a calm, the sun's road, the far water's mean slope, the sky's hue in its body.
+            /// </summary>
+            public bool Sea;
+            public float WindLeast, Caps = 1f, Surf = 0.5f, Glitter = 1f, SeaRough = 1f, SeaSky = 0.5f;
+            public Color Foam = new Color(0.86f, 0.9f, 0.9f);
             public static readonly WaterLook River = new WaterLook { Shallow = new Color(0.10f, 0.12f, 0.08f), Deep = new Color(0.012f, 0.03f, 0.035f), DeepAt = 1.2f, Clear = 0.9f, Shore = 0.1f, MinAlpha = 0.3f, Ripple = 0.4f, RippleScale = 1.8f, Rough = 0.06f, SkyGain = 0.7f, Reflect = 0.6f };
             public static readonly WaterLook Pond = new WaterLook { Shallow = new Color(0.09f, 0.11f, 0.07f), Deep = new Color(0.01f, 0.028f, 0.03f), DeepAt = 1.0f, Clear = 0.8f, Shore = 0.1f, MinAlpha = 0.3f, Ripple = 0.22f, RippleScale = 2.2f, Rough = 0.05f, SkyGain = 0.7f, Reflect = 0.6f };
             public static readonly WaterLook Paddy = new WaterLook { Shallow = new Color(0.07f, 0.08f, 0.05f), Deep = new Color(0.035f, 0.045f, 0.03f), DeepAt = 0.25f, Clear = 0.2f, Shore = 0.03f, MinAlpha = 0.55f, Ripple = 0.12f, RippleScale = 1.2f, Rough = 0.12f, SkyGain = 1.1f, Reflect = 0.2f };  // (next17: Reflect the web's own, paddyLook.water.userData.reflects 0.2: at 0.4 the sky's grey between the young rice read as bare sheets)
@@ -211,6 +218,12 @@ namespace Hacs.Viewer.Showcase.Places
             m.SetFloat("_DeepAt", look.DeepAt); m.SetFloat("_Clear", look.Clear); m.SetFloat("_Shore", look.Shore); m.SetFloat("_MinAlpha", look.MinAlpha);
             m.SetFloat("_Ripple", look.Ripple); m.SetFloat("_RippleScale", look.RippleScale); m.SetFloat("_Rough", look.Rough); m.SetFloat("_SkyGain", look.SkyGain); m.SetFloat("_Reflect", look.Reflect);
             m.SetFloat("_Glint", look.Glint); m.SetFloat("_Mirror", look.Mirror); m.SetFloat("_MirrorFloor", look.MirrorFloor); m.SetFloat("_Scum", look.Scum); m.SetFloat("_ScumWidth", look.ScumWidth); m.SetColor("_ScumColour", look.ScumColour.gamma);
+            if (look.Sea)
+            {
+                m.EnableKeyword("_SEA");
+                m.SetFloat("_SeaWind", look.WindLeast); m.SetColor("_SeaFoam", look.Foam.gamma); m.SetFloat("_SeaCaps", look.Caps); m.SetFloat("_SeaSurf", look.Surf);
+                m.SetFloat("_SeaGlitter", look.Glitter); m.SetFloat("_SeaRough", look.SeaRough); m.SetFloat("_SeaSky", look.SeaSky);
+            }
             return m;
         }
 
