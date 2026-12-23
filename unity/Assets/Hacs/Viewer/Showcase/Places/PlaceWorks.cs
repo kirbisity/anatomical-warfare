@@ -187,9 +187,9 @@ namespace Hacs.Viewer.Showcase.Places
                 // (each layer's seam comes and goes along it)
                 double here = seam * Smooth((Noise(u * 2.2, y * 31, 3) - 0.3) * 2.5);
                 bool on = line >= 0 && up >= lines[line].From && up <= lines[line].To, crack = on && lines[line].Crack;
-                double inset = 0.004 * here + 0.007 * Noise(u * 4, y * 14, 4) + 0.03 * Smooth(1 - (top - up) / 0.07) * Smooth((Noise(place * 5, 2, 5) - 0.45) * 4) + (crack ? 0.03 : on ? 0.004 : 0);
+                double inset = 0.008 * here + 0.012 * Noise(u * 4, y * 14, 4) + 0.03 * Smooth(1 - (top - up) / 0.07) * Smooth((Noise(place * 5, 2, 5) - 0.45) * 4) + (crack ? 0.03 : on ? 0.004 : 0);
                 double r = Reach(k, up, inset), damp = 0.5 + 0.5 * Smooth((up + 0.22 * Noise(u * 1.5, 1, 6) - 0.08) / 0.42);
-                double shade = 0.86 * damp * tone * (1 - 0.2 * here) * (0.9 + 0.1 * Noise(u * 3, y * 9, 7)) * (crack ? 0.35 : on ? 0.72 : 1) + 0.12 * Smooth(1 - (top - up) / 0.12);
+                double shade = 0.86 * damp * tone * (1 - 0.42 * here) * (0.72 + 0.28 * Noise(u * 3, y * 9, 7)) * (crack ? 0.35 : on ? 0.72 : 1) + 0.12 * Smooth(1 - (top - up) / 0.12);
                 P3 p = f.P(at + along * r, up, out_ * r);
                 return (y <= 0 ? new P3(p.X, ground(p.X, p.Z) + y, p.Z) : p, f.Way(way.X, 0.06, way.Z), shade);
             }, y, join);
@@ -197,7 +197,7 @@ namespace Hacs.Viewer.Showcase.Places
             for (double low = 0; low < high;)
             {
                 int c = (int)Math.Round(low / Course);
-                double tall = Course * (0.82 + 0.38 * TownMesh.Hash(c, seed, 74)), tone = 0.92 + 0.08 * TownMesh.Hash(c, seed, 75);
+                double tall = Course * (0.82 + 0.38 * TownMesh.Hash(c, seed, 74)), tone = 0.74 + 0.26 * TownMesh.Hash(c, seed, 75);
                 if (high - low - tall < 0.05) tall = high - low;
                 if (low > 0) Face(low, c % Lift == 0 ? 1.6 : 1, tone);
                 Face(low + tall * 0.22, 0, tone);
@@ -221,12 +221,12 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 double s = k % 2 == 0 ? 1 : -1, at = half * (2 * TownMesh.Hash(k, seed, 81) - 1), y = 0.05 + (Top(at) - 0.09) * TownMesh.Hash(k, seed, 82);
                 P3 on = f.P(at, y, s * (Reach(0, y, 0) + 0.0005)), way = f.Way(0, 0.06, s).Unit, side = f.Way(1, 0, 0);
-                if (k % 3 > 0) m.Disc("rammedearth", on, way, 0.004 + 0.009 * TownMesh.Hash(k, seed, 83), 5, 0.4 + 0.6 * TownMesh.Hash(k, seed, 84));
+                if (k % 3 > 0) m.Disc("rammedearth", on, way, 0.006 + 0.014 * Math.Pow(TownMesh.Hash(k, seed, 83), 2), 6, 0.25 + 0.75 * TownMesh.Hash(k, seed, 84));
                 else
                 {
                     double lean = 2.4 * (TownMesh.Hash(k, seed, 85) - 0.5), size = 0.025 + 0.035 * TownMesh.Hash(k, seed, 86);
                     P3 run = side * Math.Cos(lean) + P3.Up * Math.Sin(lean), across = P3.Cross(run, way).Unit;
-                    m.Tri("hessian", on - run * size, on + run * size, on + run * size * 0.4 + across * 0.0035, way, 0.75);
+                    m.Tri("hessian", on - run * size, on + run * size, on + run * size * 0.4 + across * 0.006, way, 1);
                 }
             }
             // the spoil along its foot: flat crumbs a man treads down
