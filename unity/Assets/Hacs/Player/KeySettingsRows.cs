@@ -69,7 +69,7 @@ namespace Hacs.Player
             var reset = new Button { text = HudWords.Of(lang, "keys.reset"), name = "keys-reset" };
             reset.RemoveFromClassList(Button.ussClassName);
             reset.AddToClassList("option");
-            reset.clicked += () => { BattleHud.Book.Reset(); BattleHud.KeepBook(); Draw(caps); };
+            reset.clicked += () => { BattleHud.Book.Reset(); BattleHud.KeepBook(); Draw(lang, caps); };
             section.Add(reset);
             return section;
         }
@@ -92,19 +92,19 @@ namespace Hacs.Player
             cap.style.marginRight = 0;
             cap.style.paddingTop = cap.style.paddingBottom = 2;
             cap.style.paddingLeft = cap.style.paddingRight = 8;
-            cap.text = KeyBook.Cap(BattleHud.Book.KeyOf(action.Id));
+            cap.text = KeyBook.Cap(BattleHud.Book.KeyOf(action.Id), lang);
             cap.clicked += () => Listen(lang, action.Id, cap, caps);
             row.Add(cap);
             caps.Add((action.Id, cap));
             return row;
         }
 
-        private static void Draw(List<(string Id, Button Cap)> caps)
+        private static void Draw(Lang lang, List<(string Id, Button Cap)> caps)
         {
             foreach ((string id, Button cap) in caps)
             {
                 cap.EnableInClassList("on", false);
-                cap.text = KeyBook.Cap(BattleHud.Book.KeyOf(id));
+                cap.text = KeyBook.Cap(BattleHud.Book.KeyOf(id), lang);
             }
         }
 
@@ -114,7 +114,7 @@ namespace Hacs.Player
         private static void Listen(Lang lang, string id, Button cap, List<(string, Button)> caps)
         {
             _listening?.Pause();
-            Draw(caps);
+            Draw(lang, caps);
             cap.text = HudWords.Of(lang, "keys.press");
             cap.EnableInClassList("on", true);
             _listening = cap.schedule.Execute(() =>
@@ -125,7 +125,7 @@ namespace Hacs.Player
                 _listening = null;
                 Waiting = false;
                 if (key != "escape" && BattleHud.Book.Bind(id, key)) BattleHud.KeepBook();
-                Draw(caps);
+                Draw(lang, caps);
             }).Every(0);
             Waiting = true;
             cap.RegisterCallback<DetachFromPanelEvent>(_ => Waiting = false);

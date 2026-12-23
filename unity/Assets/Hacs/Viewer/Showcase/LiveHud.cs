@@ -31,7 +31,8 @@ namespace Hacs.Viewer.Showcase
         private void Hush()
         {
             if (!Quiet) return;
-            foreach (VisualElement e in new[] { _keys, _controls, _cameraBar, _log, _conclude, _banner, _lock, _pausedMark, _status, _clock }) Show(e, false);
+            Show(_keys, false); Show(_controls, false); Show(_cameraBar, false); Show(_log, false); Show(_conclude, false);
+            Show(_banner, false); Show(_lock, false); Show(_pausedMark, false); Show(_status, false); Show(_clock, false);
             if (QuietCards) Show(_hud, false);
         }
 

@@ -51,9 +51,21 @@ namespace Hacs.Menu
             if (double.IsNaN(_since)) _since = time;
             if (broke < Many && dead < Many && time - _since < Patience) return false;
             // (the most of one thing at once is the news; what is not said stays to be said)
-            if (broke >= dead && broke >= rallied) return a.Broke - _saidLeft.Broke == broke ? Say(time, lang, "news.broke", left, broke, 2, () => _saidLeft.Broke = a.Broke) : Say(time, lang, "news.broke", right, broke, 2, () => _saidRight.Broke = b.Broke);
-            if (dead >= rallied) return a.Dead - _saidLeft.Dead == dead ? Say(time, lang, "news.killed", left, dead, 1, () => _saidLeft.Dead = a.Dead) : Say(time, lang, "news.killed", right, dead, 1, () => _saidRight.Dead = b.Dead);
-            return a.Rallied - _saidLeft.Rallied == rallied ? Say(time, lang, "news.rallied", left, rallied, 1, () => _saidLeft.Rallied = a.Rallied) : Say(time, lang, "news.rallied", right, rallied, 1, () => _saidRight.Rallied = b.Rallied);
+            if (broke >= dead && broke >= rallied)
+            {
+                if (a.Broke - _saidLeft.Broke == broke) { _saidLeft.Broke = a.Broke; return Say(time, lang, "news.broke", left, broke, 2); }
+                _saidRight.Broke = b.Broke;
+                return Say(time, lang, "news.broke", right, broke, 2);
+            }
+            if (dead >= rallied)
+            {
+                if (a.Dead - _saidLeft.Dead == dead) { _saidLeft.Dead = a.Dead; return Say(time, lang, "news.killed", left, dead, 1); }
+                _saidRight.Dead = b.Dead;
+                return Say(time, lang, "news.killed", right, dead, 1);
+            }
+            if (a.Rallied - _saidLeft.Rallied == rallied) { _saidLeft.Rallied = a.Rallied; return Say(time, lang, "news.rallied", left, rallied, 1); }
+            _saidRight.Rallied = b.Rallied;
+            return Say(time, lang, "news.rallied", right, rallied, 1);
         }
 
         private bool Fell(double time, Lang lang, string side, SideNumbers now, ref SideNumbers said)
@@ -64,11 +76,10 @@ namespace Hacs.Menu
             return true;
         }
 
-        private bool Say(double time, Lang lang, string key, string side, int n, int weight, Action spent)
+        private bool Say(double time, Lang lang, string key, string side, int n, int weight)
         {
             string line = HudWords.Of(lang, n == 1 && lang == Lang.En ? key + ".one" : key).Replace("{side}", side).Replace("{n}", HudNames.Count(n, lang));
             Add(time, line, weight);
-            spent();
             return true;
         }
 

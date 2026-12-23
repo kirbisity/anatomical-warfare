@@ -357,6 +357,10 @@ namespace Hacs.Menu
             ["keys.mouse.off"] = ("Only looks", "仅转动视角"),
             ["keys.size"] = ("Size of the battle screen", "战斗界面大小"),
             ["keys.nextFight"] = ("The picture's quality, resolution and motion blur change from the next fight.", "画质、分辨率与动态模糊从下一场战斗起生效。"),
+            ["pad.view"] = ("View", "视图键"),
+            ["pad.up"] = ("D-pad Up", "方向键上"),
+            ["pad.right"] = ("D-pad Right", "方向键右"),
+            ["pad.down"] = ("D-pad Down", "方向键下"),
             // the tutorial card
             ["skip"] = ("Skip", "跳过"),
             ["next"] = ("Next", "下一步"),

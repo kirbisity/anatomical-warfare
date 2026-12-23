@@ -34,11 +34,11 @@ namespace Hacs.Player
         /// <summary>What a pad's button is called for an action of the key book, by the letters most pads carry.</summary>
         private static readonly Dictionary<string, string> PadCaps = new Dictionary<string, string>
         {
-            ["guard"] = "LB", ["stepOut"] = "RB", ["run"] = "RT", ["wheel"] = "LT", ["lock"] = "R3", ["jump"] = "L3", ["crawl"] = "View", ["special"] = "D-pad Up", ["art"] = "D-pad Right", ["sidearm"] = "D-pad Down",
+            ["guard"] = "LB", ["stepOut"] = "RB", ["run"] = "RT", ["wheel"] = "LT", ["lock"] = "R3", ["jump"] = "L3", ["crawl"] = "pad.view", ["special"] = "pad.up", ["art"] = "pad.right", ["sidearm"] = "pad.down",
         };
 
         /// <summary>The cap for an action now: the pad's button, or the key it has.</summary>
-        private string KeyCap(string id) => _onPad && PadCaps.TryGetValue(id, out string cap) ? cap : KeyBook.Cap(Book.KeyOf(id));
+        private string KeyCap(string id) => _onPad && PadCaps.TryGetValue(id, out string cap) ? HudWords.Of(_lang, cap) : KeyBook.Cap(Book.KeyOf(id), _lang);
 
 #if ENABLE_INPUT_SYSTEM
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]

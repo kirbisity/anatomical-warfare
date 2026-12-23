@@ -38,6 +38,7 @@ namespace Hacs.Player
         private readonly Vector2[] _figure = new Vector2[5];
         private readonly HandOff _handOff = new HandOff();
         private double _fightClock;
+        private int _darkFor = -2;
         private HintBook _learnt;
 
         private void BuildFight()
@@ -95,7 +96,8 @@ namespace Hacs.Player
             bool on = watch.Played && !over && !PauseOpen && !Touch && !_handOff.Falling && me >= 0 && me < bout.Status.Men.Length && bout.Status.Men[me].State != 2;
             if (!on)
             {
-                foreach (VisualElement e in new VisualElement[] { _ring, _zone, _foe, _toast, _coming, _hints }) HudKit.Show(e, false);
+                HudKit.Show(_ring, false); HudKit.Show(_zone, false); HudKit.Show(_foe, false);
+                HudKit.Show(_toast, false); HudKit.Show(_coming, false); HudKit.Show(_hints, false);
                 _askKnown = false;
                 return;
             }
@@ -135,7 +137,7 @@ namespace Hacs.Player
             if (!duel)
             {
                 HudKit.Show(_foeLock, locked);
-                HudKit.Set(_foeName, HudNames.Short(N(bout.Fighter(foe).Name)));
+                HudKit.Set(_foeName, ShortOf(bout.Fighter(foe).Name));
                 HudKit.Set(_foeTag, Tag(man) ?? "");
                 _foeFill.style.width = Length.Percent(Mathf.Clamp01(man.Health) * 100);
                 _foeFill.style.backgroundColor = HudKit.Side(bout.Fighter(foe).Corner == 0);
@@ -234,6 +236,8 @@ namespace Hacs.Player
             if (dark <= 0.004f) return;
             _dark.style.backgroundColor = new Color(0.02f, 0.015f, 0.012f, dark);
             bool falling = _handOff.Falling && r != null;
+            if (falling && r.WakeAs == _darkFor && _darkWord.text.Length > 0) { _darkWord.style.opacity = Mathf.Clamp01(dark * 3f); return; }
+            _darkFor = falling ? r.WakeAs : -2;
             HudKit.Set(_darkWord, !falling ? "" : r.WakeAs >= 0 && r.WakeAs < bout.FighterCount ? W("hud.fallenNext").Replace("{name}", Man(bout, r.WakeAs)) : W("hud.fallenNobody"));
             _darkWord.style.opacity = Mathf.Clamp01(dark * 3f);
         }
@@ -245,10 +249,14 @@ namespace Hacs.Player
             if (_learnt != null && _learnt.Did(id)) PlayerPrefs.SetString(PrefKeys.HintsLearnt, _learnt.Save());
         }
 
+        private float _hintsAt;
         private readonly List<string> _chances = new List<string>(), _lessons = new List<string>();
 
         private void DrawHints(LiveWatch watch, LiveJsFrames bout, BattleReading r)
         {
+            // (five times a second is quick enough for a hint)
+            if (Time.unscaledTime < _hintsAt && _hintsDrawn != null) return;
+            _hintsAt = Time.unscaledTime + 0.2f;
             LivePlayer me = bout.Player;
             _chances.Clear();
             _lessons.Clear();

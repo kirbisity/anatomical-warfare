@@ -23,6 +23,10 @@ namespace Hacs.Player
         private Button _formation, _fire, _final;
         private bool _shapesOpen;
         private double _serial = double.NaN;
+        // (the readings the plate and the strip were drawn from: nothing is said again until the sim has said something new)
+        private BattleReading _meDrawn, _armyDrawn;
+        private bool _shapedNow;
+        private HudIcon _fireIcon;
 
         /// <summary>The orders of the strip, in its order; the shapes stand behind Formation.</summary>
         private static readonly string[] Strip = { "advance", "charge", "hold", "fallback", "rally", "free" };
@@ -30,9 +34,11 @@ namespace Hacs.Player
 
         private sealed class ArmCard
         {
+            public string Standing;
             public VisualElement Root, Fill;
             public Label Men, Mood, Order;
             public string Key;
+            public int Fit = -1;
         }
 
         private static string KeyOf(string kind)
@@ -76,6 +82,7 @@ namespace Hacs.Player
             HudKit.Box(_orders, "divide");
             _formation = OrderFace(_orders, "order-formation", "formation", W("order.formation"), Cap(Book.KeyOf("formation")), () => ShapesOpen = !ShapesOpen);
             _fire = OrderFace(_orders, "order-fire", "holdFire", W("order.holdFire"), Cap(Book.KeyOf("fire")), () => SendKey(HostSpec.FireOrderKey));
+            _fireIcon = _fire.Q<HudIcon>();
             _final = OrderFace(_orders, "order-finalCharge", "finalCharge", W("order.finalCharge"), Cap(Book.KeyOf("finalCharge")), null);
             _final.tooltip = W("order.finalChargeTitle");
             _cards = HudKit.Box(_army, "row");
@@ -102,7 +109,7 @@ namespace Hacs.Player
         }
 
         /// <summary>The shapes are open over the strip (the Formation button, or G).</summary>
-        public bool ShapesOpen { get => _shapesOpen; set { _shapesOpen = value; if (_shapes != null) HudKit.Show(_shapes, value); } }
+        public bool ShapesOpen { get => _shapesOpen; set { _shapesOpen = value; if (_shapes == null) return; HudKit.Show(_shapes, value); _formation.EnableInClassList("on", value || _shapedNow); } }
 
         /// <summary>Something of the orders is open and was closed by this (Esc asks it before the pause).</summary>
         private bool CloseCommand()
@@ -146,10 +153,13 @@ namespace Hacs.Player
 
         private void DrawMe(LiveJsFrames bout, LiveMan man, int id, BattleReading r)
         {
-            string name = HudNames.Short(N(bout.Fighter(id).Name));
-            HudKit.Set(_meName, name);
-            _meName.style.fontSize = Mathf.Floor(HudNames.Fit(name, 196f, 19f, 12f));
-            HudKit.Set(_meBadge, bout.Hud.IsGeneral(id) ? W("general").ToUpperInvariant() : "");
+            string name = ShortOf(bout.Fighter(id).Name);
+            if (_meName.text != name)
+            {
+                _meName.text = name;
+                _meName.style.fontSize = Mathf.Floor(HudNames.Fit(name, 196f, 19f, 12f));
+            }
+            HudKit.Set(_meBadge, bout.Hud.IsGeneral(id) ? W("general") : "");
             string tag = Tag(man);
             HudKit.Set(_meTag, tag ?? "");
             _health.Set(man.Health, man.HealthDue);
@@ -163,13 +173,16 @@ namespace Hacs.Player
             HudKit.Show(_chillBar, cold >= 0.01f);
             _nausea.style.width = Length.Percent(sick * 100);
             _chill.style.width = Length.Percent(cold * 100);
-            if (r == null || r.Body == null) return;
+            if (r == null || r.Body == null || ReferenceEquals(r, _meDrawn)) return;
+            _meDrawn = r;
             _body.Set(r.Body.Health, r.Body.Broken, r.Body.Severed);
             HudKit.Set(_meLine, BodyWords.Line(_lang, r.Body.Health, r.Body.Broken, r.Body.Severed) ?? "");
         }
 
         private void DrawArmy(BattleReading r)
         {
+            if (ReferenceEquals(r, _armyDrawn)) return;
+            _armyDrawn = r;
             bool can = r.CanCommand;
             HudKit.Show(_barred, !can);
             HudKit.Show(_orders, can);
@@ -188,6 +201,7 @@ namespace Hacs.Player
                 if (shape) { shaped |= on; anyShape |= offered; }
             }
             HudKit.Show(_formation, anyShape);
+            _shapedNow = shaped;
             _formation.EnableInClassList("on", shaped || _shapesOpen);
             _formation.SetEnabled(!r.FinalMade);
             if (!anyShape && _shapesOpen) ShapesOpen = false;
@@ -195,7 +209,7 @@ namespace Hacs.Player
             _fire.EnableInClassList("on", r.HoldingFire);
             _fire.SetEnabled(!r.FinalMade);
             HudKit.Say(_fire, W(r.HoldingFire ? "order.fireAtWill" : "order.holdFire"));
-            _fire.Q<HudIcon>().Icon = r.HoldingFire ? "fire" : "holdFire";
+            _fireIcon.Icon = r.HoldingFire ? "fire" : "holdFire";
             _final.SetEnabled(r.CanFinalCharge);
             DrawArms(r);
             // (a new order is said as news, however it was given: command.js's call)
@@ -217,14 +231,14 @@ namespace Hacs.Player
             {
                 ArmReading arm = r.Arms[i];
                 ArmCard card = _arms[i];
-                HudKit.Set(card.Men, arm.Fit.ToString());
+                if (card.Fit != arm.Fit) { card.Fit = arm.Fit; card.Men.text = arm.Fit.ToString(); }
                 card.Fill.style.width = Length.Percent(arm.Start > 0 ? 100f * arm.Fit / arm.Start : 0f);
                 card.Fill.style.backgroundColor = HudKit.Side(r.Corner == "red");
                 string mood = Hacs.Menu.Mood.Key(arm.Fear, arm.Broken, arm.Fit + arm.Broken);
-                HudKit.Set(card.Mood, (mood == "mood.steady" ? "" : "\u25be ") + W(mood));
+                HudKit.Set(card.Mood, W(mood));
                 card.Mood.EnableInClassList("warn", mood == "mood.wavering");
                 card.Mood.EnableInClassList("bad", mood == "mood.breaking");
-                HudKit.Set(card.Order, W(arm.Standing == "form" ? "order.places" : "order." + arm.Standing));
+                if (card.Standing != arm.Standing) { card.Standing = arm.Standing; card.Order.text = W(arm.Standing == "form" ? "order.places" : "order." + arm.Standing); }
                 card.Root.EnableInClassList("chosen", arm.Key == r.Group);
             }
         }

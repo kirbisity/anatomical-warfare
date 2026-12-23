@@ -359,7 +359,11 @@ namespace Hacs.Player
         {
             if (_finalKey && double.IsNaN(_finalSince)) _finalSince = Time.unscaledTimeAsDouble;
             float share = double.IsNaN(_finalSince) || _read == null || !_read.CanFinalCharge ? 0f : Mathf.Clamp01((float)((Time.unscaledTimeAsDouble - _finalSince) / FinalHold));
-            foreach (Button b in new[] { _final, _wheelFinal }) b.Q("held").style.width = Length.Percent(share * 100f);
+            if (share != _finalShare)
+            {
+                _finalShare = share;
+                _final.Q("held").style.width = _wheelFinal.Q("held").style.width = Length.Percent(share * 100f);
+            }
             if (share < 1f) return;
             _finalSince = double.NaN;
             _finalKey = false;
@@ -368,6 +372,7 @@ namespace Hacs.Player
         }
 
         private bool _finalKey;
+        private float _finalShare;
     }
 
     /// <summary>The wheel's disc: its sectors see-through dark, the one aimed at gold, the hub darker.</summary>

@@ -347,7 +347,7 @@ namespace Hacs.Viewer.Showcase
                         _labels.Add(made);
                     }
                     Label label = _labels[used++];
-                    string tone = LiveFeel.Icons[icon.Kind].tone, word = HudWords.Of(lang, "drama." + icon.Kind);
+                    string tone = LiveFeel.Icons[icon.Kind].tone, word = HudWords.Of(lang, DramaKey(icon.Kind));
                     label.EnableInClassList("small", battle);
                     if (label.text != word) label.text = word;
                     label.EnableInClassList("ko", tone == "ko");
@@ -378,6 +378,9 @@ namespace Hacs.Viewer.Showcase
             for (int i = used; i < _labels.Count; i++) if (_labels[i].style.display != DisplayStyle.None) _labels[i].style.display = DisplayStyle.None;
             IconsNow = used;
         }
+
+        private static readonly Dictionary<string, string> DramaKeys = new Dictionary<string, string>();
+        private static string DramaKey(string kind) => DramaKeys.TryGetValue(kind, out string key) ? key : DramaKeys[kind] = "drama." + kind;
 
         private readonly int[] _iconMan = new int[16], _iconRank = new int[16];
         private readonly float[] _l = new float[16], _t = new float[16], _w = new float[16];

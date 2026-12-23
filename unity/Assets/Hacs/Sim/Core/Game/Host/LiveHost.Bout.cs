@@ -188,7 +188,7 @@ namespace Hacs.Game.Host
             DataNode command = NodeOr(request, "command");
             GameEntry entry = null;
             string weatherKey = null;
-            LevelPlain sides = null;
+            Hacs.Content.LevelPlain sides = null;
             if (NodeOr(request, "entry") != null)
             {
                 // (lane B4c) a game's entry: one of the menu's modes, made by the one path (GameEntries), its man played the side `playAs` asks for

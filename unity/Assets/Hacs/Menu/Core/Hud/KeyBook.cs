@@ -144,8 +144,17 @@ namespace Hacs.Menu
         }
 
         /// <summary>A key as its cap says it: "Space", "Shift", "W", "↑".</summary>
-        public static string Cap(string key)
+        public static string Cap(string key, Lang lang = Lang.En)
         {
+            if (lang == Lang.Zh)
+                switch (key)
+                {
+                    case " ": return "空格";
+                    case "arrowup": return "上";
+                    case "arrowdown": return "下";
+                    case "arrowleft": return "左";
+                    case "arrowright": return "右";
+                }
             switch (key)
             {
                 case null: return "";

@@ -129,6 +129,12 @@ namespace Hacs.Player
             _fitted = Vector2.zero;
             _logDrawn = 0;
             _newsShown = null;
+            _sidesDrawn = false;
+            _clockSecond = -1;
+            _namesSaid[0] = _namesSaid[1] = null;
+            _short.Clear();
+            _meDrawn = null;
+            _armyDrawn = null;
 
             BuildStrength();
             BuildCommand();
@@ -201,7 +207,7 @@ namespace Hacs.Player
         }
 
         private static bool Reduced() =>
-            Motion.IsReduced(Motion.FromStored(PlayerPrefs.GetInt(global::Hacs.Prefs.PrefKeys.Motion, (int)MotionSetting.Auto)), OsMotion.Reduced());
+            Hacs.Menu.Motion.IsReduced(Hacs.Menu.Motion.FromStored(PlayerPrefs.GetInt(global::Hacs.Prefs.PrefKeys.Motion, (int)MotionSetting.Auto)), OsMotion.Reduced());
 
         // ---- the states the keys and the proof open --------------------------------------------------------------------------------
 
@@ -284,6 +290,9 @@ namespace Hacs.Player
             _newsShown = null;
             _newsAt = -100f;
             _events = 0;
+            _sidesDrawn = false;
+            _meDrawn = null;
+            _armyDrawn = null;
             ResultClosed = false;
             NewBoutCommand();
         }
@@ -295,6 +304,7 @@ namespace Hacs.Player
             var size = new Vector2(panel.width, panel.height);
             if (!(size.x > 0) || size == _fitted) return;
             _fitted = size;
+            _sidesDrawn = false;
             _root.EnableInClassList("narrow", Narrow);
             _root.EnableInClassList("low", Low);
             _root.EnableInClassList("touch", Touch);
@@ -314,13 +324,33 @@ namespace Hacs.Player
 
         // ---- the strength bar -----------------------------------------------------------------------------------------------------
 
-        private static SideNumbers Numbers(BattleCount c) => new SideNumbers
+        private SideNumbers Numbers(BattleCount c) => new SideNumbers
         {
             Start = c.Start, Fit = c.Fit, Hurt = c.Hurt, Dead = c.Dead, Fled = c.Fled, Broke = c.Broke, Taken = c.Taken, Rallied = c.Rallied,
-            General = c.General == null ? null : HudNames.Short(N(c.General)), GeneralFell = c.GeneralFell,
+            General = c.General == null ? null : ShortOf(c.General), GeneralFell = c.GeneralFell,
         };
 
+        // (a side's name and a man's are made once: the reading hands the same arrays and names from tick to tick)
+        private readonly Dictionary<string, string> _short = new Dictionary<string, string>();
+        private readonly string[][] _namesOf = new string[2][];
+        private readonly string[] _namesSaid = new string[2];
+
+        /// <summary>A man's name as the plates say it: in the language in force, without its title.</summary>
+        private string ShortOf(string english)
+        {
+            if (string.IsNullOrEmpty(english)) return "";
+            return _short.TryGetValue(english, out string said) ? said : _short[english] = HudNames.Short(N(english));
+        }
+
         private string SideName(string[] names, bool red)
+        {
+            int side = red ? 0 : 1;
+            if (ReferenceEquals(_namesOf[side], names) && _namesSaid[side] != null) return _namesSaid[side];
+            _namesOf[side] = names;
+            return _namesSaid[side] = MakeSideName(names, red);
+        }
+
+        private string MakeSideName(string[] names, bool red)
         {
             var said = new List<string>(names.Length);
             foreach (string name in names) said.Add(N(name));
@@ -329,20 +359,37 @@ namespace Hacs.Player
 
         private void DrawBattle(LiveWatch watch, BattleReading r, bool fresh)
         {
-            HudKit.Set(_clock, HudNames.Clock(r.Time));
             if (!fresh) return;
+            SetClock(r.Time);
             bool flip = !watch.Played && r.Corner != "red";
             _leftRed = r.Corner == "red" ^ flip;
-            _left = Numbers(flip ? r.Theirs : r.Mine);
-            _right = Numbers(flip ? r.Mine : r.Theirs);
+            SideNumbers left = Numbers(flip ? r.Theirs : r.Mine), right = Numbers(flip ? r.Mine : r.Theirs);
+            bool changed = !_sidesDrawn || !left.Equals(_left) || !right.Equals(_right) || r.ByHand != _handDrawn || watch.Played != _playedDrawn;
+            _left = left;
+            _right = right;
             _leftName = SideName(flip ? r.TheirNames : r.MineNames, _leftRed);
             _rightName = SideName(flip ? r.MineNames : r.TheirNames, !_leftRed);
+            _desk.Read(r.Time, _lang, _leftName, _left, _rightName, _right);
+            if (!r.Over || _course.Samples.Count == 0) _course.Read(r.Time, _left, _right);
+            if (!changed) return;
+            _sidesDrawn = true;
+            _handDrawn = r.ByHand;
+            _playedDrawn = watch.Played;
             _track.Battle(StrengthBar.Of(_left, _right), _leftRed);
             DrawSide(0, _leftName, _left, _leftRed);
             DrawSide(1, _rightName, _right, !_leftRed);
             HudKit.Set(_byHand, watch.Played ? W("hud.byHand").Replace("{n}", r.ByHand.ToString()) : "");
-            _desk.Read(r.Time, _lang, _leftName, _left, _rightName, _right);
-            if (!r.Over || _course.Samples.Count == 0) _course.Read(r.Time, _left, _right);
+        }
+
+        private bool _sidesDrawn, _playedDrawn;
+        private int _handDrawn, _clockSecond = -1;
+
+        private void SetClock(double time)
+        {
+            int second = (int)time;
+            if (second == _clockSecond) return;
+            _clockSecond = second;
+            HudKit.Set(_clock, HudNames.Clock(time));
         }
 
         private void DrawSide(int i, string name, SideNumbers n, bool red)
@@ -373,20 +420,21 @@ namespace Hacs.Player
         private void DrawDuel(LiveWatch watch, LiveJsFrames bout)
         {
             LiveStatus status = bout.Status;
-            HudKit.Set(_clock, HudNames.Clock(status.Time));
+            SetClock(status.Time);
             if (status.Men.Length < 2 || bout.FighterCount < 2) return;
             int me = watch.Pad.Player == 1 ? 1 : 0;
             _leftRed = bout.Fighter(me).Corner == 0;
             for (int i = 0; i < 2; i++)
             {
                 int man = i == 0 ? me : 1 - me;
-                Named(_sides[i], N(bout.Fighter(man).Name), bout.Fighter(man).Corner == 0);
+                if (!_sidesDrawn) Named(_sides[i], N(bout.Fighter(man).Name), bout.Fighter(man).Corner == 0);
                 string tag = Tag(status.Men[man]);
                 HudKit.Set(_sides[i].Number, "");
                 HudKit.Set(_sides[i].Of, tag ?? "");
                 _sides[i].Of.EnableInClassList("warn", tag != null);
                 HudKit.Show(_sides[i].Leader, false);
             }
+            _sidesDrawn = _strength.resolvedStyle.width > 0;
             HudKit.Set(_byHand, "");
             _track.Duel(status.Men[me].Health, status.Men[1 - me].Health, _leftRed);
             // (a duel's news: its own blows, from the events the picture has shown)
@@ -399,7 +447,7 @@ namespace Hacs.Player
             }
         }
 
-        private static string Man(LiveJsFrames bout, int id) => id >= 0 && id < bout.FighterCount ? HudNames.Short(N(bout.Fighter(id).Name)) : null;
+        private string Man(LiveJsFrames bout, int id) => id >= 0 && id < bout.FighterCount ? ShortOf(bout.Fighter(id).Name) : null;
 
         /// <summary>How a man stands, in a word, or null while he is well.</summary>
         private string Tag(LiveMan man)
@@ -455,7 +503,7 @@ namespace Hacs.Player
             if (follows)
             {
                 string name = N(bout.Fighter(man).Name);
-                HudKit.Set(_cameraName, _fitted.x < 900f || name.Length > 44 ? HudNames.Short(name) : name);
+                HudKit.Set(_cameraName, _fitted.x < 900f || name.Length > 44 ? ShortOf(bout.Fighter(man).Name) : name);
             }
             HudKit.Show(_wide, mode != 0);
             int take = ToTake(bout);
@@ -483,6 +531,7 @@ namespace Hacs.Player
             if (man < 0) return;
             watch.PlayAs = watch.Shown.Fighter(man).Corner;
             watch.Pad.Switch(man);
+            _handOff.Clear();
             _activeAt = Time.unscaledTime;
         }
 

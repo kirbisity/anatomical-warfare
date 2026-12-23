@@ -250,13 +250,16 @@ namespace Hacs.Game.Host
             int? locked = _bout.Host.Orders.Orders.Lock;
             o.I16(locked ?? -1);
             o.U16(world.Fighters.Count);
+            if (_health.Length < world.Fighters.Count) _health = new double[world.Fighters.Count];
             foreach (Fighter fighter in world.Fighters) // js-for-of
             {
                 o.U8(HrplFrames.StateCode(fighter.State));
                 o.U8((fighter.Player == true ? LivePackets.ManPlayer : 0) | (fighter.Panicked == true ? LivePackets.ManPanicked : 0) | (fighter.Dazed > 0 ? LivePackets.ManDazed : 0)
                     | (fighter.Stagger > 0 ? LivePackets.ManReeling : 0) | (Maiming.BleedingFast(t, fighter) ? LivePackets.ManBleedingFast : 0));
                 o.U8(Js.Min(255, fighter.Knockdowns));
-                o.F32(F32(1 - AiFns.HurtShare(_data.Ai, t, fighter)));
+                double health = 1 - AiFns.HurtShare(_data.Ai, t, fighter);
+                _health[fighter.Id] = health;
+                o.F32(F32(health));
                 o.F32(F32(1 - AiFns.HurtDueShare(_data.Ai, t, fighter)));
                 o.F32(F32(fighter.Stamina));
                 o.F32(F32(fighter.Concussion / Wounding.ConcussionCapacity(t, fighter)));
@@ -268,8 +271,11 @@ namespace Hacs.Game.Host
             }
             End(LivePackets.Status);
             // (slice S5: the battle HUD's read, published whole for the player's frame thread; no packet)
-            _data.Battle = _bout.Tally.Read(_data.Ai, world, _bout.Host.Command.Player, f => 1 - AiFns.HurtShare(_data.Ai, t, f));
+            _data.Battle = _bout.Tally.Read(_data.Ai, world, _bout.Host.Command.Player, _health);
         }
+
+        /// <summary>Each man's health as the status sent it last, by his id: the battle HUD's reading counts the hurt from it.</summary>
+        private double[] _health = System.Array.Empty<double>();
 
         /// <summary>
         /// livesim.mjs:422 finish: the bout's recording (sim.js createRecorder's shape, HostRecording.cs's encoding: D41). Its setup is the start's named

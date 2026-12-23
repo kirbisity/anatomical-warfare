@@ -137,8 +137,8 @@ namespace Hacs.Game.Host
         /// <summary>A fit man under this share of his health is hurt (battletally.js WOUNDED_AT: a quarter gone).</summary>
         public const double HurtUnder = 0.75;
 
-        /// <summary>The reading now. <paramref name="health"/>: a man's health 0..1 as the status sends it (null: no man is counted hurt).</summary>
-        public BattleReading Read(AiData ai, World world, int? player, System.Func<Fighter, double> health = null)
+        /// <summary>The reading now. <paramref name="health"/>: each man's health 0..1 by his id, as the status sends it (null: no man is counted hurt).</summary>
+        public BattleReading Read(AiData ai, World world, int? player, double[] health = null)
         {
             List<SimEvent> events = world.Events;
             for (; _seen < events.Count; _seen++)
@@ -176,7 +176,7 @@ namespace Hacs.Game.Host
                 if (Hacs.Sim.Physics.IntentFns.InFight(f) && f.Panicked != true)
                 {
                     side.Fit++;
-                    if (health != null && health(f) < HurtUnder) side.Hurt++;
+                    if (health != null && health[f.Id] < HurtUnder) side.Hurt++;
                 }
                 else if (f.Id < _killed.Count && _killed[f.Id]) side.Dead++;
                 else if (f.Fled == true) side.Fled++;
@@ -196,7 +196,7 @@ namespace Hacs.Game.Host
                 reading.Z = me.X[P.Pelvis * 3 + 2];
                 reading.Body = BodyOf(world, me);
                 reading.PlayerOut = me.State == "out" || me.Fled == true;
-                if (reading.PlayerOut && reading.BattleMode) reading.WakeAs = BattleGeneralFns.HandOffTarget(world, me)?.Id ?? -1;
+                if (reading.PlayerOut && reading.BattleMode) reading.WakeAs = (Steady(world, me) ?? BattleGeneralFns.HandOffTarget(world, me))?.Id ?? -1;
                 if (CommandFns.OrdersBarred(ai, world, me))
                     reading.Barred = !string.IsNullOrEmpty(DoctrineFns.SideDoctrine(ai, world, corner)) ? "fight.byDoctrine"
                         : AiFns.CommanderOf(world, corner) == null ? "fight.generalFallen" : "fight.onlyGeneral";
@@ -238,6 +238,28 @@ namespace Hacs.Game.Host
                 count.General = general.Body.Inputs.Name;
                 count.GeneralFell = _fell[c];
             }
+        }
+
+        /// <summary>
+        /// The nearest man handOffTarget could choose who has not broken: the page takes the nearest of all, and so may wake the player in a man running for his life; with none
+        /// but broken men left, that is who he wakes as here too. Up on his feet or in the saddle, never down, fled, crawling, or the man leading the side.
+        /// </summary>
+        private static Fighter Steady(World world, Fighter fallen)
+        {
+            double? general = AiFns.CommanderOf(world, fallen.Corner);
+            double? leader = world.Generals != null && world.Generals.TryGetValue(fallen.Corner, out General led) ? led?.Id : null;
+            Fighter best = null;
+            double least = double.PositiveInfinity;
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter f = world.Fighters[i];
+                if (ReferenceEquals(f, fallen) || f.Corner != fallen.Corner || f.Id == general || f.Id == leader || f.State != "up" || f.Panicked == true || f.Fled == true || f.Crawling == true) continue;
+                double dx = f.X[P.Pelvis * 3] - fallen.X[P.Pelvis * 3], dz = f.X[P.Pelvis * 3 + 2] - fallen.X[P.Pelvis * 3 + 2];
+                if (dx * dx + dz * dz >= least) continue;
+                least = dx * dx + dz * dz;
+                best = f;
+            }
+            return best;
         }
 
         private void Kills(World world, BattleReading reading, Fighter me)
@@ -302,7 +324,7 @@ namespace Hacs.Game.Host
         public static BodyReading BodyOf(World world, Fighter man)
         {
             Tables t = world.Tables;
-            var body = new BodyReading { Blood = System.Math.Min(1, (man.BloodLost ?? 0) / Wounding.CollapseAt(t)), Concussion = System.Math.Min(1, man.Concussion / Wounding.ConcussionCapacity(t, man)), Bleeding = Maiming.BleedingFast(t, man) };
+            var body = new BodyReading { Blood = System.Math.Min(1, (man.BloodLost ?? 0) / Wounding.CollapseAt(t)), Concussion = System.Math.Min(1, man.Concussion / Wounding.ConcussionCapacity(t, man)), Bleeding = Hacs.Sim.Body.Maiming.BleedingFast(t, man) };
             for (int i = 0; i < 6; i++)
             {
                 double health = Wounding.PartHealth(t, man, Upper[i]);
