@@ -65,10 +65,12 @@ namespace Hacs.Menu.UI
             RegisterCallback<PointerCancelEvent>(OnCancel);
             RegisterCallback<WheelEvent>(OnWheel);
             RegisterCallback<GeometryChangedEvent>(_ => Redraw());
-            Add(_hint = Overlay(SetupKit.Text("", 11f, false, SetupKit.Ink)));
+            // (on a plate of its own: bare words lay across the field's edge)
+            Add(_hint = Overlay(SetupKit.Text("", 13f, false, SetupKit.Ink)));
             _hint.style.left = 6;
-            _hint.style.right = 6;
-            _hint.style.bottom = 4;
+            _hint.style.bottom = 6;
+            _hint.style.backgroundColor = SetupKit.Plate;
+            SetupKit.Pad(_hint, 5);
             for (int i = 0; i < 2; i++)
             {
                 Add(_grounds[i] = Overlay(SetupKit.Text("", 11f, true, i == 0 ? Red : Blue)));

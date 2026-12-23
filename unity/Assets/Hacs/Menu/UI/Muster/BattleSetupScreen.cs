@@ -105,7 +105,8 @@ namespace Hacs.Menu.UI
 
             // (the panel scrolls: at 1280 by 720 its rows were squeezed under their words and drawn over each other, the walk's still of 12-20; the units' list keeps a height of its own)
             var panelScroll = new ScrollView(ScrollViewMode.Vertical) { name = "setup-panel" };
-            panelScroll.style.width = 320;
+            // (320 wide in words of 11 and 12 could hardly be read at a desk's distance: the owner's 2560 by 1440 stills)
+            panelScroll.style.width = 372;
             panelScroll.style.flexShrink = 0;
             panelScroll.style.marginLeft = 14;
             body.Add(panelScroll);
@@ -121,11 +122,11 @@ namespace Hacs.Menu.UI
             tabs.Add(_sides[1]);
             panel.Add(tabs);
             // what the side picked costs, and the caps on its men (muster.costOf, capSide, capTotal)
-            _lines = SetupKit.Text("", 11f, false, SetupKit.Muted);
+            _lines = SetupKit.Text("", 13f, false, SetupKit.Muted);
             _lines.style.marginBottom = 6;
             panel.Add(_lines);
 
-            panel.Add(SetupKit.Text(W("units"), 12f, true, SetupKit.Gold));
+            panel.Add(SetupKit.Text(W("units"), 14f, true, SetupKit.Gold));
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.style.flexGrow = 1;
             scroll.style.flexShrink = 1;
@@ -148,12 +149,12 @@ namespace Hacs.Menu.UI
             tools.Add(SetupKit.Pill(W("reset"), () => { Sheet.Reset(_corner); Refresh(); }, 13f));
             panel.Add(tools);
 
-            panel.Add(SetupKit.Text(W("formation"), 12f, true, SetupKit.Gold));
+            panel.Add(SetupKit.Text(W("formation"), 14f, true, SetupKit.Gold));
             VisualElement formations = SetupKit.Row();
             foreach (FormationOption formation in sheet.Formations) // js-for-of
             {
                 string key = formation.Key;
-                formations.Add(SetupKit.Pill(strings.Name(formation.Label), () => { Sheet.DrawUp(_corner, key); Refresh(); }, 12f));
+                formations.Add(SetupKit.Pill(strings.Name(formation.Label), () => { Sheet.DrawUp(_corner, key); Refresh(); }, 13f));
             }
             panel.Add(formations);
 
@@ -180,11 +181,14 @@ namespace Hacs.Menu.UI
             if (_saves != null) BuildSaves(panel);
 
             _fight = SetupKit.Pill(W("fight"), PressFight, 20f);
-            _fight.style.marginTop = 4;
+            // (the one thing this screen is for: in the menus' gold)
+            SetupKit.Mark(_fight, true);
+            _fight.style.marginRight = 0;
+            _fight.style.marginTop = 8;
             _fight.style.paddingTop = 12;
             _fight.style.paddingBottom = 12;
             panel.Add(_fight);
-            _note = SetupKit.Text(strings.T("muster.hint"), 12f, false, SetupKit.Muted);
+            _note = SetupKit.Text(strings.T("muster.hint"), 13f, false, SetupKit.Muted);
             _note.style.marginTop = 6;
             panel.Add(_note);
 
@@ -212,7 +216,8 @@ namespace Hacs.Menu.UI
 
         private void BuildSaves(VisualElement panel)
         {
-            panel.Add(SetupKit.Text(W("saved"), 12f, true, SetupKit.Gold));
+            panel.Add(SetupKit.Text(W("saved"), 14f, true, SetupKit.Gold));
+            panel.Add(SetupKit.Text(W("sideName"), 13f, false, SetupKit.Muted));
             _name = new TextField { value = "" };
             _name.style.marginBottom = 4;
             panel.Add(_name);
@@ -227,6 +232,7 @@ namespace Hacs.Menu.UI
             list.style.marginBottom = 6;
             _kept = list.contentContainer;
             panel.Add(list);
+            panel.Add(SetupKit.Text(W("sideCode"), 13f, false, SetupKit.Muted));
             _code = new TextField { value = "" };
             _code.style.marginBottom = 4;
             panel.Add(_code);

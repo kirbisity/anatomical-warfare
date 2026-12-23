@@ -36,6 +36,8 @@ namespace Hacs.Menu.UI
             ["failed"] = ("This battle could not be set up", "无法布置这场战斗"),
             ["setup"] = ("Set up", "布阵"),
             ["saved"] = ("Saved sides (the side picked above)", "已存阵容（上方所选一方）"),
+            ["sideName"] = ("Name for this side", "阵容名称"),
+            ["sideCode"] = ("A side as a code, to share or to paste", "阵容代码：可分享或粘贴"),
             ["saveSide"] = ("Save", "保存"),
             ["load"] = ("Load", "载入"),
             ["delete"] = ("Delete", "删除"),
