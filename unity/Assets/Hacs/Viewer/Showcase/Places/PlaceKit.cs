@@ -174,7 +174,8 @@ namespace Hacs.Viewer.Showcase.Places
             // (live11: the Edo mansion's garden and its city round it in winter: the black pines' needles, the clipped azaleas' darker leaf under their snow,
             // their bark and the maples', the garden's rocks, the trodden snow of the paths, the dark earth and stones under the eaves where no snow falls,
             // the bamboo of the fences, the storehouses' black-and-white tiled skirt)
-            ["pine"] = new Surface("Grass004", new Color(0.2f, 0.27f, 0.17f), 0.8f, 1f, 1.4f),
+            // (final, Edo pass 1: the needles half again lighter: under the night's moon the darker green drew black)
+            ["pine"] = new Surface("Grass004", new Color(0.31f, 0.4f, 0.25f), 0.8f, 1f, 1.4f),
             ["shrub"] = new Surface("Grass004", new Color(0.17f, 0.24f, 0.15f), 0.6f, 1f, 1.2f),
             ["bark"] = new Surface("weathered_planks", new Color(0.4f, 0.33f, 0.28f), 1.2f, 1f, 1.4f),
             ["rock"] = new Surface("Rock030", new Color(0.52f, 0.52f, 0.54f), 2.5f, 1f, 1.5f),

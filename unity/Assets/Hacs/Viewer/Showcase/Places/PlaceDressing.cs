@@ -39,6 +39,9 @@ namespace Hacs.Viewer.Showcase.Places
             _ground = ground ?? ((x, z) => 0f);
             _random = new System.Random(Hash(key));
             Kit.GlowGain = PlaceLookApplier.WeatherLook(Key)?.Glow ?? 1f;
+            // (final, Edo pass 1: the thrown light's strength is the finish's own (Spill) where it gives one; else the paper's glow where that is over 1, as it was.
+            // The blue hour's paper at half its old glow had switched every pool off)
+            { float own = PlaceLookApplier.WeatherLook(Key)?.Spill ?? 0f; _spillLight = own > 0f ? own : Kit.GlowGain > 1f ? Kit.GlowGain : 0f; }
             Kit.GlowWarm = PlaceLookApplier.WeatherLook(Key)?.GlowWarm ?? 1f;
             Plan();
         }
@@ -1501,6 +1504,7 @@ namespace Hacs.Viewer.Showcase.Places
         private readonly System.Collections.Generic.List<Vector3> _spillAt = new System.Collections.Generic.List<Vector3>();
         private readonly System.Collections.Generic.List<Vector2> _spillUv = new System.Collections.Generic.List<Vector2>(), _spillNear = new System.Collections.Generic.List<Vector2>();
         private Material _spillMaterial;
+        private float _spillLight;
 
         /// <summary>A quad of a lit screen's light from <paramref name="start"/> (its near edge's middle) out along <paramref name="front"/>, <paramref name="width"/> across and
         /// <paramref name="reach"/> out, <paramref name="share"/> of the light at its near edge; <paramref name="onGround"/>: its corners laid on the ground.</summary>
@@ -1527,7 +1531,7 @@ namespace Hacs.Viewer.Showcase.Places
 
         private void MakeSpill()
         {
-            if (_spillAt.Count == 0 || SpillGain <= 0f || Kit.GlowGain <= 1f) return;
+            if (_spillAt.Count == 0 || SpillGain <= 0f || _spillLight <= 0f) return;
             Shader shader = Shader.Find("Hacs/Places/Spill");
             if (shader == null) return;
             var mesh = new Mesh { name = "Place spill " + Key, hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
@@ -1539,7 +1543,7 @@ namespace Hacs.Viewer.Showcase.Places
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
             // (the light on the boards and the snow a warm amber, yellower than the paper's own deep glow: its orange added over the blue snow drew magenta)
-            Color glow = SpillColour * (PlaceKit.ShojiGlow * Kit.GlowGain * SpillGain);
+            Color glow = SpillColour * (PlaceKit.ShojiGlow * _spillLight * SpillGain);
             _spillMaterial = new Material(shader) { hideFlags = HideFlags.DontSave, name = "Place spill" };
             _spillMaterial.SetColor("_SpillColour", glow);
             _spillMaterial.SetFloat("_Glint", SpillGlint);
@@ -1565,9 +1569,11 @@ namespace Hacs.Viewer.Showcase.Places
         private struct LampAt { public Vector3 At; public Color Colour; public float Range;  public float Intensity; public bool Spot; public Vector3 Aim; public float Cone; }
         private readonly System.Collections.Generic.List<LampAt> _planLamps = new System.Collections.Generic.List<LampAt>();
 
+        /// <summary>(final) The most real-time lamps a place stands (a knob: -hacsKnob Places.PlaceDressing.LampLimit=0).</summary>
+        public static int LampLimit = 4;
         private void Lamp(float x, float z, Color colour, float range, float high = 2.2f, bool spot = false, float share = 1f, Vector3? aim = null, float cone = 80f)
         {
-            if (_planLamps.Count >= 4) return;   // (the phone's budget: four real-time lamps at most)
+            if (_planLamps.Count >= LampLimit) return;   // (the phone's budget: four real-time lamps at most)
             _planLamps.Add(new LampAt { At = new Vector3(x, _ground(x, z) + high, z), Colour = colour, Range = range, Intensity = share * 2.2f * Mathf.Clamp(high * high / (2.2f * 2.2f), 1f, 16f), Spot = spot, Aim = aim ?? new Vector3(0f, 1f, 0f), Cone = cone });
             _lights++;
         }
@@ -1606,12 +1612,13 @@ namespace Hacs.Viewer.Showcase.Places
         private void ShadowNearest()
         {
             Hacs.Viewer.Showcase.Fx.FireSpec spec = Hacs.Viewer.Showcase.Fx.FireRules.For(Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice.Quality);
-            int shadowed = Mathf.Min(2, spec.ShadowedLights);
+            int shadowed = Mathf.Min(2, spec.ShadowedLights), points = Mathf.Max(0, global::Hacs.Viewer.Showcase.Fx.FireRules.MaxShadowed - 1);
             var ranked = new System.Collections.Generic.List<Light>(_lamps);
             ranked.Sort((a, b) => (a.transform.position - Root.transform.position).sqrMagnitude.CompareTo((b.transform.position - Root.transform.position).sqrMagnitude));
             for (int i = 0; i < ranked.Count; i++)
             {
-                bool cast = i < shadowed;
+                // (final: a point lamp's shadow is six views of the scene, a spot's one: point lamps cast only what the torches' limit leaves over its first)
+                bool cast = i < shadowed && (ranked[i].type == LightType.Spot || points-- > 0);
                 ranked[i].shadows = cast ? spec.Shadows : LightShadows.None;
                 if (cast) { ranked[i].shadowStrength = 0.9f; ranked[i].shadowBias = 0.03f; ranked[i].shadowNormalBias = 0.3f; }
             }

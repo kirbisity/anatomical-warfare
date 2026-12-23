@@ -58,9 +58,17 @@ namespace Hacs.Viewer.Showcase.Fx
         }
 
         /// <summary>How many torches stand round the fight: the look's own, else <see cref="NightTorches"/> at a place whose look says night.</summary>
-        public static int TorchesFor(int lookTorches, bool night) => lookTorches > 0 ? lookTorches : night ? NightTorches : 0;
+        public static int TorchesFor(int lookTorches, bool night) => Mathf.Min(TorchLimit, lookTorches > 0 ? lookTorches : night ? NightTorches : 0);
 
         /// <summary>Whether torch <paramref name="index"/> of those ranked nearest the camera first casts shadows at this step.</summary>
-        public static bool Shadowed(FireSpec spec, int rank) => rank < spec.ShadowedLights;
+        public static bool Shadowed(FireSpec spec, int rank) => rank < Mathf.Min(spec.ShadowedLights, MaxShadowed);
+
+        /// <summary>
+        /// (final) The most torches that cast shadows, whatever the quality gives (a knob: -hacsKnob Fx.FireRules.MaxShadowed=4), and the most torches stood.
+        /// One: the torch nearest the camera. A point light's shadow is six views of every man: measured at Pyongyang's night battle (74 men, Mono player,
+        /// 1280x720), four shadowed torches p50 16.8 ms and p95 20.6, one 10.9 and 15.6, none 8.7 and 12.9, the day 6.6 and 12.1: about 2 ms a torch.
+        /// A place's point lamps cast none beside it (PlaceDressing.ShadowNearest); its spot lamps, one view each, as before.
+        /// </summary>
+        public static int MaxShadowed = 1, TorchLimit = 99;
     }
 }

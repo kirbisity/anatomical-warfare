@@ -34,6 +34,8 @@ namespace Hacs.Viewer.Showcase.Places
         public float TorchReach;
         /// <summary>(next19) The lit paper screens' glow times this (PlaceKit.GlowGain).</summary>
         public float Glow = 1f;
+        /// <summary>(final) The lit screens' and lanterns' light thrown on the ground (PlaceDressing.Spill and Pool), times the paper's own; 0: the glow where it is over 1, else none.</summary>
+        public float Spill;
 
         /// <summary>
         /// (next20) The ground's own warmth, red and blue scaled on the land's colours (the terrain's layers, the blades, the pebbles), where the grade's
@@ -345,7 +347,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (live1, judged live at the Edo mansion against both night references: where the page's dome is not drawn Unity's procedural sky after sunset drew the
             // green band: the blue hour's own gradient sky (NightSky); the golden hour's warm green-ward white balance off (it turned the blue teal); the saturation
             // the family took out given back, a deep blue sky (sky 9, 22, 45) over blue snow; the screens a deeper orange, the lamps blooming warm)
-            Name = "night", Exposure = 1f, Red = 1f, Blue = 1f, Dome = 1.6f, HazeLight = 1f, Meter = 0f,
+            Name = "night", Exposure = 0f, Red = 1f, Blue = 1f, Dome = 1.6f, HazeLight = 1f, Meter = 0f,
             // (live10, against both night references and the page at the mansion: the screens flat glowing panels, red-orange in the player, the snow in front
             // of them unlit. The paper in its lattice (PlaceKit.Lattice), an amber nearer the references' (GlowWarm 0.7: their paper amber to cream, not red), its
             // light thrown on the verandah's boards and out over the snow in front of each screen (PlaceDressing.Spill). In the player at 0.7 the paper read
@@ -365,10 +367,30 @@ namespace Hacs.Viewer.Showcase.Places
             // (live12, the lead: wide1's horizon a bright blue band (luma 59, blue 106) where the lantern reference's far hills are dark and only faintly cool.
             // The night's haze is what lit it, added over the far land in the horizon's blue: a quarter of it (0.03) and the horizon's hue greyer (1c2029):
             // the far land 30 at saturation 0.53, level with the near snow, no band; the near views unchanged to a unit)
-            Shafts = 0.25f, Haze = 0.03f, Contrast = 15f, SunGain = 0.95f, FillGain = 0.12f, ShadowsCool = 0.05f, Saturation = -25f, Torches = 2f,
-            Lamps = 2f, Glow = 1.4f, NightZenith = 0x05070f, NightHorizon = 0x1c2029, NightFloor = 1f, NightSky = 2.5f, OwnBalance = true, GlowWarm = 0.8f,
-            Bloom = 0.8f, BloomThreshold = 0.6f, BloomScatter = 0.75f, HighlightsWarm = 0.3f,
+            // (final, Edo pass 1, by measure on the real card (ronin47) against both night references (95th percentile of luma 112 and 141, never white; the
+            // shade a neutral near-black, saturation 0.23 at the lantern street): the paper and every lamp's pool clipped to white (95th percentile 175 to
+            // 221), the snow's shade a violet-blue (saturation 0.5 to 0.6), the rōnin's black cloth and the pines flat black. The neutral tone curve (ACES
+            // bleaches a bright orange to pink-white); the grade's contrast off (15 over the look's own crushed the shade and burnt the pools); the paper
+            // at a third of its glow (in the player 213, 161, 123: amber, where it was 255, 249, 245), the lamps at half, the torches' pools wide and under the clip (TorchReach, as the siege's night); the
+            // shade's colour muted and the lit colour kept (ShadeMute: the blue out of the snow's shade, the amber whole), a little green-ward and warm
+            // in the balance against the violet; the sky's light on the men two and a half times the land's (FigureFill: black cloth keeps its folds),
+            // the land's fill at 0.3. In the editor: 95th percentile 105 to 131, shade saturation 0.26 at the garden and the fight)
+            Shafts = 0.25f, Haze = 0.03f, Contrast = 0f, SunGain = 0.95f, FillGain = 0.3f, FigureFill = 2.5f, ShadowsCool = 0.06f, Saturation = -5f, Torches = 2.2f, TorchReach = 3.5f,
+            Lamps = 1f, Glow = 0.5f, Spill = 1.0f, NightZenith = 0x05070f, NightHorizon = 0x1c2029, NightFloor = 1f, NightSky = 2.5f, OwnBalance = true, GlowWarm = 1.25f,
+            Bloom = 0.8f, BloomThreshold = 0.6f, BloomScatter = 0.75f, HighlightsWarm = 0.6f, Tone = 2, ShadeMute = 0.5f, ShadeMuteTo = 0.3f, Temperature = 4f, Tint = -4f,
         };
+
+        /// <summary>
+        /// (final, Edo pass 1) The blue hour as the siege's and the lamplit town's nights were tuned over it (seen and closed out before the Edo mansion's night was
+        /// measured against its references): their copies start here, so the mansion's tuning does not move them.
+        /// </summary>
+        public static PlaceWeatherLook BlueHourBefore()
+        {
+            PlaceWeatherLook night = BlueHour.Copy();
+            night.Exposure = 1f; night.Contrast = 15f; night.FillGain = 0.12f; night.FigureFill = 1f; night.ShadowsCool = 0.05f; night.Saturation = -25f; night.Torches = 2f; night.TorchReach = 0f;
+            night.Lamps = 2f; night.Glow = 1.4f; night.Spill = 0f; night.GlowWarm = 0.8f; night.HighlightsWarm = 0.3f; night.Tone = 0; night.ShadeMute = 0f; night.Temperature = 0f; night.Tint = 0f;
+            return night;
+        }
 
         /// <summary>
         /// (next20) The land's haze in this finish's colour (linear rgb in, out): its red and blue scaled, and by night the blue hour's horizon hue at the haze's own light

@@ -22,7 +22,7 @@ namespace Hacs.Viewer.Showcase.Places
 
         private static PlaceWeatherLook LampTown()
         {
-            PlaceWeatherLook night = BlueHour.Copy();
+            PlaceWeatherLook night = BlueHourBefore();
             night.Name = "townnight";
             night.Exposure = 1.7f; night.Contrast = 6f; night.SunGain = 1.8f; night.FillGain = 0.45f; night.FigureFill = 1.4f;
             night.Lamps = 3.5f; night.Glow = 2.4f; night.Torches = 2.4f;

@@ -39,7 +39,7 @@ namespace Hacs.Viewer.Showcase.Places
 
         private static PlaceWeatherLook Siege()
         {
-            PlaceWeatherLook night = BlueHour.Copy();
+            PlaceWeatherLook night = BlueHourBefore();
             night.Name = "siegenight";
             night.NightHazeLight = 3f; night.Exposure = 1.9f; night.Saturation = -45f; night.Lamps = 2.8f; night.Glow = 1.7f; night.Torches = 3.0f; night.TorchReach = 4.5f; night.SunGain = 1.3f; night.Saturation = -22f; night.HighlightsWarm = 1.2f;   // (close-out: at 4.5 the pool burnt the snow and the men beside it white) night.HighlightsWarm = 0.5f;
             return night;

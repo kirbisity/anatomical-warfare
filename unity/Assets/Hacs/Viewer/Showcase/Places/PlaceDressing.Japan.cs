@@ -76,19 +76,22 @@ namespace Hacs.Viewer.Showcase.Places
                 Vector3 elbow = from + out_ * reach * 0.6f + Vector3.down * reach * 0.12f;
                 Vector3 end = from + out_ * reach + Vector3.up * (crown ? 0.25f : R(0.05f, 0.3f));
                 if (!crown) { Kit.Pole("bark", from, elbow, 0.03f * height, 0.022f * height, 5); Kit.Pole("bark", elbow, end, 0.022f * height, 0.014f * height, 5); }
-                float rx = crown ? height * 0.2f : reach * 0.6f + 0.55f, rz = rx * R(0.7f, 0.9f), ry = Mathf.Max(0.35f, rx * 0.45f);
+                float rx = crown ? height * 0.2f : reach * 0.6f + 0.55f, rz = rx * R(0.7f, 0.9f), ry = Mathf.Max(0.4f, rx * 0.58f);
                 // (the lead's review: flat grey plates. Each cloud a rounded heap of needle lumps, dark green on its sides and underside, the snow only a cap
                 // on its top; a second, smaller cloud off the elbow on some limbs, so the branching is not a row of plates on sticks)
+                // (final, Edo pass 1, the lead: still a stack of black plates. Each cloud deeper (0.58 of its width, was 0.45) and made of seven uneven lumps
+                // with a ragged outline, the snow lying lump by lump and not as one flat lid, so the edge against the sky is broken as needles break it)
                 void Cloud(Vector3 at, float cx, float cy, float cz, float t2)
                 {
-                    int lumps = 4;
+                    const int lumps = 7;
                     for (int l = 0; l < lumps; l++)
                     {
-                        Vector3 off = l == 0 ? Vector3.zero : Quaternion.Euler(0, t2 + l * 120f + R(-30, 30), 0) * Vector3.forward * cx * R(0.3f, 0.45f) + Vector3.down * cy * R(0.05f, 0.3f);
-                        float k = l == 0 ? 0.85f : R(0.5f, 0.65f);
-                        Kit.Blob("pine", at + off, new Vector3(cx * k, cy * (l == 0 ? 1f : 0.8f), cz * k), t2 + l * 50f, 0.35f, Pick(10000), 0.85f, 10, 4);
+                        Vector3 off = l == 0 ? Vector3.zero : Quaternion.Euler(0, t2 + l * 60f + R(-25, 25), 0) * Vector3.forward * cx * R(0.4f, 0.7f) + Vector3.up * cy * R(-0.35f, 0.15f);
+                        float k = l == 0 ? 0.8f : R(0.38f, 0.58f);
+                        Vector3 size = new Vector3(cx * k, cy * (l == 0 ? 1f : R(0.6f, 0.85f)), cz * k);
+                        Kit.Blob("pine", at + off, size, t2 + l * 50f, 0.45f, Pick(10000), 0.9f, 10, 5);
+                        if (l != 2) Kit.Blob("snow", at + off + Vector3.up * size.y * 0.55f, new Vector3(size.x * 0.72f, size.y * 0.42f, size.z * 0.68f), t2 + l * 50f, 0.35f, Pick(10000), 0f, 10, 3);
                     }
-                    Kit.Blob("snow", at + Vector3.up * cy * 0.62f, new Vector3(cx * 0.78f, cy * 0.36f, cz * 0.72f), t2, 0.3f, Pick(10000), 0f, 12, 3);
                 }
                 Cloud(end, rx, ry, rz, turn);
                 if (!crown && Pick(2) == 0)
@@ -429,7 +432,9 @@ namespace Hacs.Viewer.Showcase.Places
             // (live12, judged in the player: that group stood under and left of the frame (the lantern 7 m from the eye, below its foot). Moved out to where the
             // fixed view's ground is, 12 to 18 m out: the pine over the stepping path on the frame's right, the lantern by the stepping path in the frame's lower
             // middle, lit (a real lamp: its light on the azaleas and the rocks round it, not only a pool on the snow), the south garden's first lantern lit too)
-            Matsu(-11.5f, -20.5f, 5.5f, 6, 330f);
+            // (final, Edo pass 1: at -11.5, -20.5 the pine stood 16 m from the fixed eye and was cut by the frame's right edge, a black stack over the path; farther
+            // along the path it stands whole against the snow, under the south garden's lantern)
+            Matsu(-3.5f, -21.5f, 6f, 7, 330f);
             Toro(-16f, -14.3f, 1f, true);
             Lamp(-16f, -14.3f, new Color(1f, 0.6f, 0.3f), 7f, 1.15f);
             Shrubs(-19.2f, -14.6f, 0.85f, 3);

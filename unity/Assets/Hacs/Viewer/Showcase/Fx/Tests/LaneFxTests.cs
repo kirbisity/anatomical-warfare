@@ -456,7 +456,9 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             Assert.AreEqual(LightShadows.None, low.Shadows);
             Assert.AreEqual(0f, low.Smoke);
             Assert.IsFalse(FireRules.Shadowed(low, 0));
-            Assert.IsTrue(FireRules.Shadowed(FireRules.For(LookQuality.Medium), 1));
+            // (final: one shadowed torch at most, the nearest: FireRules.MaxShadowed)
+            Assert.IsTrue(FireRules.Shadowed(FireRules.For(LookQuality.Medium), 0));
+            Assert.IsFalse(FireRules.Shadowed(FireRules.For(LookQuality.Medium), 1));
             Assert.IsFalse(FireRules.Shadowed(FireRules.For(LookQuality.Medium), 2));
         }
 
