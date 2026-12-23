@@ -26,6 +26,7 @@ namespace Hacs.Viewer
         private const int RowsPerMan = Rig.BoneCount * 3;
         private static readonly int BonesId = Shader.PropertyToID("_Bones");
         private static readonly int BoneBaseId = Shader.PropertyToID("_BoneBase");
+        private static readonly int BadgeId = Shader.PropertyToID("_HacsBadge");
         private static readonly int ColourId = Shader.PropertyToID("_Color");
         // the armour's sway (Hacs/Armour: Kit/SWAY-HOOK.md's uniforms)
         private static readonly int SwingId = Shader.PropertyToID("_ClothSwing"), HemId = Shader.PropertyToID("_ClothHem"), ClockId = Shader.PropertyToID("_ClothClock"),
@@ -93,6 +94,8 @@ namespace Hacs.Viewer
             /// </summary>
             public bool StandIn;
             public Mesh Tiny;
+            /// <summary>The badge on its men's breasts and backs (<see cref="SignsKit.Sewn"/>).</summary>
+            public Vector4 Badge;
         }
 
         private readonly Material _material;
@@ -269,7 +272,7 @@ namespace Hacs.Viewer
                     if (baseRig != null && _armourShader == null) man.ArmourNote = "no Hacs/Armour shader";
                     if (man.Armour != null)
                     {
-                        skins.Add(new Skin { Near = man.Armour.Split.Mesh, Materials = man.Armour.Materials });
+                        skins.Add(new Skin { Near = man.Armour.Split.Mesh, Materials = man.Armour.Materials, Badge = BadgeOf(info) });
                         Vertices += man.Armour.Vertices;
                     }
                     else
@@ -725,6 +728,9 @@ namespace Hacs.Viewer
             Flush(skin, mesh, shadow, tiny: true);
         }
 
+        private static Vector4 BadgeOf(FighterInfo info) =>
+            KitShelf.Of(info.Dress) != null || SignsKit.OnBoard(MachineLook.Of(info).Armor) ? Vector4.zero : SignsKit.Sewn(info.Dress, info.Body.HeightM);
+
         private void Flush(Skin skin, Mesh mesh, bool shadow, bool tiny = false)
         {
             if (_count == 0) return;
@@ -740,6 +746,7 @@ namespace Hacs.Viewer
                 }
                 _block.SetFloatArray(BoneBaseId, _bases);
                 _block.SetVectorArray(ColourId, _colours);
+                _block.SetVector(BadgeId, tiny ? Vector4.zero : skin.Badge);
                 ShadowCastingMode shadows = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 if (skin.StandIn && !tiny)
                 {

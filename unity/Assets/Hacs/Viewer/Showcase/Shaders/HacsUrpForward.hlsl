@@ -194,6 +194,11 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
 }
 #endif
 
+#ifdef HACS_ARMOUR
+#include "HacsBadge.hlsl"
+float4 _HacsBadge;   // (BodyRenderer: SignsKit.Sewn)
+#endif
+
 half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_TARGET
 {
     UNITY_SETUP_INSTANCE_ID(i);
@@ -225,6 +230,10 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     if (_Mode > 1.5 && _Mode < 2.5 && _Plates.x > 0.0) lace = saturate(max(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv.xy).a, SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv.xy).a));
     #endif
     HacsFinish(i, s, lace);
+#endif
+#ifdef HACS_ARMOUR
+    // (his side's badge, over the finish: its own cloth)
+    if (_HacsBadge.x > 0.5 && !(_SkinInUv1 > 0.5 && i.uv1.x > 0.5)) s.normalTS.xy *= half(1.0 - HacsBadge(i.restOS * _HacsBadge.w, _HacsBadge.xyz, s.metallic < 0.4, s));
 #endif
     if (s.useTS > 0.5)
     {

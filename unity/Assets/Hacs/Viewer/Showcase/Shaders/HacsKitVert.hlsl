@@ -1,10 +1,11 @@
 // Hacs/Showcase/Kit's vertex (Viewer/Render/KitShelf.cs KitMeshes writes the mesh, BodyRendererKits.cs the bones). _BoneBase is a man's kit's block in _Bones: six
-// rows of his own (four colours, then the bits of the parts he has lost, and a spare), then three a bone: the rig's 17 fitted to him and the kit's own.
+// rows of his own (four colours, then the bits of the parts he has lost and his side's badge), then three a bone: the rig's 17 fitted to him and the kit's own.
 // uv1: the colour a vertex takes (or -1), its part, how free it hangs (0 at a seam, 1 at a free edge), its finish.
 #ifndef HACS_KIT_VERT_INCLUDED
 #define HACS_KIT_VERT_INCLUDED
 
 #define KIT_HEADER 6
+#define KIT_BADGE_SLOTS 8   // (KitMeshes.BadgeSlots: added to the colour a vertex takes where the badge is worn)
 #define KIT_FLUTTER 0.008   // m, a free edge's most
 
 // the wind every cloth takes (BodyRenderer sets it a frame, as HacsArmourSway.g.hlsl reads it)
@@ -49,6 +50,7 @@ void HacsKitSkin(Attributes a, inout float3 p, inout float3 n, inout float4 tan)
 float4 HacsKitColour(Attributes a)
 {
     int slot = (int)floor(a.uv1.x + 0.5);
+    if (slot >= KIT_BADGE_SLOTS - 1) slot -= KIT_BADGE_SLOTS;
     if (slot < 0) return a.color;
     int man = (int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3;
     return float4(a.color.rgb * _Bones[man + slot].rgb, a.color.a);

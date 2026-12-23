@@ -11,6 +11,21 @@ namespace Hacs.Viewer
     /// </summary>
     public static class SignsKit
     {
+        /// <summary>
+        /// A badge as the shaders lay it on the wearer's own surface (HacsBadge.hlsl): its mark (1 a cross, 2 a saltire, 3 a disc, 4 a plumb bob; 0 none), the mark's colour and its
+        /// field's (0xRRGGBB), and what brings a man of <paramref name="heightM"/> to the height its place is given at.
+        /// </summary>
+        public static Vector4 Sewn(DressInputs dress, double heightM = 1.7424)
+        {
+            DressValue badge = dress?.Badge;
+            if (badge == null || !badge.IsObject) return Vector4.zero;
+            string mark = badge.Get("mark").AsString();
+            return new Vector4(mark == "saltire" ? 2 : mark == "disc" ? 3 : mark == "plumb" ? 4 : 1, MachineLook.Hex(badge.Get("color"), 0xb3161b), MachineLook.Hex(badge.Get("field"), 0xe8e2d0), (float)(1.7424 / heightM));
+        }
+
+        /// <summary>Whether his badge is a board before and behind him: over an o-yoroi's box alone, whose plates are not his body's surface.</summary>
+        public static bool OnBoard(DressValue armour) => OyoroiKit.Is(armour);
+
         public static bool Has(DressValue badge, DressValue sash) => (badge != null && badge.IsObject) || (sash != null && !string.IsNullOrEmpty(sash.AsString()));
 
         public static List<RobotShell.Piece> Build(BodyRecord body, DressValue badge, DressValue sash)

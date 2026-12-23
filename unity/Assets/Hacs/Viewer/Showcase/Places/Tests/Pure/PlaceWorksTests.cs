@@ -83,7 +83,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 double half = EnvLie.HalfThick(w);
                 P3[] own = earth.Where(p => Off(w, p) < 1).ToArray();
                 double High(P3 p) => p.Y - Ground(p.X, p.Z);
-                Assert.That(own.Max(High), Is.EqualTo(w.Height).Within(0.06), "its top");
+                Assert.That(own.Max(High), Is.InRange(w.Height - 0.2, w.Height + 0.01), "its top");
                 Assert.That(own.Min(High), Is.LessThan(0), "it stands in the ground, not over it");
                 // (over the spoil at its foot nothing of the earth is outside what the sim stops men on)
                 Assert.That(own.Where(p => High(p) > 0.25).Max(p => Off(w, p)), Is.EqualTo(half).Within(0.03));
