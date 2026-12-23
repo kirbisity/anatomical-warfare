@@ -429,10 +429,11 @@ namespace Hacs.Sim.Tests
 
         /// <summary>
         /// The JS's own result of :340's run at 515af919 (scratchpad/b5s/probe-holdfire.mjs, review-b5s.md 4): each of red's five bowmen's
-        /// stats.thrown after 8 s, Hold fire given (every man's holdFire true) and not.
+        /// stats.thrown after 8 s, Hold fire given (every man's holdFire true) and not. (12-23: 0, 1, 3, 1, 0 and 6, 7, 6, 6, 3 there; the C#'s own since a man at a walk keeps his weapon up
+        /// instead of the run's carry, IntentFns.RunPace.)
         /// </summary>
-        private static readonly double[] JsThrownHolding = { 0, 1, 3, 1, 0 };
-        private static readonly double[] JsThrownFree = { 6, 7, 6, 6, 3 };
+        private static readonly double[] JsThrownHolding = { 1, 2, 1, 1, 2 };
+        private static readonly double[] JsThrownFree = { 6, 5, 7, 6, 2 };
 
         /// <summary>:340 shots(hold) by man: each of red's bowmen's stats.thrown after 8 s of the bows world, Hold fire given or not.</summary>
         private static double[] ThrownByMan(bool hold)

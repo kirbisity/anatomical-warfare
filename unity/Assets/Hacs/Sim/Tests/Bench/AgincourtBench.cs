@@ -17,7 +17,7 @@ namespace Hacs.Sim.Tests.Bench
     /// <summary>
     /// What a watched battle comes to over many seeds: who wins, the losses of each side, where arrows went through and what killed. A measurement, never a check and never a
     /// target (outcomes follow the men, their armour and the ground). Run by name: <c>dotnet test unity/dotnet-sim -c Release --filter Name~ABattleOverManySeeds</c>, with
-    /// HACS_BATTLE (agincourt), HACS_SEEDS (20), HACS_SECONDS (240) and HACS_BENCH_OUT for the file the lines are added to.
+    /// HACS_BATTLE (agincourt; customN: N men), HACS_SEEDS (20), HACS_SECONDS (240) and HACS_BENCH_OUT for the file the lines are added to.
     /// </summary>
     [Explicit("a measurement: run by name")]
     public class AgincourtBench
@@ -27,7 +27,7 @@ namespace Hacs.Sim.Tests.Bench
         private sealed class Outcome
         {
             public string Winner;
-            public double Seconds;
+            public double Seconds, Milliseconds;
             public readonly SortedDictionary<string, int> Counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
             public void Add(string key, int by = 1) => Counts[key] = (Counts.TryGetValue(key, out int was) ? was : 0) + by;
         }
@@ -45,7 +45,9 @@ namespace Hacs.Sim.Tests.Bench
         {
             var errors = new List<string>();
             var host = new LiveHost(BigBattleBench.HostData.Value, () => 0, (kind, payload, length) => { if (kind == LivePackets.Error) errors.Add(Encoding.UTF8.GetString(payload, 0, length)); });
-            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":{\"mode\":\"battle\",\"key\":\"" + battle + "\"},\"seed\":" + seed + ",\"playAs\":-1}");
+            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":" + (battle.StartsWith("custom", StringComparison.Ordinal)
+                ? "{\"mode\":\"custom\",\"battle\":" + BigBattleBench.CustomFile(int.Parse(battle.Substring(6), CultureInfo.InvariantCulture) / 2) + "}"
+                : "{\"mode\":\"battle\",\"key\":\"" + battle + "\"}") + ",\"seed\":" + seed + ",\"playAs\":-1}");
             // (the content's own caches are filled as a battle is made: one at a time; the fights then share nothing)
             lock (BigBattleBench.HostData) host.Receive(LivePackets.Start, start, start.Length);
             Assert.That(errors, Is.Empty, "the start");
@@ -60,9 +62,21 @@ namespace Hacs.Sim.Tests.Bench
             var held = new double[world.Fighters.Count];
             var where = world.Fighters.Select(f => (double[])f.Root.Clone()).ToArray();
             GridWorks works = Hacs.Sim.Physics.FieldWorks.WorksOf(world.Memo, world.Arena);
+            int steps = 0;
+            var watch = new System.Diagnostics.Stopwatch();
             while (world.Time < most && world.Verdict == null)
             {
+                watch.Start();
                 SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
+                watch.Stop();
+                // (the men ordered to run with a weapon in hand whose real pace is a walk's or less, and how many of them are in the run's carry)
+                if (steps++ % 30 == 0)
+                    foreach (Fighter man in world.Fighters)
+                    {
+                        if (man.State != "up" || man.Mount != null || man.Running != true && man.RunMode != true || man.Weapon == null || !man.Weapon.Held || Math.Sqrt(man.RootVelocity[0] * man.RootVelocity[0] + man.RootVelocity[1] * man.RootVelocity[1]) > 1) continue;
+                        outcome.Add("slow runners seen");
+                        if (man.RunPose > 0.5) outcome.Add("slow runners seen in the run's carry");
+                    }
                 BattleEnd.JudgeBattle(play.Ai, world);
                 if (works != null) Held(world, works, held, where, kits, outcome);
                 if (read > world.Events.Count) read = 0;
@@ -93,6 +107,7 @@ namespace Hacs.Sim.Tests.Bench
                 outcome.Add(corner + " lost", world.Fighters.Count(f => f.Corner == corner && f.State == "out"));
             }
             outcome.Add("missiles stopped by the works", (int)world.Screened);
+            outcome.Milliseconds = watch.Elapsed.TotalMilliseconds / Math.Max(1, steps);
             outcome.Winner = world.Verdict == null ? "undecided" : world.Verdict.Winner ?? "draw";
             outcome.Seconds = world.Time;
             return outcome;
@@ -131,6 +146,7 @@ namespace Hacs.Sim.Tests.Bench
             o.Append("### ").Append(battle).Append(", ").Append(seeds).Append(" seeds\n");
             foreach (var won in outcomes.GroupBy(x => x.Winner)) o.Append("won by ").Append(won.Key).Append(": ").Append(won.Count()).Append('\n');
             o.Append("seconds: mean ").Append(F(outcomes.Average(x => x.Seconds))).Append('\n');
+            o.Append("ms a step: ").Append(F(outcomes.Average(x => x.Milliseconds))).Append('\n');
             foreach (string key in outcomes.SelectMany(x => x.Counts.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal))
             {
                 double[] all = outcomes.Select(x => x.Counts.TryGetValue(key, out int n) ? (double)n : 0).ToArray();

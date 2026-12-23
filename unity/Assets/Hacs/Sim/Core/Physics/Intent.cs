@@ -16,18 +16,36 @@ namespace Hacs.Sim.Physics
         /// <summary>
         /// physics.js:1477 easeRunPose(fighter, dt): `fighter.runPose`, the share of the run's pose, eased toward 1 while he runs free (or walks
         /// free, or a gait's speed still carries him) and toward 0 otherwise; 0 (and nothing written) while he neither runs nor has any.
+        /// (Unity's own: a man running with a weapon in his hand has the pose only as far as he really goes at a run, <see cref="RunPace"/>.)
         /// </summary>
         public static double EaseRunPose(World world, Fighter fighter, double dt)
         {
             CfgWorld w = Cw(world);
             bool running = fighter.RunMode == true || (fighter.Running == true && fighter.Rush == null && fighter.Move > 0.3 && (fighter.NearestFoe ?? double.PositiveInfinity) > w.RunCarry.GuardFrom) || WalksFree(world, fighter) || BrakesFromGait(world, fighter);
+            double share = running ? RunPace(world, fighter) : 0;
             if (!running && !JsValueRead.Truthy(fighter.RunPose)) return 0;
             bool free = running && fighter.Punch == null && fighter.Defence == null && fighter.Clinch == null && fighter.Pin == null && fighter.Pickup == null && fighter.Crawling != true && fighter.Mount == null && fighter.State == FighterStates.Up;
             double rate = Js.Min(1, w.RunMode.Ease * dt);
-            double next = (fighter.RunPose ?? 0) + ((free ? 1 : 0) - (fighter.RunPose ?? 0)) * rate;
+            double next = (fighter.RunPose ?? 0) + ((free ? share : 0) - (fighter.RunPose ?? 0)) * rate;
             fighter.RunPose = next < 0.01 ? 0 : next;
             fighter.JsSet("runPose");
             return fighter.RunPose.Value;
+        }
+
+        /// <summary>
+        /// How far a man running with a weapon in his hand is really at a run, by the speed he makes over the ground, whatever he was told to do: 0 at his own easy walk or slower (held by mud,
+        /// a press or a slope he wades with his guard up), 1 at the speed his legs go from a walk into a run (gait.js), between them between. 1 for empty hands, and for one walking at ease with
+        /// no enemy near, whose carry is the walk's.
+        /// </summary>
+        public static double RunPace(World world, Fighter fighter)
+        {
+            if (fighter.Weapon == null || !fighter.Weapon.Held || fighter.Running != true && fighter.RunMode != true && fighter.GaitCarry != true) return 1;
+            if (fighter.Running != true && fighter.RunMode != true && WalksFree(world, fighter)) return 1;
+            double[] velocity = fighter.RootVelocity;
+            double speed = velocity == null ? 0 : JsMath.Hypot(velocity[0], velocity[1]), full = GaitFns.WalkRunSpeed(world.Tables.Config, fighter);
+            if (speed >= full) return 1;
+            double walk = GaitFns.PreferredWalk(world, fighter);
+            return speed <= walk ? 0 : (speed - walk) / (full - walk);
         }
 
         /// <summary>physics.js:1492 walksFree(fighter): walking forward where no enemy is near, on his feet with nothing else to do.</summary>

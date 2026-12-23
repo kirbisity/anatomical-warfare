@@ -139,13 +139,13 @@ namespace Hacs.Sim.Tests
         /// its back (it is bolted there: keepSeat never unhorses it); the man then held it down, and held there its neck never comes low, so the
         /// pin's count never ran and every rise was beaten: down, rising, down, for ever, and boutWinner never answered. The source does the same
         /// (run headless: peasant v dogSpot seed 3, orderAlpha seeds 1 and 2). A man on his mount is not on the floor to be held: not pinned,
-        /// his failed rises floor him (or he gets up), and the bout is judged. These two were stuck before (watched, seed 3).
+        /// his failed rises floor him (or he gets up), and the bout is judged. These two were stuck before (watched, seed 3; seed 2 since 12-23, when Spot is put down in both).
         /// </summary>
         [TestCase("peasant")]
         [TestCase("orderAlpha")]
         public void SpotPutDown_IsNotHeldOnItsBack_AndTheBoutIsJudged(string red)
         {
-            var run = new Run("{\"mode\":\"versus\",\"red\":[\"" + red + "\"],\"blue\":[\"dogSpot\"],\"place\":\"colosseum\"}", -1);
+            var run = new Run("{\"mode\":\"versus\",\"red\":[\"" + red + "\"],\"blue\":[\"dogSpot\"],\"place\":\"colosseum\"}", -1, 2);
             World world = run.World;
             bool wasDown = false, pinned = false;
             for (int i = 0; i < 1800 && world.Verdict == null && run.Errors.Count == 0; i++)
