@@ -85,8 +85,19 @@ namespace Hacs.Player
             yield return Step("the duel", For(3f), "01-duel");
             yield return Step("locked on, a blow asked for", Do(() => { Key("tab"); Key(HostPad.ClickKey(FightParts.Head, 0)); }, 0.5f), "02-blow");
             yield return Step("closer", Closer(), "03-fight");
+            yield return Step("wounded: the body's figure", Wounded(), "03b-wounded");
             yield return Step("fought to its end", ToEnd(), "04-end");
             yield return Home();
+        }
+
+        /// <summary>He stands and takes what comes till a part of him is worse than sound (or the duel is over).</summary>
+        private IEnumerator Wounded()
+        {
+            bool Hurt() { BodyReading body = CSharpSim.Data.Battle?.Body; if (body == null) return false; for (int i = 0; i < 6; i++) if (BodyWords.Step(body.Health[i], body.Broken[i], body.Severed[i]) > 1) return true; return false; }
+            yield return Until(() => Hurt() || GameSession.Current.Phase == GamePhase.Ended, 90, "a wound");
+            Expect(Hurt(), "the duel ended with him unhurt");
+            BodyReading b = CSharpSim.Data.Battle.Body;
+            Note("health " + string.Join(" ", Array.ConvertAll(b.Health, h => h.ToString("F2", CultureInfo.InvariantCulture))) + ", bleeding " + b.Bleeding);
         }
 
         private static void Speak(Lang lang)

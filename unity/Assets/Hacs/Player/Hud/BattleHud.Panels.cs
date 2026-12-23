@@ -82,7 +82,7 @@ namespace Hacs.Player
             _duelFoot = HudKit.Box(foot, "row");
             HudKit.Press(_duelFoot, "hud-banner-menu", W("menu"), Menu);
             HudKit.Press(_duelFoot, "hud-retry", W("hud.retry"), () => Watch?.NewBout(Watch.Seed)).tooltip = W("hud.retryTitle");
-            HudKit.Press(_duelFoot, "hud-again", W("rematch"), Again, "primary");
+            HudKit.Press(_duelFoot, "hud-again", W("hud.anew"), Again, "primary");
             HudKit.Show(_end, false);
             _endDrawn = false;
         }
@@ -165,7 +165,7 @@ namespace Hacs.Player
             HudKit.Show(_duelFoot, !battle);
             HudKit.Show(_chart, battle && !Low);
             HudKit.Show(_tally, battle);
-            if (battle) DrawBattleEnd(watch, r); else DrawDuelEnd(bout);
+            if (battle) DrawBattleEnd(watch, r); else DrawDuelEnd(bout, r);
         }
 
         private string Title()
@@ -185,6 +185,7 @@ namespace Hacs.Player
             HudKit.Set(_endTitle, winner < 0 ? W("hud.drawn") : W("hud.holds").Replace("{side}", winner == 0 ? _leftName : _rightName));
             // (played: the player's own victory in gold)
             _endTitle.EnableInClassList("gold", watch.Played && winner == 0);
+            HudKit.Show(_endWhy, true);
             HudKit.Set(_endWhy, _course.Why(_lang, _leftName, _rightName, winner, r.How));
             _chart.Set(_course, _leftRed, m => W("moment." + m.Kind).Replace("{side}", m.Side == 0 ? _leftName : _rightName));
             _tally.Clear();
@@ -207,13 +208,15 @@ namespace Hacs.Player
                 HudKit.Text(row, figure == 0 ? "tally-figure muted" : "tally-figure", figure.ToString());
         }
 
-        private void DrawDuelEnd(LiveJsFrames bout)
+        private void DrawDuelEnd(LiveJsFrames bout, BattleReading r)
         {
             LiveBanner banner = bout.Banner;
             HudKit.Set(_endWhen, HudNames.Clock(bout.Status.Time));
             _endTitle.EnableInClassList("gold", false);
             HudKit.Set(_endTitle, banner.battle ? W("hud.drawn") : HudWords.Wins(_lang, banner.kind, HudNames.Short(N(banner.name))));
-            HudKit.Set(_endWhy, "");
+            WoundReading w = r != null ? r.Wound : null;
+            HudKit.Set(_endWhy, w == null ? "" : DuelWhy.Line(_lang, w.How, w.Part, w.BledOut, w.Seconds, w.Bleeding));
+            HudKit.Show(_endWhy, w != null);
             HudKit.Set(_endBest, "");
         }
     }

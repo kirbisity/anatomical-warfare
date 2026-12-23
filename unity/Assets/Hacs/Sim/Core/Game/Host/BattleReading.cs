@@ -50,6 +50,18 @@ namespace Hacs.Game.Host
         public bool Bleeding;
     }
 
+    /// <summary>
+    /// What put the loser of a duel down, read from the fight's own events (none where they do not tell): the blow (a cut, a thrust, or a blow that did not go in), the part of the
+    /// body it met (the capsule's key: "head", "trunk", "lThigh"), and, where he bled out, how long before that it was dealt and how many of his wounds bled.
+    /// </summary>
+    public sealed class WoundReading
+    {
+        public string How, Part;
+        public bool BledOut;
+        public double Seconds;
+        public int Bleeding;
+    }
+
     /// <summary>What the battle HUD shows now: both sides' counts ("mine" is the player's corner), the orders, and the verdict once there is one.</summary>
     public sealed class BattleReading
     {
@@ -88,6 +100,8 @@ namespace Hacs.Game.Host
         public bool PlayerOut;
         public int WakeAs = -1;
         public bool BattleMode;
+        /// <summary>A duel decided: the wound that decided it (null: not over, no duel, or nothing in the events says).</summary>
+        public WoundReading Wound;
     }
 
     /// <summary>A bout's reader: keeps the dead (battletally.js isDeath over the events, each read once) between readings.</summary>
@@ -100,6 +114,7 @@ namespace Hacs.Game.Host
         private readonly double[] _fell = { double.NaN, double.NaN };
         private readonly int[] _rallied = new int[2], _general = { -1, -1 };
         private int _seen;
+        private WoundReading _wound;
         /// <summary>The sides' names (red, blue), set by the host as the bout is made (main.js sideName).</summary>
         public string[] Red = System.Array.Empty<string>(), Blue = System.Array.Empty<string>();
 
@@ -219,6 +234,7 @@ namespace Hacs.Game.Host
             {
                 reading.Winner = world.Verdict.Winner ?? "draw";
                 reading.How = world.Verdict.How ?? "";
+                if (red == 1 && blue == 1 && world.Verdict.Winner != null) reading.Wound = _wound ??= Deciding(world, world.Fighters[world.Fighters[0].Corner == world.Verdict.Winner ? 1 : 0]);
             }
             return reading;
         }
@@ -264,6 +280,36 @@ namespace Hacs.Game.Host
             }
             return best;
         }
+
+        /// <summary>
+        /// The wound that decided a duel: the blow of the very moment he was put out, or, bled out, the deepest of the wounds that bled. Null where he was put out by no blow (held
+        /// down, stopped, drowned) or no wound of his is on record as bleeding.
+        /// </summary>
+        public static WoundReading Deciding(World world, Fighter loser)
+        {
+            List<SimEvent> events = world.Events;
+            SimEvent end = null;
+            for (int i = events.Count - 1; i >= 0 && end == null; i--)
+                if (events[i].Fighter == loser.Id && (events[i].Kind == "killed" || events[i].Kind == "bledOut" || events[i].Kind == "knockout" || events[i].Kind == "severed")) end = events[i];
+            if (end == null) return null;
+            bool bled = end.Kind == "bledOut";
+            SimEvent wound = null;
+            int bleeding = 0;
+            for (int i = 0; i < events.Count; i++)
+            {
+                SimEvent e = events[i];
+                if (e.Defender != loser.Id || e.Target.Kind != JsKind.String || e.Time > end.Time) continue;
+                if (!bled) { if (end.Time - e.Time < 1e-6) wound = e; continue; }
+                if (e.Bleeds != true) continue;
+                bleeding++;
+                if (wound == null || Depth(e) > Depth(wound)) wound = e;
+            }
+            if (wound == null) return null;
+            double cut = wound.Cut ?? 0, pierce = wound.Pierce ?? 0;
+            return new WoundReading { How = pierce > 0.5 && pierce >= cut ? "thrust" : cut > 0.5 ? "cut" : "blow", Part = wound.Target.Text, BledOut = bled, Seconds = end.Time - wound.Time, Bleeding = bleeding };
+        }
+
+        private static double Depth(SimEvent e) => (e.Cut ?? 0) + (e.Pierce ?? 0);
 
         private void Kills(World world, BattleReading reading, Fighter me)
         {

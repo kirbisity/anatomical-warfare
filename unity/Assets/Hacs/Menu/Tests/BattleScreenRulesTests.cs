@@ -94,6 +94,17 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
+        public void ADuelsEnd_NamesTheWound_OrSaysNothing()
+        {
+            Assert.That(DuelWhy.Line(Lang.En, "cut", "lThigh", true, 14.2, 1), Is.EqualTo("Bled out 14 seconds after a cut to the left thigh."));
+            Assert.That(DuelWhy.Line(Lang.En, "thrust", "head", false, 0, 0), Is.EqualTo("A thrust to the head ended it."));
+            Assert.That(DuelWhy.Line(Lang.En, "cut", "rForearm", true, 9, 3), Is.EqualTo("Bled out from three wounds, the deepest a cut to the right forearm."));
+            Assert.That(DuelWhy.Line(Lang.En, "cut", "neck", true, 1.1, 1), Is.EqualTo("Bled out one second after a cut to the neck."));
+            Assert.That(DuelWhy.Line(Lang.Zh, "cut", "lThigh", true, 14.2, 1), Is.EqualTo("左大腿割伤，14 秒后失血倒下。"));
+            Assert.That(DuelWhy.Line(Lang.En, "cut", "tail", true, 3, 1), Is.EqualTo(""), "a part with no word");
+        }
+
+        [Test]
         public void AnArmsMood_ComesOfItsFearAndItsBroken()
         {
             Assert.That(Mood.Key(0.1, 0, 20), Is.EqualTo("mood.steady"));

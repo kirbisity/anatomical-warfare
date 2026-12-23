@@ -208,6 +208,28 @@ namespace Hacs.Sim.Tests
             host.Receive(LivePackets.Tick, payload, payload.Length);
         }
 
+        [Test, Timeout(600000)]
+        public void ADuelsEnd_NamesTheWoundThatDecidedIt()
+        {
+            int told = 0;
+            foreach (string pair in new[] { "\"red\":[\"plate\"],\"blue\":[\"tosei\"]", "\"red\":[\"murmillo\"],\"blue\":[\"retiarius\"]" })
+            {
+                LiveHost host = Start("{\"mode\":\"versus\"," + pair + "}", -1, out string error);
+                Assert.That(error, Is.Null);
+                for (int i = 0; i < 120 && !HostData.Value.Battle.Over; i++) Tick(host, 40);
+                BattleReading r = HostData.Value.Battle;
+                Assume.That(r.Over, Is.True, "the duel ends in the time given");
+                if (r.Winner == "draw" || r.Wound == null) continue;
+                told++;
+                Assert.That(r.Wound.How, Is.AnyOf("cut", "thrust", "blow"));
+                Assert.That(r.Wound.Part, Is.Not.Empty);
+                Assert.That(r.Wound.Seconds, Is.GreaterThanOrEqualTo(0));
+                Assert.That(r.Wound.BledOut, Is.EqualTo(r.Wound.Bleeding > 0));
+                TestContext.Out.WriteLine(r.Wound.How + " " + r.Wound.Part + ", bled out " + r.Wound.BledOut + " after " + r.Wound.Seconds.ToString("F1") + " s, " + r.Wound.Bleeding + " bleeding; verdict " + r.How);
+            }
+            Assert.That(told, Is.GreaterThan(0), "neither duel's end was told by a wound");
+        }
+
         private static string KeyOfLine()
         {
             for (int i = 0; i < HostSpec.CommandOrderCount; i++) if (HostSpec.CommandOrderKind(i) == "line") return HostSpec.CommandOrderKey(i);

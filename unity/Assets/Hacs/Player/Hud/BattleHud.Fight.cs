@@ -147,7 +147,6 @@ namespace Hacs.Player
                 _foe.style.left = Mathf.Clamp(head.x - wide / 2f, 8f, right - wide - 8f);
                 _foe.style.top = Mathf.Max(100f, head.y - over - 38f);
             }
-            // (the blow's word beside him, on the side with the room; the one coming over him)
             Camera eye = Watch.Viewer.ViewCamera;
             Vector3 mine = eye.WorldToScreenPoint(Watch.Viewer.Drawn.Particle(Watch.Pad.Player, Hacs.Sim.P.Head));
             // (on the side away from the player's own man, unless the screen ends there)
@@ -157,13 +156,12 @@ namespace Hacs.Player
             float beside = Mathf.Clamp(tall * 0.32f, 34f, 150f);
             _toast.style.left = east ? new StyleLength(head.x + beside) : new StyleLength(StyleKeyword.Auto);
             _toast.style.right = east ? new StyleLength(StyleKeyword.Auto) : new StyleLength(right - head.x + beside);
-            _toast.style.top = Mathf.Max(110f, head.y + tall * 0.12f);
-            float came = _coming.resolvedStyle.width;
-            if (float.IsNaN(came) || came <= 0) came = 170f;
-            _coming.style.left = Mathf.Clamp(head.x - came / 2f, 8f, right - came - 8f);
-            // (over the higher of the two heads: from behind, his own is before the other's)
-            float crown = mine.z > 0f ? Mathf.Min(head.y, (1f - mine.y / eye.pixelHeight) * _fitted.y) : head.y;
-            _coming.style.top = Mathf.Max(duel ? 76f : 104f, Mathf.Min(crown - over - 40f, head.y - over - (duel ? 40f : 80f)));
+            // (both beside him, never over a head: the blow coming at the height of his face, the player's own under it)
+            float level = Mathf.Max(duel ? 76f : 104f, head.y - 14f);
+            _coming.style.left = _toast.style.left;
+            _coming.style.right = _toast.style.right;
+            _coming.style.top = level;
+            _toast.style.top = Mathf.Max(level + 36f, head.y + tall * 0.12f);
         }
 
         private string Blow(string move)

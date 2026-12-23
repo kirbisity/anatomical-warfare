@@ -129,7 +129,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 if (instancing >= 0) KeepInstancing(instancing);
                 AssetDatabase.DeleteAsset(tables);
                 AssetDatabase.DeleteAsset(KeepAsset);
-                AssetDatabase.DeleteAsset("Assets/Hacs/Player/Resources");
+                RemoveOwnResources();
                 GraphicsSettings.defaultRenderPipeline = pipelineBefore;
                 RestoreShaders(shadersBefore);
                 PlayerSettings.SetApplicationIdentifier(target, idBefore);
