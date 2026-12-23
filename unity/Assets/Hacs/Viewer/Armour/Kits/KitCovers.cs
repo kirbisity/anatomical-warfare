@@ -70,9 +70,9 @@ namespace Hacs.Viewer
         /// <summary>
         /// Draws a finished body's cloth in under the plates over it, in place: each point towards its bone's line by its tuck, as far as it rides that bone. Hose laid on the flesh stood
         /// out through a hoop or the edge of a cuisse as the limb bent; drawn in it still fills what is seen between them. And a limb thicker (<paramref name="girth"/>, over the kit's
-        /// body's) than a kit is ever let out (<see cref="KitWearer.GirthMost"/>) is drawn in to that: a very heavy man's hose stood out over his plates.
+        /// body's) than a kit is ever let out (<paramref name="most"/>) is drawn in to that: a very heavy man's hose stood out over his plates.
         /// </summary>
-        public static void TuckIn(float[] positions, int[] skinIndex, float[] skinWeight, BoneFrame[] frames, KitTuck[] tucks, double[] girth = null)
+        public static void TuckIn(float[] positions, int[] skinIndex, float[] skinWeight, BoneFrame[] frames, KitTuck[] tucks, double[] girth = null, double most = KitWearer.GirthMost)
         {
             foreach (KitTuck tuck in tucks)
             {
@@ -81,7 +81,7 @@ namespace Hacs.Viewer
                 double length = D3.Length(along);
                 if (length < 1e-6) continue;
                 D3 axis = D3.Scale(along, 1 / length);
-                double over = girth == null ? 0 : Math.Max(0, 1 - KitWearer.GirthMost / Math.Max(girth[tuck.Bone], 1e-3));
+                double over = girth == null ? 0 : Math.Max(0, 1 - most / Math.Max(girth[tuck.Bone], 1e-3));
                 for (int v = 0; v < positions.Length / 3; v++)
                 {
                     double rides = 0;

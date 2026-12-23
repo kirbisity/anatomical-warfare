@@ -607,7 +607,7 @@ namespace Hacs.Viewer
             int at = i * FrameBuffer.ParticleFloats;
             for (int p = 0; p < P.Count; p++) _points[p] = new D3(particles[at + p * 3], particles[at + p * 3 + 1], -particles[at + p * 3 + 2]);
             man.Rig.BoneFrames(_points, man.Frames);
-            if (KitRoom.On && man.Kit != null && man.Kit.Wearer.Girth[Rig.Pelvis] > KitRoom.HeavyFrom && man.Frames[Rig.Pelvis].Y.Y > 0.5) ClearKit(man);
+            if (KitRoom.On && man.Kit != null && man.Kit.Wearer.Stout > KitRoom.HeavyFrom && man.Frames[Rig.Pelvis].Y.Y > 0.5) ClearKit(man);
             Rig.CoherentFrames(man.Frames, man.HasPrevious ? man.Previous : null);
             Array.Copy(man.Frames, man.Previous, Rig.BoneCount);
             man.HasPrevious = true;
