@@ -380,6 +380,34 @@ namespace Hacs.Viewer.Showcase.Places
         /// the storehouses, the well and the bamboo fences of the service yards in the corners; the lanterns before the verandah; drifts at the walls; the trodden
         /// paths from the gate.
         /// </summary>
+        /// <summary>
+        /// (final, Edo pass 2) What a place's garden plants in the landscape's own models (PlaceLandscape.Plan.Planted, as Pyongyang's town trees): the Edo mansion's
+        /// tall pines along its walls and behind its halls, young pines and scanned boulders in its garden, all outside the floor and its margin. Empty elsewhere.
+        /// </summary>
+        public static System.Collections.Generic.List<PlaceScatter.Thing> Garden(string key, double hx, double hz)
+        {
+            var things = new System.Collections.Generic.List<PlaceScatter.Thing>();
+            if (key != "edoMansion") return things;
+            double wx = hx + PlaceDress.Keep + 13, wz = hz + PlaceDress.Keep + 23;
+            void Put(PlaceScatter.Kind kind, double x, double z, double high, double turn)
+            {
+                if (!PlaceDress.Kept(x, z, hx, hz, 1.5)) things.Add(new PlaceScatter.Thing { Kind = kind, X = x, Z = z, Height = high, Turn = turn });
+            }
+            // tall pines: past the north wall behind the residence, inside the south and west walls
+            Put(PlaceScatter.Kind.Pine, -wx + 6, wz + 4.5, 13, 20); Put(PlaceScatter.Kind.Pine, -wx * 0.45, wz + 5.5, 15, 140); Put(PlaceScatter.Kind.Pine, -4, wz + 4, 12, 260);
+            Put(PlaceScatter.Kind.Pine, wx * 0.35, wz + 5, 16, 80); Put(PlaceScatter.Kind.Pine, wx - 5, wz + 4.5, 13, 200);
+            Put(PlaceScatter.Kind.Pine, -wx * 0.35, -(wz - 3), 10, 310); Put(PlaceScatter.Kind.Pine, wx * 0.3, -(wz - 3.5), 12, 50);
+            Put(PlaceScatter.Kind.Pine, -(wx - 2.5), -16, 11, 170); Put(PlaceScatter.Kind.Pine, -(wx - 2.5), 21, 13, 100);
+            // young pines by the pond and in the south garden
+            Put(PlaceScatter.Kind.Young, -(wx - 8), -6, 3.2, 30); Put(PlaceScatter.Kind.Young, -(wx - 9), 12, 2.6, 200); Put(PlaceScatter.Kind.Young, 9, -(hz + 11), 3.6, 120);
+            Put(PlaceScatter.Kind.Young, -9, -(hz + 13), 2.8, 280); Put(PlaceScatter.Kind.Young, wx - 10, -(wz - 12), 3.4, 60);
+            // boulders: by the pond, in the south garden, at the stepping path's start
+            Put(PlaceScatter.Kind.Boulder, -(wx - 10.5), 1.5, 1.5, 40); Put(PlaceScatter.Kind.Rock, -(wx - 11.6), 0.1, 0.8, 200);
+            Put(PlaceScatter.Kind.Boulder, 3, -(hz + 12), 1.7, 130); Put(PlaceScatter.Kind.Rock, 4.8, -(hz + 13), 0.9, 300);
+            Put(PlaceScatter.Kind.Boulder, -20, -(hz + 15), 1.3, 250); Put(PlaceScatter.Kind.Rock, -18.5, -(hz + 15.8), 0.7, 20);
+            return things;
+        }
+
         private void EdoGrounds(float wx, float wz, float front, float gateX)
         {
             // the lanterns before the verandah, their lamps the warm pools on the snow (the two real lamps the phone's budget leaves)

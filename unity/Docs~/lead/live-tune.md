@@ -44,3 +44,14 @@ bash unity/Tools~/live/build.sh C:/x/build                        # the player b
   same still size (1920 and 1280 alike). What differs: the editor's look line meters the level brighter (key +0.09 at level light 0.535 against the player's -0.25 at
   0.678, 0.34 EV), and the editor's still is the camera rendered into an ARGB32 texture where the player's is the screen. Neither alone explains the hue: an emission
   this saturated is where the two diverge, so a lit window, lamp or fire is checked in a player still before it is called right; land, sky and cloud matched to a unit.
+
+## An IL2CPP player on this machine (12-23)
+
+The kept editor cannot build IL2CPP here: with it open the C++ stage runs out of memory and the watchdog kills it. This way worked, on the third try:
+
+1. Close the kept editor (`bridge.sh stop`), Blender and anything else large. About 9 GB should be free.
+2. Build in a fresh process that quits, with no bridge, no import workers and one compiler thread (from `unity/`, Unity Hub running):
+   `BEE_BUILD_THREADS=1 Unity.exe -batchmode -nographics -quit -projectPath <unity> -mute -job-worker-count 2 -desiredWorkerCount 0 -standbyWorkerCount 0 -executeMethod Hacs.Viewer.Showcase.Editor.PlayerBuild.BuildWindows -hacsOut <folder> -logFile <log>`
+3. If the watchdog kills it (see `memwatch.log`; exit code 1), run the same line again. The C++ objects already compiled are kept (Library/Bee), so each try starts
+   further on: try 1 died while importing (an import worker was up: hence `-desiredWorkerCount 0`), try 2 in the C++ compile at 2.9 GB free, try 3 finished in two minutes.
+4. `GameAssembly.dll` beside the exe says it is IL2CPP. Then restore the editor's side-effect files before committing.

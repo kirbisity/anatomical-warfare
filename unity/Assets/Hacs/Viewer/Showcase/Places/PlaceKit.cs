@@ -40,8 +40,10 @@ namespace Hacs.Viewer.Showcase.Places
             public float AgeBroad;
             /// <summary>(live7) The soil's darkening round a building's foot (Hacs/Showcase/TreeShade's contact, multiplied over the ground and the grass): no map.</summary>
             public bool Contact;
+            /// <summary>(final) A hall's whole lit screen (PlaceKit.Screen): 0 none, else the variant + 1; the glow is Glow / ShojiGlow of the common screen's.</summary>
+            public int Screen;
             public Surface(string map, Color tint, float tile, float rough = 1f, float normal = 1f, bool twoSided = false)
-            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; AgeBroad = 0f; Contact = false; }
+            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; AgeBroad = 0f; Contact = false; Screen = 0; }
         }
 
         /// <summary>The lit paper screens' saved material (Places/Resources), its amber and how many times over it glows (the emission is the colour times it).</summary>
@@ -154,6 +156,12 @@ namespace Hacs.Viewer.Showcase.Places
             ["dark"] = new Surface("Ground054", new Color(0.1f, 0.1f, 0.11f), 6f, 0.5f, 0.3f),
             ["edotiles"] = new Surface("Rock030", new Color(0.8f, 0.8f, 0.82f), 2f, 0.9f, 1.2f),
             ["shoji"] = new Surface(null, ShojiColour, 1f, 1f, 0f) { Glow = ShojiGlow },
+            // (final, Edo pass 2: a hall's screens whole (two leaves, a board foot panel, the lamp's light strongest near it): a lamp mid room, one to a side, a
+            // room lit from the next, and a dark room's paper)
+            ["shoji-a"] = new Surface(null, ShojiColour, 1f, 1f, 0f) { Glow = ShojiGlow, Screen = 1 },
+            ["shoji-b"] = new Surface(null, ShojiColour, 1f, 1f, 0f) { Glow = ShojiGlow, Screen = 2 },
+            ["shoji-c"] = new Surface(null, ShojiColour, 1f, 1f, 0f) { Glow = ShojiGlow, Screen = 3 },
+            ["shoji-dark"] = new Surface("painted_plaster_wall", new Color(0.62f, 0.62f, 0.6f), 2f, 1f, 0.3f),
             ["snowroof"] = new Surface("painted_plaster_wall", new Color(1.1f, 1.12f, 1.18f), 4f, 1f, 0.3f),
             ["sea"] = new Surface(null, new Color(0.05f, 0.12f, 0.14f), 8f, 0.06f, 0f) { Water = true },
             // (12-20: the canal's sheet a little rough (a breeze's ripples): mirror-smooth it threw the whole sky back at a battle camera's grazing angle and
@@ -715,6 +723,57 @@ namespace Hacs.Viewer.Showcase.Places
             return _lattice;
         }
 
+        /// <summary>(final) A hall's whole screen, m: two sliding leaves of three panes across, a board foot panel and five rows of panes.</summary>
+        public static Vector2 ScreenTile = new Vector2(1.86f, 1.75f);
+        /// <summary>(final) The screens' light: the paper's at the lamp (ScreenCore) and far from it (ScreenEdge), by variant; the lamp's reach (m).</summary>
+        public static float ScreenCore = 1f, ScreenEdge = 0.38f, ScreenReach = 0.62f;
+        private static readonly Texture2D[] _screens = new Texture2D[3];
+
+        /// <summary>(final) A whole screen's paper in its frame, lit by a lamp inside: bright near the lamp, deep amber toward the corners; the foot panel and the
+        /// bars dark. Variant 0: the lamp mid room; 1: to one side; 2: a room lit from the next (dim and even).</summary>
+        public static Texture2D Screen(int variant)
+        {
+            variant = Mathf.Clamp(variant, 0, 2);
+            if (_screens[variant] != null) return _screens[variant];
+            const int n = 512;
+            var pixels = new Color32[n * n];
+            var rng = new System.Random(1702 + variant);
+            float[] lampU = { 0.93f, 0.42f, 1.5f }, lampV = { 0.72f, 0.8f, 0.6f }, core = { 1f, 0.9f, 0.5f }, edge = { 1f, 0.9f, 1.3f };
+            const float leaf = 0.93f, stile = 0.032f, foot = 0.34f, top = 1.71f;
+            float pane = (leaf - 2f * stile) / 3f, row = (top - foot) / 5f;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x + 0.5f) / n * ScreenTile.x, v = (y + 0.5f) / n * ScreenTile.y;
+                    float lu = Mathf.Repeat(u, leaf);
+                    bool frame = lu < stile || lu > leaf - stile || v > top || v < 0.04f || (v > foot - 0.03f && v < foot);
+                    float l;
+                    if (frame) l = LatticeDark * 0.6f;
+                    else if (v < foot) l = LatticeDark * (0.9f + 0.5f * (float)rng.NextDouble());
+                    else
+                    {
+                        float pu = Mathf.Repeat(lu - stile, pane), pv = Mathf.Repeat(v - foot, row);
+                        float du = Mathf.Min(pu, pane - pu), dv = Mathf.Min(pv, row - pv), d = Mathf.Min(du, dv);
+                        if (d < 0.006f) l = LatticeDark;
+                        else
+                        {
+                            float a = (u - lampU[variant]) / ScreenReach, b = (v - lampV[variant]) / (ScreenReach * 0.9f);
+                            float lamp = Mathf.Lerp(ScreenEdge * edge[variant], ScreenCore * core[variant], Mathf.Exp(-(a * a + b * b)));
+                            float paper = 0.93f + 0.07f * (float)rng.NextDouble();
+                            // (the bars' soft shadow on the paper beside them)
+                            paper *= 0.82f + 0.18f * Mathf.Clamp01((d - 0.006f) * 40f);
+                            l = lamp * paper;
+                        }
+                    }
+                    byte c = (byte)Mathf.RoundToInt(Mathf.Clamp01(l) * 255f);
+                    pixels[y * n + x] = new Color32(c, c, c, 255);
+                }
+            var made = new Texture2D(n, n, TextureFormat.RGBA32, true, false) { name = "PlaceShoji screen " + variant, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8, hideFlags = HideFlags.DontSave };
+            made.SetPixels32(pixels);
+            made.Apply(true, false);
+            return _screens[variant] = made;
+        }
+
         public Material MaterialOf(string surface, Shader shader)
         {
             if (_materials.TryGetValue(surface, out Material made)) return made;
@@ -730,10 +789,17 @@ namespace Hacs.Viewer.Showcase.Places
                     // (next19: under a weather's finish that asks it (the blue hour's), a copy glowing GlowGain times over: the same variant, the saved asset untouched)
                     var brighter = new Material(saved) { hideFlags = HideFlags.DontSave, name = "Place " + surface + " x" + GlowGain };
                     Color warm = new Color(ShojiColour.r, ShojiColour.g * GlowWarm, ShojiColour.b * GlowWarm * GlowWarm);
-                    brighter.SetColor("_EmissionColor", warm * ShojiGlow * GlowGain);
+                    brighter.SetColor("_EmissionColor", warm * s.Glow * GlowGain);
                     // (live10: the screens' lattice (kumiko), a grid of panes in the paper's light: the lit screens were flat glowing panels where the owner's night
                     // references and the page show the paper in its wooden grid. The box's uv is in metres, so the map is laid a pane pair per tile)
-                    if (ShojiLattice)
+                    if (s.Screen > 0)
+                    {
+                        Texture2D screen = Screen(s.Screen - 1);
+                        brighter.SetTexture("_BaseMap", screen);
+                        brighter.SetTexture("_EmissionMap", screen);
+                        brighter.SetTextureScale("_BaseMap", new Vector2(1f / ScreenTile.x, 1f / ScreenTile.y));
+                    }
+                    else if (ShojiLattice)
                     {
                         Texture2D lattice = Lattice();
                         brighter.SetTexture("_BaseMap", lattice);

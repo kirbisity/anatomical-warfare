@@ -191,6 +191,9 @@ namespace Hacs.Viewer.Showcase.Places
         /// A house in a style, its front (local +z) facing <paramref name="yaw"/>'s way out of the street: <paramref name="width"/> along the street, <paramref name="depth"/> back
         /// from it, <paramref name="storeys"/> high. Its foot sits on the lowest ground under it, its walls going a metre below.
         /// </summary>
+        /// <summary>(final) An Edo hall's lit screens' light on its verandah's boards, the snow before it and its verandah roof's underside (shares of the screens').</summary>
+        public static float EdoBoards = 0.18f, EdoSnow = 0.5f, EdoEaves = 0.5f;
+
         public void House(string style, float x, float z, float width, float depth, int storeys, float yaw, float lift = 0f)
         {
             // (round 2: a one-storey "tudor" is the web's cottage (props/rural.js ruralCottage): the meadow's and Agincourt's villages and the landscape's hamlets)
@@ -462,45 +465,85 @@ namespace Hacs.Viewer.Showcase.Places
                 case "edo":
                 {
                     // (round 8: the raid's night, 1702: the raised floor on a dark board base, white walls, the front opened in shoji lit from within (a few bays
-                    // shut by wooden doors) behind the verandah (engawa) and its posts, the roof carried over the verandah in a weathered grey tile laden with snow.
-                    // The old dark tile and the snow sunk inside it drew the roofs as one black mass)
+                    // shut by wooden doors) behind the verandah (engawa) and its posts, the roof in a weathered grey tile laden with snow)
+                    // (final, Edo pass 2, the lead: "the hall is still a long shed". Two roofs: the body rises 1.25 m past the screens to the main roof's eaves, and the
+                    // verandah has its own lower roof (hisashi) on posts and a beam, rafters under it, a band of plaster wall in the upper eaves' shade between the two.
+                    // Bays of one ken (2 m), a post at each; the screens whole (two leaves, a board foot panel), each room's lamp its own, some rooms dark; the sides
+                    // and back framed in dark posts over a board skirt)
+                    const float upper = 1.25f, reach = 2.3f, drop = 0.75f, tuck = 0.3f;
+                    float body = wall + upper;
                     Kit.Box("timber", foot + down, new Vector3(width, 1.6f, depth), yaw);
-                    Kit.Box("whitewash", foot + Vector3.up * 0.6f, new Vector3(width - 0.02f, wall - 0.6f, depth - 0.02f), yaw);
-                    int bays = Mathf.Max(1, Mathf.RoundToInt(width / 2.4f));
-                    float bay = width / bays;
+                    Kit.Box("whitewash", foot + Vector3.up * 0.6f, new Vector3(width - 0.02f, body - 0.6f, depth - 0.02f), yaw);
+                    Kit.Box("darkwood", foot + Vector3.up * 0.6f, new Vector3(width + 0.04f, 0.95f, depth + 0.04f), yaw);
+                    Kit.Box("darkwood", foot + Vector3.up * (body - 0.18f), new Vector3(width + 0.08f, 0.18f, depth + 0.08f), yaw);
+                    int bays = Mathf.Max(1, Mathf.RoundToInt(width / 2f));
+                    float bay = width / bays, screen = Mathf.Min(PlaceKit.ScreenTile.x, bay - 0.14f);
+                    string[] lit = { "shoji-a", "shoji-b", "shoji-c" };
+                    float[] level = { 1f, 0.85f, 0.5f };
+                    Vector3 slope = (front * reach + Vector3.down * drop).normalized;
                     for (int k = 0; k < bays; k++)
                     {
-                        Vector3 at = foot + front * (depth / 2 + 0.03f) + along * (-width / 2 + bay * (k + 0.5f)) + Vector3.up * 0.7f;
-                        Kit.Box(k % 5 == 2 ? "timber" : "shoji", at, new Vector3(bay - 0.3f, 1.75f, 0.06f), yaw);
-                        // (live10: its light on the verandah's boards and out over the snow)
-                        if (k % 5 != 2)
-                        {
-                            Vector3 mid = foot + front * (depth / 2) + along * (-width / 2 + bay * (k + 0.5f));
-                            // (live11, the lead's review of the player stills: a hard neon strip along the wall's foot; the boards' light halved and the snow's a
-                            // soft pool out from the verandah's edge, wide enough that the bays' pools meet, reaching the garden in front)
-                            Spill(mid + front * 0.05f + Vector3.up * 0.555f, front, along, bay + 0.4f, 1.45f, 0.25f, false);
-                            Spill(mid + front * 1.2f, front, along, bay + 3f, 8f, 0.5f, true);
-                            Spill(mid + front * 0.1f + Vector3.up * (wall - 0.12f), front, along, bay + 0.6f, 2.2f, 0.35f, false);
-                        }
+                        Vector3 mid = foot + front * (depth / 2) + along * (-width / 2 + bay * (k + 0.5f));
+                        int h = (k * 7 + Mathf.RoundToInt(Mathf.Abs(x) * 3f + Mathf.Abs(z))) % 11;
+                        bool shut = k % 5 == 2, dark = !shut && h == 3;
+                        int v = h % 3;
+                        Kit.Box(shut ? "timber" : dark ? "shoji-dark" : lit[v], mid + front * 0.03f + Vector3.up * 0.7f, new Vector3(shut ? bay - 0.14f : screen, 1.75f, 0.06f), yaw);
+                        if (shut || dark) continue;
+                        // (live10: its light on the verandah's boards and out over the snow; live11: a soft pool out from the verandah's edge, wide enough that the
+                        // bays' pools meet; final: and up the verandah roof's underside along its slope, each by its room's lamp)
+                        float g = level[v];
+                        Spill(mid + front * 0.05f + Vector3.up * 0.555f, front, along, bay + 0.4f, 1.45f, EdoBoards * g, false);
+                        Spill(mid + front * 1.2f, front, along, bay + 3f, 8f, EdoSnow * g, true);
+                        Spill(mid + front * 0.12f + Vector3.up * (wall + tuck - 0.2f), slope, along, bay + 0.6f, 2.2f, EdoEaves * g, false);
                     }
-                    Kit.Box("timber", foot + front * (depth / 2 + 0.06f) + Vector3.up * 2.45f, new Vector3(width, 0.2f, 0.12f), yaw);
+                    // the posts: the wall's at each bay, the sides' and the back's
+                    for (int k = 0; k <= bays; k++)
+                        foreach (float s in new[] { 1f, -1f })
+                            Kit.Box("darkwood", foot + front * s * (depth / 2 + 0.02f) + along * (-width / 2 + bay * k) + Vector3.up * 0.45f, new Vector3(0.13f, body - 0.45f, 0.13f), yaw);
+                    int ends = Mathf.Max(1, Mathf.RoundToInt(depth / 2f));
+                    for (int k = 1; k < ends; k++)
+                        foreach (float s in new[] { 1f, -1f })
+                            Kit.Box("darkwood", foot + along * s * (width / 2 + 0.02f) + front * (-depth / 2 + depth / ends * k) + Vector3.up * 0.45f, new Vector3(0.13f, body - 0.45f, 0.13f), yaw);
+                    Kit.Box("darkwood", foot + front * (depth / 2 + 0.06f) + Vector3.up * 2.45f, new Vector3(width, 0.18f, 0.12f), yaw);
+                    // the verandah: its boards on a beam and short posts, the posts and the beam that carry its roof, a stepping stone before it
                     Kit.Box("planks", foot + front * (depth / 2 + 0.75f) + Vector3.up * 0.42f, new Vector3(width, 0.12f, 1.5f), yaw);
+                    Kit.Box("darkwood", foot + front * (depth / 2 + 1.47f) + Vector3.up * 0.34f, new Vector3(width, 0.2f, 0.1f), yaw);
+                    float beam = wall + tuck - drop * 1.4f / reach - 0.3f;
                     for (int k = 0; k <= bays; k++)
                     {
                         Vector3 post = foot + front * (depth / 2 + 1.4f) + along * (-width / 2 + bay * k);
-                        Kit.Pole("timber", post, post + Vector3.up * wall, 0.1f, 0.09f, 6);
+                        Kit.Box("darkwood", post, new Vector3(0.13f, beam, 0.13f), yaw);
                     }
-                    Vector3 eaves = foot + front * 0.75f + Vector3.up * wall;
-                    Kit.Hip("edotiles", eaves, depth + 1.5f, width, 0, depth * 0.32f, 0.9f, yaw + 90f);
-                    // (live11, the lead: the roofs flat dark slabs. The snow held back off the eaves (it slides), so a band of the tile shows round the roof
-                    // with its rows of round tiles (the ribs) running down to the eaves; the eaves' underside lit by the screens below)
-                    Kit.Hip("snowroof", eaves + Vector3.up * 0.14f, depth + 1.5f, width, 0, depth * 0.32f, -0.15f, yaw + 90f);
+                    Kit.Box("darkwood", foot + front * (depth / 2 + 1.4f) + Vector3.up * beam, new Vector3(width + 0.5f, 0.18f, 0.15f), yaw);
+                    foreach (float s in new[] { -0.22f, 0.24f })
+                        Kit.Blob("greystone", foot + front * (depth / 2 + 1.95f) + along * (width * s) + Vector3.up * 0.04f, new Vector3(0.75f, 0.17f, 0.42f), yaw, 0.12f, 7, 0f, 10, 3);
+                    // the verandah's roof: tile, its underside and rafters, the snow held back off its eaves, the rib tiles down to the edge
                     {
-                        float half = (depth + 1.5f) / 2f + 0.9f, rise = depth * 0.32f, y0 = -0.9f * rise / ((depth + 1.5f) / 2f);
+                        float ha = width / 2f + 0.5f;
+                        Vector3 H(float a, float o, float up) => foot + along * a + front * (depth / 2 + o) + Vector3.up * (wall + tuck - drop * o / reach + up);
+                        Kit.Slab("edotiles", H(-ha, reach, 0f), H(ha, reach, 0f), H(ha, 0f, 0f), H(-ha, 0f, 0f));
+                        Kit.Face("timber", H(-ha, reach, -0.1f), H(ha, reach, -0.1f), H(ha, 0f, -0.1f), H(-ha, 0f, -0.1f), Vector3.down);
+                        Kit.Face("darkwood", H(-ha, reach, -0.1f), H(ha, reach, -0.1f), H(ha, reach, 0f), H(-ha, reach, 0f), front);
+                        foreach (float e in new[] { -1f, 1f })
+                            Kit.Face("darkwood", H(e * ha, 0f, -0.1f), H(e * ha, reach, -0.1f), H(e * ha, reach, 0f), H(e * ha, 0f, 0f), along * e);
+                        Kit.Slab("snowroof", H(-ha + 0.1f, reach - 0.42f, 0.13f), H(ha - 0.1f, reach - 0.42f, 0.13f), H(ha - 0.1f, 0f, 0.13f), H(-ha + 0.1f, 0f, 0.13f));
+                        Kit.Face("snowroof", H(-ha + 0.1f, reach - 0.42f, 0f), H(ha - 0.1f, reach - 0.42f, 0f), H(ha - 0.1f, reach - 0.42f, 0.13f), H(-ha + 0.1f, reach - 0.42f, 0.13f), front);
+                        for (float a = -ha + 0.1f; a <= ha - 0.1f; a += 0.32f) Kit.Pole("edotiles", H(a, reach, 0.04f), H(a, reach - 0.6f, 0.04f), 0.07f, 0.07f, 4);
+                        for (float a = -ha + 0.25f; a <= ha - 0.25f; a += 0.5f) Kit.Pole("darkwood", H(a, reach - 0.04f, -0.15f), H(a, 0.08f, -0.15f), 0.045f, 0.045f, 4);
+                    }
+                    // the main roof over the body
+                    Vector3 eaves = foot + Vector3.up * body;
+                    float rise = depth * 0.3f, over = 0.8f;
+                    Kit.Hip("edotiles", eaves, depth, width, 0, rise, over, yaw + 90f);
+                    // (live11, the lead: the roofs flat dark slabs. The snow held back off the eaves (it slides), so a band of the tile shows round the roof
+                    // with its rows of round tiles (the ribs) running down to the eaves)
+                    Kit.Hip("snowroof", eaves + Vector3.up * 0.14f, depth, width, 0, rise, -0.2f, yaw + 90f);
+                    {
+                        float half = depth / 2f + over, y0 = -over * rise / (depth / 2f);
                         Vector3 Roof(float lx, float ly, float lz) => eaves + Quaternion.Euler(0, yaw + 90f, 0) * new Vector3(lx, ly, lz);
-                        float slope = Mathf.Sqrt(half * half + (rise - y0) * (rise - y0)), up = Mathf.Min(1f, 1.25f / slope);
+                        float run = Mathf.Sqrt(half * half + (rise - y0) * (rise - y0)), up = Mathf.Min(1f, 1.25f / run);
                         foreach (float sx in new[] { -1f, 1f })
-                            for (float lz = -width / 2f - 0.6f; lz <= width / 2f + 0.6f; lz += 0.32f)
+                            for (float lz = -width / 2f - 0.5f; lz <= width / 2f + 0.5f; lz += 0.32f)
                             {
                                 Vector3 a = Roof(sx * half, y0 + 0.04f, lz), b = Vector3.Lerp(a, Roof(0f, rise + 0.04f, lz), up);
                                 Kit.Pole("edotiles", a, b, 0.07f, 0.07f, 4);
@@ -508,8 +551,8 @@ namespace Hacs.Viewer.Showcase.Places
                     }
                     // (live11: the ridge's tiled cap and its end tiles (onigawara) over the snow, and the dark earth and stones under the eaves where no snow
                     // falls, along the front past the verandah and along the back)
-                    float ridgeHalf = Mathf.Max(0f, width / 2f - (depth + 1.5f) / 2f);
-                    Vector3 top = eaves + Vector3.up * (depth * 0.32f + 0.12f);
+                    float ridgeHalf = Mathf.Max(0f, width / 2f - depth / 2f);
+                    Vector3 top = eaves + Vector3.up * (rise + 0.12f);
                     Kit.Pole("edotiles", top - along * (ridgeHalf + 0.3f), top + along * (ridgeHalf + 0.3f), 0.26f, 0.26f, 6);
                     foreach (float e in new[] { -1f, 1f }) Kit.Box("edotiles", top + along * e * (ridgeHalf + 0.35f) + Vector3.down * 0.2f, new Vector3(0.3f, 0.75f, 0.6f), yaw);
                     Kit.Box("earth", foot + front * (depth / 2 + 2.1f) + Vector3.up * 0.02f, new Vector3(width + 1.4f, 0.06f, 1.2f), yaw);

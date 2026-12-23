@@ -375,9 +375,12 @@ namespace Hacs.Viewer.Showcase.Places
             // shade's colour muted and the lit colour kept (ShadeMute: the blue out of the snow's shade, the amber whole), a little green-ward and warm
             // in the balance against the violet; the sky's light on the men two and a half times the land's (FigureFill: black cloth keeps its folds),
             // the land's fill at 0.3. In the editor: 95th percentile 105 to 131, shade saturation 0.26 at the garden and the fight)
-            Shafts = 0.25f, Haze = 0.03f, Contrast = 0f, SunGain = 0.95f, FillGain = 0.3f, FigureFill = 2.5f, ShadowsCool = 0.06f, Saturation = -5f, Torches = 2.2f, TorchReach = 3.5f,
-            Lamps = 1f, Glow = 0.5f, Spill = 1.0f, NightZenith = 0x05070f, NightHorizon = 0x1c2029, NightFloor = 1f, NightSky = 2.5f, OwnBalance = true, GlowWarm = 1.25f,
-            Bloom = 0.8f, BloomThreshold = 0.6f, BloomScatter = 0.75f, HighlightsWarm = 0.6f, Tone = 2, ShadeMute = 0.5f, ShadeMuteTo = 0.3f, Temperature = 4f, Tint = -4f,
+            // (final, Edo pass 2, the lead: pass 1 had lost the mood, grey-brown and flat. The night a clear deep blue again (a blue sky paler toward the horizon,
+            // the balance cooled, the shade's mute down to 0.3), a little contrast back, and the screens glowing: each room's lamp a bright core in its paper
+            // (PlaceKit.Screen), measured in the player 255, 240, 199 at the core at a glow of 1.1, so 1.0; the torches 1.6 (their pools' middles clipped at 2.2))
+            Shafts = 0.25f, Haze = 0.03f, Contrast = 8f, SunGain = 0.95f, FillGain = 0.3f, FigureFill = 2.5f, ShadowsCool = 0.25f, Saturation = -5f, Torches = 1.6f, TorchReach = 3.5f,
+            Lamps = 1f, Glow = 1f, Spill = 1.6f, NightZenith = 0x060a18, NightHorizon = 0x16223c, NightFloor = 1f, NightSky = 2.5f, OwnBalance = true, GlowWarm = 1.25f,
+            Bloom = 0.8f, BloomThreshold = 0.6f, BloomScatter = 0.75f, HighlightsWarm = 0.6f, Tone = 2, ShadeMute = 0.3f, ShadeMuteTo = 0.3f, Temperature = -10f, Tint = -12f,
         };
 
         /// <summary>
@@ -388,7 +391,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             PlaceWeatherLook night = BlueHour.Copy();
             night.Exposure = 1f; night.Contrast = 15f; night.FillGain = 0.12f; night.FigureFill = 1f; night.ShadowsCool = 0.05f; night.Saturation = -25f; night.Torches = 2f; night.TorchReach = 0f;
-            night.Lamps = 2f; night.Glow = 1.4f; night.Spill = 0f; night.GlowWarm = 0.8f; night.HighlightsWarm = 0.3f; night.Tone = 0; night.ShadeMute = 0f; night.Temperature = 0f; night.Tint = 0f;
+            night.Lamps = 2f; night.Glow = 1.4f; night.Spill = 0f; night.GlowWarm = 0.8f; night.HighlightsWarm = 0.3f; night.Tone = 0; night.ShadeMute = 0f; night.Temperature = 0f; night.Tint = 0f; night.NightZenith = 0x05070f; night.NightHorizon = 0x1c2029;
             return night;
         }
 

@@ -127,6 +127,8 @@ namespace Hacs.Viewer.Showcase.Places
                 if (canal != null) stage.Landscape.Held = (x, z) => CanalTown.Held(x, z);
                 // (12-22: the woods and the hedges a battle card's walls stand for, in the landscape's own trees)
                 stage.Landscape.Planted.AddRange(PlaceWorks.Woods(PlaceLookApplier.Level));
+                // (final: a place's garden, in the landscape's own pines and scanned rocks)
+                stage.Landscape.Planted.AddRange(PlaceDressing.Garden(key, halfX, halfZ));
                 // (the landscape gives way to the town, its river and its far streets, and stands the town's own trees with its own)
                 if (korea != null)
                 {
