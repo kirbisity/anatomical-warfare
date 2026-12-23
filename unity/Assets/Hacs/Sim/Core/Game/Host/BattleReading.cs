@@ -44,7 +44,6 @@ namespace Hacs.Game.Host
     /// </summary>
     public sealed class BodyReading
     {
-        public static readonly string[] Names = { "head", "trunk", "lArm", "rArm", "lLeg", "rLeg" };
         public readonly double[] Health = { 1, 1, 1, 1, 1, 1 };
         public readonly bool[] Broken = new bool[6], Severed = new bool[6];
         public double Blood, Concussion;
@@ -324,7 +323,9 @@ namespace Hacs.Game.Host
             reading.OrderSerial = over != null ? over.Serial : 0;
         }
 
-        private static readonly string[] Upper = { "head", "trunk", "lUpperArm", "rUpperArm", "lThigh", "rThigh" }, Lower = { null, null, "lForearm", "rForearm", "lShank", "rShank" };
+        // (each part's segments: the upper, and a limb's lower)
+        private static string Upper(int part) => part switch { 0 => "head", 1 => "trunk", 2 => "lUpperArm", 3 => "rUpperArm", 4 => "lThigh", _ => "rThigh" };
+        private static string Lower(int part) => part switch { 2 => "lForearm", 3 => "rForearm", 4 => "lShank", 5 => "rShank", _ => null };
 
         /// <summary>The body of <paramref name="man"/>, part by part.</summary>
         public static BodyReading BodyOf(World world, Fighter man)
@@ -333,15 +334,15 @@ namespace Hacs.Game.Host
             var body = new BodyReading { Blood = Js.Min(1, (man.BloodLost ?? 0) / Wounding.CollapseAt(t)), Concussion = Js.Min(1, man.Concussion / Wounding.ConcussionCapacity(t, man)), Bleeding = Hacs.Sim.Body.Maiming.BleedingFast(t, man) };
             for (int i = 0; i < 6; i++)
             {
-                double health = Wounding.PartHealth(t, man, Upper[i]);
-                if (Lower[i] != null) health = Js.Min(health, Wounding.PartHealth(t, man, Lower[i]));
+                double health = Wounding.PartHealth(t, man, Upper(i));
+                if (Lower(i) != null) health = Js.Min(health, Wounding.PartHealth(t, man, Lower(i)));
                 if (i >= 4) health = Js.Min(health, 1 - Js.Min(1, (i == 4 ? man.LegDamage.L : man.LegDamage.R) / Wounding.LegCapacity(t)));
                 body.Health[i] = health;
-                body.Severed[i] = man.SeveredCapsules != null && (man.SeveredCapsules.Contains(Upper[i]) || Lower[i] != null && man.SeveredCapsules.Contains(Lower[i]));
+                body.Severed[i] = man.SeveredCapsules != null && (man.SeveredCapsules.Contains(Upper(i)) || Lower(i) != null && man.SeveredCapsules.Contains(Lower(i)));
                 if (man.Broken == null) continue;
                 for (int slot = 0; slot < man.Broken.Slots; slot++)
                     if (man.Broken.TryAt(slot, out string joint) && joint != "neck" && t.JointSegments.TryGetValue(joint, out string[] segments)
-                        && (System.Array.IndexOf(segments, Upper[i]) >= 0 || Lower[i] != null && System.Array.IndexOf(segments, Lower[i]) >= 0)) body.Broken[i] = true;
+                        && (System.Array.IndexOf(segments, Upper(i)) >= 0 || Lower(i) != null && System.Array.IndexOf(segments, Lower(i)) >= 0)) body.Broken[i] = true;
             }
             return body;
         }
