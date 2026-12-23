@@ -181,12 +181,14 @@ namespace Hacs.Viewer.Showcase.Places
                     return true;
                 }
                 int clumps = 0, trees = 0;
-                for (int k = 0; k < 400 && clumps < 26; k++)
+                for (int k = 0; k < 900 && clumps < 40; k++)
                 {
                     double x = -124 + 248 * TownMesh.Hash(k, 3, 71), z = -60 + 124 * TownMesh.Hash(k, 4, 71);
                     if (!Free(x, z, 2.2)) continue;
                     var foot = new P3(x, 0, z);
-                    GiwaKit.Bamboo(Mesh(foot), foot, 6.5 + 3.5 * TownMesh.Hash(k, 5, 71), Detail(foot), k + 7);
+                    // (pass 3: one in three a broad tree in a yard, over the roofs: the outer rows stood bare from above)
+                    if (k % 3 == 0) GiwaKit.RustTree(Mesh(foot), foot, 7 + 3 * TownMesh.Hash(k, 5, 71), house, Detail(foot), k + 7, 1.5, null, "greenleaf");
+                    else GiwaKit.Bamboo(Mesh(foot), foot, 6.5 + 3.5 * TownMesh.Hash(k, 5, 71), Detail(foot), k + 7);
                     clumps++;
                 }
                 foreach (double[] head in new[] { new[] { -46.0, -4.0 }, new[] { -46.0, -25.0 }, new[] { 46.0, -25.0 } })
@@ -224,7 +226,7 @@ namespace Hacs.Viewer.Showcase.Places
                             {
                                 // (on its iron arm out from the beam)
                                 Mesh(p).Pole(house.Timber, p - f.Way(0, 0, n[3] > 0 ? 1.0 : 0.5), p, 0.025, 0.02, 4);
-                                GiwaKit.PaperLantern(Mesh(p), new TownFrame(p, f.Yaw), 0.42, lamp, set.Lit > 0);
+                                GiwaKit.RoundLantern(Mesh(p), new TownFrame(p, f.Yaw), 0.42, lamp, set.Lit > 0, detail);
                             }
                         break;
                     }

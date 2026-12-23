@@ -62,10 +62,11 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["indigocloth"] = new Surface("painted_plaster_wall", new Color(0.12f, 0.16f, 0.25f), 1f, 1f, 0.3f, true);
             Surfaces["palecloth"] = new Surface("painted_plaster_wall", new Color(0.74f, 0.7f, 0.6f), 1f, 1f, 0.3f, true);
             // (final, pass 2: the canal town's own lime, a cream grey, rain-streaked and green at the foot; the shared "limewash" stays the forts' too)
-            Surfaces["townwash"] = new Surface("painted_plaster_wall", new Color(0.97f, 0.96f, 0.92f), 3f, 1f, 0.7f) { Shaded = true, Age = 1f, AgeTint = new Color(0.56f, 0.57f, 0.53f, 1f), MossTint = new Color(0.42f, 0.5f, 0.34f, 1f), DampFrom = 0.3f, DampGain = 5f, AgeBroad = 1.3f };
+            Surfaces["townwash"] = new Surface("painted_plaster_wall", new Color(0.97f, 0.96f, 0.92f), 3f, 1f, 0.7f) { Shaded = true, Age = 0.7f, AgeTint = new Color(0.68f, 0.69f, 0.65f, 1f), MossTint = new Color(0.42f, 0.5f, 0.34f, 1f), DampFrom = 0.3f, DampGain = 5f, AgeBroad = 1.3f };
             Surfaces["lacquer"] = new Surface("weathered_planks", new Color(0.16f, 0.07f, 0.05f), 1.4f, 0.5f, 0.6f) { Shaded = true };
-            Surfaces["gilt"] = new Surface("painted_plaster_wall", new Color(0.4f, 0.3f, 0.12f), 1f, 0.6f, 0.3f);
+            Surfaces["gilt"] = new Surface("painted_plaster_wall", new Color(0.7f, 0.52f, 0.2f), 1f, 0.6f, 0.3f);
             Surfaces["basket"] = new Surface("weathered_planks", new Color(0.62f, 0.5f, 0.3f), 0.5f, 1f, 1.2f) { Shaded = true };
+            Surfaces["willowbark"] = new Surface("weathered_planks", new Color(0.29f, 0.28f, 0.25f), 1.2f, 1f, 1.4f) { Shaded = true };
             Surfaces["goldleaf"] = new Surface("Grass004", new Color(0.95f, 0.62f, 0.16f), 0.6f, 1f, 0.6f, true) { Shaded = true };
             Surfaces["willowleaf"] = new Surface("Grass004", new Color(0.33f, 0.44f, 0.22f), 0.6f, 1f, 0.5f, true) { Shaded = true };
             Surfaces["greenleaf"] = new Surface("Grass004", new Color(0.32f, 0.46f, 0.2f), 0.6f, 1f, 0.6f, true) { Shaded = true };
