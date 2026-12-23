@@ -282,7 +282,8 @@ namespace Hacs.Viewer.Showcase.Places
                 trench.Ground = PlaceTrench.On((double[])Heights.Clone(), Near);
                 trench.Lower(Heights, Near);
                 var dug = new TownMesh();
-                trench.Lay(dug);
+                // (the canal town's in wet clay and no darker than 0.62 of it: among grey flags its dark earth drew a black slab; Cerignola's in the meadow as it was)
+                if (Key == "canaltown") trench.Lay(dug, "dugclay", true); else trench.Lay(dug);
                 _trenches ??= new PlaceKit();
                 _trenches.Lay("trench", dug, low: true);
             }
