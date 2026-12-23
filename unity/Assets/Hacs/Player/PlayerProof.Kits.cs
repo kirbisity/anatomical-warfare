@@ -112,6 +112,58 @@ namespace Hacs.Player
             yield return Home();
         }
 
+        /// <summary>
+        /// -hacsWalk kitline-KEY (-hacsKitLooks knight/9,knight/8; -hacsKitsAt 8,30,60): the battle stopped at each of those seconds, and of each outfit a man on his feet (from the middle
+        /// distance, whole and close), one at grips with an enemy, and one down.
+        /// </summary>
+        private IEnumerator WalkKitLine(string key)
+        {
+            yield return Step(key + ": the battle opened", LevelRun(key), null);
+            string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? new string[0];
+            string Asked(string name, string other) { int at = Array.IndexOf(args, name); return at >= 0 && at + 1 < args.Length ? args[at + 1] : other; }
+            float from = Time.time;
+            string[] looks = Asked("-hacsKitLooks", "knight/9,knight/8").Split(',');
+            foreach (string at in Asked("-hacsKitsAt", "8,30,60").Split(','))
+                yield return Step(key + ": at " + at + " s", KitLine(key + "-" + at, looks, from + float.Parse(at, CultureInfo.InvariantCulture)), null);
+            yield return Home();
+        }
+
+        private IEnumerator KitLine(string name, string[] looks, float when)
+        {
+            while (Time.time < when) yield return null;
+            BattleViewer viewer = Watched;
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            Expect(viewer != null && director != null, "no battle to look at");
+            viewer.Playback.Playing = false;
+            var screens = new List<VisualElement>();
+            foreach (UIDocument screen in Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+                if (screen.rootVisualElement != null) { screens.Add(screen.rootVisualElement); screen.rootVisualElement.style.display = DisplayStyle.None; }
+            int found = 0;
+            try
+            {
+                foreach (string look in looks)
+                {
+                    string of = name + "-" + look.Replace('/', '-');
+                    if (KitCheck.TryTake(look, KitCheck.Stands))
+                    {
+                        found++;
+                        foreach (int side in new[] { 25, 190 }) { KitCheck.Middle(); KitCheck.Look(side); yield return KitShot(of + "-middle" + side); }
+                        foreach (int side in new[] { 25, 100, 190, -80 }) { KitCheck.Whole(); KitCheck.Look(side); yield return KitShot(of + "-stand" + side); }
+                        foreach (int side in new[] { 25, 100, 190 }) { KitCheck.Near(); KitCheck.Look(side); yield return KitShot(of + "-near" + side); }
+                    }
+                    if (KitCheck.TryTake(look, KitCheck.Closes)) foreach (int side in new[] { 100, -80, 190 }) { KitCheck.Look(side); yield return KitShot(of + "-clinch" + side); }
+                    if (KitCheck.TryTake(look, KitCheck.Lies)) foreach (int side in new[] { 25, 100 }) { KitCheck.Look(side); yield return KitShot(of + "-down" + side); }
+                }
+                Note(found + " of " + looks.Length + " outfits found standing");
+            }
+            finally
+            {
+                foreach (VisualElement screen in screens) screen.style.display = StyleKeyword.Null;
+                director.Holding = false;
+                viewer.Playback.Playing = true;
+            }
+        }
+
         private static readonly string[] CrowdWays = { "no kits", "kits", "one box", "far shadows", "none near" };
 
         private static void CrowdWay(int way)

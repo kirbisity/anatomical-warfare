@@ -124,6 +124,38 @@ namespace Hacs.Viewer.Showcase
             return true;
         }
 
+        /// <summary>The man in a kit and in this outfit ("knight/9") worth the most (over 0) by <paramref name="worth"/> taken up, the camera before him; false for none.</summary>
+        public static bool TryTake(string outfit, Func<int, double> worth)
+        {
+            int best = -1;
+            double most = 0;
+            for (int i = 0; i < Viewer.Source.FighterCount; i++)
+            {
+                DressInputs dress = Viewer.Source.Fighter(i).Dress;
+                if (dress == null || dress.Kind + "/" + (int)dress.Design != outfit || Viewer.Bodies.KitLevelOf(i) < 0) continue;
+                double w = worth(i);
+                if (w > most) { most = w; best = i; }
+            }
+            if (best < 0) return false;
+            _man = best;
+            _side = 0;
+            Debug.Log("[kits] man " + best + " " + Viewer.Source.Fighter(best).Name + " (" + outfit + ")" + (Viewer.Bodies.CrowdMan(best) ? ", crowd" : ", lead"));
+            Whole();
+            return true;
+        }
+
+        /// <summary>On his feet; down; and how near (0 to 1 over 1.2 m) the nearest standing man of the other side is to him, he standing too.</summary>
+        public static double Stands(int i) => FrameFlags.State(Viewer.Drawn.Flags[i]) == FrameFlags.Up && !FrameFlags.Mounted(Viewer.Drawn.Flags[i]) ? 1 : 0;
+        public static double Lies(int i) => FrameFlags.State(Viewer.Drawn.Flags[i]) == FrameFlags.Up ? 0 : 1;
+        public static double Closes(int i)
+        {
+            if (Stands(i) == 0) return 0;
+            double near = 1.2;
+            for (int j = 0; j < Viewer.Source.FighterCount; j++)
+                if (Viewer.Source.Fighter(j).Corner != Viewer.Source.Fighter(i).Corner && Stands(j) > 0) near = Math.Min(near, (Viewer.Drawn.Particle(i, P.Pelvis) - Viewer.Drawn.Particle(j, P.Pelvis)).magnitude);
+            return 1 - near / 1.2;
+        }
+
         /// <summary>The held fight played on two frames.</summary>
         public static void StepTwo()
         {
