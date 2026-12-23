@@ -1080,6 +1080,13 @@ namespace Hacs.Viewer
             public static WristFitResult OverVambrace(double heel) =>
                 new WristFitResult { FarA = 0.031, FarB = 0.027, FarX = -0.013, NearA = 0.027, NearB = 0.021, NearX = -0.013, Sleeved = true, OuterA = 0.052, OuterB = 0.050, Heel = heel };
 
+            /// <summary>
+            /// A bare wrist and the tekko's cuff inside a modelled kote (the armour kits'), whose sleeve ends 3 cm behind the wrist, drawn in to 31 mm in half breadth and 15 mm off the
+            /// arm's line, and is half as wide again behind that: the cuff centred in its mouth and filling it.
+            /// </summary>
+            public static WristFitResult UnderKote(double heel) =>
+                new WristFitResult { FarA = 0.031, FarB = 0.027, FarX = -0.015, NearA = 0.027, NearB = 0.021, NearX = -0.022, Sleeved = true, OuterA = 0.031, OuterB = 0.034, Heel = heel };
+
             /// <summary>The fit as wardrobe.js buildHand gives it to handParts: every number to 4 mm (`coarse`) and `heel` the builder's own.</summary>
             public WristFitResult Coarse(double heel)
             {

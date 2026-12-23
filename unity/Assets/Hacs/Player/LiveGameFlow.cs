@@ -54,11 +54,11 @@ namespace Hacs.Player
             KitsOf(GameSession.Current.Request);
         }
 
-        /// <summary>Which fight this is, for the modelled armour kits some men wear in it only (KitWearers): the battle's key, or the duel's cards.</summary>
+        /// <summary>Which fight this is, for the modelled armour kits some men wear in it only (KitWearers): the battle's or the menu duel's key, or a versus's cards.</summary>
         private static void KitsOf(GameRequest request)
         {
-            if (request == null || request.Mode != GameModeKeys.Battle && request.Mode != GameModeKeys.Versus) { KitShelf.Fight(); return; }
-            if (request.Mode == GameModeKeys.Battle) { KitShelf.Fight(request.Key); return; }
+            if (request == null || request.Mode != GameModeKeys.Battle && request.Mode != GameModeKeys.Duel && request.Mode != GameModeKeys.Versus) { KitShelf.Fight(); return; }
+            if (request.Mode != GameModeKeys.Versus) { KitShelf.Fight(request.Key); return; }
             bool Has(string json, string corner) => json != null && json.Contains("\"" + corner + "\":");
             KitShelf.Fight(null, request.Red.Count > 0 ? request.Red[0] : null, Has(request.KitsJson, "red"), request.Blue.Count > 0 ? request.Blue[0] : null, Has(request.KitsJson, "blue"));
         }

@@ -223,7 +223,8 @@ namespace Hacs.Viewer
                     continue;
                 }
                 D3[] bind = BaseBody.BindJointsOf(rigs[body.Has(BodyRecord.Female) ? 1 : 0], Rig.BindPoints(body), body.HeightM, body.Base.Apart, body.Base.WristToFist).Bind;
-                bool gauntlets = man.Hands && bodies.KitGauntlets(i);
+                string kitHands = man.Hands ? bodies.KitHands(i) : null;
+                if (kitHands != null) dress.Cover = kitHands;
                 for (int s = 0; s < 2; s++)
                 {
                     char side = s == 0 ? 'l' : 'r';
@@ -243,7 +244,7 @@ namespace Hacs.Viewer
                         HandForm.WristFitResult wrist = HandForm.WristFit(built, in armFrame, handAt, body.Base.WristToFist, body.HeightM / 1.8, onArm, v => regions == null || regions[v] == "skin");
                         hand.Fit = wrist?.Coarse(dress.Heel);
                         // (a kit's sleeve hides the loft's, and what is left of the forearm to measure is bare)
-                        if (gauntlets) hand.Fit = HandForm.WristFitResult.OverVambrace(dress.Heel);
+                        if (kitHands != null) hand.Fit = kitHands == "tekko" ? HandForm.WristFitResult.UnderKote(dress.Heel) : HandForm.WristFitResult.OverVambrace(dress.Heel);
                         else if (hand.Fit != null && bodies.KitSleeves(i)) hand.Fit.Sleeved = true;
                     }
                     string dressKey = dress.Cover + "|" + side + "|" + dress.Heel.ToString("R") + "|" + dress.Face.ToString("R") + "|" + dress.Girth.ToString("R") + "|" + dress.GloveHex + "|" + dress.SteelHex + "|" + dress.SkinHex

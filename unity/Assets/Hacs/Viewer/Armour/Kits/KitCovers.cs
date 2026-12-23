@@ -67,6 +67,40 @@ namespace Hacs.Viewer
             return kept.ToArray();
         }
 
+        /// <summary>
+        /// Draws a finished body's cloth in under the plates over it, in place: each point towards its bone's line by its tuck, as far as it rides that bone. Hose laid on the flesh stood
+        /// out through a hoop or the edge of a cuisse as the limb bent; drawn in it still fills what is seen between them.
+        /// </summary>
+        public static void TuckIn(float[] positions, int[] skinIndex, float[] skinWeight, BoneFrame[] frames, KitTuck[] tucks)
+        {
+            foreach (KitTuck tuck in tucks)
+            {
+                BoneFrame f = frames[tuck.Bone];
+                D3 along = D3.Sub(f.End, f.Origin);
+                double length = D3.Length(along);
+                if (length < 1e-6) continue;
+                D3 axis = D3.Scale(along, 1 / length);
+                for (int v = 0; v < positions.Length / 3; v++)
+                {
+                    double rides = 0;
+                    for (int s = v * 4; s < v * 4 + 4; s++) if (skinIndex[s] == tuck.Bone) rides += skinWeight[s];
+                    if (rides <= 0) continue;
+                    D3 p = D3.Sub(new D3(positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]), f.Origin);
+                    double at = D3.Dot(p, axis), t = at / length;
+                    double share = Math.Max(0, Math.Min(1, Math.Min(t - tuck.From, tuck.To - t) / KitTuck.Ease));
+                    if (share <= 0) continue;
+                    D3 off = D3.Sub(p, D3.Scale(axis, at));
+                    double r = D3.Length(off);
+                    if (r < 1e-6) continue;
+                    // (never more than half way in)
+                    off = D3.Scale(off, Math.Min(0.5, tuck.By * share * Math.Min(1, rides) / r));
+                    positions[v * 3] -= (float)off.X;
+                    positions[v * 3 + 1] -= (float)off.Y;
+                    positions[v * 3 + 2] -= (float)off.Z;
+                }
+            }
+        }
+
         /// <summary>An array of <paramref name="width"/> values a point, of the points in <paramref name="order"/> (null stays null).</summary>
         public static T[] Pick<T>(T[] values, int[] order, int width)
         {
@@ -75,5 +109,13 @@ namespace Hacs.Viewer
             for (int i = 0; i < order.Length; i++) Array.Copy(values, order[i] * width, picked, i * width, width);
             return picked;
         }
+    }
+
+    /// <summary>A stretch of cloth drawn in under a kit's plates (<see cref="KitCovers.TuckIn"/>): shares along a bone, and how far in (m), eased over <see cref="Ease"/> at either end.</summary>
+    public struct KitTuck
+    {
+        public const double Ease = 0.08;
+        public int Bone;
+        public double From, To, By;
     }
 }

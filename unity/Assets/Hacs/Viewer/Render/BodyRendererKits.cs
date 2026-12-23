@@ -55,11 +55,13 @@ namespace Hacs.Viewer
         public bool KitFeet(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("feet");
         /// <summary>Whether his kit has sleeves of its own, over the hand's wrist.</summary>
         public bool KitSleeves(int i) => i < _men.Length && _men[i]?.Kit != null && _men[i].Kit.Set.Takes("top");
-        /// <summary>At the hands' build: whether his kit's hands are gauntlets the game's own jointed ones take the place of; the kit's are then not drawn.</summary>
-        public bool KitGauntlets(int i)
+        /// <summary>At the hands' build: what the game's own jointed hands wear in the place of his kit's (<see cref="KitShelf.HandsOf"/>), which are then not drawn; null: his kit has none.</summary>
+        public string KitHands(int i)
         {
             Worn kit = i < _men.Length ? _men[i]?.Kit : null;
-            return kit != null && (kit.HandsOff = KitShelf.HasGauntlets(kit.Set.Name));
+            string worn = kit == null ? null : KitShelf.HandsOf(kit.Set.Name);
+            if (kit != null) kit.HandsOff = worn != null;
+            return worn;
         }
         /// <summary>The level (<see cref="KitLevels"/>) the man's kit is drawn at, -1 without one.</summary>
         public int KitLevelOf(int i) => i < _men.Length && _men[i]?.Kit != null ? _men[i].Kit.Level : -1;
