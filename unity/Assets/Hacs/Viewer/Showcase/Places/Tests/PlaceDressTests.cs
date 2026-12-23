@@ -213,12 +213,16 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         [Test]
         public void TheDressingStandsOutsideTheFloorAndItsMargin()
         {
+            // (every place is looked at, and the first point of each that fails is told: one run shows them all)
+            var failures = new System.Collections.Generic.List<string>();
+            var failed = new System.Collections.Generic.HashSet<string>();
             foreach (string key in PlaceDress.Keys)
             {
                 PlaceArenaEntry a = PlaceLevels.Arena(key);
                 if (a == null) continue;
                 var dressing = new PlaceDressing(key, a.HalfX, a.HalfZ, (x, z) => 0f);
                 bool hall = PlaceDress.For(key).Indoor;
+                KoreaTown town = KoreaTown.Has(key) ? KoreaTown.For(key) : null;
                 int points = 0;
                 foreach (Vector3 p in dressing.Points())
                 {
@@ -229,15 +233,31 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                     // clear, and so is the margin within a man's height out to them)
                     if (key == "canaltown" && p.y > 3f) continue;   // (the square's old tree reaches its boughs over the west end)
                     if (key == "canaltown" && Math.Abs(p.x) < a.HalfX + EnvLie.Margin && Math.Abs(p.z) > a.HalfZ + (p.y > 1.7f ? 0 : 0.45)) continue;
-                    // (final: Pyongyang's west wall crosses its floor where the sim has it (PYONGYANG_PLACE.wall.x = 1, the ladders' wall): its face, body and bank are the
-                    // sim's own solids drawn, not dressing put on the fought ground. Hidden until now behind the Edo wing's failure, which came first)
-                    if (key == "pyongyang" && p.x > KoreaGround.WallX - 0.5 && p.x < KoreaGround.WallBack + 0.5) continue;   // (the wall's own strip and no wider: a house in the margin beside it still fails)
-                    if (inside && !hall) Assert.Fail(key + ": a dressing point stands on the fought floor at " + p);
-                    if (inside && hall && p.y > 1.6f && p.y < 3.5f) Assert.Fail(key + ": only the floor, the ring's ropes and the ceiling in a hall's fought area: " + p);
+                    // (final: Pyongyang's town stands where the sim's own solids have it (the 931 KoreaTown is built from): its west wall crosses the walls' floor, two shops,
+                    // a yard and a gate stand inside the town fight's. Nothing is drawn where a man can walk: a point between 0.15 m and 2.3 m inside floor and margin lies
+                    // within 0.45 m of a solid's footprint. Lower is ground cover (footings, paving), higher is over his head (eaves, a gate's roof): both free. A house, a
+                    // post or a wall with no solid under it still fails)
+                    if (inside && town != null && (p.y <= 0.15f || p.y >= 2.3f || OnASolid(town, p.x, p.z, 0.45))) continue;
+                    if (inside && !hall && failed.Add(key)) failures.Add(key + ": a dressing point stands on the fought floor at " + p);
+                    if (inside && hall && p.y > 1.6f && p.y < 3.5f && failed.Add(key)) failures.Add(key + ": only the floor, the ring's ropes and the ceiling in a hall's fought area: " + p);
                 }
                 if (key != "plain" && key != "meadow" && key != "sengoku") Assert.That(points, Is.GreaterThan(0), key + " is dressed");  // (sengoku's row only thins the wood's haze: its dressing is the forest)
                 dressing.Dispose();
             }
+            Assert.That(failures, Is.Empty, string.Join("\n", failures));
+        }
+
+        /// <summary>Whether Unity's (x, z) lies within <paramref name="reach"/> of the footprint of one of the town's own solids (the sim's: its ground field and ceilings apart).</summary>
+        private static bool OnASolid(KoreaTown town, double x, double z, double reach)
+        {
+            double px = x + town.Shift, pz = -z;
+            foreach (TownSolid s in town.Solids)
+            {
+                if (s.Kind == "field" || s.Kind == "ceiling" || s.Size == null) continue;
+                double yaw = s.Yaw ?? 0, dx = px - s.At[0], dz = pz - s.At[1], cos = Math.Cos(yaw), sin = Math.Sin(yaw);
+                if (Math.Abs(dx * cos - dz * sin) <= s.Size[0] / 2 + reach && Math.Abs(dx * sin + dz * cos) <= s.Size[1] / 2 + reach) return true;
+            }
+            return false;
         }
 
         /// <summary>(12-22) The subway's edge and its pit are the sim's: the platform is whole to the edge and nothing is drawn over the pit at a man's feet.</summary>
