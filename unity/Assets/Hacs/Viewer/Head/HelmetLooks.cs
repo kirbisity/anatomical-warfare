@@ -213,7 +213,9 @@ namespace Hacs.Viewer
         /// Designs made since the bake whose helm it has under another design of the kit (its colours are each man's own, by role): the hounskull bascinets of the late 14th-century knight
         /// (as the pointed one of knight/4) and of the white harness of 1415 (as knight/1's).
         /// </summary>
-        private static readonly Dictionary<string, string> BakedAs = new Dictionary<string, string> { ["knight.8"] = "knight.4", ["knight.9"] = "knight.4", ["knight.10"] = "knight.1" };
+        private static readonly Dictionary<string, string> BakedAs = new Dictionary<string, string> { ["knight.8"] = "knight.4", ["knight.9"] = "knight.4", ["knight.10"] = "knight.1",
+            // (12-23, the owner's rule: the frontier horse wears the elite's spire helm; its own bakes are the old steppe helmet, and its fourth design has none)
+            ["mingIronLamellar.0"] = "mingElite.0", ["mingIronLamellar.1"] = "mingElite.0", ["mingIronLamellar.2"] = "mingElite.0", ["mingIronLamellar.3"] = "mingElite.0" };
 
         /// <summary>
         /// The man's colour for each role (0xRRGGBB; -1: his dress has none there, and the baked albedo stands): his helm as dressFor makes it (the look's head,
