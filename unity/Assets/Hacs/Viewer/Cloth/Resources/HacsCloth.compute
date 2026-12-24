@@ -137,9 +137,9 @@ void Solve(uint3 id : SV_DispatchThreadID)
     for (c = 0; c < _CapCount; c++)
     {
         float3 away;
-        float out1 = Capsule(x, c, away);
-        if (out1 >= 0) continue;
-        f -= _Push * out1 * away;
+        float gap = Capsule(x, c, away);
+        if (gap >= 0) continue;
+        f -= _Push * gap * away;
         hess[0] += _Push * away.x * away;
         hess[1] += _Push * away.y * away;
         hess[2] += _Push * away.z * away;
@@ -166,8 +166,8 @@ void Solve(uint3 id : SV_DispatchThreadID)
     for (c = 0; c < _CapCount; c++)
     {
         float3 away;
-        float out1 = Capsule(x, c, away);
-        if (out1 < 0) { x -= away * out1; touch = 1; }
+        float gap = Capsule(x, c, away);
+        if (gap < 0) { x -= away * gap; touch = 1; }
     }
     if (x.y < _Ground + _Thick) { x.y = _Ground + _Thick; touch = 1; }
     _Pos[i] = float4(x, touch);
@@ -207,8 +207,8 @@ void Check(uint3 id : SV_DispatchThreadID)
         int2 fan = _Fans[range.z + k];
         sum += cross(_Pos[fan.x].xyz - x, _Pos[fan.y].xyz - x);
     }
-    float long1 = length(sum);
-    _Nrm[i] = float4(long1 > 1e-12 ? sum / long1 * _Info[i].w : float3(0, 1, 0), 0);
+    float size = length(sum);
+    _Nrm[i] = float4(size > 1e-12 ? sum / size * _Info[i].w : float3(0, 1, 0), 0);
     if (_Rest[i].w < 0.5) return;
     float3 off = x - _SkinNow[i].xyz;
     // (a number that is none fails every comparison)
