@@ -146,6 +146,22 @@ namespace Hacs.Menu.Setup.Tests
         }
 
         [Test]
+        public void AnEnemyThatStands_IsSaidInTheRequest_ForTheSideNotPlayed_AndReachesTheBout()
+        {
+            MusterSheet sheet = new CustomPick(Desk).Sheet();
+            Assert.That(sheet.Request().Still, Is.Null);
+            sheet.EnemyStands = true;
+            sheet.PlayAs = 0;
+            GameRequest request = GameRequest.FromJson(sheet.Request().ToJson());
+            Assert.That(request.Still, Is.EqualTo("blue"));
+            Assert.That(GameEntries.Create(GameEntry.Parse(request.EntryJson()), 1, SetupFixture.Content).StandStill, Is.EqualTo("blue"));
+            sheet.PlayAs = 1;
+            Assert.That(sheet.Request().Still, Is.EqualTo("red"));
+            sheet.PlayAs = MusterSheet.Watch;
+            Assert.That(sheet.Request().Still, Is.EqualTo("blue"));
+        }
+
+        [Test]
         public void TheCanalTown_IsOffered_AndPickedWithItsOwnWeathers()
         {
             SetupDesk desk = Desk;
