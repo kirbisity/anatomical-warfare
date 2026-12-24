@@ -428,8 +428,25 @@ namespace Hacs.Viewer.Showcase.Places
 
         private static float Lin(int c) { float s = c / 255f; return s <= 0.04045f ? s / 12.92f : (float)System.Math.Pow((s + 0.055f) / 1.055f, 2.4); }
 
-        /// <summary>The weathers with a finish of their own, by the weather's name.</summary>
-        public static readonly Dictionary<string, PlaceWeatherLook> Named = new Dictionary<string, PlaceWeatherLook> { ["heavy"] = StormBreak, ["steppe"] = Steppe, ["night"] = BlueHour };
+        /// <summary>
+        /// (desert 4) The steppe's edge on a clear day (Tumu): the steppe's finish under a photographed sky, high cirrus over a dust-hazed horizon (Poly Haven's
+        /// wasteland_clouds_puresky, CC0: its sun 0.600 across and 7 degrees up, turned and raised onto ours). The steppe's own dome was the Dust family's clear scan,
+        /// whose few small clouds read as odd blobs in an empty sky. The scan's sunset yellow eased (its saturation 0.7), its light under the steppe's, the haze whole
+        /// at the horizon only. The other dry places keep <see cref="Steppe"/> as it was judged.
+        /// </summary>
+        public static PlaceWeatherLook SteppeEdge = Edge();
+        private static PlaceWeatherLook Edge()
+        {
+            PlaceWeatherLook look = (PlaceWeatherLook)Steppe.MemberwiseClone();
+            look.Name = "steppe edge";
+            look.SkyMapPath = "Assets/ThirdParty/PolyHaven/wasteland_clouds_puresky/wasteland_clouds_puresky_4k.hdr";
+            look.SkyMapSunU = 0.6f; look.SkyMapSunEl = 7f; look.SkyMapShare = 1f;
+            look.SkyMapGain = 0.9f; look.SkyMapContrast = 1.15f; look.SkyMapPivot = 0.6f; look.SkyMapMost = 4f; look.SkyMapSaturation = 0.7f; look.SkyMapHaze = 0.15f; look.SkyMapHazeRise = 0.1f;
+            return look;
+        }
+
+        /// <summary>The weathers with a finish of their own, by the weather's name (or "place:weather": that weather at one place only).</summary>
+        public static readonly Dictionary<string, PlaceWeatherLook> Named = new Dictionary<string, PlaceWeatherLook> { ["heavy"] = StormBreak, ["steppe"] = Steppe, ["night"] = BlueHour, ["mobei:clear"] = SteppeEdge };
 
         /// <summary>(next19) The places that pick a finish by name over a clear sky of their own (the plain's open grassland under the steppe's dry haze).</summary>
         public static readonly Dictionary<string, string> Picks = new Dictionary<string, string> { ["plain"] = "steppe" };
@@ -503,7 +520,7 @@ namespace Hacs.Viewer.Showcase.Places
                 : place != null && Picks.TryGetValue(place, out string pick) && Named.TryGetValue(pick, out PlaceWeatherLook picked) ? picked
                 : ownWeather ? Own : null;
             if (look == null) return look;
-            if (KitOn && (look == Own || look == Steppe)) look = WithKitGround(look, look == Own);
+            if (KitOn && (look == Own || look == Steppe || look == SteppeEdge)) look = WithKitGround(look, look == Own);
             if (weatherName != null && WeatherTunes.TryGetValue(weatherName, out Tune weather)) look = Tuned(look, weather);
             // (pass 3: the strands' tune is their fair day's (pale sand under a white sun, the frame down): under the sea's storm it left the village near black)
             if (place != null && look != SeaStorm && Tunes.TryGetValue(place, out Tune tune)) look = Tuned(look, tune);

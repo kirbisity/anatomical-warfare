@@ -70,6 +70,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         public static PlaceStage Stand(string key, double halfX, double halfZ, Camera camera, Light sun, Transform parent, GameObject viewerFloor = null, bool live = true)
         {
+            // (desert 4: the level fought here, for what it alone stands on a shared place (PlaceVariants): the look's own level; none in the editor's authoring)
+            PlaceVariants.Level = live ? PlaceLookApplier.Level : null;
             var stage = new PlaceStage(key) { _camera = camera };
             if (viewerFloor != null && viewerFloor.activeSelf) { viewerFloor.SetActive(false); stage._viewerFloor = viewerFloor; }
             // (12-22: an asked hour's day, or Pyongyang's own open air, which the page's tables do not hold)
@@ -182,7 +184,7 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 // (lane 4: the set dressing, on the ground as drawn, outside the floor and its margin; the landscape's buildings with it, on their pads, the far Terrain's ground past the near one)
                 Func<double, double, double> laid = PlaceLandscapeStage.HeightOn(drawn, stage.FarTerrain);
-                stage.Dressing = new PlaceDressing(key, halfX, halfZ, (x, z) => (float)laid(x, z), stage.Landscape);
+                stage.Dressing = new PlaceDressing(key, halfX, halfZ, (x, z) => (float)laid(x, z), stage.Landscape, PlaceVariants.Level);
                 stage.Dressing.Stand(parent);
             }
             if (live && drawn != null && coast != null && PlaceDress.Enabled) stage.Sea = PlaceSea.Stand(coast, parent);

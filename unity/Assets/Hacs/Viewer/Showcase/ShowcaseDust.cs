@@ -130,7 +130,9 @@ namespace Hacs.Viewer.Showcase
             var up = new[] { Vector3.up };
             var sky = new Color[1];
             RenderSettings.ambientProbe.Evaluate(up, sky);
-            Color light = sky[0] * (RenderSettings.ambientIntensity * SkyShare);
+            // (desert 4: the sky's light on dust as its brightness, half its colour: under a blue dome the ground's tan dust drew yellow-green)
+            float grey = sky[0].r * 0.3f + sky[0].g * 0.55f + sky[0].b * 0.15f;
+            Color light = Color.Lerp(sky[0], new Color(grey, grey, grey, 1f), 0.6f) * (RenderSettings.ambientIntensity * SkyShare);
             Light sun = RenderSettings.sun;
             if (sun != null && sun.isActiveAndEnabled) light += sun.color.linear * (sun.intensity * SunShare);
             light.a = 1f;
