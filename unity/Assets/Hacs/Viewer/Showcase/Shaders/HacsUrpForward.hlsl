@@ -150,6 +150,8 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
 #ifdef HACS_KIT
     // (a kit's mail is its own surface's)
     if (i.uv1.w > 4.5 && i.uv1.w < 5.5) steel = 0;
+    // (and the plates inside a brigandine: dull munition iron, not the polished harness)
+    if (i.uv1.w > 9.5 || (i.uv1.w > 5.5 && i.uv1.w < 6.5 && s.facing < 0)) steel = 0;
 #endif
     // (final, all scenes: blackened iron is not white harness. The polish below makes any grey metal a bright mirror, whatever its paint: an ashigaru's iron
     // jingasa, painted near black, drew as a white disc, its flat brim one mirror of the sky. On a hat or a helmet a dark paint (under 0.06 linear, none of it
