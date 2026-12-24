@@ -405,7 +405,7 @@ namespace Hacs.Viewer.Showcase.Places
         private static void LayMud(Laid laid, GridWorksSoft s, Func<double, double, double> ground)
         {
             const double cell = 0.35;
-            double over = 0.9 + MudWander;
+            double over = 0.9 + 1.5 * MudWander;
             double x0 = s.X[0] - over, x1 = s.X[1] + over, z0 = -s.Z[1] - over, z1 = -s.Z[0] + over;
             int nx = (int)Math.Ceiling((x1 - x0) / cell), nz = (int)Math.Ceiling((z1 - z0) / cell);
             double Rough(double x, double z) => 0.5 * PlaceRelief.Noise(x / 0.8, z / 0.8, 61) + 0.3 * PlaceRelief.Noise(x / 0.3, z / 0.3, 62) + 0.35 * Math.Sin(z * 5.2 + 1.2 * PlaceRelief.Noise(x / 3, z / 3, 63));
@@ -432,14 +432,23 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>(final, all scenes) How far a mud patch's worn edge wanders in and out of the sim's straight-sided patch (m), over lengths of seven metres.</summary>
-        public static double MudWander = 1.5;
+        public static double MudWander = 2.4;
 
         /// <summary>
         /// How far inside a mud patch's worn edge (Unity x, z) lies (m; under 0: outside). The sim's patch is a rectangle; churned ground has no ruled side: Byeokjegwan's
-        /// 36 m of it drew two straight shores. The edge wanders broadly (<see cref="MudWander"/>) and finely (a third of a metre), the picture's only.
+        /// 36 m of it drew two straight shores. The edge wanders broadly (out by <see cref="MudWander"/> and more, in by half of it) and finely, the picture's only.
         /// </summary>
         public static double MudInside(GridWorksSoft s, double x, double z) =>
-            Math.Min(Math.Min(x - s.X[0], s.X[1] - x), Math.Min(z + s.Z[1], -s.Z[0] - z)) + 0.35 * PlaceRelief.Noise(x / 1.6, z / 1.6, 64) + MudWander * PlaceRelief.Noise(x / 7.0, z / 7.0, 66);
+            MudRound(s, x, z) + 0.35 * PlaceRelief.Noise(x / 1.6, z / 1.6, 64) + MudWander * (0.5 + 0.7 * PlaceRelief.Noise(x / 9.0, z / 9.0, 66) + 0.3 * PlaceRelief.Noise(x / 3.7, z / 3.7, 67));
+
+        // (how far inside the patch with its corners rounded to a third of its lesser side: a rectangle's corner is as ruled as its side)
+        private static double MudRound(GridWorksSoft s, double x, double z)
+        {
+            double hx = (s.X[1] - s.X[0]) / 2, hz = (s.Z[1] - s.Z[0]) / 2, r = Math.Min(hx, hz) * 0.66;
+            double qx = Math.Abs(x - (s.X[0] + s.X[1]) / 2) - (hx - r), qz = Math.Abs(-z - (s.Z[0] + s.Z[1]) / 2) - (hz - r);
+            double ox = Math.Max(qx, 0), oz = Math.Max(qz, 0);
+            return r - (Math.Min(Math.Max(qx, qz), 0) + Math.Sqrt(ox * ox + oz * oz));
+        }
 
         /// <summary>(the meadow's variants) Where (Unity x, z) a card's own mud lies, which stands its own rain (null: a card with none): the land's puddles keep off it.</summary>
         public static Func<double, double, bool> MudOf(string card, double halfX, double halfZ)
@@ -553,7 +562,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (the meadow's variants: the sheet kept inside the patch's worn edge, where the clay dips under the ground: past it the sheet lay over the grass, a straight shore)
             TownMesh.Part water = laid.Water.Of("puddle");
             // (final, all scenes: a mud patch's sheet goes out to its wandering edge (worn) and dips under the ground past it, so the water's shore is the clay's)
-            double inset = worn ? -(0.4 + MudWander) : 0.6;
+            double inset = worn ? -(0.4 + 1.5 * MudWander) : 0.6;
             double ax = s.X[0] + inset, bx = s.X[1] - inset, az = s.Z[0] + inset, bz = s.Z[1] - inset;
             if (bx <= ax || bz <= az) return;
             int sheet = water.Positions.Count, wx = Math.Max(1, (int)Math.Ceiling((bx - ax) * (worn ? 2 : 1))), wz = Math.Max(1, (int)Math.Ceiling((bz - az) * (worn ? 2 : 1)));

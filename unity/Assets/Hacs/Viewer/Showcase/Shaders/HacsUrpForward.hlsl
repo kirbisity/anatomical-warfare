@@ -23,9 +23,10 @@ float _HacsFigureFillMore;
 // (final, all scenes) What makes a man in shade a black cut-out, measured: the casts' blacks are the page's paint, #120d0a lacquer and #1c1c20 cloth, 0.005 and
 // 0.012 of the light in linear, where no real black is under 0.03 (black cloth 0.03 to 0.04, lacquer 0.03 to 0.05, soot 0.03): three to eight times too dark,
 // so in shade they fall under the tone curve's toe together while the ground beside them (0.15 to 0.3) keeps its tone. x: the darkest a figure's surface is
-// (the paint's light joined to it in quadrature: 0.006 becomes 0.036, 0.05 becomes 0.061, 0.3 stays 0.302; its hue kept); 0: the paint as it is.
-// y: how much of the screen's ambient occlusion a figure gives back. Its radius is set for walls and eaves (0.8 m and more): on a man it is as wide as he is
-// and shades his whole chest for his arms and his neighbours; 0: the screen's as it is.
+// (the paint's light joined to it in quadrature: at 0.018, 0.005 becomes 0.019, 0.05 becomes 0.053, 0.3 stays 0.3; its hue kept); 0: the paint as it is.
+// Seen in the player at Sekigahara: at 0.035 the ashigaru's black-indigo lacquer read lavender beside grass the frame holds bright; 0.018 keeps it a black with form.
+// y: how much of the screen's ambient occlusion a figure gives back; 0: the screen's as it is. Measured at Sekigahara, the occlusion takes nothing to speak of
+// from the men (the same share of dark pixels with all of it given back), so it stands at 0: a knob, not a cure.
 // Figures: the skinned shaders, the finished ones (helm, armour, kit) and those that say HACS_FIGURE (the face; weapons and shields: a matchlock's barrel, a cannon).
 float4 _HacsFigureLight;
 // (final, Edo pass 3) a cool rim where a figure faces the sky, a night finish's (PlaceWeatherLook.Rim); zero: none

@@ -1089,11 +1089,35 @@ namespace Hacs.Viewer.Showcase
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Custom;
                 RenderSettings.ambientProbe = new SphericalHarmonicsL2();
                 RenderSettings.ambientProbe = trilight;
+                ApplyFigureFill();
                 return;
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Custom;
             RenderSettings.ambientProbe = _ambient * (Profile.AmbientFill * FinishFill);
+            ApplyFigureFill();
             _smoke?.SetLight(SmokeLight());
+        }
+
+        private static readonly Vector3[] _figureWays = { Vector3.up, Vector3.down };
+        private readonly Color[] _figureSeen = new Color[2];
+
+        /// <summary>The figures' fill over the place's (_HacsFigureFillMore): the finish's own, and the men's shade. Set with the profile and whenever the probe in force changes.</summary>
+        private void ApplyFigureFill()
+        {
+            // (final, all scenes: the men's shade. Measured where they were cut-outs: the desert's sun 0.58 against a fill of 0.075 from above and 0.072 from
+            // below, so a man's shaded side stands at an eighth of his lit side, and the frame's contrast (67 there) takes that under the curve's toe; the ground,
+            // level and in the sun, never shows it. In the open a shaded upright face has half the sky and half the lit ground, about 1 to 4.5 of the sun
+            // on pale ground: the figures' fill is raised to that where the place's fill is under it, and never past FigureFillMost. Nothing where the
+            // fill is already there (the Colosseum's 0.8 of its sun, Sekigahara's wood, Edo's snow at night))
+            RenderSettings.ambientProbe.Evaluate(_figureWays, _figureSeen);
+            float asked = OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook figures ? Mathf.Max(1f, figures.FigureFill) : 1f;
+            if (OpenAir && sun != null && FigureShade > 0f)
+            {
+                // (the fill as the shaders have it: the probe in force, the profile's and the finish's gains in it)
+                float have = 0.5f * (Luma(_figureSeen[0]) + Luma(_figureSeen[1])), want = _sunIntensity * Luma(sun.color) * _sunThrough * FigureShade;
+                if (have > 1e-4f) asked = Mathf.Max(asked, Mathf.Min(FigureFillMost, want / have));
+            }
+            Shader.SetGlobalFloat("_HacsFigureFillMore", asked - 1f);
         }
 
         private static readonly Vector3[] _smokeWays = { Vector3.up, Vector3.down, new Vector3(0.7071f, 0f, 0.7071f), new Vector3(-0.7071f, 0f, -0.7071f) };
@@ -1560,7 +1584,8 @@ namespace Hacs.Viewer.Showcase
                 adjust != null ? adjust.postExposure.value : float.NaN, tone != null ? tone.mode.value.ToString() : "-", adjust != null ? adjust.contrast.value : float.NaN, adjust != null ? adjust.saturation.value : float.NaN,
                 sun != null ? sun.intensity : 0f, sun != null ? Luma(sun.color) : 0f, sun != null ? Elevation(sun) : 0f, AmbientSeen.up, RenderSettings.ambientMode + " " + RenderSettings.ambientIntensity.ToString("F2", ci), RenderSettings.fogDensity,
                 r != null && r.DeltasFromData ? r.Deltas.Ev : 0, r != null && r.DeltasFromData ? r.Deltas.SunGain : 1, AmbientSeen.down, AmbientSeen.sunward, viewer != null && viewer.ViewCamera != null ? viewer.ViewCamera.clearFlags + " " + viewer.ViewCamera.backgroundColor : "-", RenderSettings.fog ? "on " + RenderSettings.fogMode + " " : "off ", sun != null ? sun.color.ToString() : "-") + string.Format(ci, ", dome gain {0:F3}, filter {1}, white balance {2:F1}/{3:F1}", _domeGain, adjust != null ? adjust.colorFilter.value.ToString() : "-",
-                    stack?.GetComponent<WhiteBalance>()?.temperature.value ?? float.NaN, stack?.GetComponent<WhiteBalance>()?.tint.value ?? float.NaN);
+                    stack?.GetComponent<WhiteBalance>()?.temperature.value ?? float.NaN, stack?.GetComponent<WhiteBalance>()?.tint.value ?? float.NaN)
+                + string.Format(ci, "; figures: fill in force up {0:F3} down {1:F3} against the sun's {2:F3}, raised x{3:F2}", Luma(_figureSeen[0]), Luma(_figureSeen[1]), _sunIntensity * (sun != null ? Luma(sun.color) : 0f) * _sunThrough, 1f + Shader.GetGlobalFloat("_HacsFigureFillMore"));
         }
 
         private static float Luma(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
@@ -1614,9 +1639,12 @@ namespace Hacs.Viewer.Showcase
         /// <summary>Put the profile's switches on: the surface globals the showcase shaders read, SSAO, bloom, motion blur, the sun's shadow filter and flare, the torches, the dust.</summary>
         /// <summary>(live9, the live tuner) The armour's finish's knobs over the profile's (negative: the profile's): its plate's smoothness (_HacsSteel.w).</summary>
         public static float SteelSmoothKnob = -1f;
-        /// <summary>(final, all scenes) The figures' light (HacsUrpForward's _HacsFigureLight): the darkest a figure's surface is, in linear (no real black is under 0.03;
+        /// <summary>(final, all scenes) The figures' light (HacsUrpForward's _HacsFigureLight): the darkest a figure's surface is, in linear (the casts' blacks are 0.005 to 0.012;
         /// 0: the paint as it is), and the share of the screen's ambient occlusion a figure gives back (0: none). Knobs: -hacsKnob ShowcaseDirector.FigureDarkest=0.</summary>
-        public static float FigureDarkest = 0.035f, FigureAoBack = 0.6f;
+        public static float FigureDarkest = 0.018f, FigureAoBack = 0f;
+        /// <summary>(final, all scenes) The least a figure's shaded upright side has of its sunlit side in the open (the sky's half and the lit ground's; 0: off), and the most the
+        /// figures' fill is raised for it. Knobs.</summary>
+        public static float FigureShade = 0.22f, FigureFillMost = 2f;
         /// <summary>
         /// (live9) What a metal mirrors below its horizon (HacsUrpForward HacsSteelGroundFix): the probe's open, sunlit meadow made the trodden, shaded ground at a
         /// man's feet (the open air only: a hall's probe sees its own floor): its colour kept by <see cref="SteelGroundHue"/>, its light by <see cref="SteelGroundLight"/>, in by <see cref="SteelGroundShare"/> (0: the probe's).
@@ -1652,7 +1680,7 @@ namespace Hacs.Viewer.Showcase
             if (SteelSmoothKnob >= 0) steel.w = SteelSmoothKnob;
             Shader.SetGlobalVector("_HacsSteel", steel);
             Shader.SetGlobalVector("_HacsFigureLight", new Vector4(FigureDarkest, FigureAoBack, 0f, 0f));
-            Shader.SetGlobalFloat("_HacsFigureFillMore", OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook figures ? Mathf.Max(0f, figures.FigureFill) - 1f : 0f);
+            ApplyFigureFill();
             // (final, Edo pass 3: the same for needles and leaves, and a cool rim on the men; both nothing unless the finish asks)
             {
                 Places.PlaceWeatherLook own = OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;

@@ -128,14 +128,16 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         public void ThePaddyIsMudWithWaterInItsHollows()
         {
             PlaceWorks.Laid laid = Lay("byeokjegwan");
-            P3[] inside = Points(laid.Low, "mire").Where(p => Math.Abs(p.X) < 17 && Math.Abs(p.Z) < 5).ToArray();
+            P3[] inside = Points(laid.Low, "mire").Where(p => Math.Abs(p.X) < 14 && Math.Abs(p.Z) < 3).ToArray();   // (well inside its wandering edge)
             double dry = inside.Count(p => p.Y - Ground(p.X, p.Z) > PlaceWorks.MudWater) / (double)inside.Length;
             Assert.That(dry, Is.InRange(0.25, 0.75), "clay and water both show");
             foreach (P3 p in Points(laid.Low, "mire"))
             {
-                Assert.That(Math.Abs(p.X) < 19 && Math.Abs(p.Z) < 7);
+                // (final, all scenes: the edge wanders MudWander in and out of the sim's straight side, so the clay reaches that much further)
+                double reach = 0.9 + 1.5 * PlaceWorks.MudWander;
+                Assert.That(Math.Abs(p.X) < 18.1 + reach && Math.Abs(p.Z) < 6.1 + reach);
                 Assert.That(p.Y - Ground(p.X, p.Z), Is.InRange(-0.08, 0.08));
-                if (Math.Abs(p.X) > 18.89 || Math.Abs(p.Z) > 6.89) Assert.That(p.Y, Is.LessThan(Ground(p.X, p.Z)), "its edge goes under the ground, with no step");
+                if (Math.Abs(p.X) > 17.99 + reach || Math.Abs(p.Z) > 5.99 + reach) Assert.That(p.Y, Is.LessThan(Ground(p.X, p.Z)), "its edge goes under the ground, with no step");
             }
         }
 

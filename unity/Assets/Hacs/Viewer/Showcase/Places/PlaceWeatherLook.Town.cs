@@ -95,7 +95,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>
         /// (final, all scenes; FIRST VALUES) A mist over open fields (Byeokjegwan, 27 January 1593: a thaw's mud under a low grey morning). The place had no finish under
         /// its card's mist and stood as the field's own look tuned by the card: contrast 49 and saturation -43 over a mist, the frame near black, Li Rusong's plum a black.
-        /// A mist is the lowest contrast there is: the wet town's overcast (seen and judged) without its lying canal mist, the colour let no lower than a quarter off.
+        /// A mist is the lowest contrast there is: the wet town's overcast (seen and judged) without its lying canal mist.
         /// </summary>
         public static PlaceWeatherLook FieldMist;
 
@@ -103,7 +103,8 @@ namespace Hacs.Viewer.Showcase.Places
         {
             PlaceWeatherLook mist = WetTown.Copy();
             mist.Name = "fieldmist";
-            mist.Mist = 0f; mist.Temperature = 0f; mist.Saturation = 0f; mist.SaturationLeast = -25f; mist.Contrast = -6f; mist.ContrastMost = 24f; mist.HazeRed = 1f; mist.HazeBlue = 1f; mist.FigureFill = 1.4f;
+            // (seen in the player: the wet town's exposure is over its own darker base and burnt the field white: none here; the plum, the green and the blue of the Ming read)
+            mist.Exposure = 0f; mist.FillGain = 1.8f; mist.Mist = 0f; mist.Temperature = 0f; mist.Saturation = 14f; mist.SaturationLeast = -25f; mist.Contrast = -22f; mist.ContrastMost = 24f; mist.HazeRed = 1f; mist.HazeBlue = 1f; mist.FigureFill = 1.4f;
             return mist;
         }
 
