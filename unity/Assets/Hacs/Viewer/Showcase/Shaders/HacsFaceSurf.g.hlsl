@@ -22,6 +22,7 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
         float _Flush, _Bruise, _BruiseSide, _SkinEnv, _Catchlight, _Age, _Female, _Sheen, _HairGrey, _Shaved;
         float4 _GreyTint;
         float4 _ScatterTint;
+        float _HacsEyesAsBefore;
         float _NormalStrength, _NormalBlend, _Luster, _RoughScale, _MkOn, _MkBlushLift;
         float4 _MkBlushC, _MkShadowC, _MkCreaseC, _MkLipC, _MkLinerC, _MkContourC, _MkHighC, _MkPaleC;
         float4 _MkBase, _MkFace, _MkBlush, _MkShadow, _MkShine, _MkLiner, _MkLip;
@@ -37,6 +38,7 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             half Occlusion;
             fixed Alpha;
             half Oily;
+            half Eye;
             // (lane 2, owner 2026-12-13) how thin the skin is (the ears' rim: vertex alpha, one less it): light from behind comes through it red
             half Thin;
         };
@@ -136,6 +138,7 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             o.Smoothness = 0;
             o.Alpha = 1;
             o.Oily = 0;
+            o.Eye = 0;
             o.Thin = 0;
         #else
             float2 uv = IN.uv_MainTex;
@@ -517,6 +520,13 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             o.Oily = (tZone * (1.0 - scalp) * (1.0 - faceEyeOpen) * (1.0 - mouthIn) + bruiseShine * 0.6) * _Luster;
         #ifdef HACS_SHOWCASE
             o.Oily *= 1.0 - saturate(beardCover * 1.5);
+            // An open eye under its lid and brow: they keep most of the sky off it, more at its top; its white is off white. What the cornea mirrors is a few
+            // per cent of that (HacsUrpForward, s.eye), and the one bright spot is the catchlight's. Lit as bare skin is, with a polish's whole mirror of the
+            // sky, a dark brown iris read blue.
+            o.Eye = faceEyeOpen * (1.0 - _HacsEyesAsBefore);
+            float underLid = sstep(-0.9, 0.7, eyeAt.y);
+            o.Occlusion *= lerp(1.0, lerp(0.6, 0.3, underLid), o.Eye);
+            o.Albedo *= lerp(float3(1, 1, 1), lerp(float3(0.92, 0.88, 0.83), float3(1, 1, 1), 1.0 - white) * lerp(1.0, 0.7, underLid), o.Eye);
         #endif
             // The eyes' catchlight: the key light's bright spot on the wet cornea, above and beside the iris (it moves with the gaze, the lids cover it).
             // (lane 2: as strong as the key and the sky (none in the dark), smaller, and not the same in both eyes: the corneas curve away from each other)
@@ -560,6 +570,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     s.skin = 1;
     // (the skin's second, sharper lobe and the ears' rim lit through: LightingHacsSkin's, in HacsUrpForward.hlsl)
     s.oily = o.Oily * _Sheen;
+    s.eye = o.Eye;
     s.thin = o.Thin;
     s.thinTint = _ScatterTint.rgb * _ScatterTint.rgb;
 #ifndef _PAINTED

@@ -343,7 +343,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         // (its hue kept up to z times the paint's own light, the rest of the lift neutral: an indigo-black of 0.005 brought to 0.03 by scale alone is six times
         // as blue, a lavender; worn black cloth and lacquer are near neutral with a cast)
         half k = min(want / max(lum, 0.002h), half(max(_HacsFigureLight.z, 1.0)));
-        s.albedo = s.albedo * k + max(0.0h, want - lum * k) * half3(1.0, 0.98, 0.95);
+        s.albedo = lerp(s.albedo * k + max(0.0h, want - lum * k) * half3(1.0, 0.98, 0.95), s.albedo, s.eye);
     }
 #endif
 #if defined(HACS_ARMOUR)
@@ -358,7 +358,8 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     sd.albedo = s.albedo;
     sd.metallic = s.metallic;
     sd.specular = half3(0, 0, 0);
-    sd.smoothness = s.smoothness;
+    // (an eye: at a polish's smoothness URP lets a grazing view mirror the whole sky; at a middling one it stays near the cornea's 0.025 to 0.04)
+    sd.smoothness = lerp(s.smoothness, 0.4h, s.eye);
     sd.normalTS = half3(0, 0, 1);
     sd.emission = s.emission;
     sd.occlusion = s.occlusion;

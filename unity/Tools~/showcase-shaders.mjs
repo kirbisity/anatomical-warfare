@@ -228,6 +228,7 @@ const generated = {}; // the files this writes: name -> text
   generated['HacsFaceSurf.g.hlsl'] = header('Hacs/Showcase/Face: the parity face shader\'s uniforms, helpers and surface function (slice G5a, G5c).') + surf + '\n' + skinShim + `    s.skin = 1;
     // (the skin's second, sharper lobe and the ears' rim lit through: LightingHacsSkin's, in HacsUrpForward.hlsl)
     s.oily = o.Oily * _Sheen;
+    s.eye = o.Eye;
     s.thin = o.Thin;
     s.thinTint = _ScatterTint.rgb * _ScatterTint.rgb;
 #ifndef _PAINTED
