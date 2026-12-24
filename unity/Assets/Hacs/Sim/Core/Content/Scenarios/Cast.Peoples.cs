@@ -114,10 +114,11 @@ namespace Hacs.Content
         /// - The steel (outfits.json ARMOUR_METALS): 48 pieces of the 14th century (Williams 2003): 29 % iron, 35 % low-carbon steel, 23 % medium-carbon not hardened through, 12 % hardened: "lowSteel" 1.2
         ///   (range 1.0-1.8). North Italian marked armour of the 15th century (Williams, 72 pieces): 33 low-carbon and 35 medium-carbon, 28 not hardened, 29 partly, 19 well; unmarked, 12 of 44 hardened at
         ///   all: between the two, "steel" 1.35 (range 1.2-1.6), not the 1.8 of the best harness of about 1480.
+        /// (A poorer harness is not a poorer fighter: he keeps the knight's skill and heart, not the hired footman's, whose kit it is: outfits.json knight.skill, knight.courage.)
         /// </summary>
         private BodyInputs InHarness(BodyInputs man, string harness, bool jupon = false) =>
             harness == null ? man
-            : harness == "brigandine" || harness == "mail" ? With(man, ("outfit", Outfit(("kind", "footman"), ("design", harness == "mail" ? 2.0 : 1.0))))
+            : harness == "brigandine" || harness == "mail" ? With(man, ("skill", _t.Outfits.Outfits["knight"].Skill), ("outfit", Outfit(("kind", "footman"), ("design", harness == "mail" ? 2.0 : 1.0), ("courage", _t.Outfits.Outfits["knight"].Courage))))
             : With(man, ("outfit", BodyOutfit.JsWith(man.Outfit, ("design", harness == "older" ? jupon ? 9.0 : 8.0 : 10.0))));
 
         /// <summary>cast.js:887 englishManAtArms(random, style); in one of the harnesses of 1415 (<see cref="InHarness"/>) where one is named.</summary>

@@ -111,6 +111,9 @@ namespace Hacs.Sim.Tests
             foreach (BodyInputs man in cast["red"]) if (man.Outfit.Kind == "knight") (man.Mounted == true ? horse : foot).Add(man.Outfit.Design.Value); // js-for-of
             Assert.That(foot.FindAll(d => d == 8 || d == 9).Count, Is.EqualTo(10), "of 18");
             Assert.That(foot.GetRange(0, 4), Is.All.EqualTo(10), "the first of the line, who stand in front");
+            int poorer = 0;
+            foreach (BodyInputs man in cast["red"]) if (man.Outfit.Kind == "footman" && man.Skill == T.Outfits.Outfits["knight"].Skill && man.Outfit.Courage == T.Outfits.Outfits["knight"].Courage) poorer++; // js-for-of
+            Assert.That(poorer, Is.EqualTo(4), "a poorer harness, not a poorer man: his skill and heart are the knight's");
             Assert.That(foot.Count, Is.EqualTo(14), "and four in a brigandine or a mail shirt");
             Assert.That(horse, Is.EqualTo(new[] { 10.0, 10.0, 8.0 }));
             var english = new List<double>();
