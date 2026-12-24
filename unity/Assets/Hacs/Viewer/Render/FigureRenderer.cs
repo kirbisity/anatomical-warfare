@@ -116,10 +116,10 @@ namespace Hacs.Viewer
                 if (HandsFeet != null && HandsFeet.HandShare(i) is float hands && hands > 0 && hands < 1 && !_fists)
                 {
                     Color32 going = HandsFeet.FistOf(i, skin);
-                    _balls.AddFading(Matrix4x4.TRS(lHa, Quaternion.identity, new Vector3(hand, hand, hand)), going, -hands);
-                    _balls.AddFading(Matrix4x4.TRS(rHa, Quaternion.identity, new Vector3(hand, hand, hand)), going, -hands);
+                    _balls.AddFading(Fist(f.Particle(i, P.LElbow), lHa, hand), going, -hands);
+                    _balls.AddFading(Fist(f.Particle(i, P.RElbow), rHa, hand), going, -hands);
                 }
-                if (!_fists && !(HandsFeet != null && HandsFeet.DrawsHands(i))) { Color32 fist = HandsFeet != null ? HandsFeet.FistOf(i, skin) : skin; Ball(lHa, hand, fist); Ball(rHa, hand, fist); }
+                if (!_fists && !(HandsFeet != null && HandsFeet.DrawsHands(i))) { Color32 fist = HandsFeet != null ? HandsFeet.FistOf(i, skin) : skin; _balls.Add(Fist(f.Particle(i, P.LElbow), lHa, hand), fist); _balls.Add(Fist(f.Particle(i, P.RElbow), rHa, hand), fist); }
                 if (!(HandsFeet != null && HandsFeet.DrawsFeet(i))) Feet(lHip, rHip, lFo, rFo, foot, boot);
                 return;
             }
@@ -251,6 +251,14 @@ namespace Hacs.Viewer
             float length = d.magnitude;
             if (length < 1e-5f) return;
             _limbs.Add(Matrix4x4.TRS(a, Quaternion.FromToRotation(Vector3.up, d / length), new Vector3(radius, length, radius)), colour);
+        }
+
+        /// <summary>A hand far off: a closed fist's bulk on the end of the forearm, longer than deep and narrower than either; a ball there read as a drumstick.</summary>
+        private static Matrix4x4 Fist(Vector3 elbow, Vector3 hand, float radius)
+        {
+            Vector3 way = hand - elbow;
+            Quaternion turn = way.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(way, Mathf.Abs(way.normalized.y) > 0.95f ? Vector3.forward : Vector3.up) : Quaternion.identity;
+            return Matrix4x4.TRS(hand + turn * new Vector3(0f, 0f, 0.45f * radius), turn, new Vector3(0.58f * radius, 0.86f * radius, 1.05f * radius));
         }
 
         private void Ball(Vector3 centre, float radius, Color32 colour) =>

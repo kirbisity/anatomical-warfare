@@ -962,13 +962,20 @@ namespace Hacs.Viewer
             // (Unity: the kit's outermost trunk piece, which its straps are laid on)
             ArmourRings strapRings = null;
             double strapInflate = 0;
+            double vested = 0;
             foreach (DressValue piece in ArmorPieces(kit, "trunk", "l"))
             {
                 double from = piece[0].Number, to = piece[1].Number, inflate = piece[2].Number;
                 DressValue paint = piece[3];
                 // (Unity: a cloth vest tucked in under its sash over a robe ends there; its hem stood out below, between the sash and the skirt, and tore through both)
                 DressValue sash = kit.Get("belt");
-                if (paint.IsString && paint.Text == "cloth" && Js2.Truthy(topShape.Get("skirt")) && sash.IsArray && sash.Count > 0 && sash[0].IsNumber && sash[0].Number > from) from = sash[0].Number + 0.025;
+                if (paint.IsString && paint.Text == "cloth" && Js2.Truthy(topShape.Get("skirt")) && sash.IsArray && sash.Count > 0 && sash[0].IsNumber)
+                {
+                    from = Math.Max(from, sash[0].Number + 0.025);
+                    // (and clear of the robe it is worn over, which came through it at the waist in teeth)
+                    inflate = Math.Max(inflate, Js2.Num(topShape.Get("loose"), 1) + 0.045);
+                    vested = inflate;
+                }
                 bool sharpPale = SharpPale(paint);
                 // (a boned piece is cut close and curved all the way up: LOFT.boned.rings times the rings)
                 double bonedRings = Js2.Truthy(paint.Get("boning")) && !lowDetail ? LOFT.Get("boned").Get("rings").Number : 1;
@@ -1004,6 +1011,8 @@ namespace Hacs.Viewer
             foreach (DressValue piece in ArmorPieces(kit, "belt", "l"))
             {
                 double from = piece[0].Number, to = piece[1].Number, inflate = piece[2].Number;
+                // (a sash of cloth bound over a vest lies on it: at the belt's own distance it stood off his waist like a hoop)
+                if (vested > 0 && piece[3].IsString) inflate = Math.Min(inflate, vested + 0.05);
                 DressValue paint = piece[3];
                 ArmourRings rings = ShortsRings(from, to, Count(3));
                 TablePiece(rings, inflate, paint, Abdomen, null, "belt", PaintPieces.PieceMaterial(paint));
