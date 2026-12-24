@@ -15,7 +15,7 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>The look, live: how far from the camera men's breath is drawn (m), how many men at most, a breath's seconds, the share of it breathed out, puffs a second
         /// while breathing out, a puff's first size and its growth, its thickness, its speed out of the mouth (m/s), the share of the wind it takes, and which way the
         /// shoulders' cross faces.</summary>
-        public static float Reach = 26f, Beat = 2.7f, Out = 0.42f, Puffs = 26f, Size = 0.05f, Grow = 4.5f, Thick = 0.16f, Speed = 0.55f, WindShare = 0.22f, FaceSign = 1f;
+        public static float Reach = 26f, Beat = 2.7f, Out = 0.42f, Puffs = 26f, Size = 0.07f, Grow = 4.5f, Thick = 0.3f, Speed = 0.55f, WindShare = 0.22f, FaceSign = 1f;
         public static int MostMen = 32;
 
         private readonly GameObject _object;
@@ -28,6 +28,8 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>Puffs in the air now, and men breathing (the proof reads them).</summary>
         public int Now => _mist != null ? _mist.particleCount : 0;
         public int Men { get; private set; }
+        /// <summary>The last frame's men breathing and puffs in the air, for the live tuner's `get`.</summary>
+        public static int SeenMen, SeenPuffs;
 
         public BreathFx(Transform parent)
         {
@@ -117,6 +119,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 _mist.Simulate(dt, false, false, false);
             }
             _last = seconds;
+            SeenMen = Men; SeenPuffs = _mist.particleCount;
         }
 
         /// <summary>The men whose breath is drawn: alive, within <see cref="Reach"/> of the camera, the nearest <see cref="MostMen"/>.</summary>
