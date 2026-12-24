@@ -3045,7 +3045,20 @@
       }
     },
     "TUMU": {
-      "worn": 0.6,
+      "marched": {
+        "note": "1449, eighth month: in camp from the afternoon of the 13th to the 15th on high ground, a well more than two zhang deep dry, the river 15 li south held by the enemy (Ming shilu, Yingzong 181; Mingshi jishi benmo 32: men and horses two days without drinking by the 14th); then broke camp for the water, 3 or 4 li, about 2 km. How far they had come on the 13th is not in either, so it is left out. No food is said to have failed.",
+        "metres": 0,
+        "pace": 1,
+        "ground": 1,
+        "restHours": 45,
+        "drank": 0,
+        "then": {
+          "metres": 2000,
+          "pace": 1,
+          "ground": 1.1,
+          "drank": 0
+        }
+      },
       "ming": {
         "elite": {
           "guandao": 3
@@ -3228,7 +3241,20 @@
           "rowSpacing": 1.6,
           "perRow": 12,
           "loose": 0.5,
-          "worn": 0.6,
+          "marched": {
+            "note": "1449, eighth month: in camp from the afternoon of the 13th to the 15th on high ground, a well more than two zhang deep dry, the river 15 li south held by the enemy (Ming shilu, Yingzong 181; Mingshi jishi benmo 32: men and horses two days without drinking by the 14th); then broke camp for the water, 3 or 4 li, about 2 km. How far they had come on the 13th is not in either, so it is left out. No food is said to have failed.",
+            "metres": 0,
+            "pace": 1,
+            "ground": 1,
+            "restHours": 45,
+            "drank": 0,
+            "then": {
+              "metres": 2000,
+              "pace": 1,
+              "ground": 1.1,
+              "drank": 0
+            }
+          },
           "wings": {
             "back": 0
           }
@@ -3532,10 +3558,19 @@
         "ayyubids": 34
       },
       "marched": {
-        "metres": 5000,
-        "pace": 0.6
+        "note": "3 July 1187: from Saforie by Tur'an's spring at noon, 3 to 4 km beyond it and into camp at Maskana, about 14 km of the 30 to Tiberias (B. Z. Kedar, The Battle of Hattin Revisited, 1992, from the Libellus, Ibn al-Athir and Imad al-Din); little water there, a fifth of what they sweated by estimate; then 5 km on the 4th, none. Pace, ground and rest are estimates. Their night kept awake by the shooting and the drums, which the old `worn` held too, is not reckoned: there is no want of sleep here.",
+        "metres": 14000,
+        "pace": 0.6,
+        "ground": 1.1,
+        "restHours": 12,
+        "drank": 0.2,
+        "then": {
+          "metres": 5000,
+          "pace": 0.6,
+          "ground": 1.1,
+          "drank": 0
+        }
       },
-      "worn": 0.7,
       "wings": {
         "franks": {
           "back": 0,
@@ -3583,10 +3618,19 @@
             "advance": false
           },
           "marched": {
-            "metres": 5000,
-            "pace": 0.6
+            "note": "3 July 1187: from Saforie by Tur'an's spring at noon, 3 to 4 km beyond it and into camp at Maskana, about 14 km of the 30 to Tiberias (B. Z. Kedar, The Battle of Hattin Revisited, 1992, from the Libellus, Ibn al-Athir and Imad al-Din); little water there, a fifth of what they sweated by estimate; then 5 km on the 4th, none. Pace, ground and rest are estimates. Their night kept awake by the shooting and the drums, which the old `worn` held too, is not reckoned: there is no want of sleep here.",
+            "metres": 14000,
+            "pace": 0.6,
+            "ground": 1.1,
+            "restHours": 12,
+            "drank": 0.2,
+            "then": {
+              "metres": 5000,
+              "pace": 0.6,
+              "ground": 1.1,
+              "drank": 0
+            }
           },
-          "worn": 0.7,
           "wings": {
             "back": 0,
             "by": 90
@@ -4255,10 +4299,19 @@
               "advance": false
             },
             "marched": {
-              "metres": 5000,
-              "pace": 0.6
+              "note": "3 July 1187: from Saforie by Tur'an's spring at noon, 3 to 4 km beyond it and into camp at Maskana, about 14 km of the 30 to Tiberias (B. Z. Kedar, The Battle of Hattin Revisited, 1992, from the Libellus, Ibn al-Athir and Imad al-Din); little water there, a fifth of what they sweated by estimate; then 5 km on the 4th, none. Pace, ground and rest are estimates. Their night kept awake by the shooting and the drums, which the old `worn` held too, is not reckoned: there is no want of sleep here.",
+              "metres": 14000,
+              "pace": 0.6,
+              "ground": 1.1,
+              "restHours": 12,
+              "drank": 0.2,
+              "then": {
+                "metres": 5000,
+                "pace": 0.6,
+                "ground": 1.1,
+                "drank": 0
+              }
             },
-            "worn": 0.7,
             "wings": {
               "back": 0,
               "by": 90
@@ -5849,7 +5902,20 @@
             "rowSpacing": 1.6,
             "perRow": 12,
             "loose": 0.5,
-            "worn": 0.6,
+            "marched": {
+              "note": "1449, eighth month: in camp from the afternoon of the 13th to the 15th on high ground, a well more than two zhang deep dry, the river 15 li south held by the enemy (Ming shilu, Yingzong 181; Mingshi jishi benmo 32: men and horses two days without drinking by the 14th); then broke camp for the water, 3 or 4 li, about 2 km. How far they had come on the 13th is not in either, so it is left out. No food is said to have failed.",
+              "metres": 0,
+              "pace": 1,
+              "ground": 1,
+              "restHours": 45,
+              "drank": 0,
+              "then": {
+                "metres": 2000,
+                "pace": 1,
+                "ground": 1.1,
+                "drank": 0
+              }
+            },
             "wings": {
               "back": 0
             }

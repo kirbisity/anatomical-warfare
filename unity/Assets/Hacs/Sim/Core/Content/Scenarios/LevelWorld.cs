@@ -134,7 +134,7 @@ namespace Hacs.Content
 
         private static MarchOrder MarchOf(LevelPlain v, string at)
         {
-            Strict(v, at, "metres", "pace", "ground", "restHours", "fed", "drank", "then");
+            Strict(v, at, "metres", "pace", "ground", "restHours", "fed", "drank", "then", "note"); // (`note`: where the numbers are from, read by no one here)
             return new MarchOrder
             {
                 Metres = Num(v["metres"]), Pace = Num(v["pace"]), Ground = Num(v["ground"]), RestHours = Num(v["restHours"]), Fed = Num(v["fed"]), Drank = Num(v["drank"]),
