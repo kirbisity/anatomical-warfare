@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
@@ -141,6 +142,54 @@ namespace Hacs.Sim.Tests
             }
             Assert.That(horse.State, Is.EqualTo("down"));
             Assert.That(last, Is.EqualTo(0.21 * horse.Withers).Within(0.01));
+        }
+
+        /// <summary>Two enemies on their horses, each set down with its way, ridden straight on at a gallop for some seconds; what became of them.</summary>
+        private static World Meet((double X, double Z, double Yaw) red, (double X, double Z, double Yaw) blue, double seconds)
+        {
+            var entries = new List<WorldEntry>
+            {
+                new WorldEntry { Inputs = BodyInputs.JsWith(BodyInputsClone.Of(T.Body.Presets["steppeBow"]), ("mounted", true)), Corner = "red" },
+                new WorldEntry { Inputs = BodyInputs.JsWith(BodyInputsClone.Of(T.Body.Presets["knight"]), ("mounted", true)), Corner = "blue" },
+            };
+            World w = Engine.Sim.CreateWorld(T, entries, new WorldOptions { Seed = 1, KitLevel = _ => 0, Arena = new Arena { HalfX = 120, HalfZ = 90 } });
+            Mounted.PlaceMounted(w, w.Fighters[0], red.X, red.Z, red.Yaw);
+            Mounted.PlaceMounted(w, w.Fighters[1], blue.X, blue.Z, blue.Yaw);
+            double[] ways = { red.Yaw, blue.Yaw };
+            for (int i = 0; i < seconds * 60; i++)
+                Engine.Sim.Advance(w, 1.0 / 60, (x, dt) =>
+                {
+                    for (int k = 0; k < 2; k++)
+                    {
+                        x.Horses[k].Goal = new Goal { Heading = ways[k], Speed = x.Horses[k].Paces.Gallop };
+                        x.Horses[k].GoalAt = x.Time;
+                    }
+                });
+            return w;
+        }
+
+        [Test]
+        public void TwoEnemiesHorsesGoByEachOther_HeadOnAndCrossing()
+        {
+            foreach (double aside in new[] { 0.0, 0.4, -0.4 }) // js-for-of
+            {
+                World on = Meet((-45, aside, 0), (45, 0, Math.PI), 8);
+                Assert.That(on.Horses[0].At[0] > 5 && on.Horses[1].At[0] < -5, Is.True, "past each other, " + aside);
+                Assert.That(on.Events.Exists(e => e.Kind == "horseCrash"), Is.False, "head on, " + aside);
+                // (Yaw a quarter to the right goes along -z: from z = 45 toward the first one's way, which it comes to as he does.)
+                World across = Meet((-45, 0, 0), (0, 45 + aside, Math.PI / 2), 8);
+                Assert.That(across.Events.Exists(e => e.Kind == "horseCrash"), Is.False, "crossing, " + aside);
+                Assert.That(across.Horses[0].State == "up" && across.Horses[1].State == "up", Is.True);
+            }
+        }
+
+        [Test]
+        public void TwoRidersNeedTheirBarrelsAndTheirLegsToPass()
+        {
+            World w = Meet((-45, 0, 0), (45, 0, Math.PI), 0);
+            Horse one = w.Horses[0], other = w.Horses[1];
+            double barrels = 0.21 * (one.Withers + other.Withers);
+            Assert.That(Mounted.PassRoom(one, other), Is.GreaterThan(barrels + 0.2).And.LessThan(1.5), "and near enough for a lance");
         }
     }
 }

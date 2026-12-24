@@ -702,69 +702,6 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// :2211 friendlyAvoid: how a horse answers the horses of its own side about to cross its way (WORLD.mount.avoid): `{ at, turn, speed }`
-        /// (`horse.avoid`): one that will come within `clear` m inside the look ahead is swerved from, one in the path ahead followed at its pace.
-        /// Looked again every `every` s.
-        /// </summary>
-        private static Avoid FriendlyAvoid(World world, Horse horse)
-        {
-            CfgWorld cfg = Cfg(world);
-            CfgWorldMountAvoid spec = cfg.Mount.Avoid;
-            // The miss swerved from at a horse's room (SPACING.horse).
-            double clear = spec.Clear * world.Tables.Config.Spacing.Horse;
-            if (horse.Avoid != null && world.Time - horse.Avoid.At < spec.Every && world.Time >= horse.Avoid.At) return horse.Avoid;
-            double[] way = { JsMath.Cos(horse.Yaw), -JsMath.Sin(horse.Yaw) };
-            double[] mine = { way[0] * horse.Speed, way[1] * horse.Speed };
-            double look = Js.Max(spec.Nearest, Math.Abs(horse.Speed) * spec.Ahead);
-            double turn = 0;
-            double speed = double.PositiveInfinity;
-            List<Horse> horses = world.Horses;
-            // (Bolted, it knows no side, and sees less far for its terror: it swerves from any horse, standing or down, and from any man.)
-            bool bolting = Bolting(world, horse);
-            if (bolting)
-            {
-                look *= Temper.Terror;
-                for (int i = 0; i < world.Fighters.Count; i++)
-                {
-                    Fighter man = world.Fighters[i];
-                    if (man.Mount != null || man.Dormant == true || man.Hidden == true) continue;
-                    double rx = man.X[P.Pelvis * 3] - horse.At[0], rz = man.X[P.Pelvis * 3 + 2] - horse.At[1];
-                    if (JsMath.Hypot(rx, rz) > look + Temper.Man) continue;
-                    double cx = man.RootVelocity[0] - mine[0], cz = man.RootVelocity[1] - mine[1], squared = cx * cx + cz * cz;
-                    double meets = squared > 1e-6 ? Js.Max(0, -(rx * cx + rz * cz) / squared) : 0;
-                    double off = JsMath.Hypot(rx + cx * meets, rz + cz * meets);
-                    if (meets > spec.Ahead || off >= Temper.Man) continue;
-                    turn += (way[0] * rz - way[1] * rx > 0 ? 1 : -1) * spec.Swerve * (1 - off / Temper.Man) * (1 - meets / spec.Ahead);
-                }
-            }
-            for (int i = 0; i < horses.Count; i++)
-            {
-                Horse other = horses[i];
-                if (other == horse || !bolting && (other.Corner != horse.Corner || other.State != "up")) continue;
-                double[] rel = { other.At[0] - horse.At[0], other.At[1] - horse.At[1] };
-                double distance = JsMath.Hypot(rel[0], rel[1]);
-                if (distance > look + clear) continue;
-                double[] theirs = { JsMath.Cos(other.Yaw) * other.Speed, -JsMath.Sin(other.Yaw) * other.Speed };
-                double[] closing = { theirs[0] - mine[0], theirs[1] - mine[1] };
-                double closingSquared = closing[0] * closing[0] + closing[1] * closing[1];
-                double when = closingSquared > 1e-6 ? Js.Max(0, -(rel[0] * closing[0] + rel[1] * closing[1]) / closingSquared) : 0;
-                if (when > spec.Ahead) continue;
-                double miss = JsMath.Hypot(rel[0] + closing[0] * when, rel[1] + closing[1] * when);
-                if (miss >= clear) continue;
-                // The harder the nearer the miss and the sooner it comes; away from the side he is on (+: to the left, as yaw turns).
-                double urgency = (1 - miss / clear) * (1 - when / spec.Ahead);
-                double side = way[0] * rel[1] - way[1] * rel[0];
-                turn += (side > 0 ? 1 : -1) * spec.Swerve * urgency;
-                // In the path ahead: no faster than him. (The width of the path is `spec.clear` itself, not the scaled `clear`: as the source has it.)
-                double along = way[0] * rel[0] + way[1] * rel[1];
-                if (along > 0 && Math.Abs(side) < spec.Clear)
-                    speed = Js.Min(speed, Js.Max(0, other.Speed * (way[0] * JsMath.Cos(other.Yaw) - way[1] * JsMath.Sin(other.Yaw))) + spec.Gain);
-            }
-            horse.Avoid = new Avoid { At = world.Time, Turn = Js.Max(-spec.Swerve, Js.Min(spec.Swerve, turn)), Speed = speed };
-            return horse.Avoid;
-        }
-
-        /// <summary>
         /// :2254 horsesMeet: two horses meeting: where their barrels, necks and heads overlap they are eased apart (the lighter further) and, if closing,
         /// exchange momentum by their laden masses (each jolted by its share) and are hurt by the crash's energy through their barding; two of one
         /// side closing slower than `crash.alliedFrom` only yield to one another.

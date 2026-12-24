@@ -199,6 +199,8 @@ namespace Hacs.Sim.Physics
             horse.Bank = 0;
             horse.BankRate = 0;
             horse.Shove = new double[] { 0, 0 };
+            horse.SeenYaw = yaw;
+            horse.SeenSpeed = 0;
             horse.Goal = new Goal { Heading = yaw, Speed = 0 };
             fighter.Yaw = yaw;
             PoseHorse(world, horse);
@@ -509,16 +511,15 @@ namespace Hacs.Sim.Physics
                 // It will not run onto stakes, a fence or a ditch before it (fieldworks.js horseBalks). (What a robot could jump it does not pull up for.)
                 if (mire != null && SpecHasLegs(horse)) horse.Clearance = 0.85 * (MountJumpOf(world, horse)?.Height ?? 0);
                 double balk = mire != null ? FieldWorks.HorseBalks(world, horse) : double.PositiveInfinity;
-                // A horse of its own side about to be run into: swerved from, and followed no faster than it (WORLD.mount.avoid); not under the player.
+                // Any horse it is about to run into, either side's: swerved from, and pulled up for where no turn clears it (Mounted.Steering.cs); not under the player.
                 Fighter ridden = horse.Rider == null ? null : FighterAt(world, horse.Rider.Value);
                 bool player = ridden != null && ridden.Player == true && ridden.Mount == horse;
                 double avoidTurn = 0, avoidSpeed = double.PositiveInfinity; // HORSE_UNSWERVED (:2150)
                 if (!player || bolting)
                 {
-                    Avoid avoid = FriendlyAvoid(world, horse);
+                    Avoid avoid = SteersClear(world, horse, heading);
                     avoidTurn = avoid.Turn;
-                    // (Bolted, it still swerves from what it would run into, but follows nothing at its pace.)
-                    if (!bolting) avoidSpeed = avoid.Speed;
+                    avoidSpeed = avoid.Speed;
                 }
                 // A hedge of the enemy's levelled points before it: no faster than a canter, however it is urged (WORLD.mount.hedge).
                 double hedge = bolting ? double.PositiveInfinity : HedgeBalk(world, horse);
@@ -591,6 +592,7 @@ namespace Hacs.Sim.Physics
             double stride = horse.Stride;
             horse.Stride = (horse.Stride + MountStrideRate(horse, gait) * h) % 1;
             horse.Velocity = new[] { f[0] * horse.Speed + horse.Shove[0], 0, f[2] * horse.Speed + horse.Shove[1] };
+            SeenLater(horse, h);
             // Among buildings (the arena's terrain): its chest, barrel and quarters kept out of them (physics/groundplan.js horseOnSolids).
             if (arena.Terrain != null) GroundPlanFns.HorseOnSolids(world, horse, HorseHurtOne);
             PoseHorse(world, horse);
