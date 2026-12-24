@@ -19,7 +19,7 @@ namespace Hacs.Sim.Physics
         /// physics.js:1506 blendStance(from, to, share): two stances blended, `share` of `to`. A2c's port (WeaponIntentFns.BlendStance) over the
         /// one Stance class of A4f (engine-review RULING-6): `{ ...from }` with `to`'s keys eased onto it, in `to`'s order.
         /// </summary>
-        private static Stance BlendStance(World world, Stance from, Stance to, double share) => WeaponIntentFns.BlendStance(from, to, share);
+        private static Stance BlendStance(World world, Stance from, Stance to, double share, PoseRoom room) => WeaponIntentFns.BlendStance(from, to, share, room);
 
         // (fitToSaddle, coverArms, weaponIntent, pairedGun, runHand, couchedNear, inRiderArc and releaseWeapon are A2c's ports (WeaponIntentFns,
         // Hands, RiderReach), opponentFor and aimPoint TA7's (Arms), offHandSide PoleGrip's over the Weapon as IPoleWeapon: each call site calls
@@ -41,11 +41,15 @@ namespace Hacs.Sim.Physics
         /// </summary>
         internal sealed class PoseIntentOf : IPoseIntent
         {
-            private readonly Intent _intent;
+            private Intent _intent;
+            private readonly PoseStanceOf _stance = new PoseStanceOf(null);
 
             public PoseIntentOf(Intent intent) { _intent = intent; }
 
-            public IPoseStance Stance => _intent.Stance == null ? null : new PoseStanceOf(_intent.Stance);
+            /// <summary>This adapter over another intent (a room's one is used again for each).</summary>
+            public PoseIntentOf Over(Intent intent) { _intent = intent; return this; }
+
+            public IPoseStance Stance => _intent.Stance == null ? null : _stance.Over(_intent.Stance);
             public double? Twist => _intent.Twist;
             public double? Dip => _intent.Dip;
             public double? Bank => _intent.Bank;
@@ -88,9 +92,11 @@ namespace Hacs.Sim.Physics
         /// <summary>The census Stance as IPoseStance: its five numbers always held (the census types them so), the rest null where absent.</summary>
         internal sealed class PoseStanceOf : IPoseStance
         {
-            private readonly Stance _stance;
+            private Stance _stance;
 
             public PoseStanceOf(Stance stance) { _stance = stance; }
+
+            public PoseStanceOf Over(Stance stance) { _stance = stance; return this; }
 
             public double? Blade => _stance.Blade;
             public double? Crouch => _stance.Crouch;

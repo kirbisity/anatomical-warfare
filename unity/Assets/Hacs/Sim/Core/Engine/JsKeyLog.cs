@@ -116,6 +116,18 @@ namespace Hacs.Sim.Engine
             return log;
         }
 
+        /// <summary>Copy, into a log already made (null: a new one).</summary>
+        internal JsKeyLog CopyInto(JsKeyLog into)
+        {
+            if (into == null || ReferenceEquals(into, this) || into._keys.Length < _count) return Copy();
+            if (into._count > _count) Array.Clear(into._keys, _count, into._count - _count);
+            Array.Copy(_keys, into._keys, _count);
+            Array.Copy(_undefined, into._undefined, _count);
+            Array.Copy(_hashes, into._hashes, _count);
+            into._count = _count;
+            return into;
+        }
+
         /// <summary>How many keys the object has.</summary>
         public int Count => _count;
 

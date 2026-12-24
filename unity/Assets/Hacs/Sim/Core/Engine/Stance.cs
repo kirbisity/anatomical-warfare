@@ -29,5 +29,18 @@ namespace Hacs.Sim.Engine
             }
             return copy;
         }
+
+        /// <summary>Copy, into a stance already made: every field of it set, its own key log's arrays used again.</summary>
+        internal void CopyInto(Stance into)
+        {
+            into.Blade = Blade; into.Crouch = Crouch; into.Width = Width; into.Lean = Lean; into.GuardHeight = GuardHeight;
+            into.StoredStagger = StoredStagger; into.StoredEven = StoredEven; into.StoredWeight = StoredWeight; into.StoredLunge = StoredLunge; into.StoredGuard = StoredGuard;
+            into._jsKeyMask0 = _jsKeyMask0;
+            into._keyLog = _keyLog?.CopyInto(into._keyLogKept);
+            if (into._keyLog != null) into._keyLogKept = into._keyLog;
+        }
+
+        // (the log CopyInto made, kept for the next though this copy may have been made of a stance with none)
+        private JsKeyLog _keyLogKept;
     }
 }

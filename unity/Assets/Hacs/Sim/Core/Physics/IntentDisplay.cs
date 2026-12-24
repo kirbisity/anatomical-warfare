@@ -56,11 +56,11 @@ namespace Hacs.Sim.Physics
             IntentFns.Key(intent, "twist");
             intent.GuardTight = false;
             IntentFns.Key(intent, "guardTight");
-            intent.HeadOffset = V3.Add(intent.HeadOffset ?? new double[] { 0, 0, 0 }, new[] { 0, HeadUp * H, 0 });
+            intent.HeadOffset = fighter.Vec.Add(intent.HeadOffset ?? fighter.Vec.Of(0, 0, 0), fighter.Vec.Of(0, HeadUp * H, 0));
             IntentFns.Key(intent, "headOffset");
             double[] pelvis = Fighters.ToLocal(fighter, Fighters.Point(fighter.X, P.Pelvis));
             double[] neck = Fighters.ToLocal(fighter, Fighters.Point(fighter.X, P.Neck));
-            double[] chest = V3.Lerp(pelvis, neck, ChestAt);
+            double[] chest = fighter.Vec.Lerp(pelvis, neck, ChestAt);
             double front = N(fighter.Body.Segments["trunk"].SkinRadius) + OnChest;
             double phase = display.T * N(spec.Hz) * System.Math.PI * 2;
             for (int k = 0; k < 2; k++) // js-for-of [['l', 1, 0], ['r', -1, Math.PI]]
@@ -68,7 +68,7 @@ namespace Hacs.Sim.Physics
                 double sign = k == 0 ? 1 : -1;
                 double offset = k == 0 ? 0 : System.Math.PI;
                 double @out = Js.Max(0, JsMath.Sin(phase + offset));
-                IntentFns.SetHand(intent, k == 0 ? "lHand" : "rHand", new[] { chest[0] + front + @out * DrawBack * arm * 0.5, chest[1] + @out * 0.05 * H, sign * (L.ShoulderSpan * Apart + @out * DrawBack * arm * 0.5) });
+                IntentFns.SetHand(intent, k == 0 ? "lHand" : "rHand", fighter.Vec.Of(chest[0] + front + @out * DrawBack * arm * 0.5, chest[1] + @out * 0.05 * H, sign * (L.ShoulderSpan * Apart + @out * DrawBack * arm * 0.5)));
             }
         }
     }
@@ -115,16 +115,17 @@ namespace Hacs.Sim.Physics
             double breath = BreathLean * (1.4 - 0.6 * fighter.Stamina) * (1 + gasp.Deepen * debt) * JsMath.Sin(time * System.Math.PI * 2 * BreathHz * (1.6 - 0.6 * fighter.Stamina) * (1 + gasp.Quicken * debt));
             double feintPhase = ((time + life.FeintOffset) % FeintEvery) / 0.18;
             double feint = fighter.Punch == null && feintPhase < 1 ? JsMath.Sin(System.Math.PI * feintPhase) * FeintReach * training : 0;
-            return new Idle
-            {
-                Dip = bounce + Js.Max(0, rock) * 0.3,
-                Shift = rock + WeightShift * Wave(life, 12, time),
-                HeadOffset = new[] { sway * 0.6 * Wave(life, 0, time), sway * 0.25 * Wave(life, 1, time), sway * Wave(life, 2, time) },
-                Twist = TrunkTwist * loose * Wave(life, 3, time) + ShoulderRoll * Wave(life, 13, time),
-                Lean = 0.025 * loose * Wave(life, 4, time) + breath - rock * 1.5,
-                GuardL = new[] { HandDrift * Wave(life, 5, time) + feint, HandDrift * 0.8 * Wave(life, 6, time), HandDrift * 0.5 * Wave(life, 7, time) },
-                GuardR = new[] { HandDrift * Wave(life, 8, time), HandDrift * 0.8 * Wave(life, 9, time), HandDrift * 0.5 * Wave(life, 10, time) },
-            };
+            // (His room's one, its points slots of it: good while this intent is made.)
+            PoseRoom room = fighter.Room;
+            Idle idle = room.Idle;
+            idle.Dip = bounce + Js.Max(0, rock) * 0.3;
+            idle.Shift = rock + WeightShift * Wave(life, 12, time);
+            idle.HeadOffset = room.Vec.Of(sway * 0.6 * Wave(life, 0, time), sway * 0.25 * Wave(life, 1, time), sway * Wave(life, 2, time));
+            idle.Twist = TrunkTwist * loose * Wave(life, 3, time) + ShoulderRoll * Wave(life, 13, time);
+            idle.Lean = 0.025 * loose * Wave(life, 4, time) + breath - rock * 1.5;
+            idle.GuardL = room.Vec.Of(HandDrift * Wave(life, 5, time) + feint, HandDrift * 0.8 * Wave(life, 6, time), HandDrift * 0.5 * Wave(life, 7, time));
+            idle.GuardR = room.Vec.Of(HandDrift * Wave(life, 8, time), HandDrift * 0.8 * Wave(life, 9, time), HandDrift * 0.5 * Wave(life, 10, time));
+            return idle;
         }
     }
 }

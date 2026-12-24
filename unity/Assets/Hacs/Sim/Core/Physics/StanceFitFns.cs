@@ -100,7 +100,7 @@ namespace Hacs.Sim.Physics
         /// and joints hold at this stamina. The stance itself where he holds all of it (identity: a style's table object, engine-review RULING-6),
         /// else a copy (`{ ...stance }`, Stance.Copy) with `crouch`, `weight` and `guardHeight` changed.
         /// </summary>
-        public static Stance FitStance(StanceFitTable t, Stance stance, IStanceBody body, double stamina = 1)
+        public static Stance FitStance(StanceFitTable t, Stance stance, IStanceBody body, double stamina = 1, PoseRoom room = null)
         {
             if (stance == null) return stance;
             double hold = StanceAbility(t, body).Legs * FreshShare(t, stamina);
@@ -109,7 +109,7 @@ namespace Hacs.Sim.Physics
             double arms = ArmHold(t, body, 0, stamina);
             if (hold >= 1 && arms >= 1) return stance;
             double free = t.Legs.Free;
-            Stance fitted = stance.Copy();
+            Stance fitted = room != null ? room.Copy(stance) : stance.Copy();
             // (`stance.crouch > free`: an absent crouch, NaN, is not.)
             if (stance.Crouch > free)
             {

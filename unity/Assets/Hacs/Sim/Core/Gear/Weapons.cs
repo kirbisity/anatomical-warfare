@@ -748,11 +748,11 @@ namespace Hacs.Sim
         }
 
         /// <summary>guardTargets(style, body) (weapons.js:3030): the main hand (local, in heights) and where the weapon points.</summary>
-        public static HandDir GuardTargets(StyleSpec style, IBladeBody body)
+        public static HandDir GuardTargets(StyleSpec style, IBladeBody body, V3Pool v = null)
         {
             StyleWeaponGuard guard = style.WeaponGuard ?? throw new InvalidOperationException("weapons.js guardTargets: style.weaponGuard is undefined (TypeError in JS)");
             double height = body.HeightM;
-            return new HandDir(Scale3(guard.Hand, height), V3.Normalize(guard.Dir));
+            return v != null ? new HandDir(v.Scale(guard.Hand, height), v.Normalize(guard.Dir)) : new HandDir(Scale3(guard.Hand, height), V3.Normalize(guard.Dir));
         }
 
         /// <summary>contactShare(move, spec) (weapons.js:3041).</summary>

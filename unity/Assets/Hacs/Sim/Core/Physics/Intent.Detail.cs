@@ -403,7 +403,14 @@ namespace Hacs.Sim.Physics
                     }
                     float[] fromF32 = fighter.ProxyFromF32;
                     for (int at = 0; at < fighter.X.Length; at += 1) fromF32[at] = JsMath.Fround(fighter.X[at]);
-                    fighter.ProxyDirs = new List<double[]>(2) { Copy(fighter.Weapon?.Dir), Copy(fighter.OffWeapon?.Dir) };
+                    // (His own list and its arrays, written over each beat: read by the drawing between beats.)
+                    List<double[]> dirs = fighter.ProxyDirs;
+                    if (dirs == null || dirs.Count != 2) fighter.ProxyDirs = new List<double[]>(2) { Copy(fighter.Weapon?.Dir), Copy(fighter.OffWeapon?.Dir) };
+                    else
+                    {
+                        dirs[0] = CopyInto(dirs[0], fighter.Weapon?.Dir);
+                        dirs[1] = CopyInto(dirs[1], fighter.OffWeapon?.Dir);
+                    }
                     fighter.ProxyAt = world.Steps;
                     fighter.JsSet("proxyAt");
                     fighter.ProxyEvery = ProxyEveryOf(world, fighter);
@@ -413,6 +420,13 @@ namespace Hacs.Sim.Physics
         }
 
         private static double[] Copy(double[] a) => a == null ? null : (double[])a.Clone();
+
+        private static double[] CopyInto(double[] into, double[] a)
+        {
+            if (a == null || into == null || into.Length != a.Length) return Copy(a);
+            System.Array.Copy(a, into, a.Length);
+            return into;
+        }
 
         /// <summary>
         /// :6116 carryProxyRider(world, fighter, dt): a rider who is a pose, carried by his horse as one piece (his seat where the saddle is),

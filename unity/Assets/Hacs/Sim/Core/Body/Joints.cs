@@ -367,7 +367,63 @@ namespace Hacs.Sim
             double[] bladeDir = null, double margin = 0, double samples = 24, CfgWorldJointShoulder shoulder = null, bool twist = true)
         {
             if (axes == null || PoseExcessPooled(pool, t, axes, kind, side, root, middle, end, bladeDir, margin, shoulder, twist) == 0) return middle;
-            return SwivelIntoRange(t, axes, kind, side, root, middle, end, bladeDir, margin, samples, shoulder, twist);
+            // (The search below, the same steps in the same order, its points in the pool and only the answer kept, a slot of the caller's.)
+            double[] answer = pool.Take();
+            int mark = pool.Mark();
+            double[] line = pool.Sub(end, root);
+            double length = V3.Length(line);
+            if (length < 1e-6) { pool.Release(mark); return middle; }
+            double[] axis = pool.Scale(line, 1 / length);
+            double[] centre = pool.Add(root, pool.Scale(axis, V3.Dot(pool.Sub(middle, root), axis)));
+            double[] offset = pool.Sub(middle, centre);
+            if (V3.Length(offset) < 1e-6) { pool.Release(mark); return middle; }
+            double[] At(double angle) => pool.Add(centre, pool.TurnAbout(offset, axis, angle));
+            double ExcessAt(double angle)
+            {
+                int inner = pool.Mark();
+                double excess = PoseExcessPooled(pool, t, axes, kind, side, root, At(angle), end, bladeDir, margin, shoulder, twist);
+                pool.Release(inner);
+                return excess;
+            }
+            double? best = null;
+            double leastExcess = double.PositiveInfinity;
+            double leastAngle = 0;
+            for (double step = 1; step <= samples / 2 && best == null; step += 1)
+            {
+                for (int d = 0; d < 2; d++)
+                {
+                    double direction = d == 0 ? 1 : -1;
+                    double angle = direction * step * 2 * Math.PI / samples;
+                    double excess = ExcessAt(angle);
+                    if (excess == 0)
+                    {
+                        best = angle;
+                        break;
+                    }
+                    if (excess < leastExcess)
+                    {
+                        leastExcess = excess;
+                        leastAngle = angle;
+                    }
+                }
+            }
+            double found = leastAngle;
+            if (best != null)
+            {
+                double outside = best.Value - Js.Sign(best.Value) * (2 * Math.PI / samples);
+                double inside = best.Value;
+                for (int halving = 0; halving < 6; halving += 1)
+                {
+                    double mid = (outside + inside) / 2;
+                    if (ExcessAt(mid) == 0) inside = mid;
+                    else outside = mid;
+                }
+                found = inside;
+            }
+            double[] at = At(found);
+            answer[0] = at[0]; answer[1] = at[1]; answer[2] = at[2];
+            pool.Release(mark);
+            return answer;
         }
 
         /// <summary>

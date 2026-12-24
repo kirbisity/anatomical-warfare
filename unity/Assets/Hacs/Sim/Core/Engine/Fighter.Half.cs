@@ -53,6 +53,8 @@ namespace Hacs.Sim.Engine
             var half = (Fighter)MemberwiseClone();
             ((IJsKeyLogged)half).KeyLog = ((IJsKeyLogged)this).KeyLog?.Copy();
             half.Part = null;
+            half._room = half._roomBefore = null;
+            half._knockA = half._knockB = null;
             return half;
         }
 

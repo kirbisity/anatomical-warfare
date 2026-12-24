@@ -74,7 +74,7 @@ namespace Hacs.Sim.Physics
         /// itself: gen-moves reads it into the census Stance, engine-review RULING-6), else a copy fitted to his body and breath.
         /// </summary>
         private static Stance FitStance(World world, Stance stance, Fighter fighter) =>
-            StanceFitFns.FitStance(StanceFit(world), stance, fighter.Body, fighter.Stamina);
+            StanceFitFns.FitStance(StanceFit(world), stance, fighter.Body, fighter.Stamina, fighter.Room);
 
         // ---- the turn of a run (physics.js:3306-3348) -----------------------------------------------------------------------------------------
 
@@ -135,18 +135,21 @@ namespace Hacs.Sim.Physics
             CfgWorld w = Cw(world);
             double H = N(fighter.Body.HeightM);
             StyleSpec style = Arms.StyleOf(t, fighter.Style);
+            PoseRoom room = fighter.NextRoom(world.Engine.Physics.Vec.Poison);
             LifeFns.Idle idle = LifeFns.IdleMotion(world, fighter, world.Time);
             bool walking = fighter.Walking == true && fighter.Punch == null && fighter.Defence == null && fighter.Clinch == null;
             double runPose = EaseRunPose(world, fighter, dt);
-            var intent = new Intent();
+            Intent intent = room.Intent;
             // (The style's stance as his body holds it, tired or fresh: stancefit.js.)
-            intent.Stance = runPose > 0 ? BlendStance(world, walking ? w.Walk.Stance : style.Stance, RunStance(w, null), runPose) : walking ? w.Walk.Stance : FitStance(world, style.Stance, fighter);
+            intent.Stance = runPose > 0 ? BlendStance(world, walking ? w.Walk.Stance : style.Stance, RunStance(room, w, null), runPose, room) : walking ? w.Walk.Stance : FitStance(world, style.Stance, fighter);
             intent.Twist = walking ? 0 : idle.Twist;
             intent.Lean = walking ? 0 : idle.Lean;
             intent.Dip = walking ? 0 : idle.Dip;
             intent.Shift = walking ? 0 : idle.Shift;
-            intent.HeadOffset = V3.Scale(idle.HeadOffset, H);
-            intent.GuardOffset = new Sided<double[]> { L = idle.GuardL, R = idle.GuardR };
+            intent.HeadOffset = fighter.Vec.Scale(idle.HeadOffset, H);
+            room.GuardOffset.L = idle.GuardL;
+            room.GuardOffset.R = idle.GuardR;
+            intent.GuardOffset = room.GuardOffset;
             intent.GuardTight = fighter.GuardHigh > 0;
             // (The literal's keys, in its order: the log of the intent this one replaces, emptied and set again, not a new log each step.)
             IJsKeyLogged replaced = fighter.Intent;
@@ -159,7 +162,7 @@ namespace Hacs.Sim.Physics
                 // Running: the guard's sway gives way to the run's lean into the stride; walking, the same pose by the walk's share (gait.js gaitPose).
                 CfgWorldRunMode spec = w.RunMode;
                 GaitPose gait = GaitFns.GaitPoseOf(t.Config, fighter, dt);
-                intent.Stance = BlendStance(world, walking ? w.Walk.Stance : style.Stance, RunStance(w, gait.Width), runPose);
+                intent.Stance = BlendStance(world, walking ? w.Walk.Stance : style.Stance, RunStance(room, w, gait.Width), runPose, room);
                 intent.Twist = intent.Twist.Value * (1 - runPose) + gait.Twist * runPose;
                 intent.Lean = intent.Lean.Value * (1 - runPose) + GaitFns.RunLean(t.Config, fighter, dt) * runPose;
                 intent.Dip = intent.Dip.Value * (1 - runPose) + gait.Dip * runPose;
@@ -171,7 +174,7 @@ namespace Hacs.Sim.Physics
                 // (The twist's own share of the hips, pose.js 0.3, taken back: the pelvis turns with the legs, the shoulders against it.)
                 intent.HipYaw = (gait.HipYaw - 0.3 * gait.Twist) * runPose;
                 Key(intent, "hipYaw");
-                intent.HeadOffset = V3.Add(intent.HeadOffset, V3.Scale(gait.Head, runPose));
+                intent.HeadOffset = fighter.Vec.Add(intent.HeadOffset, fighter.Vec.Scale(gait.Head, runPose));
                 // Knees straight fore and aft, elbows back by his sides running (WORLD.runMode.kneeOut, POSE.runElbow), hanging walking.
                 intent.KneeOut = t.Pose.Pose.KneeOut + (spec.KneeOut - t.Pose.Pose.KneeOut) * runPose;
                 Key(intent, "kneeOut");
@@ -251,7 +254,7 @@ namespace Hacs.Sim.Physics
             if (dazed > 0)
             {
                 double sway = w.Daze.Sway * dazed;
-                intent.HeadOffset = V3.Add(intent.HeadOffset, new[] { 0, -sway * H, JsMath.Sin(world.Time * 3.1 + fighter.Id) * sway * H });
+                intent.HeadOffset = fighter.Vec.Add(intent.HeadOffset, fighter.Vec.Of(0, -sway * H, JsMath.Sin(world.Time * 3.1 + fighter.Id) * sway * H));
                 intent.Lean += JsMath.Sin(world.Time * 2.3 + fighter.Id) * sway * 2;
                 intent.Shift += JsMath.Sin(world.Time * 1.7) * sway;
                 intent.GuardTight = true;
@@ -276,17 +279,17 @@ namespace Hacs.Sim.Physics
             WeaveHead(world, fighter, intent, dt);
             StatesPose(world, fighter, intent, runPose, dt);
             fighter.Intent = intent;
-            fighter.Desired = Pose.DesiredPose(world.Engine.Physics.Vec, t, fighter.Body, new PoseIntentOf(intent));
+            fighter.Desired = Pose.DesiredPose(world.Engine.Physics.Vec, t, fighter.Body, room.Posed.Over(intent), room.Vec, room.Desired);
         }
 
         /// <summary>
         /// blendStance's `to` while he runs: WORLD.runMode.stance itself (:3358; width null), or `{ ...WORLD.runMode.stance, width: gait.width }`
         /// (:3369), a new object. (gen-config reads WORLD.runMode.stance, as WORLD.walk.stance, into the census Stance: engine-review RULING-6.)
         /// </summary>
-        private static Stance RunStance(CfgWorld w, double? width)
+        private static Stance RunStance(PoseRoom room, CfgWorld w, double? width)
         {
             if (width == null) return w.RunMode.Stance;
-            Stance run = w.RunMode.Stance.Copy();
+            Stance run = room.Copy(w.RunMode.Stance);
             run.Width = width.Value;
             run.JsSet("width");
             return run;
@@ -321,10 +324,10 @@ namespace Hacs.Sim.Physics
             punch.Age += dt;
             // From the saddle the lancer keeps his point on the man all the way in.
             if (punch.Spec.Couched != null && punch.Driven == true && fighter.Mount != null && punch.Target.HasValue && punch.At == null)
-                punch.Aim = Fighters.ToLocal(fighter, V3.Add(Arms.AimPoint(t, world.Memo, world.Fighters[(int)punch.Target.Value], punch.Zone), punch.Miss ?? new double[] { 0, 0, 0 }));
+                punch.Aim = Fighters.ToLocal(fighter, fighter.Vec.Add(Arms.AimPoint(t, world.Memo, world.Fighters[(int)punch.Target.Value], punch.Zone), punch.Miss ?? fighter.Vec.Of(0, 0, 0)));
             // A stroke held on its man once it is on him (a move's `holds`): laid again each step on where he is now.
             if (punch.Spec.Holds == true && punch.Landed && punch.Target.HasValue && punch.At == null && world.Fighters[(int)punch.Target.Value].State != FighterStates.Out)
-                punch.Aim = Fighters.ToLocal(fighter, V3.Add(Arms.AimPoint(t, world.Memo, world.Fighters[(int)punch.Target.Value], punch.Zone), punch.Miss ?? new double[] { 0, 0, 0 }));
+                punch.Aim = Fighters.ToLocal(fighter, fighter.Vec.Add(Arms.AimPoint(t, world.Memo, world.Fighters[(int)punch.Target.Value], punch.Zone), punch.Miss ?? fighter.Vec.Of(0, 0, 0)));
             if (punch.Spec.Couched != null && punch.Driven != true && punch.T >= N(punch.Spec.Windup))
             {
                 // Couched, the point is carried in (the run brings it) and driven only once it is near him.
@@ -333,7 +336,7 @@ namespace Hacs.Sim.Physics
                 {
                     punch.T = N(punch.Spec.Windup);
                     Fighter target = punch.Target.HasValue ? world.Fighters[(int)punch.Target.Value] : null;
-                    if (target != null && punch.At == null) punch.Aim = Fighters.ToLocal(fighter, V3.Add(Arms.AimPoint(t, world.Memo, target, punch.Zone), punch.Miss ?? new double[] { 0, 0, 0 }));
+                    if (target != null && punch.At == null) punch.Aim = Fighters.ToLocal(fighter, fighter.Vec.Add(Arms.AimPoint(t, world.Memo, target, punch.Zone), punch.Miss ?? fighter.Vec.Of(0, 0, 0)));
                 }
             }
             // The other blade's half of a two-bladed move keeps the same time, `withDelay` behind.
@@ -396,9 +399,9 @@ namespace Hacs.Sim.Physics
             Fighter measured = JsValueRead.Truthy(spec.Range) && punch.T < windup && punch.Target.HasValue && punch.At == null ? world.Fighters[(int)punch.Target.Value] : null;
             if (measured != null && measured.State == FighterStates.Up)
             {
-                double[] mark = V3.Add(Arms.AimPoint(t, world.Memo, measured, punch.Zone, spec), punch.Miss);
+                double[] mark = fighter.Vec.Add(Arms.AimPoint(t, world.Memo, measured, punch.Zone, spec), punch.Miss);
                 double square = JsMath.Atan2(-(measured.X[P.Pelvis * 3 + 2] - fighter.Root[1]), measured.X[P.Pelvis * 3] - fighter.Root[0]);
-                punch.Aim = Yaw.Rotate(new[] { mark[0] - fighter.Root[0], mark[1] - (fighter.Lift ?? 0), mark[2] - fighter.Root[1] }, -square);
+                punch.Aim = Yaw.Rotate(fighter.Vec.Of(mark[0] - fighter.Root[0], mark[1] - (fighter.Lift ?? 0), mark[2] - fighter.Root[1]), -square);
                 punch.RangeOff = Arts.RangeOff(world, spec, punch.Aim, fighter.Body, Arms.BladeFor(fighter, spec).Spec);
             }
             // (A kick no higher than his hips let it, chambered as his style kicks: stancefit.js kickCeiling, STYLES `kick`.)
@@ -412,8 +415,8 @@ namespace Hacs.Sim.Physics
             {
                 // Recovering a kick: the leg comes back down under the hip.
                 string s = spec.Limb.Substring(0, 1);
-                double[] local = Fighters.ToLocal(fighter, Fighters.Point(fighter.X, s == "l" ? P.LFoot : P.RFoot));
-                SetHand(intent, s + "Foot", V3.Lerp(local, new[] { 0.05 * H * (s == "l" ? 1 : -1), fighter.Body.Lengths.Ankle, 0.06 * H * (s == "l" ? 1 : -1) }, Js.Min(1, (punch.T - extendUntil) / (duration - extendUntil))));
+                double[] local = Fighters.ToLocal(fighter.Vec, fighter, fighter.Vec.Point(fighter.X, s == "l" ? P.LFoot : P.RFoot));
+                SetHand(intent, s + "Foot", fighter.Vec.Lerp(local, new[] { 0.05 * H * (s == "l" ? 1 : -1), fighter.Body.Lengths.Ankle, 0.06 * H * (s == "l" ? 1 : -1) }, Js.Min(1, (punch.T - extendUntil) / (duration - extendUntil))));
             }
             // A weapon art made of two blows (`then`): the second begun as the first is done (`thenAt`).
             if (spec.Then != null && punch.T >= (spec.ThenAt ?? duration))
@@ -440,7 +443,7 @@ namespace Hacs.Sim.Physics
 
         /// <summary>:3522 fitStance(blendStance(style.stance, style.stance.lunge, share), body, stamina): the lunge's stance, fitted.</summary>
         private static Stance LungeStance(World world, Stance stance, double share, Fighter fighter) =>
-            FitStance(world, WeaponIntentFns.BlendStance(stance, stance.Lunge, share), fighter);
+            FitStance(world, WeaponIntentFns.BlendStance(stance, stance.Lunge, share, fighter.Room), fighter);
 
         /// <summary>physics.js:3586-3684: every pose a state of his asks for, in the source's order, after the arms and the weapon.</summary>
         private static void StatesPose(World world, Fighter fighter, Intent intent, double runPose, double dt)
@@ -464,13 +467,13 @@ namespace Hacs.Sim.Physics
                 Fighter target = world.Fighters[(int)fighter.Clinch.Target];
                 // The holding hands behind the opponent's neck, pulling it down.
                 ClinchHold heldAt = Grappling.ClinchGrip(t, fighter, target);
-                double[] neck = V3.Add(Fighters.Point(target.X, heldAt.Index), new[] { 0, -heldAt.Drop, 0 });
+                double[] neck = fighter.Vec.Add(fighter.Vec.Point(target.X, heldAt.Index), fighter.Vec.Of(0, -heldAt.Drop, 0));
                 List<string> hands = fighter.Clinch.Hands;
                 for (int k = 0; k < 2; k++) // [['l', 1], ['r', -1]]
                 {
                     string side = k == 0 ? "l" : "r";
                     double sign = k == 0 ? 1 : -1;
-                    if (hands == null || hands.Contains(side)) SetHand(intent, side + "Hand", V3.Add(Fighters.ToLocal(fighter, neck), new[] { 0.05, 0.04, sign * 0.07 }));
+                    if (hands == null || hands.Contains(side)) SetHand(intent, Fighters.HandKey(side), fighter.Vec.Add(Fighters.ToLocal(fighter.Vec, fighter, neck), fighter.Vec.Of(0.05, 0.04, sign * 0.07)));
                 }
                 intent.Lean += 0.08;
             }
@@ -482,7 +485,7 @@ namespace Hacs.Sim.Physics
                 intent.Lean += 0.6;
                 // Just above the grip, never into the floor; a shield with the left hand, the arm it goes on.
                 string hand = debris?.Kind == "shield" ? "lHand" : "rHand";
-                if (debris != null) SetHand(intent, hand, Fighters.ToLocal(fighter, new[] { debris.X[0], Js.Max(debris.X[1], fighter.Radius[hand == "lHand" ? P.LHand : P.RHand]) + 0.05, debris.X[2] }));
+                if (debris != null) SetHand(intent, hand, Fighters.ToLocal(fighter.Vec, fighter, new[] { debris.X[0], Js.Max(debris.X[1], fighter.Radius[hand == "lHand" ? P.LHand : P.RHand]) + 0.05, debris.X[2] }));
             }
             if (fighter.Pin != null)
             {
@@ -500,8 +503,8 @@ namespace Hacs.Sim.Physics
                 intent.JsSet("offBladeDir");
                 KeyNull(intent, "offBladeDir");
                 double[][] points = Grappling.PinPoints(target);
-                SetHand(intent, "lHand", Fighters.ToLocal(fighter, points[0]));
-                SetHand(intent, "rHand", Fighters.ToLocal(fighter, points[1]));
+                SetHand(intent, "lHand", Fighters.ToLocal(fighter.Vec, fighter, points[0]));
+                SetHand(intent, "rHand", Fighters.ToLocal(fighter.Vec, fighter, points[1]));
                 // Both knees down on the floor before him, shins back, feet behind (the same as kneelLegs, written out at :3614).
                 KneelLegs(fighter, intent);
             }
@@ -520,8 +523,8 @@ namespace Hacs.Sim.Physics
             if (fighter.Netted != null)
             {
                 // Bound: the arms pinned in close to the chest, the weapon with them.
-                SetHand(intent, "lHand", new[] { 0.16 * H, 0.62 * H, 1 * 0.1 * H });
-                SetHand(intent, "rHand", new[] { 0.16 * H, 0.62 * H, -1 * 0.1 * H });
+                SetHand(intent, "lHand", fighter.Vec.Of(0.16 * H, 0.62 * H, 1 * 0.1 * H));
+                SetHand(intent, "rHand", fighter.Vec.Of(0.16 * H, 0.62 * H, -1 * 0.1 * H));
                 intent.BladeDir = null;
                 intent.JsSet("bladeDir");
                 KeyNull(intent, "bladeDir");
@@ -543,7 +546,7 @@ namespace Hacs.Sim.Physics
             {
                 // Aimed past where the head ends up: a slip must clear head and glove (~18 cm) in ~0.1 s.
                 CfgWorldHeadMovementSlip slip = w.HeadMovement.Slip;
-                intent.HeadOffset = V3.Add(intent.HeadOffset, new[] { -0.02 * H, -slip.Down * H, (fighter.SlipSide ?? 1) * slip.Across * H });
+                intent.HeadOffset = fighter.Vec.Add(intent.HeadOffset, fighter.Vec.Of(-0.02 * H, -slip.Down * H, (fighter.SlipSide ?? 1) * slip.Across * H));
                 intent.Lean -= 0.05;
             }
             // Set for horse: the lunge, the butt to the ground, the point at the horse's breast (physics/setpoint.js).
@@ -569,13 +572,13 @@ namespace Hacs.Sim.Physics
             {
                 string side = k == 0 ? "l" : "r";
                 double sign = k == 0 ? 1 : -1;
-                SetHand(intent, side + "Hand", behind ? new[] { -0.13 * H, 0.5 * H, sign * 0.05 * H } : new[] { 0.03 * H, 0.47 * H, sign * (L.ShoulderSpan / 2 + (L.UpperArm + L.ForearmToFist) * JsMath.Sin(hang)) });
+                SetHand(intent, Fighters.HandKey(side), behind ? fighter.Vec.Of(-0.13 * H, 0.5 * H, sign * 0.05 * H) : fighter.Vec.Of(0.03 * H, 0.47 * H, sign * (L.ShoulderSpan / 2 + (L.UpperArm + L.ForearmToFist) * JsMath.Sin(hang))));
             }
             // Two blades held at his sides: both points down and forward, clear of his legs.
             if (fighter.OffWeapon != null && fighter.OffWeapon.Held)
             {
-                SetHand(intent, "bladeDir", new[] { 0.45, -1, -0.1 });
-                SetHand(intent, "offBladeDir", new[] { 0.45, -1, 0.1 });
+                SetHand(intent, "bladeDir", fighter.Vec.Of(0.45, -1, -0.1));
+                SetHand(intent, "offBladeDir", fighter.Vec.Of(0.45, -1, 0.1));
             }
         }
     }

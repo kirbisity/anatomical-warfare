@@ -154,6 +154,19 @@ namespace Hacs.Sim.Engine
         // ---- scratch ----
         /// <summary>Perf lane: the body and physics hot paths' vector temporaries (V3's arithmetic over reused slots), not the source's: no state.</summary>
         [Lives(Lifetime.Scratch)] public V3Pool Vec = new V3Pool();
+        /// <summary>stancefit.js STANCE_FIT, read only: held here, made once (a property: no probe or snapshot sees it).</summary>
+        internal Physics.StanceFitTable StanceFit { get; } = new Physics.StanceFitTable();
+        /// <summary>The strides a man's updateFeet makes, and what planCrossing is handed: used again by the next man, none kept.</summary>
+        internal Physics.StrideRoom Strides { get; } = new Physics.StrideRoom();
+        internal List<int> CrossingNear { get; } = new List<int>();
+        internal Physics.CrossingTools CrossingTools;
+        /// <summary>Closest points for a look that reads them at once (a comrade in a missile's lane, a limb at a blade): never two looks at a time.</summary>
+        internal Physics.Closest LookClosest { get; } = new Physics.Closest { OnFirst = new double[3], OnSecond = new double[3] };
+        /// <summary>overHeads' men in the way: refilled a look.</summary>
+        internal List<Physics.HeadInWay> HeadsInWay { get; } = new List<Physics.HeadInWay>();
+        /// <summary>collideStriker's ends where the striker has none of its own.</summary>
+        internal double[] StrikerA { get; } = new double[3];
+        internal double[] StrikerB { get; } = new double[3];
         [Lives(Lifetime.Scratch)] public GlovedFistsCache FistsSeen = new GlovedFistsCache();
         /// <summary>Perf lane: strikers()'s list, refilled per attacker (the source's is a fresh array each call).</summary>
         [Lives(Lifetime.Scratch)] public List<Hacs.Sim.Physics.Striker> StrikerList = new List<Hacs.Sim.Physics.Striker>();
@@ -220,6 +233,17 @@ namespace Hacs.Sim.Engine
         /// <summary>FinisherFns.NearOrAll's men round a point: the crowd grid's, then as Fighters. Valid until the next NearOrAll.</summary>
         public readonly List<Physics.ICrowdFighter> NearCrowd = new List<Physics.ICrowdFighter>();
         public readonly List<Fighter> NearMen = new List<Fighter>();
+        /// <summary>AiFns.Gunfight's foes and those he counts the way to; KeepLeaders' side, its men up and those able; TableDuelFns.GhostNow's and AiFns.TeamSpacingOf's men near.</summary>
+        public readonly List<Fighter> GunFoes = new List<Fighter>();
+        public readonly List<Fighter> SideMen = new List<Fighter>();
+        public readonly List<Fighter> SideAble = new List<Fighter>();
+        public readonly List<Physics.ICrowdFighter> GhostNear = new List<Physics.ICrowdFighter>();
+        public readonly List<Physics.ICrowdFighter> SpacingNear = new List<Physics.ICrowdFighter>();
+        /// <summary>TableDuelFns.KeptInFull's lists, its sort's arrays, and the set it fills when the world holds the other.</summary>
+        public readonly List<double> InFullClose = new List<double>();
+        public readonly List<Physics.TableDuelFns.Ranked> InFullRest = new List<Physics.TableDuelFns.Ranked>();
+        public Physics.TableDuelFns.Ranked[] InFullFrom, InFullTo;
+        public OrderedSet<double> InFullA, InFullB;
         /// <summary>AiFns.ShotFouled's men round the mark (the crowd grid's): read at once, never kept.</summary>
         /// <summary>AiFns.GoForWeapon's men to reckon with: refilled per call.</summary>
         public readonly List<Fighter> Enemies = new List<Fighter>();
