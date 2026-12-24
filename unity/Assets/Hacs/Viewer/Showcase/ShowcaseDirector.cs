@@ -2085,6 +2085,7 @@ namespace Hacs.Viewer.Showcase
             // (a live game's camera held where the caller put it (a proof's fixed view, the same in every build): over the follow and the shots)
             if (Live != null && Holding) { PlaceHeld(v.ViewCamera); Meter(v.ViewCamera, HoldFirst); HoldFirst = false; _quality?.Frame(v.ViewCamera, v.Drawn); return; }   // (live1: and the shadows' reach for the held eye: the wide stills' stood at the least, 70 m)
             // (round 21: the mouse's camera, as the page's: read once a frame, before the camera is placed)
+            if (Live != null && PhotoEye != null && PhotoEye(v.ViewCamera, GroundAt)) { PhotoFocus(v.ViewCamera, v.Drawn); Meter(v.ViewCamera, false); LiveFx(v); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
             MouseCamera.Gesture gesture = MouseInput ? _mouse.Step(ReadPointer(), Time.unscaledTime) : new MouseCamera.Gesture { Zoom = 1f };
             if (Live != null && Live.Played) { PlayMouse(v, gesture); PlayCamera(v); LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
             if (WatchMouse(v, gesture)) { LiveFx(v); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
@@ -3498,6 +3499,24 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>A gamepad's share of the watching camera this frame, as a drag (px) and a wheel (z); null: none (the player's assembly sets it).</summary>
         public static Func<Vector3> PadLook;
+        /// <summary>Photo mode's free camera (the player's assembly sets it while the mode is on): given the camera and the ground's height, it places the camera and says so.</summary>
+        public static Func<Camera, Func<Vector3, float>, bool> PhotoEye;
+
+        // The lens focused on the man nearest the picture's middle.
+        private void PhotoFocus(Camera camera, FrameBuffer frame)
+        {
+            if (_dof == null || frame == null) return;
+            float best = float.MaxValue, far = 12f;
+            for (int man = 0; man < frame.FighterCount; man++)
+            {
+                Vector3 at = camera.WorldToViewportPoint(frame.Particle(man, P.Pelvis));
+                if (at.z <= 0.3f) continue;
+                float off = (at.x - 0.5f) * (at.x - 0.5f) + (at.y - 0.5f) * (at.y - 0.5f) + at.z * 0.0004f;
+                if (off < best) { best = off; far = at.z; }
+            }
+            _dof.focusDistance.Override(Mathf.Max(0.5f, far));
+        }
+
         /// <summary>A gamepad's step to the next man to follow (+1) or the one before (-1) this frame; 0: none.</summary>
         public static Func<int> PadStep;
 
