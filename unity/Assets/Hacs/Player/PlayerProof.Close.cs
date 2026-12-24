@@ -27,6 +27,8 @@ namespace Hacs.Player
 
         /// <summary>-hacsFaces: of each outfit a portrait from in front and from either side in place of the rest.</summary>
         private static readonly bool Faces = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? new string[0], "-hacsFaces") >= 0;
+        /// <summary>-hacsShields: of each outfit a man with a shield, from behind and from either side.</summary>
+        private static readonly bool Shields = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? new string[0], "-hacsShields") >= 0;
         /// <summary>-hacsRiders: of each outfit a man in the saddle, not on foot.</summary>
         private static readonly bool Riders = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? new string[0], "-hacsRiders") >= 0;
 
@@ -45,10 +47,10 @@ namespace Hacs.Player
             {
                 foreach (string look in looks)
                 {
-                    if (!KitCheck.TryTake(look, i => viewer.Bodies.CrowdMan(i) ? (Riders ? 0.5 * (1 - KitCheck.Lies(i)) * (1 - KitCheck.Stands(i)) : KitCheck.Stands(i) + 0.5 * (1 - KitCheck.Lies(i))) : 0, kitted: false)) continue;
+                    if (!KitCheck.TryTake(look, i => viewer.Bodies.CrowdMan(i) && (!Shields || FrameFlags.HasShield(viewer.Drawn.Flags[i])) ? (Riders ? 0.5 * (1 - KitCheck.Lies(i)) * (1 - KitCheck.Stands(i)) : KitCheck.Stands(i) + 0.5 * (1 - KitCheck.Lies(i))) : 0, kitted: false)) continue;
                     found++;
                     string of = key + "-" + look.Split('/')[0];
-                    foreach ((string from, int side) in Faces ? new[] { ("near", 25) } : new[] { ("stand", 25), ("stand", 190), ("near", 25), ("near", 100) })
+                    foreach ((string from, int side) in Shields ? new[] { ("near", 190), ("near", -80), ("near", 100), ("near", 25) } : Faces ? new[] { ("near", 25) } : new[] { ("stand", 25), ("stand", 190), ("near", 25), ("near", 100) })
                     {
                         if (from == "near") KitCheck.Near(); else KitCheck.Whole();
                         KitCheck.Look(side);

@@ -106,6 +106,9 @@ namespace Hacs.Viewer
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private readonly Dictionary<MeshKey, Mesh> _meshes = new Dictionary<MeshKey, Mesh>();
         private readonly Queue<MeshKey> _order = new Queue<MeshKey>();
+        // (those a hand has turned to since they were last at the front of the line: they go to its back once)
+        private readonly HashSet<MeshKey> _used = new HashSet<MeshKey>();
+        private const double CrowdSlants = 4;
         // the shoes (a few a fight, never let go while the fight is on)
         private readonly Dictionary<string, Mesh> _shoes = new Dictionary<string, Mesh>();
         private readonly Dictionary<string, int> _dresses = new Dictionary<string, int>();
@@ -510,6 +513,9 @@ namespace Hacs.Viewer
             HandsFeetDress d = man.Dress;
             bool blended = st.HasFrom && st.Blending && !man.Crowd && step < BlendSteps && step > 0;
             HandForm.Hold shown = st.HasFrom && st.Blending && !man.Crowd && step == 0 ? st.From : st.Spec;
+            // (his weapon's slant across the palm in quarters of a radian: a tenth, with the turns, made 5000 postures of thirty outfits' hands, ten times what is
+            // kept, and over a hundred meshes a second were made, let go and made again)
+            if (man.Crowd && !double.IsNaN(shown.Slant)) shown.Slant = HandForm.Round(shown.Slant * CrowdSlants) / CrowdSlants;
             MeshKey key = blended ? new MeshKey(hand.Dress, true, in st.From, in st.Spec, step, turnStep) : new MeshKey(hand.Dress, false, in shown, in shown, 0, turnStep);
             if (!_meshes.TryGetValue(key, out Mesh mesh) || mesh == null)
             {
@@ -536,6 +542,7 @@ namespace Hacs.Viewer
                 mesh = gathered.Make(hand.MeshName ??= hand.Side + " hand " + d.Cover);
                 Keep(key, mesh);
             }
+            _used.Add(key);
             hand.Mesh = mesh;
             hand.Version = st.Version;
             hand.Step = step;
@@ -744,12 +751,12 @@ namespace Hacs.Viewer
             // (wardrobe.js HAND_CACHE.most: the oldest goes; a hand still showing it has it made again when it is next drawn)
             // (of a crowd only its close men have hands: 500 men's room for them was 300 MB)
             int most = CacheMost + 16 * (_ownHands + (BodyRenderer.CloseOn ? Math.Min(BodyRenderer.CloseMost, _men.Length) : 0));
-            for (int tries = _order.Count; tries > 0 && _meshes.Count > most; tries--)
+            for (int tries = 2 * _order.Count; tries > 0 && _meshes.Count > most; tries--)
             {
                 MeshKey oldest = _order.Dequeue();
                 if (!_meshes.TryGetValue(oldest, out Mesh old)) continue;
                 // (a close man's hand has no other mesh to fall back on but his fist: one in a hand now goes to the back of the line)
-                if (Held(old)) { _order.Enqueue(oldest); continue; }
+                if (_used.Remove(oldest) || Held(old)) { _order.Enqueue(oldest); continue; }
                 _meshes.Remove(oldest);
                 DestroyMesh(old);
             }
@@ -971,6 +978,7 @@ namespace Hacs.Viewer
             _pending.Clear();
             _dresses.Clear();
             _order.Clear();
+            _used.Clear();
             _poses.Clear();
             _men = Array.Empty<Man>();
         }
