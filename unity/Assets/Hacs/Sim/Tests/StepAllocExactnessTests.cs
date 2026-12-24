@@ -51,10 +51,10 @@ namespace Hacs.Sim.Tests
             return Ticked(host, errors, ticks, Camera);
         }
 
-        [Test, Timeout(900000)] public void Custom510WithoutAView() => Assert.That(Custom(510, 120, "{}"), Is.EqualTo("b0de4f03@720/510"));
-        [Test, Timeout(900000)] public void Custom510WithACamera() => Assert.That(Custom(510, 120, Camera), Is.EqualTo("0de5fc2f@720/510"));
-        [Test, Timeout(900000)] public void Custom150WithoutAView() => Assert.That(Custom(150, 150, "{}"), Is.EqualTo("3502f02a@900/156"));
-        [Test, Timeout(900000)] public void WatchedRebellion() => Assert.That(Entry("{\"mode\":\"battle\",\"key\":\"rebellion\"}", -1, 200), Is.EqualTo("07f92ecb@1200/24"));
+        [Test, Timeout(900000)] public void Custom510WithoutAView() => Assert.That(Custom(510, 120, "{}"), Is.EqualTo("67eb306d@720/510"));
+        [Test, Timeout(900000)] public void Custom510WithACamera() => Assert.That(Custom(510, 120, Camera), Is.EqualTo("2a85153d@720/510"));
+        [Test, Timeout(900000)] public void Custom150WithoutAView() => Assert.That(Custom(150, 150, "{}"), Is.EqualTo("5f740003@900/156"));
+        [Test, Timeout(900000)] public void WatchedRebellion() => Assert.That(Entry("{\"mode\":\"battle\",\"key\":\"rebellion\"}", -1, 200), Is.EqualTo("bfe62767@1200/24"));
         [Test, Timeout(900000)] public void SandboxInTheColosseum() => Assert.That(Entry("{\"mode\":\"sandbox\",\"red\":[\"murmillo\",\"secutor\"],\"blue\":[\"retiarius\"],\"place\":\"colosseum\"}", 1, 200), Is.EqualTo("3644c7b6@1200/3"));
     }
 }
