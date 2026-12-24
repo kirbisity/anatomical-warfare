@@ -140,13 +140,28 @@ namespace Hacs.Viewer
             p.Exact = null;
         }
 
+        /// <summary>
+        /// The straw hat: the pad ring it rests by drawn in on the head (a hand wider than it, it stood out before the forehead as a black slab), and its stitches near the straw's own colour,
+        /// a hairline each: dark, a few metres off they broke up into rows of holes.
+        /// </summary>
+        public static void Straw(HelmetPiece p)
+        {
+            for (int v = 0; v < p.Vertices; v++)
+            {
+                byte r = p.Rgba[v * 4], g = p.Rgba[v * 4 + 1];
+                if (r == 42 && g == 36) { p.Positions[v * 3] *= 0.78f; p.Positions[v * 3 + 2] *= 0.7f; }
+                else if (r == 124 && g == 104) { p.Rgba[v * 4] = 178; p.Rgba[v * 4 + 1] = 149; p.Rgba[v * 4 + 2] = 92; }
+            }
+            p.Exact = null;
+        }
+
         /// <summary>Whether piece <paramref name="index"/> of the looks takes a finish.</summary>
         public static bool Finished(HelmetLooks looks, int index)
         {
             HelmetPiece piece = looks.File.Pieces[index];
             string look = LookOf(piece.Key, piece.Group);
             bool first = piece.Key.EndsWith(":headgear:0", StringComparison.Ordinal);
-            return piece.FitKind == "hachimaki" || first && (Riot(look) || QingBanner(look) || Douli(look) || MingWrap(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || MingElite(look) || KabutoCrest(look);
+            return piece.FitKind == "hachimaki" || piece.FitKind == "kasa" || first && (Riot(look) || QingBanner(look) || Douli(look) || MingWrap(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || MingElite(look) || KabutoCrest(look);
         }
 
         /// <summary>The finish each piece truly took, by its key: "douli", "yong", "wrap", "spire" (the Ming heads only): for the tests, which read the tables and not the drawing till 12-23.</summary>
@@ -162,6 +177,7 @@ namespace Hacs.Viewer
             {
                 if (Riot(look) && first) RiotShell(looks, p);
                 else if (piece.FitKind == "hachimaki") HeadBand(piece);
+                else if (piece.FitKind == "kasa") Straw(piece);
                 else if (YongHelmet(look) && first) { Yong(looks, p); MingDrawn[piece.Key] = "yong"; }
                 else if (Douli(look) && first) { DouliShell(looks, p); MingDrawn[piece.Key] = "douli"; }
                 else if (MingWrap(look) && first) { HeadWrap.Shell(looks, p, MingHead(look).Color); MingDrawn[piece.Key] = "wrap"; }

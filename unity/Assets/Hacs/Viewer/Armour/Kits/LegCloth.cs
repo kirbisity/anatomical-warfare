@@ -9,6 +9,17 @@ namespace Hacs.Viewer
     /// </summary>
     public static class LegCloth
     {
+        /// <summary>
+        /// Marks (1), as cut, the skin of his hips and thighs under long hakama, from the waist to below the knee: they open at the hips' sides as they are worn, over the robe tucked into them,
+        /// and bare skin showed there as a thigh came forward.
+        /// </summary>
+        public static void Within(float[] positions, string[] roles, BoneFrame[] frames, byte[] inside)
+        {
+            double top = frames[Rig.LThigh].Origin.Y + 0.14, low = frames[Rig.LShin].Origin.Y - 0.12, aside = System.Math.Abs(frames[Rig.LThigh].Origin.Z) + 0.17;
+            for (int v = 0; v < roles.Length; v++)
+                if (roles[v] == "skin" && positions[v * 3 + 1] < top && positions[v * 3 + 1] > low && System.Math.Abs(positions[v * 3 + 2]) < aside) inside[v] = 1;
+        }
+
         /// <summary>What is left of the cloth's height over a leg flat on the ground: down to a finger off the thigh, and off the shin.</summary>
         public const double Thigh = 0.75, Shin = 0.70;
         /// <summary>From this of a limb's level share (the sine of its slope from plumb) to this, its cloth lies.</summary>

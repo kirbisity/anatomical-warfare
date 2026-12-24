@@ -16,7 +16,7 @@ namespace Hacs.Viewer
         public const float Reach = 25f;
         /// <summary>Of a man 1.8 m tall (m): its length, how high over the hips' middle, how much it slopes down behind, how far in from the outer one.</summary>
         private static readonly (string Blade, float Length, float Lift, float Slope, float In)[] Pair = { ("katana", 0.74f, 0.05f, 0.36f, 0f), ("wakizashi", 0.5f, 0.075f, 0.2f, 0.03f) };
-        private const float Aside = 0.165f, AsideArmoured = 0.19f, Before = 0.3f, Curve = 0.016f;
+        private const float Aside = 0.165f, AsideArmoured = 0.19f, Before = 0.2f, Curve = 0.016f;
 
         private struct Worn { public bool Has; public Color32 Lacquer, Cord; public float Scale, Aside; }
 

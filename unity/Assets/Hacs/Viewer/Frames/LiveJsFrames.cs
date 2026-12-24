@@ -139,9 +139,10 @@ namespace Hacs.Viewer
         /// <summary>Raised on the main thread when a REBUILT packet has been applied: the man's index. <see cref="Fighter"/> is already his new record, and <see cref="RebuiltSerial"/> his count.</summary>
         public event Action<int> FighterRebuilt;
         public IReadOnlyList<WeaponInfo> Weapons => _weapons;
-        public IReadOnlyList<LooseWeapon> Loose => _loose;
-        public IReadOnlyList<LiveArrow> Arrows => _arrows;
-        public IReadOnlyList<LiveBow> Bows => _bows;
+        // (as they were at the frame drawn, not at the newest answer: Told)
+        public IReadOnlyList<LooseWeapon> Loose => ToldAt()?.Shown ?? _loose;
+        public IReadOnlyList<LiveArrow> Arrows => ToldAt()?.Arrows ?? _arrows;
+        public IReadOnlyList<LiveBow> Bows => ToldAt()?.Bows ?? _bows;
         public IReadOnlyList<ShieldInfo> Shields => _shields;
         public IReadOnlyList<FightEvent> Events => _events;
         public bool HasArms => _h != null && _h.Version >= RecordedJsFrames.ArmsVersion;
@@ -165,14 +166,16 @@ namespace Hacs.Viewer
         public int ShotsFrame { get; private set; }
 
         /// <summary>
-        /// (lane smooth-near) Seconds from the frame the arrows were told at to the frame drawn (at most 0: the drawing is behind the sim), within
+        /// (lane smooth-near) Seconds from the frame the arrows were told at to the frame drawn (a frame at most past it), within
         /// <paramref name="most"/>: an arrow in flight is drawn that far along its flight, so it moves with the men drawn rather than by the answers.
         /// </summary>
         public float ShotsAge(float most)
         {
             if (DrawnFrame < 0) return 0f;
-            double age = (DrawnFrame - ShotsFrame) * FrameSeconds;
-            return age > 0 ? 0f : age < -most ? -most : (float)age;
+            // (told at the frame drawn or the one before it: a part of a frame on, or back)
+            Told then = ToldAt();
+            double age = (DrawnFrame - (then != null ? then.Frame : ShotsFrame)) * FrameSeconds;
+            return age > 0 ? then != null ? (float)Math.Min(age, FrameSeconds) : 0f : age < -most ? -most : (float)age;
         }
 
         public bool HasExprFor(int fighter) => _h != null && _h.ExprSlot[fighter] >= 0;
@@ -263,6 +266,9 @@ namespace Hacs.Viewer
             {
                 case Ready:
                     _loose.Clear();
+                    _tolds = 0;
+                    _toldAt = null;
+                    _toldFor = double.NaN;
                     _arrows.Clear();
                     ShotsFrame = FrameCount - 1;
                     _bows.Clear();
@@ -420,8 +426,94 @@ namespace Hacs.Viewer
         /// <summary>The fights whose loose things are kept (men at most).</summary>
         public const int LooseKeptMen = 12;
 
+        /// <summary>
+        /// What lay loose, flew or was drawn at one frame. The men are drawn a frame or two behind the newest answer; these are too, by the same frame and the same blend (<see cref="FrameBuffer.Blend"/>:
+        /// what a man holds is the earlier frame's to halfway), so a weapon let go passes from his hands to the wound or the ground in one drawn frame. Drawn as the newest answer had
+        /// them, a blade held in a wound was drawn twice for those frames, two shafts out of one hand, and for as long as the fight stood paused on them.
+        /// </summary>
+        private sealed class Told
+        {
+            public int Frame;
+            public readonly List<LooseWeapon> Arms = new List<LooseWeapon>(), ArmPool = new List<LooseWeapon>(), Shown = new List<LooseWeapon>(), ShownPool = new List<LooseWeapon>();
+            public readonly List<LiveArrow> Arrows = new List<LiveArrow>(), ArrowPool = new List<LiveArrow>();
+            public readonly List<LiveBow> Bows = new List<LiveBow>(), BowPool = new List<LiveBow>();
+        }
+
+        private const int ToldKept = 8;
+        private readonly Told[] _told = new Told[ToldKept];
+        private int _tolds;
+        private double _toldFor = double.NaN;
+        private int _toldBy = -1;
+        private Told _toldAt;
+        private static readonly Told Nothing = new Told();
+
+        private static T Pooled<T>(List<T> pool, int i) where T : new()
+        {
+            while (i >= pool.Count) pool.Add(new T());
+            return pool[i];
+        }
+
+        /// <summary>The newest answer's loose things kept with the frame they are of, over the oldest kept.</summary>
+        private void Tell()
+        {
+            Told told = _told[_tolds % ToldKept] ??= new Told();
+            _tolds++;
+            told.Frame = Math.Max(0, FrameCount - 1);
+            told.Arms.Clear(); told.Arrows.Clear(); told.Bows.Clear();
+            for (int i = 0; i < _loose.Count; i++)
+            {
+                LooseWeapon one = Pooled(told.ArmPool, i);
+                one.Kind = _loose[i].Kind;
+                one.Dropped = _loose[i].Dropped;
+                Array.Copy(_loose[i].Arms, one.Arms, one.Arms.Length);
+                told.Arms.Add(one);
+            }
+            for (int i = 0; i < _arrows.Count; i++)
+            {
+                LiveArrow one = Pooled(told.ArrowPool, i);
+                one.At = _arrows[i].At; one.Flight = _arrows[i].Flight; one.Landed = _arrows[i].Landed; one.Length = _arrows[i].Length;
+                told.Arrows.Add(one);
+            }
+            for (int i = 0; i < _bows.Count; i++)
+            {
+                LiveBow one = Pooled(told.BowPool, i);
+                one.Fighter = _bows[i].Fighter; one.Draw = _bows[i].Draw; one.Handle = _bows[i].Handle; one.Length = _bows[i].Length; one.Hand = _bows[i].Hand;
+                told.Bows.Add(one);
+            }
+        }
+
+        /// <summary>The loose things of the frame drawn, the weapons between two of them blended as the men are; null: none kept so old (<see cref="LooseAt"/>'s, or the newest).</summary>
+        private Told ToldAt()
+        {
+            if (DrawnFrame < 0 || _tolds == 0) return null;
+            if (_toldFor == DrawnFrame && _toldBy == _tolds) return _toldAt;
+            _toldFor = DrawnFrame;
+            _toldBy = _tolds;
+            int whole = (int)Math.Floor(DrawnFrame + 0.5), at = _tolds - 1, oldest = Math.Max(0, _tolds - ToldKept);
+            while (at >= oldest && _told[at % ToldKept].Frame > whole) at--;
+            // (before the first answer that had any there was nothing; older than those kept, what LooseAt has put back)
+            if (at < oldest) return _toldAt = oldest == 0 ? Nothing : null;
+            Told told = _told[at % ToldKept];
+            // (a run of answers with nothing changed sends none: only the answer of the next frame or two is a move from this one)
+            Told next = at + 1 < _tolds ? _told[(at + 1) % ToldKept] : null, before = at > oldest ? _told[(at - 1) % ToldKept] : null;
+            Told other = DrawnFrame >= told.Frame ? next : before;
+            float share = other == null || other.Frame == told.Frame || Math.Abs(other.Frame - told.Frame) > 3 ? 0f : Mathf.Clamp01((float)((DrawnFrame - told.Frame) / (other.Frame - told.Frame)));
+            told.Shown.Clear();
+            for (int i = 0; i < told.Arms.Count; i++)
+            {
+                LooseWeapon arm = told.Arms[i], shown = Pooled(told.ShownPool, i), to = share > 0f && i < other.Arms.Count && other.Arms[i].Kind == arm.Kind ? other.Arms[i] : arm;
+                if (Mathf.Abs(to.Arms[0] - arm.Arms[0]) + Mathf.Abs(to.Arms[1] - arm.Arms[1]) + Mathf.Abs(to.Arms[2] - arm.Arms[2]) > 0.8f) to = arm;
+                shown.Kind = arm.Kind;
+                shown.Dropped = arm.Dropped;
+                for (int k = 0; k < shown.Arms.Length; k++) shown.Arms[k] = arm.Arms[k] + (to.Arms[k] - arm.Arms[k]) * share;
+                told.Shown.Add(shown);
+            }
+            return _toldAt = told;
+        }
+
         private void KeepLoose()
         {
+            Tell();
             if (_h == null || _h.Fighters.Length > LooseKeptMen) return;
             var then = new LooseThen { Frame = Math.Max(0, FrameCount - 1), Arms = new LooseWeapon[_loose.Count], Arrows = new LiveArrow[_arrows.Count], Bows = new LiveBow[_bows.Count] };
             for (int i = 0; i < then.Arms.Length; i++)
