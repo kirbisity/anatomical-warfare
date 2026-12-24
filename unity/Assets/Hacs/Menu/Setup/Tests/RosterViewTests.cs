@@ -112,6 +112,18 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(view.Filtered(picked), Is.Empty, "a filter nothing matches leaves none");
         }
 
+        [Test]
+        public void EveryWeapon_HasItsPicture()
+        {
+            string portraits = Path.Combine(NotesDirectory(), "..", "..", "GameAssets", "portraits");
+            string read = File.ReadAllText(Path.Combine(portraits, "weapons.json"));
+            PortraitIndex index = PortraitIndex.FromJson(File.ReadAllText(Path.Combine(portraits, "index.json")), null, read);
+            var without = new List<string>();
+            foreach (WeaponCard card in WeaponRosterView.Of(Content, Notes).Entries)
+                if (!index.TryCell(PortraitIndex.WeaponKey(card.Id), out PortraitCell cell) || !cell.Weapons) without.Add(card.Id);
+            Assert.That(without, Is.Empty, "no picture: draw them again (Hacs > Draw the weapon pictures)");
+        }
+
         // ---- the weapon roster ---------------------------------------------------------------------------------------------------------------
 
         [Test]

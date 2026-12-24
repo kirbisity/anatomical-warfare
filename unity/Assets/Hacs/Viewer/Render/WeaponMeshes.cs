@@ -99,7 +99,7 @@ namespace Hacs.Viewer
             [("nu", 0x1c1612)] = new Color32(78, 52, 34, 0),
         };
 
-        private static Color32 Wood(WeaponMeshFile.Entry e, Color32 c) =>
+        internal static Color32 Wood(WeaponMeshFile.Entry e, Color32 c) =>
             e.Kind == 0 && c.a == 0 && Woods.TryGetValue((e.Key, (c.r << 16) | (c.g << 8) | c.b), out Color32 wood) ? wood : c;
 
         /// <summary>The mesh of a file entry as Unity has it: mirrored in z.</summary>
