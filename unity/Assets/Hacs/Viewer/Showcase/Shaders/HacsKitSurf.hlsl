@@ -45,9 +45,10 @@ void KitPlates(float2 uv, float pixel, inout HacsSurf s, inout float3 normal)
     float2 way = in2.x < in2.y ? float2(f.x < 0.5 ? -1.0 : 1.0, 0.0) : float2(0.0, f.y < 0.5 ? -1.0 : 1.0);
     normal.xy += way * frame * sign(edge - 0.0042) * 0.55 + mid * head * 110.0;
     float cloud = HacsNoise(float3(uv * 60.0, 4.0)), rust = smoothstep(0.52, 0.80, HacsNoise(float3(uv * 38.0, 11.0)) + 0.16 * saturate(1.0 - edge / 0.010)) * 0.75;
-    float3 iron = float3(0.200, 0.223, 0.252) * (0.72 + 0.50 * tone + 0.18 * cloud) * (1.0 + 0.45 * frame + 0.25 * head);
-    s.albedo = half3(lerp(iron, float3(0.105, 0.043, 0.018), rust) * (1.0 - 0.75 * gap) * (1.0 - 0.45 * under));
-    s.metallic = half(0.82 * (1.0 - rust) * (1.0 - 0.6 * gap));
+    float3 iron = float3(0.340, 0.368, 0.400) * (0.72 + 0.50 * tone + 0.18 * cloud) * (1.0 + 0.45 * frame + 0.25 * head);
+    s.albedo = half3(lerp(iron, float3(0.150, 0.066, 0.030), rust) * (1.0 - 0.75 * gap) * (1.0 - 0.45 * under));
+    // (rough iron out of the open sky: as whole a metal as the harness it mirrored the shaded ground alone, and was black)
+    s.metallic = half(0.25 * (1.0 - rust) * (1.0 - 0.6 * gap));
     s.smoothness = half(lerp(0.52 + 0.10 * cloud, 0.22, rust));
     s.occlusion = half((1.0 - 0.6 * gap) * (1.0 - 0.5 * under));
 }
