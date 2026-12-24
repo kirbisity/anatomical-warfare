@@ -28,6 +28,9 @@ namespace Hacs.Viewer
             return at >= 0 && at + 1 < args.Length && double.TryParse(args[at + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out double v) ? v : otherwise;
         }
 
+        /// <summary>(a proof) How much of every close man's close body is drawn, held there; less than none: as they fade.</summary>
+        public static float CloseHeld = -1f;
+
         private const string FadeKeyword = "_HACS_FADE";
         /// <summary>How far (m) the eye goes in one frame when it has not moved but cut.</summary>
         private const float CutReach = 2f;
@@ -108,7 +111,7 @@ namespace Hacs.Viewer
             bool close = _close.Has(i);
             if (!close && man.CloseShare <= 0) return;
             // (the load's warm frames draw every close man part faded, so the fade's shaders are made then)
-            man.CloseShare = WarmRender.Warming ? close ? 0.5f : 0f : CloseMen.Faded(man.CloseShare, close, _cut || man.Stale, _fadeSeconds);
+            man.CloseShare = WarmRender.Warming ? close ? 0.5f : 0f : CloseHeld >= 0 && close ? CloseHeld : CloseMen.Faded(man.CloseShare, close, _cut || man.Stale, _fadeSeconds);
             if (man.CloseShare <= 0) return;
             man.Draw.Far = false;
             _closeDrawn.Add(i);
