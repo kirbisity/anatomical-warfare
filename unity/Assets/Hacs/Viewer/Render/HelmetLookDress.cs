@@ -90,7 +90,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>A head's half breadth and half length at the band, over the hair at the temples (m, on the bake's own head of 98 mm).</summary>
-        private const float BandAside = 0.079f, BandAhead = 0.1f;
+        private const float BandAside = 0.081f, BandAhead = 0.103f;
 
         /// <summary>
         /// A headband (hachimaki) bound on the head: baked a round ring of cord 25 mm thick for the page's ball of a head, it stood three fingers off a man's temples. The ring is drawn in
