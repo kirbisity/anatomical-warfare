@@ -87,6 +87,15 @@ namespace Hacs.Sim.Engine
     {
         public double? Metres;
         public double? Pace;
+        /// <summary>`ground`: how many times a road's walking the ground cost (null: a road, and the field's own mud where he stands in it).</summary>
+        public double? Ground;
+        /// <summary>`restHours`: between the march and the battle.</summary>
+        public double? RestHours;
+        /// <summary>`fed`: the share of his food he had in the days before (1); `drank`: of the water he sweated (1).</summary>
+        public double? Fed;
+        public double? Drank;
+        /// <summary>`then`: the next leg of the way, after this one's rest (null: this was the last).</summary>
+        public MarchOrder Then;
     }
 
     /// <summary>

@@ -123,5 +123,45 @@ namespace Hacs.Sim.Tests
             }
             Assert.That(man.Body.Load.WalkKg, Is.LessThan(walk));
         }
+
+        private static Fighter Marched(string kind, double design, MarchOrder march, bool rides = false)
+        {
+            BodyInputs man = ArmourBuildTests.Man(kind, design);
+            if (rides) man = BodyInputs.JsWith(man, ("mounted", (bool?)true));
+            World world = Engine.Sim.CreateWorld(T, new List<WorldEntry> { new WorldEntry { Inputs = man, Corner = "red" }, new WorldEntry { Inputs = ArmourBuildTests.Man("casual", 0), Corner = "blue" } }, new WorldOptions { Seed = 1, KitLevel = _ => 0 });
+            if (march != null) Reserves.March(world, world.Fighters[0], march);
+            return world.Fighters[0];
+        }
+
+        [Test]
+        public void AMarchDrawsDownWhatComesBackInHoursAndTheMoreTheDearerTheKitAndTheGround()
+        {
+            MarchOrder Road(double km, double ground = 1, double rest = 0, double fed = 1, double drank = 1) => new MarchOrder { Metres = km * 1000, Pace = 1.3, Ground = ground, RestHours = rest, Fed = fed, Drank = drank };
+            Fighter fresh = Marched("knight", 0, null), four = Marched("knight", 0, Road(4)), twenty = Marched("knight", 0, Road(20)), regular = Marched("mingBrigandine", 0, Road(20));
+            Assert.That(fresh.Heat.Stores, Is.EqualTo(1));
+            Assert.That(four.Heat.Stores, Is.LessThan(1).And.GreaterThan(twenty.Heat.Stores));
+            Assert.That(twenty.Heat.Stores, Is.InRange(0.6, 0.9), "a day's march does not empty a man");
+            Assert.That(regular.Heat.Stores, Is.GreaterThan(twenty.Heat.Stores));
+            Assert.That(Marched("knight", 0, Road(20, ground: 1.8)).Heat.Stores, Is.LessThan(twenty.Heat.Stores));
+            Assert.That(Marched("knight", 0, Road(20), rides: true).Heat.Stores, Is.GreaterThan(twenty.Heat.Stores), "the horse carries the harness");
+            Assert.That(Marched("knight", 0, Road(20, drank: 0)).Heat.Dry, Is.GreaterThan(0.005), "no water on the way");
+            Assert.That(twenty.Heat.Dry, Is.Zero);
+            Assert.That(HeatFns.HeatRecovery(T.Config, twenty), Is.LessThan(HeatFns.HeatRecovery(T.Config, four)));
+            Assert.That(twenty.Stamina, Is.LessThanOrEqualTo(Reserves.BarOf(twenty) + 1e-12).And.GreaterThan(0.7));
+            Assert.That(Marched("knight", 0, Road(20, rest: 10)).Heat.Stores, Is.GreaterThan(twenty.Heat.Stores), "a night's rest and food");
+            Assert.That(Marched("knight", 0, Road(20, rest: 10, fed: 0)).Heat.Stores, Is.LessThan(Marched("knight", 0, Road(20, rest: 10)).Heat.Stores), "but not on an empty belly");
+        }
+
+        [Test]
+        public void ASecondsBreathDoesNotBringBackAMarch()
+        {
+            var world = Engine.Sim.CreateWorld(T, new List<WorldEntry> { new WorldEntry { Inputs = ArmourBuildTests.Man("knight", 0), Corner = "red" }, new WorldEntry { Inputs = ArmourBuildTests.Man("casual", 0), Corner = "blue" } }, new WorldOptions { Seed = 1, KitLevel = _ => 0 });
+            Fighter man = world.Fighters[0];
+            Reserves.March(world, man, new MarchOrder { Metres = 20000, Pace = 1.3, Ground = 1 });
+            double left = man.Heat.Stores, most = Reserves.BarOf(man);
+            Engine.Sim.Advance(world, 60);
+            Assert.That(man.Heat.Stores, Is.LessThanOrEqualTo(left).And.GreaterThan(left - 0.01));
+            Assert.That(man.Stamina, Is.LessThanOrEqualTo(most + 1e-9));
+        }
     }
 }

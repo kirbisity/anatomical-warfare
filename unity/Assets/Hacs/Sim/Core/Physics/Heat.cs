@@ -18,7 +18,7 @@ namespace Hacs.Sim.Physics
         private const double BeyondBreath = 800;
 
         /// <summary>freshHeat(): a fighter's heat state, fresh: at the resting core, nothing drawn yet.</summary>
-        public static Heat FreshHeat(Config config) => new Heat { Core = config.World.Heat.Core, Last = 1, Debt = 0, Kit = null, ToSweat = 0, Spare = 1 };
+        public static Heat FreshHeat(Config config) => new Heat { Core = config.World.Heat.Core, Last = 1, Debt = 0, Kit = null, ToSweat = 0, Spare = 1, Stores = 1, Dry = 0, Wind = 1 };
 
         /// <summary>Saturation vapour pressure of water (kPa) at `celsius` (Magnus formula).</summary>
         private static double Saturation(double celsius) => 0.6108 * JsMath.Exp((17.27 * celsius) / (celsius + 237.3));
@@ -126,11 +126,14 @@ namespace Hacs.Sim.Physics
             return MovingWattsPerKg(spec, speed) * LoadKg(spec, fighter, kit, speed);
         }
 
+        /// <summary>The metabolic power (W) of moving his own body at his speed now, above his rest.</summary>
+        internal static double MovingWatts(Config config, Fighter fighter) => MovingWattsPerKg(config.World.Heat, GroundSpeed(fighter)) * N(fighter.Body.BodyMassKg);
+
         /// <summary>
         /// stepHeat(world, fighter, dt): before his recovery this step, the stamina his load costs him to move (drawn, never past empty) and the
         /// heat of everything he has drawn since the last step. A machine neither tires nor warms.
         /// </summary>
-        public static void StepHeat(World world, Fighter fighter, double dt)
+        public static void StepHeat(World world, Fighter fighter, double dt, double extraWatts = 0, double drank = 0)
         {
             Config config = world.Tables.Config;
             Heat heat = fighter.Heat;
@@ -159,7 +162,7 @@ namespace Hacs.Sim.Physics
             bool charged = runMode || (fighter.Mired != null && fighter.Mired.Sunk > 0);
             heat.Spare = charged ? 1 : Js.Max(0, 1 - moving / breath);
             if (!charged && moving > breath) fighter.Stamina = Js.Max(Js.Min(0, fighter.Stamina), fighter.Stamina - (moving - breath) * dt / (BeyondBreath * bodyKg));
-            double metabolic = (drawn * aerobic * spec.StaminaJoules) / dt + moving;
+            double metabolic = (drawn * aerobic * spec.StaminaJoules) / dt + moving + extraWatts;
             double made = spec.RestWatts * bodyKg + metabolic * (1 - spec.Efficiency);
             // (`world.climate ?? climateOf(null)`: temperate air where the world names none.)
             double air, humidity;
@@ -179,6 +182,8 @@ namespace Hacs.Sim.Physics
             double sweat = SweatWatts(config, heat.Core);
             double evaporated = sweat * (1 - spec.EvapBlocked * kit.Cover) * EvaporationShare(config, air, humidity);
             heat.Core = Js.Max(spec.Core, heat.Core + ((made - dry - evaporated) * dt) / (spec.HeatCapacity * bodyKg));
+            // What the work and the sweat take of his slow reserves (Reserves.cs).
+            Reserves.Step(config, fighter, spec.RestWatts * bodyKg + metabolic, sweat, air, dt, drank);
             // His hands and feet in the cold (physics/afflictions.js): the blood his spare heat sends them, the air, his kit's cover.
             RootsFeetPlaceholders.StepCold(world, fighter, kit, made, dry, dt);
         }
@@ -210,7 +215,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorldHeat spec = config.World.Heat;
             double breath = fighter.Heat?.Kit != null ? fighter.Heat.Kit.Breath : 1;
-            return breath * (fighter.Heat != null ? fighter.Heat.Spare : 1) * (1 - (1 - spec.RecoveryAtLimit) * HeatStrain(config, fighter)) * RootsFeetPlaceholders.NauseaRecovery(fighter) * (1 - config.World.Worn.Recovery * (fighter.Worn ?? 0));
+            return breath * (fighter.Heat != null ? fighter.Heat.Spare * fighter.Heat.Wind : 1) * (1 - (1 - spec.RecoveryAtLimit) * HeatStrain(config, fighter)) * RootsFeetPlaceholders.NauseaRecovery(fighter) * (1 - config.World.Worn.Recovery * (fighter.Worn ?? 0));
         }
 
         /// <summary>heatStrength(fighter): his muscles' drive for his heat (1 to `weakFrom`, falling to `strengthAtLimit` at the limit), and for the cold in his hands.</summary>
