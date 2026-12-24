@@ -272,6 +272,7 @@ namespace Hacs.Player
         private IEnumerator RebindByPad()
         {
             PadKey was = PadDevice.Book.KeyOf("guard");
+            for (int i = 0; i < 5 && Scoped("pad-guard") == null; i++) { yield return Tap(GamepadButton.RightShoulder, 0.4f); yield return On("settings"); }
             yield return Steer("pad-guard");
             yield return Tap(GamepadButton.South, 0.4f);
             yield return Tap(GamepadButton.RightShoulder, 0.5f);

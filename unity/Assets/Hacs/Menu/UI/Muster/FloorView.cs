@@ -175,10 +175,9 @@ namespace Hacs.Menu.UI
                     string words = GroundWords?.Invoke(corner);
                     _grounds[i].text = string.IsNullOrEmpty(words) ? "" : words.ToUpperInvariant();
                     SideZone zone = _sheet.Zone(corner);
-                    bool mine = corner == Corner;
                     Vector2 a = ToScreen(zone.MinX, zone.MinZ), b = ToScreen(zone.MaxX, zone.MaxZ);
-                    // this side's name in its box's far corner, the other's across the middle of its box
-                    float x = mine ? Math.Min(a.x, b.x) + 4 : (a.x + b.x) / 2 - 40, y = mine ? Math.Min(a.y, b.y) + 3 : Math.Min(r.height - 28, Math.Max(4, (a.y + b.y) / 2));
+                    // each side's name in its box's corner (the other's stood across the middle, over his men)
+                    float x = Math.Min(a.x, b.x) + 4, y = Math.Min(a.y, b.y) + 3;
                     _grounds[i].style.left = Math.Max(2, Math.Min(r.width - 60, x));
                     _grounds[i].style.top = Math.Max(2, y);
                 }
