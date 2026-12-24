@@ -2,6 +2,7 @@
  "about": "Unity-owned additions to the loft's tables (gen-loftdata.mjs merges them over the web's: an object merged key by key, anything else replaced). Baked into Resources/hacs-loftdata.bytes; edit here, then run node unity/Tools~/gen-loftdata.mjs.",
  "tables": {
   "TOPS": {
+   "kosode": { "neck": 1.0 },
    "mingRobe": {
     "hem": -0.1,
     "neck": 0.97,
