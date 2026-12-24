@@ -43,7 +43,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static TownStyle Jiangnan() => new TownStyle
         {
             Snow = 0, Rise = 0.54, Sag = 0.2, Lift = 0.16, Flare = 0, Overhang = 0.75, RowEvery = 0.29, Row = 0.07, Ridge = 0.22, RidgeWide = 0.2,
-            Tile = "wa", RidgeTile = "wa-ridge", Gable = "townwash", Wall = "townwash", Under = "shopwood", Timber = "shopwood", Column = "shopwood", Paint = "shopwood", Plank = "shopwood",
+            Tile = "wa", RidgeTile = "wa-ridge", Gable = "townwash", Wall = "townwash", Under = "shopwood", Timber = "shopwood", Column = "oxblood", Paint = "shopwood", Plank = "shopwood",
             Stone = "quaystone", Brick = "greybrick", Coping = "quayslab", Red = "shopwood", Paper = "oldpaper", Rubble = "rubble",
         };
 

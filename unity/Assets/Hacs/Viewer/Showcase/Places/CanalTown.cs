@@ -75,7 +75,10 @@ namespace Hacs.Viewer.Showcase.Places
         {
             double off = double.MaxValue;
             foreach (double[] w in Ways) off = Math.Min(off, Math.Max(Math.Max(w[0] - x, x - w[1]), Math.Max(w[2] - z, z - w[3])));
-            double way = 1 - PlaceLandscape.Smooth(off / 1.5), yards = 0.45 + 0.35 * PlaceRelief.Noise(x / 6.0, z / 6.0, 57);
+            // (round 4: the paving green in patches: moss and grass where feet seldom fall, against the walls and in the worn hollows; the middle of a way mostly clean)
+            double edge = PlaceLandscape.Smooth(Math.Max(0, -off) / 5.0), green = PlaceRelief.Noise(x / 2.6, z / 2.6, 59) * 0.6 + PlaceRelief.Noise(x / 0.9, z / 0.9, 60) * 0.4;
+            double mossy = Math.Max(0, Math.Min(1, (green - 0.5 - 0.22 * edge) * 3.2)) * 0.55;
+            double way = (1 - PlaceLandscape.Smooth(off / 1.5)) * (1 - mossy), yards = 0.45 + 0.35 * PlaceRelief.Noise(x / 6.0, z / 6.0, 57);
             double town = 1 - PlaceLandscape.Smooth(Math.Max(Math.Abs(x) - 120, Math.Max(-56 - z, z - 62)) / 12);
             // (final, pass 2: the towpaths along the canal's and the side canals' banks out through the fields, and a dyke path to the north and the south)
             double tow = Math.Min(Math.Min(Math.Abs(z + Bank - 2.2), Math.Abs(z + FarBank + 2.2)), Math.Min(Math.Abs(Math.Abs(x) - SideCanals[1] - SideHalf - 3.2), Math.Min(Math.Abs(x - 6), Math.Abs(x + 60))));
@@ -138,6 +141,7 @@ namespace Hacs.Viewer.Showcase.Places
                 foreach (double[] p in Posts) { var foot = new P3(p[0], 0, p[1]); GiwaKit.LampPost(Mesh(foot), new TownFrame(foot, -90), 2.9, lamp, set.Lit > 0); }
                 Banks();
                 Groves();
+                Square();
             }
             return merge.Blocks();
 
@@ -201,6 +205,48 @@ namespace Hacs.Viewer.Showcase.Places
                         trees++;
                         break;
                     }
+            }
+
+            // (final, round 4: the square's life, drawn only: nothing here stops a man, and all that stands is off the court where the fight is (CourtX, CourtZ),
+            // against the walls and clear of the plan's own jars, lions and rail. West, under the old tree: a well, the tree's roots lifting the flags, a rack.
+            // East: the market's stalls pushed back to the wall, a handcart. North, under the eaves: drying racks, a stall. South: more boats moored at the
+            // quay wall, a paifang over the quay lane at either end of the square. On the court itself only what lies flat: the rain standing in its worn hollows)
+            void Square()
+            {
+                P3 At0(double x, double z) => new P3(x, 0, z);
+                TownMesh M(double x, double z) => Mesh(At0(x, z));
+                int D(double x, double z) => Math.Max(1, Detail(At0(x, z), true));
+                GiwaKit.Well(M(-20.6, -2.6), new TownFrame(At0(-20.6, -2.6), 20), house, 3);
+                GiwaKit.LiftedSlabs(M(-22.6, -8.2), At0(-22.6, -8.2), 1.25, house, 7);
+                string[] cloths = { "indigocloth", "fadedred", "palecloth" };
+                double[] stalls = { -5.2, -0.6, 5.4 };
+                for (int k = 0; k < stalls.Length; k++)
+                    GiwaKit.Stall(M(20.7, stalls[k]), new TownFrame(At0(20.7, stalls[k]), -90 + 8 * (TownMesh.Hash(k, 1, 75) - 0.5)), 2.3 + 0.5 * TownMesh.Hash(k, 2, 75), cloths[k % 3], house, D(20.7, stalls[k]), 30 + k);
+                GiwaKit.Stall(M(-25.2, 3.6), new TownFrame(At0(-25.2, 3.6), 90), 2.6, "indigocloth", house, D(-25.2, 3.6), 44);
+                GiwaKit.Cart(M(20.2, 9.3), new TownFrame(At0(20.2, 9.3), 205), house, D(20.2, 9.3));
+                foreach (double[] r in new[] { new[] { -21.4, 2.0 }, new[] { -13.6, 3.0 }, new[] { 14.6, 2.0 } })
+                    GiwaKit.Rack(M(r[0], 9.8), new TownFrame(At0(r[0], 9.8), 0), (int)r[1], (int)(r[0] * 10) + 200);
+                GiwaKit.Stall(M(-3.2, 10.1), new TownFrame(At0(-3.2, 10.1), 180), 2.6, "fadedred", house, D(-3.2, 10.1), 41);
+                foreach (double[] b in new[] { new[] { -13.5, 1.0 }, new[] { -2.5, 0.0 }, new[] { 20.0, 1.0 } })
+                {
+                    var f = new TownFrame(new P3(b[0], Water, -12.75), 90 + 3 * TownMesh.Hash((int)b[0], 3, 75));
+                    GiwaKit.Boat(Mesh(f.At), f, 6.2, b[1] > 0, house, Math.Max(1, Detail(f.At, true)));
+                }
+                foreach (double x in new[] { -27.2, 23.4 }) GiwaKit.Paifang(M(x, -9.05), new TownFrame(At0(x, -9.05), 90), 4.0, 5.0, house, D(x, -9.05), (int)x + 60);
+                // (the gutters under the north and south eaves' drip: a dark slot in the flags, green along it)
+                foreach (double z in new[] { 9.35, -9.3 })
+                {
+                    TownMesh g = M(0, z);
+                    g.Quad("charred", new P3(-18, 0.014, z - 0.09), new P3(18, 0.014, z - 0.09), new P3(18, 0.014, z + 0.09), new P3(-18, 0.014, z + 0.09), P3.Up);
+                    g.Quad("moss", new P3(-18, 0.012, z + 0.09), new P3(18, 0.012, z + 0.09), new P3(18, 0.012, z + 0.4), new P3(-18, 0.012, z + 0.4), P3.Up, 0.9, 1);
+                }
+                // (the pools: where the paving has worn hollow, more toward the quay and the gutters than in the trodden middle)
+                for (int k = 0; k < 26; k++)
+                {
+                    double x = -24 + 44 * TownMesh.Hash(k, 1, 76), z = -10.5 + 20.5 * TownMesh.Hash(k, 2, 76), size = 0.5 + 1.5 * TownMesh.Hash(k, 3, 76);
+                    if (Math.Abs(x + 22.6) < 2.5 && Math.Abs(z + 8.2) < 2.5) continue;
+                    GiwaKit.Puddle(M(x, z), At0(x, z), size, size * (0.45 + 0.4 * TownMesh.Hash(k, 4, 76)), 180 * TownMesh.Hash(k, 5, 76), k + 90);
+                }
             }
 
             void Draw(Item item)
