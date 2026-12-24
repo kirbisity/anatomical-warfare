@@ -1374,7 +1374,7 @@ namespace Hacs.Viewer
                     Loft(mesh, OnLimb(UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, FoldRows(Count(6), draped)), own && !plate && cut == null ? LooseCloth.UpperSleeve : 0, left), FoldSides(draped), paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false, shape: padded);
                     if (sleeve > 1)
                     {
-                        ArmourRings foreSleeve = OnLimb(ForearmRings(-0.06, sleeve - 1, FoldRows(Count(5), draped)), draped ? LooseCloth.ForeSleeve : 0, left);
+                        ArmourRings foreSleeve = OnLimb(ForearmRings(-0.06, sleeve - 1, FoldRows(Count(5), draped)), own && !plate && cut == null ? LooseCloth.ForeSleeve : 0, left);
                         Loft(mesh, foreSleeve, FoldSides(draped), paint: forePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
                         // (:5938 a ribbed cuff; a suit's shirt cuff out of the sleeve)
                         if ((Js2.Truthy(worn.Get("ribbed")) && !tailored) || topKind == "suit")
@@ -1397,6 +1397,7 @@ namespace Hacs.Viewer
                         DressValue paint = piece[3];
                         double from = !Js2.Truthy(paint.Get("board")) && StiffnessOf(paint) == null ? Math.Max(top, LOFT.Get("sleeveHead").Number) : top;
                         ArmourRings rings = UpperArmRings(from, to, Count(Math.Max(3, Js.Round(7 * (to - from)))));
+                        if (!plate && !Js2.Truthy(paint.Get("board")) && StiffnessOf(paint) != "plate") OnLimb(rings, LooseCloth.OverSleeve, left);
                         if (Js2.Truthy(paint.Get("board"))) BoardOn(mesh, rings, left ? 1 : -1, inflate, paint, detailMaps && !lowDetail ? DetailMaps.ArmourTileOf(tileKind, PaintPieces.PieceMaterial(paint), "upperArm") : null);
                         else TablePiece(rings, inflate, paint, null, null, "upperArm", PaintPieces.PieceMaterial(paint));
                     }
@@ -1583,7 +1584,7 @@ namespace Hacs.Viewer
                 else if (legReach[0] > 0 && !skirted)
                 {
                     bool underRobe = Js2.Num(topShape.Get("skirt"), 0) >= 1;
-                    ArmourRings thighCloth = OnLimb(ThighRings(-0.05, legReach[0], ragLeg != null ? (int)ragLeg.Get("thigh").Number : FoldRows(Count(Math.Max(3, Js.Round(9 * legReach[0]))), drapedLeg)), drapedLeg ? LooseCloth.Thigh : 0, left);
+                    ArmourRings thighCloth = OnLimb(ThighRings(-0.05, legReach[0], ragLeg != null ? (int)ragLeg.Get("thigh").Number : FoldRows(Count(Math.Max(3, Js.Round(9 * legReach[0]))), drapedLeg)), longHakama ? 0 : LooseCloth.Thigh, left);
                     Loft(mesh, thighCloth, ragLeg != null ? (int)ragLeg.Get("sides").Number : creased ? sides * 2 : FoldSides(drapedLeg), paint: underRobe ? topPattern : legPattern, inflate: underRobe ? Math.Min(legLoose, 1.05) : legLoose, capStart: false, capEnd: false, shape: creased ? creaseShape : null);
                 }
                 // :6091 hakama bloused out at the knee, where they are tied over the shin guards
@@ -1652,7 +1653,7 @@ namespace Hacs.Viewer
                     // which a raised thigh brings out through the skirt)
                     double robeTo = LoftSkirts.On ? (Js2.Num(topShape.Get("skirt"), 0) - 1) * Lg[BodyRecord.Thigh] / Lg[BodyRecord.Shank] - LoftSkirts.Spec.HemShows : double.NegativeInfinity;
                     PaintFunc shinPattern = (ring, angle, index, step) => ring.T < robeTo ? "top" : legPattern(ring, angle, index, step);
-                    if (drapedLeg) OnLimb(straight, LooseCloth.Shin, left);
+                    if (!longHakama) OnLimb(straight, LooseCloth.Shin, left);
                     // (long hakama: on from the knee's breadth, a hair inside it, to the hem)
                     if (longHakama)
                         Loft(mesh, Tagged(side + "Shin", HakamaLeg(straight, (hakamaSpec.Get("knee").Number / 1.2) * 0.985, hakamaSpec.Get("hem").Number / 1.2)), hakamaSides, paint: legPattern, shape: Flared, capStart: false, capEnd: false);

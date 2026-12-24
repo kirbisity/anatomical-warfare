@@ -88,6 +88,7 @@ namespace Hacs.Viewer
             final = LoftSeams.Close(final, frames);
             final.Cloth = cloth;
             if (dress.Kit == null) final = LooseCloth.Collar(final, frames, dress.Look, detail != null);
+            final.Cloth = cloth;
             return dress.Kit == null ? final : KitShelf.Cut(final, dress.Kit, frames, KitBodies.GirthOf(body));
         }
 

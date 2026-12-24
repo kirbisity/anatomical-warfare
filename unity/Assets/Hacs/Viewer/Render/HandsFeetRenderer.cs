@@ -463,17 +463,21 @@ namespace Hacs.Viewer
             Vector3 l = f.Particle(i, P.LHand), r = f.Particle(i, P.RHand);
             var left = new D3(l.x, l.y, -l.z);
             var right = new D3(r.x, r.y, -r.z);
-            HandView.Weapon main = WeaponOf(f.Main, i, FrameFlags.HasMain(flags), left, right);
-            HandView.Weapon off = WeaponOf(f.Off, i, FrameFlags.HasOff(flags), left, right);
+            HandView.Weapon main = WeaponOf(f.Main, i, FrameFlags.HasMain(flags), left, right, KindOf(source, f.MainKind, i));
+            HandView.Weapon off = WeaponOf(f.Off, i, FrameFlags.HasOff(flags), left, right, KindOf(source, f.OffKind, i));
             facts.Held = HandView.HeldInOf(side == 0 ? 'l' : 'r', in left, in right, in main, in off, FrameFlags.HasShield(flags), FrameFlags.Mounted(flags));
             return facts;
         }
 
+        /// <summary>The weapons as they are drawn, for how thick each is in the hand; null: every handle is a haft's.</summary>
+        public WeaponHold Hold;
+        private static string KindOf(IFrameSource source, byte[] kinds, int i) => kinds != null && kinds[i] < source.Weapons.Count ? source.Weapons[kinds[i]].Kind : null;
+
         /// <summary>
         /// A weapon carried, as heldIn reads it: its line (tail to tip, the JS's axes), carried by the hand nearest its tail; held with two hands where the
-        /// other is on its line; the handle as thick as a hand's own default (the page measures it off the weapon's drawing).
+        /// other is on its line; the handle as thick as it is drawn where each hand lies on it (<see cref="Hold"/>).
         /// </summary>
-        private static HandView.Weapon WeaponOf(float[] segment, int i, bool held, in D3 left, in D3 right)
+        private HandView.Weapon WeaponOf(float[] segment, int i, bool held, in D3 left, in D3 right, string kind)
         {
             var w = new HandView.Weapon { Held = held, TwoHanded = true, Radius = HandView.Handle, Main = 'r' };
             if (!held) return w;
@@ -484,6 +488,11 @@ namespace Hacs.Viewer
             w.Dir = D3.Normalize(along);
             D3 toLeft = D3.Sub(left, tail), toRight = D3.Sub(right, tail);
             w.Main = D3.Dot(toLeft, toLeft) < D3.Dot(toRight, toRight) ? 'l' : 'r';
+            if (Hold != null && kind != null)
+            {
+                w.Radius = Hold.RadiusAt(kind, 0);
+                w.OtherRadius = Hold.RadiusAt(kind, D3.Dot(D3.Sub(w.Main == 'l' ? right : left, w.Main == 'l' ? left : right), w.Dir));
+            }
             return w;
         }
 
