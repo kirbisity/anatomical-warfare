@@ -58,6 +58,7 @@ namespace Hacs.Sim.Tests.Bench
             string[] kits = world.Fighters.Select(fighter => fighter.Corner + " " + KitOf(world, fighter)).ToArray();
             foreach (string kit in kits) outcome.Add(kit + " men");
             int read = 0;
+            var met = new HashSet<double>();
             // (how long each man on his feet has stood at a wall's face, no enemy near him, going nowhere: a man stuck)
             var held = new double[world.Fighters.Count];
             var where = world.Fighters.Select(f => (double[])f.Root.Clone()).ToArray();
@@ -75,6 +76,13 @@ namespace Hacs.Sim.Tests.Bench
                     {
                         // (the wind he has left while the battle lasts: percent of his bar, and the looks he is under a fifth of it)
                         if (man.State == "out") continue;
+                        // (his bar the first time an enemy is within three metres of him: how he came to the fight)
+                        if (man.NearestFoe < 3 && met.Add(man.Id))
+                        {
+                            outcome.Add(man.Corner + " met");
+                            outcome.Add(man.Corner + " met, bar percent", (int)Math.Round(100 * man.Stamina));
+                            if (man.Stamina < 0.3) outcome.Add(man.Corner + " met spent");
+                        }
                         outcome.Add(man.Corner + " bar looks");
                         outcome.Add(man.Corner + " bar percent", (int)Math.Round(100 * man.Stamina));
                         if (man.Stamina < 0.2) outcome.Add(man.Corner + " bar under a fifth");

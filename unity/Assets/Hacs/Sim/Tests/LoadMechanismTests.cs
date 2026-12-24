@@ -59,6 +59,28 @@ namespace Hacs.Sim.Tests
             Assert.That(Effort.GuardWork(Standing("mingBrigandine", 0)), Is.EqualTo(1));
         }
 
+        [Test]
+        public void ARunPastHisBreathEmptiesHimAWalkDoesNotAndArmourTheSooner()
+        {
+            double After(string kind, double design, double speed, double seconds)
+            {
+                var world = Engine.Sim.CreateWorld(T, new List<WorldEntry> { new WorldEntry { Inputs = ArmourBuildTests.Man(kind, design), Corner = "red" }, new WorldEntry { Inputs = ArmourBuildTests.Man("casual", 0), Corner = "blue" } }, new WorldOptions { Seed = 1, KitLevel = _ => 0 });
+                Fighter man = world.Fighters[0];
+                for (double t = 0; t < seconds; t += 0.1)
+                {
+                    man.RootVelocity = new[] { speed, 0.0 };
+                    Timers.UpdateTimers(world, man, 0.1);
+                }
+                return man.Stamina;
+            }
+            Assert.That(After("knight", 0, 1.3, 600), Is.EqualTo(1).Within(1e-9), "ten minutes' walk in plate");
+            Assert.That(After("sports", 0, 2.4, 600), Is.EqualTo(1).Within(1e-9), "a jog under his breath");
+            Assert.That(After("sports", 0, 4, 30), Is.InRange(0.5, 0.95), "half a minute's run costs him");
+            Assert.That(After("knight", 0, 3.2, 60), Is.LessThan(After("sports", 0, 3.2, 60) - 0.1), "and a man in plate more at the same pace");
+            Assert.That(After("knight", 0, 3.2, 20), Is.GreaterThan(0.7), "a short charge is his to make");
+            Assert.That(After("knight", 0, 3.2, 240), Is.LessThan(0.05), "four minutes at it are not");
+        }
+
         private static double Head(Fighter man, double newtonSeconds, double peak, bool unseen = false) =>
             Knocks.HeadSpeed(T, man, newtonSeconds / man.Body.HeadEffectiveMass.Value, 1, peak, unseen);
 
