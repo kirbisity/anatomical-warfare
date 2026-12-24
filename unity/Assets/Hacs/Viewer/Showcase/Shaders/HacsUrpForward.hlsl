@@ -346,6 +346,13 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         s.albedo = s.albedo * k + max(0.0h, want - lum * k) * half3(1.0, 0.98, 0.95);
     }
 #endif
+#if defined(HACS_ARMOUR)
+    // (the folds of loose clothes: uv1.w, how much light each leaves, LooseCloth. After the floor above, which had lifted a dark coat's folds back to its own colour)
+    // (none of it nothing: a mesh without the channel, a horse's tack)
+    half fold = i.uv1.w > 0.01 ? half(min(i.uv1.w, 1.3)) : 1.0h;
+    s.albedo *= fold;
+    s.occlusion *= min(fold, 1.0h);
+#endif
 
     SurfaceData sd = (SurfaceData)0;
     sd.albedo = s.albedo;

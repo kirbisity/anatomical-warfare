@@ -115,7 +115,7 @@ namespace Hacs.Viewer
         private readonly Stack<Job> _jobs = new Stack<Job>();
         private readonly System.Collections.Concurrent.ConcurrentQueue<Job> _made = new System.Collections.Concurrent.ConcurrentQueue<Job>();
         private int _generation;
-        private const int MostPending = 8;
+        private const int MostPending = 8, MostMade = 2;
         private static readonly Unity.Profiling.ProfilerMarker MarkCollect = new Unity.Profiling.ProfilerMarker("HandsFeet.Collect");
         private readonly Dictionary<string, HandForm.Pose> _poses = new Dictionary<string, HandForm.Pose>();
         private Man[] _men = Array.Empty<Man>();
@@ -463,17 +463,21 @@ namespace Hacs.Viewer
             Vector3 l = f.Particle(i, P.LHand), r = f.Particle(i, P.RHand);
             var left = new D3(l.x, l.y, -l.z);
             var right = new D3(r.x, r.y, -r.z);
-            HandView.Weapon main = WeaponOf(f.Main, i, FrameFlags.HasMain(flags), left, right);
-            HandView.Weapon off = WeaponOf(f.Off, i, FrameFlags.HasOff(flags), left, right);
+            HandView.Weapon main = WeaponOf(f.Main, i, FrameFlags.HasMain(flags), left, right, KindOf(source, f.MainKind, i));
+            HandView.Weapon off = WeaponOf(f.Off, i, FrameFlags.HasOff(flags), left, right, KindOf(source, f.OffKind, i));
             facts.Held = HandView.HeldInOf(side == 0 ? 'l' : 'r', in left, in right, in main, in off, FrameFlags.HasShield(flags), FrameFlags.Mounted(flags));
             return facts;
         }
 
+        /// <summary>The weapons as they are drawn, for how thick each is in the hand; null: every handle is a haft's.</summary>
+        public WeaponHold Hold;
+        private static string KindOf(IFrameSource source, byte[] kinds, int i) => kinds != null && kinds[i] < source.Weapons.Count ? source.Weapons[kinds[i]].Kind : null;
+
         /// <summary>
         /// A weapon carried, as heldIn reads it: its line (tail to tip, the JS's axes), carried by the hand nearest its tail; held with two hands where the
-        /// other is on its line; the handle as thick as a hand's own default (the page measures it off the weapon's drawing).
+        /// other is on its line; the handle as thick as it is drawn where each hand lies on it (<see cref="Hold"/>).
         /// </summary>
-        private static HandView.Weapon WeaponOf(float[] segment, int i, bool held, in D3 left, in D3 right)
+        private HandView.Weapon WeaponOf(float[] segment, int i, bool held, in D3 left, in D3 right, string kind)
         {
             var w = new HandView.Weapon { Held = held, TwoHanded = true, Radius = HandView.Handle, Main = 'r' };
             if (!held) return w;
@@ -484,6 +488,11 @@ namespace Hacs.Viewer
             w.Dir = D3.Normalize(along);
             D3 toLeft = D3.Sub(left, tail), toRight = D3.Sub(right, tail);
             w.Main = D3.Dot(toLeft, toLeft) < D3.Dot(toRight, toRight) ? 'l' : 'r';
+            if (Hold != null && kind != null)
+            {
+                w.Radius = Hold.RadiusAt(kind, 0);
+                w.OtherRadius = Hold.RadiusAt(kind, D3.Dot(D3.Sub(w.Main == 'l' ? right : left, w.Main == 'l' ? left : right), w.Dir));
+            }
             return w;
         }
 
@@ -493,12 +502,14 @@ namespace Hacs.Viewer
         {
             HandView.HandState st = hand.State;
             int turnStep = (int)(((long)HandForm.Round(st.Turn / (2 * Math.PI) * TurnSteps) % TurnSteps + TurnSteps) % TurnSteps);
+            // (a crowd's close man goes from one hold to the next at once, his hands turned half as finely: every step between was a mesh of its own, 300 of them a second in a battle)
+            if (man.Crowd) turnStep = (turnStep + 1) / 2 * 2 % TurnSteps;
             double share = st.Blending && st.HasFrom ? st.Share : 1;
-            int step = st.HasFrom && st.Blending ? (int)HandForm.Round(Math.Min(1, Math.Max(0, share)) * BlendSteps) : BlendSteps;
+            int step = st.HasFrom && st.Blending && !man.Crowd ? (int)HandForm.Round(Math.Min(1, Math.Max(0, share)) * BlendSteps) : BlendSteps;
             if (hand.Mesh != null && hand.Version == st.Version && hand.Step == step && hand.TurnStep == turnStep) return hand.Mesh;
             HandsFeetDress d = man.Dress;
-            bool blended = st.HasFrom && st.Blending && step < BlendSteps && step > 0;
-            HandForm.Hold shown = st.HasFrom && st.Blending && step == 0 ? st.From : st.Spec;
+            bool blended = st.HasFrom && st.Blending && !man.Crowd && step < BlendSteps && step > 0;
+            HandForm.Hold shown = st.HasFrom && st.Blending && !man.Crowd && step == 0 ? st.From : st.Spec;
             MeshKey key = blended ? new MeshKey(hand.Dress, true, in st.From, in st.Spec, step, turnStep) : new MeshKey(hand.Dress, false, in shown, in shown, 0, turnStep);
             if (!_meshes.TryGetValue(key, out Mesh mesh) || mesh == null)
             {
@@ -732,7 +743,7 @@ namespace Hacs.Viewer
             _order.Enqueue(key);
             // (wardrobe.js HAND_CACHE.most: the oldest goes; a hand still showing it has it made again when it is next drawn)
             // (of a crowd only its close men have hands: 500 men's room for them was 300 MB)
-            int most = CacheMost + 8 * (_ownHands + (BodyRenderer.CloseOn ? Math.Min(BodyRenderer.CloseMost, _men.Length) : 0));
+            int most = CacheMost + 16 * (_ownHands + (BodyRenderer.CloseOn ? Math.Min(BodyRenderer.CloseMost, _men.Length) : 0));
             for (int tries = _order.Count; tries > 0 && _meshes.Count > most; tries--)
             {
                 MeshKey oldest = _order.Dequeue();
@@ -782,13 +793,15 @@ namespace Hacs.Viewer
         /// <summary>The meshes the workers finished become Meshes here, on the main thread (once a frame, as it begins).</summary>
         private void Collect()
         {
-            while (_made.TryDequeue(out Job job))
+            // (no more than these a frame: eight at once was a long frame)
+            for (int left = MostMade; left > 0 && _made.TryDequeue(out Job job);)
             {
                 if (job.Generation != _generation) { Done(job); continue; }
                 // (a failed one stays pending, so it is not tried again)
                 if (job.Error != null) { UnityEngine.Debug.LogError("[handsfeet] a hand mesh failed: " + job.Error); Done(job); continue; }
                 _pending.Remove(job.Key);
                 Keep(job.Key, job.Made.Make(job.Name));
+                left--;
                 job.Made = null;
                 Done(job);
             }

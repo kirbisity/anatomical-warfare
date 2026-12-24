@@ -8,6 +8,8 @@ namespace Hacs.Viewer
     {
         public byte[] Limb;
         public float[] Along, Round;
+        /// <summary>How much light the folds leave each point (1: all): SplitMeshes' uv1.w, for a fold lit from before has no shade of its own.</summary>
+        public float[] Shade;
     }
 
     /// <summary>
@@ -25,13 +27,16 @@ namespace Hacs.Viewer
         public const double Rows = 1.6;
         /// <summary>And so many points round it.</summary>
         public const int Sides = 26;
-        public const int UpperSleeve = 1, ForeSleeve = 3, Thigh = 5, Shin = 7, Skirt = 9;
+        /// <summary>(OverSleeve: a coat's or a mail shirt's own sleeve worn over it, whose shoulder is cut as flat, and which is let out no further.)</summary>
+        public const int UpperSleeve = 1, ForeSleeve = 3, Thigh = 5, Shin = 7, Skirt = 9, OverSleeve = 11;
         /// <summary>How near (m) cloth may come to what is worn over it, and to the man's own middle between his legs.</summary>
         private const double Clear = 0.004, Middle = 0.003;
         /// <summary>How far (m) out what is worn over the cloth is looked for, and how steeply cloth held in there may stand up beside it.</summary>
         private const double Reach = 0.12, Steep = 0.8;
         /// <summary>How much of the room under a skirt a thigh's cloth takes: the leg moves in there.</summary>
         private const double UnderSkirt = 0.35;
+        /// <summary>And a sleeve's under a coat's, a guard's or a shoulder's plate.</summary>
+        private const double UnderSleeve = 0.6;
         /// <summary>Added to the bone in clothFallWay's packed number: a round sag, not a bag's narrow fold (HacsArmour.shader).</summary>
         private const int Round = 32;
 
@@ -128,9 +133,9 @@ namespace Hacs.Viewer
             }
 
             /// <summary>The highest crease at a place (m, less than none beside it), and how far (m) along the limb and round it its crest lies from there where that is within <paramref name="reach"/>.</summary>
-            public double Creased(double u, double angle, double metres, double radius, double reach, out double along, out double round)
+            public double Creased(double u, double angle, double metres, double radius, double reach, out double along, out double round, out double shade)
             {
-                double most = 0, least = 0, near = reach;
+                double most = 0, least = 0, near = reach, dark = 0;
                 along = round = 0;
                 foreach (Crease c in Creases)
                 {
@@ -144,7 +149,11 @@ namespace Hacs.Viewer
                     double t = d / c.Wide;
                     if (t < 1) most = Math.Max(most, h * Math.Pow(1 - t, 1.4));
                     else if (t < 2.2) least = Math.Min(least, -0.22 * h * Math.Sin(Math.PI * (t - 1) / 1.2));
+                    // (dark along its foot, on the side it falls over more than on the other: cloth lying over cloth)
+                    double falls = (x - x0) * dy - (y - y0) * dx > 0 ? 1 : 0.35;
+                    if (t > 0.25 && t < 1.7) dark = Math.Max(dark, falls * Math.Min(1, h / 0.011) * Math.Pow(Math.Sin(Math.PI * Math.Pow((t - 0.25) / 1.45, 0.75)), 1.3));
                 }
+                shade = (1 - Darkest * dark) * (1 + 0.16 * Math.Min(1, most / 0.012));
                 return most > 0 ? most : least;
             }
 
@@ -158,11 +167,15 @@ namespace Hacs.Viewer
             DressValue top = Of(look.Get("top"));
             Cut sleeves = Cut.Of(top), legs = Cut.Of(Of(look.Get("bottom"))), skirt = Cut.Of(top.Get("skirt"));
             int n = f.Vertices;
+            cloth.Shade = new float[n];
+            for (int v = 0; v < n; v++) cloth.Shade[v] = 1;
             var way = new D3[n];
             var into = new double[n];
             var folded = new double[n];
             var limit = new double[n];
             for (int v = 0; v < n; v++) limit[v] = double.PositiveInfinity;
+            Yoke(f, frames, cloth);
+            if (legs != null && !coarse) Seat(f, frames, cloth);
             Overlap[] joints = null;
             for (int stretch = UpperSleeve; stretch <= Shin; stretch += 2)
                 for (int side = 0; side < 2; side++)
@@ -173,7 +186,7 @@ namespace Hacs.Viewer
                     D3 origin = frames[bone].Origin, line = D3.Sub(frames[bone].End, origin);
                     double length = D3.Length(line), hand = side == 0 ? 1 : -1;
                     line = D3.Scale(line, 1 / length);
-                    if (stretch == UpperSleeve) Shoulder(f, cloth, limb, origin, line, length, hand);
+                    if (stretch == UpperSleeve) { Shoulder(f, cloth, limb, origin, line, length, hand); Shoulder(f, cloth, OverSleeve + side, origin, line, length, hand); }
                     if (cut == null || cut.Ease.Length == 0) continue;
                     joints ??= new[] { new Overlap(f, cloth, frames, UpperSleeve, Rig.LUpperArm, Rig.LForearm), new Overlap(f, cloth, frames, UpperSleeve + 1, Rig.RUpperArm, Rig.RForearm),
                         new Overlap(f, cloth, frames, Thigh, Rig.LThigh, Rig.LShin), new Overlap(f, cloth, frames, Thigh + 1, Rig.RThigh, Rig.RShin) };
@@ -189,7 +202,8 @@ namespace Hacs.Viewer
                         double fold = 0;
                         if (!coarse)
                         {
-                            fold = cut.Creased(u, angle, length, radius, 0.5 * 2 * Math.PI * radius / Sides, out double along, out double round);
+                            fold = cut.Creased(u, angle, length, radius, 0.5 * 2 * Math.PI * radius / Sides, out double along, out double round, out double shade);
+                            cloth.Shade[v] = (float)shade;
                             // (a point by a crest is set on it: a sharp line on few points)
                             if (along != 0 || round != 0)
                             {
@@ -202,18 +216,21 @@ namespace Hacs.Viewer
                                 f.Positions[v * 3] = (float)at.X; f.Positions[v * 3 + 1] = (float)at.Y; f.Positions[v * 3 + 2] = (float)at.Z;
                             }
                         }
-                        into[v] = cut.Eased(u, angle) + Math.Max(fold, -0.8 * cut.Eased(u, angle) - 0.0015);
-                        into[v] += Joint(joints[stretch < Thigh ? side : 2 + side], stretch == UpperSleeve || stretch == Thigh, cloth.Along[v], u);
+                        into[v] = (coarse && stretch >= Thigh ? 0.4 : 1) * cut.Eased(u, angle) + Math.Max(fold, -0.8 * Math.Max(0, cut.Eased(u, angle)) - 0.0015);
+                        if (!coarse) into[v] += Joint(joints[stretch < Thigh ? side : 2 + side], stretch == UpperSleeve || stretch == Thigh, cloth.Along[v], u);
                         folded[v] = fold;
-                        over ??= Over(f, cloth, origin, line, length);
-                        limit[v] = Math.Max(0, Room(f, over, at, way[v]) * (stretch < Thigh ? 1 : UnderSkirt) - Clear);
+                        over ??= Over(f, cloth, origin, line, length, stretch >= Thigh);
+                        double room = Room(f, over, at, way[v]);
+                        // (cloth that as fitted stands out through what is worn over it goes back in under it)
+                        double through = double.IsInfinity(room) ? Sunk(f, over, at, way[v]) : 0;
+                        limit[v] = through > 0 ? -through - Clear : Math.Max(0, room * (stretch < Thigh ? UnderSleeve : UnderSkirt) - Clear);
                         // (a leg's inner side keeps to its own half)
                         if (stretch >= Thigh && way[v].Z * (at.Z >= 0 ? 1 : -1) < -0.05) limit[v] = Math.Min(limit[v], Math.Max(0, (Math.Abs(at.Z) - Middle) / Math.Abs(way[v].Z)));
                         double hang = coarse ? 0 : Cut.At1(cut.Hang, u);
                         if (hang > 0) Hang(f, v, middle, line, hang, bone);
                     }
                 }
-            if (skirt != null && !coarse) Skirts(f, frames, cloth, skirt, way, into, folded, limit);
+            if (skirt != null) Skirts(f, frames, cloth, skirt, coarse, way, into, folded, limit);
             Gentle(f, cloth, limit);
             for (int v = 0; v < n; v++)
             {
@@ -262,7 +279,8 @@ namespace Hacs.Viewer
         {
             if (joint.To <= joint.From || u < joint.From - 1e-6 || u > joint.To + 1e-6) return 0;
             double share = (u - joint.From) / (joint.To - joint.From);
-            double girth = Overlap.Girth(joint.Upper, joint.From), goal = girth + (Overlap.Girth(joint.Lower, joint.To - 1) - girth) * share;
+            // (from the one's own girth to the other's as they go: drawn in at the knee as both are, and no ring standing round it)
+            double girth = Overlap.Girth(joint.Upper, u), goal = girth + (Overlap.Girth(joint.Lower, u - 1) - girth) * share;
             double under = 0.0035 * Math.Pow(upper ? share : 1 - share, 3);
             return goal - Overlap.Girth(upper ? joint.Upper : joint.Lower, along) - under;
         }
@@ -302,15 +320,63 @@ namespace Hacs.Viewer
                 double head = Math.Pow(Math.Max(0, share - 0.55) / 0.65, 1.3);
                 if (z > 0 && own[0] > 0) p = D3.Add(p, D3.Scale(outer, z * (Math.Min(1, low[0] * (1.02 - 0.42 * head) / own[0]) - 1)));
                 int way = x > 0 ? 1 : 2;
-                if (own[way] > 0) p = D3.Add(p, D3.Scale(fore, x * (Math.Min(1, low[way] * (1.08 + 0.06 * share) / own[way]) - 1)));
+                if (own[way] > 0) p = D3.Add(p, D3.Scale(fore, x * (Math.Min(1, low[way] * (1.08 + 0.24 * share) / own[way]) - 1)));
                 // (and its head set lower on the arm: it stood up out of the shoulder's line when the arm hung)
-                if (cloth.Along[v] < 0.12) p = D3.Add(p, D3.Scale(line, (0.12 - cloth.Along[v]) * 0.7 * length));
+                if (cloth.Along[v] < 0.12) p = D3.Add(p, D3.Scale(line, (0.12 - cloth.Along[v]) * 0.35 * length));
                 f.Positions[v * 3] = (float)p.X; f.Positions[v * 3 + 1] = (float)p.Y; f.Positions[v * 3 + 2] = (float)p.Z;
             }
         }
 
+        private static readonly string[] Soft = { "top", "trim", "cloth", "cloth2", "leather", "lining", "shirt", "fur" };
+
+        /// <summary>
+        /// What is worn on the trunk brought in to the sleeves' line at the shoulders: cut to the width of the muscle that stood there, a vest's or a coat's corners stuck out over the arms.
+        /// </summary>
+        private static void Yoke(FitFinal f, BoneFrame[] frames, LimbCloth cloth)
+        {
+            if (Array.IndexOf(cloth.Limb, (byte)UpperSleeve) < 0) return;
+            const double past = -0.012, from = -0.14, full = -0.03;
+            for (int v = 0; v < f.Vertices; v++)
+            {
+                if (cloth.Limb[v] != 0 || f.Regions[v] == "skin") continue;
+                D3 at = At(f, v), joint = frames[at.Z >= 0 ? Rig.LUpperArm : Rig.RUpperArm].Origin;
+                double over = Math.Abs(at.Z) - Math.Abs(joint.Z) - past, up = Math.Max(0, Math.Min(1, (at.Y - joint.Y - from) / (full - from)));
+                if (over <= 0 || up <= 0 || over > 0.2) continue;
+                // (a shoulder's plate or board stands over the arm as it was made)
+                if (Array.IndexOf(Soft, f.Regions[v]) < 0) continue;
+                f.Positions[v * 3 + 2] -= (float)(Math.Sign(at.Z) * over * up * up * (3 - 2 * up));
+            }
+        }
+
+        /// <summary>The seat of his breeches drawn in where a coat's or a jack's skirt hangs over it: a thigh thrown back pushed it out through the skirt at the hip.</summary>
+        private static void Seat(FitFinal f, BoneFrame[] frames, LimbCloth cloth)
+        {
+            D3 hips = D3.Scale(D3.Add(frames[Rig.LThigh].Origin, frames[Rig.RThigh].Origin), 0.5);
+            var skirts = new List<int>();
+            for (int t = 0; t < f.Indices.Length; t += 3)
+            {
+                int a = f.Indices[t];
+                if (cloth.Limb[a] != 0 && cloth.Limb[a] != Skirt || f.Regions[a] == "kit" || f.Regions[a] == "skin" || f.Regions[a] == "boot" || Math.Abs(f.Positions[a * 3 + 1] - hips.Y) > 0.35) continue;
+                skirts.Add(t);
+            }
+            var sunk = new List<(int V, D3 In)>();
+            for (int v = 0; v < f.Vertices; v++)
+            {
+                if (cloth.Limb[v] != 0 || f.Regions[v] != "kit" || f.Positions[v * 3 + 1] > hips.Y + 0.08) continue;
+                D3 at = At(f, v);
+                var aside = new D3(at.X - hips.X, 0, at.Z - hips.Z);
+                double far = D3.Length(aside);
+                if (far < 0.03) continue;
+                aside = D3.Scale(aside, 1 / far);
+                // (its lower edge, which the thighs carry the most, the farthest in)
+                double low = Math.Max(0, Math.Min(1, (hips.Y + 0.08 - at.Y) / 0.14));
+                if (Room(f, skirts, at, aside) < Reach) sunk.Add((v, D3.Scale(aside, Math.Min(0.6 * far, 0.008 + 0.065 * low))));
+            }
+            foreach ((int v, D3 back) in sunk) { f.Positions[v * 3] -= (float)back.X; f.Positions[v * 3 + 2] -= (float)back.Z; }
+        }
+
         /// <summary>A robe's skirt pleated from his hips to its hem, its pleats standing out from its own line and never in on his legs.</summary>
-        private static void Skirts(FitFinal f, BoneFrame[] frames, LimbCloth cloth, Cut cut, D3[] way, double[] into, double[] folded, double[] limit)
+        private static void Skirts(FitFinal f, BoneFrame[] frames, LimbCloth cloth, Cut cut, bool coarse, D3[] way, double[] into, double[] folded, double[] limit)
         {
             D3 hips = D3.Scale(D3.Add(frames[Rig.LThigh].Origin, frames[Rig.RThigh].Origin), 0.5);
             double low = double.PositiveInfinity;
@@ -318,6 +384,13 @@ namespace Hacs.Viewer
             double length = hips.Y - low;
             if (length < 0.05) return;
             List<int> over = null;
+            // his legs in their trousers and boots, which the skirt was cut across: it goes round them
+            var legs = new List<int>();
+            for (int t = 0; t < f.Indices.Length; t += 3)
+            {
+                int a = f.Indices[t];
+                if ((cloth.Limb[a] >= Thigh && cloth.Limb[a] < Skirt || cloth.Limb[a] == 0 && f.Regions[a] == "boot") && f.Positions[a * 3 + 1] < hips.Y - 0.25 * length && f.Positions[a * 3 + 1] > low - 0.06) legs.Add(t);
+            }
             for (int v = 0; v < f.Vertices; v++)
             {
                 if (cloth.Limb[v] != Skirt) continue;
@@ -327,9 +400,20 @@ namespace Hacs.Viewer
                 if (D3.Length(aside) < 1e-4) continue;
                 way[v] = D3.Normalize(aside);
                 if (u <= 0) continue;
-                double angle = Math.Atan2(aside.Z, aside.X), fold = cut.Deep * Math.Pow(u, 1.3) * Math.Pow(Math.Abs(Math.Cos(cut.Round * angle / 2 + 0.7 * Math.Sin(2 * angle) + 0.4 * u)), 2.2);
-                into[v] = folded[v] = fold;
-                over ??= Over(f, cloth, hips, new D3(0, -1, 0), length);
+                double angle = Math.Atan2(aside.Z, aside.X), fold = coarse ? 0 : cut.Deep * Math.Pow(u, 1.3) * Math.Pow(Math.Abs(Math.Cos(cut.Round * angle / 2 + 0.7 * Math.Sin(2 * angle) + 0.4 * u)), 2.2);
+                double round = 0, own = D3.Length(aside);
+                var from = new D3(hips.X, at.Y, hips.Z);
+                foreach (int t in legs)
+                    foreach (double lift in new[] { -0.012, 0.012 })
+                        round = Math.Max(round, Hit(D3.Add(from, new D3(0, lift, 0)), way[v], At(f, f.Indices[t]), At(f, f.Indices[t + 1]), At(f, f.Indices[t + 2])));
+                if (!coarse) cloth.Shade[v] = (float)(1 - 0.34 * Math.Min(1, u * 1.2) * (1 - fold / Math.Max(1e-6, cut.Deep * Math.Pow(u, 1.3))));
+                into[v] = Math.Max(fold, round > 0 ? Math.Min(0.06, round + 0.009 - own) : 0);
+                folded[v] = fold;
+                if (over == null)
+                {
+                    over = Over(f, cloth, hips, new D3(0, -1, 0), length, false);
+                    over.RemoveAll(t => f.Regions[f.Indices[t]] == "boot");
+                }
                 limit[v] = Math.Max(0, Room(f, over, at, way[v]) - Clear);
             }
         }
@@ -337,13 +421,13 @@ namespace Hacs.Viewer
         private static D3 At(FitFinal f, int v) => new D3(f.Positions[v * 3], f.Positions[v * 3 + 1], f.Positions[v * 3 + 2]);
 
         /// <summary>The triangles by a limb that are no garment's own and no skin: what is worn over it.</summary>
-        private static List<int> Over(FitFinal f, LimbCloth cloth, D3 origin, D3 line, double length)
+        private static List<int> Over(FitFinal f, LimbCloth cloth, D3 origin, D3 line, double length, bool under)
         {
             var over = new List<int>();
             for (int t = 0; t < f.Indices.Length; t += 3)
             {
                 int a = f.Indices[t];
-                if (cloth.Limb[a] != 0 || f.Regions[a] == "skin") continue;
+                if (cloth.Limb[a] != 0 && cloth.Limb[a] < OverSleeve && (cloth.Limb[a] != Skirt || !under) || f.Regions[a] == "skin") continue;
                 D3 off = D3.Sub(At(f, a), origin);
                 double along = D3.Dot(off, line);
                 if (along < -0.3 * length - 0.05 || along > 1.2 * length + 0.05 || D3.Length(D3.Sub(off, D3.Scale(line, along))) > 0.32) continue;
@@ -366,6 +450,23 @@ namespace Hacs.Viewer
                 if (hit > 0 && hit < Reach && hit - 0.006 < least) least = hit - 0.006;
             }
             return least;
+        }
+
+        /// <summary>How far (m) under a point of cloth lies what should be over it; 0 for nothing there. (A boot is worn either way.)</summary>
+        private static double Sunk(FitFinal f, List<int> over, D3 at, D3 way)
+        {
+            const double most = 0.022;
+            double deepest = 0;
+            D3 back = D3.Scale(way, -1);
+            foreach (int t in over)
+            {
+                if (f.Regions[f.Indices[t]] == "boot") continue;
+                D3 a = At(f, f.Indices[t]), off = D3.Sub(a, at);
+                if (D3.Dot(off, off) > 0.03) continue;
+                double hit = Hit(at, back, a, At(f, f.Indices[t + 1]), At(f, f.Indices[t + 2]));
+                if (hit > 0 && hit < most) deepest = Math.Max(deepest, hit);
+            }
+            return deepest;
         }
 
         private static double Hit(D3 from, D3 way, D3 a, D3 b, D3 c)
@@ -523,7 +624,7 @@ namespace Hacs.Viewer
                     {
                         (D3 at, D3 way, int on) = laid[k, c];
                         D3 normal = on < 0 ? way : D3.Normalize(D3.Add(way, new D3(f.Normals[on * 3], f.Normals[on * 3 + 1], f.Normals[on * 3 + 2])));
-                        row[c] = grown.Point(D3.Add(at, D3.Scale(normal, lift * section[c].Lift + 0.0005)), normal, on < 0 ? near[0] : on, role);
+                        row[c] = grown.Point(D3.Add(at, D3.Scale(normal, lift * section[c].Lift + 0.0005)), normal, on < 0 ? f.Indices[near[0]] : on, role);
                     }
                     for (int c = 0; last != null && c < section.Length - 1; c++) grown.Quad(last[c], last[c + 1], row[c], row[c + 1], side > 0);
                     last = row;
@@ -540,17 +641,45 @@ namespace Hacs.Viewer
             }
             string[] regions = (string[])f.Regions.Clone();
             var bared = new HashSet<int>();
+            var scraps = new HashSet<int>();
             foreach (int t in near)
                 for (int e = 0; e < 3; e++)
                 {
                     int v = f.Indices[t + e];
-                    if (regions[v] != "top") continue;
                     D3 off = D3.Sub(At(f, v), root);
                     double angle = Math.Abs(Math.Atan2(off.Z, off.X)), aside = Math.Abs(off.Z);
+                    if (!coarse && regions[v] == "skin" && !bared.Contains(v))
+                    {
+                        // (and outside the band none of him is bare: scraps of his shoulders' skin, left where a coat worn over it opens)
+                        bool beside = angle < turn && aside < startZ ? off.Y < startY - slope * (startZ - aside) - wide * 1.2
+                            : off.Y < 0.05 && Math.Sqrt(off.X * off.X + off.Z * off.Z) > Mouth(Math.Max(turn, angle), Math.Sign(off.Z)) + wide * 0.3;
+                        if (beside) { regions[v] = "top"; scraps.Add(v); }
+                        continue;
+                    }
+                    if (regions[v] != "top") continue;
                     if (angle > Math.PI * 0.6) continue;
-                    if (angle < turn && aside < startZ ? off.Y > startY - slope * (startZ - aside) - wide * 0.3 : off.Y > -0.03 && Math.Sqrt(off.X * off.X + off.Z * off.Z) < Mouth(Math.Max(turn, angle), Math.Sign(off.Z)) + wide * 0.3) { regions[v] = "skin"; bared.Add(v); }
+                    if (angle < turn && aside < startZ ? off.Y > startY - slope * (startZ - aside) - wide * 0.1 : off.Y > -0.03 && Math.Sqrt(off.X * off.X + off.Z * off.Z) < Mouth(Math.Max(turn, angle), Math.Sign(off.Z)) + wide * 0.05) { regions[v] = "skin"; bared.Add(v); }
                 }
             f.Regions = regions;
+            if (scraps.Count > 0)
+            {
+                // (a scrap's last triangles, from the coat's colour to the skin's, are drawn shut on the skin's side: the coat's own trunk is under them, and no edge is opened)
+                var shut = new Dictionary<int, int>();
+                for (int t = 0; t < f.Indices.Length; t += 3)
+                    for (int e = 0; e < 3; e++)
+                    {
+                        int a = f.Indices[t + e];
+                        if (!scraps.Contains(a)) continue;
+                        for (int k = 1; k < 3; k++)
+                        {
+                            int b = f.Indices[t + (e + k) % 3];
+                            if (regions[b] == "skin" && (!shut.TryGetValue(a, out int was) || D3.Length(D3.Sub(At(f, a), At(f, b))) < D3.Length(D3.Sub(At(f, a), At(f, was))))) shut[a] = b;
+                        }
+                    }
+                var to = new List<(int A, D3 At)>();
+                foreach (KeyValuePair<int, int> one in shut) to.Add((one.Key, At(f, one.Value)));
+                foreach ((int a, D3 at) in to) { f.Positions[a * 3] = (float)at.X; f.Positions[a * 3 + 1] = (float)at.Y; f.Positions[a * 3 + 2] = (float)at.Z; }
+            }
             // (and lies as deep as his skin, the coat's cut edge under his neck's)
             foreach (int v in bared) for (int k = 0; k < 3; k++) f.Positions[v * 3 + k] -= 0.006f * f.Normals[v * 3 + k];
             // under the band and beside it nothing stands as high as it: its edge is its own, straight, and not where it meets what is under it
@@ -660,7 +789,9 @@ namespace Hacs.Viewer
         }
 
         /// <summary>How much deeper the folds are lit than they are.</summary>
-        private const double Lit = 1.1;
+        private const double Lit = 1.6;
+        /// <summary>How dark (of the colour as it is seen) the foot of a deep crease is.</summary>
+        private const double Darkest = 0.62;
 
         /// <summary>The garments' normals from their triangles again, the points of a seam as one; <paramref name="way"/>: each point's way out, as long as its fold stands there.</summary>
         private static void Light(FitFinal f, LimbCloth cloth, D3[] way)

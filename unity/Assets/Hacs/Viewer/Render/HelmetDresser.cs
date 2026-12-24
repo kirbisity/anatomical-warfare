@@ -136,6 +136,8 @@ namespace Hacs.Viewer
             _lookFitted = new bool[n];
             _crowdLaidIds = new string[n];
             _crowdFits.Clear();
+            _crowdAsked.Clear();
+            _crowdMade = new System.Collections.Concurrent.ConcurrentDictionary<string, ManFit>();
             _visor = new InstanceBatch[n];
             _lookRenderer?.ForgetLaid();
             if (_looks == null || !DressTables.Get(out Hacs.Sim.Engine.Tables t, out Hacs.Sim.Engine.MemoTables memo)) return;
@@ -329,19 +331,58 @@ namespace Hacs.Viewer
             HeadGeometry g = heads?.CrowdLatticeOf(i);
             int template = heads?.TemplateOf(i) ?? -1;
             if (g == null || template < 0 || _lookRadius[i] <= 0) return null;
-            _lookFitted[i] = true;
             string key = "crowd#" + template + "#" + _lookRadius[i].ToString("R") + "#" + string.Join(",", _lookPieces[i]);
-            _crowdLaidIds[i] = key + "#" + _paintKeys[i];
-            if (!_crowdFits.TryGetValue(key, out ManFit shared))
+            if (!CrowdMade(key))
             {
+                if (_crowdAsked.Contains(key)) return null;
                 double radius = source.Fighter(template).Body.Lengths[BodyRecord.HeadRadius];
                 double ratio = radius / _lookRadius[i];
                 var points = new float[g.Positions.Length];
                 for (int k = 0; k < points.Length; k++) points[k] = (float)(g.Positions[k] / ratio);
-                shared = HelmetFit.Of(_looks.File, _lookPieces[i], new FitHead(points, g.Normals, g.Uvs, g.SkullVertices, true, radius / ratio));
-                _crowdFits[key] = shared;
+                if (!MakeCrowd(key, _looks.File, _lookPieces[i], new FitHead(points, g.Normals, g.Uvs, g.SkullVertices, true, radius / ratio))) return null;
             }
-            return _lookFits[i] = shared;
+            _lookFitted[i] = true;
+            _crowdLaidIds[i] = key + "#" + _paintKeys[i];
+            return _lookFits[i] = _crowdFits[key];
+        }
+
+        // (a crowd's fits on their way: each some 40 ms of one thread's, a long frame where a template first came near)
+        private readonly System.Collections.Generic.HashSet<string> _crowdAsked = new System.Collections.Generic.HashSet<string>();
+        private System.Collections.Concurrent.ConcurrentDictionary<string, ManFit> _crowdMade = new System.Collections.Concurrent.ConcurrentDictionary<string, ManFit>();
+
+        /// <summary>Whether a crowd's fit is there, taken over from the worker that made it.</summary>
+        private bool CrowdMade(string key)
+        {
+            if (_crowdFits.ContainsKey(key)) return true;
+            if (!_crowdMade.TryRemove(key, out ManFit fit)) return false;
+            _crowdFits[key] = fit;
+            return true;
+        }
+
+        /// <summary>A crowd's fit made: in a player on a worker, his hat worn as baked till it is there (false); in the editor's captures and tests at once.</summary>
+        private bool MakeCrowd(string key, HelmetMeshFile file, int[] pieces, FitHead head)
+        {
+            if (UnityEngine.Application.isEditor) { _crowdFits[key] = Eased(HelmetFit.Of(file, pieces, head)); return true; }
+            if (!_crowdAsked.Add(key)) return false;
+            System.Collections.Concurrent.ConcurrentDictionary<string, ManFit> made = _crowdMade;
+            ViewerWorkers.Queue(_ => made[key] = Eased(HelmetFit.Of(file, pieces, head)), null);
+            return false;
+        }
+
+        /// <summary>
+        /// A crowd's hard hats let out by a twentieth: fitted to a coarse head, which the painted one and its hair stand a few millimetres out of at the brow, and showed in scraps through a kettle hat.
+        /// </summary>
+        private static ManFit Eased(ManFit fit)
+        {
+            const double by = 1.045;
+            for (int k = 0; fit?.Adjust != null && k < fit.Adjust.Length; k++)
+            {
+                if (fit.Laid != null && k < fit.Laid.Length && fit.Laid[k] != null) continue;
+                double[] m = fit.Adjust[k];
+                if (m == null) continue;
+                m[0] *= by; m[12] *= by; m[10] *= by; m[14] *= by;
+            }
+            return fit;
         }
 
         /// <summary>(w4l) A crowd man on his template's replay pieces (<paramref name="key"/>): fitted to the template's head (his photo head where he is a lead, else his painted one) once.</summary>
@@ -351,14 +392,14 @@ namespace Hacs.Viewer
             int template = source.Fighter(i).Template;
             HeadGeometry g = heads?.GeometryOf(template) ?? heads?.CrowdLatticeOf(i);
             if (g == null || template < 0) return null;
-            _fitted[i] = true;
-            if (!_crowdFits.TryGetValue(key, out ManFit shared))
+            if (!CrowdMade(key))
             {
+                if (_crowdAsked.Contains(key)) return null;
                 double radius = source.Fighter(template).Body.Lengths[BodyRecord.HeadRadius];
-                shared = HelmetFit.Of(_renderer.Meshes.File, _renderer.PiecesOf(key), new FitHead(g.Positions, g.Normals, g.Uvs, g.SkullVertices, true, radius));
-                _crowdFits[key] = shared;
+                if (!MakeCrowd(key, _renderer.Meshes.File, _renderer.PiecesOf(key), new FitHead(g.Positions, g.Normals, g.Uvs, g.SkullVertices, true, radius))) return null;
             }
-            return _fits[i] = shared;
+            _fitted[i] = true;
+            return _fits[i] = _crowdFits[key];
         }
 
         /// <summary>The fit of man <paramref name="i"/>'s look pieces to his head, made once: his head scaled by 1 / <paramref name="ratio"/> to the bake's (null: his head is not drawn here).</summary>

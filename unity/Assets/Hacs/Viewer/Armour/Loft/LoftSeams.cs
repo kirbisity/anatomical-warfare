@@ -20,7 +20,7 @@ namespace Hacs.Viewer
         /// <summary>A neck's edge whose farthest point is this many times as far from its line as its nearest is no ring.</summary>
         private const double Ragged = 3;
         // each ring of an end: its share of the rim's radius, how far out along the tube (of the radius), how far over to the trunk's bones
-        private static readonly (double Radius, double Out, double Over)[] Cap = { (0.90, 0.24, 0.30), (0.62, 0.42, 0.65), (0.30, 0.50, 0.9), (0, 0.52, 1) };
+        private static readonly (double Radius, double Out, double Over)[] Cap = { (0.94, 0.30, 0.30), (0.74, 0.66, 0.65), (0.42, 0.90, 0.9), (0, 0.98, 1) };
         private static readonly (double Radius, double Out, double Over)[] Flat = { (0.8, 0, 0.35), (0.4, 0, 0.75), (0, 0, 1) };
         private static readonly (double Radius, double Out, double Over)[] Root = { (0.95, 0.5, 1), (0.8, 1.1, 1), (0, 1.3, 1) };
 
@@ -231,7 +231,7 @@ namespace Hacs.Viewer
             return under * 2 > asked;
         }
 
-        internal static bool Hits(D3 from, D3 way, D3 a, D3 b, D3 c, double most)
+        public static bool Hits(D3 from, D3 way, D3 a, D3 b, D3 c, double most)
         {
             D3 e = D3.Sub(b, a), g = D3.Sub(c, a), p = D3.Cross(way, g);
             double det = D3.Dot(e, p);

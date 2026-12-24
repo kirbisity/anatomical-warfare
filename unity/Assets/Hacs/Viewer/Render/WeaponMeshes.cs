@@ -59,7 +59,7 @@ namespace Hacs.Viewer
         /// and a standard's cloth painted as the page paints it (<see cref="StandardCloths"/>).</summary>
         public static WeaponMeshFile.Entry Drawn(WeaponMeshFile.Entry e)
         {
-            if (e.Kind == 0) return StandardCloths.Paint(e);
+            if (e.Kind == 0) return StandardCloths.Paint(Butted(e));
             if (e.Kind != 1 || e.Vertices == 0) return e;
             if (e.Key == HeaterShield.Key) return HeaterShield.Make(e);
             // (the late Roman oval: its baked face is the uncut painted rectangle, the square plane behind the oval)
@@ -70,6 +70,15 @@ namespace Hacs.Viewer
             if (e.Key == ShieldFaces.Scutum) return ShieldFaces.ScutumWithMotif(e);
             if (e.Key == ShieldFaces.Tengpai && ShieldFaces.RattanFaceOf(e) != null) return ShieldFaces.RattanRest(e);
             return e;
+        }
+
+        /// <summary>A polearm's butt as long as the weapon table has its haft (<see cref="WeaponHold.Cut"/>): a two-handed weapon's of a man's height and more, no gun's or bow's.</summary>
+        private static WeaponMeshFile.Entry Butted(WeaponMeshFile.Entry e)
+        {
+            if (e.Vertices == 0 || !DressTables.Get(out Hacs.Sim.Engine.Tables tables, out _)) return e;
+            Hacs.Sim.WeaponSpec w = null;
+            try { w = tables.Weapons.Weapons[e.Key]; } catch (System.Exception) { }
+            return w == null || w.Ranged == true || !(w.Handle >= 0.4) || !(w.Length >= 1.4) ? e : WeaponHold.Cut(e, w.Handle.Value);
         }
 
         /// <summary>

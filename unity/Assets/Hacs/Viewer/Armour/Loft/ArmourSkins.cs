@@ -207,7 +207,7 @@ namespace Hacs.Viewer
         {
             FitFinal f = paint.Final;
             return SplitMeshes.Prepare(name, f.Vertices, f.Positions, f.Normals, f.SkinIndex, f.SkinWeight, paint.Colors, f.Uvs, paint.Parts,
-                new SwayAttributes { Sway = f.Sway, Air = f.Air, FallOff = f.FallOff, FallWay = f.FallWay }, occlusion, paint.SkinMask, linear);
+                new SwayAttributes { Sway = f.Sway, Air = f.Air, FallOff = f.FallOff, FallWay = f.FallWay }, occlusion, paint.SkinMask, linear, f.Cloth?.Shade);
         }
 
         /// <summary>The armour's materials over its made <paramref name="split"/> mesh (the main thread).</summary>

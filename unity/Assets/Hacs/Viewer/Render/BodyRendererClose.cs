@@ -59,6 +59,9 @@ namespace Hacs.Viewer
         }
 
         private int _closeOutfits;
+        /// <summary>(a proof) Close paints made into meshes so far, and what the last took of the main thread (ms).</summary>
+        public int ClosePaints { get; private set; }
+        public double CloseUploadLast { get; private set; }
         private long _closeBytes;
         private double _closeBuildMs, _closeUploadMs;
 
@@ -83,7 +86,9 @@ namespace Hacs.Viewer
                 g.CloseMaking[k] = new Skin { Near = close.Split.Mesh, Materials = close.Materials, Men = g.Variants[k].Men.ToArray(), Dress = true, Badge = BadgeOf(g.Info) };
                 _closeBytes += made.Split[k].Vertices.LongLength * (System.Runtime.InteropServices.Marshal.SizeOf<SplitMeshes.PackedVertex>() + 8) + made.Split[k].Indices.LongLength * 4;
                 made.Split[k] = null;
-                _closeUploadMs = Math.Max(_closeUploadMs, (System.Diagnostics.Stopwatch.GetTimestamp() - from) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+                ClosePaints++;
+                CloseUploadLast = (System.Diagnostics.Stopwatch.GetTimestamp() - from) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                _closeUploadMs = Math.Max(_closeUploadMs, CloseUploadLast);
                 if (g.CloseDone < made.Split.Length) return;
                 g.CloseWrists = made.Wrists;
                 g.Close = g.CloseMaking;

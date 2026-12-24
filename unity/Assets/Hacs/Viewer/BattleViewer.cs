@@ -167,11 +167,14 @@ namespace Hacs.Viewer
             skinMaterial.enableInstancing = true;
             if (viewCamera == null) viewCamera = Camera.main;
             WeaponRenderer arms = null;
+            WeaponHold hold = null;
             if (weaponMeshes != null)
             {
                 if (propMaterial == null) propMaterial = new Material(FindShader(PropShader));
                 propMaterial.enableInstancing = true;
-                arms = new WeaponRenderer(new WeaponMeshes(WeaponMeshFile.FromBytes(weaponMeshes.bytes)), propMaterial);
+                WeaponMeshFile weapons = WeaponMeshFile.FromBytes(weaponMeshes.bytes);
+                arms = new WeaponRenderer(new WeaponMeshes(weapons), propMaterial);
+                hold = new WeaponHold(weapons);
             }
             _figures = new FigureRenderer(material, true, arms);
             // (G4-W2: the page's helmets, plumes, crests and scabbards, where the duel's men have them baked; the others keep G1's ellipsoid)
@@ -181,7 +184,7 @@ namespace Hacs.Viewer
             if (propMaterial == null) propMaterial = new Material(FindShader(PropShader));
             propMaterial.enableInstancing = true;
             // (a new posture is made on a worker while the hand keeps its mesh a few frames; the captures and tests make it at once)
-            _figures.HandsFeet = new HandsFeetRenderer(propMaterial, material) { Background = true };
+            _figures.HandsFeet = new HandsFeetRenderer(propMaterial, material) { Background = true, Hold = hold };
             // (the machines' shells, exoframes and robot dogs, lit as the props are)
             _machines = new MachineRenderer(propMaterial);
             // (slice G4-W1: the leads in their lofted armour; a scene put together before it finds the shader by name, in the editor)
