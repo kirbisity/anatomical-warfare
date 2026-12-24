@@ -1359,7 +1359,7 @@
         {
           "key": "bell",
           "designs": [0, 2],
-          "name": "Ming brigandine — bell helmet",
+          "name": "Ming brigandine — iron douli, indigo",
           "blurb": {
             "en": "Brigandine of a Ming foot soldier. Cotton studded with iron rivets; within, a mosaic of hardened steel plates, supple and strong against every weapon of its age, even guns.\nWhen rations ran short, the quartermasters quietly pried the iron out from inside.\nCountless men marched to battle never knowing their armour was an empty shell.\nFrom outside, the cotton looked the same.",
             "zh": "明军步卒的布面甲。棉布面上钉满铁泡，内里层叠淬火钢叶，柔而坚，当世兵器皆可抵挡，火器亦然。\n粮饷一断，管甲库的便悄悄撬走了里面的铁片。\n无数人穿着一副空壳上阵，至死不知。\n外面的棉布，看上去一模一样。"
@@ -1379,10 +1379,10 @@
         {
           "key": "tube",
           "designs": [1],
-          "name": "Ming brigandine — riveted helmet",
+          "name": "Ming brigandine — iron douli, ochre",
           "blurb": {
-            "en": "Brigandine with its hidden plates, under a tall helmet of riveted iron strips. The coat keeps its secrets. The helmet is there for all to see.\nThe inspectors counted helmets, and helmets are easy to count. Hidden plates were not, so the quartermasters sold them to blacksmiths by the pound.\nMany men marched to the Wall with a sound helmet and an empty coat.",
-            "zh": "布面甲与铁条高盔。甲里藏着钢叶，盔以铁条铆成。甲守着自己的秘密，盔却明摆着给人看。\n点验的官员只数头盔，头盔好数。甲里的钢叶数不着，管库的便论斤卖给了铁匠。\n许多人上边墙时，头上一顶好盔，身上一领空甲。"
+            "en": "Brigandine with its hidden plates, under an iron douli, the conical hat. The coat keeps its secrets. The hat is there for all to see.\nThe inspectors counted helmets, and helmets are easy to count. Hidden plates were not, so the quartermasters sold them to blacksmiths by the pound.\nMany men marched to the Wall with a sound helmet and an empty coat.",
+            "zh": "布面甲与铁斗笠盔。甲里藏着钢叶，盔是一顶尖锥的铁笠。甲守着自己的秘密，盔却明摆着给人看。\n点验的官员只数头盔，头盔好数。甲里的钢叶数不着，管库的便论斤卖给了铁匠。\n许多人上边墙时，头上一顶好盔，身上一领空甲。"
           },
           "patch": {
             "extraMass": 0.128,
@@ -1703,8 +1703,8 @@
         "zh": "金国重骑铁浮屠的铠甲。铁甲自颈护至胫，头顶重盔，马亦披甲。一堵会走的铁墙，向南宋碾去。\n一一四〇年，郾城。岳飞遣步卒钻入马下，持斧专砍马足。此法奏效。\n两年后，他自己的朝廷以莫须有之罪杀了他，以讨好敌国。"
       },
       "mingEliteInfantry": {
-        "en": "Brigandine of Qi Jiguang’s Zhejiang men: studded cloth over iron plates to the knee and down both arms, a steel tube on the forearm held out to the enemy, a riveted iron hat over a cloth hood. The same plates the garrison was issued, only these had not been sold.\nQi raised them in Yiwu from miners who had fought each other over a silver mine, and paid them on time. Then he drilled them until they moved as one, under a law that killed a whole squad for its leader’s death.\nTaizhou, 1561: nine battles in a month, a few dozen dead against thousands of raiders.\nThe court sent him north to guard the Wall. When his patron died it stripped him of command, and he died poor.",
-        "zh": "戚继光浙兵的布面甲：棉布钉泡，内衬铁叶，长过膝，两袖也是，迎敌的前臂上一截钢护臂，头戴铆铁笠盔，下垫布兜。甲叶与卫所领的一样，只是这一副还没被人卖掉。\n戚继光在义乌招募为争银矿而械斗的矿徒，粮饷按时发足。再按军法操练到如同一人：队长阵亡，全队连坐。\n一五六一年，台州，一月九捷，阵亡不过数十，斩倭以千计。\n朝廷把他调去北边守长城。靠山一死，便革了他的职，他贫病而终。"
+        "en": "Brigandine of Qi Jiguang’s Zhejiang men: a sleeveless vest of indigo or ochre cloth studded over iron plates, a bare arm free for the spear and the sword, an iron douli on the head over a madder or white tunic. The same plates the garrison was issued, only these had not been sold.\nQi raised them in Yiwu from miners who had fought each other over a silver mine, and paid them on time. Then he drilled them until they moved as one, under a law that killed a whole squad for its leader’s death.\nTaizhou, 1561: nine battles in a month, a few dozen dead against thousands of raiders.\nThe court sent him north to guard the Wall. When his patron died it stripped him of command, and he died poor.",
+        "zh": "戚继光浙兵的布面甲：靛蓝或土黄的无袖背心，棉布钉泡，内衬铁叶，双臂裸出，便于使枪使刀；头戴铁斗笠盔，内着绛红或素白的衣。甲叶与卫所领的一样，只是这一副还没被人卖掉。\n戚继光在义乌招募为争银矿而械斗的矿徒，粮饷按时发足。再按军法操练到如同一人：队长阵亡，全队连坐。\n一五六一年，台州，一月九捷，阵亡不过数十，斩倭以千计。\n朝廷把他调去北边守长城。靠山一死，便革了他的职，他贫病而终。"
       },
       "lineInfantry": {
         "en": "The coat of the line: wool cut high in front with tails behind, the regiment’s facings at the collar, two crossbelts whitened with pipeclay every evening. It was dyed to be seen through the smoke.\nWellington called his men the scum of the earth, enlisted for drink, and kept them in line with the lash. They were paid a shilling a day, less stoppages.\nIn 1840 the same coats sailed to Canton to keep a trade open: the opium the East India Company grew in Bengal, which the Emperor had forbidden.\nThe treaty paid the merchants for the opium that had been burnt. The soldiers got their shilling.",
@@ -1735,8 +1735,8 @@
         "zh": "卫所兵的麻布坎肩。一条腰带，一块包头布，一杆从潮湿库房里领出的长枪。\n生在军户，便世代为兵，如同一块田，父传子，子传孙。\n后来那块田归了上官，连同他的口粮。留下的人替上官耕作，唯有巡按到来之日，才重新握起长枪。\n他究竟是大明的兵，还是上官的长工，从来无人过问。"
       },
       "mingIronLamellar": {
-        "en": "Ming border cavalry: iron plates over a Mongol-style coat, a pointed steppe helmet, a horse bow. They dressed like the enemy and were often the enemy’s cousins. A Great Wall built partly of borrowed loyalty.\nWhen the pay was late, whole garrisons changed sides with the seasons.\nIn 1644 the general Wu Sangui opened the Wall’s main gate to the Manchus. They rode in and took the empire he had been paid to protect.",
-        "zh": "明军边骑的铁甲与尖顶盔。蒙古式长袍外披铁甲，头戴草原尖盔，手持马弓。装束与敌人无异，往往本就是敌人的表亲。长城有一段，是用借来的忠心砌成的。\n饷银一迟，整座边堡便随季节易主。\n一六四四年，吴三桂打开山海关。满洲人长驱直入，取走了他受饷守护的江山。"
+        "en": "Ming border cavalry, household men on the frontier: the elite brigandine in madder, indigo, olive or ochre, steel arm guards, a mirror on the chest, a pointed spire helmet with its red plume, a horse bow. They rode like the steppe and were often the enemy’s cousins. A Great Wall built partly of borrowed loyalty.\nWhen the pay was late, whole garrisons changed sides with the seasons.\nIn 1644 the general Wu Sangui opened the Wall’s main gate to the Manchus. They rode in and took the empire he had been paid to protect.",
+        "zh": "明军边骑的家丁精锐：朱红、靛蓝、橄榄绿或土黄的布面甲，钢臂缚，胸前护心镜，头戴插红缨的尖顶盔，手持马弓。与敌人的表亲并辔，往往本就是亲戚。长城有一段，是用借来的忠心砌成的。\n饷银一迟，整座边堡便随季节易主。\n一六四四年，吴三桂打开山海关。满洲人长驱直入，取走了他受饷守护的江山。"
       },
       "ashigaru": {
         "en": "Cuirass and war hat of the ashigaru. Black-lacquered iron scales; the lord’s crest on the hat.\nMade by the thousand, kept in the castle armoury, lent out for war. Men who walked behind the plough were forged into a machine of war.\nAfter Sekigahara the nameless heads went into the head-mounds. The armour was gathered up, to wait for the next man.\nThe armour remembers every man who wore it. No one remembers them.",

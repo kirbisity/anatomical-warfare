@@ -145,7 +145,7 @@ namespace Hacs.Content
                 List<BodyInputs> red = Join(
                     Company(byeokjegwan["ming"]["mounted"], style => c.MingHorseman(random, style)),
                     Company(byeokjegwan["ming"]["foot"], style => c.With(c.MingHorseman(random, style), ("mounted", false))));
-                red[0] = c.With(red[0], ("name", "Li Rusong"), ("age", 44.0), ("leads", true));
+                red[0] = c.With(c.MingCommander(red[0]), ("name", "Li Rusong"), ("age", 44.0), ("leads", true));
                 // :1361 byeokjegwanJapanese(random): the van, then each hillside's body.
                 List<BodyInputs> Body(DataNode ranks) => ShootersBehind(Ranks(ranks, (style, rank) => c.SengokuWarrior(random, _d["BYEOKJEGWAN_COLOURS"], style, rank)));
                 List<BodyInputs> van = Body(byeokjegwan["van"]);
@@ -204,7 +204,7 @@ namespace Hacs.Content
             _levelCasts["tumu"] = random =>
             {
                 List<BodyInputs> ming = Ranks(tumu["ming"], (style, rank) => c.MingSoldier(random, style, rank, "ming"), "horse");
-                ming[0] = c.With(ming[0], ("name", "Zhu Qizhen, the Zhengtong Emperor"), ("age", 21.0), ("leads", true));
+                ming[0] = c.With(c.MingCommander(ming[0]), ("name", "Zhu Qizhen, the Zhengtong Emperor"), ("age", 21.0), ("leads", true));
                 ming[1] = c.With(ming[1], ("name", "Wang Zhen"), ("age", 49.0));
                 ming[2] = c.With(ming[2], ("name", "Fan Zhong"));
                 List<BodyInputs> oirats = SteppeRiders(random, tumu["oirats"]);
@@ -284,7 +284,7 @@ namespace Hacs.Content
                     ming.AddRange(Company(rank.Value, style => c.MingSoldier(random, style, rank.Key, "ming")));
                 List<BodyInputs> banners = ShootersBehind(Company(sarhu["banners"], style => c.Bannerman(random, style)));
                 List<BodyInputs> red = ShootersBehind(ming);
-                red[0] = c.With(red[0], ("name", "Du Song"), ("leads", true));
+                red[0] = c.With(c.MingCommander(red[0]), ("name", "Du Song"), ("leads", true));
                 // Nurhaci under his own banner, the Plain Yellow (the kit's first design), sixty that spring.
                 banners[0] = c.With(c.Bannerman(random, banners[0].Style, "banner", 0.0), ("name", "Nurhaci"), ("age", 60.0), ("leads", true));
                 return CastSides.Of(red, banners);
@@ -305,7 +305,7 @@ namespace Hacs.Content
                 foreach (KeyValuePair<string, DataNode> rank in nanjing["koxinga"].Members) // js-for-of
                     army.AddRange(Company(rank.Value, style => c.MingSoldier(random, style, rank.Key, "mingSouth")));
                 List<BodyInputs> red = ShootersBehind(army);
-                red[0] = c.With(red[0], ("name", "Gan Hui"), ("leads", true));
+                red[0] = c.With(c.MingCommander(red[0]), ("name", "Gan Hui"), ("leads", true));
                 return CastSides.Of(red, ShootersBehind(Company(nanjing["banners"], style => c.Bannerman(random, style))));
             };
             // :2633 nanjing.wings.cast

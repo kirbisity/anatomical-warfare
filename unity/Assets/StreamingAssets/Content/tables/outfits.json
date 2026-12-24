@@ -6037,7 +6037,7 @@
               "kind": "mingVest",
               "color": "#1e324b",
               "cloth": "#1e324b",
-              "cloth2": "#b77f86",
+              "cloth2": "#2b4666",
               "leather": "#554638"
             },
             "head": {
@@ -6066,13 +6066,15 @@
               "kind": "mingVest",
               "color": "#a68346",
               "cloth": "#a68346",
-              "cloth2": "#9a3a34",
+              "cloth2": "#b89758",
               "leather": "#423429"
             },
             "head": {
-              "kind": "clothWrap",
-              "color": "#8e2927",
-              "topknot": "#8e2927"
+              "kind": "mingHat",
+              "color": "#8f949b",
+              "tassel": "#b3161b",
+              "design": "douli",
+              "finish": "steel"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6093,7 +6095,7 @@
               "kind": "mingVest",
               "color": "#2b4666",
               "cloth": "#2b4666",
-              "cloth2": "#c08a8e",
+              "cloth2": "#1e324b",
               "leather": "#645545"
             },
             "head": {
@@ -6122,13 +6124,15 @@
               "kind": "mingVest",
               "color": "#b89758",
               "cloth": "#b89758",
-              "cloth2": "#5d6f86",
+              "cloth2": "#a68346",
               "leather": "#514336"
             },
             "head": {
-              "kind": "clothWrap",
-              "color": "#7a2321",
-              "topknot": "#7a2321"
+              "kind": "mingHat",
+              "color": "#8f949b",
+              "tassel": "#b3161b",
+              "design": "douli",
+              "finish": "steel"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6149,7 +6153,7 @@
               "kind": "mingVest",
               "color": "#af8d4f",
               "cloth": "#af8d4f",
-              "cloth2": "#b08a4a",
+              "cloth2": "#a68346",
               "leather": "#4a3729"
             },
             "head": {
@@ -8383,29 +8387,33 @@
         "courage": 0.3,
         "designs": [
           {
-            "label": "Iron, maroon deel",
+            "label": "Madder red",
             "top": {
               "kind": "longsleeve",
-              "color": "#6a1f2a"
+              "color": "#530c0e"
             },
             "bottom": {
               "kind": "pants",
               "color": "#2a2622"
             },
             "armor": {
-              "cloth": "#6a1f2a",
-              "cloth2": "#c41e22",
-              "leather": "#4a2e1a",
-              "kind": "mongolIron",
-              "color": "#7d8088",
-              "lace": "#2a1a12",
-              "fur": "#7a5634"
+              "kind": "mingElite",
+              "bibo": true,
+              "color": "#a8b0b8",
+              "cloth": "#8e2927",
+              "cloth2": "#16161a",
+              "gold": "#c9a24a",
+              "leather": "#2a1d14"
             },
             "head": {
-              "kind": "steppeHelm",
-              "color": "#7d8088",
-              "coif": "#5a5d63",
-              "tassel": "#b3161b"
+              "kind": "mingHelm",
+              "color": "#a8b0b8",
+              "gold": "#c9a24a",
+              "coif": "#8e2927",
+              "aventail": "brigandine",
+              "lace": "#3a2016",
+              "tassel": "#b3161b",
+              "design": "jiandingkui"
             },
             "feet": {
               "kind": "feltBoot",
@@ -8413,29 +8421,33 @@
             }
           },
           {
-            "label": "Iron, blue deel",
+            "label": "Indigo",
             "top": {
               "kind": "longsleeve",
-              "color": "#2f4a7a"
+              "color": "#131c40"
             },
             "bottom": {
               "kind": "pants",
               "color": "#2a2622"
             },
             "armor": {
-              "cloth": "#2f4a7a",
-              "cloth2": "#8a1418",
-              "leather": "#4a2e1a",
-              "kind": "mongolIron",
-              "color": "#6a6d73",
-              "lace": "#8a1418",
-              "fur": "#4a3a2a"
+              "kind": "mingElite",
+              "bibo": true,
+              "color": "#a8b0b8",
+              "cloth": "#2b4666",
+              "cloth2": "#16161a",
+              "gold": "#c9a24a",
+              "leather": "#2a1d14"
             },
             "head": {
-              "kind": "steppeHelm",
-              "color": "#6a6d73",
-              "coif": "#4a4d52",
-              "tassel": "#b3161b"
+              "kind": "mingHelm",
+              "color": "#a8b0b8",
+              "gold": "#c9a24a",
+              "coif": "#2b4666",
+              "aventail": "brigandine",
+              "lace": "#3a2016",
+              "tassel": "#b3161b",
+              "design": "jiandingkui"
             },
             "feet": {
               "kind": "feltBoot",
@@ -8443,29 +8455,67 @@
             }
           },
           {
-            "label": "Blackened iron, red deel",
+            "label": "Olive",
             "top": {
               "kind": "longsleeve",
-              "color": "#8a1418"
+              "color": "#8e2927"
             },
             "bottom": {
               "kind": "pants",
               "color": "#2a2622"
             },
             "armor": {
-              "cloth": "#8a1418",
-              "cloth2": "#24201c",
-              "leather": "#4a2e1a",
-              "kind": "mongolIron",
-              "color": "#34363a",
-              "lace": "#a8742a",
-              "fur": "#2a2420"
+              "kind": "mingElite",
+              "bibo": true,
+              "color": "#a8b0b8",
+              "cloth": "#4e6142",
+              "cloth2": "#16161a",
+              "gold": "#c9a24a",
+              "leather": "#2a1d14"
             },
             "head": {
-              "kind": "steppeHelm",
-              "color": "#34363a",
-              "coif": "#2a2c30",
-              "tassel": "#b3161b"
+              "kind": "mingHelm",
+              "color": "#a8b0b8",
+              "gold": "#c9a24a",
+              "coif": "#4e6142",
+              "aventail": "brigandine",
+              "lace": "#3a2016",
+              "tassel": "#b3161b",
+              "design": "jiandingkui"
+            },
+            "feet": {
+              "kind": "feltBoot",
+              "color": "#141210"
+            }
+          },
+          {
+            "label": "Ochre",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#530c0e"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#2a2622"
+            },
+            "armor": {
+              "kind": "mingElite",
+              "bibo": true,
+              "color": "#a8b0b8",
+              "cloth": "#af8d4f",
+              "cloth2": "#16161a",
+              "gold": "#c9a24a",
+              "leather": "#2a1d14"
+            },
+            "head": {
+              "kind": "mingHelm",
+              "color": "#a8b0b8",
+              "gold": "#c9a24a",
+              "coif": "#af8d4f",
+              "aventail": "brigandine",
+              "lace": "#3a2016",
+              "tassel": "#b3161b",
+              "design": "jiandingkui"
             },
             "feet": {
               "kind": "feltBoot",
