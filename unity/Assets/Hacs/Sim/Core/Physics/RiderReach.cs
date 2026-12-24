@@ -121,6 +121,50 @@ namespace Hacs.Sim.Physics
             return best;
         }
 
+        // How far a man hostile to `_fighter` and not out is from him over the floor, whatever he is doing: on his feet, down, crawling.
+        private readonly struct HostileAwake : CrowdGridFns.ICrowdMeasure
+        {
+            private readonly Fighter _fighter;
+            private readonly double _x, _z;
+
+            public HostileAwake(Fighter fighter)
+            {
+                _fighter = fighter;
+                _x = fighter.X[P.Pelvis * 3];
+                _z = fighter.X[P.Pelvis * 3 + 2];
+            }
+
+            public double Of(ICrowdFighter other) => Of((Fighter)other);
+
+            public double Of(Fighter man)
+            {
+                if (!IntentFns.Hostile(man, _fighter) || man.State == FighterStates.Out || man.Dormant == true) return double.PositiveInfinity;
+                return JsMath.Hypot(man.X[P.Pelvis * 3] - _x, man.X[P.Pelvis * 3 + 2] - _z);
+            }
+        }
+
+        /// <summary>
+        /// The nearest man hostile to him who is not out (measureNearestFoes' foe: on his feet or not, in the fight or crawling from it), or null:
+        /// the man a guard is kept for. NearestOpponent's is the man to go and fight, which a crawling or floored man is not.
+        /// </summary>
+        public static Fighter NearestFoe(World world, Fighter fighter)
+        {
+            var measure = new HostileAwake(fighter);
+            if (CrowdGridFns.CrowdNearest(world, fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2], measure, out ICrowdFighter gridded)) return (Fighter)gridded;
+            Fighter best = null;
+            double bestDistance = double.PositiveInfinity;
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                double distance = measure.Of(world.Fighters[i]);
+                if (distance < bestDistance)
+                {
+                    best = world.Fighters[i];
+                    bestDistance = distance;
+                }
+            }
+            return best;
+        }
+
         /// <summary>couchedGap(world, fighter, punch) (physics.js:2897): how far (m) a couched point is from its man's front, along the lance
         /// (Infinity with no man or no lance).</summary>
         public static double CouchedGap(World world, Fighter fighter, Punch punch)

@@ -65,13 +65,45 @@ namespace Hacs.Sim.Tests
 
         private static Bout Found(string mine, string his)
         {
-            foreach (uint seed in new uint[] { 1, 2, 3, 4, 5 }) // js-for-of
+            // (A dozen seeds: the knight played turns a cut so in about one bout of nine, and in none of the first five as the bouts run now; BigDeflectsAreCounted.)
+            for (uint seed = 1; seed <= 12; seed++)
                 foreach (double delay in new[] { 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35 })
                 {
                     Bout b = BigDeflect(mine, his, seed, delay);
                     if (b != null) return b;
                 }
             return null;
+        }
+
+        /// <summary>
+        /// How often the search finds a big deflect, counted (run alone): each pair over 30 seeds and the seven delays, the bouts with one, and
+        /// of them those in the test's own five seeds. To tell a mechanism lost from a bout that merely ran another way. HACS_BENCH_OUT: a file for the lines.
+        /// </summary>
+        [Test, Explicit, Timeout(3600000)]
+        public void BigDeflectsAreCounted()
+        {
+            var lines = new List<string>();
+            foreach (string[] pair in new[] { new[] { "knight", "samurai" }, new[] { "samurai", "knight" } })
+            {
+                int found = 0, inFive = 0, bouts = 0;
+                string seeds = "";
+                for (uint seed = 1; seed <= 30; seed++)
+                {
+                    int here = 0;
+                    foreach (double delay in new[] { 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35 })
+                    {
+                        bouts += 1;
+                        if (BigDeflect(pair[0], pair[1], seed, delay) != null) here += 1;
+                    }
+                    found += here;
+                    if (seed <= 5) inFive += here;
+                    seeds += " " + here;
+                }
+                lines.Add(pair[0] + " played v " + pair[1] + ": " + found + " of " + bouts + " bouts with a big deflect, " + inFive + " of 35 in seeds 1 to 5; by seed:" + seeds);
+            }
+            foreach (string line in lines) TestContext.WriteLine(line);
+            string file = System.Environment.GetEnvironmentVariable("HACS_BENCH_OUT");
+            if (!string.IsNullOrEmpty(file)) System.IO.File.WriteAllLines(file, lines);
         }
 
         private static double Apart(Fighter a, Fighter b) => JsMath.Hypot(a.X[P.Pelvis * 3] - b.X[P.Pelvis * 3], a.X[P.Pelvis * 3 + 2] - b.X[P.Pelvis * 3 + 2]);

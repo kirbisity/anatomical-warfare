@@ -707,7 +707,28 @@ namespace Hacs.Sim.Physics
         /// <summary>diveRollTarget over the roll's state given (what the source reads from `fighter.diveRoll`).</summary>
         public static PartTarget DiveRollTarget(Tables t, Fighter fighter, DiveRollState roll, int index)
         {
-            if (index == 0 || roll.Targets == null)
+            EnsureRollTargets(t, fighter, roll);
+            return new PartTarget { Target = roll.Targets[index], Velocity = roll.Velocities[index] };
+        }
+
+        /// <summary>
+        /// DiveRollTarget written into <paramref name="target"/> and <paramref name="velocity"/> (the solver's own): no new object a part.
+        /// </summary>
+        public static void DiveRollTargetInto(Tables t, Fighter fighter, int index, double[] target, double[] velocity)
+        {
+            DiveRollState roll = DiveRollOf(fighter);
+            EnsureRollTargets(t, fighter, roll);
+            double[] at = roll.Targets[index], moving = roll.Velocities[index];
+            target[0] = at[0]; target[1] = at[1]; target[2] = at[2];
+            velocity[0] = moving[0]; velocity[1] = moving[1]; velocity[2] = moving[2];
+        }
+
+        // Every part's target and velocity, worked out once for the model as it stands: the model moves once a step (UpdateDiveRoll, which
+        // forgets them), and nothing else they are made of changes between. The source made them again at every part 0 asked, which the
+        // solver asks every substep: the same numbers eight times a step, some 15 KB each.
+        private static void EnsureRollTargets(Tables t, Fighter fighter, DiveRollState roll)
+        {
+            if (roll.Targets == null)
             {
                 DiveRollModel model = roll.Model;
                 BodyModel shapes = RollShapes(t, fighter, model.Side);
@@ -734,7 +755,6 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
-            return new PartTarget { Target = roll.Targets[index], Velocity = roll.Velocities[index] };
         }
 
         /// <summary>

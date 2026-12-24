@@ -13,6 +13,23 @@ namespace Hacs.Sim.Engine
         /// </summary>
         internal bool MarchesAtEase;
 
+        // How far under his standing height his hips were last asked to be (m), and how far his trunk to lean over them (rad): IntentFns.HipsAtLegSpeed moves
+        // both at his legs' speed. NaN: not yet asked.
+        internal double HipsDrop = double.NaN, HipsLean = double.NaN;
+
+        // The bodies a limp man lay on in his last step awake (Contacts.PushApart: another's trunk, shoulders or head under his), two at most,
+        // and how long he has been awake since he was woken out of being gone (Solver.Rouse; s, NaN: never woken): asleep, he is held still
+        // only while what holds him up is.
+        internal Fighter RestsOnA, RestsOnB;
+        internal double RousedFor = double.NaN;
+
+        internal void RestOn(Fighter other)
+        {
+            if (ReferenceEquals(RestsOnA, other) || ReferenceEquals(RestsOnB, other)) return;
+            if (RestsOnA == null) RestsOnA = other;
+            else RestsOnB = other;
+        }
+
         private List<JointAtLimit> _limitSlots;
 
         /// <summary>
