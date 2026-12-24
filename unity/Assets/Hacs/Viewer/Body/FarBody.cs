@@ -14,22 +14,24 @@ namespace Hacs.Viewer
     {
         // crowdview.js CROWD_VIEW
         public const double FarCell = 0.1, FarColorStep = 0.12, FarHeadCell = 0.6;
+        /// <summary>A dressed man's cell: at 10 cm a sash, a jacket's hem and the robe under them met in teeth as long, black rags at every waist twelve metres off.</summary>
+        public const double DressedCell = 0.06;
 
         /// <summary>Simplify <paramref name="skin"/>, every vertex coloured <paramref name="colour"/> (rgb 0..1, float32 as the JS's Float32Array).</summary>
         public static FarMesh Build(LoftMesh skin, float[] colour) =>
-            Simplify(skin.Vertices, skin.Positions, skin.Normals, skin.Indices, skin.SkinIndex, skin.SkinWeight, colour, 0);
+            Simplify(skin.Vertices, skin.Positions, skin.Normals, skin.Indices, skin.SkinIndex, skin.SkinWeight, colour, 0, FarCell);
 
         /// <summary>
         /// (mac/crowdlooks) A dressed crowd body simplified the same way, each vertex its own colour (<paramref name="colours"/>: rgb a vertex), so the
         /// colour classes keep his clothes apart from his skin: the far body of a crowd man in his clothes.
         /// </summary>
         public static FarMesh BuildPainted(int count, float[] position, float[] normal, int[] indices, int[] skinIndex, float[] skinWeight, float[] colours) =>
-            Simplify(count, position, normal, indices, skinIndex, skinWeight, colours, 3);
+            Simplify(count, position, normal, indices, skinIndex, skinWeight, colours, 3, DressedCell);
 
         /// <summary>The simplification; vertex v's colour is <paramref name="colours"/>[v * <paramref name="stride"/> + axis] (stride 0: one colour for all).</summary>
-        private static FarMesh Simplify(int count, float[] position, float[] normal, int[] indices, int[] skinIndex, float[] skinWeight, float[] colours, int stride)
+        private static FarMesh Simplify(int count, float[] position, float[] normal, int[] indices, int[] skinIndex, float[] skinWeight, float[] colours, int stride, double cell)
         {
-            double cell = FarCell, colorStep = FarColorStep;
+            double colorStep = FarColorStep;
             var clusterOf = new int[count];
             var keys = new Dictionary<long, int>();
             var first = new List<int>();

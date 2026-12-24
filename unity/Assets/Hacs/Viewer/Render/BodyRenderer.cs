@@ -574,7 +574,7 @@ namespace Hacs.Viewer
                 Vector3 pelvis = frame.Particle(i, P.Pelvis);
                 double distance = (pelvis - eye).magnitude;
                 bool fallen = FrameFlags.State(frame.Flags[i]) != FrameFlags.Up;
-                if (man.Crowd) CrowdLod.ChooseDraw(ref man.Draw, distance, fallen, safe: false, inView: InView(pelvis, (float)CrowdLod.CullRadius), inShadow: true);
+                if (man.Crowd) CrowdLod.ChooseDraw(ref man.Draw, distance, fallen, safe: false, inView: InView(pelvis, (float)CrowdLod.CullRadius), inShadow: true, reach: CrowdLod.FarReach(scale));
                 _culled[i] = man.Draw.Culled;
                 if (man.Draw.Culled)
                 {
