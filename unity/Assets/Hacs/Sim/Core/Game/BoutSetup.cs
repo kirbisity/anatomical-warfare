@@ -49,6 +49,8 @@ namespace Hacs.Game
         public bool? LargeBattle;
         /// <summary>The simulation budget's tier (detailload.js SIM_BUDGET); null: 'high'.</summary>
         public string SimQuality;
+        /// <summary>The floor of a duel on a ground with works (CustomBattle.DuelFloor), or null: the place's own.</summary>
+        public Arena Floor;
         /// <summary>Where the men stand (standPosts, the rosters' benches: a Modes.StandPosts), or null.</summary>
         public object Posts;
     }

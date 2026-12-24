@@ -51,6 +51,7 @@ namespace Hacs.Player
         private void Awake()
         {
             Running = this;
+            ClothSwitch.Read();
             KitsOf(GameSession.Current.Request);
         }
 

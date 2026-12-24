@@ -4,7 +4,7 @@
   "source": "Unity-owned (U-SANDBOX2). The web's sandbox (src/main.js: the Scene select, the team size select 1 to 50 a side, Mount all, Stand still, Watch / Play) opened on PRESETS.heavy (roster boxer) against PRESETS.light (roster kickboxer), 1 v 1, in the ring, watched; the Unity default is that same opening.",
   "tables": {
     "SANDBOX": {
-      "places": ["ring", "colosseum", "subway", "meadow", "stadium", "town", "port", "sengoku", "plain", "coastFort", "coastVillage", "hospitallerFort", "field"],
+      "places": ["ring", "colosseum", "subway", "meadow", "stadium", "town", "port", "sengoku", "plain", "coastFort", "coastVillage", "hospitallerFort", "field", "canaltown", "pyongyang"],
       "caps": {
         "side": 50
       },

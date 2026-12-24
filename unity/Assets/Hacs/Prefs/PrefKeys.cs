@@ -52,6 +52,8 @@ namespace Hacs.Prefs
         public const string CameraBreath = Prefix + "cameraBreath";
         public const string CameraView = Prefix + "cameraView";
         public const string FightControls = Prefix + "fightControls";
+        /// <summary>Who wears simulated cloth: "off", "one" (the man played), "two" (and his opponent). New here: nothing older to copy.</summary>
+        public const string Cloth = Prefix + "cloth";
         /// <summary>The hit feel (<see cref="HitFeelSettings"/>: hitfeel.js's JSON).</summary>
         public const string HitFeel = Prefix + "hitfeel";
 

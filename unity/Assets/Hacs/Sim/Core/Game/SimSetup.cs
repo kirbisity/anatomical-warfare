@@ -111,7 +111,7 @@ namespace Hacs.Game
         /// <summary>sim.js:78-80: the floor (the level's, else the place's), the rules, and createWorld's arguments.</summary>
         public static WorldCall WorldCallOf(BoutSetup setup, IBoutLevel level, PlaceArenas places)
         {
-            Arena arena = level?.Arena ?? places.Of(setup.Place);
+            Arena arena = level?.Arena ?? setup.Floor ?? places.Of(setup.Place);
             // (Men at their posts, `posts`, are no company: no standard is raised among them, nobody forms up on a leader.)
             Rules rules = level?.Rules ?? (setup.Posts != null ? new Rules { NoStandards = true } : null);
             return new WorldCall

@@ -54,6 +54,9 @@ namespace Hacs.Menu
         /// <summary>on | off; default on, off when reduced motion is in force (motionblur.js breathDefault).</summary>
         public static readonly DisplaySetting CameraBreath = new DisplaySetting("breath", PrefKeys.CameraBreath, new[] { "on", "off" }, "on", "settings.breath", "settings.breath", null);
 
+        /// <summary>off | one (the man played) | two (and his opponent): whose clothes move as simulated cloth; default off.</summary>
+        public static readonly DisplaySetting Cloth = new DisplaySetting("cloth", PrefKeys.Cloth, new[] { "off", "one", "two" }, "off", "settings.cloth", "settings.cloth", null);
+
         /// <summary>left | behind | right; default left.</summary>
         public static readonly DisplaySetting CameraView = new DisplaySetting("view", PrefKeys.CameraView, new[] { "left", "behind", "right" }, "left", "settings.view", "settings.view", null);
 
@@ -61,7 +64,7 @@ namespace Hacs.Menu
         public static readonly DisplaySetting Controls = new DisplaySetting("controls", PrefKeys.FightControls, new[] { "target", "buttons" }, "target", "settings.controls", "menu.controls", "menu.controls.title");
 
         /// <summary>The settings in the page's order.</summary>
-        public static readonly IReadOnlyList<DisplaySetting> All = new[] { Quality, DynamicResolution, MotionBlur, CameraBreath, CameraView, Controls };
+        public static readonly IReadOnlyList<DisplaySetting> All = new[] { Quality, DynamicResolution, MotionBlur, Cloth, CameraBreath, CameraView, Controls };
 
         /// <summary>The key of a Controls value's name (`target` is `menu.controls.body`).</summary>
         public static string ControlsNameKey(string value) => value == "target" ? "menu.controls.body" : "menu.controls.buttons";

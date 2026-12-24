@@ -339,6 +339,9 @@ namespace Hacs.Game.Host
                 Command.Stick = made?.Stick;
                 Command.Walk = made?.Walk;
             }
+            // (the opening ends at the player's first key: nobody has to wait it out)
+            if (FaceOff > 0 && Command.Player != null)
+                for (int i = 0; i < tick.Keys.Count; i++) if (tick.Keys[i].Down) FaceOff = 0;
             double asked = Js.Min(HostSpec.MostOwed, Js.Max(0, tick.Dt * tick.Speed));
             Accumulator += asked;
             int due = (int)Js.Min(HostSpec.MostSteps, Math.Floor(Accumulator / SimStep.Step));
@@ -346,10 +349,15 @@ namespace Hacs.Game.Host
             bool cut = false;
             for (; steps < due; steps += 1)
             {
+                bool facing = FaceOff > 0 && World.Time < FaceOff;
+                int? played = Command.Player;
+                List<double> held = Command.Held;
+                if (facing) { Command.Player = null; Command.Held = Everybody(); }
                 Recorder.Step(Command);
                 OnStep?.Invoke();
                 if (OnAsk != null || OnHold != null) Heard();
                 SimStep.StepSim(_k, World, Command, Orders.Orders, null, Hooks);
+                if (facing) { Command.Player = played; Command.Held = held; }
                 Steps += 1;
                 Recorder.StepDone(World);
                 Accumulator -= SimStep.Step;
@@ -369,6 +377,18 @@ namespace Hacs.Game.Host
             if (Pacing != null && _pacePinned < 0)
                 Command.Pace = Pacing.Measure(started, (_clock() - started) * Throttle, asked, steps * SimStep.Step, TableDuelFns.TableOn(World));
             return new HostTickResult { Steps = steps, Cut = cut, Since = Accumulator / SimStep.Step };
+        }
+
+        /// <summary>The opening of a duel (GameEntry.FaceOff): until this moment of the fight nobody thinks and nobody is played.</summary>
+        public double FaceOff;
+        private List<double> _everybody;
+
+        private List<double> Everybody()
+        {
+            if (_everybody != null && _everybody.Count == World.Fighters.Count) return _everybody;
+            _everybody = new List<double>();
+            for (int i = 0; i < World.Fighters.Count; i++) _everybody.Add(World.Fighters[i].Id);
+            return _everybody;
         }
 
         /// <summary>(slice u-tut2) The camera's yaw turned since the view before, reported (a view's first is no turn).</summary>

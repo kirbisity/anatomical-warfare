@@ -203,6 +203,34 @@
     "en": "A film camera's shutter (1/48 s): longer streaks behind every fast move. Costs a little more of the graphics card.",
     "zh": "电影摄影机的快门（1/48 秒）：快速动作留下更长的拖影。显卡开销略高。"
   },
+  "settings.cloth": {
+    "en": "Simulated cloth",
+    "zh": "布料模拟"
+  },
+  "settings.cloth.off": {
+    "en": "Off",
+    "zh": "关"
+  },
+  "settings.cloth.one": {
+    "en": "Your fighter",
+    "zh": "你的战士"
+  },
+  "settings.cloth.two": {
+    "en": "Your fighter and one opponent",
+    "zh": "你的战士与一名对手"
+  },
+  "settings.cloth.off.text": {
+    "en": "Clothes are drawn without simulation: the lightest on the machine.",
+    "zh": "衣物不做模拟，对机器的负担最轻。"
+  },
+  "settings.cloth.one.text": {
+    "en": "The skirts, sleeves and sashes of your fighter hang and swing as cloth does.",
+    "zh": "你的战士的衣摆、袖子和腰带会像真布一样垂落、摆动。"
+  },
+  "settings.cloth.two.text": {
+    "en": "Your fighter's clothes and one opponent's hang and swing as cloth does.",
+    "zh": "你的战士与一名对手的衣物都会像真布一样垂落、摆动。"
+  },
   "settings.view": {
     "en": "Camera view",
     "zh": "视角"
@@ -1390,6 +1418,14 @@
   "page.place.field": {
     "en": "Open field",
     "zh": "旷野"
+  },
+  "page.place.canaltown": {
+    "en": "Canal town",
+    "zh": "水乡"
+  },
+  "page.place.pyongyang": {
+    "en": "Before the walls of Pyongyang",
+    "zh": "平壤城下"
   },
   "page.standStill": {
     "en": "Stand still",

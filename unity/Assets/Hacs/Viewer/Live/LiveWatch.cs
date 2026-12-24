@@ -65,6 +65,9 @@ namespace Hacs.Viewer
         /// <summary>The last frame's cost (ms): the packets applied and the tick sent (and waited for, in lockstep).</summary>
         public double LiveMs;
         public string Failure => Sim?.Failure ?? _startFailure;
+        /// <summary>The moment of the fight shown (s) while it is watched again (photo mode's replay, where Shown.Whole); null: the fight as it goes on.</summary>
+        public Func<double> Replay;
+        private bool _replayed;
         /// <summary>
         /// (lane smooth-near) The playhead runs on by real time between the sim's answers (<see cref="LiveSmooth"/>), so a big battle whose tick takes
         /// longer than a frame still moves at the display's rate, and the follow camera follows the man where he is drawn (<see cref="PlayerTrail"/>).
@@ -119,7 +122,7 @@ namespace Hacs.Viewer
             {
                 double dt = FixedDt > 0 ? FixedDt : Time.unscaledDeltaTime;
                 if (_midStep) { dt += 0.5 * Shown.FrameSeconds; _midStep = false; }
-                float speed = Viewer.Playback.Playing ? Viewer.Playback.Speed : 0f;
+                float speed = Viewer.Playback.Playing && Replay == null ? Viewer.Playback.Speed : 0f;
                 _clock += dt;
                 double now = Now;
                 // (what the page's frame does: the events the last tick made are heard first, then fightPace is read; pacing only scales the seconds handed to the sim)
@@ -166,6 +169,19 @@ namespace Hacs.Viewer
                 // (the follow camera, from him as he is drawn (his newest state with no smoothing); held while paused, as the page's cameraDt is 0)
                 Pad.Aspect = Viewer.ViewCamera != null ? Viewer.ViewCamera.aspect : 16.0 / 9.0;
                 Pad.Step(me, now, speed > 0 ? dt : 0);
+            }
+            // (watched again: the playhead where the replay says, what lay loose with it; the fight itself stands)
+            if (Shown != null && Replay != null && Shown.FrameCount > 0)
+            {
+                double at = Math.Max(0, Math.Min(Shown.FrameCount - 1, Replay() / Shown.FrameSeconds));
+                Viewer.PinLive(Shown, at);
+                Shown.LooseAt((int)at);
+                _replayed = true;
+            }
+            else if (_replayed)
+            {
+                _replayed = false;
+                if (Shown != null) Shown.LooseAt(int.MaxValue);
             }
             LiveMs = _watch.Elapsed.TotalMilliseconds - begin;
             FrameCost.Lap("live");
