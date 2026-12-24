@@ -5,6 +5,7 @@ STILLS: the folder of a player run with -hacsWalk cards at 2560x1440 (card-NAME-
 A rank of an army has only a small cell: it takes the picture of the roster man or set in the same dress (RANKS).
 """
 import json, sys, os
+import numpy as np
 from PIL import Image, ImageDraw
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets', 'Hacs', 'GameAssets', 'portraits')
 stills = sys.argv[1]
@@ -14,8 +15,19 @@ RANKS = {'rank:ming/elite': 'mingGuandao', 'rank:ming/brigandine': 'mingBrigSpea
          'rank:ming/horse': 'set-mingIronLamellar-own', 'rank:qi/eliteInfantry': 'mingEliteInfantry', 'rank:qi/elite': 'mingGuandao', 'rank:ming1449/garrison': 'mingSpear',
          'rank:ming1449/brigandine': 'mingBrigSpear', 'rank:ming1449/elite': 'mingGuandao', 'rank:ming1449/horse': 'set-mingIronLamellar-own'}
 
+# the field's low sun burns a man alone against the dark: his light brought down (linear), and the ground behind him the sheets' own
+LIGHT, GROUND = 0.42, np.array([26, 31, 44]) / 255
+
+def toned(im):
+    c = np.asarray(im).astype(float) / 255
+    behind = np.median(np.concatenate([c[:, 900:940], c[:, 1620:1660]]).reshape(-1, 3), axis=0)   # (either side of him, inside the picture's edges)
+    man = np.clip((np.abs(c - behind).max(axis=2, keepdims=True) - 0.03) / 0.09, 0, 1)
+    low = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4) * LIGHT
+    c = np.where(low <= 0.0031308, low * 12.92, 1.055 * np.maximum(low, 1e-9) ** (1 / 2.4) - 0.055)
+    return Image.fromarray((np.clip(c * man + GROUND * (1 - man), 0, 1) * 255).round().astype('uint8'))
+
 def picture(name):
-    im = Image.open(os.path.join(stills, f'card-{name}-plain.png')).convert('RGB')
+    im = toned(Image.open(os.path.join(stills, f'card-{name}-plain.png')).convert('RGB'))
     w, h = im.size
     # (the grass at his feet left out)
     top, foot = round(h * 0.02), round(h * 0.86)
