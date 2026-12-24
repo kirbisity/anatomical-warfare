@@ -276,6 +276,7 @@ namespace Hacs.Viewer
                     double at = clock.Elapsed.TotalMilliseconds;
                     long heap = making.Tick ? GC.GetTotalMemory(false) : 0, own = making.Tick ? ThreadBytes() : 0;
                     int collections = GC.CollectionCount(0);
+                    FrameBytes.Enter();
                     try
                     {
                         int boutBefore = host.BoutNumber;
@@ -300,6 +301,7 @@ namespace Hacs.Viewer
                         // (the host answers the source's errors itself; what reaches here is the port's own stop, a NotPortedException among them)
                         making.PortFailure = "csharp: " + LivePackets.Name(input.Kind) + ": " + e;
                     }
+                    finally { FrameBytes.Leave(); }
                     Hand(making);
                 }
             }

@@ -108,8 +108,10 @@ namespace Hacs.Viewer
                     while (Waiting.Count == 0) Monitor.Wait(Waiting);
                     next = Waiting.Dequeue();
                 }
+                FrameBytes.Enter();
                 try { next.work(next.state); }
                 catch (Exception e) { UnityEngine.Debug.LogError("[viewer workers] " + e); }
+                finally { FrameBytes.Leave(); }
             }
         }
     }
