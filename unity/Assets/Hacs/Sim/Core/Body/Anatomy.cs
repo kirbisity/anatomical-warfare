@@ -2,10 +2,19 @@ using Hacs.Sim.Foundation;
 
 // What a man's joints allow, whatever state he is in (standing, striking, limp, dead): the ranges the solver holds, the pose keeps within and the measure
 // reads. Angles in radians. A limp body differs from a standing one in its muscles' tone only, never in these.
+//
+// A range is a stop, never a wrench. What a man's own muscles, his pose, his own body in his limb's way, his other joints' stops or the floor under
+// him as he lies push a joint against holds it there and no more: the solver puts it back, and nothing is strained. Only a load from outside him can
+// break a joint: a blow, a hoof, a hold, a press (Solver.Strain counts none without one, Solver.LoadedFromOutside), a landing by its speed (Ground),
+// a tread or a crash by its harm (Wounds). So a pose never asks for what a stop forbids (Pose.ArmClearOfTrunk keeps the shoulder's range and the
+// elbow's hinge), and a range narrower one way than another (the hip's) is not a thing to break against.
 namespace Hacs.Sim.Body
 {
     public static class Anatomy
     {
+        /// <summary>How long (s) after a blow or a hoof on him a man still counts as loaded from outside: the time a joint it drove past its range takes to be wrenched.</summary>
+        public const double LoadLasts = 1;
+
         /// <summary>The least angle between the bones at a folded elbow and a folded knee (forearm against the upper arm, calf against the thigh).</summary>
         public const double ElbowFold = 0.61, KneeFold = 0.5;
         /// <summary>
