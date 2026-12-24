@@ -486,13 +486,17 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         color.rgb += s.sheen * rim * (d.bakedGI + sun.color * lit * saturate(nl * 0.5 + 0.5)) * 0.35;
     }
 
-#if defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE)
+#if defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS)
     if (_HacsSkinRoll.y > 0)
     {
         // skin in full sun kept under white, its hue whole: past the knee its light is let in ever less, to the most. The film's shoulder and the grade's contrast
         // took a sunlit face to paper white, forehead, cheek and chin of one tone
-        // (cloth, wood and steel later, at twice the light: a shaft or a blade held up in the sun was a white bar with no edge to it)
-        half2 roll = half2(_HacsSkinRoll.xy) * (s.skin > 0 ? 1.0h : 2.0h);
+        // (cloth, wood and steel a little later: at twice the light a knight by a low sun was still white from crest to heel; a shaft or a blade held up in the sun was a white bar with no edge to it)
+    #ifdef HACS_HANDS
+        half2 roll = half2(_HacsSkinRoll.xy);
+    #else
+        half2 roll = half2(_HacsSkinRoll.xy) * (s.skin > 0 ? 1.0h : 1.35h);
+    #endif
         half y = dot(color.rgb, half3(0.2126, 0.7152, 0.0722)), room = roll.y - roll.x;
         if (y > roll.x) color.rgb *= (roll.x + room * (1.0h - exp(-(y - roll.x) / room))) / y;
     }

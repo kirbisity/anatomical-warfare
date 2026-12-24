@@ -30,6 +30,8 @@ Shader "Hacs/Showcase/Instanced"
             #pragma multi_compile_local_fragment _ _HACS_FADE
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #define HACS_INST_COLOR
+            // (the men's hands and bare feet are drawn in this: held under white as their skin is)
+            #define HACS_HANDS
             #define HACS_PASS_FORWARD
             #include "HacsUrp.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);

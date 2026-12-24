@@ -134,6 +134,18 @@ namespace Hacs.Viewer
         /// <summary>(lane hair) A short cut's scalp with no balding: where a man's own hairline would put hair.</summary>
         public static readonly Scalp Natural = new Scalp { Hairline = 0.215, Temple = 0.02, Sideburn = 0.5, Nape = 0.66, Density = 1, Crown = 0 };
 
+        /// <summary>A crowd head's beard or moustache painted in his hair's colour over the area the shell of a man near by covers (<see cref="HairCards.BeardArea"/>).</summary>
+        public static void PaintBeard(float[] colours, double[] uvs, string facialHair, Color32 hair)
+        {
+            double[] h = { hair.r / 255.0, hair.g / 255.0, hair.b / 255.0 };
+            for (int index = 0; index < uvs.Length / 2; index++)
+            {
+                double cover = 0.75 * HairCards.BeardArea(uvs[index * 2] - 0.5, 1 - uvs[index * 2 + 1], facialHair);
+                if (cover <= 0) continue;
+                for (int channel = 0; channel < 3; channel++) colours[index * 3 + channel] += (float)((h[channel] - colours[index * 3 + channel]) * cover);
+            }
+        }
+
         /// <summary>
         /// (lane hair) A crowd head's shaved pate (the queue's front, the sakayaki, the kegul's band: what a man's own hairline would cover and his painted scalp
         /// does not) painted as stubble, the skin grey and cool under the hair's dark (<paramref name="colours"/> changed in place), not the photo's pale pate.

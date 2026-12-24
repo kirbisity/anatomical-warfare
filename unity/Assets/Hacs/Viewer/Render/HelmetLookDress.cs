@@ -89,13 +89,64 @@ namespace Hacs.Viewer
             System.Threading.Tasks.Parallel.For(0, looks.File.Pieces.Length, ViewerWorkers.Parallel, p => Finish(looks, p));
         }
 
+        /// <summary>A head's half breadth and half length at the band, over the hair at the temples (m, on the bake's own head of 98 mm).</summary>
+        private const float BandAside = 0.079f, BandAhead = 0.1f;
+
+        /// <summary>
+        /// A headband (hachimaki) bound on the head: baked a round ring of cord 25 mm thick for the page's ball of a head, it stood three fingers off a man's temples. The ring is drawn in
+        /// to the head's own oval, flattened to a folded cloth and set a little up the brow; its knot and tails go in with the back of it.
+        /// </summary>
+        public static void HeadBand(HelmetPiece p)
+        {
+            int n = p.Vertices;
+            if (n == 0) return;
+            // the ring: the part of the piece that reaches the farthest across
+            var part = new int[n];
+            for (int v = 0; v < n; v++) part[v] = v;
+            int Root(int v) { while (part[v] != v) v = part[v] = part[part[v]]; return v; }
+            for (int t = 0; t + 2 < p.Indices.Length; t += 3) { part[Root(p.Indices[t])] = Root(p.Indices[t + 1]); part[Root(p.Indices[t + 1])] = Root(p.Indices[t + 2]); }
+            // (points doubled along a seam are one)
+            var seen = new Dictionary<(int, int, int), int>();
+            for (int v = 0; v < n; v++)
+            {
+                var at = (Mathf.RoundToInt(X(p, v) * 20000), Mathf.RoundToInt(Y(p, v) * 20000), Mathf.RoundToInt(Z(p, v) * 20000));
+                if (seen.TryGetValue(at, out int first)) part[Root(v)] = Root(first); else seen.Add(at, v);
+            }
+            int ring = 0;
+            for (int v = 1; v < n; v++) if (Horizontal(p, v) * Mathf.Abs(Mathf.Sin(Mathf.Atan2(Z(p, v), X(p, v)))) > Horizontal(p, ring) * Mathf.Abs(Mathf.Sin(Mathf.Atan2(Z(p, ring), X(p, ring))))) ring = v;
+            ring = Root(ring);
+            float least = float.MaxValue, most = 0, wide = 0, deep = 0;
+            for (int v = 0; v < n; v++)
+            {
+                if (Root(v) != ring) continue;
+                least = Mathf.Min(least, Horizontal(p, v)); most = Mathf.Max(most, Horizontal(p, v));
+                wide = Mathf.Max(wide, Mathf.Abs(Z(p, v))); deep = Mathf.Max(deep, X(p, v));
+            }
+            // (fitted already: a piece worn by two looks)
+            if (deep > wide * 1.1f) return;
+            float middle = (least + most) / 2;
+            for (int v = 0; v < n; v++)
+            {
+                float x = X(p, v), z = Z(p, v), r = Horizontal(p, v);
+                if (Root(v) == ring && r > 1e-5f)
+                {
+                    float c = x / r, s = z / r, oval = 1f / Mathf.Sqrt(c * c / (BandAhead * BandAhead) + s * s / (BandAside * BandAside)), to = oval + (r - middle) * 0.35f;
+                    p.Positions[v * 3] = c * to;
+                    p.Positions[v * 3 + 2] = s * to;
+                    p.Positions[v * 3 + 1] += 0.007f * c;
+                }
+                else { p.Positions[v * 3] = x + (middle - BandAhead); p.Positions[v * 3 + 1] -= 0.007f; }
+            }
+            p.Exact = null;
+        }
+
         /// <summary>Whether piece <paramref name="index"/> of the looks takes a finish.</summary>
         public static bool Finished(HelmetLooks looks, int index)
         {
             HelmetPiece piece = looks.File.Pieces[index];
             string look = LookOf(piece.Key, piece.Group);
             bool first = piece.Key.EndsWith(":headgear:0", StringComparison.Ordinal);
-            return first && (Riot(look) || QingBanner(look) || Douli(look) || MingWrap(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || MingElite(look) || KabutoCrest(look);
+            return piece.FitKind == "hachimaki" || first && (Riot(look) || QingBanner(look) || Douli(look) || MingWrap(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || MingElite(look) || KabutoCrest(look);
         }
 
         /// <summary>The finish each piece truly took, by its key: "douli", "yong", "wrap", "spire" (the Ming heads only): for the tests, which read the tables and not the drawing till 12-23.</summary>
@@ -110,6 +161,7 @@ namespace Hacs.Viewer
             try
             {
                 if (Riot(look) && first) RiotShell(looks, p);
+                else if (piece.FitKind == "hachimaki") HeadBand(piece);
                 else if (YongHelmet(look) && first) { Yong(looks, p); MingDrawn[piece.Key] = "yong"; }
                 else if (Douli(look) && first) { DouliShell(looks, p); MingDrawn[piece.Key] = "douli"; }
                 else if (MingWrap(look) && first) { HeadWrap.Shell(looks, p, MingHead(look).Color); MingDrawn[piece.Key] = "wrap"; }

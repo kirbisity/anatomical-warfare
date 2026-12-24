@@ -501,8 +501,7 @@ namespace Hacs.Viewer
                         // (2 mm and more off the skin, which bulges between a thinned lattice's points; the outer layers droop along the comb)
                         // (lane hair 2: a base under every layer, not a floor: the drawn head bulges a couple of millimetres off its lattice's points in
                         // places, and a thin cap's layers sank under it there in pale blotches)
-                        // (a crowd man's beard is made on his painted head and worn on his photo head too, whose own lip stands a few millimetres out of it)
-                        float off = (kind == HairMesh.BeardShell && _g.Painted ? 0.0045f : 0.002f) + (float)(thick * f);
+                        float off = 0.002f + (float)(thick * f);
                         Vector3 point = p + nrm * off + comb * (float)(thick * 0.25 * f * f);
                         Vector2 cuv = combUvOf[v];
                         var colour = new Color(1, cuv.x * 0.5f + 0.5f, cuv.y * 0.5f + 0.5f, (float)cover[v]);
@@ -955,9 +954,14 @@ namespace Hacs.Viewer
                 }
                 // (the beard on the full lattice near: the mouth's rows are close together; every 2nd row and column far)
                 // (a moustache alone on every row and column: it is no wider than two of a thinned lattice's, which left it in two scraps by the mouth's corners)
-                bool lip = !HairStyles.Beard(fh);
-                Layers(Thinned(lip ? 1 : 3), cover, BeardNear, 0, true, false, HairMesh.BeardShell, At);
-                Layers(Thinned(lip ? 2 : 6), cover, BeardFar, 0.3, false, true, HairMesh.BeardShell, At);
+                // (a crowd man's is painted on his face and no shell laid over it, HeadPaint.PaintBeard and the face's _Beard: made on his painted head and worn on his
+                // photo head, it cut in and out of the lip and the jaw in black scraps)
+                if (!_g.Painted)
+                {
+                    bool lip = !HairStyles.Beard(fh);
+                    Layers(Thinned(lip ? 1 : 3), cover, BeardNear, 0, true, false, HairMesh.BeardShell, At);
+                    Layers(Thinned(lip ? 2 : 6), cover, BeardFar, 0.3, false, true, HairMesh.BeardShell, At);
+                }
                 if (fh != "longBeard") return;
                 // the long beard: cards from the chin and the jaw down onto the chest, drawn together to a rounded point
                 int cards = 9;

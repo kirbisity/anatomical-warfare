@@ -331,6 +331,7 @@ namespace Hacs.Viewer
                 // (lane hair: a battle's crowd head draws a shaved pate as stubble; the parity tests' heads keep the photo's own)
                 if (drawn && (cast.HairScalp == "pate" || cast.HairScalp == "front" || cast.HairScalp == "band"))
                     HeadPaint.PaintShaved(colours, skullUv, geometry.Scalp, HeadRenderer.DrawnHair(cast.Paint));
+                if (drawn && HairStyles.Mustache(cast.FacialHair)) HeadPaint.PaintBeard(colours, skullUv, cast.FacialHair, HeadRenderer.DrawnHair(cast.Paint));
                 Array.Copy(colours, geometry.Colours, colours.Length);
                 var earUv = new double[2 * SculptedEarVertices * 2];
                 for (int k = 0; k < earUv.Length; k++) earUv[k] = geometry.Uvs[sv * 2 + k];

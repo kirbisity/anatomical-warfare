@@ -166,7 +166,9 @@ namespace Hacs.Viewer
             bool flap = Js2.Truthy(paint.Get("studded"));
             mesh.Body = mesh.StiffBody("hung");
             double length = ArmourDetail.MeasureRings(rings, 1).Length;
-            double hem = Spec("hem"), tilt = Spec("tilt"), bow = Spec("bow");
+            // (Unity: a laced board's lames close on one another, the board bowed round the arm and folded in over the shoulder: at the page's figures it stood off a bare
+            // arm like an open shutter, daylight between its lames)
+            double hem = Spec("hem"), tilt = flap ? Spec("tilt") : 0.35 * Spec("tilt"), bow = flap ? Spec("bow") : Math.Max(0.045, Spec("bow"));
             bool field = flap && tile != null && !laced;
             double fieldBand = 0, fieldRound = 0, fieldUp = 0;
             if (field)
@@ -215,7 +217,7 @@ namespace Hacs.Viewer
             mesh.Boards.Add(new ArmourBoard
             {
                 From = first, To = mesh.Count, Origin = rings[0].Center, Axis = D3.Normalize(axis), Length = D3.Length(axis), Fore = rings[0].DepthAxis, Out = Scale(rings[0].WidthAxis, outer),
-                Half = half, Bow = bow, Clear = clear, Over = Spec("over"), Give = Spec("give"),
+                Half = half, Bow = bow, Clear = clear, Over = flap ? Spec("over") : 0.6 * Spec("over"), Give = flap ? Spec("give") : 1.1,
             });
         }
 
