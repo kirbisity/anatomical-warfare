@@ -33,6 +33,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(r.Data.Source, Is.EqualTo(PlaceSource.OpenAir));
             Assert.That(r.Data.WeatherName, Is.EqualTo("mist"));
             Assert.That(r.Brought);
+            // (round 4: the raiders come up the canals in the morning mist: the cards take the town's low sun through it)
+            Assert.That(PlaceWeatherLook.For(r.Key, r.Data.WeatherName, r.OwnWeather), Is.SameAs(PlaceWeatherLook.CanalDawn));
             double[] fog = PlaceLevels.Level(card).Weather.Fog;
             // (final: the card's mist seen further at this town (PlaceLookResolver.MistReach): at the page's own the far bank was lost)
             Assert.That(PlaceLookResolver.MistReach["canaltown"], Is.GreaterThan(1));
@@ -157,7 +159,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(PlaceWeatherLook.For("canaltown", "canalmist", true, false, true), Is.SameAs(PlaceWeatherLook.TownNight));
             Assert.That(PlaceWeatherLook.For("edoMansion", "x", true, false, true), Is.SameAs(PlaceWeatherLook.BlueHour));
             Assert.That(PlaceWeatherLook.TownNight.Lamps, Is.GreaterThan(PlaceWeatherLook.BlueHour.Lamps));
-            Assert.That(PlaceWeatherLook.For("canaltown", "mist", false), Is.SameAs(PlaceWeatherLook.WetTown), "the two cards' mist is the town's too");
+            Assert.That(PlaceWeatherLook.For("canaltown", "mist", false), Is.SameAs(PlaceWeatherLook.CanalDawn), "the two cards' mist is the town's own day too");
         }
 
         [Test]
