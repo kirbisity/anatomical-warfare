@@ -35,7 +35,7 @@ RWStructuredBuffer<float4> _ClothOut;   // two a body vertex: xyz and 1 (0: not 
 RWStructuredBuffer<uint> _Stat;         // 0 broken points, 1 points in the body, 2 points on the body or the ground, 3 points checked
 
 int _Count, _From, _Vertices, _RowBase, _Reset, _CapCount;
-float _H, _T, _Time, _Ground, _Thick, _Gravity, _Drag, _Damp, _Slack, _Push, _Friction, _MostOff, _MostSpeed, _Relax, _FrameDt, _Ahead, _Hold, _HoldLeast, _Stay, _Reach;
+float _H, _T, _Time, _Ground, _Thick, _Gravity, _Drag, _Damp, _Slack, _Push, _Friction, _MostOff, _MostSpeed, _Relax, _FrameDt, _Ahead, _Hold, _HoldLeast, _Stay, _Reach, _Face;
 float4 _Wind;                           // the air's speed now (m/s, Unity axes)
 float4 _CapA[CAPS_MOST], _CapB[CAPS_MOST], _CapAWas[CAPS_MOST], _CapBWas[CAPS_MOST];   // each end and its radius, now and a frame ago
 
@@ -102,7 +102,9 @@ void Predict(uint3 id : SV_DispatchThreadID)
     // the air: the place's wind as it is now (Kit/ClothWind.cs: the one the falling snow takes, its gusts and its turning in it), with the eddies a body makes in it
     float eddy = 1.0 + 0.2 * sin(6.2832 * (1.3 * _Time - dot(x, float3(0.9, 1.7, 0.6)))) + 0.12 * sin(6.2832 * (3.1 * _Time + dot(x, float3(2.3, 0.7, 1.9))));
     float3 air = _Wind.xyz * eddy;
-    v += _H * (float3(0, -_Gravity, 0) + _Drag * (air - v));
+    // (the air drags a cloth across its face far more than along it: a sleeve fills and trails on a cut. The face is the last frame's.)
+    float3 rel = air - v, face = _Nrm[i].xyz;
+    v += _H * (float3(0, -_Gravity, 0) + _Drag * rel) + face * (dot(rel, face) * (1.0 - exp(-_Face * _H)));
     v *= exp(-_Damp * _H);
     float3 y = x + _H * v;
     _Inert[i] = float4(y, 0);
@@ -171,12 +173,14 @@ void Solve(uint3 id : SV_DispatchThreadID)
         if (reach > info.z) x = place + off * (info.z / max(reach, 1e-7));
     }
     float touch = 0;
-    for (c = 0; c < _CapCount; c++)
-    {
-        float3 away;
-        float gap = Capsule(x, c, away) - min(0.0, Capsule(place, c, none));
-        if (gap < 0) { x -= away * gap; touch = 1; }
-    }
+    // (twice: where two capsules meet, at a hip or a shoulder, the one's way out is into the other)
+    for (int round = 0; round < 2; round++)
+        for (c = 0; c < _CapCount; c++)
+        {
+            float3 away;
+            float gap = Capsule(x, c, away) - min(0.0, Capsule(place, c, none));
+            if (gap < 0) { x -= away * gap; touch = 1; }
+        }
     if (x.y < _Ground + _Thick) { x.y = _Ground + _Thick; touch = 1; }
     _Pos[i] = float4(x, touch);
 }

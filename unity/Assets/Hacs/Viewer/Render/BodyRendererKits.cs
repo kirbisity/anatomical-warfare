@@ -210,7 +210,7 @@ namespace Hacs.Viewer
         private void KitLevel(Man man, int i, double px)
         {
             Worn kit = man.Kit;
-            int slot = man.Crowd ? _kitLevels.SlotOf(i) : -1, level = !man.Crowd ? KitLevels.LeadLevelOf(px, kit.Level) : slot >= 0 ? KitLevels.Near : KitLevels.LevelOf(px, kit.Level), at = slot >= 0 ? _slotAt[slot] : kit.Own;
+            int slot = man.Crowd ? _kitLevels.SlotOf(i) : -1, level = !man.Crowd ? ClothHas(i) ? KitLevels.Near : KitLevels.LeadLevelOf(px, kit.Level) : slot >= 0 ? KitLevels.Near : KitLevels.LevelOf(px, kit.Level), at = slot >= 0 ? _slotAt[slot] : kit.Own;
             if (_cut || man.Stale || kit.Fade >= 0 && level == KitLevels.Far) EndFade(kit);
             else if (level != kit.Level && level != KitLevels.Far && kit.Level != KitLevels.Far) BeginFade(kit, i);
             if (kit.Fade >= 0 && (kit.Share = Math.Max(0.01f, CloseMen.Faded(kit.Share, true, false, _fadeSeconds))) >= 1) EndFade(kit);

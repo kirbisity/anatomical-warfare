@@ -22,7 +22,8 @@ namespace Hacs.Viewer
             /// </summary>
             public static float Tick = 1f / 120f;
             public static int MostTicks = 6, Settle = 90, Passes = 3;
-            public static float Gravity = 9.81f, Drag = 1.6f, Damp = 0.35f;
+            /// <summary><see cref="Drag"/>: how fast (1/s) cloth takes the air's speed along its face; <see cref="Face"/>: across its face, where the air catches it.</summary>
+            public static float Gravity = 9.81f, Drag = 0.6f, Face = 6f, Damp = 0.35f;
             /// <summary>The pull (per mass, 1/s²) of a point to its own place on the body, the cut's shape: so much where the cloth is fitted, falling to <see cref="HoldLeast"/> where it hangs wholly free.</summary>
             public static float Hold = 600f, HoldLeast = 30f;
             /// <summary>How much longer than the cloth a tether is; how thick the cloth lies on the body (m); the body's push per mass (1/s²); how fast cloth on the body loses its slide (1/s).</summary>
@@ -42,7 +43,7 @@ namespace Hacs.Viewer
             PosId = Shader.PropertyToID("_Pos"), PrevId = Shader.PropertyToID("_Prev"), VelId = Shader.PropertyToID("_Vel"), InertId = Shader.PropertyToID("_Inert"), SkinNowId = Shader.PropertyToID("_SkinNow"),
             SkinWasId = Shader.PropertyToID("_SkinWas"), NrmId = Shader.PropertyToID("_Nrm"), OutId = Shader.PropertyToID("_ClothOut"), StatId = Shader.PropertyToID("_Stat"),
             CountId = Shader.PropertyToID("_Count"), FromId = Shader.PropertyToID("_From"), VerticesId = Shader.PropertyToID("_Vertices"), RowBaseId = Shader.PropertyToID("_RowBase"), ResetId = Shader.PropertyToID("_Reset"),
-            CapCountId = Shader.PropertyToID("_CapCount"), HId = Shader.PropertyToID("_H"), TId = Shader.PropertyToID("_T"), TimeId = Shader.PropertyToID("_Time"), AheadId = Shader.PropertyToID("_Ahead"), HoldId = Shader.PropertyToID("_Hold"), HoldLeastId = Shader.PropertyToID("_HoldLeast"), StayId = Shader.PropertyToID("_Stay"), ReachId = Shader.PropertyToID("_Reach"), GroundId = Shader.PropertyToID("_Ground"),
+            CapCountId = Shader.PropertyToID("_CapCount"), HId = Shader.PropertyToID("_H"), TId = Shader.PropertyToID("_T"), TimeId = Shader.PropertyToID("_Time"), AheadId = Shader.PropertyToID("_Ahead"), HoldId = Shader.PropertyToID("_Hold"), FaceId = Shader.PropertyToID("_Face"), HoldLeastId = Shader.PropertyToID("_HoldLeast"), StayId = Shader.PropertyToID("_Stay"), ReachId = Shader.PropertyToID("_Reach"), GroundId = Shader.PropertyToID("_Ground"),
             ThickId = Shader.PropertyToID("_Thick"), GravityId = Shader.PropertyToID("_Gravity"), DragId = Shader.PropertyToID("_Drag"), DampId = Shader.PropertyToID("_Damp"), SlackId = Shader.PropertyToID("_Slack"),
             PushId = Shader.PropertyToID("_Push"), FrictionId = Shader.PropertyToID("_Friction"), MostOffId = Shader.PropertyToID("_MostOff"), MostSpeedId = Shader.PropertyToID("_MostSpeed"),
             RelaxId = Shader.PropertyToID("_Relax"), FrameDtId = Shader.PropertyToID("_FrameDt"), WindId = Shader.PropertyToID("_Wind"),
@@ -127,6 +128,7 @@ namespace Hacs.Viewer
             cs.SetFloat(ThickId, Spec.Thick);
             cs.SetFloat(GravityId, Spec.Gravity);
             cs.SetFloat(HoldId, Spec.Hold);
+            cs.SetFloat(FaceId, Spec.Face);
             cs.SetFloat(HoldLeastId, Spec.HoldLeast);
             cs.SetFloat(StayId, (float)ClothGarment.Spec.Stay);
             cs.SetFloat(ReachId, (float)ClothGarment.Spec.Reach);

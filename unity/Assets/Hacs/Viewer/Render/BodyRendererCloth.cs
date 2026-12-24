@@ -119,8 +119,11 @@ namespace Hacs.Viewer
             Man man = _men[i];
             if (man == null || _culled[i] || man.Tiny || man.Draw.Far || man.Machine != MachineKind.None) return false;
             if (i < _cloth.Length && _cloth[i] != null && _cloth[i].Built && _cloth[i].Loft == null && _cloth[i].Kit == null) return false;
-            return man.Armour != null && !man.Crowd || ClothKits && man.Kit != null && man.Kit.Level == KitLevels.Near;
+            return man.Armour != null && !man.Crowd || ClothKits && man.Kit != null && (!man.Crowd || man.Kit.Level == KitLevels.Near);
         }
+
+        /// <summary>Whether a man has one of the slots: his kit is then drawn at its near level however small he is in the view (his cloth's points are that level's).</summary>
+        private bool ClothHas(int i) => i == _clothSlot[0] || i == _clothSlot[1];
 
         /// <summary>A frame: who has the slots, their cloth stepped by the fight's time since the last, their shares moved. After the bones are in their buffer.</summary>
         private void ClothFrame(IFrameSource source, FrameBuffer frame, Vector3 eye)

@@ -35,7 +35,13 @@ namespace Hacs.Viewer
             /// <summary>How far (m) a point may leave its place on the body: this at the least, and so much more where it hangs wholly free.</summary>
             public static double Stay = 0.004, Reach = 0.55;
             /// <summary>Stiffness per mass (1/s²) along the cloth, and across a fold as a share of it.</summary>
-            public static double Stretch = 6e5, Fold = 0.004;
+            public static double Stretch = 6e5, Fold = 0.03;
+            /// <summary>
+            /// How much more cloth there is round a garment than the shape it is drawn in, where it hangs wholly free (a hakama's pleats, a sleeve's mouth: half as much
+            /// again to twice as much round the hem, none at the waist): the cloth's own width is so much greater, by how loose the point is, across the way it hangs.
+            /// Down the way it hangs it is the garment's true length. So a stride opens the cloth before it pulls it.
+            /// </summary>
+            public static double Ease = 1.0;
             /// <summary>Points nearer than this (m) are one.</summary>
             public static double Weld = 0.0004;
         }
@@ -184,6 +190,18 @@ namespace Hacs.Viewer
                     heap.Add((to, link.To));
                 }
             }
+
+            // the cloth's own width: more than it is drawn with across the way it hangs, by how loose it is (Spec.Ease); its length down that way as drawn
+            if (Spec.Ease > 0)
+                for (int p = 0; p < count; p++)
+                    for (int k = 0; k < links[p].Count; k++)
+                    {
+                        var link = links[p][k];
+                        int q = link.To;
+                        double share = (Math.Max(0, Math.Min(1, loose[vertexOf[p]] - Spec.Loose)) + Math.Max(0, Math.Min(1, loose[vertexOf[q]] - Spec.Loose))) / 2;
+                        double down = double.IsInfinity(far[p]) || double.IsInfinity(far[q]) ? 0 : Math.Min(1, Math.Abs(far[p] - far[q]) / link.Long);
+                        links[p][k] = (q, (float)(link.Long * (1 + Spec.Ease * share * (1 - down * down))), link.Stiff);
+                    }
 
             // colours: no two of one colour linked; the free points in their colours' order, the sewn after them
             var colour = new int[count];
