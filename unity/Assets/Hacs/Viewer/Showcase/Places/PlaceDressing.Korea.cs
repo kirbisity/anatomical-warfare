@@ -19,7 +19,9 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>A fire of the place's own (the director stands it: FireFx.AddPlace): where, the blaze's size in torches (0: none), its smoke column's (0: none) and colour.</summary>
-        public struct Burning { public Vector3 At; public float Fire, Column, Glow; public Color Smoke; }
+        public struct Burning { public Vector3 At; public float Fire, Column, Glow; public Color Smoke;
+            /// <summary>(desert 4) The column one body of smoke, not puffs: this many times over as many puffs, kept close about its leaning line (0: the loose column of a burning house).</summary>
+            public float Thick; }
 
         /// <summary>The place's own fires and smoke.</summary>
         public readonly System.Collections.Generic.List<Burning> Fires = new System.Collections.Generic.List<Burning>();

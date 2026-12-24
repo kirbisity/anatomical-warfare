@@ -203,6 +203,12 @@ namespace Hacs.Viewer.Showcase.Places
             return ScarpFrom + 140 * (EnvNoise.Value(along / 460.0, 0.5, 205) - 0.5) + 36 * (EnvNoise.Value(along / 95.0, 1.5, 207) - 0.5) + 95 * ridge * ridge * ridge;
         }
 
+        /// <summary>(desert 4) The scarp's cut face (PlaceDressing.ScarpFace): how far (m) it is cut back at a place along it (the gullies that notch the brow).</summary>
+        public static double ScarpNotch(double along) => 8 * Smooth(0.6, 0.8, EnvNoise.Value(along / 37.0, 9.1, 251)) + 3 * Smooth(0.5, 0.9, EnvNoise.Value(along / 13.0, 4.3, 257));
+
+        /// <summary>(desert 4) The face's flutes: each band's own wander in and out (m, about 0) at a place along it.</summary>
+        public static double ScarpFlute(double along, int band) => 2.4 * (EnvNoise.Value(along / 11.0, band * 3.1, 253) - 0.5);
+
         private static readonly double[][] SteppeGully = { new double[] { 168, 330 }, new double[] { 140, 225 }, new double[] { 118, 150 }, new double[] { 128, 78 }, new double[] { 146, 0 }, new double[] { 150, -95 }, new double[] { 118, -210 }, new double[] { 60, -380 } };
 
         /// <summary>
