@@ -15,7 +15,9 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>The look, live: how far from the camera men's breath is drawn (m), how many men at most, a breath's seconds, the share of it breathed out, puffs a second
         /// while breathing out, a puff's first size and its growth, its thickness, its speed out of the mouth (m/s), the share of the wind it takes, and which way the
         /// shoulders' cross faces.</summary>
-        public static float Reach = 26f, Beat = 2.7f, Out = 0.42f, Puffs = 26f, Size = 0.07f, Grow = 4.5f, Thick = 0.3f, Speed = 0.55f, WindShare = 0.22f, FaceSign = 1f;
+        public static float Reach = 26f, Beat = 2.7f, Out = 0.42f, Puffs = 26f, Size = 0.028f, Grow = 6f, Thick = 0.13f, Speed = 0.85f, WindShare = 0.22f, FaceSign = 1f;
+        /// <summary>The mouth in the head's own frame (m): forward of the head's middle, below it, and how far before the lips a puff is born.</summary>
+        public static float MouthForward = 0.1f, MouthDown = 0.062f, MouthClear = 0.035f;
         public static int MostMen = 32;
 
         private readonly GameObject _object;
@@ -37,6 +39,10 @@ namespace Hacs.Viewer.Showcase.Fx
             _object.transform.SetParent(parent, false);
             _puff = ImpactFx.Bake(48, (x, y) => Mathf.Exp(-(x * x + y * y) * 3.4f) * Mathf.Clamp01(1.5f - 1.5f * Mathf.Sqrt(x * x + y * y)));
             _material = ImpactFx.ParticleMaterial(_puff, false, Color.white, false);
+            // (soft where it meets a face, a hat's brim, a blade: URP's particles fade by the scene's depth over the last 15 cm; it needs the camera's depth texture, and without one draws as before)
+            _material.EnableKeyword("_SOFTPARTICLES_ON");
+            _material.SetFloat("_SoftParticlesEnabled", 1f);
+            _material.SetVector("_SoftParticleFadeParams", new Vector4(0f, 1f / 0.15f, 0f, 0f));
             _mist = _object.AddComponent<ParticleSystem>();
             _mist.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             _mist.useAutoRandomSeed = false;
@@ -59,7 +65,7 @@ namespace Hacs.Viewer.Showcase.Fx
             fade.enabled = true;
             var g = new Gradient();
             g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.1f), new GradientAlphaKey(0.45f, 0.5f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.22f), new GradientAlphaKey(0.4f, 0.6f), new GradientAlphaKey(0f, 1f) });
             fade.color = new ParticleSystem.MinMaxGradient(g);
             var drag = _mist.limitVelocityOverLifetime;
             drag.enabled = true;
@@ -90,7 +96,7 @@ namespace Hacs.Viewer.Showcase.Fx
         /// The playhead is at <paramref name="seconds"/> and the drawn frame <paramref name="drawn"/>: breathe for the men near <paramref name="camera"/> while
         /// <paramref name="cold"/>, in <paramref name="wind"/> (m/s, Unity axes), the mist under the dust's light (<paramref name="light"/>: dark at night).
         /// </summary>
-        public void Update(IFrameSource source, FrameBuffer drawn, float seconds, Camera camera, bool cold, Vector3 wind, ShowcaseDust light)
+        public void Update(IFrameSource source, FrameBuffer drawn, float seconds, Camera camera, bool cold, Vector3 wind, ShowcaseDust light, BodyRenderer bodies = null)
         {
             _object.SetActive(cold);
             if (!cold || source == null || drawn == null || camera == null) { _last = float.NaN; return; }
@@ -109,13 +115,13 @@ namespace Hacs.Viewer.Showcase.Fx
                 for (float t = seconds - back; t < seconds - 1e-4f; t += step)
                 {
                     float to = Mathf.Min(seconds, t + step);
-                    Breathe(drawn, t, to, tone);
+                    Breathe(drawn, t, to, tone, bodies);
                     _mist.Simulate(to - t, false, false, false);
                 }
             }
             else if (dt > 0f)
             {
-                Breathe(drawn, seconds - dt, seconds, tone);
+                Breathe(drawn, seconds - dt, seconds, tone, bodies);
                 _mist.Simulate(dt, false, false, false);
             }
             _last = seconds;
@@ -140,7 +146,7 @@ namespace Hacs.Viewer.Showcase.Fx
         }
 
         /// <summary>The puffs owed between two fight times (the puffs are numbered by the fight's clock, so the same time gives the same puffs however it is reached).</summary>
-        private void Breathe(FrameBuffer drawn, float fromSeconds, float toSeconds, Color tone)
+        private void Breathe(FrameBuffer drawn, float fromSeconds, float toSeconds, Color tone, BodyRenderer bodies)
         {
             var p = new ParticleSystem.EmitParams();
             float step = 1f / Puffs;
@@ -156,7 +162,19 @@ namespace Hacs.Viewer.Showcase.Fx
                 if (facing.sqrMagnitude < 1e-6f) continue;
                 facing = facing.normalized * FaceSign;
                 Vector3 up = (head - neck).sqrMagnitude > 1e-6f ? (head - neck).normalized : Vector3.up;
-                Vector3 mouth = head + facing * 0.1f - up * 0.065f;
+                // (12-24: by the head's own frame where he has one (its x where he looks, its bone up to the crown): by the shoulders the breath of a turned head lay on
+                // his cheek. Born a little before the lips, never on the skin)
+                if (bodies != null && bodies.HeadFrame(man, out BoneFrame f))
+                {
+                    var looks = new Vector3((float)f.X.X, (float)f.X.Y, (float)f.X.Z);
+                    var crown = new Vector3((float)(f.End.X - f.Origin.X), (float)(f.End.Y - f.Origin.Y), (float)(f.End.Z - f.Origin.Z));   // (the bone runs from the head's middle up its crown)
+                    if (looks.sqrMagnitude > 1e-6f && crown.sqrMagnitude > 1e-6f)
+                    {
+                        facing = looks.normalized; up = crown.normalized;
+                        head = new Vector3((float)f.Origin.X, (float)f.Origin.Y, (float)f.Origin.Z);
+                    }
+                }
+                Vector3 mouth = head + facing * (MouthForward + MouthClear) - up * MouthDown;
                 for (int k = from + 1; k <= to && k <= from + 8; k++)
                 {
                     float phase = Mathf.Repeat(k * step / beat + start, 1f);
@@ -165,8 +183,8 @@ namespace Hacs.Viewer.Showcase.Fx
                     float push = 1f - 0.7f * phase / Out;
                     float r1 = Hash(man * 31 + k, 3), r2 = Hash(man * 31 + k, 4), r3 = Hash(man * 31 + k, 5);
                     p.position = mouth;
-                    p.velocity = (facing + new Vector3(r1 - 0.5f, (r2 - 0.5f) * 0.6f - 0.12f, r3 - 0.5f) * 0.35f) * (Speed * push);
-                    p.startLifetime = 1.1f + 0.8f * r2;
+                    p.velocity = (facing + Vector3.up * 0.22f + new Vector3(r1 - 0.5f, (r2 - 0.5f) * 0.6f, r3 - 0.5f) * 0.3f) * (Speed * push);
+                    p.startLifetime = 0.7f + 0.4f * r2;
                     p.startSize = Size * (0.8f + 0.5f * r3);
                     p.startColor = tone;
                     p.rotation = r1 * 360f;
