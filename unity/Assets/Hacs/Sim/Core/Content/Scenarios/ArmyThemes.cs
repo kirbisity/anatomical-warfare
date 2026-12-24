@@ -246,6 +246,20 @@ namespace Hacs.Content
             return HexOf(rgb);
         }
 
+        /// <summary>The range of a set a colour lies in (a channel's few steps of slack), or null: a class told <c>byDesign</c> wears its designs' own colours, so a column can be made of red men and green.</summary>
+        private static DataNode RangeOf(DataNode set, string colour)
+        {
+            double[] c = RgbOf(colour);
+            for (int r = 0; r < set.Count; r++)
+            {
+                double[] from = RgbOf(set[r]["from"].Text()), to = RgbOf(set[r]["to"].Text());
+                bool within = true;
+                for (int i = 0; i < 3; i++) within &= c[i] >= Math.Min(from[i], to[i]) - 4 && c[i] <= Math.Max(from[i], to[i]) + 4;
+                if (within) return set[r];
+            }
+            return null;
+        }
+
         /// <summary>
         /// The coat of a man of a palette kit: one colour of his class's `coat` set, and a tone within its range, by his hash (the bits the theme's
         /// shade does not read); an officer's (he leads) the class's `officer` colour where it keeps one. Written over <paramref name="keys"/> and
@@ -257,7 +271,8 @@ namespace Hacs.Content
             DataNode palette = PaletteOf(kind);
             if (palette == null || !(ValueAt(own, "armor.cloth") is string cloth)) return;
             DataNode set = leads && palette.Has("officer") && palette["officer"].Count > 0 ? palette["officer"] : palette["coat"];
-            DataNode range = set[(int)((hash >> 7) % (uint)set.Count)];
+            DataNode range = !leads && palette.Has("byDesign") ? RangeOf(set, cloth) : null;
+            range = range ?? set[(int)((hash >> 7) % (uint)set.Count)];
             string coat = InRange(range, (double)((hash >> 12) % 1024u) / 1023);
             Put(keys, values, "armor.cloth", coat);
             if (ValueAt(own, "head.coif") is string coif && string.Equals(coif, cloth, StringComparison.OrdinalIgnoreCase)) Put(keys, values, "head.coif", coat);

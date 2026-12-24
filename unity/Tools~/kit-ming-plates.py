@@ -55,6 +55,8 @@ for level in ('near', 'crowd', 'far'):
     head['zones'].append('plates')
     plates, index, points = len(head['zones']) - 1, a['index'], a['position']
     index = index[a['part'][index[:, 0]] != part('coat.hem')]
+    # (the coat's light trim took the second colour, the robe's now: it stays the coat's)
+    a['zone'][a['zone'] == zone('cloth_light')] = zone('cloth')
     if 'skirt.lining' in head['parts']:
         robe = a['part'] == part('skirt.lining')
         a['zone'][robe] = zone('sleeve')
