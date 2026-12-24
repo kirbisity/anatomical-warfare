@@ -24,7 +24,7 @@ StructuredBuffer<float4> _Links;        // x the other point, y the length at re
 StructuredBuffer<int2> _Fans;           // pairs of neighbours, a triangle each with the point
 StructuredBuffer<int> _Map;             // a body vertex's point, or -1
 
-RWStructuredBuffer<float4> _Pos;        // xyz, w 1 while it touches the body or the ground
+RWStructuredBuffer<float4> _Pos;        // xyz, w 1 while it touches the body, 2 the ground
 RWStructuredBuffer<float4> _Prev;
 RWStructuredBuffer<float4> _Vel;
 RWStructuredBuffer<float4> _Inert;
@@ -35,7 +35,7 @@ RWStructuredBuffer<float4> _ClothOut;   // two a body vertex: xyz and 1 (0: not 
 RWStructuredBuffer<uint> _Stat;         // 0 broken points, 1 points in the body, 2 points on the body or the ground, 3 points checked
 
 int _Count, _From, _Vertices, _RowBase, _Reset, _CapCount;
-float _H, _T, _Time, _Ground, _Thick, _Gravity, _Drag, _Damp, _Slack, _Push, _Friction, _MostOff, _MostSpeed, _Relax, _FrameDt, _Ahead, _Hold, _HoldLeast, _Stay, _Reach, _Face;
+float _H, _T, _Time, _Ground, _Thick, _Gravity, _Drag, _Damp, _Slack, _Push, _Friction, _MostOff, _MostSpeed, _Relax, _FrameDt, _Ahead, _Hold, _HoldLeast, _Stay, _Reach, _Face, _Slide;
 float4 _Wind;                           // the air's speed now (m/s, Unity axes)
 float4 _CapA[CAPS_MOST], _CapB[CAPS_MOST], _CapAWas[CAPS_MOST], _CapBWas[CAPS_MOST];   // each end and its radius, now and a frame ago
 
@@ -181,7 +181,7 @@ void Solve(uint3 id : SV_DispatchThreadID)
             float gap = Capsule(x, c, away) - min(0.0, Capsule(place, c, none));
             if (gap < 0) { x -= away * gap; touch = 1; }
         }
-    if (x.y < _Ground + _Thick) { x.y = _Ground + _Thick; touch = 1; }
+    if (x.y < _Ground + _Thick) { x.y = _Ground + _Thick; touch = 2; }
     _Pos[i] = float4(x, touch);
 }
 
@@ -197,8 +197,10 @@ void Finish(uint3 id : SV_DispatchThreadID)
         // on the body or the ground the cloth drags: its speed there goes toward its place's own
         if (x.w > 0.5)
         {
+            // (the ground holds cloth; a limb lets it slide, or cloth on a rising thigh climbs with it)
             float3 place = (_SkinNow[i].xyz - _SkinWas[i].xyz) / max(_FrameDt, 1e-5);
-            v = lerp(v, place, saturate(_Friction * _H));
+            if (x.w > 1.5) v.xz = lerp(v.xz, float2(0, 0), saturate(_Friction * _H));
+            else v = lerp(v, place, saturate(_Slide * _H));
         }
         float fast = length(v);
         if (fast > _MostSpeed) v *= _MostSpeed / fast;

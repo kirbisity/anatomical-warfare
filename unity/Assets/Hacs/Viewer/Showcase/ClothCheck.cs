@@ -67,7 +67,7 @@ namespace Hacs.Viewer.Showcase
         /// cloth again where the garment's changed.
         /// </summary>
         public static float Ease = float.NaN, Fold = float.NaN, Stretch = float.NaN, Reach = float.NaN, Hold = float.NaN, HoldLeast = float.NaN, Face = float.NaN, Drag = float.NaN,
-            Damp = float.NaN, Passes = float.NaN, Wind = float.NaN, KitLoose = float.NaN, Slack = float.NaN;
+            Damp = float.NaN, Passes = float.NaN, Wind = float.NaN, KitLoose = float.NaN, Slack = float.NaN, Long = float.NaN, EdgeStretch = float.NaN, EdgeFold = float.NaN, Slide = float.NaN, Friction = float.NaN;
 
         public static void Apply()
         {
@@ -77,6 +77,11 @@ namespace Hacs.Viewer.Showcase
             if (!float.IsNaN(Stretch)) { made |= ClothGarment.Spec.Stretch != Stretch; ClothGarment.Spec.Stretch = Stretch; }
             if (!float.IsNaN(Reach)) { made |= ClothGarment.Spec.Reach != Reach; ClothGarment.Spec.Reach = Reach; }
             if (!float.IsNaN(KitLoose)) { made |= ClothInputs.KitLoose != KitLoose; ClothInputs.KitLoose = KitLoose; }
+            if (!float.IsNaN(Long)) { made |= ClothGarment.Spec.Long != Long; ClothGarment.Spec.Long = Long; }
+            if (!float.IsNaN(EdgeStretch)) { made |= ClothGarment.Spec.EdgeStretch != EdgeStretch; ClothGarment.Spec.EdgeStretch = EdgeStretch; }
+            if (!float.IsNaN(EdgeFold)) { made |= ClothGarment.Spec.EdgeFold != EdgeFold; ClothGarment.Spec.EdgeFold = EdgeFold; }
+            if (!float.IsNaN(Slide)) ClothPiece.Spec.Slide = Slide;
+            if (!float.IsNaN(Friction)) ClothPiece.Spec.Friction = Friction;
             if (!float.IsNaN(Hold)) ClothPiece.Spec.Hold = Hold;
             if (!float.IsNaN(HoldLeast)) ClothPiece.Spec.HoldLeast = HoldLeast;
             if (!float.IsNaN(Face)) ClothPiece.Spec.Face = Face;

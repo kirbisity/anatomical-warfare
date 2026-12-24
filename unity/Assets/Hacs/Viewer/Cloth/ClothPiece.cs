@@ -18,16 +18,18 @@ namespace Hacs.Viewer
             /// <summary>
             /// A step's length (s of the fight). The steps stand on the fight's own clock, at its multiples, whatever the frames drawn: the same moment has the same cloth
             /// played at any speed, and between two steps the cloth is drawn on along its speed. <see cref="MostTicks"/>: the most a frame (a longer frame's first are left out);
-            /// <see cref="Settle"/>: the steps cloth laid anew is given at once, on the man as he stands; <see cref="Passes"/>: passes over every colour a step.
+            /// <see cref="Settle"/>: the steps cloth laid anew is given before it is shown (<see cref="Settled"/>), <see cref="SettleEach"/> a frame beside the frame's own; <see cref="Passes"/>: passes over every colour a step.
             /// </summary>
             public static float Tick = 1f / 120f;
-            public static int MostTicks = 6, Settle = 90, Passes = 3;
+            public static int MostTicks = 6, Settle = 90, SettleEach = 6, Passes = 5;
             /// <summary><see cref="Drag"/>: how fast (1/s) cloth takes the air's speed along its face; <see cref="Face"/>: across its face, where the air catches it.</summary>
             public static float Gravity = 9.81f, Drag = 0.6f, Face = 6f, Damp = 0.35f;
             /// <summary>The pull (per mass, 1/s²) of a point to its own place on the body, the cut's shape: so much where the cloth is fitted, falling to <see cref="HoldLeast"/> where it hangs wholly free.</summary>
             public static float Hold = 600f, HoldLeast = 30f;
             /// <summary>How much longer than the cloth a tether is; how thick the cloth lies on the body (m); the body's push per mass (1/s²); how fast cloth on the body loses its slide (1/s).</summary>
             public static float Slack = 0.02f, Thick = 0.006f, Push = 4e5f, Friction = 14f;
+            /// <summary>How fast (1/s) cloth on a limb takes the limb's speed: little, so it slides down a rising thigh (the ground's hold is <see cref="Friction"/>).</summary>
+            public static float Slide = 1.5f;
             /// <summary>Further than this (m) from its place a point is broken; no point goes faster (m/s); a point's share of its step.</summary>
             public static float MostOff = 1.2f, MostSpeed = 25f, Relax = 1f;
             /// <summary>A gap in the fight's time longer than this (s), or a step back, lays the cloth anew.</summary>
@@ -43,7 +45,7 @@ namespace Hacs.Viewer
             PosId = Shader.PropertyToID("_Pos"), PrevId = Shader.PropertyToID("_Prev"), VelId = Shader.PropertyToID("_Vel"), InertId = Shader.PropertyToID("_Inert"), SkinNowId = Shader.PropertyToID("_SkinNow"),
             SkinWasId = Shader.PropertyToID("_SkinWas"), NrmId = Shader.PropertyToID("_Nrm"), OutId = Shader.PropertyToID("_ClothOut"), StatId = Shader.PropertyToID("_Stat"),
             CountId = Shader.PropertyToID("_Count"), FromId = Shader.PropertyToID("_From"), VerticesId = Shader.PropertyToID("_Vertices"), RowBaseId = Shader.PropertyToID("_RowBase"), ResetId = Shader.PropertyToID("_Reset"),
-            CapCountId = Shader.PropertyToID("_CapCount"), HId = Shader.PropertyToID("_H"), TId = Shader.PropertyToID("_T"), TimeId = Shader.PropertyToID("_Time"), AheadId = Shader.PropertyToID("_Ahead"), HoldId = Shader.PropertyToID("_Hold"), FaceId = Shader.PropertyToID("_Face"), HoldLeastId = Shader.PropertyToID("_HoldLeast"), StayId = Shader.PropertyToID("_Stay"), ReachId = Shader.PropertyToID("_Reach"), GroundId = Shader.PropertyToID("_Ground"),
+            CapCountId = Shader.PropertyToID("_CapCount"), HId = Shader.PropertyToID("_H"), TId = Shader.PropertyToID("_T"), TimeId = Shader.PropertyToID("_Time"), AheadId = Shader.PropertyToID("_Ahead"), HoldId = Shader.PropertyToID("_Hold"), FaceId = Shader.PropertyToID("_Face"), SlideId = Shader.PropertyToID("_Slide"), HoldLeastId = Shader.PropertyToID("_HoldLeast"), StayId = Shader.PropertyToID("_Stay"), ReachId = Shader.PropertyToID("_Reach"), GroundId = Shader.PropertyToID("_Ground"),
             ThickId = Shader.PropertyToID("_Thick"), GravityId = Shader.PropertyToID("_Gravity"), DragId = Shader.PropertyToID("_Drag"), DampId = Shader.PropertyToID("_Damp"), SlackId = Shader.PropertyToID("_Slack"),
             PushId = Shader.PropertyToID("_Push"), FrictionId = Shader.PropertyToID("_Friction"), MostOffId = Shader.PropertyToID("_MostOff"), MostSpeedId = Shader.PropertyToID("_MostSpeed"),
             RelaxId = Shader.PropertyToID("_Relax"), FrameDtId = Shader.PropertyToID("_FrameDt"), WindId = Shader.PropertyToID("_Wind"),
@@ -71,7 +73,9 @@ namespace Hacs.Viewer
         private readonly uint[] _zeros = new uint[4];
         private readonly Action<AsyncGPUReadbackRequest> _read;
         private bool _reading, _fresh = true, _disposed;
-        private int _capsWas, _quiet, _stepped;
+        private int _capsWas, _quiet, _stepped, _settling;
+        /// <summary>Laid anew, the cloth has had its steps of settling and may be shown.</summary>
+        public bool Settled => !_fresh && _settling == 0;
 
         public ClothPiece(ComputeShader cs, ClothGarment garment, int vertices)
         {
@@ -114,6 +118,8 @@ namespace Hacs.Viewer
             if (_disposed) return;
             Dispatches = 0;
             if (dt > Spec.Seek || dt < 0) _fresh = true;
+            // (the fight stands still, or was wound to another moment: the whole settling in this frame, a slow frame nobody sees; in play it is spread)
+            bool atOnce = dt <= 0 || dt > Spec.Seek;
             dt = Math.Max(0, dt);
             double h = Math.Max(1e-4, Spec.Tick), was = time - dt;
             Ticks = 0;
@@ -137,6 +143,7 @@ namespace Hacs.Viewer
             cs.SetFloat(SlackId, Spec.Slack);
             cs.SetFloat(PushId, Spec.Push);
             cs.SetFloat(FrictionId, Spec.Friction);
+            cs.SetFloat(SlideId, Spec.Slide);
             cs.SetFloat(MostOffId, Spec.MostOff);
             cs.SetFloat(MostSpeedId, Spec.MostSpeed);
             cs.SetFloat(RelaxId, Spec.Relax);
@@ -155,9 +162,14 @@ namespace Hacs.Viewer
             _fresh = false;
             if (laid) _quiet = 6;
             else if (_quiet > 0) _quiet--;
-            // the steps that fall in this frame, each at its own moment of the fight (laid anew: so many at once, the body as it stands)
-            long last = (long)Math.Floor(time / h), first = laid ? last - Math.Max(1, Spec.Settle) + 1 : (long)Math.Floor(was / h) + 1;
-            if (!laid && last - first + 1 > Spec.MostTicks) first = last - Spec.MostTicks + 1;
+            // the steps that fall in this frame, each at its own moment of the fight
+            // (laid anew: its settling beside the frames' own steps, so many a frame, on the body as the frame began; unseen until done, so no frame pays for all of it)
+            if (laid) _settling = Math.Max(0, Spec.Settle);
+            long last = (long)Math.Floor(time / h), first = (long)Math.Floor(was / h) + 1;
+            if (last - first + 1 > Spec.MostTicks) first = last - Spec.MostTicks + 1;
+            int more = atOnce ? _settling : Math.Min(_settling, Math.Max(1, Spec.SettleEach));
+            _settling -= more;
+            first -= more;
             if (last >= first)
             {
                 int passes = Math.Max(1, Spec.Passes);
@@ -168,7 +180,7 @@ namespace Hacs.Viewer
                 for (long tick = first; tick <= last; tick++)
                 {
                     double t = tick * h;
-                    cs.SetFloat(TId, laid || dt <= 0 ? 1f : Mathf.Clamp01((float)((t - was) / dt)));
+                    cs.SetFloat(TId, dt <= 0 ? 1f : Mathf.Clamp01((float)((t - was) / dt)));
                     cs.SetFloat(TimeId, (float)(t % 1000.0));
                     cs.Dispatch(_predict, all, 1, 1);
                     Dispatches++;
