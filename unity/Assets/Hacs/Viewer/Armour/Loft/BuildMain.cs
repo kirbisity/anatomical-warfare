@@ -1334,7 +1334,7 @@ namespace Hacs.Viewer
                     if (Js2.Truthy(worn.Get("sleeveFlare")))
                     {
                         double flareTo = worn.Get("sleeveFlare").Number;
-                        ArmourRings upper = UpperArmRings(head, 1.05, Count(6));
+                        ArmourRings upper = UpperArmRings(head, 1.05, FoldRows(Count(6), own && LooseCloth.Of(topLook).IsObject));
                         double elbowSize = Math.Max(upper[upper.Count - 1].Depth, upper[upper.Count - 1].Width);
                         double hang = Js2.Num(worn.Get("sleeveHang"), 0);
                         double mid = hang != 0 ? sleeveLoose : sleeveLoose * (1 + (flareTo - 1) * (1.35 / (sleeve + 0.3)));
@@ -1357,6 +1357,8 @@ namespace Hacs.Viewer
                             foreach (ArmourRing ring in fore) ring.Fall = left ? Rig.LForearm : Rig.RForearm;
                         }
                         int corner = mesh.Indices.Count;
+                        // (Unity: with a drape of its own its head lies down the shoulder's line, LooseCloth: as lofted the two stood up beside his neck like cushions)
+                        if (own && !plate && LooseCloth.Of(topLook).IsObject) OnLimb(bag, LooseCloth.UpperSleeve, left);
                         Loft(mesh, bag, round, paint: sleevePattern, shape: Flared, capStart: false, capEnd: false);
                         // (what is laid on the robe's trunk lies over the sleeve's head too: pieceFace)
                         if (own && mesh.TopPiece != null) mesh.TopPiece.Joined.Add(new[] { corner, mesh.Indices.Count });

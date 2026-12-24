@@ -368,7 +368,8 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
 
 #if defined(HACS_ARMOUR) || defined(HACS_KIT) || defined(HACS_FINISH)
     // (a fold's or a strap's own shade takes no more than two thirds of the sky from it: whole, a man with the low sun behind him was a black shape with bright rivets)
-    s.occlusion = lerp(0.34h, 1.0h, s.occlusion);
+    // (steel keeps its own: what it is, is the dark it mirrors beside the light)
+    s.occlusion = lerp(lerp(0.34h, 0.0h, saturate(s.metallic * 2.0h - 0.4h)), 1.0h, s.occlusion);
 #endif
 
     SurfaceData sd = (SurfaceData)0;
@@ -386,11 +387,12 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
 
 #if defined(_SCREEN_SPACE_OCCLUSION) && (defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS))
     half hollow = half(saturate(SampleAmbientOcclusion(d.normalizedScreenSpaceUV) + (1.0 - _AmbientOcclusionParam.x)));
-    sd.occlusion *= lerp(0.45h, 1.0h, hollow);
+    half steel = saturate(s.metallic * 2.0h - 0.4h);
+    sd.occlusion *= lerp(lerp(0.45h, 0.1h, steel), 1.0h, hollow);
 #endif
     half4 color = UniversalFragmentPBR(d, sd);
 #if defined(_SCREEN_SPACE_OCCLUSION) && (defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS))
-    color.rgb *= lerp(0.75h, 1.0h, hollow);
+    color.rgb *= lerp(lerp(0.75h, 0.5h, steel), 1.0h, hollow);
 #endif
     if (_HacsNightRim.r + _HacsNightRim.g + _HacsNightRim.b > 0)
     {
@@ -512,7 +514,9 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     #ifdef HACS_HANDS
         half2 roll = half2(_HacsSkinRoll.xy);
     #else
-        half2 roll = half2(_HacsSkinRoll.xy) * (s.skin > 0 ? 1.0h : lerp(2.1h, 1.45h, saturate(s.metallic * 2.0h)));
+        // (cloth and wood by their own paint: no lighter in the sun than one and a half times what they are, or an indigo vest is sky blue. Steel's is far up, only its glare held)
+        half paint = dot(s.albedo, half3(0.2126, 0.7152, 0.0722)), one = half(_HacsSkinRoll.y) / 0.27h;
+        half2 roll = s.skin > 0 ? half2(_HacsSkinRoll.xy) : one * lerp(clamp(1.6h * paint + 0.015h, 0.03h, 0.57h) * half2(0.35, 1.0), half2(0.3, 0.72), saturate(s.metallic * 2.0h - 0.4h));
     #endif
         half y = dot(color.rgb, half3(0.2126, 0.7152, 0.0722)), room = roll.y - roll.x;
         if (y > roll.x) color.rgb *= (roll.x + room * (1.0h - exp(-(y - roll.x) / room))) / y;
