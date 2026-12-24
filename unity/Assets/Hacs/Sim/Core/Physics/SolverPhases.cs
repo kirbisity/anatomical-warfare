@@ -63,6 +63,10 @@ namespace Hacs.Sim.Physics
         /// :5165-5187. Each body: a man cut in two steps his halves (stepHalves); a posed man is left; one asleep is held still; the rest,
         /// on his turn: the floor (collideGround), his velocities from the substep's motion, the pose's speed kept (holdPoseVelocity),
         /// what the limits stop (stopAtLimits), his limbs' turn resisted (resistLimbTwist), settling, his seat.
+        /// Held still is held whole: a sleeper's bones, joints and floor are not solved, so whatever pushed some
+        /// part of him this substep (a body lying on his, a horse, a shield, a haft) is undone, and he lies as he was put (his previous
+        /// places, which a placement moves with him and a push does not). Kept as it came, a push on his neck and hips alone sank his
+        /// trunk through his own arm and into the ground, a little every substep. What is to move him wakes him first (Knocks.DeliverImpulse).
         /// </summary>
         public static void Finish(World world, in Substep s)
         {
@@ -80,7 +84,7 @@ namespace Hacs.Sim.Physics
                 if (physics.Posed[physics.BodyIndex[at]] != 0) continue;
                 if (Solver.Asleep(t, fighter))
                 {
-                    System.Array.Copy(fighter.X, fighter.Prev, fighter.X.Length);
+                    System.Array.Copy(fighter.Prev, fighter.X, fighter.X.Length);
                     System.Array.Clear(fighter.V, 0, fighter.V.Length);
                     continue;
                 }
