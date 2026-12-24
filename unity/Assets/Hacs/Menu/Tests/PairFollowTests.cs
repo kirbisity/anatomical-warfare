@@ -55,7 +55,7 @@ namespace Hacs.Menu.Tests
         [Test]
         public void FartherApart_ItStandsFartherBack()
         {
-            Assert.That(PairFollow.Back(3.2), Is.EqualTo(1));
+            Assert.That(PairFollow.Back(3.2), Is.EqualTo(1).Within(1e-9));
             Assert.That(PairFollow.Back(8), Is.EqualTo(2).Within(1e-9));
         }
     }
