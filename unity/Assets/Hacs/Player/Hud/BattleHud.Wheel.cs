@@ -261,6 +261,7 @@ namespace Hacs.Player
             HudKit.Show(_drum, Touch && army && r.CanCommand && !WheelOpen);
             HudKit.Show(_field, WheelOpen);
             HoldFinal();
+            StepBack(watch, WheelOpen && _sector >= 0 && Sectors[_sector] == "formation");
             if (!WheelOpen) return;
             ArmReading arm = ArmNow();
             if (arm == null) { WheelCancel(); return; }
@@ -287,6 +288,17 @@ namespace Hacs.Player
             HudKit.Show(_wheelFinal, r.CanFinalCharge);
             HudKit.Set(_wheelHint, W(shapes ? _onPad ? "wheel.turnPad" : _sticky ? "wheel.turnTouch" : "wheel.turn" : _onPad ? "wheel.givePad" : _sticky ? "wheel.giveTouch" : "wheel.give"));
             Preview(watch, bout, r, arm, sector);
+        }
+
+        private double _zoomWas = double.NaN;
+
+        /// <summary>The camera stands farther back while a formation is aimed, so its places are seen and not only the nearest few; then as it was.</summary>
+        private void StepBack(LiveWatch watch, bool on)
+        {
+            if (on == !double.IsNaN(_zoomWas)) return;
+            FollowCam cam = watch.Pad.Follow;
+            if (on) { _zoomWas = cam.Zoomed; cam.Zoomed = FollowCam.ZoomMax; }
+            else { cam.Zoomed = _zoomWas; _zoomWas = double.NaN; }
         }
 
         private void Preview(LiveWatch watch, LiveJsFrames bout, BattleReading r, ArmReading arm, string sector)
@@ -434,7 +446,7 @@ namespace Hacs.Player
         private Camera _eye;
 
         /// <summary>A man's disc on the ground (m), and the least it is drawn (units of the panel).</summary>
-        public const float Disc = 0.24f, Least = 2.2f;
+        public const float Disc = 0.24f, Least = 2.2f, Most = 13f;
 
         public OrderPreview()
         {
@@ -526,7 +538,7 @@ namespace Hacs.Player
                 Seen(place + _eye.transform.right * Disc, r, out Vector2 side);
                 Vector3 flat = Vector3.ProjectOnPlane(_eye.transform.forward, Vector3.up).normalized;
                 Seen(place + flat * Disc, r, out Vector2 deep);
-                float wide = Mathf.Max(Least, Mathf.Abs(side.x - at.x)), tall = Mathf.Max(Least * 0.6f, Mathf.Abs(deep.y - at.y));
+                float wide = Mathf.Clamp(Mathf.Abs(side.x - at.x), Least, Most), tall = Mathf.Clamp(Mathf.Abs(deep.y - at.y), Least * 0.6f, Most * 0.55f);
                 Oval(p, at, wide + 1.8f, tall + 1.6f, dark);
                 Oval(p, at, wide, tall, gold);
             }

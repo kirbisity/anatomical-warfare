@@ -12,6 +12,7 @@ namespace Hacs.Menu
         public const double Faint = 5, Wake = 0.6;
 
         private double _at = double.NaN, _woke = double.NaN, _from;
+        private int _fell = -1;
 
         /// <summary>He is falling: no order or blow of his counts.</summary>
         public bool Falling => !double.IsNaN(_at) && double.IsNaN(_woke);
@@ -23,6 +24,7 @@ namespace Hacs.Menu
         {
             _at = _woke = double.NaN;
             _from = 0;
+            _fell = -1;
             To = -2;
         }
 
@@ -34,8 +36,10 @@ namespace Hacs.Menu
         {
             if (!Falling)
             {
-                // (the man woken as is read a tick or two later than he is asked for: the old man's own state is not a new death)
-                if (!gone || To == -1 || !double.IsNaN(_woke) && player != To) return false;
+                // (the man woken as is read a tick or two later than he is asked for: the old man's own state is not a new death; any other man's is, one the player took himself too)
+                if (!gone && player == _fell) _fell = -1;
+                if (!gone || player == _fell) return false;
+                _fell = player;
                 _from = Dark(now);
                 _at = now;
                 _woke = double.NaN;

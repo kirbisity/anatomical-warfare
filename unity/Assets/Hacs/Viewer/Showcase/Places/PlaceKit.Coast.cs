@@ -19,14 +19,15 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["rhodes-stone"] = Stone(ashlar, 1.1f, 1.1f, 1.22f, 3f, 0.9f, 0.9f, 1f);
             Surfaces["wallstain"] = new Surface(ashlar, new Color(0.5f, 0.42f, 0.32f), 3.6f, 1f, 1.2f) { Shaded = true };
             // Zeelandia's: red brick, the grey-white stone of its foot, lime flaking off brick
-            Surfaces["fortbrick"] = Stone("sandstone_blocks_05", 0.66f, 0.42f, 0.33f, 1.6f, 0.7f, 0.7f);
+            // (pass 2: red-tinted sandstone blocks read as pure red paint. A scan of old brick in pale lime mortar (Poly Haven medieval_red_brick, CC0), a little dulled)
+            Surfaces["fortbrick"] = Stone("medieval_red_brick", 0.8f, 0.6f, 0.52f, 2f, 0.9f, 0.8f);
             Surfaces["coralstone"] = Stone(ashlar, 0.92f, 0.9f, 0.84f, 2.6f, 0.6f, 0.4f, 0.6f);
             Surfaces["limedbrick"] = new Surface("painted_plaster_wall", new Color(0.86f, 0.8f, 0.74f), 2.4f, 1f, 1.1f) { Shaded = true, Age = 1f, AgeTint = new Color(0.62f, 0.44f, 0.38f, 1f), DampFrom = 0.3f, DampGain = 3f, AgeBroad = 1f };
             Surfaces["dun-rubble"] = Stone(rock, 0.72f, 0.56f, 0.44f, 2.4f, 0.8f, 0.6f);
             Surfaces["marble"] = new Surface("painted_plaster_wall", new Color(0.95f, 0.93f, 0.88f), 2f, 0.6f, 0.3f);
             // the shore
             // (final: its wet and weedy beds are itself, dark (FortKit.Slab's tone): the damp's olive on them)
-            Surfaces["shorerock"] = new Surface(rock, new Color(1.12f, 1.06f, 0.94f), 2.2f, 1f, 1.5f) { Shaded = true, Age = 0.5f, AgeTint = soot, MossTint = new Color(0.6f, 0.66f, 0.4f, 1f), DampFrom = 0.3f, DampGain = 3.5f };
+            Surfaces["shorerock"] = new Surface(rock, new Color(1.12f, 1.06f, 0.94f), 2.2f, 1f, 1.5f) { Shaded = true, Age = 0.18f, AgeTint = soot, MossTint = new Color(0.6f, 0.66f, 0.4f, 1f), DampFrom = 0.3f, DampGain = 3.5f };
             Surfaces["wetrock"] = new Surface(rock, new Color(0.42f, 0.36f, 0.27f), 2.6f, 0.35f, 1.2f) { Shaded = true };
             Surfaces["cliffwet"] = new Surface(rock, new Color(0.22f, 0.18f, 0.16f), 3f, 0.4f, 1.4f) { Shaded = true };
             Surfaces["wetsand"] = new Surface("Ground054", new Color(1.15f, 0.98f, 0.76f), 3f, 0.3f, 0.4f) { Shaded = true };   // (final: 0.62 0.52 0.38 over the dark soil map drew a black road along Zeelandia's white strand)
@@ -47,8 +48,8 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["palmleaf"] = new Surface("Grass004", new Color(0.4f, 0.52f, 0.22f), 0.7f, 0.8f, 0.6f, true) { Shaded = true };
             Surfaces["cypressleaf"] = new Surface("Grass004", new Color(0.15f, 0.22f, 0.12f), 0.6f, 1f, 1.4f) { Shaded = true };
             // (12-23, the geometry's: tufts and scrub on the walls and the ground before them, the fields and olives behind, the spoil of the sap, the camp's tents)
-            Surfaces["scrub"] = new Surface("Grass004", new Color(0.5f, 0.56f, 0.3f), 0.6f, 1f, 1.2f, true) { Shaded = true };
-            Surfaces["dryscrub"] = new Surface("Grass004", new Color(1.1f, 0.95f, 0.6f), 0.6f, 1f, 1.2f, true) { Shaded = true };
+            Surfaces["scrub"] = new Surface("Grass004", new Color(0.4f, 0.43f, 0.27f), 0.6f, 1f, 1.2f, true) { Shaded = true };
+            Surfaces["dryscrub"] = new Surface("Grass004", new Color(0.86f, 0.76f, 0.52f), 0.6f, 1f, 1.2f, true) { Shaded = true };
             Surfaces["fieldgreen"] = new Surface("Grass004", new Color(0.36f, 0.42f, 0.2f), 4f, 1f, 0.8f) { Shaded = true };
             Surfaces["fieldbrown"] = new Surface("Ground054", new Color(1f, 0.74f, 0.5f), 4f, 1f, 0.8f) { Shaded = true };
             Surfaces["oliveleaf"] = new Surface("Grass004", new Color(0.26f, 0.31f, 0.2f), 0.7f, 1f, 1.2f) { Shaded = true };

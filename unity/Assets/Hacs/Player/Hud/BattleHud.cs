@@ -406,7 +406,7 @@ namespace Hacs.Player
             SideView v = _sides[i];
             Named(v, name, red);
             HudKit.Set(v.Number, n.Fit.ToString());
-            HudKit.Set(v.Of, W("hud.of").Replace("{n}", n.Start.ToString()));
+            HudKit.Set(v.Of, W(Narrow || Low ? "hud.ofShort" : "hud.of").Replace("{n}", n.Start.ToString()));
             v.Of.EnableInClassList("warn", false);
             // (a general's name is the camera's line and the news; here only that a side has lost its own)
             bool lost = !Narrow && !Low && n.HasGeneralFallen;
@@ -567,7 +567,7 @@ namespace Hacs.Player
             if (mouse != null)
             {
                 Vector2 at = mouse.position.ReadValue();
-                if ((at - _pointer).sqrMagnitude > 4f || pressed) _activeAt = Time.unscaledTime;
+                if ((at - _pointer).sqrMagnitude > 4f || pressed) _activeAt = Mathf.Max(_activeAt, Time.unscaledTime);
                 _pointer = at;
             }
             if (keys == null || !Application.isFocused) return;

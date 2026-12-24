@@ -43,10 +43,14 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static PlaceWeatherLook Coast = new PlaceWeatherLook
         {
-            Name = "coast", Exposure = 0.25f, Contrast = -25f, Saturation = -5f, Temperature = -12f, Red = 0.92f, Blue = 1.04f, HazeRed = 0.85f, HazeBlue = 1.15f, Dome = 1f, Haze = 0.6f, HazeLight = 1f, Meter = 0.3f, Aerial = 0.6f, AerialLight = 0.9f,
+            Name = "coast", Exposure = 0.1f, Contrast = -12f, Saturation = 0f, Temperature = -12f, Red = 0.92f, Blue = 1.04f, HazeRed = 0.85f, HazeBlue = 1.15f, Dome = 1f, Haze = 0.6f, HazeLight = 1f, Meter = 0.3f, Aerial = 0.6f, AerialLight = 0.9f,
             SunGain = 1.2f, FillGain = 1.1f, FigureFill = 1.2f, SunHeight = 34f, CloudGain = 2f,
             CloudSize = 800f, CloudLit = 0.82f, CloudShade = 0.6f, CloudSoft = 0.25f, CloudDrift = 2f,
             Bloom = 0.15f, BloomThreshold = 1f, BloomScatter = 0.7f, ShadowsCool = 0.15f, HighlightsWarm = 0f, Ao = 1.1f, AoRadius = 0.8f,
+            // (pass 2, unseen: the deck drew no clouds on the fair day and a flat pale dome. A photographed sky of small cumulus (Poly Haven's
+            // kloofendal_48d_partly_cloudy_puresky, CC0: its sun at 0.595 across and 48 degrees up, turned onto ours), the haze whole at the horizon only)
+            SkyMapPath = "Assets/ThirdParty/PolyHaven/kloofendal_48d_partly_cloudy_puresky/kloofendal_48d_partly_cloudy_puresky_4k.hdr", SkyMapSunU = 0.595f, SkyMapSunEl = 48f, SkyMapShare = 1f,
+            SkyMapGain = 1f, SkyMapContrast = 1.1f, SkyMapPivot = 0.5f, SkyMapMost = 4f, SkyMapSaturation = 1.1f, SkyMapHaze = 0.1f, SkyMapHazeRise = 0.08f,
         };
 
         /// <summary>
@@ -64,6 +68,8 @@ namespace Hacs.Viewer.Showcase.Places
             storm.Exposure = -0.2f; storm.SunGain = 1.8f; storm.Saturation = -30f; storm.Contrast = 30f; storm.GroundRed = 1.05f; storm.GroundBlue = 0.92f; storm.HighlightsWarm = 0.25f; storm.Dome = 0.45f;
             // (the low sun behind the fort and the town from the besiegers' side, the pictures' town dark against the break and its road on the water; the meadow's own turn is its Tune's)
             storm.SunTurn = 180f;
+            // (pass 2, unseen: the land in the storm's shade stood near black and the men with it: the sky's fill and the figures' own up, the frame a little)
+            storm.Exposure = -0.1f; storm.FillGain *= 1.35f; storm.FigureFill *= 1.2f;
             return storm;
         }
 
@@ -75,7 +81,9 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceWeatherLook night = TownNight.Copy();
             night.Name = "coastnight";
             // (pale limestone and sand under the town's torches clipped white, the helmets blazing: the torches and their glow down)
-            night.Torches = 1f; night.Glow = 1f; night.Bloom = 0.7f;
+            night.Torches = 0.7f; night.Glow = 0.8f; night.Bloom = 0.4f;
+            // (pass 2, seen: at the town's exposure the limestone stood day-grey under the stars and pale cloth clipped; a stop down, the moon's fill with it)
+            night.Exposure = 1.4f; night.FillGain = 0.5f;
             return night;
         }
 

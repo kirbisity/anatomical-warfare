@@ -616,7 +616,8 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
                     if (angle < 0) angle += System.Math.PI * 2;
                     double s = angle / (System.Math.PI * 2) * Hacs.Viewer.Showcase.Blood.BloodSim.Spokes;
                     int s0 = (int)System.Math.Floor(s) % Hacs.Viewer.Showcase.Blood.BloodSim.Spokes, s1 = (s0 + 1) % Hacs.Viewer.Showcase.Blood.BloodSim.Spokes;
-                    double weight = M(pool.Weights[s0], pool.Weights[s1], s - System.Math.Floor(s));
+                    // (12-23: a small pool, a drip, is drawn rounder: PoolMaps' `lobes`)
+                    double weight = 1 + (M(pool.Weights[s0], pool.Weights[s1], s - System.Math.Floor(s)) - 1) * (0.2 + 0.8 * Sm(0.07, 0.4, pool.Radius));
                     double reach = pool.Radius * weight * (1 + 2.5 * (System.Math.Cos(angle) * slopeX + System.Math.Sin(angle) * slopeZ));
                     double r = reach > 1e-6 ? dist / reach : 2;
                     if (r > 1.0) { colour[at] = default; mask[at] = default; continue; }

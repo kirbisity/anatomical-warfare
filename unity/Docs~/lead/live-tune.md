@@ -69,3 +69,9 @@ The kept editor cannot build IL2CPP here: with it open the C++ stage runs out of
 - Give bee the linked `GameAssembly.dll` as its target, never `Player`: one step of the whole (Burst, `GenerateNativePluginsForAssemblies`) is asked of the editor, and without one bee waits for it for ever.
 - A bee that is killed forgets what it did (its state is saved when it ends): its next run compiles the same files again.
 - The first tries may die before there is a plan (importing, shaders); the script tries six times, and each starts further on.
+
+## A folder every player build used to empty (12-23)
+
+`PlayerBuild` makes its own tables in `Assets/Hacs/Player/Resources` and took the whole folder away at its end, whatever else was in it: the battle screen's stylesheet
+went with it (the build itself had it; the next one would not have). It now deletes the folder only when it is empty. Keep assets of your own elsewhere all the same: any
+folder named `Resources` is loaded alike (the battle screen's is `Player/Hud/Resources`). After a build, `git status` shows a deleted file as ` D`: look before you check out.

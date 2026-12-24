@@ -94,6 +94,17 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
+        public void ADuelsEnd_NamesTheWound_OrSaysNothing()
+        {
+            Assert.That(DuelWhy.Line(Lang.En, "cut", "lThigh", true, 14.2, 1), Is.EqualTo("Bled out 14 seconds after a cut to the left thigh."));
+            Assert.That(DuelWhy.Line(Lang.En, "thrust", "head", false, 0, 0), Is.EqualTo("A thrust to the head ended it."));
+            Assert.That(DuelWhy.Line(Lang.En, "cut", "rForearm", true, 9, 3), Is.EqualTo("Bled out from three wounds, the deepest a cut to the right forearm."));
+            Assert.That(DuelWhy.Line(Lang.En, "cut", "neck", true, 1.1, 1), Is.EqualTo("Bled out one second after a cut to the neck."));
+            Assert.That(DuelWhy.Line(Lang.Zh, "cut", "lThigh", true, 14.2, 1), Is.EqualTo("左大腿割伤，14 秒后失血倒下。"));
+            Assert.That(DuelWhy.Line(Lang.En, "cut", "tail", true, 3, 1), Is.EqualTo(""), "a part with no word");
+        }
+
+        [Test]
         public void AnArmsMood_ComesOfItsFearAndItsBroken()
         {
             Assert.That(Mood.Key(0.1, 0, 20), Is.EqualTo("mood.steady"));
@@ -161,6 +172,21 @@ namespace Hacs.Menu.Tests
             Assert.That(fall.To, Is.EqualTo(-1), "nobody left");
             Assert.That(fall.Step(27, 9, true, -1), Is.False);
             Assert.That(fall.Falling, Is.False);
+        }
+
+        [Test]
+        public void AManThePlayerTookHimself_FallsAsAnyOther()
+        {
+            var fall = new HandOff();
+            Assert.That(fall.Step(1, 3, true, 8), Is.False);
+            Assert.That(fall.Step(6.5, 3, true, 8), Is.True);
+            Assert.That(fall.Step(8, 8, false, 9), Is.False);
+            // (he takes his general by hand, and the general falls)
+            Assert.That(fall.Step(10, 0, false, 8), Is.False);
+            Assert.That(fall.Step(11, 0, true, 8), Is.False);
+            Assert.That(fall.Falling, Is.True);
+            Assert.That(fall.Step(16.5, 0, true, 8), Is.True);
+            Assert.That(fall.To, Is.EqualTo(8));
         }
 
         [Test]

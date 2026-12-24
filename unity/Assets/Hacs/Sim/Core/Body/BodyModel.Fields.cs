@@ -8,7 +8,7 @@ using Hacs.Sim.Foundation;
 namespace Hacs.Sim.Engine
 {
     /// <summary>world.fighters[].body (also world.fighters[].diveRollShapes.1): 48 keys.</summary>
-    [JsKeys("inputs,heightM,statureM,massKg,bodyMassKg,gearKg,gear,leanKg,muscleKg,boneKg,fatKg,ffmi,boneDensity,bone,muscleQuality,ageQuality,neckIndex,composition,tScore,aged,joints,stoop,lengths,segments,masses,motorForce,muscleForce,strikeForce,topSpeed,aerobic,limbKg,technique,skill,reach,reachScale,headMass,headEffectiveMass,strikeMass,chin,fracture,crouch,dive,tuck,fold,radius,hump,peak,crouchHeight")]
+    [JsKeys("inputs,heightM,statureM,massKg,bodyMassKg,gearKg,gear,leanKg,muscleKg,boneKg,fatKg,ffmi,boneDensity,bone,muscleQuality,ageQuality,neckIndex,composition,tScore,aged,joints,stoop,lengths,segments,masses,motorForce,muscleForce,strikeForce,topSpeed,aerobic,limbKg,technique,skill,reach,reachScale,headMass,headEffectiveMass,strikeMass,chin,fracture,load,crouch,dive,tuck,fold,radius,hump,peak,crouchHeight")]
     public sealed partial class BodyModel
     {
         [Js(Optional = true)] public Hacs.Sim.Body.BodyInputs Inputs;
@@ -51,6 +51,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public StrikeMass StrikeMass;
         [Js(Optional = true)] public double? Chin;
         [Js(Optional = true)] public Fracture Fracture;
+        [Js(Optional = true)] public BodyLoad Load;
         [Js(Optional = true)] public List<double[]> Crouch;
         [Js(Optional = true)] public List<double[]> Dive;
         [Js(Optional = true)] public List<double[]> Tuck;

@@ -17,7 +17,7 @@ namespace Hacs.Sim.Engine
         private const string SpecPattern = @"^([A-Za-z0-9_/.\-]+\.js):([A-Za-z0-9_.$]+)\*([\-0-9.e]+)\z";
 
         private Tables(Config config, LeafBodyTables leafBody, BallisticsSpec ballistics, BallGunSpec ballGun,
-            WeaponsTables weapons, LoadoutTables loadout, OutfitsTables outfits, BodyTables body, PoseTables pose,
+            WeaponsTables weapons, LoadoutTables loadout, OutfitsTables outfits, ArmourBuildTables armourBuild, BodyTables body, PoseTables pose,
             OutfitSetsTables outfitSets, PeoplesTables peoples, RobotDogsTables robotDogs, HorsesTables horses,
             Moves moves, FlameTable flame, ArtilleryTable artillery, TableStrengths tableStrengths, AI.FormationTables formation, AI.FinisherTables finisher, object[] packModules = null)
         {
@@ -28,6 +28,7 @@ namespace Hacs.Sim.Engine
             Weapons = weapons;
             Loadout = loadout;
             Outfits = outfits;
+            ArmourBuild = armourBuild;
             Body = body;
             Pose = pose;
             OutfitSets = outfitSets;
@@ -68,6 +69,7 @@ namespace Hacs.Sim.Engine
             WeaponsTables weapons = WeaponsTables.Load(readData, items);
             LoadoutTables loadout = LoadoutTables.Load(readData, items);
             OutfitsTables outfits = OutfitsTables.Load(readData, items);
+            ArmourBuildTables armourBuild = ArmourBuildTables.Load(items); // what each armour kind weighs, place by place
             BodyTables body = BodyTables.Load(readData);
             PoseTables pose = PoseTables.Load(readData);
             HorsesTables horses = HorsesTables.Load(readData, items);
@@ -81,11 +83,11 @@ namespace Hacs.Sim.Engine
             AI.FormationTables formation = AI.FormationTables.Load(readData);
             // finisher.js's FINISHER (A5a-null: a punch holds FINISHER.profile itself, so the snapshot's table module finisher.js is these).
             AI.FinisherTables finisher = AI.FinisherTables.Load(readData);
-            return new Tables(config, leafBody, ballistics, ballGun, weapons, loadout, outfits, body, pose, outfitSets, peoples, robotDogs, horses, moves, flame, artillery, tableStrengths, formation, finisher);
+            return new Tables(config, leafBody, ballistics, ballGun, weapons, loadout, outfits, armourBuild, body, pose, outfitSets, peoples, robotDogs, horses, moves, flame, artillery, tableStrengths, formation, finisher);
         }
 
         /// <summary>A Tables with <paramref name="config"/> (a Clone with a fight's switches) in place of this one's and every other table shared.</summary>
-        public Tables With(Config config) => new Tables(config, _leafBody, Ballistics, BallGun, Weapons, Loadout, Outfits, Body, Pose, OutfitSets, Peoples, RobotDogs, Horses, Moves, Flame, Artillery, TableStrengths, Formation, Finisher, _packModules);
+        public Tables With(Config config) => new Tables(config, _leafBody, Ballistics, BallGun, Weapons, Loadout, Outfits, ArmourBuild, Body, Pose, OutfitSets, Peoples, RobotDogs, Horses, Moves, Flame, Artillery, TableStrengths, Formation, Finisher, _packModules);
 
         /// <summary>
         /// The oracle's `--perturb 'module.js:PATH*k'` (tools/oracle.js:107): a new Tables with one number of one table scaled; this one is untouched.

@@ -375,28 +375,41 @@ namespace Hacs.Viewer.Showcase.Places
             double flat = 0.24 + 0.34 * TownMesh.Hash(seed, 1, 97), turn = 360 * TownMesh.Hash(seed, 2, 97);
             if (surface == "shorerock")
             {
-                int sides = detail >= 2 ? 7 : detail == 1 ? 6 : 5;
-                double r = size * (1.15 + 0.35 * TownMesh.Hash(seed, 3, 97)), d = r * (0.55 + 0.3 * TownMesh.Hash(seed, 4, 97)), bed = y - 0.35;
+                // (pass 2: the beds one over another were stacked pancakes. Fractured ledges: few corners and sharp, each head a little broader than its foot so its edge
+                // overhangs in shadow, the beds dipping one way the shore along, sizes far apart; cream as the wall over it, dark and weedy only where the sea reaches)
+                double big = 0.55 + 1.5 * Math.Pow(TownMesh.Hash(seed, 3, 97), 2.2);
+                double r = size * big * (1.0 + 0.3 * TownMesh.Hash(seed, 5, 97)), d = r * (0.45 + 0.4 * TownMesh.Hash(seed, 4, 97)), bed = y - 0.35;
                 if (bed < sea + 0.3)
                 {
-                    // (the notch, and the wet band over it)
-                    Slab(m, surface, x, z, Math.Min(bed, sea - 0.7), sea + 0.25, r * 0.7, d * 0.7, turn, sides, seed, 0.5, FortKit.WeedTone);
-                    if (detail == 0) { Slab(m, surface, x, z, sea + 0.2, sea + 0.2 + size * 0.3, r, d, turn + 9, sides, seed + 1, 0.75); return; }
-                    Slab(m, surface, x, z, sea + 0.2, sea + 0.6, r * 0.96, d * 0.96, turn + 9, sides, seed + 1, 0.6, FortKit.WetTone);
-                    bed = sea + 0.55;
+                    // (the notch the sea has cut, weedy; the wet lip over it standing out past it)
+                    Ledge(m, surface, x, z, Math.Min(bed, sea - 0.7), sea + 0.12, r * 0.72, d * 0.72, turn, 5, seed, -0.12, 0, 0.5, FortKit.WeedTone);
+                    if (detail == 0) { Ledge(m, surface, x, z, sea + 0.08, sea + 0.2 + size * 0.3, r, d, turn + 9, 5, seed + 1, 0.22, 1, 0.5); return; }
+                    Ledge(m, surface, x, z, sea + 0.08, sea + 0.32, r * 1.02, d * 1.02, turn + 9, 5, seed + 1, 0.2, 0, 0.45, FortKit.WetTone);
+                    bed = sea + 0.3;
                 }
-                else if (bed < sea + 1.1 && detail > 0)
+                else if (bed < sea + 0.8 && detail > 0)
                 {
-                    Slab(m, surface, x, z, bed - 0.3, bed + 0.25, r, d, turn, sides, seed + 1, 0.6, FortKit.WetTone);
-                    bed += 0.2;
+                    Ledge(m, surface, x, z, bed - 0.3, bed + 0.12, r, d, turn, 5, seed + 1, 0.1, 0, 0.5, 0.75);
+                    bed += 0.1;
                 }
-                // (the beds over it, the upper one smaller and pushed aside)
-                int beds = size > 1.4 && detail > 0 ? 2 : 1;
+                // (the ledges over it, stepping back to one side, each of its own thickness)
+                int beds = detail == 0 ? 1 : 1 + (int)Math.Floor(2.4 * TownMesh.Hash(seed, 6, 97) + (big > 1.2 ? 0.8 : 0));
+                double way = 2 * Math.PI * TownMesh.Hash(seed, 7, 97), sx = 1, sz = 1, ox = 0, oz = 0;
                 for (int k = 0; k < beds; k++)
                 {
-                    double h = size * (0.2 + 0.12 * TownMesh.Hash(seed, k, 102)), s = 1.04 - 0.3 * k, ox = 0.3 * r * k * (TownMesh.Hash(seed, k, 98) - 0.5), oz = 0.3 * d * k * (TownMesh.Hash(seed, k, 99) - 0.5);
-                    Slab(m, surface, x + ox, z + oz, bed - 0.05, bed + h, r * s, d * s, turn + 14 * (TownMesh.Hash(seed, k, 100) - 0.5), sides, seed + 2 + k, 0.62);
-                    bed += h;
+                    double h = size * big * (0.1 + 0.32 * Math.Pow(TownMesh.Hash(seed, k, 102), 1.6));
+                    Ledge(m, surface, x + ox, z + oz, bed - 0.06, bed + h, r * sx, d * sz, turn + 22 * (TownMesh.Hash(seed, k, 100) - 0.5), 4 + (seed + k) % 2, seed + 2 + k, 0.12 + 0.2 * TownMesh.Hash(seed, k, 101), 1, 0.5);
+                    bed += h * 0.96;
+                    double back = 0.2 + 0.3 * TownMesh.Hash(seed, k, 98);
+                    ox += Math.Cos(way) * r * sx * back; oz += Math.Sin(way) * d * sz * back;
+                    sx *= 0.6 + 0.25 * TownMesh.Hash(seed, k, 99); sz *= 0.65 + 0.25 * TownMesh.Hash(seed, k, 103);
+                }
+                // (a block broken off and fallen beside it)
+                if (detail > 0 && TownMesh.Hash(seed, 8, 97) < 0.45)
+                {
+                    double a = way + 2.2 + 1.5 * TownMesh.Hash(seed, 9, 97), br = size * (0.22 + 0.3 * TownMesh.Hash(seed, 10, 97)), bx = x + Math.Cos(a) * (r + br * 0.7), bz = z + Math.Sin(a) * (d + br * 0.7);
+                    bool wet = y - 0.35 < sea + 0.3;
+                    Ledge(m, surface, bx, bz, (wet ? sea : y) - 0.5, (wet ? sea : y - 0.35) + br * (0.5 + 0.6 * TownMesh.Hash(seed, 11, 97)), br, br * 0.7, turn + 40, 4, seed + 9, 0.05, 1, 0.5, wet ? 0.7 : 1);
                 }
                 return;
             }
@@ -414,6 +427,40 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         /// <summary>(final) The light of the weedy and the wet beds of a shore's rock, on its own surface.</summary>
         public const double WeedTone = 0.2, WetTone = 0.48;
+
+        /// <summary>(pass 2) The dip of a shore's beds: every ledge's head and foot fall this much a metre along one way, the whole shore along.</summary>
+        public const double DipX = 0.055, DipZ = -0.03;
+
+        /// <summary>
+        /// (pass 2) A fractured ledge of bedded rock: a sharp outline of <paramref name="sides"/> corners far from regular about (x, z), its head flat and hard-edged, its foot drawn
+        /// in by <paramref name="under"/> of its size (the undercut: the head overhangs and its side lies in its own shade; negative: the foot spreads), head and foot dipping with the
+        /// shore's beds times <paramref name="dip"/>. <paramref name="low"/>: its sides' light at the foot; <paramref name="tone"/>: its whole light (the weedy and the wet).
+        /// </summary>
+        public static void Ledge(TownMesh m, string surface, double x, double z, double y0, double y1, double rx, double rz, double turn, int sides, int seed, double under, double dip, double low, double tone = 1)
+        {
+            if (y1 - y0 < 0.02 || sides < 3) return;
+            var f = new TownFrame(new P3(x, 0, z), turn);
+            var head = new P3[sides];
+            var foot = new P3[sides];
+            for (int k = 0; k < sides; k++)
+            {
+                double a = 2 * Math.PI * (k + 0.7 * (TownMesh.Hash(seed, k, 191) - 0.5)) / sides, s = 0.62 + 0.55 * TownMesh.Hash(seed, k, 192);
+                double cx = Math.Cos(a) * rx * s, cz = Math.Sin(a) * rz * s, inset = 1 - under * (0.5 + TownMesh.Hash(seed, k, 193));
+                P3 h = f.P(cx, 0, cz), g = f.P(cx * inset, 0, cz * inset);
+                head[k] = new P3(h.X, y1 + dip * (DipX * (h.X - x) + DipZ * (h.Z - z)), h.Z);
+                foot[k] = new P3(g.X, y0 + dip * (DipX * (g.X - x) + DipZ * (g.Z - z)), g.Z);
+            }
+            var top = new P3(x, y1, z);
+            var up = new P3(-DipX * dip, 1, -DipZ * dip);
+            for (int k = 0; k < sides; k++)
+            {
+                int j = (k + 1) % sides;
+                double wx = (head[k].X + head[j].X) / 2 - x, wz = (head[k].Z + head[j].Z) / 2 - z, wl = Math.Sqrt(wx * wx + wz * wz) + 1e-6;
+                // (an undercut side faces a little down: the shader's light leaves it in shade)
+                m.Quad(surface, foot[k], foot[j], head[j], head[k], new P3(wx / wl, -under * 1.5, wz / wl), low * tone, (under > 0.05 ? 0.78 : 0.9) * tone, k * 1.7 + seed % 5, y0);
+                m.Tri(surface, head[k], head[j], top, up, tone);
+            }
+        }
 
         public static void Slab(TownMesh m, string surface, double x, double z, double y0, double y1, double rx, double rz, double turn, int sides, int seed, double low, double tone = 1)
         {
@@ -561,8 +608,17 @@ namespace Hacs.Viewer.Showcase.Places
         public static void Fascine(TownMesh m, P3 a, P3 b, int detail) => m.Pole("wicker", a, b, 0.22, 0.22, detail >= 2 ? 6 : 4, true, 0.8);
 
         /// <summary>A low clump of scrub (or of dry stalks), its foot at (x, y, z).</summary>
-        public static void Bush(TownMesh m, double x, double y, double z, double size, string surface, int detail, int seed) =>
-            m.Lump(surface, new P3(x, y + size * 0.12, z), new P3(size, size * (0.45 + 0.25 * TownMesh.Hash(seed, 1, 182)), size * (0.7 + 0.3 * TownMesh.Hash(seed, 2, 182))), 360 * TownMesh.Hash(seed, 3, 182), 0.3, 0, seed, 0.5, detail >= 2 ? 7 : 5, 2);
+        public static void Bush(TownMesh m, double x, double y, double z, double size, string surface, int detail, int seed)
+        {
+            // (pass 2: a five-cornered lump read as a flat dark shard on the pale ground. A low round cushion, and near the eye dry stems standing out of it)
+            // (seen: a lump on the leaf's surface drew black from every side; a clump of dry stems alone)
+            int clumps = detail >= 2 ? 4 : detail == 1 ? 3 : 2;
+            for (int k = 0; k < clumps; k++)
+            {
+                double a = 2 * Math.PI * (k + TownMesh.Hash(seed, k, 182)) / clumps, r = size * 0.28 * (k == 0 ? 0 : 1);
+                Tuft(m, x + Math.Cos(a) * r, y - 0.03, z + Math.Sin(a) * r, 0, 0, size * (1.0 + 0.5 * TownMesh.Hash(seed, k, 184)), surface, seed + 5 + k);
+            }
+        }
 
         /// <summary>An olive or a carob in a field: a short crooked trunk and a broad low crown.</summary>
         public static void FieldTree(TownMesh m, double x, double y, double z, double high, int detail, int seed)

@@ -228,7 +228,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 if (instancing >= 0) KeepInstancing(instancing);
                 AssetDatabase.DeleteAsset(tables);
                 AssetDatabase.DeleteAsset(KeepAsset);
-                AssetDatabase.DeleteAsset("Assets/Hacs/Player/Resources");
+                RemoveOwnResources();
                 GraphicsSettings.defaultRenderPipeline = pipelineBefore;
                 RestoreShaders(shadersBefore);
                 PlayerSettings.SetScriptingBackend(target, backend);
@@ -253,6 +253,13 @@ namespace Hacs.Viewer.Showcase.Editor
             PutData(repo, data);
             PutNotes(repo, output, il2cpp, withSidecar);
             Debug.Log("[build] done: " + exe);
+        }
+
+        /// <summary>The folder the build puts its own tables in goes when it is empty: anything else in it is someone's (12-23: a build deleted the battle screen's sheet).</summary>
+        internal static void RemoveOwnResources()
+        {
+            const string folder = "Assets/Hacs/Player/Resources";
+            if (AssetDatabase.IsValidFolder(folder) && AssetDatabase.FindAssets("", new[] { folder }).Length == 0) AssetDatabase.DeleteAsset(folder);
         }
 
         // ---- what the editor finds by its project path and a player has not

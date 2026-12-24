@@ -351,8 +351,9 @@ namespace Hacs.Sim.Tests
                 }
                 double total = 0;
                 for (int i = 0; i < body.Masses.Length; i++) total += body.Masses[i];
-                // Armour's weight is carried on the particles in proportion, gloves and all.
-                Assert.That(Math.Abs(total - (body.BodyMassKg.Value + 0.68) * (1 + body.Gear.ExtraMass)) < 0.01, Is.True, "body plus two gloves, plus armour: " + preset.Name);
+                // Armour's weight is on the particles it hangs on (a machine's or a powered frame's in proportion, gloves and all).
+                double all = body.Load != null ? body.BodyMassKg.Value + 0.68 + body.GearKg.Value : (body.BodyMassKg.Value + 0.68) * (1 + body.Gear.ExtraMass);
+                Assert.That(Math.Abs(total - all) < 0.01, Is.True, "body plus two gloves, plus armour: " + preset.Name);
             }
         }
 

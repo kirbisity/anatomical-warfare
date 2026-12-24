@@ -38,6 +38,7 @@ namespace Hacs.Sim.Engine
         // ---- handling.js -------------------------------------------------------------------------------------------------------------------
         double[] IHandlingBody.StrikeForce => StrikeForce;
         double IHandlingBody.Reach => Number(Reach);
+        double IHandlingBody.ArmourInertia => Load?.ArmKgm2 ?? 0;
 
         // ---- moves.js ----------------------------------------------------------------------------------------------------------------------
         double IMoveBody.HeightM => Number(HeightM);

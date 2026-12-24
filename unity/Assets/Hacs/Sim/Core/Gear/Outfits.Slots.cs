@@ -334,7 +334,7 @@ namespace Hacs.Sim
             OutfitGaps elbow = OutfitGaps.JsLiteral(("closed", Pick(t, ZonesOf(gaps, "closed"))), ("mail", JsValue.OfObject(Pick(t, ZonesOf(gaps, "mail")))), ("hung", gaps?.Hung));
             if (gaps?.Wide != null) elbow = OutfitGaps.JsWith(elbow, ("wide", System.Array.FindAll(gaps.Wide, zone => JsObj.Includes(t.Outfits.ArmSlot.Zones, zone))));
             var piece = new ArmPiece(kind, at, spec, table, regions.ToMap(), handCover, fists, hands, elbow,
-                (spec.ExtraMass ?? 0) * t.Outfits.ArmSlot.Share * (covered / 4), coverKnown && covered > 0, ArmsIntegral(t, spec, look), coverKnown,
+                covered > 0 ? ArmsShare(t, memo, spec, kind, at) : 0, coverKnown && covered > 0, ArmsIntegral(t, spec, look), coverKnown,
                 covered > 0 ? ArmourTier(best, onlyStuff) : "none");
             memos.ArmPieces[id] = piece;
             return piece;
