@@ -241,11 +241,13 @@ namespace Hacs.Viewer.Showcase.Places
             Add(new PlaceDress { Key = "coastFort", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xc2a674, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.45f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,
                 Bare = CoastPlace.For("coastFort", null).Bare, NoRiver = true });
             // (pass 3: salt grass, grey-green, little of the dry role (a forest floor's scan: it drew the cracked olive ground))
-            Add(new PlaceDress { Key = "coastVillage", Grass = 0x8a9264, Dry = 0xc0b07c, Soil = 0xc2a674, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.5f, BladeLow = 0.15, BladeHigh = 0.5, DryShare = 0.2,
+            // (seen: sand_01 itself is the cracked olive ground, a wet rippled sand dark in its hollows: a dry beach's scan, laid large)
+            Add(new PlaceDress { Key = "coastVillage", Grass = 0x8a9264, Dry = 0xc0b07c, Soil = 0xd8c6a0, SoilMap = "aerial_beach_01", SoilTile = 6f, Rock = 0x8a8070, Cover = 0.5f, BladeLow = 0.15, BladeHigh = 0.5, DryShare = 0.2,
                 Bare = CoastPlace.For("coastVillage", null).Bare, NoRiver = true });
             // (round 10: the soil Malta's terra rossa, a warm brown at the wall's foot, not the same pale sand as the wall)
             // (final: trodden to a pale dust before the wall: 0x946644 read rust red under the fair day's white sun, the men's faces lost on it)
-            Add(new PlaceDress { Key = "hospitallerFort", Grass = 0x6a6a3c, Dry = 0xa88a5e, Soil = 0xb49a78, SoilMap = "gravelly_sand", Rock = 0xb8ac94, Cover = 0.45f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 0.75,
+            // (pass 3, seen: at 0.45 the soil showed through everywhere and the trodden ways were soil on soil: more of the thin grass and straw off them)
+            Add(new PlaceDress { Key = "hospitallerFort", Grass = 0x6a6a3c, Dry = 0xa88a5e, Soil = 0xb49a78, SoilMap = "gravelly_sand", Rock = 0xb8ac94, Cover = 0.75f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 0.75,
                 Bare = CoastPlace.For("hospitallerFort", null).Bare, NoRiver = true });
             Add(new PlaceDress { Key = "port", Grass = 0x50583a, Dry = 0x6a684e, Soil = 0x5a5a58, SoilMap = "Ground054", Rock = 0x606060, Cover = 0f,
                 Bare = (x, z) => 1, SeaSide = 1, SeaFrom = 22, SeaLevel = -2.5 });

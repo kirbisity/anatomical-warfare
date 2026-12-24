@@ -479,7 +479,7 @@ namespace Hacs.Viewer.Showcase.Places
             ["mobei"] = new Tune { SunHeight = 19f, Exposure = -0.25f, Dome = 1.2f },
             // (final, the coasts: Zeelandia's and the village's pale strand read as snow under the fair day's cool white sun: the sand warmer, the frame a little down)
             ["coastFort"] = new Tune { GroundRed = 1.03f, GroundBlue = 0.95f, Exposure = -0.2f, Saturation = -8f },
-            ["coastVillage"] = new Tune { GroundRed = 1.03f, GroundBlue = 0.95f, Exposure = -0.2f, Saturation = -8f },
+            ["coastVillage"] = new Tune { GroundRed = 1.03f, GroundBlue = 0.95f, Exposure = -0.2f, Saturation = -8f, Dome = 1.25f },   // (the dome: the sky away from the sun stood navy)
         };
 
         /// <summary>(live1) The weathers' tunes over the finish, by weather name, before the place's own.</summary>

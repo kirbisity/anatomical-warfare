@@ -36,8 +36,15 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         [Test]
         public void TheKitDrawsTheSavedShojiMaterial()
         {
-            using var kit = new PlaceKit();
-            Assert.AreSame(Resources.Load<Material>(PlaceKit.ShojiResource), kit.MaterialOf("shoji", null));
+            // (the screens' lattice (live10, on by default) draws a copy of the saved material with the grid laid in it: the saved one itself is drawn with it off)
+            bool lattice = PlaceKit.ShojiLattice;
+            try
+            {
+                PlaceKit.ShojiLattice = false;
+                using var kit = new PlaceKit();
+                Assert.AreSame(Resources.Load<Material>(PlaceKit.ShojiResource), kit.MaterialOf("shoji", null));
+            }
+            finally { PlaceKit.ShojiLattice = lattice; }
         }
     }
 }

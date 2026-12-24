@@ -628,7 +628,8 @@ namespace Hacs.Viewer.Showcase.Places
                     if (out_ > 260 || length < 0.2) continue;
                     bool far = out_ > 140;
                     TownMesh m = far ? Mesh(mx, mz, true) : Coarse(mx, mz);
-                    if (q == 0 && !far && sand)
+                    // (seen in the slot: even so the band read as a grey kerb along the beach. Off: the sea's own lace and its thin water wet the sand)
+                    if (q == 0 && !far && sand && WetBand)
                     {
                         // (pass 3: the wet sand lay 6 m wide to a ruled line, another colour than the beach. In short lengths, each as far up the beach as the last
                         // wave ran there (1 to 3.6 m), in the beach's own sand, darker)
@@ -641,7 +642,7 @@ namespace Hacs.Viewer.Showcase.Places
                             Laid(m, wet, a0, a1, Mix(a1, c1, w1), Mix(a0, c0, w0), 0.05, 0.7, 0.96);
                         }
                     }
-                    else if (q == 0 && !far && Coast.Shore != CoastGround.Kind.Cliff)
+                    else if (q == 0 && !far && !sand && Coast.Shore != CoastGround.Kind.Cliff)
                     {
                         Laid(m, wet, r0[k], r0[j], r1[j], r1[k], 0.06, 0.62, 0.72);
                         Laid(m, wet, r1[k], r1[j], r2[j], r2[k], 0.06, 0.72, 1);
@@ -672,6 +673,7 @@ namespace Hacs.Viewer.Showcase.Places
             m.Quad(surface, new P3(a[0], Lie(a) + over, a[1]), new P3(b[0], Lie(b) + over, b[1]), new P3(c[0], Lie(c) + over, c[1]), new P3(d[0], Lie(d) + over, d[1]), P3.Up, low, high, a[0], a[1]);
         }
 
+        public static bool WetBand = false;
         private double Lie(double[] p) => GroundAt(p[0], p[1]);
         private static double[] Mix(double[] a, double[] b, double t) => new[] { a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t };
 
@@ -852,10 +854,10 @@ namespace Hacs.Viewer.Showcase.Places
                 FortKit.Palm(Mesh(x, z), x, GroundAt(x, z), z, 7 + 5 * TownMesh.Hash(k, 2, 122), Detail(x, z), k + 40);
             }
             double sea = Coast.Sea;
-            FortKit.Ship(Mesh(-40, 130), new TownFrame(new P3(-40, sea - 0.45, 130), 80), 38, 9.5, 4.2, 3, true, 0, 1, false, "orangecloth");
-            FortKit.Ship(Mesh(20, 190), new TownFrame(new P3(20, sea - 0.45, 190), 95), 38, 9.5, 4.2, 3, true, 0, 1, false, "orangecloth");
+            FortKit.Ship(Mesh(-40, 130), new TownFrame(new P3(-40, sea, 130), 80), 38, 9.5, 4.2, 3, true, 0, 1, false, "orangecloth");
+            FortKit.Ship(Mesh(20, 190), new TownFrame(new P3(20, sea, 190), 95), 38, 9.5, 4.2, 3, true, 0, 1, false, "orangecloth");
             // (pass 3: Koxinga's fleet: war junks, where two-masted square ships stood)
-            for (int k = 0; k < 9; k++) FortKit.Junk(Mesh(120 + 34 * k, 90, k > 2), new TownFrame(new P3(120 + 34 * k, sea - 0.35, 96 - 14 * k + 60 * TownMesh.Hash(k, 1, 123)), 200 + 30 * TownMesh.Hash(k, 2, 123)), 24, 6.5, 2.8, k % 3 == 0 ? 3 : 2, k < 3 ? 1 : 0, 0.5, k);
+            for (int k = 0; k < 9; k++) FortKit.Junk(Mesh(120 + 34 * k, 90, k > 2), new TownFrame(new P3(120 + 34 * k, sea, 96 - 14 * k + 60 * TownMesh.Hash(k, 1, 123)), 200 + 30 * TownMesh.Hash(k, 2, 123)), 24, 6.5, 2.8, k % 3 == 0 ? 3 : 2, k < 3 ? 1 : 0, 0.8, k);
             for (int k = 0; k < 6; k++) FortKit.Skiff(Mesh(24 + 9 * k, 34), Stand(24 + 9 * k, 33 + 3 * TownMesh.Hash(k, 1, 124), 20 * TownMesh.Hash(k, 2, 124) - 10), 6, k % 2 == 0 ? "bluecloth" : "redcloth", Detail(24 + 9 * k, 34));
         }
 

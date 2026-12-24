@@ -245,7 +245,8 @@ namespace Hacs.Viewer.Showcase.Places
             double Home(double top) => square ? Math.Max(0.62, 0.95 - 0.13 * (top - wl1) / board) : 0.97;
             P3 At(int s, double t, int j, double top)
             {
-                double x = Half(t) * (j == 0 ? 0.2 : j == 1 ? 1 : j == 2 ? 0.95 : Home(top)), y = j == 0 ? -0.8 : j == 1 ? wl0 : j == 2 ? wl1 : top;
+                // (seen: a hull carried under the water drew a pale band of shallows round her and she hung over it: she ends a hand under the surface)
+                double x = Half(t) * (j == 0 ? 0.9 : j == 1 ? 1 : j == 2 ? 0.95 : Home(top)), y = j == 0 ? -0.1 : j == 1 ? wl0 : j == 2 ? wl1 : top;
                 return f.P(s * x, y, Zat(t, y));
             }
             P3 Out(int s, double t, int j, double dy) { double x = Half(t) * (j == 1 ? 1 : 0.95) + 0.07, y = (j == 1 ? wl0 : wl1) + dy; return f.P(s * x, y, Zat(t, y)); }
@@ -286,8 +287,8 @@ namespace Hacs.Viewer.Showcase.Places
             }
             double topAft = Sheer(-1) + Step(-1), topFore = Sheer(1) + Step(1);
             // (the stem, and a galley's sternpost: the timber the planking ends on)
-            m.Pole("hullwood", f.P(0, -0.8, Zat(1, -0.8)), f.P(0, topFore + 0.4, Zat(1, topFore + 0.4)), Half(1) + 0.06, Half(1) * 0.7 + 0.05, 5, true, 0.8);
-            if (!square) m.Pole("hullwood", f.P(0, -0.8, Zat(-1, -0.8)), f.P(0, topAft + 0.9, Zat(-1, topAft + 0.9)), Half(-1) + 0.06, Half(-1) * 0.6 + 0.05, 5, true, 0.8);
+            m.Pole("hullwood", f.P(0, -0.1, Zat(1, -0.1)), f.P(0, topFore + 0.4, Zat(1, topFore + 0.4)), Half(1) + 0.06, Half(1) * 0.7 + 0.05, 5, true, 0.8);
+            if (!square) m.Pole("hullwood", f.P(0, -0.1, Zat(-1, -0.1)), f.P(0, topAft + 0.9, Zat(-1, topAft + 0.9)), Half(-1) + 0.06, Half(-1) * 0.6 + 0.05, 5, true, 0.8);
             if (square)
             {
                 // the stern: flat and raked, its windows in a row, the gallery under them, the lantern on the taffrail
@@ -427,7 +428,7 @@ namespace Hacs.Viewer.Showcase.Places
             double Zat(double t, double y) => t * hl + Math.Max(0, y) * (t > 0.75 ? 0.7 * (t - 0.75) / 0.25 : t < -0.8 ? -0.3 * (-t - 0.8) / 0.2 : 0);
             P3 At(int s, double t, int j, double top)
             {
-                double x = Half(t) * (j == 0 ? 0.55 : j == 1 ? 1 : 0.98), y = j == 0 ? -0.5 : j == 1 ? wl : top;
+                double x = Half(t) * (j == 0 ? 0.9 : j == 1 ? 1 : 0.98), y = j == 0 ? -0.1 : j == 1 ? wl : top;
                 return f.P(s * x, y, Zat(t, y));
             }
             double last = 0;
@@ -461,7 +462,7 @@ namespace Hacs.Viewer.Showcase.Places
                 m.Quad(j == 0 ? "hulltar" : "hullwood", At(-1, 1, j, topFore), At(1, 1, j, topFore), At(1, 1, j + 1, topFore), At(-1, 1, j + 1, topFore), f.Way(0, 0.3, 1), 0.7, 1);
                 m.Quad(j == 0 ? "hulltar" : "hullwood", At(-1, -1, j, topAft), At(1, -1, j, topAft), At(1, -1, j + 1, topAft), At(-1, -1, j + 1, topAft), f.Way(0, 0.2, -1), 0.7, 1);
             }
-            m.Box("hullwood", f, -0.1, 0.1, -1.3, board * 0.9, Zat(-1, 0) - 1.5, Zat(-1, 0) - 0.05, 0.6, true);
+            m.Box("hullwood", f, -0.1, 0.1, -0.1, board * 0.9, Zat(-1, 0) - 1.5, Zat(-1, 0) - 0.05, 0.6, true);
             if (detail > 0)
             {
                 double py = wl + (topAft - wl) * 0.45, ph = (topAft - wl) * 0.4, pw = Half(-1) * 0.7, pz = Zat(-1, py + ph / 2) - 0.05;
@@ -482,14 +483,15 @@ namespace Hacs.Viewer.Showcase.Places
                 m.Pole("darkwood", f.P(0, 0, z), f.P(0, tall, z + lean * tall), r, r * 0.5, 6, true);
                 // the battened lug: panels of matting between battens, more of it abaft the mast than before it, its leech rounded
                 int panels = detail > 0 ? 6 : 3, up = (int)Math.Max(0, Math.Min(panels, Math.Round(panels * set * (0.7 + 0.6 * TownMesh.Hash(k, 1, seed + 181)))));
-                double wide = tall * 0.5, boom = deck + 1.5, each = (tall * 0.92 - boom) / panels, x = 0.22;
+                double wide = tall * 0.62, boom = deck + 1.5, each = (tall * 0.92 - boom) / panels, x = 0.22;
                 double Fore(double y) => z + lean * y + wide * 0.26;
                 double Aft(int i) => z - wide * (0.62 + 0.14 * Math.Sin(Math.PI * (i + 0.5) / (panels + 1)));
                 m.Pole("darkwood", f.P(x, boom, Fore(boom)), f.P(x, boom, Aft(-1)), 0.07, 0.07, 4, true);
                 for (int i = 0; i < up; i++)
                 {
                     double y0 = boom + 0.25 + each * i, y1 = y0 + each;
-                    m.Quad("wicker", f.P(x, y0, Aft(i - 1)), f.P(x, y0, Fore(y0)), f.P(x, y1, Fore(y1)), f.P(x, y1, Aft(i)), f.Way(1, 0, 0), 0.75 + 0.08 * (i % 2), 0.95);
+                    // (seen: one face only, and from her other side a junk had no sails)
+                    foreach (int s in Sides) m.Quad("wicker", f.P(x + s * 0.01, y0, Aft(i - 1)), f.P(x + s * 0.01, y0, Fore(y0)), f.P(x + s * 0.01, y1, Fore(y1)), f.P(x + s * 0.01, y1, Aft(i)), f.Way(s, 0, 0), 0.75 + 0.08 * (i % 2), 0.95);
                     m.Pole("darkwood", f.P(x + 0.03, y1, Fore(y1)), f.P(x + 0.03, y1, Aft(i)), 0.05, 0.05, 4, true);
                     if (detail > 0) m.Pole("rope", f.P(x, y1, Aft(i)), f.P(0, deck + 0.9, z - wide * 0.95), 0.02, 0.02, 3);
                 }
