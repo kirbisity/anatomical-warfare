@@ -23,10 +23,13 @@ namespace Hacs.Viewer
         /// <summary>The switch, on; <c>-hacsNoDrapes</c> turns it off.</summary>
         public static bool On = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsNoDrapes") < 0;
 
+        /// <summary>(a timing's switch, <c>-hacsClothFew</c>) A fifth fewer points round a garment and along it: about two thirds of them.</summary>
+        private static readonly bool Few = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsClothFew") >= 0;
+
         /// <summary>So many times the loft's own rings along a garment with folds.</summary>
-        public const double Rows = 1.6;
+        public static readonly double Rows = Few ? 1.3 : 1.6;
         /// <summary>And so many points round it.</summary>
-        public const int Sides = 26;
+        public static readonly int Sides = Few ? 20 : 26;
         /// <summary>(OverSleeve: a coat's or a mail shirt's own sleeve worn over it, whose shoulder is cut as flat, and which is let out no further.)</summary>
         public const int UpperSleeve = 1, ForeSleeve = 3, Thigh = 5, Shin = 7, Skirt = 9, OverSleeve = 11;
         /// <summary>How near (m) cloth may come to what is worn over it, and to the man's own middle between his legs.</summary>
