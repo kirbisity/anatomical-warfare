@@ -103,6 +103,14 @@ namespace Hacs.Viewer.Audio
             HacsAudio audio = Current;
             if (audio == null || audio.Director == null) { typed?.Release(); return; }
             long at = AppliedCost.Now;
+            if (typed != null && typed.HasEvents)
+            {
+                // (all of it is in the frame: nothing to read; heard in its turn, after what is still being read)
+                audio._heard.Enqueue(new Heard { Typed = typed, Done = true });
+                if (!ParseAside || ViewerWorkers.AsBefore) audio.HearRead();
+                AppliedCost.Hear(at, 0);
+                return;
+            }
             string text = Encoding.UTF8.GetString(payload, 0, length);
             if (!ParseAside || ViewerWorkers.AsBefore)
             {
@@ -209,6 +217,13 @@ namespace Hacs.Viewer.Audio
         private void HearPacket(AudioJson packet, Hacs.Game.Frames.SoundFrame typed = null)
         {
             Packets++;
+            if (typed != null && typed.HasEvents)
+            {
+                _winner = typed.Winner;
+                for (int i = 0; i < typed.Events.Count; i++) _events.Add(SoundEvent.FromCue(typed.Events[i]));
+                HearMen(typed);
+                return;
+            }
             AudioJson voices = packet["voices"];
             if (voices?.Items != null)
             {
@@ -227,14 +242,7 @@ namespace Hacs.Viewer.Audio
             if (events?.Items != null) foreach (AudioJson e in events.Items) _events.Add(SoundEvent.FromJson(e));
             if (typed != null)
             {
-                // (slice P-SOUND) the men as numbers, read as the JSON's are
-                while (_fighters.Count < typed.Count) _fighters.Add(new AudioFighter());
-                if (_fighters.Count > typed.Count) _fighters.RemoveRange(typed.Count, _fighters.Count - typed.Count);
-                for (int i = 0; i < typed.Count; i++)
-                {
-                    _fighters[i].Read(typed, i);
-                    _fighters[i].Voice = _voices.TryGetValue(_fighters[i].Id, out AudioVoice voice) ? voice : null;
-                }
+                HearMen(typed);
                 return;
             }
             AudioJson men = packet["fighters"];
@@ -244,6 +252,18 @@ namespace Hacs.Viewer.Audio
             for (int i = 0; i < men.Count; i++)
             {
                 _fighters[i].Read(men[i]);
+                _fighters[i].Voice = _voices.TryGetValue(_fighters[i].Id, out AudioVoice voice) ? voice : null;
+            }
+        }
+
+        // (slice P-SOUND) the men as numbers, read as the JSON's are
+        private void HearMen(Hacs.Game.Frames.SoundFrame typed)
+        {
+            while (_fighters.Count < typed.Count) _fighters.Add(new AudioFighter());
+            if (_fighters.Count > typed.Count) _fighters.RemoveRange(typed.Count, _fighters.Count - typed.Count);
+            for (int i = 0; i < typed.Count; i++)
+            {
+                _fighters[i].Read(typed, i);
                 _fighters[i].Voice = _voices.TryGetValue(_fighters[i].Id, out AudioVoice voice) ? voice : null;
             }
         }

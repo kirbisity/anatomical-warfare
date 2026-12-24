@@ -43,6 +43,15 @@ namespace Hacs.Game.Frames
             return this;
         }
 
+        /// <summary>The value at <paramref name="i"/> as the packet's reader takes it from the JSON: a number (NaN where it is none, or not finite), a string (else null), JS's truth.</summary>
+        public double NumberAt(int i) => Values[i].Kind == JsKind.Number && !double.IsInfinity(Values[i].Number) ? Values[i].Number + 0.0 : double.NaN;
+        public string TextAt(int i) => Values[i].Kind == JsKind.String ? Values[i].Text : null;
+        public bool TruthyAt(int i)
+        {
+            JsValue value = Values[i];
+            return value.Kind == JsKind.Bool ? value.Bool : value.Kind == JsKind.Number ? !double.IsNaN(NumberAt(i)) && value.Number != 0 : value.Kind == JsKind.String && value.Text.Length > 0;
+        }
+
         public CueEvent Add(string key, JsValue value)
         {
             Keys.Add(key);
@@ -115,15 +124,24 @@ namespace Hacs.Game.Frames
         /// (slice P-SOUND) The live in-process packet: the men go into `frame` as typed numbers (<see cref="Fill"/>) and the JSON is the packet without its
         /// "fighters" (time, events, winner and the first packet's voices, corners and place), which are few.
         /// </summary>
-        public string Packet(ICueFeed feed, SoundFrame frame) => Written(feed, frame).Text;
+        public string Packet(ICueFeed feed, SoundFrame frame) => Written(feed, frame)?.Text ?? "";
 
-        /// <summary>The same, in a writer of this one's own: good until the next is asked for.</summary>
+        /// <summary>
+        /// The same, in a writer of this one's own: good until the next is asked for. Null where the frame says it all: its events and winner were put in it
+        /// too, as it asked (<see cref="SoundFrame.TakesEvents"/>), and this is not the bout's first packet, which has the voices.
+        /// </summary>
         public JsJson Written(ICueFeed feed, SoundFrame frame)
         {
             List<CueEvent> events = Take(feed);
             bool first = _voiced != feed.Bout;
             _voiced = feed.Bout;
             Fill(frame, feed);
+            frame.HasEvents = frame.TakesEvents && !first;
+            if (frame.HasEvents)
+            {
+                frame.Hold(events, feed.Winner);
+                return null;
+            }
             return SoundPacket(_json.Clear(), feed, events, first, false);
         }
 

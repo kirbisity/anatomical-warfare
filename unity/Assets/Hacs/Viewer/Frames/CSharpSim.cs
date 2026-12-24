@@ -101,7 +101,7 @@ namespace Hacs.Viewer
 
         private Hacs.Game.Frames.SoundFrame RentSound()
         {
-            if (!_soundPool.TryTake(out Hacs.Game.Frames.SoundFrame frame)) frame = new Hacs.Game.Frames.SoundFrame { Home = _soundPool };
+            if (!_soundPool.TryTake(out Hacs.Game.Frames.SoundFrame frame)) frame = new Hacs.Game.Frames.SoundFrame { Home = _soundPool, TakesEvents = true };
             return frame;
         }
 
