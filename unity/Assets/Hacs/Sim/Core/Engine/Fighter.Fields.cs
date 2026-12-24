@@ -1680,8 +1680,8 @@ namespace Hacs.Sim.Engine
         public double[] Off;
     }
 
-    /// <summary>world.fighters[].heat: 5 keys.</summary>
-    [JsKeys("core,last,debt,kit,toSweat")]
+    /// <summary>world.fighters[].heat: 6 keys. (`spare`, Unity's own: the share of his breath his moving leaves over to fill the bar, 1 standing; Heat.cs.)</summary>
+    [JsKeys("core,last,debt,kit,toSweat,spare")]
     public sealed partial class Heat
     {
         public double Core;
@@ -1689,6 +1689,7 @@ namespace Hacs.Sim.Engine
         public double Debt;
         public Kit Kit;
         public double ToSweat;
+        public double Spare = 1;
     }
 
     /// <summary>world.fighters[].limbCache: 6 keys.</summary>
