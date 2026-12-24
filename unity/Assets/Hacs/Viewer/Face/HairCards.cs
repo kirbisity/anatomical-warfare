@@ -501,7 +501,8 @@ namespace Hacs.Viewer
                         // (2 mm and more off the skin, which bulges between a thinned lattice's points; the outer layers droop along the comb)
                         // (lane hair 2: a base under every layer, not a floor: the drawn head bulges a couple of millimetres off its lattice's points in
                         // places, and a thin cap's layers sank under it there in pale blotches)
-                        float off = 0.002f + (float)(thick * f);
+                        // (a crowd man's beard is made on his painted head and worn on his photo head too, whose own lip stands a few millimetres out of it)
+                        float off = (kind == HairMesh.BeardShell && _g.Painted ? 0.0045f : 0.002f) + (float)(thick * f);
                         Vector3 point = p + nrm * off + comb * (float)(thick * 0.25 * f * f);
                         Vector2 cuv = combUvOf[v];
                         var colour = new Color(1, cuv.x * 0.5f + 0.5f, cuv.y * 0.5f + 0.5f, (float)cover[v]);
