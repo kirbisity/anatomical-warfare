@@ -35,7 +35,7 @@ namespace Hacs.Menu.UI
             _creator = creator ?? throw new ArgumentNullException(nameof(creator));
             Root = new VisualElement { name = "creator" };
             Root.StretchToParentSize();
-            Root.style.backgroundColor = new Color(0.04f, 0.035f, 0.03f, 0.96f);
+            Root.style.backgroundColor = new Color(0.04f, 0.035f, 0.03f, 1f);   // (solid: the screen behind read through its words)
             Root.style.paddingTop = Root.style.paddingBottom = Root.style.paddingLeft = Root.style.paddingRight = 24;
             Root.style.display = DisplayStyle.None;
             Root.Pad(PadMarks.Modal);
@@ -112,7 +112,39 @@ namespace Hacs.Menu.UI
             _preview.style.borderTopWidth = _preview.style.borderBottomWidth = _preview.style.borderLeftWidth = _preview.style.borderRightWidth = 2;
             _preview.style.borderTopColor = _preview.style.borderBottomColor = _preview.style.borderLeftColor = _preview.style.borderRightColor = Gold;
             middle.Add(scroll);
-            middle.Add(_preview);
+            // (his own head, drawn live where his face is shaped, over the picture of what he wears: the one the armour roster shows)
+            _man = new VisualElement { name = "creator-man" };
+            _man.style.flexShrink = 0;
+            _man.style.marginLeft = 12;
+            _man.style.alignSelf = Align.FlexStart;
+            _head = new Image { name = "creator-head", scaleMode = ScaleMode.ScaleToFit };
+            _head.style.display = DisplayStyle.None;
+            _head.style.marginBottom = 6;
+            Frame(_head);
+            _head.RegisterCallback<PointerDownEvent>(e => { _turnFrom = e.position.x; _head.CapturePointer(e.pointerId); });
+            _head.RegisterCallback<PointerMoveEvent>(e => { if (!_head.HasPointerCapture(e.pointerId)) return; TurnHead((e.position.x - _turnFrom) * 0.5f); _turnFrom = e.position.x; });
+            _head.RegisterCallback<PointerUpEvent>(e => _head.ReleasePointer(e.pointerId));
+            _head.PadTurn(TurnHead);
+            _worn = new VisualElement { name = "creator-worn", pickingMode = PickingMode.Ignore };
+            Frame(_worn);
+            _wornName = new Label { name = "creator-worn-name" };
+            _wornName.style.color = Dim;
+            _wornName.style.fontSize = 13;
+            _wornName.style.whiteSpace = WhiteSpace.Normal;
+            _wornName.style.marginTop = 4;
+            _preview.style.marginLeft = 0;
+            _man.Add(_head);
+            _man.Add(_worn);
+            _man.Add(_preview);
+            _man.Add(_wornName);
+            middle.Add(_man);
+            middle.RegisterCallback<GeometryChangedEvent>(e =>
+            {
+                float width = e.newRect.width < 640f ? PreviewWidth : WideWidth;
+                if (width == _manWidth) return;
+                _manWidth = width;
+                if (IsOpen) RefreshPreview();
+            });
             Root.Add(middle);
             Root.Add(_note);
             Root.Add(nav);
@@ -131,10 +163,67 @@ namespace Hacs.Menu.UI
         /// <summary>The colour ("#rrggbb") of a people's key, for the preview's portrait (the screen hands it in from the picker's factions); null or unanswered: a neutral tone.</summary>
         public Func<string, string> FactionColour;
 
-        /// <summary>Draws the preview again from the man as he now stands (his name and his people).</summary>
-        public void RefreshPreview() => _preview.Show(_creator.Name, FactionColour?.Invoke(_creator.CultureKey), PreviewWidth);
+        /// <summary>What a fighter wears, as the armour roster has it (the screen's picker), and the sheets its picture is in; null: a drawn bust in its place.</summary>
+        public Func<FighterPick, ArmourCard> ArmourOf;
+        public PortraitSheets Portraits;
 
-        private const float PreviewWidth = 96f;
+        /// <summary>A shaped face's head drawn live, turned by so many degrees (the player's, FaceLauncher: the face screen's own head); null where this build has none.</summary>
+        public static Func<CustomFace, float, Texture> HeadPicture;
+        /// <summary>The live head is no longer looked at: what draws it may be freed.</summary>
+        public static Action HeadDone;
+
+        private const float PreviewWidth = 96f, WideWidth = 200f;
+        private readonly VisualElement _man, _worn;
+        private readonly Image _head;
+        private readonly Label _wornName;
+        private float _manWidth = WideWidth, _headYaw = 20f, _turnFrom;
+
+        private static void Frame(VisualElement e)
+        {
+            e.style.borderTopWidth = e.style.borderBottomWidth = e.style.borderLeftWidth = e.style.borderRightWidth = 2;
+            e.style.borderTopColor = e.style.borderBottomColor = e.style.borderLeftColor = e.style.borderRightColor = Gold;
+        }
+
+        private void TurnHead(float degrees)
+        {
+            _headYaw = Mathf.Clamp(_headYaw + degrees, -100f, 100f);
+            ShowHead();
+        }
+
+        private IVisualElementScheduledItem _headSoon;
+
+        // The head again shortly: a slider dragged asks for it many times a frame's length apart, and a head takes a moment to build.
+        private void HeadSoon()
+        {
+            _headSoon ??= _head.schedule.Execute(ShowHead);
+            _headSoon.ExecuteLater(80);
+        }
+
+        private void ShowHead()
+        {
+            CustomFace face = _manWidth > PreviewWidth ? _creator.Face : null;
+            Texture head = face != null ? HeadPicture?.Invoke(face, _headYaw) : null;
+            _head.style.display = head != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (head == null) return;
+            _head.style.width = _head.style.height = _manWidth;
+            _head.image = head;
+            _head.MarkDirtyRepaint();
+        }
+
+        /// <summary>Draws the man again as he now stands: his head where his face is shaped, and what he wears.</summary>
+        public void RefreshPreview()
+        {
+            ArmourCard card = null;
+            try { card = ArmourOf?.Invoke(_creator.Build()); }
+            catch (Exception e) { Debug.LogWarning("[creator] what he wears: " + e.Message); }
+            bool pictured = card != null && Portraits != null && Portraits.Show(_worn, card.PortraitKey, _manWidth);
+            _worn.style.display = pictured ? DisplayStyle.Flex : DisplayStyle.None;
+            _preview.style.display = pictured ? DisplayStyle.None : DisplayStyle.Flex;
+            if (!pictured) _preview.Show(_creator.Name, FactionColour?.Invoke(_creator.CultureKey), _manWidth);
+            _wornName.text = card != null ? _strings.Name(card.Name) : "";
+            _wornName.style.width = _manWidth;
+            ShowHead();
+        }
 
         public bool IsOpen => Root.style.display != DisplayStyle.None;
 
@@ -159,7 +248,11 @@ namespace Hacs.Menu.UI
         /// <summary>The fighters made were changed (one was deleted or kept): the screen's lists are to be shown again.</summary>
         public event Action MineChanged;
 
-        public void Dispose() => _strings.LangChanged -= Draw;
+        public void Dispose()
+        {
+            _strings.LangChanged -= Draw;
+            HeadDone?.Invoke();
+        }
 
         /// <summary>Opens the creator on a new fighter (a man dealt at random, in the kept face), or on the fighter kept under <paramref name="editing"/> (false, and a new fighter, for a name not kept).</summary>
         public bool Open(string editing = null)
@@ -207,6 +300,7 @@ namespace Hacs.Menu.UI
         {
             _picker.Close();
             Root.style.display = DisplayStyle.None;
+            HeadDone?.Invoke();
             Closed?.Invoke();
         }
 
@@ -217,6 +311,7 @@ namespace Hacs.Menu.UI
             _step = step;
             _note.text = "";
             Draw();
+            Root.Q<ScrollView>("creator-body").scrollOffset = Vector2.zero;   // (a step opens at its top)
         }
 
         private void Back()
@@ -390,6 +485,7 @@ namespace Hacs.Menu.UI
             }
             _picker.Close();
             Root.style.display = DisplayStyle.None;
+            HeadDone?.Invoke();
             MineChanged?.Invoke();
             Saved?.Invoke(name, corner);
             Closed?.Invoke();
