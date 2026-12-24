@@ -245,8 +245,16 @@ namespace Hacs.Player
             double nextMemory = began + 10, nextWs = began;
             string stop = "the time was up";
             double verdictWorld = -1, verdictWall = -1;
+            // (each long frame, with what of the close men and the hands was made since the frame before, and the collections)
+            var spikes = new List<string>();
+            int handsWas = 0, paintsWas = 0, gcWas = GC.CollectionCount(0);
             while (true)
             {
+                int hands = Watched?.Figures?.HandsFeet?.Built ?? 0, paints = Watched?.Bodies?.ClosePaints ?? 0, collected = GC.CollectionCount(0);
+                if (_frames.Count > 0 && _frames[_frames.Count - 1] > 26f && spikes.Count < 40)
+                    spikes.Add(string.Format(CultureInfo.InvariantCulture, "  at {0:F2} s: {1:F1} ms; live {2:F1} ms, close paints uploaded {3} ({4:F1} ms), hands made {5}, collections {6}", Time.realtimeSinceStartupAsDouble - began, _frames[_frames.Count - 1],
+                        live.LiveMs, paints - paintsWas, Watched?.Bodies?.CloseUploadLast ?? 0, hands - handsWas, collected - gcWas));
+                handsWas = hands; paintsWas = paints; gcWas = collected;
                 double now = Time.realtimeSinceStartupAsDouble;
                 if (now - began >= _bigSeconds) break;
                 if (live.Failure != null) { stop = "FAILED: " + live.Failure.Split('\n')[0]; break; }
@@ -294,6 +302,7 @@ namespace Hacs.Player
             Out(string.Format(CultureInfo.InvariantCulture, "ran {0:F1} s of the player's time after a 3 s warm-up (asked {1:F0} s); stopped because {2}; loaded in {3:F1} s", wall, _bigSeconds, stop, loadSeconds));
             Out(string.Format(CultureInfo.InvariantCulture, "frames: {0}; frame time ms: p50 {1}, p95 {2}, p99 {3}, max {4}, mean {5:F2}; fps from p50 {6:F1} (from the mean {7:F1})",
                 _frames.Count, Ms(sorted, 0.5), Ms(sorted, 0.95), Ms(sorted, 0.99), sorted.Count > 0 ? sorted[sorted.Count - 1].ToString("F2", CultureInfo.InvariantCulture) : "n/a", meanFrame, p50 > 0 ? 1000.0 / p50 : 0, meanFrame > 0 ? 1000.0 / meanFrame : 0));
+            if (spikes.Count > 0) Out("frames over 26 ms:\n" + string.Join("\n", spikes));
             Out("frames over 16.7 ms: " + Over(_frames, 16.7f) + ", over 33 ms: " + Over(_frames, 33f) + " (of " + _frames.Count + ")");
             Out(string.Format(CultureInfo.InvariantCulture, "main thread per frame, mean ms: {0:F2} in all, of which {1:F2} the live watch (packets applied, tick sent), {2:F2} the rest (script, render, present); script parts, mean/worst ms: {3}", meanFrame, meanLive, meanFrame - meanLive, FrameCost.Summary()));
             // (round 27: the main thread's time on the work each applied sim frame brings, and the worker counts in force)

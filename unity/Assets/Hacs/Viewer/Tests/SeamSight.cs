@@ -65,7 +65,8 @@ namespace Hacs.Viewer.Tests
         {
             var o = (D3[])bind.Clone();
             void Go(int from, int to, D3 way) => o[to] = D3.Add(o[from], D3.Scale(D3.Normalize(way), D3.Length(D3.Sub(bind[to], bind[from]))));
-            (name, D3 lThigh, D3 lShin, D3 rThigh, D3 rShin) = Steps[step];
+            (string of, D3 lThigh, D3 lShin, D3 rThigh, D3 rShin) = Steps[step];
+            name = of;
             Go(P.LHip, P.LKnee, lThigh); Go(P.LKnee, P.LFoot, lShin); Go(P.RHip, P.RKnee, rThigh); Go(P.RKnee, P.RFoot, rShin);
             Go(P.LShoulder, P.LElbow, new D3(0.75, -0.62, 0.18)); Go(P.LElbow, P.LHand, new D3(0.9, 0.1, -0.35));
             Go(P.RShoulder, P.RElbow, new D3(-0.15, -0.9, -0.35)); Go(P.RElbow, P.RHand, new D3(0.95, -0.1, 0.2));

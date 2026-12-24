@@ -318,7 +318,7 @@ namespace Hacs.Viewer
                 double head = Math.Pow(Math.Max(0, share - 0.55) / 0.65, 1.3);
                 if (z > 0 && own[0] > 0) p = D3.Add(p, D3.Scale(outer, z * (Math.Min(1, low[0] * (1.02 - 0.42 * head) / own[0]) - 1)));
                 int way = x > 0 ? 1 : 2;
-                if (own[way] > 0) p = D3.Add(p, D3.Scale(fore, x * (Math.Min(1, low[way] * (1.08 + 0.06 * share) / own[way]) - 1)));
+                if (own[way] > 0) p = D3.Add(p, D3.Scale(fore, x * (Math.Min(1, low[way] * (1.08 + 0.24 * share) / own[way]) - 1)));
                 // (and its head set lower on the arm: it stood up out of the shoulder's line when the arm hung)
                 if (cloth.Along[v] < 0.12) p = D3.Add(p, D3.Scale(line, (0.12 - cloth.Along[v]) * 0.35 * length));
                 f.Positions[v * 3] = (float)p.X; f.Positions[v * 3 + 1] = (float)p.Y; f.Positions[v * 3 + 2] = (float)p.Z;
