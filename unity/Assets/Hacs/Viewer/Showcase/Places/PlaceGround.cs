@@ -90,6 +90,27 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>
+        /// (desert 5) The land a place's cover (its tufts, blades and foot plants) is coloured from where the place has a land of its own (LandPlaces; null where it
+        /// has none: the callers then take <see cref="DressedLand"/>): that land, with what the level now stood changes over it (PlaceDress.LevelGround). A copy
+        /// when changed; with no level, or a level that changes no colour, the land itself, as before.
+        /// </summary>
+        public static LandPlace CoverLand(string place)
+        {
+            LandPlace land = LandPlaces.Find(place);
+            PlaceDress g = land == null ? null : PlaceDress.LevelGround(place);
+            if (g == null) return land;
+            var copy = (LandPlace)typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(land, null);
+            if (g.Grass != 0) copy.Grass = g.Grass;
+            if (g.Dry != 0) copy.Dry = g.Dry;
+            if (g.Soil != 0) copy.Soil = g.Soil;
+            if (g.Rock != 0) copy.Rock = g.Rock;
+            if (!double.IsNaN(g.BladeLow)) copy.BladeLow = g.BladeLow;
+            if (!double.IsNaN(g.BladeHigh)) copy.BladeHigh = g.BladeHigh;
+            if (!double.IsNaN(g.DryShare)) copy.DryShare = g.DryShare;
+            return copy;
+        }
+
+        /// <summary>
         /// The share of a place's ground that is green grass, as its land and dressing lay it (1 less the straw share, PlaceDress over the land's DryShare); NaN for a place
         /// with no land of its own (a hall, the Colosseum's sand, the ring: <see cref="LandPlaces.Find"/> null).
         /// </summary>

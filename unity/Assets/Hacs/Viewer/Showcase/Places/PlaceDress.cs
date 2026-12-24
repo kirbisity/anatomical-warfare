@@ -166,8 +166,50 @@ namespace Hacs.Viewer.Showcase.Places
 
         private static readonly Dictionary<string, PlaceDress> Table = Build();
 
-        /// <summary>The place's dressing data (a place not in the table: an empty one, its land's own cover).</summary>
-        public static PlaceDress For(string key) =>
+        /// <summary>(desert 5) The lands a level can name in place of its scene's (PlaceVariants.Variant.LandName): metres over the landscape's swells at x, z.</summary>
+        public static readonly Dictionary<string, Func<double, double, double>> Lands = new Dictionary<string, Func<double, double, double>>
+        {
+            ["steppe scarp"] = SteppeLand,
+        };
+
+        private static readonly Dictionary<string, PlaceDress> Levelled = new Dictionary<string, PlaceDress>();
+
+        /// <summary>
+        /// The place's dressing data as the level now stood has it (PlaceVariants.Level): the place's own (<see cref="Base"/>), and where the level has a variant of
+        /// its own, a copy with the level's land (its named one, or none) and its own ground (Variant.Dress) over it. One copy a place, level and base, kept.
+        /// </summary>
+        public static PlaceDress For(string key)
+        {
+            PlaceDress d = Base(key);
+            PlaceVariants.Variant v = Enabled ? PlaceVariants.Own(key, PlaceVariants.Level) : null;
+            if (v == null || (v.Land && v.LandName == null && v.Dress == null)) return d;
+            string name = key + ":" + PlaceVariants.Level + (ReferenceEquals(d, Table.TryGetValue(key, out PlaceDress own) ? own : null) ? "" : ":thawed");
+            if (Levelled.TryGetValue(name, out PlaceDress kept)) return kept;
+            var copy = (PlaceDress)d.MemberwiseClone();
+            if (v.LandName != null) copy.Land = Lands.TryGetValue(v.LandName, out Func<double, double, double> land) ? land : throw new InvalidOperationException("no land " + v.LandName + " for " + name);
+            else if (!v.Land) copy.Land = null;
+            v.Dress?.Invoke(copy);
+            return Levelled[name] = copy;
+        }
+
+        /// <summary>
+        /// (desert 5) What the level now stood changes in the ground's colours and blades over its place's own (0 and NaN where it changes nothing), or null where
+        /// it changes none: a place with a land of its own (LandPlaces) colours its cover from that land, and takes only the level's changes over it.
+        /// </summary>
+        public static PlaceDress LevelGround(string key)
+        {
+            PlaceDress b = Base(key), d = For(key);
+            if (ReferenceEquals(b, d)) return null;
+            var g = new PlaceDress { Key = key, Grass = d.Grass != b.Grass ? d.Grass : 0, Dry = d.Dry != b.Dry ? d.Dry : 0, Soil = d.Soil != b.Soil ? d.Soil : 0, Rock = d.Rock != b.Rock ? d.Rock : 0 };
+            bool Same(double x, double y) => x == y || (double.IsNaN(x) && double.IsNaN(y));
+            if (!Same(d.BladeLow, b.BladeLow)) g.BladeLow = d.BladeLow;
+            if (!Same(d.BladeHigh, b.BladeHigh)) g.BladeHigh = d.BladeHigh;
+            if (!Same(d.DryShare, b.DryShare)) g.DryShare = d.DryShare;
+            return g.Grass == 0 && g.Dry == 0 && g.Soil == 0 && g.Rock == 0 && double.IsNaN(g.BladeLow) && double.IsNaN(g.BladeHigh) && double.IsNaN(g.DryShare) ? null : g;
+        }
+
+        /// <summary>The place's own dressing data, whatever level is stood (a place not in the table: an empty one, its land's own cover).</summary>
+        public static PlaceDress Base(string key) =>
             !Enabled || key == null ? new PlaceDress { Key = key } : Thaws.TryGetValue(key, out PlaceDress thaw) && Thawed != null && Thawed(key) ? thaw : Table.TryGetValue(key, out PlaceDress d) ? d : new PlaceDress { Key = key };
 
         /// <summary>(12-22) Whether a snowed-in place now lies bare (PlaceLookApplier: its weather lays no snow); null: never. A place in <see cref="Thaws"/> then has its winter ground without the snow.</summary>

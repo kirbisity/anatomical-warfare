@@ -140,7 +140,7 @@ namespace Hacs.Viewer.Showcase.Places
             LandPlace landOver = null, Func<double, double, double> sward = null)
         {
             Shader shader = Shader.Find("Hacs/Showcase/Forest");
-            LandPlace land = landOver ?? LandPlaces.Find(key);
+            LandPlace land = landOver ?? PlaceGround.CoverLand(key);
             PlantPlace place = PlantedOf(key);
             if (shader == null || ShowcaseForest.Load == null || surface == null || land == null || (place == null && landOver == null)) return;
             // (a model file is read once in a player: its far trees' thinnings are made from the bytes held while the place is planted)

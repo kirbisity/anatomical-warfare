@@ -165,7 +165,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (live && drawn != null && PlaceBlades.For(key) && !dress.Indoor)
             {
                 // (terrain design S1: the page's sward grown on the graphics card to about 40 m, over the near map's sward; the tufts above stay as accents)
-                stage.Blades = PlaceBlades.Stand(key, drawn, LandPlaces.Find(key) ?? PlaceGround.DressedLand(key, stage.Family), PlacePlants.PlantedOf(key), stage.Land?.Map,
+                stage.Blades = PlaceBlades.Stand(key, drawn, PlaceGround.CoverLand(key) ?? PlaceGround.DressedLand(key, stage.Family), PlacePlants.PlantedOf(key), stage.Land?.Map,
                     PlaceLookApplier.CapsFor(key), stage.Landscape != null && stage.Landscape.Has(PlaceLandscape.Piece.Water) ? (x, z) => stage.Landscape.Wet(x, z) : (Func<double, double, bool>)null);
             }
             // (final: the meadow flowers' drifts, the blades' petals near and the Terrain's own details far, where the weather's finish asks for them and the place flowers)
@@ -176,7 +176,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (live && drawn != null && !dress.Indoor && PlaceLookApplier.WeatherLook(key) is PlaceWeatherLook dry && dry.Pebbles > 0f)
             {
                 // (next20: the steppe's loose gravel and stones over its dun earth, in the land's rock and soil colours warmed as the ground is)
-                Color[] colours = PlaceGround.ColoursOf(LandPlaces.Find(key) ?? PlaceGround.DressedLand(key, stage.Family));
+                Color[] colours = PlaceGround.ColoursOf(PlaceGround.CoverLand(key) ?? PlaceGround.DressedLand(key, stage.Family));
                 stage.Pebbles = PlacePebbles.Lay(key, (x, z) => drawn.SampleHeight(new Vector3(x, 0f, z)) + drawn.GetPosition().y,
                     PlaceLookApplier.Warmed(key, colours[PlaceGround.Rock]), PlaceLookApplier.Warmed(key, colours[PlaceGround.Soil]), dry.Pebbles);
             }

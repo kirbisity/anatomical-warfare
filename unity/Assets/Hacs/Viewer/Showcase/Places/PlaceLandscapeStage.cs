@@ -466,7 +466,7 @@ namespace Hacs.Viewer.Showcase.Places
             using IDisposable held = ShowcaseForest.HoldModelBytes();
             var look = new ForestLook();
             ShowcaseTuning.Apply("forest", look);
-            LandPlace land = LandPlaces.Find(Plan.Key) ?? PlaceGround.DressedLand(Plan.Key, Plan.Family);
+            LandPlace land = PlaceGround.CoverLand(Plan.Key) ?? PlaceGround.DressedLand(Plan.Key, Plan.Family);
             Color rock = PlaceGround.ColoursOf(land)[3];
             // (final: a dry ground's stones are its own gravel grown large: warmed and lit as the ground is and half way to its soil's colour. The land's dark
             // rock, untouched, stood as black lumps on the steppe's pale ground from the wide views)

@@ -19,6 +19,14 @@ namespace Hacs.Viewer.Showcase.Places
             public bool Land = true;
             /// <summary>Whether the land's far high ground (a mountain range behind the place) stands at this level; the place's land reads it where it has one.</summary>
             public bool Far = true;
+            /// <summary>(desert 5) The level's own land by its name in <see cref="PlaceDress.Lands"/>, in place of the place's (null: the place's, or none where
+            /// <see cref="Land"/> is off): Hattin's Horns over the Carrhae scene's plain.</summary>
+            public string LandName;
+            /// <summary>(desert 5) The level's own ground over the place's dressing: its colours, scans, tiles, cover, tracks (any of PlaceDress's fields), set on a
+            /// copy that <see cref="PlaceDress.For"/> hands out while the level is stood; the place's own entry is untouched.</summary>
+            public Action<PlaceDress> Dress;
+            /// <summary>(desert 5) The level's own touches to the landscape's recipe (PlaceLandscape.RecipeFor: its water, woods, rocks, hamlets).</summary>
+            public Action<PlaceLandscape.Recipe> Recipe;
         }
 
         /// <summary>The level now stood (PlaceStage.Stand sets it from the look's: PlaceLookApplier.Level); null: none, the base.</summary>
@@ -32,6 +40,8 @@ namespace Hacs.Viewer.Showcase.Places
             // (the canal town: its houses, its square's life and its water, the same at every level fought there)
             // (round 4: and the market in its square: stalls pushed to the walls, drying racks, a handcart; drawn in the town's own mesh, CanalTown.Square)
             ["canaltown"] = new Variant { Pieces = new[] { "town", "market" } },
+            // (desert 5: Carrhae, 53 BC: open plain, the Romans' baggage behind their square; no village, no beehive houses, no tree)
+            ["carrhae"] = new Variant { Pieces = new[] { "baggage" } },
         };
 
         /// <summary>The levels that differ from their place's base, by "place:level".</summary>
@@ -61,6 +71,10 @@ namespace Hacs.Viewer.Showcase.Places
             Variant v = Of(place, level);
             return v != null && Array.IndexOf(v.Pieces, piece) >= 0;
         }
+
+        /// <summary>The level's own variant of <paramref name="place"/> (not its base), or null.</summary>
+        public static Variant Own(string place, string level) =>
+            place != null && level != null && Levels.TryGetValue(place + ":" + level, out Variant own) ? own : null;
 
         /// <summary>Whether the place's own land lies under <paramref name="level"/> (true where the place has no variants).</summary>
         public static bool KeepsLand(string place, string level) => Of(place, level)?.Land ?? true;
