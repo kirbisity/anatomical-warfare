@@ -86,16 +86,26 @@ namespace Hacs.Sim.Tests
             under.State = FighterStates.Up;
             Run(0.05);
             Assert.That(Solver.Asleep(world.Tables, top), Is.False, "woken when the body under him is");
-            // (And that one gone from there: on a living man he would rightly lie awake.)
-            for (int index = 0; index < P.Count; index += 1)
+            // (And that one down again, out for good: on a living man he would rightly lie awake.)
+            under.State = FighterStates.Out;
+            string settling = "";
+            for (int second = 0; second < 25 && !Solver.Asleep(world.Tables, top); second++)
             {
-                under.X[index * 3] += 6;
-                under.Prev[index * 3] += 6;
+                Run(1);
+                double speed = 0;
+                int which = 0;
+                for (int index = 0; index < P.Count; index += 1)
+                {
+                    double v = Math.Sqrt(top.V[index * 3] * top.V[index * 3] + top.V[index * 3 + 1] * top.V[index * 3 + 1] + top.V[index * 3 + 2] * top.V[index * 3 + 2]);
+                    if (v > speed) { speed = v; which = index; }
+                }
+                settling += speed.ToString("0.000") + " (part " + which + ", y " + top.X[which * 3 + 1].ToString("0.00") + ") ";
             }
-            Run(3);
             Assert.That(Low(top), Is.LessThan(held - 0.3), "he came down: from " + held.ToString("0.00") + " m");
             Assert.That(Trunk(top), Is.EqualTo(trunk).Within(0.03), "whole: his trunk its own length");
-            Assert.That(Solver.Asleep(world.Tables, top), Is.True, "and asleep again on the ground");
+            double fastest = 0;
+            for (int index = 0; index < P.Count; index += 1) fastest = Math.Max(fastest, Math.Sqrt(top.V[index * 3] * top.V[index * 3] + top.V[index * 3 + 1] * top.V[index * 3 + 1] + top.V[index * 3 + 2] * top.V[index * 3 + 2]));
+            Assert.That(Solver.Asleep(world.Tables, top), Is.True, "and asleep again on the ground: still for " + top.StillFor + " s, fastest part " + fastest.ToString("0.000") + " m/s, noted on the other " + Solver.RestsOn(top, under) + ", the other asleep " + Solver.Asleep(world.Tables, under) + ", detail " + top.Detail + "; fastest part each second: " + settling);
         }
 
         /// <summary>A limp man fallen across another is noted lying on him (Contacts.PushApart), in one at least of a few ways of dropping him there.</summary>

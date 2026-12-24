@@ -13,9 +13,10 @@ namespace Hacs.Sim.Engine
         internal double HipsDrop = double.NaN, HipsLean = double.NaN;
 
         // The bodies a limp man lay on in his last step awake (Contacts.PushApart: another's trunk, shoulders or head under his), two at most,
-        // and whether he has been woken out of being gone (Solver.Rouse): asleep, he is held still only while what holds him up is.
+        // and how long he has been awake since he was woken out of being gone (Solver.Rouse; s, NaN: never woken): asleep, he is held still
+        // only while what holds him up is.
         internal Fighter RestsOnA, RestsOnB;
-        internal bool Roused;
+        internal double RousedFor = double.NaN;
 
         internal void RestOn(Fighter other)
         {

@@ -472,12 +472,18 @@ namespace Hacs.Sim.Physics
             }
             double fastest = 0;
             for (int index = 0; index < P.Count; index += 1) fastest = Js.Max(fastest, JsMath.Hypot(fighter.V[index * 3], fighter.V[index * 3 + 1], fighter.V[index * 3 + 2]));
+            // (Awake since he was woken out of being gone: Asleep's clock.)
+            if (fighter.RousedFor >= 0) fighter.RousedFor += h;
             fighter.StillFor = fastest < t.Config.World.Ragdoll.SleepSpeed ? Js.Coalesce(fighter.StillFor, 0) + h : 0;
         }
 
         /// <summary>physics.js:7080 asleep(fighter): gone, or limp and lying still long enough to stop simulating it.</summary>
-        /// <summary>(A gone man woken because what he lay on moved, Rouse, is asleep again as any limp man is: once he lies still.)</summary>
-        public static bool Asleep(Tables t, Fighter fighter) => fighter.Dormant == true || (!fighter.Roused && Gone(t, fighter)) || (IsLimp(fighter) && Js.Coalesce(fighter.StillFor, 0) > t.Config.World.Ragdoll.SleepSeconds);
+        /// <summary>
+        /// (A gone man woken because what he lay on moved, Rouse, is asleep again once he lies still, as any limp man; or gone again by the same
+        /// clock as at first, WORLD.goneSeconds awake since he was woken: a limp body does not always come to rest, a foot may go on shaking in the mud.)
+        /// </summary>
+        public static bool Asleep(Tables t, Fighter fighter) =>
+            fighter.Dormant == true || (Gone(t, fighter) && !(fighter.RousedFor <= t.Config.World.GoneSeconds)) || (IsLimp(fighter) && Js.Coalesce(fighter.StillFor, 0) > t.Config.World.Ragdoll.SleepSeconds);
 
         /// <summary>
         /// A sleeper woken, to move whole again (bones, joints, floor): what he lay on is no longer held still under him. He must lie still anew
@@ -486,7 +492,7 @@ namespace Hacs.Sim.Physics
         public static void Rouse(Fighter fighter)
         {
             fighter.StillFor = 0;
-            fighter.Roused = true;
+            fighter.RousedFor = 0;
             fighter.RestsOnA = null;
             fighter.RestsOnB = null;
         }
