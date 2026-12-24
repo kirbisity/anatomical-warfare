@@ -7,7 +7,8 @@ namespace Hacs.Viewer
 {
     /// <summary>
     /// The pair of scabbards an outfit's daisho is (wardrobe.js, extras: the katana's and the wakizashi's), thrust through the sash at the left hip, edge up, mouths before the
-    /// belly and ends behind, lacquered, a cord knotted round each; and in each the hilt of its sword while he has not drawn it. A live fight drew none: the helmets' file has only a
+    /// belly and ends behind, lacquered, a cord knotted round each; and in each the hilt of its sword while it is there: not in his hand, and not
+    /// lying where he lost it. A live fight drew none: the helmets' file has only a
     /// recorded duel's. Rigid on the hips. Only near the camera.
     /// </summary>
     public sealed class Sheaths
@@ -23,6 +24,10 @@ namespace Hacs.Viewer
         private readonly Material _material;
         private readonly bool _shadows;
         private Worn[] _men = Array.Empty<Worn>();
+        // (the first frame each sword of a pair was seen in his hands, by man and blade: the fight may be wound back before it)
+        private int[] _drawn = Array.Empty<int>();
+        /// <summary>A sword lying this near a man who has drawn one such is his (m).</summary>
+        private const float Lost = 8f;
         // (made once, kept for every battle)
         private static Mesh _sayaMesh, _cordMesh, _hiltMesh;
         private InstanceBatch _saya, _cord, _hilt;
@@ -33,6 +38,8 @@ namespace Hacs.Viewer
         public void Bind(IFrameSource source)
         {
             _men = new Worn[source.FighterCount];
+            _drawn = new int[source.FighterCount * Pair.Length];
+            Array.Fill(_drawn, int.MaxValue);
             for (int i = 0; i < _men.Length; i++)
             {
                 FighterInfo info = source.Fighter(i);
@@ -75,8 +82,10 @@ namespace Hacs.Viewer
             byte flags = f.Flags[i];
             string main = FrameFlags.HasMain(flags) && f.MainKind[i] < source.Weapons.Count ? source.Weapons[f.MainKind[i]].Kind : null;
             string off = FrameFlags.HasOff(flags) && f.OffKind[i] < source.Weapons.Count ? source.Weapons[f.OffKind[i]].Kind : null;
+            int which = -1;
             foreach ((string blade, float length, float lift, float slope, float inward) in Pair)
             {
+                int drawn = i * Pair.Length + ++which;
                 Vector3 back = (-ahead - up * slope + left * 0.12f).normalized;
                 // (its edge up: the curve's hollow is over it)
                 Vector3 hollow = (up - back * Vector3.Dot(up, back)).normalized;
@@ -85,9 +94,18 @@ namespace Hacs.Viewer
                 var size = new Vector3(man.Scale, length * man.Scale, man.Scale);
                 _saya.Add(Matrix4x4.TRS(middle, turn, size), man.Lacquer);
                 _cord.Add(Matrix4x4.TRS(middle - (back * (length * 0.24f) + hollow * (Curve * 0.7f)) * man.Scale, turn, Vector3.one * man.Scale), man.Cord);
-                if (main == blade || off == blade) continue;
+                if (main == blade || off == blade) { _drawn[drawn] = Math.Min(_drawn[drawn], f.Frame); continue; }
+                if (f.Frame > _drawn[drawn] && (FrameFlags.State(flags) == FrameFlags.Out || LiesNear(source, blade, pelvis))) continue;
                 _hilt.Add(Matrix4x4.TRS(middle - back * (length * 0.5f * man.Scale), turn, new Vector3(man.Scale, (blade == "katana" ? 1f : 0.68f) * man.Scale, man.Scale)), new Color32(255, 255, 255, 255));
             }
+        }
+
+        private static bool LiesNear(IFrameSource source, string blade, Vector3 man)
+        {
+            IReadOnlyList<LooseWeapon> loose = (source as LiveJsFrames)?.Loose;
+            for (int k = 0; loose != null && k < loose.Count; k++)
+                if (loose[k].Kind == blade && (new Vector3(loose[k].Arms[0], loose[k].Arms[1], loose[k].Arms[2]) - man).sqrMagnitude < Lost * Lost) return true;
+            return false;
         }
 
         // ---- the meshes: y along, from the mouth (-) to the end (+), z the hollow of the curve

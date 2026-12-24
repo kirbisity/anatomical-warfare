@@ -12,12 +12,13 @@ namespace Hacs.Player
     /// </summary>
     public sealed class ReplayTrack
     {
-        private const float Even = 0.35f, Clear = 0.55f, Over = 0.15f;
+        private const float Even = 0.35f, Clear = 0.55f, Over = 0.15f, Sole = 0.06f;
 
         private readonly int _men, _frames;
         private readonly float _seconds;
         private readonly Vector3[] _at;
         private readonly Vector2[] _ahead;
+        private readonly float[] _foot;
         private readonly int[] _corner;
         private readonly PairFollow _both;
 
@@ -28,6 +29,7 @@ namespace Hacs.Player
             _seconds = source.FrameSeconds;
             _at = new Vector3[_men * _frames];
             _ahead = new Vector2[_men * _frames];
+            _foot = new float[_men * _frames];
             _corner = new int[_men];
             for (int m = 0; m < _men; m++) _corner[m] = source.Fighter(m).Corner;
             FrameBuffer buffer = source.CreateBuffer();
@@ -37,6 +39,7 @@ namespace Hacs.Player
                 for (int m = 0; m < _men; m++)
                 {
                     _at[f * _men + m] = buffer.Particle(m, Hacs.Sim.P.Pelvis);
+                    _foot[f * _men + m] = Mathf.Min(buffer.Particle(m, Hacs.Sim.P.LFoot).y, buffer.Particle(m, Hacs.Sim.P.RFoot).y) - Sole;
                     Vector3 way = Vector3.Cross(buffer.Particle(m, Hacs.Sim.P.LHip) - buffer.Particle(m, Hacs.Sim.P.RHip), Vector3.up);
                     _ahead[f * _men + m] = new Vector2(way.x, way.z).normalized;
                 }
@@ -58,6 +61,20 @@ namespace Hacs.Player
             double at = Math.Max(0, Math.Min(_frames - 1, t / _seconds));
             int half = Mathf.Max(1, Mathf.RoundToInt(Even / _seconds)), low = (int)at;
             return Vector3.Lerp(Mean(man, low, half), Mean(man, Math.Min(_frames - 1, low + 1), half), (float)(at - low));
+        }
+
+        /// <summary>The ground he stands on, by his own lower foot, evened over a second each way: the height the drawn men have, whatever a place's height map says.</summary>
+        private float Stand(int man, double t)
+        {
+            int frame = Mathf.Clamp((int)Math.Round(t / _seconds), 0, _frames - 1), half = Mathf.Max(1, Mathf.RoundToInt(1f / _seconds));
+            float sum = 0f, weight = 0f;
+            for (int k = -half; k <= half; k++)
+            {
+                float w = 1f + Mathf.Cos(Mathf.PI * k / (half + 1));
+                sum += _foot[Mathf.Clamp(frame + k, 0, _frames - 1) * _men + man] * w;
+                weight += w;
+            }
+            return sum / weight;
         }
 
         private Vector3 Mean(int man, int frame, int half)
@@ -112,17 +129,20 @@ namespace Hacs.Player
             middle = Vector3.zero;
             ahead = Vector3.forward;
             if (shot.Frame == "world") return;
+            float foot;
             if (shot.Frame == ReplayCam.Both)
             {
                 if (_both == null) throw new FormatException("there are not two to go with");
                 _both.At(t, out double x, out double z, out double way, out _);
                 middle = new Vector3((float)x, 1f, (float)z);
+                foot = (Stand(First(0), t) + Stand(First(1), t)) / 2f;
                 ahead = new Vector3(Mathf.Cos((float)way), 0, Mathf.Sin((float)way));
             }
             else if (shot.Frame == "pair")
             {
                 int red = First(0), blue = First(1);
                 middle = (At(red, t) + At(blue, t)) / 2f;
+                foot = (Stand(red, t) + Stand(blue, t)) / 2f;
                 ahead = At(blue, shot.Start) - At(red, shot.Start);
                 ahead.y = 0;
                 ahead = ahead.sqrMagnitude > 1e-6f ? ahead.normalized : Vector3.forward;
@@ -131,9 +151,10 @@ namespace Hacs.Player
             {
                 int man = Man(shot.Man, shot.Start);
                 middle = At(man, t);
+                foot = Stand(man, t);
                 if (shot.Frame != "with") ahead = Ahead(man, shot.Frame == "man" ? shot.Start : t);
             }
-            middle.y = ground(middle);
+            middle.y = foot;
         }
 
         /// <summary>The camera of a shot at a moment of it, clear of the ground and of the men.</summary>
