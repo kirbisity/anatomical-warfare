@@ -50,5 +50,26 @@ namespace Hacs.Sim.Tests
             if (seen == 0) Assert.Ignore("no man here waits with one hand free: " + scene);
             Assert.That(high, Is.EqualTo(0), "samples of a free hand asked for at the chest or chin, of " + seen + "; the first: " + worst);
         }
+
+        /// <summary>
+        /// With nobody left to fight, any man's guard comes down, armed or not (IntentFns.RunCarry, standing): a fist-fighter whose man is out
+        /// does not stand with his fists at his chin.
+        /// </summary>
+        [TestCase("boxer:muayThai")]
+        [TestCase("ronin:wuxia")]
+        public void WithNobodyLeftToFightTheGuardComesDown(string scene)
+        {
+            World world = BodyDumpBench.Started(scene, 1, out ControlPlay play, out SimHost sim);
+            Fighter man = world.Fighters.First(f => f.Mount == null);
+            foreach (Fighter other in world.Fighters) if (other != man) other.State = FighterStates.Out;
+            while (world.Time < 4) SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
+            Assert.That(man.State, Is.EqualTo(FighterStates.Up));
+            double chest = man.Desired[P.Neck][1] - 0.1 * man.Body.HeightM.Value;
+            foreach (int hand in new[] { P.LHand, P.RHand })
+            {
+                bool holds = man.Weapon != null && man.Weapon.Held && (man.Intent.TwoHanded == true || (man.Weapon.Off == "l" ? P.RHand : P.LHand) == hand);
+                if (!holds) Assert.That(man.Desired[hand][1], Is.LessThan(chest), "an empty hand's height asked, against a tenth of his height under his neck");
+            }
+        }
     }
 }
