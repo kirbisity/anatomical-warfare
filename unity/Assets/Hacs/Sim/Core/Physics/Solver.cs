@@ -82,12 +82,33 @@ namespace Hacs.Sim.Physics
             if (count > 1) total = total + w2;
             // A limp body's limits only reposition (getting up too: a body unfolding from a heap breaks several limits at once).
             bool reposition = IsLimp(fighter) || fighter.State == FighterStates.Rising;
-            for (int pass = 0; pass < (reposition ? 2 : 1); pass += 1)
+            // On his feet a limit is a stop too, never a spring: it takes away the speed its parts were closing into it at (as much of it as the
+            // step it may move them, the same step as ever) and gives none. So of the step, the previous positions follow all that is not spent
+            // stopping: a joint held past its range and not closing is put back at the step's pace with no speed made of it. (Moved in position
+            // alone, every substep a joint stayed past its range added the step again to its parts' speed: a thigh a radian past its hip's range
+            // with its knee on the ground threw the hips up at 8 m/s.)
+            double follow = 1;
+            if (!reposition)
+            {
+                double moved = size > step ? step : size, along = 0;
+                double[] x = fighter.X, prev = fighter.Prev;
+                for (int axis = 0; axis < 3; axis += 1)
+                {
+                    double others = count > 0 ? (x[first * 3 + axis] - prev[first * 3 + axis] + (count > 1 ? x[second * 3 + axis] - prev[second * 3 + axis] : 0)) / count : 0;
+                    along += (x[index * 3 + axis] - prev[index * 3 + axis] - others) * capped[axis] / moved;
+                }
+                // (What a unit of the step parts them by: the part's share and its roots' shares, as the roots' middle goes.)
+                double parts = (w0 + (count > 0 ? (w1 + w2) / count : 0)) / total;
+                follow = along >= 0 ? 1 : 1 - Js.Min(1, -along / (parts * moved));
+            }
+            for (int pass = 0; pass < 2; pass += 1)
             {
                 double[] array = pass == 0 ? fighter.X : fighter.Prev;
-                for (int axis = 0; axis < 3; axis += 1) array[index * 3 + axis] += capped[axis] * (w0 / total);
-                if (count > 0) for (int axis = 0; axis < 3; axis += 1) array[first * 3 + axis] -= capped[axis] * (w1 / total);
-                if (count > 1) for (int axis = 0; axis < 3; axis += 1) array[second * 3 + axis] -= capped[axis] * (w2 / total);
+                double share = pass == 0 ? 1 : follow;
+                if (share <= 0) break;
+                for (int axis = 0; axis < 3; axis += 1) array[index * 3 + axis] += capped[axis] * share * (w0 / total);
+                if (count > 0) for (int axis = 0; axis < 3; axis += 1) array[first * 3 + axis] -= capped[axis] * share * (w1 / total);
+                if (count > 1) for (int axis = 0; axis < 3; axis += 1) array[second * 3 + axis] -= capped[axis] * share * (w2 / total);
             }
             // ...and, repositioned, its motion into the limit is kept: noted here, stopped once the substep's speeds are known.
             if (reposition)
