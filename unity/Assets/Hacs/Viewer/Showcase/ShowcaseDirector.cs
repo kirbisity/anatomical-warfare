@@ -68,6 +68,8 @@ namespace Hacs.Viewer.Showcase
         private global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality _quality;
         private global::Hacs.Viewer.Showcase.Fx.GunSmoke _smoke;
         private global::Hacs.Viewer.Showcase.Fx.WeatherFx _weather;
+        private global::Hacs.Viewer.Showcase.Fx.BreathFx _breath;
+        public global::Hacs.Viewer.Showcase.Fx.BreathFx Breath => _breath;
         // (lane 5, round 2: the torches' fire, the fords' splashes, the landed blow's puff: Fx/Fire, Fx/Water, Fx/Hit)
         public global::Hacs.Viewer.Showcase.Fx.FireFx Fire => _fire;
         public global::Hacs.Viewer.Showcase.Fx.SplashFx Splash => _splash;
@@ -260,6 +262,7 @@ namespace Hacs.Viewer.Showcase
             _dust?.Destroy(); _dust = null;
             _smoke?.Destroy(); _smoke = null;
             _weather?.Destroy(); _weather = null;
+            _breath?.Destroy(); _breath = null;
             if (global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water == _splash) global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water = null;
             _fire?.Destroy(); _fire = null; _firePlace = null;
             _splash?.Destroy(); _splash = null;
@@ -2040,6 +2043,9 @@ namespace Hacs.Viewer.Showcase
             // (lane 5: the gun smoke and the weather, by the fight's time; the sun's shadow reach for the battle camera)
             _smoke?.Update(v.Source, v.Playback.Time, v.Drawn);
             _weather?.Update(v.Playback.Time, v.ViewCamera);
+            // (12-24: the men's breath in the cold, from the weather: any place whose weather is cold)
+            if (_weather != null && (_weather.Plan.Cold || _breath != null))
+                (_breath ??= new global::Hacs.Viewer.Showcase.Fx.BreathFx(transform)).Update(v.Source, v.Drawn, v.Playback.Time, v.ViewCamera, _weather.On && _weather.Plan.Cold, global::Hacs.Viewer.Showcase.Fx.WeatherRules.WindAt(_weather.Plan, v.Playback.Time), _dust);
             _quality?.Frame(v.ViewCamera, v.Drawn);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("smoke+weather");
             if (_torches.Count > 0 && v.Drawn != null)

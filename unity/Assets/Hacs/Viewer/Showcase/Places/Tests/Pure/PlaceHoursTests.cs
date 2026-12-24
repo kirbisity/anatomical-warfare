@@ -117,6 +117,9 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(day.Data.SunElevation, Is.EqualTo(PlaceLevels.PySunElevation).Within(1e-6));
             Assert.That(day.PageSky);
             Assert.That(Finish(day), Is.SameAs(PlaceWeatherLook.SiegeDay));
+            // (12-24: the low sun a player picks has its own finish; the other days keep the siege day's)
+            Assert.That(Finish(PlaceLookResolver.ResolvePreset(place, WeatherPresets.For(place, "late"))), Is.SameAs(PlaceWeatherLook.SiegeLate));
+            Assert.That(Finish(PlaceLookResolver.ResolvePreset(place, WeatherPresets.For(place, "morning"))), Is.SameAs(PlaceWeatherLook.SiegeDay));
             ResolvedLook night = PlaceLookResolver.ResolvePreset(place, WeatherPresets.For(place, "night"));
             Assert.That(night.Preset.Overlay, Is.False);
             Assert.That(night.Data.Night);

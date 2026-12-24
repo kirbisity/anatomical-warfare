@@ -28,6 +28,18 @@ namespace Hacs.Viewer.Showcase.Places
             SunGain = 1.15f, FillGain = 2.4f, HighlightsWarm = 1.0f, ShadowsCool = 0f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
             GroundNormal = 1.0f, Shafts = 1.3f, SunGlow = 5.5f, SunGlowTight = 120f, Ao = 1.1f, AoRadius = 0.8f, OwnBalance = true,
         };
+        /// <summary>
+        /// (12-24) Pyongyang's late afternoon, the weather a player picks as "Late afternoon, low sun" (siegelate): the sun ten degrees up in the west through thin
+        /// cloud, full on the wall's outer face and the gate. The siege day's, with the shape the low sun gives put back: the lit side warm, the shade blue and left
+        /// deeper, the snow's grain raked, the white held under the clip. FIRST VALUES, to be judged in Unity.
+        /// </summary>
+        public static PlaceWeatherLook SiegeLate = new PlaceWeatherLook
+        {
+            Name = "siegelate", Exposure = -0.65f, Contrast = -14f, Saturation = -10f, Red = 1.03f, Blue = 0.97f, Dome = 1.0f, Meter = 0.4f,
+            Haze = 1.5f, HazeLight = 0.9f, HazeRed = 1.08f, HazeBlue = 0.94f, Aerial = 1.1f, AerialLight = 0.9f, AerialSky = 0.15f, AerialSkyRise = 10f,
+            SunGain = 1.7f, FillGain = 1.5f, HighlightsWarm = 1.7f, ShadowsCool = 0.4f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
+            GroundNormal = 1.5f, Shafts = 1.5f, SunGlow = 5.5f, SunGlowTight = 120f, Ao = 1.2f, AoRadius = 0.8f, OwnBalance = true,
+        };
         public static readonly string[] SiegeDays = { "siegesnow", "siegedawn", "siegemorning", "siegelate", "siegeovercast", "siegesnowhazy", "siegeclear", "siegemist" };
 
 
@@ -49,7 +61,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static readonly string[] SnowDays = { "siegesnow", "siegedawn", "siegemorning", "siegelate", "siegeovercast", "siegesnowhazy", "siegeclear", "siegemist", "snowday", "blizzard" };
 
         // (after every field's own value: the table is made)
-        static PlaceWeatherLook() { foreach (string name in SiegeDays) Named[name] = SiegeDay; foreach (string name in SnowDays) if (!Named.ContainsKey(name)) Named[name] = SnowDay; foreach (string name in WetTowns) if (!Named.ContainsKey(name)) Named[name] = WetTown; Picks["canaltown"] = "canalmist"; Named["canaltown:canalmist"] = Named["canaltown:mist"] = CanalDawn = MorningOnTheCanal(); Nights["canaltown"] = TownNight = LampTown(); Nights["pyongyang"] = Nights["pyongyangtown"] = SiegeNight = Siege(); Named["coast"] = Named["fair"] = Coast; Named["sarhu:mist"] = Named["byeokjegwan:mist"] = FieldMist = MistOverFields(); Named["stormbreak"] = SeaStorm = StormAtSea(); CoastNight = HarbourNight(); foreach (string key in Coasts) { Picks[key] = "coast"; Nights[key] = CoastNight; } Named["afterrain"] = AfterRain = MorningAfterRain(); foreach (string key in WetMornings) Picks[key] = "afterrain"; }
+        static PlaceWeatherLook() { foreach (string name in SiegeDays) Named[name] = SiegeDay; Named["siegelate"] = SiegeLate; foreach (string name in SnowDays) if (!Named.ContainsKey(name)) Named[name] = SnowDay; foreach (string name in WetTowns) if (!Named.ContainsKey(name)) Named[name] = WetTown; Picks["canaltown"] = "canalmist"; Named["canaltown:canalmist"] = Named["canaltown:mist"] = CanalDawn = MorningOnTheCanal(); Nights["canaltown"] = TownNight = LampTown(); Nights["pyongyang"] = Nights["pyongyangtown"] = SiegeNight = Siege(); Named["coast"] = Named["fair"] = Coast; Named["sarhu:mist"] = Named["byeokjegwan:mist"] = FieldMist = MistOverFields(); Named["stormbreak"] = SeaStorm = StormAtSea(); CoastNight = HarbourNight(); foreach (string key in Coasts) { Picks[key] = "coast"; Nights[key] = CoastNight; } Named["afterrain"] = AfterRain = MorningAfterRain(); foreach (string key in WetMornings) Picks[key] = "afterrain"; }
 
         /// <summary>A copy of its own, to change.</summary>
         public PlaceWeatherLook Copy() => (PlaceWeatherLook)MemberwiseClone();

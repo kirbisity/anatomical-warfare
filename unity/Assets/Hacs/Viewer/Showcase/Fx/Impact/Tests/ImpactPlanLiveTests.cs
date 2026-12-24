@@ -73,6 +73,42 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
                 Assert.AreEqual(whole.Grounds[i].Count, live.Grounds[i].Count, "ground count " + i);
                 Assert.AreEqual(whole.Grounds[i].At.x, live.Grounds[i].At.x, 0f);
             }
+            Assert.AreEqual(0, whole.Prints.Count, "ground that keeps no marks has none");
+        }
+
+        [Test]
+        public void Ground_that_keeps_marks_has_a_print_for_every_step_in_the_order_of_time_live_as_whole()
+        {
+            // (12-24: snow's tracks. Every step of a foot, not only what raised dust; no two of one foot in one place; the same grown frame by frame)
+            var asset = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Replays/duel-sengoku.bytes");
+            Assert.NotNull(asset);
+            IFrameSource all = RecordedJsFrames.FromBytes(asset.bytes);
+            var options = new ImpactPlan.Options { Loose = 0.45f, Tracks = true };
+            ImpactPlan whole = ImpactPlan.Build(all, options);
+            int feet = 0;
+            for (int i = 0; i < whole.Prints.Count; i++)
+            {
+                if (whole.Prints[i].Foot) feet++;
+                if (i > 0) Assert.GreaterOrEqual(whole.Prints[i].Seconds, whole.Prints[i - 1].Seconds, "print " + i + " after the one before");
+                Assert.Greater(whole.Prints[i].Size, 0.05f);
+                Assert.Less(whole.Prints[i].Size, 0.6f);
+            }
+            float seconds = all.FrameCount * all.FrameSeconds;
+            Assert.Greater(feet, seconds * 0.5f, "two men over " + seconds + " s: more than a step every two seconds between them");
+            Assert.Less(feet, seconds * 2 * 2 * 6, "and not a print a frame: under six steps a second a foot");
+            int hard = 0;
+            foreach (ImpactPlan.Ground g in whole.Grounds) if (!g.Trail && g.Part < 2) hard++;
+            Assert.GreaterOrEqual(feet, hard, "every footfall that raised dust left a print, and the soft ones too");
+            var growing = new Growing(all);
+            ImpactPlan live = ImpactPlan.Begin(growing, options);
+            for (int n = 1; n < all.FrameCount + 7; n += 7) { growing.Grow(n); live.Extend(growing, options); }
+            growing.Grow(all.FrameCount);
+            live.Extend(growing, options);
+            Assert.AreEqual(whole.Prints.Count, live.Prints.Count, "prints");
+            for (int i = 0; i < whole.Prints.Count; i++) { Assert.AreEqual(whole.Prints[i].Seconds, live.Prints[i].Seconds, 0f); Assert.AreEqual(whole.Prints[i].At.x, live.Prints[i].At.x, 0f); }
+            // (the dust is as it was without the marks)
+            ImpactPlan plain = ImpactPlan.Build(all, new ImpactPlan.Options { Loose = 0.45f });
+            Assert.AreEqual(plain.Grounds.Count, whole.Grounds.Count);
         }
 
         [TestCase("duel-colosseum")]

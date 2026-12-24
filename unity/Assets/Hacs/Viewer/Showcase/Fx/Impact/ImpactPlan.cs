@@ -58,8 +58,23 @@ namespace Hacs.Viewer.Showcase.Fx
             public int Man, Part;
         }
 
+        /// <summary>
+        /// A mark pressed in ground that keeps one (snow: PlaceDress.Tracks): a foot set down, a part of a body come down, or a scuff where one dragged. Where (on the
+        /// floor), the way the part was going (a unit vector on the ground; zero: round), how long the mark is (m) and whether it is a foot's.
+        /// </summary>
+        public struct Print
+        {
+            public float Seconds;
+            public Vector3 At;
+            public float WayX, WayZ, Size;
+            public bool Foot;
+            public int Man;
+        }
+
         public sealed class Options
         {
+            /// <summary>Whether the ground keeps marks (<see cref="Prints"/>): the place's, PlaceDress.Tracks.</summary>
+            public bool Tracks;
             /// <summary>The two men the cut follows: both are "the player" for the feel and the lit sparks (a duel's every meeting is near).</summary>
             public int A = 0, B = 1;
             /// <summary>The ground's looseness: GROUND_DUST.loose of the place times its dryness (<see cref="ImpactRules.LooseOf"/>, <see cref="ImpactRules.DryShare"/>). At or under 0.02 the page raises none.</summary>
@@ -74,6 +89,10 @@ namespace Hacs.Viewer.Showcase.Fx
         public readonly List<Burst> Bursts = new List<Burst>();
         public readonly List<Pulse> Pulses = new List<Pulse>();
         public readonly List<Ground> Grounds = new List<Ground>();
+        /// <summary>The marks pressed in the ground, in the order of their time (empty where the ground keeps none). The same men as the dust: the two and the nearest to them.</summary>
+        public readonly List<Print> Prints = new List<Print>();
+        private Vector2[] _way;
+        private Vector3[] _printed;
         public float FrameSeconds, Loose, Wet;
 
         public static ImpactPlan Build(IFrameSource source, Options options)
@@ -313,7 +332,12 @@ namespace Hacs.Viewer.Showcase.Fx
                 _peak = new float[cells];
                 _owed = new float[cells];
                 _before = new Vector3[cells];
+                _way = new Vector2[cells];
+                _printed = new Vector3[cells];
+                for (int i = 0; i < cells; i++) _printed[i] = new Vector3(float.MaxValue, 0f, 0f);
             }
+            Vector2[] way = _way;
+            Vector3[] printed = _printed;
             FrameBuffer buffer = _buffer;
             List<int> men = _men;
             bool[] moving = _moving;
@@ -344,6 +368,7 @@ namespace Hacs.Viewer.Showcase.Fx
                         float level = Mathf.Sqrt(v.x * v.x + v.z * v.z);
                         float speed = v.magnitude;
                         bool low = over < ImpactRules.TouchHeight;
+                        if (level > 0.5f) way[slot] = new Vector2(v.x, v.z) / level;
                         if (!low || speed > ImpactRules.RestSpeed * 2f)
                         {
                             moving[slot] = true;
@@ -354,6 +379,12 @@ namespace Hacs.Viewer.Showcase.Fx
                             float strength = Mathf.Clamp01((peak[slot] - ImpactRules.Soft) / (ImpactRules.Hard - ImpactRules.Soft));
                             if (strength > 0f)
                                 Grounds.Add(new Ground { Seconds = seconds, At = new Vector3(at.x, floor, at.z), DriftX = v.x, DriftZ = v.z, Strength = strength, Weight = weight, Count = 1 + Round(ImpactRules.DustCount * strength * weight), Man = man, Part = index });
+                            // (a mark where it came to rest: every step of a foot; of the rest of a body what came down with some force. Not twice in one place.)
+                            if (options.Tracks && (index < 2 || strength > 0f) && (new Vector2(at.x - printed[slot].x, at.z - printed[slot].z)).sqrMagnitude > 0.012f)
+                            {
+                                printed[slot] = at;
+                                Prints.Add(new Print { Seconds = seconds, At = new Vector3(at.x, floor, at.z), WayX = way[slot].x, WayZ = way[slot].y, Size = index < 2 ? ImpactRules.PrintFoot : ImpactRules.PrintBody * Mathf.Pow(weight, 0.7f), Foot = index < 2, Man = man });
+                            }
                             moving[slot] = false;
                             peak[slot] = 0f;
                         }
@@ -363,6 +394,7 @@ namespace Hacs.Viewer.Showcase.Fx
                             while (owed[slot] >= 1f)
                             {
                                 owed[slot] -= 1f;
+                                if (options.Tracks) Prints.Add(new Print { Seconds = seconds, At = new Vector3(at.x, floor, at.z), WayX = way[slot].x, WayZ = way[slot].y, Size = ImpactRules.PrintBody * Mathf.Pow(weight, 0.7f) * 0.8f, Man = man });
                                 Grounds.Add(new Ground { Seconds = seconds, At = new Vector3(at.x, floor, at.z), DriftX = v.x * 0.3f, DriftZ = v.z * 0.3f, Strength = Mathf.Min(1f, (level - ImpactRules.Slide) / 4f) * 0.5f, Weight = weight, Count = 1, Trail = true, Man = man, Part = index });
                             }
                         }

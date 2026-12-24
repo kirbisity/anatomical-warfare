@@ -22,6 +22,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The soil role's scan (a PlaceKit-style id: Poly Haven or ambientCG), null for the family's; and the grass role's (snow, sand), null for the family's.</summary>
         public string SoilMap, GrassMap;
         /// <summary>(final) What feet and falls kick up off the ground (colour and thickness in the alpha); clear: the field's soil dust. Snow throws white powder, thin.</summary>
+        /// <summary>How deep the ground keeps the marks of feet and fallen men (0: none; 1: fresh snow): Fx.GroundTracks draws them.</summary>
+        public float Tracks;
         public float[] Kicked;   // (red, green, blue, thickness; null: the soil's dust)
         /// <summary>(final) A dry ground's fine stuff (sand) lying in drifts through its worn, stony ground: the share of it (0: none; PlaceGround.Splat), drawn by the
         /// grass and straw roles (their scan the place's <see cref="GrassMap"/>); and a track across it (0..1 at the source's x, z), worn to the fine ground.</summary>
@@ -319,9 +321,9 @@ namespace Hacs.Viewer.Showcase.Places
             // snow: the grass role laid in white, the soil a trodden slush
             Add(new PlaceDress { Key = "edoMansion", Grass = 0xe4e8ee, Dry = 0xcfd3d8, Soil = 0x8c8a86, Rock = 0x7a7a7c, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.12f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 1,
                 Bare = Square(19, 11, 3, 0.35) });
-            Add(new PlaceDress { Key = "pyongyang", Grass = 0xd4d8dc, Dry = 0xcacfd4, Soil = TroddenSnow, SoilMap = "snow_03", SoilTile = 9f, Rock = 0x5a5b60, RockFrom = 0.36, RockTo = 0.62, GrassMap = "snow_02", GrassTile = 9f, Cover = 0.05f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1, Kicked = SnowPowder,
+            Add(new PlaceDress { Key = "pyongyang", Grass = 0xd4d8dc, Dry = 0xcacfd4, Soil = TroddenSnow, SoilMap = "snow_03", SoilTile = 9f, Rock = 0x5a5b60, RockFrom = 0.36, RockTo = 0.62, GrassMap = "snow_02", GrassTile = 9f, DryTile = 3.5f, Cover = 0.05f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1, Kicked = SnowPowder, Tracks = 1f,
                 Bare = (x, z) => KoreaTown.For("pyongyang").Trodden(x, z), NoRiver = true });   // (12-22: the frozen Taedong is in the town's own ground (KoreaGround), at the place's south)
-            Add(new PlaceDress { Key = "pyongyangtown", Grass = 0xd4d8dc, Dry = 0xcacfd4, Soil = TroddenSnow, SoilMap = "snow_03", SoilTile = 9f, Rock = 0x5a5b60, RockFrom = 0.36, RockTo = 0.62, GrassMap = "snow_02", GrassTile = 9f, Cover = 0.05f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1, Kicked = SnowPowder,
+            Add(new PlaceDress { Key = "pyongyangtown", Grass = 0xd4d8dc, Dry = 0xcacfd4, Soil = TroddenSnow, SoilMap = "snow_03", SoilTile = 9f, Rock = 0x5a5b60, RockFrom = 0.36, RockTo = 0.62, GrassMap = "snow_02", GrassTile = 9f, DryTile = 3.5f, Cover = 0.05f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1, Kicked = SnowPowder, Tracks = 1f,
                 Bare = (x, z) => KoreaTown.For("pyongyangtown").Trodden(x, z), NoRiver = true });
             // the coasts (12-22: their shores, their sea and what stands on them are CoastPlace's; the shore's slope is bare rock or sand)
             Add(new PlaceDress { Key = "coastFort", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xc2a674, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.45f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,
