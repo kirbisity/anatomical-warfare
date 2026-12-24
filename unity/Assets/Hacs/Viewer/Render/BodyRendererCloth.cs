@@ -199,7 +199,9 @@ namespace Hacs.Viewer
                 int breaks = (cloth.Loft != null ? cloth.Loft.Breaks : 0) + (cloth.Kit != null ? cloth.Kit.Breaks : 0);
                 if (breaks != cloth.BreaksSeen) { cloth.BreaksSeen = breaks; cloth.Share = 0; _clothWarmed[s] = 0; }
                 _clothWarmed[s] += Math.Max(0, Math.Min(dt, 0.05));
-                float to = !_clothLeaving[s] && there && _clothWarmed[s] >= ClothWarm ? 1f : 0f;
+                bool settled = (cloth.Loft == null || cloth.Loft.Settled) && (cloth.Kit == null || cloth.Kit.Settled);
+                float to = !_clothLeaving[s] && there && settled && _clothWarmed[s] >= ClothWarm ? 1f : 0f;
+                if (!settled) cloth.Share = 0;
                 cloth.Share = Mathf.MoveTowards(cloth.Share, to, (float)(real / ClothFade));
                 if (_clothLeaving[s] && cloth.Share <= 0f || !there && _clothLeaving[s])
                 {
@@ -273,6 +275,9 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The body under the cloth as capsules, from his bones as posed (Unity's axes) and his own record's radii: hips, trunk, shoulders, arms, legs, feet.</summary>
+        /// <summary>How far down the shin its capsule goes.</summary>
+        public const double ShinShare = 0.78;
+
         private static void ClothCapsules(Man man, ClothMan cloth, ClothPiece piece)
         {
             BoneFrame[] f = man.Frames;
@@ -294,10 +299,9 @@ namespace Hacs.Viewer
             Add(f[Rig.RForearm].Origin, f[Rig.RForearm].End, r[BodyRecord.RForearmSegment], r[BodyRecord.RForearmSegment] * 0.72f);
             Add(f[Rig.LThigh].Origin, f[Rig.LThigh].End, r[BodyRecord.LThighSegment], r[BodyRecord.LThighSegment] * 0.74f);
             Add(f[Rig.RThigh].Origin, f[Rig.RThigh].End, r[BodyRecord.RThighSegment], r[BodyRecord.RThighSegment] * 0.74f);
-            Add(f[Rig.LShin].Origin, f[Rig.LShin].End, r[BodyRecord.LShankSegment] * 1.05f, r[BodyRecord.LShankSegment] * 0.66f);
-            Add(f[Rig.RShin].Origin, f[Rig.RShin].End, r[BodyRecord.RShankSegment] * 1.05f, r[BodyRecord.RShankSegment] * 0.66f);
-            Add(f[Rig.LFoot].Origin, f[Rig.LFoot].End, 0.045f, 0.04f);
-            Add(f[Rig.RFoot].Origin, f[Rig.RFoot].End, 0.045f, 0.04f);
+            // (the shin's stops a hand above the ankle and the foot has none: a hem falls over the foot, it does not stand on it)
+            Add(f[Rig.LShin].Origin, D3.Add(f[Rig.LShin].Origin, D3.Scale(D3.Sub(f[Rig.LShin].End, f[Rig.LShin].Origin), ShinShare)), r[BodyRecord.LShankSegment] * 1.05f, r[BodyRecord.LShankSegment] * 0.72f);
+            Add(f[Rig.RShin].Origin, D3.Add(f[Rig.RShin].Origin, D3.Scale(D3.Sub(f[Rig.RShin].End, f[Rig.RShin].Origin), ShinShare)), r[BodyRecord.RShankSegment] * 1.05f, r[BodyRecord.RShankSegment] * 0.72f);
             piece.Caps = n;
         }
 
