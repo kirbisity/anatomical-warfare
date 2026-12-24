@@ -26,8 +26,8 @@ float _HacsFigureFillMore;
 // (the paint's light joined to it in quadrature: at 0.018, 0.005 becomes 0.019, 0.05 becomes 0.053, 0.3 stays 0.3; its hue kept); 0: the paint as it is.
 // Seen in the player at Sekigahara: at 0.035 the ashigaru's black-indigo lacquer read lavender beside grass the frame holds bright; 0.018 keeps it a black with form.
 // z: how many times its own light a paint's hue is scaled in that lift. w: the most gloss of a hat's or helmet's lacquer (0: the harness's).
-// y: how much of the screen's ambient occlusion a figure gives back; 0: the screen's as it is. Measured at Sekigahara, the occlusion takes nothing to speak of
-// from the men (the same share of dark pixels with all of it given back), so it stands at 0: a knob, not a cure.
+// y: how far a hat's or helmet's dark iron is kept from the harness's white polish (see HacsFinish). The screen's occlusion was tried given back to the men
+// and measured at Sekigahara: it takes nothing to speak of from them (the same share of dark pixels), so there is no such term.
 // Figures: the skinned shaders, the finished ones (helm, armour, kit) and those that say HACS_FIGURE (the face; weapons and shields: a matchlock's barrel, a cannon).
 float4 _HacsFigureLight;
 // (final, Edo pass 3) a cool rim where a figure faces the sky, a night finish's (PlaceWeatherLook.Rim); zero: none
@@ -145,6 +145,20 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
 #ifdef HACS_KIT
     // (a kit's mail is its own surface's)
     if (i.uv1.w > 4.5 && i.uv1.w < 5.5) steel = 0;
+#endif
+    // (final, all scenes: blackened iron is not white harness. The polish below makes any grey metal a bright mirror, whatever its paint: an ashigaru's iron
+    // jingasa, painted near black, drew as a white disc, its flat brim one mirror of the sky. On a hat or a helmet a dark paint (under 0.06 linear, none of it
+    // from 0.18) keeps its colour, takes a dim broad gloss and is mostly lacquer, not bare metal)
+    float black = 0;
+#if !defined(HACS_ARMOUR) && !defined(HACS_KIT)
+    black = steel * (1.0 - smoothstep(0.06, 0.18, top)) * saturate(_HacsFigureLight.y);
+    steel -= black;
+    if (black > 0)
+    {
+        s.metallic = lerp(s.metallic, 0.3, black);
+        s.smoothness = lerp(s.smoothness, min(s.smoothness, _HacsFigureLight.w > 0 ? _HacsFigureLight.w : 0.6), black);
+        s.coat *= 1.0 - 0.7 * black;
+    }
 #endif
     if (steel > 0)
     {
@@ -363,15 +377,6 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     Light sun = GetMainLight(d.shadowCoord, i.positionWS, d.shadowMask);
     half nl = dot(d.normalWS, sun.direction);
     half lit = sun.shadowAttenuation * sun.distanceAttenuation;
-#if defined(_SCREEN_SPACE_OCCLUSION) && (defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE))
-    if (_HacsFigureLight.y > 0)
-    {
-        // (what the screen's occlusion took from the sky's fill and the sun on this surface, part of it given back)
-        AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(d, sd);
-        half3 diffuse = sd.albedo * (1.0h - sd.metallic) * 0.96h;
-        color.rgb += diffuse * (d.bakedGI * (1.0h - ao.indirectAmbientOcclusion) * sd.occlusion + sun.color * lit * saturate(nl) * (1.0h - ao.directAmbientOcclusion)) * half(_HacsFigureLight.y);
-    }
-#endif
     // the look profile's switches over the surface (each a global the director sets; zero is the plain surface)
     if (s.skin > 0 && _HacsSss > 0)
     {

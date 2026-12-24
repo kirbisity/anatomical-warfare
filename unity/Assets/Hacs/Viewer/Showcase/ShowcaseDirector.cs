@@ -1104,11 +1104,10 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The figures' fill over the place's (_HacsFigureFillMore): the finish's own, and the men's shade. Set with the profile and whenever the probe in force changes.</summary>
         private void ApplyFigureFill()
         {
-            // (final, all scenes: the men's shade. Measured where they were cut-outs: the desert's sun 0.58 against a fill of 0.075 from above and 0.072 from
-            // below, so a man's shaded side stands at an eighth of his lit side, and the frame's contrast (67 there) takes that under the curve's toe; the ground,
-            // level and in the sun, never shows it. In the open a shaded upright face has half the sky and half the lit ground, about 1 to 4.5 of the sun
-            // on pale ground: the figures' fill is raised to that where the place's fill is under it, and never past FigureFillMost. Nothing where the
-            // fill is already there (the Colosseum's 0.8 of its sun, Sekigahara's wood, Edo's snow at night))
+            // (final, all scenes: the men's shade, a guard. In the open a shaded upright face has half the sky and half the lit ground, about 1 to 4.5 of the sun on
+            // pale ground; the figures' fill is raised to that where the probe in force is under it, never past FigureFillMost. Measured in the player, the places
+            // where men were cut-outs are NOT short of it (the desert's fill 0.18 up and 0.17 down against a sun of 0.58, Sekigahara's 0.52 and 0.91 against 2.57):
+            // there it raises nothing, and the cause was the paint, not the light)
             RenderSettings.ambientProbe.Evaluate(_figureWays, _figureSeen);
             float asked = OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook figures ? Mathf.Max(1f, figures.FigureFill) : 1f;
             if (OpenAir && sun != null && FigureShade > 0f)
@@ -1639,9 +1638,10 @@ namespace Hacs.Viewer.Showcase
         /// <summary>Put the profile's switches on: the surface globals the showcase shaders read, SSAO, bloom, motion blur, the sun's shadow filter and flare, the torches, the dust.</summary>
         /// <summary>(live9, the live tuner) The armour's finish's knobs over the profile's (negative: the profile's): its plate's smoothness (_HacsSteel.w).</summary>
         public static float SteelSmoothKnob = -1f;
-        /// <summary>(final, all scenes) The figures' light (HacsUrpForward's _HacsFigureLight): the darkest a figure's surface is, in linear (the casts' blacks are 0.005 to 0.012;
-        /// 0: the paint as it is), and the share of the screen's ambient occlusion a figure gives back (0: none). Knobs: -hacsKnob ShowcaseDirector.FigureDarkest=0.</summary>
-        public static float FigureDarkest = 0.03f, FigureAoBack = 0f, FigureHueMost = 2f, HatGloss = 0.6f;
+        /// <summary>(final, all scenes) The figures' light (HacsUrpForward's _HacsFigureLight): the darkest a figure's surface is, in linear (the casts' blacks are 0.005 to 0.012,
+        /// real black cloth and lacquer 0.03 to 0.05; 0: the paint as it is), how far a hat's dark iron is kept from the white polish (0: polished as the harness), how many times
+        /// its own light a paint's hue is scaled in the lift, and the most gloss of a hat's lacquer or black iron (0: the harness's). Knobs: -hacsKnob ShowcaseDirector.FigureDarkest=0.</summary>
+        public static float FigureDarkest = 0.03f, HatBlackIron = 1f, FigureHueMost = 2f, HatGloss = 0.6f;
         /// <summary>(final, all scenes) The least a figure's shaded upright side has of its sunlit side in the open (the sky's half and the lit ground's; 0: off), and the most the
         /// figures' fill is raised for it. Knobs.</summary>
         public static float FigureShade = 0.22f, FigureFillMost = 2f;
@@ -1679,7 +1679,7 @@ namespace Hacs.Viewer.Showcase
             Vector4 steel = p.Steel;
             if (SteelSmoothKnob >= 0) steel.w = SteelSmoothKnob;
             Shader.SetGlobalVector("_HacsSteel", steel);
-            Shader.SetGlobalVector("_HacsFigureLight", new Vector4(FigureDarkest, FigureAoBack, FigureHueMost, HatGloss));
+            Shader.SetGlobalVector("_HacsFigureLight", new Vector4(FigureDarkest, HatBlackIron, FigureHueMost, HatGloss));
             ApplyFigureFill();
             // (final, Edo pass 3: the same for needles and leaves, and a cool rim on the men; both nothing unless the finish asks)
             {
