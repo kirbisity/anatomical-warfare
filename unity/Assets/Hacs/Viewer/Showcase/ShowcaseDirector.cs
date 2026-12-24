@@ -272,7 +272,7 @@ namespace Hacs.Viewer.Showcase
             _sparks?.Destroy(); _sparks = null;
             _forest?.Destroy(); _forest = null; _forestMade = "";
             _colosseum?.Destroy(); _colosseum = null; _colosseumMade = "";
-            _stage?.Dispose(); _stage = null; _stageMade = ""; _floorHidden.Clear();
+            _stage?.Dispose(); _stage = null; _stageMade = ""; _floorHidden.Clear(); _floorOn = null; _floorOf = null;
             _ringCrowd?.Dispose(); _ringCrowd = null; _ringMade = ""; _placeStood = null;
             _works?.Dispose(); _works = null; _worksMade = "";
             _awning?.Destroy(); _awning = null;
@@ -458,11 +458,12 @@ namespace Hacs.Viewer.Showcase
             bool want = StagePlaces && key != null && (!PlaceSpec.Drawn(key) || (restaged && Places.PlaceDress.Enabled)) && key != PlaceSpec.Colosseum && Places.PlaceLevels.Arena(key) != null;
             string made = want ? key + "|" + arena.HalfX + "|" + arena.HalfZ + "|" + Places.PlaceLookApplier.Tier + "|" + Places.PlaceDress.Enabled + "|" + Places.PlaceLookApplier.SkyKey : "";   // (12-22: and its sky: the snow lying, the lit windows, the open air)
             if (made == _stageMade && (_stage != null) == want) { HideFloor(v, want); return; }
-            _stage?.Dispose(); _stage = null;
+            _stage?.Dispose(); _stage = null; _floorOn = null;
             _stageMade = made;
             HideFloor(v, false);
             if (!want) return;
             _stage = Places.PlaceStage.Stand(key, arena.HalfX, arena.HalfZ, v.ViewCamera, sun, transform);
+            _floorOn = _stage?.Terrain;
             HideFloor(v, true);
             Debug.Log("[showcase] place stage " + key + ": " + (_stage.Dressing != null ? _stage.Dressing.Summary : "no dressing"));
         }
@@ -602,7 +603,7 @@ namespace Hacs.Viewer.Showcase
             if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
             _forest?.Destroy(); _forest = null; _forestMade = "";
             _colosseum?.Destroy(); _colosseum = null; _colosseumMade = "";
-            _stage?.Dispose(); _stage = null; _stageMade = "";
+            _stage?.Dispose(); _stage = null; _stageMade = ""; _floorOn = null;
             HideFloor(v, false);
             _ringCrowd?.Dispose(); _ringCrowd = null; _ringMade = "";
             _works?.Dispose(); _works = null; _worksMade = "";
@@ -2864,6 +2865,7 @@ namespace Hacs.Viewer.Showcase
         /// </summary>
         private void PlaceFx(IFrameSource source)
         {
+            _floorOf = source;
             bool newSource = !ReferenceEquals(source, _placeFxSource);
             if (!newSource && (_placeFxSign != 0 || ++_placeFxPoll % 30 != 0)) return;
             _placeFxSource = source;
@@ -2981,8 +2983,22 @@ namespace Hacs.Viewer.Showcase
         private static readonly System.Func<Vector3, float> GroundAtFn = GroundAt;
 
         /// <summary>The ground's height (m) at a Unity position: the open air's near map (its r: height, the JS's x and z over its span), 0 elsewhere.</summary>
+        private static IFrameSource _floorOf;
+        private static Terrain _floorOn;
         public static float GroundAt(Vector3 p)
         {
+            // (the floor the men stand on, as their sim has it: Pyongyang, which has no land of the page's, was read as flat at 0 under men half a metre up, and no foot of theirs was ever down)
+            if (_floorOf?.Floor is System.Func<double, double, double, double> floor)
+            {
+                double at = floor(p.x, -p.z, p.y);
+                if (!double.IsNaN(at)) return (float)at;
+            }
+            // (past the fight's own floor, or a replay file, which does not say: the land as it is drawn)
+            if (_floorOn != null)
+            {
+                Vector3 corner = _floorOn.GetPosition(), size = _floorOn.terrainData.size;
+                if (p.x >= corner.x && p.z >= corner.z && p.x <= corner.x + size.x && p.z <= corner.z + size.z) return _floorOn.SampleHeight(p) + corner.y;
+            }
             if (!OpenAir) return 0f;
             var map = Shader.GetGlobalTexture(Hacs.Viewer.Env.EnvGlobals.Map) as Texture2D;
             if (map == null || map.width < 2 || !map.isReadable) return 0f;

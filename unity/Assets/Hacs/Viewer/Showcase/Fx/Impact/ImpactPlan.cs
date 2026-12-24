@@ -307,7 +307,13 @@ namespace Hacs.Viewer.Showcase.Fx
         // ---- the ground's dust: src/grounddust.js updateGroundDust over the record's frames
 
         /// <summary>(final) Whether the ground's dust reads <paramref name="man"/> (the two and the nearest to them).</summary>
-        public bool Reads(int man) => _men != null && _men.Contains(man);
+        public bool Reads(int man)
+        {
+            for (int m = 0; m < _dusty; m++) if (_men[m] == man) return true;
+            return false;
+        }
+        /// <summary>How many of the men read are read for the dust, every part of them: the first. Of the rest their feet's prints alone.</summary>
+        private int _dusty;
 
         private void RunGround(IFrameSource source, Options options, int frames = int.MaxValue)
         {
@@ -328,6 +334,10 @@ namespace Hacs.Viewer.Showcase.Fx
                 for (int i = 0; i < count; i++) if (!_men.Contains(i)) others.Add(((_buffer.Particle(i, P.Pelvis) - c).sqrMagnitude, i));
                 others.Sort((x, y) => x.d.CompareTo(y.d));
                 for (int i = 0; i < others.Count && _men.Count < 2 + options.MoreMen && _men.Count < ImpactRules.DustMen; i++) _men.Add(others[i].i);
+                _dusty = _men.Count;
+                // (a column's every man leaves his trail, not the fourteen nearest the two alone)
+                if (options.Tracks)
+                    for (int i = 0; i < others.Count && _men.Count < ImpactRules.PrintMen; i++) if (!_men.Contains(others[i].i)) _men.Add(others[i].i);
                 int cells = _men.Count * ImpactRules.DustParts.Length;
                 _moving = new bool[cells];
                 _peak = new float[cells];
@@ -357,7 +367,8 @@ namespace Hacs.Viewer.Showcase.Fx
                     int man = men[m];
                     if (FrameFlags.State(buffer.Flags[man]) == FrameFlags.Out) continue;
                     float[] radii = source.Fighter(man).Radii;
-                    for (int index = 0; index < parts; index++)
+                    int read = m < _dusty ? parts : 2;
+                    for (int index = 0; index < read; index++)
                     {
                         int slot = m * parts + index;
                         Vector3 at = buffer.Particle(man, ImpactRules.DustParts[index]);
@@ -384,10 +395,11 @@ namespace Hacs.Viewer.Showcase.Fx
                                 if ((new Vector2(at.x - printed[slot].x, at.z - printed[slot].z)).sqrMagnitude > 0.012f)
                                 {
                                     printed[slot] = at;
-                                    Prints.Add(new Print { Seconds = seconds, At = new Vector3(at.x, floor, at.z), WayX = way[slot].x, WayZ = way[slot].y, Size = ImpactRules.PrintFoot, Foot = true, Man = man });
+                                    Prints.Add(new Print { Seconds = seconds, At = new Vector3(at.x + way[slot].x * ImpactRules.PrintAhead, floor, at.z + way[slot].y * ImpactRules.PrintAhead), WayX = way[slot].x, WayZ = way[slot].y, Size = ImpactRules.PrintFoot, Foot = true, Man = man });
                                 }
                             }
                         }
+                        if (m >= _dusty) continue;
                         if (!low || speed > ImpactRules.RestSpeed * 2f)
                         {
                             moving[slot] = true;

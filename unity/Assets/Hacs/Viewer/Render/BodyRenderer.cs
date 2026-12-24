@@ -556,6 +556,7 @@ namespace Hacs.Viewer
             TinyMen = 0;
             Undressed = 0;
             if (_posed == null) return;
+            _floor = source.Floor;
             _viewFrame++;
             if (_lastFrame < 0 || frame.Frame < _lastFrame || frame.Frame - _lastFrame > SeekFrames) Warm(source, frame.Frame);
             _lastFrame = frame.Frame;
@@ -635,6 +636,9 @@ namespace Hacs.Viewer
             DrawKits(eye);
         }
 
+        /// <summary>The floor the drawn men stand on (IFrameSource.Floor): their feet roll on it.</summary>
+        private Func<double, double, double, double> _floor;
+
         /// <summary>How much longer than his own neck the drawn one may be.</summary>
         private const double NeckStretch = 1.04;
 
@@ -648,7 +652,7 @@ namespace Hacs.Viewer
             D3 crown = D3.Sub(_points[P.Head], _points[P.Neck]);
             double off = D3.Length(crown), most = man.NeckM * NeckStretch;
             if (off > most && most > 0) _points[P.Head] = D3.Add(_points[P.Neck], D3.Scale(crown, most / off));
-            man.Rig.BoneFrames(_points, man.Frames);
+            man.Rig.BoneFrames(_points, man.Frames, FrameFlags.State(frame.Flags[i]) == FrameFlags.Up && !FrameFlags.Mounted(frame.Flags[i]) ? _floor : null);
             Rig.CoherentFrames(man.Frames, man.HasPrevious ? man.Previous : null);
             Array.Copy(man.Frames, man.Previous, Rig.BoneCount);
             man.HasPrevious = true;

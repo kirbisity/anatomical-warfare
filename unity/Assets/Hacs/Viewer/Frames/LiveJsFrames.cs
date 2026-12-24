@@ -89,6 +89,7 @@ namespace Hacs.Viewer
         public event Action<LiveJsFrames> StatusArrived;
         /// <summary>The fight's soft ground and fires (slice U-PLACEFX; <see cref="IFrameSource.PlaceFx"/>): set by whoever knows the place (CSharpSim, from the sim's world), None until then.</summary>
         public Hacs.Sim.Engine.PlaceFxView PlaceFx { get; set; } = Hacs.Sim.Engine.PlaceFxView.None;
+        public Func<double, double, double, double> Floor => PlaceFx?.Floor;
         /// <summary>(U-WEATHER) The weather a custom battle was chosen to be fought in (a preset key of the place), null for any other bout or producer; set with <see cref="PlaceFx"/>, read by LiveWatch before the place's look is applied.</summary>
         public string WeatherKey { get; set; }
         /// <summary>(U-WEATHER) The bout's real place key, in-process only (the header blanks all but four places). Set, it fills <see cref="Arena"/>'s Place in memory where the header left it empty; the recorded bytes and the arena's features stay as they came.</summary>

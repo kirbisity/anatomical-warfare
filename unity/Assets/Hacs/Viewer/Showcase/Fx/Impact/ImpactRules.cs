@@ -110,6 +110,9 @@ namespace Hacs.Viewer.Showcase.Fx
         public const float DustCount = 6f, DustThrow = 1.7f, DustUp = 0.55f, DustRise = -0.04f;
         /// <summary>GROUND_DUST.bodies: the men read each frame.</summary>
         public const int DustMen = 14;
+        /// <summary>The most men whose feet leave prints, where the ground keeps them (free: the page has none); and how far (m) a print's middle is before the ankle over it.</summary>
+        public const int PrintMen = 48;
+        public const float PrintAhead = 0.07f;
         public static readonly float[] DustSize = { 0.45f, 1.3f }, DustLife = { 1.4f, 4.2f }, DustThick = { 0.2f, 0.55f };
 
         /// <summary>The parts GROUND_DUST.parts reads, each with its weight in the rule (a foot 1; the hips carry the trunk; a hand next to nothing), and the skin radius slot of FighterInfo.Radii it rides on.</summary>
