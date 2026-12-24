@@ -118,8 +118,16 @@ namespace Hacs.Game.Host
             entry.Kits = node.Has("kits") && node["kits"].IsObject ? node["kits"] : null;
             entry.Face = node.Has("face") && node["face"].IsObject ? node["face"] : null;
             entry.Faces = node.Has("faces") && node["faces"].IsObject ? node["faces"] : null;
+            entry.FaceOff = node.Has("faceOff") && node["faceOff"].IsNumber ? Js.Max(0, Js.Min(MostFaceOff, node["faceOff"].Number())) : 0;
             return entry;
         }
+
+        /// <summary>
+        /// A duel's opening (Unity's own rule of Deadliest Warrior): seconds of the fight in which the two stand in their guards and look at each other before either may strike or step,
+        /// the player's man too; 0: they begin at once, as the page's.
+        /// </summary>
+        public double FaceOff;
+        public const double MostFaceOff = 10;
 
         public static GameEntry Parse(string json) => Read(Data.ParseJson(json, "entry"));
 
@@ -147,6 +155,7 @@ namespace Hacs.Game.Host
             if (Fighters != null) { o.Key("fighters"); Write(o, Fighters); }
             if (Kits != null) { o.Key("kits"); Write(o, Kits); }
             if (Faces != null) { o.Key("faces"); Write(o, Faces); }
+            if (FaceOff > 0) o.Key("faceOff").Number(FaceOff);
             if (Face != null) { o.Key("face"); Write(o, Face); }
             return o.Close().Text;
         }
@@ -493,12 +502,24 @@ namespace Hacs.Game.Host
             TellNamesApart(entries);
             GameFaces.Wear(entry.Face, entries, playAs == 1 ? "blue" : "red", 0);
             GameFaces.WearEach(entry.Faces, entries);
+            Arena floor = content.Custom.DuelFloor(match.Place, out double middle);
             var setup = new BoutSetup
             {
-                Mode = GameModes.GameOf(entry.Mode), Scenario = null, Muster = null, Entries = entries, Seed = seed,
+                Floor = floor, Mode = GameModes.GameOf(entry.Mode), Scenario = null, Muster = null, Entries = entries, Seed = seed,
                 Place = match.Place, General = null, BattleMode = false, SimQuality = "high", Posts = match.Posts,
             };
             World world = SimSetup.CreateSim(setup, null, content.Places, call => SimWorld.CreateWorld(content.T, call, WorldContent.Load(content.T)));
+            // (the sides made about the floor's origin, then stood about where its two sides meet, each on the ground there)
+            if (floor != null && match.Posts == null)
+                for (int i = 0; i < world.Fighters.Count; i++)
+                {
+                    Fighter man = world.Fighters[i];
+                    double yaw = man.Corner == "red" ? 0 : Math.PI;
+                    if (man.Mount != null) { Mounted.PlaceMounted(world, man, man.Mount.At[0] + middle, man.Mount.At[1], yaw); continue; }
+                    double x = man.Root[0] + middle, z = man.Root[1];
+                    GridWorks works = FieldWorks.WorksOf(world.Memo, world.Arena);
+                    Fighters.PlaceOnFloor(man, x, z, works != null ? FieldWorks.ReliefAt(works, x, z) : 0, yaw);
+                }
             return new GameBout { Entry = entry, Setup = setup, World = world, Place = match.Place, Title = TitleOf(entry, entries) };
         }
 

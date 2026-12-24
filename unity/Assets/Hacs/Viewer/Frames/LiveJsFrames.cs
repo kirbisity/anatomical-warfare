@@ -36,7 +36,7 @@ namespace Hacs.Viewer
         private readonly int _chunkBytes;
         // (A long battle's old frames are let go: 510 men are some 85 KB a frame, 5 MB a second. A chunk whose frames are all older than KeepFrames is filled
         // again, once more than MostChunks are held, so a duel keeps its every frame as before. What reads a live bout reads near its newest frame:
-        // the drawn pair, the blood and the dust from their own cursors, a blade's trail; a rewind is a recording's (RecordedJsFrames), never this one's.)
+        // the drawn pair, the blood and the dust from their own cursors, a blade's trail; a duel held whole (Whole) is wound back by photo mode.)
         /// <summary>The newest frames always held (10 s), and the chunks held before any is let go (64 MB).</summary>
         public const int KeepFrames = 600, MostChunks = 8;
         private readonly List<int> _chunkLast = new List<int>();
@@ -338,6 +338,7 @@ namespace Hacs.Viewer
                     return false;
                 case LooseKind when loose != null:
                     ReadLoose(loose);
+                    KeepLoose();
                     return false;
                 case LooseKind:
                 {
@@ -386,6 +387,7 @@ namespace Hacs.Viewer
                         one.Arms[2] = -one.Arms[2]; one.Arms[5] = -one.Arms[5]; one.Arms[8] = -one.Arms[8];
                         _loose.Add(one);
                     }
+                    KeepLoose();
                     return false;
                 }
                 case LookKind:
@@ -410,6 +412,40 @@ namespace Hacs.Viewer
                 default:
                     return false;
             }
+        }
+
+        // Every change of what lies loose, stands in a wound or flies, by the newest frame it came with: a duel watched again shows them as they were then.
+        private sealed class LooseThen { public int Frame; public LooseWeapon[] Arms; public LiveArrow[] Arrows; public LiveBow[] Bows; }
+        private readonly List<LooseThen> _looseThen = new List<LooseThen>();
+        /// <summary>The fights whose loose things are kept (men at most).</summary>
+        public const int LooseKeptMen = 12;
+
+        private void KeepLoose()
+        {
+            if (_h == null || _h.Fighters.Length > LooseKeptMen) return;
+            var then = new LooseThen { Frame = Math.Max(0, FrameCount - 1), Arms = new LooseWeapon[_loose.Count], Arrows = new LiveArrow[_arrows.Count], Bows = new LiveBow[_bows.Count] };
+            for (int i = 0; i < then.Arms.Length; i++)
+            {
+                then.Arms[i] = new LooseWeapon { Kind = _loose[i].Kind, Dropped = _loose[i].Dropped };
+                Array.Copy(_loose[i].Arms, then.Arms[i].Arms, _loose[i].Arms.Length);
+            }
+            for (int i = 0; i < then.Arrows.Length; i++) then.Arrows[i] = new LiveArrow { At = _arrows[i].At, Flight = _arrows[i].Flight, Landed = _arrows[i].Landed, Length = _arrows[i].Length };
+            for (int i = 0; i < then.Bows.Length; i++) then.Bows[i] = new LiveBow { Fighter = _bows[i].Fighter, Draw = _bows[i].Draw, Handle = _bows[i].Handle, Length = _bows[i].Length, Hand = _bows[i].Hand };
+            _looseThen.Add(then);
+        }
+
+        /// <summary>Whether the fight can be watched again from its start: its every frame held, and what lay loose in it.</summary>
+        public bool Whole => _h != null && OldestFrame == 0 && FrameCount > 1 && _h.Fighters.Length <= LooseKeptMen;
+
+        /// <summary>The loose things as they were at <paramref name="frame"/> (the fight held meanwhile: the next packet, or the newest frame asked, brings back the present).</summary>
+        public void LooseAt(int frame)
+        {
+            if (!Whole) return;
+            _loose.Clear(); _arrows.Clear(); _bows.Clear();
+            int at = _looseThen.Count - 1;
+            while (at >= 0 && _looseThen[at].Frame > frame) at--;
+            if (at < 0) return;
+            _loose.AddRange(_looseThen[at].Arms); _arrows.AddRange(_looseThen[at].Arrows); _bows.AddRange(_looseThen[at].Bows);
         }
 
         /// <summary>The loose packet's things from its typed rows (the in-process path): what the JSON below gives, into the same pooled objects, the JS z negated.</summary>

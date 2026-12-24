@@ -178,6 +178,13 @@ namespace Hacs.Menu.Setup
         /// <summary>What each fighter brings (ride or not, armour, adjusting his weapons) over these fighters.</summary>
         public VersusKits Kits => VersusKits.Of(this, _content);
 
+        /// <summary>The weathers a place offers a duel (its own as a custom battle's ground), or none.</summary>
+        public CustomWeathers WeathersOf(string place)
+        {
+            foreach (string map in _content.Custom.MapKeys()) if (map == place) return CustomWeathers.Of(_content, place);
+            return null;
+        }
+
         /// <summary>The place horsemen fight in (the open field, with room to charge and wheel round).</summary>
         public const string RidersPlace = "field";
 

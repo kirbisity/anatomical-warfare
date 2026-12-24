@@ -16,7 +16,7 @@ namespace Hacs.Menu.Setup
         /// </summary>
         public static readonly IReadOnlyList<string> PlaceKeys = new[]
         {
-            "ring", "colosseum", "subway", "meadow", "stadium", "town", "port", "sengoku", "plain", "coastFort", "coastVillage", "field",
+            "ring", "colosseum", "subway", "meadow", "stadium", "town", "port", "sengoku", "plain", "coastFort", "coastVillage", "field", "canaltown", "pyongyang",
         };
 
         /// <summary>The stage the screen shows, kept for the session (the menu scene is rebuilt after a fight; this is not).</summary>
@@ -32,6 +32,12 @@ namespace Hacs.Menu.Setup
         /// for a weapon, ring for bare hands: <see cref="VersusFighters.PlaceFor"/>) and <see cref="Place"/> is only the screen's default mark.
         /// </summary>
         public bool PlaceChosen { get; private set; }
+
+        /// <summary>The weather and the hour picked for the place (Prefs' BattleSky: the picture's only), each null: as the place has it. Another place forgets them.</summary>
+        public string Weather, Hour;
+
+        /// <summary>Seconds the two stand and look at each other before the first blow (GameEntry.FaceOff); a key begins at once.</summary>
+        public const double FaceOff = 3;
 
         /// <summary>-1 watch (both sides AI), 0 play red, 1 play blue.</summary>
         public int PlayAs;
@@ -59,6 +65,7 @@ namespace Hacs.Menu.Setup
         public void SetPlace(int index)
         {
             if (index < 0 || index >= PlaceKeys.Count) throw new ArgumentOutOfRangeException(nameof(index));
+            if (Place != PlaceKeys[index]) Weather = Hour = null;
             Place = PlaceKeys[index];
             PlaceChosen = true;
         }
@@ -66,7 +73,7 @@ namespace Hacs.Menu.Setup
         /// <summary>Sets the place by its key; a key the stage does not offer is refused.</summary>
         public void SetPlace(string key)
         {
-            for (int i = 0; i < PlaceKeys.Count; i++) if (PlaceKeys[i] == key) { Place = key; PlaceChosen = true; return; }
+            for (int i = 0; i < PlaceKeys.Count; i++) if (PlaceKeys[i] == key) { SetPlace(i); return; }
             throw new ArgumentException("no place '" + key + "'", nameof(key));
         }
 
@@ -74,6 +81,7 @@ namespace Hacs.Menu.Setup
         public void ClearPlace()
         {
             Place = VersusFighters.Place;
+            Weather = Hour = null;
             PlaceChosen = false;
         }
 
@@ -89,6 +97,9 @@ namespace Hacs.Menu.Setup
         {
             if (fighters == null) throw new ArgumentNullException(nameof(fighters));
             GameRequest request = fighters.Request(red, blue, seed, PlaceChosen ? Place : null, PlayAs);
+            request.FaceOff = FaceOff;
+            Hacs.Prefs.BattleSky.PickWeather(request.Place, PlaceChosen ? Weather : null);
+            Hacs.Prefs.BattleSky.Pick(request.Place, PlaceChosen ? Hour : null);
             Red = red;
             Blue = blue;
             return request;

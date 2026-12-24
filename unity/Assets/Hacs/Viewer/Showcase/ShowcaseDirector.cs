@@ -3058,10 +3058,12 @@ namespace Hacs.Viewer.Showcase
             // morning after the bombardment, a 316 m mist under a 15-degree sun, was the wood's golden 31-degree day, its greens lit yellow)
             Live.Opening += w =>
             {
-                Places.PlaceLookApplier.WeatherKey = w.Shown?.WeatherKey;
+                // (a duel's weather and hour are picked beside its place, Deadliest Warrior's, as a custom battle's are)
+                bool duel = w.Shown?.Key != null && w.Shown.Key.StartsWith("versus", System.StringComparison.Ordinal);
+                Places.PlaceLookApplier.WeatherKey = w.Shown?.WeatherKey ?? (duel ? global::Hacs.Prefs.BattleSky.WeatherFor(w.Shown.PlaceKey) : null);
                 Places.PlaceLookApplier.Level = Places.PlaceLookApplier.LevelOfBout(w.Shown?.Key);
                 // (12-22: a custom battle's hour, picked beside its weather in the menu; every other battle's its own)
-                Places.PlaceLookApplier.HourKey = w.Shown?.Key != null && w.Shown.Key.StartsWith("custom", System.StringComparison.Ordinal) ? global::Hacs.Prefs.BattleSky.HourFor(w.Shown.PlaceKey) : null;
+                Places.PlaceLookApplier.HourKey = duel || w.Shown?.Key != null && w.Shown.Key.StartsWith("custom", System.StringComparison.Ordinal) ? global::Hacs.Prefs.BattleSky.HourFor(w.Shown.PlaceKey) : null;
             };
             Live.Opened += w =>
             {

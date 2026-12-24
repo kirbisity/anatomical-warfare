@@ -94,7 +94,7 @@ namespace Hacs.Menu.UI
             }
             Root.Add(row);
 
-            _panel = new VersusStagePanel(strings, Stage);
+            _panel = new VersusStagePanel(strings, Stage, fighters.WeathersOf);
             _panel.Root.style.flexShrink = 0;
             Root.Add(_panel.Root);
 
