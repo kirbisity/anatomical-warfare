@@ -19,6 +19,8 @@ namespace Hacs.Viewer
         public const double ClothHold = 2.0, ClothChallenge = 0.4, ClothWarm = 0.0, ClothFade = 0.3;
         /// <summary>The cloth of a modelled kit's soft parts too (off: only the lofted clothes').</summary>
         public static bool ClothKits = true;
+        /// <summary>Off: the simulated cloth goes on stepping but the body's own is drawn (a check's two stills of one moment, with and without).</summary>
+        public static bool ClothShown = true;
         /// <summary>A line in the log every so many seconds (0: none); <c>-hacsClothLog</c> sets 5.</summary>
         public static double ClothLogEvery = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? Array.Empty<string>(), "-hacsClothLog") >= 0 ? 5 : 0;
 
@@ -51,6 +53,9 @@ namespace Hacs.Viewer
         /// <summary>The last frame's: milliseconds of the processor spent stepping the cloth, of the graphics card (0 where it is not told), dispatches, points, men.</summary>
         public double ClothCpuMs, ClothGpuMs;
         public int ClothDispatches, ClothPoints, ClothMen, ClothTicks;
+        /// <summary>The same of the last frame in which the cloth stepped (a paused frame only skins and checks), and the most since the men were made.</summary>
+        public double ClothStepGpuMs, ClothStepCpuMs, ClothMostGpuMs, ClothMostCpuMs;
+        public int ClothStepDispatches, ClothStepTicks, ClothMostDispatches;
 
         /// <summary>What the shaders read where nobody's cloth is bound: nothing, and no share of it.</summary>
         private static void ClothGlobals()
@@ -219,6 +224,11 @@ namespace Hacs.Viewer
             _clothSampler.End();
             ClothCpuMs = (System.Diagnostics.Stopwatch.GetTimestamp() - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             ClothGpuMs = _clothRecorder.gpuElapsedNanoseconds * 1e-6;
+            if (ClothTicks > 0)
+            {
+                ClothStepGpuMs = ClothGpuMs; ClothStepCpuMs = ClothCpuMs; ClothStepDispatches = ClothDispatches; ClothStepTicks = ClothTicks;
+                ClothMostGpuMs = Math.Max(ClothMostGpuMs, ClothGpuMs); ClothMostCpuMs = Math.Max(ClothMostCpuMs, ClothCpuMs); ClothMostDispatches = Math.Max(ClothMostDispatches, ClothDispatches);
+            }
             ClothTell(real);
         }
 
@@ -297,7 +307,7 @@ namespace Hacs.Viewer
         /// <summary>Man <paramref name="i"/>'s simulated cloth for the draw of his lofted mesh (<paramref name="kit"/>: of his kit); false, and nothing set, where he has none in a slot.</summary>
         private bool ClothBind(MaterialPropertyBlock block, int i, bool kit)
         {
-            if (i >= _cloth.Length || _cloth[i] == null || _cloth[i].Share <= 0f || i != _clothSlot[0] && i != _clothSlot[1]) return false;
+            if (!ClothShown || i >= _cloth.Length || _cloth[i] == null || _cloth[i].Share <= 0f || i != _clothSlot[0] && i != _clothSlot[1]) return false;
             ClothPiece piece = kit ? _cloth[i].Kit : _cloth[i].Loft;
             if (piece == null) return false;
             block.SetFloat(ClothShareId, _cloth[i].Share);
@@ -337,6 +347,7 @@ namespace Hacs.Viewer
         {
             var text = new System.Text.StringBuilder();
             text.AppendFormat(CultureInfo.InvariantCulture, "mode {0} (ready {1}), {2} men, {3} points, {4} dispatches, gpu {5:F3} ms, cpu {6:F3} ms", ClothSwitch.Mode, ClothSwitch.Ready, ClothMen, ClothPoints, ClothDispatches, ClothGpuMs, ClothCpuMs);
+            text.AppendFormat(CultureInfo.InvariantCulture, "\n  last stepping frame: {0} steps, {1} dispatches, gpu {2:F3} ms, cpu {3:F3} ms; most: {4} dispatches, gpu {5:F3} ms, cpu {6:F3} ms", ClothStepTicks, ClothStepDispatches, ClothStepGpuMs, ClothStepCpuMs, ClothMostDispatches, ClothMostGpuMs, ClothMostCpuMs);
             for (int s = 0; s < 2; s++)
             {
                 int i = _clothSlot[s];

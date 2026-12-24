@@ -60,7 +60,7 @@ namespace Hacs.Player
             Note(session.Request?.Title + " at " + (LiveGameFlow.Running?.Watch?.Viewer?.Source?.Arena?.Place ?? "?"));
         }
 
-        /// <summary>(hold-versus-RED-BLUE[-PLACE]) A watched bout of two of the roster, each `key` or `key.design` (his outfit's design), for the live tuner to hold.</summary>
+        /// <summary>(hold-versus-RED-BLUE[-PLACE[-SEED]]) A watched bout of two of the roster, each `key` or `key.design` (his outfit's design), for the live tuner to hold.</summary>
         private IEnumerator HoldVersus(string spec)
         {
             string[] part = spec.Split('-');
@@ -73,7 +73,7 @@ namespace Hacs.Player
                 if (key.Length > 1) fighter.Inputs.Get("outfit")?.Set("design", double.Parse(key[1], System.Globalization.CultureInfo.InvariantCulture));
                 return SavedFighters.JsonOf(fighter);
             }
-            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = part.Length > 2 ? part[2] : null, Seed = 1, PlayAs = -1, Title = spec, FightersJson = "{\"red\":[" + Man(part[0]) + "],\"blue\":[" + Man(part[1]) + "]}" };
+            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = part.Length > 2 ? part[2] : null, Seed = part.Length > 3 ? int.Parse(part[3], System.Globalization.CultureInfo.InvariantCulture) : 1, PlayAs = -1, Title = spec, FightersJson = "{\"red\":[" + Man(part[0]) + "],\"blue\":[" + Man(part[1]) + "]}" };
             Expect(MenuRouter.StartGame(request), "the bout was refused");
             GameSession session = GameSession.Current;
             yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 240, "loading");
