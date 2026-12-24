@@ -254,7 +254,7 @@ namespace Hacs.Content
             {
                 double[] from = RgbOf(set[r]["from"].Text()), to = RgbOf(set[r]["to"].Text());
                 bool within = true;
-                for (int i = 0; i < 3; i++) within &= c[i] >= Math.Min(from[i], to[i]) - 4 && c[i] <= Math.Max(from[i], to[i]) + 4;
+                for (int i = 0; i < 3; i++) within &= c[i] >= Js.Min(from[i], to[i]) - 4 && c[i] <= Js.Max(from[i], to[i]) + 4;
                 if (within) return set[r];
             }
             return null;

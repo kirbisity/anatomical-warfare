@@ -238,7 +238,7 @@ namespace Hacs.Sim.AI
             if (place == null) return null;
             double away = CommandApart(place, CommandAt(fighter));
             if (WithinReach(d, fighter, opponent, EngageOf(command) ?? spec.Engage) && away < (LeashOf(command) ?? spec.Leash)) return "fight";
-            if (MarchAtEase(command, fighter, place, opponent)) return "obeyed";
+            if (MarchAtEase(d, world, command, fighter, place, opponent)) return "obeyed";
             GoToPlace(d, fighter, place, opponent);
             if (away < spec.TurnFrom) ShootFromPlace(d, world, fighter, opponent, style, ShootWithinOf(command) ?? double.PositiveInfinity);
             return "obeyed";
