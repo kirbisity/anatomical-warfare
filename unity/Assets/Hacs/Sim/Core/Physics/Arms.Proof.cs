@@ -22,7 +22,8 @@ namespace Hacs.Sim.Physics
             if (built.Pierce == 0) return guard;
             // (Mail or cloth met where the build tells of plates: a part of the place they do not reach.)
             if (stuff == "mail" && !built.Rings || stuff == "cloth" && built.Plates) return guard;
-            return guard.Copy().Set("pierce", built.Pierce);
+            // (The guard is this call's own, made anew by KitGuardAt: written in place.)
+            return guard.Set("pierce", built.Pierce);
         }
 
         internal struct BuiltProof

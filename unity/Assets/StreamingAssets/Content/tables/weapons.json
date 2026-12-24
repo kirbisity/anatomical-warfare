@@ -3154,7 +3154,7 @@
           "stringKg": 0.024,
           "tipKg": 0.08,
           "arrowKg": 0.11,
-          "arrowLength": 1.0,
+          "arrowLength": 1,
           "arrowShaft": 0.012,
           "points": [
             {

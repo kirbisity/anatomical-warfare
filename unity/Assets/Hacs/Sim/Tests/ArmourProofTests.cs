@@ -98,7 +98,7 @@ namespace Hacs.Sim.Tests
         public void AnArcherLaysTheNarrowHeadForArmourAndTheBroadOneForCloth()
         {
             var ai = Hacs.Sim.AI.AiData.Load(name => SimFiles.Read("Data", name));
-            foreach ((string mark, int point) in new[] { ("knight", 0), ("bow", 1) }) // js-for-of
+            foreach ((string mark, int point) in new[] { ("knight", 0), ("mingBow", 1) }) // js-for-of
             {
                 World world = Engine.Sim.CreateWorld(T, new List<WorldEntry> { new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["longbow"]), Corner = "red" },
                     new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets[mark]), Corner = "blue" } }, new WorldOptions { Seed = 2, KitLevel = _ => 0 });
