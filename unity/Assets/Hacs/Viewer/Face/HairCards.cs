@@ -243,12 +243,12 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Build a man's hair for his lattice head (<paramref name="g"/>, its painted scalp), his style, facial hair and headgear.</summary>
-        public static HairMesh Build(HeadGeometry g, string style, string length, string facialHair, Helm helm, int seed)
+        public static HairMesh Build(HeadGeometry g, string style, string length, string facialHair, Helm helm, int seed, bool ribbons = true)
         {
             HairShape shape = HairStyles.Of(style, length);
             var mesh = new HairMesh { Shape = shape, FacialHair = facialHair ?? "none", Helm = helm };
             var surface = new HeadSurface(g.Skull, g.Radius);
-            var b = new Builder(mesh, g, surface, shape, helm, seed);
+            var b = new Builder(mesh, g, surface, shape, helm, seed) { Ribboned = ribbons };
             if (helm == Helm.Hidden && shape.Family != HairFamily.Bald)
             {
                 // (a helmet that hides the hair still lets a plait hang from under it at the nape: the queue under a Qing helmet; long hair's back below it)
@@ -305,6 +305,8 @@ namespace Hacs.Viewer
             private float R(double share) => (float)(share * _r);
 
             /// <summary>Under a hat (open on top or not): only what is below its brim.</summary>
+            /// <summary>Whether a tied knot's two ribbons fall down his back: a Chinese scholar's.</summary>
+            public bool Ribboned = true;
             private bool Hatted => _helm == Helm.Hat || _helm == Helm.OpenHat;
 
             /// <summary>The cap's thickness (m) at a scalp point.</summary>
@@ -738,7 +740,7 @@ namespace Hacs.Viewer
                         Chonmage();
                         break;
                     case HairPart.Kinds.Ribbon:
-                        if (Hatted) return;
+                        if (Hatted || !Ribboned) return;
                         Ribbons(part);
                         break;
                 }

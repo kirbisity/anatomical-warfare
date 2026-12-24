@@ -67,7 +67,8 @@ namespace Hacs.Viewer
         private static HairMesh HairCardsOf(HeadGeometry g, FaceRecord record)
         {
             FaceCast cast = record.Cast;
-            return HairCards.Build(g, cast.HairStyle, cast.HairLength, cast.FacialHair, HairCards.HelmOf(record), (int)(cast.Detail[0] * 1000) + 7);
+            return HairCards.Build(g, cast.HairStyle, cast.HairLength, cast.FacialHair, HairCards.HelmOf(record), (int)(cast.Detail[0] * 1000) + 7,
+                cast.FaceId == null || !cast.FaceId.StartsWith("japanese", StringComparison.Ordinal));
         }
 
         /// <summary>His hair from its cards (<see cref="HairCardsOf"/>): null when he has none to draw.</summary>

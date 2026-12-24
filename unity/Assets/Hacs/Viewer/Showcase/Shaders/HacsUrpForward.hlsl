@@ -359,10 +359,10 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     }
 #endif
     // (dark cloth, worn: its nap scatters the sky's light where a smooth dark thing takes it in, so a faded indigo or a black robe keeps its folds against snow. Lacquer, leather's polish,
-    // steel and skin are not it; full at the paint of a black robe, gone at a tenth of the light)
+    // steel and skin are not it; full at the paint of a black robe, gone where its strongest colour is a seventh of the light: by its luminance a bright blue tabard was dark too)
     half darkCloth = 0.0h;
 #if defined(HACS_ARMOUR) || defined(HACS_KIT)
-    darkCloth = saturate(1.15h - dot(s.albedo, half3(0.2126, 0.7152, 0.0722)) * 11.5h) * saturate(1.0h - s.metallic * 4.0h) * saturate(1.0h - s.skin) * saturate((0.5h - half(s.smoothness)) * 5.0h);
+    darkCloth = saturate(1.15h - max(s.albedo.r, max(s.albedo.g, s.albedo.b)) * 8.0h) * saturate(1.0h - s.metallic * 4.0h) * saturate(1.0h - s.skin) * saturate((0.5h - half(s.smoothness)) * 5.0h);
     d.bakedGI *= 1.0h + 0.9h * darkCloth;
 #endif
 #if defined(HACS_ARMOUR)

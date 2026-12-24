@@ -465,9 +465,13 @@ namespace Hacs.Viewer
             return i < _accessories.Length ? _accessories[i] : null;
         }
 
+        /// <summary>Every man bareheaded (the live tuner's knob: what is under his headgear).</summary>
+        public static bool AllOff;
+
         /// <summary>Whether his helmet has been knocked off by <paramref name="frame"/>.</summary>
         private bool HelmetOff(int i, int frame)
         {
+            if (AllOff) return true;
             List<DressEvent> his = AccessoriesOf(i);
             for (int e = 0; his != null && e < his.Count; e++) if (his[e].Helmet && his[e].Frame <= frame) return true;
             return false;
@@ -479,7 +483,7 @@ namespace Hacs.Viewer
             for (int k = 0; k < pieces.Length; k++)
             {
                 string group = meshes.File.Pieces[pieces[k]].Group;
-                bool hide = false;
+                bool hide = AllOff && (group == "headgear" || group == "prop:kasa");
                 if (group.StartsWith("hilt:", System.StringComparison.Ordinal))
                 {
                     byte flags = posed.Flags[i];
