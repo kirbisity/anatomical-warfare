@@ -1590,7 +1590,7 @@ namespace Hacs.Viewer.Showcase
         private float _exposureBase, _meter;
 
         /// <summary>Where sunlit skin begins to be held under white, and the most it comes to (linear, after the exposure); <c>-hacsSkinAsBefore</c>: neither.</summary>
-        public const float SkinKnee = 0.2f, SkinMost = 0.42f;
+        public const float SkinKnee = 0.07f, SkinMost = 0.27f;
         private static readonly bool SkinAsBefore = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsSkinAsBefore") >= 0;
 
         /// <summary>The camera's metering (F3): looking into the sun the lens is stopped down, away from it opened up, eased as a man's eye is (a cut's first frame: at once).</summary>

@@ -21,6 +21,13 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #ifdef HACS_PASS_FORWARD
+#if defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS)
+// (the screen's occlusion on a man is taken a share of, HacsUrpForward: whole, its grain lay as brown blotches on his arms and neck and blacked his shaded side. URP leaves it
+// off a transparent surface's lighting)
+#define _SURFACE_TYPE_TRANSPARENT
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/AmbientOcclusion.hlsl"
+#undef _SURFACE_TYPE_TRANSPARENT
+#endif
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #endif
 #ifdef HACS_PASS_SHADOW

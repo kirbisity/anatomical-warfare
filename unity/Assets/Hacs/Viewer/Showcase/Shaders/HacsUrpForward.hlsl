@@ -340,7 +340,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     d.bakedGI = max(half3(0, 0, 0), SampleSH(d.normalWS)) * half(1.0 + _HacsFigureFillMore);
 #if defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS)
     // (a man in the sun stands on sunlit ground, which throws some of it back up his shaded side: by the sky's light alone that side was black in a hard low sun)
-    d.bakedGI += half3(1.0, 0.95, 0.88) * max(0.0h, 0.07h * dot(half3(_MainLightColor.rgb), half3(0.2126, 0.7152, 0.0722)) - dot(d.bakedGI, half3(0.2126, 0.7152, 0.0722)));
+    d.bakedGI += half3(1.0, 0.95, 0.88) * max(0.0h, 0.045h * dot(half3(_MainLightColor.rgb), half3(0.2126, 0.7152, 0.0722)) - dot(d.bakedGI, half3(0.2126, 0.7152, 0.0722)));
 #endif
     d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
     d.shadowMask = half4(1, 1, 1, 1);
@@ -384,7 +384,14 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     sd.clearCoatMask = 0;
     sd.clearCoatSmoothness = 1;
 
+#if defined(_SCREEN_SPACE_OCCLUSION) && (defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS))
+    half hollow = half(saturate(SampleAmbientOcclusion(d.normalizedScreenSpaceUV) + (1.0 - _AmbientOcclusionParam.x)));
+    sd.occlusion *= lerp(0.45h, 1.0h, hollow);
+#endif
     half4 color = UniversalFragmentPBR(d, sd);
+#if defined(_SCREEN_SPACE_OCCLUSION) && (defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS))
+    color.rgb *= lerp(0.75h, 1.0h, hollow);
+#endif
     if (_HacsNightRim.r + _HacsNightRim.g + _HacsNightRim.b > 0)
     {
         half rim = pow(1.0h - saturate(dot(d.normalWS, d.viewDirectionWS)), 3.0h) * saturate(d.normalWS.y * 0.5h + 0.6h);
@@ -501,11 +508,11 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     {
         // skin in full sun kept under white, its hue whole: past the knee its light is let in ever less, to the most. The film's shoulder and the grade's contrast
         // took a sunlit face to paper white, forehead, cheek and chin of one tone
-        // (cloth, wood and steel a little later: at twice the light a knight by a low sun was still white from crest to heel; a shaft or a blade held up in the sun was a white bar with no edge to it)
+        // (cloth, wood and steel a little later: at three times the light a knight by a low sun was still white from crest to heel; a shaft or a blade held up in the sun was a white bar with no edge to it)
     #ifdef HACS_HANDS
         half2 roll = half2(_HacsSkinRoll.xy);
     #else
-        half2 roll = half2(_HacsSkinRoll.xy) * (s.skin > 0 ? 1.0h : 1.35h);
+        half2 roll = half2(_HacsSkinRoll.xy) * (s.skin > 0 ? 1.0h : 2.1h);
     #endif
         half y = dot(color.rgb, half3(0.2126, 0.7152, 0.0722)), room = roll.y - roll.x;
         if (y > roll.x) color.rgb *= (roll.x + room * (1.0h - exp(-(y - roll.x) / room))) / y;
