@@ -78,7 +78,7 @@ namespace Hacs.Player
             yield return new WaitForSecondsRealtime(1.5f);
             if (LiveGameFlow.Running?.Watch?.Viewer is BattleViewer viewer) viewer.Playback.Playing = false;
             LiveHold.Pace = pace => { if (LiveGameFlow.Running?.Watch?.Viewer is BattleViewer held) held.Playback.SetSpeed(pace); };
-            LiveHold.Fixed = dt => { if (LiveGameFlow.Running?.Watch != null) LiveGameFlow.Running.Watch.FixedDt = dt; };
+            LiveHold.Clock = dt => { if (LiveGameFlow.Running?.Watch != null) LiveGameFlow.Running.Watch.FixedDt = dt; };
             LiveHold.Playing = on => { if (LiveGameFlow.Running?.Watch?.Viewer is BattleViewer held) held.Playback.Playing = on; };
             LiveHold.Pose at = LiveHold.At(LiveHold.Place, 0);
             director.HoldEye = at.Eye; director.HoldAim = at.Aim; director.HoldFov = at.Fov;

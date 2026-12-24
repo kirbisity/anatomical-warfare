@@ -22,20 +22,20 @@ namespace Hacs.Viewer.Showcase
         public static System.Action<float> Pace;
         /// <summary>The watched fight's own step a drawn frame (s; 0: by the clock). A live fight goes by the clock's real time (LiveWatch.FixedDt), whatever
         /// Time.captureDeltaTime says: stepped without this, two drawn frames of a batch editor were a fifth of a second of the fight.</summary>
-        public static System.Action<float> Fixed;
+        public static System.Action<float> Clock;
         /// <summary>The held fight played for this many drawn frames at a sixtieth of a second each (Time.captureDeltaTime), then stopped: a batch editor draws a few
         /// frames a second, and by the clock the fight skips a dozen frames between two drawn, so what reads it frame by frame (a footfall's dust) sees nothing.</summary>
         public static int Steps;
         public static void Step60() => Step(60);
         public static void Step180() => Step(180);
         public static void Step600() => Step(600);
-        private static void Step(int frames) { Steps = frames; UnityEngine.Time.captureDeltaTime = 1f / 60f; Fixed?.Invoke(1f / 60f); Run(); }
+        private static void Step(int frames) { Steps = frames; UnityEngine.Time.captureDeltaTime = 1f / 60f; Clock?.Invoke(1f / 60f); Run(); }
         /// <summary>A frame of the hold: the stepping counted down, and the fight stopped at its end.</summary>
         public static void Stepped() { if (Steps > 0 && --Steps == 0) Stop(); }
         public static void Run() { Pace?.Invoke(1f); Playing?.Invoke(true); }
         /// <summary>At a quarter speed: a batch editor draws a few frames a second, and what reads the fight frame by frame (a footfall's dust) needs them close.</summary>
         public static void Slow() { Pace?.Invoke(0.25f); Playing?.Invoke(true); }
-        public static void Stop() { Steps = 0; UnityEngine.Time.captureDeltaTime = 0f; Fixed?.Invoke(0f); Playing?.Invoke(false); }
+        public static void Stop() { Steps = 0; UnityEngine.Time.captureDeltaTime = 0f; Clock?.Invoke(0f); Playing?.Invoke(false); }
 
         public struct Pose { public Vector3 Eye, Aim; public float Fov; }
 

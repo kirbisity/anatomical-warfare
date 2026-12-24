@@ -27,7 +27,7 @@ namespace Hacs.Viewer.Showcase
         public static void Step1() => Step(1);
         public static void Step2() => Step(2);
         public static void Step4() => Step(4);
-        private static void Step(int frames) { LiveHold.Steps = frames; Time.captureDeltaTime = 1f / 60f; LiveHold.Fixed?.Invoke(1f / 60f); LiveHold.Playing?.Invoke(true); }
+        private static void Step(int frames) { LiveHold.Steps = frames; Time.captureDeltaTime = 1f / 60f; LiveHold.Clock?.Invoke(1f / 60f); LiveHold.Playing?.Invoke(true); }
         public static void Hide() => BodyRenderer.ClothShown = false;
         public static void Show() => BodyRenderer.ClothShown = true;
         public static void Step2Hidden() { Hide(); Follow(); Step(2); }
