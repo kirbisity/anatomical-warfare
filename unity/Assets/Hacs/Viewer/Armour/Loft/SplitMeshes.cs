@@ -208,7 +208,9 @@ namespace Hacs.Viewer
             public Vector2 Uv;
             public Half4 Bare, Bones, Weights;
             public ushort Sway, Air;
-            public Half4 FallOff, FallWay;
+            public Half4 FallOff;
+            /// <summary>(floats: its w packs a bone, a count and an angle in one number, thousands high)</summary>
+            public Vector4 FallWay;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -231,7 +233,7 @@ namespace Hacs.Viewer
             new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float16, 4),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord4, VertexAttributeFormat.Float16, 2),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord5, VertexAttributeFormat.Float16, 4),
-            new VertexAttributeDescriptor(VertexAttribute.TexCoord6, VertexAttributeFormat.Float16, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord6, VertexAttributeFormat.Float32, 4),
         };
 
         /// <summary>A split mesh as the GPU takes it, made on any thread: the paints of one build share all but their colours.</summary>
@@ -268,7 +270,7 @@ namespace Hacs.Viewer
                     Bare = new Half4(d.Bare[v].x, d.Bare[v].y, d.Bare[v].z, 0f),
                     Bones = new Half4(d.Bones[v]), Weights = new Half4(d.Weights[v]),
                     Sway = Mathf.FloatToHalf(loose.x), Air = Mathf.FloatToHalf(loose.y),
-                    FallOff = new Half4(d.FallOff[v]), FallWay = new Half4(d.FallWay[v]),
+                    FallOff = new Half4(d.FallOff[v]), FallWay = d.FallWay[v],
                 };
             }
             int count = 0;

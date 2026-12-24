@@ -44,7 +44,7 @@ namespace Hacs.Viewer
         {
             if (dress == null || !dress.Inputs.IsObject || !DressTables.Get(out Tables t, out MemoTables memo)) return DressValue.Null;
             OutfitWorn worn = Outfits.OutfitOf(t, memo, new DressOutfitInputs(dress));
-            return worn.Look == null ? DressValue.Null : DressJson.Of(worn.Look);
+            return worn.Look == null ? DressValue.Null : LooseCloth.Worn(DressJson.Of(worn.Look), worn.Kind);
         }
 
         private static ArmourDress DressOf(DressInputs dress, Tables t, MemoTables memo)
@@ -56,7 +56,7 @@ namespace Hacs.Viewer
             BodyModel model = Bodies.BuildBody(t, t.Moves, memo, raw);
             return new ArmourDress
             {
-                Look = worn.Look == null ? DressValue.Null : DressJson.Of(worn.Look),
+                Look = worn.Look == null ? DressValue.Null : LooseCloth.Worn(DressJson.Of(worn.Look), worn.Kind),
                 Outfit = worn.Kind,
                 Faction = Outfits.FactionOf(t, memo, outfitInputs),
                 // (an array of names, or a name: the krug's 'all')
@@ -81,7 +81,13 @@ namespace Hacs.Viewer
                 // (loftbody.js :5101: the painted ribs are the plain loft's, never the sculpted base's)
                 Tight = dress.Look.Get("fit").AsString() == "tight", RibBand = false, HideCovered = true, HeatBoneNames = FitFinishInputs.HeatNamesOf(rig), SkinRig = rig,
             };
-            FitFinal final = LoftSeams.Close(FitFinish.Run(mesh, parts, Spec, inputs), frames);
+            FitFinal final = FitFinish.Run(mesh, parts, Spec, inputs);
+            // (a kit is modelled over close clothes)
+            if (dress.Kit == null) LooseCloth.Drape(final, frames, dress.Look, final.Cloth, detail != null);
+            LimbCloth cloth = final.Cloth;
+            final = LoftSeams.Close(final, frames);
+            final.Cloth = cloth;
+            if (dress.Kit == null) final = LooseCloth.Collar(final, frames, dress.Look, detail != null);
             return dress.Kit == null ? final : KitShelf.Cut(final, dress.Kit, frames, KitBodies.GirthOf(body));
         }
 
@@ -226,7 +232,7 @@ namespace Hacs.Viewer
                     Id = id, Center = ring.Center, DepthAxis = ring.DepthAxis, WidthAxis = ring.WidthAxis, HasAlong = ring.Along.HasValue, Along = ring.Along ?? default,
                     Depth = ring.Depth, Width = ring.Width, T = ring.T, Piece = ring.Piece, Kind = ring.Kind,
                     Free = ring.Free, Collar = ring.Collar, Band = ring.Band, Over = ring.Over, Torn = ring.Torn, Place = ring.Place,
-                    Hang = ring.Hang != 0 ? ring.Hang : double.NaN, Fall = ring.Fall, Swing = ring.Swing,
+                    Hang = ring.Hang != 0 ? ring.Hang : double.NaN, Fall = ring.Fall, Swing = ring.Swing, Limb = ring.Limb,
                 });
                 return id;
             }

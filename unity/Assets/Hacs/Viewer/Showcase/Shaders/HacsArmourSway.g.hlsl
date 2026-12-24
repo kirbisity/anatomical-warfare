@@ -88,14 +88,27 @@ void HacsArmourVert(inout appdata_armour v)
                 float packed = floor((fallWay.w + 3.5) / 7.0);
                 float fallAt = -(fallWay.w - 7.0 * packed);
                 float points = packed - 64.0 * floor(packed / 64.0);
-                float3x3 limb = boneTurn((base + (int)floor(packed / 64.0)) * 3);
+                // (a bone past 32: a sleeve's or a trouser leg's round sag, LooseCloth, not a bag's narrow fold)
+                float fallBone = floor(packed / 64.0);
+                bool sags = fallBone > 31.5;
+                float3x3 limb = boneTurn((base + (int)(sags ? fallBone - 32.0 : fallBone)) * 3);
                 float3 restWay = normalize(fallWay.xyz);
                 float3 axis = normalize(mul(limb, restWay));
                 float3 cut = -fallOff.xyz + restWay * dot(fallOff.xyz, restWay);
                 float3 outward = -mul(skin, fallOff.xyz);
                 float3 own = normalize(mul(skin, restWay));
                 outward -= own * dot(outward, own);
-                if (length(outward) > 0.00001 && length(cut) > 0.00001)
+                if (sags)
+                {
+                    float3 low = float3(0.0, -1.0, 0.0) - axis * dot(float3(0.0, -1.0, 0.0), axis);
+                    float level = length(low);
+                    if (level > 0.001 && length(outward) > 0.00001)
+                    {
+                        float under = 0.5 + 0.5 * dot(normalize(outward), low / level);
+                        transformed.y -= fallHang * smoothstep(SWAY_FALL_TILT_FROM, 1.0, level) * under * under;
+                    }
+                }
+                else if (length(outward) > 0.00001 && length(cut) > 0.00001)
                 {
                     float3 dir = normalize(outward);
                     float3 back = normalize(mul(limb, clothTurned(normalize(cut), restWay, -fallAt)));

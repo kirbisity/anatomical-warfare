@@ -32,7 +32,8 @@ namespace Hacs.Viewer.Tests
                 d.Bare[v] = new Vector3(v % 2, R(0, 1), R(0, 1));
                 d.Loose[v] = new Vector2(R(0, 1), R(0, 1));
                 d.FallOff[v] = V4(-1, 1);
-                d.FallWay[v] = V4(-1, 1);
+                // (as it is packed: an angle and seven times the points round and the limb's bone)
+                d.FallWay[v] = new Vector4(R(-1, 1), R(-1, 1), R(-1, 1), R(-3, 3) + 7 * (36 + 64 * (v % 25)));
             }
             for (int s = 0; s < 3; s++)
             {
@@ -71,7 +72,7 @@ namespace Hacs.Viewer.Tests
                 Near(plain, packed, 3, 5e-4f);
                 Near(plain, packed, 4, 1e-3f);
                 Near(plain, packed, 5, 2e-3f);
-                Near(plain, packed, 6, 2e-3f);
+                Near(plain, packed, 6, 0f);
                 Vector3[] n = plain.normals, m = packed.normals;
                 Vector4[] t = plain.tangents, u = packed.tangents;
                 Color[] c = plain.colors, e = packed.colors;

@@ -62,6 +62,8 @@ namespace Hacs.Viewer
         /// <summary>A shell's row (lacedShell): its paint, how far out, its v.</summary>
         public string Role;
         public double Out, V;
+        /// <summary>(Unity) The stretch of a limb a garment with a drape of its own lies on (<see cref="LooseCloth"/>; 0: none).</summary>
+        public int Limb;
         /// <summary>`ring.along` (tiltWaist): the part's own axis.</summary>
         public D3? Along;
         /// <summary>FLARED's fields: `hang` (bagged: the bag's depth below the limb, m; 0 none), `fall` (a hung bag's limb bone: fallOf; NaN: undefined),

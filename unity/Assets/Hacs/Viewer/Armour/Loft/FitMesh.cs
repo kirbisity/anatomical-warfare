@@ -19,6 +19,8 @@ namespace Hacs.Viewer
         public bool Free, Collar, Band, Over, Torn;
         /// <summary>Where its piece is worn (DressPlace; 0: not known, as a bottom).</summary>
         public int Place;
+        /// <summary>(Unity) ArmourRing.Limb.</summary>
+        public int Limb;
         /// <summary>The ring's own index in the build's ring table (identity for maps).</summary>
         public int Id;
         /// <summary>A hung bag's ring (fallOf): `ring.hang` (its depth, m) and `ring.fall` (its limb's bone); NaN where the ring has none.</summary>
