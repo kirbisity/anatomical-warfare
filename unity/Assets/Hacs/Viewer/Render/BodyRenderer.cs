@@ -146,6 +146,9 @@ namespace Hacs.Viewer
         /// <summary>Men drawn on a shared far body in the last <see cref="Draw"/>.</summary>
         public int TinyMen { get; private set; }
 
+        /// <summary>Men in view left out of the last <see cref="Draw"/>, their clothes not made yet: a still is whole once it is 0.</summary>
+        public int Undressed { get; private set; }
+
         /// <summary>Each man as last posed (the frame's buffer for <see cref="FigureRenderer"/>).</summary>
         public FrameBuffer Posed => _posed;
         /// <summary>Skins drawn in the last <see cref="Draw"/>, the calls they took, the men posed, and the skins built for this fight (vertices).</summary>
@@ -546,6 +549,7 @@ namespace Hacs.Viewer
             Calls = 0;
             PosedMen = 0;
             TinyMen = 0;
+            Undressed = 0;
             if (_posed == null) return;
             _viewFrame++;
             if (_lastFrame < 0 || frame.Frame < _lastFrame || frame.Frame - _lastFrame > SeekFrames) Warm(source, frame.Frame);
@@ -589,6 +593,15 @@ namespace Hacs.Viewer
                 if (man.Tiny) TinyMen++;
                 // (mac/crowdlooks: a crowd man whose group's dress is made is drawn in it, near or far; one not yet made asks for it, the nearest first)
                 man.Dressed = !man.Tiny && DressReady(man, distance);
+                // (nobody is seen undressed: a man whose clothes are on their way is not drawn, he, his horse and his arms, till they are there)
+                if (man.Crowd && !man.Tiny && !man.Dressed && man.DressGroup >= 0 && !_groups[man.DressGroup].Failed)
+                {
+                    _culled[i] = true;
+                    man.Stale = true;
+                    man.CloseShare = 0;
+                    Undressed++;
+                    continue;
+                }
                 if (man.Kit != null) KitLevel(man, i, i == _played || i == _lockedOn ? CloseMen.Always : px);
                 // (a man crossing the tiny line, or into his dress, is posed at once, his bones for the skin he is drawn on now)
                 if (BudgetOn && With(man) == man.PosedWith && !CrowdLod.PoseNow(Budget, px, fallen, man.Stale, safe: false, _viewFrame, i)) continue;
