@@ -37,6 +37,8 @@ namespace Hacs.Game.Host
             /// <summary>The loose packet last sent and whether it held any weapon (LoosePacket).</summary>
             public string LooseText;
             public bool LooseSent;
+            /// <summary>The rows last sent in-process (LooseFrame), to tell a change.</summary>
+            public LooseFrame LooseLast;
             /// <summary>(lane pace) Each still weapon's and arrow's text in the loose packet, kept from tick to tick (LooseCache).</summary>
             public readonly LooseCache Loose = new LooseCache();
             /// <summary>The HUD packet last sent (HudPacket).</summary>
@@ -81,6 +83,14 @@ namespace Hacs.Game.Host
         /// </summary>
         public Func<SoundFrame> SoundRent;
         public Action<SoundFrame> SoundSend;
+        /// <summary>In-process only, as <see cref="SoundRent"/>: a frame to put the tick's loose weapons, arrows and bows in (null: none, the packet carries them as JSON), and its taking, just before the packet it goes with.</summary>
+        public Func<LooseFrame> LooseRent;
+        public Action<LooseFrame> LooseSend;
+        /// <summary>
+        /// In-process only: an array of at least so many bytes for a frame's or a status' payload, which the taker gives back to whoever lent it once the
+        /// packet is read (null: a fresh array each time). Its length is the packet's, not the array's.
+        /// </summary>
+        public Func<int, byte[]> PayloadRent;
         private Bout _bout;
         private int _bouts;
 
@@ -110,6 +120,15 @@ namespace Hacs.Game.Host
         {
             byte[] payload = _out.Done();
             _send(kind, payload, payload.Length);
+        }
+
+        /// <summary>End, for the packets sent every step: into an array lent for it, where there is a lender.</summary>
+        private void EndRented(byte kind)
+        {
+            byte[] payload = PayloadRent?.Invoke(_out.At);
+            if (payload == null) { End(kind); return; }
+            _out.DoneInto(payload);
+            _send(kind, payload, _out.At);
         }
 
         private void TextPacket(byte kind, string text)
@@ -360,13 +379,18 @@ namespace Hacs.Game.Host
             return new CueEar { X = Of("x"), Y = Of("y"), Z = Of("z"), Radius = Of("radius") };
         }
 
+        // (emitFrame's own lists, filled again each frame)
+        private readonly List<SimEvent> _keptEvents = new List<SimEvent>();
+        private readonly List<int> _changed = new List<int>();
+
         /// <summary>livesim.mjs:252 emitFrame: the world now as the bout's next frame (its new table entries, its events, the frame, its wounds).</summary>
         private void EmitFrame()
         {
             Bout bout = _bout;
             LiveEncoder encoder = bout.Encoder;
             int frame = bout.Frames;
-            var kept = new List<SimEvent>();
+            List<SimEvent> kept = _keptEvents;
+            kept.Clear();
             List<HrplEvent> events = encoder.Collect(frame, kept);
             // v14: the men rebuilt since the last frame, each his record again, before the frame that is drawn with it
             if (encoder.HasRebuilt)
@@ -406,9 +430,10 @@ namespace Hacs.Game.Host
             o.U32(frame);
             o.U8(keyframe ? LivePackets.FrameKeyframe : 0);
             o.Bytes(_frameBytes);
-            End(LivePackets.Frame);
+            EndRented(LivePackets.Frame);
             // wounds: what this frame changed (frame 0: everything, and each man's blood)
-            var changed = new List<int>();
+            List<int> changed = _changed;
+            changed.Clear();
             for (int index = 0; index < w.Lost.Length; index++) if (frame == 0 || !SameValue(w.Lost[index], bout.Lost[index])) changed.Add(index);
             if (frame == 0 || changed.Count > 0 || w.Fresh.Count > 0 || w.Pieces.Count > 0)
             {

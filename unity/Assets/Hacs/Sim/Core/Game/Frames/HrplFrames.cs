@@ -334,7 +334,7 @@ namespace Hacs.Game.Frames
         /// <summary>hrpl.mjs:404-411: the horse's body capsules (a, b), its legs (root, knee, hoof), and horserecord.mjs horsePose's 16.</summary>
         public static double[] HorseChannels(IMountView horse)
         {
-            if (horse == null) return new double[0];
+            if (horse == null) return System.Array.Empty<double>();
             var channel = new List<double>(horse.BodyParts * 6 + horse.LegCount * 9 + 16);
             for (int c = 0; c < horse.BodyParts; c++)
             {

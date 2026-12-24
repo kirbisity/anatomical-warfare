@@ -166,8 +166,8 @@ namespace Hacs.Sim.AI
             AiTable ai = d.Ai.Ai;
             double lineOfFire = lineOfFireGiven ?? ai.LineOfFire;
             double[] at = Fighters.Point(fighter.X, P.Pelvis);
-            double[] to = Fighters.Point(opponent.X, P.Pelvis);
-            double[] line = V3.Sub(to, at);
+            double[] line = Fighters.Point(opponent.X, P.Pelvis);
+            for (int k = 0; k < 3; k++) line[k] = line[k] - at[k];
             double length = V3.Length(line);
             if (Falsy(length)) length = 1e-6;   // (`|| 1e-6`)
             double[] ahead = V3.Scale(line, 1 / length);
@@ -177,8 +177,8 @@ namespace Hacs.Sim.AI
             bool leanOn = false;
             bool kickRoom = true;
             double reach = length + ai.PastTarget;
-            List<ICrowdFighter> near = CrowdGridFns.CrowdNear(world, new[] { new[] { at[0], at[2], Js.Max(ai.MateSpacing, ai.KickClearance) } },
-                new[] { new[] { at[0], at[2], at[0] + ahead[0] * reach, at[2] + ahead[2] * reach, lineOfFire } });
+            List<ICrowdFighter> near = world.Engine.Ai.Scratch.SpacingNear;
+            if (!CrowdGridFns.CrowdNearInto(world, at[0], at[2], Js.Max(ai.MateSpacing, ai.KickClearance), at[0], at[2], at[0] + ahead[0] * reach, at[2] + ahead[2] * reach, lineOfFire, near)) near = null;
             int count = near != null ? near.Count : world.Fighters.Count;
             for (int i = 0; i < count; i++)
             {

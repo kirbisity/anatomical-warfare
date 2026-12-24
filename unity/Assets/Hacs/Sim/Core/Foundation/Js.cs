@@ -501,13 +501,22 @@ namespace Hacs.Sim.Foundation
         /// </summary>
         public static void StableSort<T>(List<T> list, Func<T, T, double> compare)
         {
-            var from = list.ToArray();
-            var to = new T[from.Length];
-            for (int width = 1; width < from.Length; width *= 2)
+            T[] from = null, to = null;
+            StableSort(list, compare, ref from, ref to);
+        }
+
+        /// <summary>StableSort over two scratch arrays the caller keeps (grown here), for a sort made every step.</summary>
+        public static void StableSort<T>(List<T> list, Func<T, T, double> compare, ref T[] fromBuf, ref T[] toBuf)
+        {
+            int n = list.Count;
+            if (fromBuf == null || fromBuf.Length < n) { fromBuf = new T[n]; toBuf = new T[n]; }
+            T[] from = fromBuf, to = toBuf;
+            list.CopyTo(from);
+            for (int width = 1; width < n; width *= 2)
             {
-                for (int start = 0; start < from.Length; start += 2 * width)
+                for (int start = 0; start < n; start += 2 * width)
                 {
-                    int mid = Math.Min(start + width, from.Length), end = Math.Min(start + 2 * width, from.Length);
+                    int mid = Math.Min(start + width, n), end = Math.Min(start + 2 * width, n);
                     int a = start, b = mid, k = start;
                     while (a < mid && b < end) to[k++] = compare(from[b], from[a]) < 0 ? from[b++] : from[a++];
                     while (a < mid) to[k++] = from[a++];
@@ -517,7 +526,7 @@ namespace Hacs.Sim.Foundation
                 from = to;
                 to = swap;
             }
-            for (int i = 0; i < from.Length; i++) list[i] = from[i];
+            for (int i = 0; i < n; i++) list[i] = from[i];
         }
 
         /// <summary>
