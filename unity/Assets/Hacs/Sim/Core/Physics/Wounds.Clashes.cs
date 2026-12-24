@@ -239,12 +239,12 @@ namespace Hacs.Sim.Physics
                     reach = caught.Reach;
                 }
             }
-            string key = world.Engine.Ai.Scratch.IdTexts.Of(first.Id) + (a == first.OffWeapon ? "o" : "") + ":" + world.Engine.Ai.Scratch.IdTexts.Of(second.Id) + (b == second.OffWeapon ? "o" : "");
+            string Key() => world.Engine.Ai.Scratch.IdTexts.Of(first.Id) + (a == first.OffWeapon ? "o" : "") + ":" + world.Engine.Ai.Scratch.IdTexts.Of(second.Id) + (b == second.OffWeapon ? "o" : "");
             // (A wolf-brush's branches against a blade: apart, a touch to come is a new one; physics/brush.js.)
             bool brush = a.Spec.Brush != null || b.Spec.Brush != null;
             if (distance >= reach || distance < 1e-9)
             {
-                world.Clashing.Remove(key);
+                if (world.Clashing.Count != 0) world.Clashing.Remove(Key());
                 if (brush) Brush.BrushTouch(world, first, second, a, b, 0, 0, false);
                 return;
             }
@@ -274,7 +274,9 @@ namespace Hacs.Sim.Physics
             Punch strokeB = SolverPending.StrokeOf(second, b);
             // A thrust runs along its own shaft: a blade brought across to meet it (weaponBlock) wards it off, turned aside along the blade (a bind).
             bool bind = Warding(strokeA, second, b) || Warding(strokeB, first, a);
-            if (world.Clashing.Contains(key) || (closing < blades.ClashSpeed && !bind)) return;
+            if (closing < blades.ClashSpeed && !bind) return;
+            string key = Key();
+            if (world.Clashing.Contains(key)) return;
             world.Clashing.Add(key);
             double massA = Weapons.EffectiveMassAt(t, world.Memo.Weapons, a.Spec, LimbKg(first.Body, a.Main + "Arm") * 0.6, one.Along, first.Body.Lengths.UpperArm + first.Body.Lengths.ForearmToFist);
             double massB = Weapons.EffectiveMassAt(t, world.Memo.Weapons, b.Spec, LimbKg(second.Body, b.Main + "Arm") * 0.6, two.Along, second.Body.Lengths.UpperArm + second.Body.Lengths.ForearmToFist);

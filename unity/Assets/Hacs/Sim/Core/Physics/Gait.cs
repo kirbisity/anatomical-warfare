@@ -25,6 +25,23 @@ namespace Hacs.Sim.Physics
         public bool Walk;
     }
 
+    /// <summary>A man's strides of one updateFeet, made again for the next man's (StrideRoom.Begin at its head): none outlives it.</summary>
+    internal sealed class StrideRoom
+    {
+        private readonly System.Collections.Generic.List<Stride> _made = new System.Collections.Generic.List<Stride>();
+        private int _used;
+
+        public void Begin() => _used = 0;
+
+        public Stride Of(double seconds, double overlap, double? rest, double lead, double threshold, double lift, bool walk = false)
+        {
+            if (_used == _made.Count) _made.Add(new Stride());
+            Stride stride = _made[_used++];
+            stride.Seconds = seconds; stride.Overlap = overlap; stride.Rest = rest; stride.Lead = lead; stride.Threshold = threshold; stride.Lift = lift; stride.Walk = walk;
+            return stride;
+        }
+    }
+
     /// <summary>cornering's answer (gait.js:270): `tan`, the most sideways push over his weight, and `accel`, that push in m/s².</summary>
     public struct Cornering
     {
@@ -204,16 +221,8 @@ namespace Hacs.Sim.Physics
             double seconds = 2 * period * (1 - duty);
             double ahead = spec.Land * step + BrakeAhead(config, fighter);
             double tired = 1 - Js.Max(0, Js.Min(1, fighter.Stamina));
-            return new Stride
-            {
-                Seconds = seconds,
-                Overlap = 1,
-                Rest = (2 * duty - 1) * period,
-                Lead = 1 + ahead / (seconds * v),
-                Threshold = spec.Threshold,
-                Lift = (spec.Lift + spec.LiftPerFroude * froude) * L * (1 - config.World.Gait.TiredLift * tired),
-                Walk = true,
-            };
+            return world.Engine.Physics.Strides.Of(seconds, 1, (2 * duty - 1) * period, 1 + ahead / (seconds * v), spec.Threshold,
+                (spec.Lift + spec.LiftPerFroude * froude) * L * (1 - config.World.Gait.TiredLift * tired), true);
         }
 
         /// <summary>walkChange(fighter, speed, wanted, dt): the most a chosen walk's speed changes this step (m/s).</summary>
@@ -246,14 +255,8 @@ namespace Hacs.Sim.Physics
             double contact = Js.Min(Js.Min(period * spec.MostContact, (spec.Contact * L) / v / JsMath.Pow(Js.Min(1, Js.Max(spec.LeastPower, gait.Power)), spec.PowerContact)), (ahead + PushOff(config, fighter)) / v);
             double seconds = Js.Max(period * 1.02, 2 * period - contact);
             double tired = 1 - Js.Max(0, Js.Min(1, fighter.Stamina));
-            return new Stride
-            {
-                Seconds = seconds,
-                Overlap = period / seconds,
-                Lead = 1 + ahead / (seconds * v),
-                Threshold = spec.Threshold,
-                Lift = Js.Min(spec.LiftMost, spec.Lift + spec.LiftPerSpeed * v) * L * (1 - spec.TiredLift * tired) * Js.Min(1, JsMath.Sqrt(Js.Max(spec.LeastPower, gait.Power))),
-            };
+            return world.Engine.Physics.Strides.Of(seconds, period / seconds, null, 1 + ahead / (seconds * v), spec.Threshold,
+                Js.Min(spec.LiftMost, spec.Lift + spec.LiftPerSpeed * v) * L * (1 - spec.TiredLift * tired) * Js.Min(1, JsMath.Sqrt(Js.Max(spec.LeastPower, gait.Power))));
         }
 
         /// <summary>pushOff(fighter): how far behind his hips (m) a runner's foot can still be on the floor.</summary>

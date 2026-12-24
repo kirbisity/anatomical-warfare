@@ -626,7 +626,8 @@ namespace Hacs.Sim.Physics
                 return Math.Abs(across) < wide ? JsMath.Sqrt(wide * wide - across * across) : double.NegativeInfinity;
             }
             // His men in the way: how far along the line from his shoulder each one's head is, how far off it, how high above it.
-            var heads = new List<HeadInWay>();
+            List<HeadInWay> heads = world.Engine.Physics.HeadsInWay;
+            heads.Clear();
             for (int index = 0; index < world.Fighters.Count; index += 1)
             {
                 Fighter mate = world.Fighters[index];
@@ -683,8 +684,8 @@ namespace Hacs.Sim.Physics
                 var raised = new LaidArrow { Dir = new[] { way[0] * JsMath.Cos(angle), JsMath.Sin(angle), way[1] * JsMath.Cos(angle) }, Speed = cast, Distance = distance, Projectile = projectile, Over = null };
                 if (Flies(raised)) return raised;
             }
-            HeadInWay nearest = null;
-            for (int index = 0; index < heads.Count; index += 1) if (nearest == null || heads[index].Along < nearest.Along) nearest = heads[index];
+            HeadInWay nearest = default;
+            for (int index = 0; index < heads.Count; index += 1) if (nearest.Mate == null || heads[index].Along < nearest.Along) nearest = heads[index];
             return new LaidArrow
             {
                 Dir = dir, Speed = speed, Distance = distance, Projectile = projectile,
@@ -1094,10 +1095,13 @@ namespace Hacs.Sim.Physics
         {
             ShotTables shot = world.Tables.Shot;
             FireLaneTable lane = shot.FireLane;
-            double[] line = V3.Sub(to, lineFrom);
+            // (The lane's vectors are slots of the world's pool: it gives back a comrade and two numbers.)
+            V3Pool pool = world.Engine.Physics.Vec;
+            int mark = pool.Mark();
+            double[] line = pool.Sub(to, lineFrom);
             double reach = V3.Length(line);
-            if (reach < 1e-6) return null;
-            double[] along = V3.Scale(line, 1 / reach);
+            if (reach < 1e-6) { pool.Release(mark); return null; }
+            double[] along = pool.Scale(line, 1 / reach);
             double length = reach + (beyond ? lane.Beyond : 0);
             double Room(double distance) => lane.Sway + lane.Deviations * spread * Js.Max(0, distance + flown);
             LaneComrade best = null;
@@ -1119,32 +1123,38 @@ namespace Hacs.Sim.Physics
                 double s = Js.Max(0, Js.Min(length, (hipsX - fromX) * along[0] + (hipsY - fromY) * along[1] + (hipsZ - fromZ) * along[2]));
                 double offX = hipsX - (fromX + along[0] * s), offY = hipsY - (fromY + along[1] * s), offZ = hipsZ - (fromZ + along[2] * s);
                 if (JsMath.Sqrt(offX * offX + offY * offY + offZ * offZ) > shot.FarOffLine + Room(length)) continue;
-                double[] from = after > 0 ? new[] { fromX, fromY, fromZ } : lineFrom;
-                double[] end = V3.Add(from, V3.Scale(along, length));
-                double[] hips = { hipsX, hipsY, hipsZ };
+                int inner = pool.Mark();
+                double[] from = after > 0 ? pool.Of(fromX, fromY, fromZ) : lineFrom;
+                double[] end = pool.Add(from, pool.Scale(along, length));
                 double nearest = double.PositiveInfinity;
                 List<CapsuleCacheList> parts = Capsules.Of(world.Tables, mate);
                 for (int c = 0; c < parts.Count; c += 1)
                 {
                     CapsuleCacheList capsule = parts[c];
-                    double[][] ends = Capsules.CapsuleEnds(mate, capsule);
-                    Closest meet = Contacts.ClosestBetween(from, end, ends[0], ends[1]);
+                    int part = pool.Mark();
+                    Capsules.CapsuleEnds(pool, mate, capsule, out double[] endA, out double[] endB);
+                    Closest meet = Contacts.ClosestBetweenInto(world.Engine.Physics.LookClosest, from, end, endA, endB);
+                    pool.Release(part);
                     double at = meet.S * length;
                     if (at <= 0) continue;
-                    if (V3.Length(V3.Sub(meet.OnFirst, meet.OnSecond)) < capsule.Radius + Room(at)) nearest = Js.Min(nearest, at);
+                    double apart = V3.Length(pool.Sub(meet.OnFirst, meet.OnSecond));
+                    pool.Release(part);
+                    if (apart < capsule.Radius + Room(at)) nearest = Js.Min(nearest, at);
                 }
                 if (mate.Shield != null)
                 {
-                    ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, mate);
-                    double at = V3.Dot(V3.Sub(disc.Centre, from), along);
-                    if (at > 0 && at < length && V3.Length(V3.Sub(disc.Centre, V3.Add(from, V3.Scale(along, at)))) < U(disc.Radius) + Room(at)) nearest = Js.Min(nearest, at);
+                    ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, mate, pool);
+                    double at = V3.Dot(pool.Sub(disc.Centre, from), along);
+                    if (at > 0 && at < length && V3.Length(pool.Sub(disc.Centre, pool.Add(from, pool.Scale(along, at)))) < U(disc.Radius) + Room(at)) nearest = Js.Min(nearest, at);
                 }
                 if (nearest < (best?.Along ?? double.PositiveInfinity))
                 {
-                    double across = (hips[0] - from[0]) * -along[2] + (hips[2] - from[2]) * along[0];
+                    double across = (hipsX - from[0]) * -along[2] + (hipsZ - from[2]) * along[0];
                     best = new LaneComrade { Fighter = mate, Along = nearest, Side = across >= 0 ? 1 : -1 };
                 }
+                pool.Release(inner);
             }
+            pool.Release(mark);
             return best;
         }
 
@@ -1616,7 +1626,7 @@ namespace Hacs.Sim.Physics
     }
 
     /// <summary>A comrade's head in the way of a lob (overHeads' `heads`): `{ mate, along, across, radius, above }`.</summary>
-    internal sealed class HeadInWay
+    internal struct HeadInWay
     {
         public Fighter Mate;
         public double Along;

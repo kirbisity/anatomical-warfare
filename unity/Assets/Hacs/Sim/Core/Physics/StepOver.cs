@@ -107,7 +107,8 @@ namespace Hacs.Sim.Physics
             CfgWorld w = world.Tables.Config.World;
             List<Fighter> fighters = world.Fighters;
             int count = near != null ? near.Count : fighters.Count;
-            var spans = new List<CrossingSpan>();
+            List<CrossingSpan> spans = null;
+            V3Pool pool = world.Engine.Physics.Vec;
             double within = reach + w.BodyReach;
             double back = StepOverSpec.Behind;
             for (int k = 0; k < count; k += 1)
@@ -124,9 +125,8 @@ namespace Hacs.Sim.Physics
                 for (int c = 0; c < parts.Count; c++)
                 {
                     CapsuleCacheList capsule = parts[c];
-                    double[][] ends = Capsules.CapsuleEnds(lying, capsule);
-                    double[] a = ends[0];
-                    double[] b = ends[1];
+                    int mark = pool.Mark();
+                    Capsules.CapsuleEnds(pool, lying, capsule, out double[] a, out double[] b);
                     double radius = capsule.Radius * (capsule.Key == "head" ? lying.Body.Gear.HeadBulk : 1);
                     // (Three places along the part: its ends and its middle. A trunk is ~0.5 m of a ~0.14 m radius, a shin ~0.4 m of 0.05.)
                     for (int n = 0; n < 3; n += 1)
@@ -144,12 +144,13 @@ namespace Hacs.Sim.Physics
                         if (top < w.BodyFooting.Least) continue;
                         double half = JsMath.Sqrt(radius * radius - outside * outside);
                         if (s + half < -back || s - half > reach) continue;
-                        spans.Add(new CrossingSpan { From = s - half, To = s + half, Top = top, Left = off + radius, Right = radius - off, Id = lying.Id, Moving = lying.Crawling == true && lying.State == FighterStates.Up });
+                        (spans ??= new List<CrossingSpan>()).Add(new CrossingSpan { From = s - half, To = s + half, Top = top, Left = off + radius, Right = radius - off, Id = lying.Id, Moving = lying.Crawling == true && lying.State == FighterStates.Up });
                     }
+                    pool.Release(mark);
                 }
             }
             var runs = new List<Crossing>();
-            if (spans.Count == 0) return runs;
+            if (spans == null) return runs;
             Js.StableSort(spans, (one, two) => one.From - two.From);
             Crossing run = null;
             for (int i = 0; i < spans.Count; i++)

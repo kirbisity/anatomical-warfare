@@ -227,8 +227,11 @@ namespace Hacs.Sim.Physics
             OrderedMap<string, double> due = fighter.TraumaDue;
             if (due == null) return;
             if (fighter.Trauma == null) fighter.Trauma = new OrderedMap<string, double>(true);
-            var keys = new List<string>();
-            due.KeysInto(keys);
+            List<string> keys = null;
+            for (int slot = 0; slot < due.Slots; slot++)
+                if (due.TryAt(slot, out string _, out double left) && !(left <= 0)) { keys = new List<string>(); due.KeysInto(keys); break; }
+            // (Nothing left to feel in any part: nothing below would write.)
+            if (keys == null) return;
             for (int i = 0; i < keys.Count; i++)
             {
                 string key = keys[i];
@@ -300,22 +303,27 @@ namespace Hacs.Sim.Physics
         {
             var spec = world.Tables.Config.World.Injury;
             OrderedMap<string, double> trauma = fighter.Trauma;
-            var credit = new SimEvent { Time = world.Time, Kind = "injuries", Attacker = fighter.LastHitBy ?? fighter.LastWoundedBy ?? fighter.Id, Effects = new List<string>() };
+            // (Whose they are said to be, made only for a man they kill: most steps they do not.)
+            SimEvent Credit() => new SimEvent { Time = world.Time, Kind = "injuries", Attacker = fighter.LastHitBy ?? fighter.LastWoundedBy ?? fighter.Id, Effects = new List<string>() };
             // (Heard: the chest or the skull stove in. world.ear: never on a world the census saw.)
             if (Of(trauma, "trunk") >= spec.TrunkFatal)
             {
                 if (RootsFeetPlaceholders.Ear(world)) SoundLog.SoundWound(world, fighter, "crush", 1, SoundLog.ParticleAt(fighter, P.Neck));
-                KnockOut(world, fighter, credit, "died of his injuries", "killed");
+                KnockOut(world, fighter, Credit(), "died of his injuries", "killed");
                 return;
             }
             if (Of(trauma, "head") >= spec.HeadFatal)
             {
                 if (RootsFeetPlaceholders.Ear(world)) SoundLog.SoundWound(world, fighter, "crush", 1, SoundLog.ParticleAt(fighter, P.Head));
-                KnockOut(world, fighter, credit, "skull broken", "killed");
+                KnockOut(world, fighter, Credit(), "skull broken", "killed");
                 return;
             }
             // (`Object.entries(trauma)`: a plain object's pairs, keys and values taken as the loop starts, the integer-like keys first and
             // the rest in insertion order. breakJoint writes no trauma; a write would not be seen.)
+            // (A part under the breaking amount breaks nothing: with none over it, there is no pair to look at.)
+            bool any = false;
+            for (int slot = 0; slot < trauma.Slots && !any; slot++) any = trauma.TryAt(slot, out string _, out double held) && held >= spec.LimbBreak;
+            if (!any) return;
             var entries = new List<KeyValuePair<string, double>>();
             trauma.EntriesInto(entries);
             for (int i = 0; i < entries.Count; i++)
@@ -466,7 +474,8 @@ namespace Hacs.Sim.Physics
             // Only the punch on its way in: after contact the glove's speed is rebound.
             Punch punch = fighter.Punch;
             if (punch == null || punch.Landed || punch.T > N(punch.Spec.ExtendUntil)) return;
-            double speed = V3.Length(RootsFeetPlaceholders.Point(fighter.V, (int)(punch.Limb ?? double.NaN)));
+            int limb = (int)(punch.Limb ?? double.NaN) * 3;
+            double speed = JsMath.Sqrt(fighter.V[limb] * fighter.V[limb] + fighter.V[limb + 1] * fighter.V[limb + 1] + fighter.V[limb + 2] * fighter.V[limb + 2]);
             punch.PeakSpeed = Js.Max(punch.PeakSpeed ?? double.NaN, speed);
             fighter.Stats.LastHandSpeed = punch.PeakSpeed.Value;
             fighter.Stats.MaxHandSpeed = Js.Max(fighter.Stats.MaxHandSpeed, speed);

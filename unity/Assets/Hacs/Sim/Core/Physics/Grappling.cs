@@ -439,8 +439,8 @@ namespace Hacs.Sim.Physics
         public static void CountPin(World world, Fighter fighter, double dt)
         {
             Tables t = world.Tables;
-            List<Fighter> holders = fighter.State == "out" || fighter.State == "up" ? new List<Fighter>() : PinnedBy(world, fighter);
-            if (holders.Count == 0)
+            List<Fighter> holders = fighter.State == "out" || fighter.State == "up" ? null : PinnedBy(world, fighter);
+            if (holders == null || holders.Count == 0)
             {
                 if (JsTruth.Of(fighter.HeldAnnounced)) world.Events.Add(new SimEvent { Time = world.Time, Kind = "pinBroken", Fighter = fighter.Id, Effects = new List<string> { "breaks the hold" } });
                 fighter.HeldAnnounced = false;

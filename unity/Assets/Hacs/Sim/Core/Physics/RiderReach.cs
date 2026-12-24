@@ -68,21 +68,37 @@ namespace Hacs.Sim.Physics
         // Number.isFinite.
         private static bool Finite(double x) => !double.IsNaN(x) && !double.IsInfinity(x);
 
+        // How far a man hostile to `_fighter` and still in the fight is from him, hips to hips; Infinity for any other.
+        private readonly struct HostileNear : CrowdGridFns.ICrowdMeasure
+        {
+            private readonly Fighter _fighter;
+            private readonly double _x, _y, _z;
+
+            public HostileNear(Fighter fighter)
+            {
+                _fighter = fighter;
+                _x = fighter.X[P.Pelvis * 3];
+                _y = fighter.X[P.Pelvis * 3 + 1];
+                _z = fighter.X[P.Pelvis * 3 + 2];
+            }
+
+            public double Of(ICrowdFighter other)
+            {
+                var man = (Fighter)other;
+                if (!(IntentFns.Hostile(man, _fighter) && IntentFns.InFight(man))) return double.PositiveInfinity;
+                // (V3.Length(V3.Sub(Point(man.X, P.Pelvis), at)) as numbers.)
+                double dx = man.X[P.Pelvis * 3] - _x;
+                double dy = man.X[P.Pelvis * 3 + 1] - _y;
+                double dz = man.X[P.Pelvis * 3 + 2] - _z;
+                return JsMath.Sqrt(dx * dx + dy * dy + dz * dz);
+            }
+        }
+
         /// <summary>nearestOpponent(world, fighter) (physics.js:2835): the nearest man hostile to him still in the fight (the crowd grid's in a
         /// step; else a walk over everyone), or null.</summary>
         public static Fighter NearestOpponent(World world, Fighter fighter)
         {
-            double[] at = Point(fighter.X, P.Pelvis);
-            if (CrowdGridFns.CrowdNearest(world, at[0], at[2], other =>
-                {
-                    var man = (Fighter)other;
-                    if (!(IntentFns.Hostile(man, fighter) && IntentFns.InFight(man))) return double.PositiveInfinity;
-                    // (V3.Length(V3.Sub(Point(man.X, P.Pelvis), at)) as numbers.)
-                    double dx = man.X[P.Pelvis * 3] - at[0];
-                    double dy = man.X[P.Pelvis * 3 + 1] - at[1];
-                    double dz = man.X[P.Pelvis * 3 + 2] - at[2];
-                    return JsMath.Sqrt(dx * dx + dy * dy + dz * dz);
-                }, out ICrowdFighter gridded))
+            if (CrowdGridFns.CrowdNearest(world, fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2], new HostileNear(fighter), out ICrowdFighter gridded))
             {
                 return (Fighter)gridded;
             }
@@ -162,6 +178,8 @@ namespace Hacs.Sim.Physics
         {
             this.world = world;
         }
+
+        internal World World => world;
 
         /// <summary>`crossingTools.near`: the men near him (contactCache.near), or null for all.</summary>
         public IReadOnlyList<int> Near { get; set; }

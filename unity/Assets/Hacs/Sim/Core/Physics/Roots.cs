@@ -117,14 +117,17 @@ namespace Hacs.Sim.Physics
             }
             if (fighter.State != FighterStates.Up)
             {
-                fighter.RootVelocity = new double[] { 0, 0 };
+                // (At rest already, as he is every step but his first down: the array he has.)
+                double[] still = fighter.RootVelocity;
+                if (still != null && still.Length == 2 && still[0] == 0 && still[1] == 0) still[0] = still[1] = 0;
+                else fighter.RootVelocity = new double[] { 0, 0 };
                 return;
             }
             // On a scaling ladder: it carries his stance, up its rungs at a climb's pace (physics/ladders.js).
             if (fighter.Climbing != null && RootsFeetPlaceholders.ClimbLadder(world, fighter, dt)) return;
             // A place he means to strike (faceAt, for a moment) first; then where he is going; then his man.
             double[] facing = fighter.FaceAt != null && world.Time < fighter.FaceAt.Until ? fighter.FaceAt.At : null;
-            double[] facePoint = facing ?? fighter.GoTo ?? (opponent != null && fighter.FaceFoe != false ? RootsFeetPlaceholders.Point(opponent.X, P.Pelvis) : null);
+            double[] facePoint = facing ?? fighter.GoTo ?? (opponent != null && fighter.FaceFoe != false ? vec.Point(opponent.X, P.Pelvis) : null);
             // Among buildings, a man going for his man or a place he cannot walk to straight makes for the corner or the gate on the way round.
             if (facing == null && facePoint != null && fighter.Player != true && (fighter.Move > 0 || fighter.Running == true) && world.Arena.Terrain != null && !RootsFeetPlaceholders.Stage(world))
                 facePoint = RootsFeetPlaceholders.WayOnFoot(world, fighter, facePoint, fighter.GoTo != null ? null : opponent) ?? facePoint;
@@ -257,8 +260,8 @@ namespace Hacs.Sim.Physics
             GearTraits gear = fighter.Body.Gear;
             double footwork = w.FootSpeed * legs * gear.Foot;
             double[] wanted = runPace == null
-                ? new[] { (forward[0] * drive + left[0] * side) * w.FootSpeed * legs * gear.Foot, (forward[2] * drive + left[2] * side) * w.FootSpeed * legs * gear.Foot }
-                : new[] { forward[0] * runPace.Value + left[0] * side * footwork, forward[2] * runPace.Value + left[2] * side * footwork };
+                ? vec.Of((forward[0] * drive + left[0] * side) * w.FootSpeed * legs * gear.Foot, (forward[2] * drive + left[2] * side) * w.FootSpeed * legs * gear.Foot, 0)
+                : vec.Of(forward[0] * runPace.Value + left[0] * side * footwork, forward[2] * runPace.Value + left[2] * side * footwork, 0);
             // Spent in mud (or sludge), he goes no faster than his breathing pays for (fieldworks.js spentPace).
             if (fighter.Stamina <= 0 && !RootsFeetPlaceholders.Overdraws(fighter)
                 && ((fighter.Mired != null && fighter.Mired.Sunk > 0) || (fighter.Wading != null && fighter.Wading.Mud) || RootsFeetPlaceholders.MiredByWater(fighter)) && fighter.Rush == null)
@@ -304,7 +307,7 @@ namespace Hacs.Sim.Physics
             GridWorks works = RootsFeetPlaceholders.WorksOf(world);
             if (works != null)
             {
-                double[] kept = RootsFeetPlaceholders.StepOnWorks(works, fighter, wanted, world);
+                double[] kept = RootsFeetPlaceholders.StepOnWorks(works, fighter, wanted, world, vec.Take());
                 wanted[0] = kept[0];
                 wanted[1] = kept[1];
             }
@@ -356,7 +359,7 @@ namespace Hacs.Sim.Physics
             Arena arena = world.Arena;
             double margin = w.Footing.EdgeMargin;
             double walkedFrom = fighter.Root[1];
-            double[] stoodAt = { fighter.Root[0], fighter.Root[1] };
+            double[] stoodAt = vec.Of(fighter.Root[0], fighter.Root[1], 0);
             fighter.Root[0] += fighter.RootVelocity[0] * dt;
             fighter.Root[1] += fighter.RootVelocity[1] * dt;
             // Toward a drop edge his own steps never take him past the floor's edge (he keeps off it, as at any edge).
@@ -370,7 +373,7 @@ namespace Hacs.Sim.Physics
                 fighter.RootVelocity = new[] { (kept[0] - stoodAt[0]) / Js.Max(dt, 1e-9), (kept[1] - stoodAt[1]) / Js.Max(dt, 1e-9) };
                 fighter.Root = new[] { kept[0], kept[1] };
             }
-            double[] walked = { fighter.Root[0], fighter.Root[1] };
+            double[] walked = vec.Of(fighter.Root[0], fighter.Root[1], 0);
             // A shove moves the stance too: the root drifts to where the pelvis was pushed.
             double[] pelvis = vec.Point(fighter.X, P.Pelvis);
             // (toWorld(fighter, desired pelvis), whose x and z are all that are read: his root and the point turned by his yaw, read before the root is moved.)
@@ -394,7 +397,7 @@ namespace Hacs.Sim.Physics
                     Balance.Fall(world, fighter, "pushed off the edge");
                     return;
                 }
-                fighter.Root = walked;
+                fighter.Root = new[] { walked[0], walked[1] };
             }
             fighter.Root[0] = Js.Max(-(arena.HalfX - margin), Js.Min(arena.HalfX - margin, fighter.Root[0]));
             // ... but a shove can: out across the strip to the edge and over it.

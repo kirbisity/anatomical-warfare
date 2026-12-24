@@ -784,7 +784,7 @@ namespace Hacs.Sim.Physics
         /// stepOnWorks (:650): the share of a man's step along `wanted` ([vx, vz]) the slope lets him make, turned along a wall he would walk into.
         /// Returns the step to take (`wanted` itself when it is no step).
         /// </summary>
-        public static double[] StepOnWorks(GridWorks works, Fighter fighter, double[] wanted, World world = null)
+        public static double[] StepOnWorks(GridWorks works, Fighter fighter, double[] wanted, World world = null, double[] answer = null)
         {
             double vx = wanted[0];
             double vz = wanted[1];
@@ -831,6 +831,7 @@ namespace Hacs.Sim.Physics
                 vx += wall.U[0] * way * into * share;
                 vz += wall.U[1] * way * into * share;
             }
+            if (answer != null) { answer[0] = vx; answer[1] = vz; return answer; }
             return new[] { vx, vz };
         }
 
