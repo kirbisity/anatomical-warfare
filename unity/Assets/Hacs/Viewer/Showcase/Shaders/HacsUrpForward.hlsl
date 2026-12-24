@@ -194,8 +194,8 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
         float turn = length(fwidth(i.normalWS)) / max(length(fwidth(i.positionWS)), 1e-5);
         float rubbed = smoothstep(25.0, 90.0, turn) * _HacsSteel.z;
         // (bright white harness, not chrome: the mirror a little blurred, _HacsSteel.w its smoothness; the steel's own neutral, slightly warm colour; a broad soft lobe of the sun)
-        s.smoothness = lerp(s.smoothness, saturate(_HacsSteel.w * (0.9 + 0.1 * cloud) - scratch * 0.2 + rubbed * 0.12), steel);
-        float3 white = half3(0.76, 0.79, 0.83) * (0.84 + 0.2 * cloud + rubbed * 0.3);
+        s.smoothness = lerp(s.smoothness, saturate(_HacsSteel.w * (0.935 + 0.033 * cloud) - scratch * 0.2 + rubbed * 0.12), steel);
+        float3 white = half3(0.76, 0.79, 0.83) * (0.905 + 0.07 * cloud + rubbed * 0.3);
         s.albedo = lerp(s.albedo, white, steel * 0.85);
         s.metallic = lerp(s.metallic, 0.94, steel);
         s.coat *= 1.0 - 0.7 * steel;
@@ -340,7 +340,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     d.bakedGI = max(half3(0, 0, 0), SampleSH(d.normalWS)) * half(1.0 + _HacsFigureFillMore);
 #if defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS)
     // (a man in the sun stands on sunlit ground, which throws some of it back up his shaded side: by the sky's light alone that side was black in a hard low sun)
-    d.bakedGI += half3(1.0, 0.95, 0.88) * max(0.0h, 0.045h * dot(half3(_MainLightColor.rgb), half3(0.2126, 0.7152, 0.0722)) - dot(d.bakedGI, half3(0.2126, 0.7152, 0.0722)));
+    d.bakedGI += half3(1.0, 0.95, 0.88) * max(0.0h, 0.065h * dot(half3(_MainLightColor.rgb), half3(0.2126, 0.7152, 0.0722)) - dot(d.bakedGI, half3(0.2126, 0.7152, 0.0722)));
 #endif
     d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
     d.shadowMask = half4(1, 1, 1, 1);
@@ -368,7 +368,8 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
 
 #if defined(HACS_ARMOUR) || defined(HACS_KIT) || defined(HACS_FINISH)
     // (a fold's or a strap's own shade takes no more than two thirds of the sky from it: whole, a man with the low sun behind him was a black shape with bright rivets)
-    s.occlusion = lerp(0.34h, 1.0h, s.occlusion);
+    // (steel keeps its own: what it is, is the dark it mirrors beside the light)
+    s.occlusion = lerp(lerp(0.34h, 0.0h, saturate(s.metallic * 2.0h - 0.4h)), 1.0h, s.occlusion);
 #endif
 
     SurfaceData sd = (SurfaceData)0;
@@ -386,11 +387,12 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
 
 #if defined(_SCREEN_SPACE_OCCLUSION) && (defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS))
     half hollow = half(saturate(SampleAmbientOcclusion(d.normalizedScreenSpaceUV) + (1.0 - _AmbientOcclusionParam.x)));
-    sd.occlusion *= lerp(0.45h, 1.0h, hollow);
+    half steel = saturate(s.metallic * 2.0h - 0.4h);
+    sd.occlusion *= lerp(lerp(0.45h, 0.1h, steel), 1.0h, hollow);
 #endif
     half4 color = UniversalFragmentPBR(d, sd);
 #if defined(_SCREEN_SPACE_OCCLUSION) && (defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS))
-    color.rgb *= lerp(0.75h, 1.0h, hollow);
+    color.rgb *= lerp(lerp(0.75h, 0.5h, steel), 1.0h, hollow);
 #endif
     if (_HacsNightRim.r + _HacsNightRim.g + _HacsNightRim.b > 0)
     {
@@ -419,11 +421,14 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
             }
             half fresnel = Pow4(1.0h - saturate(dot(d.normalWS, d.viewDirectionWS)));
             color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * (fixedEnv - env) * sd.occlusion;
-            // (no plate mirrors nothing: worn steel scatters some of the light about it wherever it faces. A breastplate turned to the dark ground of the probe, its
-            // paint's crevice shade over it, went black beside bright arms)
-            half3 about = max(half3(0, 0, 0), SampleSH(half3(d.normalWS.x, abs(d.normalWS.y), d.normalWS.z)));
-            half dim = dot(about, half3(0.2126, 0.7152, 0.0722)), has = dot(fixedEnv, half3(0.2126, 0.7152, 0.0722)) * sd.occlusion;
-            color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * lerp(dim.xxx, about, 0.5h) * max(0.0h, 0.42h - has / max(dim, 1e-3h));
+            // (no plate mirrors nothing: turned from the sky it sees the ground and the trees, the ambient's own lower half where its mirror points, a thirtieth of the sky at the
+            // most and next to none in a hollow. Shaded by its paint's crevices alone a breastplate went black beside bright arms; with a floor of the sky's own light
+            // whichever way it faced, a harness under a white sky was a plaster cast)
+            const half3 lum = half3(0.2126, 0.7152, 0.0722);
+            half3 seen = max(half3(0, 0, 0), SampleSH(rg));
+            half skyward = dot(max(half3(0, 0, 0), SampleSH(half3(0, 1, 0))), lum), sees = dot(seen, lum), has = dot(fixedEnv, lum) * sd.occlusion;
+            seen *= min(1.0h, 0.035h * skyward / max(sees, 1e-4h));
+            color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * seen * saturate(1.0h - has / max(min(sees, 0.035h * skyward), 1e-4h)) * lerp(0.35h, 1.0h, s.occlusion);
         }
     }
 
@@ -512,7 +517,9 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     #ifdef HACS_HANDS
         half2 roll = half2(_HacsSkinRoll.xy);
     #else
-        half2 roll = half2(_HacsSkinRoll.xy) * (s.skin > 0 ? 1.0h : 2.1h);
+        // (cloth and wood by their own paint: no lighter in the sun than a third over what they are, and a strong dye rather darker, or an indigo vest is sky blue and a blue tabard neon. Steel's is far up, only its glare held)
+        half paint = dot(s.albedo, half3(0.2126, 0.7152, 0.0722)), strong = max(s.albedo.r, max(s.albedo.g, s.albedo.b)) - min(s.albedo.r, min(s.albedo.g, s.albedo.b)), one = half(_HacsSkinRoll.y) / 0.27h;
+        half2 roll = s.skin > 0 ? half2(_HacsSkinRoll.xy) : one * lerp(clamp(clamp(0.5h / max(strong, 0.01h), 0.7h, 1.35h) * paint + 0.004h, 0.012h, 0.57h) * half2(0.35, 1.0), half2(0.3, 0.72), saturate(s.metallic * 2.0h - 0.4h));
     #endif
         half y = dot(color.rgb, half3(0.2126, 0.7152, 0.0722)), room = roll.y - roll.x;
         if (y > roll.x) color.rgb *= (roll.x + room * (1.0h - exp(-(y - roll.x) / room))) / y;
