@@ -113,7 +113,7 @@
 .narrow .tally.head .tally-figure { font-size: 10.5px; }
 .narrow .foot { flex-wrap: wrap; }
 /* a low one (a phone on its side) */
-.low .strength { width: 336px; left: 60%; padding: 4px 12px; }
+.low .strength { width: 336px; left: 62%; padding: 4px 12px; }
 .low .strength .name { font-size: 16px; }
 .low .pause-menu { top: 12px; }
 .low .pause-menu .name { font-size: 22px; }
@@ -147,7 +147,10 @@
 .touch .army { left: 12px; top: 10px; bottom: auto; translate: 0 0; align-items: flex-start; }
 .touch.narrow .army { top: 84px; }
 .touch .orders { display: none; }
-.touch .bh-button.arm { width: 58px; padding: 4px 6px; margin: 0 2px 0 0; min-height: 44px; }
+.touch .bh-button.arm { width: 62px; padding: 4px 5px; margin: 0 2px 0 0; min-height: 44px; font-size: 12px; }
+.touch .bh-button.arm.chosen { padding: 3px 4px; }
+.touch .arm-men { font-size: 14px; }
+.touch .arm-icon { display: none; }
 .touch .arm-foot { display: none; }
 
 /* the fight of the man played */

@@ -48,16 +48,16 @@ namespace Hacs.Viewer.Showcase.Blood
         private static double Noise(double x, double y) { double s = Math.Sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.Floor(s); }
 
         /// <summary>
-        /// How far a drop's edge lies out along a way from its middle: a round blot a little out of true, its rim uneven by a noise read round it. (The page's was three sines of
-        /// the angle, 3, 7 and 13 to the turn: the regular points of a maple leaf.) A slanting drop's is smoother.
+        /// How far a round drop's edge lies out along a way from its middle, over its radius: a little oval, a little out of true, no corner anywhere. (The page's was three sines of the
+        /// angle, 3, 7 and 13 to the turn: a maple leaf; a noise read round it, 12-23, came out in corners, as pebbles.)
         /// </summary>
-        public static double DropEdge(int cell, double c, double s, bool tail)
-        {
-            double wide = Value(cell * 13 + 40 + c * 1.1, cell * 7 + 60 + s * 1.1) - 0.5, fine = Value(cell * 5 + 90 + c * 4.5, cell * 11 + 20 + s * 4.5) - 0.5;
-            return (0.4 + 0.05 * Noise(cell, 31)) + (tail ? 0.06 : 0.14) * wide + (tail ? 0.02 : 0.045) * fine;
-        }
+        public static double DropEdge(int cell, double angle) =>
+            1 + 0.045 * Math.Sin(2 * angle + 2 * Math.PI * Noise(cell, 40)) + 0.018 * Math.Sin(3 * angle + 2 * Math.PI * Noise(cell, 41));
 
-        /// <summary>bloodSplatAtlas: the 4 x 4 splat shapes (a round blot (DropEdge) and its satellites; the odd cells drawn out with a tail along +u), alpha 0..1.</summary>
+        /// <summary>
+        /// bloodSplatAtlas: the 4 x 4 splat shapes, alpha 0..1: the even cells a round drop (<see cref="DropEdge"/>), the odd a drop that came slantwise, its round head behind and its
+        /// tail drawn thin along +u; a few specks beside each.
+        /// </summary>
         public static float[] SplatAlpha()
         {
             const int cells = 4, size = Cell, width = cells * size;
@@ -70,17 +70,22 @@ namespace Hacs.Viewer.Showcase.Blood
                 var sat = new double[n * 3];
                 for (int k = 0; k < n; k++)
                 {
-                    double angle = Noise(cell, k) * Math.PI * 2, reach = 0.5 + 0.4 * Noise(cell + 9, k);
-                    sat[k * 3] = Math.Cos(angle) * reach; sat[k * 3 + 1] = Math.Sin(angle) * reach * (tail ? 0.5 : 1); sat[k * 3 + 2] = 0.03 + 0.07 * Noise(cell + 17, k);
+                    double angle = Noise(cell, k) * Math.PI * 2, reach = 0.62 + 0.25 * Noise(cell + 9, k);
+                    sat[k * 3] = Math.Cos(angle) * reach; sat[k * 3 + 1] = Math.Sin(angle) * reach * (tail ? 0.45 : 1); sat[k * 3 + 2] = 0.018 + 0.04 * Noise(cell + 17, k);
                 }
+                double radius = (tail ? 0.24 : 0.42) + 0.05 * Noise(cell, 31);
+                const double head = -0.52, end = 0.93;
                 for (int y = 0; y < size; y++)
                     for (int x = 0; x < size; x++)
                     {
-                        double u = (x + 0.5) / size * 2 - 1, v = (y + 0.5) / size * 2 - 1;
-                        double angle = Math.Atan2(v, u);
-                        double round = DropEdge(cell, Math.Cos(angle), Math.Sin(angle), tail);
-                        double inside = round - Math.Sqrt(u * u + v * v * (tail ? 3.2 : 1));
-                        if (tail && u > 0) inside = Math.Max(inside, 0.13 * (0.92 - u) * (1 - 0.35 * u) - Math.Abs(v));
+                        double u = (x + 0.5) / size * 2 - 1, v = (y + 0.5) / size * 2 - 1, inside;
+                        if (tail)
+                        {
+                            double along = (u - head) / 1.25;
+                            inside = radius - Math.Sqrt(along * along + v * v);
+                            if (u > head && u < end) inside = Math.Max(inside, radius * 0.98 * Math.Pow(1 - (u - head) / (end - head), 1.7) - Math.Abs(v));
+                        }
+                        else inside = radius * DropEdge(cell, Math.Atan2(v, u)) - Math.Sqrt(u * u + v * v);
                         for (int k = 0; k < n; k++) inside = Math.Max(inside, sat[k * 3 + 2] - Math.Sqrt((u - sat[k * 3]) * (u - sat[k * 3]) + (v - sat[k * 3 + 1]) * (v - sat[k * 3 + 1])));
                         alpha[(cy * size + y) * width + cx * size + x] = (float)Math.Clamp(inside / 0.05, 0, 1);
                     }

@@ -175,6 +175,21 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
+        public void AManThePlayerTookHimself_FallsAsAnyOther()
+        {
+            var fall = new HandOff();
+            Assert.That(fall.Step(1, 3, true, 8), Is.False);
+            Assert.That(fall.Step(6.5, 3, true, 8), Is.True);
+            Assert.That(fall.Step(8, 8, false, 9), Is.False);
+            // (he takes his general by hand, and the general falls)
+            Assert.That(fall.Step(10, 0, false, 8), Is.False);
+            Assert.That(fall.Step(11, 0, true, 8), Is.False);
+            Assert.That(fall.Falling, Is.True);
+            Assert.That(fall.Step(16.5, 0, true, 8), Is.True);
+            Assert.That(fall.To, Is.EqualTo(8));
+        }
+
+        [Test]
         public void AHint_IsGoneOnceLearnt_AndAChanceNever()
         {
             var book = new HintBook();

@@ -33,7 +33,8 @@ namespace Hacs.Viewer
         public static bool Riot(string look) => look == "look=riot.0" || look == "look=swat.0";
         /// <summary>The Ming elite's jiandingkui and hood: the guard's looks and the frontier horse's (mingIronLamellar wears the same elite set, the owner's rule 12-23).</summary>
         public static bool MingElite(string look) => look.StartsWith("look=mingElite.", StringComparison.Ordinal) || look.StartsWith("look=mingIronLamellar.", StringComparison.Ordinal);
-        public static bool YongHelmet(string look) => look == "look=mingBrigandine.0";
+        /// <summary>The vermilion brimmed helmet with the 勇: the look it was baked for wears the iron douli now (every regular does, the owner's rule 12-23), so none, unless its design is given back.</summary>
+        public static bool YongHelmet(string look) => look == "look=mingBrigandine.0" && !Douli(look);
 
         /// <summary>
         /// Whether the look's head is the Ming regular's iron douli (its outfit design's head: kind mingHat, design "douli", outfits.json): the look key
@@ -97,6 +98,9 @@ namespace Hacs.Viewer
             return first && (Riot(look) || QingBanner(look) || Douli(look) || MingWrap(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || MingElite(look) || KabutoCrest(look);
         }
 
+        /// <summary>The finish each piece truly took, by its key: "douli", "yong", "wrap", "spire" (the Ming heads only): for the tests, which read the tables and not the drawing till 12-23.</summary>
+        public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> MingDrawn = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+
         /// <summary>The finish of one piece.</summary>
         private static void Finish(HelmetLooks looks, int p)
         {
@@ -106,11 +110,10 @@ namespace Hacs.Viewer
             try
             {
                 if (Riot(look) && first) RiotShell(looks, p);
-                // (the 勇 helmet first: LooksFinishTests pins it to mingBrigandine.0's bake, whose design is now a douli; the other douli looks are douli)
-                else if (YongHelmet(look) && first) Yong(looks, p);
-                else if (Douli(look) && first) DouliShell(looks, p);
-                else if (MingWrap(look) && first) HeadWrap.Shell(looks, p, MingHead(look).Color);
-                else if (MingElite(look) && first) { MingCone(looks, p); MingHood(looks, p); }
+                else if (YongHelmet(look) && first) { Yong(looks, p); MingDrawn[piece.Key] = "yong"; }
+                else if (Douli(look) && first) { DouliShell(looks, p); MingDrawn[piece.Key] = "douli"; }
+                else if (MingWrap(look) && first) { HeadWrap.Shell(looks, p, MingHead(look).Color); MingDrawn[piece.Key] = "wrap"; }
+                else if (MingElite(look) && first) { MingCone(looks, p); MingHood(looks, p); MingDrawn[piece.Key] = "spire"; }
                 else if (MingElite(look)) MingHood(looks, p);
                 else if (Galea(look) && first) CheekGuards(looks, p);
                 else if (QingBanner(look) && first) LappedFlaps(looks, p);

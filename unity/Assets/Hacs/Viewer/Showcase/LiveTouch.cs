@@ -42,6 +42,9 @@ namespace Hacs.Viewer.Showcase
         public bool Quiet;
         /// <summary>Not drawn at all for now (paused, photo mode).</summary>
         public bool Away;
+        /// <summary>The order wheel is open over them: not seen, the stick and the fight as they are.</summary>
+        public bool Veiled;
+        private Lang _builtIn;
 
         /// <summary>Draw the controls for a mouse and keyboard (a PC), rebuilt now.</summary>
         public void UsePc() { Pc = true; Build(KeptScheme()); }
@@ -185,7 +188,7 @@ namespace Hacs.Viewer.Showcase
             _words.Clear();
             _root = Fill(new VisualElement { name = "touch-root", pickingMode = PickingMode.Ignore });
             top.Add(_root);
-            Lang lang = Language();
+            Lang lang = _builtIn = Language();
 
             // the game surface: the whole screen under the controls (touch.js .touch-surface)
             _surface = Fill(new VisualElement { name = "touch-surface", pickingMode = Pc ? PickingMode.Ignore : PickingMode.Position });
@@ -830,7 +833,10 @@ namespace Hacs.Viewer.Showcase
             using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             if (_root == null || Watch == null) return;
             if (_feel != Watch.Feel) { if (_feel != null) _feel.Heard -= Heard; _feel = Watch.Feel; if (_feel != null) _feel.Heard += Heard; }
+            // (the language changed on the pause: the stick's, the jump's and the rest's words are set as they are built)
+            if (_builtIn != Language()) { Build(KeptScheme()); return; }
             bool played = Live();
+            _root.style.opacity = Veiled ? 0f : 1f;
             _root.style.display = played && !Away && !(Quiet && Pc && Scheme != TouchControls.Buttons) ? DisplayStyle.Flex : DisplayStyle.None;
             if (!played || Away) { _taps.Clear(); _keyTaps.Clear(); _held.Clear(); EndStick(); _gestures.Reset(); _pointers.Clear(); _askKnown = false; _askSeen = null; _incomingMove = null; return; }
             Relayout();
@@ -849,7 +855,7 @@ namespace Hacs.Viewer.Showcase
 
             // the hints fade once both the stick and the look have been used
             bool faded = _usedAt >= 0 && now - _usedAt > HintFade;
-            _lookHint.style.opacity = faded ? 0f : _usedLook ? 0.6f : 1f;
+            _lookHint.style.opacity = faded || Quiet ? 0f : _usedLook ? 0.6f : 1f;   // (the battle screen's bar and arms stand where it would)
             _moveHint.style.opacity = faded ? 0f : _usedMove ? 0.6f : 1f;
             float mark = (now - _markAt) / MarkSeconds;
             _tapMark.style.display = mark < 1f ? DisplayStyle.Flex : DisplayStyle.None;

@@ -185,7 +185,7 @@ namespace Hacs.Player
         private IEnumerator CardPair(int first)
         {
             GameContent content = Hacs.Menu.Setup.VersusFighters.Load(ReadSimData).Content;
-            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = "colosseum", Seed = 1, PlayAs = -1, Title = "cards", FightersJson = "{\"red\":[" + CardMan(content, MingCards[first]) + "],\"blue\":[" + CardMan(content, MingCards[first + 1]) + "]}" };
+            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = "field", Seed = 1, PlayAs = -1, Title = "cards", FightersJson = "{\"red\":[" + CardMan(content, MingCards[first]) + "],\"blue\":[" + CardMan(content, MingCards[first + 1]) + "]}" };
             Expect(MenuRouter.StartGame(request), "the bout was refused");
             GameSession session = GameSession.Current;
             yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 240, "loading");
@@ -193,41 +193,51 @@ namespace Hacs.Player
             yield return Bare(CardShots(first));
         }
 
+        // (the ground, the sky and the other man cut off by the camera's own planes: only what stands within a step of the man is drawn)
+        private static float _cardAt = -1f;
+
+        private static void CardPlanes(UnityEngine.Rendering.ScriptableRenderContext context, Camera eye)
+        {
+            if (_cardAt < 0f || eye != Camera.main && !(Watched != null && eye == Watched.ViewCamera)) return;
+            eye.nearClipPlane = _cardAt - 1.1f;
+            eye.farClipPlane = _cardAt + 1.1f;
+            eye.clearFlags = CameraClearFlags.SolidColor;
+            eye.backgroundColor = new Color(0.102f, 0.122f, 0.173f);
+        }
+
         private IEnumerator CardShots(int first)
         {
-            yield return new WaitForSecondsRealtime(0.8f);
             BattleViewer v = Watched;
             Expect(v != null, "no bout to look at");
             v.Playback.Playing = false;
-            var hidden = new List<Renderer>();
+            yield return new WaitForSecondsRealtime(0.5f);
             Camera eye = v.ViewCamera;
             CameraClearFlags clear = eye.clearFlags;
             Color back = eye.backgroundColor;
+            float near = eye.nearClipPlane, far = eye.farClipPlane;
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += CardPlanes;
             try
             {
-                foreach (bool plain in new[] { false, true })
+                Vector3 sun = RenderSettings.sun != null ? -RenderSettings.sun.transform.forward : Vector3.zero;
+                for (int man = 0; man < 2; man++)
                 {
-                    if (plain)
-                    {
-                        // (the arena taken away: the men are drawn by the body renderer, not by scene objects)
-                        foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None)) if (r.enabled) { r.enabled = false; hidden.Add(r); }
-                        eye.clearFlags = CameraClearFlags.SolidColor;
-                        eye.backgroundColor = new Color(0.102f, 0.122f, 0.173f);
-                    }
-                    for (int man = 0; man < 2; man++)
-                    {
-                        Vector3 aim = Vector3.Lerp(At(v, man, Hacs.Sim.P.Pelvis), At(v, man, Hacs.Sim.P.Head), 0.42f);
-                        Hold(aim + Quaternion.AngleAxis(28f, Vector3.up) * Facing(v, man) * 3.1f + Vector3.up * 0.15f, aim, 32f);
-                        yield return new WaitForSecondsRealtime(0.8f);
-                        yield return Shot("card-" + MingCards[first + man][0] + (plain ? "-plain" : "-place"));
-                    }
+                    Vector3 aim = Vector3.Lerp(At(v, man, Hacs.Sim.P.Pelvis), At(v, man, Hacs.Sim.P.Head), 0.42f), ahead = Facing(v, man);
+                    Vector3 one = Quaternion.AngleAxis(32f, Vector3.up) * ahead, other = Quaternion.AngleAxis(-32f, Vector3.up) * ahead;
+                    // (from the side the light is on)
+                    _cardAt = 3.1f;
+                    Hold(aim + (Vector3.Dot(one, sun) >= Vector3.Dot(other, sun) ? one : other) * _cardAt + Vector3.up * 0.1f, aim, 33f);
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    yield return Shot("card-" + MingCards[first + man][0] + "-plain");
                 }
             }
             finally
             {
-                foreach (Renderer r in hidden) if (r != null) r.enabled = true;
+                UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= CardPlanes;
+                _cardAt = -1f;
                 eye.clearFlags = clear;
                 eye.backgroundColor = back;
+                eye.nearClipPlane = near;
+                eye.farClipPlane = far;
             }
         }
     }
