@@ -17,6 +17,9 @@ namespace Hacs.Sim.Engine
         /// </summary>
         public StanceFitValue StanceFitMemo { get; set; }
 
+        /// <summary>The room his flesh takes (Body/BodyVolume.cs), made when first asked for. A property, as StanceFitMemo: not a key of the body.</summary>
+        public BodyVolume VolumeMemo { get; set; }
+
         private static double Number(double? value) => value ?? double.NaN;
 
         private Segment SegmentAt(string key) => Segments != null && Segments.TryGetValue(key, out Segment segment) ? segment : null;
