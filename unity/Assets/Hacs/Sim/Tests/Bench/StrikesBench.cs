@@ -31,7 +31,8 @@ namespace Hacs.Sim.Tests.Bench
         {
             public long Begun, GivenUp, Stopped, Swung, Landed;
             public double Near, Straight, Speed, Out;
-            public long Ended;
+            public long Ended, Gaps, Fires;
+            public double Lasted, Gap, FiredAt;
         }
 
         private sealed class Tally
@@ -56,6 +57,10 @@ namespace Hacs.Sim.Tests.Bench
             var straight = new double[count];
             var wasOut = new bool[count];
             var wasUp = new bool[count];
+            var began = new double[count];
+            var ended = new double[count];
+            var fired = new bool[count];
+            for (int i = 0; i < count; i++) ended[i] = double.NaN;
             double? decided = null;
             const double dt = 1.0 / 60;
             while (world.Time < most && (decided == null || world.Time < decided + 2))
@@ -92,6 +97,14 @@ namespace Hacs.Sim.Tests.Bench
                     }
                     if (kind == "impact") kind = "impact " + (e.Effects != null && e.Effects.Count > 0 ? e.Effects[0].Replace(' ', '_') : "");
                     tally.Events[kind] = (tally.Events.TryGetValue(kind, out long n) ? n : 0) + 1;
+                    // (when: the opening's arrows, the horses' coming, the falls, by half minutes)
+                    string root = e.Kind ?? "?";
+                    if (root == "loosed" || root == "arrow" || root == "trampled" || root == "horseHit" || root == "fell" || root == "landed" || root == "unhorsed" || root == "horseDown")
+                    {
+                        if (root == "loosed") { Fighter by = null; foreach (Fighter f in world.Fighters) if (f.Id == e.Attacker) { by = f; break; } root = "loosed-" + (by?.Detail ?? "full") + (by?.Mount != null ? "-mounted" : ""); }
+                        string when = "when " + root + " " + ((int)(world.Time / 30) * 30).ToString("000");
+                        tally.Events[when] = (tally.Events.TryGetValue(when, out long m) ? m : 0) + 1;
+                    }
                 }
                 for (int i = 0; i < count && i < world.Fighters.Count; i++)
                 {
@@ -137,6 +150,7 @@ namespace Hacs.Sim.Tests.Bench
                             else if (was.Stopped == true) row.Stopped++;
                             else if (!wasOut[i]) row.GivenUp++;
                             else row.Swung++;
+                            row.Lasted += world.Time - began[i]; ended[i] = world.Time;
                             row.Ended++; row.Near += near[i]; row.Straight += straight[i]; row.Speed += was.PeakSpeed ?? 0; if (wasOut[i]) row.Out++;
                         }
                         held[i] = now;
@@ -144,10 +158,13 @@ namespace Hacs.Sim.Tests.Bench
                         {
                             key[i] = (man.Weapon != null && man.Weapon.Held ? man.Weapon.Kind + (man.Weapon.TwoHanded ? " (2h)" : "") : "empty") + " / " + (now.TypeValue ?? "?") + (man.Mount != null ? " / mounted" : "");
                             tally.Of(key[i]).Begun++;
+                            if (!double.IsNaN(ended[i]) && world.Time - ended[i] < 30) { tally.Of(key[i]).Gap += world.Time - ended[i]; tally.Of(key[i]).Gaps++; }
+                            began[i] = world.Time; fired[i] = false;
                             near[i] = 9; straight[i] = 0; wasOut[i] = false;
                         }
                     }
                     if (now == null) continue;
+                    if (!fired[i] && now.Fired == true) { fired[i] = true; Row r = tally.Of(key[i]); r.Fires++; r.FiredAt += world.Time - began[i]; }
                     if (now.Spec?.ExtendUntil != null && now.T >= now.Spec.ExtendUntil.Value) wasOut[i] = true;
                     double[] at = now.At ?? now.Aim;
                     if (at != null && at.Length >= 3)
@@ -205,11 +222,11 @@ namespace Hacs.Sim.Tests.Bench
                     foreach (var e in each[j].Rows)
                     {
                         Row r = sum.Of(e.Key), v = e.Value;
-                        r.Begun += v.Begun; r.GivenUp += v.GivenUp; r.Stopped += v.Stopped; r.Swung += v.Swung; r.Landed += v.Landed; r.Near += v.Near; r.Straight += v.Straight; r.Speed += v.Speed; r.Out += v.Out; r.Ended += v.Ended;
+                        r.Begun += v.Begun; r.GivenUp += v.GivenUp; r.Stopped += v.Stopped; r.Swung += v.Swung; r.Landed += v.Landed; r.Near += v.Near; r.Straight += v.Straight; r.Speed += v.Speed; r.Out += v.Out; r.Ended += v.Ended; r.Gaps += v.Gaps; r.Fires += v.Fires; r.Lasted += v.Lasted; r.Gap += v.Gap; r.FiredAt += v.FiredAt;
                     }
                 }
                 var all = new Row();
-                foreach (Row v in sum.Rows.Values) { all.Begun += v.Begun; all.GivenUp += v.GivenUp; all.Stopped += v.Stopped; all.Swung += v.Swung; all.Landed += v.Landed; all.Near += v.Near; all.Straight += v.Straight; all.Speed += v.Speed; all.Out += v.Out; all.Ended += v.Ended; }
+                foreach (Row v in sum.Rows.Values) { all.Begun += v.Begun; all.GivenUp += v.GivenUp; all.Stopped += v.Stopped; all.Swung += v.Swung; all.Landed += v.Landed; all.Near += v.Near; all.Straight += v.Straight; all.Speed += v.Speed; all.Out += v.Out; all.Ended += v.Ended; all.Gaps += v.Gaps; all.Fires += v.Fires; all.Lasted += v.Lasted; all.Gap += v.Gap; all.FiredAt += v.FiredAt; }
                 o.Append("\n### ").Append(scenes[at]).Append(": man-seconds up (full detail) ").Append(F(sum.Up)).Append(", with an enemy in reach ").Append(F(sum.InReach)).Append("\n");
                 o.Append("events: ").Append(string.Join(" ", sum.Events.Select(e => e.Key + "=" + e.Value))).Append("\n");
                 for (int c = 0; c < 4; c++)
@@ -221,13 +238,13 @@ namespace Hacs.Sim.Tests.Bench
                         .Append(", flinching ").Append(F(100 * sum.Side[c, 7] / m)).Append(", staggered ").Append(F(100 * sum.Side[c, 8] / m)).Append(", free ").Append(F(100 * sum.Side[c, 9] / m))
                         .Append("; nearest enemy ").Append(F(sum.Side[c, 10] / m)).Append(" m, stamina ").Append(F(sum.Side[c, 11] / m)).Append(", wind debt ").Append(F(sum.Side[c, 12] / m)).Append("\n");
                 }
-                o.Append("| weapon / move | begun | per man-s in reach | given up % | stopped % | swung, not landed % | landed % | nearest to mark m | arm's reach share | hand top m/s |\n|---|---|---|---|---|---|---|---|---|---|\n");
+                o.Append("| weapon / move | begun | per man-s in reach | given up % | stopped % | swung, not landed % | landed % | nearest to mark m | arm's reach share | hand top m/s | lasts s | let go at s | let go % | wait before s |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
                 void Line(string name, Row v)
                 {
                     double n = Math.Max(1, v.Ended);
                     o.Append("| ").Append(name).Append(" | ").Append(v.Begun).Append(" | ").Append((v.Begun / Math.Max(1e-9, sum.InReach)).ToString("0.000", CultureInfo.InvariantCulture)).Append(" | ")
                         .Append(F(100 * v.GivenUp / n)).Append(" | ").Append(F(100 * v.Stopped / n)).Append(" | ").Append(F(100 * v.Swung / n)).Append(" | ").Append(F(100 * v.Landed / n)).Append(" | ")
-                        .Append(F(v.Near / n)).Append(" | ").Append(F(v.Straight / n)).Append(" | ").Append(F(v.Speed / n)).Append(" |\n");
+                        .Append(F(v.Near / n)).Append(" | ").Append(F(v.Straight / n)).Append(" | ").Append(F(v.Speed / n)).Append(" | ").Append(F(v.Lasted / n)).Append(" | ").Append(F(v.FiredAt / Math.Max(1, v.Fires))).Append(" | ").Append(F(100.0 * v.Fires / Math.Max(1, v.Begun))).Append(" | ").Append(F(v.Gap / Math.Max(1, v.Gaps))).Append(" |\n");
                 }
                 Line("ALL", all);
                 foreach (var e in sum.Rows.OrderByDescending(e => e.Value.Begun).Take(18)) Line(e.Key, e.Value);
