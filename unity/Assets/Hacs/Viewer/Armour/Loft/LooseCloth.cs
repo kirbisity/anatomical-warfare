@@ -84,6 +84,8 @@ namespace Hacs.Viewer
             public Crease[] Creases;
             /// <summary>A skirt's pleats: so many round it, so deep (m) at its hem.</summary>
             public double Round, Deep;
+            /// <summary>How much lighter a crease's crest is than the cloth beside it: more on a dark cloth, whose shaded side has nothing left to lose.</summary>
+            public double Crest;
 
             public static Cut Of(DressValue drape)
             {
@@ -102,6 +104,7 @@ namespace Hacs.Viewer
                 {
                     Ease = Pairs("ease"), Hang = Pairs("hang"), Creases = new Crease[creases.IsArray ? creases.Count : 0], Slack = slack.IsArray ? slack[0].Number * degree : 0, Share = slack.IsArray ? slack[1].Number : 1,
                     Round = pleats.IsArray ? pleats[0].Number : 0, Deep = pleats.IsArray ? pleats[1].Number : 0,
+                    Crest = drape.Get("crest").IsNull ? 0.16 : drape.Get("crest").Number,
                 };
                 for (int k = 0; k < cut.Creases.Length; k++)
                 {
@@ -153,7 +156,7 @@ namespace Hacs.Viewer
                     double falls = (x - x0) * dy - (y - y0) * dx > 0 ? 1 : 0.35;
                     if (t > 0.25 && t < 1.7) dark = Math.Max(dark, falls * Math.Min(1, h / 0.011) * Math.Pow(Math.Sin(Math.PI * Math.Pow((t - 0.25) / 1.45, 0.75)), 1.3));
                 }
-                shade = (1 - Darkest * dark) * (1 + 0.16 * Math.Min(1, most / 0.012));
+                shade = (1 - Darkest * dark) * (1 + Crest * Math.Min(1, most / 0.012));
                 return most > 0 ? most : least;
             }
 

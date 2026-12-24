@@ -245,6 +245,19 @@ namespace Hacs.Viewer.Showcase
             director.Holding = true;
         }
 
+        /// <summary>His face, as a portrait: <paramref name="degrees"/> from straight ahead of it, his head's own bearing.</summary>
+        public static void Face(float degrees)
+        {
+            Look(degrees);
+            if (!Viewer.Bodies.HeadFrame(_man, out BoneFrame head)) return;
+            var ahead = new Vector3((float)head.X.X, 0f, (float)-head.X.Z).normalized;
+            Vector3 aim = Viewer.Drawn.Particle(_man, P.Head);
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            director.HoldEye = aim + Quaternion.AngleAxis(degrees, Vector3.up) * ahead * 0.85f + Vector3.up * 0.02f;
+            director.HoldAim = aim;
+            director.HoldFov = 26f;
+        }
+
         /// <summary>A line on what a still of the man picked shows, for its caption.</summary>
         public static void Caption()
         {
