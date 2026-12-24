@@ -214,13 +214,14 @@ namespace Hacs.Viewer.Showcase.Places
         {
             ScarpFrame(x, z, out double across, out double along);
             double edge = ScarpEdge(along);
-            double h = 24 * Smooth(0, 40, across - edge);
+            double h = 24 * Smooth(0, 28, across - edge);
             double ridge2 = 1 - Math.Abs(EnvNoise.Value(along / 180.0 + 5, 8.1, 223) * 2 - 1);
             double edge2 = edge + 170 + 110 * (EnvNoise.Value(along / 330.0 + 9, 2.5, 219) - 0.5) + 80 * ridge2 * ridge2 * ridge2;
             h += 16 * Smooth(0, 48, across - edge2);
             // (the range: ridged, higher the further back; its first spurs at 1.4 km)
             double far = Smooth(1400, 4200, across);
-            if (far > 0)
+            // (the high range only where the level keeps it (PlaceVariants.Far): the Yan mountains stand behind Tumu, not over the Gobi, and under dust they draw as a pale wall)
+            if (far > 0 && PlaceVariants.KeepsFar("mobei", PlaceVariants.Level))
             {
                 double r1 = 1 - Math.Abs(EnvNoise.Value(x / 1500.0, z / 1500.0, 231) * 2 - 1), r2 = 1 - Math.Abs(EnvNoise.Value(x / 620.0 + 3, z / 620.0 - 7, 233) * 2 - 1);
                 h += far * (140 + 520 * r1 * r1 + 150 * r2 * r2);
