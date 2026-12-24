@@ -364,7 +364,7 @@ namespace Hacs.Menu.UI
             private void Halve(bool on)
             {
                 _halves.style.flexDirection = on ? FlexDirection.Row : FlexDirection.Column;
-                _who.style.width = on ? Length.Percent(42) : new StyleLength(StyleKeyword.Auto);
+                _who.style.width = on ? Length.Percent(37) : new StyleLength(StyleKeyword.Auto);
                 _who.style.marginRight = on ? 16 : 0;
                 if (_kitPanel == null) return;
                 _kitPanel.Root.style.flexGrow = on ? 1 : 0;

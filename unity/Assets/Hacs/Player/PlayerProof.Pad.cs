@@ -148,6 +148,8 @@ namespace Hacs.Player
             yield return Step("B to the menu", DoneToMenu(), null);
             if (_hand != null) InputSystem.RemoveDevice(_hand);
             _hand = null;
+            yield return null;
+            yield return null;
             yield return Step("the pad pulled out: the keys' caps again", Do(() => Expect(!PadDevice.Using, "the hints still show a pad"), 0.3f), null);
             yield return Home();
         }
@@ -459,7 +461,7 @@ namespace Hacs.Player
             yield return On("end");
             yield return Tap(GamepadButton.East, 0.5f);
             // (men on both sides more than one: the battle's result, whose B puts it away)
-            if (Hud.ResultClosed) yield return LeaveByPad();
+            if (BattleHud.Running != null && BattleHud.Running.ResultClosed) yield return LeaveByPad();
             yield return AtHome();
         }
 
