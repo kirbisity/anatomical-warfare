@@ -136,11 +136,13 @@ namespace Hacs.Viewer
         /// (round 12, perception-based detail) A crowd man drawn far and under this many pixels tall is drawn on a shared far body (<see cref="Man.TinySkin"/>);
         /// at or over it, and every lead, on his own skin as ever. 40 px, the faces' and the hair's line: at the 1600x900 bench's view of the 500-man battle
         /// every far man stands 16 to 40 px tall, so a lower line shares nothing there. <see cref="TinyOn"/> false: none is.
-        /// Off now (<c>-hacsTiny</c> turns it on, for a timing): the shared body is a bare one in the one mean colour of his clothes, so past fifty metres an army in robes was thin naked men.
+        /// Off now (<c>-hacsTiny PX</c> turns it on under so many pixels, for a timing): the shared body is a bare one in the one mean colour of his clothes, so past fifty metres an army in robes was thin naked men.
         /// Each is drawn in his own clothes' far body, which his group shares.
         /// </summary>
         public const double TinyPx = 40;
-        public bool TinyOn = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsTiny") >= 0;
+        public bool TinyOn = TinyAsked > 0;
+        private static readonly double TinyAsked = CloseAsked("-hacsTiny", 0);
+        private static readonly double TinyLine = TinyAsked > 0 ? Math.Min(TinyAsked, TinyPx) : TinyPx;
 
         /// <summary>Whether a man of this kind, so far and so tall on screen, is drawn on the shared far body.</summary>
         public static bool DrawnTiny(bool crowd, bool far, double px) => crowd && far && px < TinyPx;
@@ -591,7 +593,7 @@ namespace Hacs.Viewer
                 }
                 if (man.Crowd) CloseStep(man, i);
                 double px = CrowdLod.ScreenPx(scale, man.HeightM, distance);
-                man.Tiny = TinyOn && man.TinySkin >= 0 && DrawnTiny(man.Crowd, man.Draw.Far, px);
+                man.Tiny = TinyOn && man.TinySkin >= 0 && DrawnTiny(man.Crowd, man.Draw.Far, px * (TinyPx / TinyLine));
                 if (man.Tiny) TinyMen++;
                 // (mac/crowdlooks: a crowd man whose group's dress is made is drawn in it, near or far; one not yet made asks for it, the nearest first)
                 man.Dressed = !man.Tiny && DressReady(man, distance);
