@@ -482,13 +482,23 @@ namespace Hacs.Sim.Physics
             bool busy = fighter.Punch != null || fighter.Clinch != null || fighter.Pin != null || fighter.Pickup != null || fighter.Defence != null || fighter.Crawling == true || KneelOf(fighter) != null || fighter.State != FighterStates.Up;
             bool running = (fighter.Running == true || speed > spec.RunningSpeed) && !busy;
             double want = (fighter.Walking == true || fighter.RunPose > 0.5) && !busy ? 1 : running && nearest > spec.GuardFrom ? Js.Min(1, (nearest - spec.GuardFrom) / (spec.RelaxFrom - spec.GuardFrom)) * RunPace(world, fighter) : 0;
-            // Standing, with nobody left to fight or his man as far off as a runner's guard comes down at: his guard comes down too, armed or
-            // not (the fight won, or not yet met). Only the hands nothing has asked for: one levelling a bow, loading, or held to a wound stays.
-            bool atEase = want == 0 && !running && !busy && fighter.Mount == null && !fighter.AimAt.HasValue && fighter.Reloading != true;
+            // Standing, with no foe near: his guard comes down too, armed or not (the fight won, or not yet met). A foe is any man against him
+            // who is not out, on his feet or not; near, as a runner's guard has it (guardFrom to relaxFrom), from where that man will be by
+            // the time a guard is up (1 / ease seconds, at the speed he closes). Not while he holds his guard up on purpose or turns a blow,
+            // nor while that man strikes. Only the hands nothing has asked for: one levelling a bow, loading, or held to a wound stays.
+            bool atEase = want == 0 && !running && !busy && fighter.Mount == null && !fighter.AimAt.HasValue && fighter.Reloading != true && !(fighter.GuardHigh > 0)
+                && !Deflect.Deflecting(world, fighter, world.Time);
             if (atEase)
             {
-                Fighter foe = Arms.OpponentFor(world, fighter);
-                double off = foe == null ? double.PositiveInfinity : JsMath.Hypot(foe.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], foe.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]);
+                Fighter foe = RiderReach.NearestFoe(world, fighter);
+                double off = double.PositiveInfinity;
+                if (foe != null)
+                {
+                    double ex = foe.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], ez = foe.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2];
+                    off = JsMath.Hypot(ex, ez);
+                    double closing = off > 1e-6 ? -((foe.V[P.Pelvis * 3] - fighter.V[P.Pelvis * 3]) * ex + (foe.V[P.Pelvis * 3 + 2] - fighter.V[P.Pelvis * 3 + 2]) * ez) / off : 0;
+                    off = foe.Punch != null ? 0 : off - Js.Max(0, closing) / spec.Ease;
+                }
                 want = off > spec.GuardFrom ? Js.Min(1, (off - spec.GuardFrom) / (spec.RelaxFrom - spec.GuardFrom)) : 0;
             }
             fighter.Carry = (fighter.Carry ?? 0) + (want - (fighter.Carry ?? 0)) * Js.Min(1, spec.Ease * dt);
