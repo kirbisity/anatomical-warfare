@@ -524,14 +524,14 @@ ${I}    s.sheen = 0.9;`),
   'Instanced.shader': gen('Hacs/Showcase/Instanced', `${I}#define HACS_INST_COLOR`, '',
 `${I}    s.albedo = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
 ${I}    s.metallic = 0;
-${I}    s.smoothness = 0.3;`),
+${I}    s.smoothness = 0.3;`, { fade: `${I}#pragma multi_compile_local_fragment _ _HACS_FADE\n` }),  // (a crowd man's fists giving way to his hands: HacsUrp.hlsl HacsFade)
   // weapons and shields: albedo in the vertex colour (alpha: how much of it the side's colour takes), smoothness in uv.x, metalness in uv.y
   'Props.shader': gen('Hacs/Showcase/Props', `${I}#define HACS_INST_COLOR\n${I}#define HACS_FIGURE`, '',
 `${I}    float3 side = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
 ${I}    s.albedo = i.color.rgb * lerp(float3(1, 1, 1), side, i.color.a);
 ${I}    s.metallic = saturate(i.uv.y);
 ${I}    s.smoothness = saturate(i.uv.x) * 0.93;
-${I}    s.coat = s.metallic > 0.5 ? 0.5 : 0;`, { pragmas: `${I}#pragma multi_compile_local_vertex _ _SHOE_PAINT\n` }),  // (w4s: _SHOE_PAINT, the crowd's shoes by shape: see HacsUrp.hlsl)
+${I}    s.coat = s.metallic > 0.5 ? 0.5 : 0;`, { pragmas: `${I}#pragma multi_compile_local_vertex _ _SHOE_PAINT\n`, fade: `${I}#pragma multi_compile_local_fragment _ _HACS_FADE\n` }),  // (w4s: _SHOE_PAINT, the crowd's shoes by shape: see HacsUrp.hlsl)
   // the ground: the painted speckle with a broad patchiness, and a detail normal made of the speckle's own light and dark (a height), so that it catches the sun
   'Ground.shader': gen('Hacs/Showcase/Ground', `${I}#define HACS_INST_COLOR`, '',
 `${I}    float2 uv = i.uv.xy;

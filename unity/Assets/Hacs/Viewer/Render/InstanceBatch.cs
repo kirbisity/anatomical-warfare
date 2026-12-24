@@ -42,6 +42,26 @@ namespace Hacs.Viewer
             _count++;
         }
 
+        private Material _fade;
+        private readonly Vector4[] _one = new Vector4[1];
+        private readonly Matrix4x4[] _oneAt = new Matrix4x4[1];
+
+        /// <summary>One instance drawn at once, in part: <paramref name="share"/> of its pixels, or, named by less than none, what is left of them (HacsUrp.hlsl HacsFade).</summary>
+        public void AddFading(in Matrix4x4 matrix, Color32 colour, float share)
+        {
+            if (!DrawParts.Kit) return;
+            _fade = _fade != null ? _fade : BodyRenderer.FadeOf(_material);
+            _oneAt[0] = matrix;
+            _one[0] = LookColor.ToLinear(new Vector4(colour.r / 255f, colour.g / 255f, colour.b / 255f, 1f));
+            _one[0].w = share;
+            var block = _fading ??= new MaterialPropertyBlock();
+            block.SetVectorArray(ColourId, _one);
+            Graphics.DrawMeshInstanced(_mesh, 0, _fade, _oneAt, 1, block, _shadows, true);
+            Drawn++;
+            Calls++;
+        }
+        private MaterialPropertyBlock _fading;
+
         public void Flush()
         {
             if (_count == 0) return;

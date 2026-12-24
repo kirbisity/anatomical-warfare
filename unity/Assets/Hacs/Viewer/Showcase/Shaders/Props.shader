@@ -28,6 +28,7 @@ Shader "Hacs/Showcase/Props"
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #pragma multi_compile_local_vertex _ _SHOE_PAINT
+            #pragma multi_compile_local_fragment _ _HACS_FADE
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #define HACS_INST_COLOR
             #define HACS_FIGURE
@@ -78,6 +79,7 @@ Shader "Hacs/Showcase/Props"
             #pragma vertex DepthVertex
             #pragma fragment DepthFragment
             #pragma multi_compile_instancing
+            #pragma multi_compile_local_fragment _ _HACS_FADE
             #define HACS_INST_COLOR
             #define HACS_FIGURE
             #define HACS_PASS_DEPTH
@@ -94,6 +96,7 @@ Shader "Hacs/Showcase/Props"
             #pragma vertex DepthVertex
             #pragma fragment NormalsFragment
             #pragma multi_compile_instancing
+            #pragma multi_compile_local_fragment _ _HACS_FADE
             #define HACS_INST_COLOR
             #define HACS_FIGURE
             #define HACS_PASS_NORMALS

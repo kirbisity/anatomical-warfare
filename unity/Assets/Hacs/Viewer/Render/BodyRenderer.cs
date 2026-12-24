@@ -38,7 +38,7 @@ namespace Hacs.Viewer
             public Rig Rig;
             public double[] Inverses;
             public bool Crowd;
-            public double HeightM;
+            public double HeightM, NeckM;
             public Vector4 Colour;
             public readonly BoneFrame[] Frames = new BoneFrame[Rig.BoneCount], Previous = new BoneFrame[Rig.BoneCount];
             public bool HasPrevious, Stale = true;
@@ -254,6 +254,7 @@ namespace Hacs.Viewer
                 {
                     Rig = new Rig(body),
                     HeightM = body.HeightM,
+                    NeckM = body.Lengths[BodyRecord.NeckToHead],
                     Colour = LookColor.ToLinear(new Vector4(skinColour.r / 255f, skinColour.g / 255f, skinColour.b / 255f, 1f)),
                     Crowd = crowded && i != redLead && i != blueLead,
                     Machine = MachineOf(info),
@@ -615,12 +616,19 @@ namespace Hacs.Viewer
             DrawKits(eye);
         }
 
+        /// <summary>How much longer than his own neck the drawn one may be.</summary>
+        private const double NeckStretch = 1.04;
+
         /// <summary>A man's bones from fighter <paramref name="i"/>'s particles of <paramref name="frame"/> (Unity axes, z mirrored back to the JS's), carried on from his last.</summary>
         private void Bones(Man man, FrameBuffer frame, int i)
         {
             float[] particles = frame.Particles;
             int at = i * FrameBuffer.ParticleFloats;
             for (int p = 0; p < P.Count; p++) _points[p] = new D3(particles[at + p * 3], particles[at + p * 3 + 1], -particles[at + p * 3 + 2]);
+            // (a man whom the sim keeps only as a pose may have his head stand off from his neck: drawn on it)
+            D3 crown = D3.Sub(_points[P.Head], _points[P.Neck]);
+            double off = D3.Length(crown), most = man.NeckM * NeckStretch;
+            if (off > most && most > 0) _points[P.Head] = D3.Add(_points[P.Neck], D3.Scale(crown, most / off));
             man.Rig.BoneFrames(_points, man.Frames);
             if (KitRoom.On && man.Kit != null && man.Kit.Wearer.Stout > KitRoom.HeavyFrom && man.Frames[Rig.Pelvis].Y.Y > 0.5) ClearKit(man);
             Rig.CoherentFrames(man.Frames, man.HasPrevious ? man.Previous : null);

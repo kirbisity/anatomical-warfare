@@ -113,6 +113,12 @@ namespace Hacs.Viewer
                 // (no corner bobble over a lofted man, crowd or not: the page's crowd men are baked bodies with none over them, the bobble is only G1's stick
                 // figure's. live8: kept over the crowd's lofted men it stood as a glossy red ball floating over the heads of the red side's hatless men in
                 // every close view)
+                if (HandsFeet != null && HandsFeet.HandShare(i) is float hands && hands > 0 && hands < 1 && !_fists)
+                {
+                    Color32 going = HandsFeet.FistOf(i, skin);
+                    _balls.AddFading(Matrix4x4.TRS(lHa, Quaternion.identity, new Vector3(hand, hand, hand)), going, -hands);
+                    _balls.AddFading(Matrix4x4.TRS(rHa, Quaternion.identity, new Vector3(hand, hand, hand)), going, -hands);
+                }
                 if (!_fists && !(HandsFeet != null && HandsFeet.DrawsHands(i))) { Color32 fist = HandsFeet != null ? HandsFeet.FistOf(i, skin) : skin; Ball(lHa, hand, fist); Ball(rHa, hand, fist); }
                 if (!(HandsFeet != null && HandsFeet.DrawsFeet(i))) Feet(lHip, rHip, lFo, rFo, foot, boot);
                 return;

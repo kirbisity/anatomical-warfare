@@ -81,7 +81,7 @@ namespace Hacs.Viewer
                 // (loftbody.js :5101: the painted ribs are the plain loft's, never the sculpted base's)
                 Tight = dress.Look.Get("fit").AsString() == "tight", RibBand = false, HideCovered = true, HeatBoneNames = FitFinishInputs.HeatNamesOf(rig), SkinRig = rig,
             };
-            FitFinal final = FitFinish.Run(mesh, parts, Spec, inputs);
+            FitFinal final = LoftSeams.Close(FitFinish.Run(mesh, parts, Spec, inputs), frames);
             return dress.Kit == null ? final : KitShelf.Cut(final, dress.Kit, frames, KitBodies.GirthOf(body));
         }
 

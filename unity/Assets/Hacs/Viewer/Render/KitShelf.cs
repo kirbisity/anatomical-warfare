@@ -164,6 +164,8 @@ namespace Hacs.Viewer
         /// </summary>
         private static readonly Dictionary<string, KitTuck[]> Tucked = new Dictionary<string, KitTuck[]>
         {
+            // (the officer's bare wrists, inside his sleeves' ends)
+            { "MingOfficer", Both(Rig.LForearm, Rig.RForearm, 0.6, 1.02, 0.009) },
             { "KnightGothic", Both(Rig.LThigh, Rig.RThigh, -0.14, 0.34, 0.020).Concat(Both(Rig.LThigh, Rig.RThigh, 0.26, 1.1, 0.008)).Concat(Both(Rig.LShin, Rig.RShin, -0.1, 0.36, 0.010))
                 // (his legs and hips whole, where he is wider than the harness is ever let out)
                 .Concat(Both(Rig.LThigh, Rig.RThigh, -0.4, 1.3, 0, true)).Concat(Both(Rig.LShin, Rig.RShin, -0.3, 1.3, 0, true)).Append(new KitTuck { Bone = Rig.Pelvis, From = -2, To = 1.3, Whole = true }).ToArray() },

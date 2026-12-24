@@ -166,6 +166,8 @@ namespace Hacs.Viewer
 
         /// <summary>Whether this renderer draws fighter <paramref name="i"/>'s hands (and feet): G1's ball and foot are left out then.</summary>
         public bool DrawsHands(int i) => i < _men.Length && _men[i] != null && (_men[i].Hands || CloseHands(i));
+        /// <summary>How much of a crowd man's close hands is drawn (0: his fists alone).</summary>
+        public float HandShare(int i) => i < _men.Length && _men[i] != null && CloseHands(i) ? _bodies.CloseShareOf(i) : 0f;
         /// <summary>The colour of a crowd man's fist, which is a ball: his gauntlet's steel or his glove, else his skin.</summary>
         public Color32 FistOf(int i, Color32 skin)
         {
@@ -355,7 +357,7 @@ namespace Hacs.Viewer
                     HandView.Now now = HandView.HandHold(in facts, side, in frames[armBone], true);
                     hand.State.Update(in now);
                     Mesh mesh = HandMesh(man, hand);
-                    if (mesh != null) Place(mesh, in frames[armBone], frame.Particle(i, s == 0 ? P.LHand : P.RHand), man.HandScale, man.SkinBlock);
+                    if (mesh != null) Place(mesh, in frames[armBone], frame.Particle(i, s == 0 ? P.LHand : P.RHand), man.HandScale, man.SkinBlock, close ? bodies.CloseShareOf(i) : 1f);
                 }
             if (man.Feet && !bodies.KitFeet(i) && !(man.Crowd && bodies.Far(i)))
                 for (int s = 0; s < 2; s++)
@@ -398,9 +400,10 @@ namespace Hacs.Viewer
             return m;
         }
 
-        private void Place(Mesh mesh, in BoneFrame frame, Vector3 at, float scale, MaterialPropertyBlock skin)
+        private void Place(Mesh mesh, in BoneFrame frame, Vector3 at, float scale, MaterialPropertyBlock skin, float share = 1f)
         {
             Matrix4x4 m = Matrix(in frame, at, scale);
+            if (share < 1f) { PlaceFading(mesh, m, skin, share); return; }
             Instances++;
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
             ShadowCastingMode shadows = _shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
@@ -410,6 +413,28 @@ namespace Hacs.Viewer
             if (_lambert != null) { Graphics.DrawMesh(mesh, m, _lambert, 0, null, 0, skin, shadows, true); Calls++; }
             Graphics.DrawMesh(mesh, m, _material, 0, null, 1, _block, shadows, true);
             Calls++;
+        }
+
+        private Material _materialFade, _lambertFade;
+        private readonly MaterialPropertyBlock _fadeSkin = new MaterialPropertyBlock(), _fadeRest = new MaterialPropertyBlock();
+
+        /// <summary>A close man's hand while he fades in or out: his fist has the pixels it leaves (FigureRenderer).</summary>
+        private void PlaceFading(Mesh mesh, in Matrix4x4 m, MaterialPropertyBlock skin, float share)
+        {
+            Instances++;
+            if (!DrawParts.Bodies || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            _materialFade = _materialFade != null ? _materialFade : BodyRenderer.FadeOf(_material);
+            Vector4 colour = skin.GetVector(ColourId);
+            colour.w = share;
+            _fadeSkin.SetVector(ColourId, colour);
+            _fadeRest.SetVector(ColourId, new Vector4(1, 1, 1, share));
+            if (_lambert != null)
+            {
+                _lambertFade = _lambertFade != null ? _lambertFade : BodyRenderer.FadeOf(_lambert);
+                Graphics.DrawMesh(mesh, m, _lambertFade, 0, null, 0, _fadeSkin, ShadowCastingMode.Off, true);
+            }
+            Graphics.DrawMesh(mesh, m, _materialFade, 0, null, 1, _fadeRest, ShadowCastingMode.Off, true);
+            Calls += 2;
         }
 
         public void Begin()

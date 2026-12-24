@@ -39,6 +39,8 @@ namespace Hacs.Viewer.Showcase.Fx
             r.velocityScale = 0.045f;
             r.lengthScale = 1f;
             _snow = Make("Snow", _snowMaterial, ParticleSystemRenderMode.Billboard);
+            // (a flake by the lens is out of its focus: never the flat disc its nearness would make of it)
+            _snow.GetComponent<ParticleSystemRenderer>().maxParticleSize = 0.005f;
             var noise = _snow.noise;
             noise.enabled = true;
             noise.strength = 0.6f;

@@ -48,7 +48,9 @@ namespace Hacs.Viewer
         public int CloseCalls { get; private set; }
 
         /// <summary>Whether crowd man <paramref name="i"/> is drawn close: his hands are a lead's then.</summary>
-        public bool CloseMan(int i) => Lofted(i) && _men[i].Crowd && _men[i].CloseShare > 0;
+        public bool CloseMan(int i) => CloseShareOf(i) > 0;
+        /// <summary>How much of him is drawn close (0 none, 1 all).</summary>
+        public float CloseShareOf(int i) => Lofted(i) && _men[i].Crowd ? _men[i].CloseShare : 0f;
 
         /// <summary>The close body crowd man <paramref name="i"/>'s hands meet, his outfit's: as built (kept until <see cref="CloseFitted"/>), its body, rig and bones at rest, and which outfit; false: none.</summary>
         public bool CloseBody(int i, out FitFinal built, out BodyRecord body, out BaseRig rig, out BoneFrame[] bind, out int outfit)

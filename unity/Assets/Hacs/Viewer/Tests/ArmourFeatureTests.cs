@@ -57,7 +57,7 @@ namespace Hacs.Viewer.Tests
         }
 
         /// <summary>Every custom-battle unit by id, as UnitSheets makes it (the first faction's to name it), themed red.</summary>
-        private static Dictionary<string, BodyInputs> Units(Func<string, bool> wanted)
+        internal static Dictionary<string, BodyInputs> Units(Func<string, bool> wanted)
         {
             Load();
             var units = new Dictionary<string, BodyInputs>();
@@ -78,7 +78,7 @@ namespace Hacs.Viewer.Tests
         }
 
         /// <summary>The men recorded one step in a line, far apart, red (UnitSheets.MakeWorld), and their records.</summary>
-        private static RecordedJsFrames Record(List<BodyInputs> men)
+        internal static RecordedJsFrames Record(List<BodyInputs> men)
         {
             var data = CSharpSim.Data;
             Tables t = data.T;
