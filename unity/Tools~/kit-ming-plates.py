@@ -124,6 +124,11 @@ for level in ('near', 'crowd', 'far'):
     if 'skirt.lining' in head['parts']:
         robe = a['part'] == part('skirt.lining')
         a['zone'][robe] = zone('sleeve')
+        # (out towards the panels, which stand some 35 mm off it: where it lay a thigh came through it in a stride)
+        flat = np.hypot(points[robe, 0], points[robe, 2])
+        out = 0.019 * np.clip((0.97 - points[robe, 1]) / 0.17, 0, 1) / np.maximum(flat, 1e-3)
+        points[robe, 0] *= 1 + out
+        points[robe, 2] *= 1 + out
         # (a short one: down to the shins it lay over every plate there was to see)
         mine = a['part'][index[:, 0]] == part('skirt.lining')
         index = index[~(mine & (points[index, 1].min(1) < ROBE))]
