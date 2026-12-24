@@ -118,6 +118,8 @@ namespace Hacs.Viewer
             if (_disposed) return;
             Dispatches = 0;
             if (dt > Spec.Seek || dt < 0) _fresh = true;
+            // (the fight stands still, or was wound to another moment: the whole settling in this frame, a slow frame nobody sees; in play it is spread)
+            bool atOnce = dt <= 0 || dt > Spec.Seek;
             dt = Math.Max(0, dt);
             double h = Math.Max(1e-4, Spec.Tick), was = time - dt;
             Ticks = 0;
@@ -165,7 +167,7 @@ namespace Hacs.Viewer
             if (laid) _settling = Math.Max(0, Spec.Settle);
             long last = (long)Math.Floor(time / h), first = (long)Math.Floor(was / h) + 1;
             if (last - first + 1 > Spec.MostTicks) first = last - Spec.MostTicks + 1;
-            int more = Math.Min(_settling, Math.Max(1, Spec.SettleEach));
+            int more = atOnce ? _settling : Math.Min(_settling, Math.Max(1, Spec.SettleEach));
             _settling -= more;
             first -= more;
             if (last >= first)

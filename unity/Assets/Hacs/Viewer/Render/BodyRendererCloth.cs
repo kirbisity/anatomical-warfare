@@ -199,7 +199,7 @@ namespace Hacs.Viewer
                 int breaks = (cloth.Loft != null ? cloth.Loft.Breaks : 0) + (cloth.Kit != null ? cloth.Kit.Breaks : 0);
                 if (breaks != cloth.BreaksSeen) { cloth.BreaksSeen = breaks; cloth.Share = 0; _clothWarmed[s] = 0; }
                 _clothWarmed[s] += Math.Max(0, Math.Min(dt, 0.05));
-                bool settled = (cloth.Loft == null || cloth.Loft.Settled) && (cloth.Kit == null || cloth.Kit.Settled);
+                bool settled = (cloth.Loft == null || cloth.Loft.Settled) && (cloth.Kit == null || man?.Kit == null || man.Kit.Level != KitLevels.Near || cloth.Kit.Settled);
                 float to = !_clothLeaving[s] && there && settled && _clothWarmed[s] >= ClothWarm ? 1f : 0f;
                 if (!settled) cloth.Share = 0;
                 cloth.Share = Mathf.MoveTowards(cloth.Share, to, (float)(real / ClothFade));
