@@ -45,27 +45,49 @@ namespace Hacs.Sim.Physics
         /// <summary>plantFeet(fighter) (:4130): both feet planted where they are, no step, no floor of their own.</summary>
         public static void PlantFeet(Fighter fighter)
         {
+            // (A man lying still is planted again every step: his two feet's objects as they are, all of each written over.)
+            if (fighter.Feet?.L != null && fighter.Feet.R != null)
+            {
+                PlantAgain(fighter, fighter.Feet.L, P.LFoot);
+                PlantAgain(fighter, fighter.Feet.R, P.RFoot);
+                return;
+            }
             fighter.Feet = new Sided<Foot>();
             fighter.Feet.L = new Foot { Index = P.LFoot, Planted = Point(fighter.X, P.LFoot), Step = null, Floor = null };
             fighter.Feet.R = new Foot { Index = P.RFoot, Planted = Point(fighter.X, P.RFoot), Step = null, Floor = null };
         }
 
+        // plantFeet's `{ index, planted, step: null, floor: undefined }` in the foot there is.
+        private static void PlantAgain(Fighter fighter, Foot foot, int index)
+        {
+            foot.Index = index;
+            double[] planted = foot.NextLanding();
+            planted[0] = fighter.X[index * 3];
+            planted[1] = fighter.X[index * 3 + 1];
+            planted[2] = fighter.X[index * 3 + 2];
+            foot.Planted = planted;
+            foot.Step = null;
+            foot.Floor = null;
+            foot.Lifted = null;
+            foot.Desired = null;
+        }
+
         /// <summary>WORLD.step as a step's spec (:4155 when not running): no `overlap`, `rest` or `walk`.</summary>
-        private static Stride WorldStep(Config config)
+        private static Stride WorldStep(StrideRoom room, Config config)
         {
             CfgWorldStep step = config.World.Step;
-            return new Stride { Seconds = step.Seconds, Overlap = double.NaN, Rest = null, Lead = step.Lead, Threshold = step.Threshold, Lift = step.Lift };
+            return room.Of(step.Seconds, double.NaN, null, step.Lead, step.Threshold, step.Lift);
         }
 
         /// <summary>WORLD.runMode.stairs.step as a run's step (:4154).</summary>
-        private static Stride StairStep(Config config)
+        private static Stride StairStep(StrideRoom room, Config config)
         {
             CfgWorldRunModeStairsStep step = config.World.RunMode.Stairs.Step;
-            return new Stride { Seconds = step.Seconds, Overlap = step.Overlap, Rest = null, Lead = step.Lead, Threshold = step.Threshold, Lift = step.Lift };
+            return room.Of(step.Seconds, step.Overlap, null, step.Lead, step.Threshold, step.Lift);
         }
 
-        private static Stride With(Stride spec, double seconds, double lead) =>
-            new Stride { Seconds = seconds, Overlap = spec.Overlap, Rest = spec.Rest, Lead = lead, Threshold = spec.Threshold, Lift = spec.Lift, Walk = spec.Walk };
+        private static Stride With(StrideRoom room, Stride spec, double seconds, double lead) =>
+            room.Of(seconds, spec.Overlap, spec.Rest, lead, spec.Threshold, spec.Lift, spec.Walk);
 
         /// <summary>updateFeet(world, fighter, dt) (:4139): feet stay planted while the stance drifts, then step to catch up, one at a time.</summary>
         public static void UpdateFeet(World world, Fighter fighter, double dt)
@@ -82,10 +104,12 @@ namespace Hacs.Sim.Physics
             if (fighter.State == FighterStates.Rising) return;
             // A man lying in his way: seen or not, and what he means to do about it (physics/stepover.js).
             KeepCrossing(world, fighter, dt);
+            StrideRoom strides = world.Engine.Physics.Strides;
+            strides.Begin();
             bool stair = fighter.RunSlope > config.World.RunMode.Stairs.Slope;
-            Stride run = Striding(config, fighter) ? (stair ? StairStep(config) : GaitFns.StrideOf(world, fighter, JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]))) : null;
+            Stride run = Striding(config, fighter) ? (stair ? StairStep(strides, config) : GaitFns.StrideOf(world, fighter, JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]))) : null;
             // ({ ...WORLD.step, ...run }: a run's spec has every key of WORLD.step's, so the spread is the run's own numbers.)
-            Stride spec = run != null ? With(run, run.Seconds, run.Lead) : WorldStep(config);
+            Stride spec = run != null ? With(strides, run, run.Seconds, run.Lead) : WorldStep(strides, config);
             Sided<Foot> feet = fighter.Feet;
             for (int s = 0; s < 2; s += 1)
             {
@@ -107,8 +131,9 @@ namespace Hacs.Sim.Physics
             for (int s = 0; s < 2; s += 1)
             {
                 Foot foot = s == 0 ? feet.L : feet.R;
-                double[] desired = ToWorld(fighter, fighter.Desired[(int)foot.Index]);
-                foot.Desired = desired;
+                // (The foot's own array, written over: nothing else holds it.)
+                double[] desired = foot.Desired ?? (foot.Desired = new double[3]);
+                Motors.ToWorldInto(fighter, fighter.Desired[(int)foot.Index], desired);
                 double drift = JsMath.Hypot(desired[0] - foot.Planted[0], desired[2] - foot.Planted[2]);
                 if (foot.Step == null && drift > worstDrift)
                 {
@@ -117,26 +142,27 @@ namespace Hacs.Sim.Physics
                 }
             }
             // Running, a foot left as far behind his hips as his leg reaches (gait.js pushOff) goes now, the other in the air or not.
-            bool overReach = worst != null && run != null && !run.Walk && !stair && worst.Lifted != true && RunBehind(fighter, worst) > GaitFns.PushOff(config, fighter);
+            bool overReach = worst != null && run != null && !run.Walk && !stair && worst.Lifted != true && RunBehind(world.Engine.Physics.Vec, fighter, worst) > GaitFns.PushOff(config, fighter);
             if (worst != null && (!stepping || overReach))
             {
                 // Step to where the stance will be, not where it is: lead the motion. (On a hurt leg he hobbles: limpOf.)
                 Stride own = run != null && !stair ? Limped(world, fighter, worst, spec) : spec;
                 double[] to = LandingOf(config, fighter, worst, own, run != null, 0);
                 bool stride = run != null && !stair;
-                worst.Step = new Step
+                Step taken = worst.NextStep();
+                taken.From = V3Pool.Copy(worst.Planted, worst.StepFrom);
+                taken.To = to;
+                taken.Seconds = own.Seconds;
+                taken.Lift = run != null ? spec.Lift : (double?)null;
+                taken.Retarget = stride;
+                taken.Early = stride;
+                if (stride)
                 {
-                    From = new[] { worst.Planted[0], worst.Planted[1], worst.Planted[2] },
-                    To = to,
-                    T = 0,
-                    FloorFrom = null,
-                    FloorTo = null,
-                    Seconds = own.Seconds,
-                    Lift = run != null ? spec.Lift : (double?)null,
-                    Retarget = stride,
-                    Early = stride,
-                    Rel = stride ? new[] { worst.Planted[0] - fighter.Root[0], worst.Planted[2] - fighter.Root[1] } : null,
-                };
+                    taken.Rel = worst.StepRel;
+                    taken.Rel[0] = worst.Planted[0] - fighter.Root[0];
+                    taken.Rel[1] = worst.Planted[2] - fighter.Root[1];
+                }
+                worst.Step = taken;
                 // Over a man he has seen lying there: the step lifted and lengthened to clear him (stepover.js clearStep).
                 StepOverBody(world, fighter, worst.Step, run);
             }
@@ -150,7 +176,7 @@ namespace Hacs.Sim.Physics
                     if (foot.Step.T < config.World.RunMode.Settle && run != null)
                     {
                         Stride limped = Limped(world, fighter, foot, spec);
-                        foot.Step.To = LandingOf(config, fighter, foot, With(limped, foot.Step.Seconds, limped.Lead), true, foot.Step.T);
+                        foot.Step.To = LandingOf(config, fighter, foot, With(strides, limped, foot.Step.Seconds, limped.Lead), true, foot.Step.T);
                         StepOverBody(world, fighter, foot.Step, run);
                     }
                     else foot.Step.Retarget = false;
@@ -204,10 +230,14 @@ namespace Hacs.Sim.Physics
             List<int> nearMen = null;
             if (near != null)
             {
-                nearMen = new List<int>(near.Count);
+                nearMen = world.Engine.Physics.CrossingNear;
+                nearMen.Clear();
                 for (int i = 0; i < near.Count; i += 1) nearMen.Add((int)near[i]);
             }
-            StepOver.PlanCrossing(world, fighter, dt, new CrossingTools(world) { Near = nearMen });
+            CrossingTools tools = world.Engine.Physics.CrossingTools;
+            if (tools == null || tools.World != world) world.Engine.Physics.CrossingTools = tools = new CrossingTools(world);
+            tools.Near = nearMen;
+            StepOver.PlanCrossing(world, fighter, dt, tools);
         }
 
         /// <summary>stepOverBody(world, fighter, step, run) (:4231): a step just aimed, by a man who has seen a body in his way, moved off it and lifted over it.</summary>
@@ -306,7 +336,7 @@ namespace Hacs.Sim.Physics
             if (!NearOf(world, fighter, out List<double> near) || (near != null && near.Count == 0)) return;
             double legLength = fighter.Body.Lengths.Thigh + fighter.Body.Lengths.Shank;
             int index = (int)foot.Index;
-            Underfoot under = Footing.PartUnder(world.Tables, world.Memo, fighters, near, foot.Planted[0], foot.Planted[2], fighter.Radius[index], other => other == fighter, legLength);
+            Underfoot under = Footing.PartUnder(world.Tables, world.Memo, fighters, near, foot.Planted[0], foot.Planted[2], fighter.Radius[index], null, legLength, fighter);
             if (under == null) return;
             // Not hurrying, nor broken: he sees a man lying low where he goes and steps over him. Carried in a press, he treads on him.
             CfgWorldBodyFootingStepOver over = config.World.BodyFooting.StepOver;
@@ -370,10 +400,13 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>runBehind(fighter, foot) (:4347): how far (m) a foot's planted place is behind where his stance has that foot, along his facing.</summary>
-        private static double RunBehind(Fighter fighter, Foot foot)
+        private static double RunBehind(V3Pool v, Fighter fighter, Foot foot)
         {
-            double[] forward = Yaw.Rotate(new double[] { 1, 0, 0 }, fighter.Yaw);
-            return (foot.Desired[0] - foot.Planted[0]) * forward[0] + (foot.Desired[2] - foot.Planted[2]) * forward[2];
+            int mark = v.Mark();
+            double[] forward = v.YawRotate(1, 0, 0, fighter.Yaw);
+            double behind = (foot.Desired[0] - foot.Planted[0]) * forward[0] + (foot.Desired[2] - foot.Planted[2]) * forward[2];
+            v.Release(mark);
+            return behind;
         }
 
         /// <summary>striding(fighter) (:4353): in the run's pose, or running (or carried on from a run) faster than a run's pace.</summary>
@@ -389,7 +422,7 @@ namespace Hacs.Sim.Physics
             if (fighter.LegDamage.L + fighter.LegDamage.R <= 0 && fighter.Stamina > 0) return spec;
             Limp limp = GaitFns.LimpOf(world, fighter, IsLeft(foot) ? "l" : "r");
             if (limp.Seconds >= 1 && limp.Length >= 1) return spec;
-            return With(spec, spec.Seconds * limp.Seconds, 1 + (spec.Lead - 1) * limp.Length);
+            return With(world.Engine.Physics.Strides, spec, spec.Seconds * limp.Seconds, 1 + (spec.Lead - 1) * limp.Length);
         }
 
         /// <summary>landingOf(fighter, foot, spec, run, done) (:4370): where a foot's step is to land: where the stance will be when it does.</summary>
@@ -406,7 +439,10 @@ namespace Hacs.Sim.Physics
                 vx = nx;
                 vz = nz;
             }
-            double[] to = { foot.Desired[0] + vx * time, foot.Desired[1], foot.Desired[2] + vz * time };
+            double[] to = foot.NextLanding();
+            to[0] = foot.Desired[0] + vx * time;
+            to[1] = foot.Desired[1];
+            to[2] = foot.Desired[2] + vz * time;
             if (run) TurnedStep(config, fighter, foot, to);
             return to;
         }

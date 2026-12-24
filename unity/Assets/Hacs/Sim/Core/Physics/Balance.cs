@@ -56,8 +56,9 @@ namespace Hacs.Sim.Physics
             // The legs soak the knock up over a few tenths of a second, stepping.
             double decay = JsMath.Exp(-w.Balance.AbsorbPerSecond * world.LastDt);
             double[] was = fighter.Knock;
-            var decayed = new double[was.Length];
-            for (int i = 0; i < was.Length; i += 1) decayed[i] = was[i] * decay;
+            // (In his own array, or a new one where it is not three numbers long.)
+            double[] decayed = fighter.NextKnock();
+            for (int i = 0; i < 3; i += 1) decayed[i] = was[i] * decay;
             fighter.Knock = decayed;
             // Carried outside a two-footed base counts too (one foot up is a kick).
             bool planted = fighter.Feet.L.Lifted != true && fighter.Feet.R.Lifted != true;

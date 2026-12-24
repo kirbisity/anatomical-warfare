@@ -73,7 +73,10 @@ namespace Hacs.Sim.Physics
             (Sided<double> Arm, Sided<double> Leg) forces = SolverPending.RiseForces(world, fighter, Js.Max(0, fighter.MotorScale));
             // (A foot is on the floor while its toes are: the ankle up to `toes` m higher than it stands.)
             double ankle = fighter.Body.Lengths.Ankle + spec.Toes;
-            double[] centre = CentreOfMass(fighter);
+            // (Its points are slots of the world's pool, given back below.)
+            V3Pool pool = world.Engine.Physics.Vec;
+            int mark = pool.Mark();
+            double[] centre = CentreOfMass(pool, fighter);
             double asked = 0;
             double mass = 0;
             double support = 0;
@@ -85,11 +88,12 @@ namespace Hacs.Sim.Physics
                 Push push = PushesOf(index);
                 if (!Down(t, fighter, ankle, index))
                 {
-                    if (push != null && push.Hand && BracedOn(t, fighter, index, ankle)) support += Pushing(t, fighter, forces, centre, push, index);
+                    if (push != null && push.Hand && BracedOn(pool, t, fighter, index, ankle)) support += Pushing(pool, t, fighter, forces, centre, push, index);
                     continue;
                 }
-                support += kg * gravity + (push != null ? Pushing(t, fighter, forces, centre, push, index) : 0);
+                support += kg * gravity + (push != null ? Pushing(pool, t, fighter, forces, centre, push, index) : 0);
             }
+            pool.Release(mark);
             fighter.RiseBudget = new RiseBudget { Asked = asked, Support = support, Weight = mass * gravity };
             if (asked <= support) return;
             double sag = (asked - support) / mass;
@@ -105,12 +109,12 @@ namespace Hacs.Sim.Physics
 
         // supportLimit's `pushing(push, index)`: the limb's force, times how nearly upright what it pushes stands over the part (a standing
         // foot's, his centre of mass: `centre`, supportLimit's, taken once a call).
-        private static double Pushing(Tables t, Fighter fighter, (Sided<double> Arm, Sided<double> Leg) forces, double[] centre, Push push, int index)
+        private static double Pushing(V3Pool pool, Tables t, Fighter fighter, (Sided<double> Arm, Sided<double> Leg) forces, double[] centre, Push push, int index)
         {
             double strength = push.Hand ? Side(forces.Arm, push.Side) : Side(forces.Leg, push.Side) * (push.Standing ? 1 : t.Config.World.Rise.KneeShare);
-            double[] root = push.Standing ? centre : SolverPending.Point(fighter.X, push.Root.Value);
-            double[] contact = SolverPending.Point(fighter.X, index);
-            double reach = V3.Length(V3.Sub(root, contact));
+            double[] root = push.Standing ? centre : pool.Point(fighter.X, push.Root.Value);
+            double[] contact = pool.Point(fighter.X, index);
+            double reach = V3.Length(pool.Sub(root, contact));
             return strength * (reach > 1e-6 ? Js.Max(0, (root[1] - contact[1]) / reach) : 0);
         }
 
@@ -118,9 +122,9 @@ namespace Hacs.Sim.Physics
         /// rising.js:550 centreOfMass(fighter) (night-r2): his centre of mass, all he wears with him: each particle's position by its mass
         /// (`1 / invMass`), summed in index order, then scaled once by one over the sum of the masses.
         /// </summary>
-        private static double[] CentreOfMass(Fighter fighter)
+        private static double[] CentreOfMass(V3Pool pool, Fighter fighter)
         {
-            double[] at = { 0, 0, 0 };
+            double[] at = pool.Of(0, 0, 0);
             double mass = 0;
             for (int index = 0; index < P.Count; index += 1)
             {
@@ -128,24 +132,24 @@ namespace Hacs.Sim.Physics
                 mass += kg;
                 for (int axis = 0; axis < 3; axis += 1) at[axis] += fighter.X[index * 3 + axis] * kg;
             }
-            return V3.Scale(at, 1 / mass);
+            return pool.Scale(at, 1 / mass);
         }
 
         /// <summary>rising.js:562 bracedOn(fighter, hand, down): is this hand pressing on the thigh of a leg that stands on its foot (knee up)?</summary>
-        private static bool BracedOn(Tables t, Fighter fighter, int hand, double ankle)
+        private static bool BracedOn(V3Pool pool, Tables t, Fighter fighter, int hand, double ankle)
         {
-            double[] at = SolverPending.Point(fighter.X, hand);
+            double[] at = pool.Point(fighter.X, hand);
             for (int sideAt = 0; sideAt < 2; sideAt += 1)
             {
                 bool left = sideAt == 0;
                 int foot = left ? P.LFoot : P.RFoot;
                 int knee = left ? P.LKnee : P.RKnee;
                 if (!Down(t, fighter, ankle, foot) || Down(t, fighter, ankle, knee)) continue;
-                double[] hip = SolverPending.Point(fighter.X, left ? P.LHip : P.RHip);
-                double[] kneeAt = SolverPending.Point(fighter.X, knee);
-                double[] thigh = V3.Sub(kneeAt, hip);
-                double along = Js.Max(0, Js.Min(1, V3.Dot(V3.Sub(at, hip), thigh) / Js.Max(1e-9, V3.Dot(thigh, thigh))));
-                double gap = V3.Length(V3.Sub(at, V3.Add(hip, V3.Scale(thigh, along)))) - fighter.Radius[hand] - fighter.Radius[knee];
+                double[] hip = pool.Point(fighter.X, left ? P.LHip : P.RHip);
+                double[] kneeAt = pool.Point(fighter.X, knee);
+                double[] thigh = pool.Sub(kneeAt, hip);
+                double along = Js.Max(0, Js.Min(1, V3.Dot(pool.Sub(at, hip), thigh) / Js.Max(1e-9, V3.Dot(thigh, thigh))));
+                double gap = V3.Length(pool.Sub(at, pool.Add(hip, pool.Scale(thigh, along)))) - fighter.Radius[hand] - fighter.Radius[knee];
                 if (gap < t.Config.World.Rise.Brace) return true;
             }
             return false;

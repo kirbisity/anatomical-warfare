@@ -116,6 +116,15 @@ namespace Hacs.Sim.Physics
             return new[] { a, bLength != 0 && !double.IsNaN(bLength) ? V3.Lerp(a, b, bLength) : b };
         }
 
+        /// <summary>CapsuleEnds in two slots of <paramref name="v"/>.</summary>
+        internal static void CapsuleEnds(V3Pool v, Fighter fighter, CapsuleCacheList capsule, out double[] a, out double[] b)
+        {
+            a = v.Point(fighter.X, (int)capsule.A);
+            b = v.Point(fighter.X, (int)capsule.B);
+            double bLength = capsule.BLength ?? 0;
+            if (bLength != 0 && !double.IsNaN(bLength)) b = v.Lerp(a, b, bLength);
+        }
+
         /// <summary>gapToSegment(px, py, pz, ax, ay, az, bx, by, bz) (:7961): how far the point is from the segment a to b.</summary>
         public static double GapToSegment(double px, double py, double pz, double ax, double ay, double az, double bx, double by, double bz)
         {

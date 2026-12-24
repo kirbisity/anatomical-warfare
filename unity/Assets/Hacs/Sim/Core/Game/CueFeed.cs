@@ -18,6 +18,9 @@ namespace Hacs.Game
     public sealed class CueFeed : ICueFeed
     {
         private readonly World _world;
+        // (what the last read gave, filled again by the next: the packet is written of it at once)
+        private readonly List<Sound> _sounds = new List<Sound>();
+        private readonly List<CueEvent> _events = new List<CueEvent>(), _made = new List<CueEvent>();
 
         public CueFeed(World world) { _world = world; }
 
@@ -41,11 +44,15 @@ namespace Hacs.Game
         /// <summary>log.js:54 readSounds(world, cursor) (SoundLog.ReadSounds), each event as the packet writes it.</summary>
         public List<CueEvent> ReadSounds(double cursor, out double next)
         {
-            SoundsRead read = SoundLog.ReadSounds(_world, cursor);
-            next = read.Cursor;
-            var events = new List<CueEvent>(read.Events.Count);
-            foreach (Sound sound in read.Events) events.Add(sound == null ? null : EventOf(sound)); // js-for-of
-            return events;
+            next = SoundLog.ReadSoundsInto(_world, cursor, _sounds);
+            _events.Clear();
+            for (int i = 0; i < _sounds.Count; i++)
+            {
+                if (i == _made.Count) _made.Add(new CueEvent());
+                _events.Add(_sounds[i] == null ? null : EventOf(_sounds[i], _made[i].Emptied()));
+            }
+            _sounds.Clear();
+            return _events;
         }
 
         public string Winner => _world.Verdict?.Winner;
@@ -57,10 +64,11 @@ namespace Hacs.Game
         public bool Machine(IFighterView man) => ((Fighter)man).Body?.Gear?.Machine == true;
 
         /// <summary>A sound event's keys in its key log's order, each key that holds undefined left out, with its value.</summary>
-        public static CueEvent EventOf(Sound e)
+        public static CueEvent EventOf(Sound e) => EventOf(e, new CueEvent());
+
+        private static CueEvent EventOf(Sound e, CueEvent cue)
         {
             JsKeyLog log = ((IJsKeyLogged)e).KeyLog ?? throw new System.InvalidOperationException("CueFeed: a sound event (" + e.TypeValue + ") with no key log: not one soundEvent made");
-            var cue = new CueEvent();
             for (int i = 0; i < log.Count; i++)
                 if (!log.UndefinedAt(i)) cue.Add(log.KeyAt(i), ValueOf(e, log.KeyAt(i)));
             return cue;

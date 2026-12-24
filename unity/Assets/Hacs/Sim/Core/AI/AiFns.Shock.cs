@@ -172,13 +172,13 @@ namespace Hacs.Sim.AI
                 Fighter fighter = world.Fighters[i];
                 if (Truthy(fighter.Startle ?? 0)) fighter.Startle *= fade;
                 if (blasts.Count == 0 || fighter.State == "out") continue;
-                double[] at = { HipX(fighter), HipZ(fighter) };
+                double atX = HipX(fighter), atZ = HipZ(fighter);
                 for (int b = 0; b < blasts.Count; b++)
                 {
                     Blast blast = blasts[b];
                     // His own side's guns are no shock to him: he knew they would fire, and they fire at the others.
                     if (blast.Shooter != null && !IntentFns.Hostile(blast.Shooter, fighter)) continue;
-                    double heard = Js.Max(0, Js.Min(1, 1 - (JsMath.Hypot(blast.X - at[0], blast.Z - at[1]) - spec.BlastNear) / (spec.BlastFar - spec.BlastNear)));
+                    double heard = Js.Max(0, Js.Min(1, 1 - (JsMath.Hypot(blast.X - atX, blast.Z - atZ) - spec.BlastNear) / (spec.BlastFar - spec.BlastNear)));
                     if (heard > 0)
                     {
                         fighter.Startle = (fighter.Startle ?? 0) + spec.Blast * heard * Strangeness(d, world.Tables, world.Memo, fighter, "gun");
@@ -278,21 +278,23 @@ namespace Hacs.Sim.AI
             // Fire (physics/flame.js `flameFright`): on him, on a man near him, the stream going past.
             double guns = Js.Min(spec.BlastMost * Strangeness(d, world.Tables, world.Memo, fighter, "gun"), fighter.Startle ?? 0) + (fighter.FlameFright ?? 0);
             if (fighter.Mount != null) return guns;
-            double[] at = { HipX(fighter), HipZ(fighter) };
+            double atX = HipX(fighter), atZ = HipZ(fighter);
             double horse = 0;
             void Charging(Fighter other)
             {
                 Horse mount = other.Mount;
                 if (mount == null || !IntentFns.Hostile(other, fighter) || other.Hidden == true || other.Dormant == true || !IntentFns.InFight(other) || mount.Speed < spec.HorseSpeed) return;
-                double[] off = { at[0] - mount.At[0], at[1] - mount.At[1] };
-                double apart = JsMath.Hypot(off[0], off[1]);
+                double offX = atX - mount.At[0], offZ = atZ - mount.At[1];
+                double apart = JsMath.Hypot(offX, offZ);
                 if (apart >= spec.HorseFar) return;
                 // Its heading on the floor (yaw 0 runs along +x), against the line to him.
-                double[] heading = { JsMath.Cos(mount.Yaw), -JsMath.Sin(mount.Yaw) };
-                if ((off[0] * heading[0] + off[1] * heading[1]) / Js.Max(apart, 1e-6) < spec.HorseCone) return;
+                double headingX = JsMath.Cos(mount.Yaw), headingZ = -JsMath.Sin(mount.Yaw);
+                if ((offX * headingX + offZ * headingZ) / Js.Max(apart, 1e-6) < spec.HorseCone) return;
                 horse = Js.Max(horse, Js.Min(1, 1 - (apart - spec.HorseNear) / (spec.HorseFar - spec.HorseNear)));
             }
-            if (!CrowdGridFns.CrowdEach(world, at[0], at[1], spec.HorseFar + d.Ai.Ai.SeatSlack, other => Charging((Fighter)other))) for (int i = 0; i < world.Fighters.Count; i++) Charging(world.Fighters[i]);
+            List<ICrowdFighter> men = world.Engine.Ai.Scratch.SpacingNear;
+            if (CrowdGridFns.CrowdEachInto(world, atX, atZ, spec.HorseFar + d.Ai.Ai.SeatSlack, men)) for (int i = 0; i < men.Count; i++) Charging((Fighter)men[i]);
+            else for (int i = 0; i < world.Fighters.Count; i++) Charging(world.Fighters[i]);
             return guns + spec.Horse * horse * (horse > 0 ? Strangeness(d, world.Tables, world.Memo, fighter, "horse") : 1);
         }
     }

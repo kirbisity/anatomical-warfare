@@ -1,0 +1,81 @@
+// Objects a man makes again and again, one of each kept by what holds them (allocation lane, Unity's own). All private: no snapshot, probe or copy of a man
+// reads them, and AsHalf gives a man's part none of his.
+using System.Collections.Generic;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
+
+namespace Hacs.Sim.Engine
+{
+    public sealed partial class Fighter
+    {
+        private List<JointAtLimit> _limitSlots;
+
+        /// <summary>
+        /// The object for the joint noted next in atLimits (correctJoint), by its place there: the list is emptied every substep (stopAtLimits), so a place's
+        /// object is free again by the time the place is.
+        /// </summary>
+        internal JointAtLimit LimitSlot()
+        {
+            _limitSlots ??= new List<JointAtLimit>();
+            int at = AtLimits.Count;
+            while (_limitSlots.Count <= at) _limitSlots.Add(new JointAtLimit { Normal = new double[3] });
+            return _limitSlots[at];
+        }
+
+        // What his steps sound of (SoundLog.ArmourOf), and the kit it was read of: read again when any of it is another object.
+        private bool _armourHeard;
+        private string _armourSound;
+        private object _armourGear, _armourInputs, _armourOutfit, _armourAccessories;
+
+        internal string ArmourSound(Tables t, MemoTables memo)
+        {
+            object gear = Body.Gear, inputs = Body.Inputs, outfit = Body.Inputs?.Outfit, accessories = Body.Inputs?.Accessories;
+            if (!_armourHeard || _armourGear != gear || _armourInputs != inputs || _armourOutfit != outfit || _armourAccessories != accessories)
+            {
+                _armourSound = SoundLog.ArmourOf(t, memo, this);
+                _armourGear = gear;
+                _armourInputs = inputs;
+                _armourOutfit = outfit;
+                _armourAccessories = accessories;
+                _armourHeard = true;
+            }
+            return _armourSound;
+        }
+    }
+
+    public sealed partial class Prop
+    {
+        private double[] _worn;
+
+        /// <summary>The array for where it is while it is on his head: its own, written over every step.</summary>
+        internal double[] Worn => _worn ??= new double[3];
+    }
+
+    public sealed partial class Foot
+    {
+        private Step _step;
+        private double[] _stepFrom, _stepRel, _landA, _landB;
+
+        /// <summary>This foot's step object, emptied: asked for only when the foot has no step (its last one is over).</summary>
+        internal Step NextStep()
+        {
+            Step step = _step ??= new Step();
+            step.From = step.To = step.Rel = null;
+            step.T = step.Seconds = 0;
+            step.FloorFrom = step.FloorTo = step.Lift = null;
+            step.Retarget = step.Early = false;
+            step.Clear = null;
+            return step;
+        }
+
+        internal double[] StepFrom => _stepFrom ??= new double[3];
+        internal double[] StepRel => _stepRel ??= new double[2];
+
+        /// <summary>The array to lay a landing in: one of two of its own, never the one it is planted at (which was the last landing).</summary>
+        internal double[] NextLanding()
+        {
+            if (_landA == null) { _landA = new double[3]; _landB = new double[3]; }
+            return ReferenceEquals(Planted, _landA) ? _landB : _landA;
+        }
+    }
+}

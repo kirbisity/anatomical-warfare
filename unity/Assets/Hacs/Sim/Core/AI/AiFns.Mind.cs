@@ -132,7 +132,9 @@ namespace Hacs.Sim.AI
             AiMorale spec = d.Ai.Ai.Morale;
             Side side = SideOf(world, fighter.Corner);
             if (side == null || side.Men < d.Ai.Ai.Rout.MinSide) return 0;
-            double[] at = { HipX(fighter), HipZ(fighter) };
+            V3Pool v = world.Engine.Physics.Vec;
+            int mark = v.Mark();
+            double[] at = v.Of(HipX(fighter), HipZ(fighter), 0);
             double friends = 0;
             double formed = 0;
             // (Within a think, only the men in the grid's cells round him can be within `near`.)
@@ -152,6 +154,7 @@ namespace Hacs.Sim.AI
             // The exchange where he stands: his own down round him, lately, against theirs.
             Side others = SideOf(world, fighter.Corner == "red" ? "blue" : "red");
             double net = FallenSeen(d, world, side.Fallen, at) - FallenSeen(d, world, others?.Fallen, at);
+            v.Release(mark);
             return fear + (net > 0 ? Js.Min(spec.FallenMost, spec.Fallen * net) : -Js.Min(spec.FelledMost, spec.Felled * -net));
         }
 
@@ -237,7 +240,7 @@ namespace Hacs.Sim.AI
         /// ai.js:3353 Knot: a knot's strength as standingFear weighs it (AI.standing): its men's, by how fully each counts; past `most` heads,
         /// `most` of its average man. (standingFear's `weight(other, from)` is knotWeight's sum, the same expression.)
         /// </summary>
-        private sealed class Knot
+        private struct Knot
         {
             private readonly AiData _d;
             private double _strength;
@@ -246,6 +249,8 @@ namespace Hacs.Sim.AI
             public Knot(AiData d)
             {
                 _d = d;
+                _strength = 0;
+                _heads = 0;
             }
 
             public void Add(double share, double strength)
@@ -295,11 +300,12 @@ namespace Hacs.Sim.AI
                     }
                 }
             }
-            List<double> seen = walked ? new List<double>() : MenAround(d, world, state.SightGrid, x, z, spec.Sight, false);
+            List<double> seen = walked ? null : MenAround(d, world, state.SightGrid, x, z, spec.Sight, false);
             // (A man clearly farther than the nearest yet found, or than his sight, cannot be taken nearer nor equal: skipped by the square of his offset,
             // with a margin far above the roundings of Hypot, before the tests and the Hypot. A NaN offset fails the test and goes the long way.)
             bool sightBounded = spec.Sight > 0 && spec.Sight < 1e9;
-            for (int k = 0; k < seen.Count; k += 1)
+            int seenCount = walked ? 0 : seen.Count;
+            for (int k = 0; k < seenCount; k += 1)
             {
                 Fighter enemy = fighters[(int)seen[k]];
                 if (sightBounded)
@@ -341,7 +347,21 @@ namespace Hacs.Sim.AI
                 theirs.Add(KnotWeight(d, enemy, middleX, middleZ), StrengthNow(d, t, enemy));
             }
             // (As much of theirs as can get at him where he stands, on the works: physics/cover.js exposureOf.)
-            return StandingWeighed(d, ours.Weighed(), theirs.Weighed() * (works ? CoverFns.ExposureOf(world, fighter, man => StrengthNow(d, t, man)) : 1), nearestApart);
+            return StandingWeighed(d, ours.Weighed(), theirs.Weighed() * (works ? ExposedOn(d, world, fighter) : 1), nearestApart);
+        }
+
+        // standingFearNear's `exposureOf(world, fighter, strengthNow)`, its one delegate the world's.
+        private static double ExposedOn(AiData d, World world, Fighter fighter)
+        {
+            AiScratch scratch = world.Engine.Ai.Scratch;
+            if (scratch.Strength == null || scratch.StrengthFor != d) KeepStrength(d, world.Tables, scratch);
+            return CoverFns.ExposureOf(world, fighter, scratch.Strength);
+        }
+
+        private static void KeepStrength(AiData d, Tables t, AiScratch scratch)
+        {
+            scratch.Strength = man => StrengthNow(d, t, man);
+            scratch.StrengthFor = d;
         }
 
         /// <summary>

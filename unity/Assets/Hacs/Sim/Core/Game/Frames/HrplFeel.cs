@@ -13,10 +13,10 @@ namespace Hacs.Game.Frames
     {
         /// <summary>
         /// look.mjs round: `Number.isFinite(value) ? Number(value.toFixed(places)) : 0`, by the Foundation's exact toFixed (Js.ToFixed, the double's
-        /// own bits, not .NET's formatting, which Mono does not round alike) and its exact reader (Js.ParseNumber).
+        /// own bits, not .NET's formatting, which Mono does not round alike) and its exact reader (Js.ParseNumber), or their number with no text made (Js.ToFixedNumber).
         /// </summary>
         public static double RoundFixed(double value, int places = 4) =>
-            double.IsNaN(value) || double.IsInfinity(value) ? 0 : Js.ParseNumber(Js.ToFixed(value, places));
+            double.IsNaN(value) || double.IsInfinity(value) ? 0 : Js.ToFixedNumber(value, places);
 
         private static double[] Vector(double[] v) => v != null && v.Length >= 3 ? new[] { RoundFixed(v[0]), RoundFixed(v[1]), RoundFixed(v[2]) } : null;
 

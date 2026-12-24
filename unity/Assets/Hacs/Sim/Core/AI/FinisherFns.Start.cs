@@ -52,7 +52,7 @@ namespace Hacs.Sim.AI
         /// fight with weapons, while he can kneel and no enemy on his feet is on him. `anyone`: a man of any side also, if no enemy is. `spare(man)`:
         /// a man the caller leaves alive, passed over.
         /// </summary>
-        public static Fighter FinishTarget(AiData d, World world, Fighter fighter, FinishTargetOptions options = null)
+        public static Fighter FinishTarget(AiData d, World world, Fighter fighter, FinishTargetOptions? options = null)
         {
             bool anyone = options?.Anyone ?? false;
             double? locked = options?.Locked;
@@ -60,10 +60,11 @@ namespace Hacs.Sim.AI
             bool watched = options?.Watched ?? false;
             bool unclaimed = options?.Unclaimed ?? false;
             Func<Fighter, bool> spare = options?.Spare;
+            bool sparedOnFloor = options?.SparedOnFloor ?? false;
             // Only where it is a fight with weapons (world.armed): in a bout of fists a man down is stood up or counted out, not stabbed.
             if (world.Armed == false || !CanFinish(fighter) || Engaged(d, world, fighter, watched)) return null;
             List<double> claimed = unclaimed ? ClaimedNear(d, world, fighter, range) : null;
-            Fighter Pick(Func<Fighter, bool> allowed)
+            Fighter Pick(bool any)
             {
                 Fighter best = null;
                 double bestApart = double.PositiveInfinity;
@@ -72,8 +73,8 @@ namespace Hacs.Sim.AI
                 {
                     Fighter man = near[i];
                     // (Standing broken open by his big deflect, a man is the player's to execute: executable.)
-                    if (man == fighter || !(HelplessOnFloor(man) || (fighter.Player == true && Executable(world, man))) || !allowed(man) || !Within(fighter, man, range)
-                        || (claimed != null && claimed.Contains(man.Id)) || (spare != null && spare(man))) continue;
+                    if (man == fighter || !(HelplessOnFloor(man) || (fighter.Player == true && Executable(world, man))) || !(any || IntentFns.Hostile(man, fighter) || IsLocked(man, locked)) || !Within(fighter, man, range)
+                        || (claimed != null && claimed.Contains(man.Id)) || (spare != null && spare(man)) || (sparedOnFloor && AiFns.SparedOnFloor(d, world, fighter, man))) continue;
                     double apart = JsMath.Hypot(man.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], man.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]) - (IsLocked(man, locked) ? 0.5 : 0);
                     if (apart < bestApart)
                     {
@@ -83,13 +84,14 @@ namespace Hacs.Sim.AI
                 }
                 return best;
             }
-            return Pick((man) => IntentFns.Hostile(man, fighter) || IsLocked(man, locked)) ?? (anyone ? Pick((man) => true) : null);
+            return Pick(false) ?? (anyone ? Pick(true) : null);
         }
 
-        /// <summary>The men on the floor near `fighter` (within `range` of him) that a comrade of his is already finishing: each finisher's `target`.</summary>
+        /// <summary>The men on the floor near `fighter` (within `range` of him) that a comrade of his is already finishing: each finisher's `target` (the world's one list, read at once).</summary>
         public static List<double> ClaimedNear(AiData d, World world, Fighter fighter, double range)
         {
-            var claimed = new List<double>();
+            List<double> claimed = world.Engine.Ai.Scratch.Claimed;
+            claimed.Clear();
             List<Fighter> near = NearOrAll(world, fighter, range + d.Finisher.Finisher.Lost);
             for (int i = 0; i < near.Count; i++)
             {

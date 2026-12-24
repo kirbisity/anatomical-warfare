@@ -376,7 +376,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>breakWeapon(world, fighter, weapon, part, reason) (physics.js:1150), `at` left out: at the weapon's tip (`at = weapon.tip`).</summary>
-        public static void BreakWeapon(World world, Fighter fighter, Weapon weapon, string part, string reason) => BreakWeapon(world, fighter, weapon, part, reason, weapon.Tip);
+        public static void BreakWeapon(World world, Fighter fighter, Weapon weapon, string part, string reason) => BreakWeapon(world, fighter, weapon, part, reason, (double[])weapon.Tip?.Clone());
 
         /// <summary>
         /// breakWeapon(world, fighter, weapon, part, reason, at) (physics.js:1150): a weapon breaks in his hands (physics/wear.js): a

@@ -249,6 +249,26 @@ namespace Hacs.Sim.Physics
         /// <summary>toLocal(fighter, world) (physics.js:2820): a world point in his stance frame.</summary>
         public static double[] ToLocal(Fighter fighter, double[] at) =>
             Yaw.Rotate(new[] { at[0] - fighter.Root[0], at[1] - (fighter.Lift ?? 0), at[2] - fighter.Root[1] }, -fighter.Yaw);
+
+        /// <summary>ToWorld in a slot of <paramref name="v"/>.</summary>
+        internal static double[] ToWorld(V3Pool v, Fighter fighter, double[] local)
+        {
+            double[] turned = v.YawRotate(local, fighter.Yaw);
+            turned[0] = fighter.Root[0] + turned[0];
+            turned[1] = turned[1] + (fighter.Lift ?? 0);
+            turned[2] = fighter.Root[1] + turned[2];
+            return turned;
+        }
+
+        /// <summary>ToLocal in a slot of <paramref name="v"/>.</summary>
+        internal static double[] ToLocal(V3Pool v, Fighter fighter, double[] at) =>
+            v.YawRotate(at[0] - fighter.Root[0], at[1] - (fighter.Lift ?? 0), at[2] - fighter.Root[1], -fighter.Yaw);
+
+        /// <summary>`${side}Hand`, `${side}Knee`, `${side}Foot`: the keys of the two sides without a text made each time.</summary>
+        internal static string HandKey(string side) => side == "l" ? "lHand" : side == "r" ? "rHand" : side + "Hand";
+        internal static string KneeKey(string side) => side == "l" ? "lKnee" : side == "r" ? "rKnee" : side + "Knee";
+        internal static string FootKey(string side) => side == "l" ? "lFoot" : side == "r" ? "rFoot" : side + "Foot";
+        internal static string HipKey(string side) => side == "l" ? "lHip" : side == "r" ? "rHip" : side + "Hip";
     }
 
     /// <summary>life.js LIFE: the numbers lifePhases reads (the rest come with idleMotion, C7.3b), in the source's values.</summary>

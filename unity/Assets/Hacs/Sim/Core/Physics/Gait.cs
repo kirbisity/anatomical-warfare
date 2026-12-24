@@ -25,6 +25,23 @@ namespace Hacs.Sim.Physics
         public bool Walk;
     }
 
+    /// <summary>A man's strides of one updateFeet, made again for the next man's (StrideRoom.Begin at its head): none outlives it.</summary>
+    internal sealed class StrideRoom
+    {
+        private readonly System.Collections.Generic.List<Stride> _made = new System.Collections.Generic.List<Stride>();
+        private int _used;
+
+        public void Begin() => _used = 0;
+
+        public Stride Of(double seconds, double overlap, double? rest, double lead, double threshold, double lift, bool walk = false)
+        {
+            if (_used == _made.Count) _made.Add(new Stride());
+            Stride stride = _made[_used++];
+            stride.Seconds = seconds; stride.Overlap = overlap; stride.Rest = rest; stride.Lead = lead; stride.Threshold = threshold; stride.Lift = lift; stride.Walk = walk;
+            return stride;
+        }
+    }
+
     /// <summary>cornering's answer (gait.js:270): `tan`, the most sideways push over his weight, and `accel`, that push in m/s².</summary>
     public struct Cornering
     {
@@ -204,16 +221,8 @@ namespace Hacs.Sim.Physics
             double seconds = 2 * period * (1 - duty);
             double ahead = spec.Land * step + BrakeAhead(config, fighter);
             double tired = 1 - Js.Max(0, Js.Min(1, fighter.Stamina));
-            return new Stride
-            {
-                Seconds = seconds,
-                Overlap = 1,
-                Rest = (2 * duty - 1) * period,
-                Lead = 1 + ahead / (seconds * v),
-                Threshold = spec.Threshold,
-                Lift = (spec.Lift + spec.LiftPerFroude * froude) * L * (1 - config.World.Gait.TiredLift * tired),
-                Walk = true,
-            };
+            return world.Engine.Physics.Strides.Of(seconds, 1, (2 * duty - 1) * period, 1 + ahead / (seconds * v), spec.Threshold,
+                (spec.Lift + spec.LiftPerFroude * froude) * L * (1 - config.World.Gait.TiredLift * tired), true);
         }
 
         /// <summary>walkChange(fighter, speed, wanted, dt): the most a chosen walk's speed changes this step (m/s).</summary>
@@ -246,14 +255,8 @@ namespace Hacs.Sim.Physics
             double contact = Js.Min(Js.Min(period * spec.MostContact, (spec.Contact * L) / v / JsMath.Pow(Js.Min(1, Js.Max(spec.LeastPower, gait.Power)), spec.PowerContact)), (ahead + PushOff(config, fighter)) / v);
             double seconds = Js.Max(period * 1.02, 2 * period - contact);
             double tired = 1 - Js.Max(0, Js.Min(1, fighter.Stamina));
-            return new Stride
-            {
-                Seconds = seconds,
-                Overlap = period / seconds,
-                Lead = 1 + ahead / (seconds * v),
-                Threshold = spec.Threshold,
-                Lift = Js.Min(spec.LiftMost, spec.Lift + spec.LiftPerSpeed * v) * L * (1 - spec.TiredLift * tired) * Js.Min(1, JsMath.Sqrt(Js.Max(spec.LeastPower, gait.Power))),
-            };
+            return world.Engine.Physics.Strides.Of(seconds, period / seconds, null, 1 + ahead / (seconds * v), spec.Threshold,
+                Js.Min(spec.LiftMost, spec.Lift + spec.LiftPerSpeed * v) * L * (1 - spec.TiredLift * tired) * Js.Min(1, JsMath.Sqrt(Js.Max(spec.LeastPower, gait.Power))));
         }
 
         /// <summary>pushOff(fighter): how far behind his hips (m) a runner's foot can still be on the floor.</summary>
@@ -413,15 +416,20 @@ namespace Hacs.Sim.Physics
             CfgWorldGaitPoseHead spec = config.World.Gait.Pose.Head;
             BodyModel body = fighter.Body;
             double[] x = fighter.X;
-            double[] at = { x[P.Pelvis * 3], x[P.Pelvis * 3 + 1], x[P.Pelvis * 3 + 2] };
-            GaitHead state = fighter.GaitHead ?? (fighter.GaitHead = new GaitHead { Was = at, Velocity = new double[] { 0, 0, 0 }, Accel = new double[] { 0, 0, 0 }, Offset = new double[] { 0, 0, 0 }, Rate = new double[] { 0, 0, 0 } });
+            double at0 = x[P.Pelvis * 3], at1 = x[P.Pelvis * 3 + 1], at2 = x[P.Pelvis * 3 + 2];
+            GaitHead state = fighter.GaitHead ?? (fighter.GaitHead = new GaitHead { Was = new[] { at0, at1, at2 }, Velocity = new double[] { 0, 0, 0 }, Accel = new double[] { 0, 0, 0 }, Offset = new double[] { 0, 0, 0 }, Rate = new double[] { 0, 0, 0 } });
             if (dt <= 0) return state.Offset;
-            double[] velocity = { (at[0] - state.Was[0]) / dt, (at[1] - state.Was[1]) / dt, (at[2] - state.Was[2]) / dt };
-            double[] raw = { (velocity[0] - state.Velocity[0]) / dt, (velocity[1] - state.Velocity[1]) / dt, (velocity[2] - state.Velocity[2]) / dt };
-            state.Was = at;
-            state.Velocity = velocity;
+            // (The spring's own arrays, written over: `was` and `velocity` made anew in the source.)
             double ease = 1 - JsMath.Exp(-dt / spec.Smooth);
-            for (int axis = 0; axis < 3; axis += 1) state.Accel[axis] += (raw[axis] - state.Accel[axis]) * ease;
+            for (int axis = 0; axis < 3; axis += 1)
+            {
+                double at = axis == 0 ? at0 : axis == 1 ? at1 : at2;
+                double velocity = (at - state.Was[axis]) / dt;
+                double raw = (velocity - state.Velocity[axis]) / dt;
+                state.Was[axis] = at;
+                state.Velocity[axis] = velocity;
+                state.Accel[axis] += (raw - state.Accel[axis]) * ease;
+            }
             // (Into his own frame: forward, up, to his left.)
             double cos = JsMath.Cos(fighter.Yaw);
             double sin = JsMath.Sin(fighter.Yaw);

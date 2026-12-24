@@ -42,6 +42,8 @@ namespace Hacs.Game.Frames
     {
         public double[] Edge;
         public double? EdgeAt;
+        /// <summary>The array its matrix is written in, frame after frame.</summary>
+        internal readonly double[] Matrix = new double[16];
     }
 
     /// <summary>A fighter's drawing state between frames, as hrpl.mjs armsView keeps it for updateArms: the producer's, never the world's.</summary>
@@ -59,6 +61,9 @@ namespace Hacs.Game.Frames
         public bool Stale = true;
         public readonly HrplArmsSlot Main = new HrplArmsSlot();
         public readonly HrplArmsSlot Second = new HrplArmsSlot();
+        /// <summary>What Update gives, written over by the next (its reader takes the numbers at once), and the shield's matrix.</summary>
+        internal readonly HrplArmsMatrices Matrices = new HrplArmsMatrices();
+        internal readonly double[] ShieldMatrix = new double[16];
         /// <summary>His body's bind relations (rig.js bindRelations: made once a body, as the source's WeakMap keeps them).</summary>
         public HrplRig Rig;
         // (the two sets of frames the producer's path writes in turn: the one not holding the frames drawn last frame, which are this frame's previous)
@@ -685,11 +690,11 @@ namespace Hacs.Game.Frames
                 state.SettledJoints = !turned && x is double[] kept && AllDirected(made) ? Settled(kept, state.SettledJoints) : null;
             }
             double time = bout.Time;
-            var matrices = new HrplArmsMatrices();
+            HrplArmsMatrices matrices = state.Matrices;
             matrices.Main = DrawHeld(man, state, state.Main, man.MainHeld, time);
             // (a second blade in the off hand: drawn the same way, in its own hand; with none held, its drawing goes)
             matrices.Off = DrawHeld(man, state, state.Second, man.OffHeld, time);
-            matrices.Shield = DrawShield(bout, man);
+            matrices.Shield = DrawShield(bout, man, state.ShieldMatrix);
             return matrices;
         }
 
@@ -727,7 +732,7 @@ namespace Hacs.Game.Frames
             if (weapon == null || !weapon.InHand) return null;
             IReadOnlyList<double> x = man.Joints;
             int handAt = HandOf(weapon.Hand) * 3;
-            double[] hand = { x[handAt], x[handAt + 1], x[handAt + 2] };
+            double handX = x[handAt], handY = x[handAt + 1], handZ = x[handAt + 2];
             if (weapon.Along == null) throw new InvalidOperationException("arms: a weapon in the hand with no dir (weaponview.js toVector(weapon.dir) throws)");
             HrplV3 along = HrplV3.Of(weapon.Along).Normalize();
             IWieldView wield = weapon.Wield;
@@ -764,16 +769,20 @@ namespace Hacs.Game.Frames
             {
                 HrplV3 endA = grip.Value.Flipped ? along.Negate() : along;
                 double shift = grip.Value.Shift;
-                return Basis(endA.Cross(edge), endA, edge, hand[0] + endA.X * shift, hand[1] + endA.Y * shift, hand[2] + endA.Z * shift);
+                return Basis(slot.Matrix, endA.Cross(edge), endA, edge, handX + endA.X * shift, handY + endA.Y * shift, handZ + endA.Z * shift);
             }
-            return Basis(flat, along, edge, hand[0], hand[1], hand[2]);
+            return Basis(slot.Matrix, flat, along, edge, handX, handY, handZ);
         }
 
         /// <summary>Matrix4 makeBasis(x, y, z) then setPosition: column-major elements.</summary>
-        private static double[] Basis(HrplV3 xAxis, HrplV3 yAxis, HrplV3 zAxis, double px, double py, double pz) => new[]
+        private static double[] Basis(double[] into, HrplV3 xAxis, HrplV3 yAxis, HrplV3 zAxis, double px, double py, double pz)
         {
-            xAxis.X, xAxis.Y, xAxis.Z, 0, yAxis.X, yAxis.Y, yAxis.Z, 0, zAxis.X, zAxis.Y, zAxis.Z, 0, px, py, pz, 1,
-        };
+            into[0] = xAxis.X; into[1] = xAxis.Y; into[2] = xAxis.Z; into[3] = 0;
+            into[4] = yAxis.X; into[5] = yAxis.Y; into[6] = yAxis.Z; into[7] = 0;
+            into[8] = zAxis.X; into[9] = zAxis.Y; into[10] = zAxis.Z; into[11] = 0;
+            into[12] = px; into[13] = py; into[14] = pz; into[15] = 1;
+            return into;
+        }
 
         /// <summary>
         /// weaponview.js leadingEdge: a polearm's edge, hanging down at rest and leading as the blade's own sweep quickens, turned toward that at a
@@ -803,7 +812,7 @@ namespace Hacs.Game.Frames
         }
 
         /// <summary>weaponview.js drawMounted's shield (:2609-2614): makeBasis(across, upright, facing) at the disc's centre, facing its normal as given; null with no shield.</summary>
-        private static double[] DrawShield(IBoutView bout, IFighterView man)
+        private static double[] DrawShield(IBoutView bout, IFighterView man, double[] into)
         {
             if (man.ShieldWorn == null) return null;
             ShieldFace disc = bout.ShieldFaceOf(man);
@@ -811,7 +820,7 @@ namespace Hacs.Game.Frames
             HrplV3 up = new HrplV3(0, 1, 0);
             HrplV3 across = up.Cross(facing).Normalize();
             HrplV3 upright = facing.Cross(across).Normalize();
-            return Basis(across, upright, facing, disc.Centre[0], disc.Centre[1], disc.Centre[2]);
+            return Basis(into, across, upright, facing, disc.Centre[0], disc.Centre[1], disc.Centre[2]);
         }
 
         /// <summary>

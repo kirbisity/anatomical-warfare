@@ -11,7 +11,7 @@ using Hacs.Sim.Physics;
 namespace Hacs.Sim.AI
 {
     /// <summary>ai.js:2208 teamSpacing's result: the strafe away from comrades, whether one blocks the line, whether a kick has room, and whether to lean in.</summary>
-    public sealed class TeamSpacing
+    public struct TeamSpacing
     {
         public double Strafe;
         public bool Blocked;
@@ -165,20 +165,22 @@ namespace Hacs.Sim.AI
         {
             AiTable ai = d.Ai.Ai;
             double lineOfFire = lineOfFireGiven ?? ai.LineOfFire;
-            double[] at = Fighters.Point(fighter.X, P.Pelvis);
-            double[] to = Fighters.Point(opponent.X, P.Pelvis);
-            double[] line = V3.Sub(to, at);
+            V3Pool v = world.Engine.Physics.Vec;
+            int mark = v.Mark();
+            double[] at = v.Point(fighter.X, P.Pelvis);
+            double[] line = v.Point(opponent.X, P.Pelvis);
+            for (int k = 0; k < 3; k++) line[k] = line[k] - at[k];
             double length = V3.Length(line);
             if (Falsy(length)) length = 1e-6;   // (`|| 1e-6`)
-            double[] ahead = V3.Scale(line, 1 / length);
-            double[] left = { -ahead[2], 0, ahead[0] };
+            double[] ahead = v.Scale(line, 1 / length);
+            double[] left = v.Of(-ahead[2], 0, ahead[0]);
             double strafe = 0;
             bool blocked = false;
             bool leanOn = false;
             bool kickRoom = true;
             double reach = length + ai.PastTarget;
-            List<ICrowdFighter> near = CrowdGridFns.CrowdNear(world, new[] { new[] { at[0], at[2], Js.Max(ai.MateSpacing, ai.KickClearance) } },
-                new[] { new[] { at[0], at[2], at[0] + ahead[0] * reach, at[2] + ahead[2] * reach, lineOfFire } });
+            List<ICrowdFighter> near = world.Engine.Ai.Scratch.SpacingNear;
+            if (!CrowdGridFns.CrowdNearInto(world, at[0], at[2], Js.Max(ai.MateSpacing, ai.KickClearance), at[0], at[2], at[0] + ahead[0] * reach, at[2] + ahead[2] * reach, lineOfFire, near)) near = null;
             int count = near != null ? near.Count : world.Fighters.Count;
             for (int i = 0; i < count; i++)
             {
@@ -205,8 +207,10 @@ namespace Hacs.Sim.AI
                 double offsetX = other.X[P.Pelvis * 3] - at[0], offsetY = other.X[P.Pelvis * 3 + 1] - at[1], offsetZ = other.X[P.Pelvis * 3 + 2] - at[2];
                 if (JsMath.Hypot(offsetX, offsetZ) < length + ai.KickClearance && offsetX * ahead[0] + offsetY * ahead[1] + offsetZ * ahead[2] > -0.2) kickRoom = false;
             }
-            if (!CrowdGridFns.CrowdEach(world, at[0], at[2], length + ai.KickClearance, man => Bystander((Fighter)man)))
-                for (int i = 0; i < world.Fighters.Count; i++) Bystander(world.Fighters[i]);
+            List<ICrowdFighter> men = world.Engine.Ai.Scratch.SpacingNear;
+            if (CrowdGridFns.CrowdEachInto(world, at[0], at[2], length + ai.KickClearance, men)) for (int i = 0; i < men.Count; i++) Bystander((Fighter)men[i]);
+            else for (int i = 0; i < world.Fighters.Count; i++) Bystander(world.Fighters[i]);
+            v.Release(mark);
             return new TeamSpacing { Strafe = Js.Max(-1, Js.Min(1, strafe)), Blocked = blocked, KickRoom = kickRoom, LeanOn = leanOn };
         }
 
@@ -256,8 +260,9 @@ namespace Hacs.Sim.AI
             {
                 if (mate != fighter && mate.Corner == fighter.Corner && mate.State == "up" && mate.Focus == opponent.Id && !ShootsAt(world.Tables, mate) && Short(mate) < mine) ahead += 1;
             }
-            if (!CrowdGridFns.CrowdEach(world, ox, oz, Js.Max(0, mine + d.Ai.Ai.AttackRing.Longest), man => Count((Fighter)man)))
-                for (int i = 0; i < world.Fighters.Count; i++) Count(world.Fighters[i]);
+            List<ICrowdFighter> men = world.Engine.Ai.Scratch.SpacingNear;
+            if (CrowdGridFns.CrowdEachInto(world, ox, oz, Js.Max(0, mine + d.Ai.Ai.AttackRing.Longest), men)) for (int i = 0; i < men.Count; i++) Count((Fighter)men[i]);
+            else for (int i = 0; i < world.Fighters.Count; i++) Count(world.Fighters[i]);
             return ahead >= places;
         }
     }

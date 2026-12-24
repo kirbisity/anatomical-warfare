@@ -58,11 +58,11 @@ namespace Hacs.Sim.AI
         public static bool ComingAt(AiData d, World world, Fighter other, Fighter fighter, double within, Fighter opponent)
         {
             if (!FoeOf(d, world.Tables, fighter, other) || other.State != "up" || other.Panicked == true || other.Hesitant?.Stalled == true) return false;
-            double[] toMe = { HipX(fighter) - HipX(other), HipZ(fighter) - HipZ(other) };
-            double apart = JsMath.Hypot(toMe[0], toMe[1]);
+            double toMeX = HipX(fighter) - HipX(other), toMeZ = HipZ(fighter) - HipZ(other);
+            double apart = JsMath.Hypot(toMeX, toMeZ);
             if (apart > within) return false;
-            double[] his = other.RootVelocity ?? new double[] { 0, 0 };
-            if ((his[0] * toMe[0] + his[1] * toMe[1]) / Js.Max(1e-6, apart) < d.Ai.Ai.Hesitation.MetAt) return false;
+            double[] his = other.RootVelocity;
+            if (((his != null ? his[0] : 0) * toMeX + (his != null ? his[1] : 0) * toMeZ) / Js.Max(1e-6, apart) < d.Ai.Ai.Hesitation.MetAt) return false;
             return (other == opponent && other.Hesitant != null) || (other.Body.Inputs.Charging ?? 1) > 1 || Hesitancy(d, world, other, fighter) == 0;
         }
 

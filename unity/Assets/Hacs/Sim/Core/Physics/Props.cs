@@ -259,7 +259,13 @@ namespace Hacs.Sim.Physics
                 Prop prop = props[i];
                 if (prop.Attached)
                 {
-                    prop.X = RootsFeetPlaceholders.Point(world.Fighters[(int)prop.Owner].X, P.Head);
+                    // (The place it had there written over, once it is one of these: Prop.Worn.)
+                    double[] his = world.Fighters[(int)prop.Owner].X;
+                    double[] worn = prop.Worn;
+                    worn[0] = his[P.Head * 3];
+                    worn[1] = his[P.Head * 3 + 1];
+                    worn[2] = his[P.Head * 3 + 2];
+                    prop.X = worn;
                     continue;
                 }
                 if (prop.Resting) continue;

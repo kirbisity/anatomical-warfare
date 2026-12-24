@@ -200,7 +200,7 @@ namespace Hacs.Sim.Physics
         public static double ReliefAt(GridWorks works, double x, double z) => FieldWorks.ReliefAt(works, x, z);
         public static double FaceBetween(GridWorks works, double[] from, double[] to) => FieldWorks.FaceBetween(works, from, to);
         public static double SpentPace(Config config, Fighter fighter, double sunk, double recovery) => FieldWorks.SpentPace(config, fighter, sunk, recovery);
-        public static double[] StepOnWorks(GridWorks works, Fighter fighter, double[] wanted, World world) => FieldWorks.StepOnWorks(works, fighter, wanted, world);
+        public static double[] StepOnWorks(GridWorks works, Fighter fighter, double[] wanted, World world, double[] into = null) => FieldWorks.StepOnWorks(works, fighter, wanted, world, into);
         public static void KeepRootOff(GridWorks works, Fighter fighter, World world) => FieldWorks.KeepRootOff(works, fighter, world);
         public static bool ClimbLadder(World world, Fighter fighter, double dt) => Ladders.ClimbLadder(world, fighter, dt);
         public static double[] WayOnFoot(World world, Fighter fighter, double[] to, Fighter opponent) => GroundPlanFns.WayOnFoot(world, fighter, to, opponent);

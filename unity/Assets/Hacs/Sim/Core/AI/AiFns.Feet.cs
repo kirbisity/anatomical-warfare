@@ -104,22 +104,31 @@ namespace Hacs.Sim.AI
         /// <summary>Cohesion (AI.cohesion): far from his side's standard, after his own decision he leans toward it and eases an advance ahead of it.</summary>
         public static void KeepWithLeader(AiData d, World world, Fighter fighter)
         {
-            var spec = d.Ai.Ai.Cohesion;
             Leader side = LeaderOf(world, fighter.Corner);
             if (side == null || (side.General ?? side.LeaderValue) == fighter || side.Taker == fighter || fighter.State != "up") return;
             if (fighter.Clinch != null || fighter.Pin != null || fighter.Punch != null || fighter.Pickup != null || fighter.GoTo != null || fighter.Panicked == true) return;
             Fighter foe = fighter.Focus == null ? null : FighterAt(world, fighter.Focus.Value);
             if (foe == null) return;
-            double[] at = Fighters.Point(fighter.X, P.Pelvis);
-            double[] line = { HipX(foe) - at[0], 0, HipZ(foe) - at[2] };
+            V3Pool v = world.Engine.Physics.Vec;
+            int mark = v.Mark();
+            LeanToLeader(d, v, fighter, side, foe);
+            v.Release(mark);
+        }
+
+        // keepWithLeader's lean itself, its vectors the pool's.
+        private static void LeanToLeader(AiData d, V3Pool v, Fighter fighter, Leader side, Fighter foe)
+        {
+            var spec = d.Ai.Ai.Cohesion;
+            double[] at = v.Point(fighter.X, P.Pelvis);
+            double[] line = v.Of(HipX(foe) - at[0], 0, HipZ(foe) - at[2]);
             double apart = Js.Or(JsMath.Hypot(line[0], line[2]), 1e-6);
             if (foe.State == "up" && apart < Wounding.ReachOf(fighter) + Wounding.ReachOf(foe) + spec.Engaged) return;
-            double[] offset = { side.At[0] - at[0], 0, side.At[1] - at[2] };
+            double[] offset = v.Of(side.At[0] - at[0], 0, side.At[1] - at[2]);
             double distance = JsMath.Hypot(offset[0], offset[2]);
             double pull = Js.Min(1, Js.Max(0, (distance - spec.Radius - spec.RadiusPerSqrt * JsMath.Sqrt(side.Standing)) / spec.Ramp));
             if (pull <= 0) return;
-            double[] forward = { line[0] / apart, 0, line[2] / apart };
-            double[] left = { -forward[2], 0, forward[0] };
+            double[] forward = v.Of(line[0] / apart, 0, line[2] / apart);
+            double[] left = v.Of(-forward[2], 0, forward[0]);
             double across = V3.Dot(offset, left);
             fighter.Strafe = Js.Max(-1, Js.Min(1, (fighter.Strafe ?? 0) + Js.Sign(across) * spec.Strafe * pull * Js.Min(1, Math.Abs(across) / distance + 0.2)));
             if (V3.Dot(offset, forward) < 0 && fighter.Move > 0) fighter.Move *= 1 - spec.HoldBack * pull;

@@ -70,7 +70,7 @@ namespace Hacs.Sim.AI
         /// broken) or of a side already beaten is spared by his captors' quarter (grantsQuarter); a man knocked down while his side still
         /// fights may get up again, and is finished as before.
         /// </summary>
-        private static bool SparedOnFloor(AiData d, World world, Fighter fighter, Fighter man)
+        internal static bool SparedOnFloor(AiData d, World world, Fighter fighter, Fighter man)
         {
             // (A man who gave himself up and was knocked down after: his quarter was settled when he yielded.)
             if (man.Yielded != null) return man.Spared == true;
@@ -79,6 +79,30 @@ namespace Hacs.Sim.AI
         }
 
         // ---- ai.js:4616 decide -------------------------------------------------------------------------------------------------------------
+
+        // Decide's closures, each made in a function of its own: in Decide itself the object that holds what they share would be made for every man's think.
+        private static bool StartFinisherSparing(AiData d, World world, Fighter fighter, Fighter prey) =>
+            FinisherFns.StartFinisher(d, world, fighter, prey, new StartFinisherOptions { Spare = (man) => SparedOnFloor(d, world, fighter, man) });
+
+        private static DoctrineFocusOptions FouledBy(AiData d, AiScratch scratch)
+        {
+            if (scratch.FocusOptions == null || scratch.FocusOptionsFor != d) NewFouledBy(d, scratch);
+            return scratch.FocusOptions;
+        }
+
+        private static void NewFouledBy(AiData d, AiScratch scratch)
+        {
+            scratch.FocusOptions = new DoctrineFocusOptions { Fouled = (inWorld, shooter, foe) => LaneFouled(d, inWorld, shooter, foe) };
+            scratch.FocusOptionsFor = d;
+        }
+
+        private static DoctrineRideOptions RidesOf(AiData d) => new DoctrineRideOptions
+        {
+            Ride = (inWorld, rider, foe, ridden, step, with) => RidingFns.Ride(d, inWorld, rider, foe, ridden, step, with),
+            Gunfight = (inWorld, shooter, foe, apartBy, piece, step) => Gunfight(d, inWorld, shooter, foe, apartBy, piece, step),
+        };
+
+        private static RideOptions RideWith(AiData d) => new RideOptions { Gunfight = (inWorld, shooter, foe, apartBy, piece, step) => Gunfight(d, inWorld, shooter, foe, apartBy, piece, step) };
 
         /// <summary>ai.js:4616 decide: what he does this step (think).</summary>
         public static void Decide(AiData d, World world, Fighter fighter, double dt)
@@ -165,14 +189,13 @@ namespace Hacs.Sim.AI
             }
             else if (world.Rules?.NoPins != true && fighter.Panicked != true && !Merciless(d, t, fighter))
             {
-                Func<Fighter, bool> spare = (man) => SparedOnFloor(d, world, fighter, man);
-                Fighter prey = FinisherFns.FinishTarget(d, world, fighter, new FinishTargetOptions { Watched = true, Unclaimed = true, Spare = spare });
-                if (prey != null && FinisherFns.StartFinisher(d, world, fighter, prey, new StartFinisherOptions { Spare = spare }) && FinisherFns.UpdateFinisher(d, world, fighter, dt)) return;
+                Fighter prey = FinisherFns.FinishTarget(d, world, fighter, new FinishTargetOptions { Watched = true, Unclaimed = true, SparedOnFloor = true });
+                if (prey != null && StartFinisherSparing(d, world, fighter, prey) && FinisherFns.UpdateFinisher(d, world, fighter, dt)) return;
             }
             // :4679 His own choice, or the man the player's order sends him at (command.js); in a rage, the man who cut his comrade down.
             // (Or, on a side that fights by doctrine, the man his pod goes for: doctrine.js.)
             Fighter chosen = DoctrineFns.DoctrineFocus(d, world, fighter, CommandFns.OrderedFocus(d, world, fighter, ChooseFocus(d, world, fighter)),
-                new DoctrineFocusOptions { Fouled = (inWorld, shooter, foe) => LaneFouled(d, inWorld, shooter, foe) });
+                FouledBy(d, world.Engine.Ai.Scratch));
             Fighter avenging = RageTarget(d, world, fighter);
             if (avenging != null)
             {
@@ -215,18 +238,11 @@ namespace Hacs.Sim.AI
                     return;
                 }
                 // His pod's doctrine (doctrine.js: the alpha's reserve and cycle charge, the gamma's ride round the flank).
-                if (DoctrineFns.DoctrineRide(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, new DoctrineRideOptions
-                    {
-                        Ride = (inWorld, rider, foe, ridden, step, with) => RidingFns.Ride(d, inWorld, rider, foe, ridden, step, with),
-                        Gunfight = (inWorld, shooter, foe, apartBy, piece, step) => Gunfight(d, inWorld, shooter, foe, apartBy, piece, step),
-                    })) return;
+                if (DoctrineFns.DoctrineRide(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, RidesOf(d))) return;
                 // A wing of horse stands on the flank until it is released (formation.js moveWings).
                 if (fighter.Wing?.Held == true) RidingFns.HoldWing(fighter, world.Time);
                 else
-                    RidingFns.Ride(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, new RideOptions
-                    {
-                        Gunfight = (inWorld, shooter, foe, apartBy, piece, step) => Gunfight(d, inWorld, shooter, foe, apartBy, piece, step),
-                    });
+                    RidingFns.Ride(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, RideWith(d));
                 return;
             }
             // :4721
@@ -299,7 +315,7 @@ namespace Hacs.Sim.AI
                 ? Js.Max(fighter.Fear ?? 0, shaky ? ai.Rout.Rally.Hesitant : 0)
                 : 0;
             var hesitate = ai.Morale.Hesitate;
-            StrategySpec plan = basePlan.Copy();
+            StrategySpec plan = basePlan.CopyInto(world.Engine.Ai.Scratch.Plan);
             plan.Range = N(basePlan.Range) - bold.Closer * nerve + hesitate.Range * afraid;
             plan.Pressure = N(basePlan.Pressure) * JsMath.Exp(bold.Pressure * nerve) * (1 - hesitate.Pressure * afraid);
             plan.Tempo = N(basePlan.Tempo) * JsMath.Exp(-bold.Tempo * nerve) * (1 + hesitate.Tempo * afraid);
@@ -339,7 +355,8 @@ namespace Hacs.Sim.AI
                 if (turtled) plan.Heavy += press.GuardHeavy;
             }
             // :4821
-            double distance = V3.Length(V3.Sub(Fighters.Point(opponent.X, P.Pelvis), Fighters.Point(fighter.X, P.Pelvis)));
+            double lineX = opponent.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], lineY = opponent.X[P.Pelvis * 3 + 1] - fighter.X[P.Pelvis * 3 + 1], lineZ = opponent.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2];
+            double distance = JsMath.Sqrt(lineX * lineX + lineY * lineY + lineZ * lineZ);
             // A man down or getting up is not hit. The last man of his side, down, is held down; anyone else is given room. (night-r2 :4907) A
             // merciless man strikes him where he lies, and a man crawling as well (cutDown): by the man's own posture; never held down; not
             // where the stage spares a man on the floor (`noPins`, sparedOnFloor), as from the finisher. (The tests in the source's order: none
@@ -561,7 +578,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter other = world.Fighters[i];
-                if (IntentFns.Hostile(other, fighter) && other.Punch != null && other.Punch.Target == fighter.Id && (!fighter.Body.Gear.HeadLocked || InSight(t, fighter, other)) && RiderReach.InRiderArc(t, fighter, Fighters.Point(other.X, P.Pelvis)))
+                if (IntentFns.Hostile(other, fighter) && other.Punch != null && other.Punch.Target == fighter.Id && (!fighter.Body.Gear.HeadLocked || InSight(t, fighter, other)) && RiderReach.InRiderArc(t, fighter, fighter.Mount == null ? null : Fighters.Point(other.X, P.Pelvis)))
                 {
                     striker = other;
                     break;

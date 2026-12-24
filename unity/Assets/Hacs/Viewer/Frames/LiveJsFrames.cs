@@ -34,6 +34,15 @@ namespace Hacs.Viewer
         private readonly List<byte[]> _chunks = new List<byte[]>();
         private int _chunkUsed;
         private readonly int _chunkBytes;
+        // (A long battle's old frames are let go: 510 men are some 85 KB a frame, 5 MB a second. A chunk whose frames are all older than KeepFrames is filled
+        // again, once more than MostChunks are held, so a duel keeps its every frame as before. What reads a live bout reads near its newest frame:
+        // the drawn pair, the blood and the dust from their own cursors, a blade's trail; a rewind is a recording's (RecordedJsFrames), never this one's.)
+        /// <summary>The newest frames always held (10 s), and the chunks held before any is let go (64 MB).</summary>
+        public const int KeepFrames = 600, MostChunks = 8;
+        private readonly List<int> _chunkLast = new List<int>();
+        private int _chunkFirst;
+        /// <summary>The oldest frame still held: an older one asked for is this one.</summary>
+        public int OldestFrame { get; private set; }
         private readonly List<int> _frameChunk = new List<int>();
         private readonly List<int> _frameAt = new List<int>();
         private readonly List<bool> _absolute = new List<bool>();
@@ -61,7 +70,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The chunks of the frame store held (for tests).</summary>
-        public int ChunkCount => _chunks.Count;
+        public int ChunkCount => _chunks.Count - _chunkFirst;
 
         private sealed class Decoder
         {
@@ -172,7 +181,7 @@ namespace Hacs.Viewer
         {
             int slot = _h.ExprSlot[fighter];
             if (slot < 0 || FrameCount == 0) return false;
-            frame = Math.Clamp(frame, 0, FrameCount - 1);
+            frame = Math.Clamp(frame, OldestFrame, FrameCount - 1);
             into.Read(_chunks[_frameChunk[frame]], HrplReader.ExprAt(_h, _frameAt[frame], _absolute[frame]) + slot * _h.ExprStride);
             return true;
         }
@@ -182,7 +191,7 @@ namespace Hacs.Viewer
         {
             int slot = _h == null ? -1 : _h.ExprSlot[fighter];
             if (slot < 0 || FrameCount == 0 || _h.Version < RecordedJsFrames.EraVersion) return default;
-            frame = Math.Clamp(frame, 0, FrameCount - 1);
+            frame = Math.Clamp(frame, OldestFrame, FrameCount - 1);
             return EraExpr.At(_chunks[_frameChunk[frame]], HrplReader.ExprAt(_h, _frameAt[frame], _absolute[frame]) + slot * _h.ExprStride);
         }
 
@@ -206,7 +215,7 @@ namespace Hacs.Viewer
         public void ReadFrame(int frame, FrameBuffer into)
         {
             if (FrameCount == 0) return;
-            frame = Math.Clamp(frame, 0, FrameCount - 1);
+            frame = Math.Clamp(frame, OldestFrame, FrameCount - 1);
             Decoder decoder = DecoderOf(into);
             Advance(decoder, frame);
             HrplReader.Fill(_h, _chunks[_frameChunk[frame]], _frameAt[frame], _absolute[frame], decoder.State, frame, into);
@@ -217,7 +226,7 @@ namespace Hacs.Viewer
         {
             var buffer = CreateBuffer();
             Decoder decoder = DecoderOf(buffer);
-            Advance(decoder, Math.Clamp(frame, 0, FrameCount - 1));
+            Advance(decoder, Math.Clamp(frame, OldestFrame, FrameCount - 1));
             return (int[])decoder.State.Clone();
         }
 
@@ -225,7 +234,7 @@ namespace Hacs.Viewer
         {
             if (decoder.Frame == frame) return;
             int start;
-            if (decoder.Frame >= 0 && decoder.Frame < frame && frame - decoder.Frame <= KeyEvery) start = decoder.Frame;
+            if (decoder.Frame >= OldestFrame && decoder.Frame < frame && frame - decoder.Frame <= KeyEvery) start = decoder.Frame;
             else
             {
                 start = frame / KeyEvery * KeyEvery;
@@ -247,7 +256,7 @@ namespace Hacs.Viewer
         /// One of the bout's packets (its kind and payload, PROTOCOL.md): ready, header, table, frame, events, wounds, status. Returns true for a status
         /// (the tick's answer is complete). Main thread only. Throws <see cref="InvalidDataException"/> for a packet out of order.
         /// </summary>
-        public bool Apply(byte kind, byte[] payload, int length, Hacs.Game.Frames.SoundFrame sound = null)
+        public bool Apply(byte kind, byte[] payload, int length, Hacs.Game.Frames.SoundFrame sound = null, Hacs.Game.Frames.LooseFrame loose = null)
         {
             var c = new HrplCursor(payload);
             switch (kind)
@@ -327,6 +336,9 @@ namespace Hacs.Viewer
                 case HudKind:
                     Hud.Read(UnityEngine.JsonUtility.FromJson<LiveHudExtras.Wire>(System.Text.Encoding.UTF8.GetString(payload, 0, length)));
                     return false;
+                case LooseKind when loose != null:
+                    ReadLoose(loose);
+                    return false;
                 case LooseKind:
                 {
                     LoosePacket packet = UnityEngine.JsonUtility.FromJson<LoosePacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length));
@@ -400,6 +412,50 @@ namespace Hacs.Viewer
             }
         }
 
+        /// <summary>The loose packet's things from its typed rows (the in-process path): what the JSON below gives, into the same pooled objects, the JS z negated.</summary>
+        private void ReadLoose(Hacs.Game.Frames.LooseFrame rows)
+        {
+            _loose.Clear();
+            _arrows.Clear();
+            _bows.Clear();
+            for (int i = 0; i < rows.Shots.Count; i++)
+            {
+                Hacs.Game.Frames.LooseFrame.ShotRow row = rows.Shots[i];
+                if (i >= _arrowPool.Count) _arrowPool.Add(new LiveArrow());
+                LiveArrow arrow = _arrowPool[i];
+                arrow.At = new Vector3((float)row.Ox, (float)row.Oy, -(float)row.Oz);
+                arrow.Flight = new Vector3((float)row.Vx, (float)row.Vy, -(float)row.Vz);
+                arrow.Landed = row.Landed;
+                arrow.Length = (float)row.Length;
+                _arrows.Add(arrow);
+            }
+            for (int i = 0; i < rows.Bows.Count; i++)
+            {
+                Hacs.Game.Frames.LooseFrame.BowRow row = rows.Bows[i];
+                if (i >= _bowPool.Count) _bowPool.Add(new LiveBow());
+                LiveBow bow = _bowPool[i];
+                bow.Fighter = row.Fighter;
+                bow.Draw = (float)row.Draw;
+                bow.Handle = (float)row.Handle;
+                bow.Length = (float)row.Length;
+                bow.Hand = new Vector3((float)row.Hx, (float)row.Hy, -(float)row.Hz);
+                _bows.Add(bow);
+            }
+            for (int i = 0; i < rows.LooseArms.Count; i++)
+            {
+                Hacs.Game.Frames.LooseFrame.ArmRow row = rows.LooseArms[i];
+                if (i >= _loosePool.Count) _loosePool.Add(new LooseWeapon());
+                LooseWeapon one = _loosePool[i];
+                one.Kind = row.Kind;
+                one.Dropped = row.Dropped;
+                float[] arms = one.Arms;
+                arms[0] = (float)row.Ox; arms[1] = (float)row.Oy; arms[2] = -(float)row.Oz;
+                arms[3] = (float)row.Yx; arms[4] = (float)row.Yy; arms[5] = -(float)row.Yz;
+                arms[6] = (float)row.Zx; arms[7] = (float)row.Zy; arms[8] = -(float)row.Zz;
+                _loose.Add(one);
+            }
+        }
+
         // u32 frame, u16 who, then the man's header block (HrplHeader.ReadFighter): replaces his record; the frames' layout must be what it was
         private void ApplyRebuilt(byte[] payload, int length)
         {
@@ -422,6 +478,26 @@ namespace Hacs.Viewer
             if (index != count) throw new InvalidDataException("live: " + table + " table entry " + index + " out of order (" + count + " held)");
         }
 
+        private readonly Stack<int[]> _spareKeys = new Stack<int[]>();
+
+        /// <summary>The oldest chunk, to be filled again from <paramref name="frame"/> on, its frames let go; null while they are to be kept.</summary>
+        private byte[] Spared(int frame, int bytes)
+        {
+            if (ChunkCount < MostChunks || _chunkLast[_chunkFirst] >= frame - KeepFrames || _chunks[_chunkFirst].Length < bytes) return null;
+            byte[] spared = _chunks[_chunkFirst];
+            _chunks[_chunkFirst] = null;
+            // (A frame is read from the keyframe before it: the oldest held is the first keyframe after the frames gone.)
+            int oldest = (_chunkLast[_chunkFirst] + KeyEvery) / KeyEvery * KeyEvery;
+            _chunkFirst++;
+            for (int k = OldestFrame / KeyEvery; k < oldest / KeyEvery && k < _keys.Count; k++)
+            {
+                if (_keys[k] != null) _spareKeys.Push(_keys[k]);
+                _keys[k] = null;
+            }
+            OldestFrame = oldest;
+            return spared;
+        }
+
         // u32 frame, u8 flags (1: keyframe, absolute channels), then the HRPL frame's bytes
         private void AddFrame(byte[] payload, int length)
         {
@@ -435,16 +511,23 @@ namespace Hacs.Viewer
             if (bytes != want) throw new InvalidDataException("live: frame " + frame + " has " + bytes + " bytes, its layout " + want);
             if (_chunks.Count == 0 || _chunkUsed + bytes > _chunks[_chunks.Count - 1].Length)
             {
-                _chunks.Add(new byte[Math.Max(_chunkBytes, bytes)]);
+                _chunks.Add(Spared(frame, bytes) ?? new byte[Math.Max(_chunkBytes, bytes)]);
+                _chunkLast.Add(frame);
                 _chunkUsed = 0;
             }
+            _chunkLast[_chunks.Count - 1] = frame;
             Array.Copy(payload, 5, _chunks[_chunks.Count - 1], _chunkUsed, bytes);
             _frameChunk.Add(_chunks.Count - 1);
             _frameAt.Add(_chunkUsed);
             _absolute.Add(absolute);
             _chunkUsed += bytes;
             Step(frame, _head);
-            if (frame % KeyEvery == 0) _keys.Add((int[])_head.Clone());
+            if (frame % KeyEvery == 0)
+            {
+                int[] key = _spareKeys.Count > 0 ? _spareKeys.Pop() : new int[_head.Length];
+                Array.Copy(_head, key, _head.Length);
+                _keys.Add(key);
+            }
             Wounds.BeginFrame(frame);
         }
     }

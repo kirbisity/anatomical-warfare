@@ -49,6 +49,18 @@ namespace Hacs.Game.Host
         /// <summary>The weapons left in wounds as <see cref="LooseWeapons"/> writes them; sent when they changed (and once empty after the last).</summary>
         private void LoosePacket(World world)
         {
+            LooseFrame typed = LooseRent?.Invoke();
+            if (typed != null)
+            {
+                // (in-process: the rows beside an empty packet, sent under the text's own rule: when they changed, and once empty after the last)
+                int rows = LooseWeapons.Fill(_data.T, world, typed, world.Engine.Physics.Vec);
+                if (rows == 0 && !_bout.LooseSent || typed.Same(_bout.LooseLast)) { typed.Release(); return; }
+                _bout.LooseSent = rows > 0;
+                typed.CopyTo(_bout.LooseLast ?? (_bout.LooseLast = new LooseFrame()));
+                LooseSend(typed);
+                _send(LivePackets.Loose, Array.Empty<byte>(), 0);
+                return;
+            }
             string text = LooseWeapons.Json(_data.T, world, true, out int count, _bout.Loose);
             if (count == 0 && !_bout.LooseSent) return;
             if (text == _bout.LooseText) return;
@@ -243,7 +255,7 @@ namespace Hacs.Game.Host
             o.F32(recMs);
             o.F32(MemoryMb?.Invoke() ?? 0);
             o.F64(world.Time);
-            o.U32(HashWord(WorldHash.Of(world)));
+            o.U32(WorldHash.Value(world));
             o.U8(verdict == null ? LivePackets.WinnerNone : verdict.Winner == "red" ? LivePackets.WinnerRed : verdict.Winner == "blue" ? LivePackets.WinnerBlue : LivePackets.WinnerDraw);
             o.Str(verdict?.How ?? "");
             o.F64(verdict?.Since ?? 0);
@@ -269,7 +281,7 @@ namespace Hacs.Game.Host
                 o.F32(F32(fighter.AiConfidence ?? 0));
                 o.F32(F32(fighter.Stats?.LastHandSpeed ?? 0));
             }
-            End(LivePackets.Status);
+            EndRented(LivePackets.Status);
             // (slice S5: the battle HUD's read, published whole for the player's frame thread; no packet)
             _data.Battle = _bout.Tally.Read(_data.Ai, world, _bout.Host.Command.Player, _health);
         }

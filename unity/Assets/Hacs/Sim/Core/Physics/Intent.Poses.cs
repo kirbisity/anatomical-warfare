@@ -78,11 +78,11 @@ namespace Hacs.Sim.Physics
                 intent.HipYaw = (intent.HipYaw ?? 0) + ease.HipYaw.Value;
                 Key(intent, "hipYaw");
             }
-            if (ease.HeadOffset != null) SetHand(intent, "headOffset", V3.Add(intent.HeadOffset ?? new double[] { 0, 0, 0 }, V3.Scale(ease.HeadOffset, H)));
+            if (ease.HeadOffset != null) SetHand(intent, "headOffset", fighter.Vec.Add(intent.HeadOffset ?? fighter.Vec.Of(0, 0, 0), fighter.Vec.Scale(ease.HeadOffset, H)));
             for (int k = 0; k < 2; k++) // ['l', 'r']
             {
                 double[] hand = ease.Hands == null ? null : k == 0 ? ease.Hands.L : ease.Hands.R;
-                if (hand != null) SetHand(intent, (k == 0 ? "l" : "r") + "Hand", V3.Scale(hand, H));
+                if (hand != null) SetHand(intent, (k == 0 ? "l" : "r") + "Hand", fighter.Vec.Scale(hand, H));
             }
             if (ease.BladeDir != null) SetHand(intent, "bladeDir", ease.BladeDir);
             if (ease.OffBladeDir != null) SetHand(intent, "offBladeDir", ease.OffBladeDir);
@@ -128,14 +128,14 @@ namespace Hacs.Sim.Physics
             double across = both ? -shoulder[2] : 0;
             double[] raised = { shoulder[0] + ahead, shoulder[1] + JsMath.Sqrt(Js.Max(0, arm * arm - ahead * ahead - across * across)), shoulder[2] + across };
             string key = side + "Hand";
-            SetHand(intent, key, Hand(intent, key) != null ? V3.Lerp(Hand(intent, key), raised, share) : raised);
+            SetHand(intent, key, Hand(intent, key) != null ? fighter.Vec.Lerp(Hand(intent, key), raised, share) : raised);
             if (weapon == null) return;
-            double[] up = V3.Normalize(spec.Dir);
-            SetHand(intent, "bladeDir", intent.BladeDir != null ? V3.Normalize(V3.Lerp(intent.BladeDir, up, share)) : up);
+            double[] up = fighter.Vec.Normalize(spec.Dir);
+            SetHand(intent, "bladeDir", intent.BladeDir != null ? fighter.Vec.Normalize(fighter.Vec.Lerp(intent.BladeDir, up, share)) : up);
             intent.PolearmRear = null;
             intent.JsSet("polearmRear");
             KeyNull(intent, "polearmRear");
-            if (both) SetHand(intent, weapon.Off + "Hand", V3.Add(Hand(intent, key), V3.Scale(intent.BladeDir, N(Weapons.OffHandAlong(weapon.Spec, weapon.Half == true)) * PoleGrip.OffHandSide(weapon))));
+            if (both) SetHand(intent, weapon.Off + "Hand", fighter.Vec.Add(Hand(intent, key), fighter.Vec.Scale(intent.BladeDir, N(Weapons.OffHandAlong(weapon.Spec, weapon.Half == true)) * PoleGrip.OffHandSide(weapon))));
         }
 
         /// <summary>physics.js:3759 slumpPose(world, fighter, intent, runPose): the man played, overdrawn, hunched and staggering.</summary>
@@ -150,13 +150,13 @@ namespace Hacs.Sim.Physics
             intent.Stance = SlumpStance(world, intent.Stance, depth);
             intent.Lean += post.Hunch * depth;
             intent.Dip += post.Dip * depth;
-            intent.HeadOffset = V3.Add(intent.HeadOffset, new[] { post.HeadForward * H * depth, -post.HeadDrop * H * depth, 0 });
+            intent.HeadOffset = fighter.Vec.Add(intent.HeadOffset, fighter.Vec.Of(post.HeadForward * H * depth, -post.HeadDrop * H * depth, 0));
             if (fighter.Punch == null && fighter.Clinch == null && fighter.Pickup == null && fighter.Pain == null && !JsValueRead.Truthy(fighter.Tending) && fighter.Netted == null)
             {
                 for (int k = 0; k < 2; k++) // ['l', 'r']
                 {
                     string key = (k == 0 ? "l" : "r") + "Hand";
-                    if (Hand(intent, key) != null) SetHand(intent, key, V3.Add(Hand(intent, key), new[] { 0, -post.HandDrop * H * depth, 0 }));
+                    if (Hand(intent, key) != null) SetHand(intent, key, fighter.Vec.Add(Hand(intent, key), fighter.Vec.Of(0, -post.HandDrop * H * depth, 0)));
                 }
             }
             double stagger = Js.Max(0, (depth - spec.Stagger.From) / (1 - spec.Stagger.From));
@@ -166,7 +166,7 @@ namespace Hacs.Sim.Physics
                 double slow = JsMath.Sin(time * spec.Stagger.Hz[0] + fighter.Id * 1.3);
                 double quick = JsMath.Sin(time * spec.Stagger.Hz[1] + fighter.Id * 2.6);
                 intent.Shift += spec.Stagger.Shift * stagger * slow;
-                intent.HeadOffset = V3.Add(intent.HeadOffset, new[] { 0, 0, spec.Stagger.Head * H * stagger * quick });
+                intent.HeadOffset = fighter.Vec.Add(intent.HeadOffset, fighter.Vec.Of(0, 0, spec.Stagger.Head * H * stagger * quick));
                 intent.Roll = (intent.Roll ?? 0) + spec.Stagger.Roll * stagger * quick;
                 Key(intent, "roll");
             }
@@ -210,9 +210,9 @@ namespace Hacs.Sim.Physics
             double H = N(fighter.Body.HeightM);
             intent.Dip += w.Tend.Dip * share;
             intent.Lean += w.Tend.Lean * share;
-            SetHand(intent, "lHand", V3.Lerp(intent.LHand ?? new[] { 0.2 * H, 0.6 * H, 0.12 * H }, new[] { 0.16 * H, 0.56 * H, 0.1 * H }, share));
-            SetHand(intent, "rHand", V3.Lerp(intent.RHand ?? new[] { 0.2 * H, 0.6 * H, -0.12 * H }, new[] { 0.12 * H, 0.6 * H, -0.04 * H }, share));
-            SetHand(intent, "bladeDir", new[] { 0.3, -1, 0 });
+            SetHand(intent, "lHand", fighter.Vec.Lerp(intent.LHand ?? fighter.Vec.Of(0.2 * H, 0.6 * H, 0.12 * H), fighter.Vec.Of(0.16 * H, 0.56 * H, 0.1 * H), share));
+            SetHand(intent, "rHand", fighter.Vec.Lerp(intent.RHand ?? fighter.Vec.Of(0.2 * H, 0.6 * H, -0.12 * H), fighter.Vec.Of(0.12 * H, 0.6 * H, -0.04 * H), share));
+            SetHand(intent, "bladeDir", fighter.Vec.Of(0.3, -1, 0));
             intent.OffBladeDir = null;
             intent.JsSet("offBladeDir");
             KeyNull(intent, "offBladeDir");
@@ -236,17 +236,17 @@ namespace Hacs.Sim.Physics
                 {
                     string side = k == 0 ? "l" : "r";
                     double sign = k == 0 ? 1 : -1;
-                    SetHand(intent, side + "Knee", new[] { 0.08 * H, L.Ankle + 0.02, sign * 0.1 * H });
-                    SetHand(intent, side + "Foot", new[] { 0.08 * H - L.Shank * 0.95, L.Ankle, sign * 0.11 * H });
+                    SetHand(intent, Fighters.KneeKey(side), fighter.Vec.Of(0.08 * H, L.Ankle + 0.02, sign * 0.1 * H));
+                    SetHand(intent, Fighters.FootKey(side), fighter.Vec.Of(0.08 * H - L.Shank * 0.95, L.Ankle, sign * 0.11 * H));
                 }
             }
             string free = fighter.Weapon != null && fighter.Weapon.Held ? (fighter.Weapon.Main == "r" ? "l" : "r") : "l";
             CapsuleCacheList capsule = CapsuleKeyed(world, fighter, fighter.Pain.Key) ?? CapsuleKeyed(world, fighter, "trunk");
             double[][] ends = Capsules.CapsuleEnds(fighter, capsule);
-            double[] hurt = Fighters.ToLocal(fighter, V3.Lerp(ends[0], ends[1], 0.5));
-            SetHand(intent, free + "Hand", V3.Lerp(Hand(intent, free + "Hand") ?? hurt, hurt, share));
-            if (fighter.Weapon != null && fighter.Weapon.Held) SetHand(intent, "bladeDir", new[] { 0.4, -1, 0 });
-            if (fighter.OffWeapon != null && fighter.OffWeapon.Held) SetHand(intent, "offBladeDir", new[] { 0.4, -1, 0 });
+            double[] hurt = Fighters.ToLocal(fighter.Vec, fighter, fighter.Vec.Lerp(ends[0], ends[1], 0.5));
+            SetHand(intent, free + "Hand", fighter.Vec.Lerp(Hand(intent, free + "Hand") ?? hurt, hurt, share));
+            if (fighter.Weapon != null && fighter.Weapon.Held) SetHand(intent, "bladeDir", fighter.Vec.Of(0.4, -1, 0));
+            if (fighter.OffWeapon != null && fighter.OffWeapon.Held) SetHand(intent, "offBladeDir", fighter.Vec.Of(0.4, -1, 0));
         }
 
         /// <summary>`capsules(fighter).find((entry) => entry.key === key)` (a fresh call each time, as the source makes it).</summary>
@@ -277,8 +277,8 @@ namespace Hacs.Sim.Physics
             {
                 string side = k == 0 ? "l" : "r";
                 double sign = k == 0 ? 1 : -1;
-                SetHand(intent, side + "Knee", new[] { 0.06 * H, L.Ankle + 0.02, sign * 0.1 * H });
-                SetHand(intent, side + "Foot", new[] { 0.06 * H - L.Shank * 0.95, L.Ankle, sign * 0.11 * H });
+                SetHand(intent, Fighters.KneeKey(side), fighter.Vec.Of(0.06 * H, L.Ankle + 0.02, sign * 0.1 * H));
+                SetHand(intent, Fighters.FootKey(side), fighter.Vec.Of(0.06 * H - L.Shank * 0.95, L.Ankle, sign * 0.11 * H));
             }
         }
 
@@ -326,12 +326,12 @@ namespace Hacs.Sim.Physics
             intent.GuardTight = false;
             KneelLegs(fighter, intent);
             if (kneel.Hands == null) return;
-            SetHand(intent, "lHand", Fighters.ToLocal(fighter, kneel.Hands[0]));
-            SetHand(intent, "rHand", Fighters.ToLocal(fighter, kneel.Hands[1]));
+            SetHand(intent, "lHand", Fighters.ToLocal(fighter.Vec, fighter, kneel.Hands[0]));
+            SetHand(intent, "rHand", Fighters.ToLocal(fighter.Vec, fighter, kneel.Hands[1]));
             intent.Twist = 0;
             intent.TwoHanded = false;
             Key(intent, "twoHanded");
-            SetHand(intent, "bladeDir", new[] { -0.5, -1, -0.6 });
+            SetHand(intent, "bladeDir", fighter.Vec.Of(-0.5, -1, -0.6));
             intent.OffBladeDir = null;
             intent.JsSet("offBladeDir");
             KeyNull(intent, "offBladeDir");
@@ -376,14 +376,14 @@ namespace Hacs.Sim.Physics
                 string side = k == 0 ? "l" : "r";
                 double sign = k == 0 ? 1 : -1;
                 double step = sign * swing * (1 + sign * turning * spec.TurnStride);
-                SetHand(intent, side + "Knee", new[] { 0.02 * H + step, L.Ankle + 0.02 + (sign > 0 ? lift : 0), sign * stance.Knee });
-                SetHand(intent, side + "Foot", new[] { 0.02 * H + step - L.Shank * 0.95, L.Ankle, sign * stance.Foot });
-                if (side != striking) SetHand(intent, side + "Hand", new[] { 0.3 * H - step, 0.05 * H + (sign < 0 ? lift : 0), sign * stance.Hand });
+                SetHand(intent, Fighters.KneeKey(side), fighter.Vec.Of(0.02 * H + step, L.Ankle + 0.02 + (sign > 0 ? lift : 0), sign * stance.Knee));
+                SetHand(intent, Fighters.FootKey(side), fighter.Vec.Of(0.02 * H + step - L.Shank * 0.95, L.Ankle, sign * stance.Foot));
+                if (side != striking) SetHand(intent, Fighters.HandKey(side), fighter.Vec.Of(0.3 * H - step, 0.05 * H + (sign < 0 ? lift : 0), sign * stance.Hand));
             }
         }
 
         /// <summary>crawlStance's result: the knees', the feet's and the hands' distance out from his middle (m).</summary>
-        public sealed class CrawlSpread
+        public struct CrawlSpread
         {
             public double Knee, Foot, Hand;
         }
@@ -448,7 +448,7 @@ namespace Hacs.Sim.Physics
         /// <summary>physics.js:4006 legGone(fighter, side): that knee or hip broken, or that leg cut off.</summary>
         public static bool LegGone(World world, Fighter fighter, string side)
         {
-            if (fighter.Broken.Contains(side + "Knee") || fighter.Broken.Contains(side + "Hip")) return true;
+            if (fighter.Broken.Contains(Fighters.KneeKey(side)) || fighter.Broken.Contains(Fighters.HipKey(side))) return true;
             if (fighter.Severed == null) return false;
             for (int i = 0; i < fighter.Severed.Count; i++) if (fighter.Severed[i].Side == side && world.Tables.LeafBody.LegCuts.Contains(fighter.Severed[i].Joint)) return true;
             return false;
@@ -462,6 +462,14 @@ namespace Hacs.Sim.Physics
             if (limb.Contains("Hand") || limb.Contains("Elbow") || limb.Contains("Shoulder")) return ArmGone(world, fighter, side);
             if (limb.Contains("Foot") || limb.Contains("Knee") || limb.Contains("Hip")) return LegGone(world, fighter, side);
             return false;
+        }
+
+        /// <summary>`desiredPose(fighter.body, { stance: intent.stance })`: his guard with nothing else asked, in his room.</summary>
+        private static List<double[]> GuardOf(World world, Fighter fighter, Intent intent)
+        {
+            PoseRoom room = fighter.Room;
+            room.StanceOnly.Stance = intent.Stance;
+            return Pose.DesiredPose(world.Engine.Physics.Vec, world.Tables, fighter.Body, room.Posed.Over(room.StanceOnly), room.Vec, room.Guard);
         }
 
         /// <summary>physics.js:4024 runCarry(world, fighter, intent, dt): the free hands swung low as he walks or runs clear of a fight.</summary>
@@ -478,9 +486,7 @@ namespace Hacs.Sim.Physics
             fighter.JsSet("carry");
             if (fighter.Carry < 0.02) return;
             double H = N(fighter.Body.HeightM);
-            var held = new OrderedSet<string>();
-            if (intent.WeaponArms != null) for (int i = 0; i < intent.WeaponArms.Count; i++) held.Add(intent.WeaponArms[i]);
-            if (fighter.Shield != null) held.Add("l");
+            // (`held`, a set of his weapon arms and his shield's: only ever asked for a side.)
             double pace = fighter.Walking == true ? Js.Min(1, speed / w.FootSpeed) : 1;
             List<double[]> guard = null;
             double stride = pace * JsMath.Sin(world.Time * System.Math.PI * 2 * (fighter.Walking == true && !running ? w.Walk.StrideHz : w.Walk.RunStrideHz) + fighter.Id);
@@ -488,10 +494,10 @@ namespace Hacs.Sim.Physics
             {
                 string side = k == 0 ? "l" : "r";
                 double sign = k == 0 ? 1 : -1;
-                if (held.Contains(side)) continue;
-                double[] swinging = fighter.RunPose > 0 ? WeaponIntentFns.RunHand(world.Tables, fighter, "free", side) : new[] { 0.04 * H + sign * stride * spec.Swing * H, 0.52 * H, sign * 0.19 * H };
-                guard ??= Pose.DesiredPose(world.Engine.Physics.Vec, world.Tables, fighter.Body, new PoseIntentOf(new Intent { Stance = intent.Stance }));
-                SetHand(intent, side + "Hand", V3.Lerp(Hand(intent, side + "Hand") ?? guard[side == "l" ? P.LHand : P.RHand], swinging, fighter.Carry.Value));
+                if (intent.WeaponArms != null && intent.WeaponArms.Contains(side) || fighter.Shield != null && k == 0) continue;
+                double[] swinging = fighter.RunPose > 0 ? WeaponIntentFns.RunHand(world.Tables, fighter, "free", side) : fighter.Vec.Of(0.04 * H + sign * stride * spec.Swing * H, 0.52 * H, sign * 0.19 * H);
+                guard ??= GuardOf(world, fighter, intent);
+                SetHand(intent, Fighters.HandKey(side), fighter.Vec.Lerp(Hand(intent, Fighters.HandKey(side)) ?? guard[side == "l" ? P.LHand : P.RHand], swinging, fighter.Carry.Value));
             }
             intent.GuardTight = intent.GuardTight == true && fighter.Carry < 0.5;
         }
@@ -503,7 +509,7 @@ namespace Hacs.Sim.Physics
             double amount = Arms.StyleOf(world.Tables, fighter.Style).HeadMovement ?? 0;
             Fighter opponent = Arms.OpponentFor(world, fighter);
             if (!JsValueRead.Truthy(amount) || opponent == null) return;
-            double distance = V3.Length(V3.Sub(Fighters.Point(opponent.X, P.Pelvis), Fighters.Point(fighter.X, P.Pelvis)));
+            double distance = V3.Length(fighter.Vec.Sub(fighter.Vec.Point(opponent.X, P.Pelvis), fighter.Vec.Point(fighter.X, P.Pelvis)));
             bool engaged = distance < fighter.Body.Reach + opponent.Body.Reach + w.Weave.Range && fighter.Punch == null && fighter.Clinch == null && fighter.Rush == null;
             fighter.Weave = (fighter.Weave ?? 0) + ((engaged ? 1 : 0) - (fighter.Weave ?? 0)) * Js.Min(1, w.Weave.EaseRate * dt);
             fighter.JsSet("weave");
@@ -514,7 +520,7 @@ namespace Hacs.Sim.Physics
             double wave = JsMath.Sin(time * w.Weave.Hz + phase) + 0.45 * JsMath.Sin(time * w.Weave.Hz * 2.3 + phase * 2);
             double across = JsMath.Tanh(2.2 * wave);
             double size = amount * w.Weave.Size * H * fighter.Weave.Value * (0.4 + 0.6 * N(fighter.Body.Inputs.Exercise)) * (0.5 + 0.5 * fighter.Stamina);
-            intent.HeadOffset = V3.Add(intent.HeadOffset, new[] { 0, -size * 0.6 * (1 - across * across), size * across });
+            intent.HeadOffset = fighter.Vec.Add(intent.HeadOffset, fighter.Vec.Of(0, -size * 0.6 * (1 - across * across), size * across));
             intent.Dip += w.Weave.KneeDip * amount * fighter.Weave.Value * (1 - across * across);
         }
 
@@ -532,10 +538,10 @@ namespace Hacs.Sim.Physics
             {
                 intent.Dip += 0.07 * arc;
                 CfgWorldHeadMovementRoll roll = w.HeadMovement.Roll;
-                intent.HeadOffset = V3.Add(intent.HeadOffset, new[] { 0, -roll.Down * H * arc, defence.Side * roll.Across * H * JsMath.Cos(System.Math.PI * u) });
+                intent.HeadOffset = fighter.Vec.Add(intent.HeadOffset, fighter.Vec.Of(0, -roll.Down * H * arc, defence.Side * roll.Across * H * JsMath.Cos(System.Math.PI * u)));
             }
             else if (defence.Name == "parry" && fighter.Punch == null)
-                SetHand(intent, "lHand", V3.Add(Pose.DesiredPose(world.Engine.Physics.Vec, world.Tables, fighter.Body, new PoseIntentOf(new Intent { Stance = intent.Stance }))[P.LHand], new[] { 0.06 * H * arc, -0.02 * H, -0.1 * H * arc }));
+                SetHand(intent, "lHand", fighter.Vec.Add(GuardOf(world, fighter, intent)[P.LHand], fighter.Vec.Of(0.06 * H * arc, -0.02 * H, -0.1 * H * arc)));
             else if (defence.Name == "leanBack")
             {
                 intent.Lean -= 0.35 * arc;
@@ -565,12 +571,12 @@ namespace Hacs.Sim.Physics
                 {
                     intent.Dip += rule.Duck.Dip * swing;
                     intent.Lean += rule.Duck.Lean * swing;
-                    intent.HeadOffset = V3.Add(intent.HeadOffset, new[] { 0, -rule.Duck.Head * H * swing, defence.Side * rule.Duck.Across * H * swing });
+                    intent.HeadOffset = fighter.Vec.Add(intent.HeadOffset, fighter.Vec.Of(0, -rule.Duck.Head * H * swing, defence.Side * rule.Duck.Across * H * swing));
                 }
                 else
                 {
                     intent.Dip += rule.Step.Dip * swing;
-                    intent.HeadOffset = V3.Add(intent.HeadOffset, new[] { defence.Kind == "back" ? -rule.Step.Lean * H * swing : 0, -rule.Step.Lower * H * swing, defence.Kind == "aside" ? defence.Side * rule.Step.Lean * H * swing : 0 });
+                    intent.HeadOffset = fighter.Vec.Add(intent.HeadOffset, new[] { defence.Kind == "back" ? -rule.Step.Lean * H * swing : 0, -rule.Step.Lower * H * swing, defence.Kind == "aside" ? defence.Side * rule.Step.Lean * H * swing : 0 });
                 }
             }
             if (defence.T >= defence.Seconds)
