@@ -96,6 +96,7 @@ namespace Hacs.Viewer
         private int PlanBones(IFrameSource source)
         {
             _ = SkirtsAsked;
+            if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsNoRoll") >= 0) Rig.RollOn = false;
             _kitSets.Clear();
             _kitLevels.Clear();
             var wearers = new List<int>();
@@ -242,21 +243,6 @@ namespace Hacs.Viewer
             if (kit.Fade >= 0) _fadeMan[kit.Fade] = -1;
             kit.Fade = kit.Leaving = -1;
             kit.Share = 1;
-        }
-
-        /// <summary>A heavy wearer's elbows drawn clear of his kit (<see cref="KitRoom"/>), his bones worked out again if either has moved.</summary>
-        private void ClearKit(Man man)
-        {
-            bool moved = false;
-            for (int side = 0; side < 2; side++)
-            {
-                int elbow = side == 0 ? P.LElbow : P.RElbow;
-                D3 was = _points[elbow];
-                D3 now = man.Kit.Set.Room.Elbow(_points[side == 0 ? P.LShoulder : P.RShoulder], was, _points[side == 0 ? P.LHand : P.RHand], man.Frames[Rig.Pelvis], man.Kit.Wearer);
-                _points[elbow] = now;
-                moved |= D3.Length(D3.Sub(now, was)) > 1e-5;
-            }
-            if (moved) man.Rig.BoneFrames(_points, man.Frames);
         }
 
         /// <summary>The man's bones past the rig's, right after <see cref="Pose"/> (his rig's maps still in the shared arrays): his lofted skirts', and his kit's.</summary>

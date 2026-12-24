@@ -58,7 +58,7 @@ namespace Hacs.Viewer.Tests
             foreach (bool closed in new[] { false, true })
             {
                 LoftSeams.On = closed;
-                Parallel.For(0, seen.Length, n =>
+                Parallel.For(0, seen.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, n =>
                 {
                     (string id, BodyRecord body, ArmourDress dress) = jobs[n / 2];
                     LoftDetail detail = n % 2 == 0 ? new LoftDetail { Sides = 0.5, Rows = 0.5, Sampling = 3 } : null;

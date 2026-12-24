@@ -269,10 +269,10 @@ namespace Hacs.Player
             if (key == "heavy")
             {
                 yield return Step("heavy: the duel opened", HeavyDuel(), null);
-                foreach (bool room in new[] { false, true })
+                foreach (bool rolled in new[] { false, true })
                 {
-                    KitRoom.On = room;
-                    yield return Step("heavy: standing, elbows " + (room ? "clear" : "as fought"), DuelAt("heavy-" + (room ? "clear" : "asfought"), _ => true, room ? 0f : 3f, 20f, false), null);
+                    Rig.RollOn = rolled;
+                    yield return Step("heavy: standing, elbows " + (rolled ? "in the arm's plane" : "as swung"), DuelAt("heavy-" + (rolled ? "rolled" : "swung"), _ => true, rolled ? 0f : 3f, 20f, false), null);
                 }
                 yield return Home();
                 yield break;

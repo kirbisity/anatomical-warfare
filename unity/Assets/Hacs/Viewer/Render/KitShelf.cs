@@ -58,10 +58,6 @@ namespace Hacs.Viewer
         public bool FarOnCrowd => _farOnCrowd ??= Levels[KitLevels.Far] != Levels[KitLevels.Crowd] && Levels[KitLevels.Far].Bones.Bones.Length == 0 && string.Join("|", Levels[KitLevels.Far].File.Parts) == string.Join("|", Levels[KitLevels.Crowd].File.Parts);
         private bool? _farOnCrowd;
 
-        /// <summary>The room its trunk takes from an arm (a heavy wearer's elbows), once a man wears it.</summary>
-        public KitRoom Room => _room ??= new KitRoom(Levels[KitLevels.Near].File, Bind);
-        private KitRoom _room;
-
         public bool Takes(string piece) => Array.IndexOf(Replaces, piece) >= 0;
     }
 

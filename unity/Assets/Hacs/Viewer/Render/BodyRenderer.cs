@@ -630,7 +630,6 @@ namespace Hacs.Viewer
             double off = D3.Length(crown), most = man.NeckM * NeckStretch;
             if (off > most && most > 0) _points[P.Head] = D3.Add(_points[P.Neck], D3.Scale(crown, most / off));
             man.Rig.BoneFrames(_points, man.Frames);
-            if (KitRoom.On && man.Kit != null && man.Kit.Wearer.Stout > KitRoom.HeavyFrom && man.Frames[Rig.Pelvis].Y.Y > 0.5) ClearKit(man);
             Rig.CoherentFrames(man.Frames, man.HasPrevious ? man.Previous : null);
             Array.Copy(man.Frames, man.Previous, Rig.BoneCount);
             man.HasPrevious = true;

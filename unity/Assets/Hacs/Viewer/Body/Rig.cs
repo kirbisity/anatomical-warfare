@@ -156,6 +156,28 @@ namespace Hacs.Viewer
         private static D3 Turn(in D3 v, in D3 axis, double cos, double sin) =>
             D3.Add(D3.Add(D3.Scale(v, cos), D3.Scale(D3.Cross(axis, v), sin)), D3.Scale(axis, D3.Dot(axis, v) * (1 - cos)));
 
+        /// <summary>
+        /// An upper arm turned about its own length till its elbow's hinge lies across the plane the arm is bent in. Swung from the chest the shortest way, as rig.js has it, an arm brought across the
+        /// body bent sideways out of its own elbow: the crook of the sleeve and the wing of the plate over it faced the front. An arm nearly straight has no plane, and keeps the swing's.
+        /// </summary>
+        private static BoneFrame Rolled(in BoneFrame arm, in D3 forearm)
+        {
+            if (!RollOn) return arm;
+            D3 across = D3.Cross(D3.Normalize(forearm), arm.Y);
+            double bent = D3.Length(across), share = Math.Max(0, Math.Min(1, (bent - 0.15) / 0.35));
+            if (share <= 0) return arm;
+            share = share * share * (3 - 2 * share);
+            across = D3.Scale(across, 1 / bent);
+            double angle = Math.Max(-RollMost, Math.Min(RollMost, JsMath.Atan2(D3.Dot(D3.Cross(arm.Z, across), arm.Y), D3.Dot(arm.Z, across)))) * share;
+            double cos = JsMath.Cos(angle), sin = JsMath.Sin(angle);
+            return new BoneFrame { Origin = arm.Origin, End = arm.End, X = D3.Normalize(Turn(arm.X, arm.Y, cos, sin)), Y = arm.Y, Z = D3.Normalize(Turn(arm.Z, arm.Y, cos, sin)) };
+        }
+
+        /// <summary>How far (rad) an upper arm turns about its own length from the swing: past it the forearm leans out of its hinge.</summary>
+        private const double RollMost = 1.9;
+        /// <summary>(a measure, <c>-hacsNoRoll</c>) Off: every upper arm as the swing leaves it.</summary>
+        public static bool RollOn = true;
+
         /// <summary>rig.js boneFrames: the bone frames for particle positions (indexed by <see cref="P"/>), into <paramref name="frames"/> (17).</summary>
         public void BoneFrames(D3[] points, BoneFrame[] frames)
         {
@@ -178,7 +200,7 @@ namespace Hacs.Viewer
                 f = SwungFrame(frames[Chest], clavicle, neck, D3.Sub(shoulder, neck));
                 f.End = shoulder;
                 frames[clavicle] = f;
-                f = SwungFrame(frames[Chest], upperArm, shoulder, D3.Sub(elbow, shoulder));
+                f = Rolled(SwungFrame(frames[Chest], upperArm, shoulder, D3.Sub(elbow, shoulder)), D3.Sub(hand, elbow));
                 f.End = elbow;
                 frames[upperArm] = f;
                 f = HingedFrame(frames[upperArm], forearm, elbow, D3.Sub(hand, elbow));
