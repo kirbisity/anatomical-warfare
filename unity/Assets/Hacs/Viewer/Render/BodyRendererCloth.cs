@@ -333,7 +333,8 @@ namespace Hacs.Viewer
                 int i = _clothSlot[s];
                 if (i < 0) continue;
                 ClothMan cloth = _cloth[i];
-                text.AppendFormat(CultureInfo.InvariantCulture, "\n  slot {0}: man {1}, share {2:F2}, held {3:F1} s{4}", s, i, cloth.Share, _clothHeld[s], _clothLeaving[s] ? ", leaving" : "");
+                Vector3 at = _posed != null ? _posed.Particle(i, P.Pelvis) : Vector3.zero;
+                text.AppendFormat(CultureInfo.InvariantCulture, "\n  slot {0}: man {1} at ({5:F2}, {6:F2}, {7:F2}), share {2:F2}, held {3:F1} s{4}", s, i, cloth.Share, _clothHeld[s], _clothLeaving[s] ? ", leaving" : "", at.x, at.y, at.z);
                 foreach (ClothPiece piece in new[] { cloth.Loft, cloth.Kit })
                     if (piece != null) text.AppendFormat(CultureInfo.InvariantCulture, "\n    {0}\n    in the body {1} of {2}, on it {3}, broken {4}, laid anew {5} times, capsules {6}", piece.Garment.Says(), piece.Inside, piece.Whole, piece.Touching, piece.Broken, piece.Breaks, piece.Caps);
             }
