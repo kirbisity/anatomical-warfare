@@ -30,6 +30,9 @@ float _HacsFigureFillMore;
 // and measured at Sekigahara: it takes nothing to speak of from them (the same share of dark pixels), so there is no such term.
 // Figures: the skinned shaders, the finished ones (helm, armour, kit) and those that say HACS_FIGURE (the face; weapons and shields: a matchlock's barrel, a cannon).
 float4 _HacsFigureLight;
+// x: the least grazing sheen of a figure's cloth (what is not skin and not metal). A modelled kit's cloth has 0.5; a crowd man's whole dress had the bare body's
+// 0.15, so black cloth in shade had nothing to show an arm against a chest by. The sheen is the sky's and the sun's own light on the nap, no light added.
+float4 _HacsFigureLight2;
 // (final, Edo pass 3) a cool rim where a figure faces the sky, a night finish's (PlaceWeatherLook.Rim); zero: none
 float4 _HacsNightRim;
 half3 HacsSteelGroundFix(half3 env, half3 r)
@@ -440,6 +443,9 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half3 gold = s.albedo * sun.color;
         color.rgb += gold * (lit * pow(saturate(dot(d.normalWS, h)), 24.0) * 1.2 * saturate(nl * 4.0 + 0.2) + 0.07 * d.bakedGI) * s.gilt;
     }
+#if defined(HACS_SKINNED) && !defined(HACS_KIT) && !defined(HACS_ARMOUR)
+    s.sheen = max(s.sheen, half(_HacsFigureLight2.x) * (1.0h - saturate(s.metallic * 2.0h)) * (1.0h - saturate(s.skin)));
+#endif
     if (s.sheen > 0)
     {
         half nv = saturate(dot(d.normalWS, d.viewDirectionWS));

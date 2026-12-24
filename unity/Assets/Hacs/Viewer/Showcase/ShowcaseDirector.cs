@@ -1641,7 +1641,9 @@ namespace Hacs.Viewer.Showcase
         /// <summary>(final, all scenes) The figures' light (HacsUrpForward's _HacsFigureLight): the darkest a figure's surface is, in linear (the casts' blacks are 0.005 to 0.012,
         /// real black cloth and lacquer 0.03 to 0.05; 0: the paint as it is), how far a hat's dark iron is kept from the white polish (0: polished as the harness), how many times
         /// its own light a paint's hue is scaled in the lift, and the most gloss of a hat's lacquer or black iron (0: the harness's). Knobs: -hacsKnob ShowcaseDirector.FigureDarkest=0.</summary>
-        public static float FigureDarkest = 0.03f, HatBlackIron = 1f, FigureHueMost = 2f, HatGloss = 0.6f;
+        public static float FigureDarkest = 0.04f, HatBlackIron = 1f, FigureHueMost = 2f, HatGloss = 0.6f;
+        /// <summary>(final, all scenes) The least grazing sheen of a crowd man's cloth (a modelled kit's cloth has 0.5; 0: the bare body's). A knob.</summary>
+        public static float ClothSheen = 0.5f;
         /// <summary>(final, all scenes) The least a figure's shaded upright side has of its sunlit side in the open (the sky's half and the lit ground's; 0: off), and the most the
         /// figures' fill is raised for it. Knobs.</summary>
         public static float FigureShade = 0.22f, FigureFillMost = 2f;
@@ -1680,6 +1682,7 @@ namespace Hacs.Viewer.Showcase
             if (SteelSmoothKnob >= 0) steel.w = SteelSmoothKnob;
             Shader.SetGlobalVector("_HacsSteel", steel);
             Shader.SetGlobalVector("_HacsFigureLight", new Vector4(FigureDarkest, HatBlackIron, FigureHueMost, HatGloss));
+            Shader.SetGlobalVector("_HacsFigureLight2", new Vector4(ClothSheen, 0f, 0f, 0f));
             ApplyFigureFill();
             // (final, Edo pass 3: the same for needles and leaves, and a cool rim on the men; both nothing unless the finish asks)
             {
