@@ -171,13 +171,16 @@ namespace Hacs.Sim.Body
             Lengths L = body.Lengths;
             Segment trunk = s["trunk"];
             bool female = body.Inputs != null && body.Inputs.Sex == "female";
-            UpperArm = s["lUpperArm"].SkinRadius;
-            Forearm = s["lForearm"].SkinRadius;
-            Thigh = s["lThigh"].SkinRadius;
-            Shank = s["lShank"].SkinRadius;
+            // What he wears takes room over his flesh, place by place (Gear/ArmourBuild.cs RoomAt: its plates, what is behind them, mail under them).
+            ArmourBuild build = body.WornBuild;
+            UpperArm = s["lUpperArm"].SkinRadius + (build?.RoomAt(ArmourPlace.UpperArm) ?? 0);
+            Forearm = s["lForearm"].SkinRadius + (build?.RoomAt(ArmourPlace.Forearm) ?? 0);
+            Thigh = s["lThigh"].SkinRadius + (build?.RoomAt(ArmourPlace.Thigh) ?? 0);
+            Shank = s["lShank"].SkinRadius + (build?.RoomAt(ArmourPlace.Shank) ?? 0);
             Head = L.HeadRadius;
             GearTraits gear = body.Gear;
-            Worn = gear?.Cover?.Armor != null ? WornArmour + (gear.Breastplate > 0 ? WornPlate : 0) : 0;
+            // (A kit whose kind is not written place by place: the room of a padded coat, and a plate's over it.)
+            Worn = build != null ? build.RoomAt(ArmourPlace.Trunk) : gear?.Cover?.Armor != null ? WornArmour + (gear.Breastplate > 0 ? WornPlate : 0) : 0;
             // The drawn trunk's lean profile (Game/Shape Sculpt.TrunkProfilesOf) at an even build, and its fat over it.
             double R = trunk.MuscleRadius;
             double fat = Js.Max(0, trunk.SkinRadius - R);

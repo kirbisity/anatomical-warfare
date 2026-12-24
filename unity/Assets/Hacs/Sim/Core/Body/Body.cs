@@ -343,6 +343,7 @@ namespace Hacs.Sim
                 BodyMassKg = massKg,
                 GearKg = gearKg,
                 Gear = gear,
+                WornBuild = t.ArmourBuild.Has(Outfits.OutfitOf(t, memo, inputs).Look?.Armor?.Kind) ? t.ArmourBuild.Of(Outfits.OutfitOf(t, memo, inputs).Look.Armor.Kind) : null,
                 LeanKg = leanKg,
                 MuscleKg = muscleKg,
                 BoneKg = boneKg,

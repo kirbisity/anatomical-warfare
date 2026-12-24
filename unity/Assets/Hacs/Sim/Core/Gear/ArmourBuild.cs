@@ -124,6 +124,21 @@ namespace Hacs.Sim
         public double KgAt(int place) => _places[place]?.Kg ?? 0;
 
         public double LeftAt(int place) => _places[place]?.Left ?? 0.5;
+
+        /// <summary>
+        /// The room it takes over his flesh at a place (m): its plates as they lap (mail lies some two and a half wires thick), what is behind them, and a
+        /// mail shirt under them. What his own limbs are kept out of (Body/BodyVolume.cs).
+        /// </summary>
+        public double RoomAt(int place)
+        {
+            ArmourPiece piece = _places[place];
+            if (piece == null) return 0;
+            double mm = piece.Mm ?? 0;
+            double stuff = piece.Metal == "mail" || piece.Metal == "butted" ? mm * MailWires : mm * Js.Max(1, piece.Overlap);
+            return (stuff + piece.BackingMm + (piece.OverMail ? ArmourBuildTables.MailShirtMm : 0)) / 1000;
+        }
+
+        private const double MailWires = 2.5;
     }
 
     /// <summary>tables/armourbuild.json.</summary>
@@ -133,6 +148,9 @@ namespace Hacs.Sim
 
         /// <summary>The kind that stands for a kit with no armour kind of its own, or one the table does not list.</summary>
         public const string NoKind = "none";
+
+        /// <summary>How thick a mail shirt lies under plates (mm).</summary>
+        public const double MailShirtMm = 3;
 
         public readonly double RefBodyKg;
 

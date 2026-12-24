@@ -20,6 +20,9 @@ namespace Hacs.Sim.Engine
         /// <summary>The room his flesh takes (Body/BodyVolume.cs), made when first asked for. A property, as StanceFitMemo: not a key of the body.</summary>
         public BodyVolume VolumeMemo { get; set; }
 
+        /// <summary>The armour he wears, place by place (Gear/ArmourBuild.cs), null where his kit's kind has none written. A property, as VolumeMemo.</summary>
+        public Hacs.Sim.ArmourBuild WornBuild { get; set; }
+
         private static double Number(double? value) => value ?? double.NaN;
 
         private Segment SegmentAt(string key) => Segments != null && Segments.TryGetValue(key, out Segment segment) ? segment : null;
