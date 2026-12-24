@@ -22,6 +22,8 @@ namespace Hacs.Menu.UI
             ["faceId"] = ("Face", "面孔"),
             ["faceShape"] = ("Proportions", "比例"),
             ["faceSkin"] = ("Skin details", "皮肤细节"),
+            ["startFrom"] = ("Start from a fighter", "从一名战士开始"),
+            ["useFrom"] = ("Start from {name}", "从{name}开始"),
             ["copied"] = ("Code copied.", "代码已复制。"),
             ["copiedBy"] = ("Copy this code by hand:", "请手动复制这段代码："),
             ["pickUnit"] = ("Pick a unit", "选一个兵种"),

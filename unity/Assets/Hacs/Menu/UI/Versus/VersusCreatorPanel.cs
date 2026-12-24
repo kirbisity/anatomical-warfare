@@ -166,6 +166,8 @@ namespace Hacs.Menu.UI
         /// <summary>What a fighter wears, as the armour roster has it (the screen's picker), and the sheets its picture is in; null: a drawn bust in its place.</summary>
         public Func<FighterPick, ArmourCard> ArmourOf;
         public PortraitSheets Portraits;
+        /// <summary>The regions, peoples and fighters he may be started from (the screen's own picker).</summary>
+        public VersusPicker Peoples;
 
         /// <summary>A shaped face's head drawn live, turned by so many degrees (the player's, FaceLauncher: the face screen's own head); null where this build has none.</summary>
         public static Func<CustomFace, float, Texture> HeadPicture;
@@ -289,6 +291,7 @@ namespace Hacs.Menu.UI
         private void Show()
         {
             _step = 0;
+            _from = null;
             _note.text = "";
             _copied.style.display = DisplayStyle.None;
             _picker.Close();
