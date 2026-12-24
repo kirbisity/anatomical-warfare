@@ -351,7 +351,9 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             float3 stubbleTone = lerp(bareScalp, _HairTint.rgb * _Neutral, 0.22 + 0.45 * stubbleDot);
             texel.rgb = lerp(texel.rgb, stubbleTone, shavedAt);
             texel.rgb = lerp(texel.rgb, hairTone, scalp);
-            float beardCover = area.r * saturate(_Beard + _Mustache * step(1.0 - uv.y, MouthRow - 0.006));
+            float beardCover = area.r * saturate(_Beard + _Mustache * step(0.01, _Beard) * step(1.0 - uv.y, MouthRow - 0.006));
+            // (a moustache alone: the lip's own box, HairCards.BeardArea; the whole beard's area over the mouth ran out over the cheeks to the jaw)
+            beardCover = max(beardCover, _Mustache * (1.0 - sstep(0.064, 0.088, abs(uv.x - 0.5))) * sstep(0.630, 0.643, 1.0 - uv.y) * (1.0 - sstep(0.674, 0.688, 1.0 - uv.y)));
             texel.rgb = lerp(texel.rgb, hairTone, beardCover * (0.5 + 0.45 * step(0.45, faceHash(floor(uv * float2(1100.0, 550.0)) + _Seed))));
             // The eyelids: down over each eye's opening from its top as far as the lid (the struck side's half down on a bruised head), in the face's own
             // skin from above the eye, the lashes along the lid's edge.

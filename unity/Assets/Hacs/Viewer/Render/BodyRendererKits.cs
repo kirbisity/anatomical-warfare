@@ -181,8 +181,16 @@ namespace Hacs.Viewer
                 R128Color c = palette?.Get(roles[t]);
                 tints[t] = roles[t] == "corner" ? LookColor.ToLinear((Vector4)(Color)info.CornerColour) : c == null ? Vector4.one : LookColor.ToLinear(new Vector4((float)c.R, (float)c.G, (float)c.B, 1f));
             }
-            tints[0] = new Vector4(Mathf.Min(1f, tints[0].x * lift), Mathf.Min(1f, tints[0].y * lift), Mathf.Min(1f, tints[0].z * lift), tints[0].w);
+            tints[0] = new Vector4(Mathf.Min(1f, tints[0].x * lift), Mathf.Min(1f, tints[0].y * lift), Mathf.Min(1f, tints[0].z * lift), Gilt(dress) ? 1f : 0f);
             return tints;
+        }
+
+        /// <summary>Whether his armour's fittings are gilt (its <c>gold</c>), or white metal where that is a grey.</summary>
+        private static bool Gilt(ArmourDress dress)
+        {
+            string gold = dress == null ? null : dress.Look.Get("armor").Get("gold").AsString();
+            if (gold == null || !ColorUtility.TryParseHtmlString(gold, out Color c)) return true;
+            return Mathf.Max(c.r, Mathf.Max(c.g, c.b)) - Mathf.Min(c.r, Mathf.Min(c.g, c.b)) > 0.12f;
         }
 
         /// <summary>Once a frame, before the men are posed: which of the crowd's wearers are near, and how many of the rest have their pieces worked out afresh.</summary>
@@ -293,7 +301,8 @@ namespace Hacs.Viewer
                 _boneRows[to++] = kit.Tints[t].x;
                 _boneRows[to++] = kit.Tints[t].y;
                 _boneRows[to++] = kit.Tints[t].z;
-                _boneRows[to++] = 1f;
+                // (the first's: how gilt his studs are)
+                _boneRows[to++] = t == 0 ? kit.Tints[t].w : 1f;
             }
             _boneRows[to] = (kit.HelmetOff ? model.HelmetBits : 0) | (kit.HandsOff ? model.HandBits : 0) | kit.Less[level];
             _boneRows[to + 1] = kit.Badge.x;

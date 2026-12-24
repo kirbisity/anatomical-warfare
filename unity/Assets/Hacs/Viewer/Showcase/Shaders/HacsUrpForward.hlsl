@@ -150,6 +150,8 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
 #ifdef HACS_KIT
     // (a kit's mail is its own surface's)
     if (i.uv1.w > 4.5 && i.uv1.w < 5.5) steel = 0;
+    // (and the plates inside a brigandine: dull munition iron, not the polished harness)
+    if (i.uv1.w > 9.5 || (i.uv1.w > 5.5 && i.uv1.w < 6.5 && s.facing < 0)) steel = 0;
 #endif
     // (final, all scenes: blackened iron is not white harness. The polish below makes any grey metal a bright mirror, whatever its paint: an ashigaru's iron
     // jingasa, painted near black, drew as a white disc, its flat brim one mirror of the sky. On a hat or a helmet a dark paint (under 0.06 linear, none of it
@@ -359,10 +361,10 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     }
 #endif
     // (dark cloth, worn: its nap scatters the sky's light where a smooth dark thing takes it in, so a faded indigo or a black robe keeps its folds against snow. Lacquer, leather's polish,
-    // steel and skin are not it; full at the paint of a black robe, gone at a tenth of the light)
+    // steel and skin are not it; full at the paint of a black robe, gone where its strongest colour is a seventh of the light: by its luminance a bright blue tabard was dark too)
     half darkCloth = 0.0h;
 #if defined(HACS_ARMOUR) || defined(HACS_KIT)
-    darkCloth = saturate(1.15h - dot(s.albedo, half3(0.2126, 0.7152, 0.0722)) * 11.5h) * saturate(1.0h - s.metallic * 4.0h) * saturate(1.0h - s.skin) * saturate((0.5h - half(s.smoothness)) * 5.0h);
+    darkCloth = saturate(1.15h - max(s.albedo.r, max(s.albedo.g, s.albedo.b)) * 8.0h) * saturate(1.0h - s.metallic * 4.0h) * saturate(1.0h - s.skin) * saturate((0.5h - half(s.smoothness)) * 5.0h);
     d.bakedGI *= 1.0h + 0.9h * darkCloth;
 #endif
 #if defined(HACS_ARMOUR)

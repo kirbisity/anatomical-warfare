@@ -134,6 +134,18 @@ namespace Hacs.Viewer.Tests
             }
         }
 
+        /// <summary>His hair is by whether he wears his hat at the frame drawn, whatever was drawn before it: a hat, a wrap or a helmet off, not a plume or a crest.</summary>
+        [Test]
+        public void HeIsBareheadedByTheFrameDrawn()
+        {
+            System.Collections.Generic.List<DressEvent> Off(string piece) => DressEvents.Of(new[] { new FightEvent { Frame = 90, Kind = "accessory", A = 1, B = -1, Text = piece } });
+            foreach (string piece in new[] { "kasa", "hat", "headWrap", "helmet:Kettle hat" })
+                foreach ((int frame, bool bare) in new[] { (0, false), (200, true), (89, false), (90, true), (10, false) }) Assert.AreEqual(bare, DressEvents.Bareheaded(Off(piece), frame), piece + " at " + frame);
+            Assert.IsFalse(DressEvents.Bareheaded(Off("plume"), 200));
+            Assert.IsFalse(DressEvents.Bareheaded(Off("crest"), 200));
+            Assert.IsFalse(DressEvents.Bareheaded(null, 200));
+        }
+
         [Test]
         public void Beards_ByKind_ALongBeardHangs()
         {

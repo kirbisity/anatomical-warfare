@@ -238,6 +238,17 @@ namespace Hacs.Viewer
 
     public static class DressEvents
     {
+        /// <summary>The props that cover the hair, as a helmet does: a plume or a crest off leaves his hair as it was. (A straw hat, a hat and a wrap are props, not helmets.)</summary>
+        private static readonly HashSet<string> Hats = new HashSet<string> { "kasa", "hat", "headWrap" };
+
+        /// <summary>Whether a man (<paramref name="his"/>, his own events; null: none) is bareheaded at <paramref name="frame"/>: by the frame alone, so the same live, watched again or wound back.</summary>
+        public static bool Bareheaded(IReadOnlyList<DressEvent> his, int frame)
+        {
+            for (int e = 0; his != null && e < his.Count; e++)
+                if (his[e].Kind == DressEventKind.Accessory && his[e].Frame <= frame && (his[e].Helmet || Hats.Contains(his[e].Item))) return true;
+            return false;
+        }
+
         /// <summary>The dress events among a replay's events, in order. A file older than v7 has none.</summary>
         public static List<DressEvent> Of(IReadOnlyList<FightEvent> events)
         {

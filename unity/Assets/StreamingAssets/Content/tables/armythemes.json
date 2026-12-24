@@ -1299,6 +1299,7 @@
       },
       {
         "class": "elite",
+        "byDesign": true,
         "kinds": ["mingElite", "mingIronLamellar"],
         "coat": [
           {

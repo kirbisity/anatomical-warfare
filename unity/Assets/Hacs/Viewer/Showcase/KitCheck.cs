@@ -152,6 +152,9 @@ namespace Hacs.Viewer.Showcase
             Look(25);
         }
         public static void Portrait() => Face(25);
+        public static void FaceBack() => Face(150);
+        public static void HideHats() => HelmetDresser.AllOff = true;
+        public static void ShowHats() => HelmetDresser.AllOff = false;
 
         /// <summary>On his feet; down; and how near (0 to 1 over 1.2 m) the nearest standing man of the other side is to him, he standing too.</summary>
         public static double Stands(int i) => FrameFlags.State(Viewer.Drawn.Flags[i]) == FrameFlags.Up && !FrameFlags.Mounted(Viewer.Drawn.Flags[i]) ? 1 : 0;

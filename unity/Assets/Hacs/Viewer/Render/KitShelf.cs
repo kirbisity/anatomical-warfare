@@ -126,8 +126,8 @@ namespace Hacs.Viewer
         private static readonly Dictionary<string, string[]> Roles = new Dictionary<string, string[]>
         {
             { "KnightGothic", new[] { "top", "top", "corner", "armor" } },
-            // (the Ming officer: the coat's cloth in its palette range for both cloth tints, the strap in madder, the steel; owner 12-23)
-            { "MingOfficer", new[] { "cloth", "cloth", "strap", "armor" } },
+            // (the Ming officer: the coat's cloth in its palette range, the plain robe under it, the strap in madder, the steel; owner 12-23, 12-24)
+            { "MingOfficer", new[] { "cloth", "top", "strap", "armor" } },
             // (his main cloth is the lacing of his lames; the white is his helmet's hair, his sash and cords)
             { "SamuraiTosei", new[] { "lace", "top", "cloth2", "armor" } },
             // (the jupon in his side's colour and, in its shade, the arming cotte; the jupon's sleeves; his belt)
@@ -360,7 +360,7 @@ namespace Hacs.Viewer
                 points[v] = new Vector3(position[v * 3], position[v * 3 + 1], -position[v * 3 + 2]);
                 normals[v] = new Vector3(normal[v * 3], normal[v * 3 + 1], -normal[v * 3 + 2]).normalized;
                 // (an inner face, seen up a hem or into a sleeve, is in the piece's own shade)
-                float shade = sideOf[v] == 1 ? 0.6f : 1f;
+                float shade = sideOf[v] == 1 && zone.Finish != KitZone.Plates ? 0.6f : 1f;
                 colours[v] = new Color(zone.R * shade, zone.G * shade, zone.B * shade, coarse ? edges.Distance[v] / KitEdges.Most : 1f);
                 flat[v] = new Vector2(uv[v * 2], uv[v * 2 + 1]);
                 float closer = zone.Closer > 0 ? zone.Closer : 1f;
