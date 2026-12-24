@@ -235,8 +235,7 @@ namespace Hacs.Viewer.Showcase.Places
                             {
                                 // (final: the weather's finish on the low broad leaves (dock, bracken, shrubs): under the storm's hard sun they stood as emerald blobs on an olive land)
                                 // (desert 4: and on a planted kind's tufts: a few stood bright green among the steppe's dry scrub)
-                                float low = PlaceLookApplier.WeatherLook(key)?.LowLeafGain ?? 1f;
-                                Color Low(Color c) { float g = c.grayscale; return low >= 1f ? c : Color.Lerp(new Color(g * 1.05f, g, g * 0.8f, c.a), c, low) * Mathf.Lerp(0.7f, 1f, low); }
+                                Color Low(Color c) => LowLeaf(key, c);
                                 if (s.Form == Form.Tuft) Blade(m, look, Low(leaf));
                                 else Leafy(m, look, Low(leaf), Low(leaf2));
                             });
@@ -365,6 +364,15 @@ namespace Hacs.Viewer.Showcase.Places
                 m.SetColor("_Tint", Over(m, bark)); m.SetColor("_Tint2", Over(m, bark)); m.SetFloat("_Rough", look.BarkRough);
                 m.SetVector("_Wind", new Vector4(look.CrownSway, 0, 14f, 0));
             }
+        }
+
+        /// <summary>A low leaf's colour under the place's weather finish (PlaceWeatherLook.LowLeafGain: 1 as it is, less dried toward straw and dimmed).</summary>
+        internal static Color LowLeaf(string key, Color c)
+        {
+            float low = PlaceLookApplier.WeatherLook(key)?.LowLeafGain ?? 1f;
+            if (low >= 1f) return c;
+            float g = c.grayscale;
+            return Color.Lerp(new Color(g * 1.05f, g, g * 0.8f, c.a), c, low) * Mathf.Lerp(0.7f, 1f, low);
         }
 
         internal static void Leafy(Material m, ForestLook look, Color leaf, Color leaf2)

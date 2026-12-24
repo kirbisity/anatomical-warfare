@@ -139,11 +139,11 @@ namespace Hacs.Viewer.Showcase.Places
             ["standardgold"] = new Surface("painted_plaster_wall", new Color(0.95f, 0.68f, 0.16f), 1f, 1f, 0.3f, true) { Through = 0.9f },
             // (desert 4: tamped loess, the ground's own scan and colour: a wall is the earth beside it, rammed. Two tones for alternate lifts; the earth fallen at the
             // foot; the scarp's cut face, its harder bands darker)
-            ["loesswall"] = new Surface("gravelly_sand", new Color(1f, 0.93f, 0.8f), 3.1f, 1f, 1.2f) { Age = 0.4f, AgeTint = new Color(0.86f, 0.8f, 0.7f, 1f) },
-            ["loesswall2"] = new Surface("gravelly_sand", new Color(0.9f, 0.82f, 0.69f), 3.7f, 1f, 1.2f) { Age = 0.4f, AgeTint = new Color(0.86f, 0.8f, 0.7f, 1f) },
-            ["loessfall"] = new Surface("gravelly_sand", new Color(1.04f, 0.97f, 0.84f), 2.3f, 1f, 0.8f),
-            ["loessface"] = new Surface("gravelly_sand", new Color(1.02f, 0.92f, 0.76f), 5.3f, 1f, 1.5f),
-            ["loessband"] = new Surface("gravelly_sand", new Color(0.78f, 0.66f, 0.53f), 4.1f, 1f, 1.5f),
+            ["loesswall"] = new Surface("gravelly_sand", new Color(1.35f, 1.25f, 1.08f), 3.1f, 1f, 1.2f) { Age = 0.4f, AgeTint = new Color(0.86f, 0.8f, 0.7f, 1f) },
+            ["loesswall2"] = new Surface("gravelly_sand", new Color(1.22f, 1.1f, 0.93f), 3.7f, 1f, 1.2f) { Age = 0.4f, AgeTint = new Color(0.86f, 0.8f, 0.7f, 1f) },
+            ["loessfall"] = new Surface("gravelly_sand", new Color(1.4f, 1.3f, 1.13f), 2.3f, 1f, 0.8f),
+            ["loessface"] = new Surface("gravelly_sand", new Color(1.6f, 1.45f, 1.2f), 5.3f, 1f, 1.5f),
+            ["loessband"] = new Surface("gravelly_sand", new Color(1.48f, 1.3f, 1.06f), 4.1f, 1f, 1.5f),
             ["jar"] = new Surface("painted_plaster_wall", new Color(0.62f, 0.36f, 0.24f), 1f, 1f, 0.5f),
             // (final: a ger's felt: pale, a little warm, dusty toward the ground; its roof the same a shade greyer (weathered by sun and smoke); rope; a painted door)
             ["gerfelt"] = new Surface("painted_plaster_wall", new Color(1.22f, 1.24f, 1.17f), 3f, 1f, 0.35f) { Age = 0.45f, AgeTint = new Color(0.86f, 0.78f, 0.64f, 1f), AgeBroad = 0.4f },
