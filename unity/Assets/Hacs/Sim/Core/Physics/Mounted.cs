@@ -604,6 +604,14 @@ namespace Hacs.Sim.Physics
                     double phase = PhaseOf(gait.Phase, legs[i].Key);
                     if (!Severed(horse, legs[i].Key) && (horse.Stride + phase) % 1 < (stride + phase) % 1) landed.Add(legs[i].Key);
                 }
+                // (Soaked plough worked by its hooves: one bears 0.6 of its weight at a walk, all of it at a trot, 1.75 times it at a gallop.)
+                if (horse.Sunk > 0)
+                    for (int i = 0; i < landed.Count; i++)
+                    {
+                        double[] hoof = LegHoof(horse.Legs, landed[i]);
+                        double share = Js.Min(1.75, 0.6 + 0.13 * Js.Max(0, Math.Abs(horse.Speed) - horse.Paces.Walk));
+                        FieldWorks.Tread(world, hoof[0], hoof[2], share * LadenMass(world, horse) * cfg.Gravity, FieldWorksSpec.Mud.HoofArea * JsMath.Pow(horse.Withers / FieldWorks.Going.Great, 2));
+                    }
                 // A forehoof late out of the mud (fieldworks.js horseFounders was a draw here): the forehand drops, and what it dropped is raised again out of the horse's way; past what the other
                 // legs can catch, it goes down.
                 if (horse.Sunk > 0 && !SpecRobot(horse))

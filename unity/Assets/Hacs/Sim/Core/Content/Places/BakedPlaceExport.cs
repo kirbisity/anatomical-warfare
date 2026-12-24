@@ -84,7 +84,7 @@ namespace Hacs.Content
             {
                 Soft x = sa[i], y = sb[i];
                 if (!Same(x.X, y.X) || !Same(x.Z, y.Z) || !Same(x.Depth, y.Depth) || !Same(x.Firm, y.Firm) || !Same(x.Viscosity, y.Viscosity) || !Same(x.Footing, y.Footing)
-                    || x.Surface != y.Surface || !Same(x.Edge, y.Edge) || !Same(x.Water, y.Water) || x.Shape != y.Shape || x.Murk != y.Murk || x.Bare != y.Bare)
+                    || x.Surface != y.Surface || !Same(x.Edge, y.Edge) || !Same(x.Water, y.Water) || x.Shape != y.Shape || x.Murk != y.Murk || x.Bare != y.Bare || x.Worked != y.Worked)
                     return "works.soft[" + i + "]";
             }
             TerrainData ta = a.Terrain, tb = b.Terrain;

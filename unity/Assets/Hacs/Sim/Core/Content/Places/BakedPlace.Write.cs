@@ -200,6 +200,7 @@ namespace Hacs.Content
                 if (s.Shape != null) o.Append(",\"shape\":").Append(JsJson.Quoted(s.Shape));
                 if (s.Murk != null) o.Append(",\"murk\":").Append(JsJson.Quoted(s.Murk));
                 Flag(o, "bare", s.Bare);
+                if (s.Worked != null) o.Append(",\"worked\":").Append(DataWrite.NumberText(s.Worked.Value));
                 o.Append('}');
             }
             o.Append(']');

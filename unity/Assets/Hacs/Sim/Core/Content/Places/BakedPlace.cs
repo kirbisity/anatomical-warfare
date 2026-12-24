@@ -260,14 +260,14 @@ namespace Hacs.Content
             {
                 Soft s = areas[i];
                 list.Add(SoftAt(move ? Moved(s.X, x) : Copy(s.X), move ? Moved(s.Z, z) : Copy(s.Z), s.Depth, s.Firm, s.Viscosity, s.Footing, s.Surface, s.Edge, s.Water,
-                    s.Shape, s.Murk, s.Bare));
+                    s.Shape, s.Murk, s.Bare, s.Worked));
             }
             return list;
         }
 
         /// <summary>A soft area made with its own key log, each key logged as it is written (PackReaders' SoftOf); shape, murk and bare only where given.</summary>
         internal static Soft SoftAt(double[] x, double[] z, double depth, double firm, double viscosity, double footing, string surface, double edge, double water,
-            string shape, string murk, bool? bare)
+            string shape, string murk, bool? bare, double? worked = null)
         {
             var soft = new Soft();
             soft.JsKeysFrom();
@@ -292,6 +292,7 @@ namespace Hacs.Content
             if (shape != null) { soft.Shape = shape; soft.JsSet("shape"); }
             if (murk != null) { soft.Murk = murk; soft.JsSet("murk"); }
             if (bare != null) { soft.Bare = bare.Value; soft.JsSet("bare"); }
+            if (worked != null) { soft.Worked = worked.Value; soft.JsSet("worked"); }
             return soft;
         }
 

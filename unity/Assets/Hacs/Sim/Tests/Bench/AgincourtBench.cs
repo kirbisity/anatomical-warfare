@@ -61,6 +61,10 @@ namespace Hacs.Sim.Tests.Bench
             var met = new HashSet<double>();
             // (how long each man on his feet has stood at a wall's face, no enemy near him, going nowhere: a man stuck)
             var held = new double[world.Fighters.Count];
+            // (Agincourt's French on foot by the rank they began in, the foremost first, twelve to a rank: how deep in the mud each stood on the way and when he met the enemy, his wind then.)
+            var rank = new Dictionary<double, int>();
+            if (battle == "agincourt")
+                foreach (var each in world.Fighters.Where(f => f.Corner == "red" && f.Mount == null).OrderByDescending(f => f.Root[0]).Select((f, i) => (f.Id, i / 12 + 1))) rank[each.Id] = each.Item2;
             var where = world.Fighters.Select(f => (double[])f.Root.Clone()).ToArray();
             GridWorks works = Hacs.Sim.Physics.FieldWorks.WorksOf(world.Memo, world.Arena);
             int steps = 0;
@@ -77,8 +81,20 @@ namespace Hacs.Sim.Tests.Bench
                         // (the wind he has left while the battle lasts: percent of his bar, and the looks he is under a fifth of it)
                         if (man.State == "out") continue;
                         // (his bar the first time an enemy is within three metres of him: how he came to the fight)
+                        if (rank.TryGetValue(man.Id, out int behind) && man.State == "up" && !met.Contains(man.Id) && man.Mired != null)
+                        {
+                            outcome.Add("rank " + behind + " looks on the way");
+                            outcome.Add("rank " + behind + " mm deep on the way", (int)Math.Round(1000 * man.Mired.Sunk));
+                        }
                         if (man.NearestFoe < 3 && met.Add(man.Id))
                         {
+                            if (behind > 0)
+                            {
+                                outcome.Add("rank " + behind + " met");
+                                outcome.Add("rank " + behind + " met, bar percent", (int)Math.Round(100 * man.Stamina));
+                                outcome.Add("rank " + behind + " met, at seconds", (int)Math.Round(world.Time));
+                                outcome.Add("rank " + behind + " met, mm deep", (int)Math.Round(1000 * (man.Mired?.Sunk ?? 0)));
+                            }
                             outcome.Add(man.Corner + " met");
                             outcome.Add(man.Corner + " met, bar percent", (int)Math.Round(100 * man.Stamina));
                             if (man.Stamina < 0.3) outcome.Add(man.Corner + " met spent");
@@ -138,6 +154,13 @@ namespace Hacs.Sim.Tests.Bench
                 }
             }
             for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].State == "out") { outcome.Add(kits[i] + " lost"); outcome.Add(kits[i].Substring(0, kits[i].IndexOf(':')) + ", all lost"); }
+            foreach (var each in rank) { outcome.Add("rank " + each.Value + " men"); if (world.Fighters.Find(f => f.Id == each.Key).State == "out") outcome.Add("rank " + each.Value + " lost"); }
+            if (world.WorksState?.Passes != null)
+            {
+                // (what the feet made of the ground: the mean and the most of the passes and of the pan broken)
+                outcome.Add("trodden: passes a hundredth, mean", (int)Math.Round(100 * world.WorksState.Passes.Average())); outcome.Add("trodden: passes a hundredth, most", (int)Math.Round(100 * world.WorksState.Passes.Max()));
+                outcome.Add("trodden: pan broken mm, mean", (int)Math.Round(1000 * world.WorksState.Pans.Average())); outcome.Add("trodden: pan broken mm, most", (int)Math.Round(1000 * world.WorksState.Pans.Max()));
+            }
             foreach (string corner in new[] { "red", "blue" })
             {
                 outcome.Add(corner + " men", kits.Count(k => k.StartsWith(corner + " ", StringComparison.Ordinal)));

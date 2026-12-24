@@ -414,7 +414,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.worksState: 7 keys.</summary>
-    [JsKeys("broken,smother,closed,version,closedWalls,closedFor,closedVersion")]
+    [JsKeys("broken,smother,closed,version,closedWalls,closedFor,closedVersion,passes,pans")]
     public sealed partial class WorksState
     {
         public OrderedSet<double> Broken;
@@ -424,6 +424,9 @@ namespace Hacs.Sim.Engine
         public List<Wall> ClosedWalls;
         public List<Wall> ClosedFor;
         public double ClosedVersion;
+        /// <summary>Unity's own: soaked plough as it has been trodden, a metre to a cell over the first area that can be worked (FieldWorks.Tread): how often feet have covered it, and how far its pan is broken (m). Null: none.</summary>
+        [Js(Optional = true)] public double[] Passes;
+        [Js(Optional = true)] public double[] Pans;
     }
 
     /// <summary>world.contactCache: 3 keys.</summary>
@@ -2256,7 +2259,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.arena.works.soft[] (also world.fighters[].arena.works.soft[]): 12 keys.</summary>
-    [JsKeys("x,z,depth,firm,viscosity,footing,surface,edge,water,shape,murk,bare")]
+    [JsKeys("x,z,depth,firm,viscosity,footing,surface,edge,water,shape,murk,bare,worked")]
     public sealed partial class Soft : IJsKeyMasked
     {
         public double[] X;
@@ -2274,6 +2277,9 @@ namespace Hacs.Sim.Engine
         public string Murk { get => StoredMurk; set { StoredMurk = value; if (value is not null && (_jsKeyMask0 & 0x00000002u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000002u, "murk"); } }
         [Js("bare", Optional = true)] public bool? StoredBare;
         public bool? Bare { get => StoredBare; set { StoredBare = value; if (value is not null && (_jsKeyMask0 & 0x00000004u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000004u, "bare"); } }
+        /// <summary>Unity's own: soaked plough, that hooves and feet work deeper as they pass (FieldWorks.Tread): the deepest the wet lets it be worked (m).</summary>
+        [Js("worked", Optional = true)] public double? StoredWorked;
+        public double? Worked { get => StoredWorked; set { StoredWorked = value; if (value is not null && (_jsKeyMask0 & 0x00000008u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000008u, "worked"); } }
 
         // The presence mask (DECISION-SETTER-LOG): bit i of word i / 32 is the i-th optional key above, set while the key log holds it.
         private uint _jsKeyMask0;
@@ -2292,6 +2298,7 @@ namespace Hacs.Sim.Engine
                 case "shape": if (present) _jsKeyMask0 |= 0x00000001u; else _jsKeyMask0 &= ~0x00000001u; return;
                 case "murk": if (present) _jsKeyMask0 |= 0x00000002u; else _jsKeyMask0 &= ~0x00000002u; return;
                 case "bare": if (present) _jsKeyMask0 |= 0x00000004u; else _jsKeyMask0 &= ~0x00000004u; return;
+                case "worked": if (present) _jsKeyMask0 |= 0x00000008u; else _jsKeyMask0 &= ~0x00000008u; return;
             }
         }
 
@@ -3296,7 +3303,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.walkFields&lt;&gt;.grid.works.soft[] (also world.walkFields.blue.grid.works.soft[], world.walkFields.red.grid.works.soft[]): 12 keys.</summary>
-    [JsKeys("surface,viscosity,footing,firm,water,x,z,depth,edge,shape,murk,bare")]
+    [JsKeys("surface,viscosity,footing,firm,water,x,z,depth,edge,shape,murk,bare,worked")]
     public sealed partial class GridWorksSoft : IJsKeyMasked
     {
         public string Surface;
@@ -3317,6 +3324,9 @@ namespace Hacs.Sim.Engine
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         [Js("bare", Optional = true)] public bool? StoredBare;
         public bool? Bare { get => StoredBare; set { StoredBare = value; if (value is not null && (_jsKeyMask0 & 0x00000004u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000004u, "bare"); } }
+        /// <summary>Unity's own: soaked plough, that hooves and feet work deeper as they pass (FieldWorks.Tread): the deepest the wet lets it be worked (m).</summary>
+        [Js("worked", Optional = true)] public double? StoredWorked;
+        public double? Worked { get => StoredWorked; set { StoredWorked = value; if (value is not null && (_jsKeyMask0 & 0x00000008u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000008u, "worked"); } }
 
         // The presence mask (DECISION-SETTER-LOG): bit i of word i / 32 is the i-th optional key above, set while the key log holds it.
         private uint _jsKeyMask0;
@@ -3335,6 +3345,7 @@ namespace Hacs.Sim.Engine
                 case "shape": if (present) _jsKeyMask0 |= 0x00000001u; else _jsKeyMask0 &= ~0x00000001u; return;
                 case "murk": if (present) _jsKeyMask0 |= 0x00000002u; else _jsKeyMask0 &= ~0x00000002u; return;
                 case "bare": if (present) _jsKeyMask0 |= 0x00000004u; else _jsKeyMask0 &= ~0x00000004u; return;
+                case "worked": if (present) _jsKeyMask0 |= 0x00000008u; else _jsKeyMask0 &= ~0x00000008u; return;
             }
         }
 

@@ -109,5 +109,29 @@ namespace Hacs.Sim.Tests
             World bare = HorseBench.Mounted(null, 0, 0, "bare"), armoured = HorseBench.Mounted(null, 0, 0, "chanfron");
             Assert.That(Mounted.HorseSees(armoured, armoured.Horses[0]), Is.LessThan(Mounted.HorseSees(bare, bare.Horses[0])));
         }
+
+        [Test]
+        public void TroddenPloughGetsDeeper_AndOnlyAHoofBreaksItsPan()
+        {
+            Works soaked = HorseBench.Ground(0.2, 0.25);
+            soaked.Soft[0].Worked = 0.5;
+            World w = HorseBench.Mounted(soaked, 0, 0);
+            GridWorks works = FieldWorks.WorksOf(w.Memo, w.Arena);
+            SoftSpot At(double x) => FieldWorks.SoftAt(works, w.WorksState, x, 5.5);
+            double before = At(10.5).Depth;
+            for (int i = 0; i < 100; i++) FieldWorks.Tread(w, 10.5, 5.5, 1.2 * 9.81 * 110, FieldWorksSpec.Mud.FootArea);
+            Assert.That(At(10.5).Depth, Is.GreaterThan(before), "a hundred armoured men's steps");
+            Assert.That(At(10.5).Firm, Is.EqualTo(0.25), "their soles do not break the pan");
+            Assert.That(At(20.5).Depth, Is.EqualTo(before), "elsewhere it is as it was");
+            double pan = 0.25;
+            for (int k = 0; k < 6; k++)
+            {
+                for (int i = 0; i < 100; i++) FieldWorks.Tread(w, 10.5, 5.5, 9.81 * 750, FieldWorksSpec.Mud.HoofArea);
+                Assert.That(At(10.5).Firm, Is.GreaterThanOrEqualTo(pan));
+                pan = At(10.5).Firm;
+            }
+            Assert.That(pan, Is.GreaterThan(0.25).And.LessThanOrEqualTo(0.5), "hooves do, no deeper than the wet lets it");
+            soaked.Soft[0].Worked = null;
+        }
     }
 }

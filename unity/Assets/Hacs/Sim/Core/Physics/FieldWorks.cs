@@ -19,10 +19,23 @@ namespace Hacs.Sim.Physics
         public readonly GridWorksSoft Area;
         public readonly double Share;
 
+        /// <summary>The area's own depth and pan (m), or what treading has made of them there.</summary>
+        public readonly double Depth, Firm;
+
         public SoftSpot(GridWorksSoft area, double share)
         {
             Area = area;
             Share = share;
+            Depth = area.Depth;
+            Firm = area.Firm;
+        }
+
+        public SoftSpot(SoftSpot untrodden, double depth, double firm)
+        {
+            Area = untrodden.Area;
+            Share = untrodden.Share;
+            Depth = depth;
+            Firm = firm;
         }
     }
 
@@ -283,6 +296,7 @@ namespace Hacs.Sim.Physics
                         Shape = area.Shape,
                         Murk = area.Murk,
                         Bare = area.Bare,
+                        Worked = area.Worked,
                     });
                 }
             }
@@ -545,11 +559,69 @@ namespace Hacs.Sim.Physics
             return default;
         }
 
+        /// <summary>The same as it has been trodden in this world.</summary>
+        public static SoftSpot SoftAt(GridWorks works, WorksState state, double x, double z)
+        {
+            SoftSpot soft = SoftAt(works, x, z);
+            if (state?.Passes == null || soft.Area?.Worked == null) return soft;
+            int cell = TreadCell(soft.Area, x, z);
+            double passes = state.Passes[cell], pan = Js.Min(Js.Max(soft.Area.Firm, soft.Area.Worked.Value), soft.Area.Firm + state.Pans[cell]);
+            return new SoftSpot(soft, soft.Area.Depth * JsMath.Pow(1 + passes, 1 / Treading.Passes), pan);
+        }
+
+        private static int TreadCell(GridWorksSoft area, double x, double z)
+        {
+            int across = Math.Max(1, (int)Math.Ceiling(area.X[1] - area.X[0])), deep = Math.Max(1, (int)Math.Ceiling(area.Z[1] - area.Z[0]));
+            int i = Math.Max(0, Math.Min(across - 1, (int)Math.Floor(x - area.X[0]))), k = Math.Max(0, Math.Min(deep - 1, (int)Math.Floor(z - area.Z[0])));
+            return k * across + i;
+        }
+
+        /// <summary>
+        /// A foot or a hoof come down on soaked plough (a place's area with `worked`): `newtons` on `contact` m² at (x, z). Two things, by its pressure and how much of the ground it covered.
+        /// The loose soil gives further each time it is loaded: after n passes a load sinks n^(1/a) times as deep as at the first (terramechanics' rule for repeated loads). The pan under it is
+        /// firm clay: it bears 6.2 times its shear strength under a foot (Skempton 1951), and only what presses harder breaks into it: a hoof does, the sole of a man in armour does not.
+        /// </summary>
+        public static void Tread(World world, double x, double z, double newtons, double contact)
+        {
+            GridWorks works = WorksOf(world.Memo, world.Arena);
+            if (works == null || works.Soft.Count == 0) return;
+            GridWorksSoft area = SoftAt(works, x, z).Area;
+            if (area?.Worked == null) return;
+            WorksState state = WorksStateOf(world);
+            if (state.Passes == null)
+            {
+                int cells = Math.Max(1, (int)Math.Ceiling(area.X[1] - area.X[0])) * Math.Max(1, (int)Math.Ceiling(area.Z[1] - area.Z[0]));
+                state.Passes = new double[cells];
+                state.Pans = new double[cells];
+                state.JsSet("passes");
+                state.JsSet("pans");
+            }
+            int cell = TreadCell(area, x, z);
+            double pressure = newtons / contact;
+            // (A cell is a square metre: `contact` is the share of it covered.)
+            state.Passes[cell] += contact * pressure / FieldWorksSpec.Mud.Pressure;
+            double over = pressure / (Treading.Bearing * StakeWood.Ground) - 1;
+            if (over > 0) state.Pans[cell] = Js.Min(area.Worked.Value, state.Pans[cell] + contact * Treading.Breaks * over);
+        }
+
+        /// <summary>How soaked plough is worked.</summary>
+        internal static class Treading
+        {
+            /// <summary>Repeated loads' `a`: 2 to 3 for loose soil in the terramechanics books (from memory, not looked up again); in a laboratory the first three passes made over four fifths of the whole.</summary>
+            public const double Passes = 3;
+
+            /// <summary>What a round foot on clay bears, in shear strengths (Skempton 1951).</summary>
+            public const double Bearing = 6.2;
+
+            /// <summary>How far (m) a hoof pressing twice what the pan bears breaks into it, once over: some a hoof's breadth. An ESTIMATE.</summary>
+            public const double Breaks = 0.1;
+        }
+
         /// <summary>standingWater (:476): the water standing over a soft place's surface where `soft` is (m; 0 for dry-surfaced mud).</summary>
         public static double StandingWater(SoftSpot soft) => soft.Area != null ? soft.Area.Water * soft.Share : 0;
 
         /// <summary>sinkage (:481): how deep (m) a load `kg` pressing on `contact` m² sinks into a soft place, to its firm layer.</summary>
-        public static double Sinkage(Config config, GridWorksSoft area, double kg, double contact = FieldWorksSpec.Mud.FootArea)
+        public static double Sinkage(Config config, SoftSpot area, double kg, double contact = FieldWorksSpec.Mud.FootArea)
         {
             double pressure = (kg * config.World.Gravity) / contact;
             return Js.Min(area.Firm, area.Depth * JsMath.Pow(pressure / FieldWorksSpec.Mud.Pressure, FieldWorksSpec.Mud.Exponent));
@@ -559,11 +631,11 @@ namespace Hacs.Sim.Physics
         private static double LadenKg(Fighter fighter) => FieldJs.Num(fighter.Body.MassKg) + (fighter.Weapon == null ? 0 : fighter.Weapon.Spec.Mass ?? 0);
 
         /// <summary>footSink (:488): how deep a man's feet go into the soft ground under (x, z), all he carries on one foot (0 off it).</summary>
-        public static double FootSink(Config config, GridWorks works, Fighter fighter, double x, double z)
+        public static double FootSink(Config config, GridWorks works, Fighter fighter, double x, double z, WorksState state = null)
         {
-            SoftSpot soft = SoftAt(works, x, z);
+            SoftSpot soft = SoftAt(works, state, x, z);
             if (soft.Area == null) return 0;
-            return Sinkage(config, soft.Area, LadenKg(fighter)) * soft.Share;
+            return Sinkage(config, soft, LadenKg(fighter)) * soft.Share;
         }
 
         /// <summary>WORKS_BEARING (:495) with its share: his feet 1, his knees `knee`, his hands `hand`, the rest of him `lying`.</summary>
@@ -576,14 +648,14 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>floorFor (:501): the floor under a man's part `index` at (x, z): the relief, less how far that part sinks into soft ground there.</summary>
-        public static double FloorFor(Config config, GridWorks works, Fighter fighter, int index, double x, double z)
+        public static double FloorFor(Config config, GridWorks works, Fighter fighter, int index, double x, double z, WorksState state = null)
         {
             double floor = ReliefAt(works, x, z);
             if (works.Soft.Count == 0) return floor;
-            SoftSpot soft = SoftAt(works, x, z);
+            SoftSpot soft = SoftAt(works, state, x, z);
             if (soft.Area == null) return floor;
             double share = BearingShare(index);
-            floor -= Sinkage(config, soft.Area, LadenKg(fighter)) * soft.Share * share;
+            floor -= Sinkage(config, soft, LadenKg(fighter)) * soft.Share * share;
             return floor;
         }
 
@@ -619,8 +691,8 @@ namespace Hacs.Sim.Physics
                 }
                 double x = fighter.Root[0];
                 double z = fighter.Root[1];
-                SoftSpot soft = works.Soft.Count > 0 ? SoftAt(works, x, z) : default;
-                double sink = soft.Area != null ? Sinkage(config, soft.Area, LadenKg(fighter)) * soft.Share : 0;
+                SoftSpot soft = works.Soft.Count > 0 ? SoftAt(works, world.WorksState, x, z) : default;
+                double sink = soft.Area != null ? Sinkage(config, soft, LadenKg(fighter)) * soft.Share : 0;
                 Mired mired = fighter.Mired;
                 if (mired == null)
                 {
@@ -634,7 +706,7 @@ namespace Hacs.Sim.Physics
                 if (fighter.Jump == null && fighter.Climbing == null)
                 {
                     fighter.Lift = ReliefAt(works, x, z) - mired.Sunk;
-                    PlantOnWorks(config, works, fighter, mired.Sunk);
+                    PlantOnWorks(config, works, fighter, mired.Sunk, world.WorksState);
                 }
                 MireHoldLegs(config, fighter, soft, mired.Sunk, dt);
             }
@@ -642,7 +714,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>plantOnWorks (:563): each foot's floor (`foot.floor`, a step's `floorFrom` and `floorTo`): the relief less how far it is sunk.</summary>
-        private static void PlantOnWorks(Config config, GridWorks works, Fighter fighter, double sunk)
+        private static void PlantOnWorks(Config config, GridWorks works, Fighter fighter, double sunk, WorksState state)
         {
             Sided<Foot> feet = fighter.Feet;
             if (fighter.State != FighterStates.Up || fighter.Crawling == true)
@@ -650,30 +722,30 @@ namespace Hacs.Sim.Physics
                 feet.L.Floor = feet.R.Floor = fighter.Lift;
                 return;
             }
-            PlantFoot(config, works, fighter, sunk, feet.L);
-            PlantFoot(config, works, fighter, sunk, feet.R);
+            PlantFoot(config, works, fighter, sunk, feet.L, state);
+            PlantFoot(config, works, fighter, sunk, feet.R, state);
         }
 
         /// <summary>The body of plantOnWorks' `for (const foot of [feet.l, feet.r])`.</summary>
-        private static void PlantFoot(Config config, GridWorks works, Fighter fighter, double sunk, Foot foot)
+        private static void PlantFoot(Config config, GridWorks works, Fighter fighter, double sunk, Foot foot, WorksState state)
         {
             if (foot.Lifted == true) return;
             if (foot.Step != null)
             {
-                if (foot.Step.FloorFrom == null) foot.Step.FloorFrom = foot.Floor ?? WorksFloorAt(config, works, fighter, sunk, foot.Step.From);
-                foot.Step.FloorTo = WorksFloorAt(config, works, fighter, sunk, foot.Step.To);
+                if (foot.Step.FloorFrom == null) foot.Step.FloorFrom = foot.Floor ?? WorksFloorAt(config, works, fighter, sunk, foot.Step.From, state);
+                foot.Step.FloorTo = WorksFloorAt(config, works, fighter, sunk, foot.Step.To, state);
             }
-            else foot.Floor = WorksFloorAt(config, works, fighter, sunk, foot.Planted);
+            else foot.Floor = WorksFloorAt(config, works, fighter, sunk, foot.Planted, state);
         }
 
         /// <summary>
         /// plantOnWorks' `floorAt` (:571): a foot is not set down across a face from where he stands (there, his stance's own floor); else the
         /// relief at `at` ([x, y, z]) less its sink, no deeper than the stance has gone and a little.
         /// </summary>
-        private static double? WorksFloorAt(Config config, GridWorks works, Fighter fighter, double sunk, double[] at)
+        private static double? WorksFloorAt(Config config, GridWorks works, Fighter fighter, double sunk, double[] at, WorksState state)
         {
             if (FieldJs.Truthy(FaceBetween(works, fighter.Root[0], fighter.Root[1], at[0], at[2]))) return fighter.Lift;
-            return ReliefAt(works, at[0], at[2]) - Js.Min(FootSink(config, works, fighter, at[0], at[2]), sunk + FieldWorksSpec.Mud.Stride);
+            return ReliefAt(works, at[0], at[2]) - Js.Min(FootSink(config, works, fighter, at[0], at[2], state), sunk + FieldWorksSpec.Mud.Stride);
         }
 
         /// <summary>mireHoldLegs (:585): the soft ground's hold on his legs, as standing water's (levelmode wadeGear's record, `mud: true`).</summary>
@@ -1215,17 +1287,17 @@ namespace Hacs.Sim.Physics
         public static HorseMired HorseMire(World world, Horse horse)
         {
             GridWorks works = WorksOf(world.Memo, world.Arena);
-            SoftSpot soft = works != null && works.Soft.Count > 0 ? SoftAt(works, horse.At[0], horse.At[1]) : default;
+            SoftSpot soft = works != null && works.Soft.Count > 0 ? SoftAt(works, world.WorksState, horse.At[0], horse.At[1]) : default;
             if (soft.Area == null) return new HorseMired(0, 1);
             double kg = WorksHorseKg(world, horse);
             // (A small horse has small hooves.)
             double hoof = FieldWorksSpec.Mud.HoofArea * JsMath.Pow(horse.Withers / Going.Great, 2);
-            double sunk = Sinkage(world.Tables.Config, soft.Area, kg / FieldWorksSpec.Mud.Hoofs, hoof) * soft.Share;
+            double sunk = Sinkage(world.Tables.Config, soft, kg / FieldWorksSpec.Mud.Hoofs, hoof) * soft.Share;
             // (A robot's motors have no breath: it is held as before.)
             if (horse.Spec is RobotDog || !(horse.Paces.Gallop > 0))
                 return new HorseMired(sunk, WadeDrag(soft.Area, sunk + StandingWater(soft), horse.Withers * FieldWorksSpec.Mud.HorseHeight).Foot);
             double stick = Sticks(soft.Area);
-            double lost = 4 * HoofWork(soft.Area, sunk, hoof) * (1 + stick) / (Going.Efficiency * Going.Carry * kg);
+            double lost = 4 * HoofWork(soft, sunk, hoof) * (1 + stick) / (Going.Efficiency * Going.Carry * kg);
             double gallop = horse.Paces.Gallop;
             double breath = Js.Max(Going.Crawl, (gallop - lost * Going.StrideAt) / (1 + lost * Going.StridePer)) / gallop;
             // (Water standing over the mud is waded: no stickier than water.)
@@ -1238,10 +1310,10 @@ namespace Hacs.Sim.Physics
         private static double Sticks(GridWorksSoft area) => Js.Max(0, Js.Min(1, WaterViscosity(area) - 1));
 
         /// <summary>What the ground bears (Pa) at a depth: Bekker's rule turned round (<see cref="Sinkage"/>).</summary>
-        private static double Bears(GridWorksSoft area, double deep) => FieldWorksSpec.Mud.Pressure * JsMath.Pow(deep / area.Depth, 1 / FieldWorksSpec.Mud.Exponent);
+        private static double Bears(SoftSpot area, double deep) => FieldWorksSpec.Mud.Pressure * JsMath.Pow(deep / area.Depth, 1 / FieldWorksSpec.Mud.Exponent);
 
         /// <summary>The work (J) of pressing one hoof `deep` m in.</summary>
-        private static double HoofWork(GridWorksSoft area, double deep, double hoof) => deep > 0 ? hoof * Bears(area, deep) * deep / (1 + 1 / FieldWorksSpec.Mud.Exponent) : 0;
+        private static double HoofWork(SoftSpot area, double deep, double hoof) => deep > 0 ? hoof * Bears(area, deep) * deep / (1 + 1 / FieldWorksSpec.Mud.Exponent) : 0;
 
         /// <summary>
         /// How far (m) the forehand drops as this hoof comes down late: 0 where it is in time. The hole it meets is the ground's own at that place (furrow, ridge and old hoofprint: `Rough` of the
@@ -1490,7 +1562,7 @@ namespace Hacs.Sim.Physics
             const double depth = StakeWood.Driven, across = 2 * FieldWorksSpec.Stakes.Radius;
             SoftSpot soft = SoftAt(works, stake.Foot[0], stake.Foot[1]);
             double mud = soft.Area == null ? 0 : Js.Min(depth, soft.Area.Firm * soft.Share);
-            double soft9 = mud > 0 ? Js.Min(9 * StakeWood.Ground, Bears(soft.Area, Js.Max(0.05, mud / 2))) : 0, firm9 = 9 * StakeWood.Ground;
+            double soft9 = mud > 0 ? Js.Min(9 * StakeWood.Ground, Bears(soft, Js.Max(0.05, mud / 2))) : 0, firm9 = 9 * StakeWood.Ground;
             double run = JsMath.Hypot(stake.Tip[0] - stake.Foot[0], stake.Tip[2] - stake.Foot[1]);
             double high = stake.Tip[1], length = Js.Max(1e-6, JsMath.Hypot(run, high));
             // (It turns about a point some way down: the ground above holds one way, below it the other, each by its own strength, and their turning about the stake's point balances.)

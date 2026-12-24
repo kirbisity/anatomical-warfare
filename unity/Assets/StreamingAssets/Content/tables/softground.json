@@ -18,7 +18,8 @@
       "footing": 0.7,
       "surface": "mud",
       "edge": 0.1,
-      "water": 0.04
+      "water": 0.04,
+      "worked": 0.5
     },
     "ford": {
       "depth": 0.12,

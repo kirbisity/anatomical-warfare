@@ -16,7 +16,7 @@ namespace Hacs.Content
         private const string RootKeys = ",version,kind,place,surface,floors,ground,soft,solids,sea,";
         private const string FloorKeys = ",at,halfX,halfZ,ring,camps,forts,paddies,storm,open,drop,ride,ground,soft,";
         private const string FieldKeys = ",at,size,cells,base,heights,chunks,";
-        private const string SoftKeys = ",x,z,depth,firm,viscosity,footing,surface,edge,water,shape,murk,bare,";
+        private const string SoftKeys = ",x,z,depth,firm,viscosity,footing,surface,edge,water,shape,murk,bare,worked,";
         private const string SolidKeys = ",kind,at,size,yaw,top,bottom,from,to,steps,rise,cells,heights,id,style,";
         private const string PresetKeys = ",preset,x,z,";
         private const string CapsuleKeys = ",kind,at,radius,top,bottom,id,style,";
@@ -206,7 +206,7 @@ namespace Hacs.Content
                 Only(n, SoftKeys);
                 areas.Add(SoftAt(Numbers(n["x"]), Numbers(n["z"]), n["depth"].Number(), n["firm"].Number(), n["viscosity"].Number(), n["footing"].Number(),
                     n["surface"].Text(), n["edge"].Number(), n["water"].Number(), n.Has("shape") ? n["shape"].Text() : null, n.Has("murk") ? n["murk"].Text() : null,
-                    n.Has("bare") ? n["bare"].Bool() : (bool?)null));
+                    n.Has("bare") ? n["bare"].Bool() : (bool?)null, n.Has("worked") ? n["worked"].Number() : (double?)null));
             }
             return areas;
         }

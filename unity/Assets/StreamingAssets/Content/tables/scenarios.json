@@ -1856,7 +1856,8 @@
         "footing": 0.7,
         "surface": "mud",
         "edge": 0.1,
-        "water": 0.04
+        "water": 0.04,
+        "worked": 0.5
       },
       "woods": [
         [-50, 11.6],
@@ -1955,7 +1956,8 @@
               "footing": 0.7,
               "surface": "mud",
               "edge": 0.1,
-              "water": 0.04
+              "water": 0.04,
+              "worked": 0.5
             }
           ],
           "walls": [
@@ -4419,7 +4421,8 @@
                 "footing": 0.7,
                 "surface": "mud",
                 "edge": 0.1,
-                "water": 0.04
+                "water": 0.04,
+                "worked": 0.5
               }
             ],
             "walls": [

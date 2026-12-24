@@ -216,7 +216,7 @@ namespace Hacs.Sim.Physics
                     fighter.X[@base + 2] = drop.At;
                     fighter.Prev[@base + 2] = Js.Max(fighter.Prev[@base + 2], drop.At);
                 }
-                double floor = fighter.Radius[index] + (works != null ? FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]) : FloorUnder(t.Config, arena, fighter.X[@base + 2], 0, 0, world.Memo));
+                double floor = fighter.Radius[index] + (works != null ? FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2], world.WorksState) : FloorUnder(t.Config, arena, fighter.X[@base + 2], 0, 0, world.Memo));
                 // In a face of the works, not come down onto it from above, the part is put back out of its side, as a wall stops it.
                 if (works != null && fighter.X[@base + 1] < floor && fighter.Prev[@base + 1] < floor - 1e-4)
                 {
@@ -224,7 +224,7 @@ namespace Hacs.Sim.Physics
                     if (face != null)
                     {
                         PushOutOfFace(fighter, @base, face);
-                        floor = fighter.Radius[index] + FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]);
+                        floor = fighter.Radius[index] + FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2], world.WorksState);
                     }
                 }
                 if (index == P.Pelvis) { pelvisGround = floor - fighter.Radius[index]; pelvisDown = fighter.X[@base + 1] < floor; }

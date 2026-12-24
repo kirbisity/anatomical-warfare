@@ -164,6 +164,8 @@ namespace Hacs.Sim.Physics
                     foot.Step = null;
                     fighter.GaitLanded = world.Time;
                     FootDown(world, fighter, foot);
+                    // (Soaked plough is worked deeper by every foot: FieldWorks.Tread. His whole weight comes onto it, a fifth more at a walk.)
+                    if (world.Arena?.Works != null) FieldWorks.Tread(world, foot.Planted[0], foot.Planted[2], 1.2 * world.Tables.Config.World.Gravity * (fighter.Body.MassKg ?? 0), FieldWorksSpec.Mud.FootArea);
                 }
             }
         }

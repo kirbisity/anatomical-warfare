@@ -343,6 +343,7 @@ namespace Hacs.Content
                     case "shape": soft.Shape = v.IsNull ? null : v.Text(); soft.JsSet("shape"); break;
                     case "murk": soft.Murk = v.IsNull ? null : v.Text(); soft.JsSet("murk"); break;
                     case "bare": soft.Bare = Flag(v); soft.JsSet("bare"); break;
+                    case "worked": soft.Worked = v.Number(); soft.JsSet("worked"); break;
                     default: throw Unread(at, keys[i]);
                 }
             }

@@ -51,7 +51,7 @@ namespace Hacs.Content
                 Soft preset = Of(member.Key, area.X, area.Z);
                 if (preset.Depth == area.Depth && preset.Firm == area.Firm && preset.Viscosity == area.Viscosity && preset.Footing == area.Footing
                     && preset.Surface == area.Surface && preset.Edge == area.Edge && preset.Water == area.Water && preset.Shape == area.Shape
-                    && preset.Murk == area.Murk && preset.Bare == area.Bare) return member.Key;
+                    && preset.Murk == area.Murk && preset.Bare == area.Bare && preset.Worked == area.Worked) return member.Key;
             }
             return "";
         }
@@ -64,7 +64,7 @@ namespace Hacs.Content
             DataNode p = _presets[name];
             return BakedPlace.SoftAt(BakedPlace.Copy(x), BakedPlace.Copy(z), p["depth"].Number(), p["firm"].Number(), p["viscosity"].Number(), p["footing"].Number(),
                 p["surface"].Text(), p["edge"].Number(), p["water"].Number(), p.Has("shape") ? p["shape"].Text() : null, p.Has("murk") ? p["murk"].Text() : null,
-                p.Has("bare") ? p["bare"].Bool() : (bool?)null);
+                p.Has("bare") ? p["bare"].Bool() : (bool?)null, p.Has("worked") ? p["worked"].Number() : (double?)null);
         }
     }
 }
