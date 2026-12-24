@@ -96,6 +96,19 @@ namespace Hacs.Sim.Tests
             Assert.That(man.Prev, Is.EqualTo(prev));
         }
 
+        // How far (m) the chest's section reaches under a flat floor at 0 (the duel's).
+        private static double ChestUnderFloor(Fighter man)
+        {
+            BodyVolume volume = BodyVolume.Of(man.Body);
+            if (!SpineFrame.From(man.X, out SpineFrame f)) return 0;
+            const double u = 0.66;
+            volume.Section(u, false, out double wide, out double deep);
+            f.Outward(u, 1, 0, out _, out double leftDown, out _);
+            f.Outward(u, 0, 1, out _, out double foreDown, out _);
+            double centre = f.Py + f.Uy * u * f.Length;
+            return Math.Sqrt(wide * wide * leftDown * leftDown + deep * deep * foreDown * foreDown) - centre;
+        }
+
         private static double[] Momentum(Fighter man)
         {
             var sum = new double[3];
@@ -140,7 +153,7 @@ namespace Hacs.Sim.Tests
         public void ADuelWithPolesKeepsArmsOutOfTrunks_StandingAndLying()
         {
             // The owner's case: two-handed poles. Thresholds are the measure's own, with room: a share of man-samples, not a result of the fight.
-            long standing = 0, standingDeep = 0, lying = 0, lyingDeep = 0, folded = 0;
+            long standing = 0, standingDeep = 0, lying = 0, lyingDeep = 0, folded = 0, sunk = 0;
             foreach (int seed in new[] { 1, 2 })
             {
                 World world = Duel("mingDangpa:mingEliteInfantry", seed, out ControlPlay play, out SimHost sim);
@@ -152,7 +165,7 @@ namespace Hacs.Sim.Tests
                     {
                         if (!BodyFaults.Measure(world, man, out BodyFault fault)) continue;
                         if (man.State == FighterStates.Up) { standing++; if (fault.ArmInTrunk > 0.03) standingDeep++; }
-                        else if (Solver.IsLimp(man)) { lying++; if (fault.ArmInTrunk > 0.03 || fault.LegInTrunk > 0.03) lyingDeep++; if (fault.ElbowFold > 0.1 || fault.KneeFold > 0.1) folded++; }
+                        else if (Solver.IsLimp(man)) { lying++; if (fault.ArmInTrunk > 0.03 || fault.LegInTrunk > 0.03) lyingDeep++; if (fault.ElbowFold > 0.1 || fault.KneeFold > 0.1) folded++; if (ChestUnderFloor(man) > 0.01) sunk++; }
                     }
                 }
             }
@@ -162,6 +175,7 @@ namespace Hacs.Sim.Tests
             {
                 Assert.That(lyingDeep / (double)lying, Is.LessThan(0.03), "lying: a limb over 3 cm in the trunk, of " + lying);
                 Assert.That(folded / (double)lying, Is.LessThan(0.03), "lying: an elbow or knee folded past what it folds, of " + lying);
+                Assert.That(sunk / (double)lying, Is.LessThan(0.03), "lying: his chest over 1 cm under the floor (the trunk lies on it by its own shape), of " + lying);
             }
         }
     }

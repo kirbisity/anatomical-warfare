@@ -41,6 +41,10 @@ namespace Hacs.Sim.Tests.Bench
             public readonly List<(double depth, string what)> Worst = new List<(double, string)>();
             public readonly List<float> Jitter = new List<float>(), Settle = new List<float>(), Neck = new List<float>(), Spine = new List<float>();
             public long Restless, Fell;
+            /// <summary>A limp man still not asleep 3 s after he went down: which part was fastest (counts), its speed summed (m/s), and his state (down, out).</summary>
+            public readonly long[] Fastest = new long[P.Count];
+            public readonly double[] FastestSpeed = new double[P.Count];
+            public long AwakeDown, AwakeOut, AwakeHeld;
             /// <summary>At each shot loosed, by the shooter's weapon: how far apart his hands were, and how far the nearer hand from his head's middle (m).</summary>
             public readonly SortedDictionary<string, List<float>[]> Draws = new SortedDictionary<string, List<float>[]>(StringComparer.Ordinal);
             public string Winner;
@@ -54,6 +58,8 @@ namespace Hacs.Sim.Tests.Bench
                 Worst.AddRange(o.Worst);
                 Jitter.AddRange(o.Jitter); Settle.AddRange(o.Settle); Neck.AddRange(o.Neck); Spine.AddRange(o.Spine);
                 Restless += o.Restless; Fell += o.Fell;
+                for (int k = 0; k < P.Count; k++) { Fastest[k] += o.Fastest[k]; FastestSpeed[k] += o.FastestSpeed[k]; }
+                AwakeDown += o.AwakeDown; AwakeOut += o.AwakeOut; AwakeHeld += o.AwakeHeld;
                 foreach (var e in o.Draws) { if (!Draws.TryGetValue(e.Key, out List<float>[] mine)) Draws[e.Key] = mine = new[] { new List<float>(), new List<float>() }; mine[0].AddRange(e.Value[0]); mine[1].AddRange(e.Value[1]); }
             }
         }
@@ -104,6 +110,14 @@ namespace Hacs.Sim.Tests.Bench
                     if (limp && downAt[i] < 0) { downAt[i] = world.Time; slept[i] = false; tally.Fell++; }
                     if (!limp) downAt[i] = -1;
                     if (limp && !slept[i] && Solver.Asleep(world.Tables, man)) { slept[i] = true; tally.Settle.Add((float)(world.Time - downAt[i])); }
+                    if (sample && limp && !slept[i] && world.Time - downAt[i] > 3)
+                    {
+                        int fastest = 0; double speed = 0;
+                        for (int k = 0; k < P.Count; k++) { double sp = Math.Sqrt(man.V[k * 3] * man.V[k * 3] + man.V[k * 3 + 1] * man.V[k * 3 + 1] + man.V[k * 3 + 2] * man.V[k * 3 + 2]); if (sp > speed) { speed = sp; fastest = k; } }
+                        tally.Fastest[fastest]++; tally.FastestSpeed[fastest] += speed;
+                        if (man.State == FighterStates.Out) tally.AwakeOut++; else tally.AwakeDown++;
+                        if (man.Clinch != null) tally.AwakeHeld++;
+                    }
                     // The arms' unevenness: a man on his feet, at full detail, not striking, for three steps running.
                     bool steady = up && full && man.Punch == null && man.Mount == null && man.Clinch == null;
                     for (int k = 0; k < 4; k++) for (int axis = 0; axis < 3; axis++) now[k * 3 + axis] = man.X[arms[k] * 3 + axis] - man.X[P.Pelvis * 3 + axis];
@@ -194,6 +208,9 @@ namespace Hacs.Sim.Tests.Bench
                 .Append(", p99 ").Append(F(At(all.Jitter, 0.99))).Append(" (").Append(all.Jitter.Count).Append(" samples)\n");
             o.Append("a man down, seconds until he lies still: median ").Append(F(At(all.Settle, 0.5))).Append(", p90 ").Append(F(At(all.Settle, 0.9))).Append(", p99 ").Append(F(At(all.Settle, 0.99)))
                 .Append("; went down ").Append(all.Fell).Append(", lay still ").Append(all.Settle.Count).Append(", still moving after 3 s at the end ").Append(all.Restless).Append('\n');
+            o.Append("limp over 3 s and not asleep, samples: down ").Append(all.AwakeDown).Append(", out ").Append(all.AwakeOut).Append(", of them held ").Append(all.AwakeHeld).Append("; fastest part (count, mean m/s):");
+            for (int k = 0; k < P.Count; k++) if (all.Fastest[k] > 0) o.Append(' ').Append(k).Append('=').Append(all.Fastest[k]).Append('@').Append(F(all.FastestSpeed[k] / all.Fastest[k]));
+            o.Append('\n');
             o.Append("standing, full: neck's angle p50 ").Append(F(At(all.Neck, 0.5))).Append(" p99 ").Append(F(At(all.Neck, 0.99))).Append(" p99.9 ").Append(F(At(all.Neck, 0.999))).Append(" max ").Append(F(At(all.Neck, 1)))
                 .Append("; spine's turn p50 ").Append(F(At(all.Spine, 0.5))).Append(" p99 ").Append(F(At(all.Spine, 0.99))).Append(" p99.9 ").Append(F(At(all.Spine, 0.999))).Append(" max ").Append(F(At(all.Spine, 1))).Append('\n');
             o.Append("\n### at each shot loosed, by weapon: shots, his hands apart (m) median and p10, the nearer hand from his head's middle (m) median and p90\n");

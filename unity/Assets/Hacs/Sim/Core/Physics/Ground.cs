@@ -5,6 +5,7 @@
 // from Solver's range by those two functions.) The class is GroundContact, not Ground: a Physics.Ground would shadow the census's
 // Engine.Ground (world.arena.works.ground[], the fieldworks' relief) in every Physics file.
 using System.Collections.Generic;
+using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -37,6 +38,8 @@ namespace Hacs.Sim.Physics
             double[] at = { 0, 0 };
             // In a jump's flight a part comes up onto a ledge only if it is nearly over it (WORLD.jump.clear), not a stride under it.
             bool flying = SolverPending.InJumpFlight(fighter);
+            double pelvisGround = 0, neckGround = 0;
+            bool pelvisDown = false, neckDown = false;
             for (int index = 0; index < P.Count; index += 1)
             {
                 int @base = index * 3;
@@ -64,6 +67,8 @@ namespace Hacs.Sim.Physics
                     fighter.Prev[@base + 2] = at[1] - vz;
                 }
                 double floor = radius + Terrain.FloorAt(terrain, fighter.X[@base], fighter.X[@base + 2], fighter.X[@base + 1] - radius + stepUp);
+                if (index == P.Pelvis) { pelvisGround = floor - radius; pelvisDown = fighter.X[@base + 1] < floor; }
+                else if (index == P.Neck) { neckGround = floor - radius; neckDown = fighter.X[@base + 1] < floor; }
                 if (fighter.X[@base + 1] < floor)
                 {
                     // Arriving this substep (it was clear of the floor): how fast it hit, the part's speed as it fell.
@@ -104,6 +109,55 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
+            RestTrunk(world, fighter, h, friction, pelvisGround, neckGround, pelvisDown, neckDown);
+        }
+
+        /// <summary>
+        /// The trunk on the floor by its own shape (Body/BodyVolume.cs: the sections the limbs are kept out of, what he wears with them), not only by
+        /// the balls at its two ends: a chest is deeper than its neck's ball, so a man lying is held up by his ribs and his hips' flesh, whichever way
+        /// up he lies. Where a section reaches under the floor (the floor under the pelvis and the neck, even between them) its two ends are lifted
+        /// by the least that clears it; no bounce, the floor's friction, and a part first met with the floor this way lands as one met by its ball.
+        /// </summary>
+        private static void RestTrunk(World world, Fighter fighter, double h, double friction, double pelvisGround, double neckGround, bool pelvisDown, bool neckDown)
+        {
+            const int p3 = P.Pelvis * 3, n3 = P.Neck * 3;
+            double[] x = fighter.X;
+            if (x[p3 + 1] - pelvisGround > BodyVolume.Reach && x[n3 + 1] - neckGround > BodyVolume.Reach) return;
+            if (fighter.Part != null) return;
+            BodyVolume volume = BodyVolume.Of(fighter.Body);
+            if (volume == null || !SpineFrame.From(x, out SpineFrame f)) return;
+            double pelvisLift = 0, neckLift = 0;
+            for (int station = 0; station < BodyVolume.Stations; station += 1)
+            {
+                double u = BodyVolume.StationAt(station);
+                volume.Section(u, false, out double wide, out double deep);
+                // How far under its spine the section reaches: an ellipse's reach straight down.
+                f.Outward(u, 1, 0, out _, out double leftDown, out _);
+                f.Outward(u, 0, 1, out _, out double foreDown, out _);
+                double under = System.Math.Sqrt(wide * wide * leftDown * leftDown + deep * deep * foreDown * foreDown);
+                double need = (1 - u) * pelvisGround + u * neckGround + under - ((1 - u) * (x[p3 + 1] + pelvisLift) + u * (x[n3 + 1] + neckLift));
+                if (need <= 0) continue;
+                double share = need / ((1 - u) * (1 - u) + u * u);
+                pelvisLift += share * (1 - u);
+                neckLift += share * u;
+            }
+            if (pelvisLift > 0) LiftOntoFloor(world, fighter, P.Pelvis, pelvisLift, h, friction, pelvisDown);
+            if (neckLift > 0) LiftOntoFloor(world, fighter, P.Neck, neckLift, h, friction, neckDown);
+        }
+
+        // restTrunk: an end of the trunk lifted to where its flesh lies on the floor, as a part's ball is put on it (`met`: its ball already was, this substep).
+        private static void LiftOntoFloor(World world, Fighter fighter, int index, double lift, double h, double friction, bool met)
+        {
+            int @base = index * 3;
+            double to = fighter.X[@base + 1] + lift;
+            if (!met)
+            {
+                if (fighter.Prev[@base + 1] >= to - 1e-4) GroundImpact(world, fighter, index, Js.Min((fighter.Prev[@base + 1] - fighter.X[@base + 1]) / h, world.Tables.Config.World.Gravity * h - fighter.V[@base + 1]));
+                fighter.X[@base] = fighter.Prev[@base] + (fighter.X[@base] - fighter.Prev[@base]) * friction;
+                fighter.X[@base + 2] = fighter.Prev[@base + 2] + (fighter.X[@base + 2] - fighter.Prev[@base + 2]) * friction;
+            }
+            fighter.X[@base + 1] = to;
+            fighter.Prev[@base + 1] = Js.Max(fighter.Prev[@base + 1], to);
         }
 
         /// <summary>physics.js:7521 lostToSea(world, fighter): below the terrain's sea level a fighter is lost: out, with no count.</summary>
@@ -133,6 +187,8 @@ namespace Hacs.Sim.Physics
             Drop drop = arena.Drop;
             // Fieldworks (physics/fieldworks.js): the ground's relief, and each part as far into the mud as it bears on it.
             GridWorks works = FieldWorks.WorksOf(world.Memo, arena);
+            double pelvisGround = 0, neckGround = 0;
+            bool pelvisDown = false, neckDown = false;
             for (int index = 0; index < P.Count; index += 1)
             {
                 int @base = index * 3;
@@ -153,6 +209,8 @@ namespace Hacs.Sim.Physics
                         floor = fighter.Radius[index] + FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]);
                     }
                 }
+                if (index == P.Pelvis) { pelvisGround = floor - fighter.Radius[index]; pelvisDown = fighter.X[@base + 1] < floor; }
+                else if (index == P.Neck) { neckGround = floor - fighter.Radius[index]; neckDown = fighter.X[@base + 1] < floor; }
                 if (fighter.X[@base + 1] < floor)
                 {
                     // Arriving this substep (it was clear of the floor): how fast it hit, the part's speed as it fell, not only how far it
@@ -181,6 +239,7 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
+            RestTrunk(world, fighter, h, friction, pelvisGround, neckGround, pelvisDown, neckDown);
             // The stakes and walls keep his parts out of them.
             if (works != null) FieldWorks.CollideWorks(world, fighter);
         }

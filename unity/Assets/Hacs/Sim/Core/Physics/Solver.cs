@@ -216,7 +216,7 @@ namespace Hacs.Sim.Physics
             if (limp) SolveConstraints(fighter, h, true);
             v.Release(mark);
             // His limbs' bones out of his own trunk: last, so nothing pulls them back in.
-            KeepLimbsOutOfTrunk(fighter);
+            KeepLimbsOutOfTrunk(fighter, world);
         }
 
         /// <summary>
@@ -298,7 +298,7 @@ namespace Hacs.Sim.Physics
         /// A contact, not a spring: it moves the previous positions with the present ones and only ever takes speed away. The same for a man standing,
         /// striking, mounted, falling, limp or dead: flesh does not change with his state.
         /// </summary>
-        public static void KeepLimbsOutOfTrunk(Fighter fighter)
+        public static void KeepLimbsOutOfTrunk(Fighter fighter, World world = null)
         {
             BodyVolume volume = BodyVolume.Of(fighter.Body);
             if (volume == null) return;
@@ -336,7 +336,7 @@ namespace Hacs.Sim.Physics
                 // The place's share of each particle: the bone's ends by where it is on the bone (an upper bone's root is the trunk's own), the
                 // trunk's by how far up the spine.
                 double wn = c.U < 0 ? 0 : c.U > 1 ? 1 : c.U;
-                MoveApart(x, prev, mass, a, b, c.S, upper ? 0 : 1 - c.S, P.Pelvis, 1 - wn, P.Neck, wn, nx, ny, nz, depth);
+                MoveApart(world, fighter, a, b, c.S, upper, P.Pelvis, 1 - wn, P.Neck, wn, nx, ny, nz, depth);
             }
             // His forearms out of his own head (a ball): the hand at his cheek lies against it.
             if (first == 0)
@@ -351,18 +351,31 @@ namespace Hacs.Sim.Physics
                     double reach = volume.Head + volume.Forearm, apart = nx * nx + ny * ny + nz * nz;
                     if (apart >= reach * reach || apart < 1e-12) continue;
                     apart = System.Math.Sqrt(apart);
-                    MoveApart(x, prev, mass, a3 / 3, b3 / 3, s, 1 - s, P.Head, 1, P.Head, 0, nx / apart, ny / apart, nz / apart, reach - apart);
+                    MoveApart(world, fighter, a3 / 3, b3 / 3, s, false, P.Head, 1, P.Head, 0, nx / apart, ny / apart, nz / apart, reach - apart);
                 }
         }
 
-        // keepLimbsOutOfTrunk: a place on a bone (`s` of the way from particle a to b; a's share of the push `wa`, b's `s`) and a place on the body
-        // (shared by particles c and d) moved apart by `depth` along the unit (nx, ny, nz), shared by their masses, and the speed they were closing
-        // at taken away, shared the same way: the previous positions move with the present ones, less what stops the closing.
-        private static void MoveApart(double[] x, double[] prev, double[] mass, int a, int b, double s, double wa, int c, double wc, int d, double wd, double nx, double ny, double nz, double depth)
+        // keepLimbsOutOfTrunk: a place on a bone (`s` of the way from particle a to b; `rooted`: a is the trunk's own and is not pushed) and a place on
+        // the body (shared by particles c and d) moved apart by `depth` along the unit (nx, ny, nz), shared by their masses, and the speed they were
+        // closing at taken away, shared the same way: the previous positions move with the present ones, less what stops the closing. A part lying on
+        // the floor is not pushed down into it (the floor would only put it back, and the body over it would sink through it a little each substep):
+        // what lies on it is lifted instead, and comes to rest on it.
+        private static void MoveApart(World world, Fighter fighter, int a, int b, double s, bool rooted, int c, double wc, int d, double wd, double nx, double ny, double nz, double depth)
         {
+            double[] x = fighter.X, prev = fighter.Prev, mass = fighter.InvMass;
             int a3 = a * 3, b3 = b * 3, c3 = c * 3, d3 = d * 3;
-            double ma = wa * mass[a], mb = s * mass[b], mc = wc * mass[c], md = wd * mass[d];
-            double total = wa * ma + s * mb + wc * mc + wd * md;
+            double ma = rooted ? 0 : (1 - s) * mass[a], mb = s * mass[b], mc = wc * mass[c], md = wd * mass[d];
+            if (world != null && ny < -0.2)
+            {
+                if (ma > 0 && OnFloor(world, fighter, a)) ma = 0;
+                if (mb > 0 && OnFloor(world, fighter, b)) mb = 0;
+            }
+            else if (world != null && ny > 0.2)
+            {
+                if (mc > 0 && OnFloor(world, fighter, c)) mc = 0;
+                if (md > 0 && OnFloor(world, fighter, d)) md = 0;
+            }
+            double total = (1 - s) * ma + s * mb + wc * mc + wd * md;
             if (total < 1e-12) return;
             double closing = 0;
             for (int axis = 0; axis < 3; axis += 1)
@@ -383,6 +396,14 @@ namespace Hacs.Sim.Physics
                 x[c3 + axis] -= move * mc; prev[c3 + axis] -= slow * mc;
                 x[d3 + axis] -= move * md; prev[d3 + axis] -= slow * md;
             }
+        }
+
+        // moveApart: the part's ball is on the floor under it (within 3 mm).
+        private static bool OnFloor(World world, Fighter fighter, int index)
+        {
+            int at = index * 3;
+            double[] x = fighter.X;
+            return x[at + 1] - fighter.Radius[index] <= GroundContact.FloorUnder(world.Tables.Config, world.Arena, x[at + 2], x[at], x[at + 1], world.Memo) + 0.003;
         }
 
         // keepLimbsOutOfTrunk: a particle further up the trunk's line than a leg's bones are held out from.
