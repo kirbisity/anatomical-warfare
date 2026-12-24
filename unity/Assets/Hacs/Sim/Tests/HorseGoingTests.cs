@@ -109,5 +109,17 @@ namespace Hacs.Sim.Tests
             World bare = HorseBench.Mounted(null, 0, 0, "bare"), armoured = HorseBench.Mounted(null, 0, 0, "chanfron");
             Assert.That(Mounted.HorseSees(armoured, armoured.Horses[0]), Is.LessThan(Mounted.HorseSees(bare, bare.Horses[0])));
         }
+
+        [Test]
+        public void ABoltingHorseSwervesRoundAManItSees_WhateverHisSide()
+        {
+            World w = HorseBench.Mounted(null, 0, 0, "bare");
+            Horse horse = w.Horses[0];
+            Engine.Sim.PlaceFighter(w.Fighters[1], 40, 0.3);
+            horse.Fright = 9; horse.FledFrom = 0; horse.BoltUntil = 60; horse.Speed = 9;
+            HorseBench.Ride(w, 6, 20);
+            Assert.That(horse.At[0], Is.GreaterThan(42), "past him");
+            Assert.That(w.Events.Exists(e => e.Kind == "trod" || e.Kind == "trampled" || e.Kind == "crash"), Is.False, "and not over him");
+        }
     }
 }
