@@ -121,6 +121,37 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void TheSquaresBridgeCrossesFromAnOpenRailAndItsPoolsLieWithinTheirSlabs()
+        {
+            List<TownPlan.Block> built = CanalTown.For("canaltown").Build();
+            // (the bridge's crown over the middle of the canal; no rail post or bar across its steps)
+            double mid = -(CanalTown.Bank + CanalTown.FarBank) / 2;
+            Assert.That(Points(built).Count(p => Math.Abs(p.X - CanalTown.SquareBridge) < 1.5 && Math.Abs(p.Z - mid) < 1 && p.Y > 1.7 && p.Y < 3), Is.GreaterThan(8), "the bridge's crown");
+            Assert.That(Points(built).Count(p => Math.Abs(p.X - CanalTown.SquareBridge) < 1.2 && Math.Abs(p.Z + CanalTown.Bank - 0.25) < 0.1 && p.Y > 0.5 && p.Y < 0.8), Is.EqualTo(0), "the rail stands across the bridge's foot");
+            Assert.That(Points(built).Count(p => Math.Abs(p.X - 12) < 1.2 && Math.Abs(p.Z + CanalTown.Bank - 0.25) < 0.1 && p.Y > 0.3), Is.GreaterThan(0), "the rail beside it");
+            // (each pool within one slab of the paving's plan, held by its joints)
+            List<TownMesh.Part> pools = built.SelectMany(b => b.Mesh.Parts).Where(q => q.Key == "flagpool").Select(q => q.Value).ToList();
+            Assert.That(pools.Sum(q => q.Positions.Count), Is.GreaterThan(100));
+            foreach (TownMesh.Part pool in pools)
+                for (int k = 0; k + 2 < pool.Positions.Count; k += 3)
+                {
+                    P3 middle = pool.Positions[k];
+                    GiwaKit.FlagAt(middle.X, middle.Z, out double x0, out double x1, out double z0, out double z1);
+                    Assert.That(x1 - x0, Is.InRange(0.55, 1.75));
+                    for (int e = 1; e < 3; e++)
+                    {
+                        P3 p = pool.Positions[k + e];
+                        Assert.That(p.X > x0 && p.X < x1 && p.Z > z0 && p.Z < z1, "a pool's rim over a joint at " + p.X + ", " + p.Z);
+                    }
+                }
+            // (the paving's plan repeats: a slab's sides one tile on are the same slab's)
+            int id = GiwaKit.FlagAt(3.3, -2.1, out double a0, out double a1, out double b0, out double b1);
+            Assert.That(GiwaKit.FlagAt(3.3 + GiwaKit.FlagTile, -2.1 - GiwaKit.FlagTile, out double c0, out double c1, out double d0, out double d1), Is.EqualTo(id));
+            Assert.That(c0 - a0, Is.EqualTo(GiwaKit.FlagTile).Within(1e-9));
+            Assert.That(d1 - b1, Is.EqualTo(-GiwaKit.FlagTile).Within(1e-9));
+        }
+
+        [Test]
         public void TheMarketStandsInTheSquareButNotBesideQiJiguangsArmy()
         {
             string was = PlaceVariants.Level;

@@ -406,8 +406,10 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>A willow at the water: a thick leaning trunk, a few limbs, and long green strands hung from them almost to the ground.</summary>
-        public static void Willow(TownMesh m, P3 foot, double high, TownStyle st, int detail, int seed)
+        public static void Willow(TownMesh m, P3 foot, double high, TownStyle st, int detail, int seed, Func<double, double, double> low = null)
         {
+            // (round 5) low: how far down (m over the foot) a strand may hang at a spot (null: to half a metre anywhere): a willow at a fighting ground's edge is
+            // browsed clear over it, so nobody fights through its leaves
             var random = new Random(seed * 113 + 5);
             double R(double a, double b) => a + random.NextDouble() * (b - a);
             double way = R(0, 2 * Math.PI);
@@ -427,25 +429,37 @@ namespace Hacs.Viewer.Showcase.Places
                 for (int j = 0; j < own; j++)
                 {
                     P3 from = P3.Lerp(j % 3 == 0 ? fork + (crest - fork) * 0.7 : crest, end, R(0, 1)) + new P3(R(-0.6, 0.6), R(-0.1, 0.35), R(-0.6, 0.6));
-                    double hang = Math.Min(from.Y - foot.Y - 0.5, high * R(0.16, 0.66)), turn = R(0, 2 * Math.PI), sway = R(0.05, 0.3);
+                    double hang = Math.Min(from.Y - foot.Y - (low?.Invoke(from.X, from.Z) ?? 0.5), high * R(0.16, 0.66)), turn = R(0, 2 * Math.PI), sway = R(0.05, 0.3);
+                    if (low != null && hang < 0.3) continue;
                     var side = new P3(Math.Cos(turn), 0, Math.Sin(turn));
                     P3 out_ = new P3(from.X - fork.X, 0.6, from.Z - fork.Z).Unit;
                     if (detail >= 2)
                     {
                         // (final, pass 3: close to, a hanging twig thin as a cord with small narrow leaves down it, turned every way: the strands drew as green straps)
-                        int leaves = Math.Max(5, (int)(hang / 0.23));
+                        // (round 5, the owner's reader: the leaves drew as big flat triangles, 8 cm across at the twig. A willow's leaf: a sliver a finger wide and a
+                        // hand long, hanging nearly down the twig, one every 15 cm on alternate sides; the twig a flat cord)
+                        int leaves = Math.Max(6, (int)(hang / 0.15));
                         P3 last = from;
                         for (int q = 1; q <= leaves; q++)
                         {
                             double t = q / (double)leaves;
                             P3 p = from + P3.Up * (-hang * t) + new P3(out_.X, 0, out_.Z) * (sway * Math.Sin(t * 2.2));
-                            if (q % 4 == 0 || q == leaves) { m.Pole("willowleaf", last, p, 0.007, 0.006, 3); last = p; }
-                            double spin = turn + q * 2.4, length = R(0.22, 0.36);
-                            var fall = new P3(Math.Cos(spin) * 0.75, -0.65, Math.Sin(spin) * 0.75);
-                            P3 across = new P3(-Math.Sin(spin), 0, Math.Cos(spin)) * 0.04, tip = p + fall * length, facing = P3.Cross(across, fall).Unit;
-                            int i = leaf.Add(p - across, facing, 0, 0, 0.8);
-                            leaf.Add(p + across, facing, 0.05, 0, 0.8);
-                            leaf.Add(tip, facing, 0.025, length, 1);
+                            if (q % 6 == 0 || q == leaves)
+                            {
+                                int c = leaf.Add(last - side * 0.005, out_, 0, 0, 0.55);
+                                leaf.Add(last + side * 0.005, out_, 0.01, 0, 0.55);
+                                leaf.Add(p + side * 0.004, out_, 0.01, hang * t, 0.55);
+                                leaf.Add(p - side * 0.004, out_, 0, hang * t, 0.55);
+                                leaf.Face(c, c + 1, c + 2, out_); leaf.Face(c, c + 2, c + 3, out_);
+                                last = p;
+                            }
+                            double spin = turn + q * 2.4, length = R(0.15, 0.26);
+                            var fall = new P3(Math.Cos(spin) * 0.42, -0.9, Math.Sin(spin) * 0.42);
+                            P3 across = new P3(-Math.Sin(spin), 0, Math.Cos(spin)) * 0.028, tip = p + fall * length, facing = P3.Cross(across, fall).Unit;
+                            double tone = 0.7 + 0.3 * TownMesh.Hash(q, j, seed);
+                            int i = leaf.Add(p, facing, 0, 0, tone * 0.85);
+                            leaf.Add(p + fall * (length * 0.45) + across, facing, 0.03, length * 0.45, tone);
+                            leaf.Add(tip, facing, 0.01, length, tone);
                             leaf.Face(i, i + 1, i + 2, facing);
                         }
                         continue;
@@ -588,22 +602,98 @@ namespace Hacs.Viewer.Showcase.Places
             RowRoof(m, f, way + 1.0, 0.7, high + 0.06, st, Math.Min(1, detail), 0.1);
         }
 
-        /// <summary>Rain standing in a worn hollow of the paving: a ragged pool about <paramref name="rx"/> by <paramref name="rz"/> m, a finger over the flags.</summary>
-        public static void Puddle(TownMesh m, P3 at, double rx, double rz, double yaw, int seed)
+        // ---- the square's flags (round 5)
+
+        /// <summary>
+        /// The square's paving as laid: courses 0.42 to 0.7 m deep running along x (no two neighbours alike), each of slabs 0.6 to 1.7 m long, the pattern repeating every
+        /// <see cref="FlagTile"/> m both ways from the world's middle. One plan for the ground's picture (PlaceGround's made map) and for what lies on it (the pools).
+        /// </summary>
+        public const double FlagTile = 6.4;
+        /// <summary>A dressing's soil map of this name (PlaceDress.SoilMap) is this paving, made by PlaceGround, not a scan.</summary>
+        public const string FlagsMap = "flags";
+        public const int FlagCourses = 12;
+        // (where each course begins, m along z within the tile: twelve depths that sum to the tile)
+        private static readonly double[] FlagRows = { 0, 0.62, 1.08, 1.63, 2.33, 2.81, 3.39, 3.83, 4.49, 4.99, 5.51, 5.93, FlagTile };
+        private static double[][] _flagCuts;
+
+        /// <summary>Where a course's slabs end (m along x, 0 to <see cref="FlagTile"/>, rising).</summary>
+        public static double[] FlagCuts(int course)
         {
-            var f = new TownFrame(at, yaw);
-            const int n = 11;
-            P3 last = default, first = default;
-            for (int k = 0; k <= n; k++)
+            if (_flagCuts == null)
             {
-                double a = 2 * Math.PI * k / n, r = 0.6 + 0.4 * TownMesh.Hash(seed, k % n, 49);
-                P3 p = f.P(Math.Cos(a) * rx * r, 0.003, Math.Sin(a) * rz * r);   // (the rim at the flags, the middle a few fingers deep: the water shader thins it out to its shore)
-                if (k == 0) first = p; else m.Tri("puddle", f.P(0, 0.045, 0), last, k == n ? first : p, P3.Up);
-                last = p;
+                var all = new double[FlagCourses][];
+                for (int c = 0; c < FlagCourses; c++)
+                {
+                    var random = new Random(c * 131 + 17);
+                    var cuts = new List<double>();
+                    double x = random.NextDouble() * 1.2, end = x + FlagTile;
+                    while (true)
+                    {
+                        cuts.Add(x % FlagTile);
+                        double left = end - x;
+                        if (left < 2.2) { if (left > 1.7) cuts.Add((x + left / 2) % FlagTile); break; }
+                        x += 0.85 + 0.75 * random.NextDouble();
+                    }
+                    cuts.Sort();
+                    all[c] = cuts.ToArray();
+                }
+                _flagCuts = all;
+            }
+            return _flagCuts[(course % FlagCourses + FlagCourses) % FlagCourses];
+        }
+
+        /// <summary>The slab under a spot: its sides (m), and a number of its own within the pattern.</summary>
+        public static int FlagAt(double x, double z, out double x0, out double x1, out double z0, out double z1)
+        {
+            double rows = Math.Floor(z / FlagTile) * FlagTile, zm = z - rows;
+            int course = 0;
+            while (course + 1 < FlagCourses && FlagRows[course + 1] <= zm) course++;
+            double[] cuts = FlagCuts(course);
+            double tile = Math.Floor(x / FlagTile) * FlagTile, xm = x - tile;
+            int k = -1;
+            for (int i = 0; i < cuts.Length; i++) if (cuts[i] <= xm) k = i;
+            // (before the course's first cut: the slab that began at the last cut of the pattern before)
+            x0 = tile + (k < 0 ? cuts[cuts.Length - 1] - FlagTile : cuts[k]);
+            x1 = tile + (k + 1 < cuts.Length ? cuts[k + 1] : cuts[0] + FlagTile);
+            z0 = rows + FlagRows[course]; z1 = rows + FlagRows[course + 1];
+            return course * 64 + (k < 0 ? cuts.Length - 1 : k);
+        }
+
+        /// <summary>
+        /// Rain standing on the flags: a slab that has sunk a finger holds a pool, ragged where it thins out over the stone and straight where the next slab's edge
+        /// stands over it (the joints of <see cref="FlagAt"/>); <paramref name="slabs"/> of them side by side. Clear water (the "flagpool" surface): it mirrors the sky and the walls.
+        /// </summary>
+        public static void Puddle(TownMesh m, P3 at, double size, int slabs, int seed)
+        {
+            const int n = 14;
+            const double joint = 0.012;
+            for (int s = 0; s < slabs; s++)
+            {
+                // (the next pool on the slab along the course, or in the course beside)
+                double px = at.X, pz = at.Z;
+                FlagAt(px, pz, out double x0, out double x1, out double z0, out double z1);
+                if (s > 0)
+                {
+                    if (TownMesh.Hash(seed, s, 51) < 0.5) px = x1 + 0.3; else pz = z1 + 0.15;
+                    FlagAt(px, pz, out x0, out x1, out z0, out z1);
+                    at = new P3(px, at.Y, pz);
+                }
+                double w = x1 - x0, d = z1 - z0;
+                double cx = x0 + w * (0.3 + 0.4 * TownMesh.Hash(seed, s, 52)), cz = z0 + d * (0.35 + 0.3 * TownMesh.Hash(seed, s, 53));
+                double rx = Math.Max(0.25, size * (0.35 + 0.3 * TownMesh.Hash(seed, s, 54))), rz = d * (0.45 + 0.5 * TownMesh.Hash(seed, s, 55));
+                var middle = new P3(cx, at.Y + 0.02, cz);
+                P3 last = default, first = default;
+                for (int k = 0; k <= n; k++)
+                {
+                    double a = 2 * Math.PI * k / n, r = 0.7 + 0.5 * TownMesh.Hash(seed * 7 + s, k % n, 49);
+                    // (the rim on the flags, the middle two fingers deep: the water shader thins it out to its shore; held by the joints)
+                    var p = new P3(Math.Max(x0 + joint, Math.Min(x1 - joint, cx + Math.Cos(a) * rx * r)), at.Y + 0.002, Math.Max(z0 + joint, Math.Min(z1 - joint, cz + Math.Sin(a) * rz * r)));
+                    if (k == 0) first = p; else m.Tri("flagpool", middle, k == n ? first : p, last, P3.Up);
+                    last = p;
+                }
             }
         }
 
-        /// <summary>Flags lifted by a tree's roots round <paramref name="foot"/>: a few slabs tipped a hand high out of the paving, the roots running out under them.</summary>
         public static void LiftedSlabs(TownMesh m, P3 foot, double from, TownStyle st, int seed)
         {
             for (int k = 0; k < 7; k++)
@@ -679,13 +769,15 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>A seated stone lion on its plinth by a way's mouth, facing local +z.</summary>
         public static void Lion(TownMesh m, TownFrame f, TownStyle st, int detail)
         {
-            m.Box(st.Stone, f, -0.38, 0.38, -0.2, 0.62, -0.5, 0.5, 0.6);
-            m.Box(st.Coping, f, -0.42, 0.42, 0.62, 0.72, -0.54, 0.54, 0.9, true);
+            // (round 5: in the quay's stone, dark and damp from its foot as a wall standing in water is, the lions drew near black under the shops' eaves: a carved stone of their own)
+            const string stone = "carvedstone";
+            m.Box(stone, f, -0.38, 0.38, -0.2, 0.62, -0.5, 0.5, 0.8);
+            m.Box(stone, f, -0.42, 0.42, 0.62, 0.72, -0.54, 0.54, 0.95, true);
             if (detail == 0) return;
             int around = detail >= 2 ? 12 : 8, up = detail >= 2 ? 7 : 5;
-            m.Lump(st.Stone, f.P(0, 1.05, -0.12), new P3(0.27, 0.42, 0.34), f.Yaw, 0.08, 0, 5, 0.9, around, up, null, 0, 0.6, true);
-            m.Lump(st.Stone, f.P(0, 1.55, 0.14), new P3(0.27, 0.27, 0.27), f.Yaw, 0.16, 0, 9, 0.95, around, up, null, 0, 0.6, true);
-            foreach (int s in Sides) m.Pole(st.Stone, f.P(s * 0.15, 0.72, 0.26), f.P(s * 0.13, 1.25, 0.12), 0.07, 0.09, 6);
+            m.Lump(stone, f.P(0, 1.05, -0.12), new P3(0.27, 0.42, 0.34), f.Yaw, 0.08, 0, 5, 0.9, around, up, null, 0, 0.6, true);
+            m.Lump(stone, f.P(0, 1.55, 0.14), new P3(0.27, 0.27, 0.27), f.Yaw, 0.16, 0, 9, 0.95, around, up, null, 0, 0.6, true);
+            foreach (int s in Sides) m.Pole(stone, f.P(s * 0.15, 0.72, 0.26), f.P(s * 0.13, 1.25, 0.12), 0.07, 0.09, 6);
         }
     }
 }

@@ -71,6 +71,32 @@ namespace Hacs.Viewer.Showcase.Places
         };
 
         /// <summary>How far (0..1) the ground is stone and trodden earth at Unity's (x, z): the paved ways wholly, the yards between the rows mostly, nothing past the town.</summary>
+        /// <summary>(round 5) Where the square's bridge stands (x; over the canal from the quay to a door in the far row).</summary>
+        public const double SquareBridge = 17.2;
+
+        // (the walked lines, each from a to b and so wide: along the quay and the north fronts, down the lane from the north, across the square from the lane's
+        // mouth to the two gates, the water steps and the bridge, along the square's ends, and the ways to the outer bridges)
+        private static readonly double[][] Lines =
+        {
+            new double[] { -70, -9.4, 70, -9.4, 1.3 }, new double[] { -26, 8.5, 22, 8.5, 1.1 }, new double[] { 5.75, 62, 5.75, 8.5, 1.2 },
+            new double[] { 5.75, 8.5, -27.2, -9.2, 1.0 }, new double[] { 5.75, 8.5, 23.4, -9.2, 1.0 }, new double[] { 5.75, 8.5, 9, -11, 0.9 }, new double[] { 5.75, 8.5, SquareBridge, -9.6, 0.9 },
+            new double[] { -24.6, -9.4, -24.6, 8.5, 0.9 }, new double[] { 20.3, -9.4, 20.3, 8.5, 0.9 },
+            new double[] { -46, -11.5, -46, 30, 1.2 }, new double[] { 46, -11.5, 46, 30, 1.2 }, new double[] { -52, 28, 52, 28, 1.2 }, new double[] { -48, -29, 48, -29, 1.2 },
+        };
+
+        /// <summary>(round 5) How walked a spot of the paving is (0..1): 1 on the lines feet take, their edges wandering.</summary>
+        public static double Walked(double x, double z)
+        {
+            double most = 0, wander = 0.7 * (PlaceRelief.Noise(x / 2.3, z / 2.3, 62) - 0.5);
+            foreach (double[] l in Lines)
+            {
+                double ax = l[2] - l[0], az = l[3] - l[1], t = Math.Max(0, Math.Min(1, ((x - l[0]) * ax + (z - l[1]) * az) / (ax * ax + az * az)));
+                double dx = x - l[0] - ax * t, dz = z - l[1] - az * t, off = Math.Sqrt(dx * dx + dz * dz);
+                most = Math.Max(most, 1 - PlaceLandscape.Smooth((off - l[4] + wander) / 1.2));
+            }
+            return most;
+        }
+
         public static double Paved(double x, double z)
         {
             double off = double.MaxValue;
@@ -78,7 +104,10 @@ namespace Hacs.Viewer.Showcase.Places
             // (round 4: the paving green in patches: moss and grass where feet seldom fall, against the walls and in the worn hollows; the middle of a way mostly clean)
             double edge = PlaceLandscape.Smooth(Math.Max(0, -off) / 5.0), green = PlaceRelief.Noise(x / 2.6, z / 2.6, 59) * 0.6 + PlaceRelief.Noise(x / 0.9, z / 0.9, 60) * 0.4;
             double mossy = Math.Max(0, Math.Min(1, (green - 0.6 - 0.3 * edge) * 3.2)) * 0.3;   // (seen: at 0.55 from 0.5 the square was a blotched navy and olive)
-            double way = (1 - PlaceLandscape.Smooth(off / 1.5)) * (1 - mossy), yards = 0.45 + 0.35 * PlaceRelief.Noise(x / 6.0, z / 6.0, 57);
+            // (round 5: wear along the walked lines: the flags clean where feet pass, along the fronts and the quay and across from the lane to the bridges;
+            // off them a film of dirt and green lies on the stone (a share of the ground under the paving's role), most against the walls)
+            double grime = (1 - Walked(x, z)) * (0.1 + 0.16 * (1 - edge)) * (0.5 + PlaceRelief.Noise(x / 3.1, z / 3.1, 61));
+            double way = (1 - PlaceLandscape.Smooth(off / 1.5)) * (1 - mossy) * (1 - grime), yards = 0.45 + 0.35 * PlaceRelief.Noise(x / 6.0, z / 6.0, 57);
             double town = 1 - PlaceLandscape.Smooth(Math.Max(Math.Abs(x) - 120, Math.Max(-56 - z, z - 62)) / 12);
             // (final, pass 2: the towpaths along the canal's and the side canals' banks out through the fields, and a dyke path to the north and the south)
             double tow = Math.Min(Math.Min(Math.Abs(z + Bank - 2.2), Math.Abs(z + FarBank + 2.2)), Math.Min(Math.Abs(Math.Abs(x) - SideCanals[1] - SideHalf - 3.2), Math.Min(Math.Abs(x - 6), Math.Abs(x + 60))));
@@ -233,10 +262,39 @@ namespace Hacs.Viewer.Showcase.Places
                         GiwaKit.Rack(M(r[0], 9.8), new TownFrame(At0(r[0], 9.8), 0), (int)r[1], (int)(r[0] * 10) + 200);
                     GiwaKit.Stall(M(-3.2, 10.1), new TownFrame(At0(-3.2, 10.1), 180), 2.6, "fadedred", house, D(-3.2, 10.1), 41);
                 }
-                foreach (double[] b in new[] { new[] { -13.5, 1.0 }, new[] { -2.5, 0.0 }, new[] { 20.0, 1.0 } })
+                // (round 5, the openings' picture as the web's: boats seen over the quay's rail. From the square a boat under the near quay is hidden by the quay
+                // itself, so most lie along the far row's water doors and one is poled down the middle; a mast with its sail furled stands over the rail from the near ones)
+                foreach (double[] b in new[] { new[] { -13.5, -12.75, 1, 1 }, new[] { -2.5, -12.75, 0, 0 }, new[] { 22.6, -12.75, 1, 1 },
+                    new[] { -9.0, -17.45, 1, 0 }, new[] { 3.5, -17.45, 0, 0 }, new[] { 10.4, -17.45, 1, 1 }, new[] { 24.5, -17.45, 1, 0 }, new[] { -5.0, -14.7, 1, 0 } })
                 {
-                    var f = new TownFrame(new P3(b[0], Water, -12.75), 90 + 3 * TownMesh.Hash((int)b[0], 3, 75));
-                    GiwaKit.Boat(Mesh(f.At), f, 6.2, b[1] > 0, house, Math.Max(1, Detail(f.At, true)));
+                    var f = new TownFrame(new P3(b[0], Water, b[1]), 90 + (b[1] > -14 || b[1] < -16 ? 3 : 14) * TownMesh.Hash((int)b[0], 3, 75));
+                    TownMesh boat = Mesh(f.At);
+                    GiwaKit.Boat(boat, f, 6.2, b[2] > 0, house, Math.Max(1, Detail(f.At, true)));
+                    if (b[3] > 0)
+                    {
+                        P3 step = f.P(0, 0.1, 1.9), top = step + P3.Up * 4.3, yard = f.Way(0, 0, 1);
+                        boat.Pole("boatwood", step, top, 0.06, 0.035, 5);
+                        boat.Pole("boatwood", top - P3.Up * 0.5 - yard * 1.3, top - P3.Up * 0.5 + yard * 1.3, 0.03, 0.03, 4);
+                        boat.Pole("hemp", top - P3.Up * 0.62 - yard * 1.15, top - P3.Up * 0.62 + yard * 1.15, 0.09, 0.09, 5);
+                    }
+                }
+                // (the stone bridge in the openings' frame: a hump bridge from the quay, the rail open for its steps, over to a door in the far row: its far steps
+                // go in under the house, as a water town's bridge runs into a covered way. Drawing only: it stands off the fighting ground)
+                {
+                    var f = new TownFrame(new P3(SquareBridge, 0, -(Bank + FarBank) / 2), 90);
+                    GiwaKit.HumpBridge(M(SquareBridge, -Bank), f, FarBank - Bank, 1.8, 2.2, 3.0, Water, house, 3);
+                    var door = new TownFrame(new P3(SquareBridge, 0, -FarBank), 0);
+                    TownMesh d = M(SquareBridge, -FarBank);
+                    d.Box("dark", door, -1.0, 1.0, 0.3, 3.2, 0, 0.05);
+                    foreach (int e in new[] { -1, 1 }) d.Box(house.Coping, door, e > 0 ? 1.0 : -1.3, e > 0 ? 1.3 : -1.0, Water - 0.2, 3.2, 0, 0.2, 0.8);
+                    d.Box(house.Coping, door, -1.5, 1.5, 3.2, 3.52, 0, 0.26, 0.9);
+                    d.Box("oxblood", door, -0.75, 0.75, 3.62, 3.98, 0, 0.07);
+                }
+                // (two or three willows on the quay, between the court and the rail; over the court their strands are browsed clear above a man's reach)
+                foreach (double[] w in new[] { new[] { 4.0, 6.4 }, new[] { 13.2, 7.0 }, new[] { 20.9, 6.2 } })
+                {
+                    var foot = new P3(w[0], 0, -10.65);
+                    GiwaKit.Willow(M(foot.X, foot.Z), foot, w[1], house, 2, (int)(w[0] * 10) + 300, (x, z) => Math.Abs(x) < CourtX + 0.8 && Math.Abs(z) < CourtZ + 0.8 ? 3.3 : 0.6);
                 }
                 foreach (double x in new[] { -27.2, 23.4 }) GiwaKit.Paifang(M(x, -9.05), new TownFrame(At0(x, -9.05), 90), 4.0, 5.0, house, D(x, -9.05), (int)x + 60);
                 // (the gutters under the north and south eaves' drip: a dark slot in the flags, green along it)
@@ -247,11 +305,13 @@ namespace Hacs.Viewer.Showcase.Places
                     g.Quad("moss", new P3(-18, 0.012, z + 0.09), new P3(18, 0.012, z + 0.09), new P3(18, 0.012, z + 0.4), new P3(-18, 0.012, z + 0.4), P3.Up, 0.9, 1);
                 }
                 // (the pools: where the paving has worn hollow, more toward the quay and the gutters than in the trodden middle)
-                for (int k = 0; k < 26; k++)
+                for (int k = 0; k < 44; k++)
                 {
                     double x = -24 + 44 * TownMesh.Hash(k, 1, 76), z = -10.5 + 20.5 * TownMesh.Hash(k, 2, 76), size = 0.5 + 1.5 * TownMesh.Hash(k, 3, 76);
                     if (Math.Abs(x + 22.6) < 2.5 && Math.Abs(z + 8.2) < 2.5) continue;
-                    GiwaKit.Puddle(M(x, z), At0(x, z), size, size * (0.45 + 0.4 * TownMesh.Hash(k, 4, 76)), 180 * TownMesh.Hash(k, 5, 76), k + 90);
+                    // (round 5: off the walked lines, which are worn but drain; clear of the bridge's foot and the well)
+                    if (Walked(x, z) > 0.6 || (Math.Abs(x - SquareBridge) < 2.6 && z < -8.6) || (Math.Abs(x + 20.6) < 1.6 && Math.Abs(z + 2.6) < 1.6)) continue;
+                    GiwaKit.Puddle(M(x, z), At0(x, z), size, 1 + (int)(2.99 * TownMesh.Hash(k, 4, 76)), k + 90);
                 }
             }
 
@@ -319,7 +379,23 @@ namespace Hacs.Viewer.Showcase.Places
                         {
                             P3 mid = f.P((a + b) / 2, 0, 0);
                             if (Mouth(mid.X)) return;
-                            if (item.Kind == "quayrail") GiwaKit.Balustrade(Mesh(mid), f.P(a, 0, 0), f.P(b, 0, 0), house, Detail(mid), 0.85);
+                            if (item.Kind == "quayrail")
+                            {
+                                // (round 5: the square's quay rail opens for its bridge's steps)
+                                P3 pa = f.P(a, 0, 0), pb = f.P(b, 0, 0);
+                                double span = pb.X - pa.X, t0 = 0, t1 = 0;
+                                if (Math.Abs(pa.Z + Bank - 0.25) < 0.2 && Math.Abs(pb.Z - pa.Z) < 0.01 && Math.Abs(span) > 0.1)
+                                {
+                                    t0 = (SquareBridge - 1.75 - pa.X) / span; t1 = (SquareBridge + 1.75 - pa.X) / span;
+                                    if (t0 > t1) { double swap = t0; t0 = t1; t1 = swap; }
+                                }
+                                if (t1 <= 0 || t0 >= 1) GiwaKit.Balustrade(Mesh(mid), pa, pb, house, Detail(mid), 0.85);
+                                else
+                                {
+                                    if (t0 > 0.03) GiwaKit.Balustrade(Mesh(mid), pa, f.P(a + (b - a) * t0, 0, 0), house, Detail(mid), 0.85);
+                                    if (t1 < 0.97) GiwaKit.Balustrade(Mesh(mid), f.P(a + (b - a) * t1, 0, 0), pb, house, Detail(mid), 0.85);
+                                }
+                            }
                             else Mesh(mid).Box(house.Coping, f, a, b, 0, 0.36, -0.15, 0.15, 0.8);
                         });
                         break;
