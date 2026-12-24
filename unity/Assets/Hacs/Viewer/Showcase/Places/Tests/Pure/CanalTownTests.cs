@@ -177,7 +177,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             foreach (double z in new[] { -CanalTown.Bank, -15, -CanalTown.FarBank }) Assert.That(town.GroundAt(0, z), Is.LessThan(CanalTown.Water - 0.2), "the water meets the quay's face at " + z);
             Assert.That(town.GroundAt(0, -19), Is.EqualTo(0), "the far bank");
             Assert.That(CanalTown.Held(0, 0) == 1 && CanalTown.Held(200, -15) == 1 && CanalTown.Held(0, 200) == 0);
-            Assert.That(CanalTown.Paved(0, 0) == 1 && CanalTown.Paved(0, 300) == 0);
+            Assert.That(CanalTown.Paved(0, 0) > 0.6 && CanalTown.Paved(5.75, 8.5) > 0.97 && CanalTown.Paved(0, 300) == 0);   // (round 5: off the walked lines a film of dirt lies on the flags)
         }
 
         /// <summary>The share (%) of the picture that is the canal's water, seen over the quay's kerb and low panels.</summary>

@@ -32,7 +32,7 @@ namespace Hacs.Viewer.Showcase.Places
                     }
             }
             var ridge = new List<P3>();
-            int bits = detail > 0 ? 6 : 1;
+            int bits = detail >= 2 ? 6 : detail == 1 ? 4 : 1;
             for (int k = 0; k <= bits; k++) { double t = 2.0 * k / bits - 1; ridge.Add(f.P(t * hw, top - 0.04 + st.Lift * Math.Pow(Math.Abs(t), 4), 0)); }
             m.Bar(st.RidgeTile, ridge, st.RidgeWide, st.Ridge, 0.06);
             if (detail > 0) Dust(m, st, ridge, st.RidgeWide, st.Ridge, Seed(f, 13, 7));
@@ -71,15 +71,17 @@ namespace Hacs.Viewer.Showcase.Places
                 double x = x0 + (x1 - x0) * c / cols;
                 int first = pan.Positions.Count;
                 P3 side = f.Way(1, 0, 0);
-                for (int k = 0; k <= stations; k++)
+                // (round 5: a row of round tiles in three lengths, not four: it lies within a finger of the pan's sag, and the rows are most of a roof's vertices)
+                int lengths = Math.Min(stations, 3);
+                for (int k = 0; k <= lengths; k++)
                 {
-                    double t = k / (double)stations;
+                    double t = k / (double)lengths;
                     P3 n = Normal(t), p = At(x, t);
                     pan.Add(p - side * tile, (n - side).Unit, 0, t * slant, 1);
                     pan.Add(p + n * (tile * 1.15), n, tile, t * slant, 1);
                     pan.Add(p + side * tile, (n + side).Unit, 2 * tile, t * slant, 1);
                 }
-                for (int k = 0; k < stations; k++)
+                for (int k = 0; k < lengths; k++)
                     for (int q = 0; q < 2; q++)
                     {
                         int i = first + 3 * k + q;
@@ -87,7 +89,7 @@ namespace Hacs.Viewer.Showcase.Places
                         pan.Face(i, i + 1, i + 4, facing);
                         pan.Face(i, i + 4, i + 3, facing);
                     }
-                if (detail >= 2) m.Disc(st.RidgeTile, At(x, 0) + out_ * 0.02 + P3.Up * (tile * 0.2), out_, tile * 1.12, 6);
+                if (detail >= 2) m.Disc(st.RidgeTile, At(x, 0) + out_ * 0.02 + P3.Up * (tile * 0.2), out_, tile * 1.12, 5);
             }
             P3 down = P3.Up * -0.12;
             m.Quad(st.Under, At(x0, 0) + down, At(x1, 0) + down, At(x1, 0), At(x0, 0), out_, 0.8, 1, x0);
@@ -153,7 +155,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             double high = h0 + h1;
             // (round 4: each house's lime its own: the damp risen more or less from the foot, the run-off under the eaves more or less dark, so no two walls wear the same)
-            StainedWalls(m, f, w, d, high, st.Wall, 0.55 + 0.3 * TownMesh.Hash(seed, 1, 48), 0.66 + 0.3 * TownMesh.Hash(seed, 2, 48), 1.2 + 1.6 * TownMesh.Hash(seed, 3, 48));
+            StainedWalls(m, f, w, d, high, st.Wall, 0.55 + 0.3 * TownMesh.Hash(seed, 1, 48), 0.66 + 0.3 * TownMesh.Hash(seed, 2, 48), 1.2 + 1.6 * TownMesh.Hash(seed, 3, 48), detail == 0);
             if (detail == 0)
             {
                 double top = RowRoof(m, f, w, d, high, st, 0, gables == 3 ? -0.05 : 0.1);
@@ -437,8 +439,8 @@ namespace Hacs.Viewer.Showcase.Places
                     {
                         // (final, pass 3: close to, a hanging twig thin as a cord with small narrow leaves down it, turned every way: the strands drew as green straps)
                         // (round 5, the owner's reader: the leaves drew as big flat triangles, 8 cm across at the twig. A willow's leaf: a sliver a finger wide and a
-                        // hand long, hanging nearly down the twig, one every 15 cm on alternate sides; the twig a flat cord)
-                        int leaves = Math.Max(6, (int)(hang / 0.15));
+                        // hand long, hanging nearly down the twig, one every 19 cm on alternate sides; the twig a flat cord)
+                        int leaves = Math.Max(5, (int)(hang / 0.19));
                         P3 last = from;
                         for (int q = 1; q <= leaves; q++)
                         {
@@ -493,13 +495,15 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>(round 4) A house's four walls, each in two bands: shaded <paramref name="foot"/> at the ground (the damp), clean in the middle, <paramref name="eaves"/> at the head (the run-off), the upper band <paramref name="band"/> m deep.</summary>
-        private static void StainedWalls(TownMesh m, TownFrame f, double w, double d, double high, string surface, double foot, double eaves, double band)
+        private static void StainedWalls(TownMesh m, TownFrame f, double w, double d, double high, string surface, double foot, double eaves, double band, bool plain = false)
         {
+            // (round 5) plain: a far house, never seen close: one face a wall, darker at its foot, the band under the eaves left out
             double mid = Math.Max(high * 0.45, high - band), u = f.At.X + f.At.Z;
             for (int s = 0; s < 4; s++)
             {
                 TownFrame g = f.Child(0, 0, 0, 90 * s);
                 double half = s % 2 == 0 ? w / 2 : d / 2, out_ = s % 2 == 0 ? d / 2 : w / 2;
+                if (plain) { m.Quad(surface, g.P(-half, 0, out_), g.P(half, 0, out_), g.P(half, high, out_), g.P(-half, high, out_), g.Way(0, 0, 1), foot, 1, u + 7 * s); continue; }
                 m.Quad(surface, g.P(-half, 0, out_), g.P(half, 0, out_), g.P(half, mid, out_), g.P(-half, mid, out_), g.Way(0, 0, 1), foot, 1, u + 7 * s);
                 m.Quad(surface, g.P(-half, mid, out_), g.P(half, mid, out_), g.P(half, high, out_), g.P(-half, high, out_), g.Way(0, 0, 1), 1, eaves, u + 7 * s, mid);
             }
@@ -712,7 +716,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             double r = size * 0.5, mid = -size * 0.35 - r * 0.85;
             m.Pole(st.Timber, f.P(0, mid + r * 0.8, 0), f.P(0, 0, 0), 0.01, 0.01, 3);
-            m.Lump(lit ? st.Lamp : st.Paper, f.P(0, mid, 0), new P3(r, r * 0.85, r), f.Yaw, 0, 0, 3, 0.9, detail >= 2 ? 12 : 8, detail >= 2 ? 7 : 5, null, 0, 0.6, true);
+            m.Lump(lit ? st.Lamp : st.Paper, f.P(0, mid, 0), new P3(r, r * 0.85, r), f.Yaw, 0, 0, 3, 0.9, detail >= 2 ? 10 : 8, detail >= 2 ? 6 : 5, null, 0, 0.6, true);   // (round 5: 10 by 6 from 12 by 7: smooth-shaded, a lantern reads as round at either)
             m.Pole("lacquer", f.P(0, mid + r * 0.78, 0), f.P(0, mid + r * 0.9, 0), r * 0.42, r * 0.38, 8, true);
             m.Pole("lacquer", f.P(0, mid - r * 0.9, 0), f.P(0, mid - r * 0.78, 0), r * 0.38, r * 0.42, 8, true);
             m.Pole("gilt", f.P(0, mid - r * 0.9 - size * 0.45, 0), f.P(0, mid - r * 0.9, 0), 0.02, 0.012, 4);
