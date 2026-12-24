@@ -160,7 +160,7 @@ namespace Hacs.Sim.Physics
             double force = ArmForce(body);
             if (Truthy(spec.DrawN))
             {
-                double pull = force * h.DrawPerArmN;
+                double pull = force * h.BowPerArmN;
                 DrawSharesResult shares = DrawShares(spec, pull);
                 double drawTime = Js.Max(h.DrawQuickest, Js.Min(h.DrawSlowest, spec.DrawN.Value / (pull * h.DrawEase)));
                 return new Handling { CanHold = shares.Draw >= h.MinDraw, HoldLoad = spec.DrawN.Value / pull, Speed = 1 / drawTime, Draw = shares.Draw, DrawEnergy = shares.DrawEnergy, DrawTime = drawTime };
@@ -184,6 +184,9 @@ namespace Hacs.Sim.Physics
             handled.ReloadSeconds = spanned.ReloadSeconds;
             return handled;
         }
+
+        /// <summary>The share of a full draw's energy stored by a man who can pull <paramref name="pulls"/> of the bow's draw weight, by the same draw curve.</summary>
+        public static double DrawEnergyAt(double fullness, double pulls) => pulls >= 1 ? 1 : JsMath.Pow(pulls, 1 / (1 - fullness));
 
         /// <summary>
         /// How far a man who pulls `pull` N draws a bow (`draw`, the share of its power stroke) and the share of its full draw's energy he stores

@@ -113,6 +113,22 @@ namespace Hacs.Sim.Tests.Bench
             return ((man.Root[0] - from) / (world.Time - began), man.Stamina);
         }
 
+        // (what of his bar `metres` at `speed` take, his pace over the ground given him; and how far he goes at it before it is empty)
+        private static (double Spent, double Far) Over(BodyInputs inputs, double speed, double metres)
+        {
+            World world = Made(inputs, Man("sports", 0), 1, 20);
+            Fighter man = world.Fighters[0];
+            double gone = 0, spent = double.NaN;
+            while (man.Stamina > 0.001 && gone < 5000)
+            {
+                man.RootVelocity = new[] { speed, 0.0 };
+                Timers.UpdateTimers(world, man, 0.1);
+                gone += speed * 0.1;
+                if (double.IsNaN(spent) && gone >= metres) spent = 1 - man.Stamina;
+            }
+            return (spent, gone);
+        }
+
         private static (double Stamina, double Strokes, double Spent) Minute(string kind, double design)
         {
             var all = new (double, double, double)[24];
@@ -146,7 +162,7 @@ namespace Hacs.Sim.Tests.Bench
         [Test, Timeout(3600000)]
         public void WhatAKitCostsTheSameMan()
         {
-            var o = new StringBuilder("| kit | kg | walk 1.3 m/s, W | per kg over his own | run 3 m/s, W | per kg over his own | 20 s run m/s | bar left | stroke m/s | to top s | stroke cost | up again s | turn about s | minute: mean bar | strokes a man | share under 0.2 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+            var o = new StringBuilder("| kit | kg | walk 1.3 m/s, W | per kg over his own | run 3 m/s, W | per kg over his own | 20 s run m/s | bar left | 100 m at that pace takes | 100 m at 3.2 m/s takes | empty at 3.2 m/s after, m | stroke m/s | to top s | stroke cost | up again s | turn about s | minute: mean bar | strokes a man | share under 0.2 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
             foreach ((string name, string kind, double design) in Kits)
             {
                 Fighter man = Made(Man(kind, design), Man("sports", 0), 1, 20).Fighters[0];
@@ -156,46 +172,58 @@ namespace Hacs.Sim.Tests.Bench
                 (double stroke, double cost, double seconds) = Stroke(Man(kind, design));
                 (double bar, double strokes, double spent) = Minute(kind, design);
                 o.Append("| ").Append(name).Append(" | ").Append(F(kg, "0.0")).Append(" | ").Append(F(walk, "0")).Append(" | ").Append(kg > 0 ? F(walk / kg / (heat.Walk * 1.3)) : "-").Append(" | ").Append(F(run, "0")).Append(" | ")
-                    .Append(kg > 0 ? F(run / kg / (heat.Run * 3)) : "-").Append(" | ").Append(F(speed)).Append(" | ").Append(F(left)).Append(" | ").Append(F(stroke)).Append(" | ").Append(F(seconds)).Append(" | ").Append(F(cost, "0.000")).Append(" | ")
+                    .Append(kg > 0 ? F(run / kg / (heat.Run * 3)) : "-").Append(" | ").Append(F(speed)).Append(" | ").Append(F(left)).Append(" | ").Append(F(Over(Man(kind, design), speed, 100).Spent)).Append(" | ").Append(F(Over(Man(kind, design), 3.2, 100).Spent)).Append(" | ").Append(F(Over(Man(kind, design), 3.2, 100).Far, "0")).Append(" | ").Append(F(stroke)).Append(" | ").Append(F(seconds)).Append(" | ").Append(F(cost, "0.000")).Append(" | ")
                     .Append(F(Rise(Man(kind, design)))).Append(" | ").Append(F(Turn(Man(kind, design)))).Append(" | ").Append(F(bar)).Append(" | ").Append(F(strokes, "0.0")).Append(" | ").Append(F(spent)).Append(" |\n");
             }
             Out(o);
         }
 
-        /// <summary>Half an hour's walk at 1.3 m/s in the sun, on foot or in the saddle, then a fight to the end against his own like come fresh.</summary>
+        private static readonly (string Name, MarchOrder March, bool Rides)[] Marches =
+        {
+            ("4 km road", new MarchOrder { Metres = 4000, Pace = 1.3, Ground = 1 }, false),
+            ("8 km road", new MarchOrder { Metres = 8000, Pace = 1.3, Ground = 1 }, false),
+            ("20 km road", new MarchOrder { Metres = 20000, Pace = 1.3, Ground = 1 }, false),
+            ("20 km ridden", new MarchOrder { Metres = 20000, Pace = 1.3, Ground = 1 }, true),
+            ("20 km mud, dry", new MarchOrder { Metres = 20000, Pace = 1, Ground = 1.8, Drank = 0 }, false),
+            ("20 km road, a night's rest, fed", new MarchOrder { Metres = 20000, Pace = 1.3, Ground = 1, RestHours = 10 }, false),
+        };
+
+        /// <summary>
+        /// What a march leaves of each kit's man (18 degrees, a road, water to hand unless said), then his fight on foot against his own like come fresh: HACS_SEEDS of them after 20 km.
+        /// </summary>
         [Test, Timeout(7200000)]
         public void AMarchThenAFight()
         {
             int seeds = int.TryParse(Environment.GetEnvironmentVariable("HACS_SEEDS"), out int n) ? n : 40;
-            var o = new StringBuilder("| kit | way | core °C after | bar after | won, of " + seeds + " | lost | neither |\n|---|---|---|---|---|---|---|\n");
+            var o = new StringBuilder("| kit | march | store left | water lost, % of him | core | bar comes back at | bar at most |\n|---|---|---|---|---|---|---|\n");
             foreach ((string name, string kind, double design) in Kits)
-                foreach (bool mounted in new[] { false, true })
+                foreach ((string way, MarchOrder march, bool rides) in Marches)
                 {
-                    var end = new (double Core, double Bar, int Won)[seeds];
+                    World world = Made(Man(kind, design, rides), Man("sports", 0), 1, 20);
+                    Fighter man = world.Fighters[0];
+                    Reserves.March(world, man, march);
+                    o.Append("| ").Append(name).Append(" | ").Append(way).Append(" | ").Append(F(man.Heat.Stores)).Append(" | ").Append(F(100 * man.Heat.Dry, "0.0")).Append(" | ").Append(F(man.Heat.Core, "0.0")).Append(" | ")
+                        .Append(F(HeatFns.HeatRecovery(T.Config, man) / man.Heat.Kit.Breath)).Append(" | ").Append(F(Reserves.BarOf(man))).Append(" |\n");
+                }
+            o.Append("\n| kit | came | won, of " + seeds + " | lost | neither in 120 s |\n|---|---|---|---|---|\n");
+            foreach ((string name, string kind, double design) in Kits)
+                foreach ((string way, MarchOrder march) in new[] { ("fresh", null), ("20 km road", Marches[2].March), ("20 km mud, dry", Marches[4].March) })
+                {
+                    var end = new int[seeds];
                     Parallel.For(0, seeds, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
                     {
                         World world;
                         lock (Kits) world = Made(Man(kind, design), Man(kind, design), i + 1, 5);
-                        Fighter man = world.Fighters[0];
-                        // (the march in the timers alone: his pace over the ground given him, or the horse's under him, whose rider moves nothing himself)
-                        for (int k = 0; k < 1800 * 10; k++)
-                        {
-                            man.RootVelocity = new[] { mounted ? 0 : 1.3, 0.0 };
-                            Timers.UpdateTimers(world, man, 0.1);
-                        }
-                        man.RootVelocity = new[] { 0.0, 0 };
-                        end[i].Core = man.Heat.Core;
-                        end[i].Bar = man.Stamina;
+                        if (march != null) Reserves.March(world, world.Fighters[0], march);
                         for (int k = 0; k < 120 * 60 && world.Fighters.TrueForAll(f => f.State != FighterStates.Out); k++)
                         {
                             Hacs.Sim.AI.Think.ThinkAll(OrdersTool.Ai, world, 1.0 / 60);
                             Engine.Sim.Step(world, 1.0 / 60);
                         }
                         bool out0 = world.Fighters[0].State == FighterStates.Out, out1 = world.Fighters[1].State == FighterStates.Out;
-                        end[i].Won = out0 == out1 ? 0 : out1 ? 1 : -1;
+                        end[i] = out0 == out1 ? 0 : out1 ? 1 : -1;
                     });
-                    o.Append("| ").Append(name).Append(" | ").Append(mounted ? "rode" : "walked").Append(" | ").Append(F(end.Average(x => x.Core))).Append(" | ").Append(F(end.Average(x => x.Bar))).Append(" | ")
-                        .Append(end.Count(x => x.Won > 0)).Append(" | ").Append(end.Count(x => x.Won < 0)).Append(" | ").Append(end.Count(x => x.Won == 0)).Append(" |\n");
+                    o.Append("| ").Append(name).Append(" | ").Append(way).Append(" | ").Append(end.Count(x => x > 0)).Append(" | ").Append(end.Count(x => x < 0)).Append(" | ").Append(end.Count(x => x == 0)).Append(" |\n");
                 }
             Out(o);
         }

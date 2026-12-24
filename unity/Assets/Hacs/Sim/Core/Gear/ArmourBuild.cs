@@ -55,9 +55,23 @@ namespace Hacs.Sim
         /// <summary>The left side's share of a pair's weight.</summary>
         public readonly double Left;
 
+        /// <summary>The plate's thickness at its middle (mail: its wire's); its metal (ARMOUR_METALS, or mail, butted, leather, paper), null for the kit's own.</summary>
         public readonly double? Mm;
         public readonly string Metal;
+
+        /// <summary>How many plates lie over a point of it on the mean: over 1 for lapped plates, under 1 for splints and mirrors with room between.</summary>
+        public readonly double Overlap = 1;
+
+        /// <summary>What is behind it, and how thick (mm).</summary>
         public readonly string Backing;
+        public readonly double BackingMm;
+
+        /// <summary>Whether a mail shirt is worn under its plates.</summary>
+        public readonly bool OverMail;
+
+        /// <summary>What it asks of a 10 mm point, square on (J), in this metal of the kit's where it names none of its own.</summary>
+        public double PointJoules(string kitMetal) =>
+            ArmourProof.PointJoules(Mm ?? 0, Mm > 0 ? Metal ?? kitMetal : null, Overlap, BackingMm) + (OverMail ? ArmourProof.MailJoules : 0);
 
         /// <summary>The share of the place's surface that is armoured.</summary>
         public readonly double? Cover;
@@ -74,7 +88,10 @@ namespace Hacs.Sim
                     case "left": Left = v.Number(); break;
                     case "mm": Mm = v.Number(); break;
                     case "metal": Metal = v.Text(); break;
+                    case "overlap": Overlap = v.Number(); break;
                     case "backing": Backing = v.Text(); break;
+                    case "backingMm": BackingMm = v.Number(); break;
+                    case "over": OverMail = v.Text() == "mail" ? true : throw new FormatException(v.Path + ": only mail is worn under plates here"); break;
                     case "cover": Cover = v.Number(); break;
                     case "note": break;
                     default: throw new FormatException(v.Path + ": a place of an armour build has no such key");
@@ -124,6 +141,7 @@ namespace Hacs.Sim
         public readonly double PerLayer;
         private readonly OrderedMap<string, ArmourBuild> _kinds = new OrderedMap<string, ArmourBuild>();
         private readonly OrderedMap<string, ArmourBuild> _under = new OrderedMap<string, ArmourBuild>();
+        private readonly OrderedMap<string, ArmourPiece> _heads = new OrderedMap<string, ArmourPiece>();
 
         private ArmourBuildTables(DataNode root)
         {
@@ -138,6 +156,7 @@ namespace Hacs.Sim
             PerLayer = carry["perLayer"].Number();
             foreach (KeyValuePair<string, DataNode> member in root["kinds"].Members) _kinds[member.Key] = new ArmourBuild(member.Value); // js-for-of
             foreach (KeyValuePair<string, DataNode> member in root["under"].Members) _under[member.Key] = new ArmourBuild(member.Value); // js-for-of
+            foreach (KeyValuePair<string, DataNode> member in root["heads"].Members) _heads[member.Key] = new ArmourPiece(member.Value); // js-for-of
         }
 
         public double WalkCost(int place) => _walk[place];
@@ -150,6 +169,9 @@ namespace Hacs.Sim
 
         /// <summary>An armour kind's build (ARMOR_KINDS' names, and those of the kits drawn whole).</summary>
         public ArmourBuild Of(string kind) => _kinds[Has(kind) ? kind : NoKind];
+
+        /// <summary>What a helmet is made of, by the head piece drawn; null where the table does not say (its weight is HELMETS').</summary>
+        public ArmourPiece HeadOf(string head) => head != null && _heads.TryGetValue(head, out ArmourPiece piece) ? piece : null;
 
         /// <summary>The build of a layer under a kit (UNDER_ARMOUR's names).</summary>
         public ArmourBuild Under(string name) => _under[name];

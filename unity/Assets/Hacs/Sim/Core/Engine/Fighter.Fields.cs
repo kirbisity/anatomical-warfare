@@ -1680,8 +1680,11 @@ namespace Hacs.Sim.Engine
         public double[] Off;
     }
 
-    /// <summary>world.fighters[].heat: 5 keys.</summary>
-    [JsKeys("core,last,debt,kit,toSweat")]
+    /// <summary>
+    /// world.fighters[].heat: 9 keys. (The last four Unity's own. `spare`: the share of his breath his moving leaves over to fill the bar, 1 standing, Heat.cs. Physics/Reserves.cs:
+    /// `stores`, what is left of his carbohydrate, 1 full; `dry`, the water he has lost over his body's weight; `wind`, what the two leave of his recovery.)
+    /// </summary>
+    [JsKeys("core,last,debt,kit,toSweat,spare,stores,dry,wind")]
     public sealed partial class Heat
     {
         public double Core;
@@ -1689,6 +1692,10 @@ namespace Hacs.Sim.Engine
         public double Debt;
         public Kit Kit;
         public double ToSweat;
+        public double Spare = 1;
+        public double Stores = 1;
+        public double Dry;
+        public double Wind = 1;
     }
 
     /// <summary>world.fighters[].limbCache: 6 keys.</summary>

@@ -110,7 +110,9 @@ namespace Hacs.Sim.Tests
             // At the march's walk, or (dressing on the slowest) as fast as men in armour step facing the enemy.
             Assert.That(along / 5 > 0.6 && along / 5 <= C.March.Advance + 0.05, "at a steady walk: " + along / 5 + " m/s");
             Assert.That(Apart(middle, new[] { command.Offset[0] - offset[0], command.Offset[1] - offset[1] }) < 0.6, "with the offset: " + middle[0] + ", " + middle[1] + " against " + (command.Offset[0] - offset[0]));
-            Assert.That(spread < 0.4, "the shape kept: " + spread + " m");
+            // (Held to 0.4 m once: 29 of the 34 are struck by the Han's bolts in these eight seconds, and since plate turns a bolt by its slope and no longer three times in four by chance,
+            // more of them check and fall a step behind.)
+            Assert.That(spread < 1, "the shape kept: " + spread + " m");
             // Near the enemy (Sekigahara's lines start some 25 m apart) the advance becomes a charge that way.
             (World nearWorld, Fighter nearPlayer, List<Fighter> nearMen) = OrderBattle("sekigahara", 1);
             Command given = Give(nearWorld, nearPlayer, "advance");
