@@ -86,6 +86,7 @@ namespace Hacs.Viewer
                 }
                 _shieldTint[i] = paint.a == 0 ? new Color32(255, 255, 255, 255) : paint;
             }
+            (_sheaths ??= new Sheaths(_material, _shadows)).Bind(source);
         }
 
         public void Begin()
@@ -98,6 +99,7 @@ namespace Hacs.Viewer
         /// <summary>Add fighter <paramref name="i"/>'s weapons and shield of the frame (all that have a mesh); false for none of them drawn.</summary>
         public void Add(FrameBuffer f, int i)
         {
+            _sheaths?.Add(_source, f, i, Eye, _used);
             byte flags = f.Flags[i];
             if (FrameFlags.HasMain(flags)) { AddWeapon(f.MainKind[i], f.MainArms, i); AddDrawnBow(f, i); }
             if (FrameFlags.HasOff(flags)) AddWeapon(f.OffKind[i], f.OffArms, i);
@@ -119,6 +121,7 @@ namespace Hacs.Viewer
         /// <summary>Where the camera stands (BattleViewer.DrawFrame): what is drawn close to it only.</summary>
         public static Vector3 Eye;
         private InstanceBatch _hold;
+        private Sheaths _sheaths;
 
         /// <summary>The grip and the arm's loop behind a man's shield, on the arm whose hand is at it.</summary>
         private void AddHold(FrameBuffer f, int i, string kind, Vector3 centre)

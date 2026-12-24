@@ -2,7 +2,6 @@
  "about": "Unity-owned additions to the loft's tables (gen-loftdata.mjs merges them over the web's: an object merged key by key, anything else replaced). Baked into Resources/hacs-loftdata.bytes; edit here, then run node unity/Tools~/gen-loftdata.mjs.",
  "tables": {
   "TOPS": {
-   "kosode": { "neck": 1.0 },
    "mingRobe": {
     "hem": -0.1,
     "neck": 0.97,
@@ -286,7 +285,7 @@
    }
   },
   "DRAPES": {
-   "kosode": { "crest": 0.9, "ease": [[-0.12, 0], [0.6, 0], [1.05, 0]], "creases": [[0.75, -30, 0.35, -120, 0.01, 0.024], [0.8, 20, 0.4, 95, 0.01, 0.024]] },
+   "kosode": { "crest": 0.9, "neck": 1.0, "ease": [[-0.12, 0], [0.6, 0], [1.05, 0]], "creases": [[0.75, -30, 0.35, -120, 0.01, 0.024], [0.8, 20, 0.4, 95, 0.01, 0.024]] },
   "armingKosode": { "crest": 0.5,
     "guard": 0.12,
     "slack": [

@@ -512,7 +512,9 @@ namespace Hacs.Viewer
             bool armoured = Js2.Truthy(look.Get("armor"));
             bool robeCollar = Js2.Truthy(topShape.Get("collar"));
             bool zip = Js2.Truthy(topLook.Get("zip")), waistcoatOver = Js2.Truthy(topLook.Get("waistcoat"));
-            double topNeckAt = Js2.Truthy(topShape) ? topShape.Get("neck").Number : 0;
+            double topNeckAt = Js2.Truthy(topShape) ? NeckOf() : 0;
+            // (Unity: a drape may close the neck higher)
+            double NeckOf() => Js2.Num(LooseCloth.Of(topLook).Get("neck"), topShape.Get("neck").Number);
             PaintFunc topPattern = (ring, angle, index, step) =>
             {
                 // (a wrapped robe's collar round the nape: its own top edge, behind the neck's sides)
@@ -859,7 +861,7 @@ namespace Hacs.Viewer
                 // :5609-5617 (under a coat of the kit closed at the neck, the shirt ends behind at the coat's neck)
                 double coatTop = double.NegativeInfinity;
                 foreach (DressValue piece in ArmorPieces(kit, "trunk", "l")) coatTop = Math.Max(coatTop, piece[1].Number);
-                double topNeck = topShape.Get("neck").Number;
+                double topNeck = NeckOf();
                 HolesFunc behind = null;
                 if (coatTop >= LOFT.Get("closedJoint").Get("top").Get("trunk").Number && coatTop < topNeck && !lowDetail) behind = (t, angle) => t > coatTop && PageMath.Cos(angle) < 0;
                 // (:5612 a tailored coat's trunk ends at its own `body`: its skirt hangs on below, CoatSkirt)
@@ -1334,7 +1336,7 @@ namespace Hacs.Viewer
                     if (Js2.Truthy(worn.Get("sleeveFlare")))
                     {
                         double flareTo = worn.Get("sleeveFlare").Number;
-                        bool drapedHang = own && !plate && LooseCloth.Of(topLook).IsObject;
+                        bool drapedHang = own && !plate && !armoured && LooseCloth.Of(topLook).IsObject;
                         ArmourRings upper = UpperArmRings(drapedHang ? Math.Max(head, -0.1) : head, drapedHang ? 1.14 : 1.05, FoldRows(Count(6), drapedHang));
                         double elbowSize = Math.Max(upper[upper.Count - 1].Depth, upper[upper.Count - 1].Width);
                         double hang = Js2.Num(worn.Get("sleeveHang"), 0);
