@@ -65,7 +65,16 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     s.smoothness = half(1.0 - i.uv.w);
     float3 normal = float3(0, 0, 1);
     // (10: the plates inside, on faces of their own; on the coarse levels, a single skin, the riveted cloth's own back)
-    if (finish == 10 || finish == 6 && s.facing < 0) KitPlates(uv, pixel, s, normal);
+    if (finish == 10 || finish == 6 && s.facing < 0)
+    {
+        KitPlates(uv, pixel, s, normal);
+        // (the coat's cloth turned in over their edge, 14 mm of it)
+        float hem = 1.0 - KitStep(0.014, max(0.0012, pixel), i.color.a * (finish == 10 ? 0.2 : 0.1));
+        s.albedo = half3(lerp(s.albedo, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3].rgb * 0.45, hem));
+        s.metallic *= half(1.0 - hem);
+        s.smoothness = half(lerp(s.smoothness, 0.08, hem));
+        normal.xy *= 1.0 - hem;
+    }
     else if (finish == 1)
     {
         // wool: a plain weave of 1.5 mm threads, a slow unevenness of the dye, a soft grazing sheen

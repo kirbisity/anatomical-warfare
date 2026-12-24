@@ -43,15 +43,7 @@ def patch_edge(points, faces, weld):
     at = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
     _, first, count = np.unique(edges, axis=0, return_index=True, return_counts=True)
     ends = at[first[count == 1]]
-    return np.concatenate([points[ends[:, 0]] * (1 - t) + points[ends[:, 1]] * t for t in np.linspace(0, 1, 7)])
-
-
-def edge_ids(faces, weld):
-    """The welded points on the free edges of a patch of faces."""
-    ids = weld[faces]
-    edges = np.sort(np.concatenate([ids[:, [0, 1]], ids[:, [1, 2]], ids[:, [2, 0]]]), axis=1)
-    pairs, count = np.unique(edges, axis=0, return_counts=True)
-    return np.unique(pairs[count == 1])
+    return np.concatenate([points[ends[:, 0]] * (1 - t) + points[ends[:, 1]] * t for t in np.linspace(0, 1, 13)])
 
 
 def studs_above(head, a, index):
@@ -137,7 +129,7 @@ for level in ('near', 'crowd', 'far'):
         index = index[~(mine & (points[index, 1].min(1) < ROBE))]
     _, weld = np.unique(np.round(points, 5), axis=0, return_inverse=True)
     weld = weld.reshape(-1)
-    copies = []
+    copies, edges = [], []
     if level == 'near':
         index = studs_above(head, a, index)
         points = a['position']
@@ -152,9 +144,8 @@ for level in ('near', 'crowd', 'far'):
             out = (normal[:, 0] * middle[:, 0] + normal[:, 2] * middle[:, 2]) / np.hypot(middle[:, 0], middle[:, 2])
             lining = zone('felt') if name == 'helmet.nape' else zone('cloth_dark')
             inside = mine[(out < -0.4) & (a['zone'][index[mine, 0]] == lining) & (a['side'][index[mine, 0]] == 1)]
-            # (the border: every face with a point on the edge, one row of the cloth's quads)
-            covered = inside[~np.isin(weld[index[inside]], edge_ids(index[inside], weld)).any(1)]
-            # (points of their own: the border keeps its cloth)
+            covered = inside
+            edges.append((np.unique(index[inside]), patch_edge(points, index[inside], weld)))
             copies.append(covered)
             print(' ', name, len(inside), 'inner faces,', len(covered), 'plated')
         covered, count = np.concatenate(copies), len(points)
@@ -164,6 +155,12 @@ for level in ('near', 'crowd', 'far'):
             if key != 'index':
                 a[key] = np.concatenate([a[key], a[key][used]])
         a['zone'][count:] = plates
+        # (their side: 2 and how far each lies from the panel's edge, mm, for the shader's cloth border)
+        far = np.zeros(len(used))
+        for mine, edge in edges:
+            for v in mine:
+                far[np.searchsorted(used, v)] = np.linalg.norm(edge - points[v], axis=1).min()
+        a['side'][count:] = 2 + np.minimum(np.round(far * 1000), 200).astype(np.uint8)
     a['index'] = index
     # (points no face uses any more)
     keep = np.unique(index)
