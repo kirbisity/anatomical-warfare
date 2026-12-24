@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Hacs.Sim;
-using Hacs.Sim.Body;
 using NUnit.Framework;
 using UnityEngine;
 
