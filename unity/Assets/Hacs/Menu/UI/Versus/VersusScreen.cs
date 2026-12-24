@@ -709,7 +709,7 @@ namespace Hacs.Menu.UI
                     _name.text = strings.Name(card.Title);
                     _line.text = strings.NameLine(card.Line);
                     PickerPeriod period = card.Period;
-                    _period.text = period == null ? "" : strings.Name(period.Label) + (string.IsNullOrEmpty(period.Years) ? "" : " " + period.Years);
+                    _period.text = period == null ? "" : strings.Name(period.Label) + (string.IsNullOrEmpty(period.Years) ? "" : " " + strings.Years(period.Years));
                 }
                 _em.style.display = _em.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
                 // his strength in stars (the number behind them on hover or a long press), and what he costs

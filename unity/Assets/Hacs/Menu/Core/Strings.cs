@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Hacs.Menu
 {
@@ -65,6 +66,16 @@ namespace Hacs.Menu
         /// <summary>Every UI string's key, and whether it has words of its own in a language (what the tests hold the tables to).</summary>
         public IEnumerable<string> Keys => _ui.Keys;
         public bool Has(string key, Lang lang) => _ui.TryGetValue(key, out Localized entry) && !string.IsNullOrEmpty(lang == Lang.Zh ? entry.Zh : entry.En);
+
+        private static readonly Regex About = new Regex(@"\bc\.\s*"), Before = new Regex(@"(\d+)\s*BC\b"), After = new Regex(@"\bAD\s*(\d+)");
+
+        /// <summary>A period's years kept English in the data ("c. 1400-1480", "105 BC-AD 404"), in the language in force.</summary>
+        public string Years(string english)
+        {
+            if (string.IsNullOrEmpty(english) || Lang == Lang.En) return english ?? "";
+            if (_names.TryGetValue(english, out string zh)) return zh;
+            return After.Replace(Before.Replace(About.Replace(english, "约"), "公元前$1年"), "公元$1年");
+        }
 
         /// <summary>A line of names joined by dots ("Long sword · mail, surcoat and great helm"), each put in the language in force.</summary>
         public string NameLine(string english)
