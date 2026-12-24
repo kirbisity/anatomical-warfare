@@ -222,6 +222,7 @@ namespace Hacs.Player.FaceMaker
                 number.text = _sculpt.Get(slider.Id).ToString(CultureInfo.InvariantCulture);
             });
             reset.name = "face-reset-" + slider.Id;
+            reset.Pad(PadMarks.X);   // (X on the slider beside it: left and right there move it)
             reset.tooltip = _strings.T("face.resetSlider", Vars("name", name));
             reset.style.marginTop = 0;
             reset.style.marginLeft = 6;
@@ -304,12 +305,14 @@ namespace Hacs.Player.FaceMaker
             var field = new TextField { value = held ?? "", name = "face-colour-hex-" + control.Id, maxLength = 7 };
             field.style.width = 90;
             field.style.marginTop = 4;
-            field.RegisterCallback<FocusOutEvent>(_ =>
+            void Taken()
             {
                 string hex = FaceMakeup.HexOf(field.value);
                 if (hex != null && hex != held) Use(FaceEditor.WithMakeupColour(_sculpt, control, hex), true);
                 else field.SetValueWithoutNotify(held ?? "");
-            });
+            }
+            field.RegisterCallback<FocusOutEvent>(_ => Taken());
+            field.PadSettled(Taken);   // (written on the pad's board, it never has the focus)
             row.Add(field);
             box.Add(row);
             return box;
@@ -399,17 +402,8 @@ namespace Hacs.Player.FaceMaker
             return hex != null && ColorUtility.TryParseHtmlString(hex.StartsWith("#") ? hex : "#" + hex, out Color c) ? c : new Color(0.78f, 0.6f, 0.48f);
         }
 
-        // A set's name as a person reads it: "westAfrican" -> "West African".
-        private static string SetWord(string set)
-        {
-            var text = new System.Text.StringBuilder();
-            for (int i = 0; i < set.Length; i++)
-            {
-                if (i > 0 && char.IsUpper(set[i])) text.Append(' ');
-                text.Append(i == 0 ? char.ToUpperInvariant(set[i]) : set[i]);
-            }
-            return text.ToString();
-        }
+        // A set's name as a person reads it: "westAfrican" -> "West African", in the language in force.
+        private string SetWord(string set) => _strings.Name(MoveNames.Spaced(set, true));
 
         // ---- the face as text and as a file --------------------------------------------------------------------------------
 
@@ -469,7 +463,7 @@ namespace Hacs.Player.FaceMaker
                 File.WriteAllText(FilePath(), _sculpt.ToJson());
                 _message = _strings.T("face.fileSaved", Vars("path", FilePath()));
             }
-            catch (Exception e) { _message = e.Message; }
+            catch (Exception e) { Debug.LogWarning("[face] " + e.Message); _message = HudWords.Of(_strings.Lang, "fail.file"); }
             Redraw();
         }
 
@@ -479,7 +473,7 @@ namespace Hacs.Player.FaceMaker
             if (!File.Exists(path)) { _message = _strings.T("face.fileNone", Vars("path", path)); Redraw(); return; }
             string text;
             try { text = File.ReadAllText(path); }
-            catch (Exception e) { _message = e.Message; Redraw(); return; }
+            catch (Exception e) { Debug.LogWarning("[face] " + e.Message); _message = HudWords.Of(_strings.Lang, "fail.file"); Redraw(); return; }
             LoadText(text);
         }
 

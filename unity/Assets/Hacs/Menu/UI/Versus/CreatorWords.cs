@@ -93,6 +93,7 @@ namespace Hacs.Menu.UI
             ["opt.lamellar"] = ("lamellar", "札甲"),
             ["opt.brigandine"] = ("brigandine", "布面甲"),
             ["opt.mingFront"] = ("front barding", "马面帘与胸甲"),
+            ["opt.robotShell"] = ("robot shell", "机甲外壳"),
             ["opt.mail"] = ("mail", "锁子甲"),
             ["opt.leather"] = ("leather", "皮甲"),
             ["opt.scale"] = ("scale", "鳞甲"),
