@@ -231,7 +231,7 @@ namespace Hacs.Viewer
             return under * 2 > asked;
         }
 
-        internal static bool Hits(D3 from, D3 way, D3 a, D3 b, D3 c, double most)
+        public static bool Hits(D3 from, D3 way, D3 a, D3 b, D3 c, double most)
         {
             D3 e = D3.Sub(b, a), g = D3.Sub(c, a), p = D3.Cross(way, g);
             double det = D3.Dot(e, p);

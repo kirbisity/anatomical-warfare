@@ -51,6 +51,8 @@ namespace Hacs.Viewer
             public D3 Dir;
             /// <summary>handleRadius: the handle's half thickness (m) where the hand is on it, at the place a hand holds it.</summary>
             public double Radius;
+            /// <summary>(Unity) The same where the other hand lies on it (0: as at the main hand).</summary>
+            public double OtherRadius;
             /// <summary>`weapon.draw ?? 0` of a bow.</summary>
             public double Draw;
         }
@@ -75,7 +77,8 @@ namespace Hacs.Viewer
                 // Another hand on its line, where the simulation has set it.
                 double along = (hand.X - mainAt.X) * w.Dir.X + (hand.Y - mainAt.Y) * w.Dir.Y + (hand.Z - mainAt.Z) * w.Dir.Z;
                 double offLine = Hypot(hand.X - mainAt.X - w.Dir.X * along, hand.Y - mainAt.Y - w.Dir.Y * along, hand.Z - mainAt.Z - w.Dir.Z * along);
-                if (offLine < OnLine && Math.Abs(along) > 0.04) return new HeldIn { Any = true, HasDir = true, Dir = w.Dir, Radius = w.Radius };
+                // (Unity: a stock is held under its line, by as much as it is thicker than a haft)
+                if (offLine < OnLine + Math.Max(0, w.OtherRadius - Handle) * 2 && Math.Abs(along) > 0.04) return new HeldIn { Any = true, HasDir = true, Dir = w.Dir, Radius = w.OtherRadius > 0 ? w.OtherRadius : w.Radius };
             }
             // A shield's grip (carried on the left arm), and the reins in the bridle hand
             if (shield && side == 'l') return new HeldIn { Any = true, Radius = ShieldGrip };

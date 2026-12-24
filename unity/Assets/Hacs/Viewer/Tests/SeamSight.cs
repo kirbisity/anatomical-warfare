@@ -49,7 +49,87 @@ namespace Hacs.Viewer.Tests
             return o;
         }
 
-        /// <summary>The body's points posed (three a point), its skirts' bones left at the hips.</summary>
+        // each a way for the left thigh and shin, then the right's (x ahead, y up, z to his left), with his arms as in a guard: as far as a stride, a lunge, a knee raised and a kneel take them
+        private static readonly (string Name, D3 LThigh, D3 LShin, D3 RThigh, D3 RShin)[] Steps =
+        {
+            ("stride", new D3(0.62, -0.8, 0.15), new D3(-0.15, -1, 0.02), new D3(-0.35, -0.93, -0.2), new D3(-0.45, -0.9, -0.03)),
+            ("lunge", new D3(0.95, -0.35, 0.15), new D3(-0.05, -1, 0.02), new D3(-0.6, -0.8, -0.15), new D3(-0.85, -0.5, 0)),
+            ("wide", new D3(0.25, -0.8, 0.6), new D3(-0.2, -1, 0.1), new D3(0.2, -0.8, -0.6), new D3(-0.2, -1, -0.1)),
+            ("knee up", new D3(1, 0.1, 0.2), new D3(-0.1, -1, 0), new D3(0.05, -1, -0.12), new D3(-0.05, -1, -0.03)),
+            ("kneeling", new D3(1, 0.05, 0.2), new D3(-0.1, -1, 0), new D3(0.1, -1, -0.15), new D3(-1, -0.12, 0)),
+        };
+        public static int StepCount => Steps.Length;
+
+        /// <summary>A man's points in the stance <paramref name="step"/>.</summary>
+        public static D3[] Step(D3[] bind, int step, out string name)
+        {
+            var o = (D3[])bind.Clone();
+            void Go(int from, int to, D3 way) => o[to] = D3.Add(o[from], D3.Scale(D3.Normalize(way), D3.Length(D3.Sub(bind[to], bind[from]))));
+            (name, D3 lThigh, D3 lShin, D3 rThigh, D3 rShin) = Steps[step];
+            Go(P.LHip, P.LKnee, lThigh); Go(P.LKnee, P.LFoot, lShin); Go(P.RHip, P.RKnee, rThigh); Go(P.RKnee, P.RFoot, rShin);
+            Go(P.LShoulder, P.LElbow, new D3(0.75, -0.62, 0.18)); Go(P.LElbow, P.LHand, new D3(0.9, 0.1, -0.35));
+            Go(P.RShoulder, P.RElbow, new D3(-0.15, -0.9, -0.35)); Go(P.RElbow, P.RHand, new D3(0.95, -0.1, 0.2));
+            return o;
+        }
+
+        /// <summary>
+        /// How much (cm2) of his sleeves and trousers has come out through what is worn over them: the cloth that lay under an armour, a coat or a skirt as it was cut, and now has none of it over
+        /// it and some of it close beneath.
+        /// </summary>
+        public static double Through(FitFinal f, LimbCloth cloth, BodyRecord body, D3[] bind, D3[] points)
+        {
+            if (cloth == null) return 0;
+            double[] posed = Posed(f, body, bind, points), rest = Posed(f, body, bind, bind);
+            var rig = new Rig(body);
+            BoneFrame[] at = new BoneFrame[Rig.BoneCount], now = new BoneFrame[Rig.BoneCount];
+            rig.BoneFrames(bind, at);
+            rig.BoneFrames(points, now);
+            // (for a sleeve, what the arm itself carries: that a sleeve is pressed into his side where an arm hangs close shows nowhere)
+            var worn = new[] { new List<int>(), new List<int>() };
+            for (int t = 0; t < f.Indices.Length; t += 3)
+            {
+                int a = f.Indices[t];
+                bool limb = a < cloth.Limb.Length && cloth.Limb[a] != 0 && cloth.Limb[a] < LooseCloth.Skirt;
+                if (!limb && f.Regions[a] != "skin" && f.Regions[a] != "trim" && f.Regions[a] != "shirt") worn[Carried(a) > 0.4 ? 0 : 1].Add(t);
+            }
+            double all = 0;
+            for (int t = 0; t < f.Indices.Length; t += 3)
+            {
+                int a = f.Indices[t], b = f.Indices[t + 1], c = f.Indices[t + 2];
+                if (a >= cloth.Limb.Length || b >= cloth.Limb.Length || c >= cloth.Limb.Length || cloth.Limb[a] == 0 || cloth.Limb[a] >= LooseCloth.Skirt) continue;
+                int stretch = (cloth.Limb[a] - 1) / 2, side = (cloth.Limb[a] - 1) % 2;
+                // (a sleeve comes out of a coat's armhole as the arm goes down, and a thigh out of its skirt's waist: that is no crossing)
+                if ((stretch == 0 || stretch == 2) && cloth.Along[a] < (stretch == 0 ? 0.35 : 0.1)) continue;
+                int bone = new[] { Rig.LUpperArm, Rig.LForearm, Rig.LThigh, Rig.LShin, Rig.RUpperArm, Rig.RForearm, Rig.RThigh, Rig.RShin }[stretch + 4 * side];
+                if (Over(rest, at[bone], a, b, c, 0.07, true, stretch < 2 ? 0 : 1) < 0 || Over(posed, now[bone], a, b, c, 0.09, true, stretch < 2 ? 0 : 1) >= 0 || Over(posed, now[bone], a, b, c, 0.03, false, stretch < 2 ? 0 : 1) < 0) continue;
+                D3 p = Corner(posed, a, D3.Zero);
+                all += D3.Length(D3.Cross(D3.Sub(Corner(posed, b, D3.Zero), p), D3.Sub(Corner(posed, c, D3.Zero), p))) / 2 * 1e4;
+            }
+            return all;
+
+            double Carried(int v)
+            {
+                double share = 0;
+                for (int k = v * 4; k < v * 4 + 4; k++) if (f.SkinIndex[k] >= Rig.LUpperArm && f.SkinIndex[k] <= Rig.RForearm || f.SkinIndex[k] == Rig.LForearm || f.SkinIndex[k] == Rig.RUpperArm) share += f.SkinWeight[k];
+                return share;
+            }
+
+            double Over(double[] of, BoneFrame limb, int a, int b, int c, double most, bool outward, int limbs)
+            {
+                D3 p = D3.Scale(D3.Add(Corner(of, a, D3.Zero), D3.Add(Corner(of, b, D3.Zero), Corner(of, c, D3.Zero))), 1.0 / 3), line = D3.Normalize(D3.Sub(limb.End, limb.Origin)), off = D3.Sub(p, limb.Origin);
+                D3 way = D3.Normalize(D3.Sub(off, D3.Scale(line, D3.Dot(off, line))));
+                if (!outward) way = D3.Scale(way, -1);
+                foreach (int w in worn[limbs])
+                {
+                    D3 q = Corner(of, f.Indices[w], D3.Zero), d = D3.Sub(q, p);
+                    if (D3.Dot(d, d) > 0.04) continue;
+                    if (LoftSeams.Hits(p, way, q, Corner(of, f.Indices[w + 1], D3.Zero), Corner(of, f.Indices[w + 2], D3.Zero), most)) return 1;
+                }
+                return -1;
+            }
+        }
+
+        /// <summary>The body's points posed (three a point), his skirts hung as they hang on a man standing still.</summary>
         public static double[] Posed(FitFinal f, BodyRecord body, D3[] bind, D3[] points)
         {
             var rig = new Rig(body);
@@ -58,13 +138,27 @@ namespace Hacs.Viewer.Tests
             rig.BoneFrames(points, now);
             var m = new float[Rig.BoneCount * Skinning.Floats];
             Skinning.BoneMatrices(now, Skinning.Inverses(at), m, 0, new double[32]);
+            if (f.Skirt != null)
+            {
+                var maps = new Affine[Rig.BoneCount + SkirtBones.Count];
+                for (int b = 0; b < Rig.BoneCount; b++) maps[b] = Affine.Of(m, b * Skinning.Floats);
+                f.Skirt.Pose(now, new KitAir { GroundY = double.NegativeInfinity }, new KitSwing(SkirtBones.Count, false), 1, maps);
+                Array.Resize(ref m, maps.Length * Skinning.Floats);
+                for (int b = Rig.BoneCount; b < maps.Length; b++)
+                    for (int c = 0; c < 4; c++)
+                    {
+                        D3 v = c == 0 ? maps[b].X : c == 1 ? maps[b].Y : c == 2 ? maps[b].Z : maps[b].T;
+                        int to = b * Skinning.Floats + c * 4;
+                        m[to] = (float)v.X; m[to + 1] = (float)v.Y; m[to + 2] = (float)v.Z;
+                    }
+            }
             var o = new double[f.Vertices * 3];
             for (int v = 0; v < f.Vertices; v++)
                 for (int s = v * 4; s < v * 4 + 4; s++)
                 {
                     double w = f.SkinWeight[s];
                     if (w == 0) continue;
-                    int b = (f.SkinIndex[s] < Rig.BoneCount ? f.SkinIndex[s] : Rig.Pelvis) * Skinning.Floats;
+                    int b = f.SkinIndex[s] * Skinning.Floats;
                     double x = f.Positions[v * 3], y = f.Positions[v * 3 + 1], z = f.Positions[v * 3 + 2];
                     for (int r = 0; r < 3; r++) o[v * 3 + r] += w * (m[b + r] * x + m[b + 4 + r] * y + m[b + 8 + r] * z + m[b + 12 + r]);
                 }
