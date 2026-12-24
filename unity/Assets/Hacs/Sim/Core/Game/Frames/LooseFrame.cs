@@ -31,18 +31,18 @@ namespace Hacs.Game.Frames
             public double Draw, Hx, Hy, Hz, Handle, Length;
         }
 
-        public readonly List<ArmRow> Arms = new List<ArmRow>();
+        public readonly List<ArmRow> LooseArms = new List<ArmRow>();
         public readonly List<ShotRow> Shots = new List<ShotRow>();
         public readonly List<BowRow> Bows = new List<BowRow>();
 
         /// <summary>The pool this frame is given back to (null: none).</summary>
         public ConcurrentBag<LooseFrame> Home;
 
-        public int Count => Arms.Count + Shots.Count + Bows.Count;
+        public int Count => LooseArms.Count + Shots.Count + Bows.Count;
 
         public LooseFrame Begin()
         {
-            Arms.Clear();
+            LooseArms.Clear();
             Shots.Clear();
             Bows.Clear();
             return this;
@@ -51,10 +51,10 @@ namespace Hacs.Game.Frames
         /// <summary>Whether it holds the very rows <paramref name="other"/> does (the packet is sent when they changed).</summary>
         public bool Same(LooseFrame other)
         {
-            if (other == null || Arms.Count != other.Arms.Count || Shots.Count != other.Shots.Count || Bows.Count != other.Bows.Count) return false;
-            for (int i = 0; i < Arms.Count; i++)
+            if (other == null || LooseArms.Count != other.LooseArms.Count || Shots.Count != other.Shots.Count || Bows.Count != other.Bows.Count) return false;
+            for (int i = 0; i < LooseArms.Count; i++)
             {
-                ArmRow a = Arms[i], b = other.Arms[i];
+                ArmRow a = LooseArms[i], b = other.LooseArms[i];
                 if (a.Kind != b.Kind || a.Dropped != b.Dropped || a.Ox != b.Ox || a.Oy != b.Oy || a.Oz != b.Oz || a.Yx != b.Yx || a.Yy != b.Yy || a.Yz != b.Yz || a.Zx != b.Zx || a.Zy != b.Zy || a.Zz != b.Zz) return false;
             }
             for (int i = 0; i < Shots.Count; i++)
@@ -73,7 +73,7 @@ namespace Hacs.Game.Frames
         public void CopyTo(LooseFrame into)
         {
             into.Begin();
-            for (int i = 0; i < Arms.Count; i++) into.Arms.Add(Arms[i]);
+            for (int i = 0; i < LooseArms.Count; i++) into.LooseArms.Add(LooseArms[i]);
             for (int i = 0; i < Shots.Count; i++) into.Shots.Add(Shots[i]);
             for (int i = 0; i < Bows.Count; i++) into.Bows.Add(Bows[i]);
         }

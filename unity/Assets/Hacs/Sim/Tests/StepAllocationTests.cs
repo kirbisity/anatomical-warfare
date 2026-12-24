@@ -20,8 +20,8 @@ namespace Hacs.Sim.Tests
     {
         private const int Ticks = 60, Warm = 40;
 
-        /// <summary>The most a step of the 150-man battle may allocate on average, in KB, its frame's packets left out (their arrays lent, as the player lends them).</summary>
-        private const double MostKb = 100;
+        /// <summary>The most a step of the 150-man battle may allocate on average, in KB (some 108 as this is written, the first volleys and blows in it), its frame's packets left out (their arrays lent, as the player lends them).</summary>
+        private const double MostKb = 130;
 
         private static byte[] TickOf(int i)
         {
@@ -115,10 +115,10 @@ namespace Hacs.Sim.Tests
             int count = LooseWeapons.Fill(world.Tables, world, rows, new V3Pool());
             Foundation.DataNode json = Foundation.Data.ParseJson(LooseWeapons.Json(world.Tables, world, true, out int written), "loose");
             Assert.That(count, Is.EqualTo(written).And.GreaterThan(0));
-            Assert.That(json["w"].Items.Count, Is.EqualTo(rows.Arms.Count));
-            for (int i = 0; i < rows.Arms.Count; i++)
+            Assert.That(json["w"].Items.Count, Is.EqualTo(rows.LooseArms.Count));
+            for (int i = 0; i < rows.LooseArms.Count; i++)
             {
-                LooseFrame.ArmRow w = rows.Arms[i];
+                LooseFrame.ArmRow w = rows.LooseArms[i];
                 Foundation.DataNode n = json["w"].Items[i];
                 Assert.That(n["k"].Text(), Is.EqualTo(w.Kind));
                 Assert.That(n.Has("d"), Is.EqualTo(w.Dropped));

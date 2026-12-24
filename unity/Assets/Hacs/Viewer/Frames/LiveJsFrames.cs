@@ -441,9 +441,9 @@ namespace Hacs.Viewer
                 bow.Hand = new Vector3((float)row.Hx, (float)row.Hy, -(float)row.Hz);
                 _bows.Add(bow);
             }
-            for (int i = 0; i < rows.Arms.Count; i++)
+            for (int i = 0; i < rows.LooseArms.Count; i++)
             {
-                Hacs.Game.Frames.LooseFrame.ArmRow row = rows.Arms[i];
+                Hacs.Game.Frames.LooseFrame.ArmRow row = rows.LooseArms[i];
                 if (i >= _loosePool.Count) _loosePool.Add(new LooseWeapon());
                 LooseWeapon one = _loosePool[i];
                 one.Kind = row.Kind;
