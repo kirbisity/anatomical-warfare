@@ -126,7 +126,7 @@ for level in ('near', 'crowd', 'far'):
         a['zone'][robe] = zone('sleeve')
         # (out towards the panels, which stand some 35 mm off it: where it lay a thigh came through it in a stride)
         flat = np.hypot(points[robe, 0], points[robe, 2])
-        out = 0.019 * np.clip((0.97 - points[robe, 1]) / 0.17, 0, 1) / np.maximum(flat, 1e-3)
+        out = 0.017 * np.clip((0.86 - points[robe, 1]) / 0.16, 0, 1) / np.maximum(flat, 1e-3)
         points[robe, 0] *= 1 + out
         points[robe, 2] *= 1 + out
         # (a short one: down to the shins it lay over every plate there was to see)
