@@ -356,6 +356,11 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     s.occlusion *= min(fold, 1.0h);
 #endif
 
+#if defined(HACS_ARMOUR) || defined(HACS_KIT) || defined(HACS_FINISH)
+    // (a fold's or a strap's own shade takes no more than two thirds of the sky from it: whole, a man with the low sun behind him was a black shape with bright rivets)
+    s.occlusion = lerp(0.34h, 1.0h, s.occlusion);
+#endif
+
     SurfaceData sd = (SurfaceData)0;
     sd.albedo = s.albedo;
     sd.metallic = s.metallic;
@@ -481,13 +486,17 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         color.rgb += s.sheen * rim * (d.bakedGI + sun.color * lit * saturate(nl * 0.5 + 0.5)) * 0.35;
     }
 
-    if (s.skin > 0 && _HacsSkinRoll.y > 0)
+#if defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE)
+    if (_HacsSkinRoll.y > 0)
     {
         // skin in full sun kept under white, its hue whole: past the knee its light is let in ever less, to the most. The film's shoulder and the grade's contrast
         // took a sunlit face to paper white, forehead, cheek and chin of one tone
-        half y = dot(color.rgb, half3(0.2126, 0.7152, 0.0722)), room = half(_HacsSkinRoll.y - _HacsSkinRoll.x);
-        if (y > half(_HacsSkinRoll.x)) color.rgb *= (half(_HacsSkinRoll.x) + room * (1.0h - exp(-(y - half(_HacsSkinRoll.x)) / room))) / y;
+        // (cloth, wood and steel later, at twice the light: a shaft or a blade held up in the sun was a white bar with no edge to it)
+        half2 roll = half2(_HacsSkinRoll.xy) * (s.skin > 0 ? 1.0h : 2.0h);
+        half y = dot(color.rgb, half3(0.2126, 0.7152, 0.0722)), room = roll.y - roll.x;
+        if (y > roll.x) color.rgb *= (roll.x + room * (1.0h - exp(-(y - roll.x) / room))) / y;
     }
+#endif
 
     color.rgb = MixFog(color.rgb, d.fogCoord);
     color.a = s.alpha;
