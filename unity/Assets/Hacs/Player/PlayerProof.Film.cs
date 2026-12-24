@@ -13,9 +13,10 @@ using UnityEngine;
 namespace Hacs.Player
 {
     /// <summary>
-    /// <c>-hacsWalk film -hacsShots FILE [-hacsShotsOut DIR] [-hacsShotsOnly a,b]</c>: a list of shots (ShotList) written as numbered pictures, for our own films. It only records: the
+    /// <c>-hacsWalk film -hacsShots FILE [-hacsShotsOut DIR] [-hacsShotsOnly a,b] [-hacsShotsEvery N] [-hacsShotsHold]</c>: a list of shots (ShotList) written as numbered pictures, for our own films. It only records: the
     /// fight is the menu's own duel at a seed, fought to its end by the simulation, then watched again in photo mode's replay with the shot's camera. Time is counted in frames, so the same
-    /// list gives the same pictures on any run. A shot's pictures are DIR/SHOT/00001.png on; ffmpeg.txt has the line that joins them.
+    /// list gives the same fight and camera on any run. Every N: only each Nth picture (a look at the cameras). Hold: the fight kept after the last shot, and a shot whose words change in FILE
+    /// taken again at once, till DIR/stop is there. A shot's pictures are DIR/SHOT/00001.png on; ffmpeg.txt has the line that joins them.
     /// </summary>
     public sealed partial class PlayerProof
     {
@@ -60,6 +61,7 @@ namespace Hacs.Player
                 {
                     yield return Step("the fight of " + shots[0].Name, FilmFight(shots));
                     foreach (Shot shot in shots) yield return Step("shot " + shot.Name, FilmShot(shot, list, folder));
+                    if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsShotsHold") >= 0) yield return FilmHold(file, shots, folder);
                     BattleHud hud = FindAnyObjectByType<BattleHud>();
                     if (hud != null) hud.Photo = false;
                     Time.captureDeltaTime = 0f;
@@ -72,6 +74,35 @@ namespace Hacs.Player
                 Time.captureDeltaTime = 0f;
                 QualitySettings.vSyncCount = vsync;
                 Application.targetFrameRate = target;
+            }
+        }
+
+        private IEnumerator FilmHold(string file, List<Shot> shots, string folder)
+        {
+            string stop = Path.Combine(folder, "stop"), done = Path.Combine(folder, "held.txt"), fight = shots[0].Fight;
+            var taken = new Dictionary<string, string>();
+            foreach (Shot shot in shots) taken[shot.Name] = shot.Text();
+            DateTime read = File.GetLastWriteTimeUtc(file);
+            File.WriteAllText(done, "ready\n");
+            while (!File.Exists(stop))
+            {
+                yield return new WaitForSecondsRealtime(0.25f);
+                DateTime now = File.GetLastWriteTimeUtc(file);
+                if (now == read) continue;
+                read = now;
+                ShotList list = null;
+                string wrong = null;
+                try { list = ShotList.Parse(File.ReadAllText(file)); }
+                catch (Exception e) { wrong = e.Message; }
+                if (wrong != null) { File.AppendAllText(done, "wrong: " + wrong + "\n"); continue; }
+                foreach (Shot shot in list.Shots)
+                {
+                    if (taken.TryGetValue(shot.Name, out string was) && was == shot.Text()) continue;
+                    taken[shot.Name] = shot.Text();
+                    if (shot.Fight != fight) { File.AppendAllText(done, shot.Name + " is another fight's\n"); continue; }
+                    yield return Step("shot " + shot.Name + " again", FilmShot(shot, list, folder));
+                    File.AppendAllText(done, "taken " + shot.Name + "\n");
+                }
             }
         }
 
@@ -138,16 +169,21 @@ namespace Hacs.Player
             hud.PlayShot(shot, shot.Before);
             hud.Quiet();
             double half = 0.5 / list.Fps;
-            int frames = shot.Frames(list.Fps), made = 0;
+            int frames = shot.Frames(list.Fps), made = 0, every = int.TryParse(Argument("-hacsShotsEvery"), out int n) && n > 1 ? n : 1;
+            // (the live bridge's editor is a batch run: no frame's end comes there, and the cameras are drawn into a texture)
+            bool batch = Application.isBatchMode;
             var end = new WaitForEndOfFrame();
             while (made < frames)
             {
-                yield return end;
+                if (batch) yield return null; else yield return end;
                 if (hud.ReplayShown == null || hud.ReplayShown.Film == null) break;
                 if (hud.ReplayShown.FilmAt < -half) continue;
+                string to = Path.Combine(own, (++made).ToString("00000", CultureInfo.InvariantCulture) + ".png");
+                if ((made - 1) % every != 0) continue;
+                if (batch) { BatchShot(to, list.Width, list.Height); continue; }
                 Texture2D picture = ScreenCapture.CaptureScreenshotAsTexture();
                 Expect(picture.width == list.Width && picture.height == list.Height, "the pictures are " + picture.width + "x" + picture.height);
-                File.WriteAllBytes(Path.Combine(own, (++made).ToString("00000", CultureInfo.InvariantCulture) + ".png"), picture.EncodeToPNG());
+                File.WriteAllBytes(to, picture.EncodeToPNG());
                 Destroy(picture);
             }
             File.WriteAllText(Path.Combine(own, "ffmpeg.txt"), "ffmpeg -y -framerate " + list.Fps + " -i \"" + Path.Combine(own, "%05d.png") + "\" -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p \"" + own + ".mp4\"\n");
