@@ -360,8 +360,9 @@ namespace Hacs.Viewer
                 points[v] = new Vector3(position[v * 3], position[v * 3 + 1], -position[v * 3 + 2]);
                 normals[v] = new Vector3(normal[v * 3], normal[v * 3 + 1], -normal[v * 3 + 2]).normalized;
                 // (an inner face, seen up a hem or into a sleeve, is in the piece's own shade)
-                float shade = sideOf[v] == 1 && zone.Finish != KitZone.Plates ? 0.6f : 1f;
-                colours[v] = new Color(zone.R * shade, zone.G * shade, zone.B * shade, coarse ? edges.Distance[v] / KitEdges.Most : 1f);
+                // (a brigandine's plates: their side is 2 and the mm to the panel's edge, 0.2 m in the colour's alpha)
+                float shade = sideOf[v] == 1 ? 0.6f : 1f;
+                colours[v] = new Color(zone.R * shade, zone.G * shade, zone.B * shade, coarse ? edges.Distance[v] / KitEdges.Most : zone.Finish == KitZone.Plates && sideOf[v] > 1 ? (sideOf[v] - 2) * 0.005f : 1f);
                 flat[v] = new Vector2(uv[v * 2], uv[v * 2 + 1]);
                 float closer = zone.Closer > 0 ? zone.Closer : 1f;
                 uv0.Add(new Vector4(flat[v].x * closer, flat[v].y * closer, zone.Metallic, zone.Roughness));
