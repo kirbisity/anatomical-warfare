@@ -30,6 +30,8 @@ namespace Hacs.Menu.Tests
         [TestCase("shot a\n level tumu\n frame man\n key 0 eye 0 1 2 aim 0 1 0", "no 'man'")]
         [TestCase("shot a\n level tumu\nshot a\n level tumu", "two shots")]
         [TestCase("shot ../a\n level tumu", "a folder's")]
+        [TestCase("shot a\n level tumu\n order advance\n key 0 eye 0 1 2 aim 0 1 0", "a battle's")]
+        [TestCase("shot a\n battle x.json\n order dance", "an order is")]
         [TestCase("shot a\n dance", "no such word")]
         public void AMistake_IsSaid(string text, string says) => Assert.That(Assert.Throws<FormatException>(() => ShotList.Parse(text)).Message, Does.Contain(says));
 

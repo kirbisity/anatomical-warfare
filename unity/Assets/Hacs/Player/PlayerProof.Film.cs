@@ -61,7 +61,7 @@ namespace Hacs.Player
             {
                 foreach (List<Shot> shots in fights)
                 {
-                    yield return Step("the fight of " + shots[0].Name, FilmFight(shots));
+                    yield return Step("the fight of " + shots[0].Name, FilmFight(shots, Path.GetDirectoryName(Path.GetFullPath(file))));
                     foreach (Shot shot in shots) yield return Step("shot " + shot.Name, FilmShot(shot, list, folder));
                     if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsShotsHold") >= 0) yield return FilmHold(file, shots, folder);
                     BattleHud hud = FindAnyObjectByType<BattleHud>();
@@ -150,11 +150,17 @@ namespace Hacs.Player
         }
 
         // The duel as Deadliest Warrior's screen asks for it (VersusStage.Request), watched, and fought past the last moment the shots show.
-        private IEnumerator FilmFight(List<Shot> shots)
+        private IEnumerator FilmFight(List<Shot> shots, string beside)
         {
             Shot first = shots[0];
             GameRequest request;
-            if (first.Level != null)
+            if (first.Battle != null)
+            {
+                // (a custom battle as the setup screen keeps it, its general played: he gives his order by its key)
+                request = GameRequest.Custom(File.ReadAllText(Path.Combine(beside, first.Battle)), first.Seed, 0);
+                request.Still = first.Still;
+            }
+            else if (first.Level != null)
             {
                 request = BigBattle.Of(first.Level);
                 request.Seed = first.Seed;
@@ -175,6 +181,17 @@ namespace Hacs.Player
             LiveWatch live = LiveGameFlow.Running.Watch;
             Expect(live.FixedDt > 0f, "the fight does not run on the frames' own time");
             Time.captureDeltaTime = live.FixedDt;
+            if (first.Order != null)
+            {
+                yield return Until(() => live.Shown != null && live.Shown.FrameCount * live.Shown.FrameSeconds >= first.OrderAt, 60, "the moment of the order");
+                string key = null;
+                for (int i = 0; i < Hacs.Game.Host.HostSpec.CommandOrderCount; i++) if (Hacs.Game.Host.HostSpec.CommandOrderKind(i) == first.Order) key = Hacs.Game.Host.HostSpec.CommandOrderKey(i);
+                Expect(key != null, "no key gives " + first.Order);
+                live.Pad.Keys.Press(key, live.Now);
+                yield return null;
+                yield return null;
+                live.Pad.Keys.Release(key, live.Now);
+            }
             double last = 0;
             foreach (Shot shot in shots) last = Math.Max(last, shot.FightAt(shot.Length));
             // (a second past the end keeps the last man standing in it; a fight shorter than its shots is said below)
