@@ -46,7 +46,7 @@ namespace Hacs.Menu.UI
         /// <paramref name="fighters"/>, <paramref name="mine"/> and <paramref name="creator"/> (all three, or none) give each side the fighter builder (the
         /// Deadliest Warrior creator) and My fighters, the one store of fighters kept; without them only roster units go on a side.
         /// </summary>
-        public SandboxScreen(VisualTreeAsset layout, Strings strings, SandboxSetup setup, VersusFighters fighters = null, MyFighters mine = null, FighterCreator creator = null)
+        public SandboxScreen(VisualTreeAsset layout, Strings strings, SandboxSetup setup, VersusFighters fighters = null, MyFighters mine = null, FighterCreator creator = null, PortraitSheets portraits = null)
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             _strings = strings;
@@ -54,6 +54,12 @@ namespace Hacs.Menu.UI
             {
                 _mine = mine;
                 _creator = new VersusCreatorPanel(strings, fighters, creator);
+                // (the picture of what is worn and the fighters to start from, as Deadliest Warrior hands them)
+                VersusPicker picker = VersusPicker.Of(fighters);
+                _creator.ArmourOf = picker.ArmourOf;
+                _creator.Portraits = portraits;
+                _creator.Peoples = picker;
+                _creator.FactionColour = key => picker.Faction(key)?.Colour;
                 _creator.Saved += (name, corner) =>
                 {
                     _setup.AddFighter(corner == 1 ? "blue" : "red", _mine.Kept(name));
@@ -135,7 +141,7 @@ namespace Hacs.Menu.UI
             var places = new List<string>();
             foreach (string key in _setup.Places) places.Add(_strings.T("page.place." + key));
             int on = IndexOf(_setup.Places, _setup.Place);
-            var pick = new DropdownField(places, on < 0 ? 0 : on);
+            var pick = new DropdownField(places, on < 0 ? 0 : on) { name = "sandbox-place" };
             pick.AddToClassList("unit-add");
             pick.RegisterValueChangedCallback(_ =>
             {
@@ -158,7 +164,7 @@ namespace Hacs.Menu.UI
         {
             var block = new VisualElement();
             block.AddToClassList("row-block");
-            var toggle = new Button { text = (_moreOpen ? LessWord : MoreWord).Pick(_strings.Lang) + (_moreOpen ? "  \u25B4" : "  \u25BE") };
+            var toggle = new Button { name = "sandbox-more", text = (_moreOpen ? LessWord : MoreWord).Pick(_strings.Lang) + (_moreOpen ? "  \u25B4" : "  \u25BE") };
             toggle.RemoveFromClassList(Button.ussClassName);
             toggle.AddToClassList("option");
             toggle.clicked += () => { _moreOpen = !_moreOpen; Bind(); };
@@ -166,7 +172,7 @@ namespace Hacs.Menu.UI
             if (!_moreOpen) return block;
             block.Add(StillRow());
             block.Add(PlayRow());
-            var reset = new Button(() => { _setup.Reset(); Bind(); }) { text = ResetWord.Pick(_strings.Lang) };
+            var reset = new Button(() => { _setup.Reset(); Bind(); }) { name = "sandbox-reset", text = ResetWord.Pick(_strings.Lang) };
             reset.RemoveFromClassList(Button.ussClassName);
             reset.AddToClassList("option");
             reset.SetEnabled(!_setup.IsDefault);
@@ -212,11 +218,11 @@ namespace Hacs.Menu.UI
                 line.AddToClassList("unit-line");
                 SandboxUnit unit = _setup.Unit(key);
                 line.Add(Text("unit-name", _strings.Name(unit.Name)));
-                line.Add(Step("−10", () => { _setup.Change(corner, key, -10); Bind(); }));
-                line.Add(Step("−", () => { _setup.Change(corner, key, -1); Bind(); }));
+                line.Add(Step("−10", () => { _setup.Change(corner, key, -10); Bind(); }, "step-" + corner + "-" + key + "-10"));
+                line.Add(Step("−", () => { _setup.Change(corner, key, -1); Bind(); }, "step-" + corner + "-" + key + "-1"));
                 line.Add(Text("unit-count", men.Value.ToString()));
-                line.Add(Step("+", () => { _setup.Change(corner, key, 1); Bind(); }));
-                line.Add(Step("+10", () => { _setup.Change(corner, key, 10); Bind(); }));
+                line.Add(Step("+", () => { _setup.Change(corner, key, 1); Bind(); }, "step-" + corner + "-" + key + "+1"));
+                line.Add(Step("+10", () => { _setup.Change(corner, key, 10); Bind(); }, "step-" + corner + "-" + key + "+10"));
                 block.Add(line);
             }
             foreach (KeyValuePair<string, int> made in _setup.FighterRows(corner))
@@ -225,16 +231,16 @@ namespace Hacs.Menu.UI
                 var line = new VisualElement();
                 line.AddToClassList("unit-line");
                 line.Add(Text("unit-name", _strings.Name(name)));
-                line.Add(Step("−10", () => { _setup.ChangeFighter(corner, name, -10); Bind(); }));
-                line.Add(Step("−", () => { _setup.ChangeFighter(corner, name, -1); Bind(); }));
+                line.Add(Step("−10", () => { _setup.ChangeFighter(corner, name, -10); Bind(); }, "step-" + corner + "-my-" + name + "-10"));
+                line.Add(Step("−", () => { _setup.ChangeFighter(corner, name, -1); Bind(); }, "step-" + corner + "-my-" + name + "-1"));
                 line.Add(Text("unit-count", made.Value.ToString()));
-                line.Add(Step("+", () => { _setup.ChangeFighter(corner, name, 1); Bind(); }));
-                line.Add(Step("+10", () => { _setup.ChangeFighter(corner, name, 10); Bind(); }));
+                line.Add(Step("+", () => { _setup.ChangeFighter(corner, name, 1); Bind(); }, "step-" + corner + "-my-" + name + "+1"));
+                line.Add(Step("+10", () => { _setup.ChangeFighter(corner, name, 10); Bind(); }, "step-" + corner + "-my-" + name + "+10"));
                 block.Add(line);
             }
             var names = new List<string>();
             foreach (SandboxUnit unit in _setup.Units) names.Add(_strings.Name(unit.Name));
-            var add = new DropdownField(names, -1) { label = "", value = AddWord.Pick(_strings.Lang) };
+            var add = new DropdownField(names, -1) { name = "add-" + corner, tooltip = AddWord.Pick(_strings.Lang), label = "", value = AddWord.Pick(_strings.Lang) };
             add.AddToClassList("unit-add");
             add.RegisterValueChangedCallback(_ =>
             {
@@ -256,7 +262,7 @@ namespace Hacs.Menu.UI
             {
                 var names = new List<string>();
                 foreach (string name in kept) names.Add(_strings.Name(name));
-                var pick = new DropdownField(names, -1) { label = "", value = MineWord.Pick(_strings.Lang) };
+                var pick = new DropdownField(names, -1) { name = "add-mine-" + corner, tooltip = MineWord.Pick(_strings.Lang), label = "", value = MineWord.Pick(_strings.Lang) };
                 pick.AddToClassList("unit-add");
                 pick.RegisterValueChangedCallback(_ =>
                 {
@@ -295,9 +301,9 @@ namespace Hacs.Menu.UI
             return row;
         }
 
-        private static Button Step(string sign, Action click)
+        private static Button Step(string sign, Action click, string name)
         {
-            var button = new Button(click) { text = sign };
+            var button = new Button(click) { text = sign, name = name };
             button.RemoveFromClassList(Button.ussClassName);
             button.AddToClassList("option");
             button.AddToClassList("step");

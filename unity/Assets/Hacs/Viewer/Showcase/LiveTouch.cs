@@ -786,23 +786,7 @@ namespace Hacs.Viewer.Showcase
         }
 
         /// <summary>A move's word: the touch table's for the fists' keys (HudWords action.*), else its key in words ("hammerOverhead": "Hammer overhead").</summary>
-        public static string MoveWords(string move, Lang lang)
-        {
-            if (string.IsNullOrEmpty(move)) return "";
-            // (the web's name for it: control.js MOVE_NAMES)
-            string named = MoveNames.Of(move, lang);
-            if (named != null) return LiveLaunch.Words != null && lang == Lang.Zh ? LiveLaunch.Words.Name(named) : named;
-            string key = move == "lowKick" ? "action.LowKick" : move == "upElbow" ? "action.UpElbow" : move == "rHook" ? "action.RearHook" : "action." + char.ToUpperInvariant(move[0]) + move.Substring(1);
-            string word = HudWords.Of(lang, key);
-            if (word != key) return word;
-            var words = new System.Text.StringBuilder();
-            for (int i = 0; i < move.Length; i++)
-            {
-                if (char.IsUpper(move[i])) words.Append(' ');
-                words.Append(i == 0 ? char.ToUpperInvariant(move[i]) : char.ToLowerInvariant(move[i]));
-            }
-            return words.ToString();
-        }
+        public static string MoveWords(string move, Lang lang) => MoveNames.Say(move, lang, LiveLaunch.Words);
 
         /// <summary>The foe's attack as it begins, small over his head (touch.js callIncoming): the hub's in-process strike name feeds it.</summary>
         public void ShowIncoming(string move)

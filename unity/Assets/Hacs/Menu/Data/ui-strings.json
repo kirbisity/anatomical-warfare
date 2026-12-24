@@ -344,8 +344,8 @@
     "zh": "{label}强度"
   },
   "settings.hitfeel.note": {
-    "en": "How your blows land, each scaled by the blow itself. To try some alone: #hitfeel=kick,thump at the end of the address (or all, none).",
-    "zh": "你的每一击落下去是什么感觉，力道越大反馈越重。想单独试几项：在网址末尾加 #hitfeel=kick,thump（或 all、none）。"
+    "en": "How your blows land, each scaled by the blow itself.",
+    "zh": "你的每一击落下去是什么感觉，力道越大反馈越重。"
   },
   "settings.hitfeel.game": {
     "en": "How your blows land, each scaled by the blow itself. Each effect on or off, and how strong.",
@@ -1224,8 +1224,8 @@
     "zh": "画风"
   },
   "page.lookTitle": {
-    "en": "How the game is drawn: the toon look as it has always been, or another approach to compare (also ?look=<id>)",
-    "zh": "游戏的画法：一贯的卡通风格，或换一种来比较（也可用 ?look=<id>）"
+    "en": "How the game is drawn: the toon look as it has always been, or another approach to compare",
+    "zh": "游戏的画法：一贯的卡通风格，或换一种来比较"
   },
   "page.quality": {
     "en": "Quality",

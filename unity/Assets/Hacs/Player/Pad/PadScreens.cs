@@ -46,6 +46,8 @@ namespace Hacs.Player
         public VisualElement Focus => _focus;
         /// <summary>The panel the pad is in, by its name.</summary>
         public string ScopeName => _scopeKey;
+        /// <summary>An element of the panel the pad is in, by its name (the proof's way to one); null where it is not there.</summary>
+        public VisualElement Panel(string name) => _scope?.Q(name);
         /// <summary>The pad is in a field of its own (the battle's floor).</summary>
         public bool InField => _field != null;
 
@@ -466,11 +468,13 @@ namespace Hacs.Player
         {
             if (_focus is Slider s)
             {
+                if (!_slid && (sign < 0 ? s.value <= s.lowValue : s.value >= s.highValue)) return false;   // (at its end already: the choice goes on that way)
                 s.value = Mathf.Clamp(s.value + sign * _steps.Stride * (s.highValue - s.lowValue) / 100f, s.lowValue, s.highValue);
                 return _slid = true;
             }
             if (_focus is SliderInt n)
             {
+                if (!_slid && (sign < 0 ? n.value <= n.lowValue : n.value >= n.highValue)) return false;
                 n.value = Mathf.Clamp(n.value + sign * _steps.Stride * Mathf.Max(1, Mathf.RoundToInt((n.highValue - n.lowValue) / 100f)), n.lowValue, n.highValue);
                 return _slid = true;
             }
@@ -742,7 +746,7 @@ namespace Hacs.Player
         {
             string text = e is Button b ? Plain(b.text) : "";
             if (text.Length == 0) { Label label = e.Q<Label>(); text = label != null ? Plain(label.text) : ""; }
-            if (text.Length == 0) text = Plain(e.tooltip);
+            if (text.Length < 2 && !string.IsNullOrEmpty(e.tooltip)) text = Plain(e.tooltip);
             return text.Length > 34 ? text.Substring(0, 33) + "…" : text;
         }
 

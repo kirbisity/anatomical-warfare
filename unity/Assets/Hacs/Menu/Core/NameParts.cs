@@ -19,6 +19,8 @@ namespace Hacs.Menu
         /// <summary>NAME_PARTS_EAST: Chinese, Japanese, Korean, Xiongnu, Manchu and Mongol parts, run together.</summary>
         private static readonly Dictionary<string, string> East = new Dictionary<string, string>
         {
+            ["Liang"] = "梁", ["He"] = "何", ["Wong"] = "黄", ["Lai"] = "黎", ["Tam"] = "谭", ["Mak"] = "麦", ["Ho"] = "何", ["Lo"] = "卢", ["Ah-fook"] = "阿福",
+            ["Ah-sing"] = "阿成", ["Kam"] = "锦", ["Wing"] = "荣", ["Yau"] = "有", ["Cheung"] = "祥", ["Hing"] = "兴", ["Sang"] = "生", ["Wah"] = "华", ["Kwong"] = "光",
             ["Unit"] = "型", ["Wang"] = "王", ["Li"] = "李", ["Zhang"] = "张", ["Liu"] = "刘", ["Chen"] = "陈", ["Yang"] = "杨", ["Zhao"] = "赵", ["Huang"] = "黄", ["Zhou"] = "周",
             ["Wu"] = "吴", ["Qi"] = "戚", ["Luo"] = "罗", ["Zhu"] = "朱", ["Ma"] = "马", ["Sun"] = "孙", ["Qian"] = "钱", ["Xu"] = "徐", ["Tang"] = "唐", ["Gao"] = "高",
             ["Shen"] = "沈", ["Yu"] = "俞", ["Lin"] = "林", ["Ye"] = "叶", ["Mao"] = "毛", ["Hong"] = "洪", ["Han"] = "韩", ["Gongsun"] = "公孙", ["Lu"] = "路", ["Cheng"] = "程",
@@ -69,6 +71,11 @@ namespace Hacs.Menu
         /// <summary>NAME_PARTS: every other part, joined with the dot; an empty one drops a particle.</summary>
         private static readonly Dictionary<string, string> Parts = new Dictionary<string, string>
         {
+            ["Brown"] = "布朗", ["James"] = "詹姆斯", ["George"] = "乔治", ["Patrick"] = "帕特里克", ["Michael"] = "迈克尔", ["Samuel"] = "塞缪尔", ["Smith"] = "史密斯", ["Kelly"] = "凯利", ["Murphy"] = "墨菲",
+            ["Walker"] = "沃克", ["Wilson"] = "威尔逊", ["Hughes"] = "休斯", ["Taylor"] = "泰勒", ["Byrne"] = "伯恩", ["Campbell"] = "坎贝尔", ["Ramaswamy"] = "拉马斯瓦米",
+            ["Muniappa"] = "穆尼亚帕", ["Venkata"] = "文卡塔", ["Subbiah"] = "苏比亚", ["Kuppusamy"] = "库普萨米", ["Shaik"] = "谢赫", ["Abdul"] = "阿卜杜勒", ["Narayan"] = "纳拉扬",
+            ["Chinnaswamy"] = "钦纳斯瓦米", ["Govinda"] = "戈文达", ["Naidu"] = "奈杜", ["Pillai"] = "皮莱", ["Khan"] = "汗", ["Rao"] = "拉奥", ["Reddy"] = "雷迪", ["Mudali"] = "穆达利",
+            ["Beg"] = "贝格", ["Chetty"] = "切蒂",
             ["Anselm"] = "安瑟姆", ["Bertil"] = "贝蒂尔", ["Casimir"] = "卡西米尔", ["Dorian"] = "多里安", ["Evrard"] = "埃夫拉尔", ["Fulk"] = "富尔克", ["Gaspard"] = "加斯帕尔",
             ["Hilarion"] = "希拉里翁", ["Jorund"] = "约伦德", ["Lucan"] = "卢坎", ["Marek"] = "马雷克", ["Nestor"] = "涅斯托尔", ["Otmar"] = "奥特马尔", ["Pell"] = "佩尔", ["Quirin"] = "奎林",
             ["Radim"] = "拉迪姆", ["Sever"] = "塞维尔", ["Tobiah"] = "托比亚", ["Adela"] = "阿德拉", ["Brigida"] = "布丽吉达", ["Clemence"] = "克莱芒丝", ["Dagny"] = "达格妮",

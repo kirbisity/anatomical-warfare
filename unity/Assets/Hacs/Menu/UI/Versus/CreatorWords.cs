@@ -95,6 +95,7 @@ namespace Hacs.Menu.UI
             ["opt.mingFront"] = ("front barding", "马面帘与胸甲"),
             ["opt.chanfron"] = ("chanfron and trapper", "马面甲与马衣"),
             ["opt.peytral"] = ("chanfron and leather peytral", "马面甲与皮当胸"),
+            ["opt.robotShell"] = ("robot shell", "机甲外壳"),
             ["opt.mail"] = ("mail", "锁子甲"),
             ["opt.leather"] = ("leather", "皮甲"),
             ["opt.scale"] = ("scale", "鳞甲"),
