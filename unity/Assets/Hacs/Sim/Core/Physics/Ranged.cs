@@ -539,7 +539,7 @@ namespace Hacs.Sim.Physics
         {
             ArrowPoint[] points = fighter.Weapon?.Spec?.Cast?.Points;
             if (points == null) return null;
-            Fighter mark = FighterAt(world, U(fighter.AimAt));
+            Fighter mark = FighterAt(world, U(fighter.Punch?.Target)) ?? FighterAt(world, U(fighter.AimAt)) ?? Arms.OpponentFor(world, fighter);
             bool hard = mark != null && (Arms.ProtectionAt(world.Tables, mark.Body.Gear, "trunk").Cut ?? 0) >= world.Tables.Weapons.Blades.Gaps.RigidFrom;
             return points[hard ? 0 : points.Length - 1].Width;
         }

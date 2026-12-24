@@ -104,7 +104,10 @@ namespace Hacs.Sim.Tests
             double[] offset = (double[])command.Offset.Clone();
             RunOrders(world, player, 5);
             Assert.That(Standing(world, "red"), Is.EqualTo("advance"));
-            (double[] middle, double spread) = Displacement(Hearing(men), from);
+            // (The men no bolt has struck: the Han shoot as they come, and a man hit, through his armour or not, checks and falls behind his place.)
+            List<Fighter> whole = Hearing(men).Where(fighter => fighter.UnderFireAt == null).ToList();
+            Assert.That(whole.Count, Is.GreaterThan(5), "of " + Hearing(men).Count);
+            (double[] middle, double spread) = Displacement(whole, from);
             double[] way = TowardEnemy(world, player);
             double along = middle[0] * way[0] + middle[1] * way[1];
             // At the march's walk, or (dressing on the slowest) as fast as men in armour step facing the enemy.

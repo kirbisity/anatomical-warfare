@@ -94,6 +94,25 @@ namespace Hacs.Sim.Tests
 
         internal static double Asks(Fighter man, string key, double along) => Weapons.PunctureOf(T, Arms.ProtectionAt(T, man.Body.Gear, key, along).Pierce);
 
+        [Test]
+        public void AnArcherLaysTheNarrowHeadForArmourAndTheBroadOneForCloth()
+        {
+            var ai = Hacs.Sim.AI.AiData.Load(name => SimFiles.Read("Data", name));
+            foreach ((string mark, int point) in new[] { ("knight", 0), ("bow", 1) }) // js-for-of
+            {
+                World world = Engine.Sim.CreateWorld(T, new List<WorldEntry> { new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["longbow"]), Corner = "red" },
+                    new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets[mark]), Corner = "blue" } }, new WorldOptions { Seed = 2, KitLevel = _ => 0 });
+                double? width = null;
+                for (int step = 0; step < 60 * 30 && width == null; step++)
+                {
+                    Hacs.Sim.AI.Think.ThinkAll(ai, world, 1.0 / 60);
+                    Engine.Sim.Step(world, 1.0 / 60);
+                    foreach (Arrow arrow in world.Arrows) if (arrow.Owner == 0) width = arrow.Width; // js-for-of
+                }
+                Assert.That(width, Is.EqualTo(T.Weapons.Weapons["longbow"].Cast.Points[point].Width), "at " + mark);
+            }
+        }
+
         // A bow's energy on a mark this far off, drawn full.
         private static double Brings(string bow, double metres)
         {

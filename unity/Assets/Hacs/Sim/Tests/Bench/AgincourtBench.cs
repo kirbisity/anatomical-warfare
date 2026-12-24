@@ -153,10 +153,10 @@ namespace Hacs.Sim.Tests.Bench
             int seeds = Env("HACS_SEEDS", 20);
             var outcomes = new Outcome[seeds];
             _ = BigBattleBench.HostData.Value;
-            Parallel.For(0, seeds, new ParallelOptions { MaxDegreeOfParallelism = Env("HACS_THREADS", 4) }, i => outcomes[i] = Fought(battle, i + 1, Env("HACS_SECONDS", 240)));
+            Parallel.For(0, seeds, new ParallelOptions { MaxDegreeOfParallelism = Env("HACS_THREADS", 4) }, i => outcomes[i] = Fought(battle, i + Env("HACS_FROM", 1), Env("HACS_SECONDS", 240)));
             var o = new StringBuilder();
             string F(double v) => v.ToString("0.00", CultureInfo.InvariantCulture);
-            o.Append("### ").Append(battle).Append(", ").Append(seeds).Append(" seeds\n");
+            o.Append("### ").Append(battle).Append(", ").Append(seeds).Append(" seeds from ").Append(Env("HACS_FROM", 1)).Append("\n");
             foreach (var won in outcomes.GroupBy(x => x.Winner)) o.Append("won by ").Append(won.Key).Append(": ").Append(won.Count()).Append('\n');
             o.Append("seconds: mean ").Append(F(outcomes.Average(x => x.Seconds))).Append('\n');
             o.Append("ms a step: ").Append(F(outcomes.Average(x => x.Milliseconds))).Append('\n');

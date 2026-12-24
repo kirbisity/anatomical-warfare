@@ -2921,7 +2921,16 @@
           "arrowKg": 0.06,
           "arrowLength": 0.76,
           "arrowShaft": 0.0105,
-          "points": [{ "name": "bodkin", "width": 0.011 }, { "name": "broad", "width": 0.022 }]
+          "points": [
+            {
+              "name": "bodkin",
+              "width": 0.011
+            },
+            {
+              "name": "broad",
+              "width": 0.022
+            }
+          ]
         },
         "ammo": 36
       },
@@ -2964,7 +2973,16 @@
           "arrowKg": 0.065,
           "arrowLength": 0.8,
           "arrowShaft": 0.0095,
-          "points": [{ "name": "narrow", "width": 0.011 }, { "name": "broad", "width": 0.024 }]
+          "points": [
+            {
+              "name": "narrow",
+              "width": 0.011
+            },
+            {
+              "name": "broad",
+              "width": 0.024
+            }
+          ]
         },
         "makes": {
           "ottomans": {
@@ -2980,7 +2998,16 @@
               "arrowKg": 0.04,
               "arrowLength": 0.7,
               "arrowShaft": 0.0085,
-              "points": [{ "name": "narrow", "width": 0.009 }, { "name": "broad", "width": 0.016 }]
+              "points": [
+                {
+                  "name": "narrow",
+                  "width": 0.009
+                },
+                {
+                  "name": "broad",
+                  "width": 0.016
+                }
+              ]
             }
           }
         },
@@ -3025,7 +3052,16 @@
           "arrowKg": 0.09,
           "arrowLength": 0.88,
           "arrowShaft": 0.0105,
-          "points": [{ "name": "narrow", "width": 0.011 }, { "name": "leaf", "width": 0.022 }]
+          "points": [
+            {
+              "name": "narrow",
+              "width": 0.011
+            },
+            {
+              "name": "leaf",
+              "width": 0.022
+            }
+          ]
         },
         "ammo": 36
       },
@@ -3068,7 +3104,16 @@
           "arrowKg": 0.09,
           "arrowLength": 0.92,
           "arrowShaft": 0.0095,
-          "points": [{ "name": "togari-ya", "width": 0.01 }, { "name": "yanagi-ba", "width": 0.018 }]
+          "points": [
+            {
+              "name": "togari-ya",
+              "width": 0.01
+            },
+            {
+              "name": "yanagi-ba",
+              "width": 0.018
+            }
+          ]
         },
         "ammo": 36
       },
@@ -3111,7 +3156,16 @@
           "arrowKg": 0.11,
           "arrowLength": 1.0,
           "arrowShaft": 0.012,
-          "points": [{ "name": "narrow", "width": 0.011 }, { "name": "leaf", "width": 0.025 }]
+          "points": [
+            {
+              "name": "narrow",
+              "width": 0.011
+            },
+            {
+              "name": "leaf",
+              "width": 0.025
+            }
+          ]
         },
         "ammo": 30
       },
@@ -3154,7 +3208,16 @@
           "arrowKg": 0.095,
           "arrowLength": 0.78,
           "arrowShaft": 0.0115,
-          "points": [{ "name": "bodkin", "width": 0.01 }, { "name": "barbed", "width": 0.022 }]
+          "points": [
+            {
+              "name": "bodkin",
+              "width": 0.01
+            },
+            {
+              "name": "barbed",
+              "width": 0.022
+            }
+          ]
         },
         "ammo": 72
       },

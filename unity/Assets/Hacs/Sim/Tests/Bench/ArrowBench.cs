@@ -100,6 +100,31 @@ namespace Hacs.Sim.Tests.Bench
             Write(o.ToString());
         }
 
+        /// <summary>What the archers of the battles can pull, against the bows they carry.</summary>
+        [Test]
+        public void TheArchersOfTheBattles()
+        {
+            var o = new StringBuilder("| battle, bow | men | one arm N (least, mean, most) | bow lb | load (least, mean, most) |\n|---|---|---|---|---|\n");
+            foreach (string battle in new[] { "agincourt", "tumu", "sarhu", "sekigahara", "mohi", "malta" })
+            {
+                CastSides cast = OrdersTool.Levels.BattleOf(battle).Cast(Rng.Seeded(3));
+                var found = new SortedDictionary<string, List<(double Force, double Load, double Lb)>>(StringComparer.Ordinal);
+                foreach (string side in new[] { "red", "blue" })
+                    foreach (BodyInputs inputs in cast[side])
+                    {
+                        Fighter man = Man(inputs);
+                        if (man.Weapon?.Spec.Bow != true) continue;
+                        string key = battle + ", " + man.Weapon.Spec.Label;
+                        if (!found.TryGetValue(key, out var list)) found[key] = list = new List<(double, double, double)>();
+                        double lb = man.Weapon.Spec.DrawN.Value / 4.448;
+                        list.Add((man.Weapon.Spec.DrawN.Value / man.Weapon.Handling.HoldLoad / T.Handling.BowPerArmN, man.Weapon.Handling.HoldLoad, lb));
+                    }
+                foreach (var each in found) o.Append("| ").Append(each.Key).Append(" | ").Append(each.Value.Count).Append(" | ").Append(F(each.Value.Min(x => x.Force), 0)).Append(", ").Append(F(each.Value.Average(x => x.Force), 0)).Append(", ").Append(F(each.Value.Max(x => x.Force), 0))
+                    .Append(" | ").Append(F(each.Value[0].Lb, 0)).Append(" | ").Append(F(each.Value.Min(x => x.Load), 2)).Append(", ").Append(F(each.Value.Average(x => x.Load), 2)).Append(", ").Append(F(each.Value.Max(x => x.Load), 2)).Append(" |\n");
+            }
+            Write(o.ToString());
+        }
+
         private static readonly (string Name, string Kind, double Design)[] Men =
         {
             ("knight c.1390 (knight/8)", "knight", 8), ("white harness c.1415 (knight/10)", "knight", 10), ("Gothic c.1480 (knight/0)", "knight", 0), ("footman", "footman", 0), ("mail (templar)", "templar", 0),
