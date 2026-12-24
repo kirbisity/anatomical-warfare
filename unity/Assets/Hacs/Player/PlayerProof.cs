@@ -307,6 +307,7 @@ namespace Hacs.Player
             Out(string.Format(CultureInfo.InvariantCulture, "main thread per frame, mean ms: {0:F2} in all, of which {1:F2} the live watch (packets applied, tick sent), {2:F2} the rest (script, render, present); script parts, mean/worst ms: {3}", meanFrame, meanLive, meanFrame - meanLive, FrameCost.Summary()));
             // (round 27: the main thread's time on the work each applied sim frame brings, and the worker counts in force)
             Out(AppliedCost.Summary());
+            if (FrameBytes.On) Out(FrameBytes.Summary());
             Out(ViewerWorkers.Describe());
             // (w4p: -slowProbe, the 5 longest frames with their parts, Stopwatch laps that work in any build)
             if (FrameCost.Longest) Out(FrameCost.LongestFrames());

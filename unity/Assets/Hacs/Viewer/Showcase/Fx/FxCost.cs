@@ -57,6 +57,7 @@ namespace Hacs.Viewer.Showcase.Fx
 
         public static void Bytes(string name)
         {
+            FrameBytes.Mark(name);
             if (!On) return;
             long t = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(), ticks = Watch.ElapsedTicks;
             int at = -1;

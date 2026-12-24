@@ -1,21 +1,26 @@
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
-using Hacs.Sim.Body;
 
 namespace Hacs.Viewer.Tests
 {
     /// <summary>
-    /// How much of the inside of a lofted man is seen at his shoulders and his neck: his body posed at the ends of what his joints allow (the engine's own table, <see cref="Anatomy"/>), looked at from
+    /// How much of the inside of a lofted man is seen at his shoulders and his neck: his body posed at the ends of what his joints allow (the engine's own table, <c>Anatomy</c>), looked at from
     /// round him, and the surface met first counted (cm2) where it is met from behind. Nothing of UnityEngine here.
     /// </summary>
     public static class SeamSight
     {
         public sealed class Pose { public string Name; public D3 Head, Arm; }
 
+        /// <summary>
+        /// The ends of what the joints allow (rad), as the engine has them (Core/Body/Anatomy.cs; held to it by Sim/Tests/JointEndsTests.cs): the neck's lean from the
+        /// trunk's line, any way; how far an arm comes across him level with his shoulders, and at <see cref="Low"/>.
+        /// </summary>
+        private const double NeckEnd = 1.2, AcrossLevel = 0.9, AcrossLow = 0.6708;
+
         private static Pose Neck(string name, double fore, double side)
         {
-            double a = Anatomy.NeckReach(fore, side), size = Math.Sqrt(fore * fore + side * side);
+            double a = NeckEnd, size = Math.Sqrt(fore * fore + side * side);
             return new Pose { Name = name, Head = new D3(Math.Sin(a) * fore / size, Math.Cos(a), Math.Sin(a) * side / size), Arm = Hanging };
         }
 
@@ -29,7 +34,7 @@ namespace Hacs.Viewer.Tests
         public static readonly Pose[] Poses =
         {
             Arm("at rest", -1.35, 0.6), Neck("chin down", 1, 0), Neck("head back", -1, 0), Neck("ear to shoulder", 0, 1),
-            Arm("ahead", Level, 0), Arm("across", Level, -Anatomy.ShoulderAcrossLimit(Level)), Arm("low across", Low, -Anatomy.ShoulderAcrossLimit(Low)),
+            Arm("ahead", Level, 0), Arm("across", Level, -AcrossLevel), Arm("low across", Low, -AcrossLow),
             Arm("raised", Raised, 0.3), Arm("out", Level, Math.PI / 2), Arm("behind", Low, 2.6),
         };
 

@@ -2091,8 +2091,10 @@ namespace Hacs.Viewer.Showcase
             if (ChaseCamera(v)) { LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
             LiveShot(v);
             Meter(v.ViewCamera, _snapShot);
+            FrameBytes.Mark("camera: the shot chosen");
             ShotMeter.Start();
             PlaceShot(v);
+            FrameBytes.Mark("camera: placed");
             ShotMeter.Stop();
             LiveFx(v);
             Breathe(v.ViewCamera);
@@ -2107,11 +2109,14 @@ namespace Hacs.Viewer.Showcase
         private void LiveFx(BattleViewer v)
         {
             if (Live == null || ImpactFx == null || !ImpactFx.IsLive || v.Source == null) return;
+            FrameBytes.Mark("camera: placed");
             ImpactFx.Update(v.Playback.Time, v.Drawn);
             ImpactFx.ApplyLiveFeel(v.ViewCamera, Live.Now);
+            FrameBytes.Mark("impacts, live");
             // (slice V2: the page's small effects the frames alone do not give: the sweat off a blow, the blood on the blade, the blades' glints, the mist and the art's gleam and burst)
             _artBlood ??= (at, way, count, speed) => BloodFx?.Player?.Blood.Spawn(at[0], at[1], at[2], way[0], way[1], way[2], count, speed);
             Extras?.Update(v, Live, sun, ImpactFx, _artBlood);
+            FrameBytes.Mark("extras");
         }
 
         private void PlaceShot(BattleViewer v)

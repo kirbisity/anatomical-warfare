@@ -151,7 +151,9 @@ namespace Hacs.Sim
                 Cloth = armor?.Cloth ?? armor?.Color,
                 Gold = armor?.Gold,
             };
-            return new MountKit(breed, JsObj.At(t.Horses.Barding, spec.Barding) != null ? spec.Barding : "bare", finish);
+            // (His own word over his kit's: `outfit.barding`, a level's cast.)
+            string barding = inputs.Outfit?.Barding ?? spec.Barding;
+            return new MountKit(breed, JsObj.At(t.Horses.Barding, barding) != null ? barding : "bare", finish);
         }
 
         /// <summary>JS truthiness of a value: false, 0, -0, NaN, '', null and undefined are falsy; anything else is not.</summary>

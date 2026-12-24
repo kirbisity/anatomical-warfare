@@ -22,6 +22,7 @@ namespace Hacs.Viewer
         public static void Begin()
         {
             if (!On) return;
+            FrameBytes.Begin();
             long t = Watch.ElapsedTicks;
             if (Longest && _frameAt != 0) { double ms = (t - _frameAt) * 1000.0 / Stopwatch.Frequency; Keep(ms); Collected(ms, System.GC.CollectionCount(0) - _gcAt); if (RenderProbe.On) RenderProbe.Frame(ms, _frames); }
             for (int i = 0; i < _count; i++) { Sum[i] += Now[i]; if (Now[i] > Worst[i]) Worst[i] = Now[i]; Last[i] = Now[i]; Now[i] = 0; }
@@ -49,6 +50,7 @@ namespace Hacs.Viewer
         /// <summary>A part of the viewer's draw ends (null: they begin); its time goes to the frame's parts, not to its laps.</summary>
         public static void Part(string name)
         {
+            if (On && name != null) FrameBytes.Mark(name);
             if (!On || !Longest) return;
             long t = Watch.ElapsedTicks;
             if (name != null)
@@ -125,6 +127,7 @@ namespace Hacs.Viewer
         public static void Lap(string name)
         {
             if (!On) return;
+            FrameBytes.Mark(name);
             long t = Watch.ElapsedTicks;
             int at = -1;
             for (int i = 0; i < _count; i++) if ((object)Names[i] == name) { at = i; break; }
@@ -135,7 +138,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Skip the time since the last lap (work that is not this frame's script).</summary>
-        public static void Skip() { if (On) _last = Watch.ElapsedTicks; }
+        public static void Skip() { if (On) { FrameBytes.Mark("between the parts"); _last = Watch.ElapsedTicks; } }
 
         /// <summary>The last whole frame's laps (ms), for a long frame's line.</summary>
         public static string Line()
@@ -153,6 +156,6 @@ namespace Hacs.Viewer
             return s.ToString();
         }
 
-        public static void Reset() { for (int i = 0; i < Most; i++) { Now[i] = 0; Sum[i] = 0; Worst[i] = 0; } _frames = 0; _kept = 0; _frameAt = 0; _gcFrames = _plainFrames = 0; _gcSum = _gcWorst = _plainSum = _seconds = 0; if (RenderProbe.On) RenderProbe.Reset(); }
+        public static void Reset() { FrameBytes.Reset(); for (int i = 0; i < Most; i++) { Now[i] = 0; Sum[i] = 0; Worst[i] = 0; } _frames = 0; _kept = 0; _frameAt = 0; _gcFrames = _plainFrames = 0; _gcSum = _gcWorst = _plainSum = _seconds = 0; if (RenderProbe.On) RenderProbe.Reset(); }
     }
 }

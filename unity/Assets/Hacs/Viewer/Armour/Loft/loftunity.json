@@ -223,6 +223,22 @@
      "drape": "breeches"
     }
    },
+   "lateRoman": {
+    "top": {
+     "drape": "smock"
+    },
+    "bottom": {
+     "drape": "breeches"
+    }
+   },
+   "gothNoble": {
+    "top": {
+     "drape": "smock"
+    },
+    "bottom": {
+     "drape": "breeches"
+    }
+   },
    "goth": {
     "top": {
      "drape": "smock"
@@ -267,7 +283,7 @@
    }
   },
   "DRAPES": {
-   "armingKosode": {
+   "armingKosode": { "crest": 0.5,
     "guard": 0.12,
     "slack": [
      -115,
@@ -366,7 +382,7 @@
      ]
     }
    },
-   "momohiki": {
+   "momohiki": { "crest": 1.1,
     "slack": [
      180,
      0.12
@@ -454,7 +470,7 @@
      ]
     ]
    },
-   "armouredSleeve": {
+   "armouredSleeve": { "crest": 1.1,
     "guard": 0.12,
     "slack": [
      -115,

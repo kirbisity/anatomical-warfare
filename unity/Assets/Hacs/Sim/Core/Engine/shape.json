@@ -13712,6 +13712,24 @@
      "name": "Clearance",
      "type": "double?",
      "seen": "number|absent"
+    },
+    {
+     "key": "fright",
+     "name": "Fright",
+     "type": "double?",
+     "seen": "absent"
+    },
+    {
+     "key": "fledFrom",
+     "name": "FledFrom",
+     "type": "double?",
+     "seen": "absent"
+    },
+    {
+     "key": "lungs",
+     "name": "Lungs",
+     "type": "double?",
+     "seen": "absent"
     }
    ]
   },

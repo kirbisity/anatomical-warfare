@@ -349,7 +349,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
 #if defined(HACS_ARMOUR)
     // (the folds of loose clothes: uv1.w, how much light each leaves, LooseCloth. After the floor above, which had lifted a dark coat's folds back to its own colour)
     // (none of it nothing: a mesh without the channel, a horse's tack)
-    half fold = i.uv1.w > 0.01 ? half(min(i.uv1.w, 1.3)) : 1.0h;
+    half fold = i.uv1.w > 0.01 ? half(min(i.uv1.w, 2.4)) : 1.0h;
     s.albedo *= fold;
     s.occlusion *= min(fold, 1.0h);
 #endif

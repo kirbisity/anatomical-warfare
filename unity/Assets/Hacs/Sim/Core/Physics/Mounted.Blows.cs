@@ -256,7 +256,7 @@ namespace Hacs.Sim.Physics
                 evt.Effects.Add("glanced off the barding");
                 world.Events.Add(new SimEvent { Time = world.Time, Kind = "glance", Fighter = -1, Point = contactPoint, Normal = normal });
             }
-            HarmHorse(world, horse, capsule, blunt, cut, pierce, evt, attacker);
+            HarmHorse(world, horse, capsule, blunt, cut, pierce, evt, attacker, spec.Mode == "thrust" ? weapon.Dir : null, pointWidth);
             // The blow pushes the horse back, by its momentum over the laden horse's mass, past what a horse going on takes in its stride
             // unchecked (WORLD.mount.crash `shrug`).
             double knock = impulse / LadenMass(world, horse);
@@ -291,13 +291,13 @@ namespace Hacs.Sim.Physics
         // ---- the wound (:1544-1601) ---------------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// :1551 harmHorse: harm to a horse (`blunt`, `cut`, `pierce` J on `capsule`): a deep edge or point bleeds it, a point in its chest or neck past
-        /// the lethal depth opens the heart or the great vessels, a leg cut or broken cripples it, a point through the brain or a heavy blow to the
+        /// :1551 harmHorse: harm to a horse (`blunt`, `cut`, `pierce` J on `capsule`): a deep edge or point bleeds it, a point opens what lies on its
+        /// way through it (Mounted.Fright.cs), every hurt frightens it, a leg cut or broken cripples it, a point through the brain or a heavy blow to the
         /// head drops it, and blunt harm summed on its body kills it. Effects go on `evt`. (`{ ...WORLD.mount.horse, ...horse.spec?.harm }`: a robot
         /// dog's own limits (robotdogs.js `harm`: legBreak, legSever, headStun, trunkFatal) over the horse's, RobotHarm; a horse's breed has none,
         /// and WORLD.mount.horse no `legSever`.)
         /// </summary>
-        public static void HarmHorse(World world, Horse horse, Capsule capsule, double blunt, double cut, double pierce, SimEvent evt, Fighter attacker = null)
+        public static void HarmHorse(World world, Horse horse, Capsule capsule, double blunt, double cut, double pierce, SimEvent evt, Fighter attacker = null, double[] into = null, double width = 0)
         {
             Tables t = world.Tables;
             CfgWorldMountHorse spec = t.Config.World.Mount.Horse;
@@ -311,12 +311,13 @@ namespace Hacs.Sim.Physics
             if (attacker != null) horse.LastHitBy = attacker.Id;
             if (cut > 1) evt.Effects.Add(cut > 60 ? "a deep cut" : "cut");
             if (pierce > 1) evt.Effects.Add(pierce > 40 ? "run through" : "stabbed");
-            // Deep enough, and over the heart or a great vessel (`vital`: their share of the part's flank where the point lands).
-            double vital = spec.Vital.Num(capsule.Part) ?? 0;
-            if (!SpecMachine(horse) && vital > 0 && pierce > lethalPierce * toughness * spec.HeartDepth && world.Rng.Next() < vital)
+            // What the point opens on its way in, by where the horse's organs lie; and what it feels of it all (Mounted.Fright.cs).
+            if (!SpecMachine(horse))
             {
-                horse.Bleed += Weapons.BleedToLose(t, CollapseShare(t) - horse.BloodLost, spec.HeartSeconds);
-                evt.Effects.Add("through the heart");
+                double[] way = into ?? (evt.Normal != null ? V3.Scale(evt.Normal, -1) : null);
+                bool deep = pierce > 1 && Wound(world, horse, capsule, pierce, width > 0 ? width : t.Weapons.Puncture.Width, way, evt);
+                double pain = Js.Min(Temper.Most, JsMath.Sqrt((cut + pierce) / Temper.Flesh) + blunt / Temper.Blow) + (deep ? Temper.Deep : 0);
+                if (pain > 0.05) Hurt(world, horse, pain, way != null ? way[0] : 0, way != null ? way[2] : 0);
             }
             // A robot's leg link cut right through (robotdogs.js `legSever`): off at the hip; it shorts out, and down it goes.
             double? legSever = RobotHarm(horse, "legSever") ?? spec.Num("legSever");
@@ -384,6 +385,7 @@ namespace Hacs.Sim.Physics
         public static void HorseTimers(World world, Horse horse, double dt)
         {
             Tables t = world.Tables;
+            if (horse.Fright > 0) horse.Fright = horse.Fright.Value * JsMath.Exp(-dt / Temper.Fades);
             if (horse.Bleed > 0)
             {
                 horse.BloodLost += horse.Bleed * dt;
@@ -399,8 +401,8 @@ namespace Hacs.Sim.Physics
             horse.State = "falling";
             horse.Fall = 0;
             horse.Side = world.Rng.Next() < 0.5 ? 1 : -1;
-            // (A horse that founders in the mud is down floundering, not dead: it lies there as one on a broken leg does.)
-            horse.Dead = reason != "founders in the mud" && (horse.Lame != true || reason != "goes down on a broken leg");
+            // (A horse fallen in the mud is down floundering, not dead: it lies there as one on a broken leg does.)
+            horse.Dead = reason != "falls in the mud" && (horse.Lame != true || reason != "goes down on a broken leg");
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "horseDown", Horse = horse.Id, Rider = horse.Rider, Attacker = horse.LastHitBy, Effects = new List<string> { reason } });
             if (Ear(world)) HorseCry(world, horse, "neigh");
         }

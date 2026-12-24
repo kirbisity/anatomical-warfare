@@ -85,6 +85,10 @@ namespace Hacs.Sim.Tests
                 ("mingFront", "head", 1.6, "lowSteel", 1, 6),
                 ("mingFront", "neck", 1.2, "lowSteel", 1.1, 6),
                 ("mingFront", "chest", 1.4, "lowSteel", 1, 8),
+                // (A chanfron of 1415; the trapper, a layer or two of cloth, 2 mm; boiled leather of 6 mm over a pad, no metal.)
+                ("chanfron", "head", 1.5, "lowSteel", 1, 6),
+                ("chanfron", "chest", 0, null, 1, 2),
+                ("peytral", "chest", 6, "leather", 1, 8),
             })
                 Assert.That(T.Horses.Barding[kit].Parts[part].Pierce, Is.EqualTo(Weapons.PierceOfPuncture(T, ArmourProof.PointJoules(mm, metal, overlap, quilt))).Within(0.006), kit + " " + part);
         }
