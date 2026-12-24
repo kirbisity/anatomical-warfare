@@ -34,6 +34,8 @@ namespace Hacs.Viewer.Showcase.Places
         public float SoilTile = 5f, GrassTile = 6f;
         /// <summary>The ground cover's blades (m, low and high) and its straw share where the place has no land of its own; NaN keeps the land's.</summary>
         public double BladeLow = double.NaN, BladeHigh = double.NaN, DryShare = double.NaN;
+        /// <summary>(desert 4) The place's grass tufts are stood from the straw scan alone, none from the fresh green one (PlacePlants.TuftSpecs).</summary>
+        public bool StrawTufts;
         /// <summary>The share of the wood's tufts sown (0: none: a tournament ground, a hall, a paved port).</summary>
         public float Cover = 1f;
         /// <summary>(next17) The share of the page's blades drawn (config.js PLACE_ENV grass.share, left out 1), each widened to cover the same ground, so their cover goes as
@@ -358,7 +360,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (final: not one sheet of gravel. Pale fine sand (the same scan finer and laid flat, the grass and straw roles: no green lies on this ground, and a second scan showed its tile as a grid from the wide views; the wash's banks the gravel's own stone, not a dark band) in drifts, the gravel in spreads
             // between, as the owner's steppe references; the page's own cart track across the field (PLACE_ENV.mobei ground.paths) worn to the sand; low swells
             // beyond the fought floor)
-            Add(new PlaceDress { Key = "mobei", BladeShare = 0.15, SoilMap = "gravelly_sand", SoilTile = 2.6f, GrassMap = "gravelly_sand", GrassTile = 1.5f, DryTile = 2.2f, GrassRelief = 0.3f, Grass = 0xc8b896, Dry = 0x988262, Rock = 0x94846c, Drift = 0.42,
+            Add(new PlaceDress { Key = "mobei", StrawTufts = true, BladeShare = 0.15, SoilMap = "gravelly_sand", SoilTile = 2.6f, GrassMap = "gravelly_sand", GrassTile = 1.5f, DryTile = 2.2f, GrassRelief = 0.3f, Grass = 0xc8b896, Dry = 0x988262, Rock = 0x94846c, Drift = 0.42,
                 Track = (x, z) => PlaceVariants.Has("mobei", PlaceVariants.Level, "ming camp") ? Math.Max(SteppeTrack(x, z), SteppeYard(x, z)) : SteppeTrack(x, z), Swell = 10, SwellLength = 230, Land = SteppeLand });
             // Carrhae, 53 BC: the Harran plain in early summer, a dry steppe of short burnt grass on tan loess (not a salt flat)
             Add(new PlaceDress { Key = "carrhae", BladeShare = 0.08, SoilMap = "gravelly_sand", SoilTile = 4f, Grass = 0x8a8452, Dry = 0xa89466, Soil = 0x9c8462, Rock = 0x7a6c5a, BladeLow = 0.06, BladeHigh = 0.22, DryShare = 0.85 });

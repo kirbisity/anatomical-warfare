@@ -68,5 +68,13 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             }
             finally { PlaceVariants.Level = before; }
         }
+
+        [Test]
+        public void OnlyTheSteppeStandsItsTuftsFromTheStrawScanAlone()
+        {
+            Assert.That(PlaceDress.For("mobei").StrawTufts, Is.True, "the steppe has no fresh green grass");
+            foreach (string key in new[] { "meadow", "agincourt", "sengoku", "sarhu", "plain", "carrhae" })
+                Assert.That(PlaceDress.For(key).StrawTufts, Is.False, key + " keeps both grass scans");
+        }
     }
 }
