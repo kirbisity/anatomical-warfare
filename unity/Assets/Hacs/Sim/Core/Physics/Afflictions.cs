@@ -80,8 +80,8 @@ namespace Hacs.Sim.Physics
         /// <summary>afflictions.js:159 nauseaOf: his nausea, 0..1.</summary>
         public static double NauseaOf(Fighter fighter) => NauseaStateOf(fighter)?.Level ?? 0;
 
-        /// <summary>afflictions.js:162 staminaCeiling: the stamina bar's ceiling for his nausea: 1 clear, lower the sicker.</summary>
-        public static double StaminaCeiling(Fighter fighter) => 1 - AfflictNausea.Ceiling * NauseaOf(fighter);
+        /// <summary>afflictions.js:162 staminaCeiling: the stamina bar's ceiling for his nausea: 1 clear, lower the sicker; and for what a long march or fight has left in his muscles (Reserves.BarOf).</summary>
+        public static double StaminaCeiling(Fighter fighter) => (1 - AfflictNausea.Ceiling * NauseaOf(fighter)) * Reserves.BarOf(fighter);
 
         /// <summary>afflictions.js:165 nauseaRecovery: his recovery's share for his nausea.</summary>
         public static double NauseaRecovery(Fighter fighter) => 1 - AfflictNausea.Recovery * NauseaOf(fighter);

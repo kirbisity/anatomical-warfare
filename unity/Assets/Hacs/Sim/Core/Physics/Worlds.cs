@@ -277,12 +277,12 @@ namespace Hacs.Sim.Physics
                     fighters[i].Hidden = true;
                 }
             }
-            // A side that has already come a long way over the same ground before the floor begins (`formation[corner].marched`): each man on
-            // foot arrives as that walk left him (marchBefore).
+            // A side that has already come a long way over the same ground before the floor begins (`formation[corner].marched`): each man
+            // arrives as that way left him, on his feet or in the saddle (Reserves.March).
             for (int i = 0; i < fighters.Count; i++)
             {
                 MarchOrder march = OrderOf(formation, fighters[i].Corner)?.Marched;
-                if (march != null && fighters[i].Mount == null) MarchBefore(world, fighters[i], march);
+                if (march != null) Reserves.March(world, fighters[i], march);
             }
             // A side come in worn, or taken by surprise.
             var nthOf = new OrderedMap<string, double>();
@@ -446,32 +446,6 @@ namespace Hacs.Sim.Physics
                 if (!(JsMath.Hypot(x - other.Root[0], z - other.Root[1]) >= (rider && Riding(t, memo, other.Body.Inputs) ? OpenHorses : OpenApart))) return false;
             }
             return true;
-        }
-
-        /// <summary>
-        /// marchBefore(world, fighter, { metres, pace }) (physics.js:2528): a walk of `metres` at `pace` m/s over the ground where he stands,
-        /// before the fight, in half-second steps: its slog through the mud there (fieldworks.js slogCost), the heat and the cost of his kit
-        /// (physics/heat.js stepHeat), and his recovery as he went; his root velocity his own again after.
-        /// </summary>
-        private static void MarchBefore(World world, Fighter fighter, MarchOrder march)
-        {
-            Config config = world.Tables.Config;
-            double metres = march.Metres ?? double.NaN;
-            double pace = march.Pace ?? double.NaN;
-            GridWorks works = FieldWorks.WorksOf(world.Memo, world.Arena);
-            double sunk = works != null ? FieldWorks.FootSink(config, works, fighter, fighter.Root[0], fighter.Root[1]) : 0;
-            double[] kept = (double[])fighter.RootVelocity.Clone();
-            fighter.RootVelocity = new[] { pace, 0 };
-            const double step = 0.5;
-            HeatFns.HeatMark(fighter);
-            for (double time = 0; time < metres / pace; time += step)
-            {
-                if (sunk > 0) fighter.Stamina = Js.Max(0, fighter.Stamina - FieldWorks.SlogCost(config, fighter, sunk) * step);
-                HeatFns.StepHeat(world, fighter, step);
-                fighter.Stamina = Js.Min(1, fighter.Stamina + config.World.StaminaRecovery * (fighter.Body.Aerobic ?? double.NaN) * HeatFns.HeatRecovery(config, fighter) * Overdraft.RecoveryShare(config, fighter.Stamina) * step);
-                HeatFns.HeatMark(fighter);
-            }
-            fighter.RootVelocity = kept;
         }
 
         private static List<Fighter> OfCorner(List<Fighter> fighters, string corner)
