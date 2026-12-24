@@ -61,7 +61,7 @@ namespace Hacs.Sim.Tests.Bench
                 double depth = 0;
                 int bone = -1;
                 double side = 0;
-                bool measured = man.State != FighterStates.Up && BodyFaults.Measure(world, man, out BodyFault f);
+                BodyFault f = default; bool measured = man.State != FighterStates.Up && BodyFaults.Measure(world, man, out f);
                 if (measured) { depth = f.ArmInTrunk; bone = f.ArmBone; side = f.ArmSide; }
                 // The step's line: what he is, how deep, which of his parts moved and how far (mm), who is by him.
                 var line = new StringBuilder();
