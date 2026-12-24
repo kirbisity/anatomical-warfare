@@ -520,8 +520,9 @@ namespace Hacs.Sim.Physics
                 double[] had = Hand(intent, Fighters.HandKey(side));
                 double[] low = fighter.Vec.Lerp(had ?? guard[side == "l" ? P.LHand : P.RHand], swinging, fighter.Carry.Value);
                 SetHand(intent, Fighters.HandKey(side), low);
-                // (Swung or let down at his side: as much of the point as is that goes with his hips, HandsAtHisSide.)
-                fighter.Room.AtSide(side, low, fighter.Room.IsAtSide(side, had) ? 1 : fighter.Carry.Value);
+                // (Swung or let down at his side: as much of the point as is that goes with his hips, HandsAtHisSide. A runner's hands are
+                // placed for his run as it is, crouch and all: WeaponIntentFns.RunHand.)
+                if (!(fighter.RunPose > 0)) fighter.Room.AtSide(side, low, fighter.Room.IsAtSide(side, had) ? 1 : fighter.Carry.Value);
             }
             intent.GuardTight = intent.GuardTight == true && fighter.Carry < 0.5;
         }

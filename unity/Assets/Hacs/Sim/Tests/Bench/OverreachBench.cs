@@ -32,7 +32,7 @@ namespace Hacs.Sim.Tests.Bench
             string F(double v) => v.ToString("0.000", CultureInfo.InvariantCulture);
             double Q(List<double> v, double q) { if (v.Count == 0) return 0; v.Sort(); return v[Math.Min(v.Count - 1, (int)(q * v.Count))]; }
             var o = new StringBuilder("## one man alone: hips and centre of mass against the line between his feet (share of the reach his balance allows)\n| scene | kind | doing | ground | seconds | of them judged | hips p50 | p90 | p99 | most | mass p50 | p90 | p99 | most | lean m p50 | p90 | hips m/s p90 | sunk m p50 | hips height / leg p01 | p50 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
-            var tail = new StringBuilder("\n| scene | kind | men | seconds up | fell | why | squats (hips under half a leg) | turned deg | turn deg/s p90 | sets off | foot before trunk s p10 | p50 | p90 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+            var tail = new StringBuilder("\n| scene | kind | men | seconds up | fell | why | squats (hips under half a leg) | of them stooping for a weapon | turned deg | turn deg/s p90 | sets off | foot before trunk s p10 | p50 | p90 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
             var lines = new StringBuilder("\n### each overreach\n");
             foreach (string scene in scenes)
             {
@@ -42,7 +42,7 @@ namespace Hacs.Sim.Tests.Bench
                 {
                     var hips = new Dictionary<string, List<double>>(); var mass = new Dictionary<string, List<double>>(); var lean = new Dictionary<string, List<double>>();
                     var speed = new Dictionary<string, List<double>>(); var sunkBy = new Dictionary<string, List<double>>(); var time = new Dictionary<string, double>();
-                    var why = new SortedDictionary<string, int>(); var leads = new List<double>(); var high = new Dictionary<string, List<double>>(); var rates = new List<double>(); int squats = 0; double turned = 0;
+                    var why = new SortedDictionary<string, int>(); var leads = new List<double>(); var high = new Dictionary<string, List<double>>(); var rates = new List<double>(); int squats = 0, stoops = 0; double turned = 0;
                     double up = 0; int tried = 0, fell = 0;
                     for (int seed = 1; seed <= seeds; seed++)
                         for (int pick = 0; pick < men; pick++)
@@ -84,11 +84,11 @@ namespace Hacs.Sim.Tests.Bench
                                 double turn = man.Yaw - lastYaw; while (turn > Math.PI) turn -= 2 * Math.PI; while (turn < -Math.PI) turn += 2 * Math.PI; lastYaw = man.Yaw;
                                 bool still = vh < 0.15 && planted;
                                 double sunk = man.Mired?.Sunk ?? 0;
-                                string key = (man.Punch != null ? "striking" : Math.Abs(turn) / dt > 0.6 ? "turning" : still ? "standing" : "walking") + "|" + (sunk > 0.05 ? "mud" : "firm");
+                                string key = (man.Punch != null ? "striking" : man.Pickup != null ? "stooping for a weapon" : Math.Abs(turn) / dt > 0.6 ? "turning" : still ? "standing" : "walking") + "|" + (sunk > 0.05 ? "mud" : "firm");
                                 if (!time.ContainsKey(key)) { time[key] = 0; hips[key] = new List<double>(); mass[key] = new List<double>(); lean[key] = new List<double>(); speed[key] = new List<double>(); sunkBy[key] = new List<double>(); high[key] = new List<double>(); }
                                 double tall = (x[P.Pelvis * 3 + 1] - (man.Lift ?? 0)) / legLength;
                                 high[key].Add(tall); turned += Math.Abs(turn); if (Math.Abs(turn) / dt > 0.6) rates.Add(Math.Abs(turn) / dt * 180 / Math.PI);
-                                if (tall < 0.5 && !low && man.Jump == null && man.Crawling != true && man.Pin == null) { low = true; squats++; } else if (tall > 0.7) low = false;
+                                if (tall < 0.5 && !low && man.Jump == null && man.Crawling != true && man.Pin == null) { low = true; squats++; if (man.Pickup != null) stoops++; } else if (tall > 0.7) low = false;
                                 time[key] += dt; speed[key].Add(vh); sunkBy[key].Add(sunk);
                                 lean[key].Add(Math.Sqrt((x[P.Neck * 3] - x[P.Pelvis * 3]) * (x[P.Neck * 3] - x[P.Pelvis * 3]) + (x[P.Neck * 3 + 2] - x[P.Pelvis * 3 + 2]) * (x[P.Neck * 3 + 2] - x[P.Pelvis * 3 + 2])));
                                 if (judged) { hips[key].Add(Outside(x[P.Pelvis * 3], x[P.Pelvis * 3 + 2]) / limit); mass[key].Add(Outside(mx / m, mz / m) / limit); }
@@ -114,7 +114,7 @@ namespace Hacs.Sim.Tests.Bench
                             .Append(F(Q(mass[key], 0.5))).Append(" | ").Append(F(Q(mass[key], 0.9))).Append(" | ").Append(F(Q(mass[key], 0.99))).Append(" | ").Append(F(Q(mass[key], 1))).Append(" | ")
                             .Append(F(Q(lean[key], 0.5))).Append(" | ").Append(F(Q(lean[key], 0.9))).Append(" | ").Append(F(Q(speed[key], 0.9))).Append(" | ").Append(F(Q(sunkBy[key], 0.5))).Append(" | ").Append(F(Q(high[key], 0.01))).Append(" | ").Append(F(Q(high[key], 0.5))).Append(" |\n");
                     }
-                    tail.Append("| ").Append(scene).Append(" | ").Append(kind).Append(" | ").Append(tried).Append(" | ").Append(F(up)).Append(" | ").Append(fell).Append(" | ").Append(string.Join(", ", why.Select(p => p.Value + " " + p.Key))).Append(" | ").Append(squats).Append(" | ").Append(F(turned * 180 / Math.PI)).Append(" | ").Append(F(Q(rates, 0.9))).Append(" | ")
+                    tail.Append("| ").Append(scene).Append(" | ").Append(kind).Append(" | ").Append(tried).Append(" | ").Append(F(up)).Append(" | ").Append(fell).Append(" | ").Append(string.Join(", ", why.Select(p => p.Value + " " + p.Key))).Append(" | ").Append(squats).Append(" | ").Append(stoops).Append(" | ").Append(F(turned * 180 / Math.PI)).Append(" | ").Append(F(Q(rates, 0.9))).Append(" | ")
                         .Append(leads.Count).Append(" | ").Append(F(Q(leads, 0.1))).Append(" | ").Append(F(Q(leads, 0.5))).Append(" | ").Append(F(Q(leads, 0.9))).Append(" |\n");
                 }
             }
