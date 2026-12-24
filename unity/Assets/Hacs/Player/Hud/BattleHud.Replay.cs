@@ -180,6 +180,13 @@ namespace Hacs.Player
             _photoSaid = StartCoroutine(PhotoSaid(1.6f));
         }
 
+        /// <summary>Photo mode's camera put somewhere (our own walks'; the player flies it).</summary>
+        public void PhotoStand(Vector3 eye, Vector3 aim, float fov)
+        {
+            Vector3 way = (aim - eye).normalized;
+            _cam.Begin(eye.x, eye.y, eye.z, way.x, way.y, way.z, fov);
+        }
+
         /// <summary>Photo mode's line put away, as H does (the film recorder).</summary>
         public void Quiet() { _photoQuiet = true; PhotoBar(); }
     }
