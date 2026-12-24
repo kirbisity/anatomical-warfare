@@ -530,6 +530,39 @@ namespace Hacs.Sim.Foundation
         }
 
         /// <summary>
+        /// `Number(x.toFixed(digits))` of a finite number, no text made: toFixed's own whole number n (the double's exact value times 10^digits, a half up,
+        /// here in 128 bits) and n / 10^digits, which is the nearest double to that decimal, as reading the text gives (both are whole numbers a double
+        /// holds, and a division is rounded once). By the text where a number is past that: more than 6 digits, or n of 2^53 or more.
+        /// </summary>
+        public static double ToFixedNumber(double x, int digits)
+        {
+            ulong ten = digits == 4 ? 10000UL : digits == 3 ? 1000UL : digits == 2 ? 100UL : digits == 1 ? 10UL : digits == 0 ? 1UL : digits == 5 ? 100000UL : digits == 6 ? 1000000UL : 0UL;
+            double abs = Math.Abs(x);
+            if (ten == 0 || !(abs * ten < 4503599627370496.0)) return ParseNumber(ToFixed(x, digits));
+            long bits = BitConverter.DoubleToInt64Bits(abs);
+            int exponent = (int)((bits >> 52) & 0x7ff);
+            ulong mantissa = (ulong)bits & 0xfffffffffffffUL;
+            if (exponent == 0) exponent = 1; else mantissa |= 1UL << 52;
+            int down = 1075 - exponent; // (the value is mantissa / 2^down; above 0, as the value is below 2^52)
+            ulong n = 0;
+            if (down < 80)
+            {
+                ulong high = (mantissa >> 32) * ten, low = (mantissa & 0xffffffffUL) * ten;
+                ulong lo = (high << 32) + low, hi = (high >> 32) + (lo < low ? 1UL : 0UL);
+                // (a half added, then the shift)
+                if (down <= 64)
+                {
+                    ulong half = 1UL << (down - 1), sum = lo + half;
+                    if (sum < lo) hi++;
+                    n = down == 64 ? hi : (hi << (64 - down)) | (sum >> down);
+                }
+                else n = (hi + (1UL << (down - 65))) >> (down - 64);
+            }
+            double whole = n;
+            return x < 0 ? -(whole / ten) : whole / ten;
+        }
+
+        /// <summary>
         /// Number.prototype.toFixed: the exact decimal value of the double rounded half up (so (1.005).toFixed(2) is "1.00",
         /// (2.5).toFixed(0) is "3", (-2.5).toFixed(0) is "-3"), "-0.00" for a small negative, "0" for -0; |x| &gt;= 1e21 is the
         /// number's own string, NaN and the infinities by name. digits is 0..100 as in JS.

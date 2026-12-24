@@ -110,10 +110,17 @@ namespace Hacs.Sim.Physics
         /// </summary>
         public static SoundsRead ReadSounds(World world, double cursor = 0)
         {
-            double count = world.SoundsCount ?? 0;
             var events = new List<Sound>();
+            return new SoundsRead(events, ReadSoundsInto(world, cursor, events));
+        }
+
+        /// <summary>ReadSounds, the events put in <paramref name="events"/> (emptied first); the cursor.</summary>
+        internal static double ReadSoundsInto(World world, double cursor, List<Sound> events)
+        {
+            events.Clear();
+            double count = world.SoundsCount ?? 0;
             for (double index = Js.Max(cursor, count - SoundRing); index < count; index += 1) events.Add(SlotOf(world.Sounds, index % SoundRing));
-            return new SoundsRead(events, count);
+            return count;
         }
 
         // Number.isFinite.
@@ -235,10 +242,22 @@ namespace Hacs.Sim.Physics
             // event once it is on the ring, so all those of a kind share one log of them.)
             JsKeyLog[] logs = world.Engine.Physics.StepKeys;
             int kind = (mass.HasValue ? 0 : 1) + (armour != null ? 0 : 2);
-            Heard(world, "step", at[0], at[1], at[2], new Sound
-            {
-                Speed = speed, Mass = mass, Kit = kit, Surface = ground.Surface, Depth = ground.Depth, Armour = armour, Heels = heels, Shoe = shoe, Who = fighter.Id, Foot = side,
-            }, logs[kind] ??= StepKeysOf(!mass.HasValue, armour == null));
+            JsKeyLog log = logs[kind] ??= StepKeysOf(!mass.HasValue, armour == null);
+            // (Most sounds of a battle are steps: the one this one takes the place of on the ring, SOUND_RING sounds old and read long ago, if it was such a
+            // step too, is written over whole: nothing but these fields is ever set on it.)
+            Sound gone = world.Sounds != null ? world.Sounds[(int)((world.SoundsCount ?? 0) % SoundRing)] : null;
+            Sound step = gone != null && ReferenceEquals(((IJsKeyLogged)gone).KeyLog, log) ? gone : new Sound();
+            step.Speed = speed;
+            step.Mass = mass;
+            step.Kit = kit;
+            step.Surface = ground.Surface;
+            step.Depth = ground.Depth;
+            step.Armour = armour;
+            step.Heels = heels;
+            step.Shoe = shoe;
+            step.Who = fighter.Id;
+            step.Foot = side;
+            Heard(world, "step", at[0], at[1], at[2], step, log);
         }
 
         // `{ type, t, speed, mass, kit, surface, depth, armour, heels, shoe, who, foot, x, y, z }`.

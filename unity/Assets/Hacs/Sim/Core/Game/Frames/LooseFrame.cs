@@ -10,7 +10,7 @@ namespace Hacs.Game.Frames
     public sealed class LooseFrame
     {
         /// <summary>A weapon standing in a wound, or lying on the ground (<see cref="Dropped"/>): its grip, the way along it and the edge's way.</summary>
-        public struct Weapon
+        public struct ArmRow
         {
             public string Kind;
             public bool Dropped;
@@ -18,31 +18,31 @@ namespace Hacs.Game.Frames
         }
 
         /// <summary>An arrow in the air or spent: where it is, the way it flew.</summary>
-        public struct Shot
+        public struct ShotRow
         {
             public double Ox, Oy, Oz, Vx, Vy, Vz, Length;
             public bool Landed;
         }
 
         /// <summary>A bow being drawn: the draw, the string hand.</summary>
-        public struct Bow
+        public struct BowRow
         {
             public int Fighter;
             public double Draw, Hx, Hy, Hz, Handle, Length;
         }
 
-        public readonly List<Weapon> Weapons = new List<Weapon>();
-        public readonly List<Shot> Shots = new List<Shot>();
-        public readonly List<Bow> Bows = new List<Bow>();
+        public readonly List<ArmRow> Arms = new List<ArmRow>();
+        public readonly List<ShotRow> Shots = new List<ShotRow>();
+        public readonly List<BowRow> Bows = new List<BowRow>();
 
         /// <summary>The pool this frame is given back to (null: none).</summary>
         public ConcurrentBag<LooseFrame> Home;
 
-        public int Count => Weapons.Count + Shots.Count + Bows.Count;
+        public int Count => Arms.Count + Shots.Count + Bows.Count;
 
         public LooseFrame Begin()
         {
-            Weapons.Clear();
+            Arms.Clear();
             Shots.Clear();
             Bows.Clear();
             return this;
@@ -51,20 +51,20 @@ namespace Hacs.Game.Frames
         /// <summary>Whether it holds the very rows <paramref name="other"/> does (the packet is sent when they changed).</summary>
         public bool Same(LooseFrame other)
         {
-            if (other == null || Weapons.Count != other.Weapons.Count || Shots.Count != other.Shots.Count || Bows.Count != other.Bows.Count) return false;
-            for (int i = 0; i < Weapons.Count; i++)
+            if (other == null || Arms.Count != other.Arms.Count || Shots.Count != other.Shots.Count || Bows.Count != other.Bows.Count) return false;
+            for (int i = 0; i < Arms.Count; i++)
             {
-                Weapon a = Weapons[i], b = other.Weapons[i];
+                ArmRow a = Arms[i], b = other.Arms[i];
                 if (a.Kind != b.Kind || a.Dropped != b.Dropped || a.Ox != b.Ox || a.Oy != b.Oy || a.Oz != b.Oz || a.Yx != b.Yx || a.Yy != b.Yy || a.Yz != b.Yz || a.Zx != b.Zx || a.Zy != b.Zy || a.Zz != b.Zz) return false;
             }
             for (int i = 0; i < Shots.Count; i++)
             {
-                Shot a = Shots[i], b = other.Shots[i];
+                ShotRow a = Shots[i], b = other.Shots[i];
                 if (a.Landed != b.Landed || a.Ox != b.Ox || a.Oy != b.Oy || a.Oz != b.Oz || a.Vx != b.Vx || a.Vy != b.Vy || a.Vz != b.Vz || a.Length != b.Length) return false;
             }
             for (int i = 0; i < Bows.Count; i++)
             {
-                Bow a = Bows[i], b = other.Bows[i];
+                BowRow a = Bows[i], b = other.Bows[i];
                 if (a.Fighter != b.Fighter || a.Draw != b.Draw || a.Hx != b.Hx || a.Hy != b.Hy || a.Hz != b.Hz || a.Handle != b.Handle || a.Length != b.Length) return false;
             }
             return true;
@@ -73,7 +73,7 @@ namespace Hacs.Game.Frames
         public void CopyTo(LooseFrame into)
         {
             into.Begin();
-            for (int i = 0; i < Weapons.Count; i++) into.Weapons.Add(Weapons[i]);
+            for (int i = 0; i < Arms.Count; i++) into.Arms.Add(Arms[i]);
             for (int i = 0; i < Shots.Count; i++) into.Shots.Add(Shots[i]);
             for (int i = 0; i < Bows.Count; i++) into.Bows.Add(Bows[i]);
         }

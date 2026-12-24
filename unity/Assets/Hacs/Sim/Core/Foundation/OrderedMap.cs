@@ -111,23 +111,62 @@ namespace Hacs.Sim.Foundation
             for (int i = 0; i < _entries.Count; i++) { _live[i] = false; _entries[i] = default; }
         }
 
-        public IEnumerator<KeyValuePair<K, V>> GetEnumerator()
+        /// <summary>A foreach walks by this (a struct: nothing is made for a loop over a Map); see the class for what it sees.</summary>
+        public Enumerator GetEnumerator() => new Enumerator(this);
+
+        IEnumerator<KeyValuePair<K, V>> IEnumerable<KeyValuePair<K, V>>.GetEnumerator() => GetEnumerator();
+
+        public struct Enumerator : IEnumerator<KeyValuePair<K, V>>
         {
-            _enumerating++;
-            try
+            private readonly OrderedMap<K, V> _map;
+            private List<K> _keys;   // (an Object's, taken as the loop starts)
+            private int _at;
+            private byte _state;     // 0 not begun, 1 in the loop, 2 over
+            private KeyValuePair<K, V> _current;
+
+            internal Enumerator(OrderedMap<K, V> map)
             {
-                if (_objectKeys)
-                {
-                    foreach (K key in ObjectKeys())
-                        if (_at.TryGetValue(key, out int at)) yield return _entries[at];
-                    yield break;
-                }
-                for (int i = 0; i < _entries.Count; i++)
-                {
-                    if (_live[i]) yield return _entries[i];
-                }
+                _map = map;
+                _keys = null;
+                _at = -1;
+                _state = 0;
+                _current = default;
             }
-            finally { _enumerating--; }
+
+            public KeyValuePair<K, V> Current => _current;
+
+            object IEnumerator.Current => _current;
+
+            public bool MoveNext()
+            {
+                if (_state == 2) return false;
+                if (_state == 0)
+                {
+                    _state = 1;
+                    _map._enumerating++;
+                    if (_map._objectKeys) _keys = _map.ObjectKeys();
+                }
+                if (_keys != null)
+                {
+                    while (++_at < _keys.Count)
+                        if (_map._at.TryGetValue(_keys[_at], out int slot)) { _current = _map._entries[slot]; return true; }
+                }
+                else
+                {
+                    while (++_at < _map._entries.Count)
+                        if (_map._live[_at]) { _current = _map._entries[_at]; return true; }
+                }
+                Dispose();
+                return false;
+            }
+
+            public void Dispose()
+            {
+                if (_state == 1) _map._enumerating--;
+                _state = 2;
+            }
+
+            void IEnumerator.Reset() => throw new NotSupportedException();
         }
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
@@ -206,6 +245,12 @@ namespace Hacs.Sim.Foundation
         // Object.keys: the array indices ascending, then the others in insertion order, as at this moment.
         private List<K> ObjectKeys()
         {
+            if (_indexKeys == 0)
+            {
+                var keys = new List<K>(Count);
+                for (int i = 0; i < _entries.Count; i++) if (_live[i]) keys.Add(_entries[i].Key);
+                return keys;
+            }
             var indexed = new List<K>();
             var rest = new List<K>();
             for (int i = 0; i < _entries.Count; i++)

@@ -9,7 +9,7 @@ using Hacs.Sim.Foundation;
 namespace Hacs.Sim.Physics
 {
     /// <summary>A hand missile as a screen meets it (missileOf): `{ area, joules }`.</summary>
-    public sealed class ScreenMissile
+    public struct ScreenMissile
     {
         public double Area;
         public double Joules;
@@ -96,7 +96,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>The missile a man looses (an arrow, a ball), for what a screen does to it; null if he has none ready to loose.</summary>
-        private static ScreenMissile CoverMissileOfMan(Tables t, Fighter enemy)
+        private static ScreenMissile? CoverMissileOfMan(Tables t, Fighter enemy)
         {
             WeaponSpec spec = enemy.Weapon != null && enemy.Weapon.Held ? enemy.Weapon.Spec : null;
             if (spec?.Ranged != true) return null;
@@ -154,8 +154,8 @@ namespace Hacs.Sim.Physics
             // How much of him one of them can get at from `from` ([x, z], his hips; his head `head`), `apart` m off.
             double ReachFrom(Fighter enemy, double[] from, double[] head, double apart, bool fromHips)
             {
-                ScreenMissile missile = CoverMissileOfMan(world.Tables, enemy);
-                return missile != null ? CoverSeenFrom(world, fighter, from, head, missile, fromHips ? apart : double.NaN) : Js.Min(1, Js.Max(0.05, apart) / Js.Max(0.05, ShotPending.WalkingDistance(world, from, at)));
+                ScreenMissile? missile = CoverMissileOfMan(world.Tables, enemy);
+                return missile != null ? CoverSeenFrom(world, fighter, from, head, missile.Value, fromHips ? apart : double.NaN) : Js.Min(1, Js.Max(0.05, apart) / Js.Max(0.05, ShotPending.WalkingDistance(world, from, at)));
             }
             // Those within sight, by how near (`near` false), or, none yet within sight, what the works will leave open of him when they come, each as
             // if come on along his line to `near` m of him (true).

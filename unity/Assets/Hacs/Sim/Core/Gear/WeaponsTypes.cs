@@ -26,7 +26,7 @@ namespace Hacs.Sim
     }
 
     /// <summary>bowCast's result (weapons.js:476, :482): `{ stroke, stored, efficiency, joules, kg, speed }`, a fresh object.</summary>
-    public sealed class BowCastResult
+    public readonly struct BowCastResult
     {
         public readonly double Stroke;
         public readonly double Stored;

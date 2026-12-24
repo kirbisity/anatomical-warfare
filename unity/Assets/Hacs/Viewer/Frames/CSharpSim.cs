@@ -118,10 +118,14 @@ namespace Hacs.Viewer
 
         private byte[] RentPayload(int bytes)
         {
-            // (one too short is let go: the bout grew, or the one before was smaller)
+            // (all of them as long as the longest asked for, a frame's: a frame, a status and a sound take turns with the same ones. One too short is let
+            // go: the bout grew.)
             while (_payloads.TryTake(out byte[] payload)) if (payload.Length >= bytes) return payload;
-            return new byte[bytes + bytes / 8];
+            if (_payloadBytes < bytes) _payloadBytes = bytes + bytes / 8;
+            return new byte[_payloadBytes];
         }
+
+        private int _payloadBytes; // (the worker's alone)
 
         private struct Packet { public byte Kind; public byte[] Payload; public int Length; public Hacs.Game.Frames.SoundFrame Sound; public Hacs.Game.Frames.LooseFrame Loose; public bool Lent; }
 
@@ -491,7 +495,7 @@ namespace Hacs.Viewer
                 {
                     Tap?.Invoke(p.Kind, p.Payload, p.Length);
                     bool answered = _in.Apply(p.Kind, p.Payload, p.Length, p.Sound, p.Loose);
-                    // (read whole by Apply: LiveJsFrames copies a frame into its own store and a status into its fields)
+                    // (read whole by Apply: LiveJsFrames copies a frame into its own store and a status into its fields, HacsAudio a sound into text)
                     p.Loose?.Release();
                     if (p.Lent && Tap == null) _payloads.Add(p.Payload);
                     if (!answered) continue;

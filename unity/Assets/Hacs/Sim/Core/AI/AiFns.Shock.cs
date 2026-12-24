@@ -172,13 +172,13 @@ namespace Hacs.Sim.AI
                 Fighter fighter = world.Fighters[i];
                 if (Truthy(fighter.Startle ?? 0)) fighter.Startle *= fade;
                 if (blasts.Count == 0 || fighter.State == "out") continue;
-                double[] at = { HipX(fighter), HipZ(fighter) };
+                double atX = HipX(fighter), atZ = HipZ(fighter);
                 for (int b = 0; b < blasts.Count; b++)
                 {
                     Blast blast = blasts[b];
                     // His own side's guns are no shock to him: he knew they would fire, and they fire at the others.
                     if (blast.Shooter != null && !IntentFns.Hostile(blast.Shooter, fighter)) continue;
-                    double heard = Js.Max(0, Js.Min(1, 1 - (JsMath.Hypot(blast.X - at[0], blast.Z - at[1]) - spec.BlastNear) / (spec.BlastFar - spec.BlastNear)));
+                    double heard = Js.Max(0, Js.Min(1, 1 - (JsMath.Hypot(blast.X - atX, blast.Z - atZ) - spec.BlastNear) / (spec.BlastFar - spec.BlastNear)));
                     if (heard > 0)
                     {
                         fighter.Startle = (fighter.Startle ?? 0) + spec.Blast * heard * Strangeness(d, world.Tables, world.Memo, fighter, "gun");

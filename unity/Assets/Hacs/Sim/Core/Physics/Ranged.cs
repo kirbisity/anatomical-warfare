@@ -573,7 +573,7 @@ namespace Hacs.Sim.Physics
         public static ArrowProjectile ArrowProjectileOf(Tables t, ShotMemo memo, WeaponSpec spec, WeaponShot bolt = null)
         {
             ArrowTable arrow = t.Weapons.Arrow;
-            BowCastResult full = bolt != null ? null : Weapons.BowCast(t, spec);
+            BowCastResult full = bolt != null ? default : Weapons.BowCast(t, spec);
             double speed = bolt != null ? U(bolt.Speed) : full.Speed;
             double kg = bolt != null ? (2 * U(bolt.Energy) * arrow.Joules) / (speed * speed) : full.Kg;
             // (Seen before by these very numbers: the memo's own short list of its keys, so no key text is built. The list lives in the memo, so a

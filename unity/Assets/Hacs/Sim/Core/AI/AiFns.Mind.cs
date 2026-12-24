@@ -350,11 +350,18 @@ namespace Hacs.Sim.AI
             return StandingWeighed(d, ours.Weighed(), theirs.Weighed() * (works ? ExposedOn(d, world, fighter) : 1), nearestApart);
         }
 
-        // standingFearNear's `exposureOf(world, fighter, strengthNow)`, apart so that its closure is made only on the works.
+        // standingFearNear's `exposureOf(world, fighter, strengthNow)`, its one delegate the world's.
         private static double ExposedOn(AiData d, World world, Fighter fighter)
         {
-            Tables t = world.Tables;
-            return CoverFns.ExposureOf(world, fighter, man => StrengthNow(d, t, man));
+            AiScratch scratch = world.Engine.Ai.Scratch;
+            if (scratch.Strength == null || scratch.StrengthFor != d) KeepStrength(d, world.Tables, scratch);
+            return CoverFns.ExposureOf(world, fighter, scratch.Strength);
+        }
+
+        private static void KeepStrength(AiData d, Tables t, AiScratch scratch)
+        {
+            scratch.Strength = man => StrengthNow(d, t, man);
+            scratch.StrengthFor = d;
         }
 
         /// <summary>

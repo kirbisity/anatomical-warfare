@@ -420,7 +420,7 @@ namespace Hacs.Viewer
             _bows.Clear();
             for (int i = 0; i < rows.Shots.Count; i++)
             {
-                Hacs.Game.Frames.LooseFrame.Shot row = rows.Shots[i];
+                Hacs.Game.Frames.LooseFrame.ShotRow row = rows.Shots[i];
                 if (i >= _arrowPool.Count) _arrowPool.Add(new LiveArrow());
                 LiveArrow arrow = _arrowPool[i];
                 arrow.At = new Vector3((float)row.Ox, (float)row.Oy, -(float)row.Oz);
@@ -431,7 +431,7 @@ namespace Hacs.Viewer
             }
             for (int i = 0; i < rows.Bows.Count; i++)
             {
-                Hacs.Game.Frames.LooseFrame.Bow row = rows.Bows[i];
+                Hacs.Game.Frames.LooseFrame.BowRow row = rows.Bows[i];
                 if (i >= _bowPool.Count) _bowPool.Add(new LiveBow());
                 LiveBow bow = _bowPool[i];
                 bow.Fighter = row.Fighter;
@@ -441,9 +441,9 @@ namespace Hacs.Viewer
                 bow.Hand = new Vector3((float)row.Hx, (float)row.Hy, -(float)row.Hz);
                 _bows.Add(bow);
             }
-            for (int i = 0; i < rows.Weapons.Count; i++)
+            for (int i = 0; i < rows.Arms.Count; i++)
             {
-                Hacs.Game.Frames.LooseFrame.Weapon row = rows.Weapons[i];
+                Hacs.Game.Frames.LooseFrame.ArmRow row = rows.Arms[i];
                 if (i >= _loosePool.Count) _loosePool.Add(new LooseWeapon());
                 LooseWeapon one = _loosePool[i];
                 one.Kind = row.Kind;

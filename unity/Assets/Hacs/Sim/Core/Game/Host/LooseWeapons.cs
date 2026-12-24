@@ -102,7 +102,7 @@ namespace Hacs.Game.Host
                 double[] along = WeaponPose.QuatRotate(v, piece.Q, v.Of(0, 1, 0));
                 double[] edge = WeaponPose.QuatRotate(v, piece.Q, v.Of(0, 0, 1));
                 double[] grip = v.Sub(piece.X, v.Scale(along, back));
-                into.Weapons.Add(new LooseFrame.Weapon
+                into.Arms.Add(new LooseFrame.ArmRow
                 {
                     Kind = piece.Weapon, Dropped = piece.Stuck == null, Ox = R(grip[0]), Oy = R(grip[1]), Oz = R(grip[2]),
                     Yx = R(along[0]), Yy = R(along[1]), Yz = R(along[2]), Zx = R(edge[0]), Zy = R(edge[1]), Zz = R(edge[2]),
@@ -113,7 +113,7 @@ namespace Hacs.Game.Host
             {
                 Arrow arrow = world.Arrows[i];
                 if (arrow.Done || arrow.X == null || arrow.V == null) continue;
-                into.Shots.Add(new LooseFrame.Shot
+                into.Shots.Add(new LooseFrame.ShotRow
                 {
                     Ox = R(arrow.X[0]), Oy = R(arrow.X[1]), Oz = R(arrow.X[2]), Vx = R(arrow.V[0]), Vy = R(arrow.V[1]), Vz = R(arrow.V[2]), Landed = arrow.Landed, Length = arrow.Length ?? 0.8,
                 });
@@ -124,7 +124,7 @@ namespace Hacs.Game.Host
                 Weapon weapon = fighter.Weapon;
                 if (weapon == null || !weapon.Held || weapon.Spec == null || weapon.Spec.Bow != true || (weapon.Draw ?? 0) <= 0.05 || fighter.X == null) continue;
                 int hand = (weapon.Off == "L" ? P.LHand : P.RHand) * 3;
-                into.Bows.Add(new LooseFrame.Bow
+                into.Bows.Add(new LooseFrame.BowRow
                 {
                     Fighter = i, Draw = R(weapon.Draw ?? 0), Hx = R(fighter.X[hand]), Hy = R(fighter.X[hand + 1]), Hz = R(fighter.X[hand + 2]), Handle = weapon.Spec.Handle ?? 0.0, Length = weapon.Spec.Length ?? 0.0,
                 });

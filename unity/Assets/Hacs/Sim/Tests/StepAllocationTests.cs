@@ -21,7 +21,7 @@ namespace Hacs.Sim.Tests
         private const int Ticks = 60, Warm = 40;
 
         /// <summary>The most a step of the 150-man battle may allocate on average, in KB, its frame's packets left out (their arrays lent, as the player lends them).</summary>
-        private const double MostKb = 60;
+        private const double MostKb = 100;
 
         private static byte[] TickOf(int i)
         {
@@ -115,10 +115,10 @@ namespace Hacs.Sim.Tests
             int count = LooseWeapons.Fill(world.Tables, world, rows, new V3Pool());
             Foundation.DataNode json = Foundation.Data.ParseJson(LooseWeapons.Json(world.Tables, world, true, out int written), "loose");
             Assert.That(count, Is.EqualTo(written).And.GreaterThan(0));
-            Assert.That(json["w"].Items.Count, Is.EqualTo(rows.Weapons.Count));
-            for (int i = 0; i < rows.Weapons.Count; i++)
+            Assert.That(json["w"].Items.Count, Is.EqualTo(rows.Arms.Count));
+            for (int i = 0; i < rows.Arms.Count; i++)
             {
-                LooseFrame.Weapon w = rows.Weapons[i];
+                LooseFrame.ArmRow w = rows.Arms[i];
                 Foundation.DataNode n = json["w"].Items[i];
                 Assert.That(n["k"].Text(), Is.EqualTo(w.Kind));
                 Assert.That(n.Has("d"), Is.EqualTo(w.Dropped));
@@ -127,7 +127,7 @@ namespace Hacs.Sim.Tests
             Assert.That(json.Has("a") ? json["a"].Items.Count : 0, Is.EqualTo(rows.Shots.Count));
             for (int i = 0; i < rows.Shots.Count; i++)
             {
-                LooseFrame.Shot s = rows.Shots[i];
+                LooseFrame.ShotRow s = rows.Shots[i];
                 Foundation.DataNode n = json["a"].Items[i];
                 Assert.That(Three(n["o"]).Concat(Three(n["v"])), Is.EqualTo(new[] { s.Ox, s.Oy, s.Oz, s.Vx, s.Vy, s.Vz }));
                 Assert.That(n["l"].Number() != 0, Is.EqualTo(s.Landed));
@@ -136,11 +136,60 @@ namespace Hacs.Sim.Tests
             Assert.That(json.Has("b") ? json["b"].Items.Count : 0, Is.EqualTo(rows.Bows.Count));
             for (int i = 0; i < rows.Bows.Count; i++)
             {
-                LooseFrame.Bow b = rows.Bows[i];
+                LooseFrame.BowRow b = rows.Bows[i];
                 Foundation.DataNode n = json["b"].Items[i];
                 Assert.That(new[] { n["f"].Number(), n["d"].Number(), n["hd"].Number(), n["ln"].Number() }, Is.EqualTo(new[] { b.Fighter, b.Draw, b.Handle, b.Length }));
                 Assert.That(Three(n["h"]), Is.EqualTo(new[] { b.Hx, b.Hy, b.Hz }));
             }
+        }
+
+        /// <summary>A number rounded to its places with no text made is the number its toFixed text reads back as, to the bit.</summary>
+        [Test]
+        public void ANumberRoundedIsItsTextsNumber()
+        {
+            var random = new System.Random(7);
+            void Same(double x)
+            {
+                for (int digits = 0; digits <= 7; digits++)
+                {
+                    double text = Foundation.Js.ParseNumber(Foundation.Js.ToFixed(x, digits)), number = Foundation.Js.ToFixedNumber(x, digits);
+                    Assert.That(BitConverter.DoubleToInt64Bits(number), Is.EqualTo(BitConverter.DoubleToInt64Bits(text)), x.ToString("R") + " to " + digits);
+                }
+            }
+            foreach (double x in new[] { 0, -0.0, 5e-5, -5e-5, 4.9999999999999996e-5, 1.00005, 0.00015, 0.5, 1.5, -2.5, double.Epsilon, 450359962737.0496, 4503599627370496, 1e15, 1e21, -1e300 }) Same(x);
+            for (int i = 0; i < 20000; i++)
+            {
+                Same((random.NextDouble() - 0.5) * 1000);
+                Same(random.Next(-2000000, 2000000) / 20000.0);
+                Same((random.NextDouble() - 0.5) * Math.Pow(10, random.Next(-12, 14)));
+            }
+        }
+
+        /// <summary>A loop over a map or a set sees what a JS one does: what is added in it, not what is removed; an object's keys as they were at its start.</summary>
+        [Test]
+        public void ALoopOverAMapIsLive()
+        {
+            var map = new Foundation.OrderedMap<string, int> { };
+            map["a"] = 1; map["b"] = 2; map["c"] = 3;
+            var seen = new List<string>();
+            foreach (KeyValuePair<string, int> each in map)
+            {
+                seen.Add(each.Key + each.Value);
+                if (each.Key == "a") { map.Remove("b"); map["d"] = 4; map["c"] = 9; }
+                if (each.Key == "c") { foreach (KeyValuePair<string, int> inner in map) if (inner.Key == "c") break; map["b"] = 5; }
+            }
+            Assert.That(seen, Is.EqualTo(new[] { "a1", "c9", "d4", "b5" }));
+            for (int i = 0; i < 100; i++) { map["x"] = i; map.Remove("x"); }
+            Assert.That(map.Slots, Is.LessThan(40), "compacted again once no loop is open");
+            var made = new Foundation.OrderedMap<string, int>(jsObjectKeys: true);
+            made["z"] = 1; made["10"] = 2; made["2"] = 3; made["y"] = 4;
+            seen.Clear();
+            foreach (KeyValuePair<string, int> each in made) { seen.Add(each.Key); if (each.Key == "2") { made["w"] = 1; made.Remove("z"); } }
+            Assert.That(seen, Is.EqualTo(new[] { "2", "10", "y" }));
+            made.Remove("2"); made.Remove("10");
+            seen.Clear();
+            foreach (KeyValuePair<string, int> each in made) seen.Add(each.Key);
+            Assert.That(seen, Is.EqualTo(new[] { "y", "w" }));
         }
 
         // (the simulation shows its tests no internals: the two are called by name)

@@ -242,6 +242,9 @@ namespace Hacs.Sim.Engine
         /// <summary>AiFns.Decide's options to doctrineFocus (their one delegate), and the tables they were made for.</summary>
         public AI.DoctrineFocusOptions FocusOptions;
         public AI.AiData FocusOptionsFor;
+        /// <summary>AiFns.StrengthNow as a delegate (standingFearNear's exposureOf), and the tables it was made for.</summary>
+        public System.Func<Fighter, double> Strength;
+        public AI.AiData StrengthFor;
         /// <summary>FinisherFns.NearOrAll's men round a point: the crowd grid's, then as Fighters. Valid until the next NearOrAll.</summary>
         public readonly List<Physics.ICrowdFighter> NearCrowd = new List<Physics.ICrowdFighter>();
         public readonly List<Fighter> NearMen = new List<Fighter>();

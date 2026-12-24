@@ -131,6 +131,19 @@ namespace Hacs.Game.Host
             _send(kind, payload, _out.At);
         }
 
+        private World _heardOf;
+        private CueFeed _hears;
+        private char[] _chars;
+
+        /// <summary>TextPacket of a text still in its writer, into an array lent for it, where there is a lender.</summary>
+        private void TextRented(byte kind, JsJson json)
+        {
+            int count = json.CopyTo(ref _chars);
+            byte[] payload = PayloadRent?.Invoke(Encoding.UTF8.GetMaxByteCount(count));
+            if (payload == null) payload = new byte[Encoding.UTF8.GetByteCount(_chars, 0, count)];
+            _send(kind, payload, Encoding.UTF8.GetBytes(_chars, 0, count, payload, 0));
+        }
+
         private void TextPacket(byte kind, string text)
         {
             byte[] payload = Encoding.UTF8.GetBytes(text);
@@ -331,7 +344,8 @@ namespace Hacs.Game.Host
             DataNode json = length > 25 ? Data.ParseJson(Encoding.UTF8.GetString(payload, 25, length - 25), "tick") : null;
             double started = _clock();
             World world = _bout.World;
-            _sound.Ear(new CueFeed(world), EarOf(json));
+            if (_heardOf != world) { _heardOf = world; _hears = new CueFeed(world); }
+            _sound.Ear(_hears, EarOf(json));
             if ((flags & LivePackets.TickKeyframe) != 0) _bout.Key = true;
             HostTickResult result = _bout.Host.Tick(HostTick.FromJson(dt, speed, realNow, json));
             if (_bout.Guide != null) TutorialTick(_data.Tutorial, _bout.Guide, dt * speed);
@@ -343,11 +357,11 @@ namespace Hacs.Game.Host
             if (typed != null)
             {
                 // (slice P-SOUND) the men as typed numbers beside the packet, which then leaves them out
-                string cues = _sound.Packet(new CueFeed(world), typed);
+                JsJson cues = _sound.Written(_hears, typed);
                 SoundSend(typed);
-                TextPacket(HrplCues.Kind, cues);
+                TextRented(HrplCues.Kind, cues);
             }
-            else TextPacket(HrplCues.Kind, _sound.Packet(new CueFeed(world)));
+            else TextPacket(HrplCues.Kind, _sound.Packet(_hears));
             if (world.Verdict != null && !_bout.Bannered) BannerPacket(world);
             Status(result.Steps, result.Cut, started, 0, 0);
             // (slice u-tut2) The trainee died (or the general's side was beaten): the part begun again at its restart step, the bout made anew.

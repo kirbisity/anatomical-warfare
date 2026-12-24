@@ -36,6 +36,13 @@ namespace Hacs.Game.Frames
         public readonly List<string> Keys = new List<string>();
         public readonly List<JsValue> Values = new List<JsValue>();
 
+        internal CueEvent Emptied()
+        {
+            Keys.Clear();
+            Values.Clear();
+            return this;
+        }
+
         public CueEvent Add(string key, JsValue value)
         {
             Keys.Add(key);
@@ -57,7 +64,7 @@ namespace Hacs.Game.Frames
         bool HasEar { get; }
         /// <summary>feed.mjs setEar: `world.ear ??= { x: 0, y: 0, z: 0, radius: 20 }`, then its x, y, z and radius set.</summary>
         void SetEar(double x, double y, double z, double radius);
-        /// <summary>log.js:54 readSounds(world, cursor): the events logged since `cursor`, oldest first (null: a slot of the ring with none), and the cursor to read from next.</summary>
+        /// <summary>log.js:54 readSounds(world, cursor): the events logged since `cursor`, oldest first (null: a slot of the ring with none), and the cursor to read from next. The list and its events are the feed's, good until it is asked again.</summary>
         List<CueEvent> ReadSounds(double cursor, out double next);
         /// <summary>world.verdict?.winner: the winning corner, or null (none yet, or a draw).</summary>
         string Winner { get; }
@@ -78,6 +85,7 @@ namespace Hacs.Game.Frames
         // feed.mjs soundReader's world and cursor (:72-73), and livesound.mjs:37 `voiced`: the bout the voices went out with.
         private IBoutView _readBout;
         private double _cursor;
+        private readonly JsJson _json = new JsJson();
         private IBoutView _voiced;
 
         /// <summary>
@@ -107,13 +115,16 @@ namespace Hacs.Game.Frames
         /// (slice P-SOUND) The live in-process packet: the men go into `frame` as typed numbers (<see cref="Fill"/>) and the JSON is the packet without its
         /// "fighters" (time, events, winner and the first packet's voices, corners and place), which are few.
         /// </summary>
-        public string Packet(ICueFeed feed, SoundFrame frame)
+        public string Packet(ICueFeed feed, SoundFrame frame) => Written(feed, frame).Text;
+
+        /// <summary>The same, in a writer of this one's own: good until the next is asked for.</summary>
+        public JsJson Written(ICueFeed feed, SoundFrame frame)
         {
             List<CueEvent> events = Take(feed);
             bool first = _voiced != feed.Bout;
             _voiced = feed.Bout;
             Fill(frame, feed);
-            return SoundPacket(feed, events, first, false);
+            return SoundPacket(_json.Clear(), feed, events, first, false);
         }
 
         /// <summary>
@@ -186,13 +197,13 @@ namespace Hacs.Game.Frames
         /// audioFighter of each man, world.verdict's winner or null), and with the voices: `voices` (audioVoice of each), `corners` (each man's, or null)
         /// and `place` (the world's, or null).
         /// </summary>
-        public static string SoundPacket(ICueFeed feed, List<CueEvent> events, bool withVoices) => SoundPacket(feed, events, withVoices, true);
+        public static string SoundPacket(ICueFeed feed, List<CueEvent> events, bool withVoices) => SoundPacket(new JsJson(), feed, events, withVoices, true).Text;
 
         // (slice P-SOUND) `withFighters` false: the men's array left out (they go as a SoundFrame).
-        private static string SoundPacket(ICueFeed feed, List<CueEvent> events, bool withVoices, bool withFighters)
+        private static JsJson SoundPacket(JsJson json, ICueFeed feed, List<CueEvent> events, bool withVoices, bool withFighters)
         {
             IBoutView bout = feed.Bout;
-            var json = new JsJson().Open();
+            json.Open();
             // (`world.time ?? 0`: every world's time is a number)
             json.Value("time", bout.Time);
             json.Key("events").OpenArray();
@@ -215,7 +226,7 @@ namespace Hacs.Game.Frames
                 json.CloseArray();
                 json.Key("place").String(bout.Arena.Place);
             }
-            return json.Close().Text;
+            return json.Close();
         }
 
         /// <summary>
