@@ -973,7 +973,7 @@ namespace Hacs.Viewer
                 {
                     from = Math.Max(from, sash[0].Number + 0.025);
                     // (and clear of the robe it is worn over, which came through it at the waist in teeth)
-                    inflate = Math.Max(inflate, Js2.Num(topShape.Get("loose"), 1) + 0.045);
+                    inflate = Math.Max(inflate, Math.Max(Js2.Num(topShape.Get("loose"), 1) + 0.045, Js2.Num(topShape.Get("skirtLoose"), 1) + 0.025));
                     vested = inflate;
                 }
                 bool sharpPale = SharpPale(paint);
@@ -987,7 +987,7 @@ namespace Hacs.Viewer
                 if (inflate >= strapInflate) { strapRings = rings; strapInflate = inflate; }
                 // :5679-5687 (a kit's steel breastplate, rigidBreastplate, is ridged and its borders roped)
                 bool ridgedPiece = Js2.Truthy(kit.Get("rigidBreastplate")) && paint.IsString && paint.Text == "steel";
-                TablePiece(rings, inflate, sharpPale ? Js2.Text("cloth") : paint, Abdomen, ridgedPiece ? RidgedPlate : (ShapeFunc)null, "trunk", PaintPieces.PieceMaterial(paint),
+                TablePiece(rings, inflate, sharpPale ? Js2.Text("cloth") : paint, inflate == vested ? (ring, front) => ring.T < 0.3 ? hanging : Abdomen(ring, front) : (BonesFunc)Abdomen, ridgedPiece ? RidgedPlate : (ShapeFunc)null, "trunk", PaintPieces.PieceMaterial(paint),
                     ridgedPiece ? (ring, angle, index, step) => Roped(ring, step) ?? "steel" : (PaintFunc)null);
                 // (its ridged front wears the breastplate's own tile)
                 mesh.PatchTile = ridgedPiece && mesh.SteelUv ? DetailMaps.ArmourTileOf(armorKind, "steel", "trunk") : null;
@@ -1015,7 +1015,8 @@ namespace Hacs.Viewer
                 if (vested > 0 && piece[3].IsString) inflate = Math.Min(inflate, vested + 0.05);
                 DressValue paint = piece[3];
                 ArmourRings rings = ShortsRings(from, to, Count(3));
-                TablePiece(rings, inflate, paint, Abdomen, null, "belt", PaintPieces.PieceMaterial(paint));
+                // (and goes with his hips, not a thigh)
+                TablePiece(rings, inflate, paint, vested > 0 ? (ring, front) => hanging : (BonesFunc)Abdomen, null, "belt", PaintPieces.PieceMaterial(paint));
                 if (Js2.Truthy(paint.Get("plaques")) && !lowDetail) PlaquesOn(mesh, rings, inflate * 1.03, (int)paint.Get("plaques").Number, "gold", Abdomen);
             }
             // :5700-5705 straps across the trunk
