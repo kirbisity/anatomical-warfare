@@ -579,7 +579,7 @@ namespace Hacs.Player
                 if ((at - _pointer).sqrMagnitude > 4f || pressed) _activeAt = Mathf.Max(_activeAt, Time.unscaledTime);
                 _pointer = at;
             }
-            if (_photo && _photoFor++ > 1 && PadDevice.Reader.First() != PadKey.None) { Photo = false; return; }
+            if (_photo && _photoFor++ > 1 && PadDevice.Reader.First() != PadKey.None) { PadScreens.PressedAt = Time.frameCount; Photo = false; return; }
             if (keys == null || !Application.isFocused) return;
             if (KeySettingsRows.Waiting) return;   // (a cap in the controls takes the next key)
             bool any = keys.anyKey.wasPressedThisFrame;

@@ -109,7 +109,9 @@ namespace Hacs.Player
             PadReader pad = PadDevice.Reader;
             PadBook book = PadDevice.Book;
             bool Down(string id) => pad.Held(book.KeyOf(id));
-            bool Hit(string id) => pad.Pressed(book.KeyOf(id));
+            // (the press that closed a panel or took command is not a blow)
+            bool fresh = Time.frameCount - PadScreens.PressedAt > 1;
+            bool Hit(string id) => fresh && pad.Pressed(book.KeyOf(id));
             if (!PadDevice.Present || watch == null || !watch.Played)
             {
                 Hold(keys, "t", false, ref _padGuard, now);
@@ -194,7 +196,7 @@ namespace Hacs.Player
                 return;
             }
             if (PadPanel != null || watch.Played) return;
-            if (pad.Pressed(PadKey.A) && _camera.style.display == DisplayStyle.Flex && _take.style.display != DisplayStyle.None) TakeCommand();
+            if (pad.Pressed(PadKey.A) && _camera.style.display == DisplayStyle.Flex && _take.style.display != DisplayStyle.None) { PadScreens.PressedAt = Time.frameCount; TakeCommand(); }
             else if (pad.Pressed(PadKey.Y) && _wide.style.display != DisplayStyle.None) _live?.FrameAll?.Invoke();
             else if (pad.Pressed(PadKey.View)) LogOpen = !LogOpen;
         }

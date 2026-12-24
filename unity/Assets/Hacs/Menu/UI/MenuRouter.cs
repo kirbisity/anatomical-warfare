@@ -108,7 +108,22 @@ namespace Hacs.Menu.UI
             }
         }
 
-        private void Update() => Backdrop?.Seek(Time.unscaledTime - _start);
+        private void Update()
+        {
+            Backdrop?.Seek(Time.unscaledTime - _start);
+            DeskScale();
+        }
+
+        private int _scaledFor;
+
+        // The menu was drawn at one size of pixel whatever the screen: at 2560 by 1440 its words were three quarters of their size at 1080, and at 4K half (the rosters could not be
+        // read from a chair, let alone a sofa). A player's screen over 1080 lines draws it larger by as much. (Not in the editor, where the settings are the project's own file.)
+        private void DeskScale()
+        {
+            if (Application.isMobilePlatform || Application.isEditor || document == null || document.panelSettings == null || _scaledFor == UnityEngine.Screen.height) return;
+            _scaledFor = UnityEngine.Screen.height;
+            document.panelSettings.scale = Mathf.Clamp(UnityEngine.Screen.height / 1080f, 1f, 3f);
+        }
 
         private void OnDestroy() => Release();
 

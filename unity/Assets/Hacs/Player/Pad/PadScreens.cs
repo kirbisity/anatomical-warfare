@@ -36,6 +36,10 @@ namespace Hacs.Player
         private IPadField _field;
         private float _pushed, _turnHeld;
         private bool _slid;
+        private int _missed;
+
+        /// <summary>The frame a button was last pressed by the pad: the press is the panel's, and no blow in the fight it opens on.</summary>
+        public static int PressedAt { get; set; } = -10;
         private MenuRouter _router;
 
         /// <summary>What the choice stands on (the proof reads it).</summary>
@@ -256,13 +260,15 @@ namespace Hacs.Player
             if (_stops.Count == 0) { _focus = null; return; }
             int at = _focus != null ? _stops.IndexOf(_focus) : -1;
             if (at < 0 && _focusKey != null) at = _stops.FindIndex(s => KeyOf(s) == _focusKey);
+            // (a screen drawn anew has no layout for a frame or two: the thing is waited for before another is taken for it)
+            if (at < 0 && _focusKey != null && _missed++ < 5) { _focus = null; return; }
+            _missed = 0;
             if (at < 0 && _focusBox.Width > 0) at = PadField.Nearest(_boxes, _focusBox.MidX, _focusBox.MidY);
-            bool fresh = at < 0;
             if (at < 0) at = _stops.FindIndex(s => s.ClassListContains(PadMarks.First));
             if (at < 0) at = _stops.FindIndex(s => s.ClassListContains("primary"));
             if (at < 0) at = _stops.FindIndex(s => !s.ClassListContains(PadMarks.Back));
             if (at < 0) at = 0;
-            if (_stops[at] != _focus) Set(at, fresh || _focusBox.Width <= 0);
+            if (_stops[at] != _focus) Set(at);
             _focusBox = _boxes[at];
         }
 
@@ -441,6 +447,7 @@ namespace Hacs.Player
         private void Press(VisualElement e)
         {
             if (e == null || e.panel == null) return;
+            PressedAt = Time.frameCount;
             if (e is Toggle toggle) { toggle.value = !toggle.value; return; }
             if (e is DropdownField list) { OpenList(list); return; }
             if (e is TextField line) { OpenBoard(line); return; }
@@ -568,7 +575,7 @@ namespace Hacs.Player
             if (pad.Pressed(PadKey.LB)) _field.PadSide(-1);
             if (pad.Pressed(PadKey.RB)) _field.PadSide(1);
             if (pad.Pressed(PadKey.Menu)) { VisualElement start = Marked(PadMarks.Start); LeaveField(); Press(start); return; }
-            VisualElement asks = pad.Released(PadKey.A) ? _field.PadAsks : null;
+            VisualElement asks = was && pad.Released(PadKey.A) ? _field.PadAsks : null;
             if (asks != null)
             {
                 // (a man picked: what may be done with him is asked beside the field)
