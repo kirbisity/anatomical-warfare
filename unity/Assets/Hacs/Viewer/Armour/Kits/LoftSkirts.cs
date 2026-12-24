@@ -29,7 +29,7 @@ namespace Hacs.Viewer
             /// <summary>How much of the trousers above a robe's hem (shin lengths) keeps its own colour, the rest under it in the robe's.</summary>
             public const double HemShows = 0.12;
             /// <summary>What a long skirt hides (<see cref="Within"/>): how far under its own top, how far over its hem (the legs are seen there), how far off its cloth may be, and how far a leg may stand out past it.</summary>
-            public const double Inside = 0.04, Hem = 0.16, Reach = 0.16, Round = 0.04;
+            public const double Inside = 0.04, Seat = 0.12, Hem = 0.16, Reach = 0.16, Round = 0.04;
             /// <summary>The thigh the figures are given for.</summary>
             public const double Thigh = 0.426888;
         }
@@ -107,9 +107,10 @@ namespace Hacs.Viewer
             for (int v = 0; v < masks.Length; v++)
             {
                 double x = positions[v * 3], y = positions[v * 3 + 1], z = positions[v * 3 + 2], near = Spec.Reach * Spec.Reach;
-                if (y < low || y > high || inside[v] != 0 || IsSkirt(masks[v])) continue;
                 // (a coarse robe's flat sides cut inside the round of the legs they were laid on: a leg, or the trousers on it, is under it all the same)
                 bool leg = roles[v] == "kit" || roles[v] == "skin" || roles[v] == "top" && worn.TryGetValue(v, out string part) && (part.EndsWith("Thigh", StringComparison.Ordinal) || part.EndsWith("Shin", StringComparison.Ordinal));
+                // (and the seat of his trousers over the skirt's own top, under the robe's body: from twelve metres off its black came through the waist in rags)
+                if (y < low || y > (leg ? high + (Spec.Inside + Spec.Seat) * k : high) || inside[v] != 0 || IsSkirt(masks[v])) continue;
                 int at = -1;
                 foreach (int s in skirt)
                 {

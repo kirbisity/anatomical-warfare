@@ -122,6 +122,8 @@ namespace Hacs.Viewer.Showcase
                 case "Hacs/Crowns": return crownsShader != null ? crownsShader : hiddenShader;
                 case "Hacs/Trunks": return trunksShader != null ? trunksShader : hiddenShader;
                 case "Hacs/Rocks": return rocksShader != null ? rocksShader : hiddenShader;
+                // (the first pipeline's, which this one draws nothing of: a Ming shield was a bare hoop; WeaponRenderer coils it in the props' own)
+                case "Hacs/PropsCoil": return null;
                 default: return Shader.Find(name);
             }
         }

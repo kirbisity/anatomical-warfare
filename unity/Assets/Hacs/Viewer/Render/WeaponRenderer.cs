@@ -40,6 +40,12 @@ namespace Hacs.Viewer
             // (the rattan shield's face, its coils drawn procedurally; where the shader is not there, in the props' own material)
             Shader coil = ShaderLookup.Find(CoilShader);
             _coil = coil != null ? new Material(coil) { enableInstancing = true } : null;
+            if (_coil == null && material != null && material.HasProperty("_Coils"))
+            {
+                _coil = new Material(material) { enableInstancing = true };
+                _coil.SetFloat("_Coils", 34f);
+                _coil.SetFloat("_Cull", 0f);
+            }
             LoadLap.Add("prepare: weapons renderer", lap);
         }
 
