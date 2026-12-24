@@ -22,10 +22,10 @@ namespace Hacs.Viewer.Showcase.Fx
         /// flakes thick in the few metres before the lens, where the main box's fall is a flake or two a cubic metre. Big: a few large soft flakes by the lens, out of
         /// its focus. Far: many small ones out to ninety metres, that stand as the grain of the air over the far ground. Any snow weather on any place takes them.
         /// </summary>
-        public static float NearShare = 0.35f, BigShare = 0.02f, FarShare = 1.5f;
+        public static float NearShare = 1.5f, BigShare = 0.1f, FarShare = 1.5f;
         /// <summary>The layers' flakes: size (m, least and most) and how see-through.</summary>
-        public static float NearSize = 0.011f, NearSizeMost = 0.024f, BigSize = 0.035f, BigSizeMost = 0.06f, FarSize = 0.03f, FarSizeMost = 0.045f;
-        public static float NearAlpha = 0.85f, BigAlpha = 0.38f, FarAlpha = 0.6f;
+        public static float NearSize = 0.014f, NearSizeMost = 0.03f, BigSize = 0.045f, BigSizeMost = 0.08f, FarSize = 0.06f, FarSizeMost = 0.09f;
+        public static float NearAlpha = 0.9f, BigAlpha = 0.45f, FarAlpha = 0.8f;
         private sealed class Layer
         {
             public ParticleSystem System;
@@ -260,7 +260,7 @@ namespace Hacs.Viewer.Showcase.Fx
                     if (layer.System.main.maxParticles <= 1) continue;
                     // (the box before the lens, lifted by half the flakes' fall and set back up the wind by half their drift, so what is in it now is before the lens)
                     float fall = WeatherRules.Body(FallKind.Snow).speed * layer.Life * 0.5f;
-                    layer.System.transform.position = eye + ahead * layer.Ahead + Vector3.up * (layer.Up + fall * 0.5f) - _wind * (layer.Life * 0.25f);
+                    layer.System.transform.position = eye + ahead * layer.Ahead + Vector3.up * (layer.Up + fall * 0.5f) - _wind * (layer.Life * 0.5f);
                     if (fill) { layer.System.Clear(true); layer.System.Simulate(layer.Life, false, true, false); }
                     else if (dt > 0f) layer.System.Simulate(dt, false, false, false);
                 }

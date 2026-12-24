@@ -28,6 +28,8 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>Puffs in the air now, and men breathing (the proof reads them).</summary>
         public int Now => _mist != null ? _mist.particleCount : 0;
         public int Men { get; private set; }
+        /// <summary>The last frame's men breathing and puffs in the air, for the live tuner's `get`.</summary>
+        public static int SeenMen, SeenPuffs;
 
         public BreathFx(Transform parent)
         {
@@ -117,6 +119,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 _mist.Simulate(dt, false, false, false);
             }
             _last = seconds;
+            SeenMen = Men; SeenPuffs = _mist.particleCount;
         }
 
         /// <summary>The men whose breath is drawn: alive, within <see cref="Reach"/> of the camera, the nearest <see cref="MostMen"/>.</summary>

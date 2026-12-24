@@ -52,7 +52,9 @@ namespace Hacs.Viewer.Showcase.Fx
             var way = new Vector3((float)windX, 0f, -(float)windZ);
             if (way.sqrMagnitude > 1e-6f) way.Normalize();
             // (rain is barely pushed; snow drifts with the air)
-            float push = kind == FallKind.Snow ? 1.4f : kind == FallKind.Ash ? 1.6f : 0.6f;
+            // (12-24: 0.45, it was 1.4: flakes at the open wind's full speed crossed the frame flat, four times as fast as they fell, and thinned to nothing
+            // before the lens; near the ground among men they drift at a share of it)
+            float push = kind == FallKind.Snow ? 0.45f : kind == FallKind.Ash ? 1.6f : 0.6f;
             var plan = new WeatherPlan
             {
                 Fall = kind,

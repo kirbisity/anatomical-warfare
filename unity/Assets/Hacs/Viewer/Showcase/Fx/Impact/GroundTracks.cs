@@ -29,6 +29,8 @@ namespace Hacs.Viewer.Showcase.Fx
 
         /// <summary>Marks drawn now.</summary>
         public int Shown => Mathf.Clamp(_count, 0, Most);
+        /// <summary>The marks last shown and the plan's prints, for the live tuner's `get`.</summary>
+        public static int SeenShown, SeenPrints;
 
         private static readonly int ShadeId = Shader.PropertyToID("_Shade"), ReliefId = Shader.PropertyToID("_Relief"), CoolId = Shader.PropertyToID("_Cool");
 
@@ -139,6 +141,7 @@ namespace Hacs.Viewer.Showcase.Fx
             _material.SetFloat(ReliefId, Relief);
             _material.SetFloat(CoolId, Cool);
             int count = ImpactPlan.First(prints, x => x.Seconds, seconds + 1e-5f);
+            SeenShown = count; SeenPrints = prints.Count;
             if (count == _count) return;
             int from;
             if (_count < 0 || count < _count || count - _count >= Most)
