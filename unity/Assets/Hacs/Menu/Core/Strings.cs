@@ -62,6 +62,19 @@ namespace Hacs.Menu
             return Fill(entry.Pick(Lang), vars).Replace('\u2605', '\u2022');
         }
 
+        /// <summary>Every UI string's key, and whether it has words of its own in a language (what the tests hold the tables to).</summary>
+        public IEnumerable<string> Keys => _ui.Keys;
+        public bool Has(string key, Lang lang) => _ui.TryGetValue(key, out Localized entry) && !string.IsNullOrEmpty(lang == Lang.Zh ? entry.Zh : entry.En);
+
+        /// <summary>A line of names joined by dots ("Long sword · mail, surcoat and great helm"), each put in the language in force.</summary>
+        public string NameLine(string english)
+        {
+            if (string.IsNullOrEmpty(english) || Lang == Lang.En) return english ?? "";
+            string[] parts = english.Split(new[] { " · " }, StringSplitOptions.None);
+            for (int i = 0; i < parts.Length; i++) parts[i] = Name(parts[i]);
+            return string.Join(" · ", parts);
+        }
+
         /// <summary>A proper name kept English in the data, in the language in force; the English itself when there is no Chinese.</summary>
         public string Name(Localized english) => english.Pick(Lang); // tname()'s object branch: a word given in both languages is picked as it is
 
