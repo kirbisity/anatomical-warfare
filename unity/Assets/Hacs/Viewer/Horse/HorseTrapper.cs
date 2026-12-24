@@ -20,8 +20,42 @@ namespace Hacs.Viewer
 
         public const string Tile = "trapper";
 
+        // (how near a place a point of the horse counts, withers)
+        private const double About = 0.05;
+
+        /// <summary>How far out (withers) the drawn horse stands about a place on his side: the farthest of his points near it, less the farther from it they are.</summary>
+        private static double Clear(double x, double y, double z)
+        {
+            HorseBaseMesh mesh = HorseBase.Mesh();
+            float[] points = mesh.Points;
+            byte[] weights = mesh.Weights;
+            double most = 0;
+            for (int v = 0; v < mesh.Count; v++)
+            {
+                double dx = points[v * 3] - x, dy = points[v * 3 + 1] - y, off = Math.Sqrt(dx * dx + dy * dy);
+                // (not his neck, his head or his tail: bones 1 and 2)
+                if (off > About || points[v * 3 + 2] < z - 0.08 || weights[v * 3] == 1 || weights[v * 3] == 2 || mesh.Tail[v] > 0) continue;
+                most = Math.Max(most, points[v * 3 + 2] - 0.25 * off);
+            }
+            return most;
+        }
+
         /// <summary>The cloth for a horse of <paramref name="withers"/> m: a soft piece of the body, painted white (its colour is the horse's own, HorseTackRenderer).</summary>
         public static TackPiece Of(double withers)
+        {
+            _shape ??= Shape(1);
+            var positions = new float[_shape.Positions.Length];
+            for (int k = 0; k < positions.Length; k++) positions[k] = (float)(_shape.Positions[k] * withers);
+            return new TackPiece
+            {
+                Part = _shape.Part, Kind = _shape.Kind, Tile = Tile, Vertices = _shape.Vertices, Positions = positions, Normals = _shape.Normals, Colours = _shape.Colours, Indices = _shape.Indices,
+                Bones = _shape.Bones, Weights = _shape.Weights,
+            };
+        }
+
+        private static TackPiece _shape;
+
+        private static TackPiece Shape(double withers)
         {
             HorseFit fit = HorseBase.Fit();
             double[] fore = HorseBaseData.Legs[0][0], hind = HorseBaseData.Legs[2][0];
@@ -65,6 +99,8 @@ namespace Hacs.Viewer
                             py = level + (Hem - level) * low - 0.012 * low * Math.Abs(fold);
                             pz = at[2] + (1 - Math.Abs(end)) * stands;
                         }
+                        // (never inside him: the shoulder and the stifle stand out past the trunk's own round)
+                        pz = Math.Max(pz, Clear(px, py, pz) + Off * (r < Laid ? 0.8 : 1 + low));
                         positions.Add((float)(px * withers));
                         positions.Add((float)(py * withers));
                         positions.Add((float)(side * pz * withers));
@@ -92,7 +128,7 @@ namespace Hacs.Viewer
             float[] normals = HorseModel.VertexNormals(positions.ToArray(), indices.ToArray(), count);
             for (int v = 0; v < count; v++)
             {
-                for (int k = 0; k < 3; k++) positions.Add(positions[v * 3 + k] - 0.003f * normals[v * 3 + k]);
+                for (int k = 0; k < 3; k++) positions.Add(positions[v * 3 + k] - 0.002f * normals[v * 3 + k]);
                 bones.Add(bones[v * 2]); bones.Add(bones[v * 2 + 1]);
                 weights.Add(weights[v * 2]); weights.Add(weights[v * 2 + 1]);
             }
