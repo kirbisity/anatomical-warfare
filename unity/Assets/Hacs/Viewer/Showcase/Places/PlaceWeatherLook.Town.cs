@@ -92,6 +92,21 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(final) The coasts under the open air, which pick <see cref="Coast"/> for their own day.</summary>
         public static readonly string[] Coasts = { "hospitallerFort", "coastFort", "coastVillage" };
 
+        /// <summary>
+        /// (final, all scenes; FIRST VALUES) A mist over open fields (Byeokjegwan, 27 January 1593: a thaw's mud under a low grey morning). The place had no finish under
+        /// its card's mist and stood as the field's own look tuned by the card: contrast 49 and saturation -43 over a mist, the frame near black, Li Rusong's plum a black.
+        /// A mist is the lowest contrast there is: the wet town's overcast (seen and judged) without its lying canal mist, the colour let no lower than a quarter off.
+        /// </summary>
+        public static PlaceWeatherLook FieldMist;
+
+        private static PlaceWeatherLook MistOverFields()
+        {
+            PlaceWeatherLook mist = WetTown.Copy();
+            mist.Name = "fieldmist";
+            mist.Mist = 0f; mist.Temperature = 0f; mist.Saturation = 0f; mist.SaturationLeast = -25f; mist.Contrast = -6f; mist.ContrastMost = 24f; mist.HazeRed = 1f; mist.HazeBlue = 1f; mist.FigureFill = 1.4f;
+            return mist;
+        }
+
         /// <summary>The places whose night is not the snow towns' blue hour.</summary>
         public static readonly System.Collections.Generic.Dictionary<string, PlaceWeatherLook> Nights = new System.Collections.Generic.Dictionary<string, PlaceWeatherLook>();
 

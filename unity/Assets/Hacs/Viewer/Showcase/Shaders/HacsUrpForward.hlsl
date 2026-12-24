@@ -20,6 +20,14 @@ float4 _HacsSteelGround;
 // (final) the sky's fill on the figures over the land's, less one (0: the land's own): PlaceWeatherLook.FigureFill. Under a storm's low fill the men in cloud
 // shade and their shaded sides drew near black, where the eye still reads a man by the sky's light on him
 float _HacsFigureFillMore;
+// (final, all scenes) What makes a man in shade a black cut-out, measured: the casts' blacks are the page's paint, #120d0a lacquer and #1c1c20 cloth, 0.005 and
+// 0.012 of the light in linear, where no real black is under 0.03 (black cloth 0.03 to 0.04, lacquer 0.03 to 0.05, soot 0.03): three to eight times too dark,
+// so in shade they fall under the tone curve's toe together while the ground beside them (0.15 to 0.3) keeps its tone. x: the darkest a figure's surface is
+// (the paint's light joined to it in quadrature: 0.006 becomes 0.036, 0.05 becomes 0.061, 0.3 stays 0.302; its hue kept); 0: the paint as it is.
+// y: how much of the screen's ambient occlusion a figure gives back. Its radius is set for walls and eaves (0.8 m and more): on a man it is as wide as he is
+// and shades his whole chest for his arms and his neighbours; 0: the screen's as it is.
+// Figures: the skinned shaders, the finished ones (helm, armour, kit) and those that say HACS_FIGURE (the face; weapons and shields: a matchlock's barrel, a cannon).
+float4 _HacsFigureLight;
 // (final, Edo pass 3) a cool rim where a figure faces the sky, a night finish's (PlaceWeatherLook.Rim); zero: none
 float4 _HacsNightRim;
 half3 HacsSteelGroundFix(half3 env, half3 r)
@@ -289,6 +297,16 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
 
     if (s.skin > 0) s.albedo *= lerp(half3(1, 1, 1), half3(_HacsTan.rgb), half(_HacsTan.a));
 
+#if defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE)
+    if (_HacsFigureLight.x > 0)
+    {
+        half lum = dot(s.albedo, half3(0.2126, 0.7152, 0.0722));
+        half want = sqrt(lum * lum + half(_HacsFigureLight.x * _HacsFigureLight.x));
+        half k = want / max(lum, 0.002h);
+        s.albedo = s.albedo * k + max(0.0h, want - lum * k);
+    }
+#endif
+
     SurfaceData sd = (SurfaceData)0;
     sd.albedo = s.albedo;
     sd.metallic = s.metallic;
@@ -335,6 +353,15 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     Light sun = GetMainLight(d.shadowCoord, i.positionWS, d.shadowMask);
     half nl = dot(d.normalWS, sun.direction);
     half lit = sun.shadowAttenuation * sun.distanceAttenuation;
+#if defined(_SCREEN_SPACE_OCCLUSION) && (defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE))
+    if (_HacsFigureLight.y > 0)
+    {
+        // (what the screen's occlusion took from the sky's fill and the sun on this surface, part of it given back)
+        AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(d, sd);
+        half3 diffuse = sd.albedo * (1.0h - sd.metallic) * 0.96h;
+        color.rgb += diffuse * (d.bakedGI * (1.0h - ao.indirectAmbientOcclusion) * sd.occlusion + sun.color * lit * saturate(nl) * (1.0h - ao.directAmbientOcclusion)) * half(_HacsFigureLight.y);
+    }
+#endif
     // the look profile's switches over the surface (each a global the director sets; zero is the plain surface)
     if (s.skin > 0 && _HacsSss > 0)
     {

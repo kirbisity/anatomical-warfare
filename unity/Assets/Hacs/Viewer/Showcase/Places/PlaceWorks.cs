@@ -404,13 +404,14 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         private static void LayMud(Laid laid, GridWorksSoft s, Func<double, double, double> ground)
         {
-            const double cell = 0.35, over = 0.9;
+            const double cell = 0.35;
+            double over = 0.9 + MudWander;
             double x0 = s.X[0] - over, x1 = s.X[1] + over, z0 = -s.Z[1] - over, z1 = -s.Z[0] + over;
             int nx = (int)Math.Ceiling((x1 - x0) / cell), nz = (int)Math.Ceiling((z1 - z0) / cell);
             double Rough(double x, double z) => 0.5 * PlaceRelief.Noise(x / 0.8, z / 0.8, 61) + 0.3 * PlaceRelief.Noise(x / 0.3, z / 0.3, 62) + 0.35 * Math.Sin(z * 5.2 + 1.2 * PlaceRelief.Noise(x / 3, z / 3, 63));
             double High(double x, double z)
             {
-                double inside = Math.Min(Math.Min(x - s.X[0], s.X[1] - x), Math.Min(z + s.Z[1], -s.Z[0] - z)) + 0.35 * PlaceRelief.Noise(x / 1.6, z / 1.6, 64);
+                double inside = MudInside(s, x, z);
                 return -0.05 + (0.08 + 0.022 * Rough(x, z)) * PlaceLandscape.Smooth((inside + 0.5) / 0.8);
             }
             double H(double x, double z) => ground(x, z) + High(x, z);
@@ -427,8 +428,18 @@ namespace Hacs.Viewer.Showcase.Places
                 if (j > 0) Strip(mud, first + (j - 1) * (nx + 1), nx + 1);
             }
             if (s.Water <= 0) return;
-            LayPuddles(laid, s, ground);
+            LayPuddles(laid, s, ground, 0, true);
         }
+
+        /// <summary>(final, all scenes) How far a mud patch's worn edge wanders in and out of the sim's straight-sided patch (m), over lengths of seven metres.</summary>
+        public static double MudWander = 1.5;
+
+        /// <summary>
+        /// How far inside a mud patch's worn edge (Unity x, z) lies (m; under 0: outside). The sim's patch is a rectangle; churned ground has no ruled side: Byeokjegwan's
+        /// 36 m of it drew two straight shores. The edge wanders broadly (<see cref="MudWander"/>) and finely (a third of a metre), the picture's only.
+        /// </summary>
+        public static double MudInside(GridWorksSoft s, double x, double z) =>
+            Math.Min(Math.Min(x - s.X[0], s.X[1] - x), Math.Min(z + s.Z[1], -s.Z[0] - z)) + 0.35 * PlaceRelief.Noise(x / 1.6, z / 1.6, 64) + MudWander * PlaceRelief.Noise(x / 7.0, z / 7.0, 66);
 
         /// <summary>(the meadow's variants) Where (Unity x, z) a card's own mud lies, which stands its own rain (null: a card with none): the land's puddles keep off it.</summary>
         public static Func<double, double, bool> MudOf(string card, double halfX, double halfZ)
@@ -536,21 +547,23 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         // (the rain standing on a patch of mud: one sheet at the clay's middle height, which the clay's own relief cuts into pools)
-        private static void LayPuddles(Laid laid, GridWorksSoft s, Func<double, double, double> ground, double lift = 0)
+        private static void LayPuddles(Laid laid, GridWorksSoft s, Func<double, double, double> ground, double lift = 0, bool worn = false)
         {
             // (a corner a metre, so the sheet lies with the ground; half the clay stands out of it)
             // (the meadow's variants: the sheet kept inside the patch's worn edge, where the clay dips under the ground: past it the sheet lay over the grass, a straight shore)
             TownMesh.Part water = laid.Water.Of("puddle");
-            const double inset = 0.6;
+            // (final, all scenes: a mud patch's sheet goes out to its wandering edge (worn) and dips under the ground past it, so the water's shore is the clay's)
+            double inset = worn ? -(0.4 + MudWander) : 0.6;
             double ax = s.X[0] + inset, bx = s.X[1] - inset, az = s.Z[0] + inset, bz = s.Z[1] - inset;
             if (bx <= ax || bz <= az) return;
-            int sheet = water.Positions.Count, wx = Math.Max(1, (int)Math.Ceiling(bx - ax)), wz = Math.Max(1, (int)Math.Ceiling(bz - az));
+            int sheet = water.Positions.Count, wx = Math.Max(1, (int)Math.Ceiling((bx - ax) * (worn ? 2 : 1))), wz = Math.Max(1, (int)Math.Ceiling((bz - az) * (worn ? 2 : 1)));
             for (int j = 0; j <= wz; j++)
             {
                 for (int i = 0; i <= wx; i++)
                 {
                     double x = ax + (bx - ax) * i / wx, z = -bz + (bz - az) * j / wz;
-                    water.Add(new P3(x, ground(x, z) + MudWater + lift, z), P3.Up, x, z, 1);
+                    double under = worn ? 0.25 * (1 - PlaceLandscape.Smooth((MudInside(s, x, z) - 0.3) / 0.9)) : 0;
+                    water.Add(new P3(x, ground(x, z) + MudWater + lift - under, z), P3.Up, x, z, 1);
                 }
                 if (j > 0) Strip(water, sheet + (j - 1) * (wx + 1), wx + 1);
             }

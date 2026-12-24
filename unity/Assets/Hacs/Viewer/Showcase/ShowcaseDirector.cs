@@ -1614,6 +1614,9 @@ namespace Hacs.Viewer.Showcase
         /// <summary>Put the profile's switches on: the surface globals the showcase shaders read, SSAO, bloom, motion blur, the sun's shadow filter and flare, the torches, the dust.</summary>
         /// <summary>(live9, the live tuner) The armour's finish's knobs over the profile's (negative: the profile's): its plate's smoothness (_HacsSteel.w).</summary>
         public static float SteelSmoothKnob = -1f;
+        /// <summary>(final, all scenes) The figures' light (HacsUrpForward's _HacsFigureLight): the darkest a figure's surface is, in linear (no real black is under 0.03;
+        /// 0: the paint as it is), and the share of the screen's ambient occlusion a figure gives back (0: none). Knobs: -hacsKnob ShowcaseDirector.FigureDarkest=0.</summary>
+        public static float FigureDarkest = 0.035f, FigureAoBack = 0.6f;
         /// <summary>
         /// (live9) What a metal mirrors below its horizon (HacsUrpForward HacsSteelGroundFix): the probe's open, sunlit meadow made the trodden, shaded ground at a
         /// man's feet (the open air only: a hall's probe sees its own floor): its colour kept by <see cref="SteelGroundHue"/>, its light by <see cref="SteelGroundLight"/>, in by <see cref="SteelGroundShare"/> (0: the probe's).
@@ -1648,6 +1651,7 @@ namespace Hacs.Viewer.Showcase
             Vector4 steel = p.Steel;
             if (SteelSmoothKnob >= 0) steel.w = SteelSmoothKnob;
             Shader.SetGlobalVector("_HacsSteel", steel);
+            Shader.SetGlobalVector("_HacsFigureLight", new Vector4(FigureDarkest, FigureAoBack, 0f, 0f));
             Shader.SetGlobalFloat("_HacsFigureFillMore", OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook figures ? Mathf.Max(0f, figures.FigureFill) - 1f : 0f);
             // (final, Edo pass 3: the same for needles and leaves, and a cool rim on the men; both nothing unless the finish asks)
             {

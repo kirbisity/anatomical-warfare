@@ -238,7 +238,7 @@ const generated = {}; // the files this writes: name -> text
 }
 `;
   // (w4s: _HEAD_BANK, a crowd's painted heads drawn from HeadRenderer's banks, every pass: see HacsUrp.hlsl)
-  generated['Face.shader'] = gen('Hacs/Showcase/Face', `${I}#pragma multi_compile_local_vertex _ _HEAD_BANK`, '', '', { include: 'HacsFaceSurf.g.hlsl', properties: propertiesOf(p), pragmas: `${I}#pragma multi_compile _ _PAINTED\n` });
+  generated['Face.shader'] = gen('Hacs/Showcase/Face', `${I}#define HACS_FIGURE\n${I}#pragma multi_compile_local_vertex _ _HEAD_BANK`, '', '', { include: 'HacsFaceSurf.g.hlsl', properties: propertiesOf(p), pragmas: `${I}#pragma multi_compile _ _PAINTED\n` });
 }
 
 // ---- Hacs/Helm (HacsHelm.shader): the helmets, plumes, crests and scabbards
@@ -526,7 +526,7 @@ ${I}    s.sheen = 0.9;`),
 ${I}    s.metallic = 0;
 ${I}    s.smoothness = 0.3;`),
   // weapons and shields: albedo in the vertex colour (alpha: how much of it the side's colour takes), smoothness in uv.x, metalness in uv.y
-  'Props.shader': gen('Hacs/Showcase/Props', `${I}#define HACS_INST_COLOR`, '',
+  'Props.shader': gen('Hacs/Showcase/Props', `${I}#define HACS_INST_COLOR\n${I}#define HACS_FIGURE`, '',
 `${I}    float3 side = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
 ${I}    s.albedo = i.color.rgb * lerp(float3(1, 1, 1), side, i.color.a);
 ${I}    s.metallic = saturate(i.uv.y);
