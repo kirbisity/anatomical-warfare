@@ -1,0 +1,80 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Game;
+using Hacs.Game.Control;
+using Hacs.Game.Host;
+using Hacs.Sim.AI;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Physics;
+using Hacs.Sim.Tests.Bench;
+using NUnit.Framework;
+
+namespace Hacs.Sim.Tests
+{
+    /// <summary>
+    /// Two rules of men among their own side. A rider keeps pace with a horse ahead in his lane only while it is on its feet: one that is down is a
+    /// thing lying in his way (RidingFns.KeepLane). An archer's arc is one whose whole flight is clear of every part of his men, so a rank behind
+    /// its own looses over it and is not left holding at the draw (Ranged.OverHeads).
+    /// </summary>
+    public class RidersAndArchersAmongTheirOwnTests
+    {
+        [Test]
+        public void ARiderKeepsPaceWithAHorseAheadOnItsFeet_NotWithOneThatIsDown()
+        {
+            World world = BodyDumpBench.Started("agincourt", 1, out ControlPlay play, out SimHost sim);
+            Horse mine = null, other = null;
+            foreach (Horse horse in world.Horses)
+            {
+                if (horse.Corner != "red" || horse.Rider == null) continue;
+                if (mine == null) mine = horse; else if (other == null) other = horse;
+            }
+            Assert.That(other, Is.Not.Null, "two French horses");
+            Fighter rider = null;
+            foreach (Fighter fighter in world.Fighters) if (fighter.Id == mine.Rider.Value) rider = fighter;
+            // (Every other horse out of the way; the one ahead of him 2 m on, a little to one side, standing still.)
+            foreach (Horse horse in world.Horses) if (horse != mine && horse != other) { horse.At[0] += 500; }
+            double[] ahead = RidingFns.AheadOf(mine.Yaw), left = RidingFns.LeftwardOf(mine.Yaw);
+            other.At[0] = mine.At[0] + ahead[0] * 2 + left[0] * 0.4;
+            other.At[1] = mine.At[1] + ahead[2] * 2 + left[2] * 0.4;
+            other.Velocity = new double[] { 0, 0, 0 };
+            mine.Velocity = new double[] { ahead[0] * 3, 0, ahead[2] * 3 };
+            double asked = mine.Paces.Gallop;
+
+            other.State = FighterStates.Up;
+            (double Heading, double Speed) behind = RidingFns.KeepLane(play.Ai, world, rider, mine.Yaw, asked);
+            Assert.That(behind.Speed, Is.LessThan(asked * 0.5), "a standing horse ahead in his lane: held to its pace");
+
+            other.State = FighterStates.Down;
+            (double Heading, double Speed) round = RidingFns.KeepLane(play.Ai, world, rider, mine.Yaw, asked);
+            Assert.That(round.Speed, Is.EqualTo(asked), "a horse down ahead: his pace is his own");
+            Assert.That(Math.Abs(round.Heading - mine.Yaw), Is.GreaterThan(1e-3), "and he steers round it");
+        }
+
+        /// <summary>
+        /// The English at Agincourt stand in ranks behind their own: of the shots their archers come to the loose with in the opening, nearly all are
+        /// let go (before, with every part of a comrade in the flight's picture and his head alone in the arc's, one in nine was held at the draw).
+        /// </summary>
+        [Test]
+        public void ArchersInRanksLooseOverTheirOwnMen()
+        {
+            World world = BodyDumpBench.Started("agincourt", 1, out ControlPlay play, out SimHost sim);
+            var came = new HashSet<Punch>();
+            int asked = 0, loosed = 0, read = 0;
+            while (world.Time < 30)
+            {
+                SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
+                foreach (Fighter fighter in world.Fighters)
+                {
+                    Punch punch = fighter.Punch;
+                    if (fighter.Corner != "blue" || punch == null || punch.Fired != true || fighter.Weapon?.Spec.Bow != true || !came.Add(punch)) continue;
+                    asked++;
+                }
+                if (read > world.Events.Count) read = 0;
+                for (; read < world.Events.Count; read++) if (world.Events[read].Kind == "loosed") loosed++;
+            }
+            TestContext.Out.WriteLine("came to the loose " + asked + ", loosed " + loosed);
+            Assert.That(asked, Is.GreaterThan(100), "they shoot");
+            Assert.That(loosed, Is.GreaterThanOrEqualTo(asked * 0.95), "a rank behind its own looses over it");
+        }
+    }
+}

@@ -49,7 +49,7 @@ namespace Hacs.Sim.AI
         /// <summary>
         /// A heading and pace turned clear of his side's other horses: each friend whose path, carried on as it goes now, will pass within
         /// `lane.gap` of his own inside `lane.look` s pushes him across (away from it; to the side he turns to if it is dead ahead) and, if it
-        /// is ahead in his lane, holds him to its pace; his own men on foot ahead near his line, as they stand, likewise.
+        /// is ahead in his lane and on its feet, holds him to its pace; his own men on foot ahead near his line, as they stand, likewise.
         /// </summary>
         public static (double Heading, double Speed) KeepLane(AiData d, World world, Fighter fighter, double heading, double speed)
         {
@@ -77,9 +77,11 @@ namespace Hacs.Sim.AI
                 double urgency = (1 - apart / lane.Gap) * (1 - 0.5 * when / lane.Look);
                 double sign = Math.Abs(sideways) < 0.3 ? fighter.Ride?.Plan?.Side ?? 1 : -Js.Sign(sideways);
                 across += sign * urgency;
-                // Ahead of him in his lane (not beside): no faster than it goes.
+                // Ahead of him in his lane (not beside): no faster than it goes. (A horse that is down goes nowhere: it is a thing lying in his
+                // way, steered round by the push above as his men on foot are, never a horse to keep pace with. Held to a carcass's pace, a
+                // rider sat behind it at a walk for as long as it lay ahead of him.)
                 double ahead = gap[0] * wanted[0] + gap[1] * wanted[2];
-                if (ahead > 0 && Math.Abs(sideways) < lane.Gap * 0.5) pace = Js.Min(pace, Js.Max(horse.Paces.Walk, JsMath.Hypot(theirs[0], theirs[2]) + 0.5 * Js.Max(0, ahead - 2.4)));
+                if (other.State == FighterStates.Up && ahead > 0 && Math.Abs(sideways) < lane.Gap * 0.5) pace = Js.Min(pace, Js.Max(horse.Paces.Walk, JsMath.Hypot(theirs[0], theirs[2]) + 0.5 * Js.Max(0, ahead - 2.4)));
             }
             // Men of his own side on foot (a rider unhorsed, the foot of his line) are steered round as well, as they stand.
             for (int i = 0; i < world.Fighters.Count; i++)
