@@ -12,7 +12,7 @@ namespace Hacs.Viewer
     /// <list type="number">
     /// <item><b>Fall.</b> theta is the angle about the hinge's line, zero at rest, growing away from the body (<c>axis × rest</c>). It goes by how far the pull has
     /// turned from where it was in the bind pose (so a flared hem keeps its flare), the pull being down, less the hinge's own acceleration (sprung only, at most
-    /// <see cref="MostPull"/> g), plus the wind; times <c>hang</c>, within <c>limit</c> each way. On a man lying down a skirt's panel (<c>ground</c>) falls on, past its limit, onto his legs or the ground; his other pieces keep to their rest. Sprung,
+    /// <see cref="MostPull"/> g), plus the wind; times <c>hang</c>, within <c>limit</c> each way. On a man lying down his pieces keep to their rest, a skirt's panels (<c>ground</c>) on the thigh each hangs over: they lie as his legs lie. Sprung,
     /// theta follows that on a damped spring.</item>
     /// <item><b>Slide.</b> Where a limb's sphere has the hinge's line itself inside it, the hinge first moves out along <c>axis × rest</c>, at most <c>slide</c>.</item>
     /// <item><b>Ground.</b> A tip under the ground is turned to the nearer angle at which it touches it.</item>
@@ -30,8 +30,6 @@ namespace Hacs.Viewer
         public const double MostPull = 2, Jump = 0.7, Gap = 0.25;
         /// <summary>How upright the hips stand (the pelvis bone's rise) where his pieces hang freely, and where they no longer do.</summary>
         public const double HangsAt = 0.6, LiesAt = 0.25;
-        /// <summary>How much further (rad) than its limit a skirt's panel falls on a man who lies down, and the pull across its hinge (g) from which it falls all the way.</summary>
-        public const double LiesLimit = 70 * Math.PI / 180, AcrossFull = 0.35;
         /// <summary>How far over the ground a tip is held (m).</summary>
         public const double GroundGap = 0.006;
         /// <summary>The share of a sphere's radius past the piece's tip, or its edge, over which it lets the piece go.</summary>
@@ -58,6 +56,9 @@ namespace Hacs.Viewer
         private readonly int[][] _own;
         private readonly int[] _last;
         private readonly bool[] _mounted;
+        // a skirt's panels: on which of his thighs each lies when he is down (1 the left, 2 the right, 3 both), and all that hang from one
+        private readonly int[] _over;
+        private readonly bool[] _skirt;
         // a free hinge's first line across its rest, and how far it leans (by both its lines) in the bind pose
         private readonly D3[] _across;
         private readonly double[] _leans;
@@ -71,6 +72,8 @@ namespace Hacs.Viewer
             _own = new int[bones.Length][];
             _last = new int[bones.Length];
             _mounted = new bool[bones.Length];
+            _over = new int[bones.Length];
+            _skirt = new bool[bones.Length];
             _across = new D3[bones.Length];
             _leans = new double[bones.Length * 2];
             var spheres = new List<Sphere>();
@@ -104,6 +107,7 @@ namespace Hacs.Viewer
                 foreach (KitStop stop in bone.Stops)
                 {
                     if (stop.Bone == KitStop.Mount) { _mounted[k] = true; continue; }
+                    if (bone.Ground && bone.Parent == Rig.Pelvis) _over[k] |= stop.Bone == Rig.LThigh ? 1 : stop.Bone == Rig.RThigh ? 2 : 0;
                     if (stop.Bone < 0 || stop.Bone >= Rig.BoneCount + k) throw Wrong("a stop on a bone that does not come before it");
                     for (int end = 0; end < 2; end++)
                     {
@@ -116,6 +120,7 @@ namespace Hacs.Viewer
                     }
                 }
                 _own[k] = own.ToArray();
+                _skirt[k] = _over[k] != 0 || bone.Parent >= Rig.BoneCount && _skirt[bone.Parent - Rig.BoneCount];
             }
             _spheres = spheres.ToArray();
             _posed = new Sphere[_spheres.Length];
@@ -159,7 +164,7 @@ namespace Hacs.Viewer
                 }
                 into[Rig.BoneCount + k] = bone.Free
                     ? Loose(k, h, into[bone.Parent], air, hangs, swing, dt, fresh, hold)
-                    : Hung(k, h, into[bone.Parent], air, hangs, size, swing, dt, fresh, hold);
+                    : Hung(k, h, _over[k] != 0 && hangs < 1 ? OnThighs(k, 1 - hangs, frames, into) : into[bone.Parent], air, hangs, size, swing, dt, fresh, hold);
                 h++;
             }
             swing.Fresh = false;
@@ -167,6 +172,28 @@ namespace Hacs.Viewer
 
         /// <summary>How freely a man's pieces hang by how upright his hips are (<see cref="HangsAt"/>, <see cref="LiesAt"/>).</summary>
         internal static double Upright(double rise) => Math.Max(0, Math.Min(1, (rise - LiesAt) / (HangsAt - LiesAt)));
+
+        /// <summary>
+        /// The pelvis' map for a skirt's panel, turned by <paramref name="share"/> as the thigh under it is turned (between the two for one before both). His weight lies on his skirt then and
+        /// his legs under it, and no fall about a hinge at the belt describes that: a leg drawn across, or hips on their side, left a panel standing in the air behind a dead man.
+        /// </summary>
+        private Affine OnThighs(int k, double share, BoneFrame[] frames, Affine[] into)
+        {
+            int thigh = _over[k] == 2 ? Rig.RThigh : Rig.LThigh;
+            Affine at = into[Rig.Pelvis], turn = Affine.TurnOf(frames[thigh], Bind[thigh]);
+            D3 pivot = Bind[thigh].Origin, held = into[thigh].Point(pivot);
+            if (_over[k] == 3)
+            {
+                if (Affine.TurnBetween(turn, Affine.TurnOf(frames[Rig.RThigh], Bind[Rig.RThigh]), out D3 half, out double apart)) turn = Affine.Multiply(Affine.Turn(D3.Zero, half, apart * 0.5), turn);
+                pivot = D3.Scale(D3.Add(pivot, Bind[Rig.RThigh].Origin), 0.5);
+                held = D3.Scale(D3.Add(held, into[Rig.RThigh].Point(Bind[Rig.RThigh].Origin)), 0.5);
+            }
+            D3 was = at.Point(pivot);
+            if (Affine.TurnBetween(Affine.TurnOf(frames[Rig.Pelvis], Bind[Rig.Pelvis]), turn, out D3 axis, out double angle)) at = Affine.Multiply(Affine.Turn(D3.Zero, axis, angle * share), at);
+            at.T = D3.Zero;
+            at.T = D3.Sub(D3.Add(was, D3.Scale(D3.Sub(held, was), share)), at.Vector(pivot));
+            return at;
+        }
 
         /// <summary>The first bone's map turned by the share about the joint, the joint kept on the second bone's (a shoulder moves on its chest).</summary>
         private Affine Mix(KitBone bone, BoneFrame[] frames, Affine[] into)
@@ -209,22 +236,8 @@ namespace Hacs.Viewer
             {
                 D3 pull = PullOn(air, swing, h, joint, dt, ref still);
                 D3 plumb = parent.Vector(Down);
-                double along = D3.Dot(pull, plumb), off = D3.Dot(pull, D3.Cross(axis, plumb)), square = along * along + off * off, fall = 0, limit = bone.Limit;
-                if (square > 1e-12)
-                {
-                    double turn = Math.Atan2(off, along), share = bone.Hang * hangs;
-                    if (bone.Ground)
-                    {
-                        // (a skirt's panel: down on the ground it is his weight and stiffness no more, it falls about its hinge onto his legs or the ground. By as much of the pull as lies
-                        // across the hinge, and past a right angle less again, so it never jumps over)
-                        double lies = 1 - hangs, most = Math.PI - Math.Abs(turn);
-                        if (Math.Abs(turn) > Math.PI / 2) turn = turn > 0 ? most : -most;
-                        share = bone.Hang + (1 - bone.Hang) * lies;
-                        turn *= 1 - lies * (1 - Math.Min(1, Math.Sqrt(square) / AcrossFull));
-                        limit += LiesLimit * lies;
-                    }
-                    fall = Math.Max(-limit, Math.Min(limit, share * turn));
-                }
+                double along = D3.Dot(pull, plumb), off = D3.Dot(pull, D3.Cross(axis, plumb)), fall = 0;
+                if (along * along + off * off > 1e-12) fall = Math.Max(-bone.Limit, Math.Min(bone.Limit, bone.Hang * hangs * Math.Atan2(off, along)));
 
                 double half = bone.HalfWidth * D3.Length(line);
                 double slid = bone.Slide > 0 ? Math.Min(bone.Slide * size, SlideOf(k, joint, axis, rest, outward, half, air)) : 0;
@@ -236,8 +249,8 @@ namespace Hacs.Viewer
                     speed = swing.Speed[h * 2];
                     Spring(ref theta, ref speed, fall, length, dt);
                     // (one lifted by a limb falls back freely from where it was left)
-                    if (theta > limit && speed > 0) speed = 0;
-                    if (theta < -limit) { theta = -limit; if (speed < 0) speed = 0; }
+                    if (theta > bone.Limit && speed > 0) speed = 0;
+                    if (theta < -bone.Limit) { theta = -bone.Limit; if (speed < 0) speed = 0; }
                 }
                 double held = theta;
                 if (bone.Ground && !double.IsNegativeInfinity(air.GroundY)) held = OverGround(held, at, rest, outward, length, air.GroundY + GroundGap);
@@ -247,10 +260,12 @@ namespace Hacs.Viewer
                 swing.Slid[h] = slid;
                 if (swing.Sprung) swing.Speed[h * 2] = speed;
             }
-            D3 shift = D3.Scale(outward, swing.Slid[h]);
+            // (lying down it is as it was modelled over that thigh: OnThighs)
+            double free = _skirt[k] ? hangs : 1;
+            D3 shift = D3.Scale(outward, swing.Slid[h] * free);
             Affine moved = parent;
             moved.T = D3.Add(moved.T, shift);
-            return Affine.Multiply(Affine.Turn(D3.Add(joint, shift), axis, swing.Angle[h * 2]), moved);
+            return Affine.Multiply(Affine.Turn(D3.Add(joint, shift), axis, swing.Angle[h * 2] * free), moved);
         }
 
         /// <summary>
