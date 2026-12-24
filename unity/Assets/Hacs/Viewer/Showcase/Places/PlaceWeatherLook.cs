@@ -441,7 +441,9 @@ namespace Hacs.Viewer.Showcase.Places
             look.Name = "steppe edge";
             look.SkyMapPath = "Assets/ThirdParty/PolyHaven/wasteland_clouds_puresky/wasteland_clouds_puresky_4k.hdr";
             look.SkyMapSunU = 0.6f; look.SkyMapSunEl = 7f; look.SkyMapShare = 1f;
-            look.SkyMapGain = 0.78f; look.SkyMapContrast = 1.15f; look.SkyMapPivot = 0.6f; look.SkyMapMost = 4f; look.SkyMapSaturation = 0.7f; look.SkyMapHaze = 0.15f; look.SkyMapHazeRise = 0.1f;
+            // (desert 4, seen: toward the sun the cloud was one white; its light eased under 2.2 and the contrast up, so the cloud keeps its shape there)
+            look.LowLeafGain = 0.2f;   // (the few leafy plants among the dry scrub are dry too)
+            look.SkyMapGain = 0.78f; look.SkyMapContrast = 1.3f; look.SkyMapPivot = 0.6f; look.SkyMapMost = 2.2f; look.SkyMapSaturation = 0.7f; look.SkyMapHaze = 0.15f; look.SkyMapHazeRise = 0.1f;
             return look;
         }
 

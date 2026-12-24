@@ -2068,7 +2068,7 @@ namespace Hacs.Viewer.Showcase
                 {
                     _firePlace = _stage?.Dressing;
                     _fire.ClearPlace();
-                    if (_firePlace != null) foreach (Places.PlaceDressing.Burning b in _firePlace.Fires) _fire.AddPlace(b.At, b.Fire, b.Column, b.Smoke, b.Glow);
+                    if (_firePlace != null) foreach (Places.PlaceDressing.Burning b in _firePlace.Fires) _fire.AddPlace(b.At, b.Fire, b.Column, b.Smoke, b.Glow, b.Thick);
                 }
                 // (live11: a night finish's torches stronger and wider (the blue hour's: the men near the fire warmly lit, as the references' people near a lamp are))
                 Places.PlaceWeatherLook fireLook = OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;

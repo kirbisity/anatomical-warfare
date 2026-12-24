@@ -28,6 +28,9 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(PlaceVariants.Has("mobei", "ainJalut", "wagon ring"), Is.False);
             Assert.That(PlaceVariants.KeepsLand("mobei", "ainJalut"), Is.False);
             Assert.That(PlaceVariants.Has("mobei", "ainJalut", "gers"), Is.True);
+            // (the scarp's cut face goes with the scarp: wherever the land is kept)
+            foreach (string level in new[] { null, "mobei", "tumu", "ainJalut" })
+                Assert.That(PlaceVariants.Has("mobei", level, "scarp face"), Is.EqualTo(PlaceVariants.KeepsLand("mobei", level)), "scarp face at " + (level ?? "the base"));
         }
 
         [Test]
