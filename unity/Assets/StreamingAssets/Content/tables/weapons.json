@@ -4586,7 +4586,7 @@
           "butted": {
             "blunt": 0.15,
             "cut": 0.7,
-            "pierce": 0.3
+            "pierce": 0.2
           },
           "bare": {
             "blunt": 0,
@@ -4932,7 +4932,7 @@
       "bounce": 0.9,
       "stays": 6,
       "flight": {
-        "cd": 2,
+        "cd": 1.15,
         "shaft": 0.0115,
         "boltShaft": 0.015
       },

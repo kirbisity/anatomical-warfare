@@ -102,20 +102,23 @@ namespace Hacs.Content
         }
 
         /// <summary>
-        /// The two harnesses of Agincourt's men-at-arms, knight designs of their own sets (outfitsets.json): "older", the late 14th-century one (bascinet and mail aventail, a breastplate without
+        /// The harnesses of Agincourt's men-at-arms, knight designs of their own sets (outfitsets.json): "older", the late 14th-century one (bascinet and mail aventail, a breastplate without
         /// a back, mail between: designs 8 and 9, bare and under the jupon), and "newer", the white harness of about 1415 (design 10: the full plate, in steel not hardened through).
         /// What it rests on, and what is our judgement:
         /// - The older harness is of about 1380-1400 and was 15 to 35 years old at the battle; the bascinet with its aventail was the common head defence until then (Capwell), plate at the throat
         ///   came about 1400-1410. Waurin and Le Fevre have the French in long coats of steel to the knee, leg harness, and white harness above. No source counts either: DeVries (2015), "could only be
         ///   guessed at".
-        /// - The share worn is therefore OUR JUDGEMENT, to be changed freely (scenarios.json AGINCOURT.french.older and english.older): on foot 3 in 5 older (0.6; a fair range is 0.40-0.75), of the picked
-        ///   mounted wings 1 in 3; of the English, as mixed by the same reasoning, 3 in 5; the newer goes to the first of each company, who stand in front and lead (the great lords pressed into the vanguard).
+        /// - The share worn is therefore OUR JUDGEMENT, to be changed freely (scenarios.json AGINCOURT.french.harness and english.harness): of the French on foot a hump round the older harness, 3 in 5 (a fair
+        ///   range is 0.40-0.75), with 1 in 5 rich enough for the newer and 1 in 5 poorer in a brigandine or a mail shirt and a kettle hat (the owner's ask of 23 December); of the picked mounted wings 1 in 3
+        ///   older, the rest newer; of the English 3 in 5 older; the best goes to the first of each company, who stand in front and lead (the great lords pressed into the vanguard).
         /// - The steel (outfits.json ARMOUR_METALS): 48 pieces of the 14th century (Williams 2003): 29 % iron, 35 % low-carbon steel, 23 % medium-carbon not hardened through, 12 % hardened: "lowSteel" 1.2
         ///   (range 1.0-1.8). North Italian marked armour of the 15th century (Williams, 72 pieces): 33 low-carbon and 35 medium-carbon, 28 not hardened, 29 partly, 19 well; unmarked, 12 of 44 hardened at
         ///   all: between the two, "steel" 1.35 (range 1.2-1.6), not the 1.8 of the best harness of about 1480.
         /// </summary>
         private BodyInputs InHarness(BodyInputs man, string harness, bool jupon = false) =>
-            harness == null ? man : With(man, ("outfit", BodyOutfit.JsWith(man.Outfit, ("design", harness == "older" ? jupon ? 9.0 : 8.0 : 10.0))));
+            harness == null ? man
+            : harness == "brigandine" || harness == "mail" ? With(man, ("outfit", Outfit(("kind", "footman"), ("design", harness == "mail" ? 2.0 : 1.0))))
+            : With(man, ("outfit", BodyOutfit.JsWith(man.Outfit, ("design", harness == "older" ? jupon ? 9.0 : 8.0 : 10.0))));
 
         /// <summary>cast.js:887 englishManAtArms(random, style); in one of the harnesses of 1415 (<see cref="InHarness"/>) where one is named.</summary>
         public BodyInputs EnglishManAtArms(Rng random, string style = "longsword", string harness = null, bool jupon = false) =>

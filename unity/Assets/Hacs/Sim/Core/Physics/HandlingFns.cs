@@ -158,7 +158,7 @@ namespace Hacs.Sim.Physics
             double force = ArmForce(body);
             if (Truthy(spec.DrawN))
             {
-                double pull = force * h.DrawPerArmN;
+                double pull = force * h.BowPerArmN;
                 DrawSharesResult shares = DrawShares(spec, pull);
                 double drawTime = Js.Max(h.DrawQuickest, Js.Min(h.DrawSlowest, spec.DrawN.Value / (pull * h.DrawEase)));
                 return new Handling { CanHold = shares.Draw >= h.MinDraw, HoldLoad = spec.DrawN.Value / pull, Speed = 1 / drawTime, Draw = shares.Draw, DrawEnergy = shares.DrawEnergy, DrawTime = drawTime };

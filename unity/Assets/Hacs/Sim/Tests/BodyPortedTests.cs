@@ -103,9 +103,9 @@ namespace Hacs.Sim.Tests
         {
             BodyModel weaker = Build(With(Preset("revolver"), ("age", 70.0), ("exercise", 0.3)));
             BodyModel archer = Build(Preset("bow"));
-            Handling partial = HandlingOf(weaker, "compositeBow");
+            Handling partial = HandlingOf(weaker, "bow");
             Handling full = HandlingOf(archer, "bow");
-            Assert.That(partial.Draw < 1 && partial.Draw >= 0.5, Is.True, "she draws the steppe bow " + partial.Draw);
+            Assert.That(partial.Draw < 1 && partial.Draw >= 0.5, Is.True, "she draws the plain bow " + partial.Draw);
             Assert.That(full.Draw, Is.EqualTo(1), "the archer draws his own bow full");
             Assert.That(partial.DrawTime > full.DrawTime, Is.True, "and slower");
         }

@@ -77,7 +77,7 @@ namespace Hacs.Sim.Physics
         /// `along` 0 the pelvis, 1 the neck. The swell's radius: a breast that stands back 6-7 cm at the neckline, 25 cm above its deepest point, is an arc of about 0.5 m (an estimate from
         /// profiles of c. 1400-1480), for the 0.8 `breastplate` those harnesses have; a flatter one more. The normal itself off a breastplate. Written into nothing: a new array where it differs.
         /// </summary>
-        internal static double[] ArmourNormal(Tables t, Fighter defender, string key, double along, double[] normal, double[] axis)
+        public static double[] ArmourNormal(Tables t, Fighter defender, string key, double along, double[] normal, double[] axis)
         {
             if (key != "trunk") return normal;
             double curve = SurfaceCurve(t, defender, key, along, normal);

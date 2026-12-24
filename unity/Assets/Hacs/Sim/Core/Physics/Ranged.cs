@@ -564,9 +564,11 @@ namespace Hacs.Sim.Physics
             string key = Js.NumberToString(speed) + ":" + Js.NumberToString(kg) + ":" + (bolt != null ? "true" : "false");
             if (!memo.ArrowProjectiles.TryGetValue(key, out projectile))
             {
-                // (The air drags on the whole length of the shaft and its feathers, not only its section: its Cd by its section goes with its length.)
+                // (The air drags on the shaft's whole skin and its feathers, not its section: its Cd by the section goes with its length over its thickness. ARROW.flight.cd is a war arrow's
+                // of 78 cm by 11.5 mm, by two shots of a 150 lb Mary Rose replica: 53.6 g to 328 m and 95.9 g to 250 m ask for 0.8-1.2; Park's 1.5-2.6 of thin modern shafts, twice as
+                // slender, is the same by this rule, 0.8-1.35. It was 2.)
                 WeaponCast cast = bolt != null ? null : spec?.Cast;
-                double cd = cast != null ? arrow.Flight.Cd * cast.ArrowLength / arrow.Length : arrow.Flight.Cd;
+                double cd = cast != null ? arrow.Flight.Cd * (cast.ArrowLength / cast.ArrowShaft) / (0.78 / 0.0115) : arrow.Flight.Cd;
                 projectile = new ArrowProjectile { Kg = kg, Velocity = speed, Curve = JsValue.Of(cd), Calibre = bolt != null ? arrow.Flight.BoltShaft : cast?.ArrowShaft ?? arrow.Flight.Shaft };
                 memo.ArrowProjectiles[key] = projectile;
             }

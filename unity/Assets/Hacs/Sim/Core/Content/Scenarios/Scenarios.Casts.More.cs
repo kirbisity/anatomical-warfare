@@ -97,15 +97,23 @@ namespace Hacs.Content
             _levelCasts["agincourt"] = random =>
             {
                 DataNode french = agincourt["french"];
-                // (The newer harness to the first of each company, its front and its leaders, the older behind, every other of those under a jupon: Cast.Peoples.cs InHarness has what it rests on.)
+                // (The best harness to the first of each company, its front and its leaders, the poorer behind, every other older one under a jupon: Cast.Peoples.cs InHarness has what it rests on.)
                 Func<string, BodyInputs> Dealt(DataNode side, string company, Func<string, string, bool, BodyInputs> make)
                 {
-                    bool dealt = side.Has("older");
-                    int newer = dealt ? (int)Js.Round(Total(side[company]) * (1 - side["older"][company].Number())) : 0, at = 0;
+                    double men = Total(side[company]);
+                    int at = 0, older = 0;
                     return style =>
                     {
-                        int man = at++;
-                        return make(style, !dealt ? null : man < newer ? "newer" : "older", (man - newer) % 2 == 1);
+                        // (The harness whose share of the company, counted from the front, his place falls in.)
+                        double place = (at++ + 0.5) / men, upTo = 0;
+                        string worn = null;
+                        foreach (var share in side["harness"][company].Members) // js-for-of
+                        {
+                            worn = share.Key;
+                            upTo += share.Value.Number();
+                            if (place < upTo) break;
+                        }
+                        return make(style, worn, worn == "older" && older++ % 2 == 1);
                     };
                 }
                 List<BodyInputs> red = Join(

@@ -13,6 +13,12 @@ namespace Hacs.Sim.Physics
         public double MinSpeed = 0.25;
         public double MaxSpeed = 1.35;
         public double DrawPerArmN = 2.9;
+        /// <summary>
+        /// What he can draw of a bow over one arm's push (Unity's own; `DrawPerArmN`, 2.9, stays the spanning of a crossbow, where the legs and the trunk help). A back trained to it, drawn to the
+        /// ear: about 2.1 (an estimate: a man who can press 68 kg with both arms and has trained at it for years draws some 160 lb; at 2.9 every archer here could have drawn 190-245 lb, over any
+        /// Mary Rose bow and the Qing's strongest examination bow).
+        /// </summary>
+        public double BowPerArmN = 2.1;
         public double MinDraw = 0.5;
         public double DrawEase = 0.8;
         public double DrawSlowest = 2.5;

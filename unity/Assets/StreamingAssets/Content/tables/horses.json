@@ -116,21 +116,21 @@
           "head": {
             "blunt": 0.65,
             "cut": 1,
-            "pierce": 0.95,
+            "pierce": 0.73,
             "deflects": true,
             "bullet": 0.5
           },
           "neck": {
             "blunt": 0.5,
             "cut": 1,
-            "pierce": 0.8,
+            "pierce": 0.6,
             "deflects": true,
             "bullet": 0.35
           },
           "chest": {
             "blunt": 0.65,
             "cut": 1,
-            "pierce": 0.95,
+            "pierce": 0.73,
             "deflects": true,
             "bullet": 0.5,
             "from": 0.6
@@ -138,7 +138,7 @@
           "body": {
             "blunt": 0.6,
             "cut": 1,
-            "pierce": 0.95,
+            "pierce": 0.7,
             "deflects": true,
             "bullet": 0.5,
             "from": 0.56
@@ -157,25 +157,25 @@
           "head": {
             "blunt": 0.55,
             "cut": 0.92,
-            "pierce": 0.85,
+            "pierce": 0.67,
             "bullet": 0.4
           },
           "neck": {
             "blunt": 0.55,
             "cut": 0.92,
-            "pierce": 0.85,
+            "pierce": 0.67,
             "bullet": 0.4
           },
           "chest": {
             "blunt": 0.55,
             "cut": 0.92,
-            "pierce": 0.85,
+            "pierce": 0.67,
             "bullet": 0.4
           },
           "body": {
             "blunt": 0.55,
             "cut": 0.92,
-            "pierce": 0.85,
+            "pierce": 0.67,
             "bullet": 0.4
           },
           "legs": {
@@ -193,25 +193,25 @@
           "head": {
             "blunt": 0.5,
             "cut": 0.9,
-            "pierce": 0.85,
+            "pierce": 0.59,
             "bullet": 0.35
           },
           "neck": {
             "blunt": 0.5,
             "cut": 0.9,
-            "pierce": 0.85,
+            "pierce": 0.59,
             "bullet": 0.35
           },
           "chest": {
             "blunt": 0.5,
             "cut": 0.9,
-            "pierce": 0.85,
+            "pierce": 0.59,
             "bullet": 0.35
           },
           "body": {
             "blunt": 0.5,
             "cut": 0.9,
-            "pierce": 0.85,
+            "pierce": 0.59,
             "bullet": 0.35
           },
           "legs": {
@@ -229,14 +229,14 @@
           "head": {
             "blunt": 0.65,
             "cut": 1,
-            "pierce": 0.95,
+            "pierce": 0.7,
             "deflects": true,
             "bullet": 0.5
           },
           "neck": {
             "blunt": 0.55,
             "cut": 1,
-            "pierce": 0.95,
+            "pierce": 0.61,
             "deflects": true,
             "bullet": 0.5,
             "faces": [0.6, -0.8],
@@ -245,7 +245,7 @@
           "chest": {
             "blunt": 0.55,
             "cut": 1,
-            "pierce": 0.95,
+            "pierce": 0.7,
             "deflects": true,
             "bullet": 0.5,
             "faces": [1, 0],

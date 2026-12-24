@@ -215,10 +215,12 @@ namespace Hacs.Sim.Physics
             double edgeDraw = energy * mix.Cut > 0 ? world.Rng.Next() : 0;
             double pointDraw = mix.Pierce > 0 ? world.Rng.Next() : 0;
             double? pointWidth = mix.Cut > 0 ? Weapons.CuttingWidth(t, Weapons.PointWidthOf(t, wspec), protection.Cut) : Weapons.PointWidthOf(t, wspec);
+            // Met aslant, the way through hard armour is longer and asks the more of it (ArmourProof.Square, as of an arrow). A curved helmet's and breastplate's slope is in the blow already (glance).
+            double square = pointLed && punch.Finisher == null && glance.Share >= 1 && (protection.Cut ?? 0) >= blades.Gaps.RigidFrom ? ArmourProof.Square(facing) : 1;
             // A finisher's point is leaned on as it goes in (finisherPress): the work of that push, as well as the blow's.
             double press = punch.Finisher != null && mix.Pierce > 0 ? FinisherPress(t, attacker, weapon, punch.Finisher.Lean, punch.Finisher.Depth) : 0;
             // A point thrust home loads what carries it along its length (physics/wear.js drivePoint); past the plate it may meet a bone.
-            bool throughPlate = mix.Pierce > 0 && Weapons.PointThrough(t, energy + press, protection.Pierce, pointDraw, pointWidth) > 0;
+            bool throughPlate = mix.Pierce > 0 && Weapons.PointThrough(t, energy * square + press, protection.Pierce, pointDraw, pointWidth) > 0;
             BoneMet onBone = throughPlate ? PointOnBone(world, defender, capsule, contactPoint, normal, weapon.Dir) : null;
             double stop = throughPlate ? cfg.Wear.Stop.Flesh : WearFns.StopIn(t, protection.Deflects, protection.Pierce);
             PointDrive driven = !haft && spec.Mode == "thrust" && mix.Pierce > 0 ? WearFns.DrivePoint(world, weapon, attacker, world.Time, energy, stop, onBone?.Stop, onBone?.Holds) : null;
@@ -232,7 +234,7 @@ namespace Hacs.Sim.Physics
             double cut = Weapons.EdgeThrough(t, protection.Cut, edgePast) * sharp * slice;
             // The point goes through only what it brings past the armour's puncture (weapons.js PUNCTURE, pointThrough).
             double pointJoules = mix.Pierce > 0 ? goes + press : 0;
-            double pointGoes = Weapons.PointThrough(t, pointJoules, protection.Pierce, pointDraw, pointWidth);
+            double pointGoes = Weapons.PointThrough(t, goes * square + press, protection.Pierce, pointDraw, pointWidth);
             // (The press is a push, not a blow: once the point is through he drives it on with all of it, only the armour's hold taken.)
             double pressGoes = pointGoes > 0 ? 1 - t.Weapons.Puncture.After * Js.Min(t.Weapons.Puncture.Most, protection.Pierce ?? 0) : 0;
             // A shaft or a blade that broke on its point carries into him as a blow only what it bore before it went.

@@ -96,6 +96,18 @@ namespace Hacs.Sim.Tests.Bench
                             if (e.Effects.Exists(f => f.Contains("through a gap"))) outcome.Add(of + " arrow through gap");
                         }
                     }
+                    else if (e.Kind == "landed" && e.Weapon != null && e.Defender.HasValue)
+                    {
+                        string of = kits[(int)e.Defender.Value], place = Part(e.Target.Kind == JsKind.String ? e.Target.Text : null);
+                        outcome.Add(of + " blows");
+                        if (e.Pierce > 0.5) outcome.Add(of + " run through by hand in " + place + (e.Effects.Exists(f => f.Contains("into a gap")) ? ", a gap" : ""));
+                        if (e.PointJoules > 0) outcome.Add("point of " + Math.Min(9, (int)(e.PointJoules / 100)) + "00 J by " + e.Weapon);
+                    }
+                    else if (e.Kind == "horseHit")
+                    {
+                        outcome.Add("horse of " + (e.Rider.HasValue ? kits[(int)e.Rider.Value].Split(' ')[0] : "nobody") + " struck by " + (e.Weapon ?? "a man"));
+                        if (e.Effects.Count > 0) outcome.Add("horse struck: " + e.Effects[0]);
+                    }
                     else if ((e.Kind == "killed" || e.Kind == "drowned") && e.Fighter.HasValue)
                         outcome.Add(kits[(int)e.Fighter.Value].Split(' ')[0] + " by " + (e.Effects.Count > 0 ? e.Effects[0] : e.Kind));
                 }
@@ -106,6 +118,7 @@ namespace Hacs.Sim.Tests.Bench
                 outcome.Add(corner + " men", kits.Count(k => k.StartsWith(corner + " ", StringComparison.Ordinal)));
                 outcome.Add(corner + " lost", world.Fighters.Count(f => f.Corner == corner && f.State == "out"));
             }
+            if (world.Horses != null) { outcome.Add("horses", world.Horses.Count); outcome.Add("horses down", world.Horses.Count(h => h.State == "down")); }
             outcome.Add("missiles stopped by the works", (int)world.Screened);
             outcome.Milliseconds = watch.Elapsed.TotalMilliseconds / Math.Max(1, steps);
             outcome.Winner = world.Verdict == null ? "undecided" : world.Verdict.Winner ?? "draw";
