@@ -112,6 +112,10 @@ namespace Hacs.Player
             part.Add(first);
             var note = new Label(PadDevice.Say(W("pad.changeNote"), lang));
             note.AddToClassList("row-note");
+            _map = new PadMap(lang);
+            // (in the pause's narrow half there is no room for it: the list says the same)
+            _map.RegisterCallback<GeometryChangedEvent>(_ => { if (part.layout.width > 0f && part.layout.width < 860f) part.Q("pad-map").style.display = DisplayStyle.None; });
+            part.Add(_map);
             part.Add(note);
             var columns = new VisualElement();
             columns.style.flexDirection = FlexDirection.Row;
@@ -162,8 +166,11 @@ namespace Hacs.Player
             cap.Add(picture);
         }
 
+        private static PadMap _map;
+
         private static void DrawPad(List<(string Id, Button Cap)> caps)
         {
+            _map?.Refresh();
             foreach ((string id, Button cap) in caps)
             {
                 cap.EnableInClassList("on", false);

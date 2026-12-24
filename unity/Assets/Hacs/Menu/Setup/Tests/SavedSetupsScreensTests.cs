@@ -124,6 +124,10 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(Placed(sheet, "red"), Is.EqualTo(before));
             Assert.That(saves.LoadCode("red", "not a code"), Is.EqualTo(-1));
             Assert.That(saves.LoadCode("red", ""), Is.EqualTo(-1));
+            // what a pasted text is, so the screen can say why it was not taken
+            Assert.That(PastedCode.KindOf(code), Is.EqualTo(CodeKind.Side));
+            Assert.That(PastedCode.KindOf(code.Substring(0, code.Length / 2)), Is.EqualTo(CodeKind.NotCode), "half a code");
+            Assert.That(PastedCode.KindOf(" \n"), Is.EqualTo(CodeKind.Empty));
             Assert.That(Placed(sheet, "red"), Is.EqualTo(before), "text that is no code changes nothing");
         }
 
@@ -200,6 +204,7 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(mine.TitleOf(pasted), Is.EqualTo(view.Fighters[2].Name));
             Assert.That(mine.Code(pasted), Is.EqualTo(code), "a pasted fighter copies as the same code");
             Assert.That(mine.FromCode("nonsense"), Is.Null);
+            Assert.That(PastedCode.KindOf(code), Is.EqualTo(CodeKind.Fighter));
         }
 
         [Test]

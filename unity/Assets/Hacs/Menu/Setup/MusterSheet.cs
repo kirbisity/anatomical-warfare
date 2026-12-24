@@ -661,6 +661,8 @@ namespace Hacs.Menu.Setup
             if (saved == null) throw new ArgumentNullException(nameof(saved));
             int side = Side(corner);
             var men = new List<MusterMan>();
+            List<MusterMan> before = _men[side];
+            bool made = _generated[side];
             _men[side] = men;
             _generated[side] = false;
             _costed = false;
@@ -677,6 +679,8 @@ namespace Hacs.Menu.Setup
                 _serial++;
                 men.Add(man);
             }
+            // (a side none of whose men can stand here leaves those who stood here: a code of another people's emptied the side)
+            if (men.Count == 0 && saved.Men.Count > 0) { _men[side] = before; _generated[side] = made; }
             return men.Count;
         }
 

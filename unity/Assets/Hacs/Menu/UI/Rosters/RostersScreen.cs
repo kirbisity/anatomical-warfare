@@ -185,12 +185,12 @@ namespace Hacs.Menu.UI
             return card;
         }
 
-        private VisualElement Portrait(string key, bool compact)
+        private VisualElement Portrait(string key, bool compact, float wide = 0f)
         {
             var frame = new VisualElement();
             frame.AddToClassList("set-portrait");
             frame.pickingMode = PickingMode.Ignore;
-            float width = compact ? 64f : 84f;
+            float width = wide > 0f ? wide : compact ? 64f : 84f;
             frame.style.width = width;
             frame.style.height = width * 80f / 64f;
             _portraits?.Show(frame, key, width);
@@ -300,10 +300,17 @@ namespace Hacs.Menu.UI
             }
             text.Add(Meta(_strings.T(card.KindKey), _strings.Name(card.FactionLabel), _strings.T("roster.armour.era." + card.Era), T("roster.armour.price", "n", card.Price)));
             if (!compact) text.Add(Text("roster-note", _strings.T("roster.weapons.priceNote")));
-            var glyph = new IconElement { icon = card.Glyph };
-            glyph.AddToClassList("set-portrait");
-            glyph.AddToClassList("weapon-glyph");
-            return Card("weapon-card", compact, glyph, text);
+            // (its own picture, from its own mesh; its kind's sign where the sheet has none)
+            string key = PortraitIndex.WeaponKey(card.Id);
+            VisualElement picture;
+            if (_portraits != null && _portraits.Show(new VisualElement(), key, 84f)) picture = Portrait(key, compact, compact ? 84f : 170f);
+            else
+            {
+                picture = new IconElement { icon = card.Glyph };
+                picture.AddToClassList("set-portrait");
+                picture.AddToClassList("weapon-glyph");
+            }
+            return Card("weapon-card", compact, picture, text);
         }
 
         // weaponrosterview.js weaponHarmTable: the share of cut, pierce and blunt harm of a swing and of a thrust

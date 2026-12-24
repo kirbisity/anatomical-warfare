@@ -60,6 +60,8 @@ namespace Hacs.Menu.Editor
             so.FindProperty("portraitCard").objectReferenceValue = LoadAsset<Texture2D>("Assets/Hacs/GameAssets/portraits/card.png");
             so.FindProperty("portraitSetsIndex").objectReferenceValue = LoadAsset<TextAsset>("Assets/Hacs/GameAssets/portraits/sets.json");
             so.FindProperty("portraitSets").objectReferenceValue = LoadAsset<Texture2D>("Assets/Hacs/GameAssets/portraits/sets.png");
+            so.FindProperty("weaponPicturesIndex").objectReferenceValue = LoadAsset<TextAsset>("Assets/Hacs/GameAssets/portraits/weapons.json");
+            so.FindProperty("weaponPictures").objectReferenceValue = LoadAsset<Texture2D>("Assets/Hacs/GameAssets/portraits/weapons.png");
             foreach (string field in new[] { "uiStrings:ui-strings", "names:names", "catalog:catalog", "icons:icons", "posters:posters", "emblems:emblems" })
                 so.FindProperty(field.Split(':')[0]).objectReferenceValue = Load<TextAsset>("Data/" + field.Split(':')[1] + ".json");
             // every poster image; the backdrop picks the ones its groups name

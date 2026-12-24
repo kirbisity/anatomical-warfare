@@ -344,6 +344,17 @@ namespace Hacs.Player
             yield return Steer(() => Hud.InPause("hud-photo"), "photo mode");
             yield return Tap(GamepadButton.South, 0.6f);
             Expect(Hud.Photo, "photo mode did not open");
+            Vector3 was = Camera.main.transform.position;
+            _grip.leftStick = new Vector2(0f, 1f);
+            Feed();
+            yield return new WaitForSecondsRealtime(0.8f);
+            _grip.leftStick = Vector2.zero;
+            Feed();
+            yield return new WaitForSecondsRealtime(0.4f);
+            float flown = (Camera.main.transform.position - was).magnitude;
+            Note("the camera flew " + flown.ToString("0.0") + " m");
+            Expect(flown > 0.8f, "the stick did not fly the camera");
+            yield return Shot(_walkPath + "-19b-photo");
             yield return Tap(GamepadButton.East, 0.5f);
             Expect(!Hud.Photo, "a button did not end it");
         }

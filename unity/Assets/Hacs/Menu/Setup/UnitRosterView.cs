@@ -62,7 +62,7 @@ namespace Hacs.Menu.Setup
 
         /// <summary>unitrosterview.js unitPeriodWords: his period's name and years, else the era's words.</summary>
         public string PeriodWords(Strings strings) =>
-            HasPeriod ? strings.Name(PeriodLabel) + (string.IsNullOrEmpty(PeriodYears) ? "" : " " + PeriodYears) : strings.T(EraKey);
+            HasPeriod ? strings.Name(PeriodLabel) + (string.IsNullOrEmpty(PeriodYears) ? "" : " " + strings.Years(PeriodYears)) : strings.T(EraKey);
     }
 
     /// <summary>The unit roster page (unitrosterview.js over unitroster.js): every fighter and every Battle Mode rank, filtered by source, faction, period and type.</summary>
