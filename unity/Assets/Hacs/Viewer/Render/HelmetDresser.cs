@@ -264,6 +264,7 @@ namespace Hacs.Viewer
             _lookRenderer?.Begin();
             for (int i = 0; i < _keys.Length && posed != null; i++)
             {
+                heads?.Bare(i, HelmetOff(i, frame));
                 if (bodies.KitHead(i)) { bodies.KitHelmetOff(i, HelmetOff(i, frame)); continue; }
                 string key = KeyOf(source, i, bodies);
                 if (!_renderer.Has(key) && _lookPieces[i] != null && !bodies.Culled(i)) { DrawLook(source, bodies, posed, frame, heads, i); continue; }

@@ -166,7 +166,7 @@ namespace Hacs.Viewer.Tests
             {
                 var source = RecordedJsFrames.FromFile(Path.Combine(viewer, "Replays", "mounted.bytes"));
                 for (int i = 0; i < source.FighterCount; i++) if (source.Fighter(i).Horse != null) source.Fighter(i).Horse.Stirrups = stirrups;
-                var material = new Material(Shader.Find("Hacs/Horse"));
+                var material = new Material(Shader.Find("Hacs/Showcase/Horse"));
                 var tack = new HorseTackRenderer(baked, Shader.Find("Hacs/Armour"));
                 new HorseRenderer(material, tack).Build(source);
                 Assert.AreEqual(2, tack.LookCount);
