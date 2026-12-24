@@ -4,6 +4,7 @@
 
 .roster-body {
     align-items: stretch;
+    max-width: 1590px;                                  /* four cards to a row on a desk's screen (the page has 980) */
 }
 
 /* .roster-filters: the selects in a row, then the count at the right */
@@ -23,7 +24,7 @@
     margin: 0 0 3px 0;
     padding: 0;
     -unity-font-definition: var(--body);
-    font-size: 12px;
+    font-size: 13.5px;
     color: var(--muted);
 }
 
@@ -43,7 +44,7 @@
     margin: 0 0 8px auto;
     padding: 0;
     -unity-font-definition: var(--mono);
-    font-size: 12px;
+    font-size: 13.5px;
     color: var(--muted);
     align-self: center;
 }
@@ -63,7 +64,7 @@
 
 /* .roster-entry: the button round a card */
 .roster-entry {
-    width: 310px;
+    width: 386px;
     margin: 0 8px 8px 0;
     padding: 0;
     border-width: 0;
@@ -121,7 +122,7 @@
     padding: 0;
     -unity-font-definition: var(--body);
     -unity-font-style: bold;
-    font-size: 14px;
+    font-size: 16px;
     color: var(--fg);
     white-space: normal;
 }
@@ -131,7 +132,7 @@
     padding: 0;
     -unity-font-definition: var(--body);
     -unity-font-style: italic;
-    font-size: 12px;
+    font-size: 13.5px;
     color: var(--muted);
     white-space: normal;
 }
@@ -144,7 +145,7 @@
     margin: 2px 0;
     padding: 0;
     -unity-font-definition: var(--mono);
-    font-size: 11px;
+    font-size: 12.5px;
     color: var(--muted);
     white-space: normal;
 }
@@ -159,7 +160,7 @@
     margin: 0 10px 4px 0;
     padding: 0;
     -unity-font-definition: var(--mono);
-    font-size: 11px;
+    font-size: 12.5px;
     color: var(--muted);
 }
 
@@ -201,7 +202,7 @@
     margin: 0 8px 2px 0;
     padding: 0;
     -unity-font-definition: var(--mono);
-    font-size: 11px;
+    font-size: 12.5px;
     color: var(--muted);
 }
 
@@ -214,7 +215,7 @@
     padding: 0;
     -unity-font-definition: var(--mono);
     -unity-font-style: bold;
-    font-size: 11px;
+    font-size: 12.5px;
     color: var(--fg);
     white-space: normal;
 }
@@ -223,7 +224,7 @@
     margin: 4px 0 0 0;
     padding: 0;
     -unity-font-definition: var(--body);
-    font-size: 11px;
+    font-size: 12.5px;
     color: var(--muted);
     white-space: normal;
 }
@@ -242,7 +243,7 @@
     margin: 0;
     padding: 2px 8px 2px 0;
     -unity-font-definition: var(--mono);
-    font-size: 11px;
+    font-size: 12.5px;
     color: var(--fg);
 }
 
@@ -265,7 +266,7 @@
     padding: 0;
     -unity-font-definition: var(--mono);
     -unity-font-style: bold;
-    font-size: 11px;
+    font-size: 12.5px;
     color: var(--muted);
 }
 
@@ -273,7 +274,7 @@
     margin: 0;
     padding: 0;
     -unity-font-definition: var(--body);
-    font-size: 12px;
+    font-size: 13.5px;
     color: var(--fg);
     white-space: normal;
 }
@@ -283,14 +284,14 @@
     align-self: flex-start;
     min-height: 44px;
     margin: 10px 0 0 0;
-    padding: 8px 18px;
+    padding: 10px 30px;
     border-width: 1px;
     border-color: var(--gold);
     border-radius: var(--r-pill);
     background-color: rgba(216, 178, 94, 0.12);
     color: var(--gold);
     -unity-font-definition: var(--display-semibold);
-    font-size: 12px;
+    font-size: 16px;
     letter-spacing: 1px;
 }
 

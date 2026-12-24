@@ -40,6 +40,7 @@ namespace Hacs.Menu.UI
         private readonly VersusKits _kits;
         private readonly VersusCreatorPanel _creator;
         private readonly Button _create;
+        private readonly Label _heading;
 
         /// <param name="creator">The character creator (Make a fighter), or null for a screen without it; needs <paramref name="mine"/> too.</param>
         /// <param name="kits">What each fighter brings (riding, armour, adjusting his weapons: a <see cref="VersusKitPanel"/> in each corner), or null for a screen without.</param>
@@ -62,15 +63,17 @@ namespace Hacs.Menu.UI
             Root.style.paddingLeft = 24;
             Root.style.paddingRight = 24;
 
-            _back = Flat("back").Pad(PadMarks.Back);
-            _back.clicked += () => Back?.Invoke();
-            _back.style.alignSelf = Align.FlexStart;
+            _back = SetupKit.BackButton(strings.T("common.back"), () => Back?.Invoke());
             _back.style.flexShrink = 0;
             var top = new VisualElement { name = "top" };
             top.style.flexDirection = FlexDirection.Row;
             top.style.justifyContent = Justify.SpaceBetween;
             top.style.flexShrink = 0;
             top.Add(_back);
+            _heading = SetupKit.Title("");
+            _heading.style.flexShrink = 1;
+            top.style.alignItems = Align.Center;
+            top.Add(_heading);
             _create = Flat("create-fighter").Pad(PadMarks.Y);
             _create.style.display = creator == null || mine == null ? DisplayStyle.None : DisplayStyle.Flex;
             top.Add(_create);
@@ -235,7 +238,8 @@ namespace Hacs.Menu.UI
 
         private void Bind()
         {
-            _back.text = _strings.T("common.back");
+            SetupKit.SayBack(_back, _strings.T("common.back"));
+            _heading.text = _strings.T("menu.home.versus.title");
             _create.text = CreatorWords.Of(_strings, "create");
             _fight.text = _strings.T("menu.versus.fight");
             _panel.Bind();
@@ -281,6 +285,7 @@ namespace Hacs.Menu.UI
             bool narrow = width > 0 && Hacs.Menu.Breakpoints.Narrow(width, height);
             if (narrow == _narrow) return;
             _narrow = narrow;
+            _heading.style.fontSize = narrow ? 20 : new StyleLength(StyleKeyword.Null);
             Root.style.paddingLeft = Root.style.paddingRight = narrow ? 12 : 24;
             Root.style.paddingTop = Root.style.paddingBottom = narrow ? 12 : 24;
             if (narrow)

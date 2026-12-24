@@ -219,13 +219,11 @@ namespace Hacs.Player.FaceMaker
             var head = new VisualElement();
             head.style.flexDirection = FlexDirection.Row;
             head.style.alignItems = Align.Center;
-            var back = Chip(BackLabel.Pick(lang), false, () => Back?.Invoke());
+            Button back = SetupKit.BackButton(BackLabel.Pick(lang), () => Back?.Invoke());
             back.name = "face-back";
-            back.Pad(PadMarks.Back);
             head.Add(back);
-            var title = new Label(Title.Pick(lang).ToUpperInvariant()) { name = "face-title" };
-            title.style.fontSize = 26;
-            title.style.color = Gold;
+            Label title = SetupKit.Title(Title.Pick(lang));
+            title.name = "face-title";
             title.style.marginLeft = 18;
             head.Add(title);
             return head;
