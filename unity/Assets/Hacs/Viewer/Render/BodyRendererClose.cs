@@ -19,6 +19,8 @@ namespace Hacs.Viewer
         public static double ClosePx = CloseAsked("-hacsClosePx", CloseMen.UsualPx);
         /// <summary>And no farther off than this (m), <c>-hacsCloseNear M</c>; 0: by the height alone, which on a tall screen reaches twice as far as on the one it was set for.</summary>
         public static double CloseNear = CloseAsked("-hacsCloseNear", 0);
+        /// <summary>Close men by name only, the man played and the man he is locked on, whoever else stands near: <c>-hacsCloseNamed</c>.</summary>
+        public static bool CloseNamed = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsCloseNamed") >= 0;
         /// <summary>The phone's tier: no close men there.</summary>
         public static bool Phone = Application.isMobilePlatform;
         public static bool CloseOn => CloseMost > 0 && !Phone;
@@ -205,7 +207,7 @@ namespace Hacs.Viewer
             for (int i = 0; i < _men.Length; i++)
             {
                 Man man = _men[i];
-                if (man == null || man.DressGroup < 0) continue;
+                if (man == null || man.DressGroup < 0 || CloseNamed && i != _played && i != _lockedOn) continue;
                 DressGroup group = _groups[man.DressGroup];
                 Vector3 pelvis = frame.Particle(i, P.Pelvis);
                 double px = i == _played || i == _lockedOn ? CloseMen.Always : CrowdLod.ScreenPx(scale, man.HeightM, (pelvis - eye).magnitude);
