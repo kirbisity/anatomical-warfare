@@ -32,6 +32,7 @@
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceWeatherLook.cs" Link="Places\PlaceWeatherLook.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceFloorLock.cs" Link="Places\PlaceFloorLock.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceDress.cs" Link="Places\PlaceDress.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceVariants.cs" Link="Places\PlaceVariants.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceLandscape.cs" Link="Places\PlaceLandscape.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceWater.cs" Link="Places\PlaceWater.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceScatter.cs" Link="Places\PlaceScatter.cs" />

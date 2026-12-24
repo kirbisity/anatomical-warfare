@@ -31,9 +31,10 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>Plan (no Unity objects yet) the dressing of <paramref name="key"/> round a floor of half sizes on <paramref name="ground"/> (the height at Unity x, z);
         /// <paramref name="landscape"/>: the landscape layer's plan, whose buildings stand with it.</summary>
-        public PlaceDressing(string key, double halfX, double halfZ, Func<float, float, float> ground, PlaceLandscape.Plan landscape = null)
+        public PlaceDressing(string key, double halfX, double halfZ, Func<float, float, float> ground, PlaceLandscape.Plan landscape = null, string level = null)
         {
             Key = key;
+            Level = level;
             _landscape = landscape;
             _hx = (float)halfX; _hz = (float)halfZ;
             _ground = ground ?? ((x, z) => 0f);
@@ -90,8 +91,27 @@ namespace Hacs.Viewer.Showcase.Places
 
         // ---- the plan, by place
 
+        /// <summary>(desert 4) The level fought on the place (null: none): what it alone stands is PlaceVariants'.</summary>
+        public readonly string Level;
+
+        /// <summary>(desert 4) A named piece of a shared place's dressing (PlaceVariants), stood in its list's order (one stream of chances: a level's own pieces come last).</summary>
+        private void Piece(string name)
+        {
+            switch (Key + ":" + name)
+            {
+                case "mobei:gers": Gers(34, 16); break;
+                case "mobei:wagon ring": WagonLaager(30, true); break;
+                case "mobei:trunks": Trunks(6); break;
+                case "mobei:ming camp": SteppeCamp(); break;
+                case "mobei:post fort": SteppeFort(); break;
+                default: throw new InvalidOperationException("no dressing piece " + name + " at " + Key);
+            }
+        }
+
         private void Plan()
         {
+            PlaceVariants.Variant variant = PlaceVariants.Of(Key, Level);
+            if (variant != null) foreach (string piece in variant.Pieces) Piece(piece);
             switch (Key)
             {
                 case "town": Town(); break;
@@ -108,8 +128,6 @@ namespace Hacs.Viewer.Showcase.Places
                 case "agincourt": Village("tudor", 45, 5, false); Baggage(30, true); break;
                 case "cerignola": Masserie(); Vines(); break;
                 case "catalaunian": WagonLaager(6, true); Camp(6); break;
-                // (desert 4: the fort and the beacons before the others, so the camps' and the gers' places are as they were (one stream of chances))
-                case "mobei": Gers(34, 16); WagonLaager(30, true); Trunks(6); SteppeCamp(); SteppeFort(); break;
                 case "carrhae": MudVillage(110, true); Beehives(40, 10); Baggage(64, true); Trunks(10); break;
                 case "plain": Trunks(8); Farmyard(); LoneTree(-52f, _hz + 75f, 1f); LoneTree(80f, _hz + 130f, 0.8f); break;
                 // (the landscape layer's buildings on: the web's own Lingnan row and hill forts (PlaceLandscape.PlannedSites) in place of the stand-in village)

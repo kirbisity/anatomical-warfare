@@ -483,7 +483,7 @@ namespace Hacs.Viewer.Showcase.Places
             };
             var random = new Random(plan.Seed);
             PlaceDress dress = PlaceDress.For(key);
-            plan.Swell = dress.Swell; plan.SwellLength = dress.SwellLength; plan.Own = dress.Land;
+            plan.Swell = dress.Swell; plan.SwellLength = dress.SwellLength; plan.Own = PlaceVariants.KeepsLand(key, PlaceVariants.Level) ? dress.Land : null;   // (a level on a shared place may not keep its land: PlaceVariants)
             // (the river first: the hills make its valley)
             if (plan.Has(Piece.Water) && r.River != PlaceWater.Kind.None)
             {
