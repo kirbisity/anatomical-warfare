@@ -86,7 +86,7 @@ namespace Hacs.Player
             HudKit.Press(_battleFoot, "battle-menu", W("menu"), Menu);
             HudKit.Press(_battleFoot, "battle-again", W("hud.fightAgain"), Again, "primary");
             _duelFoot = HudKit.Box(foot, "row");
-            HudKit.Press(_duelFoot, "hud-banner-menu", W("menu"), Menu);
+            HudKit.Press(_duelFoot, "hud-banner-menu", W("menu"), Menu).Pad(PadMarks.Back);
             HudKit.Press(_duelFoot, "hud-retry", W("hud.retry"), () => Watch?.NewBout(Watch.Seed)).tooltip = W("hud.retryTitle");
             HudKit.Press(_duelFoot, "hud-again", W("hud.anew"), Again, "primary");
             HudKit.Show(_end, false);

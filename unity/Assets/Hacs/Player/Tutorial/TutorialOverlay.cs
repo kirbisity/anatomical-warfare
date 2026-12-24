@@ -31,6 +31,7 @@ namespace Hacs.Player.Tutorial
         private PanelSettings _settings;
         private VisualElement _card, _finish, _bar;
         private Label _title, _body, _count, _mistakeTitle, _mistakeBody;
+        private Label _padSkip;
         private VisualElement _mistake;
         private Button _skip, _dismiss, _skipAll, _again, _next;
         private TutorialView _shown;
@@ -97,7 +98,7 @@ namespace Hacs.Player.Tutorial
             GameSession session = GameSession.Current;
             TutorialView view = session.Phase == GamePhase.Playing || session.Phase == GamePhase.Ended ? Link()?.Current : null;
             _card.style.display = view == null || view.Finished ? DisplayStyle.None : DisplayStyle.Flex;
-            _skipAll.style.display = view == null || view.Finished ? DisplayStyle.None : DisplayStyle.Flex;
+            _skipAll.style.display = view == null || view.Finished || PadDevice.Using ? DisplayStyle.None : DisplayStyle.Flex;
             _finish.style.display = view != null && view.Finished ? DisplayStyle.Flex : DisplayStyle.None;
             if (view != null && !view.Finished) KeepAboveBars();
             if (view == null || ReferenceEquals(view, _shown)) return;
@@ -162,6 +163,8 @@ namespace Hacs.Player.Tutorial
             row.style.marginTop = 10;
             _skip = Pill(new Button(() => Link()?.RequestSkip()), gold);
             row.Add(_skip);
+            _padSkip = Text(new Label { name = "tutorial-pad-skip" }, 14, new Color(0.72f, 0.69f, 0.61f), false);
+            row.Add(_padSkip);
             _card.Add(row);
             _mistake = new VisualElement { name = "tutorial-mistake", pickingMode = PickingMode.Ignore };
             _mistake.style.display = DisplayStyle.None;
@@ -171,6 +174,8 @@ namespace Hacs.Player.Tutorial
             _mistakeBody.enableRichText = true;
             _mistakeBody.style.whiteSpace = WhiteSpace.Normal;
             _dismiss = Pill(new Button(() => Link()?.RequestRetry()), gold);
+            _dismiss.name = "tutorial-retry";
+            _dismiss.Pad(PadMarks.First);
             _dismiss.style.alignSelf = Align.FlexEnd;
             _mistake.Add(_mistakeTitle);
             _mistake.Add(_mistakeBody);
@@ -210,7 +215,8 @@ namespace Hacs.Player.Tutorial
             buttons.style.marginTop = 18;
             _again = Pill(new Button(Again) { name = "finish-again" }, gold);
             _next = Pill(new Button(NextPart) { name = "finish-next" }, gold);
-            var back = Pill(new Button(BackToMenu) { name = "finish-back" }, gold);
+            var back = Pill(new Button(BackToMenu) { name = "finish-back" }, gold).Pad(PadMarks.Back);
+            _next.Pad(PadMarks.First);
             foreach (Button button in new[] { _again, _next, back })
             {
                 button.style.marginLeft = button.style.marginRight = 6;
@@ -259,6 +265,10 @@ namespace Hacs.Player.Tutorial
             _body.text = pad != null ? PadDevice.Say(pad, _lang) : Words(view.BodyIn(lang, _touch));
             _bar.style.width = Length.Percent(100f * (view.Done ? view.Index + 1 : view.Index) / view.Count);
             _skip.text = Say(view.Done ? "next" : "skip");
+            // (a pad has its own work in the fight and cannot reach the card's buttons: the pause has them, and the card says so)
+            _skip.style.display = PadDevice.Using ? DisplayStyle.None : DisplayStyle.Flex;
+            _padSkip.style.display = PadDevice.Using && view.Mistake == null ? DisplayStyle.Flex : DisplayStyle.None;
+            _padSkip.text = PadDevice.Say(Say("pad.skipStep"), _lang);
             bool mistake = view.Mistake != null;
             _mistake.style.display = mistake ? DisplayStyle.Flex : DisplayStyle.None;
             _mistake.pickingMode = mistake ? PickingMode.Position : PickingMode.Ignore;

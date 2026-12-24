@@ -124,7 +124,7 @@ namespace Hacs.Player
             float dead = PadDevice.Dead;
             (float mx, float my, float thrown) = PadStick.Shape(pad.Now.LeftX, pad.Now.LeftY, dead);
             (float lx, float ly, float _) = PadStick.Shape(pad.Now.RightX, pad.Now.RightY, dead);
-            bool off = PauseOpen || Photo || _handOff.Falling || !Application.isFocused || PadPanel != null;
+            bool off = PauseOpen || Photo || _handOff.Falling || !Application.isFocused || PadPanel != null || Hacs.Player.Tutorial.TutorialOverlay.Running?.PadPanel != null;
             // (what was held is let go when the fight stops hearing him)
             Hold(keys, "t", !off && Down("guard"), ref _padGuard, now);
             Hold(keys, "shift", !off && Down("run"), ref _padRun, now);

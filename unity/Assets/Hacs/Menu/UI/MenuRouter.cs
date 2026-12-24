@@ -460,7 +460,7 @@ namespace Hacs.Menu.UI
             // (the fighter builder and My fighters: the Deadliest Warrior creator and the one store of fighters kept, as the web's sandbox builder has them)
             VersusFighters fighters = VersusFighters.Load(ReadSimData);
             MyFighters mine = fighters.Saves(ReadSaved, WriteSaved);
-            var screen = new SandboxScreen(sandboxLayout, _strings, _sandbox, fighters, mine, fighters.Creator(mine));
+            var screen = new SandboxScreen(sandboxLayout, _strings, _sandbox, fighters, mine, fighters.Creator(mine), Sheets());
             screen.KeptFace = () => { CustomFaceStore faces = FaceStore(); return faces.Worn ? faces.Load() : null; };
             screen.EditFace = EditFace;
             screen.Back += Back;
