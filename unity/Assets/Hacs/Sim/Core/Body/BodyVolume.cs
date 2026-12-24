@@ -147,6 +147,8 @@ namespace Hacs.Sim.Body
         private readonly double[] _deep = new double[Stations];
         // (the half width an arm is held out of: the ribs', never wider than the shoulder joint less the arm itself, where an arm hangs)
         private readonly double[] _ribs = new double[Stations];
+        // (the widest half of any section: nothing further from the spine's line than this and its own radius touches the trunk)
+        private readonly double _reach;
 
         /// <summary>The limbs' radii (m): each segment's own skin.</summary>
         public readonly double UpperArm, Forearm, Thigh, Shank;
@@ -206,6 +208,7 @@ namespace Hacs.Sim.Body
                 _deep[i] = deep + fat * fatDeep + Worn;
                 // (the ribs from under the chest up; below, the waist and the hips as they are: an arm hangs beside them)
                 _ribs[i] = i >= 2 ? Js.Min(_wide[i], ribs + Worn) : _wide[i];
+                _reach = Js.Max(_reach, Js.Max(_wide[i], _deep[i]));
             }
         }
 
@@ -232,6 +235,18 @@ namespace Hacs.Sim.Body
         {
             c = default;
             c.Rho = double.PositiveInfinity;
+            // (A bone that passes the spine's line further off than the trunk's widest half and its own radius is clear: most are, and nothing more is worked out.)
+            if (!always)
+            {
+                double pax = ax - f.Px, pay = ay - f.Py, paz = az - f.Pz, pbx = bx - f.Px, pby = by - f.Py, pbz = bz - f.Pz;
+                double ha = pax * f.Ux + pay * f.Uy + paz * f.Uz, hb = pbx * f.Ux + pby * f.Uy + pbz * f.Uz;
+                pax -= f.Ux * ha; pay -= f.Uy * ha; paz -= f.Uz * ha; pbx -= f.Ux * hb; pby -= f.Uy * hb; pbz -= f.Uz * hb;
+                double ex = pbx - pax, ey = pby - pay, ez = pbz - paz, ee = ex * ex + ey * ey + ez * ez;
+                double sn = ee < 1e-12 ? 0 : -(pax * ex + pay * ey + paz * ez) / ee;
+                if (sn < 0) sn = 0; else if (sn > 1) sn = 1;
+                double nx = pax + ex * sn, ny = pay + ey * sn, nz = paz + ez * sn, far = (_reach + r) * 1.15;
+                if (nx * nx + ny * ny + nz * nz > far * far) return false;
+            }
             f.Local(ax, ay, az, out double ua, out double xa, out double za);
             f.Local(bx, by, bz, out double ub, out double xb, out double zb);
             // The stretch of the bone within the spine's span.
