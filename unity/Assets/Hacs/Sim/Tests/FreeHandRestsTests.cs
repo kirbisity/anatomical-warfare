@@ -43,7 +43,16 @@ namespace Hacs.Sim.Tests
                     if (man.Desired[hand][1] > man.Desired[P.Neck][1] - 0.1 * man.Body.HeightM.Value)
                     {
                         high++;
-                        if (worst.Length == 0) worst = "man " + man.Id + " " + man.Style + " at " + world.Time.ToString("0.00") + " s";
+                        if (worst.Length == 0)
+                        {
+                            double[] asked = hand == P.LHand ? man.Intent.LHand : man.Intent.RHand;
+                            double H = man.Body.HeightM.Value;
+                            worst = "man " + man.Id + " " + man.Style + " " + man.Weapon.Kind + " hands " + man.Weapon.Spec.Hands + " off " + man.Weapon.Off + " at " + world.Time.ToString("0.00") + " s; intent's hand "
+                                + (asked == null ? "none" : (asked[0] / H).ToString("0.00") + " " + (asked[1] / H).ToString("0.00") + " " + (asked[2] / H).ToString("0.00"))
+                                + " H; posed hand y " + (man.Desired[hand][1] / H).ToString("0.00") + " neck y " + (man.Desired[P.Neck][1] / H).ToString("0.00") + " hips y " + (man.Desired[P.Pelvis][1] / H).ToString("0.00")
+                                + "; walking " + man.Walking + " carry " + man.Carry + " weaponArms " + (man.Intent.WeaponArms == null ? "none" : string.Join(",", man.Intent.WeaponArms))
+                                + " detail " + man.Detail + " display " + (man.Display != null) + " rally " + (man.Rally != null) + " nearest foe " + man.NearestFoe;
+                        }
                     }
                 }
             }
