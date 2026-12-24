@@ -19,6 +19,7 @@ namespace Hacs.Player
         private readonly Vector3[] _at;
         private readonly Vector2[] _ahead;
         private readonly int[] _corner;
+        private readonly PairFollow _both;
 
         public ReplayTrack(IFrameSource source)
         {
@@ -40,6 +41,15 @@ namespace Hacs.Player
                     _ahead[f * _men + m] = new Vector2(way.x, way.z).normalized;
                 }
             }
+            int red = Array.IndexOf(_corner, 0), blue = Array.IndexOf(_corner, 1);
+            if (red < 0 || blue < 0) return;
+            double[] Of(int man, bool z)
+            {
+                var to = new double[_frames];
+                for (int f = 0; f < _frames; f++) to[f] = z ? _at[f * _men + man].z : _at[f * _men + man].x;
+                return to;
+            }
+            _both = new PairFollow(Of(red, false), Of(red, true), Of(blue, false), Of(blue, true), _seconds);
         }
 
         /// <summary>His pelvis at a moment, evened (between frames too: a slowed shot moves smoothly).</summary>
@@ -102,7 +112,14 @@ namespace Hacs.Player
             middle = Vector3.zero;
             ahead = Vector3.forward;
             if (shot.Frame == "world") return;
-            if (shot.Frame == "pair")
+            if (shot.Frame == ReplayCam.Both)
+            {
+                if (_both == null) throw new FormatException("there are not two to go with");
+                _both.At(t, out double x, out double z, out double way, out _);
+                middle = new Vector3((float)x, 1f, (float)z);
+                ahead = new Vector3(Mathf.Cos((float)way), 0, Mathf.Sin((float)way));
+            }
+            else if (shot.Frame == "pair")
             {
                 int red = First(0), blue = First(1);
                 middle = (At(red, t) + At(blue, t)) / 2f;
@@ -130,6 +147,13 @@ namespace Hacs.Player
             eye = shot.Turned ? middle + Quaternion.AngleAxis((float)k.A, Vector3.up) * ahead * (float)k.B + Vector3.up * (float)k.C : Place(k.A, k.B, k.C);
             aim = Place(k.AimX, k.AimY, k.AimZ);
             fov = (float)k.Fov;
+            if (shot.Frame == ReplayCam.Both)
+            {
+                _both.At(t, out _, out _, out _, out double apart);
+                float back = (float)PairFollow.Back(apart), up = eye.y;
+                eye = middle + (eye - middle) * back;
+                eye.y = up;
+            }
             for (int m = 0; m < _men; m++)
             {
                 Vector3 man = At(m, t), off = eye - man;

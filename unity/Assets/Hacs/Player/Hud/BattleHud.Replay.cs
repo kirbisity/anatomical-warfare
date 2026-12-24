@@ -121,8 +121,8 @@ namespace Hacs.Player
             }
             if (Key(keys?.fKey))
             {
-                string man = _replay.Beside != null ? null : "number " + _replayTrack.Nearest(new Vector3((float)_cam.X, (float)_cam.Y, (float)_cam.Z) + CameraWay() * 4f, _replay.At).ToString(CultureInfo.InvariantCulture);
-                Said(W(!_replay.Follow(man) ? "replay.keysDown" : man != null ? "replay.beside" : "replay.standing"));
+                string man = _replay.Beside == ReplayCam.Both ? null : _replay.Beside != null ? ReplayCam.Both : "number " + _replayTrack.Nearest(new Vector3((float)_cam.X, (float)_cam.Y, (float)_cam.Z) + CameraWay() * 4f, _replay.At).ToString(CultureInfo.InvariantCulture);
+                Said(W(!_replay.Follow(man) ? "replay.keysDown" : man == ReplayCam.Both ? "replay.both" : man != null ? "replay.beside" : "replay.standing"));
                 return true;
             }
             if (Key(keys?.kKey) || pad.Pressed(PadKey.Up)) { PutKey(); Said(Count("replay.keyed")); return true; }
@@ -161,11 +161,12 @@ namespace Hacs.Player
         // The camera as it stands, as a key: on the ground, or beside the man it goes with.
         private void PutKey()
         {
-            Vector3 middle = Vector3.zero, eye = new Vector3((float)_cam.X, (float)_cam.Y, (float)_cam.Z);
+            Vector3 middle = Vector3.zero, ahead = Vector3.forward, eye = new Vector3((float)_cam.X, (float)_cam.Y, (float)_cam.Z);
             if (_replay.Beside != null)
-                _replayTrack.Frame(new Shot { Frame = "with", Man = _replay.Beside, Start = _replay.At }, _replay.At, Hacs.Viewer.Showcase.ShowcaseDirector.GroundAt, out middle, out _);
-            eye -= middle;
-            Vector3 aim = eye + CameraWay() * 4f;
+                _replayTrack.Frame(new Shot { Frame = _replay.Beside == ReplayCam.Both ? ReplayCam.Both : "with", Man = _replay.Beside, Start = _replay.At }, _replay.At, Hacs.Viewer.Showcase.ShowcaseDirector.GroundAt, out middle, out ahead);
+            Quaternion turned = Quaternion.Inverse(Quaternion.LookRotation(ahead, Vector3.up));
+            eye = turned * (eye - middle);
+            Vector3 aim = eye + turned * CameraWay() * 4f;
             _replay.Key(new ShotKey { A = eye.x, B = eye.y, C = eye.z, AimX = aim.x, AimY = aim.y, AimZ = aim.z, Fov = _cam.Fov });
         }
 

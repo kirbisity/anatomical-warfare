@@ -32,6 +32,8 @@ namespace Hacs.Menu
         public int Keys => _put.Count;
         /// <summary>The man the keys are put down beside ("number 1"), moving with him; null: they stand on the ground.</summary>
         public string Beside { get; private set; }
+        /// <summary>For <see cref="Follow"/>: with the two of a duel at once (PairFollow).</summary>
+        public const string Both = "both";
 
         public void Begin(double first, double last)
         {
@@ -109,7 +111,7 @@ namespace Hacs.Menu
         public Shot Made(string name)
         {
             if (_put.Count < 2) return null;
-            var shot = new Shot { Name = name, Start = _put[0].At, Frame = Beside != null ? "with" : "world", Man = Beside, Fov = _put[0].Pose.Fov };
+            var shot = new Shot { Name = name, Start = _put[0].At, Frame = Beside == Both ? Both : Beside != null ? "with" : "world", Man = Beside == Both ? null : Beside, Fov = _put[0].Pose.Fov };
             double t = 0;
             for (int i = 0; i < _put.Count; i++)
             {

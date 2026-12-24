@@ -29,7 +29,7 @@ namespace Hacs.Menu
         /// <summary>Seconds into the fight it begins at, how long it lasts (of film), and how much of the fight before it is run through, so that cloth, dust and snow are under way.</summary>
         public double Start, Length = 4, Before = 1.5;
         /// <summary>The frame the camera's numbers are in: world; with (a man's place, the world's axes); man (his place, his front as the shot begins); facing (his front as he turns); pair (between
-        /// the two men, ahead from red to blue as the shot begins).</summary>
+        /// the two men, ahead from red to blue as the shot begins); both (between them and going round slowly with them, PairFollow; farther back as they part).</summary>
         public string Frame = "world";
         /// <summary>Which man, for the frames man and facing: "first red", "first blue", "near 3 -4", "number 12".</summary>
         public string Man;
@@ -165,7 +165,7 @@ namespace Hacs.Menu
         public int Fps = 60, Width = 1920, Height = 1080;
         public readonly List<Shot> Shots = new List<Shot>();
 
-        private static readonly HashSet<string> Frames = new HashSet<string> { "world", "with", "pair", "man", "facing" };
+        private static readonly HashSet<string> Frames = new HashSet<string> { "world", "with", "pair", "both", "man", "facing" };
         private static readonly HashSet<string> Men = new HashSet<string> { "first", "near", "number" };
 
         public static ShotList Parse(string text)
@@ -220,7 +220,7 @@ namespace Hacs.Menu
                 case "even": s.Even = true; break;
                 case "frame":
                     s.Frame = Word(w, 1);
-                    if (!Frames.Contains(s.Frame)) throw new FormatException("a frame is world, with, pair, man or facing, not '" + s.Frame + "'");
+                    if (!Frames.Contains(s.Frame)) throw new FormatException("a frame is world, with, pair, both, man or facing, not '" + s.Frame + "'");
                     break;
                 case "man":
                     if (!Men.Contains(Word(w, 1))) throw new FormatException("a man is first, near or number, not '" + w[1] + "'");

@@ -8,13 +8,13 @@ using System.Text.RegularExpressions;
 using Hacs.Game.Host;
 using Hacs.Sim.Engine;
 
-namespace Hacs.Viewer.Showcase.Editor
+namespace Hacs.Player
 {
     /// <summary>
     /// Which seeds give a duel worth filming: each is fought by the simulation alone, with nothing changed, and the clean ones (the two in the looks asked, both strike, nobody falls,
-    /// nothing cut off, over ten seconds of it) are ranked, whoever wins. The best one's moments go into the list of shots (its shots 4 the exchange, 5 the slow one, 6 the end), the next two
-    /// beside it. Plain code: the console tool compiles this file too; in the editor it is run by the live bridge:
-    /// <c>bridge.sh send exec '{"method":"Hacs.Viewer.Showcase.Editor.DuelPick.Run","args":["-pickShots","FILE","-pickOut","DIR","-pickLast","60"]}' -t 1800</c>
+    /// nothing cut off, over ten seconds of it) are ranked, whoever wins. The best one's moments are written into copies of the lists of shots (its shots 4 the exchange, 5 the slow one,
+    /// 6 the end; the take's whole length), under the same names; the next two's as choice2-NAME and choice3-NAME. Plain code: <c>-hacsWalk pick</c> runs it in a player
+    /// (PlayerProof.Film), and the console tool compiles this file too.
     /// </summary>
     public static class DuelPick
     {
@@ -22,11 +22,9 @@ namespace Hacs.Viewer.Showcase.Editor
 
         private struct Found { public double Score, First, Exchange, Slow, End; public int Seed; }
 
-        /// <param name="assets">The project's Assets/Hacs folder.</param>
-        public static void Pick(string assets, string red, string blue, string place, int redDesign, int blueDesign, int last, string shots, string others, Action<string> say)
+        public static void Pick(LiveHostData data, string red, string blue, string place, int redDesign, int blueDesign, int last, string[] lists, string folder, Action<string> say)
         {
             string N(double v) => v.ToString("0.0", CultureInfo.InvariantCulture);
-            var data = new LiveHostData(n => File.ReadAllText(Path.Combine(assets, "Sim", "Data", n)), p => File.ReadAllText(Path.Combine(assets, "..", "..", "..", "assets", p)));
             GameEntry entry = GameEntry.Parse("{\"mode\":\"versus\",\"red\":[\"" + red + "\"],\"blue\":[\"" + blue + "\"],\"place\":\"" + place + "\",\"faceOff\":3}");
             var rows = new List<(double Score, string Line)>();
             var good = new List<Found>();
@@ -88,36 +86,23 @@ namespace Hacs.Viewer.Showcase.Editor
             }
             say(dressed + " of " + last + " seeds dress them so");
             foreach ((double _, string line) in rows.OrderByDescending(r => r.Score).Take(12)) say(line);
-            string text = File.ReadAllText(shots).Replace("\r\n", "\n");
+            Directory.CreateDirectory(folder);
             int rank = 0;
             foreach (Found f in good.OrderByDescending(g => g.Score).Take(3))
             {
-                string filled = Regex.Replace(text, @"(?m)^  seed \d+$", "  seed " + f.Seed);
-                filled = Regex.Replace(filled, "(?m)^# Seed .*$", "# Seed " + f.Seed + ": first contact " + N(f.First) + " s, the exchange " + N(f.Exchange) + ", slow " + N(f.Slow) + ", the end " + N(f.End) + ".");
-                foreach ((string shot, double at) in new[] { ("4-exchange", f.Exchange), ("5-slow", f.Slow), ("6-end", f.End + 0.7) })
-                    filled = Regex.Replace(filled, "(shot " + shot + @"\n(?:  .*\n)*?  start )[\d.]+", "${1}" + N(at));
-                string to = rank++ == 0 ? shots : Path.Combine(others, "duel-seed-" + f.Seed + ".txt");
-                File.WriteAllText(to, filled);
-                say("choice " + rank + ": seed " + f.Seed + ", exchange " + N(f.Exchange) + ", slow " + N(f.Slow) + ", end " + N(f.End) + " -> " + to);
+                rank++;
+                foreach (string list in lists)
+                {
+                    string filled = File.ReadAllText(list).Replace("\r\n", "\n");
+                    filled = Regex.Replace(filled, @"(?m)^  seed \d+$", "  seed " + f.Seed);
+                    filled = Regex.Replace(filled, "(?m)^# Seed .*$", "# Seed " + f.Seed + ": first contact " + N(f.First) + " s, the exchange " + N(f.Exchange) + ", slow " + N(f.Slow) + ", the end " + N(f.End) + ".");
+                    foreach ((string shot, string word, double to) in new[] { ("4-exchange", "start", f.Exchange), ("5-slow", "start", f.Slow), ("6-end", "start", f.End + 0.7), ("take", "length", f.End + 2) })
+                        filled = Regex.Replace(filled, "(shot " + shot + @"\n(?:  .*\n)*?  " + word + @" )[\d.]+", "${1}" + N(to));
+                    File.WriteAllText(Path.Combine(folder, (rank == 1 ? "" : "choice" + rank + "-") + Path.GetFileName(list)), filled);
+                }
+                say("choice " + rank + ": seed " + f.Seed + ", exchange " + N(f.Exchange) + ", slow " + N(f.Slow) + ", end " + N(f.End));
             }
-            if (rank == 0) say("no clean fight among these seeds: the list is unchanged");
+            if (rank == 0) say("no clean fight among these seeds: no list written");
         }
-
-#if UNITY_EDITOR
-        public static void Run()
-        {
-            string[] args = global::Hacs.Prefs.EditorArgs.Get();
-            string After(string name, string without)
-            {
-                int at = Array.IndexOf(args, name);
-                return at >= 0 && at + 1 < args.Length ? args[at + 1] : without;
-            }
-            string shots = After("-pickShots", null) ?? throw new ArgumentException("-pickShots FILE is missing"), folder = After("-pickOut", Path.GetDirectoryName(shots));
-            var said = new StringBuilder();
-            Pick(Path.Combine(UnityEngine.Application.dataPath, "Hacs"), "mingGuandao", "ronin", "pyongyang", 0, 2, int.Parse(After("-pickLast", "60"), CultureInfo.InvariantCulture), shots, folder,
-                line => { said.Append(line).Append('\n'); UnityEngine.Debug.Log("[pick] " + line.Split('\n')[0]); });
-            File.WriteAllText(Path.Combine(folder, "pick.txt"), said.ToString());
-        }
-#endif
     }
 }

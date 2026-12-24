@@ -3534,8 +3534,16 @@ namespace Hacs.Viewer.Showcase
                 float off = (at.x - 0.5f) * (at.x - 0.5f) + (at.y - 0.5f) * (at.y - 0.5f) + at.z * 0.0004f;
                 if (off < best) { best = off; far = at.z; }
             }
-            _dof.focusDistance.Override(Mathf.Max(0.5f, far));
+            // (a lens of its own, a light blur behind the man in focus; the focus moved over, not jumped, from one man to the next)
+            float dt = Live != null && Live.FixedDt > 0f ? Live.FixedDt : Time.unscaledDeltaTime;
+            _photoFar = Mathf.Abs(far - _photoFar) > 6f ? far : Mathf.Lerp(_photoFar, far, 1f - Mathf.Exp(-6f * dt));
+            _dof.focusDistance.Override(Mathf.Max(0.5f, _photoFar));
+            _dof.focalLength.Override(12f / Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad));
+            _dof.aperture.Override(PhotoAperture);
         }
+        private float _photoFar;
+        /// <summary>Photo mode's stop.</summary>
+        public const float PhotoAperture = 4f;
 
         /// <summary>A gamepad's step to the next man to follow (+1) or the one before (-1) this frame; 0: none.</summary>
         public static Func<int> PadStep;

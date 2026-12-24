@@ -243,6 +243,7 @@ namespace Hacs.Menu
             ["replay.speed"] = ("Speed {x}", "速度 {x}"),
             ["replay.follow"] = ("Go with a man", "跟随人物"),
             ["replay.beside"] = ("The camera goes with him", "镜头跟随此人"),
+            ["replay.both"] = ("The camera goes with both, from the side", "镜头从侧面跟随两人"),
             ["replay.standing"] = ("The camera stands on the ground", "镜头固定在地面"),
             ["replay.keysDown"] = ("Take up the camera places first.", "请先移除已放置的机位。"),
             ["replay.key"] = ("Put down a camera place", "放置机位"),
