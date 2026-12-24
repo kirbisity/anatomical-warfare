@@ -1641,7 +1641,7 @@ namespace Hacs.Viewer.Showcase
         public static float SteelSmoothKnob = -1f;
         /// <summary>(final, all scenes) The figures' light (HacsUrpForward's _HacsFigureLight): the darkest a figure's surface is, in linear (the casts' blacks are 0.005 to 0.012;
         /// 0: the paint as it is), and the share of the screen's ambient occlusion a figure gives back (0: none). Knobs: -hacsKnob ShowcaseDirector.FigureDarkest=0.</summary>
-        public static float FigureDarkest = 0.018f, FigureAoBack = 0f;
+        public static float FigureDarkest = 0.03f, FigureAoBack = 0f, FigureHueMost = 2f, HatGloss = 0.6f;
         /// <summary>(final, all scenes) The least a figure's shaded upright side has of its sunlit side in the open (the sky's half and the lit ground's; 0: off), and the most the
         /// figures' fill is raised for it. Knobs.</summary>
         public static float FigureShade = 0.22f, FigureFillMost = 2f;
@@ -1679,7 +1679,7 @@ namespace Hacs.Viewer.Showcase
             Vector4 steel = p.Steel;
             if (SteelSmoothKnob >= 0) steel.w = SteelSmoothKnob;
             Shader.SetGlobalVector("_HacsSteel", steel);
-            Shader.SetGlobalVector("_HacsFigureLight", new Vector4(FigureDarkest, FigureAoBack, 0f, 0f));
+            Shader.SetGlobalVector("_HacsFigureLight", new Vector4(FigureDarkest, FigureAoBack, FigureHueMost, HatGloss));
             ApplyFigureFill();
             // (final, Edo pass 3: the same for needles and leaves, and a cool rim on the men; both nothing unless the finish asks)
             {

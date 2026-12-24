@@ -25,6 +25,7 @@ float _HacsFigureFillMore;
 // so in shade they fall under the tone curve's toe together while the ground beside them (0.15 to 0.3) keeps its tone. x: the darkest a figure's surface is
 // (the paint's light joined to it in quadrature: at 0.018, 0.005 becomes 0.019, 0.05 becomes 0.053, 0.3 stays 0.3; its hue kept); 0: the paint as it is.
 // Seen in the player at Sekigahara: at 0.035 the ashigaru's black-indigo lacquer read lavender beside grass the frame holds bright; 0.018 keeps it a black with form.
+// z: how many times its own light a paint's hue is scaled in that lift. w: the most gloss of a hat's or helmet's lacquer (0: the harness's).
 // y: how much of the screen's ambient occlusion a figure gives back; 0: the screen's as it is. Measured at Sekigahara, the occlusion takes nothing to speak of
 // from the men (the same share of dark pixels with all of it given back), so it stands at 0: a knob, not a cure.
 // Figures: the skinned shaders, the finished ones (helm, armour, kit) and those that say HACS_FIGURE (the face; weapons and shields: a matchlock's barrel, a cannon).
@@ -189,7 +190,13 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
     {
         // urushi: the colour deep under a clear glossy coat
         s.albedo = lerp(s.albedo, pow(max(s.albedo, 1e-4), 1.0 + _HacsLacquer.z) , lacquer);
-        s.smoothness = lerp(s.smoothness, _HacsLacquer.y, lacquer * 0.8);
+        float gloss = _HacsLacquer.y;
+    #if !defined(HACS_ARMOUR) && !defined(HACS_KIT)
+        // (final, all scenes: a hat's or a helmet's lacquer, hide or iron under it, carried in the field: a broad, dim highlight. At the harness's 0.88 a jingasa's
+        // flat brim, all of one normal, was one mirror of the sun: a white disc on a black man)
+        if (_HacsFigureLight.w > 0) gloss = min(gloss, _HacsFigureLight.w);
+    #endif
+        s.smoothness = lerp(s.smoothness, gloss, lacquer * 0.8);
         s.coat = max(s.coat, lacquer * _HacsLacquer.x);
     }
     if (lace > 0)
@@ -303,8 +310,10 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     {
         half lum = dot(s.albedo, half3(0.2126, 0.7152, 0.0722));
         half want = sqrt(lum * lum + half(_HacsFigureLight.x * _HacsFigureLight.x));
-        half k = want / max(lum, 0.002h);
-        s.albedo = s.albedo * k + max(0.0h, want - lum * k);
+        // (its hue kept up to z times the paint's own light, the rest of the lift neutral: an indigo-black of 0.005 brought to 0.03 by scale alone is six times
+        // as blue, a lavender; worn black cloth and lacquer are near neutral with a cast)
+        half k = min(want / max(lum, 0.002h), half(max(_HacsFigureLight.z, 1.0)));
+        s.albedo = s.albedo * k + max(0.0h, want - lum * k) * half3(1.0, 0.98, 0.95);
     }
 #endif
 
@@ -408,12 +417,16 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     {
         // a clear coat over the paint: the sky in a fresnel layer (a sharp mirror, 4% at a right angle) and the sun's tight lobe on top
         half nvc = saturate(dot(d.normalWS, d.viewDirectionWS));
-        half fres = 0.04 + 0.96 * pow(1 - nvc, 5.0);
+        // (final, all scenes: the coat as rough as the surface under it past a polish: at a grazing view a rough coat does not go to a full mirror of the sky)
+        // (a harness's lacquer, 0.7 and over, is as it was: a sharp mirror, whole at a grazing view)
+        half coatRough = s.smoothness > 0.7h ? 0.06h : max(0.06h, 0.9h - half(s.smoothness));
+        half fres = 0.04 + ((coatRough > 0.07h ? max(1.0h - coatRough * 1.6h, 0.04h) : 1.0h) - 0.04h) * pow(1 - nvc, 5.0);
         half3 refl = reflect(-d.viewDirectionWS, d.normalWS);
-        half3 sky = GlossyEnvironmentReflection(refl, i.positionWS, 0.06, s.occlusion, d.normalizedScreenSpaceUV);
+        half3 sky = GlossyEnvironmentReflection(refl, i.positionWS, coatRough, s.occlusion, d.normalizedScreenSpaceUV);
         if (_HacsSteelGround.z > 0) sky = HacsSteelGroundFix(sky, refl);
         half3 h = normalize(sun.direction + d.viewDirectionWS);
-        color.rgb += (sky * fres + sun.color * lit * pow(saturate(dot(d.normalWS, h)), 500.0) * 1.6) * s.coat * _HacsClearCoat;
+        half tight = coatRough > 0.07h ? 0.0h : 1.6h;   // (the sun's tight lobe is a polished coat's only)
+        color.rgb += (sky * fres + sun.color * lit * pow(saturate(dot(d.normalWS, h)), 500.0) * tight) * s.coat * _HacsClearCoat;
     }
     if (s.gilt > 0)
     {
