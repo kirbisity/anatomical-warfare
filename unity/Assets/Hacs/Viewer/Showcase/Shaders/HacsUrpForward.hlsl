@@ -422,10 +422,10 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
             half fresnel = Pow4(1.0h - saturate(dot(d.normalWS, d.viewDirectionWS)));
             color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * (fixedEnv - env) * sd.occlusion;
             // (no plate mirrors nothing: worn steel scatters some of the light about it wherever it faces. A breastplate turned to the dark ground of the probe, its
-            // paint's crevice shade over it, went black beside bright arms)
+            // paint's crevice shade over it, went black beside bright arms. A little: at two fifths a harness under a white sky was a plaster cast)
             half3 about = max(half3(0, 0, 0), SampleSH(half3(d.normalWS.x, abs(d.normalWS.y), d.normalWS.z)));
             half dim = dot(about, half3(0.2126, 0.7152, 0.0722)), has = dot(fixedEnv, half3(0.2126, 0.7152, 0.0722)) * sd.occlusion;
-            color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * lerp(dim.xxx, about, 0.5h) * max(0.0h, 0.42h - has / max(dim, 1e-3h));
+            color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * lerp(dim.xxx, about, 0.5h) * max(0.0h, 0.07h - has / max(dim, 1e-3h));
         }
     }
 
