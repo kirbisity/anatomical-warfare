@@ -54,9 +54,7 @@ namespace Hacs.Player
                         }
                         BodyRenderer.CloseMost = most;
                     }
-                    BodyRenderer.CloseHeld = 0.5f;
-                    yield return KitShot(of + "-near100-half");
-                    BodyRenderer.CloseHeld = -1f;
+                    yield return CloseStrip(viewer, of);
                     Line("close men, " + of + ": " + viewer.Bodies.CloseDrawn + " drawn, " + viewer.Bodies.CloseCalls + " calls");
                 }
                 yield return CloseTurns(viewer, most);
@@ -70,6 +68,73 @@ namespace Hacs.Player
                 director.Holding = false;
                 viewer.Playback.Playing = true;
             }
+        }
+
+        /// <summary>
+        /// -hacsWalk limbs-KEY (-hacsLimbs mingElite/*:pole,archer/*:draw,knight/*:down; -hacsKitsAt 10,20): of each outfit the man whose arms are most tried that way (both hands on a pole, a bow
+        /// drawn, lying on an arm, at grips), from round him, whole and near.
+        /// </summary>
+        private IEnumerator WalkLimbs(string key)
+        {
+            yield return Step(key + ": the battle opened", LevelRun(key), null);
+            string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? new string[0];
+            string Asked(string name, string other) { int at = System.Array.IndexOf(args, name); return at >= 0 && at + 1 < args.Length ? args[at + 1] : other; }
+            float from = Time.time;
+            foreach (string at in Asked("-hacsKitsAt", "10,20").Split(','))
+                yield return Step(key + ": limbs at " + at + " s", LimbStills(key + "-" + at, Asked("-hacsLimbs", "mingElite/*:pole").Split(','), from + float.Parse(at, CultureInfo.InvariantCulture)), null);
+            yield return Home();
+        }
+
+        private IEnumerator LimbStills(string name, string[] asked, float when)
+        {
+            while (Time.time < when) yield return null;
+            BattleViewer viewer = Watched;
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            Expect(viewer != null && director != null, "no battle to look at");
+            viewer.Playback.Playing = false;
+            var screens = new List<VisualElement>();
+            foreach (UIDocument screen in Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+                if (screen.rootVisualElement != null) { screens.Add(screen.rootVisualElement); screen.rootVisualElement.style.display = DisplayStyle.None; }
+            int found = 0;
+            try
+            {
+                foreach (string one in asked)
+                {
+                    string look = one.Split(':')[0], way = one.Split(':')[1];
+                    System.Func<int, double> worth = way == "pole" ? KitCheck.Poles : way == "draw" ? KitCheck.Draws : way == "down" ? KitCheck.LiesOnArm : (System.Func<int, double>)KitCheck.Closes;
+                    if (!KitCheck.TryTake(look, worth, kitted: false)) continue;
+                    found++;
+                    string of = name + "-" + look.Split('/')[0] + "-" + way;
+                    KitCheck.Whole();
+                    foreach (int side in new[] { 25, 115, 205, -65 }) { KitCheck.Look(side); yield return KitShot(of + side); }
+                    KitCheck.Near();
+                    foreach (int side in new[] { 0, 60, -60 }) { KitCheck.Look(side); yield return KitShot(of + "-near" + side); }
+                }
+                Note(found + " of " + asked.Length + " found");
+            }
+            finally
+            {
+                foreach (VisualElement screen in screens) screen.style.display = StyleKeyword.Null;
+                director.Holding = false;
+                viewer.Playback.Playing = true;
+            }
+        }
+
+        /// <summary>The man taken up fading from the crowd's body into his close one while the fight goes on: six stills.</summary>
+        private IEnumerator CloseStrip(BattleViewer viewer, string of)
+        {
+            for (int k = 0; k < 6; k++)
+            {
+                BodyRenderer.CloseHeld = k / 5f;
+                viewer.Playback.Playing = true;
+                yield return null;
+                yield return null;
+                viewer.Playback.Playing = false;
+                KitCheck.Look(60);
+                for (int f = 0; f < 4; f++) yield return null;
+                yield return Shot(of + "-strip" + k);
+            }
+            BodyRenderer.CloseHeld = -1f;
         }
 
         private IEnumerator CloseTurns(BattleViewer viewer, int most)

@@ -156,6 +156,41 @@ namespace Hacs.Viewer.Showcase
             return 1 - near / 1.2;
         }
 
+        /// <summary>How crossed a man's arms are on a weapon both hands hold (his shoulders turned from his hips, his arms before him).</summary>
+        public static double Poles(int i)
+        {
+            FrameBuffer f = Viewer.Drawn;
+            if (Stands(i) == 0 || !FrameFlags.HasMain(f.Flags[i])) return 0;
+            Vector3 a = new Vector3(f.Main[i * 6], f.Main[i * 6 + 1], f.Main[i * 6 + 2]), b = new Vector3(f.Main[i * 6 + 3], f.Main[i * 6 + 4], f.Main[i * 6 + 5]), way = (b - a).normalized;
+            foreach (int hand in new[] { P.LHand, P.RHand }) if (Vector3.Cross(f.Particle(i, hand) - a, way).magnitude > 0.1f) return 0;
+            Vector3 shoulders = f.Particle(i, P.LShoulder) - f.Particle(i, P.RShoulder), hips = f.Particle(i, P.LHip) - f.Particle(i, P.RHip);
+            return 0.1 + Vector3.Angle(shoulders, hips) / 90 + (f.Particle(i, P.LHand) - f.Particle(i, P.RHand)).magnitude;
+        }
+
+        /// <summary>How far drawn a bow is: one arm out, the other's hand back by the head.</summary>
+        public static double Draws(int i)
+        {
+            FrameBuffer f = Viewer.Drawn;
+            if (FrameFlags.State(f.Flags[i]) != FrameFlags.Up || !FrameFlags.HasMain(f.Flags[i])) return 0;
+            Vector3 l = f.Particle(i, P.LHand), r = f.Particle(i, P.RHand), head = f.Particle(i, P.Head);
+            return Math.Max(0, (l - r).magnitude - 0.35 - Math.Max(0, Math.Min((l - head).magnitude, (r - head).magnitude) - 0.3));
+        }
+
+        /// <summary>A man down with an arm under him.</summary>
+        public static double LiesOnArm(int i)
+        {
+            FrameBuffer f = Viewer.Drawn;
+            if (Lies(i) == 0) return 0;
+            Vector3 neck = f.Particle(i, P.Neck), hips = f.Particle(i, P.Pelvis);
+            double worth = 0.05;
+            foreach (int at in new[] { P.LElbow, P.RElbow, P.LHand, P.RHand })
+            {
+                Vector3 p = f.Particle(i, at), on = Vector3.Lerp(neck, hips, Mathf.Clamp01(Vector3.Dot(p - neck, hips - neck) / (hips - neck).sqrMagnitude));
+                if (p.y < on.y) worth = Math.Max(worth, 0.5 - new Vector2(p.x - on.x, p.z - on.z).magnitude);
+            }
+            return worth;
+        }
+
         /// <summary>The held fight played on two frames.</summary>
         public static void StepTwo()
         {
