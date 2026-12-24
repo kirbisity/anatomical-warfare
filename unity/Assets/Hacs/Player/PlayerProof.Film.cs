@@ -161,7 +161,8 @@ namespace Hacs.Player
             }
             else
             {
-                request = GameRequest.Versus(first.Red, first.Blue, first.Place, first.Seed, -1);
+                request = (first.Red + first.Blue).IndexOf('.') >= 0 ? VersusOf(first.Red, first.Blue, first.Place, first.Seed, first.Red + "-" + first.Blue)
+                    : GameRequest.Versus(first.Red, first.Blue, first.Place, first.Seed, -1);
                 request.FaceOff = Hacs.Menu.Setup.VersusStage.FaceOff;
                 Hacs.Prefs.BattleSky.PickWeather(first.Place, first.Weather);
                 Hacs.Prefs.BattleSky.Pick(first.Place, first.Hour);
