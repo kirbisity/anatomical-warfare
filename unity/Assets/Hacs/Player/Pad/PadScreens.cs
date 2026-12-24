@@ -142,7 +142,8 @@ namespace Hacs.Player
             for (int i = root.hierarchy.childCount - 1; i >= 0; i--)
             {
                 VisualElement child = root.hierarchy[i];
-                if (child.resolvedStyle.display == DisplayStyle.None) continue;
+                // (no pop-up is inside a button or a list: a roster's ten thousand elements are not gone through each frame)
+                if (child is Button || child is ScrollView || child.resolvedStyle.display == DisplayStyle.None) continue;
                 VisualElement deeper = TopModal(child);
                 if (deeper != null) return deeper;
                 if (child.ClassListContains(PadMarks.Modal)) return child;
