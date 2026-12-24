@@ -186,6 +186,13 @@ namespace Hacs.Sim.Physics
         /// <summary>The same where a blow lands on the surface <paramref name="struck"/> faces: a piece that does not go all round the part is there only on the side it covers.</summary>
         public static GuardOver ProtectionAt(Tables t, GearTraits gear, string capsuleKey, double? along, StruckSide struck)
         {
+            // (Over a whole part it is the kit's and nothing else's: read once for each part of a kit.)
+            if (along != null || struck != null) return MadeProtectionAt(t, gear, capsuleKey, along, struck);
+            return gear.WholeGuard(t, capsuleKey) ?? gear.KeepWholeGuard(t, capsuleKey, MadeProtectionAt(t, gear, capsuleKey, null, null));
+        }
+
+        private static GuardOver MadeProtectionAt(Tables t, GearTraits gear, string capsuleKey, double? along, StruckSide struck)
+        {
             GuardOver guard = GuardAt(t, gear, capsuleKey, along, struck);
             string stuff = StuffAt(t, gear, capsuleKey, along, struck);
             if (stuff == null) return Built(t, gear, capsuleKey, along, guard, null);

@@ -12,7 +12,7 @@ using Hacs.Sim.Physics;
 namespace Hacs.Sim.AI
 {
     /// <summary>ai.js cadenceOf's result: the rhythm he works and moves to (a local object of the source, never kept on the world).</summary>
-    public sealed class CadenceRates
+    public struct CadenceRates
     {
         public double Work;
         public double Move;

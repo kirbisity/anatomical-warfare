@@ -456,6 +456,35 @@ namespace Hacs.Sim.Physics
             return true;
         }
 
+        /// <summary>CrowdEach's men, in the order it visits them, in a list emptied first: for a caller that would make a delegate for each call.</summary>
+        internal static bool CrowdEachInto(ICrowdWorld world, double x, double z, double radius, List<ICrowdFighter> into)
+        {
+            into.Clear();
+            ICrowdGridCells grid = CrowdGridFor(world);
+            if (grid == null) return false;
+            double cell = grid.Cell;
+            double minX = grid.MinX;
+            double minZ = grid.MinZ;
+            double nz = grid.Nz;
+            double reach = radius + world.CrowdGridTable.Slack;
+            double fx = Js.Max(0, Math.Floor((x - reach - minX) / cell));
+            double tx = Js.Min(grid.Nx - 1, Math.Floor((x + reach - minX) / cell));
+            double fz = Js.Max(0, Math.Floor((z - reach - minZ) / cell));
+            double tz = Js.Min(nz - 1, Math.Floor((z + reach - minZ) / cell));
+            IReadOnlyList<ICrowdFighter> fighters = world.Fighters;
+            for (double cx = fx; cx <= tx; cx += 1)
+            {
+                for (double cz = fz; cz <= tz; cz += 1)
+                {
+                    int k = (int)(cx * nz + cz);
+                    for (int at = grid.Start[k]; at < grid.Start[k + 1]; at += 1) into.Add(fighters[grid.Order[at]]);
+                }
+            }
+            for (int i = 0; i < grid.LooseCount; i += 1) into.Add(fighters[grid.LooseAt(i)]);
+            for (int index = (int)grid.Count; index < fighters.Count; index += 1) into.Add(fighters[index]);
+            return true;
+        }
+
         /// <summary>
         /// Whether any man within `width` m of the segment from (ax, az) to (bx, bz) passes `test(man)` (which measures him itself): the cells walked from
         /// the segment's start outward, so a man in the way near the start ends it at once. Null (JS undefined) with no grid live.

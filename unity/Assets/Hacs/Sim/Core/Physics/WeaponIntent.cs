@@ -148,10 +148,10 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>interceptBlock(world, fighter) (physics.js:1321) with its weapon the fighter's.</summary>
-        public static HandDir InterceptBlock(World world, Fighter fighter) => InterceptBlock(world, fighter, fighter.Weapon);
+        public static HandDir? InterceptBlock(World world, Fighter fighter) => InterceptBlock(world, fighter, fighter.Weapon);
 
         /// <summary>interceptBlock(world, fighter, weapon) (physics.js:1321): the blade set across the blow's line to meet it (local); null if nothing to meet.</summary>
-        public static HandDir InterceptBlock(World world, Fighter fighter, Weapon weapon)
+        public static HandDir? InterceptBlock(World world, Fighter fighter, Weapon weapon)
         {
             CfgWorld cfg = world.Tables.Config.World;
             ComingBlow blow = BlowComing(world, fighter);
@@ -257,7 +257,7 @@ namespace Hacs.Sim.Physics
             double? bank = fighter.Intent?.Bank;
             double[] level(double[] p) => Pose.Unlean(fighter.Vec, fighter.Body, bank, desired, p);
             double[] shoulder = desired != null
-                ? level(desired[Fighters.ParticleIndex(t, side + "Shoulder")])
+                ? level(desired[(side == "l" ? P.LShoulder : side == "r" ? P.RShoulder : Fighters.ParticleIndex(t, side + "Shoulder"))])
                 : new[] { 0, Height(fighter) * 0.8, (side == "l" ? 1 : -1) * fighter.Body.Lengths.ShoulderSpan / 2 };
             double[] spine = desired != null ? fighter.Vec.Normalize(fighter.Vec.Sub(level(desired[P.Neck]), level(desired[P.Pelvis]))) : fighter.Vec.Of(0, 1, 0);
             double[] front = fighter.Vec.Normalize(fighter.Vec.Sub(fighter.Vec.Of(1, 0, 0), fighter.Vec.Scale(spine, spine[0])));
@@ -434,7 +434,7 @@ namespace Hacs.Sim.Physics
             {
                 Fighter aimed = AimSet(fighter) ? FighterAt(world, fighter.AimAt) : null;
                 HandDir held = aimed != null
-                    ? Ranged.RaisedAim(t, fighter, Fighters.ToLocal(fighter.Vec, fighter, Arms.AimPoint(t, world.Memo, aimed, "body")))
+                    ? Ranged.RaisedAim(t, fighter, Fighters.ToLocal(fighter.Vec, fighter, Arms.AimPoint(t, world.Memo, aimed, "body", null, fighter.Vec)), null, fighter.Vec)
                     : Weapons.GuardTargets(style, fighter.Body, fighter.Vec);
                 target = punch?.Spec.Path == "aim" ? Ranged.AimTargets(world, fighter, punch, held) : held;
             }
@@ -449,7 +449,7 @@ namespace Hacs.Sim.Physics
                     intent.TwoHanded = false;
                     IntentFns.Key(intent, "twoHanded");
                 }
-                else if (style.OneHandAim == true) Hand(intent, Fighters.HandKey(weapon.Off), fighter.Vec.Scale(new[] { -0.14, 0.52, weapon.Off == "l" ? 0.06 : -0.06 }, H));
+                else if (style.OneHandAim == true) Hand(intent, Fighters.HandKey(weapon.Off), fighter.Vec.Scale(fighter.Vec.Of(-0.14, 0.52, weapon.Off == "l" ? 0.06 : -0.06), H));
                 else Hand(intent, Fighters.HandKey(weapon.Off), fighter.Vec.Add(target.Hand, fighter.Vec.Scale(t.Shot.SupportGrip, H)));
             }
             else if (weapon.Spec.Bow == true)

@@ -71,13 +71,21 @@ namespace Hacs.Sim.Physics
             bool mapWide = type == "thunder" || type == "shot" && IsMapWideShot(data.Kind) || type == "voice" && data.Kind == "flee";
             if (!mapWide && JsMath.Hypot(x - ear.X, z - ear.Z) > ear.Radius) return;
             JsKeyLog keys = ((IJsKeyLogged)data).KeyLog;
-            var log = JsKeyLog.Of("type", "t");
+            JsKeyLog log = JsKeyLog.Cleared(null, (keys != null ? keys.Count : 0) + 5);
+            log.Set("type");
+            log.Set("t");
             if (keys != null)
                 for (int i = 0; i < keys.Count; i++)
                     if (keys.KeyAt(i) != "at") log.Set(keys.KeyAt(i), keys.UndefinedAt(i));
             log.Set("x");
             log.Set("y");
             log.Set("z");
+            Heard(world, type, x, y, z, data, log);
+        }
+
+        // soundEvent's end: the event, its keys `log`, on the world's ring.
+        private static void Heard(World world, string type, double x, double y, double z, Sound data, JsKeyLog log)
+        {
             data.TypeValue = type;
             data.T = world.Time;
             data.X = x;
@@ -201,7 +209,7 @@ namespace Hacs.Sim.Physics
             }
             double? mass = fighter.Body.MassKg;
             string surface = Surface.SurfaceAt(world, at[0], at[1], at[2]);
-            string armour = ArmourOf(world.Tables, world.Memo, fighter);
+            string armour = fighter.ArmourSound(world.Tables, world.Memo);
             SoundEvent(world, type, at, Data(new Sound { Mass = mass, Speed = speed, Surface = surface, Armour = armour, Who = fighter.Id },
                 "at", Maybe("mass", mass), "speed", "surface", armour != null ? "armour" : "armour:u", "who"));
         }
@@ -219,14 +227,37 @@ namespace Hacs.Sim.Physics
             SurfaceSpot ground = Surface.SurfaceUnder(world, at[0], at[1], at[2]);
             double? mass = fighter.Body.MassKg;
             double kit = fighter.Body.GearKg ?? 0;
-            string armour = ArmourOf(world.Tables, world.Memo, fighter);
+            string armour = fighter.ArmourSound(world.Tables, world.Memo);
             GearTraits gear = fighter.Body.Gear;
             bool heels = (gear != null ? gear.HeelLift : 0) > 0;
             string shoe = gear?.Cover?.Feet ?? "bare";
-            SoundEvent(world, "step", at, Data(new Sound
+            // (soundEvent's, the ear asked already: a step's keys are the same of every step, but for a mass or an armour that is undefined, and nothing sets one on an
+            // event once it is on the ring, so all those of a kind share one log of them.)
+            JsKeyLog[] logs = world.Engine.Physics.StepKeys;
+            int kind = (mass.HasValue ? 0 : 1) + (armour != null ? 0 : 2);
+            Heard(world, "step", at[0], at[1], at[2], new Sound
             {
                 Speed = speed, Mass = mass, Kit = kit, Surface = ground.Surface, Depth = ground.Depth, Armour = armour, Heels = heels, Shoe = shoe, Who = fighter.Id, Foot = side,
-            }, "at", "speed", Maybe("mass", mass), "kit", "surface", "depth", armour != null ? "armour" : "armour:u", "heels", "shoe", "who", "foot"));
+            }, logs[kind] ??= StepKeysOf(!mass.HasValue, armour == null));
+        }
+
+        // `{ type, t, speed, mass, kit, surface, depth, armour, heels, shoe, who, foot, x, y, z }`.
+        private static JsKeyLog StepKeysOf(bool noMass, bool noArmour)
+        {
+            JsKeyLog log = JsKeyLog.Of("type", "t", "speed");
+            log.Set("mass", noMass);
+            log.Set("kit");
+            log.Set("surface");
+            log.Set("depth");
+            log.Set("armour", noArmour);
+            log.Set("heels");
+            log.Set("shoe");
+            log.Set("who");
+            log.Set("foot");
+            log.Set("x");
+            log.Set("y");
+            log.Set("z");
+            return log;
         }
 
         /// <summary>

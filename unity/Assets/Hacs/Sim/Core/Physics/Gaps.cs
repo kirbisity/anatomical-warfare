@@ -77,7 +77,9 @@ namespace Hacs.Sim.Physics
         public static bool RigidAt(Tables t, WoundGuard covered, GearTraits gear) => (covered?.Cut ?? 0) >= t.Weapons.Blades.Gaps.RigidFrom && !Flexible(covered?.Stuff);
 
         /// <summary>gaps.js:29 gapsOf(gear): the kit's gaps, the defaults with what the kit says of its own.</summary>
-        public static GapsView GapsOf(Tables t, GearTraits gear)
+        public static GapsView GapsOf(Tables t, GearTraits gear) => gear == null ? MadeGapsOf(t, null) : gear.GapsRead(t) ?? gear.KeepGaps(t, MadeGapsOf(t, gear));
+
+        private static GapsView MadeGapsOf(Tables t, GearTraits gear)
         {
             BladesGaps rule = t.Weapons.Blades.Gaps;
             var view = new GapsView

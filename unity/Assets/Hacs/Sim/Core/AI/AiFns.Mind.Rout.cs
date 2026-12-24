@@ -13,7 +13,7 @@ using Hacs.Sim.Physics;
 namespace Hacs.Sim.AI
 {
     /// <summary>ai.js:3822 trappedShare's result `{ share, captor }`: how trapped he is, 0..1, and the enemy nearest him (null with none near).</summary>
-    public sealed class Trapped
+    public struct Trapped
     {
         public double Share;
         public Fighter Captor;
@@ -103,7 +103,7 @@ namespace Hacs.Sim.AI
         public static Trapped TrappedShare(AiData d, World world, Fighter fighter)
         {
             AiYield spec = d.Ai.Ai.Yield;
-            double[] at = { HipX(fighter), HipZ(fighter) };
+            double atX = HipX(fighter), atZ = HipZ(fighter);
             Fighter nearest = null;
             double apart = double.PositiveInfinity;
             double round = 0;
@@ -112,7 +112,7 @@ namespace Hacs.Sim.AI
             {
                 Fighter other = world.Fighters[i];
                 if (!FoeOf(d, world.Tables, fighter, other) || other.State != "up" || other.Panicked == true || other.Yielded != null || IntentFns.CrawlingAway(other) || other.Dormant == true || other.Hidden == true) continue;
-                double distance = JsMath.Hypot(HipX(other) - at[0], HipZ(other) - at[1]);
+                double distance = JsMath.Hypot(HipX(other) - atX, HipZ(other) - atZ);
                 if (distance > spec.Cornered) continue;
                 round += 1;
                 if (other.Mount != null) rider = true;
@@ -237,12 +237,20 @@ namespace Hacs.Sim.AI
         {
             FieldFear kept = fighter.FieldFear;
             if (fighter.Unperceived == true && kept != null && world.Time >= kept.At && world.Time - kept.At < d.Ai.Ai.Perceive.AppraiseEvery) return kept.Terms;
-            double[] terms =
-            {
-                RoutFear(d, world, fighter), CompanyFear(d, world, fighter), StandingFear(d, world, fighter), ExchangeFear(d, world, fighter),
-                GeneralFear(d, world, fighter), ShockFear(d, world, fighter), VolleyFear(world, fighter),
-            };
-            fighter.FieldFear = new FieldFear { At = world.Time, Terms = terms };
+            double rout = RoutFear(d, world, fighter), company = CompanyFear(d, world, fighter), standing = StandingFear(d, world, fighter), exchange = ExchangeFear(d, world, fighter);
+            double general = GeneralFear(d, world, fighter), shock = ShockFear(d, world, fighter), volley = VolleyFear(world, fighter);
+            // (His own last one written over, all of it read by now: a man reads the field anew every step.)
+            if (kept?.Terms == null || kept.Terms.Length != 7) kept = new FieldFear { Terms = new double[7] };
+            double[] terms = kept.Terms;
+            terms[0] = rout;
+            terms[1] = company;
+            terms[2] = standing;
+            terms[3] = exchange;
+            terms[4] = general;
+            terms[5] = shock;
+            terms[6] = volley;
+            kept.At = world.Time;
+            fighter.FieldFear = kept;
             return terms;
         }
 

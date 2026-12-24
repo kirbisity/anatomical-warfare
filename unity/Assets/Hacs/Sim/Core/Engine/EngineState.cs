@@ -162,6 +162,12 @@ namespace Hacs.Sim.Engine
         internal Physics.CrossingTools CrossingTools;
         /// <summary>Closest points for a look that reads them at once (a comrade in a missile's lane, a limb at a blade): never two looks at a time.</summary>
         internal Physics.Closest LookClosest { get; } = new Physics.Closest { OnFirst = new double[3], OnSecond = new double[3] };
+        /// <summary>The same for two men pushed apart (Contacts.PushApart), read again after the blow between them is weighed.</summary>
+        internal Physics.Closest PushClosest { get; } = new Physics.Closest { OnFirst = new double[3], OnSecond = new double[3] };
+        /// <summary>StepOver.CrossingsAhead's runs, given out until the next man's.</summary>
+        internal List<Crossing> CrossingRuns { get; } = new List<Crossing>();
+        /// <summary>The keys of a step's sound (SoundLog.SoundStep), one log for each of the four ways they come, shared by the events.</summary>
+        internal JsKeyLog[] StepKeys { get; } = new JsKeyLog[4];
         /// <summary>overHeads' men in the way: refilled a look.</summary>
         internal List<Physics.HeadInWay> HeadsInWay { get; } = new List<Physics.HeadInWay>();
         /// <summary>collideStriker's ends where the striker has none of its own.</summary>
@@ -230,6 +236,12 @@ namespace Hacs.Sim.Engine
         public readonly List<Fighter> Standing = new List<Fighter>();
         public readonly List<Fighter> Worth = new List<Fighter>();
         public readonly List<Fighter> Facing = new List<Fighter>();
+        /// <summary>FinisherFns.ClaimedNear's men taken, and AiFns.Decide's plan (its own copy of the strategy, written): filled again per call.</summary>
+        public readonly List<double> Claimed = new List<double>();
+        public readonly StrategySpec Plan = new StrategySpec();
+        /// <summary>AiFns.Decide's options to doctrineFocus (their one delegate), and the tables they were made for.</summary>
+        public AI.DoctrineFocusOptions FocusOptions;
+        public AI.AiData FocusOptionsFor;
         /// <summary>FinisherFns.NearOrAll's men round a point: the crowd grid's, then as Fighters. Valid until the next NearOrAll.</summary>
         public readonly List<Physics.ICrowdFighter> NearCrowd = new List<Physics.ICrowdFighter>();
         public readonly List<Fighter> NearMen = new List<Fighter>();

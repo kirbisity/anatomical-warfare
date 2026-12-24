@@ -324,10 +324,10 @@ namespace Hacs.Sim.Physics
             punch.Age += dt;
             // From the saddle the lancer keeps his point on the man all the way in.
             if (punch.Spec.Couched != null && punch.Driven == true && fighter.Mount != null && punch.Target.HasValue && punch.At == null)
-                punch.Aim = Fighters.ToLocal(fighter, fighter.Vec.Add(Arms.AimPoint(t, world.Memo, world.Fighters[(int)punch.Target.Value], punch.Zone), punch.Miss ?? fighter.Vec.Of(0, 0, 0)));
+                punch.Aim = Fighters.ToLocal(fighter, fighter.Vec.Add(Arms.AimPoint(t, world.Memo, world.Fighters[(int)punch.Target.Value], punch.Zone, null, fighter.Vec), punch.Miss ?? fighter.Vec.Of(0, 0, 0)));
             // A stroke held on its man once it is on him (a move's `holds`): laid again each step on where he is now.
             if (punch.Spec.Holds == true && punch.Landed && punch.Target.HasValue && punch.At == null && world.Fighters[(int)punch.Target.Value].State != FighterStates.Out)
-                punch.Aim = Fighters.ToLocal(fighter, fighter.Vec.Add(Arms.AimPoint(t, world.Memo, world.Fighters[(int)punch.Target.Value], punch.Zone), punch.Miss ?? fighter.Vec.Of(0, 0, 0)));
+                punch.Aim = Fighters.ToLocal(fighter, fighter.Vec.Add(Arms.AimPoint(t, world.Memo, world.Fighters[(int)punch.Target.Value], punch.Zone, null, fighter.Vec), punch.Miss ?? fighter.Vec.Of(0, 0, 0)));
             if (punch.Spec.Couched != null && punch.Driven != true && punch.T >= N(punch.Spec.Windup))
             {
                 // Couched, the point is carried in (the run brings it) and driven only once it is near him.
@@ -336,7 +336,7 @@ namespace Hacs.Sim.Physics
                 {
                     punch.T = N(punch.Spec.Windup);
                     Fighter target = punch.Target.HasValue ? world.Fighters[(int)punch.Target.Value] : null;
-                    if (target != null && punch.At == null) punch.Aim = Fighters.ToLocal(fighter, fighter.Vec.Add(Arms.AimPoint(t, world.Memo, target, punch.Zone), punch.Miss ?? fighter.Vec.Of(0, 0, 0)));
+                    if (target != null && punch.At == null) punch.Aim = Fighters.ToLocal(fighter, fighter.Vec.Add(Arms.AimPoint(t, world.Memo, target, punch.Zone, null, fighter.Vec), punch.Miss ?? fighter.Vec.Of(0, 0, 0)));
                 }
             }
             // The other blade's half of a two-bladed move keeps the same time, `withDelay` behind.
@@ -399,7 +399,7 @@ namespace Hacs.Sim.Physics
             Fighter measured = JsValueRead.Truthy(spec.Range) && punch.T < windup && punch.Target.HasValue && punch.At == null ? world.Fighters[(int)punch.Target.Value] : null;
             if (measured != null && measured.State == FighterStates.Up)
             {
-                double[] mark = fighter.Vec.Add(Arms.AimPoint(t, world.Memo, measured, punch.Zone, spec), punch.Miss);
+                double[] mark = fighter.Vec.Add(Arms.AimPoint(t, world.Memo, measured, punch.Zone, spec, fighter.Vec), punch.Miss);
                 double square = JsMath.Atan2(-(measured.X[P.Pelvis * 3 + 2] - fighter.Root[1]), measured.X[P.Pelvis * 3] - fighter.Root[0]);
                 punch.Aim = Yaw.Rotate(fighter.Vec.Of(mark[0] - fighter.Root[0], mark[1] - (fighter.Lift ?? 0), mark[2] - fighter.Root[1]), -square);
                 punch.RangeOff = Arts.RangeOff(world, spec, punch.Aim, fighter.Body, Arms.BladeFor(fighter, spec).Spec);

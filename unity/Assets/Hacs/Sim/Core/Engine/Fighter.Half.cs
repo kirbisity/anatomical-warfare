@@ -55,6 +55,7 @@ namespace Hacs.Sim.Engine
             half.Part = null;
             half._room = half._roomBefore = null;
             half._knockA = half._knockB = null;
+            half._limitSlots = null;
             return half;
         }
 

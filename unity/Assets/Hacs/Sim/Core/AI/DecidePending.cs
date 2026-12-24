@@ -34,7 +34,7 @@ namespace Hacs.Sim.AI
     public delegate bool RideFn(World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt, RideOptions options);
 
     /// <summary>finisher.js:495 finishTarget's options `{ anyone = false, locked = null, range = FINISHER.reach, watched = false, unclaimed = false, spare = null }`.</summary>
-    public sealed class FinishTargetOptions
+    public struct FinishTargetOptions
     {
         public bool? Anyone;
         public double? Locked;
@@ -42,6 +42,8 @@ namespace Hacs.Sim.AI
         public bool? Watched;
         public bool? Unclaimed;
         public Func<Fighter, bool> Spare;
+        /// <summary>`spare` is ai.js decide's `(man) => sparedOnFloor(world, fighter, man)`: said by a flag, so none is made for a man who looks and finds nobody.</summary>
+        public bool SparedOnFloor;
     }
 
     /// <summary>finisher.js:581 startFinisher's options `{ region = null, force = false, range = FINISHER.reach, spare = null }`.</summary>

@@ -158,7 +158,7 @@ namespace Hacs.Sim
     }
 
     /// <summary>The hand and blade targets of guardTargets and bladeTargets (weapons.js:3033, :3080): `{ hand, dir }`, a fresh object.</summary>
-    public sealed class HandDir
+    public struct HandDir
     {
         public double[] Hand;
         public double[] Dir;

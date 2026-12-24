@@ -59,6 +59,15 @@ namespace Hacs.Sim
             return a;
         }
 
+        /// <summary>The three numbers of <paramref name="a"/> written in <paramref name="into"/>, which is given back.</summary>
+        public static double[] Copy(double[] a, double[] into)
+        {
+            into[0] = a[0];
+            into[1] = a[1];
+            into[2] = a[2];
+            return into;
+        }
+
         /// <summary>A slot, its three numbers whatever they were.</summary>
         public double[] Take()
         {

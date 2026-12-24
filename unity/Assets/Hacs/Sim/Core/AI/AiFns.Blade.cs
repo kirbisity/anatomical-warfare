@@ -118,7 +118,8 @@ namespace Hacs.Sim.AI
                 if (mate != fighter && Js.SameText(mate.Corner, fighter.Corner) && Js.SameText(mate.State, "up") && mate.Focus != null)
                     crowds.AddOne(mate.Focus.Value);
             }
-            Func<Fighter, bool> chased = (other) => !PursuedByOthers(d, world, fighter, other, crowds);
+            // (Functions of their own, not delegates: nothing made for them. The same below.)
+            bool chased(Fighter other) => !PursuedByOthers(d, world, fighter, other, crowds);
             if (current != null && current.State == "up" && !PastFighting(current) && chased(current) && !CloserAtHand(d, world, fighter, current) && !LeavesHeld(d, world, fighter, current)) return current;
             List<Fighter> standing = scratch.Standing;
             standing.Clear();
@@ -150,17 +151,17 @@ namespace Hacs.Sim.AI
             double shooters = fighter.Wing != null && !fighter.Wing.Held ? d.Formation.Wings.Shooters : 0;
             Formation formation = null;
             if (world.Formations != null) world.Formations.TryGetValue(fighter.Formation ?? "undefined", out formation);
-            Func<Fighter, double> crowding = (other) =>
+            double crowding(Fighter other)
             {
                 double crowd = crowds.Get(other.Id);
                 return fighter.Slot != null && formation != null && formation.Drill.Squad == true && crowd < ai.EngageSlots ? -ai.Squad.Together * crowd : ai.CrowdPenalty * crowd;
-            };
-            Func<Fighter, double> score = (other) =>
+            }
+            double score(Fighter other)
             {
                 double dx = other.X[P.Pelvis * 3] - atX, dy = other.X[P.Pelvis * 3 + 1] - atY, dz = other.X[P.Pelvis * 3 + 2] - atZ;
                 return JsMath.Sqrt(dx * dx + dy * dy + dz * dz) + crowding(other) + ai.Cohesion.Focus * FromMyLeader(world, fighter, other)
                     - (Truthy(shooters) && other.Mount == null && StyleRanged(t, other.Style) ? shooters : 0);
-            };
+            }
             List<Fighter> facing = scratch.Facing;
             facing.Clear();
             for (int i = 0; i < standing.Count; i++) if (!LeavesHeld(d, world, fighter, standing[i])) facing.Add(standing[i]);
@@ -239,8 +240,8 @@ namespace Hacs.Sim.AI
             if (world.Time < (fighter.AiRetargetAt ?? 0)) return false;
             fighter.AiRetargetAt = world.Time + spec.Every;
             fighter.JsSet("aiRetargetAt");
-            double[] at = Fighters.Point(fighter.X, P.Pelvis);
-            Func<Fighter, double> away = (other) => JsMath.Hypot(other.X[P.Pelvis * 3] - at[0], other.X[P.Pelvis * 3 + 2] - at[2]);
+            double atX = fighter.X[P.Pelvis * 3], atZ = fighter.X[P.Pelvis * 3 + 2];
+            double away(Fighter other) => JsMath.Hypot(other.X[P.Pelvis * 3] - atX, other.X[P.Pelvis * 3 + 2] - atZ);
             double mine = away(current);
             for (int i = 0; i < world.Fighters.Count; i++) // js-for-of
             {

@@ -149,7 +149,9 @@ namespace Hacs.Sim.Physics
                     pool.Release(mark);
                 }
             }
-            var runs = new List<Crossing>();
+            // (The world's one list, read by planCrossing before the next man's is asked for.)
+            List<Crossing> runs = world.Engine.Physics.CrossingRuns;
+            runs.Clear();
             if (spans == null) return runs;
             Js.StableSort(spans, (one, two) => one.From - two.From);
             Crossing run = null;

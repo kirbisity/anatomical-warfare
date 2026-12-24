@@ -416,15 +416,20 @@ namespace Hacs.Sim.Physics
             CfgWorldGaitPoseHead spec = config.World.Gait.Pose.Head;
             BodyModel body = fighter.Body;
             double[] x = fighter.X;
-            double[] at = { x[P.Pelvis * 3], x[P.Pelvis * 3 + 1], x[P.Pelvis * 3 + 2] };
-            GaitHead state = fighter.GaitHead ?? (fighter.GaitHead = new GaitHead { Was = at, Velocity = new double[] { 0, 0, 0 }, Accel = new double[] { 0, 0, 0 }, Offset = new double[] { 0, 0, 0 }, Rate = new double[] { 0, 0, 0 } });
+            double at0 = x[P.Pelvis * 3], at1 = x[P.Pelvis * 3 + 1], at2 = x[P.Pelvis * 3 + 2];
+            GaitHead state = fighter.GaitHead ?? (fighter.GaitHead = new GaitHead { Was = new[] { at0, at1, at2 }, Velocity = new double[] { 0, 0, 0 }, Accel = new double[] { 0, 0, 0 }, Offset = new double[] { 0, 0, 0 }, Rate = new double[] { 0, 0, 0 } });
             if (dt <= 0) return state.Offset;
-            double[] velocity = { (at[0] - state.Was[0]) / dt, (at[1] - state.Was[1]) / dt, (at[2] - state.Was[2]) / dt };
-            double[] raw = { (velocity[0] - state.Velocity[0]) / dt, (velocity[1] - state.Velocity[1]) / dt, (velocity[2] - state.Velocity[2]) / dt };
-            state.Was = at;
-            state.Velocity = velocity;
+            // (The spring's own arrays, written over: `was` and `velocity` made anew in the source.)
             double ease = 1 - JsMath.Exp(-dt / spec.Smooth);
-            for (int axis = 0; axis < 3; axis += 1) state.Accel[axis] += (raw[axis] - state.Accel[axis]) * ease;
+            for (int axis = 0; axis < 3; axis += 1)
+            {
+                double at = axis == 0 ? at0 : axis == 1 ? at1 : at2;
+                double velocity = (at - state.Was[axis]) / dt;
+                double raw = (velocity - state.Velocity[axis]) / dt;
+                state.Was[axis] = at;
+                state.Velocity[axis] = velocity;
+                state.Accel[axis] += (raw - state.Accel[axis]) * ease;
+            }
             // (Into his own frame: forward, up, to his left.)
             double cos = JsMath.Cos(fighter.Yaw);
             double sin = JsMath.Sin(fighter.Yaw);
