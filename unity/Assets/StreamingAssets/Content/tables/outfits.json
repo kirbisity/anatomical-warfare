@@ -6070,9 +6070,11 @@
               "leather": "#423429"
             },
             "head": {
-              "kind": "clothWrap",
-              "color": "#8e2927",
-              "topknot": "#8e2927"
+              "kind": "mingHat",
+              "color": "#8f949b",
+              "tassel": "#b3161b",
+              "design": "douli",
+              "finish": "steel"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6126,9 +6128,11 @@
               "leather": "#514336"
             },
             "head": {
-              "kind": "clothWrap",
-              "color": "#7a2321",
-              "topknot": "#7a2321"
+              "kind": "mingHat",
+              "color": "#8f949b",
+              "tassel": "#b3161b",
+              "design": "douli",
+              "finish": "steel"
             },
             "feet": {
               "kind": "clothBoot",

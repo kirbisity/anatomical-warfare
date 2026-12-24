@@ -127,6 +127,8 @@ namespace Hacs.Viewer
         private static readonly Dictionary<string, string[]> Roles = new Dictionary<string, string[]>
         {
             { "KnightGothic", new[] { "top", "top", "corner", "armor" } },
+            // (the Ming officer: the coat's cloth in its palette range for both cloth tints, the strap in madder, the steel; owner 12-23)
+            { "MingOfficer", new[] { "cloth", "cloth", "strap", "armor" } },
             // (his main cloth is the lacing of his lames; the white is his helmet's hair, his sash and cords)
             { "SamuraiTosei", new[] { "lace", "top", "cloth2", "armor" } },
             // (the jupon in his side's colour and, in its shade, the arming cotte; the jupon's sleeves; his belt)
