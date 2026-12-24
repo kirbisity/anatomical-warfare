@@ -27,7 +27,7 @@ namespace Hacs.Viewer.Showcase.Places
             // contrast taken down, the shade lifted and its blue taken out; black is left to the eaves and the gates)
             SunGain = 1.15f, FillGain = 2.4f, HighlightsWarm = 1.0f, ShadowsCool = 0f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
             // (12-24, seen at a man's height: at 1.0 and the scan's own tile the trodden scan's creases drew as dark cracks in frozen mud; flatter and at half the tile it is snow)
-            GroundNormal = 0.3f, GroundTile = 0.5f, Shafts = 1.3f, SunGlow = 5.5f, SunGlowTight = 120f, Ao = 1.1f, AoRadius = 0.8f, OwnBalance = true,
+            GroundNormal = 0.14f, GroundTile = 0.5f, Shafts = 1.3f, SunGlow = 5.5f, SunGlowTight = 120f, Ao = 1.1f, AoRadius = 0.8f, OwnBalance = true,
         };
         /// <summary>
         /// (12-24) Pyongyang's late afternoon, the weather a player picks as "Late afternoon, low sun" (siegelate): the sun ten degrees up in the west through thin
@@ -39,7 +39,7 @@ namespace Hacs.Viewer.Showcase.Places
             Name = "siegelate", Exposure = -1.25f, Contrast = -14f, Saturation = -4f, Red = 1f, Blue = 1f, Dome = 1.0f, Meter = 0.4f,
             Haze = 1.5f, HazeLight = 0.9f, HazeRed = 1f, HazeBlue = 1f, Aerial = 1.1f, AerialLight = 0.9f, AerialSky = 0.15f, AerialSkyRise = 10f,
             SunGain = 1.4f, FillGain = 2.0f, HighlightsWarm = 0.8f, ShadowsCool = 0.15f, Bloom = 0.4f, BloomThreshold = 1f, BloomScatter = 0.75f,
-            GroundNormal = 0.3f, GroundTile = 0.5f, Shafts = 1.5f, SunGlow = 5.5f, SunGlowTight = 120f, Ao = 1.2f, AoRadius = 0.8f, OwnBalance = true,
+            GroundNormal = 0.14f, GroundTile = 0.5f, Shafts = 1.5f, SunGlow = 5.5f, SunGlowTight = 120f, Ao = 1.2f, AoRadius = 0.8f, OwnBalance = true,
         };
         public static readonly string[] SiegeDays = { "siegesnow", "siegedawn", "siegemorning", "siegelate", "siegeovercast", "siegesnowhazy", "siegeclear", "siegemist" };
 

@@ -74,12 +74,12 @@ namespace Hacs.Viewer.Showcase.Places
                 double soft = 0.6 + half * 0.35;
                 most = Math.Max(most, strength * (1 - PlaceLandscape.Smooth((d + (n - 0.5) * soft * 1.6 - half + soft) / (2 * soft))));
             }
-            // (the road out of the gate, bending as carts bend; and the ground the columns beat flat before the wall)
+            // (the road out of the gate, bending as carts bend; and, faintly, the ground the columns beat flat before the wall: fallen snow, or no man's track shows in it)
             if (px < 2 && px > -150)
             {
                 double way = KoreaGround.GateZ + 6 * Math.Sin(px / 34) * Math.Min(1, -Math.Min(0, px) / 24);
                 most = Math.Max(most, 0.85 * (1 - PlaceLandscape.Smooth((Math.Abs(pz - way) + (n - 0.5) * 2 - 1.2) / 2.4)));
-                most = Math.Max(most, 0.6 * (1 - PlaceLandscape.Smooth((Math.Abs(pz) + (n - 0.5) * 7 - 6) / 6)) * PlaceLandscape.Smooth((px + 95) / 50));
+                most = Math.Max(most, 0.2 * (1 - PlaceLandscape.Smooth((Math.Abs(pz) + (n - 0.5) * 7 - 6) / 6)) * PlaceLandscape.Smooth((px + 95) / 50));
             }
             // (final: the snow is not one sheet. Where it is trodden the wear is broken, ruts and hoof churn; off the ways, patches men and horses have crossed)
             // (pass 3: clean snow is the ground; the wear is lanes where men and carts go, soft at their edges, never the whole street: all worn, it read as wet gravel)
