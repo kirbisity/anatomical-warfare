@@ -240,7 +240,8 @@ namespace Hacs.Viewer
                 bool tethered = free[p] && sewnTo[p] >= 0 && !double.IsInfinity(far[p]);
                 g.Info[k * 4] = tethered ? place[sewnTo[p]] : -1;
                 g.Info[k * 4 + 1] = tethered ? (float)far[p] : 0;
-                g.Info[k * 4 + 2] = (float)(Spec.Stay + Spec.Reach * Math.Max(0, Math.Min(1, loose[v])));
+                // (from the line where cloth begins to move: a point just over it all but stays, so cloth lying on a chest does not sag or tremble)
+                g.Info[k * 4 + 2] = (float)(Spec.Stay + Spec.Reach * Math.Max(0, Math.Min(1, loose[v] - Spec.Loose)));
                 g.Info[k * 4 + 3] = (float)sign;
                 if (tethered) g.Longest = Math.Max(g.Longest, far[p]);
                 g.Range[k * 4] = allLinks.Count / 4;

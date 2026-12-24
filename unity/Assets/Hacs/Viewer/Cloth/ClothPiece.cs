@@ -15,15 +15,20 @@ namespace Hacs.Viewer
         /// <summary>The figures of the solver, the same for every man and place.</summary>
         public static class Spec
         {
-            /// <summary>Steps a frame, and passes over every colour a step: fixed, whatever the frame's length.</summary>
-            public static int Steps = 2, Passes = 3;
+            /// <summary>
+            /// A step's length (s of the fight). The steps stand on the fight's own clock, at its multiples, whatever the frames drawn: the same moment has the same cloth
+            /// played at any speed, and between two steps the cloth is drawn on along its speed. <see cref="MostTicks"/>: the most a frame (a longer frame's first are left out);
+            /// <see cref="Settle"/>: the steps cloth laid anew is given at once, on the man as he stands; <see cref="Passes"/>: passes over every colour a step.
+            /// </summary>
+            public static float Tick = 1f / 120f;
+            public static int MostTicks = 6, Settle = 90, Passes = 3;
             public static float Gravity = 9.81f, Drag = 1.6f, Damp = 0.35f;
             /// <summary>How much longer than the cloth a tether is; how thick the cloth lies on the body (m); the body's push per mass (1/s²); how fast cloth on the body loses its slide (1/s).</summary>
             public static float Slack = 0.02f, Thick = 0.006f, Push = 4e5f, Friction = 14f;
             /// <summary>Further than this (m) from its place a point is broken; no point goes faster (m/s); a point's share of its step.</summary>
             public static float MostOff = 1.2f, MostSpeed = 25f, Relax = 1f;
-            /// <summary>A frame of the fight longer than this (s) is taken as this long; a gap longer than <see cref="Seek"/> lays the cloth anew.</summary>
-            public static float MostFrame = 0.05f, Seek = 0.25f;
+            /// <summary>A gap in the fight's time longer than this (s), or a step back, lays the cloth anew.</summary>
+            public static float Seek = 0.25f;
             /// <summary>How much of the air's speed (Kit/ClothWind.cs AIR_NOW, the falling snow's wind) the cloth feels: it hangs in a man's lee as much as in the open.</summary>
             public static float Wind = 0.5f;
         }
@@ -35,7 +40,7 @@ namespace Hacs.Viewer
             PosId = Shader.PropertyToID("_Pos"), PrevId = Shader.PropertyToID("_Prev"), VelId = Shader.PropertyToID("_Vel"), InertId = Shader.PropertyToID("_Inert"), SkinNowId = Shader.PropertyToID("_SkinNow"),
             SkinWasId = Shader.PropertyToID("_SkinWas"), NrmId = Shader.PropertyToID("_Nrm"), OutId = Shader.PropertyToID("_ClothOut"), StatId = Shader.PropertyToID("_Stat"),
             CountId = Shader.PropertyToID("_Count"), FromId = Shader.PropertyToID("_From"), VerticesId = Shader.PropertyToID("_Vertices"), RowBaseId = Shader.PropertyToID("_RowBase"), ResetId = Shader.PropertyToID("_Reset"),
-            CapCountId = Shader.PropertyToID("_CapCount"), HId = Shader.PropertyToID("_H"), TId = Shader.PropertyToID("_T"), TimeId = Shader.PropertyToID("_Time"), GroundId = Shader.PropertyToID("_Ground"),
+            CapCountId = Shader.PropertyToID("_CapCount"), HId = Shader.PropertyToID("_H"), TId = Shader.PropertyToID("_T"), TimeId = Shader.PropertyToID("_Time"), AheadId = Shader.PropertyToID("_Ahead"), GroundId = Shader.PropertyToID("_Ground"),
             ThickId = Shader.PropertyToID("_Thick"), GravityId = Shader.PropertyToID("_Gravity"), DragId = Shader.PropertyToID("_Drag"), DampId = Shader.PropertyToID("_Damp"), SlackId = Shader.PropertyToID("_Slack"),
             PushId = Shader.PropertyToID("_Push"), FrictionId = Shader.PropertyToID("_Friction"), MostOffId = Shader.PropertyToID("_MostOff"), MostSpeedId = Shader.PropertyToID("_MostSpeed"),
             RelaxId = Shader.PropertyToID("_Relax"), FrameDtId = Shader.PropertyToID("_FrameDt"), WindId = Shader.PropertyToID("_Wind"),
@@ -53,6 +58,8 @@ namespace Hacs.Viewer
         public int Broken, Inside, Touching, Whole, Breaks;
         /// <summary>Dispatches in the last step.</summary>
         public int Dispatches;
+        /// <summary>The steps of the last frame.</summary>
+        public int Ticks;
 
         private readonly ComputeShader _cs;
         private readonly int _skin, _predict, _solve, _finish, _check, _out;
@@ -96,7 +103,7 @@ namespace Hacs.Viewer
         public void Lay() => _fresh = true;
 
         /// <summary>
-        /// A frame: the cloth moved on by <paramref name="dt"/> seconds of the fight (none: it holds as it is, on a body that may have moved), in <see cref="Spec.Steps"/> steps.
+        /// A frame: the cloth moved on by <paramref name="dt"/> seconds of the fight (none: it holds as it is, on a body that may have moved), in steps of <see cref="Spec.Tick"/>.
         /// <paramref name="bones"/>: the bodies' bone rows; <paramref name="rowBase"/>: this mesh's first row in them. The capsules are <see cref="CapA"/>, <see cref="CapB"/>.
         /// </summary>
         public void Step(ComputeBuffer bones, int rowBase, double dt, double time, float ground, Vector4 wind)
@@ -104,7 +111,9 @@ namespace Hacs.Viewer
             if (_disposed) return;
             Dispatches = 0;
             if (dt > Spec.Seek || dt < 0) _fresh = true;
-            float frame = Mathf.Min((float)Math.Max(0, dt), Spec.MostFrame);
+            dt = Math.Max(0, dt);
+            double h = Math.Max(1e-4, Spec.Tick), was = time - dt;
+            Ticks = 0;
             if (_fresh || Caps != _capsWas) { Array.Copy(CapA, _capAWas, CapsMost); Array.Copy(CapB, _capBWas, CapsMost); _capsWas = Caps; }
             ComputeShader cs = _cs;
             cs.SetInt(CountId, Garment.Count);
@@ -112,7 +121,6 @@ namespace Hacs.Viewer
             cs.SetInt(RowBaseId, rowBase);
             cs.SetInt(ResetId, _fresh ? 1 : 0);
             cs.SetInt(CapCountId, Caps);
-            cs.SetFloat(TimeId, (float)(time % 1000.0));
             cs.SetFloat(GroundId, ground);
             cs.SetFloat(ThickId, Spec.Thick);
             cs.SetFloat(GravityId, Spec.Gravity);
@@ -124,7 +132,7 @@ namespace Hacs.Viewer
             cs.SetFloat(MostOffId, Spec.MostOff);
             cs.SetFloat(MostSpeedId, Spec.MostSpeed);
             cs.SetFloat(RelaxId, Spec.Relax);
-            cs.SetFloat(FrameDtId, Mathf.Max(frame, 1e-5f));
+            cs.SetFloat(FrameDtId, Mathf.Max((float)dt, 1e-5f));
             cs.SetVector(WindId, wind);
             cs.SetVectorArray(CapAId, CapA);
             cs.SetVectorArray(CapBId, CapB);
@@ -139,17 +147,21 @@ namespace Hacs.Viewer
             _fresh = false;
             if (laid) _quiet = 6;
             else if (_quiet > 0) _quiet--;
-            if (frame > 1e-6f && !laid)
+            // the steps that fall in this frame, each at its own moment of the fight (laid anew: so many at once, the body as it stands)
+            long last = (long)Math.Floor(time / h), first = laid ? last - Math.Max(1, Spec.Settle) + 1 : (long)Math.Floor(was / h) + 1;
+            if (!laid && last - first + 1 > Spec.MostTicks) first = last - Spec.MostTicks + 1;
+            if (last >= first)
             {
-                int steps = Math.Max(1, Spec.Steps), passes = Math.Max(1, Spec.Passes);
-                float h = frame / steps;
-                cs.SetFloat(HId, h);
+                int passes = Math.Max(1, Spec.Passes);
+                cs.SetFloat(HId, (float)h);
                 Bind(_predict, bones);
                 Bind(_solve, bones);
                 Bind(_finish, bones);
-                for (int s = 1; s <= steps; s++)
+                for (long tick = first; tick <= last; tick++)
                 {
-                    cs.SetFloat(TId, (float)s / steps);
+                    double t = tick * h;
+                    cs.SetFloat(TId, laid || dt <= 0 ? 1f : Mathf.Clamp01((float)((t - was) / dt)));
+                    cs.SetFloat(TimeId, (float)(t % 1000.0));
                     cs.Dispatch(_predict, all, 1, 1);
                     Dispatches++;
                     for (int pass = 0; pass < passes; pass++)
@@ -165,8 +177,11 @@ namespace Hacs.Viewer
                     cs.SetInt(CountId, Garment.Count);
                     cs.Dispatch(_finish, all, 1, 1);
                     Dispatches++;
+                    Ticks++;
                 }
             }
+            // (drawn on from the last step to the frame's own moment along each point's speed)
+            cs.SetFloat(AheadId, (float)Math.Max(0, Math.Min(h, time - last * h)));
             cs.SetFloat(TId, 1f);
             Stat.SetData(_zeros);
             Bind(_check, bones);

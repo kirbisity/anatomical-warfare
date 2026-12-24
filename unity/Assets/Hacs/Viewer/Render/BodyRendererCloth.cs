@@ -16,7 +16,7 @@ namespace Hacs.Viewer
     public sealed partial class BodyRenderer
     {
         /// <summary>How long (s) a man keeps a slot at the least, how long another must have been the better choice before he gives it up, how long his cloth runs unseen, and how long it fades.</summary>
-        public const double ClothHold = 2.0, ClothChallenge = 0.4, ClothWarm = 0.25, ClothFade = 0.3;
+        public const double ClothHold = 2.0, ClothChallenge = 0.4, ClothWarm = 0.0, ClothFade = 0.3;
         /// <summary>The cloth of a modelled kit's soft parts too (off: only the lofted clothes').</summary>
         public static bool ClothKits = true;
         /// <summary>A line in the log every so many seconds (0: none); <c>-hacsClothLog</c> sets 5.</summary>
@@ -50,7 +50,7 @@ namespace Hacs.Viewer
 
         /// <summary>The last frame's: milliseconds of the processor spent stepping the cloth, of the graphics card (0 where it is not told), dispatches, points, men.</summary>
         public double ClothCpuMs, ClothGpuMs;
-        public int ClothDispatches, ClothPoints, ClothMen;
+        public int ClothDispatches, ClothPoints, ClothMen, ClothTicks;
 
         /// <summary>What the shaders read where nobody's cloth is bound: nothing, and no share of it.</summary>
         private static void ClothGlobals()
@@ -121,7 +121,7 @@ namespace Hacs.Viewer
         private void ClothFrame(IFrameSource source, FrameBuffer frame, Vector3 eye)
         {
             ClothCpuMs = 0;
-            ClothDispatches = ClothPoints = ClothMen = 0;
+            ClothDispatches = ClothPoints = ClothMen = ClothTicks = 0;
             // (no graphics device: nothing is drawn, and there is no buffer to make)
             if (_bones == null) return;
             ClothStart();
@@ -203,6 +203,7 @@ namespace Hacs.Viewer
                     ClothCapsules(man, cloth, cloth.Loft);
                     cloth.Loft.Step(_bones, man.Block * 3, dt, now, ground, wind);
                     ClothDispatches += cloth.Loft.Dispatches;
+                    ClothTicks = Math.Max(ClothTicks, cloth.Loft.Ticks);
                     ClothPoints += cloth.Loft.Garment.Count;
                 }
                 if (cloth.Kit != null && man.Kit != null && man.Kit.Level == KitLevels.Near)
@@ -210,6 +211,7 @@ namespace Hacs.Viewer
                     ClothCapsules(man, cloth, cloth.Kit);
                     cloth.Kit.Step(_bones, (man.Kit.At + KitHeader) * 3, dt, now, ground, wind);
                     ClothDispatches += cloth.Kit.Dispatches;
+                    ClothTicks = Math.Max(ClothTicks, cloth.Kit.Ticks);
                     ClothPoints += cloth.Kit.Garment.Count;
                 }
                 ClothMen++;
@@ -326,8 +328,8 @@ namespace Hacs.Viewer
             _clothSays = ClothMen == 0 ? "today's cloth" : string.Format(CultureInfo.InvariantCulture, "{0} {1}, {2:F2} ms gpu", ClothMen, ClothMen == 1 ? "man" : "men", ClothGpuMs);
             if (!log) return;
             _clothLogged = 0;
-            Debug.Log(string.Format(CultureInfo.InvariantCulture, "[cloth] mode {0}, {1} men, {2} points, {3} steps x {4} passes, {5} dispatches, gpu {6:F3} ms, cpu {7:F3} ms, in the body {8} of {9} points, broken now {10} (not a number or flown off), laid anew {11} times",
-                ClothSwitch.Mode, ClothMen, ClothPoints, ClothPiece.Spec.Steps, ClothPiece.Spec.Passes, ClothDispatches, ClothGpuMs, ClothCpuMs, inside, whole, broken, breaks));
+            Debug.Log(string.Format(CultureInfo.InvariantCulture, "[cloth] mode {0}, {1} men, {2} points, {3} steps of 1/{12:F0} s x {4} passes, {5} dispatches, gpu {6:F3} ms, cpu {7:F3} ms, in the body {8} of {9} points, broken now {10} (not a number or flown off), laid anew {11} times",
+                ClothSwitch.Mode, ClothMen, ClothPoints, ClothTicks, ClothPiece.Spec.Passes, ClothDispatches, ClothGpuMs, ClothCpuMs, inside, whole, broken, breaks, 1f / ClothPiece.Spec.Tick));
         }
 
         /// <summary>What the cloth is doing now, for a check from outside (Showcase/ClothCheck.cs).</summary>

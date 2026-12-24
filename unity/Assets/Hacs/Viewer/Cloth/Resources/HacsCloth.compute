@@ -35,7 +35,7 @@ RWStructuredBuffer<float4> _ClothOut;   // two a body vertex: xyz and 1 (0: not 
 RWStructuredBuffer<uint> _Stat;         // 0 broken points, 1 points in the body, 2 points on the body or the ground, 3 points checked
 
 int _Count, _From, _Vertices, _RowBase, _Reset, _CapCount;
-float _H, _T, _Time, _Ground, _Thick, _Gravity, _Drag, _Damp, _Slack, _Push, _Friction, _MostOff, _MostSpeed, _Relax, _FrameDt;
+float _H, _T, _Time, _Ground, _Thick, _Gravity, _Drag, _Damp, _Slack, _Push, _Friction, _MostOff, _MostSpeed, _Relax, _FrameDt, _Ahead;
 float4 _Wind;                           // the air's speed now (m/s, Unity axes)
 float4 _CapA[CAPS_MOST], _CapB[CAPS_MOST], _CapAWas[CAPS_MOST], _CapBWas[CAPS_MOST];   // each end and its radius, now and a frame ago
 
@@ -240,6 +240,7 @@ void Out(uint3 id : SV_DispatchThreadID)
     if (v >= (uint)_Vertices) return;
     int p = _Map[v];
     if (p < 0) { _ClothOut[v * 2] = 0; _ClothOut[v * 2 + 1] = 0; return; }
-    _ClothOut[v * 2] = float4(_Pos[p].xyz, 1);
+    // (on from the last step to the frame's moment along its speed: the steps stand on the fight's clock, the frames anywhere)
+    _ClothOut[v * 2] = float4(_Pos[p].xyz + _Vel[p].xyz * _Ahead, 1);
     _ClothOut[v * 2 + 1] = _Nrm[p];
 }
