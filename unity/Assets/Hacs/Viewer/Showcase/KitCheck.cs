@@ -225,6 +225,7 @@ namespace Hacs.Viewer.Showcase
         /// <summary>From where a man is some 280 px tall at 1440p: the crowd level, close.</summary>
         public static void Middle() { _away = 7f; Look(_side); }
         public static void Far() { _away = 14f; Look(_side); }
+        public static void Away(float metres) { _away = metres; Look(_side); }
         public static void Low() { _high = -0.45f; Look(_side); _high = 0.35f; }
 
         /// <summary>The held camera round the man picked: <paramref name="degrees"/> from straight ahead of him.</summary>
@@ -243,6 +244,21 @@ namespace Hacs.Viewer.Showcase
             director.HoldFov = 40f;
             director.HoldFirst = true;
             director.Holding = true;
+        }
+
+        /// <summary>His face, as a portrait: <paramref name="degrees"/> from straight ahead of it, his head's own bearing.</summary>
+        public static void Face(float degrees, float high = -0.1f)
+        {
+            Look(degrees);
+            if (!Viewer.Bodies.HeadFrame(_man, out BoneFrame head)) return;
+            FighterInfo info = Viewer.Source.Fighter(_man);
+            Debug.Log("[kits] hat of man " + _man + ": " + Viewer.Helmets?.Sits(_man) + "; his head " + info.Body.Lengths[BodyRecord.HeadRadius].ToString("F4", CultureInfo.InvariantCulture) + ", helm '" + info.Body.Face?.HelmKind + "' " + info.Body.Face?.HelmFlags + ", hair " + info.Body.Face?.Cast?.HairStyle + ", " + info.Body.Face?.Cast?.FaceId);
+            var ahead = new Vector3((float)head.X.X, 0f, (float)-head.X.Z).normalized;
+            Vector3 aim = Viewer.Drawn.Particle(_man, P.Head);
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            director.HoldEye = aim + Quaternion.AngleAxis(degrees, Vector3.up) * ahead * 0.85f + Vector3.up * high;
+            director.HoldAim = aim;
+            director.HoldFov = 26f;
         }
 
         /// <summary>A line on what a still of the man picked shows, for its caption.</summary>

@@ -40,7 +40,8 @@ namespace Hacs.Sim.AI
             {
                 string corner = corners[c];
                 Standard standard = world.Standards[corner];
-                var side = new List<Fighter>();
+                List<Fighter> side = world.Engine.Ai.Scratch.SideMen;
+                side.Clear();
                 for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].Corner == corner && IntentFns.InFight(world.Fighters[i])) side.Add(world.Fighters[i]);
                 if (side.Count == 0) continue;
                 Fighter leader = JsObj.At(world.Fighters, standard.Leader);
@@ -97,7 +98,8 @@ namespace Hacs.Sim.AI
                 double[] at = drilled ?? (lying != null ? lying.X : general != null ? PelvisOf(general) : PelvisOf(bearer));
                 // The man going for it keeps going while he can, rather than two turning back and forth.
                 // (Not a man crawling, nor one without the hand to carry it: maiming.js.)
-                var able = new List<Fighter>();
+                List<Fighter> able = world.Engine.Ai.Scratch.SideAble;
+                able.Clear();
                 for (int i = 0; i < side.Count; i++)
                 {
                     Fighter fighter = side[i];
@@ -169,7 +171,9 @@ namespace Hacs.Sim.AI
                 double lost = 0;
                 double fighting = 0;
                 double strength = 0;
-                var broken = new List<double[]>();
+                // (Its two lists are its own, filled again: the arrays in them too, those past the new count let go.)
+                List<double[]> broken = side.Broken ?? new List<double[]>();
+                int brokenCount = 0;
                 for (int i = 0; i < world.Fighters.Count; i++)
                 {
                     Fighter fighter = world.Fighters[i];
@@ -183,7 +187,7 @@ namespace Hacs.Sim.AI
                         fighting += 1;
                         strength += fighter.AiStrength ?? double.NaN;
                     }
-                    if (fighter.Panicked == true && inIt) broken.Add(new[] { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2] });
+                    if (fighter.Panicked == true && inIt) { double[] at = Slot(broken, brokenCount++, 2); at[0] = fighter.X[P.Pelvis * 3]; at[1] = fighter.X[P.Pelvis * 3 + 2]; }
                     // Where his own fell (out, or crawling off), and when: seen by the men near him for a while (AI.morale).
                     if (fighter.GoneAt == null && !inIt && fighter.Fled != true) fighter.GoneAt = world.Time;
                 }
@@ -196,21 +200,32 @@ namespace Hacs.Sim.AI
                 // How much of it went in the last few seconds (AI.morale shock): kept as a short history, oldest at its front.
                 if (side.History == null) side.History = new List<double[]>();
                 List<double[]> history = side.History;
-                while (history.Count > 0 && !(world.Time - history[0][0] <= ai.Morale.ShockFor)) history.RemoveAt(0);
-                history.Add(new[] { world.Time, side.Lost });
+                double[] oldest = null; // (the last let go, filled again as the newest)
+                while (history.Count > 0 && !(world.Time - history[0][0] <= ai.Morale.ShockFor)) { oldest = history[0]; history.RemoveAt(0); }
+                if (oldest == null) oldest = new double[2];
+                oldest[0] = world.Time;
+                oldest[1] = side.Lost;
+                history.Add(oldest);
                 side.Shock = Js.Max(0, side.Lost - history[0][1]);
                 side.Fighting = fighting;
                 side.Strength = strength;
+                broken.RemoveRange(brokenCount, broken.Count - brokenCount);
                 side.Broken = broken;
                 // ...and what each fallen man was worth against the side's average.
                 double average = side.Worth / count;
-                var fallen = new List<double[]>();
+                List<double[]> fallen = side.Fallen ?? new List<double[]>();
+                int fallenCount = 0;
                 for (int i = 0; i < world.Fighters.Count; i++)
                 {
                     Fighter fighter = world.Fighters[i];
                     if (fighter.Corner != corner || fighter.GoneAt == null || !(world.Time - fighter.GoneAt.Value < ai.Morale.FallenFor)) continue;
-                    fallen.Add(new[] { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2], Js.Max(ai.Morale.WorthLeast, Js.Min(ai.Morale.WorthMost, (fighter.AiWorth ?? average) / average)), fighter.GoneAt.Value });
+                    double[] at = Slot(fallen, fallenCount++, 4);
+                    at[0] = fighter.X[P.Pelvis * 3];
+                    at[1] = fighter.X[P.Pelvis * 3 + 2];
+                    at[2] = Js.Max(ai.Morale.WorthLeast, Js.Min(ai.Morale.WorthMost, (fighter.AiWorth ?? average) / average));
+                    at[3] = fighter.GoneAt.Value;
                 }
+                fallen.RemoveRange(fallenCount, fallen.Count - fallenCount);
                 side.Fallen = fallen;
             }
             for (int c = 0; c < SideCornerCount; c++)
@@ -224,6 +239,14 @@ namespace Hacs.Sim.AI
                 if (Falsy(length)) length = 1;   // (`|| 1`)
                 mineSide.Rear = new[] { (mine[0] - theirs[0]) / length, (mine[1] - theirs[1]) / length };
             }
+        }
+
+        /// <summary>The <paramref name="n"/>-th array of a list filled again, of <paramref name="size"/> numbers: the one it has, or a new one.</summary>
+        private static double[] Slot(List<double[]> list, int n, int size)
+        {
+            if (n == list.Count) list.Add(new double[size]);
+            else if (list[n].Length != size) list[n] = new double[size];
+            return list[n];
         }
 
         /// <summary>

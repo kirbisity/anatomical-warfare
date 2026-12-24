@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -16,6 +17,10 @@ namespace Hacs.Menu.UI
     {
         /// <summary>The backdrop's group of posters for this screen (menubackdrop.js SCREEN_POSTERS: home).</summary>
         public const string PosterGroup = "home";
+
+        /// <summary>Whether a mode on hold (the story, Last Stand Squad) keeps its dimmed plate on the front page. False: the modes that can be played take the page, and those to come
+        /// are one small line at its foot. This one word turns it back.</summary>
+        public static bool ParkedOnFront = false;
 
         // The plates in order, each by its element's name, what it asks for and its strings (menu.home.<key>.kicker/.title/.text).
         private static readonly (string Name, HomeAction Action, string Key)[] Plates =
@@ -70,8 +75,10 @@ namespace Hacs.Menu.UI
             // The theme's own button look is not wanted: the plates and links are styled by HomeScreen.uss alone.
             foreach (Button button in Root.Query<Button>().ToList()) button.RemoveFromClassList(Button.ussClassName);
 
+            SeatPlates();
             foreach (var plate in Plates)
             {
+                if (!OnFront(plate.Action)) continue;
                 if (!Parked(plate.Action)) { Wire(plate.Name, plate.Action); continue; }
                 // ON HOLD (D53, D55): shown dimmed with "coming later", not a live button that refuses
                 Button parked = Root.Q<Button>(plate.Name);
@@ -80,6 +87,14 @@ namespace Hacs.Menu.UI
                 parked.SetEnabled(false);
             }
             foreach (var link in Links) Wire(link.Name, link.Action);
+            // (the page has a browser's window to close; the game needs a way out of its own. A phone's games have none)
+            _quit = Root.Q<Button>("quit");
+            _quit.clicked += () => QuitAsked?.Invoke();
+            _quit.style.display = Application.isMobilePlatform ? DisplayStyle.None : DisplayStyle.Flex;
+            _quit.Pad(PadMarks.Back);
+            Root.Q("battle").Pad(PadMarks.First);
+            Root.Q("settings").Pad(PadMarks.Y);
+            Root.Q("tutorial").Pad(PadMarks.X);
             foreach (VisualElement plate in Root.Query(className: "choice").ToList()) plate.Q<CornerBrackets>().GrowOn(plate, HoverCornerLength);
 
             Root.RegisterCallback<GeometryChangedEvent>(e => Layout(e.newRect.width, e.newRect.height));
@@ -87,8 +102,44 @@ namespace Hacs.Menu.UI
             Bind();
         }
 
+        // The plates shown, two to a row, in their order; the line for the rest.
+        private void SeatPlates()
+        {
+            VisualElement body = Root.Q("body");
+            var rows = body.Query(className: "row").ToList();
+            var shown = new List<Button>();
+            foreach (var plate in Plates)
+            {
+                Button button = Root.Q<Button>(plate.Name);
+                if (OnFront(plate.Action)) shown.Add(button);
+                button.RemoveFromHierarchy();
+            }
+            for (int i = 0; i < shown.Count; i++)
+            {
+                rows[i / 2].Add(shown[i]);
+                shown[i].EnableInClassList("right", i % 2 == 1);
+                shown[i].EnableInClassList("gold", i < 2);
+            }
+            for (int i = 0; i < rows.Count; i++) rows[i].style.display = i * 2 < shown.Count ? DisplayStyle.Flex : DisplayStyle.None;
+            _parkedPlates = Plates.Length - shown.Count;
+            _later = new Label { name = "coming-later", pickingMode = PickingMode.Ignore };
+            _later.AddToClassList("coming-later");
+            _later.style.display = _parkedPlates > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            body.Add(_later);
+        }
+
+        private static bool OnFront(HomeAction action) => ParkedOnFront || !Parked(action);
+
+        private Label _later;
+        private int _parkedPlates;
+
         /// <summary>The element the router shows; it fills the panel.</summary>
         public VisualElement Root { get; }
+
+        private readonly Button _quit;
+
+        /// <summary>Quit was pressed.</summary>
+        public event Action QuitAsked;
 
         /// <summary>A plate or a link was pressed.</summary>
         public event Action<HomeAction> Chosen;
@@ -106,22 +157,28 @@ namespace Hacs.Menu.UI
         {
             _titleText = _strings.T("game.title").ToUpperInvariant();   // text-transform: uppercase (Chinese has no case)
             Root.Q<Label>("lede").text = _strings.T("menu.home.lede");
-            _initials.userData = "H · A · C · S";   // the CSS ::before content
+            _initials.userData = "A · W";   // (the web's were its old name's)
 
+            int seat = 0;
+            string later = "";
             for (int i = 0; i < Plates.Length; i++)
             {
                 var (name, _, key) = Plates[i];
+                string title = name == "gate" ? _strings.Name(_catalog.LastGateTitle) : _strings.T(key + ".title");
+                if (!OnFront(Plates[i].Action)) { later += (later.Length > 0 ? _strings.Lang == Lang.Zh ? "、" : ", " : "") + title; continue; }
                 Button plate = Root.Q<Button>(name);
                 plate.Q<Label>(className: "kicker").userData = _strings.T(Parked(Plates[i].Action) ? "menu.home.parked" : key + ".kicker").ToUpperInvariant();
                 // The last gate's plate is named by the game's own title for it (tname(LAST_GATE.title)), the others by their string.
-                plate.Q<Label>(className: "name").text = name == "gate" ? _strings.Name(_catalog.LastGateTitle) : _strings.T(key + ".title");
+                plate.Q<Label>(className: "name").text = title;
                 string note = _strings.T(key + ".text");
                 plate.Q<Label>(className: "note").text = note;
-                plate.Q<Label>(className: "numeral").text = HomeLayout.Numeral(i, _strings.Lang);
+                plate.Q<Label>(className: "numeral").text = HomeLayout.Numeral(seat++, _strings.Lang);
                 plate.tooltip = note;   // the plate's `title` attribute
             }
 
+            _later.text = HudWords.Of(_strings.Lang, "home.later").Replace("{modes}", later);
             foreach (var (name, _, key) in Links) Root.Q<Button>(name).Q<Label>(className: "link-label").userData = _strings.T(key).ToUpperInvariant();
+            _quit.Q<Label>(className: "link-label").userData = HudWords.Of(_strings.Lang, "quit.link").ToUpperInvariant();
             Root.Q<Button>("sandbox").tooltip = _strings.T("menu.home.sandbox.text");
             Track();
             if (_width > 0f) Layout(_width, _height);
@@ -131,7 +188,7 @@ namespace Hacs.Menu.UI
         private void Track()
         {
             Spread(_initials, InitialsEm, _initials.resolvedStyle.fontSize);
-            foreach (Label kicker in _kickers) Spread(kicker, _kickerEm, kicker.resolvedStyle.fontSize);
+            foreach (Label kicker in _kickers) if (kicker.userData != null) Spread(kicker, _kickerEm, kicker.resolvedStyle.fontSize);
             foreach (Label link in _linkLabels) Spread(link, LinkEm, link.resolvedStyle.fontSize);
         }
 

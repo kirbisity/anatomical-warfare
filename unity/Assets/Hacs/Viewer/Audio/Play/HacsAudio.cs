@@ -313,6 +313,7 @@ namespace Hacs.Viewer.Audio
         {
             using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             if (Director == null) return;
+            FrameBytes.Mark("between the parts");
             if (_heard.Count > 0)
             {
                 long at = AppliedCost.Now;
@@ -333,11 +334,13 @@ namespace Hacs.Viewer.Audio
                 foreach (AudioCue cue in Director.Cues) Render(cue);
                 if (Director.Sting != null) PlaySting(Director.Sting);
             }
+            FrameBytes.Mark("sound: cues");
             Follow(now);
             Beds(dt);
             Room();
             StingLevel(dt);
             Clips.LoadSome(LoadsPerFrame);
+            FrameBytes.Mark("sound: playing");
         }
 
         /// <summary>The switch read (the page mix or Unity's): the director's speakers path and probe, and every source's way of placing.</summary>

@@ -1781,6 +1781,21 @@ namespace Hacs.Sim
 
         /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared.</summary>
         public StrategySpec Copy() => (StrategySpec)MemberwiseClone();
+
+        /// <summary>Copy, into <paramref name="into"/>, all of it written over.</summary>
+        internal StrategySpec CopyInto(StrategySpec into)
+        {
+            into.Label = Label;
+            into.Weight = Weight;
+            into.Range = Range;
+            into.Tempo = Tempo;
+            into.Pressure = Pressure;
+            into.Defend = Defend;
+            into.Counter = Counter;
+            into.Heavy = Heavy;
+            into.Cadence = Cadence;
+            return into;
+        }
     }
 
     public sealed partial class StrategyCadence

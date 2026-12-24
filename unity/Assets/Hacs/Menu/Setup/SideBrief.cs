@@ -4,13 +4,16 @@ namespace Hacs.Menu.Setup
     public sealed class SideBrief
     {
         public readonly string Lead, Faction;
+        /// <summary>His people's key, for its emblem ("" for none).</summary>
+        public readonly string People;
         public readonly int Count;
 
-        public SideBrief(string lead, string faction, int count)
+        public SideBrief(string lead, string faction, int count, string people = "")
         {
             Lead = lead ?? "";
             Faction = faction ?? "";
             Count = count;
+            People = people ?? "";
         }
     }
 }

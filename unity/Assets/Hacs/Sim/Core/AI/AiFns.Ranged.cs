@@ -255,7 +255,8 @@ namespace Hacs.Sim.AI
                         break;
                     }
                 }
-                var foes = new List<Fighter>();
+                List<Fighter> foes = world.Engine.Ai.Scratch.GunFoes;
+                foes.Clear();
                 if (!clear)
                 {
                     for (int i = 0; i < world.Fighters.Count; i++)
@@ -264,27 +265,25 @@ namespace Hacs.Sim.AI
                         if (FoeOf(d, t, fighter, other) && other.State == "up") foes.Add(other);
                     }
                 }
-                List<Fighter> walkable = foes;
-                if (world.Arena.Works != null)
-                {
-                    walkable = new List<Fighter>();
-                    for (int i = 0; i < foes.Count; i++)
-                    {
-                        Fighter other = foes[i];
-                        if (JsMath.Hypot(other.X[P.Pelvis * 3] - me[0], other.X[P.Pelvis * 3 + 2] - me[1]) <= N(gun.ReloadSafe)) walkable.Add(other);
-                    }
-                }
-                // (Math.min(...walkable.map(...)): Infinity for none, NaN if any is.)
-                var distances = new List<double>(walkable.Count);
-                for (int i = 0; i < walkable.Count; i++)
-                {
-                    Fighter other = walkable[i];
-                    distances.Add(world.Arena.Works != null
-                        ? FieldWorks.WalkingDistance(world, new[] { other.X[P.Pelvis * 3], other.X[P.Pelvis * 3 + 2] }, me)
-                        : V3.Length(V3.Sub(Fighters.Point(other.X, P.Pelvis), Fighters.Point(fighter.X, P.Pelvis))));
-                }
+                // (Math.min(...walkable.map(...)): Infinity for none, NaN if any is. `walkable`: with works, those within reloadSafe on the straight line.)
                 double nearest = double.PositiveInfinity;
-                for (int i = 0; i < distances.Count; i++) nearest = Js.Min(nearest, distances[i]);
+                for (int i = 0; i < foes.Count; i++)
+                {
+                    Fighter other = foes[i];
+                    double walk;
+                    if (world.Arena.Works != null)
+                    {
+                        if (!(JsMath.Hypot(other.X[P.Pelvis * 3] - me[0], other.X[P.Pelvis * 3 + 2] - me[1]) <= N(gun.ReloadSafe))) continue;
+                        walk = FieldWorks.WalkingDistance(world, new[] { other.X[P.Pelvis * 3], other.X[P.Pelvis * 3 + 2] }, me);
+                    }
+                    else
+                    {
+                        // (V3.Length(V3.Sub(his hips, mine)), in numbers.)
+                        double awayX = other.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], awayY = other.X[P.Pelvis * 3 + 1] - fighter.X[P.Pelvis * 3 + 1], awayZ = other.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2];
+                        walk = JsMath.Sqrt(awayX * awayX + awayY * awayY + awayZ * awayZ);
+                    }
+                    nearest = Js.Min(nearest, walk);
+                }
                 if (nearest > N(gun.ReloadSafe))
                 {
                     fighter.Reloading = true;

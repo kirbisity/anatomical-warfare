@@ -156,6 +156,7 @@ struct HacsSurf
     half  oily;         // (round 18) the photo face's second, sharper lobe (forehead, nose, cheekbones), its weight: LightingHacsSkin's
     half  thin;         // (round 18) how thin the skin is (the ears' rim), lit through from behind in thinTint: LightingHacsSkin's
     half3 thinTint;
+    half  eye;          // 1 on an open eye: its paint as dark as it is, a wet mirror's few per cent and no more
     half  wet;          // (skin) where the look's sweat lies: 1 everywhere unless the surface says less (a bare body's oil comes in patches)
 };
 

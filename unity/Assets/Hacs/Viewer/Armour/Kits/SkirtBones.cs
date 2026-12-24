@@ -19,8 +19,9 @@ namespace Hacs.Viewer
         /// <summary>How much of the other leg's push a panel takes: the cloth is one round both.</summary>
         public const double Other = 0.35;
 
-        /// <summary>How much of the way a knee has pushed its cloth out the hem is drawn back in below it (the cloth is only so wide round), and at the most how steeply (rad).</summary>
-        public const double Drawn = 0.7, DrawnMost = 0.6;
+        /// <summary>How much of the way a knee has pushed its cloth out the hem is drawn back in below it (the cloth is only so wide round), and at the most how steeply (rad).
+        /// A little only: at 0.7 a robe on a man standing wide closed round his shins like a sack.</summary>
+        public const double Drawn = 0.15, DrawnMost = 0.12;
         /// <summary>From this slope of both shins to this (rad from plumb), the cloth before them goes from standing out over the ground to lying along the shins: a man on both his knees.</summary>
         private const double KneelsAt = 0.9, KneelsFull = 1.3;
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hacs.Sim;
 using UnityEngine;
 
 namespace Hacs.Viewer
@@ -104,8 +105,22 @@ namespace Hacs.Viewer
                     Batch(mesh).Add(matrix, _shieldTint[shield]);
                     if (_meshes.Glass(mesh) != null) GlassBatch(mesh).Add(matrix, _shieldTint[shield]);
                     if (_meshes.Coil(mesh) != null) CoilBatch(mesh).Add(matrix, _shieldTint[shield]);
+                    if ((centre - Eye).sqrMagnitude < ShieldHold.Reach * ShieldHold.Reach) AddHold(f, i, _source.Shields[shield].Kind, centre);
                 }
             }
+        }
+
+        /// <summary>Where the camera stands (BattleViewer.DrawFrame): what is drawn close to it only.</summary>
+        public static Vector3 Eye;
+        private InstanceBatch _hold;
+
+        /// <summary>The grip and the arm's loop behind a man's shield, on the arm whose hand is at it.</summary>
+        private void AddHold(FrameBuffer f, int i, string kind, Vector3 centre)
+        {
+            if (!ShieldHold.Has(kind)) return;
+            if (_hold == null) { _hold = new InstanceBatch(ShieldHold.Cube(), _material, false); _used.Add(_hold); }
+            bool left = (f.Particle(i, P.LHand) - centre).sqrMagnitude <= (f.Particle(i, P.RHand) - centre).sqrMagnitude;
+            ShieldHold.Add(_hold, kind, f.Particle(i, left ? P.LHand : P.RHand), f.Particle(i, left ? P.LElbow : P.RElbow), centre, new Vector3(f.ShieldFacing[i * 3], f.ShieldFacing[i * 3 + 1], f.ShieldFacing[i * 3 + 2]));
         }
 
         /// <summary>Add the weapons standing in wounds (the source's latest): drawn as a held one is, in its kind's batch.</summary>

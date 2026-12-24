@@ -666,6 +666,14 @@ namespace Hacs.Sim.Physics
             return false;
         }
 
+        private static double[] PointInto(double[] into, double[] x, int index)
+        {
+            into[0] = x[index * 3];
+            into[1] = x[index * 3 + 1];
+            into[2] = x[index * 3 + 2];
+            return into;
+        }
+
         /// <summary>physics.js:8373 collideStriker: one striker of the attacker against the defender.</summary>
         private static void CollideStriker(World world, Fighter attacker, Fighter defender, Striker striker, double time)
         {
@@ -704,8 +712,8 @@ namespace Hacs.Sim.Physics
                     return;
                 }
             }
-            double[] sa = from ?? Fighters.Point(attacker.X, striker.A);
-            double[] sb = to ?? Fighters.Point(attacker.X, striker.B);
+            double[] sa = from ?? PointInto(world.Engine.Physics.StrikerA, attacker.X, striker.A);
+            double[] sb = to ?? PointInto(world.Engine.Physics.StrikerB, attacker.X, striker.B);
             // Whether he has any contact with this limb to forget: the keys are only
             // built when he does (most tests touch nothing and remember nothing).
             // (The prefix is a string made of numbers and names, with no side effect: made when first asked, and at once when he remembers anything to search.)
@@ -778,7 +786,7 @@ namespace Hacs.Sim.Physics
                     V3Pool bladeVec = world.Engine.Physics.Vec;
                     int bladeMark = bladeVec.Mark();
                     double[] hilt = bladeVec.Add(bladeVec.Point(defender.X, HandOf(weapon.Main)), bladeVec.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom)));
-                    Closest closest = ClosestBetween(sa, sb, hilt, weapon.Tip);
+                    Closest closest = ClosestBetweenInto(world.Engine.Physics.LookClosest, sa, sb, hilt, weapon.Tip);
                     bladeVec.Release(bladeMark);
                     double offsetX = closest.OnFirst[0] - closest.OnSecond[0];
                     double offsetY = closest.OnFirst[1] - closest.OnSecond[1];
@@ -791,7 +799,8 @@ namespace Hacs.Sim.Physics
                         if (!attacker.Contacts.Contains(bladeKey))
                         {
                             attacker.Contacts.Add(bladeKey);
-                            Wounding.RegisterBladeBlock(world, attacker, defender, striker, closest, away, weapon);
+                            // (The block's own closest points: it may keep them.)
+                            Wounding.RegisterBladeBlock(world, attacker, defender, striker, new Closest { S = closest.S, T = closest.T, OnFirst = (double[])closest.OnFirst.Clone(), OnSecond = (double[])closest.OnSecond.Clone() }, away, weapon);
                         }
                         double push = Js.Min(striker.Radius + N(weapon.Spec.Radius) - distance, cfg.ContactStep);
                         // (`new Set([striker.a, striker.b])`: each particle once.)
@@ -804,8 +813,8 @@ namespace Hacs.Sim.Physics
             }
             // Nowhere near him: no part of his body can be touched (a crowd is mostly
             // this). Forget any contact with him, so the next real one counts.
-            double[] hips = Fighters.Point(defender.X, P.Pelvis);
-            if (Capsules.GapToSegment(hips[0], hips[1], hips[2], sa[0], sa[1], sa[2], sb[0], sb[1], sb[2]) > cfg.BodyReach + striker.Radius)
+            int hipsOf = P.Pelvis * 3;
+            if (Capsules.GapToSegment(defender.X[hipsOf], defender.X[hipsOf + 1], defender.X[hipsOf + 2], sa[0], sa[1], sa[2], sb[0], sb[1], sb[2]) > cfg.BodyReach + striker.Radius)
             {
                 if (touching) ForgetBodyContacts(attacker, prefix);
                 return;

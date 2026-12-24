@@ -12,7 +12,7 @@ using Hacs.Sim.Physics;
 namespace Hacs.Sim.AI
 {
     /// <summary>ai.js cadenceOf's result: the rhythm he works and moves to (a local object of the source, never kept on the world).</summary>
-    public sealed class CadenceRates
+    public struct CadenceRates
     {
         public double Work;
         public double Move;
@@ -155,8 +155,8 @@ namespace Hacs.Sim.AI
             double room = spec.Room * world.Tables.Config.Spacing.Foot;
             double x = HipX(fighter);
             double z = HipZ(fighter);
-            double[] ahead = { JsMath.Cos(fighter.Yaw), -JsMath.Sin(fighter.Yaw) };
-            double[] left = { JsMath.Sin(fighter.Yaw), JsMath.Cos(fighter.Yaw) };
+            double aheadX = JsMath.Cos(fighter.Yaw), aheadZ = -JsMath.Sin(fighter.Yaw);
+            double leftX = JsMath.Sin(fighter.Yaw), leftZ = JsMath.Cos(fighter.Yaw);
             double strafe = 0;
             double hold = 0;
             // (In a think: the men the grid holds near, in index order as the grid gives them, kept only where not provably `room` or more away; the rest
@@ -192,8 +192,8 @@ namespace Hacs.Sim.AI
                 double apart = JsMath.Hypot(dx, dz);
                 if (apart >= room) continue;
                 double share = 1 - apart / room;
-                double across = dx * left[0] + dz * left[1];
-                double along = dx * ahead[0] + dz * ahead[1];
+                double across = dx * leftX + dz * leftZ;
+                double along = dx * aheadX + dz * aheadZ;
                 double away = Math.Abs(across) > 0.05 ? -Js.Sign(across) : fighter.Id % 2 != 0 ? 1 : -1;
                 strafe += away * share;
                 if (along > Math.Abs(across)) hold = Js.Max(hold, share);

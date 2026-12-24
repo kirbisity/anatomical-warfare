@@ -19,6 +19,35 @@ namespace Hacs.Player.FaceMaker
             MenuRouter.FaceRequested += Open;
             MenuRouter.FaceEditRequested -= OpenFor;
             MenuRouter.FaceEditRequested += OpenFor;
+            VersusCreatorPanel.HeadPicture = Head;
+            VersusCreatorPanel.HeadDone = Done;
+        }
+
+        private static FacePreview _maker;
+        private static bool _none;
+        private static string _shown;
+
+        // The fighter creator's live head: this screen's own preview, kept while the creator is open.
+        private static Texture Head(CustomFace face, float yaw)
+        {
+            if (_none) return null;
+            if (_maker == null)
+            {
+                _maker = FacePreview.TryCreate();
+                _shown = null;
+                if (_maker == null) { _none = true; return null; }
+            }
+            _maker.Yaw = yaw;
+            string now = face.ToJson();
+            if (now == _shown) _maker.Render();
+            else { _maker.Show(face); _shown = now; }
+            return _maker.Texture;
+        }
+
+        private static void Done()
+        {
+            _maker?.Dispose();
+            _maker = null;
         }
 
         /// <summary>Pushes the customiser on <paramref name="router"/>: the player's own face.</summary>

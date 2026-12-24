@@ -33,9 +33,25 @@ namespace Hacs.Sim.Foundation
 
         public void Clear() => _map.Clear();
 
-        public IEnumerator<T> GetEnumerator()
+        public Enumerator GetEnumerator() => new Enumerator(_map.GetEnumerator());
+
+        IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
+
+        public struct Enumerator : IEnumerator<T>
         {
-            foreach (var pair in _map) yield return pair.Key;
+            private OrderedMap<T, bool>.Enumerator _of;
+
+            internal Enumerator(OrderedMap<T, bool>.Enumerator of) { _of = of; }
+
+            public T Current => _of.Current.Key;
+
+            object IEnumerator.Current => Current;
+
+            public bool MoveNext() => _of.MoveNext();
+
+            public void Dispose() => _of.Dispose();
+
+            void IEnumerator.Reset() => throw new System.NotSupportedException();
         }
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

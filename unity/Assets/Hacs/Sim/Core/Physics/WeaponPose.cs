@@ -91,7 +91,7 @@ namespace Hacs.Sim.Physics
             double[] sag = v.Scale(v.Cross(previous, v.Of(0, -1, 0)), (W.Gravity * N(spec.Balance)) / gyration);
             double[] drive = v.Scale(unit, omega * omega * strength * angle);
             double[] brake = v.Scale(weapon.Spin, 2 * zeta * omega * Js.Max(0.3, strength));
-            weapon.Spin = V3.Add(weapon.Spin, v.Scale(v.Add(v.Sub(drive, brake), sag), h));
+            weapon.Spin = SumInto(weapon.NextSpin(), weapon.Spin, v.Scale(v.Add(v.Sub(drive, brake), sag), h));
             // Wrists turn a weapon no faster than this (rad/s), and a weapon heavier in the swing slower (turnLimit).
             double turnRate = V3.Length(weapon.Spin);
             double limit = TurnLimit(t, spec);
@@ -118,7 +118,7 @@ namespace Hacs.Sim.Physics
                     double[] axisBack = v.Normalize(across);
                     dir = v.TurnAbout(forearm, axisBack, W.LimbTwist.WristBack);
                     double further = V3.Dot(weapon.Spin, axisBack);
-                    if (further > 0) weapon.Spin = V3.Sub(weapon.Spin, v.Scale(axisBack, further));
+                    if (further > 0) weapon.Spin = DifferenceInto(weapon.NextSpin(), weapon.Spin, v.Scale(axisBack, further));
                 }
             }
             if (twoHands)
@@ -155,12 +155,37 @@ namespace Hacs.Sim.Physics
             }
             weapon.TwoHanded = twoHands;
             // (`dir` is the weapon's own array still when it did not turn; else the pool's, which the weapon is given a copy of.)
-            weapon.Dir = ReferenceEquals(dir, previous) ? dir : new[] { dir[0], dir[1], dir[2] };
-            double[] tip = V3.Add(v.Point(fighter.X, main), v.Scale(dir, N(spec.Length)));
+            weapon.Dir = ReferenceEquals(dir, previous) ? dir : CopyInto(weapon.NextDir(), dir);
+            double[] tip = SumInto(weapon.NextTip(), v.Point(fighter.X, main), v.Scale(dir, N(spec.Length)));
             // The hand's speed plus the blade turning about it (not a difference of positions).
-            weapon.TipVelocity = V3.Add(HandVelocityOf(v, fighter, main), v.Cross(weapon.Spin, v.Scale(dir, N(spec.Length))));
+            weapon.TipVelocity = SumInto(weapon.NextTipVelocity(), HandVelocityOf(v, fighter, main), v.Cross(weapon.Spin, v.Scale(dir, N(spec.Length))));
             weapon.Tip = tip;
             v.Release(mark);
+        }
+
+        // (V3's sums written in the weapon's own next array: Engine/Weapon.Own.cs)
+        private static double[] SumInto(double[] into, double[] a, double[] b)
+        {
+            into[0] = a[0] + b[0];
+            into[1] = a[1] + b[1];
+            into[2] = a[2] + b[2];
+            return into;
+        }
+
+        private static double[] DifferenceInto(double[] into, double[] a, double[] b)
+        {
+            into[0] = a[0] - b[0];
+            into[1] = a[1] - b[1];
+            into[2] = a[2] - b[2];
+            return into;
+        }
+
+        private static double[] CopyInto(double[] into, double[] a)
+        {
+            into[0] = a[0];
+            into[1] = a[1];
+            into[2] = a[2];
+            return into;
         }
 
         /// <summary>HandVelocityOf's arithmetic over the pool's slots (no new array; the result is the pool's, or the hand's own point).</summary>
@@ -257,6 +282,14 @@ namespace Hacs.Sim.Physics
             double[] u = { q[0], q[1], q[2] };
             double[] t = V3.Scale(V3.Cross(u, v), 2);
             return V3.Add(V3.Add(v, V3.Scale(t, q[3])), V3.Cross(u, t));
+        }
+
+        /// <summary>QuatRotate in slots of <paramref name="pool"/>.</summary>
+        internal static double[] QuatRotate(V3Pool pool, double[] q, double[] v)
+        {
+            double[] u = pool.Of(q[0], q[1], q[2]);
+            double[] t = pool.Scale(pool.Cross(u, v), 2);
+            return pool.Add(pool.Add(v, pool.Scale(t, q[3])), pool.Cross(u, t));
         }
 
         /// <summary>

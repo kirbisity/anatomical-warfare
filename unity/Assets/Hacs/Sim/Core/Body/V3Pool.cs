@@ -27,7 +27,14 @@ namespace Hacs.Sim
         /// <summary>The pool's depth now: pass it to Release when this function's temporaries are done with.</summary>
         public int Mark() => _top;
 
-        public void Release(int mark) => _top = mark;
+        public void Release(int mark)
+        {
+            if (Poison) for (int i = mark; i < _top; i++) { double[] slot = _slots[i]; slot[0] = slot[1] = slot[2] = double.NaN; }
+            _top = mark;
+        }
+
+        /// <summary>A check for tests (StepAllocationTests): what is given back is made NaN, so a slot used after its release changes the fight's hash.</summary>
+        public bool Poison;
 
         /// <summary>
         /// <paramref name="a"/> for a caller to keep past the Release of <paramref name="mark"/>: a copy of it if it is a slot handed out since the mark,
@@ -40,6 +47,25 @@ namespace Hacs.Sim
             for (int i = mark; i < _top; i++)
                 if (ReferenceEquals(slots[i], a)) return new[] { a[0], a[1], a[2] };
             return a;
+        }
+
+        /// <summary>Keep, the copy a slot of <paramref name="kept"/> where there is one.</summary>
+        public double[] Keep(V3Pool kept, int mark, double[] a)
+        {
+            if (kept == null || a == null) return Keep(mark, a);
+            double[][] slots = _slots;
+            for (int i = mark; i < _top; i++)
+                if (ReferenceEquals(slots[i], a)) return kept.Of(a[0], a[1], a[2]);
+            return a;
+        }
+
+        /// <summary>The three numbers of <paramref name="a"/> written in <paramref name="into"/>, which is given back.</summary>
+        public static double[] Copy(double[] a, double[] into)
+        {
+            into[0] = a[0];
+            into[1] = a[1];
+            into[2] = a[2];
+            return into;
         }
 
         /// <summary>A slot, its three numbers whatever they were.</summary>
@@ -140,6 +166,9 @@ namespace Hacs.Sim
             r[2] = -x * sin + z * cos;
             return r;
         }
+
+        /// <summary>Yaw.Rotate(point, angle).</summary>
+        public double[] YawRotate(double[] point, double angle) => YawRotate(point[0], point[1], point[2], angle);
 
         /// <summary>Joints.TurnAbout.</summary>
         public double[] TurnAbout(double[] v, double[] axis, double angle)

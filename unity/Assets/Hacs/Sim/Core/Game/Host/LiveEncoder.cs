@@ -293,15 +293,15 @@ namespace Hacs.Game.Host
         /// <summary>woundLog's frame(frame): after each frame's steps.</summary>
         public void Frame()
         {
-            Fresh = new List<SimEvent>();
+            Fresh.Clear();
             for (; _seen < _world.Events.Count; _seen++)
             {
                 SimEvent e = _world.Events[_seen];
                 if (HrplEvents.IsWoundEvent(e.Kind)) Fresh.Add(e);
             }
-            Lost = new double[_world.Fighters.Count];
+            if (Lost == null || Lost.Length != _world.Fighters.Count) Lost = new double[_world.Fighters.Count];
             for (int i = 0; i < Lost.Length; i++) Lost[i] = _world.Fighters[i].BloodLost ?? 0;
-            Pieces = new List<(LivePiece, double[], bool)>();
+            Pieces.Clear();
             if (_world.Debris == null) return;
             foreach (Debris debris in _world.Debris) // js-for-of
             {

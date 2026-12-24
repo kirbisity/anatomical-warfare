@@ -79,6 +79,8 @@ namespace Hacs.Menu.UI
             ((Button)_customCard).clicked += () => CustomChosen?.Invoke();
             _yard.clicked += () => SelectPart(TutorialPart.Yard);
             _battle.clicked += () => SelectPart(TutorialPart.Battle);
+            _yard.parent.Pad(PadMarks.Tabs);
+            _customCard.Pad(PadMarks.First);
             Root.Q<Button>("start").clicked += () => TutorialStarted?.Invoke(_part);
 
             Root.RegisterCallback<GeometryChangedEvent>(e =>

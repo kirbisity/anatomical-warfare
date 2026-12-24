@@ -257,6 +257,7 @@
           },
           "patch": {
             "metal": "lowSteel",
+            "barding": "chanfron",
             "extraMass": 0.253,
             "bulletRating": 340,
             "helmet": {
@@ -296,6 +297,7 @@
           },
           "patch": {
             "metal": "steel",
+            "barding": "chanfron",
             "extraMass": 0.28,
             "helmet": {
               "mass": 3.2,

@@ -78,7 +78,7 @@ namespace Hacs.Sim.Physics
             return copy;
         }
 
-        /// <summary>stancefit.js STANCE_FIT: the source's numbers (StanceFitTable's defaults). No Tables slot holds the instance yet (D17), so one per call.</summary>
-        internal static StanceFitTable StanceFit(World world) => new StanceFitTable();
+        /// <summary>stancefit.js STANCE_FIT: the source's numbers (StanceFitTable's defaults), the engine's one (no Tables slot holds it: D17).</summary>
+        internal static StanceFitTable StanceFit(World world) => world.Engine.Physics.StanceFit;
     }
 }

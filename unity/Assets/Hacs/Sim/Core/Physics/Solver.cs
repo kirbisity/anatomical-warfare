@@ -64,7 +64,7 @@ namespace Hacs.Sim.Physics
         /// repositioning only, noted in fighter.atLimits for stopAtLimits.
         /// </summary>
         // (The particles it hangs from, `others`, as a count and up to two indices: no array unless one is kept in atLimits. A scratch `delta`
-        // and `capped` are the pool's; the Normal kept is a fresh array.)
+        // and `capped` are the pool's; what is kept in atLimits is the man's own, one for each place in it: Fighter.LimitSlot.)
         private static void CorrectJoint(Tables t, V3Pool v, Fighter fighter, int index, int count, int first, int second, double[] delta)
         {
             double size = V3.Length(delta);
@@ -93,8 +93,13 @@ namespace Hacs.Sim.Physics
             if (reposition)
             {
                 if (fighter.AtLimits == null) fighter.AtLimits = new List<JointAtLimit>();
-                double[] others = count == 0 ? new double[0] : count == 1 ? new double[] { first } : new double[] { first, second };
-                fighter.AtLimits.Add(new JointAtLimit { Index = index, Others = others, Normal = V3.Scale(capped, 1 / V3.Length(capped)) });
+                JointAtLimit held = fighter.LimitSlot();
+                held.Index = index;
+                if (held.Others == null || held.Others.Length != count) held.Others = new double[count];
+                if (count > 0) held.Others[0] = first;
+                if (count > 1) held.Others[1] = second;
+                V3Pool.Copy(v.Scale(capped, 1 / V3.Length(capped)), held.Normal);
+                fighter.AtLimits.Add(held);
             }
             v.Release(mark);
         }

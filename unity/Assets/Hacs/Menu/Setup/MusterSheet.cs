@@ -409,7 +409,7 @@ namespace Hacs.Menu.Setup
             int side = Side(corner);
             int lead = IsCustom ? General(corner) : -1;
             if (lead < 0) lead = 0;
-            string leadName = "", faction = "";
+            string leadName = "", faction = "", people = "";
             if (lead < _men[side].Count)
             {
                 string unit = _men[side][lead].Unit;
@@ -418,11 +418,12 @@ namespace Hacs.Menu.Setup
                     if (each.Id != unit) continue;
                     leadName = each.Label ?? "";
                     var spec = _content.Factions.Polity(_content.Factions.PolityKey(each.Faction));
+                    people = _content.Factions.PolityKey(each.Faction) ?? "";
                     faction = spec != null && spec.Has("label") ? spec["label"].Text() : "";
                     break;
                 }
             }
-            return new SideBrief(leadName, faction, _men[side].Count);
+            return new SideBrief(leadName, faction, _men[side].Count, people);
         }
 
         /// <summary>A custom battle's ground as the loading card names it (customLevel's `place`), or null for a battle card (the catalog has its place).</summary>

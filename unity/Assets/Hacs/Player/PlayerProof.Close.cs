@@ -12,7 +12,7 @@ namespace Hacs.Player
     public sealed partial class PlayerProof
     {
         /// <summary>
-        /// -hacsWalk closemen-KEY (-hacsKitLooks ashigaru/*,archer/*; -hacsKitsAt 12): the battle stopped, and of each outfit a crowd man on his feet from four places, close and as the crowd was;
+        /// -hacsWalk closemen-KEY (-hacsKitLooks ashigaru/*,archer/*; -hacsKitsAt 12): the battle stopped, and of each outfit a crowd man on his feet (a rider where none is) from four places, close and as the crowd was;
         /// one of them half way between the two; then the frame's time with the close men and without, in turns.
         /// </summary>
         private IEnumerator WalkCloseMen(string key)
@@ -24,6 +24,22 @@ namespace Hacs.Player
             yield return Step(key + ": close men", CloseStills(key, Asked("-hacsKitLooks", "ashigaru/*").Split(',')), null);
             yield return Home();
         }
+
+        /// <summary>-hacsFaces: of each outfit a portrait from in front and from either side in place of the rest.</summary>
+        private static readonly bool Faces = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? new string[0], "-hacsFaces") >= 0;
+        private static readonly float[] Away = AwayAsked();
+
+        private static float[] AwayAsked()
+        {
+            string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? new string[0];
+            int at = System.Array.IndexOf(args, "-hacsAway");
+            return at < 0 || at + 1 >= args.Length ? new float[0] : System.Array.ConvertAll(args[at + 1].Split(','), m => float.Parse(m, CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>-hacsShields: of each outfit a man with a shield, from behind and from either side.</summary>
+        private static readonly bool Shields = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? new string[0], "-hacsShields") >= 0;
+        /// <summary>-hacsRiders: of each outfit a man in the saddle, not on foot.</summary>
+        private static readonly bool Riders = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? new string[0], "-hacsRiders") >= 0;
 
         private IEnumerator CloseStills(string key, string[] looks)
         {
@@ -40,10 +56,10 @@ namespace Hacs.Player
             {
                 foreach (string look in looks)
                 {
-                    if (!KitCheck.TryTake(look, i => viewer.Bodies.CrowdMan(i) ? KitCheck.Stands(i) : 0, kitted: false)) continue;
+                    if (!KitCheck.TryTake(look, i => viewer.Bodies.CrowdMan(i) && (!Shields || FrameFlags.HasShield(viewer.Drawn.Flags[i])) ? (Riders ? 0.5 * (1 - KitCheck.Lies(i)) * (1 - KitCheck.Stands(i)) : KitCheck.Stands(i) + 0.5 * (1 - KitCheck.Lies(i))) : 0, kitted: false)) continue;
                     found++;
                     string of = key + "-" + look.Split('/')[0];
-                    foreach ((string from, int side) in new[] { ("stand", 25), ("stand", 190), ("near", 25), ("near", 100) })
+                    foreach ((string from, int side) in Shields ? new[] { ("near", 190), ("near", -80), ("near", 100), ("near", 25) } : Faces ? new[] { ("near", 25) } : new[] { ("stand", 25), ("stand", 190), ("near", 25), ("near", 100) })
                     {
                         if (from == "near") KitCheck.Near(); else KitCheck.Whole();
                         KitCheck.Look(side);
@@ -54,6 +70,25 @@ namespace Hacs.Player
                         }
                         BodyRenderer.CloseMost = most;
                     }
+                    // (-hacsAway 10,20,40: as the crowd is seen, the lens a man's eye level and a half up)
+                    if (Away.Length > 0)
+                    {
+                        foreach (float metres in Away)
+                            foreach (int side in new[] { 25, 190 }) { KitCheck.Whole(); KitCheck.Look(side); KitCheck.Away(metres); yield return KitShot(of + "-at" + metres.ToString("0", CultureInfo.InvariantCulture) + "-" + side); }
+                        continue;
+                    }
+                    if (Faces) foreach (int side in new[] { 0, 40, -40, 180 }) { KitCheck.Face(side); yield return KitShot(of + "-face" + side); }
+                    if (Faces)
+                    {
+                        // (what stands out through a hat: the same two places without the head and its hair, and without the hat)
+                        foreach (int side in new[] { 0, 180 })
+                        {
+                            KitCheck.Face(side);
+                            DrawParts.Heads = false; yield return KitShot(of + "-face" + side + "-nohead"); DrawParts.Heads = true;
+                            DrawParts.Kit = false; yield return KitShot(of + "-face" + side + "-nohat"); DrawParts.Kit = true;
+                        }
+                    }
+                    if (Faces) continue;
                     yield return CloseStrip(viewer, of);
                     Line("close men, " + of + ": " + viewer.Bodies.CloseDrawn + " drawn, " + viewer.Bodies.CloseCalls + " calls");
                 }

@@ -966,11 +966,17 @@ namespace Hacs.Viewer
             {
                 double from = piece[0].Number, to = piece[1].Number, inflate = piece[2].Number;
                 DressValue paint = piece[3];
+                // (Unity: a cloth vest tucked in under its sash over a robe ends there; its hem stood out below, between the sash and the skirt, and tore through both)
+                DressValue sash = kit.Get("belt");
+                if (paint.IsString && paint.Text == "cloth" && Js2.Truthy(topShape.Get("skirt")) && sash.IsArray && sash.Count > 0 && sash[0].IsNumber && sash[0].Number > from) from = sash[0].Number + 0.025;
                 bool sharpPale = SharpPale(paint);
                 // (a boned piece is cut close and curved all the way up: LOFT.boned.rings times the rings)
                 double bonedRings = Js2.Truthy(paint.Get("boning")) && !lowDetail ? LOFT.Get("boned").Get("rings").Number : 1;
                 int count = Count(Math.Max(4, Js.Round(14 * bonedRings * (to - from))));
-                ArmourRings rings = Js2.Truthy(kit.Get("straight")) ? StraightRings(from, to, count) : TrunkRings(from, to, count);
+                // (Unity: a mail shirt with nothing over it hangs from the chest to the hips; it was drawn in at the waist like a knitted one)
+                bool hangs = Js2.Truthy(paint.Get("mail"));
+                if (hangs) foreach (DressValue over in ArmorPieces(kit, "trunk", "l")) hangs &= over[2].Number <= inflate;
+                ArmourRings rings = hangs || Js2.Truthy(kit.Get("straight")) ? StraightRings(from, to, count) : TrunkRings(from, to, count);
                 if (inflate >= strapInflate) { strapRings = rings; strapInflate = inflate; }
                 // :5679-5687 (a kit's steel breastplate, rigidBreastplate, is ridged and its borders roped)
                 bool ridgedPiece = Js2.Truthy(kit.Get("rigidBreastplate")) && paint.IsString && paint.Text == "steel";

@@ -180,6 +180,92 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>Pyongyang's streets: snow trodden grey, with earth in it (12-22, first seen in Unity: the earth's own scan under its strong relief read as dark rippled sand).</summary>
         private const int TroddenSnow = 0xb9b7b5;   // (final: 0xb4b3b1 was the snow's own white in the day's light: no street was seen in it)
         // (PLACE_ENV.mobei ground.paths: the page's track, its points (x, z in the source's sense))
+        /// <summary>(desert 4) The place's own land beyond the locked floor (m over the landscape's, at Unity x, z; null: none): its scarps, terraces, gullies and far
+        /// ranges, which noise alone does not make. Faded in from the floor with the landscape's own rise (PlaceLandscape.Plan.Extra), so the sim's ground is untouched.</summary>
+        public Func<double, double, double> Land;
+
+        // ---- the steppe's edge (Tumu, by the Great Wall: not a table)
+
+        /// <summary>The scarp's line: the way across it (radians from Unity +z toward +x), and how far out its foot lies (m).</summary>
+        public const double ScarpTurn = 0.3, ScarpFrom = 330;
+
+        /// <summary>(x, z) as (across the scarp, along it): across grows toward the terraces and the range behind them.</summary>
+        public static void ScarpFrame(double x, double z, out double across, out double along)
+        {
+            double c = Math.Cos(ScarpTurn), s = Math.Sin(ScarpTurn);
+            across = z * c + x * s; along = x * c - z * s;
+        }
+
+        /// <summary>The scarp's foot at a place along it: wandering, and cut back in ravines (the loess's gullies, which the low sun fills with shade).</summary>
+        public static double ScarpEdge(double along)
+        {
+            double ridge = 1 - Math.Abs(EnvNoise.Value(along / 150.0, 3.7, 211) * 2 - 1);
+            return ScarpFrom + 140 * (EnvNoise.Value(along / 460.0, 0.5, 205) - 0.5) + 36 * (EnvNoise.Value(along / 95.0, 1.5, 207) - 0.5) + 95 * ridge * ridge * ridge;
+        }
+
+        /// <summary>(desert 4) The scarp's cut face (PlaceDressing.ScarpFace): how far (m) it is cut back at a place along it (the gullies that notch the brow).</summary>
+        public static double ScarpNotch(double along) => 8 * Smooth(0.6, 0.8, EnvNoise.Value(along / 37.0, 9.1, 251)) + 3 * Smooth(0.5, 0.9, EnvNoise.Value(along / 13.0, 4.3, 257));
+
+        /// <summary>(desert 4) The face's flutes: each band's own wander in and out (m, about 0) at a place along it.</summary>
+        public static double ScarpFlute(double along, int band) => 2.4 * (EnvNoise.Value(along / 11.0, band * 3.1, 253) - 0.5);
+
+        private static readonly double[][] SteppeGully = { new double[] { 168, 330 }, new double[] { 140, 225 }, new double[] { 118, 150 }, new double[] { 128, 78 }, new double[] { 146, 0 }, new double[] { 150, -95 }, new double[] { 118, -210 }, new double[] { 60, -380 } };
+
+        /// <summary>
+        /// (desert 4) Tumu's land over the landscape's swells: a loess scarp 24 m high across the far side with a second terrace 16 m over it, both cut by ravines; the
+        /// range behind them (the Yan mountains' foothills, ridged, from 1.4 km out); a low terrace on the near side so no skyline is a ruled line; and a gully 3 m
+        /// deep that runs down from a ravine past the field's end to the wash. Judged where the low sun lights one face of each and shades the other.
+        /// </summary>
+        public static double SteppeLand(double x, double z)
+        {
+            ScarpFrame(x, z, out double across, out double along);
+            double edge = ScarpEdge(along);
+            double h = 24 * Smooth(0, 28, across - edge);
+            double ridge2 = 1 - Math.Abs(EnvNoise.Value(along / 180.0 + 5, 8.1, 223) * 2 - 1);
+            double edge2 = edge + 170 + 110 * (EnvNoise.Value(along / 330.0 + 9, 2.5, 219) - 0.5) + 80 * ridge2 * ridge2 * ridge2;
+            h += 16 * Smooth(0, 48, across - edge2);
+            // (the range: ridged, higher the further back; its first spurs at 1.4 km)
+            double far = Smooth(1400, 4200, across);
+            // (the high range only where the level keeps it (PlaceVariants.Far): the Yan mountains stand behind Tumu, not over the Gobi, and under dust they draw as a pale wall)
+            if (far > 0 && PlaceVariants.KeepsFar("mobei", PlaceVariants.Level))
+            {
+                double r1 = 1 - Math.Abs(EnvNoise.Value(x / 1500.0, z / 1500.0, 231) * 2 - 1), r2 = 1 - Math.Abs(EnvNoise.Value(x / 620.0 + 3, z / 620.0 - 7, 233) * 2 - 1);
+                h += far * (140 + 520 * r1 * r1 + 150 * r2 * r2);
+            }
+            // (the near side: a low rise at 450 m, broken)
+            double edge3 = 450 + 120 * (EnvNoise.Value(along / 380.0 + 3, 6.5, 237) - 0.5);
+            h += 9 * Smooth(0, 70, -across - edge3);
+            // (the gully)
+            double best = double.MaxValue;
+            for (int k = 0; k + 1 < SteppeGully.Length; k++)
+            {
+                double ax = SteppeGully[k][0], az = SteppeGully[k][1], ux = SteppeGully[k + 1][0] - ax, uz = SteppeGully[k + 1][1] - az;
+                double t = Math.Max(0, Math.Min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz)));
+                double dx = x - ax - ux * t, dz = z - az - uz * t;
+                best = Math.Min(best, Math.Sqrt(dx * dx + dz * dz));
+            }
+            if (best < 30)
+            {
+                double wander = 7 * (EnvNoise.Value(x / 38.0, z / 38.0, 241) - 0.5);
+                double d = Math.Abs(best + wander);
+                // (a flat bed 3 m across under steep cut banks, a lip of spoil either side)
+                h -= 3.0 * (1 - Smooth(1.5, 8, d)) - 0.35 * Math.Max(0, 1 - Math.Abs(d - 10) / 4);
+            }
+            return h;
+        }
+
+        /// <summary>(desert 4) The Ming camp's trodden ground inside its ring of wagons (PlaceDressing.WagonLaager's, 26 m about (0, halfZ + 56)) and the churned way from it
+        /// to the field: bare to the silt (1), ragged at its edge.</summary>
+        public static double SteppeYard(double x, double z)
+        {
+            double dx = x, dz = z - 76, d = Math.Sqrt(dx * dx + dz * dz);
+            double n = EnvNoise.Value(x / 6.0, z / 6.0, 251);
+            double yard = 0.85 * (1 - Smooth(18, 34, d + (n - 0.5) * 14));
+            // (the way down to the fight: 16 m wide, hoof-churned in patches)
+            double way = Math.Abs(x + 6 * (EnvNoise.Value(z / 20.0, 0.5, 253) - 0.5)) < 22 && z > 22 && z < 60 ? 0.6 * (1 - Smooth(5, 11, Math.Abs(x))) * Smooth(0.35, 0.6, n) : 0;
+            return Math.Max(yard, way);
+        }
+
         private static readonly double[][] SteppePath = { new double[] { -400, 30 }, new double[] { -160, 9 }, new double[] { -50, 2 }, new double[] { 0, -3 }, new double[] { 60, -5 }, new double[] { 170, -16 }, new double[] { 420, -60 } };
 
         /// <summary>(final) The steppe's cart track at the source's (x, z): two ruts worn to the sand 1.5 m apart, the crown between them left stony (1 in a rut).</summary>
@@ -273,7 +359,7 @@ namespace Hacs.Viewer.Showcase.Places
             // between, as the owner's steppe references; the page's own cart track across the field (PLACE_ENV.mobei ground.paths) worn to the sand; low swells
             // beyond the fought floor)
             Add(new PlaceDress { Key = "mobei", BladeShare = 0.15, SoilMap = "gravelly_sand", SoilTile = 4f, GrassMap = "gravelly_sand", GrassTile = 2.3f, DryTile = 3.37f, GrassRelief = 0.3f, Grass = 0xc8b896, Dry = 0x988262, Rock = 0x94846c, Drift = 0.42,
-                Track = (x, z) => SteppeTrack(x, z), Swell = 6, SwellLength = 150 });
+                Track = (x, z) => PlaceVariants.Has("mobei", PlaceVariants.Level, "ming camp") ? Math.Max(SteppeTrack(x, z), SteppeYard(x, z)) : SteppeTrack(x, z), Swell = 10, SwellLength = 230, Land = SteppeLand });
             // Carrhae, 53 BC: the Harran plain in early summer, a dry steppe of short burnt grass on tan loess (not a salt flat)
             Add(new PlaceDress { Key = "carrhae", BladeShare = 0.08, SoilMap = "gravelly_sand", SoilTile = 4f, Grass = 0x8a8452, Dry = 0xa89466, Soil = 0x9c8462, Rock = 0x7a6c5a, BladeLow = 0.06, BladeHigh = 0.22, DryShare = 0.85 });
             Add(new PlaceDress { Key = "catalaunian" });

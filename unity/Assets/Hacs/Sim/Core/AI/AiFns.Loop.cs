@@ -64,7 +64,12 @@ namespace Hacs.Sim.AI
         public static bool FarFromFoes(World world, Fighter fighter)
         {
             FearMap map = world.Engine.Ai.FieldMap;
-            if (map == null || fighter.Unperceived != true) return false;
+            return map != null && fighter.Unperceived == true && FarOnMap(world, fighter, map);
+        }
+
+        // (apart, for its closure: made only for a man not perceived, with a map to look on)
+        private static bool FarOnMap(World world, Fighter fighter, FearMap map)
+        {
             string enemy = null;
             for (int i = 0; i < map.Corners.Count; i++) if (map.Corners[i] != fighter.Corner) { enemy = map.Corners[i]; break; }
             MapNearest found = FearMapFns.NearestOnMap(world, map, enemy, HipX(fighter), HipZ(fighter), other => KnotEnemy(other, fighter) && other.State == "up");

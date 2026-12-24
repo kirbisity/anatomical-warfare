@@ -76,6 +76,62 @@ namespace Hacs.Game.Host
             return json.Close().Text;
         }
 
+        /// <summary>
+        /// The rows Json(t, world, true, ...) writes, put in <paramref name="into"/> (emptied first) as numbers: the same things, in the same order, rounded the
+        /// same. <paramref name="v"/>: the pool its vectors are slots of. Returns how many.
+        /// </summary>
+        public static int Fill(Tables t, World world, LooseFrame into, V3Pool v)
+        {
+            into.Begin();
+            int lying = 0;
+            for (int i = 0; i < world.Debris.Count; i++)
+            {
+                Debris d = world.Debris[i];
+                if (d.Kind == "weapon" && d.Stuck == null && d.Taken != true && d.Weapon != null) lying++;
+            }
+            int skipDropped = lying > MostDropped ? lying - MostDropped : 0;
+            for (int i = 0; i < world.Debris.Count; i++)
+            {
+                Debris piece = world.Debris[i];
+                if (piece.Kind != "weapon" || piece.Taken == true || piece.Weapon == null) continue;
+                if (piece.Stuck == null && skipDropped > 0) { skipDropped--; continue; }
+                WeaponSpec spec = JsObj.At(t.Weapons.Weapons, piece.Weapon);
+                if (spec == null) continue;
+                int mark = v.Mark();
+                double back = ((spec.Length ?? 0) - (spec.Handle ?? 0)) / 2;
+                double[] along = WeaponPose.QuatRotate(v, piece.Q, v.Of(0, 1, 0));
+                double[] edge = WeaponPose.QuatRotate(v, piece.Q, v.Of(0, 0, 1));
+                double[] grip = v.Sub(piece.X, v.Scale(along, back));
+                into.LooseArms.Add(new LooseFrame.ArmRow
+                {
+                    Kind = piece.Weapon, Dropped = piece.Stuck == null, Ox = R(grip[0]), Oy = R(grip[1]), Oz = R(grip[2]),
+                    Yx = R(along[0]), Yy = R(along[1]), Yz = R(along[2]), Zx = R(edge[0]), Zy = R(edge[1]), Zz = R(edge[2]),
+                });
+                v.Release(mark);
+            }
+            for (int i = world.Arrows.Count - 1; i >= 0 && into.Shots.Count < MostArrows; i--)
+            {
+                Arrow arrow = world.Arrows[i];
+                if (arrow.Done || arrow.X == null || arrow.V == null) continue;
+                into.Shots.Add(new LooseFrame.ShotRow
+                {
+                    Ox = R(arrow.X[0]), Oy = R(arrow.X[1]), Oz = R(arrow.X[2]), Vx = R(arrow.V[0]), Vy = R(arrow.V[1]), Vz = R(arrow.V[2]), Landed = arrow.Landed, Length = arrow.Length ?? 0.8,
+                });
+            }
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter fighter = world.Fighters[i];
+                Weapon weapon = fighter.Weapon;
+                if (weapon == null || !weapon.Held || weapon.Spec == null || weapon.Spec.Bow != true || (weapon.Draw ?? 0) <= 0.05 || fighter.X == null) continue;
+                int hand = (weapon.Off == "L" ? P.LHand : P.RHand) * 3;
+                into.Bows.Add(new LooseFrame.BowRow
+                {
+                    Fighter = i, Draw = R(weapon.Draw ?? 0), Hx = R(fighter.X[hand]), Hy = R(fighter.X[hand + 1]), Hz = R(fighter.X[hand + 2]), Handle = weapon.Spec.Handle ?? 0.0, Length = weapon.Spec.Length ?? 0.0,
+                });
+            }
+            return into.Count;
+        }
+
         /// <summary>One weapon's `{"k","d"?,"o","y","z"}`.</summary>
         private static void WeaponText(JsJson json, WeaponSpec spec, Debris piece)
         {

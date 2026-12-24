@@ -68,6 +68,7 @@ namespace Hacs.Menu.UI
             button.style.color = on ? OnGold : Ink;
             // (dark on gold reads thin: the chosen one is bold)
             button.style.unityFontStyleAndWeight = on ? FontStyle.Bold : FontStyle.Normal;
+            button.EnableInClassList(PadMarks.On, on);
         }
 
         public static void Border(VisualElement element, Color colour)
@@ -90,6 +91,26 @@ namespace Hacs.Menu.UI
             element.style.paddingBottom = all;
         }
 
+        /// <summary>The Back button every screen has (ScreenHead's look: Theme.uss .kit-back).</summary>
+        public static Button BackButton(string words, Action goBack)
+        {
+            var button = new Button(goBack) { name = "back" };
+            button.RemoveFromClassList(Button.ussClassName);
+            button.AddToClassList("kit-back");
+            SayBack(button, words);
+            return button.Pad(PadMarks.Back);
+        }
+
+        public static void SayBack(Button button, string words) => button.text = (words.StartsWith("←", StringComparison.Ordinal) ? words : "← " + words).ToUpperInvariant();
+
+        /// <summary>A screen's title, in the menus' title face (Theme.uss .kit-title).</summary>
+        public static Label Title(string words)
+        {
+            var label = new Label(words) { name = "kit-title" };
+            label.AddToClassList("kit-title");
+            return label;
+        }
+
         /// <summary>The screen's frame: a full-size dark column with a title row (Back, the title).</summary>
         public static VisualElement Screen(string title, string back, Action goBack, out VisualElement body)
         {
@@ -101,9 +122,10 @@ namespace Hacs.Menu.UI
             VisualElement head = Row();
             head.style.flexWrap = Wrap.NoWrap;
             head.style.marginBottom = 10;
-            head.Add(Pill(back, goBack));
-            Label heading = Text(title, 26f, true, Gold);
-            heading.style.marginLeft = 8;
+            head.Add(BackButton(back, goBack));
+            Label heading = Title(title);
+            heading.style.marginLeft = 18;
+            heading.style.whiteSpace = WhiteSpace.Normal;
             heading.style.flexShrink = 1;
             head.Add(heading);
             root.Add(head);

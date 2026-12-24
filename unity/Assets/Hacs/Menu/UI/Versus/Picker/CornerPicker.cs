@@ -24,7 +24,7 @@ namespace Hacs.Menu.UI
             _picker = picker;
             _state = state;
             Root = new VisualElement { name = "picker" };
-            _regions = Row("regions");
+            _regions = Row("regions").Pad(PadMarks.Tabs);
             _factions = Row("factions");
             _carousel = new FighterCarousel(strings, state, portraits);
             _carousel.Changed += () => Changed?.Invoke();

@@ -211,7 +211,7 @@ namespace Hacs.Sim
         /// ElbowClearOfTrunk over the pool: the elbow itself where it is clear (the common case, nothing made), else a new array turned as the plain one
         /// turns it; its temporaries are slots, released before it returns.
         /// </summary>
-        public static double[] ElbowClearOfTrunk(V3Pool pool, Tables t, BodyModel body, TrunkAxes axes, double[] pelvis, double[] shoulder, double[] elbow, double[] hand)
+        public static double[] ElbowClearOfTrunk(V3Pool pool, Tables t, BodyModel body, TrunkAxes axes, double[] pelvis, double[] shoulder, double[] elbow, double[] hand, V3Pool keep = null)
         {
             if (axes == null) return elbow;
             // ArmClearance(t, body), its two numbers.
@@ -239,7 +239,7 @@ namespace Hacs.Sim
                     double[] candidate = pool.Add(centre, pool.Add(pool.Scale(arm, JsMath.Cos(angle)), pool.Scale(pool.Cross(axis, arm), JsMath.Sin(angle))));
                     if (Outside(candidate, pelvis, axes, clearAcross, clearFore) >= 1)
                     {
-                        result = new[] { candidate[0], candidate[1], candidate[2] };
+                        result = Own(keep, candidate[0], candidate[1], candidate[2]);
                         break;
                     }
                     pool.Release(inner);
@@ -322,7 +322,7 @@ namespace Hacs.Sim
         /// <paramref name="need"/>: how far the hand must give way, out of the body (else null). The elbow itself (no new array) where the arm is
         /// clear: the common case.
         /// </summary>
-        private static double[] ArmClearOfTrunk(V3Pool pool, BodyVolume volume, in SpineFrame spine, double[] head, TrunkAxes axes, CfgWorldJointShoulder range, bool left, double[] shoulder, double[] elbow, double[] hand, out double[] need, bool last = true, TrunkAxes hips = null, bool weaponArm = false, double forearm = 1)
+        private static double[] ArmClearOfTrunk(V3Pool pool, BodyVolume volume, in SpineFrame spine, double[] head, TrunkAxes axes, CfgWorldJointShoulder range, bool left, double[] shoulder, double[] elbow, double[] hand, out double[] need, bool last = true, TrunkAxes hips = null, bool weaponArm = false, double forearm = 1, V3Pool keep = null)
         {
             need = null;
             double depth = ArmInBody(volume, spine, head, shoulder, elbow[0], elbow[1], elbow[2], hand, out double wx, out double wy, out double wz);
@@ -336,7 +336,7 @@ namespace Hacs.Sim
                 if (heldDepth > 1e-6)
                 {
                     spine.Outward(held.U, heldAcross, heldAhead, out double gx, out double gy, out double gz);
-                    need = new[] { gx * heldDepth, gy * heldDepth, gz * heldDepth };
+                    need = pool.Of(gx * heldDepth, gy * heldDepth, gz * heldDepth);
                     return elbow;
                 }
             }
@@ -410,11 +410,11 @@ namespace Hacs.Sim
                     double outward = upIsOut ? clearUp : clearDown, inward = upIsOut ? clearDown : clearUp;
                     bool takeOut = outward > 0 && (inward <= 0 || inward >= 0.5 * outward);
                     double angle = (takeOut == upIsOut ? 1 : -1) * (takeOut ? outward : inward), cos = JsMath.Cos(angle), sin = JsMath.Sin(angle);
-                    return new[] { cx + ax * cos + tx * sin, cy + ay * cos + ty * sin, cz + az * cos + tz * sin };
+                    return Own(keep, cx + ax * cos + tx * sin, cy + ay * cos + ty * sin, cz + az * cos + tz * sin);
                 }
             }
-            if (depth > 0) need = new[] { wx * depth, wy * depth, wz * depth };
-            return bestX == elbow[0] && bestY == elbow[1] && bestZ == elbow[2] ? elbow : new[] { bestX, bestY, bestZ };
+            if (depth > 0) need = pool.Of(wx * depth, wy * depth, wz * depth);
+            return bestX == elbow[0] && bestY == elbow[1] && bestZ == elbow[2] ? elbow : Own(keep, bestX, bestY, bestZ);
         }
 
         // elbowClearOfTrunk's `outside(point)`: how far a point is out of the trunk's ellipse in the shoulders' frame (1 on its edge).
@@ -428,7 +428,7 @@ namespace Hacs.Sim
         }
 
         /// <summary>`a + b * s` by element, a new array: V3.Add(a, V3.Scale(b, s)) with no scaled array between.</summary>
-        private static double[] AddScaled(double[] a, double[] b, double s) => new[] { a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s };
+        private static double[] AddScaled(V3Pool keep, double[] a, double[] b, double s) => Own(keep, a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s);
 
         /// <summary>twoBoneIK(root, target, upperLength, lowerLength, pole) (pose.js:162): the middle joint of a two-bone chain from root to target, bending towards pole.</summary>
         public static double[] TwoBoneIK(double[] root, double[] target, double upperLength, double lowerLength, double[] pole)
@@ -523,8 +523,12 @@ namespace Hacs.Sim
             private readonly double _bank;
             public readonly double Inward;
 
-            public Leaning(BodyModel body, double bank, double hipHeight)
+            // (the pool its answers are slots of; null: arrays of their own)
+            private readonly V3Pool _keep;
+
+            public Leaning(BodyModel body, double bank, double hipHeight, V3Pool keep)
             {
+                _keep = keep;
                 _floor = body.Lengths.Ankle;
                 _bank = bank;
                 Inward = (hipHeight - _floor) * JsMath.Sin(bank);
@@ -535,14 +539,17 @@ namespace Hacs.Sim
             {
                 double sin = JsMath.Sin(_bank * share);
                 double cos = JsMath.Cos(_bank * share);
-                return new[] { v[0], v[1] * cos - v[2] * sin, v[1] * sin + v[2] * cos };
+                return Own(_keep, v[0], v[1] * cos - v[2] * sin, v[1] * sin + v[2] * cos);
             }
 
             /// <summary>A point rolled about the floor under him, the hips moved in towards the curve's centre.</summary>
             public double[] Roll(double[] p)
             {
-                double[] rolled = Turn(new[] { p[0], p[1] - _floor, p[2] });
-                return new[] { rolled[0], rolled[1] + _floor, rolled[2] - Inward };
+                // (Turn's array is its own answer: the floor and the lean put on it in place)
+                double[] rolled = Turn(Own(_keep, p[0], p[1] - _floor, p[2]));
+                rolled[1] = rolled[1] + _floor;
+                rolled[2] = rolled[2] - Inward;
+                return rolled;
             }
         }
 
@@ -567,6 +574,21 @@ namespace Hacs.Sim
             };
         }
 
+        /// <summary>Unleaned's function of one point <paramref name="p"/>, in a slot of <paramref name="v"/> (no function made); the point itself where there is no lean.</summary>
+        internal static double[] Unlean(V3Pool v, BodyModel body, double? bank, IReadOnlyList<double[]> desired, double[] p)
+        {
+            if (!Truthy(bank)) return p;
+            double angle = bank.Value;
+            double floor = body.Lengths.Ankle;
+            double hipHeight = floor + (desired[P.Pelvis][1] - floor) / JsMath.Cos(angle);
+            double inward = (hipHeight - floor) * JsMath.Sin(angle);
+            double sin = JsMath.Sin(-angle);
+            double cos = JsMath.Cos(angle);
+            double y = p[1] - floor;
+            double z = p[2] + inward;
+            return v.Of(p[0], y * cos - z * sin + floor, y * sin + z * cos);
+        }
+
         /// <summary>restPose(body) (pose.js:467): the guard pose with no intent, the constraint network's rest lengths are measured from.</summary>
         public static List<double[]> RestPose(Tables t, BodyModel body) => DesiredPose(t, body, null);
 
@@ -581,7 +603,10 @@ namespace Hacs.Sim
         /// <paramref name="pool"/>'s slots, released before it returns; every point it keeps is its own array (or the intent's, by reference, as before).
         /// The same arithmetic in the same order, so the same bits.
         /// </summary>
-        public static List<double[]> DesiredPose(V3Pool pool, Tables t, BodyModel body, IPoseIntent intent)
+        public static List<double[]> DesiredPose(V3Pool pool, Tables t, BodyModel body, IPoseIntent intent) => DesiredPose(pool, t, body, intent, null, new List<double[]>(P.Count));
+
+        // (`keep`: the pool the pose's own points are slots of, `out` the list they are put in: a man's room, Physics/PoseRoom.cs; null: arrays of their own.)
+        internal static List<double[]> DesiredPose(V3Pool pool, Tables t, BodyModel body, IPoseIntent intent, V3Pool keep, List<double[]> @out)
         {
             int mark = pool.Mark();
             intent = intent ?? Empty;
@@ -595,7 +620,7 @@ namespace Hacs.Sim
             double stanceWidth = own?.Width ?? 1;
             double stanceLean = own?.Lean ?? pose.ForwardLean;
             double guardHeight = own?.GuardHeight ?? 0;
-            var @out = new List<double[]>(P.Count);
+            @out.Clear();
             for (int i = 0; i < P.Count; i++) @out.Add(null);
             double twist = intent.Twist ?? 0;
             double blade = stanceBlade + twist;
@@ -603,7 +628,7 @@ namespace Hacs.Sim
             double hipHeight = L.Ankle + L.Shank + L.Thigh - stanceCrouch * H - (intent.Dip ?? 0) * H;
             // (Leaning into a turn: `leaned`, the roll about the floor; the hands, elbows and blades in his frame go with it: the source's
             // `{ ...intent }` with those six rolled, here as the six read from here on.)
-            Leaning leaned = Truthy(intent.Bank) ? new Leaning(body, intent.Bank.Value, hipHeight) : null;
+            Leaning leaned = Truthy(intent.Bank) ? new Leaning(body, intent.Bank.Value, hipHeight, keep) : null;
             double[] lHand = intent.LHand, rHand = intent.RHand, lElbow = intent.LElbow, rElbow = intent.RElbow;
             double[] bladeDir = intent.BladeDir, offBladeDir = intent.OffBladeDir;
             if (leaned != null)
@@ -622,8 +647,8 @@ namespace Hacs.Sim
             double middle = (pose.LeadFoot[1] - pose.RearFoot[1]) / 2;
             double leadSide = pose.LeadFoot[1] + (middle - pose.LeadFoot[1]) * even;
             double rearSide = pose.RearFoot[1] + (-middle - pose.RearFoot[1]) * even;
-            @out[P.LFoot] = intent.LFoot ?? new[] { pose.LeadFoot[0] * H * stanceWidth * stagger, L.Ankle, leadSide * H * stanceWidth };
-            @out[P.RFoot] = intent.RFoot ?? new[] { pose.RearFoot[0] * H * stanceWidth * stagger, L.Ankle, rearSide * H * stanceWidth };
+            @out[P.LFoot] = intent.LFoot ?? Own(keep, pose.LeadFoot[0] * H * stanceWidth * stagger, L.Ankle, leadSide * H * stanceWidth);
+            @out[P.RFoot] = intent.RFoot ?? Own(keep, pose.RearFoot[0] * H * stanceWidth * stagger, L.Ankle, rearSide * H * stanceWidth);
             if (intent.Check && intent.LFoot == null)
             {
                 // Checking a kick: the lead knee comes up and out, the shin a shield.
@@ -635,14 +660,14 @@ namespace Hacs.Sim
                 for (int f = 0; f < 2; f++)
                 {
                     int foot = f == 0 ? P.LFoot : P.RFoot;
-                    @out[foot] = new[] { @out[foot][0], @out[foot][1], @out[foot][2] - leaned.Inward };
+                    @out[foot] = Own(keep, @out[foot][0], @out[foot][1], @out[foot][2] - leaned.Inward);
                 }
             }
-            double[] pelvis = { 0, hipHeight, 0 };
+            double[] pelvis = Own(keep, 0, hipHeight, 0);
             @out[P.Pelvis] = pelvis;
             double[] hipAxis = pool.YawRotate(0, 0, 1, stanceBlade * pose.HipBladeShare + twist * 0.3 + (intent.HipYaw ?? 0));
-            @out[P.LHip] = AddScaled(pelvis, hipAxis, L.HipSpan / 2);
-            @out[P.RHip] = AddScaled(pelvis, hipAxis, -L.HipSpan / 2);
+            @out[P.LHip] = AddScaled(keep, pelvis, hipAxis, L.HipSpan / 2);
+            @out[P.RHip] = AddScaled(keep, pelvis, hipAxis, -L.HipSpan / 2);
             // (`hipRoll`, rad: the pelvis tipped about its middle, the left hip up for positive: in a walk the swinging leg's hip drops.)
             if (Truthy(intent.HipRoll))
             {
@@ -659,15 +684,15 @@ namespace Hacs.Sim
             }
 
             double lean = stanceLean + (intent.Lean ?? 0);
-            double[] neck = { pelvis[0] + JsMath.Sin(lean) * L.Trunk, pelvis[1] + JsMath.Cos(lean) * L.Trunk, pelvis[2] + (Truthy(intent.Roll) ? JsMath.Sin(intent.Roll.Value) * L.Trunk : 0) };
+            double[] neck = Own(keep, pelvis[0] + JsMath.Sin(lean) * L.Trunk, pelvis[1] + JsMath.Cos(lean) * L.Trunk, pelvis[2] + (Truthy(intent.Roll) ? JsMath.Sin(intent.Roll.Value) * L.Trunk : 0));
             @out[P.Neck] = neck;
             double[] shoulderAxis = pool.YawRotate(0, 0, 1, blade);
             double[] shoulderBase = pool.Of(neck[0] + 0, neck[1] + -0.025 * H, neck[2] + 0);
-            @out[P.LShoulder] = AddScaled(shoulderBase, shoulderAxis, L.ShoulderSpan / 2);
-            @out[P.RShoulder] = AddScaled(shoulderBase, shoulderAxis, -L.ShoulderSpan / 2);
+            @out[P.LShoulder] = AddScaled(keep, shoulderBase, shoulderAxis, L.ShoulderSpan / 2);
+            @out[P.RShoulder] = AddScaled(keep, shoulderBase, shoulderAxis, -L.ShoulderSpan / 2);
             double[] headOffset = intent.HeadOffset;
             double headOffset0 = headOffset != null ? headOffset[0] : 0, headOffset1 = headOffset != null ? headOffset[1] : 0, headOffset2 = headOffset != null ? headOffset[2] : 0;
-            @out[P.Head] = new[] { neck[0] + (0.012 * H + headOffset0), neck[1] + (L.NeckToHead + headOffset1), neck[2] + headOffset2 };
+            @out[P.Head] = Own(keep, neck[0] + (0.012 * H + headOffset0), neck[1] + (L.NeckToHead + headOffset1), neck[2] + headOffset2);
             // A locked head (OUTFITS headLocked) goes where the trunk takes it: no slip, roll or bob of its own.
             bool headLocked = body.Gear?.HeadLocked == true;
             if (headLocked) @out[P.Head] = LockedHead(body, neck, new[] { JsMath.Sin(lean), JsMath.Cos(lean), 0 }, new[] { JsMath.Cos(lean), -JsMath.Sin(lean), 0 }, stanceLean);
@@ -685,7 +710,7 @@ namespace Hacs.Sim
             if (leaned != null)
             {
                 double[] neckAt = @out[P.Neck];
-                double[] headFrom = V3.Sub(@out[P.Head], neckAt);
+                double[] headFrom = pool.Sub(@out[P.Head], neckAt);
                 @out[P.Pelvis] = leaned.Roll(@out[P.Pelvis]);
                 @out[P.LHip] = leaned.Roll(@out[P.LHip]);
                 @out[P.RHip] = leaned.Roll(@out[P.RHip]);
@@ -693,7 +718,7 @@ namespace Hacs.Sim
                 @out[P.LShoulder] = leaned.Roll(@out[P.LShoulder]);
                 @out[P.RShoulder] = leaned.Roll(@out[P.RShoulder]);
                 // The head: carried with the trunk if it is bolted to it, else leaning by what the neck lets the lean take back.
-                @out[P.Head] = headLocked ? leaned.Roll(V3.Add(neckAt, headFrom)) : V3.Add(@out[P.Neck], leaned.Turn(headFrom, 1 - t.Config.World.RunMode.Turn.Head));
+                @out[P.Head] = headLocked ? leaned.Roll(pool.Add(neckAt, headFrom)) : Sum(keep, @out[P.Neck], leaned.Turn(headFrom, 1 - t.Config.World.RunMode.Turn.Head));
             }
 
             // Weight shifts onto the front foot to extend a punch: everything above the feet moves forward; the knees go half as far.
@@ -751,7 +776,7 @@ namespace Hacs.Sim
                     double outward = (left ? 1 : -1) * (intent.KneeOut ?? pose.KneeOut);
                     // A raised or kicking leg folds with its knee where the move puts it.
                     double[] kneeOverride = left ? intent.LKnee : intent.RKnee;
-                    @out[kneeAt] = kneeOverride ?? pool.Keep(mark, Joints.SwivelIntoRange(pool, t, hipAxes, "leg", side, hip,
+                    @out[kneeAt] = kneeOverride ?? pool.Keep(keep, mark, Joints.SwivelIntoRange(pool, t, hipAxes, "leg", side, hip,
                         TwoBoneIK(pool, hip, foot, L.Thigh, L.Shank, pool.Of(1, intent.Check && left ? 0.6 : 0, outward)), foot, margin: margin));
                     if (kneeOverride != null) @out[footAt] = (left ? intent.LFoot : intent.RFoot) ?? new[] { kneeOverride[0] + -0.2, kneeOverride[1] + -L.Shank * 0.8, kneeOverride[2] + 0 };
                 }
@@ -769,10 +794,10 @@ namespace Hacs.Sim
                 if (elbowOverride != null)
                 {
                     // Elbow strikes: the point of the elbow leads; the forearm folds back.
-                    double[] strikingElbow = V3.Add(shoulder, V3.Scale(V3.Normalize(V3.Sub(elbowOverride, shoulder)), L.UpperArm));
+                    double[] strikingElbow = Sum(keep, shoulder, pool.Scale(pool.Normalize(pool.Sub(elbowOverride, shoulder)), L.UpperArm));
                     @out[elbowAt] = strikingElbow;
                     double[] fist = (left ? lHand : rHand) ?? pool.Of(strikingElbow[0] + 0, strikingElbow[1] + 0.1, strikingElbow[2] + 0);
-                    @out[handAt] = V3.Add(strikingElbow, V3.Scale(V3.Normalize(V3.Sub(fist, strikingElbow)), L.ForearmToFist));
+                    @out[handAt] = Sum(keep, strikingElbow, pool.Scale(pool.Normalize(pool.Sub(fist, strikingElbow)), L.ForearmToFist));
                     continue;
                 }
                 bool weaponArm = weaponArms != null && Includes(weaponArms, side);
@@ -798,7 +823,7 @@ namespace Hacs.Sim
                     wanted = pool.Of(Js.Max(wanted[0], shoulder[0] + reach * H), wanted[1], wanted[2]);
                 }
                 // (A hand within reach is `wanted` itself: the intent's own array, or the guard point, kept as its own array.)
-                double[] target = pool.Keep(mark, ClampReach(pool, shoulder, wanted, (L.UpperArm + L.ForearmToFist) * 0.995));
+                double[] target = pool.Keep(keep, mark, ClampReach(pool, shoulder, wanted, (L.UpperArm + L.ForearmToFist) * 0.995));
                 @out[handAt] = target;
                 // (Running, `runArms` of the way to a runner's elbow: back and down, close to his side, not out like a guard's.)
                 // A hand that pulls from a thing or pushes at it (the string hand from the bow's grip) has its forearm on the line of the force: the
@@ -813,16 +838,16 @@ namespace Hacs.Sim
                 double[] elbow = TwoBoneIK(pool, shoulder, target, L.UpperArm, L.ForearmToFist, pole);
                 // Not mid-stroke: a swing's own path through the arm is what drives the blade. A shield arm's forearm lies where the shield's
                 // straps put it. Every arm's elbow within the shoulder's range behind the trunk (WORLD.joint.shoulder), whatever else holds it.
-                @out[elbowAt] = pool.Keep(mark, (weaponArm && (swinging || windingUp)) || intent.ShieldArm == side
+                @out[elbowAt] = pool.Keep(keep, mark, (weaponArm && (swinging || windingUp)) || intent.ShieldArm == side
                     ? Joints.SwivelIntoRange(pool, t, shoulderAxes, "arm", side, shoulder, elbow, target, shoulder: shoulderRange, twist: false)
                     : Joints.SwivelIntoRange(pool, t, shoulderAxes, "arm", side, shoulder, elbow, target, bladeDir: weaponArm ? (second ? offBladeDir : bladeDir) : null,
                         margin: weaponArm ? margin : 0, shoulder: shoulderRange));
                 // (A free arm's elbow kept clear of the trunk's side: POSE.armClear.)
-                if (!weaponArm && intent.ShieldArm != side && against == null) @out[elbowAt] = ElbowClearOfTrunk(pool, t, body, shoulderAxes, @out[P.Pelvis], shoulder, @out[elbowAt], target);
+                if (!weaponArm && intent.ShieldArm != side && against == null) @out[elbowAt] = ElbowClearOfTrunk(pool, t, body, shoulderAxes, @out[P.Pelvis], shoulder, @out[elbowAt], target, keep);
                 // (Every arm's bones out of the trunk itself: the limit the solver holds, Body/BodyVolume.cs.)
                 if (spineMade)
                 {
-                    @out[elbowAt] = ArmClearOfTrunk(pool, volume, spine, headAt, shoulderAxes, shoulderRange, left, shoulder, @out[elbowAt], target, out double[] need, pass == 2, hipAxes, weaponArm, L.ForearmToFist);
+                    @out[elbowAt] = ArmClearOfTrunk(pool, volume, spine, headAt, shoulderAxes, shoulderRange, left, shoulder, @out[elbowAt], target, out double[] need, pass == 2, hipAxes, weaponArm, L.ForearmToFist, keep);
                     if (need != null)
                     {
                         if (!weaponArm) { if (left) leftNeed = need; else rightNeed = need; }
@@ -832,13 +857,17 @@ namespace Hacs.Sim
             }
             if (weaponNeed == null && leftNeed == null && rightNeed == null) break;
             if (pass == 2) break;
-            if (weaponNeed != null) weaponGive = weaponGive == null ? weaponNeed : V3.Add(weaponGive, weaponNeed);
-            if (leftNeed != null) leftGive = leftGive == null ? leftNeed : V3.Add(leftGive, leftNeed);
-            if (rightNeed != null) rightGive = rightGive == null ? rightNeed : V3.Add(rightGive, rightNeed);
+            if (weaponNeed != null) weaponGive = weaponGive == null ? weaponNeed : pool.Add(weaponGive, weaponNeed);
+            if (leftNeed != null) leftGive = leftGive == null ? leftNeed : pool.Add(leftGive, leftNeed);
+            if (rightNeed != null) rightGive = rightGive == null ? rightNeed : pool.Add(rightGive, rightNeed);
             }
             pool.Release(mark);
             return @out;
         }
+
+        // (a point of the pose's own: a slot of `keep`, or an array of its own where there is none)
+        private static double[] Own(V3Pool keep, double x, double y, double z) => keep != null ? keep.Of(x, y, z) : new[] { x, y, z };
+        private static double[] Sum(V3Pool keep, double[] a, double[] b) => keep != null ? keep.Add(a, b) : V3.Add(a, b);
 
         // reachOut's tilt of one point about the hips (pose.js:320).
         private static void TiltAbout(List<double[]> @out, int index, double[] pelvis, ReachOut reachOut) =>

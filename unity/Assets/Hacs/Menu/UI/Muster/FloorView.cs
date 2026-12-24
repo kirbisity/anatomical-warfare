@@ -14,7 +14,7 @@ namespace Hacs.Menu.UI
     /// two fingers, and one button shows the whole field again. The x of the arena runs left to right (red on the left), z top to bottom. It holds no state of
     /// the battle: it asks the <see cref="MusterSheet"/> and says what was done through <see cref="Changed"/> and <see cref="Said"/>.
     /// </summary>
-    public sealed class FloorView : VisualElement
+    public sealed class FloorView : VisualElement, IPadField
     {
         private const float Margin = 14f, ClickSlop = 5f, EraseReach = 2.0f, GrabPixels = 11f;
         private const float ZoomMost = 6f, ZoomStep = 1.5f, WheelStep = 1.25f;   // (musterview.js MUSTER_VIEW zoomMost, zoomStep, wheelStep)
@@ -175,10 +175,9 @@ namespace Hacs.Menu.UI
                     string words = GroundWords?.Invoke(corner);
                     _grounds[i].text = string.IsNullOrEmpty(words) ? "" : words.ToUpperInvariant();
                     SideZone zone = _sheet.Zone(corner);
-                    bool mine = corner == Corner;
                     Vector2 a = ToScreen(zone.MinX, zone.MinZ), b = ToScreen(zone.MaxX, zone.MaxZ);
-                    // this side's name in its box's far corner, the other's across the middle of its box
-                    float x = mine ? Math.Min(a.x, b.x) + 4 : (a.x + b.x) / 2 - 40, y = mine ? Math.Min(a.y, b.y) + 3 : Math.Min(r.height - 28, Math.Max(4, (a.y + b.y) / 2));
+                    // each side's name in its box's corner (the other's stood across the middle, over his men)
+                    float x = Math.Min(a.x, b.x) + 4, y = Math.Min(a.y, b.y) + 3;
                     _grounds[i].style.left = Math.Max(2, Math.Min(r.width - 60, x));
                     _grounds[i].style.top = Math.Max(2, y);
                 }
@@ -380,6 +379,7 @@ namespace Hacs.Menu.UI
                     at++;
                 }
             }
+            if (_padIn) DrawCursor(p);
             if (_dragging)
             {
                 Color tint = Corner == "red" ? Red : Blue;
@@ -420,12 +420,18 @@ namespace Hacs.Menu.UI
                 return;
             }
             if (e.button != 0 && e.button != 1 && e.button != 2) return;
-            _from = _to = _last = Local(e);
             _pressId = e.pointerId;
+            Press(Local(e), e.button == 1, _panMode || e.button == 1 || e.button == 2);
+        }
+
+        // A press at a point of the map, by the pointer or the pad's cursor.
+        private void Press(Vector2 at, bool right, bool pans)
+        {
+            _from = _to = _last = at;
             _pressed = true;
             _moved = false;
-            _right = e.button == 1;
-            _pans = _panMode || e.button == 1 || e.button == 2;
+            _right = right;
+            _pans = pans;
             _manCorner = null;
             _manIndex = -1;
             if (!_pans && !Erase && !Leader && ManUnder(_from, out string corner, out int index))
@@ -506,10 +512,15 @@ namespace Hacs.Menu.UI
                 return;
             }
             if (!_pressed || e.pointerId != _pressId) return;
+            Lift(Local(e), e.button == 0);
+        }
+
+        private void Lift(Vector2 at, bool acts)
+        {
             _pressed = false;
             bool was = _dragging;
             _dragging = false;
-            _to = Local(e);
+            _to = at;
             if (_pans)
             {
                 // (a right tap with no move still takes the man under it away, as it always did here)
@@ -517,7 +528,7 @@ namespace Hacs.Menu.UI
                 Redraw();
                 return;
             }
-            if (e.button == 0)
+            if (acts)
             {
                 if (Erase) EraseAt(_to);
                 else if (Leader) LeaderAt(_to);
@@ -572,6 +583,96 @@ namespace Hacs.Menu.UI
         }
 
         private string Word(string key) => _strings == null ? key : _strings.T(key);
+
+        // ---- The pad's cursor --------------------------------------------------------------------------------------------------------------------
+
+        private bool _padIn;
+        private Vector2 _padAt;
+
+        /// <summary>The unit to place, and the side placed for, changed by the pad on the field (a step each).</summary>
+        public event Action<int> UnitAsked, SideAsked;
+
+        /// <summary>The panel over the field about the man picked, where it is up (the screen's).</summary>
+        public Func<VisualElement> Asks { get; set; }
+
+        public float PadSpan => Math.Min(contentRect.width, contentRect.height);
+        public bool PadHeld => _padIn && _pressed;
+        public VisualElement PadAsks => Picked.HasValue ? Asks?.Invoke() : null;
+
+        public void PadEnter(bool on)
+        {
+            if (on == _padIn) return;
+            if (!on && _pressed) { _pressed = _dragging = false; _manCorner = null; _manIndex = -1; }
+            _padIn = on;
+            if (on && (_padAt == Vector2.zero || !contentRect.Contains(_padAt))) _padAt = Mine();
+            Redraw();
+        }
+
+        // Where the cursor stands first: the middle of the side's own men, else of the map.
+        private Vector2 Mine()
+        {
+            double x = 0, z = 0;
+            int n = 0;
+            foreach (PlacedMan man in _sheet.Men(Corner)) { x += man.X; z += man.Z; n++; } // js-for-of
+            Vector2 at = n > 0 ? ToScreen(x / n, z / n) : Centre();
+            return contentRect.Contains(at) ? at : Centre();
+        }
+
+        // The cursor on the nearest half metre.
+        private Vector2 Snapped()
+        {
+            ToWorld(_padAt, out double x, out double z);
+            return ToScreen(PadCursor.Snapped(x), PadCursor.Snapped(z));
+        }
+
+        public void PadMove(Vector2 by)
+        {
+            if (by == Vector2.zero) return;
+            Vector2 want = _padAt + by, held = new Vector2(Mathf.Clamp(want.x, 8f, contentRect.width - 8f), Mathf.Clamp(want.y, 8f, contentRect.height - 8f));
+            _padAt = held;
+            // (zoomed in, the map comes along at its edge)
+            if (_zoom > 1.01f && want != held) PadPan(held - want);
+            if (_pressed)
+            {
+                _to = Snapped();
+                if ((_to - _from).magnitude >= ClickSlop) _moved = true;
+            }
+            MarkDirtyRepaint();
+        }
+
+        public void PadPan(Vector2 by)
+        {
+            if (_zoom <= 1.01f) return;
+            _pan += by;
+            if (_pressed) _from += by;
+            Redraw();
+        }
+
+        public void PadZoom(float by) => ZoomAt(by, _padAt);
+
+        public void PadPress(bool down)
+        {
+            if (down) { if (!_pressed) Press(Snapped(), false, false); MarkDirtyRepaint(); }
+            else if (_pressed) Lift(Snapped(), true);
+        }
+
+        public void PadErase() { EraseAt(_padAt); Redraw(); }
+        public void PadNext() => UnitAsked?.Invoke(1);
+        public void PadSide(int step) => SideAsked?.Invoke(step);
+
+        private void DrawCursor(Painter2D p)
+        {
+            Vector2 at = Snapped();
+            for (int pass = 0; pass < 2; pass++)
+            {
+                p.strokeColor = pass == 0 ? new Color(0f, 0f, 0f, 0.8f) : Color.white;
+                p.lineWidth = pass == 0 ? 5f : 2f;
+                p.BeginPath();
+                p.Arc(at, 9f, Angle.Degrees(0), Angle.Degrees(360));
+                foreach (Vector2 way in new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right }) { p.MoveTo(at + way * 9f); p.LineTo(at + way * 17f); }
+                p.Stroke();
+            }
+        }
 
         // Why a placing at the point could not be done, said in words: the other side's ground, or none.
         private string WhyNot(double x, double z)

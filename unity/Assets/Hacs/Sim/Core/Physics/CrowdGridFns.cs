@@ -83,6 +83,16 @@ namespace Hacs.Sim.Physics
         /// </summary>
         int[] VisitMarks { get; set; }
         int VisitStamp { get; set; }
+        /// <summary>crowdFirst's men not yet settled, kept between looks (allocation lane). Not the source's state either.</summary>
+        CrowdPending Pending { get; }
+    }
+
+    /// <summary>CrowdFirst's scratch: its list of men and its sort's arrays, one look at a time (a look inside a look makes its own).</summary>
+    public sealed class CrowdPending
+    {
+        internal readonly List<CrowdGridFns.Pending> Men = new List<CrowdGridFns.Pending>();
+        internal CrowdGridFns.Pending[] SortFrom, SortTo;
+        internal bool Busy;
     }
 
     /// <summary>newCrowdGrid(): an empty grid.</summary>
@@ -114,6 +124,7 @@ namespace Hacs.Sim.Physics
         public void FoundSort() => Js.StableSortAscending(_found, ref _sortFrom, ref _sortTo);
         public int[] VisitMarks { get; set; }
         public int VisitStamp { get; set; }
+        public CrowdPending Pending { get; } = new CrowdPending();
     }
 
     /// <summary>A fresh module state: `crowdGrids = { think: newCrowdGrid(), step: newCrowdGrid() }`, `liveCrowdGrid = null`.</summary>
@@ -198,12 +209,15 @@ namespace Hacs.Sim.Physics
                 else start[CellOf(gx[index], gz[index], minX, minZ, cell, nz) + 1] += 1;
             }
             for (int k = 0; k < n; k += 1) start[k + 1] += start[k];
-            var next = new int[n];
-            Array.Copy(start, next, n);
-            for (int index = 0; index < count; index += 1)
+            // (Laid from the last man to the first, each cell filled from its end down by its own end in `start`, which then holds its beginning and is moved
+            // back a place: the same order as from the first up, with no second array.)
+            int laid = start[n];
+            for (int index = count - 1; index >= 0; index -= 1)
             {
-                if (IsFinite(gx[index]) && IsFinite(gz[index])) grid.Order[next[CellOf(gx[index], gz[index], minX, minZ, cell, nz)]++] = index;
+                if (IsFinite(gx[index]) && IsFinite(gz[index])) grid.Order[--start[CellOf(gx[index], gz[index], minX, minZ, cell, nz) + 1]] = index;
             }
+            for (int k = 0; k < n; k += 1) start[k] = start[k + 1];
+            start[n] = laid;
             grid.World = world;
             grid.Count = count;
             grid.Cell = cell;
@@ -365,6 +379,52 @@ namespace Hacs.Sim.Physics
             return FinishCrowdLook(grid, world);
         }
 
+        /// <summary>CrowdNear of one point and one segment, the men put in <paramref name="into"/> (cleared first) with nothing made; false, <paramref name="into"/> untouched, with no grid live.</summary>
+        public static bool CrowdNearInto(ICrowdWorld world, double x, double z, double radius, double ax, double az, double bx, double bz, double width, List<ICrowdFighter> into)
+        {
+            ICrowdGridCells grid = CrowdGridFor(world);
+            if (grid == null) return false;
+            grid.FoundClear();
+            double cell = grid.Cell;
+            double minX = grid.MinX;
+            double minZ = grid.MinZ;
+            double slack = world.CrowdGridTable.Slack;
+            double reach = radius + slack;
+            AddCrowdCells(grid, Math.Floor((x - reach - minX) / cell), Math.Floor((x + reach - minX) / cell), Math.Floor((z - reach - minZ) / cell), Math.Floor((z + reach - minZ) / cell), null);
+            // (AddCrowdCells with CrowdNear's `keep` of a segment written out.)
+            reach = width + slack;
+            double dx = bx - ax;
+            double dz = bz - az;
+            double length2 = dx * dx + dz * dz;
+            double margin = reach + cell * Sqrt1Over2;
+            double fx = Js.Max(0, Math.Floor((Js.Min(ax, bx) - reach - minX) / cell));
+            double tx = Js.Min(grid.Nx - 1, Math.Floor((Js.Max(ax, bx) + reach - minX) / cell));
+            double fz = Js.Max(0, Math.Floor((Js.Min(az, bz) - reach - minZ) / cell));
+            double tz = Js.Min(grid.Nz - 1, Math.Floor((Js.Max(az, bz) + reach - minZ) / cell));
+            for (double cx = fx; cx <= tx; cx += 1)
+            {
+                for (double cz = fz; cz <= tz; cz += 1)
+                {
+                    double mx = minX + (cx + 0.5) * cell - ax;
+                    double mz = minZ + (cz + 0.5) * cell - az;
+                    double t = length2 > 0 ? Js.Max(0, Js.Min(1, (mx * dx + mz * dz) / length2)) : 0;
+                    if (!(JsMath.Hypot(mx - t * dx, mz - t * dz) <= margin)) continue;
+                    int k = (int)(cx * grid.Nz + cz);
+                    for (int at = grid.Start[k]; at < grid.Start[k + 1]; at += 1)
+                    {
+                        int index = grid.Order[at];
+                        if (grid.Seen[index] == 0)
+                        {
+                            grid.Seen[index] = 1;
+                            grid.FoundAdd(index);
+                        }
+                    }
+                }
+            }
+            FinishCrowdLookInto(grid, world, into);
+            return true;
+        }
+
         /// <summary>
         /// Each man who may be within `radius` m of (x, z) put to `visit(man)`, in no set order and without a list made: for a look whose answer does not
         /// hang on the order its men come in. False with no grid live (the caller then walks world.fighters as before).
@@ -393,6 +453,35 @@ namespace Hacs.Sim.Physics
             }
             for (int i = 0; i < grid.LooseCount; i += 1) visit(fighters[grid.LooseAt(i)]);
             for (int index = (int)grid.Count; index < fighters.Count; index += 1) visit(fighters[index]);
+            return true;
+        }
+
+        /// <summary>CrowdEach's men, in the order it visits them, in a list emptied first: for a caller that would make a delegate for each call.</summary>
+        internal static bool CrowdEachInto(ICrowdWorld world, double x, double z, double radius, List<ICrowdFighter> into)
+        {
+            into.Clear();
+            ICrowdGridCells grid = CrowdGridFor(world);
+            if (grid == null) return false;
+            double cell = grid.Cell;
+            double minX = grid.MinX;
+            double minZ = grid.MinZ;
+            double nz = grid.Nz;
+            double reach = radius + world.CrowdGridTable.Slack;
+            double fx = Js.Max(0, Math.Floor((x - reach - minX) / cell));
+            double tx = Js.Min(grid.Nx - 1, Math.Floor((x + reach - minX) / cell));
+            double fz = Js.Max(0, Math.Floor((z - reach - minZ) / cell));
+            double tz = Js.Min(nz - 1, Math.Floor((z + reach - minZ) / cell));
+            IReadOnlyList<ICrowdFighter> fighters = world.Fighters;
+            for (double cx = fx; cx <= tx; cx += 1)
+            {
+                for (double cz = fz; cz <= tz; cz += 1)
+                {
+                    int k = (int)(cx * nz + cz);
+                    for (int at = grid.Start[k]; at < grid.Start[k + 1]; at += 1) into.Add(fighters[grid.Order[at]]);
+                }
+            }
+            for (int i = 0; i < grid.LooseCount; i += 1) into.Add(fighters[grid.LooseAt(i)]);
+            for (int index = (int)grid.Count; index < fighters.Count; index += 1) into.Add(fighters[index]);
             return true;
         }
 
@@ -449,13 +538,14 @@ namespace Hacs.Sim.Physics
         /// `pending.sort((a, b) => (a.apart - b.apart) || (a.index - b.index))`, in place. No two have the same index, so the order is total and any
         /// stable sort gives this one: an insertion sort for a few (nothing made), else the merge sort.
         /// </summary>
-        private static void SortPending(List<Pending> pending)
+        private static void SortPending(CrowdPending scratch)
         {
+            List<Pending> pending = scratch.Men;
             int n = pending.Count;
             if (n < 2) return;
             if (n > 32)
             {
-                Js.StableSort(pending, (a, b) => Js.Or(a.Apart - b.Apart, a.Index - b.Index));
+                Js.StableSort(pending, (a, b) => Js.Or(a.Apart - b.Apart, a.Index - b.Index), ref scratch.SortFrom, ref scratch.SortTo);
                 return;
             }
             for (int i = 1; i < n; i++)
@@ -471,7 +561,7 @@ namespace Hacs.Sim.Physics
             }
         }
 
-        private sealed class Pending
+        internal struct Pending
         {
             public double Apart;
             public int Index;
@@ -488,13 +578,29 @@ namespace Hacs.Sim.Physics
             man = null;
             ICrowdGridCells grid = CrowdGridFor(world);
             if (grid == null) return false;
+            CrowdPending scratch = grid.Pending.Busy ? new CrowdPending() : grid.Pending;
+            scratch.Busy = true;
+            scratch.Men.Clear();
+            try
+            {
+                return CrowdFirst(world, grid, scratch, x, z, within, counts, accept, out man);
+            }
+            finally
+            {
+                scratch.Busy = false;
+            }
+        }
+
+        private static bool CrowdFirst(ICrowdWorld world, ICrowdGridCells grid, CrowdPending scratch, double x, double z, double within, Func<ICrowdFighter, bool> counts, Func<ICrowdFighter, bool> accept, out ICrowdFighter man)
+        {
+            man = null;
             double cell = grid.Cell;
             double minX = grid.MinX;
             double minZ = grid.MinZ;
             double nx = grid.Nx;
             double nz = grid.Nz;
             double slack = world.CrowdGridTable.Slack;
-            var pending = new List<Pending>();
+            List<Pending> pending = scratch.Men;
             // (Local functions, not delegates: they close over these as a struct, no closure object or delegate made a call.)
             void add(int index)
             {
@@ -534,7 +640,7 @@ namespace Hacs.Sim.Physics
                 }
                 // Settled: those nearer than any man not yet looked at can be (all, once every ring is done).
                 double bound = ring > rings ? double.PositiveInfinity : Js.Min(Js.Min(Js.Min(x - (minX + (cx - ring) * cell), minX + (cx + ring + 1) * cell - x), z - (minZ + (cz - ring) * cell)), minZ + (cz + ring + 1) * cell - z) - slack;
-                SortPending(pending);
+                SortPending(scratch);
                 while (pending.Count > 0 && pending[0].Apart < bound)
                 {
                     ICrowdFighter first = pending[0].Man;
@@ -555,7 +661,23 @@ namespace Hacs.Sim.Physics
         /// of equals by index, as a walk over everyone in index order finds him. Returns false (JS undefined) with no grid live; else true, and `best` is
         /// the man or null.
         /// </summary>
-        public static bool CrowdNearest(ICrowdWorld world, double x, double z, Func<ICrowdFighter, double> measure, out ICrowdFighter best)
+        public static bool CrowdNearest(ICrowdWorld world, double x, double z, Func<ICrowdFighter, double> measure, out ICrowdFighter best) => CrowdNearest(world, x, z, new ByFunction(measure), out best);
+
+        /// <summary>CrowdNearest's `measure`, as a struct (no closure, no delegate made a look).</summary>
+        public interface ICrowdMeasure
+        {
+            double Of(ICrowdFighter man);
+        }
+
+        private readonly struct ByFunction : ICrowdMeasure
+        {
+            private readonly Func<ICrowdFighter, double> _measure;
+            public ByFunction(Func<ICrowdFighter, double> measure) { _measure = measure; }
+            public double Of(ICrowdFighter man) => _measure(man);
+        }
+
+        /// <summary>CrowdNearest by a struct's measure.</summary>
+        public static bool CrowdNearest<TMeasure>(ICrowdWorld world, double x, double z, TMeasure measure, out ICrowdFighter best) where TMeasure : struct, ICrowdMeasure
         {
             best = null;
             ICrowdGridCells grid = CrowdGridFor(world);
@@ -569,28 +691,28 @@ namespace Hacs.Sim.Physics
             ICrowdFighter found = null;
             double bestIndex = double.PositiveInfinity;
             double bestDistance = double.PositiveInfinity;
-            Action<int> consider = index =>
+            void consider(int index)
             {
-                double distance = measure(world.Fighters[index]);
+                double distance = measure.Of(world.Fighters[index]);
                 if (distance < bestDistance || (distance == bestDistance && distance != double.PositiveInfinity && index < bestIndex))
                 {
                     found = world.Fighters[index];
                     bestIndex = index;
                     bestDistance = distance;
                 }
-            };
+            }
             for (int i = 0; i < grid.LooseCount; i += 1) consider(grid.LooseAt(i));
             for (int index = (int)grid.Count; index < world.Fighters.Count; index += 1) consider(index);
             double cx = Math.Floor((x - minX) / cell);
             double cz = Math.Floor((z - minZ) / cell);
-            Action<double, double> visit = (gx, gz) =>
+            void visit(double gx, double gz)
             {
                 if (gx < 0 || gz < 0 || gx >= nx || gz >= nz) return;
                 double kd = gx * nz + gz;
                 if (double.IsNaN(kd)) return;
                 int k = (int)kd;
                 for (int at = grid.Start[k]; at < grid.Start[k + 1]; at += 1) consider(grid.Order[at]);
-            };
+            }
             double rings = Js.Max(nx, nz) + Js.Max(Math.Abs(cx), Math.Abs(cz)) + 1;
             for (double ring = 0; ring <= rings; ring += 1)
             {

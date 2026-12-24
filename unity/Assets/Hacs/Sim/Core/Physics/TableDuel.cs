@@ -274,10 +274,13 @@ namespace Hacs.Sim.Physics
             TableDuelTable table = world.Tables.Config.TableDuel;
             double x = fighter.X[P.Pelvis * 3];
             double z = fighter.X[P.Pelvis * 3 + 2];
-            IReadOnlyList<Fighter> around = CrowdNear(world, x, z, table.Near) ?? world.Fighters;
-            for (int i = 0; i < around.Count; i += 1)
+            // (`crowdNear(world, [[x, z, radius]])`, the men the live grid has near him in index order, in the engine's list; all of them with no grid live.)
+            List<ICrowdFighter> near = world.Engine.Ai.Scratch.GhostNear;
+            bool gridded = CrowdGridFns.CrowdNearPointInto(world, x, z, table.Near, near);
+            int count = gridded ? near.Count : world.Fighters.Count;
+            for (int i = 0; i < count; i += 1)
             {
-                Fighter other = around[i];
+                Fighter other = gridded ? (Fighter)near[i] : world.Fighters[i];
                 // (Nor one crawling, nor one at a man on the floor (finisher.js): neither is in an exchange with a man standing.)
                 if (other == fighter || other.Corner == fighter.Corner || other.Corner == "grey" || other.State != FighterStates.Up || other.Crawling == true || other.Finisher != null) continue;
                 if (JsMath.Hypot(other.X[P.Pelvis * 3] - x, other.X[P.Pelvis * 3 + 2] - z) < table.Near && !Ghostable(world, other)) return false;
@@ -373,7 +376,7 @@ namespace Hacs.Sim.Physics
         // ---- :260 keptInFull -----------------------------------------------------------------------------------------------------------------
 
         /// <summary>keptInFull's `{ id, score }`.</summary>
-        private readonly struct Ranked
+        internal readonly struct Ranked
         {
             public readonly double Id;
             public readonly double Score;
@@ -394,8 +397,11 @@ namespace Hacs.Sim.Physics
         {
             FullCircle circle = FullCircleOf(world);
             OrderedSet<double> before = world.InFull ?? new OrderedSet<double>();
-            var close = new List<double>();
-            var rest = new List<Ranked>();
+            AiScratch scratch = world.Engine.Ai.Scratch;
+            List<double> close = scratch.InFullClose;
+            List<Ranked> rest = scratch.InFullRest;
+            close.Clear();
+            rest.Clear();
             double[] eye = view.Eye;
             double keep = world.Tables.Config.TableDuel.Keep;
             for (int i = 0; i < world.Fighters.Count; i += 1)
@@ -408,8 +414,11 @@ namespace Hacs.Sim.Physics
                 if (apart < circle.Far || fighter.Mount != null || (view.Engaged != null && view.Engaged.Contains(fighter.Id))) close.Add(fighter.Id);
                 else rest.Add(new Ranked(fighter.Id, apart * (before.Contains(fighter.Id) ? keep : 1)));
             }
-            Js.StableSort(rest, (a, b) => OrNumber(a.Score - b.Score, a.Id - b.Id));
-            var kept = new OrderedSet<double>();
+            Js.StableSort(rest, (a, b) => OrNumber(a.Score - b.Score, a.Id - b.Id), ref scratch.InFullFrom, ref scratch.InFullTo);
+            // (Two sets in turn: the one the world holds is `before`, read above and let go below.)
+            if (scratch.InFullA == null) { scratch.InFullA = new OrderedSet<double>(); scratch.InFullB = new OrderedSet<double>(); }
+            OrderedSet<double> kept = ReferenceEquals(world.InFull, scratch.InFullA) ? scratch.InFullB : scratch.InFullA;
+            kept.Clear();
             for (int i = 0; i < close.Count; i += 1) kept.Add(close[i]);
             for (int i = 0; i < rest.Count; i += 1)
             {
@@ -458,19 +467,6 @@ namespace Hacs.Sim.Physics
         private static bool DrivenOf(Fighter fighter) => fighter.Driven == true;
 
         // ---- placeholders: other slices' code (the lead swaps in the real calls at integration) ----------------------------------------------
-
-        /// <summary>
-        /// `crowdNear(world, [[x, z, radius]])` (crowdgrid.js:133, C4b's CrowdGridFns.CrowdNear over the World as ICrowdWorld, since A8a): the men the
-        /// live grid has near (x, z), in index order; null with no grid live (the caller walks world.fighters).
-        /// </summary>
-        private static IReadOnlyList<Fighter> CrowdNear(World world, double x, double z, double radius)
-        {
-            List<ICrowdFighter> near = CrowdGridFns.CrowdNear(world, new[] { new[] { x, z, radius } });
-            if (near == null) return null;
-            var men = new List<Fighter>(near.Count);
-            for (int i = 0; i < near.Count; i += 1) men.Add((Fighter)near[i]);
-            return men;
-        }
 
         /// <summary>`outfitOf(fighter.body.inputs).kind`: Outfits.OutfitOf over BodyInputs as IOutfitInputs (C6b.3's seam, since A8a), the world's memo.</summary>
         private static string OutfitKindOf(World world, Fighter fighter) => Outfits.OutfitOf(world.Tables, world.Memo, fighter.Body.Inputs).Kind;

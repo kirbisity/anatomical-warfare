@@ -56,7 +56,7 @@ namespace Hacs.Sim.Physics
         /// whose rounded top is highest there, at least WORLD.bodyFooting `least` off the floor and no higher than `most` of `legLength`. Null if
         /// it comes down on the floor.
         /// </summary>
-        public static Underfoot PartUnder(Tables tables, MemoTables memo, List<Fighter> fighters, List<double> near, double x, double z, double sole, Func<Fighter, bool> skip, double legLength = double.PositiveInfinity)
+        public static Underfoot PartUnder(Tables tables, MemoTables memo, List<Fighter> fighters, List<double> near, double x, double z, double sole, Func<Fighter, bool> skip, double legLength = double.PositiveInfinity, Fighter but = null)
         {
             Config config = tables.Config;
             CfgWorldBodyFooting spec = config.World.BodyFooting;
@@ -68,7 +68,7 @@ namespace Hacs.Sim.Physics
             {
                 int at = near != null ? (int)near[k] : k;
                 Fighter fighter = at < fighters.Count ? fighters[at] : null;
-                if (fighter == null || fighter.Mount != null || (skip != null && skip(fighter))) continue;
+                if (fighter == null || fighter.Mount != null || fighter == but || (skip != null && skip(fighter))) continue;
                 int pelvis = P.Pelvis * 3;
                 if (Math.Abs(fighter.X[pelvis] - x) > reach || Math.Abs(fighter.X[pelvis + 2] - z) > reach) continue;
                 if (!LyingLow(config, memo, fighter)) continue;

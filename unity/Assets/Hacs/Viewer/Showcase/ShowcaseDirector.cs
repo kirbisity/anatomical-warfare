@@ -1587,6 +1587,10 @@ namespace Hacs.Viewer.Showcase
         private float _hacsLookBefore;
         private float _exposureBase, _meter;
 
+        /// <summary>Where sunlit skin begins to be held under white, and the most it comes to (linear, after the exposure); <c>-hacsSkinAsBefore</c>: neither.</summary>
+        public const float SkinKnee = 0.2f, SkinMost = 0.42f;
+        private static readonly bool SkinAsBefore = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsSkinAsBefore") >= 0;
+
         /// <summary>The camera's metering (F3): looking into the sun the lens is stopped down, away from it opened up, eased as a man's eye is (a cut's first frame: at once).</summary>
         private void Meter(Camera camera, bool snap)
         {
@@ -1607,6 +1611,7 @@ namespace Hacs.Viewer.Showcase
             // that meter, blew Carrhae's sand to white. Its own stop down)
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
+            Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -_switchAdjust.postExposure.value)));
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
             if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
         }
@@ -2063,7 +2068,7 @@ namespace Hacs.Viewer.Showcase
                 {
                     _firePlace = _stage?.Dressing;
                     _fire.ClearPlace();
-                    if (_firePlace != null) foreach (Places.PlaceDressing.Burning b in _firePlace.Fires) _fire.AddPlace(b.At, b.Fire, b.Column, b.Smoke, b.Glow);
+                    if (_firePlace != null) foreach (Places.PlaceDressing.Burning b in _firePlace.Fires) _fire.AddPlace(b.At, b.Fire, b.Column, b.Smoke, b.Glow, b.Thick);
                 }
                 // (live11: a night finish's torches stronger and wider (the blue hour's: the men near the fire warmly lit, as the references' people near a lamp are))
                 Places.PlaceWeatherLook fireLook = OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
@@ -2091,8 +2096,10 @@ namespace Hacs.Viewer.Showcase
             if (ChaseCamera(v)) { LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
             LiveShot(v);
             Meter(v.ViewCamera, _snapShot);
+            FrameBytes.Mark("camera: the shot chosen");
             ShotMeter.Start();
             PlaceShot(v);
+            FrameBytes.Mark("camera: placed");
             ShotMeter.Stop();
             LiveFx(v);
             Breathe(v.ViewCamera);
@@ -2107,11 +2114,14 @@ namespace Hacs.Viewer.Showcase
         private void LiveFx(BattleViewer v)
         {
             if (Live == null || ImpactFx == null || !ImpactFx.IsLive || v.Source == null) return;
+            FrameBytes.Mark("camera: placed");
             ImpactFx.Update(v.Playback.Time, v.Drawn);
             ImpactFx.ApplyLiveFeel(v.ViewCamera, Live.Now);
+            FrameBytes.Mark("impacts, live");
             // (slice V2: the page's small effects the frames alone do not give: the sweat off a blow, the blood on the blade, the blades' glints, the mist and the art's gleam and burst)
             _artBlood ??= (at, way, count, speed) => BloodFx?.Player?.Blood.Spawn(at[0], at[1], at[2], way[0], way[1], way[2], count, speed);
             Extras?.Update(v, Live, sun, ImpactFx, _artBlood);
+            FrameBytes.Mark("extras");
         }
 
         private void PlaceShot(BattleViewer v)
@@ -3496,9 +3506,48 @@ namespace Hacs.Viewer.Showcase
         private float _mouseAt = -100f, _mouseYaw, _mousePitch, _mouseDistance;
         private Vector3 _mouseTarget, _mouseTargetVelocity;
 
+        /// <summary>A gamepad's share of the watching camera this frame, as a drag (px) and a wheel (z); null: none (the player's assembly sets it).</summary>
+        public static Func<Vector3> PadLook;
+        /// <summary>A gamepad's step to the next man to follow (+1) or the one before (-1) this frame; 0: none.</summary>
+        public static Func<int> PadStep;
+
+        // The next man standing after (or before) the one followed; from nobody, the one nearest the picture's middle.
+        private int StepMan(Camera camera, FrameBuffer frame, int step)
+        {
+            int count = frame.FighterCount;
+            if (Held == MouseHold.Follow && Followed >= 0 && Followed < count)
+            {
+                for (int n = 1; n < count; n++)
+                {
+                    int man = ((Followed + step * n) % count + count) % count;
+                    if (FrameFlags.State(frame.Flags[man]) != FrameFlags.Out) return man;
+                }
+                return Followed;
+            }
+            int near = -1;
+            float best = float.MaxValue;
+            for (int man = 0; man < count; man++)
+            {
+                if (FrameFlags.State(frame.Flags[man]) == FrameFlags.Out) continue;
+                Vector3 at = camera.WorldToViewportPoint(frame.Particle(man, P.Pelvis));
+                if (at.z <= 0f) continue;
+                float off = (at.x - 0.5f) * (at.x - 0.5f) + (at.y - 0.5f) * (at.y - 0.5f) + at.z * 0.0005f;
+                if (off < best) { best = off; near = man; }
+            }
+            return near;
+        }
+        private Vector2 _padDrag;
+
         /// <summary>Round 21: the mouse this frame (the page's wheel deltaY: a notch of the Input System's uniform scroll is the page's 100).</summary>
         private MouseCamera.Pointer ReadPointer()
         {
+            Vector3 pad = PadLook != null ? PadLook() : Vector3.zero;
+            if (pad != Vector3.zero)
+            {
+                _mouse.PagePixel = LiveMouse.DisplayScale;
+                _padDrag += new Vector2(pad.x, pad.y);
+                return new MouseCamera.Pointer { View = pad.x != 0f || pad.y != 0f, Position = _padDrag, Wheel = pad.z };
+            }
             var mouse = UnityEngine.InputSystem.Mouse.current;
             if (mouse == null) return default;
             var keys = UnityEngine.InputSystem.Keyboard.current;
@@ -3579,6 +3628,12 @@ namespace Hacs.Viewer.Showcase
                 // (frameAll: the shots take the camera again from where it stands, eased back to their pair, not cut)
                 if (Held != MouseHold.Auto) GiveBack(camera);
                 return false;
+            }
+            int stepped = PadStep != null ? PadStep() : 0;
+            if (stepped != 0)
+            {
+                int man = StepMan(camera, frame, stepped);
+                if (man >= 0) { Take(camera); Held = MouseHold.Follow; Followed = man; _mouseAt = now; }
             }
             if (g.Tap == 1)
             {

@@ -319,7 +319,7 @@ namespace Hacs.Sim.Physics
                 double[] secondB = endsVec.Point(second.X, (int)two.B);
                 double secondLength = two.Capsule.BLength ?? 0;
                 if (secondLength != 0 && !double.IsNaN(secondLength)) secondB = endsVec.Lerp(secondA, secondB, secondLength);
-                Closest closest = ClosestBetween(firstA, firstB, secondA, secondB);
+                Closest closest = ClosestBetweenInto(world.Engine.Physics.PushClosest, firstA, firstB, secondA, secondB);
                 endsVec.Release(endsMark);
                 double nearX = closest.OnFirst[0] - closest.OnSecond[0];
                 double nearY = closest.OnFirst[1] - closest.OnSecond[1];

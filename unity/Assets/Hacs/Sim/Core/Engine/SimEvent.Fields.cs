@@ -105,6 +105,7 @@ namespace Hacs.Sim.Engine
         "hangfire", "time,kind,fighter,effects",
         "heavy", "time,kind,attacker,punch,effects",
         "held", "time,kind,fighter,attacker,effects",
+        "horseBolts", "time,kind,horse,rider:u,effects",
         "horseCrash", "time,kind,horse,rider:u,other,speed,impulse,energy,dv,target,effects",
         "horseCrash", "time,kind,horse,rider:u,speed,impulse,energy,block,target,effects,dv",
         "horseDown", "time,kind,horse,rider:u,attacker:u,effects",

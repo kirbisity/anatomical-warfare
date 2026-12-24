@@ -172,7 +172,7 @@ namespace Hacs.Sim.Physics
             // (SwivelIntoRange gives the knee itself where its range holds: only when it does not does it build anything.)
             double excess = 0;
             if (axes != null) excess += System.Math.Abs(Joints.TwistExcessFast(t, "leg", Joints.LimbTwistInto(scratch.Vec.TurnA, t, axes, "leg", side, hip, knee, foot), margin));
-            double[] swivelled = axes == null || excess == 0 ? knee : Joints.SwivelIntoRange(t, axes, "leg", side, hip, knee, foot, margin: margin);
+            double[] swivelled = axes == null || excess == 0 ? knee : Joints.SwivelIntoRange(v, t, axes, "leg", side, hip, knee, foot, margin: margin);
             Copy3(target, swivelled);
             v.Release(mark);
         }
@@ -341,12 +341,18 @@ namespace Hacs.Sim.Physics
             double fatigue = Overdraft.FatigueScale(t.Config, fighter.Stamina) * HeatFns.HeatStrength(t.Config, fighter);
             double legFatigue = 1 - t.Config.World.Rise.LegFatigue * (1 - fatigue);
             double capacity = SolverPending.LegCapacity(t);
-            var shares = new Shares
-            {
-                Arm = new Sided<double> { L = fighter.Limp.Contains(P.LHand) ? 0 : fatigue * HandHealth(t, fighter, "l"), R = fighter.Limp.Contains(P.RHand) ? 0 : fatigue * HandHealth(t, fighter, "r") },
-                Leg = new Sided<double> { L = fighter.Limp.Contains(P.LFoot) ? 0 : legFatigue * (1 - 0.6 * Js.Min(1, fighter.LegDamage.L / capacity)), R = fighter.Limp.Contains(P.RFoot) ? 0 : legFatigue * (1 - 0.6 * Js.Min(1, fighter.LegDamage.R / capacity)) },
-            };
-            fighter.LimbCache = new LimbCache { Stamp = stepStamp, Stamina = fighter.Stamina, Left = fighter.LegDamage.L, Right = fighter.LegDamage.R, Limp = fighter.Limp.Count, Shares = shares };
+            // (His cache written over: what it gives is read at once by whoever asks, never kept.)
+            if (cache == null) fighter.LimbCache = cache = new LimbCache { Shares = new Shares { Arm = new Sided<double>(), Leg = new Sided<double>() } };
+            Shares shares = cache.Shares;
+            shares.Arm.L = fighter.Limp.Contains(P.LHand) ? 0 : fatigue * HandHealth(t, fighter, "l");
+            shares.Arm.R = fighter.Limp.Contains(P.RHand) ? 0 : fatigue * HandHealth(t, fighter, "r");
+            shares.Leg.L = fighter.Limp.Contains(P.LFoot) ? 0 : legFatigue * (1 - 0.6 * Js.Min(1, fighter.LegDamage.L / capacity));
+            shares.Leg.R = fighter.Limp.Contains(P.RFoot) ? 0 : legFatigue * (1 - 0.6 * Js.Min(1, fighter.LegDamage.R / capacity));
+            cache.Stamp = stepStamp;
+            cache.Stamina = fighter.Stamina;
+            cache.Left = fighter.LegDamage.L;
+            cache.Right = fighter.LegDamage.R;
+            cache.Limp = fighter.Limp.Count;
             return shares;
         }
 

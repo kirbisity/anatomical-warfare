@@ -39,10 +39,14 @@ namespace Hacs.Sim.Physics
         public readonly double Sunk;
         public readonly double Pace;
 
-        public HorseMired(double sunk, double pace)
+        /// <summary>The share of its gallop its legs can place their hooves at.</summary>
+        public readonly double Legs;
+
+        public HorseMired(double sunk, double pace, double legs = 1)
         {
             Sunk = sunk;
             Pace = pace;
+            Legs = legs;
         }
     }
 
@@ -52,6 +56,9 @@ namespace Hacs.Sim.Physics
         public double Blunt;
         public double Cut;
         public double Pierce;
+        /// <summary>The way the point goes in, and how wide it is (m).</summary>
+        public double[] Into;
+        public double Width;
     }
 
     /// <summary>
@@ -717,9 +724,9 @@ namespace Hacs.Sim.Physics
         /// levelmode/water.js wadeDrag (:221), with LEVEL_CONFIG.wade: what `depth` m over a man's feet does to him, as a man `heightM` tall:
         /// `{ depth, foot, accel, act, viscosity }` (the engine's Drag, the key order the same).
         /// </summary>
-        internal static Drag WadeDrag(GridWorksSoft water, double depth, double? heightM)
+        internal static Drag WadeDrag(GridWorksSoft water, double depth, double? heightM, double? thick = null)
         {
-            double viscosity = WaterViscosity(water);
+            double viscosity = thick ?? WaterViscosity(water);
             double reference = depth * (WadeHeight / Js.Or(heightM, WadeHeight));
             double share = 1;
             if (reference > WadeDepth(0))
@@ -784,7 +791,7 @@ namespace Hacs.Sim.Physics
         /// stepOnWorks (:650): the share of a man's step along `wanted` ([vx, vz]) the slope lets him make, turned along a wall he would walk into.
         /// Returns the step to take (`wanted` itself when it is no step).
         /// </summary>
-        public static double[] StepOnWorks(GridWorks works, Fighter fighter, double[] wanted, World world = null)
+        public static double[] StepOnWorks(GridWorks works, Fighter fighter, double[] wanted, World world = null, double[] answer = null)
         {
             double vx = wanted[0];
             double vz = wanted[1];
@@ -831,6 +838,7 @@ namespace Hacs.Sim.Physics
                 vx += wall.U[0] * way * into * share;
                 vz += wall.U[1] * way * into * share;
             }
+            if (answer != null) { answer[0] = vx; answer[1] = vz; return answer; }
             return new[] { vx, vz };
         }
 
@@ -1195,24 +1203,101 @@ namespace Hacs.Sim.Physics
             return horse.Mass + (rider != null && ReferenceEquals(rider.Mount, horse) ? LadenKg(rider) : 0);
         }
 
-        /// <summary>horseMire (:955): how deep a horse stands in soft ground (m) and the share of its pace its legs have left there.</summary>
+        /// <summary>
+        /// How deep a horse stands in soft ground (m), and the share of its laden gallop left to it there: for its breath (`Pace`) and for its legs (`Legs`). No draw anywhere.
+        /// Breath. At every footfall a hoof presses the ground down before it bears (the soil's own pressure over the depth, Bekker) and is drawn out again; the more it sticks, the more the
+        /// drawing out costs, up to as much as the pressing in (clay holds a plate pulled from it about as well as it bears one pushed into it). A beast's muscles make 31% of what they burn
+        /// into work, on every ground (Dijkman and Lawrence 1997, cattle and buffaloes), and it moves a kilogram a metre on firm ground for ~1.5 J (the same; ~1.5 J of a 500 kg animal by Taylor's
+        /// rule). At a gallop on firm ground it spends all it has; in mud what the holes take is not there for the way. (Check: 0.3 m of mud took their cattle from 1.49 to 3.34 J, waterlogged
+        /// plough up to 8.58; a 700 kg horse here at Agincourt's 0.5 m comes to about 5.)
+        /// Legs. A hoof has the time its leg swings to be drawn out and set down again: 0.32 s at a gallop on firm ground (GAITS), and more by the depth over how fast it can be drawn; the ground
+        /// covered in a stride is what it was, so the pace falls as the stride lengthens.
+        /// </summary>
         public static HorseMired HorseMire(World world, Horse horse)
         {
             GridWorks works = WorksOf(world.Memo, world.Arena);
             SoftSpot soft = works != null && works.Soft.Count > 0 ? SoftAt(works, horse.At[0], horse.At[1]) : default;
             if (soft.Area == null) return new HorseMired(0, 1);
-            double sunk = Sinkage(world.Tables.Config, soft.Area, WorksHorseKg(world, horse) / FieldWorksSpec.Mud.Hoofs, FieldWorksSpec.Mud.HoofArea) * soft.Share;
-            Drag drag = WadeDrag(soft.Area, sunk + StandingWater(soft), horse.Withers * FieldWorksSpec.Mud.HorseHeight);
-            return new HorseMired(sunk, drag.Foot);
+            double kg = WorksHorseKg(world, horse);
+            // (A small horse has small hooves.)
+            double hoof = FieldWorksSpec.Mud.HoofArea * JsMath.Pow(horse.Withers / Going.Great, 2);
+            double sunk = Sinkage(world.Tables.Config, soft.Area, kg / FieldWorksSpec.Mud.Hoofs, hoof) * soft.Share;
+            // (A robot's motors have no breath: it is held as before.)
+            if (horse.Spec is RobotDog || !(horse.Paces.Gallop > 0))
+                return new HorseMired(sunk, WadeDrag(soft.Area, sunk + StandingWater(soft), horse.Withers * FieldWorksSpec.Mud.HorseHeight).Foot);
+            double stick = Sticks(soft.Area);
+            double lost = 4 * HoofWork(soft.Area, sunk, hoof) * (1 + stick) / (Going.Efficiency * Going.Carry * kg);
+            double gallop = horse.Paces.Gallop;
+            double breath = Js.Max(Going.Crawl, (gallop - lost * Going.StrideAt) / (1 + lost * Going.StridePer)) / gallop;
+            // (Water standing over the mud is waded: no stickier than water.)
+            double water = StandingWater(soft);
+            if (water > 0) breath *= WadeDrag(soft.Area, water, horse.Withers * FieldWorksSpec.Mud.HorseHeight, 1).Foot;
+            return new HorseMired(sunk, Js.Min(1, breath), Going.Swing / (Going.Swing + sunk * (1 + stick) / Going.Draws));
         }
 
-        /// <summary>horseFounders (:970): how often a horse sunk `sunk` m goes down at its pace (falls a second).</summary>
-        public static double HorseFounders(Horse horse, double sunk)
+        /// <summary>How much of what it took to press a hoof in it takes to draw it out: none of water's (viscosity 1), all of a stiff clay's (2 and over).</summary>
+        private static double Sticks(GridWorksSoft area) => Js.Max(0, Js.Min(1, WaterViscosity(area) - 1));
+
+        /// <summary>What the ground bears (Pa) at a depth: Bekker's rule turned round (<see cref="Sinkage"/>).</summary>
+        private static double Bears(GridWorksSoft area, double deep) => FieldWorksSpec.Mud.Pressure * JsMath.Pow(deep / area.Depth, 1 / FieldWorksSpec.Mud.Exponent);
+
+        /// <summary>The work (J) of pressing one hoof `deep` m in.</summary>
+        private static double HoofWork(GridWorksSoft area, double deep, double hoof) => deep > 0 ? hoof * Bears(area, deep) * deep / (1 + 1 / FieldWorksSpec.Mud.Exponent) : 0;
+
+        /// <summary>
+        /// How far (m) the forehand drops as this hoof comes down late: 0 where it is in time. The hole it meets is the ground's own at that place (furrow, ridge and old hoofprint: `Rough` of the
+        /// depth either way, fixed by the place, never drawn), a tired leg draws slower (as its pace falls, WORLD.mount.stamina), and until the hoof is down there is nothing under that shoulder: it
+        /// falls freely.
+        /// </summary>
+        public static double HoofDrop(World world, Horse horse, double x, double z)
         {
-            if (!(sunk > 0) || horse.State != FighterStates.Up) return 0;
-            double held = Js.Max(0, Js.Min(1, (sunk / (FieldWorksSpec.Horses.Knee * horse.Withers) - FieldWorksSpec.Horses.Fetlock) / (1 - FieldWorksSpec.Horses.Fetlock)));
-            double pace = Js.Max(0, Js.Min(1, (Math.Abs(horse.Speed) - horse.Paces.Walk) / (horse.Paces.Gallop - horse.Paces.Walk)));
-            return FieldWorksSpec.Horses.Founder * held * pace * pace;
+            GridWorks works = WorksOf(world.Memo, world.Arena);
+            SoftSpot soft = works != null && works.Soft.Count > 0 ? SoftAt(works, x, z) : default;
+            double pace = Math.Abs(horse.Speed);
+            if (soft.Area == null || !(horse.Sunk > 0) || !(pace > horse.Paces.Walk)) return 0;
+            double hole = horse.Sunk.Value * (1 + Going.Rough * Uneven(x, z));
+            double needs = Going.Swing + hole * (1 + Sticks(soft.Area)) / (Going.Draws * (1 - world.Tables.Config.World.Mount.Stamina.Slows * horse.Tire));
+            double late = needs - Going.Swing * horse.Paces.Gallop / pace;
+            return late > 0 ? 0.5 * world.Tables.Config.World.Gravity * late * late : 0;
+        }
+
+        /// <summary>The ground's own unevenness at a place, -1 to 1: the same whenever it is trodden (a hash of the hoof-sized cell).</summary>
+        private static double Uneven(double x, double z)
+        {
+            unchecked
+            {
+                uint h = (uint)(int)Math.Floor(x / Going.Cell) * 374761393u + (uint)(int)Math.Floor(z / Going.Cell) * 668265263u;
+                h = (h ^ (h >> 13)) * 1274126177u;
+                return (h ^ (h >> 16)) / 4294967295.0 * 2 - 1;
+            }
+        }
+
+        /// <summary>A horse's going in soft ground.</summary>
+        internal static class Going
+        {
+            /// <summary>What a beast burns that becomes work, and J a kg a metre on firm ground (Dijkman and Lawrence 1997).</summary>
+            public const double Efficiency = 0.31, Carry = 1.5;
+
+            /// <summary>Strides a second at a pace of v m/s: 0.9 + 0.125 v (GAITS' own, 0.95 at a walk to 2.2 at a gallop, as a line).</summary>
+            public const double StrideAt = 0.9, StridePer = 0.125;
+
+            /// <summary>The time a leg swings at a gallop (s): (1 - 0.3) / 2.2 of GAITS.</summary>
+            public const double Swing = 0.32;
+
+            /// <summary>How fast a fresh leg lifts its hoof (m/s): the speed a galloping hoof has at its swing's end (Mounted.HoofSpeed, 3.4), halved in clay that holds it as hard as it bore. An ESTIMATE.</summary>
+            public const double Draws = 3.4;
+
+            /// <summary>How uneven the holes are (share of the depth), and over how much ground (m). ESTIMATES: wet plough's furrows of 10-15 cm on 0.5 m, poached by hooves.</summary>
+            public const double Rough = 0.3, Cell = 0.35;
+
+            /// <summary>The horse whose hoof is FIELDWORKS.mud.hoofArea (m at the withers).</summary>
+            public const double Great = 1.55;
+
+            /// <summary>However deep, it still wades (m/s): an estimate.</summary>
+            public const double Crawl = 0.6;
+
+            /// <summary>What a horse's other legs can catch of a drop of its forehand (share of its height at the withers): the elbow stands some 0.55 up, the knee 0.3; past this it goes down on its knees. An ESTIMATE.</summary>
+            public const double Catches = 0.15;
         }
 
         // A horse's keys mounted.js sets on robots (physics/mounted.js mountJump; E4a typed them).
@@ -1247,6 +1332,9 @@ namespace Hacs.Sim.Physics
             if (works == null || horse.State != FighterStates.Up) return double.PositiveInfinity;
             // (In the air, it is over whatever it jumped.)
             if (HorseAir(horse)) return double.PositiveInfinity;
+            // (No further than it takes to stop from its pace, and a little: beyond that nothing it sees slows it yet.)
+            double pulls = horse.Accel * FieldWorksSpec.Horses.Brake * GripAt(works, horse);
+            double look = Js.Min(Mounted.HorseSees(world, horse), horse.Speed * horse.Speed / (2 * pulls) + FieldWorksSpec.Horses.Short + 2);
             double f0 = JsMath.Cos(horse.Yaw);
             double f1 = -JsMath.Sin(horse.Yaw);
             double front = FieldWorksSpec.Horses.Front * horse.Withers;
@@ -1256,10 +1344,10 @@ namespace Hacs.Sim.Physics
             for (int s = 0; s < works.Stakes.Count; s++)
             {
                 GridWorksStake stake = works.Stakes[s];
-                if (StakeStanding(world, stake)) nearest = BalkAhead(horse, f0, f1, front, clearance, nearest, stake.Tip[0], stake.Tip[2], stake.Tip[1]);
+                if (StakeStanding(world, stake)) nearest = BalkAhead(horse, f0, f1, front, clearance, look, nearest, stake.Tip[0], stake.Tip[2], stake.Tip[1]);
             }
             // A wall or a ditch's lip: felt along its line ahead, a step at a time.
-            for (double along = 0; along <= FieldWorksSpec.Horses.Look; along += 0.5)
+            for (double along = 0; along <= look; along += 0.5)
             {
                 double x = horse.At[0] + f0 * (front + along);
                 double z = horse.At[1] + f1 * (front + along);
@@ -1278,16 +1366,23 @@ namespace Hacs.Sim.Physics
             }
             if (nearest == double.PositiveInfinity) return double.PositiveInfinity;
             double room = Js.Max(0, nearest - FieldWorksSpec.Horses.Short);
-            return JsMath.Sqrt(2 * horse.Accel * FieldWorksSpec.Horses.Brake * room);
+            return JsMath.Sqrt(2 * pulls * room);
+        }
+
+        /// <summary>What of its footing a horse keeps where it stands (a soft place's own `footing`): it pulls up by it.</summary>
+        internal static double GripAt(GridWorks works, Horse horse)
+        {
+            SoftSpot soft = SoftAt(works, horse.At[0], horse.At[1]);
+            return soft.Area == null ? 1 : 1 + (soft.Area.Footing - 1) * soft.Share;
         }
 
         /// <summary>horseBalks' `ahead(x, z, height)`: a thing within its lane ahead, a hurdle if it can jump it; returns `nearest` as it now is.</summary>
-        private static double BalkAhead(Horse horse, double f0, double f1, double front, double clearance, double nearest, double x, double z, double height)
+        private static double BalkAhead(Horse horse, double f0, double f1, double front, double clearance, double look, double nearest, double x, double z, double height)
         {
             double dx = x - horse.At[0];
             double dz = z - horse.At[1];
             double along = dx * f0 + dz * f1 - front;
-            if (along < -0.2 || along > FieldWorksSpec.Horses.Look) return nearest;
+            if (along < -0.2 || along > look) return nearest;
             if (Math.Abs(dx * f1 - dz * f0) > FieldWorksSpec.Horses.Lane + 0.3 * horse.Withers) return nearest;
             if (height < clearance) OfferHurdle(horse, Js.Max(0, along), height);
             else nearest = Js.Min(nearest, Js.Max(0, along));
@@ -1387,8 +1482,52 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// horseOnStakes (:1118): a horse running onto the stakes: each standing stake its chest or neck meets, closing on it, takes up to `holds`
-        /// N·s out of its momentum and drives the work into it as a point; past what it holds it breaks.
+        /// What pushing a stake's point level takes before the stake gives (N): the least of the ground letting go of its foot sideways (a short stiff pile in clay: 9 times the soil's strength
+        /// on its breadth, Broms 1964), of its being driven or drawn along its own line (9 times the strength on its end and once on its sides), and of the wood breaking at the ground. The soil's
+        /// strength is a ninth of what the mud bears there, and the firm ground's under it.
+        /// </summary>
+        public static double StakeHolds(GridWorks works, GridWorksStake stake)
+        {
+            const double depth = StakeWood.Driven, across = 2 * FieldWorksSpec.Stakes.Radius;
+            SoftSpot soft = SoftAt(works, stake.Foot[0], stake.Foot[1]);
+            double mud = soft.Area == null ? 0 : Js.Min(depth, soft.Area.Firm * soft.Share);
+            double soft9 = mud > 0 ? Js.Min(9 * StakeWood.Ground, Bears(soft.Area, Js.Max(0.05, mud / 2))) : 0, firm9 = 9 * StakeWood.Ground;
+            double run = JsMath.Hypot(stake.Tip[0] - stake.Foot[0], stake.Tip[2] - stake.Foot[1]);
+            double high = stake.Tip[1], length = Js.Max(1e-6, JsMath.Hypot(run, high));
+            // (It turns about a point some way down: the ground above holds one way, below it the other, each by its own strength, and their turning about the stake's point balances.)
+            double Lever(double z) => z * z / 2 + length * z;
+            double mudHolds = soft9 * Lever(mud), half = (mudHolds + firm9 * (Lever(depth) - Lever(mud))) / 2;
+            double lever = mudHolds >= half ? half / soft9 : Lever(mud) + (half - mudHolds) / firm9;
+            double turns = -length + JsMath.Sqrt(length * length + 2 * lever);
+            double above = soft9 * Js.Min(turns, mud) + firm9 * Js.Max(0, turns - mud), below = soft9 * mud + firm9 * (depth - mud) - above;
+            double sideways = across * Math.Abs(above - below);
+            double along = Math.PI * across * (soft9 / 9 * mud + firm9 / 9 * (depth - mud)) + (depth - mud > across / 2 ? firm9 : soft9) * Math.PI * across * across / 4;
+            double breaks = StakeWood.Breaks * Math.PI * across * across * across / 32 / length;
+            return Js.Min(Js.Min(sideways, breaks) / Js.Max(1e-3, high / length), along / Js.Max(1e-3, run / length));
+        }
+
+        /// <summary>An archer's stake, beyond FIELDWORKS.stake.</summary>
+        internal static class StakeWood
+        {
+            /// <summary>Driven a foot and a half (m), with the mauls: a six-foot stake (the Gesta's; 1.4 m of it stands here). Through 0.2 m of plough half of it is in the pan.</summary>
+            public const double Driven = 0.45;
+
+            /// <summary>The shear strength of the firm ground under the mud, or of a field with none (Pa): a firm clay is 40-75 kPa, a soft one under 40 (soil mechanics' usual classes). An ESTIMATE of the class.</summary>
+            public const double Ground = 40000;
+
+            /// <summary>Green oak or ash breaks at some 60 MPa (Wood Handbook, USDA).</summary>
+            public const double Breaks = 6e7;
+
+            /// <summary>How far the point is carried before it slides off or goes under (m), an ESTIMATE; and the stake's own mass that the point has behind it (kg): a third of 1.9 m of 8 cm green wood.</summary>
+            public const double Travel = 0.3, Behind = 3;
+
+            /// <summary>Its point as an armourer would see it, and what goes into the flesh after it (m). ESTIMATES.</summary>
+            public const double Point = 0.02, Wedge = 0.05;
+        }
+
+        /// <summary>
+        /// horseOnStakes (:1118): a horse running onto the stakes: each standing stake its chest or neck meets, closing on it, bears it with what
+        /// the ground and its wood hold and drives that work into it as a point; a horse that has way left rides it down.
         /// </summary>
         private static void HorseOnStakes(World world, Horse horse, GridWorks works, double[] velocity, IWorksHurt hurt)
         {
@@ -1421,14 +1560,15 @@ namespace Hacs.Sim.Physics
                     double[] unit = { axis0 / axisLength, axis1 / axisLength, axis2 / axisLength };
                     double closing = -(velocity[0] * unit[0] + velocity[1] * unit[1] + velocity[2] * unit[2]);
                     if (closing <= 0.3) continue;
+                    // The stake bears the horse's chest with what the ground and the wood hold (StakeHolds), as far as the horse drives it over; and it stands still while the horse comes on:
+                    // its own weight behind the point besides. That is what goes into the horse; the rest of the horse's way carries it on.
                     double kg = WorksHorseKg(world, horse);
-                    double wanted = kg * closing;
-                    double square = Math.Abs(closing) / Js.Or(JsMath.Hypot(velocity[0], velocity[2]), closing);
-                    double holds = FieldWorksSpec.Stakes.Holds * (FieldWorksSpec.Stakes.Across + (1 - FieldWorksSpec.Stakes.Across) * square);
-                    double impulse = Js.Min(wanted, holds);
-                    double after = closing - impulse / kg;
-                    // The work the stake did on the horse, as it slowed from `closing` to `after` against it.
-                    double energy = 0.5 * kg * (closing * closing - after * after);
+                    double holds = StakeHolds(works, stake);
+                    double given = Js.Min(holds * StakeWood.Travel, 0.5 * kg * closing * closing);
+                    double after = JsMath.Sqrt(Js.Max(0, closing * closing - 2 * given / kg));
+                    bool over = after > 0.3;
+                    double impulse = kg * (closing - after);
+                    double energy = given + 0.5 * StakeWood.Behind * closing * closing;
                     BardingPart barding = HorsesFns.BardingAt(world.Tables, horse.Barding, capsule.Part, tip[1] + (horse.Sunk ?? 0), horse.Withers, new BardingFacing(new[] { -unit[0], -unit[1], -unit[2] }, horse.Yaw));
                     var ev = new SimEvent
                     {
@@ -1451,13 +1591,13 @@ namespace Hacs.Sim.Physics
                     ev.JsKeysFrom("time", "kind", "attacker", "horse", "rider", "weapon", "target", "speed", "impulse", "energy", "point", "normal", "effects");
                     if (ev.Rider == null) ev.JsSetUndefined("rider");
                     double blunt = energy * FieldWorksSpec.Stakes.Blunt * (1 - barding.Blunt);
-                    double pierce = energy * FieldWorksSpec.Stakes.Pierce * Weapons.PointThrough(world.Tables, energy, barding.Pierce, world.Rng.Next());
-                    hurt.Harm(world, horse, capsule, new WorksHarm { Blunt = blunt, Cut = 0, Pierce = pierce }, ev);
+                    double pierce = energy * FieldWorksSpec.Stakes.Pierce * Weapons.PointThrough(world.Tables, energy, barding.Pierce, 0.5, StakeWood.Point);
+                    hurt.Harm(world, horse, capsule, new WorksHarm { Blunt = blunt, Cut = 0, Pierce = pierce, Into = unit, Width = StakeWood.Wedge }, ev);
                     hurt.Jolt(world, horse, new[] { unit[0] * (impulse / kg), 0, unit[2] * (impulse / kg) }, "brought down on the stakes");
-                    if (impulse >= holds - 1e-6)
+                    if (over)
                     {
                         WorksStateOf(world).Broken.Add(stake.Id);
-                        ev.Effects.Add("the stake breaks");
+                        ev.Effects.Add("the stake goes over");
                     }
                     world.Events.Add(ev);
                     return;

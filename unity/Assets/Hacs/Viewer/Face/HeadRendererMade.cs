@@ -16,6 +16,9 @@ namespace Hacs.Viewer
             NormalStrengthId = Shader.PropertyToID("_NormalStrength"), NormalBlendId = Shader.PropertyToID("_NormalBlend"), LusterId = Shader.PropertyToID("_Luster"),
             RoughScaleId = Shader.PropertyToID("_RoughScale"), WrinklesId = Shader.PropertyToID("_Wrinkles");
 
+        /// <summary>The open eyes lit as they were before 12-24, for a before and after: <c>-hacsEyesAsBefore</c>.</summary>
+        private static readonly bool EyesAsBefore = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsEyesAsBefore") >= 0;
+
         /// <summary>The shader's colour of each of <see cref="MadePaint.ColourNames"/>, in that order.</summary>
         private static readonly int[] MkColourIds =
         {

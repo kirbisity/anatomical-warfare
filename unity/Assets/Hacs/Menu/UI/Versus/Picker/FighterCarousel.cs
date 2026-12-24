@@ -46,6 +46,10 @@ namespace Hacs.Menu.UI
             _stage.style.flexGrow = 1;
             _stage.style.minHeight = Centre * 380f / 300f + 12f;
             _stage.style.overflow = Overflow.Hidden;
+            // (on a pad the stage is the stop, and left and right on it turn it: the arrows need none)
+            _prev.Pad(PadMarks.Skip);
+            _next.Pad(PadMarks.Skip);
+            _stage.PadSides(Turn).Pad(PadMarks.First);
             Add(_prev);
             Add(_stage);
             Add(_next);
@@ -144,7 +148,7 @@ namespace Hacs.Menu.UI
             bool centre = offset == 0;
             float width = centre ? Centre : Beside - Mathf.Max(0, offset - 1) * 10f;
             VisualElement frame;
-            if (centre && _state.Custom != null)
+            if (centre && !_state.OnCard)
             {
                 _made.Show(MadeTitle, _state.Faction.Colour, width);
                 _made.RemoveFromHierarchy();

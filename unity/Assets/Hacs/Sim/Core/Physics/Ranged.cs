@@ -38,12 +38,12 @@ namespace Hacs.Sim.Physics
         {
             MoveSpec spec = punch.Spec;
             Fighter target = FighterAt(world, U(punch.Target));
-            if (target != null && punch.Fired != true) punch.Aim = ShotPending.ToLocal(fighter, LeadFor(world, fighter, target, Arms.AimPoint(world.Tables, world.Memo, target, punch.Zone)));
-            HandDir raised = RaisedAim(world.Tables, fighter, punch.Aim);
+            if (target != null && punch.Fired != true) punch.Aim = ShotPending.ToLocal(fighter, LeadFor(world, fighter, target, Arms.AimPoint(world.Tables, world.Memo, target, punch.Zone, null, fighter.Vec), fighter.Vec));
+            HandDir raised = RaisedAim(world.Tables, fighter, punch.Aim, null, fighter.Vec);
             double up = Js.Min(1, punch.T / U(spec.Windup));
             double down = punch.T > U(spec.ExtendUntil) ? Js.Min(1, (punch.T - U(spec.ExtendUntil)) / (U(spec.Duration) - U(spec.ExtendUntil))) : 0;
             double share = Smooth(up) * (1 - Smooth(down));
-            return new HandDir(V3.Lerp(guard.Hand, raised.Hand, share), Weapons.SlerpDir(guard.Dir, raised.Dir, share));
+            return new HandDir(fighter.Vec.Lerp(guard.Hand, raised.Hand, share), Weapons.SlerpDir(guard.Dir, raised.Dir, share, fighter.Vec));
         }
 
         /// <summary>OverGround's three numbers, no array made (a horse's velocity, else his own root's).</summary>
@@ -77,31 +77,33 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>Where to aim an arrow or a bolt so that it meets the man: ahead of where he is by how far he will have gone, against the shooter, in its flight.</summary>
-        public static double[] LeadFor(World world, Fighter fighter, Fighter target, double[] mark)
+        public static double[] LeadFor(World world, Fighter fighter, Fighter target, double[] mark, V3Pool v = null)
         {
             Weapon weapon = fighter.Weapon;
             WeaponShot bolt = weapon?.Spec.Shot?.Bolt == true ? weapon.Spec.Shot : null;
             if (weapon == null || !weapon.Held || (weapon.Spec.Bow != true && bolt == null)) return mark;
             double speed = bolt?.Speed ?? DrawnCast(world.Tables, fighter, weapon).Speed;
-            double[] relative = V3.Sub(OverGround(target), OverGround(fighter));
-            double[] from = ShotPending.Point(fighter.X, Hand(weapon.Main));
+            OverGroundNumbers(target, out double tx, out double ty, out double tz);
+            OverGroundNumbers(fighter, out double fx, out double fy, out double fz);
+            double[] relative = V3In.Of(v, tx - fx, ty - fy, tz - fz);
+            double[] from = V3In.Point(v, fighter.X, Hand(weapon.Main));
             double[] led = mark;
-            for (int pass = 0; pass < 2; pass += 1) led = V3.Add(mark, V3.Scale(relative, V3.Length(V3.Sub(led, from)) / speed));
+            for (int pass = 0; pass < 2; pass += 1) led = V3In.Add(v, mark, V3In.Scale(v, relative, V3.Length(V3In.Sub(v, led, from)) / speed));
             return led;
         }
 
         /// <summary>The gun arm up on a mark (local): out straight from the shoulder along the line to it, locked (`weapon`: the gun on that arm; null: his weapon).</summary>
-        public static HandDir RaisedAim(Tables t, Fighter fighter, double[] mark, Weapon weapon = null)
+        public static HandDir RaisedAim(Tables t, Fighter fighter, double[] mark, Weapon weapon = null, V3Pool v = null)
         {
             weapon = weapon ?? fighter.Weapon;
             string side = weapon.Main;
-            double[] shoulder = ShotPending.ToLocal(fighter, ShotPending.Point(fighter.X, Shoulder(side)));
+            double[] shoulder = v != null ? Fighters.ToLocal(v, fighter, v.Point(fighter.X, Shoulder(side))) : ShotPending.ToLocal(fighter, ShotPending.Point(fighter.X, Shoulder(side)));
             Lengths lengths = fighter.Body.Lengths;
-            double[] along = V3.Normalize(V3.Sub(mark, shoulder));
+            double[] along = V3In.Normalize(v, V3In.Sub(v, mark, shoulder));
             // A long gun: the stock at the cheek, the trigger hand just before the shoulder, the support hand out under the barrel.
             LongGunTable longGun = t.Shot.LongGun;
-            if (weapon.Spec.LongGun == true) return new HandDir(V3.Add(V3.Add(shoulder, V3.Scale(along, longGun.HandOut * lengths.UpperArm)), new[] { 0, longGun.CheekRise * lengths.UpperArm, 0 }), along);
-            return new HandDir(V3.Add(shoulder, V3.Scale(along, (lengths.UpperArm + lengths.ForearmToFist) * 0.97)), along);
+            if (weapon.Spec.LongGun == true) return new HandDir(V3In.Add(v, V3In.Add(v, shoulder, V3In.Scale(v, along, longGun.HandOut * lengths.UpperArm)), V3In.Of(v, 0, longGun.CheekRise * lengths.UpperArm, 0)), along);
+            return new HandDir(V3In.Add(v, shoulder, V3In.Scale(v, along, (lengths.UpperArm + lengths.ForearmToFist) * 0.97)), along);
         }
 
         /// <summary>How a gun is loaded (`shot.reload`): 'muzzle', 'span', 'cylinder', 'magazine', 'tube'; null for no shot.</summary>
@@ -175,8 +177,10 @@ namespace Hacs.Sim.Physics
         public static PathHit FirstHit(World world, Fighter shooter, double[] from, double[] to, OrderedMap<double, NearPass> passing = null)
         {
             ShotTables shot = world.Tables.Shot;
-            double length = V3.Length(V3.Sub(to, from));
-            double[] along = V3.Scale(V3.Sub(to, from), 1 / length);
+            V3Pool v = world.Engine.Physics.Vec;
+            int mark = v.Mark();
+            double length = V3.Length(v.Sub(to, from));
+            double[] along = v.Scale(v.Sub(to, from), 1 / length);
             PathHit best = null;
             List<Fighter> fighters = world.Fighters;
             for (int index = 0; index < fighters.Count; index += 1)
@@ -193,26 +197,26 @@ namespace Hacs.Sim.Physics
                 if (offLine > shot.FarOffLine) continue;
                 if (other.Shield != null)
                 {
-                    ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, other);
+                    ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, other, v);
                     double facing = V3.Dot(along, disc.Normal);
                     if (Math.Abs(facing) > 1e-6)
                     {
-                        double s = V3.Dot(V3.Sub(disc.Centre, from), disc.Normal) / facing / length;
-                        double[] at = V3.Lerp(from, to, s);
+                        double s = V3.Dot(v.Sub(disc.Centre, from), disc.Normal) / facing / length;
+                        double[] at = v.Lerp(from, to, s);
                         // On its face: within the disc, or a shaped shield's rectangle (its bend is small beside a round's flight).
-                        double[] offset = V3.Sub(at, disc.Centre);
+                        double[] offset = v.Sub(at, disc.Centre);
                         bool onFace = !string.IsNullOrEmpty(disc.Spec?.Shape)
                             ? Math.Abs(V3.Dot(offset, disc.Up)) < U(disc.Spec.Height) / 2 && Math.Abs(V3.Dot(offset, disc.Across)) < U(disc.Spec.Width) / 2
                             : V3.Length(offset) < U(disc.Radius);
-                        if (s > 0 && s < 1 && onFace && (best == null || s < best.S)) best = new PathHit { Fighter = other, Target = "shield", S = s, Point = at };
+                        if (s > 0 && s < 1 && onFace && (best == null || s < best.S)) best = new PathHit { Fighter = other, Target = "shield", S = s, Point = new[] { at[0], at[1], at[2] } };
                     }
                 }
                 List<CapsuleCacheList> parts = Capsules.Of(world.Tables, other);
                 for (int c = 0; c < parts.Count; c += 1)
                 {
                     CapsuleCacheList capsule = parts[c];
-                    Closest meet = Contacts.ClosestBetween(from, to, ShotPending.Point(other.X, (int)capsule.A), ShotPending.Point(other.X, (int)capsule.B));
-                    double miss = V3.Length(V3.Sub(meet.OnFirst, meet.OnSecond));
+                    Closest meet = Contacts.ClosestBetweenInto(world.Engine.Physics.LookClosest, from, to, v.Point(other.X, (int)capsule.A), v.Point(other.X, (int)capsule.B));
+                    double miss = V3.Length(v.Sub(meet.OnFirst, meet.OnSecond));
                     if (miss > capsule.Radius) continue;
                     // The trunk's rounded top above the neck is the head's to take, not the chest's.
                     if (capsule.Key == "trunk" && meet.T > 0.98 && meet.OnFirst[1] > other.X[P.Neck * 3 + 1]) continue;
@@ -224,6 +228,7 @@ namespace Hacs.Sim.Physics
                         best = new PathHit { Fighter = other, Capsule = capsule, Target = throat ? "throat" : capsule.Key, Throat = throat, S = s, Point = V3.Lerp(from, to, s), OffAxis = miss / capsule.Radius, Along = meet.T };
                 }
             }
+            v.Release(mark);
             return best;
         }
 
@@ -288,16 +293,19 @@ namespace Hacs.Sim.Physics
                 double onBone = Js.Max(0, Js.Min(1, V3.Dot(V3.Sub(hit.Point, hit.Capsule.A), bone) / Js.Max(1e-9, V3.Dot(bone, bone))));
                 square = -V3.Dot(dir, V3.Normalize(V3.Sub(hit.Point, V3.Add(hit.Capsule.A, V3.Scale(bone, onBone)))));
             }
-            if (arrow && barding.Deflects == true && ArmourProof.Skids(square, false, world.Rng.Next()))
+            if (arrow && barding.Deflects == true && ArmourProof.Skids(square, false, 0.5))
             {
                 @event.Effects.Add("glances off the barding");
+                // (It feels the knock.)
+                Mounted.Hurt(world, horse, Mounted.Temper.Knock, dir[0], dir[2]);
                 return;
             }
             // (A ball through barding as through a man's armour: the barding's `bullet` share stopped, of a ball heavier than a pistol's only as
             // much as it is proof against. horses.js barding parts carry no `bulletRating`: undefined, as the source reads it.)
-            double pierce = arrow ? joules * Weapons.PointThrough(t, joules * ArmourProof.Square(square), barding.Pierce, world.Rng.Next(), width) : joules * t.Weapons.Arrow.HorseShare * (1 - (barding.Bullet ?? 0) * Weapons.BulletProof(t, null, joules));
+            double pierce = arrow ? joules * Weapons.PointThrough(t, joules * ArmourProof.Square(square), barding.Pierce, 0.5, width) : joules * t.Weapons.Arrow.HorseShare * (1 - (barding.Bullet ?? 0) * Weapons.BulletProof(t, null, joules));
             if (shooter != null) shooter.Stats.Landed += 1;
-            Mounted.HarmHorse(world, horse, hit.Capsule, 0, 0, pierce, @event, shooter);
+            if (!(pierce > 0)) Mounted.Hurt(world, horse, Mounted.Temper.Knock, dir[0], dir[2]);
+            Mounted.HarmHorse(world, horse, hit.Capsule, 0, 0, pierce, @event, shooter, dir, width ?? (arrow ? 0 : 0.015));
             // Gone in, it falters (WORLD.mount.struck): checked to a canter a moment, as at the gunfire.
             var struck = t.Config.World.Mount.Struck;
             if (pierce > 0 && horse.State == "up" && !CensusGap.HorseMachine(horse))
@@ -335,31 +343,32 @@ namespace Hacs.Sim.Physics
         public static HandDir DrawBow(World world, Fighter fighter, Punch punch, HandDir target, Intent intent)
         {
             Weapon weapon = fighter.Weapon;
+            V3Pool v = fighter.Vec;
             Fighter aimed = FighterAt(world, U(fighter.AimAt));
-            double[] mark = punch?.Aim ?? (aimed != null ? ShotPending.ToLocal(fighter, Arms.AimPoint(world.Tables, world.Memo, aimed, "body")) : null);
+            double[] mark = punch?.Aim ?? (aimed != null ? Fighters.ToLocal(v, fighter, Arms.AimPoint(world.Tables, world.Memo, aimed, "body", null, v)) : null);
             if (mark == null) return target;
-            double[] shoulderAt = ShotPending.Point(fighter.X, Shoulder(weapon.Main));
-            double[] shoulder = ShotPending.ToLocal(fighter, shoulderAt);
-            double[] flat = V3.Normalize(V3.Sub(mark, shoulder));
+            double[] shoulderAt = v.Point(fighter.X, Shoulder(weapon.Main));
+            double[] shoulder = Fighters.ToLocal(v, fighter, shoulderAt);
+            double[] flat = v.Normalize(v.Sub(mark, shoulder));
             // Laid over the heads of his own men before him (overHeads), the bow arm goes up along the arc, the hand raised with it.
-            LaidArrow laid = LaidArrowOf(world, fighter, ShotPending.ToWorld(fighter, target.Hand), ShotPending.ToWorld(fighter, mark), null, MissileSpread(world, fighter));
-            double[] along = V3.Normalize(V3.Sub(ShotPending.ToLocal(fighter, V3.Add(shoulderAt, laid.Dir)), shoulder));
-            double[] @out = V3.Sub(target.Hand, shoulder);
-            double[] hand = V3.Add(V3.Add(shoulder, V3.Scale(along, V3.Dot(@out, flat))), V3.Sub(@out, V3.Scale(flat, V3.Dot(@out, flat))));
+            LaidArrow laid = LaidArrowOf(world, fighter, Fighters.ToWorld(v, fighter, target.Hand), Fighters.ToWorld(v, fighter, mark), null, MissileSpread(world, fighter));
+            double[] along = v.Normalize(v.Sub(Fighters.ToLocal(v, fighter, v.Add(shoulderAt, laid.Dir)), shoulder));
+            double[] @out = v.Sub(target.Hand, shoulder);
+            double[] hand = v.Add(v.Add(shoulder, v.Scale(along, V3.Dot(@out, flat))), v.Sub(@out, v.Scale(flat, V3.Dot(@out, flat))));
             double drawing = punch?.Spec.Path == "aim" ? (punch.Fired == true ? 0 : Smooth(Js.Min(1, punch.T / (punch.Quick == true ? U(punch.Spec.QuickFireAt) : U(punch.Spec.FireAt))))) : 0.12;
             weapon.Draw = drawing;
-            weapon.Facing = Yaw.Rotate(along, fighter.Yaw);
+            weapon.Facing = V3Pool.Copy(v.YawRotate(along, fighter.Yaw), weapon.NextFacing());
             // The string hand: from beside the grip back along the arrow to the cheek.
-            double[] head = ShotPending.ToLocal(fighter, ShotPending.Point(fighter.X, P.Head));
+            double[] head = Fighters.ToLocal(v, fighter, v.Point(fighter.X, P.Head));
             // (beside the cheek on the string hand's side, outside the head: the fist's middle a head's radius and half a fist from the head's)
             double beside = fighter.Body.Lengths.HeadRadius + 0.045;
-            double[] anchor = V3.Add(head, new[] { -0.02, -0.06, weapon.Off == "l" ? beside : -beside });
-            double[] rest = V3.Sub(hand, V3.Scale(along, 0.12));
-            SetHand(intent, weapon.Off, V3.Lerp(rest, anchor, drawing));
+            double[] anchor = v.Add(head, new[] { -0.02, -0.06, weapon.Off == "l" ? beside : -beside });
+            double[] rest = v.Sub(hand, v.Scale(along, 0.12));
+            SetHand(intent, weapon.Off, v.Lerp(rest, anchor, drawing));
             // The string hand pulls from the bow's grip: its forearm lies along the arrow, the elbow behind it (Intent.LAgainst).
             if (weapon.Off == "l") intent.LAgainst = hand; else intent.RAgainst = hand;
             // The stave across the line: upright, canted a little.
-            double[] up = V3.Normalize(V3.Sub(new[] { 0.05, 1, 0 }, V3.Scale(along, along[1])));
+            double[] up = v.Normalize(v.Sub(v.Of(0.05, 1, 0), v.Scale(along, along[1])));
             return new HandDir(hand, up);
         }
 
@@ -499,9 +508,11 @@ namespace Hacs.Sim.Physics
             double spreadOf = spread ?? t.Weapons.Arrow.Spread;
             double judgedOf = judged ?? Ballistics.JudgedShare(t.Ballistics, fighter.Body.Skill ?? 0.5);
             Weapon weapon = fighter.Weapon;
-            double[] line = V3.Sub(mark, grip);
+            V3Pool v = world.Engine.Physics.Vec;
+            int slots = v.Mark();
+            double[] line = v.Sub(mark, grip);
             double distance = V3.Length(line);
-            double[] flat = V3.Normalize(line);
+            double[] flat = v.Normalize(line);
             // A bolt goes at the crossbow's speed whoever looses it; an arrow at the bow's as he draws it.
             double speed = bolt != null ? U(bolt.Speed) : DrawnCast(t, fighter, weapon).Speed;
             // What it flies as, and the drop it is laid above the mark for: at the distance he judges, the flat-fire fall with the air's drag.
@@ -510,7 +521,8 @@ namespace Hacs.Sim.Physics
             double reckoned = distance * judgedOf;
             double effective = (2 * Ballistics.FlatFallOf(k, 0, reckoned).Fall) / Js.Max(1e-6, reckoned);
             double lift = Js.Min(0.3, 0.5 * JsMath.Asin(Js.Min(1, (t.Weapons.Arrow.Gravity * effective) / JsMath.Pow(speed, 2))));
-            double[] dir = V3.Normalize(V3.Add(flat, new[] { 0, JsMath.Tan(lift), 0 }));
+            double[] dir = V3.Normalize(v.Add(flat, v.Of(0, JsMath.Tan(lift), 0)));
+            v.Release(slots);
             if (bolt != null) return new LaidArrow { Speed = speed, Distance = distance, Dir = dir, Projectile = projectile, Over = null };
             // A lob over his own men's heads is cast for the mark where he judges it, over the heads he sees.
             return OverHeads(world, fighter, mark, dir, speed, spreadOf, k, judgedOf, distance, projectile, nock, fromGrip ? grip : null);
@@ -544,6 +556,9 @@ namespace Hacs.Sim.Physics
             ArrowPoint[] points = fighter.Weapon?.Spec?.Cast?.Points;
             if (points == null) return null;
             Fighter mark = FighterAt(world, U(fighter.Punch?.Target)) ?? FighterAt(world, U(fighter.AimAt)) ?? Arms.OpponentFor(world, fighter);
+            // (A man on a horse: the horse is the mark, five times the size of him and before him; broad heads for a bare one, as for deer.)
+            if (mark?.Mount != null && !CensusGap.HorseMachine(mark.Mount))
+                return points[(HorsesFns.BardingAt(world.Tables, mark.Mount.Barding, "chest").Cut) >= world.Tables.Weapons.Blades.Gaps.RigidFrom ? 0 : points.Length - 1].Width;
             bool hard = mark != null && (Arms.ProtectionAt(world.Tables, mark.Body.Gear, "trunk").Cut ?? 0) >= world.Tables.Weapons.Blades.Gaps.RigidFrom;
             return points[hard ? 0 : points.Length - 1].Width;
         }
@@ -558,7 +573,7 @@ namespace Hacs.Sim.Physics
         public static ArrowProjectile ArrowProjectileOf(Tables t, ShotMemo memo, WeaponSpec spec, WeaponShot bolt = null)
         {
             ArrowTable arrow = t.Weapons.Arrow;
-            BowCastResult full = bolt != null ? null : Weapons.BowCast(t, spec);
+            BowCastResult full = bolt != null ? default : Weapons.BowCast(t, spec);
             double speed = bolt != null ? U(bolt.Speed) : full.Speed;
             double kg = bolt != null ? (2 * U(bolt.Energy) * arrow.Joules) / (speed * speed) : full.Kg;
             // (Seen before by these very numbers: the memo's own short list of its keys, so no key text is built. The list lives in the memo, so a
@@ -626,7 +641,8 @@ namespace Hacs.Sim.Physics
                 return Math.Abs(across) < wide ? JsMath.Sqrt(wide * wide - across * across) : double.NegativeInfinity;
             }
             // His men in the way: how far along the line from his shoulder each one's head is, how far off it, how high above it.
-            var heads = new List<HeadInWay>();
+            List<HeadInWay> heads = world.Engine.Physics.HeadsInWay;
+            heads.Clear();
             for (int index = 0; index < world.Fighters.Count; index += 1)
             {
                 Fighter mate = world.Fighters[index];
@@ -683,8 +699,8 @@ namespace Hacs.Sim.Physics
                 var raised = new LaidArrow { Dir = new[] { way[0] * JsMath.Cos(angle), JsMath.Sin(angle), way[1] * JsMath.Cos(angle) }, Speed = cast, Distance = distance, Projectile = projectile, Over = null };
                 if (Flies(raised)) return raised;
             }
-            HeadInWay nearest = null;
-            for (int index = 0; index < heads.Count; index += 1) if (nearest == null || heads[index].Along < nearest.Along) nearest = heads[index];
+            HeadInWay nearest = default;
+            for (int index = 0; index < heads.Count; index += 1) if (nearest.Mate == null || heads[index].Along < nearest.Along) nearest = heads[index];
             return new LaidArrow
             {
                 Dir = dir, Speed = speed, Distance = distance, Projectile = projectile,
@@ -708,22 +724,25 @@ namespace Hacs.Sim.Physics
             double step = t.Shot.ArrowPathStep;
             double end = laid.Distance + t.Shot.FireLane.Beyond;
             double[] at = grip;
+            V3Pool pool = world.Engine.Physics.Vec;
+            int slots = pool.Mark();
             // (It leaves the bow with his own way over the ground as well as its cast, as loose() looses it.)
-            double[] v = V3.Add(V3.Scale(laid.Dir, laid.Speed), OverGround(fighter));
-            double flown = V3.Length(V3.Sub(grip, nock));
+            double[] v = pool.Add(pool.Scale(laid.Dir, laid.Speed), OverGround(fighter));
+            double flown = V3.Length(pool.Sub(grip, nock));
             double after = 0;
             while (at[1] > 0 && JsMath.Hypot(at[0] - grip[0], at[2] - grip[2]) < end)
             {
-                double[] next = V3.Add(at, V3.Scale(v, step));
+                double[] next = pool.Add(at, pool.Scale(v, step));
                 LaneComrade mate = ComradeInLane(world, fighter, at, next, spread, false, flown, after);
-                if (mate != null) return mate;
-                flown += V3.Length(V3.Sub(next, at));
+                if (mate != null) { pool.Release(slots); return mate; }
+                flown += V3.Length(pool.Sub(next, at));
                 after += step;
                 // (Drag and gravity, as it flies: flyArrows.)
                 if (laid.Projectile != null) Ballistics.FlightStep(t.Ballistics, ArrowFlight(world.Memo.Shot, laid.Projectile), v, step);
-                else v = new[] { v[0], v[1] - t.Weapons.Arrow.Gravity * step, v[2] };
+                else v = pool.Of(v[0], v[1] - t.Weapons.Arrow.Gravity * step, v[2]);
                 at = next;
             }
+            pool.Release(slots);
             return null;
         }
 
@@ -1094,10 +1113,13 @@ namespace Hacs.Sim.Physics
         {
             ShotTables shot = world.Tables.Shot;
             FireLaneTable lane = shot.FireLane;
-            double[] line = V3.Sub(to, lineFrom);
+            // (The lane's vectors are slots of the world's pool: it gives back a comrade and two numbers.)
+            V3Pool pool = world.Engine.Physics.Vec;
+            int mark = pool.Mark();
+            double[] line = pool.Sub(to, lineFrom);
             double reach = V3.Length(line);
-            if (reach < 1e-6) return null;
-            double[] along = V3.Scale(line, 1 / reach);
+            if (reach < 1e-6) { pool.Release(mark); return null; }
+            double[] along = pool.Scale(line, 1 / reach);
             double length = reach + (beyond ? lane.Beyond : 0);
             double Room(double distance) => lane.Sway + lane.Deviations * spread * Js.Max(0, distance + flown);
             LaneComrade best = null;
@@ -1119,32 +1141,38 @@ namespace Hacs.Sim.Physics
                 double s = Js.Max(0, Js.Min(length, (hipsX - fromX) * along[0] + (hipsY - fromY) * along[1] + (hipsZ - fromZ) * along[2]));
                 double offX = hipsX - (fromX + along[0] * s), offY = hipsY - (fromY + along[1] * s), offZ = hipsZ - (fromZ + along[2] * s);
                 if (JsMath.Sqrt(offX * offX + offY * offY + offZ * offZ) > shot.FarOffLine + Room(length)) continue;
-                double[] from = after > 0 ? new[] { fromX, fromY, fromZ } : lineFrom;
-                double[] end = V3.Add(from, V3.Scale(along, length));
-                double[] hips = { hipsX, hipsY, hipsZ };
+                int inner = pool.Mark();
+                double[] from = after > 0 ? pool.Of(fromX, fromY, fromZ) : lineFrom;
+                double[] end = pool.Add(from, pool.Scale(along, length));
                 double nearest = double.PositiveInfinity;
                 List<CapsuleCacheList> parts = Capsules.Of(world.Tables, mate);
                 for (int c = 0; c < parts.Count; c += 1)
                 {
                     CapsuleCacheList capsule = parts[c];
-                    double[][] ends = Capsules.CapsuleEnds(mate, capsule);
-                    Closest meet = Contacts.ClosestBetween(from, end, ends[0], ends[1]);
+                    int part = pool.Mark();
+                    Capsules.CapsuleEnds(pool, mate, capsule, out double[] endA, out double[] endB);
+                    Closest meet = Contacts.ClosestBetweenInto(world.Engine.Physics.LookClosest, from, end, endA, endB);
+                    pool.Release(part);
                     double at = meet.S * length;
                     if (at <= 0) continue;
-                    if (V3.Length(V3.Sub(meet.OnFirst, meet.OnSecond)) < capsule.Radius + Room(at)) nearest = Js.Min(nearest, at);
+                    double apart = V3.Length(pool.Sub(meet.OnFirst, meet.OnSecond));
+                    pool.Release(part);
+                    if (apart < capsule.Radius + Room(at)) nearest = Js.Min(nearest, at);
                 }
                 if (mate.Shield != null)
                 {
-                    ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, mate);
-                    double at = V3.Dot(V3.Sub(disc.Centre, from), along);
-                    if (at > 0 && at < length && V3.Length(V3.Sub(disc.Centre, V3.Add(from, V3.Scale(along, at)))) < U(disc.Radius) + Room(at)) nearest = Js.Min(nearest, at);
+                    ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, mate, pool);
+                    double at = V3.Dot(pool.Sub(disc.Centre, from), along);
+                    if (at > 0 && at < length && V3.Length(pool.Sub(disc.Centre, pool.Add(from, pool.Scale(along, at)))) < U(disc.Radius) + Room(at)) nearest = Js.Min(nearest, at);
                 }
                 if (nearest < (best?.Along ?? double.PositiveInfinity))
                 {
-                    double across = (hips[0] - from[0]) * -along[2] + (hips[2] - from[2]) * along[0];
+                    double across = (hipsX - from[0]) * -along[2] + (hipsZ - from[2]) * along[0];
                     best = new LaneComrade { Fighter = mate, Along = nearest, Side = across >= 0 ? 1 : -1 };
                 }
+                pool.Release(inner);
             }
+            pool.Release(mark);
             return best;
         }
 
@@ -1616,7 +1644,7 @@ namespace Hacs.Sim.Physics
     }
 
     /// <summary>A comrade's head in the way of a lob (overHeads' `heads`): `{ mate, along, across, radius, above }`.</summary>
-    internal sealed class HeadInWay
+    internal struct HeadInWay
     {
         public Fighter Mate;
         public double Along;

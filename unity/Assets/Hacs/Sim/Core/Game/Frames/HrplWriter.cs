@@ -100,6 +100,9 @@ namespace Hacs.Game.Frames
             return done;
         }
 
+        /// <summary>The bytes written, copied into the first <see cref="At"/> places of <paramref name="into"/>.</summary>
+        public void DoneInto(byte[] into) => Buffer.BlockCopy(_array, 0, into, 0, At);
+
         public HrplWriter Reset() { At = 0; return this; }
 
         private void Put16(ushort v)

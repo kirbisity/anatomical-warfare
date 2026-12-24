@@ -104,6 +104,8 @@ namespace Hacs.Sim.AI
             // With the table on, only the most telling of the men he perceives are thought for and stepped in full (tableduel.js keptInFull).
             // (B10a: the view is perceptionOf's own object, an IPerceptionView.)
             OrderedSet<double> inFull = TableDuelFns.TableOn(world) && view != null ? TableDuelFns.KeptInFull(world, view, fighter => AiFns.PerceivedBy(d, view, fighter)) : null;
+            // (One delegate for the men of this think, not one a man.)
+            System.Action<Fighter, double, Fighter> openVessel = (loser, collapse, winner) => Wounding.OpenVessel(t, loser, collapse, winner);
             PaceNow pace = world.Engine.Pace;
             bool paced = pace.Level > 0;
             for (int i = 0; i < world.Fighters.Count; i++)
@@ -127,7 +129,7 @@ namespace Hacs.Sim.AI
                 bool seen = AiFns.PerceivedBy(d, view, fighter) && (inFull == null || inFull.Contains(fighter.Id));
                 fighter.Unperceived = !seen;
                 // An exchange far off and unperceived, decided by the table (tableduel.js): held to his man, no think step by step.
-                if (TableDuelFns.TableOn(world) && TableDuelFns.KeepTable(world, fighter, dt, (loser, collapse, winner) => Wounding.OpenVessel(t, loser, collapse, winner)))
+                if (TableDuelFns.TableOn(world) && TableDuelFns.KeepTable(world, fighter, dt, openVessel))
                 {
                     if (headcount != null) AiFns.RecountHead(world, fighter);
                     continue;

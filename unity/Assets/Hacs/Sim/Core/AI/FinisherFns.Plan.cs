@@ -159,13 +159,11 @@ namespace Hacs.Sim.AI
             // (Each capsule's axis as numbers in one flat array: its first end, the way to its second (V3.Sub of the ends), that squared, and the
             // radius and clear. The arithmetic of CapsuleEnds, V3.Lerp and V3.Sub in their order, with no array per end or per step.)
             int count = capsules.Count;
-            var keys = new string[count];
-            var axis = new double[count * 8];
+            System.Span<double> axis = stackalloc double[count * 8];
             double[] body = target.X;
             for (int i = 0; i < count; i++)
             {
                 CapsuleCacheList capsule = capsules[i];
-                keys[i] = capsule.Key;
                 int aAt = (int)capsule.A * 3;
                 int bAt = (int)capsule.B * 3;
                 double ax = body[aAt], ay = body[aAt + 1], az = body[aAt + 2];
@@ -220,7 +218,7 @@ namespace Hacs.Sim.AI
                     double ox = px - (axis[k] + axis[k + 3] * along);
                     double oy = py - (axis[k + 1] + axis[k + 4] * along);
                     double oz = pz - (axis[k + 2] + axis[k + 5] * along);
-                    if (JsMath.Sqrt(ox * ox + oy * oy + oz * oz) <= axis[k + 7]) return new FirstMetHit { Key = keys[p], Point = new[] { px, py, pz }, Normal = V3.Normalize(new[] { ox, oy, oz }) };
+                    if (JsMath.Sqrt(ox * ox + oy * oy + oz * oz) <= axis[k + 7]) return new FirstMetHit { Key = capsules[p].Key, Point = new[] { px, py, pz }, Normal = V3.Normalize(new[] { ox, oy, oz }) };
                 }
             }
             return null;

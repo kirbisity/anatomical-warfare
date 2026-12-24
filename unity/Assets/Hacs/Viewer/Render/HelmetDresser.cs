@@ -346,6 +346,14 @@ namespace Hacs.Viewer
             return _lookFits[i] = _crowdFits[key];
         }
 
+        /// <summary>How a man's hat sits, for a proof's log: whether it is fitted, and its fit's lift and scale.</summary>
+        public string Sits(int i)
+        {
+            if (_lookPieces == null || i >= _lookPieces.Length || _lookPieces[i] == null) return "no look";
+            ManFit fit = _lookFits[i];
+            return "baked on a head of " + _lookRadius[i].ToString("F4") + (fit == null ? ", not fitted" : ", lifts " + string.Join(" ", System.Linq.Enumerable.Select(fit.Adjust, m => m == null ? "-" : m[13].ToString("F4") + "/" + m[0].ToString("F3"))));
+        }
+
         // (a crowd's fits on their way: each some 40 ms of one thread's, a long frame where a template first came near)
         private readonly System.Collections.Generic.HashSet<string> _crowdAsked = new System.Collections.Generic.HashSet<string>();
         private System.Collections.Concurrent.ConcurrentDictionary<string, ManFit> _crowdMade = new System.Collections.Concurrent.ConcurrentDictionary<string, ManFit>();

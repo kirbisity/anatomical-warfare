@@ -60,6 +60,7 @@ namespace Hacs.Sim.Engine
         public void FoundSort() => Js.StableSortAscending(Grid.Found, ref _sortFrom, ref _sortTo);
         public int[] VisitMarks { get; set; }
         public int VisitStamp { get; set; }
+        public CrowdPending Pending { get; } = new CrowdPending();
     }
 
     /// <summary>`engine.crowdgrid` (crowdgrid.js:25-26) as ICrowdGridState. Makes the two grids (newCrowdGrid) if the state has none yet; one object per world.</summary>

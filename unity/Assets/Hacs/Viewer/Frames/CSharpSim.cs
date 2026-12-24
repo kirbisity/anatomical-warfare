@@ -105,7 +105,29 @@ namespace Hacs.Viewer
             return frame;
         }
 
-        private struct Packet { public byte Kind; public byte[] Payload; public int Length; public Hacs.Game.Frames.SoundFrame Sound; }
+        // (the loose things' frames and the frame and status payloads, lent to the worker's host and given back here once the packet is applied; while Tap is
+        // set, whoever holds it may keep a payload, and nothing is lent)
+        private readonly ConcurrentBag<Hacs.Game.Frames.LooseFrame> _loosePool = new ConcurrentBag<Hacs.Game.Frames.LooseFrame>();
+        private readonly ConcurrentBag<byte[]> _payloads = new ConcurrentBag<byte[]>();
+
+        private Hacs.Game.Frames.LooseFrame RentLoose()
+        {
+            if (!_loosePool.TryTake(out Hacs.Game.Frames.LooseFrame frame)) frame = new Hacs.Game.Frames.LooseFrame { Home = _loosePool };
+            return frame;
+        }
+
+        private byte[] RentPayload(int bytes)
+        {
+            // (all of them as long as the longest asked for, a frame's: a frame, a status and a sound take turns with the same ones. One too short is let
+            // go: the bout grew.)
+            while (_payloads.TryTake(out byte[] payload)) if (payload.Length >= bytes) return payload;
+            if (_payloadBytes < bytes) _payloadBytes = bytes + bytes / 8;
+            return new byte[_payloadBytes];
+        }
+
+        private int _payloadBytes; // (the worker's alone)
+
+        private struct Packet { public byte Kind; public byte[] Payload; public int Length; public Hacs.Game.Frames.SoundFrame Sound; public Hacs.Game.Frames.LooseFrame Loose; public bool Lent; }
 
         /// <summary>An input packet, numbered from 1 in the order given; its payload is the worker's from the hand-off.</summary>
         private struct Input { public int Seq; public byte Kind; public byte[] Payload; }
@@ -174,6 +196,12 @@ namespace Hacs.Viewer
         private struct SentTick { public double Dt, Speed, RealNow; public int Flags; public string Json; public int Steps; public bool Cut; public string Hash; public double Ms; public int Gc; }
         private string _startJson;
         private readonly List<SentTick> _sent = new List<SentTick>();
+        /// <summary>
+        /// Whether every tick of the bout is kept with its JSON for <see cref="SessionJson"/>: on for a proof, a clock-free run and the editor, which write or
+        /// compare it; off in play, where only the first ten seconds' ticks are kept (<see cref="FirstSteppingTick"/>) and the rest would only grow the heap.
+        /// </summary>
+        public bool KeepSession;
+        private const int MostSentInPlay = 600;
         private int _statuses;
         // (the inputs given, and the bout's start among them: an answer to an input before it, the bout before's tick still in flight at the start
         // (the HUD's Again, the R key), is applied as the sidecar's is, but its status is not the new bout's)
@@ -186,6 +214,7 @@ namespace Hacs.Viewer
         public CSharpSim(bool clockFree = false, int? warmUpSteps = null, int wireVersion = RecordedJsFrames.SculptVersion)
         {
             ClockFree = clockFree;
+            KeepSession = clockFree || Application.isEditor || Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsProof") >= 0;
             _wireVersion = wireVersion;
             _warmUpSteps = warmUpSteps ?? WarmUpAsked();
             // (the data read here, once a process: a missing file fails the making, as before the worker)
@@ -224,15 +253,22 @@ namespace Hacs.Viewer
             {
                 // (slice P-SOUND) the sound packet's men go beside it as a Hacs.Game.Frames.SoundFrame, unless a Tap reads the packets whole (the twin, the tests)
                 Hacs.Game.Frames.SoundFrame pending = null;
+                Hacs.Game.Frames.LooseFrame loose = null;
+                byte[] lent = null;
                 host = new LiveHost(data, budget, (kind, payload, length) =>
                 {
-                    making.Packets.Add(new Packet { Kind = kind, Payload = payload, Length = length, Sound = kind == Hacs.Game.Frames.HrplCues.Kind ? pending : null });
+                    making.Packets.Add(new Packet { Kind = kind, Payload = payload, Length = length, Sound = kind == Hacs.Game.Frames.HrplCues.Kind ? pending : null, Loose = kind == LivePackets.Loose ? loose : null, Lent = lent != null && ReferenceEquals(payload, lent) });
                     if (kind == Hacs.Game.Frames.HrplCues.Kind) pending = null;
+                    if (kind == LivePackets.Loose) loose = null;
+                    lent = null;
                 }, _wireVersion);
                 // (lane pace: a large battle keeps real time by the pace levels, picked from this clock; never clock-free)
                 host.Adapt = !ClockFree;
                 host.SoundRent = () => TypedSound && Tap == null ? RentSound() : null;
                 host.SoundSend = frame => pending = frame;
+                host.LooseRent = () => TypedSound && Tap == null ? RentLoose() : null;
+                host.LooseSend = frame => loose = frame;
+                host.PayloadRent = bytes => Tap == null ? lent = RentPayload(bytes) : null;
                 // (the status' memory: the managed heap, the C# producer having no process of its own)
                 host.MemoryMb = () => GC.GetTotalMemory(false) / 1048576.0;
             }
@@ -276,6 +312,7 @@ namespace Hacs.Viewer
                     double at = clock.Elapsed.TotalMilliseconds;
                     long heap = making.Tick ? GC.GetTotalMemory(false) : 0, own = making.Tick ? ThreadBytes() : 0;
                     int collections = GC.CollectionCount(0);
+                    FrameBytes.Enter();
                     try
                     {
                         int boutBefore = host.BoutNumber;
@@ -300,6 +337,7 @@ namespace Hacs.Viewer
                         // (the host answers the source's errors itself; what reaches here is the port's own stop, a NotPortedException among them)
                         making.PortFailure = "csharp: " + LivePackets.Name(input.Kind) + ": " + e;
                     }
+                    finally { FrameBytes.Leave(); }
                     Hand(making);
                 }
             }
@@ -458,7 +496,11 @@ namespace Hacs.Viewer
                 foreach (Packet p in answer.Packets)
                 {
                     Tap?.Invoke(p.Kind, p.Payload, p.Length);
-                    if (!_in.Apply(p.Kind, p.Payload, p.Length, p.Sound)) continue;
+                    bool answered = _in.Apply(p.Kind, p.Payload, p.Length, p.Sound, p.Loose);
+                    // (read whole by Apply: LiveJsFrames copies a frame into its own store and a status into its fields, HacsAudio a sound into text)
+                    p.Loose?.Release();
+                    if (p.Lent && Tap == null) _payloads.Add(p.Payload);
+                    if (!answered) continue;
                     statuses++;
                     RoundTripMs = _frameClock.Elapsed.TotalMilliseconds - _sentAt;
                     LiveStatus status = Frames?.Status;
@@ -527,7 +569,7 @@ namespace Hacs.Viewer
             WriteF64(payload, ref at, realNow);
             payload[at++] = (byte)flags;
             if (text != null) Array.Copy(text, 0, payload, at, text.Length);
-            _sent.Add(new SentTick { Dt = Owed, Speed = speed, RealNow = realNow, Flags = flags, Json = json });
+            if (KeepSession || _sent.Count < MostSentInPlay) _sent.Add(new SentTick { Dt = Owed, Speed = speed, RealNow = realNow, Flags = flags, Json = json });
             Owed = 0;
             _in.Sent();
             Ticks++;
@@ -570,7 +612,7 @@ namespace Hacs.Viewer
         /// </summary>
         public string SessionJson()
         {
-            if (_startJson == null) return null;
+            if (_startJson == null || !KeepSession && _sent.Count >= MostSentInPlay) return null;
             var text = new StringBuilder("{\"start\":").Append(_startJson).Append(",\"ticks\":[");
             for (int i = 0; i < _sent.Count; i++)
             {

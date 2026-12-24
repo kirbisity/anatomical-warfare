@@ -31,7 +31,7 @@ namespace Hacs.Viewer
         public void Sent() => Outstanding++;
 
         /// <summary>One packet (its kind, payload and length). Returns true for a status (a start's or a tick's answer is complete).</summary>
-        public bool Apply(byte kind, byte[] payload, int length, Hacs.Game.Frames.SoundFrame sound = null)
+        public bool Apply(byte kind, byte[] payload, int length, Hacs.Game.Frames.SoundFrame sound = null, Hacs.Game.Frames.LooseFrame loose = null)
         {
             try
             {
@@ -69,7 +69,7 @@ namespace Hacs.Viewer
                     }
                     default:
                         if (Frames == null) throw new InvalidDataException(Name + ": packet 0x" + kind.ToString("x2") + " before a bout's ready");
-                        if (!Frames.Apply(kind, payload, length, sound)) return false;
+                        if (!Frames.Apply(kind, payload, length, sound, loose)) return false;
                         Outstanding = Math.Max(0, Outstanding - 1);
                         return true;
                 }

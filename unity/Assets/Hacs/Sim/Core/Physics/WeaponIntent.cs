@@ -28,14 +28,14 @@ namespace Hacs.Sim.Physics
     }
 
     /// <summary>runGait's result: the stride's `swing` (-1 to 1) and `spread` (0 to 1).</summary>
-    public sealed class RunStride
+    public struct RunStride
     {
         public double Swing;
         public double Spread;
     }
 
     /// <summary>runTrunk's result (local): the shoulder on the side asked, the trunk's `spine` (up it) and `front` (forward square to it).</summary>
-    public sealed class RunTrunkFrame
+    public struct RunTrunkFrame
     {
         public double[] Shoulder;
         public double[] Spine;
@@ -78,10 +78,10 @@ namespace Hacs.Sim.Physics
             if (punch == null) return null;
             Weapon coming = punch.Spec.Path == "blade" ? Arms.BladeFor(attacker, punch.Spec) : null;
             double[] threat = BlowRead(world, fighter, punch, coming != null && coming.Held
-                ? V3.Add(Point(attacker.X, Fighters.ParticleIndex(t, coming.Main + "Hand")), V3.Scale(coming.Dir, N(coming.Spec.Length) * 0.7))
-                : Point(attacker.X, Fighters.ParticleIndex(t, punch.Spec.Limb)));
+                ? fighter.Vec.Add(fighter.Vec.Point(attacker.X, Fighters.ParticleIndex(t, coming.Main + "Hand")), fighter.Vec.Scale(coming.Dir, N(coming.Spec.Length) * 0.7))
+                : fighter.Vec.Point(attacker.X, Fighters.ParticleIndex(t, punch.Spec.Limb)));
             if (threat == null) return null;
-            double[] mine = punch.Zone == "head" ? Point(fighter.X, P.Head) : V3.Lerp(Point(fighter.X, P.Pelvis), Point(fighter.X, P.Neck), 0.6);
+            double[] mine = punch.Zone == "head" ? fighter.Vec.Point(fighter.X, P.Head) : fighter.Vec.Lerp(fighter.Vec.Point(fighter.X, P.Pelvis), fighter.Vec.Point(fighter.X, P.Neck), 0.6);
             return new ComingBlow { Attacker = attacker, Punch = punch, Threat = threat, Mine = mine };
         }
 
@@ -93,13 +93,16 @@ namespace Hacs.Sim.Physics
             return skill < below ? (double?)null : Js.Min(1, (skill - below) / (1 - below));
         }
 
+        /// <summary>A point his room lent, as an array of its own: it is kept past this intent.</summary>
+        private static double[] Kept(double[] a) => new[] { a[0], a[1], a[2] };
+
         /// <summary>blowRead(world, fighter, punch, threat) (physics.js:1262): where his block takes the blow to be (world); null if not read.</summary>
         public static double[] BlowRead(World world, Fighter fighter, Punch punch, double[] threat)
         {
             double hold = Deflect.GuardHold(world, fighter, world.Time);
             if (fighter.Player == true && Deflect.Deflecting(world, fighter, world.Time))
             {
-                fighter.BlowRead = new BlowRead { Punch = punch, Point = threat, At = world.Time, Off = new double[] { 0, 0, 0 } };
+                fighter.BlowRead = new BlowRead { Punch = punch, Point = Kept(threat), At = world.Time, Off = new double[] { 0, 0, 0 } };
                 fighter.JsSet("blowRead");
                 return threat;
             }
@@ -107,7 +110,7 @@ namespace Hacs.Sim.Physics
             if (read == null || hold <= 0) return null;
             double share = read.Value * hold;
             CfgWorldGuardRead spec = world.Tables.Config.World.GuardRead;
-            Func<double[], double> by = pair => pair[0] + (pair[1] - pair[0]) * share;
+            double by(double[] pair) => pair[0] + (pair[1] - pair[0]) * share;
             CfgWorldGuardReadArt art = punch.Spec.Art == true ? spec.Art : null;
             CfgWorldGuardReadThrust thrust = punch.Spec.Mode == "thrust" ? spec.Thrust : null;
             if (punch.Age < by(spec.Delay) + (art?.Delay ?? 0) + (thrust?.Delay ?? 0)) return null;
@@ -117,7 +120,7 @@ namespace Hacs.Sim.Physics
                 double error = by(spec.Error) * (art?.Error ?? 1) * (thrust?.Error ?? 1) * Height(fighter);
                 var off = new double[3];
                 for (int i = 0; i < 3; i++) off[i] = (world.Rng.Next() * 2 - 1) * error;
-                fighter.BlowRead = new BlowRead { Punch = punch, Point = threat, At = world.Time, Off = off };
+                fighter.BlowRead = new BlowRead { Punch = punch, Point = Kept(threat), At = world.Time, Off = off };
                 fighter.JsSet("blowRead");
             }
             else
@@ -125,7 +128,7 @@ namespace Hacs.Sim.Physics
                 reading.Point = V3.Lerp(reading.Point, threat, 1 - JsMath.Exp(-(world.Time - reading.At) / (by(spec.Lag) * (art?.Lag ?? 1) * (thrust?.Lag ?? 1))));
                 reading.At = world.Time;
             }
-            return V3.Add(fighter.BlowRead.Point, fighter.BlowRead.Off);
+            return fighter.Vec.Add(fighter.BlowRead.Point, fighter.BlowRead.Off);
         }
 
         /// <summary>coverArms(world, fighter, intent) (physics.js:1297): the bare guard's forearm put onto the blow's line as he reads it.</summary>
@@ -134,38 +137,38 @@ namespace Hacs.Sim.Physics
             if (fighter.Defence?.Name != "guard" || fighter.Punch != null) return;
             ComingBlow blow = BlowComing(world, fighter);
             if (blow == null) return;
-            double[] line = V3.Sub(blow.Threat, blow.Mine);
+            double[] line = fighter.Vec.Sub(blow.Threat, blow.Mine);
             double length = V3.Length(line);
             if (length < 1e-3) return;
-            double[] meet = V3.Add(blow.Mine, V3.Scale(line, Js.Min(1, (world.Tables.Config.World.GuardCover.Out * Height(fighter)) / length)));
+            double[] meet = fighter.Vec.Add(blow.Mine, fighter.Vec.Scale(line, Js.Min(1, (world.Tables.Config.World.GuardCover.Out * Height(fighter)) / length)));
             if (blow.Punch.Zone != "head") meet[1] = Js.Max(meet[1], blow.Mine[1]);
-            double[] local = Fighters.ToLocal(fighter, meet);
+            double[] local = Fighters.ToLocal(fighter.Vec, fighter, meet);
             if (fighter.Defence.Cover == null) fighter.Defence.Cover = local[2] >= 0 ? "lHand" : "rHand";
             Hand(intent, fighter.Defence.Cover, local);
         }
 
         /// <summary>interceptBlock(world, fighter) (physics.js:1321) with its weapon the fighter's.</summary>
-        public static HandDir InterceptBlock(World world, Fighter fighter) => InterceptBlock(world, fighter, fighter.Weapon);
+        public static HandDir? InterceptBlock(World world, Fighter fighter) => InterceptBlock(world, fighter, fighter.Weapon);
 
         /// <summary>interceptBlock(world, fighter, weapon) (physics.js:1321): the blade set across the blow's line to meet it (local); null if nothing to meet.</summary>
-        public static HandDir InterceptBlock(World world, Fighter fighter, Weapon weapon)
+        public static HandDir? InterceptBlock(World world, Fighter fighter, Weapon weapon)
         {
             CfgWorld cfg = world.Tables.Config.World;
             ComingBlow blow = BlowComing(world, fighter);
             if (blow == null) return null;
             double[] threat = blow.Threat;
             double[] mine = blow.Mine;
-            double[] line = V3.Sub(threat, mine);
+            double[] line = fighter.Vec.Sub(threat, mine);
             if (V3.Length(line) < 1e-3) return null;
-            double[] toward = V3.Normalize(line);
-            double[] meet = V3.Add(mine, V3.Scale(line, Js.Min(0.5, (N(weapon.Spec.Length) * 0.6) / V3.Length(line)) + cfg.FendDrive));
-            double[] across = V3.Cross(toward, new double[] { 0, 1, 0 });
-            if (V3.Length(across) < 1e-3) across = Yaw.Rotate(new double[] { 0, 0, 1 }, fighter.Yaw);
-            if (weapon == fighter.OffWeapon) across = V3.Scale(across, -1);
-            across = V3.Normalize(V3.Add(V3.Normalize(across), new double[] { 0, 0.6, 0 }));
+            double[] toward = fighter.Vec.Normalize(line);
+            double[] meet = fighter.Vec.Add(mine, fighter.Vec.Scale(line, Js.Min(0.5, (N(weapon.Spec.Length) * 0.6) / V3.Length(line)) + cfg.FendDrive));
+            double[] across = fighter.Vec.Cross(toward, fighter.Vec.Of(0, 1, 0));
+            if (V3.Length(across) < 1e-3) across = Yaw.Rotate(fighter.Vec.Of(0, 0, 1), fighter.Yaw);
+            if (weapon == fighter.OffWeapon) across = fighter.Vec.Scale(across, -1);
+            across = fighter.Vec.Normalize(fighter.Vec.Add(fighter.Vec.Normalize(across), fighter.Vec.Of(0, 0.6, 0)));
             double along = weapon.GripBase != null ? 0 : N(weapon.Spec.Length) * (weapon == fighter.OffWeapon ? cfg.OffMeetAlong : cfg.MeetAlong);
-            double[] hand = V3.Sub(meet, V3.Scale(across, along));
-            return new HandDir(Fighters.ToLocal(fighter, hand), Yaw.Rotate(across, -fighter.Yaw));
+            double[] hand = fighter.Vec.Sub(meet, fighter.Vec.Scale(across, along));
+            return new HandDir(Fighters.ToLocal(fighter.Vec, fighter, hand), Yaw.Rotate(across, -fighter.Yaw));
         }
 
         /// <summary>longPoint(striker, punch) (physics.js:1345): a couched lance, or a thrust with a weapon WORLD.longPoint long.</summary>
@@ -184,9 +187,9 @@ namespace Hacs.Sim.Physics
             ComingBlow blow = BlowComing(world, fighter);
             if (blow == null) return null;
             bool longOne = LongPoint(world.Tables, blow.Attacker, blow.Punch);
-            double[] line = V3.Sub(longOne ? Arms.BladeFor(blow.Attacker, blow.Punch.Spec).Tip : blow.Threat, blow.Mine);
+            double[] line = fighter.Vec.Sub(longOne ? Arms.BladeFor(blow.Attacker, blow.Punch.Spec).Tip : blow.Threat, blow.Mine);
             if (V3.Length(line) < 1e-3) return null;
-            return Fighters.ToLocal(fighter, V3.Add(blow.Mine, V3.Scale(V3.Normalize(line), (guard[0] + 0.1) * Height(fighter))));
+            return Fighters.ToLocal(fighter.Vec, fighter, fighter.Vec.Add(blow.Mine, fighter.Vec.Scale(fighter.Vec.Normalize(line), (guard[0] + 0.1) * Height(fighter))));
         }
 
         // ---- the run's carry --------------------------------------------------------------------------------------------------------------
@@ -216,7 +219,7 @@ namespace Hacs.Sim.Physics
             {
                 hand = RunHand(t, fighter, "weapon", weapon.Main);
                 double swing = side * RunGait(t, fighter).Swing * t.Config.World.RunMode.Arms.Tilt * spec.Waist.Swing;
-                dir = new[] { spec.Dir[0] - swing, spec.Dir[1], side * spec.Dir[2] };
+                dir = fighter.Vec.Of(spec.Dir[0] - swing, spec.Dir[1], side * spec.Dir[2]);
             }
             else if (kind == "pole")
             {
@@ -224,24 +227,24 @@ namespace Hacs.Sim.Physics
                 double forward = spec.Pole.Hand[0];
                 double down = spec.Pole.Hand[1];
                 double inward = spec.Pole.Hand[2];
-                hand = V3.Add(V3.Add(trunk.Shoulder, V3.Scale(trunk.Front, forward * H)), V3.Add(V3.Scale(trunk.Spine, -down * H), new[] { 0, 0, -side * inward * H }));
-                dir = new[] { spec.Pole.Dir[0], spec.Pole.Dir[1], side * spec.Pole.Dir[2] };
+                hand = fighter.Vec.Add(fighter.Vec.Add(trunk.Shoulder, fighter.Vec.Scale(trunk.Front, forward * H)), fighter.Vec.Add(fighter.Vec.Scale(trunk.Spine, -down * H), fighter.Vec.Of(0, 0, -side * inward * H)));
+                dir = fighter.Vec.Of(spec.Pole.Dir[0], spec.Pole.Dir[1], side * spec.Pole.Dir[2]);
             }
             else
             {
-                hand = new[] { spec.LongHand[0] * H, spec.LongHand[1] * H, side * spec.LongHand[2] * H };
+                hand = fighter.Vec.Of(spec.LongHand[0] * H, spec.LongHand[1] * H, side * spec.LongHand[2] * H);
                 dir = spec.LongDir;
             }
             double share = N(fighter.RunPose);
-            return new HandDir(V3.Lerp(target.Hand, hand, share), V3.Normalize(V3.Lerp(target.Dir, V3.Normalize(dir), share)));
+            return new HandDir(fighter.Vec.Lerp(target.Hand, hand, share), fighter.Vec.Normalize(fighter.Vec.Lerp(target.Dir, fighter.Vec.Normalize(dir), share)));
         }
 
         /// <summary>runGait(fighter) (physics.js:1418): the run's stride read from his legs.</summary>
         public static RunStride RunGait(Tables t, Fighter fighter)
         {
-            double[] forward = Yaw.Rotate(new double[] { 1, 0, 0 }, fighter.Yaw);
+            double[] forward = fighter.Vec.YawRotate(1, 0, 0, fighter.Yaw);
             double[] x = fighter.X;
-            Func<int, double> ahead = index => (x[index * 3] - x[P.Pelvis * 3]) * forward[0] + (x[index * 3 + 2] - x[P.Pelvis * 3 + 2]) * forward[2];
+            double ahead(int index) => (x[index * 3] - x[P.Pelvis * 3]) * forward[0] + (x[index * 3 + 2] - x[P.Pelvis * 3 + 2]) * forward[2];
             double swing = Js.Max(-1, Js.Min(1, (ahead(P.RKnee) - ahead(P.LKnee)) / (t.Config.World.RunMode.Arms.Span * fighter.Body.Lengths.Thigh)));
             double spread = Js.Min(1, Math.Abs(ahead(P.RFoot) - ahead(P.LFoot)) / (0.5 * Height(fighter)));
             return new RunStride { Swing = swing, Spread = spread };
@@ -251,12 +254,13 @@ namespace Hacs.Sim.Physics
         public static RunTrunkFrame RunTrunk(Tables t, Fighter fighter, string side)
         {
             List<double[]> desired = fighter.Desired;
-            Func<double[], double[]> level = desired != null ? Pose.Unleaned(fighter.Body, fighter.Intent?.Bank, desired) : null;
+            double? bank = fighter.Intent?.Bank;
+            double[] level(double[] p) => Pose.Unlean(fighter.Vec, fighter.Body, bank, desired, p);
             double[] shoulder = desired != null
-                ? level(desired[Fighters.ParticleIndex(t, side + "Shoulder")])
+                ? level(desired[(side == "l" ? P.LShoulder : side == "r" ? P.RShoulder : Fighters.ParticleIndex(t, side + "Shoulder"))])
                 : new[] { 0, Height(fighter) * 0.8, (side == "l" ? 1 : -1) * fighter.Body.Lengths.ShoulderSpan / 2 };
-            double[] spine = desired != null ? V3.Normalize(V3.Sub(level(desired[P.Neck]), level(desired[P.Pelvis]))) : new double[] { 0, 1, 0 };
-            double[] front = V3.Normalize(V3.Sub(new double[] { 1, 0, 0 }, V3.Scale(spine, spine[0])));
+            double[] spine = desired != null ? fighter.Vec.Normalize(fighter.Vec.Sub(level(desired[P.Neck]), level(desired[P.Pelvis]))) : fighter.Vec.Of(0, 1, 0);
+            double[] front = fighter.Vec.Normalize(fighter.Vec.Sub(fighter.Vec.Of(1, 0, 0), fighter.Vec.Scale(spine, spine[0])));
             return new RunTrunkFrame { Shoulder = shoulder, Spine = spine, Front = front };
         }
 
@@ -271,7 +275,7 @@ namespace Hacs.Sim.Physics
             double[] shoulder = trunk.Shoulder;
             double[] spine = trunk.Spine;
             double[] front = trunk.Front;
-            double[] outward = { 0, 0, sign };
+            double[] outward = fighter.Vec.Of(0, 0, sign);
             double speed = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
             double amplitude = Js.Min(arms.Most, arms.Swing + arms.SwingPerSpeed * speed);
             // (`own`: carry.waist for a weapon hand, carry.shield for a shield arm; two config classes of the same four numbers.)
@@ -285,10 +289,10 @@ namespace Hacs.Sim.Physics
             double flex = free != null ? free.Flex : ownFlex + amplitude * forward;
             double elbow = free != null ? free.Elbow : ownElbow;
             double abduct = free != null ? free.Abduct : ownAbduct;
-            Func<double, double[]> along = angle => V3.Add(V3.Scale(spine, -JsMath.Cos(angle)), V3.Scale(front, JsMath.Sin(angle)));
-            double[] upper = V3.Normalize(V3.Add(along(flex), V3.Scale(outward, JsMath.Sin(abduct))));
-            double[] elbowAt = V3.Add(shoulder, V3.Scale(upper, L.UpperArm));
-            double[] hand = V3.Add(elbowAt, V3.Scale(along(flex + elbow), L.ForearmToFist));
+            double[] along(double angle) => fighter.Vec.Add(fighter.Vec.Scale(spine, -JsMath.Cos(angle)), fighter.Vec.Scale(front, JsMath.Sin(angle)));
+            double[] upper = fighter.Vec.Normalize(fighter.Vec.Add(along(flex), fighter.Vec.Scale(outward, JsMath.Sin(abduct))));
+            double[] elbowAt = fighter.Vec.Add(shoulder, fighter.Vec.Scale(upper, L.UpperArm));
+            double[] hand = fighter.Vec.Add(elbowAt, fighter.Vec.Scale(along(flex + elbow), L.ForearmToFist));
             if (!own) hand[2] -= sign * arms.Inward * Height(fighter) * Js.Max(0, forward);
             return hand;
         }
@@ -296,10 +300,10 @@ namespace Hacs.Sim.Physics
         /// <summary>blendStance(from, to, share) (physics.js:1506): `{ ...from }`, each of `to`'s keys eased from `from`'s (stagger from 1,
         /// else from `to`'s own where `from` has none) to `to`'s by `share`. `to`'s keys: its five numbers always, the optional ones where held;
         /// an object (`lunge`, `guard`) in `to` would be NaN in the source: a census gap.</summary>
-        public static Stance BlendStance(Stance from, Stance to, double share)
+        public static Stance BlendStance(Stance from, Stance to, double share, PoseRoom room = null)
         {
             if (to.Lunge != null || to.Guard != null) throw A2Pending.CensusGap("blendStance's `to` holding an object (lunge, guard)", "physics.js:1508");
-            Stance blended = CopyStance(from);
+            Stance blended = CopyStance(from, room);
             // (`for (const key of Object.keys(to))`: `to`'s keys in its order where it has a key log, each logged on the blend as it is set, a new
             // one last: engine-review RULING-6 R6.3. A `to` with no log, made by code not yet logged, as before: its numbers in the census' order.)
             JsKeyLog keys = ((IJsKeyLogged)to).KeyLog;
@@ -341,9 +345,9 @@ namespace Hacs.Sim.Physics
         /// blendStance(style.stance, style.stance.lunge, share) (physics.js:3522): `to` a style's lunge, the census Lunge (gen-moves reads
         /// STYLES' lunges into it, engine-review RULING-6), whose three keys a table lunge always holds, in its order: weight, crouch, lean.
         /// </summary>
-        public static Stance BlendStance(Stance from, Lunge to, double share)
+        public static Stance BlendStance(Stance from, Lunge to, double share, PoseRoom room = null)
         {
-            Stance blended = CopyStance(from);
+            Stance blended = CopyStance(from, room);
             blended.Weight = Ease(from.Weight, false, to.Weight, share);
             blended.Crouch = Ease(from.Crouch, false, to.Crouch, share);
             blended.JsSet("crouch");
@@ -356,7 +360,7 @@ namespace Hacs.Sim.Physics
         private static double Ease(double? from, bool stagger, double to, double share) => (from ?? (stagger ? 1 : to)) * (1 - share) + to * share;
 
         /// <summary>`{ ...from }`: Stance.Copy, its key log copied (engine-review RULING-6 R6.3).</summary>
-        private static Stance CopyStance(Stance from) => from.Copy();
+        private static Stance CopyStance(Stance from, PoseRoom room) => room != null ? room.Copy(from) : from.Copy();
 
         // ---- the half-sword ---------------------------------------------------------------------------------------------------------------
 
@@ -378,7 +382,7 @@ namespace Hacs.Sim.Physics
             bool low = fighter.HalfSword?.Guard == "low" && grip.Low != null;
             double[] hand = low ? grip.Low.Guard.Hand : grip.Guard.Hand;
             double[] dir = low ? grip.Low.Guard.Dir : grip.Guard.Dir;
-            return new HandDir(V3.Scale(hand, Height(fighter)), V3.Normalize(dir));
+            return new HandDir(fighter.Vec.Scale(hand, Height(fighter)), fighter.Vec.Normalize(dir));
         }
 
         // ---- the weapon's intent ----------------------------------------------------------------------------------------------------------
@@ -394,16 +398,16 @@ namespace Hacs.Sim.Physics
             if (fighter.Shield != null && !(punch != null && punch.Spec.Limb.StartsWith("l", StringComparison.Ordinal)))
             {
                 bool shieldBlocking = fighter.Defence?.Name == "shieldBlock";
-                double[] guard = style.ShieldGuard ?? new[] { 0.3, 0.72, 0.05 };
+                double[] guard = style.ShieldGuard ?? fighter.Vec.Of(0.3, 0.72, 0.05);
                 double[] lineBlock = shieldBlocking ? ShieldOnLine(world, fighter, guard) : null;
                 double[] pose = !shieldBlocking && !string.IsNullOrEmpty(fighter.ShieldPose) ? ShieldPoseOf(cfg.Shield, fighter.ShieldPose) : null;
-                Hand(intent, "lHand", lineBlock ?? V3.Scale(pose ?? (shieldBlocking ? new[] { guard[0] + 0.1, guard[1] + 0.1, guard[2] - 0.03 } : guard), H));
-                if (fighter.ShieldOpen > world.Time) Hand(intent, "lHand", Fighters.ToLocal(fighter, Point(fighter.X, P.LHand)));
+                Hand(intent, "lHand", lineBlock ?? fighter.Vec.Scale(pose ?? (shieldBlocking ? fighter.Vec.Of(guard[0] + 0.1, guard[1] + 0.1, guard[2] - 0.03) : guard), H));
+                if (fighter.ShieldOpen > world.Time) Hand(intent, "lHand", Fighters.ToLocal(fighter.Vec, fighter, fighter.Vec.Point(fighter.X, P.LHand)));
                 intent.ShieldArm = "l";
                 IntentFns.Key(intent, "shieldArm");
-                if (fighter.RunPose > 0 && !shieldBlocking && punch == null) Hand(intent, "lHand", V3.Lerp(intent.LHand, RunHand(t, fighter, "shield", "l"), fighter.RunPose.Value));
+                if (fighter.RunPose > 0 && !shieldBlocking && punch == null) Hand(intent, "lHand", fighter.Vec.Lerp(intent.LHand, RunHand(t, fighter, "shield", "l"), fighter.RunPose.Value));
             }
-            if (fighter.Net?.Held == true && style.NetGuard != null && fighter.Shield == null) Hand(intent, "lHand", V3.Scale(style.NetGuard, H));
+            if (fighter.Net?.Held == true && style.NetGuard != null && fighter.Shield == null) Hand(intent, "lHand", fighter.Vec.Scale(style.NetGuard, H));
             Weapon weapon = fighter.Weapon;
             intent.BladeDir = null;
             intent.JsSet("bladeDir");
@@ -424,17 +428,17 @@ namespace Hacs.Sim.Physics
             if (Extending(stroke)) target = StrokeTargets(world, fighter, weapon, stroke);
             else if (blocker == weapon)
             {
-                target = InterceptBlock(world, fighter) ?? new HandDir(V3.Scale(new[] { 0.2, 0.8, -0.08 }, H), V3.Normalize(new[] { 0.15, 0.3, 1 }));
+                target = InterceptBlock(world, fighter) ?? new HandDir(fighter.Vec.Scale(fighter.Vec.Of(0.2, 0.8, -0.08), H), fighter.Vec.Normalize(fighter.Vec.Of(0.15, 0.3, 1)));
             }
             else if (weapon.Spec.Ranged == true && Aiming(fighter, punch))
             {
                 Fighter aimed = AimSet(fighter) ? FighterAt(world, fighter.AimAt) : null;
                 HandDir held = aimed != null
-                    ? Ranged.RaisedAim(t, fighter, Fighters.ToLocal(fighter, Arms.AimPoint(t, world.Memo, aimed, "body")))
-                    : Weapons.GuardTargets(style, fighter.Body);
+                    ? Ranged.RaisedAim(t, fighter, Fighters.ToLocal(fighter.Vec, fighter, Arms.AimPoint(t, world.Memo, aimed, "body", null, fighter.Vec)), null, fighter.Vec)
+                    : Weapons.GuardTargets(style, fighter.Body, fighter.Vec);
                 target = punch?.Spec.Path == "aim" ? Ranged.AimTargets(world, fighter, punch, held) : held;
             }
-            else target = HalfGripped(fighter, weapon) ? HalfGuard(fighter, weapon) : Weapons.GuardTargets(style, fighter.Body);
+            else target = HalfGripped(fighter, weapon) ? HalfGuard(fighter, weapon) : Weapons.GuardTargets(style, fighter.Body, fighter.Vec);
             if (fighter.RunPose > 0 && punch == null && !blocking) target = CarriedTargets(t, fighter, weapon, target);
             string main = weapon.Main;
             if (weapon.Spec.Ranged == true && Aiming(fighter, punch))
@@ -445,8 +449,8 @@ namespace Hacs.Sim.Physics
                     intent.TwoHanded = false;
                     IntentFns.Key(intent, "twoHanded");
                 }
-                else if (style.OneHandAim == true) Hand(intent, weapon.Off + "Hand", V3.Scale(new[] { -0.14, 0.52, weapon.Off == "l" ? 0.06 : -0.06 }, H));
-                else Hand(intent, weapon.Off + "Hand", V3.Add(target.Hand, V3.Scale(t.Shot.SupportGrip, H)));
+                else if (style.OneHandAim == true) Hand(intent, Fighters.HandKey(weapon.Off), fighter.Vec.Scale(fighter.Vec.Of(-0.14, 0.52, weapon.Off == "l" ? 0.06 : -0.06), H));
+                else Hand(intent, Fighters.HandKey(weapon.Off), fighter.Vec.Add(target.Hand, fighter.Vec.Scale(t.Shot.SupportGrip, H)));
             }
             else if (weapon.Spec.Bow == true)
             {
@@ -455,9 +459,9 @@ namespace Hacs.Sim.Physics
             }
             if (weapon.Spec.LeadAhead == true)
             {
-                target = new HandDir(V3.Sub(target.Hand, V3.Scale(target.Dir, N(weapon.Spec.Spacing) * t.Weapons.LeadGrip.RearShare * PoleGrip.OffHandSide(weapon))), target.Dir);
+                target = new HandDir(fighter.Vec.Sub(target.Hand, fighter.Vec.Scale(target.Dir, N(weapon.Spec.Spacing) * t.Weapons.LeadGrip.RearShare * PoleGrip.OffHandSide(weapon))), target.Dir);
             }
-            Hand(intent, main + "Hand", target.Hand);
+            Hand(intent, Fighters.HandKey(main), target.Hand);
             intent.BladeDir = target.Dir;
             IntentFns.Key(intent, "bladeDir");
             if (weapon.Spec.Turret != null)
@@ -470,7 +474,7 @@ namespace Hacs.Sim.Physics
                     : null;
                 weapon.TurretMark = aiming ? aimedAt : null;
                 weapon.JsSet("turretMark");
-                if (weapon.Turret?.Receiver != null) Hand(intent, main + "Hand", Fighters.ToLocal(fighter, weapon.Turret.Receiver));
+                if (weapon.Turret?.Receiver != null) Hand(intent, Fighters.HandKey(main), Fighters.ToLocal(fighter.Vec, fighter, weapon.Turret.Receiver));
             }
             bool atWaist = fighter.RunPose > 0.5 && punch == null && !blocking && CarryKind(t, weapon.Spec) == "waist";
             bool oneHanded = atWaist || weapon.Spec.Hands == "one"
@@ -480,7 +484,7 @@ namespace Hacs.Sim.Physics
             weapon.Half = !oneHanded && HalfGripped(fighter, weapon);
             if (!oneHanded)
             {
-                Hand(intent, weapon.Off + "Hand", V3.Add(target.Hand, V3.Scale(target.Dir, N(Weapons.OffHandAlong(weapon.Spec, weapon.Half.Value, stroke?.Spec)) * PoleGrip.OffHandSide(weapon))));
+                Hand(intent, Fighters.HandKey(weapon.Off), fighter.Vec.Add(target.Hand, fighter.Vec.Scale(target.Dir, N(Weapons.OffHandAlong(weapon.Spec, weapon.Half.Value, stroke?.Spec)) * PoleGrip.OffHandSide(weapon))));
             }
             bool alone = oneHanded && off == null && fighter.Shield == null && fighter.Net?.Held != true && weapon.Spec.Ranged != true;
             if (alone) HeldOut(world, fighter, weapon, intent, style, stroke, blocker == weapon);
@@ -491,17 +495,17 @@ namespace Hacs.Sim.Physics
                 double outShare = punch.T < N(spec.ExtendUntil)
                     ? Js.Min(1, punch.T / N(spec.ExtendUntil))
                     : 1 - (punch.T - N(spec.ExtendUntil)) / (N(spec.Duration) - N(spec.ExtendUntil));
-                double[] flung = V3.Scale(new[] { counter[0], counter[1], weapon.Off == "l" ? counter[2] : -counter[2] }, H);
-                string offKey = weapon.Off + "Hand";
+                double[] flung = fighter.Vec.Scale(new[] { counter[0], counter[1], weapon.Off == "l" ? counter[2] : -counter[2] }, H);
+                string offKey = Fighters.HandKey(weapon.Off);
                 double[] had = IntentFns.Hand(intent, offKey);
-                Hand(intent, offKey, had != null ? V3.Lerp(had, flung, JsMath.Sin(outShare * Math.PI * 0.5)) : flung);
+                Hand(intent, offKey, had != null ? fighter.Vec.Lerp(had, flung, JsMath.Sin(outShare * Math.PI * 0.5)) : flung);
             }
             if (fighter.Reloading == true && weapon.Spec.Shot != null && !weapon.Loaded && punch == null)
             {
                 Reload(world, fighter, weapon, intent, H, main);
                 return;
             }
-            intent.WeaponArms = oneHanded ? new List<string> { main } : new List<string> { main, weapon.Off };
+            intent.WeaponArms = fighter.Room.Arms(main, oneHanded ? null : weapon.Off);
             IntentFns.Key(intent, "weaponArms");
             intent.WeaponReach = style.WeaponGuard.Reach;
             IntentFns.Key(intent, "weaponReach");
@@ -543,7 +547,7 @@ namespace Hacs.Sim.Physics
             string kind = Ranged.ReloadKind(weapon.Spec.Shot);
             // (`weapon.reloaded ?? 0`: the census's Weapon.Reloaded is a plain double, always held, so the `?? 0` never shows: REVIEW-3 G8.)
             double stroke = 0.5 - 0.5 * JsMath.Cos(2 * Math.PI * longGun.RamPerSecond * weapon.Reloaded);
-            string offKey = weapon.Off + "Hand";
+            string offKey = Fighters.HandKey(weapon.Off);
             HandDir target;
             if (kind == "magazine" || kind == "tube")
             {
@@ -551,46 +555,46 @@ namespace Hacs.Sim.Physics
                 WeaponShot shot = weapon.Spec.Shot;
                 double done = weapon.Reloaded;
                 double phase = kind == "magazine" ? Js.Min(1, done / N(shot.ReloadSeconds)) : (done / (N(shot.ReloadSeconds) / (shot.Rounds ?? 1))) % 1;
-                target = new HandDir(V3.Scale(load.Hand, H), V3.Normalize(load.Dir));
+                target = new HandDir(fighter.Vec.Scale(load.Hand, H), fighter.Vec.Normalize(load.Dir));
                 Hand(intent, offKey, Ranged.LoadStop(load, phase, target.Hand, target.Dir, weapon.Off == "l" ? 1 : -1, H));
             }
             else if (kind == "span")
             {
-                target = new HandDir(V3.Scale(longGun.SpanHand, H), V3.Normalize(longGun.SpanDir));
-                Hand(intent, offKey, V3.Add(target.Hand, V3.Scale(target.Dir, longGun.SpanFrom - longGun.SpanStroke * stroke)));
+                target = new HandDir(fighter.Vec.Scale(longGun.SpanHand, H), fighter.Vec.Normalize(longGun.SpanDir));
+                Hand(intent, offKey, fighter.Vec.Add(target.Hand, fighter.Vec.Scale(target.Dir, longGun.SpanFrom - longGun.SpanStroke * stroke)));
             }
             else if (kind == "cylinder")
             {
                 CylinderLoadTable load = t.Shot.CylinderLoad;
-                target = new HandDir(V3.Scale(load.Hand, H), V3.Normalize(load.Dir));
+                target = new HandDir(fighter.Vec.Scale(load.Hand, H), fighter.Vec.Normalize(load.Dir));
                 double perChamber = N(weapon.Spec.Shot.ReloadSeconds) / (weapon.Spec.Shot.Rounds ?? 1);
                 double phase = (weapon.Reloaded / perChamber) % 1;
-                double[] pouch = V3.Scale(load.Pouch, H);
-                double[] mouth = V3.Add(V3.Add(target.Hand, V3.Scale(target.Dir, load.Mouth[0])), new[] { 0, load.Mouth[1], 0 });
-                double[] rammer = V3.Add(V3.Add(target.Hand, V3.Scale(target.Dir, load.Rammer[0])), new[] { 0, load.Rammer[1], 0 });
-                Func<double, double> ease = value => value * value * (3 - 2 * value);
+                double[] pouch = fighter.Vec.Scale(load.Pouch, H);
+                double[] mouth = fighter.Vec.Add(fighter.Vec.Add(target.Hand, fighter.Vec.Scale(target.Dir, load.Mouth[0])), fighter.Vec.Of(0, load.Mouth[1], 0));
+                double[] rammer = fighter.Vec.Add(fighter.Vec.Add(target.Hand, fighter.Vec.Scale(target.Dir, load.Rammer[0])), fighter.Vec.Of(0, load.Rammer[1], 0));
+                double ease(double value) => value * value * (3 - 2 * value);
                 double toMouth = load.Phases[0];
                 double toRammer = load.Phases[1];
                 double back = load.Phases[2];
-                double[] offHand = phase < toMouth ? V3.Lerp(pouch, mouth, ease(phase / toMouth))
-                    : phase < toRammer ? V3.Lerp(mouth, rammer, ease((phase - toMouth) / (toRammer - toMouth)))
+                double[] offHand = phase < toMouth ? fighter.Vec.Lerp(pouch, mouth, ease(phase / toMouth))
+                    : phase < toRammer ? fighter.Vec.Lerp(mouth, rammer, ease((phase - toMouth) / (toRammer - toMouth)))
                     : phase < back ? rammer
-                    : V3.Lerp(rammer, pouch, ease((phase - back) / (1 - back)));
+                    : fighter.Vec.Lerp(rammer, pouch, ease((phase - back) / (1 - back)));
                 Hand(intent, offKey, offHand);
             }
             else
             {
                 bool pistol = weapon.Spec.Hands == "one";
-                target = new HandDir(V3.Scale(pistol ? longGun.PistolReloadHand : longGun.ReloadHand, H), new[] { 0.08, 1, 0 });
+                target = new HandDir(fighter.Vec.Scale(pistol ? longGun.PistolReloadHand : longGun.ReloadHand, H), fighter.Vec.Of(0.08, 1, 0));
                 double rod = pistol ? N(weapon.Spec.Length) / longGun.RamFrom : 1;
-                Hand(intent, offKey, V3.Add(target.Hand, V3.Scale(target.Dir, (longGun.RamFrom + longGun.RamStroke * stroke) * rod)));
+                Hand(intent, offKey, fighter.Vec.Add(target.Hand, fighter.Vec.Scale(target.Dir, (longGun.RamFrom + longGun.RamStroke * stroke) * rod)));
             }
-            Hand(intent, main + "Hand", target.Hand);
+            Hand(intent, Fighters.HandKey(main), target.Hand);
             intent.BladeDir = target.Dir;
             IntentFns.Key(intent, "bladeDir");
             intent.TwoHanded = false;
             IntentFns.Key(intent, "twoHanded");
-            intent.WeaponArms = new List<string> { main };
+            intent.WeaponArms = fighter.Room.Arms(main, null);
             IntentFns.Key(intent, "weaponArms");
             intent.PolearmRear = null;
             intent.JsSet("polearmRear");
@@ -609,33 +613,33 @@ namespace Hacs.Sim.Physics
             double H = Height(fighter);
             CfgWorldHeldOut spec = world.Tables.Config.World.HeldOut;
             StanceFitTable fit = IntentFns.StanceFit(world);
-            string main = weapon.Main + "Hand";
-            HandDir guard = Weapons.GuardTargets(style, fighter.Body);
+            string main = Fighters.HandKey(weapon.Main);
+            HandDir guard = Weapons.GuardTargets(style, fighter.Body, fighter.Vec);
             bool steady = stroke == null && !blocking && !JsTruth.Of(fighter.RunPose);
             // (armHold's heldKg defaults to 0: an undefined mass passed is 0.)
             double swordHold = StanceFitFns.ArmHold(fit, fighter.Body, weapon.Spec.Mass ?? 0, fighter.Stamina);
             if (steady && swordHold < 1)
             {
                 double mainSign = weapon.Main == "l" ? 1 : -1;
-                double[] rest = V3.Scale(new[] { spec.Rest[0], spec.Rest[1], spec.Rest[2] * mainSign }, H);
-                Hand(intent, main, V3.Lerp(rest, IntentFns.Hand(intent, main), swordHold));
-                intent.BladeDir = V3.Normalize(V3.Lerp(spec.RestDir, intent.BladeDir, swordHold));
+                double[] rest = fighter.Vec.Scale(fighter.Vec.Of(spec.Rest[0], spec.Rest[1], spec.Rest[2] * mainSign), H);
+                Hand(intent, main, fighter.Vec.Lerp(rest, IntentFns.Hand(intent, main), swordHold));
+                intent.BladeDir = fighter.Vec.Normalize(fighter.Vec.Lerp(spec.RestDir, intent.BladeDir, swordHold));
                 IntentFns.Key(intent, "bladeDir");
             }
             StyleOffGuard offGuard = style.OffGuard;
             if (offGuard == null || fighter.RunPose > 0.5) return;
             double sign = weapon.Off == "l" ? 1 : -1;
-            double[] own = V3.Scale(new[] { offGuard.Hand[0], offGuard.Hand[1], offGuard.Hand[2] * sign }, H);
-            double[] offRest = V3.Scale(new[] { spec.OffRest[0], spec.OffRest[1], spec.OffRest[2] * sign }, H);
+            double[] own = fighter.Vec.Scale(fighter.Vec.Of(offGuard.Hand[0], offGuard.Hand[1], offGuard.Hand[2] * sign), H);
+            double[] offRest = fighter.Vec.Scale(fighter.Vec.Of(spec.OffRest[0], spec.OffRest[1], spec.OffRest[2] * sign), H);
             double hold = StanceFitFns.ArmHold(fit, fighter.Body, 0, fighter.Stamina);
-            double[] hand = V3.Lerp(offRest, own, hold);
+            double[] hand = fighter.Vec.Lerp(offRest, own, hold);
             double[] mainHand = IntentFns.Hand(intent, main);
             if (mainHand != null)
             {
-                double[] outward = V3.Sub(mainHand, guard.Hand);
-                hand = V3.Add(hand, V3.Scale(new[] { outward[0], 0, outward[2] }, -(offGuard.Counter ?? 0)));
+                double[] outward = fighter.Vec.Sub(mainHand, guard.Hand);
+                hand = fighter.Vec.Add(hand, fighter.Vec.Scale(fighter.Vec.Of(outward[0], 0, outward[2]), -(offGuard.Counter ?? 0)));
             }
-            Hand(intent, weapon.Off + "Hand", hand);
+            Hand(intent, Fighters.HandKey(weapon.Off), hand);
         }
 
         /// <summary>strokeTargets(fighter, weapon, stroke) (physics.js:1725): the hand and blade direction (local) a stroke wants now.</summary>
@@ -645,17 +649,17 @@ namespace Hacs.Sim.Physics
             double[] low = fighter.Mount == null && JsTruth.Of(stroke.Low) && JsTruth.Of(fighter.LowStrike) ? IntentFns.StoopShift(world, fighter, ((LowStrikeState)fighter.LowStrike.Object).Stoop) : null;
             double[] shift = fighter.Mount != null && stroke.Spec.Couched == null ? fighter.Seated?.Reach?.Shift : low;
             if ((fighter.Mount != null || JsTruth.Of(stroke.Low)) && stroke.Spec.Mode != "thrust") return PitchedSwing(world, fighter, weapon, stroke, t, shift);
-            HandDir target = Weapons.BladeTargets(world.Memo.Weapons, stroke.Spec, t, shift != null ? V3.Sub(stroke.Aim, shift) : stroke.Aim, fighter.Body, weapon.Spec);
-            if (shift != null) target.Hand = V3.Add(target.Hand, shift);
+            HandDir target = Weapons.BladeTargets(world.Memo.Weapons, stroke.Spec, t, shift != null ? fighter.Vec.Sub(stroke.Aim, shift) : stroke.Aim, fighter.Body, weapon.Spec);
+            if (shift != null) target.Hand = fighter.Vec.Add(target.Hand, shift);
             if (stroke.Spec.Mode == "thrust" && t >= N(stroke.Spec.Windup))
             {
-                double[] line = V3.Normalize(V3.Sub(stroke.Aim, Fighters.ToLocal(fighter, Point(fighter.X, Fighters.ParticleIndex(world.Tables, weapon.Main + "Hand")))));
+                double[] line = fighter.Vec.Normalize(fighter.Vec.Sub(stroke.Aim, Fighters.ToLocal(fighter.Vec, fighter, fighter.Vec.Point(fighter.X, Fighters.ParticleIndex(world.Tables, Fighters.HandKey(weapon.Main))))));
                 if (stroke.Spec.Couched != null)
                 {
-                    if (stroke.Driven != true || stroke.Line == null || fighter.Mount != null) stroke.Line = fighter.Mount != null ? line : WithinSwing(line, N(stroke.Spec.Couched.Swing));
+                    if (stroke.Driven != true || stroke.Line == null || fighter.Mount != null) stroke.Line = Kept(fighter.Mount != null ? line : WithinSwing(line, N(stroke.Spec.Couched.Swing)));
                     target.Dir = stroke.Line;
                 }
-                else target.Dir = stroke.Spec.HiltTruthy ? V3.Scale(line, -1) : line;
+                else target.Dir = stroke.Spec.HiltTruthy ? fighter.Vec.Scale(line, -1) : line;
             }
             return target;
         }
@@ -728,14 +732,14 @@ namespace Hacs.Sim.Physics
             bool extending = stroke != null && (stroke.T <= N(stroke.Spec.ExtendUntil) || (stroke.Spec.Holds == true && stroke.T <= N(stroke.Spec.Duration)));
             HandDir target;
             if (extending) target = StrokeTargets(world, fighter, off, stroke);
-            else if (blocking) target = InterceptBlock(world, fighter, off) ?? new HandDir(V3.Scale(new[] { 0.2, 0.8, 0.08 }, H), V3.Normalize(new[] { 0.15, 0.3, -1 }));
+            else if (blocking) target = InterceptBlock(world, fighter, off) ?? new HandDir(fighter.Vec.Scale(fighter.Vec.Of(0.2, 0.8, 0.08), H), fighter.Vec.Normalize(fighter.Vec.Of(0.15, 0.3, -1)));
             else target = Arms.OffGuardTargets(Arms.StyleOf(world.Tables, fighter.Style), fighter.Body);
-            Hand(intent, off.Main + "Hand", target.Hand);
+            Hand(intent, Fighters.HandKey(off.Main), target.Hand);
             intent.OffArm = off.Main;
             IntentFns.Key(intent, "offArm");
             intent.OffBladeDir = target.Dir;
             IntentFns.Key(intent, "offBladeDir");
-            var arms = new List<string>(intent.WeaponArms) { off.Main };
+            List<string> arms = fighter.Room.ArmsAnd(intent.WeaponArms, off.Main);
             intent.WeaponArms = arms;
             IntentFns.Key(intent, "weaponArms");
             intent.OffWindingUp = extending && (stroke.Load > 0 || stroke.T < N(stroke.Spec.Windup));
@@ -751,6 +755,13 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             StylePaired paired = Arms.StyleOf(t, fighter.Style)?.Paired;
             if (paired == null) return;
+            PairedGunOf(world, fighter, intent, dt, paired);
+        }
+
+        // (apart, for its closures: they are made only for a man with a paired gun)
+        private static void PairedGunOf(World world, Fighter fighter, Intent intent, double dt, StylePaired paired)
+        {
+            Tables t = world.Tables;
             if (fighter.Paired?.Weapon.Kind != paired.Weapon)
             {
                 fighter.Paired = new Paired { Weapon = Weapons.CreateWeapon(t, paired.Weapon), Wait = N(paired.Every) / 2 };
@@ -796,8 +807,8 @@ namespace Hacs.Sim.Physics
             gun.Target = target.Id;
             double[] mark = Arms.AimPoint(t, world.Memo, target, "body");
             string side = gun.Weapon.Main;
-            Hand(intent, side + "Hand", Ranged.RaisedAim(t, fighter, Fighters.ToLocal(fighter, mark), gun.Weapon).Hand);
-            double[] hand = Point(fighter.X, Fighters.ParticleIndex(t, side + "Hand"));
+            Hand(intent, Fighters.HandKey(side), Ranged.RaisedAim(t, fighter, Fighters.ToLocal(fighter, mark), gun.Weapon).Hand);
+            double[] hand = Point(fighter.X, Fighters.ParticleIndex(t, Fighters.HandKey(side)));
             gun.Weapon.Dir = V3.Normalize(V3.Sub(hand, Point(fighter.X, Fighters.ParticleIndex(t, side + "Elbow"))));
             gun.Weapon.JsSet("dir");
             if (gun.Wait > 0 || V3.Dot(gun.Weapon.Dir, V3.Normalize(V3.Sub(mark, hand))) < JsMath.Cos(N(paired.Settled))) return;

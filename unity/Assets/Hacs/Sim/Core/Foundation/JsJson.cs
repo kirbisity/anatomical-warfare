@@ -129,6 +129,24 @@ namespace Hacs.Sim.Foundation
         /// <summary>The JSON text written.</summary>
         public string Text => _text.ToString();
 
+        /// <summary>The text let go, for another to be written in its room.</summary>
+        public JsJson Clear()
+        {
+            _text.Clear();
+            _first = true;
+            _afterKey = false;
+            return this;
+        }
+
+        /// <summary>The text's characters laid in <paramref name="into"/> (made longer where it is too short); how many.</summary>
+        public int CopyTo(ref char[] into)
+        {
+            int length = _text.Length;
+            if (into == null || into.Length < length) into = new char[length * 2];
+            _text.CopyTo(0, into, 0, length);
+            return length;
+        }
+
         /// <summary>A number as JSON.stringify writes it: Number::toString, NaN and the infinities as null.</summary>
         public static string NumberText(double value) => double.IsNaN(value) || double.IsInfinity(value) ? "null" : Js.NumberToString(value);
 

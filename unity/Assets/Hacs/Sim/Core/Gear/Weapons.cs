@@ -730,29 +730,29 @@ namespace Hacs.Sim
         private static double[] Scale3(double[] a, double s) => new[] { a[0] * s, a[1] * s, a[2] * s };
 
         /// <summary>slerpDir(a, b, t) (weapons.js:3011): spherical blend of two unit vectors (a new array).</summary>
-        public static double[] SlerpDir(double[] a, double[] b, double t)
+        public static double[] SlerpDir(double[] a, double[] b, double t, V3Pool v = null)
         {
             double cos = Js.Max(-1, Js.Min(1, V3.Dot(a, b)));
-            if (cos > 0.9995) return V3.Normalize(V3.Lerp(a, b, t));
+            if (cos > 0.9995) return V3In.Normalize(v, V3In.Lerp(v, a, b, t));
             double angle = JsMath.Acos(cos);
             double sin = JsMath.Sin(angle);
             if (sin < 1e-4)
             {
                 // Opposite: turn through a perpendicular.
-                double[] side = V3.Normalize(Math.Abs(a[1]) < 0.9 ? V3.Cross(a, new double[] { 0, 1, 0 }) : V3.Cross(a, new double[] { 1, 0, 0 }));
-                return t < 0.5 ? SlerpDir(a, side, t * 2) : SlerpDir(side, b, t * 2 - 1);
+                double[] side = V3In.Normalize(v, Math.Abs(a[1]) < 0.9 ? V3In.Cross(v, a, new double[] { 0, 1, 0 }) : V3In.Cross(v, a, new double[] { 1, 0, 0 }));
+                return t < 0.5 ? SlerpDir(a, side, t * 2, v) : SlerpDir(side, b, t * 2 - 1, v);
             }
             double wa = JsMath.Sin((1 - t) * angle) / sin;
             double wb = JsMath.Sin(t * angle) / sin;
-            return V3.Normalize(AddVec(Scale3(a, wa), Scale3(b, wb)));
+            return V3In.Normalize(v, V3In.Add(v, V3In.Scale(v, a, wa), V3In.Scale(v, b, wb)));
         }
 
         /// <summary>guardTargets(style, body) (weapons.js:3030): the main hand (local, in heights) and where the weapon points.</summary>
-        public static HandDir GuardTargets(StyleSpec style, IBladeBody body)
+        public static HandDir GuardTargets(StyleSpec style, IBladeBody body, V3Pool v = null)
         {
             StyleWeaponGuard guard = style.WeaponGuard ?? throw new InvalidOperationException("weapons.js guardTargets: style.weaponGuard is undefined (TypeError in JS)");
             double height = body.HeightM;
-            return new HandDir(Scale3(guard.Hand, height), V3.Normalize(guard.Dir));
+            return v != null ? new HandDir(v.Scale(guard.Hand, height), v.Normalize(guard.Dir)) : new HandDir(Scale3(guard.Hand, height), V3.Normalize(guard.Dir));
         }
 
         /// <summary>contactShare(move, spec) (weapons.js:3041).</summary>

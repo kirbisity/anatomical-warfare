@@ -37,6 +37,8 @@ namespace Hacs.Game.Host
             /// <summary>The loose packet last sent and whether it held any weapon (LoosePacket).</summary>
             public string LooseText;
             public bool LooseSent;
+            /// <summary>The rows last sent in-process (LooseFrame), to tell a change.</summary>
+            public LooseFrame LooseLast;
             /// <summary>(lane pace) Each still weapon's and arrow's text in the loose packet, kept from tick to tick (LooseCache).</summary>
             public readonly LooseCache Loose = new LooseCache();
             /// <summary>The HUD packet last sent (HudPacket).</summary>
@@ -81,6 +83,14 @@ namespace Hacs.Game.Host
         /// </summary>
         public Func<SoundFrame> SoundRent;
         public Action<SoundFrame> SoundSend;
+        /// <summary>In-process only, as <see cref="SoundRent"/>: a frame to put the tick's loose weapons, arrows and bows in (null: none, the packet carries them as JSON), and its taking, just before the packet it goes with.</summary>
+        public Func<LooseFrame> LooseRent;
+        public Action<LooseFrame> LooseSend;
+        /// <summary>
+        /// In-process only: an array of at least so many bytes for a frame's or a status' payload, which the taker gives back to whoever lent it once the
+        /// packet is read (null: a fresh array each time). Its length is the packet's, not the array's.
+        /// </summary>
+        public Func<int, byte[]> PayloadRent;
         private Bout _bout;
         private int _bouts;
 
@@ -110,6 +120,28 @@ namespace Hacs.Game.Host
         {
             byte[] payload = _out.Done();
             _send(kind, payload, payload.Length);
+        }
+
+        /// <summary>End, for the packets sent every step: into an array lent for it, where there is a lender.</summary>
+        private void EndRented(byte kind)
+        {
+            byte[] payload = PayloadRent?.Invoke(_out.At);
+            if (payload == null) { End(kind); return; }
+            _out.DoneInto(payload);
+            _send(kind, payload, _out.At);
+        }
+
+        private World _heardOf;
+        private CueFeed _hears;
+        private char[] _chars;
+
+        /// <summary>TextPacket of a text still in its writer, into an array lent for it, where there is a lender.</summary>
+        private void TextRented(byte kind, JsJson json)
+        {
+            int count = json.CopyTo(ref _chars);
+            byte[] payload = PayloadRent?.Invoke(Encoding.UTF8.GetMaxByteCount(count));
+            if (payload == null) payload = new byte[Encoding.UTF8.GetByteCount(_chars, 0, count)];
+            _send(kind, payload, Encoding.UTF8.GetBytes(_chars, 0, count, payload, 0));
         }
 
         private void TextPacket(byte kind, string text)
@@ -312,7 +344,8 @@ namespace Hacs.Game.Host
             DataNode json = length > 25 ? Data.ParseJson(Encoding.UTF8.GetString(payload, 25, length - 25), "tick") : null;
             double started = _clock();
             World world = _bout.World;
-            _sound.Ear(new CueFeed(world), EarOf(json));
+            if (_heardOf != world) { _heardOf = world; _hears = new CueFeed(world); }
+            _sound.Ear(_hears, EarOf(json));
             if ((flags & LivePackets.TickKeyframe) != 0) _bout.Key = true;
             HostTickResult result = _bout.Host.Tick(HostTick.FromJson(dt, speed, realNow, json));
             if (_bout.Guide != null) TutorialTick(_data.Tutorial, _bout.Guide, dt * speed);
@@ -324,11 +357,11 @@ namespace Hacs.Game.Host
             if (typed != null)
             {
                 // (slice P-SOUND) the men as typed numbers beside the packet, which then leaves them out
-                string cues = _sound.Packet(new CueFeed(world), typed);
+                JsJson cues = _sound.Written(_hears, typed);
                 SoundSend(typed);
-                TextPacket(HrplCues.Kind, cues);
+                TextRented(HrplCues.Kind, cues);
             }
-            else TextPacket(HrplCues.Kind, _sound.Packet(new CueFeed(world)));
+            else TextPacket(HrplCues.Kind, _sound.Packet(_hears));
             if (world.Verdict != null && !_bout.Bannered) BannerPacket(world);
             Status(result.Steps, result.Cut, started, 0, 0);
             // (slice u-tut2) The trainee died (or the general's side was beaten): the part begun again at its restart step, the bout made anew.
@@ -360,13 +393,18 @@ namespace Hacs.Game.Host
             return new CueEar { X = Of("x"), Y = Of("y"), Z = Of("z"), Radius = Of("radius") };
         }
 
+        // (emitFrame's own lists, filled again each frame)
+        private readonly List<SimEvent> _keptEvents = new List<SimEvent>();
+        private readonly List<int> _changed = new List<int>();
+
         /// <summary>livesim.mjs:252 emitFrame: the world now as the bout's next frame (its new table entries, its events, the frame, its wounds).</summary>
         private void EmitFrame()
         {
             Bout bout = _bout;
             LiveEncoder encoder = bout.Encoder;
             int frame = bout.Frames;
-            var kept = new List<SimEvent>();
+            List<SimEvent> kept = _keptEvents;
+            kept.Clear();
             List<HrplEvent> events = encoder.Collect(frame, kept);
             // v14: the men rebuilt since the last frame, each his record again, before the frame that is drawn with it
             if (encoder.HasRebuilt)
@@ -406,9 +444,10 @@ namespace Hacs.Game.Host
             o.U32(frame);
             o.U8(keyframe ? LivePackets.FrameKeyframe : 0);
             o.Bytes(_frameBytes);
-            End(LivePackets.Frame);
+            EndRented(LivePackets.Frame);
             // wounds: what this frame changed (frame 0: everything, and each man's blood)
-            var changed = new List<int>();
+            List<int> changed = _changed;
+            changed.Clear();
             for (int index = 0; index < w.Lost.Length; index++) if (frame == 0 || !SameValue(w.Lost[index], bout.Lost[index])) changed.Add(index);
             if (frame == 0 || changed.Count > 0 || w.Fresh.Count > 0 || w.Pieces.Count > 0)
             {

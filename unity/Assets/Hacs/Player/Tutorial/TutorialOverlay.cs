@@ -59,6 +59,7 @@ namespace Hacs.Player.Tutorial
         private void Awake()
         {
             Running = this;
+            PadDevice.Changed += PadChanged;
             _lang = LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString());
             _touch = Application.isMobilePlatform;
             _settings = ScriptableObject.CreateInstance<PanelSettings>();
@@ -74,8 +75,14 @@ namespace Hacs.Player.Tutorial
             gameObject.AddComponent<Hacs.Viewer.Guides.TutorialGuides>(); // the ground's guides (mac/tutorial-guides)
         }
 
+        /// <summary>The card a pad works now: the finish, or a mistake held; null: none (a step is skipped from the pause).</summary>
+        public VisualElement PadPanel => _finish == null ? null : _finish.style.display == DisplayStyle.Flex ? _finish : _card.style.display == DisplayStyle.Flex && _mistake.style.display == DisplayStyle.Flex ? _mistake : null;
+
+        private void PadChanged() => _shown = null;
+
         private void OnDestroy()
         {
+            PadDevice.Changed -= PadChanged;
             if (Running == this) Running = null;
             if (_settings != null) Destroy(_settings);
         }
@@ -156,7 +163,7 @@ namespace Hacs.Player.Tutorial
             _skip = Pill(new Button(() => Link()?.RequestSkip()), gold);
             row.Add(_skip);
             _card.Add(row);
-            _mistake = new VisualElement { pickingMode = PickingMode.Ignore };
+            _mistake = new VisualElement { name = "tutorial-mistake", pickingMode = PickingMode.Ignore };
             _mistake.style.display = DisplayStyle.None;
             _mistake.style.marginTop = 10;
             _mistakeTitle = Text(new Label(), 18, new Color(0.84f, 0.27f, 0.18f), true);
@@ -179,7 +186,7 @@ namespace Hacs.Player.Tutorial
             root.Add(_skipAll);
 
             // The done card: over the middle, the one way on.
-            _finish = new VisualElement { pickingMode = PickingMode.Position };
+            _finish = new VisualElement { name = "tutorial-finish", pickingMode = PickingMode.Position };
             _finish.style.position = Position.Absolute;
             _finish.style.left = _finish.style.right = _finish.style.top = _finish.style.bottom = 0;
             _finish.style.alignItems = Align.Center;
@@ -247,7 +254,9 @@ namespace Hacs.Player.Tutorial
             }
             _count.text = Say("step") + " " + (view.Index + 1) + " / " + view.Count;
             _title.text = view.TitleIn(lang);
-            _body.text = Words(view.BodyIn(lang, _touch));
+            // (said for the hand he has: a finger, the keys, or a pad with his own buttons)
+            string pad = PadDevice.Using ? PadLessons.Of(view.Key, _lang) : null;
+            _body.text = pad != null ? PadDevice.Say(pad, _lang) : Words(view.BodyIn(lang, _touch));
             _bar.style.width = Length.Percent(100f * (view.Done ? view.Index + 1 : view.Index) / view.Count);
             _skip.text = Say(view.Done ? "next" : "skip");
             bool mistake = view.Mistake != null;
