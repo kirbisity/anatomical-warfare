@@ -194,6 +194,7 @@ namespace Hacs.Viewer
                     HeadMesh mine = Make(geometry, face, female, info.Name);
                     mine.Hair = MakeHair(geometry, face, mine, info.Name);
                     mine.Record = face;
+                    if (HairCards.HelmOf(face) != HairCards.Helm.None) UncoverAhead(mine);
                     _owned.Add(mine);
                     man.Head = mine;
                     if (source.HasExprFor(i)) AttachFace(man, mine, geometry, i);

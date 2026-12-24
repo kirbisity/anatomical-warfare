@@ -139,9 +139,18 @@ namespace Hacs.Viewer
             return draw;
         }
 
+        /// <summary>His hair as it is with nothing on it, its cards made on a worker.</summary>
+        private static void UncoverAhead(HeadMesh head)
+        {
+            var bare = new FaceRecord { HelmKind = "", Cast = head.Record.Cast };
+            HeadGeometry geometry = head.Geometry;
+            _ = HairStyles.Keys; // (the styles' table made here, before the worker reads it)
+            head.UncoveredCards = System.Threading.Tasks.Task.Run(() => HairCardsOf(geometry, bare));
+        }
+
         /// <summary>
         /// Fighter <paramref name="i"/>'s headgear is off him, or on: his hair is cut to what he wears, so a man whose hat was knocked off stood bald to where its brim had been. His whole
-        /// hair is made on a worker the first time and put on him when it is ready. (A crowd man's hair is his template's, with its hat.)
+        /// hair is made beside the other when his head is (<see cref="UncoverAhead"/>), so it is there in the first frame without the hat. (A crowd man's hair is his template's, with its hat.)
         /// </summary>
         public void Bare(int i, bool off)
         {
@@ -149,13 +158,9 @@ namespace Hacs.Viewer
             if (head == null || head.Bared == off || head.Geometry == null || head.Record?.Cast == null) return;
             if (off && head.Uncovered == null)
             {
-                if (head.UncoveredCards == null)
-                {
-                    var bare = new FaceRecord { HelmKind = "", Cast = head.Record.Cast };
-                    HeadGeometry geometry = head.Geometry;
-                    head.UncoveredCards = System.Threading.Tasks.Task.Run(() => HairCardsOf(geometry, bare));
-                }
-                if (!head.UncoveredCards.IsCompleted) return;
+                // (made since his head was, and waited for if it is not done: he is never drawn without it)
+                if (head.UncoveredCards == null) UncoverAhead(head);
+                try { head.UncoveredCards.Wait(); } catch (AggregateException) { }
                 if (head.UncoveredCards.IsFaulted) { Debug.LogException(head.UncoveredCards.Exception); head.Covered = head.Hair; head.Uncovered = head.Hair; }
                 else head.Uncovered = MakeHair(head.UncoveredCards.Result, head.Geometry, new FaceRecord { HelmKind = "", Cast = head.Record.Cast }, head, "uncovered");
             }
