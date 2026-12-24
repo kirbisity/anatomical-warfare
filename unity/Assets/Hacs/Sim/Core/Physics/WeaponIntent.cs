@@ -209,11 +209,19 @@ namespace Hacs.Sim.Physics
         /// <summary>A long weapon on the march (Unity's own; <see cref="Fighter.MarchesAtEase"/>): the hand from the shoulder (ahead and down, of his height), and how much the shaft leans ahead and outward of upright.</summary>
         private const double MarchAhead = 0.17, MarchDown = 0.27, MarchSlope = 0.16, MarchOut = 0.03;
 
+        /// <summary>Whether he carries <paramref name="weapon"/> as a march carries what is long: a pole, a banner on its shaft, a hand gun, any of them over <see cref="MarchFrom"/> m from end to end.</summary>
+        private static bool Marching(Tables t, Fighter fighter, Weapon weapon)
+        {
+            if (!fighter.MarchesAtEase) return false;
+            return CarryKind(t, weapon.Spec) == "pole" || (weapon.Spec.Bow != true && weapon.Spec.Mounted != true && N(weapon.Spec.Length) + (weapon.Spec.Handle ?? 0) > MarchFrom && CarryKind(t, weapon.Spec) == "shoulder");
+        }
+        private const double MarchFrom = 1.2;
+
         /// <summary>carriedTargets(fighter, weapon, target) (physics.js:1386): the guard's target eased to the run's carry by `runPose`.</summary>
         public static HandDir CarriedTargets(Tables t, Fighter fighter, Weapon weapon, HandDir target)
         {
             CfgWorldRunModeCarry spec = t.Config.World.RunMode.Carry;
-            string kind = CarryKind(t, weapon.Spec);
+            string kind = Marching(t, fighter, weapon) ? "pole" : CarryKind(t, weapon.Spec);
             double side = weapon.Main == "l" ? 1 : -1;
             double H = Height(fighter);
             double[] hand;
@@ -463,7 +471,7 @@ namespace Hacs.Sim.Physics
                 weapon.JsSet("draw");
             }
             // (Marching at ease he holds a long weapon in the one hand, upright by that shoulder, and the other swings with his step.)
-            bool marching = fighter.MarchesAtEase && fighter.RunPose > 0.5 && punch == null && !blocking && CarryKind(t, weapon.Spec) == "pole";
+            bool marching = fighter.RunPose > 0.5 && punch == null && !blocking && Marching(t, fighter, weapon);
             if (weapon.Spec.LeadAhead == true && !marching)
             {
                 target = new HandDir(fighter.Vec.Sub(target.Hand, fighter.Vec.Scale(target.Dir, N(weapon.Spec.Spacing) * t.Weapons.LeadGrip.RearShare * PoleGrip.OffHandSide(weapon))), target.Dir);

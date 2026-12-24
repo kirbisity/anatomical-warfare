@@ -45,9 +45,15 @@ namespace Hacs.Sim.Engine
 
         public readonly IReadOnlyList<SoftGroundView> Soft;
         public readonly IReadOnlyList<FirePointView> Fires;
+        /// <summary>
+        /// The floor the fight's men stand on: its height (m) at the sim's (x, z) for one whose own height there is y (a stair over a vault, or the vault's floor under it); NaN where the
+        /// fight has none (past its edge). Null: a source that does not say. Pure and read from any thread: the lie of the land, its ditches and banks, a town's solids; not what is dug or built in the fight.
+        /// </summary>
+        public readonly System.Func<double, double, double, double> Floor;
 
-        public PlaceFxView(IReadOnlyList<SoftGroundView> soft, IReadOnlyList<FirePointView> fires)
+        public PlaceFxView(IReadOnlyList<SoftGroundView> soft, IReadOnlyList<FirePointView> fires, System.Func<double, double, double, double> floor = null)
         {
+            Floor = floor;
             Soft = soft;
             Fires = fires;
         }

@@ -14,8 +14,8 @@ namespace Hacs.Viewer.Showcase.Fx
     {
         /// <summary>The marks kept: a duel's every step for some ten minutes (two men, some six marks a second between them); a battle's last few minutes round the two.</summary>
         public const int Most = 8192;
-        /// <summary>The look, live: the floor's shade, the walls' relief, the shade's blue, a foot's width over its length, how far over the ground a mark is laid (m).</summary>
-        public static float Shade = 0.22f, Relief = 0.5f, Cool = 0.06f, FootWide = 0.4f, Lift = 0.012f;
+        /// <summary>The look, live: the floor's shade, the walls' relief, the shade's blue, a foot's width over its length, how far over the ground a mark is laid (m), a mark's square over the foot's length (the snow gives round a boot).</summary>
+        public static float Shade = 0.60f, Relief = 0.65f, Cool = 0.18f, FootWide = 0.36f, Lift = 0.012f, Broad = 1.45f;
 
         private readonly GameObject _object;
         private readonly Mesh _mesh;
@@ -81,17 +81,19 @@ namespace Hacs.Viewer.Showcase.Fx
             float Inside(float x, float y, bool sole)
             {
                 if (!sole) return 0.78f - Mathf.Sqrt(x * x + y * y);
-                float heel = 1f - Mathf.Sqrt(x * x / (0.36f * 0.36f) + (y + 0.5f) * (y + 0.5f) / (0.3f * 0.3f));
-                float fore = 1f - Mathf.Sqrt(x * x / (0.46f * 0.46f) + (y - 0.28f) * (y - 0.28f) / (0.5f * 0.5f));
+                float heel = 1f - Mathf.Sqrt(x * x / (0.36f * 0.36f) + (y + 0.42f) * (y + 0.42f) / (0.38f * 0.38f));
+                float fore = 1f - Mathf.Sqrt(x * x / (0.46f * 0.46f) + (y - 0.24f) * (y - 0.24f) / (0.54f * 0.54f));
                 // (joined smoothly: the waist between them stays pressed, narrower)
-                float k = 0.35f, h = Mathf.Clamp01(0.5f + 0.5f * (fore - heel) / k);
+                float k = 0.6f, h = Mathf.Clamp01(0.5f + 0.5f * (fore - heel) / k);
                 return (Mathf.Lerp(heel, fore, h) + k * h * (1f - h)) * 0.36f;
             }
             float Height(float x, float y, bool sole)
             {
                 float d = Inside(x, y, sole);
-                float floor = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(d / 0.1f + 0.15f));
-                float rim = Mathf.Exp(-(d + 0.07f) * (d + 0.07f) * 260f) * 0.28f;
+                float floor = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(d / 0.13f + 0.12f));
+                // (a boot's toe drags out of it: a shallow groove before the forefoot)
+                if (sole) floor = Mathf.Max(floor, 0.45f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - Mathf.Sqrt(x * x / (0.2f * 0.2f) + (y - 0.62f) * (y - 0.62f) / (0.32f * 0.32f))) / 0.5f)));
+                float rim = Mathf.Exp(-(d + 0.10f) * (d + 0.10f) * 130f) * 0.30f * (1f - floor);
                 return rim - floor;
             }
             var pixels = new Color32[size * 2 * size];
@@ -105,7 +107,7 @@ namespace Hacs.Viewer.Showcase.Fx
                         float edge = Mathf.Clamp01((1f - Mathf.Max(Mathf.Abs(x), Mathf.Abs(y))) * 8f);
                         float dx = (Height(x + e, y, sole) - Height(x - e, y, sole)) / (2f * e), dy = (Height(x, y + e, sole) - Height(x, y - e, sole)) / (2f * e);
                         // (the normal's lie on the ground: against the slope)
-                        float nx = Mathf.Clamp(-dx * 0.12f, -1f, 1f) * edge, ny = Mathf.Clamp(-dy * 0.12f, -1f, 1f) * edge;
+                        float nx = Mathf.Clamp(-dx * 0.16f, -1f, 1f) * edge, ny = Mathf.Clamp(-dy * 0.16f, -1f, 1f) * edge;
                         float down = Mathf.Clamp01(-Height(x, y, sole)) * edge;
                         pixels[j * size * 2 + half * size + i] = new Color32((byte)Mathf.RoundToInt((nx * 0.5f + 0.5f) * 255f), (byte)Mathf.RoundToInt((ny * 0.5f + 0.5f) * 255f), 0, (byte)Mathf.RoundToInt(down * 255f));
                     }
@@ -120,7 +122,7 @@ namespace Hacs.Viewer.Showcase.Fx
             // (the mark's way on the ground; none: any, the same each time)
             float wx = p.WayX, wz = p.WayZ;
             if (wx * wx + wz * wz < 0.25f) { float turn = (p.At.x * 12.9898f + p.At.z * 78.233f) % 6.2832f; wx = Mathf.Cos(turn); wz = Mathf.Sin(turn); }
-            float half = p.Size * 0.5f * 1.2f, across = p.Foot ? half * FootWide / 0.46f : half;
+            float half = p.Size * 0.5f * Broad, across = p.Foot ? half * FootWide / 0.46f : half;
             var along = new Vector3(wx, 0f, wz) * half;
             var side = new Vector3(wz, 0f, -wx) * across;
             Vector3 at = p.At + Vector3.up * Lift;
