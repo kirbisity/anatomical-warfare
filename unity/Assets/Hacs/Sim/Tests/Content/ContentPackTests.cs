@@ -150,7 +150,7 @@ namespace Hacs.Sim.Tests
                 winner = Engine.Sim.BoutWinner(world);
                 TestContext.Out.WriteLine("(c) " + Skirmish + ", seed " + seed + ": " + steps + " steps, winner " + (winner ?? "none"));
             }
-            Assert.That(winner, Is.Not.Null, "on one of six seeds at least the battle reaches its end within ten minutes");
+            Assert.That(winner, Is.Not.Null, "on one of sixteen seeds at least the battle reaches its end within ten minutes");
         }
 
         [Test]
