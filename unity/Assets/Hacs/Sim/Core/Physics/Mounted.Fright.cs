@@ -143,7 +143,7 @@ namespace Hacs.Sim.Physics
         public static bool Bolting(World world, Horse horse) => horse.Fright > 0 && world.Time <= (horse.BoltUntil ?? -1);
 
         /// <summary>A hurt felt (`pain`, 1 a war arrow's), come along (dx, dz): it shies from it, and past what it bears it bolts the way the hurt went, till its fright is down again.</summary>
-        internal static void Hurt(World world, Horse horse, double pain, double dx, double dz)
+        public static void Hurt(World world, Horse horse, double pain, double dx, double dz)
         {
             if (!(pain > 0) || horse.State != "up" || SpecMachine(horse)) return;
             horse.Fright = (horse.Fright ?? 0) + pain;
