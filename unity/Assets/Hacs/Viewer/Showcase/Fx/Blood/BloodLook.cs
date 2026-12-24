@@ -47,7 +47,17 @@ namespace Hacs.Viewer.Showcase.Blood
 
         private static double Noise(double x, double y) { double s = Math.Sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.Floor(s); }
 
-        /// <summary>bloodSplatAtlas: the 4 x 4 splat shapes (a ragged blot and its satellites; the odd cells drawn out with a tail along +u), alpha 0..1.</summary>
+        /// <summary>
+        /// How far a drop's edge lies out along a way from its middle: a round blot a little out of true, its rim uneven by a noise read round it. (The page's was three sines of
+        /// the angle, 3, 7 and 13 to the turn: the regular points of a maple leaf.) A slanting drop's is smoother.
+        /// </summary>
+        public static double DropEdge(int cell, double c, double s, bool tail)
+        {
+            double wide = Value(cell * 13 + 40 + c * 1.1, cell * 7 + 60 + s * 1.1) - 0.5, fine = Value(cell * 5 + 90 + c * 4.5, cell * 11 + 20 + s * 4.5) - 0.5;
+            return (0.4 + 0.05 * Noise(cell, 31)) + (tail ? 0.06 : 0.14) * wide + (tail ? 0.02 : 0.045) * fine;
+        }
+
+        /// <summary>bloodSplatAtlas: the 4 x 4 splat shapes (a round blot (DropEdge) and its satellites; the odd cells drawn out with a tail along +u), alpha 0..1.</summary>
         public static float[] SplatAlpha()
         {
             const int cells = 4, size = Cell, width = cells * size;
@@ -68,9 +78,9 @@ namespace Hacs.Viewer.Showcase.Blood
                     {
                         double u = (x + 0.5) / size * 2 - 1, v = (y + 0.5) / size * 2 - 1;
                         double angle = Math.Atan2(v, u);
-                        double lobes = 0.42 + 0.1 * Math.Sin(angle * 3 + cell) + 0.07 * Math.Sin(angle * 7 + cell * 2.3) + 0.04 * Math.Sin(angle * 13 + cell * 5.1);
-                        double inside = lobes - Math.Sqrt(u * (tail ? 1.25 : 1) * u * (tail ? 1.25 : 1) + v * v);
-                        if (tail && u > 0) inside = Math.Max(inside, 0.16 * (1 - u) - Math.Abs(v) + 0.02);
+                        double round = DropEdge(cell, Math.Cos(angle), Math.Sin(angle), tail);
+                        double inside = round - Math.Sqrt(u * u + v * v * (tail ? 3.2 : 1));
+                        if (tail && u > 0) inside = Math.Max(inside, 0.13 * (0.92 - u) * (1 - 0.35 * u) - Math.Abs(v));
                         for (int k = 0; k < n; k++) inside = Math.Max(inside, sat[k * 3 + 2] - Math.Sqrt((u - sat[k * 3]) * (u - sat[k * 3]) + (v - sat[k * 3 + 1]) * (v - sat[k * 3 + 1])));
                         alpha[(cy * size + y) * width + cx * size + x] = (float)Math.Clamp(inside / 0.05, 0, 1);
                     }
