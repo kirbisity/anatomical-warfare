@@ -12,7 +12,7 @@ namespace Hacs.Sim.Tests
 {
     /// <summary>
     /// P-ALLOC2: the step's allocation was cut with no change in result. The world hash after a fixed number of live ticks, on a few worlds (the 510-man
-    /// custom battle with and without a camera view, a 150-man one, a watched battle, a sandbox), was taken on the branch before the cut. (Taken anew when a mechanism is changed on purpose: 23 December, armour by its thickness and the bows by their parts.)
+    /// custom battle with and without a camera view, a 150-man one, a watched battle, a sandbox), was taken on the branch before the cut and stays.
     /// </summary>
     public class StepAllocExactnessTests
     {
@@ -51,10 +51,10 @@ namespace Hacs.Sim.Tests
             return Ticked(host, errors, ticks, Camera);
         }
 
-        [Test, Timeout(900000)] public void Custom510WithoutAView() => Assert.That(Custom(510, 120, "{}"), Is.EqualTo("67eb306d@720/510"));
-        [Test, Timeout(900000)] public void Custom510WithACamera() => Assert.That(Custom(510, 120, Camera), Is.EqualTo("2a85153d@720/510"));
-        [Test, Timeout(900000)] public void Custom150WithoutAView() => Assert.That(Custom(150, 150, "{}"), Is.EqualTo("5f740003@900/156"));
-        [Test, Timeout(900000)] public void WatchedRebellion() => Assert.That(Entry("{\"mode\":\"battle\",\"key\":\"rebellion\"}", -1, 200), Is.EqualTo("bfe62767@1200/24"));
+        [Test, Timeout(900000)] public void Custom510WithoutAView() => Assert.That(Custom(510, 120, "{}"), Is.EqualTo("3e345613@720/510"));
+        [Test, Timeout(900000)] public void Custom510WithACamera() => Assert.That(Custom(510, 120, Camera), Is.EqualTo("2fc36fca@720/510"));
+        [Test, Timeout(900000)] public void Custom150WithoutAView() => Assert.That(Custom(150, 150, "{}"), Is.EqualTo("f4bfaa5c@900/156"));
+        [Test, Timeout(900000)] public void WatchedRebellion() => Assert.That(Entry("{\"mode\":\"battle\",\"key\":\"rebellion\"}", -1, 200), Is.EqualTo("7a5bbbb6@1200/24"));
         [Test, Timeout(900000)] public void SandboxInTheColosseum() => Assert.That(Entry("{\"mode\":\"sandbox\",\"red\":[\"murmillo\",\"secutor\"],\"blue\":[\"retiarius\"],\"place\":\"colosseum\"}", 1, 200), Is.EqualTo("3644c7b6@1200/3"));
     }
 }

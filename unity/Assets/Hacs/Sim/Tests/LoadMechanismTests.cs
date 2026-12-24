@@ -81,6 +81,51 @@ namespace Hacs.Sim.Tests
             Assert.That(After("knight", 0, 3.2, 240), Is.LessThan(0.05), "four minutes at it are not");
         }
 
+        [Test]
+        public void AManRunsDownWhoeverKeepsAheadOfHimWhileHisBreathLastsAndWalksThen()
+        {
+            // (Two men on foot, the second going away from the first at a walk, a few metres off; the first not in reach of him for a while.)
+            (World World, Fighter Man, Fighter Runner) Led(double stamina, double away, double contact)
+            {
+                var world = Engine.Sim.CreateWorld(T, new List<WorldEntry> { new WorldEntry { Inputs = ArmourBuildTests.Man("knight", 0), Corner = "red" }, new WorldEntry { Inputs = ArmourBuildTests.Man("casual", 0), Corner = "blue" } }, new WorldOptions { Seed = 1, KitLevel = _ => 0 });
+                Fighter man = world.Fighters[0], runner = world.Fighters[1];
+                Fighters.PlaceFighter(man, 0, 0);
+                Fighters.PlaceFighter(runner, 5, 0);
+                world.Time = 10;
+                man.Focus = runner.Id;
+                man.Stamina = stamina;
+                man.ContactAt = world.Time - contact;
+                man.Running = false;
+                man.Move = 0.5;
+                runner.RootVelocity = new[] { away, 0.0 };
+                Hacs.Sim.AI.AiFns.RunHimDown(world, man);
+                return (world, man, runner);
+            }
+            Assert.That(Led(1, 1.2, 5).Man.Running, Is.True, "led on, his breath whole");
+            Assert.That(Led(0.45, 1.2, 5).Man.Running, Is.False, "his breath short: he walks");
+            Assert.That(Led(1, 0, 5).Man.Running, Is.False, "his man stands: he walks up as he would");
+            Assert.That(Led(1, 1.2, 1).Man.Running, Is.False, "his man has only stepped back out of the exchange");
+        }
+
+        [Test]
+        public void ALongRunInIsWalkedFirst()
+        {
+            Fighter Sent(double metres, double stamina)
+            {
+                var world = Engine.Sim.CreateWorld(T, new List<WorldEntry> { new WorldEntry { Inputs = ArmourBuildTests.Man("knight", 0), Corner = "red" }, new WorldEntry { Inputs = ArmourBuildTests.Man("casual", 0), Corner = "blue" } }, new WorldOptions { Seed = 1, KitLevel = _ => 0 });
+                Fighter man = world.Fighters[0];
+                man.Stamina = stamina;
+                man.GoTo = new[] { man.Root[0] + metres, 0.0, man.Root[1] };
+                man.Running = true;
+                Hacs.Sim.AI.AiFns.WalkBeforeHeRuns(world, man);
+                return man;
+            }
+            Assert.That(Sent(50, 1).Running, Is.True, "a short run he can afford");
+            Assert.That(Sent(400, 1).Running, Is.False, "four hundred metres in plate: he walks till the end of it is his to run");
+            Assert.That(Sent(50, 0.55).Running, Is.False, "nor a short one, half blown");
+            Assert.That(Sent(4, 0.55).Running, Is.True, "the last steps he runs");
+        }
+
         private static double Head(Fighter man, double newtonSeconds, double peak, bool unseen = false) =>
             Knocks.HeadSpeed(T, man, newtonSeconds / man.Body.HeadEffectiveMass.Value, 1, peak, unseen);
 
