@@ -1371,11 +1371,13 @@ namespace Hacs.Viewer
                     if (own && BiboOf(armor, kit) != null) return;
                     // (Unity: a sleeve with a drape of its own (LooseCloth) marked, on rings enough to carry its folds)
                     bool draped = own && LooseCloth.Of(topLook).IsObject;
+                    // (under a guard laced on over it nothing of its folds is seen)
+                    bool foldedFore = draped && LooseCloth.Of(topLook).Get("guard").IsNull;
                     Loft(mesh, OnLimb(UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, FoldRows(Count(6), draped)), own && !plate && cut == null ? LooseCloth.UpperSleeve : 0, left), FoldSides(draped), paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false, shape: padded);
                     if (sleeve > 1)
                     {
-                        ArmourRings foreSleeve = OnLimb(ForearmRings(-0.06, sleeve - 1, FoldRows(Count(5), draped)), own && !plate && cut == null ? LooseCloth.ForeSleeve : 0, left);
-                        Loft(mesh, foreSleeve, FoldSides(draped), paint: forePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
+                        ArmourRings foreSleeve = OnLimb(ForearmRings(-0.06, sleeve - 1, FoldRows(Count(5), foldedFore)), own && !plate && cut == null ? LooseCloth.ForeSleeve : 0, left);
+                        Loft(mesh, foreSleeve, FoldSides(foldedFore), paint: forePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
                         // (:5938 a ribbed cuff; a suit's shirt cuff out of the sleeve)
                         if ((Js2.Truthy(worn.Get("ribbed")) && !tailored) || topKind == "suit")
                             Loft(mesh, ForearmRings(sleeve - 1.07, sleeve - 1, 1), sides, color: topKind == "suit" ? "shirt" : "trim", inflate: sleeveLoose + 0.04, capStart: false, capEnd: false);
@@ -1640,7 +1642,7 @@ namespace Hacs.Viewer
                     bool gathered = bottomKind == "joggers" || bottomKind == "trackPants";
                     if (Js2.Truthy(bottom.Get("flare")) || Js2.Truthy(bottom.Get("break"))) throw Unported("trousers flared or broken");
                     double reachTo = legReach[1];
-                    ArmourRings straight = Along(knee, foot, shinForward, ragLeg != null ? (int)ragLeg.Get("shin").Number : FoldRows(Count(8), drapedLeg), longHakama ? -0.1 : -0.14, reachTo, u => shankR * 1.12 * 1, u => shankR * 1.1 * 1);
+                    ArmourRings straight = Along(knee, foot, shinForward, ragLeg != null ? (int)ragLeg.Get("shin").Number : Count(8), longHakama ? -0.1 : -0.14, reachTo, u => shankR * 1.12 * 1, u => shankR * 1.1 * 1);
                     double trouserInflate = bottomKind == "tights" ? 1.0 : gathered ? 1.12 : ragLeg != null ? ragLeg.Get("shinLoose").Number : bottomKind == "bunker" ? 1.32 : 1.22;
                     // (:6126 breeches cut off ragged below the knee, outfits.js RAGS: whole quads gone at the hem)
                     HolesFunc ragged = null;
