@@ -116,10 +116,12 @@ namespace Hacs.Viewer
         /// <summary>A frame: who has the slots, their cloth stepped by the fight's time since the last, their shares moved. After the bones are in their buffer.</summary>
         private void ClothFrame(IFrameSource source, FrameBuffer frame, Vector3 eye)
         {
-            ClothStart();
             ClothCpuMs = 0;
             ClothDispatches = ClothPoints = ClothMen = 0;
-            if (_clothCs == null || _bones == null) return;
+            // (no graphics device: nothing is drawn, and there is no buffer to make)
+            if (_bones == null) return;
+            ClothStart();
+            if (_clothCs == null) return;
             if (_cloth.Length != _men.Length) ClothForget();
             double now = double.IsNaN(FightSeconds) ? frame.Frame * _frameSeconds : FightSeconds;
             double dt = double.IsNaN(_clothAt) ? 0 : now - _clothAt;
@@ -281,6 +283,7 @@ namespace Hacs.Viewer
         private static void ClothNone(MaterialPropertyBlock block)
         {
             block.SetFloat(ClothShareId, 0f);
+            if (_clothNone == null) return;
             block.SetBuffer(ClothOutId, _clothNone);
             block.SetBuffer(ClothStatId, _clothNoStat);
         }
