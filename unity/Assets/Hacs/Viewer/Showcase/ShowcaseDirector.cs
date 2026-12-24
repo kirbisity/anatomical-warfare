@@ -3498,6 +3498,34 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>A gamepad's share of the watching camera this frame, as a drag (px) and a wheel (z); null: none (the player's assembly sets it).</summary>
         public static Func<Vector3> PadLook;
+        /// <summary>A gamepad's step to the next man to follow (+1) or the one before (-1) this frame; 0: none.</summary>
+        public static Func<int> PadStep;
+
+        // The next man standing after (or before) the one followed; from nobody, the one nearest the picture's middle.
+        private int StepMan(Camera camera, FrameBuffer frame, int step)
+        {
+            int count = frame.FighterCount;
+            if (Held == MouseHold.Follow && Followed >= 0 && Followed < count)
+            {
+                for (int n = 1; n < count; n++)
+                {
+                    int man = ((Followed + step * n) % count + count) % count;
+                    if (FrameFlags.State(frame.Flags[man]) != FrameFlags.Out) return man;
+                }
+                return Followed;
+            }
+            int near = -1;
+            float best = float.MaxValue;
+            for (int man = 0; man < count; man++)
+            {
+                if (FrameFlags.State(frame.Flags[man]) == FrameFlags.Out) continue;
+                Vector3 at = camera.WorldToViewportPoint(frame.Particle(man, P.Pelvis));
+                if (at.z <= 0f) continue;
+                float off = (at.x - 0.5f) * (at.x - 0.5f) + (at.y - 0.5f) * (at.y - 0.5f) + at.z * 0.0005f;
+                if (off < best) { best = off; near = man; }
+            }
+            return near;
+        }
         private Vector2 _padDrag;
 
         /// <summary>Round 21: the mouse this frame (the page's wheel deltaY: a notch of the Input System's uniform scroll is the page's 100).</summary>
@@ -3590,6 +3618,12 @@ namespace Hacs.Viewer.Showcase
                 // (frameAll: the shots take the camera again from where it stands, eased back to their pair, not cut)
                 if (Held != MouseHold.Auto) GiveBack(camera);
                 return false;
+            }
+            int stepped = PadStep != null ? PadStep() : 0;
+            if (stepped != 0)
+            {
+                int man = StepMan(camera, frame, stepped);
+                if (man >= 0) { Take(camera); Held = MouseHold.Follow; Followed = man; _mouseAt = now; }
             }
             if (g.Tap == 1)
             {
