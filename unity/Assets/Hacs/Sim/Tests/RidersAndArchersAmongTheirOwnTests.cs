@@ -18,6 +18,38 @@ namespace Hacs.Sim.Tests
     /// </summary>
     public class RidersAndArchersAmongTheirOwnTests
     {
+        [Test]
+        public void ARiderKeepsPaceWithAHorseAheadOnItsFeet_NotWithOneThatIsDown()
+        {
+            World world = BodyDumpBench.Started("agincourt", 1, out ControlPlay play, out SimHost sim);
+            Horse mine = null, other = null;
+            foreach (Horse horse in world.Horses)
+            {
+                if (horse.Corner != "red" || horse.Rider == null) continue;
+                if (mine == null) mine = horse; else if (other == null) other = horse;
+            }
+            Assert.That(other, Is.Not.Null, "two French horses");
+            Fighter rider = null;
+            foreach (Fighter fighter in world.Fighters) if (fighter.Id == mine.Rider.Value) rider = fighter;
+            // (Every other horse out of the way; the one ahead of him 2 m on, a little to one side, standing still.)
+            foreach (Horse horse in world.Horses) if (horse != mine && horse != other) { horse.At[0] += 500; }
+            double[] ahead = RidingFns.AheadOf(mine.Yaw), left = RidingFns.LeftwardOf(mine.Yaw);
+            other.At[0] = mine.At[0] + ahead[0] * 2 + left[0] * 0.4;
+            other.At[1] = mine.At[1] + ahead[2] * 2 + left[2] * 0.4;
+            other.Velocity = new double[] { 0, 0, 0 };
+            mine.Velocity = new double[] { ahead[0] * 3, 0, ahead[2] * 3 };
+            double asked = mine.Paces.Gallop;
+
+            other.State = FighterStates.Up;
+            (double Heading, double Speed) behind = RidingFns.KeepLane(play.Ai, world, rider, mine.Yaw, asked);
+            Assert.That(behind.Speed, Is.LessThan(asked * 0.5), "a standing horse ahead in his lane: held to its pace");
+
+            other.State = FighterStates.Down;
+            (double Heading, double Speed) round = RidingFns.KeepLane(play.Ai, world, rider, mine.Yaw, asked);
+            Assert.That(round.Speed, Is.EqualTo(asked), "a horse down ahead: his pace is his own");
+            Assert.That(Math.Abs(round.Heading - mine.Yaw), Is.GreaterThan(1e-3), "and he steers round it");
+        }
+
         /// <summary>
         /// The English at Agincourt stand in ranks behind their own: of the shots their archers come to the loose with in the opening, nearly all are
         /// let go (before, with every part of a comrade in the flight's picture and his head alone in the arc's, one in nine was held at the draw).
