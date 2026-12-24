@@ -94,7 +94,8 @@ namespace Hacs.Menu
             if (english == null) return "";
             if (Lang == Lang.En) return english;
             if (_names.TryGetValue(english, out string zh)) return zh;
-            return KitTail(english) ?? NameParts.Chinese(english) ?? english;
+            // (a rank and its arms, "Archer · Longbow": each part by itself; the custom battle's units stood in English)
+            return KitTail(english) ?? NameParts.Chinese(english) ?? (english.Contains(" · ") ? NameLine(english) : english);
         }
 
         // A {name} whose name is in vars is replaced, one not in vars stays as written (words.js fillVars; \w is ASCII word characters).
