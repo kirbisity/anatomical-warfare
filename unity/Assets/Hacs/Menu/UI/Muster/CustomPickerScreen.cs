@@ -95,8 +95,8 @@ namespace Hacs.Menu.UI
             VisualElement foot = SetupKit.Row();
             foot.style.flexShrink = 0;
             foot.style.marginTop = 10;
-            _quick = SetupKit.Pill(_strings.T("battle.fightAsIs"), () => { if (_pick.CanFight) FightAsIs?.Invoke(_pick.Sheet()); }, 16f);
-            Button next = SetupKit.Pill(_strings.T("battle.placing"), () => Chosen?.Invoke(_pick.Sheet()), 18f);
+            _quick = SetupKit.Pill(_strings.T("battle.fightAsIs"), () => { if (_pick.CanFight) FightAsIs?.Invoke(_pick.Sheet()); }, 16f).Pad(PadMarks.Y);
+            Button next = SetupKit.Pill(_strings.T("battle.placing"), () => Chosen?.Invoke(_pick.Sheet()), 18f).Pad(PadMarks.Start);
             SetupKit.Mark(next, true);
             foot.Add(_quick);
             foot.Add(next);
@@ -191,7 +191,7 @@ namespace Hacs.Menu.UI
             line.style.flexShrink = 0;
             _ground.Add(line);
 
-            _maps = CornerPicker.Row("maps");
+            _maps = CornerPicker.Row("maps").Pad(PadMarks.Tabs);
             foreach (string key in _desk.Grounds) // js-for-of
             {
                 string map = key;
@@ -261,7 +261,7 @@ namespace Hacs.Menu.UI
             card.style.paddingTop = 4;
             card.style.paddingBottom = 6;
             SetupKit.Mark(card, on);
-            if (on) card.AddToClassList("tab-on");
+            if (on) card.Pad("tab-on", PadMarks.First);
             Texture2D image = null;
             bool picture = _images != null && _images.TryGetValue("map-" + map, out image) && image != null;
             if (picture)
@@ -316,7 +316,7 @@ namespace Hacs.Menu.UI
             top.Add(title);
             if (_desk.MaxAllies > 0)
             {
-                Button ally = SetupKit.Pill(_strings.T("battle.ally"), () => { _pick.ToggleAdding(corner); RefreshSide(index, corner); }, 13f);
+                Button ally = SetupKit.Pill(_strings.T("battle.ally"), () => { _pick.ToggleAdding(corner); RefreshSide(index, corner); }, 13f).Pad(PadMarks.X);
                 ally.tooltip = _strings.T("battle.allyHint");
                 ally.style.marginRight = 0;
                 ally.style.marginBottom = 0;
@@ -326,7 +326,7 @@ namespace Hacs.Menu.UI
             box.Add(top);
 
             // the regions, then the open one's factions
-            ScrollView regions = CornerPicker.Row("regions-" + corner);
+            ScrollView regions = CornerPicker.Row("regions-" + corner).Pad(PadMarks.Tabs);
             regions.style.marginTop = 4;
             foreach (RegionOption each in _desk.Factions.Regions) // js-for-of
             {

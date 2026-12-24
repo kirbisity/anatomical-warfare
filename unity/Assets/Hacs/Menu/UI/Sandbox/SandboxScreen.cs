@@ -67,6 +67,7 @@ namespace Hacs.Menu.UI
             _rows = Root.Q("rows");
             _fight = Root.Q<Button>("fight");
             _fight.RemoveFromClassList(Button.ussClassName);
+            _fight.Pad(PadMarks.Start);
             _fight.clicked += () => { if (_setup.Ready) Fight?.Invoke(_setup.ToRequest(Environment.TickCount & 0x7fffffff)); };
             _note = Root.Q<Label>("fight-note");
             Root.RegisterCallback<GeometryChangedEvent>(e =>

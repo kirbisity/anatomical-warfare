@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Hacs.Sim;
-using Hacs.Sim.Body;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -119,7 +118,7 @@ namespace Hacs.Viewer.Tests
 
         private static List<(string Id, BodyRecord Body, ArmourDress Dress)> Jobs()
         {
-            Dictionary<string, BodyInputs> units = ArmourFeatureTests.Units(_ => true);
+            var units = ArmourFeatureTests.Units(_ => true);
             var ids = new List<string>(units.Keys);
             var jobs = new List<(string Id, BodyRecord Body, ArmourDress Dress)>();
             for (int from = 0; from < ids.Count; from += 8)

@@ -17,6 +17,8 @@ namespace Hacs.Viewer
         /// <summary>How many crowd men at most are drawn close, <c>-hacsClose N</c> (0: none, and no close body is built), and from how tall on the screen (px), <c>-hacsClosePx PX</c>.</summary>
         public static int CloseMost = (int)CloseAsked("-hacsClose", CloseMen.UsualMost);
         public static double ClosePx = CloseAsked("-hacsClosePx", CloseMen.UsualPx);
+        /// <summary>And no farther off than this (m), <c>-hacsCloseNear M</c>; 0: by the height alone, which on a tall screen reaches twice as far as on the one it was set for.</summary>
+        public static double CloseNear = CloseAsked("-hacsCloseNear", 0);
         /// <summary>The phone's tier: no close men there.</summary>
         public static bool Phone = Application.isMobilePlatform;
         public static bool CloseOn => CloseMost > 0 && !Phone;
@@ -195,7 +197,8 @@ namespace Hacs.Viewer
             _fadeSeconds = Time.unscaledDeltaTime;
             Named(source, frame);
             _close.Most = CloseOn ? CloseMost : 0;
-            _close.Px = ClosePx;
+            double least = CloseNear > 0 ? Math.Max(ClosePx, CrowdLod.ScreenPx(scale, 1.7, CloseNear)) : ClosePx;
+            _close.Px = least;
             _close.Begin();
             if (_close.Most == 0) return;
             foreach (DressGroup g in _groups) g.CloseWant = 0;
@@ -208,10 +211,10 @@ namespace Hacs.Viewer
                 double px = i == _played || i == _lockedOn ? CloseMen.Always : CrowdLod.ScreenPx(scale, man.HeightM, (pelvis - eye).magnitude);
                 if (group.Close == null)
                 {
-                    if (CloseLofts && !WarmRender.Warming && px >= ClosePx * CloseAhead && px > group.CloseWant) group.CloseWant = px;
+                    if (CloseLofts && !WarmRender.Warming && px >= least * CloseAhead && px > group.CloseWant) group.CloseWant = px;
                     continue;
                 }
-                if (px < ClosePx * (1 - CloseMen.Hysteresis) || !InView(pelvis, (float)CrowdLod.CullRadius)) continue;
+                if (px < least * (1 - CloseMen.Hysteresis) || !InView(pelvis, (float)CrowdLod.CullRadius)) continue;
                 _close.Add(i, px);
             }
             if (CloseLofts) PumpClose();

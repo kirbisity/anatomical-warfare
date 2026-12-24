@@ -20,7 +20,8 @@ namespace Hacs.Menu.UI
             CustomFace face = _creator.Face;
             _body.Add(Heading(_strings.T("face.title")));
             VisualElement chips = Row();
-            chips.Add(Chip("face-custom", face != null ? _strings.T("face.customOn") : _strings.T("face.custom"), face != null, () => { if (face == null) _creator.ShapeFace(); Draw(); }));
+            // (two buttons said "Shape the face": where the face screen is there, that is the one)
+            if (face != null || EditFace == null) chips.Add(Chip("face-custom", face != null ? _strings.T("face.customOn") : _strings.T("face.custom"), face != null, () => { if (face == null) _creator.ShapeFace(); Draw(); }));
             if (face != null) chips.Add(Chip("face-custom-off", _strings.T("face.customOff"), false, () => { _creator.DropFace(); Draw(); }));
             // the web's full editor (sliders, ancestry, makeup) on this fighter's face: the screen hands the face shaped back
             if (EditFace != null) chips.Add(Chip("face-edit", _strings.T("face.edit"), false, () => EditFace(face ?? _creator.ShapeFace(), shaped => { _creator.SetFace(shaped); Draw(); })));
@@ -100,7 +101,7 @@ namespace Hacs.Menu.UI
                     var control = new Slider((float)each.Min, (float)each.Max) { name = "face-" + each.Key, value = (float)face.Get(each.Key) };
                     control.style.flexGrow = 1;
                     control.style.minWidth = 200;
-                    control.RegisterValueChangedCallback(e => { face.Set(each.Key, e.newValue); _creator.SetFace(face); });
+                    control.RegisterValueChangedCallback(e => { face.Set(each.Key, e.newValue); _creator.SetFace(face); HeadSoon(); });
                     line.Add(title);
                     line.Add(control);
                     _body.Add(line);

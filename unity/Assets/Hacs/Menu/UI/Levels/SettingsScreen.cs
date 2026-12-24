@@ -93,32 +93,73 @@ namespace Hacs.Menu.UI
         {
             _head.Bind(_strings.T("menu.home.settings"), null);
             _rows.Clear();
-            _rows.Add(Row(_strings.T("settings.language"), null, new[] { "English", "中文" }, _strings.Lang == Lang.Zh ? 1 : 0, i => LangPicked?.Invoke(i == 1 ? Lang.Zh : Lang.En)));
+            // (forty rows in one column: five short pages instead, each named after what it holds, "tab-" and the key)
+            var bar = new VisualElement { name = "settings-tabs" }.Pad(PadMarks.Tabs);
+            bar.AddToClassList("options");
+            bar.style.marginBottom = 14;
+            bar.style.justifyContent = Justify.Center;
+            _rows.Add(bar);
+            VisualElement game = Tab(bar, "game"), picture = Tab(bar, "picture"), controls = Tab(bar, "controls"), sound = Tab(bar, "sound"), feel = Tab(bar, "feel");
+            game.Add(Row(_strings.T("settings.language"), null, new[] { "English", "中文" }, _strings.Lang == Lang.Zh ? 1 : 0, i => LangPicked?.Invoke(i == 1 ? Lang.Zh : Lang.En)));
             var options = new string[MotionOptions.Length];
             for (int i = 0; i < options.Length; i++) options[i] = MotionOptions[i].Pick(_strings.Lang);
-            _rows.Add(Row(MotionTitle.Pick(_strings.Lang), MotionNote.Pick(_strings.Lang), options, (int)_motion, i =>
+            VisualElement motion;
+            game.Add(motion = Row(MotionTitle.Pick(_strings.Lang), MotionNote.Pick(_strings.Lang), options, (int)_motion, i =>
             {
                 _motion = (MotionSetting)i;
                 MotionPicked?.Invoke(_motion);
                 Bind();
             }));
-            foreach (DisplaySetting setting in DisplaySettings.All) _rows.Add(DisplayRow(setting));
+            motion.name = "row-motion";
+            foreach (DisplaySetting setting in DisplaySettings.All) (setting == DisplaySettings.Controls || setting == DisplaySettings.CameraView ? controls : picture).Add(DisplayRow(setting));
             VisualElement keys = KeysSection?.Invoke(_strings);
-            if (keys != null) _rows.Add(keys);
+            if (keys != null) controls.Add(keys);
             VisualElement audio = AudioSection?.Invoke(_strings);
-            if (audio != null) _rows.Add(audio);
+            if (audio != null) sound.Add(audio);
             VisualElement hitFeel = HitFeelSection?.Invoke(_strings);
-            if (hitFeel != null) _rows.Add(hitFeel);
+            if (hitFeel != null) feel.Add(hitFeel);
             var bench = new Button { text = BenchLabel.Pick(_strings.Lang), name = "bench-open" };
             bench.RemoveFromClassList(Button.ussClassName);
             bench.AddToClassList("option");
             bench.clicked += () => BenchChosen?.Invoke();
-            _rows.Add(bench);
+            game.Add(bench);
             var face = new Button { text = FaceLabel.Pick(_strings.Lang), name = "face-open" };
             face.RemoveFromClassList(Button.ussClassName);
             face.AddToClassList("option");
             face.clicked += () => FaceChosen?.Invoke();
-            _rows.Add(face);
+            face.style.marginTop = 8;
+            game.Add(face);
+            // (a build with no sound or feel of its own has no page for it)
+            foreach (VisualElement page in new[] { game, picture, controls, sound, feel }) if (page.childCount == 0) bar.Q<Button>("show-" + page.name).style.display = DisplayStyle.None;
+            ShowTab(_tab);
+        }
+
+        // The page last looked at, kept while the game runs (a choice draws the rows again, and Back and in again finds it).
+        private static string _tab = "game";
+
+        private VisualElement Tab(VisualElement bar, string key)
+        {
+            var page = new VisualElement { name = "tab-" + key };
+            page.AddToClassList("settings-tab");
+            var button = new Button(() => { ShowTab(key); Root.Q<ScrollView>("settings").scrollOffset = Vector2.zero; }) { name = "show-tab-" + key, text = HudWords.Of(_strings.Lang, "tab." + key) };
+            button.RemoveFromClassList(Button.ussClassName);
+            button.AddToClassList("option");
+            button.style.marginBottom = 6;
+            bar.Add(button);
+            _rows.Add(page);
+            return page;
+        }
+
+        /// <summary>Opens one of the pages: "game", "picture", "controls", "sound" or "feel".</summary>
+        public void ShowTab(string key)
+        {
+            _tab = key;
+            foreach (VisualElement page in _rows.Query(className: "settings-tab").ToList())
+            {
+                bool on = page.name == "tab-" + key;
+                page.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+                _rows.Q<Button>("show-" + page.name).EnableInClassList("on", on);
+            }
         }
 
         // One of the page's quality-row sections: the title, the values as a segmented choice, the note of the value held.

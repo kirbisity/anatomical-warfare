@@ -363,6 +363,7 @@ namespace Hacs.Viewer
             _rig.Place(viewCamera.transform);
             FrameCost.Lap("frames");
             AfterCameraPlaced?.Invoke(this);
+            WeaponRenderer.Eye = viewCamera.transform.position;
             _warm.Place(this, _source, _mix);   // (round 35: a live battle's first frames drawn from where the whole army is seen, off the screen)
             FrameCost.Skip();
             FrameCost.Part(null);

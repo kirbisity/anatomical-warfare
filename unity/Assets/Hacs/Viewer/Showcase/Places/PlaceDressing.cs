@@ -31,9 +31,10 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>Plan (no Unity objects yet) the dressing of <paramref name="key"/> round a floor of half sizes on <paramref name="ground"/> (the height at Unity x, z);
         /// <paramref name="landscape"/>: the landscape layer's plan, whose buildings stand with it.</summary>
-        public PlaceDressing(string key, double halfX, double halfZ, Func<float, float, float> ground, PlaceLandscape.Plan landscape = null)
+        public PlaceDressing(string key, double halfX, double halfZ, Func<float, float, float> ground, PlaceLandscape.Plan landscape = null, string level = null)
         {
             Key = key;
+            Level = level;
             _landscape = landscape;
             _hx = (float)halfX; _hz = (float)halfZ;
             _ground = ground ?? ((x, z) => 0f);
@@ -90,12 +91,31 @@ namespace Hacs.Viewer.Showcase.Places
 
         // ---- the plan, by place
 
+        /// <summary>(desert 4) The level fought on the place (null: none): what it alone stands is PlaceVariants'.</summary>
+        public readonly string Level;
+
+        /// <summary>(desert 4) A named piece of a shared place's dressing (PlaceVariants), stood in its list's order (one stream of chances: a level's own pieces come last).</summary>
+        private void Piece(string name)
+        {
+            switch (Key + ":" + name)
+            {
+                case "mobei:gers": Gers(34, 16); break;
+                case "mobei:wagon ring": WagonLaager(30, true); break;
+                case "mobei:trunks": Trunks(6); break;
+                case "mobei:ming camp": SteppeCamp(); break;
+                case "mobei:post fort": SteppeFort(); break;
+                case "canaltown:town": Canal(); break;
+                default: throw new InvalidOperationException("no dressing piece " + name + " at " + Key);
+            }
+        }
+
         private void Plan()
         {
+            PlaceVariants.Variant variant = PlaceVariants.Of(Key, Level);
+            if (variant != null) foreach (string piece in variant.Pieces) Piece(piece);
             switch (Key)
             {
                 case "town": Town(); break;
-                case "canaltown": Canal(); break;
                 case "cajamarca": Cajamarca(); break;
                 case "edoMansion": Edo(); break;
                 case "pyongyang": case "pyongyangtown": Korea(); break;
@@ -108,7 +128,6 @@ namespace Hacs.Viewer.Showcase.Places
                 case "agincourt": Village("tudor", 45, 5, false); Baggage(30, true); break;
                 case "cerignola": Masserie(); Vines(); break;
                 case "catalaunian": WagonLaager(6, true); Camp(6); break;
-                case "mobei": Gers(34, 16); WagonLaager(30, true); Trunks(6); break;
                 case "carrhae": MudVillage(110, true); Beehives(40, 10); Baggage(64, true); Trunks(10); break;
                 case "plain": Trunks(8); Farmyard(); LoneTree(-52f, _hz + 75f, 1f); LoneTree(80f, _hz + 130f, 0.8f); break;
                 // (the landscape layer's buildings on: the web's own Lingnan row and hill forts (PlaceLandscape.PlannedSites) in place of the stand-in village)
@@ -1177,6 +1196,134 @@ namespace Hacs.Viewer.Showcase.Places
                 Kit.Cylinder("mud", p + Vector3.down * 0.3f, rad, 1.6f, 12);
                 Kit.Cone("mud", p + Vector3.up * 1.25f, rad, R(2.4f, 3.0f), 12);
             }
+        }
+
+
+        // ---- the steppe's edge (desert 4: Tumu by the Great Wall)
+
+        /// <summary>
+        /// Tumu's post fort (土木堡) on the plain under the scarp: a square of tamped loess 76 m a side, its walls 5 m high on a batter, weathered and slumped in
+        /// places, a gate toward the field with a timber tower over it, corner towers, a banner; and the frontier's beacon towers on the scarp's brow (one sending
+        /// up its smoke: the alarm). At middle distance: something a man's eye measures the plain against.
+        /// </summary>
+        private void SteppeFort()
+        {
+            float cx = -118f, cz = 214f, half = 38f, yaw = -(float)(PlaceDress.ScarpTurn * Mathf.Rad2Deg);
+            Quaternion turn = Quaternion.Euler(0, yaw, 0);
+            Kit.Begin("steppe fort walls");
+            for (int side = 0; side < 4; side++)
+            {
+                Vector3 outW = turn * (Quaternion.Euler(0, side * 90f, 0) * Vector3.back), alongW = turn * (Quaternion.Euler(0, side * 90f, 0) * Vector3.right);
+                int n = 8;
+                for (int k = 0; k < n; k++)
+                {
+                    // (the gate: the middle of the side toward the field)
+                    if (side == 0 && (k == 3 || k == 4)) continue;
+                    float u = (k + 0.5f) / n * 2f - 1f, len = half * 2f / n;
+                    Vector3 at = new Vector3(cx, 0, cz) + outW * half + alongW * (u * half);
+                    // (slumped: a course or two gone here and there, one stretch fallen to a bank)
+                    float high = (side == 2 && k == 5) ? 2.4f : 7.2f - (Pick(4) == 0 ? R(0.5f, 1.4f) : R(0f, 0.3f));
+                    at.y = _ground(at.x, at.z) - 1f;
+                    float face = yaw + side * 90f;
+                    // (the batter: a foot wider than the top, in two lifts)
+                    Kit.Box("loesswall", at, new Vector3(len + 0.2f, high * 0.55f + 1f, 4.6f), face);
+                    Kit.Box("loesswall", at + Vector3.up * (high * 0.55f + 1f), new Vector3(len + 0.1f, high * 0.45f, 3.4f), face);
+                    // (the parapet's stubs)
+                    if (high > 6.6f) Kit.Box("loesswall", at + Vector3.up * (high + 1f) + outW * 1.35f, new Vector3(len + 0.1f, 1.0f, 0.6f), face);
+                }
+                // (a corner tower: a frustum of the same earth, a little over the wall)
+                Vector3 corner = new Vector3(cx, 0, cz) + outW * half + alongW * half;
+                corner.y = _ground(corner.x, corner.z) - 1f;
+                Kit.Cylinder("loesswall", corner, 5.6f, 10.2f, 4, 4.1f);
+            }
+            // (the gate: two piers, a timber tower over the way, a hipped roof of grey tile)
+            Kit.Begin("steppe fort gate");
+            Vector3 front = turn * Vector3.back, across = turn * Vector3.right;
+            Vector3 gate = new Vector3(cx, 0, cz) + front * half;
+            gate.y = _ground(gate.x, gate.z) - 1f;
+            for (int s = -1; s <= 1; s += 2) Kit.Box("loesswall", gate + across * (s * 6.4f), new Vector3(6f, 9.6f, 6f), yaw);
+            Kit.Box("loesswall", gate + Vector3.up * 6.4f, new Vector3(7f, 3.2f, 5.4f), yaw);
+            Kit.Box("darkwood", gate + Vector3.up * 9.6f, new Vector3(11f, 2.8f, 5f), yaw);
+            Kit.Hip("tiles", gate + Vector3.up * 12.4f, 12.5f, 6.5f, 0f, 2.2f, 0.8f, yaw);
+            Vector3 pole = gate + Vector3.up * 9.6f + across * 7.5f;
+            Kit.Pole("darkwood", pole, pole + Vector3.up * 6f, 0.07f, 0.05f, 5);
+            Kit.Box("standard", pole + Vector3.up * 4.4f + across * 0.9f, new Vector3(1.8f, 1.5f, 0.04f), yaw);
+            // (the beacon towers on the brow, 600 m apart along the scarp; the nearest alight)
+            for (int b = 0; b < 3; b++)
+            {
+                double along = 70 + (b - 1) * 620.0, acrossM = PlaceDress.ScarpEdge(along) + 75;
+                double c = System.Math.Cos(PlaceDress.ScarpTurn), sn = System.Math.Sin(PlaceDress.ScarpTurn);
+                float x = (float)(along * c + acrossM * sn), z = (float)(acrossM * c - along * sn);
+                Kit.Begin("beacon tower");
+                Vector3 foot = On(x, z) + Vector3.down * 1.5f;
+                Kit.Cylinder("loesswall", foot, 6.2f, 11.5f, 4, 4.3f);
+                Kit.Cylinder("loesswall", foot + Vector3.up * 11.5f, 4.6f, 1.1f, 4, 4.6f);
+                // (its yard's low wall)
+                Kit.Cylinder("loesswall", foot, 13f, 3.2f, 4, 12.4f);
+                if (b == 1) Fires.Add(new Burning { At = foot + Vector3.up * 12.8f, Fire = 0f, Column = 2.6f, Smoke = new Color(0.5f, 0.48f, 0.46f, 0.6f) });
+            }
+        }
+
+        /// <summary>
+        /// The Ming camp inside its ring of wagons (WagonLaager's, 26 m about (0, hz + 56)): tents in rows, the standards, the water jars stood empty by the well
+        /// that was dug and found dry (they were two days without water), a broken cart and loose wheels on the way to the field.
+        /// </summary>
+        private void SteppeCamp()
+        {
+            float cz = _hz + 56f;
+            for (int r = 0; r < 2; r++)
+                for (int k = 0; k < 4; k++)
+                {
+                    // (undyed felt, as the gers' roofs: the kit's linen draws blue in this place's shade)
+                    float tx = -12f + k * 8f + R(-0.6f, 0.6f), tz = cz + 4f + r * 9f + R(-0.6f, 0.6f);
+                    if (!Free(tx, tz, 3f)) continue;
+                    Kit.Begin("tent");
+                    Vector3 tp = On(tx, tz);
+                    Kit.Cylinder("gerroof", tp + Vector3.down * 0.2f, 2.2f, 1.6f, 12);
+                    Kit.Cone("gerroof", tp + Vector3.up * 1.4f, 2.3f, 2.2f, 12);
+                }
+            // (the standards: tall poles before the tents, long banners, red and the emperor's yellow)
+            Kit.Begin("camp standards", low: true);
+            for (int k = 0; k < 5; k++)
+            {
+                Vector3 p = On(-14f + k * 7f, cz - 6f + (k % 2) * 1.5f);
+                float tall = k == 2 ? 9f : 6.5f;
+                Kit.Pole("darkwood", p, p + Vector3.up * tall, 0.07f, 0.045f, 5);
+                Kit.Box(k == 2 ? "standardgold" : "standard", p + Vector3.up * (tall - 2.4f) + Vector3.right * 0.6f, new Vector3(1.1f, 2.2f, 0.04f), 0f);
+            }
+            // (the dry well: a ring of spoil, the shaft's mouth, its windlass; the jars round it, some on their sides)
+            Kit.Begin("dry well", low: true);
+            Vector3 well = On(15f, cz - 12f);
+            Kit.Cylinder("loesswall", well + Vector3.down * 0.2f, 2.6f, 0.75f, 12, 1.5f);
+            Kit.Cylinder("steel", well + Vector3.up * 0.5f, 1.0f, 0.06f, 10);
+            for (int s = -1; s <= 1; s += 2) Kit.Pole("timber", well + Vector3.right * (s * 1.6f), well + Vector3.right * (s * 1.3f) + Vector3.up * 2f, 0.07f, 0.06f, 5);
+            Kit.Pole("timber", well + Vector3.left * 1.5f + Vector3.up * 1.9f, well + Vector3.right * 1.5f + Vector3.up * 1.9f, 0.08f, 0.08f, 6);
+            Kit.Begin("water jars", low: true);
+            for (int k = 0; k < 16; k++)
+            {
+                float a = R(0, 6.28f), d = R(3.2f, 8f);
+                Vector3 p = On(15f + Mathf.Cos(a) * d, cz - 12f + Mathf.Sin(a) * d);
+                float size = R(0.8f, 1.15f);
+                if (k % 4 == 3)
+                {
+                    // (tipped over, empty)
+                    Vector3 lie = new Vector3(Mathf.Cos(a * 3f), 0, Mathf.Sin(a * 3f));
+                    Kit.Pole("jar", p + Vector3.up * 0.26f * size - lie * 0.32f * size, p + Vector3.up * 0.26f * size + lie * 0.1f * size, 0.16f * size, 0.27f * size, 9);
+                    Kit.Pole("jar", p + Vector3.up * 0.26f * size + lie * 0.1f * size, p + Vector3.up * 0.26f * size + lie * 0.38f * size, 0.27f * size, 0.15f * size, 9);
+                    continue;
+                }
+                Kit.Cylinder("jar", p, 0.17f * size, 0.36f * size, 9, 0.28f * size);
+                Kit.Cylinder("jar", p + Vector3.up * 0.36f * size, 0.28f * size, 0.3f * size, 9, 0.14f * size);
+            }
+            // (the broken cart: its bed down on one corner, a wheel off and flat on the ground, another against it)
+            Kit.Begin("broken cart", low: true);
+            Vector3 c0 = On(-9f, _hz + 30f);
+            Kit.Slab("planks", c0 + new Vector3(-1.3f, 0.95f, -0.7f), c0 + new Vector3(1.3f, 0.25f, -0.7f), c0 + new Vector3(1.3f, 0.2f, 0.7f), c0 + new Vector3(-1.3f, 0.9f, 0.7f));
+            Kit.Slab("planks", c0 + new Vector3(-1.3f, 0.9f, 0.7f), c0 + new Vector3(1.3f, 0.2f, 0.7f), c0 + new Vector3(1.3f, 0.25f, -0.7f), c0 + new Vector3(-1.3f, 0.95f, -0.7f));
+            Kit.Pole("timber", c0 + new Vector3(-1.1f, 0.55f, -0.9f), c0 + new Vector3(-1.1f, 0.55f, -0.78f), 0.55f, 0.55f, 14);
+            Kit.Pole("timber", c0 + new Vector3(2.3f, 0.03f, 0.6f), c0 + new Vector3(2.3f, 0.12f, 0.6f), 0.55f, 0.55f, 14);
+            Kit.Pole("timber", c0 + new Vector3(-1.3f, 0.9f, 0.3f), c0 + new Vector3(-3.6f, 0.1f, 0.5f), 0.045f, 0.04f, 5);
+            Cart(11f, _hz + 26f, 205f);
         }
 
         private void WagonLaager(float from, bool behind = false)

@@ -49,6 +49,7 @@ The Colosseum flagship (slice C1, `Assets/Hacs/Viewer/Showcase/Colosseum/`): 2K 
 | kloofendal_43d_clear_puresky | HDRI (4K) | https://polyhaven.com/a/kloofendal_43d_clear_puresky |
 | medieval_red_brick | texture | https://polyhaven.com/a/medieval_red_brick |
 | kloofendal_48d_partly_cloudy_puresky | HDRI (4K) | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky |
+| wasteland_clouds_puresky | HDRI (4K) | https://polyhaven.com/a/wasteland_clouds_puresky |
 
 # Third-party code in the Unity port
 

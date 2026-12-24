@@ -394,7 +394,8 @@ namespace Hacs.Viewer.Showcase
             Show(_pausedMark, full && !playback.Playing);
 
             LiveStatus status = bout.Status;
-            _clock.text = Clock(status.Time);
+            int second = Math.Max(0, (int)Math.Floor(status.Time));
+            if (second != _clockSecond) { _clockSecond = second; _clock.text = Clock(status.Time); }
             for (int i = 0; i < 2 && i < status.Men.Length && i < bout.FighterCount; i++) Paint(_cards[i], bout, status, i);
             if (played && _keysFor != Watch.Sim?.KeyMapJson) FillKeys(Watch.Sim?.KeyMapJson);
 
@@ -428,6 +429,7 @@ namespace Hacs.Viewer.Showcase
             // (main.js keepConclude: a defeat called, not yet the verdict, and the fight not over; a man played or watched alike)
             Show(_conclude, bout.Hud.VerdictPending && status.Winner == 0 && !ended);
             Hush();
+            FrameBytes.Mark("live hud");
         }
 
         /// <summary>The camera bar's note (main.js showCameraBar: fight.autoCamera, fight.zoomed, fight.following) and Frame all while the camera is not the shots'.</summary>
@@ -594,6 +596,8 @@ namespace Hacs.Viewer.Showcase
             Bleeding[i] = bleeding;
             card.You.style.display = own ? DisplayStyle.Flex : DisplayStyle.None;
         }
+
+        private int _clockSecond = -1;
 
         private static string Clock(double seconds)
         {

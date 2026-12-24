@@ -20,6 +20,8 @@ float4 _HacsSteelGround;
 // (final) the sky's fill on the figures over the land's, less one (0: the land's own): PlaceWeatherLook.FigureFill. Under a storm's low fill the men in cloud
 // shade and their shaded sides drew near black, where the eye still reads a man by the sky's light on him
 float _HacsFigureFillMore;
+// (skin's knee and the most of it, in the scene's light before the exposure: ShowcaseDirector.Meter; zero: none)
+float4 _HacsSkinRoll;
 // (final, all scenes) What makes a man in shade a black cut-out, measured: the casts' blacks are the page's paint, #120d0a lacquer and #1c1c20 cloth, 0.005 and
 // 0.012 of the light in linear, where no real black is under 0.03 (black cloth 0.03 to 0.04, lacquer 0.03 to 0.05, soot 0.03): three to eight times too dark,
 // so in shade they fall under the tone curve's toe together while the ground beside them (0.15 to 0.3) keeps its tone. x: the darkest a figure's surface is
@@ -343,13 +345,13 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         // (its hue kept up to z times the paint's own light, the rest of the lift neutral: an indigo-black of 0.005 brought to 0.03 by scale alone is six times
         // as blue, a lavender; worn black cloth and lacquer are near neutral with a cast)
         half k = min(want / max(lum, 0.002h), half(max(_HacsFigureLight.z, 1.0)));
-        s.albedo = s.albedo * k + max(0.0h, want - lum * k) * half3(1.0, 0.98, 0.95);
+        s.albedo = lerp(s.albedo * k + max(0.0h, want - lum * k) * half3(1.0, 0.98, 0.95), s.albedo, s.eye);
     }
 #endif
 #if defined(HACS_ARMOUR)
     // (the folds of loose clothes: uv1.w, how much light each leaves, LooseCloth. After the floor above, which had lifted a dark coat's folds back to its own colour)
     // (none of it nothing: a mesh without the channel, a horse's tack)
-    half fold = i.uv1.w > 0.01 ? half(min(i.uv1.w, 1.3)) : 1.0h;
+    half fold = i.uv1.w > 0.01 ? half(min(i.uv1.w, 2.4)) : 1.0h;
     s.albedo *= fold;
     s.occlusion *= min(fold, 1.0h);
 #endif
@@ -358,7 +360,8 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     sd.albedo = s.albedo;
     sd.metallic = s.metallic;
     sd.specular = half3(0, 0, 0);
-    sd.smoothness = s.smoothness;
+    // (an eye: at a polish's smoothness URP lets a grazing view mirror the whole sky; at a middling one it stays near the cornea's 0.025 to 0.04)
+    sd.smoothness = lerp(s.smoothness, 0.4h, s.eye);
     sd.normalTS = half3(0, 0, 1);
     sd.emission = s.emission;
     sd.occlusion = s.occlusion;
@@ -394,6 +397,11 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
             }
             half fresnel = Pow4(1.0h - saturate(dot(d.normalWS, d.viewDirectionWS)));
             color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * (fixedEnv - env) * sd.occlusion;
+            // (no plate mirrors nothing: worn steel scatters some of the light about it wherever it faces. A breastplate turned to the dark ground of the probe, its
+            // paint's crevice shade over it, went black beside bright arms)
+            half3 about = max(half3(0, 0, 0), SampleSH(half3(d.normalWS.x, abs(d.normalWS.y), d.normalWS.z)));
+            half dim = dot(about, half3(0.2126, 0.7152, 0.0722)), has = dot(fixedEnv, half3(0.2126, 0.7152, 0.0722)) * sd.occlusion;
+            color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * lerp(dim.xxx, about, 0.5h) * max(0.0h, 0.42h - has / max(dim, 1e-3h));
         }
     }
 
@@ -471,6 +479,14 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half nv = saturate(dot(d.normalWS, d.viewDirectionWS));
         half rim = pow(1 - nv, 3);
         color.rgb += s.sheen * rim * (d.bakedGI + sun.color * lit * saturate(nl * 0.5 + 0.5)) * 0.35;
+    }
+
+    if (s.skin > 0 && _HacsSkinRoll.y > 0)
+    {
+        // skin in full sun kept under white, its hue whole: past the knee its light is let in ever less, to the most. The film's shoulder and the grade's contrast
+        // took a sunlit face to paper white, forehead, cheek and chin of one tone
+        half y = dot(color.rgb, half3(0.2126, 0.7152, 0.0722)), room = half(_HacsSkinRoll.y - _HacsSkinRoll.x);
+        if (y > half(_HacsSkinRoll.x)) color.rgb *= (half(_HacsSkinRoll.x) + room * (1.0h - exp(-(y - half(_HacsSkinRoll.x)) / room))) / y;
     }
 
     color.rgb = MixFog(color.rgb, d.fogCoord);

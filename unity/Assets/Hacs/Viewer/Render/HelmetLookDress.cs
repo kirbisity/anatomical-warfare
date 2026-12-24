@@ -444,14 +444,14 @@ namespace Hacs.Viewer
             const int sides = 32;
             float height = Math.Max(0.125f, 0.165f - brimY), reach = 0.045f, droop = 0.006f;
             Vector3 Way(int s) { float th = 2 * Mathf.PI * s / sides; return new Vector3(Mathf.Cos(th), 0, Mathf.Sin(th)); }
-            // the cone: a little full in its sides (a hammered cone, not a pyramid), from the foot to the knob's neck
+            // the cone: a little full in its sides (a hammered cone, not a pyramid; at 0.3 of it the back of a crown came through half way up), from the foot to the knob's neck
             const int rings = 7;
             float[] r = new float[rings + 1], y = new float[rings + 1];
             for (int k = 0; k <= rings; k++)
             {
                 float u = k / (float)rings * 0.9f;
                 r[k] = foot * (1 - u);
-                y[k] = brimY + height * (u + 0.3f * u * (1 - u));
+                y[k] = brimY + height * (u + 0.5f * u * (1 - u));
             }
             int coneFirst = mesh.Count;
             for (int k = 0; k <= rings; k++)

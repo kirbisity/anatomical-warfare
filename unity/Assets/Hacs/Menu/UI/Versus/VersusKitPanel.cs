@@ -8,8 +8,7 @@ namespace Hacs.Menu.UI
 {
     /// <summary>
     /// What one Deadliest Warrior corner's fighter brings (menu.js versus, the buttons under his name): ride or fight on foot (offered where he can ride), his
-    /// armour (a row of chips of what his people wear), and Adjust, a small editor of his main and second weapon that keeps him in My fighters and puts him on
-    /// this side. Built in code like the screen it sits in. The panel holds the fighter's <see cref="Pick"/> (the screen asks it for what the corner fights
+    /// main and second weapon and his armour (rows of chips: a press changes him at once). Built in code like the screen it sits in. The panel holds the fighter's <see cref="Pick"/> (the screen asks it for what the corner fights
     /// with); the screen hands it the fighter picked with <see cref="Set"/> and hears an adjusted one by <see cref="Adjusted"/>.
     /// </summary>
     public sealed class VersusKitPanel
@@ -21,11 +20,9 @@ namespace Hacs.Menu.UI
 
         private readonly Strings _strings;
         private readonly VersusKits _kits;
-        private readonly Button _mount, _adjust, _use;
+        private readonly Button _mount;
         private readonly Label _armourTitle, _firstTitle, _secondTitle;
         private readonly VisualElement _armours, _firsts, _seconds, _editor;
-        private string _style, _second;
-        private bool _editing;
 
         public VersusKitPanel(Strings strings, VersusKits kits)
         {
@@ -38,9 +35,7 @@ namespace Hacs.Menu.UI
             buttons.style.flexDirection = FlexDirection.Row;
             buttons.style.flexWrap = Wrap.Wrap;
             _mount = Small("mount", () => Ride(!Current.Mounted));
-            _adjust = Small("adjust", () => { _editing = !_editing; Refresh(); });
             buttons.Add(_mount);
-            buttons.Add(_adjust);
             Root.Add(buttons);
 
             _armourTitle = Heading("armour-title");
@@ -54,13 +49,12 @@ namespace Hacs.Menu.UI
             _firsts = Chips("firsts");
             _secondTitle = Heading("second-title");
             _seconds = Chips("seconds");
-            _use = Small("use-adjusted", () => UseAdjusted());
             _editor.Add(_firstTitle);
             _editor.Add(_firsts);
             _editor.Add(_secondTitle);
             _editor.Add(_seconds);
-            _editor.Add(_use);
-            Root.Add(_editor);
+            // (his weapons before his armour: what he fights with is asked first, and neither is behind a button)
+            Root.Insert(1, _editor);
         }
 
         public VisualElement Root { get; }
@@ -68,15 +62,13 @@ namespace Hacs.Menu.UI
         /// <summary>The fighter as the corner now fights with him: the one handed in, with what was chosen for him.</summary>
         public FighterPick Pick { get; private set; }
 
-        /// <summary>An adjusted fighter was made (Use this fighter): he is a saved fighter, for the corner to put on its side and keep in My fighters.</summary>
+        /// <summary>His weapons were changed: he is a saved fighter, for the corner to put on its side and keep in My fighters.</summary>
         public event Action<FighterPick> Adjusted;
 
         /// <summary>Hands the panel the fighter the corner now has (a pick of the roster or a saved one); what was chosen for the last one is let go.</summary>
         public void Set(FighterPick pick)
         {
             Pick = pick;
-            _style = _second = null;
-            _editing = false;
             Refresh();
         }
 
@@ -93,16 +85,15 @@ namespace Hacs.Menu.UI
         {
             if (Pick == null || armour == null) return false;
             Pick = _kits.WearArmour(Pick, armour);
-            _style = _second = null; // (his weapons are his kit's)
             Refresh();
             return Current.Worn.Is(armour.Kind, armour.Key);
         }
 
-        /// <summary>The adjusted fighter made of the weapons picked in the editor (what Use this fighter does); null before there is a pick.</summary>
-        public FighterPick UseAdjusted()
+        /// <summary>Arms him with a main weapon (a style of his kit) or a second one, each as he has it where null: he stands in the corner so at once. Null before there is a pick.</summary>
+        public FighterPick Arm(string style, string second)
         {
             if (Pick == null) return null;
-            FighterPick made = _kits.Adjust(Pick, _style, _second);
+            FighterPick made = _kits.Adjust(Pick, style, second);
             Adjusted?.Invoke(made);
             return made;
         }
@@ -134,10 +125,6 @@ namespace Hacs.Menu.UI
             _mount.tooltip = !view.CanRide ? T("menu.versus.noRide") : T("menu.versus.rideTitle");
             _mount.style.backgroundColor = view.Mounted ? On : Off;
 
-            _adjust.text = T("menu.versus.edit");
-            _adjust.tooltip = T("menu.versus.editTitle");
-            _adjust.style.backgroundColor = _editing ? On : Off;
-
             _armourTitle.text = T("menu.versus.armour");
             _armours.Clear();
             foreach (KitArmour option in view.Armours) // js-for-of
@@ -146,16 +133,14 @@ namespace Hacs.Menu.UI
                 _armours.Add(Chip("armour-" + each.Key, _strings.Name(each.Name), each.Is(view.Worn.Kind, view.Worn.Key), () => Wear(each)));
             }
 
-            _editor.style.display = _editing ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!_editing) return;
-            _style ??= view.Style;
-            _second ??= view.Second;
+            // (a man with one way to fight has nothing to choose)
+            _firstTitle.style.display = _firsts.style.display = view.Styles.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _firstTitle.text = T("wizard.first");
             _firsts.Clear();
             foreach (KitArm weapon in view.Styles) // js-for-of
             {
                 KitArm each = weapon;
-                _firsts.Add(Chip("first-" + each.Key, _strings.Name(each.Name), each.Key == _style, () => { _style = each.Key; Refresh(); }));
+                _firsts.Add(Chip("first-" + each.Key, _strings.Name(each.Name), each.Key == view.Style, () => Arm(each.Key, null)));
             }
             _secondTitle.style.display = _seconds.style.display = view.Seconds.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _secondTitle.text = T("wizard.second");
@@ -164,9 +149,8 @@ namespace Hacs.Menu.UI
             {
                 KitArm each = weapon;
                 string name = each.Key == "none" ? T("wizard.nothing") : _strings.Name(each.Name);
-                _seconds.Add(Chip("second-" + each.Key, name, each.Key == _second, () => { _second = each.Key; Refresh(); }));
+                _seconds.Add(Chip("second-" + each.Key, name, each.Key == view.Second, () => Arm(null, each.Key)));
             }
-            _use.text = T("menu.versus.use");
         }
 
         private static string Fill(string template, string name, string value) => template.Replace("{" + name + "}", value);
@@ -204,7 +188,7 @@ namespace Hacs.Menu.UI
             button.clicked += pressed;
             button.style.backgroundColor = Off;
             button.style.color = Gold;
-            button.style.fontSize = 12;
+            button.style.fontSize = 13;
             button.style.paddingTop = button.style.paddingBottom = 4;
             button.style.paddingLeft = button.style.paddingRight = 10;
             button.style.marginLeft = 0;

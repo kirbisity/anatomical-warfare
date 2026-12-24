@@ -36,6 +36,9 @@ namespace Hacs.Menu.UI
         private string _picked;
         private CustomTools _tools;
 
+        private const float SideWidth = 372f;
+        private readonly VisualElement _side, _foot;
+        private readonly ScrollView _scroll;
         private bool _stacked;
         private ScrollView _page;
 
@@ -45,7 +48,7 @@ namespace Hacs.Menu.UI
             if (narrow == _stacked) return;
             _stacked = narrow;
             body.style.flexDirection = narrow ? FlexDirection.Column : FlexDirection.Row;
-            panel.style.width = narrow ? new StyleLength(StyleKeyword.Auto) : new StyleLength(320f);
+            panel.style.width = narrow ? new StyleLength(StyleKeyword.Auto) : new StyleLength(SideWidth);
             panel.style.marginLeft = narrow ? 0 : 14;
             panel.style.marginTop = narrow ? 10 : 0;
             _floor.style.minHeight = narrow ? 380 : 240;   // (upright the map is tall, as the web's: the floor is turned to stand along it)
@@ -66,6 +69,10 @@ namespace Hacs.Menu.UI
                 _page.Add(body);
                 body.style.flexGrow = 0;
                 body.style.flexShrink = 0;
+                // (one scroll for all; the foot stays under it)
+                _scroll.style.flexGrow = _scroll.style.flexShrink = 0;
+                _scroll.style.flexBasis = new StyleLength(StyleKeyword.Auto);
+                root.Add(_foot);
             }
             else if (_page != null && _page.parent != null)
             {
@@ -73,6 +80,9 @@ namespace Hacs.Menu.UI
                 _page.RemoveFromHierarchy();
                 body.style.flexGrow = 1;
                 body.style.flexShrink = 1;
+                _scroll.style.flexGrow = _scroll.style.flexShrink = 1;
+                _scroll.style.flexBasis = 0;
+                _side.Add(_foot);
             }
         }
 
@@ -92,6 +102,18 @@ namespace Hacs.Menu.UI
             _floor.Changed += Refresh;
             _floor.Said += Say;
             _floor.PickedChanged += ShowPick;
+            _floor.Asks = () => _pick != null && _pick.style.display == DisplayStyle.Flex ? _pick : null;
+            _floor.SideAsked += _ => PickSide(_corner == "red" ? "blue" : "red");
+            _floor.UnitAsked += step =>
+            {
+                IReadOnlyList<UnitOption> units = Sheet.Units(_corner);
+                if (units.Count == 0) return;
+                int at = 0;
+                for (int i = 0; i < units.Count; i++) if (units[i].Key == _floor.Unit) at = i;
+                UnitOption next = units[((at + step) % units.Count + units.Count) % units.Count];
+                PickUnit(next.Key);
+                Say(_strings.Name(next.Name));
+            };
             body.Add(_floor);
             _pick = SetupKit.Column();
             _pick.style.position = Position.Absolute;
@@ -106,16 +128,30 @@ namespace Hacs.Menu.UI
             // (the panel scrolls: at 1280 by 720 its rows were squeezed under their words and drawn over each other, the walk's still of 12-20; the units' list keeps a height of its own)
             var panelScroll = new ScrollView(ScrollViewMode.Vertical) { name = "setup-panel" };
             // (320 wide in words of 11 and 12 could hardly be read at a desk's distance: the owner's 2560 by 1440 stills)
-            panelScroll.style.width = 372;
-            panelScroll.style.flexShrink = 0;
-            panelScroll.style.marginLeft = 14;
-            body.Add(panelScroll);
+            // (the panel scrolls over a foot that does not: Fight and what the last press did are always seen)
+            var side = _side = new VisualElement { name = "setup-side" };
+            side.style.width = SideWidth;
+            side.style.flexShrink = 0;
+            side.style.marginLeft = 14;
+            panelScroll.style.flexGrow = 1;
+            panelScroll.style.flexShrink = 1;
+            panelScroll.style.flexBasis = 0;
+            panelScroll.style.minHeight = 0;
+            side.Add(panelScroll);
+            _foot = new VisualElement { name = "setup-foot" };
+            _foot.style.flexShrink = 0;
+            _foot.style.paddingTop = 8;
+            _foot.style.borderTopWidth = 1;
+            _foot.style.borderTopColor = SetupKit.Line;
+            side.Add(_foot);
+            body.Add(side);
+            _scroll = panelScroll;
             VisualElement panel = panelScroll.contentContainer;
             // (a phone upright, 393 px: the floor and a 320 px panel side by side left the floor 11 px; at the web's narrow width (760) the panel goes under the floor, full width)
-            body.RegisterCallback<GeometryChangedEvent>(e => Stack(body, panelScroll, e.newRect.width, e.newRect.height));
+            body.RegisterCallback<GeometryChangedEvent>(e => Stack(body, side, e.newRect.width, e.newRect.height));
 
             // the sides: each a tab (its colour, its men and cost); the one picked is the one the clicks place for
-            VisualElement tabs = SetupKit.Row();
+            VisualElement tabs = SetupKit.Row().Pad(PadMarks.Tabs);
             _sides[0] = SetupKit.Pill("", () => PickSide("red"));
             _sides[1] = SetupKit.Pill("", () => PickSide("blue"));
             tabs.Add(_sides[0]);
@@ -137,7 +173,7 @@ namespace Hacs.Menu.UI
             panel.Add(scroll);
 
             VisualElement tools = SetupKit.Row();
-            _erase = SetupKit.Pill(W("erase"), ToggleErase, 13f);
+            _erase = SetupKit.Pill(W("erase"), ToggleErase, 13f).Pad(PadMarks.X);
             tools.Add(_erase);
             if (sheet.IsCustom)
             {
@@ -180,17 +216,17 @@ namespace Hacs.Menu.UI
 
             if (_saves != null) BuildSaves(panel);
 
-            _fight = SetupKit.Pill(W("fight"), PressFight, 20f);
+            _fight = SetupKit.Pill(W("fight"), PressFight, 20f).Pad(PadMarks.Start);
             // (the one thing this screen is for: in the menus' gold)
             SetupKit.Mark(_fight, true);
             _fight.style.marginRight = 0;
-            _fight.style.marginTop = 8;
             _fight.style.paddingTop = 12;
             _fight.style.paddingBottom = 12;
-            panel.Add(_fight);
+            _fight.style.marginBottom = 0;
+            _foot.Add(_fight);
             _note = SetupKit.Text(strings.T("muster.hint"), 13f, false, SetupKit.Muted);
             _note.style.marginTop = 6;
-            panel.Add(_note);
+            _foot.Add(_note);
 
             PickPlay(sheet.PlayAs);
             PickSide("red");

@@ -834,7 +834,7 @@ namespace Hacs.Player
         private IEnumerator MotionRow()
         {
             VisualElement rows = MenuRoot.Q("rows");
-            VisualElement row = rows.ElementAt(1);
+            VisualElement row = rows.Q("row-motion");
             int was = PlayerPrefs.GetInt(Hacs.Prefs.PrefKeys.Motion, -1);
             Button off = null;
             foreach (Button b in row.Query<Button>(className: "option").ToList()) if (!b.ClassListContains("on")) off = b;

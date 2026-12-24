@@ -308,6 +308,8 @@ namespace Hacs.Viewer.Showcase.Places
             public bool GroundHasWeb;
             /// <summary>(round 2) The place's swells (PlaceDress.Swell, SwellLength): rolls a few metres high over the land beyond the floor.</summary>
             public double Swell, SwellLength = 90;
+            /// <summary>(desert 4) The place's own land (PlaceDress.Land), added to the hills under the same rise from the floor.</summary>
+            public Func<double, double, double> Own;
 
             /// <summary>(12-22) Where the place's own ground and buildings stand and the landscape gives way (1: wholly, 0: not at all; Unity x, z): no hills, water, trees or rocks of its
             /// own there. Null: nowhere past the kept rectangle.</summary>
@@ -354,6 +356,8 @@ namespace Hacs.Viewer.Showcase.Places
                             land += Swell * PlaceRelief.Relief(x, z, new PlaceRelief.Recipe { Amplitude = 1, Wavelength = SwellLength, Ridge = 0, Octaves = 4, Seed = Seed + 7 })
                                 * Smooth((d - Recipe.Quiet) / 40.0);
                         extra = w * land * (0.15 + 0.85 * valley);
+                        // (the place's own land whole: its scarps and gullies are not the river valley's to flatten)
+                        if (Own != null) extra += w * Smooth((d - Recipe.Quiet) / 40.0) * Own(x, z);
                         if (Held != null) extra *= 1 - Held(x, z);
                     }
                 }
@@ -479,7 +483,7 @@ namespace Hacs.Viewer.Showcase.Places
             };
             var random = new Random(plan.Seed);
             PlaceDress dress = PlaceDress.For(key);
-            plan.Swell = dress.Swell; plan.SwellLength = dress.SwellLength;
+            plan.Swell = dress.Swell; plan.SwellLength = dress.SwellLength; plan.Own = PlaceVariants.KeepsLand(key, PlaceVariants.Level) ? dress.Land : null;   // (a level on a shared place may not keep its land: PlaceVariants)
             // (the river first: the hills make its valley)
             if (plan.Has(Piece.Water) && r.River != PlaceWater.Kind.None)
             {

@@ -448,3 +448,12 @@
     right: 9px;
     font-size: 14px;
 }
+
+/* the modes to come: one small line under everything */
+.coming-later {
+    margin: 14px 0 0 0;
+    padding: 0;
+    font-size: 13px;
+    color: rgba(236, 229, 211, 0.5);
+    -unity-text-align: middle-center;
+}
