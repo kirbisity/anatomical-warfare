@@ -81,6 +81,9 @@ namespace Hacs.Menu.Setup
         /// <summary>True when no side is the player's.</summary>
         public bool Watching => PlayAs == Watch;
 
+        /// <summary>A custom battle whose enemy (blue, where nobody is played) stands and does nothing, as the sandbox's: to march, form up or look at an army with no fight coming (GameEntry.Still).</summary>
+        public bool EnemyStands { get; set; }
+
         /// <summary>Half the floor's length (x) and width (z), m.</summary>
         public double HalfX => _level.Data["arena"]["halfX"].Number();
 
@@ -709,7 +712,12 @@ namespace Hacs.Menu.Setup
         public GameRequest Request(int seed = 1)
         {
             if (!CanFight) throw new InvalidOperationException("a battle needs men on both sides");
-            if (IsCustom) return GameRequest.Custom(Save(), seed, PlayAs);
+            if (IsCustom)
+            {
+                GameRequest custom = GameRequest.Custom(Save(), seed, PlayAs);
+                if (EnemyStands) custom.Still = PlayAs == 1 ? "red" : "blue";
+                return custom;
+            }
             return GameRequest.Battle(_battle, seed, PlayAs, Save());
         }
     }

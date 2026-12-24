@@ -91,7 +91,7 @@ namespace Hacs.Sim.AI
                     BecomeCharge(d, world, corner, command, centre, front);
                     return;
                 }
-                double forward = (front.Gap > EaseFrom ? EasePace : spec.Advance) * dressing * dt;
+                double forward = spec.Advance * dressing * dt;
                 command.Offset = new[] { command.Offset[0] + heading[0] * forward, command.Offset[1] + heading[1] * forward };
                 return;
             }
@@ -103,16 +103,19 @@ namespace Hacs.Sim.AI
 
         // ---- the march at ease (Unity's own) -----------------------------------------------------------------------------------------------------
 
-        /// <summary>No enemy nearer than this (m), an advance is a march: the men walk as they walk by themselves, and the line goes at that pace (m/s).</summary>
-        public const double EaseFrom = 15, EasePace = 1.05;
-        /// <summary>How far ahead of him a man on the march looks (m), and how much of his step he gives to each metre he is behind or before his place.</summary>
-        private const double EaseLook = 5, EaseDress = 0.45, EaseLeast = 0.35, EaseAside = 1.2;
+        /// <summary>No enemy nearer than this (m), an advance is a march: the men walk as they walk by themselves, at the order's pace.</summary>
+        public const double EaseFrom = 15;
+        /// <summary>
+        /// How far ahead of him a man on the march looks (m); how much faster or slower than the order he goes for each metre he is behind or before his place (1/s), and the least and the
+        /// most of that (m/s); how far aside he steps at most to dress his file (m).
+        /// </summary>
+        private const double EaseLook = 5, EaseDress = 0.35, EaseLess = 0.3, EaseMore = 0.15, EaseAside = 1.2;
 
         /// <summary>
-        /// A man on an Advance with no enemy within <see cref="EaseFrom"/>: he walks the way the march goes, facing it, a little faster or slower as his place in it asks, and does not
+        /// A man on an Advance with no enemy within <see cref="EaseFrom"/>: he walks the way the march goes, facing it, at its pace, a little faster or slower only to win back his place in it, and does not
         /// shuffle beside his place with his guard up. False: he is not on one, or the enemy is near, or he has his place to win back first.
         /// </summary>
-        private static bool MarchAtEase(OrderGiven command, Fighter fighter, double[] place, Fighter opponent)
+        private static bool MarchAtEase(AiData d, World world, OrderGiven command, Fighter fighter, double[] place, Fighter opponent)
         {
             double[] heading = command.Heading, me = CommandAt(fighter);
             if (command.Kind != "advance" || command.Offset == null || heading == null || CommandApart(me, CommandAt(opponent)) <= EaseFrom) return false;
@@ -122,7 +125,9 @@ namespace Hacs.Sim.AI
             aside = Js.Max(-EaseAside, Js.Min(EaseAside, aside));
             fighter.GoTo = new[] { me[0] + heading[0] * EaseLook - heading[1] * aside, 0, me[1] + heading[1] * EaseLook + heading[0] * aside };
             fighter.JsSet("goTo");
-            fighter.Move = Js.Max(EaseLeast, Js.Min(1, EaseShare + EaseDress * along));
+            double pace = d.Command.Command.March.Advance + Js.Max(-EaseLess, Js.Min(EaseMore, EaseDress * along));
+            var w = world.Tables.Config.World;
+            fighter.Move = Js.Max(0, Js.Min(1, pace / (w.FootSpeed * Hacs.Sim.Physics.Roots.LegsOf(w, fighter) * (fighter.Body.Gear?.Foot ?? 1))));
             fighter.JsSet("move");
             fighter.Strafe = 0;
             fighter.JsSet("strafe");
@@ -131,9 +136,6 @@ namespace Hacs.Sim.AI
             fighter.MarchesAtEase = true;
             return true;
         }
-
-        /// <summary>The share of his full step that is the march's pace.</summary>
-        private const double EaseShare = 0.75;
 
         // ---- command.js:886 frontOf, :911 becomeCharge ---------------------------------------------------------------------------------------
 
