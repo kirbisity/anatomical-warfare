@@ -40,6 +40,7 @@ Shader "Hacs/Showcase/Armour"
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
+            #pragma multi_compile_local_fragment _ _HACS_FADE
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #define HACS_SKINNED
             #define HACS_INST_COLOR
@@ -85,6 +86,7 @@ Shader "Hacs/Showcase/Armour"
             #pragma vertex DepthVertex
             #pragma fragment DepthFragment
             #pragma multi_compile_instancing
+            #pragma multi_compile_local_fragment _ _HACS_FADE
             #define HACS_SKINNED
             #define HACS_INST_COLOR
             #define HACS_ARMOUR
@@ -104,6 +106,7 @@ Shader "Hacs/Showcase/Armour"
             #pragma vertex DepthVertex
             #pragma fragment NormalsFragment
             #pragma multi_compile_instancing
+            #pragma multi_compile_local_fragment _ _HACS_FADE
             #define HACS_SKINNED
             #define HACS_INST_COLOR
             #define HACS_ARMOUR

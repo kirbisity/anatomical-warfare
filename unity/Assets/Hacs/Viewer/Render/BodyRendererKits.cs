@@ -40,7 +40,14 @@ namespace Hacs.Viewer
             public Vector4 Badge;
             public KitSwing Near, Crowd;
             public bool HelmetOff, HandsOff, Hold;
+            /// <summary>The level he is fading out of (-1 none), whose pieces stand in a fade's block meanwhile, and how much of his new level is drawn.</summary>
+            public int Leaving = -1, Fade = -1;
+            public float Share = 1;
         }
+
+        /// <summary>How many men's kits may be fading at once between the near level and the crowd's; one more changes at once.</summary>
+        private const int KitFades = 4;
+        private readonly int[] _fadeAt = new int[KitFades], _fadeMan = new int[KitFades];
 
         private readonly KitLevels _kitLevels = new KitLevels();
         private readonly List<KitSet> _kitSets = new List<KitSet>();
@@ -75,6 +82,9 @@ namespace Hacs.Viewer
             if (kit != null) kit.HandsOff = worn != null;
             return worn;
         }
+        /// <summary>A crowd man's: what his close hands wear in the place of his kit's (null: his kit has none), and whether they are drawn now, so that his kit's are not.</summary>
+        public string KitHandsOf(int i) => i < _men.Length && _men[i]?.Kit != null ? KitShelf.HandsOf(_men[i].Kit.Set.Name) : null;
+        public void KitHandsOff(int i, bool off) { if (i < _men.Length && _men[i]?.Kit != null) _men[i].Kit.HandsOff = off; }
         /// <summary>Whether his kit's own hands are drawn (a crowd man's: gauntlets, or fists in its sleeves).</summary>
         public bool KitFists(int i) => i < _men.Length && _men[i]?.Kit != null && !_men[i].Kit.HandsOff && _men[i].Kit.Set.Levels[_men[i].Kit.Level].HandBits != 0;
         /// <summary>The level (<see cref="KitLevels"/>) the man's kit is drawn at, -1 without one.</summary>
@@ -114,6 +124,12 @@ namespace Hacs.Viewer
             {
                 _slotAt[slot] = at;
                 if (crowd) at += KitHeader + near;
+            }
+            for (int fade = 0; fade < KitFades; fade++)
+            {
+                _fadeMan[fade] = -1;
+                _fadeAt[fade] = at;
+                if (wearers.Count > 0) at += KitHeader + most;
             }
             _kitMen = wearers.ToArray();
             _kitCall = new int[_kitMen.Length];
@@ -180,9 +196,11 @@ namespace Hacs.Viewer
             {
                 int i = _kitMen[k];
                 Man man = _men[i];
+                if (man.Draw.Culled) EndFade(man.Kit);
                 if (!man.Crowd) continue;
                 Vector3 pelvis = frame.Particle(i, P.Pelvis);
-                if (InView(pelvis, (float)CrowdLod.CullRadius)) _kitLevels.Count(i, CrowdLod.ScreenPx(scale, man.HeightM, (pelvis - eye).magnitude), man.Kit.Level == KitLevels.Near);
+                double px = i == _played || i == _lockedOn ? CloseMen.Always : CrowdLod.ScreenPx(scale, man.HeightM, (pelvis - eye).magnitude);
+                if (InView(pelvis, (float)CrowdLod.CullRadius)) _kitLevels.Count(i, px, man.Kit.Level == KitLevels.Near);
             }
             _kitLevels.Settle();
         }
@@ -192,6 +210,9 @@ namespace Hacs.Viewer
         {
             Worn kit = man.Kit;
             int slot = man.Crowd ? _kitLevels.SlotOf(i) : -1, level = !man.Crowd ? KitLevels.LeadLevelOf(px, kit.Level) : slot >= 0 ? KitLevels.Near : KitLevels.LevelOf(px, kit.Level), at = slot >= 0 ? _slotAt[slot] : kit.Own;
+            if (_cut || man.Stale || kit.Fade >= 0 && level == KitLevels.Far) EndFade(kit);
+            else if (level != kit.Level && level != KitLevels.Far && kit.Level != KitLevels.Far) BeginFade(kit, i);
+            if (kit.Fade >= 0 && (kit.Share = Math.Max(0.01f, CloseMen.Faded(kit.Share, true, false, _fadeSeconds))) >= 1) EndFade(kit);
             if (level != kit.Level || at != kit.At)
             {
                 (level == KitLevels.Near ? kit.Near : kit.Crowd).Reset();
@@ -200,6 +221,27 @@ namespace Hacs.Viewer
             kit.Level = level;
             kit.At = at;
             kit.Hold = man.Crowd && level == KitLevels.Crowd && _kitLevels.Holds(i, px, _viewFrame);
+        }
+
+        /// <summary>The level he leaves kept in a block of its own while the next fades in; back the way he came, the fade turned about.</summary>
+        private void BeginFade(Worn kit, int i)
+        {
+            if (kit.Fade < 0)
+            {
+                kit.Fade = Array.IndexOf(_fadeMan, -1);
+                if (kit.Fade < 0) return;
+                _fadeMan[kit.Fade] = i;
+                kit.Share = 0;
+            }
+            else kit.Share = 1 - kit.Share;
+            kit.Leaving = kit.Level;
+        }
+
+        private void EndFade(Worn kit)
+        {
+            if (kit.Fade >= 0) _fadeMan[kit.Fade] = -1;
+            kit.Fade = kit.Leaving = -1;
+            kit.Share = 1;
         }
 
         /// <summary>A heavy wearer's elbows drawn clear of his kit (<see cref="KitRoom"/>), his bones worked out again if either has moved.</summary>
@@ -235,21 +277,31 @@ namespace Hacs.Viewer
             }
             if (kit == null) return;
             long began = KitTimed ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-            KitModel model = kit.Set.Levels[kit.Level];
-            KitBones.RigInto(kit.Wearer, man.Frames, _boneMaps);
             double dt = Since(ref kit.Frame, frame.Frame);
-            KitSwing swing = kit.Level == KitLevels.Near ? kit.Near : kit.Crowd;
+            PoseKit(man, frame, source, i, air, dt, kit.Level, kit.At, kit.Share);
+            if (kit.Fade >= 0) PoseKit(man, frame, source, i, air, dt, kit.Leaving, _fadeAt[kit.Fade], -kit.Share);
+            if (KitTimed) _kitTicks += System.Diagnostics.Stopwatch.GetTimestamp() - began;
+        }
+
+        /// <summary>A man's kit at a level written into a block: its bones, his colours, what of it he has lost, and how much of him is drawn from there (<paramref name="share"/>; the rest of him, where less than none).</summary>
+        private void PoseKit(Man man, FrameBuffer frame, IFrameSource source, int i, KitAir air, double dt, int level, int block, float share)
+        {
+            Worn kit = man.Kit;
+            KitModel model = kit.Set.Levels[level];
+            double wind = ClothWind.Strength * ClothWind.Strength;
+            KitBones.RigInto(kit.Wearer, man.Frames, _boneMaps);
+            KitSwing swing = level == KitLevels.Near ? kit.Near : kit.Crowd;
             // (a far level drawn from a nearer one's file has its bones too, its pieces as they hang)
             if (model.Bones.Bones.Length > 0)
             {
                 if (swing.Slid.Length != model.Bones.Hinges) swing = kit.Crowd = new KitSwing(model.Bones.Hinges, false);
                 air.Wind = new D3(ClothWind.WayX * wind * PlatePush, 0, ClothWind.WayZ * wind * PlatePush);
                 Mount(source.Fighter(i).Horse, frame, i, ref air);
-                if (kit.Level != KitLevels.Near && !kit.Hold) KitSolves++;
+                if (level != KitLevels.Near && !kit.Hold) KitSolves++;
                 model.Bones.Pose(man.Frames, kit.Wearer.Girth, kit.Wearer.Size, air, swing, dt, kit.Hold, _boneMaps);
             }
-            for (int bone = 0; bone < model.Bones.Count; bone++) WriteRows(_boneMaps[bone], kit.At + KitHeader + bone);
-            int to = kit.At * 12;
+            for (int bone = 0; bone < model.Bones.Count; bone++) WriteRows(_boneMaps[bone], block + KitHeader + bone);
+            int to = block * 12;
             for (int t = 0; t < 4; t++)
             {
                 _boneRows[to++] = kit.Tints[t].x;
@@ -257,11 +309,11 @@ namespace Hacs.Viewer
                 _boneRows[to++] = kit.Tints[t].z;
                 _boneRows[to++] = 1f;
             }
-            _boneRows[to] = (kit.HelmetOff ? model.HelmetBits : 0) | (kit.HandsOff ? model.HandBits : 0) | kit.Less[kit.Level];
+            _boneRows[to] = (kit.HelmetOff ? model.HelmetBits : 0) | (kit.HandsOff ? model.HandBits : 0) | kit.Less[level];
             _boneRows[to + 1] = kit.Badge.x;
             _boneRows[to + 2] = kit.Badge.y;
             _boneRows[to + 3] = kit.Badge.z;
-            if (KitTimed) _kitTicks += System.Diagnostics.Stopwatch.GetTimestamp() - began;
+            _boneRows[to + 4] = share;
         }
 
         /// <summary>The seconds of the fight since a man's pieces were last moved on (none the first time).</summary>
@@ -331,6 +383,11 @@ namespace Hacs.Viewer
                 Man man = _men[i];
                 _kitCall[k] = -1;
                 if (_culled[i]) continue;
+                if (man.Kit.Fade >= 0 || WarmRender.Warming && man.Kit.Level == KitLevels.Near)
+                {
+                    DrawFading(man, i);
+                    if (man.Kit.Fade >= 0) continue;
+                }
                 int call = man.Kit.SetAt * 9 + man.Kit.Level * 3 + (!man.Draw.Shadow ? 2 : KitBounds && (_posed.Particle(i, P.Pelvis) - eye).sqrMagnitude > KitSplit * KitSplit ? 1 : 0);
                 _kitCall[k] = call;
                 _kitIn[call]++;
@@ -381,11 +438,26 @@ namespace Hacs.Viewer
             KitMen += count;
         }
 
-        private void DrawKit(KitModel model, int count, ShadowCastingMode shadows, in Bounds bounds)
+        /// <summary>A man between two levels: both of them, each its share of the pixels, the shadow the one's he comes to.</summary>
+        private void DrawFading(Man man, int i)
+        {
+            Worn kit = man.Kit;
+            var bounds = new Bounds(_posed.Particle(i, P.Pelvis), Vector3.one * (KitReach * 2));
+            _bases[0] = kit.At;
+            _kitBlock.SetFloatArray(BoneBaseId, _bases);
+            DrawKit(kit.Set.Levels[kit.Level], 1, man.Draw.Shadow ? ShadowCastingMode.On : ShadowCastingMode.Off, bounds, fading: true);
+            if (kit.Fade < 0) return;
+            KitMen++;
+            _bases[0] = _fadeAt[kit.Fade];
+            _kitBlock.SetFloatArray(BoneBaseId, _bases);
+            DrawKit(kit.Set.Levels[kit.Leaving], 1, ShadowCastingMode.Off, bounds, fading: true);
+        }
+
+        private void DrawKit(KitModel model, int count, ShadowCastingMode shadows, in Bounds bounds, bool fading = false)
         {
             KitCalls++;
             if (!DrawParts.Armour || !DrawParts.Kits || model.Material == null) return;
-            var how = new RenderParams(model.Material) { matProps = _kitBlock, receiveShadows = true, shadowCastingMode = shadows, lightProbeUsage = LightProbeUsage.BlendProbes, worldBounds = bounds };
+            var how = new RenderParams(fading ? model.Fading : model.Material) { matProps = _kitBlock, receiveShadows = true, shadowCastingMode = shadows, lightProbeUsage = LightProbeUsage.BlendProbes, worldBounds = bounds };
             Graphics.RenderMeshInstanced(how, model.Mesh, 0, _identity, count);
         }
 

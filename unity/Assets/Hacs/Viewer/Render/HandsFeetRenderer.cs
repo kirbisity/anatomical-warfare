@@ -165,7 +165,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Whether this renderer draws fighter <paramref name="i"/>'s hands (and feet): G1's ball and foot are left out then.</summary>
-        public bool DrawsHands(int i) => i < _men.Length && _men[i] != null && _men[i].Hands;
+        public bool DrawsHands(int i) => i < _men.Length && _men[i] != null && (_men[i].Hands || CloseHands(i));
         /// <summary>The colour of a crowd man's fist, which is a ball: his gauntlet's steel or his glove, else his skin.</summary>
         public Color32 FistOf(int i, Color32 skin)
         {
@@ -202,6 +202,7 @@ namespace Hacs.Viewer
         {
             Release();
             _bodies = bodies;
+            _closeWrists.Clear();
             CrowdFeet = 0;
             CrowdShoes = 0;
             _men = new Man[source.FighterCount];
@@ -228,6 +229,7 @@ namespace Hacs.Viewer
                     CrowdFeet++;
                     man.Hands = false;
                     man.Crowd = true;
+                    if (dress.DrawsHands) FitClose(man, i, bodies);
                     _men[i] = man;
                     _draws = true;
                     continue;
@@ -251,18 +253,14 @@ namespace Hacs.Viewer
                         int[] skinIndex = armour != null ? armour.SkinIndex : skin.SkinIndex;
                         float[] skinWeight = armour != null ? armour.SkinWeight : skin.SkinWeight;
                         string[] regions = armour?.Regions;
-                        Func<int, bool> onArm = v => ((skinIndex[v * 4] == armBone ? skinWeight[v * 4] : 0) + (skinIndex[v * 4 + 1] == armBone ? skinWeight[v * 4 + 1] : 0)
-                            + (skinIndex[v * 4 + 2] == armBone ? skinWeight[v * 4 + 2] : 0) + (skinIndex[v * 4 + 3] == armBone ? skinWeight[v * 4 + 3] : 0)) >= 0.5;
+                        Func<int, bool> onArm = v => OnBone(skinIndex, skinWeight, v, armBone);
                         HandForm.WristFitResult wrist = HandForm.WristFit(built, in armFrame, handAt, body.Base.WristToFist, body.HeightM / 1.8, onArm, v => regions == null || regions[v] == "skin");
                         hand.Fit = wrist?.Coarse(dress.Heel);
                         // (a kit's sleeve hides the loft's, and what is left of the forearm to measure is bare)
                         if (kitHands != null) hand.Fit = kitHands == "tekko" ? HandForm.WristFitResult.UnderKote(dress.Heel) : HandForm.WristFitResult.OverVambrace(dress.Heel);
                         else if (hand.Fit != null && bodies.KitSleeves(i)) hand.Fit.Sleeved = true;
                     }
-                    string dressKey = dress.Cover + "|" + side + "|" + dress.Heel.ToString("R") + "|" + dress.Face.ToString("R") + "|" + dress.Girth.ToString("R") + "|" + dress.GloveHex + "|" + dress.SteelHex + "|" + dress.SkinHex
-                        + "|" + (hand.Fit == null ? "nofit" : hand.Fit.FarA + "," + hand.Fit.FarB + "," + hand.Fit.FarX + "," + hand.Fit.FarZ + "," + hand.Fit.NearA + "," + hand.Fit.NearB + "," + hand.Fit.NearX + "," + hand.Fit.NearZ + "," + hand.Fit.Sleeved + "," + hand.Fit.OuterA + "," + hand.Fit.OuterB);
-                    if (!_dresses.TryGetValue(dressKey, out int dressId)) _dresses[dressKey] = dressId = _dresses.Count;
-                    hand.Dress = dressId;
+                    hand.Dress = DressId(dress, side, hand);
                     man.Hands2[s] = hand;
                     // the foot meets the shank's end as the loft was built (footwear.js ankleFit), each figure to 2 mm (wardrobe.js :501)
                     BoneFrame footFrame = skin.BindFrames[footBone];
@@ -273,8 +271,64 @@ namespace Hacs.Viewer
                 _men[i] = man;
                 _draws = true;
             }
+            bodies.CloseFitted();
             MakeCrowdShoes();
         }
+
+        private static bool OnBone(int[] index, float[] weight, int v, int bone)
+        {
+            float rides = 0;
+            for (int s = v * 4; s < v * 4 + 4; s++) if (index[s] == bone) rides += weight[s];
+            return rides >= 0.5;
+        }
+
+        /// <summary>What a hand's meshes hang on besides its posture: men of one share them.</summary>
+        private int DressId(HandsFeetDress dress, char side, Hand hand)
+        {
+            string key = dress.Cover + "|" + side + "|" + dress.Heel.ToString("R") + "|" + dress.Face.ToString("R") + "|" + dress.Girth.ToString("R") + "|" + dress.GloveHex + "|" + dress.SteelHex + "|" + dress.SkinHex
+                        + "|" + (hand.Fit == null ? "nofit" : hand.Fit.FarA + "," + hand.Fit.FarB + "," + hand.Fit.FarX + "," + hand.Fit.FarZ + "," + hand.Fit.NearA + "," + hand.Fit.NearB + "," + hand.Fit.NearX + "," + hand.Fit.NearZ + "," + hand.Fit.Sleeved + "," + hand.Fit.OuterA + "," + hand.Fit.OuterB);
+            if (!_dresses.TryGetValue(key, out int id)) _dresses[key] = id = _dresses.Count;
+            return id;
+        }
+
+        // (each outfit's two wrists, met once: its men's hands are one build, so that they share their meshes)
+        private readonly Dictionary<int, HandForm.WristFitResult[]> _closeWrists = new Dictionary<int, HandForm.WristFitResult[]>();
+
+        /// <summary>A crowd man's hands for when he is close (<see cref="CloseMen"/>): a lead's, met to his outfit's close body; none where it has none.</summary>
+        private void FitClose(Man man, int i, BodyRenderer bodies)
+        {
+            if (!bodies.CloseBody(i, out FitFinal built, out BodyRecord body, out BaseRig rig, out BoneFrame[] bind, out int outfit)) return;
+            HandsFeetDress dress = man.Dress;
+            string kitHands = bodies.KitHandsOf(i);
+            if (kitHands != null) dress.Cover = kitHands;
+            if (kitHands == "gothic" || kitHands == "hourglass") dress.SteelHex = 0xb7bcc4;
+            // (the outfit's body at rest: his own bones are stretched from it)
+            dress.Girth = 1;
+            dress.Heel = HandForm.Round(body.Base.WristToFist / (body.HeightM / HandForm.HandStature) * 500) / 500;
+            if (!_closeWrists.TryGetValue(outfit, out HandForm.WristFitResult[] wrists))
+            {
+                _closeWrists[outfit] = wrists = new HandForm.WristFitResult[2];
+                D3[] joints = BaseBody.BindJointsOf(rig, Rig.BindPoints(body), body.HeightM, body.Base.Apart, body.Base.WristToFist).Bind;
+                for (int s = 0; s < 2; s++)
+                {
+                    int bone = s == 0 ? Rig.LForearm : Rig.RForearm;
+                    HandForm.WristFitResult wrist = HandForm.WristFit(built.Positions, in bind[bone], joints[s == 0 ? P.LHand : P.RHand], body.Base.WristToFist, body.HeightM / 1.8,
+                        v => OnBone(built.SkinIndex, built.SkinWeight, v, bone), v => built.Regions == null || built.Regions[v] == "skin");
+                    wrists[s] = kitHands == null ? wrist?.Coarse(dress.Heel) : kitHands == "tekko" ? HandForm.WristFitResult.UnderKote(dress.Heel) : HandForm.WristFitResult.OverVambrace(dress.Heel);
+                    if (kitHands == null && wrists[s] != null && bodies.KitSleeves(i)) wrists[s].Sleeved = true;
+                }
+            }
+            for (int s = 0; s < 2; s++)
+            {
+                char side = s == 0 ? 'l' : 'r';
+                var hand = new Hand { Side = side, Cover = dress.Cover, Fit = wrists[s] };
+                hand.Dress = DressId(dress, side, hand);
+                man.Hands2[s] = hand;
+            }
+        }
+
+        /// <summary>Whether crowd man <paramref name="i"/> has his close hands now: he is close, and both are made.</summary>
+        private bool CloseHands(int i) => _men[i].Crowd && _men[i].Hands2[0] != null && _bodies != null && _bodies.CloseMan(i) && _men[i].Hands2[0].Mesh != null && _men[i].Hands2[1].Mesh != null;
 
         private static int HexOf(Color32 c) => (c.r << 16) | (c.g << 8) | c.b;
 
@@ -287,7 +341,11 @@ namespace Hacs.Viewer
             Man man = _men[i];
             BoneFrame[] frames = bodies.FramesOf(i);
             if (frames == null) return;
-            if (man.Hands)
+            bool close = man.Crowd && man.Hands2[0] != null && bodies.CloseMan(i);
+            // (made on a worker, and shown once both are there: till then his fists, or his kit's hands)
+            if (close) close = ReadyHands(source, frame, man, i, frames);
+            if (man.Crowd && man.Hands2[0] != null) bodies.KitHandsOff(i, close && bodies.KitHandsOf(i) != null);
+            if (man.Hands || close)
                 for (int s = 0; s < 2; s++)
                 {
                     Hand hand = man.Hands2[s];
@@ -312,6 +370,21 @@ namespace Hacs.Viewer
                     if (mesh == null) mesh = man.Shoes[s] = ShoeMesh(man, s);
                     if (mesh != null) Place(mesh, in frames[footBone], frame.Particle(i, s == 0 ? P.LFoot : P.RFoot), man.FootScale, man.SkinBlock);
                 }
+        }
+
+        /// <summary>A crowd man's two hand meshes for this frame, asked of the workers where they are not made; false while either has none at all.</summary>
+        private bool ReadyHands(IFrameSource source, FrameBuffer frame, Man man, int i, BoneFrame[] frames)
+        {
+            bool ready = true;
+            for (int s = 0; s < 2; s++)
+            {
+                Hand hand = man.Hands2[s];
+                if (hand.Mesh != null) continue;
+                HandView.Now now = HandView.HandHold(FactsOf(source, frame, i, s, frames), hand.Side, in frames[s == 0 ? Rig.LForearm : Rig.RForearm], true);
+                hand.State.Update(in now);
+                ready &= HandMesh(man, hand) != null;
+            }
+            return ready;
         }
 
         private static Matrix4x4 Matrix(in BoneFrame frame, Vector3 at, float scale)
@@ -406,7 +479,7 @@ namespace Hacs.Viewer
             MeshKey key = blended ? new MeshKey(hand.Dress, true, in st.From, in st.Spec, step, turnStep) : new MeshKey(hand.Dress, false, in shown, in shown, 0, turnStep);
             if (!_meshes.TryGetValue(key, out Mesh mesh) || mesh == null)
             {
-                if (Background && hand.Mesh != null)
+                if (Background && (hand.Mesh != null || man.Crowd))
                 {
                     // the hand keeps the mesh it has while a worker makes this one; asked again each frame until it is here
                     Late++;

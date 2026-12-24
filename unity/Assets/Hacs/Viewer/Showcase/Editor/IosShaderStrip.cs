@@ -21,7 +21,7 @@ namespace Hacs.Viewer.Showcase.Editor
     {
         public static readonly string[] Dropped =
         {
-            "_SCREEN_SPACE_OCCLUSION", "_SHADOWS_SOFT_LOW", "_SHADOWS_SOFT_HIGH", "_DBUFFER_MRT1", "_DBUFFER_MRT2", "_DBUFFER_MRT3", "_LIGHT_LAYERS", "DEBUG_DISPLAY",
+            "_SCREEN_SPACE_OCCLUSION", "_SHADOWS_SOFT_LOW", "_SHADOWS_SOFT_HIGH", "_DBUFFER_MRT1", "_DBUFFER_MRT2", "_DBUFFER_MRT3", "_LIGHT_LAYERS", "DEBUG_DISPLAY", "_HACS_FADE",
         };
 
         private static readonly HashSet<string> DroppedSet = new HashSet<string>(Dropped);

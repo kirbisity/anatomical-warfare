@@ -124,15 +124,15 @@ namespace Hacs.Viewer.Showcase
             return true;
         }
 
-        /// <summary>The man in a kit and in this outfit ("knight/9") worth the most (over 0) by <paramref name="worth"/> taken up, the camera before him; false for none.</summary>
-        public static bool TryTake(string outfit, Func<int, double> worth)
+        /// <summary>The man in this outfit ("knight/9"; "ashigaru/*": any of its designs), and in a kit unless <paramref name="kitted"/> is false, worth the most (over 0) by <paramref name="worth"/> taken up, the camera before him; false for none.</summary>
+        public static bool TryTake(string outfit, Func<int, double> worth, bool kitted = true)
         {
             int best = -1;
             double most = 0;
             for (int i = 0; i < Viewer.Source.FighterCount; i++)
             {
                 DressInputs dress = Viewer.Source.Fighter(i).Dress;
-                if (dress == null || dress.Kind + "/" + (int)dress.Design != outfit || Viewer.Bodies.KitLevelOf(i) < 0) continue;
+                if (dress == null || dress.Kind + "/" + (int)dress.Design != outfit && dress.Kind + "/*" != outfit || kitted && Viewer.Bodies.KitLevelOf(i) < 0) continue;
                 double w = worth(i);
                 if (w > most) { most = w; best = i; }
             }

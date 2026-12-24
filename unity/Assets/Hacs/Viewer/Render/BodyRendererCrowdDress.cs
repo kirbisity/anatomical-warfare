@@ -192,6 +192,9 @@ namespace Hacs.Viewer
             public readonly List<Skin> Uploaded = new List<Skin>();
             /// <summary>(proof, -hacsCrowdDetailAB) The group's skins at the other loft detail, swapped in by <see cref="SwapCrowdDetail"/>.</summary>
             public Skin[] Other;
+            /// <summary>Its close body in each of its paints (<see cref="CloseMen"/>; null: none), and that body as built, until the hands are fitted to it.</summary>
+            public Skin[] Close;
+            public FitFinal CloseBuilt;
             public int Skin = -1;
             public bool Failed;
             public string Note;
@@ -215,6 +218,8 @@ namespace Hacs.Viewer
             public SplitMeshes.SplitData Split;
             public FarMesh Far;
             public Vector4 Mean;
+            /// <summary>The same paint on the outfit's close body (no far body of its own), or null.</summary>
+            public Made Close;
         }
 
         private readonly List<DressGroup> _groups = new List<DressGroup>();
@@ -493,7 +498,18 @@ namespace Hacs.Viewer
         private static float Linear(float c) => c <= 0.04045f ? c / 12.92f : (float)Math.Pow((c + 0.055) / 1.055, 2.4);
 
         /// <summary>A worker's job: the group's dress built and painted, its occlusion, its far body in its colours and its mean colour.</summary>
-        private static Made[] Work(DressGroup g) => Work(g, Detail);
+        private static Made[] Work(DressGroup g)
+        {
+            Made[] made = Work(g, Detail);
+            if (!CloseOn || Detail == null) return made;
+            try
+            {
+                Made[] close = Work(g, null, far: false);
+                for (int k = 0; k < made.Length; k++) made[k].Close = close[k];
+            }
+            catch (Exception e) when (e is NotSupportedException || e is InvalidOperationException) { g.Note = "no close body: " + e.Message; }
+            return made;
+        }
 
         /// <summary>
         /// (proof) Each made group built again at the other loft detail (the page's own if the crowd's is coarser, else half), its skins kept aside: the same
@@ -543,7 +559,7 @@ namespace Hacs.Viewer
             }
         }
 
-        private static Made[] Work(DressGroup g, LoftDetail detail)
+        private static Made[] Work(DressGroup g, LoftDetail detail, bool far = true)
         {
             var clock = Stopwatch.StartNew();
             FitFinal built = Profile && detail == Detail && g.Dress.Kit == null ? ProfiledBuild(g) : ArmourPipeline.Build(g.Body, g.Dress, g.Rig, detail);
@@ -581,18 +597,18 @@ namespace Hacs.Viewer
                     ? SplitMeshes.Repainted(made[0].Split, g.Info.Name + " (crowd dress " + k + ")", paint.Colors, occlusion, Linear)
                     : ArmourSkins.Prepare(paint, g.Info.Name + " (crowd dress " + k + ")", occlusion, Linear);
                 if (Profile) { Note("paint: split mesh arrays", pt, 0); pt = Stopwatch.GetTimestamp(); }
-                FarMesh far = FarBody.BuildPainted(f.Vertices, f.Positions, f.Normals, f.Indices, f.SkinIndex, f.SkinWeight, linear);
+                FarMesh simple = !far ? null : FarBody.BuildPainted(f.Vertices, f.Positions, f.Normals, f.Indices, f.SkinIndex, f.SkinWeight, linear);
                 if (Profile) Note("paint: far body", pt, 0);
                 made[k] = new Made
                 {
                     Paint = paint,
                     Split = split,
-                    Far = far,
+                    Far = simple,
                     Mean = new Vector4((float)(r / count), (float)(gr / count), (float)(b / count), 1f),
                 };
             }
             if (Profile) Note("paints all", lap, bytes);
-            g.BuildMs = clock.Elapsed.TotalMilliseconds;
+            g.BuildMs += clock.Elapsed.TotalMilliseconds;
             return made;
         }
 
@@ -713,8 +729,17 @@ namespace Hacs.Viewer
                     Badge = BadgeOf(g.Info),
                 });
                 g.Vertices += made[k].Paint.Final.Vertices + made[k].Far.Vertices;
+                if (made[k].Close != null)
+                {
+                    ArmourSkin close = ArmourSkins.Make(made[k].Close.Paint, _armourShader, SplitMeshes.Upload(made[k].Close.Split));
+                    g.Close ??= new Skin[made.Length];
+                    g.Close[k] = new Skin { Near = close.Split.Mesh, Materials = close.Materials, Men = g.Variants[k].Men.ToArray(), Dress = true, Badge = BadgeOf(g.Info) };
+                    g.CloseBuilt ??= made[k].Close.Paint.Final;
+                    g.Vertices += close.Vertices;
+                }
                 foreach (int i in g.Variants[k].Men)
                 {
+                    _men[i].DressLot = k;
                     _men[i].TinyColour = made[k].Mean;
                     _men[i].HasTinyColour = true;
                 }
@@ -738,6 +763,9 @@ namespace Hacs.Viewer
                 g.Note = inner.GetType().Name + ": " + inner.Message;
                 foreach (Skin made in g.Uploaded) DestroySkinMeshes(made);
                 g.Uploaded.Clear();
+                if (g.Close != null) foreach (Skin made in g.Close) if (made != null) DestroySkinMeshes(made);
+                g.Close = null;
+                g.CloseBuilt = null;
             }
             finally
             {
@@ -810,6 +838,7 @@ namespace Hacs.Viewer
             Destroy(skin.Near);
             Destroy(skin.Far);
             if (skin.Materials != null) foreach (Material material in skin.Materials) Destroy(material);
+            if (skin.Fading != null) foreach (Material material in skin.Fading) Destroy(material);
         }
 
         private void ReleaseCrowdDress()
@@ -820,6 +849,7 @@ namespace Hacs.Viewer
             {
                 foreach (Skin made in g.Uploaded) DestroySkinMeshes(made);
                 if (g.Other != null) foreach (Skin made in g.Other) DestroySkinMeshes(made);
+                if (g.Close != null) foreach (Skin made in g.Close) if (made != null) DestroySkinMeshes(made);
             }
             _groups.Clear();
             _dressRunning = 0;
