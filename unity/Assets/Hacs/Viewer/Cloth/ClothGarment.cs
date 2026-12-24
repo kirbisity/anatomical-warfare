@@ -266,6 +266,10 @@ namespace Hacs.Viewer
         /// <summary>The zones of a kit that are cloth; a part with anything else in it (plates, studs, leather) rides its bones whole.</summary>
         private static readonly string[] Soft = { "cloth", "cloth_light", "cloth_dark", "sleeve", "sash", "tuft" };
 
+        /// <summary>A kit's sway as looseness: a kit's cloth is sewn to stiff pieces it cannot be pushed off by (a skirt's lining to its panels, a plume to its
+        /// helmet), and it has no collider but the body, so it is let hang only so far from where they carry it.</summary>
+        public static float KitLoose = 0.25f;
+
         public static ClothInput OfKit(KitFile kit, double heightM, string name)
         {
             int n = kit.Vertices;
@@ -273,7 +277,7 @@ namespace Hacs.Viewer
             for (int v = 0; v < n; v++)
                 if (kit.Part[v] < hard.Length && Array.IndexOf(Soft, kit.Zones[kit.Zone[v]]) < 0) hard[kit.Part[v]] = true;
             var loose = new float[n];
-            for (int v = 0; v < n; v++) loose[v] = kit.Part[v] < hard.Length && !hard[kit.Part[v]] ? kit.Sway[v] : 0f;
+            for (int v = 0; v < n; v++) loose[v] = kit.Part[v] < hard.Length && !hard[kit.Part[v]] ? kit.Sway[v] * KitLoose : 0f;
             return new ClothInput { Name = name, Vertices = n, Indices = kit.Index, SkinIndex = kit.BoneIndex, SkinWeight = kit.Weights, Loose = loose, Positions = Mirrored(kit.Position), Normals = Mirrored(kit.Normal), Scale = kit.HeightM > 0 ? heightM / kit.HeightM : 1 };
         }
 

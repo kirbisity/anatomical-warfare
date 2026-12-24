@@ -23,6 +23,36 @@ namespace Hacs.Viewer.Showcase
             Debug.Log("[cloth] mode " + ClothSwitch.Mode + (ClothSwitch.Ready ? "" : " (no solver yet: it starts with the first frame drawn)"));
         }
 
+        /// <summary>The held fight moved on by so many sixtieths of a second (at the hold's pace) and stopped: frame by frame, for a run of stills.</summary>
+        public static void Step1() => Step(1);
+        public static void Step2() => Step(2);
+        public static void Step4() => Step(4);
+        private static void Step(int frames) { LiveHold.Steps = frames; Time.captureDeltaTime = 1f / 60f; LiveHold.Playing?.Invoke(true); }
+        public static void Hide() => BodyRenderer.ClothShown = false;
+        public static void Show() => BodyRenderer.ClothShown = true;
+        public static void Step2Hidden() { Hide(); Follow(); Step(2); }
+        public static void Step2Shown() { Show(); Follow(); Step(2); }
+
+        private static Vector3 _mid;
+        private static bool _following;
+        /// <summary>The held camera 5.5 m off to the side of the first two fighters, both whole in it, going with them.</summary>
+        public static void Follow()
+        {
+            BattleViewer viewer = Viewer;
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            if (director == null || viewer.Drawn == null || viewer.Drawn.FighterCount < 2) return;
+            Vector3 a = viewer.Drawn.Particle(0, global::Hacs.Sim.P.Pelvis), b = viewer.Drawn.Particle(1, global::Hacs.Sim.P.Pelvis), to = (a + b) / 2;
+            to.y = Mathf.Min(viewer.Drawn.Particle(0, global::Hacs.Sim.P.LFoot).y, viewer.Drawn.Particle(1, global::Hacs.Sim.P.LFoot).y) + 0.95f;
+            _mid = _following ? Vector3.Lerp(_mid, to, 0.12f) : to;
+            _following = true;
+            director.HoldAim = _mid;
+            director.HoldEye = _mid + new Vector3(0f, 0.35f, -5.5f);
+            director.HoldFov = 40f;
+        }
+        public static void Unfollow() => _following = false;
+        public static void Quarter() => LiveHold.Pace?.Invoke(0.25f);
+        public static void Full() => LiveHold.Pace?.Invoke(1f);
+
         /// <summary>What the cloth is doing now.</summary>
         public static void Report() => Debug.Log("[cloth] " + Viewer.Bodies.ClothReport());
 

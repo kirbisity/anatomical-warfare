@@ -35,7 +35,7 @@ RWStructuredBuffer<float4> _ClothOut;   // two a body vertex: xyz and 1 (0: not 
 RWStructuredBuffer<uint> _Stat;         // 0 broken points, 1 points in the body, 2 points on the body or the ground, 3 points checked
 
 int _Count, _From, _Vertices, _RowBase, _Reset, _CapCount;
-float _H, _T, _Time, _Ground, _Thick, _Gravity, _Drag, _Damp, _Slack, _Push, _Friction, _MostOff, _MostSpeed, _Relax, _FrameDt, _Ahead;
+float _H, _T, _Time, _Ground, _Thick, _Gravity, _Drag, _Damp, _Slack, _Push, _Friction, _MostOff, _MostSpeed, _Relax, _FrameDt, _Ahead, _Hold, _HoldLeast, _Stay, _Reach;
 float4 _Wind;                           // the air's speed now (m/s, Unity axes)
 float4 _CapA[CAPS_MOST], _CapB[CAPS_MOST], _CapAWas[CAPS_MOST], _CapBWas[CAPS_MOST];   // each end and its radius, now and a frame ago
 
@@ -133,6 +133,12 @@ void Solve(uint3 id : SV_DispatchThreadID)
         hess[1] += float3(along * n.y * n.x, across + along * n.y * n.y, along * n.y * n.z);
         hess[2] += float3(along * n.z * n.x, along * n.z * n.y, across + along * n.z * n.z);
     }
+    // the cut's own shape: a pull to the point's place on the body, strong where the cloth is fitted, slight where it hangs free (plain springs have no memory of
+    // how a garment was cut, and fall in on the limbs)
+    float free = saturate((_Info[i].z - _Stay) / max(_Reach, 1e-5));
+    float hold = _HoldLeast + _Hold * (1.0 - free) * (1.0 - free);
+    f += hold * (PlaceAt(i) - x);
+    hess[0].x += hold; hess[1].y += hold; hess[2].z += hold;
     // (the capsules are a rough body: where the cloth as it was cut lies inside one, on a chest flatter than its capsule, it may lie as deep, and is pushed no further out)
     float3 place = PlaceAt(i), none;
     int c;
