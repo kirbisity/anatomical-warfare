@@ -229,7 +229,7 @@ namespace Hacs.Sim.Physics
             if (fighter.Trauma == null) fighter.Trauma = new OrderedMap<string, double>(true);
             List<string> keys = null;
             for (int slot = 0; slot < due.Slots; slot++)
-                if (due.TryAt(slot, out string _, out double left) && !(left <= 0)) { keys = new List<string>(); due.KeysInto(keys); break; }
+                if (due.ValueAt(slot, out double left) && !(left <= 0)) { keys = new List<string>(); due.KeysInto(keys); break; }
             // (Nothing left to feel in any part: nothing below would write.)
             if (keys == null) return;
             for (int i = 0; i < keys.Count; i++)
@@ -322,7 +322,7 @@ namespace Hacs.Sim.Physics
             // the rest in insertion order. breakJoint writes no trauma; a write would not be seen.)
             // (A part under the breaking amount breaks nothing: with none over it, there is no pair to look at.)
             bool any = false;
-            for (int slot = 0; slot < trauma.Slots && !any; slot++) any = trauma.TryAt(slot, out string _, out double held) && held >= spec.LimbBreak;
+            for (int slot = 0; slot < trauma.Slots && !any; slot++) any = trauma.ValueAt(slot, out double held) && held >= spec.LimbBreak;
             if (!any) return;
             var entries = new List<KeyValuePair<string, double>>();
             trauma.EntriesInto(entries);

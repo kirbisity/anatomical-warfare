@@ -156,6 +156,16 @@ namespace Hacs.Sim.Foundation
         }
 
         /// <summary>
+        /// The value in <paramref name="slot"/>, false for a hole, for a question whose answer does not hang on the order ("is any of them over so much"):
+        /// so a jsObjectKeys map may be asked too, its keys not given.
+        /// </summary>
+        public bool ValueAt(int slot, out V value)
+        {
+            value = _live[slot] ? _entries[slot].Value : default;
+            return _live[slot];
+        }
+
+        /// <summary>
         /// The keys an enumeration would visit, taken now (an Object's in Object.keys order), into <paramref name="into"/> (cleared
         /// first): an index loop over them, reading values live, is a for-in with no enumerator. Allocates only the list's growth, unless
         /// an Object has integer-like keys.
