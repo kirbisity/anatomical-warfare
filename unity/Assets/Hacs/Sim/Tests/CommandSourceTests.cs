@@ -93,6 +93,29 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void OnTheMarchEveryManWalksUprightNoneSinksToTheGround()
+        {
+            // (Moved by the fight's footwork under the walk's pose, men's feet dragged and they went down with nothing touching them, their state still "up".)
+            (World world, Fighter player, List<Fighter> men) = OrderBattle("legion", 1);
+            Give(world, player, "advance");
+            var low = new List<string>();
+            int marching = 0;
+            for (int second = 1; second <= 6; second++)
+            {
+                RunOrders(world, player, 1);
+                foreach (Fighter fighter in Hearing(men))
+                {
+                    if (!(fighter.WalkSpeed > 0) || fighter.State != "up") continue;
+                    marching++;
+                    double foot = Js.Min(fighter.X[P.LFoot * 3 + 1], fighter.X[P.RFoot * 3 + 1]);
+                    if (fighter.X[P.Head * 3 + 1] - foot < 0.7 * fighter.Body.HeightM) low.Add(fighter.Id + " at " + second + " s");
+                }
+            }
+            Assert.That(marching, Is.GreaterThan(60), "men marching at ease");
+            Assert.That(low, Is.Empty, string.Join(", ", low));
+        }
+
+        [Test]
         public void AdvanceTheFormationWalksTowardTheEnemyAsOneBodyThenChargesHome()
         {
             // (The level's own legion, its lines some 40 m apart: room for a long walk before the charge.)
