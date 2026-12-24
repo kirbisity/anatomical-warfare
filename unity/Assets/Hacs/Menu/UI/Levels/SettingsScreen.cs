@@ -154,6 +154,8 @@ namespace Hacs.Menu.UI
         public void ShowTab(string key)
         {
             _tab = key;
+            // (the controls have two books and a picture side by side: the head's width, the others a column to read)
+            _rows.style.maxWidth = key == "controls" ? 980f : new StyleLength(StyleKeyword.Null);
             foreach (VisualElement page in _rows.Query(className: "settings-tab").ToList())
             {
                 bool on = page.name == "tab-" + key;

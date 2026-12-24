@@ -360,6 +360,8 @@ namespace Hacs.Menu
             ["keys.mouse.off"] = ("Only looks", "仅转动视角"),
             ["keys.size"] = ("Size of the battle screen", "战斗界面大小"),
             ["keys.nextFight"] = ("The picture's quality, resolution and motion blur change from the next fight.", "画质、分辨率与动态模糊从下一场战斗起生效。"),
+            ["pad.stick.walk"] = ("Left stick: walk", "左摇杆：行走"),
+            ["pad.stick.look"] = ("Right stick: look", "右摇杆：视角"),
             ["pad.act.body"] = ("Strike the body", "攻击躯干"),
             ["pad.act.left"] = ("Strike from the left", "从左侧攻击"),
             ["pad.act.right"] = ("Strike from the right", "从右侧攻击"),
