@@ -239,7 +239,7 @@ namespace Hacs.Sim.Tests.Bench
         }
 
         /// <summary>What a bow's arrow brings this far off, drawn full: its speed, its joules, its weight; another weight of arrow where given.</summary>
-        private static (double Speed, double Joules, double Kg) At(string bow, double metres, double? kg = null)
+        internal static (double Speed, double Joules, double Kg) At(string bow, double metres, double? kg = null)
         {
             WeaponSpec spec = SpecOf(bow, null);
             BowCastResult cast = Weapons.BowCast(T, spec, 1, kg);

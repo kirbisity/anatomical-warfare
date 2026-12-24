@@ -176,7 +176,7 @@ namespace Hacs.Sim.Physics
         {
             public void Jolt(World world, Horse horse, double[] dv, string reason) => Mounted.Jolt(world, horse, dv, reason);
 
-            public void Harm(World world, Horse horse, Capsule capsule, WorksHarm harm, SimEvent ev) => HarmHorse(world, horse, capsule, harm.Blunt, harm.Cut, harm.Pierce, ev);
+            public void Harm(World world, Horse horse, Capsule capsule, WorksHarm harm, SimEvent ev) => HarmHorse(world, horse, capsule, harm.Blunt, harm.Cut, harm.Pierce, ev, null, harm.Into, harm.Width);
         }
 
         /// <summary>HORSE_HURT's one object (it holds nothing).</summary>

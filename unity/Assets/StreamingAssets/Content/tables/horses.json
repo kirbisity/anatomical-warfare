@@ -264,6 +264,78 @@
           }
         }
       },
+      "chanfron": {
+        "label": "Chanfron and trapper",
+        "mass": 8,
+        "covering": "plate",
+        "parts": {
+          "head": {
+            "blunt": 0.65,
+            "cut": 1,
+            "pierce": 0.7,
+            "deflects": true,
+            "bullet": 0.5
+          },
+          "neck": {
+            "blunt": 0,
+            "cut": 0.1,
+            "pierce": 0.02
+          },
+          "chest": {
+            "blunt": 0,
+            "cut": 0.1,
+            "pierce": 0.02
+          },
+          "body": {
+            "blunt": 0,
+            "cut": 0.1,
+            "pierce": 0.02
+          },
+          "legs": {
+            "blunt": 0,
+            "cut": 0,
+            "pierce": 0
+          }
+        }
+      },
+      "peytral": {
+        "label": "Chanfron, leather peytral and trapper",
+        "mass": 16,
+        "covering": "plate",
+        "parts": {
+          "head": {
+            "blunt": 0.65,
+            "cut": 1,
+            "pierce": 0.7,
+            "deflects": true,
+            "bullet": 0.5
+          },
+          "neck": {
+            "blunt": 0,
+            "cut": 0.1,
+            "pierce": 0.02
+          },
+          "chest": {
+            "blunt": 0.35,
+            "cut": 0.8,
+            "pierce": 0.52,
+            "bullet": 0.1,
+            "faces": [1, 0],
+            "within": 1.2,
+            "from": 0.5
+          },
+          "body": {
+            "blunt": 0,
+            "cut": 0.1,
+            "pierce": 0.02
+          },
+          "legs": {
+            "blunt": 0,
+            "cut": 0,
+            "pierce": 0
+          }
+        }
+      },
       "bare": {
         "label": "Bare horse",
         "mass": 0,

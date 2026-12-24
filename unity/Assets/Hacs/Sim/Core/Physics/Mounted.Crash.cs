@@ -75,7 +75,7 @@ namespace Hacs.Sim.Physics
         /// rider goes on at the speed he had (his knock, his `joltLost`). Past what its legs take (WORLD.mount.crash `fall`) it goes down. Returns
         /// the size of the jolt (m/s).
         /// </summary>
-        public static double Jolt(World world, Horse horse, double[] delta, string reason = "brought down by the crash")
+        public static double Jolt(World world, Horse horse, double[] delta, string reason = "brought down by the crash", bool own = false)
         {
             CfgWorldMount mount = Cfg(world).Mount;
             CfgWorldMountCrash spec = mount.Crash;
@@ -88,7 +88,8 @@ namespace Hacs.Sim.Physics
             horse.Shove[1] += left[2] * across;
             // Each knock adds to the shock its legs are taking, which fades in `shockSeconds`.
             double size = Math.Abs(along) + spec.Lateral * Math.Abs(across);
-            horse.Shock += size;
+            // (A start of its own making is no blow to its legs, only to its rider's seat: `own`.)
+            if (!own) horse.Shock += size;
             Fighter rider = horse.Rider == null ? null : FighterAt(world, horse.Rider.Value);
             if (rider?.Mount == horse)
             {

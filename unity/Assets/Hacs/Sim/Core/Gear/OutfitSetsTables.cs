@@ -174,6 +174,7 @@ namespace Hacs.Sim
         [Js("breastplate", Optional = true)] public readonly double? Breastplate;
         [Js("under", Optional = true)] public readonly string Under;
         [Js("metal", Optional = true)] public readonly string Metal;
+        [Js("barding", Optional = true)] public readonly string Barding;
         [Js("metalTo", Optional = true)] public readonly string[] MetalTo;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
@@ -197,6 +198,7 @@ namespace Hacs.Sim
                     case "breastplate": Breastplate = v.IsNull ? (double?)null : v.Number(); break;
                     case "under": Under = v.IsNull ? null : v.Text(); break;
                     case "metal": Metal = v.IsNull ? null : v.Text(); break;
+                    case "barding": Barding = v.IsNull ? null : v.Text(); break;
                     case "metalTo": MetalTo = TableRead.Array(v, links, (e0, l0) => e0.IsNull ? null : e0.Text()); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-outfitsets.mjs)");
                 }
@@ -218,6 +220,7 @@ namespace Hacs.Sim
             Breastplate = b.Has("breastplate") ? b.Breastplate : a.Breastplate;
             Under = b.Has("under") ? b.Under : a.Under;
             Metal = b.Has("metal") ? b.Metal : a.Metal;
+            Barding = b.Has("barding") ? b.Barding : a.Barding;
             MetalTo = b.Has("metalTo") ? b.MetalTo : a.MetalTo;
         }
 
@@ -253,6 +256,7 @@ namespace Hacs.Sim
             Breastplate = a.Breastplate;
             Under = a.Under;
             Metal = a.Metal;
+            Barding = a.Barding;
             MetalTo = a.MetalTo;
             for (int i = 0; i < changes.Length; i++)
             {
@@ -269,6 +273,7 @@ namespace Hacs.Sim
                     case "breastplate": Breastplate = u ? default : (double?)v; break;
                     case "under": Under = u ? default : (string)v; break;
                     case "metal": Metal = u ? default : (string)v; break;
+                    case "barding": Barding = u ? default : (string)v; break;
                     case "metalTo": MetalTo = u ? default : (string[])v; break;
                 }
             }
@@ -287,6 +292,7 @@ namespace Hacs.Sim
                 case "breastplate":
                 case "under":
                 case "metal":
+                case "barding":
                 case "metalTo":
                     return true;
                 default: return false;
@@ -306,6 +312,7 @@ namespace Hacs.Sim
                 case "breastplate": return Breastplate;
                 case "under": return Under;
                 case "metal": return Metal;
+                case "barding": return Barding;
                 case "metalTo": return MetalTo;
                 default: return null;
             }
