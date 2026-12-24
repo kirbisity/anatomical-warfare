@@ -117,6 +117,18 @@ namespace Hacs.Sim.Physics
             return Js.Max(0, (speed >= spec.RunFrom ? load.RunKg : load.WalkKg) - (fighter.Body.Inputs?.Outfit?.PackKg ?? 0));
         }
 
+        /// <summary>What a metre of his own run (gait.js runSpeed, not his sprint) takes of his bar, his kit on him: 0 for one his breath keeps up with.</summary>
+        public static double RunCost(World world, Fighter fighter)
+        {
+            Config config = world.Tables.Config;
+            CfgWorldHeat spec = config.World.Heat;
+            double speed = GaitFns.RunSpeed(world, fighter, false), bodyKg = N(fighter.Body.BodyMassKg);
+            if (!(speed > spec.Still)) return 0;
+            double moving = MovingWattsPerKg(spec, speed) * (bodyKg + LoadKg(spec, fighter, KitHeat(config, fighter), speed));
+            double breath = spec.StaminaJoules * config.World.StaminaRecovery * Js.Max(1e-6, N(fighter.Body.Aerobic));
+            return Js.Max(0, moving - breath) / (BeyondBreath * bodyKg * speed);
+        }
+
         /// <summary>loadWatts(fighter): the extra metabolic power (W) his armour and load cost him to move at his speed now.</summary>
         public static double LoadWatts(Config config, Fighter fighter)
         {

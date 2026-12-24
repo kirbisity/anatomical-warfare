@@ -132,10 +132,10 @@ namespace Hacs.Sim.Tests
             LevelPlain battle = battles.Read(Skirmish, kit.Custom);
             Hacs.Sim.AI.AiData ai = Hacs.Sim.AI.AiData.Load(name => SimFiles.Read("Data", name));
             // (the whole createSim, as the game starts a battle: Battle Mode's generals armed)
-            // (13, 12, 11: the three of the first sixteen seeds that end. On the rest two fresh knights walk after a man who keeps 3.4 m ahead of them and never run him down, for the whole ten
-            // minutes: a known weakness of the AI's chase, 2026-12-23, not of the battle file. When it is mended, any seed will do.)
+            // (About half the seeds end in the ten minutes, 19 of the first 40; on the rest a light man with a spear, faster than the two knights who run after him while their breath lasts, keeps
+            // away. The first of eight that ends.)
             string winner = null;
-            for (int seed = 13; seed >= 11 && winner == null; seed--)
+            for (int seed = 1; seed <= 8 && winner == null; seed++)
             {
                 World world = kit.CustomWorld(battle, seed, ai);
                 Assert.That(world.Fighters.Count, Is.GreaterThanOrEqualTo(4), "the four men, and any guards Battle Mode gives the generals");

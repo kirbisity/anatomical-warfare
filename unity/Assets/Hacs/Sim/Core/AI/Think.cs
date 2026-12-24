@@ -162,7 +162,9 @@ namespace Hacs.Sim.AI
                     fighter.JsSetUndefined("aiOwed");
                     if (headcount != null) headcount.Thinking = fighter;
                     AiFns.Think(d, world, fighter, dt);
+                    AiFns.RunHimDown(world, fighter);
                     AiFns.KeepPlace(d, world, fighter);
+                    AiFns.WalkBeforeHeRuns(world, fighter);
                     if (TableDuelFns.TableOn(world)) TableDuelFns.JoinTable(world, fighter);
                     if (headcount != null) AiFns.RecountHead(world, fighter);
                     continue;
@@ -173,7 +175,9 @@ namespace Hacs.Sim.AI
                 if (!AiFns.ThinkSlot(world, fighter, every, dt) && fighter.AiOwed < every - 1e-9) continue;
                 if (headcount != null) headcount.Thinking = fighter;
                 AiFns.Think(d, world, fighter, fighter.AiOwed.Value);
+                AiFns.RunHimDown(world, fighter);
                 AiFns.KeepPlace(d, world, fighter);
+                AiFns.WalkBeforeHeRuns(world, fighter);
                 if (TableDuelFns.TableOn(world)) TableDuelFns.JoinTable(world, fighter);
                 if (headcount != null) AiFns.RecountHead(world, fighter);
                 fighter.AiOwed = 0;
