@@ -104,6 +104,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "mobei:trunks": Trunks(6); break;
                 case "mobei:ming camp": SteppeCamp(); break;
                 case "mobei:post fort": SteppeFort(); break;
+                case "canaltown:town": Canal(); break;
                 default: throw new InvalidOperationException("no dressing piece " + name + " at " + Key);
             }
         }
@@ -115,7 +116,6 @@ namespace Hacs.Viewer.Showcase.Places
             switch (Key)
             {
                 case "town": Town(); break;
-                case "canaltown": Canal(); break;
                 case "cajamarca": Cajamarca(); break;
                 case "edoMansion": Edo(); break;
                 case "pyongyang": case "pyongyangtown": Korea(); break;

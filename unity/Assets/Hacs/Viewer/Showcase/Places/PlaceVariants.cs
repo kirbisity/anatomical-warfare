@@ -27,6 +27,8 @@ namespace Hacs.Viewer.Showcase.Places
         {
             // (the steppe: felt gers in camps, a ring of wagons beyond the far side, dead trunks)
             ["mobei"] = new Variant { Pieces = new[] { "gers", "wagon ring", "trunks" } },
+            // (the canal town: its houses, its square's life and its water, the same at every level fought there)
+            ["canaltown"] = new Variant { Pieces = new[] { "town" } },
         };
 
         /// <summary>The levels that differ from their place's base, by "place:level".</summary>
