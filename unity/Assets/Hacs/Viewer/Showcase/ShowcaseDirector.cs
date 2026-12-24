@@ -3526,24 +3526,36 @@ namespace Hacs.Viewer.Showcase
         private void PhotoFocus(Camera camera, FrameBuffer frame)
         {
             if (_dof == null || frame == null) return;
-            float best = float.MaxValue, far = 12f;
+            float best = float.MaxValue, far = 12f, first = float.MaxValue, last = 0f;
             for (int man = 0; man < frame.FighterCount; man++)
             {
                 Vector3 at = camera.WorldToViewportPoint(frame.Particle(man, P.Pelvis));
                 if (at.z <= 0.3f) continue;
+                if (at.x > -0.1f && at.x < 1.1f && at.z < 40f) { first = Mathf.Min(first, at.z); last = Mathf.Max(last, at.z); }
                 float off = (at.x - 0.5f) * (at.x - 0.5f) + (at.y - 0.5f) * (at.y - 0.5f) + at.z * 0.0004f;
                 if (off < best) { best = off; far = at.z; }
             }
-            // (a lens of its own, a light blur behind the man in focus; the focus moved over, not jumped, from one man to the next)
+            // (a lens of its own, a light blur behind the men. A duel's men are all sharp, however far one stands behind the other: the focus between the nearest and the farthest of them,
+            // half a metre of each man's own depth allowed, and the stop closed till neither's blur is a pixel wide. In a battle, the one in the picture's middle)
+            float focal = 12f / Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad), stop = PhotoAperture;
+            if (frame.FighterCount <= 4 && last > 0f)
+            {
+                float a = Mathf.Max(0.35f, first - 0.5f), b = last + 0.5f, metres = focal * 0.001f;
+                far = 2f * a * b / (a + b);
+                stop = Mathf.Clamp(metres * metres / far * ((far - a) / a) / SharpCircle, PhotoAperture, 32f);
+            }
+            // (moved over, not jumped, as men come and go)
             float dt = Live != null && Live.FixedDt > 0f ? Live.FixedDt : Time.unscaledDeltaTime;
-            _photoFar = Mathf.Abs(far - _photoFar) > 6f ? far : Mathf.Lerp(_photoFar, far, 1f - Mathf.Exp(-6f * dt));
+            bool jump = Mathf.Abs(far - _photoFar) > 6f;
+            _photoFar = jump ? far : Mathf.Lerp(_photoFar, far, 1f - Mathf.Exp(-6f * dt));
+            _photoStop = jump ? stop : Mathf.Lerp(_photoStop, stop, 1f - Mathf.Exp(-6f * dt));
             _dof.focusDistance.Override(Mathf.Max(0.5f, _photoFar));
-            _dof.focalLength.Override(12f / Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad));
-            _dof.aperture.Override(PhotoAperture);
+            _dof.focalLength.Override(focal);
+            _dof.aperture.Override(_photoStop);
         }
-        private float _photoFar;
-        /// <summary>Photo mode's stop.</summary>
-        public const float PhotoAperture = 4f;
+        private float _photoFar, _photoStop = PhotoAperture;
+        /// <summary>Photo mode's widest stop; the blur on the film (m, of a picture 24 mm high) still sharp at 1080 lines.</summary>
+        private const float PhotoAperture = 4f, SharpCircle = 0.00002f;
 
         /// <summary>A gamepad's step to the next man to follow (+1) or the one before (-1) this frame; 0: none.</summary>
         public static Func<int> PadStep;

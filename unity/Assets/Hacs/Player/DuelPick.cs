@@ -102,6 +102,15 @@ namespace Hacs.Player
                 }
                 say("choice " + rank + ": seed " + f.Seed + ", exchange " + N(f.Exchange) + ", slow " + N(f.Slow) + ", end " + N(f.End));
             }
+            // (and the two in the other corners, for a picture with the first man facing the other way: only who wears what)
+            var turned = new List<string>();
+            GameEntry other = GameEntry.Parse("{\"mode\":\"versus\",\"red\":[\"" + blue + "\"],\"blue\":[\"" + red + "\"],\"place\":\"" + place + "\"}");
+            for (int seed = 1; seed <= last && turned.Count < 8; seed++)
+            {
+                World world = GameEntries.Create(other, seed, data.Game, data.Modes.Of("versus"), -1).World;
+                if (world.Fighters[0].Body.Inputs.Outfit.Design == blueDesign && world.Fighters[1].Body.Inputs.Outfit.Design == redDesign) turned.Add(seed.ToString(CultureInfo.InvariantCulture));
+            }
+            say("the other way round, dressed so at seeds " + string.Join(" ", turned));
             if (rank == 0) say("no clean fight among these seeds: no list written");
         }
     }
