@@ -789,7 +789,7 @@ namespace Hacs.Viewer
 
         /// <summary>An outfit that cannot be made said by its name: its men wear the stand-in for good.</summary>
         private static void Undress(DressGroup g) =>
-            Debug.LogWarning("[crowd dress] the outfit " + (g.Info?.Dress != null ? g.Info.Dress.Kind + "/" + g.Info.Dress.Design : "of " + (g.Men.Count > 0 ? "man " + g.Men[0] : "nobody")) + " cannot be made (" + g.Note + "): its " + g.Men.Count + " men are drawn in their army's colour");
+            UnityEngine.Debug.LogWarning("[crowd dress] the outfit " + (g.Info?.Dress != null ? g.Info.Dress.Kind + "/" + g.Info.Dress.Design : "of " + (g.Men.Count > 0 ? "man " + g.Men[0] : "nobody")) + " cannot be made (" + g.Note + "): its " + g.Men.Count + " men are drawn in their army's colour");
 
         private static void StandInColours(FighterInfo info, out Color torso, out Color sleeve, out Color pants, out Color skin)
         {
