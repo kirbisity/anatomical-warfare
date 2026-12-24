@@ -278,19 +278,23 @@ Shader "Hacs/Showcase/Water"
                 half seaWind = saturate(_SeaWind);
                 float2 seaWay = dot(_SeaWay.xy, _SeaWay.xy) > 1e-4 ? normalize(_SeaWay.xy) : way;
                 // (the chop with the wind and steeper with it; under it a swell five wavelengths long that no distance calms)
-                slope = Slope(positionWS.xz, t, seaWay, _Flow.xy) * (_Ripple * (0.75 + 1.3 * seaWind) * (0.12 + 0.88 * calm));
+                // (pass 3: the wide view still showed the chop in faint parallel stripes: one train of ripples all one way. A second train across it, each
+                // strong in its own patches of a broad noise, so no line runs far)
+                float3 swellPatch = NoiseD(positionWS.xz * 0.023 + 9.1);
+                float2 seaWayB = normalize(seaWay + float2(-seaWay.y, seaWay.x) * 0.7);
+                half chopMix = saturate(swellPatch.x * 1.6 - 0.3);
+                slope = lerp(Slope(positionWS.xz, t, seaWay, _Flow.xy), Slope(positionWS.xz * 1.17 + 31.0, t, seaWayB, _Flow.xy), chopMix) * (_Ripple * (0.75 + 1.3 * seaWind) * (0.12 + 0.88 * calm));
                 float swellK = 6.2831853 / max(_RippleScale * 5.0, 0.5);
                 float2 swellWay = normalize(seaWay + float2(0.3, -0.2));
                 // (pass 2: two pure waves drew the wide view in even stripes. Their crests bent and broken by a broad noise, each train strong in patches, and
                 // gone where a wavelength is under a few pixels)
                 float3 swellBend = NoiseD(positionWS.xz * 0.011 + 1.7);
-                float3 swellPatch = NoiseD(positionWS.xz * 0.023 + 9.1);
                 half swellSeen = saturate(1.0 - footprint * swellK * 0.8);
                 float swellAt = dot(swellWay, positionWS.xz) * swellK - t * sqrt(9.8 * swellK) + swellBend.x * 9.0;
-                slope += swellWay * (cos(swellAt) * (0.04 + 0.15 * seaWind) * (0.35 + 1.3 * swellPatch.x) * swellSeen);
+                slope += swellWay * (cos(swellAt + NoiseD(positionWS.xz * 0.06 + 4.3).x * 2.5) * (0.028 + 0.16 * seaWind) * (0.35 + 1.3 * swellPatch.x) * swellSeen);
                 float2 swellWay2 = normalize(seaWay + float2(-0.45, 0.35));
                 float swellAt2 = dot(swellWay2, positionWS.xz) * swellK * 1.7 - t * sqrt(9.8 * swellK * 1.7) + 2.1 - swellBend.x * 7.0;
-                slope += swellWay2 * (cos(swellAt2) * (0.03 + 0.1 * seaWind) * (1.65 - 1.3 * swellPatch.x) * swellSeen);
+                slope += swellWay2 * (cos(swellAt2) * (0.02 + 0.11 * seaWind) * (1.65 - 1.3 * swellPatch.x) * swellSeen);
                 // (the far water's slopes, under a pixel there, in the mean)
                 half seaSigma = (0.07 + 0.2 * seaWind) * _SeaRough;
                 #endif

@@ -504,7 +504,8 @@ namespace Hacs.Viewer.Showcase.Places
             if (look == null) return look;
             if (KitOn && (look == Own || look == Steppe)) look = WithKitGround(look, look == Own);
             if (weatherName != null && WeatherTunes.TryGetValue(weatherName, out Tune weather)) look = Tuned(look, weather);
-            if (place != null && Tunes.TryGetValue(place, out Tune tune)) look = Tuned(look, tune);
+            // (pass 3: the strands' tune is their fair day's (pale sand under a white sun, the frame down): under the sea's storm it left the village near black)
+            if (place != null && look != SeaStorm && Tunes.TryGetValue(place, out Tune tune)) look = Tuned(look, tune);
             return look;
         }
 

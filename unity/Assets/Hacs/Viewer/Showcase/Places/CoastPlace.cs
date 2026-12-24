@@ -101,8 +101,49 @@ namespace Hacs.Viewer.Showcase.Places
         {
             double shore = Coast.Bare(x, z, What == Plan.Dunnottar ? 6 : What == Plan.Village || What == Plan.Zeelandia ? 40 : 14);
             double fought = What == Plan.Dunnottar ? 0 : 0.75 * (1 - PlaceLandscape.Smooth((Math.Sqrt(x * x / 9 + z * z) - 12) / 9));
+            if (What == Plan.Village)
+            {
+                // (pass 3: the village stood on the dry role's cracked olive floor, the beach a pale band along a straight line. It stands on sand: bare to 70 m in from
+                // the water and thinning over the next 90, the salt grass in islands on it from a few metres above the tide, ragged where they meet the beach)
+                double s = CoastGround.Inland(Coast.Lands[0], x, z), sand = 1 - PlaceLandscape.Smooth((s - 70) / 90);
+                double islands = PlaceLandscape.Smooth((PlaceRelief.Noise(x / 14, z / 14, 61) + 0.35 * PlaceRelief.Noise(x / 4.5, z / 4.5, 63) - 0.12) / 0.3);
+                double above = PlaceLandscape.Smooth((s - 9 - 7 * PlaceRelief.Noise(x / 8, z / 8, 65)) / 10);
+                return Math.Max(shore * (1 - above), Math.Max(fought, sand * (1 - 0.85 * islands * above)));
+            }
             double town = (What == Plan.Malta || What == Plan.Rhodes) && x < Face ? 0.9 : 0;
+            if (What == Plan.Malta || What == Plan.Rhodes)
+            {
+                // (pass 3: the ground before the wall was one tone. The fought earth worn in patches, thin grass and straw between them; the trodden ways from the
+                // besiegers' side to the breach and along the ditch's lip bare to the soil)
+                double patch = PlaceLandscape.Smooth(0.5 + 0.9 * PlaceRelief.Noise(x / 16, z / 16, 71) + 0.35 * PlaceRelief.Noise(x / 4, z / 4, 73));
+                fought *= 0.5 + 0.5 * patch;
+                if (x > Face) fought = Math.Max(fought, Math.Max(Trodden(x, z), 0.35 * patch * (1 - PlaceLandscape.Smooth((Math.Sqrt(x * x + z * z) - 60) / 40))));
+            }
             return Math.Max(shore, Math.Max(fought, town * (1 - PlaceLandscape.Smooth((-x - 80) / 12))));
+        }
+
+        // (the ways men and carts have worn before the wall: from the camp's side to the breach, two of them, and along the ditch's outer lip)
+        private static readonly double[][][] Ways =
+        {
+            new[] { new double[] { 110, -16 }, new double[] { 70, -4 }, new double[] { 42, 5 }, new double[] { 24, 1 }, new double[] { 9, 0 } },
+            new[] { new double[] { 84, 52 }, new double[] { 52, 30 }, new double[] { 30, 12 }, new double[] { 24, 1 } },
+            new[] { new double[] { 14, -46 }, new double[] { 12.5, -20 }, new double[] { 13, 0 }, new double[] { 12, 22 }, new double[] { 14.5, 46 } },
+        };
+
+        /// <summary>How trodden (0..1) the ground is at (x, z) by the ways before the wall: bare for a pace each side of the line, which wanders, worn out to three.</summary>
+        public static double Trodden(double x, double z)
+        {
+            double best = double.MaxValue;
+            foreach (double[][] way in Ways)
+                for (int k = 0; k + 1 < way.Length; k++)
+                {
+                    double ax = way[k][0], az = way[k][1], ux = way[k + 1][0] - ax, uz = way[k + 1][1] - az;
+                    double t = Math.Max(0, Math.Min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz))), dx = x - ax - ux * t, dz = z - az - uz * t;
+                    best = Math.Min(best, Math.Sqrt(dx * dx + dz * dz));
+                }
+            if (best > 5) return 0;
+            best += 0.9 * PlaceRelief.Noise(x / 7, z / 7, 75);
+            return 1 - PlaceLandscape.Smooth((Math.Abs(best) - 0.8) / 2.2);
         }
 
         /// <summary>Where the few real lamps of a night hang (Unity x, y over the ground, z).</summary>
@@ -587,7 +628,20 @@ namespace Hacs.Viewer.Showcase.Places
                     if (out_ > 260 || length < 0.2) continue;
                     bool far = out_ > 140;
                     TownMesh m = far ? Mesh(mx, mz, true) : Coarse(mx, mz);
-                    if (q == 0 && !far && Coast.Shore != CoastGround.Kind.Cliff)
+                    if (q == 0 && !far && sand)
+                    {
+                        // (pass 3: the wet sand lay 6 m wide to a ruled line, another colour than the beach. In short lengths, each as far up the beach as the last
+                        // wave ran there (1 to 3.6 m), in the beach's own sand, darker)
+                        int runs = Math.Max(1, (int)Math.Round(length / 2.5));
+                        for (int b = 0; b < runs; b++)
+                        {
+                            double t0 = b / (double)runs, t1 = (b + 1) / (double)runs;
+                            double[] a0 = Mix(r0[k], r0[j], t0), a1 = Mix(r0[k], r0[j], t1), c0 = Mix(r2[k], r2[j], t0), c1 = Mix(r2[k], r2[j], t1);
+                            double w0 = (2.3 + 1.3 * PlaceRelief.Noise(a0[0] / 6, a0[1] / 6, 113)) / (wide + 0.7), w1 = (2.3 + 1.3 * PlaceRelief.Noise(a1[0] / 6, a1[1] / 6, 113)) / (wide + 0.7);
+                            Laid(m, wet, a0, a1, Mix(a1, c1, w1), Mix(a0, c0, w0), 0.05, 0.7, 0.96);
+                        }
+                    }
+                    else if (q == 0 && !far && Coast.Shore != CoastGround.Kind.Cliff)
                     {
                         Laid(m, wet, r0[k], r0[j], r1[j], r1[k], 0.06, 0.62, 0.72);
                         Laid(m, wet, r1[k], r1[j], r2[j], r2[k], 0.06, 0.72, 1);
@@ -619,6 +673,7 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         private double Lie(double[] p) => GroundAt(p[0], p[1]);
+        private static double[] Mix(double[] a, double[] b, double t) => new[] { a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t };
 
         /// <summary>(final) The shore's foam as laid white strips, as it was before the sea drew its own lace over the thin water (Water.shader _SEA): off.</summary>
         public static bool FoamQuads = false;
@@ -797,8 +852,8 @@ namespace Hacs.Viewer.Showcase.Places
                 FortKit.Palm(Mesh(x, z), x, GroundAt(x, z), z, 7 + 5 * TownMesh.Hash(k, 2, 122), Detail(x, z), k + 40);
             }
             double sea = Coast.Sea;
-            FortKit.Ship(Mesh(-40, 130), new TownFrame(new P3(-40, sea - 0.45, 130), 80), 38, 9.5, 4.2, 3, true, 0, 1);
-            FortKit.Ship(Mesh(20, 190), new TownFrame(new P3(20, sea - 0.45, 190), 95), 38, 9.5, 4.2, 3, true, 0, 1);
+            FortKit.Ship(Mesh(-40, 130), new TownFrame(new P3(-40, sea - 0.45, 130), 80), 38, 9.5, 4.2, 3, true, 0, 1, false, "orangecloth");
+            FortKit.Ship(Mesh(20, 190), new TownFrame(new P3(20, sea - 0.45, 190), 95), 38, 9.5, 4.2, 3, true, 0, 1, false, "orangecloth");
             for (int k = 0; k < 9; k++) FortKit.Ship(Mesh(120 + 34 * k, 90, k > 2), new TownFrame(new P3(120 + 34 * k, sea - 0.35, 96 - 14 * k + 60 * TownMesh.Hash(k, 1, 123)), 200 + 30 * TownMesh.Hash(k, 2, 123)), 24, 6.5, 2.8, 2, true, 0, k < 3 ? 1 : 0);
             for (int k = 0; k < 6; k++) FortKit.Skiff(Mesh(24 + 9 * k, 34), Stand(24 + 9 * k, 33 + 3 * TownMesh.Hash(k, 1, 124), 20 * TownMesh.Hash(k, 2, 124) - 10), 6, k % 2 == 0 ? "bluecloth" : "redcloth", Detail(24 + 9 * k, 34));
         }

@@ -46,11 +46,13 @@ namespace Hacs.Viewer.Showcase.Places
             Name = "coast", Exposure = 0.1f, Contrast = -12f, Saturation = 0f, Temperature = -12f, Red = 0.92f, Blue = 1.04f, HazeRed = 0.85f, HazeBlue = 1.15f, Dome = 1f, Haze = 0.6f, HazeLight = 1f, Meter = 0.3f, Aerial = 0.6f, AerialLight = 0.9f,
             SunGain = 1.2f, FillGain = 1.1f, FigureFill = 1.2f, SunHeight = 34f, CloudGain = 2f,
             CloudSize = 800f, CloudLit = 0.82f, CloudShade = 0.6f, CloudSoft = 0.25f, CloudDrift = 2f,
-            Bloom = 0.15f, BloomThreshold = 1f, BloomScatter = 0.7f, ShadowsCool = 0.15f, HighlightsWarm = 0f, Ao = 1.1f, AoRadius = 0.8f,
+            Bloom = 0.15f, BloomThreshold = 1f, BloomScatter = 0.7f, ShadowsCool = -0.06f,   // (pass 3: 0.15 cooled the shade: the wall out of the sun read grey beside the picture's cream; a little warm)
+            HighlightsWarm = 0f, Ao = 1.1f, AoRadius = 0.8f,
             // (pass 2, unseen: the deck drew no clouds on the fair day and a flat pale dome. A photographed sky of small cumulus (Poly Haven's
             // kloofendal_48d_partly_cloudy_puresky, CC0: its sun at 0.595 across and 48 degrees up, turned onto ours), the haze whole at the horizon only)
             SkyMapPath = "Assets/ThirdParty/PolyHaven/kloofendal_48d_partly_cloudy_puresky/kloofendal_48d_partly_cloudy_puresky_4k.hdr", SkyMapSunU = 0.595f, SkyMapSunEl = 48f, SkyMapShare = 1f,
-            SkyMapGain = 1f, SkyMapContrast = 1.1f, SkyMapPivot = 0.5f, SkyMapMost = 4f, SkyMapSaturation = 1.1f, SkyMapHaze = 0.1f, SkyMapHazeRise = 0.08f,
+            // (pass 3: the zenith stood cobalt: the scan's blue eased, its contrast its own)
+            SkyMapGain = 1f, SkyMapContrast = 1f, SkyMapPivot = 0.5f, SkyMapMost = 4f, SkyMapSaturation = 0.82f, SkyMapHaze = 0.1f, SkyMapHazeRise = 0.08f,
         };
 
         /// <summary>
@@ -81,7 +83,7 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceWeatherLook night = TownNight.Copy();
             night.Name = "coastnight";
             // (pale limestone and sand under the town's torches clipped white, the helmets blazing: the torches and their glow down)
-            night.Torches = 0.7f; night.Glow = 0.8f; night.Bloom = 0.4f;
+            night.Torches = 0.5f; night.Glow = 0.8f; night.Bloom = 0.3f;   // (pass 3: 0.7, 0.4: the helmets' highlights still hot)
             // (pass 2, seen: at the town's exposure the limestone stood day-grey under the stars and pale cloth clipped; a stop down, the moon's fill with it)
             night.Exposure = 1.4f; night.FillGain = 0.5f;
             return night;

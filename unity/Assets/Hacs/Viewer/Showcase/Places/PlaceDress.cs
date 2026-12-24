@@ -240,7 +240,8 @@ namespace Hacs.Viewer.Showcase.Places
             // the coasts (12-22: their shores, their sea and what stands on them are CoastPlace's; the shore's slope is bare rock or sand)
             Add(new PlaceDress { Key = "coastFort", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xc2a674, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.45f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,
                 Bare = CoastPlace.For("coastFort", null).Bare, NoRiver = true });
-            Add(new PlaceDress { Key = "coastVillage", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xc2a674, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.5f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,
+            // (pass 3: salt grass, grey-green, little of the dry role (a forest floor's scan: it drew the cracked olive ground))
+            Add(new PlaceDress { Key = "coastVillage", Grass = 0x8a9264, Dry = 0xc0b07c, Soil = 0xc2a674, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.5f, BladeLow = 0.15, BladeHigh = 0.5, DryShare = 0.2,
                 Bare = CoastPlace.For("coastVillage", null).Bare, NoRiver = true });
             // (round 10: the soil Malta's terra rossa, a warm brown at the wall's foot, not the same pale sand as the wall)
             // (final: trodden to a pale dust before the wall: 0x946644 read rust red under the fair day's white sun, the men's faces lost on it)
