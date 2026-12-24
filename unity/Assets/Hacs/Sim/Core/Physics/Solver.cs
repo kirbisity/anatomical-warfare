@@ -472,11 +472,40 @@ namespace Hacs.Sim.Physics
             }
             double fastest = 0;
             for (int index = 0; index < P.Count; index += 1) fastest = Js.Max(fastest, JsMath.Hypot(fighter.V[index * 3], fighter.V[index * 3 + 1], fighter.V[index * 3 + 2]));
+            // (Awake since he was woken out of being gone: Asleep's clock.)
+            if (fighter.RousedFor >= 0) fighter.RousedFor += h;
             fighter.StillFor = fastest < t.Config.World.Ragdoll.SleepSpeed ? Js.Coalesce(fighter.StillFor, 0) + h : 0;
         }
 
         /// <summary>physics.js:7080 asleep(fighter): gone, or limp and lying still long enough to stop simulating it.</summary>
-        public static bool Asleep(Tables t, Fighter fighter) => Gone(t, fighter) || (IsLimp(fighter) && Js.Coalesce(fighter.StillFor, 0) > t.Config.World.Ragdoll.SleepSeconds);
+        /// <summary>
+        /// (A gone man woken because what he lay on moved, Rouse, is asleep again once he lies still, as any limp man; or gone again by the same
+        /// clock as at first, WORLD.goneSeconds awake since he was woken: a limp body does not always come to rest, a foot may go on shaking in the mud.)
+        /// </summary>
+        public static bool Asleep(Tables t, Fighter fighter) =>
+            fighter.Dormant == true || (Gone(t, fighter) && !(fighter.RousedFor <= t.Config.World.GoneSeconds)) || (IsLimp(fighter) && Js.Coalesce(fighter.StillFor, 0) > t.Config.World.Ragdoll.SleepSeconds);
+
+        /// <summary>
+        /// A sleeper woken, to move whole again (bones, joints, floor): what he lay on is no longer held still under him. He must lie still anew
+        /// to sleep, gone or not, and notes anew what he lies on.
+        /// </summary>
+        public static void Rouse(Fighter fighter)
+        {
+            fighter.StillFor = 0;
+            fighter.RousedFor = 0;
+            fighter.RestsOnA = null;
+            fighter.RestsOnB = null;
+        }
+
+        /// <summary>Noted: he lies on <paramref name="other"/>'s body (Contacts.PushApart, as it finds them so).</summary>
+        public static void NoteRest(Fighter fighter, Fighter other) => fighter.RestOn(other);
+
+        /// <summary>Whether <paramref name="other"/> is a body he was noted lying on in his last step awake.</summary>
+        public static bool RestsOn(Fighter fighter, Fighter other) => other != null && (ReferenceEquals(fighter.RestsOnA, other) || ReferenceEquals(fighter.RestsOnB, other));
+
+        /// <summary>A body he lay on that is not held still any more (awake: getting up, shoved, itself woken).</summary>
+        public static bool SupportAwake(Tables t, Fighter fighter) =>
+            (fighter.RestsOnA != null && !Asleep(t, fighter.RestsOnA)) || (fighter.RestsOnB != null && !Asleep(t, fighter.RestsOnB));
 
         /// <summary>physics.js:7085 gone(fighter): dormant, or out longer than WORLD.goneSeconds.</summary>
         public static bool Gone(Tables t, Fighter fighter) => fighter.Dormant == true || (fighter.State == FighterStates.Out && Js.Coalesce(fighter.OutFor, 0) > t.Config.World.GoneSeconds);

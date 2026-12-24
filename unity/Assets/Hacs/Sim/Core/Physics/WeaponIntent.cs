@@ -501,8 +501,11 @@ namespace Hacs.Sim.Physics
             {
                 Hand(intent, Fighters.HandKey(weapon.Off), fighter.Vec.Add(target.Hand, fighter.Vec.Scale(target.Dir, N(Weapons.OffHandAlong(weapon.Spec, weapon.Half.Value, stroke?.Spec)) * PoleGrip.OffHandSide(weapon))));
             }
-            bool alone = oneHanded && off == null && fighter.Shield == null && fighter.Net?.Held != true && weapon.Spec.Ranged != true;
+            bool free = oneHanded && off == null && fighter.Shield == null && fighter.Net?.Held != true;
+            bool alone = free && weapon.Spec.Ranged != true;
             if (alone) HeldOut(world, fighter, weapon, intent, style, stroke, blocker == weapon);
+            // (A bow or a gun in one hand and nothing levelled: the other hand is as free as a swordsman's.)
+            else if (free && !Aiming(fighter, punch)) RestOffHand(world, fighter, weapon, intent);
             double[] counter = punch?.Spec.CounterArm;
             if (counter != null && oneHanded && off == null && fighter.Shield == null && fighter.Net?.Held != true && punch.T < N(punch.Spec.Duration))
             {
@@ -642,7 +645,12 @@ namespace Hacs.Sim.Physics
                 IntentFns.Key(intent, "bladeDir");
             }
             StyleOffGuard offGuard = style.OffGuard;
-            if (offGuard == null || fighter.RunPose > 0.5) return;
+            if (offGuard == null)
+            {
+                RestOffHand(world, fighter, weapon, intent);
+                return;
+            }
+            if (fighter.RunPose > 0.5) return;
             double sign = weapon.Off == "l" ? 1 : -1;
             double[] own = fighter.Vec.Scale(fighter.Vec.Of(offGuard.Hand[0], offGuard.Hand[1], offGuard.Hand[2] * sign), H);
             double[] offRest = fighter.Vec.Scale(fighter.Vec.Of(spec.OffRest[0], spec.OffRest[1], spec.OffRest[2] * sign), H);
@@ -655,6 +663,24 @@ namespace Hacs.Sim.Physics
                 hand = fighter.Vec.Add(hand, fighter.Vec.Scale(fighter.Vec.Of(outward[0], 0, outward[2]), -(offGuard.Counter ?? 0)));
             }
             Hand(intent, Fighters.HandKey(weapon.Off), hand);
+        }
+
+        /// <summary>
+        /// The hand that holds nothing, of a man with a weapon in the other and no school that places it (StyleSpec.OffGuard): low at his side by
+        /// his hip (WORLD.heldOut.offRest), where a quiver or a scabbard hangs, unless something has asked for it already (a blow of its own, a
+        /// grip, a wound covered, a thing picked up). Left with no place, the pose gave it the fist-fighter's guard by his chin (Pose.DesiredPose's
+        /// own default, which is a boxer's): that is for a man who fights with his hands.
+        /// </summary>
+        private static void RestOffHand(World world, Fighter fighter, Weapon weapon, Intent intent)
+        {
+            if (fighter.RunPose > 0.5) return;
+            string key = Fighters.HandKey(weapon.Off);
+            if (IntentFns.Hand(intent, key) != null) return;
+            double[] rest = world.Tables.Config.World.HeldOut.OffRest;
+            double[] at = fighter.Vec.Scale(fighter.Vec.Of(rest[0], rest[1], rest[2] * (weapon.Off == "l" ? 1 : -1)), Height(fighter));
+            Hand(intent, key, at);
+            // (The figure is a standing man's: where his hips are asked lower, the hand goes with them, IntentFns.HandsAtHisSide.)
+            fighter.Room.AtSide(weapon.Off, at, 1);
         }
 
         /// <summary>strokeTargets(fighter, weapon, stroke) (physics.js:1725): the hand and blade direction (local) a stroke wants now.</summary>
