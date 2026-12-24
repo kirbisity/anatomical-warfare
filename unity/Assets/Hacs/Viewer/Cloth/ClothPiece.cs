@@ -21,7 +21,7 @@ namespace Hacs.Viewer
             /// <see cref="Settle"/>: the steps cloth laid anew is given before it is shown (<see cref="Settled"/>), <see cref="SettleEach"/> a frame beside the frame's own; <see cref="Passes"/>: passes over every colour a step.
             /// </summary>
             public static float Tick = 1f / 120f;
-            public static int MostTicks = 6, Settle = 90, SettleEach = 6, Passes = 5;
+            public static int MostTicks = 6, Settle = 90, SettleEach = 6, SettlePasses = 2, Passes = 5;
             /// <summary><see cref="Drag"/>: how fast (1/s) cloth takes the air's speed along its face; <see cref="Face"/>: across its face, where the air catches it.</summary>
             public static float Gravity = 9.81f, Drag = 0.6f, Face = 6f, Damp = 0.35f;
             /// <summary>The pull (per mass, 1/s²) of a point to its own place on the body, the cut's shape: so much where the cloth is fitted, falling to <see cref="HoldLeast"/> where it hangs wholly free.</summary>
@@ -172,7 +172,8 @@ namespace Hacs.Viewer
             first -= more;
             if (last >= first)
             {
-                int passes = Math.Max(1, Spec.Passes);
+                int passes = Math.Max(1, Spec.Passes), settling = Math.Max(1, Math.Min(Spec.Passes, Spec.SettlePasses));
+                long own = first + more;
                 cs.SetFloat(HId, (float)h);
                 Bind(_predict, bones);
                 Bind(_solve, bones);
@@ -184,7 +185,8 @@ namespace Hacs.Viewer
                     cs.SetFloat(TimeId, (float)(t % 1000.0));
                     cs.Dispatch(_predict, all, 1, 1);
                     Dispatches++;
-                    for (int pass = 0; pass < passes; pass++)
+                    // (a settling step wants the cloth at rest, not exact: fewer passes, so a cloth laid in a pause costs one short frame)
+                    for (int pass = 0, most = tick < own ? settling : passes; pass < most; pass++)
                         for (int c = 0; c < Garment.ColourCount.Length; c++)
                         {
                             int some = Garment.ColourCount[c];
