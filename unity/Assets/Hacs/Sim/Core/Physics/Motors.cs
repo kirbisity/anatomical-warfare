@@ -30,16 +30,12 @@ namespace Hacs.Sim.Physics
             // In a forward roll, the parts go where its model puts them (physics/diveroll.js).
             if (fighter.State == FighterStates.Rising && SolverPending.HasDiveRoll(fighter))
             {
-                PartTarget rolled = SolverPending.DiveRollTarget(world.Tables, fighter, index);
-                Copy3(scratch.MotorAim, rolled.Target);
-                Copy3(scratch.MotorVelocity, rolled.Velocity);
+                DiveRoll.DiveRollTargetInto(world.Tables, fighter, index, scratch.MotorAim, scratch.MotorVelocity);
                 return;
             }
             if (fighter.State == FighterStates.Rising && fighter.Rise != null)
             {
-                PartTarget risen = SolverPending.RiseTarget(world.Tables, fighter, index);
-                Copy3(scratch.MotorAim, risen.Target);
-                Copy3(scratch.MotorVelocity, risen.Velocity);
+                Rising.RiseTargetInto(world.Tables, fighter, index, scratch, scratch.MotorAim, scratch.MotorVelocity);
                 return;
             }
             StandingTargetInto(world.Tables, fighter, index, scratch.MotorAim, scratch.MotorVelocity, scratch);
@@ -77,7 +73,7 @@ namespace Hacs.Sim.Physics
         }
 
         // (`scratch` null: fresh arrays, for a caller that has no world; else the world's pool, no new array.)
-        private static void StandingTargetInto(Tables t, Fighter fighter, int index, double[] target, double[] velocity, PhysicsState scratch)
+        internal static void StandingTargetInto(Tables t, Fighter fighter, int index, double[] target, double[] velocity, PhysicsState scratch)
         {
             ParticleInfo info = t.ParticleInfo[index];
             double[] desired = fighter.Desired[index];
