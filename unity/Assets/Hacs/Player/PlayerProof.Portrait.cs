@@ -97,14 +97,15 @@ namespace Hacs.Player
                 Vector3 head = At(v, i, Hacs.Sim.P.Head);
                 if (head.y - feet < 1.35f) continue;   // (bent or going down)
                 float room = 6f, foe = 6f;
+                int against = -1;
                 for (int j = 0; j < count; j++)
                 {
                     if (j == i) continue;
                     float apart = Vector3.Distance(at[i], at[j]);
                     room = Mathf.Min(room, apart);
-                    if (v.Source.Fighter(j).Corner != v.Source.Fighter(i).Corner && FrameFlags.State(v.Drawn.Flags[j]) == FrameFlags.Up) foe = Mathf.Min(foe, apart);
+                    if (v.Source.Fighter(j).Corner != v.Source.Fighter(i).Corner && FrameFlags.State(v.Drawn.Flags[j]) == FrameFlags.Up) if (apart < foe) { foe = apart; against = j; }
                 }
-                if (sitting.Foe && (foe < 0.7f || foe > 2.6f)) continue;
+                if (sitting.Foe && (foe < 0.7f || foe > 3f)) continue;
                 Vector3 front = Facing(v, i);
                 for (int turn = -80; turn <= 80; turn += 8)
                 {
@@ -116,11 +117,13 @@ namespace Hacs.Player
                     for (int j = 0; j < count && score > best; j++)
                     {
                         if (j == i) continue;
+                        // (his foe belongs in that picture, beside him: only not between him and the lens)
+                        bool his = sitting.Foe && j == against;
                         Vector3 off = at[j] - stand;
                         off.y = 0;
                         float ahead = Vector3.Dot(off, -side), across = (off + side * ahead).magnitude;
                         // (in the picture nearer than he is, or at the camera's shoulder)
-                        if (off.magnitude < 0.9f || ahead > 0f && ahead < sitting.Away - 0.35f && across < 0.75f + ahead * Mathf.Tan(sitting.Fov * 0.5f * Mathf.Deg2Rad) * 1.8f) score -= 50f;
+                        if (off.magnitude < 0.9f || ahead > 0f && ahead < sitting.Away - 0.35f && across < (his ? 0.7f : 0.75f + ahead * Mathf.Tan(sitting.Fov * 0.5f * Mathf.Deg2Rad) * (sitting.Foe ? 1.1f : 1.8f))) score -= 50f;
                     }
                     if (score <= best) continue;
                     best = score;
