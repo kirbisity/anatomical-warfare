@@ -3549,6 +3549,8 @@ namespace Hacs.Viewer.Showcase
             bool jump = Mathf.Abs(far - _photoFar) > 6f;
             _photoFar = jump ? far : Mathf.Lerp(_photoFar, far, 1f - Mathf.Exp(-6f * dt));
             _photoStop = jump ? stop : Mathf.Lerp(_photoStop, stop, 1f - Mathf.Exp(-6f * dt));
+            // (what he photographs is what the walls give way to (ClearView), not the point the fight's own camera last looked at: at Pyongyang that lay in the city wall, whose run was gone from the picture, the bank behind it bare)
+            _aim = camera.transform.position + camera.transform.forward * _photoFar;
             _dof.focusDistance.Override(Mathf.Max(0.5f, _photoFar));
             _dof.focalLength.Override(focal);
             _dof.aperture.Override(_photoStop);

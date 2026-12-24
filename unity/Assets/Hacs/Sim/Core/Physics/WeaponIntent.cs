@@ -462,7 +462,9 @@ namespace Hacs.Sim.Physics
                 weapon.Draw = 0;
                 weapon.JsSet("draw");
             }
-            if (weapon.Spec.LeadAhead == true)
+            // (Marching at ease he holds a long weapon in the one hand, upright by that shoulder, and the other swings with his step.)
+            bool marching = fighter.MarchesAtEase && fighter.RunPose > 0.5 && punch == null && !blocking && CarryKind(t, weapon.Spec) == "pole";
+            if (weapon.Spec.LeadAhead == true && !marching)
             {
                 target = new HandDir(fighter.Vec.Sub(target.Hand, fighter.Vec.Scale(target.Dir, N(weapon.Spec.Spacing) * t.Weapons.LeadGrip.RearShare * PoleGrip.OffHandSide(weapon))), target.Dir);
             }
@@ -482,7 +484,7 @@ namespace Hacs.Sim.Physics
                 if (weapon.Turret?.Receiver != null) Hand(intent, Fighters.HandKey(main), Fighters.ToLocal(fighter.Vec, fighter, weapon.Turret.Receiver));
             }
             bool atWaist = fighter.RunPose > 0.5 && punch == null && !blocking && CarryKind(t, weapon.Spec) == "waist";
-            bool oneHanded = atWaist || weapon.Spec.Hands == "one"
+            bool oneHanded = atWaist || marching || weapon.Spec.Hands == "one"
                 || (weapon.Spec.Hands == "hybrid" && (fighter.Net?.Held == true || (punch?.Spec.Path == "blade" && punch.Spec.Grip == "one" && punch.T <= N(punch.Spec.ExtendUntil))));
             intent.TwoHanded = !oneHanded;
             IntentFns.Key(intent, "twoHanded");
