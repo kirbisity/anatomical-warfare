@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hacs.Game.Host;
 using NUnit.Framework;
 
 namespace Hacs.Menu.Setup.Tests
