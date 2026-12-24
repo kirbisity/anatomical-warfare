@@ -133,11 +133,13 @@ void Solve(uint3 id : SV_DispatchThreadID)
         hess[1] += float3(along * n.y * n.x, across + along * n.y * n.y, along * n.y * n.z);
         hess[2] += float3(along * n.z * n.x, along * n.z * n.y, across + along * n.z * n.z);
     }
+    // (the capsules are a rough body: where the cloth as it was cut lies inside one, on a chest flatter than its capsule, it may lie as deep, and is pushed no further out)
+    float3 place = PlaceAt(i), none;
     int c;
     for (c = 0; c < _CapCount; c++)
     {
         float3 away;
-        float gap = Capsule(x, c, away);
+        float gap = Capsule(x, c, away) - min(0.0, Capsule(place, c, none));
         if (gap >= 0) continue;
         f -= _Push * gap * away;
         hess[0] += _Push * away.x * away;
@@ -158,7 +160,7 @@ void Solve(uint3 id : SV_DispatchThreadID)
         if (reach > most) x = from + off * (most / reach);
     }
     {
-        float3 place = PlaceAt(i), off = x - place;
+        float3 off = x - place;
         float reach = length(off);
         if (reach > info.z) x = place + off * (info.z / max(reach, 1e-7));
     }
@@ -166,7 +168,7 @@ void Solve(uint3 id : SV_DispatchThreadID)
     for (c = 0; c < _CapCount; c++)
     {
         float3 away;
-        float gap = Capsule(x, c, away);
+        float gap = Capsule(x, c, away) - min(0.0, Capsule(place, c, none));
         if (gap < 0) { x -= away * gap; touch = 1; }
     }
     if (x.y < _Ground + _Thick) { x.y = _Ground + _Thick; touch = 1; }
@@ -221,7 +223,11 @@ void Check(uint3 id : SV_DispatchThreadID)
         float4 a = _CapA[c], b = _CapB[c];
         float3 ab = b.xyz - a.xyz;
         float s = saturate(dot(x - a.xyz, ab) / max(dot(ab, ab), 1e-8));
-        if (length(x - (a.xyz + ab * s)) < lerp(a.w, b.w, s) - 0.002) inside = true;
+        float3 at = _SkinNow[i].xyz;
+        float t = saturate(dot(at - a.xyz, ab) / max(dot(ab, ab), 1e-8));
+        float deep = min(0.0, length(at - (a.xyz + ab * t)) - lerp(a.w, b.w, t));
+        // (deeper in the body than the cloth lies as it was cut)
+        if (length(x - (a.xyz + ab * s)) - lerp(a.w, b.w, s) < deep - 0.002) inside = true;
     }
     if (inside) InterlockedAdd(_Stat[1], 1u);
     if (_Pos[i].w > 0.5) InterlockedAdd(_Stat[2], 1u);
