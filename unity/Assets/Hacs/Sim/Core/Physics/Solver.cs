@@ -285,7 +285,9 @@ namespace Hacs.Sim.Physics
                 double[] thigh = v.Sub(v.Point(fighter.X, knee), v.Point(fighter.X, hip));
                 reach = Anatomy.HipReach(V3.Dot(thigh, forward), sign * V3.Dot(thigh, hipLeft));
             }
-            ConeLimit(world, fighter, joint, hip, knee, down, reach);
+            // (No strain is counted from this range: it is narrower one way than another, and the cone it replaces broke only past any angle a
+            // thigh reaches. A hip breaks by a blow, a tread or a fall: Wounds and Ground.)
+            ConeLimit(world, fighter, null, hip, knee, down, reach);
             v.Release(mark);
         }
 
@@ -712,6 +714,29 @@ namespace Hacs.Sim.Physics
             v.Release(mark);
         }
 
+        /// <summary>
+        /// Whether something outside a man loads him now, so that a joint of his held past its range is being wrenched and not merely stopped: a blow
+        /// or a hoof on him within Anatomy.LoadLasts, a hold he is in (either way), or a press bearing on him. His own muscles, his pose, his own trunk
+        /// in the way of his arm, the floor under him lying still and his other joints' stops are none of them a wrench; a fall's landing breaks by
+        /// its speed (Ground.cs), a blow, a tread or a crash by its own harm (Wounds).
+        /// </summary>
+        private static bool LoadedFromOutside(World world, Fighter fighter)
+        {
+            double since = world.Time - Anatomy.LoadLasts;
+            double[] hitAt = fighter.HitAt;
+            for (int i = 0; i < hitAt.Length; i += 1) if (hitAt[i] > since) return true;
+            if (fighter.TrampledAt > since) return true;
+            if (fighter.Clinch != null || fighter.Pin != null || fighter.Caught != null) return true;
+            if (fighter.Press != null && fighter.Press.Knock > 0) return true;
+            List<Fighter> fighters = world.Fighters;
+            for (int i = 0; i < fighters.Count; i += 1)
+            {
+                Fighter other = fighters[i];
+                if ((other.Clinch != null && other.Clinch.Target == fighter.Id) || (other.Pin != null && other.Pin.Target == fighter.Id)) return true;
+            }
+            return false;
+        }
+
         /// <summary>physics.js:7320 breakAngleFor(joint): how far past its range a joint can be wrenched before it gives.</summary>
         private static double BreakAngleFor(Tables t, string joint) => t.Config.World.Joint.BreakAngles.Num(joint) ?? t.Config.World.Joint.BreakAngle;
 
@@ -724,6 +749,8 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             CfgWorld W = t.Config.World;
             if (fighter.State == FighterStates.Rising) return false;
+            // A range is a stop, never a wrench (Body/Anatomy.cs): no strain on a man nothing outside him loads.
+            if (!LoadedFromOutside(world, fighter)) return false;
             // Just down from a jump, the landing has said what it did to his bones (jump.js jumpLanding).
             double? jumpLandedAt = SolverPending.JumpLandedAt(fighter);
             if (jumpLandedAt != null && LegJoint(joint))
