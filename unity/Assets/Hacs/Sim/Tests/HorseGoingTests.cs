@@ -133,5 +133,17 @@ namespace Hacs.Sim.Tests
             Assert.That(pan, Is.GreaterThan(0.25).And.LessThanOrEqualTo(0.5), "hooves do, no deeper than the wet lets it");
             soaked.Soft[0].Worked = null;
         }
+
+        [Test]
+        public void ABoltingHorseSwervesRoundAManItSees_WhateverHisSide()
+        {
+            World w = HorseBench.Mounted(null, 0, 0, "bare");
+            Horse horse = w.Horses[0];
+            Engine.Sim.PlaceFighter(w.Fighters[1], 40, 0.3);
+            horse.Fright = 9; horse.FledFrom = 0; horse.BoltUntil = 60; horse.Speed = 9;
+            HorseBench.Ride(w, 6, 20);
+            Assert.That(horse.At[0], Is.GreaterThan(42), "past him");
+            Assert.That(w.Events.Exists(e => e.Kind == "trod" || e.Kind == "trampled" || e.Kind == "crash"), Is.False, "and not over him");
+        }
     }
 }
