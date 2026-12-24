@@ -340,7 +340,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     d.bakedGI = max(half3(0, 0, 0), SampleSH(d.normalWS)) * half(1.0 + _HacsFigureFillMore);
 #if defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS)
     // (a man in the sun stands on sunlit ground, which throws some of it back up his shaded side: by the sky's light alone that side was black in a hard low sun)
-    d.bakedGI += half3(1.0, 0.95, 0.88) * max(0.0h, 0.045h * dot(half3(_MainLightColor.rgb), half3(0.2126, 0.7152, 0.0722)) - dot(d.bakedGI, half3(0.2126, 0.7152, 0.0722)));
+    d.bakedGI += half3(1.0, 0.95, 0.88) * max(0.0h, 0.065h * dot(half3(_MainLightColor.rgb), half3(0.2126, 0.7152, 0.0722)) - dot(d.bakedGI, half3(0.2126, 0.7152, 0.0722)));
 #endif
     d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
     d.shadowMask = half4(1, 1, 1, 1);

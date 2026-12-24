@@ -153,11 +153,13 @@ namespace Hacs.Viewer.Showcase.Fx
             Fade(_chips, 0.7f);
             _dust = Make("Ground dust", _soft, ParticleSystemRenderMode.Billboard, 4000, 0.004f);
             Dust(_dust);
-            _clods = Make("Mud clods", _solid, ParticleSystemRenderMode.Billboard, 2500, 1f);
+            _clods = Make("Mud clods", _solid, ParticleSystemRenderMode.Stretch, 2500, 1f);
+            Drawn(_clods, 0.012f);
             Fade(_clods, 0.85f);
             _spray = Make("Wet spray", _soft, ParticleSystemRenderMode.Stretch, 2500, 1f);
             Spray(_spray);
-            _bits = Make("Grass bits", _solid, ParticleSystemRenderMode.Billboard, 3000, 0.15f);
+            _bits = Make("Grass bits", _solid, ParticleSystemRenderMode.Stretch, 3000, 0.15f);
+            Drawn(_bits, 0.01f);
             Bits(_bits);
 
             for (int i = 0; i < _lights.Length; i++)
@@ -202,6 +204,14 @@ namespace Hacs.Viewer.Showcase.Fx
             // (lane 5: a system never played takes no Emit in the editor, so a capture drew none of these: start it paused)
             system.Simulate(0.0001f, false, true, false);
             return system;
+        }
+
+        /// <summary>Drawn out along its flight, the more the faster: facing the lens as they flew, a clod of mud and a seed were flat black and yellow discs.</summary>
+        private static void Drawn(ParticleSystem s, float byWay)
+        {
+            var r = s.GetComponent<ParticleSystemRenderer>();
+            r.lengthScale = 1.4f;
+            r.velocityScale = byWay;
         }
 
         private static void Over(ParticleSystem s, Gradient colour, AnimationCurve size)
@@ -557,8 +567,8 @@ namespace Hacs.Viewer.Showcase.Fx
                     {
                         position = g.At + new Vector3(0, 0.05f, 0),
                         velocity = new Vector3(Mathf.Cos(turn) * out_ + g.DriftX * 0.2f, up, Mathf.Sin(turn) * out_ + g.DriftZ * 0.2f),
-                        startLifetime = land, startSize = 0.014f + 0.03f * R() * (0.5f + g.Strength), rotation = R() * 6.28f,
-                        startColor = new Color(0.17f * shade, 0.12f * shade, 0.08f * shade, 1f),
+                        startLifetime = land, startSize = 0.005f + 0.014f * R() * R() * (0.5f + g.Strength),
+                        startColor = new Color(0.26f * shade, 0.19f * shade, 0.13f * shade, 1f),
                     }, 1);
                 }
                 int spray = Mathf.FloorToInt(g.Count * Plan.Wet * 3f + 0.5f);
@@ -587,7 +597,7 @@ namespace Hacs.Viewer.Showcase.Fx
                     {
                         position = g.At + new Vector3((R() - 0.5f) * 0.2f, 0.08f, (R() - 0.5f) * 0.2f),
                         velocity = new Vector3(Mathf.Cos(turn) * out_, 0.8f + 2.2f * g.Strength * R(), Mathf.Sin(turn) * out_),
-                        startLifetime = 0.9f + 1.5f * R(), startSize = 0.012f + 0.022f * R(), rotation = R() * 6.28f,
+                        startLifetime = 0.9f + 1.5f * R(), startSize = 0.004f + 0.008f * R(),
                         startColor = seeds.Shade(Color.Lerp(seeds.SeedColour, seeds.SeedColour2, R())),
                     }, 1);
                 }

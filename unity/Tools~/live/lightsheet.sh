@@ -18,6 +18,8 @@ for n in $ROWS; do
   args=(); [ "$hour" != - ] && args+=(-hour "$hour"); [ "$weather" != - ] && args+=(-weather "$weather")
   timeout 60 bash "$HERE/tune.sh" end >/dev/null 2>&1; sleep 3
   HACS_WORKERS=0 timeout 260 bash "$HERE/tune.sh" hold "$place" -t 250 ${args[@]+"${args[@]}"} | cut -c1-60
+  # (the reflection probe takes some drawn frames to see the place: before that every plate mirrors a white sky)
+  one "{\"settle\":60}" | grep -v "^ok"
   k=0; set -f
   for o in $outfits; do
     k=$((k + 1)); f="$W/$n-$k"
