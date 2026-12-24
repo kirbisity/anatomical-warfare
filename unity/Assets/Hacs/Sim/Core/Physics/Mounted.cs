@@ -512,11 +512,12 @@ namespace Hacs.Sim.Physics
                 Fighter ridden = horse.Rider == null ? null : FighterAt(world, horse.Rider.Value);
                 bool player = ridden != null && ridden.Player == true && ridden.Mount == horse;
                 double avoidTurn = 0, avoidSpeed = double.PositiveInfinity; // HORSE_UNSWERVED (:2150)
-                if (!player && !bolting)
+                if (!player || bolting)
                 {
                     Avoid avoid = FriendlyAvoid(world, horse);
                     avoidTurn = avoid.Turn;
-                    avoidSpeed = avoid.Speed;
+                    // (Bolted, it still swerves from what it would run into, but follows nothing at its pace.)
+                    if (!bolting) avoidSpeed = avoid.Speed;
                 }
                 // A hedge of the enemy's levelled points before it: no faster than a canter, however it is urged (WORLD.mount.hedge).
                 double hedge = bolting ? double.PositiveInfinity : HedgeBalk(world, horse);

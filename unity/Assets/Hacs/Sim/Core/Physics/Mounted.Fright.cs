@@ -158,7 +158,7 @@ namespace Hacs.Sim.Physics
             double[] left = LeftOf(horse.Yaw);
             double side = size > 1e-6 ? (dx * left[0] + dz * left[2]) / size : 0;
             double way = Math.Abs(side) > 0.1 ? Js.Sign(side) : (horse.Bank ?? 0) > 0 ? 1 : -1;
-            Jolt(world, horse, V3.Scale(left, way * Temper.Shies * Js.Min(1, pain)), "falls as it shies");
+            Jolt(world, horse, V3.Scale(left, way * Temper.Shies * Js.Min(1, pain)), own: true);
         }
 
         /// <summary>
