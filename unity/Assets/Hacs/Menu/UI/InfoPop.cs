@@ -36,7 +36,7 @@ namespace Hacs.Menu.UI
         public static Action Open(VisualElement host, VisualElement content, string label, string closeLabel, StyleSheet sheet = null)
         {
             Close();
-            var veil = new VisualElement { name = "info-pop", focusable = true };
+            var veil = new VisualElement { name = "info-pop", focusable = true }.Pad(PadMarks.Modal);
             veil.AddToClassList("info-pop");
             veil.tooltip = label;
             if (sheet != null) veil.styleSheets.Add(sheet);
@@ -45,6 +45,7 @@ namespace Hacs.Menu.UI
             var shut = new Button { text = "✕", tooltip = closeLabel };
             shut.RemoveFromClassList(Button.ussClassName);
             shut.AddToClassList("info-pop-close");
+            shut.Pad(PadMarks.Back);
             card.Add(content);
             card.Add(shut);
             veil.Add(card);

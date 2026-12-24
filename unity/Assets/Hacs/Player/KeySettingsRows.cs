@@ -5,6 +5,7 @@ using Hacs.Menu.UI;
 using Hacs.Prefs;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
+using PadKey = Hacs.Menu.PadKey;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -41,6 +42,9 @@ namespace Hacs.Player
             var section = new VisualElement { name = "row-keys" };
             section.AddToClassList("row-block");
             if (screen) foreach (VisualElement row in Screen(lang)) section.Add(row);
+            // (the pad's own first with the pad in hand; under the keys while they are)
+            VisualElement pad = PadDevice.Present ? Pad(lang) : null;
+            if (pad != null && PadDevice.Using) section.Add(pad);
             var title = new Label(HudWords.Of(lang, "hud.controls").ToUpperInvariant());
             title.AddToClassList("row-title");
             section.Add(title);
@@ -71,10 +75,135 @@ namespace Hacs.Player
             reset.AddToClassList("option");
             reset.clicked += () => { BattleHud.Book.Reset(); BattleHud.KeepBook(); Draw(lang, caps); };
             section.Add(reset);
+            if (pad != null && !PadDevice.Using) section.Add(pad);
             return section;
         }
 
-        private static VisualElement Row(Lang lang, KeyAction action, List<(string, Button)> caps)
+        // ---- the gamepad -----------------------------------------------------------------------------------------------------------
+
+        private static readonly string[] Switch = { "on", "off" };
+
+        /// <summary>The pad's part: vibration, the sticks, then each action with its button's picture, pressed to give it another.</summary>
+        private static VisualElement Pad(Lang lang)
+        {
+            string W(string key) => HudWords.Of(lang, key);
+            var part = new VisualElement { name = "row-pad" };
+            part.style.marginBottom = 18;
+            var title = new Label(W("pad.controller").ToUpperInvariant());
+            title.AddToClassList("row-title");
+            part.Add(title);
+            HitFeelSettings feel = HitFeelPrefs.Current;
+            PadSettings sticks = PadDevice.Settings;
+            string[] words = { W("pad.on"), W("pad.off") };
+            var first = new VisualElement();
+            first.style.flexDirection = FlexDirection.Row;
+            first.style.flexWrap = Wrap.Wrap;
+            void One(VisualElement row) { row.style.marginRight = 34; first.Add(row); }
+            One(Choice(lang, "row-rumble", "pad.rumble", Switch, words, feel.On("haptic") ? "on" : "off", v =>
+            {
+                feel.SetOn("haptic", v == "on");
+                HitFeelPrefs.Save();
+                if (v == "on") PadDevice.Rumble(PadRumble.Of("landed", false, 0.6f));
+            }));
+            string[] deads = Texts(PadSettings.Deads), looks = Texts(PadSettings.Looks);
+            One(Choice(lang, "row-dead", "pad.dead", deads, Array.ConvertAll(deads, d => W("pad.dead." + d)), sticks.Dead.ToString(), v => { sticks.Dead = int.Parse(v); PadDevice.Keep(); }));
+            One(Choice(lang, "row-look", "pad.look", looks, Array.ConvertAll(looks, l => l + "%"), sticks.Look.ToString(), v => { sticks.Look = int.Parse(v); PadDevice.Keep(); }));
+            One(Choice(lang, "row-invert", "pad.invert", new[] { "off", "on" }, new[] { W("pad.invert.off"), W("pad.invert.on") }, sticks.Invert ? "on" : "off", v => { sticks.Invert = v == "on"; PadDevice.Keep(); }));
+            part.Add(first);
+            var note = new Label(PadDevice.Say(W("pad.changeNote"), lang));
+            note.AddToClassList("row-note");
+            part.Add(note);
+            var columns = new VisualElement();
+            columns.style.flexDirection = FlexDirection.Row;
+            columns.style.flexWrap = Wrap.Wrap;
+            part.Add(columns);
+            var caps = new List<(string Id, Button Cap)>();
+            VisualElement column = null;
+            for (int i = 0; i < PadBook.All.Count; i++)
+            {
+                if (i % 5 == 0)
+                {
+                    column = new VisualElement();
+                    column.style.width = 270;
+                    column.style.marginRight = 28;
+                    column.style.marginBottom = 14;
+                    columns.Add(column);
+                }
+                PadAction action = PadBook.All[i];
+                Button cap = Cap("pad-" + action.Id);
+                Picture(cap, PadDevice.Book.KeyOf(action.Id));
+                cap.clicked += () => ListenPad(lang, action.Id, cap, caps);
+                column.Add(Line(W(action.Word), cap));
+                caps.Add((action.Id, cap));
+            }
+            var reset = new Button { text = W("pad.reset"), name = "pad-reset" };
+            reset.RemoveFromClassList(Button.ussClassName);
+            reset.AddToClassList("option");
+            reset.clicked += () => { PadDevice.Book.Reset(); PadDevice.Keep(); DrawPad(caps); };
+            part.Add(reset);
+            return part;
+        }
+
+        private static string[] Texts(IReadOnlyList<int> numbers)
+        {
+            var texts = new string[numbers.Count];
+            for (int i = 0; i < texts.Length; i++) texts[i] = numbers[i].ToString();
+            return texts;
+        }
+
+        private static void Picture(Button cap, PadKey key)
+        {
+            cap.text = "";
+            cap.Clear();
+            cap.style.alignItems = Align.Center;
+            cap.style.justifyContent = Justify.Center;
+            var picture = new PadGlyph(key, PadDevice.Family, 20f);
+            picture.style.marginRight = 0;
+            cap.Add(picture);
+        }
+
+        private static void DrawPad(List<(string Id, Button Cap)> caps)
+        {
+            foreach ((string id, Button cap) in caps)
+            {
+                cap.EnableInClassList("on", false);
+                Picture(cap, PadDevice.Book.KeyOf(id));
+            }
+        }
+
+        /// <summary>The next button pressed is the action's; Menu, or a key, leaves it as it is.</summary>
+        private static void ListenPad(Lang lang, string id, Button cap, List<(string Id, Button Cap)> caps)
+        {
+            Stop();
+            DrawPad(caps);
+            cap.Clear();
+            cap.text = HudWords.Of(lang, "pad.press");
+            cap.EnableInClassList("on", true);
+            // (the press that chose the cap is not its answer: asked from the next frame, once that is let go)
+            bool free = false;
+            _listening = cap.schedule.Execute(() =>
+            {
+                PadDevice.Poll();
+                PadReader pad = PadDevice.Reader;
+                if (!free) { free = pad.Now.Buttons == 0; if (LiveKeyboard.PressedNow() == null) return; }
+                PadKey key = pad.First();
+                if (key == PadKey.None && LiveKeyboard.PressedNow() == null) return;
+                Stop();
+                if (PadDevice.Book.Bind(id, key)) PadDevice.Keep();
+                DrawPad(caps);
+            }).Every(0);
+            Waiting = true;
+            cap.RegisterCallback<DetachFromPanelEvent>(_ => Waiting = false);
+        }
+
+        private static void Stop()
+        {
+            _listening?.Pause();
+            _listening = null;
+            Waiting = false;
+        }
+
+        private static VisualElement Line(string words, Button cap)
         {
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row;
@@ -84,8 +213,17 @@ namespace Hacs.Player
             row.style.borderBottomWidth = 1;
             row.style.borderBottomColor = new Color(0.93f, 0.9f, 0.83f, 0.12f);
             row.style.paddingTop = row.style.paddingBottom = 3;
-            row.Add(new Label(HudWords.Of(lang, action.Word)) { pickingMode = PickingMode.Ignore });
-            var cap = new Button { name = "key-" + action.Id, focusable = false };
+            var label = new Label(words) { pickingMode = PickingMode.Ignore };
+            label.style.whiteSpace = WhiteSpace.Normal;
+            label.style.flexShrink = 1;
+            row.Add(label);
+            row.Add(cap);
+            return row;
+        }
+
+        private static Button Cap(string name)
+        {
+            var cap = new Button { name = name, focusable = false };
             cap.RemoveFromClassList(Button.ussClassName);
             cap.AddToClassList("option");
             cap.style.minHeight = 24;
@@ -94,9 +232,15 @@ namespace Hacs.Player
             cap.style.marginRight = 0;
             cap.style.paddingTop = cap.style.paddingBottom = 2;
             cap.style.paddingLeft = cap.style.paddingRight = 8;
+            return cap;
+        }
+
+        private static VisualElement Row(Lang lang, KeyAction action, List<(string, Button)> caps)
+        {
+            Button cap = Cap("key-" + action.Id);
             cap.text = KeyBook.Cap(BattleHud.Book.KeyOf(action.Id), lang);
             cap.clicked += () => Listen(lang, action.Id, cap, caps);
-            row.Add(cap);
+            VisualElement row = Line(HudWords.Of(lang, action.Word), cap);
             caps.Add((action.Id, cap));
             return row;
         }
@@ -115,18 +259,19 @@ namespace Hacs.Player
         /// <summary>The next key pressed is the action's (asked of the keyboard each frame while the cap waits).</summary>
         private static void Listen(Lang lang, string id, Button cap, List<(string, Button)> caps)
         {
-            _listening?.Pause();
+            Stop();
             Draw(lang, caps);
+            bool free = false;
             cap.text = HudWords.Of(lang, "keys.press");
             cap.EnableInClassList("on", true);
             _listening = cap.schedule.Execute(() =>
             {
                 string key = LiveKeyboard.PressedNow();
-                if (key == null) return;
-                _listening?.Pause();
-                _listening = null;
-                Waiting = false;
-                if (key != "escape" && BattleHud.Book.Bind(id, key)) BattleHud.KeepBook();
+                PadDevice.Poll();
+                free |= PadDevice.Reader.Now.Buttons == 0;
+                if (key == null && !(free && PadDevice.Reader.First() != PadKey.None)) return;
+                Stop();
+                if (key != null && key != "escape" && BattleHud.Book.Bind(id, key)) BattleHud.KeepBook();
                 Draw(lang, caps);
             }).Every(0);
             Waiting = true;

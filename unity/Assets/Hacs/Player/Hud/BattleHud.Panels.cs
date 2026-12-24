@@ -13,7 +13,7 @@ namespace Hacs.Player
     {
         private VisualElement _pause, _end, _result, _tally;
         private Label _pausedAt, _pauseTitle, _endWhen, _endTitle, _endWhy, _endBest;
-        private Button _setup, _justWatch;
+        private Button _setup, _justWatch, _pauseConclude, _pauseSkip;
         private CourseChart _chart;
         private VisualElement _battleFoot, _duelFoot;
         private Button _tabControls, _tabSettings;
@@ -45,10 +45,14 @@ namespace Hacs.Player
         {
             // the pause
             _pause = HudKit.Box(_root, "shade", true);
+            _pause.name = "pause";
             VisualElement menu = HudKit.Box(_pause, "pause-menu");
             _pausedAt = HudKit.Text(menu, "gold");
             _pauseTitle = HudKit.Text(menu, "name");
-            HudKit.Press(menu, "hud-resume", W("hud.resume"), () => PauseOpen = false, "primary", null, Touch ? null : "Esc");
+            HudKit.Press(menu, "hud-resume", W("hud.resume"), () => PauseOpen = false, "primary", null, Touch ? null : "Esc").Pad(PadMarks.Back);
+            // (only when it applies: the last man left fighting on, the tutorial's step)
+            _pauseConclude = HudKit.Press(menu, "hud-conclude-now", W("conclude"), () => { PauseOpen = false; Watch?.Pad.Keys.Conclude(); });
+            _pauseSkip = HudKit.Press(menu, "hud-skip-step", W("skip"), () => { PauseOpen = false; CSharpSim.Data.Tutorial?.RequestSkip(); });
             HudKit.Press(menu, "hud-restart", W("hud.restart"), () => { PauseOpen = false; Again(); });
             _justWatch = HudKit.Press(menu, "hud-watch", W("hud.justWatch"), () => { PauseOpen = false; JustWatch(); });
             HudKit.Press(menu, "hud-photo", W("hud.photo"), () => { PauseOpen = false; Photo = true; }, null, null, Touch ? null : "F2");
@@ -56,7 +60,7 @@ namespace Hacs.Player
             _setup = HudKit.Press(menu, "hud-setup", W("sandboxSetup"), () => { if (_live != null) _live.RequestSetup(); });
             HudKit.Press(menu, "hud-menu", W("hud.leave"), Menu, "apart");
             VisualElement side = HudKit.Box(_pause, "pause-side plate", true);
-            VisualElement tabs = HudKit.Box(side, "row tabs");
+            VisualElement tabs = HudKit.Box(side, "row tabs").Pad(PadMarks.Tabs);
             _tabControls = HudKit.Press(tabs, "pause-controls", W("hud.controls"), () => FillSide(false));
             _tabSettings = HudKit.Press(tabs, "pause-settings", W("hud.settings"), () => FillSide(true));
             _sideBody = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
@@ -66,6 +70,7 @@ namespace Hacs.Player
 
             // the end
             _end = HudKit.Box(_root, "shade light");
+            _end.name = "end";
             _result = HudKit.Box(_end, "result plate", true);
             _endWhen = HudKit.Text(_result, "muted");
             _endTitle = HudKit.Text(_result, "name title");
@@ -76,7 +81,7 @@ namespace Hacs.Player
             VisualElement foot = HudKit.Box(_result, "foot");
             _endBest = HudKit.Text(foot, "muted");
             _battleFoot = HudKit.Box(foot, "row");
-            HudKit.Press(_battleFoot, "battle-watch", W("hud.watchOn"), () => ResultClosed = true);
+            HudKit.Press(_battleFoot, "battle-watch", W("hud.watchOn"), () => ResultClosed = true).Pad(PadMarks.Back);
             HudKit.Press(_battleFoot, "battle-menu", W("menu"), Menu);
             HudKit.Press(_battleFoot, "battle-again", W("hud.fightAgain"), Again, "primary");
             _duelFoot = HudKit.Box(foot, "row");
@@ -154,6 +159,8 @@ namespace Hacs.Player
                 HudKit.Set(_pauseTitle, Title());
                 HudKit.Show(_setup, LiveHud.InSandbox);
                 HudKit.Show(_justWatch, watch.Played && !over && !Lessons);
+                HudKit.Show(_pauseConclude, bout.Hud.VerdictPending && bout.Status.Winner == 0 && !over);
+                HudKit.Show(_pauseSkip, Lessons && !over);
             }
             bool show = over && !ResultClosed && !_pauseOpen;
             HudKit.Show(_end, show);

@@ -41,6 +41,8 @@ namespace Hacs.Menu.UI
                 _modes[i].Q<Label>().text = words[i];
                 _modes[i].clicked += () => Pick(player);
             }
+            Root.Q("modes").Pad(PadMarks.Tabs);
+            Root.Q<Button>("start").Pad(PadMarks.Start, PadMarks.First);
             Root.Q<Button>("start").Q<Label>().text = strings.T("menu.levels.tutorial.start");
             Root.Q<Button>("start").clicked += () => Started?.Invoke(_duel.Key, _playAs);
             Root.RegisterCallback<GeometryChangedEvent>(e =>

@@ -62,7 +62,7 @@ namespace Hacs.Menu.UI
             Root.style.paddingLeft = 24;
             Root.style.paddingRight = 24;
 
-            _back = Flat("back");
+            _back = Flat("back").Pad(PadMarks.Back);
             _back.clicked += () => Back?.Invoke();
             _back.style.alignSelf = Align.FlexStart;
             _back.style.flexShrink = 0;
@@ -71,7 +71,7 @@ namespace Hacs.Menu.UI
             top.style.justifyContent = Justify.SpaceBetween;
             top.style.flexShrink = 0;
             top.Add(_back);
-            _create = Flat("create-fighter");
+            _create = Flat("create-fighter").Pad(PadMarks.Y);
             _create.style.display = creator == null || mine == null ? DisplayStyle.None : DisplayStyle.Flex;
             top.Add(_create);
             Root.Add(top);
@@ -95,7 +95,7 @@ namespace Hacs.Menu.UI
             _panel.Root.style.flexShrink = 0;
             Root.Add(_panel.Root);
 
-            _fight = Flat("fight");
+            _fight = Flat("fight").Pad(PadMarks.Start);
             _fight.style.alignSelf = Align.Center;
             _fight.style.flexShrink = 0;
             _fight.style.marginTop = 14;
@@ -422,7 +422,7 @@ namespace Hacs.Menu.UI
                 _period.style.color = Dim;
                 _period.style.fontSize = 12;
                 _period.style.marginBottom = 6;
-                _random = Flat("random");
+                _random = Flat("random").Pad(PadMarks.X);
                 _random.clicked += () => owner.Randomise(side);
                 _random.style.marginRight = 6;
                 _armour = Flat("armour");

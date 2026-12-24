@@ -92,6 +92,18 @@ namespace Hacs.Menu.UI
             _floor.Changed += Refresh;
             _floor.Said += Say;
             _floor.PickedChanged += ShowPick;
+            _floor.Asks = () => _pick != null && _pick.style.display == DisplayStyle.Flex ? _pick : null;
+            _floor.SideAsked += _ => PickSide(_corner == "red" ? "blue" : "red");
+            _floor.UnitAsked += step =>
+            {
+                IReadOnlyList<UnitOption> units = Sheet.Units(_corner);
+                if (units.Count == 0) return;
+                int at = 0;
+                for (int i = 0; i < units.Count; i++) if (units[i].Key == _floor.Unit) at = i;
+                UnitOption next = units[((at + step) % units.Count + units.Count) % units.Count];
+                PickUnit(next.Key);
+                Say(_strings.Name(next.Name));
+            };
             body.Add(_floor);
             _pick = SetupKit.Column();
             _pick.style.position = Position.Absolute;
@@ -115,7 +127,7 @@ namespace Hacs.Menu.UI
             body.RegisterCallback<GeometryChangedEvent>(e => Stack(body, panelScroll, e.newRect.width, e.newRect.height));
 
             // the sides: each a tab (its colour, its men and cost); the one picked is the one the clicks place for
-            VisualElement tabs = SetupKit.Row();
+            VisualElement tabs = SetupKit.Row().Pad(PadMarks.Tabs);
             _sides[0] = SetupKit.Pill("", () => PickSide("red"));
             _sides[1] = SetupKit.Pill("", () => PickSide("blue"));
             tabs.Add(_sides[0]);
@@ -137,7 +149,7 @@ namespace Hacs.Menu.UI
             panel.Add(scroll);
 
             VisualElement tools = SetupKit.Row();
-            _erase = SetupKit.Pill(W("erase"), ToggleErase, 13f);
+            _erase = SetupKit.Pill(W("erase"), ToggleErase, 13f).Pad(PadMarks.X);
             tools.Add(_erase);
             if (sheet.IsCustom)
             {
@@ -180,7 +192,7 @@ namespace Hacs.Menu.UI
 
             if (_saves != null) BuildSaves(panel);
 
-            _fight = SetupKit.Pill(W("fight"), PressFight, 20f);
+            _fight = SetupKit.Pill(W("fight"), PressFight, 20f).Pad(PadMarks.Start);
             // (the one thing this screen is for: in the menus' gold)
             SetupKit.Mark(_fight, true);
             _fight.style.marginRight = 0;

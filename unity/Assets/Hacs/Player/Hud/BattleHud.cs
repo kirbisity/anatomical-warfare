@@ -5,6 +5,7 @@ using Hacs.Menu;
 using Hacs.Menu.UI;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
+using PadKey = Hacs.Menu.PadKey;
 using UnityEngine;
 using UnityEngine.UIElements;
 #if ENABLE_INPUT_SYSTEM
@@ -88,6 +89,8 @@ namespace Hacs.Player
 
         private void OnEnable()
         {
+            PadDevice.Changed += PadChanged;
+            PadDevice.Lost += PadGone;
             Running = this;
             _lang = LiveTouch.Language();
             _doc = gameObject.GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
@@ -103,6 +106,9 @@ namespace Hacs.Player
             if (Running == this) Running = null;
             if (_root != null) LiveHud.OtherRoots.Remove(_root);
             if (_live != null) _live.Quiet = false;
+            PadDevice.Changed -= PadChanged;
+            PadDevice.Lost -= PadGone;
+            PadDevice.Still();
             if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); }
             HudKeepOut.Clear(this);
             if (_feel != null) { _feel.Heard -= Heard; _feel = null; }
@@ -221,6 +227,7 @@ namespace Hacs.Player
             set
             {
                 _photo = value;
+                _photoFor = 0;
                 if (_touch != null) _touch.Away = value;
             }
         }
@@ -558,6 +565,8 @@ namespace Hacs.Player
 
         // ---- the screen's own keys ------------------------------------------------------------------------------------------------
 
+        private int _photoFor;   // (frames: the button that chose photo mode does not end it)
+
         private void ReadKeys(LiveWatch watch)
         {
 #if ENABLE_INPUT_SYSTEM
@@ -570,10 +579,10 @@ namespace Hacs.Player
                 if ((at - _pointer).sqrMagnitude > 4f || pressed) _activeAt = Mathf.Max(_activeAt, Time.unscaledTime);
                 _pointer = at;
             }
+            if (_photo && _photoFor++ > 1 && PadDevice.Reader.First() != PadKey.None) { Photo = false; return; }
             if (keys == null || !Application.isFocused) return;
             if (KeySettingsRows.Waiting) return;   // (a cap in the controls takes the next key)
             bool any = keys.anyKey.wasPressedThisFrame;
-            if (Gamepad.current != null && AnyButton(Gamepad.current)) pressed = true;
             if (_photo) { if (any || pressed) Photo = false; return; }
             if (any && !watch.Played) _activeAt = Time.unscaledTime;
             if (keys.escapeKey.wasPressedThisFrame) { if (!CloseCommand()) PauseOpen = !PauseOpen; }

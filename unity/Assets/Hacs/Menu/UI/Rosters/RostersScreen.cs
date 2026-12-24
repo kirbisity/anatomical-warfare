@@ -130,6 +130,7 @@ namespace Hacs.Menu.UI
                     var button = new Button { name = "entry-" + each.Id };
                     button.RemoveFromClassList(Button.ussClassName);
                     button.AddToClassList("roster-entry");
+                    if (_list.childCount == 0) button.Pad(PadMarks.First);
                     button.Add(card(each, true));
                     button.clicked += () => Details(each, card, label, testKey, testTitleKey);
                     _list.Add(button);
@@ -151,6 +152,7 @@ namespace Hacs.Menu.UI
             var test = new Button { name = "test", text = _strings.T(testKey), tooltip = _strings.T(testTitleKey) };
             test.RemoveFromClassList(Button.ussClassName);
             test.AddToClassList("roster-test");
+            test.Pad(PadMarks.First, PadMarks.Y);
             test.clicked += () =>
             {
                 InfoPop.Close();

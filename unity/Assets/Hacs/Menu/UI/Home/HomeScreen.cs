@@ -80,6 +80,14 @@ namespace Hacs.Menu.UI
                 parked.SetEnabled(false);
             }
             foreach (var link in Links) Wire(link.Name, link.Action);
+            // (the page has a browser's window to close; the game needs a way out of its own. A phone's games have none)
+            _quit = Root.Q<Button>("quit");
+            _quit.clicked += () => QuitAsked?.Invoke();
+            _quit.style.display = Application.isMobilePlatform ? DisplayStyle.None : DisplayStyle.Flex;
+            _quit.Pad(PadMarks.Back);
+            Root.Q("battle").Pad(PadMarks.First);
+            Root.Q("settings").Pad(PadMarks.Y);
+            Root.Q("tutorial").Pad(PadMarks.X);
             foreach (VisualElement plate in Root.Query(className: "choice").ToList()) plate.Q<CornerBrackets>().GrowOn(plate, HoverCornerLength);
 
             Root.RegisterCallback<GeometryChangedEvent>(e => Layout(e.newRect.width, e.newRect.height));
@@ -89,6 +97,11 @@ namespace Hacs.Menu.UI
 
         /// <summary>The element the router shows; it fills the panel.</summary>
         public VisualElement Root { get; }
+
+        private readonly Button _quit;
+
+        /// <summary>Quit was pressed.</summary>
+        public event Action QuitAsked;
 
         /// <summary>A plate or a link was pressed.</summary>
         public event Action<HomeAction> Chosen;
@@ -122,6 +135,7 @@ namespace Hacs.Menu.UI
             }
 
             foreach (var (name, _, key) in Links) Root.Q<Button>(name).Q<Label>(className: "link-label").userData = _strings.T(key).ToUpperInvariant();
+            _quit.Q<Label>(className: "link-label").userData = HudWords.Of(_strings.Lang, "quit.link").ToUpperInvariant();
             Root.Q<Button>("sandbox").tooltip = _strings.T("menu.home.sandbox.text");
             Track();
             if (_width > 0f) Layout(_width, _height);

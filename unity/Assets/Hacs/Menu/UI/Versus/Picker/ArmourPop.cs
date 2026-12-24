@@ -18,7 +18,7 @@ namespace Hacs.Menu.UI
         public static Action Open(VisualElement host, Strings strings, PortraitSheets portraits, ArmourCard card, string fighter)
         {
             Close();
-            var veil = new VisualElement { name = "armour-pop", focusable = true };
+            var veil = new VisualElement { name = "armour-pop", focusable = true }.Pad(PadMarks.Modal);
             veil.style.position = Position.Absolute;
             veil.style.left = veil.style.top = veil.style.right = veil.style.bottom = 0;
             veil.style.alignItems = Align.Center;
