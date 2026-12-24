@@ -1331,7 +1331,9 @@ namespace Hacs.Sim.Physics
             if (works == null || horse.State != FighterStates.Up) return double.PositiveInfinity;
             // (In the air, it is over whatever it jumped.)
             if (HorseAir(horse)) return double.PositiveInfinity;
-            double look = Mounted.HorseSees(world, horse);
+            // (No further than it takes to stop from its pace, and a little: beyond that nothing it sees slows it yet.)
+            double pulls = horse.Accel * FieldWorksSpec.Horses.Brake * GripAt(works, horse);
+            double look = Js.Min(Mounted.HorseSees(world, horse), horse.Speed * horse.Speed / (2 * pulls) + FieldWorksSpec.Horses.Short + 2);
             double f0 = JsMath.Cos(horse.Yaw);
             double f1 = -JsMath.Sin(horse.Yaw);
             double front = FieldWorksSpec.Horses.Front * horse.Withers;
@@ -1363,7 +1365,7 @@ namespace Hacs.Sim.Physics
             }
             if (nearest == double.PositiveInfinity) return double.PositiveInfinity;
             double room = Js.Max(0, nearest - FieldWorksSpec.Horses.Short);
-            return JsMath.Sqrt(2 * horse.Accel * FieldWorksSpec.Horses.Brake * GripAt(works, horse) * room);
+            return JsMath.Sqrt(2 * pulls * room);
         }
 
         /// <summary>What of its footing a horse keeps where it stands (a soft place's own `footing`): it pulls up by it.</summary>
@@ -1488,13 +1490,17 @@ namespace Hacs.Sim.Physics
             const double depth = StakeWood.Driven, across = 2 * FieldWorksSpec.Stakes.Radius;
             SoftSpot soft = SoftAt(works, stake.Foot[0], stake.Foot[1]);
             double mud = soft.Area == null ? 0 : Js.Min(depth, soft.Area.Firm * soft.Share);
-            double strength = ((mud > 0 ? Js.Min(StakeWood.Ground, Bears(soft.Area, Js.Max(0.05, mud / 2)) / 9) : 0) * mud + StakeWood.Ground * (depth - mud)) / depth;
+            double soft9 = mud > 0 ? Js.Min(9 * StakeWood.Ground, Bears(soft.Area, Js.Max(0.05, mud / 2))) : 0, firm9 = 9 * StakeWood.Ground;
             double run = JsMath.Hypot(stake.Tip[0] - stake.Foot[0], stake.Tip[2] - stake.Foot[1]);
             double high = stake.Tip[1], length = Js.Max(1e-6, JsMath.Hypot(run, high));
-            // (Turning about a point `turns` m down: the ground above it holds one way, below it the other.)
-            double turns = -length + JsMath.Sqrt(length * length + length * depth + depth * depth / 2);
-            double sideways = 9 * strength * across * (2 * turns - depth);
-            double along = strength * (9 * Math.PI * across * across / 4 + Math.PI * across * depth);
+            // (It turns about a point some way down: the ground above holds one way, below it the other, each by its own strength, and their turning about the stake's point balances.)
+            double Lever(double z) => z * z / 2 + length * z;
+            double mudHolds = soft9 * Lever(mud), half = (mudHolds + firm9 * (Lever(depth) - Lever(mud))) / 2;
+            double lever = mudHolds >= half ? half / soft9 : Lever(mud) + (half - mudHolds) / firm9;
+            double turns = -length + JsMath.Sqrt(length * length + 2 * lever);
+            double above = soft9 * Js.Min(turns, mud) + firm9 * Js.Max(0, turns - mud), below = soft9 * mud + firm9 * (depth - mud) - above;
+            double sideways = across * Math.Abs(above - below);
+            double along = Math.PI * across * (soft9 / 9 * mud + firm9 / 9 * (depth - mud)) + (depth - mud > across / 2 ? firm9 : soft9) * Math.PI * across * across / 4;
             double breaks = StakeWood.Breaks * Math.PI * across * across * across / 32 / length;
             return Js.Min(Js.Min(sideways, breaks) / Js.Max(1e-3, high / length), along / Js.Max(1e-3, run / length));
         }
@@ -1502,7 +1508,7 @@ namespace Hacs.Sim.Physics
         /// <summary>An archer's stake, beyond FIELDWORKS.stake.</summary>
         internal static class StakeWood
         {
-            /// <summary>Driven a foot and a half (m).</summary>
+            /// <summary>Driven a foot and a half (m), with the mauls: a six-foot stake (the Gesta's; 1.4 m of it stands here). Through 0.2 m of plough half of it is in the pan.</summary>
             public const double Driven = 0.45;
 
             /// <summary>The shear strength of the firm ground under the mud, or of a field with none (Pa): a firm clay is 40-75 kPa, a soft one under 40 (soil mechanics' usual classes). An ESTIMATE of the class.</summary>

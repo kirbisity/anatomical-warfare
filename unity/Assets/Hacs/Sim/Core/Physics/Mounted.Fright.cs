@@ -34,7 +34,10 @@ namespace Hacs.Sim.Physics
             /// <summary>The sidestep of a horse stung (m/s): some third of a second of its hardest sideways push.</summary>
             public const double Shies = 1.2;
 
-            /// <summary>What a chanfron's eye-guards, and terror, leave of how far ahead it makes out what is before it.</summary>
+            /// <summary>From seeing a thing to pulling up for it (s): the rider's or its own choice, some half a second, and the horse's answer to it.</summary>
+            public const double Reacts = 0.8;
+
+            /// <summary>What a chanfron's eye-guards, and terror, leave of how far ahead it makes out what is before it. (By themselves they hardly matter: a half of 210 m is still far off.)</summary>
             public const double Chanfron = 0.7, Terror = 0.5;
         }
 
@@ -163,7 +166,7 @@ namespace Hacs.Sim.Physics
         /// </summary>
         public static double HorseSees(World world, Horse horse)
         {
-            double look = FieldWorksSpec.Horses.Look;
+            double look = FieldWorksSpec.Horses.Look, pace = Math.Abs(horse.Speed);
             BardingKit bard = JsObj.At(world.Tables.Horses.Barding, horse.Barding);
             if (bard != null && bard.Parts.TryGetValue("head", out BardingPart head) && head.Cut > 0 && !SpecMachine(horse)) look *= Temper.Chanfron;
             if (Bolting(world, horse)) look *= Temper.Terror;
@@ -177,7 +180,8 @@ namespace Hacs.Sim.Physics
                 if (ahead <= 0 || ahead > look + horse.Withers || Math.Abs(dx * sin - dz * cos) > 0.3 * (horse.Withers + other.Withers)) continue;
                 look = Js.Min(look, Js.Max(0, ahead - FieldWorksSpec.Horses.Front * horse.Withers));
             }
-            return look;
+            // (What comes into its sight is acted on a moment later, and it has gone on meanwhile.)
+            return Js.Max(0, look - pace * Temper.Reacts);
         }
     }
 }

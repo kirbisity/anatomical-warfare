@@ -28,9 +28,11 @@ namespace Hacs.Sim.Physics
             public const double Step = 0.45;
             public const double Front = 0.6;
             public const double Told = 1.0;
-            /// <summary>How far off a horse makes a hedge of stakes, a fence or a ditch out as a thing it cannot pass (m). It was 14, less than a gallop takes to stop (some 18 m here): a horse sees
-            /// about as sharply as 23 lines to the degree (Timney and Keil 1992), a stake at 200 m; that it takes it in some eight strides off is an ESTIMATE.</summary>
-            public const double Look = 30.0;
+            /// <summary>
+            /// How far off a horse can make an archer's stake out (m), by its eyes alone: it tells 23.3 lines to the degree (Timney and Keil 1992), and 8 cm fill half a line of that at 210 m. A fence or a
+            /// ditch is no smaller. (It was 14 m, less than a gallop takes to stop.) What hides them, and what it takes to act on them: Mounted.HorseSees. The simulation has no haze or smoke of its own yet.
+            /// </summary>
+            public const double Look = 210.0;
             public const double Lane = 0.7;
             public const double Short = 0.5;
             public const double Brake = 1.4;
