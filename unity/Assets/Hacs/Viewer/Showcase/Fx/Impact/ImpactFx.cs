@@ -507,7 +507,9 @@ namespace Hacs.Viewer.Showcase.Fx
             l.transform.position = b.Point + new Vector3(0, 0.15f, 0);
             l.color = spec.LightColour;
             l.range = spec.LightRange;
-            l.intensity = value * LightGain;
+            // (no brighter on the ground than the day there: the last blow's flash turned the snow white for metres round)
+            float height = l.transform.position.y - ShowcaseDirector.GroundAt(l.transform.position), luma = 0.2126f * l.color.r + 0.7152f * l.color.g + 0.0722f * l.color.b;
+            l.intensity = Mathf.Min(value * LightGain, ImpactRules.LightMost(_director.LevelLight, height, luma));
         }
 
         /// <summary>The light now on (the intensity of the brighter of the two), for the capture's log.</summary>

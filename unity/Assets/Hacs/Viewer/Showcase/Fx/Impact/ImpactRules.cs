@@ -45,6 +45,14 @@ namespace Hacs.Viewer.Showcase.Fx
         public static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
         public static float Mix(float[] pair, float share) => pair[0] + (pair[1] - pair[0]) * share;
 
+        /// <summary>
+        /// The most a spark's light may burn (its intensity): the ground straight under it, <paramref name="height"/> m below, gets no more than a share of the light the day
+        /// gives that ground (<paramref name="day"/>, in the same measure). Both are thrown back by the same surface, so a bright ground (snow) and a dark one (mud) are lit up alike and neither
+        /// is blown out; the men beside the spark, a hand from it, are still lit many times over.
+        /// </summary>
+        public static float LightMost(float day, float height, float luma) => LightShare * Mathf.Max(day, LeastDay) * Mathf.Max(height, LeastHeight) * Mathf.Max(height, LeastHeight) / Mathf.Max(luma, 0.05f);
+        public const float LightShare = 0.5f, LeastDay = 0.15f, LeastHeight = 0.6f;
+
         /// <summary>src/combatfx.js sparkStrength: a meeting's strength for its sparks (0..1), its impulse on a log scale.</summary>
         public static float SparkStrength(float impulse) =>
             impulse > SparkImpulseLight ? Clamp01(Mathf.Log(impulse / SparkImpulseLight) / Mathf.Log(SparkImpulseHeavy / SparkImpulseLight)) : 0f;

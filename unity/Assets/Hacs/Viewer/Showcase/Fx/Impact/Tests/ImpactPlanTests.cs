@@ -24,6 +24,18 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
         /// frames all read afresh.
         /// </summary>
         [Test]
+        public void ASparksLight_NeverBeatsTheDayOnTheGround_ButLightsTheMen()
+        {
+            foreach (float day in new[] { 0.4f, 1.2f, 3f })
+                foreach (float height in new[] { 0.7f, 1.2f, 1.7f })
+                {
+                    float most = ImpactRules.LightMost(day, height, 0.75f);
+                    Assert.LessOrEqual(most * 0.75f / (height * height), 0.5f * day + 1e-4f, "on the ground under it");
+                    if (height > 1f) Assert.Greater(most * 0.75f / (0.3f * 0.3f), 3f * day, "on a man a hand's length off");
+                }
+        }
+
+        [Test]
         public void TrailsSteppedOverKeptFramesAreTheTrailsReadAfresh()
         {
             IFrameSource source = Source("duel");

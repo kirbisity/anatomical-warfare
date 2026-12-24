@@ -25,12 +25,12 @@ namespace Hacs.Player
         private IEnumerator WalkPortrait(string key)
         {
             yield return Step(key + ": the battle opened", LevelRun(key), null);
-            float from = Time.time;
             string[] looks = (Argument("-hacsKitLooks") ?? "knight/8,knight/9").Split(',');
             foreach (string at in (Argument("-hacsKitsAt") ?? "6,14,24,36").Split(','))
             {
-                float when = from + float.Parse(at, CultureInfo.InvariantCulture);
-                while (Time.time < when) yield return null;
+                // (the battle's own seconds: it stands while a picture is taken)
+                float when = float.Parse(at, CultureInfo.InvariantCulture);
+                yield return Until(() => Watched == null || Watched.Playback.Time >= when, 600, "the battle at " + at + " s");
                 yield return Step(key + " at " + at + " s", Portraits(_walkPath + "-" + at, looks), null);
             }
             yield return Home();

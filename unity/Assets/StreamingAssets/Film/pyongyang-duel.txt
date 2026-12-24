@@ -25,8 +25,8 @@ shot 2-ming
   speed 0.5
   frame man
   man first red
-  key 0 turn 40 2.7 0.35 aim 0 0.95 0 fov 38
-  key 4 turn 14 2.4 0.3 aim 0 1.35 0 fov 38
+  key 0 turn 40 3.4 0.4 aim 0 0.98 0 fov 42
+  key 4 turn 14 3.1 0.35 aim 0 1.15 0 fov 42
 
 # The ronin's hands and sleeves.
 shot 3-ronin
@@ -49,8 +49,8 @@ shot 4-exchange
   start 9.0
   length 5
   frame pair
-  key 0 turn 95 7 1.2 aim 0 1.05 0 fov 34
-  key 5 turn 84 6.2 1.1 aim 0 1.05 0 fov 34
+  key 0 turn 114 7 1.2 aim 0 1.05 0 fov 34
+  key 5 turn 104 6.2 1.1 aim 0 1.05 0 fov 34
 
 # Cloth in slow motion.
 shot 5-slow
@@ -73,5 +73,5 @@ shot 6-end
   length 5
   speed 0.5
   frame pair
-  key 0 turn 132 8 0.7 aim 0 2 0 fov 30
-  key 5 turn 126 9.5 0.9 aim 0 2.6 0 fov 30
+  key 0 turn 116 8 0.7 aim 0 2 0 fov 30
+  key 5 turn 110 9.5 0.9 aim 0 2.6 0 fov 30
