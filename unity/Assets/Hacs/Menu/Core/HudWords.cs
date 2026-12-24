@@ -413,6 +413,7 @@ namespace Hacs.Menu
             ["quit.title"] = ("Leave the game?", "退出游戏？"),
             ["quit.yes"] = ("Quit", "退出"),
             ["quit.no"] = ("Stay", "留下"),
+            ["home.later"] = ("Coming later: {modes}", "稍后推出：{modes}"),
             ["quit.link"] = ("Quit", "退出游戏"),
             ["hud.anew"] = ("A new fight", "再开新局"),
             ["wound.cut"] = ("a cut", "割伤"),
