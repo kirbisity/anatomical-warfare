@@ -12,14 +12,14 @@ namespace Hacs.Player
     /// </summary>
     public sealed partial class PlayerProof
     {
-        private struct Sitting { public string Name; public float Away, Eye, Aim, Fov, Turn; public bool Foe; }
+        private struct Sitting { public string Name; public float Away, Eye, Aim, Fov, Turn, Most; public bool Foe; }
 
         private static readonly Sitting[] Sittings =
         {
-            new Sitting { Name = "whole", Away = 6.5f, Eye = 1.25f, Aim = 0.95f, Fov = 21f, Turn = 35f },
-            new Sitting { Name = "waist", Away = 3.4f, Eye = 1.5f, Aim = 1.3f, Fov = 20f, Turn = 35f },
-            new Sitting { Name = "helmet", Away = 2.2f, Eye = 1.72f, Aim = 1.64f, Fov = 16f, Turn = 40f },
-            new Sitting { Name = "fight", Away = 5f, Eye = 1.35f, Aim = 1.0f, Fov = 30f, Turn = 70f, Foe = true },
+            new Sitting { Name = "whole", Away = 6.5f, Eye = 1.25f, Aim = 0.95f, Fov = 21f, Turn = 28f, Most = 45f },
+            new Sitting { Name = "waist", Away = 3.4f, Eye = 1.5f, Aim = 1.3f, Fov = 20f, Turn = 20f, Most = 40f },
+            new Sitting { Name = "helmet", Away = 2.2f, Eye = 1.72f, Aim = 1.64f, Fov = 16f, Turn = 30f, Most = 50f },
+            new Sitting { Name = "fight", Away = 5f, Eye = 1.35f, Aim = 1.0f, Fov = 30f, Turn = 45f, Most = 80f, Foe = true },
         };
 
         private IEnumerator WalkPortrait(string key)
@@ -84,6 +84,10 @@ namespace Hacs.Player
             along.y = 0;
             along = along.sqrMagnitude > 1e-4f ? along.normalized : Vector3.right;
             float best = -1e6f;
+            // (his front toward the sun, so that it is lit)
+            Light sun = RenderSettings.sun;
+            Vector3 lit = sun != null ? -sun.transform.forward : Vector3.zero;
+            lit.y = 0;
             for (int i = 0; i < count; i++)
             {
                 DressInputs dress = v.Source.Fighter(i).Dress;
@@ -104,10 +108,11 @@ namespace Hacs.Player
                 Vector3 front = Facing(v, i);
                 for (int turn = -80; turn <= 80; turn += 8)
                 {
+                    if (Mathf.Abs(turn) > sitting.Most) continue;
                     Vector3 side = Quaternion.AngleAxis(turn, Vector3.up) * front;
                     Vector3 look = sitting.Name == "helmet" ? head : new Vector3(at[i].x, feet + sitting.Aim, at[i].z);
                     Vector3 stand = new Vector3(look.x, feet + sitting.Eye, look.z) + side * sitting.Away;
-                    float score = Mathf.Min(room, 3f) * (sitting.Foe ? 0f : 0.8f) - Mathf.Abs(Mathf.Abs(turn) - sitting.Turn) / 40f + 1.5f * (1f - Mathf.Abs(Vector3.Dot(side, along)));
+                    float score = Mathf.Min(room, 3f) * (sitting.Foe ? 0f : 0.8f) - Mathf.Abs(Mathf.Abs(turn) - sitting.Turn) / 40f + 1f * (1f - Mathf.Abs(Vector3.Dot(side, along))) + 1.5f * Vector3.Dot(front, lit) + 1f * Vector3.Dot(side, lit);
                     for (int j = 0; j < count && score > best; j++)
                     {
                         if (j == i) continue;
