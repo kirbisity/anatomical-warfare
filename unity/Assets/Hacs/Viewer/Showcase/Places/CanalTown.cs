@@ -67,12 +67,16 @@ namespace Hacs.Viewer.Showcase.Places
         private static readonly double[][] Ways =
         {
             new double[] { -26, 22, -11.5, 11 }, new double[] { -70, 70, -11.5, -6.5 }, new double[] { -48, -44, -11.5, 30 }, new double[] { 44, 48, -11.5, 30 },
-            new double[] { -52, 52, 26, 30 }, new double[] { 4, 7.5, 11, 62 }, new double[] { -48, 48, -31, -27 },
+            new double[] { -52, 52, 26, 30 }, new double[] { 4, 7.5, 11, 62 }, new double[] { -48, 48, -31, -27 }, new double[] { LaneWest, LaneEast, -27, -FarBank },
         };
 
         /// <summary>How far (0..1) the ground is stone and trodden earth at Unity's (x, z): the paved ways wholly, the yards between the rows mostly, nothing past the town.</summary>
         /// <summary>(round 5) Where the square's bridge stands (x; over the canal from the quay to a door in the far row).</summary>
-        public const double SquareBridge = 17.2;
+        public const double SquareBridge = 16.8;
+        /// <summary>(round 5) The lane the bridge leads into, cut from the far row: its sides (x). The house that stood across it is drawn the narrower, on the lane's east.</summary>
+        public const double LaneWest = 15.0, LaneEast = 18.6;
+        /// <summary>(round 5) Whether a far-row house at this middle and width stands across the bridge's lane.</summary>
+        public static bool AcrossTheLane(double x, double z, double w) => Math.Abs(z + FarBank + 4.25) < 1.5 && x - w / 2 < LaneWest + 0.2 && x + w / 2 > LaneEast;
 
         // (the walked lines, each from a to b and so wide: along the quay and the north fronts, down the lane from the north, across the square from the lane's
         // mouth to the two gates, the water steps and the bridge, along the square's ends, and the ways to the outer bridges)
@@ -81,7 +85,7 @@ namespace Hacs.Viewer.Showcase.Places
             new double[] { -70, -9.4, 70, -9.4, 1.3 }, new double[] { -26, 8.5, 22, 8.5, 1.1 }, new double[] { 5.75, 62, 5.75, 8.5, 1.2 },
             new double[] { 5.75, 8.5, -27.2, -9.2, 1.0 }, new double[] { 5.75, 8.5, 23.4, -9.2, 1.0 }, new double[] { 5.75, 8.5, 9, -11, 0.9 }, new double[] { 5.75, 8.5, SquareBridge, -9.6, 0.9 },
             new double[] { -24.6, -9.4, -24.6, 8.5, 0.9 }, new double[] { 20.3, -9.4, 20.3, 8.5, 0.9 },
-            new double[] { -46, -11.5, -46, 30, 1.2 }, new double[] { 46, -11.5, 46, 30, 1.2 }, new double[] { -52, 28, 52, 28, 1.2 }, new double[] { -48, -29, 48, -29, 1.2 },
+            new double[] { -46, -11.5, -46, 30, 1.2 }, new double[] { 46, -11.5, 46, 30, 1.2 }, new double[] { -52, 28, 52, 28, 1.2 }, new double[] { -48, -29, 48, -29, 1.2 }, new double[] { SquareBridge, -FarBank, SquareBridge, -29, 1.0 },
         };
 
         /// <summary>(round 5) How walked a spot of the paving is (0..1): 1 on the lines feet take, their edges wandering.</summary>
@@ -278,17 +282,24 @@ namespace Hacs.Viewer.Showcase.Places
                         boat.Pole("hemp", top - P3.Up * 0.62 - yard * 1.15, top - P3.Up * 0.62 + yard * 1.15, 0.09, 0.09, 5);
                     }
                 }
-                // (the stone bridge in the openings' frame: a hump bridge from the quay, the rail open for its steps, over to a door in the far row: its far steps
-                // go in under the house, as a water town's bridge runs into a covered way. Drawing only: it stands off the fighting ground)
+                // (the stone bridge in the openings' frame: a hump bridge from the quay, the rail open for its steps, over to a lane cut through the far row between two
+                // gables, a brick gate and a lantern at the lane's end. Drawing only: it stands off the fighting ground, so a barrier of poles on trestles and the
+                // porters' baskets stand across its foot: nobody is stopped by nothing at an open bridge)
                 {
                     var f = new TownFrame(new P3(SquareBridge, 0, -(Bank + FarBank) / 2), 90);
                     GiwaKit.HumpBridge(M(SquareBridge, -Bank), f, FarBank - Bank, 1.8, 2.2, 3.0, Water, house, 3);
-                    var door = new TownFrame(new P3(SquareBridge, 0, -FarBank), 0);
-                    TownMesh d = M(SquareBridge, -FarBank);
-                    d.Box("dark", door, -1.0, 1.0, 0.3, 3.2, 0, 0.05);
-                    foreach (int e in new[] { -1, 1 }) d.Box(house.Coping, door, e > 0 ? 1.0 : -1.3, e > 0 ? 1.3 : -1.0, Water - 0.2, 3.2, 0, 0.2, 0.8);
-                    d.Box(house.Coping, door, -1.5, 1.5, 3.2, 3.52, 0, 0.26, 0.9);
-                    d.Box("oxblood", door, -0.75, 0.75, 3.62, 3.98, 0, 0.07);
+                    var gate = new TownFrame(new P3((LaneWest + LaneEast) / 2, 0, -26.6), 0);
+                    GiwaKit.LaneGate(M(gate.At.X, gate.At.Z), gate, LaneEast - LaneWest, 1.7, 3.3, 0.45, house, 2);
+                    P3 hung = gate.P(0, 3.0, 0.75);
+                    M(hung.X, hung.Z).Pole(house.Timber, hung - new P3(0, 0, 0.5), hung, 0.025, 0.02, 4);
+                    GiwaKit.RoundLantern(M(hung.X, hung.Z), new TownFrame(hung, 0), 0.42, lamp, set.Lit > 0, 2);
+                    TownMesh bar = M(SquareBridge, -9.7);
+                    foreach (int e in new[] { -1, 1 })
+                        foreach (int leg in new[] { -1, 1 })
+                            bar.Pole(house.Timber, new P3(SquareBridge + e * 1.15, -0.02, -9.72 + leg * 0.3), new P3(SquareBridge + e * 1.15, 0.95, -9.72 - leg * 0.12), 0.035, 0.03, 5);
+                    foreach (double y in new[] { 0.78, 0.42 }) bar.Pole(house.Timber, new P3(SquareBridge - 1.4, y, -9.72), new P3(SquareBridge + 1.4, y + 0.03, -9.72), 0.035, 0.03, 5);
+                    bar.Lump("basket", new P3(SquareBridge - 0.75, 0.2, -9.35), new P3(0.26, 0.2, 0.26), 20, 0.04, 0, 61, 0.3, 8, 4);
+                    bar.Lump("basket", new P3(SquareBridge - 0.2, 0.17, -9.3), new P3(0.22, 0.17, 0.22), 50, 0.04, 0, 62, 0.3, 8, 4);
                 }
                 // (two or three willows on the quay, between the court and the rail; over the court their strands are browsed clear above a man's reach)
                 foreach (double[] w in new[] { new[] { 4.0, 6.4 }, new[] { 13.2, 7.0 }, new[] { 20.9, 6.2 } })
@@ -331,6 +342,17 @@ namespace Hacs.Viewer.Showcase.Places
                         int detail = far ? 0 : Detail(f.At);
                         // (the plan's "left" gable is its front's local -x, which turning z over makes the +x end here)
                         int ends = (int)n[7], gables = (ends & 1) << 1 | ends >> 1;
+                        if (!far && Math.Abs(f.Way(0, 0, 1).X) < 0.01 && Math.Abs(f.At.Z + FarBank + 4.25) < 1.5)
+                        {
+                            // (round 5: the bridge's lane. The house across it stands the narrower on the lane's east, a gable to the lane; its neighbour's end on the lane's west a gable too)
+                            bool east = f.Way(1, 0, 0).X > 0;
+                            if (AcrossTheLane(f.At.X, f.At.Z, w))
+                            {
+                                double end = f.At.X + w / 2;
+                                w = end - LaneEast; f = new TownFrame(new P3(end - w / 2, f.At.Y, f.At.Z), f.Yaw); m = merge.On(f.At.X, f.At.Z, far).Mesh; gables = 3;
+                            }
+                            else if (Math.Abs(f.At.X + w / 2 - LaneWest) < 0.2) gables |= east ? 2 : 1;
+                        }
                         // (final, pass 2: the upper storeys of uneven height along a row, as built over generations: the drawing's only, the simulation's wall stands as it is)
                         double upper = n[2] * (0.8 + 0.5 * TownMesh.Hash((int)n[8], 3, 74));
                         GiwaKit.RowHouse(m, f, w, d, n[1], upper, n[3] > 0, n[4] > 0, n[6] > 0, gables, house, detail, (int)n[8], n[6] > 0 ? Dug : 0.4);

@@ -95,7 +95,9 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 if (item.Kind != "house") continue;
                 // (its walls are the solid's: nothing but the eaves, the pent roof, the lanterns and the gallery past them)
                 double turned = Math.Abs(Math.Sin(s.Yaw.Value)), w = s.Size[0] * (1 - turned) + s.Size[1] * turned, d = s.Size[1] * (1 - turned) + s.Size[0] * turned;
-                Assert.That(drawn.Max(p => p.X) - drawn.Min(p => p.X), Is.InRange(w - 0.1, w + 3), "house " + item.First);
+                // (round 5: the far-row house across the square's bridge's lane is drawn the narrower by the lane, the simulation's wall as it is: nobody reaches the far bank)
+                double lane = CanalTown.AcrossTheLane(x, z, w) ? CanalTown.LaneEast - (x - w / 2) : 0;
+                Assert.That(drawn.Max(p => p.X) - drawn.Min(p => p.X), Is.InRange(w - lane - 0.1, w - lane + 3), "house " + item.First);
                 Assert.That(drawn.Max(p => p.Z) - drawn.Min(p => p.Z), Is.InRange(d - 0.1, d + 3), "house " + item.First);
             }
             Assert.That(named, Is.All.EqualTo(1));
