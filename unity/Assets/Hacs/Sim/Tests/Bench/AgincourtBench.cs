@@ -125,6 +125,14 @@ namespace Hacs.Sim.Tests.Bench
                         outcome.Add("horse of " + (e.Rider.HasValue ? kits[(int)e.Rider.Value].Split(' ')[0] : "nobody") + " struck by " + (e.Weapon ?? "a man"));
                         if (e.Effects.Count > 0) outcome.Add("horse struck: " + e.Effects[0]);
                     }
+                    else if (e.Kind != null && (e.Kind.StartsWith("horse", StringComparison.Ordinal) && e.Kind != "horseCrash" || e.Kind == "unhorsed"))
+                    {
+                        // (what became of the horses and their riders: by side, the reason, and whether it was in the first minute)
+                        string side = e.Horse.HasValue && world.Horses != null ? world.Horses.Find(h => h.Id == e.Horse.Value)?.Corner ?? "none" : "none";
+                        string why = e.Effects != null && e.Effects.Count > 0 ? System.Text.RegularExpressions.Regex.Replace(e.Effects[0], @" \([\d.]+ m/s\)", "") : "";
+                        outcome.Add("horses " + side + ", " + e.Kind + ": " + why);
+                        if (e.Kind == "horseDown" && world.Time < 60) outcome.Add("horses " + side + " down in the first minute");
+                    }
                     else if ((e.Kind == "killed" || e.Kind == "drowned") && e.Fighter.HasValue)
                         outcome.Add(kits[(int)e.Fighter.Value].Split(' ')[0] + " by " + (e.Effects.Count > 0 ? e.Effects[0] : e.Kind));
                 }
@@ -135,7 +143,7 @@ namespace Hacs.Sim.Tests.Bench
                 outcome.Add(corner + " men", kits.Count(k => k.StartsWith(corner + " ", StringComparison.Ordinal)));
                 outcome.Add(corner + " lost", world.Fighters.Count(f => f.Corner == corner && f.State == "out"));
             }
-            if (world.Horses != null) { outcome.Add("horses", world.Horses.Count); outcome.Add("horses down", world.Horses.Count(h => h.State == "down")); }
+            if (world.Horses != null) { outcome.Add("horses", world.Horses.Count); outcome.Add("horses down", world.Horses.Count(h => h.State == "down")); foreach (string c in new[] { "red", "blue" }) { outcome.Add("horses of " + c, world.Horses.Count(h => h.Corner == c)); outcome.Add("horses of " + c + " down", world.Horses.Count(h => h.Corner == c && h.State != "up")); } }
             outcome.Add("missiles stopped by the works", (int)world.Screened);
             outcome.Milliseconds = watch.Elapsed.TotalMilliseconds / Math.Max(1, steps);
             outcome.Winner = world.Verdict == null ? "undecided" : world.Verdict.Winner ?? "draw";

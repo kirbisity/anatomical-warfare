@@ -2090,6 +2090,7 @@ namespace Hacs.Sim.Body
         [Js("sash", Optional = true)] public string Sash;
         [Js("horse", Optional = true)] public string Horse;
         [Js("courage", Optional = true)] public double? Courage;
+        [Js("barding", Optional = true)] public string Barding;
         [Js("frenzy", Optional = true)] public bool? Frenzy;
         [Js("helm", Optional = true)] public BodyOutfitKit Helm;
         [Js("arms", Optional = true)] public BodyOutfitKit Arms;
@@ -2129,6 +2130,7 @@ namespace Hacs.Sim.Body
                     case "sash": Sash = v.IsNull ? null : v.Text(); break;
                     case "horse": Horse = v.IsNull ? null : v.Text(); break;
                     case "courage": Courage = v.IsNull ? (double?)null : v.Number(); break;
+                    case "barding": Barding = v.IsNull ? null : v.Text(); break;
                     case "frenzy": Frenzy = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "helm": Helm = global::Hacs.Sim.Body.BodyOutfitKit.Read(v, links); break;
                     case "arms": Arms = global::Hacs.Sim.Body.BodyOutfitKit.Read(v, links); break;
@@ -2166,6 +2168,7 @@ namespace Hacs.Sim.Body
             Sash = b.Has("sash") ? b.Sash : a.Sash;
             Horse = b.Has("horse") ? b.Horse : a.Horse;
             Courage = b.Has("courage") ? b.Courage : a.Courage;
+            Barding = b.Has("barding") ? b.Barding : a.Barding;
             Frenzy = b.Has("frenzy") ? b.Frenzy : a.Frenzy;
             Helm = b.Has("helm") ? b.Helm : a.Helm;
             Arms = b.Has("arms") ? b.Arms : a.Arms;
@@ -2217,6 +2220,7 @@ namespace Hacs.Sim.Body
             Sash = a.Sash;
             Horse = a.Horse;
             Courage = a.Courage;
+            Barding = a.Barding;
             Frenzy = a.Frenzy;
             Helm = a.Helm;
             Arms = a.Arms;
@@ -2249,6 +2253,7 @@ namespace Hacs.Sim.Body
                     case "sash": Sash = u ? default : (string)v; break;
                     case "horse": Horse = u ? default : (string)v; break;
                     case "courage": Courage = u ? default : (double?)v; break;
+                    case "barding": Barding = u ? default : (string)v; break;
                     case "frenzy": Frenzy = u ? default : (bool?)v; break;
                     case "helm": Helm = u ? default : (BodyOutfitKit)v; break;
                     case "arms": Arms = u ? default : (BodyOutfitKit)v; break;
@@ -2283,6 +2288,7 @@ namespace Hacs.Sim.Body
                 case "sash":
                 case "horse":
                 case "courage":
+                case "barding":
                 case "frenzy":
                 case "helm":
                 case "arms":
@@ -2318,6 +2324,7 @@ namespace Hacs.Sim.Body
                 case "sash": return Sash;
                 case "horse": return Horse;
                 case "courage": return Courage;
+                case "barding": return Barding;
                 case "frenzy": return Frenzy;
                 case "helm": return Helm;
                 case "arms": return Arms;
@@ -2364,6 +2371,7 @@ namespace Hacs.Sim.Body
                 case "sash": Sash = default; break;
                 case "horse": Horse = default; break;
                 case "courage": Courage = default; break;
+                case "barding": Barding = default; break;
                 case "frenzy": Frenzy = default; break;
                 case "helm": Helm = default; break;
                 case "arms": Arms = default; break;

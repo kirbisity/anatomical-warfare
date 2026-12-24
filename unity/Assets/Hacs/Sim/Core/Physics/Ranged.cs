@@ -288,16 +288,19 @@ namespace Hacs.Sim.Physics
                 double onBone = Js.Max(0, Js.Min(1, V3.Dot(V3.Sub(hit.Point, hit.Capsule.A), bone) / Js.Max(1e-9, V3.Dot(bone, bone))));
                 square = -V3.Dot(dir, V3.Normalize(V3.Sub(hit.Point, V3.Add(hit.Capsule.A, V3.Scale(bone, onBone)))));
             }
-            if (arrow && barding.Deflects == true && ArmourProof.Skids(square, false, world.Rng.Next()))
+            if (arrow && barding.Deflects == true && ArmourProof.Skids(square, false, 0.5))
             {
                 @event.Effects.Add("glances off the barding");
+                // (It feels the knock.)
+                Mounted.Hurt(world, horse, Mounted.Temper.Knock, dir[0], dir[2]);
                 return;
             }
             // (A ball through barding as through a man's armour: the barding's `bullet` share stopped, of a ball heavier than a pistol's only as
             // much as it is proof against. horses.js barding parts carry no `bulletRating`: undefined, as the source reads it.)
-            double pierce = arrow ? joules * Weapons.PointThrough(t, joules * ArmourProof.Square(square), barding.Pierce, world.Rng.Next(), width) : joules * t.Weapons.Arrow.HorseShare * (1 - (barding.Bullet ?? 0) * Weapons.BulletProof(t, null, joules));
+            double pierce = arrow ? joules * Weapons.PointThrough(t, joules * ArmourProof.Square(square), barding.Pierce, 0.5, width) : joules * t.Weapons.Arrow.HorseShare * (1 - (barding.Bullet ?? 0) * Weapons.BulletProof(t, null, joules));
             if (shooter != null) shooter.Stats.Landed += 1;
-            Mounted.HarmHorse(world, horse, hit.Capsule, 0, 0, pierce, @event, shooter);
+            if (!(pierce > 0)) Mounted.Hurt(world, horse, Mounted.Temper.Knock, dir[0], dir[2]);
+            Mounted.HarmHorse(world, horse, hit.Capsule, 0, 0, pierce, @event, shooter, dir, width ?? (arrow ? 0 : 0.015));
             // Gone in, it falters (WORLD.mount.struck): checked to a canter a moment, as at the gunfire.
             var struck = t.Config.World.Mount.Struck;
             if (pierce > 0 && horse.State == "up" && !CensusGap.HorseMachine(horse))
@@ -544,6 +547,9 @@ namespace Hacs.Sim.Physics
             ArrowPoint[] points = fighter.Weapon?.Spec?.Cast?.Points;
             if (points == null) return null;
             Fighter mark = FighterAt(world, U(fighter.Punch?.Target)) ?? FighterAt(world, U(fighter.AimAt)) ?? Arms.OpponentFor(world, fighter);
+            // (A man on a horse: the horse is the mark, five times the size of him and before him; broad heads for a bare one, as for deer.)
+            if (mark?.Mount != null && !CensusGap.HorseMachine(mark.Mount))
+                return points[(HorsesFns.BardingAt(world.Tables, mark.Mount.Barding, "chest").Cut) >= world.Tables.Weapons.Blades.Gaps.RigidFrom ? 0 : points.Length - 1].Width;
             bool hard = mark != null && (Arms.ProtectionAt(world.Tables, mark.Body.Gear, "trunk").Cut ?? 0) >= world.Tables.Weapons.Blades.Gaps.RigidFrom;
             return points[hard ? 0 : points.Length - 1].Width;
         }

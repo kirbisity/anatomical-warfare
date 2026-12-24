@@ -495,12 +495,16 @@ namespace Hacs.Sim.Physics
             else
             {
                 if (AirPhase(horse) != null) StepMountJump(world, horse, h);
-                Goal goal = horse.Goal;
+                // Bolted: neither its rider's way nor his pace, but off from what hurt it, flat out (Mounted.Fright.cs).
+                bool bolting = Bolting(world, horse);
+                double heading = bolting ? SteerInside(world, horse, horse.FledFrom ?? horse.Yaw) : horse.Goal.Heading, asked = bolting ? horse.Paces.Gallop : horse.Goal.Speed;
                 // In soft ground it sinks by its weight on its hooves, and its legs are held there (fieldworks.js horseMire).
                 HorseMired? mire = world.Arena.Works != null ? FieldWorks.HorseMire(world, horse) : (HorseMired?)null;
                 horse.Sunk = mire?.Sunk ?? 0;
                 double top = (mire?.Pace ?? 1) * horse.Paces.Gallop * (horse.Lame == true ? 0.3 : 1) * (1 - 0.5 * Js.Min(1, horse.BloodLost / CollapseShare(t)))
-                    * (1 - spec.Stamina.Slows * horse.Tire);
+                    * (1 - spec.Stamina.Slows * horse.Tire) * (1 - Flesh.LungShare * (horse.Lungs ?? 0));
+                // (In its senses it goes no faster than its legs can find their place in the mud; it judges them fresh, and the ground even: HoofDrop.)
+                if (!bolting && mire != null) top = Js.Min(top, mire.Value.Legs * horse.Paces.Gallop);
                 // It will not run onto stakes, a fence or a ditch before it (fieldworks.js horseBalks). (What a robot could jump it does not pull up for.)
                 if (mire != null && SpecHasLegs(horse)) horse.Clearance = 0.85 * (MountJumpOf(world, horse)?.Height ?? 0);
                 double balk = mire != null ? FieldWorks.HorseBalks(world, horse) : double.PositiveInfinity;
@@ -508,27 +512,27 @@ namespace Hacs.Sim.Physics
                 Fighter ridden = horse.Rider == null ? null : FighterAt(world, horse.Rider.Value);
                 bool player = ridden != null && ridden.Player == true && ridden.Mount == horse;
                 double avoidTurn = 0, avoidSpeed = double.PositiveInfinity; // HORSE_UNSWERVED (:2150)
-                if (!player)
+                if (!player && !bolting)
                 {
                     Avoid avoid = FriendlyAvoid(world, horse);
                     avoidTurn = avoid.Turn;
                     avoidSpeed = avoid.Speed;
                 }
                 // A hedge of the enemy's levelled points before it: no faster than a canter, however it is urged (WORLD.mount.hedge).
-                double hedge = HedgeBalk(world, horse);
+                double hedge = bolting ? double.PositiveInfinity : HedgeBalk(world, horse);
                 // Gunfire going off near it: checked to a canter a moment (startleHorses, WORLD.mount.gunfire).
-                double startled = world.Time < (horse.StartledUntil ?? double.NegativeInfinity) ? horse.Paces.Canter : double.PositiveInfinity;
-                double wanted = Js.Max(-1, Js.Min(Js.Min(Js.Min(Js.Min(Js.Min(top, balk), avoidSpeed), hedge), startled), goal.Speed));
+                double startled = !bolting && world.Time < (horse.StartledUntil ?? double.NegativeInfinity) ? horse.Paces.Canter : double.PositiveInfinity;
+                double wanted = Js.Max(-1, Js.Min(Js.Min(Js.Min(Js.Min(Js.Min(top, balk), avoidSpeed), hedge), startled), asked));
                 double change = wanted - horse.Speed;
                 // Pulling up is harder than getting away (a horse sits back on its hocks).
-                double most = horse.Accel * (change < 0 ? 1.4 : 1) * h;
+                double most = horse.Accel * (change < 0 ? 1.4 : 1) * (mire != null ? FieldWorks.GripAt(FieldWorks.WorksOf(world.Memo, world.Arena), horse) : 1) * h;
                 double before = horse.Speed;
                 horse.Speed += Js.Max(-most, Js.Min(most, change));
                 // (Its pace changing, as the rider's trunk feels it: smoothed over a tenth of a second.)
                 horse.Acceleration = (horse.Acceleration ?? 0) + ((horse.Speed - before) / h - (horse.Acceleration ?? 0)) * Js.Min(1, h * 10);
                 // A gallop tires it, a canter or slower rests it. (A robot runs on its battery.)
                 if (!SpecRobot(horse)) horse.Tire = HorseTiring(t, horse, mire?.Pace ?? 1, h);
-                double turn = goal.Heading + avoidTurn - horse.Yaw;
+                double turn = heading + avoidTurn - horse.Yaw;
                 turn = JsMath.Atan2(JsMath.Sin(turn), JsMath.Cos(turn));
                 double rate = TurnRateAt(horse, horse.Speed);
                 // Its yaw rate changes only as fast as it can be; it brakes a turn in time to stop on its heading, and near it eases on.
@@ -546,9 +550,6 @@ namespace Hacs.Sim.Physics
                 double leanWanted = -Js.Sign(horse.YawRate) * JsMath.Atan(Math.Abs(horse.Speed * horse.YawRate) / cfg.Gravity);
                 horse.BankRate = (horse.BankRate ?? 0) + (omega * omega * (leanWanted - (horse.Bank ?? 0)) - 2 * bank.Damping * omega * (horse.BankRate ?? 0)) * h;
                 horse.Bank = (horse.Bank ?? 0) + horse.BankRate.Value * h;
-                // Driven faster than a walk through mud that holds its legs, it founders now and then (fieldworks.js horseFounders).
-                double founders = FieldWorks.HorseFounders(horse, horse.Sunk ?? double.NaN);
-                if (founders > 0 && world.Rng.Next() < 1 - JsMath.Exp(-founders * h)) BringDown(world, horse, "founders in the mud");
             }
             double[] f = ForwardOf(horse.Yaw);
             double[] beforeAt = { horse.At[0], horse.At[1] };
@@ -602,6 +603,21 @@ namespace Hacs.Sim.Physics
                     double phase = PhaseOf(gait.Phase, legs[i].Key);
                     if (!Severed(horse, legs[i].Key) && (horse.Stride + phase) % 1 < (stride + phase) % 1) landed.Add(legs[i].Key);
                 }
+                // A forehoof late out of the mud (fieldworks.js horseFounders was a draw here): the forehand drops, and what it dropped is raised again out of the horse's way; past what the other
+                // legs can catch, it goes down.
+                if (horse.Sunk > 0 && !SpecRobot(horse))
+                    for (int i = 0; i < landed.Count && horse.State == "up"; i++)
+                    {
+                        if (landed[i] != "lFore" && landed[i] != "rFore") continue;
+                        double[] hoof = LegHoof(horse.Legs, landed[i]);
+                        double drop = FieldWorks.HoofDrop(world, horse, hoof[0], hoof[2]);
+                        if (drop > FieldWorks.Going.Catches * horse.Withers) BringDown(world, horse, "falls in the mud");
+                        else if (drop > 0.01)
+                        {
+                            double pace = Math.Abs(horse.Speed), left = JsMath.Sqrt(Js.Max(0, pace * pace - 2 * cfg.Gravity * drop));
+                            Jolt(world, horse, V3.Scale(f, (left - pace) * Js.Sign(horse.Speed)), "stumbles and falls in the mud");
+                        }
+                    }
             }
             if (Ear(world) && horse.State == "up" && gait.Hz > 0 && !SpecRobot(horse)) HoofBeats(world, horse, gait, stride);
             Fighter rider = horse.Rider == null ? null : FighterAt(world, horse.Rider.Value);
