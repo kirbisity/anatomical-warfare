@@ -30,7 +30,7 @@ namespace Hacs.Viewer.Tests
         public void AManNotTinyIsPosedExactlyAsBefore_ATinyOneOnTheSharedBody()
         {
             RecordedJsFrames source = RecordedJsFrames.FromFile(Path.Combine(Viewer, "Replays", "sarhu60.bytes"));
-            var on = new BodyRenderer(null);
+            var on = new BodyRenderer(null) { TinyOn = true };
             var off = new BodyRenderer(null) { TinyOn = false };
             var cameraObject = new GameObject("tiny test camera");
             var target = new RenderTexture(1600, 900, 0);

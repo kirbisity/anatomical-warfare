@@ -136,9 +136,11 @@ namespace Hacs.Viewer
         /// (round 12, perception-based detail) A crowd man drawn far and under this many pixels tall is drawn on a shared far body (<see cref="Man.TinySkin"/>);
         /// at or over it, and every lead, on his own skin as ever. 40 px, the faces' and the hair's line: at the 1600x900 bench's view of the 500-man battle
         /// every far man stands 16 to 40 px tall, so a lower line shares nothing there. <see cref="TinyOn"/> false: none is.
+        /// Off now (<c>-hacsTiny</c> turns it on, for a timing): the shared body is a bare one in the one mean colour of his clothes, so past fifty metres an army in robes was thin naked men.
+        /// Each is drawn in his own clothes' far body, which his group shares.
         /// </summary>
         public const double TinyPx = 40;
-        public bool TinyOn = true;
+        public bool TinyOn = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsTiny") >= 0;
 
         /// <summary>Whether a man of this kind, so far and so tall on screen, is drawn on the shared far body.</summary>
         public static bool DrawnTiny(bool crowd, bool far, double px) => crowd && far && px < TinyPx;
