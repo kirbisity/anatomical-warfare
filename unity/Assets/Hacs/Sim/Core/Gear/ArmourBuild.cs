@@ -278,7 +278,7 @@ namespace Hacs.Sim
 
         /// <summary>
         /// What that weight does where it hangs, on a body of these lengths and segments. A limb's own inertia is Winter's (Biomechanics and Motor Control: each segment's middle and
-        /// radius of gyration); a piece's is a point's at its middle. A stiff layer over the legs costs by itself, whatever it weighs (Teitlebaum and Goldman 1972, Lotens 1982).
+        /// radius of gyration); a piece's is a point's at its middle. A stiff layer over the legs costs by itself, whatever it weighs (Dorman and Havenith 2007: about 2% a layer against one layer of the same weight).
         /// </summary>
         public static BodyLoad LoadOf(Tables t, WornLoad worn, Lengths lengths, OrderedMap<string, Segment> segments, double massKg)
         {
@@ -302,6 +302,15 @@ namespace Hacs.Sim
             double greave = thigh + 0.45 * shank, foot = thigh + shank;
             double armour = Kg(ArmourPlace.Hips) * 0.09 * thigh * thigh + Kg(ArmourPlace.Thigh) * 0.25 * thigh * thigh + Kg(ArmourPlace.Shank) * greave * greave + Kg(ArmourPlace.Foot) * foot * foot;
             load.Leg = bare / (bare + armour);
+            // About the upright, standing: each part's square of its distance from his middle. The trunk a slab as wide as his shoulders, its armour a shell round it (half the sum of the
+            // squares of its half-width and half-depth); an arm at rest beside him, his forearms and hands before him as in a guard; his legs under his hips, a step apart. Estimates.
+            double wide = lengths.ShoulderSpan / 2, shell = (0.85 * 0.85 * wide * wide + 0.12 * 0.12) / 2, before = 0.35 * 0.35, stand = 0.15 * 0.15;
+            double self = segments["trunk"].Mass * wide * wide / 3 + segments["head"].Mass * 0.008
+                + 2 * (segments["lUpperArm"].Mass * 1.44 * wide * wide + segments["lForearm"].Mass * before + (segments["lThigh"].Mass + segments["lShank"].Mass) * stand);
+            double worn2 = 2 * (Kg(ArmourPlace.Trunk) + Kg(ArmourPlace.Hips)) * shell + worn.Carried * massKg * shell + 2 * (Kg(ArmourPlace.Head) + Kg(ArmourPlace.Neck)) * 0.013
+                + 2 * (Kg(ArmourPlace.Shoulder) * wide * wide + Kg(ArmourPlace.UpperArm) * 1.44 * wide * wide + (Kg(ArmourPlace.Forearm) + Kg(ArmourPlace.Hand)) * before
+                + (Kg(ArmourPlace.Thigh) + Kg(ArmourPlace.Shank) + Kg(ArmourPlace.Foot)) * stand);
+            load.Turn = self / (self + worn2);
             return load;
         }
     }

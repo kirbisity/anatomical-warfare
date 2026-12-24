@@ -2200,9 +2200,9 @@ namespace Hacs.Sim.Engine
     /// <summary>
     /// world.fighters[].body.load (Unity's own; Gear/ArmourBuild.cs LoadOf): what his armour's weight, where it hangs, does to his moving. `walkKg`, `runKg`: the kilos of his own
     /// body that would cost him as much to move; `armKgm`, `armKgm2`, `armKg`: one arm's armour's moment and moment of inertia about the shoulder, and what of it goes with the
-    /// hand (the mean of his two); `leg`: his bare leg's inertia about the hip as a share of the armoured one's.
+    /// hand (the mean of his two); `leg`: his bare leg's inertia about the hip as a share of the armoured one's; `turn`: his bare body's about the upright as a share of the armoured one's.
     /// </summary>
-    [JsKeys("walkKg,runKg,armKgm,armKgm2,armKg,leg")]
+    [JsKeys("walkKg,runKg,armKgm,armKgm2,armKg,leg,turn")]
     public sealed partial class BodyLoad
     {
         public double WalkKg;
@@ -2211,6 +2211,7 @@ namespace Hacs.Sim.Engine
         public double ArmKgm2;
         public double ArmKg;
         public double Leg;
+        public double Turn;
     }
 
     /// <summary>world.fighters[].body.limbKg: 4 keys.</summary>

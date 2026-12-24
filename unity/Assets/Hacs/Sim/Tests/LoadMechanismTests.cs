@@ -40,6 +40,8 @@ namespace Hacs.Sim.Tests
             Assert.That(regular.Load.WalkKg / regular.GearKg.Value, Is.InRange(0.99, 1.1), "a vest costs what it weighs");
             Assert.That(knight.Load.WalkKg / knight.GearKg.Value, Is.GreaterThan(regular.Load.WalkKg / regular.GearKg.Value));
             Assert.That(knight.Load.Leg, Is.LessThan(regular.Load.Leg));
+            Assert.That(knight.Load.Turn, Is.LessThan(regular.Load.Turn), "and he turns slower");
+            Assert.That(regular.Load.Turn, Is.InRange(0.8, 0.99));
             Assert.That(regular.Gear.Foot, Is.GreaterThan(0.98), "his legs are free");
         }
 

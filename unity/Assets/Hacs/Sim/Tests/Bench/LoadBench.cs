@@ -22,7 +22,7 @@ namespace Hacs.Sim.Tests.Bench
     {
         private static readonly (string Name, string Kind, double Design)[] Kits =
         {
-            ("bare man", "casual", 0), ("Ming regular", "mingBrigandine", 0), ("Ming elite", "mingElite", 0), ("knight c.1390", "knight", 8), ("knight c.1415", "knight", 10), ("knight c.1480", "knight", 0),
+            ("bare man", "sports", 0), ("Ming regular", "mingBrigandine", 0), ("Ming elite", "mingElite", 0), ("knight c.1390", "knight", 8), ("knight c.1415", "knight", 10), ("knight c.1480", "knight", 0),
             ("tosei samurai", "samuraiTosei", 0), ("ashigaru", "ashigaru", 0),
         };
 
@@ -63,7 +63,7 @@ namespace Hacs.Sim.Tests.Bench
         // (a stroke at the air before him: the hand's top speed and what it drew)
         private static (double Speed, double Cost, double Seconds) Stroke(BodyInputs inputs)
         {
-            World world = Made(inputs, Man("casual", 0), 1, 20);
+            World world = Made(inputs, Man("sports", 0), 1, 20);
             Fighter man = world.Fighters[0];
             Engine.Sim.Advance(world, 1);
             string cut = T.Moves.Styles[man.Style].Attacks.Where(a => T.Moves.All[a.Key].Path == "blade" && T.Moves.All[a.Key].Mode != "thrust").OrderByDescending(a => a.Value).First().Key;
@@ -80,9 +80,22 @@ namespace Hacs.Sim.Tests.Bench
             return (top, cost, at - began);
         }
 
+        // (standing, told to face what is behind him: till he is within 20 degrees of it)
+        private static double Turn(BodyInputs inputs)
+        {
+            World world = Made(inputs, Man("sports", 0), 1, 40);
+            Fighter man = world.Fighters[0];
+            Engine.Sim.Advance(world, 0.5);
+            double began = world.Time, start = man.Yaw;
+            var behind = new[] { man.Root[0] - 10 * Math.Cos(start), 1.0, man.Root[1] + 10 * Math.Sin(start) + 0.2 };
+            man.FaceAt = new FaceAt { At = behind, Until = began + 60 };
+            while (Math.Cos(man.Yaw - start - Math.PI) < Math.Cos(Math.PI / 9) && world.Time < began + 20) Engine.Sim.Step(world, 1.0 / 60);
+            return world.Time - began;
+        }
+
         private static double Rise(BodyInputs inputs)
         {
-            World world = Made(inputs, Man("casual", 0), 1, 20);
+            World world = Made(inputs, Man("sports", 0), 1, 20);
             Fighter man = world.Fighters[0];
             Engine.Sim.Advance(world, 1);
             Balance.Fall(world, man, "bench");
@@ -93,7 +106,7 @@ namespace Hacs.Sim.Tests.Bench
 
         private static (double Speed, double Stamina) Run(BodyInputs inputs)
         {
-            World world = Made(inputs, Man("casual", 0), 1, 280);
+            World world = Made(inputs, Man("sports", 0), 1, 280);
             Fighter man = world.Fighters[0];
             double from = man.Root[0], began = world.Time;
             Engine.Sim.Advance(world, 20, (w, dt) => { man.GoTo = new[] { man.Root[0] + 60, 0.0, 0 }; man.Running = true; man.Move = 1; man.Strafe = 0; });
@@ -102,7 +115,7 @@ namespace Hacs.Sim.Tests.Bench
 
         private static (double Stamina, double Strokes, double Spent) Minute(string kind, double design)
         {
-            var all = new (double, double, double)[8];
+            var all = new (double, double, double)[24];
             Parallel.For(0, all.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
             {
                 World world;
@@ -133,10 +146,10 @@ namespace Hacs.Sim.Tests.Bench
         [Test, Timeout(3600000)]
         public void WhatAKitCostsTheSameMan()
         {
-            var o = new StringBuilder("| kit | kg | walk 1.3 m/s, W | per kg over his own | run 3 m/s, W | per kg over his own | 20 s run m/s | bar left | stroke m/s | to top s | stroke cost | up again s | minute: mean bar | strokes a man | share under 0.2 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+            var o = new StringBuilder("| kit | kg | walk 1.3 m/s, W | per kg over his own | run 3 m/s, W | per kg over his own | 20 s run m/s | bar left | stroke m/s | to top s | stroke cost | up again s | turn about s | minute: mean bar | strokes a man | share under 0.2 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
             foreach ((string name, string kind, double design) in Kits)
             {
-                Fighter man = Made(Man(kind, design), Man("casual", 0), 1, 20).Fighters[0];
+                Fighter man = Made(Man(kind, design), Man("sports", 0), 1, 20).Fighters[0];
                 double kg = man.Body.GearKg ?? 0, walk = Watts(man, 1.3), run = Watts(man, 3);
                 CfgWorldHeat heat = T.Config.World.Heat;
                 (double speed, double left) = Run(Man(kind, design));
@@ -144,7 +157,7 @@ namespace Hacs.Sim.Tests.Bench
                 (double bar, double strokes, double spent) = Minute(kind, design);
                 o.Append("| ").Append(name).Append(" | ").Append(F(kg, "0.0")).Append(" | ").Append(F(walk, "0")).Append(" | ").Append(kg > 0 ? F(walk / kg / (heat.Walk * 1.3)) : "-").Append(" | ").Append(F(run, "0")).Append(" | ")
                     .Append(kg > 0 ? F(run / kg / (heat.Run * 3)) : "-").Append(" | ").Append(F(speed)).Append(" | ").Append(F(left)).Append(" | ").Append(F(stroke)).Append(" | ").Append(F(seconds)).Append(" | ").Append(F(cost, "0.000")).Append(" | ")
-                    .Append(F(Rise(Man(kind, design)))).Append(" | ").Append(F(bar)).Append(" | ").Append(F(strokes, "0.0")).Append(" | ").Append(F(spent)).Append(" |\n");
+                    .Append(F(Rise(Man(kind, design)))).Append(" | ").Append(F(Turn(Man(kind, design)))).Append(" | ").Append(F(bar)).Append(" | ").Append(F(strokes, "0.0")).Append(" | ").Append(F(spent)).Append(" |\n");
             }
             Out(o);
         }

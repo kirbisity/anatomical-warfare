@@ -4,7 +4,7 @@
   "note": "What an armour kind weighs, place by place: kg on a man of refBodyKg (outfits.json extraMass is a share of the body), both sides together; `left` is the left side's share of a pair (0.5 where not given). The helmet is the kit's own (HELMETS mass, on the head); a kind's `head` is for a kit whose helmet has none. A kit heavier or lighter than its kind has every place in proportion. mm, metal, backing and cover are for the arrow lane.",
   "refBodyKg": 75,
   "carry": {
-    "note": "What a kilo at a place costs to move, in kilos of his own body. Trunk 1 (Extra Load Index about 1, Lloyd 2010). Walking: foot 4.2-6.3 (Soule and Goldman 1969), about 5.8 (Browning 2007); shank 2.4-3.4 (Browning 2007; Schertzer and Riemer 2014); thigh 1.5, an ESTIMATE (Browning found it relatively inexpensive, Schertzer and Riemer 2.7 at the knee); hand 1.0-1.9 (Soule and Goldman), the arm above it between. Running: foot 5.0 and thigh 2.6 (Martin 1985: 7.2% a kg, nearly twice the thigh), shank between; arms the top of the walking range, an estimate. Head 1.0-1.3 (Soule and Goldman). perLayer: each stiff layer over the legs, a share of moving his own body (Lotens 1982, about 4% a layer; Teitlebaum and Goldman 1972, 10-15% for a many-layered suit); how many layers a kind has is an estimate.",
+    "note": "What a kilo at a place costs to move, in kilos of his own body. Trunk 1 (Extra Load Index about 1, Lloyd 2010). Walking: foot 4.2-6.3 (Soule and Goldman 1969), about 5.8 (Browning 2007); shank 2.4-3.4 (Browning 2007; Schertzer and Riemer 2014); thigh 1.5, an ESTIMATE (Browning found it relatively inexpensive, Schertzer and Riemer 2.7 at the knee); hand 1.0-1.9 (Soule and Goldman), the arm above it between. Running: foot 5.0 and thigh 2.6 (Martin 1985: 7.2% a kg, nearly twice the thigh), shank between; arms the top of the walking range, an estimate. Head 1.0-1.3 (Soule and Goldman). perLayer: each stiff layer over the legs beyond the clothes, a share of moving his own body: four layers cost 4.5 to 7.4% more than one of the SAME weight (Dorman and Havenith 2007, walking and an obstacle course), so about 2% a layer, its weight not in it. (Not Teitlebaum and Goldman 1972, 16% for five layers, nor Lotens 1982, 4% a layer: those are against the weight on a belt, and count the weight on the legs, which the places above already do.) How many layers a kind has is an estimate.",
     "walk": {
       "head": 1.1,
       "neck": 1,
@@ -31,7 +31,7 @@
       "shank": 3.7,
       "foot": 5
     },
-    "perLayer": 0.04
+    "perLayer": 0.02
   },
   "kinds": {
     "plate": {
