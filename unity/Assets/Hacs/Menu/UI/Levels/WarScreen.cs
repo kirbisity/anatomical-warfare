@@ -132,6 +132,7 @@ namespace Hacs.Menu.UI
             var info = new Button { name = "info-" + battle.Key, tooltip = _strings.T("cards.details") };
             info.RemoveFromClassList(Button.ussClassName);
             info.AddToClassList("info-btn");
+            info.Pad(PadMarks.X);
             var mark = new IconElement { icon = "info", pickingMode = PickingMode.Ignore };
             mark.AddToClassList("info-glyph");
             info.Add(mark);
@@ -143,6 +144,7 @@ namespace Hacs.Menu.UI
                 var setup = new Button { name = "setup-" + battle.Key, tooltip = _strings.T("menu.levels.setupTitle", new Dictionary<string, string> { { "title", title } }) };
                 setup.RemoveFromClassList(Button.ussClassName);
                 setup.AddToClassList("level-setup");
+                setup.Pad(PadMarks.Y);
                 var label = new Label { userData = _strings.T("menu.levels.setup").ToUpperInvariant() };
                 label.AddToClassList("setup-label");
                 _kickers.Add(label);

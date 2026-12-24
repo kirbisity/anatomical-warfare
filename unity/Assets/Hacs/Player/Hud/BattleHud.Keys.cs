@@ -5,6 +5,7 @@ using Hacs.Menu;
 using Hacs.Prefs;
 using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
+using PadKey = Hacs.Menu.PadKey;
 using UnityEngine;
 using UnityEngine.UIElements;
 #if ENABLE_INPUT_SYSTEM
@@ -28,22 +29,32 @@ namespace Hacs.Player
         /// <summary>The keys as changed, kept.</summary>
         public static void KeepBook() => PlayerPrefs.SetString(PrefKeys.Keys, Book.Save());
 
-        /// <summary>The last hand used was a pad's (the caps say its buttons).</summary>
-        private bool _onPad;
+        /// <summary>The last hand used was a pad's (the caps are its buttons' pictures).</summary>
+        private static bool _onPad => PadDevice.Using;
 
-        /// <summary>What a pad's button is called for an action of the key book, by the letters most pads carry.</summary>
-        private static readonly Dictionary<string, string> PadCaps = new Dictionary<string, string>
+        /// <summary>The cap for an action beside a word: the pad's button drawn, or the key on its cap.</summary>
+        private void AddCap(VisualElement row, string id)
         {
-            ["guard"] = "LB", ["stepOut"] = "RB", ["run"] = "RT", ["wheel"] = "LT", ["lock"] = "R3", ["jump"] = "L3", ["crawl"] = "pad.view", ["special"] = "pad.up", ["art"] = "pad.right", ["sidearm"] = "pad.down",
-        };
+            if (!_onPad) { HudKit.Text(row, "cap", id == "strike" ? W("hint.click") : KeyBook.Cap(Book.KeyOf(id), _lang)); return; }
+            if (id != "strike") { row.Add(new PadGlyph(PadDevice.Book.KeyOf(id), PadDevice.Family)); return; }
+            foreach (string way in new[] { "fromLeft", "head", "fromRight", "body" }) row.Add(new PadGlyph(PadDevice.Book.KeyOf(way), PadDevice.Family));
+        }
 
-        /// <summary>The cap for an action now: the pad's button, or the key it has.</summary>
-        private string KeyCap(string id) => _onPad && PadCaps.TryGetValue(id, out string cap) ? HudWords.Of(_lang, cap) : KeyBook.Cap(Book.KeyOf(id), _lang);
+        private void PadChanged()
+        {
+            _hintsDrawn = null;
+            _comingCap = null;
+            if (_pauseOpen && _root != null) FillSide(_settingsTab);
+        }
+
+        // The pad gone while he fights: the fight waits.
+        private void PadGone() { if (Watch != null && Watch.Played && GameSession.Current.Phase == GamePhase.Playing) PauseOpen = true; }
 
 #if ENABLE_INPUT_SYSTEM
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Register()
         {
+            ShowcaseDirector.PadLook = PadCamera;
             LiveKeyboard.Route = (key, down) => Running != null ? Running.Route(key, down) : key == "ctrl" || key == "alt" ? null : key;
             Action<LiveKeys, double> before = LiveWatch.KeyboardPoll;
             LiveWatch.KeyboardPoll = (keys, now) => { before?.Invoke(keys, now); if (Running != null) Running.PadPoll(keys, now); };
@@ -56,7 +67,6 @@ namespace Hacs.Player
         private string Route(string key, bool down)
         {
             if (!down && (PauseOpen || _handOff.Falling)) { _finalKey = false; _finalSince = double.NaN; }
-            if (_onPad && down) { _onPad = false; _hintsDrawn = null; }
             if (PauseOpen || Photo || _handOff.Falling) return null;
             KeyAction action = Book.ActionOf(key);
             if (action == null) return Book.Route(key);
@@ -72,8 +82,8 @@ namespace Hacs.Player
 
         // ---- the gamepad ----------------------------------------------------------------------------------------------------------
 
-        /// <summary>The stick's dead zone, the trigger's press, the look's speed (rad/s at full throw, across and up), and how long D-pad up is held for a shove.</summary>
-        private const float PadDead = 0.14f, PadPress = 0.45f, PadYaw = 3.0f, PadPitch = 1.6f, PadHold = 0.35f;
+        /// <summary>The look's speed (rad/s at full throw, across and up) at 100%, and how long the special button is held for a shove.</summary>
+        private const float PadYaw = 3.0f, PadPitch = 1.6f, PadHold = 0.35f;
 
         private bool _padStick, _padGuard, _padRun, _padWheel, _padUpDown, _padShoved;
         private float _padUpAt;
@@ -91,111 +101,118 @@ namespace Hacs.Player
             if (want) keys.Press(key, now); else keys.Release(key, now);
         }
 
-        /// <summary>The pad this frame, into the fight's keys (called while a man is played, with the keyboard's poll).</summary>
+        /// <summary>The pad this frame, into the fight's keys (called while a man is played, with the keyboard's poll): each action by the player's own button for it.</summary>
         private void PadPoll(LiveKeys keys, double now)
         {
-            Gamepad pad = Gamepad.current;
+            PadDevice.Poll();
             LiveWatch watch = Watch;
-            if (pad == null || watch == null || !watch.Played) { _padStick = _padGuard = _padRun = _padWheel = false; return; }
-            Vector2 move = pad.leftStick.ReadValue(), look = pad.rightStick.ReadValue();
-            if (!_onPad && (move.magnitude > 0.4f || look.magnitude > 0.4f || AnyButton(pad))) { _onPad = true; _hintsDrawn = null; }
-            bool off = PauseOpen || Photo || _handOff.Falling || !Application.isFocused;
-            // (what was held is let go when the fight stops hearing him)
-            Hold(keys, "t", !off && pad.leftShoulder.isPressed, ref _padGuard, now);
-            Hold(keys, "shift", !off && pad.rightTrigger.ReadValue() > PadPress, ref _padRun, now);
-            bool walks = !off && move.magnitude > PadDead;
-            if (walks) keys.Stick(move.x, -move.y, Mathf.Clamp01((move.magnitude - PadDead) / (1f - PadDead)) * (_padRun ? 1f : 0.58f));   // (under the run's threshold until RT is held)
-            else if (_padStick) keys.StickEnd();
-            _padStick = walks;
-            bool wheel = !off && pad.leftTrigger.ReadValue() > PadPress;
-            if (wheel != _padWheel) { _padWheel = wheel; WheelHeld(wheel); }
-            if (off) { _padUpDown = false; return; }
-            if (pad.leftShoulder.wasPressedThisFrame && !WheelOpen) Did("guard");
-            if (WheelOpen)
+            PadReader pad = PadDevice.Reader;
+            PadBook book = PadDevice.Book;
+            bool Down(string id) => pad.Held(book.KeyOf(id));
+            // (the press that closed a panel or took command is not a blow)
+            bool fresh = Time.frameCount - PadScreens.PressedAt > 1;
+            bool Hit(string id) => fresh && pad.Pressed(book.KeyOf(id));
+            if (!PadDevice.Present || watch == null || !watch.Played)
             {
-                if (look.magnitude > 0.35f) WheelAim(new Vector2(look.x, -look.y));
-                if (pad.leftShoulder.wasPressedThisFrame) StepArm(-1);
-                if (pad.rightShoulder.wasPressedThisFrame) StepArm(1);
-                if (pad.dpad.up.wasPressedThisFrame) WheelShape(-1);
-                if (pad.dpad.down.wasPressedThisFrame) WheelShape(1);
-                if (pad.buttonEast.wasPressedThisFrame) WheelCancel();
+                Hold(keys, "t", false, ref _padGuard, now);
+                Hold(keys, "shift", false, ref _padRun, now);
+                if (_padStick) keys.StickEnd();
+                _padStick = _padWheel = false;
                 return;
             }
-            float dt = Time.unscaledDeltaTime;
-            if (look.magnitude > PadDead) watch.Pad.Follow.Look(Curve(look.x) * PadYaw * dt, -Curve(look.y) * PadPitch * dt, now);
-            if (pad.buttonSouth.wasPressedThisFrame) Tap(keys, HostPad.ClickKey(FightParts.Body, 0), now);
-            if (pad.buttonNorth.wasPressedThisFrame) Tap(keys, HostPad.ClickKey(FightParts.Head, 0), now);
-            if (pad.buttonWest.wasPressedThisFrame) Tap(keys, HostPad.ClickKey(FightParts.Body, -1), now);
-            if (pad.buttonEast.wasPressedThisFrame) Tap(keys, HostPad.ClickKey(FightParts.Body, 1), now);
-            if (pad.dpad.left.wasPressedThisFrame) Tap(keys, HostPad.ClickKey(FightParts.Legs, 0), now);
-            if (pad.rightShoulder.wasPressedThisFrame) { Tap(keys, "e", now); Did("stepOut"); }
-            if (pad.leftStickButton.wasPressedThisFrame) Tap(keys, " ", now);
-            if (pad.rightStickButton.wasPressedThisFrame) { Tap(keys, "tab", now); Did("lock"); }
-            if (pad.selectButton.wasPressedThisFrame) Tap(keys, "c", now);
-            if (pad.dpad.right.wasPressedThisFrame) Tap(keys, "p", now);
-            if (pad.dpad.down.wasPressedThisFrame) Tap(keys, ".", now);
-            // (up: what can be done here, else up on or down from the horse; held, a shove)
-            if (pad.dpad.up.wasPressedThisFrame) { _padUpDown = true; _padShoved = false; _padUpAt = Time.unscaledTime; }
+            float dead = PadDevice.Dead;
+            (float mx, float my, float thrown) = PadStick.Shape(pad.Now.LeftX, pad.Now.LeftY, dead);
+            (float lx, float ly, float _) = PadStick.Shape(pad.Now.RightX, pad.Now.RightY, dead);
+            bool off = PauseOpen || Photo || _handOff.Falling || !Application.isFocused || PadPanel != null;
+            // (what was held is let go when the fight stops hearing him)
+            Hold(keys, "t", !off && Down("guard"), ref _padGuard, now);
+            Hold(keys, "shift", !off && Down("run"), ref _padRun, now);
+            bool walks = !off && thrown > 0f;
+            if (walks) keys.Stick(mx, -my, thrown * (_padRun ? 1f : 0.58f));   // (under the run's threshold until its button is held)
+            else if (_padStick) keys.StickEnd();
+            _padStick = walks;
+            bool wheel = !off && Down("wheel");
+            if (wheel != _padWheel) { _padWheel = wheel; WheelHeld(wheel); }
+            if (!wheel && _padFinal) { _padFinal = _finalKey = false; _finalSince = double.NaN; }
+            if (off) { _padUpDown = false; return; }
+            if (WheelOpen)
+            {
+                if (new Vector2(lx, ly).magnitude > 0.35f) WheelAim(new Vector2(lx, -ly));
+                if (pad.Pressed(PadKey.LB)) StepArm(-1);
+                if (pad.Pressed(PadKey.RB)) StepArm(1);
+                if (pad.Pressed(PadKey.Up)) WheelShape(-1);
+                if (pad.Pressed(PadKey.Down)) WheelShape(1);
+                if (pad.Pressed(PadKey.B)) WheelCancel();
+                // (the last charge, once a battle: held, as its key is)
+                bool final = pad.Held(PadKey.X);
+                if (final != _padFinal) { _padFinal = _finalKey = final; if (!final) _finalSince = double.NaN; }
+                return;
+            }
+            if (_padFinal) { _padFinal = _finalKey = false; _finalSince = double.NaN; }
+            if (Hit("guard")) Did("guard");
+            float dt = Time.unscaledDeltaTime, speed = PadDevice.Settings.Look / 100f;
+            if (lx != 0f || ly != 0f) watch.Pad.Follow.Look(PadStick.Curve(lx) * PadYaw * speed * dt, (PadDevice.Settings.Invert ? 1f : -1f) * PadStick.Curve(ly) * PadPitch * speed * dt, now);
+            void Blow(string id, string part, int side) { if (!Hit(id)) return; Tap(keys, HostPad.ClickKey(part, side), now); Did("strike"); }
+            Blow("body", FightParts.Body, 0);
+            Blow("head", FightParts.Head, 0);
+            Blow("fromLeft", FightParts.Body, -1);
+            Blow("fromRight", FightParts.Body, 1);
+            Blow("legs", FightParts.Legs, 0);
+            if (Hit("stepOut")) { Tap(keys, "e", now); Did("stepOut"); }
+            if (Hit("jump")) Tap(keys, " ", now);
+            if (Hit("lock")) { Tap(keys, "tab", now); Did("lock"); }
+            if (Hit("crawl")) Tap(keys, "c", now);
+            if (Hit("art")) { Tap(keys, "p", now); Did("art"); }
+            if (Hit("sidearm")) Tap(keys, ".", now);
+            // (the special button: what can be done here, else up on or down from the horse; held, a shove)
+            if (Hit("special")) { _padUpDown = true; _padShoved = false; _padUpAt = Time.unscaledTime; }
             if (!_padUpDown) return;
-            if (!_padShoved && pad.dpad.up.isPressed && Time.unscaledTime - _padUpAt > PadHold) { _padShoved = true; Tap(keys, HostPad.ShoveKey, now); }
-            if (pad.dpad.up.isPressed) return;
+            if (!_padShoved && Down("special") && Time.unscaledTime - _padUpAt > PadHold) { _padShoved = true; Tap(keys, HostPad.ShoveKey, now); }
+            if (Down("special")) return;
             _padUpDown = false;
             if (_padShoved) return;
             LivePlayer me = _bout != null ? _bout.Player : null;
             Tap(keys, me != null && !string.IsNullOrEmpty(me.Action) ? "f" : "/", now);
         }
 
-        private static float Curve(float x) => x * Mathf.Abs(x) * 0.6f + x * 0.4f;
+        private bool _padFinal;
 
-        private static bool AnyButton(Gamepad pad) =>
-            pad.buttonSouth.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame
-            || pad.rightShoulder.wasPressedThisFrame || pad.startButton.wasPressedThisFrame || pad.dpad.up.wasPressedThisFrame || pad.dpad.down.wasPressedThisFrame || pad.leftTrigger.wasPressedThisFrame;
+        // ---- the pad outside the fight itself -------------------------------------------------------------------------------------
 
-        // ---- the pad on the panels ------------------------------------------------------------------------------------------------
+        /// <summary>The panel a pad works now (PadScreens): the pause, or the end; null while the fight is watched or played.</summary>
+        public VisualElement PadPanel => _root == null || _root.style.display == DisplayStyle.None || _photo ? null : PauseOpen ? _pause : _end != null && _end.style.display == DisplayStyle.Flex ? _end : null;
 
-        private int _aimed;
-        private VisualElement _aimedIn;
-
-        /// <summary>The pad outside the fight itself: Start opens and closes the pause; on a panel up and down choose a button, A presses it, B goes back; watching, A takes command.</summary>
+        /// <summary>Menu opens and closes the pause (on the end's panel it is the next fight); watching, A takes command, Y stands back, View opens the list of what happened, the
+        /// sticks turn the camera.</summary>
         private void PadPanels(LiveWatch watch)
         {
-            Gamepad pad = Gamepad.current;
-            if (pad == null || !Application.isFocused) return;
-            if (AnyButton(pad)) _activeAt = Time.unscaledTime;
-            if (pad.startButton.wasPressedThisFrame) { PauseOpen = !PauseOpen; return; }
-            VisualElement panel = PauseOpen ? _pause : _end.style.display == DisplayStyle.Flex ? _end : null;
-            if (panel == null)
+            if (!PadDevice.Present || !Application.isFocused || KeySettingsRows.Waiting) return;
+            PadReader pad = PadDevice.Reader;
+            if (pad.Touched) _activeAt = Mathf.Max(_activeAt, Time.unscaledTime);
+            if (_photo) return;
+            if (pad.Pressed(PadKey.Menu))
             {
-                Aim(null, null);
-                if (watch.Played) return;
-                if (pad.buttonSouth.wasPressedThisFrame && _camera.style.display == DisplayStyle.Flex && _take.style.display != DisplayStyle.None) TakeCommand();
-                else if (pad.buttonNorth.wasPressedThisFrame && _wide.style.display != DisplayStyle.None) _live?.FrameAll?.Invoke();
+                if (PadPanel == _end) Again(); else PauseOpen = !PauseOpen;
                 return;
             }
-            List<Button> buttons = panel.Query<Button>().Where(b => b.enabledInHierarchy && b.resolvedStyle.display != DisplayStyle.None && b.worldBound.width > 1f).ToList();
-            if (buttons.Count == 0) return;
-            if (_aimedIn != panel)
-            {
-                _aimedIn = panel;
-                _aimed = Math.Max(0, buttons.FindIndex(b => b.ClassListContains("primary")));
-            }
-            else if (_onPad || AnyButton(pad))
-            {
-                if (pad.dpad.down.wasPressedThisFrame || pad.dpad.right.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame) _aimed++;
-                if (pad.dpad.up.wasPressedThisFrame || pad.dpad.left.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame) _aimed--;
-            }
-            _aimed = (_aimed + buttons.Count) % buttons.Count;
-            Aim(panel, buttons);
-            if (pad.buttonEast.wasPressedThisFrame) { if (PauseOpen) PauseOpen = false; else ResultClosed = true; return; }
-            if (!pad.buttonSouth.wasPressedThisFrame) return;
-            using (NavigationSubmitEvent e = NavigationSubmitEvent.GetPooled()) { e.target = buttons[_aimed]; buttons[_aimed].SendEvent(e); }
+            if (PadPanel != null || watch.Played) return;
+            if (pad.Pressed(PadKey.A) && _camera.style.display == DisplayStyle.Flex && _take.style.display != DisplayStyle.None) { PadScreens.PressedAt = Time.frameCount; TakeCommand(); }
+            else if (pad.Pressed(PadKey.Y) && _wide.style.display != DisplayStyle.None) _live?.FrameAll?.Invoke();
+            else if (pad.Pressed(PadKey.View)) LogOpen = !LogOpen;
         }
 
-        private void Aim(VisualElement panel, List<Button> buttons)
+        /// <summary>The watching camera moved by the pad (drawn as a mouse's drag, px, and its wheel): the right stick turns it, the triggers go in and out. Nothing while a man is played.</summary>
+        private static Vector3 PadCamera()
         {
-            if (panel == null) { _aimedIn = null; return; }
-            for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("aimed", i == _aimed);
+            BattleHud hud = Running;
+            if (hud == null || !PadDevice.Using || !Application.isFocused || Watch == null || Watch.Played || hud.PadPanel != null) return Vector3.zero;
+            PadInput now = PadDevice.Reader.Now;
+            (float x, float y, float _) = PadStick.Shape(now.RightX, now.RightY, PadDevice.Dead);
+            float dt = Time.unscaledDeltaTime, speed = 620f * PadDevice.Settings.Look / 100f * (Screen.height / 1080f);
+            float zoom = (now.Has(PadKey.LT) ? 1f : 0f) - (now.Has(PadKey.RT) ? 1f : 0f);
+            return new Vector3(-PadStick.Curve(x) * speed * dt, (PadDevice.Settings.Invert ? -1f : 1f) * -PadStick.Curve(y) * speed * dt, zoom * 420f * dt);
         }
+
 #else
         private void PadPanels(LiveWatch watch) { }
 #endif

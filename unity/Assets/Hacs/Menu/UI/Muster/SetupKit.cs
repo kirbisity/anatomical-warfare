@@ -68,6 +68,7 @@ namespace Hacs.Menu.UI
             button.style.color = on ? OnGold : Ink;
             // (dark on gold reads thin: the chosen one is bold)
             button.style.unityFontStyleAndWeight = on ? FontStyle.Bold : FontStyle.Normal;
+            button.EnableInClassList(PadMarks.On, on);
         }
 
         public static void Border(VisualElement element, Color colour)
@@ -101,7 +102,7 @@ namespace Hacs.Menu.UI
             VisualElement head = Row();
             head.style.flexWrap = Wrap.NoWrap;
             head.style.marginBottom = 10;
-            head.Add(Pill(back, goBack));
+            head.Add(Pill(back, goBack).Pad(PadMarks.Back));
             Label heading = Text(title, 26f, true, Gold);
             heading.style.marginLeft = 8;
             heading.style.flexShrink = 1;

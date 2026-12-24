@@ -23,7 +23,7 @@ namespace Hacs.Menu.UI
         public CreatorPicker(Strings strings)
         {
             _strings = strings;
-            Root = new VisualElement { name = "creator-picker" };
+            Root = new VisualElement { name = "creator-picker" }.Pad(PadMarks.Modal);
             Root.StretchToParentSize();
             Root.style.backgroundColor = new Color(0.04f, 0.035f, 0.03f, 0.98f);
             Root.style.paddingTop = Root.style.paddingBottom = Root.style.paddingLeft = Root.style.paddingRight = 24;
@@ -38,7 +38,7 @@ namespace Hacs.Menu.UI
             scroll.style.flexBasis = 0;
             scroll.style.marginTop = 8;
             _list = scroll.contentContainer;
-            _close = CreatorWidgets.Flat("picker-close");
+            _close = CreatorWidgets.Flat("picker-close").Pad(PadMarks.Back);
             _close.clicked += Close;
             _close.style.alignSelf = Align.FlexStart;
             _close.style.marginTop = 10;

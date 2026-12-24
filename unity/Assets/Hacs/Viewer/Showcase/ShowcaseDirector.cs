@@ -3506,9 +3506,20 @@ namespace Hacs.Viewer.Showcase
         private float _mouseAt = -100f, _mouseYaw, _mousePitch, _mouseDistance;
         private Vector3 _mouseTarget, _mouseTargetVelocity;
 
+        /// <summary>A gamepad's share of the watching camera this frame, as a drag (px) and a wheel (z); null: none (the player's assembly sets it).</summary>
+        public static Func<Vector3> PadLook;
+        private Vector2 _padDrag;
+
         /// <summary>Round 21: the mouse this frame (the page's wheel deltaY: a notch of the Input System's uniform scroll is the page's 100).</summary>
         private MouseCamera.Pointer ReadPointer()
         {
+            Vector3 pad = PadLook != null ? PadLook() : Vector3.zero;
+            if (pad != Vector3.zero)
+            {
+                _mouse.PagePixel = LiveMouse.DisplayScale;
+                _padDrag += new Vector2(pad.x, pad.y);
+                return new MouseCamera.Pointer { View = pad.x != 0f || pad.y != 0f, Position = _padDrag, Wheel = pad.z };
+            }
             var mouse = UnityEngine.InputSystem.Mouse.current;
             if (mouse == null) return default;
             var keys = UnityEngine.InputSystem.Keyboard.current;

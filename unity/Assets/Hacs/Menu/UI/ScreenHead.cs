@@ -32,6 +32,7 @@ namespace Hacs.Menu.UI
             _right = root.Q<FlankRule>("flank-right");
             _back.RemoveFromClassList(Button.ussClassName);   // the theme's button look is not wanted: ScreenHead.uss alone styles it
             _back.clicked += () => Back?.Invoke();
+            _back.Pad(PadMarks.Back);
         }
 
         /// <summary>Back was pressed.</summary>

@@ -62,6 +62,7 @@ namespace Hacs.Menu.UI
             budget.RegisterValueChangedCallback(e => { _sheet.SetBudgetScale(Math.Pow(2, e.newValue)); ShowWords(); });
             // (let go: a game-rolled enemy is rolled again at the new budget now; one the player built is his, kept until the next Random)
             budget.RegisterCallback<PointerUpEvent>(_ => BudgetSet(), TrickleDown.TrickleDown);
+            budget.PadSettled(BudgetSet);
             Add(budget);
             VisualElement tools = SetupKit.Row();
             tools.Add(SetupKit.Pill(strings.T("muster.random"), RollSide, 13f));

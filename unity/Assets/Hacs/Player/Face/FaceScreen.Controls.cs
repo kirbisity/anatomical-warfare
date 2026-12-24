@@ -6,6 +6,7 @@ using Hacs.Menu;
 using Hacs.Menu.Setup;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Hacs.Menu.UI;
 
 namespace Hacs.Player.FaceMaker
 {
@@ -50,9 +51,11 @@ namespace Hacs.Player.FaceMaker
             actions.style.marginTop = 6;
             Button random = Chip(_strings.T("face.randomize"), false, () => Use(FaceEditor.KeepMakeup(FaceSculpt.Random(() => UnityEngine.Random.value), _sculpt), true));
             random.name = "face-random";
+            random.Pad(PadMarks.Y);
             actions.Add(random);
             Button similar = Chip(_strings.T("face.similar"), _similar != null, () => { _similar = MakeSimilar(); Redraw(); });
             similar.name = "face-similar";
+            similar.Pad(PadMarks.X);
             actions.Add(similar);
             Button reset = Chip(_strings.T("face.reset"), false, () => { _similar = null; Use(FaceEditor.KeepMakeup(FaceSculpt.Default(_sculpt.Preset, _sculpt.Sex), _sculpt), true); });
             reset.name = "face-reset";

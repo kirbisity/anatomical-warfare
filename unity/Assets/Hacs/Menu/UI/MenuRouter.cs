@@ -108,7 +108,22 @@ namespace Hacs.Menu.UI
             }
         }
 
-        private void Update() => Backdrop?.Seek(Time.unscaledTime - _start);
+        private void Update()
+        {
+            Backdrop?.Seek(Time.unscaledTime - _start);
+            DeskScale();
+        }
+
+        private int _scaledFor;
+
+        // The menu was drawn at one size of pixel whatever the screen: at 2560 by 1440 its words were three quarters of their size at 1080, and at 4K half (the rosters could not be
+        // read from a chair, let alone a sofa). A player's screen over 1080 lines draws it larger by as much. (Not in the editor, where the settings are the project's own file.)
+        private void DeskScale()
+        {
+            if (Application.isMobilePlatform || Application.isEditor || document == null || document.panelSettings == null || _scaledFor == UnityEngine.Screen.height) return;
+            _scaledFor = UnityEngine.Screen.height;
+            document.panelSettings.scale = Mathf.Clamp(UnityEngine.Screen.height / 1080f, 1f, 3f);
+        }
 
         private void OnDestroy() => Release();
 
@@ -173,6 +188,7 @@ namespace Hacs.Menu.UI
             _ground = Gradients.ScreenGround();
             _home = new HomeScreen(homeLayout, _strings, _catalog);
             _home.Chosen += OnHomeChosen;
+            _home.QuitAsked += AskQuit;
             _stack.Clear();
             Push(_home.Root, HomeScreen.PosterGroup, null, ownGround: true);
         }
@@ -296,7 +312,7 @@ namespace Hacs.Menu.UI
         {
             if (document == null) return;
             _overlay?.RemoveFromHierarchy();
-            _overlay = new VisualElement { name = dismissable ? "refusal" : "loading", pickingMode = PickingMode.Position };
+            _overlay = new VisualElement { name = dismissable ? "refusal" : "loading", pickingMode = PickingMode.Position }.Pad(PadMarks.Modal);
             _overlay.StretchToParentSize();
             _overlay.style.backgroundColor = new Color(0.04f, 0.035f, 0.03f, dismissable ? 0.85f : 1f);
             _overlay.style.justifyContent = Justify.Center;
@@ -309,9 +325,48 @@ namespace Hacs.Menu.UI
             text.style.color = new Color(0.75f, 0.72f, 0.66f);
             _overlay.Add(head);
             _overlay.Add(text);
-            if (dismissable) _overlay.RegisterCallback<PointerDownEvent>(_ => { _overlay?.RemoveFromHierarchy(); _overlay = null; });
+            if (dismissable)
+            {
+                _overlay.RegisterCallback<PointerDownEvent>(e => { if (e.target == _overlay) CloseOverlay(); });
+                var shut = new Button(CloseOverlay) { name = "overlay-close", text = _strings.T("cards.close") };
+                SideButtonLook(shut);
+                shut.style.marginTop = 18;
+                shut.style.minWidth = 120;
+                _overlay.Add(shut.Pad(PadMarks.Back));
+            }
             document.rootVisualElement.Add(_overlay);
         }
+
+        private void CloseOverlay()
+        {
+            _overlay?.RemoveFromHierarchy();
+            _overlay = null;
+        }
+
+        // Leaving the game, asked once more: a button beside the settings is easily pressed.
+        private void AskQuit()
+        {
+            Overlay(HudWords.Of(_strings.Lang, "quit.title"), "", true);
+            Button stay = _overlay.Q<Button>("overlay-close");
+            stay.text = HudWords.Of(_strings.Lang, "quit.no");
+            var quit = new Button(() => { PlayerPrefs.Save(); Quit(); }) { name = "quit-yes", text = HudWords.Of(_strings.Lang, "quit.yes") };
+            SideButtonLook(quit);
+            quit.style.marginTop = 6;
+            quit.style.minWidth = 120;
+            _overlay.Insert(_overlay.IndexOf(stay), quit.Pad(PadMarks.First));
+        }
+
+        /// <summary>What leaves the game (the proof puts its own here, to press Quit and stay).</summary>
+        public static Action Quit = Application.Quit;
+
+        // ---- what the pad's layer asks ----
+
+        /// <summary>The menu's whole panel, and the screen on top of the stack.</summary>
+        public VisualElement Panel => document != null ? document.rootVisualElement : null;
+        public VisualElement Top => _stack.Count > 0 ? _stack.Peek().Root : null;
+
+        /// <summary>Room kept at the foot of every screen (the pad's line of buttons).</summary>
+        public void KeepFoot(float height) { if (_stage != null && _stage.style.bottom != height) _stage.style.bottom = height; }
 
         private void OpenLevels()
         {
@@ -495,7 +550,7 @@ namespace Hacs.Menu.UI
         {
             if (document == null) { StartGame(request); return; }
             _overlay?.RemoveFromHierarchy();
-            _overlay = new VisualElement { name = "side-pick", pickingMode = PickingMode.Position };
+            _overlay = new VisualElement { name = "side-pick", pickingMode = PickingMode.Position }.Pad(PadMarks.Modal);
             _overlay.StretchToParentSize();
             _overlay.style.backgroundColor = new Color(0.04f, 0.035f, 0.03f, 0.9f);
             _overlay.style.justifyContent = Justify.Center;
@@ -525,7 +580,7 @@ namespace Hacs.Menu.UI
                 button.style.whiteSpace = WhiteSpace.Normal;
                 _overlay.Add(button);
             }
-            var cancel = new Button(() => { _overlay?.RemoveFromHierarchy(); _overlay = null; }) { name = "side-cancel", text = SetupWords.Of(_strings, "back") };
+            var cancel = new Button(CloseOverlay) { name = "side-cancel", text = SetupWords.Of(_strings, "back") }.Pad(PadMarks.Back);
             cancel.style.marginTop = 14;
             SideButtonLook(cancel);
             cancel.style.minWidth = 120;

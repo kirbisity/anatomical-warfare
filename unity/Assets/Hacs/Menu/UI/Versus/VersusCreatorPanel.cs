@@ -38,6 +38,7 @@ namespace Hacs.Menu.UI
             Root.style.backgroundColor = new Color(0.04f, 0.035f, 0.03f, 0.96f);
             Root.style.paddingTop = Root.style.paddingBottom = Root.style.paddingLeft = Root.style.paddingRight = 24;
             Root.style.display = DisplayStyle.None;
+            Root.Pad(PadMarks.Modal);
 
             _title = new Label { name = "creator-title" };
             _title.style.color = Gold;
@@ -74,7 +75,7 @@ namespace Hacs.Menu.UI
             _note.style.color = Dim;
             _note.style.fontSize = 13;
             _note.style.minHeight = 18;
-            _dots = new VisualElement { name = "creator-dots" };
+            _dots = new VisualElement { name = "creator-dots" }.Pad(PadMarks.Tabs);
             _dots.style.flexDirection = FlexDirection.Row;
             _dots.style.flexWrap = Wrap.Wrap;
             _dots.style.marginTop = 6;
@@ -88,9 +89,9 @@ namespace Hacs.Menu.UI
             nav.style.flexDirection = FlexDirection.Row;
             nav.style.justifyContent = Justify.SpaceBetween;
             nav.style.marginTop = 10;
-            _back = Flat("creator-back");
+            _back = Flat("creator-back").Pad(PadMarks.Back);
             _back.clicked += Back;
-            _next = Flat("creator-next");
+            _next = Flat("creator-next").Pad(PadMarks.Start);
             _next.clicked += Next;
             nav.Add(_back);
             nav.Add(_next);
@@ -278,6 +279,8 @@ namespace Hacs.Menu.UI
             {
                 int at = i;
                 Button dot = Chip("creator-dot-" + FighterCreator.Steps[i], (i + 1).ToString(CultureInfo.InvariantCulture), i == _step, () => GoTo(at));
+                dot.EnableInClassList(PadMarks.On, i == _step);
+                dot.Pad(PadMarks.Skip);   // (the shoulders go through the steps)
                 dot.tooltip = StepTitle(FighterCreator.Steps[i]);
                 _dots.Add(dot);
             }

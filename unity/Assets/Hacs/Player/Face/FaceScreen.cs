@@ -5,6 +5,7 @@ using Hacs.Menu.Setup;
 using Hacs.Viewer;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Hacs.Menu.UI;
 
 namespace Hacs.Player.FaceMaker
 {
@@ -220,6 +221,7 @@ namespace Hacs.Player.FaceMaker
             head.style.alignItems = Align.Center;
             var back = Chip(BackLabel.Pick(lang), false, () => Back?.Invoke());
             back.name = "face-back";
+            back.Pad(PadMarks.Back);
             head.Add(back);
             var title = new Label(Title.Pick(lang).ToUpperInvariant()) { name = "face-title" };
             title.style.fontSize = 26;
@@ -243,7 +245,8 @@ namespace Hacs.Player.FaceMaker
             _picture = new Image { image = _preview.Texture, scaleMode = ScaleMode.ScaleToFit, name = "face-preview" };
             _picture.style.borderTopWidth = _picture.style.borderBottomWidth = _picture.style.borderLeftWidth = _picture.style.borderRightWidth = 1;
             _picture.style.borderTopColor = _picture.style.borderBottomColor = _picture.style.borderLeftColor = _picture.style.borderRightColor = Line;
-            // dragging across the head turns it
+            // dragging across the head turns it; so does the pad's right stick
+            _picture.PadTurn(by => { _yaw = Mathf.Clamp(_yaw + by, -100f, 100f); _preview.Yaw = _yaw; _preview.Render(); });
             _picture.RegisterCallback<PointerDownEvent>(e => { _dragging = true; _dragFrom = e.position.x; _picture.CapturePointer(e.pointerId); });
             _picture.RegisterCallback<PointerMoveEvent>(e =>
             {
@@ -255,7 +258,7 @@ namespace Hacs.Player.FaceMaker
             column.Add(_picture);
             // the three views (front, three-quarter, side)
             column.Add(Heading(_strings.T("face.views")));
-            var views = Row();
+            var views = Row().Pad(PadMarks.Tabs);
             foreach (KeyValuePair<string, float> view in Views) // js-for-of
             {
                 float turn = view.Value;
@@ -309,6 +312,7 @@ namespace Hacs.Player.FaceMaker
         {
             var chip = new Button(click) { text = text };
             chip.RemoveFromClassList(Button.ussClassName);
+            chip.EnableInClassList(PadMarks.On, on);
             chip.style.marginRight = 6;
             chip.style.marginTop = 6;
             chip.style.paddingLeft = chip.style.paddingRight = 10;

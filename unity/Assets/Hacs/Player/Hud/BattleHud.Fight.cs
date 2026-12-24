@@ -28,7 +28,9 @@ namespace Hacs.Player
         private TargetRing _ring;
         private ZoneMark _zone;
         private HudIcon _foeLock;
-        private Label _foeName, _foeTag, _toastBlow, _toastHow, _comingWhat, _comingKey, _comingDo, _darkWord;
+        private Label _foeName, _foeTag, _toastBlow, _toastHow, _comingWhat, _comingDo, _darkWord;
+        private VisualElement _comingKey;
+        private string _comingCap;
         private string _hintsDrawn;
         private float _markUntil = -100f, _toastUntil = -100f, _comingUntil = -100f;
         private HostAsk _askSeen;
@@ -69,7 +71,8 @@ namespace Hacs.Player
             _root.Insert(4, _toast);
             _coming = HudKit.Box(null, "toast coming plate");
             _comingWhat = HudKit.Text(_coming, "bad");
-            _comingKey = HudKit.Text(_coming, "cap");
+            _comingKey = HudKit.Box(_coming, "row coming-key");
+            _comingCap = null;
             _comingDo = HudKit.Text(_coming, "");
             _root.Insert(5, _coming);
             _hints = HudKit.Box(_root, "hints plate fades");
@@ -202,7 +205,13 @@ namespace Hacs.Player
             bool deflects = bout.Player != null && bout.Player.Can(LivePlayer.Deflects), peril = bout.Me != null && bout.Me.peril != null && System.Array.IndexOf(bout.Me.peril, foe) >= 0;
             HudKit.Set(_comingWhat, Blow(strike));
             // (a stroke that cannot be deflected is stepped out of: perilmark.js)
-            HudKit.Set(_comingKey, KeyCap(peril ? "stepOut" : "guard"));
+            string cap = peril ? "stepOut" : "guard";
+            if (_comingCap != cap)
+            {
+                _comingCap = cap;
+                _comingKey.Clear();
+                AddCap(_comingKey, cap);
+            }
             HudKit.Set(_comingDo, W(peril ? "touch.stepOut" : deflects ? "touch.deflect" : "touch.guard"));
             _comingUntil = now + ComingFor;
         }
@@ -218,11 +227,22 @@ namespace Hacs.Player
         private void Heard(FeelEvent e)
         {
             LiveWatch watch = Watch;
+            Feel(e, watch);
             string how = watch != null && watch.Played ? LiveTouch.OutcomeOf(e, watch.Pad.Player) : null;
             if (how == null || _toastHow == null) return;
             if (e.kind != "bladeBlock" && !string.IsNullOrEmpty(e.punch)) HudKit.Set(_toastBlow, Blow(e.punch));
             HudKit.Set(_toastHow, W("fightui.outcome." + how));
             _toastUntil = Time.unscaledTime + ToastFor;
+        }
+
+        /// <summary>The hands feel the player's own blows and those he takes. Another's fight shakes nothing.</summary>
+        private static void Feel(FeelEvent e, LiveWatch watch)
+        {
+            if (e == null || watch == null || !watch.Played || !PadDevice.Using) return;
+            int me = watch.Pad.Player;
+            if (me < 0 || e.attacker != me && e.defender != me) return;
+            // (a blade that met his: the one whose blow it was is the attacker)
+            PadDevice.Rumble(PadRumble.Of(e.kind, e.attacker == me, e.big ? 1f : (float)e.hit));
         }
 
         // ---- his fall ------------------------------------------------------------------------------------------------------------
@@ -292,12 +312,11 @@ namespace Hacs.Player
             foreach (string id in show)
             {
                 VisualElement row = HudKit.Box(_hints, "row hint");
-                HudKit.Text(row, "cap", id == "strike" ? StrikeCap() : KeyCap(id));
+                AddCap(row, id);
                 HudKit.Text(row, "hint-word", id == "special" ? ActionWord(me.Action) : id == "guard" ? W(me != null && me.Can(LivePlayer.Deflects) ? "hint.deflect" : "hint.guard") : W("hint." + id));
             }
         }
 
-        private string StrikeCap() => _onPad ? "A X B Y" : W("hint.click");
 
         private string ActionWord(string action)
         {
