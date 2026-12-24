@@ -1,5 +1,5 @@
 // Hacs/Showcase/Kit's vertex (Viewer/Render/KitShelf.cs KitMeshes writes the mesh, BodyRendererKits.cs the bones). _BoneBase is a man's kit's block in _Bones: six
-// rows of his own (four colours, then the bits of the parts he has lost and his side's badge), then three a bone: the rig's 17 fitted to him and the kit's own.
+// rows of his own (four colours, then the bits of the parts he has lost his side's badge, and how far a level of his kit has faded into another, HacsFade), then three a bone: the rig's 17 fitted to him and the kit's own.
 // uv1: the colour a vertex takes (or -1), its part, how free it hangs (0 at a seam, 1 at a free edge), its finish.
 #ifndef HACS_KIT_VERT_INCLUDED
 #define HACS_KIT_VERT_INCLUDED

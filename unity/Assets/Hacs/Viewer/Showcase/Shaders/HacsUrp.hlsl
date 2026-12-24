@@ -119,6 +119,21 @@ struct Varyings
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
+#if defined(_HACS_FADE) && !defined(HACS_PASS_SHADOW)
+// One body fading into another on the same bones (BodyRendererClose.cs, a kit's levels in BodyRendererKits.cs): the pixels of a screen's dither shared between the two, `share` of them the one's, and the
+// rest, named by -share, the other's.
+void HacsFade(Varyings i)
+{
+#ifdef HACS_KIT
+    float share = _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3 + 5].x;
+#else
+    float share = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).a;
+#endif
+    float dither = frac(52.9829189 * frac(dot(floor(i.positionCS.xy), float2(0.06711056, 0.00583715))));
+    clip(share > 0.0 ? share - dither - 1e-4 : dither + share);
+}
+#endif
+
 // What a shader says of its surface.
 struct HacsSurf
 {
@@ -325,11 +340,19 @@ Varyings DepthVertex(Attributes a)
 
 half4 DepthFragment(Varyings i) : SV_TARGET
 {
+#ifdef _HACS_FADE
+    UNITY_SETUP_INSTANCE_ID(i);
+    HacsFade(i);
+#endif
     return 0;
 }
 
 half4 NormalsFragment(Varyings i) : SV_TARGET
 {
+#ifdef _HACS_FADE
+    UNITY_SETUP_INSTANCE_ID(i);
+    HacsFade(i);
+#endif
     return half4(NormalizeNormalPerPixel(i.normalWS), 0.0);
 }
 #endif

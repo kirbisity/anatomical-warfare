@@ -6,7 +6,7 @@ namespace Hacs.Viewer
     /// <summary>
     /// The Unity meshes, textures and materials of <see cref="HelmetMeshFile"/>'s pieces, made once. The JS world is right handed and Unity's is not: each mesh is
     /// mirrored in z where it is made (z negated, normals too, every triangle wound the other way: a, c, b), as the lofted bodies and the weapons are (RENDER-PORT.md, Axes).
-    /// A vertex carries the albedo in its colour (alpha 255: a back face), its sheet coordinates in uv0, its roughness (x) and metalness (y) in uv1. The sheets' images
+    /// A vertex carries the albedo in its colour (alpha 255: a back face), its sheet coordinates in uv0, its roughness (x) and metalness (y) in uv1, and whether it is a hat's lacquer (z). The sheets' images
     /// become textures of the same mirroring: the page's first row is the image's top, Unity's is the bottom, so the rows are turned over.
     /// </summary>
     public sealed class HelmetMeshes
@@ -87,14 +87,15 @@ namespace Hacs.Viewer
             var normals = new Vector3[n];
             var colours = new Color32[n];
             var uv = new Vector2[n];
-            var pbr = new Vector2[n];
+            var pbr = new List<Vector3>(n);
+            float hat = Hat(p) ? 1f : 0f;
             for (int i = 0; i < n; i++)
             {
                 vertices[i] = new Vector3(at[i * 3], at[i * 3 + 1], -at[i * 3 + 2]);
                 normals[i] = new Vector3(to[i * 3], to[i * 3 + 1], -to[i * 3 + 2]);
                 colours[i] = new Color32(p.Rgba[i * 4], p.Rgba[i * 4 + 1], p.Rgba[i * 4 + 2], p.Rgba[i * 4 + 3]);
                 uv[i] = new Vector2(p.Uv[i * 2], p.Uv[i * 2 + 1]);
-                pbr[i] = new Vector2(p.Rough[i] / 100f, p.Metal[i] / 255f);
+                pbr.Add(new Vector3(p.Rough[i] / 100f, p.Metal[i] / 255f, hat));
             }
             var triangles = new int[p.Indices.Length];
             for (int t = 0; t < triangles.Length; t += 3)
@@ -109,12 +110,16 @@ namespace Hacs.Viewer
             mesh.normals = normals;
             mesh.colors = LookColor.ToLinear(colours);
             mesh.uv = uv;
-            mesh.uv2 = pbr;
+            mesh.SetUVs(1, pbr);
             mesh.triangles = triangles;
             if (p.Mode != HelmetMeshFile.ModePlain) mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             return mesh;
         }
+
+        /// <summary>Whether a piece is a hat of lacquer or blackened iron, never a harness's polished steel: an ashigaru's jingasa, a kasa, the Ming regular's iron douli.</summary>
+        public static bool Hat(HelmetPiece p) =>
+            p.Group == "headgear" && (p.FitKind == "jingasa" || p.FitKind == "kasa" || p.FitKind == "mingHat" && HelmetLookDress.Douli(HelmetLookDress.LookOf(p.Key, p.Group)));
 
         /// <summary>The material of a piece not in the file as it is (a look's piece painted in a man's colours: its war mask's lacquer may be his), shared by every piece of its class.</summary>
         public Material MaterialFor(HelmetPiece p) => MakeMaterial(p);

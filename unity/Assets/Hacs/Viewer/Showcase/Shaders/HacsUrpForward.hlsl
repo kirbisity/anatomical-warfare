@@ -155,12 +155,22 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
     float black = 0;
 #if !defined(HACS_ARMOUR) && !defined(HACS_KIT)
     black = steel * (1.0 - smoothstep(0.06, 0.18, top)) * saturate(_HacsFigureLight.y);
+    // (a hat of lacquer or blackened iron says so itself, uv1.z: HelmetMeshes.Hat, whatever its paint)
+    bool hat = i.uv1.z > 0.5;
+    if (hat) black = steel;
     steel -= black;
     if (black > 0)
     {
         s.metallic = lerp(s.metallic, 0.3, black);
         s.smoothness = lerp(s.smoothness, min(s.smoothness, _HacsFigureLight.w > 0 ? _HacsFigureLight.w : 0.6), black);
         s.coat *= 1.0 - 0.7 * black;
+        if (hat)
+        {
+            // worn urushi in the field: no metal in it, a broad dim light, no clear coat's mirror
+            s.metallic *= 1.0 - black;
+            s.smoothness = min(s.smoothness, 0.42);
+            s.coat *= 1.0 - black;
+        }
     }
 #endif
     if (steel > 0)
@@ -235,6 +245,9 @@ float4 _HacsBadge;   // (BodyRenderer: SignsKit.Sewn)
 half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_TARGET
 {
     UNITY_SETUP_INSTANCE_ID(i);
+#ifdef _HACS_FADE
+    HacsFade(i);
+#endif
     HacsSurf s = (HacsSurf)0;
     s.normalWS = half3(normalize(i.normalWS));
     s.occlusion = 1;

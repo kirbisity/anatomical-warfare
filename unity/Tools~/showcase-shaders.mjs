@@ -52,7 +52,7 @@ ${cull}${o.blend ? `            Blend SrcAlpha OneMinusSrcAlpha
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
-${o.pragmas ?? ''}            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+${o.pragmas ?? ''}${o.fade ?? ''}            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
 ${defs}
             #define HACS_PASS_FORWARD
             #include "HacsUrp.hlsl"
@@ -90,7 +90,7 @@ ${cull}            ZWrite On
             #pragma vertex DepthVertex
             #pragma fragment DepthFragment
             #pragma multi_compile_instancing
-${defs}
+${o.fade ?? ''}${defs}
             #define HACS_PASS_DEPTH
             #include "HacsUrp.hlsl"
             ENDHLSL
@@ -105,7 +105,7 @@ ${cull}            ZWrite On
             #pragma vertex DepthVertex
             #pragma fragment NormalsFragment
             #pragma multi_compile_instancing
-${defs}
+${o.fade ?? ''}${defs}
             #define HACS_PASS_NORMALS
             #include "HacsUrp.hlsl"
             ENDHLSL
@@ -311,7 +311,7 @@ void HacsArmourSkin(Attributes a, inout float3 p, inout float3 n, inout float4 t
     s.sheen = (_Mode > 1.5 && _Mode < 2.5 && _Fabric > 0.5) ? 0.55 * (1.0 - saturate(o.Metallic * 2.0)) : 0;
 }
 `;
-  generated['Armour.shader'] = gen('Hacs/Showcase/Armour', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR\n${I}#define HACS_ARMOUR\n${I}#define HACS_FINISH`, '', '', { include: 'HacsArmourSurf.g.hlsl', properties: propertiesOf(p), cull: '[_Cull]' });
+  generated['Armour.shader'] = gen('Hacs/Showcase/Armour', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR\n${I}#define HACS_ARMOUR\n${I}#define HACS_FINISH`, '', '', { fade: `${I}#pragma multi_compile_local_fragment _ _HACS_FADE\n`, include: 'HacsArmourSurf.g.hlsl', properties: propertiesOf(p), cull: '[_Cull]' });
 }
 
 // ---------------------------------------------------------------- the open air: the land and the plants (slice F1)

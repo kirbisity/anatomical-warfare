@@ -167,6 +167,7 @@ namespace Hacs.Viewer.Showcase
             _warmMs = (LoadLap.Now - warm) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             // (lane 6: the iPhone tier's cheaper armour finish)
             HacsPhoneShading.Apply(Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone);
+            BodyRenderer.Phone = Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone;
             ShaderLookup.Override = Resolve;
             Retune();
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = true;

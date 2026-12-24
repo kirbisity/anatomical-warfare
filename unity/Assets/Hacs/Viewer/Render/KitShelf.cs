@@ -37,6 +37,9 @@ namespace Hacs.Viewer
 
         public Mesh Mesh => _mesh != null ? _mesh : _mesh = KitMeshes.Of(File);
         public Material Material => _material != null ? _material : _material = KitMeshes.MaterialOf(File);
+        /// <summary>Its material for a man whose kit is fading from one level into another (null where it has none).</summary>
+        public Material Fading => _fading != null ? _fading : Material == null ? null : _fading = BodyRenderer.FadeOf(Material);
+        private Material _fading;
     }
 
     /// <summary>A kit's levels, near to far. One it has no file for is drawn at the nearest it has.</summary>
