@@ -22,12 +22,23 @@ namespace Hacs.Sim.Tests
         {
             World world = BodyDumpBench.Started(scene, seed, out ControlPlay play, out SimHost sim);
             var loaded = new Dictionary<double, double>();
+            var injury = new Dictionary<double, double>();
             var found = new List<string>();
             int read = 0;
             broken = 0;
             while (world.Time < seconds && world.Verdict == null)
             {
                 SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
+                // (An injury is always something's doing from outside him: a blow, a tread, the floor he came down on. Not every one is told
+                // as an event that names him (the floor's bruises are not), so a part's injury grown is read off him.)
+                foreach (Fighter f in world.Fighters)
+                {
+                    double sum = 0;
+                    if (f.Trauma != null) foreach (KeyValuePair<string, double> part in f.Trauma) sum += part.Value;
+                    if (f.TraumaDue != null) foreach (KeyValuePair<string, double> part in f.TraumaDue) sum += part.Value;
+                    if (injury.TryGetValue(f.Id, out double had) && sum > had + 1e-9) loaded[f.Id] = world.Time;
+                    injury[f.Id] = sum;
+                }
                 if (read > world.Events.Count) read = 0;
                 for (; read < world.Events.Count; read++)
                 {
@@ -49,7 +60,17 @@ namespace Hacs.Sim.Tests
                     if (man.Clinch != null || man.Mount != null) last = world.Time;
                     foreach (Fighter other in world.Fighters)
                         if (other != man && ((other.Clinch != null && other.Clinch.Target == man.Id) || (other.Pin != null && other.Pin.Target == man.Id))) last = world.Time;
-                    if (world.Time - last > within) found.Add(world.Time.ToString("0.00") + " s man " + man.Id + " " + man.State + " " + e.Joint);
+                    if (world.Time - last > within)
+                    {
+                        // (what was said of him in the five seconds before, for the reader of a failure)
+                        string said = "";
+                        for (int k = 0; k < read; k++)
+                        {
+                            SimEvent was = world.Events[k];
+                            if (was.Time > world.Time - 5 && (was.Fighter == man.Id || was.Defender == man.Id)) said += " " + was.Kind + "@" + was.Time.ToString("0.00") + (was.Effects != null && was.Effects.Count > 0 ? "(" + string.Join(";", was.Effects) + ")" : "");
+                        }
+                        found.Add(world.Time.ToString("0.00") + " s man " + man.Id + " " + man.State + " " + e.Joint + (man.Crawling == true ? " crawling" : "") + " [" + said.Trim() + "]");
+                    }
                 }
             }
             return found;
