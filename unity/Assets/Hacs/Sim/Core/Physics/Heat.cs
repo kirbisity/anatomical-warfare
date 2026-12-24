@@ -97,12 +97,26 @@ namespace Hacs.Sim.Physics
             return JsMath.Hypot(v[0], v[1]);
         }
 
+        /// <summary>
+        /// His kit as kilos of his own body that would cost as much to move at this pace: each place's weight at its own rate (tables/armourbuild.json `carry`: a kilo on the foot
+        /// costs over five times one on the trunk, a kilo on the trunk what a kilo of himself does), and the drag of stiff layers over his legs. (The web's one rate for all armour,
+        /// armourPerKg, is read no more.) A load alone, as a machine's, at the plain rate.
+        /// </summary>
+        private static double LoadKg(CfgWorldHeat spec, Fighter fighter, Kit kit, double speed)
+        {
+            BodyLoad load = fighter.Body.Load;
+            if (load == null) return (kit.ArmourKg + kit.CarriedKg) * spec.CarriedPerKg;
+            // (A pack already lowers his aerobic, body.js `packed`: its own kilos are left out.)
+            return Js.Max(0, (speed >= spec.RunFrom ? load.RunKg : load.WalkKg) - (fighter.Body.Inputs?.Outfit?.PackKg ?? 0));
+        }
+
         /// <summary>loadWatts(fighter): the extra metabolic power (W) his armour and load cost him to move at his speed now.</summary>
         public static double LoadWatts(Config config, Fighter fighter)
         {
             Kit kit = KitHeat(config, fighter);
             CfgWorldHeat spec = config.World.Heat;
-            return MovingWattsPerKg(spec, GroundSpeed(fighter)) * (kit.ArmourKg * spec.ArmourPerKg + kit.CarriedKg * spec.CarriedPerKg);
+            double speed = GroundSpeed(fighter);
+            return MovingWattsPerKg(spec, speed) * LoadKg(spec, fighter, kit, speed);
         }
 
         /// <summary>
@@ -130,7 +144,7 @@ namespace Hacs.Sim.Physics
             bool runMode = fighter.RunMode == true;
             double drawn = runMode ? 0 : Js.Max(0, heat.Last - fighter.Stamina - knocked);
             // The armour's cost to move, on the game's scale for moving a body (WORLD.heat.loadDraw). Not in the player's sprint.
-            double loadKg = kit.ArmourKg * spec.ArmourPerKg + kit.CarriedKg * spec.CarriedPerKg;
+            double loadKg = LoadKg(spec, fighter, kit, speed);
             if (loadKg > 0 && speed >= spec.Still && !runMode)
             {
                 double draw = (spec.LoadDraw * (loadKg / bodyKg) * Js.Min(1, speed / spec.Sprint) * dt) / aerobic;

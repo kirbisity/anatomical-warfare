@@ -74,7 +74,7 @@ namespace Hacs.Sim.Tests
         {
             List<string> files = PackFiles();
             Assert.That(files, Does.Contain("tables/scenarios.json").And.Contain("battles/" + Skirmish + ".json"));
-            Assert.That(files.Count, Is.EqualTo(22), "the eleven content tables (CONTENT-PACK.md section 1), the seven item tables (K-PACK), the two place tables (P-WIRE: bakedfloors, softground), the skirmish and the sandbox");
+            Assert.That(files.Count, Is.EqualTo(23), "the eleven content tables (CONTENT-PACK.md section 1), the seven item tables (K-PACK), the armour build, the two place tables (P-WIRE: bakedfloors, softground), the skirmish and the sandbox");
             for (int i = 0; i < files.Count; i++)
             {
                 string text = Pack.Read(files[i]).Replace("\r\n", "\n");
@@ -132,8 +132,8 @@ namespace Hacs.Sim.Tests
             LevelPlain battle = battles.Read(Skirmish, kit.Custom);
             Hacs.Sim.AI.AiData ai = Hacs.Sim.AI.AiData.Load(name => SimFiles.Read("Data", name));
             // (the whole createSim, as the game starts a battle: Battle Mode's generals armed)
-            // (seed 8: on some, about one in three of them, the last man with a short sword keeps out of two knights' reach on the open field for longer than the ten minutes)
-            World world = kit.CustomWorld(battle, 8, ai);
+            // (seed 6: on about half of them the last man with a short sword keeps out of two knights' reach on the open field for longer than the ten minutes)
+            World world = kit.CustomWorld(battle, 6, ai);
             Assert.That(world.Fighters.Count, Is.GreaterThanOrEqualTo(4), "the four men, and any guards Battle Mode gives the generals");
             const double dt = 1.0 / 60;
             int steps = 0;

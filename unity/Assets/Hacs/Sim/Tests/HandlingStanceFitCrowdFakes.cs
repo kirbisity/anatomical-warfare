@@ -20,6 +20,7 @@ namespace Hacs.Sim.Tests
         public double? UpperArmMass { get; set; }
         public double? ForearmMass { get; set; }
         public double Reach { get; set; }
+        public double ArmourInertia => 0;
         public double HeightM { get; set; }
         public double HeadRadius { get; set; }
         public StanceFitValue StanceFitMemo { get; set; }

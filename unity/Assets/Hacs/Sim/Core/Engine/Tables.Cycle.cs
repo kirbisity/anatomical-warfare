@@ -15,6 +15,9 @@ namespace Hacs.Sim.Engine
         /// <summary>outfits.js: OUTFITS, FACTIONS, HEADGEAR, HELMETS, the covers ...</summary>
         public readonly OutfitsTables Outfits;
 
+        /// <summary>What each armour kind weighs and is made of, place by place (tables/armourbuild.json).</summary>
+        public readonly ArmourBuildTables ArmourBuild;
+
         /// <summary>body.js: PARTICLES, SEGMENTS, BODY, FRAMES, PRESETS ...</summary>
         public readonly BodyTables Body;
 
