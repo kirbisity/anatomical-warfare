@@ -67,6 +67,8 @@ namespace Hacs.Viewer
         public int HiddenTriangles;
         /// <summary>The hinge bones his skirts hang on, after the rig's 17 (<see cref="LoftSkirts"/>; null: none, or its switch off).</summary>
         public SkirtBones Skirt;
+        /// <summary>The points of the garments that have a drape (<see cref="LooseCloth"/>), as built; null: none.</summary>
+        public LimbCloth Cloth;
     }
 
     /// <summary>
@@ -213,7 +215,24 @@ namespace Hacs.Viewer
             {
                 Vertices = count, Positions = positions, Normals = normals, Indices = indices, Regions = colors, Rigid = rigid, Uvs = uvs,
                 SkinIndex = skinIndex, SkinWeight = skinWeight, Sway = sway, Air = air, FallOff = fallOff, FallWay = fallWay, Covered = covered, HiddenTriangles = hidden, Skirt = skirt,
+                Cloth = ClothOf(mesh, usedOf, count),
             };
+        }
+
+        /// <summary>The points on the rings of a garment with a drape, where each lies along and round its limb, by the finished body's numbers.</summary>
+        private static LimbCloth ClothOf(FitMesh mesh, int[] usedOf, int count)
+        {
+            LimbCloth cloth = null;
+            for (int from = 0; from < (usedOf?.Length ?? count) && from < mesh.RingOf.Length; from++)
+            {
+                int at = usedOf != null ? usedOf[from] : from, limb = mesh.RingOfVertex(from)?.Limb ?? 0;
+                if (at < 0 || limb == 0) continue;
+                cloth ??= new LimbCloth { Limb = new byte[count], Along = new float[count], Round = new float[count] };
+                cloth.Limb[at] = (byte)limb;
+                cloth.Along[at] = (float)mesh.RingT[from];
+                cloth.Round[at] = (float)mesh.RingA[from];
+            }
+            return cloth;
         }
 
         /// <summary>How near (m) a patch's point lies to the cloth it is laid on to move as that cloth does (fully within half of it).</summary>

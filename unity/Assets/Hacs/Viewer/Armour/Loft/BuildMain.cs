@@ -197,6 +197,13 @@ namespace Hacs.Viewer
             };
         }
 
+        /// <summary>(Unity) A garment's rings marked with the stretch of the limb they lie on (<see cref="LooseCloth"/>; 0: none).</summary>
+        private static ArmourRings OnLimb(ArmourRings rings, int stretch, bool left)
+        {
+            if (stretch != 0) foreach (ArmourRing ring in rings) ring.Limb = stretch + (left ? 0 : 1);
+            return rings;
+        }
+
         internal static ArmourMesh BuildPieces(BodyRecord body, ArmourDress dress, BaseRig baseRig, LoftDetail detail = null)
         {
             DressValue tables = LoftData.Shared.Tables;
@@ -212,6 +219,8 @@ namespace Hacs.Viewer
             double rowDensity = LOFT.Get("rowDensity").Number;
             int Count(double n) => (int)Math.Max(2, Js.Round(n * rowDensity));
             int trunkSides = (int)LOFT.Get("medium").Get("trunkSides").Number;
+            int FoldSides(bool draped) => draped && detail == null ? 2 * sides : sides;
+            int FoldRows(int rows, bool draped) => draped && detail == null ? (int)Math.Ceiling(rows * LooseCloth.Rows) : rows;
             if (detail != null)
             {
                 sides = detail.Fewer(sides);
@@ -1357,11 +1366,13 @@ namespace Hacs.Viewer
                     // (Unity: under a Ming arm guard the sleeve is the guard's own, riveted to the lames, BuildBibo; the top's is not drawn at all, so
                     // neither a stub on the shoulder by the collar nor cloth between the rigid lames as the arm bends shows)
                     if (own && BiboOf(armor, kit) != null) return;
-                    Loft(mesh, UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, Count(6)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false, shape: padded);
+                    // (Unity: a sleeve with a drape of its own (LooseCloth) marked, on rings enough to carry its folds)
+                    bool draped = own && LooseCloth.Of(topLook).IsObject;
+                    Loft(mesh, OnLimb(UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, FoldRows(Count(6), draped)), draped ? LooseCloth.UpperSleeve : 0, left), FoldSides(draped), paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false, shape: padded);
                     if (sleeve > 1)
                     {
-                        ArmourRings foreSleeve = ForearmRings(-0.06, sleeve - 1, Count(5));
-                        Loft(mesh, foreSleeve, sides, paint: forePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
+                        ArmourRings foreSleeve = OnLimb(ForearmRings(-0.06, sleeve - 1, FoldRows(Count(5), draped)), draped ? LooseCloth.ForeSleeve : 0, left);
+                        Loft(mesh, foreSleeve, FoldSides(draped), paint: forePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
                         // (:5938 a ribbed cuff; a suit's shirt cuff out of the sleeve)
                         if ((Js2.Truthy(worn.Get("ribbed")) && !tailored) || topKind == "suit")
                             Loft(mesh, ForearmRings(sleeve - 1.07, sleeve - 1, 1), sides, color: topKind == "suit" ? "shirt" : "trim", inflate: sleeveLoose + 0.04, capStart: false, capEnd: false);
@@ -1389,6 +1400,8 @@ namespace Hacs.Viewer
                     foreach (DressValue piece in ArmorPieces(table, "forearm", side))
                     {
                         double from = piece[0].Number, to = piece[1].Number, inflate = piece[2].Number;
+                        // (Unity: a guard laced on over a sleeve gathered at it begins below the elbow, the sleeve's fullness above it)
+                        if (detail == null) from = Math.Max(from, Js2.Num(LooseCloth.Of(topLook).Get("guard"), from));
                         TablePiece(ForearmRings(from, to <= 0 ? wrist + to : to, Count(5)), inflate, piece[3], null, null, "forearm", PaintPieces.PieceMaterial(piece[3]));
                     }
                 }
@@ -1527,6 +1540,7 @@ namespace Hacs.Viewer
                         default: legLooseOf = 1.12; break;
                     }
                 double legLoose = Fitted(legLooseOf);
+                bool drapedLeg = !longHakama && LooseCloth.Of(bottom).IsObject;
                 double outer = left ? 1 : -1;
                 bool stripe = Js2.Truthy(bottom.Get("stripe"));
                 PaintFunc legPattern = (ring, angle, index, step) =>
@@ -1566,8 +1580,8 @@ namespace Hacs.Viewer
                 else if (legReach[0] > 0 && !skirted)
                 {
                     bool underRobe = Js2.Num(topShape.Get("skirt"), 0) >= 1;
-                    ArmourRings thighCloth = ThighRings(-0.05, legReach[0], ragLeg != null ? (int)ragLeg.Get("thigh").Number : Count(Math.Max(3, Js.Round(9 * legReach[0]))));
-                    Loft(mesh, thighCloth, ragLeg != null ? (int)ragLeg.Get("sides").Number : creased ? sides * 2 : sides, paint: underRobe ? topPattern : legPattern, inflate: underRobe ? Math.Min(legLoose, 1.05) : legLoose, capStart: false, capEnd: false, shape: creased ? creaseShape : null);
+                    ArmourRings thighCloth = OnLimb(ThighRings(-0.05, legReach[0], ragLeg != null ? (int)ragLeg.Get("thigh").Number : FoldRows(Count(Math.Max(3, Js.Round(9 * legReach[0]))), drapedLeg)), drapedLeg ? LooseCloth.Thigh : 0, left);
+                    Loft(mesh, thighCloth, ragLeg != null ? (int)ragLeg.Get("sides").Number : creased ? sides * 2 : FoldSides(drapedLeg), paint: underRobe ? topPattern : legPattern, inflate: underRobe ? Math.Min(legLoose, 1.05) : legLoose, capStart: false, capEnd: false, shape: creased ? creaseShape : null);
                 }
                 // :6091 hakama bloused out at the knee, where they are tied over the shin guards
                 if (bottomKind == "hakama" && !skirted && !longHakama) Loft(mesh, ThighRings(0.72, 1.06, Count(3)), sides, color: "kit", inflate: 1.48, capStart: false, capEnd: false);
@@ -1622,7 +1636,7 @@ namespace Hacs.Viewer
                     bool gathered = bottomKind == "joggers" || bottomKind == "trackPants";
                     if (Js2.Truthy(bottom.Get("flare")) || Js2.Truthy(bottom.Get("break"))) throw Unported("trousers flared or broken");
                     double reachTo = legReach[1];
-                    ArmourRings straight = Along(knee, foot, shinForward, ragLeg != null ? (int)ragLeg.Get("shin").Number : Count(8), longHakama ? -0.1 : -0.14, reachTo, u => shankR * 1.12 * 1, u => shankR * 1.1 * 1);
+                    ArmourRings straight = Along(knee, foot, shinForward, ragLeg != null ? (int)ragLeg.Get("shin").Number : FoldRows(Count(8), drapedLeg), longHakama ? -0.1 : -0.14, reachTo, u => shankR * 1.12 * 1, u => shankR * 1.1 * 1);
                     double trouserInflate = bottomKind == "tights" ? 1.0 : gathered ? 1.12 : ragLeg != null ? ragLeg.Get("shinLoose").Number : bottomKind == "bunker" ? 1.32 : 1.22;
                     // (:6126 breeches cut off ragged below the knee, outfits.js RAGS: whole quads gone at the hem)
                     HolesFunc ragged = null;
@@ -1635,10 +1649,11 @@ namespace Hacs.Viewer
                     // which a raised thigh brings out through the skirt)
                     double robeTo = LoftSkirts.On ? (Js2.Num(topShape.Get("skirt"), 0) - 1) * Lg[BodyRecord.Thigh] / Lg[BodyRecord.Shank] - LoftSkirts.Spec.HemShows : double.NegativeInfinity;
                     PaintFunc shinPattern = (ring, angle, index, step) => ring.T < robeTo ? "top" : legPattern(ring, angle, index, step);
+                    if (drapedLeg) OnLimb(straight, LooseCloth.Shin, left);
                     // (long hakama: on from the knee's breadth, a hair inside it, to the hem)
                     if (longHakama)
                         Loft(mesh, Tagged(side + "Shin", HakamaLeg(straight, (hakamaSpec.Get("knee").Number / 1.2) * 0.985, hakamaSpec.Get("hem").Number / 1.2)), hakamaSides, paint: legPattern, shape: Flared, capStart: false, capEnd: false);
-                    else Loft(mesh, Tagged(side + "Shin", straight), ragLeg != null ? (int)ragLeg.Get("sides").Number : creased ? sides * 2 : sides, paint: shinPattern, inflate: trouserInflate, capStart: false, capEnd: false, holes: ragged, shape: creased ? creaseShape : null);
+                    else Loft(mesh, Tagged(side + "Shin", straight), ragLeg != null ? (int)ragLeg.Get("sides").Number : creased ? sides * 2 : FoldSides(drapedLeg), paint: shinPattern, inflate: trouserInflate, capStart: false, capEnd: false, holes: ragged, shape: creased ? creaseShape : null);
                     // (:6140 joggers and track pants gathered into a cuff)
                     if (gathered) Loft(mesh, ShinRings(legReach[1] - 0.08, legReach[1], 1), sides, color: "trim2", inflate: 1.15, capStart: false, capEnd: false);
                 }
