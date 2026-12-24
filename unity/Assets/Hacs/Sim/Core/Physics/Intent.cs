@@ -278,8 +278,41 @@ namespace Hacs.Sim.Physics
             WeaponIntentFns.PairedGun(world, fighter, intent, dt);
             WeaveHead(world, fighter, intent, dt);
             StatesPose(world, fighter, intent, runPose, dt);
+            HipsAtLegSpeed(world, fighter, intent, dt);
             fighter.Intent = intent;
             fighter.Desired = Pose.DesiredPose(world.Engine.Physics.Vec, t, fighter.Body, room.Posed.Over(intent), room.Vec, room.Desired);
+        }
+
+        /// <summary>
+        /// The height his hips are asked to hold moves no faster than his legs can bend or straighten under him: the speed they leave the ground
+        /// by in his jump (Jump.LegsSpeed: their force over the push and their shortening speed), whatever asks for it: a stance taken or left, a
+        /// stoop for a weapon on the ground, a kneel, a duck. And the lean of his trunk over his hips, which is his hips' work too, the same
+        /// muscles': the top of his trunk is asked to move no faster about them than that. (Asked for in one step, 0.6 m and 0.6 rad of it in the
+        /// stoop, the pose was one no body could be in by then: his legs were driven flat out at a place his trunk had not reached.)
+        /// </summary>
+        private static void HipsAtLegSpeed(World world, Fighter fighter, Intent intent, double dt)
+        {
+            double H = N(fighter.Body.HeightM);
+            PoseTable pose = world.Tables.Pose.Pose;
+            double crouch = intent.Stance?.Crouch ?? pose.Crouch, stanceLean = intent.Stance?.Lean ?? pose.ForwardLean;
+            double drop = (crouch + (intent.Dip ?? 0)) * H, lean = stanceLean + (intent.Lean ?? 0);
+            double droppedTo = fighter.HipsDrop, leanedTo = fighter.HipsLean;
+            if (!double.IsNaN(droppedTo))
+            {
+                double most = Jump.LegsSpeed(world.Tables.Config, fighter) * dt, turn = most / fighter.Body.Lengths.Trunk;
+                if (drop > droppedTo + most || drop < droppedTo - most)
+                {
+                    drop = drop > droppedTo ? droppedTo + most : droppedTo - most;
+                    intent.Dip = drop / H - crouch;
+                }
+                if (lean > leanedTo + turn || lean < leanedTo - turn)
+                {
+                    lean = lean > leanedTo ? leanedTo + turn : leanedTo - turn;
+                    intent.Lean = lean - stanceLean;
+                }
+            }
+            fighter.HipsDrop = drop;
+            fighter.HipsLean = lean;
         }
 
         /// <summary>

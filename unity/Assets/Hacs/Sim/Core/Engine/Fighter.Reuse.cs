@@ -8,6 +8,10 @@ namespace Hacs.Sim.Engine
 {
     public sealed partial class Fighter
     {
+        // How far under his standing height his hips were last asked to be (m), and how far his trunk to lean over them (rad): IntentFns.HipsAtLegSpeed moves
+        // both at his legs' speed. NaN: not yet asked.
+        internal double HipsDrop = double.NaN, HipsLean = double.NaN;
+
         private List<JointAtLimit> _limitSlots;
 
         /// <summary>
