@@ -21,6 +21,9 @@ namespace Hacs.Sim
         /// <summary>horses.js BARDING.</summary>
         public readonly TableMap<BardingKit> Barding;
 
+        /// <summary>Unity's own: how each people sits a horse (RIDER_SEAT).</summary>
+        public readonly RiderSeats Seats;
+
         private HorsesTables(DataNode data, DataNode own)
         {
             var links = new TableLinks(own["links"]);
@@ -33,6 +36,7 @@ namespace Hacs.Sim
             HorseLoad = global::Hacs.Sim.HorseLoad.Read(v, links);
             v = exported["BARDING"];
             Barding = TableMap<BardingKit>.Read(v, links, (e0, l0) => global::Hacs.Sim.BardingKit.Read(e0, l0));
+            Seats = new RiderSeats(exported["RIDER_SEAT"]);
         }
 
         /// <summary>Builds the module's tables: <paramref name="readData"/> returns the text of a file of Sim/Data by its name; the module's own tables come from the game's content pack (DataFolder.Content()).</summary>

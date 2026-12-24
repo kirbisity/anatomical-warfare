@@ -12,5 +12,11 @@ namespace Hacs.Sim.Engine
 
         /// <summary>What each place of the kit stops of a point (Arms.Built), read once from its build: not a key of any record, made again where it is missing.</summary>
         internal Physics.Arms.BuiltProof[] Proof;
+
+        /// <summary>How he sits a horse by his kit and people (Mounted.SeatFor), looked up once: not a key of any record, looked up again where it is missing.</summary>
+        internal RiderSeat Seat;
+
+        /// <summary>Whether Seat holds the answer (which may be null).</summary>
+        internal bool SeatKnown;
     }
 }

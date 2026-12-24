@@ -125,6 +125,26 @@ namespace Hacs.Sim.Physics
             // His hips and thighs are at the saddle; his pelvis is carried at the height his lower back lets it (absorbMotion).
             // (Bolted on, a robot's load is carried exactly with its back, through a jump too.)
             points[P.Pelvis] = fighter.Seated != null && !fighter.Body.Gear.Bolted ? new[] { seat[0], fighter.Seated.Y, seat[2] } : seat;
+            RiderSeat sits = SeatFor(world, fighter);
+            if (sits != null)
+            {
+                // His foot is in the stirrup, which hangs by the saddle whether he sits or stands: as far below the hip as its leather lets a leg bent to `Knee`, beside the barrel. His knee is
+                // where thigh and shank then meet, forward and out.
+                double leg = L.Thigh + L.Shank, reach = JsMath.Sqrt(L.Thigh * L.Thigh + L.Shank * L.Shank - 2 * L.Thigh * L.Shank * JsMath.Cos(sits.Knee));
+                double aside = (horse.Shape ?? world.Tables.HorseShape).Parts[1].Radius * W + StirrupOff - L.HipSpan / 2, before = reach * JsMath.Sin(sits.Ahead);
+                double below = JsMath.Sqrt(Js.Max(0.04 * leg * leg, reach * reach - aside * aside - before * before));
+                double[] still = { seat[0], seat[1] - RisesNow(sits, horse), seat[2] };
+                for (int s = 0; s < 2; s++)
+                {
+                    double sign = s == 0 ? 1 : -1;
+                    double[] hip = V3.Add(seat, V3.Scale(l, sign * L.HipSpan / 2));
+                    double[] foot = { still[0] + f[0] * before + l[0] * sign * (L.HipSpan / 2 + aside), still[1] - below, still[2] + f[2] * before + l[2] * sign * (L.HipSpan / 2 + aside) };
+                    points[s == 0 ? P.LHip : P.RHip] = hip;
+                    points[s == 0 ? P.LKnee : P.RKnee] = Pose.TwoBoneIK(hip, foot, L.Thigh, L.Shank, new[] { f[0] + l[0] * sign * KneeOut, 0, f[2] + l[2] * sign * KneeOut });
+                    points[s == 0 ? P.LFoot : P.RFoot] = foot;
+                }
+                return points;
+            }
             for (int s = 0; s < 2; s++)
             {
                 double sign = s == 0 ? 1 : -1;
@@ -140,12 +160,34 @@ namespace Hacs.Sim.Physics
             return points;
         }
 
+        /// <summary>His ankle's middle out from the barrel's side (m), and how far a bent knee points out for its pointing forward: estimates, off the barrel's own breadth.</summary>
+        private const double StirrupOff = 0.1, KneeOut = 0.7;
+
+        /// <summary>How a rider sits by his kit and his people (tables/horses.json RIDER_SEAT); null: as every rider sat before.</summary>
+        public static RiderSeat SeatFor(World world, Fighter fighter)
+        {
+            GearTraits gear = fighter?.Body?.Gear;
+            if (gear == null || gear.Bolted) return null;
+            if (!gear.SeatKnown)
+            {
+                OutfitWorn worn = Outfits.OutfitOf(world.Tables, world.Memo, fighter.Body.Inputs);
+                gear.Seat = world.Tables.Horses.Seats.Of(fighter.Body.Inputs.Outfit?.Kind, worn.Spec?.Faction);
+                gear.SeatKnown = true;
+            }
+            return gear.Seat;
+        }
+
+        /// <summary>How far (m) he stands up in his stirrups at this pace: nothing to a trot, all of it at a gallop.</summary>
+        private static double RisesNow(RiderSeat sits, Horse horse) =>
+            sits.Rise <= 0 || horse.State != "up" ? 0 : sits.Rise * Js.Max(0, Js.Min(1, (Math.Abs(horse.Speed) - horse.Paces.Trot) / Js.Max(0.1, horse.Paces.Gallop - horse.Paces.Trot)));
+
         /// <summary>:844 seatOf: where the saddle's seat is now (m), with the horse's body rising, pitching and rocking under it.</summary>
         private static double[] SeatOf(World world, Horse horse)
         {
             double W = horse.Withers;
             double[] seat = (horse.Shape ?? world.Tables.HorseShape).Seat;
-            return V3.Add(HorsePoint(horse, new[] { seat[0] * W, seat[1] * W, 0 }), new[] { 0, SpecRobot(horse) ? 0 : Cfg(world).Mount.SeatHeight, 0 });
+            RiderSeat sits = SpecRobot(horse) || horse.Rider == null ? null : SeatFor(world, FighterAt(world, horse.Rider.Value));
+            return V3.Add(HorsePoint(horse, new[] { seat[0] * W, seat[1] * W, 0 }), new[] { 0, (SpecRobot(horse) ? 0 : Cfg(world).Mount.SeatHeight) + (sits != null ? RisesNow(sits, horse) : 0), 0 });
         }
 
         /// <summary>A new `fighter.seated`: `{ y, v: 0, lean: 0, leanV: 0 }` (its `turn` and `reach` come later).</summary>

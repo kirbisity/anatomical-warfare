@@ -103,6 +103,27 @@ namespace Hacs.Sim.Tests.Bench
             ArrowBench.Write(o.ToString());
         }
 
+        /// <summary>Each people's rider in his saddle: where he sits, how his leg hangs, and how low his hand comes down beside the horse.</summary>
+        [Test]
+        public void TheSeats()
+        {
+            var o = new StringBuilder("| rider, pace | withers m | hips m | knee deg | foot m | foot before hip m | head m | shoulder m |\n|---|---|---|---|---|---|---|---|\n");
+            foreach (string preset in new[] { "knight", "steppeBow", "mingBow", "bannerBow", "azap", "samurai" }) // js-for-of
+                foreach (double pace in new[] { 0.0, 20 }) // js-for-of
+                {
+                    World w = Mounted(null, -150, 0, "bare", preset);
+                    Ride(w, 8, pace);
+                    Fighter man = w.Fighters[0];
+                    if (man.Mount == null) { o.Append("| ").Append(preset).Append(" | off his horse |\n"); continue; }
+                    double[] hip = Fighters.Point(man.X, P.LHip), knee = Fighters.Point(man.X, P.LKnee), foot = Fighters.Point(man.X, P.LFoot);
+                    double bend = Math.Acos(V3.Dot(V3.Normalize(V3.Sub(hip, knee)), V3.Normalize(V3.Sub(foot, knee)))) * 180 / Math.PI;
+                    o.Append("| ").Append(preset).Append(pace > 0 ? ", gallop" : ", standing");
+                    foreach (string cell in new[] { F(man.Mount.Withers, 2), F(hip[1], 2), F(bend, 0), F(foot[1], 2), F(foot[0] - hip[0], 2), F(Fighters.Point(man.X, P.Head)[1], 2), F(Fighters.Point(man.X, P.RShoulder)[1], 2) }) o.Append(" | ").Append(cell);
+                    o.Append(" |\n");
+                }
+            ArrowBench.Write(o.ToString());
+        }
+
         [Test]
         public void ArrowsInOneHorse()
         {

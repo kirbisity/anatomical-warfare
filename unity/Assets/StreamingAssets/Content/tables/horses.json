@@ -410,6 +410,67 @@
       "least": 0.6,
       "tires": 4
     },
+    "RIDER_SEAT": {
+      "about": "How a rider sits, by his people's saddle and stirrup leathers: knee, the angle (degrees) his knee is bent to when he sits still (180 straight); ahead, how far (degrees) his foot hangs before his hip; rise, how far (m) he stands up in the stirrups at a gallop. A kit's own entry is before its faction's; none: as the page sat every rider. Sources: Core/Physics/RiderSeat.cs.",
+      "seats": {
+        "long": {
+          "knee": 160,
+          "ahead": 20,
+          "rise": 0
+        },
+        "short": {
+          "knee": 95,
+          "ahead": 3,
+          "rise": 0.08
+        },
+        "ming": {
+          "knee": 105,
+          "ahead": 5,
+          "rise": 0.07
+        },
+        "manchu": {
+          "knee": 85,
+          "ahead": 20,
+          "rise": 0.08
+        },
+        "ottoman": {
+          "knee": 112,
+          "ahead": 5,
+          "rise": 0.06
+        },
+        "japanese": {
+          "knee": 115,
+          "ahead": 10,
+          "rise": 0.03
+        },
+        "hung": {
+          "knee": 125,
+          "ahead": 15,
+          "rise": 0
+        }
+      },
+      "factions": {
+        "knights": "long",
+        "napoleonic": "long",
+        "chinese": "ming",
+        "manchu": "manchu",
+        "steppe": "short",
+        "ottomans": "ottoman",
+        "japanese": "japanese",
+        "romans": "hung",
+        "gladiators": "hung",
+        "goths": "hung",
+        "parthians": "hung"
+      },
+      "kits": {
+        "hanSoldier": "hung",
+        "hanCavalry": "hung",
+        "guanYu": "hung",
+        "xiongnu": "hung",
+        "hun": "hung",
+        "hunNoble": "hung"
+      }
+    },
     "RIDER_ERA": {
       "about": "K-ERA: what a rider's kit looks like on a horse by its era. Drawn only: the seat and the physics are the sim's own. stirrups false: the horse is drawn without irons and stirrup leathers (a rider before the 4th century AD). caparison 0: a warhorse or destrier under him is bare (no trapper), 1 would dress it, absent: the viewer decides. A kit's own entry (the outfit kind, outfits.json) is before its faction's (the kit's `faction`). Read by Game/Frames/RiderEra.cs.",
       "factions": {
