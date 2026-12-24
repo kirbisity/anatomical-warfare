@@ -542,7 +542,8 @@ namespace Hacs.Viewer
                     }
                     case "flannel":
                         if (ahead > 0.2 && across < 0.22) return "shirt";
-                        return ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
+                        // (Unity: checked only where the look has checks: a plain jacket of this cut, a wokou's or a villager's, was mottled light and dark)
+                        return (Js2.Truthy(topLook.Get("check")) || Js2.Truthy(topLook.Get("pattern"))) && ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
                     case "aloha":
                         if (ahead > 0.2 && across < 0.25) return "skin";
                         return (index * 3 + step * 5) % 7 == 0 ? "pattern" : "top";
@@ -1317,7 +1318,7 @@ namespace Hacs.Viewer
                     double outerSide = left ? 1 : -1;
                     PaintFunc sleevePattern = (ring, angle, index, step) => role;
                     if (own && Js2.Truthy(topLook.Get("stripe"))) sleevePattern = (ring, angle, index, step) => PageMath.Sin(angle) * outerSide > 0.85 ? "stripe" : "top";
-                    if (own && topKind == "flannel") sleevePattern = (ring, angle, index, step) => ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
+                    if (own && topKind == "flannel" && (Js2.Truthy(topLook.Get("check")) || Js2.Truthy(topLook.Get("pattern")))) sleevePattern = (ring, angle, index, step) => ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
                     if (own && topKind == "aloha") sleevePattern = (ring, angle, index, step) => (index * 3 + step * 5) % 7 == 0 ? "pattern" : "top";
                     // (:5877-5881 a torn sleeve: a short coarse tube cut where this side's ends, one torn off at the shoulder)
                     DressValue tornSleeve = worn.Get("torn");

@@ -512,7 +512,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     #ifdef HACS_HANDS
         half2 roll = half2(_HacsSkinRoll.xy);
     #else
-        half2 roll = half2(_HacsSkinRoll.xy) * (s.skin > 0 ? 1.0h : 2.1h);
+        half2 roll = half2(_HacsSkinRoll.xy) * (s.skin > 0 ? 1.0h : lerp(2.1h, 1.45h, saturate(s.metallic * 2.0h)));
     #endif
         half y = dot(color.rgb, half3(0.2126, 0.7152, 0.0722)), room = roll.y - roll.x;
         if (y > roll.x) color.rgb *= (roll.x + room * (1.0h - exp(-(y - roll.x) / room))) / y;
