@@ -250,7 +250,7 @@ namespace Hacs.Sim.Tests
             Assert.That(red.Root[0], Is.LessThan(blue.Root[0]));
             Assert.That(duel.World.Arena.Works.Walls, Is.Not.Empty);
             GridWorks works = FieldWorks.WorksOf(duel.World.Memo, duel.World.Arena);
-            foreach (Fighter man in duel.World.Fighters) Assert.That(Math.Abs(man.X[P.LAnkle * 3 + 1] - FieldWorks.ReliefAt(works, man.X[P.LAnkle * 3], man.X[P.LAnkle * 3 + 2])), Is.LessThan(0.3), "his feet on the ground there");
+            foreach (Fighter man in duel.World.Fighters) Assert.That(Math.Abs(man.X[P.LFoot * 3 + 1] - FieldWorks.ReliefAt(works, man.X[P.LFoot * 3], man.X[P.LFoot * 3 + 2])), Is.LessThan(0.3), "his feet on the ground there");
             Run run = Start(duel.Entry.Json(), 3, 0);
             Fighter me = run.Host.World.Fighters[0], foe = run.Host.World.Fighters[1];
             Fighters.PlaceOnFloor(foe, -60, 0, 0, Math.PI);

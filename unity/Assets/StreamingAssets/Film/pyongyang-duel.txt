@@ -1,4 +1,5 @@
 # A Ming elite against a ronin before the walls of Pyongyang, in falling snow: six shots of one duel as Deadliest Warrior gives it.
+# Seed 28: first contact 6.1 s, a long exchange 9.2 to 10.9, blows met 20.8 to 22.9, the end 28.9.
 fps 60
 size 1920x1080
 
@@ -6,7 +7,7 @@ size 1920x1080
 shot 1-wide
   duel mingGuandao ronin pyongyang
   weather snow
-  seed 1
+  seed 28
   start 0.3
   length 4.5
   speed 0.55
@@ -18,7 +19,7 @@ shot 1-wide
 shot 2-ming
   duel mingGuandao ronin pyongyang
   weather snow
-  seed 1
+  seed 28
   start 0.6
   length 4
   speed 0.5
@@ -31,7 +32,7 @@ shot 2-ming
 shot 3-ronin
   duel mingGuandao ronin pyongyang
   weather snow
-  seed 1
+  seed 28
   start 0.8
   length 3.5
   speed 0.5
@@ -44,8 +45,8 @@ shot 3-ronin
 shot 4-exchange
   duel mingGuandao ronin pyongyang
   weather snow
-  seed 1
-  start 4
+  seed 28
+  start 8.9
   length 5
   frame pair
   key 0 turn 95 7 1.2 aim 0 1.05 0 fov 34
@@ -55,8 +56,8 @@ shot 4-exchange
 shot 5-slow
   duel mingGuandao ronin pyongyang
   weather snow
-  seed 1
-  start 9
+  seed 28
+  start 20.5
   length 5
   speed 0 1, 0.8 0.25, 4.2 0.25, 5 1
   frame pair
@@ -67,8 +68,8 @@ shot 5-slow
 shot 6-end
   duel mingGuandao ronin pyongyang
   weather snow
-  seed 1
-  start 20
+  seed 28
+  start 29.6
   length 5
   speed 0.5
   frame pair
