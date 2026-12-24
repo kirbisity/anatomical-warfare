@@ -103,6 +103,54 @@ namespace Hacs.Sim.Tests.Bench
             ArrowBench.Write(o.ToString());
         }
 
+        /// <summary>Horses of one side in a file or a rank at a gallop, one of them hurt (from ahead, from the side) or none: how many collide, how fast, how many go down.</summary>
+        [Test]
+        public void ABoltingHorseAmongOthers()
+        {
+            var o = new StringBuilder("| horses | hurt | runs | collisions over 2 m/s | hardest m/s | horses down | by the bolter |\n|---|---|---|---|---|---|---|\n");
+            foreach ((string name, int count, double back, double aside) in new[] { ("a pair, one 6 m behind", 2, 6.0, 0.0), ("a pair abreast, 2.5 m", 2, 0, 2.5), ("a file of five, 6 m", 5, 6, 0), ("a rank of five, 2.5 m", 5, 0, 2.5), ("two ranks of four, 3 m by 8 m", 8, 8, 3) }) // js-for-of
+                foreach (string hurt in new[] { "none", "from ahead", "from the side" }) // js-for-of
+                {
+                    int hits = 0, down = 0, by = 0; double most = 0;
+                    const int Runs = 6;
+                    for (int run = 0; run < Runs; run++)
+                    {
+                        var entries = new List<WorldEntry>();
+                        for (int i = 0; i < count; i++) entries.Add(new WorldEntry { Inputs = BodyInputs.JsWith(BodyInputsClone.Of(T.Body.Presets["steppeBow"]), ("mounted", true)), Corner = "red" });
+                        entries.Add(new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["longbow"]), Corner = "blue" });
+                        World w = Engine.Sim.CreateWorld(T, entries, new WorldOptions { Seed = (uint)(run + 1), KitLevel = _ => 0, Arena = new Arena { HalfX = 320, HalfZ = 90 } });
+                        for (int i = 0; i < count; i++)
+                        {
+                            int row = count == 8 ? i / 4 : back > 0 ? i : 0, place = count == 8 ? i % 4 : aside > 0 ? i : 0;
+                            Physics.Mounted.PlaceMounted(w, w.Fighters[i], -200 - row * back, place * aside + 0.05 * run, 0);
+                        }
+                        Engine.Sim.PlaceFighter(w.Fighters[count], -310, 85);
+                        int bolter = count == 8 ? 1 : count / 2 - (count == 2 ? 1 : 0), read = 0;
+                        bool done = false;
+                        for (int i = 0; i < 14 * 60; i++)
+                            Engine.Sim.Advance(w, 1.0 / 60, (x, dt) =>
+                            {
+                                foreach (Horse horse in x.Horses) // js-for-of
+                                    if (horse.Rider != null) { horse.Goal = new Goal { Heading = 0, Speed = horse.Paces.Gallop }; horse.GoalAt = x.Time; }
+                                if (!done && x.Time > 5 && hurt != "none")
+                                {
+                                    done = true;
+                                    double[] dir = hurt == "from ahead" ? new double[] { -1, 0, 0.05 } : new double[] { 0, 0, 1 };
+                                    for (int n = 0; n < 3; n++) Physics.Mounted.Hurt(x, x.Horses[bolter], 1.2, dir[0], dir[2]);
+                                }
+                                for (; read < x.Events.Count; read++)
+                                {
+                                    SimEvent e = x.Events[read];
+                                    if (e.Kind == "horseCrash" && e.Speed > 2) { hits++; most = Math.Max(most, e.Speed ?? 0); }
+                                    if (e.Kind == "horseDown") { down++; if (e.Horse == x.Horses[bolter].Id) by++; }
+                                }
+                            });
+                    }
+                    o.Append("| ").Append(name).Append(" | ").Append(hurt).Append(" | ").Append(Runs).Append(" | ").Append(hits / 2).Append(" | ").Append(F(most)).Append(" | ").Append(down).Append(" | ").Append(by).Append(" |\n");
+                }
+            ArrowBench.Write(o.ToString());
+        }
+
         /// <summary>Each people's rider in his saddle: where he sits, how his leg hangs, and how low his hand comes down beside the horse.</summary>
         [Test]
         public void TheSeats()
