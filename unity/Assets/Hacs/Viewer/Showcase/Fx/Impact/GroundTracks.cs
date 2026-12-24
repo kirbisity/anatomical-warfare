@@ -7,14 +7,15 @@ namespace Hacs.Viewer.Showcase.Fx
     /// <summary>
     /// (12-24) The marks left in ground that keeps them: snow's footprints, the hollow where a man fell, the scuff where he was dragged. The plan says where and when
     /// (<see cref="ImpactPlan.Prints"/>, from the record's frames: the same men as the ground's dust, the two and the nearest to them, so a battle of five hundred costs
-    /// what a duel does); this lays one quad a mark in one mesh, the last <see cref="Most"/> of them, drawn by Hacs/Places/GroundTracks (a hollow shaded by the scene's
+    /// what a duel does); this lays one quad a mark in one mesh, the last <see cref="Most"/> of them (a duel's all), drawn by Hacs/Places/GroundTracks (a hollow shaded by the scene's
     /// sun). What is shown is what the plan had pressed by the playhead's time, so a seek back takes the later marks away. Any place takes it by its PlaceDress.Tracks.
     /// </summary>
     public sealed class GroundTracks
     {
-        public const int Most = 1536;
+        /// <summary>The marks kept: a duel's every step for some ten minutes (two men, some six marks a second between them); a battle's last few minutes round the two.</summary>
+        public const int Most = 8192;
         /// <summary>The look, live: the floor's shade, the walls' relief, the shade's blue, a foot's width over its length, how far over the ground a mark is laid (m).</summary>
-        public static float Shade = 0.22f, Relief = 0.5f, Cool = 0.06f, FootWide = 0.44f, Lift = 0.012f;
+        public static float Shade = 0.22f, Relief = 0.5f, Cool = 0.06f, FootWide = 0.4f, Lift = 0.012f;
 
         private readonly GameObject _object;
         private readonly Mesh _mesh;
@@ -34,7 +35,7 @@ namespace Hacs.Viewer.Showcase.Fx
         public GroundTracks(Transform parent, float depth)
         {
             _depth = Mathf.Clamp01(depth);
-            _texture = Bake(64);
+            _texture = Bake(96);
             Shader shader = Resources.Load<Shader>("GroundTracks");
             if (shader == null) shader = Shader.Find("Hacs/Places/GroundTracks");
             _material = new Material(shader) { hideFlags = HideFlags.DontSave, mainTexture = _texture };
@@ -67,33 +68,45 @@ namespace Hacs.Viewer.Showcase.Fx
         }
 
         /// <summary>
-        /// A hollow's slope and depth in its own square: a sole's outline (wider at the toe, y along the way), a flat floor, a wall round it and a low rim of pushed-up
-        /// snow outside. rg: the slope (0.5: level), a: how far down.
+        /// Two hollows side by side, each in its own square of the texture: a shod sole (the web's living.js livingFoot: a heel and a broader forefoot joined by a
+        /// narrower waist, y along the way) and a round hollow (a body's, a scuff's). Each a flat packed floor, a wall round it and a low rim of pushed-up snow outside.
+        /// rg: the slope (0.5: level), a: how far down.
         /// </summary>
         private static Texture2D Bake(int size)
         {
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true, true) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
-            float Height(float x, float y)
+            var texture = new Texture2D(size * 2, size, TextureFormat.RGBA32, true, true) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+            // (how far inside the outline, in the square's units: over 0 inside)
+            float Inside(float x, float y, bool sole)
             {
-                float wide = 0.7f + 0.12f * y;
-                float r = Mathf.Sqrt(x * x / (wide * wide) + y * y / 0.72f);
-                float floor = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((0.95f - r) / 0.3f));
-                float rim = Mathf.Exp(-(r - 1.02f) * (r - 1.02f) * 40f) * 0.22f;
+                if (!sole) return 0.78f - Mathf.Sqrt(x * x + y * y);
+                float heel = 1f - Mathf.Sqrt(x * x / (0.36f * 0.36f) + (y + 0.5f) * (y + 0.5f) / (0.3f * 0.3f));
+                float fore = 1f - Mathf.Sqrt(x * x / (0.46f * 0.46f) + (y - 0.28f) * (y - 0.28f) / (0.5f * 0.5f));
+                // (joined smoothly: the waist between them stays pressed, narrower)
+                float k = 0.35f, h = Mathf.Clamp01(0.5f + 0.5f * (fore - heel) / k);
+                return (Mathf.Lerp(heel, fore, h) + k * h * (1f - h)) * 0.36f;
+            }
+            float Height(float x, float y, bool sole)
+            {
+                float d = Inside(x, y, sole);
+                float floor = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(d / 0.1f + 0.15f));
+                float rim = Mathf.Exp(-(d + 0.07f) * (d + 0.07f) * 260f) * 0.28f;
                 return rim - floor;
             }
-            var pixels = new Color32[size * size];
+            var pixels = new Color32[size * 2 * size];
             float e = 2f / size;
-            for (int j = 0; j < size; j++)
-                for (int i = 0; i < size; i++)
-                {
-                    float x = (i + 0.5f) / size * 2f - 1f, y = (j + 0.5f) / size * 2f - 1f;
-                    float edge = Mathf.Clamp01((1f - Mathf.Max(Mathf.Abs(x), Mathf.Abs(y))) * 8f);
-                    float dx = (Height(x + e, y) - Height(x - e, y)) / (2f * e), dy = (Height(x, y + e) - Height(x, y - e)) / (2f * e);
-                    // (the normal's lie on the ground: against the slope)
-                    float nx = Mathf.Clamp(-dx * 0.22f, -1f, 1f) * edge, ny = Mathf.Clamp(-dy * 0.22f, -1f, 1f) * edge;
-                    float down = Mathf.Clamp01(-Height(x, y)) * edge;
-                    pixels[j * size + i] = new Color32((byte)Mathf.RoundToInt((nx * 0.5f + 0.5f) * 255f), (byte)Mathf.RoundToInt((ny * 0.5f + 0.5f) * 255f), 0, (byte)Mathf.RoundToInt(down * 255f));
-                }
+            for (int half = 0; half < 2; half++)
+                for (int j = 0; j < size; j++)
+                    for (int i = 0; i < size; i++)
+                    {
+                        bool sole = half == 0;
+                        float x = (i + 0.5f) / size * 2f - 1f, y = (j + 0.5f) / size * 2f - 1f;
+                        float edge = Mathf.Clamp01((1f - Mathf.Max(Mathf.Abs(x), Mathf.Abs(y))) * 8f);
+                        float dx = (Height(x + e, y, sole) - Height(x - e, y, sole)) / (2f * e), dy = (Height(x, y + e, sole) - Height(x, y - e, sole)) / (2f * e);
+                        // (the normal's lie on the ground: against the slope)
+                        float nx = Mathf.Clamp(-dx * 0.12f, -1f, 1f) * edge, ny = Mathf.Clamp(-dy * 0.12f, -1f, 1f) * edge;
+                        float down = Mathf.Clamp01(-Height(x, y, sole)) * edge;
+                        pixels[j * size * 2 + half * size + i] = new Color32((byte)Mathf.RoundToInt((nx * 0.5f + 0.5f) * 255f), (byte)Mathf.RoundToInt((ny * 0.5f + 0.5f) * 255f), 0, (byte)Mathf.RoundToInt(down * 255f));
+                    }
             texture.SetPixels32(pixels);
             texture.Apply(true, true);
             return texture;
@@ -105,7 +118,7 @@ namespace Hacs.Viewer.Showcase.Fx
             // (the mark's way on the ground; none: any, the same each time)
             float wx = p.WayX, wz = p.WayZ;
             if (wx * wx + wz * wz < 0.25f) { float turn = (p.At.x * 12.9898f + p.At.z * 78.233f) % 6.2832f; wx = Mathf.Cos(turn); wz = Mathf.Sin(turn); }
-            float half = p.Size * 0.5f * 1.25f, across = p.Foot ? half * FootWide / 0.7f : half;
+            float half = p.Size * 0.5f * 1.2f, across = p.Foot ? half * FootWide / 0.46f : half;
             var along = new Vector3(wx, 0f, wz) * half;
             var side = new Vector3(wz, 0f, -wx) * across;
             Vector3 at = p.At + Vector3.up * Lift;
@@ -114,6 +127,9 @@ namespace Hacs.Viewer.Showcase.Fx
             var turnTo = new Vector2(wz, -wx);
             byte deep = (byte)Mathf.RoundToInt(255f * _depth * (p.Foot ? 1f : 0.8f));
             for (int k = 0; k < 4; k++) { _turn[v + k] = turnTo; _deep[v + k] = new Color32(255, 255, 255, deep); }
+            // (the sole's square or the round hollow's)
+            float u0 = p.Foot ? 0f : 0.5f;
+            _uv[v] = new Vector2(u0, 0f); _uv[v + 1] = new Vector2(u0, 1f); _uv[v + 2] = new Vector2(u0 + 0.5f, 1f); _uv[v + 3] = new Vector2(u0 + 0.5f, 0f);
         }
 
         /// <summary>Show the marks pressed by <paramref name="seconds"/>: the last <see cref="Most"/> of them.</summary>
@@ -135,6 +151,7 @@ namespace Hacs.Viewer.Showcase.Fx
             for (int i = from; i < count; i++) Lay(i % Most, prints[i]);
             _count = count;
             _mesh.vertices = _at;
+            _mesh.uv = _uv;
             _mesh.uv2 = _turn;
             _mesh.colors32 = _deep;
             _mesh.bounds = new Bounds(Vector3.zero, new Vector3(4000f, 400f, 4000f));

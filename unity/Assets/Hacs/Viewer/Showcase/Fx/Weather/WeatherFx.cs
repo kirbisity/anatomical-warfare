@@ -107,6 +107,9 @@ namespace Hacs.Viewer.Showcase.Fx
             o.transform.SetParent(_root.transform, false);
             var s = o.AddComponent<ParticleSystem>();
             s.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            // (12-24: its own fixed seed: a fight wound back and played again fills the air the same way each time)
+            s.useAutoRandomSeed = false;
+            s.randomSeed = (uint)(name.GetHashCode() & 0x7fffffff) + 17u;
             var main = s.main;
             main.playOnAwake = false;
             main.loop = true;

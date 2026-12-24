@@ -37,6 +37,8 @@ namespace Hacs.Viewer.Showcase.Fx
             _material = ImpactFx.ParticleMaterial(_puff, false, Color.white, false);
             _mist = _object.AddComponent<ParticleSystem>();
             _mist.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            _mist.useAutoRandomSeed = false;
+            _mist.randomSeed = 4177u;
             var main = _mist.main;
             main.playOnAwake = false;
             main.loop = true;
@@ -91,59 +93,83 @@ namespace Hacs.Viewer.Showcase.Fx
             _object.SetActive(cold);
             if (!cold || source == null || drawn == null || camera == null) { _last = float.NaN; return; }
             float dt = float.IsNaN(_last) ? float.PositiveInfinity : seconds - _last;
-            bool cut = dt < 0f || dt > 0.5f;
-            if (cut) { _mist.Clear(true); _mist.Simulate(0.0001f, false, true, false); dt = 0.0001f; }
             var drift = _mist.velocityOverLifetime;
             drift.x = wind.x * WindShare; drift.y = 0f; drift.z = wind.z * WindShare;
             Color tone = light != null ? light.Shade(new Color(0.93f, 0.95f, 1f, Thick)) : new Color(0.9f, 0.92f, 0.96f, Thick);
-            if (dt > 0f)
+            Near(source, drawn, camera);
+            if (dt < 0f || dt > 0.5f)
             {
-                Vector3 eye = camera.transform.position;
-                int count = Mathf.Min(source.FighterCount, drawn.FighterCount);
-                _near.Clear();
-                float reach = Reach * Reach;
-                for (int i = 0; i < count; i++)
+                // (a seek, a wind back, a new shot: the breath of the last two seconds breathed again from where the men stand now, by the same beats, so the
+                // moment looks as it did when it was played to)
+                _mist.Clear(true);
+                _mist.Simulate(0.0001f, false, true, false);
+                const float back = 2f, step = 0.1f;
+                for (float t = seconds - back; t < seconds - 1e-4f; t += step)
                 {
-                    if (FrameFlags.State(drawn.Flags[i]) == FrameFlags.Out) continue;
-                    float d = (drawn.Particle(i, P.Head) - eye).sqrMagnitude;
-                    if (d < reach) _near.Add((d, i));
+                    float to = Mathf.Min(seconds, t + step);
+                    Breathe(drawn, t, to, tone);
+                    _mist.Simulate(to - t, false, false, false);
                 }
-                if (_near.Count > MostMen) { _near.Sort((x, y) => x.d.CompareTo(y.d)); _near.RemoveRange(MostMen, _near.Count - MostMen); }
-                Men = _near.Count;
-                var p = new ParticleSystem.EmitParams();
-                foreach ((float _, int man) in _near)
-                {
-                    // (his own beat: 0.8 to 1.25 of the common one, from where his number puts him in it; the puffs owed since the last frame while he breathes out)
-                    float beat = Beat * (0.8f + 0.45f * Hash(man, 1)), start = Hash(man, 2);
-                    float step = 1f / Puffs;
-                    int from = Mathf.FloorToInt((seconds - dt) / step), to = Mathf.FloorToInt(seconds / step);
-                    if (to <= from) continue;
-                    Vector3 head = drawn.Particle(man, P.Head), neck = drawn.Particle(man, P.Neck);
-                    Vector3 across = drawn.Particle(man, P.RShoulder) - drawn.Particle(man, P.LShoulder);
-                    Vector3 facing = Vector3.Cross(across, Vector3.up);
-                    if (facing.sqrMagnitude < 1e-6f) continue;
-                    facing = facing.normalized * FaceSign;
-                    Vector3 up = (head - neck).sqrMagnitude > 1e-6f ? (head - neck).normalized : Vector3.up;
-                    Vector3 mouth = head + facing * 0.1f - up * 0.065f;
-                    for (int k = from + 1; k <= to && k <= from + 8; k++)
-                    {
-                        float phase = Mathf.Repeat(k * step / beat + start, 1f);
-                        if (phase > Out) continue;
-                        // (strongest as the breath starts, dying to its end)
-                        float push = 1f - 0.7f * phase / Out;
-                        float r1 = Hash(man * 31 + k, 3), r2 = Hash(man * 31 + k, 4), r3 = Hash(man * 31 + k, 5);
-                        p.position = mouth;
-                        p.velocity = (facing + new Vector3(r1 - 0.5f, (r2 - 0.5f) * 0.6f - 0.12f, r3 - 0.5f) * 0.35f) * (Speed * push);
-                        p.startLifetime = 1.1f + 0.8f * r2;
-                        p.startSize = Size * (0.8f + 0.5f * r3);
-                        p.startColor = tone;
-                        p.rotation = r1 * 360f;
-                        _mist.Emit(p, 1);
-                    }
-                }
+            }
+            else if (dt > 0f)
+            {
+                Breathe(drawn, seconds - dt, seconds, tone);
                 _mist.Simulate(dt, false, false, false);
             }
             _last = seconds;
+        }
+
+        /// <summary>The men whose breath is drawn: alive, within <see cref="Reach"/> of the camera, the nearest <see cref="MostMen"/>.</summary>
+        private void Near(IFrameSource source, FrameBuffer drawn, Camera camera)
+        {
+            Vector3 eye = camera.transform.position;
+            int count = Mathf.Min(source.FighterCount, drawn.FighterCount);
+            _near.Clear();
+            float reach = Reach * Reach;
+            for (int i = 0; i < count; i++)
+            {
+                if (FrameFlags.State(drawn.Flags[i]) == FrameFlags.Out) continue;
+                float d = (drawn.Particle(i, P.Head) - eye).sqrMagnitude;
+                if (d < reach) _near.Add((d, i));
+            }
+            if (_near.Count > MostMen) { _near.Sort((x, y) => x.d.CompareTo(y.d)); _near.RemoveRange(MostMen, _near.Count - MostMen); }
+            Men = _near.Count;
+        }
+
+        /// <summary>The puffs owed between two fight times (the puffs are numbered by the fight's clock, so the same time gives the same puffs however it is reached).</summary>
+        private void Breathe(FrameBuffer drawn, float fromSeconds, float toSeconds, Color tone)
+        {
+            var p = new ParticleSystem.EmitParams();
+            float step = 1f / Puffs;
+            int from = Mathf.FloorToInt(fromSeconds / step), to = Mathf.FloorToInt(toSeconds / step);
+            if (to <= from) return;
+            foreach ((float _, int man) in _near)
+            {
+                // (his own beat: 0.8 to 1.25 of the common one, from where his number puts him in it)
+                float beat = Beat * (0.8f + 0.45f * Hash(man, 1)), start = Hash(man, 2);
+                Vector3 head = drawn.Particle(man, P.Head), neck = drawn.Particle(man, P.Neck);
+                Vector3 across = drawn.Particle(man, P.RShoulder) - drawn.Particle(man, P.LShoulder);
+                Vector3 facing = Vector3.Cross(across, Vector3.up);
+                if (facing.sqrMagnitude < 1e-6f) continue;
+                facing = facing.normalized * FaceSign;
+                Vector3 up = (head - neck).sqrMagnitude > 1e-6f ? (head - neck).normalized : Vector3.up;
+                Vector3 mouth = head + facing * 0.1f - up * 0.065f;
+                for (int k = from + 1; k <= to && k <= from + 8; k++)
+                {
+                    float phase = Mathf.Repeat(k * step / beat + start, 1f);
+                    if (phase > Out) continue;
+                    // (strongest as the breath starts, dying to its end)
+                    float push = 1f - 0.7f * phase / Out;
+                    float r1 = Hash(man * 31 + k, 3), r2 = Hash(man * 31 + k, 4), r3 = Hash(man * 31 + k, 5);
+                    p.position = mouth;
+                    p.velocity = (facing + new Vector3(r1 - 0.5f, (r2 - 0.5f) * 0.6f - 0.12f, r3 - 0.5f) * 0.35f) * (Speed * push);
+                    p.startLifetime = 1.1f + 0.8f * r2;
+                    p.startSize = Size * (0.8f + 0.5f * r3);
+                    p.startColor = tone;
+                    p.rotation = r1 * 360f;
+                    _mist.Emit(p, 1);
+                }
+            }
         }
 
         public void Destroy()

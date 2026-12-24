@@ -321,7 +321,7 @@ namespace Hacs.Viewer.Showcase.Places
                         double G(double x, double z) { P3 q = f.P(x, 0, z); return Ground.At(q.X, q.Z); }
                         P3 mid = f.P((a + b) / 2, 0, 0);
                         bool far = mid.X + Shift > 150;
-                        double drift = 0.55 * PlaceLandscape.Smooth((Out(mid.X, mid.Z) - 8) / 18);   // (none on the fought ground)
+                        double drift = 0.13 + 0.42 * PlaceLandscape.Smooth((Out(mid.X, mid.Z) - 8) / 18);   // (12-24: low at the fought ground, a hand's height half a metre out; it was none)
                         GiwaKit.CityWall(On(mid.X, mid.Z, far).Mesh, f, a, b, G(a, outer + 0.3), G(b, outer + 0.3), Y(a), Y(b), G(a, back - 0.6), G(b, back - 0.6), section, palace, far ? 0 : Detail(mid.X, mid.Z), drift);
                     }
                 }
