@@ -970,7 +970,10 @@ namespace Hacs.Viewer
                 // (a boned piece is cut close and curved all the way up: LOFT.boned.rings times the rings)
                 double bonedRings = Js2.Truthy(paint.Get("boning")) && !lowDetail ? LOFT.Get("boned").Get("rings").Number : 1;
                 int count = Count(Math.Max(4, Js.Round(14 * bonedRings * (to - from))));
-                ArmourRings rings = Js2.Truthy(kit.Get("straight")) ? StraightRings(from, to, count) : TrunkRings(from, to, count);
+                // (Unity: a mail shirt with nothing over it hangs from the chest to the hips; it was drawn in at the waist like a knitted one)
+                bool hangs = Js2.Truthy(paint.Get("mail"));
+                if (hangs) foreach (DressValue over in ArmorPieces(kit, "trunk", "l")) hangs &= over[2].Number <= inflate;
+                ArmourRings rings = hangs || Js2.Truthy(kit.Get("straight")) ? StraightRings(from, to, count) : TrunkRings(from, to, count);
                 if (inflate >= strapInflate) { strapRings = rings; strapInflate = inflate; }
                 // :5679-5687 (a kit's steel breastplate, rigidBreastplate, is ridged and its borders roped)
                 bool ridgedPiece = Js2.Truthy(kit.Get("rigidBreastplate")) && paint.IsString && paint.Text == "steel";
