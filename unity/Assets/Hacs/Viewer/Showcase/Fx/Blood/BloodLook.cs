@@ -208,6 +208,8 @@ namespace Hacs.Viewer.Showcase.Blood
         {
             double soak = pool.Soak, wetFed = 1 - Smooth(5, 30, clock - pool.FedAt), seed = pool.Seed;
             Grid g = GridOf(size);
+            // (a drip is round and a wide pool runs out in lobes: the smaller, the less of its unevenness is drawn. 12-23: every drip had a pool's lobes, and read as a pebble)
+            double lobes = 0.2 + 0.8 * Smooth(0.07, 0.4, pool.Radius);
             double x0 = pool.X - half, x1 = pool.X + half, z0 = pool.Z - half, z1 = pool.Z + half;
             Lattice broadL = Lattice.Make(x0 * 7 + seed, x1 * 7 + seed, z0 * 7 + seed, z1 * 7 + seed, ref _lattice, 0, 2 * size * size, out int usedB);
             Lattice fineL = Lattice.Make(x0 * 46 + seed * 3, x1 * 46 + seed * 3, z0 * 46 + seed * 3, z1 * 46 + seed * 3, ref _lattice, usedB, 2 * size * size, out _);
@@ -217,7 +219,7 @@ namespace Hacs.Viewer.Showcase.Blood
                 {
                     int at = j * size + i;
                     double dist = g.Unit[at] * half;
-                    double weight = Mix(pool.Weights[g.S0[at]], pool.Weights[g.S1[at]], g.Frac[at]);
+                    double weight = 1 + (Mix(pool.Weights[g.S0[at]], pool.Weights[g.S1[at]], g.Frac[at]) - 1) * lobes;
                     double reach = pool.Radius * weight * (1 + 2.5 * (g.Cos[at] * slopeX + g.Sin[at] * slopeZ));
                     double r = reach > 1e-6 ? dist / reach : 2;
                     if (r > 1.0) { colour[at] = default; mask[at] = default; continue; }

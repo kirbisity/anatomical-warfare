@@ -209,8 +209,9 @@ namespace Hacs.Player
         {
             BattleViewer v = Watched;
             Expect(v != null, "no bout to look at");
+            // (a moment, for each to come to his guard; they are still out of reach)
+            yield return new WaitForSecondsRealtime(0.7f);
             v.Playback.Playing = false;
-            yield return new WaitForSecondsRealtime(0.5f);
             Camera eye = v.ViewCamera;
             CameraClearFlags clear = eye.clearFlags;
             Color back = eye.backgroundColor;
@@ -224,10 +225,16 @@ namespace Hacs.Player
                     Vector3 aim = Vector3.Lerp(At(v, man, Hacs.Sim.P.Pelvis), At(v, man, Hacs.Sim.P.Head), 0.42f), ahead = Facing(v, man);
                     Vector3 one = Quaternion.AngleAxis(32f, Vector3.up) * ahead, other = Quaternion.AngleAxis(-32f, Vector3.up) * ahead;
                     // (from the side the light is on)
+                    Hold(aim + (Vector3.Dot(one, sun) >= Vector3.Dot(other, sun) ? one : other) * 3.1f + Vector3.up * 0.1f, aim, 33f);
+                    // (the light metered on the field as it is, then the rest cut away: metered on the dark ground he came out burnt)
+                    yield return new WaitForSecondsRealtime(1f);
                     _cardAt = 3.1f;
-                    Hold(aim + (Vector3.Dot(one, sun) >= Vector3.Dot(other, sun) ? one : other) * _cardAt + Vector3.up * 0.1f, aim, 33f);
-                    yield return new WaitForSecondsRealtime(0.8f);
+                    yield return null;
                     yield return Shot("card-" + MingCards[first + man][0] + "-plain");
+                    _cardAt = -1f;
+                    eye.clearFlags = clear;
+                    eye.nearClipPlane = near;
+                    eye.farClipPlane = far;
                 }
             }
             finally

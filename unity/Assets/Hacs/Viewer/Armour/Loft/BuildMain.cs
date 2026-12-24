@@ -12,6 +12,14 @@ namespace Hacs.Viewer
     /// </summary>
     public sealed class ArmourDress
     {
+        /// <summary>The same dress in another look: a man's own colours over the group's build (a null look: this one).</summary>
+        public ArmourDress Wearing(DressValue look)
+        {
+            var other = (ArmourDress)MemberwiseClone();
+            if (!look.IsNull) other.Look = look;
+            return other;
+        }
+
         /// <summary>outfits.js outfitOf(inputs).look (top, bottom, armor, head, feet, ...).</summary>
         public DressValue Look = DressValue.Null;
         /// <summary>outfitOf(inputs).kind ('knight', 'samuraiTosei').</summary>

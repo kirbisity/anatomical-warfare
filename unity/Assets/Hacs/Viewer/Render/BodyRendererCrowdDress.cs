@@ -419,7 +419,8 @@ namespace Hacs.Viewer
             {
                 // (his own record: its chosen colours and tint over the group's look; his skin)
                 FighterInfo info = v.Info;
-                v.Plan = ArmourSkins.Plan(info.Dress, g.Dress, HexOf(MachineLook.SkinOf(info)), HexOf(info.CornerColour));
+                // (12-23: and his own look, for its paint is in it: laid over the group's first man's look, every paint of a group had that man's coat, whatever each wore)
+                v.Plan = ArmourSkins.Plan(info.Dress, g.Dress.Kit == null ? g.Dress.Wearing(ArmourPipeline.LookOf(info.Dress)) : g.Dress, HexOf(MachineLook.SkinOf(info)), HexOf(info.CornerColour));
                 if (v.Plan == null) break;
             }
             if (!g.Variants.Exists(v => v.Plan == null)) return true;

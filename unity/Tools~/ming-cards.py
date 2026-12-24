@@ -17,8 +17,10 @@ RANKS = {'rank:ming/elite': 'mingGuandao', 'rank:ming/brigandine': 'mingBrigSpea
 def picture(name):
     im = Image.open(os.path.join(stills, f'card-{name}-plain.png')).convert('RGB')
     w, h = im.size
-    cw = round(h * 300 / 380)
-    return im.crop(((w - cw) // 2, 0, (w - cw) // 2 + cw, h))
+    # (the grass at his feet left out)
+    top, foot = round(h * 0.02), round(h * 0.86)
+    cw = round((foot - top) * 300 / 380)
+    return im.crop(((w - cw) // 2, top, (w - cw) // 2 + cw, foot))
 
 index = json.load(open(os.path.join(HERE, 'index.json'), encoding='utf8'))
 sets = json.load(open(os.path.join(HERE, 'sets.json'), encoding='utf8'))
