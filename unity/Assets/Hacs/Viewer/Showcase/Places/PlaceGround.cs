@@ -189,7 +189,8 @@ namespace Hacs.Viewer.Showcase.Places
         private static Texture2D Flags(bool normal)
         {
             if (_flagColour != null && _flagNormal != null) return normal ? _flagNormal : _flagColour;
-            const int n = 1024;
+            // (2048: 3 mm a texel, for a duel seen from a metre or two off; made once)
+            const int n = 2048;
             double tile = GiwaKit.FlagTile, texel = tile / n;
             var height = new float[n * n];
             var px = new Color32[n * n];
@@ -203,7 +204,7 @@ namespace Hacs.Viewer.Showcase.Places
                     // (the joints uneven, a tight one beside an open one, dirt lying along them and out over the slabs' worn edges)
                     float open = 0.004f + 0.009f * Grain(u, v, 9, 8), dirt = Grain(u, v, 40, 9);
                     float joint = 1f - Mathf.SmoothStep(open, open + 0.011f, edge), rim = (1f - Mathf.SmoothStep(0f, 0.05f + 0.1f * dirt, edge)) * (0.4f + 0.6f * dirt);
-                    float fine = Grain(u, v, 256, 5) * 0.6f + Grain(u, v, 512, 6) * 0.4f - 0.5f, broad = Grain(u, v, 24, 7) * 0.5f + Grain(u, v, 7, 10) * 0.5f - 0.5f;
+                    float fine = Grain(u, v, 256, 5) * 0.45f + Grain(u, v, 512, 6) * 0.3f + Grain(u, v, 1024, 11) * 0.25f - 0.5f, broad = Grain(u, v, 24, 7) * 0.5f + Grain(u, v, 7, 10) * 0.5f - 0.5f;
                     float tone = (1f + 0.13f * (a - 0.5f) + 0.07f * fine + 0.1f * broad - 0.12f * rim) * (1f - 0.55f * joint);
                     float warm = 0.03f * (b - 0.5f);
                     px[j * n + i] = new Color32((byte)Mathf.Clamp(168f * tone * (1f + warm), 0, 255), (byte)Mathf.Clamp(168f * tone, 0, 255), (byte)Mathf.Clamp(168f * tone * (1f - warm), 0, 255), 255);
