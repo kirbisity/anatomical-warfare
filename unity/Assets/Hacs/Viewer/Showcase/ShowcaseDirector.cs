@@ -1101,21 +1101,14 @@ namespace Hacs.Viewer.Showcase
         private static readonly Vector3[] _figureWays = { Vector3.up, Vector3.down };
         private readonly Color[] _figureSeen = new Color[2];
 
-        /// <summary>The figures' fill over the place's (_HacsFigureFillMore): the finish's own, and the men's shade. Set with the profile and whenever the probe in force changes.</summary>
+        /// <summary>The figures' fill over the place's (_HacsFigureFillMore): the finish's own. Set with the profile and whenever the probe in force changes.</summary>
         private void ApplyFigureFill()
         {
-            // (final, all scenes: the men's shade, a guard. In the open a shaded upright face has half the sky and half the lit ground, about 1 to 4.5 of the sun on
-            // pale ground; the figures' fill is raised to that where the probe in force is under it, never past FigureFillMost. Measured in the player, the places
-            // where men were cut-outs are NOT short of it (the desert's fill 0.18 up and 0.17 down against a sun of 0.58, Sekigahara's 0.52 and 0.91 against 2.57):
-            // there it raises nothing, and the cause was the paint, not the light)
+            // (final, all scenes: the men's fill measured, for the proof's look line. Tried: the figures' fill raised wherever a shaded upright face had under 1 to
+            // 4.5 of the sun. Measured in the player it was short nowhere the men were cut-outs (the desert's fill 0.18 up and 0.17 down against a sun of 0.58,
+            // Sekigahara's 0.52 and 0.91 against 2.57, Pyongyang's 0.73 and 1.35 against 0.87): the cause was the paint, not the light, and the raise is not kept)
             RenderSettings.ambientProbe.Evaluate(_figureWays, _figureSeen);
             float asked = OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook figures ? Mathf.Max(1f, figures.FigureFill) : 1f;
-            if (OpenAir && sun != null && FigureShade > 0f)
-            {
-                // (the fill as the shaders have it: the probe in force, the profile's and the finish's gains in it)
-                float have = 0.5f * (Luma(_figureSeen[0]) + Luma(_figureSeen[1])), want = _sunIntensity * Luma(sun.color) * _sunThrough * FigureShade;
-                if (have > 1e-4f) asked = Mathf.Max(asked, Mathf.Min(FigureFillMost, want / have));
-            }
             Shader.SetGlobalFloat("_HacsFigureFillMore", asked - 1f);
         }
 
@@ -1644,9 +1637,6 @@ namespace Hacs.Viewer.Showcase
         public static float FigureDarkest = 0.04f, HatBlackIron = 1f, FigureHueMost = 2f, HatGloss = 0.6f;
         /// <summary>(final, all scenes) The least grazing sheen of a crowd man's cloth (a modelled kit's cloth has 0.5; 0: the bare body's). A knob.</summary>
         public static float ClothSheen = 0.5f;
-        /// <summary>(final, all scenes) The least a figure's shaded upright side has of its sunlit side in the open (the sky's half and the lit ground's; 0: off), and the most the
-        /// figures' fill is raised for it. Knobs.</summary>
-        public static float FigureShade = 0.22f, FigureFillMost = 2f;
         /// <summary>
         /// (live9) What a metal mirrors below its horizon (HacsUrpForward HacsSteelGroundFix): the probe's open, sunlit meadow made the trodden, shaded ground at a
         /// man's feet (the open air only: a hall's probe sees its own floor): its colour kept by <see cref="SteelGroundHue"/>, its light by <see cref="SteelGroundLight"/>, in by <see cref="SteelGroundShare"/> (0: the probe's).
