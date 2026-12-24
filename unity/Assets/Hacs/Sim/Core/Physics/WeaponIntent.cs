@@ -662,7 +662,10 @@ namespace Hacs.Sim.Physics
             string key = Fighters.HandKey(weapon.Off);
             if (IntentFns.Hand(intent, key) != null) return;
             double[] rest = world.Tables.Config.World.HeldOut.OffRest;
-            Hand(intent, key, fighter.Vec.Scale(fighter.Vec.Of(rest[0], rest[1], rest[2] * (weapon.Off == "l" ? 1 : -1)), Height(fighter)));
+            double[] at = fighter.Vec.Scale(fighter.Vec.Of(rest[0], rest[1], rest[2] * (weapon.Off == "l" ? 1 : -1)), Height(fighter));
+            Hand(intent, key, at);
+            // (The figure is a standing man's: where his hips are asked lower, the hand goes with them, IntentFns.HandsAtHisSide.)
+            fighter.Room.AtSide(weapon.Off, at, 1);
         }
 
         /// <summary>strokeTargets(fighter, weapon, stroke) (physics.js:1725): the hand and blade direction (local) a stroke wants now.</summary>

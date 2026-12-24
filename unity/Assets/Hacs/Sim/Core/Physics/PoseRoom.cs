@@ -19,6 +19,14 @@ namespace Hacs.Sim.Physics
         internal readonly LifeFns.Idle Idle = new LifeFns.Idle();
         internal readonly Sided<double[]> GuardOffset = new Sided<double[]>();
         internal readonly IntentFns.PoseIntentOf Posed = new IntentFns.PoseIntentOf(null);
+        /// <summary>
+        /// A hand asked to hang at his side this step (the point asked, and how much of it is that: 1 all): its height is told from his hips
+        /// once the step's whole intent is known (IntentFns.HandsAtHisSide), not from the ground.
+        /// </summary>
+        internal double[] SideL, SideR;
+        internal double SideShareL, SideShareR;
+        internal void AtSide(string side, double[] point, double share) { if (side == "l") { SideL = point; SideShareL = share; } else { SideR = point; SideShareR = share; } }
+        internal bool IsAtSide(string side, double[] point) => point != null && ReferenceEquals(side == "l" ? SideL : SideR, point);
         private readonly List<string> _arms = new List<string>(2), _bothArms = new List<string>(3);
         private readonly List<Stance> _stances = new List<Stance>();
         private int _stanceCount;
@@ -27,6 +35,8 @@ namespace Hacs.Sim.Physics
         {
             Vec.Release(0);
             Intent.Blank();
+            SideL = SideR = null;
+            SideShareL = SideShareR = 0;
             StanceOnly.Stance = null;
             _stanceCount = 0;
         }

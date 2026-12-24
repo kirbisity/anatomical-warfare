@@ -279,6 +279,7 @@ namespace Hacs.Sim.Physics
             WeaveHead(world, fighter, intent, dt);
             StatesPose(world, fighter, intent, runPose, dt);
             HipsAtLegSpeed(world, fighter, intent, dt);
+            HandsAtHisSide(world, fighter, intent, room);
             fighter.Intent = intent;
             fighter.Desired = Pose.DesiredPose(world.Engine.Physics.Vec, t, fighter.Body, room.Posed.Over(intent), room.Vec, room.Desired);
         }
@@ -313,6 +314,29 @@ namespace Hacs.Sim.Physics
             }
             fighter.HipsDrop = drop;
             fighter.HipsLean = lean;
+        }
+
+        /// <summary>
+        /// A hand asked to hang at his side (PoseRoom.AtSide: a free hand at rest beside a weapon, hands swung or let down clear of a fight) is
+        /// told from his hips, not from the ground: the figures for it are a standing man's heights, so it goes down by as much as his hips are
+        /// asked under their straight-legged height this step (his stance's crouch and every dip), and a hand wholly at his side is never asked
+        /// above them. (Told from the ground, a man ducked low had the hand "by his hip" asked for above his neck.)
+        /// </summary>
+        private static void HandsAtHisSide(World world, Fighter fighter, Intent intent, PoseRoom room)
+        {
+            if (room.SideL == null && room.SideR == null) return;
+            double H = N(fighter.Body.HeightM);
+            Lengths L = fighter.Body.Lengths;
+            double drop = ((intent.Stance?.Crouch ?? world.Tables.Pose.Pose.Crouch) + (intent.Dip ?? 0)) * H, hips = L.Ankle + L.Shank + L.Thigh - drop;
+            for (int k = 0; k < 2; k++)
+            {
+                double[] point = k == 0 ? room.SideL : room.SideR;
+                double share = k == 0 ? room.SideShareL : room.SideShareR;
+                // (Asked for anew since by something else, a grip, a wound, a blow: no longer at his side.)
+                if (point == null || !ReferenceEquals(k == 0 ? intent.LHand : intent.RHand, point)) continue;
+                double y = point[1] - share * drop;
+                point[1] = share >= 1 && y > hips ? hips : y;
+            }
         }
 
         /// <summary>

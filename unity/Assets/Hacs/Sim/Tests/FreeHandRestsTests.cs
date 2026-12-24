@@ -21,6 +21,13 @@ namespace Hacs.Sim.Tests
         [TestCase("mingDangpa:mingEliteInfantry")]
         [TestCase("archer:footBow")]
         [TestCase("crossbowman:mingCrossbow")]
+        [TestCase("mingGun:teppo")]
+        [TestCase("mingThreeEyed:kanabo")]
+        [TestCase("retiarius:murmillo")]
+        [TestCase("shaolin:bat")]
+        [TestCase("plate:tosei")]
+        [TestCase("tumu")]
+        [TestCase("qiJiguang")]
         [TestCase("agincourt")]
         public void AFreeHandBesideAWeaponIsNotHeldAtTheChin(string scene)
         {

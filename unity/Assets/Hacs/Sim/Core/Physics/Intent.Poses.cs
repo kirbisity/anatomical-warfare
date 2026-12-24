@@ -507,7 +507,11 @@ namespace Hacs.Sim.Physics
                 if (atEase && Hand(intent, Fighters.HandKey(side)) != null) continue;
                 double[] swinging = fighter.RunPose > 0 ? WeaponIntentFns.RunHand(world.Tables, fighter, "free", side) : fighter.Vec.Of(0.04 * H + sign * stride * spec.Swing * H, 0.52 * H, sign * 0.19 * H);
                 guard ??= GuardOf(world, fighter, intent);
-                SetHand(intent, Fighters.HandKey(side), fighter.Vec.Lerp(Hand(intent, Fighters.HandKey(side)) ?? guard[side == "l" ? P.LHand : P.RHand], swinging, fighter.Carry.Value));
+                double[] had = Hand(intent, Fighters.HandKey(side));
+                double[] low = fighter.Vec.Lerp(had ?? guard[side == "l" ? P.LHand : P.RHand], swinging, fighter.Carry.Value);
+                SetHand(intent, Fighters.HandKey(side), low);
+                // (Swung or let down at his side: as much of the point as is that goes with his hips, HandsAtHisSide.)
+                fighter.Room.AtSide(side, low, fighter.Room.IsAtSide(side, had) ? 1 : fighter.Carry.Value);
             }
             intent.GuardTight = intent.GuardTight == true && fighter.Carry < 0.5;
         }
