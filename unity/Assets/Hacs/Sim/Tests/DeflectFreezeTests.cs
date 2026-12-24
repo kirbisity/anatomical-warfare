@@ -65,7 +65,8 @@ namespace Hacs.Sim.Tests
 
         private static Bout Found(string mine, string his)
         {
-            foreach (uint seed in new uint[] { 1, 2, 3, 4, 5 }) // js-for-of
+            // (A dozen seeds: the knight played turns a cut so in about one bout of nine, and in none of the first five as the bouts run now; BigDeflectsAreCounted.)
+            for (uint seed = 1; seed <= 12; seed++)
                 foreach (double delay in new[] { 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35 })
                 {
                     Bout b = BigDeflect(mine, his, seed, delay);

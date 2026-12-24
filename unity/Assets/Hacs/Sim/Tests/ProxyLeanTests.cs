@@ -282,40 +282,50 @@ namespace Hacs.Sim.Tests
         [Test]
         public void PosedRunningPastAnEnemyHeGoesIntoThePhysicsAndOutOfItUpright()
         {
-            (World world, Fighter runner) = Field(40, -60);
-            Fighter enemy = world.Fighters[39];
-            Engine.Sim.PlaceFighter(enemy, -48, 2);
-            enemy.Yaw = Math.PI;
             var changes = new List<string>();
             var leastTrunk = new List<double>();
             var leastHead = new List<double>();
             var mostJump = new List<double>();
-            int changedAt = -1;
-            for (int k = 1; k <= 420; k++)
+            // (He runs into the man and knocks him down. Knocked out, nobody is near and the runner is posed again: the case. Knocked down
+            // and not out, the man gets up beside him and he stays in the physics, which is right and tells nothing here: the next start
+            // is tried, a stride further back.)
+            for (int start = 0; start < 4 && changes.FindIndex(c => c.Contains(">" + FighterDetails.Proxy + "@")) < 0; start++)
             {
-                bool going = k > 60;
-                runner.Move = going ? 1 : 0;
-                runner.Running = going;
-                runner.Strafe = 0;
-                string before = runner.Detail;
-                double rootX = runner.Root[0], rootZ = runner.Root[1], pelvisX = runner.X[P.Pelvis * 3], pelvisZ = runner.X[P.Pelvis * 3 + 2];
-                Stepping.Step(world, Dt);
-                if (k > 1 && runner.Detail != before)
+                (World world, Fighter runner) = Field(40, -60 - 0.37 * start);
+                Fighter enemy = world.Fighters[39];
+                Engine.Sim.PlaceFighter(enemy, -48, 2);
+                enemy.Yaw = Math.PI;
+                changes.Clear();
+                leastTrunk.Clear();
+                leastHead.Clear();
+                mostJump.Clear();
+                int changedAt = -1;
+                for (int k = 1; k <= 420; k++)
                 {
-                    changes.Add(before + ">" + runner.Detail + "@" + k);
-                    leastTrunk.Add(double.PositiveInfinity);
-                    leastHead.Add(double.PositiveInfinity);
-                    mostJump.Add(0);
-                    changedAt = k;
-                }
-                if (changedAt > 0 && k - changedAt < 30)
-                {
-                    int at = changes.Count - 1;
-                    leastTrunk[at] = Math.Min(leastTrunk[at], Trunk(runner));
-                    leastHead[at] = Math.Min(leastHead[at], Head(runner));
-                    double pelvisStep = JsMath.Hypot(runner.X[P.Pelvis * 3] - pelvisX, runner.X[P.Pelvis * 3 + 2] - pelvisZ);
-                    double rootStep = JsMath.Hypot(runner.Root[0] - rootX, runner.Root[1] - rootZ);
-                    mostJump[at] = Math.Max(mostJump[at], pelvisStep - rootStep);
+                    bool going = k > 60;
+                    runner.Move = going ? 1 : 0;
+                    runner.Running = going;
+                    runner.Strafe = 0;
+                    string before = runner.Detail;
+                    double rootX = runner.Root[0], rootZ = runner.Root[1], pelvisX = runner.X[P.Pelvis * 3], pelvisZ = runner.X[P.Pelvis * 3 + 2];
+                    Stepping.Step(world, Dt);
+                    if (k > 1 && runner.Detail != before)
+                    {
+                        changes.Add(before + ">" + runner.Detail + "@" + k);
+                        leastTrunk.Add(double.PositiveInfinity);
+                        leastHead.Add(double.PositiveInfinity);
+                        mostJump.Add(0);
+                        changedAt = k;
+                    }
+                    if (changedAt > 0 && k - changedAt < 30)
+                    {
+                        int at = changes.Count - 1;
+                        leastTrunk[at] = Math.Min(leastTrunk[at], Trunk(runner));
+                        leastHead[at] = Math.Min(leastHead[at], Head(runner));
+                        double pelvisStep = JsMath.Hypot(runner.X[P.Pelvis * 3] - pelvisX, runner.X[P.Pelvis * 3 + 2] - pelvisZ);
+                        double rootStep = JsMath.Hypot(runner.Root[0] - rootX, runner.Root[1] - rootZ);
+                        mostJump[at] = Math.Max(mostJump[at], pelvisStep - rootStep);
+                    }
                 }
             }
             var told = new List<string>();
