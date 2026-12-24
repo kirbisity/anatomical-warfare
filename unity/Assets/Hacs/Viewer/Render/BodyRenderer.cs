@@ -355,6 +355,7 @@ namespace Hacs.Viewer
             _bones.SetData(_boneRows);
             _block.Clear();
             _block.SetBuffer(BonesId, _bones);
+            ClothForget();
             LoadLap.Add("bodies", began);
         }
 
@@ -619,6 +620,7 @@ namespace Hacs.Viewer
             // (a robot dog's load is posed, for what the dog carries along its arm and gun, but nothing of him is drawn as a man)
             for (int i = 0; i < _men.Length; i++) if (_men[i] != null && _men[i].Machine == MachineKind.Dog) _culled[i] = true;
             if (_bones != null) _bones.SetData(_boneRows);
+            ClothFrame(source, frame, eye);
             PumpCrowdDress();
             for (int s = 0; s < _skins.Length; s++)
             {
@@ -783,6 +785,7 @@ namespace Hacs.Viewer
                 _block.SetFloatArray(BoneBaseId, _bases);
                 _block.SetVectorArray(ColourId, _colours);
                 _block.SetVector(BadgeId, tiny ? Vector4.zero : skin.Badge);
+                ClothNone(_block);
                 ShadowCastingMode shadows = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 if (skin.StandIn && !tiny)
                 {
@@ -809,6 +812,7 @@ namespace Hacs.Viewer
                     _block.SetFloat(ClockId, (float)man.Sway.Clock);
                     _block.SetFloat(SoftId, (float)man.Sway.Soft);
                     _block.SetFloat(WetId, (float)man.Sway.Wet);
+                    ClothBind(_block, skin.Men[0], kit: false);
                     for (int s = 0; s < skin.Materials.Length && DrawParts.Armour; s++) Graphics.DrawMeshInstanced(mesh, s, skin.Materials[s], _identity, _count, _block, shadows, true);
                 }
             }
@@ -829,6 +833,7 @@ namespace Hacs.Viewer
             }
             _skins = Array.Empty<Skin>();
             ReleaseCrowdDress();
+            ClothRelease();
             _bones?.Release();
             _bones = null;
         }

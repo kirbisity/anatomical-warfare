@@ -362,6 +362,7 @@ namespace Hacs.Viewer
             long began = KitTimed ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             _kitBlock ??= new MaterialPropertyBlock();
             _kitBlock.SetBuffer(BonesId, _bones);
+            ClothNone(_kitBlock);
             Array.Clear(_kitIn, 0, _kitIn.Length);
             for (int k = 0; k < _kitMen.Length; k++)
             {
@@ -373,6 +374,16 @@ namespace Hacs.Viewer
                 {
                     DrawFading(man, i);
                     if (man.Kit.Fade >= 0) continue;
+                }
+                // (a man whose kit's cloth is simulated is a call of his own: his cloth's points are his alone)
+                if (man.Kit.Level == KitLevels.Near && ClothBind(_kitBlock, i, kit: true))
+                {
+                    _bases[0] = man.Kit.At;
+                    _kitBlock.SetFloatArray(BoneBaseId, _bases);
+                    DrawKit(man.Kit.Set.Levels[man.Kit.Level], 1, man.Draw.Shadow ? ShadowCastingMode.On : ShadowCastingMode.Off, new Bounds(_posed.Particle(i, P.Pelvis), Vector3.one * (KitReach * 2)));
+                    KitMen++;
+                    ClothNone(_kitBlock);
+                    continue;
                 }
                 int call = man.Kit.SetAt * 9 + man.Kit.Level * 3 + (!man.Draw.Shadow ? 2 : KitBounds && (_posed.Particle(i, P.Pelvis) - eye).sqrMagnitude > KitSplit * KitSplit ? 1 : 0);
                 _kitCall[k] = call;
