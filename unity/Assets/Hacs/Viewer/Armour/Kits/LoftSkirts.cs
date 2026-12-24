@@ -34,6 +34,8 @@ namespace Hacs.Viewer
             public const double Thigh = 0.426888;
         }
 
+        private const double HungFlank = 0.7;
+
         /// <summary>The switch, read by each build of a man's clothes (<c>-hacsNoSkirtBones</c> turns it off, BodyRenderer: his skirts then ride his pelvis and thighs).</summary>
         public static bool On = true;
 
@@ -71,9 +73,12 @@ namespace Hacs.Viewer
                     double share = below * (leg == 0 ? left : 1 - left);
                     int panel = Rig.BoneCount + leg * 4 + (at < 90 ? 0 : 2);
                     shares[panel] = share * (1 - flank) * (1 - shin);
-                    shares[panel + 1] = share * (1 - flank) * shin;
+                    // (below the knee a flank goes as much with the cloth before and behind it, which hangs, as with a shin drawn back under him)
+                    double hung = share * flank * shin * HungFlank;
+                    shares[panel + 1] = share * (1 - flank) * shin + hung / 2;
+                    shares[Rig.BoneCount + leg * 4 + (at < 90 ? 2 : 0) + 1] = hung / 2;
                     shares[leg == 0 ? Rig.LThigh : Rig.RThigh] = share * flank * (1 - shin);
-                    shares[leg == 0 ? Rig.LShin : Rig.RShin] = share * flank * shin;
+                    shares[leg == 0 ? Rig.LShin : Rig.RShin] = share * flank * shin - hung;
                 }
                 Write(shares, v, skinIndex, skinWeight);
             }

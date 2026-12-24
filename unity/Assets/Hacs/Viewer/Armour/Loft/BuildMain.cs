@@ -966,6 +966,9 @@ namespace Hacs.Viewer
             {
                 double from = piece[0].Number, to = piece[1].Number, inflate = piece[2].Number;
                 DressValue paint = piece[3];
+                // (Unity: a cloth vest tucked in under its sash over a robe ends there; its hem stood out below, between the sash and the skirt, and tore through both)
+                DressValue sash = kit.Get("belt");
+                if (paint.IsString && paint.Text == "cloth" && Js2.Truthy(topShape.Get("skirt")) && sash.IsArray && sash.Count > 0 && sash[0].IsNumber && sash[0].Number > from) from = sash[0].Number + 0.025;
                 bool sharpPale = SharpPale(paint);
                 // (a boned piece is cut close and curved all the way up: LOFT.boned.rings times the rings)
                 double bonedRings = Js2.Truthy(paint.Get("boning")) && !lowDetail ? LOFT.Get("boned").Get("rings").Number : 1;

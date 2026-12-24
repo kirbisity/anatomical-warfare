@@ -225,6 +225,7 @@ namespace Hacs.Viewer.Showcase
         /// <summary>From where a man is some 280 px tall at 1440p: the crowd level, close.</summary>
         public static void Middle() { _away = 7f; Look(_side); }
         public static void Far() { _away = 14f; Look(_side); }
+        public static void Away(float metres) { _away = metres; Look(_side); }
         public static void Low() { _high = -0.45f; Look(_side); _high = 0.35f; }
 
         /// <summary>The held camera round the man picked: <paramref name="degrees"/> from straight ahead of him.</summary>

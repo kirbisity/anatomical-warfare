@@ -61,16 +61,20 @@ namespace Hacs.Viewer
         /// <paramref name="safe"/> one of the men always drawn in full, <paramref name="inView"/> his sphere (<see cref="CullRadius"/>) meets the
         /// camera's view, <paramref name="inShadow"/> it meets the shadow camera's.
         /// </summary>
-        public static void ChooseDraw(ref CrowdDraw draw, double distance, bool fallen, bool safe, bool inView, bool inShadow)
+        /// <param name="reach">So many times the limit his far body is taken at (<see cref="FarReach"/>); 1: the page's.</param>
+        public static void ChooseDraw(ref CrowdDraw draw, double distance, bool fallen, bool safe, bool inView, bool inShadow, double reach = 1)
         {
             draw.Culled = !safe && !inView;
-            draw.Far = !safe && PastLimit(distance, draw.Far, fallen ? FallenLodDistance : LodDistance, LodMargin);
+            draw.Far = !safe && PastLimit(distance, draw.Far, reach * (fallen ? FallenLodDistance : LodDistance), LodMargin);
             double shadowLimit = fallen ? FallenShadowDistance : ShadowDistance;
             draw.Shadow = safe || (inShadow && !PastLimit(distance, !draw.Shadow, shadowLimit, LodMargin));
         }
 
         /// <summary>viewbudget.js screenScale: pixels one metre spans one metre from a camera of vertical field of view <paramref name="fovDeg"/>.</summary>
         public static double ScreenScale(double heightPx, double fovDeg) => Math.Max(1, heightPx) / (2 * Math.Tan((fovDeg * Math.PI) / 360));
+
+        /// <summary>How much farther off than on the screen its distances were set for (720 lines, 45 degrees) a man is drawn whole: as far as he is as tall there, to half as far again.</summary>
+        public static double FarReach(double scale) => Math.Max(1, Math.Min(1.5, scale / ScreenScale(720, 45)));
 
         /// <summary>viewbudget.js screenPx: how tall a thing <paramref name="size"/> m tall is at <paramref name="distance"/> m.</summary>
         public static double ScreenPx(double scale, double size, double distance) => (scale * size) / Math.Max(0.05, distance);
