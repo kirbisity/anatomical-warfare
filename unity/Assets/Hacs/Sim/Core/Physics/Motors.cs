@@ -30,12 +30,12 @@ namespace Hacs.Sim.Physics
             // In a forward roll, the parts go where its model puts them (physics/diveroll.js).
             if (fighter.State == FighterStates.Rising && SolverPending.HasDiveRoll(fighter))
             {
-                DiveRoll.DiveRollTargetInto(world.Tables, fighter, index, scratch.MotorAim, scratch.MotorVelocity);
+                SolverPending.DiveRollTargetInto(world.Tables, fighter, index, scratch.MotorAim, scratch.MotorVelocity);
                 return;
             }
             if (fighter.State == FighterStates.Rising && fighter.Rise != null)
             {
-                Rising.RiseTargetInto(world.Tables, fighter, index, scratch, scratch.MotorAim, scratch.MotorVelocity);
+                SolverPending.RiseTargetInto(world.Tables, fighter, index, scratch, scratch.MotorAim, scratch.MotorVelocity);
                 return;
             }
             StandingTargetInto(world.Tables, fighter, index, scratch.MotorAim, scratch.MotorVelocity, scratch);
