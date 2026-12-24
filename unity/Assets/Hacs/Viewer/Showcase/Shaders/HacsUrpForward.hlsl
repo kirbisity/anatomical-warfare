@@ -421,14 +421,14 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
             }
             half fresnel = Pow4(1.0h - saturate(dot(d.normalWS, d.viewDirectionWS)));
             color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * (fixedEnv - env) * sd.occlusion;
-            // (no plate mirrors nothing: turned from the sky it sees the ground and the trees, the ambient's own lower half where its mirror points, an eighth of the sky at the
+            // (no plate mirrors nothing: turned from the sky it sees the ground and the trees, the ambient's own lower half where its mirror points, a thirtieth of the sky at the
             // most and next to none in a hollow. Shaded by its paint's crevices alone a breastplate went black beside bright arms; with a floor of the sky's own light
             // whichever way it faced, a harness under a white sky was a plaster cast)
             const half3 lum = half3(0.2126, 0.7152, 0.0722);
             half3 seen = max(half3(0, 0, 0), SampleSH(rg));
             half skyward = dot(max(half3(0, 0, 0), SampleSH(half3(0, 1, 0))), lum), sees = dot(seen, lum), has = dot(fixedEnv, lum) * sd.occlusion;
-            seen *= min(1.0h, 0.125h * skyward / max(sees, 1e-4h));
-            color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * seen * saturate(1.0h - has / max(min(sees, 0.125h * skyward), 1e-4h)) * lerp(0.35h, 1.0h, s.occlusion);
+            seen *= min(1.0h, 0.035h * skyward / max(sees, 1e-4h));
+            color.rgb += EnvironmentBRDFSpecular(brdf, fresnel) * seen * saturate(1.0h - has / max(min(sees, 0.035h * skyward), 1e-4h)) * lerp(0.35h, 1.0h, s.occlusion);
         }
     }
 
