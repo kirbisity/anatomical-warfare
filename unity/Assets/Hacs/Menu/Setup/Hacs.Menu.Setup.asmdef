@@ -3,7 +3,8 @@
   "rootNamespace": "Hacs.Menu.Setup",
   "references": [
     "Hacs.Sim",
-    "Hacs.Menu"
+    "Hacs.Menu",
+    "Hacs.Prefs"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
