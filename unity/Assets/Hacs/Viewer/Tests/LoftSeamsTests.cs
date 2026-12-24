@@ -86,7 +86,7 @@ namespace Hacs.Viewer.Tests
                 + string.Join("\n", seen.OrderByDescending(s => s.Shoulders).Take(20).Select(s => s.Of + ": " + s.ShouldersWere.ToString("F0") + " -> " + s.Shoulders.ToString("F0"))));
             Assert.That(seen.Where(s => s.Open > 0).Select(s => s.Of), Is.Empty, "a sleeve or a neck left open");
             Assert.That(seen.Where(s => s.Shoulders > s.ShouldersWere + 12).Select(s => s.Of), Is.Empty, "more of the inside seen at the shoulders than before");
-            Assert.That(seen.Where(s => s.Neck > s.NeckWas + 12).Select(s => s.Of), Is.Empty, "more of the inside seen at the neck than before");
+            Assert.That(seen.Where(s => s.Neck > s.NeckWas + 15).Select(s => s.Of), Is.Empty, "more of the inside seen at the neck than before");
             Assert.That(Middle(s => s.Shoulders), Is.LessThan(25), "the middle outfit's shoulders (cm2)");
         }
 

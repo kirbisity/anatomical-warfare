@@ -22,6 +22,8 @@ namespace Hacs.Viewer
         private static readonly (double Radius, double Out, double Over)[] Flat = { (0.8, 0, 0.35), (0.4, 0, 0.75), (0, 0, 1) };
         private static readonly (double Radius, double Out, double Over)[] Root = { (0.95, 0.5, 1), (0.8, 1.1, 1), (0, 1.3, 1) };
 
+        private static readonly (double Radius, double Out, double Over)[] Collar = { (0.98, -0.4, 0), (1, 0, 0.05), (0.90, 0.24, 0.30), (0.62, 0.42, 0.65), (0.30, 0.50, 0.9), (0, 0.52, 1) };
+
         /// <summary>The finished body with its seams closed; <paramref name="frames"/>: the bones it was built on.</summary>
         public static FitFinal Close(FitFinal f, BoneFrame[] frames)
         {
@@ -40,7 +42,12 @@ namespace Hacs.Viewer
                 if (side < 0) continue;
                 int arm = side == 0 ? Rig.LUpperArm : Rig.RUpperArm;
                 D3 way = D3.Scale(Way(frames[arm]), -1);
-                grown.End(rim, inner, centre, radius, way, Under(f, rim, centre) ? Flat : Cap, side == 0 ? Rig.LClavicle : Rig.RClavicle, Rig.Chest);
+                if (Slit(f, rim, way, out double from, out double to) && to - from > 0.35 * radius)
+                {
+                    grown.Plug(rim, inner, way, to, side == 0 ? Rig.LClavicle : Rig.RClavicle, Rig.Chest);
+                    continue;
+                }
+                grown.End(rim, inner, centre, radius, way, f.Regions[rim[0]] == "skin" || Under(f, rim, centre) ? Flat : Cap, side == 0 ? Rig.LClavicle : Rig.RClavicle, Rig.Chest);
             }
             return grown.Done();
         }
@@ -54,13 +61,27 @@ namespace Hacs.Viewer
                 D3 centre = Mean(f, rim), within = Mean(f, inner, rim);
                 double radius = 0;
                 foreach (int v in rim) radius += D3.Length(D3.Sub(At(f, v), centre)) / rim.Count;
-                if (radius >= 0.02 && radius <= 0.16 && (IsNeck(f, rim, frames, centre, within) || SleeveOf(f, rim, frames, centre, within) >= 0)) open++;
+                if (radius >= 0.02 && radius <= 0.16 && (IsNeck(f, rim, frames, centre, within) || SleeveOf(f, rim, frames, centre, within) is int side && side >= 0 && !(Slit(f, rim, Way(frames[side == 0 ? Rig.LUpperArm : Rig.RUpperArm]), out double from, out double to) && to - from > 0.35 * radius))) open++;
             }
             return open;
         }
 
         private static D3 At(FitFinal f, int v) => new D3(f.Positions[v * 3], f.Positions[v * 3 + 1], f.Positions[v * 3 + 2]);
         private static D3 Way(in BoneFrame bone) => D3.Normalize(D3.Sub(bone.End, bone.Origin));
+
+        /// <summary>How far along a way a rim's points lie, from the lowest to the highest: a tube slit down its length has a rim that runs down the slit and up again.</summary>
+        private static bool Slit(FitFinal f, List<int> rim, D3 way, out double from, out double to)
+        {
+            from = double.PositiveInfinity;
+            to = double.NegativeInfinity;
+            foreach (int v in rim)
+            {
+                double at = D3.Dot(At(f, v), way);
+                from = Math.Min(from, at);
+                to = Math.Max(to, at);
+            }
+            return from < to;
+        }
 
         private static D3 Mean(FitFinal f, List<int> of)
         {
@@ -312,6 +333,54 @@ namespace Hacs.Viewer
                         // (the rim's own triangle goes from a to b: the one across the edge goes back)
                         _index.Add(b); _index.Add(a); _index.Add(c);
                         if (share > 0) { _index.Add(b); _index.Add(c); _index.Add(d); }
+                    }
+                    last = ring;
+                }
+            }
+
+            /// <summary>The end of a slit tube: a cap of its own set in the tube's mouth, a collar of it down inside, not sewn to the crooked rim.</summary>
+            public void Plug(List<int> rim, int[] inner, D3 way, double top, int first, int second)
+            {
+                const int around = 14;
+                var mouth = new List<int>();
+                foreach (int v in rim) if (D3.Dot(At(_f, v), way) > top - 0.025) mouth.Add(v);
+                if (mouth.Count < 3) return;
+                D3 centre = Mean(_f, mouth);
+                centre = D3.Add(centre, D3.Scale(way, top - 0.012 - D3.Dot(centre, way)));
+                // (the middle of a mouth not whole round: between the two of its points farthest apart)
+                double most = 0;
+                foreach (int a in mouth) foreach (int b in mouth)
+                {
+                    D3 d = D3.Sub(At(_f, a), At(_f, b));
+                    d = D3.Sub(d, D3.Scale(way, D3.Dot(d, way)));
+                    double apart = D3.Length(d);
+                    if (apart <= most) continue;
+                    most = apart;
+                    D3 middle = D3.Scale(D3.Add(At(_f, a), At(_f, b)), 0.5);
+                    centre = D3.Add(middle, D3.Scale(way, top - 0.012 - D3.Dot(middle, way)));
+                }
+                double radius = most / 2 * 0.96;
+                D3 across = D3.Normalize(D3.Cross(way, Math.Abs(way.X) < 0.8 ? D3.UnitX : D3.UnitY)), other = D3.Cross(way, across);
+                var trunk = new[] { first, second, first, first };
+                var half = new[] { 0.5f, 0.5f, 0f, 0f };
+                int[] last = null;
+                foreach ((double share, double outward, double over) in Collar)
+                {
+                    var ring = new int[around];
+                    for (int k = 0; k < around; k++)
+                    {
+                        double angle = 2 * Math.PI * k / around;
+                        D3 round = D3.Add(D3.Scale(across, Math.Cos(angle)), D3.Scale(other, Math.Sin(angle)));
+                        D3 p = D3.Add(centre, D3.Add(D3.Scale(round, radius * share), D3.Scale(way, outward * radius)));
+                        int near = mouth[0];
+                        foreach (int v in mouth) if (D3.Length(D3.Sub(At(_f, v), p)) < D3.Length(D3.Sub(At(_f, near), p))) near = v;
+                        ring[k] = Point(p, D3.Normalize(D3.Add(D3.Scale(round, share), D3.Scale(way, 1.05 - share))), near, inner[near], 0, trunk, half, over);
+                    }
+                    for (int k = 0; last != null && k < around; k++)
+                    {
+                        int a = last[k], b = last[(k + 1) % around], c = ring[k], d = ring[(k + 1) % around];
+                        _index.Add(a); _index.Add(b); _index.Add(c);
+                        if (share > 0) { _index.Add(b); _index.Add(d); _index.Add(c); }
                     }
                     last = ring;
                 }
