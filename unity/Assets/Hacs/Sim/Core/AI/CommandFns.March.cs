@@ -125,9 +125,10 @@ namespace Hacs.Sim.AI
             aside = Js.Max(-EaseAside, Js.Min(EaseAside, aside));
             fighter.GoTo = new[] { me[0] + heading[0] * EaseLook - heading[1] * aside, 0, me[1] + heading[1] * EaseLook + heading[0] * aside };
             fighter.JsSet("goTo");
-            double pace = d.Command.Command.March.Advance + Js.Max(-EaseLess, Js.Min(EaseMore, EaseDress * along));
-            var w = world.Tables.Config.World;
-            fighter.Move = Js.Max(0, Js.Min(1, pace / (w.FootSpeed * Hacs.Sim.Physics.Roots.LegsOf(w, fighter) * (fighter.Body.Gear?.Foot ?? 1))));
+            // (A walk, as the player's own men walk: his feet lift and carry him. The fight's footwork, asked to go this far, dragged them under his upright walk, and men sank to the snow.)
+            fighter.WalkSpeed = d.Command.Command.March.Advance + Js.Max(-EaseLess, Js.Min(EaseMore, EaseDress * along));
+            fighter.JsSet("walkSpeed");
+            fighter.Move = 1;
             fighter.JsSet("move");
             fighter.Strafe = 0;
             fighter.JsSet("strafe");

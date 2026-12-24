@@ -87,7 +87,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>The legs' share of the footwork (:5491-5492, :5794-5795): leg strength for his weight, his joints.</summary>
-        internal static double LegsOf(CfgWorld w, Fighter fighter)
+        private static double LegsOf(CfgWorld w, Fighter fighter)
         {
             double legRatio = fighter.Body.MotorForce[P.Pelvis] / (N(fighter.Body.MassKg) * w.Gravity);
             return Js.Max(0.5, Js.Min(1.3, legRatio / w.LegStrengthTypical)) * (w.JointFootwork + (1 - w.JointFootwork) * (fighter.Body.Joints ?? 1));
