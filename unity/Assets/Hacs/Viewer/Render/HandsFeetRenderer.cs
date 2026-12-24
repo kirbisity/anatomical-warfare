@@ -115,7 +115,7 @@ namespace Hacs.Viewer
         private readonly Stack<Job> _jobs = new Stack<Job>();
         private readonly System.Collections.Concurrent.ConcurrentQueue<Job> _made = new System.Collections.Concurrent.ConcurrentQueue<Job>();
         private int _generation;
-        private const int MostPending = 8;
+        private const int MostPending = 8, MostMade = 2;
         private static readonly Unity.Profiling.ProfilerMarker MarkCollect = new Unity.Profiling.ProfilerMarker("HandsFeet.Collect");
         private readonly Dictionary<string, HandForm.Pose> _poses = new Dictionary<string, HandForm.Pose>();
         private Man[] _men = Array.Empty<Man>();
@@ -502,12 +502,14 @@ namespace Hacs.Viewer
         {
             HandView.HandState st = hand.State;
             int turnStep = (int)(((long)HandForm.Round(st.Turn / (2 * Math.PI) * TurnSteps) % TurnSteps + TurnSteps) % TurnSteps);
+            // (a crowd's close man goes from one hold to the next at once, his hands turned half as finely: every step between was a mesh of its own, 300 of them a second in a battle)
+            if (man.Crowd) turnStep = (turnStep + 1) / 2 * 2 % TurnSteps;
             double share = st.Blending && st.HasFrom ? st.Share : 1;
-            int step = st.HasFrom && st.Blending ? (int)HandForm.Round(Math.Min(1, Math.Max(0, share)) * BlendSteps) : BlendSteps;
+            int step = st.HasFrom && st.Blending && !man.Crowd ? (int)HandForm.Round(Math.Min(1, Math.Max(0, share)) * BlendSteps) : BlendSteps;
             if (hand.Mesh != null && hand.Version == st.Version && hand.Step == step && hand.TurnStep == turnStep) return hand.Mesh;
             HandsFeetDress d = man.Dress;
-            bool blended = st.HasFrom && st.Blending && step < BlendSteps && step > 0;
-            HandForm.Hold shown = st.HasFrom && st.Blending && step == 0 ? st.From : st.Spec;
+            bool blended = st.HasFrom && st.Blending && !man.Crowd && step < BlendSteps && step > 0;
+            HandForm.Hold shown = st.HasFrom && st.Blending && !man.Crowd && step == 0 ? st.From : st.Spec;
             MeshKey key = blended ? new MeshKey(hand.Dress, true, in st.From, in st.Spec, step, turnStep) : new MeshKey(hand.Dress, false, in shown, in shown, 0, turnStep);
             if (!_meshes.TryGetValue(key, out Mesh mesh) || mesh == null)
             {
@@ -741,7 +743,7 @@ namespace Hacs.Viewer
             _order.Enqueue(key);
             // (wardrobe.js HAND_CACHE.most: the oldest goes; a hand still showing it has it made again when it is next drawn)
             // (of a crowd only its close men have hands: 500 men's room for them was 300 MB)
-            int most = CacheMost + 8 * (_ownHands + (BodyRenderer.CloseOn ? Math.Min(BodyRenderer.CloseMost, _men.Length) : 0));
+            int most = CacheMost + 16 * (_ownHands + (BodyRenderer.CloseOn ? Math.Min(BodyRenderer.CloseMost, _men.Length) : 0));
             for (int tries = _order.Count; tries > 0 && _meshes.Count > most; tries--)
             {
                 MeshKey oldest = _order.Dequeue();
@@ -791,13 +793,15 @@ namespace Hacs.Viewer
         /// <summary>The meshes the workers finished become Meshes here, on the main thread (once a frame, as it begins).</summary>
         private void Collect()
         {
-            while (_made.TryDequeue(out Job job))
+            // (no more than these a frame: eight at once was a long frame)
+            for (int left = MostMade; left > 0 && _made.TryDequeue(out Job job);)
             {
                 if (job.Generation != _generation) { Done(job); continue; }
                 // (a failed one stays pending, so it is not tried again)
                 if (job.Error != null) { UnityEngine.Debug.LogError("[handsfeet] a hand mesh failed: " + job.Error); Done(job); continue; }
                 _pending.Remove(job.Key);
                 Keep(job.Key, job.Made.Make(job.Name));
+                left--;
                 job.Made = null;
                 Done(job);
             }

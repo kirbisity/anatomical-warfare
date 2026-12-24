@@ -52,7 +52,8 @@ namespace Hacs.Viewer
             public List<Vector4> Bones, Weights;
             public Color[] Paint;
             public Vector2[] Uv0;
-            public Vector3[] Bare;
+            /// <summary>uv1: bare skin, how far in an opening, how near a plate's edge, and how much light the cloth's folds leave it (1: all; more on a crest).</summary>
+            public Vector4[] Bare;
             public Vector4[] Tangents, Loose4, FallOff, FallWay;
             public Vector2[] Loose;
             public List<int[]> Triangles;
@@ -81,7 +82,7 @@ namespace Hacs.Viewer
         /// Everything of <see cref="Build"/> but the Unity mesh. <paramref name="linear"/>: the sRGB-to-linear curve for the paint (null: LookColor.ToLinear's,
         /// Unity's; a worker thread passes its own, plain C#).
         /// </summary>
-        public static SplitData Prepare(string name, int vertices, float[] positions, float[] normals, int[] skinIndex, float[] skinWeight, float[] colors, float[] uvs, SplitParts parts, SwayAttributes sway, float[] occlusion, bool[] skin, Func<float, float> linear)
+        public static SplitData Prepare(string name, int vertices, float[] positions, float[] normals, int[] skinIndex, float[] skinWeight, float[] colors, float[] uvs, SplitParts parts, SwayAttributes sway, float[] occlusion, bool[] skin, Func<float, float> linear, float[] folds = null)
         {
             var d = new SplitData { Name = name, Vertices = vertices };
             var points = new Vector3[vertices];
@@ -128,12 +129,12 @@ namespace Hacs.Viewer
             // (round 17: uv1.y how far inside a narrow opening of the garment a cloth point is, ClothOpenings, whose back face the showcase darkens)
             // (12-19: uv1.z how near a point of cloth over plates lies to its tile's own edges, ClothOpenings.EdgeNearness: the plates inside stop
             // short of the hem, the slits and the holes)
-            var bare = new Vector3[vertices];
+            var bare = new Vector4[vertices];
             float[] opening = ClothOpenings.Of(positions, vertices, lists, parts.Cloth);
             float[] edge = null;
             for (int k = 0; k < parts.Kinds.Length; k++)
                 if (SplitMaterials.FabricShell(parts.Kinds[k])) edge = ClothOpenings.EdgeNearness(positions, vertices, parts.Tiles[k], edge);
-            for (int v = 0; v < vertices; v++) bare[v] = new Vector3(skin != null && skin[v] ? 1f : 0f, opening[v], edge != null ? edge[v] : 0f);
+            for (int v = 0; v < vertices; v++) bare[v] = new Vector4(skin != null && skin[v] ? 1f : 0f, opening[v], edge != null ? edge[v] : 0f, folds != null && v < folds.Length ? folds[v] : 1f);
             d.Bare = bare;
             // (every sway channel is set, zeros where the part has none: a channel the mesh lacks is fed whatever the GPU's empty stream holds, on
             // Metal not zeros, and Hacs/Armour's fall would push the vertices off along their normals; see HorseTackRenderer.NoSway)
@@ -267,7 +268,7 @@ namespace Hacs.Viewer
                     NormalX = S16(n.x), NormalY = S16(n.y), NormalZ = S16(n.z),
                     TangentX = S8(t.x), TangentY = S8(t.y), TangentZ = S8(t.z), TangentW = S8(t.w),
                     Uv = d.Uv0 != null ? d.Uv0[v] : Vector2.zero,
-                    Bare = new Half4(d.Bare[v].x, d.Bare[v].y, d.Bare[v].z, 0f),
+                    Bare = new Half4(d.Bare[v]),
                     Bones = new Half4(d.Bones[v]), Weights = new Half4(d.Weights[v]),
                     Sway = Mathf.FloatToHalf(loose.x), Air = Mathf.FloatToHalf(loose.y),
                     FallOff = new Half4(d.FallOff[v]), FallWay = d.FallWay[v],
