@@ -69,6 +69,32 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
+        public void EveryMingManOfACustomBattle_IsDrawnInHisClasssHelm()
+        {
+            Assert.IsTrue(DressTables.Get(out Tables t, out MemoTables memo), DressTables.Error);
+            var palettes = new ArmyThemes(t, ArmyThemesTables.Load());
+            HelmetLooks looks = HelmetLooks.FromBytes(File.ReadAllBytes(Path.Combine(Viewer, "Resources", "hacs-helmlooks.bytes")), File.ReadAllBytes(Path.Combine(Viewer, "Resources", "hacs-helmlooks-paint.bytes")));
+            HelmetLookDress.MingDrawn.Clear();
+            HelmetLookDress.Apply(looks);
+            int regulars = 0, elite = 0;
+            foreach ((string id, BodyInputs inputs) in CustomMen())
+            {
+                var palette = palettes.PaletteOf(inputs.Outfit?.Kind);
+                if (palette == null) continue;
+                // (scale and lamellar, the kit's last designs, are no brigandine: Koxinga's rank in them wears its plain pointed helmet)
+                if (inputs.Outfit.Kind == "mingBrigandine" && inputs.Outfit.Design >= 3) continue;
+                bool regular = palette["class"].Text() == "regular";
+                if (regular) regulars++; else elite++;
+                List<string> keys = HelmetLooks.KeysOf(DressOf(inputs), t, memo);
+                Assert.IsNotEmpty(keys, id + " is bareheaded");
+                HelmetLookDress.MingDrawn.TryGetValue(keys[0] + ":headgear:0", out string drawn);
+                Assert.AreEqual(regular ? "douli" : "spire", drawn, id + " (" + keys[0] + ")");
+            }
+            Assert.Greater(regulars, 20);
+            Assert.Greater(elite, 10);
+        }
+
+        [Test]
         public void EveryCustomBattleLookHasItsPieces()
         {
             Assert.IsTrue(DressTables.Get(out Tables t, out MemoTables memo), DressTables.Error);

@@ -19,11 +19,14 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
-        public void TheGarrisonsWrapDesignsAreWraps_AndTheDouliIsNot()
+        public void EveryGarrisonDesignWearsTheDouli_AndNoneAWrap()
         {
-            Assert.IsTrue(HelmetLookDress.MingWrap("look=mingGarrison.1"));
-            Assert.IsFalse(HelmetLookDress.MingWrap("look=mingGarrison.0"));
-            Assert.IsTrue(HelmetLookDress.Douli("look=mingGarrison.0"));
+            // (the owner's rule 12-23: every regular in the iron douli)
+            for (int design = 0; design < 5; design++)
+            {
+                Assert.IsFalse(HelmetLookDress.MingWrap("look=mingGarrison." + design));
+                Assert.IsTrue(HelmetLookDress.Douli("look=mingGarrison." + design));
+            }
             Assert.IsFalse(HelmetLookDress.MingWrap("look=riot.0"));
         }
     }

@@ -205,6 +205,7 @@ namespace Hacs.Menu
             ["body.severed"] = ("lost", "断失"),
             ["body.cost.arm"] = ("weaker blows", "出手无力"),
             ["body.cost.leg"] = ("slow on his feet", "行动迟缓"),
+            ["hud.ofShort"] = ("of {n}", "/ {n} 人"),
             ["hud.of"] = ("of {n} standing", "/ {n} 人仍在战斗"),
             ["hud.byHand"] = ("{n} by your hand", "亲手击败 {n}"),
             ["hud.wide"] = ("Wide view", "全景"),

@@ -105,8 +105,12 @@ namespace Hacs.Sim
     {
         private readonly ArmourPiece[] _places = new ArmourPiece[ArmourPlace.Count];
 
+        /// <summary>The layers of stiff stuff (padding, mail, plate, a hanging skirt) over his hips and knees beyond his clothes.</summary>
+        public readonly double Layers;
+
         internal ArmourBuild(DataNode n)
         {
+            if (n.Has("layers")) Layers = n["layers"].Number();
             foreach (KeyValuePair<string, DataNode> member in n["places"].Members) // js-for-of
             {
                 int place = ArmourPlace.Of(member.Key);
@@ -131,6 +135,10 @@ namespace Hacs.Sim
         public const string NoKind = "none";
 
         public readonly double RefBodyKg;
+
+        /// <summary>`carry`: what a kilo at a place costs to walk and to run with, in kilos of his own body; and what a stiff layer over the legs adds, as a share of moving his body.</summary>
+        private readonly double[] _walk = new double[ArmourPlace.Count], _run = new double[ArmourPlace.Count];
+        public readonly double PerLayer;
         private readonly OrderedMap<string, ArmourBuild> _kinds = new OrderedMap<string, ArmourBuild>();
         private readonly OrderedMap<string, ArmourBuild> _under = new OrderedMap<string, ArmourBuild>();
         private readonly OrderedMap<string, ArmourPiece> _heads = new OrderedMap<string, ArmourPiece>();
@@ -139,10 +147,21 @@ namespace Hacs.Sim
         {
             if (root["version"].Int() != 1 || root["kind"].Text() != "armour-build") throw new FormatException(root.Path + ": not an armour build of version 1");
             RefBodyKg = root["refBodyKg"].Number();
+            DataNode carry = root["carry"];
+            for (int i = 0; i < ArmourPlace.Count; i++)
+            {
+                _walk[i] = carry["walk"][ArmourPlace.Name(i)].Number();
+                _run[i] = carry["run"][ArmourPlace.Name(i)].Number();
+            }
+            PerLayer = carry["perLayer"].Number();
             foreach (KeyValuePair<string, DataNode> member in root["kinds"].Members) _kinds[member.Key] = new ArmourBuild(member.Value); // js-for-of
             foreach (KeyValuePair<string, DataNode> member in root["under"].Members) _under[member.Key] = new ArmourBuild(member.Value); // js-for-of
             foreach (KeyValuePair<string, DataNode> member in root["heads"].Members) _heads[member.Key] = new ArmourPiece(member.Value); // js-for-of
         }
+
+        public double WalkCost(int place) => _walk[place];
+
+        public double RunCost(int place) => _run[place];
 
         public static ArmourBuildTables Load(DataFolder items) => new ArmourBuildTables(items.Parse(File));
 
@@ -169,6 +188,9 @@ namespace Hacs.Sim
 
         /// <summary>A pack, a belt's load: not armour, on the trunk.</summary>
         public double Carried;
+
+        /// <summary>ArmourBuild.Layers of his kit.</summary>
+        public double Layers;
 
         internal void Add(int place, double share, double left)
         {
@@ -268,10 +290,49 @@ namespace Hacs.Sim
                 for (int i = 0; i < ArmourPlace.Count; i++) table += under.KgAt(i);
                 for (int i = 0; i < ArmourPlace.Count; i++) load.Add(i, gear.Under.ExtraMass * under.KgAt(i) / table, under.LeftAt(i));
             }
+            load.Layers = t.ArmourBuild.Of(worn.Look?.Armor?.Kind).Layers;
             load.Carried = Js.Max(0, Js.Min(gear.ExtraMass, gear.CarriedShare + packShare));
             double armour = load.Armour(), all = gear.ExtraMass - load.Carried;
             if (armour > 0) for (int i = 0; i < ArmourPlace.Count; i++) load.Share[i] *= all / armour;
             else load.Carried = gear.ExtraMass;
+            return load;
+        }
+
+        /// <summary>
+        /// What that weight does where it hangs, on a body of these lengths and segments. A limb's own inertia is Winter's (Biomechanics and Motor Control: each segment's middle and
+        /// radius of gyration); a piece's is a point's at its middle. A stiff layer over the legs costs by itself, whatever it weighs (Dorman and Havenith 2007: about 2% a layer against one layer of the same weight).
+        /// </summary>
+        public static BodyLoad LoadOf(Tables t, WornLoad worn, Lengths lengths, OrderedMap<string, Segment> segments, double massKg)
+        {
+            ArmourBuildTables build = t.ArmourBuild;
+            var load = new BodyLoad { WalkKg = worn.Carried, RunKg = worn.Carried };
+            for (int i = 0; i < ArmourPlace.Count; i++)
+            {
+                load.WalkKg += worn.Share[i] * build.WalkCost(i);
+                load.RunKg += worn.Share[i] * build.RunCost(i);
+            }
+            load.WalkKg = (load.WalkKg + build.PerLayer * worn.Layers) * massKg;
+            load.RunKg = (load.RunKg + build.PerLayer * worn.Layers) * massKg;
+            // One arm's, one leg's: the mean of the two.
+            double Kg(int place) => worn.Share[place] * massKg / 2;
+            double upper = lengths.UpperArm, fore = upper + lengths.ElbowToWrist * 0.45, hand = upper + lengths.ElbowToWrist + lengths.WristToFist * 0.5, cap = upper * 0.3;
+            load.ArmKgm = Kg(ArmourPlace.Shoulder) * cap + Kg(ArmourPlace.UpperArm) * upper * 0.5 + Kg(ArmourPlace.Forearm) * fore + Kg(ArmourPlace.Hand) * hand;
+            load.ArmKgm2 = Kg(ArmourPlace.Shoulder) * cap * cap + Kg(ArmourPlace.UpperArm) * upper * upper * 0.25 + Kg(ArmourPlace.Forearm) * fore * fore + Kg(ArmourPlace.Hand) * hand * hand;
+            load.ArmKg = Kg(ArmourPlace.Forearm) * 0.5 + Kg(ArmourPlace.Hand);
+            double thigh = lengths.Thigh, shank = lengths.Shank, down = thigh + 0.606 * shank;
+            double bare = segments["lThigh"].Mass * thigh * thigh * (0.433 * 0.433 + 0.323 * 0.323) + segments["lShank"].Mass * (down * down + 0.416 * 0.416 * shank * shank);
+            double greave = thigh + 0.45 * shank, foot = thigh + shank;
+            double armour = Kg(ArmourPlace.Hips) * 0.09 * thigh * thigh + Kg(ArmourPlace.Thigh) * 0.25 * thigh * thigh + Kg(ArmourPlace.Shank) * greave * greave + Kg(ArmourPlace.Foot) * foot * foot;
+            load.Leg = bare / (bare + armour);
+            // About the upright, standing: each part's square of its distance from his middle. The trunk a slab as wide as his shoulders, its armour a shell round it (half the sum of the
+            // squares of its half-width and half-depth); an arm at rest beside him, his forearms and hands before him as in a guard; his legs under his hips, a step apart. Estimates.
+            double wide = lengths.ShoulderSpan / 2, shell = (0.85 * 0.85 * wide * wide + 0.12 * 0.12) / 2, before = 0.35 * 0.35, stand = 0.15 * 0.15;
+            double self = segments["trunk"].Mass * wide * wide / 3 + segments["head"].Mass * 0.008
+                + 2 * (segments["lUpperArm"].Mass * 1.44 * wide * wide + segments["lForearm"].Mass * before + (segments["lThigh"].Mass + segments["lShank"].Mass) * stand);
+            double worn2 = 2 * (Kg(ArmourPlace.Trunk) + Kg(ArmourPlace.Hips)) * shell + worn.Carried * massKg * shell + 2 * (Kg(ArmourPlace.Head) + Kg(ArmourPlace.Neck)) * 0.013
+                + 2 * (Kg(ArmourPlace.Shoulder) * wide * wide + Kg(ArmourPlace.UpperArm) * 1.44 * wide * wide + (Kg(ArmourPlace.Forearm) + Kg(ArmourPlace.Hand)) * before
+                + (Kg(ArmourPlace.Thigh) + Kg(ArmourPlace.Shank) + Kg(ArmourPlace.Foot)) * stand);
+            load.Turn = self / (self + worn2);
             return load;
         }
     }

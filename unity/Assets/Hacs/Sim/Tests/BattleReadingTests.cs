@@ -212,7 +212,7 @@ namespace Hacs.Sim.Tests
         public void ADuelsEnd_NamesTheWoundThatDecidedIt()
         {
             int told = 0;
-            foreach (string pair in new[] { "\"red\":[\"plate\"],\"blue\":[\"tosei\"]", "\"red\":[\"murmillo\"],\"blue\":[\"retiarius\"]" })
+            foreach (string pair in new[] { "\"red\":[\"plate\"],\"blue\":[\"tosei\"]", "\"red\":[\"murmillo\"],\"blue\":[\"retiarius\"]", "\"red\":[\"doppelsoeldner\"],\"blue\":[\"odachi\"]", "\"red\":[\"ronin\"],\"blue\":[\"wuxia\"]" })
             {
                 LiveHost host = Start("{\"mode\":\"versus\"," + pair + "}", -1, out string error);
                 Assert.That(error, Is.Null);
@@ -227,7 +227,7 @@ namespace Hacs.Sim.Tests
                 Assert.That(r.Wound.BledOut, Is.EqualTo(r.Wound.Bleeding > 0));
                 TestContext.Out.WriteLine(r.Wound.How + " " + r.Wound.Part + ", bled out " + r.Wound.BledOut + " after " + r.Wound.Seconds.ToString("F1") + " s, " + r.Wound.Bleeding + " bleeding; verdict " + r.How);
             }
-            Assert.That(told, Is.GreaterThan(0), "neither duel's end was told by a wound");
+            Assert.That(told, Is.GreaterThan(0), "no duel's end was told by a wound");
         }
 
         private static string KeyOfLine()

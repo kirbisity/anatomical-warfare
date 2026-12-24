@@ -334,6 +334,17 @@ namespace Hacs.Content
             return BuiltLike(soldier, PeriodBuild("ming", "elite"), random);
         }
 
+        /// <summary>
+        /// (Unity, the owner's rule 12-23) An army's commander is an officer: a Ming man who leads wears the elite set (mingElite; plum may be his, ArmyThemes), where his men are
+        /// regulars or Koxinga's iron men. A man already in an elite kit (mingElite, the Liaodong horse's) is as he was.
+        /// </summary>
+        public BodyInputs MingCommander(BodyInputs man)
+        {
+            string kind = man.Outfit?.Kind;
+            if (kind == "mingElite" || kind == "mingIronLamellar") return man;
+            return With(man, ("outfit", Outfit(("kind", "mingElite"), ("design", 0.0))));
+        }
+
         /// <summary>cast.js:724 conquistadorHorseman(random, style): a Spanish horseman of Cortés's cavalry.</summary>
         public BodyInputs ConquistadorHorseman(Rng random, string style = "lance") => With(EuropeanSoldier(random, "hidalgo"), ("style", style), ("mounted", true));
 

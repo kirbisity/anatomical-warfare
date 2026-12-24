@@ -197,7 +197,7 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
-        public void TheMingConeIsLowerAndTheBrimmedHelmetSaysYong()
+        public void TheMingConeIsLower_AndTheRegularsBrimmedHelmetIsTheIronDouli()
         {
             HelmetLooks fresh = FreshLooks(), looks = FreshLooks();
             HelmetLookDress.Apply(looks);
@@ -211,17 +211,13 @@ namespace Hacs.Viewer.Tests
                 Assert.Less(now, was - 0.05f, key + ": the cone lowered");
                 Assert.Greater(looks.File.Pieces[p].Vertices, fresh.File.Pieces[p].Vertices + 200, key + ": seams, rivets, brim");
             }
-            int yong = PieceOf(looks, "look=mingBrigandine.0:headgear:0");
-            AssertConsistent(looks, yong);
-            HelmetPiece y = looks.File.Pieces[yong];
-            int gold = 0;
-            for (int v = fresh.File.Pieces[yong].Vertices; v < y.Vertices; v++)
-            {
-                if (y.Rgba[v * 4] == 236 && y.Rgba[v * 4 + 1] == 210) gold++;
-                Assert.Greater(y.Positions[v * 3], 0.05f, "勇 on the front");
-                Assert.AreEqual(HelmetLooks.NoRole, looks.Role[yong][v], "the glyph wears no colour role");
-            }
-            Assert.Greater(gold, 9 * 4, "nine strokes of gold");
+            // (the owner's rule 12-23: every regular in the iron douli; the vermilion helmet with the 勇 was this look's)
+            Assert.IsTrue(HelmetLookDress.Douli("look=mingBrigandine.0"));
+            Assert.IsFalse(HelmetLookDress.YongHelmet("look=mingBrigandine.0"));
+            int hat = PieceOf(looks, "look=mingBrigandine.0:headgear:0");
+            AssertConsistent(looks, hat);
+            HelmetPiece y = looks.File.Pieces[hat];
+            for (int v = 0; v < y.Vertices; v++) Assert.IsFalse(y.Rgba[v * 4] == 236 && y.Rgba[v * 4 + 1] == 210, "no gilt glyph");
         }
 
         [Test]

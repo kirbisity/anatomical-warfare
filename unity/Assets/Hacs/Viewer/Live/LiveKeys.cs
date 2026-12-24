@@ -23,6 +23,10 @@ namespace Hacs.Viewer
         private double _stickDx, _stickDy, _stickAmount;
         private double _eyeX, _eyeZ, _atX, _atZ, _half;
         private int? _play;
+        private int _proofFell = -1;
+
+        /// <summary>For the proof's walks alone: the man put out of the fight at the next tick (HostTick.ProofFell).</summary>
+        public void ProofFell(int man) => _proofFell = man;
         private bool _wake;
 
         /// <summary>The keys held now (page names).</summary>
@@ -110,12 +114,19 @@ namespace Hacs.Viewer
         /// <summary>The tick's JSON now (null if it has nothing to say). Kept until <see cref="Sent"/>.</summary>
         public string Json()
         {
-            if (!_hasView && !_hasPlay && !_blur && !_hasStick && !_conclude && _pending.Count == 0) return null;
+            if (!_hasView && !_hasPlay && !_blur && !_hasStick && !_conclude && _proofFell < 0 && _pending.Count == 0) return null;
             StringBuilder j = _json.Clear().Append('{');
             bool first = true;
             if (_hasPlay)
             {
                 j.Append("\"play\":{\"player\":").Append(_play.HasValue ? _play.Value.ToString(CultureInfo.InvariantCulture) : "null").Append(_wake ? ",\"wake\":true}" : "}");
+                first = false;
+            }
+            if (_proofFell >= 0)
+            {
+                if (!first) j.Append(',');
+                j.Append("\"proofFell\":").Append(_proofFell.ToString(CultureInfo.InvariantCulture));
+                _proofFell = -1;
                 first = false;
             }
             if (_hasView)

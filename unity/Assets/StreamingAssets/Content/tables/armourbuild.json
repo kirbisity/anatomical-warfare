@@ -3,9 +3,40 @@
   "kind": "armour-build",
   "note": "What an armour kind weighs, place by place: kg on a man of refBodyKg (outfits.json extraMass is a share of the body), both sides together; `left` is the left side's share of a pair (0.5 where not given). The helmet is the kit's own (HELMETS mass, on the head); a kind's `head` is for a kit whose helmet has none. A kit heavier or lighter than its kind has every place in proportion. mm: the plate at its middle (its mean about 0.8 of it; mail: its wire); metal: ARMOUR_METALS, or mail, butted (rings), leather, paper; the kit's own metal where not given; overlap: how many plates lie over a point on the mean; backing: quilted linen or cotton, backingMm thick; cover: the share of the place under it. Thicknesses are measured for European plate (Williams; the Avant harness; RESEARCH in ArmourProof.cs) and estimates elsewhere, held to the kg by area and density (ArmourProofTests). heads: the same for a helmet, by the head piece drawn.",
   "refBodyKg": 75,
+  "carry": {
+    "note": "What a kilo at a place costs to move, in kilos of his own body. Trunk 1 (Extra Load Index about 1, Lloyd 2010). Walking: foot 4.2-6.3 (Soule and Goldman 1969), about 5.8 (Browning 2007); shank 2.4-3.4 (Browning 2007; Schertzer and Riemer 2014); thigh 1.5, an ESTIMATE (Browning found it relatively inexpensive, Schertzer and Riemer 2.7 at the knee); hand 1.0-1.9 (Soule and Goldman), the arm above it between. Running: foot 5.0 and thigh 2.6 (Martin 1985: 7.2% a kg, nearly twice the thigh), shank between; arms the top of the walking range, an estimate. Head 1.0-1.3 (Soule and Goldman). perLayer: each stiff layer over the legs beyond the clothes, a share of moving his own body: four layers cost 4.5 to 7.4% more than one of the SAME weight (Dorman and Havenith 2007, walking and an obstacle course), so about 2% a layer, its weight not in it. (Not Teitlebaum and Goldman 1972, 16% for five layers, nor Lotens 1982, 4% a layer: those are against the weight on a belt, and count the weight on the legs, which the places above already do.) How many layers a kind has is an estimate.",
+    "walk": {
+      "head": 1.1,
+      "neck": 1,
+      "trunk": 1,
+      "shoulder": 1,
+      "upperArm": 1.1,
+      "forearm": 1.25,
+      "hand": 1.4,
+      "hips": 1.1,
+      "thigh": 1.5,
+      "shank": 2.7,
+      "foot": 5.5
+    },
+    "run": {
+      "head": 1.1,
+      "neck": 1,
+      "trunk": 1,
+      "shoulder": 1,
+      "upperArm": 1.2,
+      "forearm": 1.5,
+      "hand": 1.9,
+      "hips": 1.2,
+      "thigh": 2.6,
+      "shank": 3.7,
+      "foot": 5
+    },
+    "perLayer": 0.02
+  },
   "kinds": {
     "plate": {
       "note": "Wallace A20 piece weights (kg, both sides): breast 2.34 and back 3.64, arms 2.7, gauntlets 0.64, cuisses 3.1, greaves 1.7, sabatons 0.82; bevor, pauldrons, fauld and tassets estimated",
+      "layers": 2,
       "places": {
         "neck": {
           "kg": 0.83,
@@ -79,6 +110,7 @@
     },
     "knightBascinet": {
       "note": "plate as Wallace A20 less a tenth to a third for the partial pieces, over a haubergeon of about 7; estimated",
+      "layers": 2,
       "places": {
         "neck": {
           "kg": 0.74,
@@ -158,6 +190,7 @@
     },
     "knightJupon": {
       "note": "as knightBascinet",
+      "layers": 2,
       "places": {
         "neck": {
           "kg": 0.74,
@@ -237,6 +270,7 @@
     },
     "templar": {
       "note": "hauberk to the knee, mittens and mail chausses; estimate from the pieces the kit draws",
+      "layers": 2,
       "places": {
         "neck": {
           "kg": 0.9,
@@ -465,6 +499,7 @@
     },
     "lamellar": {
       "note": "kote 2.5, haidate 0.95, suneate 0.9 weighed (Royal Armouries, the gusoku by Munesada); do, sode and kusazuri estimated from a whole of 18-25",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.29,
@@ -604,6 +639,7 @@
     },
     "toseiDo": {
       "note": "kote 2.5, haidate 0.95, suneate 0.9 weighed (Royal Armouries, the gusoku by Munesada); do, sode and kusazuri estimated from a whole of 18-25",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.41,
@@ -690,6 +726,7 @@
     },
     "nanbanDo": {
       "note": "kote 2.5, haidate 0.95, suneate 0.9 weighed (Royal Armouries, the gusoku by Munesada); do, sode and kusazuri estimated from a whole of 18-25",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.41,
@@ -813,6 +850,7 @@
     },
     "hoplomachus": {
       "note": "greaves to the thigh, one padded sleeve, belt; estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "trunk": {
           "kg": 1.2
@@ -915,6 +953,7 @@
     },
     "thraex": {
       "note": "greaves to the thigh, one padded sleeve, belt; estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "trunk": {
           "kg": 1.2
@@ -1102,6 +1141,7 @@
     },
     "mingLamellar": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "trunk": {
           "kg": 6,
@@ -1161,6 +1201,7 @@
     },
     "mingScaleCoat": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "trunk": {
           "kg": 6,
@@ -1243,6 +1284,7 @@
     },
     "ironManScale": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 2,
       "places": {
         "neck": {
           "kg": 0.4,
@@ -1329,6 +1371,7 @@
     },
     "mingElite": {
       "note": "coat of 24-25 jin with its skirt (14.5 kg, Da Ming Huidian, 1496) and arm guards about 3 (the whole near 30 jin); the skirt shared between hips and thighs by estimate",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.5,
@@ -1403,6 +1446,7 @@
     },
     "mingScale": {
       "note": "as mingElite",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.5,
@@ -1477,6 +1521,7 @@
     },
     "mingEliteLamellar": {
       "note": "as mingElite",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.5,
@@ -1551,6 +1596,7 @@
     },
     "bannerCoat": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.3,
@@ -1625,6 +1671,7 @@
     },
     "bayaraCoat": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.3,
@@ -1700,6 +1747,7 @@
     },
     "ironPagoda": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.8,
@@ -1771,6 +1819,7 @@
     },
     "guanYu": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.3,
@@ -2042,6 +2091,7 @@
     },
     "mongolIron": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.3,
@@ -2108,6 +2158,7 @@
     },
     "kheshig": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.3,
@@ -2182,6 +2233,7 @@
     },
     "cumanMail": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.4,
@@ -2291,6 +2343,7 @@
     },
     "cataphract": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 2,
       "places": {
         "neck": {
           "kg": 0.3,
@@ -2399,6 +2452,7 @@
     },
     "krug": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.3,
@@ -2460,6 +2514,7 @@
     },
     "krugDisc": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.3,
@@ -2521,6 +2576,7 @@
     },
     "bekhter": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.3,
@@ -2740,6 +2796,7 @@
     },
     "orderLight": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 2,
       "places": {
         "neck": {
           "kg": 0.4,
@@ -2864,6 +2921,7 @@
     },
     "jaguarSuit": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "trunk": {
           "kg": 1.95,
@@ -2899,6 +2957,7 @@
     },
     "featherSuit": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "trunk": {
           "kg": 1.9,
@@ -3020,6 +3079,7 @@
     },
     "heavyRiot": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "neck": {
           "kg": 0.15
@@ -3049,6 +3109,7 @@
     },
     "riot": {
       "note": "estimate from the pieces the kit draws",
+      "layers": 1,
       "places": {
         "trunk": {
           "kg": 3.3

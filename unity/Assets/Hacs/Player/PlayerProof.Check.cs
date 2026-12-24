@@ -182,6 +182,8 @@ namespace Hacs.Player
                 bool ok = f.Length == 6 || f.Length == 7;
                 for (int k = 0; ok && k < f.Length; k++) ok = float.TryParse(f[k], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v[k]);
                 if (!ok) { Note("-hacsView wants NAME=ex,ey,ez,ax,ay,az[,fov]: " + args[i + 1]); continue; }
+                // (a view asked by name is a picture of the place: the battle screen out of it, as photo mode has it)
+                if (BattleHud.Running != null) BattleHud.Running.Photo = true;
                 yield return FixedView(prefix + "-" + named[0], new Vector3(v[0], v[1], v[2]), new Vector3(v[3], v[4], v[5]), v[6]);
             }
         }

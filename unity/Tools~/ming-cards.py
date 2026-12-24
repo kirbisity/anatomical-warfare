@@ -1,0 +1,62 @@
+"""The Ming men's pictures in the portrait sheets, from the player's own drawing (12-23: the sheets were baked through the web page, whose Ming dress is the old one).
+
+python ming-cards.py STILLS [--sheet OUT.jpg] [--write]
+STILLS: the folder of a player run with -hacsWalk cards at 2560x1440 (card-NAME-plain.png). Without --write nothing in the project changes; --sheet draws old beside new.
+A rank of an army has only a small cell: it takes the picture of the roster man or set in the same dress (RANKS).
+"""
+import json, sys, os
+import numpy as np
+from PIL import Image, ImageDraw
+HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets', 'Hacs', 'GameAssets', 'portraits')
+stills = sys.argv[1]
+MEN = ['mingThreeEyed', 'mingGuandao', 'mingEliteGun', 'mingEliteInfantry', 'mingDangpa', 'mingEliteSpear', 'mingGun', 'mingBrigSpear', 'mingShield', 'mingSpear', 'mingDao', 'mingCrossbow']
+SETS = ['mingGarrison/own', 'mingBrigandine/bell', 'mingBrigandine/tube', 'mingEliteInfantry/own', 'mingElite/brigandine', 'mingIronLamellar/own']
+RANKS = {'rank:ming/elite': 'mingGuandao', 'rank:ming/brigandine': 'mingBrigSpear', 'rank:ming/garrison': 'mingSpear', 'rank:ming/eliteInfantry': 'mingEliteInfantry',
+         'rank:ming/horse': 'set-mingIronLamellar-own', 'rank:qi/eliteInfantry': 'mingEliteInfantry', 'rank:qi/elite': 'mingGuandao', 'rank:ming1449/garrison': 'mingSpear',
+         'rank:ming1449/brigandine': 'mingBrigSpear', 'rank:ming1449/elite': 'mingGuandao', 'rank:ming1449/horse': 'set-mingIronLamellar-own'}
+
+# the field's low sun burns a man alone against the dark: his light brought down (linear), and the ground behind him the sheets' own
+LIGHT, GROUND = 0.42, np.array([26, 31, 44]) / 255
+
+def toned(im):
+    c = np.asarray(im).astype(float) / 255
+    behind = np.median(np.concatenate([c[:, 900:940], c[:, 1620:1660]]).reshape(-1, 3), axis=0)   # (either side of him, inside the picture's edges)
+    man = np.clip((np.abs(c - behind).max(axis=2, keepdims=True) - 0.03) / 0.09, 0, 1)
+    low = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4) * LIGHT
+    c = np.where(low <= 0.0031308, low * 12.92, 1.055 * np.maximum(low, 1e-9) ** (1 / 2.4) - 0.055)
+    return Image.fromarray((np.clip(c * man + GROUND * (1 - man), 0, 1) * 255).round().astype('uint8'))
+
+def picture(name):
+    im = toned(Image.open(os.path.join(stills, f'card-{name}-plain.png')).convert('RGB'))
+    w, h = im.size
+    # (the grass at his feet left out)
+    top, foot = round(h * 0.02), round(h * 0.86)
+    cw = round((foot - top) * 300 / 380)
+    return im.crop(((w - cw) // 2, top, (w - cw) // 2 + cw, foot))
+
+index = json.load(open(os.path.join(HERE, 'index.json'), encoding='utf8'))
+sets = json.load(open(os.path.join(HERE, 'sets.json'), encoding='utf8'))
+jobs = [(m, m) for m in MEN] + [('set:' + s, 'set-' + s.replace('/', '-')) for s in SETS] + list(RANKS.items())
+sheets = {n: (Image.open(os.path.join(HERE, n + '.png')), i) for n, i in (('small', index['small']), ('card', index['card']), ('sets', sets))}
+pairs = []
+for key, name in jobs:
+    new = picture(name)
+    for n, (sheet, i) in sheets.items():
+        if key not in i['keys']: continue
+        at = i['keys'].index(key)
+        x, y = at % i['columns'] * i['w'], at // i['columns'] * i['h']
+        cell = new.resize((i['w'], i['h']), Image.LANCZOS)
+        if n != 'small': pairs.append((key, sheet.crop((x, y, x + i['w'], y + i['h'])).convert('RGB'), cell))
+        sheet.paste(cell.convert(sheet.mode), (x, y))
+if '--sheet' in sys.argv:
+    cols = 6
+    out = Image.new('RGB', (cols * 310, -(-len(pairs) // cols) * 410), (12, 11, 9))
+    d = ImageDraw.Draw(out)
+    for n, (key, old, new) in enumerate(pairs):
+        x, y = n % cols * 310, n // cols * 410
+        d.text((x + 4, y + 2), key + '   (old, new)', fill=(236, 229, 211))
+        out.paste(old.resize((152, 193)), (x, y + 18)); out.paste(new.resize((300, 380)).resize((152, 193)), (x + 154, y + 18)); out.paste(new.resize((152, 193)), (x + 78, y + 213))
+    out.save(sys.argv[sys.argv.index('--sheet') + 1], quality=90)
+if '--write' in sys.argv:
+    for n, (sheet, i) in sheets.items(): sheet.save(os.path.join(HERE, n + '.png'), optimize=True)
+print(len(pairs), 'large cells,', len(jobs), 'men', 'written' if '--write' in sys.argv else 'not written')

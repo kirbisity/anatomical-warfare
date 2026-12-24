@@ -430,7 +430,6 @@ namespace Hacs.Sim.Tests
             return world;
         }
 
-
         /// <summary>:340 shots(hold) by man: each of red's bowmen's stats.thrown after 8 s of the bows world, Hold fire given or not.</summary>
         private static double[] ThrownByMan(bool hold)
         {
@@ -444,7 +443,7 @@ namespace Hacs.Sim.Tests
         }
 
         [Test, Ignore(FailsInTheSource + " (node --test test/command.test.js: 'Hold fire': shots(true) is 5, not 0: red's bowmen threw 0, 1, 3, 1, 0, each"
-            + " holdFire true; shots(false) 6, 7, 6, 6, 3. HoldFireFewerArrowsFlyThanAtWill checks what is left of it)")]
+            + " holdFire true; shots(false) 6, 7, 6, 6, 3. What the C# keeps to is HoldFireHisBowsLooseFarFewerThanAtWill)")]
         public void HoldFireHisBowsLooseNothingTillFireAtWill()
         {
             double Shots(bool hold)
@@ -457,9 +456,14 @@ namespace Hacs.Sim.Tests
             Assert.That(Shots(false) > 5);
         }
 
-        /// <summary>Hold fire is heard: fewer arrows fly than at will (some are loosed before it is given; the web's own count, not nought either, is no longer pinned man by man).</summary>
+        /// <summary>Not the source's: :340's run fails in the JS (above), and who looses how many goes with every change to a man's pace, so only the order's effect is held to.</summary>
         [Test]
-        public void HoldFireFewerArrowsFlyThanAtWill() => Assert.That(ThrownByMan(true).Sum(), Is.LessThan(ThrownByMan(false).Sum() / 2));
+        public void HoldFireHisBowsLooseFarFewerThanAtWill()
+        {
+            double held = ThrownByMan(true).Sum(), free = ThrownByMan(false).Sum();
+            Assert.That(free, Is.GreaterThan(5), "Fire at will: they shoot");
+            Assert.That(held, Is.LessThan(free / 2), "Hold fire given: a man pressed close still strikes, but few are loosed");
+        }
 
         [Test]
         public void TheFightsFirstSecondsNobodyButTheManPlayedLoosesHoldFireGivenOrNotThenTheBowsGo()

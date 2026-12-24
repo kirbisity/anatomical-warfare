@@ -265,7 +265,7 @@ namespace Hacs.Content
             List<BodyInputs> red = ShootersBehind(ming);
             List<BodyInputs> blue = ShootersBehind(japanese);
             // Led by the two commanders: Li Rusong for the Ming, Konishi Yukinaga in the city.
-            red[0] = _cast.With(red[0], ("name", "Li Rusong"), ("leads", true));
+            red[0] = _cast.With(_cast.MingCommander(red[0]), ("name", "Li Rusong"), ("leads", true));
             blue[0] = _cast.With(blue[0], ("name", "Konishi Yukinaga"), ("leads", true));
             return CastSides.Of(red, blue);
         }

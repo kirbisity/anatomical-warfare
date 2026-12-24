@@ -184,7 +184,11 @@ namespace Hacs.Viewer.Showcase.Places
             else if (mode != null && mode.Place == place) r = PlaceLookResolver.ResolveMode(_level, Tier, Data);
             else r = PlaceLookResolver.Resolve(place, Tier, null, Data);
             // (12-22: an hour, or a weather over the battle's own, asked: the place under the three together (PlaceHours); nothing asked, as it was)
-            if ((hour != null || PlaceHours.Weather != null) && PlaceHours.Compose(place, hour, PlaceHours.Weather ?? _weatherKey, r.Data?.Weather) is WeatherPreset sky)
+            // (pass 2, the coasts: their own day is the fair day (PlaceHours "fair": the dome's sky with its photographed small clouds; their stand-in family's own sky
+            // was a bare gradient with a yellow band at the horizon), unless a weather or the night is asked)
+            string asked = PlaceHours.Weather ?? _weatherKey;
+            bool coastDay = asked == null && hour != "night" && System.Array.IndexOf(PlaceWeatherLook.Coasts, place) >= 0;
+            if ((hour != null || PlaceHours.Weather != null || coastDay) && PlaceHours.Compose(place, hour, coastDay ? "fair" : asked, r.Data?.Weather) is WeatherPreset sky)
             {
                 string level_ = r.Level;
                 r = PlaceLookResolver.ResolvePreset(place, sky, Tier, Data);

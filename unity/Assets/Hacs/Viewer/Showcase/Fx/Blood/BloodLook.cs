@@ -47,7 +47,17 @@ namespace Hacs.Viewer.Showcase.Blood
 
         private static double Noise(double x, double y) { double s = Math.Sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.Floor(s); }
 
-        /// <summary>bloodSplatAtlas: the 4 x 4 splat shapes (a ragged blot and its satellites; the odd cells drawn out with a tail along +u), alpha 0..1.</summary>
+        /// <summary>
+        /// How far a round drop's edge lies out along a way from its middle, over its radius: a little oval, a little out of true, no corner anywhere. (The page's was three sines of the
+        /// angle, 3, 7 and 13 to the turn: a maple leaf; a noise read round it, 12-23, came out in corners, as pebbles.)
+        /// </summary>
+        public static double DropEdge(int cell, double angle) =>
+            1 + 0.045 * Math.Sin(2 * angle + 2 * Math.PI * Noise(cell, 40)) + 0.018 * Math.Sin(3 * angle + 2 * Math.PI * Noise(cell, 41));
+
+        /// <summary>
+        /// bloodSplatAtlas: the 4 x 4 splat shapes, alpha 0..1: the even cells a round drop (<see cref="DropEdge"/>), the odd a drop that came slantwise, its round head behind and its
+        /// tail drawn thin along +u; a few specks beside each.
+        /// </summary>
         public static float[] SplatAlpha()
         {
             const int cells = 4, size = Cell, width = cells * size;
@@ -60,17 +70,22 @@ namespace Hacs.Viewer.Showcase.Blood
                 var sat = new double[n * 3];
                 for (int k = 0; k < n; k++)
                 {
-                    double angle = Noise(cell, k) * Math.PI * 2, reach = 0.5 + 0.4 * Noise(cell + 9, k);
-                    sat[k * 3] = Math.Cos(angle) * reach; sat[k * 3 + 1] = Math.Sin(angle) * reach * (tail ? 0.5 : 1); sat[k * 3 + 2] = 0.03 + 0.07 * Noise(cell + 17, k);
+                    double angle = Noise(cell, k) * Math.PI * 2, reach = 0.62 + 0.25 * Noise(cell + 9, k);
+                    sat[k * 3] = Math.Cos(angle) * reach; sat[k * 3 + 1] = Math.Sin(angle) * reach * (tail ? 0.45 : 1); sat[k * 3 + 2] = 0.018 + 0.04 * Noise(cell + 17, k);
                 }
+                double radius = (tail ? 0.24 : 0.42) + 0.05 * Noise(cell, 31);
+                const double head = -0.52, end = 0.93;
                 for (int y = 0; y < size; y++)
                     for (int x = 0; x < size; x++)
                     {
-                        double u = (x + 0.5) / size * 2 - 1, v = (y + 0.5) / size * 2 - 1;
-                        double angle = Math.Atan2(v, u);
-                        double lobes = 0.42 + 0.1 * Math.Sin(angle * 3 + cell) + 0.07 * Math.Sin(angle * 7 + cell * 2.3) + 0.04 * Math.Sin(angle * 13 + cell * 5.1);
-                        double inside = lobes - Math.Sqrt(u * (tail ? 1.25 : 1) * u * (tail ? 1.25 : 1) + v * v);
-                        if (tail && u > 0) inside = Math.Max(inside, 0.16 * (1 - u) - Math.Abs(v) + 0.02);
+                        double u = (x + 0.5) / size * 2 - 1, v = (y + 0.5) / size * 2 - 1, inside;
+                        if (tail)
+                        {
+                            double along = (u - head) / 1.25;
+                            inside = radius - Math.Sqrt(along * along + v * v);
+                            if (u > head && u < end) inside = Math.Max(inside, radius * 0.98 * Math.Pow(1 - (u - head) / (end - head), 1.7) - Math.Abs(v));
+                        }
+                        else inside = radius * DropEdge(cell, Math.Atan2(v, u)) - Math.Sqrt(u * u + v * v);
                         for (int k = 0; k < n; k++) inside = Math.Max(inside, sat[k * 3 + 2] - Math.Sqrt((u - sat[k * 3]) * (u - sat[k * 3]) + (v - sat[k * 3 + 1]) * (v - sat[k * 3 + 1])));
                         alpha[(cy * size + y) * width + cx * size + x] = (float)Math.Clamp(inside / 0.05, 0, 1);
                     }
@@ -193,6 +208,8 @@ namespace Hacs.Viewer.Showcase.Blood
         {
             double soak = pool.Soak, wetFed = 1 - Smooth(5, 30, clock - pool.FedAt), seed = pool.Seed;
             Grid g = GridOf(size);
+            // (a drip is round and a wide pool runs out in lobes: the smaller, the less of its unevenness is drawn. 12-23: every drip had a pool's lobes, and read as a pebble)
+            double lobes = 0.2 + 0.8 * Smooth(0.07, 0.4, pool.Radius);
             double x0 = pool.X - half, x1 = pool.X + half, z0 = pool.Z - half, z1 = pool.Z + half;
             Lattice broadL = Lattice.Make(x0 * 7 + seed, x1 * 7 + seed, z0 * 7 + seed, z1 * 7 + seed, ref _lattice, 0, 2 * size * size, out int usedB);
             Lattice fineL = Lattice.Make(x0 * 46 + seed * 3, x1 * 46 + seed * 3, z0 * 46 + seed * 3, z1 * 46 + seed * 3, ref _lattice, usedB, 2 * size * size, out _);
@@ -202,7 +219,7 @@ namespace Hacs.Viewer.Showcase.Blood
                 {
                     int at = j * size + i;
                     double dist = g.Unit[at] * half;
-                    double weight = Mix(pool.Weights[g.S0[at]], pool.Weights[g.S1[at]], g.Frac[at]);
+                    double weight = 1 + (Mix(pool.Weights[g.S0[at]], pool.Weights[g.S1[at]], g.Frac[at]) - 1) * lobes;
                     double reach = pool.Radius * weight * (1 + 2.5 * (g.Cos[at] * slopeX + g.Sin[at] * slopeZ));
                     double r = reach > 1e-6 ? dist / reach : 2;
                     if (r > 1.0) { colour[at] = default; mask[at] = default; continue; }

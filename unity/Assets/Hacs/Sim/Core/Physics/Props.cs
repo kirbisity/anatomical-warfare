@@ -141,8 +141,18 @@ namespace Hacs.Sim.Physics
             double shed = body.Gear.ExtraMass - bareExtraMass;
             if (shed == 0) return;
             double own = body.BodyMassKg.Value;
-            double[] spread = Bodies.ParticleMasses(t, body.Segments, own);
-            for (int index = 0; index < spread.Length; index++) Arms.AddParticleMass(fighter, index, -spread[index] * shed);
+            // (Worn by its place, the helmet's weight was the head's: buildBody. A machine's kit was spread over the whole of it.)
+            if (body.Load != null)
+            {
+                Arms.AddParticleMass(fighter, P.Head, -shed * own);
+                body.Load.WalkKg -= shed * own * t.ArmourBuild.WalkCost(ArmourPlace.Head);
+                body.Load.RunKg -= shed * own * t.ArmourBuild.RunCost(ArmourPlace.Head);
+            }
+            else
+            {
+                double[] spread = Bodies.ParticleMasses(t, body.Segments, own);
+                for (int index = 0; index < spread.Length; index++) Arms.AddParticleMass(fighter, index, -spread[index] * shed);
+            }
             body.Gear.ExtraMass = bareExtraMass;
             body.GearKg = own * bareExtraMass;
             body.MassKg = own + body.GearKg;

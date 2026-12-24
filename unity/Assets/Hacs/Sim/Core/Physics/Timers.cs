@@ -336,7 +336,7 @@ namespace Hacs.Sim.Physics
             {
                 double aerobic = N(fighter.Body.Aerobic);
                 // His guard held up: a steady draw (WORLD.guardHeld), never past empty.
-                if (fighter.GuardHeld == true) fighter.Stamina = Js.Max(Js.Min(0, fighter.Stamina), fighter.Stamina - (w.GuardHeld.StaminaPerSecond * dt) / aerobic);
+                if (fighter.GuardHeld == true) fighter.Stamina = Js.Max(Js.Min(0, fighter.Stamina), fighter.Stamina - (w.GuardHeld.StaminaPerSecond * Effort.GuardWork(fighter) * dt) / aerobic);
                 // He breathes through a blow of his own too, only less; hot or behind a visor slower; sick; ribs broken.
                 bool rib = false;
                 for (int i = 0; i < fighter.Injuries.Count && !rib; i += 1) rib = fighter.Injuries[i].Kind == "rib";

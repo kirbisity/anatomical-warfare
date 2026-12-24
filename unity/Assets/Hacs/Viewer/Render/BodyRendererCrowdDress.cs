@@ -419,7 +419,8 @@ namespace Hacs.Viewer
             {
                 // (his own record: its chosen colours and tint over the group's look; his skin)
                 FighterInfo info = v.Info;
-                v.Plan = ArmourSkins.Plan(info.Dress, g.Dress, HexOf(MachineLook.SkinOf(info)), HexOf(info.CornerColour));
+                // (12-23: and his own look, for its paint is in it: laid over the group's first man's look, every paint of a group had that man's coat, whatever each wore)
+                v.Plan = ArmourSkins.Plan(info.Dress, g.Dress.Kit == null ? g.Dress.Wearing(ArmourPipeline.LookOf(info.Dress)) : g.Dress, HexOf(MachineLook.SkinOf(info)), HexOf(info.CornerColour));
                 if (v.Plan == null) break;
             }
             if (!g.Variants.Exists(v => v.Plan == null)) return true;
@@ -605,15 +606,16 @@ namespace Hacs.Viewer
             int n = g.Men.Count;
             if (n == 0) return;
             var cloth = new string[n];
+            var colours = new Dictionary<string, string>[n];
             var skin = new Vector3[n];
             for (int k = 0; k < n; k++)
             {
                 FighterInfo info = source.Fighter(g.Men[k]);
-                cloth[k] = ColourKey(info.Dress);
+                cloth[k] = ColourKey(info.Dress, colours[k] = new Dictionary<string, string>());
                 Color32 c = MachineLook.SkinOf(info);
                 skin[k] = new Vector3(c.r, c.g, c.b) / 255f;
             }
-            float Apart(int a, int b) => (skin[a] - skin[b]).magnitude + (cloth[a] == cloth[b] ? 0f : 2f);
+            float Apart(int a, int b) => (skin[a] - skin[b]).magnitude + (cloth[a] == cloth[b] ? 0f : ClothApart(colours[a], colours[b]));
             var chosen = new List<int>();
             // (the first: his outfit colours the most worn, his skin the middle of theirs)
             var worn = new Dictionary<string, int>();
@@ -654,14 +656,39 @@ namespace Hacs.Viewer
         }
 
         /// <summary>His outfit's colours only (crowdview.js crowdShapeKey's other half: the paint, theme and colours the dress key leaves out).</summary>
-        private static string ColourKey(DressInputs d)
+        private static string ColourKey(DressInputs d) => ColourKey(d, null);
+
+        /// <summary>
+        /// How far apart two men's outfit colours are: each colour by its own distance (3 for black to a primary's full, 2 at the most), a word that is no colour 2. (It was 2 for any
+        /// difference at all: where every man's coat is a tone of his own, the Ming palettes', a lot was then as good as any other, and a man in an ochre hood wore a green coat.)
+        /// </summary>
+        public static float ClothApart(Dictionary<string, string> a, Dictionary<string, string> b)
+        {
+            float far = 0f;
+            foreach (KeyValuePair<string, string> one in a) far += b.TryGetValue(one.Key, out string other) ? Colours(one.Value, other) : 2f;
+            foreach (string path in b.Keys) if (!a.ContainsKey(path)) far += 2f;
+            return far;
+        }
+
+        private static float Colours(string a, string b)
+        {
+            if (a == b) return 0f;
+            string x = a.Trim('"'), y = b.Trim('"');
+            if (x.Length != 7 || y.Length != 7 || !ColorUtility.TryParseHtmlString(x, out Color p) || !ColorUtility.TryParseHtmlString(y, out Color q)) return 2f;
+            return Mathf.Min(2f, 3f * new Vector3(p.r - q.r, p.g - q.g, p.b - q.b).magnitude);
+        }
+
+        private static string ColourKey(DressInputs d, Dictionary<string, string> each)
         {
             var leaves = new List<(string path, string kind, string text)>();
             d.Outfit.Leaves("", leaves);
             var o = new StringBuilder();
             foreach ((string path, string kind, string text) in leaves)
                 if (path.StartsWith("paint", StringComparison.Ordinal) || path.StartsWith("theme", StringComparison.Ordinal) || path.StartsWith("colors", StringComparison.Ordinal))
+                {
                     o.Append(path).Append('=').Append(text).Append(';');
+                    if (each != null) each[path] = text;
+                }
             return o.ToString();
         }
 

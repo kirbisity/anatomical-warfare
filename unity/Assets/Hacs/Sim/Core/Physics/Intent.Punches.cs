@@ -27,7 +27,7 @@ namespace Hacs.Sim.Physics
             // The blade it is struck with (two blades: the one in the striking hand).
             Weapon blade = spec?.Path == "blade" ? BladeFor(fighter, spec) : null;
             // The weapon's own work in the stroke (physics/effort.js), and raising one heavier than heavyFrom (and the harder, the weaker he is).
-            double lift = blade != null && blade.Held ? Js.Max(N(blade.Spec.Mass) / w.Weapons.HeavyFrom, Effort.SwingEffort(t, blade.Spec, N(fighter.Body.Reach), spec)) / (blade.Handling?.Speed ?? 1) : 1;
+            double lift = blade != null && blade.Held ? Js.Max(N(blade.Spec.Mass) / w.Weapons.HeavyFrom, Effort.SwingEffort(t, blade.Spec, N(fighter.Body.Reach), spec, fighter.Body.Load)) / (blade.Handling?.Speed ?? 1) : 1;
             // A bow's draw is what the bow stores at the draw he makes (physics/effort.js bowShotCost), not the move's one price.
             Weapon bow = spec?.Path == "aim" && fighter.Weapon != null && fighter.Weapon.Held && JsValueRead.Truthy(fighter.Weapon.Spec.DrawN) ? fighter.Weapon : null;
             // (A weapon art draws none: the surge it spends pays for it, weaponarts.js.)
@@ -323,7 +323,7 @@ namespace Hacs.Sim.Physics
             Weapon blade = BladeFor(fighter, spec);
             if (blade == null || !blade.Held) return;
             CfgWorldMiss rule = Cw(world).Miss;
-            double heft = Js.Min(rule.Cap, Effort.StrokeHeft(world.Tables, blade.Spec, N(fighter.Body.Reach), ModeOnly(spec.Mode)));
+            double heft = Js.Min(rule.Cap, Effort.StrokeHeft(world.Tables, blade.Spec, N(fighter.Body.Reach), ModeOnly(spec.Mode), fighter.Body.Load));
             double seconds = rule.Seconds * JsMath.Sqrt(Js.Max(0, heft)) * (spec.Mode == "thrust" ? rule.Thrust : 1);
             fighter.Committed = Js.Max(fighter.Committed ?? 0, seconds);
             fighter.JsSet("committed");

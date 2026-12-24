@@ -70,6 +70,15 @@ namespace Hacs.Sim.Tests.Bench
                 SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
                 watch.Stop();
                 // (the men ordered to run with a weapon in hand whose real pace is a walk's or less, and how many of them are in the run's carry)
+                if (steps % 30 == 0)
+                    foreach (Fighter man in world.Fighters)
+                    {
+                        // (the wind he has left while the battle lasts: percent of his bar, and the looks he is under a fifth of it)
+                        if (man.State == "out") continue;
+                        outcome.Add(man.Corner + " bar looks");
+                        outcome.Add(man.Corner + " bar percent", (int)Math.Round(100 * man.Stamina));
+                        if (man.Stamina < 0.2) outcome.Add(man.Corner + " bar under a fifth");
+                    }
                 if (steps++ % 30 == 0)
                     foreach (Fighter man in world.Fighters)
                     {

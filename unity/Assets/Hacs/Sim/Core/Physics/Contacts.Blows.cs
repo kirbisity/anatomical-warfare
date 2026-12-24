@@ -437,13 +437,10 @@ namespace Hacs.Sim.Physics
             {
                 // Rotational strikes turn the head as well as pushing it, and rotation is what knocks people out (Ommaya; Viano 2005).
                 // (A blow on his neck, bladeCapsules, moves his head only by the head's share of it: neckHeadShare.)
-                simEvent.HeadDeltaV = impulse * (neck ? NeckHeadShare(body, simEvent.StruckAt ?? 0.5) : 1 / N(body.HeadEffectiveMass)) * rotation;
-                // Unseen, unbraced: a blow from well off where he faces finds the neck slack, and the head snaps further.
-                if (attacker != null && GroundContact.Blindside(world.Tables, defender, attacker))
-                {
-                    simEvent.HeadDeltaV *= cfg.BlindsideFactor;
-                    simEvent.Effects.Add("blindsided");
-                }
+                // Unseen, unbraced: a blow from well off where he faces finds the neck slack, and the head snaps further (Knocks.HeadSpeed: his neck's muscles, not a factor).
+                bool unseen = attacker != null && GroundContact.Blindside(world.Tables, defender, attacker);
+                simEvent.HeadDeltaV = Knocks.HeadSpeed(world.Tables, defender, impulse * (neck ? NeckHeadShare(body, simEvent.StruckAt ?? 0.5) : 1 / N(body.HeadEffectiveMass)), rotation, peakForce, unseen);
+                if (unseen) simEvent.Effects.Add("blindsided");
                 // A hard weapon's blow lands over a shorter contact: the same speed change with a sharper peak, which is what strains
                 // the brain. A helmet's padding draws any blow out longer: the peak falls as the square root of the contact time.
                 // (`brainHarm`: of the blow, the share the brain feels through what is on the head: brainShare.)

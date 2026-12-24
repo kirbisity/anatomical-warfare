@@ -140,7 +140,8 @@ namespace Hacs.Sim.Physics
                 turn = JsMath.Atan2(JsMath.Sin(turn), JsMath.Cos(turn));
                 toTurn = Math.Abs(turn);
                 // A man who cannot turn his head turns his whole body to follow, slowly.
-                double change = turn * Js.Min(1, dt * w.Footing.TurnRate * (fighter.Body.Gear.HeadLocked ? w.HeadLock.Turn : 1) * (fighter.Wading != null ? fighter.Wading.Act : 1));
+                // (And in armour as much slower as the same legs take to turn its weight with him, the root of the inertia about the upright: body.load.turn.)
+                double change = turn * Js.Min(1, dt * w.Footing.TurnRate * (fighter.Body.Load != null ? JsMath.Sqrt(fighter.Body.Load.Turn) : 1) * (fighter.Body.Gear.HeadLocked ? w.HeadLock.Turn : 1) * (fighter.Wading != null ? fighter.Wading.Act : 1));
                 if (fighter.Crawling == true)
                 {
                     // On his knees he turns only as fast as his steps carry him round.

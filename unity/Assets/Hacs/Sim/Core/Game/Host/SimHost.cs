@@ -89,6 +89,8 @@ namespace Hacs.Game.Host
         public int? Player;
         /// <summary>The switch is a waking as another man (`json.play.wake`; Unity only: the page changes its own command there): the side keeps its orders.</summary>
         public bool Wake;
+        /// <summary>For the proof's walks alone (`json.proofFell`; no key, order or screen of the game makes it): this man is put out of the fight now, so that what follows a general's fall can be shown at will.</summary>
+        public int? ProofFell;
         public PadView View;
         public List<PadKey> Keys = new List<PadKey>();
         public bool Blur;
@@ -111,6 +113,7 @@ namespace Hacs.Game.Host
                 tick.Player = play.IsNull || !play.Has("player") || play["player"].IsNull ? (int?)null : play["player"].Int();
                 tick.Wake = !play.IsNull && play.Has("wake") && Truthy(play["wake"]);
             }
+            if (json.Has("proofFell") && !json["proofFell"].IsNull) tick.ProofFell = json["proofFell"].Int();
             if (json.Has("view") && Truthy(json["view"]))
             {
                 DataNode v = json["view"];
@@ -313,6 +316,8 @@ namespace Hacs.Game.Host
             PatchCommand(tick.Command);
             Orders.Patch(tick.Orders);
             for (int i = 0; i < tick.Actions.Count; i++) Act(tick.Actions[i]);
+            if (tick.ProofFell is int fell && fell >= 0 && fell < World.Fighters.Count && World.Fighters[fell].State != "out")
+                Wounding.KnockOut(World, World.Fighters[fell], new SimEvent { Time = World.Time, Kind = "hit", Defender = fell, Effects = new List<string>() }, "put down by the proof", "knockout");
             // The keys form (LS4): Watch or Play switched, the camera's view, the keys in the order they came, the window's focus lost.
             if (tick.Play) Pad.Mode(id => Command.Player = id, tick.Player, Orders.Renew, tick.Wake);
             if (tick.View != null)

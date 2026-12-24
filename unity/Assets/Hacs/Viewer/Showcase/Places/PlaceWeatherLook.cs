@@ -478,8 +478,8 @@ namespace Hacs.Viewer.Showcase.Places
             // (final: measured against the two steppe references: the ground a quarter stop down (the sun-behind median 165 against 146))
             ["mobei"] = new Tune { SunHeight = 19f, Exposure = -0.25f, Dome = 1.2f },
             // (final, the coasts: Zeelandia's and the village's pale strand read as snow under the fair day's cool white sun: the sand warmer, the frame a little down)
-            ["coastFort"] = new Tune { GroundRed = 1.1f, GroundBlue = 0.86f, Exposure = -0.2f },
-            ["coastVillage"] = new Tune { GroundRed = 1.1f, GroundBlue = 0.86f, Exposure = -0.2f },
+            ["coastFort"] = new Tune { GroundRed = 1.03f, GroundBlue = 0.95f, Exposure = -0.2f, Saturation = -8f },
+            ["coastVillage"] = new Tune { GroundRed = 1.03f, GroundBlue = 0.95f, Exposure = -0.2f, Saturation = -8f },
         };
 
         /// <summary>(live1) The weathers' tunes over the finish, by weather name, before the place's own.</summary>

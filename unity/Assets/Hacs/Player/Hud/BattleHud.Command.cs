@@ -146,6 +146,7 @@ namespace Hacs.Player
             if (played) DrawMe(bout, bout.Status.Men[man], man, r);
             bool army = played && !over && !PauseOpen && r != null && r.Battle && (r.CanCommand || r.Barred != null);
             HudKit.Show(_army, army && !WheelOpen);
+            if (_touch != null) _touch.Veiled = army && WheelOpen;
             if (army) DrawArmy(r);
             DrawWheel(watch, bout, r, army);
             DrawFight(watch, bout, r, over);
@@ -185,7 +186,7 @@ namespace Hacs.Player
             _armyDrawn = r;
             bool can = r.CanCommand;
             HudKit.Show(_barred, !can);
-            HudKit.Show(_orders, can);
+            HudKit.Show(_orders, can && !Touch);   // (on a touch screen the wheel has them all)
             HudKit.Show(_cards, can && r.Arms.Length > 0);
             if (!can) { HudKit.Set(_barred, W(r.Barred)); ShapesOpen = false; return; }
             ArmReading arm = null;
@@ -251,6 +252,7 @@ namespace Hacs.Player
             VisualElement head = HudKit.Box(b, "row spread arm-row");
             VisualElement name = HudKit.Box(head, "row");
             var icon = new HudIcon(key);
+            icon.AddToClassList("arm-icon");
             icon.style.width = icon.style.height = 15;
             icon.style.marginRight = 6;
             name.Add(icon);
