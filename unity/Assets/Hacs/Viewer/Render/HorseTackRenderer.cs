@@ -98,13 +98,16 @@ namespace Hacs.Viewer
         {
             string coat = horse.CoatText ?? "";
             int seed = HorseCoats.Seed(horse.Id, horse.Breed, coat);
-            bool caparison = HorseCoats.Caparison(horse.Caparison, horse.Breed, horse.Barding, seed);
+            // (A chanfron, a leather peytral: no piece of either is made yet; drawn as the trapper they hang over.)
+            bool trapped = horse.Barding == "chanfron" || horse.Barding == "peytral";
+            string barding = trapped ? "bare" : horse.Barding;
+            bool caparison = trapped || HorseCoats.Caparison(horse.Caparison, horse.Breed, barding, seed);
             string style = horse.Barding == "plate" ? (string.IsNullOrEmpty(horse.FinishStyle) ? "plain" : horse.FinishStyle) : null;
-            string key = TackFile.KeyOf(horse.Breed, horse.Barding, style, coat, seed, caparison, horse.Corner);
+            string key = TackFile.KeyOf(horse.Breed, barding, style, coat, seed, caparison, horse.Corner);
             TackModel model = _file.Find(key);
             if (model != null || _roster == null) return model;
             if (_derived.TryGetValue(key, out model)) return model;
-            TackModel template = _roster.Find(TackFile.SeedlessKeyOf(horse.Breed, horse.Barding, style, caparison));
+            TackModel template = _roster.Find(TackFile.SeedlessKeyOf(horse.Breed, barding, style, caparison));
             model = template == null ? null : TackFile.Derive(template, key, HorseRenderer.CoatRgb(horse), seed, horse.Corner);
             _derived[key] = model;
             return model;

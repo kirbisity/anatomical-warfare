@@ -288,16 +288,19 @@ namespace Hacs.Sim.Physics
                 double onBone = Js.Max(0, Js.Min(1, V3.Dot(V3.Sub(hit.Point, hit.Capsule.A), bone) / Js.Max(1e-9, V3.Dot(bone, bone))));
                 square = -V3.Dot(dir, V3.Normalize(V3.Sub(hit.Point, V3.Add(hit.Capsule.A, V3.Scale(bone, onBone)))));
             }
-            if (arrow && barding.Deflects == true && ArmourProof.Skids(square, false, world.Rng.Next()))
+            if (arrow && barding.Deflects == true && ArmourProof.Skids(square, false, 0.5))
             {
                 @event.Effects.Add("glances off the barding");
+                // (It feels the knock.)
+                Mounted.Hurt(world, horse, Mounted.Temper.Knock, dir[0], dir[2]);
                 return;
             }
             // (A ball through barding as through a man's armour: the barding's `bullet` share stopped, of a ball heavier than a pistol's only as
             // much as it is proof against. horses.js barding parts carry no `bulletRating`: undefined, as the source reads it.)
-            double pierce = arrow ? joules * Weapons.PointThrough(t, joules * ArmourProof.Square(square), barding.Pierce, world.Rng.Next(), width) : joules * t.Weapons.Arrow.HorseShare * (1 - (barding.Bullet ?? 0) * Weapons.BulletProof(t, null, joules));
+            double pierce = arrow ? joules * Weapons.PointThrough(t, joules * ArmourProof.Square(square), barding.Pierce, 0.5, width) : joules * t.Weapons.Arrow.HorseShare * (1 - (barding.Bullet ?? 0) * Weapons.BulletProof(t, null, joules));
             if (shooter != null) shooter.Stats.Landed += 1;
-            Mounted.HarmHorse(world, horse, hit.Capsule, 0, 0, pierce, @event, shooter);
+            if (!(pierce > 0)) Mounted.Hurt(world, horse, Mounted.Temper.Knock, dir[0], dir[2]);
+            Mounted.HarmHorse(world, horse, hit.Capsule, 0, 0, pierce, @event, shooter, dir, width ?? (arrow ? 0 : 0.015));
             // Gone in, it falters (WORLD.mount.struck): checked to a canter a moment, as at the gunfire.
             var struck = t.Config.World.Mount.Struck;
             if (pierce > 0 && horse.State == "up" && !CensusGap.HorseMachine(horse))
@@ -391,9 +394,10 @@ namespace Hacs.Sim.Physics
             Rng random = world.Rng;
             double Gauss() => JsMath.Sqrt(-2 * JsMath.Log(1 - random.Next() * 0.999999)) * JsMath.Cos(2 * Math.PI * random.Next());
             // The distance to his mark as he judges it (ballistics.js judgedShare): his arc is laid for that.
-            LaidArrow laid = LaidArrowOf(world, fighter, grip, mark, bolt, spread, Ballistics.JudgedShare(t.Ballistics, fighter.Body.Skill ?? 0.5, Gauss()));
-            // An arrow with no arc over his own men's heads, or whose path goes through one of them, is not let go: he holds at the draw.
-            if (bolt == null && (laid.Over != null || ArcFouled(world, fighter, SightFrom(t, fighter, weapon), grip, laid, spread) != null)) return;
+            // (The arc is laid from the bow hand where it is, for a flight clear of his own men: nock to grip, grip to the ground.)
+            LaidArrow laid = LaidArrowOf(world, fighter, grip, mark, bolt, spread, Ballistics.JudgedShare(t.Ballistics, fighter.Body.Skill ?? 0.5, Gauss()), bolt == null ? SightFrom(t, fighter, weapon) : null, true);
+            // An arrow with no arc clear of his own men is not let go: he holds at the draw.
+            if (bolt == null && laid.Over != null) return;
             // Arrows (and bolts) loosed this bout: a volley style counts them (ranged.volley).
             fighter.Loosed = (fighter.Loosed ?? 0) + 1;
             double speed = laid.Speed;
@@ -488,9 +492,11 @@ namespace Hacs.Sim.Physics
         /// <summary>
         /// An arrow (or a bolt) laid from `grip` on `mark`, before the shot's own error (of `spread` rad; null: ARROW.spread): its speed, the
         /// distance to the mark, its direction aimed above the mark by the drop; an arrow from behind his own men goes up over their heads
-        /// (overHeads): `over`, the comrade it cannot be got over. `judged` null: judgedShare(his skill).
+        /// (overHeads): `over`, the comrade it cannot be got over. `judged` null: judgedShare(his skill). `nock` given, the arc is one whose whole
+        /// flight is clear of his men (ArcFouled), from `grip` itself (`fromGrip`: the bow hand as it is) or from where the arm raised to the arc
+        /// holds it.
         /// </summary>
-        private static LaidArrow LaidArrowOf(World world, Fighter fighter, double[] grip, double[] mark, WeaponShot bolt = null, double? spread = null, double? judged = null)
+        private static LaidArrow LaidArrowOf(World world, Fighter fighter, double[] grip, double[] mark, WeaponShot bolt = null, double? spread = null, double? judged = null, double[] nock = null, bool fromGrip = false)
         {
             Tables t = world.Tables;
             double spreadOf = spread ?? t.Weapons.Arrow.Spread;
@@ -510,10 +516,7 @@ namespace Hacs.Sim.Physics
             double[] dir = V3.Normalize(V3.Add(flat, new[] { 0, JsMath.Tan(lift), 0 }));
             if (bolt != null) return new LaidArrow { Speed = speed, Distance = distance, Dir = dir, Projectile = projectile, Over = null };
             // A lob over his own men's heads is cast for the mark where he judges it, over the heads he sees.
-            LaidArrow over = OverHeads(world, fighter, mark, dir, speed, spreadOf, k, judgedOf);
-            over.Distance = distance;
-            over.Projectile = projectile;
-            return over;
+            return OverHeads(world, fighter, mark, dir, speed, spreadOf, k, judgedOf, distance, projectile, nock, fromGrip ? grip : null);
         }
 
         /// <summary>A bow's cast as this man draws it (weapons.js bowCast; handling.js drawEnergy: the share of its full draw's energy he stores).</summary>
@@ -544,6 +547,9 @@ namespace Hacs.Sim.Physics
             ArrowPoint[] points = fighter.Weapon?.Spec?.Cast?.Points;
             if (points == null) return null;
             Fighter mark = FighterAt(world, U(fighter.Punch?.Target)) ?? FighterAt(world, U(fighter.AimAt)) ?? Arms.OpponentFor(world, fighter);
+            // (A man on a horse: the horse is the mark, five times the size of him and before him; broad heads for a bare one, as for deer.)
+            if (mark?.Mount != null && !CensusGap.HorseMachine(mark.Mount))
+                return points[(HorsesFns.BardingAt(world.Tables, mark.Mount.Barding, "chest").Cut) >= world.Tables.Weapons.Blades.Gaps.RigidFrom ? 0 : points.Length - 1].Width;
             bool hard = mark != null && (Arms.ProtectionAt(world.Tables, mark.Body.Gear, "trunk").Cut ?? 0) >= world.Tables.Weapons.Blades.Gaps.RigidFrom;
             return points[hard ? 0 : points.Length - 1].Width;
         }
@@ -601,8 +607,15 @@ namespace Hacs.Sim.Physics
         /// The arc an arrow takes to come down on `mark` over the heads of his own men standing in its way: the flattest of them, from the drop's
         /// own `dir` upward by ARROW.over.step to ARROW.over.most, drawn to the speed that lands it on the mark, whose path is FIRE_LANE's room
         /// clear of each one's head. Returns { dir, speed, over }: `over` the comrade none of them gets over (the shot held), else null.
+        ///
+        /// The heads are the quick picture of his men, good for laying the bow arm as he draws. A man is more than his head (a drawing comrade's
+        /// elbow stands out beside his ear), and the bow hand is where the body has it, not where the arc's sum puts it: so with `nock` given
+        /// (the shot itself, and the choice to draw) an arc counts only if the arrow's whole flight along it is clear of every part of them
+        /// (ArcFouled), from `grip` (the hand as it is) or else from the hand raised to that arc. One picture decides: an arc that clears the
+        /// heads and meets an arm is passed over for the next one up, not held.
         /// </summary>
-        private static LaidArrow OverHeads(World world, Fighter fighter, double[] mark, double[] dir, double speed, double spread, double k = 0, double judged = 1)
+        private static LaidArrow OverHeads(World world, Fighter fighter, double[] mark, double[] dir, double speed, double spread, double k, double judged, double distance, ArrowProjectile projectile,
+            double[] nock = null, double[] grip = null)
         {
             Tables t = world.Tables;
             ArrowOver spec = t.Weapons.Arrow.Over;
@@ -652,8 +665,19 @@ namespace Hacs.Sim.Physics
                 }
                 return true;
             }
+            LaneComrade inFlight = null;
+            bool Flies(LaidArrow arc)
+            {
+                if (nock == null) return true;
+                inFlight = ArcFouled(world, fighter, nock, grip ?? V3.Add(shoulder, V3.Scale(arc.Dir, reach)), arc, spread);
+                return inFlight == null;
+            }
             double low = JsMath.Atan2(dir[1], JsMath.Hypot(dir[0], dir[2]));
-            if (Clears(low, speed)) return new LaidArrow { Dir = dir, Speed = speed, Over = null };
+            if (Clears(low, speed))
+            {
+                var direct = new LaidArrow { Dir = dir, Speed = speed, Distance = distance, Projectile = projectile, Over = null };
+                if (Flies(direct)) return direct;
+            }
             for (double angle = low + spec.Step; angle <= spec.Most; angle += spec.Step)
             {
                 // The cast that lands it on the mark from the bow hand at this elevation: v² = g·F(R) / cos²θ(R tanθ − rise).
@@ -662,11 +686,16 @@ namespace Hacs.Sim.Physics
                 if (@out <= 0 || lofted <= 0) continue;
                 double cast = JsMath.Sqrt(g * Ballistics.FlatFallOf(k, angle, @out, fallen).Fall / (JsMath.Pow(JsMath.Cos(angle), 2) * lofted));
                 if (cast > speed || !Clears(angle, cast)) continue;
-                return new LaidArrow { Dir = new[] { way[0] * JsMath.Cos(angle), JsMath.Sin(angle), way[1] * JsMath.Cos(angle) }, Speed = cast, Over = null };
+                var raised = new LaidArrow { Dir = new[] { way[0] * JsMath.Cos(angle), JsMath.Sin(angle), way[1] * JsMath.Cos(angle) }, Speed = cast, Distance = distance, Projectile = projectile, Over = null };
+                if (Flies(raised)) return raised;
             }
             HeadInWay nearest = null;
             for (int index = 0; index < heads.Count; index += 1) if (nearest == null || heads[index].Along < nearest.Along) nearest = heads[index];
-            return new LaidArrow { Dir = dir, Speed = speed, Over = new LaneComrade { Fighter = nearest.Mate, Along = nearest.Along, Side = nearest.Across >= 0 ? -1 : 1 } };
+            return new LaidArrow
+            {
+                Dir = dir, Speed = speed, Distance = distance, Projectile = projectile,
+                Over = inFlight ?? new LaneComrade { Fighter = nearest.Mate, Along = nearest.Along, Side = nearest.Across >= 0 ? -1 : 1 },
+            };
         }
 
         // capsules(mate).find((capsule) => capsule.key === 'head') (undefined when none: reading its radius throws, as the source's does).
@@ -710,11 +739,8 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             Weapon weapon = fighter.Weapon;
             double spread = MissileSpread(world, fighter);
-            LaidArrow laid = LaidArrowOf(world, fighter, ShotPending.ToWorld(fighter, RaisedAim(t, fighter, ShotPending.ToLocal(fighter, mark), weapon).Hand), mark, null, spread);
-            if (laid.Over != null) return laid.Over;
-            Lengths lengths = fighter.Body.Lengths;
-            double[] grip = V3.Add(ShotPending.Point(fighter.X, Shoulder(weapon.Main)), V3.Scale(laid.Dir, (lengths.UpperArm + lengths.ForearmToFist) * 0.97));
-            return ArcFouled(world, fighter, SightFrom(t, fighter, weapon), grip, laid, spread);
+            // (An arc whose flight is clear, from the bow hand raised to it: the arm's reach along it from the shoulder.)
+            return LaidArrowOf(world, fighter, ShotPending.ToWorld(fighter, RaisedAim(t, fighter, ShotPending.ToLocal(fighter, mark), weapon).Hand), mark, null, spread, null, SightFrom(t, fighter, weapon)).Over;
         }
 
         /// <summary>Arrows in the air: they fall, and the first thing on their path takes them (physics.js:5227, the step's `arrows` phase).</summary>

@@ -576,7 +576,7 @@ namespace Hacs.Sim.Physics
             fighter.Lift = 0;
             horse.Rider = null;
             horse.JsSet("rider");
-            horse.BoltUntil = world.Time + cfg.Mount.Horse.BoltSeconds;
+            horse.BoltUntil = Js.Max(horse.BoltUntil ?? -1, world.Time + cfg.Mount.Horse.BoltSeconds);
             fighter.Root = new[] { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2] };
             fighter.RootVelocity = new double[] { 0, 0 };
             fighter.Ride = null;
@@ -691,6 +691,8 @@ namespace Hacs.Sim.Physics
                 }
             }
             double away = nearest != null ? JsMath.Atan2(-(horse.At[1] - nearest.X[P.Pelvis * 3 + 2]), horse.At[0] - nearest.X[P.Pelvis * 3]) : horse.Yaw;
+            // (Hurt, the way the hurt drove it.)
+            if (Bolting(world, horse) && horse.FledFrom.HasValue) away = horse.FledFrom.Value;
             double heading = SteerInside(world, horse, away);
             horse.Goal = new Goal { Heading = heading, Speed = horse.Paces.Canter };
         }

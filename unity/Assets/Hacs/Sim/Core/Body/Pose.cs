@@ -300,15 +300,29 @@ namespace Hacs.Sim
             return Js.Max(0, behind - Joints.ShoulderBehindLimit(range, elevation)) + Js.Max(0, across - Hacs.Sim.Body.Anatomy.ShoulderAcrossLimit(elevation));
         }
 
+        // An elbow at (ex, ey, ez) bent to the wrong side of the line from its shoulder to its hand, as the solver's hinge holds it (Solver.Hinge, the
+        // same side; rad as it counts them, 0 within): an elbow is not turned to where the hinge would turn it back and count it wrenched.
+        private static double ElbowOut(double sideX, double sideY, double sideZ, double forearm, double[] shoulder, double ex, double ey, double ez, double[] hand)
+        {
+            if (sideX == 0 && sideY == 0 && sideZ == 0) return 0;
+            double lx = hand[0] - shoulder[0], ly = hand[1] - shoulder[1], lz = hand[2] - shoulder[2];
+            double length = JsMath.Sqrt(lx * lx + ly * ly + lz * lz);
+            if (length < 1e-6) return 0;
+            lx /= length; ly /= length; lz /= length;
+            double along = (ex - shoulder[0]) * lx + (ey - shoulder[1]) * ly + (ez - shoulder[2]) * lz;
+            double bend = (ex - shoulder[0] - lx * along) * sideX + (ey - shoulder[1] - ly * along) * sideY + (ez - shoulder[2] - lz * along) * sideZ;
+            return bend >= 0 ? 0 : 2 * JsMath.Asin(Js.Min(1, -bend / forearm));
+        }
+
         /// <summary>
         /// An arm kept out of the trunk and the head in a pose: where its upper arm or its forearm (capsules, Body/BodyVolume.cs) would lie in them, the
         /// elbow is turned about the shoulder-hand line (both kept) until they clear with the shoulder still in its range: the lesser turn of the two
-        /// ways round, found to a fine angle so that it changes smoothly as he moves, and the way that takes the elbow out from his spine unless the
+        /// ways round (and the elbow on the side of the arm's line that its hinge bends to), found to a fine angle so that it changes smoothly as he moves, and the way that takes the elbow out from his spine unless the
         /// other is under half as far (so two near-equal ways do not swap from step to step). Where no elbow clears, the one that lies least deep, and
         /// <paramref name="need"/>: how far the hand must give way, out of the body (else null). The elbow itself (no new array) where the arm is
         /// clear: the common case.
         /// </summary>
-        private static double[] ArmClearOfTrunk(V3Pool pool, BodyVolume volume, in SpineFrame spine, double[] head, TrunkAxes axes, CfgWorldJointShoulder range, bool left, double[] shoulder, double[] elbow, double[] hand, out double[] need, bool last = true)
+        private static double[] ArmClearOfTrunk(V3Pool pool, BodyVolume volume, in SpineFrame spine, double[] head, TrunkAxes axes, CfgWorldJointShoulder range, bool left, double[] shoulder, double[] elbow, double[] hand, out double[] need, bool last = true, TrunkAxes hips = null, bool weaponArm = false, double forearm = 1)
         {
             need = null;
             double depth = ArmInBody(volume, spine, head, shoulder, elbow[0], elbow[1], elbow[2], hand, out double wx, out double wy, out double wz);
@@ -326,6 +340,15 @@ namespace Hacs.Sim
                     return elbow;
                 }
             }
+            // (The side an elbow bends to, as the solver's hinge has it: down and out, a weapon's arm a little forward, a free one back.)
+            double sideX = 0, sideY = 0, sideZ = 0;
+            if (axes != null && hips != null)
+            {
+                double fore = weaponArm ? 0.15 : -0.4, outSide = left ? 0.5 : -0.5;
+                sideX = hips.Forward[0] * fore - axes.Up[0] + axes.Left[0] * outSide; sideY = hips.Forward[1] * fore - axes.Up[1] + axes.Left[1] * outSide; sideZ = hips.Forward[2] * fore - axes.Up[2] + axes.Left[2] * outSide;
+                double size = JsMath.Sqrt(sideX * sideX + sideY * sideY + sideZ * sideZ);
+                if (size > 1e-9) { sideX /= size; sideY /= size; sideZ /= size; }
+            }
             double lx = hand[0] - shoulder[0], ly = hand[1] - shoulder[1], lz = hand[2] - shoulder[2];
             double length = JsMath.Sqrt(lx * lx + ly * ly + lz * lz);
             double bestX = elbow[0], bestY = elbow[1], bestZ = elbow[2];
@@ -338,7 +361,7 @@ namespace Hacs.Sim
                 // (axis x arm)
                 double tx = ly * az - lz * ay, ty = lz * ax - lx * az, tz = lx * ay - ly * ax;
                 // (a radian out of the shoulder's range weighed as 0.3 m in the body)
-                double least = depth + 0.3 * ShoulderOut(axes, range, left, shoulder, elbow[0], elbow[1], elbow[2]);
+                double least = depth + 0.3 * (ShoulderOut(axes, range, left, shoulder, elbow[0], elbow[1], elbow[2]) + ElbowOut(sideX, sideY, sideZ, forearm, shoulder, elbow[0], elbow[1], elbow[2], hand));
                 const int Steps = 12;
                 const double Step = Math.PI / Steps;
                 // The first clear turn each way round (0: none), each then found finely between the last turn that was not clear and it.
@@ -358,7 +381,7 @@ namespace Hacs.Sim
                         if (order == 1 && found > 0 && (step - 1) * Step >= 0.5 * found) break;
                         double angle = sign * step * Step, cos = JsMath.Cos(angle), sin = JsMath.Sin(angle);
                         double ex = cx + ax * cos + tx * sin, ey = cy + ay * cos + ty * sin, ez = cz + az * cos + tz * sin;
-                        double outOfRange = ShoulderOut(axes, range, left, shoulder, ex, ey, ez);
+                        double outOfRange = ShoulderOut(axes, range, left, shoulder, ex, ey, ez) + ElbowOut(sideX, sideY, sideZ, forearm, shoulder, ex, ey, ez, hand);
                         double deep = ArmInBody(volume, spine, head, shoulder, ex, ey, ez, hand, out double nx, out double ny, out double nz);
                         if (deep <= 0 && outOfRange <= 0)
                         {
@@ -367,7 +390,7 @@ namespace Hacs.Sim
                             {
                                 double mid = (low + high) / 2, c2 = JsMath.Cos(sign * mid), s2 = JsMath.Sin(sign * mid);
                                 double mx = cx + ax * c2 + tx * s2, my = cy + ay * c2 + ty * s2, mz = cz + az * c2 + tz * s2;
-                                if (ArmInBody(volume, spine, head, shoulder, mx, my, mz, hand, out _, out _, out _) <= 0 && ShoulderOut(axes, range, left, shoulder, mx, my, mz) <= 0) high = mid;
+                                if (ArmInBody(volume, spine, head, shoulder, mx, my, mz, hand, out _, out _, out _) <= 0 && ShoulderOut(axes, range, left, shoulder, mx, my, mz) <= 0 && ElbowOut(sideX, sideY, sideZ, forearm, shoulder, mx, my, mz, hand) <= 0) high = mid;
                                 else low = mid;
                             }
                             if (way == 0) clearUp = high; else clearDown = high;
@@ -719,15 +742,19 @@ namespace Hacs.Sim
                 string side = left ? "l" : "r";
                 int hipAt = left ? P.LHip : P.RHip, footAt = left ? P.LFoot : P.RFoot, kneeAt = left ? P.LKnee : P.RKnee;
                 int shoulderAt = left ? P.LShoulder : P.RShoulder, elbowAt = left ? P.LElbow : P.RElbow, handAt = left ? P.LHand : P.RHand;
-                double[] hip = @out[hipAt];
-                double[] foot = @out[footAt];
-                // (A runner's knee goes straight fore and aft: `kneeOut`, the run's, in place of the guard's turned-out knee.)
-                double outward = (left ? 1 : -1) * (intent.KneeOut ?? pose.KneeOut);
-                // A raised or kicking leg folds with its knee where the move puts it.
-                double[] kneeOverride = left ? intent.LKnee : intent.RKnee;
-                @out[kneeAt] = kneeOverride ?? pool.Keep(mark, Joints.SwivelIntoRange(pool, t, hipAxes, "leg", side, hip,
-                    TwoBoneIK(pool, hip, foot, L.Thigh, L.Shank, pool.Of(1, intent.Check && left ? 0.6 : 0, outward)), foot, margin: margin));
-                if (kneeOverride != null) @out[footAt] = (left ? intent.LFoot : intent.RFoot) ?? new[] { kneeOverride[0] + -0.2, kneeOverride[1] + -L.Shank * 0.8, kneeOverride[2] + 0 };
+                // (The legs once: only the arms are made again.)
+                if (pass == 0)
+                {
+                    double[] hip = @out[hipAt];
+                    double[] foot = @out[footAt];
+                    // (A runner's knee goes straight fore and aft: `kneeOut`, the run's, in place of the guard's turned-out knee.)
+                    double outward = (left ? 1 : -1) * (intent.KneeOut ?? pose.KneeOut);
+                    // A raised or kicking leg folds with its knee where the move puts it.
+                    double[] kneeOverride = left ? intent.LKnee : intent.RKnee;
+                    @out[kneeAt] = kneeOverride ?? pool.Keep(mark, Joints.SwivelIntoRange(pool, t, hipAxes, "leg", side, hip,
+                        TwoBoneIK(pool, hip, foot, L.Thigh, L.Shank, pool.Of(1, intent.Check && left ? 0.6 : 0, outward)), foot, margin: margin));
+                    if (kneeOverride != null) @out[footAt] = (left ? intent.LFoot : intent.RFoot) ?? new[] { kneeOverride[0] + -0.2, kneeOverride[1] + -L.Shank * 0.8, kneeOverride[2] + 0 };
+                }
 
                 double[] shoulder = @out[shoulderAt];
                 // (A style's own guard, `stance.guard` { lead, rear }, relative to the head in heights as POSE's: where its fists are held.)
@@ -795,7 +822,7 @@ namespace Hacs.Sim
                 // (Every arm's bones out of the trunk itself: the limit the solver holds, Body/BodyVolume.cs.)
                 if (spineMade)
                 {
-                    @out[elbowAt] = ArmClearOfTrunk(pool, volume, spine, headAt, shoulderAxes, shoulderRange, left, shoulder, @out[elbowAt], target, out double[] need, pass == 2);
+                    @out[elbowAt] = ArmClearOfTrunk(pool, volume, spine, headAt, shoulderAxes, shoulderRange, left, shoulder, @out[elbowAt], target, out double[] need, pass == 2, hipAxes, weaponArm, L.ForearmToFist);
                     if (need != null)
                     {
                         if (!weaponArm) { if (left) leftNeed = need; else rightNeed = need; }

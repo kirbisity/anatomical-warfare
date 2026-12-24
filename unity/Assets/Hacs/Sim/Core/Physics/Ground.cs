@@ -357,9 +357,16 @@ namespace Hacs.Sim.Physics
         /// physics.js:7654 groundImpact(world, fighter, index, speed): a part hits the floor at `speed` (m/s, down): the head takes it as a
         /// blow (applyHeadDamage); the rest as bruising, worse for fragile bone, less in armour; a hard landing on a hand or elbow breaks
         /// it. On terrain a foot lands (landOnFeet). A man already out feels nothing more.
+        ///
+        /// A landing is the speed the mass behind the part carried into the ground. A hand, an elbow or a knee is a kilogram or two of its own;
+        /// what bruises and breaks the limb is the body coming down on it. So a limb's part lands at the speed of the two together (LandingSpeed):
+        /// its own mass at its own speed, the rest of him at the speed his trunk is coming down at where the limb joins it. A motor's push is
+        /// not a landing: a man who presses, kneels, crawls or rises on ground he already lies on moves a hand onto it fast and nothing behind it,
+        /// and is not hurt by it (counted at the hand's own speed, each press of each substep was a small landing, till the bruises broke him).
         /// </summary>
         private static void GroundImpact(World world, Fighter fighter, int index, double speed)
         {
+            speed = LandingSpeed(fighter, index, speed);
             Tables t = world.Tables;
             CfgWorld W = t.Config.World;
             CfgWorldImpact spec = W.Impact;
@@ -407,6 +414,22 @@ namespace Hacs.Sim.Physics
 
         // `fighter.body.massKg` in arithmetic: undefined is NaN.
         private static double N(double? x) => x ?? double.NaN;
+
+        /// <summary>
+        /// groundImpact: the speed (m/s, down) a part lands at, of `own` its own into the floor: a limb's part (a hand or an elbow from its
+        /// shoulder, a knee from its hip) with the body behind it, by their energy together: the root of (m own^2 + (M - m) trunk^2) / M,
+        /// `trunk` the speed the limb's root is coming down at. The trunk's own parts, the head and the feet land as they come.
+        /// </summary>
+        public static double LandingSpeed(Fighter fighter, int index, double own)
+        {
+            int root = index == P.LHand || index == P.LElbow ? P.LShoulder : index == P.RHand || index == P.RElbow ? P.RShoulder : index == P.LKnee ? P.LHip : index == P.RKnee ? P.RHip : -1;
+            if (root < 0 || !(own > 0)) return own;
+            double whole = N(fighter.Body.MassKg), inverse = fighter.InvMass[index];
+            if (!(whole > 0) || !(inverse > 0)) return own;
+            double part = Js.Min(whole, 1 / inverse);
+            double trunk = Js.Max(0, -fighter.V[root * 3 + 1]);
+            return Js.Min(own, JsMath.Sqrt((part * own * own + (whole - part) * trunk * trunk) / whole));
+        }
 
         /// <summary>
         /// physics.js:7705 landingLoad(fighter) (night-r2): how much harder than the reference man's (WORLD.impact.referenceKg) a landing at the
