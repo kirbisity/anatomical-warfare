@@ -1222,32 +1222,32 @@ namespace Hacs.Viewer.Showcase.Places
                     float u = (k + 0.5f) / n * 2f - 1f, len = half * 2f / n;
                     Vector3 at = new Vector3(cx, 0, cz) + outW * half + alongW * (u * half);
                     // (slumped: a course or two gone here and there, one stretch fallen to a bank)
-                    float high = (side == 2 && k == 5) ? 1.6f : 5f - (Pick(4) == 0 ? R(0.5f, 1.4f) : R(0f, 0.3f));
+                    float high = (side == 2 && k == 5) ? 2.4f : 7.2f - (Pick(4) == 0 ? R(0.5f, 1.4f) : R(0f, 0.3f));
                     at.y = _ground(at.x, at.z) - 1f;
                     float face = yaw + side * 90f;
                     // (the batter: a foot wider than the top, in two lifts)
                     Kit.Box("loesswall", at, new Vector3(len + 0.2f, high * 0.55f + 1f, 4.6f), face);
                     Kit.Box("loesswall", at + Vector3.up * (high * 0.55f + 1f), new Vector3(len + 0.1f, high * 0.45f, 3.4f), face);
                     // (the parapet's stubs)
-                    if (high > 4.4f && k % 2 == 0) Kit.Box("loesswall", at + Vector3.up * (high + 1f) + outW * 1.3f, new Vector3(len * 0.5f, 0.9f, 0.7f), face);
+                    if (high > 6.6f) Kit.Box("loesswall", at + Vector3.up * (high + 1f) + outW * 1.35f, new Vector3(len + 0.1f, 1.0f, 0.6f), face);
                 }
                 // (a corner tower: a frustum of the same earth, a little over the wall)
                 Vector3 corner = new Vector3(cx, 0, cz) + outW * half + alongW * half;
                 corner.y = _ground(corner.x, corner.z) - 1f;
-                Kit.Cylinder("loesswall", corner, 5.2f, 7.4f, 4, 3.9f);
+                Kit.Cylinder("loesswall", corner, 5.6f, 10.2f, 4, 4.1f);
             }
             // (the gate: two piers, a timber tower over the way, a hipped roof of grey tile)
             Kit.Begin("steppe fort gate");
             Vector3 front = turn * Vector3.back, across = turn * Vector3.right;
             Vector3 gate = new Vector3(cx, 0, cz) + front * half;
             gate.y = _ground(gate.x, gate.z) - 1f;
-            for (int s = -1; s <= 1; s += 2) Kit.Box("loesswall", gate + across * (s * 6.4f), new Vector3(6f, 7.2f, 6f), yaw);
-            Kit.Box("loesswall", gate + Vector3.up * 5.2f, new Vector3(7f, 2f, 5.4f), yaw);
-            Kit.Box("darkwood", gate + Vector3.up * 7.2f, new Vector3(11f, 2.6f, 5f), yaw);
-            Kit.Hip("gerroof", gate + Vector3.up * 9.8f, 12.5f, 6.5f, 0f, 2.2f, 0.8f, yaw);
-            Vector3 pole = gate + Vector3.up * 9.8f + across * 7.5f;
+            for (int s = -1; s <= 1; s += 2) Kit.Box("loesswall", gate + across * (s * 6.4f), new Vector3(6f, 9.6f, 6f), yaw);
+            Kit.Box("loesswall", gate + Vector3.up * 6.4f, new Vector3(7f, 3.2f, 5.4f), yaw);
+            Kit.Box("darkwood", gate + Vector3.up * 9.6f, new Vector3(11f, 2.8f, 5f), yaw);
+            Kit.Hip("tiles", gate + Vector3.up * 12.4f, 12.5f, 6.5f, 0f, 2.2f, 0.8f, yaw);
+            Vector3 pole = gate + Vector3.up * 9.6f + across * 7.5f;
             Kit.Pole("darkwood", pole, pole + Vector3.up * 6f, 0.07f, 0.05f, 5);
-            Kit.Box("redcloth", pole + Vector3.up * 4.4f + across * 0.9f, new Vector3(1.8f, 1.5f, 0.04f), yaw);
+            Kit.Box("standard", pole + Vector3.up * 4.4f + across * 0.9f, new Vector3(1.8f, 1.5f, 0.04f), yaw);
             // (the beacon towers on the brow, 600 m apart along the scarp; the nearest alight)
             for (int b = 0; b < 3; b++)
             {
@@ -1260,7 +1260,7 @@ namespace Hacs.Viewer.Showcase.Places
                 Kit.Cylinder("loesswall", foot + Vector3.up * 11.5f, 4.6f, 1.1f, 4, 4.6f);
                 // (its yard's low wall)
                 Kit.Cylinder("loesswall", foot, 13f, 3.2f, 4, 12.4f);
-                if (b == 1) Fires.Add(new Burning { At = foot + Vector3.up * 12.8f, Fire = 0f, Column = 1.8f, Smoke = new Color(0.42f, 0.4f, 0.38f, 0.5f) });
+                if (b == 1) Fires.Add(new Burning { At = foot + Vector3.up * 12.8f, Fire = 0f, Column = 2.6f, Smoke = new Color(0.5f, 0.48f, 0.46f, 0.6f) });
             }
         }
 
@@ -1273,7 +1273,15 @@ namespace Hacs.Viewer.Showcase.Places
             float cz = _hz + 56f;
             for (int r = 0; r < 2; r++)
                 for (int k = 0; k < 4; k++)
-                    Tent(-12f + k * 8f + R(-0.6f, 0.6f), cz + 4f + r * 9f + R(-0.6f, 0.6f));
+                {
+                    // (undyed felt, as the gers' roofs: the kit's linen draws blue in this place's shade)
+                    float tx = -12f + k * 8f + R(-0.6f, 0.6f), tz = cz + 4f + r * 9f + R(-0.6f, 0.6f);
+                    if (!Free(tx, tz, 3f)) continue;
+                    Kit.Begin("tent");
+                    Vector3 tp = On(tx, tz);
+                    Kit.Cylinder("gerroof", tp + Vector3.down * 0.2f, 2.2f, 1.6f, 12);
+                    Kit.Cone("gerroof", tp + Vector3.up * 1.4f, 2.3f, 2.2f, 12);
+                }
             // (the standards: tall poles before the tents, long banners, red and the emperor's yellow)
             Kit.Begin("camp standards", low: true);
             for (int k = 0; k < 5; k++)
@@ -1281,7 +1289,7 @@ namespace Hacs.Viewer.Showcase.Places
                 Vector3 p = On(-14f + k * 7f, cz - 6f + (k % 2) * 1.5f);
                 float tall = k == 2 ? 9f : 6.5f;
                 Kit.Pole("darkwood", p, p + Vector3.up * tall, 0.07f, 0.045f, 5);
-                Kit.Box(k == 2 ? "gerdoor" : "redcloth", p + Vector3.up * (tall - 2.4f) + Vector3.right * 0.6f, new Vector3(1.1f, 2.2f, 0.04f), 0f);
+                Kit.Box(k == 2 ? "standardgold" : "standard", p + Vector3.up * (tall - 2.4f) + Vector3.right * 0.6f, new Vector3(1.1f, 2.2f, 0.04f), 0f);
             }
             // (the dry well: a ring of spoil, the shaft's mouth, its windlass; the jars round it, some on their sides)
             Kit.Begin("dry well", low: true);

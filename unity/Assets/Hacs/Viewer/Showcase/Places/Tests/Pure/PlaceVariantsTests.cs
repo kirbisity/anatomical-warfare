@@ -21,6 +21,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         {
             Assert.That(PlaceVariants.Has("mobei", "mobei", "wagon ring"), Is.True);
             Assert.That(PlaceVariants.KeepsLand("mobei", "mobei"), Is.True);
+            Assert.That(PlaceVariants.KeepsFar("mobei", "mobei"), Is.False, "no mountain range over the Gobi");
+            Assert.That(PlaceVariants.KeepsFar("mobei", "tumu"), Is.True);
             Assert.That(PlaceVariants.KeepsLand("mobei", "tumu"), Is.True);
             Assert.That(PlaceVariants.KeepsLand("mobei", null), Is.True);
             Assert.That(PlaceVariants.Has("mobei", "ainJalut", "wagon ring"), Is.False);

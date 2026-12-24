@@ -17,6 +17,8 @@ namespace Hacs.Viewer.Showcase.Places
             public string[] Pieces = new string[0];
             /// <summary>Whether the place's own land (PlaceDress.Land: its scarps, gullies and ranges) lies under this level.</summary>
             public bool Land = true;
+            /// <summary>Whether the land's far high ground (a mountain range behind the place) stands at this level; the place's land reads it where it has one.</summary>
+            public bool Far = true;
         }
 
         /// <summary>The level now stood (PlaceStage.Stand sets it from the look's: PlaceLookApplier.Level); null: none, the base.</summary>
@@ -34,7 +36,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The levels that differ from their place's base, by "place:level".</summary>
         public static readonly Dictionary<string, Variant> Levels = new Dictionary<string, Variant>
         {
-            // (Mobei, 119 BC: the base as it is: Wei Qing's ring of wu-gang wagons, the Xiongnu's camps, the land)
+            // (Mobei, 119 BC: the base's pieces (Wei Qing's ring of wu-gang wagons, the camps) and the land, without the high range: open Gobi to the horizon)
+            ["mobei:mobei"] = new Variant { Pieces = new[] { "gers", "wagon ring", "trunks" }, Far = false },
             // (Tumu, 1449: the Ming camp inside the wagon ring (tents, standards, the dry well and its jars) and the frontier's post fort and beacon towers)
             ["mobei:tumu"] = new Variant { Pieces = new[] { "gers", "wagon ring", "trunks", "ming camp", "post fort" } },
             // (Ain Jalut, 1260, Galilee: the Mongols' gers only; no wagon ring, no loess scarp)
@@ -58,5 +61,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>Whether the place's own land lies under <paramref name="level"/> (true where the place has no variants).</summary>
         public static bool KeepsLand(string place, string level) => Of(place, level)?.Land ?? true;
+
+        /// <summary>Whether the land's far range stands at <paramref name="level"/> (true where the place has no variants).</summary>
+        public static bool KeepsFar(string place, string level) => Of(place, level)?.Far ?? true;
     }
 }
