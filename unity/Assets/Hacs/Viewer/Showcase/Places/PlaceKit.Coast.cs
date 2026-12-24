@@ -30,13 +30,16 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["shorerock"] = new Surface(rock, new Color(1.12f, 1.06f, 0.94f), 2.2f, 1f, 1.5f) { Shaded = true, Age = 0.18f, AgeTint = soot, MossTint = new Color(0.6f, 0.66f, 0.4f, 1f), DampFrom = 0.3f, DampGain = 3.5f };
             Surfaces["wetrock"] = new Surface(rock, new Color(0.42f, 0.36f, 0.27f), 2.6f, 0.35f, 1.2f) { Shaded = true };
             Surfaces["cliffwet"] = new Surface(rock, new Color(0.22f, 0.18f, 0.16f), 3f, 0.4f, 1.4f) { Shaded = true };
-            Surfaces["wetsand"] = new Surface("Ground054", new Color(1.15f, 0.98f, 0.76f), 3f, 0.3f, 0.4f) { Shaded = true };   // (final: 0.62 0.52 0.38 over the dark soil map drew a black road along Zeelandia's white strand)
+            // (pass 3: the beach's own sand scan, wet: the soil map under a warm tint drew a band of another stuff along the strand)
+            Surfaces["wetsand"] = new Surface("sand_01", new Color(0.95f, 0.9f, 0.84f), 5f, 0.3f, 0.5f) { Shaded = true };   // (final: 0.62 0.52 0.38 over the dark soil map drew a black road along Zeelandia's white strand)
             Surfaces["weedrock"] = new Surface(rock, new Color(0.17f, 0.17f, 0.09f), 1.4f, 0.45f, 1.4f) { Shaded = true };
             Surfaces["foam"] = new Surface("painted_plaster_wall", new Color(1.5f, 1.55f, 1.56f), 1.2f, 1f, 0.8f);
             // guns, boats and their gear
             Surfaces["gunmetal"] = new Surface(rock, new Color(0.13f, 0.13f, 0.135f), 1f, 0.45f, 0.4f);
             Surfaces["wicker"] = new Surface(boards, new Color(0.62f, 0.46f, 0.27f), 0.5f, 1f, 1.6f) { Shaded = true };
             Surfaces["hullwood"] = new Surface(boards, new Color(0.5f, 0.34f, 0.21f), 1.8f, 0.8f, 0.9f, true) { Shaded = true };
+            // (pass 3: the upper works of a ship, payed with ochre and oil, paler than her planking)
+            Surfaces["hullochre"] = new Surface(boards, new Color(0.74f, 0.56f, 0.3f), 1.8f, 0.8f, 0.9f, true) { Shaded = true };
             Surfaces["hulltar"] = new Surface(boards, new Color(0.14f, 0.11f, 0.09f), 1.8f, 0.6f, 0.9f, true) { Shaded = true };
             Surfaces["sailcloth"] = new Surface("rough_linen", new Color(0.9f, 0.84f, 0.7f), 1.5f, 1f, 0.6f, true);
             Surfaces["ordercloth"] = new Surface("rough_linen", new Color(0.62f, 0.05f, 0.05f), 1.5f, 1f, 0.6f, true);

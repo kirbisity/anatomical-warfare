@@ -56,7 +56,8 @@ namespace Hacs.Viewer.Showcase.Places
         private GameObject _root;
         private Material _material, _bedMaterial, _sprayMaterial;
         private Mesh _mesh;
-        private ParticleSystem _spray;
+        private ParticleSystem _spray, _wash;
+        private readonly System.Collections.Generic.List<Vector4> _due = new System.Collections.Generic.List<Vector4>();   // (a burst to come: where, and when in w)
         private string _key;
         private float _least, _wind, _sprayOwed, _last = -1f;
         private int _frame = -1, _seed = 1;
@@ -132,12 +133,22 @@ namespace Hacs.Viewer.Showcase.Places
         private void MakeSpray(CoastPlace coast, PlaceLandscapeStage.WaterLook look)
         {
             if (coast.Coast.Shore == CoastGround.Kind.Sand) return;
-            foreach (double[] p in coast.Coast.Lands[0].Shore)
+            // (pass 3: the corners and the middles of the shore's sides, so a sea breaks along a length of rock and not at one point)
+            double[][] shore = coast.Coast.Lands[0].Shore;
+            for (int k = 0; k < shore.Length; k++)
+            {
+                double[] p = shore[k], q = shore[(k + 1) % shore.Length];
                 if (p[0] * p[0] + p[1] * p[1] < 130.0 * 130.0) _rocks.Add(new Vector3((float)p[0], (float)coast.Coast.Sea, (float)p[1]));
+                double mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
+                if (mx * mx + mz * mz < 130.0 * 130.0 && (q[0] - p[0]) * (q[0] - p[0]) + (q[1] - p[1]) * (q[1] - p[1]) > 36) _rocks.Add(new Vector3((float)mx, (float)coast.Coast.Sea, (float)mz));
+            }
             if (_rocks.Count == 0) return;
             Color foam = look.Foam;
             _sprayMaterial = ImpactFx.ParticleMaterial(FxParts.Soft(64), false, new Color(foam.r, foam.g, foam.b, 1f), true);
-            _spray = FxParts.Make(_root.transform, "Sea spray", _sprayMaterial, 500, 0.55f);
+            _spray = FxParts.Make(_root.transform, "Sea spray", _sprayMaterial, 800, 0.55f);
+            // (pass 3: the foam left on the rock, sliding back to the sea: low, slow, weightless, long in fading)
+            _wash = FxParts.Make(_root.transform, "Sea wash", _sprayMaterial, 300, 0f);
+            FxParts.FadeOut(_wash, 0.15f);
             var grow = _spray.sizeOverLifetime;
             grow.enabled = true;
             grow.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.35f, 2.2f, 2.2f), new Keyframe(1f, 1f, 0.2f, 0.2f)));
@@ -163,7 +174,10 @@ namespace Hacs.Viewer.Showcase.Places
                 Vector3 eye = camera.transform.position;
                 while (_sprayOwed >= 1f) { _sprayOwed -= 1f; Burst(eye, camera.transform.forward, storm); }
             }
+            for (int k = _due.Count - 1; k >= 0; k--)
+                if (_due[k].w <= now) { Vector4 d = _due[k]; _due.RemoveAt(k); Throw(new Vector3(d.x, d.y, d.z), storm, 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(d.w * 37f))); }
             if (dt > 0f && _spray.particleCount > 0) _spray.Simulate(dt, false, false, false);
+            if (dt > 0f && _wash != null && _wash.particleCount > 0) _wash.Simulate(dt, false, false, false);
         }
 
         // (a wave breaks on one of the rocks before the eye: a column thrown up and a little inland, opening as it rises, falling back as mist)
@@ -175,9 +189,26 @@ namespace Hacs.Viewer.Showcase.Places
             // (pass 2: no burst was seen in any still: one a second over all the shore within 150 m. Three in four break before the eye and within SprayNear of it)
             bool before = R() < 0.75f;
             for (int tries = 0; tries < 12 && ((at - eye).sqrMagnitude > (before ? SprayNear * SprayNear : 150f * 150f) || (before && Vector3.Dot(ahead, at - eye) < 0.5f * (at - eye).magnitude)); tries++) at = _rocks[rng.Next(_rocks.Count)];
+            // (pass 3: one white column at one point was no breaking sea. A sea breaks along the rock: three to five bursts a few metres apart along the shore, each
+            // in its own time over a second, the first the biggest)
+            Vector3 along = new Vector3(at.z, 0f, -at.x).normalized;
+            int bursts = 3 + rng.Next(3);
+            float now = Time.time, side = R() < 0.5f ? -1f : 1f;
+            for (int b = 0; b < bursts; b++)
+            {
+                Vector3 p = at + along * (side * b * (2.2f + 2.6f * R())) + new Vector3(R() - 0.5f, 0f, R() - 0.5f) * 1.5f;
+                _due.Add(new Vector4(p.x, p.y, p.z, now + b * (0.18f + 0.3f * R())));
+            }
+        }
+
+        // (one burst of a breaking sea: the column, then its foam left on the rock and sliding back)
+        private void Throw(Vector3 at, float storm, float strength)
+        {
+            var rng = new System.Random(_seed++ * 104729);
+            float R() => (float)rng.NextDouble();
             Vector3 inland = new Vector3(-at.x, 0f, -at.z).normalized;
-            int puffs = 26 + (int)(22 * storm);
-            float up = SprayUp * (0.6f + 0.6f * storm) * (0.7f + 0.6f * R());
+            int puffs = (int)((14 + 12 * storm) * strength);
+            float up = SprayUp * (0.6f + 0.6f * storm) * (0.7f + 0.6f * R()) * strength;
             Color foam = new Color(SprayLight, SprayLight, SprayLight, 1f);
             for (int k = 0; k < puffs; k++)
             {
@@ -192,6 +223,17 @@ namespace Hacs.Viewer.Showcase.Places
                     rotation = R() * 360f,
                 }, 1);
             }
+            if (_wash == null) return;
+            for (int k = 0; k < 5; k++)
+                _wash.Emit(new ParticleSystem.EmitParams
+                {
+                    position = at + inland * (0.6f + 1.6f * R()) + new Vector3((R() - 0.5f) * 3f, 0.25f + 0.35f * R(), (R() - 0.5f) * 3f),
+                    velocity = -inland * (0.5f + 0.7f * R()) + new Vector3(0f, -0.12f, 0f),
+                    startLifetime = 1.8f + 1.6f * R(),
+                    startSize = SpraySize * (1.4f + 1.2f * R()),
+                    startColor = new Color(foam.r, foam.g, foam.b, 0.1f + 0.12f * R()),
+                    rotation = R() * 360f,
+                }, 1);
         }
 
         public void Dispose()
