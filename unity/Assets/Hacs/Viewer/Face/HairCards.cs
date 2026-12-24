@@ -953,8 +953,10 @@ namespace Hacs.Viewer
                     return (thick, down.normalized);
                 }
                 // (the beard on the full lattice near: the mouth's rows are close together; every 2nd row and column far)
-                Layers(Thinned(3), cover, BeardNear, 0, true, false, HairMesh.BeardShell, At);
-                Layers(Thinned(6), cover, BeardFar, 0.3, false, true, HairMesh.BeardShell, At);
+                // (a moustache alone on every row and column: it is no wider than two of a thinned lattice's, which left it in two scraps by the mouth's corners)
+                bool lip = !HairStyles.Beard(fh);
+                Layers(Thinned(lip ? 1 : 3), cover, BeardNear, 0, true, false, HairMesh.BeardShell, At);
+                Layers(Thinned(lip ? 2 : 6), cover, BeardFar, 0.3, false, true, HairMesh.BeardShell, At);
                 if (fh != "longBeard") return;
                 // the long beard: cards from the chin and the jaw down onto the chest, drawn together to a rounded point
                 int cards = 9;
