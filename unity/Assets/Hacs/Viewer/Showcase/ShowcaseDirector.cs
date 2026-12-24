@@ -1587,6 +1587,10 @@ namespace Hacs.Viewer.Showcase
         private float _hacsLookBefore;
         private float _exposureBase, _meter;
 
+        /// <summary>Where sunlit skin begins to be held under white, and the most it comes to (linear, after the exposure); <c>-hacsSkinAsBefore</c>: neither.</summary>
+        public const float SkinKnee = 0.2f, SkinMost = 0.42f;
+        private static readonly bool SkinAsBefore = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsSkinAsBefore") >= 0;
+
         /// <summary>The camera's metering (F3): looking into the sun the lens is stopped down, away from it opened up, eased as a man's eye is (a cut's first frame: at once).</summary>
         private void Meter(Camera camera, bool snap)
         {
@@ -1607,6 +1611,7 @@ namespace Hacs.Viewer.Showcase
             // that meter, blew Carrhae's sand to white. Its own stop down)
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
+            Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -_switchAdjust.postExposure.value)));
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
             if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
         }
