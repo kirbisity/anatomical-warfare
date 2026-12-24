@@ -58,7 +58,7 @@ namespace Hacs.Player
         }
 
         /// <summary>
-        /// (live1) -hacsWalk hold-ground-KEY | hold-level-KEY: the battle opened as the walk's stills open it, a few seconds fought, paused, the camera held at the fixed
+        /// (live1) -hacsWalk hold-ground-KEY | hold-level-KEY | hold-versus-RED-BLUE[-PLACE] (two of the roster watched, each KEY or KEY.DESIGN): the battle opened as the walk's stills open it, a few seconds fought, paused, the camera held at the fixed
         /// pose, until the live tuner lets it go (<see cref="LiveHold.Release"/>; unity/Docs~/lead/live-tune.md). Only for the kept editor: a player never asks for it.
         /// </summary>
         private IEnumerator WalkHold(string what)
@@ -66,6 +66,7 @@ namespace Hacs.Player
             LiveHold.Release = false;
             LiveHold.Held = false;
             if (what.StartsWith("level-", StringComparison.Ordinal)) yield return Step(what + ": the battle opened", LevelRun(what.Substring(6)), null);
+            else if (what.StartsWith("versus-", StringComparison.Ordinal)) yield return Step(what + ": the bout opened", HoldVersus(what.Substring(7)), null);
             else
             {
                 string map = what.StartsWith("ground-", StringComparison.Ordinal) ? what.Substring(7) : what;
