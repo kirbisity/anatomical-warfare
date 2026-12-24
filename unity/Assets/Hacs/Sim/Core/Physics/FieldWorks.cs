@@ -593,8 +593,6 @@ namespace Hacs.Sim.Physics
                 int cells = Math.Max(1, (int)Math.Ceiling(area.X[1] - area.X[0])) * Math.Max(1, (int)Math.Ceiling(area.Z[1] - area.Z[0]));
                 state.Passes = new double[cells];
                 state.Pans = new double[cells];
-                state.JsSet("passes");
-                state.JsSet("pans");
             }
             int cell = TreadCell(area, x, z);
             double pressure = newtons / contact;
