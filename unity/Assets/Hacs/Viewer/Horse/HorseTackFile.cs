@@ -195,6 +195,15 @@ namespace Hacs.Viewer
             return new TackModel { Key = key, Flags = template.Flags & ~8, Numbers = numbers, Pieces = pieces };
         }
 
+        /// <summary>A horse's model with another's head pieces (its bridle, forelock and chanfron) in place of its own: two of one breed, whose heads are alike.</summary>
+        public static TackModel WithHeadOf(TackModel model, TackModel other)
+        {
+            var pieces = new List<TackPiece>();
+            foreach (TackPiece p in model.Pieces) if (p.Part != Head) pieces.Add(p);
+            foreach (TackPiece p in other.Pieces) if (p.Part == Head) pieces.Add(p);
+            return new TackModel { Key = model.Key, Flags = model.Flags, Numbers = model.Numbers, Pieces = pieces.ToArray() };
+        }
+
         /// <summary>horsemesh.js horseModelKey of a spec (the withers are not in it).</summary>
         public static string KeyOf(string breed, string barding, string style, string coat, int seed, bool caparison, string corner) =>
             breed + "|" + barding + "|" + (string.IsNullOrEmpty(style) ? "-" : style) + "|" + coat + "|" + seed + "|" + (caparison ? "c" : "-") + "|full|" + (string.IsNullOrEmpty(corner) ? "-" : corner) + "|model";
