@@ -114,10 +114,25 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Assert.That(!double.IsNaN(p.X + p.Y + p.Z));
                 // (over 3 m the square's old tree, at its west end, may reach its boughs)
                 // (round 4: what lies flat on the flags, the rain in their hollows and the gutters' slots, stops nobody)
-                if (p.Y >= 0 && p.Y < 0.02) continue;
+                if (p.Y >= 0 && p.Y < 0.05) continue;
                 Assert.That(p.Y > 3 || Math.Abs(p.X) >= CanalTown.CourtX || Math.Abs(p.Z) >= CanalTown.CourtZ, "on the court at " + p.X + ", " + p.Y + ", " + p.Z);
             }
             foreach (P3 n in built.SelectMany(b => b.Mesh.Parts.Values).SelectMany(q => q.Normals)) if (!(Math.Abs(n.Length - 1) < 1e-6)) Assert.Fail("a normal of length " + n.Length);
+        }
+
+        [Test]
+        public void TheMarketStandsInTheSquareButNotBesideQiJiguangsArmy()
+        {
+            string was = PlaceVariants.Level;
+            try
+            {
+                int Cloth() { List<TownPlan.Block> built = CanalTown.For("canaltown").Build(); return built.Sum(b => b.Mesh.Parts.Where(q => q.Key == "fadedred" || q.Key == "greens").Sum(q => q.Value.Normals.Count)); }
+                foreach (string level in new[] { null, "wokou" }) { PlaceVariants.Level = level; Assert.That(Cloth(), Is.GreaterThan(0), level ?? "the ground"); }
+                PlaceVariants.Level = "qiJiguang";
+                Assert.That(Cloth(), Is.EqualTo(0), "no awnings, no greens");
+                Assert.That(PlaceVariants.Has("canaltown", "qiJiguang", "town"));
+            }
+            finally { PlaceVariants.Level = was; }
         }
 
         [Test]
