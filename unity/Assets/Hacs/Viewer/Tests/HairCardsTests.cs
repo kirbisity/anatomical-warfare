@@ -146,7 +146,15 @@ namespace Hacs.Viewer.Tests
             HairMesh beard = Hair(g3, r3);
             int Count(HairMesh m) => Enumerable.Range(0, m.Count).Count(v => m.Uv2[v].y == HairMesh.BeardShell);
             Assert.Greater(Count(tash), 0);
-            Assert.Greater(Count(beard), Count(tash), "a beard covers more than a moustache");
+            double Area(HairMesh m)
+            {
+                double sum = 0;
+                for (int t = 0; t < m.Near.Count; t += 3)
+                    if (m.Uv2[m.Near[t]].y == HairMesh.BeardShell) sum += 0.5 * Vector3.Cross(m.Points[m.Near[t + 1]] - m.Points[m.Near[t]], m.Points[m.Near[t + 2]] - m.Points[m.Near[t]]).magnitude;
+                return sum;
+            }
+            Assert.Greater(Area(beard), Area(tash), "a beard covers more than a moustache");
+            Assert.AreEqual(0, Count(Hair(HeadGeometries.Build(Data, r3, false, 0.0955, true, drawn: true), r3)), "a crowd man's is painted on his face, no shell over it");
             (HeadGeometry g4, FaceRecord r4) = Head(facialHair: "longBeard");
             float chin = beard.Points.Min(p => p.y);
             Assert.Less(Hair(g4, r4).Points.Min(p => p.y), chin - 0.4f * (float)g4.Radius, "a long beard hangs below the chin");
