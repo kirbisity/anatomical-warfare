@@ -21,6 +21,9 @@ namespace Hacs.Viewer
         /// <summary>A template's (HHTK v2): the vertices the blue corner's cloth recolours, and their colours (r, g, b each); empty where none.</summary>
         public int[] BlueVertices = Array.Empty<int>();
         public float[] BlueColours = Array.Empty<float>();
+        /// <summary>A piece that goes with more than its part (<see cref="HorseTrapper"/>): two of the horse's own bones a vertex and their weights; null: the part's.</summary>
+        public int[] Bones;
+        public float[] Weights;
     }
 
     /// <summary>A baked horse model's tack: its pieces and the numbers its hair, stirrups and reins are moved by (horsetackbake.mjs).</summary>
@@ -202,6 +205,16 @@ namespace Hacs.Viewer
             foreach (TackPiece p in model.Pieces) if (p.Part != Head) pieces.Add(p);
             foreach (TackPiece p in other.Pieces) if (p.Part == Head) pieces.Add(p);
             return new TackModel { Key = model.Key, Flags = model.Flags, Numbers = model.Numbers, Pieces = pieces.ToArray() };
+        }
+
+        /// <summary>A horse's model with the bake's trapper, if it has one, given place to the cloth made on the drawn horse (<see cref="HorseTrapper"/>).</summary>
+        public static TackModel WithTrapper(TackModel model)
+        {
+            int at = Array.FindIndex(model.Pieces, p => p.Tile == HorseTrapper.Tile);
+            if (at < 0) return model;
+            var pieces = (TackPiece[])model.Pieces.Clone();
+            pieces[at] = HorseTrapper.Of(model.Withers);
+            return new TackModel { Key = model.Key, Flags = model.Flags, Numbers = model.Numbers, Pieces = pieces };
         }
 
         /// <summary>horsemesh.js horseModelKey of a spec (the withers are not in it).</summary>

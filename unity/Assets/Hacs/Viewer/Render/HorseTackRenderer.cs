@@ -112,6 +112,7 @@ namespace Hacs.Viewer
             model = template == null ? null : TackFile.Derive(template, key, HorseRenderer.CoatRgb(horse), seed, horse.Corner);
             TackModel steel = model != null && trapped ? _roster.Find(TackFile.SeedlessKeyOf(horse.Breed, "plate", "plain", false)) : null;
             if (steel != null) model = TackFile.WithHeadOf(model, TackFile.Derive(steel, key, HorseRenderer.CoatRgb(horse), seed, horse.Corner));
+            if (model != null) model = TackFile.WithTrapper(model);
             _derived[key] = model;
             return model;
         }
@@ -266,8 +267,8 @@ namespace Hacs.Viewer
                         normals.Add(new Vector3(p.Normals[v * 3], p.Normals[v * 3 + 1], -p.Normals[v * 3 + 2]));
                         colours.Add(LookColor.ToLinear(new Color(p.Colours[v * 3], p.Colours[v * 3 + 1], p.Colours[v * 3 + 2], 1f)));
                         uvs.Add(p.Uvs != null ? new Vector2(p.Uvs[v * 2], p.Uvs[v * 2 + 1]) : Vector2.zero);
-                        bones.Add(new Vector4(bone, 0, 0, 0));
-                        weights.Add(new Vector4(1, 0, 0, 0));
+                        bones.Add(p.Bones == null ? new Vector4(bone, 0, 0, 0) : new Vector4(p.Bones[v * 2], p.Bones[v * 2 + 1], 0, 0));
+                        weights.Add(p.Bones == null ? new Vector4(1, 0, 0, 0) : new Vector4(p.Weights[v * 2], p.Weights[v * 2 + 1], 0, 0));
                     }
                     foreach (int index in p.Indices) lists[submesh].Add(first + index);
                 }

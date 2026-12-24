@@ -227,6 +227,35 @@ namespace Hacs.Viewer
         private readonly double[][] _stirrupRest = { new double[6], new double[6] };
         private readonly double[] _inverse = new double[16], _v = new double[3], _q = new double[4], _bar = new double[3];
 
+        /// <summary>
+        /// How far (m) from the neck's middle each row of each tuft hangs: just clear of the drawn neck, from its crest out to its widest above there. The page's
+        /// round for it (a power of its half width) lay inside the drawn neck, and the mane showed in ragged patches through it.
+        /// </summary>
+        public readonly double[] ManeOut;
+
+        private static double[] ManeOff(TackModel model)
+        {
+            var off = new double[model.Tufts * ManeRows];
+            HorseSurface neck = HorseBase.Fit().Neck;
+            double w = model.Withers;
+            var p = new double[3];
+            for (int tuft = 0; tuft < model.Tufts; tuft++)
+                for (int row = 0; row < ManeRows; row++)
+                {
+                    double t = model.Tuft(tuft, 2), drop = model.Tuft(tuft, 5) * 0.95 * row / (ManeRows - 1), widest = 0;
+                    neck.At(t, Math.PI / 2, 0, p);
+                    double crest = p[1];
+                    for (double a = Math.PI / 2; a > -0.6; a -= 0.05)
+                    {
+                        neck.At(t, a, 0.007, p);
+                        if ((crest - p[1]) * w > drop) break;
+                        widest = Math.Max(widest, p[2]);
+                    }
+                    off[tuft * ManeRows + row] = widest * w;
+                }
+            return off;
+        }
+
         public HorseHang(TackModel model)
         {
             Model = model;
@@ -241,6 +270,7 @@ namespace Hacs.Viewer
                     int a = (tuft * ManeRows + row) * 2;
                     ManeIndices[at++] = a; ManeIndices[at++] = a + 1; ManeIndices[at++] = a + 2; ManeIndices[at++] = a + 1; ManeIndices[at++] = a + 3; ManeIndices[at++] = a + 2;
                 }
+            ManeOut = ManeOff(model);
             ManeColours = new float[tufts * ManeRows * 2 * 3];
             for (int index = 0; index < tufts; index++)
                 for (int row = 0; row < ManeRows; row++)
@@ -309,7 +339,7 @@ namespace Hacs.Viewer
                     double s = (double)row / (ManeRows - 1);
                     double down = Math.Min(1.98, (length * s * 0.95) / depth);
                     double fit = JsMath.Pow(Math.Max(0, 1 - JsMath.Pow(Math.Abs(1 - down), 2.5)), 1 / 2.5);
-                    double z = (index % 3 == 2 ? -side : side) * (hw * fit * 1.06 + 0.005) * (1 - 0.4 * upright) * Math.Min(1, s * 4 + 0.15);
+                    double z = (index % 3 == 2 ? -side : side) * Math.Max(ManeOut[index * ManeRows + row], (hw * fit * 1.06 + 0.005) * (1 - 0.4 * upright) * Math.Min(1, s * 4 + 0.15));
                     double lift = upright * length * 0.9 * JsMath.Sin(Math.Min(1, s * 2) * Math.PI) * 0.5;
                     double x = baseX - (motion.Stream * 0.9 + swing) * length * s * s - length * 0.08 * s;
                     double y = baseY - length * s * (0.95 - 0.5 * upright) + lift;
