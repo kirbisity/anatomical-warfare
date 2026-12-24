@@ -61,6 +61,9 @@ namespace Hacs.Prefs
         /// <summary>The mouse strikes where it clicks ("on", the default, or "off"), and the battle screen's size (a percentage: "85", "100", "115", "130").</summary>
         public const string MouseStrikes = Prefix + "mouseStrikes";
         public const string HudSize = Prefix + "hudSize";
+        /// <summary>The gamepad's own buttons (Menu's PadBook) and its sticks' settings (PadSettings).</summary>
+        public const string PadKeys = Prefix + "padKeys";
+        public const string PadSticks = Prefix + "padSticks";
 
         /// <summary>Every pref that was kept under the old prefix.</summary>
         public static readonly IReadOnlyList<PrefKey> All = new[]
