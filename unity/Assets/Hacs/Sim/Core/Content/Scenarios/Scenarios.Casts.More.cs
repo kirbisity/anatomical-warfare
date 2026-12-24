@@ -93,6 +93,10 @@ namespace Hacs.Content
             CastMakers c = _cast;
 
             // :1219 agincourt.cast (AGINCOURT_LEVEL)
+            // Its mud (scenarios.json AGINCOURT.mud and works.soft, softground.json ploughed-mud): the reference man sinks 0.26 m, nobody past 0.5. What the half metre rests on: the chronicles
+            // describe ground already ruined before the French foot crossed it, by the night's rain and by horses, and men sunk in it to the knee (the monk of Saint-Denis). A plough alone goes
+            // 0.15-0.25 m down to its pan. A pan at 0.25 m was tried (branch arrow-mud) and gave the French more of the battles; who wins was not a reason for either number.
+            // Open: wet clay losing its strength as it is kneaded is not reckoned; how strong the pan was in 1415 is not known; the thousands who trod the field are not among our men.
             DataNode agincourt = _d["AGINCOURT"];
             _levelCasts["agincourt"] = random =>
             {
