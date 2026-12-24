@@ -79,6 +79,9 @@ namespace Hacs.Sim
         Sided<double[]> GuardOffset { get; }
         IReadOnlyList<string> WeaponArms { get; }
         string PolearmRear { get; }
+        /// <summary>What each hand works against (Intent.LAgainst): the point it pulls from or pushes at, or null.</summary>
+        double[] LAgainst { get; }
+        double[] RAgainst { get; }
         string OffArm { get; }
         string ShieldArm { get; }
     }
@@ -135,6 +138,8 @@ namespace Hacs.Sim
             public Sided<double[]> GuardOffset => null;
             public IReadOnlyList<string> WeaponArms => null;
             public string PolearmRear => null;
+            public double[] LAgainst => null;
+            public double[] RAgainst => null;
             public string OffArm => null;
             public string ShieldArm => null;
         }
@@ -244,11 +249,11 @@ namespace Hacs.Sim
             return result;
         }
 
-        /// <summary>The room (m) a pose leaves between an arm and the trunk beyond touching, so that the solver's contact is not what holds a posed arm.</summary>
+        /// <summary>The room (m) a pose leaves between an arm and the trunk or the head beyond touching, so that the solver's contact is not what holds a posed arm.</summary>
         private const double PosedArmRoom = 0.01;
 
-        // How deep (m) an arm's two bones lie in the trunk in a pose (0 clear), and the way out (the pose's frame) for the deeper bone.
-        private static double ArmInTrunk(BodyVolume volume, in SpineFrame spine, double[] shoulder, double ex, double ey, double ez, double[] hand, out double wx, out double wy, out double wz)
+        // How deep (m) an arm's two bones lie in the trunk, or its forearm in the head, in a pose (0 clear), and the way out (the pose's frame) for the deepest.
+        private static double ArmInBody(BodyVolume volume, in SpineFrame spine, double[] head, double[] shoulder, double ex, double ey, double ez, double[] hand, out double wx, out double wy, out double wz)
         {
             wx = 0; wy = 0; wz = 0;
             double depth = 0;
@@ -263,6 +268,18 @@ namespace Hacs.Sim
                 upper.Normal(out double across, out double ahead);
                 double own = upper.Exit(across, ahead);
                 if (own > depth) { depth = own; spine.Outward(upper.U, across, ahead, out wx, out wy, out wz); }
+            }
+            // The forearm against the head (a ball): the place on it nearest the head's middle.
+            double fx = hand[0] - ex, fy = hand[1] - ey, fz = hand[2] - ez, size = fx * fx + fy * fy + fz * fz;
+            double s = size < 1e-12 ? 0 : ((head[0] - ex) * fx + (head[1] - ey) * fy + (head[2] - ez) * fz) / size;
+            if (s < 0) s = 0; else if (s > 1) s = 1;
+            double hx = ex + fx * s - head[0], hy = ey + fy * s - head[1], hz = ez + fz * s - head[2];
+            double apart = Math.Sqrt(hx * hx + hy * hy + hz * hz);
+            double inHead = volume.Head + volume.Forearm + PosedArmRoom - apart;
+            if (inHead > depth + 1e-6 && inHead > 1e-6)
+            {
+                depth = inHead;
+                if (apart < 1e-6) { wx = 1; wy = 0; wz = 0; } else { wx = hx / apart; wy = hy / apart; wz = hz / apart; }
             }
             return depth;
         }
@@ -281,16 +298,19 @@ namespace Hacs.Sim
         }
 
         /// <summary>
-        /// An arm kept out of the trunk in a pose: where its upper arm or its forearm (capsules, Body/BodyVolume.cs) would lie in the trunk, the elbow is
-        /// turned about the shoulder-hand line (both kept) by the least turn either way that clears them with the shoulder still in its range. Where no
-        /// elbow clears, the one that lies least deep, and <paramref name="need"/>: how far the hand must give way, out of the trunk (else null). The
-        /// elbow itself (no new array) where the arm is clear: the common case.
+        /// An arm kept out of the trunk and the head in a pose: where its upper arm or its forearm (capsules, Body/BodyVolume.cs) would lie in them, the
+        /// elbow is turned about the shoulder-hand line (both kept) until they clear with the shoulder still in its range: the lesser turn of the two
+        /// ways round, found to a fine angle so that it changes smoothly as he moves, and the way that takes the elbow out from his spine unless the
+        /// other is under half as far (so two near-equal ways do not swap from step to step). Where no elbow clears, the one that lies least deep, and
+        /// <paramref name="need"/>: how far the hand must give way, out of the body (else null). The elbow itself (no new array) where the arm is
+        /// clear: the common case.
         /// </summary>
-        private static double[] ArmClearOfTrunk(V3Pool pool, BodyVolume volume, in SpineFrame spine, TrunkAxes axes, CfgWorldJointShoulder range, bool left, double[] shoulder, double[] elbow, double[] hand, out double[] need)
+        private static double[] ArmClearOfTrunk(V3Pool pool, BodyVolume volume, in SpineFrame spine, double[] head, TrunkAxes axes, CfgWorldJointShoulder range, bool left, double[] shoulder, double[] elbow, double[] hand, out double[] need)
         {
             need = null;
-            double depth = ArmInTrunk(volume, spine, shoulder, elbow[0], elbow[1], elbow[2], hand, out double wx, out double wy, out double wz);
-            if (depth <= 0) return elbow;
+            double depth = ArmInBody(volume, spine, head, shoulder, elbow[0], elbow[1], elbow[2], hand, out double wx, out double wy, out double wz);
+            // (clear, and the shoulder within its range across him as well as behind: the limits the solver holds are never asked against)
+            if (depth <= 0 && ShoulderOut(axes, range, left, shoulder, elbow[0], elbow[1], elbow[2]) <= 0) return elbow;
             double lx = hand[0] - shoulder[0], ly = hand[1] - shoulder[1], lz = hand[2] - shoulder[2];
             double length = Math.Sqrt(lx * lx + ly * ly + lz * lz);
             double bestX = elbow[0], bestY = elbow[1], bestZ = elbow[2];
@@ -302,17 +322,34 @@ namespace Hacs.Sim
                 double ax = elbow[0] - cx, ay = elbow[1] - cy, az = elbow[2] - cz;
                 // (axis x arm)
                 double tx = ly * az - lz * ay, ty = lz * ax - lx * az, tz = lx * ay - ly * ax;
+                // (a radian out of the shoulder's range weighed as 0.3 m in the body)
                 double least = depth + 0.3 * ShoulderOut(axes, range, left, shoulder, elbow[0], elbow[1], elbow[2]);
-                for (int step = 1; step <= 24; step++)
+                const int Steps = 24;
+                const double Step = Math.PI / Steps;
+                // The first clear turn each way round (0: none), each then found finely between the last turn that was not clear and it.
+                double clearUp = 0, clearDown = 0;
+                for (int way = 0; way < 2; way++)
                 {
-                    for (int way = 0; way < 2; way++)
+                    double sign = way == 0 ? 1 : -1;
+                    for (int step = 1; step <= Steps; step++)
                     {
-                        double angle = (way == 0 ? 1 : -1) * step * Math.PI / 24, cos = Math.Cos(angle), sin = Math.Sin(angle);
+                        double angle = sign * step * Step, cos = Math.Cos(angle), sin = Math.Sin(angle);
                         double ex = cx + ax * cos + tx * sin, ey = cy + ay * cos + ty * sin, ez = cz + az * cos + tz * sin;
                         double outOfRange = ShoulderOut(axes, range, left, shoulder, ex, ey, ez);
-                        double deep = ArmInTrunk(volume, spine, shoulder, ex, ey, ez, hand, out double nx, out double ny, out double nz);
-                        if (deep <= 0 && outOfRange <= 0) return new[] { ex, ey, ez };
-                        // (a radian out of the shoulder's range weighed as 0.3 m in the trunk)
+                        double deep = ArmInBody(volume, spine, head, shoulder, ex, ey, ez, hand, out double nx, out double ny, out double nz);
+                        if (deep <= 0 && outOfRange <= 0)
+                        {
+                            double low = (step - 1) * Step, high = step * Step;
+                            for (int halving = 0; halving < 4; halving++)
+                            {
+                                double mid = (low + high) / 2, c2 = Math.Cos(sign * mid), s2 = Math.Sin(sign * mid);
+                                double mx = cx + ax * c2 + tx * s2, my = cy + ay * c2 + ty * s2, mz = cz + az * c2 + tz * s2;
+                                if (ArmInBody(volume, spine, head, shoulder, mx, my, mz, hand, out _, out _, out _) <= 0 && ShoulderOut(axes, range, left, shoulder, mx, my, mz) <= 0) high = mid;
+                                else low = mid;
+                            }
+                            if (way == 0) clearUp = high; else clearDown = high;
+                            break;
+                        }
                         if (deep + 0.3 * outOfRange < least)
                         {
                             least = deep + 0.3 * outOfRange;
@@ -320,6 +357,18 @@ namespace Hacs.Sim
                             depth = deep; wx = nx; wy = ny; wz = nz;
                         }
                     }
+                }
+                if (clearUp > 0 || clearDown > 0)
+                {
+                    // Which way takes the elbow out from his spine: the way the tangent there leaves the spine's line.
+                    double mx = elbow[0] - spine.Px, my = elbow[1] - spine.Py, mz = elbow[2] - spine.Pz;
+                    double up = mx * spine.Ux + my * spine.Uy + mz * spine.Uz;
+                    mx -= spine.Ux * up; my -= spine.Uy * up; mz -= spine.Uz * up;
+                    bool upIsOut = tx * mx + ty * my + tz * mz >= 0;
+                    double outward = upIsOut ? clearUp : clearDown, inward = upIsOut ? clearDown : clearUp;
+                    bool takeOut = outward > 0 && (inward <= 0 || inward >= 0.5 * outward);
+                    double angle = (takeOut == upIsOut ? 1 : -1) * (takeOut ? outward : inward), cos = Math.Cos(angle), sin = Math.Sin(angle);
+                    return new[] { cx + ax * cos + tx * sin, cy + ay * cos + ty * sin, cz + az * cos + tz * sin };
                 }
             }
             if (depth > 0) need = new[] { wx * depth, wy * depth, wz * depth };
@@ -690,6 +739,13 @@ namespace Hacs.Sim
                 if (weaponArm && haftShift != null) wanted = pool.Add(wanted, haftShift);
                 double[] give = weaponArm ? weaponGive : left ? leftGive : rightGive;
                 if (give != null) wanted = pool.Add(wanted, give);
+                // A hand is not wanted in his own head (a ball, Body/BodyVolume.cs): one asked to his cheek or his ear lies against it.
+                if (volume != null)
+                {
+                    double clear = volume.Head + volume.Forearm + PosedArmRoom;
+                    double hx = wanted[0] - headAt[0], hy = wanted[1] - headAt[1], hz = wanted[2] - headAt[2], apart = Math.Sqrt(hx * hx + hy * hy + hz * hz);
+                    if (apart < clear) wanted = apart < 1e-6 ? pool.Of(headAt[0] + clear, headAt[1], headAt[2]) : pool.Of(headAt[0] + hx * clear / apart, headAt[1] + hy * clear / apart, headAt[2] + hz * clear / apart);
+                }
                 if (weaponArm)
                 {
                     double reach = windingUp ? pose.WeaponWindupReach : intent.PolearmRear == side ? pose.PolearmRearReach : intent.WeaponReach ?? pose.WeaponReach;
@@ -699,7 +755,11 @@ namespace Hacs.Sim
                 double[] target = pool.Keep(mark, ClampReach(pool, shoulder, wanted, (L.UpperArm + L.ForearmToFist) * 0.995));
                 @out[handAt] = target;
                 // (Running, `runArms` of the way to a runner's elbow: back and down, close to his side, not out like a guard's.)
-                double[] ownPole = weaponArm ? WeaponPole(pool, pose, shoulder, target, left) : pool.Of(-0.4, -1, left ? 0.5 : -0.5);
+                // A hand that pulls from a thing or pushes at it (the string hand from the bow's grip) has its forearm on the line of the force: the
+                // elbow beyond the hand, away from the thing.
+                double[] against = left ? intent.LAgainst : intent.RAgainst;
+                if (against != null && V3.Length(pool.Sub(target, against)) < 1e-6) against = null;
+                double[] ownPole = against != null ? pool.Sub(target, against) : weaponArm ? WeaponPole(pool, pose, shoulder, target, left) : pool.Of(-0.4, -1, left ? 0.5 : -0.5);
                 double[] pole = Truthy(intent.RunArms)
                     ? pool.Lerp(ownPole, pool.Of(pose.RunElbow[0], pose.RunElbow[1], left ? pose.RunElbow[2] : -pose.RunElbow[2]), intent.RunArms.Value)
                     : ownPole;
@@ -712,11 +772,11 @@ namespace Hacs.Sim
                     : Joints.SwivelIntoRange(pool, t, shoulderAxes, "arm", side, shoulder, elbow, target, bladeDir: weaponArm ? (second ? offBladeDir : bladeDir) : null,
                         margin: weaponArm ? margin : 0, shoulder: shoulderRange));
                 // (A free arm's elbow kept clear of the trunk's side: POSE.armClear.)
-                if (!weaponArm && intent.ShieldArm != side) @out[elbowAt] = ElbowClearOfTrunk(pool, t, body, shoulderAxes, @out[P.Pelvis], shoulder, @out[elbowAt], target);
+                if (!weaponArm && intent.ShieldArm != side && against == null) @out[elbowAt] = ElbowClearOfTrunk(pool, t, body, shoulderAxes, @out[P.Pelvis], shoulder, @out[elbowAt], target);
                 // (Every arm's bones out of the trunk itself: the limit the solver holds, Body/BodyVolume.cs.)
                 if (spineMade)
                 {
-                    @out[elbowAt] = ArmClearOfTrunk(pool, volume, spine, shoulderAxes, shoulderRange, left, shoulder, @out[elbowAt], target, out double[] need);
+                    @out[elbowAt] = ArmClearOfTrunk(pool, volume, spine, headAt, shoulderAxes, shoulderRange, left, shoulder, @out[elbowAt], target, out double[] need);
                     if (need != null)
                     {
                         if (!weaponArm) { if (left) leftNeed = need; else rightNeed = need; }

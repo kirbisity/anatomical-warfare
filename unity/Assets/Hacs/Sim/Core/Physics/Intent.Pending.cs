@@ -79,6 +79,8 @@ namespace Hacs.Sim.Physics
             public Sided<double[]> GuardOffset => _intent.GuardOffset;
             public System.Collections.Generic.IReadOnlyList<string> WeaponArms => _intent.WeaponArms;
             public string PolearmRear => _intent.PolearmRear;
+            public double[] LAgainst => _intent.LAgainst;
+            public double[] RAgainst => _intent.RAgainst;
             public string OffArm => _intent.OffArm;
             public string ShieldArm => _intent.ShieldArm;
         }

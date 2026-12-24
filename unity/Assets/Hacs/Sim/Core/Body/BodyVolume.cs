@@ -137,9 +137,11 @@ namespace Hacs.Sim.Body
         /// <summary>Room (m) for what is worn over the trunk: cloth and padding under any armour, and a rigid plate's own stand-off.</summary>
         public const double WornArmour = 0.012, WornPlate = 0.008;
 
-        private const int Stations = 6;
-        // (where up the spine the section is given: the hips, the waist, under the chest, the chest, the shoulders' line, the neck's root)
-        private static double StationAt(int i) => i == 0 ? 0.02 : i == 1 ? 0.3 : i == 2 ? 0.52 : i == 3 ? 0.66 : i == 4 ? 0.8 : 0.92;
+        public const int Stations = 6;
+        /// <summary>The trunk's greatest reach from its spine (m, a bound): nearer the floor than this, the trunk may be lying on it.</summary>
+        public const double Reach = 0.3;
+        /// <summary>Where up the spine the section is given: the hips, the waist, under the chest, the chest, the shoulders' line, the neck's root.</summary>
+        public static double StationAt(int i) => i == 0 ? 0.02 : i == 1 ? 0.3 : i == 2 ? 0.52 : i == 3 ? 0.66 : i == 4 ? 0.8 : 0.92;
 
         private readonly double[] _wide = new double[Stations];
         private readonly double[] _deep = new double[Stations];
@@ -148,6 +150,8 @@ namespace Hacs.Sim.Body
 
         /// <summary>The limbs' radii (m): each segment's own skin.</summary>
         public readonly double UpperArm, Forearm, Thigh, Shank;
+        /// <summary>The head's radius (m): a ball about its particle, for his own hands and forearms.</summary>
+        public readonly double Head;
         /// <summary>What he wears over the trunk (m), already in the sections.</summary>
         public readonly double Worn;
 
@@ -171,6 +175,7 @@ namespace Hacs.Sim.Body
             Forearm = s["lForearm"].SkinRadius;
             Thigh = s["lThigh"].SkinRadius;
             Shank = s["lShank"].SkinRadius;
+            Head = L.HeadRadius;
             GearTraits gear = body.Gear;
             Worn = gear?.Cover?.Armor != null ? WornArmour + (gear.Breastplate > 0 ? WornPlate : 0) : 0;
             // The drawn trunk's lean profile (Game/Shape Sculpt.TrunkProfilesOf) at an even build, and its fat over it.
@@ -218,8 +223,9 @@ namespace Hacs.Sim.Body
         /// Where the capsule from (ax, ay, az) to (bx, by, bz) of radius <paramref name="r"/>, from <paramref name="from"/> of the way along it, comes nearest
         /// the spine as the trunk's section measures it (the section's reach each way counted as 1). True if it lies inside there (Rho under 1).
         /// <paramref name="arm"/>: held out of the ribs over an arm's span of the spine, else out of the whole trunk over a leg's.
+        /// <paramref name="always"/>: the place is given however far out it is (Rho left infinite only where the bone is not beside the trunk at all).
         /// </summary>
-        public bool Deepest(in SpineFrame f, bool arm, double r, double ax, double ay, double az, double bx, double by, double bz, double from, out TrunkContact c)
+        public bool Deepest(in SpineFrame f, bool arm, double r, double ax, double ay, double az, double bx, double by, double bz, double from, out TrunkContact c, bool always = false)
         {
             c = default;
             c.Rho = double.PositiveInfinity;
@@ -245,7 +251,7 @@ namespace Hacs.Sim.Body
             if (s < s0) s = s0; else if (s > s1) s = s1;
             double qx = p0x + dx * s, qz = p0z + dz * s;
             // (well clear by the ends' sections: clear)
-            if (qx * qx + qz * qz >= 1.3) return false;
+            if (!always && qx * qx + qz * qz >= 1.3) return false;
             double u = ua + du * s;
             Section(u, arm, out double wide, out double deep);
             // (the place itself in the frame at its own height: the trunk's turn between the bone's ends is in it)

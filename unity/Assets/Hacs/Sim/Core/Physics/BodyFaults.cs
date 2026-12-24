@@ -28,6 +28,8 @@ namespace Hacs.Sim.Physics
         public double ArmTwist, LegTwist;
         /// <summary>The head past the neck's range, and the shoulders turned against the hips (rad, the whole turn).</summary>
         public double Neck, SpineTwist;
+        /// <summary>The head past the neck's range (rad past it; Body/Anatomy.cs NeckReach).</summary>
+        public double NeckOver;
         /// <summary>A part or a bone's middle under the floor (m).</summary>
         public double BelowGround;
     }
@@ -202,7 +204,12 @@ namespace Hacs.Sim.Physics
             {
                 double[] headWay = V3.Sub(Point(x, P.Head), neck);
                 double length = V3.Length(headWay);
-                if (length > 1e-6) fault.Neck = System.Math.Acos(System.Math.Max(-1, System.Math.Min(1, V3.Dot(headWay, trunkUp) / length)));
+                if (length > 1e-6)
+                {
+                    fault.Neck = System.Math.Acos(System.Math.Max(-1, System.Math.Min(1, V3.Dot(headWay, trunkUp) / length)));
+                    double[] ahead = V3.Cross(trunkUp, leftward);
+                    fault.NeckOver = System.Math.Max(0, fault.Neck - Anatomy.NeckReach(V3.Dot(headWay, ahead), V3.Dot(headWay, leftward)));
+                }
             }
             if (shoulders != null && hips != null)
                 fault.SpineTwist = System.Math.Abs(System.Math.Atan2(V3.Dot(V3.Cross(hips.Left, shoulders.Left), trunkUp), V3.Dot(hips.Left, shoulders.Left)));

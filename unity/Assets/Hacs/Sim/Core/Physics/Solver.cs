@@ -201,9 +201,13 @@ namespace Hacs.Sim.Physics
                 v.Release(inner);
             }
             if (fighter.Body.Gear.HeadLocked) LockHead(t, v, fighter, trunkUp, leftward);
-            // (The neck and the spine turn as far limp as alive: the ranges are the joints', not the muscles'. WORLD.ragdoll's own headCone, spineTwist
-            // and hingeSlack are no longer read.)
-            else ConeLimit(world, fighter, "neck", P.Neck, P.Head, trunkUp, W.HeadCone);
+            // (The neck and the spine turn as far limp as alive: the ranges are the joints', not the muscles'. The neck's is by the way it leans
+            // (Body/Anatomy.cs); WORLD.headCone and WORLD.ragdoll's own headCone, spineTwist and hingeSlack are no longer read.)
+            else
+            {
+                double[] headWay = v.Sub(v.Point(fighter.X, P.Head), neck);
+                ConeLimit(world, fighter, "neck", P.Neck, P.Head, trunkUp, Anatomy.NeckReach(V3.Dot(headWay, v.Cross(trunkUp, leftward)), V3.Dot(headWay, leftward)));
+            }
             TwistLimit(t, v, fighter, trunkUp, W.SpineTwist);
             // Getting up, a body still unfolding keeps its limbs out of its trunk as a limp one does.
             if (limp) HoldLimbTwist(world, fighter);
@@ -306,7 +310,10 @@ namespace Hacs.Sim.Physics
             SpineFrame was = default;
             // (a leg's bones reach the trunk only with a knee or a foot up past the hips)
             bool legs = Above(x, frame, P.LKnee) || Above(x, frame, P.RKnee) || Above(x, frame, P.LFoot) || Above(x, frame, P.RFoot);
-            for (int bone = 0; bone < (legs ? 8 : 4); bone += 1)
+            // (a part of a man cut through the trunk has only its own limbs: the other part's are phantoms on its skeleton)
+            HalfPart part = fighter.Part;
+            int first = part != null && !part.Upper ? 4 : 0, last = part != null && part.Upper ? 4 : legs ? 8 : 4;
+            for (int bone = first; bone < last; bone += 1)
             {
                 bool arm = bone < 4, upper = (bone & 2) == 0, left = (bone & 1) == 0;
                 int a = arm ? (upper ? (left ? P.LShoulder : P.RShoulder) : (left ? P.LElbow : P.RElbow)) : (upper ? (left ? P.LHip : P.RHip) : (left ? P.LKnee : P.RKnee));
@@ -320,39 +327,61 @@ namespace Hacs.Sim.Physics
                 if (!beforeMade) { before = SpineFrame.From(prev, out was); beforeMade = true; }
                 if (before)
                 {
-                    volume.Deepest(was, arm, r, prev[a3], prev[a3 + 1], prev[a3 + 2], prev[b3], prev[b3 + 1], prev[b3 + 2], from, out TrunkContact earlier);
+                    volume.Deepest(was, arm, r, prev[a3], prev[a3 + 1], prev[a3 + 2], prev[b3], prev[b3 + 1], prev[b3 + 2], from, out TrunkContact earlier, true);
                     if (earlier.Rho > c.Rho && !double.IsInfinity(earlier.Rho)) earlier.Normal(out across, out fore);
                 }
                 double depth = c.Exit(across, fore);
                 if (depth < 1e-7) continue;
                 frame.Outward(c.U, across, fore, out double nx, out double ny, out double nz);
-                // The place's share of each particle: the bone's ends by where it is on the bone, the trunk's by how far up the spine.
-                double wa = upper ? 0 : 1 - c.S, wb = c.S;
-                double wn = c.U < 0 ? 0 : c.U > 1 ? 1 : c.U, wp = 1 - wn;
-                double ma = wa * mass[a], mb = wb * mass[b], mp = wp * mass[P.Pelvis], mn = wn * mass[P.Neck];
-                double total = wa * ma + wb * mb + wp * mp + wn * mn;
-                if (total < 1e-12) continue;
-                // How fast the place on the bone and the trunk under it were closing (per substep), before they are moved.
-                const int p3 = P.Pelvis * 3, n3 = P.Neck * 3;
-                double closing = 0;
-                for (int axis = 0; axis < 3; axis += 1)
+                // The place's share of each particle: the bone's ends by where it is on the bone (an upper bone's root is the trunk's own), the
+                // trunk's by how far up the spine.
+                double wn = c.U < 0 ? 0 : c.U > 1 ? 1 : c.U;
+                MoveApart(x, prev, mass, a, b, c.S, upper ? 0 : 1 - c.S, P.Pelvis, 1 - wn, P.Neck, wn, nx, ny, nz, depth);
+            }
+            // His forearms out of his own head (a ball): the hand at his cheek lies against it.
+            if (first == 0)
+                for (int side = 0; side < 2; side += 1)
                 {
-                    double normal = axis == 0 ? nx : axis == 1 ? ny : nz;
-                    double limb = (1 - c.S) * (x[a3 + axis] - prev[a3 + axis]) + c.S * (x[b3 + axis] - prev[b3 + axis]);
-                    double trunk = wp * (x[p3 + axis] - prev[p3 + axis]) + wn * (x[n3 + axis] - prev[n3 + axis]);
-                    closing += (limb - trunk) * normal;
+                    int a3 = (side == 0 ? P.LElbow : P.RElbow) * 3, b3 = (side == 0 ? P.LHand : P.RHand) * 3;
+                    const int h3 = P.Head * 3;
+                    double fx = x[b3] - x[a3], fy = x[b3 + 1] - x[a3 + 1], fz = x[b3 + 2] - x[a3 + 2], size = fx * fx + fy * fy + fz * fz;
+                    double s = size < 1e-12 ? 0 : ((x[h3] - x[a3]) * fx + (x[h3 + 1] - x[a3 + 1]) * fy + (x[h3 + 2] - x[a3 + 2]) * fz) / size;
+                    if (s < 0) s = 0; else if (s > 1) s = 1;
+                    double nx = x[a3] + fx * s - x[h3], ny = x[a3 + 1] + fy * s - x[h3 + 1], nz = x[a3 + 2] + fz * s - x[h3 + 2];
+                    double reach = volume.Head + volume.Forearm, apart = nx * nx + ny * ny + nz * nz;
+                    if (apart >= reach * reach || apart < 1e-12) continue;
+                    apart = System.Math.Sqrt(apart);
+                    MoveApart(x, prev, mass, a3 / 3, b3 / 3, s, 1 - s, P.Head, 1, P.Head, 0, nx / apart, ny / apart, nz / apart, reach - apart);
                 }
-                double apart = depth / total;
-                double stop = closing < 0 ? -closing / total : 0;
-                for (int axis = 0; axis < 3; axis += 1)
-                {
-                    double normal = axis == 0 ? nx : axis == 1 ? ny : nz;
-                    double move = normal * apart, slow = normal * (apart - stop);
-                    x[a3 + axis] += move * ma; prev[a3 + axis] += slow * ma;
-                    x[b3 + axis] += move * mb; prev[b3 + axis] += slow * mb;
-                    x[p3 + axis] -= move * mp; prev[p3 + axis] -= slow * mp;
-                    x[n3 + axis] -= move * mn; prev[n3 + axis] -= slow * mn;
-                }
+        }
+
+        // keepLimbsOutOfTrunk: a place on a bone (`s` of the way from particle a to b; a's share of the push `wa`, b's `s`) and a place on the body
+        // (shared by particles c and d) moved apart by `depth` along the unit (nx, ny, nz), shared by their masses, and the speed they were closing
+        // at taken away, shared the same way: the previous positions move with the present ones, less what stops the closing.
+        private static void MoveApart(double[] x, double[] prev, double[] mass, int a, int b, double s, double wa, int c, double wc, int d, double wd, double nx, double ny, double nz, double depth)
+        {
+            int a3 = a * 3, b3 = b * 3, c3 = c * 3, d3 = d * 3;
+            double ma = wa * mass[a], mb = s * mass[b], mc = wc * mass[c], md = wd * mass[d];
+            double total = wa * ma + s * mb + wc * mc + wd * md;
+            if (total < 1e-12) return;
+            double closing = 0;
+            for (int axis = 0; axis < 3; axis += 1)
+            {
+                double normal = axis == 0 ? nx : axis == 1 ? ny : nz;
+                double limb = (1 - s) * (x[a3 + axis] - prev[a3 + axis]) + s * (x[b3 + axis] - prev[b3 + axis]);
+                double body = wc * (x[c3 + axis] - prev[c3 + axis]) + wd * (x[d3 + axis] - prev[d3 + axis]);
+                closing += (limb - body) * normal;
+            }
+            double apart = depth / total;
+            double stop = closing < 0 ? -closing / total : 0;
+            for (int axis = 0; axis < 3; axis += 1)
+            {
+                double normal = axis == 0 ? nx : axis == 1 ? ny : nz;
+                double move = normal * apart, slow = normal * (apart - stop);
+                x[a3 + axis] += move * ma; prev[a3 + axis] += slow * ma;
+                x[b3 + axis] += move * mb; prev[b3 + axis] += slow * mb;
+                x[c3 + axis] -= move * mc; prev[c3 + axis] -= slow * mc;
+                x[d3 + axis] -= move * md; prev[d3 + axis] -= slow * md;
             }
         }
 

@@ -29,7 +29,7 @@ namespace Hacs.Sim.Tests.Bench
         private static readonly string[] Columns =
         {
             "arm in trunk >2cm", "arm in trunk >5cm", "leg in trunk >2cm", "leg in trunk >5cm", "arm in head >2cm", "limb in limb >2cm", "elbow folded >0.05", "knee folded >0.05",
-            "elbow back >1cm", "knee back >1cm", "shoulder behind >0.1", "shoulder across >0.1", "hip >0.1", "arm twist >0.1", "leg twist >0.1", "neck >1.05", "spine >1.0", "under floor >1cm",
+            "elbow back >1cm", "knee back >1cm", "shoulder behind >0.1", "shoulder across >0.1", "hip >0.1", "arm twist >0.1", "leg twist >0.1", "neck >0.05", "spine >1.0", "under floor >1cm",
         };
 
         private sealed class Tally
@@ -41,6 +41,8 @@ namespace Hacs.Sim.Tests.Bench
             public readonly List<(double depth, string what)> Worst = new List<(double, string)>();
             public readonly List<float> Jitter = new List<float>(), Settle = new List<float>(), Neck = new List<float>(), Spine = new List<float>();
             public long Restless, Fell;
+            /// <summary>At each shot loosed, by the shooter's weapon: how far apart his hands were, and how far the nearer hand from his head's middle (m).</summary>
+            public readonly SortedDictionary<string, List<float>[]> Draws = new SortedDictionary<string, List<float>[]>(StringComparer.Ordinal);
             public string Winner;
             public double Seconds;
 
@@ -52,6 +54,7 @@ namespace Hacs.Sim.Tests.Bench
                 Worst.AddRange(o.Worst);
                 Jitter.AddRange(o.Jitter); Settle.AddRange(o.Settle); Neck.AddRange(o.Neck); Spine.AddRange(o.Spine);
                 Restless += o.Restless; Fell += o.Fell;
+                foreach (var e in o.Draws) { if (!Draws.TryGetValue(e.Key, out List<float>[] mine)) Draws[e.Key] = mine = new[] { new List<float>(), new List<float>() }; mine[0].AddRange(e.Value[0]); mine[1].AddRange(e.Value[1]); }
             }
         }
 
@@ -76,7 +79,21 @@ namespace Hacs.Sim.Tests.Bench
                 BattleEnd.JudgeBattle(play.Ai, world);
                 if (world.Verdict != null && decided == null) decided = world.Time;
                 if (read > world.Events.Count) read = 0;
-                for (; read < world.Events.Count; read++) { string kind = world.Events[read].Kind ?? "?"; tally.Events[kind] = (tally.Events.TryGetValue(kind, out long n) ? n : 0) + 1; }
+                for (; read < world.Events.Count; read++)
+                {
+                    string kind = world.Events[read].Kind ?? "?";
+                    tally.Events[kind] = (tally.Events.TryGetValue(kind, out long n) ? n : 0) + 1;
+                    if (kind != "loosed") continue;
+                    Fighter shooter = null;
+                    foreach (Fighter each in world.Fighters) if (each.Id == world.Events[read].Attacker) { shooter = each; break; }
+                    if (shooter?.Weapon == null || shooter.Body?.Gear == null || shooter.Body.Gear.Machine) continue;
+                    string with = shooter.Weapon.Kind + (shooter.Mount != null ? " / mounted" : "");
+                    if (!tally.Draws.TryGetValue(with, out List<float>[] lists)) tally.Draws[with] = lists = new[] { new List<float>(), new List<float>() };
+                    double[] sx = shooter.X;
+                    double Apart(int a, int b) => Math.Sqrt(Math.Pow(sx[a * 3] - sx[b * 3], 2) + Math.Pow(sx[a * 3 + 1] - sx[b * 3 + 1], 2) + Math.Pow(sx[a * 3 + 2] - sx[b * 3 + 2], 2));
+                    lists[0].Add((float)Apart(P.LHand, P.RHand));
+                    lists[1].Add((float)Math.Min(Apart(P.LHand, P.Head), Apart(P.RHand, P.Head)));
+                }
                 bool sample = steps++ % every == 0;
                 for (int i = 0; i < count && i < world.Fighters.Count; i++)
                 {
@@ -105,7 +122,7 @@ namespace Hacs.Sim.Tests.Bench
                     double[] v =
                     {
                         f.ArmInTrunk - 0.02, f.ArmInTrunk - 0.05, f.LegInTrunk - 0.02, f.LegInTrunk - 0.05, f.ArmInHead - 0.02, f.LimbInLimb - 0.02, f.ElbowFold - 0.05, f.KneeFold - 0.05,
-                        f.ElbowBack - 0.01, f.KneeBack - 0.01, f.ShoulderBehind - 0.1, f.ShoulderAcross - 0.1, f.Hip - 0.1, f.ArmTwist - 0.1, f.LegTwist - 0.1, f.Neck - 1.05, f.SpineTwist - 1.0, f.BelowGround - 0.01,
+                        f.ElbowBack - 0.01, f.KneeBack - 0.01, f.ShoulderBehind - 0.1, f.ShoulderAcross - 0.1, f.Hip - 0.1, f.ArmTwist - 0.1, f.LegTwist - 0.1, f.NeckOver - 0.05, f.SpineTwist - 1.0, f.BelowGround - 0.01,
                     };
                     for (int k = 0; k < v.Length; k++) if (v[k] > 0) tally.Over[c, k]++;
                     if (c == 0 && (steps + i) % 7 == 0) { tally.Neck.Add((float)f.Neck); tally.Spine.Add((float)f.SpineTwist); }
@@ -179,6 +196,12 @@ namespace Hacs.Sim.Tests.Bench
                 .Append("; went down ").Append(all.Fell).Append(", lay still ").Append(all.Settle.Count).Append(", still moving after 3 s at the end ").Append(all.Restless).Append('\n');
             o.Append("standing, full: neck's angle p50 ").Append(F(At(all.Neck, 0.5))).Append(" p99 ").Append(F(At(all.Neck, 0.99))).Append(" p99.9 ").Append(F(At(all.Neck, 0.999))).Append(" max ").Append(F(At(all.Neck, 1)))
                 .Append("; spine's turn p50 ").Append(F(At(all.Spine, 0.5))).Append(" p99 ").Append(F(At(all.Spine, 0.99))).Append(" p99.9 ").Append(F(At(all.Spine, 0.999))).Append(" max ").Append(F(At(all.Spine, 1))).Append('\n');
+            o.Append("\n### at each shot loosed, by weapon: shots, his hands apart (m) median and p10, the nearer hand from his head's middle (m) median and p90\n");
+            foreach (var e in all.Draws.Where(e => e.Value[0].Count >= 5))
+            {
+                e.Value[0].Sort(); e.Value[1].Sort();
+                o.Append(e.Key).Append(": ").Append(e.Value[0].Count).Append(", ").Append(F(At(e.Value[0], 0.5))).Append(", ").Append(F(At(e.Value[0], 0.1))).Append(", ").Append(F(At(e.Value[1], 0.5))).Append(", ").Append(F(At(e.Value[1], 0.9))).Append('\n');
+            }
             o.Append("\n### arm in trunk by style and weapon, on his feet or mounted: man-samples, % >2cm, % >5cm\n");
             foreach (var e in all.ByKind.Where(e => e.Value[0] >= 50).OrderByDescending(e => (double)e.Value[2] / e.Value[0]))
                 o.Append(e.Key).Append(": ").Append(e.Value[0]).Append(", ").Append(Pct(e.Value[1], e.Value[0])).Append(", ").Append(Pct(e.Value[2], e.Value[0])).Append('\n');

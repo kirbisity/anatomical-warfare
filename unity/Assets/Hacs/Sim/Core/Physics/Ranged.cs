@@ -346,9 +346,13 @@ namespace Hacs.Sim.Physics
             weapon.Facing = Yaw.Rotate(along, fighter.Yaw);
             // The string hand: from beside the grip back along the arrow to the cheek.
             double[] head = ShotPending.ToLocal(fighter, ShotPending.Point(fighter.X, P.Head));
-            double[] anchor = V3.Add(head, new[] { 0.02, -0.07, -0.05 });
+            // (beside the cheek on the string hand's side, outside the head: the fist's middle a head's radius and half a fist from the head's)
+            double beside = fighter.Body.Lengths.HeadRadius + 0.045;
+            double[] anchor = V3.Add(head, new[] { -0.02, -0.06, weapon.Off == "l" ? beside : -beside });
             double[] rest = V3.Sub(hand, V3.Scale(along, 0.12));
             SetHand(intent, weapon.Off, V3.Lerp(rest, anchor, drawing));
+            // The string hand pulls from the bow's grip: its forearm lies along the arrow, the elbow behind it (Intent.LAgainst).
+            if (weapon.Off == "l") intent.LAgainst = hand; else intent.RAgainst = hand;
             // The stave across the line: upright, canted a little.
             double[] up = V3.Normalize(V3.Sub(new[] { 0.05, 1, 0 }, V3.Scale(along, along[1])));
             return new HandDir(hand, up);

@@ -14,6 +14,18 @@ namespace Hacs.Sim.Body
         /// <summary>How far an upper arm points across the midline towards the other shoulder: hanging, level with the shoulders, raised overhead.</summary>
         public const double AcrossHanging = 0.5, AcrossLevel = 0.9, AcrossOverhead = 0.5;
 
+        /// <summary>How far the head's bone leans from the trunk's line: forward (chin to chest), back, and to a side (ear to shoulder). Between, an ellipse's.</summary>
+        public const double NeckFlex = 1.2, NeckExtend = 1.2, NeckSide = 0.9;
+
+        /// <summary>The neck's reach (rad from the trunk's line) towards a way that is <paramref name="fore"/> forward and <paramref name="side"/> to a side (any scale).</summary>
+        public static double NeckReach(double fore, double side)
+        {
+            double size = System.Math.Sqrt(fore * fore + side * side);
+            if (size < 1e-9) return NeckFlex;
+            double c = fore / size / (fore >= 0 ? NeckFlex : NeckExtend), s = side / size / NeckSide;
+            return 1 / System.Math.Sqrt(c * c + s * s);
+        }
+
         /// <summary>The hip's reach (rad from straight down) towards a way that is <paramref name="fore"/> forward and <paramref name="outward"/> to the leg's own side (any scale).</summary>
         public static double HipReach(double fore, double outward)
         {
