@@ -252,6 +252,23 @@ namespace Hacs.Viewer.Tests
             Assert.That(swing.Angle[0] / Rad, Is.EqualTo(10).Within(0.5), "leaning, it hangs plumb");
         }
 
+        /// <summary>His skirt does not: on his face with his hips tipped up or down, a panel comes down to the ground under it, whichever side of him it is on.</summary>
+        [Test]
+        public void ASkirtFallsOnAManLyingDown([Values(80, 100, 120)] double lean, [Values(-1, 1)] int side)
+        {
+            BoneFrame[] bind = Bind();
+            KitBone[] bones = Panel(bind, 1, side < 0, 1);
+            bones[0].Stops = Array.Empty<KitStop>();
+            bones[0].Ground = true;
+            bones[0].Limit = 7 * Rad;
+            var kit = new KitBones(bind, bones);
+            Affine[] posed = Posed(kit, new Man { Height = 0.35, Lean = lean }.Frames(), new KitSwing(1, false), air: new KitAir { GroundY = 0 });
+            Affine panel = posed[Rig.BoneCount];
+            double joint = panel.Point(bones[0].Joint).Y, tip = panel.Point(D3.Add(bones[0].Joint, D3.Scale(bones[0].Rest, bones[0].Length))).Y;
+            Assert.That(tip, Is.GreaterThan(-1e-6), "over the ground");
+            Assert.That(tip, Is.LessThan(joint - 0.6 * Math.Min(joint, bones[0].Length)), "fallen");
+        }
+
         [Test]
         public void TheSpringSwingsOnSettlesAndNeverGoesIntoTheLeg()
         {
