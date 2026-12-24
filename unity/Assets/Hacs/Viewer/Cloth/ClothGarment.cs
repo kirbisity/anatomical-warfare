@@ -14,6 +14,11 @@ namespace Hacs.Viewer
         public float[] SkinWeight;
         /// <summary>How loose each point hangs, 0 where it is sewn or fitted to 1 at a free edge: the garment's own record (a loft's looseness, a kit's `sway`). 0 or less: not cloth that hangs.</summary>
         public float[] Loose;
+        /// <summary>
+        /// Per bone (<see cref="SkinIndex"/>'s numbers): the hips and the legs carry it, or something they carry does (a piece hung from them). Null: not known, all of it is
+        /// cloth whatever <see cref="ClothGarment.Spec.Parts"/> says.
+        /// </summary>
+        public bool[] Lower;
         public string Name = "";
         /// <summary>The wearer's size over the mesh's own (a kit is made on the standard man): the cloth's lengths are his.</summary>
         public double Scale = 1;
@@ -49,6 +54,14 @@ namespace Hacs.Viewer
             /// it bends along itself so much of the cloth's stiffness (the field's is <see cref="Fold"/>): it falls in one line, in a few large waves.
             /// </summary>
             public static double EdgeStretch = 3, EdgeFold = 0.25;
+            /// <summary>
+            /// Which cloth is simulated: 1 all of it; 0 what the arms, the trunk and the head carry (sleeves, a plume, a pennant) and the loose ends of what the hips
+            /// and the legs carry (a sash's tail, a hung strip), but not the cloth that goes round the legs (a skirt, trousers), which keeps the body's own drawing.
+            /// By what carries each point (its heaviest bone) and by the shape of each such piece as made: a piece no thicker than <see cref="Flat"/> (m, the spread
+            /// across its thin way, seen from above) is an end, a thicker one goes round something. No garment is named.
+            /// </summary>
+            public static int Parts = 0;
+            public static double Flat = 0.03;
             /// <summary>Points nearer than this (m) are one.</summary>
             public static double Weld = 0.0004;
         }
@@ -68,11 +81,13 @@ namespace Hacs.Viewer
         /// <summary>A mesh vertex's point, or -1 (not cloth, or sewn: drawn as the body draws it).</summary>
         public int[] Map;
         public int Triangles, Islands, IslandsHung;
+        /// <summary>The hanging points left out as cloth that goes round the legs (<see cref="Spec.Parts"/>).</summary>
+        public int Round;
         /// <summary>The longest tether (m), and the mean edge (m).</summary>
         public double Longest, Edge;
 
-        public string Says() => string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}: {1} points ({2} free, {3} sewn) of {4} vertices, {5} triangles, {6} colours, {7} links, {8} islands ({9} hung by their tightest points), longest tether {10:F2} m, edge {11:F3} m",
-            Name, Count, Free, Sewn, Map.Length, Triangles, ColourFrom.Length, Links.Length / 4, Islands, IslandsHung, Longest, Edge);
+        public string Says() => string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}: {1} points ({2} free, {3} sewn) of {4} vertices, {5} triangles, {6} colours, {7} links, {8} islands ({9} hung by their tightest points), longest tether {10:F2} m, edge {11:F3} m, {12} points round the legs left to the body's own cloth",
+            Name, Count, Free, Sewn, Map.Length, Triangles, ColourFrom.Length, Links.Length / 4, Islands, IslandsHung, Longest, Edge, Round);
 
         /// <summary>The garment of a mesh, or null where nothing of it hangs loose.</summary>
         public static ClothGarment Of(ClothInput m)
@@ -94,6 +109,50 @@ namespace Hacs.Viewer
             for (int v = 0; v < n; v++) loose[v] = float.PositiveInfinity;
             for (int v = 0; v < n; v++) loose[one[v]] = Math.Min(loose[one[v]], v < m.Loose.Length ? m.Loose[v] : 0f);
             bool Hangs(int v) => loose[v] > Spec.Loose;
+            int lowerOut = 0;
+            if (Spec.Parts == 0 && m.Lower != null && m.SkinIndex != null && m.SkinWeight != null)
+            {
+                // the hanging points the hips and legs carry, in their pieces (joined by a triangle's edge); a piece that is not flat goes round the legs: not cloth here
+                var piece = new int[n];
+                for (int v = 0; v < n; v++)
+                {
+                    piece[v] = -1;
+                    if (one[v] != v || !Hangs(v)) continue;
+                    int most = 0;
+                    for (int k = 1; k < 4; k++) if (m.SkinWeight[v * 4 + k] > m.SkinWeight[v * 4 + most]) most = k;
+                    int bone = m.SkinIndex[v * 4 + most];
+                    if (bone >= 0 && bone < m.Lower.Length && m.Lower[bone]) piece[v] = v;
+                }
+                int Root(int v) { while (piece[v] != v) v = piece[v] = piece[piece[v]]; return v; }
+                for (int t = 0; t + 2 < m.Indices.Length; t += 3)
+                    for (int e = 0; e < 3; e++)
+                    {
+                        int a = one[m.Indices[t + e]], b = one[m.Indices[t + (e + 1) % 3]];
+                        if (a == b || piece[a] < 0 || piece[b] < 0) continue;
+                        int ra = Root(a), rb = Root(b);
+                        if (ra != rb) piece[ra] = rb;
+                    }
+                var sums = new Dictionary<int, double[]>();
+                for (int v = 0; v < n; v++)
+                {
+                    if (piece[v] < 0) continue;
+                    int r = Root(v);
+                    if (!sums.TryGetValue(r, out double[] s)) sums[r] = s = new double[6];
+                    double x = m.Positions[v * 3] * m.Scale, z = m.Positions[v * 3 + 2] * m.Scale;
+                    s[0]++; s[1] += x; s[2] += z; s[3] += x * x; s[4] += z * z; s[5] += x * z;
+                }
+                var round = new HashSet<int>();
+                foreach (var pair in sums)
+                {
+                    double[] s = pair.Value;
+                    double mx = s[1] / s[0], mz = s[2] / s[0], xx = s[3] / s[0] - mx * mx, zz = s[4] / s[0] - mz * mz, xz = s[5] / s[0] - mx * mz;
+                    // (the lesser spread of the two ways, seen from above)
+                    double thin = (xx + zz) / 2 - Math.Sqrt((xx - zz) * (xx - zz) / 4 + xz * xz);
+                    if (Math.Sqrt(Math.Max(0, thin)) > Spec.Flat) round.Add(pair.Key);
+                }
+                for (int v = 0; v < n; v++)
+                    if (piece[v] >= 0 && round.Contains(Root(v))) { loose[v] = 0; lowerOut++; }
+            }
 
             // the triangles with cloth in them; their points
             var point = new int[n];
@@ -244,6 +303,7 @@ namespace Hacs.Viewer
             var order = new int[count];
             var place = new int[count];
             var g = new ClothGarment { Name = m.Name, Count = count, ColourFrom = new int[colours], ColourCount = new int[colours], Islands = islands, IslandsHung = hung, Triangles = tris.Count / 3, Edge = edges.Count > 0 ? edgeSum / edges.Count : 0 };
+            g.Round = lowerOut;
             int at = 0;
             for (int c = 0; c < colours; c++)
             {
@@ -319,7 +379,26 @@ namespace Hacs.Viewer
                 if (kit.Part[v] < hard.Length && Array.IndexOf(Soft, kit.Zones[kit.Zone[v]]) < 0) hard[kit.Part[v]] = true;
             var loose = new float[n];
             for (int v = 0; v < n; v++) loose[v] = kit.Part[v] < hard.Length && !hard[kit.Part[v]] ? kit.Sway[v] * KitLoose : 0f;
-            return new ClothInput { Name = name, Vertices = n, Indices = kit.Index, SkinIndex = kit.BoneIndex, SkinWeight = kit.Weights, Loose = loose, Positions = Mirrored(kit.Position), Normals = Mirrored(kit.Normal), Scale = kit.HeightM > 0 ? heightM / kit.HeightM : 1 };
+            // (a kit's own bone is carried by the rig's bone it hangs from or turns with, through any of its own before it)
+            var lower = new bool[Rig.BoneCount + kit.Bones.Length];
+            for (int b = 0; b < lower.Length; b++)
+            {
+                int on = b;
+                for (int guard = 0; on >= Rig.BoneCount && guard < 64; guard++) { KitBone bone = kit.Bones[on - Rig.BoneCount]; on = bone.Hinge ? bone.Parent : bone.B; }
+                lower[b] = LowerBone(on);
+            }
+            return new ClothInput { Lower = lower, Name = name, Vertices = n, Indices = kit.Index, SkinIndex = kit.BoneIndex, SkinWeight = kit.Weights, Loose = loose, Positions = Mirrored(kit.Position), Normals = Mirrored(kit.Normal), Scale = kit.HeightM > 0 ? heightM / kit.HeightM : 1 };
+        }
+
+        /// <summary>The hips and the legs, of the rig's bones.</summary>
+        public static bool LowerBone(int bone) => bone == Rig.Pelvis || bone >= Rig.LThigh && bone <= Rig.RFoot;
+
+        /// <summary>Which of the rig's bones are the hips and the legs.</summary>
+        public static bool[] LowerOfRig()
+        {
+            var lower = new bool[Rig.BoneCount];
+            for (int b = 0; b < lower.Length; b++) lower[b] = LowerBone(b);
+            return lower;
         }
 
         public static float[] Mirrored(float[] xyz)

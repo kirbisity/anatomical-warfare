@@ -21,6 +21,18 @@ namespace Hacs.Viewer
         public static bool ClothKits = true;
         /// <summary>Off: the simulated cloth goes on stepping but the body's own is drawn (a check's two stills of one moment, with and without).</summary>
         public static bool ClothShown = true;
+        /// <summary><c>-hacsClothParts all</c>: the cloth round the legs simulated too (<see cref="ClothGarment.Spec.Parts"/>); <c>sleeves</c>: not, as it is made.</summary>
+        private static readonly bool ClothPartsAsked = ClothPartsRead();
+
+        private static bool ClothPartsRead()
+        {
+            string[] args = global::Hacs.Prefs.EditorArgs.Get() ?? Array.Empty<string>();
+            int at = Array.IndexOf(args, "-hacsClothParts");
+            if (at < 0 || at + 1 >= args.Length) return false;
+            ClothGarment.Spec.Parts = args[at + 1] == "all" ? 1 : 0;
+            return true;
+        }
+
         /// <summary>A line in the log every so many seconds (0: none); <c>-hacsClothLog</c> sets 5.</summary>
         public static double ClothLogEvery = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? Array.Empty<string>(), "-hacsClothLog") >= 0 ? 5 : 0;
 
@@ -271,7 +283,7 @@ namespace Hacs.Viewer
 
         private static ClothInput ClothLoft(FitFinal f, string name)
         {
-            return new ClothInput { Name = name, Vertices = f.Vertices, Indices = f.Indices, SkinIndex = f.SkinIndex, SkinWeight = f.SkinWeight, Loose = f.Sway, Positions = ClothInputs.Mirrored(f.Positions), Normals = ClothInputs.Mirrored(f.Normals) };
+            return new ClothInput { Lower = ClothInputs.LowerOfRig(), Name = name, Vertices = f.Vertices, Indices = f.Indices, SkinIndex = f.SkinIndex, SkinWeight = f.SkinWeight, Loose = f.Sway, Positions = ClothInputs.Mirrored(f.Positions), Normals = ClothInputs.Mirrored(f.Normals) };
         }
 
         /// <summary>The body under the cloth as capsules, from his bones as posed (Unity's axes) and his own record's radii: hips, trunk, shoulders, arms, legs, feet.</summary>

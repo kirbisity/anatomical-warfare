@@ -34,6 +34,35 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
+        public void ClothRoundTheLegsIsLeftToTheBodyButALooseEndIsNot()
+        {
+            int was = ClothGarment.Spec.Parts;
+            try
+            {
+                // the tube on a bone of the legs: it goes round them
+                ClothInput legs = Tube(12, 10);
+                legs.Lower = new[] { true };
+                ClothGarment.Spec.Parts = 0;
+                Assert.That(ClothGarment.Of(legs), Is.Null, "nothing of a skirt is cloth");
+                ClothGarment.Spec.Parts = 1;
+                Assert.That(ClothGarment.Of(legs)?.Free, Is.EqualTo(12 * 8), "asked for, all of it is");
+                // the same tube on an arm: a sleeve
+                ClothGarment.Spec.Parts = 0;
+                ClothInput arm = Tube(12, 10);
+                arm.Lower = new[] { false };
+                Assert.That(ClothGarment.Of(arm)?.Free, Is.EqualTo(12 * 8));
+                // the tube pressed flat (1 cm thick) on the hips: a sash's tail
+                ClothInput tail = Tube(12, 10);
+                tail.Lower = new[] { true };
+                for (int v = 0; v < tail.Vertices; v++) tail.Positions[v * 3 + 2] *= 0.05f;
+                ClothGarment g = ClothGarment.Of(tail);
+                Assert.That(g?.Free, Is.EqualTo(12 * 8), "a flat piece is a loose end");
+                Assert.That(g.Round, Is.EqualTo(0));
+            }
+            finally { ClothGarment.Spec.Parts = was; }
+        }
+
+        [Test]
         public void ATubeHangsFromWhereItIsFitted()
         {
             const int sides = 12, rows = 10;
