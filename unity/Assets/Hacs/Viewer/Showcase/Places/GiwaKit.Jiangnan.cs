@@ -152,7 +152,8 @@ namespace Hacs.Viewer.Showcase.Places
         public static void RowHouse(TownMesh m, TownFrame f, double w, double d, double h0, double h1, bool pent, bool shop, bool water, int gables, TownStyle st, int detail, int seed, double under)
         {
             double high = h0 + h1;
-            m.Box(st.Wall, f, -w / 2, w / 2, 0, high, -d / 2, d / 2, 0.72, false, false);
+            // (round 4: each house's lime its own: the damp risen more or less from the foot, the run-off under the eaves more or less dark, so no two walls wear the same)
+            StainedWalls(m, f, w, d, high, st.Wall, 0.55 + 0.3 * TownMesh.Hash(seed, 1, 48), 0.66 + 0.3 * TownMesh.Hash(seed, 2, 48), 1.2 + 1.6 * TownMesh.Hash(seed, 3, 48));
             if (detail == 0)
             {
                 double top = RowRoof(m, f, w, d, high, st, 0, gables == 3 ? -0.05 : 0.1);
@@ -474,6 +475,145 @@ namespace Hacs.Viewer.Showcase.Places
                 double shade = z1 < z0 ? 0.72 : 1;
                 m.Quad(cloth, f.P(x0, -low0, z0 * 2.2), f.P(x1, -low1, z1 * 2.2), f.P(x1, 0, z1), f.P(x0, 0, z0), f.Way(z0 - z1, 0, x1 - x0), shade, shade);
                 z0 = z1; low0 = low1;
+            }
+        }
+
+        /// <summary>(round 4) A house's four walls, each in two bands: shaded <paramref name="foot"/> at the ground (the damp), clean in the middle, <paramref name="eaves"/> at the head (the run-off), the upper band <paramref name="band"/> m deep.</summary>
+        private static void StainedWalls(TownMesh m, TownFrame f, double w, double d, double high, string surface, double foot, double eaves, double band)
+        {
+            double mid = Math.Max(high * 0.45, high - band), u = f.At.X + f.At.Z;
+            for (int s = 0; s < 4; s++)
+            {
+                TownFrame g = f.Child(0, 0, 0, 90 * s);
+                double half = s % 2 == 0 ? w / 2 : d / 2, out_ = s % 2 == 0 ? d / 2 : w / 2;
+                m.Quad(surface, g.P(-half, 0, out_), g.P(half, 0, out_), g.P(half, mid, out_), g.P(-half, mid, out_), g.Way(0, 0, 1), foot, 1, u + 7 * s);
+                m.Quad(surface, g.P(-half, mid, out_), g.P(half, mid, out_), g.P(half, high, out_), g.P(-half, high, out_), g.Way(0, 0, 1), 1, eaves, u + 7 * s, mid);
+            }
+        }
+
+        // ---- (final, round 4) a square's life: what a market leaves at its edges, each piece alone, its front local +z
+
+        /// <summary>A well: a worn stone kerb on a slab apron, the dark of the water in it, a bucket beside it.</summary>
+        public static void Well(TownMesh m, TownFrame f, TownStyle st, int seed)
+        {
+            m.Box(st.Coping, f, -1.15, 1.15, -0.2, 0.05, -1.15, 1.15, 0.7);
+            m.Pole(st.Stone, f.P(0, 0, 0), f.P(0, 0.62, 0), 0.6, 0.52, 8, true, 0.85);
+            m.Pole("charred", f.P(0, 0.6, 0), f.P(0, 0.635, 0), 0.36, 0.36, 8, true);
+            m.Pole("basket", f.P(0.85, 0.05, 0.4), f.P(0.85, 0.38, 0.4), 0.14, 0.17, 8, true);
+            m.Pole("bamboo", f.P(-0.9, 0.05, -0.5), f.P(0.5, 0.66, 0.1), 0.02, 0.02, 4);
+        }
+
+        /// <summary>A market stall pushed back to a wall: a board on trestles under a cloth awning on four bamboo poles, baskets on it and by it.</summary>
+        public static void Stall(TownMesh m, TownFrame f, double wide, string cloth, TownStyle st, int detail, int seed)
+        {
+            double h = wide / 2;
+            m.Box(st.Plank, f, -h, h, 0.72, 0.78, -0.45, 0.45, 0.9, true);
+            foreach (int s in Sides) { m.Box(st.Timber, f, s * (h - 0.25) - 0.04, s * (h - 0.25) + 0.04, 0, 0.72, -0.4, 0.4, 0.7); }
+            foreach (int s in Sides) { m.Pole("bamboo", f.P(s * h, 0, -0.55), f.P(s * h, 2.45, -0.55), 0.03, 0.025, 5); m.Pole("bamboo", f.P(s * h, 0, 0.6), f.P(s * h, 1.95, 0.6), 0.03, 0.025, 5); }
+            m.Pole("bamboo", f.P(-h - 0.15, 2.45, -0.55), f.P(h + 0.15, 2.45, -0.55), 0.022, 0.022, 4);
+            m.Pole("bamboo", f.P(-h - 0.15, 1.95, 0.6), f.P(h + 0.15, 1.95, 0.6), 0.022, 0.022, 4);
+            // (the awning sagging between its poles, a strip at a time)
+            int strips = detail >= 2 ? 6 : 3;
+            for (int k = 0; k < strips; k++)
+            {
+                double x0 = -h - 0.1 + (wide + 0.2) * k / strips, x1 = -h - 0.1 + (wide + 0.2) * (k + 1) / strips;
+                double s0 = 0.1 * Math.Sin(Math.PI * k / strips), s1 = 0.1 * Math.Sin(Math.PI * (k + 1) / strips), shade = 0.85 + 0.15 * TownMesh.Hash(seed, k, 41);
+                m.Quad(cloth, f.P(x0, 1.83 - s0, 0.95), f.P(x1, 1.83 - s1, 0.95), f.P(x1, 2.47 - s1 * 0.4, -0.6), f.P(x0, 2.47 - s0 * 0.4, -0.6), f.Way(0, 1, 0.4), shade, shade);
+            }
+            if (detail == 0) return;
+            for (int k = 0; k < 4; k++)
+            {
+                double x = -h + 0.3 + (wide - 0.6) * TownMesh.Hash(seed, k, 42), y = k < 3 ? 0.78 + 0.13 : 0.16, z = k < 3 ? 0.1 * (k - 1) : 0.75;
+                m.Lump(k % 2 == 0 ? "basket" : "greens", f.P(x, y, z), new P3(0.2, 0.14, 0.2), f.Yaw, 0.04, 0, seed + k, 0.3, 8, 4);
+            }
+        }
+
+        /// <summary>A two-wheeled handcart left standing on its shafts.</summary>
+        public static void Cart(TownMesh m, TownFrame f, TownStyle st, int detail)
+        {
+            m.Box(st.Plank, f, -0.5, 0.5, 0.62, 0.7, -0.9, 0.9, 0.85, true);
+            foreach (int s in Sides)
+            {
+                m.Pole(st.Timber, f.P(s * 0.56, 0.5, 0), f.P(s * 0.64, 0.5, 0), 0.5, 0.5, detail >= 2 ? 14 : 9, true, 0.8);
+                m.Box(st.Timber, f, s * 0.5 - 0.03, s * 0.5 + 0.03, 0.7, 0.98, -0.9, 0.9, 0.9, false);
+                m.Pole(st.Timber, f.P(s * 0.42, 0.66, 0.9), f.P(s * 0.36, 0.04, 2.3), 0.035, 0.03, 5);
+            }
+            m.Pole(st.Timber, f.P(-0.56, 0.5, 0), f.P(0.56, 0.5, 0), 0.04, 0.04, 5);
+            m.Lump("basket", f.P(0.1, 0.9, -0.3), new P3(0.3, 0.2, 0.3), f.Yaw, 0.04, 0, 5, 0.3, 8, 4);
+            m.Lump("hemp", f.P(-0.12, 0.86, 0.4), new P3(0.34, 0.17, 0.26), f.Yaw + 30, 0.08, 0, 9, 0.3, 8, 4);
+        }
+
+        /// <summary>A drying rack: bamboo trestles carrying two or three round trays of greens, fish or silk cocoons.</summary>
+        public static void Rack(TownMesh m, TownFrame f, int trays, int seed)
+        {
+            double wide = 1.25 * trays;
+            foreach (int s in Sides)
+                foreach (int e in Sides) m.Pole("bamboo", f.P(s * wide / 2 + e * 0.28, 0, e * 0.3), f.P(s * wide / 2, 1.0, 0), 0.02, 0.018, 4);
+            foreach (int e in Sides) m.Pole("bamboo", f.P(-wide / 2 - 0.2, 0.98, e * 0.2), f.P(wide / 2 + 0.2, 0.98, e * 0.2), 0.02, 0.02, 4);
+            for (int k = 0; k < trays; k++)
+            {
+                double x = -wide / 2 + 0.62 + 1.25 * k;
+                m.Pole("basket", f.P(x, 1.0, 0), f.P(x, 1.04, 0), 0.56, 0.58, 12, false);
+                m.Pole(TownMesh.Hash(seed, k, 43) < 0.5 ? "greens" : "hemp", f.P(x, 1.02, 0), f.P(x, 1.05, 0), 0.5, 0.5, 12, true);
+            }
+        }
+
+        /// <summary>
+        /// A paifang across a way <paramref name="way"/> m wide along local x: two stone posts on drum stones, two beams and a lacquered board between them,
+        /// a small tiled roof over all.
+        /// </summary>
+        public static void Paifang(TownMesh m, TownFrame f, double way, double high, TownStyle st, int detail, int seed)
+        {
+            double h = way / 2;
+            foreach (int s in Sides)
+            {
+                m.Box(st.Stone, f, s * h - 0.22, s * h + 0.22, -0.3, high, -0.22, 0.22, 0.7, false, false);
+                m.Box(st.Coping, f, s * h - 0.36, s * h + 0.36, -0.2, 0.42, -0.6, 0.6, 0.7);
+                foreach (int e in Sides) m.Pole(st.Coping, f.P(s * h - 0.12, 0.78, e * 0.42), f.P(s * h + 0.12, 0.78, e * 0.42), 0.36, 0.36, 10, true, 0.8);
+            }
+            m.Box(st.Stone, f, -h - 0.5, h + 0.5, high - 1.0, high - 0.68, -0.16, 0.16, 0.85, true);
+            m.Box(st.Stone, f, -h - 0.3, h + 0.3, high - 0.22, high + 0.06, -0.18, 0.18, 0.85, true);
+            foreach (int e in Sides)
+            {
+                m.Box("lacquer", f, -h * 0.55, h * 0.55, high - 0.66, high - 0.24, e > 0 ? 0.02 : -0.08, e > 0 ? 0.08 : -0.02, 0.9, true);
+                for (int c = 0; c < 4; c++)
+                    for (int q = 0; q < 5; q++)
+                    {
+                        double a = TownMesh.Hash(seed + c, q, 35), b = TownMesh.Hash(seed + c, q, 36), l = 0.05 + 0.07 * TownMesh.Hash(seed + c, q, 37), t = 0.012;
+                        bool flat = q % 2 == 0;
+                        double x0 = (c - 1.5) * h * 0.25 + (a - 0.5) * 0.12, y0 = high - 0.45 + (b - 0.5) * 0.2;
+                        m.Quad("gilt", f.P(x0 - (flat ? l : t), y0 - (flat ? t : l), e * 0.083), f.P(x0 + (flat ? l : t), y0 - (flat ? t : l), e * 0.083), f.P(x0 + (flat ? l : t), y0 + (flat ? t : l), e * 0.083), f.P(x0 - (flat ? l : t), y0 + (flat ? t : l), e * 0.083), f.Way(0, 0, e));
+                    }
+            }
+            RowRoof(m, f, way + 1.0, 0.7, high + 0.06, st, Math.Min(1, detail), 0.1);
+        }
+
+        /// <summary>Rain standing in a worn hollow of the paving: a ragged pool about <paramref name="rx"/> by <paramref name="rz"/> m, a finger over the flags.</summary>
+        public static void Puddle(TownMesh m, P3 at, double rx, double rz, double yaw, int seed)
+        {
+            var f = new TownFrame(at, yaw);
+            const int n = 11;
+            P3 last = default, first = default;
+            for (int k = 0; k <= n; k++)
+            {
+                double a = 2 * Math.PI * k / n, r = 0.6 + 0.4 * TownMesh.Hash(seed, k % n, 49);
+                P3 p = f.P(Math.Cos(a) * rx * r, 0.015, Math.Sin(a) * rz * r);
+                if (k == 0) first = p; else m.Tri("puddle", f.P(0, 0.015, 0), last, k == n ? first : p, P3.Up);
+                last = p;
+            }
+        }
+
+        /// <summary>Flags lifted by a tree's roots round <paramref name="foot"/>: a few slabs tipped a hand high out of the paving, the roots running out under them.</summary>
+        public static void LiftedSlabs(TownMesh m, P3 foot, double from, TownStyle st, int seed)
+        {
+            for (int k = 0; k < 7; k++)
+            {
+                double a = 2 * Math.PI * (k + 0.3 * TownMesh.Hash(seed, k, 44)) / 7, r = from + 0.5 + 0.9 * TownMesh.Hash(seed, k, 45), lift = 0.05 + 0.1 * TownMesh.Hash(seed, k, 46);
+                var f = new TownFrame(foot + new P3(Math.Cos(a) * r, 0, Math.Sin(a) * r), 90 - a * 180 / Math.PI + 20 * (TownMesh.Hash(seed, k, 47) - 0.5));
+                // (tipped up toward the trunk: its inner edge raised, the gap under it dark)
+                m.Quad(st.Coping, f.P(-0.55, 0.012, 0.45), f.P(0.55, 0.012, 0.45), f.P(0.55, lift, -0.4), f.P(-0.55, lift, -0.4), P3.Up, 0.85, 1);
+                m.Quad("charred", f.P(-0.55, 0, -0.4), f.P(0.55, 0, -0.4), f.P(0.55, lift, -0.4), f.P(-0.55, lift, -0.4), f.Way(0, 0, -1));
+                m.Pole("willowbark", foot + new P3(Math.Cos(a) * from * 0.6, 0.22, Math.Sin(a) * from * 0.6), foot + new P3(Math.Cos(a) * (r + 0.3), -0.04, Math.Sin(a) * (r + 0.3)), 0.1, 0.035, 5);
             }
         }
 

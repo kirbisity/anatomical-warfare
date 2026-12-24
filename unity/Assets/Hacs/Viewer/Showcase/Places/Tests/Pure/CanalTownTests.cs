@@ -105,12 +105,14 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             List<TownPlan.Block> built = CanalTown.For("canaltown").Build();
             int vertices = built.Sum(b => b.Mesh.Vertices);
             TestContext.WriteLine(built.Count + " blocks, " + built.Sum(b => b.Mesh.Parts.Count) + " renderers (" + built.Where(b => b.Cast).Sum(b => b.Mesh.Parts.Count) + " casting), " + vertices + " vertices, " + built.Sum(b => b.Mesh.Triangles) + " triangles");
-            Assert.That(vertices, Is.InRange(150000, 450000));
+            Assert.That(vertices, Is.InRange(150000, 470000));   // (round 4: 450 000 before the square's life and each house's own staining; its battles stood at 7.8 ms of 16.7)
             Assert.That(built.Count, Is.LessThan(150));
             foreach (P3 p in Points(built))
             {
                 Assert.That(!double.IsNaN(p.X + p.Y + p.Z));
                 // (over 3 m the square's old tree, at its west end, may reach its boughs)
+                // (round 4: what lies flat on the flags, the rain in their hollows and the gutters' slots, stops nobody)
+                if (p.Y >= 0 && p.Y < 0.02) continue;
                 Assert.That(p.Y > 3 || Math.Abs(p.X) >= CanalTown.CourtX || Math.Abs(p.Z) >= CanalTown.CourtZ, "on the court at " + p.X + ", " + p.Y + ", " + p.Z);
             }
             foreach (P3 n in built.SelectMany(b => b.Mesh.Parts.Values).SelectMany(q => q.Normals)) if (!(Math.Abs(n.Length - 1) < 1e-6)) Assert.Fail("a normal of length " + n.Length);
@@ -204,7 +206,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             {
                 ResolvedLook day = PlaceLookResolver.ResolvePreset("canaltown", WeatherPresets.For("canaltown", weather));
                 Assert.That(day.Data.Source, Is.EqualTo(PlaceSource.OpenAir), weather);
-                Assert.That(PlaceWeatherLook.For("canaltown", day.Data.WeatherName, day.OwnWeather), Is.SameAs(PlaceWeatherLook.WetTown), weather);
+                Assert.That(PlaceWeatherLook.For("canaltown", day.Data.WeatherName, day.OwnWeather), Is.SameAs(day.Data.WeatherName == "canalmist" ? PlaceWeatherLook.CanalDawn : PlaceWeatherLook.WetTown), weather);   // (round 4: its own day the low sun through the mist; the overcast under its showers and its cloud)
                 ResolvedLook night = PlaceLookResolver.ResolvePreset("canaltown", PlaceHours.Compose("canaltown", "night", weather));
                 Assert.That(night.Data.Night && night.Data.Wet == day.Data.Wet && night.Data.FallKind == day.Data.FallKind, weather);
             }

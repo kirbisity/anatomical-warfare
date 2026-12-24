@@ -18,6 +18,30 @@ namespace Hacs.Viewer.Showcase.Places
         };
 
         /// <summary>
+        /// (final, round 4) The canal town's own day (its weather "canalmist" there: <see cref="Named"/> "canaltown:canalmist"): a low sun through the morning mist
+        /// over the water, warm on the lime walls, the gables' long shadows blue across the wet flags, the far bank pale in the mist. After the dawn picture of
+        /// the stone bridge (mean 140, p5 62, p50 138, p95 229; the shade cool and near grey). FIRST VALUES, written unseen. The overcast forenoon stays the
+        /// wet town's, under "canalcloudy" and "canalshowers" and at every other place.
+        /// </summary>
+        public static PlaceWeatherLook CanalDawn;
+
+        private static PlaceWeatherLook MorningOnTheCanal()
+        {
+            PlaceWeatherLook dawn = WetTown.Copy();
+            dawn.Name = "canaldawn";
+            // (the light: the sun 15 degrees up and several times the overcast's, the sky's fill down so the shade is a shade; turned to rake the square from over the canal)
+            dawn.SunHeight = 15f; dawn.SunTurn = 0f; dawn.SunGain = 6f; dawn.FillGain = 1.3f; dawn.FigureFill = 1.3f;
+            dawn.Exposure = 0.6f; dawn.Contrast = 6f; dawn.Saturation = 8f; dawn.Temperature = 12f; dawn.ShadowsCool = 0.3f; dawn.HighlightsWarm = 0.3f;
+            // (the air: the mist thicker and deeper on the water and lit warm toward the sun, the shafts through the gaps between the roofs)
+            dawn.Haze = 0.3f; dawn.HazeLight = 1.1f; dawn.HazeRed = 1.12f; dawn.HazeBlue = 0.92f; dawn.Aerial = 0.22f; dawn.Mist = 0.011f; dawn.MistHeight = 2.6f; dawn.MistSun = 1f; dawn.Shafts = 0.9f; dawn.Bloom = 0.22f;
+            // (the sky: a photographed clear one behind the mist in place of the deck's repeating cloud: Poly Haven's kloofendal_43d_clear_puresky, CC0, in the project
+            // already as the Colosseum's; its sun at 0.600 across and 43 degrees up, turned and lowered onto ours; pale to a third of the way up)
+            dawn.SkyMapPath = "Assets/ThirdParty/PolyHaven/kloofendal_43d_clear_puresky/kloofendal_43d_clear_puresky_4k.hdr"; dawn.SkyMapSunU = 0.6f; dawn.SkyMapSunEl = 43f; dawn.SkyMapShare = 1f;
+            dawn.SkyMapGain = 1f; dawn.SkyMapSaturation = 0.7f; dawn.SkyMapHaze = 0.45f; dawn.SkyMapHazeRise = 0.35f; dawn.SkyMapGlow = 0.5f;
+            return dawn;
+        }
+
+        /// <summary>
         /// A lamplit town by night, no snow under it to carry the moon (FIRST VALUES): the blue hour's night with more moon and sky on the walls and the paving, its lanterns and its lit
         /// windows the light the fight is seen by.
         /// </summary>
