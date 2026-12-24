@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -195,6 +196,113 @@ namespace Hacs.Viewer
             for (int s = 0; s < d.Triangles.Count; s++) mesh.SetTriangles(d.Triangles[s], s, false);
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
             return new SplitMesh { Mesh = mesh, Parts = d.Parts };
+        }
+
+        /// <summary>A vertex but for its colour, small: its shape in floats (a half's step is 1 mm on a man's), the rest in 16 bits or 8.</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct PackedVertex
+        {
+            public Vector3 Point;
+            public short NormalX, NormalY, NormalZ, NormalW;
+            public sbyte TangentX, TangentY, TangentZ, TangentW;
+            public Vector2 Uv;
+            public Half4 Bare, Bones, Weights;
+            public ushort Sway, Air;
+            public Half4 FallOff, FallWay;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Half4
+        {
+            public ushort X, Y, Z, W;
+            public Half4(float x, float y, float z, float w) { X = Mathf.FloatToHalf(x); Y = Mathf.FloatToHalf(y); Z = Mathf.FloatToHalf(z); W = Mathf.FloatToHalf(w); }
+            public Half4(Vector4 v) : this(v.x, v.y, v.z, v.w) { }
+        }
+
+        private static readonly VertexAttributeDescriptor[] PackedLayout =
+        {
+            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.SNorm16, 4),
+            new VertexAttributeDescriptor(VertexAttribute.Tangent, VertexAttributeFormat.SNorm8, 4),
+            new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float16, 4, 1),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float16, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float16, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float16, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord4, VertexAttributeFormat.Float16, 2),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord5, VertexAttributeFormat.Float16, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord6, VertexAttributeFormat.Float16, 4),
+        };
+
+        /// <summary>A split mesh as the GPU takes it, made on any thread: the paints of one build share all but their colours.</summary>
+        public sealed class PackedSplit
+        {
+            public string Name;
+            public PackedVertex[] Vertices;
+            public Half4[] Paint;
+            public int[] Indices;
+            public SubMeshDescriptor[] Submeshes;
+            public SplitPart[] Parts;
+        }
+
+        /// <summary><paramref name="d"/> packed; <paramref name="shared"/>: another paint of the same arrays, packed already, or null.</summary>
+        public static PackedSplit Pack(SplitData d, PackedSplit shared)
+        {
+            var paint = new Half4[d.Vertices];
+            for (int v = 0; v < paint.Length; v++) paint[v] = new Half4(d.Paint[v].r, d.Paint[v].g, d.Paint[v].b, d.Paint[v].a);
+            if (shared != null) return new PackedSplit { Name = d.Name, Vertices = shared.Vertices, Paint = paint, Indices = shared.Indices, Submeshes = shared.Submeshes, Parts = shared.Parts };
+            short S16(float x) => (short)Mathf.RoundToInt(Mathf.Clamp(x, -1f, 1f) * 32767f);
+            sbyte S8(float x) => (sbyte)Mathf.RoundToInt(Mathf.Clamp(x, -1f, 1f) * 127f);
+            var vertices = new PackedVertex[d.Vertices];
+            for (int v = 0; v < vertices.Length; v++)
+            {
+                Vector3 n = d.Turned[v];
+                Vector4 t = d.Tangents != null ? d.Tangents[v] : new Vector4(1, 0, 0, 1);
+                Vector2 loose = d.Loose != null ? d.Loose[v] : Vector2.zero;
+                vertices[v] = new PackedVertex
+                {
+                    Point = d.Points[v],
+                    NormalX = S16(n.x), NormalY = S16(n.y), NormalZ = S16(n.z),
+                    TangentX = S8(t.x), TangentY = S8(t.y), TangentZ = S8(t.z), TangentW = S8(t.w),
+                    Uv = d.Uv0 != null ? d.Uv0[v] : Vector2.zero,
+                    Bare = new Half4(d.Bare[v].x, d.Bare[v].y, d.Bare[v].z, 0f),
+                    Bones = new Half4(d.Bones[v]), Weights = new Half4(d.Weights[v]),
+                    Sway = Mathf.FloatToHalf(loose.x), Air = Mathf.FloatToHalf(loose.y),
+                    FallOff = new Half4(d.FallOff[v]), FallWay = new Half4(d.FallWay[v]),
+                };
+            }
+            int count = 0;
+            foreach (int[] list in d.Triangles) count += list.Length;
+            var indices = new int[count];
+            var submeshes = new SubMeshDescriptor[d.Triangles.Count];
+            int at = 0;
+            for (int s = 0; s < submeshes.Length; s++)
+            {
+                int[] list = d.Triangles[s];
+                list.CopyTo(indices, at);
+                submeshes[s] = new SubMeshDescriptor(at, list.Length) { firstVertex = 0, vertexCount = d.Vertices, bounds = Everywhere };
+                at += list.Length;
+            }
+            return new PackedSplit { Name = d.Name, Vertices = vertices, Paint = paint, Indices = indices, Submeshes = submeshes, Parts = d.Parts };
+        }
+
+        private static readonly Bounds Everywhere = new Bounds(Vector3.zero, Vector3.one * 100000f);
+
+        /// <summary>The Unity mesh of <paramref name="p"/> (the main thread), on the GPU alone: nothing reads it back. <paramref name="readable"/>: kept for a test.</summary>
+        public static SplitMesh Upload(PackedSplit p, bool readable = false)
+        {
+            const MeshUpdateFlags quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontResetBoneBounds;
+            var mesh = new Mesh { name = p.Name };
+            mesh.SetVertexBufferParams(p.Vertices.Length, PackedLayout);
+            mesh.SetVertexBufferData(p.Vertices, 0, 0, p.Vertices.Length, 0, quiet);
+            mesh.SetVertexBufferData(p.Paint, 0, 0, p.Paint.Length, 1, quiet);
+            mesh.SetIndexBufferParams(p.Indices.Length, IndexFormat.UInt32);
+            mesh.SetIndexBufferData(p.Indices, 0, 0, p.Indices.Length, quiet);
+            mesh.subMeshCount = p.Submeshes.Length;
+            for (int s = 0; s < p.Submeshes.Length; s++) mesh.SetSubMesh(s, p.Submeshes[s], quiet);
+            mesh.bounds = Everywhere;
+            if (!readable) mesh.UploadMeshData(true);
+            return new SplitMesh { Mesh = mesh, Parts = p.Parts };
         }
 
         /// <summary>Four floats a vertex (x, y, z, w) with z mirrored.</summary>

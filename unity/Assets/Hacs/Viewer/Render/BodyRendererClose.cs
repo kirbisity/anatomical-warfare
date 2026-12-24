@@ -9,8 +9,8 @@ namespace Hacs.Viewer
 {
     /// <summary>
     /// The crowd's close men (<see cref="CloseMen"/>): the tallest on the screen, the man played and the man he is locked on, each drawn in his outfit's loft at a lead's own detail. An outfit's
-    /// close body is built at the load beside its crowd one (<see cref="Work(DressGroup)"/>), over the same body and the same bones, so a man changes from one to the other by the mesh alone, with
-    /// the two fading into each other on the way; nothing is made when the camera moves, and nothing is allocated a frame.
+    /// close body is built when a man of it first comes near (<see cref="CloseAhead"/>), on a worker while the battle runs on the crowd's body, over the same body and the same bones, so a man changes
+    /// from one to the other by the mesh alone, with the two fading into each other on the way. An outfit none of whose men comes near costs nothing.
     /// </summary>
     public sealed partial class BodyRenderer
     {
@@ -20,6 +20,124 @@ namespace Hacs.Viewer
         /// <summary>The phone's tier: no close men there.</summary>
         public static bool Phone = Application.isMobilePlatform;
         public static bool CloseOn => CloseMost > 0 && !Phone;
+
+        private static bool CloseLofts => CloseOn && Detail != null;
+
+        /// <summary>An outfit's close body is wanted from this share of the height its men are drawn close at: a man walking up finds it made.</summary>
+        private const double CloseAhead = 0.6;
+        /// <summary>Close bodies built at once.</summary>
+        public static int CloseWorkers = Math.Max(1, Math.Min(2, SystemInfo.processorCount / 6));
+        private int _closeRunning;
+
+        /// <summary>What a worker makes of an outfit's close body: each paint's mesh, packed, with what its materials are chosen by; and its wrists.</summary>
+        private sealed class CloseMade
+        {
+            public SplitMeshes.PackedSplit[] Split;
+            public ArmourPaint[] Paint;
+            public HandForm.WristFitResult[] Wrists;
+            public double Ms;
+        }
+
+        /// <summary>Outfits wanted close and not made yet.</summary>
+        public int CloseWaiting
+        {
+            get
+            {
+                int waiting = 0;
+                foreach (DressGroup g in _groups) if (g.Close == null && !g.CloseFailed && (g.CloseWant > 0 || g.CloseTask != null)) waiting++;
+                return waiting;
+            }
+        }
+
+        /// <summary>(a proof) The close bodies made: how many outfits, their paints, a build's time on a worker and the longest of a paint on the main thread (ms).</summary>
+        public string CloseSummary()
+        {
+            int paints = 0;
+            foreach (DressGroup g in _groups) if (g.Close != null) paints += g.Close.Length;
+            return string.Format(CultureInfo.InvariantCulture, "close bodies: {0} of {1} outfits, {2} paints, {3:F0} MB; build {4:F0} ms on a worker, a paint's upload {5:F1} ms at most", _closeOutfits, _groups.Count, paints, _closeBytes / 1048576.0,
+                _closeOutfits > 0 ? _closeBuildMs / _closeOutfits : 0, _closeUploadMs);
+        }
+
+        private int _closeOutfits;
+        private long _closeBytes;
+        private double _closeBuildMs, _closeUploadMs;
+
+        /// <summary>Once a frame: one paint of a finished close body made into its mesh, and the free workers given the wanted outfits, that of the tallest man first.</summary>
+        private void PumpClose()
+        {
+            foreach (DressGroup g in _groups)
+            {
+                if (g.CloseTask == null || !g.CloseTask.IsCompleted) continue;
+                if (g.CloseTask.IsFaulted)
+                {
+                    g.CloseFailed = true;
+                    g.Note = "no close body: " + g.CloseTask.Exception.GetBaseException().Message;
+                    CloseEnds(g);
+                    continue;
+                }
+                CloseMade made = g.CloseTask.Result;
+                long from = System.Diagnostics.Stopwatch.GetTimestamp();
+                int k = g.CloseDone++;
+                g.CloseMaking ??= new Skin[made.Split.Length];
+                ArmourSkin close = ArmourSkins.Make(made.Paint[k], _armourShader, SplitMeshes.Upload(made.Split[k]));
+                g.CloseMaking[k] = new Skin { Near = close.Split.Mesh, Materials = close.Materials, Men = g.Variants[k].Men.ToArray(), Dress = true, Badge = BadgeOf(g.Info) };
+                _closeBytes += made.Split[k].Vertices.LongLength * (System.Runtime.InteropServices.Marshal.SizeOf<SplitMeshes.PackedVertex>() + 8) + made.Split[k].Indices.LongLength * 4;
+                made.Split[k] = null;
+                _closeUploadMs = Math.Max(_closeUploadMs, (System.Diagnostics.Stopwatch.GetTimestamp() - from) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+                if (g.CloseDone < made.Split.Length) return;
+                g.CloseWrists = made.Wrists;
+                g.Close = g.CloseMaking;
+                _closeOutfits++;
+                _closeBuildMs += made.Ms;
+                CloseEnds(g);
+                return;
+            }
+            while (_closeRunning < CloseWorkers)
+            {
+                DressGroup next = null;
+                foreach (DressGroup g in _groups)
+                    if (g.CloseWant > 0 && g.Close == null && g.CloseTask == null && !g.CloseFailed && g.Skin >= 0 && (next == null || g.CloseWant > next.CloseWant)) next = g;
+                if (next == null) return;
+                next.CloseTask = System.Threading.Tasks.Task.Factory.StartNew(() =>
+                {
+                    System.Threading.Thread.CurrentThread.Priority = System.Threading.ThreadPriority.Lowest;
+                    return MakeClose(next);
+                }, System.Threading.CancellationToken.None, System.Threading.Tasks.TaskCreationOptions.LongRunning, System.Threading.Tasks.TaskScheduler.Default);
+                _closeRunning++;
+            }
+        }
+
+        private void CloseEnds(DressGroup g)
+        {
+            g.CloseTask = null;
+            _closeRunning--;
+            foreach (Variant v in g.Variants) v.Plan = null;
+        }
+
+        /// <summary>A worker's job: the outfit lofted at a lead's detail, each paint packed, and nothing else of the build kept.</summary>
+        private static CloseMade MakeClose(DressGroup g)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            Made[] of = Work(g, null, far: false);
+            var made = new CloseMade { Split = new SplitMeshes.PackedSplit[of.Length], Paint = new ArmourPaint[of.Length], Wrists = new HandForm.WristFitResult[2] };
+            for (int k = 0; k < of.Length; k++)
+            {
+                ArmourPaint p = of[k].Paint;
+                made.Split[k] = SplitMeshes.Pack(of[k].Split, k > 0 && of[k].Split.Points == of[0].Split.Points ? made.Split[0] : null);
+                made.Paint[k] = new ArmourPaint { Palette = p.Palette, Matte = p.Matte, Lacquer = p.Lacquer, Cord = p.Cord, Kind = p.Kind };
+            }
+            FitFinal built = of[0].Paint.Final;
+            BodyRecord body = g.Body;
+            D3[] joints = BaseBody.BindJointsOf(g.Rig, Rig.BindPoints(body), body.HeightM, body.Base.Apart, body.Base.WristToFist).Bind;
+            for (int s = 0; s < 2; s++)
+            {
+                int bone = s == 0 ? Rig.LForearm : Rig.RForearm;
+                made.Wrists[s] = HandForm.WristFit(built.Positions, in g.BindFrames[bone], joints[s == 0 ? P.LHand : P.RHand], body.Base.WristToFist, body.HeightM / 1.8,
+                    v => HandsFeetRenderer.OnBone(built.SkinIndex, built.SkinWeight, v, bone), v => built.Regions == null || built.Regions[v] == "skin");
+            }
+            made.Ms = clock.Elapsed.TotalMilliseconds;
+            return made;
+        }
 
         private static double CloseAsked(string name, double otherwise)
         {
@@ -52,18 +170,15 @@ namespace Hacs.Viewer
         /// <summary>How much of him is drawn close (0 none, 1 all).</summary>
         public float CloseShareOf(int i) => Lofted(i) && _men[i].Crowd ? _men[i].CloseShare : 0f;
 
-        /// <summary>The close body crowd man <paramref name="i"/>'s hands meet, his outfit's: as built (kept until <see cref="CloseFitted"/>), its body, rig and bones at rest, and which outfit; false: none.</summary>
-        public bool CloseBody(int i, out FitFinal built, out BodyRecord body, out BaseRig rig, out BoneFrame[] bind, out int outfit)
+        /// <summary>The close body crowd man <paramref name="i"/>'s hands meet, his outfit's: its record, its two wrists as measured, and which outfit; false: none is made.</summary>
+        public bool CloseBody(int i, out BodyRecord body, out HandForm.WristFitResult[] wrists, out int outfit)
         {
-            built = null; body = null; rig = null; bind = null; outfit = -1;
+            body = null; wrists = null; outfit = -1;
             if (!Lofted(i) || _men[i].DressGroup < 0) return false;
             DressGroup g = _groups[outfit = _men[i].DressGroup];
-            built = g.CloseBuilt; body = g.Body; rig = g.Rig; bind = g.BindFrames;
-            return built != null;
+            body = g.Body; wrists = g.CloseWrists;
+            return wrists != null;
         }
-
-        /// <summary>The hands are fitted: the close bodies' arrays let go (their meshes are made).</summary>
-        public void CloseFitted() { foreach (DressGroup g in _groups) g.CloseBuilt = null; }
 
         /// <summary>Once a frame, before the men are chosen: who is close, and whether the camera has cut.</summary>
         private void CloseFrameBegin(IFrameSource source, FrameBuffer frame, Vector3 eye, double scale)
@@ -78,15 +193,23 @@ namespace Hacs.Viewer
             _close.Px = ClosePx;
             _close.Begin();
             if (_close.Most == 0) return;
+            foreach (DressGroup g in _groups) g.CloseWant = 0;
             for (int i = 0; i < _men.Length; i++)
             {
                 Man man = _men[i];
-                if (man == null || man.DressGroup < 0 || _groups[man.DressGroup].Close == null) continue;
+                if (man == null || man.DressGroup < 0) continue;
+                DressGroup group = _groups[man.DressGroup];
                 Vector3 pelvis = frame.Particle(i, P.Pelvis);
                 double px = i == _played || i == _lockedOn ? CloseMen.Always : CrowdLod.ScreenPx(scale, man.HeightM, (pelvis - eye).magnitude);
+                if (group.Close == null)
+                {
+                    if (CloseLofts && !WarmRender.Warming && px >= ClosePx * CloseAhead && px > group.CloseWant) group.CloseWant = px;
+                    continue;
+                }
                 if (px < ClosePx * (1 - CloseMen.Hysteresis) || !InView(pelvis, (float)CrowdLod.CullRadius)) continue;
                 _close.Add(i, px);
             }
+            if (CloseLofts) PumpClose();
         }
 
         /// <summary>The man played, and the man he is locked on (the packet says only where that one stands).</summary>
@@ -112,8 +235,7 @@ namespace Hacs.Viewer
         {
             bool close = _close.Has(i);
             if (!close && man.CloseShare <= 0) return;
-            // (the load's warm frames draw every close man part faded, so the fade's shaders are made then)
-            man.CloseShare = WarmRender.Warming ? close ? 0.5f : 0f : CloseHeld >= 0 && close ? CloseHeld : CloseMen.Faded(man.CloseShare, close, _cut || man.Stale, _fadeSeconds);
+            man.CloseShare = CloseHeld >= 0 && close ? CloseHeld : CloseMen.Faded(man.CloseShare, close, _cut || man.Stale, _fadeSeconds);
             if (man.CloseShare <= 0) return;
             man.Draw.Far = false;
             _closeDrawn.Add(i);
@@ -122,6 +244,15 @@ namespace Hacs.Viewer
         /// <summary>The close men's bodies: those of an outfit and paint whole in one call a part, and each man fading both ways, alone.</summary>
         private void DrawClose()
         {
+            // (the load's warm frames draw each outfit's crowd body part faded once, for no close body is made yet: the fade's shaders are made then)
+            if (WarmRender.Warming && CloseLofts)
+                foreach (DressGroup g in _groups)
+                {
+                    if (g.Skin < 0 || g.Men.Count == 0) continue;
+                    _bases[0] = _men[g.Men[0]].Block;
+                    _colours[0] = new Vector4(1, 1, 1, 0.5f);
+                    DrawDress(_skins[g.Skin], 1, ShadowCastingMode.On, fading: true);
+                }
             for (int a = 0; a < _closeDrawn.Count; a++)
             {
                 Man man = _men[_closeDrawn[a]];

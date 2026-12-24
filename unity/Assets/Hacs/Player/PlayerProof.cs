@@ -320,6 +320,7 @@ namespace Hacs.Player
             Out(string.Format(CultureInfo.InvariantCulture, "peak memory: unity allocated {0:F0} MB (Profiler.GetTotalAllocatedMemoryLong), reserved {1:F0} MB, mono heap {2:F0} MB; process working set {3} MB now, peak {4} MB (OS counters)",
                 peakUnity / 1048576.0, Profiler.GetTotalReservedMemoryLong() / 1048576.0, GC.GetTotalMemory(false) / 1048576.0,
                 peakWsSeen < 0 ? "n/a" : peakWsSeen.ToString("F0", CultureInfo.InvariantCulture), peakWs < 0 ? "n/a" : peakWs.ToString("F0", CultureInfo.InvariantCulture)));
+            if (Watched != null && Watched.Bodies != null) Out(Watched.Bodies.CloseSummary());
             if (_toVerdict)
             {
                 Out(verdictWorld >= 0

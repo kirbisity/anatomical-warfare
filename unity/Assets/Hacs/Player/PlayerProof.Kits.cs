@@ -444,6 +444,9 @@ namespace Hacs.Player
         {
             for (int i = 0; i < 4; i++) yield return null;
             yield return new WaitForSecondsRealtime(0.6f);
+            // (the men the camera has come to are made close on a worker)
+            for (float until = Time.realtimeSinceStartup + 12f; Watched != null && Watched.Bodies != null && Watched.Bodies.CloseWaiting > 0 && Time.realtimeSinceStartup < until;) yield return null;
+            yield return new WaitForSecondsRealtime(0.3f);
             KitCheck.Caption();
             yield return Shot(name);
             yield return null;

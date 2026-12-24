@@ -231,7 +231,6 @@ namespace Hacs.Viewer
                     CrowdFeet++;
                     man.Hands = false;
                     man.Crowd = true;
-                    if (dress.DrawsHands) FitClose(man, i, bodies);
                     _men[i] = man;
                     _draws = true;
                     continue;
@@ -273,11 +272,10 @@ namespace Hacs.Viewer
                 _men[i] = man;
                 _draws = true;
             }
-            bodies.CloseFitted();
             MakeCrowdShoes();
         }
 
-        private static bool OnBone(int[] index, float[] weight, int v, int bone)
+        internal static bool OnBone(int[] index, float[] weight, int v, int bone)
         {
             float rides = 0;
             for (int s = v * 4; s < v * 4 + 4; s++) if (index[s] == bone) rides += weight[s];
@@ -296,10 +294,10 @@ namespace Hacs.Viewer
         // (each outfit's two wrists, met once: its men's hands are one build, so that they share their meshes)
         private readonly Dictionary<int, HandForm.WristFitResult[]> _closeWrists = new Dictionary<int, HandForm.WristFitResult[]>();
 
-        /// <summary>A crowd man's hands for when he is close (<see cref="CloseMen"/>): a lead's, met to his outfit's close body; none where it has none.</summary>
+        /// <summary>A crowd man's hands, made when he is first close (<see cref="CloseMen"/>): a lead's, met to his outfit's close body; none where it has none.</summary>
         private void FitClose(Man man, int i, BodyRenderer bodies)
         {
-            if (!bodies.CloseBody(i, out FitFinal built, out BodyRecord body, out BaseRig rig, out BoneFrame[] bind, out int outfit)) return;
+            if (!bodies.CloseBody(i, out BodyRecord body, out HandForm.WristFitResult[] measured, out int outfit)) return;
             HandsFeetDress dress = man.Dress;
             string kitHands = bodies.KitHandsOf(i);
             if (kitHands != null) dress.Cover = kitHands;
@@ -310,13 +308,9 @@ namespace Hacs.Viewer
             if (!_closeWrists.TryGetValue(outfit, out HandForm.WristFitResult[] wrists))
             {
                 _closeWrists[outfit] = wrists = new HandForm.WristFitResult[2];
-                D3[] joints = BaseBody.BindJointsOf(rig, Rig.BindPoints(body), body.HeightM, body.Base.Apart, body.Base.WristToFist).Bind;
                 for (int s = 0; s < 2; s++)
                 {
-                    int bone = s == 0 ? Rig.LForearm : Rig.RForearm;
-                    HandForm.WristFitResult wrist = HandForm.WristFit(built.Positions, in bind[bone], joints[s == 0 ? P.LHand : P.RHand], body.Base.WristToFist, body.HeightM / 1.8,
-                        v => OnBone(built.SkinIndex, built.SkinWeight, v, bone), v => built.Regions == null || built.Regions[v] == "skin");
-                    wrists[s] = kitHands == null ? wrist?.Coarse(dress.Heel) : kitHands == "tekko" ? HandForm.WristFitResult.UnderKote(dress.Heel) : HandForm.WristFitResult.OverVambrace(dress.Heel);
+                    wrists[s] = kitHands == null ? measured[s]?.Coarse(dress.Heel) : kitHands == "tekko" ? HandForm.WristFitResult.UnderKote(dress.Heel) : HandForm.WristFitResult.OverVambrace(dress.Heel);
                     if (kitHands == null && wrists[s] != null && bodies.KitSleeves(i)) wrists[s].Sleeved = true;
                 }
             }
@@ -343,6 +337,7 @@ namespace Hacs.Viewer
             Man man = _men[i];
             BoneFrame[] frames = bodies.FramesOf(i);
             if (frames == null) return;
+            if (man.Crowd && man.Hands2[0] == null && man.Dress.DrawsHands && bodies.CloseMan(i)) FitClose(man, i, bodies);
             bool close = man.Crowd && man.Hands2[0] != null && bodies.CloseMan(i);
             // (made on a worker, and shown once both are there: till then his fists, or his kit's hands)
             if (close) close = ReadyHands(source, frame, man, i, frames);

@@ -192,9 +192,14 @@ namespace Hacs.Viewer
             public readonly List<Skin> Uploaded = new List<Skin>();
             /// <summary>(proof, -hacsCrowdDetailAB) The group's skins at the other loft detail, swapped in by <see cref="SwapCrowdDetail"/>.</summary>
             public Skin[] Other;
-            /// <summary>Its close body in each of its paints (<see cref="CloseMen"/>; null: none), and that body as built, until the hands are fitted to it.</summary>
+            /// <summary>Its close body in each of its paints (<see cref="CloseMen"/>; null: none yet), the wrists of that body, and its making: the paints made of it so far, the tallest man who wants it.</summary>
             public Skin[] Close;
-            public FitFinal CloseBuilt;
+            public HandForm.WristFitResult[] CloseWrists;
+            public Task<CloseMade> CloseTask;
+            public Skin[] CloseMaking;
+            public int CloseDone;
+            public double CloseWant;
+            public bool CloseFailed;
             public int Skin = -1;
             public bool Failed;
             public string Note;
@@ -218,8 +223,6 @@ namespace Hacs.Viewer
             public SplitMeshes.SplitData Split;
             public FarMesh Far;
             public Vector4 Mean;
-            /// <summary>The same paint on the outfit's close body (no far body of its own), or null.</summary>
-            public Made Close;
         }
 
         private readonly List<DressGroup> _groups = new List<DressGroup>();
@@ -498,18 +501,7 @@ namespace Hacs.Viewer
         private static float Linear(float c) => c <= 0.04045f ? c / 12.92f : (float)Math.Pow((c + 0.055) / 1.055, 2.4);
 
         /// <summary>A worker's job: the group's dress built and painted, its occlusion, its far body in its colours and its mean colour.</summary>
-        private static Made[] Work(DressGroup g)
-        {
-            Made[] made = Work(g, Detail);
-            if (!CloseOn || Detail == null) return made;
-            try
-            {
-                Made[] close = Work(g, null, far: false);
-                for (int k = 0; k < made.Length; k++) made[k].Close = close[k];
-            }
-            catch (Exception e) when (e is NotSupportedException || e is InvalidOperationException) { g.Note = "no close body: " + e.Message; }
-            return made;
-        }
+        private static Made[] Work(DressGroup g) => Work(g, Detail);
 
         /// <summary>
         /// (proof) Each made group built again at the other loft detail (the page's own if the crowd's is coarser, else half), its skins kept aside: the same
@@ -540,7 +532,7 @@ namespace Hacs.Viewer
                     }
                 }
                 catch (Exception) { g.Other = null; }
-                foreach (Variant v in g.Variants) v.Plan = null;
+                if (!CloseLofts) foreach (Variant v in g.Variants) v.Plan = null;
             }
         }
 
@@ -608,7 +600,7 @@ namespace Hacs.Viewer
                 };
             }
             if (Profile) Note("paints all", lap, bytes);
-            g.BuildMs += clock.Elapsed.TotalMilliseconds;
+            if (far) g.BuildMs += clock.Elapsed.TotalMilliseconds;
             return made;
         }
 
@@ -729,14 +721,6 @@ namespace Hacs.Viewer
                     Badge = BadgeOf(g.Info),
                 });
                 g.Vertices += made[k].Paint.Final.Vertices + made[k].Far.Vertices;
-                if (made[k].Close != null)
-                {
-                    ArmourSkin close = ArmourSkins.Make(made[k].Close.Paint, _armourShader, SplitMeshes.Upload(made[k].Close.Split));
-                    g.Close ??= new Skin[made.Length];
-                    g.Close[k] = new Skin { Near = close.Split.Mesh, Materials = close.Materials, Men = g.Variants[k].Men.ToArray(), Dress = true, Badge = BadgeOf(g.Info) };
-                    g.CloseBuilt ??= made[k].Close.Paint.Final;
-                    g.Vertices += close.Vertices;
-                }
                 foreach (int i in g.Variants[k].Men)
                 {
                     _men[i].DressLot = k;
@@ -763,14 +747,12 @@ namespace Hacs.Viewer
                 g.Note = inner.GetType().Name + ": " + inner.Message;
                 foreach (Skin made in g.Uploaded) DestroySkinMeshes(made);
                 g.Uploaded.Clear();
-                if (g.Close != null) foreach (Skin made in g.Close) if (made != null) DestroySkinMeshes(made);
-                g.Close = null;
-                g.CloseBuilt = null;
             }
             finally
             {
                 g.MakeMs = Math.Max(g.MakeMs, clock.Elapsed.TotalMilliseconds);
-                if (done) foreach (Variant v in g.Variants) v.Plan = null;
+                // (the plans are the close body's too)
+                if (done && !CloseLofts) foreach (Variant v in g.Variants) v.Plan = null;
             }
             return done;
         }
@@ -849,9 +831,12 @@ namespace Hacs.Viewer
             {
                 foreach (Skin made in g.Uploaded) DestroySkinMeshes(made);
                 if (g.Other != null) foreach (Skin made in g.Other) DestroySkinMeshes(made);
-                if (g.Close != null) foreach (Skin made in g.Close) if (made != null) DestroySkinMeshes(made);
+                if (g.CloseMaking != null) foreach (Skin made in g.CloseMaking) if (made != null) DestroySkinMeshes(made);
             }
             _groups.Clear();
+            _closeRunning = _closeOutfits = 0;
+            _closeBytes = 0;
+            _closeBuildMs = _closeUploadMs = 0;
             _dressRunning = 0;
         }
     }
