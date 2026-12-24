@@ -106,7 +106,6 @@ namespace Hacs.Viewer
                 SteelMask = first.SteelMask, SkinMask = first.SkinMask, Parts = first.Parts,
             };
             paint.Colors = PaintRoles.Colors(final.Regions, paint.Palette, new R128Color(plan.SkinHex));
-            Folds(paint);
             if (!(plan.Wear > 0)) { ArmourFinish.Darken(paint); return paint; }
             if (marks == null || marks.Amount != plan.Wear)
             {
@@ -116,13 +115,6 @@ namespace Hacs.Viewer
             ClothWear.Apply(paint.Colors, marks);
             ArmourFinish.Darken(paint);
             return paint;
-        }
-
-        /// <summary>The shade of the clothes' folds laid in their colours (<see cref="LooseCloth"/>).</summary>
-        private static void Folds(ArmourPaint paint)
-        {
-            float[] shade = paint.Final.Cloth?.Shade;
-            for (int v = 0; shade != null && v < shade.Length; v++) for (int k = 0; k < 3; k++) paint.Colors[v * 3 + k] = Math.Min(1f, paint.Colors[v * 3 + k] * shade[v]);
         }
 
         public static PaintPlan Plan(DressInputs record, ArmourDress dress, int skinHex, int cornerHex)
@@ -164,7 +156,6 @@ namespace Hacs.Viewer
             var paint = new ArmourPaint { Final = final, Dress = plan.Dress, Palette = plan.Palette };
             var skin = new R128Color(plan.SkinHex);
             paint.Colors = PaintRoles.Colors(final.Regions, paint.Palette, skin);
-            Folds(paint);
             // clothwear.js wearCloth(colors, built, clothWearOf(inputs.outfit), P): over the bind pose's joints
             D3[] bindPoints = BaseBody.BindJointsOf(rig, Rig.BindPoints(body), body.HeightM, body.Base.Apart, body.Base.WristToFist).Bind;
             ClothWear.Wear(paint.Colors, final.Positions, final.Normals, final.Regions, bindPoints, plan.Wear);
@@ -216,7 +207,7 @@ namespace Hacs.Viewer
         {
             FitFinal f = paint.Final;
             return SplitMeshes.Prepare(name, f.Vertices, f.Positions, f.Normals, f.SkinIndex, f.SkinWeight, paint.Colors, f.Uvs, paint.Parts,
-                new SwayAttributes { Sway = f.Sway, Air = f.Air, FallOff = f.FallOff, FallWay = f.FallWay }, occlusion, paint.SkinMask, linear);
+                new SwayAttributes { Sway = f.Sway, Air = f.Air, FallOff = f.FallOff, FallWay = f.FallWay }, occlusion, paint.SkinMask, linear, f.Cloth?.Shade);
         }
 
         /// <summary>The armour's materials over its made <paramref name="split"/> mesh (the main thread).</summary>

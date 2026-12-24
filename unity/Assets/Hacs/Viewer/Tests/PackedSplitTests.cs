@@ -16,7 +16,7 @@ namespace Hacs.Viewer.Tests
             Vector4 V4(float a, float b) => new Vector4(R(a, b), R(a, b), R(a, b), R(a, b));
             var d = new SplitMeshes.SplitData
             {
-                Name = "packed", Vertices = n, Points = new Vector3[n], Turned = new Vector3[n], Bones = new List<Vector4>(), Weights = new List<Vector4>(), Paint = new Color[n], Uv0 = new Vector2[n], Bare = new Vector3[n],
+                Name = "packed", Vertices = n, Points = new Vector3[n], Turned = new Vector3[n], Bones = new List<Vector4>(), Weights = new List<Vector4>(), Paint = new Color[n], Uv0 = new Vector2[n], Bare = new Vector4[n],
                 Tangents = new Vector4[n], Loose = new Vector2[n], FallOff = new Vector4[n], FallWay = new Vector4[n], Triangles = new List<int[]>(), Parts = Array.Empty<SplitPart>(),
             };
             for (int v = 0; v < n; v++)
@@ -29,7 +29,7 @@ namespace Hacs.Viewer.Tests
                 d.Weights.Add(new Vector4(0.6f, 0.3f, 0.1f, 0f));
                 d.Paint[v] = new Color(R(0, 1), R(0, 0.05f), R(0, 1), 1);
                 d.Uv0[v] = new Vector2(R(-30, 30), R(-30, 30));
-                d.Bare[v] = new Vector3(v % 2, R(0, 1), R(0, 1));
+                d.Bare[v] = new Vector4(v % 2, R(0, 1), R(0, 1), R(0, 1));
                 d.Loose[v] = new Vector2(R(0, 1), R(0, 1));
                 d.FallOff[v] = V4(-1, 1);
                 // (as it is packed: an angle and seven times the points round and the limb's bone)

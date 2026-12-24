@@ -339,9 +339,25 @@ namespace Hacs.Viewer
                 var points = new float[g.Positions.Length];
                 for (int k = 0; k < points.Length; k++) points[k] = (float)(g.Positions[k] / ratio);
                 shared = HelmetFit.Of(_looks.File, _lookPieces[i], new FitHead(points, g.Normals, g.Uvs, g.SkullVertices, true, radius / ratio));
-                _crowdFits[key] = shared;
+                _crowdFits[key] = Eased(shared);
             }
-            return _lookFits[i] = shared;
+            return _lookFits[i] = _crowdFits[key];
+        }
+
+        /// <summary>
+        /// A crowd's hard hats let out by a fortieth: fitted to a coarse head, which the painted one and its hair stand a few millimetres out of at the brow, and showed in scraps through a kettle hat.
+        /// </summary>
+        private static ManFit Eased(ManFit fit)
+        {
+            const double by = 1.025;
+            for (int k = 0; fit?.Adjust != null && k < fit.Adjust.Length; k++)
+            {
+                if (fit.Laid != null && k < fit.Laid.Length && fit.Laid[k] != null) continue;
+                double[] m = fit.Adjust[k];
+                if (m == null) continue;
+                m[0] *= by; m[12] *= by; m[10] *= by; m[14] *= by;
+            }
+            return fit;
         }
 
         /// <summary>(w4l) A crowd man on his template's replay pieces (<paramref name="key"/>): fitted to the template's head (his photo head where he is a lead, else his painted one) once.</summary>
@@ -356,9 +372,9 @@ namespace Hacs.Viewer
             {
                 double radius = source.Fighter(template).Body.Lengths[BodyRecord.HeadRadius];
                 shared = HelmetFit.Of(_renderer.Meshes.File, _renderer.PiecesOf(key), new FitHead(g.Positions, g.Normals, g.Uvs, g.SkullVertices, true, radius));
-                _crowdFits[key] = shared;
+                _crowdFits[key] = Eased(shared);
             }
-            return _fits[i] = shared;
+            return _fits[i] = _crowdFits[key];
         }
 
         /// <summary>The fit of man <paramref name="i"/>'s look pieces to his head, made once: his head scaled by 1 / <paramref name="ratio"/> to the bake's (null: his head is not drawn here).</summary>
