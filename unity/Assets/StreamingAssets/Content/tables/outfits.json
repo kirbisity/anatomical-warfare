@@ -2026,7 +2026,7 @@
               "kind": "knightJupon",
               "color": "#aeb4bc",
               "mail": "#6f737a",
-              "cloth": "#2450a8",
+              "cloth": "#25407a",
               "cloth2": "#b08a34",
               "leather": "#8c1f22",
               "gold": "#c9a23a"
@@ -2275,14 +2275,14 @@
               "mail": "#8d9097",
               "leather": "#7a5434",
               "gold": "#c9a23a",
-              "cloth": "#23408a",
+              "cloth": "#253f76",
               "cloth2": "#ece6d8"
             },
             "head": {
               "kind": "stechhelm",
               "color": "#c9ced5",
               "plume": "#f2efe6",
-              "mantling": ["#23408a", "#ece6d8"],
+              "mantling": ["#253f76", "#ece6d8"],
               "gold": "#c9a23a"
             },
             "feet": {
@@ -4123,7 +4123,7 @@
             "head": {
               "kind": "arenaHelm",
               "style": "hoplomachus",
-              "plume": "#2a4a9a",
+              "plume": "#2b457e",
               "feather": "#f0ece4",
               "color": "#d6b45a"
             }
@@ -4335,7 +4335,7 @@
             "head": {
               "kind": "arenaHelm",
               "style": "murmillo",
-              "plume": "#2a4a9a",
+              "plume": "#2b457e",
               "color": "#d6b45a"
             }
           }
@@ -4902,8 +4902,8 @@
             "head": {
               "kind": "arenaHelm",
               "style": "thraex",
-              "plume": "#2a4a9a",
-              "feather": "#2a4a9a",
+              "plume": "#2b457e",
+              "feather": "#2b457e",
               "color": "#d6b45a"
             }
           }
@@ -9212,7 +9212,7 @@
             "armor": {
               "kind": "haubergeon",
               "color": "#8d9097",
-              "cloth": "#2a4a8a"
+              "cloth": "#2a4478"
             },
             "head": {
               "kind": "ridgeHelm",
