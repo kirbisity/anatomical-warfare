@@ -273,6 +273,9 @@ namespace Hacs.Sim.Physics
             // placement (prev moved with x), not turned into a speed. Two trunks 0.2 m into each other, put apart in one substep, met
             // at 30 m/s and knocked each other cold.
             bool placed = first.UnposedAt == world.Steps || second.UnposedAt == world.Steps;
+            // A man asleep is held still, whole (SolverPhases.Finish): he gives no way, and the other is put out of him by all the depth, as off the ground.
+            bool firstHeld = !placed && Solver.Asleep(world.Tables, first);
+            bool secondHeld = !placed && Solver.Asleep(world.Tables, second);
             int pairs = RunsUnder(world, first) || RunsUnder(world, second) ? PushAndLegPairCount : PushPairCount;
             double[] segmentPair = world.Engine.Physics.SegmentPair;
             PartsMemo firstParts = default, secondParts = default;
@@ -338,10 +341,10 @@ namespace Hacs.Sim.Physics
                 else if (!UnderLegKey(firstKey) && !UnderLegKey(secondKey)) CrashBodies(world, first, second, firstKey, secondKey, normal);
                 else LeapOn(world, UnderLegKey(firstKey) ? second : first, UnderLegKey(firstKey) ? first : second);
                 // (`[[first, one.a, ...], [first, one.b, ...], [second, two.a, ...], [second, two.b, ...]].filter(share > 0)`.)
-                double shareA = one.A == one.B ? 1 : 1 - closest.S;
-                double shareB = one.A == one.B ? 0 : closest.S;
-                double shareC = two.A == two.B ? 1 : 1 - closest.T;
-                double shareD = two.A == two.B ? 0 : closest.T;
+                double shareA = firstHeld ? 0 : one.A == one.B ? 1 : 1 - closest.S;
+                double shareB = firstHeld || one.A == one.B ? 0 : closest.S;
+                double shareC = secondHeld ? 0 : two.A == two.B ? 1 : 1 - closest.T;
+                double shareD = secondHeld || two.A == two.B ? 0 : closest.T;
                 double total = 0;
                 if (shareA > 0) total += first.InvMass[one.A] * shareA;
                 if (shareB > 0) total += first.InvMass[one.B] * shareB;
