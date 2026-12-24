@@ -30,7 +30,8 @@ namespace Hacs.Viewer.Showcase.Places
             // (the steppe: felt gers in camps, a ring of wagons beyond the far side, dead trunks)
             ["mobei"] = new Variant { Pieces = new[] { "gers", "wagon ring", "trunks", "scarp face" } },
             // (the canal town: its houses, its square's life and its water, the same at every level fought there)
-            ["canaltown"] = new Variant { Pieces = new[] { "town" } },
+            // (round 4: and the market in its square: stalls pushed to the walls, drying racks, a handcart; drawn in the town's own mesh, CanalTown.Square)
+            ["canaltown"] = new Variant { Pieces = new[] { "town", "market" } },
         };
 
         /// <summary>The levels that differ from their place's base, by "place:level".</summary>
@@ -41,6 +42,8 @@ namespace Hacs.Viewer.Showcase.Places
             // (Tumu, 1449: the Ming camp inside the wagon ring (tents, standards, the dry well and its jars) and the frontier's post fort and beacon towers)
             ["mobei:tumu"] = new Variant { Pieces = new[] { "gers", "wagon ring", "trunks", "ming camp", "post fort", "scarp face" } },
             // (Ain Jalut, 1260, Galilee: the Mongols' gers only; no wagon ring, no loess scarp)
+            // (Qi Jiguang, Taizhou 1561: the army drawn up behind the earth walls it had time to raise: no market beside it. The wokou raid of 1554 surprises the base's)
+            ["canaltown:qiJiguang"] = new Variant { Pieces = new[] { "town" } },
             ["mobei:ainJalut"] = new Variant { Pieces = new[] { "gers", "trunks" }, Land = false },
         };
 

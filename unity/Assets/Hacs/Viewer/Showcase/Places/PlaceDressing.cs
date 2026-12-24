@@ -106,6 +106,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "mobei:post fort": SteppeFort(); break;
                 case "mobei:scarp face": ScarpFace(); break;
                 case "canaltown:town": Canal(); break;
+                case "canaltown:market": break;   // (in the town's own mesh: CanalTown.Square asks PlaceVariants for it)
                 default: throw new InvalidOperationException("no dressing piece " + name + " at " + Key);
             }
         }

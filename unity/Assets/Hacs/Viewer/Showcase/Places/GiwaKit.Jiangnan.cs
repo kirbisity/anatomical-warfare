@@ -597,8 +597,8 @@ namespace Hacs.Viewer.Showcase.Places
             for (int k = 0; k <= n; k++)
             {
                 double a = 2 * Math.PI * k / n, r = 0.6 + 0.4 * TownMesh.Hash(seed, k % n, 49);
-                P3 p = f.P(Math.Cos(a) * rx * r, 0.015, Math.Sin(a) * rz * r);
-                if (k == 0) first = p; else m.Tri("puddle", f.P(0, 0.015, 0), last, k == n ? first : p, P3.Up);
+                P3 p = f.P(Math.Cos(a) * rx * r, 0.003, Math.Sin(a) * rz * r);   // (the rim at the flags, the middle a few fingers deep: the water shader thins it out to its shore)
+                if (k == 0) first = p; else m.Tri("puddle", f.P(0, 0.045, 0), last, k == n ? first : p, P3.Up);
                 last = p;
             }
         }
