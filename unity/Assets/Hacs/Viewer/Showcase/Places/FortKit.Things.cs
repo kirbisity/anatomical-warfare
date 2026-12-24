@@ -611,8 +611,13 @@ namespace Hacs.Viewer.Showcase.Places
         public static void Bush(TownMesh m, double x, double y, double z, double size, string surface, int detail, int seed)
         {
             // (pass 2: a five-cornered lump read as a flat dark shard on the pale ground. A low round cushion, and near the eye dry stems standing out of it)
-            m.Lump(surface, new P3(x, y + size * 0.1, z), new P3(size * 0.6, size * (0.28 + 0.16 * TownMesh.Hash(seed, 1, 182)), size * (0.48 + 0.2 * TownMesh.Hash(seed, 2, 182))), 360 * TownMesh.Hash(seed, 3, 182), 0.22, 0, seed, 0.6, detail >= 2 ? 8 : 6, 3, null, 0, 0.55, true);
-            if (detail >= 2) Tuft(m, x, y + size * 0.2, z, 0, 0, size * 0.9, surface, seed + 5);
+            // (seen: a lump on the leaf's surface drew black from every side; a clump of dry stems alone)
+            int clumps = detail >= 2 ? 4 : detail == 1 ? 3 : 2;
+            for (int k = 0; k < clumps; k++)
+            {
+                double a = 2 * Math.PI * (k + TownMesh.Hash(seed, k, 182)) / clumps, r = size * 0.28 * (k == 0 ? 0 : 1);
+                Tuft(m, x + Math.Cos(a) * r, y - 0.03, z + Math.Sin(a) * r, 0, 0, size * (1.0 + 0.5 * TownMesh.Hash(seed, k, 184)), surface, seed + 5 + k);
+            }
         }
 
         /// <summary>An olive or a carob in a field: a short crooked trunk and a broad low crown.</summary>

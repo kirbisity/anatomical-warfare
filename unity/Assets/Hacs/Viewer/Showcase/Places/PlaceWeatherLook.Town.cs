@@ -43,7 +43,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static PlaceWeatherLook Coast = new PlaceWeatherLook
         {
-            Name = "coast", Exposure = 0.25f, Contrast = -25f, Saturation = -5f, Temperature = -12f, Red = 0.92f, Blue = 1.04f, HazeRed = 0.85f, HazeBlue = 1.15f, Dome = 1f, Haze = 0.6f, HazeLight = 1f, Meter = 0.3f, Aerial = 0.6f, AerialLight = 0.9f,
+            Name = "coast", Exposure = 0.1f, Contrast = -12f, Saturation = 0f, Temperature = -12f, Red = 0.92f, Blue = 1.04f, HazeRed = 0.85f, HazeBlue = 1.15f, Dome = 1f, Haze = 0.6f, HazeLight = 1f, Meter = 0.3f, Aerial = 0.6f, AerialLight = 0.9f,
             SunGain = 1.2f, FillGain = 1.1f, FigureFill = 1.2f, SunHeight = 34f, CloudGain = 2f,
             CloudSize = 800f, CloudLit = 0.82f, CloudShade = 0.6f, CloudSoft = 0.25f, CloudDrift = 2f,
             Bloom = 0.15f, BloomThreshold = 1f, BloomScatter = 0.7f, ShadowsCool = 0.15f, HighlightsWarm = 0f, Ao = 1.1f, AoRadius = 0.8f,
@@ -81,7 +81,9 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceWeatherLook night = TownNight.Copy();
             night.Name = "coastnight";
             // (pale limestone and sand under the town's torches clipped white, the helmets blazing: the torches and their glow down)
-            night.Torches = 1f; night.Glow = 1f; night.Bloom = 0.7f;
+            night.Torches = 0.7f; night.Glow = 0.8f; night.Bloom = 0.4f;
+            // (pass 2, seen: at the town's exposure the limestone stood day-grey under the stars and pale cloth clipped; a stop down, the moon's fill with it)
+            night.Exposure = 1.4f; night.FillGain = 0.5f;
             return night;
         }
 

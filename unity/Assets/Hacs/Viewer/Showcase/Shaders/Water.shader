@@ -375,9 +375,9 @@ Shader "Hacs/Showcase/Water"
                 #if defined(_SEA)
                 // the sun's road: sparkles off small facets near the eye, a broad soft lobe far off
                 float3 facet = NoiseD(positionWS.xz * 5.3 + t * float2(0.9, 0.6));
-                half3 ng = normalize(n + half3(facet.y - 0.0, 0.0, facet.z) * (0.12 + 0.2 * seaWind));
+                half3 ng = normalize(n + half3(facet.y - 0.0, 0.0, facet.z) * (0.3 + 0.2 * seaWind));
                 // (pass 2: the sparkles held to 12 cm a pixel, a few metres off; to half a metre, the harbour across)
-                half near = saturate(1.0 - footprint / 0.5);
+                half near = saturate(1.0 - footprint / 0.2);
                 half sparkle = pow(saturate(dot(ng, h)), 140.0) * 6.0;
                 half road = pow(saturate(dot(normalize(half3(n.x * 0.3, 1.0, n.z * 0.3)), h)), 12.0 + 40.0 * (1.0 - seaWind)) * 0.5;
                 spec += lerp(road, sparkle, near) * _SeaGlitter * shade * saturate(sun.direction.y * 6.0 + 0.3);

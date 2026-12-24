@@ -20,7 +20,7 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["wallstain"] = new Surface(ashlar, new Color(0.5f, 0.42f, 0.32f), 3.6f, 1f, 1.2f) { Shaded = true };
             // Zeelandia's: red brick, the grey-white stone of its foot, lime flaking off brick
             // (pass 2: red-tinted sandstone blocks read as pure red paint. A scan of old brick in pale lime mortar (Poly Haven medieval_red_brick, CC0), a little dulled)
-            Surfaces["fortbrick"] = Stone("medieval_red_brick", 0.98f, 0.92f, 0.88f, 2f, 0.9f, 0.8f);
+            Surfaces["fortbrick"] = Stone("medieval_red_brick", 0.8f, 0.6f, 0.52f, 2f, 0.9f, 0.8f);
             Surfaces["coralstone"] = Stone(ashlar, 0.92f, 0.9f, 0.84f, 2.6f, 0.6f, 0.4f, 0.6f);
             Surfaces["limedbrick"] = new Surface("painted_plaster_wall", new Color(0.86f, 0.8f, 0.74f), 2.4f, 1f, 1.1f) { Shaded = true, Age = 1f, AgeTint = new Color(0.62f, 0.44f, 0.38f, 1f), DampFrom = 0.3f, DampGain = 3f, AgeBroad = 1f };
             Surfaces["dun-rubble"] = Stone(rock, 0.72f, 0.56f, 0.44f, 2.4f, 0.8f, 0.6f);

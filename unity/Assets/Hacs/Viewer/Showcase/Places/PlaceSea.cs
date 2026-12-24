@@ -39,7 +39,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The weather's wind times this, and the way it blows (Unity x, z).</summary>
         public static float WindGain = 1f, WayX = -0.55f, WayZ = -0.83f;
         /// <summary>The spray: the wind it starts at, bursts a second at a full storm, how high it is thrown (m/s), its size (m), its light (the foam's white times this), on or off.</summary>
-        public static float SprayFrom = 0.4f, SprayRate = 2.6f, SprayUp = 9f, SpraySize = 2.4f, SprayLight = 1f, SprayNear = 75f;
+        public static float SprayFrom = 0.4f, SprayRate = 2.6f, SprayUp = 9f, SpraySize = 1.3f, SprayLight = 1f, SprayNear = 75f;
         public static bool Spray = true;
 
         /// <summary>
@@ -188,7 +188,7 @@ namespace Hacs.Viewer.Showcase.Places
                     velocity = new Vector3(Mathf.Cos(turn) * wide, rise, Mathf.Sin(turn) * wide) + inland * (1.2f * R()),
                     startLifetime = 0.9f + 1.3f * R(),
                     startSize = SpraySize * (0.5f + 1.1f * R()),
-                    startColor = new Color(foam.r, foam.g, foam.b, 0.3f + 0.4f * R()),
+                    startColor = new Color(foam.r, foam.g, foam.b, 0.18f + 0.3f * R()),
                     rotation = R() * 360f,
                 }, 1);
             }
