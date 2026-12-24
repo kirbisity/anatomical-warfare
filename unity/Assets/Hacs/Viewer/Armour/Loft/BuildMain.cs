@@ -542,7 +542,8 @@ namespace Hacs.Viewer
                     }
                     case "flannel":
                         if (ahead > 0.2 && across < 0.22) return "shirt";
-                        return ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
+                        // (Unity: checked only where the look has checks: a plain jacket of this cut, a wokou's or a villager's, was mottled light and dark)
+                        return (Js2.Truthy(topLook.Get("check")) || Js2.Truthy(topLook.Get("pattern"))) && ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
                     case "aloha":
                         if (ahead > 0.2 && across < 0.25) return "skin";
                         return (index * 3 + step * 5) % 7 == 0 ? "pattern" : "top";
@@ -1317,7 +1318,7 @@ namespace Hacs.Viewer
                     double outerSide = left ? 1 : -1;
                     PaintFunc sleevePattern = (ring, angle, index, step) => role;
                     if (own && Js2.Truthy(topLook.Get("stripe"))) sleevePattern = (ring, angle, index, step) => PageMath.Sin(angle) * outerSide > 0.85 ? "stripe" : "top";
-                    if (own && topKind == "flannel") sleevePattern = (ring, angle, index, step) => ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
+                    if (own && topKind == "flannel" && (Js2.Truthy(topLook.Get("check")) || Js2.Truthy(topLook.Get("pattern")))) sleevePattern = (ring, angle, index, step) => ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
                     if (own && topKind == "aloha") sleevePattern = (ring, angle, index, step) => (index * 3 + step * 5) % 7 == 0 ? "pattern" : "top";
                     // (:5877-5881 a torn sleeve: a short coarse tube cut where this side's ends, one torn off at the shoulder)
                     DressValue tornSleeve = worn.Get("torn");
@@ -1333,7 +1334,7 @@ namespace Hacs.Viewer
                     if (Js2.Truthy(worn.Get("sleeveFlare")))
                     {
                         double flareTo = worn.Get("sleeveFlare").Number;
-                        ArmourRings upper = UpperArmRings(head, 1.05, Count(6));
+                        ArmourRings upper = UpperArmRings(head, 1.05, FoldRows(Count(6), own && LooseCloth.Of(topLook).IsObject));
                         double elbowSize = Math.Max(upper[upper.Count - 1].Depth, upper[upper.Count - 1].Width);
                         double hang = Js2.Num(worn.Get("sleeveHang"), 0);
                         double mid = hang != 0 ? sleeveLoose : sleeveLoose * (1 + (flareTo - 1) * (1.35 / (sleeve + 0.3)));
@@ -1356,6 +1357,8 @@ namespace Hacs.Viewer
                             foreach (ArmourRing ring in fore) ring.Fall = left ? Rig.LForearm : Rig.RForearm;
                         }
                         int corner = mesh.Indices.Count;
+                        // (Unity: with a drape of its own its head lies down the shoulder's line, LooseCloth: as lofted the two stood up beside his neck like cushions)
+                        if (own && !plate && LooseCloth.Of(topLook).IsObject) OnLimb(bag, LooseCloth.UpperSleeve, left);
                         Loft(mesh, bag, round, paint: sleevePattern, shape: Flared, capStart: false, capEnd: false);
                         // (what is laid on the robe's trunk lies over the sleeve's head too: pieceFace)
                         if (own && mesh.TopPiece != null) mesh.TopPiece.Joined.Add(new[] { corner, mesh.Indices.Count });
