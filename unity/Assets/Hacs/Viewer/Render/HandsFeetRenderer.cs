@@ -119,6 +119,7 @@ namespace Hacs.Viewer
         private static readonly Unity.Profiling.ProfilerMarker MarkCollect = new Unity.Profiling.ProfilerMarker("HandsFeet.Collect");
         private readonly Dictionary<string, HandForm.Pose> _poses = new Dictionary<string, HandForm.Pose>();
         private Man[] _men = Array.Empty<Man>();
+        private int _ownHands;
         private BodyRenderer _bodies;
         private Color _skinTint = Color.white;
 
@@ -205,6 +206,7 @@ namespace Hacs.Viewer
             Release();
             _bodies = bodies;
             _closeWrists.Clear();
+            _ownHands = 0;
             CrowdFeet = 0;
             CrowdShoes = 0;
             _men = new Man[source.FighterCount];
@@ -226,6 +228,7 @@ namespace Hacs.Viewer
                 BodyRecord body = info.Body;
                 man.Skin = SkinOf(dress.SkinHex);
                 man.SkinBlock.SetVector(ColourId, man.Skin);
+                if (!crowdMan && man.Hands) _ownHands++;
                 if (crowdMan)
                 {
                     CrowdFeet++;
@@ -728,11 +731,37 @@ namespace Hacs.Viewer
             _meshes[key] = mesh;
             _order.Enqueue(key);
             // (wardrobe.js HAND_CACHE.most: the oldest goes; a hand still showing it has it made again when it is next drawn)
-            while (_meshes.Count > CacheMost + 8 * _men.Length)
+            // (of a crowd only its close men have hands: 500 men's room for them was 300 MB)
+            int most = CacheMost + 8 * (_ownHands + (BodyRenderer.CloseOn ? Math.Min(BodyRenderer.CloseMost, _men.Length) : 0));
+            for (int tries = _order.Count; tries > 0 && _meshes.Count > most; tries--)
             {
                 MeshKey oldest = _order.Dequeue();
-                if (_meshes.TryGetValue(oldest, out Mesh old)) { _meshes.Remove(oldest); DestroyMesh(old); }
+                if (!_meshes.TryGetValue(oldest, out Mesh old)) continue;
+                // (a close man's hand has no other mesh to fall back on but his fist: one in a hand now goes to the back of the line)
+                if (Held(old)) { _order.Enqueue(oldest); continue; }
+                _meshes.Remove(oldest);
+                DestroyMesh(old);
             }
+        }
+
+        private bool Held(Mesh mesh)
+        {
+            for (int i = 0; i < _men.Length; i++)
+            {
+                Man man = _men[i];
+                if (man == null || man.Hands2[0] == null || man.Crowd && !_bodies.CloseMan(i)) continue;
+                if (ReferenceEquals(man.Hands2[0].Mesh, mesh) || ReferenceEquals(man.Hands2[1].Mesh, mesh)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>(a proof) The hand meshes kept, and what the GPU holds of them (MB).</summary>
+        public string HandSummary()
+        {
+            long bytes = 0;
+            foreach (Mesh mesh in _meshes.Values)
+                if (mesh != null) bytes += (long)mesh.vertexCount * mesh.GetVertexBufferStride(0) + ((long)mesh.GetIndexCount(0) + mesh.GetIndexCount(1)) * 2;
+            return _meshes.Count + " hand meshes kept, " + (bytes / 1048576.0).ToString("F0", System.Globalization.CultureInfo.InvariantCulture) + " MB; " + Built + " made";
         }
 
         /// <summary>The worker's part: the parts of a posture (HandForm.HandParts) as the mesh's arrays. Reads only what the job carries and HandForm's constant tables.</summary>
@@ -902,6 +931,8 @@ namespace Hacs.Viewer
                 mesh.SetTriangles(_skinTriangles, 0);
                 mesh.SetTriangles(_triangles, 1);
                 mesh.RecalculateBounds();
+                // (nothing reads one back in the game: the copy the CPU keeps let go)
+                mesh.UploadMeshData(!Application.isEditor);
                 Release();
                 return mesh;
             }

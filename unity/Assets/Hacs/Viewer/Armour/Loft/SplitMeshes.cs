@@ -301,7 +301,7 @@ namespace Hacs.Viewer
             mesh.subMeshCount = p.Submeshes.Length;
             for (int s = 0; s < p.Submeshes.Length; s++) mesh.SetSubMesh(s, p.Submeshes[s], quiet);
             mesh.bounds = Everywhere;
-            if (!readable) mesh.UploadMeshData(true);
+            mesh.UploadMeshData(!readable && !Application.isEditor);
             return new SplitMesh { Mesh = mesh, Parts = p.Parts };
         }
 
