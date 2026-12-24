@@ -1,0 +1,234 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using Hacs.Content;
+using Hacs.Game.Host;
+using Hacs.Menu;
+using Hacs.Menu.UI;
+using Hacs.Viewer;
+using Hacs.Viewer.Showcase;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
+
+namespace Hacs.Player
+{
+    /// <summary>
+    /// -hacsWalk men-KEY: a battle's Ming men, each look of theirs from close by, before the lines meet, and the line from the front. -hacsWalk blood-KEY: the fight run on,
+    /// then the ground beside the fallen. -hacsWalk cards: the Ming cards' and sets' pictures, a man alone on a plain ground, for the portrait sheets (Tools~/ming-cards.py).
+    /// </summary>
+    public sealed partial class PlayerProof
+    {
+        private static bool Ming(string kind) => kind != null && (kind.StartsWith("ming", StringComparison.Ordinal) || kind == "ironMan");
+
+        private static Vector3 At(BattleViewer v, int man, int particle) => v.Drawn.Particle(man, particle);
+
+        /// <summary>Which way he faces, from his hips.</summary>
+        private static Vector3 Facing(BattleViewer v, int man)
+        {
+            Vector3 ahead = Vector3.Cross(At(v, man, Hacs.Sim.P.LHip) - At(v, man, Hacs.Sim.P.RHip), Vector3.up);
+            ahead.y = 0;
+            return ahead.sqrMagnitude > 1e-6f ? ahead.normalized : Vector3.right;
+        }
+
+        private static void Hold(Vector3 eye, Vector3 aim, float fov)
+        {
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            Expect(director != null, "no director");
+            director.HoldEye = eye;
+            director.HoldAim = aim;
+            director.HoldFov = fov;
+            director.HoldFirst = true;
+            director.Holding = true;
+        }
+
+        private IEnumerator Bare(IEnumerator body)
+        {
+            var screens = new List<VisualElement>();
+            foreach (UIDocument screen in Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+                if (screen.rootVisualElement != null) { screens.Add(screen.rootVisualElement); screen.rootVisualElement.style.display = DisplayStyle.None; }
+            try { while (body.MoveNext()) yield return body.Current; }
+            finally
+            {
+                foreach (VisualElement screen in screens) screen.style.display = StyleKeyword.Null;
+                ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+                if (director != null) director.Holding = false;
+                if (Watched != null) Watched.Playback.Playing = true;
+            }
+        }
+
+        private IEnumerator WalkMen(string key)
+        {
+            yield return Step(key + ": the battle opened", LevelRun(key), null);
+            yield return Step(key + ": its Ming men", Bare(MenClose(key)), null);
+            yield return Home();
+        }
+
+        private IEnumerator MenClose(string key)
+        {
+            yield return new WaitForSecondsRealtime(1.5f);
+            BattleViewer v = Watched;
+            Expect(v != null, "no battle to look at");
+            v.Playback.Playing = false;
+            var looks = new Dictionary<string, int>();
+            var room = new Dictionary<string, float>();
+            Vector3 middle = Vector3.zero, foes = Vector3.zero;
+            int men = 0, others = 0, side = -1;
+            for (int i = 0; i < v.Source.FighterCount; i++) if (side < 0 && Ming(v.Source.Fighter(i).Dress?.Kind)) side = v.Source.Fighter(i).Corner;
+            for (int i = 0; i < v.Source.FighterCount; i++)
+            {
+                Vector3 at = At(v, i, Hacs.Sim.P.Pelvis);
+                if (v.Source.Fighter(i).Corner == side) { middle += at; men++; } else { foes += at; others++; }
+            }
+            Expect(men > 0, "no Ming man here");
+            middle /= men;
+            foes /= Math.Max(1, others);
+            for (int i = 0; i < v.Source.FighterCount; i++)
+            {
+                DressInputs dress = v.Source.Fighter(i).Dress;
+                if (!Ming(dress?.Kind)) continue;
+                bool mounted = FrameFlags.Mounted(v.Drawn.Flags[i]);
+                float near = 9f;
+                for (int j = 0; j < v.Source.FighterCount; j++) if (j != i) near = Mathf.Min(near, (At(v, i, Hacs.Sim.P.Pelvis) - At(v, j, Hacs.Sim.P.Pelvis)).magnitude);
+                string look = (i < v.Source.FighterCount && LiveGameFlow.Running.Watch.Shown.Hud.IsGeneral(i) ? "0general-" : "") + dress.Kind + "-" + (int)dress.Design + (mounted ? "-horse" : "");
+                if (!room.TryGetValue(look, out float best) || near > best) { room[look] = near; looks[look] = i; }
+            }
+            Vector3 way = foes - middle;
+            way.y = 0;
+            way = way.sqrMagnitude > 0.01f ? way.normalized : Vector3.right;
+            Vector3 across = Vector3.Cross(Vector3.up, way);
+            float ground = At(v, looks.Count > 0 ? new List<int>(looks.Values)[0] : 0, Hacs.Sim.P.LFoot).y;
+            Vector3 front = new Vector3(middle.x, ground, middle.z);
+            Hold(front + way * 9f + across * 3f + Vector3.up * 1.8f, front + Vector3.up * 1f, 45f);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot(_walkPath + "-line");
+            var names = new List<string>(looks.Keys);
+            names.Sort(StringComparer.Ordinal);
+            foreach (string look in names)
+            {
+                int man = looks[look];
+                bool mounted = look.EndsWith("-horse", StringComparison.Ordinal);
+                FighterInfo who = v.Source.Fighter(man);
+                Note(look + ": " + who.Name);
+                foreach (int degrees in mounted ? new[] { 25, 80 } : new[] { 25, 200 })
+                {
+                    Vector3 aim = At(v, man, Hacs.Sim.P.Pelvis) + Vector3.up * (mounted ? 0.15f : 0.05f);
+                    Hold(aim + Quaternion.AngleAxis(degrees, Vector3.up) * Facing(v, man) * (mounted ? 3f : 2.9f) + Vector3.up * 0.35f, aim, 40f);
+                    yield return new WaitForSecondsRealtime(0.7f);
+                    yield return Shot(_walkPath + "-" + look + "-" + degrees);
+                }
+            }
+        }
+
+        private IEnumerator WalkBlood(string key)
+        {
+            yield return Step(key + ": the fight opened", LevelRun(key), null);
+            yield return Step(key + ": the ground beside the fallen", Bare(BloodClose(key)), null);
+            yield return Home();
+        }
+
+        private IEnumerator BloodClose(string key)
+        {
+            BattleViewer v = Watched;
+            Expect(v != null, "no battle to look at");
+            bool duel = v.Source.FighterCount <= 2;
+            float began = Time.realtimeSinceStartup;
+            v.Playback.SetSpeed(2f);
+            while (Time.realtimeSinceStartup - began < (duel ? 150f : 25f) && GameSession.Current.Phase != GamePhase.Ended) yield return null;
+            v.Playback.SetSpeed(1f);
+            yield return new WaitForSecondsRealtime(2f);
+            v.Playback.Playing = false;
+            int taken = 0;
+            for (int i = 0; i < v.Source.FighterCount && taken < 5; i++)
+            {
+                if (FrameFlags.State(v.Drawn.Flags[i]) == FrameFlags.Up || FrameFlags.Mounted(v.Drawn.Flags[i])) continue;
+                Vector3 at = At(v, i, Hacs.Sim.P.Pelvis);
+                foreach (int degrees in new[] { 0, 180 })
+                {
+                    Hold(at + Quaternion.AngleAxis(degrees, Vector3.up) * Facing(v, i) * 1.8f + Vector3.up * 2.2f, at, 48f);
+                    yield return new WaitForSecondsRealtime(0.7f);
+                    yield return Shot(_walkPath + "-" + taken + "-" + degrees);
+                }
+                taken++;
+            }
+            Expect(taken > 0, "nobody has fallen");
+        }
+
+        /// <summary>The picture's name, the roster man, and the dress put on him where it is not his own (kind, design).</summary>
+        private static readonly string[][] MingCards =
+        {
+            new[] { "mingThreeEyed" }, new[] { "mingGuandao" }, new[] { "mingEliteGun" }, new[] { "mingEliteInfantry" }, new[] { "mingDangpa" }, new[] { "mingEliteSpear" },
+            new[] { "mingGun" }, new[] { "mingBrigSpear" }, new[] { "mingShield" }, new[] { "mingSpear" }, new[] { "mingDao" }, new[] { "mingCrossbow" },
+            new[] { "set-mingGarrison-own", "mingSpear", "mingGarrison", "0" }, new[] { "set-mingBrigandine-bell", "mingBrigSpear", "mingBrigandine", "0" },
+            new[] { "set-mingBrigandine-tube", "mingBrigSpear", "mingBrigandine", "1" }, new[] { "set-mingEliteInfantry-own", "mingEliteInfantry", "mingEliteInfantry", "0" },
+            new[] { "set-mingElite-brigandine", "mingGuandao", "mingElite", "0" }, new[] { "set-mingIronLamellar-own", "mingGuandao", "mingIronLamellar", "0" },
+        };
+
+        private IEnumerator WalkCards()
+        {
+            for (int n = 0; n < MingCards.Length; n += 2)
+            {
+                int first = n;
+                yield return Step(MingCards[n][0] + ", " + MingCards[n + 1][0], CardPair(first), null);
+                yield return Home();
+            }
+        }
+
+        private static string CardMan(GameContent content, string[] card)
+        {
+            SavedFighter fighter = SavedFighters.OfRoster(content, card.Length > 1 ? card[1] : card[0]);
+            if (card.Length > 1) fighter.Inputs.Set("outfit", SetupValue.NewObject().Set("kind", card[2]).Set("design", double.Parse(card[3], CultureInfo.InvariantCulture)));
+            return SavedFighters.JsonOf(fighter);
+        }
+
+        private IEnumerator CardPair(int first)
+        {
+            GameContent content = Hacs.Menu.Setup.VersusFighters.Load(ReadSimData).Content;
+            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = "colosseum", Seed = 1, PlayAs = -1, Title = "cards", FightersJson = "{\"red\":[" + CardMan(content, MingCards[first]) + "],\"blue\":[" + CardMan(content, MingCards[first + 1]) + "]}" };
+            Expect(MenuRouter.StartGame(request), "the bout was refused");
+            GameSession session = GameSession.Current;
+            yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 240, "loading");
+            Expect(session.Phase == GamePhase.Playing, "after loading: " + session.Phase + " " + session.Outcome);
+            yield return Bare(CardShots(first));
+        }
+
+        private IEnumerator CardShots(int first)
+        {
+            yield return new WaitForSecondsRealtime(0.8f);
+            BattleViewer v = Watched;
+            Expect(v != null, "no bout to look at");
+            v.Playback.Playing = false;
+            var hidden = new List<Renderer>();
+            Camera eye = v.ViewCamera;
+            CameraClearFlags clear = eye.clearFlags;
+            Color back = eye.backgroundColor;
+            try
+            {
+                foreach (bool plain in new[] { false, true })
+                {
+                    if (plain)
+                    {
+                        // (the arena taken away: the men are drawn by the body renderer, not by scene objects)
+                        foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None)) if (r.enabled) { r.enabled = false; hidden.Add(r); }
+                        eye.clearFlags = CameraClearFlags.SolidColor;
+                        eye.backgroundColor = new Color(0.102f, 0.122f, 0.173f);
+                    }
+                    for (int man = 0; man < 2; man++)
+                    {
+                        Vector3 aim = Vector3.Lerp(At(v, man, Hacs.Sim.P.Pelvis), At(v, man, Hacs.Sim.P.Head), 0.42f);
+                        Hold(aim + Quaternion.AngleAxis(28f, Vector3.up) * Facing(v, man) * 3.1f + Vector3.up * 0.15f, aim, 32f);
+                        yield return new WaitForSecondsRealtime(0.8f);
+                        yield return Shot("card-" + MingCards[first + man][0] + (plain ? "-plain" : "-place"));
+                    }
+                }
+            }
+            finally
+            {
+                foreach (Renderer r in hidden) if (r != null) r.enabled = true;
+                eye.clearFlags = clear;
+                eye.backgroundColor = back;
+            }
+        }
+    }
+}
