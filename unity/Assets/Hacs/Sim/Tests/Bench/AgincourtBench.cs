@@ -67,6 +67,8 @@ namespace Hacs.Sim.Tests.Bench
             var watch = new System.Diagnostics.Stopwatch();
             while (world.Time < most && world.Verdict == null)
             {
+                // (which horses had bolted before this step, and how fast each went: for what brought them down in it)
+                var bolted = world.Horses?.ToDictionary(h => h.Id, h => (Was: Hacs.Sim.Physics.Mounted.Bolting(world, h), Pace: Math.Abs(h.Speed)));
                 watch.Start();
                 SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
                 watch.Stop();
@@ -100,6 +102,15 @@ namespace Hacs.Sim.Tests.Bench
                 for (; read < world.Events.Count; read++)
                 {
                     SimEvent e = world.Events[read];
+                    // (what the men on horseback did: arrows loosed and in a man, blows landed by the weapon and how hard)
+                    Fighter horseman = e.Attacker >= 0 && e.Attacker < world.Fighters.Count ? world.Fighters[(int)e.Attacker.Value] : null;
+                    if (horseman?.Mount != null)
+                    {
+                        string who2 = "riders of " + horseman.Corner + " ";
+                        if (e.Kind == "loosed") outcome.Add(who2 + "loosed");
+                        if (e.Kind == "arrow" && e.Defender.HasValue) { outcome.Add(who2 + "arrows on a man"); if (e.Harm > 0) outcome.Add(who2 + "arrow wounds"); }
+                        if (e.Kind == "landed" && e.Weapon != null) { outcome.Add(who2 + "landed " + e.Weapon); outcome.Add(who2 + "J landed " + e.Weapon, (int)Math.Round(e.Energy ?? 0)); }
+                    }
                     if (e.Kind == "arrow" && e.Defender.HasValue)
                     {
                         string who = kits[(int)e.Defender.Value], place = Part(e.Target.Kind == JsKind.String ? e.Target.Text : null);
@@ -131,6 +142,15 @@ namespace Hacs.Sim.Tests.Bench
                         string side = e.Horse.HasValue && world.Horses != null ? world.Horses.Find(h => h.Id == e.Horse.Value)?.Corner ?? "none" : "none";
                         string why = e.Effects != null && e.Effects.Count > 0 ? System.Text.RegularExpressions.Regex.Replace(e.Effects[0], @" \([\d.]+ m/s\)", "") : "";
                         outcome.Add("horses " + side + ", " + e.Kind + ": " + why);
+                        if (e.Kind == "horseDown" && why == "brought down by the crash" && bolted != null && e.Horse.HasValue)
+                        {
+                            SimEvent met2 = world.Events.LastOrDefault(x => x.Kind == "horseCrash" && x.Horse == e.Horse && x.Other.HasValue && x.Time >= e.Time - 0.35);
+                            Horse with = met2 == null ? null : world.Horses.Find(h => h.Id == met2.Other.Value);
+                            string own = bolted[e.Horse.Value].Was ? "a bolting horse" : "a ridden horse", other = with == null ? "?" : (bolted[with.Id].Was ? "a bolting" : with.State != "up" && bolted[with.Id].Pace < 0.5 ? "a fallen" : bolted[with.Id].Pace < 2 ? "a standing" : "a running") + (with.Corner == side ? " friend's" : " enemy's");
+                            outcome.Add("crash fall: " + own + " into " + other);
+                            double at = met2?.Speed ?? 0;
+                            outcome.Add("crash fall at " + (at < 5 ? "under 5" : at < 10 ? "5 to 10" : at < 15 ? "10 to 15" : "over 15") + " m/s");
+                        }
                         if (e.Kind == "horseDown" && world.Time < 60) outcome.Add("horses " + side + " down in the first minute");
                     }
                     else if ((e.Kind == "killed" || e.Kind == "drowned") && e.Fighter.HasValue)
