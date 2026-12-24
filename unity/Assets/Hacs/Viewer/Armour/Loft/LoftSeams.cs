@@ -17,6 +17,8 @@ namespace Hacs.Viewer
         private const double Weld = 0.0005;
         /// <summary>How far (m) over the neckline the neck's skin has come free of what lies on it.</summary>
         private const double Free = 0.045;
+        /// <summary>A neck's edge whose farthest point is this many times as far from its line as its nearest is no ring.</summary>
+        private const double Ragged = 3;
         // each ring of an end: its share of the rim's radius, how far out along the tube (of the radius), how far over to the trunk's bones
         private static readonly (double Radius, double Out, double Over)[] Cap = { (0.90, 0.24, 0.30), (0.62, 0.42, 0.65), (0.30, 0.50, 0.9), (0, 0.52, 1) };
         private static readonly (double Radius, double Out, double Over)[] Flat = { (0.8, 0, 0.35), (0.4, 0, 0.75), (0, 0, 1) };
@@ -97,6 +99,13 @@ namespace Hacs.Viewer
             return D3.Scale(sum, 1.0 / rim.Count);
         }
 
+        /// <summary>How far (m) a point is from a bone's line.</summary>
+        private static double Off(FitFinal f, int v, in BoneFrame bone)
+        {
+            D3 off = D3.Sub(At(f, v), bone.Origin), way = Way(bone);
+            return D3.Length(D3.Sub(off, D3.Scale(way, D3.Dot(off, way))));
+        }
+
         private static double Share(FitFinal f, int v, int bone)
         {
             double share = 0;
@@ -172,6 +181,15 @@ namespace Hacs.Viewer
             int skin = 0;
             foreach (int v in rim) if (f.Regions[v] == "skin") skin++;
             if (skin * 2 < rim.Count) return false;
+            // (one cut off with some of the chest's or the shoulders' skin on it, an open shirt's, has no ring for an edge, and lies on what is under it)
+            double least = double.PositiveInfinity, most = 0;
+            foreach (int v in rim)
+            {
+                double from = Off(f, v, frames[Rig.Neck]);
+                least = Math.Min(least, from);
+                most = Math.Max(most, from);
+            }
+            if (most > Ragged * least) return false;
             D3 way = Way(frames[Rig.Neck]), off = D3.Sub(centre, frames[Rig.Neck].Origin);
             double along = D3.Dot(off, way);
             return along > -0.12 && along < 0.06 && D3.Length(D3.Sub(off, D3.Scale(way, along))) < 0.08 && D3.Dot(D3.Sub(within, centre), way) > 0;
