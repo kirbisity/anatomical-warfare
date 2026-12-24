@@ -58,6 +58,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 Loose = ShowcaseDirector.KickedAmount(place) * ImpactRules.DryShare(open ? wet : 0f, false),
                 Wet = open ? wet : 0f,
                 Ground = ShowcaseDirector.GroundAt,
+                Tracks = place != null && Places.PlaceDress.For(place).Tracks > 0f,
             };
             ShowcaseSparks.Superseded = true;
             ShowcaseDust.Superseded = true;
@@ -84,6 +85,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 Loose = ShowcaseDirector.KickedAmount(place) * ImpactRules.DryShare(open ? wet : 0f, false),
                 Wet = open ? wet : 0f,
                 Ground = ShowcaseDirector.GroundAt,
+                Tracks = place != null && Places.PlaceDress.For(place).Tracks > 0f,
             };
             ShowcaseSparks.Superseded = true;
             ShowcaseDust.Superseded = true;
@@ -341,7 +343,12 @@ namespace Hacs.Viewer.Showcase.Fx
             // (the player's Blade trails level, a live fight's only: combatfx.js trails, `level('trail')`; a replay draws them as tuned)
             _trail.Amount = _liveOptions != null ? HitFeelPrefs.Level("trail") : 1f;
             _trail.Update(fightSeconds, drawn);
+            // (the marks in ground that keeps them: what the plan has pressed by now, whichever way the playhead went)
+            if (Plan.Prints.Count > 0 || _tracks != null) (_tracks ??= new GroundTracks(_root.transform, Places.PlaceDress.For(ShowcaseLooks.PlaceOf(_source)).Tracks)).Show(Plan.Prints, fightSeconds);
         }
+        private GroundTracks _tracks;
+        /// <summary>Marks drawn on the ground now (the proof reads it).</summary>
+        public int Tracked => _tracks != null ? _tracks.Shown : 0;
 
         /// <summary>The player's Contact sparks level as the sparks read it (combatfx.js burst: `Math.min(1.5, level('sparks'))`): a live fight's only, 1 for a replay.</summary>
         private float SparkAmount => _liveOptions != null ? Mathf.Min(1.5f, HitFeelPrefs.Level("sparks")) : 1f;
@@ -357,6 +364,7 @@ namespace Hacs.Viewer.Showcase.Fx
             ShowcaseSparks.Superseded = false;
             ShowcaseDust.Superseded = false;
             _trail.Destroy();
+            _tracks?.Destroy();
             if (_root != null) Object.DestroyImmediate(_root);
             foreach (Object o in new Object[] { _hot, _flashMaterial, _soft, _solid, _dotTexture, _starTexture, _puffTexture, _clodTexture }) if (o != null) Object.DestroyImmediate(o);
         }
