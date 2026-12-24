@@ -358,6 +358,13 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         s.albedo = lerp(s.albedo * k + max(0.0h, want - lum * k) * half3(1.0, 0.98, 0.95), s.albedo, s.eye);
     }
 #endif
+    // (dark cloth, worn: its nap scatters the sky's light where a smooth dark thing takes it in, so a faded indigo or a black robe keeps its folds against snow. Lacquer, leather's polish,
+    // steel and skin are not it; full at the paint of a black robe, gone at a tenth of the light)
+    half darkCloth = 0.0h;
+#if defined(HACS_ARMOUR) || defined(HACS_KIT)
+    darkCloth = saturate(1.15h - dot(s.albedo, half3(0.2126, 0.7152, 0.0722)) * 11.5h) * saturate(1.0h - s.metallic * 4.0h) * saturate(1.0h - s.skin) * saturate((0.5h - half(s.smoothness)) * 5.0h);
+    d.bakedGI *= 1.0h + 0.9h * darkCloth;
+#endif
 #if defined(HACS_ARMOUR)
     // (the folds of loose clothes: uv1.w, how much light each leaves, LooseCloth. After the floor above, which had lifted a dark coat's folds back to its own colour)
     // (none of it nothing: a mesh without the channel, a horse's tack)
@@ -519,7 +526,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     #else
         // (cloth and wood by their own paint: no lighter in the sun than a third over what they are, and a strong dye rather darker, or an indigo vest is sky blue and a blue tabard neon. Steel's is far up, only its glare held)
         half paint = dot(s.albedo, half3(0.2126, 0.7152, 0.0722)), strong = max(s.albedo.r, max(s.albedo.g, s.albedo.b)) - min(s.albedo.r, min(s.albedo.g, s.albedo.b)), one = half(_HacsSkinRoll.y) / 0.27h;
-        half2 roll = s.skin > 0 ? half2(_HacsSkinRoll.xy) : one * lerp(clamp(clamp(0.5h / max(strong, 0.01h), 0.7h, 1.35h) * paint + 0.004h, 0.012h, 0.57h) * half2(0.35, 1.0), half2(0.3, 0.72), saturate(s.metallic * 2.0h - 0.4h));
+        half2 roll = s.skin > 0 ? half2(_HacsSkinRoll.xy) : one * lerp(clamp(clamp(0.5h / max(strong, 0.01h), 0.7h, 1.35h) * paint + 0.004h + 0.022h * darkCloth, 0.012h, 0.57h) * half2(0.35, 1.0), half2(0.3, 0.72), saturate(s.metallic * 2.0h - 0.4h));
     #endif
         half y = dot(color.rgb, half3(0.2126, 0.7152, 0.0722)), room = roll.y - roll.x;
         if (y > roll.x) color.rgb *= (roll.x + room * (1.0h - exp(-(y - roll.x) / room))) / y;

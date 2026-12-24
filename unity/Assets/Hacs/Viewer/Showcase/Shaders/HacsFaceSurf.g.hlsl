@@ -525,8 +525,8 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             // sky, a dark brown iris read blue.
             o.Eye = faceEyeOpen * (1.0 - _HacsEyesAsBefore);
             float underLid = sstep(-0.9, 0.7, eyeAt.y);
-            o.Occlusion *= lerp(1.0, lerp(0.6, 0.3, underLid), o.Eye);
-            o.Albedo *= lerp(float3(1, 1, 1), lerp(float3(0.92, 0.88, 0.83), float3(1, 1, 1), 1.0 - white) * lerp(1.0, 0.7, underLid), o.Eye);
+            o.Occlusion *= lerp(1.0, lerp(0.85, 0.5, underLid), o.Eye);
+            o.Albedo *= lerp(float3(1, 1, 1), lerp(float3(0.92, 0.88, 0.83), float3(1, 1, 1), 1.0 - white) * lerp(1.0, 0.82, underLid), o.Eye);
         #endif
             // The eyes' catchlight: the key light's bright spot on the wet cornea, above and beside the iris (it moves with the gaze, the lids cover it).
             // (lane 2: as strong as the key and the sky (none in the dark), smaller, and not the same in both eyes: the corneas curve away from each other)
