@@ -139,6 +139,42 @@ namespace Hacs.Player
         }
 #endif
 
+        /// <summary>The keyboard's keys that work a screen, as a pad's: the arrows, Enter (A), Escape (B), Tab and Shift+Tab (RB, LB), Page Down and Up (RT, LT).</summary>
+        public static PadInput KeysHeld()
+        {
+            var now = new PadInput();
+#if ENABLE_INPUT_SYSTEM
+            Keyboard keys = Keyboard.current;
+            if (keys == null || !Application.isFocused) return now;
+            void On(PadKey key, bool down) { if (down) now = now.With(key); }
+            On(PadKey.Up, keys.upArrowKey.isPressed);
+            On(PadKey.Down, keys.downArrowKey.isPressed);
+            On(PadKey.Left, keys.leftArrowKey.isPressed);
+            On(PadKey.Right, keys.rightArrowKey.isPressed);
+            On(PadKey.A, keys.enterKey.isPressed || keys.numpadEnterKey.isPressed);
+            On(PadKey.B, keys.escapeKey.isPressed);
+            On(keys.shiftKey.isPressed ? PadKey.LB : PadKey.RB, keys.tabKey.isPressed);
+            On(PadKey.LT, keys.pageUpKey.isPressed);
+            On(PadKey.RT, keys.pageDownKey.isPressed);
+#endif
+            return now;
+        }
+
+        /// <summary>The mouse pressed, or moved more than a shaken desk moves it, since <paramref name="at"/> (kept up to date).</summary>
+        public static bool MouseStirred(ref Vector2 at)
+        {
+#if ENABLE_INPUT_SYSTEM
+            Mouse mouse = Mouse.current;
+            if (mouse == null) return false;
+            Vector2 now = mouse.position.ReadValue();
+            bool moved = (now - at).sqrMagnitude > 36f || mouse.leftButton.wasPressedThisFrame;
+            if (moved) at = now;
+            return moved;
+#else
+            return false;
+#endif
+        }
+
         /// <summary>A shake begun; nothing with the pad out of hand or its vibration off.</summary>
         public static void Rumble(PadPulse pulse) { if (Using) Shakes.Add(pulse, Time.unscaledTimeAsDouble); }
 

@@ -55,6 +55,7 @@ namespace Hacs.Player
         private static void Register()
         {
             ShowcaseDirector.PadLook = PadCamera;
+            ShowcaseDirector.PadStep = PadFollow;
             LiveKeyboard.Route = (key, down) => Running != null ? Running.Route(key, down) : key == "ctrl" || key == "alt" ? null : key;
             Action<LiveKeys, double> before = LiveWatch.KeyboardPoll;
             LiveWatch.KeyboardPoll = (keys, now) => { before?.Invoke(keys, now); if (Running != null) Running.PadPoll(keys, now); };
@@ -199,6 +200,14 @@ namespace Hacs.Player
             if (pad.Pressed(PadKey.A) && _camera.style.display == DisplayStyle.Flex && _take.style.display != DisplayStyle.None) { PadScreens.PressedAt = Time.frameCount; TakeCommand(); }
             else if (pad.Pressed(PadKey.Y) && _wide.style.display != DisplayStyle.None) _live?.FrameAll?.Invoke();
             else if (pad.Pressed(PadKey.View)) LogOpen = !LogOpen;
+        }
+
+        /// <summary>Watching, the cross's left and right follow the man before and the next.</summary>
+        private static int PadFollow()
+        {
+            BattleHud hud = Running;
+            if (hud == null || !PadDevice.Using || !Application.isFocused || Watch == null || Watch.Played || hud.PadPanel != null) return 0;
+            return PadDevice.Reader.Pressed(PadKey.Right) ? 1 : PadDevice.Reader.Pressed(PadKey.Left) ? -1 : 0;
         }
 
         /// <summary>The watching camera moved by the pad (drawn as a mouse's drag, px, and its wheel): the right stick turns it, the triggers go in and out. Nothing while a man is played.</summary>

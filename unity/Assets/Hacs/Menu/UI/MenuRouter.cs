@@ -288,7 +288,7 @@ namespace Hacs.Menu.UI
             {
                 Debug.Log("[menu] " + (request.Title ?? request.Mode) + ": " + refusal);
                 var router = FindAnyObjectByType<MenuRouter>();
-                if (router != null) router.ShowRefusal(request.Title ?? request.Mode, refusal);
+                if (router != null) router.ShowRefusal(request.Title ?? request.Mode, HudWords.Of(router._strings.Lang, GameModeKeys.OnHold(request.Mode) ? "fail.parked" : "fail.start"));
                 return false;
             }
             LiveLaunch.Request(request);
@@ -442,7 +442,7 @@ namespace Hacs.Menu.UI
             {
                 Debug.LogException(e);
                 ShowRefusal(_strings.T(kind == RosterKind.Armour ? "roster.armour.title" : kind == RosterKind.Weapons ? "roster.weapons.title" : "roster.units.title"),
-                    "The roster could not be made: " + e.Message);
+                    HudWords.Of(_strings.Lang, "fail.open"));
             }
         }
 
@@ -564,21 +564,34 @@ namespace Hacs.Menu.UI
             line.style.marginBottom = 14;
             _overlay.Add(head);
             _overlay.Add(line);
+            // the two armies face to face, each in its colour; to watch is the smaller thing under them
+            var armies = new VisualElement { name = "side-armies" };
+            armies.style.flexDirection = FlexDirection.Row;
+            armies.style.flexWrap = Wrap.Wrap;
+            armies.style.justifyContent = Justify.Center;
+            _overlay.Add(armies);
             foreach (SideChoice choice in SidePick.Choices)
             {
                 SideChoice picked = choice;
+                bool watch = choice == SideChoice.Watch;
                 var button = new Button(() =>
                 {
                     _overlay?.RemoveFromHierarchy();
                     _overlay = null;
                     StartGame(build != null ? build(picked) : SidePick.Apply(request, picked));
-                }) { name = "side-" + choice.ToString().ToLowerInvariant(), text = SideText(choice, briefs) };
-                button.style.fontSize = 18;
-                button.style.minWidth = 260;
+                }) { name = "side-" + choice.ToString().ToLowerInvariant() };
                 SideButtonLook(button);
                 button.style.marginTop = 6;
-                button.style.whiteSpace = WhiteSpace.Normal;
-                _overlay.Add(button);
+                if (watch)
+                {
+                    button.text = _strings.T(SidePick.WordKey(choice));
+                    button.style.fontSize = 16;
+                    button.style.minWidth = 220;
+                    _overlay.Add(button);
+                    continue;
+                }
+                ArmyCard(button, choice, briefs != null ? briefs[choice == SideChoice.Red ? 0 : 1] : null);
+                armies.Add(button);
             }
             var cancel = new Button(CloseOverlay) { name = "side-cancel", text = SetupWords.Of(_strings, "back") }.Pad(PadMarks.Back);
             cancel.style.marginTop = 14;
@@ -588,16 +601,35 @@ namespace Hacs.Menu.UI
             document.rootVisualElement.Add(_overlay);
         }
 
-        // A side button's words: "Play red" and, under it, who leads the side, his faction and its men (main.js labelSides: Play as, the lead's name, the rest); Watch has no side.
-        private string SideText(SideChoice choice, SideBrief[] briefs)
+        // One side's card: its emblem, "Play red", who leads it, his faction and its men (main.js labelSides).
+        private void ArmyCard(Button card, SideChoice choice, SideBrief brief)
         {
-            string word = _strings.T(SidePick.WordKey(choice));
-            if (briefs == null || choice == SideChoice.Watch) return word;
-            SideBrief brief = briefs[choice == SideChoice.Red ? 0 : 1];
-            if (brief.Count == 0) return word;
-            string lead = _strings.Name(brief.Lead);
-            string line = BriefLine(brief);
-            return word + (lead.Length > 0 ? "\n" + lead : "") + (line.Length > 0 ? "\n" + line : "");
+            Color colour = choice == SideChoice.Red ? new Color(0.85f, 0.33f, 0.28f) : new Color(0.36f, 0.56f, 0.9f);
+            card.style.width = 300;
+            card.style.minHeight = 170;
+            card.style.marginLeft = card.style.marginRight = 8;
+            card.style.alignItems = Align.Center;
+            card.style.justifyContent = Justify.Center;
+            card.style.borderTopWidth = 4;
+            card.style.borderTopColor = colour;
+            if (choice == SideChoice.Red) card.Pad(PadMarks.First);
+            VisualElement emblem = brief != null && brief.People.Length > 0 ? EmblemMarks.Make(brief.People, null, 52f) : null;
+            if (emblem != null) { emblem.style.marginRight = 0; emblem.style.marginBottom = 8; card.Add(emblem); }
+            void Say(string text, float size, Color tint, bool bold)
+            {
+                if (string.IsNullOrEmpty(text)) return;
+                var label = new Label(text) { pickingMode = PickingMode.Ignore };
+                label.style.fontSize = size;
+                label.style.color = tint;
+                label.style.whiteSpace = WhiteSpace.Normal;
+                label.style.unityTextAlign = TextAnchor.MiddleCenter;
+                if (bold) label.style.unityFontStyleAndWeight = FontStyle.Bold;
+                card.Add(label);
+            }
+            Say(_strings.T(SidePick.WordKey(choice)), 15, colour, true);
+            if (brief == null || brief.Count == 0) return;
+            Say(_strings.Name(brief.Lead), 21, new Color(0.93f, 0.86f, 0.7f), false);
+            Say(BriefLine(brief), 14, new Color(0.75f, 0.72f, 0.66f), false);
         }
 
         // ---- The battle setup and the custom battle (slices S3, S4) -------------------------------------------------------------------------------
@@ -632,7 +664,7 @@ namespace Hacs.Menu.UI
             catch (Exception e)
             {
                 Debug.LogException(e);
-                ShowRefusal(key, SetupWords.Of(_strings, "failed") + ": " + e.Message);
+                ShowRefusal(_catalog.Battles.TryGetValue(key, out Battle card) ? _strings.Name(card.Title) : key, HudWords.Of(_strings.Lang, "fail.open"));
             }
         }
 
@@ -676,7 +708,7 @@ namespace Hacs.Menu.UI
                     catch (Exception e)
                     {
                         Debug.LogException(e);
-                        ShowRefusal(SetupWords.Of(_strings, "custom"), SetupWords.Of(_strings, "failed") + ": " + e.Message);
+                        ShowRefusal(SetupWords.Of(_strings, "custom"), HudWords.Of(_strings.Lang, "fail.open"));
                     }
                 };
                 Push(picker.Root, LevelsScreen.PosterGroup, picker);
@@ -684,7 +716,7 @@ namespace Hacs.Menu.UI
             catch (Exception e)
             {
                 Debug.LogException(e);
-                ShowRefusal(SetupWords.Of(_strings, "custom"), SetupWords.Of(_strings, "failed") + ": " + e.Message);
+                ShowRefusal(SetupWords.Of(_strings, "custom"), HudWords.Of(_strings.Lang, "fail.open"));
             }
         }
 

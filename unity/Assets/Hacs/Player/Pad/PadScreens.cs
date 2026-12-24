@@ -86,8 +86,9 @@ namespace Hacs.Player
         {
             PadDevice.Poll();
             VisualElement scope = Scope();
+            Keys(scope);
             if (_router != null) _router.KeepFoot(PadDevice.Using && _sheet == null ? FootHeight : 0f);
-            if (scope == null || scope.panel == null || !PadDevice.Using)
+            if (scope == null || scope.panel == null || !PadDevice.Using && !_byKeys)
             {
                 Leave();
                 return;
@@ -100,6 +101,45 @@ namespace Hacs.Player
             Refind();
             if (_field != null) InsideField(); else OnScreen();
             Dress();
+        }
+
+        // ---- the keyboard ------------------------------------------------------------------------------------------------------------------------
+
+        private readonly PadReader _keys = new PadReader();
+        private bool _byKeys, _wasModal;
+        private Vector2 _mouse;
+
+        // What the screens are worked by now: the pad, or the arrows read as one.
+        private PadReader Hand => _byKeys ? _keys : PadDevice.Reader;
+
+        // The arrows, Enter, Escape, Tab and the page keys as a pad's: the frame shows from the first arrow and goes when the mouse is moved. In a line of text they are the text's.
+        private void Keys(VisualElement scope)
+        {
+            PadInput now = PadDevice.KeysHeld();
+            bool writes = scope != null && scope.panel != null && scope.panel.focusController?.focusedElement is VisualElement held && (held is TextField || held.GetFirstAncestorOfType<TextField>() != null);
+            bool modal = scope != null && scope.ClassListContains(PadMarks.Modal);
+            if (scope == null || PadDevice.Using || writes || KeySettingsRows.Waiting)
+            {
+                _byKeys = _byKeys && !PadDevice.Using && scope != null;
+                _keys.Clear();
+                _wasModal = modal;
+                return;
+            }
+            // (in a fight Escape is the pause's own: BattleHud)
+            if (LiveGameFlow.Running != null && _sheet == null) now.Buttons &= ~(1 << (int)PadKey.B);
+            _keys.Step(now, Time.unscaledTimeAsDouble);
+            if (_byKeys && PadDevice.MouseStirred(ref _mouse)) _byKeys = false;
+            bool arrow = _keys.Pressed(PadKey.Up) || _keys.Pressed(PadKey.Down) || _keys.Pressed(PadKey.Left) || _keys.Pressed(PadKey.Right);
+            if (!_byKeys && arrow) { _byKeys = true; PadDevice.MouseStirred(ref _mouse); }
+            // (Escape goes back with the mouse in hand too; a pop-up closes itself by it, and what is under it is not to go as well)
+            else if (!_byKeys && _keys.Pressed(PadKey.B) && !modal && !_wasModal) PressBack(scope);
+            _wasModal = modal;
+        }
+
+        private void PressBack(VisualElement scope)
+        {
+            VisualElement back = Within(scope, PadMarks.Back);
+            if (back != null) Press(back);
         }
 
         private void Leave()
@@ -195,7 +235,7 @@ namespace Hacs.Player
             // (the panel's own pad moves, which put the focus on the first thing it finds)
             host.RegisterCallback<NavigationMoveEvent>(e =>
             {
-                if (!PadDevice.Using) return;
+                if (!PadDevice.Using && !_byKeys) return;
                 e.StopImmediatePropagation();
                 host.focusController?.IgnoreEvent(e);
             }, TrickleDown.TrickleDown);
@@ -336,7 +376,7 @@ namespace Hacs.Player
 
         private void OnScreen()
         {
-            PadReader pad = PadDevice.Reader;
+            PadReader pad = Hand;
             double now = Time.unscaledTimeAsDouble;
             if (_focus != null && _steps.Step(pad.Now, now)) Move(_steps.Way);
             if (_steps.Way == PadWay.None) Settle();
@@ -551,7 +591,7 @@ namespace Hacs.Player
 
         private void InsideField()
         {
-            PadReader pad = PadDevice.Reader;
+            PadReader pad = Hand;
             float dt = Time.unscaledDeltaTime;
             (float x, float y, float thrown) = PadStick.Shape(pad.Now.LeftX, pad.Now.LeftY, PadDevice.Dead);
             _pushed = thrown > 0f ? _pushed + dt : 0f;
@@ -621,7 +661,9 @@ namespace Hacs.Player
 
         private void Foot()
         {
-            _foot.style.display = DisplayStyle.Flex;
+            // (its pictures are a pad's: with the keys the frame is enough)
+            _foot.style.display = PadDevice.Using ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!PadDevice.Using) return;
             if (_footSaid != null && Time.frameCount % 15 != 0) return;   // (what the marked buttons say may change under the choice)
             Lang lang = LiveTouch.Language();
             string W(string key) => HudWords.Of(lang, key);

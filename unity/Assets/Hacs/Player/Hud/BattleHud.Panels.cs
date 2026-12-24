@@ -13,7 +13,7 @@ namespace Hacs.Player
     {
         private VisualElement _pause, _end, _result, _tally;
         private Label _pausedAt, _pauseTitle, _endWhen, _endTitle, _endWhy, _endBest;
-        private Button _setup, _justWatch, _pauseConclude, _pauseSkip;
+        private Button _setup, _justWatch, _pauseConclude, _pauseSkip, _pauseResult;
         private CourseChart _chart;
         private VisualElement _battleFoot, _duelFoot;
         private Button _tabControls, _tabSettings;
@@ -53,6 +53,7 @@ namespace Hacs.Player
             // (only when it applies: the last man left fighting on, the tutorial's step)
             _pauseConclude = HudKit.Press(menu, "hud-conclude-now", W("conclude"), () => { PauseOpen = false; Watch?.Pad.Keys.Conclude(); });
             _pauseSkip = HudKit.Press(menu, "hud-skip-step", W("skip"), () => { PauseOpen = false; CSharpSim.Data.Tutorial?.RequestSkip(); });
+            _pauseResult = HudKit.Press(menu, "hud-result", W("hud.result"), () => { ResultClosed = false; PauseOpen = false; });
             HudKit.Press(menu, "hud-restart", W("hud.restart"), () => { PauseOpen = false; Again(); });
             _justWatch = HudKit.Press(menu, "hud-watch", W("hud.justWatch"), () => { PauseOpen = false; JustWatch(); });
             HudKit.Press(menu, "hud-photo", W("hud.photo"), () => { PauseOpen = false; Photo = true; }, null, null, Touch ? null : "F2");
@@ -159,6 +160,7 @@ namespace Hacs.Player
                 HudKit.Set(_pauseTitle, Title());
                 HudKit.Show(_setup, LiveHud.InSandbox);
                 HudKit.Show(_justWatch, watch.Played && !over && !Lessons);
+                HudKit.Show(_pauseResult, over && ResultClosed);
                 HudKit.Show(_pauseConclude, bout.Hud.VerdictPending && bout.Status.Winner == 0 && !over);
                 HudKit.Show(_pauseSkip, Lessons && !over);
             }

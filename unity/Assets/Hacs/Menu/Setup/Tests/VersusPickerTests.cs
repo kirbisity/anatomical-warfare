@@ -178,6 +178,14 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(mine.Names(), Is.EqualTo(new[] { name }));
             corner.Turn(1);
             Assert.That(corner.Custom, Is.Null, "turning the carousel puts the roster's card back");
+            // the card's picture is his while only his arms differ, and not another man's
+            Assert.That(corner.OnCard, Is.True);
+            corner.Adjust(adjusted);
+            Assert.That(corner.OnCard, Is.True, "the card's man with other arms");
+            corner.PickKept(adjusted);
+            Assert.That(corner.OnCard, Is.False, "a kept man");
+            corner.Adjust(adjusted);
+            Assert.That(corner.OnCard, Is.False, "a kept man with other arms");
             Assert.That(mine.Names().Count, Is.EqualTo(1));
         }
 

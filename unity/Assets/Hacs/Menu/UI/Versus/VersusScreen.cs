@@ -40,6 +40,7 @@ namespace Hacs.Menu.UI
         private readonly VersusKits _kits;
         private readonly VersusCreatorPanel _creator;
         private readonly Button _create;
+        private readonly Label _heading;
 
         /// <param name="creator">The character creator (Make a fighter), or null for a screen without it; needs <paramref name="mine"/> too.</param>
         /// <param name="kits">What each fighter brings (riding, armour, adjusting his weapons: a <see cref="VersusKitPanel"/> in each corner), or null for a screen without.</param>
@@ -62,15 +63,17 @@ namespace Hacs.Menu.UI
             Root.style.paddingLeft = 24;
             Root.style.paddingRight = 24;
 
-            _back = Flat("back").Pad(PadMarks.Back);
-            _back.clicked += () => Back?.Invoke();
-            _back.style.alignSelf = Align.FlexStart;
+            _back = SetupKit.BackButton(strings.T("common.back"), () => Back?.Invoke());
             _back.style.flexShrink = 0;
             var top = new VisualElement { name = "top" };
             top.style.flexDirection = FlexDirection.Row;
             top.style.justifyContent = Justify.SpaceBetween;
             top.style.flexShrink = 0;
             top.Add(_back);
+            _heading = SetupKit.Title("");
+            _heading.style.flexShrink = 1;
+            top.style.alignItems = Align.Center;
+            top.Add(_heading);
             _create = Flat("create-fighter").Pad(PadMarks.Y);
             _create.style.display = creator == null || mine == null ? DisplayStyle.None : DisplayStyle.Flex;
             top.Add(_create);
@@ -128,6 +131,8 @@ namespace Hacs.Menu.UI
             if (creator != null && mine != null)
             {
                 _creator = new VersusCreatorPanel(strings, fighters, creator);
+                _creator.ArmourOf = _picker.ArmourOf;
+                _creator.Portraits = portraits;
                 _creator.FactionColour = key => _picker.Faction(key)?.Colour;
                 _creator.MineChanged += () => { foreach (Corner corner in _corners) corner.ShowKeptList(); };
                 _creator.Saved += (name, corner) =>
@@ -233,7 +238,8 @@ namespace Hacs.Menu.UI
 
         private void Bind()
         {
-            _back.text = _strings.T("common.back");
+            SetupKit.SayBack(_back, _strings.T("common.back"));
+            _heading.text = _strings.T("menu.home.versus.title");
             _create.text = CreatorWords.Of(_strings, "create");
             _fight.text = _strings.T("menu.versus.fight");
             _panel.Bind();
@@ -279,6 +285,7 @@ namespace Hacs.Menu.UI
             bool narrow = width > 0 && Hacs.Menu.Breakpoints.Narrow(width, height);
             if (narrow == _narrow) return;
             _narrow = narrow;
+            _heading.style.fontSize = narrow ? 20 : new StyleLength(StyleKeyword.Null);
             Root.style.paddingLeft = Root.style.paddingRight = narrow ? 12 : 24;
             Root.style.paddingTop = Root.style.paddingBottom = narrow ? 12 : 24;
             if (narrow)
@@ -349,9 +356,24 @@ namespace Hacs.Menu.UI
             private ScrollView _scroll;
             private VisualElement _content;
 
+            /// <summary>From this width (a desk's screen of 1080 lines and more) who he is stands beside what he brings, so his weapons and armour are seen without scrolling.</summary>
+            private const float HalvesFrom = 640f;
+            private VisualElement _halves, _who;
+
+            private void Halve(bool on)
+            {
+                _halves.style.flexDirection = on ? FlexDirection.Row : FlexDirection.Column;
+                _who.style.width = on ? Length.Percent(42) : new StyleLength(StyleKeyword.Auto);
+                _who.style.marginRight = on ? 16 : 0;
+                if (_kitPanel == null) return;
+                _kitPanel.Root.style.flexGrow = on ? 1 : 0;
+                _kitPanel.Root.style.flexBasis = on ? new StyleLength(0f) : new StyleLength(StyleKeyword.Auto);
+            }
+
             /// <summary>A corner under <see cref="TightBelow"/> wide (a phone upright): no portrait beside the name, a smaller name, less padding, so what is left reads.</summary>
             private void Fit(float width)
             {
+                Halve(width >= HalvesFrom);
                 bool tight = width > 0 && width < TightBelow;
                 if (tight == _tight) return;
                 _tight = tight;
@@ -440,20 +462,25 @@ namespace Hacs.Menu.UI
 
                 body.Add(_title);
                 body.Add(_tabs.Root);
-                body.Add(_em);
-                body.Add(_name);
+                _halves = new VisualElement { name = "corner-halves" };
+                _who = new VisualElement { name = "corner-who" };
+                _who.style.flexShrink = 0;
+                _halves.Add(_who);
+                body.Add(_halves);
+                _who.Add(_em);
+                _who.Add(_name);
                 _rating = new VersusMatchPanel.RatingLine(owner._strings);
-                body.Add(_rating);
-                body.Add(_line);
-                body.Add(_period);
-                body.Add(buttons);
+                _who.Add(_rating);
+                _who.Add(_line);
+                _who.Add(_period);
+                _who.Add(buttons);
 
                 if (owner._kits != null)
                 {
                     _kitPanel = new VersusKitPanel(owner._strings, owner._kits);
                     // An adjusted fighter stands in his card's place; he is kept in My fighters only when the player presses Keep (web: setFighter, not saveFighter).
                     _kitPanel.Adjusted += fighter => { _state.Adjust(fighter); _kitPanel.Set(fighter); Redraw(); };
-                    body.Add(_kitPanel.Root);
+                    _halves.Add(_kitPanel.Root);
                     _kitPanel.Set(_state.Choice);
                 }
 
@@ -464,26 +491,27 @@ namespace Hacs.Menu.UI
                     _note.style.fontSize = 12;
                     var keep = new VisualElement { name = "my-fighters" };
                     keep.style.marginBottom = 8;
-                    var heading = new Label { name = "my-fighters-title" };
-                    heading.style.color = Gold;
-                    heading.style.fontSize = 13;
-                    keep.Add(heading);
+                    // (folded: the fighters kept and their codes are asked for less often than what this one carries)
+                    VisualElement folded = _folded = new VisualElement { name = "my-fighters-body" };
+                    folded.style.display = DisplayStyle.None;
+                    keep.Add(Small("my-fighters-title", () => { _foldAsked = true; Unfold(folded.style.display == DisplayStyle.None); }));
+                    keep.Add(folded);
                     var keptList = new ScrollView(ScrollViewMode.Vertical) { name = "kept" };
                     keptList.style.maxHeight = 72;
                     _kept = keptList.contentContainer;
-                    keep.Add(keptList);
+                    folded.Add(keptList);
                     var keepButtons = new VisualElement();
                     keepButtons.style.flexDirection = FlexDirection.Row;
                     keepButtons.style.flexWrap = Wrap.Wrap;
                     keepButtons.Add(Small("save-fighter", SaveThis));
                     keepButtons.Add(Small("delete-fighter", DeleteKept));
                     keepButtons.Add(Small("copy-code", CopyCode));
-                    keep.Add(keepButtons);
+                    folded.Add(keepButtons);
                     _code = new TextField { name = "fighter-code", value = "" };
-                    keep.Add(_code);
-                    keep.Add(Small("use-code", UseCode));
-                    keep.Add(_note);
-                    body.Add(keep);
+                    folded.Add(_code);
+                    folded.Add(Small("use-code", UseCode));
+                    folded.Add(_note);
+                    _who.Add(keep);
                 }
             }
 
@@ -527,7 +555,7 @@ namespace Hacs.Menu.UI
             }
 
             /// <summary>"faction/card" of the card the carousel stands on, or null where a saved, pasted or made man stands in its place.</summary>
-            public string CardMark() => _state.Custom != null ? null : _state.Faction.Key + "/" + _state.Card.Key;
+            public string CardMark() => !_state.OnCard ? null : _state.Faction.Key + "/" + _state.Card.Key;
 
             /// <summary>Stands the carousel on a card noted by <see cref="CardMark"/>, keeping the kit chosen for him (<paramref name="pick"/>); false where the card is gone.</summary>
             public bool RestoreCard(string mark, FighterPick pick)
@@ -538,7 +566,8 @@ namespace Hacs.Menu.UI
                 int at = -1;
                 for (int i = 0; i < _state.Faction.Cards.Count; i++) if (_state.Faction.Cards[i].Key == key) { at = i; break; }
                 if (at < 0 || !_state.PickCard(at)) return false;
-                _kitPanel?.Set(pick.HasKit ? pick : _state.Choice);
+                if (pick.IsSaved) _state.Adjust(pick);   // (his weapons were changed)
+                _kitPanel?.Set(pick.HasKit || pick.IsSaved ? pick : _state.Choice);
                 Redraw();
                 return true;
             }
@@ -589,6 +618,16 @@ namespace Hacs.Menu.UI
 
             public void ShowKeptList() => ShowKept();
 
+            private VisualElement _folded;
+            private bool _foldAsked;
+
+            // My fighters opened or folded: open by itself once there is one kept, till the player says otherwise.
+            private void Unfold(bool open)
+            {
+                _folded.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+                Root.Q<Button>("my-fighters-title").style.backgroundColor = open ? new Color(0.93f, 0.86f, 0.7f, 0.25f) : new Color(0, 0, 0, 0.35f);
+            }
+
             private void ShowKept()
             {
                 if (_kept == null) return;
@@ -604,6 +643,7 @@ namespace Hacs.Menu.UI
                     _kept.Add(row);
                 }
                 if (!found) _keptName = null;
+                if (!_foldAsked) Unfold(_kept.childCount > 0);
             }
 
             public void Bind()
@@ -616,7 +656,7 @@ namespace Hacs.Menu.UI
                 _copy.tooltip = _owner._strings.T("menu.versus.copyTitle");
                 if (_kept != null)
                 {
-                    Root.Q<Label>("my-fighters-title").text = W("myFighters");
+                    Root.Q<Button>("my-fighters-title").text = W("myFighters");
                     Root.Q<Button>("save-fighter").text = W("saveFighter");
                     Root.Q<Button>("delete-fighter").text = W("delete");
                     Root.Q<Button>("copy-code").text = W("copyCode");
@@ -654,8 +694,8 @@ namespace Hacs.Menu.UI
                 if (_state.Custom != null)
                 {
                     _em.text = strings.T(_state.Adjusted ? "menu.versus.edited" : "menu.versus.yours");
-                    _name.text = strings.Name(TitleShown());
-                    _line.text = W("myFighter");
+                    _name.text = strings.Name(_state.OnCard ? _state.Card.Title : TitleShown());
+                    _line.text = _state.OnCard ? _state.Card.Line : W("myFighter");
                     _period.text = "";
                 }
                 else

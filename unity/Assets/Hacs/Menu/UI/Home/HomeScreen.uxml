@@ -7,7 +7,7 @@
                 <hacs:CornerBrackets name="titles-corners" class="titles-corners" length="26" inset="0" />
                 <hacs:IconElement name="device" class="device" icon="emblem" />
                 <!-- boxer.css .home .titles::before { content: 'H · A · C · S' }: the book's initials, not a string of the game's -->
-                <ui:Label name="initials" class="initials" text="H · A · C · S" />
+                <ui:Label name="initials" class="initials" text="A · W" />
                 <hacs:GradientTitle name="title" class="title" />
                 <ui:Label name="lede" class="lede" />
                 <hacs:DiamondRule class="rule" wide="true" />

@@ -208,6 +208,15 @@ namespace Hacs.Player
             Expect(turned != was, "right on the carousel did not turn it");
             yield return Tap(GamepadButton.RightShoulder, 0.5f);
             Note(was + ", then " + turned + ", then " + Name() + " of the next region");
+            // (weapon, kit and armour in view without scrolling, at any screen of 1080 lines or more)
+            foreach (string side in new[] { "corner-red", "corner-blue" })
+            {
+                var body = Versus.Q(side).Q<ScrollView>("corner-body");
+                Rect seen = body.contentViewport.worldBound;
+                Rect kit = Versus.Q(side).Q("kit-panel").worldBound;
+                Note(side + ": the kit ends at " + kit.yMax.ToString("0") + " of " + seen.yMax.ToString("0"));
+                if (Screen.height >= 1080) Expect(kit.yMax <= seen.yMax + 1f && kit.yMin >= seen.yMin - 1f, side + ": his kit is not all in view");
+            }
         }
 
         private IEnumerator CreatorByPad()
@@ -263,6 +272,7 @@ namespace Hacs.Player
         private IEnumerator RebindByPad()
         {
             PadKey was = PadDevice.Book.KeyOf("guard");
+            for (int i = 0; i < 5 && Scoped("pad-guard") == null; i++) { yield return Tap(GamepadButton.RightShoulder, 0.4f); yield return On("settings"); }
             yield return Steer("pad-guard");
             yield return Tap(GamepadButton.South, 0.4f);
             yield return Tap(GamepadButton.RightShoulder, 0.5f);
