@@ -411,6 +411,95 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
+        /// <summary>
+        /// A Fujian war junk at her moorings (Koxinga's fleet; the wokou's and a canal town's later), <paramref name="length"/> m long, her bow local +z, the frame's
+        /// foot the water: the same lofted hull made her way: flat-bottomed, a narrow flat transom at the bow with its eyes, the sheer rising to a broad high stern over a
+        /// hung rudder, a red strake under the rail; two or three unstayed masts, each a battened lug sail of matting hoisted <paramref name="set"/> of its height (0: furled),
+        /// the panels not hoisted lying stacked on the boom. No leeboards: a sea-going Fujian ship's deep rudder and keel did their work.
+        /// </summary>
+        public static void Junk(TownMesh m, TownFrame f, double length, double beam, double board, int masts, int detail, double set = 0.5, int seed = 0)
+        {
+            int n = detail > 0 ? 10 : 6;
+            double hl = length / 2, wl = 0.35 * board, bul = Math.Min(0.9, board * 0.4);
+            double Step(double t) => t < -0.55 ? 0.55 * board : 0;
+            double Half(double t) => beam / 2 * (t > 0 ? 1 - 0.62 * Math.Pow(t, 2.2) : 1 - 0.25 * Math.Pow(-t, 3));
+            double Sheer(double t) => board * (1 + 0.3 * t * t + (t < 0 ? 0.75 * t * t : 0));
+            double Zat(double t, double y) => t * hl + Math.Max(0, y) * (t > 0.75 ? 0.7 * (t - 0.75) / 0.25 : t < -0.8 ? -0.3 * (-t - 0.8) / 0.2 : 0);
+            P3 At(int s, double t, int j, double top)
+            {
+                double x = Half(t) * (j == 0 ? 0.55 : j == 1 ? 1 : 0.98), y = j == 0 ? -0.5 : j == 1 ? wl : top;
+                return f.P(s * x, y, Zat(t, y));
+            }
+            double last = 0;
+            for (int k = 0; k < n; k++)
+            {
+                double t0 = 2.0 * k / n - 1, t1 = 2.0 * (k + 1) / n - 1, mid = (t0 + t1) / 2, top0 = Sheer(t0) + Step(mid), top1 = Sheer(t1) + Step(mid), u = k * length / n;
+                foreach (int s in Sides)
+                {
+                    m.Quad("hulltar", At(s, t0, 0, top0), At(s, t1, 0, top1), At(s, t1, 1, top1), At(s, t0, 1, top0), f.Way(s, -0.4, 0), 0.5, 0.8, u);
+                    m.Quad("hullwood", At(s, t0, 1, top0), At(s, t1, 1, top1), At(s, t1, 2, top1), At(s, t0, 2, top0), f.Way(s, 0, 0), 0.8, 1, u);
+                    double in0 = Half(t0) * 0.92, in1 = Half(t1) * 0.92;
+                    m.Quad("hullwood", f.P(s * in0, top0 - bul, Zat(t0, top0 - bul)), f.P(s * in1, top1 - bul, Zat(t1, top1 - bul)), f.P(s * in1, top1, Zat(t1, top1)), f.P(s * in0, top0, Zat(t0, top0)), f.Way(-s, 0, 0), 0.6, 0.85, u);
+                    if (detail == 0) continue;
+                    double o0 = Half(t0) + 0.06, o1 = Half(t1) + 0.06;
+                    m.Quad("darkwood", f.P(s * o0, wl - 0.12, Zat(t0, wl)), f.P(s * o1, wl - 0.12, Zat(t1, wl)), f.P(s * o1, wl + 0.12, Zat(t1, wl)), f.P(s * o0, wl + 0.12, Zat(t0, wl)), f.Way(s, 0, 0), 0.8, 1, u);
+                    m.Quad("ordercloth", f.P(s * (o0 - 0.03), top0 - 0.42, Zat(t0, top0 - 0.42)), f.P(s * (o1 - 0.03), top1 - 0.42, Zat(t1, top1 - 0.42)), f.P(s * (o1 - 0.04), top1 - 0.14, Zat(t1, top1 - 0.14)), f.P(s * (o0 - 0.04), top0 - 0.14, Zat(t0, top0 - 0.14)), f.Way(s, 0, 0), 0.7, 0.85, u);
+                }
+                double d0 = top0 - bul, d1 = top1 - bul, h0 = Half(t0) * 0.92, h1 = Half(t1) * 0.92;
+                m.Quad("greyplanks", f.P(-h0, d0, Zat(t0, d0)), f.P(h0, d0, Zat(t0, d0)), f.P(h1, d1, Zat(t1, d1)), f.P(-h1, d1, Zat(t1, d1)), P3.Up, 0.75, 0.75, u);
+                if (k > 0 && Math.Abs(d0 - last) > 0.05)
+                {
+                    double lo = Math.Min(d0, last), hi = Math.Max(d0, last), z = Zat(t0, lo);
+                    m.Quad("hullwood", f.P(-h0, lo, z), f.P(h0, lo, z), f.P(h0, hi + bul, z), f.P(-h0, hi + bul, z), f.Way(0, 0, d0 > last ? -1 : 1), 0.7, 0.9);
+                }
+                last = d1;
+            }
+            // the two flat ends: the bow's narrow transom, the stern's broad one with its painted panel; the rudder hung under it
+            double topAft = Sheer(-1) + Step(-1), topFore = Sheer(1) + Step(1);
+            for (int j = 0; j < 2; j++)
+            {
+                m.Quad(j == 0 ? "hulltar" : "hullwood", At(-1, 1, j, topFore), At(1, 1, j, topFore), At(1, 1, j + 1, topFore), At(-1, 1, j + 1, topFore), f.Way(0, 0.3, 1), 0.7, 1);
+                m.Quad(j == 0 ? "hulltar" : "hullwood", At(-1, -1, j, topAft), At(1, -1, j, topAft), At(1, -1, j + 1, topAft), At(-1, -1, j + 1, topAft), f.Way(0, 0.2, -1), 0.7, 1);
+            }
+            m.Box("hullwood", f, -0.1, 0.1, -1.3, board * 0.9, Zat(-1, 0) - 1.5, Zat(-1, 0) - 0.05, 0.6, true);
+            if (detail > 0)
+            {
+                double py = wl + (topAft - wl) * 0.45, ph = (topAft - wl) * 0.4, pw = Half(-1) * 0.7, pz = Zat(-1, py + ph / 2) - 0.05;
+                m.Quad("ordercloth", f.P(-pw, py, pz), f.P(pw, py, pz), f.P(pw, py + ph, pz - 0.3 * ph), f.P(-pw, py + ph, pz - 0.3 * ph), f.Way(0, 0, -1), 0.8, 0.95);
+                // (her eyes, to see her way: white, the pupil looking forward and down)
+                foreach (int s in Sides)
+                {
+                    double te = 0.8, ey = wl + (Sheer(te) - wl) * 0.55, ex = Half(te) + 0.05, ez = Zat(te, ey);
+                    m.Quad("linen", f.P(s * ex, ey - 0.22, ez - 0.36), f.P(s * (ex - 0.06), ey - 0.22, ez + 0.36), f.P(s * (ex - 0.06), ey + 0.22, ez + 0.36), f.P(s * ex, ey + 0.22, ez - 0.36), f.Way(s, 0, 0.1));
+                    m.Quad("dark", f.P(s * (ex + 0.01), ey - 0.16, ez + 0.02), f.P(s * (ex - 0.03), ey - 0.16, ez + 0.28), f.P(s * (ex - 0.03), ey + 0.08, ez + 0.28), f.P(s * (ex + 0.01), ey + 0.08, ez + 0.02), f.Way(s, 0, 0.1));
+                }
+            }
+            for (int k = 0; k < masts; k++)
+            {
+                bool main = masts < 3 ? k == 1 : k == 1;
+                double z = length * (masts >= 3 ? 0.3 - 0.33 * k : masts == 2 ? 0.24 - 0.3 * k : 0), tall = length * (main || masts == 1 ? 0.7 : k == 0 ? 0.48 : 0.36);
+                double tz = z / hl, deck = Sheer(tz) + Step(tz) - bul, lean = k == 0 && masts > 1 ? 0.06 : 0, r = length * 0.008 + 0.05;
+                m.Pole("darkwood", f.P(0, 0, z), f.P(0, tall, z + lean * tall), r, r * 0.5, 6, true);
+                // the battened lug: panels of matting between battens, more of it abaft the mast than before it, its leech rounded
+                int panels = detail > 0 ? 6 : 3, up = (int)Math.Max(0, Math.Min(panels, Math.Round(panels * set * (0.7 + 0.6 * TownMesh.Hash(k, 1, seed + 181)))));
+                double wide = tall * 0.5, boom = deck + 1.5, each = (tall * 0.92 - boom) / panels, x = 0.22;
+                double Fore(double y) => z + lean * y + wide * 0.26;
+                double Aft(int i) => z - wide * (0.62 + 0.14 * Math.Sin(Math.PI * (i + 0.5) / (panels + 1)));
+                m.Pole("darkwood", f.P(x, boom, Fore(boom)), f.P(x, boom, Aft(-1)), 0.07, 0.07, 4, true);
+                for (int i = 0; i < up; i++)
+                {
+                    double y0 = boom + 0.25 + each * i, y1 = y0 + each;
+                    m.Quad("wicker", f.P(x, y0, Aft(i - 1)), f.P(x, y0, Fore(y0)), f.P(x, y1, Fore(y1)), f.P(x, y1, Aft(i)), f.Way(1, 0, 0), 0.75 + 0.08 * (i % 2), 0.95);
+                    m.Pole("darkwood", f.P(x + 0.03, y1, Fore(y1)), f.P(x + 0.03, y1, Aft(i)), 0.05, 0.05, 4, true);
+                    if (detail > 0) m.Pole("rope", f.P(x, y1, Aft(i)), f.P(0, deck + 0.9, z - wide * 0.95), 0.02, 0.02, 3);
+                }
+                // (what is not hoisted lies on the boom, batten on batten)
+                if (up < panels) m.Box("wicker", f.Child(x, 0, 0), -0.14, 0.14, boom + 0.06, boom + 0.1 + 0.11 * (panels - up), Aft(-1) + 0.2, Fore(boom) - 0.1, 0.8, true);
+                if (detail > 0 && up > 0) m.Pole("rope", f.P(x, boom + 0.25 + each * up, Fore(boom) - wide * 0.3), f.P(0, tall * 0.98, z + lean * tall), 0.02, 0.02, 3);
+                if (detail > 0 && main) Flag(m, new TownFrame(f.P(0, tall, z + lean * tall), f.Yaw + 90), 1.8, 2.4, 0.7, "ordercloth", null);
+            }
+        }
+
         /// <summary>A small open boat, drawn up or afloat, its bow local +z: a sheered clinker hull, thwarts.</summary>
         public static void Skiff(TownMesh m, TownFrame f, double length, string paint, int detail)
         {

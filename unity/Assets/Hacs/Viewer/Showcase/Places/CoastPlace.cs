@@ -854,7 +854,8 @@ namespace Hacs.Viewer.Showcase.Places
             double sea = Coast.Sea;
             FortKit.Ship(Mesh(-40, 130), new TownFrame(new P3(-40, sea - 0.45, 130), 80), 38, 9.5, 4.2, 3, true, 0, 1, false, "orangecloth");
             FortKit.Ship(Mesh(20, 190), new TownFrame(new P3(20, sea - 0.45, 190), 95), 38, 9.5, 4.2, 3, true, 0, 1, false, "orangecloth");
-            for (int k = 0; k < 9; k++) FortKit.Ship(Mesh(120 + 34 * k, 90, k > 2), new TownFrame(new P3(120 + 34 * k, sea - 0.35, 96 - 14 * k + 60 * TownMesh.Hash(k, 1, 123)), 200 + 30 * TownMesh.Hash(k, 2, 123)), 24, 6.5, 2.8, 2, true, 0, k < 3 ? 1 : 0);
+            // (pass 3: Koxinga's fleet: war junks, where two-masted square ships stood)
+            for (int k = 0; k < 9; k++) FortKit.Junk(Mesh(120 + 34 * k, 90, k > 2), new TownFrame(new P3(120 + 34 * k, sea - 0.35, 96 - 14 * k + 60 * TownMesh.Hash(k, 1, 123)), 200 + 30 * TownMesh.Hash(k, 2, 123)), 24, 6.5, 2.8, k % 3 == 0 ? 3 : 2, k < 3 ? 1 : 0, 0.5, k);
             for (int k = 0; k < 6; k++) FortKit.Skiff(Mesh(24 + 9 * k, 34), Stand(24 + 9 * k, 33 + 3 * TownMesh.Hash(k, 1, 124), 20 * TownMesh.Hash(k, 2, 124) - 10), 6, k % 2 == 0 ? "bluecloth" : "redcloth", Detail(24 + 9 * k, 34));
         }
 
