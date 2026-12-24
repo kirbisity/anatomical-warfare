@@ -148,7 +148,7 @@ namespace Hacs.Menu.UI
             bool centre = offset == 0;
             float width = centre ? Centre : Beside - Mathf.Max(0, offset - 1) * 10f;
             VisualElement frame;
-            if (centre && _state.Custom != null)
+            if (centre && !_state.OnCard)
             {
                 _made.Show(MadeTitle, _state.Faction.Colour, width);
                 _made.RemoveFromHierarchy();

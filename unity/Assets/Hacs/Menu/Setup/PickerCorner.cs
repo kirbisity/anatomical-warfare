@@ -12,7 +12,7 @@ namespace Hacs.Menu.Setup
         private readonly VersusPicker _picker;
         private PickerFaction _faction;
         private FighterPick _custom;
-        private bool _adjusted;
+        private bool _adjusted, _ofCard;
 
         public PickerCorner(VersusPicker picker, string faction)
         {
@@ -33,6 +33,9 @@ namespace Hacs.Menu.Setup
 
         /// <summary>Whether the fighter in the card's place is one adjusted from the roster's (the web's "Adjusted", else "Yours").</summary>
         public bool Adjusted => _custom != null && _adjusted;
+
+        /// <summary>The card pictures the man standing here: his own, or he is the card's man with other arms (not one kept, pasted or made).</summary>
+        public bool OnCard => _custom == null || _adjusted && _ofCard;
 
         /// <summary>What the corner fights with, before any kit chosen for him: the custom fighter, else the card's.</summary>
         public FighterPick Choice => _custom ?? _picker.PickOf(Card);
@@ -95,6 +98,7 @@ namespace Hacs.Menu.Setup
         /// <summary>A fighter adjusted in the corner's kit panel: stands in the card's place and is NOT saved (only <see cref="Keep"/> saves).</summary>
         public void Adjust(FighterPick fighter)
         {
+            _ofCard = OnCard;
             _custom = fighter ?? throw new ArgumentNullException(nameof(fighter));
             _adjusted = true;
         }

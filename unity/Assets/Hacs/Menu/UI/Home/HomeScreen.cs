@@ -188,7 +188,7 @@ namespace Hacs.Menu.UI
         private void Track()
         {
             Spread(_initials, InitialsEm, _initials.resolvedStyle.fontSize);
-            foreach (Label kicker in _kickers) Spread(kicker, _kickerEm, kicker.resolvedStyle.fontSize);
+            foreach (Label kicker in _kickers) if (kicker.userData != null) Spread(kicker, _kickerEm, kicker.resolvedStyle.fontSize);
             foreach (Label link in _linkLabels) Spread(link, LinkEm, link.resolvedStyle.fontSize);
         }
 
