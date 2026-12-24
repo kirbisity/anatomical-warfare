@@ -1850,8 +1850,8 @@
       "mud": {
         "x": [-50, 50],
         "z": [-11.5, 11.5],
-        "depth": 0.26,
-        "firm": 0.5,
+        "depth": 0.2,
+        "firm": 0.25,
         "viscosity": 2,
         "footing": 0.7,
         "surface": "mud",
@@ -1949,8 +1949,8 @@
             {
               "x": [-50, 50],
               "z": [-11.5, 11.5],
-              "depth": 0.26,
-              "firm": 0.5,
+              "depth": 0.2,
+              "firm": 0.25,
               "viscosity": 2,
               "footing": 0.7,
               "surface": "mud",
@@ -4413,8 +4413,8 @@
               {
                 "x": [-50, 50],
                 "z": [-11.5, 11.5],
-                "depth": 0.26,
-                "firm": 0.5,
+                "depth": 0.2,
+                "firm": 0.25,
                 "viscosity": 2,
                 "footing": 0.7,
                 "surface": "mud",

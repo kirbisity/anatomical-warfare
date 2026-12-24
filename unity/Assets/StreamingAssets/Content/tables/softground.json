@@ -12,8 +12,8 @@
       "water": 0.02
     },
     "ploughed-mud": {
-      "depth": 0.26,
-      "firm": 0.5,
+      "depth": 0.2,
+      "firm": 0.25,
       "viscosity": 2,
       "footing": 0.7,
       "surface": "mud",
