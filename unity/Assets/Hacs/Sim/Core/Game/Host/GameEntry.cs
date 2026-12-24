@@ -118,6 +118,8 @@ namespace Hacs.Game.Host
             entry.Kits = node.Has("kits") && node["kits"].IsObject ? node["kits"] : null;
             entry.Face = node.Has("face") && node["face"].IsObject ? node["face"] : null;
             entry.Faces = node.Has("faces") && node["faces"].IsObject ? node["faces"] : null;
+            string still = Text(node, "still");
+            entry.Still = still == "red" || still == "blue" ? still : null;
             entry.FaceOff = node.Has("faceOff") && node["faceOff"].IsNumber ? Js.Max(0, Js.Min(MostFaceOff, node["faceOff"].Number())) : 0;
             return entry;
         }
@@ -127,6 +129,8 @@ namespace Hacs.Game.Host
         /// the player's man too; 0: they begin at once, as the page's.
         /// </summary>
         public double FaceOff;
+        /// <summary>A custom battle's side that stands and does nothing ("red", "blue"; null: neither), as the sandbox's Stand still: to march, form up or look at an army with no fight coming.</summary>
+        public string Still;
         public const double MostFaceOff = 10;
 
         public static GameEntry Parse(string json) => Read(Data.ParseJson(json, "entry"));
@@ -156,6 +160,7 @@ namespace Hacs.Game.Host
             if (Kits != null) { o.Key("kits"); Write(o, Kits); }
             if (Faces != null) { o.Key("faces"); Write(o, Faces); }
             if (FaceOff > 0) o.Key("faceOff").Number(FaceOff);
+            if (Still != null) o.Value("still", Still);
             if (Face != null) { o.Key("face"); Write(o, Face); }
             return o.Close().Text;
         }
@@ -411,7 +416,12 @@ namespace Hacs.Game.Host
             switch (entry.Mode)
             {
                 case GameModes.Battle: return BattleCard(entry, seed, content, playAs);
-                case GameModes.Custom: return CustomBattle(entry, entry.Battle != null ? content.Custom.SettleBattle(LevelPlain.From(entry.Battle)) : content.Custom.FirstBattle(), seed, content);
+                case GameModes.Custom:
+                {
+                    GameBout made = CustomBattle(entry, entry.Battle != null ? content.Custom.SettleBattle(LevelPlain.From(entry.Battle)) : content.Custom.FirstBattle(), seed, content);
+                    made.StandStill = entry.Still ?? "";
+                    return made;
+                }
                 case GameModes.Versus: case GameModes.Sandbox: case GameModes.Bench: case GameModes.Tutorial:
                 {
                     GameMatch match = rules?.Match(entry, content, seed) ?? Read(entry, content, seed);

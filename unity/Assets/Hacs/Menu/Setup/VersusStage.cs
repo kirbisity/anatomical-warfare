@@ -92,14 +92,16 @@ namespace Hacs.Menu.Setup
             PlayAs = side;
         }
 
+        /// <summary>The weather and the hour the bout is asked in (null: the place's own), for the menu to hand to the picture (Prefs' BattleSky): no part of the request.</summary>
+        public string WeatherAsked => PlaceChosen ? Weather : null;
+        public string HourAsked => PlaceChosen ? Hour : null;
+
         /// <summary>The versus request for the two picks in this place and this side; the picks are kept for the return.</summary>
         public GameRequest Request(VersusFighters fighters, FighterPick red, FighterPick blue, int seed)
         {
             if (fighters == null) throw new ArgumentNullException(nameof(fighters));
             GameRequest request = fighters.Request(red, blue, seed, PlaceChosen ? Place : null, PlayAs);
             request.FaceOff = FaceOff;
-            Hacs.Prefs.BattleSky.PickWeather(request.Place, PlaceChosen ? Weather : null);
-            Hacs.Prefs.BattleSky.Pick(request.Place, PlaceChosen ? Hour : null);
             Red = red;
             Blue = blue;
             return request;

@@ -424,7 +424,7 @@ namespace Hacs.Viewer
         private sealed class LooseThen { public int Frame; public LooseWeapon[] Arms; public LiveArrow[] Arrows; public LiveBow[] Bows; }
         private readonly List<LooseThen> _looseThen = new List<LooseThen>();
         /// <summary>The fights whose loose things are kept (men at most).</summary>
-        public const int LooseKeptMen = 12;
+        public const int LooseKeptMen = 24;
 
         /// <summary>
         /// What lay loose, flew or was drawn at one frame. The men are drawn a frame or two behind the newest answer; these are too, by the same frame and the same blend (<see cref="FrameBuffer.Blend"/>:

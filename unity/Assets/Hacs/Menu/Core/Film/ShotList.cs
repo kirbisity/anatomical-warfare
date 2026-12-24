@@ -25,6 +25,9 @@ namespace Hacs.Menu
         public string Red, Blue, Place;
         /// <summary>The weather and hour asked for, or null: the place's own.</summary>
         public string Weather, Hour;
+        /// <summary>A custom battle's own file beside the list, the side of it that stands still, and the order red's general gives with its key ("advance") at a moment of the fight (s).</summary>
+        public string Battle, Still, Order;
+        public double OrderAt;
         public int Seed = 1;
         /// <summary>Seconds into the fight it begins at, how long it lasts (of film), and how much of the fight before it is run through, so that cloth, dust and snow are under way.</summary>
         public double Start, Length = 4, Before = 1.5;
@@ -79,6 +82,9 @@ namespace Hacs.Menu
             void Line(string word, string rest) { if (!string.IsNullOrEmpty(rest)) o.Append("  ").Append(word).Append(' ').Append(rest).Append('\n'); }
             Line("level", Level);
             if (Red != null) Line("duel", Red + " " + Blue + " " + Place);
+            Line("battle", Battle);
+            Line("still", Still);
+            if (Order != null) Line("order", Order + " " + N(OrderAt));
             Line("weather", Weather);
             Line("hour", Hour);
             Line("seed", Seed.ToString(inv));
@@ -138,7 +144,7 @@ namespace Hacs.Menu
         public int Frames(int fps) => Math.Max(1, (int)Math.Round(Length * fps));
 
         /// <summary>What makes two shots the same fight up to a moment (they may then be taken in one run of it).</summary>
-        public string Fight => Level + "|" + Red + "|" + Blue + "|" + Place + "|" + Weather + "|" + Hour + "|" + Seed.ToString(CultureInfo.InvariantCulture);
+        public string Fight => Battle + "|" + Still + "|" + Order + OrderAt.ToString(CultureInfo.InvariantCulture) + "|" + Level + "|" + Red + "|" + Blue + "|" + Place + "|" + Weather + "|" + Hour + "|" + Seed.ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -210,6 +216,13 @@ namespace Hacs.Menu
             {
                 case "level": s.Level = Word(w, 1); break;
                 case "duel": s.Red = Word(w, 1); s.Blue = Word(w, 2); s.Place = Word(w, 3); break;
+                case "battle": s.Battle = Word(w, 1); break;
+                case "still": s.Still = Side(w, 1); break;
+                case "order":
+                    if (Word(w, 1) != "advance" && w[1] != "hold" && w[1] != "charge") throw new FormatException("an order is advance, hold or charge, not '" + w[1] + "'");
+                    s.Order = w[1];
+                    s.OrderAt = w.Length > 2 ? Number(w, 2) : 0.5;
+                    break;
                 case "weather": s.Weather = Word(w, 1); break;
                 case "hour": s.Hour = Word(w, 1); break;
                 case "seed": s.Seed = (int)Number(w, 1); break;
@@ -274,8 +287,9 @@ namespace Hacs.Menu
 
         private static void Check(Shot s)
         {
-            if (s.Level == null && s.Red == null) throw new FormatException("shot " + s.Name + ": it needs a 'level' or a 'duel'");
-            if (s.Level != null && s.Red != null) throw new FormatException("shot " + s.Name + ": a level or a duel, not both");
+            if (s.Level == null && s.Red == null && s.Battle == null) throw new FormatException("shot " + s.Name + ": it needs a 'level', a 'duel' or a 'battle'");
+            if (s.Order != null && s.Battle == null) throw new FormatException("shot " + s.Name + ": an order is a battle's");
+            if ((s.Level != null ? 1 : 0) + (s.Red != null ? 1 : 0) + (s.Battle != null ? 1 : 0) > 1) throw new FormatException("shot " + s.Name + ": a level or a duel, not both");
             if (s.Keys.Count == 0) throw new FormatException("shot " + s.Name + ": it has no key");
             if ((s.Frame == "man" || s.Frame == "facing" || s.Frame == "with") && s.Man == null) throw new FormatException("shot " + s.Name + ": its frame is a man's, and no 'man' is named");
         }

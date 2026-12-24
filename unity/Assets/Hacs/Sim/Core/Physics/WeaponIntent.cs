@@ -206,6 +206,9 @@ namespace Hacs.Sim.Physics
             return overall <= carry.Small.Length && N(spec.Mass) <= carry.Small.Mass ? "waist" : "shoulder";
         }
 
+        /// <summary>A long weapon on the march (Unity's own; <see cref="Fighter.MarchesAtEase"/>): the hand from the shoulder (ahead, down, inward, of his height) and the shaft's way.</summary>
+        private static readonly double[] MarchHand = { 0.17, 0.27, 0.0 }, MarchDir = { 0.16, 1, 0.03 };
+
         /// <summary>carriedTargets(fighter, weapon, target) (physics.js:1386): the guard's target eased to the run's carry by `runPose`.</summary>
         public static HandDir CarriedTargets(Tables t, Fighter fighter, Weapon weapon, HandDir target)
         {
@@ -224,11 +227,13 @@ namespace Hacs.Sim.Physics
             else if (kind == "pole")
             {
                 RunTrunkFrame trunk = RunTrunk(t, fighter, weapon.Main);
-                double forward = spec.Pole.Hand[0];
-                double down = spec.Pole.Hand[1];
-                double inward = spec.Pole.Hand[2];
+                // (marching at ease, upright before his shoulder, clear of the men about him; else sloped ahead of him as he goes)
+                double[] held = fighter.MarchesAtEase ? MarchHand : spec.Pole.Hand, way = fighter.MarchesAtEase ? MarchDir : spec.Pole.Dir;
+                double forward = held[0];
+                double down = held[1];
+                double inward = held[2];
                 hand = fighter.Vec.Add(fighter.Vec.Add(trunk.Shoulder, fighter.Vec.Scale(trunk.Front, forward * H)), fighter.Vec.Add(fighter.Vec.Scale(trunk.Spine, -down * H), fighter.Vec.Of(0, 0, -side * inward * H)));
-                dir = fighter.Vec.Of(spec.Pole.Dir[0], spec.Pole.Dir[1], side * spec.Pole.Dir[2]);
+                dir = fighter.Vec.Of(way[0], way[1], side * way[2]);
             }
             else
             {

@@ -407,7 +407,10 @@ namespace Hacs.Menu.UI
             screen.Back += Back;
             screen.Fought += (red, blue) =>
             {
-                if (StartGame(screen.Stage.Request(fighters, red, blue, Environment.TickCount & 0x7fffffff))) VersusStage.ReturnPending = true;
+                GameRequest request = screen.Stage.Request(fighters, red, blue, Environment.TickCount & 0x7fffffff);
+                Hacs.Prefs.BattleSky.PickWeather(request.Place, screen.Stage.WeatherAsked);
+                Hacs.Prefs.BattleSky.Pick(request.Place, screen.Stage.HourAsked);
+                if (StartGame(request)) VersusStage.ReturnPending = true;
             };
             Push(screen.Root, HomeScreen.PosterGroup, screen);
             if (wear != null) screen.MakeFighterWith(wear);

@@ -8,6 +8,11 @@ namespace Hacs.Sim.Engine
 {
     public sealed partial class Fighter
     {
+        /// <summary>
+        /// He marches at ease under an Advance (CommandFns.MarchAtEase: no enemy near), and carries a long weapon upright. Said anew each time he thinks of his order, so nothing keeps it.
+        /// </summary>
+        internal bool MarchesAtEase;
+
         private List<JointAtLimit> _limitSlots;
 
         /// <summary>
