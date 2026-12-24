@@ -200,7 +200,7 @@ namespace Hacs.Content
                 _duelFloors[place] = floor = LevelWorld.ArenaOf(LevelPlain.From(map["arena"]).With(("works", LevelPlain.OfWorks(works))), place);
             return floor;
         }
-        private readonly Dictionary<string, Hacs.Sim.Engine.Arena> _duelFloors = new Dictionary<string, Hacs.Sim.Engine.Arena>();
+        private readonly OrderedMap<string, Hacs.Sim.Engine.Arena> _duelFloors = new OrderedMap<string, Hacs.Sim.Engine.Arena>();
 
         /// <summary>:103 customWeathersOf(map): the ground's weathers (`{ key, label, icon }` each), or none.</summary>
         public List<DataNode> CustomWeathersOf(string map)

@@ -118,7 +118,7 @@ namespace Hacs.Game.Host
             entry.Kits = node.Has("kits") && node["kits"].IsObject ? node["kits"] : null;
             entry.Face = node.Has("face") && node["face"].IsObject ? node["face"] : null;
             entry.Faces = node.Has("faces") && node["faces"].IsObject ? node["faces"] : null;
-            entry.FaceOff = node.Has("faceOff") && node["faceOff"].IsNumber ? Math.Max(0, Math.Min(MostFaceOff, node["faceOff"].Number())) : 0;
+            entry.FaceOff = node.Has("faceOff") && node["faceOff"].IsNumber ? Js.Max(0, Js.Min(MostFaceOff, node["faceOff"].Number())) : 0;
             return entry;
         }
 
