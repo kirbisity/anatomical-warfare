@@ -56,6 +56,7 @@ namespace Hacs.Viewer
         private static void ClothGlobals()
         {
             if (_clothNone != null && _clothNone.IsValid()) return;
+            _clothNone?.Release(); _clothNoStat?.Release();
             _clothNone = new ComputeBuffer(2, 16);
             _clothNone.SetData(new Vector4[2]);
             _clothNoStat = new ComputeBuffer(4, 4);
@@ -100,6 +101,9 @@ namespace Hacs.Viewer
         {
             foreach (ClothMan man in _cloth) { man?.Loft?.Dispose(); man?.Kit?.Dispose(); }
             _cloth = Array.Empty<ClothMan>();
+            // (the next renderer makes them again: ClothGlobals)
+            _clothNone?.Release(); _clothNoStat?.Release();
+            _clothNone = _clothNoStat = null;
             if (_clothHeard) { ClothSwitch.Changed -= ClothLayAll; _clothHeard = false; }
             _clothSlot[0] = _clothSlot[1] = -1;
         }
