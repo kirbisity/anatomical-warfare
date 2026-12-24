@@ -326,12 +326,22 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     d.normalWS = NormalizeNormalPerPixel(s.normalWS);
     d.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.positionWS);
 #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
+#if defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS)
+    // (where a limb turns from the sun its own shadow falls on it in the map's grains, brown blotches down an arm and over a coat: there the shadow is looked up up to 3 cm
+    // off the skin, clear of the limb's own; one thrown by another man or by his hat still finds him)
+    d.shadowCoord = TransformWorldToShadowCoord(i.positionWS + normalize(i.normalWS) * (0.03 * saturate(1.0 - 2.2 * dot(normalize(i.normalWS), _MainLightPosition.xyz))));
+#else
     d.shadowCoord = TransformWorldToShadowCoord(i.positionWS);
+#endif
 #else
     d.shadowCoord = float4(0, 0, 0, 0);
 #endif
     d.fogCoord = InitializeInputDataFog(float4(i.positionWS, 1.0), i.fogFactor);
     d.bakedGI = max(half3(0, 0, 0), SampleSH(d.normalWS)) * half(1.0 + _HacsFigureFillMore);
+#if defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS)
+    // (a man in the sun stands on sunlit ground, which throws some of it back up his shaded side: by the sky's light alone that side was black in a hard low sun)
+    d.bakedGI += half3(1.0, 0.95, 0.88) * max(0.0h, 0.07h * dot(half3(_MainLightColor.rgb), half3(0.2126, 0.7152, 0.0722)) - dot(d.bakedGI, half3(0.2126, 0.7152, 0.0722)));
+#endif
     d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
     d.shadowMask = half4(1, 1, 1, 1);
 

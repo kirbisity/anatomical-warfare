@@ -773,7 +773,14 @@ namespace Hacs.Viewer
                 int[] robeBones = Js2.Truthy(topShape.Get("skirtLegs")) ? new[] { Rig.Pelvis, Rig.LThigh, Rig.RThigh, Rig.LShin, Rig.RShin } : hanging3;
                 // (on skirt bones a crowd man's long robe keeps all its sides: with half of them none of its points behind go with a leg stretched back, which stands out of it whole)
                 mesh.Tube |= Js2.Num(topShape.Get("skirt"), 0) >= 1;
-                Loft(mesh, topSkirt, LoftSkirts.On && drapedSkirt && detail == null ? 2 * sides : Js2.Num(topShape.Get("skirt"), 0) >= 1 ? (int)LOFT.Get("sides").Number : sides, color: "top", inflate: Js2.Num(topShape.Get("skirtLoose"), 1.2), capStart: false, capEnd: false, bones: (ring, front) => robeBones);
+                // (Unity: a long robe falls in between his legs, before and behind, the more the nearer its hem: round all the way down it hung about him like a bell)
+                bool longRobe = Js2.Num(topShape.Get("skirt"), 0) >= 1;
+                double Between(ArmourRing ring, double angle)
+                {
+                    double front = Math.Atan2(Math.Sin(angle), Math.Cos(angle)) / 0.42, back = Math.Atan2(Math.Sin(angle - Math.PI), Math.Cos(angle - Math.PI)) / 0.42;
+                    return 1 - 0.24 * (double.IsNaN(ring.Hung) ? 0 : ring.Hung) * (Math.Exp(-front * front) + 0.75 * Math.Exp(-back * back));
+                }
+                Loft(mesh, topSkirt, LoftSkirts.On && drapedSkirt && detail == null ? 2 * sides : Js2.Num(topShape.Get("skirt"), 0) >= 1 ? (int)LOFT.Get("sides").Number : sides, color: "top", inflate: Js2.Num(topShape.Get("skirtLoose"), 1.2), capStart: false, capEnd: false, bones: (ring, front) => robeBones, shape: longRobe ? Between : (ShapeFunc)null);
                 // (Unity: `skirtWeighAt`, a long robe weighed no lower than this far down the thigh (thigh lengths): below it every point takes the
                 // bones of the ring there at its angle, so it hangs from the hips and is carried part way with the thighs, not swung out along them)
                 DressValue weighTo = topShape.Get("skirtWeighAt");
