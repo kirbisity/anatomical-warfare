@@ -328,6 +328,12 @@ namespace Hacs.Sim.Physics
                 double nearY = closest.OnFirst[1] - closest.OnSecond[1];
                 double nearZ = closest.OnFirst[2] - closest.OnSecond[2];
                 double[] normal = { nearX * (1 / distance), nearY * (1 / distance), nearZ * (1 / distance) };
+                // A limp man awake with another's body under his (the push on him has a part upward) lies on it: noted, for when he sleeps (Solver.SupportAwake).
+                if (!placed)
+                {
+                    if (normal[1] > 0 && !firstHeld && Solver.IsLimp(first)) Solver.NoteRest(first, second);
+                    else if (normal[1] < 0 && !secondHeld && Solver.IsLimp(second)) Solver.NoteRest(second, first);
+                }
                 // Body against body (trunk or shoulders, the trunk's mass either way): the deepest touch is the crash, after the loop.
                 if (BodyPart(firstKey) && BodyPart(secondKey))
                 {

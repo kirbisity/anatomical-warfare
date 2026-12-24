@@ -24,6 +24,12 @@ namespace Hacs.Sim.Physics
             {
                 Fighter fighter = bodies[at];
                 int every = physics.StepEvery[physics.BodyIndex[at]];
+                // (Once a step: a sleeper whose support is awake is woken, to fall or settle whole; a limp man awake notes anew this step what he lies on.)
+                if (s.Index == 0 && fighter.Halves == null && fighter.Dormant != true && (fighter.RestsOnA != null || fighter.RestsOnB != null))
+                {
+                    if (!Solver.Asleep(world.Tables, fighter)) { fighter.RestsOnA = null; fighter.RestsOnB = null; }
+                    else if (Solver.SupportAwake(world.Tables, fighter)) Solver.Rouse(fighter);
+                }
                 if (every == 0 || s.Index % every != every - 1 || fighter.Halves != null || Solver.Asleep(world.Tables, fighter)) continue;
                 physics.Moving.Add(fighter);
                 physics.MovingSpan.Add(every == 1 ? s.H : every * s.H);
