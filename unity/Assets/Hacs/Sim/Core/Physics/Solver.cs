@@ -245,6 +245,7 @@ namespace Hacs.Sim.Physics
             // Across the midline: towards the other shoulder (his right for the left arm).
             double inward = side == "l" ? -1 : 1;
             double over = inward * V3.Dot(upper, axes.Left) / length;
+            if (over <= Anatomy.SinLeastAcross) { v.Release(mark); return; }
             double reach = Anatomy.ShoulderAcrossLimit(elevation);
             if (JsMath.Asin(Js.Max(-1, Js.Min(1, over))) > reach)
             {

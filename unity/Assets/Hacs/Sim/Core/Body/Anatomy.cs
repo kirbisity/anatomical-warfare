@@ -40,6 +40,9 @@ namespace Hacs.Sim.Body
         }
 
         /// <summary>How far (rad) the upper arm may point across the midline at this elevation (rad above the shoulders' level).</summary>
+        /// <summary>The sine of the least the upper arm ever comes across (AcrossHanging, AcrossOverhead): an arm less across than this is within, whatever its height.</summary>
+        public const double SinLeastAcross = 0.479;
+
         public static double ShoulderAcrossLimit(double elevation)
         {
             double share = elevation / (System.Math.PI / 2);
