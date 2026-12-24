@@ -45,6 +45,8 @@ namespace Hacs.Sim.Tests.Bench
             public readonly long[] Fastest = new long[P.Count];
             public readonly double[] FastestSpeed = new double[P.Count];
             public long AwakeDown, AwakeOut, AwakeHeld;
+            /// <summary>Of those whose head was fastest: a forearm within 1 cm of touching it, the neck within 0.03 of its range, the head's ball on the floor, a head locked to the trunk, its speed mostly up and down.</summary>
+            public long HeadByArm, HeadAtRange, HeadOnFloor, HeadLocked, HeadVertical;
             /// <summary>At each shot loosed, by the shooter's weapon: how far apart his hands were, and how far the nearer hand from his head's middle (m).</summary>
             public readonly SortedDictionary<string, List<float>[]> Draws = new SortedDictionary<string, List<float>[]>(StringComparer.Ordinal);
             public string Winner;
@@ -60,6 +62,7 @@ namespace Hacs.Sim.Tests.Bench
                 Restless += o.Restless; Fell += o.Fell;
                 for (int k = 0; k < P.Count; k++) { Fastest[k] += o.Fastest[k]; FastestSpeed[k] += o.FastestSpeed[k]; }
                 AwakeDown += o.AwakeDown; AwakeOut += o.AwakeOut; AwakeHeld += o.AwakeHeld;
+                HeadByArm += o.HeadByArm; HeadAtRange += o.HeadAtRange; HeadOnFloor += o.HeadOnFloor; HeadLocked += o.HeadLocked; HeadVertical += o.HeadVertical;
                 foreach (var e in o.Draws) { if (!Draws.TryGetValue(e.Key, out List<float>[] mine)) Draws[e.Key] = mine = new[] { new List<float>(), new List<float>() }; mine[0].AddRange(e.Value[0]); mine[1].AddRange(e.Value[1]); }
             }
         }
@@ -116,6 +119,14 @@ namespace Hacs.Sim.Tests.Bench
                         for (int k = 0; k < P.Count; k++) { double sp = Math.Sqrt(man.V[k * 3] * man.V[k * 3] + man.V[k * 3 + 1] * man.V[k * 3 + 1] + man.V[k * 3 + 2] * man.V[k * 3 + 2]); if (sp > speed) { speed = sp; fastest = k; } }
                         tally.Fastest[fastest]++; tally.FastestSpeed[fastest] += speed;
                         if (man.State == FighterStates.Out) tally.AwakeOut++; else tally.AwakeDown++;
+                        if (fastest == P.Head && BodyFaults.Measure(world, man, out BodyFault hf))
+                        {
+                            if (hf.ArmInHead > -0.01) tally.HeadByArm++;
+                            if (hf.NeckOver > -0.03) tally.HeadAtRange++;
+                            if (man.X[P.Head * 3 + 1] - man.Radius[P.Head] <= GroundContact.FloorUnder(world.Tables.Config, world.Arena, man.X[P.Head * 3 + 2], man.X[P.Head * 3], man.X[P.Head * 3 + 1], world.Memo) + 0.005) tally.HeadOnFloor++;
+                            if (man.Body.Gear.HeadLocked) tally.HeadLocked++;
+                            if (Math.Abs(man.V[P.Head * 3 + 1]) > 0.7 * speed) tally.HeadVertical++;
+                        }
                         if (man.Clinch != null) tally.AwakeHeld++;
                     }
                     // The arms' unevenness: a man on his feet, at full detail, not striking, for three steps running.
@@ -192,7 +203,9 @@ namespace Hacs.Sim.Tests.Bench
                 o.Append("  arm in trunk >2cm / >5cm, % of man-samples: standing full ").Append(Pct(sum.Over[0, 0], sum.Men[0])).Append(" / ").Append(Pct(sum.Over[0, 1], sum.Men[0]))
                     .Append(", far ").Append(Pct(sum.Over[1, 0], sum.Men[1])).Append(" / ").Append(Pct(sum.Over[1, 1], sum.Men[1]))
                     .Append(", mounted ").Append(Pct(sum.Over[2, 0], sum.Men[2])).Append(" / ").Append(Pct(sum.Over[2, 1], sum.Men[2]))
-                    .Append(", lying still ").Append(Pct(sum.Over[5, 0], sum.Men[5])).Append(" / ").Append(Pct(sum.Over[5, 1], sum.Men[5])).Append('\n');
+                    .Append(", lying still ").Append(Pct(sum.Over[5, 0], sum.Men[5])).Append(" / ").Append(Pct(sum.Over[5, 1], sum.Men[5]));
+                sum.Jitter.Sort();
+                o.Append("; arms' unevenness mm p50 ").Append(F(At(sum.Jitter, 0.5))).Append(" p90 ").Append(F(At(sum.Jitter, 0.9))).Append(" p99 ").Append(F(At(sum.Jitter, 0.99))).Append(" of ").Append(sum.Jitter.Count).Append('\n');
             }
             o.Append("\n### all events\n").Append(string.Join(" ", all.Events.Select(e => e.Key + "=" + e.Value))).Append('\n');
             o.Append("\n### % of man-samples past each limit, by what the man is doing\n| limit | ").Append(string.Join(" | ", Classes)).Append(" |\n|---|").Append(string.Concat(Classes.Select(_ => "---|"))).Append('\n');
@@ -210,6 +223,7 @@ namespace Hacs.Sim.Tests.Bench
                 .Append("; went down ").Append(all.Fell).Append(", lay still ").Append(all.Settle.Count).Append(", still moving after 3 s at the end ").Append(all.Restless).Append('\n');
             o.Append("limp over 3 s and not asleep, samples: down ").Append(all.AwakeDown).Append(", out ").Append(all.AwakeOut).Append(", of them held ").Append(all.AwakeHeld).Append("; fastest part (count, mean m/s):");
             for (int k = 0; k < P.Count; k++) if (all.Fastest[k] > 0) o.Append(' ').Append(k).Append('=').Append(all.Fastest[k]).Append('@').Append(F(all.FastestSpeed[k] / all.Fastest[k]));
+            o.Append("; head fastest: by a forearm ").Append(all.HeadByArm).Append(", at the neck's range ").Append(all.HeadAtRange).Append(", on the floor ").Append(all.HeadOnFloor).Append(", locked ").Append(all.HeadLocked).Append(", moving up and down ").Append(all.HeadVertical);
             o.Append('\n');
             o.Append("standing, full: neck's angle p50 ").Append(F(At(all.Neck, 0.5))).Append(" p99 ").Append(F(At(all.Neck, 0.99))).Append(" p99.9 ").Append(F(At(all.Neck, 0.999))).Append(" max ").Append(F(At(all.Neck, 1)))
                 .Append("; spine's turn p50 ").Append(F(At(all.Spine, 0.5))).Append(" p99 ").Append(F(At(all.Spine, 0.99))).Append(" p99.9 ").Append(F(At(all.Spine, 0.999))).Append(" max ").Append(F(At(all.Spine, 1))).Append('\n');

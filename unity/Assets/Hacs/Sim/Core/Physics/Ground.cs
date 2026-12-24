@@ -79,8 +79,7 @@ namespace Hacs.Sim.Physics
                     double reached = landed ? floor : fighter.X[@base + 1] + Js.Min(lift, spec.Rise * h);
                     fighter.X[@base + 1] = reached;
                     fighter.Prev[@base + 1] = Js.Max(fighter.Prev[@base + 1], reached);
-                    fighter.X[@base] = fighter.Prev[@base] + (fighter.X[@base] - fighter.Prev[@base]) * friction;
-                    fighter.X[@base + 2] = fighter.Prev[@base + 2] + (fighter.X[@base + 2] - fighter.Prev[@base + 2]) * friction;
+                    Slide(world, fighter, @base, h, friction);
                 }
                 if (terrain.Ceilings)
                 {
@@ -145,6 +144,26 @@ namespace Hacs.Sim.Physics
             if (neckLift > 0) LiftOntoFloor(world, fighter, P.Neck, neckLift, h, friction, neckDown);
         }
 
+        /// <summary>How hard a body lying on the floor grips it, as a share of its weight: cloth and flesh on earth or boards.</summary>
+        private const double LyingGrip = 0.6;
+
+        // A part on the floor slides against its friction: the drag every part has (WORLD.groundFriction) and, under a limp body, the dry grip of what
+        // lies on the ground: it loses the speed its weight's grip takes in the substep, and under that it stops dead. Without it nothing ever held a
+        // lying man still: his joints' limits and the floor pushed him in turn and he crept over the ground for as long as he was simulated. (A standing
+        // man's feet are held by his stance, Stance and Gait; their grip is there.)
+        private static void Slide(World world, Fighter fighter, int @base, double h, double friction)
+        {
+            double vx = (fighter.X[@base] - fighter.Prev[@base]) * friction, vz = (fighter.X[@base + 2] - fighter.Prev[@base + 2]) * friction;
+            if (Solver.IsLimp(fighter))
+            {
+                double speed = System.Math.Sqrt(vx * vx + vz * vz), grip = LyingGrip * world.Tables.Config.World.Gravity * h * h;
+                double keep = speed > grip ? (speed - grip) / speed : 0;
+                vx *= keep; vz *= keep;
+            }
+            fighter.X[@base] = fighter.Prev[@base] + vx;
+            fighter.X[@base + 2] = fighter.Prev[@base + 2] + vz;
+        }
+
         // restTrunk: an end of the trunk lifted to where its flesh lies on the floor, as a part's ball is put on it (`met`: its ball already was, this substep).
         private static void LiftOntoFloor(World world, Fighter fighter, int index, double lift, double h, double friction, bool met)
         {
@@ -153,8 +172,7 @@ namespace Hacs.Sim.Physics
             if (!met)
             {
                 if (fighter.Prev[@base + 1] >= to - 1e-4) GroundImpact(world, fighter, index, Js.Min((fighter.Prev[@base + 1] - fighter.X[@base + 1]) / h, world.Tables.Config.World.Gravity * h - fighter.V[@base + 1]));
-                fighter.X[@base] = fighter.Prev[@base] + (fighter.X[@base] - fighter.Prev[@base]) * friction;
-                fighter.X[@base + 2] = fighter.Prev[@base + 2] + (fighter.X[@base + 2] - fighter.Prev[@base + 2]) * friction;
+                Slide(world, fighter, @base, h, friction);
             }
             fighter.X[@base + 1] = to;
             fighter.Prev[@base + 1] = Js.Max(fighter.Prev[@base + 1], to);
@@ -219,8 +237,7 @@ namespace Hacs.Sim.Physics
                     fighter.X[@base + 1] = floor;
                     // Flesh on canvas does not bounce: the push out of the floor must not turn into upward speed.
                     fighter.Prev[@base + 1] = Js.Max(fighter.Prev[@base + 1], floor);
-                    fighter.X[@base] = fighter.Prev[@base] + (fighter.X[@base] - fighter.Prev[@base]) * friction;
-                    fighter.X[@base + 2] = fighter.Prev[@base + 2] + (fighter.X[@base + 2] - fighter.Prev[@base + 2]) * friction;
+                    Slide(world, fighter, @base, h, friction);
                 }
                 // The arena's edge stops a part, as a wall does; past a drop edge the wall is the far one, across the lower floor.
                 for (int axis = 0; axis <= 2; axis += 2)

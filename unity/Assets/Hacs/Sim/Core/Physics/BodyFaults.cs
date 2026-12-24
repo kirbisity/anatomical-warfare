@@ -123,7 +123,7 @@ namespace Hacs.Sim.Physics
             }
             // ---- a forearm in the head; a bone in another limb's ----
             double head = L.HeadRadius;
-            fault.ArmInHead = System.Math.Max(0, System.Math.Max(head + volume.Forearm - Segments(x, P.LElbow, P.LHand, P.Head, P.Head), head + volume.Forearm - Segments(x, P.RElbow, P.RHand, P.Head, P.Head)));
+            fault.ArmInHead = System.Math.Max(-1, System.Math.Max(head + volume.Forearm - Segments(x, P.LElbow, P.LHand, P.Head, P.Head), head + volume.Forearm - Segments(x, P.RElbow, P.RHand, P.Head, P.Head)));
             double limbs = 0;
             limbs = System.Math.Max(limbs, 2 * volume.Forearm - Segments(x, P.LElbow, P.LHand, P.RElbow, P.RHand));
             limbs = System.Math.Max(limbs, 2 * volume.Shank - Segments(x, P.LKnee, P.LFoot, P.RKnee, P.RFoot));
@@ -208,7 +208,7 @@ namespace Hacs.Sim.Physics
                 {
                     fault.Neck = System.Math.Acos(System.Math.Max(-1, System.Math.Min(1, V3.Dot(headWay, trunkUp) / length)));
                     double[] ahead = V3.Cross(trunkUp, leftward);
-                    fault.NeckOver = System.Math.Max(0, fault.Neck - Anatomy.NeckReach(V3.Dot(headWay, ahead), V3.Dot(headWay, leftward)));
+                    fault.NeckOver = (fault.Neck - Anatomy.NeckReach(V3.Dot(headWay, ahead), V3.Dot(headWay, leftward)));
                 }
             }
             if (shoulders != null && hips != null)

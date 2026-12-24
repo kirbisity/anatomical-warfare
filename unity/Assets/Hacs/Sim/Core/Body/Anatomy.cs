@@ -15,7 +15,9 @@ namespace Hacs.Sim.Body
         public const double AcrossHanging = 0.5, AcrossLevel = 0.9, AcrossOverhead = 0.5;
 
         /// <summary>How far the head's bone leans from the trunk's line: forward (chin to chest), back, and to a side (ear to shoulder). Between, an ellipse's.</summary>
-        public const double NeckFlex = 1.2, NeckExtend = 1.2, NeckSide = 0.9;
+        // (All round, the range a standing man's neck has always had here. One bone stands for the whole neck; a narrower range to the side, nearer a real
+        // neck's, is ready in NeckReach.)
+        public const double NeckFlex = 1.2, NeckExtend = 1.2, NeckSide = 1.2;
 
         /// <summary>The neck's reach (rad from the trunk's line) towards a way that is <paramref name="fore"/> forward and <paramref name="side"/> to a side (any scale).</summary>
         public static double NeckReach(double fore, double side)
