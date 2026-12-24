@@ -7,7 +7,7 @@ shot take
   weather snow
   seed 28
   start 0
-  length 30.9
+  length 21.4
   before 1
   frame both
   key 0 turn 106 5.6 1.45 aim 0 1.02 0 fov 36
