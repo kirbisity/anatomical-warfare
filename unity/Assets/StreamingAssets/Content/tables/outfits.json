@@ -6019,7 +6019,15 @@
         "protection": {
           "blunt": 0.1,
           "cut": 0.1,
-          "pierce": 0.05
+          "pierce": 0.05,
+          "regions": {
+            "head": {
+              "blunt": 0.58,
+              "cut": 0.87,
+              "pierce": 0.78,
+              "deflects": true
+            }
+          }
         },
         "courage": 0,
         "designs": [
@@ -6168,7 +6176,12 @@
               "color": "#17171c"
             }
           }
-        ]
+        ],
+        "helmet": {
+          "mass": 1.6,
+          "padding": 0.35,
+          "curve": 0.75
+        }
       },
       "mingBrigandine": {
         "skill": 0.4,
@@ -8356,17 +8369,20 @@
         "movement": "good",
         "fists": "bare",
         "sidearm": "saber",
-        "extraMass": 0.195,
+        "extraMass": 0.27,
         "protection": {
-          "blunt": 0.5,
-          "cut": 0.88,
-          "pierce": 0.85,
+          "blunt": 0.58,
+          "cut": 0.91,
+          "pierce": 0.74,
           "bullet": {
-            "head": 0.3,
-            "torso": 0.35,
+            "head": 0.4,
+            "torso": 0.55,
             "limb": 0.2
           },
           "regions": {
+            "head": {
+              "deflects": true
+            },
             "UpperArm": {
               "blunt": 0.55,
               "cut": 0.98,
@@ -8382,7 +8398,10 @@
           }
         },
         "gaps": {
-          "lacing": 0.1
+          "thrust": 0.44,
+          "swing": 0.11,
+          "lacing": 0.13,
+          "closed": ["groin"]
         },
         "courage": 0.3,
         "designs": [
@@ -8522,7 +8541,15 @@
               "color": "#141210"
             }
           }
-        ]
+        ],
+        "bulletRating": 900,
+        "plated": true,
+        "finishes": {
+          "steels": ["bright", "blackLacquer"],
+          "decors": ["tunshou", "guardians"],
+          "pieces": ["head"]
+        },
+        "deflects": false
       },
       "kheshig": {
         "skill": 0.75,

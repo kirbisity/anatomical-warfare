@@ -47,7 +47,19 @@ namespace Hacs.Sim
             return bulletKg * muzzle + chargeKg * muzzle * speed * share;
         }
 
-        /// <summary>bowCast(spec, share = 1, arrowKg = spec?.cast?.arrowKg) (weapons.js:471). <paramref name="arrowKg"/> null: its default.</summary>
+        /// <summary>
+        /// What a bow gives an arrow (Klopsteg 1943; Kooi 1983): stored = fullness x draw weight x (draw length - brace); kept = what the limbs' hysteresis leaves x m / (m + virtual mass).
+        /// <paramref name="arrowKg"/> null: its own arrow. The builds are data (tables/weapons.json `cast`); where they come from:
+        /// <para>Horn composites (all): `kept` 0.91, the heavier bows in Karpowicz's tests (atarn.org, seven bows of 67-136 lb over 13-100 g arrows), whose stored energy is 0.50-0.55 of draw
+        /// weight x stroke: so 0.52-0.55 here, no longer 0.57-0.6. Ottoman: 90-160 lb common in war and war arrows of 300-650 grains (19-42 g) after the same author: 110 lb and 40 g, 28.7 in drawn,
+        /// ears of ~27 g (their virtual mass, 13 g). Mongol: longer stiff ears (~40 g, an estimate), a 65 g arrow, 100 lb (no measured war bow found: a common man's, in the Ottoman range).
+        /// Ming: ~100 lb (the manuals' 70-120), ears of ~55 g and a 90 g arrow (estimates). Manchu: 130 lb (the regulations' 8-12 li, 107-160 lb), ears near 30 cm long with string bridges, ~80 g each,
+        /// a string of ~24 g (estimates); its war arrow ~100-105 cm, 11-13 mm and 80-120 g, most near 100 (Dekker, mandarinmansion.com, on zhanjian): 110 g, no longer 140, which are the largest known.</para>
+        /// <para>Wood: `kept` 0.85. Longbow: 135 lb, `fullness` 0.45 (a warbow of 90 lb at 32 in stores 118 J, customthumbrings.com 2018: 0.455), its tips set by two speeds in Strickland and Hardy (62.25 m/s
+        /// with 57.8 g at 150 lb, 47.2 with 102 g at 144 lb); war arrow 95 g, 78 cm, 11.5 mm. Yumi: ~100 lb (period war bows are put anywhere from 70 to near 200 lb; one early Edo bow measured 196), long limbs that
+        /// move a fair mass (an estimate); ya of 86-97 cm, 90 g. The common self bow: estimates throughout.</para>
+        /// <para>Heads (`points`, widths): the narrow one for armour, a broad one for flesh; estimates from surviving heads, not measured for each people.</para>
+        /// </summary>
         public static BowCastResult BowCast(Tables t, WeaponSpec spec, double share = 1, double? arrowKg = null)
         {
             WeaponCast cast = spec?.Cast;

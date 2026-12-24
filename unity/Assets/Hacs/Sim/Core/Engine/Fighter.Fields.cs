@@ -1680,8 +1680,11 @@ namespace Hacs.Sim.Engine
         public double[] Off;
     }
 
-    /// <summary>world.fighters[].heat: 5 keys.</summary>
-    [JsKeys("core,last,debt,kit,toSweat")]
+    /// <summary>
+    /// world.fighters[].heat: 9 keys. (The last four Unity's own. `spare`: the share of his breath his moving leaves over to fill the bar, 1 standing, Heat.cs. Physics/Reserves.cs:
+    /// `stores`, what is left of his carbohydrate, 1 full; `dry`, the water he has lost over his body's weight; `wind`, what the two leave of his recovery.)
+    /// </summary>
+    [JsKeys("core,last,debt,kit,toSweat,spare,stores,dry,wind")]
     public sealed partial class Heat
     {
         public double Core;
@@ -1689,6 +1692,10 @@ namespace Hacs.Sim.Engine
         public double Debt;
         public Kit Kit;
         public double ToSweat;
+        public double Spare = 1;
+        public double Stores = 1;
+        public double Dry;
+        public double Wind = 1;
     }
 
     /// <summary>world.fighters[].limbCache: 6 keys.</summary>
@@ -2195,6 +2202,23 @@ namespace Hacs.Sim.Engine
         public double WristToFist;
         public double ShoulderSpan;
         public double ForearmToFist;
+    }
+
+    /// <summary>
+    /// world.fighters[].body.load (Unity's own; Gear/ArmourBuild.cs LoadOf): what his armour's weight, where it hangs, does to his moving. `walkKg`, `runKg`: the kilos of his own
+    /// body that would cost him as much to move; `armKgm`, `armKgm2`, `armKg`: one arm's armour's moment and moment of inertia about the shoulder, and what of it goes with the
+    /// hand (the mean of his two); `leg`: his bare leg's inertia about the hip as a share of the armoured one's; `turn`: his bare body's about the upright as a share of the armoured one's.
+    /// </summary>
+    [JsKeys("walkKg,runKg,armKgm,armKgm2,armKg,leg,turn")]
+    public sealed partial class BodyLoad
+    {
+        public double WalkKg;
+        public double RunKg;
+        public double ArmKgm;
+        public double ArmKgm2;
+        public double ArmKg;
+        public double Leg;
+        public double Turn;
     }
 
     /// <summary>world.fighters[].body.limbKg: 4 keys.</summary>

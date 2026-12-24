@@ -6,6 +6,7 @@
 // Particle lists the source writes as array literals (`[P.pelvis, P.neck]`) are fresh arrays here too: a limp body's correctJoint
 // keeps them in fighter.atLimits, where the snapshot sees each as its own.
 using System.Collections.Generic;
+using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -173,8 +174,10 @@ namespace Hacs.Sim.Physics
             Lengths L = fighter.Body.Lengths;
             // Running, a knee bends forward along his way, not the pelvis's front.
             double[] kneeForward = fighter.RunPose > 0 ? v.Normalize(v.Lerp(forward, RunForward(v, fighter, trunkUp), fighter.RunPose.Value)) : forward;
-            // The shoulders' own frame: the upper arm's range is measured in it.
-            TrunkAxes shoulderAxes = limp ? null : Joints.TrunkAxesInto(v.AxesA, pelvis, neck, v.Point(fighter.X, P.LShoulder), v.Point(fighter.X, P.RShoulder));
+            // The shoulders' own frame: the upper arm's range is measured in it (a limp man's as a standing one's: the joint is the same joint).
+            TrunkAxes shoulderAxes = Joints.TrunkAxesInto(v.AxesA, pelvis, neck, v.Point(fighter.X, P.LShoulder), v.Point(fighter.X, P.RShoulder));
+            // The hips' left, square to the trunk: the thigh's range is measured from it.
+            double[] hipLeft = hingeDefined ? v.Normalize(v.Sub(across, v.Scale(trunkUp, V3.Dot(across, trunkUp)))) : null;
             CfgWorldJointShoulder shoulderRange = Joints.ShoulderRangeOf(t, fighter.Body);
 
             for (int at = 0; at < 2; at += 1)
@@ -188,30 +191,38 @@ namespace Hacs.Sim.Physics
                 bool weaponArm = fighter.Intent.WeaponArms != null && fighter.Intent.WeaponArms.Contains(side);
                 double[] elbowSide = v.Normalize(v.Add(v.Add(v.Scale(forward, weaponArm ? 0.15 : -0.4), v.Scale(trunkUp, -1)), v.Scale(leftward, 0.5 * sign)));
                 if (hingeDefined) Hinge(world, fighter, side == "l" ? "lElbow" : "rElbow", Shoulder(side), Elbow(side), Hand(side), elbowSide, L.ForearmToFist);
-                // Hips: the thigh swings within a cone about straight down.
-                ConeLimit(world, fighter, side == "l" ? "lHip" : "rHip", Hip(side), Knee(side), v.Scale(trunkUp, -1), limp ? W.Ragdoll.HipCone : W.Joint.HipCone);
-                if (limp) ConeLimit(world, fighter, null, Shoulder(side), Elbow(side), v.Scale(trunkUp, -1), W.Ragdoll.ShoulderCone);
-                else if (shoulderAxes != null) HoldShoulder(t, v, fighter, side, shoulderAxes, shoulderRange);
-                FoldLimit(t, v, fighter, Hip(side), Foot(side), W.MinFold.Leg);
-                FoldLimit(t, v, fighter, Shoulder(side), Hand(side), W.MinFold.Arm);
+                // Hips: the thigh swings as far as a hip lets it each way (Body/Anatomy.cs), whatever state he is in.
+                HipLimit(world, fighter, side == "l" ? "lHip" : "rHip", Hip(side), Knee(side), trunkUp, forward, hipLeft, sign);
+                // Shoulders: the upper arm no further behind the trunk nor across it than a shoulder goes.
+                if (shoulderAxes != null) HoldShoulder(t, v, fighter, side, shoulderAxes, shoulderRange);
+                // A limb folds until its own flesh meets: the same angle for every body, the distance its bones' lengths make of it.
+                FoldLimit(t, v, fighter, Hip(side), Foot(side), Anatomy.FoldedReach(L.Thigh, L.Shank, Anatomy.KneeFold));
+                FoldLimit(t, v, fighter, Shoulder(side), Hand(side), Anatomy.FoldedReach(L.UpperArm, L.ForearmToFist, Anatomy.ElbowFold));
                 v.Release(inner);
             }
             if (fighter.Body.Gear.HeadLocked) LockHead(t, v, fighter, trunkUp, leftward);
-            else ConeLimit(world, fighter, "neck", P.Neck, P.Head, trunkUp, limp ? W.Ragdoll.HeadCone : W.HeadCone);
-            TwistLimit(t, v, fighter, trunkUp, limp ? W.Ragdoll.SpineTwist : W.SpineTwist);
+            // (The neck and the spine turn as far limp as alive: the ranges are the joints', not the muscles'. The neck's is by the way it leans
+            // (Body/Anatomy.cs); WORLD.headCone and WORLD.ragdoll's own headCone, spineTwist and hingeSlack are no longer read.)
+            else
+            {
+                double[] headWay = v.Sub(v.Point(fighter.X, P.Head), neck);
+                ConeLimit(world, fighter, "neck", P.Neck, P.Head, trunkUp, Anatomy.NeckReach(V3.Dot(headWay, v.Cross(trunkUp, leftward)), V3.Dot(headWay, leftward)));
+            }
+            TwistLimit(t, v, fighter, trunkUp, W.SpineTwist);
             // Getting up, a body still unfolding keeps its limbs out of its trunk as a limp one does.
             if (limp) HoldLimbTwist(world, fighter);
             // A limp body's limits reposition its parts; the bones they stretched are set back the same way. Its limbs are then kept
             // out of its trunk, last, so nothing pulls them back in.
             if (limp) SolveConstraints(fighter, h, true);
-            if (limp || fighter.State == FighterStates.Rising) KeepOutOfTrunk(t, v, fighter);
-            else KeepArmsOffRibs(t, v, fighter);
             v.Release(mark);
+            // His limbs' bones out of his own trunk: last, so nothing pulls them back in.
+            KeepLimbsOutOfTrunk(fighter, world);
         }
 
         /// <summary>
         /// physics.js:6997 holdShoulder(fighter, side, axes, range): an upper arm pointing further behind the trunk than the joint goes
-        /// is turned forward about the shoulder to the edge of its range, the forearm carried with it (correctJoint's caps).
+        /// is turned forward about the shoulder to the edge of its range, the forearm carried with it (correctJoint's caps); and one pointing
+        /// further across the midline than a shoulder reaches (Body/Anatomy.cs) is turned back out the same way.
         /// </summary>
         private static void HoldShoulder(Tables t, V3Pool v, Fighter fighter, string side, TrunkAxes axes, CfgWorldJointShoulder range)
         {
@@ -223,15 +234,32 @@ namespace Hacs.Sim.Physics
             double along = V3.Dot(upper, axes.Forward) / length;
             double elevation = JsMath.Asin(Js.Max(-1, Js.Min(1, V3.Dot(upper, axes.Up) / length)));
             double limit = Joints.ShoulderBehindLimit(range, elevation);
-            if (JsMath.Asin(Js.Max(-1, Js.Min(1, -along))) <= limit) { v.Release(mark); return; }
-            // The same way out from the trunk (up and across kept in proportion), brought forward to the limit.
-            double[] rest = v.Sub(upper, v.Scale(axes.Forward, along * length));
-            if (V3.Length(rest) < 1e-6) { v.Release(mark); return; }
-            double[] limited = v.Scale(v.Add(v.Scale(axes.Forward, -JsMath.Sin(limit)), v.Scale(v.Normalize(rest), JsMath.Cos(limit))), length);
-            // The turn that takes the upper arm there, given to the forearm too.
+            if (JsMath.Asin(Js.Max(-1, Js.Min(1, -along))) > limit)
+            {
+                // The same way out from the trunk (up and across kept in proportion), brought forward to the limit.
+                double[] rest = v.Sub(upper, v.Scale(axes.Forward, along * length));
+                if (V3.Length(rest) >= 1e-6) TurnUpperArm(t, v, fighter, side, upper, v.Scale(v.Add(v.Scale(axes.Forward, -JsMath.Sin(limit)), v.Scale(v.Normalize(rest), JsMath.Cos(limit))), length), length);
+                v.Release(mark);
+                return;
+            }
+            // Across the midline: towards the other shoulder (his right for the left arm).
+            double inward = side == "l" ? -1 : 1;
+            double over = inward * V3.Dot(upper, axes.Left) / length;
+            double reach = Anatomy.ShoulderAcrossLimit(elevation);
+            if (JsMath.Asin(Js.Max(-1, Js.Min(1, over))) > reach)
+            {
+                double[] rest = v.Sub(upper, v.Scale(axes.Left, V3.Dot(upper, axes.Left)));
+                if (V3.Length(rest) >= 1e-6) TurnUpperArm(t, v, fighter, side, upper, v.Scale(v.Add(v.Scale(axes.Left, inward * JsMath.Sin(reach)), v.Scale(v.Normalize(rest), JsMath.Cos(reach))), length), length);
+            }
+            v.Release(mark);
+        }
+
+        // holdShoulder's turn: the upper arm taken to `limited` about the shoulder, the forearm given the same turn.
+        private static void TurnUpperArm(Tables t, V3Pool v, Fighter fighter, string side, double[] upper, double[] limited, double length)
+        {
             double[] axis = v.Cross(upper, limited);
             double sin = V3.Length(axis) / (length * length);
-            if (sin < 1e-6) { v.Release(mark); return; }
+            if (sin < 1e-6) return;
             double angle = JsMath.Atan2(sin, V3.Dot(upper, limited) / (length * length));
             double[] unit = v.Normalize(axis);
             int hand = Hand(side);
@@ -239,51 +267,148 @@ namespace Hacs.Sim.Physics
             CorrectJoint(t, v, fighter, Elbow(side), 1, Shoulder(side), 0, v.Sub(limited, upper));
             double[] elbow = v.Point(fighter.X, Elbow(side));
             CorrectJoint(t, v, fighter, hand, 0, 0, 0, v.Sub(v.Add(elbow, v.TurnAbout(lower, unit, angle)), v.Point(fighter.X, hand)));
-            v.Release(mark);
         }
 
-        // keepArmsOffRibs' ['lElbow', 'rElbow', 'lHand', 'rHand'] and keepOutOfTrunk's ['head', 'lElbow', ..., 'rFoot'], in order.
-        private static int OffRibs(int at) => at == 0 ? P.LElbow : at == 1 ? P.RElbow : at == 2 ? P.LHand : P.RHand;
-        private static int OutOfTrunk(int at)
+        /// <summary>
+        /// The thigh within the hip's range (Body/Anatomy.cs HipReach: further forward than back, further out than across the other leg), by
+        /// coneLimit's turn about the hip towards straight down the trunk. Hips edge-on to the trunk have no forward: the forward reach all round.
+        /// </summary>
+        private static void HipLimit(World world, Fighter fighter, string joint, int hip, int knee, double[] trunkUp, double[] forward, double[] hipLeft, double sign)
         {
-            switch (at)
-            {
-                case 0: return P.Head;
-                case 1: return P.LElbow;
-                case 2: return P.RElbow;
-                case 3: return P.LHand;
-                case 4: return P.RHand;
-                case 5: return P.LKnee;
-                case 6: return P.RKnee;
-                case 7: return P.LFoot;
-                default: return P.RFoot;
-            }
-        }
-
-        /// <summary>physics.js:7027 keepArmsOffRibs(fighter): standing, elbows and hands stay outside the lean trunk by half the arm's own thickness.</summary>
-        private static void KeepArmsOffRibs(Tables t, V3Pool v, Fighter fighter)
-        {
+            V3Pool v = world.Engine.Physics.Vec;
             int mark = v.Mark();
-            double[] pelvis = v.Point(fighter.X, P.Pelvis);
-            double[] axis = v.Sub(v.Point(fighter.X, P.Neck), pelvis);
-            double length = V3.Length(axis);
-            OrderedMap<string, Segment> segments = fighter.Body.Segments;
-            double radius = segments["trunk"].MuscleRadius + 0.5 * segments["lUpperArm"].SkinRadius;
-            for (int at = 0; at < 4; at += 1)
+            double[] down = v.Scale(trunkUp, -1);
+            double reach = Anatomy.HipFlex;
+            if (hipLeft != null)
             {
-                int index = OffRibs(at);
-                int inner = v.Mark();
-                double[] offset = v.Sub(v.Point(fighter.X, index), pelvis);
-                double along = V3.Dot(offset, axis) / length;
-                if (along < 0.04 || along > length - 0.04) { v.Release(inner); continue; }
-                double[] radial = v.Sub(offset, v.Scale(axis, along / length));
-                double distance = V3.Length(radial);
-                if (distance >= radius || distance < 1e-6) { v.Release(inner); continue; }
-                CorrectJoint(t, v, fighter, index, 2, P.Pelvis, P.Neck, v.Scale(radial, (radius - distance) / distance));
-                v.Release(inner);
+                double[] thigh = v.Sub(v.Point(fighter.X, knee), v.Point(fighter.X, hip));
+                reach = Anatomy.HipReach(V3.Dot(thigh, forward), sign * V3.Dot(thigh, hipLeft));
             }
+            ConeLimit(world, fighter, joint, hip, knee, down, reach);
             v.Release(mark);
         }
+
+        /// <summary>
+        /// His limbs' bones kept out of his own trunk (it replaces physics.js:7027 keepArmsOffRibs and :7117 keepOutOfTrunk, which pushed elbows, hands,
+        /// knees and feet as points out of a round tube: a forearm from an elbow behind the back to a hand before the chest went through the ribs). Each
+        /// bone is a capsule of its segment's radius, the trunk a tube of its drawn section (Body/BodyVolume.cs): where a bone lies in it, bone and trunk
+        /// are moved apart along the section's way out, shared by their masses (the bone's two ends by where on it the place is; an upper bone's root is
+        /// the trunk's own), and what speed they were closing at is taken away, shared the same way. The way out is the one at the place the bone was
+        /// nearest before this substep moved it, so a bone that comes at the trunk fast is put back on the side it came from, not out of the far one.
+        /// A contact, not a spring: it moves the previous positions with the present ones and only ever takes speed away. The same for a man standing,
+        /// striking, mounted, falling, limp or dead: flesh does not change with his state.
+        /// </summary>
+        public static void KeepLimbsOutOfTrunk(Fighter fighter, World world = null)
+        {
+            BodyVolume volume = BodyVolume.Of(fighter.Body);
+            if (volume == null) return;
+            double[] x = fighter.X;
+            if (!SpineFrame.From(x, out SpineFrame frame)) return;
+            double[] prev = fighter.Prev;
+            double[] mass = fighter.InvMass;
+            bool before = false, beforeMade = false;
+            SpineFrame was = default;
+            // (a leg's bones reach the trunk only with a knee or a foot up past the hips)
+            bool legs = Above(x, frame, P.LKnee) || Above(x, frame, P.RKnee) || Above(x, frame, P.LFoot) || Above(x, frame, P.RFoot);
+            // (a part of a man cut through the trunk has only its own limbs: the other part's are phantoms on its skeleton)
+            HalfPart part = fighter.Part;
+            int first = part != null && !part.Upper ? 4 : 0, last = part != null && part.Upper ? 4 : legs ? 8 : 4;
+            for (int bone = first; bone < last; bone += 1)
+            {
+                bool arm = bone < 4, upper = (bone & 2) == 0, left = (bone & 1) == 0;
+                int a = arm ? (upper ? (left ? P.LShoulder : P.RShoulder) : (left ? P.LElbow : P.RElbow)) : (upper ? (left ? P.LHip : P.RHip) : (left ? P.LKnee : P.RKnee));
+                int b = arm ? (upper ? (left ? P.LElbow : P.RElbow) : (left ? P.LHand : P.RHand)) : (upper ? (left ? P.LKnee : P.RKnee) : (left ? P.LFoot : P.RFoot));
+                double r = arm ? (upper ? volume.UpperArm : volume.Forearm) : (upper ? volume.Thigh : volume.Shank);
+                double from = upper ? (arm ? BodyVolume.UpperArmFrom : BodyVolume.ThighFrom) : 0;
+                int a3 = a * 3, b3 = b * 3;
+                if (!volume.Deepest(frame, arm, r, x[a3], x[a3 + 1], x[a3 + 2], x[b3], x[b3 + 1], x[b3 + 2], from, out TrunkContact c)) continue;
+                // Which way is out: where the bone was nearest the trunk's edge before it moved, if it was nearer the edge then.
+                c.Normal(out double across, out double fore);
+                if (!beforeMade) { before = SpineFrame.From(prev, out was); beforeMade = true; }
+                if (before)
+                {
+                    volume.Deepest(was, arm, r, prev[a3], prev[a3 + 1], prev[a3 + 2], prev[b3], prev[b3 + 1], prev[b3 + 2], from, out TrunkContact earlier, true);
+                    if (earlier.Rho > c.Rho && !double.IsInfinity(earlier.Rho)) earlier.Normal(out across, out fore);
+                }
+                double depth = c.Exit(across, fore);
+                if (depth < 1e-7) continue;
+                frame.Outward(c.U, across, fore, out double nx, out double ny, out double nz);
+                // The place's share of each particle: the bone's ends by where it is on the bone (an upper bone's root is the trunk's own), the
+                // trunk's by how far up the spine.
+                double wn = c.U < 0 ? 0 : c.U > 1 ? 1 : c.U;
+                MoveApart(world, fighter, a, b, c.S, upper, P.Pelvis, 1 - wn, P.Neck, wn, nx, ny, nz, depth);
+            }
+            // His forearms out of his own head (a ball): the hand at his cheek lies against it.
+            if (first == 0)
+                for (int side = 0; side < 2; side += 1)
+                {
+                    int a3 = (side == 0 ? P.LElbow : P.RElbow) * 3, b3 = (side == 0 ? P.LHand : P.RHand) * 3;
+                    const int h3 = P.Head * 3;
+                    double fx = x[b3] - x[a3], fy = x[b3 + 1] - x[a3 + 1], fz = x[b3 + 2] - x[a3 + 2], size = fx * fx + fy * fy + fz * fz;
+                    double s = size < 1e-12 ? 0 : ((x[h3] - x[a3]) * fx + (x[h3 + 1] - x[a3 + 1]) * fy + (x[h3 + 2] - x[a3 + 2]) * fz) / size;
+                    if (s < 0) s = 0; else if (s > 1) s = 1;
+                    double nx = x[a3] + fx * s - x[h3], ny = x[a3 + 1] + fy * s - x[h3 + 1], nz = x[a3 + 2] + fz * s - x[h3 + 2];
+                    double reach = volume.Head + volume.Forearm, apart = nx * nx + ny * ny + nz * nz;
+                    if (apart >= reach * reach || apart < 1e-12) continue;
+                    apart = JsMath.Sqrt(apart);
+                    MoveApart(world, fighter, a3 / 3, b3 / 3, s, false, P.Head, 1, P.Head, 0, nx / apart, ny / apart, nz / apart, reach - apart);
+                }
+        }
+
+        // keepLimbsOutOfTrunk: a place on a bone (`s` of the way from particle a to b; `rooted`: a is the trunk's own and is not pushed) and a place on
+        // the body (shared by particles c and d) moved apart by `depth` along the unit (nx, ny, nz), shared by their masses, and the speed they were
+        // closing at taken away, shared the same way: the previous positions move with the present ones, less what stops the closing. A part lying on
+        // the floor is not pushed down into it (the floor would only put it back, and the body over it would sink through it a little each substep):
+        // what lies on it is lifted instead, and comes to rest on it.
+        private static void MoveApart(World world, Fighter fighter, int a, int b, double s, bool rooted, int c, double wc, int d, double wd, double nx, double ny, double nz, double depth)
+        {
+            double[] x = fighter.X, prev = fighter.Prev, mass = fighter.InvMass;
+            int a3 = a * 3, b3 = b * 3, c3 = c * 3, d3 = d * 3;
+            double ma = rooted ? 0 : (1 - s) * mass[a], mb = s * mass[b], mc = wc * mass[c], md = wd * mass[d];
+            if (world != null && ny < -0.2)
+            {
+                if (ma > 0 && OnFloor(world, fighter, a)) ma = 0;
+                if (mb > 0 && OnFloor(world, fighter, b)) mb = 0;
+            }
+            else if (world != null && ny > 0.2)
+            {
+                if (mc > 0 && OnFloor(world, fighter, c)) mc = 0;
+                if (md > 0 && OnFloor(world, fighter, d)) md = 0;
+            }
+            double total = (1 - s) * ma + s * mb + wc * mc + wd * md;
+            if (total < 1e-12) return;
+            double closing = 0;
+            for (int axis = 0; axis < 3; axis += 1)
+            {
+                double normal = axis == 0 ? nx : axis == 1 ? ny : nz;
+                double limb = (1 - s) * (x[a3 + axis] - prev[a3 + axis]) + s * (x[b3 + axis] - prev[b3 + axis]);
+                double body = wc * (x[c3 + axis] - prev[c3 + axis]) + wd * (x[d3 + axis] - prev[d3 + axis]);
+                closing += (limb - body) * normal;
+            }
+            double apart = depth / total;
+            double stop = closing < 0 ? -closing / total : 0;
+            for (int axis = 0; axis < 3; axis += 1)
+            {
+                double normal = axis == 0 ? nx : axis == 1 ? ny : nz;
+                double move = normal * apart, slow = normal * (apart - stop);
+                x[a3 + axis] += move * ma; prev[a3 + axis] += slow * ma;
+                x[b3 + axis] += move * mb; prev[b3 + axis] += slow * mb;
+                x[c3 + axis] -= move * mc; prev[c3 + axis] -= slow * mc;
+                x[d3 + axis] -= move * md; prev[d3 + axis] -= slow * md;
+            }
+        }
+
+        // moveApart: the part's ball is on the floor under it (within 3 mm).
+        private static bool OnFloor(World world, Fighter fighter, int index)
+        {
+            int at = index * 3;
+            double[] x = fighter.X;
+            return x[at + 1] - fighter.Radius[index] <= GroundContact.FloorUnder(world.Tables.Config, world.Arena, x[at + 2], x[at], x[at + 1], world.Memo) + 0.003;
+        }
+
+        // keepLimbsOutOfTrunk: a particle further up the trunk's line than a leg's bones are held out from.
+        private static bool Above(double[] x, in SpineFrame f, int index) =>
+            (x[index * 3] - f.Px) * f.Ux + (x[index * 3 + 1] - f.Py) * f.Uy + (x[index * 3 + 2] - f.Pz) * f.Uz > BodyVolume.LegFrom * f.Length;
 
         /// <summary>physics.js:7046 isLimp(fighter): down or out, the muscles have let go.</summary>
         public static bool IsLimp(Fighter fighter) => fighter.State == FighterStates.Down || fighter.State == FighterStates.Out;
@@ -366,31 +491,6 @@ namespace Hacs.Sim.Physics
             }
         }
 
-        /// <summary>physics.js:7117 keepOutOfTrunk(fighter): hands, elbows, knees, feet and head lie against the trunk, not inside it.</summary>
-        private static void KeepOutOfTrunk(Tables t, V3Pool v, Fighter fighter)
-        {
-            int mark = v.Mark();
-            double[] pelvis = v.Point(fighter.X, P.Pelvis);
-            double[] neck = v.Point(fighter.X, P.Neck);
-            double[] axis = v.Sub(neck, pelvis);
-            double length = V3.Length(axis);
-            double radius = fighter.Body.Segments["trunk"].SkinRadius * t.Config.World.Ragdoll.BodyClearance;
-            for (int at = 0; at < 9; at += 1)
-            {
-                int index = OutOfTrunk(at);
-                int inner = v.Mark();
-                double[] offset = v.Sub(v.Point(fighter.X, index), pelvis);
-                double along = V3.Dot(offset, axis) / length;
-                if (along < 0.04 || along > length - 0.04) { v.Release(inner); continue; }
-                double[] radial = v.Sub(offset, v.Scale(axis, along / length));
-                double distance = V3.Length(radial);
-                if (distance >= radius || distance < 1e-6) { v.Release(inner); continue; }
-                CorrectJoint(t, v, fighter, index, 2, P.Pelvis, P.Neck, v.Scale(radial, (radius - distance) / distance));
-                v.Release(inner);
-            }
-            v.Release(mark);
-        }
-
         /// <summary>physics.js:7136 runForward(fighter, trunkUp): his way (the facing), square to his trunk: the front of a runner's knees.</summary>
         private static double[] RunForward(V3Pool v, Fighter fighter, double[] trunkUp)
         {
@@ -400,7 +500,7 @@ namespace Hacs.Sim.Physics
 
         /// <summary>
         /// physics.js:7145 hinge(world, fighter, joint, root, middle, end, bendSide, lever): the middle joint may not cross the root-end line
-        /// to the wrong side (past WORLD.joint.straightAllowance; limp, past ragdoll.hingeSlack).
+        /// to the wrong side (past WORLD.joint.straightAllowance, whatever state he is in).
         /// </summary>
         private static void Hinge(World world, Fighter fighter, string joint, int root, int middle, int end, double[] bendSide, double lever)
         {
@@ -420,8 +520,8 @@ namespace Hacs.Sim.Physics
             double uz = dz / length;
             double along = (x[br] - x[ar]) * ux + (x[br + 1] - x[ar + 1]) * uy + (x[br + 2] - x[ar + 2]) * uz;
             double bend = (x[br] - (x[ar] + ux * along)) * bendSide[0] + (x[br + 1] - (x[ar + 1] + uy * along)) * bendSide[1] + (x[br + 2] - (x[ar + 2] + uz * along)) * bendSide[2];
-            // Straight is within range; limp, only a clear hyperextension is held.
-            double tolerance = IsLimp(fighter) ? -W.Ragdoll.HingeSlack : -W.Joint.StraightAllowance;
+            // Straight is within range, for a limp man as for a standing one.
+            double tolerance = -W.Joint.StraightAllowance;
             if (bend >= tolerance) return;
             // The joint bends by about twice the angle its offset makes over one bone.
             double overAngle = 2 * JsMath.Asin(Js.Min(1, (tolerance - bend) / lever));

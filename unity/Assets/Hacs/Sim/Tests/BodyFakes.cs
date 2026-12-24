@@ -573,6 +573,8 @@ namespace Hacs.Sim.Tests
         public Sided<double[]> GuardOffset { get; set; }
         public IReadOnlyList<string> WeaponArms { get; set; }
         public string PolearmRear { get; set; }
+        public double[] LAgainst { get; set; }
+        public double[] RAgainst { get; set; }
         public string OffArm { get; set; }
         public string ShieldArm { get; set; }
 

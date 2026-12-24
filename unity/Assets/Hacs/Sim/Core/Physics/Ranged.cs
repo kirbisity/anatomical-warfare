@@ -82,7 +82,7 @@ namespace Hacs.Sim.Physics
             Weapon weapon = fighter.Weapon;
             WeaponShot bolt = weapon?.Spec.Shot?.Bolt == true ? weapon.Spec.Shot : null;
             if (weapon == null || !weapon.Held || (weapon.Spec.Bow != true && bolt == null)) return mark;
-            double speed = bolt?.Speed ?? DrawnCast(world.Tables, weapon).Speed;
+            double speed = bolt?.Speed ?? DrawnCast(world.Tables, fighter, weapon).Speed;
             double[] relative = V3.Sub(OverGround(target), OverGround(fighter));
             double[] from = ShotPending.Point(fighter.X, Hand(weapon.Main));
             double[] led = mark;
@@ -264,13 +264,11 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// A missile in a horse: its energy (J) a point's, through the barding on that part: an arrow glances off plate barding (`bounce`,
-        /// null: ARROW.bounce), a ball leaves ARROW.horseShare of its energy in it less what the barding stops. mounted.js harmHorse's harm.
+        /// A missile in a horse: its energy (J) a point's, through the barding on that part: an arrow by the slope it meets it at (ArmourProof), as on a man, a ball leaves ARROW.horseShare of its energy in it less what the barding stops. mounted.js harmHorse's harm.
         /// </summary>
-        public static void MissileInHorse(World world, Fighter shooter, HorseHit hit, double[] dir, double joules, bool arrow = true, double? bounce = null, double limbBreak = 0)
+        public static void MissileInHorse(World world, Fighter shooter, HorseHit hit, double[] dir, double joules, bool arrow = true, double limbBreak = 0, double? width = null)
         {
             Tables t = world.Tables;
-            double bounceShare = bounce ?? t.Weapons.Arrow.Bounce;
             Horse horse = hit.Horse;
             // (Where it lands: below a piece's reach or on a side it does not cover, the bare horse; the surface met faces back along the shot.)
             BardingPart barding = HorsesFns.BardingAt(t, horse.Barding, hit.Capsule.Part, hit.Point[1] + (horse.Sunk ?? 0), horse.Withers, new BardingFacing(V3.Scale(dir, -1), horse.Yaw));
@@ -283,14 +281,21 @@ namespace Hacs.Sim.Physics
             @event.JsKeysFrom("time", "kind", "attacker", "horse", "rider", "weapon", "target", "energy", "point", "normal", "effects");
             if (@event.Rider == null) @event.JsSetUndefined("rider");
             world.Events.Add(@event);
-            if (arrow && barding.Deflects == true && world.Rng.Next() < bounceShare)
+            double square = 1;
+            if (arrow && barding.Pierce > 0)
+            {
+                double[] bone = V3.Sub(hit.Capsule.B, hit.Capsule.A);
+                double onBone = Js.Max(0, Js.Min(1, V3.Dot(V3.Sub(hit.Point, hit.Capsule.A), bone) / Js.Max(1e-9, V3.Dot(bone, bone))));
+                square = -V3.Dot(dir, V3.Normalize(V3.Sub(hit.Point, V3.Add(hit.Capsule.A, V3.Scale(bone, onBone)))));
+            }
+            if (arrow && barding.Deflects == true && ArmourProof.Skids(square, false, world.Rng.Next()))
             {
                 @event.Effects.Add("glances off the barding");
                 return;
             }
             // (A ball through barding as through a man's armour: the barding's `bullet` share stopped, of a ball heavier than a pistol's only as
             // much as it is proof against. horses.js barding parts carry no `bulletRating`: undefined, as the source reads it.)
-            double pierce = arrow ? joules * Weapons.PointThrough(t, joules, barding.Pierce, world.Rng.Next()) : joules * t.Weapons.Arrow.HorseShare * (1 - (barding.Bullet ?? 0) * Weapons.BulletProof(t, null, joules));
+            double pierce = arrow ? joules * Weapons.PointThrough(t, joules * ArmourProof.Square(square), barding.Pierce, world.Rng.Next(), width) : joules * t.Weapons.Arrow.HorseShare * (1 - (barding.Bullet ?? 0) * Weapons.BulletProof(t, null, joules));
             if (shooter != null) shooter.Stats.Landed += 1;
             Mounted.HarmHorse(world, horse, hit.Capsule, 0, 0, pierce, @event, shooter);
             // Gone in, it falters (WORLD.mount.struck): checked to a canter a moment, as at the gunfire.
@@ -346,9 +351,13 @@ namespace Hacs.Sim.Physics
             weapon.Facing = Yaw.Rotate(along, fighter.Yaw);
             // The string hand: from beside the grip back along the arrow to the cheek.
             double[] head = ShotPending.ToLocal(fighter, ShotPending.Point(fighter.X, P.Head));
-            double[] anchor = V3.Add(head, new[] { 0.02, -0.07, -0.05 });
+            // (beside the cheek on the string hand's side, outside the head: the fist's middle a head's radius and half a fist from the head's)
+            double beside = fighter.Body.Lengths.HeadRadius + 0.045;
+            double[] anchor = V3.Add(head, new[] { -0.02, -0.06, weapon.Off == "l" ? beside : -beside });
             double[] rest = V3.Sub(hand, V3.Scale(along, 0.12));
             SetHand(intent, weapon.Off, V3.Lerp(rest, anchor, drawing));
+            // The string hand pulls from the bow's grip: its forearm lies along the arrow, the elbow behind it (Intent.LAgainst).
+            if (weapon.Off == "l") intent.LAgainst = hand; else intent.RAgainst = hand;
             // The stave across the line: upright, canted a little.
             double[] up = V3.Normalize(V3.Sub(new[] { 0.05, 1, 0 }, V3.Scale(along, along[1])));
             return new HandDir(hand, up);
@@ -403,7 +412,7 @@ namespace Hacs.Sim.Physics
             {
                 Id = world.Arrows.Count, Owner = fighter.Id, X = V3.Add(grip, V3.Scale(dir, bolt != null ? 0.3 : 0.08)), V = V3.Add(V3.Scale(dir, speed), carried), Speed = speed, Energy = energy,
                 Kg = laid.Projectile.Kg, Projectile = laid.Projectile, Bolt = bolt != null, Thrown = bolt?.Thrown == true, Dart = bolt?.Dart == true, Length = bolt?.Length, Bounce = bolt?.Bounce,
-                Age = 0, Landed = false, Done = false,
+                Age = 0, Landed = false, Done = false, Width = bolt == null ? PointFor(world, fighter) : null,
             });
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "loosed", Attacker = fighter.Id, Effects = new List<string>() });
             // Heard: the string let go; a dart or a javelin has no string, only the arm's whoosh and the shaft's.
@@ -472,7 +481,8 @@ namespace Hacs.Sim.Physics
         {
             Tables t = world.Tables;
             double unsteady = fighter.Mount != null ? ShotTables.SaddleSpread(Mounted.GaitAt(world.Tables, fighter.Mount.Speed).Name) ?? 0 : t.Weapons.Gun.MovingSpread * HypotOf(fighter.RootVelocity ?? new double[] { 0, 0 });
-            return ((bolt != null ? bolt.Spread : t.Weapons.Arrow.Spread) + unsteady) * (fighter.Stagger > 0 ? t.Weapons.Gun.ReelingSpread : 1) * SkillSpread(t, fighter);
+            double held = bolt == null && fighter.Weapon?.Handling?.HoldLoad is double load && load > 0 ? Unsteady(load / Overdraft.FatigueScale(t.Config, fighter.Stamina)) : 1;
+            return ((bolt != null ? bolt.Spread : t.Weapons.Arrow.Spread * held) + unsteady) * (fighter.Stagger > 0 ? t.Weapons.Gun.ReelingSpread : 1) * SkillSpread(t, fighter);
         }
 
         /// <summary>
@@ -490,7 +500,7 @@ namespace Hacs.Sim.Physics
             double distance = V3.Length(line);
             double[] flat = V3.Normalize(line);
             // A bolt goes at the crossbow's speed whoever looses it; an arrow at the bow's as he draws it.
-            double speed = bolt != null ? U(bolt.Speed) : DrawnCast(t, weapon).Speed;
+            double speed = bolt != null ? U(bolt.Speed) : DrawnCast(t, fighter, weapon).Speed;
             // What it flies as, and the drop it is laid above the mark for: at the distance he judges, the flat-fire fall with the air's drag.
             ArrowProjectile projectile = ArrowProjectileOf(world, weapon, bolt);
             double k = Ballistics.DragRate(t.Ballistics, ArrowFlight(world.Memo.Shot, projectile), speed);
@@ -508,6 +518,35 @@ namespace Hacs.Sim.Physics
 
         /// <summary>A bow's cast as this man draws it (weapons.js bowCast; handling.js drawEnergy: the share of its full draw's energy he stores).</summary>
         public static BowCastResult DrawnCast(Tables t, Weapon weapon) => Weapons.BowCast(t, weapon?.Spec, weapon?.Handling?.DrawEnergy ?? 1);
+
+        /// <summary>The same as he is now: a tired back pulls less, as every muscle of his does (Overdraft.FatigueScale), so a bow near the most he can pull is drawn short.</summary>
+        public static BowCastResult DrawnCast(Tables t, Fighter fighter, Weapon weapon)
+        {
+            Handling handling = weapon?.Handling;
+            WeaponCast cast = weapon?.Spec?.Cast;
+            if (cast == null || handling == null || !(handling.HoldLoad > 0)) return DrawnCast(t, weapon);
+            double pulls = Overdraft.FatigueScale(t.Config, fighter.Stamina) / handling.HoldLoad;
+            return Weapons.BowCast(t, weapon.Spec, HandlingFns.DrawEnergyAt(cast.Fullness, pulls));
+        }
+
+        /// <summary>
+        /// How steady he holds a bow of this load (the draw weight over what he can pull): 1 at three quarters, where a trained man shoots (`HeldEasily`). The tremor of a held force grows in
+        /// proportion to the force (its coefficient of variation is about constant: Jones, Hamilton and Wolpert, J. Neurophysiol. 88, 2002), and is taken as a third of an archer's spread at that
+        /// load, the rest being the arrow, the loose and the aim (the third is an estimate).
+        /// </summary>
+        public static double Unsteady(double load) => JsMath.Sqrt(1 - TremorShare + TremorShare * JsMath.Pow(load / HeldEasily, 2));
+
+        private const double HeldEasily = 0.75, TremorShare = 1.0 / 3;
+
+        /// <summary>The head he lays on the string for this mark: the narrow one for a man in armour hard enough to turn an edge, the broad one for flesh and cloth. Null: no quiver known.</summary>
+        private static double? PointFor(World world, Fighter fighter)
+        {
+            ArrowPoint[] points = fighter.Weapon?.Spec?.Cast?.Points;
+            if (points == null) return null;
+            Fighter mark = FighterAt(world, U(fighter.Punch?.Target)) ?? FighterAt(world, U(fighter.AimAt)) ?? Arms.OpponentFor(world, fighter);
+            bool hard = mark != null && (Arms.ProtectionAt(world.Tables, mark.Body.Gear, "trunk").Cut ?? 0) >= world.Tables.Weapons.Blades.Gaps.RigidFrom;
+            return points[hard ? 0 : points.Length - 1].Width;
+        }
 
         /// <summary>
         /// What an arrow (or a bolt) from `weapon` flies as: an arrow its bow's own (bowCast at full draw); a bolt of the mass of its `energy`
@@ -529,7 +568,12 @@ namespace Hacs.Sim.Physics
             string key = Js.NumberToString(speed) + ":" + Js.NumberToString(kg) + ":" + (bolt != null ? "true" : "false");
             if (!memo.ArrowProjectiles.TryGetValue(key, out projectile))
             {
-                projectile = new ArrowProjectile { Kg = kg, Velocity = speed, Curve = JsValue.Of(arrow.Flight.Cd), Calibre = bolt != null ? arrow.Flight.BoltShaft : arrow.Flight.Shaft };
+                // (The air drags on the shaft's whole skin and its feathers, not its section: its Cd by the section goes with its length over its thickness. ARROW.flight.cd is a war arrow's
+                // of 78 cm by 11.5 mm, by two shots of a 150 lb Mary Rose replica: 53.6 g to 328 m and 95.9 g to 250 m ask for 0.8-1.2; Park's 1.5-2.6 of thin modern shafts, twice as
+                // slender, is the same by this rule, 0.8-1.35. It was 2.)
+                WeaponCast cast = bolt != null ? null : spec?.Cast;
+                double cd = cast != null ? arrow.Flight.Cd * (cast.ArrowLength / cast.ArrowShaft) / (0.78 / 0.0115) : arrow.Flight.Cd;
+                projectile = new ArrowProjectile { Kg = kg, Velocity = speed, Curve = JsValue.Of(cd), Calibre = bolt != null ? arrow.Flight.BoltShaft : cast?.ArrowShaft ?? arrow.Flight.Shaft };
                 memo.ArrowProjectiles[key] = projectile;
             }
             memo.ProjectileRemember(speed, kg, bolt != null, projectile);
@@ -727,7 +771,7 @@ namespace Hacs.Sim.Physics
                 {
                     if (CensusGap.Ear(world)) SoundLog.SoundEvent(world, "arrowhit", horseHit.Point, SoundLog.Data(new Sound { Speed = V3.Length(arrow.V), Covering = "flesh", Who = -1 }, "at", "speed", "covering", "who"));
                     double energy = arrow.Energy;
-                    MissileInHorse(world, owner, horseHit, V3.Normalize(arrow.V), energy * spec.Joules, true, arrow.Bounce ?? spec.Bounce);
+                    MissileInHorse(world, owner, horseHit, V3.Normalize(arrow.V), energy * spec.Joules, true, 0, arrow.Width);
                     arrow.Done = true;
                     arrow.X = horseHit.Point;
                     continue;
@@ -736,7 +780,7 @@ namespace Hacs.Sim.Physics
                 {
                     // Heard: the arrow going in, at the speed it flew, on what it met.
                     if (CensusGap.Ear(world)) SoundLog.SoundEvent(world, "arrowhit", hit.Point, SoundLog.Data(new Sound { Speed = V3.Length(arrow.V), Covering = hit.Target == "shield" ? SoundLog.ShieldCovering(hit.Fighter.Shield) : SoundLog.CoveringAt(world.Tables, world.Memo, hit.Fighter, hit.Capsule.Key), Who = hit.Fighter.Id }, "at", "speed", "covering", "who"));
-                    ArrowHit(world, owner, hit, V3.Normalize(arrow.V), arrow.Energy, arrow.Bounce ?? spec.Bounce, arrow.Kg != 0 && !double.IsNaN(arrow.Kg) ? arrow.Kg * V3.Length(arrow.V) : t.Weapons.ArrowMomentum);
+                    ArrowHit(world, owner, hit, V3.Normalize(arrow.V), arrow.Energy, arrow.Kg != 0 && !double.IsNaN(arrow.Kg) ? arrow.Kg * V3.Length(arrow.V) : t.Weapons.ArrowMomentum, arrow.Width);
                     arrow.Done = true;
                     arrow.X = hit.Point;
                     continue;
@@ -792,6 +836,9 @@ namespace Hacs.Sim.Physics
             if (passed.Count > 0) Suppression.FeelPasses(world, FighterAt(world, arrow.Owner), passed);
         }
 
+        /// <summary>A broad head's edges open a wider track than a bodkin's: half of the bleeding by the width of the cut, half whatever the head (the half is an estimate).</summary>
+        private static double BleedsBy(Tables t, double? width) => width == null ? 1 : 0.5 + 0.5 * width.Value / t.Weapons.Puncture.Width;
+
         /// <summary>How fast an arrow wound bleeds (ARROW.wound): by what its path went through. Returns { rate, what } (the vessel opened, if one was).</summary>
         private static VesselOpened ArrowBleed(Tables t, Fighter victim, PathHit hit, string key, double through, double scale)
         {
@@ -813,15 +860,14 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// An arrow strikes: off a shield, or off good armour (most of the time), it glances; otherwise a piercing wound (cut by the armour's
-        /// pierce protection), scaled to the part's weight and hurt, bleeding, with a small knock; enough and he dies. `bounce` null: ARROW.bounce;
-        /// `momentum` null: ARROW_MOMENTUM.
+        /// An arrow strikes: a shield, or what is on that part of him, at the slope it meets it (ArmourProof): it skids off bare plate met too aslant, is stopped, dents, or goes in with what the
+        /// armour did not take: a piercing wound, scaled to the part's weight and hurt, bleeding, with a small knock; enough and he dies. No armour turns arrows by a chance of its own.
+        /// `momentum` null: ARROW_MOMENTUM; `width` its head's (m), null a bodkin's.
         /// </summary>
-        public static void ArrowHit(World world, Fighter shooter, PathHit hit, double[] dir, double energy = 1, double? bounce = null, double? momentum = null)
+        public static void ArrowHit(World world, Fighter shooter, PathHit hit, double[] dir, double energy = 1, double? momentum = null, double? width = null)
         {
             Tables t = world.Tables;
             ArrowTable arrowSpec = t.Weapons.Arrow;
-            double bounceShare = bounce ?? arrowSpec.Bounce;
             double momentumOf = momentum ?? t.Weapons.ArrowMomentum;
             Fighter victim = hit.Fighter;
             // (Shot at: his side is under the arrows, ai.js reads it, the will to close under them.)
@@ -856,20 +902,6 @@ namespace Hacs.Sim.Physics
             double[] axis = V3.Sub(b, a);
             double along = Js.Max(0, Js.Min(1, V3.Dot(V3.Sub(hit.Point, a), axis) / Js.Max(1e-9, V3.Dot(axis, axis))));
             double[] normal = V3.Normalize(V3.Sub(hit.Point, V3.Add(a, V3.Scale(axis, along))));
-            // A curved helmet or breastplate turns an arrow that does not meet it square: mostly glancing, it skids off; else it goes in with what is left.
-            double curve = hit.Throat ? 0 : Contacts.SurfaceCurve(t, victim, key, along, normal);
-            if (curve > 0)
-            {
-                double glance = Contacts.GlanceShare(world.Tables.Config, curve, dir, normal);
-                if (glance < t.Config.World.Helmet.GlancedBelow)
-                {
-                    @event.Bounced = true;
-                    @event.Effects.Add(key == "head" ? "glances off the helmet" : "glances off the breastplate");
-                    Felt(true);
-                    return;
-                }
-                energy *= glance;
-            }
             // What the arrow meets is what a blade's point meets there: the armour of that part, or in rigid armour a gap where the part has one,
             // the opening found as often as a thrust's, and then what is under it. The throat is the neck's gap.
             string region = hit.Throat ? "head" : Weapons.BulletRegion(key);
@@ -883,20 +915,24 @@ namespace Hacs.Sim.Physics
             double opened = !string.IsNullOrEmpty(zone) && !hit.Throat ? ShotPending.GapExposure(world.Tables, victim, key, zone, hit.Point) : 0;
             bool intoGap = !string.IsNullOrEmpty(zone) && (hit.Throat || world.Rng.Next() < opened + (1 - opened) * ShotPending.GapChance(world.Tables, gear, zone, "thrust"));
             PartGuard meets = intoGap ? ShotPending.GapUnder(t, gear, zone, covered) : hit.Throat && !rigid ? new PartGuard { Pierce = 0 } : covered;
-            // Plate turns most arrows off its hard face (`bounce`). What does not glance goes in only past the armour's puncture for a war
-            // arrow's bodkin (weapons.js pointThrough); short of it the arrow is stopped there, and he takes only the knock.
+            // The slope it meets it at, on what is worn there: bare plate too far off square turns its point; short of that the way through is longer and asks more.
+            // What does not glance goes in only past the armour's puncture for its head's width (weapons.js pointThrough); short of it he takes only the knock.
             bool plate = meets.Deflects == true && !intoGap;
-            if (plate && world.Rng.Next() < bounceShare)
+            bool armoured = !intoGap && (meets.Pierce ?? 0) > 0;
+            double square = armoured ? -V3.Dot(dir, plate ? Contacts.ArmourNormal(t, victim, key, along, normal, axis) : normal) : 1;
+            if (plate && ArmourProof.Skids(square, gear.Metal == "hardenedSteel", world.Rng.Next()))
             {
                 @event.Bounced = true;
-                @event.Effects.Add("glances off the armour");
+                @event.Effects.Add(key == "head" ? "glances off the helmet" : key == "trunk" ? "glances off the breastplate" : "glances off the armour");
                 Felt(true);
                 return;
             }
-            double through = energy * Weapons.PointThrough(t, energy * arrowSpec.Joules, meets.Pierce, world.Rng.Next());
+            double brought = energy * arrowSpec.Joules * ArmourProof.Square(square);
+            double? opens = width == null ? null : Weapons.CuttingWidth(t, width, meets.Cut);
+            double through = energy * Weapons.PointThrough(t, brought, meets.Pierce, world.Rng.Next(), opens);
             if (!(through > 0))
             {
-                @event.Effects.Add(region + ": stopped by the armour");
+                @event.Effects.Add(region + (plate && brought >= ArmourProof.DentsFrom * Weapons.PunctureOf(t, meets.Pierce, opens) ? ": dents the armour" : ": stopped by the armour"));
                 Felt(false);
                 return;
             }
@@ -910,7 +946,7 @@ namespace Hacs.Sim.Physics
             victim.Gunshot = (victim.Gunshot ?? 0) + harm;
             victim.Damage[key] = Js.Min(1, (victim.Damage.TryGetValue(key, out double now) ? now : 0) + harm);
             victim.DamageVersion += 1;
-            VesselOpened vessel = ArrowBleed(t, victim, hit, key, through, scale);
+            VesselOpened vessel = ArrowBleed(t, victim, hit, key, through, scale * BleedsBy(t, width));
             victim.Bleed = (victim.Bleed ?? 0) + vessel.Rate;
             if (vessel.What != null) @event.Effects.Add(vessel.What);
             @event.Harm = harm;
@@ -1393,7 +1429,7 @@ namespace Hacs.Sim.Physics
                     PassBy(horseHit.S, null);
                     Felt();
                     ShotEvent(horseHit.Point, JsValue.Of("horse"), horseHit.Point, "into a horse");
-                    MissileInHorse(world, fighter, horseHit, flight, energy * Kept(horseHit.S), false, null, shot?.LimbBreak ?? 0);
+                    MissileInHorse(world, fighter, horseHit, flight, energy * Kept(horseHit.S), false, shot?.LimbBreak ?? 0);
                     return;
                 }
                 PassBy(manHit != null ? manHit.S : 1, manHit?.Fighter);

@@ -238,13 +238,33 @@ namespace Hacs.Sim
             // Neck muscle is what couples the head to the body when it is hit.
             double neckIndex = Clamp((ffmi - 15) / 9, 0, 1.4) * muscleQuality;
 
-            // What he wears weighs: armour is spread over the body like its own mass, moved by the same muscles, knocked back with the same body.
+            // What he wears weighs, where he wears it (Gear/ArmourBuild.cs): moved by the same muscles, knocked back with the same body. (A machine's weight, and a powered
+            // frame's, is of its whole body: spread over it like its own mass, as the web spread every kit's.)
             GearTraits gear = Outfits.GearTraits(t, moves, memo, inputs);
             // In heels the ankle stands on the boot, not the floor: the whole body is lifted.
             lengths.Ankle += gear.HeelLift;
             double gearKg = massKg * gear.ExtraMass;
             double[] masses = ParticleMasses(t, segments, massKg);
-            for (int i = 0; i < masses.Length; i++) masses[i] = masses[i] * (1 + gear.ExtraMass);
+            WornLoad worn = Outfits.WornLoadOf(t, memo, inputs, gear, (inputs.Outfit?.PackKg ?? 0) / massKg);
+            BodyLoad load = null;
+            double loose = 0;
+            if (worn == null) for (int i = 0; i < masses.Length; i++) masses[i] = masses[i] * (1 + gear.ExtraMass);
+            else
+            {
+                var hung = new double[P.Count];
+                worn.AddTo(hung);
+                for (int i = 0; i < masses.Length; i++) masses[i] += massKg * hung[i];
+                load = Outfits.LoadOf(t, worn, lengths, segments, massKg);
+                loose = StrappedShare * massKg / 2;
+                // Armour's hold on his pace is its weight's: how soon a leg can be brought forward (a limb thrown by the same muscle takes the root of its inertia longer; it gathers
+                // way as its inertia), and his arms by the mass on them (physics/motors: force over mass). The movement class stands for what it was, a stiff garment, on the rest.
+                if (t.ArmourBuild.Has(Outfits.OutfitOf(t, memo, inputs).Look?.Armor?.Kind))
+                {
+                    gear.Foot = JsMath.Sqrt(load.Leg);
+                    gear.Accel = load.Leg;
+                    gear.Swing = 1;
+                }
+            }
             BodyForcePerMuscleKg force = B.ForcePerMuscleKg;
             var motorForce = new double[P.Count];
             // Trained punchers recruit more of their muscle, faster: the larger part of the elite-novice gap in hand speed is skill, not size.
@@ -323,6 +343,7 @@ namespace Hacs.Sim
                 BodyMassKg = massKg,
                 GearKg = gearKg,
                 Gear = gear,
+                WornBuild = t.ArmourBuild.Has(Outfits.OutfitOf(t, memo, inputs).Look?.Armor?.Kind) ? t.ArmourBuild.Of(Outfits.OutfitOf(t, memo, inputs).Look.Armor.Kind) : null,
                 LeanKg = leanKg,
                 MuscleKg = muscleKg,
                 BoneKg = boneKg,
@@ -350,10 +371,10 @@ namespace Hacs.Sim
                 // A limb's mass behind a blow; with the share of the kit bolted rigidly to it (`limbsCarry`).
                 LimbKg = new LimbKg
                 {
-                    LArm = (segments["lUpperArm"].Mass + segments["lForearm"].Mass) * limbCarry + gloveKg,
-                    RArm = (segments["rUpperArm"].Mass + segments["rForearm"].Mass) * limbCarry + gloveKg,
-                    LLeg = (segments["lThigh"].Mass + segments["lShank"].Mass) * limbCarry,
-                    RLeg = (segments["rThigh"].Mass + segments["rShank"].Mass) * limbCarry,
+                    LArm = (segments["lUpperArm"].Mass + segments["lForearm"].Mass) * limbCarry + gloveKg + loose * ArmShare(worn),
+                    RArm = (segments["rUpperArm"].Mass + segments["rForearm"].Mass) * limbCarry + gloveKg + loose * ArmShare(worn),
+                    LLeg = (segments["lThigh"].Mass + segments["lShank"].Mass) * limbCarry + loose * LegShare(worn),
+                    RLeg = (segments["rThigh"].Mass + segments["rShank"].Mass) * limbCarry + loose * LegShare(worn),
                 },
                 Technique = technique,
                 // His own skill, as far as his kit lets him use it (OUTFITS skillFactor); a unit's man his own share of his unit's (`aptitude`).
@@ -361,8 +382,9 @@ namespace Hacs.Sim
                 Reach = lengths.UpperArm + lengths.ForearmToFist,
                 ReachScale = (lengths.UpperArm + lengths.ForearmToFist) / (t.Body.ReachReference * heightM),
                 HeadMass = headMass,
-                // Effective head mass at impact: a strong neck braces the head, a trained fighter tucks the chin; a fitted helmet's mass is the head's.
-                HeadEffectiveMass = headMass * (1 + 0.9 * neckIndex) * (0.75 + 0.35 * training) + gear.Helmet.Mass,
+                // Effective head mass at impact: the head's own, what of the neck and the body goes with it (1.49: the web's figure for its reference man; a thicker neck's own flesh a
+                // little more), and a fitted helmet's. What a strong neck and a man ready for the blow do is done by the neck's muscles against its turning: Knocks.HeadSpeed.
+                HeadEffectiveMass = headMass * HeadCoupling * (1 + 0.1 * (neckIndex - ReferenceNeck)) + gear.Helmet.Mass,
                 // Effective striking mass by punch: arm mass, plus trunk mass brought in by rotation, scaled by technique.
                 StrikeMass = new StrikeMass
                 {
@@ -372,7 +394,7 @@ namespace Hacs.Sim
                     Uppercut = (rArmKg * 0.6 + massKg * 0.01) * technique,
                 },
                 // Head speed change that drops this fighter; a build's `brain`: how much more of a speed change its brain takes than a man's.
-                Chin = 3.1 * (0.8 + 0.25 * neckIndex) * Js.Max(0.6, 1 - 0.004 * yearsAging) * B.ChinToughness * (Given(build, "brain") ?? 1),
+                Chin = 3.1 * (0.8 + 0.25 * ReferenceNeck) * Js.Max(0.6, 1 - 0.004 * yearsAging) * B.ChinToughness * (Given(build, "brain") ?? 1),
                 // Each bone's breaking load under a blow on this body (`bone.impact`); a powered frame's fist takes it into its strut (`fistBones`).
                 Fracture = new Fracture
                 {
@@ -384,8 +406,19 @@ namespace Hacs.Sim
                     Shank = fractureN.Shank * bone.Impact * B.Toughness,
                     Thigh = fractureN.Thigh * bone.Impact * B.Toughness,
                 },
+                Load = load,
             };
         }
+
+        /// <summary>The share of a limb's armour that goes with the limb into a blow: strapped over padding, it is neither loose nor part of the bone (an estimate; a powered frame's is bolted: limbsCarry).</summary>
+        private const double StrappedShare = 0.5;
+
+        /// <summary>The head's effective mass over its own, and the neck index, of the man the web's figures were set by (BaseShapeTables' reference body).</summary>
+        internal const double HeadCoupling = 1.49, ReferenceNeck = 0.61;
+
+        private static double ArmShare(WornLoad worn) => worn == null ? 0 : worn.Share[ArmourPlace.UpperArm] + worn.Share[ArmourPlace.Forearm] + worn.Share[ArmourPlace.Hand];
+
+        private static double LegShare(WornLoad worn) => worn == null ? 0 : worn.Share[ArmourPlace.Thigh] + worn.Share[ArmourPlace.Shank] + worn.Share[ArmourPlace.Foot];
 
         /// <summary>`BODY.referenceBoneKg[inputs.sex]`: undefined (NaN) for a sex the table lacks.</summary>
         private static double ReferenceBoneKg(BodyTable b, string sex) => sex == "male" ? b.ReferenceBoneKg.Male : sex == "female" ? b.ReferenceBoneKg.Female : double.NaN;

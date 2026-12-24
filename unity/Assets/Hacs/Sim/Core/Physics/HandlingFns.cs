@@ -15,6 +15,8 @@ namespace Hacs.Sim.Physics
     {
         double[] StrikeForce { get; }
         double Reach { get; }
+        /// <summary>What one arm's armour adds to what he must turn about the shoulder (kg m^2; Unity's own: body.load.armKgm2).</summary>
+        double ArmourInertia { get; }
     }
 
     /// <summary>The spec fields handling.js reads (JS names in PascalCase). A number the spec lacks (JS undefined) is null.</summary>
@@ -158,7 +160,7 @@ namespace Hacs.Sim.Physics
             double force = ArmForce(body);
             if (Truthy(spec.DrawN))
             {
-                double pull = force * h.DrawPerArmN;
+                double pull = force * h.BowPerArmN;
                 DrawSharesResult shares = DrawShares(spec, pull);
                 double drawTime = Js.Max(h.DrawQuickest, Js.Min(h.DrawSlowest, spec.DrawN.Value / (pull * h.DrawEase)));
                 return new Handling { CanHold = shares.Draw >= h.MinDraw, HoldLoad = spec.DrawN.Value / pull, Speed = 1 / drawTime, Draw = shares.Draw, DrawEnergy = shares.DrawEnergy, DrawTime = drawTime };
@@ -169,7 +171,9 @@ namespace Hacs.Sim.Physics
             double reach = body.Reach;
             // The demand: inertia against the arms' torque; his against the reference arm's on the same weapon.
             double demandReference = Inertia(spec, reach) / (h.ReferenceArmN * grip * reach);
-            double demandHis = Inertia(spec, reach) / (force * grip * reach);
+            // (His sleeves go with the weapon: each arm on it its own.)
+            double sleeves = body.ArmourInertia * (spec.Hands == "two" ? 2 : spec.Hands == "hybrid" ? 1.5 : 1);
+            double demandHis = (Inertia(spec, reach) + sleeves) / (force * grip * reach);
             double speed = (1 + h.InertiaWeight * demandReference) / (1 + h.InertiaWeight * demandHis);
             var handled = new Handling { CanHold = holdLoad < 1, HoldLoad = holdLoad, Speed = Js.Max(h.MinSpeed, Js.Min(h.MaxSpeed, speed)), Draw = 1, DrawTime = 1 };
             IHandlingSpan span = spec.Shot?.Span;
@@ -180,6 +184,9 @@ namespace Hacs.Sim.Physics
             handled.ReloadSeconds = spanned.ReloadSeconds;
             return handled;
         }
+
+        /// <summary>The share of a full draw's energy stored by a man who can pull <paramref name="pulls"/> of the bow's draw weight, by the same draw curve.</summary>
+        public static double DrawEnergyAt(double fullness, double pulls) => pulls >= 1 ? 1 : JsMath.Pow(pulls, 1 / (1 - fullness));
 
         /// <summary>
         /// How far a man who pulls `pull` N draws a bow (`draw`, the share of its power stroke) and the share of its full draw's energy he stores

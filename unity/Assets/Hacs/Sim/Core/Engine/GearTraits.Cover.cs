@@ -9,5 +9,8 @@ namespace Hacs.Sim.Engine
 
         /// <summary>Whether CoverCache holds the answer (the source's `gear.coverCache !== undefined`; the answer itself may be null).</summary>
         internal bool CoverCached;
+
+        /// <summary>What each place of the kit stops of a point (Arms.Built), read once from its build: not a key of any record, made again where it is missing.</summary>
+        internal Physics.Arms.BuiltProof[] Proof;
     }
 }

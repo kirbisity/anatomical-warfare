@@ -3652,8 +3652,26 @@ namespace Hacs.Sim
         [Js("brace")] public readonly double Brace = double.NaN;
         [Js("fullness")] public readonly double Fullness = double.NaN;
         [Js("kept")] public readonly double Kept = double.NaN;
-        [Js("virtualKg")] public readonly double VirtualKg = double.NaN;
+        /// <summary>The string's weight (kg): a third of it goes at the arrow's speed (a stretched string held at its ends, Klopsteg's third).</summary>
+        [Js("stringKg")] public readonly double StringKg = double.NaN;
+        /// <summary>What one limb's end weighs (kg): a wooden limb's tip, or a composite's rigid ear (siyah) and its bridge. See <see cref="VirtualKg"/>.</summary>
+        [Js("tipKg")] public readonly double TipKg = double.NaN;
         [Js("arrowKg")] public readonly double ArrowKg = double.NaN;
+        /// <summary>The arrow's length (m), the longer the more air it drags along with it.</summary>
+        [Js("arrowLength")] public readonly double ArrowLength = double.NaN;
+        /// <summary>Its shaft's diameter (m).</summary>
+        [Js("arrowShaft")] public readonly double ArrowShaft = double.NaN;
+        /// <summary>The heads in his quiver, the narrowest first.</summary>
+        [Js("points")] public readonly ArrowPoint[] Points;
+
+        /// <summary>
+        /// The mass the arrow must share the bow's energy with (Kooi's virtual mass, kg): a third of the string, and a fifth of each limb end's weight (the ends move far slower than the
+        /// arrow as it leaves). The fifth is set once, by Karpowicz's seven measured Turkish bows (virtual mass 9-14 g, fitted to their speeds over 13-100 g arrows) and the longbow tests
+        /// in Strickland and Hardy (20 g), and is the same for every bow: what differs between bows is what their ends weigh.
+        /// </summary>
+        public double VirtualKg => StringKg / 3 + 2 * TipShare * TipKg;
+
+        private const double TipShare = 0.2;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private WeaponCast() { }
@@ -3671,8 +3689,12 @@ namespace Hacs.Sim
                     case "brace": Brace = v.Number(); break;
                     case "fullness": Fullness = v.Number(); break;
                     case "kept": Kept = v.Number(); break;
-                    case "virtualKg": VirtualKg = v.Number(); break;
+                    case "stringKg": StringKg = v.Number(); break;
+                    case "tipKg": TipKg = v.Number(); break;
                     case "arrowKg": ArrowKg = v.Number(); break;
+                    case "arrowLength": ArrowLength = v.Number(); break;
+                    case "arrowShaft": ArrowShaft = v.Number(); break;
+                    case "points": Points = ArrowPoint.ReadAll(v); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-weapons.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -3688,8 +3710,12 @@ namespace Hacs.Sim
             Brace = b.Has("brace") ? b.Brace : a.Brace;
             Fullness = b.Has("fullness") ? b.Fullness : a.Fullness;
             Kept = b.Has("kept") ? b.Kept : a.Kept;
-            VirtualKg = b.Has("virtualKg") ? b.VirtualKg : a.VirtualKg;
+            StringKg = b.Has("stringKg") ? b.StringKg : a.StringKg;
+            TipKg = b.Has("tipKg") ? b.TipKg : a.TipKg;
             ArrowKg = b.Has("arrowKg") ? b.ArrowKg : a.ArrowKg;
+            ArrowLength = b.Has("arrowLength") ? b.ArrowLength : a.ArrowLength;
+            ArrowShaft = b.Has("arrowShaft") ? b.ArrowShaft : a.ArrowShaft;
+            Points = b.Has("points") ? b.Points : a.Points;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -3719,8 +3745,12 @@ namespace Hacs.Sim
             Brace = a.Brace;
             Fullness = a.Fullness;
             Kept = a.Kept;
-            VirtualKg = a.VirtualKg;
+            StringKg = a.StringKg;
+            TipKg = a.TipKg;
             ArrowKg = a.ArrowKg;
+            ArrowLength = a.ArrowLength;
+            ArrowShaft = a.ArrowShaft;
+            Points = a.Points;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -3731,8 +3761,12 @@ namespace Hacs.Sim
                     case "brace": Brace = u ? double.NaN : (double)v; break;
                     case "fullness": Fullness = u ? double.NaN : (double)v; break;
                     case "kept": Kept = u ? double.NaN : (double)v; break;
-                    case "virtualKg": VirtualKg = u ? double.NaN : (double)v; break;
+                    case "stringKg": StringKg = u ? double.NaN : (double)v; break;
+                    case "tipKg": TipKg = u ? double.NaN : (double)v; break;
                     case "arrowKg": ArrowKg = u ? double.NaN : (double)v; break;
+                    case "arrowLength": ArrowLength = u ? double.NaN : (double)v; break;
+                    case "arrowShaft": ArrowShaft = u ? double.NaN : (double)v; break;
+                    case "points": Points = u ? null : (ArrowPoint[])v; break;
                 }
             }
         }
@@ -3745,8 +3779,12 @@ namespace Hacs.Sim
                 case "brace":
                 case "fullness":
                 case "kept":
-                case "virtualKg":
+                case "stringKg":
+                case "tipKg":
                 case "arrowKg":
+                case "arrowLength":
+                case "arrowShaft":
+                case "points":
                     return true;
                 default: return false;
             }
@@ -3760,10 +3798,30 @@ namespace Hacs.Sim
                 case "brace": return Brace;
                 case "fullness": return Fullness;
                 case "kept": return Kept;
-                case "virtualKg": return VirtualKg;
+                case "stringKg": return StringKg;
+                case "tipKg": return TipKg;
                 case "arrowKg": return ArrowKg;
+                case "arrowLength": return ArrowLength;
+                case "arrowShaft": return ArrowShaft;
+                case "points": return Points;
                 default: return null;
             }
+        }
+    }
+
+    /// <summary>An arrow's head: how wide a hole it must open (m).</summary>
+    public sealed class ArrowPoint
+    {
+        public readonly string Name;
+        public readonly double Width;
+
+        private ArrowPoint(DataNode n) { Name = n["name"].Text(); Width = n["width"].Number(); }
+
+        internal static ArrowPoint[] ReadAll(DataNode n)
+        {
+            var points = new ArrowPoint[n.Count];
+            for (int i = 0; i < points.Length; i++) points[i] = new ArrowPoint(n[i]);
+            return points;
         }
     }
 

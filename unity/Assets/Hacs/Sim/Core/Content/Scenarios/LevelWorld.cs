@@ -122,8 +122,7 @@ namespace Hacs.Content
                             order.Ambush = new AmbushOrder { Signal = Num(v["signal"]) };
                             break;
                         case "marched":
-                            Strict(v, at + ".marched", "metres", "pace");
-                            order.Marched = new MarchOrder { Metres = Num(v["metres"]), Pace = Num(v["pace"]) };
+                            order.Marched = MarchOf(v, at + ".marched");
                             break;
                         default: throw new NotPortedException(at + "." + key + " (WorldOptions' SideOrder has no " + key + ")");
                     }
@@ -131,6 +130,16 @@ namespace Hacs.Content
                 orders[corner] = order;
             }
             return new LevelFormation { LevelPlain = plain, Orders = orders };
+        }
+
+        private static MarchOrder MarchOf(LevelPlain v, string at)
+        {
+            Strict(v, at, "metres", "pace", "ground", "restHours", "fed", "drank", "then", "note"); // (`note`: where the numbers are from, read by no one here)
+            return new MarchOrder
+            {
+                Metres = Num(v["metres"]), Pace = Num(v["pace"]), Ground = Num(v["ground"]), RestHours = Num(v["restHours"]), Fed = Num(v["fed"]), Drank = Num(v["drank"]),
+                Then = v["then"].IsUndefined || v["then"].IsNull ? null : MarchOf(v["then"], at + ".then"),
+            };
         }
 
         private static void Strict(LevelPlain v, string at, params string[] keys)

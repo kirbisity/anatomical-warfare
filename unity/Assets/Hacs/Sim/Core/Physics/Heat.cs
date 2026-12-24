@@ -10,8 +10,15 @@ namespace Hacs.Sim.Physics
     {
         private static double N(double? x) => x ?? double.NaN;
 
+        /// <summary>
+        /// J a kg of body a man has beyond his breath for a run: about 200 m past what his breath can keep up (runners' D', 150 to 250 m; from coaches' tables, no soldier's figure
+        /// found: an estimate) at the run's 4 J a kg a metre. (The bar's own joules, staminaJoules, are the game's quick bar's, some four times smaller: a run drawn from them would empty
+        /// a man in 20 s who lasts two minutes.)
+        /// </summary>
+        private const double BeyondBreath = 800;
+
         /// <summary>freshHeat(): a fighter's heat state, fresh: at the resting core, nothing drawn yet.</summary>
-        public static Heat FreshHeat(Config config) => new Heat { Core = config.World.Heat.Core, Last = 1, Debt = 0, Kit = null, ToSweat = 0 };
+        public static Heat FreshHeat(Config config) => new Heat { Core = config.World.Heat.Core, Last = 1, Debt = 0, Kit = null, ToSweat = 0, Spare = 1, Stores = 1, Dry = 0, Wind = 1 };
 
         /// <summary>Saturation vapour pressure of water (kPa) at `celsius` (Magnus formula).</summary>
         private static double Saturation(double celsius) => 0.6108 * JsMath.Exp((17.27 * celsius) / (celsius + 237.3));
@@ -97,19 +104,48 @@ namespace Hacs.Sim.Physics
             return JsMath.Hypot(v[0], v[1]);
         }
 
+        /// <summary>
+        /// His kit as kilos of his own body that would cost as much to move at this pace: each place's weight at its own rate (tables/armourbuild.json `carry`: a kilo on the foot
+        /// costs over five times one on the trunk, a kilo on the trunk what a kilo of himself does), and the drag of stiff layers over his legs. (The web's one rate for all armour,
+        /// armourPerKg, is read no more.) A load alone, as a machine's, at the plain rate.
+        /// </summary>
+        private static double LoadKg(CfgWorldHeat spec, Fighter fighter, Kit kit, double speed)
+        {
+            BodyLoad load = fighter.Body.Load;
+            if (load == null) return (kit.ArmourKg + kit.CarriedKg) * spec.CarriedPerKg;
+            // (A pack already lowers his aerobic, body.js `packed`: its own kilos are left out.)
+            return Js.Max(0, (speed >= spec.RunFrom ? load.RunKg : load.WalkKg) - (fighter.Body.Inputs?.Outfit?.PackKg ?? 0));
+        }
+
+        /// <summary>What a metre of his own run (gait.js runSpeed, not his sprint) takes of his bar, his kit on him: 0 for one his breath keeps up with.</summary>
+        public static double RunCost(World world, Fighter fighter)
+        {
+            Config config = world.Tables.Config;
+            CfgWorldHeat spec = config.World.Heat;
+            double speed = GaitFns.RunSpeed(world, fighter, false), bodyKg = N(fighter.Body.BodyMassKg);
+            if (!(speed > spec.Still)) return 0;
+            double moving = MovingWattsPerKg(spec, speed) * (bodyKg + LoadKg(spec, fighter, KitHeat(config, fighter), speed));
+            double breath = spec.StaminaJoules * config.World.StaminaRecovery * Js.Max(1e-6, N(fighter.Body.Aerobic));
+            return Js.Max(0, moving - breath) / (BeyondBreath * bodyKg * speed);
+        }
+
         /// <summary>loadWatts(fighter): the extra metabolic power (W) his armour and load cost him to move at his speed now.</summary>
         public static double LoadWatts(Config config, Fighter fighter)
         {
             Kit kit = KitHeat(config, fighter);
             CfgWorldHeat spec = config.World.Heat;
-            return MovingWattsPerKg(spec, GroundSpeed(fighter)) * (kit.ArmourKg * spec.ArmourPerKg + kit.CarriedKg * spec.CarriedPerKg);
+            double speed = GroundSpeed(fighter);
+            return MovingWattsPerKg(spec, speed) * LoadKg(spec, fighter, kit, speed);
         }
+
+        /// <summary>The metabolic power (W) of moving his own body at his speed now, above his rest.</summary>
+        internal static double MovingWatts(Config config, Fighter fighter) => MovingWattsPerKg(config.World.Heat, GroundSpeed(fighter)) * N(fighter.Body.BodyMassKg);
 
         /// <summary>
         /// stepHeat(world, fighter, dt): before his recovery this step, the stamina his load costs him to move (drawn, never past empty) and the
         /// heat of everything he has drawn since the last step. A machine neither tires nor warms.
         /// </summary>
-        public static void StepHeat(World world, Fighter fighter, double dt)
+        public static void StepHeat(World world, Fighter fighter, double dt, double extraWatts = 0, double drank = 0)
         {
             Config config = world.Tables.Config;
             Heat heat = fighter.Heat;
@@ -129,15 +165,16 @@ namespace Hacs.Sim.Physics
             double knocked = Js.Max(0, fighter.WindDebt - heat.Debt);
             bool runMode = fighter.RunMode == true;
             double drawn = runMode ? 0 : Js.Max(0, heat.Last - fighter.Stamina - knocked);
-            // The armour's cost to move, on the game's scale for moving a body (WORLD.heat.loadDraw). Not in the player's sprint.
-            double loadKg = kit.ArmourKg * spec.ArmourPerKg + kit.CarriedKg * spec.CarriedPerKg;
-            if (loadKg > 0 && speed >= spec.Still && !runMode)
-            {
-                double draw = (spec.LoadDraw * (loadKg / bodyKg) * Js.Min(1, speed / spec.Sprint) * dt) / aerobic;
-                fighter.Stamina = Js.Max(Js.Min(0, fighter.Stamina), fighter.Stamina - draw);
-            }
             // Moving his body and his load, in watts (the load's heat whatever its stamina).
-            double metabolic = (drawn * aerobic * spec.StaminaJoules) / dt + MovingWattsPerKg(spec, speed) * bodyKg + LoadWatts(config, fighter);
+            double moving = MovingWattsPerKg(spec, speed) * bodyKg + LoadWatts(config, fighter);
+            // What his breath can pay for, above his rest, is what fills his bar when he stands (staminaRecovery of its joules). Moving comes out of the same breath: what is left over fills
+            // the bar the slower, and past all of it, at a run, the rest is drawn from what he has beyond his breath, which is the critical-power law. (The web charged an AI's run nothing,
+            // and his armour a rate of its own, loadDraw.) The player's sprint has its own cost and its own recovery, set against a man in plate; mud's (slogCost) counts his labour in it.
+            double breath = spec.StaminaJoules * config.World.StaminaRecovery * aerobic;
+            bool charged = runMode || (fighter.Mired != null && fighter.Mired.Sunk > 0);
+            heat.Spare = charged ? 1 : Js.Max(0, 1 - moving / breath);
+            if (!charged && moving > breath) fighter.Stamina = Js.Max(Js.Min(0, fighter.Stamina), fighter.Stamina - (moving - breath) * dt / (BeyondBreath * bodyKg));
+            double metabolic = (drawn * aerobic * spec.StaminaJoules) / dt + moving + extraWatts;
             double made = spec.RestWatts * bodyKg + metabolic * (1 - spec.Efficiency);
             // (`world.climate ?? climateOf(null)`: temperate air where the world names none.)
             double air, humidity;
@@ -157,6 +194,8 @@ namespace Hacs.Sim.Physics
             double sweat = SweatWatts(config, heat.Core);
             double evaporated = sweat * (1 - spec.EvapBlocked * kit.Cover) * EvaporationShare(config, air, humidity);
             heat.Core = Js.Max(spec.Core, heat.Core + ((made - dry - evaporated) * dt) / (spec.HeatCapacity * bodyKg));
+            // What the work and the sweat take of his slow reserves (Reserves.cs).
+            Reserves.Step(config, fighter, spec.RestWatts * bodyKg + metabolic, sweat, air, dt, drank);
             // His hands and feet in the cold (physics/afflictions.js): the blood his spare heat sends them, the air, his kit's cover.
             RootsFeetPlaceholders.StepCold(world, fighter, kit, made, dry, dt);
         }
@@ -188,7 +227,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorldHeat spec = config.World.Heat;
             double breath = fighter.Heat?.Kit != null ? fighter.Heat.Kit.Breath : 1;
-            return breath * (1 - (1 - spec.RecoveryAtLimit) * HeatStrain(config, fighter)) * RootsFeetPlaceholders.NauseaRecovery(fighter) * (1 - config.World.Worn.Recovery * (fighter.Worn ?? 0));
+            return breath * (fighter.Heat != null ? fighter.Heat.Spare * fighter.Heat.Wind : 1) * (1 - (1 - spec.RecoveryAtLimit) * HeatStrain(config, fighter)) * RootsFeetPlaceholders.NauseaRecovery(fighter) * (1 - config.World.Worn.Recovery * (fighter.Worn ?? 0));
         }
 
         /// <summary>heatStrength(fighter): his muscles' drive for his heat (1 to `weakFrom`, falling to `strengthAtLimit` at the limit), and for the cold in his hands.</summary>

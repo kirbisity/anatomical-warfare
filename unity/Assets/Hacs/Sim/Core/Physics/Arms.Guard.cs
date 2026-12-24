@@ -188,9 +188,10 @@ namespace Hacs.Sim.Physics
         {
             GuardOver guard = GuardAt(t, gear, capsuleKey, along, struck);
             string stuff = StuffAt(t, gear, capsuleKey, along, struck);
-            if (stuff == null) return guard;
+            if (stuff == null) return Built(t, gear, capsuleKey, along, guard, null);
             string piece = along == null && stuff != "bare" ? WholeStuffAt(t, gear, capsuleKey) ?? stuff : stuff;
             bool? turns = guard.Worn == true && !IsArmour(t, piece) ? null : t.LeafBody.EdgeTurns.Bool(piece);
+            guard = Built(t, gear, capsuleKey, along, guard, stuff);
             return turns == null || (guard.Deflects == true) == turns.Value ? guard.Copy().Set("stuff", stuff) : guard.Copy().Set("stuff", stuff).Set("deflects", turns.Value);
         }
 

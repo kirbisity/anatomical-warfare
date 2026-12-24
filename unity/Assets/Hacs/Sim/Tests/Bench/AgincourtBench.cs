@@ -58,6 +58,7 @@ namespace Hacs.Sim.Tests.Bench
             string[] kits = world.Fighters.Select(fighter => fighter.Corner + " " + KitOf(world, fighter)).ToArray();
             foreach (string kit in kits) outcome.Add(kit + " men");
             int read = 0;
+            var met = new HashSet<double>();
             // (how long each man on his feet has stood at a wall's face, no enemy near him, going nowhere: a man stuck)
             var held = new double[world.Fighters.Count];
             var where = world.Fighters.Select(f => (double[])f.Root.Clone()).ToArray();
@@ -70,6 +71,22 @@ namespace Hacs.Sim.Tests.Bench
                 SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
                 watch.Stop();
                 // (the men ordered to run with a weapon in hand whose real pace is a walk's or less, and how many of them are in the run's carry)
+                if (steps % 30 == 0)
+                    foreach (Fighter man in world.Fighters)
+                    {
+                        // (the wind he has left while the battle lasts: percent of his bar, and the looks he is under a fifth of it)
+                        if (man.State == "out") continue;
+                        // (his bar the first time an enemy is within three metres of him: how he came to the fight)
+                        if (man.NearestFoe < 3 && met.Add(man.Id))
+                        {
+                            outcome.Add(man.Corner + " met");
+                            outcome.Add(man.Corner + " met, bar percent", (int)Math.Round(100 * man.Stamina));
+                            if (man.Stamina < 0.3) outcome.Add(man.Corner + " met spent");
+                        }
+                        outcome.Add(man.Corner + " bar looks");
+                        outcome.Add(man.Corner + " bar percent", (int)Math.Round(100 * man.Stamina));
+                        if (man.Stamina < 0.2) outcome.Add(man.Corner + " bar under a fifth");
+                    }
                 if (steps++ % 30 == 0)
                     foreach (Fighter man in world.Fighters)
                     {
@@ -96,6 +113,18 @@ namespace Hacs.Sim.Tests.Bench
                             if (e.Effects.Exists(f => f.Contains("through a gap"))) outcome.Add(of + " arrow through gap");
                         }
                     }
+                    else if (e.Kind == "landed" && e.Weapon != null && e.Defender.HasValue)
+                    {
+                        string of = kits[(int)e.Defender.Value], place = Part(e.Target.Kind == JsKind.String ? e.Target.Text : null);
+                        outcome.Add(of + " blows");
+                        if (e.Pierce > 0.5) outcome.Add(of + " run through by hand in " + place + (e.Effects.Exists(f => f.Contains("into a gap")) ? ", a gap" : ""));
+                        if (e.PointJoules > 0) outcome.Add("point of " + Math.Min(9, (int)(e.PointJoules / 100)) + "00 J by " + e.Weapon);
+                    }
+                    else if (e.Kind == "horseHit")
+                    {
+                        outcome.Add("horse of " + (e.Rider.HasValue ? kits[(int)e.Rider.Value].Split(' ')[0] : "nobody") + " struck by " + (e.Weapon ?? "a man"));
+                        if (e.Effects.Count > 0) outcome.Add("horse struck: " + e.Effects[0]);
+                    }
                     else if ((e.Kind == "killed" || e.Kind == "drowned") && e.Fighter.HasValue)
                         outcome.Add(kits[(int)e.Fighter.Value].Split(' ')[0] + " by " + (e.Effects.Count > 0 ? e.Effects[0] : e.Kind));
                 }
@@ -106,6 +135,7 @@ namespace Hacs.Sim.Tests.Bench
                 outcome.Add(corner + " men", kits.Count(k => k.StartsWith(corner + " ", StringComparison.Ordinal)));
                 outcome.Add(corner + " lost", world.Fighters.Count(f => f.Corner == corner && f.State == "out"));
             }
+            if (world.Horses != null) { outcome.Add("horses", world.Horses.Count); outcome.Add("horses down", world.Horses.Count(h => h.State == "down")); }
             outcome.Add("missiles stopped by the works", (int)world.Screened);
             outcome.Milliseconds = watch.Elapsed.TotalMilliseconds / Math.Max(1, steps);
             outcome.Winner = world.Verdict == null ? "undecided" : world.Verdict.Winner ?? "draw";
@@ -140,10 +170,10 @@ namespace Hacs.Sim.Tests.Bench
             int seeds = Env("HACS_SEEDS", 20);
             var outcomes = new Outcome[seeds];
             _ = BigBattleBench.HostData.Value;
-            Parallel.For(0, seeds, new ParallelOptions { MaxDegreeOfParallelism = Env("HACS_THREADS", 4) }, i => outcomes[i] = Fought(battle, i + 1, Env("HACS_SECONDS", 240)));
+            Parallel.For(0, seeds, new ParallelOptions { MaxDegreeOfParallelism = Env("HACS_THREADS", 4) }, i => outcomes[i] = Fought(battle, i + Env("HACS_FROM", 1), Env("HACS_SECONDS", 240)));
             var o = new StringBuilder();
             string F(double v) => v.ToString("0.00", CultureInfo.InvariantCulture);
-            o.Append("### ").Append(battle).Append(", ").Append(seeds).Append(" seeds\n");
+            o.Append("### ").Append(battle).Append(", ").Append(seeds).Append(" seeds from ").Append(Env("HACS_FROM", 1)).Append("\n");
             foreach (var won in outcomes.GroupBy(x => x.Winner)) o.Append("won by ").Append(won.Key).Append(": ").Append(won.Count()).Append('\n');
             o.Append("seconds: mean ").Append(F(outcomes.Average(x => x.Seconds))).Append('\n');
             o.Append("ms a step: ").Append(F(outcomes.Average(x => x.Milliseconds))).Append('\n');

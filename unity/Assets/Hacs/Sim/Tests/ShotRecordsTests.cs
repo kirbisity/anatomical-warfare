@@ -69,7 +69,7 @@ namespace Hacs.Sim.Tests
         [Test]
         public void AnArcherLoosingIsAShotAtHisHand_AndAnArrowsHitIsALanding()
         {
-            World world = Bout("longbow", "light", 1, 40);
+            World world = Bout("longbow", "longbow", 1, 40);
             int loosed = 0, hits = 0;
             foreach (SimEvent e in world.Events) { if (e.Kind == "loosed") loosed++; else if (e.Kind == "arrow") hits++; }
             Assert.That(loosed, Is.GreaterThan(0), "the archer loosed");
