@@ -35,7 +35,20 @@ namespace Hacs.Viewer
             /// <summary>How far (m) a point may leave its place on the body: this at the least, and so much more where it hangs wholly free.</summary>
             public static double Stay = 0.004, Reach = 0.55;
             /// <summary>Stiffness per mass (1/s²) along the cloth, and across a fold as a share of it.</summary>
-            public static double Stretch = 6e5, Fold = 0.004;
+            public static double Stretch = 6e5, Fold = 0.06;
+            /// <summary>
+            /// How much more cloth there is round a garment than the shape it is drawn in, where it hangs wholly free (a hakama's pleats, a sleeve's mouth: half as much
+            /// again to twice as much round the hem, none at the waist): the cloth's own width is so much greater, by how loose the point is, across the way it hangs.
+            /// Down the way it hangs it is the garment's true length. So a stride opens the cloth before it pulls it.
+            /// </summary>
+            public static double Ease = 1.0;
+            /// <summary>How much longer the cloth is down the way it hangs than it is drawn, where it hangs wholly free: a hakama is cut to break over the foot.</summary>
+            public static double Long = 0.06;
+            /// <summary>
+            /// A garment's free edge (a hem, a sleeve's mouth, a sash's end) is doubled and stitched: so many times stiffer along itself than the field of the cloth, and
+            /// it bends along itself so much of the cloth's stiffness (the field's is <see cref="Fold"/>): it falls in one line, in a few large waves.
+            /// </summary>
+            public static double EdgeStretch = 3, EdgeFold = 0.25;
             /// <summary>Points nearer than this (m) are one.</summary>
             public static double Weld = 0.0004;
         }
@@ -123,7 +136,19 @@ namespace Hacs.Viewer
                 links[a].Add((b, rest, (float)stiff));
                 links[b].Add((a, rest, (float)stiff));
             }
-            foreach (var edge in edges.Values) { Link(edge.A, edge.B, Spec.Stretch); edgeSum += D3.Length(D3.Sub(At(edge.A), At(edge.B))); }
+            // (a free edge: of one triangle only, cloth at both ends; where the cloth meets the rest of the garment the far end is sewn)
+            var onEdge = new List<int>[count];
+            foreach (var edge in edges.Values)
+            {
+                bool rim = edge.D < 0 && Hangs(vertexOf[edge.A]) && Hangs(vertexOf[edge.B]);
+                Link(edge.A, edge.B, rim ? Spec.Stretch * Spec.EdgeStretch : Spec.Stretch);
+                edgeSum += D3.Length(D3.Sub(At(edge.A), At(edge.B)));
+                if (!rim) continue;
+                (onEdge[edge.A] ??= new List<int>(2)).Add(edge.B);
+                (onEdge[edge.B] ??= new List<int>(2)).Add(edge.A);
+            }
+            for (int p = 0; p < count; p++)
+                if (onEdge[p] != null && onEdge[p].Count == 2 && !edges.ContainsKey(Key(onEdge[p][0], onEdge[p][1]))) Link(onEdge[p][0], onEdge[p][1], Spec.Stretch * Spec.EdgeFold);
             foreach (var edge in edges.Values)
             {
                 if (edge.D < 0 || edges.ContainsKey(Key(edge.C, edge.D)) || !folds.Add(Key(edge.C, edge.D))) continue;
@@ -185,6 +210,22 @@ namespace Hacs.Viewer
                 }
             }
 
+            // the cloth's own width: more than it is drawn with across the way it hangs, by how loose it is (Spec.Ease); its length down that way as drawn
+            if (Spec.Ease > 0)
+                for (int p = 0; p < count; p++)
+                    for (int k = 0; k < links[p].Count; k++)
+                    {
+                        var link = links[p][k];
+                        int q = link.To;
+                        double share = (Math.Max(0, Math.Min(1, loose[vertexOf[p]] - Spec.Loose)) + Math.Max(0, Math.Min(1, loose[vertexOf[q]] - Spec.Loose))) / 2;
+                        // (a slanted link by its two parts: so far down the hang, so far across it, each grown by its own share: the cloth's own flat shape, or it wrinkles)
+                        double down = double.IsInfinity(far[p]) || double.IsInfinity(far[q]) ? 0 : Math.Min(link.Long, Math.Abs(far[p] - far[q]));
+                        double across = Math.Sqrt(Math.Max(0, (double)link.Long * link.Long - down * down));
+                        down *= 1 + Spec.Long * share;
+                        across *= 1 + Spec.Ease * share;
+                        links[p][k] = (q, (float)Math.Sqrt(down * down + across * across), link.Stiff);
+                    }
+
             // colours: no two of one colour linked; the free points in their colours' order, the sewn after them
             var colour = new int[count];
             int colours = 0;
@@ -239,7 +280,7 @@ namespace Hacs.Viewer
                 double sign = m.Normals != null && sum.X * m.Normals[v * 3] + sum.Y * m.Normals[v * 3 + 1] + sum.Z * m.Normals[v * 3 + 2] < 0 ? -1 : 1;
                 bool tethered = free[p] && sewnTo[p] >= 0 && !double.IsInfinity(far[p]);
                 g.Info[k * 4] = tethered ? place[sewnTo[p]] : -1;
-                g.Info[k * 4 + 1] = tethered ? (float)far[p] : 0;
+                g.Info[k * 4 + 1] = tethered ? (float)(far[p] * (1 + Spec.Long * Math.Max(0, Math.Min(1, loose[v] - Spec.Loose)))) : 0;
                 // (from the line where cloth begins to move: a point just over it all but stays, so cloth lying on a chest does not sag or tremble)
                 g.Info[k * 4 + 2] = (float)(Spec.Stay + Spec.Reach * Math.Max(0, Math.Min(1, loose[v] - Spec.Loose)));
                 g.Info[k * 4 + 3] = (float)sign;
@@ -266,6 +307,10 @@ namespace Hacs.Viewer
         /// <summary>The zones of a kit that are cloth; a part with anything else in it (plates, studs, leather) rides its bones whole.</summary>
         private static readonly string[] Soft = { "cloth", "cloth_light", "cloth_dark", "sleeve", "sash", "tuft" };
 
+        /// <summary>A kit's sway as looseness: a kit's cloth is sewn to stiff pieces it cannot be pushed off by (a skirt's lining to its panels, a plume to its
+        /// helmet), and it has no collider but the body, so it is let hang only so far from where they carry it.</summary>
+        public static float KitLoose = 0.25f;
+
         public static ClothInput OfKit(KitFile kit, double heightM, string name)
         {
             int n = kit.Vertices;
@@ -273,7 +318,7 @@ namespace Hacs.Viewer
             for (int v = 0; v < n; v++)
                 if (kit.Part[v] < hard.Length && Array.IndexOf(Soft, kit.Zones[kit.Zone[v]]) < 0) hard[kit.Part[v]] = true;
             var loose = new float[n];
-            for (int v = 0; v < n; v++) loose[v] = kit.Part[v] < hard.Length && !hard[kit.Part[v]] ? kit.Sway[v] : 0f;
+            for (int v = 0; v < n; v++) loose[v] = kit.Part[v] < hard.Length && !hard[kit.Part[v]] ? kit.Sway[v] * KitLoose : 0f;
             return new ClothInput { Name = name, Vertices = n, Indices = kit.Index, SkinIndex = kit.BoneIndex, SkinWeight = kit.Weights, Loose = loose, Positions = Mirrored(kit.Position), Normals = Mirrored(kit.Normal), Scale = kit.HeightM > 0 ? heightM / kit.HeightM : 1 };
         }
 

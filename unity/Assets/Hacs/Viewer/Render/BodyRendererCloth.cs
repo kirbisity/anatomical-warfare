@@ -19,6 +19,8 @@ namespace Hacs.Viewer
         public const double ClothHold = 2.0, ClothChallenge = 0.4, ClothWarm = 0.0, ClothFade = 0.3;
         /// <summary>The cloth of a modelled kit's soft parts too (off: only the lofted clothes').</summary>
         public static bool ClothKits = true;
+        /// <summary>Off: the simulated cloth goes on stepping but the body's own is drawn (a check's two stills of one moment, with and without).</summary>
+        public static bool ClothShown = true;
         /// <summary>A line in the log every so many seconds (0: none); <c>-hacsClothLog</c> sets 5.</summary>
         public static double ClothLogEvery = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get() ?? Array.Empty<string>(), "-hacsClothLog") >= 0 ? 5 : 0;
 
@@ -51,6 +53,9 @@ namespace Hacs.Viewer
         /// <summary>The last frame's: milliseconds of the processor spent stepping the cloth, of the graphics card (0 where it is not told), dispatches, points, men.</summary>
         public double ClothCpuMs, ClothGpuMs;
         public int ClothDispatches, ClothPoints, ClothMen, ClothTicks;
+        /// <summary>The same of the last frame in which the cloth stepped (a paused frame only skins and checks), and the most since the men were made.</summary>
+        public double ClothStepGpuMs, ClothStepCpuMs, ClothMostGpuMs, ClothMostCpuMs;
+        public int ClothStepDispatches, ClothStepTicks, ClothMostDispatches;
 
         /// <summary>What the shaders read where nobody's cloth is bound: nothing, and no share of it.</summary>
         private static void ClothGlobals()
@@ -88,6 +93,9 @@ namespace Hacs.Viewer
             foreach (ClothMan man in _cloth) { man?.Loft?.Lay(); man?.Kit?.Lay(); }
         }
 
+        /// <summary>Every man's cloth made again from its record at the next frame (a figure of <see cref="ClothGarment.Spec"/> was changed).</summary>
+        public void ClothRemake() => ClothForget();
+
         /// <summary>The men are made anew (<see cref="Build"/>): their cloth with them.</summary>
         private void ClothForget()
         {
@@ -114,8 +122,11 @@ namespace Hacs.Viewer
             Man man = _men[i];
             if (man == null || _culled[i] || man.Tiny || man.Draw.Far || man.Machine != MachineKind.None) return false;
             if (i < _cloth.Length && _cloth[i] != null && _cloth[i].Built && _cloth[i].Loft == null && _cloth[i].Kit == null) return false;
-            return man.Armour != null && !man.Crowd || ClothKits && man.Kit != null && man.Kit.Level == KitLevels.Near;
+            return man.Armour != null && !man.Crowd || ClothKits && man.Kit != null && (!man.Crowd || man.Kit.Level == KitLevels.Near);
         }
+
+        /// <summary>Whether a man has one of the slots: his kit is then drawn at its near level however small he is in the view (his cloth's points are that level's).</summary>
+        private bool ClothHas(int i) => i == _clothSlot[0] || i == _clothSlot[1];
 
         /// <summary>A frame: who has the slots, their cloth stepped by the fight's time since the last, their shares moved. After the bones are in their buffer.</summary>
         private void ClothFrame(IFrameSource source, FrameBuffer frame, Vector3 eye)
@@ -188,7 +199,9 @@ namespace Hacs.Viewer
                 int breaks = (cloth.Loft != null ? cloth.Loft.Breaks : 0) + (cloth.Kit != null ? cloth.Kit.Breaks : 0);
                 if (breaks != cloth.BreaksSeen) { cloth.BreaksSeen = breaks; cloth.Share = 0; _clothWarmed[s] = 0; }
                 _clothWarmed[s] += Math.Max(0, Math.Min(dt, 0.05));
-                float to = !_clothLeaving[s] && there && _clothWarmed[s] >= ClothWarm ? 1f : 0f;
+                bool settled = (cloth.Loft == null || cloth.Loft.Settled) && (cloth.Kit == null || man?.Kit == null || man.Kit.Level != KitLevels.Near || cloth.Kit.Settled);
+                float to = !_clothLeaving[s] && there && settled && _clothWarmed[s] >= ClothWarm ? 1f : 0f;
+                if (!settled) cloth.Share = 0;
                 cloth.Share = Mathf.MoveTowards(cloth.Share, to, (float)(real / ClothFade));
                 if (_clothLeaving[s] && cloth.Share <= 0f || !there && _clothLeaving[s])
                 {
@@ -219,6 +232,11 @@ namespace Hacs.Viewer
             _clothSampler.End();
             ClothCpuMs = (System.Diagnostics.Stopwatch.GetTimestamp() - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             ClothGpuMs = _clothRecorder.gpuElapsedNanoseconds * 1e-6;
+            if (ClothTicks > 0)
+            {
+                ClothStepGpuMs = ClothGpuMs; ClothStepCpuMs = ClothCpuMs; ClothStepDispatches = ClothDispatches; ClothStepTicks = ClothTicks;
+                ClothMostGpuMs = Math.Max(ClothMostGpuMs, ClothGpuMs); ClothMostCpuMs = Math.Max(ClothMostCpuMs, ClothCpuMs); ClothMostDispatches = Math.Max(ClothMostDispatches, ClothDispatches);
+            }
             ClothTell(real);
         }
 
@@ -257,6 +275,9 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The body under the cloth as capsules, from his bones as posed (Unity's axes) and his own record's radii: hips, trunk, shoulders, arms, legs, feet.</summary>
+        /// <summary>How far down the shin its capsule goes.</summary>
+        public const double ShinShare = 0.78;
+
         private static void ClothCapsules(Man man, ClothMan cloth, ClothPiece piece)
         {
             BoneFrame[] f = man.Frames;
@@ -278,10 +299,9 @@ namespace Hacs.Viewer
             Add(f[Rig.RForearm].Origin, f[Rig.RForearm].End, r[BodyRecord.RForearmSegment], r[BodyRecord.RForearmSegment] * 0.72f);
             Add(f[Rig.LThigh].Origin, f[Rig.LThigh].End, r[BodyRecord.LThighSegment], r[BodyRecord.LThighSegment] * 0.74f);
             Add(f[Rig.RThigh].Origin, f[Rig.RThigh].End, r[BodyRecord.RThighSegment], r[BodyRecord.RThighSegment] * 0.74f);
-            Add(f[Rig.LShin].Origin, f[Rig.LShin].End, r[BodyRecord.LShankSegment] * 1.05f, r[BodyRecord.LShankSegment] * 0.66f);
-            Add(f[Rig.RShin].Origin, f[Rig.RShin].End, r[BodyRecord.RShankSegment] * 1.05f, r[BodyRecord.RShankSegment] * 0.66f);
-            Add(f[Rig.LFoot].Origin, f[Rig.LFoot].End, 0.045f, 0.04f);
-            Add(f[Rig.RFoot].Origin, f[Rig.RFoot].End, 0.045f, 0.04f);
+            // (the shin's stops a hand above the ankle and the foot has none: a hem falls over the foot, it does not stand on it)
+            Add(f[Rig.LShin].Origin, D3.Add(f[Rig.LShin].Origin, D3.Scale(D3.Sub(f[Rig.LShin].End, f[Rig.LShin].Origin), ShinShare)), r[BodyRecord.LShankSegment] * 1.05f, r[BodyRecord.LShankSegment] * 0.72f);
+            Add(f[Rig.RShin].Origin, D3.Add(f[Rig.RShin].Origin, D3.Scale(D3.Sub(f[Rig.RShin].End, f[Rig.RShin].Origin), ShinShare)), r[BodyRecord.RShankSegment] * 1.05f, r[BodyRecord.RShankSegment] * 0.72f);
             piece.Caps = n;
         }
 
@@ -297,7 +317,7 @@ namespace Hacs.Viewer
         /// <summary>Man <paramref name="i"/>'s simulated cloth for the draw of his lofted mesh (<paramref name="kit"/>: of his kit); false, and nothing set, where he has none in a slot.</summary>
         private bool ClothBind(MaterialPropertyBlock block, int i, bool kit)
         {
-            if (i >= _cloth.Length || _cloth[i] == null || _cloth[i].Share <= 0f || i != _clothSlot[0] && i != _clothSlot[1]) return false;
+            if (!ClothShown || i >= _cloth.Length || _cloth[i] == null || _cloth[i].Share <= 0f || i != _clothSlot[0] && i != _clothSlot[1]) return false;
             ClothPiece piece = kit ? _cloth[i].Kit : _cloth[i].Loft;
             if (piece == null) return false;
             block.SetFloat(ClothShareId, _cloth[i].Share);
@@ -337,6 +357,7 @@ namespace Hacs.Viewer
         {
             var text = new System.Text.StringBuilder();
             text.AppendFormat(CultureInfo.InvariantCulture, "mode {0} (ready {1}), {2} men, {3} points, {4} dispatches, gpu {5:F3} ms, cpu {6:F3} ms", ClothSwitch.Mode, ClothSwitch.Ready, ClothMen, ClothPoints, ClothDispatches, ClothGpuMs, ClothCpuMs);
+            text.AppendFormat(CultureInfo.InvariantCulture, "\n  last stepping frame: {0} steps, {1} dispatches, gpu {2:F3} ms, cpu {3:F3} ms; most: {4} dispatches, gpu {5:F3} ms, cpu {6:F3} ms", ClothStepTicks, ClothStepDispatches, ClothStepGpuMs, ClothStepCpuMs, ClothMostDispatches, ClothMostGpuMs, ClothMostCpuMs);
             for (int s = 0; s < 2; s++)
             {
                 int i = _clothSlot[s];

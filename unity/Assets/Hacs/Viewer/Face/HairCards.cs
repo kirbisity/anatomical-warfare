@@ -955,8 +955,8 @@ namespace Hacs.Viewer
                 // (the beard on the full lattice near: the mouth's rows are close together; every 2nd row and column far)
                 // (a moustache alone on every row and column: it is no wider than two of a thinned lattice's, which left it in two scraps by the mouth's corners)
                 // (a crowd man's is painted on his face and no shell laid over it, HeadPaint.PaintBeard and the face's _Beard: made on his painted head and worn on his
-                // photo head, it cut in and out of the lip and the jaw in black scraps)
-                if (!_g.Painted)
+                // photo head, it cut in and out of the lip and the jaw in black scraps. A moustache alone is the face's paint on every man: _Mustache)
+                if (!_g.Painted && fh != "mustache" && fh != "handlebar")
                 {
                     bool lip = !HairStyles.Beard(fh);
                     Layers(Thinned(lip ? 1 : 3), cover, BeardNear, 0, true, false, HairMesh.BeardShell, At);

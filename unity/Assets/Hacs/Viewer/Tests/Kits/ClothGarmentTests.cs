@@ -27,7 +27,7 @@ namespace Hacs.Viewer.Tests
                 for (int s = 0; s < sides; s++)
                 {
                     int a = r * sides + s, b = r * sides + (s + 1) % sides, c = a + sides, d = b + sides;
-                    index.AddRange(new[] { a, c, b, b, c, d });
+                    index.AddRange(new[] { a, b, c, b, d, c });
                 }
             m.Indices = index.ToArray();
             return m;

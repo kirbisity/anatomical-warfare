@@ -105,7 +105,7 @@ namespace Hacs.Viewer.Showcase.Fx
         // ---- the ground's dust (src/grounddust.js GROUND_DUST)
 
         /// <summary>A mark in ground that keeps one (free: the page has none): a foot's length, and a body part's width at weight 1 (m).</summary>
-        public const float PrintFoot = 0.3f, PrintBody = 0.2f;
+        public const float PrintFoot = 0.3f, PrintBody = 0.2f, PrintTouch = 0.18f;
         public const float TouchHeight = 0.09f, RestSpeed = 0.35f, Soft = 1.8f, Hard = 7.5f, Scrape = 0.03f, Slide = 1.1f, TrailPerSecond = 5f;
         public const float DustCount = 6f, DustThrow = 1.7f, DustUp = 0.55f, DustRise = -0.04f;
         /// <summary>GROUND_DUST.bodies: the men read each frame.</summary>

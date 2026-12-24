@@ -12,7 +12,7 @@ namespace Hacs.Viewer
     /// <list type="number">
     /// <item><b>Fall.</b> theta is the angle about the hinge's line, zero at rest, growing away from the body (<c>axis × rest</c>). It goes by how far the pull has
     /// turned from where it was in the bind pose (so a flared hem keeps its flare), the pull being down, less the hinge's own acceleration (sprung only, at most
-    /// <see cref="MostPull"/> g), plus the wind; times <c>hang</c>, within <c>limit</c> each way. A man lying down keeps his pieces at rest on him. Sprung,
+    /// <see cref="MostPull"/> g), plus the wind; times <c>hang</c>, within <c>limit</c> each way. On a man lying down a skirt's panel (<c>ground</c>) falls on, past its limit, onto his legs or the ground; his other pieces keep to their rest. Sprung,
     /// theta follows that on a damped spring.</item>
     /// <item><b>Slide.</b> Where a limb's sphere has the hinge's line itself inside it, the hinge first moves out along <c>axis × rest</c>, at most <c>slide</c>.</item>
     /// <item><b>Ground.</b> A tip under the ground is turned to the nearer angle at which it touches it.</item>
@@ -30,6 +30,8 @@ namespace Hacs.Viewer
         public const double MostPull = 2, Jump = 0.7, Gap = 0.25;
         /// <summary>How upright the hips stand (the pelvis bone's rise) where his pieces hang freely, and where they no longer do.</summary>
         public const double HangsAt = 0.6, LiesAt = 0.25;
+        /// <summary>How much further (rad) than its limit a skirt's panel falls on a man who lies down, and the pull across its hinge (g) from which it falls all the way.</summary>
+        public const double LiesLimit = 70 * Math.PI / 180, AcrossFull = 0.35;
         /// <summary>How far over the ground a tip is held (m).</summary>
         public const double GroundGap = 0.006;
         /// <summary>The share of a sphere's radius past the piece's tip, or its edge, over which it lets the piece go.</summary>
@@ -207,8 +209,22 @@ namespace Hacs.Viewer
             {
                 D3 pull = PullOn(air, swing, h, joint, dt, ref still);
                 D3 plumb = parent.Vector(Down);
-                double along = D3.Dot(pull, plumb), off = D3.Dot(pull, D3.Cross(axis, plumb)), fall = 0;
-                if (along * along + off * off > 1e-12) fall = Math.Max(-bone.Limit, Math.Min(bone.Limit, bone.Hang * hangs * Math.Atan2(off, along)));
+                double along = D3.Dot(pull, plumb), off = D3.Dot(pull, D3.Cross(axis, plumb)), square = along * along + off * off, fall = 0, limit = bone.Limit;
+                if (square > 1e-12)
+                {
+                    double turn = Math.Atan2(off, along), share = bone.Hang * hangs;
+                    if (bone.Ground)
+                    {
+                        // (a skirt's panel: down on the ground it is his weight and stiffness no more, it falls about its hinge onto his legs or the ground. By as much of the pull as lies
+                        // across the hinge, and past a right angle less again, so it never jumps over)
+                        double lies = 1 - hangs, most = Math.PI - Math.Abs(turn);
+                        if (Math.Abs(turn) > Math.PI / 2) turn = turn > 0 ? most : -most;
+                        share = bone.Hang + (1 - bone.Hang) * lies;
+                        turn *= 1 - lies * (1 - Math.Min(1, Math.Sqrt(square) / AcrossFull));
+                        limit += LiesLimit * lies;
+                    }
+                    fall = Math.Max(-limit, Math.Min(limit, share * turn));
+                }
 
                 double half = bone.HalfWidth * D3.Length(line);
                 double slid = bone.Slide > 0 ? Math.Min(bone.Slide * size, SlideOf(k, joint, axis, rest, outward, half, air)) : 0;
@@ -220,8 +236,8 @@ namespace Hacs.Viewer
                     speed = swing.Speed[h * 2];
                     Spring(ref theta, ref speed, fall, length, dt);
                     // (one lifted by a limb falls back freely from where it was left)
-                    if (theta > bone.Limit && speed > 0) speed = 0;
-                    if (theta < -bone.Limit) { theta = -bone.Limit; if (speed < 0) speed = 0; }
+                    if (theta > limit && speed > 0) speed = 0;
+                    if (theta < -limit) { theta = -limit; if (speed < 0) speed = 0; }
                 }
                 double held = theta;
                 if (bone.Ground && !double.IsNegativeInfinity(air.GroundY)) held = OverGround(held, at, rest, outward, length, air.GroundY + GroundGap);

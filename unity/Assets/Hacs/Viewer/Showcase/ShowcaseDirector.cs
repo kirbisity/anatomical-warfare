@@ -2045,7 +2045,7 @@ namespace Hacs.Viewer.Showcase
             _weather?.Update(v.Playback.Time, v.ViewCamera);
             // (12-24: the men's breath in the cold, from the weather: any place whose weather is cold)
             if (_weather != null && (_weather.Plan.Cold || _breath != null))
-                (_breath ??= new global::Hacs.Viewer.Showcase.Fx.BreathFx(transform)).Update(v.Source, v.Drawn, v.Playback.Time, v.ViewCamera, _weather.On && _weather.Plan.Cold, global::Hacs.Viewer.Showcase.Fx.WeatherRules.WindAt(_weather.Plan, v.Playback.Time), _dust);
+                (_breath ??= new global::Hacs.Viewer.Showcase.Fx.BreathFx(transform)).Update(v.Source, v.Drawn, v.Playback.Time, v.ViewCamera, _weather.On && _weather.Plan.Cold, global::Hacs.Viewer.Showcase.Fx.WeatherRules.WindAt(_weather.Plan, v.Playback.Time), _dust, v.Bodies);
             _quality?.Frame(v.ViewCamera, v.Drawn);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("smoke+weather");
             if (_torches.Count > 0 && v.Drawn != null)

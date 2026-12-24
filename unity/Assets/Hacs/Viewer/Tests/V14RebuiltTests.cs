@@ -98,6 +98,37 @@ namespace Hacs.Viewer.Tests
             Assert.AreEqual(0, recorded.RebuiltFrame(0));
         }
 
+        /// <summary>A weapon let go is loose from the drawn frame it was let go at, not from the answer that told of it; between two answers it is drawn between them.</summary>
+        [Test]
+        public void ALooseWeaponIsOfTheFrameDrawn()
+        {
+            var yard = new Yard(RecordedJsFrames.RebuiltVersion);
+            LiveJsFrames frames = yard.Receiver.Frames;
+            IFrameSource source = frames;
+            for (int k = 0; k < 4; k++) yard.Tick();
+            void Tell(double along)
+            {
+                var loose = new Hacs.Game.Frames.LooseFrame();
+                loose.LooseArms.Add(new Hacs.Game.Frames.LooseFrame.ArmRow { Kind = "guandao", Ox = along, Yy = 1, Zz = 1 });
+                frames.Apply(LivePackets.Loose, System.Array.Empty<byte>(), 0, null, loose);
+            }
+            int first = frames.FrameCount - 1;
+            Tell(1);
+            frames.DrawnFrame = first - 1;
+            Assert.AreEqual(0, source.Loose.Count, "a frame before he let it go");
+            frames.DrawnFrame = first;
+            Assert.AreEqual(1, source.Loose.Count);
+            while (frames.FrameCount - 1 == first) yard.Tick();
+            int second = frames.FrameCount - 1;
+            Tell(1.5);
+            frames.DrawnFrame = first;
+            Assert.AreEqual(1f, source.Loose[0].Arms[0], 1e-4f, "where it was at the frame drawn");
+            frames.DrawnFrame = (first + second) / 2.0;
+            Assert.AreEqual(1.25f, source.Loose[0].Arms[0], 1e-4f, "between the two");
+            frames.DrawnFrame = second;
+            Assert.AreEqual(1.5f, source.Loose[0].Arms[0], 1e-4f);
+        }
+
         [Test]
         public void ARebuiltPacketForNoSuchMan_IsRefused()
         {
