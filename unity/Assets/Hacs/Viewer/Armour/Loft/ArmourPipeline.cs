@@ -82,7 +82,8 @@ namespace Hacs.Viewer
                 Tight = dress.Look.Get("fit").AsString() == "tight", RibBand = false, HideCovered = true, HeatBoneNames = FitFinishInputs.HeatNamesOf(rig), SkinRig = rig,
             };
             FitFinal final = FitFinish.Run(mesh, parts, Spec, inputs);
-            LooseCloth.Drape(final, frames, dress.Look, final.Cloth, detail != null);
+            // (a kit is modelled over close clothes)
+            if (dress.Kit == null) LooseCloth.Drape(final, frames, dress.Look, final.Cloth, detail != null);
             LimbCloth cloth = final.Cloth;
             final = LoftSeams.Close(final, frames);
             final.Cloth = cloth;

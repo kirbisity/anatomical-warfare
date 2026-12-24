@@ -219,7 +219,7 @@ namespace Hacs.Viewer
             double rowDensity = LOFT.Get("rowDensity").Number;
             int Count(double n) => (int)Math.Max(2, Js.Round(n * rowDensity));
             int trunkSides = (int)LOFT.Get("medium").Get("trunkSides").Number;
-            int FoldSides(bool draped) => draped && detail == null ? 2 * sides : sides;
+            int FoldSides(bool draped) => draped && detail == null ? LooseCloth.Sides : sides;
             int FoldRows(int rows, bool draped) => draped && detail == null ? (int)Math.Ceiling(rows * LooseCloth.Rows) : rows;
             if (detail != null)
             {
@@ -766,11 +766,14 @@ namespace Hacs.Viewer
                 if (swayShare != 1) foreach (ArmourRing ring in topSkirt) ring.Hung *= swayShare;
                 // (Unity: `skirtLoose`, how far a long robe's skirt stands off the body, so a thigh thrust forward in a stride stays under it)
                 int robeFrom = mesh.Count;
+                // (Unity: with pleats of its own, LooseCloth)
+                bool drapedSkirt = LooseCloth.Of(topLook).Get("skirt").IsObject;
+                if (drapedSkirt) foreach (ArmourRing ring in topSkirt) ring.Limb = LooseCloth.Skirt;
                 // (Unity: `skirtLegs`, a close robe weighed to the shins too, so below the knee it follows each leg rather than riding the thigh's line out)
                 int[] robeBones = Js2.Truthy(topShape.Get("skirtLegs")) ? new[] { Rig.Pelvis, Rig.LThigh, Rig.RThigh, Rig.LShin, Rig.RShin } : hanging3;
                 // (on skirt bones a crowd man's long robe keeps all its sides: with half of them none of its points behind go with a leg stretched back, which stands out of it whole)
                 mesh.Tube |= Js2.Num(topShape.Get("skirt"), 0) >= 1;
-                Loft(mesh, topSkirt, LoftSkirts.On && Js2.Num(topShape.Get("skirt"), 0) >= 1 ? (int)LOFT.Get("sides").Number : sides, color: "top", inflate: Js2.Num(topShape.Get("skirtLoose"), 1.2), capStart: false, capEnd: false, bones: (ring, front) => robeBones);
+                Loft(mesh, topSkirt, LoftSkirts.On && drapedSkirt && detail == null ? 2 * sides : Js2.Num(topShape.Get("skirt"), 0) >= 1 ? (int)LOFT.Get("sides").Number : sides, color: "top", inflate: Js2.Num(topShape.Get("skirtLoose"), 1.2), capStart: false, capEnd: false, bones: (ring, front) => robeBones);
                 // (Unity: `skirtWeighAt`, a long robe weighed no lower than this far down the thigh (thigh lengths): below it every point takes the
                 // bones of the ring there at its angle, so it hangs from the hips and is carried part way with the thighs, not swung out along them)
                 DressValue weighTo = topShape.Get("skirtWeighAt");
@@ -1368,7 +1371,7 @@ namespace Hacs.Viewer
                     if (own && BiboOf(armor, kit) != null) return;
                     // (Unity: a sleeve with a drape of its own (LooseCloth) marked, on rings enough to carry its folds)
                     bool draped = own && LooseCloth.Of(topLook).IsObject;
-                    Loft(mesh, OnLimb(UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, FoldRows(Count(6), draped)), draped ? LooseCloth.UpperSleeve : 0, left), FoldSides(draped), paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false, shape: padded);
+                    Loft(mesh, OnLimb(UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, FoldRows(Count(6), draped)), own && !plate && cut == null ? LooseCloth.UpperSleeve : 0, left), FoldSides(draped), paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false, shape: padded);
                     if (sleeve > 1)
                     {
                         ArmourRings foreSleeve = OnLimb(ForearmRings(-0.06, sleeve - 1, FoldRows(Count(5), draped)), draped ? LooseCloth.ForeSleeve : 0, left);
@@ -1420,7 +1423,7 @@ namespace Hacs.Viewer
                 {
                     // :5996-5999 sode, the great laced shoulder boards hung beside the arm; kote, armoured cloth sleeves
                     BoardOn(mesh, UpperArmRings(-0.22, 0.72, Count(4)), left ? 1 : -1, 1.5, SodePaint, kozane ? "kozane" : null, Js2.Num(armor.Get("sode"), 1));
-                    TablePiece(ForearmRings(-0.04, wrist - 0.04, Count(4)), 1.3, tables.Get("SPLINTED_SLEEVE"), null, null, "forearm", PaintPieces.PieceMaterial(tables.Get("SPLINTED_SLEEVE")));
+                    TablePiece(ForearmRings(detail == null ? Js2.Num(LooseCloth.Of(topLook).Get("guard"), -0.04) : -0.04, wrist - 0.04, Count(4)), 1.3, tables.Get("SPLINTED_SLEEVE"), null, null, "forearm", PaintPieces.PieceMaterial(tables.Get("SPLINTED_SLEEVE")));
                 }
                 else if (hoplomachus)
                 {
