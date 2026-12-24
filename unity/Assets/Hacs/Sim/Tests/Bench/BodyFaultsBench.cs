@@ -39,6 +39,9 @@ namespace Hacs.Sim.Tests.Bench
             public readonly SortedDictionary<string, long[]> ByKind = new SortedDictionary<string, long[]>(StringComparer.Ordinal);
             public readonly SortedDictionary<string, long> Events = new SortedDictionary<string, long>(StringComparer.Ordinal);
             public readonly List<(double depth, string what)> Worst = new List<(double, string)>();
+            // Each man who lay still: samples, of them with an arm over 2 cm in his trunk, the deepest (mm), and the last word on him.
+            public readonly SortedDictionary<string, long[]> Lying = new SortedDictionary<string, long[]>(StringComparer.Ordinal);
+            public readonly Dictionary<string, string> LyingHow = new Dictionary<string, string>();
             public readonly List<float> Jitter = new List<float>(), Settle = new List<float>(), Neck = new List<float>(), Spine = new List<float>();
             public long Restless, Fell;
             /// <summary>A limp man still not asleep 3 s after he went down: which part was fastest (counts), its speed summed (m/s), and his state (down, out).</summary>
@@ -58,6 +61,8 @@ namespace Hacs.Sim.Tests.Bench
                 foreach (var e in o.ByKind) { if (!ByKind.TryGetValue(e.Key, out long[] mine)) ByKind[e.Key] = mine = new long[3]; for (int i = 0; i < 3; i++) mine[i] += e.Value[i]; }
                 foreach (var e in o.Events) Events[e.Key] = (Events.TryGetValue(e.Key, out long was) ? was : 0) + e.Value;
                 Worst.AddRange(o.Worst);
+                foreach (var e in o.Lying) Lying[e.Key] = e.Value;
+                foreach (var e in o.LyingHow) LyingHow[e.Key] = e.Value;
                 Jitter.AddRange(o.Jitter); Settle.AddRange(o.Settle); Neck.AddRange(o.Neck); Spine.AddRange(o.Spine);
                 Restless += o.Restless; Fell += o.Fell;
                 for (int k = 0; k < P.Count; k++) { Fastest[k] += o.Fastest[k]; FastestSpeed[k] += o.FastestSpeed[k]; }
@@ -78,7 +83,7 @@ namespace Hacs.Sim.Tests.Bench
             var downAt = new double[count];
             var slept = new bool[count];
             for (int i = 0; i < count; i++) { was[i] = new double[12]; before[i] = new double[12]; downAt[i] = -1; }
-            var seenSteady = new int[count];
+            var seenSteady = new int[count]; var fellWith = new HashSet<string>();
             double? decided = null;
             int[] arms = { P.LElbow, P.RElbow, P.LHand, P.RHand };
             var now = new double[12];
@@ -156,6 +161,31 @@ namespace Hacs.Sim.Tests.Bench
                         string kind = (man.Body.Inputs?.Style ?? "?") + " / " + (man.Weapon != null && man.Weapon.Held ? man.Weapon.Kind + (man.Weapon.TwoHanded ? " (two hands)" : "") : "empty") + (man.Mount != null ? " / mounted" : "");
                         if (!tally.ByKind.TryGetValue(kind, out long[] mine)) tally.ByKind[kind] = mine = new long[3];
                         mine[0]++; if (f.ArmInTrunk > 0.02) mine[1]++; if (f.ArmInTrunk > 0.05) mine[2]++;
+                    }
+                    // (3: an arm in his trunk at his first sample lying still, 1, or not, 0; 4: in some sample of the fall before it; 5: samples lying before the first with it.)
+                    if (c == 4 || c == 3 || c <= 2)
+                    {
+                        string who = scene + " seed " + seed + " man " + man.Id;
+                        if (c != 4) fellWith.Remove(who);
+                        else if (f.ArmInTrunk > 0.02) fellWith.Add(who);
+                    }
+                    if (c == 5)
+                    {
+                        string who = scene + " seed " + seed + " man " + man.Id;
+                        if (!tally.Lying.TryGetValue(who, out long[] lain)) { tally.Lying[who] = lain = new long[6]; lain[3] = f.ArmInTrunk > 0.02 ? 1 : 0; lain[4] = fellWith.Contains(who) ? 1 : 0; }
+                        if (lain[1] == 0 && !(f.ArmInTrunk > 0.02)) lain[5]++;
+                        lain[0]++;
+                        if (f.ArmInTrunk > 0.02)
+                        {
+                            lain[1]++;
+                            if (f.ArmInTrunk * 1000 > lain[2])
+                            {
+                                lain[2] = (long)(f.ArmInTrunk * 1000);
+                                Fighter rider = man.Mount != null ? null : world.Fighters.FirstOrDefault(h => h != man && h.Mount == null && h.State != FighterStates.Up && Math.Abs(h.X[P.Pelvis * 3] - man.X[P.Pelvis * 3]) < 1 && Math.Abs(h.X[P.Pelvis * 3 + 2] - man.X[P.Pelvis * 3 + 2]) < 1);
+                                tally.LyingHow[who] = (man.Body.Inputs?.Style ?? "?") + " " + man.State + " t=" + world.Time.ToString("0.0", CultureInfo.InvariantCulture) + " bone " + f.ArmBone + " side " + f.ArmSide.ToString("0.0", CultureInfo.InvariantCulture)
+                                    + " hips y " + (man.X[P.Pelvis * 3 + 1] - (man.Lift ?? 0)).ToString("0.00", CultureInfo.InvariantCulture) + (Solver.Asleep(world.Tables, man) ? " asleep" : " awake") + (rider != null ? " another down within 1 m" : "");
+                            }
+                        }
                     }
                     if (f.ArmInTrunk > 0.06 && c == 0)
                         tally.Worst.Add((f.ArmInTrunk, scene + " seed " + seed + " t=" + world.Time.ToString("0.00", CultureInfo.InvariantCulture) + " man " + man.Id + " " + (man.Body.Inputs?.Style ?? "?") + "/" + (man.Weapon?.Kind ?? "none")
@@ -236,6 +266,10 @@ namespace Hacs.Sim.Tests.Bench
             o.Append("\n### arm in trunk by style and weapon, on his feet or mounted: man-samples, % >2cm, % >5cm\n");
             foreach (var e in all.ByKind.Where(e => e.Value[0] >= 50).OrderByDescending(e => (double)e.Value[2] / e.Value[0]))
                 o.Append(e.Key).Append(": ").Append(e.Value[0]).Append(", ").Append(Pct(e.Value[1], e.Value[0])).Append(", ").Append(Pct(e.Value[2], e.Value[0])).Append('\n');
+            o.Append("\n### men lying still: ").Append(all.Lying.Count).Append(" men, ").Append(all.Lying.Values.Sum(v => v[0])).Append(" samples; with an arm over 2 cm in the trunk: ").Append(all.Lying.Count(e => e.Value[1] > 0)).Append(" men, ").Append(all.Lying.Values.Sum(v => v[1])).Append(" samples\n");
+            o.Append("of the men with it: in the trunk already at the first sample lying still ").Append(all.Lying.Count(e => e.Value[1] > 0 && e.Value[3] > 0)).Append(" (of them with it in the fall too ").Append(all.Lying.Count(e => e.Value[1] > 0 && e.Value[3] > 0 && e.Value[4] > 0))
+                .Append("); only later, while lying ").Append(all.Lying.Count(e => e.Value[1] > 0 && e.Value[3] == 0)).Append("; men who had it in the fall and not lying ").Append(all.Lying.Count(e => e.Value[1] == 0 && e.Value[4] > 0)).Append('\n');
+            foreach (var e in all.Lying.Where(e => e.Value[1] > 0).OrderByDescending(e => e.Value[1]).Take(40)) o.Append("- ").Append(e.Key).Append(": ").Append(e.Value[1]).Append(" of ").Append(e.Value[0]).Append(" samples, deepest ").Append(e.Value[2]).Append(" mm; at first lying ").Append(e.Value[3] > 0 ? "yes" : "no, after " + e.Value[5] + " samples").Append(e.Value[4] > 0 ? ", in the fall yes; " : ", in the fall no; ").Append(all.LyingHow[e.Key]).Append('\n');
             all.Worst.Sort((a, b) => b.depth.CompareTo(a.depth));
             o.Append("\n### worst, standing at full detail\n");
             foreach (var w in all.Worst.Take(30)) o.Append(w.what).Append('\n');
