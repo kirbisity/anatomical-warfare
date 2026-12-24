@@ -40,17 +40,17 @@ namespace Hacs.Sim.Body
         {
             f = default;
             double ax = nx - px, ay = ny - py, az = nz - pz;
-            double length = System.Math.Sqrt(ax * ax + ay * ay + az * az);
+            double length = JsMath.Sqrt(ax * ax + ay * ay + az * az);
             if (length < 1e-6) return false;
             double ux = ax / length, uy = ay / length, uz = az / length;
             double along = sx * ux + sy * uy + sz * uz;
             sx -= ux * along; sy -= uy * along; sz -= uz * along;
-            double size = System.Math.Sqrt(sx * sx + sy * sy + sz * sz);
+            double size = JsMath.Sqrt(sx * sx + sy * sy + sz * sz);
             if (size < 1e-6) return false;
             sx /= size; sy /= size; sz /= size;
             along = hx * ux + hy * uy + hz * uz;
             hx -= ux * along; hy -= uy * along; hz -= uz * along;
-            size = System.Math.Sqrt(hx * hx + hy * hy + hz * hz);
+            size = JsMath.Sqrt(hx * hx + hy * hy + hz * hz);
             // (hips edge-on to the spine: the shoulders' left for the whole of it)
             if (size < 1e-6) { hx = sx; hy = sy; hz = sz; }
             else { hx /= size; hy /= size; hz /= size; }
@@ -69,7 +69,7 @@ namespace Hacs.Sim.Body
             if (!Twisted) { lx = Sx; ly = Sy; lz = Sz; return; }
             double w = u <= 0 ? 0 : u >= BodyVolume.ShouldersAt ? 1 : u / BodyVolume.ShouldersAt;
             lx = Hx + (Sx - Hx) * w; ly = Hy + (Sy - Hy) * w; lz = Hz + (Sz - Hz) * w;
-            double size = System.Math.Sqrt(lx * lx + ly * ly + lz * lz);
+            double size = JsMath.Sqrt(lx * lx + ly * ly + lz * lz);
             if (size < 1e-6) { lx = Sx; ly = Sy; lz = Sz; return; }
             lx /= size; ly /= size; lz /= size;
         }
@@ -110,7 +110,7 @@ namespace Hacs.Sim.Body
         public void Normal(out double across, out double fore)
         {
             double gx = Across / (Wide * Wide), gz = Fore / (Deep * Deep);
-            double size = System.Math.Sqrt(gx * gx + gz * gz);
+            double size = JsMath.Sqrt(gx * gx + gz * gz);
             if (size < 1e-9) { across = 0; fore = 1; return; }
             across = gx / size; fore = gz / size;
         }
@@ -122,7 +122,7 @@ namespace Hacs.Sim.Body
             double inside = 1 - (px * px + pz * pz);
             if (inside <= 0) return 0;
             double along = px * nx + pz * nz, size = nx * nx + nz * nz;
-            return (-along + System.Math.Sqrt(along * along + size * inside)) / size;
+            return (-along + JsMath.Sqrt(along * along + size * inside)) / size;
         }
     }
 
@@ -257,7 +257,7 @@ namespace Hacs.Sim.Body
             // (the place itself in the frame at its own height: the trunk's turn between the bone's ends is in it)
             f.Local(ax + (bx - ax) * s, ay + (by - ay) * s, az + (bz - az) * s, out u, out double across, out double fore);
             c.S = s; c.U = u; c.Across = across; c.Fore = fore; c.Wide = wide + r; c.Deep = deep + r;
-            c.Rho = System.Math.Sqrt(across * across / (c.Wide * c.Wide) + fore * fore / (c.Deep * c.Deep));
+            c.Rho = JsMath.Sqrt(across * across / (c.Wide * c.Wide) + fore * fore / (c.Deep * c.Deep));
             return c.Rho < 1;
         }
     }

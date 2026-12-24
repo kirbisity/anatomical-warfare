@@ -274,7 +274,7 @@ namespace Hacs.Sim
             double s = size < 1e-12 ? 0 : ((head[0] - ex) * fx + (head[1] - ey) * fy + (head[2] - ez) * fz) / size;
             if (s < 0) s = 0; else if (s > 1) s = 1;
             double hx = ex + fx * s - head[0], hy = ey + fy * s - head[1], hz = ez + fz * s - head[2];
-            double apart = Math.Sqrt(hx * hx + hy * hy + hz * hz);
+            double apart = JsMath.Sqrt(hx * hx + hy * hy + hz * hz);
             double inHead = volume.Head + volume.Forearm + PosedArmRoom - apart;
             if (inHead > depth + 1e-6 && inHead > 1e-6)
             {
@@ -289,12 +289,12 @@ namespace Hacs.Sim
         {
             if (axes == null) return 0;
             double ux = ex - shoulder[0], uy = ey - shoulder[1], uz = ez - shoulder[2];
-            double length = Math.Sqrt(ux * ux + uy * uy + uz * uz);
+            double length = JsMath.Sqrt(ux * ux + uy * uy + uz * uz);
             if (length < 1e-6) return 0;
-            double elevation = Math.Asin(Math.Max(-1, Math.Min(1, (ux * axes.Up[0] + uy * axes.Up[1] + uz * axes.Up[2]) / length)));
-            double behind = Math.Asin(Math.Max(-1, Math.Min(1, -(ux * axes.Forward[0] + uy * axes.Forward[1] + uz * axes.Forward[2]) / length)));
-            double across = Math.Asin(Math.Max(-1, Math.Min(1, (left ? -1 : 1) * (ux * axes.Left[0] + uy * axes.Left[1] + uz * axes.Left[2]) / length)));
-            return Math.Max(0, behind - Joints.ShoulderBehindLimit(range, elevation)) + Math.Max(0, across - Hacs.Sim.Body.Anatomy.ShoulderAcrossLimit(elevation));
+            double elevation = JsMath.Asin(Js.Max(-1, Js.Min(1, (ux * axes.Up[0] + uy * axes.Up[1] + uz * axes.Up[2]) / length)));
+            double behind = JsMath.Asin(Js.Max(-1, Js.Min(1, -(ux * axes.Forward[0] + uy * axes.Forward[1] + uz * axes.Forward[2]) / length)));
+            double across = JsMath.Asin(Js.Max(-1, Js.Min(1, (left ? -1 : 1) * (ux * axes.Left[0] + uy * axes.Left[1] + uz * axes.Left[2]) / length)));
+            return Js.Max(0, behind - Joints.ShoulderBehindLimit(range, elevation)) + Js.Max(0, across - Hacs.Sim.Body.Anatomy.ShoulderAcrossLimit(elevation));
         }
 
         /// <summary>
@@ -312,7 +312,7 @@ namespace Hacs.Sim
             // (clear, and the shoulder within its range across him as well as behind: the limits the solver holds are never asked against)
             if (depth <= 0 && ShoulderOut(axes, range, left, shoulder, elbow[0], elbow[1], elbow[2]) <= 0) return elbow;
             double lx = hand[0] - shoulder[0], ly = hand[1] - shoulder[1], lz = hand[2] - shoulder[2];
-            double length = Math.Sqrt(lx * lx + ly * ly + lz * lz);
+            double length = JsMath.Sqrt(lx * lx + ly * ly + lz * lz);
             double bestX = elbow[0], bestY = elbow[1], bestZ = elbow[2];
             if (length >= 1e-6)
             {
@@ -333,7 +333,7 @@ namespace Hacs.Sim
                     double sign = way == 0 ? 1 : -1;
                     for (int step = 1; step <= Steps; step++)
                     {
-                        double angle = sign * step * Step, cos = Math.Cos(angle), sin = Math.Sin(angle);
+                        double angle = sign * step * Step, cos = JsMath.Cos(angle), sin = JsMath.Sin(angle);
                         double ex = cx + ax * cos + tx * sin, ey = cy + ay * cos + ty * sin, ez = cz + az * cos + tz * sin;
                         double outOfRange = ShoulderOut(axes, range, left, shoulder, ex, ey, ez);
                         double deep = ArmInBody(volume, spine, head, shoulder, ex, ey, ez, hand, out double nx, out double ny, out double nz);
@@ -342,7 +342,7 @@ namespace Hacs.Sim
                             double low = (step - 1) * Step, high = step * Step;
                             for (int halving = 0; halving < 4; halving++)
                             {
-                                double mid = (low + high) / 2, c2 = Math.Cos(sign * mid), s2 = Math.Sin(sign * mid);
+                                double mid = (low + high) / 2, c2 = JsMath.Cos(sign * mid), s2 = JsMath.Sin(sign * mid);
                                 double mx = cx + ax * c2 + tx * s2, my = cy + ay * c2 + ty * s2, mz = cz + az * c2 + tz * s2;
                                 if (ArmInBody(volume, spine, head, shoulder, mx, my, mz, hand, out _, out _, out _) <= 0 && ShoulderOut(axes, range, left, shoulder, mx, my, mz) <= 0) high = mid;
                                 else low = mid;
@@ -367,7 +367,7 @@ namespace Hacs.Sim
                     bool upIsOut = tx * mx + ty * my + tz * mz >= 0;
                     double outward = upIsOut ? clearUp : clearDown, inward = upIsOut ? clearDown : clearUp;
                     bool takeOut = outward > 0 && (inward <= 0 || inward >= 0.5 * outward);
-                    double angle = (takeOut == upIsOut ? 1 : -1) * (takeOut ? outward : inward), cos = Math.Cos(angle), sin = Math.Sin(angle);
+                    double angle = (takeOut == upIsOut ? 1 : -1) * (takeOut ? outward : inward), cos = JsMath.Cos(angle), sin = JsMath.Sin(angle);
                     return new[] { cx + ax * cos + tx * sin, cy + ay * cos + ty * sin, cz + az * cos + tz * sin };
                 }
             }
@@ -743,7 +743,7 @@ namespace Hacs.Sim
                 if (volume != null)
                 {
                     double clear = volume.Head + volume.Forearm + PosedArmRoom;
-                    double hx = wanted[0] - headAt[0], hy = wanted[1] - headAt[1], hz = wanted[2] - headAt[2], apart = Math.Sqrt(hx * hx + hy * hy + hz * hz);
+                    double hx = wanted[0] - headAt[0], hy = wanted[1] - headAt[1], hz = wanted[2] - headAt[2], apart = JsMath.Sqrt(hx * hx + hy * hy + hz * hz);
                     if (apart < clear) wanted = apart < 1e-6 ? pool.Of(headAt[0] + clear, headAt[1], headAt[2]) : pool.Of(headAt[0] + hx * clear / apart, headAt[1] + hy * clear / apart, headAt[2] + hz * clear / apart);
                 }
                 if (weaponArm)

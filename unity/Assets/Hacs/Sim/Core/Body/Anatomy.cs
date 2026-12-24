@@ -1,3 +1,5 @@
+using Hacs.Sim.Foundation;
+
 // What a man's joints allow, whatever state he is in (standing, striking, limp, dead): the ranges the solver holds, the pose keeps within and the measure
 // reads. Angles in radians. A limp body differs from a standing one in its muscles' tone only, never in these.
 namespace Hacs.Sim.Body
@@ -22,19 +24,19 @@ namespace Hacs.Sim.Body
         /// <summary>The neck's reach (rad from the trunk's line) towards a way that is <paramref name="fore"/> forward and <paramref name="side"/> to a side (any scale).</summary>
         public static double NeckReach(double fore, double side)
         {
-            double size = System.Math.Sqrt(fore * fore + side * side);
+            double size = JsMath.Sqrt(fore * fore + side * side);
             if (size < 1e-9) return NeckFlex;
             double c = fore / size / (fore >= 0 ? NeckFlex : NeckExtend), s = side / size / NeckSide;
-            return 1 / System.Math.Sqrt(c * c + s * s);
+            return 1 / JsMath.Sqrt(c * c + s * s);
         }
 
         /// <summary>The hip's reach (rad from straight down) towards a way that is <paramref name="fore"/> forward and <paramref name="outward"/> to the leg's own side (any scale).</summary>
         public static double HipReach(double fore, double outward)
         {
-            double size = System.Math.Sqrt(fore * fore + outward * outward);
+            double size = JsMath.Sqrt(fore * fore + outward * outward);
             if (size < 1e-9) return HipFlex;
             double c = fore / size / (fore >= 0 ? HipFlex : HipExtend), s = outward / size / (outward >= 0 ? HipAbduct : HipAdduct);
-            return 1 / System.Math.Sqrt(c * c + s * s);
+            return 1 / JsMath.Sqrt(c * c + s * s);
         }
 
         /// <summary>How far (rad) the upper arm may point across the midline at this elevation (rad above the shoulders' level).</summary>
@@ -46,6 +48,6 @@ namespace Hacs.Sim.Body
         }
 
         /// <summary>The least distance (m) between the ends of two bones folded to <paramref name="fold"/> at their joint.</summary>
-        public static double FoldedReach(double upper, double lower, double fold) => System.Math.Sqrt(upper * upper + lower * lower - 2 * upper * lower * System.Math.Cos(fold));
+        public static double FoldedReach(double upper, double lower, double fold) => JsMath.Sqrt(upper * upper + lower * lower - 2 * upper * lower * JsMath.Cos(fold));
     }
 }

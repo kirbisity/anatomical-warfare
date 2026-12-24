@@ -133,7 +133,7 @@ namespace Hacs.Sim.Physics
                 // How far under its spine the section reaches: an ellipse's reach straight down.
                 f.Outward(u, 1, 0, out _, out double leftDown, out _);
                 f.Outward(u, 0, 1, out _, out double foreDown, out _);
-                double under = System.Math.Sqrt(wide * wide * leftDown * leftDown + deep * deep * foreDown * foreDown);
+                double under = JsMath.Sqrt(wide * wide * leftDown * leftDown + deep * deep * foreDown * foreDown);
                 double need = (1 - u) * pelvisGround + u * neckGround + under - ((1 - u) * (x[p3 + 1] + pelvisLift) + u * (x[n3 + 1] + neckLift));
                 if (need <= 0) continue;
                 double share = need / ((1 - u) * (1 - u) + u * u);
@@ -156,7 +156,7 @@ namespace Hacs.Sim.Physics
             double vx = (fighter.X[@base] - fighter.Prev[@base]) * friction, vz = (fighter.X[@base + 2] - fighter.Prev[@base + 2]) * friction;
             if (Solver.IsLimp(fighter))
             {
-                double speed = System.Math.Sqrt(vx * vx + vz * vz), grip = LyingGrip * world.Tables.Config.World.Gravity * h * h;
+                double speed = JsMath.Sqrt(vx * vx + vz * vz), grip = LyingGrip * world.Tables.Config.World.Gravity * h * h;
                 double keep = speed > grip ? (speed - grip) / speed : 0;
                 vx *= keep; vz *= keep;
             }

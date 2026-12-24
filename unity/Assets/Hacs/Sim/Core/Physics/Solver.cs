@@ -350,7 +350,7 @@ namespace Hacs.Sim.Physics
                     double nx = x[a3] + fx * s - x[h3], ny = x[a3 + 1] + fy * s - x[h3 + 1], nz = x[a3 + 2] + fz * s - x[h3 + 2];
                     double reach = volume.Head + volume.Forearm, apart = nx * nx + ny * ny + nz * nz;
                     if (apart >= reach * reach || apart < 1e-12) continue;
-                    apart = System.Math.Sqrt(apart);
+                    apart = JsMath.Sqrt(apart);
                     MoveApart(world, fighter, a3 / 3, b3 / 3, s, false, P.Head, 1, P.Head, 0, nx / apart, ny / apart, nz / apart, reach - apart);
                 }
         }
