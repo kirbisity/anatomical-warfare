@@ -93,6 +93,9 @@ namespace Hacs.Viewer
             foreach (ClothMan man in _cloth) { man?.Loft?.Lay(); man?.Kit?.Lay(); }
         }
 
+        /// <summary>Every man's cloth made again from its record at the next frame (a figure of <see cref="ClothGarment.Spec"/> was changed).</summary>
+        public void ClothRemake() => ClothForget();
+
         /// <summary>The men are made anew (<see cref="Build"/>): their cloth with them.</summary>
         private void ClothForget()
         {

@@ -61,6 +61,36 @@ namespace Hacs.Viewer.Showcase
 
         public static void Kits(bool on) { BodyRenderer.ClothKits = on; Remake(); }
 
+        /// <summary>
+        /// The figures as the live tuner's knobs ("knobs":"ClothCheck.Ease=0.6,ClothCheck.Fold=0.05","call":"Hacs.Viewer.Showcase.ClothCheck.Apply"): a knob is a
+        /// static of this assembly, so they stand here and <see cref="Apply"/> puts those that were set (not NaN) into the solver's and the garment's, and makes the
+        /// cloth again where the garment's changed.
+        /// </summary>
+        public static float Ease = float.NaN, Fold = float.NaN, Stretch = float.NaN, Reach = float.NaN, Hold = float.NaN, HoldLeast = float.NaN, Face = float.NaN, Drag = float.NaN,
+            Damp = float.NaN, Passes = float.NaN, Wind = float.NaN, KitLoose = float.NaN, Slack = float.NaN;
+
+        public static void Apply()
+        {
+            bool made = false;
+            if (!float.IsNaN(Ease)) { made |= ClothGarment.Spec.Ease != Ease; ClothGarment.Spec.Ease = Ease; }
+            if (!float.IsNaN(Fold)) { made |= ClothGarment.Spec.Fold != Fold; ClothGarment.Spec.Fold = Fold; }
+            if (!float.IsNaN(Stretch)) { made |= ClothGarment.Spec.Stretch != Stretch; ClothGarment.Spec.Stretch = Stretch; }
+            if (!float.IsNaN(Reach)) { made |= ClothGarment.Spec.Reach != Reach; ClothGarment.Spec.Reach = Reach; }
+            if (!float.IsNaN(KitLoose)) { made |= ClothInputs.KitLoose != KitLoose; ClothInputs.KitLoose = KitLoose; }
+            if (!float.IsNaN(Hold)) ClothPiece.Spec.Hold = Hold;
+            if (!float.IsNaN(HoldLeast)) ClothPiece.Spec.HoldLeast = HoldLeast;
+            if (!float.IsNaN(Face)) ClothPiece.Spec.Face = Face;
+            if (!float.IsNaN(Drag)) ClothPiece.Spec.Drag = Drag;
+            if (!float.IsNaN(Damp)) ClothPiece.Spec.Damp = Damp;
+            if (!float.IsNaN(Slack)) ClothPiece.Spec.Slack = Slack;
+            if (!float.IsNaN(Wind)) ClothPiece.Spec.Wind = Wind;
+            if (!float.IsNaN(Passes)) ClothPiece.Spec.Passes = Mathf.Max(1, Mathf.RoundToInt(Passes));
+            if (made) Viewer.Bodies.ClothRemake();
+            Debug.Log(string.Format(CultureInfo.InvariantCulture, "[cloth] ease {0}, fold {1}, stretch {2}, reach {3}, kit loose {4}; hold {5} to {6}, face {7}, drag {8}, damp {9}, slack {10}, wind {11}, passes {12}{13}",
+                ClothGarment.Spec.Ease, ClothGarment.Spec.Fold, ClothGarment.Spec.Stretch, ClothGarment.Spec.Reach, ClothInputs.KitLoose, ClothPiece.Spec.Hold, ClothPiece.Spec.HoldLeast, ClothPiece.Spec.Face,
+                ClothPiece.Spec.Drag, ClothPiece.Spec.Damp, ClothPiece.Spec.Slack, ClothPiece.Spec.Wind, ClothPiece.Spec.Passes, made ? "; the cloth made again" : ""));
+        }
+
         /// <summary>Every man's body made again: his cloth's tables with it (after a figure of <see cref="ClothGarment.Spec"/> is changed).</summary>
         public static void Remake()
         {
