@@ -9,7 +9,7 @@ import numpy as np
 
 DIR = 'Assets/Hacs/Viewer/Resources/Armour/Kits/'
 TYPES = {'f32': np.float32, 'u8': np.uint8, 'u32': np.uint32}
-ROBE = 0.36  # how far down from the belt the robe's skirt hangs (m)
+ROBE = 0.60  # how low the robe's skirt hangs (m over the ground)
 PANELS = ('skirt.lFront', 'skirt.rFront', 'skirt.lBack', 'skirt.rBack')
 
 
@@ -44,6 +44,14 @@ def patch_edge(points, faces, weld):
     _, first, count = np.unique(edges, axis=0, return_index=True, return_counts=True)
     ends = at[first[count == 1]]
     return np.concatenate([points[ends[:, 0]] * (1 - t) + points[ends[:, 1]] * t for t in np.linspace(0, 1, 7)])
+
+
+def edge_ids(faces, weld):
+    """The welded points on the free edges of a patch of faces."""
+    ids = weld[faces]
+    edges = np.sort(np.concatenate([ids[:, [0, 1]], ids[:, [1, 2]], ids[:, [2, 0]]]), axis=1)
+    pairs, count = np.unique(edges, axis=0, return_counts=True)
+    return np.unique(pairs[count == 1])
 
 
 def studs_above(head, a, index):
@@ -126,7 +134,7 @@ for level in ('near', 'crowd', 'far'):
         a['zone'][robe] = zone('sleeve')
         # (a short one: down to the shins it lay over every plate there was to see)
         mine = a['part'][index[:, 0]] == part('skirt.lining')
-        index = index[~(mine & (a['uv'][index, 1].max(1) > ROBE))]
+        index = index[~(mine & (points[index, 1].min(1) < ROBE))]
     _, weld = np.unique(np.round(points, 5), axis=0, return_inverse=True)
     weld = weld.reshape(-1)
     copies = []
@@ -144,10 +152,8 @@ for level in ('near', 'crowd', 'far'):
             out = (normal[:, 0] * middle[:, 0] + normal[:, 2] * middle[:, 2]) / np.hypot(middle[:, 0], middle[:, 2])
             lining = zone('felt') if name == 'helmet.nape' else zone('cloth_dark')
             inside = mine[(out < -0.4) & (a['zone'][index[mine, 0]] == lining) & (a['side'][index[mine, 0]] == 1)]
-            edge = patch_edge(points, index[inside], weld)
-            middle = points[index[inside]].mean(1)
-            far = np.array([np.linalg.norm(edge - m, axis=1).min() for m in middle])
-            covered = inside[far > (0.010 if name == 'helmet.nape' else 0.016)]
+            # (the border: every face with a point on the edge, one row of the cloth's quads)
+            covered = inside[~np.isin(weld[index[inside]], edge_ids(index[inside], weld)).any(1)]
             # (points of their own: the border keeps its cloth)
             copies.append(covered)
             print(' ', name, len(inside), 'inner faces,', len(covered), 'plated')

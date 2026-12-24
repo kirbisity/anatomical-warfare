@@ -36,17 +36,19 @@ void KitPlates(float2 uv, float pixel, inout HacsSurf s, inout float3 normal)
     float near = saturate(2.0 - pixel / 0.0045), tone = HacsNoise(float3(id * 7.3, 2.0)), lie = HacsNoise(float3(id * 5.1, 8.0)) - 0.5, lean = HacsNoise(float3(id * 3.7, 5.0)) - 0.5;
     float2 in2 = min(f, 1.0 - f) * size;
     float edge = min(in2.x, in2.y), soft = max(0.0012, 0.8 * pixel);
-    float frame = (1.0 - smoothstep(0.0, soft + 0.0010, abs(edge - 0.0042))) * near, gap = (1.0 - smoothstep(0.0, soft + 0.0006, edge)) * near;
-    // (each row lies on the one under it: a shadow under its lower edge, on the next one's top)
-    float under = (1.0 - smoothstep(0.0, 0.010, f.y * size.y)) * near;
+    float frame = (1.0 - smoothstep(0.0, soft + 0.0010, abs(edge - 0.0036))) * near;
+    // (beside each other they lie edge over edge, a hair's shade; each row lies on the one under it: a light lower edge, and its shadow on the next one's top)
+    float gap = 0.45 * (1.0 - smoothstep(0.0, soft + 0.0004, in2.x)) * near, lower = (1.0 - f.y) * size.y;
+    float lip = (1.0 - smoothstep(0.0, soft + 0.0014, lower)) * near;
+    float under = exp(-f.y * size.y / 0.0055) * near;
     float2 mid = (f - float2(0.5, 0.52)) * size;
     float head = (1.0 - smoothstep(0.0042 - soft, 0.0042 + soft, length(mid))) * near;
     normal.xy = float2(lie * 0.22, 0.10 + lean * 0.20) * near;
     float2 way = in2.x < in2.y ? float2(f.x < 0.5 ? -1.0 : 1.0, 0.0) : float2(0.0, f.y < 0.5 ? -1.0 : 1.0);
-    normal.xy += way * frame * sign(edge - 0.0042) * 0.55 + mid * head * 110.0;
-    float cloud = HacsNoise(float3(uv * 60.0, 4.0)), rust = smoothstep(0.52, 0.80, HacsNoise(float3(uv * 38.0, 11.0)) + 0.16 * saturate(1.0 - edge / 0.010)) * 0.75;
-    float3 iron = float3(0.340, 0.368, 0.400) * (0.72 + 0.50 * tone + 0.18 * cloud) * (1.0 + 0.45 * frame + 0.25 * head);
-    s.albedo = half3(lerp(iron, float3(0.150, 0.066, 0.030), rust) * (1.0 - 0.75 * gap) * (1.0 - 0.45 * under));
+    normal.xy += way * frame * sign(edge - 0.0036) * 0.30 + mid * head * 110.0;
+    float cloud = HacsNoise(float3(uv * 60.0, 4.0)), rust = smoothstep(0.58, 0.95, 0.55 * HacsNoise(float3(uv * 47.0, 11.0)) + 0.45 * HacsNoise(float3(uv * 260.0, 6.0)) + 0.22 * saturate(1.0 - edge / 0.008)) * 0.7;
+    float3 iron = float3(0.262, 0.278, 0.292) * (0.72 + 0.50 * tone + 0.18 * cloud) * (1.0 + 0.18 * frame + 0.55 * lip + 0.2 * head);
+    s.albedo = half3(lerp(iron, float3(0.150, 0.066, 0.030), rust) * (1.0 - gap) * (1.0 - 0.72 * under));
     // (rough iron out of the open sky: as whole a metal as the harness it mirrored the shaded ground alone, and was black)
     s.metallic = half(0.25 * (1.0 - rust) * (1.0 - 0.6 * gap));
     s.smoothness = half(lerp(0.52 + 0.10 * cloud, 0.22, rust));
