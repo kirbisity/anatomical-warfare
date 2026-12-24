@@ -73,8 +73,11 @@ namespace Hacs.Viewer
         /// <summary>viewbudget.js screenScale: pixels one metre spans one metre from a camera of vertical field of view <paramref name="fovDeg"/>.</summary>
         public static double ScreenScale(double heightPx, double fovDeg) => Math.Max(1, heightPx) / (2 * Math.Tan((fovDeg * Math.PI) / 360));
 
+        /// <summary>(a timing's switch, <c>-hacsFarAsBefore</c>) The far body as it was: 10 cm cells, from twelve metres on any screen.</summary>
+        public static readonly bool FarAsBefore = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsFarAsBefore") >= 0;
+
         /// <summary>How much farther off than on the screen its distances were set for (720 lines, 45 degrees) a man is drawn whole: as far as he is as tall there, to half as far again.</summary>
-        public static double FarReach(double scale) => Math.Max(1, Math.Min(1.5, scale / ScreenScale(720, 45)));
+        public static double FarReach(double scale) => FarAsBefore ? 1 : Math.Max(1, Math.Min(1.5, scale / ScreenScale(720, 45)));
 
         /// <summary>viewbudget.js screenPx: how tall a thing <paramref name="size"/> m tall is at <paramref name="distance"/> m.</summary>
         public static double ScreenPx(double scale, double size, double distance) => (scale * size) / Math.Max(0.05, distance);
