@@ -1,0 +1,54 @@
+using System;
+using System.Linq;
+using Hacs.Game;
+using Hacs.Game.Control;
+using Hacs.Game.Host;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Physics;
+using Hacs.Sim.Tests.Bench;
+using NUnit.Framework;
+
+namespace Hacs.Sim.Tests
+{
+    /// <summary>
+    /// A man with a weapon in one hand and nothing in the other holds the free hand where his school puts it, or low at his side
+    /// (WeaponIntentFns.RestOffHand): never at his chin, which is the guard of a man who fights with his hands (the pose's default for a hand
+    /// nothing has asked for). Swordsmen, and archers and gunners with nothing levelled.
+    /// </summary>
+    public class FreeHandRestsTests
+    {
+        [TestCase("ronin:wuxia")]
+        [TestCase("mingDangpa:mingEliteInfantry")]
+        [TestCase("archer:footBow")]
+        [TestCase("crossbowman:mingCrossbow")]
+        [TestCase("agincourt")]
+        public void AFreeHandBesideAWeaponIsNotHeldAtTheChin(string scene)
+        {
+            World world = BodyDumpBench.Started(scene, 1, out ControlPlay play, out SimHost sim);
+            long seen = 0, high = 0;
+            string worst = "";
+            while (world.Time < 6)
+            {
+                SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
+                foreach (Fighter man in world.Fighters)
+                {
+                    if (man.State != FighterStates.Up || man.Mount != null || man.Desired == null || man.Intent == null) continue;
+                    if (man.Weapon == null || !man.Weapon.Held || man.Shield != null || (man.OffWeapon != null && man.OffWeapon.Held) || man.Net?.Held == true) continue;
+                    if (man.Punch != null || man.Defence != null || man.Clinch != null || man.Pickup != null || man.Pin != null || man.AimAt.HasValue || man.Reloading == true) continue;
+                    if (man.Intent.TwoHanded == true || man.RunPose > 0 || Arms.StyleOf(world.Tables, man.Style)?.OffGuard != null) continue;
+                    int hand = man.Weapon.Off == "l" ? P.LHand : P.RHand;
+                    if (man.Desired[hand] == null || man.Desired[P.Neck] == null) continue;
+                    seen++;
+                    // (Asked for higher than a tenth of his height under his neck: at his chest or his chin.)
+                    if (man.Desired[hand][1] > man.Desired[P.Neck][1] - 0.1 * man.Body.HeightM.Value)
+                    {
+                        high++;
+                        if (worst.Length == 0) worst = "man " + man.Id + " " + man.Style + " at " + world.Time.ToString("0.00") + " s";
+                    }
+                }
+            }
+            if (seen == 0) Assert.Ignore("no man here waits with one hand free: " + scene);
+            Assert.That(high, Is.EqualTo(0), "samples of a free hand asked for at the chest or chin, of " + seen + "; the first: " + worst);
+        }
+    }
+}
