@@ -43,7 +43,9 @@ namespace Hacs.Sim.Tests.Bench
 
         internal static SortedDictionary<string, double> Fought(string battle, int seed, out string words, double most, StringBuilder trace)
         {
-            World world = BodyDumpBench.Started(battle, seed, out ControlPlay play, out SimHost sim);
+            World world = battle.StartsWith("field", StringComparison.Ordinal) ? Field(int.Parse(battle.Substring(5), CultureInfo.InvariantCulture), seed, out ControlPlay play, out SimHost sim)
+                : BodyDumpBench.Started(battle, seed, out play, out sim);
+            world.NoFieldGenerals = Environment.GetEnvironmentVariable("HACS_NO_GENERALS") != null;
             var f = new SortedDictionary<string, double>(StringComparer.Ordinal);
             void Add(string key, double by = 1) => f[key] = (f.TryGetValue(key, out double was) ? was : 0) + by;
             double Get(string key) => f.TryGetValue(key, out double was) ? was : 0;
@@ -185,13 +187,43 @@ namespace Hacs.Sim.Tests.Bench
             return f;
         }
 
+        private static readonly string[] RedUnits = { "lords.foot.spear", "england.archer.longbow", "commons.rebel.spear", "lords.foot.spear", "commons.rebel.bow", "england.archer.shortSword" };
+        private static readonly string[] BlueUnits = { "west.ashigaru.yari", "east.ashigaru.yari", "west.ashigaru.matchlock", "west.ashigaru.archerYumi", "west.ashigaru.naginata", "east.ashigaru.matchlock" };
+
+        /// <summary>A custom battle on the open field, `men` in all: each side three ranks deep, its front rank 22 m from the middle (BigBattleBench's custom file has them 8 m apart: met before anybody can command).</summary>
+        private static World Field(int men, int seed, out ControlPlay play, out SimHost sim)
+        {
+            var o = new StringBuilder("{\"version\":1,\"map\":\"field\",\"weather\":null,\"factions\":{\"red\":\"england\",\"blue\":\"japanese\"},\"allies\":{\"red\":[],\"blue\":[]},\"sides\":{");
+            for (int s = 0; s < 2; s++)
+            {
+                int perSide = men / 2, perRow = (perSide + 2) / 3, dir = s == 0 ? -1 : 1;
+                o.Append(s == 0 ? "\"red\":{\"men\":[" : ",\"blue\":{\"men\":[");
+                for (int i = 0; i < perSide; i++)
+                {
+                    double x = dir * (22 + (i / perRow) * 1.8), z = (i % perRow - (perRow - 1) / 2.0) * 1.5;
+                    o.Append(i > 0 ? "," : "").Append("{\"unit\":\"").Append(i == 0 ? (s == 0 ? "plate@england" : "nanban") : (s == 0 ? RedUnits : BlueUnits)[i % 6]).Append("\",\"at\":[")
+                        .Append(x.ToString("0.###", CultureInfo.InvariantCulture)).Append(',').Append(z.ToString("0.###", CultureInfo.InvariantCulture)).Append(']').Append(i == 0 ? ",\"leads\":true}" : "}");
+                }
+                o.Append("]}");
+            }
+            o.Append("},\"lead\":{\"corner\":\"red\",\"index\":0},\"rolls\":0,\"tier\":0.5,\"budgetScale\":1}");
+            var errors = new List<string>();
+            var host = new LiveHost(BigBattleBench.HostData.Value, () => 0, (kind, payload, length) => { if (kind == LivePackets.Error) errors.Add(Encoding.UTF8.GetString(payload, 0, length)); });
+            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":{\"mode\":\"custom\",\"battle\":" + o + "},\"seed\":" + seed + ",\"playAs\":-1}");
+            lock (BigBattleBench.HostData) host.Receive(LivePackets.Start, start, start.Length);
+            Assert.That(errors, Is.Empty, "the start of the field");
+            sim = host.Host;
+            play = BigBattleBench.HostData.Value.Play.Fresh();
+            return host.World;
+        }
+
         private static string Clock(double seconds) => ((int)(seconds / 60)).ToString(CultureInfo.InvariantCulture) + ":" + ((int)(seconds % 60)).ToString("00", CultureInfo.InvariantCulture);
 
         [Test, Timeout(14400000)]
         public void WhatTheGeneralsDo()
         {
             string asked = Environment.GetEnvironmentVariable("HACS_BATTLES");
-            string[] battles = string.IsNullOrEmpty(asked) ? new[] { "cerignola", "pavia", "agincourt", "sekigahara", "qiJiguang", "custom150" } : asked.Split(',');
+            string[] battles = string.IsNullOrEmpty(asked) ? new[] { "cerignola", "pavia", "agincourt", "sekigahara", "qiJiguang", "custom150", "field150" } : asked.Split(',');
             int seeds = Env("HACS_SEEDS", 10), from = Env("HACS_FROM", 1);
             string path = Environment.GetEnvironmentVariable("HACS_BENCH_OUT");
             (string Battle, int Seed)[] jobs = battles.SelectMany(b => Enumerable.Range(from, seeds).Select(s => (b, s))).ToArray();

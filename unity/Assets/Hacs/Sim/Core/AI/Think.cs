@@ -87,6 +87,8 @@ namespace Hacs.Sim.AI
             Tables t = world.Tables;
             FormationFns.MoveFormations(d, world, dt, fighter => AiFns.HurtShare(d, t, fighter));
             FormationFns.MoveWings(d, world, dt);
+            // The general of each side nobody plays gives his orders (Unity's own: FieldGeneralFns), then the orders are kept, his and the player's alike.
+            FieldGeneralFns.KeepFieldGenerals(d, world, playerIds);
             // The player's orders to his side (command.js).
             CommandFns.KeepOrders(d, world, dt);
             // A side that fights by doctrine: its picture of the field, for its pods (doctrine.js).
