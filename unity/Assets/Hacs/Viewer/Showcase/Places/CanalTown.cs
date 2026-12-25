@@ -263,8 +263,8 @@ namespace Hacs.Viewer.Showcase.Places
                     GiwaKit.Stall(M(-25.2, 3.6), new TownFrame(At0(-25.2, 3.6), 90), 2.6, "indigocloth", house, D(-25.2, 3.6), 44);
                     GiwaKit.Cart(M(20.2, 9.3), new TownFrame(At0(20.2, 9.3), 205), house, D(20.2, 9.3));
                     foreach (double[] r in new[] { new[] { -21.4, 2.0 }, new[] { -13.6, 3.0 }, new[] { 14.6, 2.0 } })
-                        GiwaKit.Rack(M(r[0], 9.8), new TownFrame(At0(r[0], 9.8), 0), (int)r[1], (int)(r[0] * 10) + 200);
-                    GiwaKit.Stall(M(-3.2, 10.1), new TownFrame(At0(-3.2, 10.1), 180), 2.6, "fadedred", house, D(-3.2, 10.1), 41);
+                        GiwaKit.Rack(M(r[0], 10.05), new TownFrame(At0(r[0], 10.05), 0), (int)r[1], (int)(r[0] * 10) + 200);
+                    GiwaKit.Stall(M(-3.2, 10.42), new TownFrame(At0(-3.2, 10.42), 180), 2.6, "fadedred", house, D(-3.2, 10.42), 41);   // (round 5: the racks and this stall a hand further back: the editor's dressing test keeps the long sides clear to 0.45 m beyond the floor, and their baskets stood 0.1 to 0.25 m inside it)
                 }
                 // (round 5, the openings' picture as the web's: boats seen over the quay's rail. From the square a boat under the near quay is hidden by the quay
                 // itself, so most lie along the far row's water doors and one is poled down the middle; a mast with its sail furled stands over the rail from the near ones)
@@ -298,14 +298,14 @@ namespace Hacs.Viewer.Showcase.Places
                         foreach (int leg in new[] { -1, 1 })
                             bar.Pole(house.Timber, new P3(SquareBridge + e * 1.15, -0.02, -9.72 + leg * 0.3), new P3(SquareBridge + e * 1.15, 0.95, -9.72 - leg * 0.12), 0.035, 0.03, 5);
                     foreach (double y in new[] { 0.78, 0.42 }) bar.Pole(house.Timber, new P3(SquareBridge - 1.4, y, -9.72), new P3(SquareBridge + 1.4, y + 0.03, -9.72), 0.035, 0.03, 5);
-                    bar.Lump("basket", new P3(SquareBridge - 0.75, 0.2, -9.35), new P3(0.26, 0.2, 0.26), 20, 0.04, 0, 61, 0.3, 8, 4);
-                    bar.Lump("basket", new P3(SquareBridge - 0.2, 0.17, -9.3), new P3(0.22, 0.17, 0.22), 50, 0.04, 0, 62, 0.3, 8, 4);
+                    bar.Lump("basket", new P3(SquareBridge - 0.75, 0.2, -9.76), new P3(0.26, 0.2, 0.26), 20, 0.04, 0, 61, 0.3, 8, 4);
+                    bar.Lump("basket", new P3(SquareBridge - 0.2, 0.17, -9.72), new P3(0.22, 0.17, 0.22), 50, 0.04, 0, 62, 0.3, 8, 4);
                 }
                 // (two or three willows on the quay, between the court and the rail; over the court their strands are browsed clear above a man's reach)
                 foreach (double[] w in new[] { new[] { 4.0, 6.4 }, new[] { 13.2, 7.0 }, new[] { 20.9, 6.2 } })
                 {
                     var foot = new P3(w[0], 0, -10.65);
-                    GiwaKit.Willow(M(foot.X, foot.Z), foot, w[1], house, 2, (int)(w[0] * 10) + 300, (x, z) => Math.Abs(x) < CourtX + 0.35 && Math.Abs(z) < CourtZ + 0.35 ? 3.3 : 0.6);
+                    GiwaKit.Willow(M(foot.X, foot.Z), foot, w[1], house, 2, (int)(w[0] * 10) + 300, (x, z) => Math.Abs(x) < CourtX + 0.35 && Math.Abs(z) < CourtZ + 0.7 ? 3.5 : 0.6);
                 }
                 foreach (double x in new[] { -27.2, 23.4 }) GiwaKit.Paifang(M(x, -9.05), new TownFrame(At0(x, -9.05), 90), 4.0, 5.0, house, D(x, -9.05), (int)x + 60);
                 // (the gutters under the north and south eaves' drip: a dark slot in the flags, green along it)
@@ -435,7 +435,7 @@ namespace Hacs.Viewer.Showcase.Places
                         });
                         break;
                     }
-                    case "willow": { P3 foot = At(s, 0); GiwaKit.Willow(Mesh(foot), foot, n[0], house, Detail(foot, true), (int)n[1]); break; }
+                    case "willow": { P3 foot = At(s, 0); GiwaKit.Willow(Mesh(foot), foot, n[0], house, Detail(foot), (int)n[1]); break; }   // (round 5: full detail only near the square, not as a landmark from afar: the vertices go to the square's own willows)
                     case "tree":
                     {
                         P3 foot = s != null ? At(s, 0) : new P3(n[3], 0, -n[4]);

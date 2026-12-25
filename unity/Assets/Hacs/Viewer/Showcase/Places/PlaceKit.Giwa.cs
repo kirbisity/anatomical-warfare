@@ -79,7 +79,7 @@ namespace Hacs.Viewer.Showcase.Places
             // a card's works (12-22, PlaceWorks): fresh-cut points, wet clay
             Surfaces["cutwood"] = new Surface("weathered_planks", new Color(1.15f, 0.95f, 0.66f), 1.2f, 0.9f, 0.7f);
             // (Qi Jiguang's breastwork: rammed earth, a grey-brown clay; the kit's "earth" (0.3 over a dark scan) is a black slab among grey flags)
-            Surfaces["rammedearth"] = new Surface("Ground054", new Color(0.68f, 0.63f, 0.58f), 0.7f, 1f, 1.5f) { Shaded = true };
+            Surfaces["rammedearth"] = new Surface("Ground054", new Color(0.56f, 0.49f, 0.41f), 0.7f, 1f, 1.5f) { Shaded = true };   // (round 5: an earth brown, darker than the flags' grey: the paler tan read as sawn wood. NOT YET SEEN)
             Surfaces["edgestrip"] = new Surface("Ground054", new Color(1.5f, 1.05f, 0.2f), 1f, 0.8f, 0.8f);
             Surfaces["mire"] = new Surface("Ground054", new Color(0.3f, 0.25f, 0.19f), 2.2f, 0.45f, 1.2f) { Shaded = true };
             CoastSurfaces();

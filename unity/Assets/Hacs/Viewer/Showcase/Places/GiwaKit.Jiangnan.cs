@@ -417,7 +417,7 @@ namespace Hacs.Viewer.Showcase.Places
             double way = R(0, 2 * Math.PI);
             P3 fork = foot + new P3(Math.Cos(way) * high * 0.1, high * 0.42, Math.Sin(way) * high * 0.1);
             m.Pole("willowbark", foot - P3.Up * 0.3, fork, high * 0.045, high * 0.032, detail >= 2 ? 8 : 5);
-            int limbs = detail >= 2 ? 9 : detail == 1 ? 7 : 5, strands = detail >= 2 ? 20 : detail == 1 ? 13 : 5;
+            int limbs = detail >= 2 ? 9 : detail == 1 ? 7 : 5, strands = detail >= 2 ? 24 : detail == 1 ? 13 : 5;
             // (final, pass 2: the strands thin and uneven, a limb with many beside one with few: they hung as one green curtain)
             double wide = detail >= 2 ? 0.05 : detail == 1 ? 0.07 : 0.5;
             TownMesh.Part leaf = m.Of("willowleaf");
@@ -437,7 +437,7 @@ namespace Hacs.Viewer.Showcase.Places
                 int own = detail == 0 ? strands : (int)Math.Round(strands * R(0.45, 1.25));
                 for (int j = 0; j < own; j++)
                 {
-                    P3 from = P3.Lerp(j % 3 == 0 ? fork + (crest - fork) * 0.7 : crest, end, R(0, 1)) + new P3(R(-0.6, 0.6), R(-0.1, 0.35), R(-0.6, 0.6));
+                    P3 from = P3.Lerp(j % 3 == 0 ? fork + (crest - fork) * 0.7 : crest, end, R(0, 1)) + new P3(R(-0.6, 0.6), R(-0.1, 0.35), R(-0.6, 0.6)) * (detail >= 2 ? 0.2 : 1);   // (round 5, the reader: close to, the green hung apart from the limbs: a strand leaves its branch)
                     double hang = Math.Min(from.Y - foot.Y - (low?.Invoke(from.X, from.Z) ?? 0.5), high * R(0.16, 0.66)), turn = R(0, 2 * Math.PI), sway = R(0.05, 0.3);
                     if (low != null && hang < 0.3) continue;
                     var side = new P3(Math.Cos(turn), 0, Math.Sin(turn));
@@ -447,7 +447,7 @@ namespace Hacs.Viewer.Showcase.Places
                         // (final, pass 3: close to, a hanging twig thin as a cord with small narrow leaves down it, turned every way: the strands drew as green straps)
                         // (round 5, the owner's reader: the leaves drew as big flat triangles, 8 cm across at the twig. A willow's leaf: a sliver a finger wide and a
                         // hand long, hanging nearly down the twig, one every 19 cm on alternate sides; the twig a flat cord)
-                        int leaves = Math.Max(5, (int)(hang / 0.2));
+                        int leaves = Math.Max(5, (int)(hang / 0.175));
                         P3 last = from;
                         for (int q = 1; q <= leaves; q++)
                         {
@@ -462,9 +462,9 @@ namespace Hacs.Viewer.Showcase.Places
                                 leaf.Face(c, c + 1, c + 2, out_); leaf.Face(c, c + 2, c + 3, out_);
                                 last = p;
                             }
-                            double spin = turn + q * 2.4, length = R(0.22, 0.36);
+                            double spin = turn + q * 2.4, length = R(0.13, 0.22);
                             var fall = new P3(Math.Cos(spin) * 0.42, -0.9, Math.Sin(spin) * 0.42);
-                            P3 across = new P3(-Math.Sin(spin), 0, Math.Cos(spin)) * 0.052, tip = p + fall * length, facing = P3.Cross(across, fall).Unit;
+                            P3 across = new P3(-Math.Sin(spin), 0, Math.Cos(spin)) * 0.028, tip = p + fall * length, facing = P3.Cross(across, fall).Unit;
                             double tone = 0.7 + 0.3 * TownMesh.Hash(q, j, seed);
                             int i = leaf.Add(p, facing, 0, 0, tone * 0.85);
                             leaf.Add(p + fall * (length * 0.45) + across, facing, 0.03, length * 0.45, tone);

@@ -51,7 +51,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             PlaceWorks.Laid laid = PlaceWorks.Lay("qiJiguang", HalfX, HalfZ, (x, z) => 0);
             Assert.That(laid.Low.Parts.Keys, Does.Contain("rammedearth"));
             Assert.That(laid.Tall.Vertices + laid.Water.Vertices, Is.EqualTo(0), "low enough never to be hidden from the view");
-            Assert.That(laid.Vertices, Is.InRange(500, 12000));
+            Assert.That(laid.Vertices, Is.InRange(500, 12600));
         }
 
         [Test]
@@ -73,6 +73,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(deepest, Is.LessThan(-1.1), "the great ditch before the Spanish line");
         }
 
+        private static IEnumerable<P3> Points(IEnumerable<TownPlan.Block> blocks, string but) => blocks.SelectMany(b => b.Mesh.Parts).Where(q => q.Key != but).SelectMany(q => q.Value.Positions);
         private static IEnumerable<P3> Points(IEnumerable<TownPlan.Block> blocks) => blocks.SelectMany(b => b.Mesh.Parts.Values).SelectMany(q => q.Positions);
 
         [Test]
@@ -129,7 +130,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             // (the bridge's crown over the middle of the canal; no rail post or bar across its steps)
             double mid = -(CanalTown.Bank + CanalTown.FarBank) / 2;
             Assert.That(Points(built).Count(p => Math.Abs(p.X - CanalTown.SquareBridge) < 1.5 && Math.Abs(p.Z - mid) < 1 && p.Y > 1.7 && p.Y < 3), Is.GreaterThan(8), "the bridge's crown");
-            Assert.That(Points(built).Count(p => Math.Abs(p.X - CanalTown.SquareBridge) < 1.2 && Math.Abs(p.Z + CanalTown.Bank - 0.25) < 0.1 && p.Y > 0.5 && p.Y < 0.8), Is.EqualTo(0), "the rail stands across the bridge's foot");
+            // (not the willows' leaves, which hang over the rail's line)
+            Assert.That(Points(built.Select(b => b).ToList(), "willowleaf").Count(p => Math.Abs(p.X - CanalTown.SquareBridge) < 1.2 && Math.Abs(p.Z + CanalTown.Bank - 0.25) < 0.1 && p.Y > 0.5 && p.Y < 0.8), Is.EqualTo(0), "the rail stands across the bridge's foot");
             Assert.That(Points(built).Count(p => Math.Abs(p.X - 12) < 1.2 && Math.Abs(p.Z + CanalTown.Bank - 0.25) < 0.1 && p.Y > 0.3), Is.GreaterThan(0), "the rail beside it");
             // (each pool within one slab of the paving's plan, held by its joints)
             List<TownMesh.Part> pools = built.SelectMany(b => b.Mesh.Parts).Where(q => q.Key == "flagpool").Select(q => q.Value).ToList();

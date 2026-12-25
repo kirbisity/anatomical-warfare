@@ -241,6 +241,14 @@ namespace Hacs.Viewer.Showcase.Places
                 P3 p = f.P(at, 0, s * (side + 0.12 * TownMesh.Hash(k, seed, 76)));
                 m.Lump("rammedearth", new P3(p.X, ground(p.X, p.Z), p.Z), new P3(size, size * 0.4, size * 0.8), 360 * TownMesh.Hash(k, seed, 77), 0.15, 2, seed + k, 0.7, 7, 3);
             }
+            // (canal town round 5, the reader: from the square they read as carved wooden blocks. What says earth is the earth that fell from it: loose heaps banked along the
+            // foot of both faces, under knee height, so nothing above them is outside what the sim stops men on. NOT YET SEEN)
+            for (int k = 0; k < (int)(w.Length * 1.4); k++)
+            {
+                double s = k % 2 == 0 ? 1 : -1, at = half * (2 * TownMesh.Hash(k, seed, 91) - 1), size = 0.3 + 0.2 * TownMesh.Hash(k, seed, 92);
+                P3 p = f.P(at, 0, s * (thick + 0.04 + 0.08 * TownMesh.Hash(k, seed, 93)));
+                m.Lump("rammedearth", new P3(p.X, ground(p.X, p.Z) - 0.02, p.Z), new P3(size, 0.09 + 0.08 * TownMesh.Hash(k, seed, 94), size * 0.55), f.Way(1, 0, 0).X == 0 ? 90 : Math.Atan2(-f.Way(1, 0, 0).Z, f.Way(1, 0, 0).X) * 180 / Math.PI, 0.18, 2, seed + 40 + k, 0.62, 6, 2);
+            }
             // behind it (the squads' side, the greater x): a carrying basket or two of earth at its end, the poles they were slung on, and a rammer
             double back = f.Way(0, 0, 1).X > 0 ? 1 : -1;
             int baskets = 1 + (TownMesh.Hash(1, seed, 78) < 0.6 ? 1 : 0);
