@@ -185,5 +185,32 @@ namespace Hacs.Sim.Tests
             Assert.That(b.Me.Stats.Thrown, Is.EqualTo(first + 1), "the blow pressed last is made");
             Assert.That(guarded, Is.False, "and no guard came between");
         }
+    
+        [Test]
+        public void ABlowsKeyHeldAsTheWindowLosesTheFocusIsNotMadeOnComingBack()
+        {
+            World world = Hacs.Sim.Tests.Bench.BodyDumpBench.Started("ronin:ronin", 1, out ControlPlay play, out Hacs.Game.Host.SimHost sim);
+            sim.Command.Player = 0;
+            sim.Command.StandStill = "blue";
+            Fighter me = world.Fighters[0];
+            void Step(double seconds)
+            {
+                for (int i = 0; i < (int)Math.Round(seconds * 60); i++) Hacs.Game.SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
+            }
+            string key = Hacs.Game.Host.HostPad.ClickKey("body", 0);
+            sim.Pad.Key(new Hacs.Game.Host.PadKey { Key = key, Down = true, T = world.Time });
+            Assert.That(sim.Orders.Orders.Requests.Count, Is.EqualTo(1), "the key asks for a blow");
+            Assert.That(sim.Orders.Orders.Requests[0].Held, Is.True, "held while the key is down");
+            Step(0.1);
+            double thrown = me.Stats.Thrown;
+            // (The same key again in the blow, and kept down: the blow asked for waits for the first to be over.)
+            sim.Pad.Key(new Hacs.Game.Host.PadKey { Key = key, Down = false, T = world.Time });
+            sim.Pad.Key(new Hacs.Game.Host.PadKey { Key = key, Down = true, T = world.Time });
+            Assert.That(sim.Orders.Orders.Requests.Count, Is.EqualTo(1), "asked for again, in the blow");
+            sim.Pad.Blur();
+            Assert.That(sim.Orders.Orders.Requests.Count, Is.EqualTo(0), "the focus lost: forgotten");
+            Step(3);
+            Assert.That(me.Stats.Thrown, Is.EqualTo(thrown), "and no blow of his own is made when the first is over");
+        }
     }
 }
