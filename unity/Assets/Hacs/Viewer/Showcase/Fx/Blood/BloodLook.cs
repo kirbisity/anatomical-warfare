@@ -15,7 +15,7 @@ namespace Hacs.Viewer.Showcase.Blood
 
         /// <summary>A place's ground under blood (the director sets them for the place shown): the tone's gain where it has sunk in, and how far it browns there.</summary>
         public static float SoakShade = 1f, SoakBrown = 0f;
-        /// <summary>(wet-and-water lane, off until the owner has seen it) Blood on a man as a wet stain: a darker red that soaks in with a hard, darker rim and creeps down, brown and matt when dry, bruises fainter, thinned by rain. Read when the marks are baked at a fight's opening (-hacsKnob Blood.BloodLook.WetStain=true).</summary>
+        /// <summary>(wet-and-water lane, off until the owner has seen it) Blood as a wet stain, on a man and in pools and stains on the ground (fresh blood a dark red, not a bright one); on a man a darker red that soaks in with a hard, darker rim and creeps down, brown and matt when dry, bruises fainter, thinned by rain. Read when the marks are baked at a fight's opening (-hacsKnob Blood.BloodLook.WetStain=true).</summary>
         public static bool WetStain = false;
         /// <summary>bloodTone (linear).</summary>
         public static Color Tone(double soak, double wet, double deep)
@@ -24,6 +24,8 @@ namespace Hacs.Viewer.Showcase.Blood
             double sr = Mix(0.2, 0.34, wet), sg = Mix(0.024, 0.012, wet), sb = Mix(0.02, 0.02, wet);
             double k = Mix(1.0, 0.5, deep);
             double r = Mix(lr, sr, soak) * k, g = Mix(lg, sg, soak) * k, b = Mix(lb, sb, soak) * k;
+            // (the wet stain, off by default: fresh blood lying in a pool or on the ground is a dark red, a third as bright as the page's 0.42, which glowed pink on wet mud under a bright sky)
+            if (WetStain) { double dim = Mix(1.0, 0.36, wet); r *= dim; g *= dim * 0.8; b *= dim * 0.6; }
             // (a place's own ground under blood, whichever way the sim holds it (the arena's sand is a hard floor to it): darker as the ground drinks it, browner as it dries;
             // 1 and 0 leave the page's tone)
             double shade = SoakShade, brown = SoakBrown * (1 - 0.6 * wet);
