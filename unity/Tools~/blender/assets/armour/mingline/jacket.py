@@ -59,7 +59,7 @@ def body(kit, plain, cut, set_=None, name=None, trim=None):
     if not kit.far:
         fill, _ = clip(whole, -hole + (.22 if cut else -.02))
         fill.v = fill.v - T.normal_near(fill.v) * .016 * kit.k
-        fill.zone[:] = 'sleeve'
+        fill.zone[:] = 'sleeve' if cut else zone      # (with sleeves on the coat, their own cloth: the robe's showed white in the armpit)
         parts.append(fill)
     n = shell.normals()[0]
     if kit.near:

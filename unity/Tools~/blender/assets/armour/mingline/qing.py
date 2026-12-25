@@ -194,7 +194,7 @@ def board_grid(kit, side, t, rows, cols):
             half = (.058 + .040 * u) * k
             row, way = [], []
             for a in w:
-                x = -.020 * k + a * half * (1 - .12 * (1 - u) * a * a)
+                x = -.020 * k - a * half * (1 - .12 * (1 - u) * a * a)      # (from before to behind, as the arm's rows run)
                 ph = np.arctan2(z * side, x - T.x0)
                 c = surface(kit, ss, np.full(70, ph))
                 i = int(np.argmin(np.abs(np.abs(c[:, 2]) - z)))
@@ -260,7 +260,7 @@ def board(kit, side, t):
         p, u = G[1, c], N[1, c]
         w = np.repeat(Wg[1, c][None], 4, 0)
         out_ = np.array([0, 0, side * 1.0])
-        fore = np.array([1.0 if c > cols // 2 else -1.0, 0, 0]) * -1
+        fore = np.array([1.0 if c > cols // 2 else -1.0, 0, 0])
         parts.append(tube(np.array([p + u * .005 - fore * .010, p + u * .010, p + u * .010 + fore * .004, p + u * .005 + fore * .012]), .0040, w, 'black', 5))
         for lean, long in ((.35, .050), (-.25, .042), (.9, .036)):
             d = unit(np.array([0, 1.0, 0]) + out_ * .45 + fore * lean)
