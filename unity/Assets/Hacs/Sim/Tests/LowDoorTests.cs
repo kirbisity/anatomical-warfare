@@ -16,13 +16,14 @@ namespace Hacs.Sim.Tests
         private static readonly Hacs.Content.WorldContent Content = Hacs.Content.WorldContent.Load(T);
         private static readonly AiData Ai = AiData.Load(name => SimFiles.Read("Data", name));
 
-        private sealed class Walk { public double Before, Under, Beyond, Most, X, Seconds = double.NaN, Falls; public Fighter Man; }
+        private sealed class Walk { public double Before, Under, Beyond, Most, Worn, Crest, X, Seconds = double.NaN, Falls; public Fighter Man; }
 
         /// <summary>A man of that height walks along x from -5 to 6, something `deep` metres deep hanging `high` over the floor from x 0 (0: nothing).</summary>
-        private static Walk Through(double height, double high, double deep, bool run = false)
+        private static Walk Through(double height, double high, double deep, bool run = false, string outfit = "samuraiTosei")
         {
             BodyInputs inputs = BodyInputsClone.Of(T.Body.Presets["samurai"]);
             inputs.HeightCm = height;
+            if (outfit != null) inputs.Outfit = new BodyOutfit { Kind = outfit, Design = 9 };
             World world = Hacs.Sim.Engine.Sim.CreateWorld(T, new List<WorldEntry> { new WorldEntry { Inputs = inputs, Corner = "red" }, new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["light"]), Corner = "blue" } },
                 Content.Given(new WorldOptions { Seed = 1 }));
             var solids = new List<SolidSpec> { Terrain.SlabOf(new double[] { 0, 0 }, new double[] { 80, 80 }, 0) };
@@ -50,22 +51,26 @@ namespace Hacs.Sim.Tests
                 if (me.State != "up") walk.Falls++;
             });
             walk.X = me.X[P.Pelvis * 3];
+            walk.Worn = double.IsNaN(me.HelmetHigh) ? 0 : me.HelmetHigh;
+            walk.Crest = double.IsNaN(me.CrestHigh) ? 0 : me.CrestHigh;
             return walk;
         }
 
         [Test]
         public void ATallManStoopsUnderALintelAndAShortOneWalksThrough([Values(0.2, 3.0)] double deep, [Values(false, true)] bool run)
         {
-            Walk open = Through(188, 0, deep, run), tall = Through(188, 1.82, deep, run), low = Through(188, 1.74, deep, run), small = Through(160, 1.82, deep, run);
-            foreach ((string name, Walk walk) in new[] { ("in the open", open), ("under 1.82", tall), ("under 1.74", low), ("160 cm, under 1.82", small) })
+            // (The big horned man of a burnt town and its lintels: 1.97 m, buffalo horns; running he is lower already, in his crouch.)
+            Walk open = Through(197, 0, deep, run), tall = Through(197, 1.85, deep, run), low = Through(197, 1.74, deep, run), small = Through(160, 1.85, deep, run);
+            foreach ((string name, Walk walk) in new[] { ("in the open", open), ("under 1.85", tall), ("under 1.74", low), ("160 cm, under 1.85", small) })
                 TestContext.Out.WriteLine("low door: " + (run ? "running" : "walking") + ", " + deep.ToString("0.0") + " m deep, " + name + ": top of his head " + walk.Before.ToString("0.00") + " before, " + walk.Under.ToString("0.00") + " under, "
-                    + walk.Beyond.ToString("0.00") + " beyond; stooped " + walk.Most.ToString("0.00") + "; at x 5 after " + walk.Seconds.ToString("0.0") + " s, ends at " + walk.X.ToString("0.0") + ", " + walk.Man.State + ", steps not up " + walk.Falls);
+                    + walk.Beyond.ToString("0.00") + " beyond, his helmet " + walk.Worn.ToString("0.00") + " and its crest " + walk.Crest.ToString("0.00") + " over it; stooped " + walk.Most.ToString("0.00") + "; at x 5 after " + walk.Seconds.ToString("0.0") + " s, ends at " + walk.X.ToString("0.0") + ", " + walk.Man.State + ", steps not up " + walk.Falls);
             Assert.That(open.Most, Is.Zero);
             Assert.That(small.Most, Is.Zero, "he need not bend");
-            Assert.That(tall.Most, Is.GreaterThan(0.05));
-            Assert.That(low.Most, Is.GreaterThan(tall.Most), "the lower the deeper");
-            Assert.That(tall.Under, Is.LessThan(1.82), "his head clears it");
-            Assert.That(low.Under, Is.LessThan(1.74));
+            if (!run) Assert.That(tall.Most, Is.GreaterThan(0.1), "he bends");
+            Assert.That(low.Most, Is.GreaterThan(Math.Max(0.1, tall.Most)), "the lower the deeper");
+            Assert.That(tall.Under + tall.Worn, Is.LessThan(1.85), "his helmet clears it");
+            Assert.That(low.Under + low.Worn, Is.LessThan(1.74));
+            if (!run) Assert.That(tall.Under + tall.Crest, Is.GreaterThan(1.85), "and his horns do not");
             Assert.That(tall.Man.State, Is.EqualTo("up"));
             Assert.That(tall.Falls + low.Falls, Is.Zero, "and he does not fall over it");
             Assert.That(tall.Beyond, Is.EqualTo(open.Beyond).Within(0.04), "upright again beyond");

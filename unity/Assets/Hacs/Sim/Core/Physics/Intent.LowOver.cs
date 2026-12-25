@@ -10,7 +10,7 @@ namespace Hacs.Sim.Physics
     {
         /// <summary>The deepest stoop a man walks in: his trunk over by this much more (rad), his hips down by this share of his height, his head down and forward by this share of his neck.</summary>
         private const double StoopLean = 0.6, StoopDip = 0.09, StoopNeck = 0.4;
-        /// <summary>What he leaves between his head and it (m); how far before him he looks (m, and s of his way); how far behind him it must be before he straightens (m).</summary>
+        /// <summary>What he leaves between his helmet, or his bare head, and it (m); how far before him he looks (m, and s of his way); how far behind him it must be before he straightens (m).</summary>
         private const double StoopSpare = 0.05, StoopAhead = 0.8, StoopAheadSeconds = 0.5, StoopBehind = 0.45;
         /// <summary>What hangs lower than this over his floor is no door to him (m); how often he looks (s); how long he takes to bend all the way (s).</summary>
         private const double StoopLeast = 1.2, StoopLooks = 0.1, StoopSeconds = 0.6;
@@ -33,7 +33,13 @@ namespace Hacs.Sim.Physics
             double wanted = 0, H = N(fighter.Body.HeightM);
             if (fighter.LowOver < H + 0.4)
             {
-                double under = fighter.LowOver - StoopSpare;
+                if (double.IsNaN(fighter.HelmetHigh) || (fighter.HelmetOff != null && fighter.CrestHigh > 0))
+                {
+                    double[] worn = fighter.HelmetOff == null ? world.HelmetHigh?.Invoke(fighter.Body.Inputs) : null;
+                    fighter.HelmetHigh = worn == null ? 0 : worn[0] * H;
+                    fighter.CrestHigh = worn == null ? 0 : worn[1] * H;
+                }
+                double under = fighter.LowOver - StoopSpare - fighter.HelmetHigh;
                 if (StoopTop(world, fighter, intent, 0) > under)
                 {
                     double least = 0, most = 1;

@@ -31,6 +31,9 @@ namespace Hacs.Sim.Engine
         /// <summary>How far he stoops under a low lintel, beam or ceiling: 0 as he walks, 1 as low as a man goes on his feet (Physics/Intent.LowOver.cs); and how high that hangs over his floor (m; Infinity: nothing).</summary>
         public double Stoops { get; internal set; }
         public double LowOver { get; internal set; } = double.PositiveInfinity;
+        /// <summary>How far his helmet's bowl stands over his crown, and the highest thing on it (m): what he reckons with under a lintel, and what he forgets. NaN: not yet asked; 0: bare, or it is off.</summary>
+        public double HelmetHigh { get; internal set; } = double.NaN;
+        public double CrestHigh { get; internal set; } = double.NaN;
         // (When he next looks up.)
         internal double LooksUp;
         internal double HipsDrop = double.NaN, HipsLean = double.NaN;
