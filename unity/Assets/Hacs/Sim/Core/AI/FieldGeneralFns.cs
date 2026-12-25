@@ -181,7 +181,7 @@ namespace Hacs.Sim.AI
                     if (apart < nearest) nearest = apart;
                     if (!shooter && apart < theirs[j]) theirs[j] = apart;
                 }
-                nearest = System.Math.Sqrt(nearest);
+                nearest = JsMath.Sqrt(nearest);
                 if (shooter) shotNearest = Js.Min(shotNearest, nearest);
                 else { footNearest = Js.Min(footNearest, nearest); mine.Add(nearest); }
             }
@@ -189,9 +189,10 @@ namespace Hacs.Sim.AI
             double bodies = double.PositiveInfinity;
             if (mine.Count > 0)
             {
-                System.Array.Sort(theirs);
-                mine.Sort();
-                bodies = Js.Max(mine[mine.Count / 10], System.Math.Sqrt(theirs[n / 10]));
+                var sorted = new List<double>(theirs);
+                Js.StableSort(sorted, (a, b) => a - b);
+                Js.StableSort(mine, (a, b) => a - b);
+                bodies = Js.Max(mine[mine.Count / 10], JsMath.Sqrt(sorted[n / 10]));
             }
             int theirShot = 0;
             double theirReach = ShootFromMost;
