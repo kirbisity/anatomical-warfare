@@ -89,9 +89,7 @@ Shader "Hacs/Armour"
 
         // The loose cloth's and the giving armour's sway (slice G4-W1 wire; Kit/SWAY-HOOK.md): src/clothsway.js SWAY_MOVE run after the skinning, by the
         // man's ClothSwing (per bone, its swing and its hem, as the upload lays them in the drawn world, SimSpace), its clock, soft swing and wet, and the shared wind (its way as drawn).
-        // The mesh's uv4 is (clothSway, clothAir), uv5 clothFallOff and uv6 clothFallWay. SWAY_HAND is -1 with the old hands (every man his mirror image), where a turn
-        // about an axis goes the other way round: the angle packed in clothFallWay.w, the wind's cross-way, and
-        // atan(z, x) of the rest point of its z in the simulation's axes. CLOTH_SWAY's and CLOTH_WIND's figures as the JS writes them in (toFixed(4)); the test
+        // The mesh's uv4 is (clothSway, clothAir), uv5 clothFallOff and uv6 clothFallWay, all in the simulation's axes, as they are drawn. CLOTH_SWAY's and CLOTH_WIND's figures as the JS writes them in (toFixed(4)); the test
         // ArmourDrawTests holds each to ClothSwing.Spec and ClothWind.
         #define SWAY_REACH 0.0800
         #define SWAY_BOW 0.2400
@@ -122,15 +120,12 @@ Shader "Hacs/Armour"
         #define WIND_FULL_AT 9.0000
         #define WIND_GUST_LENGTH 9.0000
         #define BONE_CHEST 2
-        // (which way round a turn worked out in the simulation's axes goes as drawn: SimSpace.Side)
-        #define SWAY_HAND (1.0 - 2.0 * _HacsOldHands)
 
         float4 _ClothSwing[25];
         float4 _ClothHem[25];
         float _ClothClock, _ClothSoft, _ClothWet;
         float _ClothWindTime, _ClothWindStrength;
         float4 _ClothWindWay;
-        float _HacsOldHands;
 
         struct appdata_armour
         {
@@ -186,7 +181,7 @@ Shader "Hacs/Armour"
             if (fallHang > 0.0005 && fallLong > 0.00001)
             {
                 float packed = floor((fallWay.w + 3.5) / 7.0);
-                float fallAt = SWAY_HAND * (fallWay.w - 7.0 * packed);
+                float fallAt = fallWay.w - 7.0 * packed;
                 float points = packed - 64.0 * floor(packed / 64.0);
                 // (a bone past 32: a sleeve's or a trouser leg's round sag, LooseCloth, not a bag's narrow fold)
                 float fallBone = floor(packed / 64.0);
@@ -250,13 +245,13 @@ Shader "Hacs/Armour"
                 float airShare = abs(clothAir) > 0.0 ? abs(clothAir) : 1.0;
                 float airAll = lerp(airShare, lerp(SWAY_ARMOUR_RIGID_AIR, SWAY_ARMOUR_AIR, bend), armour) * lerp(1.0, SWAY_SOFT_WIND, softCloth);
                 move += float3(_ClothWindWay.x, 0.0, _ClothWindWay.y) * ((SWAY_BOW * gust + SWAY_FLAP * sin(phase)) * _ClothWindStrength * airAll);
-                move += float3(-_ClothWindWay.y, 0.0, _ClothWindWay.x) * SWAY_HAND * (SWAY_FLAP_HALF * sin(phase * 1.31 + 1.7) * _ClothWindStrength * airAll);
+                move += float3(-_ClothWindWay.y, 0.0, _ClothWindWay.x) * (SWAY_FLAP_HALF * sin(phase * 1.31 + 1.7) * _ClothWindStrength * airAll);
                 move *= loose;
                 float3 outN = normalize(mul(skin, restNormal));
                 float inward = dot(move, outN);
                 if (inward < 0.0) move -= outN * inward * SWAY_INWARD_KEPT;
                 float stir = min(1.0, length(swingOnly) / SWAY_REACH);
-                float aroundRest = atan2(SWAY_HAND * rest.z, rest.x);
+                float aroundRest = atan2(rest.z, rest.x);
                 float wave = sin(_ClothClock - rest.y * SWAY_RIPPLE_DOWN + aroundRest * SWAY_RIPPLE_ROUND);
                 move += outN * (max(wave, 0.0) * SWAY_RIPPLE_AMP * stir * loose * armour * bend);
                 float flutter = sin(phase * 1.7 + rest.y * SWAY_FLUTTER_DOWN + aroundRest * SWAY_FLUTTER_ROUND);

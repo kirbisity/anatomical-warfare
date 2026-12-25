@@ -12,7 +12,7 @@ namespace Hacs.Viewer
     /// radius, scaled by HEAD_SCALE). A man in full has the face's maps (<c>Hacs/Face</c>, per man: textures and the cast's numbers in a property
     /// block, a call a man); a crowd man wears his template's coarse head painted in vertex colours (<c>_PAINTED</c>), instanced a call a template.
     /// A closed helm (render.js CLOSED_HELMS) shows no head; a man without a cast (a v1 to v7 file, or a made face) keeps G1's ball.
-    /// The JS's axes are mirrored for Unity (z negated, each triangle wound the other way, the tangent's sign turned), the head's matrix is S M S.
+    /// Its points and its matrix are laid as SimDrawn lays what is the simulation's.
     /// </summary>
     public sealed partial class HeadRenderer : IDisposable
     {

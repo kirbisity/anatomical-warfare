@@ -5,8 +5,8 @@ using UnityEngine.Rendering;
 namespace Hacs.Viewer
 {
     /// <summary>
-    /// A lofted skin (or its far body) as a Unity mesh for <c>Hacs/Skinned</c>: the JS world's points in Unity's axes (z mirrored), and so each
-    /// triangle wound the other way (a mirror turns a face inside out: three.js's front, counter-clockwise, is Unity's back); each vertex's four
+    /// A lofted skin (or its far body) as a Unity mesh for <c>Hacs/Skinned</c>: its points as the simulation has
+    /// them, laid as SimDrawn lays them; each vertex's four
     /// bones in uv2 and their weights in uv3. Its bounds are the world: the vertices are placed by the bones in the shader, and nothing of a
     /// man drawn is to be culled by where his bind pose stands.
     /// </summary>

@@ -316,7 +316,7 @@ namespace Hacs.Viewer
         }
     }
 
-    /// <summary>A kit's level as a Unity mesh for <c>Hacs/Showcase/Kit</c> (Unity's axes: z mirrored, each triangle wound the other way), and its one material.</summary>
+    /// <summary>A kit's level as a Unity mesh for <c>Hacs/Showcase/Kit</c> (Unity's axes: z as drawn), and its one material.</summary>
     public static class KitMeshes
     {
         /// <summary>How many of a file's first parts can be hidden for a man alone.</summary>

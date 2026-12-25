@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -11,15 +10,13 @@ namespace Hacs.Sim.Physics
     /// </summary>
     public static class TurnedGround
     {
-        private static readonly ConditionalWeakTable<TerrainData, TerrainData> Terrains = new ConditionalWeakTable<TerrainData, TerrainData>();
-
         public static Arena Of(Config config, Arena plan)
         {
             if (plan == null || plan.Works == null && plan.Terrain == null && plan.Drop == null && plan.Ride == null) return plan;
             var turned = new Arena
             {
                 HalfX = plan.HalfX, HalfZ = plan.HalfZ, Ring = plan.Ring, Works = Works(plan.Works), Camps = plan.Camps, Forts = plan.Forts, Paddies = plan.Paddies, Storm = plan.Storm,
-                Terrain = plan.Terrain == null ? null : Terrains.GetValue(plan.Terrain, t => Terrain.Turned(config, t)), Open = plan.Open,
+                Terrain = plan.Terrain == null ? null : Terrain.Turned(config, plan.Terrain), Open = plan.Open,
                 Drop = plan.Drop == null ? null : new Drop { At = plan.Drop.At, Floor = plan.Drop.Floor, To = plan.Drop.To, Reason = plan.Drop.Reason, Turned = !plan.Drop.Turned },
                 Ride = plan.Ride == null ? null : new ArenaRide { X = plan.Ride.X, Z = Range(plan.Ride.Z), Edge = plan.Ride.Edge },
             };
@@ -51,7 +48,7 @@ namespace Hacs.Sim.Physics
                         for (int i = 0; i < layout.Length; i++)
                         {
                             double[] at = order.Layout[i];
-                            if (at != null && at.Length > 1) { at = (double[])at.Clone(); at[1] = -at[1]; }
+                            if (at != null && at.Length > 1) { at = (double[])at.Clone(); at[1] = 0 - at[1]; }
                             layout[i] = at;
                         }
                         order.Layout = layout;
@@ -73,12 +70,12 @@ namespace Hacs.Sim.Physics
             return turned;
         }
 
-        private static double[] Range(double[] z) => z == null ? null : new[] { -z[1], -z[0] };
+        private static double[] Range(double[] z) => z == null ? null : new[] { 0 - z[1], 0 - z[0] };
         private static double[] At(double[] xz)
         {
             // (a ditch's points have their depth and width after them)
             var turned = (double[])xz?.Clone();
-            if (turned != null) turned[1] = -turned[1];
+            if (turned != null) turned[1] = 0 - turned[1];   // (nought stays nought, not -0)
             return turned;
         }
 
@@ -129,7 +126,7 @@ namespace Hacs.Sim.Physics
             if (plan.Ladders != null)
             {
                 works.Ladders = new List<WorksLadder>();
-                foreach (WorksLadder ladder in plan.Ladders) works.Ladders.Add(new WorksLadder { X = ladder.X, Z = -ladder.Z, Height = ladder.Height, Base = ladder.Base, Run = ladder.Run });
+                foreach (WorksLadder ladder in plan.Ladders) works.Ladders.Add(new WorksLadder { X = ladder.X, Z = 0 - ladder.Z, Height = ladder.Height, Base = ladder.Base, Run = ladder.Run });
             }
             return works;
         }
@@ -150,6 +147,25 @@ namespace Hacs.Sim.Physics
         {
             var area = new Soft { X = plan.X, Z = Range(plan.Z), Depth = plan.Depth, Firm = plan.Firm, Viscosity = plan.Viscosity, Footing = plan.Footing, Surface = plan.Surface, Edge = plan.Edge, Water = plan.Water, Shape = plan.Shape, Murk = plan.Murk, Bare = plan.Bare };
             return area;
+        }
+    }
+
+    public static partial class Terrain
+    {
+        /// <summary>A terrain turned over in z: each solid where its mirror image lies, a field's rows in the other order.</summary>
+        internal static TerrainData Turned(Config config, TerrainData plan)
+        {
+            var parts = new List<Solid>(plan.Solids.Count);
+            for (int i = 0; i < plan.Solids.Count; i++)
+            {
+                Solid s = plan.Solids[i];
+                parts.Add(new Solid
+                {
+                    Id = s.Id, Shape = s.Shape, Cx = s.Cx, Cz = 0 - s.Cz, Hu = s.Hu, Hv = s.Hv, Cos = s.Cos, Sin = 0 - s.Sin, Bottom = s.Bottom, Top = s.Top, Lo = s.Lo, Hi = s.Hi, Steps = s.Steps, Rise = s.Rise,
+                    Ex = s.Ex, Ez = s.Ez, Stamp = 0, Low = s.Low, Rail = s.Rail, Nu = s.Nu, Nv = s.Nv, Heights = s.Heights == null ? null : TurnedGround.Rows(s.Heights, (int)s.Nu + 1),
+                });
+            }
+            return OnGrid(parts, plan.Cell, config.World.Terrain.Margin, plan.Sea);
         }
     }
 }

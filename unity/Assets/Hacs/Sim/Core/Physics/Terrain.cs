@@ -318,26 +318,10 @@ namespace Hacs.Sim.Physics
             double margin = config.World.Terrain.Margin;
             var parts = new List<Solid>();
             for (int s = 0; s < solids.Count; s++) parts.Add(Compile(solids[s]));
-            return Laid(parts, cell, margin, sea);
+            return OnGrid(parts, cell, margin, sea);
         }
 
-        /// <summary>A terrain turned over in z (TurnedGround): each solid where its mirror image lies, a field's rows in the other order.</summary>
-        internal static TerrainData Turned(Config config, TerrainData plan)
-        {
-            var parts = new List<Solid>(plan.Solids.Count);
-            for (int i = 0; i < plan.Solids.Count; i++)
-            {
-                Solid s = plan.Solids[i];
-                parts.Add(new Solid
-                {
-                    Id = s.Id, Shape = s.Shape, Cx = s.Cx, Cz = -s.Cz, Hu = s.Hu, Hv = s.Hv, Cos = s.Cos, Sin = -s.Sin, Bottom = s.Bottom, Top = s.Top, Lo = s.Lo, Hi = s.Hi, Steps = s.Steps, Rise = s.Rise,
-                    Ex = s.Ex, Ez = s.Ez, Stamp = 0, Low = s.Low, Rail = s.Rail, Nu = s.Nu, Nv = s.Nv, Heights = s.Heights == null ? null : TurnedGround.Rows(s.Heights, (int)s.Nu + 1),
-                });
-            }
-            return Laid(parts, plan.Cell, config.World.Terrain.Margin, plan.Sea);
-        }
-
-        private static TerrainData Laid(List<Solid> parts, double cell, double margin, double sea)
+        private static TerrainData OnGrid(List<Solid> parts, double cell, double margin, double sea)
         {
             var grid = new OrderedMap<double, List<Solid>>();
             bool ceilings = false;

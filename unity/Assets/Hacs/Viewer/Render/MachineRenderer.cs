@@ -149,7 +149,7 @@ namespace Hacs.Viewer
             }
         }
 
-        /// <summary>A bone frame's matrix (the JS's x, y, z and origin in Unity's axes, the z mirrored: as the hands are placed).</summary>
+        /// <summary>A bone frame's matrix (the JS's x, y, z and origin in Unity's axes, the z as drawn: as the hands are placed).</summary>
         public static Matrix4x4 OnBone(in BoneFrame frame, Vector3 at)
         {
             Matrix4x4 m = SimDrawn.Turn(frame.X, frame.Y, frame.Z);
@@ -158,7 +158,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>
-        /// A frame for a part built in the JS's axes (and made mirrored in z, <see cref="MachineParts.Make"/>): its x along <paramref name="x"/>, its y as
+        /// A frame for a part built in the JS's axes (made, <see cref="MachineParts.Make"/>): its x along <paramref name="x"/>, its y as
         /// near <paramref name="up"/> as is square to x (Unity's axes), its z the third that keeps the part's faces outward.
         /// </summary>
         public static Matrix4x4 Frame(Vector3 at, Vector3 x, Vector3 up)

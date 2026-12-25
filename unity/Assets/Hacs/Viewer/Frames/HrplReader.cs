@@ -310,7 +310,7 @@ namespace Hacs.Viewer
                     into.ShieldNormal[f * 3 + k] = (sbyte)raw[m + 3 + k] / 127f;
                     into.ShieldUp[f * 3 + k] = (sbyte)raw[m + 6 + k] / 127f;
                 }
-                // (z mirrored, for the unit vectors too)
+                // (z as drawn, for the unit vectors too)
                 into.ShieldNormal[f * 3 + 2] = Hacs.Sim.SimSpace.Z(into.ShieldNormal[f * 3 + 2]);
                 into.ShieldUp[f * 3 + 2] = Hacs.Sim.SimSpace.Z(into.ShieldUp[f * 3 + 2]);
                 into.ShieldHalf[f * 2] = raw[m + 9] / 100f;
@@ -344,7 +344,7 @@ namespace Hacs.Viewer
             }
         }
 
-        /// <summary>Ints (x y z triples, JS axes) to floats (Unity axes: z mirrored).</summary>
+        /// <summary>Ints (x y z triples, JS axes) to floats (Unity axes: z as drawn).</summary>
         private static void CopyPoints(int[] from, int at, float[] to, int into, int count, float quantum)
         {
             for (int i = 0; i < count; i += 3)
@@ -369,7 +369,7 @@ namespace Hacs.Viewer
             return new FightEvent { Frame = (int)frame, Kind = kinds[kind], A = a, B = b, Text = texts[text], Point = new Vector3(x * quantum, y * quantum, Hacs.Sim.SimSpace.Z(z) * quantum) };
         }
 
-        /// <summary>The v12 IMPACT record of an event laid into it (u8 flags, f32 impulse, edge, harm, normal[3], slide[3]; z mirrored as the points are).</summary>
+        /// <summary>The v12 IMPACT record of an event laid into it (u8 flags, f32 impulse, edge, harm, normal[3], slide[3]; z as drawn as the points are).</summary>
         internal static void Impact(HrplCursor r, ref FightEvent e)
         {
             e.Impact = (byte)(r.U8() | FightEvent.Recorded);

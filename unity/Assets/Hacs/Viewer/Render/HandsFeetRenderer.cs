@@ -11,7 +11,7 @@ namespace Hacs.Viewer
     /// in the posture its holding gives it (<see cref="HandView"/>), and the foot in its boot, sabaton or kogake, each a mesh built by
     /// <see cref="HandForm"/> and <see cref="Footwear"/> from the man's dress (<see cref="HandsFeetDress"/>) and fitted to his own loft (the wrist's and the
     /// ankle's ends). A mesh is one piece with a colour and a finish a vertex (the weapons' <c>Hacs/Props</c>), placed on the forearm's or the foot's
-    /// bone frame with its origin at the hand or foot point (render.js :2784, :2790), as the page's attachments are, and mirrored in z as the bodies are.
+    /// bone frame with its origin at the hand or foot point (render.js :2784, :2790), as the page's attachments are, and as SimDrawn lays it as the bodies are.
     /// A man it has no dress for (no outfit in the record, a boxer's gloved fists) keeps G1's ball or foot.
     /// </summary>
     public sealed partial class HandsFeetRenderer : IDisposable
@@ -892,7 +892,7 @@ namespace Hacs.Viewer
             return acc.Make(name);
         }
 
-        /// <summary>Parts as one Unity mesh: the JS's points mirrored in z, each triangle wound the other way (BodyMeshes), a colour and a finish a vertex.</summary>
+        /// <summary>Parts as one Unity mesh: the JS's points as SimDrawn lays it (BodyMeshes), a colour and a finish a vertex.</summary>
         private sealed class Accumulator
         {
             // (Accumulators used, their lists kept at the size they grew to: taken on a worker or the main thread, given back once made)

@@ -155,7 +155,7 @@ namespace Hacs.Viewer
             {
                 legs[k * 3] = h[legsAt + k * 3];
                 legs[k * 3 + 1] = h[legsAt + k * 3 + 1];
-                // (the buffer holds z mirrored)
+                // (the buffer holds z as drawn)
                 legs[k * 3 + 2] = Hacs.Sim.SimSpace.Z(h[legsAt + k * 3 + 2]);
             }
             int p = at + horse.PoseAt;
@@ -272,7 +272,7 @@ namespace Hacs.Viewer
         public void Dispose() { _tack?.Dispose(); Release(); }
     }
 
-    /// <summary>A horse model as a Unity mesh for <c>Hacs/SkinnedHorse</c>: the JS points in Unity's axes (z mirrored, each triangle wound the other way), its bones in uv2 and their weights in uv3.</summary>
+    /// <summary>A horse model as a Unity mesh for <c>Hacs/SkinnedHorse</c>: the JS points in Unity's axes (z as drawn), its bones in uv2 and their weights in uv3.</summary>
     public static class HorseMeshes
     {
         public static Mesh Of(HorseModel model, string name)

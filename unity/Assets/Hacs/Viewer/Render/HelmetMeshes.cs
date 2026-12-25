@@ -5,7 +5,7 @@ namespace Hacs.Viewer
 {
     /// <summary>
     /// The Unity meshes, textures and materials of <see cref="HelmetMeshFile"/>'s pieces, made once. The JS world is right handed and Unity's is not: each mesh is
-    /// mirrored in z where it is made (z negated, normals too, every triangle wound the other way: a, c, b), as the lofted bodies and the weapons are (RENDER-PORT.md, Axes).
+    /// laid in the simulation's axes as they are drawn (SimDrawn), as the lofted bodies and the weapons are (RENDER-PORT.md, Axes).
     /// A vertex carries the albedo in its colour (alpha 255: a back face), its sheet coordinates in uv0, its roughness (x) and metalness (y) in uv1, and whether it is a hat's lacquer (z). The sheets' images
     /// become textures of the same mirroring: the page's first row is the image's top, Unity's is the bottom, so the rows are turned over.
     /// </summary>
@@ -78,7 +78,7 @@ namespace Hacs.Viewer
         /// <summary>The piece's material, made on first use (one a sheet, mode and lacquer; pieces that share them share it).</summary>
         public Material MaterialOf(int index) => _materials[index] ??= MakeMaterial(_file.Pieces[index]);
 
-        /// <summary>The mesh of a baked piece as Unity has it: mirrored in z, with tangents for the sheet's normal map. <paramref name="laid"/> and <paramref name="laidNormals"/>: where the fit laid its cloth over a head (HelmetFit), in place of the baked points.</summary>
+        /// <summary>The mesh of a baked piece as Unity has it: as SimDrawn lays it, with tangents for the sheet's normal map. <paramref name="laid"/> and <paramref name="laidNormals"/>: where the fit laid its cloth over a head (HelmetFit), in place of the baked points.</summary>
         public static Mesh Make(HelmetPiece p, float[] laid = null, float[] laidNormals = null)
         {
             float[] at = laid ?? p.Positions, to = laidNormals ?? p.Normals;

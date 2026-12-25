@@ -211,7 +211,7 @@ namespace Hacs.Viewer
         public int PoseAt => Capsules * 6 + Legs * 9;
     }
 
-    /// <summary>A weapon standing in a wound: its kind (a key of the JS WEAPONS) and where it is drawn, nine floats as <see cref="FrameBuffer.MainArms"/> holds a held one's (grip, +y, +z; z negated).</summary>
+    /// <summary>A weapon standing in a wound: its kind (a key of the JS WEAPONS) and where it is drawn, nine floats as <see cref="FrameBuffer.MainArms"/> holds a held one's (grip, +y, +z; z as drawn).</summary>
     public sealed class LooseWeapon
     {
         public string Kind;
@@ -301,10 +301,10 @@ namespace Hacs.Viewer
         /// <summary>
         /// Where weaponview.js updateArms draws the main hand's and the off hand's weapon (slice G6; a source with <see cref="IFrameSource.HasArms"/>):
         /// nine floats a fighter, the weapon's grip (its origin), its +y (along it) and its +z (the edge's way), each x y z in Unity's axes (the JS
-        /// vectors with z negated). Where no weapon is held the origin is the right hand and the vectors are zero.
+        /// vectors with z as drawn). Where no weapon is held the origin is the right hand and the vectors are zero.
         /// </summary>
         public readonly float[] MainArms, OffArms;
-        /// <summary>The way the shield faces (the JS +z with z negated), and its index in <see cref="IFrameSource.Shields"/> + 1 (0: none).</summary>
+        /// <summary>The way the shield faces (the JS +z with z as drawn), and its index in <see cref="IFrameSource.Shields"/> + 1 (0: none).</summary>
         public readonly float[] ShieldFacing;
         public readonly byte[] ShieldKind;
         /// <summary>Half width, half height of the shield (m).</summary>

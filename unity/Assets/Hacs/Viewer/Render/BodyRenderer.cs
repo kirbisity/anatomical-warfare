@@ -52,7 +52,7 @@ namespace Hacs.Viewer
             public string ArmourNote;
             /// <summary>A machine (no skin: <see cref="MachineRenderer"/> draws his shells) or a robot dog's load (never drawn as a man), else none.</summary>
             public MachineKind Machine;
-            /// <summary>His cloth's swing and hem per bone as the armour's shader reads them (Unity axes: z mirrored).</summary>
+            /// <summary>His cloth's swing and hem per bone as the armour's shader reads them (Unity axes: z as drawn).</summary>
             public readonly Vector4[] SwingRows = new Vector4[SwayBones], HemRows = new Vector4[SwayBones];
             /// <summary>The first bone of his block of the buffer (<see cref="PlanBones"/>), his skirts' swing, and his modelled kit (null: none).</summary>
             public int Block, SkirtFrame = -1;
@@ -564,7 +564,6 @@ namespace Hacs.Viewer
             // (the wind every armour's cloth takes: clothwind.js's shared uniforms, its way's z mirrored)
             Shader.SetGlobalFloat(WindTimeId, (float)ClothWind.Time);
             Shader.SetGlobalFloat(WindStrengthId, (float)ClothWind.Strength);
-            if (!Hacs.Sim.SimSpace.True) Shader.SetGlobalFloat("_HacsOldHands", 1f);
             Shader.SetGlobalVector(WindWayId, new Vector4((float)ClothWind.WayX, -(float)ClothWind.WayZ, 0f, 0f));
             GeometryUtility.CalculateFrustumPlanes(camera, _planes);
             double scale = CrowdLod.ScreenScale(camera.pixelHeight, camera.fieldOfView);
@@ -643,7 +642,7 @@ namespace Hacs.Viewer
         /// <summary>How much longer than his own neck the drawn one may be.</summary>
         private const double NeckStretch = 1.04;
 
-        /// <summary>A man's bones from fighter <paramref name="i"/>'s particles of <paramref name="frame"/> (Unity axes, z mirrored back to the JS's), carried on from his last.</summary>
+        /// <summary>A man's bones from fighter <paramref name="i"/>'s particles of <paramref name="frame"/> (Unity axes, back to the simulation's), carried on from his last.</summary>
         private void Bones(Man man, FrameBuffer frame, int i)
         {
             float[] particles = frame.Particles;

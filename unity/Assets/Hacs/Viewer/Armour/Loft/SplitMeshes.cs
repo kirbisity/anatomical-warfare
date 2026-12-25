@@ -33,10 +33,10 @@ namespace Hacs.Viewer
 
     /// <summary>
     /// The split of src/render.js skinParts made into a Unity mesh for <c>Hacs/Armour</c>: as <see cref="BodyMeshes"/> makes the plain body's (the JS
-    /// world's points with z mirrored, each triangle wound the other way, the four bones in uv2 and their weights in uv3), plus the paint in the vertex
+    /// world's points with z as drawn, the four bones in uv2 and their weights in uv3), plus the paint in the vertex
     /// colours, the loft's tile or cloth coordinates in uv0 and tangents made from them (the page's normal maps are read without tangents, by derivatives);
     /// and, given its <see cref="SwayAttributes"/>, the cloth's sway inputs: uv4 (clothSway, clothAir), uv5 clothFallOff and uv6 clothFallWay, their
-    /// vectors' z mirrored as the points' are (w as the JS has it: the shader turns the angle packed in clothFallWay.w the mirrored way round).
+    /// vectors' z as drawn as the points' are (w as the JS has it: the shader turns the angle packed in clothFallWay.w the mirrored way round).
     /// </summary>
     public static class SplitMeshes
     {
@@ -308,7 +308,7 @@ namespace Hacs.Viewer
             return new SplitMesh { Mesh = mesh, Parts = p.Parts };
         }
 
-        /// <summary>Four floats a vertex (x, y, z, w) with z mirrored.</summary>
+        /// <summary>Four floats a vertex (x, y, z, w) with z as drawn.</summary>
         private static Vector4[] Mirrored(float[] values, int vertices)
         {
             var result = new Vector4[vertices];

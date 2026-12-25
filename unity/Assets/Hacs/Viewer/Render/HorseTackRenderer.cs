@@ -337,7 +337,7 @@ namespace Hacs.Viewer
             var weights = new List<Vector4>(points.Length);
             for (int v = 0; v < points.Length; v++)
             {
-                // (hair strips face sideways: one normal, the material two-sided; horseview.js horseSideNormals, z mirrored)
+                // (hair strips face sideways: one normal, the material two-sided; horseview.js horseSideNormals, z as drawn)
                 normals[v] = new Vector3(0, 0, -1);
                 colour[v] = LookColor.ToLinear(new Color(colours[v * 3], colours[v * 3 + 1], colours[v * 3 + 2], 1f));
                 bones.Add(new Vector4(bone, 0, 0, 0));
@@ -461,7 +461,7 @@ namespace Hacs.Viewer
         /// <summary>
         /// Step fighter i's horse's hair to <paramref name="frameNumber"/> (the frames are at 60 a second; a seek or a pause steps by nothing) and write the tack's bones
         /// into its rows after <paramref name="pose"/>'s: the frame's, neck's and head's matrices are <see cref="HorsePose.Bones"/> 0, 1 and 2, the rider's
-        /// particles those of <paramref name="frame"/> (the buffer holds z mirrored) while he is on the horse.
+        /// particles those of <paramref name="frame"/> (the buffer holds z as drawn) while he is on the horse.
         /// </summary>
         public void Pose(int i, HorsePose pose, in HorseState state, FrameBuffer frame, int frameNumber)
         {

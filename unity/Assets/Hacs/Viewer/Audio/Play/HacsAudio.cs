@@ -13,7 +13,7 @@ namespace Hacs.Viewer.Audio
     /// (<see cref="WithEar"/>, in the tick JSON: what the sound log keeps is what falls within 20 m of it, as the page's world.ear).
     /// <para>
     /// The rendering, by the switch <see cref="HacsAudioSettings.PageMix"/>. Unity's (the default): every voice a 3D AudioSource at its point
-    /// (JS axes to Unity's: z negated), no roll-off of its own (the page's level at the ear has the distance in it), the page's air low-pass,
+    /// (JS axes to Unity's: z as drawn), no roll-off of its own (the page's level at the ear has the distance in it), the page's air low-pass,
     /// Steam Audio's HRTF, occlusion and reflections when the package and its spatializer are in (<see cref="SteamAudioBridge"/>), and the
     /// place's reverb set by acoustics.js's probe (12 rays, Sabine's RT60) cast at Unity's colliders, on one reverb zone at the ear, each source
     /// sending it the page's reverb and open-air shares. The page mix: the page's own placement for A/B (its speakers path: the equal-power
@@ -476,10 +476,10 @@ namespace Hacs.Viewer.Audio
             }
             Transform t = eye.transform;
             Vector3 right = t.right, up = t.up, forward = t.forward, at = t.position;
-            // three.js's matrixWorld of the same camera in JS axes: right, up, back (−forward), eye; each Unity vector's z negated.
+            // three.js's matrixWorld of the same camera in JS axes: right, up, back (−forward), eye; each Unity vector's z as drawn.
             _camera[0] = right.x; _camera[1] = right.y; _camera[2] = Hacs.Sim.SimSpace.Z(right.z);
             _camera[4] = up.x; _camera[5] = up.y; _camera[6] = Hacs.Sim.SimSpace.Z(up.z);
-            _camera[8] = -forward.x; _camera[9] = -forward.y; _camera[10] = Hacs.Sim.SimSpace.Z(-forward.z);
+            _camera[8] = -forward.x; _camera[9] = -forward.y; _camera[10] = -Hacs.Sim.SimSpace.Z(forward.z);
             _camera[12] = at.x; _camera[13] = at.y; _camera[14] = Hacs.Sim.SimSpace.Z(at.z);
             _camera[15] = 1;
             Ear.PlaceListener(listener, _circleX, _circleY, _circleZ, _camera, me == null);

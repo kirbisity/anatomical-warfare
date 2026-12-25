@@ -186,7 +186,7 @@ namespace Hacs.Viewer
             return batch;
         }
 
-        /// <summary>Decal geometry in the bake's axes as a Unity mesh: mirrored in z as <see cref="HelmetMeshes.Make"/> mirrors the pieces.</summary>
+        /// <summary>Decal geometry in the bake's axes as a Unity mesh: as SimDrawn lays it as <see cref="HelmetMeshes.Make"/> mirrors the pieces.</summary>
         public static Mesh VisorMesh(ShellDecal.Mesh visor, string name)
         {
             var points = new Vector3[visor.Count];

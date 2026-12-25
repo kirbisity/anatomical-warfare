@@ -352,7 +352,7 @@ namespace Hacs.Viewer
                     LoosePacket packet = UnityEngine.JsonUtility.FromJson<LoosePacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length));
                     LooseRow[] rows = packet.w;
                     _loose.Clear();
-                    // (the shots: the JS vectors into Unity's axes, z negated; pooled as the loose weapons are)
+                    // (the shots: the JS vectors into Unity's axes, z as drawn; pooled as the loose weapons are)
                     _arrows.Clear();
                     for (int i = 0; i < packet.a.Length; i++)
                     {
@@ -382,7 +382,7 @@ namespace Hacs.Viewer
                     }
                     for (int i = 0; i < rows.Length; i++)
                     {
-                        // (the buffer's arms hold the JS vectors with z negated: HrplReader.CopyPoints)
+                        // (the buffer's arms hold the JS vectors with z as drawn: HrplReader.CopyPoints)
                         // (pooled: no new object per row per packet)
                         if (i >= _loosePool.Count) _loosePool.Add(new LooseWeapon());
                         LooseWeapon one = _loosePool[i];
@@ -544,7 +544,7 @@ namespace Hacs.Viewer
             _loose.AddRange(_looseThen[at].Arms); _arrows.AddRange(_looseThen[at].Arrows); _bows.AddRange(_looseThen[at].Bows);
         }
 
-        /// <summary>The loose packet's things from its typed rows (the in-process path): what the JSON below gives, into the same pooled objects, the JS z negated.</summary>
+        /// <summary>The loose packet's things from its typed rows (the in-process path): what the JSON below gives, into the same pooled objects, z as drawn.</summary>
         private void ReadLoose(Hacs.Game.Frames.LooseFrame rows)
         {
             _loose.Clear();
@@ -594,7 +594,7 @@ namespace Hacs.Viewer
             }
         }
 
-        // (a lost shield among the loose things, the JS vectors with z negated)
+        // (a lost shield among the loose things, the JS vectors with z as drawn)
         private void AddShield(string kind, int bearer, float ox, float oy, float oz, float yx, float yy, float yz, float zx, float zy, float zz)
         {
             if (_loose.Count >= _loosePool.Count) _loosePool.Add(new LooseWeapon());

@@ -8,8 +8,8 @@ namespace Hacs.Viewer
     /// <summary>
     /// Rigid machine parts built from stock solids (tubes, drums, rings, balls, rounded boxes), each with its colour and finish a vertex, as the
     /// weapons' <c>Hacs/Props</c> material reads them (colour, alpha 0: not the side's; uv0: smoothness, metal). Built in the JS's axes (a bone's frame:
-    /// x forward, y along the bone; or a robot dog's: x forward, y up, z left), then made a Unity mesh mirrored in z with each triangle wound the other
-    /// way, as the hands and feet are (HandsFeetRenderer's Accumulator), so it is placed with the same matrix. Plain arrays until <see cref="Make"/>:
+    /// x forward, y along the bone; or a robot dog's: x forward, y up, z left), then made a Unity mesh as SimDrawn lays it,
+    /// as the hands and feet are (HandsFeetRenderer's Accumulator), so it is placed with the same matrix. Plain arrays until <see cref="Make"/>:
     /// built and checked without a graphics device.
     /// </summary>
     public sealed class MachineParts
@@ -271,7 +271,7 @@ namespace Hacs.Viewer
             return bad;
         }
 
-        /// <summary>The parts as one Unity mesh: mirrored in z, each triangle wound the other way (the JS's axes into Unity's), one submesh.</summary>
+        /// <summary>The parts as one Unity mesh: as SimDrawn lays it (the JS's axes into Unity's), one submesh.</summary>
         public Mesh Make(string name)
         {
             var points = new List<Vector3>(Points.Count);

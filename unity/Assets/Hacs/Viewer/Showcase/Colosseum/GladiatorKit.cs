@@ -229,7 +229,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
             }
         }
 
-        // the scutum's face in the shield's own axes (the page's mesh, mirrored in z: WeaponPlacement): a strip of the cylinder, a hair proud of the board
+        // the scutum's face in the shield's own axes (the page's mesh, as SimDrawn lays it: WeaponPlacement): a strip of the cylinder, a hair proud of the board
         private static Mesh ScutumFace(float wide, float tall, float curve, float proud)
         {
             const int across = 20;
