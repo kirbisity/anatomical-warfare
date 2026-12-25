@@ -53,6 +53,8 @@ float4 HacsKitColour(Attributes a)
     if (slot >= KIT_BADGE_SLOTS - 1) slot -= KIT_BADGE_SLOTS;
     if (slot < 0) return a.color;
     int man = (int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3;
+    // (4: a stud's, gilt or white metal by the man, his first row's w)
+    if (slot == 4) return float4(lerp(float3(0.52, 0.53, 0.55), a.color.rgb, _Bones[man].w), a.color.a);
     return float4(a.color.rgb * _Bones[man + slot].rgb, a.color.a);
 }
 

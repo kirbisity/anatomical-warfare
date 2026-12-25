@@ -67,6 +67,36 @@ namespace Hacs.Sim.Physics
             return JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) > w.Gait.Walk.Slowest * w.RunCarry.WalkFrom;
         }
 
+        // ---- standing at ease (Unity's own) ------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// No foe nearer than the first (m), a man begins to stand easier than his guard, and at the second he stands as one who waits; how fast (1/s) he settles, and how fast he is
+        /// on his guard again; how split his feet are then, of his guard's.
+        /// </summary>
+        private const double RestFrom = 10, RestFull = 15, Settles = 1.5, Wakes = 4, RestStagger = 0.25;
+
+        /// <summary>
+        /// <see cref="Fighter.Rest"/> eased on by a step: he stands upright, his feet under him and his weapon at his side (WeaponIntentFns), while no foe is near and nothing is asked of him.
+        /// Told by what his guard goes by (RunCarry), so whatever keeps that up keeps this off.
+        /// </summary>
+        private static double EaseRest(World world, Fighter fighter, double dt)
+        {
+            double clear = fighter.ClearFor, want = clear > RestFrom ? Js.Min(1, (clear - RestFrom) / (RestFull - RestFrom)) : 0;
+            if (want > 0 && (fighter.RunPose > 0 || fighter.Move != 0 || JsValueRead.Truthy(fighter.Strafe) || fighter.Brace != null || fighter.Rally != null && fighter.Punch == null || fighter.Climbing != null || !string.IsNullOrEmpty(fighter.ShieldPose)
+                || JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) > 0.3)) want = 0;
+            double next = fighter.Rest + (want - fighter.Rest) * Js.Min(1, (want > fighter.Rest ? Settles : Wakes) * dt);
+            return fighter.Rest = next < 0.01 && want == 0 ? 0 : next;
+        }
+
+        /// <summary>The stance of a man at ease: a walk's, stood still.</summary>
+        private static Stance RestStance(PoseRoom room, CfgWorld w)
+        {
+            Stance rest = room.Copy(w.Walk.Stance);
+            rest.Stagger = RestStagger;
+            rest.JsSet("stagger");
+            return rest;
+        }
+
         // ---- stances as the intent holds them (the census' Stance) ---------------------------------------------------------------------------
 
         /// <summary>
@@ -142,6 +172,8 @@ namespace Hacs.Sim.Physics
             Intent intent = room.Intent;
             // (The style's stance as his body holds it, tired or fresh: stancefit.js.)
             intent.Stance = runPose > 0 ? BlendStance(world, walking ? w.Walk.Stance : style.Stance, RunStance(room, w, null), runPose, room) : walking ? w.Walk.Stance : FitStance(world, style.Stance, fighter);
+            double rest = EaseRest(world, fighter, dt);
+            if (rest > 0) intent.Stance = BlendStance(world, intent.Stance, RestStance(room, w), rest, room);
             intent.Twist = walking ? 0 : idle.Twist;
             intent.Lean = walking ? 0 : idle.Lean;
             intent.Dip = walking ? 0 : idle.Dip;
@@ -278,8 +310,65 @@ namespace Hacs.Sim.Physics
             WeaponIntentFns.PairedGun(world, fighter, intent, dt);
             WeaveHead(world, fighter, intent, dt);
             StatesPose(world, fighter, intent, runPose, dt);
+            HipsAtLegSpeed(world, fighter, intent, dt);
+            HandsAtHisSide(world, fighter, intent, room);
             fighter.Intent = intent;
             fighter.Desired = Pose.DesiredPose(world.Engine.Physics.Vec, t, fighter.Body, room.Posed.Over(intent), room.Vec, room.Desired);
+        }
+
+        /// <summary>
+        /// The height his hips are asked to hold moves no faster than his legs can bend or straighten under him: the speed they leave the ground
+        /// by in his jump (Jump.LegsSpeed: their force over the push and their shortening speed), whatever asks for it: a stance taken or left, a
+        /// stoop for a weapon on the ground, a kneel, a duck. And the lean of his trunk over his hips, which is his hips' work too, the same
+        /// muscles': the top of his trunk is asked to move no faster about them than that. (Asked for in one step, 0.6 m and 0.6 rad of it in the
+        /// stoop, the pose was one no body could be in by then: his legs were driven flat out at a place his trunk had not reached.)
+        /// </summary>
+        private static void HipsAtLegSpeed(World world, Fighter fighter, Intent intent, double dt)
+        {
+            double H = N(fighter.Body.HeightM);
+            PoseTable pose = world.Tables.Pose.Pose;
+            double crouch = intent.Stance?.Crouch ?? pose.Crouch, stanceLean = intent.Stance?.Lean ?? pose.ForwardLean;
+            double drop = (crouch + (intent.Dip ?? 0)) * H, lean = stanceLean + (intent.Lean ?? 0);
+            double droppedTo = fighter.HipsDrop, leanedTo = fighter.HipsLean;
+            if (!double.IsNaN(droppedTo))
+            {
+                double most = Jump.LegsSpeed(world.Tables.Config, fighter) * dt, turn = most / fighter.Body.Lengths.Trunk;
+                if (drop > droppedTo + most || drop < droppedTo - most)
+                {
+                    drop = drop > droppedTo ? droppedTo + most : droppedTo - most;
+                    intent.Dip = drop / H - crouch;
+                }
+                if (lean > leanedTo + turn || lean < leanedTo - turn)
+                {
+                    lean = lean > leanedTo ? leanedTo + turn : leanedTo - turn;
+                    intent.Lean = lean - stanceLean;
+                }
+            }
+            fighter.HipsDrop = drop;
+            fighter.HipsLean = lean;
+        }
+
+        /// <summary>
+        /// A hand asked to hang at his side (PoseRoom.AtSide: a free hand at rest beside a weapon, hands swung or let down clear of a fight) is
+        /// told from his hips, not from the ground: the figures for it are a standing man's heights, so it goes down by as much as his hips are
+        /// asked under their straight-legged height this step (his stance's crouch and every dip), and a hand wholly at his side is never asked
+        /// above them. (Told from the ground, a man ducked low had the hand "by his hip" asked for above his neck.)
+        /// </summary>
+        private static void HandsAtHisSide(World world, Fighter fighter, Intent intent, PoseRoom room)
+        {
+            if (room.SideL == null && room.SideR == null) return;
+            double H = N(fighter.Body.HeightM);
+            Lengths L = fighter.Body.Lengths;
+            double drop = ((intent.Stance?.Crouch ?? world.Tables.Pose.Pose.Crouch) + (intent.Dip ?? 0)) * H, hips = L.Ankle + L.Shank + L.Thigh - drop;
+            for (int k = 0; k < 2; k++)
+            {
+                double[] point = k == 0 ? room.SideL : room.SideR;
+                double share = k == 0 ? room.SideShareL : room.SideShareR;
+                // (Asked for anew since by something else, a grip, a wound, a blow: no longer at his side.)
+                if (point == null || !ReferenceEquals(k == 0 ? intent.LHand : intent.RHand, point)) continue;
+                double y = point[1] - share * drop;
+                point[1] = share >= 1 && y > hips ? hips : y;
+            }
         }
 
         /// <summary>

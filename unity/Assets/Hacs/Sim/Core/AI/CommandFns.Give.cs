@@ -205,6 +205,9 @@ namespace Hacs.Sim.AI
             Rally(d, world, by);
             if (!world.GroupCommands.TryGetValue(by.Corner, out GroupCommand arms) || arms == null) world.GroupCommands[by.Corner] = arms = NewArms();
             if (group == "horse") OrderHorse(d, world, by.Corner, kind);
+            // (An order to all is to the horse too: a charge lets a waiting wing go, a hold reins it in, any other gives those held by order back to their wing's own time. It went past them, and
+            // they stood on their marks while the foot charged.)
+            else if (group == "all") OrderHorse(d, world, by.Corner, kind == "charge" || kind == "hold" ? kind : "free");
             if (kind == "free")
             {
                 if (group == "all")

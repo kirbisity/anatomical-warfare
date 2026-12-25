@@ -45,6 +45,14 @@ namespace Hacs.Viewer.Showcase.Fx
         public static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
         public static float Mix(float[] pair, float share) => pair[0] + (pair[1] - pair[0]) * share;
 
+        /// <summary>
+        /// The most a spark's light may burn (its intensity): the ground straight under it, <paramref name="height"/> m below, gets no more than a share of the light the day
+        /// gives that ground (<paramref name="day"/>, in the same measure). Both are thrown back by the same surface, so a bright ground (snow) and a dark one (mud) are lit up alike and neither
+        /// is blown out; the men beside the spark, a hand from it, are still lit many times over.
+        /// </summary>
+        public static float LightMost(float day, float height, float luma) => LightShare * Mathf.Max(day, LeastDay) * Mathf.Max(height, LeastHeight) * Mathf.Max(height, LeastHeight) / Mathf.Max(luma, 0.05f);
+        public const float LightShare = 0.5f, LeastDay = 0.15f, LeastHeight = 0.6f;
+
         /// <summary>src/combatfx.js sparkStrength: a meeting's strength for its sparks (0..1), its impulse on a log scale.</summary>
         public static float SparkStrength(float impulse) =>
             impulse > SparkImpulseLight ? Clamp01(Mathf.Log(impulse / SparkImpulseLight) / Mathf.Log(SparkImpulseHeavy / SparkImpulseLight)) : 0f;
@@ -96,10 +104,15 @@ namespace Hacs.Viewer.Showcase.Fx
 
         // ---- the ground's dust (src/grounddust.js GROUND_DUST)
 
+        /// <summary>A mark in ground that keeps one (free: the page has none): a foot's length, and a body part's width at weight 1 (m).</summary>
+        public const float PrintFoot = 0.3f, PrintBody = 0.2f, PrintTouch = 0.18f;
         public const float TouchHeight = 0.09f, RestSpeed = 0.35f, Soft = 1.8f, Hard = 7.5f, Scrape = 0.03f, Slide = 1.1f, TrailPerSecond = 5f;
         public const float DustCount = 6f, DustThrow = 1.7f, DustUp = 0.55f, DustRise = -0.04f;
         /// <summary>GROUND_DUST.bodies: the men read each frame.</summary>
         public const int DustMen = 14;
+        /// <summary>The most men whose feet leave prints, where the ground keeps them (free: the page has none); and how far (m) a print's middle is before the ankle over it.</summary>
+        public const int PrintMen = 48;
+        public const float PrintAhead = 0.03f;
         public static readonly float[] DustSize = { 0.45f, 1.3f }, DustLife = { 1.4f, 4.2f }, DustThick = { 0.2f, 0.55f };
 
         /// <summary>The parts GROUND_DUST.parts reads, each with its weight in the rule (a foot 1; the hips carry the trunk; a hand next to nothing), and the skin radius slot of FighterInfo.Radii it rides on.</summary>

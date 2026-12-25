@@ -103,6 +103,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(final, Edo pass 3) A cool rim on the men where they face the sky (HacsUrpForward's _HacsNightRim, linear): black cloth parts from
         /// dark ground. Black: none.</summary>
         public float RimR, RimG, RimB;
+        /// <summary>The share of that rim a steel surface takes (0: none, a harness then stands by its mirror alone): a moon's edge along a helmet.</summary>
+        public float RimSteel;
         /// <summary>(final) The low broad leaves' colour (PlacePlants: shrubs, dock, bracken) kept this much (1 whole; under 1 toward an olive grey and darker).</summary>
         public float LowLeafGain = 1f;
         /// <summary>(live1) The ground's scans' tiles times this (1: the scans' own): the steppe's sand from high up repeated in a grid at 5 m.</summary>
@@ -441,7 +443,9 @@ namespace Hacs.Viewer.Showcase.Places
             look.Name = "steppe edge";
             look.SkyMapPath = "Assets/ThirdParty/PolyHaven/wasteland_clouds_puresky/wasteland_clouds_puresky_4k.hdr";
             look.SkyMapSunU = 0.6f; look.SkyMapSunEl = 7f; look.SkyMapShare = 1f;
-            look.SkyMapGain = 0.78f; look.SkyMapContrast = 1.15f; look.SkyMapPivot = 0.6f; look.SkyMapMost = 4f; look.SkyMapSaturation = 0.7f; look.SkyMapHaze = 0.15f; look.SkyMapHazeRise = 0.1f;
+            // (desert 4, seen: toward the sun the cloud was one white; its light eased under 2.2 and the contrast up, so the cloud keeps its shape there)
+            look.LowLeafGain = 0.2f;   // (the few leafy plants among the dry scrub are dry too)
+            look.SkyMapGain = 0.78f; look.SkyMapContrast = 1.3f; look.SkyMapPivot = 0.6f; look.SkyMapMost = 2.2f; look.SkyMapSaturation = 0.7f; look.SkyMapHaze = 0.15f; look.SkyMapHazeRise = 0.1f;
             return look;
         }
 
@@ -513,7 +517,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static PlaceWeatherLook For(string place, string weatherName, bool ownWeather, bool dry = false, bool night = false)
         {
-            PlaceWeatherLook look = night ? (place != null && Nights.TryGetValue(place, out PlaceWeatherLook own) ? own : BlueHour)
+            PlaceWeatherLook look = night && weatherName == "heavysnow" ? SnowfallNight : night ? (place != null && Nights.TryGetValue(place, out PlaceWeatherLook own) ? own : BlueHour)
                 : place != null && weatherName != null && Named.TryGetValue(place + ":" + weatherName, out PlaceWeatherLook here) ? here   // (a weather's finish at one place only: "sarhu:mist")
                 : weatherName != null && Named.TryGetValue(weatherName, out PlaceWeatherLook named) ? named
                 : dry && weatherName != null && System.Array.IndexOf(DryWeathers, weatherName) >= 0 ? Steppe

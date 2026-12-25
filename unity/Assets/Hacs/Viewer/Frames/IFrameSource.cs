@@ -73,6 +73,9 @@ namespace Hacs.Viewer
         /// </summary>
         Hacs.Sim.Engine.PlaceFxView PlaceFx => Hacs.Sim.Engine.PlaceFxView.None;
 
+        /// <summary>The floor the men stand on (<see cref="Hacs.Sim.Engine.PlaceFxView.Floor"/>, the sim's axes); null: a source that does not say (a replay file).</summary>
+        System.Func<double, double, double, double> Floor => null;
+
         /// <summary>The weapon table: a frame's <see cref="FrameBuffer.MainKind"/> indexes it.</summary>
         IReadOnlyList<WeaponInfo> Weapons { get; }
 
@@ -214,6 +217,8 @@ namespace Hacs.Viewer
         public string Kind;
         /// <summary>Lying on the ground (knocked out, let go, a dead man's) rather than standing in a wound.</summary>
         public bool Dropped;
+        /// <summary>1 and the number of the man whose it was, for a lost shield (its middle, its height's way and its face's in <see cref="Arms"/>); 0: a weapon.</summary>
+        public int Shield;
         public readonly float[] Arms = new float[9];
     }
 

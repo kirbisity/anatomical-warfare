@@ -18,6 +18,7 @@ namespace Hacs.Menu.UI
         private readonly Label _note;
         private readonly Button[] _sides = new Button[3];
         private readonly Button[] _plays = new Button[3];
+        private Button _stands;
         private readonly VisualElement _units;
         private readonly Button _erase, _fight;
         private Button _general;
@@ -32,6 +33,7 @@ namespace Hacs.Menu.UI
 
         private readonly SideSaves _saves;
         private TextField _name, _code;
+        private Label _codeNote;
         private VisualElement _kept;
         private string _picked;
         private CustomTools _tools;
@@ -204,6 +206,9 @@ namespace Hacs.Menu.UI
             play.Add(_plays[0]);
             play.Add(_plays[1]);
             play.Add(_plays[2]);
+            _stands = SetupKit.Pill(W("enemyStands"), () => { Sheet.EnemyStands = !Sheet.EnemyStands; SetupKit.Mark(_stands, Sheet.EnemyStands); }, 13f);
+            _stands.name = "enemy-stands";
+            play.Add(_stands);
             panel.Add(play);
 
             if (sheet.IsCustom)
@@ -276,6 +281,8 @@ namespace Hacs.Menu.UI
             codes.Add(SetupKit.Pill(W("copyCode"), CopyCode, 13f));
             codes.Add(SetupKit.Pill(W("pasteCode"), PasteCode, 13f));
             panel.Add(codes);
+            _codeNote = CodeWords.Line();
+            panel.Add(_codeNote);
             ShowKept();
         }
 
@@ -327,6 +334,7 @@ namespace Hacs.Menu.UI
             _code.value = code;
             GUIUtility.systemCopyBuffer = code;
             Say(W("copied"));
+            CodeWords.Show(_codeNote, W("copied"), true);
         }
 
         // Paste: the text field's code if it holds one, else the clipboard's.
@@ -334,9 +342,11 @@ namespace Hacs.Menu.UI
         {
             string code = string.IsNullOrWhiteSpace(_code.value) ? GUIUtility.systemCopyBuffer : _code.value;
             int men = _saves.LoadCode(_corner, code);
-            if (men < 0) { Say(W("notCode")); return; }
+            string wrong = CodeWords.Wrong(code, CodeKind.Side, men > 0);
+            CodeWords.Show(_codeNote, W(wrong ?? "loaded") + (wrong == null ? " " + men + " " + W("men") : ""), wrong == null);
+            if (wrong != null) return;
             _code.value = "";
-            Say(W("loaded") + " " + men + " " + W("men"));
+            Say(_codeNote.text);
             Refresh();
         }
 
@@ -369,6 +379,8 @@ namespace Hacs.Menu.UI
         private void PickPlay(int side)
         {
             Sheet.PlayAs = side;
+            _stands.style.display = Sheet.IsCustom ? DisplayStyle.Flex : DisplayStyle.None;   // (a battle card keeps its own battle)
+            SetupKit.Mark(_stands, Sheet.EnemyStands);
             SetupKit.Mark(_plays[0], side == 0);
             SetupKit.Mark(_plays[1], side == 1);
             SetupKit.Mark(_plays[2], side == MusterSheet.Watch);

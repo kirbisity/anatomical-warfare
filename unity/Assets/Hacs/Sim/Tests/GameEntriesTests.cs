@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Hacs.Content;
 using Hacs.Game;
@@ -8,6 +9,7 @@ using Hacs.Game.Frames;
 using Hacs.Game.Host;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
 using NUnit.Framework;
 
 namespace Hacs.Sim.Tests
@@ -76,6 +78,20 @@ namespace Hacs.Sim.Tests
                 byte[] payload = o.Done();
                 run.Host.Receive(LivePackets.Tick, payload, payload.Length);
             }
+        }
+
+        /// <summary>One tick of the most steps with the player's hands (keys, stick, view) in it.</summary>
+        private static void TickWith(Run run, int at, byte[] hands)
+        {
+            var o = new HrplWriter(256);
+            double dt = HostSpec.MostSteps * SimStep.Step;
+            o.F64(dt);
+            o.F64(1);
+            o.F64(at * dt);
+            o.U8(0);
+            o.Bytes(hands);
+            byte[] payload = o.Done();
+            run.Host.Receive(LivePackets.Tick, payload, payload.Length);
         }
 
         /// <summary>Every battle card's key (scenarios.js SCENARIOS), as the menu's Battle Mode starts them.</summary>
@@ -187,6 +203,91 @@ namespace Hacs.Sim.Tests
             Assert.That(run.Host.World.Fighters.Count, Is.GreaterThanOrEqualTo(2));
             Tick(run, 50);
             Assert.That(run.Errors, Is.Empty, "50 ticks on the canal town");
+        }
+
+        /// <summary>
+        /// A duel opens on every place Deadliest Warrior and the sandbox offer (tables/sandbox.json places) and steps past the first blows: none throws "not ported", each man stands on
+        /// the ground drawn there and within the floor.
+        /// </summary>
+        [TestCaseSource(nameof(DuelPlaces)), Timeout(600000)]
+        public void ADuel_OpensAndStepsOnEveryPlaceOffered(string place)
+        {
+            Run run = Start("{\"mode\":\"versus\",\"red\":[\"mingGuandao\"],\"blue\":[\"ronin\"],\"place\":\"" + place + "\"}", 3, -1);
+            Assert.That(run.Errors, Is.Empty, "the start");
+            World world = run.Host.World;
+            Assert.That(world.Fighters.Count, Is.EqualTo(2));
+            foreach (Fighter man in world.Fighters)
+            {
+                Assert.That(Math.Abs(man.Root[0]), Is.LessThan(world.Arena.HalfX));
+                Assert.That(Math.Abs(man.Root[1]), Is.LessThan(world.Arena.HalfZ));
+            }
+            Tick(run, 120);
+            Assert.That(run.Errors, Is.Empty, "120 ticks");
+            foreach (Fighter man in world.Fighters) Assert.That(PelvisOver(world, man), Is.InRange(0.1, 1.4), "on the ground, not sunk nor in the air");
+        }
+
+        private static IEnumerable<string> DuelPlaces()
+        {
+            string file = Path.Combine(Repo, "unity", "Assets", "StreamingAssets", "Content", "tables", "sandbox.json");
+            return Data.ParseJson(File.ReadAllText(file), "sandbox.json")["tables"]["SANDBOX"]["places"].Items.Select(p => p.Text());
+        }
+
+        private static double PelvisOver(World world, Fighter man)
+        {
+            int at = P.Pelvis * 3;
+            GridWorks works = FieldWorks.WorksOf(world.Memo, world.Arena);
+            return man.X[at + 1] - (works != null ? FieldWorks.ReliefAt(works, man.X[at], man.X[at + 2]) : 0);
+        }
+
+        /// <summary>Pyongyang's duel is fought where its battles are, before the wall, and the wall is solid: a man put at its foot and pressed into it does not get through.</summary>
+        [Test, Timeout(600000)]
+        public void ADuelAtPyongyang_StandsBeforeTheWall_AndTheWallIsSolid()
+        {
+            GameContent content = HostData.Value.Game;
+            GameBout duel = GameEntries.Create(GameEntry.Parse("{\"mode\":\"versus\",\"red\":[\"mingGuandao\"],\"blue\":[\"ronin\"],\"place\":\"pyongyang\"}"), 3, content);
+            Fighter red = duel.World.Fighters[0], blue = duel.World.Fighters[1];
+            Assert.That((red.Root[0] + blue.Root[0]) / 2, Is.EqualTo(-33).Within(0.5));
+            Assert.That(red.Root[0], Is.LessThan(blue.Root[0]));
+            Assert.That(duel.World.Arena.Works.Walls, Is.Not.Empty);
+            GridWorks works = FieldWorks.WorksOf(duel.World.Memo, duel.World.Arena);
+            foreach (Fighter man in duel.World.Fighters) Assert.That(Math.Abs(man.X[P.LFoot * 3 + 1] - FieldWorks.ReliefAt(works, man.X[P.LFoot * 3], man.X[P.LFoot * 3 + 2])), Is.LessThan(0.3), "his feet on the ground there");
+            Run run = Start(duel.Entry.Json(), 3, 0);
+            Fighter me = run.Host.World.Fighters[0], foe = run.Host.World.Fighters[1];
+            Fighters.PlaceOnFloor(foe, -60, 0, 0, Math.PI);
+            Fighters.PlaceOnFloor(me, -0.5, 0, 0, 0);
+            byte[] walk = Encoding.UTF8.GetBytes("{\"view\":{\"eye\":[-6,0],\"at\":[2,0],\"half\":0.6},\"stick\":{\"dx\":0,\"dy\":-1,\"amount\":1}}");
+            double most = double.NegativeInfinity;
+            for (int i = 0; i < 300; i++)
+            {
+                TickWith(run, i, walk);
+                most = Math.Max(most, me.X[P.Pelvis * 3]);
+            }
+            Assert.That(run.Errors, Is.Empty);
+            Assert.That(most, Is.GreaterThan(-0.4), "he pressed on to it");
+            Assert.That(most, Is.LessThan(1.6), "and no farther (the wall's foot is at 1)");
+        }
+
+        /// <summary>A duel's opening: for its seconds both stand and nobody strikes, though a man is played; the player's first key ends it.</summary>
+        [Test, Timeout(600000)]
+        public void ADuelsOpening_HoldsBoth_TillItsTimeOrTheFirstKey()
+        {
+            const string Entry = "{\"mode\":\"versus\",\"red\":[\"mingGuandao\"],\"blue\":[\"ronin\"],\"place\":\"colosseum\",\"faceOff\":3}";
+            Assert.That(GameEntry.Parse(GameEntry.Parse(Entry).Json()).FaceOff, Is.EqualTo(3));
+            Run run = Start(Entry, 5, -1);
+            World world = run.Host.World;
+            double red = world.Fighters[0].Root[0], blue = world.Fighters[1].Root[0];
+            while (world.Time < 2.9) Tick(run, 1);
+            Assert.That(world.Fighters[0].Root[0], Is.EqualTo(red).Within(0.35));
+            Assert.That(world.Fighters[1].Root[0], Is.EqualTo(blue).Within(0.35));
+            foreach (SimEvent e in world.Events) Assert.That(e.Kind, Is.Not.EqualTo(EventKinds.Landed).And.Not.EqualTo(EventKinds.Clash));
+            double apart = blue - red;
+            for (int i = 0; i < 600 && Math.Abs(apart - (world.Fighters[1].Root[0] - world.Fighters[0].Root[0])) < 0.5; i++) Tick(run, 1);
+            Assert.That(Math.Abs(apart - (world.Fighters[1].Root[0] - world.Fighters[0].Root[0])), Is.GreaterThanOrEqualTo(0.5), "then they go at each other");
+            Run played = Start(Entry, 5, 0);
+            Tick(played, 10);
+            Assert.That(played.Host.Host.FaceOff, Is.EqualTo(3));
+            TickWith(played, 10, Encoding.UTF8.GetBytes("{\"keys\":[{\"key\":\"w\",\"down\":true,\"t\":0.2}]}"));
+            Assert.That(played.Host.Host.FaceOff, Is.Zero);
         }
 
         [TestCase("lastgate"), TestCase("story")]

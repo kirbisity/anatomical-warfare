@@ -51,5 +51,11 @@ namespace Hacs.Sim.Engine
             _gapsTables = t;
             return _gapsRead = view;
         }
+
+        /// <summary>How he sits a horse by his kit and people (Mounted.SeatFor), looked up once: not a key of any record, looked up again where it is missing.</summary>
+        internal RiderSeat Seat;
+
+        /// <summary>Whether Seat holds the answer (which may be null).</summary>
+        internal bool SeatKnown;
     }
 }

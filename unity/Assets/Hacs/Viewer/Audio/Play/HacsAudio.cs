@@ -50,8 +50,35 @@ namespace Hacs.Viewer.Audio
         /// <summary>The engine's own occlusion (engine.js blocked: 12 dB and a 900 Hz low-pass behind a solid) by Unity's colliders; off where Steam Audio occludes.</summary>
         public bool OccludeByColliders;
 
+        /// <summary>
+        /// The moment of the fight watched again (s), while it is (LiveWatch.Replay); null: the fight as it goes on. The sound then is the fight's as it was heard, taken from what was kept of it
+        /// (<see cref="SoundMemory"/>) as the moment goes by, at the pace it goes by; stood still, wound back or leapt over, nothing but the place's own.
+        /// </summary>
+        public Func<double> Replay;
+        /// <summary>The fights whose sound is kept with their frames (men at most: LiveJsFrames.LooseKeptMen).</summary>
+        public int KeptMen = 24;
+        private readonly SoundMemory _memory = new SoundMemory();
+        private readonly List<SoundEvent> _again = new List<SoundEvent>();
+        private readonly List<AudioFighter> _then = new List<AudioFighter>();
+        private bool _replaying;
+        private double _replayAt, _replaySpeed = 1;
+        /// <summary>A leap of the moment longer than this between two of the sound's ticks (s) is not played through; the slowest and the fastest a sound is run.</summary>
+        private const double Leap = 0.4, SlowestRun = 0.35, FastestRun = 2;
+
         /// <summary>What it did (the proof's counts): packets heard, takes and thuds started, cues with no clip, cues that cut a source short, stings.</summary>
         public int Packets, TakesStarted, ThudsStarted, NoClip, Cut, Stings;
+
+        /// <summary>How many of its sources are playing now (the beds' and the sting's with them).</summary>
+        public int Playing
+        {
+            get
+            {
+                int n = _sting != null && _sting.Source.isPlaying ? 1 : 0;
+                foreach (HacsAudioVoice voice in _pool) if (voice.Source.isPlaying) n++;
+                foreach (Bed bed in _beds) if (bed != null) n += (bed.Left != null && bed.Left.Source.isPlaying ? 1 : 0) + (bed.Right != null && bed.Right.Source.isPlaying ? 1 : 0);
+                return n;
+            }
+        }
 
         private readonly List<SoundEvent> _events = new List<SoundEvent>();
         private readonly List<AudioFighter> _fighters = new List<AudioFighter>();
@@ -98,7 +125,8 @@ namespace Hacs.Viewer.Audio
         }
 
         /// <summary>A sound packet (0x8d: feed.mjs soundPacket's JSON), on the main thread (LiveSim.Pump → LiveJsFrames.Apply).</summary>
-        public static void Hear(byte[] payload, int length, Hacs.Game.Frames.SoundFrame typed = null)
+        /// <param name="moment">The moment of the fight it came with (s, its newest frame's), for the fight watched again; NaN: not kept.</param>
+        public static void Hear(byte[] payload, int length, Hacs.Game.Frames.SoundFrame typed = null, double moment = double.NaN)
         {
             HacsAudio audio = Current;
             if (audio == null || audio.Director == null) { typed?.Release(); return; }
@@ -114,7 +142,7 @@ namespace Hacs.Viewer.Audio
             string text = Encoding.UTF8.GetString(payload, 0, length);
             if (!ParseAside || ViewerWorkers.AsBefore)
             {
-                try { audio.HearPacket(AudioJson.Parse(text), typed); }
+                try { audio.HearPacket(AudioJson.Parse(text), typed, moment); }
                 catch (Exception e) { Debug.LogWarning("[audio] a sound packet could not be read: " + e.Message); }
                 typed?.Release();
                 AppliedCost.Hear(at, 1);
@@ -122,7 +150,7 @@ namespace Hacs.Viewer.Audio
             }
             // (round 26, the live frame's tail: a packet's JSON (500 men's heads and states) read on a viewer worker, not in the sim's Pump on the main
             // thread; heard in arrival order at the next frames' start, once read)
-            var heard = new Heard { Text = text, Typed = typed };
+            var heard = new Heard { Text = text, Typed = typed, Moment = moment };
             audio._heard.Enqueue(heard);
             ViewerWorkers.Queue(Parse, heard);
             AppliedCost.Hear(at, 0);
@@ -138,6 +166,7 @@ namespace Hacs.Viewer.Audio
             /// <summary>(slice P-SOUND) The men as typed arrays (the in-process live path), else null: they are in the JSON.</summary>
             public Hacs.Game.Frames.SoundFrame Typed;
             public string Error;
+            public double Moment;
             public volatile bool Done;
         }
 
@@ -159,7 +188,7 @@ namespace Hacs.Viewer.Audio
             {
                 Heard heard = _heard.Dequeue();
                 if (heard.Error != null) { Debug.LogWarning("[audio] a sound packet could not be read: " + heard.Error); heard.Typed?.Release(); continue; }
-                try { HearPacket(heard.Packet, heard.Typed); }
+                try { HearPacket(heard.Packet, heard.Typed, heard.Moment); }
                 catch (Exception e) { Debug.LogWarning("[audio] a sound packet could not be read: " + e.Message); }
                 heard.Typed?.Release();
             }
@@ -211,10 +240,20 @@ namespace Hacs.Viewer.Audio
         {
             Director.Reset();
             _events.Clear();
+            _memory.Clear();
+            _replaying = false;
             _winner = null;
         }
 
-        private void HearPacket(AudioJson packet, Hacs.Game.Frames.SoundFrame typed = null)
+        private void HearPacket(AudioJson packet, Hacs.Game.Frames.SoundFrame typed, double moment)
+        {
+            if (packet["voices"]?.Items != null) NewWorld();
+            int first = _events.Count;
+            ReadPacket(packet, typed);
+            if (!double.IsNaN(moment) && _fighters.Count <= KeptMen) _memory.Add(moment, packet.Num("time"), _events, first, _fighters);
+        }
+
+        private void ReadPacket(AudioJson packet, Hacs.Game.Frames.SoundFrame typed)
         {
             Packets++;
             if (typed != null && typed.HasEvents)
@@ -228,7 +267,6 @@ namespace Hacs.Viewer.Audio
             if (voices?.Items != null)
             {
                 // A new world's first packet: what never changes of its men, and its place.
-                NewWorld();
                 _voices.Clear();
                 foreach (AudioJson v in voices.Items) _voices[v.Int("id", 0)] = AudioVoice.FromJson(v);
                 _corners.Clear();
@@ -325,6 +363,47 @@ namespace Hacs.Viewer.Audio
             _silenced.Clear();
         }
 
+        // ---- the fight watched again
+
+        // Into the replay and out of it: what was sounding stops, and neither goes on into the other.
+        private void Watched()
+        {
+            bool now = Replay != null;
+            if (now == _replaying) return;
+            _replaying = now;
+            Hush();
+            if (now) { _replayAt = Replay(); _replaySpeed = 1; }
+        }
+
+        private void Hush()
+        {
+            foreach (HacsAudioVoice voice in _pool)
+            {
+                if (voice.Chain == null) continue;
+                voice.Source.Stop();
+                voice.Chain = null;
+                voice.Free = 0;
+            }
+            Director.Active.Clear();
+            Director.Reset();
+        }
+
+        // The events between the moment last heard and now, and the men as they were: none while it stands still or goes back.
+        private void Again(double step)
+        {
+            _again.Clear();
+            _then.Clear();
+            double at = Replay(), gone = at - _replayAt;
+            if (gone < -1e-4 || gone > Leap) Hush();
+            else if (gone > 1e-4)
+            {
+                _memory.Between(_replayAt, at, _again);
+                _memory.MenAt(at, _then);
+                _replaySpeed += (Math.Max(SlowestRun, Math.Min(FastestRun, gone / step)) - _replaySpeed) * 0.5;
+            }
+            _replayAt = at;
+        }
+
         // ---- each frame
 
         private static readonly Unity.Profiling.ProfilerMarker HacsUpdateMarker = new Unity.Profiling.ProfilerMarker("Hacs.HacsAudio.Update");
@@ -342,16 +421,23 @@ namespace Hacs.Viewer.Audio
                 AppliedCost.Hear(at, Packets - before);
             }
             double now = AudioSettings.dspTime;
-            float dt = Time.unscaledDeltaTime;
+            // (a film's frames are each as long as they say, however long they took to make)
+            float dt = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;
+            Watched();
             Mix();
             PlaceListener();
             Outcome();
             double step = Director.Clock(dt);
             if (step > 0)
             {
-                Director.Tick(now, step, _events, _fighters);
-                _events.Clear();
-                foreach (AudioCue cue in Director.Cues) Render(cue);
+                if (_replaying) Again(step);
+                Director.Tick(now, step, _replaying ? _again : _events, _replaying ? _then : _fighters);
+                if (!_replaying) _events.Clear();
+                foreach (AudioCue cue in Director.Cues)
+                {
+                    if (_replaying && Math.Abs(_replaySpeed - 1) > 0.02) cue.RunAt(_replaySpeed);
+                    Render(cue);
+                }
                 if (Director.Sting != null) PlaySting(Director.Sting);
             }
             FrameBytes.Mark("sound: cues");
@@ -383,7 +469,8 @@ namespace Hacs.Viewer.Audio
         private void PlaceListener()
         {
             Camera eye = Viewer != null ? Viewer.ViewCamera : Camera.main;
-            int player = Player != null ? Player() : -1;
+            // (watched again, he hears from where the camera is, whoever he played)
+            int player = Player != null && !_replaying ? Player() : -1;
             Director.PlayerId = player;
             AudioFighter me = null;
             if (player >= 0) foreach (AudioFighter f in _fighters) if (f.Id == player && !double.IsNaN(f.Head[0])) me = f;

@@ -71,6 +71,10 @@ namespace Hacs.Menu
         public string Fight;
         public int Seed = 1;
         public int PlayAs = -1;
+        /// <summary>A duel's opening (s): the two stand in their guards and look at each other before either may strike (GameEntry.FaceOff), or till the player's first key; 0: none.</summary>
+        public double FaceOff;
+        /// <summary>A custom battle's side that stands still ("red", "blue"; null: neither): GameEntry.Still.</summary>
+        public string Still;
         /// <summary>What the loading screen and the run's line call it.</summary>
         public string Title;
         /// <summary>The loading card's lines under the title (a battle's place and date, its blurb), or null (main.js levelLoadInfo). Not part of the host's entry; kept for a rematch.</summary>
@@ -136,6 +140,8 @@ namespace Hacs.Menu
                 Json.Object(Json.Parse(KitsJson), "the fighters' kits");
                 o.Append(",\"kits\":").Append(KitsJson);
             }
+            if (FaceOff > 0) o.Append(",\"faceOff\":").Append(FaceOff.ToString(CultureInfo.InvariantCulture));
+            if (Still != null) o.Append(",\"still\":").Append(Quote(Still));
             if (FacesJson != null)
             {
                 Json.Object(Json.Parse(FacesJson), "the fighters' faces");
@@ -167,6 +173,8 @@ namespace Hacs.Menu
             if (FightersJson != null) o.Append(",\"fighters\":").Append(FightersJson);
             if (KitsJson != null) o.Append(",\"kits\":").Append(KitsJson);
             if (FacesJson != null) o.Append(",\"faces\":").Append(FacesJson);
+            if (FaceOff > 0) o.Append(",\"faceOff\":").Append(FaceOff.ToString(CultureInfo.InvariantCulture));
+            if (Still != null) o.Append(",\"still\":").Append(Quote(Still));
             if (FaceJson != null) o.Append(",\"face\":").Append(FaceJson);
             if (Fight != null) o.Append(",\"fight\":").Append(Quote(Fight));
             o.Append(",\"seed\":").Append(Seed.ToString(CultureInfo.InvariantCulture)).Append(",\"playAs\":").Append(PlayAs.ToString(CultureInfo.InvariantCulture));
@@ -191,6 +199,8 @@ namespace Hacs.Menu
             if (o.TryGetValue("sandbox", out object sandbox) && sandbox != null) r.SandboxJson = Write(sandbox);
             if (o.TryGetValue("fighters", out object fighters) && fighters != null) r.FightersJson = Write(fighters);
             if (o.TryGetValue("kits", out object kits) && kits != null) r.KitsJson = Write(kits);
+            if (o.TryGetValue("still", out object still) && still is string stands) r.Still = stands;
+            if (o.TryGetValue("faceOff", out object faceOff) && faceOff is double wait) r.FaceOff = wait;
             if (o.TryGetValue("faces", out object faces) && faces != null) r.FacesJson = Write(faces);
             if (o.TryGetValue("face", out object face) && face != null) r.FaceJson = Write(face);
             return r;

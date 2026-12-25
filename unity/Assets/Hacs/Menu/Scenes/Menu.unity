@@ -171,6 +171,8 @@ MonoBehaviour:
   portraitCard: {fileID: 2800000, guid: e14b3d6b92e781244aff414360bbfa4e, type: 3}
   portraitSetsIndex: {fileID: 4900000, guid: b52d7513c2cc42cd849aa50e40b6e2aa, type: 3}
   portraitSets: {fileID: 2800000, guid: 52c97cd63a394be299d169804c0a12b0, type: 3}
+  weaponPicturesIndex: {fileID: 4900000, guid: 9c943f9c1d54437397e9d1cb2d7b4ac3, type: 3}
+  weaponPictures: {fileID: 2800000, guid: dea529cb06814297921c62b72f107517, type: 3}
   posterImages:
   - {fileID: 2800000, guid: bfc9f8bfe7a1d6a44984261dd7c37736, type: 3}
   - {fileID: 2800000, guid: 0e10df97c399e924a9bc3d618168dcf1, type: 3}

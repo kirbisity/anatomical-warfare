@@ -126,6 +126,14 @@ namespace Hacs.Viewer.Audio
 
         public bool Machine => Voice != null && Voice.Machine;
 
+        /// <summary>The man as he is now, to keep.</summary>
+        public AudioFighter Copy()
+        {
+            var kept = new AudioFighter { Id = Id, State = State, Dormant = Dormant, Crawling = Crawling, Panicked = Panicked, Fear = Fear, Adrenaline = Adrenaline, Exertion = Exertion, Voice = Voice };
+            for (int k = 0; k < 3; k++) { kept.Head[k] = Head[k]; kept.Pelvis[k] = Pelvis[k]; }
+            return kept;
+        }
+
         /// <summary>(slice P-SOUND) Man `i` of a typed frame: what <see cref="Read(AudioJson)"/> takes from the JSON of the same man.</summary>
         public void Read(Hacs.Game.Frames.SoundFrame f, int i)
         {

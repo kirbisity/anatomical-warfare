@@ -456,12 +456,15 @@ namespace Hacs.Viewer
                 double top = Edge(current)(hand * reach) - 0.004;
                 double slope = reach / (top - crossAt);
                 double level = wide / PageMath.Cos(PageMath.Atan(slope));
+                // (Unity: the under-robe's edge only as wide as shows, and a finger's breadth under the robe's own band: the bands lie 2 mm apart, and as he moved the whole width
+                // of it came through the robe in ragged patches)
+                double shows = shift > 0 ? Math.Min(level, (shift + 0.006) * level / wide) : level, from = hand > 0 ? -level / 2 : level / 2 - shows;
                 var grid = new DecalTarget[steps + 1][];
                 for (int step = 0; step <= steps; step++)
                 {
                     double up = top + ((to(slope) - top) * step) / steps;
                     grid[step] = new DecalTarget[columns + 1];
-                    for (int column = 0; column <= columns; column++) grid[step][column] = new[] { up, hand * (slope * (up - crossAt) - shift) + (column / (double)columns - 0.5) * level };
+                    for (int column = 0; column <= columns; column++) grid[step][column] = new[] { up, hand * (slope * (up - crossAt) - shift) + from + (column / (double)columns) * shows };
                 }
                 return grid;
             };
@@ -482,7 +485,7 @@ namespace Hacs.Viewer
                         double left = share * reach;
                         double high = top(left) - 0.001;
                         double up = low + ((high - low) * row) / rows;
-                        grid[row][k] = new[] { up, share * Math.Max(0.006, Math.Min(reach, slope * (up - crossAt) + wide * 0.2)) };
+                        grid[row][k] = new[] { up, share * Math.Max(0.006, Math.Min(reach, slope * (up - crossAt) - wide * 0.5 + 0.004)) };
                     }
                 }
                 return grid;
@@ -492,8 +495,8 @@ namespace Hacs.Viewer
             // one first covers its whole width)
             DecalOn(mesh, piece, Band(-1, slope => crossAt + under / (2 * slope) + 0.004, under), CollarLift[0] + CollarLift[1] * 1, inner, bones);
             DecalOn(mesh, piece, Band(1, slope => crossAt + under / (2 * slope) + 0.004, under), CollarLift[0] + CollarLift[1] * 2, inner, bones);
-            DecalOn(mesh, piece, Band(-1, _ => crossAt + 0.003, 0), CollarLift[0] + CollarLift[1] * 3, role, bones);
-            DecalOn(mesh, piece, Band(1, _ => footAt, 0), CollarLift[0] + CollarLift[1] * 4, role, bones);
+            DecalOn(mesh, piece, Band(-1, _ => crossAt + 0.003, 0), CollarLift[0] + CollarLift[1] * 3 + 0.003, role, bones);
+            DecalOn(mesh, piece, Band(1, _ => footAt, 0), CollarLift[0] + CollarLift[1] * 4 + 0.003, role, bones);
         }
     }
 }

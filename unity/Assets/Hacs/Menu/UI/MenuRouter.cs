@@ -47,6 +47,9 @@ namespace Hacs.Menu.UI
         // (the armour sets at card size, for the set's pop-up: their sheet and its index)
         [SerializeField] private TextAsset portraitSetsIndex;
         [SerializeField] private Texture2D portraitSets;
+        // (the weapons' pictures and their index: Hacs > Draw the weapon pictures)
+        [SerializeField] private TextAsset weaponPicturesIndex;
+        [SerializeField] private Texture2D weaponPictures;
 
         private readonly Stack<(VisualElement Root, string Group, IDisposable Owner)> _stack = new Stack<(VisualElement, string, IDisposable)>();
         private Strings _strings;
@@ -404,7 +407,10 @@ namespace Hacs.Menu.UI
             screen.Back += Back;
             screen.Fought += (red, blue) =>
             {
-                if (StartGame(screen.Stage.Request(fighters, red, blue, Environment.TickCount & 0x7fffffff))) VersusStage.ReturnPending = true;
+                GameRequest request = screen.Stage.Request(fighters, red, blue, Environment.TickCount & 0x7fffffff);
+                Hacs.Prefs.BattleSky.PickWeather(request.Place, screen.Stage.WeatherAsked);
+                Hacs.Prefs.BattleSky.Pick(request.Place, screen.Stage.HourAsked);
+                if (StartGame(request)) VersusStage.ReturnPending = true;
             };
             Push(screen.Root, HomeScreen.PosterGroup, screen);
             if (wear != null) screen.MakeFighterWith(wear);
@@ -415,8 +421,8 @@ namespace Hacs.Menu.UI
         private PortraitSheets _portraitSheets;
 
         private PortraitSheets Sheets() =>
-            _portraitSheets ??= new PortraitSheets(portraitIndex != null ? PortraitIndex.FromJson(portraitIndex.text, portraitSets != null ? portraitSetsIndex?.text : null) : null,
-                portraitSmall, portraitCard, portraitSets);
+            _portraitSheets ??= new PortraitSheets(portraitIndex != null ? PortraitIndex.FromJson(portraitIndex.text, portraitSets != null ? portraitSetsIndex?.text : null, weaponPictures != null ? weaponPicturesIndex?.text : null) : null,
+                portraitSmall, portraitCard, portraitSets, weaponPictures);
 
         /// <summary>The sim's data folder: Assets/Hacs/Sim/Data in the editor, HACS_Data/Hacs/Sim/Data in a player (as the live host's data, CSharpSim.DataDir).</summary>
         private static string SimDataDir => System.IO.Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
@@ -457,7 +463,7 @@ namespace Hacs.Menu.UI
             // (the fighter builder and My fighters: the Deadliest Warrior creator and the one store of fighters kept, as the web's sandbox builder has them)
             VersusFighters fighters = VersusFighters.Load(ReadSimData);
             MyFighters mine = fighters.Saves(ReadSaved, WriteSaved);
-            var screen = new SandboxScreen(sandboxLayout, _strings, _sandbox, fighters, mine, fighters.Creator(mine));
+            var screen = new SandboxScreen(sandboxLayout, _strings, _sandbox, fighters, mine, fighters.Creator(mine), Sheets());
             screen.KeptFace = () => { CustomFaceStore faces = FaceStore(); return faces.Worn ? faces.Load() : null; };
             screen.EditFace = EditFace;
             screen.Back += Back;

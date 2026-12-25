@@ -77,7 +77,7 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (double[] w in Ways) off = Math.Min(off, Math.Max(Math.Max(w[0] - x, x - w[1]), Math.Max(w[2] - z, z - w[3])));
             // (round 4: the paving green in patches: moss and grass where feet seldom fall, against the walls and in the worn hollows; the middle of a way mostly clean)
             double edge = PlaceLandscape.Smooth(Math.Max(0, -off) / 5.0), green = PlaceRelief.Noise(x / 2.6, z / 2.6, 59) * 0.6 + PlaceRelief.Noise(x / 0.9, z / 0.9, 60) * 0.4;
-            double mossy = Math.Max(0, Math.Min(1, (green - 0.5 - 0.22 * edge) * 3.2)) * 0.55;
+            double mossy = Math.Max(0, Math.Min(1, (green - 0.6 - 0.3 * edge) * 3.2)) * 0.3;   // (seen: at 0.55 from 0.5 the square was a blotched navy and olive)
             double way = (1 - PlaceLandscape.Smooth(off / 1.5)) * (1 - mossy), yards = 0.45 + 0.35 * PlaceRelief.Noise(x / 6.0, z / 6.0, 57);
             double town = 1 - PlaceLandscape.Smooth(Math.Max(Math.Abs(x) - 120, Math.Max(-56 - z, z - 62)) / 12);
             // (final, pass 2: the towpaths along the canal's and the side canals' banks out through the fields, and a dyke path to the north and the south)
@@ -214,19 +214,25 @@ namespace Hacs.Viewer.Showcase.Places
             void Square()
             {
                 P3 At0(double x, double z) => new P3(x, 0, z);
-                TownMesh M(double x, double z) => Mesh(At0(x, z));
+                // (seen: in the street's small blocks the gutters and the pools made a block as wide as the square, and the houses in it were hidden for the view from anywhere on it.
+                // The town's coarse blocks, never hidden: all of this is low or at the walls)
+                TownMesh M(double x, double z) => merge.On(x, z, false, true).Mesh;
                 int D(double x, double z) => Math.Max(1, Detail(At0(x, z), true));
                 GiwaKit.Well(M(-20.6, -2.6), new TownFrame(At0(-20.6, -2.6), 20), house, 3);
                 GiwaKit.LiftedSlabs(M(-22.6, -8.2), At0(-22.6, -8.2), 1.25, house, 7);
-                string[] cloths = { "indigocloth", "fadedred", "palecloth" };
-                double[] stalls = { -5.2, -0.6, 5.4 };
-                for (int k = 0; k < stalls.Length; k++)
-                    GiwaKit.Stall(M(20.7, stalls[k]), new TownFrame(At0(20.7, stalls[k]), -90 + 8 * (TownMesh.Hash(k, 1, 75) - 0.5)), 2.3 + 0.5 * TownMesh.Hash(k, 2, 75), cloths[k % 3], house, D(20.7, stalls[k]), 30 + k);
-                GiwaKit.Stall(M(-25.2, 3.6), new TownFrame(At0(-25.2, 3.6), 90), 2.6, "indigocloth", house, D(-25.2, 3.6), 44);
-                GiwaKit.Cart(M(20.2, 9.3), new TownFrame(At0(20.2, 9.3), 205), house, D(20.2, 9.3));
-                foreach (double[] r in new[] { new[] { -21.4, 2.0 }, new[] { -13.6, 3.0 }, new[] { 14.6, 2.0 } })
-                    GiwaKit.Rack(M(r[0], 9.8), new TownFrame(At0(r[0], 9.8), 0), (int)r[1], (int)(r[0] * 10) + 200);
-                GiwaKit.Stall(M(-3.2, 10.1), new TownFrame(At0(-3.2, 10.1), 180), 2.6, "fadedred", house, D(-3.2, 10.1), 41);
+                // (the market only where the level has one (PlaceVariants: not beside Qi Jiguang's army); the town is built anew each time it is stood, so a level change takes it)
+                if (PlaceVariants.Has("canaltown", PlaceVariants.Level, "market"))
+                {
+                    string[] cloths = { "indigocloth", "fadedred", "palecloth" };
+                    double[] stalls = { -5.2, -0.6, 5.4 };
+                    for (int k = 0; k < stalls.Length; k++)
+                        GiwaKit.Stall(M(20.7, stalls[k]), new TownFrame(At0(20.7, stalls[k]), -90 + 8 * (TownMesh.Hash(k, 1, 75) - 0.5)), 2.3 + 0.5 * TownMesh.Hash(k, 2, 75), cloths[k % 3], house, D(20.7, stalls[k]), 30 + k);
+                    GiwaKit.Stall(M(-25.2, 3.6), new TownFrame(At0(-25.2, 3.6), 90), 2.6, "indigocloth", house, D(-25.2, 3.6), 44);
+                    GiwaKit.Cart(M(20.2, 9.3), new TownFrame(At0(20.2, 9.3), 205), house, D(20.2, 9.3));
+                    foreach (double[] r in new[] { new[] { -21.4, 2.0 }, new[] { -13.6, 3.0 }, new[] { 14.6, 2.0 } })
+                        GiwaKit.Rack(M(r[0], 9.8), new TownFrame(At0(r[0], 9.8), 0), (int)r[1], (int)(r[0] * 10) + 200);
+                    GiwaKit.Stall(M(-3.2, 10.1), new TownFrame(At0(-3.2, 10.1), 180), 2.6, "fadedred", house, D(-3.2, 10.1), 41);
+                }
                 foreach (double[] b in new[] { new[] { -13.5, 1.0 }, new[] { -2.5, 0.0 }, new[] { 20.0, 1.0 } })
                 {
                     var f = new TownFrame(new P3(b[0], Water, -12.75), 90 + 3 * TownMesh.Hash((int)b[0], 3, 75));

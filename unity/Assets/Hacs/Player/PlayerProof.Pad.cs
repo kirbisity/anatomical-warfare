@@ -126,6 +126,7 @@ namespace Hacs.Player
             yield return Step("the armour roster", RosterByPad(), "11-roster");
             yield return Step("settings", OneScreen("settings", "settings", null), "12-settings");
             yield return Step("a button given other work, and back", RebindByPad(), "13-rebind");
+            yield return Step("My face", FaceByPad(), "13b-face");
             yield return Step("out of the settings", Back("home"), null);
             yield return Step("in Chinese", Do(() => Speak(Lang.Zh), 1f), "14-home-zh");
             Speak(Lang.En);
@@ -135,9 +136,20 @@ namespace Hacs.Player
             yield return Step("the wheel", PadOrders(_hand), "18-order");
             yield return Step("the pause and its settings", PauseByPad(), "19-pause");
             yield return Step("photo mode, and out of it", PhotoByPad(), null);
-            yield return Step("left for the menu", LeaveByPad(), "20-menu-again");
+            yield return Step("the battle fought to its end", ToEnd(), null);
+            yield return Step("the result, put away and shown again", BattleEndByPad(), "20-end");
+            yield return Step("from the result to the menu", MenuFrom("battle-menu"), "20b-menu-again");
+            yield return Step("the sandbox: a side made, the fight begun", SandboxByPad(), "21-sandbox-fight");
+            yield return Step("left by the pause", LeaveByPad(), null);
+            yield return Step("the sandbox again, fought to its end", SandboxAgain(), null);
+            yield return Step("a duel's end, and B to the menu", DuelEndByPad(), "22-duel-end");
+            yield return Step("the tutorial: its card for a pad", TutorialByPad(), "23-tutorial");
+            yield return Step("every step passed over from the pause, to the done card", TutorialThrough(), "24-tutorial-done");
+            yield return Step("B to the menu", DoneToMenu(), null);
             if (_hand != null) InputSystem.RemoveDevice(_hand);
             _hand = null;
+            yield return null;
+            yield return null;
             yield return Step("the pad pulled out: the keys' caps again", Do(() => Expect(!PadDevice.Using, "the hints still show a pad"), 0.3f), null);
             yield return Home();
         }
@@ -256,7 +268,12 @@ namespace Hacs.Player
             yield return Choose("armour");
             yield return On(Pads.ScopeName);
             yield return Trigger(false);
-            yield return Tap(GamepadButton.South, 0.6f);
+            string on = FocusName();
+            bool opened = false;
+            IEnumerator press = Tap(GamepadButton.South, 0.1f);
+            while (press.MoveNext()) { yield return press.Current; opened |= MenuRoot.Q("info-pop") != null; }
+            for (int i = 0; i < 30; i++) { yield return null; opened |= MenuRoot.Q("info-pop") != null; }
+            Note("A on " + on + (opened ? " opened its card" : " opened nothing") + (opened && MenuRoot.Q("info-pop") == null ? ", which closed again" : ""));
             yield return On("info-pop");
             yield return Tap(GamepadButton.East, 0.4f);
             yield return Steer(() => MenuRoot.Q<DropdownField>(), "a filter");
@@ -344,8 +361,159 @@ namespace Hacs.Player
             yield return Steer(() => Hud.InPause("hud-photo"), "photo mode");
             yield return Tap(GamepadButton.South, 0.6f);
             Expect(Hud.Photo, "photo mode did not open");
+            Vector3 was = Camera.main.transform.position;
+            _grip.leftStick = new Vector2(0f, 1f);
+            Feed();
+            yield return new WaitForSecondsRealtime(0.8f);
+            _grip.leftStick = Vector2.zero;
+            Feed();
+            yield return new WaitForSecondsRealtime(0.4f);
+            float flown = (Camera.main.transform.position - was).magnitude;
+            Note("the camera flew " + flown.ToString("0.0") + " m");
+            Expect(flown > 0.8f, "the stick did not fly the camera");
+            yield return Shot(_walkPath + "-19b-photo");
             yield return Tap(GamepadButton.East, 0.5f);
             Expect(!Hud.Photo, "a button did not end it");
+        }
+
+        private IEnumerator FaceByPad()
+        {
+            for (int i = 0; i < 5 && Scoped("face-open") == null; i++) yield return Tap(GamepadButton.RightShoulder, 0.4f);
+            yield return Choose("face-open");
+            yield return On("face-screen");
+            // (a slider moved and put back by the X beside it, its group closed and opened, a view by the shoulder)
+            SliderInt slider = MenuRoot.Query<SliderInt>().Where(s => s.name != null && s.name.StartsWith("face-slider-", StringComparison.Ordinal) && Shown(s)).First();
+            Expect(slider != null, "no slider on the face screen");
+            string name = slider.name;
+            int was = slider.value;
+            yield return Steer(name);
+            for (int i = 0; i < 3; i++) yield return Tap(GamepadButton.DpadRight, 0.1f);
+            int moved = ((SliderInt)Scoped(name)).value;
+            Expect(moved != was, "right did not move " + name);
+            yield return Tap(GamepadButton.West, 0.4f);
+            Expect(((SliderInt)Scoped(name)).value != moved, "X did not put " + name + " back");
+            yield return Tap(GamepadButton.RightShoulder, 0.5f);
+            Note(name + ": " + was + ", moved to " + moved + ", then " + ((SliderInt)Scoped(name)).value);
+            yield return On("face-screen");
+            yield return Back("settings");
+        }
+
+        private IEnumerator BattleEndByPad()
+        {
+            yield return On("end");
+            yield return Tap(GamepadButton.East, 0.5f);
+            Expect(Hud.ResultClosed, "B did not put the result away");
+            yield return Tap(GamepadButton.Start, 0.5f);
+            yield return Steer(() => Hud.InPause("hud-result"), "Show the result");
+            yield return Tap(GamepadButton.South, 0.6f);
+            Expect(!Hud.ResultClosed, "the result did not come back");
+            yield return On("end");
+        }
+
+        private IEnumerator MenuFrom(string button)
+        {
+            yield return Steer(() => Pads.Panel(button), button);
+            yield return Tap(GamepadButton.South, 0.5f);
+            yield return AtHome();
+        }
+
+        private IEnumerator AtHome()
+        {
+            yield return Until(() => AtMenu() && GameSession.Current.Phase == GamePhase.Menu, 90, "back at the menu");
+            yield return Until(() => Pads.ScopeName != null && Pads.Focus != null, 10, "the pad on the menu again");
+            yield return Outside("home");
+        }
+
+        private IEnumerator SandboxByPad()
+        {
+            yield return Outside("home");
+            yield return Choose("sandbox");
+            yield return On("sandbox");
+            yield return Choose("sandbox-more");
+            yield return On("sandbox");
+            // (a unit added from the list, one more of it by its +)
+            yield return Steer("add-red");
+            yield return Tap(GamepadButton.South, 0.4f);
+            yield return On("pad-list");
+            yield return Tap(GamepadButton.DpadDown, 0.1f);
+            yield return Tap(GamepadButton.South, 0.5f);
+            Expect(Pads.ScopeName == "sandbox", "the list did not close: " + Pads.ScopeName);
+            yield return On("sandbox");
+            yield return Tap(GamepadButton.Start, 0.5f);
+            yield return Playing();
+        }
+
+        private IEnumerator Playing()
+        {
+            GameSession session = GameSession.Current;
+            yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 600, "loading");
+            Expect(session.Phase == GamePhase.Playing, "after loading: " + session.Phase + " " + session.Outcome);
+            yield return new WaitForSecondsRealtime(2f);
+        }
+
+        private IEnumerator SandboxAgain()
+        {
+            yield return Outside("home");
+            yield return Choose("sandbox");
+            yield return On("sandbox");
+            yield return Tap(GamepadButton.Start, 0.5f);
+            yield return Playing();
+            yield return ToEnd();
+        }
+
+        private IEnumerator DuelEndByPad()
+        {
+            yield return On("end");
+            yield return Tap(GamepadButton.East, 0.5f);
+            // (men on both sides more than one: the battle's result, whose B puts it away)
+            if (BattleHud.Running != null && BattleHud.Running.ResultClosed) yield return LeaveByPad();
+            yield return AtHome();
+        }
+
+        private static Hacs.Player.Tutorial.TutorialOverlay LessonCard
+        {
+            get
+            {
+                Expect(Hacs.Player.Tutorial.TutorialOverlay.Running != null, "the tutorial's card is not up");
+                return Hacs.Player.Tutorial.TutorialOverlay.Running;
+            }
+        }
+
+        private IEnumerator TutorialByPad()
+        {
+            yield return Outside("home");
+            yield return Choose("tutorial");
+            for (int i = 0; i < 3 && GameSession.Current.Phase == GamePhase.Menu; i++) yield return Tap(GamepadButton.Start, 1f);
+            yield return Playing();
+            VisualElement card = LessonCard.GetComponent<UIDocument>().rootVisualElement;
+            Label how = card.Q<Label>("tutorial-pad-skip");
+            Expect(how != null && Shown(how), "the card does not say how a pad passes over a step");
+            Note("the card: " + how.text);
+            Expect(PadLessons.Of(CSharpSim.Data.Tutorial.Current.Key, Lang.En) != null, "the first step is not said for a pad");
+        }
+
+        private IEnumerator TutorialThrough()
+        {
+            int steps = CSharpSim.Data.Tutorial.Current.Count, passed = 0;
+            for (int i = 0; i < steps + 4 && !CSharpSim.Data.Tutorial.Current.Finished; i++)
+            {
+                int at = CSharpSim.Data.Tutorial.Current.Index;
+                yield return Tap(GamepadButton.Start, 0.35f);
+                yield return Steer(() => Hud.InPause("hud-skip-step"), "Skip");
+                yield return Tap(GamepadButton.South, 0.35f);
+                yield return Until(() => CSharpSim.Data.Tutorial.Current.Finished || CSharpSim.Data.Tutorial.Current.Index != at, 10, "the next step after " + at);
+                passed++;
+            }
+            Note(passed + " steps passed over of " + steps);
+            Expect(CSharpSim.Data.Tutorial.Current.Finished, "the part did not end");
+            yield return On("tutorial-finish");
+            Expect(FocusName() == "finish-next", "the choice stands on " + FocusName());
+        }
+
+        private IEnumerator DoneToMenu()
+        {
+            yield return Tap(GamepadButton.East, 0.5f);
+            yield return AtHome();
         }
 
         private IEnumerator LeaveByPad()

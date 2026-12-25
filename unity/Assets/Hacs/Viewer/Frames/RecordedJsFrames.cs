@@ -74,6 +74,7 @@ namespace Hacs.Viewer
         public string Key { get; }
         /// <summary>A replay file does not carry the place's soft ground and fires (HRPL has no such record): None, unless the caller who knows the place sets it (slice U-PLACEFX).</summary>
         public Hacs.Sim.Engine.PlaceFxView PlaceFx { get; set; } = Hacs.Sim.Engine.PlaceFxView.None;
+        public System.Func<double, double, double, double> Floor => PlaceFx?.Floor;
         public int FrameCount { get; }
         public bool Live => false;
         public int FighterCount => _fighters.Length;

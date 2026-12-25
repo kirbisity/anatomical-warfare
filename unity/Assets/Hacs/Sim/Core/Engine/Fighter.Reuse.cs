@@ -8,6 +8,34 @@ namespace Hacs.Sim.Engine
 {
     public sealed partial class Fighter
     {
+        /// <summary>
+        /// He marches at ease under an Advance (CommandFns.MarchAtEase: no enemy near), and carries a long weapon upright. Said anew each time he thinks of his order, so nothing keeps it.
+        /// </summary>
+        internal bool MarchesAtEase;
+
+        /// <summary>
+        /// How far he stands at ease, 0 (his guard's stance) to 1: a man on his feet with nothing to do and no foe near (IntentFns.EaseRest); and how far off the nearest foe is as
+        /// his guard has it (m: from where that man will be by the time a guard is up; 0: he is not to let it down), noted by IntentFns.RunCarry each step.
+        /// </summary>
+        internal double Rest, ClearFor;
+
+        // How far under his standing height his hips were last asked to be (m), and how far his trunk to lean over them (rad): IntentFns.HipsAtLegSpeed moves
+        // both at his legs' speed. NaN: not yet asked.
+        internal double HipsDrop = double.NaN, HipsLean = double.NaN;
+
+        // The bodies a limp man lay on in his last step awake (Contacts.PushApart: another's trunk, shoulders or head under his), two at most,
+        // and how long he has been awake since he was woken out of being gone (Solver.Rouse; s, NaN: never woken): asleep, he is held still
+        // only while what holds him up is.
+        internal Fighter RestsOnA, RestsOnB;
+        internal double RousedFor = double.NaN;
+
+        internal void RestOn(Fighter other)
+        {
+            if (ReferenceEquals(RestsOnA, other) || ReferenceEquals(RestsOnB, other)) return;
+            if (RestsOnA == null) RestsOnA = other;
+            else RestsOnB = other;
+        }
+
         private List<JointAtLimit> _limitSlots;
 
         /// <summary>

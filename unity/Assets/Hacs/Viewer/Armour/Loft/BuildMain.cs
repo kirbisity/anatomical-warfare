@@ -512,7 +512,9 @@ namespace Hacs.Viewer
             bool armoured = Js2.Truthy(look.Get("armor"));
             bool robeCollar = Js2.Truthy(topShape.Get("collar"));
             bool zip = Js2.Truthy(topLook.Get("zip")), waistcoatOver = Js2.Truthy(topLook.Get("waistcoat"));
-            double topNeckAt = Js2.Truthy(topShape) ? topShape.Get("neck").Number : 0;
+            double topNeckAt = Js2.Truthy(topShape) ? NeckOf() : 0;
+            // (Unity: a drape may close the neck higher)
+            double NeckOf() => Js2.Num(LooseCloth.Of(topLook).Get("neck"), topShape.Get("neck").Number);
             PaintFunc topPattern = (ring, angle, index, step) =>
             {
                 // (a wrapped robe's collar round the nape: its own top edge, behind the neck's sides)
@@ -542,7 +544,8 @@ namespace Hacs.Viewer
                     }
                     case "flannel":
                         if (ahead > 0.2 && across < 0.22) return "shirt";
-                        return ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
+                        // (Unity: checked only where the look has checks: a plain jacket of this cut, a wokou's or a villager's, was mottled light and dark)
+                        return (Js2.Truthy(topLook.Get("check")) || Js2.Truthy(topLook.Get("pattern"))) && ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
                     case "aloha":
                         if (ahead > 0.2 && across < 0.25) return "skin";
                         return (index * 3 + step * 5) % 7 == 0 ? "pattern" : "top";
@@ -773,7 +776,14 @@ namespace Hacs.Viewer
                 int[] robeBones = Js2.Truthy(topShape.Get("skirtLegs")) ? new[] { Rig.Pelvis, Rig.LThigh, Rig.RThigh, Rig.LShin, Rig.RShin } : hanging3;
                 // (on skirt bones a crowd man's long robe keeps all its sides: with half of them none of its points behind go with a leg stretched back, which stands out of it whole)
                 mesh.Tube |= Js2.Num(topShape.Get("skirt"), 0) >= 1;
-                Loft(mesh, topSkirt, LoftSkirts.On && drapedSkirt && detail == null ? 2 * sides : Js2.Num(topShape.Get("skirt"), 0) >= 1 ? (int)LOFT.Get("sides").Number : sides, color: "top", inflate: Js2.Num(topShape.Get("skirtLoose"), 1.2), capStart: false, capEnd: false, bones: (ring, front) => robeBones);
+                // (Unity: a long robe falls in between his legs, before and behind, the more the nearer its hem: round all the way down it hung about him like a bell)
+                bool longRobe = Js2.Num(topShape.Get("skirt"), 0) >= 1;
+                double Between(ArmourRing ring, double angle)
+                {
+                    double front = Math.Atan2(Math.Sin(angle), Math.Cos(angle)) / 0.42, back = Math.Atan2(Math.Sin(angle - Math.PI), Math.Cos(angle - Math.PI)) / 0.42;
+                    return 1 - 0.24 * (double.IsNaN(ring.Hung) ? 0 : ring.Hung) * (Math.Exp(-front * front) + 0.75 * Math.Exp(-back * back));
+                }
+                Loft(mesh, topSkirt, LoftSkirts.On && drapedSkirt && detail == null ? 2 * sides : Js2.Num(topShape.Get("skirt"), 0) >= 1 ? (int)LOFT.Get("sides").Number : sides, color: "top", inflate: Js2.Num(topShape.Get("skirtLoose"), 1.2), capStart: false, capEnd: false, bones: (ring, front) => robeBones, shape: longRobe ? Between : (ShapeFunc)null);
                 // (Unity: `skirtWeighAt`, a long robe weighed no lower than this far down the thigh (thigh lengths): below it every point takes the
                 // bones of the ring there at its angle, so it hangs from the hips and is carried part way with the thighs, not swung out along them)
                 DressValue weighTo = topShape.Get("skirtWeighAt");
@@ -851,7 +861,7 @@ namespace Hacs.Viewer
                 // :5609-5617 (under a coat of the kit closed at the neck, the shirt ends behind at the coat's neck)
                 double coatTop = double.NegativeInfinity;
                 foreach (DressValue piece in ArmorPieces(kit, "trunk", "l")) coatTop = Math.Max(coatTop, piece[1].Number);
-                double topNeck = topShape.Get("neck").Number;
+                double topNeck = NeckOf();
                 HolesFunc behind = null;
                 if (coatTop >= LOFT.Get("closedJoint").Get("top").Get("trunk").Number && coatTop < topNeck && !lowDetail) behind = (t, angle) => t > coatTop && PageMath.Cos(angle) < 0;
                 // (:5612 a tailored coat's trunk ends at its own `body`: its skirt hangs on below, CoatSkirt)
@@ -870,7 +880,7 @@ namespace Hacs.Viewer
                 }
                 if (Js2.Truthy(topShape.Get("jabot"))) throw Unported("a top's jabot");
                 // (:5627 a wrapped robe's collar bands and the under-robe in its opening, not under armour, where they are not seen)
-                if (robeCollar && !lowDetail && !armoured) WrappedCollarOn(mesh, mesh.TopPiece, topShape.Get("collar"), neckR, "trim", "shirt", Abdomen);
+                if (robeCollar && !lowDetail && !armoured && !LooseCloth.Of(topLook).Get("collar").IsObject) WrappedCollarOn(mesh, mesh.TopPiece, topShape.Get("collar"), neckR, "trim", "shirt", Abdomen);
                 // (:5629 a martial-arts belt, about 4-5 cm wide round the jacket at the hips, lofted after it so it is held outside it)
                 if (Js2.Truthy(topShape.Get("beltOver"))) Loft(mesh, ShortsRings(0.05, 0.15, 2), sides, color: "trim2", inflate: topLoose + 0.15, capStart: false, capEnd: false, bones: Abdomen);
                 // (:5631-5639 over long hakama, their koshi-ita: a board in the cloth, one stiff body on the small of the back above the cords, laid over the
@@ -962,13 +972,20 @@ namespace Hacs.Viewer
             // (Unity: the kit's outermost trunk piece, which its straps are laid on)
             ArmourRings strapRings = null;
             double strapInflate = 0;
+            double vested = 0;
             foreach (DressValue piece in ArmorPieces(kit, "trunk", "l"))
             {
                 double from = piece[0].Number, to = piece[1].Number, inflate = piece[2].Number;
                 DressValue paint = piece[3];
                 // (Unity: a cloth vest tucked in under its sash over a robe ends there; its hem stood out below, between the sash and the skirt, and tore through both)
                 DressValue sash = kit.Get("belt");
-                if (paint.IsString && paint.Text == "cloth" && Js2.Truthy(topShape.Get("skirt")) && sash.IsArray && sash.Count > 0 && sash[0].IsNumber && sash[0].Number > from) from = sash[0].Number + 0.025;
+                if (paint.IsString && paint.Text == "cloth" && Js2.Truthy(topShape.Get("skirt")) && sash.IsArray && sash.Count > 0 && sash[0].IsNumber)
+                {
+                    from = Math.Max(from, sash[0].Number + 0.025);
+                    // (and clear of the robe it is worn over, which came through it at the waist in teeth)
+                    inflate = Math.Max(inflate, Math.Max(Js2.Num(topShape.Get("loose"), 1) + 0.045, Js2.Num(topShape.Get("skirtLoose"), 1) + 0.025));
+                    vested = inflate;
+                }
                 bool sharpPale = SharpPale(paint);
                 // (a boned piece is cut close and curved all the way up: LOFT.boned.rings times the rings)
                 double bonedRings = Js2.Truthy(paint.Get("boning")) && !lowDetail ? LOFT.Get("boned").Get("rings").Number : 1;
@@ -980,7 +997,7 @@ namespace Hacs.Viewer
                 if (inflate >= strapInflate) { strapRings = rings; strapInflate = inflate; }
                 // :5679-5687 (a kit's steel breastplate, rigidBreastplate, is ridged and its borders roped)
                 bool ridgedPiece = Js2.Truthy(kit.Get("rigidBreastplate")) && paint.IsString && paint.Text == "steel";
-                TablePiece(rings, inflate, sharpPale ? Js2.Text("cloth") : paint, Abdomen, ridgedPiece ? RidgedPlate : (ShapeFunc)null, "trunk", PaintPieces.PieceMaterial(paint),
+                TablePiece(rings, inflate, sharpPale ? Js2.Text("cloth") : paint, inflate == vested ? (ring, front) => ring.T < 0.3 ? hanging : Abdomen(ring, front) : (BonesFunc)Abdomen, ridgedPiece ? RidgedPlate : (ShapeFunc)null, "trunk", PaintPieces.PieceMaterial(paint),
                     ridgedPiece ? (ring, angle, index, step) => Roped(ring, step) ?? "steel" : (PaintFunc)null);
                 // (its ridged front wears the breastplate's own tile)
                 mesh.PatchTile = ridgedPiece && mesh.SteelUv ? DetailMaps.ArmourTileOf(armorKind, "steel", "trunk") : null;
@@ -1004,9 +1021,12 @@ namespace Hacs.Viewer
             foreach (DressValue piece in ArmorPieces(kit, "belt", "l"))
             {
                 double from = piece[0].Number, to = piece[1].Number, inflate = piece[2].Number;
+                // (a sash of cloth bound over a vest lies on it: at the belt's own distance it stood off his waist like a hoop)
+                if (vested > 0 && piece[3].IsString) inflate = Math.Min(inflate, vested + 0.05);
                 DressValue paint = piece[3];
                 ArmourRings rings = ShortsRings(from, to, Count(3));
-                TablePiece(rings, inflate, paint, Abdomen, null, "belt", PaintPieces.PieceMaterial(paint));
+                // (and goes with his hips, not a thigh)
+                TablePiece(rings, inflate, paint, vested > 0 ? (ring, front) => hanging : (BonesFunc)Abdomen, null, "belt", PaintPieces.PieceMaterial(paint));
                 if (Js2.Truthy(paint.Get("plaques")) && !lowDetail) PlaquesOn(mesh, rings, inflate * 1.03, (int)paint.Get("plaques").Number, "gold", Abdomen);
             }
             // :5700-5705 straps across the trunk
@@ -1300,7 +1320,7 @@ namespace Hacs.Viewer
                     double outerSide = left ? 1 : -1;
                     PaintFunc sleevePattern = (ring, angle, index, step) => role;
                     if (own && Js2.Truthy(topLook.Get("stripe"))) sleevePattern = (ring, angle, index, step) => PageMath.Sin(angle) * outerSide > 0.85 ? "stripe" : "top";
-                    if (own && topKind == "flannel") sleevePattern = (ring, angle, index, step) => ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
+                    if (own && topKind == "flannel" && (Js2.Truthy(topLook.Get("check")) || Js2.Truthy(topLook.Get("pattern")))) sleevePattern = (ring, angle, index, step) => ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
                     if (own && topKind == "aloha") sleevePattern = (ring, angle, index, step) => (index * 3 + step * 5) % 7 == 0 ? "pattern" : "top";
                     // (:5877-5881 a torn sleeve: a short coarse tube cut where this side's ends, one torn off at the shoulder)
                     DressValue tornSleeve = worn.Get("torn");
@@ -1316,7 +1336,8 @@ namespace Hacs.Viewer
                     if (Js2.Truthy(worn.Get("sleeveFlare")))
                     {
                         double flareTo = worn.Get("sleeveFlare").Number;
-                        ArmourRings upper = UpperArmRings(head, 1.05, Count(6));
+                        bool drapedHang = own && !plate && !armoured && LooseCloth.Of(topLook).IsObject;
+                        ArmourRings upper = UpperArmRings(drapedHang ? Math.Max(head, -0.1) : head, drapedHang ? 1.14 : 1.05, FoldRows(Count(6), drapedHang));
                         double elbowSize = Math.Max(upper[upper.Count - 1].Depth, upper[upper.Count - 1].Width);
                         double hang = Js2.Num(worn.Get("sleeveHang"), 0);
                         double mid = hang != 0 ? sleeveLoose : sleeveLoose * (1 + (flareTo - 1) * (1.35 / (sleeve + 0.3)));
@@ -1331,7 +1352,7 @@ namespace Hacs.Viewer
                                 double share = Math.Max(0, Math.Min(1, (ring.T - hangFrom[0].Number) / (hangFrom[1].Number - hangFrom[0].Number)));
                                 ring.Hang = hang * share * share * (3 - 2 * share);
                             }
-                        ArmourRings fore = Bagged(Widened(ForearmRings(0.05, sleeve - 1, Count(4)), mid, mouth, hang != 0 ? 0 : elbowSize), hang, hang);
+                        ArmourRings fore = Bagged(Widened(ForearmRings(drapedHang ? -0.05 : 0.05, sleeve - 1, Count(4)), mid, mouth, hang != 0 ? 0 : elbowSize), hang, hang);
                         // (the bag falls to the low side of the arm, each part by its own bone's turn: fallOf)
                         if (hang != 0)
                         {
@@ -1339,6 +1360,8 @@ namespace Hacs.Viewer
                             foreach (ArmourRing ring in fore) ring.Fall = left ? Rig.LForearm : Rig.RForearm;
                         }
                         int corner = mesh.Indices.Count;
+                        // (Unity: with a drape of its own its head lies down the shoulder's line, LooseCloth: as lofted the two stood up beside his neck like cushions)
+                        if (drapedHang) OnLimb(bag, LooseCloth.UpperSleeve, left);
                         Loft(mesh, bag, round, paint: sleevePattern, shape: Flared, capStart: false, capEnd: false);
                         // (what is laid on the robe's trunk lies over the sleeve's head too: pieceFace)
                         if (own && mesh.TopPiece != null) mesh.TopPiece.Joined.Add(new[] { corner, mesh.Indices.Count });

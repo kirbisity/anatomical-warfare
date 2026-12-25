@@ -93,7 +93,7 @@ namespace Hacs.Viewer.Showcase.Fx
         /// and over it a column of smoke <paramref name="column"/> times a house fire's (0: none), <paramref name="smoke"/> its colour under the hour's light
         /// (the particles are unlit: grey by day, near black by night). Kept apart from the fight's blazes, which come and go with its source.
         /// </summary>
-        public void AddPlace(Vector3 at, float fire, float column, Color smoke, float glow = 0f)
+        public void AddPlace(Vector3 at, float fire, float column, Color smoke, float glow = 0f, float thick = 0f)
         {
             Fire f;
             if (fire > 0f) f = Make("Place fire " + _place.Count, fire, false);
@@ -107,8 +107,8 @@ namespace Hacs.Viewer.Showcase.Fx
             f.Root.position = at;
             if (column > 0f)
             {
-                f.Column = FxParts.Make(f.Root, "Column", _smoke, 90, -0.002f);
-                Rising(f.Column, column, smoke);
+                f.Column = FxParts.Make(f.Root, "Column", _smoke, Mathf.RoundToInt(90 * (1f + 2f * thick)), -0.002f);
+                Rising(f.Column, column, smoke, thick);
             }
             if (fire > 0f && glow > 0f)
             {
@@ -136,26 +136,29 @@ namespace Hacs.Viewer.Showcase.Fx
         public int PlaceFires => _place.Count;
 
         // a siege's smoke: slow, wide, leaning with the wind as it climbs and thinning into the haze
-        private static void Rising(ParticleSystem s, float size, Color colour)
+        private static void Rising(ParticleSystem s, float size, Color colour, float thick = 0f)
         {
             float k = Mathf.Sqrt(size);
             var main = s.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(20f, 28f);
             main.startSize = new ParticleSystem.MinMaxCurve(2.4f * size, 4f * size);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
-            main.startColor = colour;
-            var e = s.emission; e.enabled = true; e.rateOverTime = 2f;
+            // (desert 4, thick: a signal fire's one column: more puffs, each fainter, born close and all carried the same way, so they overlap into one leaning body)
+            float tight = Mathf.Clamp01(thick);
+            main.startColor = thick > 0f ? new Color(colour.r, colour.g, colour.b, colour.a / (1f + 0.6f * thick)) : colour;
+            var e = s.emission; e.enabled = true; e.rateOverTime = 2f * (1f + 2f * thick);
             var shape = s.shape;
             shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 0.6f * size;
+            shape.radius = Mathf.Lerp(0.6f, 0.3f, tight) * size;
             shape.position = new Vector3(0, 0.6f * size, 0);
             var v = s.velocityOverLifetime;
             v.enabled = true;
             v.space = ParticleSystemSimulationSpace.World;
-            v.x = new ParticleSystem.MinMaxCurve(ColumnLean.x * 0.7f * k, ColumnLean.x * 1.2f * k);
-            v.y = new ParticleSystem.MinMaxCurve(1.5f * k, 2.1f * k);
-            v.z = new ParticleSystem.MinMaxCurve(ColumnLean.y * 0.7f * k, ColumnLean.y * 1.2f * k);
+            float lo = Mathf.Lerp(0.7f, 0.92f, tight), hi = Mathf.Lerp(1.2f, 1.04f, tight);
+            v.x = new ParticleSystem.MinMaxCurve(ColumnLean.x * lo * k, ColumnLean.x * hi * k);
+            v.y = new ParticleSystem.MinMaxCurve(Mathf.Lerp(1.5f, 1.75f, tight) * k, Mathf.Lerp(2.1f, 1.9f, tight) * k);
+            v.z = new ParticleSystem.MinMaxCurve(ColumnLean.y * lo * k, ColumnLean.y * hi * k);
             var z = s.sizeOverLifetime;
             z.enabled = true;
             z.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.4f), new Keyframe(0.3f, 1.5f), new Keyframe(1f, 3.6f)));
@@ -170,7 +173,7 @@ namespace Hacs.Viewer.Showcase.Fx
             r.z = new ParticleSystem.MinMaxCurve(-0.06f, 0.06f);
             var n = s.noise;
             n.enabled = true;
-            n.strength = 1.1f * k;
+            n.strength = Mathf.Lerp(1.1f, 0.5f, tight) * k;
             n.frequency = 0.08f;
             n.scrollSpeed = 0.05f;
             s.GetComponent<ParticleSystemRenderer>().sortingFudge = 4f;
@@ -371,9 +374,9 @@ namespace Hacs.Viewer.Showcase.Fx
 
         /// <summary>
         /// Stand a fire under each enabled torch light (the head just under the light), step them to <paramref name="seconds"/> (the fight's time), flicker the
-        /// lights round <paramref name="intensity"/>, and give the nearest <see cref="FireSpec.ShadowedLights"/> their shadows.
+        /// lights round <paramref name="intensity"/> (no more than the eye takes at <paramref name="exposure"/> stops, <see cref="FireRules.FlameMost"/>), and give the nearest <see cref="FireSpec.ShadowedLights"/> their shadows.
         /// </summary>
-        public void Update(IReadOnlyList<Light> lights, double seconds, Vector3 eye, float intensity = FireRules.TorchIntensity, float reach = 1f)
+        public void Update(IReadOnlyList<Light> lights, double seconds, Vector3 eye, float intensity = FireRules.TorchIntensity, float reach = 1f, float exposure = -99f, float snow = 1f)
         {
             _root.SetActive(On);
             if (!On) return;
@@ -396,7 +399,8 @@ namespace Hacs.Viewer.Showcase.Fx
                     f.Pole.localScale = new Vector3(0.05f, h * 0.5f, 0.05f);
                     f.Pole.localPosition = new Vector3(0, -h * 0.5f, 0);
                 }
-                l.intensity = intensity * FireRules.Flicker(seconds, i);
+                Color warm = l.color.linear;
+                l.intensity = Mathf.Min(intensity, FireRules.FlameMost(exposure, l.transform.position.y - Ground(l.transform.position), warm.maxColorComponent, FireRules.GroundWhite(snow))) * FireRules.Flicker(seconds, i);
                 l.range = _spec.LightRange * reach;
                 _rank.Add(((l.transform.position - eye).sqrMagnitude, i));
             }

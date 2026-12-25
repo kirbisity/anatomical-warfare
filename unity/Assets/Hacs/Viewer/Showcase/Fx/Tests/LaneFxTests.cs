@@ -421,6 +421,45 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
         }
 
         [Test]
+        public void TheFallGustsAsTheClothsAirDoes()
+        {
+            // (12-24: one wind. A steady plan keeps its mean; a gusty one swells and turns by ClothWind.WindNow over the same base and clock)
+            WeatherPlan steady = WeatherRules.Plan("snow", 1.0, 0.8, 0.6, 4, 1000);
+            Assert.AreEqual(steady.Wind, WeatherRules.WindAt(steady, 12.3));
+            WeatherPlan gusty = WeatherRules.Plan("snow", 1.0, 0.8, 0.6, 4, 1000, 0.5);
+            Assert.AreEqual(steady.Wind, gusty.Wind, "the mean is the plan's own");
+            var air = new global::Hacs.Viewer.PlaceWindBase { X = 0.8, Z = 0.6, Speed = 4, Gust = 0.5 };
+            float least = float.MaxValue, most = 0f;
+            for (int k = 0; k < 400; k++)
+            {
+                double t = k * 0.25;
+                Vector3 now = WeatherRules.WindAt(gusty, t);
+                global::Hacs.Viewer.ClothWind.WindNow(air, t, out double x, out double z, out double speed);
+                Assert.AreEqual((float)(speed / 4), now.magnitude / gusty.Wind.magnitude, 1e-4f, "the fall's swell is the air's at " + t);
+                Assert.AreEqual(0f, Vector3.Angle(now, new Vector3((float)x, 0f, -(float)z)), 0.05f, "and its way the air's, z mirrored");
+                least = Mathf.Min(least, now.magnitude); most = Mathf.Max(most, now.magnitude);
+            }
+            Assert.Less(least, gusty.Wind.magnitude * 0.8f, "it lulls");
+            Assert.Greater(most, gusty.Wind.magnitude * 1.25f, "and it gusts");
+        }
+
+        [Test]
+        public void BreathShowsWhereTheWeatherIsCold()
+        {
+            string forced = WeatherFx.Forced;
+            WeatherFx.Forced = null;
+            try
+            {
+                Assert.That(WeatherFx.PlanFor("pyongyang").Cold, "snow falling at Pyongyang");
+                Assert.That(WeatherFx.PlanFor("pyongyangtown").Cold);
+                Assert.That(WeatherFx.PlanFor("edoMansion").Cold, "Edo's snow night");
+                Assert.That(WeatherFx.PlanFor("pyongyang").Gust, Is.GreaterThan(0f), "the place's gusts reach the fall");
+                foreach (string warm in new[] { "colosseum", "meadow", "mobei", "canaltown", "coastFort" }) Assert.That(WeatherFx.PlanFor(warm).Cold, Is.False, warm);
+            }
+            finally { WeatherFx.Forced = forced; }
+        }
+
+        [Test]
         public void ThePlacesOwnWeatherReachesTheHook()
         {
             string forced = WeatherFx.Forced;
@@ -530,6 +569,50 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
                 fire.Destroy();
             }
             finally { Object.DestroyImmediate(parent); }
+        }
+
+        [Test]
+        public void TorchesStandWhereTheyArePlanted_TheMenMarchPastThem()
+        {
+            var posts = new TorchPosts();
+            var men = new List<Vector3>();
+            Vector3[] before = null;
+            int moved = 0;
+            for (int frame = 0; frame < 1800; frame++)
+            {
+                float walked = frame / 60f * 1.3f;
+                men.Clear();
+                Vector3 middle = Vector3.zero;
+                for (int i = 0; i < 24; i++) { var m = new Vector3(walked - i / 2 * 1.6f, 0f, i % 2 * 1.2f); men.Add(m); middle += m / 24f; }
+                // (the camera walks beside them, looking at them)
+                Vector3 eye = middle + new Vector3(4f, 1.6f, -9f), look = middle - eye;
+                posts.Update(middle, 9f, 4, men, eye, look);
+                Assert.AreEqual(4, posts.At.Count);
+                for (int i = 0; before != null && i < 4; i++)
+                {
+                    if (posts.At[i] == before[i]) continue;
+                    moved++;
+                    Assert.IsTrue(!TorchPosts.Seen(before[i], eye, look) || Vector3.Distance(before[i], middle) > 9f + TorchPosts.FarBehind, "none goes while it is looked at, but far behind them");
+                }
+                before = posts.At.ToArray();
+                foreach (Vector3 at in before) foreach (Vector3 m in men) Assert.Greater(Vector3.Distance(at, m), 0.5f, "no man walks through a pole");
+            }
+            Assert.Greater(moved, 0, "one left behind is planted again ahead");
+            Assert.Less(moved, 24, "and stands there");
+        }
+
+        [Test]
+        public void AFlameNeverBurnsTheSnowUnderItWhite()
+        {
+            float snow = FireRules.GroundWhite(1f), stone = FireRules.GroundWhite(0f);
+            foreach (float exposure in new[] { -1f, 0f, 2f, 4f })
+                foreach (float height in new[] { 0.1f, 0.5f, 1.2f, 2.3f, 6f })
+                {
+                    float most = FireRules.FlameMost(exposure, height, 1f, snow), way = Mathf.Max(height, 0.5f);
+                    Assert.AreEqual(FireRules.GroundMost, most * snow * Mathf.Pow(2f, exposure) / (way * way), 1e-3f, "the snow straight under it");
+                }
+            Assert.Less(FireRules.FlameMost(2f, 2.3f, 1f, snow), FireRules.FlameMost(0f, 2.3f, 1f, snow), "an eye opened to the dark takes less of it");
+            Assert.Greater(FireRules.FlameMost(2f, 2.3f, 1f, stone), FireRules.FlameMost(2f, 2.3f, 1f, snow), "a darker ground bears more");
         }
 
         [Test]

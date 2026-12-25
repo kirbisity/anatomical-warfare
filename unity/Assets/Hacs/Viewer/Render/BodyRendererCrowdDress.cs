@@ -332,8 +332,8 @@ namespace Hacs.Viewer
             // (each man's bones stretched to his group's body; a group with no crowd record, or a dress the pipeline cannot read, keeps the stand-in)
             foreach (DressGroup group in _groups)
             {
-                if (group.Template < 0) { group.Failed = true; group.Note ??= "no crowd BASE record in the group"; continue; }
-                if (group.Failed) continue;
+                if (group.Template < 0) { group.Failed = true; group.Note ??= "no crowd BASE record in the group"; Undress(group); continue; }
+                if (group.Failed) { Undress(group); continue; }
                 BaseRecord rec = group.Body.Base;
                 double head = group.Body.Lengths[BodyRecord.HeadRadius];
                 foreach (int i in group.Men)
@@ -434,6 +434,7 @@ namespace Hacs.Viewer
             if (!g.Variants.Exists(v => v.Plan == null)) return true;
             g.Failed = true;
             g.Note = "the Sim's tables are not loaded";
+            Undress(g);
             return false;
         }
 
@@ -745,6 +746,7 @@ namespace Hacs.Viewer
                 g.Failed = true;
                 Exception inner = e is AggregateException a && a.InnerException != null ? a.InnerException : e;
                 g.Note = inner.GetType().Name + ": " + inner.Message;
+                Undress(g);
                 foreach (Skin made in g.Uploaded) DestroySkinMeshes(made);
                 g.Uploaded.Clear();
             }
@@ -764,7 +766,10 @@ namespace Hacs.Viewer
         /// </summary>
         public static float[] StandInTint(int[] skinIndex, int vertices, FighterInfo info)
         {
-            StandInColours(info, out Color torso, out Color sleeve, out Color pants, out Color skin);
+            // (a stand-in is seen only where an outfit cannot be made (Undress): in his army's colour from neck to ankle. In his clothes' own, an ochre vest and a pale
+            // robe on a bare body, he looked a naked man)
+            Color32 army = info.CornerColour;
+            Color torso = LookColor.ToLinear(army), sleeve = LookColor.ToLinear(Scaled(army, 0.85f)), pants = LookColor.ToLinear(Scaled(army, 0.5f)), skin = LookColor.ToLinear(MachineLook.SkinOf(info));
             Color boot = LookColor.ToLinear(new Color32(0x2a, 0x22, 0x1c, 255));
             var tint = new float[vertices * 3];
             for (int v = 0; v < vertices; v++)
@@ -781,6 +786,10 @@ namespace Hacs.Viewer
             }
             return tint;
         }
+
+        /// <summary>An outfit that cannot be made said by its name: its men wear the stand-in for good.</summary>
+        private static void Undress(DressGroup g) =>
+            UnityEngine.Debug.LogWarning("[crowd dress] the outfit " + (g.Info?.Dress != null ? g.Info.Dress.Kind + "/" + g.Info.Dress.Design : "of " + (g.Men.Count > 0 ? "man " + g.Men[0] : "nobody")) + " cannot be made (" + g.Note + "): its " + g.Men.Count + " men are drawn in their army's colour");
 
         private static void StandInColours(FighterInfo info, out Color torso, out Color sleeve, out Color pants, out Color skin)
         {

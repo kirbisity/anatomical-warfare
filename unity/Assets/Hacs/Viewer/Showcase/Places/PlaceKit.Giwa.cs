@@ -59,7 +59,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (final, pass 2: bamboo and its leaf, the cloths at the shop doors and on the washing poles)
             Surfaces["bamboo"] = new Surface("weathered_planks", new Color(0.45f, 0.52f, 0.25f), 1.2f, 0.7f, 0.5f) { Shaded = true };
             Surfaces["bambooleaf"] = new Surface("Grass004", new Color(0.34f, 0.5f, 0.2f), 0.6f, 1f, 0.5f, true) { Shaded = true };
-            Surfaces["indigocloth"] = new Surface("painted_plaster_wall", new Color(0.12f, 0.16f, 0.25f), 1f, 1f, 0.3f, true);
+            Surfaces["indigocloth"] = new Surface("painted_plaster_wall", new Color(0.2f, 0.27f, 0.42f), 1f, 1f, 0.3f, true);
             Surfaces["palecloth"] = new Surface("painted_plaster_wall", new Color(0.74f, 0.7f, 0.6f), 1f, 1f, 0.3f, true);
             // (final, pass 2: the canal town's own lime, a cream grey, rain-streaked and green at the foot; the shared "limewash" stays the forts' too)
             Surfaces["townwash"] = new Surface("painted_plaster_wall", new Color(0.97f, 0.96f, 0.92f), 3f, 1f, 0.7f) { Shaded = true, Age = 0.7f, AgeTint = new Color(0.68f, 0.69f, 0.65f, 1f), MossTint = new Color(0.42f, 0.5f, 0.34f, 1f), DampFrom = 0.3f, DampGain = 5f, AgeBroad = 1.3f };

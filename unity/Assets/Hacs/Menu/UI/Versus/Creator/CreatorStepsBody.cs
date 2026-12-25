@@ -38,27 +38,9 @@ namespace Hacs.Menu.UI
                 card => card.DisplayName(_strings) + "  ·  " + card.Line(_strings), card => _creator.UnitFits(card.Style), null,
                 card => { _creator.UseUnit(card.Id); Draw(); })));
 
-            // The people he is made from (the faction: not his face's origin, which is the look's).
-            _body.Add(Heading(_strings.T("builder.faction")));
-            VisualElement cultures = Row();
-            foreach (CreatorCulture culture in _creator.Cultures) // js-for-of
-            {
-                string key = culture.Key;
-                cultures.Add(Chip("culture-" + key, _strings.Name(culture.Label), key == _creator.CultureKey && _creator.Base >= 0, () => { _creator.UseCulture(key); Draw(); }));
-            }
-            _body.Add(cultures);
-            VisualElement men = Row();
-            foreach (CreatorCulture culture in _creator.Cultures) // js-for-of
-            {
-                if (culture.Key != _creator.CultureKey || _creator.Base < 0) continue;
-                foreach (int index in culture.Fighters) // js-for-of
-                {
-                    int at = index;
-                    FighterOption option = _fighters.Fighters[at];
-                    men.Add(Chip("base-" + option.Key, _strings.Name(option.Name), at == _creator.Base, () => { _creator.UseBase(at); Draw(); }));
-                }
-            }
-            _body.Add(men);
+            // The fighter he is made from, found as the corners find theirs: region, people, then the people's own fighters in their pictures. Turning them changes nothing
+            // of him till the button says so.
+            if (Peoples != null) DrawPeoples();
             Button deal = Browse("deal-another", W("randomise"), () => { _creator.Start(); WearKeptFace(); Draw(); });
             _body.Add(deal);
 
@@ -78,6 +60,39 @@ namespace Hacs.Menu.UI
                 line.Add(Chip("delete-" + each, W("delete"), false, () => { _creator.Delete(each); MineChanged?.Invoke(); Draw(); }));
                 _body.Add(line);
             }
+        }
+
+        private PickerCorner _from;
+
+        private void DrawPeoples()
+        {
+            _from ??= new PickerCorner(Peoples, Peoples.Faction(_creator.CultureKey) != null ? _creator.CultureKey : Peoples.StartFactions[0]);
+            _body.Add(Heading(W("startFrom")));
+            var tabs = new CornerPicker(_strings, Peoples, _from, Portraits);
+            tabs.Root.name = "creator-peoples";
+            tabs.Root.style.maxWidth = 760;
+            _body.Add(tabs.Root);
+            var name = new Label { name = "from-name" };
+            name.style.color = Gold;
+            name.style.fontSize = 20;
+            Label line = Note("", "from-line");
+            Button use = Flat("use-from");
+            use.style.alignSelf = Align.FlexStart;
+            use.style.marginTop = 6;
+            use.style.marginBottom = 6;
+            use.clicked += () => { _creator.UseFighter(_from.Choice); Draw(); };
+            _body.Add(name);
+            _body.Add(line);
+            _body.Add(use);
+            void Say()
+            {
+                name.text = _strings.Name(_from.Card.Title);
+                line.text = _strings.NameLine(_from.Card.Line);
+                use.text = W("useFrom").Replace("{name}", _strings.Name(_from.Card.Title));
+            }
+            tabs.Changed += Say;
+            tabs.Refresh();
+            Say();
         }
 
         // ---- body ----

@@ -21,6 +21,9 @@ namespace Hacs.Menu.Setup.Tests
 
         public static string ReadData(string name) => File.ReadAllText(Path.Combine(SimData, name));
 
+        /// <summary>The folder of the menu's exported data (Assets/Hacs/Menu/Data).</summary>
+        public static string MenuDataPath => Path.GetFullPath(Path.Combine(SimData, "..", "..", "Menu", "Data"));
+
         /// <summary>A file of the menu's exported data (Assets/Hacs/Menu/Data), beside the sim's.</summary>
         public static string ReadMenuData(string name) => File.ReadAllText(Path.Combine(SimData, "..", "..", "Menu", "Data", name));
 

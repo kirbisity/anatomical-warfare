@@ -29,6 +29,8 @@ namespace Hacs.Viewer.Showcase.Places
             public bool Water;
             /// <summary>Lit from behind (paper screens with a lamp inside): no map, the tint is the colour and its glow, this many times over.</summary>
             public float Glow;
+            /// <summary>(desert 4) Thin cloth with the sun behind it: this share of the sun let through toward the eye (the shader's _Translucency), so a banner against the light shows its dye and not a black shape.</summary>
+            public float Through;
             /// <summary>(live7) Weathered (the Forest shader's _Age, 0..1): patchy grime, rain streaks, the damp's ragged tide line and moss; the grime's and the moss's
             /// colours (alpha 0: the shader's own).</summary>
             public float Age;
@@ -46,7 +48,7 @@ namespace Hacs.Viewer.Showcase.Places
             /// <summary>(final) A hall's whole lit screen (PlaceKit.Screen): 0 none, else the variant + 1; the glow is Glow / ShojiGlow of the common screen's.</summary>
             public int Screen;
             public Surface(string map, Color tint, float tile, float rough = 1f, float normal = 1f, bool twoSided = false)
-            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; AgeBroad = 0f; Stone = 0f; Contact = false; Screen = 0; }
+            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Through = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; AgeBroad = 0f; Stone = 0f; Contact = false; Screen = 0; }
         }
 
         /// <summary>The lit paper screens' saved material (Places/Resources), its amber and how many times over it glows (the emission is the colour times it).</summary>
@@ -132,9 +134,16 @@ namespace Hacs.Viewer.Showcase.Places
             ["bluecloth"] = new Surface("rough_linen", new Color(0.22f, 0.3f, 0.52f), 1.5f, 1f, 0.6f, true),
             ["hessian"] = new Surface("hessian_230", new Color(0.7f, 0.64f, 0.52f), 1f, 1f, 0.8f, true),
             // (desert 4: the frontier's tamped loess, the ground's own tan in rammed courses, weathered pale and streaked; a water jar's fired clay)
-            ["standard"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.15f, 0.1f), 1f, 1f, 0.3f, true),
-            ["standardgold"] = new Surface("painted_plaster_wall", new Color(0.95f, 0.68f, 0.16f), 1f, 1f, 0.3f, true),
-            ["loesswall"] = new Surface("rough_plaster_broken", new Color(1.3f, 1.08f, 0.82f), 2.2f, 1f, 1.6f) { Shaded = true, Age = 0.5f, AgeTint = new Color(1.12f, 1.08f, 1f, 1f) },
+            // (desert 4: the standards' dyed cloth, the sun through it)
+            ["standard"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.15f, 0.1f), 1f, 1f, 0.3f, true) { Through = 0.9f },
+            ["standardgold"] = new Surface("painted_plaster_wall", new Color(0.95f, 0.68f, 0.16f), 1f, 1f, 0.3f, true) { Through = 0.9f },
+            // (desert 4: tamped loess, the ground's own scan and colour: a wall is the earth beside it, rammed. Two tones for alternate lifts; the earth fallen at the
+            // foot; the scarp's cut face, its harder bands darker)
+            ["loesswall"] = new Surface("gravelly_sand", new Color(1.35f, 1.25f, 1.08f), 3.1f, 1f, 1.2f) { Age = 0.4f, AgeTint = new Color(0.86f, 0.8f, 0.7f, 1f) },
+            ["loesswall2"] = new Surface("gravelly_sand", new Color(1.22f, 1.1f, 0.93f), 3.7f, 1f, 1.2f) { Age = 0.4f, AgeTint = new Color(0.86f, 0.8f, 0.7f, 1f) },
+            ["loessfall"] = new Surface("gravelly_sand", new Color(1.4f, 1.3f, 1.13f), 2.3f, 1f, 0.8f),
+            ["loessface"] = new Surface("gravelly_sand", new Color(1.6f, 1.45f, 1.2f), 5.3f, 1f, 1.5f),
+            ["loessband"] = new Surface("gravelly_sand", new Color(1.48f, 1.3f, 1.06f), 4.1f, 1f, 1.5f),
             ["jar"] = new Surface("painted_plaster_wall", new Color(0.62f, 0.36f, 0.24f), 1f, 1f, 0.5f),
             // (final: a ger's felt: pale, a little warm, dusty toward the ground; its roof the same a shade greyer (weathered by sun and smoke); rope; a painted door)
             ["gerfelt"] = new Surface("painted_plaster_wall", new Color(1.22f, 1.24f, 1.17f), 3f, 1f, 0.35f) { Age = 0.45f, AgeTint = new Color(0.86f, 0.78f, 0.64f, 1f), AgeBroad = 0.4f },
@@ -474,6 +483,11 @@ namespace Hacs.Viewer.Showcase.Places
             float w = Vector3.Distance(a0, a1), l = Vector3.Distance(a0, b0);
             B(surface).Quad(a0, a1, b1, b0, n, new Vector2(0, 0), new Vector2(w, 0), new Vector2(w, l), new Vector2(0, l), White);
         }
+
+        /// <summary>(desert 4) A quad a, b, c, d facing <paramref name="facing"/> with its uv given (m): one skin over a swept or eroded shape, its scan running on from
+        /// quad to quad (Face starts the scan anew at each quad's first corner, and a wall of equal quads shows the same patch on each).</summary>
+        public void Patch(string surface, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud)
+            => B(surface).Quad(a, b, c, d, facing, ua, ub, uc, ud, White);
 
         /// <summary>A quad a, b, c, d facing <paramref name="facing"/> (any way: a wall, an arch's underside), its uv in metres along a to b and a to d.</summary>
         public void Face(string surface, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing)
@@ -873,6 +887,7 @@ namespace Hacs.Viewer.Showcase.Places
                 m.SetVector("_Wind", Vector4.zero);
                 m.SetFloat("_Cull", s.TwoSided ? 0f : 2f);
                 m.SetFloat("_VertexShade", s.Shaded ? 1f : 0f);
+                if (s.Through > 0f) m.SetColor("_Translucency", new Color(s.Through, s.Through, s.Through, 2f));
                 // (final, Edo pass 3: a pine's and a shrub's lumps lit round by the moon, and by the night's foliage fill (Forest: _Wrap > 0))
                 if (surface == "pine" || surface == "shrub") m.SetFloat("_Wrap", 0.5f);
                 m.SetFloat("_Age", s.Age * AgeGain);

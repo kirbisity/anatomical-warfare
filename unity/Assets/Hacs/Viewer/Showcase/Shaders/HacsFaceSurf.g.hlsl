@@ -351,7 +351,9 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             float3 stubbleTone = lerp(bareScalp, _HairTint.rgb * _Neutral, 0.22 + 0.45 * stubbleDot);
             texel.rgb = lerp(texel.rgb, stubbleTone, shavedAt);
             texel.rgb = lerp(texel.rgb, hairTone, scalp);
-            float beardCover = area.r * saturate(_Beard + _Mustache * step(1.0 - uv.y, MouthRow - 0.006));
+            float beardCover = area.r * saturate(_Beard + _Mustache * step(0.01, _Beard) * step(1.0 - uv.y, MouthRow - 0.006));
+            // (a moustache alone: the lip's own box, HairCards.BeardArea; the whole beard's area over the mouth ran out over the cheeks to the jaw)
+            beardCover = max(beardCover, _Mustache * (1.0 - sstep(0.064, 0.088, abs(uv.x - 0.5))) * sstep(0.630, 0.643, 1.0 - uv.y) * (1.0 - sstep(0.674, 0.688, 1.0 - uv.y)));
             texel.rgb = lerp(texel.rgb, hairTone, beardCover * (0.5 + 0.45 * step(0.45, faceHash(floor(uv * float2(1100.0, 550.0)) + _Seed))));
             // The eyelids: down over each eye's opening from its top as far as the lid (the struck side's half down on a bruised head), in the face's own
             // skin from above the eye, the lashes along the lid's edge.
@@ -525,8 +527,8 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             // sky, a dark brown iris read blue.
             o.Eye = faceEyeOpen * (1.0 - _HacsEyesAsBefore);
             float underLid = sstep(-0.9, 0.7, eyeAt.y);
-            o.Occlusion *= lerp(1.0, lerp(0.6, 0.3, underLid), o.Eye);
-            o.Albedo *= lerp(float3(1, 1, 1), lerp(float3(0.92, 0.88, 0.83), float3(1, 1, 1), 1.0 - white) * lerp(1.0, 0.7, underLid), o.Eye);
+            o.Occlusion *= lerp(1.0, lerp(0.85, 0.5, underLid), o.Eye);
+            o.Albedo *= lerp(float3(1, 1, 1), lerp(float3(0.92, 0.88, 0.83), float3(1, 1, 1), 1.0 - white) * lerp(1.0, 0.82, underLid), o.Eye);
         #endif
             // The eyes' catchlight: the key light's bright spot on the wet cornea, above and beside the iris (it moves with the gaze, the lids cover it).
             // (lane 2: as strong as the key and the sky (none in the dark), smaller, and not the same in both eyes: the corneas curve away from each other)

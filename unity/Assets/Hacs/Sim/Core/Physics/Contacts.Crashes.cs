@@ -99,10 +99,17 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>physics.js:8811 fighterParty: what a part (trunk, head, a limb) of a fighter brings to a crash: its standing mass, his whole, his motion.</summary>
-        public static CrashParty FighterParty(Config config, MemoTables memo, Fighter fighter, string key)
+        public static CrashParty FighterParty(Config config, MemoTables memo, Fighter fighter, string key, bool onBone = false)
         {
             double kg = fighter.Mount != null ? Mounted.SeatMass(config, fighter) : N(fighter.Body.MassKg);
-            return new CrashParty { Local = StruckMassOf(fighter, key, false), Whole = config.World.Balance.MassShare * kg, Velocity = WholeVelocity(fighter), Supported = LyingOnFloor(config, memo, fighter, key) };
+            double local = StruckMassOf(fighter, key, false);
+            // (A head is on a neck. Against bone (`onBone`: another head), a contact of some milliseconds, it brings its own mass, what of
+            // the neck and the body goes with it already in that (HeadEffectiveMass): the body running behind it does not come through the
+            // neck in that time. Viano and Pellman 2005, helmet to helmet: only a striker with his head down and the blow lined up through
+            // neck and trunk brought more, 1.67 times the struck head's; head up, the trunk's load is not in it. Against a trunk, which
+            // gives over several times as long (crashGive), the body comes with it, as it does behind a trunk; and so for a man who takes it
+            // on his shoulder: CrashBodies, his head's contact his trunk's.)
+            return new CrashParty { Local = local, Whole = key == "head" && onBone ? local : config.World.Balance.MassShare * kg, Velocity = WholeVelocity(fighter), Supported = LyingOnFloor(config, memo, fighter, key) };
         }
 
         /// <summary>
@@ -295,8 +302,9 @@ namespace Hacs.Sim.Physics
             CfgWorld cfg = W(world);
             CfgWorldCrash spec = cfg.Crash;
             Fighter leading = partFirst == "head" && partSecond == "trunk" && Leads(first) ? first : partSecond == "head" && partFirst == "trunk" && Leads(second) ? second : null;
-            string firstKey = leading == first ? "trunk" : partFirst;
-            string secondKey = leading == second ? "trunk" : partSecond;
+            // (And a man on his feet who sees the other coming takes him on the shoulder, his head turned out of it: OnTheShoulder.)
+            string firstKey = leading == first || (partFirst == "head" && OnTheShoulder(world, first, second)) ? "trunk" : partFirst;
+            string secondKey = leading == second || (partSecond == "head" && OnTheShoulder(world, second, first)) ? "trunk" : partSecond;
             bool bodies = firstKey == "trunk" && secondKey == "trunk";
             Fighter charger = leading ?? (bodies ? (Leads(first) ? first : Leads(second) ? second : null) : null);
             // Normal points from second to first; closing speed is how fast they meet (as each is moving after the crashes
@@ -314,7 +322,7 @@ namespace Hacs.Sim.Physics
                 charger.Rush.Hit = true;
                 charger.Rush.T = Js.Max(charger.Rush.T, charger.Rush.Duration - 0.15);
             }
-            Crash crash = CrashBetween(world.Tables.Config, FighterParty(world.Tables.Config, world.Memo, first, firstKey), FighterParty(world.Tables.Config, world.Memo, second, secondKey), V3.Scale(normal, -1), closing, cfg.TransferRestitution);
+            Crash crash = CrashBetween(world.Tables.Config, FighterParty(world.Tables.Config, world.Memo, first, firstKey, secondKey == "head"), FighterParty(world.Tables.Config, world.Memo, second, secondKey, firstKey == "head"), V3.Scale(normal, -1), closing, cfg.TransferRestitution);
             Fighter struck = charger == first ? second : first;
             double[] at = Fighters.Point(struck.X, P.Neck);
             if (pushing)
@@ -358,6 +366,15 @@ namespace Hacs.Sim.Physics
             Harmed(world, crash, closing, at, second, secondKey, crash.MassSecond, V3.Scale(normal, -1), first, firstKey);
         }
 
+        /// <summary>
+        /// Whether a man keeps his head out of a meeting of bodies: on his feet, his wits about him, the other where he sees him (not
+        /// blindside, as a blow's is told: GroundContact.Blindside, his helm's sight in it). He turns his head aside and meets it with his
+        /// shoulder, so where his head would have met the other it is his trunk that does, as a charger's. Unseen, dazed or falling, his
+        /// head is where it is and takes it.
+        /// </summary>
+        public static bool OnTheShoulder(World world, Fighter fighter, Fighter other) =>
+            fighter.State == "up" && Knocks.DazedShare(fighter) <= 0 && !GroundContact.Blindside(world.Tables, fighter, other);
+
         // physics.js:9017 `everywhere`: the particles a crash on a part moves.
         private static List<double[]> Everywhere(string part) => part == "head" ? new List<double[]> { new double[] { P.Head, 1 } } : TrunkShares();
 
@@ -368,7 +385,8 @@ namespace Hacs.Sim.Physics
         // physics.js:9047 `harmed`.
         private static void Harmed(World world, Crash crash, double closing, double[] at, Fighter victim, string part, double mass, double[] direction, Fighter source, string by) =>
             CrashHarm(world, victim, part, crash.Impulse, mass, closing, crash.Energy, at, direction, source: source, hard: CrashHardness(world.Tables.Config, source.Body.Gear.Protection.Blunt),
-                braced: CrashBraced(victim, part, direction, closing, source), by: new CrashStriker { Body = source.Body, Key = by });
+                // (Ready, it is taken on the shoulder and forearms: not a contact that is his head's own, where both heads feel the one force.)
+                braced: part != "head" && CrashBraced(victim, part, direction, closing, source), by: new CrashStriker { Body = source.Body, Key = by });
 
         /// <summary>physics.js:9053 shieldParty: what a man's shield brings to a crash: the board, his arm behind it and part of him braced against it.</summary>
         public static CrashParty ShieldParty(Config config, Fighter bearer)

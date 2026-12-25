@@ -136,9 +136,13 @@ namespace Hacs.Viewer
         /// (round 12, perception-based detail) A crowd man drawn far and under this many pixels tall is drawn on a shared far body (<see cref="Man.TinySkin"/>);
         /// at or over it, and every lead, on his own skin as ever. 40 px, the faces' and the hair's line: at the 1600x900 bench's view of the 500-man battle
         /// every far man stands 16 to 40 px tall, so a lower line shares nothing there. <see cref="TinyOn"/> false: none is.
+        /// Off now (<c>-hacsTiny PX</c> turns it on under so many pixels, for a timing): the shared body is a bare one in the one mean colour of his clothes, so past fifty metres an army in robes was thin naked men.
+        /// Each is drawn in his own clothes' far body, which his group shares.
         /// </summary>
         public const double TinyPx = 40;
-        public bool TinyOn = true;
+        public bool TinyOn = TinyAsked > 0;
+        private static readonly double TinyAsked = CloseAsked("-hacsTiny", 0);
+        private static readonly double TinyLine = TinyAsked > 0 ? Math.Min(TinyAsked, TinyPx) : TinyPx;
 
         /// <summary>Whether a man of this kind, so far and so tall on screen, is drawn on the shared far body.</summary>
         public static bool DrawnTiny(bool crowd, bool far, double px) => crowd && far && px < TinyPx;
@@ -351,6 +355,7 @@ namespace Hacs.Viewer
             _bones.SetData(_boneRows);
             _block.Clear();
             _block.SetBuffer(BonesId, _bones);
+            ClothForget();
             LoadLap.Add("bodies", began);
         }
 
@@ -551,6 +556,7 @@ namespace Hacs.Viewer
             TinyMen = 0;
             Undressed = 0;
             if (_posed == null) return;
+            _floor = source.Floor;
             _viewFrame++;
             if (_lastFrame < 0 || frame.Frame < _lastFrame || frame.Frame - _lastFrame > SeekFrames) Warm(source, frame.Frame);
             _lastFrame = frame.Frame;
@@ -589,7 +595,7 @@ namespace Hacs.Viewer
                 }
                 if (man.Crowd) CloseStep(man, i);
                 double px = CrowdLod.ScreenPx(scale, man.HeightM, distance);
-                man.Tiny = TinyOn && man.TinySkin >= 0 && DrawnTiny(man.Crowd, man.Draw.Far, px);
+                man.Tiny = TinyOn && man.TinySkin >= 0 && DrawnTiny(man.Crowd, man.Draw.Far, px * (TinyPx / TinyLine));
                 if (man.Tiny) TinyMen++;
                 // (mac/crowdlooks: a crowd man whose group's dress is made is drawn in it, near or far; one not yet made asks for it, the nearest first)
                 man.Dressed = !man.Tiny && DressReady(man, distance);
@@ -615,6 +621,7 @@ namespace Hacs.Viewer
             // (a robot dog's load is posed, for what the dog carries along its arm and gun, but nothing of him is drawn as a man)
             for (int i = 0; i < _men.Length; i++) if (_men[i] != null && _men[i].Machine == MachineKind.Dog) _culled[i] = true;
             if (_bones != null) _bones.SetData(_boneRows);
+            ClothFrame(source, frame, eye);
             PumpCrowdDress();
             for (int s = 0; s < _skins.Length; s++)
             {
@@ -629,6 +636,9 @@ namespace Hacs.Viewer
             DrawKits(eye);
         }
 
+        /// <summary>The floor the drawn men stand on (IFrameSource.Floor): their feet roll on it.</summary>
+        private Func<double, double, double, double> _floor;
+
         /// <summary>How much longer than his own neck the drawn one may be.</summary>
         private const double NeckStretch = 1.04;
 
@@ -642,7 +652,7 @@ namespace Hacs.Viewer
             D3 crown = D3.Sub(_points[P.Head], _points[P.Neck]);
             double off = D3.Length(crown), most = man.NeckM * NeckStretch;
             if (off > most && most > 0) _points[P.Head] = D3.Add(_points[P.Neck], D3.Scale(crown, most / off));
-            man.Rig.BoneFrames(_points, man.Frames);
+            man.Rig.BoneFrames(_points, man.Frames, FrameFlags.State(frame.Flags[i]) == FrameFlags.Up && !FrameFlags.Mounted(frame.Flags[i]) ? _floor : null);
             Rig.CoherentFrames(man.Frames, man.HasPrevious ? man.Previous : null);
             Array.Copy(man.Frames, man.Previous, Rig.BoneCount);
             man.HasPrevious = true;
@@ -779,6 +789,7 @@ namespace Hacs.Viewer
                 _block.SetFloatArray(BoneBaseId, _bases);
                 _block.SetVectorArray(ColourId, _colours);
                 _block.SetVector(BadgeId, tiny ? Vector4.zero : skin.Badge);
+                ClothNone(_block);
                 ShadowCastingMode shadows = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 if (skin.StandIn && !tiny)
                 {
@@ -805,6 +816,7 @@ namespace Hacs.Viewer
                     _block.SetFloat(ClockId, (float)man.Sway.Clock);
                     _block.SetFloat(SoftId, (float)man.Sway.Soft);
                     _block.SetFloat(WetId, (float)man.Sway.Wet);
+                    ClothBind(_block, skin.Men[0], kit: false);
                     for (int s = 0; s < skin.Materials.Length && DrawParts.Armour; s++) Graphics.DrawMeshInstanced(mesh, s, skin.Materials[s], _identity, _count, _block, shadows, true);
                 }
             }
@@ -825,6 +837,7 @@ namespace Hacs.Viewer
             }
             _skins = Array.Empty<Skin>();
             ReleaseCrowdDress();
+            ClothRelease();
             _bones?.Release();
             _bones = null;
         }

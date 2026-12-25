@@ -99,6 +99,9 @@ namespace Hacs.Player
         }
 
 #if ENABLE_INPUT_SYSTEM
+        // (a press begun and let go within one long frame, a roster's hundred pictures being laid, is a press all the same)
+        private static bool Down(UnityEngine.InputSystem.Controls.ButtonControl button) => button.wasPressedThisFrame | button.isPressed;
+
         private static PadInput Read(Gamepad pad)
         {
             // (a trigger is a button past its middle, and still one till it is well back)
@@ -107,22 +110,22 @@ namespace Hacs.Player
             Vector2 left = pad.leftStick.ReadUnprocessedValue(), right = pad.rightStick.ReadUnprocessedValue();
             var now = new PadInput { LeftX = left.x, LeftY = left.y, RightX = right.x, RightY = right.y };
             void On(PadKey key, bool down) { if (down) now = now.With(key); }
-            On(PadKey.A, pad.buttonSouth.isPressed);
-            On(PadKey.B, pad.buttonEast.isPressed);
-            On(PadKey.X, pad.buttonWest.isPressed);
-            On(PadKey.Y, pad.buttonNorth.isPressed);
-            On(PadKey.LB, pad.leftShoulder.isPressed);
-            On(PadKey.RB, pad.rightShoulder.isPressed);
+            On(PadKey.A, Down(pad.buttonSouth));
+            On(PadKey.B, Down(pad.buttonEast));
+            On(PadKey.X, Down(pad.buttonWest));
+            On(PadKey.Y, Down(pad.buttonNorth));
+            On(PadKey.LB, Down(pad.leftShoulder));
+            On(PadKey.RB, Down(pad.rightShoulder));
             On(PadKey.LT, _lt);
             On(PadKey.RT, _rt);
-            On(PadKey.View, pad.selectButton.isPressed);
-            On(PadKey.Menu, pad.startButton.isPressed);
-            On(PadKey.L3, pad.leftStickButton.isPressed);
-            On(PadKey.R3, pad.rightStickButton.isPressed);
-            On(PadKey.Up, pad.dpad.up.isPressed);
-            On(PadKey.Down, pad.dpad.down.isPressed);
-            On(PadKey.Left, pad.dpad.left.isPressed);
-            On(PadKey.Right, pad.dpad.right.isPressed);
+            On(PadKey.View, Down(pad.selectButton));
+            On(PadKey.Menu, Down(pad.startButton));
+            On(PadKey.L3, Down(pad.leftStickButton));
+            On(PadKey.R3, Down(pad.rightStickButton));
+            On(PadKey.Up, Down(pad.dpad.up));
+            On(PadKey.Down, Down(pad.dpad.down));
+            On(PadKey.Left, Down(pad.dpad.left));
+            On(PadKey.Right, Down(pad.dpad.right));
             return now;
         }
 

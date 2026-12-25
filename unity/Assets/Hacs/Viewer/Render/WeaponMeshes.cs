@@ -99,7 +99,7 @@ namespace Hacs.Viewer
             [("nu", 0x1c1612)] = new Color32(78, 52, 34, 0),
         };
 
-        private static Color32 Wood(WeaponMeshFile.Entry e, Color32 c) =>
+        internal static Color32 Wood(WeaponMeshFile.Entry e, Color32 c) =>
             e.Kind == 0 && c.a == 0 && Woods.TryGetValue((e.Key, (c.r << 16) | (c.g << 8) | c.b), out Color32 wood) ? wood : c;
 
         /// <summary>The mesh of a file entry as Unity has it: mirrored in z.</summary>
@@ -189,6 +189,18 @@ namespace Hacs.Viewer
             matrix.SetColumn(2, Mirror(-f, 0));
             matrix.SetColumn(3, new Vector4(centre.x, centre.y, centre.z, 1));
             return true;
+        }
+
+        /// <summary>A shield lying: its middle, its height's way and its face's (Unity's axes), as it fell.</summary>
+        public static Matrix4x4 Lying(float[] arms)
+        {
+            Vector3 up = J(arms[3], arms[4], arms[5]).normalized, f = J(arms[6], arms[7], arms[8]).normalized;
+            var matrix = Matrix4x4.identity;
+            matrix.SetColumn(0, Mirror(Vector3.Cross(up, f), 0));
+            matrix.SetColumn(1, Mirror(up, 0));
+            matrix.SetColumn(2, Mirror(-f, 0));
+            matrix.SetColumn(3, new Vector4(arms[0], arms[1], arms[2], 1));
+            return matrix;
         }
 
         private static Vector4 Mirror(Vector3 jsVector, float w) => new Vector4(jsVector.x, jsVector.y, -jsVector.z, w);

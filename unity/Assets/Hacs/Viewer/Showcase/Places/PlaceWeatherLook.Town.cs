@@ -30,14 +30,14 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceWeatherLook dawn = WetTown.Copy();
             dawn.Name = "canaldawn";
             // (the light: the sun 15 degrees up and several times the overcast's, the sky's fill down so the shade is a shade; turned to rake the square from over the canal)
-            dawn.SunHeight = 15f; dawn.SunTurn = 0f; dawn.SunGain = 6f; dawn.FillGain = 1.3f; dawn.FigureFill = 1.3f;
-            dawn.Exposure = 0.6f; dawn.Contrast = 6f; dawn.Saturation = 8f; dawn.Temperature = 12f; dawn.ShadowsCool = 0.3f; dawn.HighlightsWarm = 0.3f;
+            dawn.SunHeight = 21f; dawn.SunTurn = 62f; dawn.SunGain = 6f; dawn.FillGain = 1.8f; dawn.FigureFill = 1.3f;
+            dawn.Exposure = 1.2f; dawn.Contrast = 6f; dawn.Saturation = 8f; dawn.Temperature = 12f; dawn.ShadowsCool = 0.08f; dawn.HighlightsWarm = 0.3f;
             // (the air: the mist thicker and deeper on the water and lit warm toward the sun, the shafts through the gaps between the roofs)
             dawn.Haze = 0.3f; dawn.HazeLight = 1.1f; dawn.HazeRed = 1.12f; dawn.HazeBlue = 0.92f; dawn.Aerial = 0.22f; dawn.Mist = 0.011f; dawn.MistHeight = 2.6f; dawn.MistSun = 1f; dawn.Shafts = 0.9f; dawn.Bloom = 0.22f;
             // (the sky: a photographed clear one behind the mist in place of the deck's repeating cloud: Poly Haven's kloofendal_43d_clear_puresky, CC0, in the project
             // already as the Colosseum's; its sun at 0.600 across and 43 degrees up, turned and lowered onto ours; pale to a third of the way up)
             dawn.SkyMapPath = "Assets/ThirdParty/PolyHaven/kloofendal_43d_clear_puresky/kloofendal_43d_clear_puresky_4k.hdr"; dawn.SkyMapSunU = 0.6f; dawn.SkyMapSunEl = 43f; dawn.SkyMapShare = 1f;
-            dawn.SkyMapGain = 1f; dawn.SkyMapSaturation = 0.7f; dawn.SkyMapHaze = 0.45f; dawn.SkyMapHazeRise = 0.35f; dawn.SkyMapGlow = 0.5f;
+            dawn.SkyMapGain = 1.5f; dawn.SkyMapSaturation = 0.3f; dawn.SkyMapHaze = 0.8f; dawn.SkyMapHazeRise = 0.6f; dawn.SkyMapGlow = 0.5f;
             return dawn;
         }
 
