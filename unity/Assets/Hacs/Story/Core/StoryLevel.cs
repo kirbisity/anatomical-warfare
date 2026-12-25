@@ -105,6 +105,14 @@ namespace Hacs.Story
         public bool OneWay;
         public bool Hidden;
         public bool Secret;
+        /// <summary>What gives a hidden door away (a look's id), and the side it lies on: from there the hand finds the door only once that was looked at. Null: nothing need be found.</summary>
+        public string Sign, SignAt;
+        /// <summary>
+        /// A gate that is the watch's to open (`let_in`): from this side a hand does nothing; whoever stands before it as one of their own (his needs met, passed off by the coat) is let in from
+        /// within, for so many seconds after a bell, and it shuts behind him. Null: any hand opens it.
+        /// </summary>
+        public string LetInAt;
+        public double LetInFor;
 
         /// <summary>"a-b": the link's name in the words (`sign.a-b`, `door.a-b`) and in the marks (`unlocked.a-b`).</summary>
         public string Key => A + "-" + B;
@@ -168,6 +176,8 @@ namespace Hacs.Story
         public readonly List<string> Marks = new List<string>();
         public readonly List<string> NotMarks = new List<string>();
         public bool? Served;
+        /// <summary>Whether a man of the garrison fell by the player's own hand; null: not asked.</summary>
+        public bool? Killed;
         public bool Fell;
 
         public bool Told(StoryFacts facts, string tide)
@@ -175,6 +185,12 @@ namespace Hacs.Story
             if (!Needs.Met(facts, tide) || (Fell && facts.Deaths == 0)) return false;
             for (int i = 0; i < Marks.Count; i++) if (!facts.Marks.Contains(Marks[i])) return false;
             for (int i = 0; i < NotMarks.Count; i++) if (facts.Marks.Contains(NotMarks[i])) return false;
+            if (Killed != null)
+            {
+                bool killed = false;
+                foreach (string mark in facts.Marks) killed |= mark.StartsWith("killed.", StringComparison.Ordinal);
+                if (killed != Killed.Value) return false;
+            }
             if (Served == null) return true;
             bool harmed = false;
             foreach (string mark in facts.Marks) harmed |= mark.StartsWith("serves.", StringComparison.Ordinal);
@@ -221,6 +237,8 @@ namespace Hacs.Story
         public bool LeaveAsks;
         /// <summary>Whether a rest tells the tide it has turned to (the words "tide.&lt;name&gt;").</summary>
         public bool TideSays;
+        /// <summary>A rest tells the bell's strokes ("bell.7"); a thing taken tells what it is for ("item.x.why").</summary>
+        public bool BellSays, ItemsSay;
         /// <summary>Whether doors with a key lock again at a rest. A door opened from its own side stays open.</summary>
         public bool RestRelocks;
         /// <summary>"last_fire" or "start".</summary>
@@ -310,6 +328,8 @@ namespace Hacs.Story
             if (s.Has("rest_resets")) Texts(s["rest_resets"], set.RestResets);
             if (s.Has("leave_asks")) set.LeaveAsks = s["leave_asks"].Bool();
             if (s.Has("tide_says")) set.TideSays = s["tide_says"].Bool();
+            if (s.Has("bell_says")) set.BellSays = s["bell_says"].Bool();
+            if (s.Has("items_say")) set.ItemsSay = s["items_say"].Bool();
             if (s.Has("rest_relocks")) set.RestRelocks = s["rest_relocks"].Bool();
             if (s.Has("death_returns_to")) set.DeathReturnsTo = s["death_returns_to"].Text();
             if (s.Has("rest_moves")) Texts(s["rest_moves"], set.RestMoves); else { set.RestMoves.Add("bell"); set.RestMoves.Add("tide"); }
@@ -340,6 +360,8 @@ namespace Hacs.Story
             {
                 DataNode l = root["links"][i];
                 var link = new StoryLink { A = l["a"].Text(), B = l["b"].Text(), Kind = l.Has("kind") ? l["kind"].Text() : "path", Needs = StoryNeeds.Of(l.Has("needs") ? l["needs"] : null), OpensFrom = l.Has("opens_from") ? l["opens_from"].Text() : null, Flag = l.Has("flag") ? l["flag"].Text() : null, OneWay = l.Has("oneway") && l["oneway"].Bool(), Hidden = l.Has("hidden") && l["hidden"].Bool(), Secret = l.Has("secret") && l["secret"].Bool() };
+                if (l.Has("sign")) { link.Sign = l["sign"]["look"].Text(); link.SignAt = l["sign"]["at"].Text(); }
+                if (l.Has("let_in")) { link.LetInAt = l["let_in"]["at"].Text(); link.LetInFor = l["let_in"]["for"].Number(); }
                 if (l.Has("ways")) Texts(l["ways"], link.Ways); else link.Ways.Add("core");
                 level.Links.Add(link);
             }
@@ -370,7 +392,7 @@ namespace Hacs.Story
                         for (int k = 0; k < e["card"].Count; k++)
                         {
                             DataNode c = e["card"][k];
-                            var line = new StoryCard { Word = c["say"].Text(), Needs = StoryNeeds.Of(c.Has("needs") ? c["needs"] : null), Served = c.Has("served") ? c["served"].Bool() : (bool?)null, Fell = c.Has("fell") && c["fell"].Bool() };
+                            var line = new StoryCard { Word = c["say"].Text(), Needs = StoryNeeds.Of(c.Has("needs") ? c["needs"] : null), Served = c.Has("served") ? c["served"].Bool() : (bool?)null, Killed = c.Has("killed") ? c["killed"].Bool() : (bool?)null, Fell = c.Has("fell") && c["fell"].Bool() };
                             if (c.Has("marks")) Texts(c["marks"], line.Marks);
                             if (c.Has("not_marks")) Texts(c["not_marks"], line.NotMarks);
                             end.Card.Add(line);

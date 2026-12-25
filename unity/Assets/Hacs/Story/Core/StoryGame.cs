@@ -240,7 +240,7 @@ namespace Hacs.Story
             string[] prompt = null;
             if (move != null)
                 prompt = move.Kind == StoryMoveKind.Take ? new[] { move.Word, "item." + move.Id }
-                    : move.Kind == StoryMoveKind.Walk ? new[] { move.Word, "area." + move.Id }
+                    : move.Kind == StoryMoveKind.Walk ? move.Link.Hidden ? new[] { move.Word } : new[] { move.Word, "area." + move.Id }
                     : move.Kind == StoryMoveKind.Look ? new[] { run.Level.Looks.Find(l => l.Id == move.Id).Kind == "read" ? "act.read" : "act.look" }
                     : new[] { move.Word };
             const int keep = 12;

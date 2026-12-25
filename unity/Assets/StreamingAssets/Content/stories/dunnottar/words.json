@@ -55,6 +55,10 @@
       "en": "You leave the rock alone.",
       "zh": "你独自离开礁岩。"
     },
+    "card.lost": {
+      "en": "You had him out of the iron, and you did not bring him home.",
+      "zh": "你把他从铁里放了出来，却没能带他回家。"
+    },
     "card.knew": {
       "en": "Under the iron was your brother.",
       "zh": "铁面之下，是你的兄弟。"
@@ -118,6 +122,10 @@
     "card.nobody": {
       "en": "In May the chest is opened. Nobody can say which way it went, or when, or in whose hands.",
       "zh": "五月，箱子打开了。没有人说得出，它是从哪条路，什么时候，经谁的手走的。"
+    },
+    "card.buried": {
+      "en": "In May the chest is opened. The garrison counts its dead of one night in March, and asks who came for it.",
+      "zh": "五月，箱子打开了。守军数着三月里一夜的死者，追问那晚来的是谁。"
     },
     "end.notrace": {
       "en": "No Trace",
@@ -682,6 +690,42 @@
     "area.deep": {
       "en": "St Ninian's Cell",
       "zh": "圣尼尼安窟"
+    },
+    "say.let_in": {
+      "en": "Shut. No hand moves it from here. It goes up for the relief, when the bell has rung.",
+      "zh": "关着。从这边没有人推得动。钟响过后，换岗时它才升起。"
+    },
+    "bell.1": {
+      "en": "The bell strikes once.",
+      "zh": "钟敲了一下。"
+    },
+    "bell.2": {
+      "en": "The bell strikes twice.",
+      "zh": "钟敲了两下。"
+    },
+    "bell.3": {
+      "en": "The bell strikes three times.",
+      "zh": "钟敲了三下。"
+    },
+    "bell.4": {
+      "en": "The bell strikes four times.",
+      "zh": "钟敲了四下。"
+    },
+    "bell.5": {
+      "en": "The bell strikes five times.",
+      "zh": "钟敲了五下。"
+    },
+    "bell.6": {
+      "en": "The bell strikes six times.",
+      "zh": "钟敲了六下。"
+    },
+    "bell.7": {
+      "en": "The bell strikes seven times.",
+      "zh": "钟敲了七下。"
+    },
+    "bell.8": {
+      "en": "The bell strikes eight times.",
+      "zh": "钟敲了八下。"
     },
     "sign.moor-northbay": {
       "en": "a track down the north slope the sheep do not use, and a keel's groove in the shingle",

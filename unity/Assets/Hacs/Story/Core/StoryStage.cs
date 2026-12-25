@@ -336,8 +336,10 @@ namespace Hacs.Story
                 double floor = Terrain.FloorAt(World.Arena.Terrain, x, z, fighter.X[P.Pelvis * 3 + 1] + 0.5);
                 if (!double.IsInfinity(floor) && !double.IsNaN(floor)) facts.Fell[man.Id] = new[] { x, floor, z };
                 if (man.Kind == "servant") facts.Marks.Add("serves." + man.Id);
+                if (man.Kind == "guard" && (fighter.LastHitBy == 0 || fighter.LastWoundedBy == 0)) facts.Marks.Add("killed." + man.Id);
                 StoryRules.Fallen(Level, facts, man.Id, fighter.LastHitBy == 0 || fighter.LastWoundedBy == 0, run.Told);
             }
+            LetIn(facts);
             KeepDoors(facts);
             TellShut(run);
             Minds.Update(World, Level, Place, facts);

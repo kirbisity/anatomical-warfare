@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hacs.Game;
+using Hacs.Sim;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
+using NUnit.Framework;
+
+namespace Hacs.Story.Tests
+{
+    /// <summary>
+    /// The castle's keys as they are used: the player walks on his own legs and the watch looks and listens all the while. The ring taken at the Sergeant's back, the bowl carried to the man in
+    /// the iron, the Gate that goes up for the coat after a bell, the hidden doors behind their signs, and the cards that say what was done.
+    /// </summary>
+    public class StoryKeysTests
+    {
+        private static StoryLevel Level => StorySeaTests.LevelOnce.Value;
+
+        private static StoryRun Night(out StoryStage stage)
+        {
+            stage = new StoryStage(StoryFiles.Tables, Level, StoryPlace.Load(StoryFiles.Content, "dunnottar"), StoryCast.Player(StoryFiles.Tables, Level.Settings), 1);
+            return StoryRun.Begin(Level, stage);
+        }
+
+        private static void Advance(StoryRun run, double seconds) => Hacs.Sim.Engine.Sim.Advance(run.Stage.World, seconds, run.Stage.Thinker(run, null));
+
+        private static void Put(StoryRun run, double east, double floor, double north, double yaw = 0)
+        {
+            double[] at = StorySpace.Ground(east, north);
+            Fighters.PlaceOnFloor(run.Stage.World.Fighters[0], at[0], at[1], floor, yaw);
+        }
+
+        // On his own legs to a point of the plan at a share of a full walk (0.5: the quiet step), until `there` says so or the time is over. True where it did.
+        private static bool Walk(StoryRun run, double east, double north, double pace, double seconds, Func<bool> there)
+        {
+            Fighter me = run.Stage.World.Fighters[0];
+            double[] to = StorySpace.Ground(east, north);
+            for (double t = 0; t < seconds; t += 0.1)
+            {
+                if (there()) { me.GoTo = null; me.Move = 0; return true; }
+                me.Driven = true; me.Walking = true; me.Move = pace; me.GoTo = new[] { to[0], 0, to[1] };
+                Advance(run, 0.1);
+            }
+            me.GoTo = null; me.Move = 0;
+            return there();
+        }
+
+        private static double Apart(Fighter a, Fighter b) => Math.Sqrt(Math.Pow(a.X[P.Pelvis * 3] - b.X[P.Pelvis * 3], 2) + Math.Pow(a.X[P.Pelvis * 3 + 2] - b.X[P.Pelvis * 3 + 2], 2));
+
+        [Test]
+        public void TheRingIsTakenAtTheSergeantsBackByAQuietStepAndNotByAWalk()
+        {
+            // (he looks west; the player comes from the range's east wall behind him)
+            StoryRun run = Night(out StoryStage stage);
+            Fighter he = stage.Man("sergeant"), me = stage.World.Fighters[0];
+            Put(run, 221.2, 45, 20.4, Math.PI);
+            Advance(run, 0.5);
+            bool Offered() => run.Context()?.Kind == StoryMoveKind.Take && run.Context().Id == "ring";
+            bool taken = Walk(run, 217.5, 20, 0.5, 20, Offered);
+            TestContext.Out.WriteLine("quiet: " + Apart(me, he).ToString("0.00") + " m off, the Sergeant " + stage.Minds.Of("sergeant").State + ", heard at " + stage.Minds.Noise(stage.World, stage.Minds.Signs(stage.World, run.Facts)).ToString("0.00") + " m");
+            Assert.That(taken, Is.True);
+            Assert.That(stage.Minds.Of("sergeant").State, Is.EqualTo("post"));
+            run.Do(run.Context());
+            Assert.That(run.Facts.Held, Does.Contain("ring"));
+            Assert.That(run.Told.Any(t => t.Word == "item.ring.why"), Is.True, "and he is told what it is for");
+
+            run = Night(out stage);
+            he = stage.Man("sergeant");
+            Put(run, 221.2, 45, 20.4, Math.PI);
+            Advance(run, 0.5);
+            Walk(run, 217.5, 20, 1, 8, () => stage.Minds.Of("sergeant").State != "post");
+            Assert.That(stage.Minds.Of("sergeant").State, Is.Not.EqualTo("post"), "a walk he hears");
+        }
+
+        [Test]
+        public void TheBowlPassesHimBareheadedAndInTheBonnet([Values(false, true)] bool coat)
+        {
+            StoryRun run = Night(out StoryStage stage);
+            run.Facts.Held.Add("bowl");
+            if (coat) { run.Facts.Held.Add("coat"); stage.Took("coat", run.Facts); }
+            run.Facts.Marks.Add("steel_up");
+            Assert.That(stage.Minds.Signs(stage.World, run.Facts).BareHead, Is.True);
+            Put(run, 201.6, 10, 28);
+            Advance(run, 0.5);
+            Walk(run, 199.6, 28, 0.5, 6, () => stage.Minds.Of("brother").State != "post");
+            Advance(run, 2);
+            TestContext.Out.WriteLine("at " + Apart(stage.World.Fighters[0], stage.Man("brother")).ToString("0.0") + " m: " + stage.Minds.Of("brother").State);
+            Assert.That(stage.Minds.Of("brother").State, Is.EqualTo("post"));
+            run.Facts.Held.Remove("bowl");
+            Advance(run, 1);
+            Assert.That(stage.Minds.Of("brother").State, Is.EqualTo("alert"), "with nothing in his hands he rises");
+        }
+
+        [Test]
+        public void TheGateGoesUpForTheCoatAfterABellAndShutsBehindIt()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            StoryDoor gate = stage.Place.Doors.Find(d => d.Link == "fiddle-gate");
+            double[] at = StorySpace.Plan(gate.At[0], gate.At[1]);
+            bool Open() => StoryRules.StandsOpen(Level, Level.Links.Find(l => l.Key == "fiddle-gate"), run.Facts);
+            run.Facts.Held.Add("coat");
+            run.Facts.Marks.Add("steel_up");
+            stage.Took("coat", run.Facts);
+            Put(run, at[0] - 3.5, gate.Bottom, at[1]);
+            Advance(run, 1);
+            Assert.That(run.Facts.Area, Is.EqualTo("fiddle"));
+            Assert.That(run.Context()?.Kind, Is.Not.EqualTo(StoryMoveKind.Walk), "his own hand does nothing");
+            Assert.That(Open(), Is.False, "no bell has rung since he came");
+            Put(run, at[0] - 1.6, gate.Bottom, at[1]);
+            Advance(run, 0.2);
+            Assert.That(run.Told.Any(t => t.Word == "say.let_in"), Is.True, "he is told when it opens");
+            run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "moor" });
+            Assert.That(run.Told.Any(t => t.Word == "bell." + StoryScore.Strokes(StoryClock.BellOfDay(Level, run.Facts))), Is.True, "the strokes are told");
+            run.Facts.Marks.Add("steel_up");
+            Put(run, at[0] - 9, gate.Bottom, at[1]);
+            Advance(run, 0.5);
+            Assert.That(Open(), Is.False, "nobody stands before it");
+            Assert.That(Walk(run, at[0] - 3.5, at[1], 0.8, 15, Open), Is.True, "the watch lets him in");
+            Assert.That(Walk(run, at[0] + 1.5, at[1], 0.8, 15, () => run.Facts.Area == "gate"), Is.True, "and he walks through");
+            Walk(run, at[0] + 5.5, at[1] - 3, 0.8, 8, () => !Open());
+            Assert.That(Open(), Is.False, "it shuts behind him");
+            // And the time after a bell runs out.
+            run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "moor" });
+            run.Facts.Marks.Add("steel_up");
+            stage.World.Time += 301;
+            Put(run, at[0] - 3.5, gate.Bottom, at[1]);
+            Advance(run, 0.5);
+            Assert.That(Open(), Is.False);
+        }
+
+        [Test]
+        public void AHiddenDoorIsFoundByItsSignAlone()
+        {
+            var facts = new StoryFacts();
+            int checked_ = 0;
+            foreach (StoryLink link in Level.Links.Where(l => l.Hidden && l.OpensFrom != null))
+            {
+                Assert.That(link.Sign, Is.Not.Null, link.Key + " has a sign");
+                Assert.That(Level.Looks.Exists(l => l.Id == link.Sign), Is.True, link.Sign);
+                Assert.That(new[] { link.A, link.B }, Does.Contain(link.SignAt));
+                Assert.That(link.OpensFrom == StoryLink.EitherSide || link.OpensFrom == link.SignAt, Is.True, link.Key + " opens where its sign is");
+                facts.Area = link.SignAt;
+                Assert.That(StoryRules.Offered(link, facts), Is.False);
+                facts.Marks.Add("seen." + link.Sign);
+                Assert.That(StoryRules.Offered(link, facts), Is.True);
+                checked_++;
+            }
+            Assert.That(checked_, Is.EqualTo(5));
+            StoryRun run = Night(out StoryStage stage);
+            StorySpot slab = stage.Place.Spots.Find(s => s.Kind == "open" && s.Id == "chapel-crypt" && s.Area == "chapel");
+            Fighters.PlaceOnFloor(stage.World.Fighters[0], slab.At[0], slab.At[1], 47, 0);
+            Advance(run, 0.3);
+            Assert.That(run.Context()?.Kind, Is.EqualTo(StoryMoveKind.Look));
+            run.Do(run.Context());
+            Assert.That(run.Context()?.Kind, Is.EqualTo(StoryMoveKind.Walk));
+        }
+
+        [Test]
+        public void TheCardsReadWhoWasKilledAndWhomHeLost()
+        {
+            StoryEnding none = Level.Ends.Find(e => e.Id == "notrace"), branks = Level.Ends.Find(e => e.Id == "branks");
+            string[] Card(StoryEnding end, StoryFacts facts) => end.Card.Where(c => c.Told(facts, "low")).Select(c => c.Word).ToArray();
+            var facts = new StoryFacts();
+            Assert.That(Card(none, facts), Does.Contain("card.nobody").And.Not.Contain("card.buried"));
+            facts.Marks.Add("killed.gate-1");
+            Assert.That(Card(none, facts), Does.Contain("card.buried").And.Not.Contain("card.nobody"));
+            facts = new StoryFacts();
+            facts.Marks.Add("did.free");
+            Assert.That(Card(branks, facts), Does.Contain("card.lost").And.Not.Contain("card.knew_not"));
+            // The marks come from the night itself.
+            StoryRun run = Night(out StoryStage stage);
+            foreach (string id in new[] { "gate-1", "cook" }) { stage.Man(id).LastHitBy = 0; stage.Man(id).State = "out"; }
+            Advance(run, 0.1);
+            Assert.That(run.Facts.Marks, Does.Contain("killed.gate-1").And.Contain("serves.cook"));
+            Assert.That(run.Facts.Marks, Does.Not.Contain("killed.cook"));
+        }
+    }
+}

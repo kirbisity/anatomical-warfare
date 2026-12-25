@@ -67,6 +67,7 @@ level["settings"] = collections.OrderedDict([
     ("rest_resets", D["meta"]["rest"]["resets_flags"]),    # the facts a rest undoes: the gate is shut again behind the relief
     ("leave_asks", True),               # the night is left by the player's own act, at the boat or on the road
     ("tide_says", True),                # a rest tells which way the sea has turned
+    ("bell_says", True), ("items_say", True),   # and how often the bell strikes; and a thing taken tells what it is for
     ("rest_relocks", D["meta"]["rest"]["relocks_doors"]),  # doors with a key lock again; a door opened from its own side stays open
     ("death_returns_to", "last_fire"),  # or "start"
     ("rest_moves", ["bell", "tide"]),   # what sitting at a fire moves on
@@ -83,7 +84,7 @@ level["settings"] = collections.OrderedDict([
     ("men_most", 72),                    # the whole rock: 51 under arms on paper, the held, those who only serve, the one in the Hole; never more than ten armed in one place
     ("context", ["act", "take", "open", "leave", "look", "rest", "wait"])])   # the one context action: the first of these there is to do
 level["tides"] = D["states"]["tide"]["values"]
-level["minds"] = collections.OrderedDict(glare=0.6, slow_deed=0.35, flash=1, thunder=0.7, rain_hush=0.7, roof_hush=0.9, surf=collections.OrderedDict(low=5, high=40, hush=0.35), coat=collections.OrderedDict(item="coat", close=3, lit=0.5), bowl=collections.OrderedDict(item="bowl"), helmet=collections.OrderedDict(cone=50, range=7, freed="brother_free"))
+level["minds"] = collections.OrderedDict(glare=0.6, slow_deed=0.35, soft=2.2, flash=1, thunder=0.7, rain_hush=0.7, roof_hush=0.9, surf=collections.OrderedDict(low=5, high=40, hush=0.35), coat=collections.OrderedDict(item="coat", close=3, lit=0.5), bowl=collections.OrderedDict(item="bowl"), helmet=collections.OrderedDict(cone=50, range=7, freed="brother_free"))
 # Who carries a thing, and whom a deed is done to: men of the place (place-*.json), found by the hand wherever they are. The graph (routes.json) knows their rooms only.
 CARRIER = {"ring": "sergeant"}
 WEARS = {"coat": ["scotsGarrison", 9]}      # the drowned deserter's hodden grey and his bonnet
@@ -108,8 +109,9 @@ FELL = ("fell", "The night was lived {n} times before it was lived once.", "这�
 SERVED = ("served", "Among the dead were some who only carried water and lit fires.", "死者之中，有人不过是挑水生火的。")
 CARDS = {
  "branks": [("alone", "You leave the rock alone.", "你独自离开礁岩。"),
+            (("lost", "You had him out of the iron, and you did not bring him home.", "你把他从铁里放了出来，却没能带他回家。"), dict(marks=["did.free"])),
             (("knew", "Under the iron was your brother.", "铁面之下，是你的兄弟。"), dict(marks=["seen.his_face"])),
-            (("knew_not", "The man under the iron never gave a name. You had not asked why the iron was on him.", "铁面下的人始终没有说出名字。你也没有问过，那铁为什么在他头上。"), dict(not_marks=["seen.his_face"])),
+            (("knew_not", "The man under the iron never gave a name. You had not asked why the iron was on him.", "铁面下的人始终没有说出名字。你也没有问过，那铁为什么在他头上。"), dict(not_marks=["seen.his_face", "did.free"])),
             (("not_mine", "It was not your hand that did it. That is no use to anyone.", "不是死在你手上的。这话对谁都没有用。"), dict(not_marks=["by_hand.brother"])),
             (SERVED, dict(served=True)), ("no_bread", "The captain has turned his horse before you finish. There is no bread.", "你话没说完，上尉已经拨转马头。没有饼。"), (FELL, dict(fell=True)),
             ("may", "In May the castle yields. The chest is opened, and it is empty.", "五月，城堡降了。箱子打开，是空的。")],
@@ -118,7 +120,8 @@ CARDS = {
              ("sought", "In May the castle yields, and they begin to look for who carried it away.", "五月，城堡降了。他们开始追查，是谁把东西带走的。")],
  "notrace": [SHORE, ("as_it_lay", "Behind you the iron lies locked in its straw, and the lamp burns in the window.", "在你们身后，铁口枷锁着躺在草里，窗上的灯还亮着。"), (SERVED, dict(served=True)),
              ("neither", "Neither army has anything from either of you.", "两边的军队，谁也没有从你们这里得到什么。"), (FELL, dict(fell=True)),
-             ("nobody", "In May the chest is opened. Nobody can say which way it went, or when, or in whose hands.", "五月，箱子打开了。没有人说得出，它是从哪条路，什么时候，经谁的手走的。")]}
+             (("nobody", "In May the chest is opened. Nobody can say which way it went, or when, or in whose hands.", "五月，箱子打开了。没有人说得出，它是从哪条路，什么时候，经谁的手走的。"), dict(killed=False)),
+             (("buried", "In May the chest is opened. The garrison counts its dead of one night in March, and asks who came for it.", "五月，箱子打开了。守军数着三月里一夜的死者，追问那晚来的是谁。"), dict(killed=True))]}
 level["ends"] = []
 for e in D["ends"]:
     row = collections.OrderedDict(id=e["id"], at=e["at"], needs=e["needs"])
@@ -160,12 +163,20 @@ for a in D["areas"]:
     row = collections.OrderedDict(id=a["id"], tier=a["tier"], h=a["h"], lit=LIT[a["id"]], men=a["men"], fire=a["fire"])
     if a.get("secret"): row["secret"] = True
     level["areas"].append(row); word("area." + a["id"], a["name"], a["zh"])
+# What gives a hidden door away: from that side the hand finds it only once this was looked at (dunnottar_looks.py). And the gate the watch itself opens: for one of theirs, for so long after a bell.
+SIGNS = {"lionden-masonstair": ("lionden", "bones"), "masonstair-keepcellar": ("masonstair", "new_brick"), "lowvault-drain": ("lowvault", "last_stall"), "chapel-crypt": ("chapel", "crosses"), "graveyard-crypt": ("graveyard", "grave")}
+LET_IN = {"fiddle-gate": collections.OrderedDict([("at", "fiddle"), ("for", 300)])}
+word("say.let_in", "Shut. No hand moves it from here. It goes up for the relief, when the bell has rung.", "关着。从这边没有人推得动。钟响过后，换岗时它才升起。")
+for i, (n, zh) in enumerate([("once", "一"), ("twice", "两"), ("three times", "三"), ("four times", "四"), ("five times", "五"), ("six times", "六"), ("seven times", "七"), ("eight times", "八")]):
+    word("bell.%d" % (i + 1), "The bell strikes %s." % n, "钟敲了%s下。" % zh)
 level["links"] = []
 for l in D["links"]:
     row = collections.OrderedDict(a=l["a"], b=l["b"], ways=l["ways"], kind=l["kind"])
     for k in ("needs", "opens_from", "flag", "oneway", "hidden", "secret"):
         if k in l: row[k] = l[k]
     key = l["a"] + "-" + l["b"]
+    if key in SIGNS: row["sign"] = collections.OrderedDict(look=SIGNS[key][1], at=SIGNS[key][0])
+    if key in LET_IN: row["let_in"] = LET_IN[key]
     if "label" in l: word("door." + key, l["label"], ZH_LABEL[l["label"]])
     if "sign" in l: word("sign." + key, l["sign"], ZH_SIGN[key])
     level["links"].append(row)

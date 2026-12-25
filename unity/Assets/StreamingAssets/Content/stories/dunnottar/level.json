@@ -22,6 +22,8 @@
     ],
     "leave_asks": true,
     "tide_says": true,
+    "bell_says": true,
+    "items_say": true,
     "rest_relocks": true,
     "death_returns_to": "last_fire",
     "rest_moves": [
@@ -69,6 +71,7 @@
   "minds": {
     "glare": 0.6,
     "slow_deed": 0.35,
+    "soft": 2.2,
     "flash": 1,
     "thunder": 0.7,
     "rain_hush": 0.7,
@@ -207,6 +210,12 @@
           "say": "card.alone"
         },
         {
+          "say": "card.lost",
+          "marks": [
+            "did.free"
+          ]
+        },
+        {
           "say": "card.knew",
           "marks": [
             "seen.his_face"
@@ -215,7 +224,8 @@
         {
           "say": "card.knew_not",
           "not_marks": [
-            "seen.his_face"
+            "seen.his_face",
+            "did.free"
           ]
         },
         {
@@ -316,7 +326,12 @@
           "fell": true
         },
         {
-          "say": "card.nobody"
+          "say": "card.nobody",
+          "killed": false
+        },
+        {
+          "say": "card.buried",
+          "killed": true
         }
       ]
     }
@@ -1067,6 +1082,10 @@
             "item": "coat"
           }
         ]
+      },
+      "let_in": {
+        "at": "fiddle",
+        "for": 300
       }
     },
     {
@@ -1095,7 +1114,11 @@
       "kind": "stair",
       "opens_from": "any",
       "flag": "den_slab",
-      "hidden": true
+      "hidden": true,
+      "sign": {
+        "look": "bones",
+        "at": "lionden"
+      }
     },
     {
       "a": "masonstair",
@@ -1106,7 +1129,11 @@
       "kind": "door",
       "opens_from": "masonstair",
       "flag": "arch_open",
-      "hidden": true
+      "hidden": true,
+      "sign": {
+        "look": "new_brick",
+        "at": "masonstair"
+      }
     },
     {
       "a": "gate",
@@ -1449,7 +1476,11 @@
       "kind": "door",
       "opens_from": "lowvault",
       "flag": "trap_open",
-      "hidden": true
+      "hidden": true,
+      "sign": {
+        "look": "last_stall",
+        "at": "lowvault"
+      }
     },
     {
       "a": "greatchamber",
@@ -1514,7 +1545,11 @@
       "kind": "stair",
       "opens_from": "any",
       "flag": "slab_chapel",
-      "hidden": true
+      "hidden": true,
+      "sign": {
+        "look": "crosses",
+        "at": "chapel"
+      }
     },
     {
       "a": "graveyard",
@@ -1525,7 +1560,11 @@
       "kind": "ladder",
       "opens_from": "any",
       "flag": "slab_grave",
-      "hidden": true
+      "hidden": true,
+      "sign": {
+        "look": "grave",
+        "at": "graveyard"
+      }
     },
     {
       "a": "crypt",
