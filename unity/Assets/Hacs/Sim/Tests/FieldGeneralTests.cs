@@ -54,9 +54,9 @@ namespace Hacs.Sim.Tests
             World world = Started("sekigahara", 0, out ControlPlay play, out SimHost sim);
             // (The keys' stick as the page's command has it while nothing is pressed: sim.js stepSim reads it of a man played.)
             sim.Command.Stick = new SimStick { Keys = new List<string>(), Ahead = new double[] { 1, 0 }, Right = new double[] { 0, 1 }, Running = false, Throttle = 0 };
-            string mine = null;
-            foreach (Fighter man in world.Fighters) if (man.Player == true) mine = man.Corner;
-            Assert.That(mine, Is.Not.Null, "a man is played");
+            // (The man played is the command's; the step marks him `player` on its first tick.)
+            Assert.That(sim.Command.Player, Is.Not.Null, "a man is played");
+            string mine = world.Fighters[sim.Command.Player.Value].Corner;
             string theirs = mine == "red" ? "blue" : "red";
             Run(world, play, sim, 12);
             Assert.That(CommandFns.StandingOrder(world, mine, "foot"), Is.EqualTo("free"), "the player's side, given no order by him");
