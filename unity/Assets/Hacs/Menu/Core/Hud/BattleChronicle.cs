@@ -77,7 +77,8 @@ namespace Hacs.Menu
             string name = loser == 0 ? left : right;
             double broke = At(loser, "broke"), fell = At(loser, "general");
             string said;
-            if (!double.IsNaN(broke))
+            if (how == "held") said = HudWords.Of(lang, "why.held");
+            else if (!double.IsNaN(broke))
             {
                 double after = broke - fell;
                 if (!double.IsNaN(fell) && after >= 0 && after <= Follows)

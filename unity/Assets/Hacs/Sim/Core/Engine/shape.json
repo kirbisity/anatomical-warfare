@@ -8827,6 +8827,12 @@
      "name": "NoStandards",
      "type": "bool?",
      "seen": "boolean|absent"
+    },
+    {
+     "key": "holds",
+     "name": "Holds",
+     "type": "string",
+     "seen": "string|absent"
     }
    ]
   },

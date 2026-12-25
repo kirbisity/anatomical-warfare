@@ -176,6 +176,7 @@ namespace Hacs.Menu
             ["news.general"] = ("{name} is down. {side} has lost its general", "{name}倒下，{side}失去主将"),
             ["news.title"] = ("What happened", "战况"),
             ["why.time"] = ("Neither side broke before the time was up.", "时限已到，双方都没有溃败。"),
+            ["why.held"] = ("The breach was held.", "守住了缺口。"),
             ["why.draw"] = ("Neither side was left to hold the field.", "双方都无力占据战场。"),
             ["why.broke"] = ("{side} broke at {time}.", "{side}于 {time} 溃败。"),
             ["why.brokeAfter"] = ("{side} broke at {time}, {after} seconds after {general} went down.", "{general}倒下 {after} 秒后，{side}于 {time} 溃败。"),
