@@ -12,7 +12,7 @@ ZONES = ['steel', 'steel_dark', 'gilt', 'stud', 'lacquer', 'cloth', 'cloth_light
          'lacquer_red', 'gold_leaf', 'cord_red', 'lamellar',      # (the Ming's: branches ming-kettle and ming-scales, the same four in the same place)
          'steel_white',            # (a white harness: mirror-bright beside a common smith's steel)
          'copper',                 # (a brigandine's rivets)
-         'laced', 'laced_wide', 'stitched']      # (lacing drawn, on the coarse levels: the samurai family's)
+         'laced', 'laced_wide', 'stitched', 'straw', 'foot']      # (the samurai family's: lacing drawn, on the coarse levels; straw sandals, a bare foot in them)
 FIRST_ZONES = 14
 PARTS = ['helmet.bowl', 'helmet.nape', 'helmet.lCheek', 'helmet.rCheek', 'helmet.plume', 'helmet.pennant', 'lShoulder', 'rShoulder', 'lArm', 'rArm', 'lHand', 'rHand',
          'skirt.lFront', 'skirt.rFront', 'skirt.lBack', 'skirt.rBack', 'skirt.lining', 'coat.hem', 'gorget', 'mirror', 'belt', 'sash', 'lBoot', 'rBoot', 'coat', 'sleeves']

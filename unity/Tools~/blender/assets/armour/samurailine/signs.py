@@ -88,11 +88,14 @@ def flag(kit):
     k, chest = kit.k, weights(1, {'chest': 1}, kit.bones)
     a = np.array([np.pi, np.pi])
     s = s_at(kit, np.array([1.09, 1.30]), a)
-    foot, high = kit.trunk.point(s, a, .020)
+    foot, high = kit.trunk.point(s, a, .052)         # (held off his back by its irons, clear of the hat's brim)
     foot, high = np.array([min(foot[0], high[0]), foot[1], 0]), np.array([min(foot[0], high[0]) - .012 * k, high[1], 0])
-    lean = unit(np.array([-.06, 1, 0]))
+    lean = unit(np.array([-.105, 1, 0]))
     top = high + lean * .98 * k
     parts = [border(tube(np.stack([foot, high, top]), .0085 * k, np.repeat(chest, 3, 0), 'lacquer_black', kit.pick(7, 4, 0), up=np.tile([1.0, 0, 0], (3, 1))))]
+    if kit.near:                                  # the two irons that hold it, on the back plate
+        for q, r in ((high, .0062), (foot + [0, .02 * k, 0], .0075)):
+            parts.append(border(tube(np.stack([q, q + np.array([.060, -.004, 0]) * k]), r * k, np.repeat(chest, 2, 0), 'steel_dark', 5, up=np.tile([0, 1.0, 0], (2, 1)))))
     side = np.array([0, 0, -1.0])                 # (to his left as he is drawn: rig l is drawn on the right)
     bar = top - lean * .022 * k
     parts.append(border(tube(np.stack([bar, bar + side * .30 * k]), .0050 * k, np.repeat(chest, 2, 0), 'lacquer_black', kit.pick(6, 3, 0), up=np.tile([1.0, 0, 0], (2, 1)))))

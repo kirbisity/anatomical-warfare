@@ -100,4 +100,4 @@ def rations(kit):
     r = (.0085 + .0165 * f ** .55) if kit.near else np.full(n, .021)
     p, m = T.point(s, a, r * .82 + .007), T.normal(s, a)
     W = np.repeat(weights(1, {'chest': 1}, kit.bones), n, 0)
-    return tube(p, r, W, 'wrap', kit.pick(8, 5, 0), True, up=m, squash=.88)
+    return tube(p, r, W, 'patch', kit.pick(8, 5, 0), True, up=m, squash=.88)

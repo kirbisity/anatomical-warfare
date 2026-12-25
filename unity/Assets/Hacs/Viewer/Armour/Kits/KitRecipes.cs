@@ -87,7 +87,9 @@ namespace Hacs.Viewer
 
         /// <summary>A lord's marks, painted on the breast and on a hat: a man wears his side's alone (<see cref="MarksOff"/>).</summary>
         private static readonly string[] Marks = { "bishi", "disc", "ring", "leaves" };
-        private const int FlagEvery = 8;
+        /// <summary>In their straw sandals: a bare foot, or for one man in four a dark sock.</summary>
+        private static readonly string[] Feet = { "lBare", "rBare", "lSock", "rSock" };
+        private const int FlagEvery = 8, SocksEvery = 4;
 
         private static KitRecipe Ashigaru(params string[] his)
         {
@@ -95,20 +97,21 @@ namespace Hacs.Viewer
             return new KitRecipe
             {
                 File = Japan, Roles = AshigaruRoles, Weathered = 0.14f, Lift = 1.6f,
-                Parts = his.Append("sashimono").Concat(Marks.Select(m => "mon." + m)).Concat(hat ? Marks.Select(m => "helmet.mon." + m) : new string[0]).Concat(Munition).Concat(Lackey).ToArray(),
+                Parts = his.Append("sashimono").Concat(Feet).Concat(Marks.Select(m => "mon." + m)).Concat(hat ? Marks.Select(m => "helmet.mon." + m) : new string[0]).Concat(Munition).Concat(Lackey).ToArray(),
             };
         }
 
         /// <summary>
-        /// Of the marks and the back flag in his recipe, those he has not: every mark but his side's (<paramref name="mark"/>: the crest its theme gives it, armythemes.json), and the flag but on
-        /// one man in eight and on who leads, or no one could see over the ranks before him. Null for a recipe without them.
+        /// Of the marks, the back flag and the two kinds of feet in his recipe, those he has not: every mark but his side's (<paramref name="mark"/>: the crest its theme gives it, armythemes.json),
+        /// the flag but on one man in eight and on who leads, or no one could see over the ranks before him. Null for a recipe without them.
         /// </summary>
         public static string[] MarksOff(KitRecipe recipe, string mark, string man, bool leads)
         {
             if (Array.IndexOf(recipe.Parts, "mon.bishi") < 0) return null;
             string his = mark == "disc" ? "disc" : mark == "hollyhock" ? "leaves" : mark == "prayer" ? "ring" : "bishi";
             bool flag = leads || Number(man, 40) % FlagEvery == 0;
-            return recipe.Parts.Where(p => p == "sashimono" ? !flag : (p.StartsWith("mon.", StringComparison.Ordinal) || p.StartsWith("helmet.mon.", StringComparison.Ordinal)) && !p.EndsWith("." + his, StringComparison.Ordinal)).ToArray();
+            string other = Number(man, 41) % SocksEvery == 0 ? "Bare" : "Sock";
+            return recipe.Parts.Where(p => p == "sashimono" ? !flag : Array.IndexOf(Feet, p) >= 0 ? p.EndsWith(other, StringComparison.Ordinal) : (p.StartsWith("mon.", StringComparison.Ordinal) || p.StartsWith("helmet.mon.", StringComparison.Ordinal)) && !p.EndsWith("." + his, StringComparison.Ordinal)).ToArray();
         }
 
         /// <summary>The recipe of a man with this fighting style: a gunner has his cartridge box, flask and match where a spearman has his rations.</summary>

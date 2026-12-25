@@ -64,11 +64,12 @@ def build(body, level, folder, only=None):
 pair = lambda *names: [t + n for n in names for t in 'lr']
 PANELS = ['front', 'lFront', 'rFront', 'lSide', 'rSide', 'lBack', 'rBack']
 MUNITION = ['do.okegawa', 'do.straps', 'do.cords', 'robe', 'trousers.plain', 'sash.plain'] + ['tasset.' + p for p in PANELS] + pair('Arm.plain', 'Gaiter', 'Sandal')
+BAREFOOT, SOCKS = pair('Bare'), pair('Sock')
 HARNESS = [p for p in samurai_set.PARTS if not p.startswith('helmet.') and p != 'cuirass']
 OUTFITS = {
-    'ashigaru.gun': ['helmet.jingasa', 'mon.ring', 'helmet.mon.ring', 'gear.box', 'gear.flask', 'gear.match'] + MUNITION,
-    'ashigaru.spear': ['helmet.jingasa', 'mon.leaves', 'helmet.mon.leaves', 'sashimono', 'gear.rations'] + MUNITION,
-    'ashigaru.bare': ['hat.band'] + MUNITION,
+    'ashigaru.gun': ['helmet.jingasa', 'mon.ring', 'helmet.mon.ring', 'gear.box', 'gear.flask', 'gear.match'] + MUNITION + BAREFOOT,
+    'ashigaru.spear': ['helmet.jingasa', 'mon.leaves', 'helmet.mon.leaves', 'sashimono', 'gear.rations'] + MUNITION + SOCKS,
+    'ashigaru.bare': ['hat.band'] + MUNITION + BAREFOOT,
     'tosei': samurai_set.PARTS,
     'nuinobe': ['helmet.suji', 'helmet.neck', 'helmet.crest.crescent', 'helmet.mask', 'do.nuinobe', 'do.straps', 'do.cords'] + HARNESS,
     'maru': ['helmet.suji', 'helmet.nape', 'do.maru', 'do.straps', 'do.cords'] + HARNESS,

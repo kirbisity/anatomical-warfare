@@ -13,10 +13,10 @@ FORE = [(-.04, .0530), (0, .0520), (.05, .0520), (.10, .0500), (.15, .0465), (.1
 END = .236                        # down the forearm: the wrist's end, over the hand's own cuff
 
 
-def arm(kit, t):
+def arm(kit, t, upper=UPPER, fore=FORE):
     """The two rounds the cloth and its iron follow, eased: his own flesh is not drawn."""
     U, F = sleeve(kit, t + 'UpperArm', square=2.05), sleeve(kit, t + 'Forearm', square=2.05)
-    for S, line in ((U, UPPER), (F, FORE)):
+    for S, line in ((U, upper), (F, fore)):
         S.front = S.back = S.left = S.right = keyed(line, S.ys / kit.k, True) * kit.k
         if not getattr(S.limb, 'eased', False):
             # (round one straight line: the flesh's own middle wanders at the shoulder)
@@ -70,10 +70,11 @@ def cap(kit, U, side, h, a, out):
     return pivot + np.stack([q[:, 0] * (1 - .06 * share), q[:, 1] * co + side * q[:, 2] * s, side * (side * q[:, 2] * co - q[:, 1] * s)], 1)
 
 
-def one(kit, side, t, upper=(38, 66, 94, 122, 150), fore=(12, 40, 68, 96, 124, 152), sewn=True, wide=9.5, lace='cloth'):
-    """`upper`, `fore`: where the splints lie (degrees round); `sewn`: mail between them; `wide`: half a forearm splint's width (degrees); `lace`: the wrist tie's zone."""
+def one(kit, side, t, upper=(38, 66, 94, 122, 150), fore=(12, 40, 68, 96, 124, 152), sewn=True, wide=9.5, lace='cloth', cup=True, lines=(UPPER, FORE), folds=1.0):
+    """`upper`, `fore`: where the splints lie (degrees round); `sewn`: mail between them; `wide`: half a forearm splint's width (degrees); `lace`: the wrist tie's zone; `cup`: the plate over the elbow's point;
+    `lines`: how thick the sleeve is down the arm; `folds`: how deep its folds are about the elbow."""
     k = kit.k
-    U, F = arm(kit, t)
+    U, F = arm(kit, t, *lines)
     L = U.limb.length
     cols = kit.pick(15, 7, 4)
     az = np.arange(cols) * 360 / cols
@@ -86,7 +87,7 @@ def one(kit, side, t, upper=(38, 66, 94, 122, 150), fore=(12, 40, 68, 96, 124, 1
         free = np.clip(np.cos(r_(az - 222)), 0, 1) ** .7 * smooth(152, 185, az) * smooth(285, 245, az)
         fold = free * (.018 * np.exp(-((h / k - .15) / .085) ** 2) + .009 * np.exp(-((h / k - L / k - .02) / .05) ** 2)) * (.5 if kit.far else 1)
         if kit.near:
-            deep = .0034 + .0040 * np.exp(-((h / k - .15) / .05) ** 2) + .0030 * np.exp(-((h / k - L / k) / .05) ** 2)
+            deep = .0034 + .0040 * np.exp(-((h / k - .15) / .05) ** 2) + .0030 * folds * np.exp(-((h / k - L / k) / .05) ** 2)
             fold = fold + deep * (.35 + 1.0 * free) * np.sin(h / k * 190 + 2.2 * np.sin(r_(az) + 1)) * smooth(.05, .09, h / k) * (1 - smooth(.44, .50, h / k))
         if h == y[-1] and kit.near:                         # (closed to the wrist)
             fold = fold - .012
@@ -118,13 +119,14 @@ def one(kit, side, t, upper=(38, 66, 94, 122, 150), fore=(12, 40, 68, 96, 124, 1
         P = tube_plate(kit, F, side, .058 + .006 * abs(a - 82) / 70, .206, a - wide, a + wide, hump(a), on, [0, .03, .5, .97, 1], 4, zone='lacquer', thick=.002)
         P.rivets([(1, 1.5), (3, 1.5)], .0020, sides=4)
         iron += P.parts
-    # a gilt-headed plate over the elbow's point
-    from joint import Round
-    R = Round(kit, kit.body.bind[on][:3, 3], -(kit.body.bind[on][:3, 0] + kit.body.bind[up][:3, 0]), -(kit.body.bind[on][:3, 1] + kit.body.bind[up][:3, 1]), .046 * k, np.array([(-60, .078), (0, .0790), (60, .078)]) * [1, k], square=2.4)
-    w = kit.mix(t + 'UpperArm', t + 'Forearm', .4)
-    P = R.lame(lambda q: -40 * np.sqrt(np.clip(1 - q ** 2, .02, 1)), lambda q: 40 * np.sqrt(np.clip(1 - q ** 2, .02, 1)), 0, w, 9, 6, wide=.62, zone='lacquer', thick=.002)
-    P.rivets([(2.5, 4)], .0036)
-    iron += P.parts
+    if cup:
+        # a gilt-headed plate over the elbow's point
+        from joint import Round
+        R = Round(kit, kit.body.bind[on][:3, 3], -(kit.body.bind[on][:3, 0] + kit.body.bind[up][:3, 0]), -(kit.body.bind[on][:3, 1] + kit.body.bind[up][:3, 1]), .046 * k, np.array([(-60, .078), (0, .0790), (60, .078)]) * [1, k], square=2.4)
+        w = kit.mix(t + 'UpperArm', t + 'Forearm', .4)
+        P = R.lame(lambda q: -40 * np.sqrt(np.clip(1 - q ** 2, .02, 1)), lambda q: 40 * np.sqrt(np.clip(1 - q ** 2, .02, 1)), 0, w, 9, 6, wide=.62, zone='lacquer', thick=.002)
+        P.rivets([(2.5, 4)], .0036)
+        iron += P.parts
     # the tie at the wrist
     a = np.linspace(0, 360, 15, endpoint=False)
     for d in (-.0042, .0042):

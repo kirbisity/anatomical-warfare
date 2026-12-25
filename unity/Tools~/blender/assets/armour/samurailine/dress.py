@@ -1,12 +1,12 @@
 """What an ashigaru wears under his iron and on his limbs: the crossed collar of his coat and its cloth in the armholes; sleeves with a few thin splints sewn on (kote); trousers gathered below the knee;
-gaiters with a few splints (suneate); socks and straw sandals; a plain sash. The accepted samurai's own pieces, with less iron on them."""
+gaiters with a few splints (suneate); straw sandals on bare feet or dark socks; a plain sash. Sleeves, trousers and gaiters are cut as the accepted samurai's, narrower and with less iron on them."""
 import numpy as np
-import feet
 import hakama
 import kote
 import suneate
+import waraji
 from around import s_at, wrap
-from core import B, Mesh, apply, keyed, ray_out, smooth, unit, weights
+from core import B, Mesh, apply, keyed, nearest_on, smooth, unit, weights
 from kusazuri import round_at
 from plates import border, rope
 from shapes import ball, face_out, sheet, tube
@@ -14,7 +14,12 @@ from shapes_of import trunk
 
 r_ = np.radians
 ROUND = (-180, 180, 'all')
-COVERS = {'robe': [('lClavicle', .34, 1.1, *ROUND), ('rClavicle', .34, 1.1, *ROUND)], 'trousers.plain': [(t + b, x, y, *ROUND) for t in 'lr' for b, x, y in (('Thigh', -.4, 1.1), ('Shin', -.1, .3))] + [('pelvis', -1.2, .70, *ROUND)]}
+# the sleeve's half thickness down the upper arm and the forearm (m): full at the shoulder, a third less above the elbow, close under the splints and over the hand's own wrist
+UPPER = [(-.06, .042), (-.02, .049), (.02, .0550), (.06, .0560), (.10, .0530), (.16, .0465), (.22, .0405), (.28, .0385), (.33, .0400)]
+FORE = [(-.04, .0400), (0, .0420), (.04, .0440), (.08, .0430), (.13, .0405), (.18, .0375), (.22, .0368), (.27, .0368)]
+# how far the trousers stand off the leg before and behind, by the way down from the hip (../samurai/hakama.py): narrower than a samurai's
+FULL = [(-.12, .000, .000), (.0, .004, .004), (.12, .005, .009), (.20, .006, .013), (.28, .009, .024), (.34, .013, .030), (.40, .018, .032), (.427, .020, .031), (.455, .024, .034), (.480, .025, .035), (.500, .018, .024), (.516, .007, .008), (.529, .003, .004)]
+COVERS = {'robe': [('chest', .5, 1.02, 34, 180, 'all'), ('chest', .5, 1.02, -180, -34, 'all'), ('lClavicle', .34, 1.1, *ROUND), ('rClavicle', .34, 1.1, *ROUND)], 'trousers.plain': [(t + b, x, y, *ROUND) for t in 'lr' for b, x, y in (('Thigh', -.4, 1.1), ('Shin', -.1, .3))] + [('pelvis', -1.2, .70, *ROUND)]}
 for t in 'lr':
     COVERS[t + 'Arm.plain'] = [(t + 'UpperArm', -.3, 1.05, *ROUND), (t + 'Forearm', -.05, .70, *ROUND)]
     COVERS[t + 'Gaiter'] = [(t + 'Shin', .2, 1.1, *ROUND)]
@@ -23,11 +28,13 @@ for t in 'lr':
 
 def build(kit):
     trunk(kit)
-    out = {'robe': Mesh.join(collar(kit)), 'trousers.plain': hakama.build(kit), 'sash.plain': Mesh.join(sash(kit))}
+    out = {'robe': Mesh.join(collar(kit)), 'trousers.plain': Mesh.join([hakama.leg(kit, side, t, FULL, .034) for side, t in ((1, 'l'), (-1, 'r'))]), 'sash.plain': Mesh.join(sash(kit))}
     for side, t in ((1, 'l'), (-1, 'r')):
-        out[t + 'Arm.plain'] = Mesh.join(kote.one(kit, side, t, upper=(), fore=(12, 47, 82, 117, 152), sewn=False, wide=8.0, lace='sash'))
+        out[t + 'Arm.plain'] = Mesh.join(kote.one(kit, side, t, upper=(), fore=(12, 47, 82, 117, 152), sewn=False, wide=8.0, lace='sash', cup=False, lines=(UPPER, FORE), folds=2.4))
         out[t + 'Gaiter'] = Mesh.join(suneate.one(kit, side, t, splints=(-36, 0, 36, 72), sewn=False, wide=7.5, heads='lacquer'))
-        out[t + 'Sandal'] = Mesh.join(feet.foot(kit, side, t))
+        out[t + 'Sandal'] = Mesh.join(waraji.straw(kit, side, t) + ([waraji.foot(kit, side, t, True)] if kit.far else []))
+        if not kit.far:
+            out[t + 'Sock'], out[t + 'Bare'] = waraji.foot(kit, side, t, False), waraji.foot(kit, side, t, True)
     return out
 
 
@@ -42,7 +49,6 @@ def edge(phi):
 def collar(kit):
     T, k, parts = kit.trunk, kit.k, []
     if not kit.far:
-        from dou import under
         parts.append(armholes(kit))
     M, skin = kit.body.bind[B['neck']], kit.body.region('skin', ['skin'])
     cols, rows = kit.pick(40, 10, 6), kit.pick(6, 3, 2)
@@ -54,7 +60,9 @@ def collar(kit):
     mid = T.point(s_at(kit, 1.385 + .024 * np.abs(np.sin(phi)) + .015 * np.clip(-c, 0, 1) - .045 * np.clip(c, 0, 1), phi), phi, -.005 * k)
     t = np.linspace(0, 1, rows)[:, None, None]
     g = foot * (1 - t) ** 2 + 2 * mid * t * (1 - t) + ring * t ** 2
-    g, way = clear(kit, skin, g, .0050)
+    # (under the do and its straps it may lie in his skin, which is not drawn there: the do is not to be pushed out by it)
+    low = 1 - smooth(1.365, 1.415, g[..., 1] / k)
+    g, way = clear(kit, skin, g, .0058 - low * (.0133 - .0095 * smooth(r_(40), r_(24), np.abs(wrap(phi)))[None]))
     w = smooth(1.430, 1.500, g[..., 1] / k) * .7
     parts.append(face_out(sheet(g.reshape(-1, 3), rows, cols, weights(w.size, {'chest': 1 - w.ravel(), 'neck': w.ravel()}, kit.bones), 'sleeve', wrap=True), way.reshape(-1, 3)))
     if kit.far:
@@ -64,7 +72,6 @@ def collar(kit):
     for side, out in ((-1, .0030), (1, .0062)):
         a = side * r_(np.linspace(182, -13, n))
         y, r = edge(a)
-        low = np.degrees(np.abs(wrap(a))) < 20
         q = np.linspace(0, 1, n)
         y = y - .040 * smooth(.90, 1.0, q)
         rows_ = []
@@ -72,7 +79,7 @@ def collar(kit):
             lie = keyed([(0, .15), (70, .95), (180, .25)], np.degrees(np.abs(wrap(a))), True)     # how far it leans out over the shoulder
             p = np.stack([(r - d * lie * 1.1) * np.cos(a) - .012, y + d * (1 - .55 * lie), (r - d * lie * 1.1) * np.sin(a)], 1)
             rows_.append(apply(M, p * k))
-        b, way = clear(kit, skin, np.array(rows_), .0055)
+        b, way = clear(kit, skin, np.array(rows_), .0068)
         b = b + way * (out * np.array([.35, 1, 1, .8, .1]))[:, None, None] * k
         w = smooth(1.430, 1.500, b[..., 1] / k) * .7
         parts.append(face_out(sheet(b.reshape(-1, 3), 5, n, weights(w.size, {'chest': 1 - w.ravel(), 'neck': w.ravel()}, kit.bones), 'sleeve'), way.reshape(-1, 3)))
@@ -80,14 +87,18 @@ def collar(kit):
 
 
 def clear(kit, skin, g, gap):
-    """Nowhere inside his neck and shoulders."""
-    k = kit.k
-    axis = np.stack([-.012 * k + .08 * (g[..., 1] - 1.394 * k), g[..., 1], 0 * g[..., 1]], -1)
-    away = unit((g - axis) * [1, 0, 1])
-    have = np.linalg.norm((g - axis) * [1, 0, 1], axis=-1)
-    need = np.nan_to_num(ray_out(skin.v, skin.f, axis.reshape(-1, 3), away.reshape(-1, 3))).reshape(have.shape) + gap * k
-    up = smooth(1.385 * k, 1.405 * k, g[..., 1])
-    return g + away * (np.clip(need - have, 0, .035) * up)[..., None], away
+    """Nowhere inside his neck and shoulders: each place at least `gap` off the nearest skin, then eased along the sheet."""
+    shape, p = g.shape, g.reshape(-1, 3).copy()
+    vn = skin.normals()[0]
+    for step in range(3):
+        t, q, bary = nearest_on(skin.v, skin.f, p)
+        n = unit((vn[skin.f[t]] * bary[..., None]).sum(1))
+        p = p + n * np.clip(np.broadcast_to(gap, shape[:2]).ravel() * kit.k - np.einsum('ij,ij->i', p - q, n), 0, .05)[:, None]
+        if step < 2:
+            m = p.reshape(shape)
+            m[1:-1] = m[1:-1] * .5 + (m[:-2] + m[2:]) * .25
+            p = m.reshape(-1, 3)
+    return p.reshape(shape), n.reshape(shape)
 
 
 def armholes(kit):
@@ -95,7 +106,7 @@ def armholes(kit):
     for side in (1, -1):
         a = np.linspace(r_(40), r_(140), kit.pick(9, 4, 0))[None]
         t = np.linspace(0, 1, kit.pick(6, 3, 0))[:, None]
-        y, a = np.broadcast_arrays(1.110 + (1.375 - 1.110) * t, a)
+        y, a = np.broadcast_arrays(1.110 + (1.402 - 1.110) * t, a)
         g = T.point(s_at(kit, y, side * a), side * a, -(.0065 + .010 * np.clip(np.sin(a), 0, 1) ** 4) * k)
         out = unit((g - np.array([T.x0, 1.12 * k, 0])) * [1, .35, 1]).reshape(-1, 3)
         parts.append(face_out(sheet(g.reshape(-1, 3), *y.shape, weights(y.size, {'chest': 1}, kit.bones), 'sleeve'), out))

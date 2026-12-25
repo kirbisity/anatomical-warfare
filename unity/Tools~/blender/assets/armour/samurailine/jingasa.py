@@ -74,7 +74,7 @@ def cushion(kit):
     a = np.arange(20) * 2 * np.pi / 20
     c, s = np.cos(a), np.sin(a)
     r = lambda k: ((np.abs(c) / np.where(c > 0, .113, .122)) ** 2.15 + (np.abs(s) / .094) ** 2.15) ** (-1 / 2.15) * k
-    g = np.array([np.stack([r(k) * c - .002, np.full(20, y) - .012 * (c < 0) * np.abs(c), r(k) * s], 1) for k, y in ((1.02, .092), (1.035, .066), (1.03, .046), (.985, .042))])
+    g = np.array([np.stack([r(k) * c - .002, np.full(20, y) + .010 * np.clip(-c, 0, 1), r(k) * s], 1) for k, y in ((1.02, .100), (1.035, .080), (1.03, .062), (.985, .058))])
     m = sheet(place(kit, g).reshape(-1, 3), 4, 20, one(kit, B['head'], 80), 'black', wrap=True)
     return [face_out(m, turnway(kit, np.tile(np.stack([c, -.2 + 0 * a, s], 1), (4, 1))))]
 

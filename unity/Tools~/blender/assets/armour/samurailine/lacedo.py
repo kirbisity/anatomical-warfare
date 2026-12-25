@@ -5,7 +5,7 @@ from around import between, grid, mirrored, put, r_, s_at
 from core import B, Mesh, unit
 from dou import back_of, side_of
 from laced import rows
-from okegawa import TRUNK, neckline, on, plain_steel
+from okegawa import TRUNK, lift, neckline
 from plates import border
 from shapes import tube
 from shapes_of import trunk
@@ -16,7 +16,7 @@ COVERS = {'do.nuinobe': TRUNK, 'do.maru': TRUNK}
 
 def build(kit):
     trunk(kit)
-    return {'do.nuinobe': Mesh.join(made(kit, 'spaced', 1.262, 5)), 'do.maru': Mesh.join(made(kit, 'dense', 1.290, 8))}
+    return {'do.nuinobe': lift(kit, Mesh.join(made(kit, 'spaced', 1.262, 5)), .0060), 'do.maru': lift(kit, Mesh.join(made(kit, 'dense', 1.290, 8)), .0060)}
 
 
 def made(kit, lacing, high, lames):

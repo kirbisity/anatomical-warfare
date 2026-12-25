@@ -68,8 +68,8 @@ def half(kit, lines, sides, base, which):
     return parts
 
 
-def straps(kit):
-    """The watagami: two stout padded bands from the back's top over the shoulders to the breast, their buttons under the throat guard."""
+def straps(kit, up=0.0):
+    """The watagami: two stout padded bands from the back's top over the shoulders to the breast, their buttons under the throat guard. `up`: how much higher they lie (m)."""
     T, parts, k = kit.trunk, [], kit.k
     m = kit.pick(13, 4, 0)
     for side in (1, -1):
@@ -91,7 +91,7 @@ def straps(kit):
             rows.append(s)
         S = np.array(rows)
         ph = np.repeat((side * phi)[None], 4, 0)
-        rise = np.array([.0015, .0055, .0070, .002])[:, None] * np.ones(m) + .0022 * smooth(.30, .05, q)[None] + .0035 * smooth(.8, 1, q)[None]
+        rise = np.array([.0015, .0055, .0070, .002])[:, None] * np.ones(m) + .0022 * smooth(.30, .05, q)[None] + .0035 * smooth(.8, 1, q)[None] + up
         P = put(kit, ph, S, rise, B['chest'], zone='lacquer', thick=.0025, inner=False, rims={'top': ('gilt', .0022), 'foot': ('gilt', .0022)} if kit.near else None)
         parts += P.parts
     return parts
