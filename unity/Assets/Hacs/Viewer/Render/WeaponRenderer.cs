@@ -150,8 +150,12 @@ namespace Hacs.Viewer
             }
             if (at < 0 || _shieldMesh[at] < 0) return;
             Matrix4x4 matrix = WeaponPlacement.Lying(lost.Arms);
+            // (the sim's is a flat plate: one with its boss or its bow down stands on it, not in the ground to its rim)
+            Bounds shape = _meshes.Get(_shieldMesh[at]).bounds;
+            matrix.m13 += Mathf.Max(0f, -Mathf.Min(shape.min.z * matrix.m12, shape.max.z * matrix.m12) - 0.02f);
             Batch(_shieldMesh[at]).Add(matrix, _shieldTint[at]);
             if (_meshes.Glass(_shieldMesh[at]) != null) GlassBatch(_shieldMesh[at]).Add(matrix, _shieldTint[at]);
+            if (_meshes.Coil(_shieldMesh[at]) != null) CoilBatch(_shieldMesh[at]).Add(matrix, _shieldTint[at]);
         }
 
         /// <summary>Add the weapons standing in wounds (the source's latest): drawn as a held one is, in its kind's batch.</summary>
