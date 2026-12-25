@@ -54,10 +54,18 @@ namespace Hacs.Sim.Tests
                 return Allows;
             }
 
-            public CfgWorldDamp Damp(World world)
+            public CfgWorldDamp Damp(World world, Fighter fighter)
             {
                 Asked++;
                 return DampIs;
+            }
+
+            public bool Roof;
+
+            public bool Covered(World world, Fighter fighter)
+            {
+                Asked++;
+                return Roof;
             }
 
             public double? WaterUnder(World world, double x, double y, double z)
@@ -90,7 +98,7 @@ namespace Hacs.Sim.Tests
             Assert.That(StageHooks.AskHasMayTarget(world, a), Is.False, "no man holds a mayTarget");
             Assert.That(StageHooks.AskMayTarget(world, a, b), Is.True, "!fighter.mayTarget || ...");
             Assert.That(StageHooks.AskWaterUnder(world, 0, 0, 0), Is.Null, "no stage water");
-            Assert.Throws<InvalidOperationException>(() => StageHooks.AskDamp(world), "ranged.js:891 reads world.stage.damp only on a stage");
+            Assert.Throws<InvalidOperationException>(() => StageHooks.AskDamp(world, a), "ranged.js:891 reads world.stage.damp only on a stage");
             Assert.Throws<InvalidOperationException>(() => StageHooks.BindHooks(world, new StandIn()), "no stage to bind to");
         }
 
@@ -111,7 +119,7 @@ namespace Hacs.Sim.Tests
                     Assert.Throws<NotPortedException>(() => StageHooks.AskEscape(world, a, b)).Message,
                     Assert.Throws<NotPortedException>(() => StageHooks.AskHasMayTarget(world, a)).Message,
                     Assert.Throws<NotPortedException>(() => StageHooks.AskMayTarget(world, a, b)).Message,
-                    Assert.Throws<NotPortedException>(() => StageHooks.AskDamp(world)).Message,
+                    Assert.Throws<NotPortedException>(() => StageHooks.AskDamp(world, a)).Message,
                     Assert.Throws<NotPortedException>(() => StageHooks.AskWaterUnder(world, 0, 0, 0)).Message,
                 };
                 for (int i = 0; i < refusals.Length; i++) Assert.That(refusals[i], Does.Contain("StageHooks.BindHooks"), "stage " + s + ", ask " + i + ": the refusal says what to do");
@@ -130,7 +138,16 @@ namespace Hacs.Sim.Tests
             Assert.That(StageHooks.HooksBound(world), Is.True);
             Assert.That(StageHooks.AskRout(world, a, b), Is.True);
             Assert.That(StageHooks.AskEscape(world, a, b), Is.EqualTo(new double[] { 4, 0, -2 }));
-            Assert.That(StageHooks.AskDamp(world), Is.SameAs(T.Config.World.Damp));
+            Assert.That(StageHooks.AskDamp(world, a), Is.SameAs(T.Config.World.Damp));
+            // The rain: whether he is covered is asked only when it falls.
+            int dry = hooks.Asked;
+            world.Rules = new Rules();
+            Assert.That(StageHooks.RainedOn(world, a), Is.False);
+            Assert.That(hooks.Asked, Is.EqualTo(dry));
+            world.Rules.Rain = true;
+            Assert.That(StageHooks.RainedOn(world, a), Is.True);
+            hooks.Roof = true;
+            Assert.That(StageHooks.RainedOn(world, a), Is.False);
             Assert.That(StageHooks.AskWaterUnder(world, 1, 0, 1), Is.EqualTo(0.7));
             // ai.js:1898 `(!fighter.mayTarget || fighter.mayTarget(other))`: one who holds none may fight anyone; one who holds one, as it says.
             Assert.That(StageHooks.AskMayTarget(world, a, b), Is.True, "holds none");

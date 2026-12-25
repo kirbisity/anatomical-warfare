@@ -82,10 +82,18 @@ namespace Hacs.Sim.Engine
         /// ranged.js:891 `world.stage.damp ?? WORLD.damp`'s first half: the stage's damp, null where it sets none. Read on a stage only (the
         /// source reads `world.stage.damp` with no `?.`). No stage of the source sets one and no record holds one; a bound stage says.
         /// </summary>
-        public static CfgWorldDamp AskDamp(World world)
+        public static CfgWorldDamp AskDamp(World world, Fighter fighter)
         {
             Stage stage = world.Stage ?? throw new InvalidOperationException("ranged.js:891 reads world.stage.damp only on a stage");
-            return HooksOf(stage, "world.stage.damp").Damp(world);
+            return HooksOf(stage, "world.stage.damp").Damp(world, fighter);
+        }
+
+        /// <summary>Whether the rain (`rules.rain`) reaches a man: everywhere, but on a stage where it says he is covered.</summary>
+        public static bool RainedOn(World world, Fighter fighter)
+        {
+            if (world.Rules?.Rain != true) return false;
+            Stage stage = world.Stage;
+            return stage == null || !HooksOf(stage, "whether a man is under cover").Covered(world, fighter);
         }
 
         /// <summary>
