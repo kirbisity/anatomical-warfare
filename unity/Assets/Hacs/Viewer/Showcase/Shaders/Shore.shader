@@ -2,6 +2,9 @@
 // the film that mirrors on what the water has just left, and the ground dark as far as the last waves reached. One slab about the eye, drawn from
 // inside over whatever the frame's depth holds there (terrain, cliff, wall, hull, pier): the world's point under each pixel is read back from the
 // depth, and by its height over the still water and the wave now at that stretch of shore it is under the swash, wet, or dry.
+// What stands in the band and is thin (a shin, a spear, a post under half a metre: the frame's depth falls away on both sides of it) is wet and
+// dark as the rest but carries no foam and no mirror. The face read from the depth is lvl over each triangle of a low rock: it is broken by a grain
+// of the rock's size before any light is reckoned, and the mirror shows only where the ground is near level (sand, a ledge); steep rock has a dull sheen.
 //   _Shore: x the still water's level (world y, m), y the biggest wave's run-up (m), z the swell's clock (periods gone by), w its period (s)
 //   _Shore2: x the wet line (world y), y the sea's wind (0 calm .. 1 storm), z the damp band over the wet line (m), w how far from the eye it is drawn (m)
 //   _Shore3: x, y how much of its light wet sand and wet rock lose, z the rain falling (0..1)
@@ -73,7 +76,7 @@ Shader "Hacs/Showcase/Shore"
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 uv = input.positionCS.xy / _ScaledScreenParams.xy;
-                float raw = SampleSceneDepth(uv);
+                float raw = SampleSceneDepth(uv), stored = raw;
                 // (the sky: nothing there)
                 clip(raw == UNITY_RAW_FAR_CLIP_VALUE ? -1.0 : 1.0);
                 #if !UNITY_REVERSED_Z
@@ -96,6 +99,21 @@ Shader "Hacs/Showcase/Shore"
                 n = dot(n, v) < 0.0 ? -n : n;
                 float up = saturate(n.y);
                 float steep = sqrt(saturate(1.0 - up * up)) / max(up, 0.04);
+                // (how level: 1 on sand and ledges, 0 from some forty degrees; and the face the light sees, the rock's grain on it: coarse lumps and a fine tooth)
+                float lvl = smoothstep(0.78, 0.96, up);
+                float3 q1 = at * 1.4, q2 = at * 5.3;
+                float3 grain = (float3(Noise(q1.yz + 3.1), Noise(q1.xz + 7.7), Noise(q1.xy + 1.3)) - 0.5) * 0.9
+                             + (float3(Noise(q2.yz + 5.9), Noise(q2.xz + 2.3), Noise(q2.xy + 8.1)) - 0.5) * 0.6;
+                float3 face = normalize(n + grain * lerp(1.0, 0.05, lvl));
+                float faceUp = saturate(face.y);
+                float faceSteep = sqrt(saturate(1.0 - faceUp * faceUp)) / max(faceUp, 0.04);
+
+                // a thin thing standing in the band (a man's shin): a quarter metre to either side the depth lies well behind it
+                float eyeDepth = LinearEyeDepth(stored, _ZBufferParams);
+                float2 aside = float2(0.125 * abs(UNITY_MATRIX_P[0][0]) / max(eyeDepth, 0.3), 0.0);
+                float gapA = LinearEyeDepth(SampleSceneDepth(uv + aside), _ZBufferParams) - eyeDepth;
+                float gapB = LinearEyeDepth(SampleSceneDepth(uv - aside), _ZBufferParams) - eyeDepth;
+                float thin = smoothstep(0.12, 0.3, min(gapA, gapB));
 
                 // the wave at this stretch of shore (ShoreRules.Phase, Amplitude)
                 float phase = _Shore.z + 0.35 * sin(at.x * 0.031 + at.z * 0.017) + 0.25 * sin(at.x * -0.013 + at.z * 0.027 + 1.7);
@@ -122,7 +140,7 @@ Shader "Hacs/Showcase/Shore"
                 float behind = saturate(1.0 - run / (1.2 + 3.5 * wind));
                 float lace = covered * smoothstep(0.42 + 0.4 * back, 0.6 + 0.4 * back, web + 0.3 * behind) * (1.0 - back * back) * (0.45 + 0.55 * wind + 0.3 * behind);
                 // (on a wall the water is thrown and runs down in white streaks; no lace hangs there)
-                float foam = saturate(max(front, lace * lerp(0.5, 1.0, saturate(up * 2.0))));
+                float foam = saturate(max(front, lace * lerp(0.5, 1.0, saturate(up * 2.0)))) * (1.0 - thin);
 
                 // wet: to the wet line and fading out over the damp band above it, its edge ragged
                 float edge = (Noise(at.xz * 1.3 + 11.0) - 0.5) * 0.3 + (Noise(at.xz * 5.7 + 3.0) - 0.5) * 0.08;
@@ -136,18 +154,20 @@ Shader "Hacs/Showcase/Shore"
                 film = max(film, wet * 0.5 * saturate(_Shore3.z * 2.0));
 
                 // what it does to the light: the wet ground loses a share of its own (sand little, rock half), the film mirrors sky and sun, the foam is white in the day's light
-                float dark = wet * lerp(_Shore3.x, _Shore3.y, saturate(steep * 0.7)) * (1.0 - 0.3 * film);
-                float nv = saturate(dot(n, v));
+                float dark = wet * lerp(_Shore3.x, _Shore3.y, saturate(faceSteep * 0.7)) * (1.0 - 0.3 * film * lvl);
+                float nv = saturate(dot(face, v));
                 float fresnel = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
-                float3 r = reflect(-v, n);
-                half3 sky = GlossyEnvironmentReflection(half3(r), at, half(lerp(0.35, 0.06, film)), 1.0h);
+                float3 r = reflect(-v, face);
+                // (level and under a film: a mirror; steep rock: rough, a sheen)
+                float rough = lerp(lerp(0.75, 0.5, film), lerp(0.35, 0.06, film), lvl);
+                half3 sky = GlossyEnvironmentReflection(half3(r), at, half(rough), 1.0h);
                 float4 shadowCoord = TransformWorldToShadowCoord(at);
                 Light sun = GetMainLight(shadowCoord, at, half4(1, 1, 1, 1));
                 half shade = sun.shadowAttenuation * sun.distanceAttenuation;
                 float3 halfway = normalize(sun.direction + v);
-                float glint = pow(saturate(dot(n, halfway)), lerp(40.0, 400.0, film)) * lerp(0.4, 6.0, film);
-                half3 mirror = (sky * fresnel + sun.color * (shade * glint * (0.04 + fresnel))) * max(film, wet * 0.3);
-                half3 foamLit = _ShoreFoam.rgb * (SampleSH(half3(0, 1, 0)) + sun.color * (saturate(dot(n, sun.direction) * 0.8 + 0.2) * shade));
+                float glint = pow(saturate(dot(face, halfway)), lerp(lerp(10.0, 48.0, film), lerp(40.0, 400.0, film), lvl)) * lerp(lerp(0.15, 0.7, film), lerp(0.4, 6.0, film), lvl);
+                half3 mirror = (sky * fresnel + sun.color * (shade * glint * (0.04 + fresnel))) * max(film * lerp(0.35, 1.0, lvl), wet * 0.3) * (1.0 - 0.8 * thin);
+                half3 foamLit = _ShoreFoam.rgb * (SampleSH(half3(0, 1, 0)) + sun.color * (saturate(dot(face, sun.direction) * 0.8 + 0.2) * shade));
 
                 float take = 1.0 - (1.0 - dark) * (1.0 - foam);
                 half3 add = mirror * (1.0 - foam) + foamLit * foam;

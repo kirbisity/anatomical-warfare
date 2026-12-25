@@ -38,6 +38,11 @@ namespace Hacs.Viewer.Showcase.Places
         public static float Wind = -1f;
         /// <summary>The weather's wind times this, and the way it blows (Unity x, z).</summary>
         public static float WindGain = 1f, WayX = -0.55f, WayZ = -0.83f;
+        /// <summary>A storm's strength now with its lulls and squalls (0..1, Places.StormCourse.Strength, set by whoever runs the storm); under 0: no storm, the
+        /// weather's even wind. The sea has <see cref="SquallLeast"/> of the weather's wind in a dead lull and all of it in a squall, and follows over
+        /// <see cref="SquallSeconds"/> (a sea does not drop with the gust). By eye, unseen.</summary>
+        public static float Squall = -1f, SquallLeast = 0.55f, SquallSeconds = 5f;
+        private float _squall = -1f;
         /// <summary>The spray: the wind it starts at, bursts a second at a full storm, how high it is thrown (m/s), its size (m), its light (the foam's white times this), on or off.</summary>
         public static float SprayFrom = 0.4f, SprayRate = 2.6f, SprayUp = 9f, SpraySize = 1.3f, SprayLight = 1f, SprayNear = 75f;
         public static bool Spray = true;
@@ -165,12 +170,17 @@ namespace Hacs.Viewer.Showcase.Places
         {
             if (_material == null || Time.frameCount == _frame) return;
             _frame = Time.frameCount;
-            float wind = Wind >= 0f ? Wind : Mathf.Max(_least, WindOf(PlaceLookApplier.Resolve(_key)?.Data?.Weather) * WindGain);
+            float now = Time.time, dt = _last < 0f ? 0f : Mathf.Clamp(now - _last, 0f, 0.1f);
+            _last = now;
+            float wind = Wind >= 0f ? Wind : WindOf(PlaceLookApplier.Resolve(_key)?.Data?.Weather) * WindGain;
+            // (a storm's squalls: the sea rises with them and sinks in the lulls, slowly)
+            if (Squall < 0f) _squall = -1f;
+            else _squall = _squall < 0f ? Squall : Mathf.Lerp(_squall, Mathf.Clamp01(Squall), 1f - Mathf.Exp(-dt / Mathf.Max(0.1f, SquallSeconds)));
+            if (Wind < 0f && _squall >= 0f) wind *= Mathf.Lerp(SquallLeast, 1f, _squall);
+            if (Wind < 0f) wind = Mathf.Max(_least, wind);
             _wind = Mathf.Clamp01(wind);
             _material.SetFloat(WindId, _wind);
             _material.SetVector(WayId, new Vector4(WayX, WayZ, 0f, 0f));
-            float now = Time.time, dt = _last < 0f ? 0f : Mathf.Clamp(now - _last, 0f, 0.1f);
-            _last = now;
             // (the still water where the sheet now lies: a tide that moves the sea moves the shore with it)
             float level = _still + (_root != null ? _root.transform.position.y : 0f);
             _shore?.Drive(level, _wind, Shader.GetGlobalFloat(RainId), dt, camera != null ? camera.transform.position : Vector3.zero);
