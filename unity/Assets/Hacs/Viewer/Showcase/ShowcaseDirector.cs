@@ -1964,11 +1964,11 @@ namespace Hacs.Viewer.Showcase
         }
 
         /// <summary>Stand the torches where they are planted (<see cref="global::Hacs.Viewer.Showcase.Fx.TorchPosts"/>), a man's height and a half up; how they burn is the fire's (FireFx.Update).</summary>
-        private void PlaceTorches(Vector3 centre, float radius, Transform camera)
+        private void PlaceTorches(Vector3 centre, float radius)
         {
             int lit = 0;
             for (int i = 0; i < _torches.Count; i++) if (_torches[i].enabled) lit++;
-            _posts.Update(centre, radius, lit, _upright, camera.position, camera.forward);
+            _posts.Update(centre, radius, lit, _upright, _lens, _lensWay);
             for (int i = 0, k = 0; i < _torches.Count; i++)
             {
                 if (!_torches[i].enabled) continue;
@@ -1991,6 +1991,17 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>After the viewer has placed its orbit camera: put a cinematic shot's camera in its place and set its depth of field.</summary>
         private void Place(BattleViewer v)
+        {
+            PlaceAll(v);
+            // (once the frame's own camera is placed, the chase's, a shot's or a held one: before it the lens is still the viewer's default, and the snow fell round that one,
+            // its near flakes a patch of fine dots half a field off)
+            _weather?.Update(v.Playback.Time, v.ViewCamera);
+            _lens = v.ViewCamera.transform.position;
+            _lensWay = v.ViewCamera.transform.forward;
+        }
+        private Vector3 _lens, _lensWay = Vector3.forward;
+
+        private void PlaceAll(BattleViewer v)
         {
             LoadLap.FramePlaced();
             if (_dust != null)
@@ -2049,7 +2060,6 @@ namespace Hacs.Viewer.Showcase
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood");
             // (lane 5: the gun smoke and the weather, by the fight's time; the sun's shadow reach for the battle camera)
             _smoke?.Update(v.Source, v.Playback.Time, v.Drawn);
-            _weather?.Update(v.Playback.Time, v.ViewCamera);
             // (12-24: the men's breath in the cold, from the weather: any place whose weather is cold)
             if (_weather != null && (_weather.Plan.Cold || _breath != null))
                 (_breath ??= new global::Hacs.Viewer.Showcase.Fx.BreathFx(transform)).Update(v.Source, v.Drawn, v.Playback.Time, v.ViewCamera, _weather.On && _weather.Plan.Cold, global::Hacs.Viewer.Showcase.Fx.WeatherRules.WindAt(_weather.Plan, v.Playback.Time), _dust, v.Bodies);
@@ -2066,7 +2076,7 @@ namespace Hacs.Viewer.Showcase
                     c /= _upright.Count;
                     float reach = 0;
                     for (int i = 0; i < _upright.Count; i++) reach = Mathf.Max(reach, (_upright[i] - c).magnitude);
-                    PlaceTorches(c, Mathf.Clamp(reach + 3.2f, 4f, 9f), v.ViewCamera.transform);
+                    PlaceTorches(c, Mathf.Clamp(reach + 3.2f, 4f, 9f));
                 }
             }
             // (lane 5, round 2: a replay with no cut (a still, the Colosseum demo, the flagship's frames) strikes the record's impacts too: the sparks, the dust

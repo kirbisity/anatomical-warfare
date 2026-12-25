@@ -21,6 +21,8 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <see cref="Hacs.Viewer.ClothWind.WindNow"/> the cloth swings in, at the fight's time. Gust 0: a steady wind.
         /// </summary>
         public float AirX, AirZ, AirSpeed, Gust;
+        /// <summary>By night: the flakes have only the snow's own light, not the day's.</summary>
+        public bool Night;
         /// <summary>Cold enough that breath shows (<see cref="BreathFx"/>): snow falling or lying, or a winter place.</summary>
         public bool Cold;
     }
