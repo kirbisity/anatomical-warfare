@@ -147,10 +147,12 @@
       }
     },
     "guards.leather": {
-      "note": "forearm guards: what they weigh (a point or an edge finds hide no armour here)",
+      "note": "forearm guards of thick hide; estimate",
       "places": {
         "forearm": {
           "kg": 0.35,
+          "mm": 3,
+          "metal": "leather",
           "cover": 0.45
         }
       }

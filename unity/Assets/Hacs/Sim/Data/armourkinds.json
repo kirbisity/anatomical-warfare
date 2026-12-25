@@ -786,6 +786,15 @@
       ],
       "gapWidth": 0.05
      }
+    ],
+    "forearm": [
+     0.3,
+     -0.06,
+     1.2,
+     {
+      "stuff": "leather",
+      "base": "leather"
+     }
     ]
    },
    "mingEliteInfantry": {
