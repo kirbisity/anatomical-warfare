@@ -464,6 +464,39 @@ namespace Hacs.Viewer.Showcase.Places
             return look;
         }
 
+        /// <summary>
+        /// (owner, 12-25: the shared weather's storm, by day) The asked storm's finish (the rainstorm): the meadow's storm deck with no break in it (the sun stays
+        /// behind it: no gold), a stop and a half under the plain rain, the grass losing its green, the far land gone in the rain's veil. FIRST VALUES, written
+        /// offline: to tune live at the meadow and at Dunnottar's gate.
+        /// </summary>
+        public static PlaceWeatherLook Storm = StormLook();
+        private static PlaceWeatherLook StormLook()
+        {
+            PlaceWeatherLook look = StormBreak.Copy();
+            look.Name = "storm";
+            look.Break = 0.9995f; look.BreakLight = 0.5f; look.DeckRims = 0.25f; look.DeckShade = 0.16f; look.Beams = 0f; look.BeamCount = 0; look.Shafts = 0f; look.ScreenShafts = 0f;
+            look.Exposure = StormBreak.Exposure - 1.5f; look.SunGain = 0.6f; look.FillGain = 0.8f; look.Red = 0.96f; look.Blue = 1.04f; look.Saturation = -38f; look.Contrast = 30f;
+            look.GroundRed = 1f; look.GroundBlue = 1f; look.BladeGrey = 0.6f; look.HighlightsWarm = 0f; look.Flowers = 0.4f;
+            look.Haze = 3f; look.Aerial = 1.6f; look.CloudDrift = 4f;
+            return look;
+        }
+
+        /// <summary>
+        /// (12-25) The storm by night: black, not blue; men are seen by torches and by the flash. The blue hour with its blue taken out, its sky near black, the
+        /// storm's deck over it for the lightning to light. FIRST VALUES, written offline.
+        /// </summary>
+        public static PlaceWeatherLook StormNight = StormNightLook();
+        private static PlaceWeatherLook StormNightLook()
+        {
+            PlaceWeatherLook look = BlueHour.Copy();
+            look.Name = "storm night";
+            look.NightZenith = 0x020304; look.NightHorizon = 0x07090c; look.NightSky = 1f; look.Saturation = -45f; look.Temperature = 0f; look.Tint = 0f;
+            look.SunGain = 0.15f; look.FillGain = 0.12f; look.Exposure = -0.8f; look.RimR = 0.02f; look.RimG = 0.022f; look.RimB = 0.026f;
+            look.DeckCover = 1f; look.DeckShade = 0.1f; look.BreakLight = 0.3f; look.DeckRims = 0f; look.DeckScale = 0.15f; look.DeckWarp = 0.3f; look.DeckRelief = 3f; look.DeckHaze = 0.25f; look.DeckGap = 0.6f;
+            look.DeckSoft = 2f; look.DeckVolume = 1f; look.Break = 0.9995f;
+            return look;
+        }
+
         /// <summary>The weathers with a finish of their own, by the weather's name (or "place:weather": that weather at one place only).</summary>
         public static readonly Dictionary<string, PlaceWeatherLook> Named = new Dictionary<string, PlaceWeatherLook> { ["heavy"] = StormBreak, ["steppe"] = Steppe, ["night"] = BlueHour, ["mobei:clear"] = SteppeEdge, ["pearlRiver:clear"] = PearlDay };
 
@@ -534,14 +567,14 @@ namespace Hacs.Viewer.Showcase.Places
         public static bool IsNight(PlaceWeatherLook look)
         {
             if (look == null) return false;
-            if (look.Name == BlueHour.Name || look.Name == SnowfallNight.Name) return true;
+            if (look.Name == BlueHour.Name || look.Name == SnowfallNight.Name || look.Name == StormNight.Name) return true;
             foreach (PlaceWeatherLook n in Nights.Values) if (n.Name == look.Name) return true;
             return false;
         }
 
         public static PlaceWeatherLook For(string place, string weatherName, bool ownWeather, bool dry = false, bool night = false, bool hour = false)
         {
-            PlaceWeatherLook look = night && weatherName == "heavysnow" ? SnowfallNight : night ? (place != null && Nights.TryGetValue(place, out PlaceWeatherLook own) ? own : BlueHour)
+            PlaceWeatherLook look = night && weatherName == "heavysnow" ? SnowfallNight : night && weatherName == "rainstorm" ? StormNight : night ? (place != null && Nights.TryGetValue(place, out PlaceWeatherLook own) ? own : BlueHour)
                 : place != null && weatherName != null && Named.TryGetValue(place + ":" + weatherName, out PlaceWeatherLook here) ? here   // (a weather's finish at one place only: "sarhu:mist")
                 : weatherName != null && Named.TryGetValue(weatherName, out PlaceWeatherLook named) ? named
                 : dry && weatherName != null && System.Array.IndexOf(DryWeathers, weatherName) >= 0 ? Steppe

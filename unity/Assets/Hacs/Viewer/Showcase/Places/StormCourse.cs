@@ -31,7 +31,9 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The least time between two bright flashes (s), and the light from which a flash is a bright one.</summary>
         public const double BrightGap = 10, BrightFrom = 0.45;
         /// <summary>A flash: its rise (s), its fall's time constant (s), and the whole of it (s). One pulse: no return strokes flickering.</summary>
-        public const double Rise = 0.05, Fall = 0.22, FlashLength = 1.2;
+        public const double Rise = 0.03, Fall = 0.07, FlashLength = 1.2;
+        /// <summary>The afterglow in the cloud after the stroke: its share of the flash and its time constant (s). (the coordinator, 12-25: 0.15 to 0.3 s with an afterglow, not a second.)</summary>
+        public const double Afterglow = 0.14, AfterFall = 0.35;
         /// <summary>A strike's distance, least and most (m): under a kilometre the crack follows within three seconds; at eight the thunder is a long roll.</summary>
         public const double Nearest = 300, Farthest = 8000;
         /// <summary>An access setting: the flashes' height times this (1: full; 0.25: a soft glow). The thunder and the storm's course are not changed by it.</summary>
@@ -100,7 +102,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>A flash's shape, 0..1, <paramref name="since"/> seconds after its strike: a quick rise, one smooth fall.</summary>
         public static double Pulse(double since) =>
-            since < 0 || since > FlashLength ? 0 : since < Rise ? since / Rise : Math.Exp(-(since - Rise) / Fall) * (1 - Smooth((since - 0.7 * FlashLength) / (0.3 * FlashLength)));
+            since < 0 || since > FlashLength ? 0 : since < Rise ? since / Rise
+                : Math.Max(Math.Exp(-(since - Rise) / Fall), Afterglow * Math.Exp(-(since - Rise) / AfterFall)) * (1 - Smooth((since - 0.7 * FlashLength) / (0.3 * FlashLength)));
 
         /// <summary>
         /// The lightning's light now: <paramref name="light"/> 0..1 at the listener (softened by <see cref="Soften"/>), from <paramref name="bearing"/> (the

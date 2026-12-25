@@ -1694,7 +1694,9 @@ namespace Hacs.Viewer.Showcase
         public static int StormSeed = 0;
         public static double StormLength = 300, StormLeast = 0.5;
         /// <summary>A full flash's light in the key light's units, the height it strikes from (degrees), its colour. TO TUNE LIVE: first values, not seen.</summary>
-        public static float FlashGain = 8f, FlashHeight = 38f, FlashRed = 0.82f, FlashGreen = 0.88f, FlashBlue = 1f;
+        public static float SkyFlashGain = 1.2f;
+        private static readonly int SkyFlashId = Shader.PropertyToID("uHacsSkyFlash");
+        public static float FlashGain = 1.6f, FlashHeight = 38f, FlashRed = 0.82f, FlashGreen = 0.88f, FlashBlue = 1f;
         /// <summary>For tuning live only: a held flash of this strength (0: the course's own) from this bearing (rad).</summary>
         public static float FlashTest = 0f, FlashTestBearing = 0f;
         private Places.StormCourse _storm;
@@ -1745,7 +1747,10 @@ namespace Hacs.Viewer.Showcase
             if (sun == null || !_begun) return;
             double light = 0, bearing = 0, sky = 0;
             bool flash = _storm != null && _storm.Flash(seconds, out light, out bearing, out sky) && light * FlashGain * Mathf.Pow(2f, -(_switchAdjust != null ? _switchAdjust.postExposure.value : 0f)) > _sunIntensity;
-            if (FlashTest > 0f && _storm != null) { flash = true; light = FlashTest; bearing = FlashTestBearing; }
+            if (FlashTest > 0f && _storm != null) { flash = true; light = FlashTest; bearing = FlashTestBearing; sky = FlashTest; }
+            // (the cloud answers every strike, the far ones too, which light no ground: the sky first, then the land)
+            float lens = Mathf.Pow(2f, -(_switchAdjust != null ? _switchAdjust.postExposure.value : 0f));
+            Shader.SetGlobalVector(SkyFlashId, sky > 0 ? new Vector4(Mathf.Cos((float)bearing), 0f, -Mathf.Sin((float)bearing), (float)sky * SkyFlashGain * lens) : Vector4.zero);
             if (flash)
             {
                 if (!_flashOn) { _flashTurn = sun.transform.rotation; _flashColour = sun.color; _flashOn = true; }
