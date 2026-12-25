@@ -8,6 +8,8 @@ namespace Hacs.Viewer
         public const int Rivets = 6, Laced = 7, Stitched = 8, LacedWide = 9;
         /// <summary>A brigandine's inside: its iron plates, on faces of their own.</summary>
         public const int Plates = 10;
+        /// <summary>A soldier's coarse cloth: hemp, its threads thick and uneven.</summary>
+        public const int Hemp = 11;
         /// <summary>The colour a stud takes: gilt, or white metal by the man.</summary>
         public const int StudTint = 4;
         /// <summary>How much closer than its finish has it a pattern is set (0: as it has it).</summary>
@@ -20,6 +22,8 @@ namespace Hacs.Viewer
         public float Metallic, Roughness;
         public int Finish;
 
+        private static KitZone Set(KitZone zone, float closer) { zone.Closer = closer; return zone; }
+
         private static KitZone Of(int tint, float r, float g, float b, float metallic, float roughness, int finish) =>
             new KitZone { Tint = tint, R = r, G = g, B = b, Metallic = metallic, Roughness = roughness, Finish = finish };
 
@@ -28,13 +32,6 @@ namespace Hacs.Viewer
         /// </summary>
         public static KitZone Coarse(string kit, string part, string zone)
         {
-            if (kit == "MingOfficer" && zone == "cloth")
-            {
-                // (the neck guard's rivets are set closer than the coat's)
-                KitZone riveted = Named("riveted");
-                if (part == "helmet.nape") riveted.Closer = 1.45f;
-                return riveted;
-            }
             if (kit == "SamuraiTosei" && (zone == "cloth" || zone == "lacquer"))
             {
                 if (part == "lThighGuard" || part == "rThighGuard") return Named("stitched");
@@ -61,12 +58,30 @@ namespace Hacs.Viewer
                 case "sash": return Of(2, 1, 1, 1, 0, 0.75f, Cloth);
                 case "tuft": return Of(2, 1, 1, 1, 0, 0.8f, Tuft);
                 case "riveted": return Of(0, 1, 1, 1, 0, 0.9f, Rivets);
+                // (the officer's neck guard's rivets are set closer than his coat's; the elite foot's coat's too)
+                case "riveted_close": return Set(Named("riveted"), 1.45f);
+                case "riveted_dense": return Set(Named("riveted"), 1.25f);
                 case "laced": return Of(3, 1, 1, 1, 0.1f, 0.3f, Laced);
                 case "laced_wide": return Of(3, 1, 1, 1, 0.1f, 0.3f, LacedWide);
                 case "stitched": return Of(3, 1, 1, 1, 0.1f, 0.3f, Stitched);
                 case "mail": return Of(-1, 0.30f, 0.30f, 0.31f, 0.85f, 0.42f, Mail);
                 case "leather": return Of(-1, 0.075f, 0.035f, 0.018f, 0, 0.55f, Hide);
                 case "boot": return Of(-1, 0.012f, 0.011f, 0.011f, 0, 0.7f, Hide);
+                // ---- the brigandine family's (KitRecipes)
+                case "hemp": return Of(0, 1, 1, 1, 0, 0.95f, Hemp);
+                case "trim": return Of(3, 1, 1, 1, 0, 0.93f, Cloth);
+                case "iron": return Of(-1, 0.20f, 0.193f, 0.176f, 0.88f, 0.38f, Metal);
+                case "gilt_dull": return Of(-1, 0.42f, 0.27f, 0.075f, 0.9f, 0.45f, Metal);
+                case "lacquer_brown": return Of(-1, 0.075f, 0.022f, 0.013f, 0.1f, 0.3f, Lacquer);
+                case "lacquer_black": return Of(-1, 0.012f, 0.012f, 0.014f, 0.1f, 0.26f, Lacquer);
+                case "black": return Of(-1, 0.014f, 0.013f, 0.014f, 0, 0.93f, Cloth);
+                case "wrap": return Of(-1, 0.135f, 0.185f, 0.262f, 0, 0.93f, Hemp);
+                case "patch": return Of(-1, 0.50f, 0.39f, 0.245f, 0, 0.93f, Hemp);
+                case "ink": return Of(-1, 0.012f, 0.011f, 0.010f, 0, 0.9f, Cloth);
+                case "wood": return Of(-1, 0.11f, 0.050f, 0.024f, 0, 0.6f, Hide);
+                case "gourd": return Of(-1, 0.50f, 0.235f, 0.050f, 0, 0.42f, Hide);
+                case "tuft_red": return Of(-1, 0.33f, 0.014f, 0.012f, 0, 0.8f, Tuft);
+                case "hair_black": return Of(-1, 0.010f, 0.009f, 0.009f, 0, 0.7f, Tuft);
                 case "felt": return Of(-1, 0.6f, 0.57f, 0.5f, 0, 0.95f, Cloth);
                 default: return Of(0, 1, 1, 1, 0, 0.9f, Cloth);
             }

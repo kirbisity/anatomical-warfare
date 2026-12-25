@@ -99,7 +99,7 @@ namespace Hacs.Viewer.Tests
                 Assert.That(g.Sewn, Is.GreaterThan(0));
                 Assert.That(g.ColourFrom.Length, Is.LessThanOrEqualTo(24));
                 for (int v = 0; v < kit.Vertices; v++)
-                    if (g.Map[v] >= 0) Assert.That(new[] { "cloth", "cloth_light", "cloth_dark", "sleeve", "sash", "tuft" }, Has.Member(kit.Zones[kit.Zone[v]]));
+                    if (g.Map[v] >= 0) Assert.That(new[] { "cloth", "cloth_light", "cloth_dark", "sleeve", "sash", "tuft", "trim" }, Has.Member(kit.Zones[kit.Zone[v]]));
             }
         }
     }

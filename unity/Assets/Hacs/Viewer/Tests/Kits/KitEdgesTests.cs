@@ -55,11 +55,9 @@ namespace Hacs.Viewer.Tests
         [Test]
         public void TheOlderKitsSayWhatIsDrawnByTheirParts()
         {
-            Assert.That(KitZone.Coarse("MingOfficer", "coat", "cloth").Finish, Is.EqualTo(KitZone.Rivets));
-            Assert.That(KitZone.Coarse("MingOfficer", "coat", "sleeve").Finish, Is.EqualTo(KitZone.Cloth));
             Assert.That(KitZone.Coarse("SamuraiTosei", "skirt.front", "cloth").Finish, Is.EqualTo(KitZone.Laced));
             Assert.That(KitZone.Coarse("SamuraiTosei", "lShoulder", "lacquer").Finish, Is.EqualTo(KitZone.LacedWide));
-            Assert.That(KitZone.Coarse("MingOfficer", "helmet.nape", "cloth").Closer, Is.EqualTo(1.45f));
+            Assert.That(KitZone.Coarse("MingOfficer", "helmet.nape", "riveted_close").Closer, Is.EqualTo(1.45f));
             Assert.That(KitZone.Coarse("SamuraiTosei", "cuirass", "lacquer").Finish, Is.EqualTo(KitZone.Lacquer));
             Assert.That(KitZone.Coarse("KnightBascinet", "surcoat", "riveted").Finish, Is.EqualTo(KitZone.Rivets));
         }
