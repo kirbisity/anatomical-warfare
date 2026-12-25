@@ -147,6 +147,9 @@ namespace Hacs.Viewer.Showcase.Places
                 Box(l, st.Dressed, x0 - 0.04, x1 + 0.04, y1 - 0.12, y1, z0 - 0.04, z1 + 0.04, 1, true, true);
                 return;
             }
+            // (the house's things a man walks round and hides behind are the ground's own solids, drawn as what they are: a board on trestles, a brewer's tun)
+            if (id != null && id.StartsWith("board-", StringComparison.Ordinal)) { Trestle(l, st, x0, x1, z0, z1, y1 - 0.765); return; }
+            if (id != null && id.StartsWith("tun-", StringComparison.Ordinal)) { Vat(l, st, (x0 + x1) / 2, (z0 + z1) / 2, y0, Math.Min(x1 - x0, z1 - z0) / 2, y1 - y0); return; }
             if (id != null && id.StartsWith("timber-stack", StringComparison.Ordinal)) { Logs(l, st, x0, x1, y0, y1, z0, z1); return; }
             if (id != null && id.StartsWith("peat-stack", StringComparison.Ordinal)) { Peats(l, st, x0, x1, y0, y1, z0, z1); return; }
             bool skin = (stone == "turf" || stone == "earth") && y1 - y0 > 0.6 && kind != "wall";

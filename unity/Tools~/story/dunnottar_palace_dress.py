@@ -14,6 +14,7 @@ def dress(G, place, K):
     QY, KY, UP, HY, EAVE = K["QY"], K["KY"], K["UP"], K["HY"], K["EAVE"]
     rooms, mid, WORN = K["rooms"], K["mid"], K["WORN"]
     D, BODIES = [], []
+    made = set(g.get("id") for g in G)                                                      # (what the ground has made a solid of is drawn from the solid, not twice)
     def piece(kind, x, z, y, body=None, **more):
         """One piece at a plan point; `body`: its footprint (x0, x1, z0, z1) if a man could not stand where it stands."""
         p = O(kind=kind, at=[r4(x), r4(z)], y=[r4(v) for v in (y if isinstance(y, (list, tuple)) else [y])])
@@ -70,7 +71,11 @@ def dress(G, place, K):
     CX, CZ, CR = K["cistern"]
     cistern = list(K["eight"](CX, CZ, CR)) + [(206.0, 209.9, 24, 25.4)]
     cope = [s for s in outline(cistern) if not (s[0] == s[2] == 209.9)]                      # (the steps go down at its east end: no kerb across them)
-    D.append(O(kind="coping", id="cistern-cope", y=[QY], high=0.12, width=0.45, out=r4(QY - K["WATER"] + 0.6), points=[r4(v) for s in cope for v in s]))
+    # (Dunnottar's cistern is a great round basin. While the ground cuts it as a stepped eight the cope follows the steps, or a man would stand on drawn stone
+    # over air; once the ground cuts it round (K["round"]: its radius, within a hand and a half of the cut) the cope and lining are one circle)
+    if K.get("round"): D.append(O(kind="roundcope", id="cistern-cope", at=[CX, CZ], size=[2 * K["round"], 2 * K["round"]], y=[QY], high=0.12, width=0.45, out=r4(QY - K["WATER"] + 0.6), points=[205.5, 210.4, 23.9, 25.5]))
+    else:
+        D.append(O(kind="coping", id="cistern-cope", y=[QY], high=0.12, width=0.45, out=r4(QY - K["WATER"] + 0.6), points=[r4(v) for s in cope for v in s]))
     for (x, z, a, b) in [(190.6, 13, 0.8, 0.5), (196.5, 8.5, 0.5, 0.7), (203.5, 6, 0.9, 0.5), (209.5, 11, 0.5, 0.8), (192.6, 21, 0.6, 0.9), (211.4, 20.5, 0.4, 0.6), (190.4, 31, 0.7, 0.5),
                          (210.8, 32, 0.5, 0.9), (195.5, 38.9, 0.9, 0.4), (206, 38.6, 0.6, 0.35), (207, -0.8, 0.7, 0.4), (199, 15, 1.1, 0.6), (188.2, 3, 0.5, 0.5), (196.5, 18.6, 0.5, 0.35)]:
         D.append(O(kind="puddle", at=[x, z], size=[a, b], y=[QY]))
@@ -123,8 +128,9 @@ def dress(G, place, K):
     # ---- The Great Chamber: the Lieutenant and six; hangings, a board along the sea wall, forms by the fire ----------------------------------------------
     D.append(O(kind="beams", id="great-joists", at=[198.3, 44.5], size=[22.6, 7.0], y=[EAVE], axis="z", width=1.25))
     for (x, z) in ((192, 45.5), (204, 46)): D.append(O(kind="candlebeam", at=[x, z], y=[UP, EAVE]))
-    rect("trestle", 191.6, 195.6, 47.2, 47.95, UP); rect("bench", 192.0, 195.2, 46.72, 47.02, UP)
-    piece("crocks", 192.6, 47.6, UP + 0.765, count=3); piece("crocks", 194.6, 47.55, UP + 0.765, count=2); piece("candle", 193.7, 47.6, UP + 0.765)
+    if "board-great" not in made:
+        rect("trestle", 191.6, 195.6, 47.2, 47.95, UP); rect("bench", 192.0, 195.2, 46.72, 47.02, UP)
+        piece("crocks", 192.6, 47.6, UP + 0.765, count=3); piece("crocks", 194.6, 47.55, UP + 0.765, count=2); piece("candle", 193.7, 47.6, UP + 0.765)
     rect("bench", 196.7, 198.3, 41.05, 41.38, UP); rect("bench", 200.9, 202.4, 41.05, 41.38, UP)
     wall("hanging", 187.0, 46.2, [UP + 0.4, UP + 2.8], E, width=2.8, of="red"); wall("hanging", 193.5, 48.0, [UP + 1.0, UP + 3.2], S, width=3.6, of="blue")
     wall("hanging", 199.5, 48.0, [UP + 0.4, UP + 3.0], S, width=3.6, of="red"); wall("hanging", 195.1, 41.0, [UP + 0.4, UP + 3.0], N, width=2.6, of="pale")
@@ -157,7 +163,8 @@ def dress(G, place, K):
     # ---- The East Range: brewhouse, bakehouse (its oven still warm), the Sergeant's room ------------------------------------------------------------------
     D.append(O(kind="paving", id="east-flags", y=[QY], stone="flags", points=tops(213.9, 220.4, -2.1, 24.2, QY)))
     D.append(O(kind="beams", id="east-joists", at=[217.45, 11.05], size=[7.1, 26.3], y=[49.6], axis="x", width=1.4))
-    piece("vat", 218.7, 0.2, QY, (217.8, 219.6, -0.7, 1.1), width=0.85, high=1.0); piece("vat", 216.3, -1.2, QY, (215.65, 216.95, -1.85, -0.55), width=0.6, high=0.8)
+    if "tun-brewhouse" not in made: piece("vat", 218.7, 0.2, QY, (217.8, 219.6, -0.7, 1.1), width=0.85, high=1.0)
+    piece("vat", 216.3, -1.2, QY, (215.65, 216.95, -1.85, -0.55), width=0.6, high=0.8)
     piece("barrel", 219.95, 5.6, QY, (219.4, 220.5, 4.1, 7.1), count=4, axis="z", of="lying"); piece("bucket", 217.3, -1.5, QY, (217.1, 217.5, -1.7, -1.3))
     rect("trestle", 214.0, 214.75, 9.2, 11.4, QY); piece("crocks", 214.35, 10.3, QY + 0.765, count=3)
     piece("sacks", 219.9, 13.9, QY, (219.3, 220.5, 13.4, 14.4), count=5); rect("peats", 219.7, 220.9, 7.6, 8.5, [QY, QY + 0.7])
