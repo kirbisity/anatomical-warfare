@@ -33,5 +33,15 @@ namespace Hacs.Sim.Tests
             for (int side = 0; side < 4; side++)
                 Assert.That(at.Count(p => (side < 2 ? p[0] - x : p[1] - z) * (side % 2 == 0 ? 1 : -1) > 1.3), Is.EqualTo(5), "five to a face");
         }
+
+        /// <summary>The chanyu saw that the Han were many (Shiji 111, 視漢兵多); the Han horse is half their army.</summary>
+        [Test]
+        public void AtMobeiTheHanAreTheMore()
+        {
+            List<Fighter> han = Side("mobei", "red"), xiongnu = Side("mobei", "blue");
+            Assert.That(han.Count, Is.InRange(1.1 * xiongnu.Count, 1.5 * xiongnu.Count));
+            Assert.That(han.Count(f => f.Mount != null), Is.InRange(0.4 * han.Count, 0.6 * han.Count));
+            Assert.That(xiongnu.All(f => f.Mount != null), Is.True);
+        }
     }
 }
