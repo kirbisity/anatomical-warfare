@@ -98,6 +98,10 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(kept, Is.GreaterThan(left), "the town round the quarter stands");
             int whole = town.Build(new KoreaTown.Settings { Lit = 0, Lanterns = false }).Sum(b => b.Mesh.Triangles), burnt = town.Build(new KoreaTown.Settings { Lit = 0, Lanterns = false, Leave = leave }).Sum(b => b.Mesh.Triangles);
             Assert.That(burnt, Is.LessThan(whole));
+            // (the story's houses stand where the town's own stood: drawn with the town's shift and its plan's -z, the family's house is inside the yard the town left out)
+            var houses = new TownMesh();
+            GiwaPlace.Build(houses, Data.ParseJson(@"{ ""ground"": [ { ""kind"": ""slab"", ""id"": ""n1-room-floor"", ""at"": [21.85, 28.4], ""size"": [3.3, 3.6], ""yaw"": 0, ""bottom"": 0, ""top"": 0.85, ""style"": ""ondol"" } ] }", "one"), z => -z, GiwaPlace.Burnt(), -1, null, town.Shift);
+            foreach (TownMesh.Part part in houses.Parts.Values) foreach (P3 p in part.Positions) { Assert.That(p.X, Is.InRange(20.19 - town.Shift, 23.51 - town.Shift)); Assert.That(p.Z, Is.InRange(-30.21, -26.59)); }
             // (the story's form of the detail range: the town in full round the whole walked quarter, where the battle has it in full round its own square only)
             double[] w = GiwaPlace.Walked(File());
             var story = new KoreaTown.Settings { Lit = 0, Lanterns = false, Leave = leave, Full = 14, Middle = 45, Shadows = 12, Walk = new[] { w[0] - town.Shift, w[1] - town.Shift, -w[3], -w[2] } };
