@@ -170,6 +170,33 @@ namespace Hacs.Sim.Tests
             Assert.That(Goes(loaded, 3), Is.EqualTo(Goes(world, 3)));
         }
 
+        /// <summary>Two matchlock men in the same rain, one under a roof: his match burns and his pan is dry, as on a dry day; the other's mostly fails.</summary>
+        [Test]
+        public void UnderARoofTheMatchStaysLit()
+        {
+            var men = new List<LevelSpawnDef> { Man("open", "matchlock", null, "enemy", 8, 4), Man("roofed", "matchlock", null, "enemy", 14, 4) };
+            World world = Yard(men, 6, true);
+            StageHooks.BindHooks(world, new OpenHooks { RoofFrom = 11 });
+            const int pulls = 4000;
+            var failed = new int[2];
+            var hung = new int[2];
+            for (int k = 0; k < 2; k++)
+            {
+                Fighter man = world.Fighters[k + 1];
+                for (int i = 0; i < pulls; i++)
+                {
+                    string made = Ranged.DampShot(world, man, man.Weapon, man.Weapon.Spec.Shot);
+                    if (made == "hang") hung[k]++;
+                    else if (made != null) failed[k]++;
+                }
+            }
+            TestContext.WriteLine("open, roofed of " + pulls + " pulls: failed " + string.Join(", ", failed) + "; hung " + string.Join(", ", hung));
+            WeaponShot shot = world.Fighters[1].Weapon.Spec.Shot;
+            Assert.That(failed[0] / (double)pulls, Is.EqualTo(shot.RainMisfire.Value).Within(0.03));
+            Assert.That(failed[1] / (double)pulls, Is.EqualTo(shot.Misfire).Within(0.03));
+            Assert.That(hung[1], Is.Zero, "dry powder does not hang");
+        }
+
         /// <summary>A stage says whom each man may fight (IStage.MayTarget), and the fight AI asks: a man allowed nobody takes no mark.</summary>
         [Test]
         public void AManFightsOnlyWhomHisStageAllows()

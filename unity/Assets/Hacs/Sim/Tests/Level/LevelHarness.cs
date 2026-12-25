@@ -92,7 +92,10 @@ namespace Hacs.Sim.Tests
             public double[] Escape(World world, Fighter fighter, Fighter opponent) => null;
             public bool HasMayTarget(World world, Fighter fighter) => fighter == Holds;
             public bool MayTarget(World world, Fighter fighter, Fighter other) => fighter != Holds;
-            public CfgWorldDamp Damp(World world) => Powder;
+            public CfgWorldDamp Damp(World world, Fighter fighter) => Powder;
+            /// <summary>The roof, from this x on (none: nowhere).</summary>
+            public double RoofFrom = double.PositiveInfinity;
+            public bool Covered(World world, Fighter fighter) => fighter.X[P.Pelvis * 3] >= RoofFrom;
             public double? WaterUnder(World world, double x, double y, double z) => null;
         }
 

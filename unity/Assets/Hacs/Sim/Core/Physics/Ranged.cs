@@ -1002,19 +1002,19 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>A stage's damp powder (a stage may set `world.stage.damp`), else the world's. (Read only with a stage, as the source does.)</summary>
-        private static CfgWorldDamp DampSpec(World world) => StageHooks.AskDamp(world) ?? world.Tables.Config.World.Damp;
+        private static CfgWorldDamp DampSpec(World world, Fighter fighter) => StageHooks.AskDamp(world, fighter) ?? world.Tables.Config.World.Damp;
 
         /// <summary>
         /// On a stage, one pull of a gun's trigger: what happens to the charge, or null when the shot is sound: 'click', 'reprime', 'puff', 'hang'.
         /// How often it fails is the stage's own powder (IStage.Damp) where it sets one; else the gun's own, as in any battle: dry (`misfire`), or in
-        /// rain (`rules.rain`) with its match and pan wet (`rainMisfire`). It hangs only on damp powder: the stage's, or a gun's the rain gets at,
+        /// rain (`rules.rain`) with its match and pan wet (`rainMisfire`), unless the stage has him under cover (IStage.Covered). It hangs only on damp powder: the stage's, or a gun's the rain gets at,
         /// and there no oftener than the gun fails in rain. (The source drew every shot of every stage from WORLD.damp, wet or dry: the bad powder of
         /// its made-up lore.) What a failure is, and how long a hung shot smoulders, WORLD.damp's still.
         /// </summary>
         public static string DampShot(World world, Fighter fighter, Weapon weapon, WeaponShot shot)
         {
-            CfgWorldDamp own = StageHooks.AskDamp(world), spec = own ?? world.Tables.Config.World.Damp;
-            double? wet = world.Rules?.Rain == true ? shot.RainMisfire : null;
+            CfgWorldDamp own = StageHooks.AskDamp(world, fighter), spec = own ?? world.Tables.Config.World.Damp;
+            double? wet = StageHooks.RainedOn(world, fighter) ? shot.RainMisfire : null;
             double misfire = own?.Misfire ?? wet ?? shot.Misfire, hangs = own?.HangFire ?? (wet == null ? 0 : Js.Min(spec.HangFire, wet.Value));
             Rng random = world.Rng;
             if (random.Next() < misfire)
@@ -1303,7 +1303,7 @@ namespace Hacs.Sim.Physics
                 }
                 if (damp == "hang")
                 {
-                    CfgWorldDamp spec = DampSpec(world);
+                    CfgWorldDamp spec = DampSpec(world, fighter);
                     double at = world.Time + spec.HangMin + random.Next() * (spec.HangMax - spec.HangMin);
                     if (world.HangFires == null) world.HangFires = new List<HangFire>();
                     world.HangFires.Add(new HangFire { Fighter = fighter.Id, Weapon = weapon, AimedAt = aimedAt, AimedId = aimedId, At = at });
