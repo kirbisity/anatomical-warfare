@@ -93,10 +93,10 @@ def breast(kit):
         ph = np.where((a > .52) & (a < .97), (a - .58) / .11, np.nan)
         fl = rise[:, None] * flutes(ph, .0072, .9)
     else:
-        lines = between(foot, top, kit.pick(0, 6, 3))
+        lines = between(foot, top, 3) if kit.far else between(foot, top - .017, 5) + [top]
         step, fl = np.zeros(len(lines)), 0
     phi, s = grid(body(kit), u, lines, side_of, 0.0)
-    P = put(body(kit), phi, s, keel(phi) * .7 * kit.k + step[:, None] + fl, B['chest'], rims={'left': ('roll', .0034), 'right': ('roll', .0034), 'foot': ('rope', .0060), 'top': ('roll', .0014)}, band={'foot': 1} if near else None)
+    P = put(body(kit), phi, s, keel(phi) * .7 * kit.k + step[:, None] + fl, B['chest'], rims={'left': ('roll', .0034), 'right': ('roll', .0034), 'foot': ('rope', .0060), 'top': ('roll', .0014)}, band={'foot': 1} if not kit.far else None)
     if near:
         P.rivets([(4, 7), (4, 19), (7, 7), (7, 19)], .0036)
         # the hasp the bevor is held by, at the point of the neckline: a gilt plate, its staple and pin
@@ -232,7 +232,8 @@ def fauld(kit):
         last = i == len(hoops) - 1
         for front in (True, False):
             bone = kit.mix(*who) if isinstance(who, tuple) else tips[who] if front else B['pelvis']
-            u = mirrored(np.linspace(0, 1, kit.pick(9, 4, 3)))
+            # (behind, a small fan of flutes in the middle, spreading down to the border: photographs 85 and 88)
+            u = mirrored(np.linspace(0, 1, kit.pick(9, 4, 3))) if front or not kit.near else mirrored([0, .032, .064, .096, .128, .30, .52, .76, 1.0])
             a = np.abs(u)
             wave = .0045 * np.cos(a * 11) * np.exp(-a * 1.2) + .010 * np.exp(-(a / .07) ** 2) if kit.near and i else 0
             up = y1 + wave * (1 if front else .5) - .004 * a
@@ -244,6 +245,8 @@ def fauld(kit):
             phi = (0 if front else np.pi) + u * r_(93 if front else 91) + 0 * y
             lap = (.0016 if front else -.0016) * smooth(.86, .97, a)
             rel = (over + lap + .0010 * v ** 2) * k + (keel(phi, KEEL * .7, .30) if front else keel(phi - np.pi, .005, .2))
+            if kit.near and not front:
+                rel = rel + flutes(np.where(a < .13, a / .064, np.nan), .0050, .9) * smooth(1.05, .95, y)
             P = put(body(kit), phi, T.s_of_y(y * k), rel, bone, thick=.0016, inner=last, rims={**({'foot': ('rope', .0042)} if last else {}), **({'top': ('roll', .0015)} if i else {})}, bare=('left', 'right', 'top', 'foot'), band={'foot': 1} if last else None)
             if not last:
                 P.rivets([(1.2, c) for c in (1.6, 5, 11, 14.4)], .0028)

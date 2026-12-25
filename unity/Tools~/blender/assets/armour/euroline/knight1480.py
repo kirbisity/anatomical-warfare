@@ -1,5 +1,6 @@
 """The noble knight of about 1480 in white harness: every part of k80/ under the family's names. He wears no mail skirt or quilted coat of the family's: the harness is drawn in at the waist
 far inside their outline, so his doublet's sleeves and the hem of mail under the fauld are his own (k80/cloth.py)."""
+import numpy as np
 from core import Mesh
 from k80 import arms, bevor, cloth, hands, legs, sabatons, sallet, shoulders, tassets, trunk
 
@@ -18,6 +19,7 @@ def build(kit):
     kit.rope_pitch, kit.fine_roll = .0160, .0030
     whole = Mesh.join([m.build(kit) for m in ORDER])
     del kit.rope_pitch, kit.fine_roll
+    whole.zone = np.where(whole.zone.astype(str) == 'steel', 'steel_white', whole.zone.astype(str)).astype(object)
     return {mine: whole.of(old) for old, mine in NAMES.items() if (whole.part.astype(str) == old).any()}
 
 

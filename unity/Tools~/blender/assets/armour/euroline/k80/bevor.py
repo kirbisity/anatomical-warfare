@@ -29,8 +29,10 @@ def build(kit):
     half = np.array(kit.pick([0, .09, .18, .32, .47, .62, .76, .89, 1.0], [0, .4, 1], [0, 1]))
     u = np.concatenate([-half[:0:-1], half])
     # sharp down the middle over the chin
-    ridge = lambda u, v: .0050 * np.clip(1 - np.abs(u) / .17, 0, 1) ** 1.2 * smooth(.42, .62, v)
+    ridge = lambda u, v: .0075 * np.clip(1 - np.abs(u) / .14, 0, 1) ** 1.2 * smooth(.42, .62, v)
     P = Plate(kit, f, u[None], np.linspace(0, 1, kit.pick(10, 4, 2))[:, None], out, B['neck'], relief=ridge if not kit.far else (lambda u, v: .010 + 0 * u), rims={'foot': ('roll', .0028), 'top': ('roll', .0010), 'left': ('roll', .0022), 'right': ('roll', .0022)})
+    if kit.near:                      # the row of heads round its root (photographs 13 and 14)
+        P.rivets([(3.6, c) for c in np.linspace(1.5, P.cols - 2.5, 11)], .0036)
     parts = [m.named('bevor') for m in P.parts]
     if not kit.far:
         n = kit.pick(16, 6, 0)

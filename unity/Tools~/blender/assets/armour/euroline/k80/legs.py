@@ -3,7 +3,7 @@ import numpy as np
 from .arms import WING, tube_plate, turned
 from core import B, Mesh, keyed, smooth
 from joint import Round, Sleeve
-from plates import border, buckle, flutes, strap
+from plates import Plate, border, buckle, flutes, strap
 
 r_ = np.radians
 OVER = .0070                      # the cuisse over the hose
@@ -34,12 +34,14 @@ def thigh(kit, side, t):
     P = tube_plate(kit, S, side, top, band, 0, 0, steps, bone, v, cols, lambda a, x: .0065 * np.clip(1 - np.abs(a) / 22, 0, 1) ** 1.3, rims={'foot': ('rope', .0038), 'top': ('roll', .0026), 'left': ('roll', .0020), 'right': ('roll', .0020)}, band={'foot': 1})
     P.rivets([(r, c) for r in (1, 3, 5, 7, 9) for c in (1.6,)], .0030)
     P.rivets([(.5, c) for c in (2.5, 4.5, 8.5, 10.5, 12.5)], .0030)
-    # the lower plate, two sprays of flutes opening upward from the knee
-    spray = lambda a, x: flutes(np.where((np.abs(a) > 10) & (np.abs(a) < 88), (np.abs(a) - 18) / 15, np.nan), .0058, .9) * smooth(.05, .30, x) * (1 - smooth(.62, .95, x)) + .0065 * np.clip(1 - np.abs(a) / 18, 0, 1) ** 1.3
-    c = np.concatenate([[-96, -85.5, -78, -70.5, -63, -55.5, -48, -40.5, -33, -25.5, -18, -10, 0, 10, 18], np.arange(25.5, 86, 7.5), [100, 120, 142]])
-    # (the flutes draw together towards the knee)
-    c = c.astype(float)
-    Q = tube_plate(kit, S, side, lambda a: band(a) - .012, lambda a: .386 + .012 * np.clip(np.cos(r_(a)), 0, 1), 0, 0, OVER, bone, 8, c, spray, rims={'left': ('roll', .0020), 'right': ('roll', .0020)})
+    # the lower plate, two sprays of flutes drawn together down to the middle over the knee (photograph 13)
+    spray = lambda a, x: flutes(np.where((np.abs(a) > 14) & (np.abs(a) < 88), (np.abs(a) - 24) / 15, np.nan), .0088, .9) * smooth(.04, .16, x) * (1 - smooth(.70, .95, x)) + .0065 * np.clip(1 - np.abs(a) / 14, 0, 1) ** 1.3
+    c = np.array([-96, -84, -76.5, -69, -61.5, -54, -46.5, -39, -31.5, -24, -12, 0, 12, 24, 31.5, 39, 46.5, 54, 61.5, 69, 76.5, 84, 100, 120, 142.0])
+
+    def f(a, v):
+        y = band(a) - .012 + (.398 - .012 * (1 - np.clip(np.cos(r_(a)), 0, 1)) - band(a) + .012) * v
+        return S.point(y * k, turned(r_(a * (1 - .50 * v * (1 - smooth(40, 110, np.abs(a))))), side), OVER * k)
+    Q = Plate(kit, f, c[None], np.array([0, .10, .22, .40, .58, .74, .9, 1])[:, None], S.outward, bone, relief=spray, step=(.6, 4e-3), rims={'left': ('roll', .0020), 'right': ('roll', .0020)})
     parts = P.parts + Q.parts
     # the plate over its end, drawn up to a point as the one under the knee is drawn down
     c = np.array([-76, -57, -38, -19, 0, 19, 38, 57, 76.0])
@@ -114,7 +116,7 @@ def greave(kit, side, t):
     foot = lambda a: .366 + .046 * (1 - np.clip(np.cos(r_(a)), 0, 1) ** .7) + .006 * np.clip(-np.cos(r_(a)), 0, 1) ** 1.5
     keel = lambda a, v: .0095 * np.clip(1 - np.abs((a + 180) % 360 - 180) / 30, 0, 1) ** 1.3 * (1 - .4 * v)
     cols = kit.pick(np.concatenate([[0, 13, 30], np.arange(48, 320, 18.0), [330, 347]]), 6, 4)
-    P = tube_plate(kit, S, side, top, foot, 0, 360, kit.pick(.0075, .0140, .0220), B[t + 'Shin'], kit.pick(12, 4, 3), cols, keel if kit.near else None, wrap=True)
+    P = tube_plate(kit, S, side, top, foot, 0, 360, kit.pick(.0075, .0170, .0270), B[t + 'Shin'], kit.pick(10, 4, 3), cols, keel if kit.near else None, wrap=True)
     parts = P.parts
     if kit.near:
         from shapes import tube
@@ -134,7 +136,7 @@ def greave(kit, side, t):
         # the seam of its two halves inside and outside, hinges without, buckles within
         for c in (5, 15):
             parts.append(tube(P.p[:, c] + P.n[:, c] * .0002, .0013, P.W.reshape(P.rows, P.cols, -1)[:, c], 'steel_dark', 3, up=P.n[:, c]))
-        P.rivets([(r + d, c + e) for r in (2.8, 7.6) for c in (5, 15) for d in (-.3, .3) for e in (-.45, .45)], .0024)
+        P.rivets([(r + d, c + e) for r in (2.3, 6.2) for c in (5, 15) for d in (-.3, .3) for e in (-.45, .45)], .0024)
     return parts
 
 

@@ -62,12 +62,12 @@ def foot(kit, side, t):
         parts.append(studs(q, n, .0046, whole(2, {F: 1}), 'gilt', 6))
     plate([.115, .124, .145, .165, .182, .200, .220, .250, TOE - .003, TOE], np.array([.0036, .0048, .0044, .0040, .0034, .0026, .0020, .0016, .0014, -.0010]), F)
     # the sole
-    y = np.linspace(-.070, .195, 12)
+    y = np.linspace(-.070, .195, 9)
     h, _, lift = section(kit, y)
     p = np.concatenate([np.stack([sole + lift + .001, y * k, h + .002], 1), np.stack([sole + lift + .001, y * k, -h - .002], 1)])
     low = p - [.004, 0, 0]
-    g = np.stack([p[:12], low[:12], low[12:], p[12:]])
-    m = face_out(sheet(apply(frame, g.reshape(-1, 3)), 4, 12, whole(48, {F: 1}), 'leather'), np.repeat(np.array([[0, 0, 1], [-1, 0, .3], [-1, 0, -.3], [0, 0, -1.0]]) @ frame[:3, :3].T, 12, 0))
+    g = np.stack([p[:9], low[:9], low[9:], p[9:]])
+    m = face_out(sheet(apply(frame, g.reshape(-1, 3)), 4, 9, whole(36, {F: 1}), 'leather'), np.repeat(np.array([[0, 0, 1], [-1, 0, .3], [-1, 0, -.3], [0, 0, -1.0]]) @ frame[:3, :3].T, 9, 0))
     parts.append(m)
     # what closes the ankle under the greave: a cuff of steel over the instep, inside the greave's arch
     a = np.radians(np.linspace(-100, 100, 9))

@@ -40,7 +40,7 @@ def one(kit, side, t):
     a = kit.pick(np.concatenate([np.arange(-78.75, 205, 11.25), [225, 247]]), np.arange(-90, 270, 72.0), np.arange(-90, 270, 120.0))
     fl = (lambda a, v: flutes(a / 22.5, .0050, .9) * smooth(.25, .6, v) * (1 - smooth(.86, .97, v))) if kit.near else None
     mid = lambda p: axis(p)
-    P = Plate(kit, cuff, a[None], np.array(kit.pick(np.linspace(0, 1, 7), [0, .5, .87, 1], [0, 1]))[:, None], mid, bone, inner=2, relief=fl, wrap=True, band={'foot': 1}, step=(.6, 4e-3))
+    P = Plate(kit, cuff, a[None], np.array(kit.pick(np.linspace(0, 1, 6), [0, .5, .87, 1], [0, 1]))[:, None], mid, bone, inner=2, relief=fl, wrap=True, band={'foot': 1}, step=(.6, 4e-3))
     parts += P.parts
     if kit.near:
         p, nn, W, _ = P.edge('foot')

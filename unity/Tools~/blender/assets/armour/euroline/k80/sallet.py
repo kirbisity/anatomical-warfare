@@ -90,13 +90,16 @@ def skull(kit):
     up, over_ = kit.pick((4, 10), (2, 5), (1, 3))
     turn = np.linspace(np.arcsin((.02 / CROWN) ** (ROUND / 2)), np.pi / 2, over_)
     crown = CROWN * np.sin(turn) ** (2 / ROUND) - 1e-6
-    low = np.minimum(low, .019)
+    low = np.minimum(low, .019) - kit.pick(0, 0, .024) * (a < 120)
     Y = np.concatenate([low + (.02 - low) * np.arange(up)[:, None] / up, np.repeat(crown[:, None], len(az), 1)])
     m, p, n = piece(kit, Y, np.tile(az, (len(Y), 1)), ridge(az, Y) + kit.pick(0, 0, .010), w, inner=4, wrap=True)
     parts = [m]
     if kit.crowd:
         Z, A = np.meshgrid([.006, -.008], r_(np.linspace(-58, 58, 5)), indexing='ij')
-        parts.append(piece(kit, Z, A, .0030, w, 'cloth_dark')[0])
+        parts.append(piece(kit, Z, A, .0050 + ridge(A, Z), w, 'cloth_dark')[0])
+    if kit.far:
+        Z, A = np.meshgrid([.012, -.014], r_(np.linspace(-45, 45, 3)), indexing='ij')
+        parts.append(piece(kit, Z, A, .0240, w, 'cloth_dark')[0])
     if not kit.near:
         return parts
     # rolled foot behind the visor, and the row of heads the lining is held by
@@ -145,7 +148,7 @@ def visor(kit):
 def shoulders(kit):
     """The upper back and the collar's back, as what the tail comes to rest on."""
     k = kit.k
-    return [Capsule('chest', np.array([-.075, 1.375, -.085]) * k, np.array([-.075, 1.375, .085]) * k, .101 * k, .101 * k)]
+    return [Capsule('chest', np.array([-.075, 1.380, -.112]) * k, np.array([-.075, 1.380, .112]) * k, .101 * k, .101 * k)]
 
 
 def tail(kit):
@@ -153,7 +156,7 @@ def tail(kit):
     bone = B['head']
     if not kit.far:
         J, F = (apply(M, np.array(q) * h) for q in ((-.118, -.092, 0), (-.246, -.204, 0)))
-        bone = hang.chain(kit, 'helmet.tail', 'head', [J, F], axis=[0, 0, -1], limits=(0,), stops=[shoulders(kit)], halves=(.13,), pushed=50, hang=0.0)[0].index
+        bone = hang.chain(kit, 'helmet.tail', 'head', [J, F], axis=[0, 0, -1], limits=(0,), stops=[shoulders(kit)], halves=(.13,), pushed=78, hang=0.0)[0].index
     w = one(kit, bone)
     parts = []
     lames = kit.pick([(-.106, -.138, .0030, 109), (-.128, -.161, .0056, 109), (-.151, -.206, .0082, 109)], [(-.106, -.204, .004, 118)], [(-.110, -.204, .002, 118)])
@@ -216,7 +219,7 @@ def plume(kit):
 def quill(kit, parts, stem, d, wide, n, half, along, chain, sway, seed):
     """One feather close to: its vane as curled barbs, each a tapered leaf swept to the tip and drooping, over one another from the root up."""
     rng = np.random.default_rng(7 + seed)
-    count = 9
+    count = 8
     V, F, S, A, N = [], [], [], [], []
     at = lambda x, q: np.stack([np.interp(q, np.linspace(0, 1, len(x)), x[:, i]) for i in range(x.shape[1])], -1)
     one_ = lambda x, q: np.interp(q, np.linspace(0, 1, len(x)), x)

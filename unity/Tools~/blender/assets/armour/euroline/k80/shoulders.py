@@ -91,9 +91,9 @@ def on_arm(kit, side, t):
     inner, outer = (keyed(q, S.ys / k, True) * k for q in ([(0, .046), (.03, .0555), (.06, .0590), (.09, .0580), (.13, .0550)], [(0, .0680), (.03, .0690), (.06, .0675), (.09, .0650), (.13, .0605)]))
     S.left, S.right = (inner, outer) if side > 0 else (outer, inner)        # (the bone's z runs in to the body on his left)
     parts = []
-    for y0, y1, over, last in ((.004, .046, .0035, False), (.036, .082, .0055, False), (.072, .126, .0080, True)) if kit.near else ((.045, .126, .0075, True),):
+    for y0, y1, over, last in ((.004, .046, .0035, False), (.036, .082, .0055, False), (.072, .126, .0080, True)) if kit.near else ((.002, .126, .0070, True),):
         low = lambda a, y=y1: y - .014 * (np.abs(a - 88) / 100) ** 3 + .004 * np.exp(-((a - 88) / 9) ** 2)
-        P = tube_plate(kit, S, side, lambda a, y=y0: y + 0 * a, low, -40, 200, over, bone, kit.pick(4 if last else 3, [0, .84, 1], 0), kit.pick(17, 6, 0), rims={'foot': ('rope', .0036) if last else ('roll', .0014), 'left': ('roll', .0016), 'right': ('roll', .0016)}, band={'foot': 1} if last else None)
+        P = tube_plate(kit, S, side, lambda a, y=y0: y + .042 * (y < .01) * np.clip((np.abs(a - 88) - 60) / 60, 0, 1) ** 1.5, low, -40, 200, over, bone, kit.pick(4 if last else 3, [0, .86, 1], 0), kit.pick(17, 6, 0), rims={'foot': ('rope', .0036) if last else ('roll', .0014), 'left': ('roll', .0016), 'right': ('roll', .0016)}, band={'foot': 1} if last else None)
         P.rivets([(1.4, 1), (1.4, 15)], .0036)
         parts += P.parts
         if kit.near and not last:
@@ -118,7 +118,7 @@ def leaf(kit, side, t, hind=False):
     """Fast on the breast (or the back), far enough in from the arm-hole that the arm swings clear of it."""
     k, T, S = kit.k, shape(kit), body(kit)
     a0, a1, low, rise = HIND if hind else LEAF[t]
-    top = 1.398 if hind else 1.392
+    top = 1.378 if hind else 1.392
     u = np.linspace(0, 1, kit.pick(11, 4, 0))
     v = np.linspace(0, 1, kit.pick(8, 3, 0))[:, None]
     # it comes out from under the top plate's front corner and sweeps in over the breast to its lowest point, then is cut up round the arm-hole
@@ -141,7 +141,7 @@ def leaf(kit, side, t, hind=False):
 
 def one(kit, side, t):
     k = kit.k
-    todo = kit.pick(LAMES, [(64, 122, .0765)], [])
+    todo = kit.pick(LAMES, [(58, 106, .0790)], [])
     if kit.far:
         main, lames = B[t + 'UpperArm'], []
     else:
@@ -178,10 +178,10 @@ def one(kit, side, t):
         fan = lambda u, v: flutes(np.where(np.abs(u) < .80, u * 4, np.nan), .0075, .9) * np.clip(v / .10, 0, 1) * np.clip((.80 - v) / .35, 0, 1)
     else:
         u, fan = mirrored(kit.pick(None, [0, .45, .8, 1], [0, 1])), None
-    P = Plate(kit, g, u[None], np.linspace(0, 1, kit.pick(11, 5, 4))[:, None], out(S), main, inner=True, relief=fan, rims={'top': ('rope', .0034), 'foot': ('roll', .0018), 'left': ('roll', .0024), 'right': ('roll', .0024)})
+    P = Plate(kit, g, u[None], np.linspace(0, 1, kit.pick(9, 5, 4))[:, None], out(S), main, inner=True, relief=fan, rims={'top': ('rope', .0034), 'foot': ('roll', .0018), 'left': ('roll', .0024), 'right': ('roll', .0024)})
     parts += P.parts
     if kit.near:
-        P.rivets([(7.6, 7.6), (7.6, 8.4)], .0036)
+        P.rivets([(6.2, 7.6), (6.2, 8.4)], .0036)
         for c in (4, 12):                 # the points it hangs by
             parts += bow(P.p[1, c], P.n[1, c], [1, 0, 0], .040, P.W[0], 'trim')
     return parts
