@@ -15,7 +15,7 @@ namespace Hacs.Prefs
         public static readonly string[] Grounds =
         {
             "field", "plain", "meadow", "sarhu", "town", "canaltown", "cajamarca", "coastFort", "mobei", "catalaunian", "carrhae", "agincourt", "cerignola", "coastVillage", "hospitallerFort",
-            "edoMansion", "pearlRiver", "pyongyang",
+            "edoMansion", "pearlRiver", "pyongyang", "pyongyangtown",
         };
 
         /// <summary>The ground the hour was picked for, and the hour; null: as the weather has it.</summary>

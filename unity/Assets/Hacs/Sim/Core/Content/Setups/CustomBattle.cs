@@ -92,11 +92,12 @@ namespace Hacs.Content
             var keys = new List<string>();
             foreach (KeyValuePair<string, DataNode> map in _c["maps"].Members) keys.Add(map.Key); // js-for-of (Object.keys)
             keys.AddRange(_getters);
+            keys.Add(TownInside);
             return keys;
         }
 
         /// <summary>`key in CUSTOM_BATTLE.maps`.</summary>
-        public bool HasMap(string key) => key != null && (_c["maps"].Has(key) || _getters.Contains(key));
+        public bool HasMap(string key) => key != null && (_c["maps"].Has(key) || _getters.Contains(key) || key == TownInside);
 
         /// <summary>The ground <paramref name="key"/> as the content has it (the made-in-code pyongyang too), null for none; throws NotPortedException for a ground not ported.</summary>
         public DataNode GroundOf(string key) => MapNamed(key);
@@ -105,6 +106,7 @@ namespace Hacs.Content
         {
             if (key == null) return null;
             if (key == "subway") return _subwayMade ??= BattlePlatform();
+            if (key == TownInside) return _townMade ??= InsidePyongyang();
             if (_c["maps"].Has(key)) return _c["maps"][key];
             if (!_getters.Contains(key)) return null;
             // :76 `get pyongyang() { return (customPyongyangMade ??= customPyongyang()); }`
@@ -194,31 +196,64 @@ namespace Hacs.Content
             _pyongyangWorks = new Works { Ditches = wall.Works.Ditches, Walls = wall.Works.Walls, Ladders = wall.Works.Ladders, Ground = new List<Ground> { Pyongyang.Outside() }, PlaceDraws = true };
             // (Red's ground from 70 m out to 36, blue's from 30 to 7 m short of the wall's foot: the 6 m between them the two lines' no man's land.)
             string Zone(double from, double to) => "{\"x\":[" + Js.NumberToString(wallX - from) + "," + Js.NumberToString(wallX - to) + "],\"z\":[" + Js.NumberToString(-halfZ + 1) + "," + Js.NumberToString(halfZ - 1) + "]}";
-            string Weather(string key, string label, string icon) => "{\"key\":\"" + key + "\",\"label\":\"" + label + "\",\"icon\":\"" + icon + "\"}";
             string json = "{\"label\":\"Walls of Pyongyang\",\"icon\":\"castle\""
                 + ",\"arena\":{\"halfX\":70,\"halfZ\":" + Js.NumberToString(halfZ) + "}"
                 + ",\"zones\":{\"red\":" + Zone(67, 37) + ",\"blue\":" + Zone(31, 7) + "}"
                 + ",\"middle\":" + Js.NumberToString(wallX - 34)
                 + ",\"camera\":{\"yaw\":-0.9,\"pitch\":0.38,\"distance\":22,\"maxDistance\":30}"
-                + ",\"weathers\":[" + string.Join(",",
-                    Weather("snow", "Snow showers, afternoon", "snowflake"),
-                    Weather("dawn", "Clear early morning, gate in shade", "sun"),
-                    Weather("morning", "Snow showers, mid-morning", "snowflake"),
-                    Weather("late", "Late afternoon, low sun", "sun"),
-                    Weather("overcast", "Overcast, light snow", "cloud"),
-                    Weather("hazy", "Snow showers, hazier sky", "haze"),
-                    Weather("bare", "Clear, no snow lying", "sun")) + "]}";
+                + ",\"weathers\":" + PyongyangWeathers() + "}";
             return Data.ParseJson(json, "custombattle.js:203 customPyongyang()");
         }
 
+        private static string PyongyangWeathers()
+        {
+            string Weather(string key, string label, string icon) => "{\"key\":\"" + key + "\",\"label\":\"" + label + "\",\"icon\":\"" + icon + "\"}";
+            return "[" + string.Join(",",
+                Weather("snow", "Snow showers, afternoon", "snowflake"),
+                Weather("dawn", "Clear early morning, gate in shade", "sun"),
+                Weather("morning", "Snow showers, mid-morning", "snowflake"),
+                Weather("late", "Late afternoon, low sun", "sun"),
+                Weather("overcast", "Overcast, light snow", "cloud"),
+                Weather("hazy", "Snow showers, hazier sky", "haze"),
+                Weather("bare", "Clear, no snow lying", "sun")) + "]";
+        }
+
+        // ---- inside Pyongyang (Unity's own) --------------------------------------------------------------------------------------------
+
+        /// <summary>The ground inside the walls: the broad street where the set battle of Pyongyang is fought, by the name the picture has for it.</summary>
+        public const string TownInside = "pyongyangtown";
+        private DataNode _townMade;
+
         /// <summary>
-        /// The floor a duel is fought on at a place whose ground has works of its own (the walls of Pyongyang: the wall, and the field the snow is drawn on): the custom battle's there,
+        /// Inside the walls of Pyongyang as a custom battle's ground: the set battle's own street with its yard walls, houses and yards solid (scenarios.js:2521 SCENARIOS.pyongyang, its wings' floor
+        /// and zones), and the walls' own weathers. Its floor's solids are given it where its floor is made (<see cref="StreetOf"/>).
+        /// </summary>
+        private static DataNode InsidePyongyang() => Data.ParseJson("{\"label\":\"Inside Pyongyang\",\"icon\":\"pagoda\",\"arena\":{\"halfX\":26,\"halfZ\":15}"
+            + ",\"zones\":{\"red\":{\"x\":[-25.4,-3],\"z\":[-9.2,9.2]},\"blue\":{\"x\":[3,25.4],\"z\":[-9.2,9.2]}}"
+            + ",\"camera\":{\"yaw\":-0.5,\"pitch\":0.42,\"distance\":18,\"maxDistance\":26},\"weathers\":" + PyongyangWeathers() + "}", "the street inside Pyongyang");
+
+        /// <summary>The solids of a floor fought on in <paramref name="scene"/>: the street inside Pyongyang's (the set battle's one object); null for any other.</summary>
+        public Hacs.Sim.Physics.TerrainData StreetOf(string scene) => scene != TownInside ? null
+            : PlacesPack.FloorOf(_t, "pyongyang") ?? throw new NotPortedException("inside Pyongyang: the Tables hold no places");
+
+        /// <summary>
+        /// The floor a duel is fought on at a place whose ground has works or solids of its own (the street inside Pyongyang; the walls of Pyongyang: the wall, and the field the snow is drawn on): the custom battle's there,
         /// its walls as solid, one object a place; and where along it the two sides meet (the ground's `middle`). Null: the place's plain floor (PlaceArenas).
         /// </summary>
         public Hacs.Sim.Engine.Arena DuelFloor(string place, out double middle)
         {
             middle = 0;
             DataNode map = MapNamed(place);
+            if (place == TownInside)
+            {
+                if (!_duelFloors.TryGetValue(place, out Hacs.Sim.Engine.Arena street))
+                {
+                    _duelFloors[place] = street = LevelWorld.ArenaOf(LevelPlain.From(map["arena"]), place);
+                    street.Terrain = StreetOf(place);
+                    street.JsSet("terrain");
+                }
+                return street;
+            }
             Works works = WorksOf(map);
             if (works == null) return null;
             if (map.Has("middle")) middle = map["middle"].Number();
