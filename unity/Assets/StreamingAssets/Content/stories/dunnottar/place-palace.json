@@ -23782,46 +23782,6 @@
    "area": "kitchen"
   },
   {
-   "kind": "take",
-   "id": "ring",
-   "at": [
-    217.5,
-    21
-   ],
-   "y": 45.0,
-   "area": "eastrange"
-  },
-  {
-   "kind": "take",
-   "id": "ring",
-   "at": [
-    199,
-    33
-   ],
-   "y": 10.0,
-   "area": "sump"
-  },
-  {
-   "kind": "act",
-   "id": "kill",
-   "at": [
-    198.5,
-    28.0
-   ],
-   "y": 10.0,
-   "reach": 2.2
-  },
-  {
-   "kind": "act",
-   "id": "free",
-   "at": [
-    198.5,
-    28.0
-   ],
-   "y": 10.0,
-   "reach": 2.2
-  },
-  {
    "kind": "act",
    "id": "leave_branks",
    "at": [
@@ -24744,7 +24704,22 @@
     1
    ],
    "style": "armingSword",
-   "name": "Sergeant Gordon"
+   "name": "Sergeant Gordon",
+   "hours": [
+    {
+     "bells": [
+      1,
+      5
+     ],
+     "area": "sump",
+     "post": [
+      200.9,
+      10.0,
+      31.4
+     ],
+     "facing": -2.4
+    }
+   ]
   },
   {
    "id": "ropes-end",
@@ -25124,7 +25099,14 @@
     0
    ],
    "style": "unskilled",
-   "name": "A man in the branks"
+   "name": "A man in the branks",
+   "freed": {
+    "outfit": [
+     "scotsGarrison",
+     9
+    ],
+    "name": "John Mill"
+   }
   }
  ],
  "dress": [

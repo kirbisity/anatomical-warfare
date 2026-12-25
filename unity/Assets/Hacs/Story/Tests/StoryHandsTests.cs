@@ -1,0 +1,239 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hacs.Game;
+using Hacs.Sim;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Physics;
+using NUnit.Framework;
+
+namespace Hacs.Story.Tests
+{
+    /// <summary>
+    /// What the player does to a man and not to a spot of the floor, in Dunnottar's own ground: the man in the Hole killed in a fight, or unlocked and brought away; the keys at the Sergeant's
+    /// belt; steel put up and drawn; doors that say why they do not open; and leaving, which is asked.
+    /// </summary>
+    public class StoryHandsTests
+    {
+        private static StoryLevel Level => StorySeaTests.LevelOnce.Value;
+
+        private static StoryRun Night(out StoryStage stage)
+        {
+            stage = new StoryStage(StoryFiles.Tables, Level, StoryPlace.Load(StoryFiles.Content, "dunnottar"), StoryCast.Player(StoryFiles.Tables, Level.Settings), 1);
+            return StoryRun.Begin(Level, stage);
+        }
+
+        private static void Advance(StoryRun run, double seconds) => Hacs.Sim.Engine.Sim.Advance(run.Stage.World, seconds, run.Stage.Thinker(run, null));
+
+        // The player at so many metres from a man, before his face (0) or behind his back (pi).
+        private static void Near(StoryRun run, string id, double apart, double round)
+        {
+            Fighter man = run.Stage.Man(id), me = run.Stage.World.Fighters[0];
+            double way = man.Yaw + round, floor = Terrain.FloorAt(run.Stage.World.Arena.Terrain, man.X[P.Pelvis * 3], man.X[P.Pelvis * 3 + 2], man.X[P.Pelvis * 3 + 1]);
+            Fighters.PlaceOnFloor(me, man.X[P.Pelvis * 3] + Math.Cos(way) * apart, man.X[P.Pelvis * 3 + 2] - Math.Sin(way) * apart, floor, way + Math.PI);
+        }
+
+        private static void At(StoryRun run, string kind, string id, double y)
+        {
+            StorySpot spot = run.Stage.Place.Spots.Find(s => s.Kind == kind && s.Id == id);
+            Fighters.PlaceOnFloor(run.Stage.World.Fighters[0], spot.At[0] + 0.5, spot.At[1], Terrain.FloorAt(run.Stage.World.Arena.Terrain, spot.At[0] + 0.5, spot.At[1], y), 0);
+        }
+
+        [Test]
+        public void KilledInAFightHeIsDeadToTheStoryAndTheNightCanBeLeft()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            At(run, "leave", "road", 60);
+            Advance(run, 0.1);
+            Assert.That(run.Context()?.Kind, Is.Not.EqualTo(StoryMoveKind.Leave), "nobody leaves before it is done");
+            Near(run, "brother", 1.6, 0.4);
+            Advance(run, 0.1);
+            Assert.That(run.Context()?.Id, Is.Not.EqualTo("kill"), "no word offers it");
+            Fighter he = stage.Man("brother");
+            he.LastHitBy = 0;
+            he.State = "out";
+            Advance(run, 0.1);
+            Assert.That(run.Facts.Flags, Does.Contain("brother_dead"));
+            Assert.That(run.Facts.Marks, Does.Contain("by_hand.brother"));
+            Assert.That(run.Told.Any(t => t.Word == "say.killed"), Is.True);
+            Assert.That(run.Ended, Is.Null);
+            At(run, "leave", "road", 60);
+            Advance(run, 0.1);
+            Assert.That(run.Ended, Is.Null, "coming to the hill ends nothing");
+            StoryMove move = run.Context();
+            Assert.That(move?.Kind, Is.EqualTo(StoryMoveKind.Leave));
+            Assert.That(StoryRun.Load(Level, run.Save()).Ended, Is.Not.Null, "(the graph alone ends where it can)");
+            run.Do(move);
+            Assert.That(run.Ended?.Id, Is.EqualTo("branks"));
+        }
+
+        [Test]
+        public void AFallAfterHisDeathDoesNotBringTheStoryBack()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            stage.Man("brother").State = "out";
+            Advance(run, 0.1);
+            run.Die();
+            Assert.That(run.Facts.Dead, Does.Contain("brother"));
+            Assert.That(run.Facts.Flags, Does.Contain("brother_dead"), "he stays dead, and the story knows it");
+        }
+
+        [Test]
+        public void TheRingHangsAtTheSergeantsBelt()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            bool Offered() { StoryMove move = run.Context(); return move != null && move.Kind == StoryMoveKind.Take && move.Id == "ring"; }
+            Near(run, "sergeant", 1.0, 0);
+            Assert.That(Offered(), Is.False, "not before his face");
+            Near(run, "sergeant", 1.0, Math.PI);
+            Assert.That(Offered(), Is.True, "from behind, while he has noticed nothing");
+            Near(run, "sergeant", 2.2, Math.PI);
+            Assert.That(Offered(), Is.False, "not from two steps off");
+            Near(run, "sergeant", 1.0, Math.PI);
+            stage.Minds.Of("sergeant").State = "alert";
+            Assert.That(Offered(), Is.False, "not once he has him");
+            stage.Man("sergeant").State = "out";
+            Assert.That(Offered(), Is.True, "from his body");
+            run.Do(run.Context());
+            Assert.That(run.Facts.Held, Does.Contain("ring"));
+            Assert.That(Offered(), Is.False);
+        }
+
+        [Test]
+        public void AtTheFeedingBellTheSergeantIsInTheHole()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            Assert.That(stage.Place.Men.Find(m => m.Id == "sergeant").Area, Is.EqualTo("eastrange"));
+            for (int rests = 1; rests <= 4; rests++)
+            {
+                At(run, "rest", "moor", 60);
+                Advance(run, 0.1);
+                int told = run.Told.Count;
+                run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "moor" });
+                Assert.That(run.Told.Skip(told).Any(t => t.Word == "tide." + StoryClock.Tide(Level, run.Facts)), Is.True, "the turned tide is told");
+                bool feeding = new[] { 1, 5 }.Contains(StoryClock.BellOfDay(Level, run.Facts));
+                Fighter he = stage.Man("sergeant");
+                Assert.That(stage.Place.AreaAt(he.X[P.Pelvis * 3], he.X[P.Pelvis * 3 + 2], he.X[P.Pelvis * 3 + 1] - 0.9), Is.EqualTo(feeding ? "sump" : "eastrange"), "bell " + StoryClock.BellOfDay(Level, run.Facts));
+                if (feeding) Assert.That(StoryClock.Tide(Level, run.Facts), Is.EqualTo("low"), "a man who comes by the sea can find him there");
+            }
+        }
+
+        [Test]
+        public void UnlockedHeWearsHisOwnFaceAndComesAlong()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            Fighter he = stage.Man("brother");
+            Near(run, "brother", 1.4, Math.PI);
+            Assert.That(run.Context()?.Id, Is.Not.EqualTo("free"), "without the key");
+            run.Facts.Held.Add("ring");
+            stage.Minds.Of("brother").State = "alert";
+            Assert.That(run.Context()?.Id, Is.Not.EqualTo("free"), "nobody turns a key in the face of a man who fights");
+            stage.Minds.Of("brother").State = "post";
+            Assert.That(run.Context()?.Id, Is.EqualTo("free"));
+            Assert.That(he.Body.Gear.HeadLocked, Is.True);
+            run.Do(run.Context());
+            Assert.That(run.Redrawn, Is.True, "the screen is to make him anew");
+            Assert.That(run.Facts.Flags, Does.Contain("brother_free"));
+            Assert.That(he.Body.Gear.HeadLocked, Is.False, "the branks are off");
+            Assert.That(he.Body.Inputs.Look.HairColor, Is.EqualTo(stage.World.Fighters[0].Body.Inputs.Look.HairColor), "he has the player's own hair and face");
+            Assert.That(IntentFns.Hostile(he, stage.World.Fighters[0]), Is.False);
+            // Up out of the Hole by the drain into the court, the player walks and he comes after.
+            Hacs.Sim.Foundation.DataNode walks = StoryFiles.Content.Parse("stories/dunnottar/place-palace.json")["proof"]["walks"];
+            var way = new List<double[]>();
+            foreach (string key in new[] { "sump-drain", "drain-quad" })
+                for (int i = 0; i < walks.Count; i++)
+                {
+                    if (walks[i]["link"].Text() != key) continue;
+                    way.AddRange(StorySeaTests.Points(walks[i]["points"]));
+                }
+            Assert.That(way.Count, Is.GreaterThan(3));
+            foreach (StoryMind mind in stage.Minds.Minds) if (!mind.Follows) mind.State = "dead";
+            Fighter me = stage.World.Fighters[0];
+            Fighters.PlaceOnFloor(me, way[0][0], way[0][1], Terrain.FloorAt(stage.World.Arena.Terrain, way[0][0], way[0][1], 12), 0);
+            int at = 0;
+            double seconds = 0, farthest = 0;
+            while (at < way.Count && seconds < 240)
+            {
+                me.Driven = true; me.Walking = true; me.Move = 0.8; me.GoTo = new[] { way[at][0], 0, way[at][1] };
+                Advance(run, 0.2);
+                seconds += 0.2;
+                if (Math.Sqrt(Math.Pow(me.X[P.Pelvis * 3] - way[at][0], 2) + Math.Pow(me.X[P.Pelvis * 3 + 2] - way[at][1], 2)) < 0.5) at++;
+                farthest = Math.Max(farthest, Math.Sqrt(Math.Pow(me.X[P.Pelvis * 3] - he.X[P.Pelvis * 3], 2) + Math.Pow(me.X[P.Pelvis * 3 + 1] - he.X[P.Pelvis * 3 + 1], 2) + Math.Pow(me.X[P.Pelvis * 3 + 2] - he.X[P.Pelvis * 3 + 2], 2)));
+            }
+            me.Move = 0;
+            Advance(run, 5);
+            double apart = Math.Sqrt(Math.Pow(me.X[P.Pelvis * 3] - he.X[P.Pelvis * 3], 2) + Math.Pow(me.X[P.Pelvis * 3 + 2] - he.X[P.Pelvis * 3 + 2], 2));
+            TestContext.Out.WriteLine("John comes along: " + at + " of " + way.Count + " points in " + seconds.ToString("0") + " s, never further than " + farthest.ToString("0.0") + " m, " + apart.ToString("0.0") + " m at the end, in " + run.Facts.Area + ", heights " + me.X[P.Pelvis * 3 + 1].ToString("0.0") + " and " + he.X[P.Pelvis * 3 + 1].ToString("0.0"));
+            Assert.That(at, Is.EqualTo(way.Count), "the player's way is walked");
+            Assert.That(he.State, Is.EqualTo("up"));
+            Assert.That(apart, Is.LessThan(4), "he is with him in the court");
+            Assert.That(stage.LeftBehind(run.Facts), Is.Null);
+            // A rest and a new world: he sits by the same fire.
+            At(run, "rest", "kitchen", 46);
+            Advance(run, 0.1);
+            run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "kitchen" });
+            he = stage.Man("brother");
+            Assert.That(he.Body.Gear.HeadLocked, Is.False);
+            Assert.That(stage.LeftBehind(run.Facts), Is.Null, "and is beside him after a rest");
+            // And nobody leaves without him.
+            Fighters.PlaceOnFloor(he, stage.Place.Men.Find(m => m.Id == "brother").Post[0], stage.Place.Men.Find(m => m.Id == "brother").Post[2], 10, 0);
+            At(run, "leave", "road", 60);
+            Advance(run, 0.05);
+            StoryMove leave = run.Context();
+            Assert.That(leave?.Kind, Is.EqualTo(StoryMoveKind.Leave));
+            run.Do(leave);
+            Assert.That(run.Ended, Is.Null);
+            Assert.That(run.Told.Last().Word, Is.EqualTo("say.not_with_you"));
+        }
+
+        [Test]
+        public void SteelIsPutUpAndDrawnAndStaysUpThroughARestAndASave()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            Fighter me = stage.World.Fighters[0];
+            string kind = me.Weapon.Kind;
+            double hand = me.InvMass[P.RHand];
+            Assert.That(stage.Minds.Signs(stage.World, run.Facts).SteelUp, Is.False);
+            Assert.That(stage.Steel(run.Facts), Is.True);
+            Advance(run, 1);
+            Assert.That(me.Weapon.Held, Is.False);
+            Assert.That(me.State, Is.EqualTo("up"));
+            Assert.That(stage.Minds.Signs(stage.World, run.Facts).SteelUp, Is.True, "what the coat and the bowl ask");
+            StoryRun back = StoryRun.Load(Level, run.Save(), new StoryStage(StoryFiles.Tables, Level, StoryPlace.Load(StoryFiles.Content, "dunnottar"), StoryCast.Player(StoryFiles.Tables, Level.Settings), 1));
+            Assert.That(StageSteel.Out(back.Stage.World.Fighters[0]), Is.False);
+            At(run, "rest", "moor", 60);
+            Advance(run, 0.1);
+            run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "moor" });
+            Assert.That(StageSteel.Out(stage.World.Fighters[0]), Is.False, "after a rest too");
+            me = stage.World.Fighters[0];
+            Assert.That(stage.Steel(run.Facts), Is.True);
+            Advance(run, 1);
+            Assert.That(me.Weapon.Held, Is.True);
+            Assert.That(me.Weapon.Kind, Is.EqualTo(kind));
+            Assert.That(me.InvMass[P.RHand], Is.EqualTo(hand).Within(1e-9), "its weight in his hand again, once");
+            Assert.That(run.Facts.Marks, Does.Not.Contain("steel_up"));
+        }
+
+        [Test]
+        public void ADoorThatDoesNotOpenSaysWhyOnceEachTimeHeComesToIt()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            int Said(string word) => run.Told.Count(t => t.Word == word);
+            At(run, "open", "eastrange-whigs", 46);
+            Advance(run, 1);
+            Assert.That(Said("say.locked_key"), Is.EqualTo(1), "it wants a key");
+            At(run, "leave", "road", 60);
+            Advance(run, 0.2);
+            At(run, "open", "eastrange-whigs", 46);
+            Advance(run, 0.2);
+            Assert.That(Said("say.locked_key"), Is.EqualTo(2));
+            run.Facts.Held.Add("ring");
+            At(run, "leave", "road", 60);
+            Advance(run, 0.2);
+            At(run, "open", "eastrange-whigs", 46);
+            Advance(run, 0.2);
+            Assert.That(Said("say.locked_key"), Is.EqualTo(2), "with the ring it only opens");
+            Assert.That(run.Context()?.Kind, Is.EqualTo(StoryMoveKind.Walk));
+        }
+    }
+}

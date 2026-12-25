@@ -73,7 +73,7 @@ namespace Hacs.Story
         }
     }
 
-    public sealed class StoryStage : IStage
+    public sealed partial class StoryStage : IStage
     {
         public readonly Tables Tables;
         public readonly StoryLevel Level;
@@ -174,6 +174,7 @@ namespace Hacs.Story
         /// </summary>
         public void Make(StoryFacts facts, double[] at, int turn)
         {
+            Place.Bell(StoryClock.BellOfDay(Level, facts));
             Def def = Place.ToDef();
             if (at != null) def.Start.At = at;
             World = StageFns.CreateStageWorld(Tables, def, BodyInputsClone.Of(Player), new StageWorldOptions { Seed = unchecked(Seed + (uint)turn), Awareness = false, Presets = new StoryCast(Tables, Place) });
@@ -184,12 +185,15 @@ namespace Hacs.Story
             Flood(facts);
             LayDead(facts);
             LaySleepers();
+            if (facts.Marks.Contains("steel_up")) StageSteel.PutUp(World, World.Fighters[0]);
+            Freed(facts);
             KeepDoors(facts);
         }
 
         /// <summary>The world of a save put back: loaded, its hooks bound again, the minds as the save has them.</summary>
         public void Load(StorySave save, StoryFacts facts)
         {
+            Place.Bell(StoryClock.BellOfDay(Level, facts));
             World = save.LoadWorld(new SnapshotCodec(Tables)) ?? throw new FormatException("the save holds no world");
             StageHooks.BindHooks(World, this);
             // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
@@ -267,14 +271,17 @@ namespace Hacs.Story
         public bool AtHand(StoryFacts facts, StoryMove move)
         {
             if (move.Kind == StoryMoveKind.Wait) return true;
-            string kind = move.Kind == StoryMoveKind.Take ? "take" : move.Kind == StoryMoveKind.Act ? "act" : move.Kind == StoryMoveKind.Rest ? "rest" : "open";
+            // (what a man carries, and what is done to a man, is at him: OnAMan)
+            if (move.Kind == StoryMoveKind.Take && Level.Items.Find(i => i.Id == move.Id)?.Carrier != null) return false;
+            if (move.Kind == StoryMoveKind.Act && Level.Actions.Find(a => a.Id == move.Id)?.Of != null) return false;
+            string kind = move.Kind == StoryMoveKind.Leave ? "leave" : move.Kind == StoryMoveKind.Take ? "take" : move.Kind == StoryMoveKind.Act ? "act" : move.Kind == StoryMoveKind.Rest ? "rest" : "open";
             string id = move.Kind == StoryMoveKind.Walk ? move.Link.Key : move.Id;
             Fighter me = World.Fighters[0];
             double x = me.X[P.Pelvis * 3], z = me.X[P.Pelvis * 3 + 2];
             for (int i = 0; i < Place.Spots.Count; i++)
             {
                 StorySpot spot = Place.Spots[i];
-                if (spot.Kind != kind || spot.Id != id || (spot.Area != null && spot.Area != facts.Area)) continue;
+                if (spot.Kind != kind || (move.Kind != StoryMoveKind.Leave && spot.Id != id) || (spot.Area != null && spot.Area != facts.Area)) continue;
                 if ((x - spot.At[0]) * (x - spot.At[0]) + (z - spot.At[1]) * (z - spot.At[1]) <= spot.Reach * spot.Reach) return true;
             }
             return false;
@@ -317,8 +324,10 @@ namespace Hacs.Story
                 double floor = Terrain.FloorAt(World.Arena.Terrain, x, z, fighter.X[P.Pelvis * 3 + 1] + 0.5);
                 if (!double.IsInfinity(floor) && !double.IsNaN(floor)) facts.Fell[man.Id] = new[] { x, floor, z };
                 if (man.Kind == "servant") facts.Marks.Add("serves." + man.Id);
+                StoryRules.Fallen(Level, facts, man.Id, fighter.LastHitBy == 0 || fighter.LastWoundedBy == 0, run.Told);
             }
             KeepDoors(facts);
+            TellShut(run);
             Minds.Update(World, Level, Place, facts);
         }
 

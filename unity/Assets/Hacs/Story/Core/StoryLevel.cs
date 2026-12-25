@@ -122,6 +122,8 @@ namespace Hacs.Story
         public string Id;
         public readonly List<string> At = new List<string>();
         public bool Gates;
+        /// <summary>The man of the place who carries it: in a world it is taken from him, wherever he is (StoryStage.OnAMan). Null: it lies at its spots.</summary>
+        public string Carrier;
     }
 
     /// <summary>A deed done in one place, which sets one fact.</summary>
@@ -131,6 +133,17 @@ namespace Hacs.Story
         public string At;
         public StoryNeeds Needs;
         public string Sets;
+        /// <summary>The man of the place it is done to (the hand finds him wherever he stands); null: it is done at its spot.</summary>
+        public string Of;
+        /// <summary>What does it: the player's hand, or that man's death by any hand (in a world it is never offered then; it comes true when he dies).</summary>
+        public string By = Hand;
+        public const string Hand = "hand", Death = "death";
+        /// <summary>The fact it undoes (a freed man killed is not free).</summary>
+        public string Clears;
+        /// <summary>Done, that man comes along with the player.</summary>
+        public bool Follows;
+        /// <summary>The line told when it is done; null: none.</summary>
+        public string Say;
     }
 
     /// <summary>An ending: read from the facts where the story is left (`At`), unless a fuller one's facts hold.</summary>
@@ -166,6 +179,10 @@ namespace Hacs.Story
         public readonly List<string> StayDead = new List<string>();
         /// <summary>The facts a rest undoes (the gate is shut again behind the relief).</summary>
         public readonly List<string> RestResets = new List<string>();
+        /// <summary>Whether the story is left by the player's own act at a leaving place (true), or ends as he comes where it can (false).</summary>
+        public bool LeaveAsks;
+        /// <summary>Whether a rest tells the tide it has turned to (the words "tide.&lt;name&gt;").</summary>
+        public bool TideSays;
         /// <summary>Whether doors with a key lock again at a rest. A door opened from its own side stays open.</summary>
         public bool RestRelocks;
         /// <summary>"last_fire" or "start".</summary>
@@ -252,6 +269,8 @@ namespace Hacs.Story
             if (s.Has("dead_stay_dead")) set.DeadStayDead = s["dead_stay_dead"].Bool();
             if (s.Has("stay_dead")) Texts(s["stay_dead"], set.StayDead);
             if (s.Has("rest_resets")) Texts(s["rest_resets"], set.RestResets);
+            if (s.Has("leave_asks")) set.LeaveAsks = s["leave_asks"].Bool();
+            if (s.Has("tide_says")) set.TideSays = s["tide_says"].Bool();
             if (s.Has("rest_relocks")) set.RestRelocks = s["rest_relocks"].Bool();
             if (s.Has("death_returns_to")) set.DeathReturnsTo = s["death_returns_to"].Text();
             if (s.Has("rest_moves")) Texts(s["rest_moves"], set.RestMoves); else { set.RestMoves.Add("bell"); set.RestMoves.Add("tide"); }
@@ -289,7 +308,7 @@ namespace Hacs.Story
                 for (int i = 0; i < root["items"].Count; i++)
                 {
                     DataNode it = root["items"][i];
-                    var item = new StoryItem { Id = it["id"].Text(), Gates = !it.Has("gates") || it["gates"].Bool() };
+                    var item = new StoryItem { Id = it["id"].Text(), Gates = !it.Has("gates") || it["gates"].Bool(), Carrier = it.Has("carrier") ? it["carrier"].Text() : null };
                     Texts(it["at"], item.At);
                     level.Items.Add(item);
                 }
@@ -298,7 +317,8 @@ namespace Hacs.Story
                 for (int i = 0; i < root["actions"].Count; i++)
                 {
                     DataNode ac = root["actions"][i];
-                    level.Actions.Add(new StoryAction { Id = ac["id"].Text(), At = ac["at"].Text(), Needs = StoryNeeds.Of(ac.Has("needs") ? ac["needs"] : null), Sets = ac["sets"].Text() });
+                    level.Actions.Add(new StoryAction { Id = ac["id"].Text(), At = ac["at"].Text(), Needs = StoryNeeds.Of(ac.Has("needs") ? ac["needs"] : null), Sets = ac["sets"].Text(), Of = ac.Has("of") ? ac["of"].Text() : null, By = ac.Has("by") ? ac["by"].Text() : StoryAction.Hand,
+                        Clears = ac.Has("clears") ? ac["clears"].Text() : null, Follows = ac.Has("follows") && ac["follows"].Bool(), Say = ac.Has("say") ? ac["say"].Text() : null });
                 }
             if (root.Has("ends"))
                 for (int i = 0; i < root["ends"].Count; i++)

@@ -20,6 +20,8 @@
     "rest_resets": [
       "gate_open"
     ],
+    "leave_asks": true,
+    "tide_says": true,
     "rest_relocks": true,
     "death_returns_to": "last_fire",
     "rest_moves": [
@@ -54,6 +56,7 @@
       "act",
       "take",
       "open",
+      "leave",
       "rest",
       "wait"
     ]
@@ -100,7 +103,8 @@
         "eastrange",
         "sump"
       ],
-      "gates": true
+      "gates": true,
+      "carrier": "sergeant"
     },
     {
       "id": "bowl",
@@ -145,7 +149,11 @@
           "brother_free"
         ]
       },
-      "sets": "brother_dead"
+      "sets": "brother_dead",
+      "of": "brother",
+      "by": "death",
+      "clears": "brother_free",
+      "say": "say.killed"
     },
     {
       "id": "free",
@@ -159,7 +167,10 @@
           "brother_free"
         ]
       },
-      "sets": "brother_free"
+      "sets": "brother_free",
+      "of": "brother",
+      "follows": true,
+      "say": "say.freed"
     },
     {
       "id": "leave_branks",

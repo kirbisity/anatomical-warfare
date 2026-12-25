@@ -160,6 +160,10 @@ namespace Hacs.Story
         public double HitSeen = double.NegativeInfinity;
         /// <summary>He lies on his bed, or is getting up from it: his body is his own until he stands (StageBed).</summary>
         public bool Lies;
+        /// <summary>Freed, he comes along with the player (StoryStage.Free).</summary>
+        public bool Follows;
+        internal double StuckSince = double.NaN;
+        internal double[] StoodAt;
         /// <summary>Newly up from his bed: until then he stands and looks toward what woke him.</summary>
         public double LooksUntil = double.NegativeInfinity;
         internal string RiseStage;
@@ -243,7 +247,7 @@ namespace Hacs.Story
                 Speed = _speed,
                 Running = _speed >= Config.RunSpeed || me.RunMode == true,
                 Lit = facts.Marks.Contains("light") || Flame.LitTorch(me) != null,
-                SteelUp = facts.Marks.Contains("steel_up"),
+                SteelUp = facts.Marks.Contains("steel_up") || !StageSteel.Out(me),
                 BareHead = facts.Marks.Contains("bare_head") || (gear != null && gear.Helmet == null),
                 Coat = facts.Held.Contains(Config.CoatItem),
                 Bowl = facts.Held.Contains(Config.BowlItem),
@@ -540,6 +544,7 @@ namespace Hacs.Story
         public void Update(World world, StoryLevel level, StoryPlace place, StoryFacts facts)
         {
             Pace(world);
+            Trail(world);
             Fighter me = world.Fighters[0];
             bool meUp = me.State != "out";
             for (int i = 0; i < Minds.Count; i++)
@@ -551,6 +556,7 @@ namespace Hacs.Story
                 if (mind.Lies) Rises(world, mind, fighter);
                 if (fighter.Dormant == true || world.Time < mind.Next) continue;
                 mind.Next = world.Time + Config.Every;
+                if (mind.Follows) { Follow(world, mind, fighter); continue; }
                 if (mind.Kind == "servant") { Stand(fighter, mind.Facing); continue; }
                 if (mind.Kind == "thing" && facts.Flags.Contains(Config.FreedFlag))
                 {
@@ -655,6 +661,54 @@ namespace Hacs.Story
             if (stage != null && mind.State != "alert") fighter.Rise.Seconds *= Config.WakeSlow;
         }
 
+ // ---- Who comes along ----------------------------------------------------------------------------------------------------------
+
+        /// <summary>How near a freed man keeps behind the player, from how far he runs, and how long he may be held up before he is found again on the player's way (s).</summary>
+        public double KeepsBehind = 1.7, RunsFrom = 6, HeldUp = 5;
+
+        private readonly List<double[]> _trail = new List<double[]>();
+
+        // The player's own way, a point each two thirds of a metre: whoever follows walks where he has walked, round every corner and down every stair.
+        private void Trail(World world)
+        {
+            bool any = false;
+            for (int i = 0; i < Minds.Count && !any; i++) any = Minds[i].Follows && Minds[i].State != "dead";
+            if (!any) { _trail.Clear(); return; }
+            Fighter me = world.Fighters[0];
+            if (me.State == "out") return;
+            var at = new[] { X(me), Feet(me), Z(me) };
+            if (_trail.Count > 0 && Off(_trail[_trail.Count - 1], at) < 0.65) return;
+            _trail.Add(at);
+            if (_trail.Count > 400) _trail.RemoveAt(0);
+        }
+
+        private static double Off(double[] a, double[] b) => Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+
+        private void Follow(World world, StoryMind mind, Fighter fighter)
+        {
+            Fighter me = world.Fighters[0];
+            double apart = Apart(me, fighter);
+            if (fighter.State != "up") return;
+            if (apart < KeepsBehind || _trail.Count == 0) { mind.StoodAt = null; Stand(fighter, Math.Atan2(-(Z(me) - Z(fighter)), X(me) - X(fighter))); return; }
+            // (the nearest point of the way to where he is, and then the next one on)
+            var here = new[] { X(fighter), Feet(fighter), Z(fighter) };
+            int near = _trail.Count - 1;
+            for (int i = _trail.Count - 1; i >= 0; i--) if (Off(_trail[i], here) < Off(_trail[near], here) - 0.05) near = i;
+            int next = Math.Min(_trail.Count - 1, Off(_trail[near], here) < 0.55 ? near + 1 : near);
+            Go(fighter, new[] { _trail[next][0], _trail[next][2] }, apart > RunsFrom ? 1 : 0.85, apart > RunsFrom);
+            // Held up (a ledge he does not step off, a door that fell shut between them): he is found again further along the player's way, when the player does not look at the place.
+            if (mind.StoodAt == null || Off(mind.StoodAt, here) > 0.7) { mind.StoodAt = here; mind.StuckSince = world.Time; return; }
+            if (world.Time - mind.StuckSince < HeldUp) return;
+            int to = _trail.Count - 1;
+            while (to > 0 && Off(_trail[to], new[] { X(me), Feet(me), Z(me) }) < 2.2) to--;
+            if (to <= near) to = Math.Min(_trail.Count - 1, near + 2);
+            double floor = Terrain.FloorAt(world.Arena.Terrain, _trail[to][0], _trail[to][2], _trail[to][1] + 0.5);
+            mind.StoodAt = null;
+            if (double.IsInfinity(floor) || double.IsNaN(floor)) return;
+            Fighters.PlaceOnFloor(fighter, _trail[to][0], _trail[to][2], floor, fighter.Yaw);
+            fighter.RootVelocity = new double[] { 0, 0 };
+        }
+
         // He has him: the fight AI takes the man, and those in earshot are told where (the helmet's wearer tells nobody and is told by nobody).
         private void Alarm(World world, StoryMind mind, Fighter fighter, string why)
         {
@@ -743,7 +797,7 @@ namespace Hacs.Story
                 text.Append(", \"last\": ").Append(m.Last == null ? "null" : "[" + Num(m.Last[0]) + ", " + Num(m.Last[1]) + "]");
                 text.Append(", \"seen\": ").Append(double.IsNegativeInfinity(m.SeenAt) ? "null" : Num(m.SeenAt));
                 text.Append(", \"hit\": ").Append(double.IsNegativeInfinity(m.HitSeen) ? "null" : Num(m.HitSeen));
-                text.Append(", \"next\": ").Append(Num(m.Next)).Append('}');
+                text.Append(", \"next\": ").Append(Num(m.Next)).Append(", \"follows\": ").Append(m.Follows ? "true" : "false").Append('}');
             }
             // The last row is the minds' own: the player's pace as they have it, and where and when they last marked him.
             if (Minds.Count > 0) text.Append(", ");
@@ -775,6 +829,7 @@ namespace Hacs.Story
                 m.SeenAt = row["seen"].IsNull ? double.NegativeInfinity : row["seen"].Number();
                 m.HitSeen = row["hit"].IsNull ? double.NegativeInfinity : row["hit"].Number();
                 m.Next = row["next"].Number();
+                m.Follows = row.Has("follows") && row["follows"].Bool();
                 // (what the man himself is doing says whether he has got up)
                 m.Lies = m.Lies && m.State != "dead" && world.Fighters[m.Fighter].State != "up";
             }

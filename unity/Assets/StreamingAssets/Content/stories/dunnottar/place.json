@@ -5414,6 +5414,16 @@
    ]
   },
   {
+   "kind": "leave",
+   "id": "road",
+   "area": "moor",
+   "at": [
+    -168,
+    0
+   ],
+   "reach": 3
+  },
+  {
    "kind": "act",
    "id": "windlass",
    "at": [

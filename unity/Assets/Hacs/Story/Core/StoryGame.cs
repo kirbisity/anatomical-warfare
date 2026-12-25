@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Hacs.Content;
+using Hacs.Game;
 using Hacs.Game.Host;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -48,6 +49,11 @@ namespace Hacs.Story
         public int Saves;
         /// <summary>How many bouts this story has begun (a rest or a waking begins one): the screen fades over the change.</summary>
         public int Bouts;
+        /// <summary>Why the last bout began: "begin", "rest", "wake", or "clothes" (the same world shown anew: somebody in it is dressed otherwise now).</summary>
+        public string Why;
+        /// <summary>The player's steel is out (what a coat or a bowl does not hide); the things he carries (their words are "item." + each, and ".why").</summary>
+        public bool Steel;
+        public string[] Held;
         /// <summary>The light on the player, 0 to 1, as the watch's eyes have it.</summary>
         public double Lit;
         /// <summary>The doors standing open now (their links' keys): the screen draws the others shut.</summary>
@@ -63,7 +69,7 @@ namespace Hacs.Story
     public sealed class StoryWire
     {
         private StoryView _current;
-        private int _acts;
+        private int _acts, _steels;
         private double[] _ask;
 
         /// <summary>A question for the host's thread (the proof's): would the watch see the player at this point [x, z] now? null: none. Answered in the next card (AskedAt, Asked).</summary>
@@ -75,6 +81,11 @@ namespace Hacs.Story
 
         /// <summary>The player's context press.</summary>
         public void RequestAct() => Interlocked.Increment(ref _acts);
+
+        /// <summary>The player's press to put his steel up, or to draw it again.</summary>
+        public void RequestSteel() => Interlocked.Increment(ref _steels);
+
+        public int TakeSteels() => Interlocked.Exchange(ref _steels, 0);
 
         /// <summary>Presses since the last call (the host's thread takes them).</summary>
         public int TakeActs() => Interlocked.Exchange(ref _acts, 0);
@@ -92,7 +103,7 @@ namespace Hacs.Story
         private bool _again;
         private double _down;
         private int _saves, _bouts;
-        private string _saved;
+        private string _saved, _why = "begin";
 
         public StoryGame(Tables tables, DataFolder content, StoryWire link)
         {
@@ -115,7 +126,9 @@ namespace Hacs.Story
                 string save = stage.Has("save") && !stage["save"].IsNull ? stage["save"].Text() : null;
                 _run = save != null ? StoryRun.Load(level, save, world) : StoryRun.Begin(level, world);
                 _link.TakeActs();
+                _link.TakeSteels();
                 _saved = null;
+                _why = "begin";
             }
             _again = false;
             _down = 0;
@@ -148,13 +161,15 @@ namespace Hacs.Story
         {
             StoryRun run = _run;
             int acts = _link.TakeActs();
+            if (_link.TakeSteels() % 2 == 1 && run.Ended == null && !run.Down) run.Stage.Steel(run.Facts);
             if (run.Ended == null && !run.Down)
                 for (int i = 0; i < acts && !_again; i++)
                 {
                     StoryMove move = Hand(run);
                     if (move == null) break;
                     run.Do(move);
-                    if (move.Kind == StoryMoveKind.Rest) _again = true;
+                    if (move.Kind == StoryMoveKind.Rest) { _again = true; _why = "rest"; }
+                    if (run.Redrawn) { run.Redrawn = false; _again = true; _why = "clothes"; }
                 }
             if (run.Down && run.Ended == null)
             {
@@ -163,6 +178,7 @@ namespace Hacs.Story
                 {
                     run.Die();
                     _again = true;
+                    _why = "wake";
                 }
             }
             Publish();
@@ -205,6 +221,7 @@ namespace Hacs.Story
             _link.Publish(new StoryView
             {
                 Lanterns = run.Stage.Minds.Lanterns(run.Stage.World), AskedAt = ask, Asked = asked,
+                Why = _why, Steel = StageSteel.Out(me), Held = new List<string>(run.Facts.Held).ToArray(),
                 Story = run.Level.Id, Area = run.Facts.Area, Prompt = prompt, Told = told, ToldFrom = from + 1,
                 Bell = StoryClock.BellOfDay(run.Level, run.Facts), Bells = run.Level.Settings.Bells, Tide = StoryClock.Tide(run.Level, run.Facts),
                 WaterLevel = run.Stage.WaterLevel, Down = run.Down, Deaths = run.Facts.Deaths, Ended = run.Ended?.Id, Hunted = run.Stage.Minds.AnyAlert(),

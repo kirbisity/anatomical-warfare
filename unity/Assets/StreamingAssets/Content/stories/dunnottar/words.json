@@ -99,6 +99,34 @@
       "en": "It does not open from this side.",
       "zh": "从这一侧打不开。"
     },
+    "say.locked_key": {
+      "en": "Locked. There is a keyhole, and no key in it.",
+      "zh": "锁着。有锁孔，没有钥匙。"
+    },
+    "say.killed": {
+      "en": "The iron face lies still. Nobody comes to see.",
+      "zh": "铁脸不动了。没有人来看。"
+    },
+    "say.freed": {
+      "en": "The iron comes away. He looks at you with your own eyes, and does not speak.",
+      "zh": "铁口枷松开了。他用你自己的眼睛望着你，没有说话。"
+    },
+    "say.not_with_you": {
+      "en": "Not without him.",
+      "zh": "不能丢下他。"
+    },
+    "tide.low": {
+      "en": "The sea has gone out. The foot of the rock is bare.",
+      "zh": "潮水退了，礁岩的脚露了出来。"
+    },
+    "tide.high": {
+      "en": "The sea has come in. It stands against the rock.",
+      "zh": "潮水涨了，海贴着礁岩。"
+    },
+    "act.leave": {
+      "en": "Leave the rock",
+      "zh": "离开礁岩"
+    },
     "act.take": {
       "en": "Take",
       "zh": "拿取"

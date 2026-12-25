@@ -62,6 +62,8 @@ level["settings"] = collections.OrderedDict([
     ("dead_stay_dead", False),        # the ordinary watch: false, the posts are filled again at a rest and after a death (the watch is relieved)
     ("stay_dead", D["meta"]["rest"]["named_stay_dead"]),   # the named men who stay dead; so do those who only serve (a place's men of kind "servant")
     ("rest_resets", D["meta"]["rest"]["resets_flags"]),    # the facts a rest undoes: the gate is shut again behind the relief
+    ("leave_asks", True),               # the night is left by the player's own act, at the boat or on the road
+    ("tide_says", True),                # a rest tells which way the sea has turned
     ("rest_relocks", D["meta"]["rest"]["relocks_doors"]),  # doors with a key lock again; a door opened from its own side stays open
     ("death_returns_to", "last_fire"),  # or "start"
     ("rest_moves", ["bell", "tide"]),   # what sitting at a fire moves on
@@ -76,17 +78,21 @@ level["settings"] = collections.OrderedDict([
     ("start", D["meta"]["start"]), ("start_tide", D["meta"]["start_tide"]),
     ("bells", 8), ("start_bell", 6), ("rest_bells", 1), ("tide_every", 1),
     ("men_most", 56),                    # the whole rock: 51 under arms on paper, the held, those who only serve, the one in the Hole; never more than ten armed in one place
-    ("context", ["act", "take", "open", "rest", "wait"])])   # the one context action: the first of these there is to do
+    ("context", ["act", "take", "open", "leave", "rest", "wait"])])   # the one context action: the first of these there is to do
 level["tides"] = D["states"]["tide"]["values"]
 level["minds"] = collections.OrderedDict(glare=0.6, slow_deed=0.35, rain_hush=0.7, roof_hush=0.9, surf=collections.OrderedDict(low=5, high=40, hush=0.35), coat=collections.OrderedDict(item="coat", close=3, lit=0.5), bowl=collections.OrderedDict(item="bowl"), helmet=collections.OrderedDict(cone=50, range=7, freed="brother_free"))
+# Who carries a thing, and whom a deed is done to: men of the place (place-*.json), found by the hand wherever they are. The graph (routes.json) knows their rooms only.
+CARRIER = {"ring": "sergeant"}
+DEED = {"kill": dict(of="brother", by="death", clears="brother_free", say="say.killed"), "free": dict(of="brother", follows=True, say="say.freed")}
 level["items"] = []
 for it in D["items"]:
     level["items"].append(collections.OrderedDict(id=it["id"], at=it["at"], gates=it["gates"]))
+    if it["id"] in CARRIER: level["items"][-1]["carrier"] = CARRIER[it["id"]]
     word("item." + it["id"], it["name"], ZH_ITEM[it["id"]]); word("item." + it["id"] + ".why", it["why"], ZH_WHY[it["id"]])
 level["flags"] = D["flags"]
 level["actions"] = []
 for ac in D["actions"]:
-    level["actions"].append(collections.OrderedDict(id=ac["id"], at=ac["at"], needs=ac["needs"], sets=ac["sets"]))
+    level["actions"].append(collections.OrderedDict(id=ac["id"], at=ac["at"], needs=ac["needs"], sets=ac["sets"], **DEED.get(ac["id"], {})))
     word("act." + ac["id"], ac["text"], ZH_ACT[ac["id"]])
 level["ends"] = []
 for e in D["ends"]:
@@ -108,6 +114,13 @@ word("say.ebb", "The sea has turned. The stones under you are coming up out of i
 word("say.rest", "You sit by the fire. A bell goes by; the watch is relieved.", "你在火边坐下。一声钟过去，岗哨换了班。")
 word("say.death", "You wake by the last fire.", "你在上一堆火旁醒来。")
 word("say.locked", "It does not open from this side.", "从这一侧打不开。")
+word("say.locked_key", "Locked. There is a keyhole, and no key in it.", "锁着。有锁孔，没有钥匙。")
+word("say.killed", "The iron face lies still. Nobody comes to see.", "铁脸不动了。没有人来看。")
+word("say.freed", "The iron comes away. He looks at you with your own eyes, and does not speak.", "铁口枷松开了。他用你自己的眼睛望着你，没有说话。")
+word("say.not_with_you", "Not without him.", "不能丢下他。")
+word("tide.low", "The sea has gone out. The foot of the rock is bare.", "潮水退了，礁岩的脚露了出来。")
+word("tide.high", "The sea has come in. It stands against the rock.", "潮水涨了，海贴着礁岩。")
+word("act.leave", "Leave the rock", "离开礁岩")
 word("act.take", "Take", "拿取"); word("act.open", "Open", "打开"); word("act.rest", "Rest", "歇息"); word("act.wait", "Wait for the tide", "等潮水")
 level["ways"] = collections.OrderedDict()
 for key, w in D["ways"].items():

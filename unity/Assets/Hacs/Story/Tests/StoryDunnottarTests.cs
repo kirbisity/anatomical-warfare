@@ -158,6 +158,10 @@ namespace Hacs.Story.Tests
             keys.AddRange(level.Ends.Select(e => "end." + e.Id));
             keys.AddRange(level.Triggers.Where(t => t.Say != null).Select(t => t.Say));
             if (level.Settings.StartSay != null) keys.Add(level.Settings.StartSay);
+            keys.AddRange(level.Actions.Where(a => a.Say != null).Select(a => a.Say));
+            if (level.Settings.TideSays) keys.AddRange(level.Tides.Select(t => "tide." + t));
+            if (level.Settings.LeaveAsks) keys.AddRange(new[] { "act.leave", "say.not_with_you" });
+            if (level.Items.Exists(i => i.Carrier != null)) keys.Add("say.locked_key");
             foreach (string key in keys)
             {
                 Assert.That(words.Has(key), key);
