@@ -27,6 +27,7 @@ UNLISTED = ['set:mingElite/lamellar']
 # the field's low sun burns a man alone against the dark: his light brought down (linear), and the ground behind him the sheets' own
 LIGHT, GROUND = float(sys.argv[sys.argv.index('--light') + 1]) if '--light' in sys.argv else 0.8, np.array([26, 31, 44]) / 255
 COLOUR = float(sys.argv[sys.argv.index('--colour') + 1]) if '--colour' in sys.argv else 1.0   # (less than 1: paler dyes)
+# (stills of a build with ming-line's 13381f5a8, whose cloth allows for the grading itself: --blue 1, or every blue coat is greyed twice)
 BLUE = float(sys.argv[sys.argv.index('--blue') + 1]) if '--blue' in sys.argv else 0.5
 
 def toned(im):

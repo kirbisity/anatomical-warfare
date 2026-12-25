@@ -95,16 +95,18 @@ namespace Hacs.Player
             string[] sides = shot.Sides.Split(' ');
             var desk = Hacs.Menu.Setup.SetupDesk.Open(ReadSimData);
             Hacs.Menu.Setup.MusterSheet sheet = desk.Custom(map, sides[0].Split(':')[0], sides[1].Split(':')[0]);
-            // (a people has the armies of several wars, one rolled: rolled again until it is the one asked, "japanese:raiders")
+            // (a people's rolled army is of all its wars at once, under one general for them all: where the shot names an army, its own men alone, some of each kind, and no general)
             for (int c = 0; c < 2; c++)
             {
-                string corner = c == 0 ? "red" : "blue", army = sides[c].Contains(":") ? sides[c].Split(':')[1] + "." : "";
-                int rolls = 0;
-                while (sheet.Men(corner).Count(man => man.Unit.StartsWith(army, StringComparison.Ordinal)) * 2 <= sheet.Count(corner) && rolls++ < 60) sheet.Roll(corner);
-                Expect(rolls <= 60, "no army " + sides[c]);
+                string corner = c == 0 ? "red" : "blue";
+                if (!sides[c].Contains(":")) { sheet.RemoveAt(corner, sheet.General(corner)); continue; }
+                string army = sides[c].Split(':')[1] + ".";
+                List<string> units = sheet.Units(corner).Select(unit => unit.Key).Where(id => id.StartsWith(army, StringComparison.Ordinal)).ToList();
+                Expect(units.Count > 0, "no army " + sides[c]);
+                sheet.Clear(corner);
+                foreach (string unit in units) sheet.AddMany(corner, unit, Math.Max(1, 24 / units.Count));
+                sheet.DrawUp(corner, "line");
             }
-            // (the picture is of the two peoples' men: a people's general is one man for all its wars, so he is left out where the war is named by its army)
-            foreach (string corner in new[] { "red", "blue" }) sheet.RemoveAt(corner, sheet.General(corner));
             GameRequest request = sheet.Request(shot.Seed);
             request.PlayAs = -1;
             return request;
