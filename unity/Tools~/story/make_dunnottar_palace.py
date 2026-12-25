@@ -334,7 +334,7 @@ man("brother", "sump", "noname", TX - 3.4, HY, TZ, E, "scotsBranks", 0, "A man i
 # The man in the branks is John Mill of the garrison: freed, he is seen to be.
 [m for m in M if m["id"] == "brother"][0].update(freed=O(outfit=["scotsFolk", 3], name="John Mill"))
 # One man of the watch goes his round under the ground, by the drain's chamber to the undercroft and back: who rests by the tomb's lamp hears him come, and must be elsewhere.
-man("under-1", "drain", G_, 206, MEET, 16, N, "scotsBuff", 1, "Dod Lamont", "halberd", patrol=[[206, 16], [205, 13.7], [199, 13.6], [196.6, 12.8], [196.6, -6.4], [194.4, -8.4], [188.4, -8.6], [194.4, -8.4], [196.6, -6.4], [196.6, 12.8], [199, 13.6], [205, 13.7]])
+man("under-1", "drain", G_, 206, MEET, 16, N, "scotsBuff", 1, "Dod Lamont", "halberd", patrol=[[206, 16], [205, 13.7], [199, 13.6], [196.6, 13.6], [196.6, -6.6], [194.4, -8.4], [188.4, -8.6], [194.4, -8.4], [196.6, -6.6], [196.6, 13.6], [199, 13.6], [205, 13.7]])
 M[-1]["lantern"] = [7, 0.8]
 place["men"] = M
 place["dress"], place["ladders"] = DRESS, LADDERS

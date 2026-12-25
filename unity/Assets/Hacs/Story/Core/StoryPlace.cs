@@ -341,7 +341,7 @@ namespace Hacs.Story
                 ulong hash = 14695981039346656037;
                 void Add(string text) { unchecked { foreach (char c in text ?? "-") { hash ^= c; hash *= 1099511628211; } hash ^= 31; hash *= 1099511628211; } }
                 void Number(double? value) => Add(value == null ? null : value.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
-                foreach (StoryMan man in Men) { Add(man.Id); Add(man.Preset); Add(man.Kind); Add(man.Outfit); }
+                foreach (StoryMan man in Men) { Add(man.Id); Add(man.Preset); Add(man.Kind); Add(man.Outfit); if (man.Goes != null) { Add(man.Goes.When); foreach (double v in man.Goes.Post) Number(v); } }
                 foreach (SectionTerrain solid in Ground)
                 {
                     Add(solid.Kind);
