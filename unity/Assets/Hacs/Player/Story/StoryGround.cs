@@ -79,7 +79,9 @@ namespace Hacs.Player
                 if (own.Has("kit") && own["kit"].Text() == "giwa")
                 {
                     var houses = new TownMesh();
-                    GiwaPlace.Build(houses, own, Hacs.Sim.SimSpace.Z, GiwaPlace.Burnt(), Deep);
+                    // (the file is in the story's plan, which for this kit is the town's: drawn where the story's space rule puts it, so the houses stand in the town
+                    // that is drawn round them. StorySpace says where; no sign here)
+                    GiwaPlace.Build(houses, own, z => Hacs.Sim.SimSpace.Z(StorySpace.Ground(0, z)[1]), GiwaPlace.Burnt(), Deep, null, -StorySpace.Ground(0, 0)[0]);
                     _kit.Lay("story " + part, houses);
                     _airs.Add(own);
                     continue;
@@ -344,7 +346,7 @@ namespace Hacs.Player
                 if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
                 if (_director != null && _director.Fire != null)
                 {
-                    foreach (DataNode air in _airs) GiwaNight.Air(_director.Fire, air, (x, y, z) => At(x, y, z));
+                    foreach (DataNode air in _airs) GiwaNight.Air(_director.Fire, air, (x, y, z) => { double[] g = StorySpace.Ground(x, z); return At(g[0], y, g[1]); });
                     _airs.Clear();
                 }
             }

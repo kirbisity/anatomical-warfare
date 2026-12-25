@@ -32,12 +32,14 @@ namespace Hacs.Viewer.Showcase.Places
             Walk = Walk == null ? null : new[] { Walk[0] - shift, Walk[1] - shift, -Walk[3], -Walk[2] },
         };
         private const string Place = "pyongyangtown";
+        /// <summary>The night's finish while the state is on: a static object, so the live tuner's knobs reach it (Places.GiwaNight.Night.Exposure=..., then retune). What is kept goes into <see cref="Burnt"/>.</summary>
+        public static PlaceWeatherLook Night;
 
         public static void On(DataNode file)
         {
             Leave = GiwaPlace.Replaced(file);
             Walk = GiwaPlace.Walked(file);
-            PlaceWeatherLook.Nights[Place] = Burnt();
+            PlaceWeatherLook.Nights[Place] = Night = Burnt();
         }
 
         public static void Off()

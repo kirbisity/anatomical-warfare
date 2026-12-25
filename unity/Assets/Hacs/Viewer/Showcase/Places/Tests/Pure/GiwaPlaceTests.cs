@@ -104,6 +104,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             foreach (TownMesh.Part part in houses.Parts.Values) foreach (P3 p in part.Positions) { Assert.That(p.X, Is.InRange(20.19 - town.Shift, 23.51 - town.Shift)); Assert.That(p.Z, Is.InRange(-30.21, -26.59)); }
             // (the story's form of the detail range: the town in full round the whole walked quarter, where the battle has it in full round its own square only)
             double[] w = GiwaPlace.Walked(File());
+            Assert.That(File()["plan"]["east"].Number(), Is.EqualTo(town.Shift), "the story's plan is the town's as the town fight draws it");
+            Assert.That(File()["plan"]["second"].Text(), Is.EqualTo("south"));
             var story = new KoreaTown.Settings { Lit = 0, Lanterns = false, Leave = leave, Full = 14, Middle = 45, Shadows = 12, Walk = new[] { w[0] - town.Shift, w[1] - town.Shift, -w[3], -w[2] } };
             int walked = town.Build(story).Sum(b => b.Mesh.Triangles);
             Assert.That(w[0], Is.InRange(5, 20)); Assert.That(w[3], Is.InRange(115, 135));

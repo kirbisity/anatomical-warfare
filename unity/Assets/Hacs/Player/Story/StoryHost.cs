@@ -110,6 +110,9 @@ namespace Hacs.Player
         }
 
         /// <summary>The run a press of Story starts: the story from its save where there is one (<paramref name="fresh"/>: from its beginning).</summary>
+        /// <summary>(a proof's only: -hacsFrom SECONDS) A fresh night is begun this many seconds in (StoryGame "from"). 0: at its beginning, as every game.</summary>
+        public static double From;
+
         public static GameRequest Request(string id, bool fresh)
         {
             string save = fresh ? null : SavedText(id);
@@ -119,7 +122,8 @@ namespace Hacs.Player
             return new GameRequest
             {
                 Mode = GameModeKeys.Story, Key = "story-" + id, Seed = 1, PlayAs = 0, Place = setting.Place,
-                Fight = "{\"stage\":{\"story\":" + Quote(id) + ",\"save\":" + (save == null ? "null" : Quote(save)) + "}}",
+                Fight = "{\"stage\":{\"story\":" + Quote(id) + ",\"save\":" + (save == null ? "null" : Quote(save))
+                    + (From > 0 ? ",\"from\":" + From.ToString(System.Globalization.CultureInfo.InvariantCulture) : "") + "}}",
                 Title = Word("story." + id + ".title", setting.Title ?? id), Kicker = Word("story." + id + ".kicker", setting.Kicker),
                 Line = Word("story." + id + ".line", setting.Line ?? ""),
             };

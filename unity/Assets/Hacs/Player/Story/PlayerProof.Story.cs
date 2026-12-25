@@ -35,6 +35,9 @@ namespace Hacs.Player
             yield return Shot("story-menu");
             StoryHost.Keeps = false;
             StoryHost.Fresh = true;
+            // (-hacsFrom SECONDS: the night begun that far in, for a still of a moment of it: the searcher's torch in the yard, the tide half up)
+            int fromAt = Array.IndexOf(args, "-hacsFrom");
+            StoryHost.From = fromAt >= 0 && fromAt + 1 < args.Length ? double.Parse(args[fromAt + 1], CultureInfo.InvariantCulture) : 0;
             if (!MenuRouter.StartGame(StoryHost.Request(_story, true))) throw new InvalidOperationException("the story '" + _story + "' was refused");
             yield return Until(() => session.Phase != GamePhase.Loading, 600, "loading the story");
             if (session.Phase != GamePhase.Playing) throw new InvalidOperationException("after loading, " + session.Phase + (session.Outcome != null ? " (" + session.Outcome + ")" : ""));
@@ -143,7 +146,7 @@ namespace Hacs.Player
                 foreach (Hacs.Sim.Foundation.DataNode walk in root["proof"]["walks"].Items)
                 {
                     var points = new List<double[]>();
-                    foreach (Hacs.Sim.Foundation.DataNode p in walk["points"].Items) points.Add(new[] { p[0].Number(), p[1].Number() });
+                    foreach (Hacs.Sim.Foundation.DataNode p in walk["points"].Items) points.Add(Hacs.Story.StorySpace.Ground(p[0].Number(), p[1].Number()));
                     walks[walk["link"].Text()] = points;
                 }
             }
@@ -161,7 +164,7 @@ namespace Hacs.Player
                 if (step.StartsWith("to:"))
                 {
                     string[] at = step.Split(':');
-                    ways[n] = new List<double[]> { new[] { double.Parse(at[1], CultureInfo.InvariantCulture), double.Parse(at[2], CultureInfo.InvariantCulture) } };
+                    ways[n] = new List<double[]> { Hacs.Story.StorySpace.Ground(double.Parse(at[1], CultureInfo.InvariantCulture), double.Parse(at[2], CultureInfo.InvariantCulture)) };
                 }
                 else if (step.Length > 0 && step != "run" && step != "walk" && step != "creep" && step != "careful" && step != "bold" && step != "act" && step != "dark"
                     && !step.StartsWith("wait:") && !step.StartsWith("shot") && !step.StartsWith("unseen"))

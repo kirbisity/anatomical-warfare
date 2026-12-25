@@ -160,6 +160,14 @@ namespace Hacs.Story
                 var world = new StoryStage(_tables, level, place, StoryCast.Player(_tables, level.Settings), (uint)Math.Max(1, Math.Min(seed, uint.MaxValue)));
                 string save = stage.Has("save") && !stage["save"].IsNull ? stage["save"].Text() : null;
                 _run = save != null ? StoryRun.Load(level, save, world) : StoryRun.Begin(level, world, person?.Id);
+                // (a proof's "from": the night begun this many seconds in, the player lying as he woke, so that a still can be taken of an hour of it without
+                // waiting for that hour. The same steps the game would have taken, taken at once; not a save, and no game asks it)
+                double from = stage.Has("from") && !stage["from"].IsNull ? stage["from"].Number() : 0;
+                if (from > 0 && save == null && _chosen)
+                {
+                    StoryRun begun = _run;
+                    Hacs.Sim.Engine.Sim.Advance(world.World, from, (w, dt) => begun.Stage.Step(begun));
+                }
                 _asked = null;
                 _link.TakeActs();
                 _saved = null;
