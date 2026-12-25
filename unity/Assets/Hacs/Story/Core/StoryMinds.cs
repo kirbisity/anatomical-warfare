@@ -30,6 +30,8 @@ namespace Hacs.Story
         /// <summary>The man's id in the world (the sound log's `who`).</summary>
         public int Fighter;
         public double X, Z, Near, Reach;
+        /// <summary>How high his foot stands: over the player's head where he goes above him.</summary>
+        public double Y;
         public string Ground;
     }
 
@@ -681,7 +683,7 @@ namespace Hacs.Story
                 if (apart > reach) continue;
                 if (!Line(world, man, me)) reach *= Config.ThroughWall;
                 if (apart > reach) continue;
-                steps.Add(new StoryStep { Id = mind.Id, Fighter = man.Id, X = X(man), Z = Z(man), Near = 1 - apart / reach, Reach = reach, Ground = GroundOf(man) });
+                steps.Add(new StoryStep { Id = mind.Id, Fighter = man.Id, X = X(man), Y = Feet(man), Z = Z(man), Near = 1 - apart / reach, Reach = reach, Ground = GroundOf(man) });
             }
             steps.Sort((a, b) => b.Near.CompareTo(a.Near));
             return steps;
@@ -701,7 +703,7 @@ namespace Hacs.Story
             return asleep.ToArray();
         }
 
-        /// <summary>The men within hearing whose work is heard, while nothing troubles them: the right hand of each [x, y, z] and his number.</summary>
+        /// <summary>The men within hearing whose work is heard, while nothing troubles them: the right hand of each [x, y, z] (his head, where it is his breath) and his number.</summary>
         public double[][] AtWork(World world, double within = 45)
         {
             var at = new List<double[]>();
@@ -710,7 +712,8 @@ namespace Hacs.Story
             {
                 Fighter man = world.Fighters[Minds[i].Fighter];
                 if (Place.Men[i].Work == null || ((Minds[i].State == "alert" || Minds[i].State == "search") && !Place.Men[i].Work.Always) || man.State != "up" || Apart(me, man) > within) continue;
-                at.Add(new[] { man.X[P.RHand * 3], man.X[P.RHand * 3 + 1], man.X[P.RHand * 3 + 2], Minds[i].Fighter });
+                int from = (Place.Men[i].Work.Set.StartsWith("breath", StringComparison.Ordinal) ? P.Head : P.RHand) * 3;
+                at.Add(new[] { man.X[from], man.X[from + 1], man.X[from + 2], Minds[i].Fighter });
             }
             return at.ToArray();
         }
@@ -737,7 +740,7 @@ namespace Hacs.Story
             Fighter me = world.Fighters[0];
             double reach = Noise(world, Signs(world, facts));
             if (reach <= 0) return null;
-            return new StoryStep { Fighter = me.Id, X = X(me), Z = Z(me), Near = 1, Reach = reach, Ground = GroundOf(me) };
+            return new StoryStep { Fighter = me.Id, X = X(me), Y = Feet(me), Z = Z(me), Near = 1, Reach = reach, Ground = GroundOf(me) };
         }
 
         /// <summary>How far the player makes a man out at night with no light on him (m); a lit man from `Range`.</summary>

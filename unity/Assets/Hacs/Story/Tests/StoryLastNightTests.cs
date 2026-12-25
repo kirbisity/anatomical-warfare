@@ -93,6 +93,10 @@ namespace Hacs.Story.Tests
             int logged = 0;
             var tale = new List<string>();
             var told = new HashSet<int>();
+            var all = new HashSet<int>();
+            double wrong = 0, low = 99;
+            int creaks = 0, steps = 0, breaths = 0;
+            string loud = "";
             Think think = stage.Thinker(run, ThinkAll);
             Hacs.Sim.Engine.Sim.Advance(world, 330, (w, dt) =>
             {
@@ -100,17 +104,34 @@ namespace Hacs.Story.Tests
                 me.Move = goes ? 1 : 0;
                 me.GoTo = goes ? new[] { under[0], 0, under[1] } : new[] { me.X[P.Pelvis * 3] + Math.Cos(facing) * 3, 0, me.X[P.Pelvis * 3 + 2] - Math.Sin(facing) * 3 };
                 think(w, dt);
+                bool inside = stage.Minds.Searches[0].House == "l1a" && he.X[P.Pelvis * 3 + 1] > 1.4;
+                bool stands = inside && stage.Minds.Searches[0].Listening;
+                double ear = me.X[P.Head * 3 + 1];
+                double Off(double x, double z, int part) => Math.Sqrt(Math.Pow(x - he.X[part * 3], 2) + Math.Pow(z - he.X[part * 3 + 2], 2));
+                foreach (StorySound s in stage.Minds.Heard(w, 0.1))
+                {
+                    if (s.Fighter != he.Id || !all.Add(s.Id)) continue;
+                    // (Whoever lies there knows by his ear where above him the man is: each sound comes from where he is, and from over the boards.)
+                    wrong = Math.Max(wrong, Off(s.X, s.Z, s.Kind == "horns" ? P.Head : P.Pelvis));
+                    if (inside) low = Math.Min(low, s.Y - ear);
+                    if (stands && s.Kind != "creak") loud += s.Kind + " ";
+                    if (s.Kind == "creak") { creaks++; tale.Add(w.Time.ToString("0.0") + " s a board gives at " + Plan(s.X, s.Z) + ", " + s.Y.ToString("0.00")); }
+                }
+                if (inside)
+                {
+                    foreach (StoryStep step in stage.Minds.Steps(w)) { steps++; wrong = Math.Max(wrong, Off(step.X, step.Z, P.Pelvis)); low = Math.Min(low, step.Y - ear); }
+                    foreach (double[] at in stage.Minds.AtWork(w)) { breaths++; wrong = Math.Max(wrong, Off(at[0], at[2], P.Head)); low = Math.Min(low, at[1] - ear); }
+                }
                 foreach (StorySound s in stage.Minds.Sounds.Last)
                     if (s.Kind == "horns" && told.Add(s.Id)) tale.Add(w.Time.ToString("0.0") + " s horns at " + Plan(s.X, s.Z) + ", " + s.Y.ToString("0.00"));
                 foreach (string line in stage.Minds.Searches[0].Log.Skip(logged)) { tale.Add("   " + line + ", he at " + At(he)); if (line.Contains("stuck")) stuck++; }
                 logged = stage.Minds.Searches[0].Log.Count;
                 bent = Math.Max(bent, he.Stoops);
-                bool inside = stage.Minds.Searches[0].House == "l1a" && he.X[P.Pelvis * 3 + 1] > 1.4;
                 if (inside && double.IsNaN(entered)) entered = w.Time;
                 if (!inside && !double.IsNaN(entered) && double.IsNaN(off)) off = w.Time;
                 if (inside) nearest = Math.Min(nearest, StoryMinds.Flat(he, new[] { me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2] }));
             });
-            TestContext.Out.WriteLine("night: the black one and " + who + ": in the house from " + entered.ToString("0") + " to " + off.ToString("0") + " s, bent " + bent.ToString("0.00") + ", " + told.Count + " scrapes, over him to " + nearest.ToString("0.0")
+            TestContext.Out.WriteLine("night: the black one and " + who + ": in the house from " + entered.ToString("0") + " to " + off.ToString("0") + " s, bent " + bent.ToString("0.00") + ", " + told.Count + " scrapes, " + creaks + " boards, steps heard in " + steps + " looks, breath in " + breaths + "; the furthest a sound was from him " + wrong.ToString("0.00") + " m, the lowest over the ear " + low.ToString("0.00") + " m, while he stood also: " + (loud == "" ? "nothing" : loud) + "; over him to " + nearest.ToString("0.0")
                 + " m; " + who + " " + me.State + (me.Crawling == true ? " lying" : " NOT LYING") + " at " + At(me) + "; he " + he.State + "\n  " + string.Join("\n  ", tale));
             Assert.That(stuck, Is.Zero, "his way is sound");
             Assert.That(entered, Is.GreaterThan(60).And.LessThan(300), "he comes by and by");
@@ -118,6 +139,12 @@ namespace Hacs.Story.Tests
             Assert.That(bent, Is.GreaterThan(0.2));
             Assert.That(told.Count, Is.GreaterThanOrEqualTo(2), "a lintel into the room, another into the hall");
             Assert.That(nearest, Is.LessThan(2), "he stands over him");
+            Assert.That(steps, Is.GreaterThan(0), "his steps are heard from below");
+            Assert.That(breaths, Is.GreaterThan(0), "and his breath");
+            Assert.That(creaks, Is.GreaterThanOrEqualTo(1), "and the boards while he stands");
+            Assert.That(loud, Is.Empty, "and nothing else while he stands");
+            Assert.That(wrong, Is.LessThan(0.8), "each from where he is");
+            Assert.That(low, Is.GreaterThan(0.2), "and from above");
             Assert.That(me.State, Is.EqualTo("up"));
             Assert.That(stage.Minds.Log.Exists(l => l.Contains(">alert")), Is.False, "who lies still under the boards is not found");
         }

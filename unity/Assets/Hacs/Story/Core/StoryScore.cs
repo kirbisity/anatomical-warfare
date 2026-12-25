@@ -294,6 +294,8 @@ namespace Hacs.Story
                 case "shutter": cue.Set = "door-slam"; cue.Better = "shutter"; cue.Speed *= 1.35; return true;
                 case "snowfall": cue.Tone = "snowfall"; cue.Better = "snowfall"; return true;
                 case "embers": cue.Tone = "embers"; cue.Better = "embers"; return true;
+                // (a board under one who stands on it and shifts his weight)
+                case "creak": cue.Set = "floor-creak"; cue.Better = "floor-creak"; cue.Speed = 1; return true;
                 case "dog": cue.Tone = "dog"; cue.Better = "dog"; cue.Dull = 900; return true;
                 default: return false;
             }

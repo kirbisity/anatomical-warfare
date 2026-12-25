@@ -98,6 +98,29 @@ namespace Hacs.Story
         /// <summary>How far a scrape is heard (m, an estimate: horn or gilt wood dragged along a beam, louder than a step and less than a slammed shutter), and how long one lasts before another (s).</summary>
         private const double ScrapeReach = 14, ScrapeEvery = 0.9;
 
+        // (When the boards next give under each man who stands on them.)
+        private double[] _shifts;
+        /// <summary>A heavy man who stands still on boards shifts his weight, and they give: how far that is heard (m, an estimate: less than a step on them), how long between two (s, least and most).</summary>
+        private const double ShiftReach = 8, ShiftLeast = 3, ShiftMost = 6;
+
+        // Whoever goes horned stands heavy: over the player it is by this, and his breath, that he knows where above him the man is.
+        private void Shifts(World world, StoryPlace place)
+        {
+            if (_shifts == null || _shifts.Length != place.Men.Count) _shifts = new double[place.Men.Count];
+            for (int i = 0; i < place.Men.Count && i + 1 < world.Fighters.Count; i++)
+            {
+                if (!(place.Men[i].Horns > 0)) continue;
+                Fighter man = world.Fighters[i + 1];
+                double vx = man.RootVelocity[0], vz = man.RootVelocity[1], feet = man.Lift ?? 0;
+                string ground = man.State == "up" && vx * vx + vz * vz < 0.04 ? place.NoiseAt(StoryMinds.X(man), StoryMinds.Z(man), feet + 0.5)?.Name : null;
+                if (ground == null || ground.IndexOf("board", System.StringComparison.OrdinalIgnoreCase) < 0) { _shifts[i] = 0; continue; }
+                if (_shifts[i] == 0) { _shifts[i] = world.Time + ShiftLeast * (0.5 + 0.5 * Draw()); continue; }
+                if (world.Time < _shifts[i]) continue;
+                _shifts[i] = world.Time + ShiftLeast + (ShiftMost - ShiftLeast) * Draw();
+                Add(world, "creak", StoryMinds.X(man), feet, StoryMinds.Z(man), ShiftReach, man.Id);
+            }
+        }
+
         // What stands on a helmet against what hangs over it: heard while he goes under it, for as long as he goes.
         private void Scrapes(World world, StoryPlace place)
         {
@@ -120,6 +143,7 @@ namespace Hacs.Story
         public void Step(World world, StoryPlace place)
         {
             Scrapes(world, place);
+            Shifts(world, place);
             if (_next == null) return;
             for (int i = 0; i < _next.Length; i++)
             {

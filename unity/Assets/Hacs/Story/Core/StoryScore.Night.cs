@@ -165,8 +165,8 @@ namespace Hacs.Story
                 bool own = ReferenceEquals(step, now.Own);
                 into.Add(new StoryCue
                 {
-                    Set = "floor-creak", Better = "floor-creak", Cause = "man " + step.Fighter + " on boards", At = new[] { step.X, now.Ear[1] - 1.5, step.Z }, Counted = true,
-                    Level = Edge + 20 * Math.Log10(Math.Max(1, own ? step.Reach : Math.Min(step.Reach, Away(now.Ear, step.X, now.Ear[1] - 1.5, step.Z) / Math.Max(0.03, 1 - step.Near)))), Speed = 1, Dull = double.NaN,
+                    Set = "floor-creak", Better = "floor-creak", Cause = "man " + step.Fighter + " on boards", At = new[] { step.X, step.Y, step.Z }, Counted = true,
+                    Level = Edge + 20 * Math.Log10(Math.Max(1, own ? step.Reach : Math.Min(step.Reach, Away(now.Ear, step.X, step.Y, step.Z) / Math.Max(0.03, 1 - step.Near)))), Speed = 1, Dull = double.NaN,
                 });
                 next = 1.4 + 2.6 * Chance();
             }
