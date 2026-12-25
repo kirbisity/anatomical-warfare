@@ -238,7 +238,9 @@ namespace Hacs.Viewer
             ["scotsGarrison.4"] = "conquistadorPlate.0", ["scotsBuff.1"] = "conquistadorPlate.2", ["scotsPike.0"] = "conquistadorPlate.3", ["scotsPike.1"] = "conquistadorPlate.3",
             ["scotsPike.2"] = "conquistadorPlate.0", ["scotsHarness.0"] = "conquistadorPlate.3",
             // (12-25, the owner's tiers: the Green Standard in the iron douli, the elite foot in the spire, the garrison in a cloth wrap; what they wear is their kits', this is what lies on the ground)
-            ["greenStandard.5"] = "mingBrigandine.0", ["greenStandard.6"] = "mingBrigandine.0", ["greenStandard.7"] = "mingBrigandine.0", ["greenStandard.8"] = "mingBrigandine.0", ["mingEliteInfantry.0"] = "mingElite.0", ["mingEliteInfantry.1"] = "mingElite.0", ["mingEliteInfantry.2"] = "mingElite.0", ["mingEliteInfantry.3"] = "mingElite.0", ["mingGarrison.0"] = "cantonVillager.2", ["mingGarrison.1"] = "cantonVillager.2", ["mingGarrison.2"] = "cantonVillager.2", ["mingGarrison.3"] = "cantonVillager.2", ["mingGarrison.4"] = "cantonVillager.2" };
+            ["greenStandard.5"] = "mingBrigandine.0", ["greenStandard.6"] = "mingBrigandine.0", ["greenStandard.7"] = "mingBrigandine.0", ["greenStandard.8"] = "mingBrigandine.0", ["mingEliteInfantry.0"] = "mingElite.0", ["mingEliteInfantry.1"] = "mingElite.0", ["mingEliteInfantry.2"] = "mingElite.0", ["mingEliteInfantry.3"] = "mingElite.0", ["mingGarrison.0"] = "cantonVillager.2", ["mingGarrison.1"] = "cantonVillager.2", ["mingGarrison.2"] = "cantonVillager.2", ["mingGarrison.3"] = "cantonVillager.2", ["mingGarrison.4"] = "cantonVillager.2",
+            // (12-25: the ashigaru without a hat, his headband the raider's)
+            ["ashigaru.5"] = "wokou.0", ["ashigaru.6"] = "wokou.0" };
 
         /// <summary>
         /// The man's colour for each role (0xRRGGBB; -1: his dress has none there, and the baked albedo stands): his helm as dressFor makes it (the look's head,
