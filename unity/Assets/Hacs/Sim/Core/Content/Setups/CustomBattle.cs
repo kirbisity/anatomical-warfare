@@ -398,18 +398,20 @@ namespace Hacs.Content
 
         // ---- The level ---------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>:262 groundCaps(level): CUSTOM_BATTLE.caps, a side no more than the smaller side's zone holds at `packing` m² a man, never under `least`.</summary>
+        /// <summary>:262 groundCaps(level): CUSTOM_BATTLE.caps, a side no more than the smaller side's zone holds at `packing` m² a man, never under `least`; and (Unity's
+        /// own) never more than can stand there a body's width apart: the subway's platform holds 8 a side, not `least`'s 52, who stood in each other.</summary>
         public (double Side, double Total) GroundCaps(ScenarioLevel level)
         {
-            double holds = double.PositiveInfinity;
+            double holds = double.PositiveInfinity, stand = double.PositiveInfinity;
             for (int c = 0; c < Corners.Length; c++)
             {
                 SetupZone zone = _muster.ZoneOf(level, Corners[c]);
+                stand = Js.Min(stand, Muster.Standing(zone));
                 holds = Js.Min(holds, Math.Floor(((zone.X[1] - zone.X[0]) * (zone.Z[1] - zone.Z[0])) / _c["packing"].Number()));
             }
             DataNode caps = _c["caps"], least = _c["least"];
-            double side = Js.Max(least["side"].Number(), Js.Min(caps["side"].Number(), holds));
-            return (side, Js.Max(least["total"].Number(), Js.Min(caps["total"].Number(), 2 * side)));
+            double side = Js.Min(stand, Js.Max(least["side"].Number(), Js.Min(caps["side"].Number(), holds)));
+            return (side, Js.Min(2 * stand, Js.Max(least["total"].Number(), Js.Min(caps["total"].Number(), 2 * side))));
         }
 
         /// <summary>:273 customOrder(arena): CUSTOM_BATTLE.order, its front a share of the floor's half-length.</summary>
@@ -727,12 +729,23 @@ namespace Hacs.Content
                 if (kept.Count > level.SideCap) kept.RemoveRange((int)Js.Max(0, level.SideCap), kept.Count - (int)Js.Max(0, level.SideCap));
                 var from = new List<int>();
                 var men = new List<LevelPlain>();
+                // (the side brought in as it is drawn up: each man held at the zone's edge by himself, a side put past it stood all on one spot and was thrown apart at the start)
+                var asked = new List<double[]>();
+                var rides = new List<bool>();
+                for (int i = 0; i < kept.Count; i++)
+                {
+                    LevelPlain at = kept[i].Man["at"];
+                    asked.Add(new[] { at[0].Number(), at[1].NumberOrNull ?? 0 });
+                    string unit = Str(kept[i].Man["unit"]);
+                    SetupUnit his = units.Find(each => each.Id == unit);
+                    rides.Add(his != null && his.Mounted);
+                }
+                List<double[]> placed = _muster.IntoZoneWhole(level.Level, corner, asked, rides);
                 for (int i = 0; i < kept.Count; i++)
                 {
                     from.Add(kept[i].Index);
                     LevelPlain man = kept[i].Man;
-                    double[] put = _muster.IntoZone(level.Level, corner, new[] { man["at"][0].Number(), man["at"][1].NumberOrNull ?? double.NaN });
-                    var entry = new List<(string, LevelPlain)> { ("unit", man["unit"]), ("at", Point(put)) };
+                    var entry = new List<(string, LevelPlain)> { ("unit", man["unit"]), ("at", Point(placed[i])) };
                     if (man["leads"].Kind == LevelPlain.Kinds.Bool && man["leads"].Bool()) entry.Add(("leads", LevelPlain.Of(true)));
                     if (IsPlainInputs(man["inputs"])) entry.Add(("inputs", man["inputs"]));
                     men.Add(LevelPlain.Object(entry.ToArray()));
