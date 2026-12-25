@@ -146,7 +146,7 @@ namespace Hacs.Viewer.Tests
             Assert.AreEqual(0, lies[0].Shield);
             Assert.AreEqual(2, lies[1].Shield, "the second man's");
             var facing = new[] { lies[1].Arms[6], lies[1].Arms[7], lies[1].Arms[8] };
-            Assert.IsTrue(WeaponPlacement.Shield(facing, 0, new Vector3(2, 1, -3), out Matrix4x4 held));
+            Assert.IsTrue(WeaponPlacement.Shield(facing, 0, new Vector3(2, 1, SimDrawn.Z(3f)), out Matrix4x4 held));
             Matrix4x4 lying = WeaponPlacement.Lying(lies[1].Arms);
             for (int k = 0; k < 16; k++) Assert.AreEqual(held[k], lying[k], 1e-4f, "upright, it is turned as in his hand");
         }

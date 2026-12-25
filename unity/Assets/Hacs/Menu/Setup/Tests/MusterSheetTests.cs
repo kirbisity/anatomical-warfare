@@ -136,7 +136,7 @@ namespace Hacs.Menu.Setup.Tests
             for (int i = 0; i < 3; i++)
             {
                 Assert.That(red2[i].X[P.Pelvis * 3], Is.EqualTo(placed[i].X).Within(1.0), "red man " + i);
-                Assert.That(red2[i].X[P.Pelvis * 3 + 2], Is.EqualTo(placed[i].Z).Within(1.0), "red man " + i);
+                Assert.That(SimSpace.Plan(red2[i].X[P.Pelvis * 3 + 2]), Is.EqualTo(placed[i].Z).Within(1.0), "red man " + i);
             }
             Assert.That(bout.Setup.General.Corner, Is.EqualTo("blue"), "the side asked for is played");
         }
@@ -206,8 +206,8 @@ namespace Hacs.Menu.Setup.Tests
             GameBout bout = GameEntries.Create(GameEntry.Parse(request.EntryJson()), request.Seed, Content, null, request.PlayAs);
             Assert.That(Of(bout, "red").Count, Is.EqualTo(2));
             Assert.That(Of(bout, "blue").Count, Is.EqualTo(1));
-            Assert.That(Of(bout, "red")[0].X[P.Pelvis * 3 + 2], Is.EqualTo(-2).Within(1.0));
-            Assert.That(Of(bout, "red")[1].X[P.Pelvis * 3 + 2], Is.EqualTo(2).Within(1.0));
+            Assert.That(SimSpace.Plan(Of(bout, "red")[0].X[P.Pelvis * 3 + 2]), Is.EqualTo(-2).Within(1.0));
+            Assert.That(SimSpace.Plan(Of(bout, "red")[1].X[P.Pelvis * 3 + 2]), Is.EqualTo(2).Within(1.0));
             Assert.That(bout.Setup.General.Corner, Is.EqualTo("blue"));
         }
 
