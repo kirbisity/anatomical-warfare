@@ -86,6 +86,13 @@ namespace Hacs.Viewer.Showcase.Places
             /// (two numbers and more; the edge runs straight between them). The field and its painting end at it; the cloth behind flies as if whole.
             /// </summary>
             public double[] Torn;
+            /// <summary>
+            /// A picture the whole cloth wears, or null: an image file under StreamingAssets/Content (as "flags/scots-standard.png"; PNG or JPG, about 1024 wide, its top
+            /// row the cloth's top edge, its left the staff's side; it is given mipmaps as it is read). Where it is there and the look can draw it, it is drawn in
+            /// place of <see cref="Field"/>, <see cref="Cross"/> and <see cref="Pieces"/> (two faces of some hundred triangles, whatever is painted); where not, those are
+            /// drawn as before: keep them as the fallback. The back shows it mirrored, as a cloth painted through. Torn as the rest.
+            /// </summary>
+            public string Picture;
             /// <summary>A name to find it by while it flies (HungFlags.Slide: run it down its staff), or null.</summary>
             public string Id;
         }

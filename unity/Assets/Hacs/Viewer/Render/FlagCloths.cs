@@ -23,7 +23,31 @@ namespace Hacs.Viewer
         /// <summary>A weighted, fringed hem (kg a metre; unchecked) and the play of a cloth tied on by loops (a share of its length; unchecked).</summary>
         public const float FringedHem = 0.9f, LoopPlay = 0.07f;
 
-        private static readonly int ColourId = Shader.PropertyToID("_Color");
+        private static readonly int ColourId = Shader.PropertyToID("_Color"), ImageId = Shader.PropertyToID("_MainTex");
+
+        /// <summary>Off: no flag wears a picture (its painted pieces are drawn).</summary>
+        public static bool Pictures = true;
+        /// <summary>The shader of a cloth that wears a picture (the showcase look's alone).</summary>
+        public const string PictureShader = "Hacs/Showcase/FlagCloth";
+        private static Shader _pictureShader;
+        private static bool _pictureAsked;
+        /// <summary>Whether a flag can wear a picture here: the showcase look, and its shader there and sound.</summary>
+        public static bool CanPicture
+        {
+            get
+            {
+                if (!Pictures || ShaderLookup.Override == null) return false;
+                if (!_pictureAsked)
+                {
+                    _pictureAsked = true;
+                    _pictureShader = Shader.Find(PictureShader);
+                    if (_pictureShader != null && !_pictureShader.isSupported) _pictureShader = null;
+                    if (_pictureShader == null) Debug.LogWarning("[flags] no shader for a flag's picture (" + PictureShader + "): painted pieces instead");
+                }
+                return _pictureShader != null;
+            }
+        }
+        private Material _pictureMaterial;
 
         /// <summary>One kind of standard with one painting: its staff's mesh, where its cloth is held on it, and (once a flag of it is seen) what its cloth is.</summary>
         public sealed class Kind
@@ -44,6 +68,7 @@ namespace Hacs.Viewer
             public FlagSurface Surface;
             public Vector3[] Places, Normals;
             public Color32 Tint;
+            public Texture Picture;
             public int Bearer = -1;
         }
 
@@ -155,12 +180,14 @@ namespace Hacs.Viewer
         }
 
         /// <summary>A flag of the place itself, hung at <paramref name="pose"/> this frame (an ensign, a banner on a wall): no bearer, no ground near.</summary>
-        public void Hang(int key, FlagKind kind, in FlagPose pose, Color32 tint)
+        public void Hang(int key, FlagKind kind, in FlagPose pose, Color32 tint, Texture picture = null)
         {
             FlagField.Flag flag = _field.Put(key, kind, pose, pose.Y - 1000f);
             Drawn drawn = flag.Drawn as Drawn;
             if (drawn == null) flag.Drawn = drawn = new Drawn();
             drawn.Tint = tint;
+            // (a picture: the kind is a plain white cloth, FlagCloths.Plain without pieces, and no other flag shares its surfaces)
+            drawn.Picture = picture != null && CanPicture ? picture : null;
         }
 
         /// <summary>A plain flag's kind: a field of one colour, with a cross of another (a bar across at mid height, one down at three eighths of its length: FortKit.Flag's) or none, and any painting on it as convex pieces (x y pairs in the cloth's fractions: x from the staff to the fly, y from the top down; a later piece over an earlier).</summary>
@@ -232,6 +259,7 @@ namespace Hacs.Viewer
         {
             _field.Begin();
             _field.Step(0, default, 0, 0, 0, false);
+            if (_pictureMaterial != null) { if (Application.isPlaying) Object.Destroy(_pictureMaterial); else Object.DestroyImmediate(_pictureMaterial); _pictureMaterial = null; }
         }
 
         /// <summary>A man as the cloth meets him: his head, his trunk, his thighs.</summary>
@@ -309,7 +337,8 @@ namespace Hacs.Viewer
                         {
                             uint c = surface.Colour[p];
                             paint.colours[p] = new Color32((byte)c, (byte)(c >> 8), (byte)(c >> 16), (byte)(c >> 24));
-                            paint.uv[p] = cloth;
+                            // (under a picture: where on the cloth the point is)
+                            paint.uv[p] = drawn.Picture != null ? new Vector2(surface.U[p], surface.V[p]) : cloth;
                         }
                         _paint[surface] = paint;
                     }
@@ -323,8 +352,16 @@ namespace Hacs.Viewer
             }
             Color32 tint = drawn.Tint;
             _block.SetVector(ColourId, LookColor.ToLinear(new Vector4(tint.r / 255f, tint.g / 255f, tint.b / 255f, 1f)));
-            DrawTap.Sink?.Rigid(drawn.Mesh, 0, Matrix4x4.identity, "kit:" + _material.name);
-            Graphics.DrawMesh(drawn.Mesh, Matrix4x4.identity, _material, 0, null, 0, _block, _shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
+            Material material = _material;
+            if (drawn.Picture != null)
+            {
+                if (_pictureMaterial == null) _pictureMaterial = new Material(_pictureShader) { name = "flag picture", hideFlags = HideFlags.HideAndDontSave };
+                material = _pictureMaterial;
+                _block.SetTexture(ImageId, drawn.Picture);
+            }
+            DrawTap.Sink?.Rigid(drawn.Mesh, 0, Matrix4x4.identity, "kit:" + material.name);
+            Graphics.DrawMesh(drawn.Mesh, Matrix4x4.identity, material, 0, null, 0, _block, _shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
+            if (drawn.Picture != null) _block.Clear();
         }
     }
 }

@@ -13,6 +13,8 @@ namespace Hacs.Viewer.Showcase.Places
         private readonly List<(Vector3 top, Vector3 away, FlagKind kind)> _flags = new List<(Vector3, Vector3, FlagKind)>();
         private readonly List<string> _ids = new List<string>();
         private readonly List<float> _down = new List<float>();
+        private readonly List<Texture> _pictures = new List<Texture>();
+        private readonly Dictionary<string, Texture2D> _read = new Dictionary<string, Texture2D>();
         private static readonly List<HungFlags> Live = new List<HungFlags>();
 
         /// <summary>
@@ -45,7 +47,10 @@ namespace Hacs.Viewer.Showcase.Places
                 float[] torn = null;
                 if (h.Torn != null && h.Torn.Length >= 2) { torn = new float[h.Torn.Length]; for (int k = 0; k < torn.Length; k++) torn[k] = (float)h.Torn[k]; }
                 List<(float[] ring, Color32 colour)> pieces = null;
-                if (h.Pieces != null)
+                // (a picture, where the look draws one: a white cloth under it, nothing painted in pieces)
+                Texture2D picture = h.Picture != null && FlagCloths.CanPicture ? flags.Read(h.Picture) : null;
+                if (picture != null) key = h.W + " " + h.H + " " + h.Taper + " " + h.Bar + " picture " + h.Picture + " " + h.Stuff + (h.Torn != null ? " torn " + string.Join(",", h.Torn) : "");
+                if (h.Pieces != null && picture == null)
                 {
                     pieces = new List<(float[], Color32)>();
                     foreach ((double[] Ring, string Surface) piece in h.Pieces)
@@ -57,12 +62,33 @@ namespace Hacs.Viewer.Showcase.Places
                     }
                 }
                 if (!kinds.TryGetValue(key, out FlagKind kind))
-                    kinds[key] = kind = FlagCloths.Plain((float)h.W, (float)h.H, (float)h.Taper, h.Bar, FlagStuff.Named(h.Stuff), Colour(h.Field), h.Cross != null ? Colour(h.Cross) : (Color32?)null, pieces, torn, h.Layers);
+                    kinds[key] = kind = FlagCloths.Plain((float)h.W, (float)h.H, (float)h.Taper, h.Bar, FlagStuff.Named(h.Stuff), picture != null ? new Color32(255, 255, 255, 255) : Colour(h.Field), h.Cross != null && picture == null ? Colour(h.Cross) : (Color32?)null, pieces, torn, picture == null ? h.Layers : null);
                 flags._ids.Add(h.Id);
                 flags._down.Add(0f);
+                flags._pictures.Add(picture);
                 flags._flags.Add((new Vector3((float)h.Top.X, (float)h.Top.Y, (float)h.Top.Z), new Vector3((float)h.Out.X, (float)h.Out.Y, (float)h.Out.Z), kind));
             }
             return flags;
+        }
+
+        /// <summary>The image at <paramref name="name"/> under StreamingAssets/Content, with mipmaps, read once; null where it is not there or is no image.</summary>
+        private Texture2D Read(string name)
+        {
+            if (_read.TryGetValue(name, out Texture2D made)) return made;
+            made = null;
+            try
+            {
+                string path = System.IO.Path.Combine(Application.streamingAssetsPath, "Content", name);
+                if (System.IO.File.Exists(path))
+                {
+                    made = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = name, hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+                    if (!made.LoadImage(System.IO.File.ReadAllBytes(path), true)) { DestroyImmediate(made); made = null; }
+                }
+                if (made == null) Debug.LogWarning("[places] a flag's picture is not there: " + name + " (its painted pieces are drawn)");
+            }
+            catch (System.Exception e) { Debug.LogWarning("[places] a flag's picture could not be read: " + name + ": " + e.Message); made = null; }
+            _read[name] = made;
+            return made;
         }
 
         /// <summary>The colour of a cloth surface of the kit (its tint, a linear one, as the eye's), or linen's.</summary>
@@ -90,7 +116,7 @@ namespace Hacs.Viewer.Showcase.Places
                 if (away.sqrMagnitude < 1e-6f) continue;
                 away.Normalize();
                 top += down * _down[i];
-                _cloths.Hang(i, _flags[i].kind, new FlagPose { X = top.x, Y = top.y, Z = top.z, DownX = down.x, DownY = down.y, DownZ = down.z, OutX = away.x, OutY = away.y, OutZ = away.z }, new Color32(255, 255, 255, 255));
+                _cloths.Hang(i, _flags[i].kind, new FlagPose { X = top.x, Y = top.y, Z = top.z, DownX = down.x, DownY = down.y, DownZ = down.z, OutX = away.x, OutY = away.y, OutZ = away.z }, new Color32(255, 255, 255, 255), _pictures[i]);
             }
             _cloths.End(null, eye);
         }
@@ -98,6 +124,8 @@ namespace Hacs.Viewer.Showcase.Places
         private void OnDestroy()
         {
             _cloths?.Free();
+            foreach (Texture2D read in _read.Values) if (read != null) { if (Application.isPlaying) Destroy(read); else DestroyImmediate(read); }
+            _read.Clear();
             if (_material != null) { if (Application.isPlaying) Destroy(_material); else DestroyImmediate(_material); }
         }
     }
