@@ -15,11 +15,11 @@ using UnityEngine;
 namespace Hacs.Player
 {
     /// <summary>
-    /// <c>-hacsWalk film -hacsShots FILE [-hacsShotsOut DIR] [-hacsShotsOnly a,b] [-hacsShotsEvery N] [-hacsShotsHold] [-hacsShotsJpg [QUALITY]] [-hacsShotsSound]</c>: a list of shots (ShotList) written as numbered pictures, for our own films. It only records: the
+    /// <c>-hacsWalk film -hacsShots FILE [-hacsShotsOut DIR] [-hacsShotsOnly a,b] [-hacsShotsEvery N] [-hacsShotsHold] [-hacsShotsJpg [QUALITY]] [-hacsShotsSound [-hacsShotsTone]]</c>: a list of shots (ShotList) written as numbered pictures, for our own films. It only records: the
     /// fight is the menu's own duel at a seed, fought to its end by the simulation, then watched again in photo mode's replay with the shot's camera. Time is counted in frames, so the same
     /// list gives the same fight and camera on any run. Every N: only each Nth picture (a look at the cameras). Hold: the fight kept after the last shot, and a shot whose words change in FILE
     /// taken again at once, till DIR/stop is there. Sound: what the game sounds like as the shot is watched, as long as its pictures to the sample (DIR/SHOT/sound.wav), and nothing from the
-    /// speakers. A shot's pictures are DIR/SHOT/00001.png on; ffmpeg.txt has the line that joins them.
+    /// speakers; a shot whose sound is silent is a fault. Tone: a plain tone of 440 Hz under the first shot, to tell a dead recorder from sounds of ours that do not play. A shot's pictures are DIR/SHOT/00001.png on; ffmpeg.txt has the line that joins them.
     /// </summary>
     public sealed partial class PlayerProof
     {
@@ -226,7 +226,7 @@ namespace Hacs.Player
             if (sound)
             {
                 if (_filmSound == null) _filmSound = new GameObject("Film sound").AddComponent<FilmSound>();
-                _filmSound.Begin(() => hud != null && hud.ReplayShown != null && hud.ReplayShown.Film != null && hud.ReplayShown.FilmAt >= -half, shot.Frames(list.Fps));
+                _filmSound.Begin(!_toned && Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsShotsTone") >= 0, () => hud != null && hud.ReplayShown != null && hud.ReplayShown.Film != null && hud.ReplayShown.FilmAt >= -half, shot.Frames(list.Fps));
             }
             int frames = shot.Frames(list.Fps), made = 0, every = int.TryParse(Argument("-hacsShotsEvery"), out int n) && n > 1 ? n : 1;
             // (the live bridge's editor is a batch run: no frame's end comes there, and the cameras are drawn into a texture)
@@ -251,14 +251,62 @@ namespace Hacs.Player
             while (!writer.Done) yield return null;
             clock.Stop();
             Expect(writer.Wrong == null, writer.Wrong);
-            if (sound) Note(_filmSound.Write(Path.Combine(own, "sound.wav")));
+            string silent = null;
+            if (sound)
+            {
+                _toned = true;
+                string wav = Path.Combine(own, "sound.wav");
+                Note("with the pictures: " + _filmSound.Write(wav, out bool heard));
+                if (!heard)
+                {
+                    // (the renderer gave nothing: the shot is watched once more by the clock, as a player watches it in photo mode, and what the listener hears is kept)
+                    yield return FilmHeard(shot, list, hud);
+                    Note("by the clock: " + _filmSound.Write(wav, out heard));
+                    if (!heard) silent = "the shot is silent both ways";
+                }
+            }
             File.WriteAllText(Path.Combine(own, "ffmpeg.txt"), "ffmpeg -y -framerate " + list.Fps + " -i \"" + Path.Combine(own, "%05d" + kind) + "\"" + (sound ? " -i \"" + Path.Combine(own, "sound.wav") + "\" -c:a aac -b:a 256k" : "") + " -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p \"" + own + ".mp4\"\n");
             double took = Math.Max(0.001, clock.Elapsed.TotalSeconds);
             Note(made + " pictures in " + own + ", " + (made / took).ToString("F1", CultureInfo.InvariantCulture) + " a second (" + took.ToString("F0", CultureInfo.InvariantCulture) + " s, " + writer.Waited.ToString("F0", CultureInfo.InvariantCulture) + " of them waiting for the " + kind.Substring(1) + "s to be written), cloth " + ClothSwitch.Mode + (ClothSwitch.Ready ? " (" + ClothSwitch.Says?.Invoke() + ")" : " (no solver)"));
             Expect(made >= frames - 1, made + " of " + frames + " pictures");
+            Expect(silent == null, silent);
         }
 
         private FilmSound _filmSound;
+        private bool _toned;
+
+        /// <summary>The shot watched again in real time for its sound alone: the replay goes by the clock, and nothing reaches the speakers.</summary>
+        private IEnumerator FilmHeard(Shot shot, ShotList list, BattleHud hud)
+        {
+            LiveWatch live = LiveGameFlow.Running.Watch;
+            float dt = live.FixedDt, capture = Time.captureDeltaTime;
+            int target = Application.targetFrameRate;
+            _filmSound.ByClock();
+            try
+            {
+                live.FixedDt = 0f;
+                Time.captureDeltaTime = 0f;
+                Application.targetFrameRate = Mathf.RoundToInt((float)list.Fps);
+                hud.PlayShot(shot, Math.Max(0.5, shot.Before));
+                bool begun = false;
+                double limit = Time.realtimeSinceStartupAsDouble + shot.Before + shot.Length * 3 + 30;
+                while (hud != null && hud.ReplayShown != null && hud.ReplayShown.Film != null && Time.realtimeSinceStartupAsDouble < limit)
+                {
+                    if (!begun && hud.ReplayShown.FilmAt >= 0) { begun = true; _filmSound.From(AudioSettings.dspTime - hud.ReplayShown.FilmAt); }
+                    yield return null;
+                }
+                double tail = Time.realtimeSinceStartupAsDouble + 0.3;
+                while (Time.realtimeSinceStartupAsDouble < tail) yield return null;
+                _filmSound.Take(shot.Length);
+            }
+            finally
+            {
+                _filmSound.ByFrames();
+                live.FixedDt = dt;
+                Time.captureDeltaTime = capture;
+                Application.targetFrameRate = target;
+            }
+        }
 
         /// <summary>
         /// What the listener hears, made frame by frame with the pictures (Unity's AudioRenderer: each captured frame's own length of sound, however long the frame took), kept while a shot runs.
@@ -266,36 +314,126 @@ namespace Hacs.Player
         /// </summary>
         private sealed class FilmSound : MonoBehaviour
         {
+            private const float ToneHz = 440f, ToneLevel = 0.1f;
             private readonly List<float> _heard = new List<float>();
             private Func<bool> _on;
             private int _left, _channels = 2, _rate;
             // (what came of each drawn frame, said with the sound: none asked for, refused, not the shot's)
             private int _none, _refused, _outside, _kept;
-            private double _owed;
+            // (what the game's own sound did meanwhile: the audio clock, the takes and thuds started, the most sources playing at once)
+            private double _owed, _dsp;
+            private int _takes, _thuds, _clipless, _most;
             private float _volume;
-            private bool _muted, _up;
+            private bool _muted, _up, _held, _byClock;
+            private AudioSource _tone;
+            private Tap _tap;
+            private double _from;
 
-            public void Begin(Func<bool> on, int frames)
+            private static Hacs.Viewer.Audio.HacsAudio Game => Hacs.Viewer.Audio.HacsAudio.Current;
+
+            public void Begin(bool tone, Func<bool> on, int frames)
             {
                 _on = on;
                 _left = frames;
-                _heard.Clear();
-                _none = _refused = _outside = _kept = 0;
-                if (_up) return;
+                _byClock = false;
+                if (!_held)
+                {
+                    _held = true;
+                    _volume = AudioListener.volume;
+                    if (Game != null) _muted = Game.Settings.Muted;
+                }
                 _channels = Channels(AudioSettings.speakerMode);
                 _rate = AudioSettings.outputSampleRate;
-                _up = AudioRenderer.Start();
+                ByFrames();
                 Expect(_up, "the sound cannot be made with the pictures here");
-                _volume = AudioListener.volume;
                 AudioListener.volume = 1f;
-                var audio = Hacs.Viewer.Audio.HacsAudio.Current;
-                if (audio == null) return;
-                _muted = audio.Settings.Muted;
-                audio.Settings.Muted = false;
+                Tone(tone);
+                Clear();
+            }
+
+            private void Clear()
+            {
+                // (every shot: a fight's sound made anew has read the command line's mute again)
+                if (Game != null) Game.Settings.Muted = false;
+                _heard.Clear();
+                _none = _refused = _outside = _kept = _most = 0;
+                _dsp = AudioSettings.dspTime;
+                if (Game != null) { _takes = Game.TakesStarted; _thuds = Game.ThudsStarted; _clipless = Game.NoClip; }
+            }
+
+            private void Tone(bool on)
+            {
+                if (_tone != null) { Destroy(_tone.gameObject); _tone = null; }
+                if (!on) return;
+                var wave = new float[_rate];
+                for (int i = 0; i < wave.Length; i++) wave[i] = ToneLevel * Mathf.Sin(2f * Mathf.PI * ToneHz * i / _rate);
+                AudioClip clip = AudioClip.Create("a known tone", wave.Length, 1, _rate, false);
+                clip.SetData(wave, 0);
+                _tone = new GameObject("A known tone").AddComponent<AudioSource>();
+                _tone.clip = clip;
+                _tone.loop = true;
+                _tone.spatialBlend = 0f;
+                _tone.bypassReverbZones = true;
+                _tone.priority = 0;
+                _tone.Play();
+            }
+
+            // ---- by the clock: what the listener hears, taken as it plays and kept from the speakers
+
+            private sealed class Tap : MonoBehaviour
+            {
+                public readonly List<float> Heard = new List<float>();
+                public double First = double.NaN;
+                public int Channels = 2;
+
+                private void OnAudioFilterRead(float[] data, int channels)
+                {
+                    lock (Heard)
+                    {
+                        if (double.IsNaN(First)) First = AudioSettings.dspTime;
+                        Channels = channels;
+                        Heard.AddRange(data);
+                    }
+                    Array.Clear(data, 0, data.Length);
+                }
+            }
+
+            public void ByClock()
+            {
+                foreach (AudioListener ear in FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude)) if (ear.enabled) { _tap = ear.gameObject.AddComponent<Tap>(); break; }
+                Expect(_tap != null, "nobody listens");
+                if (_up) { AudioRenderer.Stop(); _up = false; }
+                _byClock = true;
+                _left = 0;
+                _from = double.NaN;
+                Clear();
+            }
+
+            public void From(double dsp) => _from = dsp;
+
+            public void Take(double seconds)
+            {
+                if (_tap == null || double.IsNaN(_from)) return;
+                lock (_tap.Heard)
+                {
+                    if (double.IsNaN(_tap.First)) return;
+                    _channels = _tap.Channels;
+                    int first = (int)Math.Round((_from - _tap.First) * _rate) * _channels, count = (int)Math.Round(seconds * _rate) * _channels;
+                    for (int i = first; i < first + count; i++) _heard.Add(i >= 0 && i < _tap.Heard.Count ? _tap.Heard[i] : 0f);
+                }
+            }
+
+            /// <summary>The renderer up (again); the tap goes only once nothing can reach the speakers.</summary>
+            public void ByFrames()
+            {
+                if (!_up) _up = AudioRenderer.Start();
+                if (!_up) AudioListener.volume = 0f;
+                if (_tap != null) { Destroy(_tap); _tap = null; }
             }
 
             private void LateUpdate()
             {
+                if (Game != null) _most = Math.Max(_most, Game.Playing);
                 if (!_up) return;
                 int samples = AudioRenderer.GetSampleCountForCaptureFrame();
                 // (where Unity says none, the frame's own length counted here)
@@ -327,13 +465,15 @@ namespace Hacs.Player
                 }
             }
 
-            /// <summary>The shot's sound as a 16-bit file; what it is, in words. A film whose sound is empty is a fault, and says where it was lost.</summary>
-            public string Write(string path)
+            /// <summary>The shot's sound as a 16-bit file; what it is, in words, and whether the game is heard in it (the known tone does not count).</summary>
+            public string Write(string path, out bool heard)
             {
-                string frames = _kept + " frames of sound; " + _none + " Unity gave no length for, " + _refused + " it would not make, " + _outside + " outside the shot, " + _left + " wanting; frame "
-                    + Time.captureDeltaTime.ToString("F4", CultureInfo.InvariantCulture) + " s, " + AudioSettings.speakerMode + ", listener at " + AudioListener.volume.ToString("F1", CultureInfo.InvariantCulture) + (AudioListener.pause ? " and paused" : "");
-                Expect(_heard.Count > 0, "no sound: " + frames);
-                double sum = 0;
+                CultureInfo c = CultureInfo.InvariantCulture;
+                string said = _byClock ? "" : _kept + " frames of sound; " + _none + " Unity gave no length for, " + _refused + " it would not make, " + _outside + " outside the shot, " + _left + " wanting; frame " + Time.captureDeltaTime.ToString("F4", c) + " s; ";
+                said += AudioSettings.speakerMode + ", listener at " + AudioListener.volume.ToString("F1", c) + (AudioListener.pause ? " and paused" : "") + "; the audio clock went " + (AudioSettings.dspTime - _dsp).ToString("F2", c) + " s";
+                said += Game == null ? "; the game has no sound" : string.Format(c, "; the game's own: {0} takes and {1} thuds started, {2} with no clip, {3} sources playing at most, out at {4:F2}{5}", Game.TakesStarted - _takes, Game.ThudsStarted - _thuds,
+                    Game.NoClip - _clipless, _most, Game.Settings.Out, Game.Settings.Muted ? ", muted" : "");
+                double sum = 0, sin = 0, cos = 0;
                 float peak = 0;
                 using (var w = new BinaryWriter(File.Create(path)))
                 {
@@ -342,18 +482,34 @@ namespace Hacs.Player
                     Mark("RIFF"); w.Write(36 + bytes); Mark("WAVE"); Mark("fmt ");
                     w.Write(16); w.Write((short)1); w.Write((short)_channels); w.Write(_rate); w.Write(_rate * _channels * 2); w.Write((short)(_channels * 2)); w.Write((short)16);
                     Mark("data"); w.Write(bytes);
-                    foreach (float v in _heard) { w.Write((short)Mathf.RoundToInt(Mathf.Clamp(v, -1f, 1f) * 32767f)); sum += v * v; peak = Mathf.Max(peak, Mathf.Abs(v)); }
+                    for (int i = 0; i < _heard.Count; i++)
+                    {
+                        float v = _heard[i];
+                        w.Write((short)Mathf.RoundToInt(Mathf.Clamp(v, -1f, 1f) * 32767f));
+                        sum += v * v;
+                        peak = Mathf.Max(peak, Mathf.Abs(v));
+                        double turn = 2 * Math.PI * ToneHz * (i / _channels) / _rate;
+                        sin += v * Math.Sin(turn);
+                        cos += v * Math.Cos(turn);
+                    }
                 }
-                return string.Format(CultureInfo.InvariantCulture, "sound {0:F2} s at {1} Hz, rms {2:F4}, peak {3:F3}", _heard.Count / (double)_channels / _rate, _rate, Math.Sqrt(sum / _heard.Count), peak) + " (" + frames + ")" + (peak <= 0f ? ": SILENT" : "");
+                double power = _heard.Count == 0 ? 0 : sum / _heard.Count, level = _heard.Count == 0 ? 0 : 2 * Math.Sqrt(sin * sin + cos * cos) / _heard.Count;
+                double own = _tone == null ? Math.Sqrt(power) : Math.Sqrt(Math.Max(0, power - level * level / 2));
+                // (a tone's own trace, where a clip's loop or the limiter bends it, is well under a hundredth of a loud blow)
+                heard = own > (_tone == null ? 1e-5 : 2e-3);
+                string tone = _tone == null ? "" : string.Format(c, "; the known tone {0} ({1:F3} of {2:F3} asked), without it rms {3:F4}", level > ToneLevel * 0.1 ? "is heard" : "is NOT heard", level, ToneLevel, own);
+                return string.Format(c, "sound {0:F2} s at {1} Hz, rms {2:F4}, peak {3:F3}", _heard.Count / (double)_channels / _rate, _rate, Math.Sqrt(power), peak) + tone + " (" + said + ")" + (heard ? "" : ": SILENT");
             }
 
             private void OnDestroy()
             {
-                if (!_up) return;
-                AudioRenderer.Stop();
-                AudioListener.volume = _volume;
-                var audio = Hacs.Viewer.Audio.HacsAudio.Current;
-                if (audio != null) audio.Settings.Muted = _muted;
+                Tone(false);
+                if (_held)
+                {
+                    AudioListener.volume = _volume;
+                    if (Game != null) Game.Settings.Muted = _muted;
+                }
+                if (_up) AudioRenderer.Stop();
             }
         }
 
