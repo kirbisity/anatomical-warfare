@@ -79,7 +79,7 @@ namespace Hacs.Viewer
             // ---- the Europeans
             { "FootBrigandine", Foot(Kettle, Gear, Brigandine, Quilted, Legs) },
             { "FootBrigandineSallet", Foot(Sallet, Gear, Brigandine, Quilted, Legs) },
-            { "FootBreastplate", Foot(Sallet, new[] { "belt.low", "breast", "back", "fauld", "breast.straps", "quilt.laces", "quilt.skirt", "quilt.body" }, Quilted, Legs) },
+            { "FootBreastplate", LetOut(1.08, Foot(Sallet, new[] { "belt.low", "breast", "back", "fauld", "breast.straps", "quilt.laces", "quilt.skirt", "quilt.body" }, Quilted, Legs)) },   // (plate gives less than a coat: wider, a stout man's arms hung inside it)
             { "FootMail", Foot(Kettle, Gear, Mail, Quilted, Legs) },
             { "Foot1200", Foot(new[] { "helmet.nasal", "helmet.mail" }, new[] { "belt.over", "surcoat" }, Mail, Quilted, Legs) },
             { "Jack", Foot(Kettle, Gear, Jack, new[] { "jack.laces" }, Quilted, Legs) },
@@ -90,6 +90,12 @@ namespace Hacs.Viewer
             { "JackMail", Foot(KettleAndCape, Gear, new[] { "mail.cape" }, Jack, new[] { "brigandine.straps" }, Quilted, Legs) },
             { "JackCape", Foot(KettleAndCape, Gear, new[] { "quilt.cape" }, Jack, new[] { "jack.laces" }, Quilted, Legs) },
         };
+
+        private static KitRecipe LetOut(double most, KitRecipe recipe)
+        {
+            recipe.Most = most;
+            return recipe;
+        }
 
         private static KitRecipe Foot(params string[][] parts)
         {

@@ -188,7 +188,7 @@ namespace Hacs.Viewer
         public static float LiftOf(string kit) => kit == "SamuraiTosei" ? 2.2f : 1f;
 
         /// <summary>The parts a side's badge is worn on, laid in the surface itself (HacsBadge.hlsl).</summary>
-        private static readonly string[] BadgeParts = { "surcoat", "breast", "back", "coat", "coat.padded", "coat.plain", "coat.boxed", "coat.dense", "coat.vest", "cuirass", "brigandine", "jack" };
+        private static readonly string[] BadgeParts = { "surcoat", "breast", "back", "coat", "coat.padded", "coat.plain", "coat.boxed", "coat.dense", "coat.vest", "cuirass", "brigandine", "jack", "mail.coat" };
         public static bool Bears(string part) => Array.IndexOf(BadgeParts, part) >= 0;
 
         private static readonly string[] CoatRoles = { "cloth", "cloth2", "strap", "armor" };
