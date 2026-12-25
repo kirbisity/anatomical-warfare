@@ -100,12 +100,12 @@
       "title": "Agincourt",
       "place": "Agincourt, Artois · 25 October 1415",
       "blurb": {
-        "en": "King Henry's archers stand behind their stakes at the narrow end of a ploughed field, soaked by a night's rain, between two woods. The French men-at-arms come on across it on foot in plate, sinking to the knee, crowded together as the woods close in; their horse rides first at the archers. Thirty archers and five men-at-arms against twenty-eight men-at-arms, three lances and four crossbows.",
-        "zh": "亨利王的弓手守在田地窄头的木桩后面：地刚犁过，夹在两片树林中间，昨夜一场雨浇了个透。法国重甲兵披着板甲徒步过来，一脚泥陷到膝盖，林子越往前越收，人越挤越紧；他们的骑兵先朝弓手冲。弓手三十、重甲兵五，对重甲兵二十八、骑枪三、弩手四。"
+        "en": "King Henry's archers stand behind their stakes at the narrow end of a ploughed field, soaked by a night's rain, between two woods. The French men-at-arms come on across it on foot in plate, sinking to the knee, crowded together as the woods close in; their horse rides first at the archers. Thirty archers and five men-at-arms against twenty-eight men-at-arms and three lances. The French crossbowmen stand somewhere behind, with nobody to shoot at but French backs.",
+        "zh": "亨利王的弓手守在田地窄头的木桩后面：地刚犁过，夹在两片树林中间，昨夜一场雨浇了个透。法国重甲兵披着板甲徒步过来，一脚泥陷到膝盖，林子越往前越收，人越挤越紧；他们的骑兵先朝弓手冲。弓手三十、重甲兵五，对重甲兵二十八、骑枪三。法军的弩手远远留在后面，眼前只有自己人的后背。"
       },
       "roster": {
-        "en": "Thirty-two French on foot and three on horse · thirty English archers and five men-at-arms",
-        "zh": "法军步行三十二人、骑马三人 · 英格兰弓手三十人、重甲兵五人"
+        "en": "Twenty-eight French on foot and three on horse · thirty English archers and five men-at-arms",
+        "zh": "法军步行二十八人、骑马三人 · 英格兰弓手三十人、重甲兵五人"
       },
       "hasCast": true
     },
