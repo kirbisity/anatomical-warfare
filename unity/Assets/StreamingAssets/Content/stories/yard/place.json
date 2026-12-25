@@ -1,0 +1,452 @@
+{
+  "version": 1,
+  "kind": "story-place",
+  "id": "yard",
+  "sea": -8,
+  "start": {
+    "at": [
+      -26,
+      0,
+      0
+    ],
+    "facing": 0
+  },
+  "areas": {
+    "ford": {
+      "at": [
+        0,
+        16
+      ],
+      "size": [
+        80,
+        8
+      ]
+    },
+    "lane": {
+      "at": [
+        -25,
+        0
+      ],
+      "size": [
+        30,
+        40
+      ]
+    },
+    "court": {
+      "at": [
+        0,
+        0
+      ],
+      "size": [
+        20,
+        40
+      ]
+    },
+    "lodge": {
+      "at": [
+        20,
+        -4
+      ],
+      "size": [
+        20,
+        32
+      ]
+    }
+  },
+  "ground": [
+    {
+      "kind": "slab",
+      "at": [
+        0,
+        0
+      ],
+      "size": [
+        84,
+        44
+      ],
+      "yaw": 0,
+      "top": 0,
+      "bottom": -1,
+      "id": "ground"
+    },
+    {
+      "kind": "wall",
+      "at": [
+        10,
+        -10.5
+      ],
+      "size": [
+        0.4,
+        19
+      ],
+      "yaw": 0,
+      "bottom": 0,
+      "top": 2.6
+    },
+    {
+      "kind": "wall",
+      "at": [
+        10,
+        6.5
+      ],
+      "size": [
+        0.4,
+        11
+      ],
+      "yaw": 0,
+      "bottom": 0,
+      "top": 2.6
+    },
+    {
+      "kind": "wall",
+      "at": [
+        30,
+        -4
+      ],
+      "size": [
+        0.4,
+        32
+      ],
+      "yaw": 0,
+      "bottom": 0,
+      "top": 2.6
+    },
+    {
+      "kind": "wall",
+      "at": [
+        14.5,
+        12
+      ],
+      "size": [
+        9,
+        0.4
+      ],
+      "yaw": 0,
+      "bottom": 0,
+      "top": 2.6
+    },
+    {
+      "kind": "wall",
+      "at": [
+        25.5,
+        12
+      ],
+      "size": [
+        9,
+        0.4
+      ],
+      "yaw": 0,
+      "bottom": 0,
+      "top": 2.6
+    },
+    {
+      "kind": "wall",
+      "at": [
+        -33.5,
+        12
+      ],
+      "size": [
+        13,
+        0.4
+      ],
+      "yaw": 0,
+      "bottom": 0,
+      "top": 2.6
+    },
+    {
+      "kind": "wall",
+      "at": [
+        -6.5,
+        12
+      ],
+      "size": [
+        33,
+        0.4
+      ],
+      "yaw": 0,
+      "bottom": 0,
+      "top": 2.6
+    }
+  ],
+  "doors": [
+    {
+      "link": "court-lodge",
+      "at": [
+        10,
+        0
+      ],
+      "size": [
+        0.4,
+        2
+      ],
+      "top": 2.4
+    },
+    {
+      "link": "lodge-ford",
+      "at": [
+        20,
+        12
+      ],
+      "size": [
+        2,
+        0.4
+      ],
+      "top": 2.4
+    },
+    {
+      "link": "lane-ford",
+      "at": [
+        -25,
+        12
+      ],
+      "size": [
+        4,
+        0.4
+      ],
+      "top": 1.6
+    }
+  ],
+  "spots": [
+    {
+      "kind": "take",
+      "id": "key",
+      "area": "court",
+      "at": [
+        3,
+        3
+      ]
+    },
+    {
+      "kind": "take",
+      "id": "coat",
+      "area": "lane",
+      "at": [
+        -30,
+        -5
+      ]
+    },
+    {
+      "kind": "take",
+      "id": "bowl",
+      "area": "court",
+      "at": [
+        -3,
+        6
+      ]
+    },
+    {
+      "kind": "act",
+      "id": "ring_bell",
+      "at": [
+        25,
+        -10
+      ]
+    },
+    {
+      "kind": "act",
+      "id": "raise",
+      "at": [
+        0,
+        -10
+      ]
+    },
+    {
+      "kind": "act",
+      "id": "unlock_thing",
+      "at": [
+        27,
+        8
+      ]
+    },
+    {
+      "kind": "rest",
+      "id": "court",
+      "at": [
+        0,
+        -6
+      ]
+    },
+    {
+      "kind": "rest",
+      "id": "lane",
+      "at": [
+        -35,
+        0
+      ]
+    },
+    {
+      "kind": "open",
+      "id": "court-lodge",
+      "area": "court",
+      "at": [
+        9,
+        0
+      ]
+    },
+    {
+      "kind": "open",
+      "id": "lodge-ford",
+      "area": "lodge",
+      "at": [
+        20,
+        11
+      ]
+    }
+  ],
+  "lights": [
+    {
+      "at": [
+        0,
+        0
+      ],
+      "reach": 12,
+      "lit": 1
+    }
+  ],
+  "men": [
+    {
+      "id": "g1",
+      "area": "court",
+      "preset": "dunnottarGuard",
+      "post": [
+        0,
+        0,
+        0
+      ],
+      "facing": 3.14159
+    },
+    {
+      "id": "g2",
+      "area": "court",
+      "preset": "dunnottarGuard",
+      "post": [
+        5,
+        0,
+        -14
+      ],
+      "facing": 0
+    },
+    {
+      "id": "g3",
+      "area": "court",
+      "preset": "dunnottarSoldier",
+      "post": [
+        6,
+        0,
+        9
+      ],
+      "facing": 3.14159
+    },
+    {
+      "id": "g4",
+      "area": "court",
+      "preset": "dunnottarSoldier",
+      "post": [
+        -4,
+        0,
+        -16
+      ],
+      "facing": 3.14159,
+      "patrol": [
+        [
+          -4,
+          -16
+        ],
+        [
+          4,
+          -16
+        ]
+      ]
+    },
+    {
+      "id": "g5",
+      "area": "court",
+      "preset": "dunnottarGuard",
+      "post": [
+        8,
+        0,
+        -4
+      ],
+      "facing": 3.14159
+    },
+    {
+      "id": "g6",
+      "area": "court",
+      "preset": "dunnottarSoldier",
+      "post": [
+        7,
+        0,
+        5
+      ],
+      "facing": 3.14159
+    },
+    {
+      "id": "cook",
+      "area": "court",
+      "preset": "dunnottarServant",
+      "post": [
+        -6,
+        0,
+        9
+      ],
+      "facing": 3.14159,
+      "kind": "servant"
+    },
+    {
+      "id": "g7",
+      "area": "court",
+      "preset": "dunnottarSoldier",
+      "post": [
+        2,
+        0,
+        -18
+      ],
+      "facing": 3.14159
+    },
+    {
+      "id": "captain",
+      "area": "lodge",
+      "preset": "dunnottarGuard",
+      "post": [
+        22,
+        0,
+        -14
+      ],
+      "facing": 3.14159
+    },
+    {
+      "id": "g8",
+      "area": "lodge",
+      "preset": "dunnottarSoldier",
+      "post": [
+        27,
+        0,
+        -2
+      ],
+      "facing": 3.14159
+    },
+    {
+      "id": "g9",
+      "area": "lodge",
+      "preset": "dunnottarSoldier",
+      "post": [
+        14,
+        0,
+        -16
+      ],
+      "facing": 3.14159
+    },
+    {
+      "id": "thing",
+      "area": "lodge",
+      "preset": "noname",
+      "post": [
+        27,
+        0,
+        9.5
+      ],
+      "facing": 3.14159,
+      "kind": "thing"
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "kind": "story-words",
+  "id": "yard",
+  "words": {
+    "area.ford": {
+      "en": "The Ford",
+      "zh": "浅滩"
+    },
+    "area.lane": {
+      "en": "The Lane",
+      "zh": "小巷"
+    },
+    "area.court": {
+      "en": "The Court",
+      "zh": "庭院"
+    },
+    "area.lodge": {
+      "en": "The Lodge",
+      "zh": "门房"
+    },
+    "item.key": {
+      "en": "A key",
+      "zh": "一把钥匙"
+    },
+    "item.coat": {
+      "en": "A coat",
+      "zh": "一件外衣"
+    },
+    "item.bowl": {
+      "en": "A bowl",
+      "zh": "一只碗"
+    },
+    "act.ring_bell": {
+      "en": "Ring the bell.",
+      "zh": "敲钟。"
+    },
+    "act.raise": {
+      "en": "Raise the gate.",
+      "zh": "升起闸门。"
+    },
+    "act.unlock_thing": {
+      "en": "Turn the key in the iron.",
+      "zh": "把钥匙插进铁具里转动。"
+    },
+    "act.take": {
+      "en": "Take",
+      "zh": "拿取"
+    },
+    "act.open": {
+      "en": "Open",
+      "zh": "打开"
+    },
+    "act.rest": {
+      "en": "Rest",
+      "zh": "歇息"
+    },
+    "act.wait": {
+      "en": "Wait for the tide",
+      "zh": "等潮水"
+    },
+    "end.out": {
+      "en": "Out",
+      "zh": "出去"
+    },
+    "say.lodge": {
+      "en": "A bell hangs here.",
+      "zh": "这里挂着一口钟。"
+    },
+    "say.ford": {
+      "en": "Wet to the knee.",
+      "zh": "水没到膝盖。"
+    },
+    "say.rest": {
+      "en": "You sit by the fire. A bell goes by; the watch is relieved.",
+      "zh": "你在火边坐下。一声钟过去，岗哨换了班。"
+    },
+    "say.death": {
+      "en": "You wake by the last fire.",
+      "zh": "你在上一堆火旁醒来。"
+    },
+    "say.locked": {
+      "en": "It does not open from this side.",
+      "zh": "从这一侧打不开。"
+    },
+    "door.court-lodge": {
+      "en": "locked: the key",
+      "zh": "锁着：要钥匙"
+    },
+    "sign.court-lodge": {
+      "en": "a keyhole worn bright",
+      "zh": "磨亮的锁孔"
+    },
+    "door.lodge-ford": {
+      "en": "barred inside",
+      "zh": "里面上闩"
+    },
+    "sign.lodge-ford": {
+      "en": "a bar on the lodge side only",
+      "zh": "门闩只在门房这一侧"
+    },
+    "door.lane-ford": {
+      "en": "low water",
+      "zh": "低潮"
+    },
+    "sign.lane-ford": {
+      "en": "a weed line on the wall",
+      "zh": "墙上的海藻线"
+    }
+  }
+}

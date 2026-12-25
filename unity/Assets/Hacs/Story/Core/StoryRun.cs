@@ -1,0 +1,192 @@
+// A run of a story: the level, the facts, what the screen has still to be told, the last fire's save, and (where the story is played in a
+// world) the stage. The same run walks a level as a graph alone, with no world: that is how a level's routes are proved (StoryWalk) and how
+// the module is tested without a simulation.
+using Hacs.Sim.Foundation;
+using System;
+using System.Collections.Generic;
+
+namespace Hacs.Story
+{
+    public sealed class StoryRun
+    {
+        public readonly StoryLevel Level;
+        public StoryFacts Facts;
+        /// <summary>What the screen is to be told, oldest first; the host takes them off.</summary>
+        public readonly List<StoryTold> Told = new List<StoryTold>();
+        /// <summary>The save to wake from: made at the start and at every rest.</summary>
+        public string LastSave;
+        /// <summary>The ending reached; null while the story goes on.</summary>
+        public StoryEnding Ended;
+        /// <summary>The world's side; null for the graph alone.</summary>
+        public readonly StoryStage Stage;
+        /// <summary>The player is down in the world: the host calls Die.</summary>
+        public bool Down;
+
+        private StoryRun(StoryLevel level, StoryStage stage)
+        {
+            Level = level;
+            Stage = stage;
+        }
+
+        /// <summary>A new run from the level's start; with a stage, its world is made.</summary>
+        public static StoryRun Begin(StoryLevel level, StoryStage stage = null)
+        {
+            var run = new StoryRun(level, stage) { Facts = StoryRules.Begin(level) };
+            stage?.Make(run.Facts, null, 0);
+            if (level.Settings.StartSay != null) run.Told.Add(new StoryTold { Type = "say", Word = level.Settings.StartSay, Id = "start" });
+            run.LastSave = run.Save();
+            return run;
+        }
+
+        /// <summary>The run a save holds; with a stage, its world is loaded and bound again.</summary>
+        public static StoryRun Load(StoryLevel level, string text, StoryStage stage = null)
+        {
+            StorySave save = StorySave.Of(text);
+            if (save.Level != level.Id) throw new FormatException("the save is of " + save.Level + ", not of " + level.Id);
+            var run = new StoryRun(level, stage) { Facts = save.Facts, LastSave = text };
+            stage?.Load(save, run.Facts);
+            run.Ended = StoryRules.Ending(level, run.Facts);
+            return run;
+        }
+
+        /// <summary>The run as a save's text, now.</summary>
+        public string Save() => new StorySave { Level = Level.Id, Facts = Facts, Minds = Stage?.Minds?.ToJson(), World = Stage?.WorldJson() }.ToText();
+
+        /// <summary>Every move there is now (StoryRules.Moves).</summary>
+        public List<StoryMove> Moves() => Ended != null ? new List<StoryMove>() : StoryRules.Moves(Level, Facts);
+
+        /// <summary>The one context action now: in a world, of what the player stands at; null for nothing.</summary>
+        public StoryMove Context() =>
+            Ended != null ? null : StoryRules.Context(Level, Facts, Stage == null ? (Predicate<StoryMove>)null : move => Stage.AtHand(Facts, move));
+
+        /// <summary>
+        /// Does a move. In a world a link is not walked by a move (the body walks it, and the stage's step says where it is): the move only
+        /// opens its door. A rest relieves the watch, makes the world anew round the fire (posts filled, the player whole) and saves.
+        /// </summary>
+        public void Do(StoryMove move)
+        {
+            if (Ended != null) throw new InvalidOperationException("the story has ended: " + Ended.Id);
+            if (move == null) throw new ArgumentNullException(nameof(move));
+            if (Stage != null && move.Kind == StoryMoveKind.Walk) StoryRules.Open(move.Link, Facts.Area, Facts);
+            else StoryRules.Apply(Level, Facts, move, Told);
+            if (move.Kind == StoryMoveKind.Rest)
+            {
+                Stage?.Make(Facts, Stage.FireAt(Facts.Area), Facts.Bells);
+                LastSave = Save();
+            }
+            Stage?.KeepDoors(Facts);
+            ReadEnding();
+        }
+
+        /// <summary>The world's body has come into an area (the stage's step calls this).</summary>
+        public void Entered(string area)
+        {
+            if (Ended != null || area == Facts.Area || !Level.HasArea(area)) return;
+            StoryRules.Enter(Level, Facts, area, Told);
+            ReadEnding();
+        }
+
+        private void ReadEnding()
+        {
+            Ended = StoryRules.Ending(Level, Facts);
+            if (Ended != null) Told.Add(new StoryTold { Type = "ending", Word = "end." + Ended.Id, Id = Ended.Id });
+        }
+
+        /// <summary>
+        /// A death: the player wakes at the last fire (or the start: the level's death_returns_to) with the facts that save holds. The watch
+        /// has been relieved: the posts are filled, and only those who stay dead (StoryRules.StaysDead) are still dead, where they fell. The
+        /// deaths are counted.
+        /// </summary>
+        public void Die()
+        {
+            StoryFacts was = Facts;
+            StorySave save = StorySave.Of(LastSave);
+            Facts = save.Facts.Clone();
+            Facts.Deaths = was.Deaths + 1;
+            foreach (string id in was.Dead)
+            {
+                if (!StoryRules.StaysDead(Level, was, id)) continue;
+                Facts.Dead.Add(id);
+                if (was.Fell.TryGetValue(id, out double[] at)) Facts.Fell[id] = at;
+                if (was.Marks.Contains("serves." + id)) Facts.Marks.Add("serves." + id);
+            }
+            StoryRules.Relieve(Level, Facts);
+            bool atStart = Level.Settings.DeathReturnsTo == "start" || Facts.Fire == null;
+            if (atStart) Facts.Area = Level.Settings.Start;
+            Stage?.Make(Facts, atStart ? null : Stage.FireAt(Facts.Fire), Facts.Bells + Facts.Deaths * 7919);
+            Down = false;
+            Ended = null;
+            Told.Add(new StoryTold { Type = "death", Word = "say.death" });
+            LastSave = Save();
+        }
+    }
+
+    /// <summary>
+    /// A level's graph walked by the rules themselves: every state that can be reached from the start (a state is StoryLevel.KeyOf: the area,
+    /// the tide, the gating things held and the facts set), with one set of facts kept for each. The proof of a level's routes is made of this.
+    /// </summary>
+    public sealed class StoryWalk
+    {
+        /// <summary>Each state reached, by its key, with facts that reach it (the first found, breadth first: the fewest moves).</summary>
+        public readonly Dictionary<long, StoryFacts> States = new Dictionary<long, StoryFacts>();
+        /// <summary>The states in the order found.</summary>
+        public readonly List<long> Order = new List<long>();
+        /// <summary>For each state, the states one move on.</summary>
+        public readonly Dictionary<long, List<long>> Next = new Dictionary<long, List<long>>();
+
+        /// <summary>Walks the level. `pastEndings`: go on through an ending as if it were none (can the body always get home?).</summary>
+        public static StoryWalk Of(StoryLevel level, bool pastEndings = false, ICollection<string> ways = null)
+        {
+            var walk = new StoryWalk();
+            StoryFacts start = StoryRules.Begin(level);
+            var queue = new Queue<long>();
+            walk.Add(level.KeyOf(start), start, queue);
+            while (queue.Count > 0)
+            {
+                long key = queue.Dequeue();
+                StoryFacts facts = walk.States[key];
+                var next = new List<long>();
+                walk.Next[key] = next;
+                if (!pastEndings && StoryRules.Ending(level, facts) != null) continue;
+                List<StoryMove> moves = StoryRules.Moves(level, facts, ways);
+                for (int i = 0; i < moves.Count; i++)
+                {
+                    StoryFacts after = facts.Clone();
+                    StoryRules.Apply(level, after, moves[i]);
+                    long to = level.KeyOf(after);
+                    next.Add(to);
+                    walk.Add(to, after, queue);
+                }
+            }
+            return walk;
+        }
+
+        private void Add(long key, StoryFacts facts, Queue<long> queue)
+        {
+            if (States.ContainsKey(key)) return;
+            States[key] = facts;
+            Order.Add(key);
+            queue.Enqueue(key);
+        }
+
+        /// <summary>The states from which one of `targets` can be reached (the targets among them).</summary>
+        public HashSet<long> CanReach(IEnumerable<long> targets)
+        {
+            var back = new Dictionary<long, List<long>>();
+            foreach (KeyValuePair<long, List<long>> from in Next)
+                for (int i = 0; i < from.Value.Count; i++)
+                {
+                    if (!back.TryGetValue(from.Value[i], out List<long> list)) back[from.Value[i]] = list = new List<long>();
+                    list.Add(from.Key);
+                }
+            var ok = new HashSet<long>(targets);
+            var queue = new Queue<long>(ok);
+            while (queue.Count > 0)
+            {
+                if (!back.TryGetValue(queue.Dequeue(), out List<long> list)) continue;
+                for (int i = 0; i < list.Count; i++) if (ok.Add(list[i])) queue.Enqueue(list[i]);
+            }
+            return ok;
+        }
+    }
+}

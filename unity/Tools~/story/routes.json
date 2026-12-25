@@ -1,0 +1,1974 @@
+{
+ "meta": {
+  "level": "Dunnottar Castle, a night in March 1652 (story level 1, Unity redesign)",
+  "note": "Areas and links as a graph. Heights are metres above low water. Sizes are metres. plan = box centre on the drawn map (px, schematic, not to scale); cut = [column, height] on the drawn section, null where the area is only named in the plateau strip.",
+  "start": "moor",
+  "start_tide": "high",
+  "minutes_per_room": [
+   2,
+   3
+  ],
+  "when": "the blockade of 1651-52: after Christian Fletcher's visits began, before Morgan's siege guns came (May)",
+  "rest": {
+   "says": "The watch is relieved at the bell: every post is filled again from the Seven Lodgings, and the gate is shut behind the relief.",
+   "posts_filled": true,
+   "resets_flags": [
+    "gate_open"
+   ],
+   "relocks_doors": true,
+   "keeps": "what the player carries and knows, and every shortcut opened from its own side (the bricked arch, the yett, the trap)",
+   "named_stay_dead": [
+    "sergeant",
+    "lieutenant",
+    "brother"
+   ],
+   "servants_stay_dead": true
+  }
+ },
+ "ways": {
+  "sea": {
+   "name": "By the sea",
+   "zh": "由海",
+   "colour": "#1F6FB2",
+   "kind": "the tide decides; come light, wade and climb, enter from below",
+   "route": [
+    "moor",
+    "northbay",
+    "cave",
+    "seagate",
+    "sump",
+    "drain",
+    "quad",
+    "eastrange",
+    "whigs",
+    "lowvault",
+    "drain",
+    "sump",
+    "!free",
+    "seagate",
+    "cave",
+    "northbay"
+   ]
+  },
+  "stone": {
+   "name": "By the stone",
+   "zh": "由石",
+   "colour": "#D9822B",
+   "kind": "read the masonry; dead ground, walled stairs, wall walks and roofs; enter from above",
+   "route": [
+    "moor",
+    "fiddle",
+    "lionden",
+    "masonstair",
+    "keepcellar",
+    "keephall",
+    "keeproof",
+    "keephall",
+    "wallwalk",
+    "chapel",
+    "quad",
+    "silver",
+    "gallery",
+    "roofs",
+    "litroom",
+    "sump",
+    "!kill",
+    "drain",
+    "quad",
+    "eastrange",
+    "quad",
+    "drain",
+    "sump",
+    "drain",
+    "crypt",
+    "chapel",
+    "wallwalk",
+    "keephall",
+    "keepcellar",
+    "masonstair",
+    "lionden",
+    "fiddle",
+    "moor"
+   ]
+  },
+  "people": {
+   "name": "By the people",
+   "zh": "由人",
+   "colour": "#8E3A9D",
+   "kind": "a drowned man's coat and bonnet, the bell and the household's own doors; enter among them",
+   "route": [
+    "moor",
+    "strand",
+    "fiddle",
+    "gate",
+    "pends",
+    "ward",
+    "green",
+    "watergate",
+    "quad",
+    "kitchen",
+    "eastrange",
+    "kitchen",
+    "greatchamber",
+    "litroom",
+    "greatchamber",
+    "kitchen",
+    "quad",
+    "lodgings",
+    "drain",
+    "crypt",
+    "deep",
+    "crypt",
+    "drain",
+    "sump",
+    "!free",
+    "!leave_branks",
+    "drain",
+    "lodgings",
+    "quad",
+    "watergate",
+    "green",
+    "ward",
+    "pends",
+    "gate",
+    "fiddle",
+    "moor"
+   ]
+  }
+ },
+ "states": {
+  "tide": {
+   "values": [
+    "low",
+    "high"
+   ],
+   "changes": "with each bell; sitting at a fire moves the bell on by one",
+   "low_opens": "the tidal rocks, the surge channel, the drowned stair"
+  },
+  "bell": {
+   "values": "the chapel bell counts the watches",
+   "changes": "the watch on the posts, who sleeps in the Seven Lodgings, when the Sergeant carries the bowl down (the feeding bell)",
+   "in_graph": false
+  }
+ },
+ "items": [
+  {
+   "id": "coat",
+   "name": "A drowned deserter's coat and bonnet",
+   "at": [
+    "strand"
+   ],
+   "gates": true,
+   "why": "He went out by the cellar window and the sea gave him back. In his hodden grey and blue bonnet, at a walk, unlit and with steel put up, the garrison takes a man for one of its own until he comes close under a light."
+  },
+  {
+   "id": "ring",
+   "name": "The Sergeant's ring",
+   "at": [
+    "eastrange",
+    "sump"
+   ],
+   "at_note": {
+    "sump": "(at the feeding bell)"
+   },
+   "gates": true,
+   "why": "Every key of the place hangs at his belt and nowhere else: the Long Cellar, the King's Chamber (he trims its lamp) and one small key, for the branks. He is in his room by the brewhouse, and at the feeding bell he goes down to the Thieves' Hole himself."
+  },
+  {
+   "id": "bowl",
+   "name": "The night bowl",
+   "at": [
+    "kitchen"
+   ],
+   "gates": false,
+   "why": "What is carried down at the feeding bell. The man in the Hole does not rise for a bareheaded man with the bowl and no steel in his hand."
+  },
+  {
+   "id": "sack",
+   "name": "The slit wool sack",
+   "at": [
+    "deep"
+   ],
+   "gates": true,
+   "why": "The Honours came into Dunnottar in sacks of wool. This one is slit, and its grease holds the print of the crown's arches: the one thing left on the rock that says they went out by the shore."
+  }
+ ],
+ "flags": [
+  "gate_open",
+  "postern_open",
+  "arch_open",
+  "trap_open",
+  "brother_dead",
+  "brother_free",
+  "branks_left"
+ ],
+ "actions": [
+  {
+   "id": "windlass",
+   "at": "pends",
+   "needs": {},
+   "sets": "gate_open",
+   "text": "Raise the portcullis from the guardroom windlass."
+  },
+  {
+   "id": "kill",
+   "at": "sump",
+   "needs": {
+    "not_flags": [
+     "brother_dead",
+     "brother_free"
+    ]
+   },
+   "sets": "brother_dead",
+   "text": "Kill the man in the branks."
+  },
+  {
+   "id": "free",
+   "at": "sump",
+   "needs": {
+    "items": [
+     "ring"
+    ],
+    "not_flags": [
+     "brother_dead",
+     "brother_free"
+    ]
+   },
+   "sets": "brother_free",
+   "text": "Turn the small key in the branks."
+  },
+  {
+   "id": "leave_branks",
+   "at": "sump",
+   "needs": {
+    "flags": [
+     "brother_free"
+    ]
+   },
+   "sets": "branks_left",
+   "text": "Lock the empty branks and leave them in the straw, as they lay."
+  }
+ ],
+ "ends": [
+  {
+   "id": "branks",
+   "name": "The Branks",
+   "zh": "铁口枷",
+   "at": [
+    "northbay",
+    "moor"
+   ],
+   "needs": {
+    "flags": [
+     "brother_dead"
+    ]
+   }
+  },
+  {
+   "id": "brother",
+   "name": "The Brother",
+   "zh": "兄弟",
+   "at": [
+    "northbay",
+    "moor"
+   ],
+   "needs": {
+    "flags": [
+     "brother_free"
+    ]
+   },
+   "unless": {
+    "flags": [
+     "branks_left"
+    ],
+    "items": [
+     "sack"
+    ]
+   }
+  },
+  {
+   "id": "notrace",
+   "name": "No Trace",
+   "zh": "无痕",
+   "at": [
+    "northbay",
+    "moor"
+   ],
+   "needs": {
+    "flags": [
+     "brother_free",
+     "branks_left"
+    ],
+    "items": [
+     "sack"
+    ]
+   }
+  }
+ ],
+ "loops": [
+  {
+   "id": "L1",
+   "name": "The den and the windlass",
+   "through": [
+    "fiddle",
+    "lionden",
+    "gate"
+   ],
+   "back_by": "the portcullis, raised from the windlass in the Pends"
+  },
+  {
+   "id": "L2",
+   "name": "The bricked arch",
+   "through": [
+    "lionden",
+    "masonstair",
+    "keepcellar",
+    "keephall",
+    "ward",
+    "pends",
+    "gate"
+   ],
+   "back_by": "the keep cellar, through a wall seen earlier from its other side"
+  },
+  {
+   "id": "L3",
+   "name": "The cistern",
+   "through": [
+    "quad",
+    "lodgings",
+    "drain"
+   ],
+   "back_by": "the overflow stair inside the cistern's rim, in the middle of the court"
+  },
+  {
+   "id": "L4",
+   "name": "The chute",
+   "through": [
+    "litroom",
+    "sump",
+    "drain",
+    "quad",
+    "kitchen",
+    "greatchamber"
+   ],
+   "back_by": "the privy of the room everyone guards"
+  },
+  {
+   "id": "L5",
+   "name": "The cellar window",
+   "through": [
+    "whigs",
+    "eastcliff",
+    "seagate",
+    "sump",
+    "drain",
+    "lowvault"
+   ],
+   "back_by": "the trap in the last stall's floor"
+  },
+  {
+   "id": "L6",
+   "name": "The postern",
+   "through": [
+    "watergate",
+    "postern",
+    "cliffpath",
+    "cave",
+    "seagate",
+    "sump",
+    "drain",
+    "quad"
+   ],
+   "back_by": "the yett, unbarred from inside"
+  },
+  {
+   "id": "L7",
+   "name": "The dead stair",
+   "through": [
+    "chapel",
+    "crypt",
+    "graveyard"
+   ],
+   "back_by": "a grave slab with fresh scrapes"
+  }
+ ],
+ "areas": [
+  {
+   "id": "moor",
+   "name": "The Black Hill",
+   "zh": "黑丘",
+   "tier": "shore",
+   "h": 48,
+   "size": "300 x 200, open",
+   "light": "storm dusk into night; the picket's fire",
+   "sound": "wind, far surf, the castle's bell",
+   "who": "Morgan's leaguer behind you; a picket's fire",
+   "men": 0,
+   "fire": true,
+   "plan": [
+    230,
+    1050
+   ],
+   "cut": [
+    0,
+    48
+   ],
+   "purpose": "start; the whole rock seen at once; the road back to the leaguer"
+  },
+  {
+   "id": "strand",
+   "name": "Castle Haven",
+   "zh": "城堡湾",
+   "tier": "shore",
+   "h": 1,
+   "size": "160 x 40 shingle",
+   "light": "dark, white surf",
+   "sound": "surf dragging shingle",
+   "who": "a drowned deserter in hodden grey; two women cutting dulse",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    650,
+    1700
+   ],
+   "cut": [
+    1,
+    1
+   ],
+   "purpose": "the coat and bonnet; a dark slot with a cut cross seen in the south cliff at low water"
+  },
+  {
+   "id": "northbay",
+   "name": "Old Hall Bay",
+   "zh": "老厅湾",
+   "tier": "shore",
+   "h": 1,
+   "size": "140 x 40 shingle",
+   "light": "dark; one lit window high on the north-east cliff",
+   "sound": "surf, gulls",
+   "who": "a fisher's yawl, nobody by it",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    650,
+    420
+   ],
+   "cut": [
+    2,
+    1
+   ],
+   "purpose": "the boat away; the window and the stain under it"
+  },
+  {
+   "id": "fiddle",
+   "name": "The Fiddle Head",
+   "zh": "琴首岬",
+   "tier": "shore",
+   "h": 18,
+   "size": "90 x 12 neck",
+   "light": "swept by the gate's torches",
+   "sound": "wind in the cleft",
+   "who": "nobody; watched from Benholm's gun loops",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    650,
+    1050
+   ],
+   "cut": [
+    2,
+    18
+   ],
+   "purpose": "the approach; the loops' dead ground"
+  },
+  {
+   "id": "gate",
+   "name": "The Gate",
+   "zh": "大门",
+   "tier": "gate",
+   "h": 26,
+   "size": "cleft 6 x 25",
+   "light": "torches, four gun loops facing in",
+   "sound": "chains, dripping",
+   "who": "a corporal and four musketeers at the brass guns",
+   "men": 5,
+   "fire": false,
+   "plan": [
+    1090,
+    1050
+   ],
+   "cut": [
+    3,
+    26
+   ],
+   "purpose": "the front; a fight that can be walked round"
+  },
+  {
+   "id": "benholm",
+   "name": "Benholm's Lodging",
+   "zh": "本霍姆楼",
+   "tier": "gate",
+   "h": [
+    22,
+    40
+   ],
+   "size": "9 x 8, five floors",
+   "light": "match glow in the dark",
+   "sound": "slow match, wind in the loops",
+   "who": "three gunners; an empty prison at its foot",
+   "men": 3,
+   "fire": false,
+   "plan": [
+    1090,
+    800
+   ],
+   "cut": [
+    3,
+    36
+   ],
+   "purpose": "the guns over the approach; a second way into the pends"
+  },
+  {
+   "id": "lionden",
+   "name": "The Lion's Den",
+   "zh": "狮穴",
+   "tier": "gate",
+   "h": 30,
+   "size": "8 x 6, rock-cut",
+   "light": "none",
+   "sound": "the wind moans like a beast",
+   "who": "nobody; a lion's bones",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    1090,
+    1300
+   ],
+   "cut": [
+    4,
+    30
+   ],
+   "purpose": "the way round the gate, and down into the rock"
+  },
+  {
+   "id": "pends",
+   "name": "The Pends",
+   "zh": "隧道坡",
+   "tier": "gate",
+   "h": [
+    28,
+    44
+   ],
+   "size": "two tunnels 4 x 20",
+   "light": "pools of torchlight",
+   "sound": "boots echo",
+   "who": "four in the guardroom; the windlass; powder",
+   "men": 4,
+   "fire": false,
+   "plan": [
+    1450,
+    1050
+   ],
+   "cut": [
+    4,
+    40
+   ],
+   "purpose": "up to the top; the portcullis is worked from here"
+  },
+  {
+   "id": "masonstair",
+   "name": "The Mason's Stair",
+   "zh": "石匠暗梯",
+   "tier": "under",
+   "h": [
+    30,
+    44
+   ],
+   "size": "1.6 wide, 40 long",
+   "light": "black",
+   "sound": "the sea through the rock",
+   "who": "nobody since it was walled",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    1450,
+    1400
+   ],
+   "cut": [
+    5,
+    36
+   ],
+   "dashed": true,
+   "purpose": "into the keep from under it"
+  },
+  {
+   "id": "ward",
+   "name": "The Upper Ward",
+   "zh": "上庭",
+   "tier": "top",
+   "h": 46,
+   "size": "80 x 60 turf",
+   "light": "dark; forge glow, one carried lantern",
+   "sound": "wind; the hammer; the bell",
+   "who": "a patrol of four",
+   "men": 4,
+   "fire": false,
+   "plan": [
+    1830,
+    1050
+   ],
+   "cut": null,
+   "purpose": "the crossing of the top"
+  },
+  {
+   "id": "keeproof",
+   "name": "Keep: cap-house",
+   "zh": "主楼顶",
+   "tier": "roof",
+   "h": 62,
+   "size": "walk round 12 x 11",
+   "light": "open sky; every light of the castle below",
+   "sound": "the bell, loud",
+   "who": "one lookout",
+   "men": 1,
+   "fire": false,
+   "plan": [
+    1830,
+    1308
+   ],
+   "block": "keep",
+   "cut": [
+    5,
+    62
+   ],
+   "purpose": "the castle read as a plan: the tide, the window, the bell-cote, who walks where"
+  },
+  {
+   "id": "keephall",
+   "name": "Keep: hall",
+   "zh": "主楼大厅",
+   "tier": "upper",
+   "h": 49,
+   "size": "9 x 8",
+   "light": "a hearth",
+   "sound": "snoring, fire",
+   "who": "five pikemen off watch",
+   "men": 5,
+   "fire": false,
+   "plan": [
+    1830,
+    1400
+   ],
+   "block": "keep",
+   "cut": [
+    5,
+    49
+   ],
+   "purpose": "the old strength; doors to roof, cellar and wall walk"
+  },
+  {
+   "id": "keepcellar",
+   "name": "Keep: cellar",
+   "zh": "主楼地窖",
+   "tier": "top",
+   "h": 44,
+   "size": "9 x 8 vault",
+   "light": "one candle, leaning",
+   "sound": "a draught",
+   "who": "nobody; stores",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    1830,
+    1492
+   ],
+   "block": "keep",
+   "cut": [
+    5,
+    44
+   ],
+   "purpose": "a bricked arch and a flame that leans to it"
+  },
+  {
+   "id": "stables",
+   "name": "Smithy & stables",
+   "zh": "铁匠铺与马厩",
+   "tier": "top",
+   "h": 46,
+   "size": "40 x 8 range",
+   "light": "the forge",
+   "sound": "bellows, horses",
+   "who": "the smith and a groom, no soldiers",
+   "men": 0,
+   "fire": true,
+   "plan": [
+    2240,
+    1680
+   ],
+   "cut": null,
+   "purpose": "a fire on the top; people who only serve"
+  },
+  {
+   "id": "wallwalk",
+   "name": "South wall-walk",
+   "zh": "南墙走道",
+   "tier": "upper",
+   "h": 50,
+   "size": "1.5 x 120",
+   "light": "dark",
+   "sound": "surf fifty metres down",
+   "who": "two sentries, walking",
+   "men": 2,
+   "fire": false,
+   "plan": [
+    2240,
+    1880
+   ],
+   "cut": [
+    6,
+    51
+   ],
+   "purpose": "across the top without touching the ground"
+  },
+  {
+   "id": "priest",
+   "name": "Waterton's Lodging",
+   "zh": "沃特顿楼",
+   "tier": "top",
+   "h": 47,
+   "size": "10 x 6, two floors",
+   "light": "one rushlight",
+   "sound": "a pen; a psalm",
+   "who": "the garrison's reader",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    2240,
+    1300
+   ],
+   "cut": null,
+   "purpose": "his book: tides set against bells, and the muster with one name struck out"
+  },
+  {
+   "id": "graveyard",
+   "name": "The Graveyard",
+   "zh": "墓园",
+   "tier": "top",
+   "h": 47,
+   "size": "25 x 20",
+   "light": "dark",
+   "sound": "wind in long grass",
+   "who": "nobody",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    2610,
+    1660
+   ],
+   "cut": null,
+   "purpose": "one slab scraped bright where it turns"
+  },
+  {
+   "id": "chapel",
+   "name": "The Chapel",
+   "zh": "礼拜堂",
+   "tier": "top",
+   "h": 47,
+   "size": "20 x 7",
+   "light": "two candles",
+   "sound": "the bell rope creaking",
+   "who": "the reader at each bell",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    2610,
+    1440
+   ],
+   "cut": [
+    8,
+    47
+   ],
+   "purpose": "twelve consecration crosses and one cut lower: the carving is a plan"
+  },
+  {
+   "id": "green",
+   "name": "The Bowling Green",
+   "zh": "草地球场",
+   "tier": "top",
+   "h": 46,
+   "size": "45 x 35 lawn",
+   "light": "lit from the gallery's windows",
+   "sound": "none; that is the danger",
+   "who": "nobody on it; seen from the gallery",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    2050,
+    760
+   ],
+   "cut": null,
+   "purpose": "open ground with no cover between the wards"
+  },
+  {
+   "id": "watergate",
+   "name": "The Water Gate",
+   "zh": "水门",
+   "tier": "top",
+   "h": 44,
+   "size": "pend 3 x 10",
+   "light": "one torch",
+   "sound": "dripping",
+   "who": "one sentry",
+   "men": 1,
+   "fire": false,
+   "plan": [
+    2380,
+    520
+   ],
+   "cut": [
+    7,
+    44
+   ],
+   "purpose": "the household's back door"
+  },
+  {
+   "id": "postern",
+   "name": "The Postern",
+   "zh": "后门",
+   "tier": "cliff",
+   "h": 38,
+   "size": "ledge 3 x 6",
+   "light": "dark",
+   "sound": "ravens",
+   "who": "nobody; an iron yett barred inside",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    1900,
+    420
+   ],
+   "cut": [
+    7,
+    38
+   ],
+   "purpose": "a door that is opened once and then stays open"
+  },
+  {
+   "id": "cliffpath",
+   "name": "The Postern Path",
+   "zh": "崖径",
+   "tier": "cliff",
+   "h": [
+    5,
+    38
+   ],
+   "size": "1 wide, 90 long",
+   "light": "none",
+   "sound": "surf; ravens that rise and give you away",
+   "who": "nobody",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    2300,
+    310
+   ],
+   "cut": [
+    7,
+    21
+   ],
+   "purpose": "the north face, on worn steps"
+  },
+  {
+   "id": "cave",
+   "name": "The Fishers' Cave",
+   "zh": "渔人洞",
+   "tier": "shore",
+   "h": [
+    0,
+    5
+   ],
+   "size": "12 x 30",
+   "light": "black; a fire on the dry shelf",
+   "sound": "the swell booming",
+   "who": "nobody; nets and kegs; chalk tallies of tide and bell",
+   "men": 0,
+   "fire": true,
+   "plan": [
+    2800,
+    235
+   ],
+   "cut": [
+    7,
+    1.5
+   ],
+   "purpose": "the sea's door; the tide table"
+  },
+  {
+   "id": "seagate",
+   "name": "The Sea-Gate",
+   "zh": "海闸",
+   "tier": "shore",
+   "h": 4,
+   "size": "chamber 10 x 4",
+   "light": "grey from the arch",
+   "sound": "the surge in the grille",
+   "who": "nobody",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    3710,
+    800
+   ],
+   "cut": [
+    12,
+    4
+   ],
+   "purpose": "where the castle's water meets the sea"
+  },
+  {
+   "id": "eastcliff",
+   "name": "The Cellar Climb",
+   "zh": "窖窗崖",
+   "tier": "cliff",
+   "h": [
+    4,
+    44
+   ],
+   "size": "ledges, 40 of height",
+   "light": "sky",
+   "sound": "wind",
+   "who": "nobody",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    3710,
+    532
+   ],
+   "cut": [
+    12,
+    24
+   ],
+   "purpose": "the east face under the cellar's window"
+  },
+  {
+   "id": "quad",
+   "name": "The Quadrangle",
+   "zh": "方庭与蓄水池",
+   "tier": "top",
+   "h": 45,
+   "size": "45 x 40; cistern 15 across, 7.6 deep",
+   "light": "window glow on the water",
+   "sound": "the sea, faint, inside the cistern",
+   "who": "three crossing",
+   "men": 3,
+   "fire": false,
+   "plan": [
+    2970,
+    880
+   ],
+   "cut": null,
+   "purpose": "the middle of the palace; the cistern talks to the sea"
+  },
+  {
+   "id": "lodgings",
+   "name": "The Seven Lodgings",
+   "zh": "七间房",
+   "tier": "top",
+   "h": 45,
+   "size": "seven of 5 x 6",
+   "light": "dark",
+   "sound": "sleepers",
+   "who": "ten off watch, asleep",
+   "men": 10,
+   "fire": false,
+   "plan": [
+    2610,
+    846
+   ],
+   "block": "west",
+   "cut": [
+    9,
+    45
+   ],
+   "purpose": "seven like doors, one worn threshold"
+  },
+  {
+   "id": "gallery",
+   "name": "The Long Gallery",
+   "zh": "长廊",
+   "tier": "upper",
+   "h": 50,
+   "size": "37 x 5",
+   "light": "a candle in each window",
+   "sound": "boards",
+   "who": "two walking",
+   "men": 2,
+   "fire": false,
+   "plan": [
+    2610,
+    754
+   ],
+   "block": "west",
+   "cut": [
+    9,
+    50
+   ],
+   "purpose": "it watches the green and the court; a stair to the leads"
+  },
+  {
+   "id": "silver",
+   "name": "The Silver House",
+   "zh": "银库",
+   "tier": "top",
+   "h": [
+    45,
+    50
+   ],
+   "size": "stair and treasury",
+   "light": "a lamp",
+   "sound": "none",
+   "who": "one clerk-guard",
+   "men": 1,
+   "fire": false,
+   "plan": [
+    2260,
+    960
+   ],
+   "cut": null,
+   "purpose": "the muster roll, nine months unpaid, and the order that brought the Honours here"
+  },
+  {
+   "id": "kitchen",
+   "name": "Kitchens & stores",
+   "zh": "厨房与库房",
+   "tier": "top",
+   "h": 44,
+   "size": "25 x 7 vaults",
+   "light": "the hearth",
+   "sound": "pots, low talk",
+   "who": "the cook and two servants, no soldiers",
+   "men": 0,
+   "fire": true,
+   "plan": [
+    2970,
+    624
+   ],
+   "block": "north",
+   "cut": [
+    10,
+    44
+   ],
+   "purpose": "a fire inside the palace; the bowl"
+  },
+  {
+   "id": "greatchamber",
+   "name": "The Great Chamber",
+   "zh": "大厅",
+   "tier": "upper",
+   "h": 50,
+   "size": "25 x 7",
+   "light": "chandeliers",
+   "sound": "one man pacing",
+   "who": "the Lieutenant, an old cuirassier of the German wars, and six",
+   "men": 7,
+   "fire": false,
+   "plan": [
+    2970,
+    532
+   ],
+   "block": "north",
+   "cut": [
+    10,
+    50
+   ],
+   "purpose": "the guard on the door everyone believes in"
+  },
+  {
+   "id": "roofs",
+   "name": "The palace leads",
+   "zh": "宫殿屋顶",
+   "tier": "roof",
+   "h": 56,
+   "size": "wet slate, 60 of ridge",
+   "light": "sky",
+   "sound": "rain on slate",
+   "who": "nobody",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    2970,
+    440
+   ],
+   "block": "north",
+   "cut": [
+    10,
+    56
+   ],
+   "purpose": "to the window without the door"
+  },
+  {
+   "id": "eastrange",
+   "name": "Brewhouse & Sergeant",
+   "zh": "酿酒房与军士室",
+   "tier": "top",
+   "h": 45,
+   "size": "30 x 6",
+   "light": "oven glow",
+   "sound": "a man counting keys",
+   "who": "the Sergeant, a corporal with a rope's end, one guard",
+   "men": 3,
+   "fire": false,
+   "plan": [
+    3340,
+    880
+   ],
+   "cut": null,
+   "purpose": "the ring"
+  },
+  {
+   "id": "litroom",
+   "name": "The King's Chamber",
+   "zh": "国王寝室",
+   "tier": "upper",
+   "h": 50,
+   "size": "6 x 5 and a privy",
+   "light": "one lamp, set in the window",
+   "sound": "wind in the chute; a groan from far below",
+   "who": "nobody. A chest, a lamp, and outside it men who have never seen it opened.",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    3340,
+    440
+   ],
+   "block": "ne",
+   "cut": [
+    11,
+    50
+   ],
+   "purpose": "what everyone guards is not here"
+  },
+  {
+   "id": "whigs",
+   "name": "The Long Cellar",
+   "zh": "长窖",
+   "tier": "top",
+   "h": 44,
+   "size": "15.8 x 4.6",
+   "light": "one east window",
+   "sound": "coughing",
+   "who": "six held: four who would not stand watch unpaid, a fisher taken at the haven, a one-eyed trooper of Morgan's",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    3340,
+    532
+   ],
+   "block": "ne",
+   "cut": [
+    11,
+    44
+   ],
+   "purpose": "those who can still be let out"
+  },
+  {
+   "id": "lowvault",
+   "name": "The lower vault",
+   "zh": "下层地牢",
+   "tier": "under",
+   "h": 39,
+   "size": "6 x 4",
+   "light": "none",
+   "sound": "dripping",
+   "who": "nobody: the last stall, no name chalked on it",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    2970,
+    1280
+   ],
+   "cut": [
+    11,
+    39
+   ],
+   "dashed": true,
+   "purpose": "where he was kept first; how he was taken down"
+  },
+  {
+   "id": "drain",
+   "name": "The Old Drain",
+   "zh": "旧水道",
+   "tier": "under",
+   "h": [
+    12,
+    44
+   ],
+   "size": "1.8 wide, 110 of steps",
+   "light": "black",
+   "sound": "water going down",
+   "who": "nobody",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    2540,
+    1180
+   ],
+   "cut": [
+    9,
+    28
+   ],
+   "dashed": true,
+   "purpose": "the spine under the palace: five doors meet on it"
+  },
+  {
+   "id": "sump",
+   "name": "The Thieves' Hole",
+   "zh": "贼坑",
+   "tier": "under",
+   "h": 10,
+   "size": "eight-sided, 17 across",
+   "light": "a grey shaft from the chute",
+   "sound": "dripping; something breathing",
+   "who": "a man in locked branks",
+   "men": 1,
+   "fire": false,
+   "plan": [
+    3340,
+    1100
+   ],
+   "cut": [
+    11,
+    10
+   ],
+   "dashed": true,
+   "purpose": "what the garrison cannot say aloud"
+  },
+  {
+   "id": "crypt",
+   "name": "The Undercroft",
+   "zh": "地下墓室",
+   "tier": "under",
+   "h": 42,
+   "size": "12 x 6",
+   "light": "one tomb lamp",
+   "sound": "water lapping below a stair",
+   "who": "nobody; the Keiths' old tombs and a lamp somebody keeps lit",
+   "men": 0,
+   "fire": true,
+   "plan": [
+    2970,
+    1560
+   ],
+   "cut": [
+    8,
+    42
+   ],
+   "dashed": true,
+   "purpose": "three doors and a drowned stair"
+  },
+  {
+   "id": "deep",
+   "name": "St Ninian's Cell",
+   "zh": "圣尼尼安窟",
+   "tier": "deep",
+   "h": [
+    2,
+    7
+   ],
+   "size": "sea cave 20 x 9; a dry ledge above high water",
+   "light": "green sea-light at the ebb",
+   "sound": "the sea breathing",
+   "who": "nobody; a rope and block, slit wool sacks, a wet creel",
+   "men": 0,
+   "fire": false,
+   "plan": [
+    2970,
+    1800
+   ],
+   "cut": [
+    8,
+    4.5
+   ],
+   "dashed": true,
+   "secret": true,
+   "purpose": "the Honours have already gone, by this stair, in women's hands"
+  }
+ ],
+ "links": [
+  {
+   "a": "moor",
+   "b": "fiddle",
+   "ways": [
+    "core"
+   ],
+   "kind": "path"
+  },
+  {
+   "a": "moor",
+   "b": "northbay",
+   "ways": [
+    "sea"
+   ],
+   "kind": "path",
+   "sign": "a track down the north slope the sheep do not use, and a keel's groove in the shingle",
+   "reason": "fishers still land meal here on dark nights, past the blockade"
+  },
+  {
+   "a": "moor",
+   "b": "strand",
+   "ways": [
+    "people"
+   ],
+   "kind": "path",
+   "sign": "the dulse cutters' path, and their lantern below",
+   "reason": "the garrison is fed from this shore when the blockade sleeps"
+  },
+  {
+   "a": "strand",
+   "b": "fiddle",
+   "ways": [
+    "people"
+   ],
+   "kind": "stair"
+  },
+  {
+   "a": "fiddle",
+   "b": "gate",
+   "ways": [
+    "core"
+   ],
+   "kind": "door",
+   "needs": {
+    "any_of": [
+     {
+      "flag": "gate_open"
+     },
+     {
+      "item": "coat"
+     }
+    ]
+   },
+   "label": "portcullis: coat, or raised inside",
+   "label_at": [
+    870,
+    968
+   ],
+   "sign": "the wicket opens for the relief at the bell",
+   "reason": "the gate was built to be the only way"
+  },
+  {
+   "a": "fiddle",
+   "b": "lionden",
+   "ways": [
+    "stone"
+   ],
+   "kind": "climb",
+   "hidden": true,
+   "sign": "no loop of the lodging can look at its own foot; under them a ledge worn by whoever fed the lion",
+   "reason": "an earl kept a lion here and it had to be fed from outside the gate"
+  },
+  {
+   "a": "lionden",
+   "b": "gate",
+   "ways": [
+    "stone"
+   ],
+   "kind": "door",
+   "sign": "the keeper's hatch, behind the portcullis",
+   "reason": "the keeper came and went without raising the gate"
+  },
+  {
+   "a": "lionden",
+   "b": "masonstair",
+   "ways": [
+    "stone"
+   ],
+   "kind": "stair",
+   "hidden": true,
+   "sign": "dust lies on every bone but not on one slab, where the air moves",
+   "reason": "the first keeper cut himself a private stair from his tower to the gate"
+  },
+  {
+   "a": "masonstair",
+   "b": "keepcellar",
+   "ways": [
+    "stone"
+   ],
+   "kind": "door",
+   "opens_from": "masonstair",
+   "flag": "arch_open",
+   "label": "bricked arch: falls in from the stair side",
+   "label_at": [
+    1450,
+    1486
+   ],
+   "hidden": true,
+   "sign": "from the cellar a bricked arch and a candle that leans to it; from the stair new brick on old stone, the mortar never pointed",
+   "reason": "walled up when powder came to the gatehouse"
+  },
+  {
+   "a": "gate",
+   "b": "benholm",
+   "ways": [
+    "stone"
+   ],
+   "kind": "door"
+  },
+  {
+   "a": "benholm",
+   "b": "pends",
+   "ways": [
+    "stone"
+   ],
+   "kind": "stair"
+  },
+  {
+   "a": "gate",
+   "b": "pends",
+   "ways": [
+    "core"
+   ],
+   "kind": "stair"
+  },
+  {
+   "a": "pends",
+   "b": "ward",
+   "ways": [
+    "core"
+   ],
+   "kind": "stair"
+  },
+  {
+   "a": "ward",
+   "b": "keephall",
+   "ways": [
+    "core"
+   ],
+   "kind": "stair",
+   "via": [
+    [
+     1640,
+     1200
+    ],
+    [
+     1640,
+     1400
+    ]
+   ]
+  },
+  {
+   "a": "keephall",
+   "b": "keepcellar",
+   "ways": [
+    "stone"
+   ],
+   "kind": "stair"
+  },
+  {
+   "a": "keephall",
+   "b": "keeproof",
+   "ways": [
+    "stone"
+   ],
+   "kind": "stair"
+  },
+  {
+   "a": "keephall",
+   "b": "wallwalk",
+   "ways": [
+    "stone"
+   ],
+   "kind": "door",
+   "via": [
+    [
+     2035,
+     1400
+    ],
+    [
+     2035,
+     1880
+    ]
+   ]
+  },
+  {
+   "a": "wallwalk",
+   "b": "stables",
+   "ways": [
+    "stone"
+   ],
+   "kind": "stair"
+  },
+  {
+   "a": "wallwalk",
+   "b": "chapel",
+   "ways": [
+    "stone"
+   ],
+   "kind": "ladder",
+   "via": [
+    [
+     2800,
+     1880
+    ],
+    [
+     2800,
+     1440
+    ]
+   ],
+   "sign": "the bell-cote's ladder",
+   "reason": "the ringer reaches the bell from the wall"
+  },
+  {
+   "a": "ward",
+   "b": "stables",
+   "ways": [
+    "core"
+   ],
+   "kind": "path",
+   "via": [
+    [
+     2040,
+     1500
+    ]
+   ]
+  },
+  {
+   "a": "ward",
+   "b": "priest",
+   "ways": [
+    "core"
+   ],
+   "kind": "path"
+  },
+  {
+   "a": "ward",
+   "b": "green",
+   "ways": [
+    "core"
+   ],
+   "kind": "path"
+  },
+  {
+   "a": "priest",
+   "b": "graveyard",
+   "ways": [
+    "core"
+   ],
+   "kind": "path"
+  },
+  {
+   "a": "stables",
+   "b": "graveyard",
+   "ways": [
+    "core"
+   ],
+   "kind": "path"
+  },
+  {
+   "a": "graveyard",
+   "b": "chapel",
+   "ways": [
+    "core"
+   ],
+   "kind": "door"
+  },
+  {
+   "a": "chapel",
+   "b": "quad",
+   "ways": [
+    "core"
+   ],
+   "kind": "door"
+  },
+  {
+   "a": "green",
+   "b": "silver",
+   "ways": [
+    "core"
+   ],
+   "kind": "path"
+  },
+  {
+   "a": "silver",
+   "b": "quad",
+   "ways": [
+    "core"
+   ],
+   "kind": "door"
+  },
+  {
+   "a": "silver",
+   "b": "gallery",
+   "ways": [
+    "core"
+   ],
+   "kind": "stair"
+  },
+  {
+   "a": "gallery",
+   "b": "greatchamber",
+   "ways": [
+    "core"
+   ],
+   "kind": "door"
+  },
+  {
+   "a": "gallery",
+   "b": "roofs",
+   "ways": [
+    "stone"
+   ],
+   "kind": "stair",
+   "via": [
+    [
+     2790,
+     700
+    ],
+    [
+     2790,
+     440
+    ]
+   ],
+   "sign": "a turret door the candles' smoke is drawn under",
+   "reason": "the leads need mending after every storm"
+  },
+  {
+   "a": "roofs",
+   "b": "litroom",
+   "ways": [
+    "stone"
+   ],
+   "kind": "window",
+   "sign": "the one window that is lit",
+   "reason": "a lamp is set in it every night so that it is seen"
+  },
+  {
+   "a": "quad",
+   "b": "lodgings",
+   "ways": [
+    "core"
+   ],
+   "kind": "door"
+  },
+  {
+   "a": "quad",
+   "b": "kitchen",
+   "ways": [
+    "core"
+   ],
+   "kind": "door"
+  },
+  {
+   "a": "quad",
+   "b": "eastrange",
+   "ways": [
+    "core"
+   ],
+   "kind": "door"
+  },
+  {
+   "a": "kitchen",
+   "b": "eastrange",
+   "ways": [
+    "people"
+   ],
+   "kind": "door"
+  },
+  {
+   "a": "kitchen",
+   "b": "greatchamber",
+   "ways": [
+    "people"
+   ],
+   "kind": "stair",
+   "sign": "the service stair, greasy at hand height",
+   "reason": "the food goes up this way"
+  },
+  {
+   "a": "green",
+   "b": "watergate",
+   "ways": [
+    "core"
+   ],
+   "kind": "path"
+  },
+  {
+   "a": "watergate",
+   "b": "quad",
+   "ways": [
+    "core"
+   ],
+   "kind": "door"
+  },
+  {
+   "a": "watergate",
+   "b": "postern",
+   "ways": [
+    "core"
+   ],
+   "kind": "door",
+   "opens_from": "watergate",
+   "flag": "postern_open",
+   "label": "yett: barred inside",
+   "label_at": [
+    2160,
+    440
+   ],
+   "sign": "a bar worn smooth on the palace side only",
+   "reason": "the postern is for letting out, never in"
+  },
+  {
+   "a": "postern",
+   "b": "cliffpath",
+   "ways": [
+    "sea"
+   ],
+   "kind": "stair"
+  },
+  {
+   "a": "cliffpath",
+   "b": "cave",
+   "ways": [
+    "sea"
+   ],
+   "kind": "stair",
+   "sign": "steps hollowed in the middle",
+   "reason": "boats were met here long before the smugglers"
+  },
+  {
+   "a": "northbay",
+   "b": "cave",
+   "ways": [
+    "sea"
+   ],
+   "kind": "wade",
+   "needs": {
+    "tide": "low"
+   },
+   "via": [
+    [
+     900,
+     185
+    ],
+    [
+     2560,
+     185
+    ]
+   ],
+   "label": "low water",
+   "sign": "weed line and wet rock show how far the water falls; the cave's chalk tallies set tides against bells",
+   "reason": "the sea"
+  },
+  {
+   "a": "cave",
+   "b": "seagate",
+   "ways": [
+    "sea"
+   ],
+   "kind": "wade",
+   "needs": {
+    "tide": "low"
+   },
+   "via": [
+    [
+     3710,
+     235
+    ]
+   ],
+   "label": "low water",
+   "sign": "a brown stain runs from the lit window down the cliff to an arch at the water",
+   "reason": "the castle's drain has to end somewhere"
+  },
+  {
+   "a": "seagate",
+   "b": "sump",
+   "ways": [
+    "sea"
+   ],
+   "kind": "stair",
+   "sign": "the grille is rusted through at the foot, where the water works",
+   "reason": "nobody has come to mend it"
+  },
+  {
+   "a": "seagate",
+   "b": "eastcliff",
+   "ways": [
+    "sea"
+   ],
+   "kind": "climb"
+  },
+  {
+   "a": "eastcliff",
+   "b": "whigs",
+   "ways": [
+    "sea"
+   ],
+   "kind": "window",
+   "hidden": true,
+   "sign": "two bars of the great window shine where hands have polished them",
+   "reason": "the held men loosened them; one went out this way and the sea gave him back"
+  },
+  {
+   "a": "eastrange",
+   "b": "whigs",
+   "ways": [
+    "core"
+   ],
+   "kind": "door",
+   "needs": {
+    "item": "ring"
+   },
+   "label": "ring",
+   "reason": "the cellar's own door"
+  },
+  {
+   "a": "whigs",
+   "b": "lowvault",
+   "ways": [
+    "core"
+   ],
+   "kind": "ladder",
+   "sign": "a trapdoor under the straw",
+   "reason": "the cellar was built with a lower chamber"
+  },
+  {
+   "a": "lowvault",
+   "b": "drain",
+   "ways": [
+    "core"
+   ],
+   "kind": "door",
+   "opens_from": "lowvault",
+   "flag": "trap_open",
+   "label": "trap: bolted above",
+   "label_at": [
+    2700,
+    1292
+   ],
+   "hidden": true,
+   "sign": "the last stall has a drain in its floor too wide for a drain, and scratches round it",
+   "reason": "this is how he was taken down, so that nobody saw him cross the court"
+  },
+  {
+   "a": "greatchamber",
+   "b": "litroom",
+   "ways": [
+    "core"
+   ],
+   "kind": "door",
+   "needs": {
+    "item": "ring"
+   },
+   "label": "ring",
+   "label_at": [
+    3155,
+    462
+   ],
+   "reason": "the door the whole garrison is posted to keep"
+  },
+  {
+   "a": "litroom",
+   "b": "sump",
+   "ways": [
+    "core"
+   ],
+   "kind": "drop",
+   "oneway": true,
+   "via": [
+    [
+     3525,
+     440
+    ],
+    [
+     3525,
+     1100
+    ]
+   ],
+   "label": "the privy chute, down only",
+   "label_at": [
+    3690,
+    1010
+   ],
+   "sign": "the groan comes up it",
+   "reason": "a privy over a pit"
+  },
+  {
+   "a": "sump",
+   "b": "drain",
+   "ways": [
+    "core"
+   ],
+   "kind": "stair"
+  },
+  {
+   "a": "drain",
+   "b": "quad",
+   "ways": [
+    "core"
+   ],
+   "kind": "stair",
+   "hidden": true,
+   "sign": "the sea can be heard in the cistern; wet steps inside its rim",
+   "reason": "the cistern's overflow"
+  },
+  {
+   "a": "lodgings",
+   "b": "drain",
+   "ways": [
+    "people"
+   ],
+   "kind": "stair",
+   "hidden": true,
+   "sign": "seven like doors; one threshold is worn and its lintel is black with lamp smoke",
+   "reason": "the Sergeant goes down this way with the bowl"
+  },
+  {
+   "a": "drain",
+   "b": "crypt",
+   "ways": [
+    "core"
+   ],
+   "kind": "stair",
+   "sign": "a side stair with candle ends on every step",
+   "reason": "the dead are carried down this way at night"
+  },
+  {
+   "a": "chapel",
+   "b": "crypt",
+   "ways": [
+    "stone"
+   ],
+   "kind": "stair",
+   "hidden": true,
+   "sign": "eleven crosses at one height and one cut lower, over a slab",
+   "reason": "the undercroft's stair, covered when the chapel was rebuilt"
+  },
+  {
+   "a": "graveyard",
+   "b": "crypt",
+   "ways": [
+    "stone"
+   ],
+   "kind": "ladder",
+   "hidden": true,
+   "sign": "one slab scraped bright along one edge",
+   "reason": "somebody comes and goes by night and does not use the chapel door"
+  },
+  {
+   "a": "crypt",
+   "b": "deep",
+   "ways": [
+    "core"
+   ],
+   "kind": "stair",
+   "needs": {
+    "tide": "low"
+   },
+   "label": "low water",
+   "hidden": true,
+   "secret": true,
+   "sign": "a stair goes down into still water; at low water it is a stair. One cross in the chapel is cut lower than the rest, and the reader's book sets tides against bells",
+   "reason": "the first chapel on the rock was a cave (the tradition of St Ninian); creels of dulse come up it, and something heavier went down"
+  }
+ ]
+}

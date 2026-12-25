@@ -1,0 +1,1267 @@
+{
+  "version": 1,
+  "kind": "story-level",
+  "id": "dunnottar",
+  "source": "design: DUNNOTTAR.md, routes.json (make_story_data.py)",
+  "when": "the blockade of 1651-52: after Christian Fletcher's visits began, before Morgan's siege guns came (May)",
+  "settings": {
+    "world": "history",
+    "endings_right": [
+      "branks",
+      "brother",
+      "notrace"
+    ],
+    "dead_stay_dead": false,
+    "stay_dead": [
+      "sergeant",
+      "lieutenant",
+      "brother"
+    ],
+    "rest_resets": [
+      "gate_open"
+    ],
+    "rest_relocks": true,
+    "death_returns_to": "last_fire",
+    "rest_moves": [
+      "bell",
+      "tide"
+    ],
+    "start_say": "say.begin",
+    "start": "moor",
+    "start_tide": "high",
+    "bells": 8,
+    "start_bell": 6,
+    "rest_bells": 1,
+    "tide_every": 1,
+    "men_most": 12,
+    "context": [
+      "act",
+      "take",
+      "open",
+      "rest",
+      "wait"
+    ]
+  },
+  "tides": [
+    "low",
+    "high"
+  ],
+  "minds": {
+    "coat": {
+      "item": "coat",
+      "close": 3,
+      "lit": 0.5
+    },
+    "bowl": {
+      "item": "bowl"
+    },
+    "helmet": {
+      "cone": 50,
+      "range": 7,
+      "freed": "brother_free"
+    }
+  },
+  "items": [
+    {
+      "id": "coat",
+      "at": [
+        "strand"
+      ],
+      "gates": true
+    },
+    {
+      "id": "ring",
+      "at": [
+        "eastrange",
+        "sump"
+      ],
+      "gates": true
+    },
+    {
+      "id": "bowl",
+      "at": [
+        "kitchen"
+      ],
+      "gates": false
+    },
+    {
+      "id": "sack",
+      "at": [
+        "deep"
+      ],
+      "gates": true
+    }
+  ],
+  "flags": [
+    "gate_open",
+    "postern_open",
+    "arch_open",
+    "trap_open",
+    "brother_dead",
+    "brother_free",
+    "branks_left"
+  ],
+  "actions": [
+    {
+      "id": "windlass",
+      "at": "pends",
+      "needs": {},
+      "sets": "gate_open"
+    },
+    {
+      "id": "kill",
+      "at": "sump",
+      "needs": {
+        "not_flags": [
+          "brother_dead",
+          "brother_free"
+        ]
+      },
+      "sets": "brother_dead"
+    },
+    {
+      "id": "free",
+      "at": "sump",
+      "needs": {
+        "items": [
+          "ring"
+        ],
+        "not_flags": [
+          "brother_dead",
+          "brother_free"
+        ]
+      },
+      "sets": "brother_free"
+    },
+    {
+      "id": "leave_branks",
+      "at": "sump",
+      "needs": {
+        "flags": [
+          "brother_free"
+        ]
+      },
+      "sets": "branks_left"
+    }
+  ],
+  "ends": [
+    {
+      "id": "branks",
+      "at": [
+        "northbay",
+        "moor"
+      ],
+      "needs": {
+        "flags": [
+          "brother_dead"
+        ]
+      }
+    },
+    {
+      "id": "brother",
+      "at": [
+        "northbay",
+        "moor"
+      ],
+      "needs": {
+        "flags": [
+          "brother_free"
+        ]
+      },
+      "unless": {
+        "flags": [
+          "branks_left"
+        ],
+        "items": [
+          "sack"
+        ]
+      }
+    },
+    {
+      "id": "notrace",
+      "at": [
+        "northbay",
+        "moor"
+      ],
+      "needs": {
+        "flags": [
+          "brother_free",
+          "branks_left"
+        ],
+        "items": [
+          "sack"
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "see_rock",
+      "enter": "fiddle",
+      "once": true,
+      "say": "say.see_rock"
+    },
+    {
+      "id": "hear_hole",
+      "enter": "litroom",
+      "once": true,
+      "say": "say.hear_hole"
+    },
+    {
+      "id": "read_cell",
+      "enter": "deep",
+      "once": true,
+      "say": "say.read_cell"
+    },
+    {
+      "id": "empty_branks",
+      "enter": "sump",
+      "needs": {
+        "flags": [
+          "branks_left"
+        ]
+      },
+      "once": true,
+      "say": "say.empty_branks"
+    }
+  ],
+  "ways": {
+    "sea": {
+      "route": [
+        "moor",
+        "northbay",
+        "cave",
+        "seagate",
+        "sump",
+        "drain",
+        "quad",
+        "eastrange",
+        "whigs",
+        "lowvault",
+        "drain",
+        "sump",
+        "!free",
+        "seagate",
+        "cave",
+        "northbay"
+      ]
+    },
+    "stone": {
+      "route": [
+        "moor",
+        "fiddle",
+        "lionden",
+        "masonstair",
+        "keepcellar",
+        "keephall",
+        "keeproof",
+        "keephall",
+        "wallwalk",
+        "chapel",
+        "quad",
+        "silver",
+        "gallery",
+        "roofs",
+        "litroom",
+        "sump",
+        "!kill",
+        "drain",
+        "quad",
+        "eastrange",
+        "quad",
+        "drain",
+        "sump",
+        "drain",
+        "crypt",
+        "chapel",
+        "wallwalk",
+        "keephall",
+        "keepcellar",
+        "masonstair",
+        "lionden",
+        "fiddle",
+        "moor"
+      ]
+    },
+    "people": {
+      "route": [
+        "moor",
+        "strand",
+        "fiddle",
+        "gate",
+        "pends",
+        "ward",
+        "green",
+        "watergate",
+        "quad",
+        "kitchen",
+        "eastrange",
+        "kitchen",
+        "greatchamber",
+        "litroom",
+        "greatchamber",
+        "kitchen",
+        "quad",
+        "lodgings",
+        "drain",
+        "crypt",
+        "deep",
+        "crypt",
+        "drain",
+        "sump",
+        "!free",
+        "!leave_branks",
+        "drain",
+        "lodgings",
+        "quad",
+        "watergate",
+        "green",
+        "ward",
+        "pends",
+        "gate",
+        "fiddle",
+        "moor"
+      ]
+    }
+  },
+  "loops": [
+    {
+      "id": "L1",
+      "through": [
+        "fiddle",
+        "lionden",
+        "gate"
+      ]
+    },
+    {
+      "id": "L2",
+      "through": [
+        "lionden",
+        "masonstair",
+        "keepcellar",
+        "keephall",
+        "ward",
+        "pends",
+        "gate"
+      ]
+    },
+    {
+      "id": "L3",
+      "through": [
+        "quad",
+        "lodgings",
+        "drain"
+      ]
+    },
+    {
+      "id": "L4",
+      "through": [
+        "litroom",
+        "sump",
+        "drain",
+        "quad",
+        "kitchen",
+        "greatchamber"
+      ]
+    },
+    {
+      "id": "L5",
+      "through": [
+        "whigs",
+        "eastcliff",
+        "seagate",
+        "sump",
+        "drain",
+        "lowvault"
+      ]
+    },
+    {
+      "id": "L6",
+      "through": [
+        "watergate",
+        "postern",
+        "cliffpath",
+        "cave",
+        "seagate",
+        "sump",
+        "drain",
+        "quad"
+      ]
+    },
+    {
+      "id": "L7",
+      "through": [
+        "chapel",
+        "crypt",
+        "graveyard"
+      ]
+    }
+  ],
+  "areas": [
+    {
+      "id": "moor",
+      "tier": "shore",
+      "h": 48,
+      "lit": 0.35,
+      "men": 0,
+      "fire": true
+    },
+    {
+      "id": "strand",
+      "tier": "shore",
+      "h": 1,
+      "lit": 0.1,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "northbay",
+      "tier": "shore",
+      "h": 1,
+      "lit": 0.1,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "fiddle",
+      "tier": "shore",
+      "h": 18,
+      "lit": 0.6,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "gate",
+      "tier": "gate",
+      "h": 26,
+      "lit": 0.8,
+      "men": 5,
+      "fire": false
+    },
+    {
+      "id": "benholm",
+      "tier": "gate",
+      "h": [
+        22,
+        40
+      ],
+      "lit": 0.15,
+      "men": 3,
+      "fire": false
+    },
+    {
+      "id": "lionden",
+      "tier": "gate",
+      "h": 30,
+      "lit": 0.0,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "pends",
+      "tier": "gate",
+      "h": [
+        28,
+        44
+      ],
+      "lit": 0.6,
+      "men": 4,
+      "fire": false
+    },
+    {
+      "id": "masonstair",
+      "tier": "under",
+      "h": [
+        30,
+        44
+      ],
+      "lit": 0.0,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "ward",
+      "tier": "top",
+      "h": 46,
+      "lit": 0.3,
+      "men": 4,
+      "fire": false
+    },
+    {
+      "id": "keeproof",
+      "tier": "roof",
+      "h": 62,
+      "lit": 0.25,
+      "men": 1,
+      "fire": false
+    },
+    {
+      "id": "keephall",
+      "tier": "upper",
+      "h": 49,
+      "lit": 0.7,
+      "men": 5,
+      "fire": false
+    },
+    {
+      "id": "keepcellar",
+      "tier": "top",
+      "h": 44,
+      "lit": 0.2,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "stables",
+      "tier": "top",
+      "h": 46,
+      "lit": 0.6,
+      "men": 0,
+      "fire": true
+    },
+    {
+      "id": "wallwalk",
+      "tier": "upper",
+      "h": 50,
+      "lit": 0.1,
+      "men": 2,
+      "fire": false
+    },
+    {
+      "id": "priest",
+      "tier": "top",
+      "h": 47,
+      "lit": 0.3,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "graveyard",
+      "tier": "top",
+      "h": 47,
+      "lit": 0.1,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "chapel",
+      "tier": "top",
+      "h": 47,
+      "lit": 0.5,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "green",
+      "tier": "top",
+      "h": 46,
+      "lit": 0.4,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "watergate",
+      "tier": "top",
+      "h": 44,
+      "lit": 0.5,
+      "men": 1,
+      "fire": false
+    },
+    {
+      "id": "postern",
+      "tier": "cliff",
+      "h": 38,
+      "lit": 0.1,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "cliffpath",
+      "tier": "cliff",
+      "h": [
+        5,
+        38
+      ],
+      "lit": 0.05,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "cave",
+      "tier": "shore",
+      "h": [
+        0,
+        5
+      ],
+      "lit": 0.4,
+      "men": 0,
+      "fire": true
+    },
+    {
+      "id": "seagate",
+      "tier": "shore",
+      "h": 4,
+      "lit": 0.25,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "eastcliff",
+      "tier": "cliff",
+      "h": [
+        4,
+        44
+      ],
+      "lit": 0.25,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "quad",
+      "tier": "top",
+      "h": 45,
+      "lit": 0.4,
+      "men": 3,
+      "fire": false
+    },
+    {
+      "id": "lodgings",
+      "tier": "top",
+      "h": 45,
+      "lit": 0.1,
+      "men": 10,
+      "fire": false
+    },
+    {
+      "id": "gallery",
+      "tier": "upper",
+      "h": 50,
+      "lit": 0.6,
+      "men": 2,
+      "fire": false
+    },
+    {
+      "id": "silver",
+      "tier": "top",
+      "h": [
+        45,
+        50
+      ],
+      "lit": 0.6,
+      "men": 1,
+      "fire": false
+    },
+    {
+      "id": "kitchen",
+      "tier": "top",
+      "h": 44,
+      "lit": 0.7,
+      "men": 0,
+      "fire": true
+    },
+    {
+      "id": "greatchamber",
+      "tier": "upper",
+      "h": 50,
+      "lit": 0.9,
+      "men": 7,
+      "fire": false
+    },
+    {
+      "id": "roofs",
+      "tier": "roof",
+      "h": 56,
+      "lit": 0.25,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "eastrange",
+      "tier": "top",
+      "h": 45,
+      "lit": 0.5,
+      "men": 3,
+      "fire": false
+    },
+    {
+      "id": "litroom",
+      "tier": "upper",
+      "h": 50,
+      "lit": 0.6,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "whigs",
+      "tier": "top",
+      "h": 44,
+      "lit": 0.3,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "lowvault",
+      "tier": "under",
+      "h": 39,
+      "lit": 0.0,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "drain",
+      "tier": "under",
+      "h": [
+        12,
+        44
+      ],
+      "lit": 0.0,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "sump",
+      "tier": "under",
+      "h": 10,
+      "lit": 0.2,
+      "men": 1,
+      "fire": false
+    },
+    {
+      "id": "crypt",
+      "tier": "under",
+      "h": 42,
+      "lit": 0.3,
+      "men": 0,
+      "fire": true
+    },
+    {
+      "id": "deep",
+      "tier": "deep",
+      "h": [
+        2,
+        7
+      ],
+      "lit": 0.3,
+      "men": 0,
+      "fire": false,
+      "secret": true
+    }
+  ],
+  "links": [
+    {
+      "a": "moor",
+      "b": "fiddle",
+      "ways": [
+        "core"
+      ],
+      "kind": "path"
+    },
+    {
+      "a": "moor",
+      "b": "northbay",
+      "ways": [
+        "sea"
+      ],
+      "kind": "path"
+    },
+    {
+      "a": "moor",
+      "b": "strand",
+      "ways": [
+        "people"
+      ],
+      "kind": "path"
+    },
+    {
+      "a": "strand",
+      "b": "fiddle",
+      "ways": [
+        "people"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "fiddle",
+      "b": "gate",
+      "ways": [
+        "core"
+      ],
+      "kind": "door",
+      "needs": {
+        "any_of": [
+          {
+            "flag": "gate_open"
+          },
+          {
+            "item": "coat"
+          }
+        ]
+      }
+    },
+    {
+      "a": "fiddle",
+      "b": "lionden",
+      "ways": [
+        "stone"
+      ],
+      "kind": "climb",
+      "hidden": true
+    },
+    {
+      "a": "lionden",
+      "b": "gate",
+      "ways": [
+        "stone"
+      ],
+      "kind": "door"
+    },
+    {
+      "a": "lionden",
+      "b": "masonstair",
+      "ways": [
+        "stone"
+      ],
+      "kind": "stair",
+      "hidden": true
+    },
+    {
+      "a": "masonstair",
+      "b": "keepcellar",
+      "ways": [
+        "stone"
+      ],
+      "kind": "door",
+      "opens_from": "masonstair",
+      "flag": "arch_open",
+      "hidden": true
+    },
+    {
+      "a": "gate",
+      "b": "benholm",
+      "ways": [
+        "stone"
+      ],
+      "kind": "door"
+    },
+    {
+      "a": "benholm",
+      "b": "pends",
+      "ways": [
+        "stone"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "gate",
+      "b": "pends",
+      "ways": [
+        "core"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "pends",
+      "b": "ward",
+      "ways": [
+        "core"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "ward",
+      "b": "keephall",
+      "ways": [
+        "core"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "keephall",
+      "b": "keepcellar",
+      "ways": [
+        "stone"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "keephall",
+      "b": "keeproof",
+      "ways": [
+        "stone"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "keephall",
+      "b": "wallwalk",
+      "ways": [
+        "stone"
+      ],
+      "kind": "door"
+    },
+    {
+      "a": "wallwalk",
+      "b": "stables",
+      "ways": [
+        "stone"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "wallwalk",
+      "b": "chapel",
+      "ways": [
+        "stone"
+      ],
+      "kind": "ladder"
+    },
+    {
+      "a": "ward",
+      "b": "stables",
+      "ways": [
+        "core"
+      ],
+      "kind": "path"
+    },
+    {
+      "a": "ward",
+      "b": "priest",
+      "ways": [
+        "core"
+      ],
+      "kind": "path"
+    },
+    {
+      "a": "ward",
+      "b": "green",
+      "ways": [
+        "core"
+      ],
+      "kind": "path"
+    },
+    {
+      "a": "priest",
+      "b": "graveyard",
+      "ways": [
+        "core"
+      ],
+      "kind": "path"
+    },
+    {
+      "a": "stables",
+      "b": "graveyard",
+      "ways": [
+        "core"
+      ],
+      "kind": "path"
+    },
+    {
+      "a": "graveyard",
+      "b": "chapel",
+      "ways": [
+        "core"
+      ],
+      "kind": "door"
+    },
+    {
+      "a": "chapel",
+      "b": "quad",
+      "ways": [
+        "core"
+      ],
+      "kind": "door"
+    },
+    {
+      "a": "green",
+      "b": "silver",
+      "ways": [
+        "core"
+      ],
+      "kind": "path"
+    },
+    {
+      "a": "silver",
+      "b": "quad",
+      "ways": [
+        "core"
+      ],
+      "kind": "door"
+    },
+    {
+      "a": "silver",
+      "b": "gallery",
+      "ways": [
+        "core"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "gallery",
+      "b": "greatchamber",
+      "ways": [
+        "core"
+      ],
+      "kind": "door"
+    },
+    {
+      "a": "gallery",
+      "b": "roofs",
+      "ways": [
+        "stone"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "roofs",
+      "b": "litroom",
+      "ways": [
+        "stone"
+      ],
+      "kind": "window"
+    },
+    {
+      "a": "quad",
+      "b": "lodgings",
+      "ways": [
+        "core"
+      ],
+      "kind": "door"
+    },
+    {
+      "a": "quad",
+      "b": "kitchen",
+      "ways": [
+        "core"
+      ],
+      "kind": "door"
+    },
+    {
+      "a": "quad",
+      "b": "eastrange",
+      "ways": [
+        "core"
+      ],
+      "kind": "door"
+    },
+    {
+      "a": "kitchen",
+      "b": "eastrange",
+      "ways": [
+        "people"
+      ],
+      "kind": "door"
+    },
+    {
+      "a": "kitchen",
+      "b": "greatchamber",
+      "ways": [
+        "people"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "green",
+      "b": "watergate",
+      "ways": [
+        "core"
+      ],
+      "kind": "path"
+    },
+    {
+      "a": "watergate",
+      "b": "quad",
+      "ways": [
+        "core"
+      ],
+      "kind": "door"
+    },
+    {
+      "a": "watergate",
+      "b": "postern",
+      "ways": [
+        "core"
+      ],
+      "kind": "door",
+      "opens_from": "watergate",
+      "flag": "postern_open"
+    },
+    {
+      "a": "postern",
+      "b": "cliffpath",
+      "ways": [
+        "sea"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "cliffpath",
+      "b": "cave",
+      "ways": [
+        "sea"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "northbay",
+      "b": "cave",
+      "ways": [
+        "sea"
+      ],
+      "kind": "wade",
+      "needs": {
+        "tide": "low"
+      }
+    },
+    {
+      "a": "cave",
+      "b": "seagate",
+      "ways": [
+        "sea"
+      ],
+      "kind": "wade",
+      "needs": {
+        "tide": "low"
+      }
+    },
+    {
+      "a": "seagate",
+      "b": "sump",
+      "ways": [
+        "sea"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "seagate",
+      "b": "eastcliff",
+      "ways": [
+        "sea"
+      ],
+      "kind": "climb"
+    },
+    {
+      "a": "eastcliff",
+      "b": "whigs",
+      "ways": [
+        "sea"
+      ],
+      "kind": "window",
+      "hidden": true
+    },
+    {
+      "a": "eastrange",
+      "b": "whigs",
+      "ways": [
+        "core"
+      ],
+      "kind": "door",
+      "needs": {
+        "item": "ring"
+      }
+    },
+    {
+      "a": "whigs",
+      "b": "lowvault",
+      "ways": [
+        "core"
+      ],
+      "kind": "ladder"
+    },
+    {
+      "a": "lowvault",
+      "b": "drain",
+      "ways": [
+        "core"
+      ],
+      "kind": "door",
+      "opens_from": "lowvault",
+      "flag": "trap_open",
+      "hidden": true
+    },
+    {
+      "a": "greatchamber",
+      "b": "litroom",
+      "ways": [
+        "core"
+      ],
+      "kind": "door",
+      "needs": {
+        "item": "ring"
+      }
+    },
+    {
+      "a": "litroom",
+      "b": "sump",
+      "ways": [
+        "core"
+      ],
+      "kind": "drop",
+      "oneway": true
+    },
+    {
+      "a": "sump",
+      "b": "drain",
+      "ways": [
+        "core"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "drain",
+      "b": "quad",
+      "ways": [
+        "core"
+      ],
+      "kind": "stair",
+      "hidden": true
+    },
+    {
+      "a": "lodgings",
+      "b": "drain",
+      "ways": [
+        "people"
+      ],
+      "kind": "stair",
+      "hidden": true
+    },
+    {
+      "a": "drain",
+      "b": "crypt",
+      "ways": [
+        "core"
+      ],
+      "kind": "stair"
+    },
+    {
+      "a": "chapel",
+      "b": "crypt",
+      "ways": [
+        "stone"
+      ],
+      "kind": "stair",
+      "hidden": true
+    },
+    {
+      "a": "graveyard",
+      "b": "crypt",
+      "ways": [
+        "stone"
+      ],
+      "kind": "ladder",
+      "hidden": true
+    },
+    {
+      "a": "crypt",
+      "b": "deep",
+      "ways": [
+        "core"
+      ],
+      "kind": "stair",
+      "needs": {
+        "tide": "low"
+      },
+      "hidden": true,
+      "secret": true
+    }
+  ]
+}

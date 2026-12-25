@@ -1,0 +1,130 @@
+"""routes.json (the design's graph) -> the story module's own files, in the content pack's shape:
+   python make_story_data.py routes.json OUTDIR      writes OUTDIR/level.json and OUTDIR/words.json
+The level's defaults (which world, what a death does, what a rest moves) are settings of this data, not rules in the code."""
+import json, sys, collections
+src, out = sys.argv[1], sys.argv[2]
+D = json.load(open(src, encoding="utf-8"), object_pairs_hook=collections.OrderedDict)
+
+LIT = dict(moor=0.35, strand=0.1, northbay=0.1, fiddle=0.6, gate=0.8, benholm=0.15, lionden=0.0, pends=0.6, masonstair=0.0, ward=0.3,
+           keeproof=0.25, keephall=0.7, keepcellar=0.2, stables=0.6, wallwalk=0.1, priest=0.3, graveyard=0.1, chapel=0.5, green=0.4,
+           watergate=0.5, postern=0.1, cliffpath=0.05, cave=0.4, seagate=0.25, eastcliff=0.25, quad=0.4, lodgings=0.1, gallery=0.6,
+           silver=0.6, kitchen=0.7, greatchamber=0.9, roofs=0.25, eastrange=0.5, litroom=0.6, whigs=0.3, lowvault=0.0, drain=0.0,
+           sump=0.2, crypt=0.3, deep=0.3)
+ZH_ITEM = {"coat": "溺死逃兵的外衣和软帽", "ring": "军士的钥匙环", "bowl": "夜碗", "sack": "割开的羊毛袋"}
+ZH_WHY = {
+ "coat": "他从地窖的窗子出去，海又把他还了回来。穿上他的灰呢外衣，戴上蓝软帽，缓步而行，不举火，刀剑入鞘，守军便当你是自己人，直到你走到灯下近前。",
+ "ring": "此地每一把钥匙都挂在他的腰间，别无他处：长窖的，国王寝室的（灯芯是他剪的），还有一把小钥匙，是铁口枷的。他在酿酒房旁自己的房里，喂食钟响时亲自下到贼坑。",
+ "bowl": "喂食钟响时端下去的东西。坑里的人，不会为一个光着头、端着碗、手中无铁的人起身。",
+ "sack": "王权之器是藏在羊毛袋里进的邓诺特。这一只被割开了，油脂上还留着王冠拱梁的印子：礁岩上只剩它还说得出，它们是从海边走的。"}
+ZH_ACT = {"windlass": "在门房的绞盘上升起吊闸。", "kill": "杀死戴铁口枷的人。", "free": "把小钥匙插进铁口枷的锁里转动。",
+          "leave_branks": "锁上空的铁口枷，照原样留在稻草里。"}
+ZH_LABEL = {"portcullis: coat, or raised inside": "吊闸：穿外衣，或从里面升起", "bricked arch: falls in from the stair side": "砖封的拱门：从楼梯一侧推倒",
+            "yett: barred inside": "铁栅门：里面上闩", "low water": "低潮", "ring": "钥匙环", "trap: bolted above": "活板门：上面闩着",
+            "the privy chute, down only": "茅厕滑道，只能下"}
+ZH_SIGN = {
+ "moor-northbay": "北坡上一条连羊都不走的小径，卵石滩上一道龙骨拖出的沟。",
+ "moor-strand": "采海藻人的小路，下面有她们的灯笼。",
+ "fiddle-gate": "钟响换岗时，小门为接班的人打开。",
+ "fiddle-lionden": "门楼的枪眼看不到自己的脚下；枪眼下面有一道石棱，被喂狮子的人踩得发亮。",
+ "lionden-gate": "饲养人的小门，在吊闸后面。",
+ "lionden-masonstair": "每一根骨头上都落着灰，只有一块石板没有，那里有风。",
+ "masonstair-keepcellar": "从地窖看，是一道砖封的拱门，烛火朝它歪着；从楼梯看，旧石上砌着新砖，灰缝从未勾过。",
+ "wallwalk-chapel": "钟亭的梯子。",
+ "gallery-roofs": "一扇角楼的门，烛烟被吸进门缝下。",
+ "roofs-litroom": "唯一亮着灯的那扇窗。",
+ "kitchen-greatchamber": "仆役楼梯，齐手高处一片油腻。",
+ "watergate-postern": "一根门闩，只在宫殿这一侧被磨得光滑。",
+ "cliffpath-cave": "台阶中间踩出了凹陷。",
+ "northbay-cave": "海藻线和湿石头标出水能退多远；洞里的粉笔记号把潮水和钟点一一对上。",
+ "cave-seagate": "一道褐色的污迹，从亮灯的窗沿崖壁流下，直到水边的一道拱门。",
+ "seagate-sump": "铁栅在根部锈穿了，那是海水日夜冲刷的地方。",
+ "eastcliff-whigs": "大窗上有两根铁条发亮，是被手磨出来的。",
+ "whigs-lowvault": "稻草下面有一扇活板门。",
+ "lowvault-drain": "最里面的隔间地上有个排水口，宽得不像排水口，四周满是抓痕。",
+ "litroom-sump": "呻吟声顺着它传上来。",
+ "drain-quad": "在蓄水池里听得见海；池沿内侧有湿台阶。",
+ "lodgings-drain": "七扇一样的门；有一道门槛磨平了，门楣被灯烟熏黑。",
+ "drain-crypt": "一道侧梯，每一级上都有蜡烛头。",
+ "chapel-crypt": "十一个十字刻在同一高度，还有一个刻得低些，在一块石板上方。",
+ "graveyard-crypt": "一块墓石，有一条边被刮得发亮。",
+ "crypt-deep": "一道楼梯通进静水里；低潮时，它就是一道楼梯。礼拜堂里有一个十字刻得比别的低，诵经人的簿子把潮水和钟点一一对上。"}
+ZH_LOOP = {"L1": "兽穴与绞盘", "L2": "砖封的拱门", "L3": "蓄水池", "L4": "滑道", "L5": "地窖的窗", "L6": "后门", "L7": "死者的楼梯"}
+
+words = collections.OrderedDict()
+def word(key, en, zh):
+    assert en and zh, key
+    words[key] = collections.OrderedDict(en=en, zh=zh)
+
+level = collections.OrderedDict(version=1, kind="story-level", id="dunnottar", source="design: DUNNOTTAR.md, routes.json (make_story_data.py)", when=D["meta"]["when"])
+level["settings"] = collections.OrderedDict([
+    ("world", "history"),             # the siege of 1651-52, as the owner answered; "invented" was the other answer
+    ("endings_right", ["branks", "brother", "notrace"]),   # the dark ending and the short way are both right: none of them is a failure
+    ("dead_stay_dead", False),        # the ordinary watch: false, the posts are filled again at a rest and after a death (the watch is relieved)
+    ("stay_dead", D["meta"]["rest"]["named_stay_dead"]),   # the named men who stay dead; so do those who only serve (a place's men of kind "servant")
+    ("rest_resets", D["meta"]["rest"]["resets_flags"]),    # the facts a rest undoes: the gate is shut again behind the relief
+    ("rest_relocks", D["meta"]["rest"]["relocks_doors"]),  # doors with a key lock again; a door opened from its own side stays open
+    ("death_returns_to", "last_fire"),  # or "start"
+    ("rest_moves", ["bell", "tide"]),   # what sitting at a fire moves on
+    ("start_say", "say.begin"),         # the one line of the opening scene
+    ("start", D["meta"]["start"]), ("start_tide", D["meta"]["start_tide"]),
+    ("bells", 8), ("start_bell", 6), ("rest_bells", 1), ("tide_every", 1),
+    ("men_most", 12),
+    ("context", ["act", "take", "open", "rest", "wait"])])   # the one context action: the first of these there is to do
+level["tides"] = D["states"]["tide"]["values"]
+level["minds"] = collections.OrderedDict(coat=collections.OrderedDict(item="coat", close=3, lit=0.5), bowl=collections.OrderedDict(item="bowl"), helmet=collections.OrderedDict(cone=50, range=7, freed="brother_free"))
+level["items"] = []
+for it in D["items"]:
+    level["items"].append(collections.OrderedDict(id=it["id"], at=it["at"], gates=it["gates"]))
+    word("item." + it["id"], it["name"], ZH_ITEM[it["id"]]); word("item." + it["id"] + ".why", it["why"], ZH_WHY[it["id"]])
+level["flags"] = D["flags"]
+level["actions"] = []
+for ac in D["actions"]:
+    level["actions"].append(collections.OrderedDict(id=ac["id"], at=ac["at"], needs=ac["needs"], sets=ac["sets"]))
+    word("act." + ac["id"], ac["text"], ZH_ACT[ac["id"]])
+level["ends"] = []
+for e in D["ends"]:
+    row = collections.OrderedDict(id=e["id"], at=e["at"], needs=e["needs"])
+    if "unless" in e: row["unless"] = e["unless"]
+    level["ends"].append(row); word("end." + e["id"], e["name"], e["zh"])
+# What is told once, on the way in (a first cut: the deep place's count, the Pit's groan). Marks only: nothing here gates a door.
+level["triggers"] = [
+    collections.OrderedDict(id="see_rock", enter="fiddle", once=True, say="say.see_rock"),
+    collections.OrderedDict(id="hear_hole", enter="litroom", once=True, say="say.hear_hole"),
+    collections.OrderedDict(id="read_cell", enter="deep", once=True, say="say.read_cell"),
+    collections.OrderedDict(id="empty_branks", enter="sump", needs={"flags": ["branks_left"]}, once=True, say="say.empty_branks")]
+word("say.begin", "“He has your face. Bring it out by morning and your bairns eat.”", "“他长着你的脸。天亮前把他带出来，你的孩子就有饭吃。”")
+word("say.see_rock", "One window is lit, high on the north-east cliff. Every man on the rock faces it.", "东北崖高处，只有一扇窗亮着。礁岩上人人都朝着它。")
+word("say.hear_hole", "A chest. A lamp. A groan comes up the chute.", "一只箱子。一盏灯。呻吟声顺着滑道传上来。")
+word("say.read_cell", "A rope and block, a wet creel, slit wool sacks. They are already gone.", "滑车和绳子，一只湿鱼篓，割开的羊毛袋。它们早就走了。")
+word("say.empty_branks", "The branks lie in the straw as they lay.", "铁口枷照原样躺在稻草里。")
+word("say.rest", "You sit by the fire. A bell goes by; the watch is relieved.", "你在火边坐下。一声钟过去，岗哨换了班。")
+word("say.death", "You wake by the last fire.", "你在上一堆火旁醒来。")
+word("say.locked", "It does not open from this side.", "从这一侧打不开。")
+word("act.take", "Take", "拿取"); word("act.open", "Open", "打开"); word("act.rest", "Rest", "歇息"); word("act.wait", "Wait for the tide", "等潮水")
+level["ways"] = collections.OrderedDict()
+for key, w in D["ways"].items():
+    level["ways"][key] = collections.OrderedDict(route=w["route"]); word("way." + key, w["name"], w["zh"])
+level["loops"] = []
+for lp in D["loops"]:
+    level["loops"].append(collections.OrderedDict(id=lp["id"], through=lp["through"])); word("loop." + lp["id"], lp["name"], ZH_LOOP[lp["id"]])
+level["areas"] = []
+for a in D["areas"]:
+    row = collections.OrderedDict(id=a["id"], tier=a["tier"], h=a["h"], lit=LIT[a["id"]], men=a["men"], fire=a["fire"])
+    if a.get("secret"): row["secret"] = True
+    level["areas"].append(row); word("area." + a["id"], a["name"], a["zh"])
+level["links"] = []
+for l in D["links"]:
+    row = collections.OrderedDict(a=l["a"], b=l["b"], ways=l["ways"], kind=l["kind"])
+    for k in ("needs", "opens_from", "flag", "oneway", "hidden", "secret"):
+        if k in l: row[k] = l[k]
+    key = l["a"] + "-" + l["b"]
+    if "label" in l: word("door." + key, l["label"], ZH_LABEL[l["label"]])
+    if "sign" in l: word("sign." + key, l["sign"], ZH_SIGN[key])
+    level["links"].append(row)
+
+def dump(name, obj):
+    with open(out + "/" + name, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=2); f.write("\n")
+dump("level.json", level)
+dump("words.json", collections.OrderedDict(version=1, kind="story-words", id="dunnottar", words=words))
+print(len(level["areas"]), "areas", len(level["links"]), "links", len(words), "words")

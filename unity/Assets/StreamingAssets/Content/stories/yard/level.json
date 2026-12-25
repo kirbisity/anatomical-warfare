@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "kind": "story-level",
+  "id": "yard",
+  "source": "tools/make_yard.py",
+  "settings": {
+    "world": "test",
+    "endings_right": [
+      "out"
+    ],
+    "dead_stay_dead": false,
+    "stay_dead": [
+      "captain"
+    ],
+    "rest_resets": [
+      "gate_up"
+    ],
+    "rest_relocks": true,
+    "death_returns_to": "last_fire",
+    "rest_moves": [
+      "bell",
+      "tide"
+    ],
+    "start": "lane",
+    "start_tide": "high",
+    "bells": 8,
+    "start_bell": 0,
+    "rest_bells": 1,
+    "tide_every": 1,
+    "men_most": 12,
+    "context": [
+      "act",
+      "take",
+      "open",
+      "rest",
+      "wait"
+    ]
+  },
+  "tides": [
+    "low",
+    "high"
+  ],
+  "minds": {
+    "search": 6,
+    "lose": 2,
+    "coat": {
+      "item": "coat",
+      "close": 3,
+      "lit": 0.5
+    },
+    "bowl": {
+      "item": "bowl"
+    },
+    "helmet": {
+      "cone": 50,
+      "range": 7,
+      "freed": "thing_free"
+    }
+  },
+  "items": [
+    {
+      "id": "key",
+      "at": [
+        "court"
+      ],
+      "gates": true
+    },
+    {
+      "id": "coat",
+      "at": [
+        "lane"
+      ],
+      "gates": false
+    },
+    {
+      "id": "bowl",
+      "at": [
+        "court"
+      ],
+      "gates": false
+    }
+  ],
+  "flags": [
+    "bar_off",
+    "bell_rung",
+    "gate_up",
+    "thing_free",
+    "seen_lodge"
+  ],
+  "actions": [
+    {
+      "id": "ring_bell",
+      "at": "lodge",
+      "needs": {},
+      "sets": "bell_rung"
+    },
+    {
+      "id": "raise",
+      "at": "court",
+      "needs": {},
+      "sets": "gate_up"
+    },
+    {
+      "id": "unlock_thing",
+      "at": "lodge",
+      "needs": {
+        "items": [
+          "key"
+        ]
+      },
+      "sets": "thing_free"
+    }
+  ],
+  "ends": [
+    {
+      "id": "out",
+      "at": [
+        "lane"
+      ],
+      "needs": {
+        "flags": [
+          "bell_rung"
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "lodge",
+      "enter": "lodge",
+      "once": true,
+      "sets": [
+        "seen_lodge"
+      ],
+      "say": "say.lodge"
+    },
+    {
+      "id": "ford",
+      "enter": "ford",
+      "once": false,
+      "say": "say.ford"
+    }
+  ],
+  "ways": {
+    "door": {
+      "route": [
+        "lane",
+        "court",
+        "lodge",
+        "!ring_bell",
+        "court",
+        "lane"
+      ]
+    },
+    "water": {
+      "route": [
+        "lane",
+        "court",
+        "lodge",
+        "!ring_bell",
+        "ford",
+        "lane"
+      ]
+    }
+  },
+  "loops": [
+    {
+      "id": "Y1",
+      "through": [
+        "lane",
+        "court",
+        "lodge",
+        "ford"
+      ]
+    }
+  ],
+  "areas": [
+    {
+      "id": "ford",
+      "lit": 0.1,
+      "men": 0,
+      "fire": false
+    },
+    {
+      "id": "lane",
+      "lit": 0.05,
+      "men": 0,
+      "fire": true
+    },
+    {
+      "id": "court",
+      "lit": 0.6,
+      "men": 8,
+      "fire": true
+    },
+    {
+      "id": "lodge",
+      "lit": 0.5,
+      "men": 4,
+      "fire": false
+    }
+  ],
+  "links": [
+    {
+      "a": "lane",
+      "b": "court",
+      "ways": [
+        "core"
+      ],
+      "kind": "path"
+    },
+    {
+      "a": "court",
+      "b": "lodge",
+      "ways": [
+        "door",
+        "water"
+      ],
+      "kind": "door",
+      "needs": {
+        "item": "key"
+      }
+    },
+    {
+      "a": "lodge",
+      "b": "ford",
+      "ways": [
+        "water"
+      ],
+      "kind": "door",
+      "opens_from": "lodge",
+      "flag": "bar_off"
+    },
+    {
+      "a": "lane",
+      "b": "ford",
+      "ways": [
+        "water"
+      ],
+      "kind": "wade",
+      "needs": {
+        "tide": "low"
+      }
+    }
+  ]
+}

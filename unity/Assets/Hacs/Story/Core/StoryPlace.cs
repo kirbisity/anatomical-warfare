@@ -1,0 +1,253 @@
+// A story's place as data: where each area of the graph lies in the world, the ground and the masonry (the simulation's own solids: slab,
+// wall, ramp, stairs), the doors (gates of the stage, one per gated link), the spots where things are taken and done, the lights, the men.
+// The file is written in the picture's true plan ([east, north]; facings counter-clockwise from east) and turned into the simulation's
+// space once, as it is read, through StorySpace alone.
+// From it the stage's definition is made (the simulation's Def, Game/Level/Stage.cs): nothing of the place is in code.
+// The file: Assets/StreamingAssets/Content/stories/<id>/place.json.
+using Hacs.Sim.Foundation;
+using System;
+using System.Collections.Generic;
+using Hacs.Sim;
+using Hacs.Sim.Engine;
+
+namespace Hacs.Story
+{
+    /// <summary>A box on the plan: centre [x, z], size [x, z], and (where given) the heights it holds [low, high].</summary>
+    public sealed class StoryBox
+    {
+        public double[] At;
+        public double[] Size;
+        public double[] Y;
+
+        public bool Holds(double x, double z, double y) =>
+            Math.Abs(x - At[0]) <= Size[0] / 2 && Math.Abs(z - At[1]) <= Size[1] / 2 && (Y == null || (y >= Y[0] && y <= Y[1]));
+
+        public static StoryBox Of(DataNode node) =>
+            new StoryBox { At = StoryPlace.Numbers(node["at"]), Size = StoryPlace.Numbers(node["size"]), Y = node.Has("y") ? StoryPlace.Numbers(node["y"]) : null };
+    }
+
+    /// <summary>A door of the world: the gate that stands in a gated link, shut until the link stands open (StoryRules.StandsOpen).</summary>
+    public sealed class StoryDoor
+    {
+        public string Link;
+        public string Gate;
+        public double[] At;
+        public double[] Size;
+        public double Yaw;
+        public double Bottom;
+        public double Top;
+    }
+
+    /// <summary>A spot the hand reaches: a thing to take, a deed, a fire, a door's handle. `Kind`: "take", "act", "rest", "open".</summary>
+    public sealed class StorySpot
+    {
+        public string Kind;
+        public string Id;
+        public string Area;
+        public double[] At;
+        public double Reach = 1.6;
+    }
+
+    /// <summary>A light: it lifts the light of the ground round it (the area's own is the floor), which sight goes by.</summary>
+    public sealed class StoryLight
+    {
+        public double[] At;
+        public double Reach;
+        public double Lit;
+    }
+
+    /// <summary>A man of the place. `Kind`: "guard" (watches, fights), "thing" (the one in the locked helmet), "servant" (harms nobody).</summary>
+    public sealed class StoryMan
+    {
+        public string Id;
+        public string Area;
+        public string Preset;
+        public string Kind = "guard";
+        public double[] Post;
+        public double Facing;
+        public List<double[]> Patrol;
+    }
+
+    public sealed class StoryPlace
+    {
+        public string Id;
+        public double? Sea;
+        public double[] StartAt;
+        public double StartFacing;
+        public readonly OrderedMap<string, List<StoryBox>> Regions = new OrderedMap<string, List<StoryBox>>();
+        public readonly List<SectionTerrain> Ground = new List<SectionTerrain>();
+        public readonly List<StoryDoor> Doors = new List<StoryDoor>();
+        public readonly List<StorySpot> Spots = new List<StorySpot>();
+        public readonly List<StoryLight> Lights = new List<StoryLight>();
+        public readonly List<StoryMan> Men = new List<StoryMan>();
+
+        public static StoryPlace Load(DataFolder content, string id) => Of(content.Parse("stories/" + id + "/place.json"));
+
+        public static StoryPlace Of(DataNode root)
+        {
+            if (root["kind"].Text() != "story-place") throw new FormatException(root.Path + ": kind is " + root["kind"].Text() + ", expected story-place");
+            var place = new StoryPlace { Id = root["id"].Text(), Sea = root.Has("sea") ? root["sea"].Number() : (double?)null, StartAt = Numbers(root["start"]["at"]), StartFacing = root["start"].Has("facing") ? root["start"]["facing"].Number() : 0 };
+            foreach (KeyValuePair<string, DataNode> region in root["areas"].Members)
+            {
+                var boxes = new List<StoryBox>();
+                if (region.Value.IsArray) for (int i = 0; i < region.Value.Count; i++) boxes.Add(StoryBox.Of(region.Value[i]));
+                else boxes.Add(StoryBox.Of(region.Value));
+                place.Regions[region.Key] = boxes;
+            }
+            for (int i = 0; i < root["ground"].Count; i++) place.Ground.Add(Solid(root["ground"][i]));
+            if (root.Has("doors"))
+                for (int i = 0; i < root["doors"].Count; i++)
+                {
+                    DataNode d = root["doors"][i];
+                    place.Doors.Add(new StoryDoor { Link = d["link"].Text(), Gate = d.Has("gate") ? d["gate"].Text() : "door." + d["link"].Text(), At = Numbers(d["at"]), Size = Numbers(d["size"]), Yaw = d.Has("yaw") ? d["yaw"].Number() : 0, Bottom = d.Has("bottom") ? d["bottom"].Number() : 0, Top = d["top"].Number() });
+                }
+            if (root.Has("spots"))
+                for (int i = 0; i < root["spots"].Count; i++)
+                {
+                    DataNode s = root["spots"][i];
+                    var spot = new StorySpot { Kind = s["kind"].Text(), Id = s["id"].Text(), Area = s.Has("area") ? s["area"].Text() : null, At = Numbers(s["at"]) };
+                    if (s.Has("reach")) spot.Reach = s["reach"].Number();
+                    place.Spots.Add(spot);
+                }
+            if (root.Has("lights"))
+                for (int i = 0; i < root["lights"].Count; i++)
+                    place.Lights.Add(new StoryLight { At = Numbers(root["lights"][i]["at"]), Reach = root["lights"][i]["reach"].Number(), Lit = root["lights"][i]["lit"].Number() });
+            if (root.Has("men"))
+                for (int i = 0; i < root["men"].Count; i++)
+                {
+                    DataNode m = root["men"][i];
+                    var man = new StoryMan { Id = m["id"].Text(), Area = m.Has("area") ? m["area"].Text() : null, Preset = m["preset"].Text(), Post = Numbers(m["post"]), Facing = m.Has("facing") ? m["facing"].Number() : 0 };
+                    if (m.Has("kind")) man.Kind = m["kind"].Text();
+                    if (m.Has("patrol"))
+                    {
+                        man.Patrol = new List<double[]>();
+                        for (int k = 0; k < m["patrol"].Count; k++) man.Patrol.Add(Numbers(m["patrol"][k]));
+                    }
+                    place.Men.Add(man);
+                }
+            place.Turn();
+            return place;
+        }
+
+        /// <summary>The file is the picture's plan ([east, north], facings counter-clockwise from east): turned here, once, into the simulation's space.</summary>
+        private void Turn()
+        {
+            double[] start = StorySpace.Ground(StartAt[0], StartAt[2]);
+            StartAt = new[] { start[0], StartAt[1], start[1] };
+            StartFacing = StorySpace.Yaw(StartFacing);
+            foreach (KeyValuePair<string, List<StoryBox>> region in Regions)
+                for (int i = 0; i < region.Value.Count; i++) region.Value[i].At = StorySpace.Ground(region.Value[i].At[0], region.Value[i].At[1]);
+            for (int i = 0; i < Ground.Count; i++)
+            {
+                Ground[i].At = StorySpace.Ground(Ground[i].At[0], Ground[i].At[1]);
+                Ground[i].Yaw = StorySpace.Yaw(Ground[i].Yaw);
+            }
+            for (int i = 0; i < Doors.Count; i++)
+            {
+                Doors[i].At = StorySpace.Ground(Doors[i].At[0], Doors[i].At[1]);
+                Doors[i].Yaw = StorySpace.Yaw(Doors[i].Yaw);
+            }
+            for (int i = 0; i < Spots.Count; i++) Spots[i].At = StorySpace.Ground(Spots[i].At[0], Spots[i].At[1]);
+            for (int i = 0; i < Lights.Count; i++) Lights[i].At = StorySpace.Ground(Lights[i].At[0], Lights[i].At[1]);
+            for (int i = 0; i < Men.Count; i++)
+            {
+                double[] post = StorySpace.Ground(Men[i].Post[0], Men[i].Post[2]);
+                Men[i].Post = new[] { post[0], Men[i].Post[1], post[1] };
+                Men[i].Facing = StorySpace.Yaw(Men[i].Facing);
+                if (Men[i].Patrol != null) for (int k = 0; k < Men[i].Patrol.Count; k++) Men[i].Patrol[k] = StorySpace.Ground(Men[i].Patrol[k][0], Men[i].Patrol[k][1]);
+            }
+        }
+
+        public static double[] Numbers(DataNode list)
+        {
+            var numbers = new double[list.Count];
+            for (int i = 0; i < numbers.Length; i++) numbers[i] = list[i].Number();
+            return numbers;
+        }
+
+        private static SectionTerrain Solid(DataNode s)
+        {
+            var solid = new SectionTerrain { Kind = s["kind"].Text(), At = Numbers(s["at"]), Size = Numbers(s["size"]), Yaw = s.Has("yaw") ? s["yaw"].Number() : 0 };
+            if (s.Has("top")) solid.Top = s["top"].Number();
+            if (s.Has("bottom")) solid.Bottom = s["bottom"].Number();
+            if (s.Has("id")) solid.Id = s["id"].Text();
+            if (s.Has("steps")) solid.Steps = s["steps"].Number();
+            if (s.Has("from")) solid.From = s["from"].Number();
+            if (s.Has("rise")) solid.Rise = s["rise"].Number();
+            if (s.Has("to")) solid.To = s["to"].Number();
+            if (s.Has("style")) solid.Style = s["style"].Text();
+            return solid;
+        }
+
+        /// <summary>The area a point is in (the first whose boxes hold it, in the file's order); null outside them all.</summary>
+        public string AreaAt(double x, double z, double y)
+        {
+            foreach (KeyValuePair<string, List<StoryBox>> region in Regions)
+                for (int i = 0; i < region.Value.Count; i++) if (region.Value[i].Holds(x, z, y)) return region.Key;
+            return null;
+        }
+
+        /// <summary>The light at a point: the area's own, lifted by the lights that reach it (each falls off to nothing at its reach).</summary>
+        public double LitAt(StoryLevel level, double x, double z, double y)
+        {
+            string area = AreaAt(x, z, y);
+            double lit = area != null && level.HasArea(area) ? level.Area(area).Lit : 0;
+            for (int i = 0; i < Lights.Count; i++)
+            {
+                StoryLight light = Lights[i];
+                double apart = Math.Sqrt((x - light.At[0]) * (x - light.At[0]) + (z - light.At[1]) * (z - light.At[1]));
+                if (apart < light.Reach) lit = Math.Max(lit, light.Lit * (1 - apart / light.Reach));
+            }
+            return lit;
+        }
+
+        /// <summary>The faults of the place against its level, each a sentence.</summary>
+        public List<string> Check(StoryLevel level)
+        {
+            var faults = new List<string>();
+            foreach (KeyValuePair<string, List<StoryBox>> region in Regions) if (!level.HasArea(region.Key)) faults.Add("the region " + region.Key + " is no area of " + level.Id);
+            for (int i = 0; i < Doors.Count; i++) if (level.Links.FindIndex(l => l.Key == Doors[i].Link) < 0) faults.Add("the door " + Doors[i].Link + " is no link of " + level.Id);
+            for (int i = 0; i < Men.Count; i++) if (Men.FindIndex(m => m.Id == Men[i].Id) != i) faults.Add("two men are " + Men[i].Id);
+            if (Men.Count > level.Settings.MenMost) faults.Add(Men.Count + " men, more than the level's " + level.Settings.MenMost);
+            if (AreaAt(StartAt[0], StartAt[2], StartAt[1]) != level.Settings.Start) faults.Add("the start stands in " + (AreaAt(StartAt[0], StartAt[2], StartAt[1]) ?? "no area") + ", not in " + level.Settings.Start);
+            return faults;
+        }
+
+        /// <summary>
+        /// The stage's definition: one section holding the whole place (its ground, its doors as gates, its men as spawns). Each call makes a new
+        /// one. A door's gate is one wall while closed and nothing while open.
+        /// </summary>
+        public Def ToDef()
+        {
+            double minX = double.PositiveInfinity, maxX = double.NegativeInfinity, minZ = double.PositiveInfinity, maxZ = double.NegativeInfinity;
+            for (int i = 0; i < Ground.Count; i++)
+            {
+                double reach = Math.Max(Ground[i].Size[0], Ground[i].Size[1]) / 2;
+                minX = Math.Min(minX, Ground[i].At[0] - reach); maxX = Math.Max(maxX, Ground[i].At[0] + reach);
+                minZ = Math.Min(minZ, Ground[i].At[1] - reach); maxZ = Math.Max(maxZ, Ground[i].At[1] + reach);
+            }
+            var section = new Section
+            {
+                Id = Id, Name = Id,
+                Bounds = JsValue.OfObject(new Bounds { At = new[] { (minX + maxX) / 2, (minZ + maxZ) / 2 }, Size = new[] { maxX - minX + 4, maxZ - minZ + 4 } }),
+                Terrain = new List<SectionTerrain>(Ground), Portals = new List<Portal>(), Spawns = new List<LevelSpawnDef>(), Gates = new List<Gate>(),
+            };
+            for (int i = 0; i < Doors.Count; i++)
+            {
+                StoryDoor door = Doors[i];
+                var leaf = new Closed { Kind = "wall", At = door.At, Size = door.Size, Yaw = door.Yaw, Bottom = door.Bottom, Top = door.Top, Id = door.Gate };
+                section.Gates.Add(new Gate { Id = door.Gate, At = door.At, State = "closed", States = new States { Closed = new List<Closed> { leaf }, Open = new List<JsValue>() } });
+            }
+            for (int i = 0; i < Men.Count; i++)
+            {
+                StoryMan man = Men[i];
+                var spawn = new LevelSpawnDef { Id = man.Id, Preset = man.Preset, Role = man.Kind == "servant" ? "civilian" : "enemy", Post = man.Post, Facing = man.Facing };
+                if (man.Patrol != null) spawn.Patrol = man.Patrol;
+                section.Spawns.Add(spawn);
+            }
+            var def = new Def { Id = Id, Title = Id, Start = new Start { Section = Id, At = StartAt, Facing = StartFacing }, Sections = new List<Section> { section } };
+            if (Sea.HasValue) def.Sea = Sea;
+            return def;
+        }
+    }
+}
