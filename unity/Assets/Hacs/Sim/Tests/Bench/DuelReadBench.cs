@@ -29,7 +29,7 @@ namespace Hacs.Sim.Tests.Bench
             public readonly List<double> ThrownAt = new List<double>(), LandedAt = new List<double>();
             public readonly SortedDictionary<string, int> Throws = new SortedDictionary<string, int>(), Lands = new SortedDictionary<string, int>(), Met = new SortedDictionary<string, int>(),
                 Ending = new SortedDictionary<string, int>(), Effects = new SortedDictionary<string, int>();
-            public readonly long[] ThrownIn = new long[Bands.Length + 1], LandedIn = new long[Bands.Length + 1];
+            public readonly long[] ThrownIn = new long[Bands.Length + 1], LandedIn = new long[Bands.Length + 1], HitOf = new long[Bands.Length + 1], MetOf = new long[Bands.Length + 1], OpeningOf = new long[Bands.Length + 1];
             public string Weapon = "";
         }
 
@@ -56,6 +56,10 @@ namespace Hacs.Sim.Tests.Bench
                     + (men[i].OffWeapon != null ? " + " + men[i].OffWeapon.Kind + " " + (men[i].OffWeapon.Spec.Length ?? 0).ToString("0.00", CultureInfo.InvariantCulture) + " m" : "");
             }
             var thrown = new double[2];
+            var band = new[] { -1, -1 };
+            var hit = new bool[2];
+            var met = new bool[2];
+            double was = double.NaN;
             var last = new SimEvent[2];
             int read = 0;
             double? decided = null;
@@ -71,12 +75,16 @@ namespace Hacs.Sim.Tests.Bench
                     if (men[i].Stats.Thrown > thrown[i])
                     {
                         thrown[i] = men[i].Stats.Thrown;
+                        if (band[i] >= 0) { if (hit[i]) tally.Sides[i].HitOf[band[i]]++; else if (met[i]) tally.Sides[i].MetOf[band[i]]++; }
+                        band[i] = Band(apart); hit[i] = false; met[i] = false;
+                        if (apart > was + 0.5 / 60) tally.Sides[i].OpeningOf[band[i]]++;
                         tally.Sides[i].ThrownAt.Add(apart);
                         tally.Sides[i].ThrownIn[Band(apart)]++;
                         Punch stroke = men[i].Punch;
                         if (stroke != null) Count(tally.Sides[i].Throws, (stroke.Spec.Mode ?? "strike") + (men[1 - i].State != FighterStates.Up ? " at a man off his feet" : ""));
                     }
                 }
+                was = apart;
                 if (read > world.Events.Count) read = 0;
                 for (; read < world.Events.Count; read++)
                 {
@@ -92,11 +100,13 @@ namespace Hacs.Sim.Tests.Bench
                         side.LandedIn[Band(apart)]++;
                         if (e.Effects != null) foreach (string effect in e.Effects) Count(side.Effects, effect);
                         last[by] = e;
+                        hit[by] = true;
                     }
                     else if (e.Kind == "blocked" || e.Kind == "parry" || e.Kind == "deflect" || e.Kind == "bladeBlock" || e.Kind == "clash" || e.Kind == "beatenThrough" || e.Kind == "glance" || e.Kind == "lodged" || e.Kind == "disarmed")
-                        Count(side.Met, e.Kind == "blocked" ? "blocked on " + Where(e) + (e.Haft == true ? " (haft)" : "") : e.Kind);
+                    { met[by] = true; Count(side.Met, e.Kind == "blocked" ? "blocked on " + Where(e) + (e.Haft == true ? " (haft)" : "") : e.Kind); }
                 }
             }
+            for (int i = 0; i < 2; i++) if (band[i] >= 0) { if (hit[i]) tally.Sides[i].HitOf[band[i]]++; else if (met[i]) tally.Sides[i].MetOf[band[i]]++; }
             tally.Seconds = world.Time;
             bool redUp = men[0].State != FighterStates.Out, blueUp = men[1].State != FighterStates.Out;
             int won = redUp && !blueUp ? 0 : blueUp && !redUp ? 1 : -1;
@@ -163,7 +173,7 @@ namespace Hacs.Sim.Tests.Bench
                         foreach (var k in from.Met) Count(to.Met, k.Key, k.Value);
                         foreach (var k in from.Ending) Count(to.Ending, k.Key, k.Value);
                         foreach (var k in from.Effects) Count(to.Effects, k.Key, k.Value);
-                        for (int k = 0; k <= Bands.Length; k++) { to.ThrownIn[k] += from.ThrownIn[k]; to.LandedIn[k] += from.LandedIn[k]; }
+                        for (int k = 0; k <= Bands.Length; k++) { to.ThrownIn[k] += from.ThrownIn[k]; to.LandedIn[k] += from.LandedIn[k]; to.HitOf[k] += from.HitOf[k]; to.MetOf[k] += from.MetOf[k]; to.OpeningOf[k] += from.OpeningOf[k]; }
                     }
                 }
                 string[] names = scenes[at].Split(':');
@@ -176,6 +186,10 @@ namespace Hacs.Sim.Tests.Bench
                     o.Append("### ").Append(names[Math.Min(i, names.Length - 1)]).Append(i == 0 ? " (red)" : " (blue)").Append(": ").Append(s.Weapon).Append('\n');
                     o.Append("- throws ").Append(s.ThrownAt.Count).Append(" (").Append(Top(s.Throws)).Append("), hips apart then, quartiles m: ").Append(Quartiles(s.ThrownAt)).Append("; by distance: ").Append(Shares(s.ThrownIn)).Append('\n');
                     o.Append("- lands ").Append(s.LandedAt.Count).Append(", hips apart then, quartiles m: ").Append(Quartiles(s.LandedAt)).Append("; by distance: ").Append(Shares(s.LandedIn)).Append('\n');
+                    o.Append("- of the blows thrown at each distance, landed / met a guard or arm / met nothing (and thrown as the gap was opening):");
+                    for (int k = 0; k <= Bands.Length; k++) if (s.ThrownIn[k] > 0) o.Append(k == 0 ? " under " + F(Bands[0], "0.0") : k == Bands.Length ? "; past " + F(Bands[k - 1], "0.0") : "; " + F(Bands[k - 1], "0.0") + " to " + F(Bands[k], "0.0")).Append(" m: ")
+                        .Append(s.HitOf[k]).Append(" / ").Append(s.MetOf[k]).Append(" / ").Append(s.ThrownIn[k] - s.HitOf[k] - s.MetOf[k]).Append(" (").Append(s.OpeningOf[k]).Append(")");
+                    o.Append('\n');
                     o.Append("- lands with and on: ").Append(Top(s.Lands, 14)).Append('\n');
                     o.Append("- what those blows did: ").Append(Top(s.Effects, 14)).Append('\n');
                     o.Append("- his blows otherwise met: ").Append(Top(s.Met, 16)).Append('\n');
