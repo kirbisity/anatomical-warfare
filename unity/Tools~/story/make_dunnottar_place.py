@@ -127,7 +127,7 @@ for g in G:
     elif g["kind"] == "slab" and g.get("bottom", 0) <= 0.01 and g["size"][0] >= 8 and g["size"][1] >= 8: g["stone"] = "crag" if g["id"] in ("fiddle", "court", "cleft-south-rock", "shelf", "ledge", "den", "benholm-base") else "rock"   # (the foot's living rock: one crag surface over these, no boxes: ScotsKit.CragMass; a room's rock floor stays a floor)
 place["ground"] = G
 place["doors"] = [O(link="fiddle-gate", at=[29, 0], size=[1.2, 2.6], bottom=26, top=29.4)]
-place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="act", id="windlass", at=[84.6, 3.6], loud=12), O(kind="open", id="fiddle-gate", area="fiddle", at=[27.2, 0])]
+place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="act", id="windlass", at=[84.6, 3.6], loud=12, rings=[29, 0, 14]), O(kind="open", id="fiddle-gate", area="fiddle", at=[27.2, 0])]
 # What is only seen (no ground of the simulation's, nobody walks it in this slice): the palace range on the rock's top, a dark mass, and the
 # King's Chamber's one lit window in its west gable, which a man on the Black Hill looks straight at. The screen draws them; the sim never reads them.
 place["seen"] = O(blocks=[O(id="palace", at=[198.5, 27.5], size=[45, 45], bottom=40, top=56)],

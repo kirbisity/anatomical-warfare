@@ -230,7 +230,9 @@ namespace Hacs.Story
         public void Sounded(string deed)
         {
             StorySpot spot = Place.Spots.Find(s => s.Kind == "act" && s.Id == deed);
-            if (spot == null || spot.Loud <= 0) return;
+            if (spot == null) return;
+            if (spot.Rings != null) Minds.Moved(World, spot.Rings[0], spot.Rings[1], spot.Rings[2], spot.At, "the " + deed + " moved something");
+            if (spot.Loud <= 0) return;
             Fighter me = World.Fighters[0];
             bool slow = me.Walking == true || me.Crawling == true;
             Minds.Sound(World, spot.At[0], spot.At[1], me.X[P.Pelvis * 3 + 1] - 0.9, spot.Loud * (slow ? Minds.Config.SlowDeed : 1) * Minds.Hush(me), "heard the " + deed);
