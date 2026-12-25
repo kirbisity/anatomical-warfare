@@ -217,6 +217,8 @@ namespace Hacs.Game.Control
                 return IntentFns.StartCrawl(world, fighter, "goes down on his knees", keep: true);
             }
             if (fighter.Crawling != true || IntentFns.LegBroken(world, fighter)) return false;
+            // (Under a low floor there is no getting up.)
+            if (Roots.LowOver(world, fighter)) return false;
             // Up from his knees in stages, as his legs can lift him (physics/rising.js). Legs that will not bear him now leave him on his knees.
             if (!Timers.RetryFromKnees(world, fighter)) return false;
             var stand = new SimEvent { Time = world.Time, Kind = "stand", Fighter = fighter.Id, Effects = new List<string> { "gets up off his knees" } };
@@ -245,7 +247,7 @@ namespace Hacs.Game.Control
         {
             if (fighter == null || fighter.State != "up" || fighter.Netted != null || fighter.Mount != null || fighter.Jump != null) return false;
             if (fighter.Burning != null && !fighter.Burning.Rolling) return true;
-            if (fighter.Crawling == true) return !IntentFns.LegBroken(world, fighter);
+            if (fighter.Crawling == true) return !IntentFns.LegBroken(world, fighter) && !Roots.LowOver(world, fighter);
             return orders == null || orders.Lock == null;
         }
 
