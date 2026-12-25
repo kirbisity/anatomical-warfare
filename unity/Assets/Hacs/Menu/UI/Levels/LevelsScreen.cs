@@ -185,7 +185,7 @@ namespace Hacs.Menu.UI
                 card.Add(glyph);
                 var words = new VisualElement { pickingMode = PickingMode.Ignore };
                 words.AddToClassList("words");
-                var kicker = new Label { userData = duel.Live ? duel.KickerIn(_strings) : "NOT LIVE YET" };
+                var kicker = new Label { userData = duel.KickerIn(_strings) };
                 kicker.AddToClassList("kicker");
                 _kickers.Add(kicker);
                 words.Add(kicker);

@@ -126,6 +126,13 @@
 /* the orders and the arms */
 .army { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; align-items: center; }
 .barred { color: var(--soft); }
+.refused { color: var(--gold); font-size: 15px; }
+.bh .refused { padding: 6px 14px; margin-bottom: 6px; }
+.touch .refused { font-size: 14px; white-space: normal; max-width: 280px; }
+.bh.touch .refused { margin-top: 6px; }
+.wear { position: absolute; left: 12px; }
+.wear-line { font-size: 12.5px; }
+.bh .wear-line { margin-top: 5px; }
 .bh .barred { padding: 6px 14px; }
 .orders { flex-direction: row; padding: 4px; margin-bottom: 6px; }
 .bh-button.order { width: 64px; height: 50px; padding: 4px 2px; flex-direction: column; border-width: 0; background-color: rgba(0, 0, 0, 0); font-size: 11px; margin: 0 1px; }

@@ -13,8 +13,13 @@ namespace Hacs.Player
     /// </summary>
     public sealed partial class BattleHud
     {
-        private VisualElement _me, _army, _orders, _cards, _shapes;
-        private Label _meName, _meBadge, _meTag, _meLine, _barred;
+        private VisualElement _wear, _me, _army, _orders, _cards, _shapes;
+        private Label _meName, _meBadge, _meTag, _meLine, _barred, _refused, _wearMan, _wearHorse;
+        private float _refusedUntil = -100f;
+        private (string, string, string, string) _wearSaid;
+        private bool _wearDrawn;
+        /// <summary>Seconds the word on an order not done stays.</summary>
+        public const float RefusedFor = 3f;
         private BodyFigure _body;
         private HealthFill _health;
         private VisualElement _stamina, _debt, _adrenaline, _nauseaBar, _nausea, _chillBar, _chill;
@@ -71,6 +76,11 @@ namespace Hacs.Player
             _chillBar = HudKit.Box(rest, "bar hair");
             _chill = HudKit.Box(_chillBar, "fill chill");
             _meLine = HudKit.Text(rest, "line");
+            // (what wears him and his horse down: under his plate's bars; on a touch screen, which has a plate of its own, under the arms' cards)
+            VisualElement wear = Touch ? HudKit.Box(null, "wear") : rest;
+            _wearMan = HudKit.Text(wear, "wear-line warn");
+            _wearHorse = HudKit.Text(wear, "wear-line warn");
+            _wearDrawn = false;
             HudKit.Show(_me, false);
 
             _army = HudKit.Box(_root, "army");
@@ -86,6 +96,10 @@ namespace Hacs.Player
             _final = OrderFace(_orders, "order-finalCharge", "finalCharge", W("order.finalCharge"), Cap(Book.KeyOf("finalCharge")), null);
             _final.tooltip = W("order.finalChargeTitle");
             _cards = HudKit.Box(_army, "row");
+            // (why an order was not done: over the strip of orders, on a touch screen under the arms' cards)
+            _refused = HudKit.Text(null, "refused plate");
+            if (Touch) { _army.Add(_refused); _root.Add(wear); _wear = wear; } else { _army.Insert(0, _refused); _wear = null; }
+            HudKit.Show(_refused, false);
             _arms.Clear();
             HudKit.Show(_army, false);
             HudKit.Show(_shapes, _shapesOpen);
@@ -125,6 +139,8 @@ namespace Hacs.Player
             ShapesOpen = false;
             _serial = double.NaN;
             WheelCancel();
+            _refusedSeen = 0;
+            _refusedUntil = -100f;
             NewBoutFight();
         }
 
@@ -148,8 +164,51 @@ namespace Hacs.Player
             HudKit.Show(_army, army && !WheelOpen);
             if (_touch != null) _touch.Veiled = army && WheelOpen;
             if (army) DrawArmy(r);
+            DrawRefused(r);
+            DrawWear(bout, r, played && !over && !PauseOpen ? man : -1);
             DrawWheel(watch, bout, r, army);
             DrawFight(watch, bout, r, over);
+        }
+
+        private int _refusedSeen;
+
+        /// <summary>An order of his that is not done says why (it was dropped without a word), whether or not he has a man before him.</summary>
+        private void DrawRefused(BattleReading r)
+        {
+            if (r != null && r.RefusedNumber != _refusedSeen)
+            {
+                bool told = r.RefusedNumber > _refusedSeen && r.Refused != null;
+                _refusedSeen = r.RefusedNumber;
+                if (told) { HudKit.Set(_refused, W(r.Refused)); _refusedUntil = Time.unscaledTime + RefusedFor; }
+            }
+            HudKit.Show(_refused, Time.unscaledTime < _refusedUntil);
+        }
+
+        /// <summary>His blood and his head, and his horse, in a word each once they tell; nothing while all is well.</summary>
+        private void DrawWear(LiveJsFrames bout, BattleReading r, int id)
+        {
+            string blood = null, head = null, horse = null, wind = null;
+            if (id >= 0)
+            {
+                LiveMan man = bout.Status.Men[id];
+                blood = WearWords.Blood(man.Blood);
+                head = WearWords.Head(man.Brain);
+                HorseReading h = r != null ? r.HorseOf(id) : default;
+                if (h.There) { horse = WearWords.Horse(h.Harm, h.Bleeding, h.Lame, h.Down); wind = WearWords.Wind(h.Spent, h.Down); }
+            }
+            if (_wear != null) _wear.style.top = _army.style.display == DisplayStyle.Flex && _army.layout.height > 0f ? _army.layout.yMax + 6f : Narrow ? 84f : 10f;
+            (string, string, string, string) now = (blood, head, horse, wind);
+            if (_wearDrawn && now == _wearSaid) return;
+            _wearSaid = now;
+            _wearDrawn = true;
+            string his = WearWords.Line(_lang, blood, head), its = WearWords.Line(_lang, horse, wind);
+            HudKit.Set(_wearMan, his ?? "");
+            HudKit.Set(_wearHorse, its ?? "");
+            HudKit.Show(_wearMan, his != null);
+            HudKit.Show(_wearHorse, its != null);
+            if (_wear != null) HudKit.Show(_wear, his != null || its != null);
+            _wearMan.EnableInClassList("bad", WearWords.Bad(blood) || WearWords.Bad(head));
+            _wearHorse.EnableInClassList("bad", WearWords.Bad(horse));
         }
 
         private void DrawMe(LiveJsFrames bout, LiveMan man, int id, BattleReading r)

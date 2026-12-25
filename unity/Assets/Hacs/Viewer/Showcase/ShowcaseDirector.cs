@@ -88,6 +88,8 @@ namespace Hacs.Viewer.Showcase
         // (F2: the profile's tone curve and its exposure, saturation and contrast over the look's own)
         private Tonemapping _switchTone;
         private ColorAdjustments _switchAdjust;
+        /// <summary>The picture's exposure as last set (stops): what is drawn over the scene in the scene's light (the rings at the men's feet) takes it off again.</summary>
+        public static float ExposureNow { get; private set; }
         private ShowcaseVolumetric _volumetric;
         private ShowcaseShafts _shafts;
         private ShowcaseBeams _beams;
@@ -1667,6 +1669,7 @@ namespace Hacs.Viewer.Showcase
             // that meter, blew Carrhae's sand to white. Its own stop down)
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
+            ExposureNow = _switchAdjust.postExposure.value;
             Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -_switchAdjust.postExposure.value)));
             _stage?.Dressing?.HoldLamps(_switchAdjust.postExposure.value, _lyingSnow);
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
@@ -1893,6 +1896,7 @@ namespace Hacs.Viewer.Showcase
             Places.PlaceLookApplier.Grade(_look, Shown, ref exposure, ref contrast, ref saturation, ref filter);
             _exposureBase = exposure + Profile.Exposure;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key);
+            ExposureNow = _switchAdjust.postExposure.value;
             // (12-21: and where the fill is balanced to the page's sky (SunOverSky) the page's colour: the kept look's contrast (30, in the log) and ACES spread each
             // channel's distance from the grey about twice as far as the page's own curve (post.js: a contrast of 1.28), so the page's grey steppe at Tumu drew ochre
             // (saturation 0.31 against the page's 0.17) and Canton's grass and Sanyuanli's a richer green than the page's (0.82 and 0.74 against 0.75 and 0.52))

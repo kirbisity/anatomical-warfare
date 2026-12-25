@@ -69,6 +69,22 @@ namespace Hacs.Sim.Tests
         }
 
         [Test, Timeout(600000)]
+        public void EachSideHasItsFaction_AndARidersHorseIsRead()
+        {
+            HostData.Value.Battle = null;
+            LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"agincourt\"}", 0, out string error);
+            Assert.That(error, Is.Null);
+            BattleReading r = HostData.Value.Battle;
+            Assert.That(new[] { r.RedFaction, r.BlueFaction }, Is.EquivalentTo(new[] { "england", "france" }));
+            Fighter rider = host.World.Fighters.Find(f => f.Mount != null), walker = host.World.Fighters.Find(f => f.Mount == null);
+            Assume.That(rider, Is.Not.Null, "the French horse");
+            Assert.That(r.HorseOf(rider.Id).There, Is.True);
+            Assert.That(r.HorseOf(rider.Id).Harm, Is.EqualTo(0).Within(1e-9), "sound as the battle opens");
+            Assert.That(r.HorseOf(walker.Id).There, Is.False);
+            Assert.That(r.HorseOf(-1).There, Is.False);
+        }
+
+        [Test, Timeout(600000)]
         public void ADuelIsNotABattle()
         {
             HostData.Value.Battle = null;

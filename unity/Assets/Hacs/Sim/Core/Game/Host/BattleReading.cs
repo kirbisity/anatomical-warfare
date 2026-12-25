@@ -62,6 +62,13 @@ namespace Hacs.Game.Host
         public int Bleeding;
     }
 
+    /// <summary>A rider's horse for the screen (mounted.js horseHealth, touch.js paintHorse): its harm 0 (sound) to 1 (down) and its wind spent, 0 (fresh) to 1; <see cref="There"/> false: he is on foot.</summary>
+    public struct HorseReading
+    {
+        public bool There, Bleeding, Lame, Down;
+        public double Harm, Spent;
+    }
+
     /// <summary>What the battle HUD shows now: both sides' counts ("mine" is the player's corner), the orders, and the verdict once there is one.</summary>
     public sealed class BattleReading
     {
@@ -102,6 +109,14 @@ namespace Hacs.Game.Host
         public BodyReading Body;
         public bool PlayerOut;
         public int WakeAs = -1;
+        /// <summary>Each man's horse by his id; null while nobody rides.</summary>
+        public HorseReading[] Horses;
+        /// <summary>The men no ring may tell of (siderings.js ringStrength): hidden in an ambush, not yet in the fight, or fled; null: none.</summary>
+        public bool[] Unseen;
+        /// <summary>The faction most of a side's men are of, for its emblem (emblems.js sideFactionOf); null: none known.</summary>
+        public string RedFaction, BlueFaction;
+        /// <summary>The horse of the man <paramref name="id"/>.</summary>
+        public HorseReading HorseOf(int id) => Horses != null && id >= 0 && id < Horses.Length ? Horses[id] : default;
         public bool BattleMode;
         /// <summary>A duel decided: the wound that decided it (null: not over, no duel, or nothing in the events says).</summary>
         public WoundReading Wound;
@@ -120,6 +135,37 @@ namespace Hacs.Game.Host
         private WoundReading _wound;
         /// <summary>The sides' names (red, blue), set by the host as the bout is made (main.js sideName).</summary>
         public string[] Red = System.Array.Empty<string>(), Blue = System.Array.Empty<string>();
+
+        private string _redFaction, _blueFaction;
+
+        /// <summary>main.js battleFactions: a level's own faction for a side (a custom battle's first), else the one most of the side's men are of.</summary>
+        public void Factions(World world, LevelPlain level, FactionBook book)
+        {
+            _redFaction = FactionOf(world, level, book, "red");
+            _blueFaction = FactionOf(world, level, book, "blue");
+        }
+
+        private static string FactionOf(World world, LevelPlain level, FactionBook book, string corner)
+        {
+            if (level != null && !level["factions"].IsNullish)
+            {
+                LevelPlain own = level["factions"][corner];
+                if (own.Kind == LevelPlain.Kinds.Array) foreach (LevelPlain each in own.Items) if (each.Kind == LevelPlain.Kinds.String) return each.Text(); // js-for-of (a read)
+                if (own.Kind == LevelPlain.Kinds.String) return own.Text();
+            }
+            var count = new Dictionary<string, int>();
+            string best = null;
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter f = world.Fighters[i];
+                string polity = f.Corner == corner ? book.PolityOfMan(world.Memo, f.Body.Inputs) : null;
+                if (polity == null) continue;
+                count.TryGetValue(polity, out int n);
+                count[polity] = n + 1;
+                if (best == null || n + 1 > count[best]) best = polity;
+            }
+            return best;
+        }
 
         private static void Mark(List<bool> marks, int id)
         {
@@ -189,6 +235,12 @@ namespace Hacs.Game.Host
             {
                 Fighter f = world.Fighters[i];
                 if (f.Corner == "red") red++; else blue++;
+                if (f.Mount != null)
+                {
+                    HorseHealth horse = Mounted.HorseHealthOf(world.Tables, f.Mount);
+                    (reading.Horses ??= new HorseReading[world.Fighters.Count])[i] = new HorseReading { There = true, Harm = horse.Harm, Bleeding = horse.Bleeding, Lame = horse.Lame, Down = horse.Down, Spent = f.Mount.Tire };
+                }
+                if (f.Hidden == true || f.Dormant == true || f.Fled == true) (reading.Unseen ??= new bool[world.Fighters.Count])[i] = true;
                 BattleCount side = f.Corner == corner ? reading.Mine : f.Corner == other ? reading.Theirs : null;
                 if (side == null) continue;
                 side.Start++;
@@ -203,6 +255,8 @@ namespace Hacs.Game.Host
                 else if (f.Fled == true) side.Fled++;
             }
             reading.Battle = red > 1 && blue > 1;
+            reading.RedFaction = _redFaction;
+            reading.BlueFaction = _blueFaction;
             reading.BattleMode = world.BattleMode == true;
             reading.Mine.Rallied = _rallied[corner == "red" ? 0 : 1];
             reading.Theirs.Rallied = _rallied[corner == "red" ? 1 : 0];

@@ -305,6 +305,8 @@ namespace Hacs.Game.Host
             bout.Request = request;
             // (the battle HUD's names for the sides)
             if (sides != null) bout.Tally.NameSides(sides, _data.Levels);
+            // (and each side's emblem, over its general)
+            if (entry != null) bout.Tally.Factions(world, sides, _data.Game.Factions);
             if (entry != null && entry.Mode == GameModes.Tutorial)
             {
                 // (the tutorial's card: the battle's part reads the played general, the yard's the trainee and his orders; a part begun again resumes at its step)
