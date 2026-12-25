@@ -14,7 +14,7 @@ namespace Hacs.Viewer.Showcase.Fx
         private sealed class Fire
         {
             public Transform Root, Pole, Head;
-            public ParticleSystem Flame, Core, Embers, Smoke, Column, Glow;
+            public ParticleSystem Flame, Core, Embers, Smoke, Column, Glow, Foot;
             public float Size = 1f;
             /// <summary>(12-25) A low bank of smoke: stood and stepped only while the eye is within <see cref="BankRange"/> of it. Away: has it been put away.</summary>
             public bool Bank, Away;
@@ -135,9 +135,13 @@ namespace Hacs.Viewer.Showcase.Fx
         /// (12-25, The Last Night) Smoke lying low: a bank that fills the box about <paramref name="centre"/> and drifts through it with the place's light air, thick enough
         /// that a man <paramref name="sight"/> metres into it is hidden. No column: what a bed of coals gives off on a still cold night, held down between walls.
         /// <paramref name="glow"/>: red in its foot (it lies over coals), this strong. Its puffs are few and large; their alpha is worked from the sight asked.
+        /// <paramref name="lit"/>: the smoke's colour where the coals' light is on it. Unlit smoke before an unlit night is nothing at all (the first banks were in no
+        /// still): with a glow the puffs are mixed between the dark and this, and a layer of smaller ones in this colour lies in the bank's lowest metre, so the bank is
+        /// seen from below upward as smoke over a bed is, dull red at the foot and going out into the dark above.
         /// </summary>
-        public void AddBank(Vector3 centre, Vector3 size, float sight, Color smoke, float glow = 0f)
+        public void AddBank(Vector3 centre, Vector3 size, float sight, Color smoke, float glow = 0f, Color? lit = null)
         {
+            Color warm = lit ?? smoke;
             var f = new Fire { Size = 1f };
             var o = new GameObject("Place bank " + _place.Count) { hideFlags = HideFlags.DontSave };
             o.transform.SetParent(_root.transform, false);
@@ -155,7 +159,8 @@ namespace Hacs.Viewer.Showcase.Fx
             main.startLifetime = new ParticleSystem.MinMaxCurve(18f, 26f);
             main.startSize = new ParticleSystem.MinMaxCurve(radius * 1.6f, radius * 2.4f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
-            main.startColor = new Color(smoke.r, smoke.g, smoke.b, alpha);
+            Color mixed = Color.Lerp(smoke, warm, Mathf.Clamp01(0.55f * glow));
+            main.startColor = glow > 0f ? new ParticleSystem.MinMaxGradient(new Color(smoke.r, smoke.g, smoke.b, alpha), new Color(mixed.r, mixed.g, mixed.b, alpha)) : new Color(smoke.r, smoke.g, smoke.b, alpha);
             var e = f.Column.emission; e.enabled = true; e.rateOverTime = most / 22f;
             var shape = f.Column.shape;
             shape.enabled = true; shape.shapeType = ParticleSystemShapeType.Box;
@@ -165,9 +170,9 @@ namespace Hacs.Viewer.Showcase.Fx
             shape.position = new Vector3(0, -0.5f * size.y + foot + 0.5f * high, 0);
             var v = f.Column.velocityOverLifetime;
             v.enabled = true; v.space = ParticleSystemSimulationSpace.World;
-            v.x = new ParticleSystem.MinMaxCurve(ColumnLean.x * 0.06f, ColumnLean.x * 0.14f);
+            v.x = new ParticleSystem.MinMaxCurve(ColumnLean.x * 0.06f * BankDrift, ColumnLean.x * 0.14f * BankDrift);
             v.y = new ParticleSystem.MinMaxCurve(0.0f, 0.05f);
-            v.z = new ParticleSystem.MinMaxCurve(ColumnLean.y * 0.06f, ColumnLean.y * 0.14f);
+            v.z = new ParticleSystem.MinMaxCurve(ColumnLean.y * 0.06f * BankDrift, ColumnLean.y * 0.14f * BankDrift);
             var z = f.Column.sizeOverLifetime;
             z.enabled = true; z.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(1f, 1.35f)));
             var c = f.Column.colorOverLifetime;
@@ -179,6 +184,40 @@ namespace Hacs.Viewer.Showcase.Fx
             var r = f.Column.rotationOverLifetime; r.enabled = true; r.z = new ParticleSystem.MinMaxCurve(-0.03f, 0.03f);
             var n = f.Column.noise; n.enabled = true; n.strength = 0.18f; n.frequency = 0.12f; n.scrollSpeed = 0.04f;
             f.Column.GetComponent<ParticleSystemRenderer>().sortingFudge = 4f;
+            if (glow > 0f && lit != null)
+            {
+                // (the lit smoke itself: thin, in the lowest metre, drifting with the rest and a little quicker, thinning as it goes up)
+                int low = Mathf.Clamp(most / 2, 5, 12);
+                float small = Mathf.Min(radius, 0.9f), layer = Mathf.Min(1.1f, size.y * 0.4f);
+                f.Foot = FxParts.Make(f.Root, "Lit smoke", Soft(), low + 3, 0f);
+                var fm = f.Foot.main;
+                fm.startLifetime = new ParticleSystem.MinMaxCurve(12f, 18f);
+                fm.startSize = new ParticleSystem.MinMaxCurve(small * 1.4f, small * 2.2f);
+                fm.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+                float seen = Mathf.Clamp(BankLit * glow, 0f, 0.5f);
+                fm.startColor = new ParticleSystem.MinMaxGradient(new Color(warm.r, warm.g, warm.b, seen * 0.5f), new Color(warm.r, warm.g, warm.b, seen));
+                var fe = f.Foot.emission; fe.enabled = true; fe.rateOverTime = low / 15f;
+                var fs = f.Foot.shape;
+                fs.enabled = true; fs.shapeType = ParticleSystemShapeType.Box;
+                fs.scale = new Vector3(Mathf.Max(0.5f, size.x - small), layer * 0.5f, Mathf.Max(0.5f, size.z - small));
+                fs.position = new Vector3(0, -0.5f * size.y + 0.8f * small + 0.25f * layer, 0);
+                var fv = f.Foot.velocityOverLifetime;
+                fv.enabled = true; fv.space = ParticleSystemSimulationSpace.World;
+                fv.x = new ParticleSystem.MinMaxCurve(ColumnLean.x * 0.08f * BankDrift, ColumnLean.x * 0.18f * BankDrift);
+                fv.y = new ParticleSystem.MinMaxCurve(0.01f, 0.05f);
+                fv.z = new ParticleSystem.MinMaxCurve(ColumnLean.y * 0.08f * BankDrift, ColumnLean.y * 0.18f * BankDrift);
+                var fz = f.Foot.sizeOverLifetime;
+                fz.enabled = true; fz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(1f, 1.3f)));
+                var fc = f.Foot.colorOverLifetime;
+                fc.enabled = true;
+                var fg = new Gradient();
+                // (it goes dark as it leaves the coals: red at birth, the bank's own dark by its end)
+                fg.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 0.35f), new GradientColorKey(new Color(0.35f, 0.3f, 0.3f), 1f) },
+                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0f, 1f) });
+                fc.color = fg;
+                var fn = f.Foot.noise; fn.enabled = true; fn.strength = 0.22f; fn.frequency = 0.15f; fn.scrollSpeed = 0.05f;
+                f.Foot.GetComponent<ParticleSystemRenderer>().sortingFudge = 3.5f;
+            }
             if (glow > 0f)
             {
                 // (the coals' red in the smoke's foot: a few soft discs, added, low; the bank over a bed is lit from under and by nothing else)
@@ -186,7 +225,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 var gm = f.Glow.main;
                 gm.startLifetime = new ParticleSystem.MinMaxCurve(3f, 5f);
                 gm.startSize = new ParticleSystem.MinMaxCurve(1.6f, 2.6f);
-                gm.startColor = new Color(1f, 0.2f, 0.04f, 0.07f * glow);
+                gm.startColor = new Color(1f, 0.2f, 0.04f, BankGlow * glow);
                 var ge = f.Glow.emission; ge.enabled = true; ge.rateOverTime = 1.2f;
                 var gs = f.Glow.shape; gs.enabled = true; gs.shapeType = ParticleSystemShapeType.Box; gs.scale = new Vector3(size.x * 0.3f, 0.3f, size.z * 0.3f); gs.position = new Vector3(0, -size.y * 0.5f + 0.5f, 0);
                 FxParts.FadeOut(f.Glow, 0.4f);
@@ -196,6 +235,11 @@ namespace Hacs.Viewer.Showcase.Fx
             _last = double.NaN;
         }
 
+        /// <summary>
+        /// (12-25) A bank's drift against the place's light air (1: 0.06 to 0.14 of the lean, which in a still stood still), how strongly the lit smoke in its foot is
+        /// seen (a puff's most alpha at a glow of 1) and the added red under it (the same). Live knobs: they take at the next bank stood.
+        /// </summary>
+        public static float BankDrift = 1.5f, BankLit = 0.2f, BankGlow = 0.1f;
         /// <summary>A bank's thickness against what its sight asks (1: as worked). A live knob.</summary>
         public static float BankThick = 1f;
         /// <summary>How far from the eye (m) a bank is stood and stepped at all: past it the night's own haze has closed over it. A live knob.</summary>
@@ -220,7 +264,15 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             foreach (Fire f in _place) if (f.Root != null) Object.DestroyImmediate(f.Root.gameObject);
             _place.Clear();
+            Cleared++;
         }
+
+        /// <summary>
+        /// How often the place's fires and smoke have been taken away (the director does it whenever the place's dressing is another, its first frame included). Who
+        /// stands things here from outside the dressing (a story's banks and fires) stands them again when this has moved: the Last Night's banks were stood a frame
+        /// before the first clearing, and were in no still.
+        /// </summary>
+        public int Cleared { get; private set; }
 
         public int PlaceFires => _place.Count;
 
@@ -534,13 +586,14 @@ namespace Hacs.Viewer.Showcase.Fx
                     // (a bank far from the eye is neither drawn nor stepped; one come back into range is filled as if it had lain there all the while)
                     Vector3 to = f.Root.position - eye;
                     bool away = to.x * to.x + to.z * to.z > BankRange * BankRange;
-                    if (away != f.Away || f.Root.gameObject.activeSelf == away) { f.Root.gameObject.SetActive(!away); if (!away) { f.Column.Simulate(30f, false, true, false); if (f.Glow != null) f.Glow.Simulate(3.5f, false, true, false); } f.Away = away; if (!away) continue; }
+                    if (away != f.Away || f.Root.gameObject.activeSelf == away) { f.Root.gameObject.SetActive(!away); if (!away) { f.Column.Simulate(30f, false, true, false); if (f.Glow != null) f.Glow.Simulate(3.5f, false, true, false); if (f.Foot != null) f.Foot.Simulate(20f, false, true, false); } f.Away = away; if (!away) continue; }
                     if (away) continue;
                 }
                 Step(f, seek, (float)dt);
                 // (a column has been climbing for as long as it lives)
                 Step(f.Glow, seek, (float)dt);
                 if (f.Column != null) { if (seek) f.Column.Simulate(30f, false, true, false); else if (dt > 0) f.Column.Simulate((float)dt, false, false, false); }
+                if (f.Foot != null) { if (seek) f.Foot.Simulate(20f, false, true, false); else if (dt > 0) f.Foot.Simulate((float)dt, false, false, false); }
             }
             _last = seconds;
         }

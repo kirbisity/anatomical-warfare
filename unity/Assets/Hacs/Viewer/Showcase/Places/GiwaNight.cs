@@ -28,7 +28,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The town's settings in this state, for a town moved <paramref name="shift"/> east in the picture (Unity x = plan x - shift, z = -plan z).</summary>
         public static KoreaTown.Settings Settings(double snow, double shift) => new KoreaTown.Settings
         {
-            Snow = snow, Lit = 0, Lanterns = false, Leave = Leave, Full = Full, Middle = Middle, Shadows = Shadows,
+            Snow = snow, Lit = 0, Lanterns = false, Sooted = true, Leave = Leave, Full = Full, Middle = Middle, Shadows = Shadows,
             Walk = Walk == null ? null : new[] { Walk[0] - shift, Walk[1] - shift, -Walk[3], -Walk[2] },
         };
         private const string Place = "pyongyangtown";
@@ -36,7 +36,12 @@ namespace Hacs.Viewer.Showcase.Places
         public static PlaceWeatherLook Night;
         /// <summary>The exposure key of the burnt night (EV over the finish's own: what the meter gave by the coals, 12-25) and a flake's light in it.</summary>
         public static float Key = 0.5f, FlakeLight = 0.12f;
-        private static float[] _flakes;
+        private static float[] _flakes, _tracks;
+        /// <summary>
+        /// A footprint in this night: its floor darker than by day (one of the searchers goes by them, and so must the player be able to) and its shade without the day
+        /// sky's blue, for the light here is a coal's or a torch's. Live knobs; what the shared prints had is put back in <see cref="Off"/>.
+        /// </summary>
+        public static float PrintShade = 0.8f, PrintRelief = 0.8f, PrintCool = 0f;
 
         public static void On(DataNode file)
         {
@@ -47,6 +52,9 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceLookApplier.KeyFixed = Key;
             // (the shared snow's flakes by night are three quarters of white, a town's lamps on them; here nothing lights them and they read as stars: dark, small and few, as ash)
             _flakes = new[] { WeatherFx.NightLight, WeatherFx.BigShare, WeatherFx.FarShare, WeatherFx.NearShare };
+            TownPlan.Settings.Paths = GiwaPlace.Paths(file);
+            _tracks = new[] { GroundTracks.Shade, GroundTracks.Relief, GroundTracks.Cool };
+            GroundTracks.Shade = PrintShade; GroundTracks.Relief = PrintRelief; GroundTracks.Cool = PrintCool;
             WeatherFx.NightLight = FlakeLight; WeatherFx.BigShare = 0.02f; WeatherFx.FarShare = 0.7f; WeatherFx.NearShare = 0.8f;
         }
 
@@ -56,6 +64,8 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceWeatherLook.Nights[Place] = PlaceWeatherLook.SiegeNight;
             PlaceHours.ClosedSky = false;
             PlaceLookApplier.KeyFixed = null;
+            TownPlan.Settings.Paths = null;
+            if (_tracks != null) { GroundTracks.Shade = _tracks[0]; GroundTracks.Relief = _tracks[1]; GroundTracks.Cool = _tracks[2]; _tracks = null; }
             if (_flakes != null) { WeatherFx.NightLight = _flakes[0]; WeatherFx.BigShare = _flakes[1]; WeatherFx.FarShare = _flakes[2]; WeatherFx.NearShare = _flakes[3]; _flakes = null; }
         }
 
@@ -83,6 +93,14 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>The smoke by night, unlit: near black with a little brown, so a bank is a darkness in front of what glows and never a grey sheet.</summary>
         public static Color Smoke = new Color(0.035f, 0.031f, 0.028f, 1f);
+        /// <summary>
+        /// The smoke where a bed of coals lights it from below: a dull dark red, far under the coals themselves and under the night's bloom. Without it the banks were
+        /// black before black. A bank over a bed takes it whole in its foot; the one that has drifted off the bed (<see cref="DriftLit"/>) a third of it.
+        /// </summary>
+        public static Color SmokeLit = new Color(0.42f, 0.14f, 0.08f, 1f);
+        public static float DriftLit = 0.35f;
+        /// <summary>A bank's height against the file's box (its foot stays): low, under the eaves. And its sight against the file's: thin. Live knobs, taken when the air is next stood.</summary>
+        public static float BankHigh = 0.8f, BankSight = 1.3f;
 
         /// <summary>
         /// The quarter's air, from the file: a low bank for each of its "smoke" boxes (those over a bed lit red in the foot), and a thin thread of smoke climbing from each
@@ -96,7 +114,8 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     double[] p = { box["at"][0].Number(), box["at"][1].Number() }, size = { box["size"][0].Number(), box["size"][1].Number() }, y = { box["y"][0].Number(), box["y"][1].Number() };
                     bool overBed = box["id"].Text().EndsWith("-reek");
-                    fire.AddBank(at(p[0], (y[0] + y[1]) / 2, p[1]), new Vector3((float)size[0], (float)(y[1] - y[0]), (float)size[1]), (float)box["sight"].Number(), Smoke, overBed ? 1f : 0f);
+                    double top = y[0] + (y[1] - y[0]) * BankHigh;
+                    fire.AddBank(at(p[0], (y[0] + top) / 2, p[1]), new Vector3((float)size[0], (float)(top - y[0]), (float)size[1]), (float)box["sight"].Number() * BankSight, Smoke, overBed ? 1f : DriftLit, SmokeLit);
                     made++;
                 }
             if (file.Has("dress"))

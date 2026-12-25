@@ -42,6 +42,9 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["rustleaf"] = new Surface("Grass004", new Color(1.05f, 0.36f, 0.16f), 0.6f, 1f, 0.6f, true) { Shaded = true };
             Surfaces["log"] = new Surface("weathered_planks", new Color(0.62f, 0.5f, 0.38f), 1.2f, 1f, 1.2f) { Age = 0.5f, AgeTint = soot };
             Surfaces["charred"] = new Surface("weathered_planks", new Color(0.12f, 0.11f, 0.1f), 1.2f, 1f, 1.4f);
+            // (12-25, The Last Night: the banners left on the wall after the fire. Linen grey-black with soot and the red one's dye gone dark; no light comes through them)
+            Surfaces["sootcloth"] = new Surface("rough_linen", new Color(0.085f, 0.08f, 0.075f), 1.5f, 1f, 0.6f);
+            Surfaces["sootred"] = new Surface("rough_linen", new Color(0.15f, 0.035f, 0.03f), 1.5f, 1f, 0.6f);
             Surfaces["onggi"] = new Surface("Rock030", new Color(0.32f, 0.2f, 0.14f), 2f, 0.4f, 0.3f);
             // the canal town (12-22, the Nanxun photographs): lime plaster gone grey in streaks and dark at its feet, small dark tile, oiled timber near black, quay stone and its worn slabs,
             // the moss at the water line; its boats, their matting, its willows and broad trees

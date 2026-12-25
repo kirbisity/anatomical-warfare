@@ -36,6 +36,8 @@ namespace Hacs.Player
         private readonly List<float> _bright = new List<float>();
         private StoryPlace _place;
         private readonly List<DataNode> _airs = new List<DataNode>();
+        private Hacs.Viewer.Showcase.Fx.FireFx _stoodOn;
+        private int _stoodAt = -1;
 
         /// <summary>The simulation's point in the picture.</summary>
         public static Vector3 At(double x, double y, double z) => new Vector3((float)x, (float)y, (float)Hacs.Sim.SimSpace.Z(z));
@@ -362,20 +364,21 @@ namespace Hacs.Player
 
         private void Update()
         {
-            if (_airs.Count > 0)
+            if (_airs.Count > 0 || _fires.Count > 0)
             {
                 if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
-                if (_director != null && _director.Fire != null)
+                Hacs.Viewer.Showcase.Fx.FireFx stood = _director != null ? _director.Fire : null;
+                // (the story's smoke and fires are stood among the place's own, which the director takes away whenever the place's dressing is another: on its first
+                // frame too, a frame after the banks were first stood here, and they were in no still. So: stood again whenever the place's have been cleared, or
+                // the fire itself is a new one)
+                if (stood != null && (!ReferenceEquals(stood, _stoodOn) || stood.Cleared != _stoodAt))
                 {
-                    foreach (DataNode air in _airs) GiwaNight.Air(_director.Fire, air, (x, y, z) => { double[] g = StorySpace.Ground(x, z); return At(g[0], y, g[1]); });
-                    _airs.Clear();
+                    int banks = 0;
+                    foreach (DataNode air in _airs) banks += GiwaNight.Air(stood, air, (x, y, z) => { double[] g = StorySpace.Ground(x, z); return At(g[0], y, g[1]); });
+                    for (int i = 0; i < _fires.Count; i++) stood.AddPlace(_fires[i], _fireSizes[i], 0f, new Color(0.08f, 0.08f, 0.08f));
+                    _stoodOn = stood; _stoodAt = stood.Cleared;
+                    Debug.Log("[story] the air stood: " + banks + " banks and threads of smoke, " + _fires.Count + " fires (the place's cleared " + stood.Cleared + " times)");
                 }
-            }
-            if (_fires.Count > 0)
-            {
-                if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
-                if (_director != null && _director.Fire != null && _director.Fire.PlaceFires < _fires.Count)
-                    for (int i = 0; i < _fires.Count; i++) _director.Fire.AddPlace(_fires[i], _fireSizes[i], 0f, new Color(0.08f, 0.08f, 0.08f));
             }
             _counted += Time.unscaledDeltaTime;
             if (_counted >= CountEvery)
