@@ -40,12 +40,13 @@ namespace Hacs.Story.Tests
             var told = new HashSet<int>();
             int logged = 0, minded = 0;
             double nearest = 99, chilled = 0, next = 0, lit = 0, reach = 0;
-            string by = null;
+            string by = null, armed = null;
             tale.Add("begins at " + At(me) + (me.Crawling == true ? " lying" : " STANDING") + ", scream of the other " + CryVoice.FlightScreamSeconds(me).ToString("0.00") + " s if it were he");
             Hacs.Sim.Engine.Sim.Advance(world, 300, (w, dt) =>
             {
                 me.Move = 0; me.GoTo = null;
                 think(w, dt);
+                if (w.Time > 60 && armed == null) { armed = string.Join("; ", new[] { "a1", "a2", "black1" }.Select(id => { Fighter f = stage.Man(id); return id + " " + (f.Weapon == null ? "no weapon" : f.Weapon.Kind + (f.Weapon.Held ? " held" : " not held")) + (f.OffWeapon == null ? "" : " + " + f.OffWeapon.Kind + (f.OffWeapon.Held ? " held" : " not held")); })); tale.Add("in their hands: " + armed); }
                 foreach (StorySound s in stage.Minds.Heard(w, 0.1)) if (told.Add(s.Id) && (s.Kind != "talk" || w.Time > next)) { if (s.Kind == "talk") next = w.Time + 6; tale.Add(w.Time.ToString("0") + " s hears " + s.Kind + " " + s.Near.ToString("0.00") + " at " + Plan(s.X, s.Z)); }
                 List<string> log = stage.Minds.Searches[0].Log;
                 for (; logged < log.Count; logged++) tale.Add("   " + log[logged]);

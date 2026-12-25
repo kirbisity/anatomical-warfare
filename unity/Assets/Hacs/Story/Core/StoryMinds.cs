@@ -112,6 +112,8 @@ namespace Hacs.Story
         public double Listens = 1.7;
         /// <summary>The player's breath is heard, and he can hold it (minds.breath; StoryBreath).</summary>
         public bool Breath;
+        /// <summary>He screams as he runs from who has seen him (minds.screams; StoryScream).</summary>
+        public bool Screams;
 
         public static StoryMindsConfig Of(DataNode node)
         {
@@ -132,6 +134,7 @@ namespace Hacs.Story
                     case "lamp_walls": c.LampWalls = row.Value.Bool(); break;
                     case "listens": c.Listens = row.Value.Number(); break;
                     case "breath": c.Breath = row.Value.Bool(); break;
+                    case "screams": c.Screams = row.Value.Bool(); break;
                     case "talk": c.Talk = row.Value.Number(); break;
                     case "rummage": c.Rummage = row.Value.Number(); break;
                     case "sleep_hears": c.SleepHears = row.Value.Number(); break;
@@ -262,6 +265,8 @@ namespace Hacs.Story
         }
         /// <summary>The player's breath; null where the level does not ask for it.</summary>
         public StoryBreath Breath;
+        /// <summary>His scream as he is run down; null where the level does not ask for it.</summary>
+        public StoryScream Scream;
         /// <summary>The player holds his breath now (the screen says).</summary>
         public bool HoldsBreath;
         private double _breathAt = double.NaN;
@@ -686,6 +691,7 @@ namespace Hacs.Story
             bool meUp = me.State != "out";
             Sounds.Step(world, place);
             if (Tracked) Prints.Step(world);
+            if (Config.Screams) (Scream ??= new StoryScream()).Step(world, this, world.Fighters[0].Body?.Inputs?.Sex);
             if (Config.Breath)
             {
                 Breath ??= new StoryBreath();
@@ -851,6 +857,7 @@ namespace Hacs.Story
             mind.SeenAt = world.Time;
             Set(world, mind, fighter, "alert", why);
             if (Slit(fighter, mind)) return;
+            if (Config.Screams) Sounds.Make(world, "shout", fighter, Config.Earshot);
             for (int i = 0; i < Minds.Count; i++)
             {
                 StoryMind other = Minds[i];
