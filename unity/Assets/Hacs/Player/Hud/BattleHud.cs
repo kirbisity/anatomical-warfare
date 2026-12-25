@@ -274,6 +274,7 @@ namespace Hacs.Player
             }
             if (!ReferenceEquals(bout, _bout)) NewBout(bout);
             Away(watch);
+            MeasureQuality(watch, bout);
             ReadKeys(watch);
             PadPanels(watch);
             HudKit.Show(_root, !_photo);
@@ -357,6 +358,7 @@ namespace Hacs.Player
         private SideNumbers Numbers(BattleCount c) => new SideNumbers
         {
             Start = c.Start, Fit = c.Fit, Hurt = c.Hurt, Dead = c.Dead, Fled = c.Fled, Broke = c.Broke, Taken = c.Taken, Rallied = c.Rallied,
+            ToShot = c.ToShot, ToGuns = c.ToGuns, ToHorse = c.ToHorse, ToHand = c.ToHand,
             General = c.General == null ? null : ShortOf(c.General), GeneralFell = c.GeneralFell,
         };
 

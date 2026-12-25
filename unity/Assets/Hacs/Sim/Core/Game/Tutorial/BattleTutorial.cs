@@ -86,7 +86,8 @@ namespace Hacs.Game.Tutorial
             {
                 case "line": return p.LineFormed;
                 case "toggle": return p.OtherShape && p.LineFormed;
-                case "march": return p.Advanced >= BattleTutorialSpec.AdvanceFor && p.FellBack && p.Halted;
+                // (this port's: the orders count as they are given; the web asked the line to have gone a metre first, and three keys pressed quickly passed nothing, without a word)
+                case "march": return p.AdvanceGiven && p.FellBack && p.Halted;
                 case "fire": return p.Fire == "good";
                 // He and his retainers both strike them from behind; or none of them is left in the fight (out, or fled the field).
                 case "charge": return (p.GeneralRear >= 1 && p.GuardRear >= 1) || p.Won;
@@ -219,7 +220,7 @@ namespace Hacs.Game.Tutorial
     /// <summary>battletutorial.js:292 battleProgress(): a step's progress, from nothing.</summary>
     public sealed class BattleProgress
     {
-        public bool LineFormed, OtherShape, FellBack, Halted, Won;
+        public bool LineFormed, OtherShape, AdvanceGiven, FellBack, Halted, Won;
         public double Advanced;
         /// <summary>The fire step's verdict once good ('good'), else null.</summary>
         public string Fire;
@@ -427,7 +428,8 @@ namespace Hacs.Game.Tutorial
             else if (key == "march")
             {
                 if (order?.Kind == "advance") progress.Advanced = Js.Max(progress.Advanced, seen.Advanced);
-                if (fresh && order.Kind == "fallback" && progress.Advanced >= BattleTutorialSpec.AdvanceFor) progress.FellBack = true;
+                if (order?.Kind == "advance") progress.AdvanceGiven = true;
+                if (fresh && order.Kind == "fallback" && progress.AdvanceGiven) progress.FellBack = true;
                 // (Halted: Hold given once he has fallen back.)
                 if (fresh && order.Kind == "hold" && progress.FellBack) progress.Halted = true;
             }

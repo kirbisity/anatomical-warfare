@@ -129,11 +129,9 @@ namespace Hacs.Sim.Tests
             Assert.That(run.Done, Is.False, "fall back and hold without an advance first");
             run.Observe(Quiet("advance", 3, advanced: 0.4), Tick);
             run.Observe(Quiet("fallback", 4), Tick);
-            Assert.That(run.Progress.FellBack, Is.False, "an advance of a step is not an advance");
-            run.Observe(Quiet("advance", 5, advanced: 1.6), Tick);
-            run.Observe(Quiet("fallback", 6), Tick);
+            Assert.That(run.Progress.FellBack, Is.True, "this port: an order given counts, however far the line has gone (the web wanted a metre)");
             Assert.That(run.Done, Is.False, "not halted yet");
-            run.Observe(Quiet("hold", 7), Tick);
+            run.Observe(Quiet("hold", 5), Tick);
             Assert.That(run.Done, Is.True);
         }
 

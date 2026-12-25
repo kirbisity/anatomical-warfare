@@ -144,8 +144,8 @@
     "zh": "手机低"
   },
   "settings.quality.auto.text": {
-    "en": "The frame rate picks the pixels and the detail. A phone starts a step down.",
-    "zh": "按帧率决定分辨率和细节。手机会从低一档开始。"
+    "en": "The game measures itself: a fight under 40 frames a second takes the picture one step down. Choose Auto again to begin afresh.",
+    "zh": "游戏自己测量：若一场战斗低于每秒 40 帧，画质就降一档。重新选“自动”即可从头测。"
   },
   "settings.quality.high.text": {
     "en": "Everything on at full pixels, on any device: sun shafts, shaded air, all the grass and snow. A phone may run slow and warm.",

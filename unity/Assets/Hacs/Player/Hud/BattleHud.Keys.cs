@@ -213,7 +213,7 @@ namespace Hacs.Player
         /// <summary>The panel a pad works now (PadScreens): the pause, or the end; null while the fight is watched or played.</summary>
         public VisualElement PadPanel => _root == null || _root.style.display == DisplayStyle.None || _photo ? null : PauseOpen ? _pause : _end != null && _end.style.display == DisplayStyle.Flex ? _end : null;
 
-        /// <summary>Menu opens and closes the pause (on the end's panel it is the next fight); watching, A takes command, Y stands back, View opens the list of what happened, the
+        /// <summary>Menu opens and closes the pause; watching, A takes command, Y stands back, View opens the list of what happened, the
         /// sticks turn the camera.</summary>
         private void PadPanels(LiveWatch watch)
         {
@@ -223,7 +223,8 @@ namespace Hacs.Player
             if (_photo) return;
             if (pad.Pressed(PadKey.Menu))
             {
-                if (PadPanel == _end) Again(); else PauseOpen = !PauseOpen;
+                // (on the end too it is the pause: a battle begun again by the button that means "stop" was a surprise)
+                PauseOpen = !PauseOpen;
                 return;
             }
             if (PadPanel != null || watch.Played) return;

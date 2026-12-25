@@ -54,6 +54,8 @@ namespace Hacs.Sim.AI
             var spec = d.Command.Command.March;
             var places = new List<double[]>();
             var lags = new List<double>();
+            List<double> ids = command.Marching;
+            ids.Clear();
             OrderGiven given = OrderGiven.Of(command);
             for (int i = 0; i < world.Fighters.Count; i++)
             {
@@ -62,6 +64,7 @@ namespace Hacs.Sim.AI
                 double[] place = MarchPlace(world, given, fighter);
                 if (place == null) continue;
                 places.Add(place);
+                ids.Add(fighter.Id);
                 // (a man on the march who is before his place waits for it: the line does not wait for him)
                 double[] me = CommandAt(fighter);
                 bool before = fighter.MarchesAtEase && command.Heading != null && (place[0] - me[0]) * command.Heading[0] + (place[1] - me[1]) * command.Heading[1] < 0;
@@ -100,13 +103,78 @@ namespace Hacs.Sim.AI
             }
             double back = spec.FallBack * dressing * dt;
             if (back <= 0) return;
-            foreach (double[] place in places) // js-for-of (some)
+            if (!GoOnBack(d, world, command, ids, places, heading))
             {
-                if (!ShutBehind(d, world, place, heading)) continue;
                 if (command.By is double giver) Refuse(world, giver, command.Kind, "noRoom", command.Serial);
                 return;
             }
             command.Offset = new[] { command.Offset[0] - heading[0] * back, command.Offset[1] - heading[1] * back };
+        }
+
+        /// <summary>How near a man falls back upon one who has stopped behind him (m), and how far to either side of his way back that one counts as behind him (m): the ranks' own spacing, and half of it.</summary>
+        private const double StopApart = 1.15, StopAside = 0.6;
+
+        /// <summary>
+        /// Who can go no further back stops, and stops only himself (Unity's own; the source halted all of them where any man's way was shut): he whose own way back is shut, and he who has come up
+        /// to a man who has stopped behind him. Whether anybody still goes on.
+        /// </summary>
+        private static bool GoOnBack(AiData d, World world, Command command, List<double> ids, List<double[]> places, double[] heading)
+        {
+            List<int> going = command.Going;
+            going.Clear();
+            for (int i = 0; i < ids.Count; i++)
+            {
+                if (command.Stopped != null && command.Stopped.ContainsKey(ids[i])) continue;
+                if (ShutBehind(d, world, places[i], heading)) Stop(command, ids[i], places[i]);
+                else going.Add(i);
+            }
+            if (command.Stopped == null) return true;
+            // (One stopped may stop the man before him, and he the next: until nobody more is.)
+            for (bool more = true; more;)
+            {
+                more = false;
+                for (int k = going.Count - 1; k >= 0; k--)
+                {
+                    double[] place = places[going[k]];
+                    bool shut = false;
+                    foreach (KeyValuePair<double, double[]> stopped in command.Stopped) // js-for-of (some)
+                    {
+                        double x = place[0] - stopped.Value[0], z = place[1] - stopped.Value[1], along = x * heading[0] + z * heading[1];
+                        if (along > 0 && along <= StopApart && System.Math.Abs(z * heading[0] - x * heading[1]) < StopAside) { shut = true; break; }
+                    }
+                    if (!shut) continue;
+                    Stop(command, ids[going[k]], place);
+                    going.RemoveAt(k);
+                    more = true;
+                }
+            }
+            return going.Count > 0;
+        }
+
+        private static void Stop(Command command, double id, double[] place) => (command.Stopped ??= new OrderedMap<double, double[]>())[id] = (double[])place.Clone();
+
+        /// <summary>
+        /// Another order after a fall back in which some had stopped at the field's edge: the ranks' anchor comes forward by as much as brings the slots that lie off the field back to where their men
+        /// stopped; those who had gone on step up into their ranks again. For those slots alone: a man whom a tree or a wall's corner stopped has open ground behind it by now, and goes to his slot round it
+        /// (the whole body is not called up to him, toward the enemy it was ordered away from).
+        /// </summary>
+        private static void SettleStopped(AiData d, World world, string corner)
+        {
+            GroupCommand arms = ArmsOf(world, corner);
+            Command standing = arms?.Foot ?? SideCommandOf(world, corner);
+            Formation formation = FormationNamed(world, corner);
+            if (standing?.Stopped == null || standing.Heading == null || formation?.Anchor == null || world.Arena == null) return;
+            double forward = 0, edge = d.Command.Command.March.Edge;
+            for (int i = 0; i < formation.Members.Length; i++)
+            {
+                double id = formation.Members[i];
+                Fighter man = world.Fighters[(int)id];
+                if (man.State != "up" || man.Panicked == true || man.Fled == true || man.Slot == null || !standing.Stopped.TryGetValue(id, out double[] at)) continue;
+                double[] slot = FormationFns.SlotAt(formation, man.Slot);
+                if (System.Math.Abs(slot[0]) <= world.Arena.HalfX - edge && System.Math.Abs(slot[1]) <= world.Arena.HalfZ - edge) continue;
+                forward = Js.Max(forward, (at[0] - slot[0]) * standing.Heading[0] + (at[1] - slot[1]) * standing.Heading[1]);
+            }
+            formation.Anchor = new[] { formation.Anchor[0] + standing.Heading[0] * forward, formation.Anchor[1] + standing.Heading[1] * forward };
         }
 
         // ---- the march at ease (Unity's own) -----------------------------------------------------------------------------------------------------
