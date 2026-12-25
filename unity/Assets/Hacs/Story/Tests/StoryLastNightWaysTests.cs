@@ -40,9 +40,9 @@ namespace Hacs.Story.Tests
                     if (clock.Elapsed.TotalSeconds > 120) Assert.Fail("over 120 s of real time at " + w.Time.ToString("0") + " s of the night");
                     think(w, dt);
                     if (next >= points.Count) return;
-                    // (Whoever is cold and comes by coals stays at them until his hands are warm again, as a player would who sees his breath and his fingers go.)
+                    // (Whoever is cold and comes by coals stays at them until his hands are warm again. The silent way needs it: gone without a stop, the cold takes the daughter's strength to rise at some six minutes, chill 0.8.)
                     double chill = Hacs.Sim.Physics.Afflictions.ChillOf(me);
-                    if (w.Climate.Air > 7 && (warms || chill > 0.3) && chill > 0.15) { warms = true; warmed += dt; nearer = w.Time; me.Move = 0; me.GoTo = null; return; }
+                    if (w.Climate.Air > 7 && (warms || chill > 0.2) && chill > 0.05) { warms = true; warmed += dt; nearer = w.Time; me.Move = 0; me.GoTo = null; return; }
                     warms = false;
                     double far = StoryMinds.Flat(me, points[next].At);
                     while (next < points.Count && far < (points[next].Low ? 0.35 : 0.5)) { next++; if (next % 5 == 0) chills += " " + next + ":" + chill.ToString("0.00"); left = double.NaN; if (next < points.Count) far = StoryMinds.Flat(me, points[next].At); }
