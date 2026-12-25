@@ -322,9 +322,9 @@ man("street1", "burnt", "samurai", (82, 1), PI, **samurai(1))
 man("street2", "burnt", "yari", (82, 3.2), PI, **FOOT)
 man("wall1", "river", "yari", (3.3, 104), 0, y=4.2, patrol=[[3.3, 104], [3.3, 121]], **FOOT)
 man("wall2", "river", "yari", (3.4, 134), 0, y=4.2, patrol=[[3.4, 134], [3.4, 149]], **FOOT)
-# He who follows by the snow: he warms himself at the burnt-down fire at the end of the family's lane, his back to it; after the first five minutes and a half he goes down the lane, through the breach
+# He who follows by the snow: he warms himself at the burnt-down fire at the end of the family's lane, his back to the lane; after the first five minutes and a half he goes down the lane, through the breach
 # into the family's yard and back, without a light, and on by the west lane to the back alley, until he comes on prints. From then on he is wherever the player has gone over snow (StoryTracks), and leaves his own beside them.
-round_of("tracker", "burnt", "yari", [[33.3, 4.4], [33, 27.6], [27.5, 24.4], [33, 27.6], [33, 42], [33, 66], [33, 99]], facing=PI / 2, tracks=330, **FOOT)
+round_of("tracker", "burnt", "yari", [[33.3, 4.4], [33, 27.6], [27.5, 24.4], [33, 27.6], [33, 42], [33, 66], [33, 99]], facing=-PI / 2, tracks=330, **FOOT)
 man("ice1", "bank", "samurai", (30, 190), PI, y=-1.6, **SAMURAI)
 man("ice2", "bank", "yari", (33, 191), PI, y=-1.6, **FOOT)
 man("ice3", "bank", "yari", (50, 190), PI, y=-1.6, patrol=[[50, 190], [22, 190]], **FOOT)
