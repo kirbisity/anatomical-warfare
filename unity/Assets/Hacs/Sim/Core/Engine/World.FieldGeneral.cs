@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
@@ -24,7 +24,7 @@ namespace Hacs.Sim.Engine
     public sealed partial class World
     {
         /// <summary>Each side's general's mind by corner, for the sides nobody plays; null until the first look.</summary>
-        public Dictionary<string, FieldGeneral> FieldGenerals { get; internal set; }
+        public OrderedMap<string, FieldGeneral> FieldGenerals { get; internal set; }
 
         /// <summary>The sides nobody plays are given no orders, as before there were generals: for measuring one against the other (Tests/Bench/GeneralBench.cs).</summary>
         public bool NoFieldGenerals;
