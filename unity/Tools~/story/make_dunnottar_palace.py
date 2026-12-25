@@ -188,6 +188,9 @@ opening("west-back-upper", "z", WZ0, WZ1, WX0, IX0, UP - 0.3, EAVE, [(m - 0.55, 
 for k in range(6): wall("west-cross", IX0, IX1, rooms[k][1], rooms[k + 1][0], QY, UP - 0.3)
 opening("west-south", "x", WX0, WX1, WZ0, WZ0 + T, QY, EAVE, [(IX0 + 0.4, IX0 + 1.6, UP, UP + 2.1)])
 opening("west-north", "x", WX0, WX1, WZ1 - T, WZ1, QY, EAVE, [(182.0, 183.4, UP, UP + 2.1)])
+# (a low bed of boards for each sleeper, his head to the room's north wall; his post is under his hips)
+BED, BEDS = QY + 0.14, [(k, 180.6 + 2.6 * s) for k in (0, 1, 2, 4, 5) for s in (0, 1)]
+for k, x in BEDS: slab("bed", x - 0.45, x + 0.45, rooms[k][1] - 2.1, rooms[k][1] - 0.12, BED, QY, "timber"); dress(kind="straw", id="bed-straw", at=[r4(x), r4(rooms[k][1] - 1.11)], size=[0.9, 1.98], y=[BED, BED + 0.05])
 slab("gallery-floor", IX0, IX1, WZ0 + T, WZ1 - T, UP, UP - 0.3, "timber"); slab("roof-floor-west", WX0, WX1, WZ0, WZ1, LEADS, EAVE, "slate")
 for k, m in enumerate(mid):
     hole("doorframe", "lodging-door-%d" % (k + 1), WX1, m - 0.6, QY, QY + 2.1, 1.2, E); hole("slit", "lodging-slit", WX1, m + 1.3, QY + 1.1, QY + 2.1, 0.4, E)
@@ -298,7 +301,7 @@ place["areas"] = O([
     ("green", [box(158, 178.5, 4, 50, 45.5, 60), box(169, 171.6, 49, 51.4, 46.9, 60), box(172, 178.5, -2, 4, 45.5, 60)]),
     ("ward", [box(86.6, 158, -36.5, 50), box(158, 178.5, -36.5, 4), box(178.5, 205, -36.5, -3, 46, 60)])])
 place["ground"] = G
-place["later"] = LATER + [O(id="muster-roll", area="silver", at=[187.2, -1.8, UP], note="the muster roll, nine months unpaid, and the order that brought the Honours here"), O(id="chairs-and-pallets", area="lodgings", note="a pallet under each sleeper: they stand until a lying pose is theirs")]
+place["later"] = LATER + [O(id="muster-roll", area="silver", at=[187.2, -1.8, UP], note="the muster roll, nine months unpaid, and the order that brought the Honours here")]
 place["doors"] = [O(link="watergate-postern", at=[148.25, 51.9], size=[0.5, 1.4], bottom=38, top=40.2, stone="iron"),
                   O(link="eastrange-whigs", at=[217.2, 24.4], size=[1.2, 0.4], bottom=KY, top=QY + 1.8),
                   O(link="greatchamber-litroom", at=[213.2, 49.1], size=[1.2, 0.4], bottom=UP, top=UP + 2.1),
@@ -349,7 +352,7 @@ man("sergeant", "eastrange", G_, 217.5, QY, 20, W, "scotsBuff", 1, "Sergeant Gor
 who = ["Davie Ross", "Tam Young", "Hob Elder", "Rory Munro", "Ned Forbes", "Patrick Hog", "Jamie Low", "Andrew Mair", "Dand Kerr", "Watty Shaw"]
 for i, (k, s) in enumerate([(k, s) for k in (0, 1, 2, 4, 5) for s in (0, 1)]):
     pike = i % 2 == 0
-    man("sleeper-%d" % (i + 1), "lodgings", S_ if pike else K_, 180.6 + 2.6 * s, QY, rooms[k][1] - 0.8, S, "scotsPike" if pike else "scotsGarrison", i % 4 if pike else [6, 7, 8, 1, 4][i // 2], who[i], sleeps=True)
+    man("sleeper-%d" % (i + 1), "lodgings", S_ if pike else K_, 180.6 + 2.6 * s, BED, rooms[k][1] - 1.15, S, "scotsPike" if pike else "scotsGarrison", i % 4 if pike else [6, 7, 8, 1, 4][i // 2], who[i], "halberd" if pike else None, sleeps=True)
 man("cook", "kitchen", SV, 197.4, KY, 46.4, N, "scotsFolk", 9, "Bessie the cook", kind="servant"); man("scullion", "kitchen", SV, 206.5, KY, 46, W, "scotsFolk", 7, "Marion", kind="servant"); man("turnspit", "kitchen", PR, 193.2, KY, 46.8, E, "scotsFolk", 3, "Wee Alec", kind="servant")
 for i, (z, o, d, n) in enumerate([(28.5, "scotsGarrison", 9, "An unpaid soldier"), (30.4, "scotsFolk", 1, "An unpaid soldier"), (32.2, "scotsFolk", 3, "An unpaid soldier"), (38.2, "scotsFolk", 2, "An unpaid soldier"), (39.6, "scotsFolk", 4, "A fisher of the haven"), (36.6, "scotsFolk", 1, "A one-eyed trooper")]):
     man("held-%d" % (i + 1), "whigs", PR, 219.4, KY, z, W, o, d, n, kind="servant")

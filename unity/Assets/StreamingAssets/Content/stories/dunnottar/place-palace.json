@@ -17317,6 +17317,166 @@
   {
    "kind": "slab",
    "at": [
+    180.6,
+    6.19
+   ],
+   "size": [
+    0.901,
+    1.981
+   ],
+   "yaw": 0,
+   "top": 45.14,
+   "bottom": 45.0,
+   "id": "bed",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.2,
+    6.19
+   ],
+   "size": [
+    0.901,
+    1.981
+   ],
+   "yaw": 0,
+   "top": 45.14,
+   "bottom": 45.0,
+   "id": "bed",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    180.6,
+    11.49
+   ],
+   "size": [
+    0.901,
+    1.981
+   ],
+   "yaw": 0,
+   "top": 45.14,
+   "bottom": 45.0,
+   "id": "bed",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.2,
+    11.49
+   ],
+   "size": [
+    0.901,
+    1.981
+   ],
+   "yaw": 0,
+   "top": 45.14,
+   "bottom": 45.0,
+   "id": "bed",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    180.6,
+    16.79
+   ],
+   "size": [
+    0.901,
+    1.981
+   ],
+   "yaw": 0,
+   "top": 45.14,
+   "bottom": 45.0,
+   "id": "bed",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.2,
+    16.79
+   ],
+   "size": [
+    0.901,
+    1.981
+   ],
+   "yaw": 0,
+   "top": 45.14,
+   "bottom": 45.0,
+   "id": "bed",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    180.6,
+    27.39
+   ],
+   "size": [
+    0.901,
+    1.981
+   ],
+   "yaw": 0,
+   "top": 45.14,
+   "bottom": 45.0,
+   "id": "bed",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.2,
+    27.39
+   ],
+   "size": [
+    0.901,
+    1.981
+   ],
+   "yaw": 0,
+   "top": 45.14,
+   "bottom": 45.0,
+   "id": "bed",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    180.6,
+    32.69
+   ],
+   "size": [
+    0.901,
+    1.981
+   ],
+   "yaw": 0,
+   "top": 45.14,
+   "bottom": 45.0,
+   "id": "bed",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.2,
+    32.69
+   ],
+   "size": [
+    0.901,
+    1.981
+   ],
+   "yaw": 0,
+   "top": 45.14,
+   "bottom": 45.0,
+   "id": "bed",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
     182.35,
     21.0
    ],
@@ -23543,11 +23703,6 @@
     50.0
    ],
    "note": "the muster roll, nine months unpaid, and the order that brought the Honours here"
-  },
-  {
-   "id": "chairs-and-pallets",
-   "area": "lodgings",
-   "note": "a pallet under each sleeper: they stand until a lying pose is theirs"
   }
  ],
  "doors": [
@@ -24631,14 +24786,15 @@
    "preset": "dunnottarSoldier",
    "post": [
     180.6,
-    45.0,
-    6.5
+    45.14,
+    6.15
    ],
    "facing": -1.5707963267948966,
    "outfit": [
     "scotsPike",
     0
    ],
+   "style": "halberd",
    "name": "Davie Ross",
    "sleeps": true
   },
@@ -24648,8 +24804,8 @@
    "preset": "dunnottarMatchlock",
    "post": [
     183.2,
-    45.0,
-    6.5
+    45.14,
+    6.15
    ],
    "facing": -1.5707963267948966,
    "outfit": [
@@ -24665,14 +24821,15 @@
    "preset": "dunnottarSoldier",
    "post": [
     180.6,
-    45.0,
-    11.8
+    45.14,
+    11.45
    ],
    "facing": -1.5707963267948966,
    "outfit": [
     "scotsPike",
     2
    ],
+   "style": "halberd",
    "name": "Hob Elder",
    "sleeps": true
   },
@@ -24682,8 +24839,8 @@
    "preset": "dunnottarMatchlock",
    "post": [
     183.2,
-    45.0,
-    11.8
+    45.14,
+    11.45
    ],
    "facing": -1.5707963267948966,
    "outfit": [
@@ -24699,14 +24856,15 @@
    "preset": "dunnottarSoldier",
    "post": [
     180.6,
-    45.0,
-    17.1
+    45.14,
+    16.75
    ],
    "facing": -1.5707963267948966,
    "outfit": [
     "scotsPike",
     0
    ],
+   "style": "halberd",
    "name": "Ned Forbes",
    "sleeps": true
   },
@@ -24716,8 +24874,8 @@
    "preset": "dunnottarMatchlock",
    "post": [
     183.2,
-    45.0,
-    17.1
+    45.14,
+    16.75
    ],
    "facing": -1.5707963267948966,
    "outfit": [
@@ -24733,14 +24891,15 @@
    "preset": "dunnottarSoldier",
    "post": [
     180.6,
-    45.0,
-    27.7
+    45.14,
+    27.35
    ],
    "facing": -1.5707963267948966,
    "outfit": [
     "scotsPike",
     2
    ],
+   "style": "halberd",
    "name": "Jamie Low",
    "sleeps": true
   },
@@ -24750,8 +24909,8 @@
    "preset": "dunnottarMatchlock",
    "post": [
     183.2,
-    45.0,
-    27.7
+    45.14,
+    27.35
    ],
    "facing": -1.5707963267948966,
    "outfit": [
@@ -24767,14 +24926,15 @@
    "preset": "dunnottarSoldier",
    "post": [
     180.6,
-    45.0,
-    33.0
+    45.14,
+    32.65
    ],
    "facing": -1.5707963267948966,
    "outfit": [
     "scotsPike",
     0
    ],
+   "style": "halberd",
    "name": "Dand Kerr",
    "sleeps": true
   },
@@ -24784,8 +24944,8 @@
    "preset": "dunnottarMatchlock",
    "post": [
     183.2,
-    45.0,
-    33.0
+    45.14,
+    32.65
    ],
    "facing": -1.5707963267948966,
    "outfit": [
@@ -24968,6 +25128,166 @@
   }
  ],
  "dress": [
+  {
+   "kind": "straw",
+   "id": "bed-straw",
+   "at": [
+    180.6,
+    6.19
+   ],
+   "size": [
+    0.9,
+    1.98
+   ],
+   "y": [
+    45.14,
+    45.19
+   ]
+  },
+  {
+   "kind": "straw",
+   "id": "bed-straw",
+   "at": [
+    183.2,
+    6.19
+   ],
+   "size": [
+    0.9,
+    1.98
+   ],
+   "y": [
+    45.14,
+    45.19
+   ]
+  },
+  {
+   "kind": "straw",
+   "id": "bed-straw",
+   "at": [
+    180.6,
+    11.49
+   ],
+   "size": [
+    0.9,
+    1.98
+   ],
+   "y": [
+    45.14,
+    45.19
+   ]
+  },
+  {
+   "kind": "straw",
+   "id": "bed-straw",
+   "at": [
+    183.2,
+    11.49
+   ],
+   "size": [
+    0.9,
+    1.98
+   ],
+   "y": [
+    45.14,
+    45.19
+   ]
+  },
+  {
+   "kind": "straw",
+   "id": "bed-straw",
+   "at": [
+    180.6,
+    16.79
+   ],
+   "size": [
+    0.9,
+    1.98
+   ],
+   "y": [
+    45.14,
+    45.19
+   ]
+  },
+  {
+   "kind": "straw",
+   "id": "bed-straw",
+   "at": [
+    183.2,
+    16.79
+   ],
+   "size": [
+    0.9,
+    1.98
+   ],
+   "y": [
+    45.14,
+    45.19
+   ]
+  },
+  {
+   "kind": "straw",
+   "id": "bed-straw",
+   "at": [
+    180.6,
+    27.39
+   ],
+   "size": [
+    0.9,
+    1.98
+   ],
+   "y": [
+    45.14,
+    45.19
+   ]
+  },
+  {
+   "kind": "straw",
+   "id": "bed-straw",
+   "at": [
+    183.2,
+    27.39
+   ],
+   "size": [
+    0.9,
+    1.98
+   ],
+   "y": [
+    45.14,
+    45.19
+   ]
+  },
+  {
+   "kind": "straw",
+   "id": "bed-straw",
+   "at": [
+    180.6,
+    32.69
+   ],
+   "size": [
+    0.9,
+    1.98
+   ],
+   "y": [
+    45.14,
+    45.19
+   ]
+  },
+  {
+   "kind": "straw",
+   "id": "bed-straw",
+   "at": [
+    183.2,
+    32.69
+   ],
+   "size": [
+    0.9,
+    1.98
+   ],
+   "y": [
+    45.14,
+    45.19
+   ]
+  },
   {
    "kind": "doorframe",
    "id": "lodging-door-1",
