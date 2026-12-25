@@ -107,6 +107,54 @@
    "en": "No one left Pyongyang.",
    "zh": "无人离开平壤。"
   },
+  "say.death.cold": {
+   "en": "The cold killed you.",
+   "zh": "你冻死了。"
+  },
+  "say.death.blade": {
+   "en": "A blade killed you.",
+   "zh": "你死在刀刃之下。"
+  },
+  "say.death.river": {
+   "en": "You drowned in the river.",
+   "zh": "你淹死在江里。"
+  },
+  "say.death.fall": {
+   "en": "The fall killed you.",
+   "zh": "你摔死了。"
+  },
+  "say.death.fire": {
+   "en": "The fire killed you.",
+   "zh": "你被火烧死了。"
+  },
+  "teach.still": {
+   "en": "Lie still.",
+   "zh": "别动。"
+  },
+  "teach.breath": {
+   "en": "Hold {key} to hold your breath.",
+   "zh": "按住 {key}，屏住呼吸。"
+  },
+  "teach.breath.pad": {
+   "en": "Hold LB to hold your breath.",
+   "zh": "按住 LB，屏住呼吸。"
+  },
+  "teach.soft": {
+   "en": "Hold {key} to walk softly.",
+   "zh": "按住 {key}，放轻脚步。"
+  },
+  "teach.soft.pad": {
+   "en": "Push the stick a little to walk softly.",
+   "zh": "轻推摇杆，放轻脚步。"
+  },
+  "teach.up": {
+   "en": "{key}: get up, or go down again.",
+   "zh": "{key}：起身，或再伏下。"
+  },
+  "teach.up.pad": {
+   "en": "View: get up, or go down again.",
+   "zh": "View 键：起身，或再伏下。"
+  },
   "area.house": {
    "en": "The burnt quarter",
    "zh": "焚毁的街区"
@@ -146,6 +194,74 @@
   "act.rest": {
    "en": "Hide",
    "zh": "躲藏"
+  },
+  "act.look": {
+   "en": "Look",
+   "zh": "看"
+  },
+  "act.lie": {
+   "en": "Lie down",
+   "zh": "躺下"
+  },
+  "area.wallfoot": {
+   "en": "The town wall",
+   "zh": "城墙根"
+  },
+  "area.untouched": {
+   "en": "The market street",
+   "zh": "市街"
+  },
+  "area.roof": {
+   "en": "The market street",
+   "zh": "市街"
+  },
+  "look.ladder": {
+   "en": "A ladder against the wall, an arm's length too short. Those who tried it lie at its foot.",
+   "zh": "墙根靠着一架梯子，短了一臂。爬过的人躺在梯子下面。"
+  },
+  "look.ladder.name": {
+   "en": "The ladder",
+   "zh": "梯子"
+  },
+  "look.shoes": {
+   "en": "Five pairs of shoes on the step, toes to the door. The floor is warm. Nobody is in the house.",
+   "zh": "台阶上摆着五双鞋，鞋尖朝着门。炕是热的。屋里没有人。"
+  },
+  "look.shoes.name": {
+   "en": "The shoes",
+   "zh": "鞋"
+  },
+  "look.under": {
+   "en": "An old man under the floor, knees drawn up, a quilt round him. Frozen.",
+   "zh": "地板下躺着一个老人，蜷着腿，裹着被子。已经冻硬了。"
+  },
+  "look.under.name": {
+   "en": "The old man",
+   "zh": "老人"
+  },
+  "look.fires": {
+   "en": "The whole south town glows. Far over the river, a row of small fires.",
+   "zh": "整个城南都泛着红光。江对岸很远的地方，有一排小小的火。"
+  },
+  "look.fires.name": {
+   "en": "The fires",
+   "zh": "火光"
+  },
+  "card.slept.father": {
+   "en": "The floor was warm. He lay down on it, only until the feeling came back into his hands.",
+   "zh": "炕是热的。他躺了下去，只想等手上有了知觉。"
+  },
+  "card.slept.daughter": {
+   "en": "The floor was warm. She lay down on it, only until the feeling came back into her hands.",
+   "zh": "炕是热的。她躺了下去，只想等手上有了知觉。"
+  },
+  "card.slept.2": {
+   "en": "It was light when the door slid open.",
+   "zh": "门被拉开的时候，天已经亮了。"
+  },
+  "end.slept": {
+   "en": "The Last Night",
+   "zh": "最后一夜"
   }
  }
 }

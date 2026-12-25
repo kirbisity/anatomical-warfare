@@ -68,6 +68,8 @@ namespace Hacs.Story
         public double Lit;
         /// <summary>Its height where it does not stand on the open ground (a candle in a room: it lights only its own floor), and how it is shown ("ember", "lantern", "candle"; null: a lantern on its post).</summary>
         public double? Y;
+        /// <summary>How far over that height (or the ground) it hangs, where the file says it (`high`); null: as its kind burns (StoryMinds.Burns).</summary>
+        public double? High;
         public string Show;
     }
 
@@ -222,6 +224,29 @@ namespace Hacs.Story
         public readonly List<StorySmoke> Smoke = new List<StorySmoke>();
         /// <summary>Where it is warmer than the open night (the place's `warm`): a box and its air (C): a room over coals, a floor the fire has heated. The player's body has the air he is in.</summary>
         public readonly List<KeyValuePair<StoryBox, double>> Warm = new List<KeyValuePair<StoryBox, double>>();
+        /// <summary>Where the garrison has trodden the snow so hard that no one man's print shows (the place's `trodden`: boxes; StoryPrints).</summary>
+        public readonly List<StoryBox> Trodden = new List<StoryBox>();
+        /// <summary>Whether a foot set down at that height leaves a print there: in the snow of the open ground, and not on any floor laid over it, nor where it is trodden hard.</summary>
+        public bool KeepsPrint(double x, double z, double y)
+        {
+            for (int i = 0; i < Trodden.Count; i++) if (Trodden[i].Holds(x, z, y + 0.9)) return false;
+            double best = double.NegativeInfinity;
+            string style = "snow";
+            for (int i = 0; i < Ground.Count; i++)
+            {
+                SectionTerrain part = Ground[i];
+                if (part.Kind == "wall" || part.Kind == "ceiling" || part.Kind == "field" || part.Size == null) continue;
+                double dx = x - part.At[0], dz = z - part.At[1], cos = Math.Cos(part.Yaw), sin = Math.Sin(part.Yaw);
+                double u = dx * cos - dz * sin, v = dx * sin + dz * cos;
+                if (Math.Abs(u) > part.Size[0] / 2 || Math.Abs(v) > part.Size[1] / 2) continue;
+                double top = part.Kind == "ramp" ? part.From.Value + (part.To.Value - part.From.Value) * (u / part.Size[0] + 0.5) : part.Top ?? 0;
+                if (top > y + 0.2 || top < y - 0.35 || top <= best) continue;
+                best = top;
+                style = part.Style;
+            }
+            return style == "snow";
+        }
+
         /// <summary>The place's air by the simulation's name (its climate), and whether its ground chills a man who lies on it.</summary>
         public string Climate;
         public bool GroundChill;
@@ -315,7 +340,7 @@ namespace Hacs.Story
             if (root.Has("lights"))
                 for (int i = 0; i < root["lights"].Count; i++)
                     place.Lights.Add(new StoryLight { At = Numbers(root["lights"][i]["at"]), Reach = root["lights"][i]["reach"].Number(), Lit = root["lights"][i]["lit"].Number(),
-                        Y = root["lights"][i].Has("y") ? root["lights"][i]["y"].Number() : (double?)null, Show = root["lights"][i].Has("show") ? root["lights"][i]["show"].Text() : null });
+                        Y = root["lights"][i].Has("y") ? root["lights"][i]["y"].Number() : (double?)null, High = root["lights"][i].Has("high") ? root["lights"][i]["high"].Number() : (double?)null, Show = root["lights"][i].Has("show") ? root["lights"][i]["show"].Text() : null });
             if (root.Has("climate")) place.Climate = root["climate"].Text();
             if (root.Has("ground_chill")) place.GroundChill = root["ground_chill"].Bool();
             if (root.Has("searched")) for (int i = 0; i < root["searched"].Count; i++) place.Searched.Add(StoryHouse.Of(root["searched"][i]));
@@ -324,6 +349,7 @@ namespace Hacs.Story
             if (root.Has("opening")) place.Opening = StoryOpening.Of(root["opening"]);
             if (root.Has("start") && root["start"].Has("low")) place.StartLow = root["start"]["low"].Bool();
             if (root.Has("warm")) for (int i = 0; i < root["warm"].Count; i++) place.Warm.Add(new KeyValuePair<StoryBox, double>(Box(root["warm"][i]), root["warm"][i]["air"].Number()));
+            if (root.Has("trodden")) for (int i = 0; i < root["trodden"].Count; i++) place.Trodden.Add(Box(root["trodden"][i]));
             if (root.Has("smoke")) for (int i = 0; i < root["smoke"].Count; i++) place.Smoke.Add(StorySmoke.Of(root["smoke"][i]));
             if (root.Has("men"))
                 for (int i = 0; i < root["men"].Count; i++)
@@ -363,6 +389,30 @@ namespace Hacs.Story
         }
 
         /// <summary>The file is the picture's plan ([east, north], facings counter-clockwise from east): turned here, once, into the simulation's space.</summary>
+        private string _stamp;
+
+        /// <summary>What the place is made of, in a word: its men in their order, its ground and its doors. A save of a world made of another is not loaded as it stands.</summary>
+        public string Stamp
+        {
+            get
+            {
+                if (_stamp != null) return _stamp;
+                ulong hash = 14695981039346656037;
+                void Add(string text) { unchecked { foreach (char c in text ?? "-") { hash ^= c; hash *= 1099511628211; } hash ^= 31; hash *= 1099511628211; } }
+                void Number(double? value) => Add(value == null ? null : value.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                foreach (StoryMan man in Men) { Add(man.Id); Add(man.Preset); Add(man.Kind); Add(man.Outfit); }
+                foreach (SectionTerrain solid in Ground)
+                {
+                    Add(solid.Kind);
+                    if (solid.At != null) foreach (double v in solid.At) Number(v);
+                    if (solid.Size != null) foreach (double v in solid.Size) Number(v);
+                    Number(solid.Top); Number(solid.Bottom); Number(solid.From); Number(solid.To);
+                }
+                foreach (StoryDoor door in Doors) { Add(door.Gate); foreach (double v in door.At) Number(v); Number(door.Bottom); Number(door.Top); }
+                return _stamp = hash.ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+
         private void Turn()
         {
             double[] start = StorySpace.Ground(StartAt[0], StartAt[2]);
@@ -386,7 +436,14 @@ namespace Hacs.Story
                 Doors[i].At = StorySpace.Ground(Doors[i].At[0], Doors[i].At[1]);
                 Doors[i].Yaw = StorySpace.Yaw(Doors[i].Yaw);
             }
-            for (int i = 0; i < Spots.Count; i++) Spots[i].At = StorySpace.Ground(Spots[i].At[0], Spots[i].At[1]);
+            for (int i = 0; i < Spots.Count; i++)
+            {
+                Spots[i].At = StorySpace.Ground(Spots[i].At[0], Spots[i].At[1]);
+                if (Spots[i].Rings == null) continue;
+                double[] rings = StorySpace.Ground(Spots[i].Rings[0], Spots[i].Rings[1]);
+                Spots[i].Rings[0] = rings[0];
+                Spots[i].Rings[1] = rings[1];
+            }
             for (int i = 0; i < Lights.Count; i++) Lights[i].At = StorySpace.Ground(Lights[i].At[0], Lights[i].At[1]);
             for (int i = 0; i < Men.Count; i++)
             {
@@ -450,7 +507,8 @@ namespace Hacs.Story
             return false;
         }
 
-        public double LitAt(StoryLevel level, double x, double z, double y)
+        /// <summary>The light at a point: the area's own, and the place's lights by how near they are. `reaches`: how much of each comes there past the walls (0 to 1), asked only for a light that would count; null: all.</summary>
+        public double LitAt(StoryLevel level, double x, double z, double y, Func<StoryLight, double> reaches = null)
         {
             string area = AreaAt(x, z, y);
             double lit = area != null && level.HasArea(area) ? level.Area(area).Lit : 0;
@@ -459,7 +517,8 @@ namespace Hacs.Story
                 StoryLight light = Lights[i];
                 double apart = Math.Sqrt((x - light.At[0]) * (x - light.At[0]) + (z - light.At[1]) * (z - light.At[1]));
                 if (light.Y.HasValue && Math.Abs(y - light.Y.Value) > 3) continue;
-                if (apart < light.Reach) lit = Math.Max(lit, light.Lit * (1 - apart / light.Reach));
+                double cast = light.Lit * (1 - apart / light.Reach);
+                if (apart < light.Reach && cast > lit) lit = Math.Max(lit, cast * (reaches?.Invoke(light) ?? 1));
             }
             return lit;
         }

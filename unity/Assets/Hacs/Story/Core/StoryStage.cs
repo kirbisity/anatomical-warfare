@@ -282,7 +282,10 @@ namespace Hacs.Story
                 StoryDoor door = Place.Doors[i];
                 StoryLink link = Level.Links.Find(l => l.Key == door.Link);
                 string want = StoryRules.StandsOpen(Level, link, facts) ? "open" : "closed";
-                if (World.Stage.Mechanisms[door.Gate] != want) StageFns.SetMechanism(World, door.Gate, want, true);
+                if (World.Stage.Mechanisms[door.Gate] == want) continue;
+                StageFns.SetMechanism(World, door.Gate, want, true);
+                // (the swimmers' ground has the doors in it too)
+                _raft = null;
             }
         }
 
@@ -377,8 +380,10 @@ namespace Hacs.Story
                 double floor = Terrain.FloorAt(World.Arena.Terrain, x, z, fighter.X[P.Pelvis * 3 + 1] + 0.5);
                 if (!double.IsInfinity(floor) && !double.IsNaN(floor)) facts.Fell[man.Id] = new[] { x, floor, z };
                 if (man.Kind == "servant") facts.Marks.Add("serves." + man.Id);
+                if (man.Kind == "guard" && (fighter.LastHitBy == 0 || fighter.LastWoundedBy == 0)) facts.Marks.Add("killed." + man.Id);
                 StoryRules.Fallen(Level, facts, man.Id, fighter.LastHitBy == 0 || fighter.LastWoundedBy == 0, run.Told);
             }
+            LetIn(facts);
             KeepDoors(facts);
             Warm(me);
             Place.Opening?.Step(World, Minds);

@@ -27,6 +27,14 @@ namespace Hacs.Viewer.Showcase.Fx
         private readonly float _depth;
         private int _count = -1;
 
+        /// <summary>
+        /// Whose feet are bare or wrapped in cloth, by his number (set by who knows: a story's row; null: nobody's): his print is a soft oval, shorter and broader for its length, with no heel and no waist,
+        /// so that it is told from a shod man's beside it.
+        /// </summary>
+        public static System.Func<int, bool> Unshod;
+        /// <summary>That print, of a shod one's length, and its width over its own length.</summary>
+        public static float UnshodLong = 0.88f, UnshodWide = 0.43f;
+
         /// <summary>Marks drawn now.</summary>
         public int Shown => Mathf.Clamp(_count, 0, Most);
         /// <summary>The marks last shown and the plan's prints, for the live tuner's `get`.</summary>
@@ -122,7 +130,8 @@ namespace Hacs.Viewer.Showcase.Fx
             // (the mark's way on the ground; none: any, the same each time)
             float wx = p.WayX, wz = p.WayZ;
             if (wx * wx + wz * wz < 0.25f) { float turn = (p.At.x * 12.9898f + p.At.z * 78.233f) % 6.2832f; wx = Mathf.Cos(turn); wz = Mathf.Sin(turn); }
-            float half = p.Size * 0.5f * Broad, across = p.Foot ? half * FootWide / 0.46f : half;
+            bool unshod = p.Foot && Unshod != null && Unshod(p.Man), sole = p.Foot && !unshod;
+            float half = p.Size * 0.5f * Broad * (unshod ? UnshodLong : 1f), across = sole ? half * FootWide / 0.46f : unshod ? half * UnshodWide : half;
             var along = new Vector3(wx, 0f, wz) * half;
             var side = new Vector3(wz, 0f, -wx) * across;
             Vector3 at = p.At + Vector3.up * Lift;
@@ -132,7 +141,7 @@ namespace Hacs.Viewer.Showcase.Fx
             byte deep = (byte)Mathf.RoundToInt(255f * _depth * (p.Foot ? 1f : 0.8f));
             for (int k = 0; k < 4; k++) { _turn[v + k] = turnTo; _deep[v + k] = new Color32(255, 255, 255, deep); }
             // (the sole's square or the round hollow's)
-            float u0 = p.Foot ? 0f : 0.5f;
+            float u0 = sole ? 0f : 0.5f;
             _uv[v] = new Vector2(u0, 0f); _uv[v + 1] = new Vector2(u0, 1f); _uv[v + 2] = new Vector2(u0 + 0.5f, 1f); _uv[v + 3] = new Vector2(u0 + 0.5f, 0f);
         }
 

@@ -12,6 +12,8 @@ namespace Hacs.Story
     {
         public string Level;
         public StoryFacts Facts;
+        /// <summary>The place the world was made of, by its stamp (StoryPlace.Stamp); null in a save older than that.</summary>
+        public string Place;
         /// <summary>The minds' line (StoryMinds.ToJson); null where the story had none.</summary>
         public string Minds;
         /// <summary>The world's snapshot as JSON; null for a story with no world (the graph alone).</summary>
@@ -20,7 +22,7 @@ namespace Hacs.Story
         /// <summary>The save's text.</summary>
         public string ToText()
         {
-            string head = "{\"version\": 1, \"kind\": \"story-save\", \"level\": " + StoryFacts.Quote(Level) + ", \"facts\": " + Facts.ToJson() + ", \"minds\": " + (Minds ?? "null") + ", \"world\": " + (World != null ? "true" : "false") + "}";
+            string head = "{\"version\": 1, \"kind\": \"story-save\", \"level\": " + StoryFacts.Quote(Level) + ", \"facts\": " + Facts.ToJson() + (Place == null ? "" : ", \"place\": " + StoryFacts.Quote(Place)) + ", \"minds\": " + (Minds ?? "null") + ", \"world\": " + (World != null ? "true" : "false") + "}";
             return World == null ? head + "\n" : head + "\n" + World;
         }
 
@@ -34,6 +36,7 @@ namespace Hacs.Story
             DataNode head = Data.Parse(headText, "story-save");
             if (head["kind"].Text() != "story-save") throw new FormatException("story save: kind is " + head["kind"].Text());
             var save = new StorySave { Level = head["level"].Text(), Facts = StoryFacts.Of(head["facts"]) };
+            if (head.Has("place")) save.Place = head["place"].Text();
             if (!head["minds"].IsNull) save.Minds = MindsText(headText);
             if (head["world"].Bool())
             {

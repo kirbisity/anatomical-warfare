@@ -126,7 +126,10 @@ namespace Hacs.Story.Tests
             Put(stage, null, -1, -14, East);
             Assert.That(Sees(run, "g2"), Is.False, "six metres behind his back");
             Put(stage, null, 3, -14, East);
-            Assert.That(Sees(run, "g2"), Is.True, "within his near sense, whichever way he faces");
+            Assert.That(Sees(run, "g2"), Is.False, "close at his back, and still");
+            stage.Minds.Speed = 1.4;
+            Assert.That(Sees(run, "g2"), Is.True, "a step there he hears");
+            stage.Minds.Speed = 0;
             // A wall between: the lodge's men do not see into the court.
             Put(stage, null, 6, -14, East);
             Put(stage, "captain", 14, -14, West);
