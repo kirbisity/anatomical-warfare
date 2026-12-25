@@ -303,7 +303,10 @@ Varyings ForwardVertex(Attributes a)
     // the bones' buffer so no two men of one template wear the same mottle; uv.w how much of a joint the vertex is (its weight shared between bones)
     float own = UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase);
     float4 bw = a.weights;
-    o.uv = float4(a.positionOS.xyz + frac(own * float3(0.0618, 0.0377, 0.0291)) * 7.0, 1.0 - max(max(bw.x, bw.y), max(bw.z, bw.w)));
+    // (the neck is no joint that reddens as a knee or a knuckle does: what a point has of the neck's and the head's bones, rig.js 3 and 4, takes it out of the
+    // joints, so the neck is one tone up to the head's own skin)
+    float4 ofNeck = step(2.5, a.bones) * step(a.bones, 4.5);
+    o.uv = float4(a.positionOS.xyz + frac(own * float3(0.0618, 0.0377, 0.0291)) * 7.0, (1.0 - max(max(bw.x, bw.y), max(bw.z, bw.w))) * (1.0 - saturate(dot(bw, ofNeck) * 4.0)));
 #endif
     o.uv1 = a.uv1;
     o.color = HacsColour(a);

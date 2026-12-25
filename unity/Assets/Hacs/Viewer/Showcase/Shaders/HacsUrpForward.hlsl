@@ -87,7 +87,7 @@ float HacsNoise(float3 x)
 
 #ifdef HACS_SKIN_DETAIL
 // (skin) A bare body's skin, made here: the lofted body has no UVs, so it is laid by its rest point (uv.xyz, HacsUrp.hlsl), and uv.w is how much of a
-// joint a point is. Real skin is not one colour: blood shows through in slow patches and more over the joints (elbows, knees, the shoulders and neck),
+// joint a point is. Real skin is not one colour: blood shows through in slow patches and more over the joints (elbows, knees, the shoulders; not the neck),
 // melanin and carotene make the rest a little more sallow; its oil lies in patches; its grain (the creases and pores' few millimetres) breaks the light.
 // The grain is a height, turned into the shading normal by its screen derivatives (Mikkelsen's surface gradient: no tangents needed), and faded out
 // where a pixel is wider than it (a man a few metres off, the crowd), so it never shimmers. Five noise calls (on the phone one fetch each).
