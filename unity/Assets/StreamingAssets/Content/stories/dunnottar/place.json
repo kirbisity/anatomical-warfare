@@ -216,7 +216,7 @@
    "top": 18,
    "bottom": 0.0,
    "id": "fiddle",
-   "stone": "rock"
+   "stone": "crag"
   },
   {
    "kind": "slab",
@@ -892,7 +892,7 @@
    "top": 26,
    "bottom": 0.0,
    "id": "court",
-   "stone": "rock"
+   "stone": "crag"
   },
   {
    "kind": "wall",
@@ -1029,7 +1029,7 @@
    "top": 33,
    "bottom": 0.0,
    "id": "cleft-south-rock",
-   "stone": "rock"
+   "stone": "crag"
   },
   {
    "kind": "slab",
@@ -1045,7 +1045,7 @@
    "top": 24,
    "bottom": 0.0,
    "id": "shelf",
-   "stone": "rock"
+   "stone": "crag"
   },
   {
    "kind": "slab",
@@ -1391,7 +1391,7 @@
    "top": 22,
    "bottom": 0.0,
    "id": "ledge",
-   "stone": "rock"
+   "stone": "crag"
   },
   {
    "kind": "slab",
@@ -2067,7 +2067,7 @@
    "top": 30,
    "bottom": 0.0,
    "id": "den",
-   "stone": "rock"
+   "stone": "crag"
   },
   {
    "kind": "slab",
@@ -2533,7 +2533,7 @@
    "top": 22,
    "bottom": 0.0,
    "id": "benholm-base",
-   "stone": "rock"
+   "stone": "crag"
   },
   {
    "kind": "slab",
@@ -6895,6 +6895,10 @@
    "id": "fiddle-south",
    "points": [
     [
+     -40,
+     -6.6
+    ],
+    [
      -24,
      -7.4
     ],
@@ -6920,6 +6924,10 @@
     [
      -24,
      7.4
+    ],
+    [
+     -40,
+     6.6
     ]
    ],
    "y": [
@@ -7003,82 +7011,6 @@
     23.7
    ],
    "sea": -7
-  },
-  {
-   "kind": "rockwrap",
-   "id": "shelf-wrap",
-   "at": [
-    20,
-    8
-   ],
-   "size": [
-    20,
-    12
-   ],
-   "y": [
-    18,
-    24
-   ],
-   "sides": "ws",
-   "out": 0.35,
-   "width": 0.3
-  },
-  {
-   "kind": "rockwrap",
-   "id": "cleft-wrap",
-   "at": [
-    35,
-    -9.5
-   ],
-   "size": [
-    10,
-    9
-   ],
-   "y": [
-    22,
-    33
-   ],
-   "sides": "nw",
-   "out": 0.7,
-   "width": 0.8
-  },
-  {
-   "kind": "rockwrap",
-   "id": "fiddle-lip",
-   "at": [
-    -7,
-    0
-   ],
-   "size": [
-    34,
-    14
-   ],
-   "y": [
-    16.6,
-    18
-   ],
-   "sides": "sn",
-   "out": 0.5,
-   "stone": "turf"
-  },
-  {
-   "kind": "rockwrap",
-   "id": "ledge-lip",
-   "at": [
-    20,
-    -14
-   ],
-   "size": [
-    20,
-    20
-   ],
-   "y": [
-    20.6,
-    22
-   ],
-   "sides": "ws",
-   "out": 0.5,
-   "stone": "turf"
   },
   {
    "kind": "path",

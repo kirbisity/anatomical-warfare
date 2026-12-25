@@ -104,6 +104,8 @@ namespace Hacs.Player
                 _kit.Box("darkwood", At(wx - 0.42, wy + 0.84, wz + 0.3), new Vector3(0.9f, 0.06f, 0.06f), 0f);
             }
             _kit.Build(transform);
+            // (the night's low cloud: a plain unlit layer over the place)
+            if (PlaceHours.Hour == "night") ScotsSky.Stand(transform);
             Debug.Log("[story] " + Story + ": ground drawn, " + _place.Ground.Count + " solids, " + _kit.Triangles + " triangles, " + _place.Lights.Count + " lights");
         }
 
