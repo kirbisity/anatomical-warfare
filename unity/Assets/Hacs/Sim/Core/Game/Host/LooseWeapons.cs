@@ -104,7 +104,7 @@ namespace Hacs.Game.Host
                 double[] grip = v.Sub(piece.X, v.Scale(along, back));
                 into.LooseArms.Add(new LooseFrame.ArmRow
                 {
-                    Kind = piece.Weapon, Dropped = piece.Stuck == null, Ox = R(grip[0]), Oy = R(grip[1]), Oz = R(grip[2]),
+                    Kind = piece.Weapon, Colour = piece.Colour, Dropped = piece.Stuck == null, Ox = R(grip[0]), Oy = R(grip[1]), Oz = R(grip[2]),
                     Yx = R(along[0]), Yy = R(along[1]), Yz = R(along[2]), Zx = R(edge[0]), Zy = R(edge[1]), Zz = R(edge[2]),
                 });
                 v.Release(mark);

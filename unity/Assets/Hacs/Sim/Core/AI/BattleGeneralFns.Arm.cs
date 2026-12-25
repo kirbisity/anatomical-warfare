@@ -165,10 +165,17 @@ namespace Hacs.Sim.AI
                 else
                 {
                     double? leader = world.Standards != null && world.Standards.TryGetValue(corner, out Standard standard) && standard != null ? standard.Leader : (double?)null;
+                    // (The flag borne by a man beside him: the general is the world's own.)
+                    if (world.Generals != null && world.Generals.TryGetValue(corner, out General led) && led?.Id != null) leader = led.Id;
                     general = leader != null && leader.Value >= 0 && leader.Value < world.Fighters.Count && leader.Value == Math.Floor(leader.Value) ? world.Fighters[(int)leader.Value] : null;
                 }
                 if (general == null) continue;
                 world.Commanders[corner] = general.Id;
+                if (world.Generals != null && world.Generals.TryGetValue(corner, out General named) && named != null)
+                {
+                    named.Id = general.Id;
+                    if (world.Standards != null && world.Standards.TryGetValue(corner, out Standard flag) && flag != null && flag.Leader != general.Id) world.Fighters[(int)flag.Leader].GuardOf = general.Id;
+                }
                 Bump(d, world, general);
                 // (`guards`: a level's own count for a side, the battle tutorial's two retainers; else guardCount.)
                 double count = counts != null && counts.TryGetValue(corner, out double given) ? given : GuardCount(d, side.Count);
@@ -190,6 +197,9 @@ namespace Hacs.Sim.AI
                     guards[index].GuardIndex = index;
                     guards[index].GuardRing = ring;
                 }
+                // (The flag's bearer at the same distance as they are.)
+                for (int i = 0; i < world.Fighters.Count; i++)
+                    if (world.Fighters[i].GuardOf == general.Id && !guards.Contains(world.Fighters[i])) world.Fighters[i].GuardRing = ring;
             }
         }
 

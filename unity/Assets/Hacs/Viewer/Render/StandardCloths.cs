@@ -21,8 +21,8 @@ namespace Hacs.Viewer
         private const float Lift = 0.002f;
         private const byte Rough = 90;
 
-        /// <summary>The entry with its cloth painted, or the entry itself (not a standard, or no cloth found).</summary>
-        public static WeaponMeshFile.Entry Paint(WeaponMeshFile.Entry e)
+        /// <summary>The entry with its cloth painted (<paramref name="flag"/>: with an army's own flag, ArmyFlags), or the entry itself (not a standard, or no cloth found).</summary>
+        public static WeaponMeshFile.Entry Paint(WeaponMeshFile.Entry e, string flag = null)
         {
             if (e.Kind != 0 || e.Vertices == 0 || Array.IndexOf(Kinds, e.Key) < 0) return e;
             // the cloth: the points tinted with the side's colour; its rectangle (the canvas' box) in z (across) and y (up)
@@ -44,7 +44,7 @@ namespace Hacs.Viewer
                 float s = side;
                 ShellDecal.Projection at = (float a, float b, out Vector3 p, out Vector3 n) => shell.Cast(new Vector3(s, b, a), new Vector3(-s, 0, 0), out p, out n);
                 // (the writing the right way round on either face: seen from its +x side, the staff's side of the cloth is on the reader's right as men are drawn)
-                foreach (Shape shape in ShapesOf(e.Key, canvas, side > 0 == Hacs.Sim.SimSpace.True)) ShellDecal.Fill(mesh, at, shape.Points, Lift, shape.Colour, Rough, 0);
+                foreach (Shape shape in ShapesOf(flag == null ? e.Key : flag.StartsWith("plain") ? "plain" : ArmyFlagCloths.Paints(flag) ? flag : e.Key, canvas, side > 0 == Hacs.Sim.SimSpace.True)) ShellDecal.Fill(mesh, at, shape.Points, Lift + shape.Layer * 0.0012f, shape.Colour, Rough, 0);
             }
             return mesh.Count == 0 ? e : ShieldFaces.Join(e, mesh);
         }
@@ -54,9 +54,11 @@ namespace Hacs.Viewer
         /// <summary>A convex piece of the painting, in the cloth's (z, y).</summary>
         public readonly struct Shape
         {
-            public Shape(List<Vector2> points, Color32 colour) { Points = points; Colour = colour; }
+            public Shape(List<Vector2> points, Color32 colour, int layer = 0) { Points = points; Colour = colour; Layer = layer; }
             public List<Vector2> Points { get; }
             public Color32 Colour { get; }
+            /// <summary>How many pieces deep it lies: one laid over another a hair prouder.</summary>
+            public int Layer { get; }
         }
 
         /// <summary>The canvas over the cloth: (fx, fy) as the page's canvas has them (0..1, x from the staff's side, y down) to the cloth's (z, y).</summary>
@@ -86,6 +88,7 @@ namespace Hacs.Viewer
                 for (int k = 0; k < sides; k++) { double th = 2 * Math.PI * k / sides; ring.Add(m + new Vector2((float)Math.Cos(th), (float)Math.Sin(th)) * r); }
                 shapes.Add(new Shape(ring, colour));
             }
+            if (ArmyFlagCloths.Paints(key)) return ArmyFlagCloths.ShapesOf(key, c, turned);
             switch (key)
             {
                 case "banner":

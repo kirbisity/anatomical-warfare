@@ -13,6 +13,8 @@ namespace Hacs.Game.Frames
         public struct ArmRow
         {
             public string Kind;
+            /// <summary>A flag's cloth (`#rrggbb`), null where the weapon has no colour.</summary>
+            public string Colour;
             public bool Dropped;
             public double Ox, Oy, Oz, Yx, Yy, Yz, Zx, Zy, Zz;
         }
