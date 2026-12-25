@@ -249,8 +249,8 @@ namespace Hacs.Story.Tests
             Put(stage, pike, -30, North(1.9));
             Put(stage, wet, -20, North(1.1));
             Advance(run, 5);
-            Assert.That(stage.Wade.Swimming, Does.Contain(me.Id));
-            Assert.That(stage.Wade.Swimming, Does.Not.Contain(pike.Id));
+            Assert.That(stage.Wade.Swimming, Has.Member(me.Id));
+            Assert.That(stage.Wade.Swimming, Has.No.Member(pike.Id));
             Assert.That(me.Stamina, Is.LessThan(1));
             Assert.That(stage.Wade.Wet, Does.Contain(wet.Id), "to the chest: his powder is under");
             Assert.That(((IStage)stage).Damp(stage.World, wet)?.Misfire, Is.EqualTo(1));
