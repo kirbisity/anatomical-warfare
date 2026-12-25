@@ -39,6 +39,8 @@ namespace Hacs.Story.Tests
             StoryCue talk = heard.Single(s => s.Cause == "talk"), scream = heard.Single(s => s.Cause == "scream");
             // (nine metres off and four tenths near: it carries fifteen here, the wall's half counted already)
             Assert.That(talk.Level, Is.EqualTo(StoryScore.Edge + 20 * Math.Log10(9.3 / 0.6)).Within(0.6));
+            Assert.That(talk.Better == "talk-ja" && talk.Tone == null && talk.Set == null, Is.True, "his words are a recording or nothing");
+            Assert.That(heard.Count(s => s.Cause == "his armour"), Is.EqualTo(1), "what is real of him is heard");
             Assert.That(scream.Set, Is.EqualTo("voice-female-flee"));
             view.Sounds = new[] { view.Sounds[1], new StorySound { Kind = "beam", X = 41, Y = 1.5, Z = 19.2, Reach = 26, Near = 0.1, Id = 5 } };
             Assert.That(For(score, view, 0.5).Select(s => s.Cause).Where(c => c == "talk" || c == "scream" || c == "beam"), Is.EquivalentTo(new[] { "beam" }));
@@ -79,6 +81,8 @@ namespace Hacs.Story.Tests
             view = Night(Bed);
             view.Steps = new[] { new StoryStep { Fighter = 5, X = 26, Z = 28.7, Near = 0.3, Reach = 7.5, Ground = "floorboards" } };
             Assert.That(For(Score(), view, 20).Count(s => s.Set == "floor-creak"), Is.InRange(5, 12));
+            view.Lanterns = new[] { new[] { 26, 1.8, 28.7, 6.5, 1, 1 }, new[] { 60, 1.8, 28.7, 6.5, 1, 1 }, new[] { 22, 1.8, 28.7, 6.5, 1, 0.0 } };
+            Assert.That(For(Score(), view, 60).Where(s => s.Set == "torch-swing").Select(s => s.Cause).Distinct(), Is.EqualTo(new[] { "torch 0" }), "the torch near him, not the far one nor the lantern");
             view.Steps[0].Ground = null;
             Assert.That(For(Score(), view, 20).Any(s => s.Set == "floor-creak"), Is.False, "snow does not creak like a board");
             int paper = Place.Stones.IndexOf("paper");
