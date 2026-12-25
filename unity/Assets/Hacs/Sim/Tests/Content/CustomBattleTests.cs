@@ -195,6 +195,33 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void ADryDayIsTheGroundAsItWas_AndRainIsTheSimulationsRainRule()
+        {
+            // (Unity's own, 12-25: the meadow, Agincourt, the coastal fort and Canton have a dry day and a rain; the canal town's Showers set the rule too)
+            foreach (string map in CustomBattles.DryOrRain)
+            {
+                LevelPlain Fought(params (string, LevelPlain)[] more) =>
+                    Battle(map, "romans", "steppe", List(Men("legionary", 6, -8, 1)), List(Men("steppeArcher.horse", 4, 9, -2)), more);
+                Assert.That(C.CustomWeathersOf(map).ConvertAll(w => w["key"].Text()), Is.EqualTo(new[] { "dry", "rain" }), map);
+                // (the battle as it was fought before the ground had weathers: no weather in it. Dry, and the settled default, make the very same level)
+                string before = Deep(C.CustomLevelOf(Fought()).Level.Data);
+                Assert.That(Deep(C.CustomLevelOf(Fought(("weather", S("dry")))).Level.Data), Is.EqualTo(before), map + ": dry is the level it was");
+                LevelPlain settled = C.SettleBattle(Fought());
+                Assert.That(settled["weather"].Text(), Is.EqualTo("dry"), map + ": dry the default");
+                ScenarioLevel dry = C.CustomLevelOf(settled).Level;
+                Assert.That(dry.Data.Has("rules"), Is.False, map);
+                Assert.That(dry.Data.Has("weather"), Is.False, map);
+                ScenarioLevel rain = C.CustomLevelOf(C.SettleBattle(Fought(("weather", S("rain"))))).Level;
+                Assert.That(rain.Data["weather"]["town"]["name"].Text(), Is.EqualTo("rain"), map);
+                Assert.That(LevelWorld.RulesOf(rain.Rules, rain.Key).Rain, Is.True, map + ": the rule a matchlock's misfire reads (Ranged: world.Rules.Rain)");
+            }
+            LevelPlain Town(string weather) => C.SettleBattle(Battle("canaltown", "romans", "steppe", List(Men("legionary", 6, -8, 1)), List(Men("steppeArcher.horse", 4, 9, -2)), ("weather", S(weather))));
+            Assert.That(LevelWorld.RulesOf(C.CustomLevelOf(Town("rain")).Level.Rules, "custom").Rain, Is.True, "the canal town's Showers");
+            foreach (string weather in new[] { "damp", "dry" }) Assert.That(C.CustomLevelOf(Town(weather)).Level.Data.Has("rules"), Is.False, weather);
+            Assert.That(C.CustomWeathersOf("sengoku"), Is.Empty, "a ground not named has none, as before");
+        }
+
+        [Test]
         public void ACustomBattleIsALevelOnItsChosenGround_ItsFloorItsUnitsTheCaps_EachManWhereHeWasPut()
         {
             LevelPlain battle = C.SettleBattle(Battle("sengoku", "romans", "steppe", List(Men("legionary", 6, -8, 1)), List(Men("steppeArcher.horse", 4, 9, -2))));
