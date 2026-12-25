@@ -29,6 +29,9 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>Forced for a proof (the live tuner's and -hacsKnob's Fx.WetBook.ForcedSoak=1): everybody's rain soak (under 0: the weather's), and water this deep over the ground wherever a man stands (m; under 0: none).</summary>
         public static float ForcedSoak = -1f, ForcedDepth = -1f;
         private float _told;
+        private Vector3[] _fireAt = new Vector3[16];
+        private float[] _fireReach = new float[16];
+        private int _fireCount;
         /// <summary>The look, live (0: the shader's own): how dark soaked cloth is (of dry), soaked hide, the gloss of a film of water on steel, lacquer and skin, the beads' and runs' share.</summary>
         public static float ClothDark = 0f, HideDark = 0f, FilmGloss = 0f, Drops = 0f;
         /// <summary>The wet ground that stays on a man who has lain in it (linear) and how much of it (0: clean water); none of it in snow.</summary>
@@ -120,7 +123,7 @@ namespace Hacs.Viewer.Showcase.Fx
         }
 
         /// <summary>
-        /// Step to the fight's <paramref name="seconds"/> and show it. <paramref name="snow"/>: snow falling, 0..1 (it wets a tenth as fast as rain). <paramref name="groundWet"/>:
+        /// Step to the fight's <paramref name="seconds"/> and show it. <paramref name="snow"/>: snow falling, 0..1 (it wets nobody; no mud stays on a man in it). <paramref name="groundWet"/>:
         /// the weather's ground wetness (uEnvWet.x). <paramref name="wind"/> 0..1. <paramref name="fires"/>: the place's fires and torches (a man within a fire's
         /// reach dries by it). <paramref name="bodies"/>: the men's cloth takes its weight from here (ClothSwing.Wet).
         /// </summary>
@@ -129,7 +132,8 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             if (!On || drawn == null || camera == null) { Hide(); _last = float.NaN; return; }
             int n = drawn.FighterCount;
-            float rain = Mathf.Clamp01(Shader.GetGlobalFloat(RainId)) + 0.1f * Mathf.Clamp01(snow);
+            // (only rain and standing in water soak a man: falling snow and a damp ground do not, so a snow battle and one on wet ground open on dry men)
+            float rain = Mathf.Clamp01(Shader.GetGlobalFloat(RainId));
             float dt = float.IsNaN(_last) ? -1f : seconds - _last;
             _last = seconds;
             if (_men.Length != n || dt < 0f || dt > 30f) { Open(drawn, n, rain, groundWet); dt = 0f; }
@@ -143,10 +147,22 @@ namespace Hacs.Viewer.Showcase.Fx
             float texel = Metres / Size;
             var corner = new Vector2(Mathf.Floor((eye.x - Metres * 0.5f) / texel) * texel, Mathf.Floor((eye.z - Metres * 0.5f) / texel) * texel);
             ClearField();
+            // (the fires are read once a frame, and only when somebody was wet the frame before)
+            bool wetBefore = Wet > 0;
             int wet = 0;
             bool waters = (fords != null && fords.On && fords.All.Count > 0) || Waters.Count > 0;
             Step(_drips, dt); Step(_spray, dt); Step(_rings, dt); Step(_foam, dt); Step(_printMarks, dt);
             if (rain > 0.05f && _printMarks.particleCount > 0) _printMarks.Clear();
+            _fireCount = 0;
+            if (fires != null && wetBefore)
+                for (int k = 0; k < fires.Count; k++)
+                {
+                    Light fire = fires[k];
+                    if (fire == null || !fire.isActiveAndEnabled) continue;
+                    if (_fireCount == _fireAt.Length) { Array.Resize(ref _fireAt, _fireCount * 2); Array.Resize(ref _fireReach, _fireCount * 2); }
+                    _fireAt[_fireCount] = fire.transform.position;
+                    _fireReach[_fireCount++] = Mathf.Max(1.5f, 0.35f * fire.range);
+                }
             for (int i = 0; i < n; i++)
             {
                 byte flags = drawn.Flags[i];
@@ -163,19 +179,15 @@ namespace Hacs.Viewer.Showcase.Fx
                 // (a rider's legs hang a metre over his horse's feet)
                 float soles = mounted ? Mathf.Min(left.y, right.y) : floor;
                 float depth = Mathf.Max(0f, surface - soles);
+                // (a fire only dries: asked for the men who are wet, of the fires read once above)
                 float heat = 0f;
-                if (fires != null)
-                    for (int k = 0; k < fires.Count; k++)
-                    {
-                        Light fire = fires[k];
-                        if (fire == null || !fire.isActiveAndEnabled) continue;
-                        float away = (fire.transform.position - pelvis).magnitude;
-                        heat = Mathf.Max(heat, Mathf.Clamp01(1.4f - away / Mathf.Max(1.5f, 0.35f * fire.range)));
-                    }
+                if (_fireCount > 0 && dt > 0f && _men[i].Most > 0.003f)
+                    for (int k = 0; k < _fireCount; k++)
+                        heat = Mathf.Max(heat, Mathf.Clamp01(1.4f - (_fireAt[k] - pelvis).magnitude / _fireReach[k]));
                 float falls = rain > 0f && Roofed != null && Roofed(head) ? 0f : rain;
                 WetMan m = _men[i];
                 // (a proof's forced water on a held, paused fight: the clock stands, so the men are stepped as if half a second passed each frame)
-                WetRules.Step(ref m, dt <= 0f && ForcedDepth > 0f ? 0.5f : dt, falls, depth, speed, lying, Mathf.Max(groundWet, depth > 0f ? 1f : 0f), heat, wind);
+                WetRules.Step(ref m, dt <= 0f && ForcedDepth > 0f ? 0.5f : dt, falls, depth, speed, lying, Mathf.Max(falls > 0f ? groundWet : 0f, depth > 0f ? 1f : 0f), heat, wind);
                 if (ForcedSoak >= 0f) m.Top = ForcedSoak;
                 _men[i] = m;
                 ClothSwing sway = bodies != null ? bodies.SwayOf(i) : null;
@@ -205,8 +217,8 @@ namespace Hacs.Viewer.Showcase.Fx
 
         private void Open(FrameBuffer drawn, int n, float rain, float groundWet)
         {
-            // a fight opening in rain opens on men who have stood in it: wet by how hard it falls; one opening after rain, on men half dried
-            float top = rain > 0f ? Mathf.Clamp01(0.45f + 0.55f * rain) : 0.3f * Mathf.Clamp01(groundWet);
+            // a fight opening in rain opens on men who have stood in it: wet by how hard it falls
+            float top = rain > 0f ? Mathf.Clamp01(0.45f + 0.55f * rain) : 0f;
             _men = new WetMan[n]; _was = new Vector3[n]; _owedDrip = new float[n]; _owedRing = new float[n]; _owedSpray = new float[n]; _owedStep = new float[n]; _stepsOut = new int[n];
             for (int i = 0; i < n; i++) { _men[i].Top = top; _was[i] = drawn.Particle(i, P.Pelvis); _stepsOut[i] = 99; }
             _open = top;

@@ -260,9 +260,7 @@ namespace Hacs.Viewer.Showcase.Blood
                             double n = Value(x * 0.21 + kind * 7, y * 0.21 + level * 3), fine = Value(x * 0.9 + 31, y * 0.9 + kind);
                             Color c;
                             double a, rough;
-                            // (wet-and-water lane: blood on a man is a wet stain, not paint. Fresh it is a dark red a third as bright as the page's (thin on cloth 0.2 linear, deep
-                            // 0.07), glossy; dry it is brown and matt. The page's 0.36 red at a soft-edged 0.9 lay on a white shirt as a pink patch and on a head as a red ball)
-                            Color red = Color.Lerp(new Color(0.20f, 0.008f, 0.010f), new Color(0.060f, 0.020f, 0.012f), (float)dry);
+                            Color red = Color.Lerp(new Color(0.36f, 0.012f, 0.02f), new Color(0.12f, 0.016f, 0.012f), (float)dry);
                             if (kind == 0)
                             {
                                 // the gash (half its box along u is the cut, the rest its blood); taper to the ends
@@ -271,24 +269,18 @@ namespace Hacs.Viewer.Showcase.Blood
                                 double gape = 0.09 * taper;
                                 double d = Math.Abs(v);
                                 double core = Math.Abs(u) < 0.55 ? 1 - Smooth(gape * 0.55, gape, d) : 0;
-                                // the cloth drinks it: a ragged patch with a hard edge (a soaked stain ends at a line, it does not fade out), thinner and darker toward its rim
-                                // where the wicking front leaves its ring, and drawn out down the box's -v side, the way a soaked stain creeps
-                                double soakR = 0.62 * (0.65 + 0.7 * n);
-                                double sag = v < 0 ? 1.0 : 1.6;
-                                double away = Math.Sqrt(u * u * 0.55 + v * v * sag) / soakR;
-                                double blood = 1 - Smooth(0.90, 1.0, away);
-                                double rim = Smooth(0.62, 0.92, away);
-                                c = Color.Lerp(red, new Color(0.07f, 0.003f, 0.005f), (float)Math.Max(core, 0.55 * rim));
-                                a = Math.Max(blood * Mix(0.88, 0.70, rim) * (0.9 + 0.1 * fine), core);
-                                rough = Mix(0.20, 0.88, dry);
+                                double soakR = 0.75 * (0.65 + 0.7 * n);
+                                double blood = (1 - Smooth(soakR * 0.55, soakR, Math.Sqrt(u * u * 0.55 + v * v * 1.6))) * (0.8 + 0.2 * fine);
+                                c = Color.Lerp(red, new Color(0.13f, 0.004f, 0.008f), (float)core);
+                                a = Math.Max(blood * 0.9, core);
+                                rough = Mix(0.22, 0.75, dry);
                             }
                             else if (kind == 1)
                             {
                                 double r = Math.Sqrt(u * u + v * v);
                                 double round = 1 - Smooth(0.25, 0.8 + 0.4 * n, r);
-                                // (a bruise coming up: under the skin, so faint; at 0.45 of a pale rose it read as pink paint on a shirt)
-                                c = Color.Lerp(new Color(0.22f, 0.05f, 0.06f), new Color(0.10f, 0.045f, 0.09f), (float)dry);
-                                a = round * 0.24 * (0.65 + 0.35 * fine);
+                                c = Color.Lerp(new Color(0.42f, 0.13f, 0.14f), new Color(0.2f, 0.08f, 0.17f), (float)dry);
+                                a = round * 0.45 * (0.65 + 0.35 * fine);
                                 rough = 0.7;
                             }
                             else if (kind == 2)
@@ -306,7 +298,7 @@ namespace Hacs.Viewer.Showcase.Blood
                                 double drops = (0.6 * fine + 0.4 * n >= 1 - 0.55 * spot ? 1 : 0) * (spot > 0.02 ? 1 : 0);
                                 c = red;
                                 a = drops * 0.9;
-                                rough = Mix(0.20, 0.85, dry);
+                                rough = Mix(0.25, 0.7, dry);
                             }
                             int at = (level * Cell + y) * w + kind * Cell + x;
                             Color g = c.gamma;
