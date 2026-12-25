@@ -293,6 +293,8 @@ namespace Hacs.Player.Tutorial
             // (said for the hand he has: a finger, the keys, or a pad with his own buttons)
             string pad = PadDevice.Using ? PadLessons.Of(view.Key, _lang) : null;
             _body.text = pad != null ? PadDevice.Say(pad, _lang) : KeyLessons.Fill(Words(view.BodyIn(lang, _touch)), _touch ? null : BattleHud.Book, _lang);
+            // (the keys that strike, in few words: thrust, from above, from the right, from the left)
+            if (pad == null && !_touch && view.Key == "strike") _body.text += " " + Say("tut.strikeKeys").Replace("{keys}", KeyLessons.Caps(BattleHud.Book, _lang, "thrust", "above", "fromRight", "fromLeft"));
             _bar.style.width = Length.Percent(100f * (view.Done ? view.Index + 1 : view.Index) / view.Count);
             _skip.text = Say(view.Done ? "next" : "skip");
             // (a pad has its own work in the fight and cannot reach the card's buttons: the pause has them, and the card says so)
