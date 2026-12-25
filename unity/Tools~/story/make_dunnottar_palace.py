@@ -110,6 +110,11 @@ class Rock:
                     cells.append((tuple(run), s))
         for (x0, x1, z0, z1), spans in cells:
             for b, t in spans: slab(self.name, x0, x1, z0, z1, t, b, self.stone)
+def ring(cx, cz, r, turns=30):
+    """A round room as boxes laid over each other, their edge in small steps that keep within r * (pi / 4 / turns) of the circle's own line."""
+    for i in range(turns):
+        a, b = math.pi / 2 * i / turns, math.pi / 2 * (i + 1) / turns
+        yield cx - r * (math.cos(a) + math.cos(b)) / 2, cx + r * (math.cos(a) + math.cos(b)) / 2, cz - r * (math.sin(a) + math.sin(b)) / 2, cz + r * (math.sin(a) + math.sin(b)) / 2
 def eight(cx, cz, r):
     """An eight-sided room as four boxes laid over each other."""
     c = r * (math.sqrt(2) - 1)
@@ -141,9 +146,9 @@ rock.stair("lodging-stair", 180.6, LZ, 188.6, LZ, QY, MEET, 1.1); rock.cut(188.6
 rock.cut(200.9, 202.3, 19.9, 21.7, MEET, MEET + 2.2)          # to the cistern: a door in its side, above the water
 rock.cut(208, 212.6, 15.2, 16.8, MEET, MEET + 2.2); rock.cut(211.2, 212.6, 16.8, 24, MEET, MEET + 2.2)   # to the lower vault
 rock.stair("trap-steps", 211.9, 24, 211.9, 28.5, MEET, 39, 1.4); rock.cut(211.2, 215.9, 28.5, 30, 39, 41.2)
-# ---- The cistern: eight-sided, 15 across, 7.6 deep ------------------------------------------------------------------------------------------------
+# ---- The cistern: a round basin, 15 across, 7.6 deep ------------------------------------------------------------------------------------------------
 CX, CZ, CR, CY, WATER = 201.0, 29.0, 7.5, QY - 7.6, 40.4
-for b in eight(CX, CZ, CR): rock.cut(*b, CY, QY + 1)
+for b in ring(CX, CZ, CR): rock.cut(*b, CY, QY + 1)
 rock.cut(206.0, 209.9, 24, 25.4, CY, QY + 1)
 # ---- The cellars -------------------------------------------------------------------------------------------------------------------------------
 rock.cut(191, 209.6, 41, 48, KY, QY + 1); rock.stair("kitchen-steps", 199, 41, 199, 40, KY, QY, 1.4, rise=0.34, proof=False); rock.stair("pend-slope", 188.5, 48.5, 188.5, 40, KY, QY, 3.0, rise=0.25, proof=False)
@@ -168,7 +173,7 @@ for i in range(DROPS):
 wall("shaft-pillar", PX0 + CELL, PX0 + 2 * CELL, PZ0 + CELL, PZ0 + 2 * CELL, FOOT, UP - 0.1, "dressed")
 for i in range(4): slab("fallen-stones", 204.6, 206.0, 35.4 - 0.45 * (i + 1), 35.4 - 0.45 * i, 12.7 - 0.54 * (i + 1), HY, "rock")
 # the overflow: steps down inside the cistern's south side to the drain's door
-steps("cistern-steps", 209.9, 24.7, 202.4, 24.7, QY, MEET, 1.4, base=CY); slab("cistern-stand", 200.7, 202.4, 21.4, 25.4, MEET, CY, "dressed"); slab("cistern-stand", 202.4, 207, 21.4, 24.0, MEET, CY, "dressed")
+steps("cistern-steps", 209.9, 24.7, 202.4, 24.7, QY, MEET, 1.4, base=CY); slab("cistern-stand", 200.7, 202.4, 21.4, 25.4, MEET, CY, "dressed"); slab("cistern-stand", 202.4, 207, 21.4, 24.0, MEET, CY, "dressed"); slab("cistern-stand", 195.6, 200.7, 21.4, 24.01, MEET, CY, "dressed")
 # and on down under the water, the way it was drawn from and cleaned: whoever falls in climbs out by them
 steps("cistern-draw", 200.7, 24.7, 195.7, 24.7, MEET, CY, 1.4, rise=0.24, base=CY)
 # ---- The crag of the North-East Wing, out over the foot of the rock; the edges over the sea's cliffs (place-sea.json, to +43) --------------------------------
@@ -220,7 +225,9 @@ wall("kitchen-cross", 201.8, 202.6, 41, 44, KY, UP - 0.4); wall("kitchen-cross",
 # the service stair in the kitchens' east bay, greasy at hand height; the Great Chamber's floor is open over it, behind a screen
 SVX = 203.0
 steps("service-stair", 203.9, 41.7, 208.6, 41.7, KY, KY + 2.6, 1.2); slab("service-turn", 208.4, 209.6, 41, 43.7, KY + 2.6, KY + 2.2, "dressed"); steps("service-stair-2", 208.4, 43.05, 202.6, 43.05, KY + 2.6, UP, 1.2)
-slab("great-floor", 186.2, 209.6, 43.7, 48, UP, UP - 0.4, "timber"); slab("great-floor", 186.2, 202.6, 41, 43.7, UP, UP - 0.4, "timber"); slab("great-floor", 209.6, 211, 43, 48, UP, UP - 0.4, "timber"); wall("service-screen", SVX, 209.6, 43.7, 43.9, UP, UP + 2.4, "timber")
+slab("great-floor", 186.2, 209.6, 43.7, 48, UP, UP - 0.4, "timber"); slab("great-floor", 186.2, 202.6, 41, 43.7, UP, UP - 0.4, "timber"); slab("great-floor", 209.6, 211, 43, 48, UP, UP - 0.4, "timber"); wall("service-screen", SVX, 209.6, 43.7, 43.9, UP, UP + 1.1, "timber")   # (chest high: the hall is seen from the stair's head, and a man who stoops is not)
+# (what a man walks round and hides behind: drawn from these ids by the kit)
+slab("board-great", 192.2, 198.8, 44.25, 45.15, UP + 0.765, UP, "timber"); slab("board-kitchen", 193.6, 197.6, 43.4, 44.3, KY + 0.765, KY, "timber"); slab("tun-brewhouse", 217.85, 219.55, -0.65, 1.05, QY + 1.0, QY, "timber")
 opening("great-west", "z", NZ0, NZ1, WX1, 187.0, UP, EAVE, [(42.6, 44.0, UP, UP + 2.2), (45.4, 46.6, UP + 3.0, EAVE)]); opening("great-east", "z", NZ0, NZ1, 209.6, 211.0, UP, EAVE, [(46.4, 47.6, UP, UP + 2.1)])
 slab("roof-floor-north", 187.4, 211, NZ0, NZ1, LEADS, EAVE, "slate"); slab("roof-floor-north", 186.2, 187.4, NZ0, 45.2, LEADS, EAVE, "slate"); slab("roof-floor-north", 186.2, 187.4, 46.8, NZ1, LEADS, EAVE, "slate"); slab("turret-top", 186.2, 187.4, 45.2, 46.8, LEADS - 0.2, EAVE, "slate")
 wall("roof-mass-north", 188.4, 209.6, NZ0 + 0.4, 46.4, LEADS, 58.6, "slate"); roof("north-roof", 188.4, 209.6, NZ0, 46.6, LEADS, 60.0, "x", [(188.9, 43.3, 62), (209.1, 43.3, 62)])
@@ -390,6 +397,6 @@ place["proof"] = O(
 # ---- What stands in the house and is only seen: beds, boards, casks, cloaks, straw, the court's cobbles, the cistern's cope, the rock's faces to the sea
 # (dunnottar_palace_dress.py; it proves every piece out of the ways, the patrols and the posts above)
 import dunnottar_palace_dress
-place["dress"] = DRESS + dunnottar_palace_dress.dress(G, place, dict(QY=QY, KY=KY, UP=UP, HY=HY, EAVE=EAVE, MEET=MEET, WATER=WATER, rooms=rooms, mid=mid, WORN=WORN, cistern=(CX, CZ, CR), eight=eight))
+place["dress"] = DRESS + dunnottar_palace_dress.dress(G, place, dict(QY=QY, KY=KY, UP=UP, HY=HY, EAVE=EAVE, MEET=MEET, WATER=WATER, rooms=rooms, mid=mid, WORN=WORN, cistern=(CX, CZ, CR), eight=eight, round=CR))
 with open(out + "/place-palace.json", "w", encoding="utf-8", newline="\n") as f: json.dump(place, f, ensure_ascii=False, indent=1); f.write("\n")
 print("dunnottar palace:", len(G), "solids (", sum(1 for g in G if g["id"] == "palace-rock"), "of the rock ),", len(STEPS), "flights,", len(M), "men,", len(SHAFT), "ledges in the shaft")
