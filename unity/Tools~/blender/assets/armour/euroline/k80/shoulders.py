@@ -124,7 +124,7 @@ def leaf(kit, side, t, hind=False):
     # it comes out from under the top plate's front corner and sweeps in over the breast to its lowest point, then is cut up round the arm-hole
     foot = low + rise * u ** 1.3 + .036 * np.clip((.22 - u) / .22, 0, 1) ** 2
     y = top + (foot - top) * v
-    a = a0 + (r_(128 if hind else 53) - a0) * np.clip(1 - v / .62, 0, 1) ** 1.7
+    a = a0 + (r_(141 if hind else 53) - a0) * np.clip(1 - v / .62, 0, 1) ** 1.7
     phi = a + (a1 - a) * u
     s = s_at(S, y, phi * side)
     q = T.point(s, phi * side, (.0135 + .006 * u) * k + 0 * s)
