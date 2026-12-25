@@ -151,6 +151,9 @@ namespace Hacs.Story
         /// <summary>The files a place may be written in after its first, place.json: each holds a part of the same ground in the same form (the top of the rock), without a start.</summary>
         public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-ground.json" };
 
+        /// <summary>The story's plan made the one its numbers are turned by (StorySpace), before any file of it is read: its place's, and its level's stops and sounds.</summary>
+        public static void Plan(DataFolder content, string id) => StorySpace.Read(content, id);
+
         public static StoryPlace Load(DataFolder content, string id)
         {
             var parts = new List<DataNode>();
@@ -164,6 +167,8 @@ namespace Hacs.Story
         public static StoryPlace Of(DataNode root, params DataNode[] parts)
         {
             if (root["kind"].Text() != "story-place") throw new FormatException(root.Path + ": kind is " + root["kind"].Text() + ", expected story-place");
+            var files = new List<DataNode> { root }; files.AddRange(parts);
+            StorySpace.Written(files.ToArray());
             var place = new StoryPlace { Id = root["id"].Text(), Sea = root.Has("sea") ? root["sea"].Number() : (double?)null, StartAt = Numbers(root["start"]["at"]), StartFacing = root["start"].Has("facing") ? root["start"]["facing"].Number() : 0 };
             Read(place, root);
             place.OwnGround = place.Ground.Count;
@@ -269,6 +274,7 @@ namespace Hacs.Story
             {
                 Ground[i].At = StorySpace.Ground(Ground[i].At[0], Ground[i].At[1]);
                 Ground[i].Yaw = StorySpace.Yaw(Ground[i].Yaw);
+                if (Ground[i].Heights != null) Ground[i].Heights = StorySpace.Heights(Ground[i].Heights, (int)Ground[i].Cells[0] + 1);
             }
             for (int i = 0; i < Doors.Count; i++)
             {

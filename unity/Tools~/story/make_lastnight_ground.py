@@ -515,6 +515,9 @@ def write(out):
     sills()
     place = {"version": 1, "kind": "story-place", "id": "lastnight", "kit": "giwa",
              "frame": "the town's own: x east, z south, streets at y 0",
+             # (how the story's space rule reads every number of this story, StorySpace: the town's plan, whose x 60 is the world's middle (the town fight's
+             # shift, PY_TOWN_FIGHT at[0]: GiwaPlaceTests holds the two together) and whose z runs south)
+             "plan": {"east": 60, "second": "south"},
              "measures": {"floor": FLOOR, "under": UNDER, "creep": CREEP, "wall": WALL, "room": ROOM, "door": DOOR, "low": LOW, "step": STEP, "yardwall": YARD, "eave": EAVE, "ridge": RIDGE},
              "replaces": replaces, "ground": ground, "houses": houses, "ways": WAYS, "hides": hides, "lights": lights, "smoke": smoke, "covered": covered, "noise": noise, "dress": dress}
     os.makedirs(out, exist_ok=True)

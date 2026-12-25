@@ -99,6 +99,11 @@ namespace Hacs.Story
         private string _who;
         public string TakeWho() => Interlocked.Exchange(ref _who, null);
 
+        /// <summary>(a proof's stills only) The player stood on his feet at [x, z, floor, yaw], the opening skipped: for a place there is no proven way to.</summary>
+        public void RequestPut(double[] at) => Volatile.Write(ref _put, at);
+        private double[] _put;
+        public double[] TakePut() => Interlocked.Exchange(ref _put, null);
+
         private int _steel;
         /// <summary>The player asks to put his steel up, or to draw it (a press of the screen's; the walk key does the same in the fight's own way).</summary>
         public void RequestSteel() => Interlocked.Increment(ref _steel);
@@ -155,6 +160,14 @@ namespace Hacs.Story
                 var world = new StoryStage(_tables, level, place, StoryCast.Player(_tables, level.Settings), (uint)Math.Max(1, Math.Min(seed, uint.MaxValue)));
                 string save = stage.Has("save") && !stage["save"].IsNull ? stage["save"].Text() : null;
                 _run = save != null ? StoryRun.Load(level, save, world) : StoryRun.Begin(level, world, person?.Id);
+                // (a proof's "from": the night begun this many seconds in, the player lying as he woke, so that a still can be taken of an hour of it without
+                // waiting for that hour. The same steps the game would have taken, taken at once; not a save, and no game asks it)
+                double from = stage.Has("from") && !stage["from"].IsNull ? stage["from"].Number() : 0;
+                if (from > 0 && save == null && _chosen)
+                {
+                    StoryRun begun = _run;
+                    Hacs.Sim.Engine.Sim.Advance(world.World, from, (w, dt) => begun.Stage.Step(begun));
+                }
                 _asked = null;
                 _link.TakeActs();
                 _saved = null;
@@ -222,6 +235,16 @@ namespace Hacs.Story
                 _asked = who;
                 _run = null;
                 return _again = true;
+            }
+            double[] put = _link.TakePut();
+            if (put != null && run.Stage != null)
+            {
+                run.Stage.Place.Opening?.Skip();
+                Hacs.Sim.Engine.Fighter him = run.Stage.World.Fighters[0];
+                Hacs.Sim.Physics.Fighters.PlaceOnFloor(him, put[0], put[1], put[2], put[3]);
+                // (on his feet once he is there: under a low floor there is no getting up)
+                him.CrawlChosen = false;
+                if (him.Crawling == true) Hacs.Game.Control.ControlFns.PlayerCrawl(run.Stage.World, him, false);
             }
             int quiet = _link.TakeQuietActs();
             int acts = _link.TakeActs() + quiet;

@@ -19,9 +19,11 @@ namespace Hacs.Viewer.Showcase.Places
         public const string Dying = "ember-dim", Ash = "ash", Soot = "sootwall", Ice = "blackice", Charred = "charred";
 
         /// <summary>Everything of the file that is seen, into <paramref name="mesh"/>. <paramref name="skip"/>: solids the caller draws itself (by id).</summary>
-        public static void Build(TownMesh mesh, DataNode file, Func<double, double> north, TownStyle style, double deep, Func<string, bool> skip = null)
+        public static void Build(TownMesh mesh, DataNode file, Func<double, double> north, TownStyle style, double deep, Func<string, bool> skip = null, double shift = 0)
         {
-            var lay = new Lay(mesh, north, style ?? Burnt(), deep);
+            // (shift: the file's x less this is the picture's. The town's own plan is drawn at (x - its Shift, y, -z): a story on the town fight's ground gives
+            // north z => -z and the town's Shift, and stands where the town round it is drawn)
+            var lay = new Lay(mesh, north, style ?? Burnt(), deep) { Shift = shift };
             var drawn = new HashSet<string>();
             if (file.Has("dress")) foreach (DataNode piece in file["dress"].Items) if (piece.Has("id")) drawn.Add(piece["id"].Text());
             foreach (DataNode solid in file["ground"].Items)
@@ -69,13 +71,14 @@ namespace Hacs.Viewer.Showcase.Places
         {
             public readonly TownMesh M; public readonly Func<double, double> North; public readonly TownStyle St; public readonly double Deep;
             public readonly TownFrame Zero;
+            public double Shift;
             public Lay(TownMesh m, Func<double, double> north, TownStyle st, double deep) { M = m; North = north; St = st; Deep = deep; Zero = new TownFrame(new P3(0, 0, 0), 0); }
-            public P3 P(double x, double y, double z) => new P3(x, y, North(z));
+            public P3 P(double x, double y, double z) => new P3(x - Shift, y, North(z));
             /// <summary>A box square to the plan.</summary>
             public void Box(string surface, double x0, double x1, double y0, double y1, double z0, double z1, double foot = 1, bool bottom = false, bool top = true)
             {
                 double a = North(z0), b = North(z1);
-                M.Box(surface, Zero, Math.Min(x0, x1), Math.Max(x0, x1), y0, y1, Math.Min(a, b), Math.Max(a, b), foot, bottom, top);
+                M.Box(surface, Zero, Math.Min(x0, x1) - Shift, Math.Max(x0, x1) - Shift, y0, y1, Math.Min(a, b), Math.Max(a, b), foot, bottom, top);
             }
             /// <summary>A frame at a plan point whose own x runs along the plan's x (<paramref name="alongX"/>) or its z: for shapes even about their middle.</summary>
             public TownFrame Along(double x, double y, double z, bool alongX) => new TownFrame(P(x, y, z), alongX ? 0 : 90);

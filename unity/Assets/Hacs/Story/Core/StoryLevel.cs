@@ -240,7 +240,12 @@ namespace Hacs.Story
         }
 
         /// <summary>The story of that id in the content pack: stories/&lt;id&gt;/level.json.</summary>
-        public static StoryLevel Load(DataFolder content, string id) => Of(content.Parse("stories/" + id + "/level.json"));
+        public static StoryLevel Load(DataFolder content, string id)
+        {
+            // (the level's points are turned as they are read, as the place's are: the story's plan first)
+            StoryPlace.Plan(content, id);
+            return Of(content.Parse("stories/" + id + "/level.json"));
+        }
 
         /// <summary>A level from its file's root node. Throws FormatException naming every fault (Check).</summary>
         public static StoryLevel Of(DataNode root)
