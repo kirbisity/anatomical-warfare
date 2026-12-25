@@ -15,10 +15,11 @@ using UnityEngine;
 namespace Hacs.Player
 {
     /// <summary>
-    /// <c>-hacsWalk film -hacsShots FILE [-hacsShotsOut DIR] [-hacsShotsOnly a,b] [-hacsShotsEvery N] [-hacsShotsHold] [-hacsShotsJpg [QUALITY]]</c>: a list of shots (ShotList) written as numbered pictures, for our own films. It only records: the
+    /// <c>-hacsWalk film -hacsShots FILE [-hacsShotsOut DIR] [-hacsShotsOnly a,b] [-hacsShotsEvery N] [-hacsShotsHold] [-hacsShotsJpg [QUALITY]] [-hacsShotsSound]</c>: a list of shots (ShotList) written as numbered pictures, for our own films. It only records: the
     /// fight is the menu's own duel at a seed, fought to its end by the simulation, then watched again in photo mode's replay with the shot's camera. Time is counted in frames, so the same
     /// list gives the same fight and camera on any run. Every N: only each Nth picture (a look at the cameras). Hold: the fight kept after the last shot, and a shot whose words change in FILE
-    /// taken again at once, till DIR/stop is there. A shot's pictures are DIR/SHOT/00001.png on; ffmpeg.txt has the line that joins them.
+    /// taken again at once, till DIR/stop is there. Sound: what the game sounds like as the shot is watched, as long as its pictures to the sample (DIR/SHOT/sound.wav), and nothing from the
+    /// speakers. A shot's pictures are DIR/SHOT/00001.png on; ffmpeg.txt has the line that joins them.
     /// </summary>
     public sealed partial class PlayerProof
     {
@@ -72,6 +73,7 @@ namespace Hacs.Player
             }
             finally
             {
+                if (_filmSound != null) Destroy(_filmSound.gameObject);
                 LiveGame.Configure = before;
                 Time.captureDeltaTime = 0f;
                 QualitySettings.vSyncCount = vsync;
@@ -220,6 +222,12 @@ namespace Hacs.Player
             hud.PlayShot(shot, shot.Before);
             hud.Quiet();
             double half = 0.5 / list.Fps;
+            bool sound = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsShotsSound") >= 0;
+            if (sound)
+            {
+                if (_filmSound == null) _filmSound = new GameObject("Film sound").AddComponent<FilmSound>();
+                _filmSound.Begin(() => hud != null && hud.ReplayShown != null && hud.ReplayShown.Film != null && hud.ReplayShown.FilmAt >= -half, shot.Frames(list.Fps));
+            }
             int frames = shot.Frames(list.Fps), made = 0, every = int.TryParse(Argument("-hacsShotsEvery"), out int n) && n > 1 ? n : 1;
             // (the live bridge's editor is a batch run: no frame's end comes there, and the cameras are drawn into a texture)
             bool batch = Application.isBatchMode;
@@ -243,10 +251,83 @@ namespace Hacs.Player
             while (!writer.Done) yield return null;
             clock.Stop();
             Expect(writer.Wrong == null, writer.Wrong);
-            File.WriteAllText(Path.Combine(own, "ffmpeg.txt"), "ffmpeg -y -framerate " + list.Fps + " -i \"" + Path.Combine(own, "%05d" + kind) + "\" -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p \"" + own + ".mp4\"\n");
+            if (sound) Note(_filmSound.Write(Path.Combine(own, "sound.wav")));
+            File.WriteAllText(Path.Combine(own, "ffmpeg.txt"), "ffmpeg -y -framerate " + list.Fps + " -i \"" + Path.Combine(own, "%05d" + kind) + "\"" + (sound ? " -i \"" + Path.Combine(own, "sound.wav") + "\" -c:a aac -b:a 256k" : "") + " -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p \"" + own + ".mp4\"\n");
             double took = Math.Max(0.001, clock.Elapsed.TotalSeconds);
             Note(made + " pictures in " + own + ", " + (made / took).ToString("F1", CultureInfo.InvariantCulture) + " a second (" + took.ToString("F0", CultureInfo.InvariantCulture) + " s, " + writer.Waited.ToString("F0", CultureInfo.InvariantCulture) + " of them waiting for the " + kind.Substring(1) + "s to be written), cloth " + ClothSwitch.Mode + (ClothSwitch.Ready ? " (" + ClothSwitch.Says?.Invoke() + ")" : " (no solver)"));
             Expect(made >= frames - 1, made + " of " + frames + " pictures");
+        }
+
+        private FilmSound _filmSound;
+
+        /// <summary>
+        /// What the listener hears, made frame by frame with the pictures (Unity's AudioRenderer: each captured frame's own length of sound, however long the frame took), kept while a shot runs.
+        /// Nothing goes to the speakers while it is up, so the game's own mute is lifted for it.
+        /// </summary>
+        private sealed class FilmSound : MonoBehaviour
+        {
+            private readonly List<float> _heard = new List<float>();
+            private Func<bool> _on;
+            private int _left, _channels = 2, _rate;
+            private float _volume;
+            private bool _muted, _up;
+
+            public void Begin(Func<bool> on, int frames)
+            {
+                _on = on;
+                _left = frames;
+                _heard.Clear();
+                if (_up) return;
+                _channels = AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2;
+                _rate = AudioSettings.outputSampleRate;
+                _up = AudioRenderer.Start();
+                Expect(_up, "the sound cannot be made with the pictures here");
+                _volume = AudioListener.volume;
+                AudioListener.volume = 1f;
+                var audio = Hacs.Viewer.Audio.HacsAudio.Current;
+                if (audio == null) return;
+                _muted = audio.Settings.Muted;
+                audio.Settings.Muted = false;
+            }
+
+            private void LateUpdate()
+            {
+                if (!_up) return;
+                int count = AudioRenderer.GetSampleCountForCaptureFrame() * _channels;
+                if (count <= 0) return;
+                using (var made = new Unity.Collections.NativeArray<float>(count, Unity.Collections.Allocator.Temp))
+                {
+                    if (!AudioRenderer.Render(made) || _left <= 0 || _on == null || !_on()) return;
+                    _left--;
+                    for (int i = 0; i < count; i++) _heard.Add(made[i]);
+                }
+            }
+
+            /// <summary>The shot's sound as a 16-bit file; what it is, in words.</summary>
+            public string Write(string path)
+            {
+                double sum = 0;
+                float peak = 0;
+                using (var w = new BinaryWriter(File.Create(path)))
+                {
+                    void Mark(string four) => w.Write(System.Text.Encoding.ASCII.GetBytes(four));
+                    int bytes = _heard.Count * 2;
+                    Mark("RIFF"); w.Write(36 + bytes); Mark("WAVE"); Mark("fmt ");
+                    w.Write(16); w.Write((short)1); w.Write((short)_channels); w.Write(_rate); w.Write(_rate * _channels * 2); w.Write((short)(_channels * 2)); w.Write((short)16);
+                    Mark("data"); w.Write(bytes);
+                    foreach (float v in _heard) { w.Write((short)Mathf.RoundToInt(Mathf.Clamp(v, -1f, 1f) * 32767f)); sum += v * v; peak = Mathf.Max(peak, Mathf.Abs(v)); }
+                }
+                return string.Format(CultureInfo.InvariantCulture, "sound {0:F2} s at {1} Hz, rms {2:F4}, peak {3:F3}", _heard.Count / (double)_channels / _rate, _rate, _heard.Count > 0 ? Math.Sqrt(sum / _heard.Count) : 0, peak);
+            }
+
+            private void OnDestroy()
+            {
+                if (!_up) return;
+                AudioRenderer.Stop();
+                AudioListener.volume = _volume;
+                var audio = Hacs.Viewer.Audio.HacsAudio.Current;
+                if (audio != null) audio.Settings.Muted = _muted;
+            }
         }
 
         /// <summary>The film's pictures packed and written on other threads, a few at a time; the game waits where they fall behind, so none is lost.</summary>

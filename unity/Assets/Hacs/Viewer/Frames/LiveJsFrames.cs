@@ -405,7 +405,7 @@ namespace Hacs.Viewer
                     return false;
                 }
                 case SoundKind:
-                    Hacs.Viewer.Audio.HacsAudio.Hear(payload, length, sound);
+                    Hacs.Viewer.Audio.HacsAudio.Hear(payload, length, sound, _h != null && FrameCount > 0 ? (FrameCount - 1) * (double)FrameSeconds : double.NaN);
                     return false;
                 case BannerKind:
                     Banner = UnityEngine.JsonUtility.FromJson<LiveBanner>(System.Text.Encoding.UTF8.GetString(payload, 0, length));
