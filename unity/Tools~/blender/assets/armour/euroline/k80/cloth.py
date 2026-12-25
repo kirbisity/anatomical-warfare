@@ -50,6 +50,10 @@ def arm(kit, side, t):
         else:
             g.append(F.limb.world(at - long, az, F.radius(at - long, az) - .001 + fold))
     g = np.array(g)
+    # (drawn in within the elbow's open side, under its two narrow plates)
+    near = np.exp(-(((along - long) / (.075 * k)) ** 4))[:, None, None]
+    mid = g.mean(1, keepdims=True)
+    g = g + (mid - g) * .10 * near
     way = unit(g - g.mean(1, keepdims=True)).reshape(-1, 3)
     m = face_out(sheet(g.reshape(-1, 3), len(along), cols, weigh(kit, t, along, cols), 'sleeve', wrap=True), way)
     rows = np.repeat(np.arange(len(along) - 1), cols * 2)

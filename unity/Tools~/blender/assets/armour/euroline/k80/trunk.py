@@ -13,8 +13,8 @@ from shapes import face_out, sheet, tube
 r_ = np.radians
 WAIST = 1.074
 # The harness's own outline from the hips to the breast, over the arming clothes: how far before, behind and to each side of the middle.
-LINE = [(.80, .140, .174, .206), (.90, .139, .168, .190), (.95, .137, .160, .1800), (1.00, .115, .127, .1390), (1.04, .0940, .0950, .1120), (WAIST, .0840, .0800, .0955),
-        (1.11, .0985, .0850, .1060), (1.15, .1265, .100, .1300), (1.20, .1490, .118, .1530), (1.24, .1535, .128, .1540), (1.28, .1495, .133, .1500), (1.32, .1370, .133, .1420), (1.36, .1180, .129, .1310), (1.40, .0950, .119, .1160), (1.45, .07, .10, .09)]
+LINE = [(.80, .140, .174, .206), (.90, .139, .168, .190), (.95, .137, .160, .1800), (1.00, .112, .124, .1360), (1.04, .0890, .0905, .1050), (WAIST, .0800, .0750, .0880),
+        (1.11, .0935, .0800, .0975), (1.15, .1210, .095, .1230), (1.20, .1480, .115, .1510), (1.24, .1545, .128, .1550), (1.28, .1510, .134, .1520), (1.32, .1380, .134, .1430), (1.36, .1180, .129, .1310), (1.40, .0950, .119, .1160), (1.45, .07, .10, .09)]
 COLLAR = .0935                    # the hole the bevor stands in, round the neck's joint
 
 
@@ -91,7 +91,7 @@ def breast(kit):
         step = np.concatenate([np.full(5, .0062), np.full(3, .0031), np.zeros(9)])
         rise = np.concatenate([np.zeros(8), smooth(.12, .75, np.linspace(0, 1, 9))])
         ph = np.where((a > .52) & (a < .97), (a - .58) / .11, np.nan)
-        fl = rise[:, None] * flutes(ph, .0060, .9)
+        fl = rise[:, None] * flutes(ph, .0072, .9)
     else:
         lines = between(foot, top, kit.pick(0, 6, 3))
         step, fl = np.zeros(len(lines)), 0
@@ -145,7 +145,7 @@ def back(kit):
         lines = between(foot, low, 4) + between(low, top, 9)
         step = np.concatenate([np.full(4, .0028), np.zeros(9)])
         t = np.concatenate([np.linspace(0, .3, 4), np.linspace(.3, 1, 9)])
-        fan = flutes(np.where((a > .12) & (a < .88), (a - .18) / .16, np.nan), .0052, .9)[None] * (smooth(.10, .35, t) * (1 - smooth(.72, .95, t)))[:, None]
+        fan = flutes(np.where((a > .12) & (a < .88), (a - .18) / .16, np.nan), .0075, .9)[None] * (smooth(.02, .22, t) * (1 - smooth(.72, .95, t)))[:, None]
     else:
         lines = between(foot, top, kit.pick(0, 5, 3))
         step, fan = np.zeros(len(lines)), 0

@@ -14,12 +14,13 @@ def tube(*a, **k):
 
 
 r_ = np.radians
-CROWN = .146
-FRONT = [(-.20, .139), (-.09, .1385), (-.03, .1350), (0, .1325), (.05, .1325)]
-SIDE = [(-.20, .126), (-.12, .1180), (-.09, .1145), (-.04, .1065), (0, .1040), (.05, .1040)]
-BACK = [(-.210, .256), (-.190, .229), (-.165, .199), (-.14, .172), (-.11, .1475), (-.08, .1345), (-.04, .1290), (0, .1305), (.05, .1305)]
+CROWN = .131
+ROUND = 2.2                       # how round the crown is: 2 a ball
+FRONT = [(-.20, .137), (-.09, .1350), (-.050, .1290), (-.02, .1300), (.0, .1310), (.05, .1310)]
+SIDE = [(-.20, .128), (-.12, .1190), (-.09, .1115), (-.060, .1035), (-.03, .1030), (0, .1065), (.05, .1075)]
+BACK = [(-.210, .275), (-.190, .241), (-.165, .202), (-.14, .168), (-.11, .1385), (-.08, .1245), (-.05, .1205), (-.02, .1235), (.02, .1280), (.05, .1285)]
 SIGHT = (.0050, -.0055)           # the sight's lips, off the head's middle
-SOCKET = (.102, 180.0)            # where the plume stands: a height and an azimuth on the skull
+SOCKET = (.090, 180.0)            # where the plume stands: a height and an azimuth on the skull
 
 
 def degrees_round(az):
@@ -32,7 +33,7 @@ def profile(y, az):
     d = np.where(c > 0, keyed(FRONT, y, True), keyed(BACK, y, True))
     n = 2.0 + .25 * smooth(-.02, -.09, y)
     r = ((np.abs(c) / d) ** n + (s / keyed(SIDE, y, True)) ** n) ** (-1 / n)
-    return r * (1 - np.clip(np.asarray(y, float) / CROWN, 0, 1) ** 2.42) ** (1 / 2.42)
+    return r * (1 - np.clip(np.asarray(y, float) / CROWN, 0, 1) ** ROUND) ** (1 / ROUND)
 
 
 def at(kit, y, az, out=0.0):
@@ -87,8 +88,8 @@ def skull(kit):
     low = np.where(a > 100, rim(az), keyed([(0, .022), (60, .022), (84, .012), (99, -.080), (180, -.080)], a, True)) if kit.near else rim(az)
     # (up the side, then even steps over the round of the crown)
     up, over_ = kit.pick((4, 10), (2, 5), (1, 3))
-    turn = np.linspace(np.arcsin((.02 / CROWN) ** 1.21), np.pi / 2, over_)
-    crown = CROWN * np.sin(turn) ** (1 / 1.21) - 1e-6
+    turn = np.linspace(np.arcsin((.02 / CROWN) ** (ROUND / 2)), np.pi / 2, over_)
+    crown = CROWN * np.sin(turn) ** (2 / ROUND) - 1e-6
     low = np.minimum(low, .019)
     Y = np.concatenate([low + (.02 - low) * np.arange(up)[:, None] / up, np.repeat(crown[:, None], len(az), 1)])
     m, p, n = piece(kit, Y, np.tile(az, (len(Y), 1)), ridge(az, Y) + kit.pick(0, 0, .010), w, inner=4, wrap=True)
@@ -105,10 +106,10 @@ def skull(kit):
     P, N = at(kit, np.full(len(q), -.012), q, .0006)
     parts.append(studs(P, N, .0046, many(w, len(q)), 'gilt', 7, rings=2))
     for s in (-1, 1):                    # the rosettes at the visor's pivots
-        P, N = at(kit, np.array([.062]), r_(np.array([99.0 * s])), .0030)
+        P, N = at(kit, np.array([.054]), r_(np.array([99.0 * s])), .0030)
         parts.append(studs(P, N, .0105, w[None], 'gilt', 10, .42, rings=2))
         ring = np.arange(8) * np.pi / 4
-        P, N = at(kit, .062 + .0125 * np.sin(ring), r_(99.0 * s) + .125 * np.cos(ring), .0026)
+        P, N = at(kit, .054 + .0125 * np.sin(ring), r_(99.0 * s) + .125 * np.cos(ring), .0026)
         parts.append(studs(P, N, .0026, many(w, 8), 'steel', 5))
     return parts
 
@@ -121,14 +122,14 @@ def visor(kit):
     half = np.array([0, 6, 13, 24, 36, 48, 58, 65, 74, 84, 94, 104], float)
     deg = np.concatenate([-half[:0:-1], half])
     az, a, c = r_(deg), np.abs(deg), len(deg)
-    top = keyed([(0, .079), (10, .075), (28, .069), (48, .066), (66, .067), (84, .073), (97, .077), (104, .073)], a, True)
+    top = keyed([(0, .071), (10, .067), (28, .061), (48, .058), (66, .059), (84, .065), (97, .069), (104, .065)], a, True)
     Y = SIGHT[0] + (top - SIGHT[0]) * np.array([0, .10, .36, .68, 1])[:, None]
     over = .0022 + ridge(az, Y) + np.array([.0026, .0006, 0, 0, 0])[:, None] * (1 - smooth(60, 72, a))
     m, p, n = piece(kit, Y, np.tile(az, (5, 1)), over, w)
     parts = [m, tube(p[-1], .0013, many(w, c), 'steel', 3, up=n[-1]), tube(p[0], .0026, many(w, c), 'steel', 4, up=n[0])]
     Z, A = np.meshgrid([.013, -.013], r_(np.linspace(-66, 66, 9)), indexing='ij')
     parts.append(piece(kit, Z, A, -.0015, w, 'steel_dark')[0])          # (nothing is seen in the sight but the dark)
-    foot = rim(az) + .016 * smooth(88, 104, a) ** 2      # (its hind corner cut round)
+    foot = rim(az) + .008 * smooth(92, 104, a) ** 2      # (its hind corner cut round)
     low = SIGHT[1] + (SIGHT[0] - SIGHT[1]) * smooth(60, 66, a)
     f = np.array([0, .10, .35, .65, .90, 1])[:, None]
     lip = .0030 + np.array([.0060, .0026, .0006, .0006, .0030, .0052])[:, None] * np.where(f > .7, 1 - smooth(60, 72, a), 1)
@@ -144,7 +145,7 @@ def visor(kit):
 def shoulders(kit):
     """The upper back and the collar's back, as what the tail comes to rest on."""
     k = kit.k
-    return [Capsule('chest', np.array([-.075, 1.375, -.085]) * k, np.array([-.075, 1.375, .085]) * k, .081 * k + kit.pick(0, .008, 0), .081 * k + kit.pick(0, .008, 0))]
+    return [Capsule('chest', np.array([-.075, 1.375, -.085]) * k, np.array([-.075, 1.375, .085]) * k, .101 * k, .101 * k)]
 
 
 def tail(kit):
@@ -189,7 +190,7 @@ def plume(kit):
         chain = hang.chain(kit, 'helmet.plume', 'head', line, limits=(9, 14), hang=(.35, .5))
         s = np.array([base - N[0] * .006, base + up * .020 * k, base + up * .034 * k])
         parts.append(tube(s, np.array([.0085, .0070, .0082]) * k, many(head, 3), 'gilt', 7).named('helmet.bowl'))
-    for lean, size, back in ([(0, 1.08, 0), (.55, .92, -.010), (-.55, .92, -.010)] if kit.near else [(0, 1.0, 0)]):
+    for lean, size, back in ([(.10, 1.10, .004), (.62, .92, -.008), (-.62, .95, -.004), (-.16, .74, -.020)] if kit.near else [(0, 1.0, 0)]):
         t = np.linspace(0, 1, kit.pick(12, 6, 0))
         # its stem from the side: up, over, down behind
         x = -(.004 + .030 * t + .195 * t ** 1.9) * size + back
@@ -215,25 +216,27 @@ def plume(kit):
 def quill(kit, parts, stem, d, wide, n, half, along, chain, sway, seed):
     """One feather close to: its vane as curled barbs, each a tapered leaf swept to the tip and drooping, over one another from the root up."""
     rng = np.random.default_rng(7 + seed)
-    count = 20
+    count = 9
     V, F, S, A, N = [], [], [], [], []
     at = lambda x, q: np.stack([np.interp(q, np.linspace(0, 1, len(x)), x[:, i]) for i in range(x.shape[1])], -1)
     one_ = lambda x, q: np.interp(q, np.linspace(0, 1, len(x)), x)
     for i in range(count):
         for s in (-1, 1):
-            q = min(1.0, (i + .5 + .25 * s * .5) / count)
-            h = one_(half, q) * rng.uniform(.86, 1.16)
-            c, dd, w, nn = at(stem, q), at(d, q), at(wide, q), at(n, q)
-            broad = .74 * along[-1] / count * rng.uniform(.95, 1.25)
+            q = min(1.0, (i + .5 + .25 * s) / count)
+            h = one_(half, q) * rng.uniform(.88, 1.14)
+            broad = .74 * along[-1] / count * rng.uniform(.95, 1.2)
             m = len(V)
-            for x, drop, sweep, size in ((0, 0, 0, 1.0), (.66, .16, .26, 1.15), (1.05, .78, .80, .30)):
-                mid = c + w * s * h * x - nn * h * drop + dd * h * sweep
+            # (out from the stem, over and down, its end curling in and on towards the tip)
+            for x, drop, sweep, size in ((0, 0, 0, 1.0), (.45, .02, .16, 1.15), (.82, .24, .40, 1.05), (.98, .62, .72, .70), (.86, .98, .98, .10)):
+                qq = min(1.0, q + sweep * h / along[-1] * .35)
+                c, dd, w, nn = at(stem, qq), at(d, qq), at(wide, qq), at(n, qq)
+                mid = c + w * s * h * x - nn * h * drop + dd * h * sweep * .65
                 for e in (-1, 1):
-                    V.append(mid + dd * e * broad * size + nn * .0008 * s * e)
+                    V.append(mid + dd * e * broad * size + nn * .0010 * s * e)
                     S.append(one_(sway, q))
                     A.append(one_(along, q))
-                    N.append(nn)
-            F += [[m, m + 1, m + 2], [m + 1, m + 3, m + 2], [m + 2, m + 3, m + 4], [m + 3, m + 5, m + 4]]
+                    N.append(unit(nn * (1 - .75 * drop) + w * s * (.25 + .9 * drop)))
+            F += [f for j in range(0, 8, 2) for f in ([m + j, m + j + 1, m + j + 2], [m + j + 1, m + j + 3, m + j + 2])]
     V, N = np.array(V), np.array(N)
     W = hang.share_out(chain, many(one(kit, B['head']), len(V)), np.array(A), .025)
     m = face_out(Mesh(V, F, W, 'tuft', np.stack([np.array(A), np.array(S)], 1), np.array(S)), N).named('helmet.plume')

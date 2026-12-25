@@ -24,7 +24,7 @@ def build(kit):
 
     def f(u, v):
         a = np.abs(u)
-        top = TOP - .010 * a ** 1.5 - .052 * smooth(.52, .95, a)
+        top = TOP - .010 * a ** 1.5 - .036 * smooth(.62, .97, a)
         return apply(M, local(FOOT + (top - FOOT) * v, u * ROUND).reshape(-1, 3) * k).reshape(np.shape(u) + (3,))
     half = np.array(kit.pick([0, .09, .18, .32, .47, .62, .76, .89, 1.0], [0, .4, 1], [0, 1]))
     u = np.concatenate([-half[:0:-1], half])

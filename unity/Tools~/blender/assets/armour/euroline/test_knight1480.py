@@ -59,9 +59,11 @@ def layers(P, kit, b, borders=False):
         n = lambda x: '%s %s' % (t, x)
         m[n('main')] = riding(S, [named.get(t + 'Shoulder.main.1', named.get(t + 'Shoulder.main', -1)), named.get('chest-%sUpperArm.50' % t, -1)])
         m[n('lames')] = riding(S, [named[k] for k in named if k.startswith(t + 'Shoulder.lame')] + [u])
-        m[n('leaf')] = riding(S, [named.get(t + 'Shoulder.leaf.1', -1)])
+        m[n('leaf')] = riding(S, [B['chest']])
         m[n('rerebrace')], m[n('vambrace')] = riding(A, [u]), riding(A, [f])
-        m[n('couter')] = riding(A, [i for k, i in named.items() if k.startswith(t + 'UpperArm-')])
+        gus = [i for k, i in named.items() if k.startswith(t + 'UpperArm-') and k[-3:] in ('.24', '.76')]
+        m[n('couter')] = riding(A, [i for k, i in named.items() if k.startswith(t + 'UpperArm-') and i not in gus])
+        m[n('gusset')] = riding(A, gus)
         m[n('gauntlet')] = H
         m[n('cuisse')], m[n('greave')] = riding(L, [th]), riding(L, [sh])
         m[n('poleyn')] = riding(L, [i for k, i in named.items() if k.startswith(t + 'Thigh-')])
@@ -69,10 +71,12 @@ def layers(P, kit, b, borders=False):
         m[n('hose')] = hose.keep((hose.W[:, th] > .9)[hose.f].all(1) & (hose.v[hose.f][:, :, 1].min(1) > .54 * kit.k))
         own = lambda x: x.keep((x.W[:, [i for i in (u, f, *[q for k, q in named.items() if k.startswith(t + 'UpperArm-')]) if i < x.W.shape[1]]].sum(1) > .6)[x.f].all(1))
         m[n('sleeve')] = own(m['sleeves'])
+        over += [(n('gusset'), n('rerebrace')), (n('gusset'), n('vambrace')), (n('sleeve'), n('gusset')), (n('gusset'), n('couter'))]
         over += [(n('sleeve'), n('rerebrace')), (n('sleeve'), n('vambrace')), (n('sleeve'), n('couter')), (n('sleeve'), n('lames')), (n('sleeve'), n('main')), (n('lames'), n('main')), (n('rerebrace'), n('lames')), (n('rerebrace'), n('couter')), (n('vambrace'), n('couter')),
                  (n('vambrace'), n('gauntlet')), (n('hose'), n('cuisse')), (n('cuisse'), n('poleyn')), (n('greave'), n('poleyn')), (n('sabaton'), n('greave')), (n('cuisse'), 'fauld'), (n('cuisse'), n('tasset')), (n('cuisse'), 'mail'), (n('hose'), 'mail'), (n('hose'), 'fauld'), (n('hose'), n('tasset'))]
         solid += [(n(x), 'trunk') for x in ('sleeve', 'main', 'lames', 'rerebrace', 'couter', 'vambrace', 'gauntlet')] + [(n(x), 'fauld') for x in ('couter', 'vambrace', 'gauntlet')]
-        solid += [(n('leaf'), 'breast'), (n('leaf'), 'bevor'), (n('leaf'), n('main')), (n('leaf'), n('rerebrace')), (n('leaf'), n('lames')), (n('leaf'), 'bowl')]
+        solid += [('tail', n('leaf'))]
+        solid += [(n('leaf'), 'trunk'), (n('leaf'), 'bevor'), (n('leaf'), n('main')), (n('leaf'), n('rerebrace')), (n('leaf'), n('lames')), (n('leaf'), 'bowl')]
         solid += [(n('main'), 'collar'), (n('lames'), 'collar'), (n('main'), 'bevor'), (n('main'), 'bowl'), (n('lames'), 'bowl'), ('tail', n('main')), (n('gauntlet'), n('tasset')), (n('vambrace'), n('tasset')), (n('gauntlet'), n('cuisse')), (n('couter'), n('tasset')), (n('rerebrace'), 'bowl'), (n('vambrace'), 'bowl')]
     for x in ('cuisse', 'poleyn', 'greave', 'sabaton'):
         solid += [('l ' + x, 'r ' + x)]
