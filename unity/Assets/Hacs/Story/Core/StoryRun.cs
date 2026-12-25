@@ -104,6 +104,7 @@ namespace Hacs.Story
                 Stage.Sounded(move.Id);
                 if (Stage.Done(move.Id, Facts)) Redrawn = true;
             }
+            if (Stage != null && move.Kind == StoryMoveKind.Take && Stage.Took(move.Id, Facts)) Redrawn = true;
             if (move.Kind == StoryMoveKind.Rest)
             {
                 Stage?.Make(Facts, Stage.FireAt(Facts.Area), Facts.Bells);

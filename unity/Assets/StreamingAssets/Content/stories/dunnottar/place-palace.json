@@ -30190,8 +30190,8 @@
    "name": "A man in the branks",
    "freed": {
     "outfit": [
-     "scotsGarrison",
-     9
+     "scotsFolk",
+     3
     ],
     "name": "John Mill"
    }
@@ -35628,6 +35628,43 @@
    "y": [
     10.0
    ]
+  },
+  {
+   "kind": "scratch",
+   "at": [
+    201.0,
+    36.5
+   ],
+   "y": [
+    10.28
+   ],
+   "facing": -1.5707963267948966,
+   "width": 0.6,
+   "id": "scratched-boat"
+  },
+  {
+   "kind": "candle",
+   "at": [
+    201.45,
+    36.36
+   ],
+   "y": [
+    10.0
+   ],
+   "of": "end"
+  },
+  {
+   "kind": "notice",
+   "at": [
+    179.4,
+    1.4
+   ],
+   "y": [
+    51.45
+   ],
+   "facing": 0.0,
+   "lit": 1.0,
+   "id": "order-1651"
   },
   {
    "kind": "puddle",

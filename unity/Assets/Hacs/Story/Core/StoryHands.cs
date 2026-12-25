@@ -96,6 +96,21 @@ namespace Hacs.Story
             return true;
         }
 
+        // What the player has taken to wear is on him, over what he came in. True where that changed him.
+        private bool Dress(StoryFacts facts)
+        {
+            StoryItem worn = Level.Items.Find(i => i.Wears != null && facts.Held.Contains(i.Id));
+            Fighter me = World.Fighters[0];
+            if (worn == null) return false;
+            BodyInputs body = StoryCast.Dressed(Player, worn.Wears, worn.WearsDesign, null, null);
+            Revive.Reclothe(World, me, body);
+            Revive.RefreshProps(World, me);
+            return true;
+        }
+
+        /// <summary>A thing was taken: worn at once if it is worn. True where the screen must make him anew.</summary>
+        public bool Took(string item, StoryFacts facts) => Level.Items.Find(i => i.Id == item)?.Wears != null && Dress(facts);
+
         // The men freed before this world was made: beside the player, as they came with him.
         private void Freed(StoryFacts facts)
         {

@@ -122,6 +122,9 @@ namespace Hacs.Story
         public string Id;
         public readonly List<string> At = new List<string>();
         public bool Gates;
+        /// <summary>What the player wears once he has it (an outfit and its design); null: it is carried and not worn.</summary>
+        public string Wears;
+        public int WearsDesign;
         /// <summary>The man of the place who carries it: in a world it is taken from him, wherever he is (StoryStage.OnAMan). Null: it lies at its spots.</summary>
         public string Carrier;
     }
@@ -345,6 +348,7 @@ namespace Hacs.Story
                 {
                     DataNode it = root["items"][i];
                     var item = new StoryItem { Id = it["id"].Text(), Gates = !it.Has("gates") || it["gates"].Bool(), Carrier = it.Has("carrier") ? it["carrier"].Text() : null };
+                    if (it.Has("wears")) { item.Wears = it["wears"][0].Text(); item.WearsDesign = (int)it["wears"][1].Number(); }
                     Texts(it["at"], item.At);
                     level.Items.Add(item);
                 }

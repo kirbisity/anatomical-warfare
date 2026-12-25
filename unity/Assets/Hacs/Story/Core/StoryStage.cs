@@ -185,6 +185,7 @@ namespace Hacs.Story
             Flood(facts);
             LayDead(facts);
             LaySleepers();
+            Dress(facts);
             // (steel put up stays up through a rest: StoryGame.Tick keeps the mark by the man)
             if (facts.Marks.Contains("steel_up")) SimStep.WalkMode(World, World.Fighters[0], true);
             Freed(facts);
@@ -224,6 +225,13 @@ namespace Hacs.Story
             for (int i = 0; i < Place.Men.Count; i++)
             {
                 StoryMan man = Place.Men[i];
+                if (man.LiesDead)
+                {
+                    // (as the sea left him: on his face, and nothing of him wakes)
+                    StageBed.Lay(World, World.Fighters[i + 1], man.Post, new[] { -Math.Cos(man.Facing), Math.Sin(man.Facing) }, 1);
+                    World.Fighters[i + 1].State = "out";
+                    continue;
+                }
                 if (!man.Sleeps || Minds.Minds[i].State != "sleep") continue;
                 StageBed.Lay(World, World.Fighters[i + 1], man.Post, new[] { -Math.Cos(man.Facing), Math.Sin(man.Facing) }, new[] { 0, 1, -1 }[i % 3]);
             }
@@ -323,7 +331,7 @@ namespace Hacs.Story
             {
                 Fighter fighter = World.Fighters[i + 1];
                 StoryMan man = Place.Men[i];
-                if (fighter.State != "out" || !facts.Dead.Add(man.Id)) continue;
+                if (fighter.State != "out" || man.LiesDead || !facts.Dead.Add(man.Id)) continue;
                 double x = fighter.X[P.Pelvis * 3], z = fighter.X[P.Pelvis * 3 + 2];
                 double floor = Terrain.FloorAt(World.Arena.Terrain, x, z, fighter.X[P.Pelvis * 3 + 1] + 0.5);
                 if (!double.IsInfinity(floor) && !double.IsNaN(floor)) facts.Fell[man.Id] = new[] { x, floor, z };
