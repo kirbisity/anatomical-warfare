@@ -317,6 +317,11 @@ namespace Hacs.Viewer.Showcase.Places
 
         // ---- the lamps
 
+        public static bool LowSunSky = true;
+        public static string LowSunSkyPath = "Assets/ThirdParty/PolyHaven/kloofendal_48d_partly_cloudy_puresky/kloofendal_48d_partly_cloudy_puresky_4k.hdr";
+        public static float LowSunSkyU = 0.595f, LowSunSkyEl = 48f, LowSunSkyGain = 2f;
+
+
         /// <summary>The share (0..1) of the windows and lamps lit in the light <paramref name="d"/> describes: most by night, some at dawn and dusk and under a black sky, none in a clear day.</summary>
         public static double Lit(PlaceData d)
         {
@@ -335,6 +340,12 @@ namespace Hacs.Viewer.Showcase.Places
             if (look == null || r?.Preset?.Hour == null || r.Data.Night) return look;
             float lit = (float)Math.Min(1, 2 * Lit(r.Data));
             PlaceWeatherLook at = look.Copy();
+            // (the meadow's dusk: its storm deck's picture drew near black at a low sun. Where LowSunSky is on, the storm's finish at dawn and dusk takes a lighter
+            // broken-cloud picture already in the project (the canal's morning's); a line of data; seen live at dusk at gain 2, dawn not seen)
+            if (LowSunSky && look.Name == PlaceWeatherLook.StormBreak.Name && (r.Preset.Hour == "dawn" || r.Preset.Hour == "dusk"))
+            {
+                at.SkyMapPath = LowSunSkyPath; at.SkyMapSunU = LowSunSkyU; at.SkyMapSunEl = LowSunSkyEl; at.SkyMapGain = LowSunSkyGain;
+            }
             at.Lamps *= lit;
             at.Glow *= 0.04f + 0.96f * lit;
             at.Torches *= 0.35f + 0.65f * lit;
