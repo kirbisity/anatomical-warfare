@@ -32,8 +32,8 @@ namespace Hacs.Sim.Tests.Content
             return least;
         }
 
-        // (the subway's platform: 8 men a side)
-        private static bool Small(SetupZone zone) => Muster.Standing(zone) < 20;
+        // (the subway's platform: a block four files wide has to close up)
+        private static bool Small(SetupZone zone) => zone.Z[1] - zone.Z[0] < 3;
 
         private static ScenarioLevel Level(string map) => K.Custom.CustomLevelOf(K.Custom.ChangeBattle(K.Custom.FirstBattle(), LevelPlain.Of(map))).Level;
 
@@ -78,6 +78,27 @@ namespace Hacs.Sim.Tests.Content
             Assert.That(Least(put), Is.GreaterThanOrEqualTo(Muster.HorseWidth - 1e-9), "riders");
         }
 
+        /// <summary>A battle on the subway is fought on a carriage's length of the platform, over the duel's edge and drop; each side has its half of it, as many men as every ground takes, and no two on one spot.</summary>
+        [Test]
+        public void ASideOnTheSubwayHasItsHalfOfTheCarriagesLength()
+        {
+            LiveContent k = K;
+            CustomLevel made = k.Custom.CustomLevelOf(k.Custom.ChangeBattle(k.Custom.FirstBattle(), LevelPlain.Of("subway")));
+            LevelPlain arena = made.Level.Data["arena"];
+            Assert.That(arena["halfX"].Number() * 2, Is.EqualTo(20));
+            Assert.That(arena["halfZ"].Number(), Is.EqualTo(1.35));
+            Assert.That(arena["drop"]["at"].Number(), Is.EqualTo(2.1));
+            Assert.That(arena["drop"]["floor"].Number(), Is.EqualTo(-1.2));
+            foreach (string corner in new[] { "red", "blue" })
+            {
+                SetupZone zone = k.Muster.ZoneOf(made.Level, corner);
+                Assert.That(zone.X[1] - zone.X[0], Is.EqualTo(6.4).Within(1e-9), "from the ground between the sides to the end");
+                Assert.That(Muster.Standing(zone), Is.EqualTo(52));
+            }
+            Assert.That(made.SideCap, Is.EqualTo(52));
+            Assert.That(made.TotalCap, Is.EqualTo(104));
+        }
+
         [TestCaseSource(nameof(Maps))]
         public void ABattlesFileWithItsMenPastTheirGroundIsFoughtFromIt(string map)
         {
@@ -88,7 +109,7 @@ namespace Hacs.Sim.Tests.Content
             {
                 LevelPlain men = settled["sides"][corner]["men"];
                 bool small = Small(K.Muster.ZoneOf(level, corner));
-                Assert.That(men.Count, small ? Is.LessThan(12) : Is.EqualTo(12));
+                Assert.That(men.Count, Is.EqualTo(12));
                 List<double[]> put = Enumerable.Range(0, men.Count).Select(i => new[] { men[i]["at"][0].Number(), men[i]["at"][1].Number() }).ToList();
                 Assert.That(put.All(at => K.Muster.InZone(level, corner, at, 1e-9)), corner);
                 if (small) Assert.That(Least(put), Is.GreaterThanOrEqualTo(Muster.BodyWidth - 1e-9), corner);
