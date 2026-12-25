@@ -14,12 +14,24 @@ namespace Hacs.Content
 
         private HelmetHeights(DataNode root)
         {
-            foreach (KeyValuePair<string, DataNode> row in root["rows"].Members) _rows[row.Key] = new[] { row.Value["bowl"].Number(), row.Value["crest"].Number() };
+            foreach (KeyValuePair<string, DataNode> row in root["rows"].Members)
+            {
+                // (the bowl, the crest; then its room as two eggs, five numbers each, where measured: Sim/Core/Body/HeadPiece.cs)
+                bool egg = row.Value.Has("egg"), bulge = egg && row.Value.Has("bulge");
+                double[] made = new double[egg ? bulge ? 12 : 7 : 2];
+                made[0] = row.Value["bowl"].Number(); made[1] = row.Value["crest"].Number();
+                for (int i = 0; egg && i < 5; i++) made[2 + i] = row.Value["egg"][i].Number();
+                for (int i = 0; bulge && i < 5; i++) made[7 + i] = row.Value["bulge"][i].Number();
+                _rows[row.Key] = made;
+            }
         }
+
+        /// <summary>Every row, by its outfit ("kind/design"), as <see cref="Of"/> gives it.</summary>
+        public IEnumerable<KeyValuePair<string, double[]>> Rows => _rows;
 
         public static HelmetHeights Load() => new HelmetHeights(DataFolder.Content().Parse(File));
 
-        /// <summary>The helmet's bowl and the highest thing on it over his crown, in shares of his height; null: nothing measured for what he wears.</summary>
+        /// <summary>The helmet's bowl and the highest thing on it over his crown, then its room (each egg: before, behind, beside, over and under the head's middle), in shares of his height; null: nothing measured for what he wears.</summary>
         public double[] Of(BodyInputs inputs)
         {
             BodyOutfit outfit = inputs?.Outfit;

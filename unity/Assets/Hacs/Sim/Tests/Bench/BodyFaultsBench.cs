@@ -186,6 +186,8 @@ namespace Hacs.Sim.Tests.Bench
         public void BodiesAreMeasured()
         {
             string[] scenes = (Environment.GetEnvironmentVariable("HACS_SCENES") ?? "agincourt").Split(',');
+            // (HACS_HEADPIECE=0: the worlds made without the helmets' room, Body/HeadPiece.cs, for the count of what it changes)
+            Hacs.Content.WorldContent.HeadPieceRoom = Environment.GetEnvironmentVariable("HACS_HEADPIECE") != "0";
             int seeds = Env("HACS_SEEDS", 4), every = Env("HACS_EVERY", 10);
             double most = Env("HACS_SECONDS", 120);
             _ = BigBattleBench.HostData.Value;

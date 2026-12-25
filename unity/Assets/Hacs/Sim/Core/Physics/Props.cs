@@ -115,6 +115,7 @@ namespace Hacs.Sim.Physics
             ShedHelmetMass(world.Tables, fighter, now.ExtraMass);
             body.Inputs = bare;
             fighter.HelmetOff = new HelmetOff { Time = world.Time, Hold = slip.Hold, Name = name };
+            world.WearHeadPiece(fighter);
             fighter.DamageVersion += 1;
             var prop = new Prop
             {

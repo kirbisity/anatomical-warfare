@@ -2,6 +2,7 @@
 // function moved here from Arms: updateWeapon is its only caller in physics.js), handVelocityOf, the turn helpers (rotateAbout,
 // quatFromTo, quatMultiply, quatRotate) and shieldDisc. vec's arithmetic as V3's, in the source's order. A function that reads WORLD
 // takes `Tables t` first; updateWeapon takes the world (stepPoleGrip, at integration, needs its memo).
+using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -97,6 +98,52 @@ namespace Hacs.Sim.Physics
             }
         }
 
+        /// <summary>
+        /// A weapon carried, in one hand or two, kept out of what its bearer wears on his head (Body/HeadPiece.cs: the helmet's own size; a bare head asks
+        /// nothing here): where its line from OwnClear past the hand to its point lies in the piece it is turned about the hand by the least that brings it
+        /// to the surface, the way out square to the weapon, and the spin that was carrying it in is taken off (in two hands the off hand then follows the
+        /// handle as it always does). Looked at only where the line is within the piece's furthest reach. Not in its own stroke.
+        /// </summary>
+        private static void KeepOffOwnHead(Fighter fighter, Weapon weapon, int main, double[] dir)
+        {
+            HeadPiece piece = BodyVolume.Of(fighter.Body)?.Piece;
+            if (piece == null) return;
+            WeaponSpec spec = weapon.Spec;
+            double length = N(spec.Length), radius = N(spec.Radius);
+            if (!(length > OwnClear)) return;
+            piece.Looks += 1;
+            double[] x = fighter.X;
+            const int h3 = P.Head * 3;
+            double hx = x[main * 3], hy = x[main * 3 + 1], hz = x[main * 3 + 2];
+            double along = (x[h3] - hx) * dir[0] + (x[h3 + 1] - hy) * dir[1] + (x[h3 + 2] - hz) * dir[2];
+            along = Js.Max(OwnClear, Js.Min(length, along));
+            double cx = hx + dir[0] * along - x[h3], cy = hy + dir[1] * along - x[h3 + 1], cz = hz + dir[2] * along - x[h3 + 2];
+            double far = piece.Reach + radius;
+            if (cx * cx + cy * cy + cz * cz >= far * far) return;
+            if (!HeadFrame.From(x, out HeadFrame head)) return;
+            if (!piece.Deepest(head, hx + dir[0] * OwnClear, hy + dir[1] * OwnClear, hz + dir[2] * OwnClear, hx + dir[0] * length, hy + dir[1] * length, hz + dir[2] * length, radius,
+                out double s, out double nx, out double ny, out double nz, out double inside)) return;
+            s = OwnClear + (length - OwnClear) * s;
+            double lies = nx * dir[0] + ny * dir[1] + nz * dir[2];
+            double ox = nx - dir[0] * lies, oy = ny - dir[1] * lies, oz = nz - dir[2] * lies;
+            double square = JsMath.Sqrt(ox * ox + oy * oy + oz * oz);
+            if (!(square > 1e-6)) return;
+            ox /= square; oy /= square; oz /= square;
+            // (the way out leans along the weapon: further across it to come as far out)
+            double angle = Js.Min(1, inside / (s * Js.Max(0.3, square)));
+            double cos = JsMath.Cos(angle), sin = JsMath.Sin(angle);
+            dir[0] = dir[0] * cos + ox * sin;
+            dir[1] = dir[1] * cos + oy * sin;
+            dir[2] = dir[2] * cos + oz * sin;
+            double[] spin = weapon.Spin;
+            if (spin != null)
+            {
+                double tx = dir[1] * oz - dir[2] * oy, ty = dir[2] * ox - dir[0] * oz, tz = dir[0] * oy - dir[1] * ox;
+                double going = spin[0] * tx + spin[1] * ty + spin[2] * tz;
+                if (going < 0) { spin[0] -= tx * going; spin[1] -= ty * going; spin[2] -= tz * going; }
+            }
+        }
+
         public static void UpdateWeapon(World world, Fighter fighter, double h, Weapon weapon)
         {
             Tables t = world.Tables;
@@ -187,6 +234,8 @@ namespace Hacs.Sim.Physics
             }
             // (Carried in one hand, not striking: the hand and wrist keep it off his own trunk and thighs.)
             if (able && !twoHands && Arms.StrokeOf(fighter, weapon) == null) KeepOffOwnBody(t, fighter, weapon, main, dir);
+            // (Carried, in one hand or two: out of what he wears on his head.)
+            if (able && Arms.StrokeOf(fighter, weapon) == null) KeepOffOwnHead(fighter, weapon, main, dir);
             if (twoHands)
             {
                 // The off hand on the handle, shared by the hands' inverse masses; on a polearm the shaft slides through the front hand.

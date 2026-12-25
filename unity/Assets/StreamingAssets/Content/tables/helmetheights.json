@@ -1,202 +1,732 @@
 {
- "version": 1,
+ "version": 2,
  "source": "Tools~/armour/helmet_heights.py, measured on the armour kits",
- "note": "How far the helmet's bowl, and the highest thing on it, stand over the crown of the man in it, in shares of his height. An outfit by kind and design (*: any other design of the kind).",
+ "note": "How far the helmet's bowl, and the highest thing on it, stand over the crown of the man in it, in shares of his height. An outfit by kind and design (*: any other design of the kind). egg, bulge: the room its hard parts take, as two eggs, each [before, behind, beside, over, under] the head's middle (the crown less 0.055 of his height, on his axis), in shares of his height. sightAcross, sightUp, sightDown: how far from straight ahead he sees through it, rad, written by hand (none: as bare-headed).",
  "rows": {
   "mingElite/0": {
    "kit": "MingOfficer",
    "bowl": 0.0399,
-   "crest": 0.1186
+   "crest": 0.1186,
+   "egg": [
+    0.0743,
+    0.045,
+    0.0523,
+    0.0949,
+    -0.04
+   ],
+   "bulge": [
+    0.0973,
+    0.0577,
+    0.0596,
+    0.04,
+    0.0222
+   ]
   },
   "mingElite/1": {
    "kit": "MingOfficer",
    "bowl": 0.0399,
-   "crest": 0.1186
+   "crest": 0.1186,
+   "egg": [
+    0.0743,
+    0.045,
+    0.0523,
+    0.0949,
+    -0.04
+   ],
+   "bulge": [
+    0.0973,
+    0.0577,
+    0.0596,
+    0.04,
+    0.0222
+   ]
   },
   "mingElite/2": {
    "kit": "MingOfficer",
    "bowl": 0.0399,
-   "crest": 0.1186
+   "crest": 0.1186,
+   "egg": [
+    0.0743,
+    0.045,
+    0.0523,
+    0.0949,
+    -0.04
+   ],
+   "bulge": [
+    0.0973,
+    0.0577,
+    0.0596,
+    0.04,
+    0.0222
+   ]
   },
   "mingGarrison/0": {
    "kit": "MingGarrison",
    "bowl": 0,
-   "crest": 0
+   "crest": 0,
+   "egg": [
+    0.0799,
+    0.0603,
+    0.0547,
+    0.0531,
+    0.0616
+   ]
   },
   "mingGarrison/1": {
    "kit": "MingGarrison",
    "bowl": 0,
-   "crest": 0
+   "crest": 0,
+   "egg": [
+    0.0799,
+    0.0603,
+    0.0547,
+    0.0531,
+    0.0616
+   ]
   },
   "mingGarrison/2": {
    "kit": "MingGarrison",
    "bowl": 0,
-   "crest": 0
+   "crest": 0,
+   "egg": [
+    0.0799,
+    0.0603,
+    0.0547,
+    0.0531,
+    0.0616
+   ]
   },
   "mingGarrison/3": {
    "kit": "MingGarrison",
    "bowl": 0,
-   "crest": 0
+   "crest": 0,
+   "egg": [
+    0.0799,
+    0.0603,
+    0.0547,
+    0.0531,
+    0.0616
+   ]
   },
   "mingGarrison/4": {
    "kit": "MingGarrison",
    "bowl": 0,
-   "crest": 0
+   "crest": 0,
+   "egg": [
+    0.0799,
+    0.0603,
+    0.0547,
+    0.0531,
+    0.0616
+   ]
   },
   "mingBrigandine/0": {
    "kit": "MingBrigandine",
-   "bowl": 0.0195,
-   "crest": 0.0511
+   "bowl": 0.0269,
+   "crest": 0.0855,
+   "egg": [
+    0.0832,
+    0.0575,
+    0.0608,
+    0.0819,
+    0.104
+   ],
+   "bulge": [
+    0.1187,
+    0.0967,
+    0.0983,
+    -0.008,
+    0.0313
+   ]
   },
   "mingBrigandine/1": {
    "kit": "MingMusketeer",
-   "bowl": 0.0195,
-   "crest": 0.0511
+   "bowl": 0.0269,
+   "crest": 0.0855,
+   "egg": [
+    0.0832,
+    0.0575,
+    0.0608,
+    0.0819,
+    0.104
+   ],
+   "bulge": [
+    0.1187,
+    0.0967,
+    0.0983,
+    -0.008,
+    0.0313
+   ]
   },
   "mingBrigandine/2": {
    "kit": "MingBrigandineOchre",
-   "bowl": 0.0195,
-   "crest": 0.0511
+   "bowl": 0.0269,
+   "crest": 0.0855,
+   "egg": [
+    0.0832,
+    0.0575,
+    0.0608,
+    0.0819,
+    0.104
+   ],
+   "bulge": [
+    0.1187,
+    0.0967,
+    0.0983,
+    -0.008,
+    0.0313
+   ]
+  },
+  "mingBrigandine/3": {
+   "kit": "MingLamellar",
+   "bowl": 0.0269,
+   "crest": 0.0855,
+   "egg": [
+    0.0832,
+    0.0575,
+    0.0608,
+    0.0819,
+    0.104
+   ],
+   "bulge": [
+    0.1187,
+    0.0967,
+    0.0983,
+    -0.008,
+    0.0313
+   ]
+  },
+  "mingBrigandine/4": {
+   "kit": "MingLamellar",
+   "bowl": 0.0269,
+   "crest": 0.0855,
+   "egg": [
+    0.0832,
+    0.0575,
+    0.0608,
+    0.0819,
+    0.104
+   ],
+   "bulge": [
+    0.1187,
+    0.0967,
+    0.0983,
+    -0.008,
+    0.0313
+   ]
   },
   "mingEliteInfantry/0": {
    "kit": "MingEliteFoot",
-   "bowl": 0.0264,
-   "crest": 0.0713
+   "bowl": 0.0269,
+   "crest": 0.0855,
+   "egg": [
+    0.0832,
+    0.0575,
+    0.0608,
+    0.0819,
+    0.104
+   ],
+   "bulge": [
+    0.1187,
+    0.0967,
+    0.0983,
+    -0.008,
+    0.0313
+   ]
   },
   "mingEliteInfantry/1": {
    "kit": "MingEliteFoot",
-   "bowl": 0.0264,
-   "crest": 0.0713
+   "bowl": 0.0269,
+   "crest": 0.0855,
+   "egg": [
+    0.0832,
+    0.0575,
+    0.0608,
+    0.0819,
+    0.104
+   ],
+   "bulge": [
+    0.1187,
+    0.0967,
+    0.0983,
+    -0.008,
+    0.0313
+   ]
   },
   "mingEliteInfantry/2": {
    "kit": "MingEliteFoot",
-   "bowl": 0.0264,
-   "crest": 0.0713
+   "bowl": 0.0269,
+   "crest": 0.0855,
+   "egg": [
+    0.0832,
+    0.0575,
+    0.0608,
+    0.0819,
+    0.104
+   ],
+   "bulge": [
+    0.1187,
+    0.0967,
+    0.0983,
+    -0.008,
+    0.0313
+   ]
   },
   "mingEliteInfantry/3": {
    "kit": "MingEliteFoot",
-   "bowl": 0.0264,
-   "crest": 0.0713
+   "bowl": 0.0269,
+   "crest": 0.0855,
+   "egg": [
+    0.0832,
+    0.0575,
+    0.0608,
+    0.0819,
+    0.104
+   ],
+   "bulge": [
+    0.1187,
+    0.0967,
+    0.0983,
+    -0.008,
+    0.0313
+   ]
   },
   "greenStandard/5": {
    "kit": "GreenStandard",
-   "bowl": 0.0195,
-   "crest": 0.0511
+   "bowl": 0.0269,
+   "crest": 0.0585,
+   "egg": [
+    0.0832,
+    0.0575,
+    0.0608,
+    0.0819,
+    0.104
+   ],
+   "bulge": [
+    0.1187,
+    0.0967,
+    0.0983,
+    -0.008,
+    0.0313
+   ]
   },
   "greenStandard/6": {
    "kit": "GreenStandard",
-   "bowl": 0.0195,
-   "crest": 0.0511
+   "bowl": 0.0269,
+   "crest": 0.0585,
+   "egg": [
+    0.0832,
+    0.0575,
+    0.0608,
+    0.0819,
+    0.104
+   ],
+   "bulge": [
+    0.1187,
+    0.0967,
+    0.0983,
+    -0.008,
+    0.0313
+   ]
   },
   "greenStandard/7": {
    "kit": "GreenStandard",
-   "bowl": 0.0195,
-   "crest": 0.0511
+   "bowl": 0.0269,
+   "crest": 0.0585,
+   "egg": [
+    0.0832,
+    0.0575,
+    0.0608,
+    0.0819,
+    0.104
+   ],
+   "bulge": [
+    0.1187,
+    0.0967,
+    0.0983,
+    -0.008,
+    0.0313
+   ]
   },
   "greenStandard/8": {
    "kit": "GreenStandard",
-   "bowl": 0.0195,
-   "crest": 0.0511
+   "bowl": 0.0269,
+   "crest": 0.0585,
+   "egg": [
+    0.0832,
+    0.0575,
+    0.0608,
+    0.0819,
+    0.104
+   ],
+   "bulge": [
+    0.1187,
+    0.0967,
+    0.0983,
+    -0.008,
+    0.0313
+   ]
   },
   "bannerArmour/0": {
    "kit": "BannerArmour",
    "bowl": 0.0428,
-   "crest": 0.1419
+   "crest": 0.1419,
+   "egg": [
+    0.0846,
+    0.0591,
+    0.0728,
+    0.0978,
+    -0.016
+   ],
+   "bulge": [
+    0.0973,
+    0.0583,
+    0.077,
+    0.016,
+    0.0222
+   ]
   },
   "bannerArmour/1": {
    "kit": "BannerArmour",
    "bowl": 0.0428,
-   "crest": 0.1419
+   "crest": 0.1419,
+   "egg": [
+    0.0846,
+    0.0591,
+    0.0728,
+    0.0978,
+    -0.016
+   ],
+   "bulge": [
+    0.0973,
+    0.0583,
+    0.077,
+    0.016,
+    0.0222
+   ]
   },
   "bannerArmour/2": {
    "kit": "BannerArmour",
    "bowl": 0.0428,
-   "crest": 0.1419
+   "crest": 0.1419,
+   "egg": [
+    0.0846,
+    0.0591,
+    0.0728,
+    0.0978,
+    -0.016
+   ],
+   "bulge": [
+    0.0973,
+    0.0583,
+    0.077,
+    0.016,
+    0.0222
+   ]
   },
   "bannerArmour/3": {
    "kit": "BannerArmour",
    "bowl": 0.0428,
-   "crest": 0.1419
+   "crest": 0.1419,
+   "egg": [
+    0.0846,
+    0.0591,
+    0.0728,
+    0.0978,
+    -0.016
+   ],
+   "bulge": [
+    0.0973,
+    0.0583,
+    0.077,
+    0.016,
+    0.0222
+   ]
   },
   "bannerArmour/4": {
    "kit": "BannerArmour",
    "bowl": 0.0428,
-   "crest": 0.1419
+   "crest": 0.1419,
+   "egg": [
+    0.0846,
+    0.0591,
+    0.0728,
+    0.0978,
+    -0.016
+   ],
+   "bulge": [
+    0.0973,
+    0.0583,
+    0.077,
+    0.016,
+    0.0222
+   ]
   },
   "bannerArmour/5": {
    "kit": "BannerArmour",
    "bowl": 0.0428,
-   "crest": 0.1419
+   "crest": 0.1419,
+   "egg": [
+    0.0846,
+    0.0591,
+    0.0728,
+    0.0978,
+    -0.016
+   ],
+   "bulge": [
+    0.0973,
+    0.0583,
+    0.077,
+    0.016,
+    0.0222
+   ]
   },
   "bannerArmour/6": {
    "kit": "BannerArmour",
    "bowl": 0.0428,
-   "crest": 0.1419
+   "crest": 0.1419,
+   "egg": [
+    0.0846,
+    0.0591,
+    0.0728,
+    0.0978,
+    -0.016
+   ],
+   "bulge": [
+    0.0973,
+    0.0583,
+    0.077,
+    0.016,
+    0.0222
+   ]
   },
   "bannerArmour/7": {
    "kit": "BannerArmour",
    "bowl": 0.0428,
-   "crest": 0.1419
+   "crest": 0.1419,
+   "egg": [
+    0.0846,
+    0.0591,
+    0.0728,
+    0.0978,
+    -0.016
+   ],
+   "bulge": [
+    0.0973,
+    0.0583,
+    0.077,
+    0.016,
+    0.0222
+   ]
   },
   "bayara/0": {
    "kit": "Bayara",
    "bowl": 0.0428,
-   "crest": 0.1038
+   "crest": 0.1038,
+   "egg": [
+    0.0824,
+    0.0568,
+    0.0591,
+    0.0978,
+    0.008
+   ],
+   "bulge": [
+    0.0973,
+    0.0577,
+    0.0596,
+    -0.008,
+    0.0222
+   ]
   },
   "bayara/1": {
    "kit": "Bayara",
    "bowl": 0.0428,
-   "crest": 0.1038
+   "crest": 0.1038,
+   "egg": [
+    0.0824,
+    0.0568,
+    0.0591,
+    0.0978,
+    0.008
+   ],
+   "bulge": [
+    0.0973,
+    0.0577,
+    0.0596,
+    -0.008,
+    0.0222
+   ]
   },
   "bayara/2": {
    "kit": "Bayara",
    "bowl": 0.0428,
-   "crest": 0.1038
+   "crest": 0.1038,
+   "egg": [
+    0.0824,
+    0.0568,
+    0.0591,
+    0.0978,
+    0.008
+   ],
+   "bulge": [
+    0.0973,
+    0.0577,
+    0.0596,
+    -0.008,
+    0.0222
+   ]
   },
   "bayara/3": {
    "kit": "Bayara",
    "bowl": 0.0428,
-   "crest": 0.1038
+   "crest": 0.1038,
+   "egg": [
+    0.0824,
+    0.0568,
+    0.0591,
+    0.0978,
+    0.008
+   ],
+   "bulge": [
+    0.0973,
+    0.0577,
+    0.0596,
+    -0.008,
+    0.0222
+   ]
   },
   "knight/0": {
    "kit": "KnightGothic",
    "bowl": 0.0065,
-   "crest": 0.1053
+   "crest": 0.1053,
+   "egg": [
+    0.0955,
+    0.1113,
+    0.0726,
+    0.0615,
+    0.104
+   ],
+   "bulge": [
+    -0.0371,
+    0.1471,
+    0.0708,
+    -0.104,
+    0.1262
+   ]
   },
   "knight/*": {
    "kit": "KnightGothic",
    "bowl": 0.0065,
-   "crest": 0.1053
+   "crest": 0.1053,
+   "egg": [
+    0.0955,
+    0.1113,
+    0.0726,
+    0.0615,
+    0.104
+   ],
+   "bulge": [
+    -0.0371,
+    0.1471,
+    0.0708,
+    -0.104,
+    0.1262
+   ]
   },
   "knight/8": {
    "kit": "KnightBascinet-surcoat-belt-dagger",
    "bowl": 0.0667,
-   "crest": 0.0667
+   "crest": 0.0667,
+   "egg": [
+    0.0979,
+    0.0627,
+    0.0625,
+    0.1217,
+    0.1169
+   ],
+   "bulge": [
+    0.1456,
+    0.0667,
+    0.0628,
+    -0.04,
+    0.104
+   ]
   },
   "knight/9": {
    "kit": "KnightBascinet-lShoulder-rShoulder-mail.skirt",
    "bowl": 0.0667,
-   "crest": 0.0667
+   "crest": 0.0667,
+   "egg": [
+    0.0979,
+    0.0627,
+    0.0625,
+    0.1217,
+    0.1169
+   ],
+   "bulge": [
+    0.1456,
+    0.0667,
+    0.0628,
+    -0.04,
+    0.104
+   ]
   },
   "samuraiTosei/*": {
    "kit": "SamuraiTosei",
    "bowl": 0.0496,
-   "crest": 0.0603
+   "crest": 0.0603,
+   "egg": [
+    0.0994,
+    0.0938,
+    0.0934,
+    0.1046,
+    0.1669
+   ],
+   "bulge": [
+    0.0842,
+    0.1343,
+    0.1232,
+    -0.048,
+    0.096
+   ]
   },
   "samuraiTosei/2": {
    "kit": "SamuraiTosei",
    "bowl": 0.0496,
-   "crest": 0.0603
-  },
-  "samuraiTosei/9": {
-   "kit": "NightPatrol",
-   "bowl": 0.0287,
-   "crest": 0.0921
+   "crest": 0.0603,
+   "egg": [
+    0.0994,
+    0.0938,
+    0.0934,
+    0.1046,
+    0.1669
+   ],
+   "bulge": [
+    0.0842,
+    0.1343,
+    0.1232,
+    -0.048,
+    0.096
+   ]
   },
   "samuraiTosei/1": {
    "kit": "SamuraiTosei-helmet.crest",
    "bowl": 0.0496,
-   "crest": 0.0603
+   "crest": 0.0603,
+   "egg": [
+    0.0994,
+    0.0938,
+    0.0934,
+    0.1046,
+    0.1669
+   ],
+   "bulge": [
+    0.0842,
+    0.1343,
+    0.1232,
+    -0.048,
+    0.096
+   ]
   }
  }
 }

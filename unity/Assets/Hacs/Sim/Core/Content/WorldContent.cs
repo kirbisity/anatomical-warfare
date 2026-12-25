@@ -15,6 +15,8 @@ namespace Hacs.Content
         public readonly ArmyCost Cost;
         public readonly ArmyFlags Flags;
         public readonly HelmetHeights Helmets;
+        /// <summary>WorldOptions.HeadPieceRoom for every world given its content from here on (a bench's and a test's switch: false is the skull's ball alone).</summary>
+        public static bool HeadPieceRoom = true;
 
         public WorldContent(PlaceLieTables lies, ArmyCost cost)
         {
@@ -39,6 +41,7 @@ namespace Hacs.Content
             options.KitLevel = inputs => Cost.KitLevel(memo, inputs);
             options.FlagKind = cloth => Flags.Of(cloth)?.Kind;
             options.HelmetHigh = Helmets.Of;
+            options.HeadPieceRoom = HeadPieceRoom;
             return options;
         }
     }
