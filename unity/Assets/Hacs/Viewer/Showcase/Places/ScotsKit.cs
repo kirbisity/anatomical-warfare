@@ -1188,7 +1188,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (len < 1) return;
             dx /= len; dz /= len;
             double ox = dz, oz = -dx;
-            int cols = Math.Max(2, (int)(len / 3.5)), rows = 6, seed = (int)Math.Floor(ax * 3 + az * 5);
+            int cols = Math.Max(2, (int)(len / 1.8)), rows = 10, seed = (int)Math.Floor(ax * 3 + az * 5);
             var grid = new P3[rows + 1, cols + 1];
             for (int r = 0; r <= rows; r++)
                 for (int c = 0; c <= cols; c++)
@@ -1202,9 +1202,10 @@ namespace Hacs.Viewer.Showcase.Places
             for (int r = 0; r < rows; r++)
                 for (int c = 0; c < cols; c++)
                 {
-                    bool green = r < 3 || (r == 3 && TownMesh.Hash(c, r, seed) > 0.45);
-                    double tone = 0.72 + 0.28 * (1 - (double)r / rows);
-                    m.Quad(green ? st.Turf : st.Rock, grid[r, c], grid[r, c + 1], grid[r + 1, c + 1], grid[r + 1, c], l.Way(ox, 0.8, oz), tone, tone, c * 3.5, r * 3.0);
+                    // (seen by day: turf and rock by the toss of a coin per piece of 3.5 m made a chequer. The turf's lower edge wanders along the slope)
+                    bool green = r < rows * (0.5 + 0.22 * PlaceRelief.Noise(c * 0.23, 1.7, seed + 9) + 0.08 * PlaceRelief.Noise(c * 0.9, 4.1, seed + 11));
+                    double low = 0.72 + 0.28 * (1 - (double)r / rows), high = 0.72 + 0.28 * (1 - (double)(r + 1) / rows);
+                    m.Quad(green ? st.Turf : st.Rock, grid[r, c], grid[r, c + 1], grid[r + 1, c + 1], grid[r + 1, c], l.Way(ox, 0.8, oz), low, high, c * 1.8, r * 1.8);
                 }
         }
 
