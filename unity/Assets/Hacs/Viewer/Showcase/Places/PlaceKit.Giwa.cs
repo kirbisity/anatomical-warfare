@@ -83,6 +83,7 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["edgestrip"] = new Surface("Ground054", new Color(1.5f, 1.05f, 0.2f), 1f, 0.8f, 0.8f);
             Surfaces["mire"] = new Surface("Ground054", new Color(0.3f, 0.25f, 0.19f), 2.2f, 0.45f, 1.2f) { Shaded = true };
             CoastSurfaces();
+            ScotsSurfaces();
             Surfaces["bronze"] = new Surface("Rock030", new Color(0.33f, 0.29f, 0.2f), 1.5f, 0.45f, 0.6f);
         }
 
