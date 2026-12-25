@@ -31,9 +31,6 @@ namespace Hacs.Sim.Physics
             /// <summary>Fright's fading (s), and the share of what it bears it has come down to when it is in hand again.</summary>
             public const double Fades = 15, InHand = 0.5;
 
-            /// <summary>How near its middle a man may come to a bolting horse's way before it swerves (m): half its breadth, his shoulder, and a hand.</summary>
-            public const double Man = 0.8;
-
             /// <summary>The sidestep of a horse stung (m/s): some third of a second of its hardest sideways push.</summary>
             public const double Shies = 1.2;
 
