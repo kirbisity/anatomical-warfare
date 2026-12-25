@@ -917,18 +917,23 @@ namespace Hacs.Sim.Physics
                 // the part is thick is not held by it.
                 Weapon made = striker.Haft ? null : striker.Weapon;
                 bool inWound = made != null && made.WoundIn == defender.Id && made.WoundPart == (capsule.Contact ?? capsule.Key);
-                // (The wound is the stroke's. That over, with no point of his still in the man, the blade has no wound to be stopped at:
-                // it lies on him or is laid on him as any weapon is, parted from him as bodies are.)
-                if (inWound && !made.WoundThrust && Arms.StrokeOf(attacker, made) != made.WoundStroke)
+                // (The wound is the blade's until its next stroke: that one is laid on him and driven as any stroke is, and tells its own.
+                // A point held in him is HoldPoint's to let go.)
+                Punch making = inWound ? Arms.StrokeOf(attacker, made) : null;
+                if (inWound && !made.WoundThrust && making != null && making != made.WoundStroke)
                 {
                     made.WoundIn = -1;
                     made.WoundStroke = null;
                     inWound = false;
                 }
+                // (Gone from the part and come again, the wound has shut: it is stopped at the skin.)
+                if (inWound && !made.WoundThrust && time - made.WoundSeen > WoundShuts) made.WoundDepth = 0;
+                // (The stroke that made it still going: it carries the blade on, and he is not struck again by it each substep. That over,
+                // the blade still lies no deeper than its wound, and he is parted from it as bodies are.)
+                bool carried = inWound && making != null;
                 double held = 0;
                 if (inWound)
                 {
-                    if (time - made.WoundSeen > WoundShuts) made.WoundDepth = 0;
                     made.WoundSeen = time;
                     if (made.WoundThrust || !(made.WoundDepth < reach)) continue;
                     held = made.WoundDepth;
@@ -959,7 +964,7 @@ namespace Hacs.Sim.Physics
                 if (shareD > 0) total += defender.InvMass[(int)capsule.B] * shareD;
                 // (Only once the stroke has landed: its blow reckoned, the weapon carried on into him by the rest of the stroke. A
                 // weapon held against him with no stroke going, or a point laid on him before its drive, parts them as bodies do.)
-                bool struck = solid || inWound || (striker.Weapon != null && attacker.Punch != null && attacker.Punch.Landed);
+                bool struck = solid || carried || (striker.Weapon != null && attacker.Punch != null && attacker.Punch.Landed);
                 // (A haft held off him, or a blade stopped at its wound, turns in the hands as well as moving them: TurnHaftOff, its share by the same sum.)
                 if (solid || inWound) total += TurnHaftOff(attacker, striker, closest.OnFirst, normal, penetration, total);
                 if (shareA > 0) Separate(attacker, striker.A, shareA, 1, penetration, total, normal, striker.Weapon != null, struck, true);

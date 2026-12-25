@@ -25,7 +25,10 @@ namespace Hacs.Sim.Engine
         public double WoundDepth;
         public bool WoundThrust;
         public double WoundDraw;
-        /// <summary>The stroke that made the wound: the wound is the blade's for that stroke, and once it is over the blade lies on him as any weapon does.</summary>
+        /// <summary>
+        /// The stroke that made the wound: while it goes on it carries the blade, and the man is not struck again by it; the blade's next
+        /// stroke has no wound yet (Contacts.CollideStriker).
+        /// </summary>
         public Punch WoundStroke;
         /// <summary>
         /// A point's wound, for the solver to keep it in him (Contacts.HoldPoint): the part's particles and the one that fixes its turn
