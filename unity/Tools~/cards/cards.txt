@@ -1,0 +1,557 @@
+fps 30
+size 1920x1080
+
+shot legion
+  level legion
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot mobei
+  level mobei
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot carrhae
+  level carrhae
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot catalaunian
+  level catalaunian
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot rebellion
+  level rebellion
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot hattin
+  level hattin
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot thirty
+  level thirty
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot agincourt
+  level agincourt
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot cerignola
+  level cerignola
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot pavia
+  level pavia
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot otumba
+  level otumba
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot canton
+  level canton
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot sanyuanli
+  level sanyuanli
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot sekigahara
+  level sekigahara
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot nagashino
+  level nagashino
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot pyongyang
+  level pyongyang
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot byeokjegwan
+  level byeokjegwan
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot ronin47
+  level ronin47
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot shiroyama
+  level shiroyama
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot sarhu
+  level sarhu
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot cajamarca
+  level cajamarca
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot zeelandia
+  level zeelandia
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot nanjing
+  level nanjing
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot mohi
+  level mohi
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot ainJalut
+  level ainJalut
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot tumu
+  level tumu
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot rhodes
+  level rhodes
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot malta
+  level malta
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot wokou
+  level wokou
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot qiJiguang
+  level qiJiguang
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot port
+  level port
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot pride
+  level pride
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot subway
+  level subway
+  seed 3
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
+  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+
+shot map-field
+  level custom60@field
+  seed 3
+  hour late
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-plain
+  level custom60@plain
+  seed 3
+  hour late
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-meadow
+  level custom60@meadow
+  seed 3
+  hour morning
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-sarhu
+  level custom60@sarhu
+  seed 3
+  hour late
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-town
+  level custom60@town
+  seed 3
+  hour noon
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-canaltown
+  level ground-canaltown
+  seed 3
+  hour morning
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-cajamarca
+  level custom60@cajamarca
+  seed 3
+  hour late
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-coastFort
+  level custom60@coastFort
+  seed 3
+  hour late
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-mobei
+  level custom60@mobei
+  seed 3
+  hour late
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-catalaunian
+  level custom60@catalaunian
+  seed 3
+  hour dawn
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-carrhae
+  level custom60@carrhae
+  seed 3
+  hour late
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-agincourt
+  level custom60@agincourt
+  seed 3
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-cerignola
+  level custom60@cerignola
+  seed 3
+  hour late
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-coastVillage
+  level custom60@coastVillage
+  seed 3
+  hour morning
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-hospitallerFort
+  level custom60@hospitallerFort
+  seed 3
+  hour late
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-edoMansion
+  level custom60@edoMansion
+  seed 3
+  hour dusk
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-pearlRiver
+  level custom60@pearlRiver
+  seed 3
+  hour morning
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-pyongyang
+  level ground-pyongyang
+  seed 3
+  hour late
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-pyongyangtown
+  level ground-pyongyangtown
+  seed 3
+  hour late
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-sengoku
+  level versus-plate-tosei@sengoku
+  seed 3
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-port
+  level versus-plate-tosei@port
+  seed 3
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-stadium
+  level versus-plate-tosei@stadium
+  seed 3
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-subway
+  level versus-plate-tosei@subway
+  seed 3
+  start 2
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
