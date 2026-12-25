@@ -273,6 +273,71 @@ namespace Hacs.Viewer.Showcase
             director.HoldFov = 26f;
         }
 
+        // ---- the Ming soldiers' two hats (KitRecipes.Second)
+
+        /// <summary>
+        /// Six soldiers side by side from before them, two or three in the red hat: the closest such row of one side. The man of them in red nearest its middle is the one picked
+        /// (<see cref="HatNear"/>).
+        /// </summary>
+        public static void HatRow()
+        {
+            FrameBuffer f = Viewer.Drawn;
+            var men = new List<int>();
+            int red = 0;
+            for (int i = 0; i < Viewer.Source.FighterCount; i++)
+            {
+                if (Stands(i) == 0 || Viewer.Bodies.KitLevelOf(i) < 0 || KitRecipes.Without(KitShelf.Of(Viewer.Source.Fighter(i).Dress)?.Name ?? "", i) == null) continue;
+                men.Add(i);
+                if (KitRecipes.Second(i)) red++;
+            }
+            Debug.Log("[kits] " + red + " of " + men.Count + " Ming soldiers on their feet in the red hat");
+            List<int> row = null;
+            double best = double.MaxValue;
+            foreach (int i in men)
+            {
+                Vector3 ahead = AheadOf(i), at = f.Particle(i, P.Pelvis);
+                // (a pace before or behind him counts as three to the side)
+                double Off(int j) { Vector3 d = f.Particle(j, P.Pelvis) - at; float depth = Vector3.Dot(d, ahead); return Math.Sqrt(Math.Max(0, d.sqrMagnitude - depth * depth)) + 3 * Math.Abs(depth) + (Vector3.Dot(AheadOf(j), ahead) < 0.7f ? 5 : 0); }
+                var six = new List<int>(men);
+                six.RemoveAll(j => Viewer.Source.Fighter(j).Corner != Viewer.Source.Fighter(i).Corner);
+                six.Sort((a, b) => Off(a).CompareTo(Off(b)));
+                if (six.Count < 6) continue;
+                six.RemoveRange(6, six.Count - 6);
+                int reds = six.FindAll(KitRecipes.Second).Count;
+                double worth = Off(six[5]) + (reds == 2 || reds == 3 ? 0 : 50);
+                if (worth < best) { best = worth; row = six; }
+            }
+            if (row == null) throw new InvalidOperationException("no six Ming soldiers on their feet");
+            Vector3 middle = Vector3.zero, way = Vector3.zero;
+            foreach (int i in row) { middle += f.Particle(i, P.Pelvis) / 6f; way += AheadOf(i); }
+            way.Normalize();
+            float wide = 0, near = float.MaxValue;
+            foreach (int i in row)
+            {
+                Vector3 d = f.Particle(i, P.Pelvis) - middle;
+                wide = Mathf.Max(wide, Vector3.Cross(d, way).magnitude);
+                if (KitRecipes.Second(i) && d.magnitude < near) { near = d.magnitude; _man = i; }
+            }
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            director.HoldAim = middle + Vector3.up * 0.15f;
+            director.HoldEye = middle + way * Mathf.Max(3.2f, wide * 2f + 1.6f) + Vector3.up * 0.55f;
+            director.HoldFov = 40f;
+            director.HoldFirst = true;
+            director.Holding = true;
+            Debug.Log("[kits] a row of " + string.Join(", ", row.ConvertAll(i => i + (KitRecipes.Second(i) ? " (red)" : ""))));
+        }
+
+        /// <summary>The head of the man in red <see cref="HatRow"/> picked.</summary>
+        public static void HatNear() => Face(12, 0.02f);
+
+        private static Vector3 AheadOf(int i)
+        {
+            FrameBuffer f = Viewer.Drawn;
+            Vector3 ahead = SimDrawn.Cross(f.Particle(i, P.LHip) - f.Particle(i, P.RHip), Vector3.up);
+            ahead.y = 0;
+            return ahead.sqrMagnitude > 1e-6f ? ahead.normalized : Vector3.right;
+        }
+
         /// <summary>A line on what a still of the man picked shows, for its caption.</summary>
         public static void Caption()
         {
