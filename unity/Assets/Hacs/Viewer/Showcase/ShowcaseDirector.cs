@@ -1690,6 +1690,8 @@ namespace Hacs.Viewer.Showcase
         public static double StormLength = 300, StormLeast = 0.5;
         /// <summary>A full flash's light in the key light's units, the height it strikes from (degrees), its colour. TO TUNE LIVE: first values, not seen.</summary>
         public static float FlashGain = 6f, FlashHeight = 38f, FlashRed = 0.82f, FlashGreen = 0.88f, FlashBlue = 1f;
+        /// <summary>For tuning live only: a held flash of this strength (0: the course's own) from this bearing (rad).</summary>
+        public static float FlashTest = 0f, FlashTestBearing = 0f;
         private Places.StormCourse _storm;
         private bool _flashOn;
         private float _flashIntensity;
@@ -1715,6 +1717,7 @@ namespace Hacs.Viewer.Showcase
             if (sun == null || !_begun) return;
             double light = 0, bearing = 0, sky = 0;
             bool flash = _storm != null && _storm.Flash(seconds, out light, out bearing, out sky) && light * FlashGain > _sunIntensity;
+            if (FlashTest > 0f && _storm != null) { flash = true; light = FlashTest; bearing = FlashTestBearing; }
             if (flash)
             {
                 if (!_flashOn) { _flashTurn = sun.transform.rotation; _flashColour = sun.color; _flashOn = true; }
