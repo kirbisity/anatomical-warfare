@@ -130,6 +130,11 @@ namespace Hacs.Sim.Engine
         /// </summary>
         public Func<BodyInputs, double> KitLevel;
         /// <summary>
+        /// The content's flags: the weapon a flag of this cloth (a man's `standardColour`) is as carried; null for a colour that is no flag's of its own. Null: not
+        /// given, a side then raises its faction's standard.
+        /// </summary>
+        public Func<string, string> FlagKind;
+        /// <summary>
         /// The content's terrain of a place as the lie of its land reads it (env/config.js PLACE_ENV[place]; null where it has none), which
         /// createWorld's arenaOnItsGround lays under an open-air floor (env/lie.js envLieOf). Null: not given; createWorld throws where the
         /// source reads it.
