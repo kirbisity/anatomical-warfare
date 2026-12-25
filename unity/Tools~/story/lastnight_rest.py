@@ -146,7 +146,13 @@ def join(g):
     # (the third black samurai: the lane by the pavilion, past its breach, and the lane's end before its gate; he turns short of the alley)
     if "black3" in men: round_of("black3", [[33.0, 100.5], [33.0, 117.0], [33.0, 100.5], [46.0, 99.2]])
     # (the wall's walk: one over the wall way's middle, one at the wall's end over the ice)
-    if "wall1" in men: men["wall1"].update(post=[3.3, 4.5, 58.0], patrol=[[3.3, 58.0], [3.3, 100.0]])
+    # (the sentry on the wall's walk, z 58 to 100: on each pass he stands 20 s above the ladder and the two who tried it, turned to the wall's foot, and listens. Below, a man knows
+    # only that the steps overhead have stopped. A course of one man, as the play's black one has: a patrol cannot stand.)
+    if "wall1" in men:
+        men["wall1"].update(post=[3.3, 4.5, 58.0]); men["wall1"].pop("patrol", None)
+        stand = {"do": "listen", "at": [3.3, 79.0], "seconds": 20, "to": [10.0, 79.0]}
+        place["searches"].append({"id": "wall1", "men": ["wall1"], "after": 0, "courses": [[{"do": "pass", "at": [3.3, 58.0]}, {"do": "pass", "at": [3.3, 74.0]}, stand,
+                                                                                           {"do": "pass", "at": [3.3, 100.0]}, {"do": "pass", "at": [3.3, 84.0]}, stand]]})
     if "wall2" in men: men["wall2"].update(post=[7.6, 4.3, 170.5], patrol=[[7.6, 170.5], [10.4, 181.0]])
     dead = {"preset": "pyFather", "lies": "dead", "kind": "servant", "facing": 0.0}
     place["men"] += [dict(dead, id="ladder1", area="wallfoot", post=[6.3, 0.0, 78.2], name="A man of the quarter"), dict(dead, id="ladder2", area="wallfoot", post=[7.2, 0.0, 80.1], facing=1.9, name="A man of the quarter"),
