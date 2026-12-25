@@ -48,7 +48,7 @@ namespace Hacs.Viewer.Showcase.Places
                     float u = (float)x / size, v = (float)y / size;
                     float n = 0.55f * Lattice(u, v, 4, 11) + 0.3f * Lattice(u, v, 9, 23) + 0.15f * Lattice(u, v, 19, 37);
                     // torn: nothing under a threshold, ragged above it, never a full sheet
-                    float a = Mathf.SmoothStep(0.42f, 0.72f, n);
+                    float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.42f, 0.72f, n));
                     pixels[y * size + x] = new Color32(255, 255, 255, (byte)(255f * a));
                 }
             _cloud.SetPixels32(pixels);
