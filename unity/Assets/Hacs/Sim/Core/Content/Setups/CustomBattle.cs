@@ -104,6 +104,7 @@ namespace Hacs.Content
         private DataNode MapNamed(string key)
         {
             if (key == null) return null;
+            if (key == "subway") return _subwayMade ??= BattlePlatform();
             if (_c["maps"].Has(key)) return _c["maps"][key];
             if (!_getters.Contains(key)) return null;
             // :76 `get pyongyang() { return (customPyongyangMade ??= customPyongyang()); }`
@@ -111,6 +112,28 @@ namespace Hacs.Content
             // :79 `get canaltown() { return (customCanalTownMade ??= customCanalTown()); }`
             if (key == "canaltown") return _canalTownMade ??= CustomCanalTown();
             throw new NotPortedException("custombattle.js CUSTOM_BATTLE.maps." + key + ": a getter ground this port does not make");
+        }
+
+        // ---- the subway's platform (Unity's own) -----------------------------------------------------------------------------------------
+
+        private DataNode _subwayMade;
+
+        /// <summary>Half the length of the platform a battle is fought on (m): a carriage and its couplings (props/subway.js SUBWAY_CAR: 18.35 m, 0.8 between two). The duel's floor there is 4.2.</summary>
+        public const double SubwayBattleHalfX = 10;
+
+        /// <summary>
+        /// The subway as a battle's ground: the page's own (SUBWAY_ARENA, the same edge and the same drop to the tracks) but a carriage long. The page gave a battle the two duellists' floor, 8.4 m of a
+        /// platform drawn from end to end, and each side 0.6 by 1.5 m of it. Its width is as it was, clear of the columns; there is nothing else on it to stand round.
+        /// </summary>
+        private DataNode BattlePlatform()
+        {
+            DataNode page = _c["maps"]["subway"], drop = page["arena"]["drop"], camera = page["camera"];
+            string N(DataNode n) => Js.NumberToString(n.Number());
+            string json = "{\"label\":\"" + page["label"].Text() + "\",\"icon\":\"" + page["icon"].Text() + "\""
+                + ",\"arena\":{\"halfX\":" + Js.NumberToString(SubwayBattleHalfX) + ",\"halfZ\":" + N(page["arena"]["halfZ"])
+                + ",\"drop\":{\"at\":" + N(drop["at"]) + ",\"floor\":" + N(drop["floor"]) + ",\"to\":" + N(drop["to"]) + ",\"reason\":\"" + drop["reason"].Text() + "\"}}"
+                + ",\"camera\":{\"yaw\":" + N(camera["yaw"]) + ",\"pitch\":" + N(camera["pitch"]) + ",\"distance\":" + N(camera["distance"]) + ",\"maxDistance\":" + N(camera["maxDistance"]) + "}}";
+            return Data.ParseJson(json, "the subway's platform as a battle's ground");
         }
 
         // ---- :187 customCanalTown ------------------------------------------------------------------------------------------------------
@@ -399,7 +422,7 @@ namespace Hacs.Content
         // ---- The level ---------------------------------------------------------------------------------------------------------------------
 
         /// <summary>:262 groundCaps(level): CUSTOM_BATTLE.caps, a side no more than the smaller side's zone holds at `packing` m² a man, never under `least`; and (Unity's
-        /// own) never more than can stand there a body's width apart: the subway's platform holds 8 a side, not `least`'s 52, who stood in each other.</summary>
+        /// own) never more than can stand there a body's width apart: a narrow floor takes the men it has room for.</summary>
         public (double Side, double Total) GroundCaps(ScenarioLevel level)
         {
             double holds = double.PositiveInfinity, stand = double.PositiveInfinity;

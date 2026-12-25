@@ -261,7 +261,7 @@ namespace Hacs.Sim.Tests
                     parked.Add(maps[i] + " (" + e.Message + ")");
                     continue;
                 }
-                // (but where they cannot stand a body's width apart: the subway's platform)
+                // (but where they cannot stand a body's width apart)
                 double stand = Math.Min(Muster.Standing(K.Muster.ZoneOf(level.Level, "red")), Muster.Standing(K.Muster.ZoneOf(level.Level, "blue")));
                 Assert.That(level.SideCap >= Math.Min(stand, C.C["least"]["side"].Number()) && level.TotalCap >= Math.Min(2 * stand, C.C["least"]["total"].Number()) && level.TotalCap <= 500, maps[i] + ": " + Deep(level.Level.Data["caps"]));
             }
