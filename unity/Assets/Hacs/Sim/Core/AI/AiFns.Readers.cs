@@ -212,6 +212,15 @@ namespace Hacs.Sim.AI
             return Js.Max(0, ((mine[0] - his[0]) * to[0] + (mine[1] - his[1]) * to[1]) / Js.Max(1e-6, distance));
         }
 
+        /// <summary>How fast the gap between him and the man opens (m/s, 0 when they close), over `distance` between them.</summary>
+        public static double PartingSpeed(Fighter fighter, Fighter opponent, double distance)
+        {
+            double toX = opponent.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], toZ = opponent.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2];
+            double[] mine = fighter.RootVelocity, his = opponent.RootVelocity;
+            double x = (his != null ? his[0] : 0) - (mine != null ? mine[0] : 0), z = (his != null ? his[1] : 0) - (mine != null ? mine[1] : 0);
+            return Js.Max(0, (x * toX + z * toZ) / Js.Max(1e-6, distance));
+        }
+
         /// <summary>How well he reads armour, 0..1, from his skill (AI.armourSense from..full).</summary>
         public static double ArmourSense(AiData d, Fighter fighter)
         {
