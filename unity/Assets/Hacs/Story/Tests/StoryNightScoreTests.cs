@@ -40,7 +40,7 @@ namespace Hacs.Story.Tests
             // (nine metres off and four tenths near: it carries fifteen here, the wall's half counted already)
             Assert.That(talk.Level, Is.EqualTo(StoryScore.Edge + 20 * Math.Log10(9.3 / 0.6)).Within(0.6));
             Assert.That(talk.Better == "talk-ja" && talk.Tone == null && talk.Set == null, Is.True, "his words are a recording or nothing");
-            Assert.That(heard.Count(s => s.Cause == "his armour"), Is.EqualTo(1), "what is real of him is heard");
+            Assert.That(heard.Count(s => s.Cause == "his cough"), Is.EqualTo(1), "what is real of him is heard");
             Assert.That(scream.Set, Is.EqualTo("voice-female-flee"));
             view.Sounds = new[] { view.Sounds[1], new StorySound { Kind = "beam", X = 41, Y = 1.5, Z = 19.2, Reach = 26, Near = 0.1, Id = 5 } };
             Assert.That(For(score, view, 0.5).Select(s => s.Cause).Where(c => c == "talk" || c == "scream" || c == "beam"), Is.EquivalentTo(new[] { "beam" }));
@@ -111,6 +111,29 @@ namespace Hacs.Story.Tests
             Assert.That(Score().Air(view, 1.6).Wind, Is.EqualTo(open.Wind - 6).Within(1e-9));
             view.Roofed = true;
             Assert.That(Score().Air(view, 1.6).Wind, Is.LessThan(open.Wind - 10));
+        }
+
+        [Test]
+        public void AManWhoSpeaksIsHeardByWhatIsRealOfHimEveryTime()
+        {
+            StoryView view = Night(Bed);
+            StoryScore score = Score();
+            int torch = Place.Men.FindIndex(m => m.Id == "a1") + 1, black = Place.Men.FindIndex(m => m.Id == "black1") + 1, id = 0;
+            string[] Say(string kind, int who, double silence)
+            {
+                view.Sounds = null;
+                For(score, view, silence);
+                view.Sounds = new[] { new StorySound { Kind = kind, X = 27, Y = 1.5, Z = 28.7, Reach = 36, Near = 0.6, Id = ++id, Fighter = who } };
+                return For(score, view, 0.05).Where(s => s.Cause.StartsWith("his ", StringComparison.Ordinal)).Select(s => s.Set).ToArray();
+            }
+            Assert.That(Say("talk", torch, 1), Is.EqualTo(new[] { "cough" }), "after a silence his throat");
+            Assert.That(Say("talk", torch, 1.7)[0], Is.EqualTo("lamellarstep"), "then his armour");
+            Assert.That(Say("talk", torch, 1.7)[0], Is.EqualTo("lamellarstep"));
+            Assert.That(Say("talk", torch, 5), Is.EqualTo(new[] { "breath-male-out" }), "by turns");
+            Assert.That(Say("talk", black, 5), Is.EqualTo(new[] { "breath-mask", "lamellarstep" }), "the black one is a mask and plates");
+            Assert.That(Say("shout", torch, 5), Is.EqualTo(new[] { "breath-male-in", "lamellarstep", "lamellarstep" }), "a sharp breath, and his gear jerked round");
+            score.Spoken = set => set == "talk-ja";
+            Assert.That(Say("talk", torch, 5), Is.Empty, "recorded words need nothing in their place");
         }
 
         [Test]

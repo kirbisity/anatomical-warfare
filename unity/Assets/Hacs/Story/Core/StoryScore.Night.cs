@@ -36,7 +36,8 @@ namespace Hacs.Story
 
         private void Night(StoryView now, double dt, bool anew, List<StoryCue> into)
         {
-            if (anew) { _sounded = 0; _coals.Clear(); _creaks.Clear(); _torches.Clear(); _breathing = 1; _beat = 0; _held = false; }
+            _time += dt;
+            if (anew) { _spoke.Clear(); _sounded = 0; _coals.Clear(); _creaks.Clear(); _torches.Clear(); _breathing = 1; _beat = 0; _held = false; }
             if (now.Ear == null) return;
             bool broke = World(now, into);
             Body(now, dt, broke, into);
@@ -64,15 +65,44 @@ namespace Hacs.Story
                 cue.Level = Edge + 20 * Math.Log10(Math.Max(1, sound.Near > 0.97 ? sound.Reach : Math.Min(sound.Reach, apart / (1 - sound.Near))));
                 cue.Counted = true;
                 into.Add(cue);
-                // (of two men who talk what is real is heard while their words are no recording: one shifts in his armour, now and then one coughs in the smoke)
-                if (sound.Kind == "talk" && sound.Id % 3 == 0)
-                {
-                    bool cough = sound.Id % 9 == 0;
-                    into.Add(new StoryCue { Set = cough ? "cough" : "lamellarstep", Better = cough ? "cough" : null, Cause = "his " + (cough ? "cough" : "armour"), At = at, Counted = true, Level = cue.Level - (cough ? 0 : 6), Speed = cough ? 1 : 0.85, Dull = double.NaN });
-                }
+                if ((sound.Kind == "talk" || sound.Kind == "shout") && Spoken?.Invoke(cue.Better) != true) Wordless(sound, cue, into);
             }
             _sounded = last;
             return broke;
+        }
+
+        /// <summary>Whether there is a recording of men's words by that name, to be played now (the screen's half says); null: there is none.</summary>
+        public Func<string, bool> Spoken;
+
+        /// <summary>How long a man must have been silent for his next word to begin with his throat (s).</summary>
+        public const double Silence = 4;
+
+        private readonly Dictionary<int, double> _spoke = new Dictionary<int, double>();
+        private double _time;
+        private int _throats;
+
+        // Men's words are never made (the owner, 12-25). Until they are recorded, what is real of a man who speaks is heard in their place: first his throat, by turns a cough and a heavy breath;
+        // then his armour shifting as he goes on, and with some a foot set down. The black ones are breath in a mask and plates. He who sees the player draws his breath sharply, and his gear jerks round.
+        private void Wordless(StorySound sound, StoryCue cue, List<StoryCue> into)
+        {
+            void Real(string set, bool story, string what, double after, double level, double speed) =>
+                into.Add(new StoryCue { Set = set, Better = story ? set : null, Cause = "his " + what, At = cue.At, Counted = true, Level = cue.Level + level, After = after, Speed = speed, Dull = double.NaN });
+            bool masked = sound.Fighter > 0 && sound.Fighter <= _place.Men.Count && _place.Men[sound.Fighter - 1].Work?.Set == "breath-mask";
+            bool first = !_spoke.TryGetValue(sound.Fighter, out double last) || _time - last > Silence;
+            _spoke[sound.Fighter] = _time;
+            if (sound.Kind == "shout")
+            {
+                if (masked) Real("breath-mask", true, "breath", 0, 4, 1); else Real("breath-male-in", false, "breath", 0, 4, 1.12);
+                Real("lamellarstep", false, "armour", 0.12, 2, 1.1);
+                Real("lamellarstep", false, "armour", 0.34, -2, 0.95);
+            }
+            else if (masked) { if (first) Real("breath-mask", true, "breath", 0, 0, 1); Real("lamellarstep", false, "armour", first ? 0.5 : 0, -3, 0.75); }
+            else if (first) { if (_throats++ % 2 == 0) Real("cough", true, "cough", 0, 0, 1); else Real("breath-male-out", false, "breath", 0, -2, 0.9); }
+            else
+            {
+                Real("lamellarstep", false, "armour", 0, -6, 0.85);
+                if (sound.Id % 3 == 0 && !_place.CoveredAt(sound.X, sound.Z, sound.Y)) Real("step-snow-creep", true, "foot", 0.25, -4, 1);
+            }
         }
 
         private static StoryCue Own(string set, string part, StoryView now, double level) => new StoryCue
