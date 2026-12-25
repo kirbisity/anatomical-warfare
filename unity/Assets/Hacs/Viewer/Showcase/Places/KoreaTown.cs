@@ -113,6 +113,7 @@ namespace Hacs.Viewer.Showcase.Places
         public override List<Block> Build(Settings set = null, Item only = null)
         {
             set = set ?? new Settings();
+            Walked = only == null ? set.Walk : null;
             TownStyle house = set.House.Copy(), palace = set.Palace.Copy();
             house.Snow = palace.Snow = set.Snow; house.Lit = palace.Lit = set.Lit;
             house.RoofSnow = palace.RoofSnow = 1.8;   // (pass 3: the roofs mostly white, their ridges showing through: the references')

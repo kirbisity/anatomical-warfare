@@ -7,6 +7,7 @@
  "measures": {
   "floor": 0.85,
   "under": 1.2,
+  "creep": 0.7,
   "wall": 0.2,
   "room": 2.2,
   "door": [
@@ -482,7 +483,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "n1-kitchen0-part-s",
    "at": [
     20.2,
@@ -654,7 +655,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "n1-room-front-s",
    "at": [
     21.85,
@@ -940,11 +941,11 @@
    "kind": "slab",
    "id": "n1-slid-roof",
    "at": [
-    21.85,
+    22.95,
     25.75
    ],
    "size": [
-    3.3,
+    1.1,
     1.7
    ],
    "yaw": 0,
@@ -953,14 +954,30 @@
    "style": "over"
   },
   {
+   "kind": "slab",
+   "id": "n1-door-step",
+   "at": [
+    21.85,
+    25.2
+   ],
+   "size": [
+    0.9,
+    0.4
+   ],
+   "yaw": 0,
+   "bottom": 0,
+   "top": 0.425,
+   "style": "stone"
+  },
+  {
    "kind": "wall",
    "id": "n1-slid-eave",
    "at": [
-    24.1,
+    24.7,
     24.775
    ],
    "size": [
-    5.8,
+    4.6,
     0.25
    ],
    "yaw": 0,
@@ -1826,7 +1843,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "n2h-kitchen0-part-s",
    "at": [
     48.85,
@@ -1838,7 +1855,7 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
   },
   {
    "kind": "wall",
@@ -1852,28 +1869,12 @@
     0.2
    ],
    "yaw": 0,
-   "bottom": 2.52,
+   "bottom": 2.1,
    "top": 3.05
   },
   {
    "kind": "slab",
    "id": "n2h-kitchen0-partstone0",
-   "at": [
-    48.85,
-    21.975
-   ],
-   "size": [
-    1.0,
-    0.45
-   ],
-   "yaw": 0,
-   "bottom": -0.3,
-   "top": 0.318,
-   "style": "stone"
-  },
-  {
-   "kind": "slab",
-   "id": "n2h-kitchen0-partstone1",
    "at": [
     48.85,
     22.425
@@ -1884,12 +1885,12 @@
    ],
    "yaw": 0,
    "bottom": -0.3,
-   "top": 0.635,
+   "top": 0.283,
    "style": "stone"
   },
   {
    "kind": "slab",
-   "id": "n2h-kitchen0-partstone2",
+   "id": "n2h-kitchen0-partstone1",
    "at": [
     48.85,
     22.875
@@ -1900,7 +1901,7 @@
    ],
    "yaw": 0,
    "bottom": -0.3,
-   "top": 0.953,
+   "top": 0.567,
    "style": "stone"
   },
   {
@@ -1931,8 +1932,8 @@
     3.0
    ],
    "yaw": 0,
-   "bottom": 1.2,
-   "top": 1.27,
+   "bottom": 0.7,
+   "top": 0.85,
    "style": "boards"
   },
   {
@@ -1947,7 +1948,7 @@
     3.0
    ],
    "yaw": 0,
-   "bottom": 1.27,
+   "bottom": 0.85,
    "top": 3.05
   },
   {
@@ -1981,7 +1982,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "n2h-hall1-part-s",
    "at": [
     48.85,
@@ -1993,7 +1994,22 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
+  },
+  {
+   "kind": "wall",
+   "id": "n2h-hall1-part-l",
+   "at": [
+    48.85,
+    26.2
+   ],
+   "size": [
+    0.9,
+    0.2
+   ],
+   "yaw": 0,
+   "bottom": 2.7,
+   "top": 3.05
   },
   {
    "kind": "slab",
@@ -2007,8 +2023,8 @@
     3.0
    ],
    "yaw": 0,
-   "bottom": 3.47,
-   "top": 3.62,
+   "bottom": 3.05,
+   "top": 3.2,
    "style": "loft"
   },
   {
@@ -2137,7 +2153,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "n2h-room2-part-s",
    "at": [
     48.85,
@@ -2762,7 +2778,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "n3a-room1-front-s",
    "at": [
     76.3,
@@ -2837,7 +2853,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "n3a-room1-part-s",
    "at": [
     77.8,
@@ -2849,7 +2865,22 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
+  },
+  {
+   "kind": "wall",
+   "id": "n3a-room1-part-l",
+   "at": [
+    77.8,
+    13.4
+   ],
+   "size": [
+    0.2,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 2.7,
+   "top": 3.05
   },
   {
    "kind": "slab",
@@ -2879,8 +2910,8 @@
     4.8
    ],
    "yaw": 0,
-   "bottom": 1.2,
-   "top": 1.27,
+   "bottom": 0.7,
+   "top": 0.85,
    "style": "boards"
   },
   {
@@ -2895,7 +2926,7 @@
     0.2
    ],
    "yaw": 0,
-   "bottom": 1.27,
+   "bottom": 0.85,
    "top": 3.05
   },
   {
@@ -2929,7 +2960,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "n3a-hall2-part-s",
    "at": [
     81.4,
@@ -2941,7 +2972,22 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
+  },
+  {
+   "kind": "wall",
+   "id": "n3a-hall2-part-l",
+   "at": [
+    81.4,
+    13.4
+   ],
+   "size": [
+    0.2,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 2.7,
+   "top": 3.05
   },
   {
    "kind": "slab",
@@ -2955,8 +3001,8 @@
     4.8
    ],
    "yaw": 0,
-   "bottom": 3.47,
-   "top": 3.62,
+   "bottom": 3.05,
+   "top": 3.2,
    "style": "loft"
   },
   {
@@ -3085,7 +3131,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "n3a-room3-part-s",
    "at": [
     84.4,
@@ -3362,7 +3408,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "n3b-room0-front-s",
    "at": [
     83.9,
@@ -3452,7 +3498,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "n3b-room0-part-s",
    "at": [
     85.6,
@@ -3623,7 +3669,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "n3b-room1-part-s",
    "at": [
     85.6,
@@ -3635,7 +3681,7 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
   },
   {
    "kind": "wall",
@@ -3649,7 +3695,7 @@
     0.2
    ],
    "yaw": 0,
-   "bottom": 2.52,
+   "bottom": 2.1,
    "top": 3.05
   },
   {
@@ -3680,8 +3726,8 @@
     3.2
    ],
    "yaw": 0,
-   "bottom": 1.2,
-   "top": 1.27,
+   "bottom": 0.7,
+   "top": 0.85,
    "style": "boards"
   },
   {
@@ -3696,7 +3742,7 @@
     3.2
    ],
    "yaw": 0,
-   "bottom": 1.27,
+   "bottom": 0.85,
    "top": 3.05
   },
   {
@@ -3730,7 +3776,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "n3b-hall2-part-s",
    "at": [
     85.6,
@@ -3742,27 +3788,26 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
+  },
+  {
+   "kind": "wall",
+   "id": "n3b-hall2-part-l",
+   "at": [
+    85.6,
+    27.6
+   ],
+   "size": [
+    0.9,
+    0.2
+   ],
+   "yaw": 0,
+   "bottom": 2.7,
+   "top": 3.05
   },
   {
    "kind": "slab",
    "id": "n3b-hall2-partstone0",
-   "at": [
-    85.6,
-    28.825
-   ],
-   "size": [
-    1.0,
-    0.45
-   ],
-   "yaw": 0,
-   "bottom": -0.3,
-   "top": 0.318,
-   "style": "stone"
-  },
-  {
-   "kind": "slab",
-   "id": "n3b-hall2-partstone1",
    "at": [
     85.6,
     28.375
@@ -3773,12 +3818,12 @@
    ],
    "yaw": 0,
    "bottom": -0.3,
-   "top": 0.635,
+   "top": 0.283,
    "style": "stone"
   },
   {
    "kind": "slab",
-   "id": "n3b-hall2-partstone2",
+   "id": "n3b-hall2-partstone1",
    "at": [
     85.6,
     27.925
@@ -3789,7 +3834,7 @@
    ],
    "yaw": 0,
    "bottom": -0.3,
-   "top": 0.953,
+   "top": 0.567,
    "style": "stone"
   },
   {
@@ -3804,8 +3849,8 @@
     3.2
    ],
    "yaw": 0,
-   "bottom": 3.47,
-   "top": 3.62,
+   "bottom": 3.05,
+   "top": 3.2,
    "style": "loft"
   },
   {
@@ -4181,7 +4226,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "m1a-kitchen0-part-s",
    "at": [
     18.25,
@@ -4193,7 +4238,7 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
   },
   {
    "kind": "wall",
@@ -4207,28 +4252,12 @@
     0.2
    ],
    "yaw": 0,
-   "bottom": 2.52,
+   "bottom": 2.1,
    "top": 3.05
   },
   {
    "kind": "slab",
    "id": "m1a-kitchen0-partstone0",
-   "at": [
-    18.25,
-    46.975
-   ],
-   "size": [
-    1.0,
-    0.45
-   ],
-   "yaw": 0,
-   "bottom": -0.3,
-   "top": 0.318,
-   "style": "stone"
-  },
-  {
-   "kind": "slab",
-   "id": "m1a-kitchen0-partstone1",
    "at": [
     18.25,
     47.425
@@ -4239,12 +4268,12 @@
    ],
    "yaw": 0,
    "bottom": -0.3,
-   "top": 0.635,
+   "top": 0.283,
    "style": "stone"
   },
   {
    "kind": "slab",
-   "id": "m1a-kitchen0-partstone2",
+   "id": "m1a-kitchen0-partstone1",
    "at": [
     18.25,
     47.875
@@ -4255,7 +4284,7 @@
    ],
    "yaw": 0,
    "bottom": -0.3,
-   "top": 0.953,
+   "top": 0.567,
    "style": "stone"
   },
   {
@@ -4270,8 +4299,8 @@
     3.4
    ],
    "yaw": 0,
-   "bottom": 1.2,
-   "top": 1.27,
+   "bottom": 0.7,
+   "top": 0.85,
    "style": "boards"
   },
   {
@@ -4286,7 +4315,7 @@
     3.4
    ],
    "yaw": 0,
-   "bottom": 1.27,
+   "bottom": 0.85,
    "top": 3.05
   },
   {
@@ -4320,7 +4349,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "m1a-hall1-part-s",
    "at": [
     18.25,
@@ -4332,7 +4361,22 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
+  },
+  {
+   "kind": "wall",
+   "id": "m1a-hall1-part-l",
+   "at": [
+    18.25,
+    51.6
+   ],
+   "size": [
+    0.9,
+    0.2
+   ],
+   "yaw": 0,
+   "bottom": 2.7,
+   "top": 3.05
   },
   {
    "kind": "slab",
@@ -4346,8 +4390,8 @@
     3.4
    ],
    "yaw": 0,
-   "bottom": 3.47,
-   "top": 3.62,
+   "bottom": 3.05,
+   "top": 3.2,
    "style": "loft"
   },
   {
@@ -4571,7 +4615,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "m1b-room0-front-s",
    "at": [
     21.1,
@@ -4661,7 +4705,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "m1b-room0-part-s",
    "at": [
     22.6,
@@ -4816,7 +4860,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "m1b-hall1-part-s",
    "at": [
     26.0,
@@ -5863,7 +5907,7 @@
    "style": "footing"
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "m2r-cellar-s",
    "at": [
     48.15,
@@ -6048,7 +6092,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "m2h-kitchen0-part-s",
    "at": [
     39.0,
@@ -6220,7 +6264,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "m2h-room1-front-s",
    "at": [
     40.5,
@@ -6295,7 +6339,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "m2h-room1-part-s",
    "at": [
     42.0,
@@ -6450,7 +6494,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "m2h-hall2-part-s",
    "at": [
     45.4,
@@ -7458,7 +7502,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "m3h-kitchen0-part-s",
    "at": [
     75.0,
@@ -7661,7 +7705,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "m3h-room1-part-s",
    "at": [
     78.0,
@@ -7816,7 +7860,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "m3h-hall2-part-s",
    "at": [
     81.2,
@@ -8086,7 +8130,7 @@
    "style": "yardwall"
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l1a-wall-s-1s",
    "at": [
     27.4,
@@ -8166,7 +8210,7 @@
    "style": "yardwall"
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l1b-wall-n-1s",
    "at": [
     27.4,
@@ -8477,7 +8521,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l1a-kitchen0-part-s",
    "at": [
     19.6,
@@ -8489,7 +8533,7 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
   },
   {
    "kind": "wall",
@@ -8503,28 +8547,12 @@
     0.9
    ],
    "yaw": 0,
-   "bottom": 2.52,
+   "bottom": 2.1,
    "top": 3.05
   },
   {
    "kind": "slab",
    "id": "l1a-kitchen0-partstone0",
-   "at": [
-    18.375,
-    76.4
-   ],
-   "size": [
-    0.45,
-    1.0
-   ],
-   "yaw": 0,
-   "bottom": -0.3,
-   "top": 0.318,
-   "style": "stone"
-  },
-  {
-   "kind": "slab",
-   "id": "l1a-kitchen0-partstone1",
    "at": [
     18.825,
     76.4
@@ -8535,12 +8563,12 @@
    ],
    "yaw": 0,
    "bottom": -0.3,
-   "top": 0.635,
+   "top": 0.283,
    "style": "stone"
   },
   {
    "kind": "slab",
-   "id": "l1a-kitchen0-partstone2",
+   "id": "l1a-kitchen0-partstone1",
    "at": [
     19.275,
     76.4
@@ -8551,7 +8579,7 @@
    ],
    "yaw": 0,
    "bottom": -0.3,
-   "top": 0.953,
+   "top": 0.567,
    "style": "stone"
   },
   {
@@ -8582,8 +8610,8 @@
     4.8
    ],
    "yaw": 0,
-   "bottom": 1.2,
-   "top": 1.27,
+   "bottom": 0.7,
+   "top": 0.85,
    "style": "boards"
   },
   {
@@ -8598,7 +8626,7 @@
     0.2
    ],
    "yaw": 0,
-   "bottom": 1.27,
+   "bottom": 0.85,
    "top": 3.05
   },
   {
@@ -8632,7 +8660,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l1a-hall1-part-s",
    "at": [
     23.0,
@@ -8644,7 +8672,22 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
+  },
+  {
+   "kind": "wall",
+   "id": "l1a-hall1-part-l",
+   "at": [
+    23.0,
+    76.4
+   ],
+   "size": [
+    0.2,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 2.7,
+   "top": 3.05
   },
   {
    "kind": "slab",
@@ -8658,8 +8701,8 @@
     4.8
    ],
    "yaw": 0,
-   "bottom": 3.47,
-   "top": 3.62,
+   "bottom": 3.05,
+   "top": 3.2,
    "style": "loft"
   },
   {
@@ -8757,7 +8800,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l1a-room2-front-s",
    "at": [
     24.5,
@@ -8957,7 +9000,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l1b-room0-part-s",
    "at": [
     19.6,
@@ -9112,7 +9155,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l1b-hall1-part-s",
    "at": [
     23.0,
@@ -9725,7 +9768,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l2a-kitchen0-part-s",
    "at": [
     39.8,
@@ -9881,7 +9924,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l2a-room1-front-s",
    "at": [
     41.3,
@@ -9956,7 +9999,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l2a-room1-part-s",
    "at": [
     42.8,
@@ -10111,7 +10154,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l2a-hall2-part-s",
    "at": [
     46.2,
@@ -10483,7 +10526,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l2b-room1-front-s",
    "at": [
     41.1,
@@ -10558,7 +10601,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l2b-room1-part-s",
    "at": [
     42.6,
@@ -10570,7 +10613,22 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
+  },
+  {
+   "kind": "wall",
+   "id": "l2b-room1-part-l",
+   "at": [
+    42.6,
+    84.85
+   ],
+   "size": [
+    0.2,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 2.7,
+   "top": 3.05
   },
   {
    "kind": "slab",
@@ -10600,8 +10658,8 @@
     4.8
    ],
    "yaw": 0,
-   "bottom": 1.2,
-   "top": 1.27,
+   "bottom": 0.7,
+   "top": 0.85,
    "style": "boards"
   },
   {
@@ -10616,7 +10674,7 @@
     0.2
    ],
    "yaw": 0,
-   "bottom": 1.27,
+   "bottom": 0.85,
    "top": 3.05
   },
   {
@@ -10650,7 +10708,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l2b-hall2-part-s",
    "at": [
     46.0,
@@ -10662,27 +10720,26 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
+  },
+  {
+   "kind": "wall",
+   "id": "l2b-hall2-part-l",
+   "at": [
+    46.0,
+    84.85
+   ],
+   "size": [
+    0.2,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 2.7,
+   "top": 3.05
   },
   {
    "kind": "slab",
    "id": "l2b-hall2-partstone0",
-   "at": [
-    47.225,
-    84.85
-   ],
-   "size": [
-    0.45,
-    1.0
-   ],
-   "yaw": 0,
-   "bottom": -0.3,
-   "top": 0.318,
-   "style": "stone"
-  },
-  {
-   "kind": "slab",
-   "id": "l2b-hall2-partstone1",
    "at": [
     46.775,
     84.85
@@ -10693,12 +10750,12 @@
    ],
    "yaw": 0,
    "bottom": -0.3,
-   "top": 0.635,
+   "top": 0.283,
    "style": "stone"
   },
   {
    "kind": "slab",
-   "id": "l2b-hall2-partstone2",
+   "id": "l2b-hall2-partstone1",
    "at": [
     46.325,
     84.85
@@ -10709,7 +10766,7 @@
    ],
    "yaw": 0,
    "bottom": -0.3,
-   "top": 0.953,
+   "top": 0.567,
    "style": "stone"
   },
   {
@@ -10724,8 +10781,8 @@
     4.8
    ],
    "yaw": 0,
-   "bottom": 3.47,
-   "top": 3.62,
+   "bottom": 3.05,
+   "top": 3.2,
    "style": "loft"
   },
   {
@@ -10950,7 +11007,7 @@
    "style": "yardwall"
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l3a-wall-s-1s",
    "at": [
     74.0,
@@ -11062,7 +11119,7 @@
    "style": "yardwall"
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l3b-wall-n-1s",
    "at": [
     74.0,
@@ -11396,7 +11453,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l3a-kitchen0-part-s",
    "at": [
     85.6,
@@ -11552,7 +11609,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l3a-room1-front-s",
    "at": [
     83.9,
@@ -11627,7 +11684,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "l3a-room1-part-s",
    "at": [
     85.6,
@@ -11639,7 +11696,22 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
+  },
+  {
+   "kind": "wall",
+   "id": "l3a-room1-part-l",
+   "at": [
+    85.6,
+    75.6
+   ],
+   "size": [
+    0.9,
+    0.2
+   ],
+   "yaw": 0,
+   "bottom": 2.7,
+   "top": 3.05
   },
   {
    "kind": "slab",
@@ -11669,8 +11741,8 @@
     3.2
    ],
    "yaw": 0,
-   "bottom": 1.2,
-   "top": 1.27,
+   "bottom": 0.7,
+   "top": 0.85,
    "style": "boards"
   },
   {
@@ -11685,7 +11757,7 @@
     3.2
    ],
    "yaw": 0,
-   "bottom": 1.27,
+   "bottom": 0.85,
    "top": 3.05
   },
   {
@@ -11700,7 +11772,7 @@
     0.2
    ],
    "yaw": 0,
-   "bottom": 1.27,
+   "bottom": 0.85,
    "top": 3.05
   },
   {
@@ -11715,8 +11787,8 @@
     3.2
    ],
    "yaw": 0,
-   "bottom": 3.47,
-   "top": 3.62,
+   "bottom": 3.05,
+   "top": 3.2,
    "style": "loft"
   },
   {
@@ -12559,7 +12631,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "r1-kitchen0-part-s",
    "at": [
     21.2,
@@ -12731,7 +12803,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "r1-room1-front-s",
    "at": [
     22.7,
@@ -12806,7 +12878,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "r1-room1-part-s",
    "at": [
     24.2,
@@ -12818,7 +12890,22 @@
    ],
    "yaw": 0,
    "bottom": 0.0,
-   "top": 1.27
+   "top": 0.85
+  },
+  {
+   "kind": "wall",
+   "id": "r1-room1-part-l",
+   "at": [
+    24.2,
+    117.6
+   ],
+   "size": [
+    0.2,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 2.7,
+   "top": 3.05
   },
   {
    "kind": "slab",
@@ -12848,8 +12935,8 @@
     4.8
    ],
    "yaw": 0,
-   "bottom": 1.2,
-   "top": 1.27,
+   "bottom": 0.7,
+   "top": 0.85,
    "style": "boards"
   },
   {
@@ -12864,7 +12951,7 @@
     0.2
    ],
    "yaw": 0,
-   "bottom": 1.27,
+   "bottom": 0.85,
    "top": 3.05
   },
   {
@@ -12879,7 +12966,7 @@
     3.2
    ],
    "yaw": 0,
-   "bottom": 1.27,
+   "bottom": 0.85,
    "top": 3.05
   },
   {
@@ -13100,7 +13187,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "r3-kitchen0-part-s",
    "at": [
     76.6,
@@ -13287,7 +13374,7 @@
    "top": 3.05
   },
   {
-   "kind": "wall",
+   "kind": "slab",
    "id": "r3-hall1-part-s",
    "at": [
     80.0,
@@ -15290,7 +15377,7 @@
       48.85,
       23.2
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.25,
      "kind": "low"
@@ -15301,7 +15388,7 @@
       47.05,
       24.7
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 3.0,
      "high": null,
      "kind": "open"
@@ -15314,7 +15401,7 @@
      ],
      "y": 0,
      "width": 3.0,
-     "high": 1.2,
+     "high": 0.7,
      "kind": "crawl"
     },
     {
@@ -15323,7 +15410,7 @@
       48.85,
       26.2
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.85,
      "kind": "door"
@@ -15396,7 +15483,7 @@
       77.8,
       13.4
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.85,
      "kind": "door"
@@ -15407,7 +15494,7 @@
       79.6,
       15.2
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 3.6,
      "high": null,
      "kind": "open"
@@ -15420,7 +15507,7 @@
      ],
      "y": 0,
      "width": 3.6,
-     "high": 1.2,
+     "high": 0.7,
      "kind": "crawl"
     },
     {
@@ -15429,7 +15516,7 @@
       81.4,
       13.4
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.85,
      "kind": "door"
@@ -15513,7 +15600,7 @@
       85.6,
       24.4
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.25,
      "kind": "low"
@@ -15524,7 +15611,7 @@
       83.8,
       26.0
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 3.2,
      "high": null,
      "kind": "open"
@@ -15537,7 +15624,7 @@
      ],
      "y": 0,
      "width": 3.2,
-     "high": 1.2,
+     "high": 0.7,
      "kind": "crawl"
     },
     {
@@ -15546,7 +15633,7 @@
       85.6,
       27.6
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.85,
      "kind": "door"
@@ -15597,7 +15684,7 @@
       18.25,
       48.2
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.25,
      "kind": "low"
@@ -15608,7 +15695,7 @@
       20.05,
       49.9
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 3.4,
      "high": null,
      "kind": "open"
@@ -15621,7 +15708,7 @@
      ],
      "y": 0,
      "width": 3.4,
-     "high": 1.2,
+     "high": 0.7,
      "kind": "crawl"
     },
     {
@@ -15630,7 +15717,7 @@
       18.25,
       51.6
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.85,
      "kind": "door"
@@ -16134,7 +16221,7 @@
       19.6,
       76.4
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.25,
      "kind": "low"
@@ -16145,7 +16232,7 @@
       21.3,
       74.6
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 3.4,
      "high": null,
      "kind": "open"
@@ -16158,7 +16245,7 @@
      ],
      "y": 0,
      "width": 3.4,
-     "high": 1.2,
+     "high": 0.7,
      "kind": "crawl"
     },
     {
@@ -16167,7 +16254,7 @@
       23.0,
       76.4
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.85,
      "kind": "door"
@@ -16386,7 +16473,7 @@
       42.6,
       84.85
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.85,
      "kind": "door"
@@ -16397,7 +16484,7 @@
       44.3,
       86.65
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 3.4,
      "high": null,
      "kind": "open"
@@ -16410,7 +16497,7 @@
      ],
      "y": 0,
      "width": 3.4,
-     "high": 1.2,
+     "high": 0.7,
      "kind": "crawl"
     },
     {
@@ -16419,7 +16506,7 @@
       46.0,
       84.85
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.85,
      "kind": "door"
@@ -16492,7 +16579,7 @@
       85.6,
       75.6
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.85,
      "kind": "door"
@@ -16503,7 +16590,7 @@
       83.8,
       77.2
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 3.2,
      "high": null,
      "kind": "open"
@@ -16516,7 +16603,7 @@
      ],
      "y": 0,
      "width": 3.2,
-     "high": 1.2,
+     "high": 0.7,
      "kind": "crawl"
     }
    ]
@@ -16671,7 +16758,7 @@
       24.2,
       117.6
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 0.9,
      "high": 1.85,
      "kind": "door"
@@ -16682,7 +16769,7 @@
       26.0,
       115.8
      ],
-     "y": 1.27,
+     "y": 0.85,
      "width": 3.6,
      "high": null,
      "kind": "open"
@@ -16695,7 +16782,7 @@
      ],
      "y": 0,
      "width": 3.6,
-     "high": 1.2,
+     "high": 0.7,
      "kind": "crawl"
     }
    ]
@@ -17312,7 +17399,7 @@
    ],
    "y": [
     0,
-    1.2
+    0.7
    ],
    "from": [
     45.05,
@@ -17396,7 +17483,7 @@
    ],
    "y": [
     0,
-    1.2
+    0.7
    ],
    "from": [
     79.6,
@@ -17459,7 +17546,7 @@
    ],
    "y": [
     0,
-    1.2
+    0.7
    ],
    "from": [
     81.8,
@@ -17501,7 +17588,7 @@
    ],
    "y": [
     0,
-    1.2
+    0.7
    ],
    "from": [
     22.05,
@@ -17670,7 +17757,7 @@
    ],
    "y": [
     0,
-    1.2
+    0.7
    ],
    "from": [
     21.3,
@@ -17754,7 +17841,7 @@
    ],
    "y": [
     0,
-    1.2
+    0.7
    ],
    "from": [
     44.3,
@@ -17796,7 +17883,7 @@
    ],
    "y": [
     0,
-    1.2
+    0.7
    ],
    "from": [
     81.8,
@@ -17838,7 +17925,7 @@
    ],
    "y": [
     0,
-    1.2
+    0.7
    ],
    "from": [
     26.0,
@@ -19267,7 +19354,7 @@
     3.0
    ],
    "y": [
-    1.17,
+    0.75,
     3.0500000000000003
    ],
    "loud": 1.5
@@ -19295,7 +19382,7 @@
     3.6
    ],
    "y": [
-    1.17,
+    0.75,
     3.0500000000000003
    ],
    "loud": 1.5
@@ -19311,7 +19398,7 @@
     3.2
    ],
    "y": [
-    1.17,
+    0.75,
     3.0500000000000003
    ],
    "loud": 1.5
@@ -19339,7 +19426,7 @@
     3.4
    ],
    "y": [
-    1.17,
+    0.75,
     3.0500000000000003
    ],
    "loud": 1.5
@@ -19427,7 +19514,7 @@
     3.6
    ],
    "y": [
-    1.17,
+    0.75,
     3.0500000000000003
    ],
    "loud": 1.5
@@ -19499,7 +19586,7 @@
     3.6
    ],
    "y": [
-    1.17,
+    0.75,
     3.0500000000000003
    ],
    "loud": 1.5
@@ -19543,7 +19630,7 @@
     3.2
    ],
    "y": [
-    1.17,
+    0.75,
     3.0500000000000003
    ],
    "loud": 1.5
@@ -19571,7 +19658,7 @@
     3.6
    ],
    "y": [
-    1.17,
+    0.75,
     3.0500000000000003
    ],
    "loud": 1.5
@@ -19790,11 +19877,11 @@
    "kind": "slidroof",
    "id": "n1-slid",
    "at": [
-    23.55,
+    24.65,
     25.5
    ],
    "size": [
-    6.7,
+    4.5,
     2.4
    ],
    "y": [
@@ -20003,7 +20090,7 @@
     48.25,
     24.7
    ],
-   "y": 1.27,
+   "y": 0.85,
    "house": "n2h",
    "laid": true
   },
@@ -20164,7 +20251,7 @@
     79.6,
     13.8
    ],
-   "y": 1.27,
+   "y": 0.85,
    "house": "n3a",
    "laid": true
   },
@@ -21328,7 +21415,7 @@
     26.0,
     117.7
    ],
-   "y": 1.37,
+   "y": 0.95,
    "size": [
     1.0,
     0.8
@@ -21361,7 +21448,7 @@
     26.0,
     117.2
    ],
-   "y": 1.27,
+   "y": 0.85,
    "house": "r1",
    "laid": true
   },

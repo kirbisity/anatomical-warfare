@@ -49,6 +49,19 @@ namespace Hacs.Viewer.Showcase.Places
             };
         }
 
+        /// <summary>The ground the story walks, in the town's plan (x0, x1, z0, z1): the bounds of what the file stands again. Null if it stands nothing.</summary>
+        public static double[] Walked(DataNode file)
+        {
+            if (!file.Has("replaces") || file["replaces"].Count == 0) return null;
+            double[] b = { double.MaxValue, double.MinValue, double.MaxValue, double.MinValue };
+            foreach (DataNode r in file["replaces"].Items)
+            {
+                double[] at = Numbers(r["at"]), size = Numbers(r["size"]);
+                b[0] = Math.Min(b[0], at[0] - size[0] / 2); b[1] = Math.Max(b[1], at[0] + size[0] / 2); b[2] = Math.Min(b[2], at[1] - size[1] / 2); b[3] = Math.Max(b[3], at[1] + size[1] / 2);
+            }
+            return b;
+        }
+
         /// <summary>The town's house style for a burnt winter night: thin snow, nothing lit.</summary>
         public static TownStyle Burnt() { TownStyle st = TownStyle.House(); st.Snow = 0.6; st.Lit = 0; return st; }
 
@@ -156,7 +169,7 @@ namespace Hacs.Viewer.Showcase.Places
                 l.M.Box(st.Wall, f, -h, h, v1, top - 0.14, -t + 0.02, t - 0.02, 0.9, true, false);
                 for (double x = -h + 0.1; x < h - 0.05; x += 0.11) l.M.Box(st.Timber, f, x, x + 0.045, v0, v1, -0.03, 0.03, 0.9, false, false);
             }
-            else Daub(l, f, -h, h, foot, top - 0.14, t, seed, id.Contains("n1-") || H(seed, 7, 5) < 0.25 ? 0.22 : 0.06);
+            else Daub(l, f, -h, h, foot, top - 0.14, t, seed, id.Contains("n1-room-front") ? 0.6 : id.Contains("n1-") || H(seed, 7, 5) < 0.25 ? 0.22 : 0.06);
             l.M.Box(st.Timber, f, -h, h, top - 0.14, top, -t - 0.02, t + 0.02, 0.85, true);
             foreach (double x in new[] { -h, h }) l.M.Box(st.Column, f, x - 0.08, x + 0.08, foot, top - 0.14, -t - 0.03, t + 0.03, 0.75, false, false);
         }
