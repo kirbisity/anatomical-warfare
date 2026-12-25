@@ -659,6 +659,13 @@ namespace Hacs.Viewer.Showcase.Places
 
         // ---- a floor's edge
 
+        /// <summary>The drop past a place's edge for the floor fought on: as far past its side as the place's own is past the duel's floor (a battle's floor there is wider). Null: no edge.</summary>
+        public static Drop DropOf(string key, double halfZ)
+        {
+            Drop own = LevelWorks.For(key)?.Drop;
+            return own == null ? null : new Drop { At = own.At + halfZ - PlaceLevels.Arena(key).HalfZ, Floor = own.Floor, To = own.To + halfZ - PlaceLevels.Arena(key).HalfZ, Reason = own.Reason };
+        }
+
         /// <summary>
         /// Let the Terrain down below what lies past a floor's edge (a platform's track bed), from the last sample a metre inside the edge, under the place's own drawn floor. The picture's
         /// ground alone. Returns how many samples.
