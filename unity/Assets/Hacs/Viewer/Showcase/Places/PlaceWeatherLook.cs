@@ -103,6 +103,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(final, Edo pass 3) A cool rim on the men where they face the sky (HacsUrpForward's _HacsNightRim, linear): black cloth parts from
         /// dark ground. Black: none.</summary>
         public float RimR, RimG, RimB;
+        /// <summary>The share of that rim a steel surface takes (0: none, a harness then stands by its mirror alone): a moon's edge along a helmet.</summary>
+        public float RimSteel;
         /// <summary>(final) The low broad leaves' colour (PlacePlants: shrubs, dock, bracken) kept this much (1 whole; under 1 toward an olive grey and darker).</summary>
         public float LowLeafGain = 1f;
         /// <summary>(live1) The ground's scans' tiles times this (1: the scans' own): the steppe's sand from high up repeated in a grid at 5 m.</summary>
@@ -513,9 +515,9 @@ namespace Hacs.Viewer.Showcase.Places
         /// brought it or has it of its own); the steppe's on a <paramref name="dry"/> ground under a clear or dusty sky; the one the place picks (<see cref="Picks"/>);
         /// else <see cref="Own"/> where <paramref name="ownWeather"/>, else null (the place's look as tuned). The place's <see cref="Tune"/> laid over it.
         /// </summary>
-        public static PlaceWeatherLook For(string place, string weatherName, bool ownWeather, bool dry = false, bool night = false)
+        public static PlaceWeatherLook For(string place, string weatherName, bool ownWeather, bool dry = false, bool night = false, bool hour = false)
         {
-            PlaceWeatherLook look = night ? (place != null && Nights.TryGetValue(place, out PlaceWeatherLook own) ? own : BlueHour)
+            PlaceWeatherLook look = night && weatherName == "heavysnow" ? SnowfallNight : night ? (place != null && Nights.TryGetValue(place, out PlaceWeatherLook own) ? own : BlueHour)
                 : place != null && weatherName != null && Named.TryGetValue(place + ":" + weatherName, out PlaceWeatherLook here) ? here   // (a weather's finish at one place only: "sarhu:mist")
                 : weatherName != null && Named.TryGetValue(weatherName, out PlaceWeatherLook named) ? named
                 : dry && weatherName != null && System.Array.IndexOf(DryWeathers, weatherName) >= 0 ? Steppe
@@ -525,7 +527,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (KitOn && (look == Own || look == Steppe || look == SteppeEdge)) look = WithKitGround(look, look == Own);
             if (weatherName != null && WeatherTunes.TryGetValue(weatherName, out Tune weather)) look = Tuned(look, weather);
             // (pass 3: the strands' tune is their fair day's (pale sand under a white sun, the frame down): under the sea's storm it left the village near black)
-            if (place != null && look != SeaStorm && Tunes.TryGetValue(place, out Tune tune)) look = Tuned(look, tune);
+            if (place != null && look != SeaStorm && Tunes.TryGetValue(place, out Tune tune)) look = Tuned(look, tune, hour || PlaceHours.Hour != null);
             return look;
         }
 
@@ -549,7 +551,7 @@ namespace Hacs.Viewer.Showcase.Places
             return kit;
         }
 
-        private static PlaceWeatherLook Tuned(PlaceWeatherLook look, Tune tune)
+        private static PlaceWeatherLook Tuned(PlaceWeatherLook look, Tune tune, bool hour = false)
         {
             PlaceWeatherLook tuned = (PlaceWeatherLook)look.MemberwiseClone();
             tuned.Exposure += tune.Exposure;
@@ -570,7 +572,9 @@ namespace Hacs.Viewer.Showcase.Places
             tuned.BladeBlue = 1f + (tuned.BladeBlue - 1f) * tune.Dry;
             tuned.GroundLight = 1f + (tuned.GroundLight - 1f) * tune.Dry;
             tuned.SunTurn += tune.SunTurn;
-            if (tune.SunHeight > 0f) tuned.SunHeight = tune.SunHeight;
+            // (slot 3: the place's own sun height is its battle's hour's; under an asked hour (the tuner's or the picker's: a dusk, a dawn) the hour sets the sun. Tumu at
+            // dusk kept its 19 degrees under the dusk's air, the dome was scaled up 38 times and the frame drew as one grey sheet)
+            if (tune.SunHeight > 0f && !hour) tuned.SunHeight = tune.SunHeight;
             return tuned;
         }
     }

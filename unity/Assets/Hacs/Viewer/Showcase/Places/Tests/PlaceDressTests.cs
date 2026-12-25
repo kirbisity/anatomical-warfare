@@ -233,6 +233,11 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                     // clear, and so is the margin within a man's height out to them)
                     if (key == "canaltown" && p.y > 3f) continue;   // (the square's old tree reaches its boughs over the west end)
                     if (key == "canaltown" && Math.Abs(p.x) < a.HalfX + EnvLie.Margin && Math.Abs(p.z) > a.HalfZ + (p.y > 1.7f ? 0 : 0.45)) continue;
+                    // (round 5: the same band at the square's two ends: the east end's market stalls pushed back to the wall, their awnings, and the west end's well stand a metre and more
+                    // outside the floor, as the fronts do along the long sides. And what lies flat on the flags (a pool in a slab's hollow, under 5 cm) is ground, not a thing
+                    // a man walks through: the pure court test's rule)
+                    if (key == "canaltown" && Math.Abs(p.x) > a.HalfX + 0.45) continue;
+                    if (key == "canaltown" && p.y >= 0 && p.y < 0.05f) continue;
                     // (final: Pyongyang's town stands where the sim's own solids have it (the 931 KoreaTown is built from): its west wall crosses the walls' floor, two shops,
                     // a yard and a gate stand inside the town fight's. Nothing is drawn where a man can walk: a point between 0.15 m and 2.3 m inside floor and margin lies
                     // within 0.45 m of a solid's footprint. Lower is ground cover (footings, paving), higher is over his head (eaves, a gate's roof): both free. A house, a
@@ -261,18 +266,22 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         /// <summary>(12-22) The subway's edge and its pit are the sim's: the platform is whole to the edge and nothing is drawn over the pit at a man's feet.</summary>
-        [Test]
-        public void TheSubwaysPitIsWhereTheSimDropsAMan()
+        [TestCase(4.2, 1.35, 2.1, 6)]
+        [TestCase(10, 3.5, 4.25, 8.15)]   // (a battle's floor: CustomBattles.SubwayBattleHalfX, HalfZ)
+        public void TheSubwaysPitIsWhereTheSimDropsAMan(double halfX, double halfZ, double at, double to)
         {
-            PlaceArenaEntry a = PlaceLevels.Arena("subway");
-            Hacs.Sim.Engine.Drop drop = LevelWorks.For("subway").Drop;
-            var dressing = new PlaceDressing("subway", a.HalfX, a.HalfZ, null);
-            float edge = float.MaxValue, bed = float.MinValue;
+            Hacs.Sim.Engine.Drop drop = PlaceWorks.DropOf("subway", halfZ);
+            Assert.That(drop.At, Is.EqualTo(at).Within(1e-9));
+            Assert.That(drop.To, Is.EqualTo(to).Within(1e-9));
+            var dressing = new PlaceDressing("subway", halfX, halfZ, null);
+            float edge = float.MaxValue, bed = float.MinValue, wall = float.MaxValue;
             foreach (Vector3 p in dressing.Points())
             {
                 if (Math.Abs(p.y - 0.01f) < 1e-4f) edge = Math.Min(edge, p.z);
                 if (p.z < -drop.At - 0.05 && p.z > -drop.To + 0.5 && p.y < 1f) bed = Math.Max(bed, p.y);
             }
+            foreach (Vector3 p in dressing.Points()) if (p.z > halfZ && p.y > 3f && p.y < 4.6f && Math.Abs(p.x) > halfX) wall = Math.Min(wall, p.z);
+            Assert.That(wall, Is.GreaterThan(halfZ + 0.5), "the fight is clear of the tiled wall");
             Assert.That(edge, Is.EqualTo(-drop.At).Within(1e-3), "the platform ends at the sim's edge, on its side");
             Assert.That(bed, Is.InRange(drop.Floor - 0.01, drop.Floor + 0.25), "the ties and rails lie on the sim's track bed");
             dressing.Dispose();

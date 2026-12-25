@@ -29,9 +29,25 @@ namespace Hacs.Viewer.Showcase.Places
             // (the air: more of it and lighter, the woods' ends and the far village grey in it)
             wet.Haze = 1.6f; wet.HazeLight = 0.7f; wet.Aerial = 1.1f; wet.AerialLight = 0.85f;
             // (the ground its own: no storm gold on the clay, the stubble left straw, no flowers in October)
-            wet.GroundRed = 1f; wet.GroundBlue = 1f; wet.DryGreen = 0f; wet.SoilWarm = 0f; wet.Flowers = 0f; wet.BladeGrey = 0.85f; wet.LowLeafGain = 1.2f;
+            wet.GroundRed = 1f; wet.GroundBlue = 1f; wet.DryGreen = 0f; wet.SoilWarm = 0f; wet.Flowers = 0f; wet.BladeGrey = 0.85f; wet.LowLeafGain = 0.35f;
             wet.HighlightsWarm = 0.15f; wet.ShadowsCool = 0.2f; wet.ShadeMute = 0.2f; wet.Bloom = 0.2f;
             return wet;
+        }
+
+        /// <summary>
+        /// An open field's night with no snow and no lamps to carry it (Agincourt): the moon alone. The blue hour's, whose steel and wet mud went black with the sky: the moon stronger, so it lies
+        /// along the wet furrows and on the men's tops, a cool edge of it on helmets and shoulders (<see cref="RimSteel"/>), and no more light from the sky than before: the shade stays black.
+        /// </summary>
+        public static PlaceWeatherLook MoonField;   // (made in the table's own constructor, after BlueHour is)
+
+        private static PlaceWeatherLook MoonOverField()
+        {
+            PlaceWeatherLook night = BlueHour.Copy();
+            night.Name = "moonfield";
+            // (seen live at Agincourt: at the blue hour's values the harnesses and the mud were one black; a stop and three quarters up by the moon, the helmets, the wet furrows and the shirts
+            // read and the wood's foot stays black; less colour, as an eye by the moon has; the far haze the night's own, where the day's re-hued lay a blue-white band under the sky)
+            night.Exposure = 1.9f; night.SunGain = 4f; night.RimSteel = 1.2f; night.Saturation = -32f; night.NightHazeLight = 3f;
+            return night;
         }
 
         /// <summary>The places whose own day is the morning after rain (<see cref="Picks"/>).</summary>

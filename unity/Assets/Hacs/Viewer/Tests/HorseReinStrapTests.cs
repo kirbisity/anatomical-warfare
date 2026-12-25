@@ -5,7 +5,7 @@ namespace Hacs.Viewer.Tests
 {
     /// <summary>
     /// (mac/looks-w5) The reins drawn as flat straps in the tail's mesh (<see cref="HorseTackRenderer.LayReins"/>, <see cref="HorseTackRenderer.TailAndReinsMesh"/>):
-    /// each rein's two straps (level and upright) follow the hang's rein line (their middles on the line, z mirrored), are <see cref="HorseTackRenderer.ReinWidth"/> across and at right angles, and ride
+    /// each rein's two straps (level and upright) follow the hang's rein line (their middles on the line, as drawn: SimSpace), are <see cref="HorseTackRenderer.ReinWidth"/> across and at right angles, and ride
     /// the world bone; the tail's ribbons keep their triangles and their bone.
     /// </summary>
     public class HorseReinStrapTests
@@ -40,7 +40,7 @@ namespace Hacs.Viewer.Tests
                 for (int j = 0; j < HorseHang.ReinPoints; j++)
                 {
                     int at = ((side * segments + Mathf.Min(j, segments - 1)) * 2 + (j == segments ? 1 : 0)) * 3;
-                    var point = new Vector3(from[at], from[at + 1], -from[at + 2]);
+                    var point = new Vector3(from[at], from[at + 1], SimDrawn.Z(from[at + 2]));
                     int v = first + (side * HorseHang.ReinPoints + j) * 4;
                     Vector3 a = to[v], b = to[v + 1], c = to[v + 2], d = to[v + 3];
                     string at2 = "side " + side + " point " + j;

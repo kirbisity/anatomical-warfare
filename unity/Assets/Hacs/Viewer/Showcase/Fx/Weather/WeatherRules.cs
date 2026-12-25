@@ -10,6 +10,8 @@ namespace Hacs.Viewer.Showcase.Fx
     {
         public FallKind Fall;
         public float Share;
+        /// <summary>The same uncut: a heavy snow is over 1, up to 3.</summary>
+        public float Thick;
         public Vector3 Wind;
         public float FogGain;
         /// <summary>Drops or flakes in the air round the camera at this quality step.</summary>
@@ -19,6 +21,8 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <see cref="Hacs.Viewer.ClothWind.WindNow"/> the cloth swings in, at the fight's time. Gust 0: a steady wind.
         /// </summary>
         public float AirX, AirZ, AirSpeed, Gust;
+        /// <summary>By night: the flakes have only the snow's own light, not the day's.</summary>
+        public bool Night;
         /// <summary>Cold enough that breath shows (<see cref="BreathFx"/>): snow falling or lying, or a winter place.</summary>
         public bool Cold;
     }
@@ -48,7 +52,8 @@ namespace Hacs.Viewer.Showcase.Fx
         public static WeatherPlan Plan(string fallKind, double? fallShare, double windX, double windZ, double windSpeed, int most, double gust = 0)
         {
             FallKind kind = KindOf(fallKind);
-            float share = kind == FallKind.None ? 0f : Mathf.Clamp01((float)(fallShare ?? 1.0));
+            // (a heavy snow falls up to three times as thick as the common one)
+            float thick = kind == FallKind.None ? 0f : Mathf.Clamp((float)(fallShare ?? 1.0), 0f, kind == FallKind.Snow ? 3f : 1f), share = Mathf.Min(1f, thick);
             var way = new Vector3((float)windX, 0f, -(float)windZ);
             if (way.sqrMagnitude > 1e-6f) way.Normalize();
             // (rain is barely pushed; snow drifts with the air)
@@ -58,10 +63,10 @@ namespace Hacs.Viewer.Showcase.Fx
             var plan = new WeatherPlan
             {
                 Fall = kind,
-                Share = share,
+                Share = share, Thick = thick,
                 Wind = way * Mathf.Clamp((float)windSpeed, 0f, 3f) * push,
                 FogGain = kind == FallKind.Rain ? 1f + 0.8f * share : kind == FallKind.Snow ? 1f + 1.2f * share : kind == FallKind.Ash ? 1f + 0.4f * share : 1f,
-                Count = Mathf.RoundToInt(most * share * (kind == FallKind.Snow ? 0.6f : kind == FallKind.Ash ? 0.3f : 1f)),
+                Count = Mathf.RoundToInt(most * thick * (kind == FallKind.Snow ? 0.6f : kind == FallKind.Ash ? 0.3f : 1f)),
                 AirX = (float)windX, AirZ = (float)windZ, AirSpeed = (float)windSpeed, Gust = (float)gust,
             };
             return plan;

@@ -452,7 +452,9 @@ namespace Hacs.Viewer
 
         private void OnGUI()
         {
-            if (_source == null || Played) return;
+            // (nothing drawn: Unity is told to lay nothing out for it either, which it does and allocates for at every event; shown again, from the next frame)
+            if (_source == null || Played) { useGUILayout = false; return; }
+            if (!useGUILayout) { useGUILayout = true; return; }
             float scale = Mathf.Max(1f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float w = Screen.width / scale, h = Screen.height / scale;

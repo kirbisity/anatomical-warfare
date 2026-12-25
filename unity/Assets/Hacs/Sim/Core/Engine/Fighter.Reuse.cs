@@ -13,6 +13,15 @@ namespace Hacs.Sim.Engine
         /// </summary>
         internal bool MarchesAtEase;
 
+        /// <summary>
+        /// How far he stands at ease, 0 (his guard's stance) to 1: a man on his feet with nothing to do and no foe near (IntentFns.EaseRest); and how far off the nearest foe is as
+        /// his guard has it (m: from where that man will be by the time a guard is up; 0: he is not to let it down), noted by IntentFns.RunCarry each step.
+        /// </summary>
+        internal double Rest, ClearFor;
+
+        /// <summary>How far he runs with his long weapon sloped in the one hand, 0 (in both, as a charge has it) to 1: a run with no foe near (IntentFns.EaseSlope).</summary>
+        internal double Slopes;
+
         // How far under his standing height his hips were last asked to be (m), and how far his trunk to lean over them (rad): IntentFns.HipsAtLegSpeed moves
         // both at his legs' speed. NaN: not yet asked.
         internal double HipsDrop = double.NaN, HipsLean = double.NaN;
@@ -42,6 +51,27 @@ namespace Hacs.Sim.Engine
             int at = AtLimits.Count;
             while (_limitSlots.Count <= at) _limitSlots.Add(new JointAtLimit { Normal = new double[3] });
             return _limitSlots[at];
+        }
+
+        // In the saddle, what carries him, how fast his root goes and where it is, made at every substep (Mounted.SeatRider): one of two of each, never the one he holds.
+        private double[] _carrierA, _carrierB, _seatedVelocityA, _seatedVelocityB, _seatedRootA, _seatedRootB;
+
+        internal double[] NextCarrier()
+        {
+            if (_carrierA == null) { _carrierA = new double[3]; _carrierB = new double[3]; }
+            return ReferenceEquals(Carrier, _carrierA) ? _carrierB : _carrierA;
+        }
+
+        internal double[] NextSeatedVelocity(double x, double z) => Two(ref _seatedVelocityA, ref _seatedVelocityB, RootVelocity, x, z);
+        internal double[] NextSeatedRoot(double x, double z) => Two(ref _seatedRootA, ref _seatedRootB, Root, x, z);
+
+        private static double[] Two(ref double[] a, ref double[] b, double[] held, double x, double z)
+        {
+            if (a == null) { a = new double[2]; b = new double[2]; }
+            double[] into = ReferenceEquals(held, a) ? b : a;
+            into[0] = x;
+            into[1] = z;
+            return into;
         }
 
         // What his steps sound of (SoundLog.ArmourOf), and the kit it was read of: read again when any of it is another object.

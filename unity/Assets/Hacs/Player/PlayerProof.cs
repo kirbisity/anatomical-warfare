@@ -338,6 +338,11 @@ namespace Hacs.Player
                     : string.Format(CultureInfo.InvariantCulture, "verdict: none within {0:F0} s of wall time (world time {1:F1} s, {2})", _bigSeconds, s1?.Time ?? -1, Standing(live)));
                 Out("speed asked " + _speed.ToString("0.##", CultureInfo.InvariantCulture) + "; exceptions logged " + _exceptions + ", errors " + _errors + (_thrown.Count > 0 ? ": " + string.Join(" | ", _thrown) : ""));
             }
+            // (12-25: two faults went through every timing unseen: what the log held, each kind of warning counted, and whether the fight was heard)
+            Out("the log: exceptions " + _exceptions + ", errors " + _errors + ", warnings " + _warnings + (_thrown.Count > 0 ? "; thrown: " + string.Join(" | ", _thrown) : ""));
+            foreach (var warned in _warned) Out("  warned " + warned.Value + " times: " + warned.Key);
+            var heard = global::Hacs.Viewer.Audio.HacsAudio.Current;
+            Out(heard == null ? "sound: none" : "sound: " + heard.Packets + " packets heard, " + heard.TakesStarted + " takes and " + heard.ThudsStarted + " thuds started");
             File.WriteAllText(Path.Combine(_dir, "battle.txt"), r.ToString());
             if (stop.StartsWith("FAILED", StringComparison.Ordinal)) throw new InvalidOperationException(stop);
             if (_toVerdict) yield return new WaitForSecondsRealtime(1f);   // (the summary drawn)
@@ -349,7 +354,8 @@ namespace Hacs.Player
         private string _modes;
         private string _battle = "port";
         private float _speed = 1f;
-        private int _exceptions, _errors;
+        private int _exceptions, _errors, _warnings;
+        private readonly Dictionary<string, int> _warned = new Dictionary<string, int>();
         private readonly List<string> _thrown = new List<string>();
 
         private void Heard(string text, string stack, LogType type)
@@ -360,6 +366,13 @@ namespace Hacs.Player
                 if (_thrown.Count < 20) _thrown.Add(text.Split('\n')[0]);
             }
             else if (type == LogType.Error) _errors++;
+            else if (type == LogType.Warning)
+            {
+                _warnings++;
+                string line = text.Split('\n')[0];
+                if (_warned.TryGetValue(line, out int before)) _warned[line] = before + 1;
+                else if (_warned.Count < 20) _warned[line] = 1;
+            }
         }
 
         /// <summary>The modes asked for, in the order played.</summary>

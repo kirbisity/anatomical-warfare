@@ -76,6 +76,8 @@ namespace Hacs.Viewer
                         {
                             if (rows[r][c] != '1') continue;
                             float x0 = left + l * (5 * px + gap) + c * px, y1 = top - r * px;
+                            // (read from before him: from his right to his left as the board is held)
+                            if (Hacs.Sim.SimSpace.True) x0 = -x0 - px;
                             Quad(P, N, C, S, M, I, x0, y1 - px, x0 + px, y1, FrontAt);
                         }
                 }

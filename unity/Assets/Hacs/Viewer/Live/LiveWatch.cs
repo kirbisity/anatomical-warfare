@@ -170,6 +170,7 @@ namespace Hacs.Viewer
                 Pad.Aspect = Viewer.ViewCamera != null ? Viewer.ViewCamera.aspect : 16.0 / 9.0;
                 Pad.Step(me, now, speed > 0 ? dt : 0);
             }
+            if (Hacs.Viewer.Audio.HacsAudio.Current != null) Hacs.Viewer.Audio.HacsAudio.Current.Replay = Shown != null ? Replay : null;
             // (watched again: the playhead where the replay says, what lay loose with it; the fight itself stands)
             if (Shown != null && Replay != null && Shown.FrameCount > 0)
             {
@@ -273,7 +274,9 @@ namespace Hacs.Viewer
 
         private void OnGUI()
         {
-            if (Viewer == null || Pad.Played || Game) return;
+            // (nothing drawn: Unity is told to lay nothing out for it either, which it does and allocates for at every event; shown again, from the next frame)
+            if (Viewer == null || Pad.Played || Game) { useGUILayout = false; return; }
+            if (!useGUILayout) { useGUILayout = true; return; }
             float scale = Mathf.Max(1f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             _style ??= new GUIStyle(GUI.skin.label) { richText = true, fontSize = 12 };

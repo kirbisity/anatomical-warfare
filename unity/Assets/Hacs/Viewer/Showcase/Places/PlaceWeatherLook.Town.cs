@@ -33,11 +33,15 @@ namespace Hacs.Viewer.Showcase.Places
             dawn.SunHeight = 21f; dawn.SunTurn = 62f; dawn.SunGain = 6f; dawn.FillGain = 1.8f; dawn.FigureFill = 1.3f;
             dawn.Exposure = 1.2f; dawn.Contrast = 6f; dawn.Saturation = 8f; dawn.Temperature = 12f; dawn.ShadowsCool = 0.08f; dawn.HighlightsWarm = 0.3f;
             // (the air: the mist thicker and deeper on the water and lit warm toward the sun, the shafts through the gaps between the roofs)
-            dawn.Haze = 0.3f; dawn.HazeLight = 1.1f; dawn.HazeRed = 1.12f; dawn.HazeBlue = 0.92f; dawn.Aerial = 0.22f; dawn.Mist = 0.011f; dawn.MistHeight = 2.6f; dawn.MistSun = 1f; dawn.Shafts = 0.9f; dawn.Bloom = 0.22f;
+            // (round 5, the owner's reader: one pale haze lay over everything. Mist in depth: the fog on the near things down (Haze), the air's own perspective up so the
+            // far row and the gables fade (Aerial, thinning with height), and the mist on the water thicker and lower, a bright warm band over the canal (Mist at the
+            // water's level, thinning over a man's height and a half). FIRST VALUES, to tune live)
+            dawn.Haze = 0.16f; dawn.HazeLight = 1.1f; dawn.HazeRed = 1.12f; dawn.HazeBlue = 0.92f; dawn.Aerial = 0.34f; dawn.AerialLight = 1.2f; dawn.Mist = 0.03f; dawn.MistHeight = 1.5f; dawn.MistSun = 1f; dawn.Shafts = 0.9f; dawn.Bloom = 0.22f;
             // (the sky: a photographed clear one behind the mist in place of the deck's repeating cloud: Poly Haven's kloofendal_43d_clear_puresky, CC0, in the project
             // already as the Colosseum's; its sun at 0.600 across and 43 degrees up, turned and lowered onto ours; pale to a third of the way up)
-            dawn.SkyMapPath = "Assets/ThirdParty/PolyHaven/kloofendal_43d_clear_puresky/kloofendal_43d_clear_puresky_4k.hdr"; dawn.SkyMapSunU = 0.6f; dawn.SkyMapSunEl = 43f; dawn.SkyMapShare = 1f;
-            dawn.SkyMapGain = 1.5f; dawn.SkyMapSaturation = 0.3f; dawn.SkyMapHaze = 0.8f; dawn.SkyMapHazeRise = 0.6f; dawn.SkyMapGlow = 0.5f;
+            // (round 5, the reader: by day the sky and the far end were one cream sheet. The broken-cloud sky (the wet town's dry days' map), more of its own blue, the haze whole only low down. NOT YET SEEN)
+            dawn.SkyMapPath = "Assets/ThirdParty/PolyHaven/kloofendal_48d_partly_cloudy_puresky/kloofendal_48d_partly_cloudy_puresky_4k.hdr"; dawn.SkyMapSunU = 0.595f; dawn.SkyMapSunEl = 48f; dawn.SkyMapShare = 1f;
+            dawn.SkyMapGain = 1.3f; dawn.SkyMapSaturation = 0.5f; dawn.SkyMapHaze = 0.45f; dawn.SkyMapHazeRise = 0.3f; dawn.SkyMapGlow = 0.5f;
             return dawn;
         }
 

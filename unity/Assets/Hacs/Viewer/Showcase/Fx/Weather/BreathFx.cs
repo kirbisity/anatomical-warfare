@@ -158,7 +158,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 float beat = Beat * (0.8f + 0.45f * Hash(man, 1)), start = Hash(man, 2);
                 Vector3 head = drawn.Particle(man, P.Head), neck = drawn.Particle(man, P.Neck);
                 Vector3 across = drawn.Particle(man, P.RShoulder) - drawn.Particle(man, P.LShoulder);
-                Vector3 facing = Vector3.Cross(across, Vector3.up);
+                Vector3 facing = SimDrawn.Cross(across, Vector3.up);
                 if (facing.sqrMagnitude < 1e-6f) continue;
                 facing = facing.normalized * FaceSign;
                 Vector3 up = (head - neck).sqrMagnitude > 1e-6f ? (head - neck).normalized : Vector3.up;
@@ -166,12 +166,12 @@ namespace Hacs.Viewer.Showcase.Fx
                 // his cheek. Born a little before the lips, never on the skin)
                 if (bodies != null && bodies.HeadFrame(man, out BoneFrame f))
                 {
-                    var looks = new Vector3((float)f.X.X, (float)f.X.Y, (float)f.X.Z);
-                    var crown = new Vector3((float)(f.End.X - f.Origin.X), (float)(f.End.Y - f.Origin.Y), (float)(f.End.Z - f.Origin.Z));   // (the bone runs from the head's middle up its crown)
+                    var looks = SimDrawn.At(f.X);
+                    var crown = SimDrawn.At(D3.Sub(f.End, f.Origin));   // (the bone runs from the head's middle up its crown)
                     if (looks.sqrMagnitude > 1e-6f && crown.sqrMagnitude > 1e-6f)
                     {
                         facing = looks.normalized; up = crown.normalized;
-                        head = new Vector3((float)f.Origin.X, (float)f.Origin.Y, (float)f.Origin.Z);
+                        head = SimDrawn.At(f.Origin);
                     }
                 }
                 Vector3 mouth = head + facing * (MouthForward + MouthClear) - up * MouthDown;

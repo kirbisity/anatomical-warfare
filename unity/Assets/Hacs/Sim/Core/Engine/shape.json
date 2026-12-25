@@ -13730,6 +13730,18 @@
      "name": "Lungs",
      "type": "double?",
      "seen": "absent"
+    },
+    {
+     "key": "seenYaw",
+     "name": "SeenYaw",
+     "type": "double?",
+     "seen": "absent"
+    },
+    {
+     "key": "seenSpeed",
+     "name": "SeenSpeed",
+     "type": "double?",
+     "seen": "absent"
     }
    ]
   },

@@ -206,6 +206,31 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
+        /// Inside Pyongyang as a custom battle: it is fought on the set battle's own street, its walls and houses solid, by any of the walls' weathers; its men stand on the street, each side in its
+        /// half, and it steps.
+        /// </summary>
+        [Test, Timeout(600000)]
+        public void ACustomBattleInsidePyongyangIsFoughtOnTheSetBattlesStreet()
+        {
+            GameContent content = HostData.Value.Game;
+            Assert.That(content.Custom.MapKeys(), Does.Contain(CustomBattles.TownInside));
+            Assert.That(content.Custom.CustomWeathersOf(CustomBattles.TownInside).Select(w => w["key"].Text()), Is.EqualTo(content.Custom.CustomWeathersOf("pyongyang").Select(w => w["key"].Text())));
+            LevelPlain battle = content.Custom.ChangeBattle(content.Custom.FirstBattle(), map: LevelPlain.Of(CustomBattles.TownInside));
+            Run run = Start("{\"mode\":\"custom\",\"battle\":" + battle.Json() + "}", 3, -1);
+            Assert.That(run.Errors, Is.Empty, "the start");
+            World world = run.Host.World;
+            Assert.That(world.Arena.Terrain, Is.Not.Null, "the street's solids");
+            Assert.That(world.Arena.Terrain, Is.SameAs(PlacesPack.FloorOf(content.T, "pyongyang")), "the set battle's own");
+            foreach (Fighter man in world.Fighters)
+            {
+                Assert.That(man.Corner == "red" ? -man.Root[0] : man.Root[0], Is.InRange(2.5, 26), "in his half");
+                Assert.That(PelvisOver(world, man), Is.InRange(0.5, 2.4), "man " + man.Id + " on the ground");
+            }
+            Tick(run, 50);
+            Assert.That(run.Errors, Is.Empty, "50 ticks in the street");
+        }
+
+        /// <summary>
         /// A duel opens on every place Deadliest Warrior and the sandbox offer (tables/sandbox.json places) and steps past the first blows: none throws "not ported", each man stands on
         /// the ground drawn there and within the floor.
         /// </summary>
@@ -229,7 +254,7 @@ namespace Hacs.Sim.Tests
         private static IEnumerable<string> DuelPlaces()
         {
             string file = Path.Combine(Repo, "unity", "Assets", "StreamingAssets", "Content", "tables", "sandbox.json");
-            return Data.ParseJson(File.ReadAllText(file), "sandbox.json")["tables"]["SANDBOX"]["places"].Items.Select(p => p.Text());
+            return Data.ParseJson(File.ReadAllText(file), "sandbox.json")["tables"]["SANDBOX"]["places"].Items.Select(p => p.Text()).Append(CustomBattles.TownInside);
         }
 
         private static double PelvisOver(World world, Fighter man)

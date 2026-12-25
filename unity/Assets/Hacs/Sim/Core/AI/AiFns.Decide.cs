@@ -96,6 +96,17 @@ namespace Hacs.Sim.AI
             scratch.FocusOptionsFor = d;
         }
 
+        // (Both made once for the world's tables: no reader writes them.)
+        private static AiScratch RideOptionsOf(AiData d, World world)
+        {
+            AiScratch scratch = world.Engine.Ai.Scratch;
+            if (scratch.RideOptionsFor == d) return scratch;
+            scratch.RideOptions = RidesOf(d);
+            scratch.PlainRide = RideWith(d);
+            scratch.RideOptionsFor = d;
+            return scratch;
+        }
+
         private static DoctrineRideOptions RidesOf(AiData d) => new DoctrineRideOptions
         {
             Ride = (inWorld, rider, foe, ridden, step, with) => RidingFns.Ride(d, inWorld, rider, foe, ridden, step, with),
@@ -238,11 +249,11 @@ namespace Hacs.Sim.AI
                     return;
                 }
                 // His pod's doctrine (doctrine.js: the alpha's reserve and cycle charge, the gamma's ride round the flank).
-                if (DoctrineFns.DoctrineRide(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, RidesOf(d))) return;
+                if (DoctrineFns.DoctrineRide(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, RideOptionsOf(d, world).RideOptions)) return;
                 // A wing of horse stands on the flank until it is released (formation.js moveWings).
                 if (fighter.Wing?.Held == true) RidingFns.HoldWing(fighter, world.Time);
                 else
-                    RidingFns.Ride(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, RideWith(d));
+                    RidingFns.Ride(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, RideOptionsOf(d, world).PlainRide);
                 return;
             }
             // :4721
@@ -761,6 +772,9 @@ namespace Hacs.Sim.AI
             bool reachOut = pressing && spacing.KickRoom;
             double closing = reachOut ? ClosingSpeed(fighter, opponent, distance) : 0;
             double timed = closing > ai.Press.TimedFrom && !paced ? closing * ai.Press.Timing : 0;
+            // (A blow is thrown at where his man will be when it gets there: as the gap between them opens, whoever opens it, the blow
+            // must reach him there, as far as he reads it.)
+            double parting = PartingSpeed(fighter, opponent, distance) * Js.Min(1, ReadingOf(d, fighter));
             var choices = new OrderedMap<string, double>(jsObjectKeys: true);
             FitSense fitSeen = null;
             var fitOf = new OrderedMap<string, double>(jsObjectKeys: true);
@@ -824,7 +838,7 @@ namespace Hacs.Sim.AI
                 // (Pressing, a lunging blow is thrown from as far as its step carries him in: AI.press lunge.)
                 double moveReach = Moves.MoveRange(moveSpec, fighter.Body, held != null ? new MoveWeaponOf(held) : null) + opponent.Body.Lengths.HeadRadius + (reachOut ? LungeReach(d, moveSpec) + timed * N(moveSpec.ExtendUntil) : 0);
                 // Close-range moves only when close; long ones only when there is room. (As the moment fits it: movefit.js.)
-                if (distance <= moveReach && (moveSpec.Reach != "leg" || distance > N(fighter.Body.Reach) * 0.9))
+                if (distance + parting * N(moveSpec.ExtendUntil) <= moveReach && (moveSpec.Reach != "leg" || distance > N(fighter.Body.Reach) * 0.9))
                 {
                     double fit = moveSpec.Fits != null ? MoveFitFns.MoveFit(d, moveSpec, fitSeen ??= FitSense(d, t, fighter, opponent), distance, moveReach) : 1;
                     fitOf[name] = fit;

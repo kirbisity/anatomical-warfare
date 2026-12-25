@@ -212,10 +212,66 @@ namespace Hacs.Sim.Physics
         /// <summary>Whether he carries <paramref name="weapon"/> as a march carries what is long: a pole, a banner on its shaft, a hand gun, any of them over <see cref="MarchFrom"/> m from end to end.</summary>
         private static bool Marching(Tables t, Fighter fighter, Weapon weapon)
         {
-            if (!fighter.MarchesAtEase) return false;
+            return fighter.MarchesAtEase && IsShaft(t, weapon);
+        }
+
+        /// <summary>Whether <paramref name="weapon"/> is one a man at ease holds upright (<see cref="Marching"/>).</summary>
+        private static bool IsShaft(Tables t, Weapon weapon)
+        {
             return CarryKind(t, weapon.Spec) == "pole" || (weapon.Spec.Bow != true && weapon.Spec.Mounted != true && N(weapon.Spec.Length) + (weapon.Spec.Handle ?? 0) > MarchFrom && CarryKind(t, weapon.Spec) == "shoulder");
         }
         private const double MarchFrom = 1.2;
+
+        /// <summary>
+        /// The way of a shaft held upright with the hand <paramref name="up"/> m over the ground, a little ahead of him and outward: straight up, or, with more of it under the hand than there is
+        /// room for (a pike), sloped back over his shoulder till its butt clears the ground.
+        /// </summary>
+        private static double[] UprightWay(Fighter fighter, Weapon weapon, double up, double side)
+        {
+            double under = N(weapon.Spec.Handle ?? 0), clear = under > 0 ? (up - 0.05) / under : 1;
+            if (clear >= 1) return fighter.Vec.Of(MarchSlope, 1, side * MarchOut);
+            clear = Js.Max(0.3, clear);
+            return fighter.Vec.Of(-JsMath.Sqrt(1 - clear * clear), clear, side * MarchOut);
+        }
+
+        /// <summary>
+        /// A long weapon sloped in the one hand at a run (Unity's own; <see cref="Fighter.Slopes"/>): the hand from the shoulder (ahead, down, outward: of his height), how far it goes to and fro
+        /// with the stride, how steep the shaft stands (the rise of its way; a standard's) and the heaviest (kg) and the longest (m, end to end) he runs with so: a pike or a
+        /// foot soldier's long yari, in one hand, drags his arm and his trunk about with it. A shaft with
+        /// much of it behind the hand he holds higher, no more than the lift, for it to stand at least so steep with its butt clear of the ground (m).
+        /// </summary>
+        private const double SlopeAhead = 0.1, SlopeDown = 0.3, SlopeAside = 0.005, SlopeSwing = 0.035, SlopeRise = 0.72, SlopeFlag = 0.95, SlopeMost = 4, SlopeLongest = 3, SlopeLeast = 0.36, SlopeLift = 0.16, SlopeClear = 0.27;
+
+        /// <summary>Whether <paramref name="weapon"/> is one he runs with in the one hand while no foe is near: what is long, but not too long nor too heavy for it.</summary>
+        internal static bool InOneHandAtARun(Tables t, Weapon weapon) => IsShaft(t, weapon) && N(weapon.Spec.Mass) <= SlopeMost && N(weapon.Spec.Length) + (weapon.Spec.Handle ?? 0) <= SlopeLongest;
+
+        private static HandDir Sloped(Tables t, Fighter fighter, Weapon weapon, double side, double H)
+        {
+            RunTrunkFrame trunk = RunTrunk(t, fighter, weapon.Main);
+            double ahead = SlopeAhead + SlopeSwing * side * RunGait(t, fighter).Swing;
+            double[] hand = fighter.Vec.Add(fighter.Vec.Add(trunk.Shoulder, fighter.Vec.Scale(trunk.Front, ahead * H)), fighter.Vec.Add(fighter.Vec.Scale(trunk.Spine, -SlopeDown * H), fighter.Vec.Of(0, 0, side * SlopeAside * H)));
+            double under = N(weapon.Spec.Handle ?? 0);
+            hand[1] += Js.Max(0, Js.Min(SlopeLift * H, SlopeClear + SlopeLeast * under - hand[1]));
+            double most = string.IsNullOrEmpty(weapon.Spec.Flag) ? SlopeRise : SlopeFlag, rise = under > 0 ? Js.Max(0.2, Js.Min(most, (hand[1] - SlopeClear) / under)) : most;
+            return new HandDir(hand, fighter.Vec.Of(JsMath.Sqrt(1 - rise * rise), rise, side * 0.05));
+        }
+
+        // Where the hand hangs at his side with a weapon in it as he stands at ease (ahead, up, out: of his height), and how far he drops the point of one that is not a shaft.
+        private const double RestAhead = 0.05, RestUp = 0.49, RestAside = 0.2, RestDrop = 0.75;
+
+        /// <summary>A weapon as a man standing at ease has it (<see cref="Fighter.Rest"/>), eased to from his guard: a shaft upright in the hand at his side, a blade hanging point down before that foot.</summary>
+        private static HandDir RestTargets(Tables t, Fighter fighter, Weapon weapon, HandDir target)
+        {
+            double side = weapon.Main == "l" ? 1 : -1, H = Height(fighter);
+            double[] hand = fighter.Vec.Of(RestAhead * H, RestUp * H, side * RestAside * H), dir;
+            if (IsShaft(t, weapon)) dir = UprightWay(fighter, weapon, hand[1], side);
+            else
+            {
+                double drop = Js.Min(RestDrop, (hand[1] - 0.12) / Js.Max(0.3, N(weapon.Spec.Length)));
+                dir = fighter.Vec.Of(JsMath.Sqrt(1 - drop * drop), -drop, side * 0.12);
+            }
+            return new HandDir(fighter.Vec.Lerp(target.Hand, hand, fighter.Rest), fighter.Vec.Normalize(fighter.Vec.Lerp(target.Dir, fighter.Vec.Normalize(dir), fighter.Rest)));
+        }
 
         /// <summary>carriedTargets(fighter, weapon, target) (physics.js:1386): the guard's target eased to the run's carry by `runPose`.</summary>
         public static HandDir CarriedTargets(Tables t, Fighter fighter, Weapon weapon, HandDir target)
@@ -241,12 +297,18 @@ namespace Hacs.Sim.Physics
                 double down = march ? MarchDown : spec.Pole.Hand[1];
                 double inward = march ? 0 : spec.Pole.Hand[2];
                 hand = fighter.Vec.Add(fighter.Vec.Add(trunk.Shoulder, fighter.Vec.Scale(trunk.Front, forward * H)), fighter.Vec.Add(fighter.Vec.Scale(trunk.Spine, -down * H), fighter.Vec.Of(0, 0, -side * inward * H)));
-                dir = march ? fighter.Vec.Of(MarchSlope, 1, side * MarchOut) : fighter.Vec.Of(spec.Pole.Dir[0], spec.Pole.Dir[1], side * spec.Pole.Dir[2]);
+                dir = march ? UprightWay(fighter, weapon, hand[1], side) : fighter.Vec.Of(spec.Pole.Dir[0], spec.Pole.Dir[1], side * spec.Pole.Dir[2]);
             }
             else
             {
                 hand = fighter.Vec.Of(spec.LongHand[0] * H, spec.LongHand[1] * H, side * spec.LongHand[2] * H);
                 dir = spec.LongDir;
+            }
+            if (fighter.Slopes > 0)
+            {
+                HandDir sloped = Sloped(t, fighter, weapon, side, H);
+                hand = fighter.Vec.Lerp(hand, sloped.Hand, fighter.Slopes);
+                dir = fighter.Vec.Lerp(fighter.Vec.Normalize(dir), sloped.Dir, fighter.Slopes);
             }
             double share = N(fighter.RunPose);
             return new HandDir(fighter.Vec.Lerp(target.Hand, hand, share), fighter.Vec.Normalize(fighter.Vec.Lerp(target.Dir, fighter.Vec.Normalize(dir), share)));
@@ -415,6 +477,8 @@ namespace Hacs.Sim.Physics
                 double[] lineBlock = shieldBlocking ? ShieldOnLine(world, fighter, guard) : null;
                 double[] pose = !shieldBlocking && !string.IsNullOrEmpty(fighter.ShieldPose) ? ShieldPoseOf(cfg.Shield, fighter.ShieldPose) : null;
                 Hand(intent, "lHand", lineBlock ?? fighter.Vec.Scale(pose ?? (shieldBlocking ? fighter.Vec.Of(guard[0] + 0.1, guard[1] + 0.1, guard[2] - 0.03) : guard), H));
+                // (at ease the shield hangs at his side)
+                if (fighter.Rest > 0 && !shieldBlocking && pose == null) Hand(intent, "lHand", fighter.Vec.Lerp(intent.LHand, fighter.Vec.Scale(fighter.Vec.Of(0.12, 0.52, 0.17), H), fighter.Rest));
                 if (fighter.ShieldOpen > world.Time) Hand(intent, "lHand", Fighters.ToLocal(fighter.Vec, fighter, fighter.Vec.Point(fighter.X, P.LHand)));
                 intent.ShieldArm = "l";
                 IntentFns.Key(intent, "shieldArm");
@@ -453,6 +517,9 @@ namespace Hacs.Sim.Physics
             }
             else target = HalfGripped(fighter, weapon) ? HalfGuard(fighter, weapon) : Weapons.GuardTargets(style, fighter.Body, fighter.Vec);
             if (fighter.RunPose > 0 && punch == null && !blocking) target = CarriedTargets(t, fighter, weapon, target);
+            // (Standing at ease, no foe near: his weapon at his side. A bow or a long gun is held as he has it: not every man rests one the same way.)
+            bool resting = fighter.Rest > 0 && punch == null && !blocking && weapon.Spec.Mounted != true && weapon.Spec.Turret == null && (weapon.Spec.Ranged != true || IsShaft(t, weapon)) && fighter.Mount == null;
+            if (resting) target = RestTargets(t, fighter, weapon, target);
             string main = weapon.Main;
             if (weapon.Spec.Ranged == true && Aiming(fighter, punch))
             {
@@ -471,7 +538,7 @@ namespace Hacs.Sim.Physics
                 weapon.JsSet("draw");
             }
             // (Marching at ease he holds a long weapon in the one hand, upright by that shoulder, and the other swings with his step.)
-            bool marching = fighter.RunPose > 0.5 && punch == null && !blocking && Marching(t, fighter, weapon);
+            bool marching = fighter.RunPose > 0.5 && punch == null && !blocking && (Marching(t, fighter, weapon) || fighter.Slopes > 0.5) || resting && fighter.Rest > 0.5;
             if (weapon.Spec.LeadAhead == true && !marching)
             {
                 target = new HandDir(fighter.Vec.Sub(target.Hand, fighter.Vec.Scale(target.Dir, N(weapon.Spec.Spacing) * t.Weapons.LeadGrip.RearShare * PoleGrip.OffHandSide(weapon))), target.Dir);
@@ -503,7 +570,7 @@ namespace Hacs.Sim.Physics
             }
             bool free = oneHanded && off == null && fighter.Shield == null && fighter.Net?.Held != true;
             bool alone = free && weapon.Spec.Ranged != true;
-            if (alone) HeldOut(world, fighter, weapon, intent, style, stroke, blocker == weapon);
+            if (alone && !(resting && fighter.Rest > 0.5)) HeldOut(world, fighter, weapon, intent, style, stroke, blocker == weapon);
             // (A bow or a gun in one hand and nothing levelled: the other hand is as free as a swordsman's.)
             else if (free && !Aiming(fighter, punch)) RestOffHand(world, fighter, weapon, intent);
             double[] counter = punch?.Spec.CounterArm;
@@ -531,6 +598,11 @@ namespace Hacs.Sim.Physics
             {
                 double runPose = fighter.RunPose.Value;
                 intent.WeaponReach = (intent.WeaponReach ?? t.Pose.Pose.WeaponReach) * (1 - runPose) + cfg.RunMode.Carry.Reach * runPose;
+                IntentFns.Key(intent, "weaponReach");
+            }
+            else if (resting)
+            {
+                intent.WeaponReach = (intent.WeaponReach ?? t.Pose.Pose.WeaponReach) * (1 - fighter.Rest) + cfg.RunMode.Carry.Reach * fighter.Rest;
                 IntentFns.Key(intent, "weaponReach");
             }
             intent.PolearmRear = weapon.Spec.LeadAhead == true && !oneHanded ? main : null;

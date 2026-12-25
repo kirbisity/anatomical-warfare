@@ -232,6 +232,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The place is its family's root under the root's own weather: the family's look as it is, nothing moved.</summary>
         public bool IsRoot;
         public PlaceData Data, RootData;
+        /// <summary>(final, the shared hours) What an asked hour does to the frame against the place's tuned day (PlaceHours.LightFor); none where no hour was asked.</summary>
+        public PlaceHours.HourLight Hour = PlaceHours.HourLight.None;
         public PlaceDeltas Deltas;
         /// <summary>Whether the data moved the look (not the root; both in the open air; not held by the override).</summary>
         public bool DeltasFromData;

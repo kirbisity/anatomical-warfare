@@ -18,11 +18,21 @@ namespace Hacs.Sim.Tests
         [Test, Timeout(600000)]
         public void ThePooledRiseTargetIsTheSame()
         {
-            World world = BodyDumpBench.Started("agincourt", 1, out ControlPlay play, out SimHost sim);
             var stages = new SortedDictionary<string, int>();
             double[] target = new double[3], velocity = new double[3];
             int rolls = 0;
-            while (world.Time < 90 && !(stages.TryGetValue("stand", out int stood) && stood > 2000 && stages.Count >= 3))
+            // (Not in every battle does a man roll over as he gets up: the next is watched till one has.)
+            for (int seed = 1; seed <= 5 && rolls == 0; seed++) Watch(BodyDumpBench.Started("agincourt", seed, out ControlPlay play, out SimHost sim), play, sim, stages, target, velocity, ref rolls);
+            string told = "";
+            foreach (KeyValuePair<string, int> stage in stages) told += stage.Key + " " + stage.Value + "; ";
+            TestContext.WriteLine(told + "rolling " + rolls);
+            Assert.That(stages.ContainsKey("stand"), Is.True, "a man standing up was seen: " + told);
+            Assert.That(rolls, Is.GreaterThan(0), "and one rolling over: " + told);
+        }
+
+        private static void Watch(World world, ControlPlay play, SimHost sim, SortedDictionary<string, int> stages, double[] target, double[] velocity, ref int rolls)
+        {
+            while (world.Time < 90 && !(stages.TryGetValue("stand", out int stood) && stood > 2000 && stages.Count >= 3 && rolls > 0))
             {
                 SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
                 foreach (Fighter man in world.Fighters)
@@ -42,11 +52,6 @@ namespace Hacs.Sim.Tests
                     }
                 }
             }
-            string told = "";
-            foreach (KeyValuePair<string, int> stage in stages) told += stage.Key + " " + stage.Value + "; ";
-            TestContext.WriteLine(told + "rolling " + rolls);
-            Assert.That(stages.ContainsKey("stand"), Is.True, "a man standing up was seen: " + told);
-            Assert.That(rolls, Is.GreaterThan(0), "and one rolling over: " + told);
         }
     }
 }

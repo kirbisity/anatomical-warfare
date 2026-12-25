@@ -56,11 +56,14 @@ namespace Hacs.Viewer
         /// <summary>Whether a weapon of the source's table has a mesh (else FigureRenderer draws its rod).</summary>
         public bool HasWeaponMesh(int kind) => kind >= 0 && kind < _weaponMesh.Length && _weaponMesh[kind] >= 0;
 
-        /// <summary>Tie the source's weapon and shield tables to the meshes (once for a source; a new source is tied again).</summary>
+        /// <summary>Tie the source's weapon and shield tables to the meshes (once for a source; a new source is tied again, and a live one whose tables have grown).</summary>
         public void Bind(IFrameSource source)
         {
-            if (ReferenceEquals(_source, source)) return;
+            // (a live fight's tables grow: Hattin's lost shields named a kind past the first table, and the frame broke off there)
+            bool same = ReferenceEquals(_source, source);
+            if (same && source.Weapons.Count == _weaponMesh.Length && source.Shields.Count == _shieldMesh.Length) return;
             _source = source;
+            if (!same) _bore = System.Array.Empty<int>();
             var weapons = source.Weapons;
             _weaponMesh = new int[weapons.Count];
             _weaponTint = new Color32[weapons.Count];
@@ -106,6 +109,8 @@ namespace Hacs.Viewer
             if (FrameFlags.HasShield(flags) && f.ShieldKind[i] > 0 && f.ShieldKind[i] <= _shieldMesh.Length)
             {
                 int shield = f.ShieldKind[i] - 1;
+                if (i >= _bore.Length) System.Array.Resize(ref _bore, System.Math.Max(i + 1, f.FighterCount));
+                _bore[i] = shield + 1;
                 int mesh = _shieldMesh[shield];
                 var centre = new Vector3(f.ShieldCentre[i * 3], f.ShieldCentre[i * 3 + 1], f.ShieldCentre[i * 3 + 2]);
                 if (mesh >= 0 && WeaponPlacement.Shield(f.ShieldFacing, i * 3, centre, out Matrix4x4 matrix))
@@ -132,14 +137,40 @@ namespace Hacs.Viewer
             ShieldHold.Add(_hold, kind, f.Particle(i, left ? P.LHand : P.RHand), f.Particle(i, left ? P.LElbow : P.RElbow), centre, new Vector3(f.ShieldFacing[i * 3], f.ShieldFacing[i * 3 + 1], f.ShieldFacing[i * 3 + 2]));
         }
 
+        // (the shield each man was last seen with, 1 and its place in the source's table: a lost one keeps its paint)
+        private int[] _bore = System.Array.Empty<int>();
+
+        /// <summary>A lost shield where it lies, in its bearer's paint; one never seen in his hands, the first of its kind.</summary>
+        private void AddLying(LooseWeapon lost)
+        {
+            var shields = _source.Shields;
+            int who = lost.Shield - 1, at = who >= 0 && who < _bore.Length ? _bore[who] - 1 : -1;
+            if (at < 0 || at >= shields.Count || shields[at].Kind != lost.Kind)
+            {
+                at = -1;
+                for (int k = 0; k < shields.Count && at < 0; k++) if (shields[k].Kind == lost.Kind) at = k;
+            }
+            if (at < 0 || _shieldMesh[at] < 0) return;
+            Matrix4x4 matrix = WeaponPlacement.Lying(lost.Arms);
+            // (the sim's is a flat plate: one with its boss or its bow down stands on it, not in the ground to its rim)
+            Bounds shape = _meshes.Get(_shieldMesh[at]).bounds;
+            matrix.m13 += Mathf.Max(0f, -Mathf.Min(shape.min.z * matrix.m12, shape.max.z * matrix.m12) - 0.02f);
+            Batch(_shieldMesh[at]).Add(matrix, _shieldTint[at]);
+            if (_meshes.Glass(_shieldMesh[at]) != null) GlassBatch(_shieldMesh[at]).Add(matrix, _shieldTint[at]);
+            if (_meshes.Coil(_shieldMesh[at]) != null) CoilBatch(_shieldMesh[at]).Add(matrix, _shieldTint[at]);
+        }
+
         /// <summary>Add the weapons standing in wounds (the source's latest): drawn as a held one is, in its kind's batch.</summary>
         public void AddLoose(IFrameSource source)
         {
             var loose = source.Loose;
             var weapons = source.Weapons;
             for (int n = 0; n < loose.Count; n++)
+            {
+                if (loose[n].Shield > 0) { AddLying(loose[n]); continue; }
                 for (int k = 0; k < weapons.Count; k++)
                     if (weapons[k].Kind == loose[n].Kind) { AddWeapon(k, loose[n].Arms, 0); break; }
+            }
             AddArrows(source);
         }
 
@@ -203,15 +234,15 @@ namespace Hacs.Viewer
                 LiveBow bow = bows[n];
                 if (bow.Fighter != i || bow.Draw <= 0.05f) continue;
                 if (!WeaponPlacement.Weapon(f.MainArms, i * 9, out Matrix4x4 m)) return;
-                // (the mesh space is the JS one mirrored in z: the JS bow's z = -Bend, here +Bend, and the mark's way +z here -z)
-                Vector3 tip0 = m.MultiplyPoint3x4(new Vector3(0f, -bow.Handle, Bend));
-                Vector3 tip1 = m.MultiplyPoint3x4(new Vector3(0f, bow.Length, Bend));
-                Vector3 rest = m.MultiplyPoint3x4(new Vector3(0f, 0f, Bend));
+                // (the bow's own axes: its tips at z = -Bend, the mark's way +z)
+                Vector3 tip0 = m.MultiplyPoint3x4(new Vector3(0f, -bow.Handle, SimDrawn.Z(-Bend)));
+                Vector3 tip1 = m.MultiplyPoint3x4(new Vector3(0f, bow.Length, SimDrawn.Z(-Bend)));
+                Vector3 rest = m.MultiplyPoint3x4(new Vector3(0f, 0f, SimDrawn.Z(-Bend)));
                 Vector3 nock = Vector3.Lerp(rest, bow.Hand, Mathf.Min(1f, bow.Draw * 1.1f));
                 PutCord(tip0, nock);
                 PutCord(nock, tip1);
                 Vector3 grip = m.MultiplyPoint3x4(Vector3.zero);
-                PutArrow(nock, grip - nock + m.MultiplyVector(new Vector3(0f, 0f, -0.05f)), ShotMeshes.ArrowLength);
+                PutArrow(nock, grip - nock + m.MultiplyVector(new Vector3(0f, 0f, SimDrawn.Z(0.05f))), ShotMeshes.ArrowLength);
                 return;
             }
         }

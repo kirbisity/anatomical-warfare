@@ -58,7 +58,7 @@ namespace Hacs.Viewer
 
     /// <summary>The loose packet (LivePackets.Loose): each weapon standing in a wound, its kind and its grip, +y and +z in the JS axes.</summary>
     [Serializable]
-    public sealed class LoosePacket { public LooseRow[] w = Array.Empty<LooseRow>(); public ArrowRow[] a = Array.Empty<ArrowRow>(); public BowRow[] b = Array.Empty<BowRow>(); }
+    public sealed class LoosePacket { public LooseRow[] w = Array.Empty<LooseRow>(); public ArrowRow[] a = Array.Empty<ArrowRow>(); public BowRow[] b = Array.Empty<BowRow>(); public ShieldRow[] s = Array.Empty<ShieldRow>(); }
 
     /// <summary>An arrow in the air or spent: where it is (o), the way it flew (v), whether it has landed (l), its length (n); the JS axes.</summary>
     [Serializable]
@@ -67,6 +67,9 @@ namespace Hacs.Viewer
     /// <summary>A bow being drawn: the fighter (f), the draw 0..1 (d), the string hand (h, JS axes), the bow's handle (hd) and length (ln).</summary>
     [Serializable]
     public sealed class BowRow { public int f; public float d; public float[] h; public float hd, ln; }
+
+    [Serializable]
+    public sealed class ShieldRow { public string k; public int f; public float[] o, y, z; }
 
     [Serializable]
     public sealed class LooseRow { public string k; public int d; public float[] o, y, z; }

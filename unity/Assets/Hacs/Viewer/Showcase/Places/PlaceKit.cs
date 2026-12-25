@@ -140,10 +140,10 @@ namespace Hacs.Viewer.Showcase.Places
             // (desert 4: tamped loess, the ground's own scan and colour: a wall is the earth beside it, rammed. Two tones for alternate lifts; the earth fallen at the
             // foot; the scarp's cut face, its harder bands darker)
             ["loesswall"] = new Surface("gravelly_sand", new Color(1.35f, 1.25f, 1.08f), 3.1f, 1f, 1.2f) { Age = 0.4f, AgeTint = new Color(0.86f, 0.8f, 0.7f, 1f) },
-            ["loesswall2"] = new Surface("gravelly_sand", new Color(1.22f, 1.1f, 0.93f), 3.7f, 1f, 1.2f) { Age = 0.4f, AgeTint = new Color(0.86f, 0.8f, 0.7f, 1f) },
+            ["loesswall2"] = new Surface("gravelly_sand", new Color(1.29f, 1.18f, 1.01f), 3.7f, 1f, 1.2f) { Age = 0.4f, AgeTint = new Color(0.86f, 0.8f, 0.7f, 1f) },
             ["loessfall"] = new Surface("gravelly_sand", new Color(1.4f, 1.3f, 1.13f), 2.3f, 1f, 0.8f),
-            ["loessface"] = new Surface("gravelly_sand", new Color(1.6f, 1.45f, 1.2f), 5.3f, 1f, 1.5f),
-            ["loessband"] = new Surface("gravelly_sand", new Color(1.48f, 1.3f, 1.06f), 4.1f, 1f, 1.5f),
+            ["loessface"] = new Surface("gravelly_sand", new Color(1.38f, 1.27f, 1.09f), 5.3f, 1f, 1.5f),
+            ["loessband"] = new Surface("gravelly_sand", new Color(1.24f, 1.12f, 0.95f), 4.1f, 1f, 1.5f),
             ["jar"] = new Surface("painted_plaster_wall", new Color(0.62f, 0.36f, 0.24f), 1f, 1f, 0.5f),
             // (final: a ger's felt: pale, a little warm, dusty toward the ground; its roof the same a shade greyer (weathered by sun and smoke); rope; a painted door)
             ["gerfelt"] = new Surface("painted_plaster_wall", new Color(1.22f, 1.24f, 1.17f), 3f, 1f, 0.35f) { Age = 0.45f, AgeTint = new Color(0.86f, 0.78f, 0.64f, 1f), AgeBroad = 0.4f },
@@ -195,9 +195,11 @@ namespace Hacs.Viewer.Showcase.Places
             ["stream"] = new Surface(null, new Color(0.04f, 0.055f, 0.045f), 8f, 0.55f, 0f) { Water = true },
             // (the meadow's variants: rain standing on mud (PlaceWorks.LayMud); the colour is the fallback's, without the water shader)
             ["puddle"] = new Surface(null, new Color(0.17f, 0.15f, 0.12f), 8f, 0.08f, 0f) { Water = true },
-            // (the meadow's variants: a fresh plough's wet clay (PlaceWorks.LayMud on a ploughed card): Poly Haven's farm_furrows, its furrows along the map's u, a
-            // tile of seven; tinted to the place's dark wet earth. FIRST VALUES, not yet judged in a still)
-            ["plough"] = new Surface("farm_furrows", new Color(0.52f, 0.45f, 0.39f), 4.5f, 0.4f, 1.0f) { Shaded = true },
+            // (the canal town, round 5: rain standing on stone flags, clear: PlaceLandscapeStage.WaterLook.Flags)
+            ["flagpool"] = new Surface(null, new Color(0.1f, 0.1f, 0.1f), 8f, 0.05f, 0f) { Water = true },
+            // (a fresh plough's wet clay (PlaceWorks.LayPlough), its furrows along the map's u: our own map (Tools~/textures/wet_plough.py), slices of clay a foot wide, broken and clodded, wet in
+            // what is low. Poly Haven's farm_furrows, seven unbroken stripes to a tile, read as boards close up)
+            ["plough"] = new Surface("wet_plough", new Color(0.6f, 0.55f, 0.5f), 4.5f, 0.8f, 0.9f) { Shaded = true },
             ["rice"] = new Surface("Grass004", new Color(0.3f, 0.4f, 0.16f), 2.5f, 1f, 1.2f),
             // (12-21, next16: the paddies' red-earth bunds and the young rice in its rows, the web's colours (props/pearlriver.js: bund 0x7a4a30, rice 0x5a8a2e))
             ["bund-loam"] = new Surface("Grass004", new Color(0.33f, 0.36f, 0.2f), 2f, 1f, 1f),
@@ -856,6 +858,10 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 // (the meadow's variants: rain standing on a card's mud, the landscape's water and not a smooth dark sheet: soft at its shore, mirroring)
                 m = puddle;
+            }
+            else if (surface == "flagpool" && PlaceLandscapeStage.MakeWater(PlaceLandscapeStage.WaterLook.Flags) is Material pool)
+            {
+                m = pool;
             }
             else if (s.Water || shader == null)
             {

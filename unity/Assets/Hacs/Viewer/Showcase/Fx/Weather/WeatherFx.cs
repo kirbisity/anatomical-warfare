@@ -23,6 +23,9 @@ namespace Hacs.Viewer.Showcase.Fx
         /// its focus. Far: many small ones out to ninety metres, that stand as the grain of the air over the far ground. Any snow weather on any place takes them.
         /// </summary>
         public static float NearShare = 1.5f, BigShare = 0.1f, FarShare = 1.5f;
+        /// <summary>A heavy snow's flakes before the lens, times the common snow's count; and a flake's light by night, a share of the day's white.</summary>
+        public static float HeavyClose = 2.2f, NightLight = 0.75f;
+        private static Color Lit(in WeatherPlan plan, float alpha) => plan.Night ? new Color(NightLight * 0.92f, NightLight * 0.96f, NightLight * 1.08f, alpha) : new Color(1f, 1f, 1f, alpha);
         /// <summary>The layers' flakes: size (m, least and most) and how see-through.</summary>
         public static float NearSize = 0.014f, NearSizeMost = 0.03f, BigSize = 0.045f, BigSizeMost = 0.08f, FarSize = 0.06f, FarSizeMost = 0.09f;
         public static float NearAlpha = 0.9f, BigAlpha = 0.45f, FarAlpha = 0.8f;
@@ -38,6 +41,7 @@ namespace Hacs.Viewer.Showcase.Fx
         private Vector3 _wind;
         private WeatherPlan _plan;
         private float _last = float.NaN;
+        private Vector3 _eye;
         public bool On = true;
         public WeatherPlan Plan => _plan;
         /// <summary>Drops or flakes in the air now (the proof reads it).</summary>
@@ -141,6 +145,7 @@ namespace Hacs.Viewer.Showcase.Fx
             WeatherPlan plan = Falling(place);
             // (cold: snow in the air or on the ground, or a place of the snow family whatever its day)
             Places.ResolvedLook look = string.IsNullOrEmpty(place) ? null : Places.PlaceLookApplier.Resolve(place);
+            plan.Night = look?.Data != null && look.Data.Night;
             plan.Cold = plan.Fall == FallKind.Snow || (look?.Data != null && look.Data.Snow > 0.2) || (look != null && look.Family == Places.PlaceFamilies.Snow);
             return plan;
         }
@@ -170,11 +175,13 @@ namespace Hacs.Viewer.Showcase.Fx
             bool flakes = plan.Fall == FallKind.Snow || plan.Fall == FallKind.Ash;
             Configure(_snow, flakes ? plan : default, plan.Fall == FallKind.Ash ? FallKind.Ash : FallKind.Snow);
             var flakeMain = _snow.main;
-            flakeMain.startColor = plan.Fall == FallKind.Ash ? new Color(0.42f, 0.4f, 0.38f, 0.85f) : Color.white;
+            flakeMain.startColor = plan.Fall == FallKind.Ash ? new Color(0.42f, 0.4f, 0.38f, 0.85f) : Lit(plan, 1f);
             // (the snow's depth: snow only; ash keeps its one thin fall)
             bool snow = plan.Fall == FallKind.Snow;
-            Deepen(_near, snow ? plan : default, NearShare, NearSize, NearSizeMost, NearAlpha);
-            Deepen(_big, snow ? plan : default, BigShare, BigSize, BigSizeMost, BigAlpha);
+            // (a heavy snow is thicker in the depth of the air; at the lens itself twice the common snow is enough)
+            float close = plan.Thick > 1f ? HeavyClose / plan.Thick : 1f;
+            Deepen(_near, snow ? plan : default, NearShare * close, NearSize, NearSizeMost, NearAlpha);
+            Deepen(_big, snow ? plan : default, BigShare * close, BigSize, BigSizeMost, BigAlpha);
             Deepen(_far, snow ? plan : default, FarShare, FarSize, FarSizeMost, FarAlpha);
             _wind = plan.Wind;
             _last = float.NaN;
@@ -208,7 +215,7 @@ namespace Hacs.Viewer.Showcase.Fx
             main.maxParticles = Mathf.Max(1, count);
             main.startLifetime = layer.Life;
             main.startSize = new ParticleSystem.MinMaxCurve(size, sizeMost);
-            main.startColor = new Color(1f, 1f, 1f, alpha);
+            main.startColor = Lit(plan, alpha);
             var emission = s.emission;
             emission.rateOverTime = count > 0 ? count / layer.Life : 0f;
             var v = s.velocityOverLifetime;
@@ -244,7 +251,10 @@ namespace Hacs.Viewer.Showcase.Fx
             float dt = float.IsNaN(_last) ? float.PositiveInfinity : seconds - _last;
             ParticleSystem s = _plan.Fall == FallKind.Rain ? _rain : _snow;
             Blow(WeatherRules.WindAt(_plan, seconds));
-            bool fill = dt < 0f || dt > 0.5f;
+            // (a seek, or the camera set elsewhere: the flakes fall in the world, and stay where the lens had been, the air before the new one empty)
+            float jump = float.IsNaN(_last) ? 0f : (camera.transform.position - _eye).magnitude;
+            bool fill = dt < 0f || dt > 0.5f || jump > 3f;
+            _eye = camera.transform.position;
             if (fill)
             {
                 // (a seek or a new shot: fill the box as if it had been falling a while)

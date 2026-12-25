@@ -79,6 +79,7 @@ namespace Hacs.Viewer.Showcase
         private global::Hacs.Viewer.Showcase.Fx.SplashFx _splash;
         private global::Hacs.Viewer.Showcase.Fx.HitFx _hits;
         private int _torchesWanted;
+        private float _lyingSnow;   // (the snow on the place's ground, 0..1: how bright a flame may burn there)
         /// <summary>A replay with no cut strikes its record's impacts (round 2); off: as before (the capture's "before").</summary>
         public static bool ReplayImpacts = true;
         private Volume _switchVolume;
@@ -849,7 +850,11 @@ namespace Hacs.Viewer.Showcase
             float domeGain = 1f;
             if (pageSun && _pageDirect > 1e-4)
                 domeGain = Profile.DomeGain * _sunIntensity * Luma(sun.color) * Mathf.Max(0f, Mathf.Sin(Elevation(sun) * Mathf.Deg2Rad)) / (float)_pageDirect;
-            if (pageSun && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook finish) domeGain *= finish.Dome;
+            Places.PlaceWeatherLook domeFinish = Places.PlaceLookApplier.WeatherLook(Shown);
+            if (pageSun && domeFinish != null) domeGain *= domeFinish.Dome;
+            // (final, the shared hours: at an asked hour the sky held to its tuned day's, a photographed one dimmed as the page's own is: PlaceHours.LightOf)
+            if (pageSun && Places.PlaceLookApplier.Resolve(Shown) is Places.ResolvedLook hourOf)
+                domeGain *= (float)(domeFinish != null && !string.IsNullOrEmpty(domeFinish.SkyMapPath) ? hourOf.Hour.Dome + (hourOf.Hour.Map - hourOf.Hour.Dome) * Mathf.Clamp01(domeFinish.SkyMapShare) : hourOf.Hour.Dome);
             Shader.SetGlobalFloat(DomeGainId, domeGain);
             _domeGain = domeGain;
             RenderSettings.sun = sun;
@@ -1610,6 +1615,8 @@ namespace Hacs.Viewer.Showcase
             _meter = snap ? want : Mathf.Lerp(_meter, want, 0.06f);
             // (L0: a place lit otherwise than its family's root is exposed for its own light, incident metering; 0 at a root)
             _key = Places.PlaceLookApplier.KeyFor(_look, Shown, LevelLight);
+            // (final, the shared hours: an asked hour darker or lighter than the place's tuned day as the page shows its ground: PlaceHours.LightOf; 0 at its own hour)
+            if (OpenAir && Places.PlaceLookApplier.Resolve(Shown) is Places.ResolvedLook hourAt) _key += (float)hourAt.Hour.Stops;
             // (lane 4: a stood place's Terrain and dressing are lit albedo under the URP sun and sky, where the families' grades were set on the viewer's darker
             // drawn land. Was -1: the white ground it answered was the layers' tint read sRGB over a linear mean (PlaceGround.Layers, fixed); 0 now. A hall (the subway,
             // the arena) is lit by its own lamps under the root's grade, not the sky: it keeps the root's exposure)
@@ -1618,6 +1625,7 @@ namespace Hacs.Viewer.Showcase
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
             Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -_switchAdjust.postExposure.value)));
+            _stage?.Dressing?.HoldLamps(_switchAdjust.postExposure.value, _lyingSnow);
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
             if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
         }
@@ -1690,7 +1698,7 @@ namespace Hacs.Viewer.Showcase
             {
                 Places.PlaceWeatherLook own = OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
                 Shader.SetGlobalFloat("_HacsFoliageFillMore", own != null ? Mathf.Max(0f, own.FoliageFill) - 1f : 0f);
-                Shader.SetGlobalVector("_HacsNightRim", own != null ? new Vector4(own.RimR, own.RimG, own.RimB, 0f) : Vector4.zero);
+                Shader.SetGlobalVector("_HacsNightRim", own != null ? new Vector4(own.RimR, own.RimG, own.RimB, own.RimSteel) : Vector4.zero);
             }
             Shader.SetGlobalVector("_HacsSteelGround", new Vector4(SteelGroundHue, SteelGroundLight, OpenAir ? SteelGroundShare : 0f, 0));
             Shader.SetGlobalVector("_HacsSteelSky", new Vector4(SteelSkyHue, SteelSkyLight, OpenAir ? SteelSkyShare : 0f, SteelSkyFlat));
@@ -1713,6 +1721,7 @@ namespace Hacs.Viewer.Showcase
             if (_dofVolume != null && !p.Dof) _dofVolume.weight = 0;
             ShowcaseLook l = LookHere(_lookHere2);
             // (lane 5, round 2: a place whose look says night stands torches round the fight though its look names none; they are its key light)
+            _lyingSnow = Shown != null ? (float)(Places.PlaceLookApplier.Resolve(Shown)?.Data?.Snow ?? 0) : 0f;
             bool nightPlace = Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
             _torchesWanted = global::Hacs.Viewer.Showcase.Fx.FireRules.TorchesFor(l.Torches, nightPlace);
             // (round 5: the Night family's places are electric (the subway, the arena, the port): their key light is their own lamps, no flames stand round the fight)
@@ -1960,18 +1969,21 @@ namespace Hacs.Viewer.Showcase
             flare.occlusionRadius = 0.25f;
         }
 
-        /// <summary>Stand the torches round the fight: on a ring about the middle of the men who are up, a man's height and a half up, their flames shaking a little.</summary>
+        /// <summary>Stand the torches where they are planted (<see cref="global::Hacs.Viewer.Showcase.Fx.TorchPosts"/>), a man's height and a half up; how they burn is the fire's (FireFx.Update).</summary>
         private void PlaceTorches(Vector3 centre, float radius)
         {
-            for (int i = 0; i < _torches.Count; i++)
+            int lit = 0;
+            for (int i = 0; i < _torches.Count; i++) if (_torches[i].enabled) lit++;
+            _posts.Update(centre, radius, lit, _upright, _lens, _lensWay);
+            for (int i = 0, k = 0; i < _torches.Count; i++)
             {
                 if (!_torches[i].enabled) continue;
-                float angle = (i + 0.5f) * Mathf.PI * 2f / Mathf.Max(1, _torchesWanted) + 0.6f;
-                Vector3 foot = centre + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+                Vector3 foot = _posts.At[k++];
                 _torches[i].transform.position = new Vector3(foot.x, GroundAt(foot) + 2.3f, foot.z);
-                _torches[i].intensity = 9f * (0.93f + 0.07f * Mathf.Sin(Time.realtimeSinceStartup * 11f + i * 2.1f) + 0.04f * Mathf.Sin(Time.realtimeSinceStartup * 23f + i));
             }
         }
+        private readonly global::Hacs.Viewer.Showcase.Fx.TorchPosts _posts = new global::Hacs.Viewer.Showcase.Fx.TorchPosts();
+        private readonly System.Collections.Generic.List<Vector3> _upright = new System.Collections.Generic.List<Vector3>();
 
         // ---- the shots
 
@@ -1985,6 +1997,17 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>After the viewer has placed its orbit camera: put a cinematic shot's camera in its place and set its depth of field.</summary>
         private void Place(BattleViewer v)
+        {
+            PlaceAll(v);
+            // (once the frame's own camera is placed, the chase's, a shot's or a held one: before it the lens is still the viewer's default, and the snow fell round that one,
+            // its near flakes a patch of fine dots half a field off)
+            _weather?.Update(v.Playback.Time, v.ViewCamera);
+            _lens = v.ViewCamera.transform.position;
+            _lensWay = v.ViewCamera.transform.forward;
+        }
+        private Vector3 _lens, _lensWay = Vector3.forward;
+
+        private void PlaceAll(BattleViewer v)
         {
             LoadLap.FramePlaced();
             if (_dust != null)
@@ -2043,7 +2066,6 @@ namespace Hacs.Viewer.Showcase
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood");
             // (lane 5: the gun smoke and the weather, by the fight's time; the sun's shadow reach for the battle camera)
             _smoke?.Update(v.Source, v.Playback.Time, v.Drawn);
-            _weather?.Update(v.Playback.Time, v.ViewCamera);
             // (12-24: the men's breath in the cold, from the weather: any place whose weather is cold)
             if (_weather != null && (_weather.Plan.Cold || _breath != null))
                 (_breath ??= new global::Hacs.Viewer.Showcase.Fx.BreathFx(transform)).Update(v.Source, v.Drawn, v.Playback.Time, v.ViewCamera, _weather.On && _weather.Plan.Cold, global::Hacs.Viewer.Showcase.Fx.WeatherRules.WindAt(_weather.Plan, v.Playback.Time), _dust, v.Bodies);
@@ -2051,10 +2073,17 @@ namespace Hacs.Viewer.Showcase
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("smoke+weather");
             if (_torches.Count > 0 && v.Drawn != null)
             {
-                Vector3 c = Vector3.zero; int n = 0;
+                Vector3 c = Vector3.zero;
                 FrameBuffer f = v.Drawn;
-                for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) { c += f.Particle(i, P.Pelvis); n++; }
-                if (n > 0) { c /= n; float reach = 0; for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) reach = Mathf.Max(reach, Flat(f.Particle(i, P.Pelvis) - c).magnitude); PlaceTorches(new Vector3(c.x, 0, c.z), Mathf.Clamp(reach + 3.2f, 4f, 9f)); }
+                _upright.Clear();
+                for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) { Vector3 at = Flat(f.Particle(i, P.Pelvis)); _upright.Add(at); c += at; }
+                if (_upright.Count > 0)
+                {
+                    c /= _upright.Count;
+                    float reach = 0;
+                    for (int i = 0; i < _upright.Count; i++) reach = Mathf.Max(reach, (_upright[i] - c).magnitude);
+                    PlaceTorches(c, Mathf.Clamp(reach + 3.2f, 4f, 9f));
+                }
             }
             // (lane 5, round 2: a replay with no cut (a still, the Colosseum demo, the flagship's frames) strikes the record's impacts too: the sparks, the dust
             // and mud, from its events, as a cut and a live fight do; the blows' puffs and sweat are HitFx's, the blood FX-B's)
@@ -2082,7 +2111,8 @@ namespace Hacs.Viewer.Showcase
                 // (live11: a night finish's torches stronger and wider (the blue hour's: the men near the fire warmly lit, as the references' people near a lamp are))
                 Places.PlaceWeatherLook fireLook = OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
                 float torchGain = fireLook != null ? fireLook.Torches : 1f;
-                _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position, global::Hacs.Viewer.Showcase.Fx.FireRules.TorchIntensity * torchGain, fireLook != null && fireLook.TorchReach > 0f ? fireLook.TorchReach : Mathf.Sqrt(torchGain));
+                _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position, global::Hacs.Viewer.Showcase.Fx.FireRules.TorchIntensity * torchGain, fireLook != null && fireLook.TorchReach > 0f ? fireLook.TorchReach : Mathf.Sqrt(torchGain),
+                    _switchAdjust != null ? _switchAdjust.postExposure.value : -99f, _lyingSnow);
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("fire");
             if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAtFn); }
@@ -2990,7 +3020,7 @@ namespace Hacs.Viewer.Showcase
             // (the floor the men stand on, as their sim has it: Pyongyang, which has no land of the page's, was read as flat at 0 under men half a metre up, and no foot of theirs was ever down)
             if (_floorOf?.Floor is System.Func<double, double, double, double> floor)
             {
-                double at = floor(p.x, -p.z, p.y);
+                double at = floor(p.x, SimDrawn.Z((double)p.z), p.y);
                 if (!double.IsNaN(at)) return (float)at;
             }
             // (past the fight's own floor, or a replay file, which does not say: the land as it is drawn)
@@ -3803,7 +3833,9 @@ namespace Hacs.Viewer.Showcase
 
         private void OnGUI()
         {
-            if (viewer == null || viewer.Source == null || (Live != null && (Live.Played || Live.Game))) return;
+            // (nothing drawn: Unity is told to lay nothing out for it either, which it does and allocates for at every event; shown again, from the next frame)
+            if (viewer == null || viewer.Source == null || (Live != null && (Live.Played || Live.Game))) { useGUILayout = false; return; }
+            if (!useGUILayout) { useGUILayout = true; return; }
             float scale = Mathf.Max(1f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             _button ??= new GUIStyle(GUI.skin.button) { fontSize = 12 };

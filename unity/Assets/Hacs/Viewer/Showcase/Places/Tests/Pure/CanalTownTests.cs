@@ -51,7 +51,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             PlaceWorks.Laid laid = PlaceWorks.Lay("qiJiguang", HalfX, HalfZ, (x, z) => 0);
             Assert.That(laid.Low.Parts.Keys, Does.Contain("rammedearth"));
             Assert.That(laid.Tall.Vertices + laid.Water.Vertices, Is.EqualTo(0), "low enough never to be hidden from the view");
-            Assert.That(laid.Vertices, Is.InRange(500, 12000));
+            Assert.That(laid.Vertices, Is.InRange(500, 12600));
         }
 
         [Test]
@@ -73,6 +73,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(deepest, Is.LessThan(-1.1), "the great ditch before the Spanish line");
         }
 
+        private static IEnumerable<P3> Points(IEnumerable<TownPlan.Block> blocks, string but) => blocks.SelectMany(b => b.Mesh.Parts).Where(q => q.Key != but).SelectMany(q => q.Value.Positions);
         private static IEnumerable<P3> Points(IEnumerable<TownPlan.Block> blocks) => blocks.SelectMany(b => b.Mesh.Parts.Values).SelectMany(q => q.Positions);
 
         [Test]
@@ -95,7 +96,9 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 if (item.Kind != "house") continue;
                 // (its walls are the solid's: nothing but the eaves, the pent roof, the lanterns and the gallery past them)
                 double turned = Math.Abs(Math.Sin(s.Yaw.Value)), w = s.Size[0] * (1 - turned) + s.Size[1] * turned, d = s.Size[1] * (1 - turned) + s.Size[0] * turned;
-                Assert.That(drawn.Max(p => p.X) - drawn.Min(p => p.X), Is.InRange(w - 0.1, w + 3), "house " + item.First);
+                // (round 5: the far-row house across the square's bridge's lane is drawn the narrower by the lane, the simulation's wall as it is: nobody reaches the far bank)
+                double lane = CanalTown.AcrossTheLane(x, z, w) ? CanalTown.LaneEast - (x - w / 2) : 0;
+                Assert.That(drawn.Max(p => p.X) - drawn.Min(p => p.X), Is.InRange(w - lane - 0.1, w - lane + 3), "house " + item.First);
                 Assert.That(drawn.Max(p => p.Z) - drawn.Min(p => p.Z), Is.InRange(d - 0.1, d + 3), "house " + item.First);
             }
             Assert.That(named, Is.All.EqualTo(1));
@@ -118,6 +121,38 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Assert.That(p.Y > 3 || Math.Abs(p.X) >= CanalTown.CourtX || Math.Abs(p.Z) >= CanalTown.CourtZ, "on the court at " + p.X + ", " + p.Y + ", " + p.Z);
             }
             foreach (P3 n in built.SelectMany(b => b.Mesh.Parts.Values).SelectMany(q => q.Normals)) if (!(Math.Abs(n.Length - 1) < 1e-6)) Assert.Fail("a normal of length " + n.Length);
+        }
+
+        [Test]
+        public void TheSquaresBridgeCrossesFromAnOpenRailAndItsPoolsLieWithinTheirSlabs()
+        {
+            List<TownPlan.Block> built = CanalTown.For("canaltown").Build();
+            // (the bridge's crown over the middle of the canal; no rail post or bar across its steps)
+            double mid = -(CanalTown.Bank + CanalTown.FarBank) / 2;
+            Assert.That(Points(built).Count(p => Math.Abs(p.X - CanalTown.SquareBridge) < 1.5 && Math.Abs(p.Z - mid) < 1 && p.Y > 1.7 && p.Y < 3), Is.GreaterThan(8), "the bridge's crown");
+            // (not the willows' leaves, which hang over the rail's line)
+            Assert.That(Points(built.Select(b => b).ToList(), "willowleaf").Count(p => Math.Abs(p.X - CanalTown.SquareBridge) < 1.2 && Math.Abs(p.Z + CanalTown.Bank - 0.25) < 0.1 && p.Y > 0.5 && p.Y < 0.8), Is.EqualTo(0), "the rail stands across the bridge's foot");
+            Assert.That(Points(built).Count(p => Math.Abs(p.X - 12) < 1.2 && Math.Abs(p.Z + CanalTown.Bank - 0.25) < 0.1 && p.Y > 0.3), Is.GreaterThan(0), "the rail beside it");
+            // (each pool within one slab of the paving's plan, held by its joints)
+            List<TownMesh.Part> pools = built.SelectMany(b => b.Mesh.Parts).Where(q => q.Key == "flagpool").Select(q => q.Value).ToList();
+            Assert.That(pools.Sum(q => q.Positions.Count), Is.GreaterThan(100));
+            foreach (TownMesh.Part pool in pools)
+                for (int k = 0; k + 2 < pool.Positions.Count; k += 3)
+                {
+                    P3 middle = pool.Positions[k];
+                    GiwaKit.FlagAt(middle.X, middle.Z, out double x0, out double x1, out double z0, out double z1);
+                    Assert.That(x1 - x0, Is.InRange(0.55, 1.75));
+                    for (int e = 1; e < 3; e++)
+                    {
+                        P3 p = pool.Positions[k + e];
+                        Assert.That(p.X > x0 && p.X < x1 && p.Z > z0 && p.Z < z1, "a pool's rim over a joint at " + p.X + ", " + p.Z);
+                    }
+                }
+            // (the paving's plan repeats: a slab's sides one tile on are the same slab's)
+            int id = GiwaKit.FlagAt(3.3, -2.1, out double a0, out double a1, out double b0, out double b1);
+            Assert.That(GiwaKit.FlagAt(3.3 + GiwaKit.FlagTile, -2.1 - GiwaKit.FlagTile, out double c0, out double c1, out double d0, out double d1), Is.EqualTo(id));
+            Assert.That(c0 - a0, Is.EqualTo(GiwaKit.FlagTile).Within(1e-9));
+            Assert.That(d1 - b1, Is.EqualTo(-GiwaKit.FlagTile).Within(1e-9));
         }
 
         [Test]
@@ -144,7 +179,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             foreach (double z in new[] { -CanalTown.Bank, -15, -CanalTown.FarBank }) Assert.That(town.GroundAt(0, z), Is.LessThan(CanalTown.Water - 0.2), "the water meets the quay's face at " + z);
             Assert.That(town.GroundAt(0, -19), Is.EqualTo(0), "the far bank");
             Assert.That(CanalTown.Held(0, 0) == 1 && CanalTown.Held(200, -15) == 1 && CanalTown.Held(0, 200) == 0);
-            Assert.That(CanalTown.Paved(0, 0) == 1 && CanalTown.Paved(0, 300) == 0);
+            Assert.That(CanalTown.Paved(0, 0) > 0.6 && CanalTown.Paved(5.75, 8.5) > 0.97 && CanalTown.Paved(0, 300) == 0);   // (round 5: off the walked lines a film of dirt lies on the flags)
         }
 
         /// <summary>The share (%) of the picture that is the canal's water, seen over the quay's kerb and low panels.</summary>

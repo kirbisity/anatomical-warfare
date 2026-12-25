@@ -21,6 +21,52 @@ namespace Hacs.Viewer.Audio
         public bool Heels, Braced, Slide, Deflect, ByPlayer, Big, Chained;
         public CryInfo Cry;
 
+        /// <summary>The event of a typed frame: what <see cref="FromJson"/> takes from the JSON of the same one (none: an event that says nothing).</summary>
+        public static SoundEvent FromCue(Hacs.Game.Frames.CueEvent e)
+        {
+            var into = new SoundEvent();
+            if (e == null) return into;
+            for (int i = 0; i < e.Keys.Count; i++)
+                switch (e.Keys[i])
+                {
+                    case "type": into.Type = e.TextAt(i); break;
+                    case "t": into.T = e.NumberAt(i); break;
+                    case "x": into.X = e.NumberAt(i); break;
+                    case "y": into.Y = e.NumberAt(i); break;
+                    case "z": into.Z = e.NumberAt(i); break;
+                    case "who": { double who = e.NumberAt(i); into.Who = double.IsNaN(who) ? NoOne : (int)who; break; }
+                    case "speed": into.Speed = e.NumberAt(i); break;
+                    case "mass": into.Mass = e.NumberAt(i); break;
+                    case "kit": into.Kit = e.NumberAt(i); break;
+                    case "depth": into.Depth = e.NumberAt(i); break;
+                    case "energy": into.Energy = e.NumberAt(i); break;
+                    case "strength": into.Strength = e.NumberAt(i); break;
+                    case "size": into.Size = e.NumberAt(i); break;
+                    case "severity": into.Severity = e.NumberAt(i); break;
+                    case "length": into.Length = e.NumberAt(i); break;
+                    case "reach": into.Reach = e.NumberAt(i); break;
+                    case "surface": into.Surface = e.TextAt(i); break;
+                    case "armour": into.Armour = e.TextAt(i); break;
+                    case "shoe": into.Shoe = e.TextAt(i); break;
+                    case "striker": into.Striker = e.TextAt(i); break;
+                    case "covering": into.Covering = e.TextAt(i); break;
+                    case "part": into.Part = e.TextAt(i); break;
+                    case "kind": into.Kind = e.TextAt(i); break;
+                    case "sex": into.Sex = e.TextAt(i); break;
+                    case "head": into.Head = e.TextAt(i); break;
+                    case "a": into.A = e.TextAt(i); break;
+                    case "b": into.B = e.TextAt(i); break;
+                    case "heels": into.Heels = e.TruthyAt(i); break;
+                    case "braced": into.Braced = e.TruthyAt(i); break;
+                    case "slide": into.Slide = e.TruthyAt(i); break;
+                    case "deflect": into.Deflect = e.TruthyAt(i); break;
+                    case "byPlayer": into.ByPlayer = e.TruthyAt(i); break;
+                    case "big": into.Big = e.TruthyAt(i); break;
+                    case "chained": into.Chained = e.TruthyAt(i); break;
+                }
+            return into;
+        }
+
         public static SoundEvent FromJson(AudioJson e)
         {
             return new SoundEvent
@@ -79,6 +125,14 @@ namespace Hacs.Viewer.Audio
         public AudioVoice Voice;
 
         public bool Machine => Voice != null && Voice.Machine;
+
+        /// <summary>The man as he is now, to keep.</summary>
+        public AudioFighter Copy()
+        {
+            var kept = new AudioFighter { Id = Id, State = State, Dormant = Dormant, Crawling = Crawling, Panicked = Panicked, Fear = Fear, Adrenaline = Adrenaline, Exertion = Exertion, Voice = Voice };
+            for (int k = 0; k < 3; k++) { kept.Head[k] = Head[k]; kept.Pelvis[k] = Pelvis[k]; }
+            return kept;
+        }
 
         /// <summary>(slice P-SOUND) Man `i` of a typed frame: what <see cref="Read(AudioJson)"/> takes from the JSON of the same man.</summary>
         public void Read(Hacs.Game.Frames.SoundFrame f, int i)

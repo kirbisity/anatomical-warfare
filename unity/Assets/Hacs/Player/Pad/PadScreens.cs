@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Hacs.Menu;
 using Hacs.Menu.UI;
 using Hacs.Player.Tutorial;
+using Hacs.Viewer;
 using Hacs.Viewer.Showcase;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -85,6 +86,13 @@ namespace Hacs.Player
         // ---- each frame ------------------------------------------------------------------------------------------------------------------------
 
         private void Update()
+        {
+            FrameBytes.Mark("between the parts");
+            Work();
+            FrameBytes.Mark("pad screens");
+        }
+
+        private void Work()
         {
             PadDevice.Poll();
             VisualElement scope = Scope();
@@ -238,6 +246,13 @@ namespace Hacs.Player
             host.RegisterCallback<NavigationMoveEvent>(e =>
             {
                 if (!PadDevice.Using && !_byKeys) return;
+                e.StopImmediatePropagation();
+                host.focusController?.IgnoreEvent(e);
+            }, TrickleDown.TrickleDown);
+            // (and its own press of A or Enter, sent after this layer's to whatever has the focus by then: a pop-up opened by A had its cross in focus, and was closed by the same A)
+            host.RegisterCallback<NavigationSubmitEvent>(e =>
+            {
+                if (e == _own || !PadDevice.Using && !_byKeys || e.target is TextField) return;
                 e.StopImmediatePropagation();
                 host.focusController?.IgnoreEvent(e);
             }, TrickleDown.TrickleDown);
@@ -489,6 +504,9 @@ namespace Hacs.Player
             PadMarks.SettledOf(_focus)?.Invoke();
         }
 
+        // The press this layer itself is sending now.
+        private NavigationSubmitEvent _own;
+
         private void Press(VisualElement e)
         {
             if (e == null || e.panel == null) return;
@@ -498,7 +516,13 @@ namespace Hacs.Player
             if (e is TextField line) { OpenBoard(line); return; }
             if (e is IPadField field) { EnterField(field); return; }
             if (!(e is Button)) return;
-            using (NavigationSubmitEvent press = NavigationSubmitEvent.GetPooled()) { press.target = e; e.SendEvent(press); }
+            using (NavigationSubmitEvent press = NavigationSubmitEvent.GetPooled())
+            {
+                press.target = e;
+                _own = press;
+                e.SendEvent(press);
+                _own = null;
+            }
         }
 
         /// <summary>The element of a mark nearest the choice, going out from it through what holds it; else the first on the screen.</summary>

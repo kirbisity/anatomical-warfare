@@ -111,9 +111,34 @@ namespace Hacs.Sim.AI
             if (foe == null) return;
             V3Pool v = world.Engine.Physics.Vec;
             int mark = v.Mark();
-            LeanToLeader(d, v, fighter, side, foe);
+            if (!WaitsForLeader(world, fighter, side, foe)) LeanToLeader(d, v, fighter, side, foe);
             v.Release(mark);
         }
+
+        /// <summary>
+        /// (Unity's own.) With no order, no foe within <see cref="CommandFns.EaseFrom"/> m and his leader standing where he is, he stands on his line and waits; he goes when his leader goes, when he
+        /// is ordered to, or when he is under fire. (Each went for his man on his own, held back to a tenth of his pace by how far he was before his leader: a whole army crept forward with its guard
+        /// up while its general stood.) A shooter comes within his range as he would.
+        /// </summary>
+        private static bool WaitsForLeader(World world, Fighter fighter, Leader side, Fighter foe)
+        {
+            Fighter leader = side.General ?? side.LeaderValue;
+            if (leader == null || leader.State != "up" || fighter.Mount != null || fighter.Running == true || ShootsAt(world.Tables, fighter)) return false;
+            // (Only for a man who gives the orders himself. A general nobody plays goes no nearer the enemy than his men are (KeepWithHisMen): each waiting for the other, a side sent to attack stood
+            // on its line till the clock ran out.)
+            if (leader.Player != true) return false;
+            if (JsMath.Hypot(HipX(foe) - HipX(fighter), HipZ(foe) - HipZ(fighter)) <= CommandFns.EaseFrom) return false;
+            if (fighter.UnderFireAt != null && world.Time - fighter.UnderFireAt < UnderFireFor) return false;
+            if (JsMath.Hypot(leader.V[P.Pelvis * 3], leader.V[P.Pelvis * 3 + 2]) > LeaderGoes || leader.Move > 0) return false;
+            fighter.Move = 0;
+            fighter.JsSet("move");
+            fighter.Strafe = 0;
+            fighter.JsSet("strafe");
+            return true;
+        }
+
+        /// <summary>A leader going faster than this (m/s) has set off; a man shot at this lately (s) does not stand and wait for more.</summary>
+        private const double LeaderGoes = 0.4, UnderFireFor = 6;
 
         // keepWithLeader's lean itself, its vectors the pool's.
         private static void LeanToLeader(AiData d, V3Pool v, Fighter fighter, Leader side, Fighter foe)

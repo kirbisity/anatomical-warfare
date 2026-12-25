@@ -60,6 +60,19 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>How many torches stand round the fight: the look's own, else <see cref="NightTorches"/> at a place whose look says night.</summary>
         public static int TorchesFor(int lookTorches, bool night) => Mathf.Min(TorchLimit, lookTorches > 0 ? lookTorches : night ? NightTorches : 0);
 
+        /// <summary>
+        /// The most a flame's light may burn (its intensity) for the eye there: the ground straight under it, <paramref name="height"/> m below, <paramref name="white"/> its share of the
+        /// light thrown back (<see cref="GroundWhite"/>), stays under white at <paramref name="exposure"/> (stops), its strongest channel (<paramref name="strongest"/>, linear) no more than <see cref="GroundMost"/>, so the pool of a torch is the flame's own warm
+        /// colour and not a white hole. A torch asked for more burnt the snow and every pale robe beside it to paper at Pyongyang's night.
+        /// </summary>
+        public static float FlameMost(float exposure, float height, float strongest, float white) =>
+            GroundMost / white * Mathf.Pow(2f, -exposure) * Mathf.Max(height, FlameSize) * Mathf.Max(height, FlameSize) / Mathf.Max(strongest, 0.05f);
+        /// <summary>The most of the ground's strongest channel after the exposure, and a flame's size (m, FlameLights.hlsl's: no square of the way inside it).</summary>
+        public static float GroundMost = 0.75f;
+        public const float FlameSize = 0.5f;
+        /// <summary>How white the palest ground of a place is, by the snow lying there (0..1): fresh snow four fifths, else pale stone or dry sand.</summary>
+        public static float GroundWhite(float snow) => Mathf.Lerp(0.35f, 0.8f, Mathf.Clamp01(snow * 2f));
+
         /// <summary>Whether torch <paramref name="index"/> of those ranked nearest the camera first casts shadows at this step.</summary>
         public static bool Shadowed(FireSpec spec, int rank) => rank < Mathf.Min(spec.ShadowedLights, MaxShadowed);
 

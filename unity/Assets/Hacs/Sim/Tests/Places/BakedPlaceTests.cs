@@ -42,12 +42,14 @@ namespace Hacs.Sim.Tests.Places
             Tables t = run.World.Tables;
             Assert.That(run.World.Place, Is.EqualTo(place), "the level is fought at " + place);
             string surface = t.Surface.PlaceSurface[place];
+            // (the file holds the place's plan: the fought floor turned back)
+            Arena plan = SimSpace.True ? TurnedGround.Of(t.Config, run.World.Arena) : run.World.Arena;
             if (place == "pyongyangtown")
             {
                 var town = new PyongyangTown(PyongyangTables.Load());
-                return BakedPlaceExport.Of(t.Config, place, floor, run.World.Arena, town.TownFightAt, town.Solids(), surface);
+                return BakedPlaceExport.Of(t.Config, place, floor, plan, town.TownFightAt, town.Solids(), surface);
             }
-            return BakedPlaceExport.Of(t.Config, place, floor, run.World.Arena, null, null, surface);
+            return BakedPlaceExport.Of(t.Config, place, floor, plan, null, null, surface);
         }
 
         /// <summary>

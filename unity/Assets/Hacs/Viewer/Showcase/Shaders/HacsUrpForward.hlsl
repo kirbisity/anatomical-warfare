@@ -406,7 +406,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     if (_HacsNightRim.r + _HacsNightRim.g + _HacsNightRim.b > 0)
     {
         half rim = pow(1.0h - saturate(dot(d.normalWS, d.viewDirectionWS)), 3.0h) * saturate(d.normalWS.y * 0.5h + 0.6h);
-        color.rgb += half3(_HacsNightRim.rgb) * rim * (1.0h - sd.metallic) * (s.skin > 0 ? 0.3h : 1.0h);
+        color.rgb += half3(_HacsNightRim.rgb) * rim * (1.0h - sd.metallic * (1.0h - half(_HacsNightRim.w))) * (s.skin > 0 ? 0.3h : 1.0h);
     }
     if (sd.metallic > 0.4 && (_HacsSteelGround.z > 0 || _HacsSteelSky.z > 0))
     {

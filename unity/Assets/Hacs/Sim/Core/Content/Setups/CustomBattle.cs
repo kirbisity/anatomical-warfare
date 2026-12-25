@@ -92,11 +92,12 @@ namespace Hacs.Content
             var keys = new List<string>();
             foreach (KeyValuePair<string, DataNode> map in _c["maps"].Members) keys.Add(map.Key); // js-for-of (Object.keys)
             keys.AddRange(_getters);
+            keys.Add(TownInside);
             return keys;
         }
 
         /// <summary>`key in CUSTOM_BATTLE.maps`.</summary>
-        public bool HasMap(string key) => key != null && (_c["maps"].Has(key) || _getters.Contains(key));
+        public bool HasMap(string key) => key != null && (_c["maps"].Has(key) || _getters.Contains(key) || key == TownInside);
 
         /// <summary>The ground <paramref name="key"/> as the content has it (the made-in-code pyongyang too), null for none; throws NotPortedException for a ground not ported.</summary>
         public DataNode GroundOf(string key) => MapNamed(key);
@@ -104,6 +105,8 @@ namespace Hacs.Content
         private DataNode MapNamed(string key)
         {
             if (key == null) return null;
+            if (key == "subway") return _subwayMade ??= BattlePlatform();
+            if (key == TownInside) return _townMade ??= InsidePyongyang();
             if (_c["maps"].Has(key)) return _c["maps"][key];
             if (!_getters.Contains(key)) return null;
             // :76 `get pyongyang() { return (customPyongyangMade ??= customPyongyang()); }`
@@ -111,6 +114,31 @@ namespace Hacs.Content
             // :79 `get canaltown() { return (customCanalTownMade ??= customCanalTown()); }`
             if (key == "canaltown") return _canalTownMade ??= CustomCanalTown();
             throw new NotPortedException("custombattle.js CUSTOM_BATTLE.maps." + key + ": a getter ground this port does not make");
+        }
+
+        // ---- the subway's platform (Unity's own) -----------------------------------------------------------------------------------------
+
+        private DataNode _subwayMade;
+
+        /// <summary>Half the length of the platform a battle is fought on (m): a carriage and its couplings (props/subway.js SUBWAY_CAR: 18.35 m, 0.8 between two). The duel's floor there is 4.2.</summary>
+        public const double SubwayBattleHalfX = 10;
+        /// <summary>Half the width of it (m): from the columns before the edge to the tiled wall, of a platform 8.45 m wide (the viewer's PlaceDressing.PlatformWide).</summary>
+        public const double SubwayBattleHalfZ = 3.5;
+
+        /// <summary>
+        /// The subway as a battle's ground: the page's own (SUBWAY_ARENA, the same edge as far past the floor and the same drop to the tracks) but a carriage long and as wide as the platform. The page
+        /// gave a battle the two duellists' floor, a strip 8.4 by 2.7 m along the edge, and each side 0.6 by 1.5 m of it. The edge is at one side of the fight, not under it; there is nothing on the
+        /// platform to stand round.
+        /// </summary>
+        private DataNode BattlePlatform()
+        {
+            DataNode page = _c["maps"]["subway"], drop = page["arena"]["drop"], camera = page["camera"];
+            string N(DataNode n) => Js.NumberToString(n.Number());
+            string json = "{\"label\":\"" + page["label"].Text() + "\",\"icon\":\"" + page["icon"].Text() + "\""
+                + ",\"arena\":{\"halfX\":" + Js.NumberToString(SubwayBattleHalfX) + ",\"halfZ\":" + Js.NumberToString(SubwayBattleHalfZ)
+                + ",\"drop\":{\"at\":" + Js.NumberToString(SubwayBattleHalfZ + (drop["at"].Number() - page["arena"]["halfZ"].Number())) + ",\"floor\":" + N(drop["floor"]) + ",\"to\":" + Js.NumberToString(SubwayBattleHalfZ + (drop["to"].Number() - page["arena"]["halfZ"].Number())) + ",\"reason\":\"" + drop["reason"].Text() + "\"}}"
+                + ",\"camera\":{\"yaw\":" + N(camera["yaw"]) + ",\"pitch\":" + N(camera["pitch"]) + ",\"distance\":" + N(camera["distance"]) + ",\"maxDistance\":" + N(camera["maxDistance"]) + "}}";
+            return Data.ParseJson(json, "the subway's platform as a battle's ground");
         }
 
         // ---- :187 customCanalTown ------------------------------------------------------------------------------------------------------
@@ -168,31 +196,65 @@ namespace Hacs.Content
             _pyongyangWorks = new Works { Ditches = wall.Works.Ditches, Walls = wall.Works.Walls, Ladders = wall.Works.Ladders, Ground = new List<Ground> { Pyongyang.Outside() }, PlaceDraws = true };
             // (Red's ground from 70 m out to 36, blue's from 30 to 7 m short of the wall's foot: the 6 m between them the two lines' no man's land.)
             string Zone(double from, double to) => "{\"x\":[" + Js.NumberToString(wallX - from) + "," + Js.NumberToString(wallX - to) + "],\"z\":[" + Js.NumberToString(-halfZ + 1) + "," + Js.NumberToString(halfZ - 1) + "]}";
-            string Weather(string key, string label, string icon) => "{\"key\":\"" + key + "\",\"label\":\"" + label + "\",\"icon\":\"" + icon + "\"}";
             string json = "{\"label\":\"Walls of Pyongyang\",\"icon\":\"castle\""
                 + ",\"arena\":{\"halfX\":70,\"halfZ\":" + Js.NumberToString(halfZ) + "}"
                 + ",\"zones\":{\"red\":" + Zone(67, 37) + ",\"blue\":" + Zone(31, 7) + "}"
                 + ",\"middle\":" + Js.NumberToString(wallX - 34)
                 + ",\"camera\":{\"yaw\":-0.9,\"pitch\":0.38,\"distance\":22,\"maxDistance\":30}"
-                + ",\"weathers\":[" + string.Join(",",
-                    Weather("snow", "Snow showers, afternoon", "snowflake"),
-                    Weather("dawn", "Clear early morning, gate in shade", "sun"),
-                    Weather("morning", "Snow showers, mid-morning", "snowflake"),
-                    Weather("late", "Late afternoon, low sun", "sun"),
-                    Weather("overcast", "Overcast, light snow", "cloud"),
-                    Weather("hazy", "Snow showers, hazier sky", "haze"),
-                    Weather("bare", "Clear, no snow lying", "sun")) + "]}";
+                + ",\"weathers\":" + PyongyangWeathers() + "}";
             return Data.ParseJson(json, "custombattle.js:203 customPyongyang()");
         }
 
+        private static string PyongyangWeathers()
+        {
+            string Weather(string key, string label, string icon) => "{\"key\":\"" + key + "\",\"label\":\"" + label + "\",\"icon\":\"" + icon + "\"}";
+            return "[" + string.Join(",",
+                Weather("snow", "Snow showers, afternoon", "snowflake"),
+                Weather("dawn", "Clear early morning, gate in shade", "sun"),
+                Weather("morning", "Snow showers, mid-morning", "snowflake"),
+                Weather("late", "Late afternoon, low sun", "sun"),
+                Weather("overcast", "Overcast, light snow", "cloud"),
+                Weather("heavysnow", "Heavy snow", "snowflake"),   // (Unity's own, 12-24)
+                Weather("hazy", "Snow showers, hazier sky", "haze"),
+                Weather("bare", "Clear, no snow lying", "sun")) + "]";
+        }
+
+        // ---- inside Pyongyang (Unity's own) --------------------------------------------------------------------------------------------
+
+        /// <summary>The ground inside the walls: the broad street where the set battle of Pyongyang is fought, by the name the picture has for it.</summary>
+        public const string TownInside = "pyongyangtown";
+        private DataNode _townMade;
+
         /// <summary>
-        /// The floor a duel is fought on at a place whose ground has works of its own (the walls of Pyongyang: the wall, and the field the snow is drawn on): the custom battle's there,
+        /// Inside the walls of Pyongyang as a custom battle's ground: the set battle's own street with its yard walls, houses and yards solid (scenarios.js:2521 SCENARIOS.pyongyang, its wings' floor
+        /// and zones), and the walls' own weathers. Its floor's solids are given it where its floor is made (<see cref="StreetOf"/>).
+        /// </summary>
+        private static DataNode InsidePyongyang() => Data.ParseJson("{\"label\":\"Inside Pyongyang\",\"icon\":\"pagoda\",\"arena\":{\"halfX\":26,\"halfZ\":15}"
+            + ",\"zones\":{\"red\":{\"x\":[-25.4,-3],\"z\":[-9.2,9.2]},\"blue\":{\"x\":[3,25.4],\"z\":[-9.2,9.2]}}"
+            + ",\"camera\":{\"yaw\":-0.5,\"pitch\":0.42,\"distance\":18,\"maxDistance\":26},\"weathers\":" + PyongyangWeathers() + "}", "the street inside Pyongyang");
+
+        /// <summary>The solids of a floor fought on in <paramref name="scene"/>: the street inside Pyongyang's (the set battle's one object); null for any other.</summary>
+        public Hacs.Sim.Physics.TerrainData StreetOf(string scene) => scene != TownInside ? null
+            : PlacesPack.FloorOf(_t, "pyongyang") ?? throw new NotPortedException("inside Pyongyang: the Tables hold no places");
+
+        /// <summary>
+        /// The floor a duel is fought on at a place whose ground has works or solids of its own (the street inside Pyongyang; the walls of Pyongyang: the wall, and the field the snow is drawn on): the custom battle's there,
         /// its walls as solid, one object a place; and where along it the two sides meet (the ground's `middle`). Null: the place's plain floor (PlaceArenas).
         /// </summary>
         public Hacs.Sim.Engine.Arena DuelFloor(string place, out double middle)
         {
             middle = 0;
             DataNode map = MapNamed(place);
+            if (place == TownInside)
+            {
+                if (!_duelFloors.TryGetValue(place, out Hacs.Sim.Engine.Arena street))
+                {
+                    _duelFloors[place] = street = LevelWorld.ArenaOf(LevelPlain.From(map["arena"]), place);
+                    street.Terrain = StreetOf(place);
+                    street.JsSet("terrain");
+                }
+                return street;
+            }
             Works works = WorksOf(map);
             if (works == null) return null;
             if (map.Has("middle")) middle = map["middle"].Number();
@@ -398,18 +460,20 @@ namespace Hacs.Content
 
         // ---- The level ---------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>:262 groundCaps(level): CUSTOM_BATTLE.caps, a side no more than the smaller side's zone holds at `packing` m² a man, never under `least`.</summary>
+        /// <summary>:262 groundCaps(level): CUSTOM_BATTLE.caps, a side no more than the smaller side's zone holds at `packing` m² a man, never under `least`; and (Unity's
+        /// own) never more than can stand there a body's width apart: a narrow floor takes the men it has room for.</summary>
         public (double Side, double Total) GroundCaps(ScenarioLevel level)
         {
-            double holds = double.PositiveInfinity;
+            double holds = double.PositiveInfinity, stand = double.PositiveInfinity;
             for (int c = 0; c < Corners.Length; c++)
             {
                 SetupZone zone = _muster.ZoneOf(level, Corners[c]);
+                stand = Js.Min(stand, Muster.Standing(zone));
                 holds = Js.Min(holds, Math.Floor(((zone.X[1] - zone.X[0]) * (zone.Z[1] - zone.Z[0])) / _c["packing"].Number()));
             }
             DataNode caps = _c["caps"], least = _c["least"];
-            double side = Js.Max(least["side"].Number(), Js.Min(caps["side"].Number(), holds));
-            return (side, Js.Max(least["total"].Number(), Js.Min(caps["total"].Number(), 2 * side)));
+            double side = Js.Min(stand, Js.Max(least["side"].Number(), Js.Min(caps["side"].Number(), holds)));
+            return (side, Js.Min(2 * stand, Js.Max(least["total"].Number(), Js.Min(caps["total"].Number(), 2 * side))));
         }
 
         /// <summary>:273 customOrder(arena): CUSTOM_BATTLE.order, its front a share of the floor's half-length.</summary>
@@ -727,12 +791,23 @@ namespace Hacs.Content
                 if (kept.Count > level.SideCap) kept.RemoveRange((int)Js.Max(0, level.SideCap), kept.Count - (int)Js.Max(0, level.SideCap));
                 var from = new List<int>();
                 var men = new List<LevelPlain>();
+                // (the side brought in as it is drawn up: each man held at the zone's edge by himself, a side put past it stood all on one spot and was thrown apart at the start)
+                var asked = new List<double[]>();
+                var rides = new List<bool>();
+                for (int i = 0; i < kept.Count; i++)
+                {
+                    LevelPlain at = kept[i].Man["at"];
+                    asked.Add(new[] { at[0].Number(), at[1].NumberOrNull ?? 0 });
+                    string unit = Str(kept[i].Man["unit"]);
+                    SetupUnit his = units.Find(each => each.Id == unit);
+                    rides.Add(his != null && his.Mounted);
+                }
+                List<double[]> placed = _muster.IntoZoneWhole(level.Level, corner, asked, rides);
                 for (int i = 0; i < kept.Count; i++)
                 {
                     from.Add(kept[i].Index);
                     LevelPlain man = kept[i].Man;
-                    double[] put = _muster.IntoZone(level.Level, corner, new[] { man["at"][0].Number(), man["at"][1].NumberOrNull ?? double.NaN });
-                    var entry = new List<(string, LevelPlain)> { ("unit", man["unit"]), ("at", Point(put)) };
+                    var entry = new List<(string, LevelPlain)> { ("unit", man["unit"]), ("at", Point(placed[i])) };
                     if (man["leads"].Kind == LevelPlain.Kinds.Bool && man["leads"].Bool()) entry.Add(("leads", LevelPlain.Of(true)));
                     if (IsPlainInputs(man["inputs"])) entry.Add(("inputs", man["inputs"]));
                     men.Add(LevelPlain.Object(entry.ToArray()));

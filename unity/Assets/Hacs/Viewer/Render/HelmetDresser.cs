@@ -186,7 +186,7 @@ namespace Hacs.Viewer
             return batch;
         }
 
-        /// <summary>Decal geometry in the bake's axes as a Unity mesh: mirrored in z as <see cref="HelmetMeshes.Make"/> mirrors the pieces.</summary>
+        /// <summary>Decal geometry in the bake's axes as a Unity mesh: as SimDrawn lays it as <see cref="HelmetMeshes.Make"/> mirrors the pieces.</summary>
         public static Mesh VisorMesh(ShellDecal.Mesh visor, string name)
         {
             var points = new Vector3[visor.Count];
@@ -194,12 +194,12 @@ namespace Hacs.Viewer
             var colours = new Color32[visor.Count];
             for (int v = 0; v < visor.Count; v++)
             {
-                points[v] = new Vector3(visor.Points[v].x, visor.Points[v].y, -visor.Points[v].z);
-                normals[v] = new Vector3(visor.Normals[v].x, visor.Normals[v].y, -visor.Normals[v].z);
+                points[v] = new Vector3(visor.Points[v].x, visor.Points[v].y, SimDrawn.Z(visor.Points[v].z));
+                normals[v] = new Vector3(visor.Normals[v].x, visor.Normals[v].y, SimDrawn.Z(visor.Normals[v].z));
                 colours[v] = visor.Colours[v];
             }
             var triangles = new int[visor.Triangles.Count];
-            for (int t = 0; t < triangles.Length; t += 3) { triangles[t] = visor.Triangles[t]; triangles[t + 1] = visor.Triangles[t + 2]; triangles[t + 2] = visor.Triangles[t + 1]; }
+            for (int t = 0; t < triangles.Length; t += 3) { triangles[t] = visor.Triangles[t]; triangles[t + 1] = visor.Triangles[t + SimDrawn.B]; triangles[t + 2] = visor.Triangles[t + SimDrawn.C]; }
             var mesh = new Mesh { name = "visor " + name, vertices = points, normals = normals, colors = LookColor.ToLinear(colours), triangles = triangles };
             mesh.RecalculateBounds();
             return mesh;
@@ -279,7 +279,7 @@ namespace Hacs.Viewer
                 Matrix4x4 head = HelmetMeshes.ToUnity(_m);
                 System.Array.Copy(_m, _headJs, 16);
                 Vector3 pelvis = posed.Particle(i, Hacs.Sim.P.Pelvis);
-                HelmetPlacement.Hips(frames[Rig.Pelvis], new D3(pelvis.x, pelvis.y, -pelvis.z), _m);
+                HelmetPlacement.Hips(frames[Rig.Pelvis], new D3(pelvis.x, pelvis.y, SimDrawn.Z(pelvis.z)), _m);
                 Matrix4x4 hips = HelmetMeshes.ToUnity(_m);
                 ManFit fit = crowd ? CrowdFitOf(source, i, heads, key) : FitOf(source, i, heads);
                 _renderer.Add(key, head, hips, HiddenOf(source, posed, i, frame, key), fit, _headJs, crowd, OpenTop(source, i));
@@ -304,7 +304,7 @@ namespace Hacs.Viewer
             Matrix4x4 head = HelmetMeshes.ToUnity(_m);
             System.Array.Copy(_m, _headJs, 16);
             Vector3 pelvis = posed.Particle(i, Hacs.Sim.P.Pelvis);
-            HelmetPlacement.Hips(frames[Rig.Pelvis], new D3(pelvis.x, pelvis.y, -pelvis.z), _m);
+            HelmetPlacement.Hips(frames[Rig.Pelvis], new D3(pelvis.x, pelvis.y, SimDrawn.Z(pelvis.z)), _m);
             Matrix4x4 hips = HelmetMeshes.ToUnity(_m);
             bool crowdMan = bodies.CrowdMan(i);
             ManFit fit = crowdMan ? CrowdLookFitOf(source, i, heads) : LookFitOf(source, i, heads, ratio);

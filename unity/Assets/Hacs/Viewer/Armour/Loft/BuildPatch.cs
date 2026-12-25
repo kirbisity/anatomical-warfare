@@ -468,7 +468,7 @@ namespace Hacs.Viewer
             if (lanceRest)
             {
                 DressValue rest = spec.Get("lanceRest");
-                double angle = rest[0].Number, at = rest[1].Number, acrossRest = rest[2].Number, high = rest[3].Number, stand = rest[4].Number;
+                double angle = -Hacs.Sim.SimSpace.Side * rest[0].Number, at = rest[1].Number, acrossRest = rest[2].Number, high = rest[3].Number, stand = rest[4].Number;
                 double place = from + (to - from) * at;
                 string role = sprays != null ? "gold" : "steel";
                 double[] CornerOf(double up, double round, double lift) => Corner(place + up * high, angle + round * acrossRest, Out(place, angle, lift));
@@ -579,13 +579,13 @@ namespace Hacs.Viewer
             }
         }
 
-        /// <summary>notedPiece: a lofted piece noted for laying faces on afterwards.</summary>
+        /// <summary>notedPiece: a lofted piece noted for laying faces on afterwards. (Its left is his left, which the rings' angle goes away from: a robe's left front lies over its right.)</summary>
         internal static NotedPiece NotedPiece(ArmourMesh mesh, ArmourRings rings, Action<ArmourRings> build)
         {
             int from = mesh.Count, corner = mesh.Indices.Count;
             build(rings);
             D3 up = D3.Normalize(Sub(rings[rings.Count - 1].Center, rings[0].Center));
-            return new NotedPiece { Rings = rings, From = from, To = mesh.Count, CornerFrom = corner, CornerTo = mesh.Indices.Count, Origin = rings[0].Center, Up = up, Left = rings[0].WidthAxis, Ahead = rings[0].DepthAxis };
+            return new NotedPiece { Rings = rings, From = from, To = mesh.Count, CornerFrom = corner, CornerTo = mesh.Indices.Count, Origin = rings[0].Center, Up = up, Left = Scale(rings[0].WidthAxis, -Hacs.Sim.SimSpace.Side), Ahead = rings[0].DepthAxis };
         }
     }
 }

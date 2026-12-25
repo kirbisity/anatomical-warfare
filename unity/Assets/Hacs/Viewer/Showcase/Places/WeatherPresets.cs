@@ -210,6 +210,8 @@ namespace Hacs.Viewer.Showcase.Places
             }),
             Own("snowday", "flurries", w => { w.Cover = 0.45; w.Visibility = 2600; w.HazeHeight = 160; w.Sun = 0.95; w.Gloom = 0.2; }),
             Own("blizzard", "snow", w => { w.Visibility = 260; w.HazeHeight = 400; w.Gloom = 0.75; w.Wind = 2.4; w.Gust = 0.35; w.FallShare = 1; }),
+            // (Christmas Eve, 12-24: the common snow three times as thick, on a fresher wind, the flakes near the lens larger (WeatherFx.Set); the far town still seen through it)
+            Own("heavysnow", "snowday", w => { w.Cover = 1; w.Sun = 0.55; w.Gloom = 0.3; w.Visibility = 1200; w.Wind = 2.2; w.Gust = 0.25; w.FallShare = 3; }),
             Own("rainstorm", "rain", w => { w.Visibility = 1500; w.Gloom = 0.9; w.Wind = 2.3; w.Gust = 0.35; w.FallShare = 1; }),
         };
 
@@ -250,6 +252,8 @@ namespace Hacs.Viewer.Showcase.Places
             // (`weathers: { snow: 'siegesnow', dawn: 'siegedawn', morning: 'siegemorning', late: 'siegelate', overcast: 'siegeovercast', hazy: 'siegesnowhazy', night: 'siegenight', bare: 'clear' }`)
             foreach ((string key, string air) in new[] { ("snow", "siegesnow"), ("dawn", "siegedawn"), ("morning", "siegemorning"), ("late", "siegelate"), ("overcast", "siegeovercast"), ("hazy", "siegesnowhazy"), ("bare", "clear") })
                 list.Add(new WeatherPreset { Key = "pyongyang/" + key, Place = "pyongyang", Name = key, Weather = Weather(air) ?? EnvLookup.Weather(air), Air = PyongyangAir, Ground = GroundEntry(PlaceLevels.PyongyangWeather, key) });
+            // (Unity's own: the common heavy snow, on the town's ground as its snow showers have it)
+            list.Add(new WeatherPreset { Key = "pyongyang/heavysnow", Place = "pyongyang", Name = "heavysnow", Weather = Weather("heavysnow"), Air = PyongyangAir, Ground = GroundEntry(PlaceLevels.PyongyangWeather, "snow") });
             list.Add(new WeatherPreset
             {
                 Key = "pyongyang/night", Place = "pyongyang", Name = "night", Weather = PlaceLevels.PyNight, Air = PyongyangAir, Night = true, Ground = GroundEntry(PlaceLevels.PyongyangWeather, "night"),

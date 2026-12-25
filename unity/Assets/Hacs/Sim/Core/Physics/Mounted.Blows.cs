@@ -65,10 +65,11 @@ namespace Hacs.Sim.Physics
                     if (attacker.Brace != null && attacker.Brace.Set) SetPointOnHorses(world, attacker, horses);
                     continue;
                 }
-                List<Weapon> blades = Arms.HeldBlades(attacker);
-                for (int w = 0; w < blades.Count; w++)
+                Arms.HeldPair(attacker, out Weapon first, out Weapon second);
+                for (int w = 0; w < 2; w++)
                 {
-                    Weapon weapon = blades[w];
+                    Weapon weapon = w == 0 ? first : second;
+                    if (weapon == null) break;
                     if (weapon.Spec.Rope != null) continue;
                     Punch punch = Arms.StrokeOf(attacker, weapon);
                     if (punch == null || punch.Load > 0 || punch.T < (punch.Spec.Windup ?? double.NaN) || punch.T > Wounding.StrikeLiveUntil(punch.Spec)) continue;
@@ -79,7 +80,7 @@ namespace Hacs.Sim.Physics
                     for (int k = 0; k < horses.Count; k++)
                     {
                         Horse horse = horses[k];
-                        if (horse == attacker.Mount || horse.Corner == attacker.Corner || horse.State == "down" || punch.Hits.Contains(JsValue.Of("horse" + Js.NumberToString(horse.Id)))) continue;
+                        if (horse == attacker.Mount || horse.Corner == attacker.Corner || horse.State == "down" || (punch.Hits.Count != 0 && punch.Hits.Contains(JsValue.Of("horse" + Js.NumberToString(horse.Id))))) continue;
                         if (JsMath.Hypot(weapon.Tip[0] - horse.At[0], weapon.Tip[2] - horse.At[1]) > 2.2 * horse.Withers) continue;
                         Capsule bestCapsule = null;
                         Closest bestClosest = null;
@@ -87,12 +88,12 @@ namespace Hacs.Sim.Physics
                         for (int c = 0; c < horse.Capsules.Count; c++)
                         {
                             Capsule capsule = horse.Capsules[c];
-                            Closest closest = Contacts.ClosestBetween(from, weapon.Tip, capsule.A, capsule.B);
-                            double gap = V3.Length(V3.Sub(closest.OnFirst, closest.OnSecond)) - (weapon.Spec.Radius ?? double.NaN) - capsule.Radius;
+                            Closest closest = Contacts.ClosestBetweenInto(world.Engine.Physics.LookClosest, from, weapon.Tip, capsule.A, capsule.B);
+                            double gap = Apart(closest) - (weapon.Spec.Radius ?? double.NaN) - capsule.Radius;
                             if (gap < 0 && (bestCapsule == null || gap < bestGap))
                             {
                                 bestCapsule = capsule;
-                                bestClosest = closest;
+                                bestClosest = Kept(closest);
                                 bestGap = gap;
                             }
                         }
@@ -101,6 +102,10 @@ namespace Hacs.Sim.Physics
                 }
             }
         }
+
+        /// <summary>A look's closest points in an object of their own.</summary>
+        private static Closest Kept(Closest c) =>
+            new Closest { S = c.S, T = c.T, OnFirst = new[] { c.OnFirst[0], c.OnFirst[1], c.OnFirst[2] }, OnSecond = new[] { c.OnSecond[0], c.OnSecond[1], c.OnSecond[2] } };
 
         /// <summary>
         /// :1393 setPointOnHorses: a point set for horse (physics/setpoint.js `set`): a horse whose breast, neck or legs come onto it is struck by it
