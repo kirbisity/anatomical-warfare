@@ -95,6 +95,9 @@ namespace Hacs.Story
         public readonly OrderedMap<string, double> Levels = new OrderedMap<string, double>();
         public double Rise = 0.01, Lost = -4;
         public readonly List<StoryBox> Boxes = new List<StoryBox>();
+        /// <summary>Where a man may stand cut off by it, how long he waits (s) before it turns for him, and how fast it falls then (m/s).</summary>
+        public readonly List<StoryBox> Ledges = new List<StoryBox>();
+        public double After = 30, Fall = 0.04;
 
         public bool Over(double x, double z)
         {
@@ -169,6 +172,11 @@ namespace Hacs.Story
                 place.Water = new StoryWater { Rise = w["rise"].Number(), Lost = w["lost"].Number() };
                 foreach (KeyValuePair<string, DataNode> level in w["levels"].Members) place.Water.Levels[level.Key] = level.Value.Number();
                 for (int i = 0; i < w["boxes"].Count; i++) place.Water.Boxes.Add(StoryBox.Of(w["boxes"][i]));
+                if (w.Has("ebb"))
+                {
+                    place.Water.After = w["ebb"]["after"].Number(); place.Water.Fall = w["ebb"]["fall"].Number();
+                    for (int i = 0; i < w["ebb"]["ledges"].Count; i++) place.Water.Ledges.Add(StoryBox.Of(w["ebb"]["ledges"][i]));
+                }
             }
             if (root.Has("pools")) for (int i = 0; i < root["pools"].Count; i++) place.Pools.Add(StoryBox.Of(root["pools"][i]));
             if (root.Has("covered")) for (int i = 0; i < root["covered"].Count; i++) place.Covered.Add(StoryBox.Of(root["covered"][i]));
@@ -220,7 +228,7 @@ namespace Hacs.Story
             foreach (KeyValuePair<string, List<StoryBox>> region in Regions)
                 for (int i = 0; i < region.Value.Count; i++) region.Value[i].At = StorySpace.Ground(region.Value[i].At[0], region.Value[i].At[1]);
             for (int i = 0; i < Noise.Count; i++) Noise[i].At = StorySpace.Ground(Noise[i].At[0], Noise[i].At[1]);
-            if (Water != null) for (int i = 0; i < Water.Boxes.Count; i++) Water.Boxes[i].At = StorySpace.Ground(Water.Boxes[i].At[0], Water.Boxes[i].At[1]);
+            if (Water != null) foreach (List<StoryBox> boxes in new[] { Water.Boxes, Water.Ledges }) for (int i = 0; i < boxes.Count; i++) boxes[i].At = StorySpace.Ground(boxes[i].At[0], boxes[i].At[1]);
             for (int i = 0; i < Pools.Count; i++) Pools[i].At = StorySpace.Ground(Pools[i].At[0], Pools[i].At[1]);
             for (int i = 0; i < Covered.Count; i++) Covered[i].At = StorySpace.Ground(Covered[i].At[0], Covered[i].At[1]);
             for (int i = 0; i < Ground.Count; i++)

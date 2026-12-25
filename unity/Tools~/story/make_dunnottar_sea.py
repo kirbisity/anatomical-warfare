@@ -116,6 +116,8 @@ steps("climb-4", c[3], 47, c[3], 27, 34, 44, 1.5); slab("climb-ledge", 222, 223.
 
 place = O(version=1, kind="story-place", id="dunnottar", slice=2, sea=1.0)
 place["water"] = O(levels=O(low=LOW, high=HIGH), rise=0.01, lost=-4.0,
+                   # (a man cut off on a ledge: how long he waits before the sea turns for him, and how fast it falls then, m/s: he sees it go)
+                   ebb=O(after=30, fall=0.04, ledges=[box(l["at"][0] - 2.6, l["at"][0] + 2.6, l["at"][1] - 1.6, l["at"][1] + 1.6, 3.4, 6) for l in LEDGES]),
                    boxes=[box(-58, 256, 6, 94, name="Old Hall Bay and the north foot"), box(-58, 30, -82, -6, name="Castle Haven"), box(222, 256, -10, 6, name="the east foot")])
 # (The first areas named again: the hill and the road alone, and the neck by its height, now that there is ground under both.)
 place["areas"] = O([

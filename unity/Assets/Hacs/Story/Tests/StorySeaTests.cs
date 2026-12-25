@@ -272,6 +272,24 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void ForAManCutOffOnALedgeTheSeaTurnsAndHeIsTold()
+        {
+            StoryRun run = Night("high", out StoryStage stage);
+            DataNode ledge = Proof["ledges"][1];
+            double[] at = Point(ledge["at"]);
+            Fighters.PlaceOnFloor(stage.World.Fighters[0], at[0], at[1], ledge["top"].Number(), 0);
+            Advance(run, stage.Place.Water.After - 5);
+            Assert.That(stage.WaterLevel, Is.EqualTo(3.5), "he waits a while");
+            int told = run.Told.Count;
+            Advance(run, 15);
+            Assert.That(run.Told.Skip(told).Any(t => t.Word == "say.ebb"), Is.True);
+            Assert.That(stage.WaterLevel, Is.LessThan(3.4), "and sees it fall");
+            Advance(run, 85);
+            Assert.That(stage.WaterLevel, Is.Zero, "to the ebb: the foot is walked again");
+            Assert.That(stage.World.Fighters[0].State, Is.EqualTo("up"));
+        }
+
+        [Test]
         public void TheSeaFollowsTheClock()
         {
             StoryRun run = Night("low", out StoryStage stage);

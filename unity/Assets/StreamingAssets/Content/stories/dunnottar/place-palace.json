@@ -118,14 +118,14 @@
    {
     "at": [
      203.55,
-     52.45
+     53.05
     ],
     "size": [
      14.9,
-     7.1
+     8.3
     ],
     "y": [
-     50.2,
+     49.9,
      56
     ]
    }
@@ -308,6 +308,20 @@
     ],
     "y": [
      9.5,
+     12.6
+    ]
+   },
+   {
+    "at": [
+     210.55,
+     35.0
+    ],
+    "size": [
+     2.1,
+     4
+    ],
+    "y": [
+     9.35,
      12.6
     ]
    },
@@ -23189,6 +23203,33 @@
    "stone": "dressed"
   }
  ],
+ "later": [
+  {
+   "id": "worn-threshold",
+   "area": "lodgings",
+   "at": [
+    185.75,
+    20.4,
+    45.0
+   ],
+   "note": "the middle door's threshold is worn hollow and its lintel black with lamp smoke; the other six are like it and are not"
+  },
+  {
+   "id": "muster-roll",
+   "area": "silver",
+   "at": [
+    187.2,
+    -1.8,
+    50.0
+   ],
+   "note": "the muster roll, nine months unpaid, and the order that brought the Honours here"
+  },
+  {
+   "id": "chairs-and-pallets",
+   "area": "lodgings",
+   "note": "a pallet under each sleeper: they stand until a lying pose is theirs"
+  }
+ ],
  "doors": [
   {
    "link": "watergate-postern",
@@ -25133,21 +25174,6 @@
    "lit": 0.0
   },
   {
-   "kind": "doorline",
-   "id": "worn-threshold",
-   "at": [
-    185.75,
-    20.4
-   ],
-   "y": [
-    45.0,
-    47.1
-   ],
-   "width": 1.2,
-   "facing": 0.0,
-   "note": "the middle door's threshold is worn hollow and its lintel black with lamp smoke; the other six are like it and are not"
-  },
-  {
    "kind": "roof",
    "id": "west-roof",
    "at": [
@@ -25717,20 +25743,12 @@
    "kind": "quoins",
    "id": "west-quoins",
    "at": [
-    186.2,
-    2.9
+    182.35,
+    25.5
    ],
-   "y": [
-    45.0,
-    55.3
-   ]
-  },
-  {
-   "kind": "quoins",
-   "id": "west-quoins",
-   "at": [
-    178.5,
-    49
+   "size": [
+    7.7,
+    47.0
    ],
    "y": [
     45.0,
@@ -25741,8 +25759,12 @@
    "kind": "quoins",
    "id": "silver-quoins",
    "at": [
-    188.5,
-    -3
+    183.5,
+    -0.5
+   ],
+   "size": [
+    10.0,
+    5.0
    ],
    "y": [
     45.0,
@@ -25751,46 +25773,14 @@
   },
   {
    "kind": "quoins",
-   "id": "silver-quoins",
-   "at": [
-    178.5,
-    -3
-   ],
-   "y": [
-    45.0,
-    53.4
-   ]
-  },
-  {
-   "kind": "quoins",
    "id": "wing-quoins",
    "at": [
-    211,
-    57
+    216.5,
+    49.5
    ],
-   "y": [
-    44.0,
-    55.3
-   ]
-  },
-  {
-   "kind": "quoins",
-   "id": "wing-quoins",
-   "at": [
-    222,
-    57
-   ],
-   "y": [
-    44.0,
-    55.3
-   ]
-  },
-  {
-   "kind": "quoins",
-   "id": "wing-quoins",
-   "at": [
-    222,
-    42
+   "size": [
+    11,
+    15
    ],
    "y": [
     44.0,
@@ -25801,20 +25791,12 @@
    "kind": "quoins",
    "id": "east-quoins",
    "at": [
-    213,
-    -3
+    217.5,
+    10.6
    ],
-   "y": [
-    45.0,
-    49.6
-   ]
-  },
-  {
-   "kind": "quoins",
-   "id": "east-quoins",
-   "at": [
-    222,
-    -3
+   "size": [
+    9.0,
+    27.2
    ],
    "y": [
     45.0,

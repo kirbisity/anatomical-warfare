@@ -55,8 +55,7 @@ def steps(name, x0, z0, x1, z1, y0, y1, width, rise=0.19, hang=0.4, base=None, s
 def hole(kind, name, x, z, y0, y1, width, facing, lit=0.0): DRESS.append(O(kind=kind, id=name, at=[r4(x), r4(z)], y=[r4(y0), r4(y1)], width=width, facing=facing, lit=lit))
 def roof(name, x0, x1, z0, z1, eave, ridge, axis, chimneys=()):
     DRESS.append(O(kind="roof", id=name, at=[(x0 + x1) / 2, (z0 + z1) / 2], size=[x1 - x0, z1 - z0], eave=eave, ridge=ridge, axis=axis, crowsteps=True, stone="slate", chimneys=[[r4(v) for v in c] for c in chimneys]))
-def quoins(name, points, y0, y1):
-    for x, z in points: DRESS.append(O(kind="quoins", id=name, at=[x, z], y=[y0, y1]))
+def quoins(name, x0, x1, z0, z1, y0, y1): DRESS.append(O(kind="quoins", id=name, at=[r4((x0 + x1) / 2), r4((z0 + z1) / 2)], size=[r4(x1 - x0), r4(z1 - z0)], y=[y0, y1]))
 def dress(**piece): DRESS.append(O(piece))
 E, N, W, S = 0.0, math.pi / 2, math.pi, -math.pi / 2
 
@@ -192,7 +191,7 @@ for k, m in enumerate(mid):
     hole("doorframe", "lodging-door-%d" % (k + 1), WX1, m - 0.6, QY, QY + 2.1, 1.2, E); hole("slit", "lodging-slit", WX1, m + 1.3, QY + 1.1, QY + 2.1, 0.4, E)
     hole("window", "gallery-window-court", WX1, m + 0.6, UP + 0.9, UP + 2.6, 1.1, E, 0.6); hole("window", "gallery-window-green", WX0, m, UP + 0.9, UP + 2.6, 1.1, W, 0.6)
     dress(kind="hearth", id="lodging-hearth-%d" % (k + 1), at=[IX0, r4(m + 0.8)], y=[QY, QY + 1.3], width=1.2, facing=E, lit=0.0)
-dress(kind="doorline", id="worn-threshold", at=[WX1 - 0.45, r4(mid[WORN] - 0.6)], y=[QY, QY + 2.1], width=1.2, facing=E, note="the middle door's threshold is worn hollow and its lintel black with lamp smoke; the other six are like it and are not")
+LATER = [O(id="worn-threshold", area="lodgings", at=[WX1 - 0.45, r4(mid[WORN] - 0.6), QY], note="the middle door's threshold is worn hollow and its lintel black with lamp smoke; the other six are like it and are not")]
 wall("roof-mass-west", 179.2, 185.6, 3.4, 39.6, LEADS, 58.6, "slate"); roof("west-roof", WX0, WX1, WZ0, WZ1, LEADS, 59.6, "z", [(WX1 - 0.3, b + 0.45, 62.0) for a, b in rooms[:6]])
 # ---- The north-west corner over solid ground: the gallery's end, the turret stair to the leads --------------------------------------------------------
 NZ0, NZ1 = 40.0, 49.0
@@ -267,7 +266,7 @@ slab("green-step", 169.4, 171.4, 50, 51.3, 47, KY - 1.4, "rubble"); steps("green
 opening("water-gate", "z", 50.0, 53.4, 185.4, 186.2, KY, KY + 3.4, [(50.9, 52.5, KY, KY + 2.5)], "dressed")
 steps("postern-stair", 150.2, 52.35, 162, 52.35, 38, KY, 2.0); slab("postern-stand", 148.0, 150.2, 50, 53.4, 38, 37, "rubble"); wall("postern-stair-side", 150.2, 162, 50.8, 51.3, 37, KY + 1.0)
 opening("postern-yett-wall", "z", 50, 53.9, 148, 148.5, 38, 41, [(51.2, 52.6, 38, 40.2)], "dressed")
-for name, pts, a, b in [("west-quoins", [[186.2, 2.9], [178.5, 49]], QY, EAVE), ("silver-quoins", [[188.5, -3], [178.5, -3]], QY, 53.4), ("wing-quoins", [[211, 57], [222, 57], [222, 42]], KY, EAVE), ("east-quoins", [[213, -3], [222, -3]], QY, 49.6)]: quoins(name, pts, a, b)
+quoins("west-quoins", WX0, WX1, WZ0, NZ1, QY, EAVE); quoins("silver-quoins", WX0, SX1, VZ0, VZ1, QY, 53.4); quoins("wing-quoins", 211, 222, 42, 57, KY, EAVE); quoins("east-quoins", EX0, EX1, EZ0, EZ1, QY, 49.6)
 dress(kind="rockwrap", id="wing-crag-wrap", at=[216, 52.75], size=[12, 8.5], y=[0, KY], sides="nwe", out=0.6, width=1.5)
 
 # =====================================================================================================================================
@@ -282,19 +281,20 @@ place["areas"] = O([
     ("silver", [box(178.5, 188.5, -3, 2, 44.5, 54)]),
     ("gallery", [box(178.5, 186.6, 2, 49, 49.6, 55.4)]),
     ("lodgings", [box(178.5, 186.2, 2, 40, 42.4, 49.6)]),
-    ("roofs", [box(178.5, 222, 1, 57, 55.4, 64), box(196.1, 211.0, 48.9, 56, 50.2, 56)]),
+    ("roofs", [box(178.5, 222, 1, 57, 55.4, 64), box(196.1, 211.0, 48.9, 57.2, 49.9, 56)]),
     ("greatchamber", [box(186.6, 211.0, 40, 49, 49.6, 55.4), box(211.0, 215.2, 42, 48.8, 49.6, 55.4), box(202.6, 209.6, 41, 43.8, 47.4, 49.7)]),
     ("litroom", [box(211.0, 222, 42, 57, 49.6, 55.4)]),
     ("kitchen", [box(190.5, 210.2, 40.5, 49, 43.5, 49.6)]),
     ("whigs", [box(214.8, 222, 24.7, 42, 42.6, 49)]),
     ("lowvault", [box(214.2, 220.4, 26, 37, 38.5, 42.6)]),
     ("eastrange", [box(213, 222, -3, 24.7, 44, 51), box(212.2, 214.8, 24, 42.6, 44.5, 48), box(210.2, 221, 41, 48.5, 44, 48)]),
-    ("sump", [box(192.5, 210.0, 19, 37, 9.5, 18), box(202, 211.5, 36.4, 38.7, 9.5, 12.6), box(204.5, 218.7, 35.3, 46.0, 12.6, 18), box(215.4, 219.3, 42.8, 46.7, 12.6, 49.6)]),
+    ("sump", [box(192.5, 210.0, 19, 37, 9.5, 18), box(202, 211.5, 36.4, 38.7, 9.5, 12.6), box(209.5, 211.6, 33, 37, 9.35, 12.6), box(204.5, 218.7, 35.3, 46.0, 12.6, 18), box(215.4, 219.3, 42.8, 46.7, 12.6, 49.6)]),
     ("quad", [box(186.2, 213.0, -3, 40.5, 44.4, 60), box(193, 210.5, 23.6, 37, 37, 44.4)]),
     ("drain", [box(186.2, 214.5, -3.7, 30.2, 9.5, 44.4)]),
     ("green", [box(158, 178.5, 4, 50, 45.5, 60), box(169, 171.6, 49, 51.4, 46.9, 60), box(172, 178.5, -2, 4, 45.5, 60)]),
     ("ward", [box(86.6, 158, -36.5, 50), box(158, 178.5, -36.5, 4), box(178.5, 205, -36.5, -3, 46, 60)])])
 place["ground"] = G
+place["later"] = LATER + [O(id="muster-roll", area="silver", at=[187.2, -1.8, UP], note="the muster roll, nine months unpaid, and the order that brought the Honours here"), O(id="chairs-and-pallets", area="lodgings", note="a pallet under each sleeper: they stand until a lying pose is theirs")]
 place["doors"] = [O(link="watergate-postern", at=[148.25, 51.9], size=[0.5, 1.4], bottom=38, top=40.2, stone="iron"),
                   O(link="eastrange-whigs", at=[217.2, 24.4], size=[1.2, 0.4], bottom=KY, top=QY + 1.8),
                   O(link="greatchamber-litroom", at=[213.2, 49.1], size=[1.2, 0.4], bottom=UP, top=UP + 2.1),

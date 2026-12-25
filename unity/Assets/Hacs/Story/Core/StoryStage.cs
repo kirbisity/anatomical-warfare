@@ -102,11 +102,31 @@ namespace Hacs.Story
             WaterLevel = Place.Water == null ? (double?)null : Place.Water.Levels[StoryClock.Tide(Level, facts)];
             if (Wade != null) Wade.Raft = Raft;
             _raft = null;
+            _cutOff = 0;
+            _ebbing = false;
             Minds.Water = WaterAt;
             _wadedAt = World.Time;
         }
 
-        private double _wadedAt, _raftAt;
+        private double _wadedAt, _raftAt, _cutOff;
+        private bool _ebbing;
+
+        // A man cut off on a ledge does not wait for ever, nor wonder: after a while the bell goes by and the sea turns, he is told, and he sees the stones come up.
+        private void Ebb(StoryRun run, double dt)
+        {
+            StoryWater water = Place.Water;
+            double x = World.Fighters[0].X[P.Pelvis * 3], y = World.Fighters[0].X[P.Pelvis * 3 + 1] - 0.9, z = World.Fighters[0].X[P.Pelvis * 3 + 2], want = water.Levels[StoryClock.Tide(Level, run.Facts)];
+            bool on = false;
+            for (int i = 0; i < water.Ledges.Count && !on; i++) on = water.Ledges[i].Holds(x, z, y);
+            if (WaterLevel <= want + 1e-6 && want <= water.Levels[Level.Tides[0]]) _ebbing = false;
+            _cutOff = on && want > water.Levels[Level.Tides[0]] && WaterLevel > want - 1.5 ? _cutOff + dt : 0;
+            if (_cutOff < water.After) return;
+            _cutOff = 0;
+            _ebbing = true;
+            StoryClock.Pass(run.Facts, StoryClock.BellsUntil(Level, run.Facts, Level.Tides[0]));
+            run.Told.Add(new StoryTold { Type = "say", Word = "say.ebb", Id = "ebb" });
+        }
+
         private TerrainData _raft;
 
         // The place's ground with the waters' floors for whoever swims (StageWade.Raft): made when somebody first does, and again when the sea has moved a hand's breadth.
@@ -125,12 +145,14 @@ namespace Hacs.Story
         }
 
         // A step of it: the level creeps to the tide's, and every man in it is held, tired, wetted or drowned (StageWade).
-        private void Wash(StoryFacts facts)
+        private void Wash(StoryRun run)
         {
+            StoryFacts facts = run.Facts;
             if (Wade == null) return;
             double dt = Math.Max(0, Math.Min(0.1, World.Time - _wadedAt));
             _wadedAt = World.Time;
-            if (WaterLevel != null) WaterLevel += Math.Max(-Place.Water.Rise * dt, Math.Min(Place.Water.Rise * dt, Place.Water.Levels[StoryClock.Tide(Level, facts)] - WaterLevel.Value));
+            if (WaterLevel != null) Ebb(run, dt);
+            if (WaterLevel != null) WaterLevel += Math.Max(-(_ebbing ? Place.Water.Fall : Place.Water.Rise) * dt, Math.Min(Place.Water.Rise * dt, Place.Water.Levels[StoryClock.Tide(Level, facts)] - WaterLevel.Value));
             Wade.Step(World, WaterAt, dt);
         }
 
@@ -251,7 +273,7 @@ namespace Hacs.Story
         {
             StageFns.UpdateStage(World);
             StoryFacts facts = run.Facts;
-            Wash(facts);
+            Wash(run);
             Fighter me = World.Fighters[0];
             if (me.State == "out") run.Down = true;
             else

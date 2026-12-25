@@ -104,6 +104,7 @@ word("say.see_rock", "One window is lit, high on the north-east cliff. Every man
 word("say.hear_hole", "A chest. A lamp. A groan comes up the chute.", "一只箱子。一盏灯。呻吟声顺着滑道传上来。")
 word("say.read_cell", "A rope and block, a wet creel, slit wool sacks. They are already gone.", "滑车和绳子，一只湿鱼篓，割开的羊毛袋。它们早就走了。")
 word("say.empty_branks", "The branks lie in the straw as they lay.", "铁口枷照原样躺在稻草里。")
+word("say.ebb", "The sea has turned. The stones under you are coming up out of it.", "潮水回头了。脚下的石头正一块块露出来。")
 word("say.rest", "You sit by the fire. A bell goes by; the watch is relieved.", "你在火边坐下。一声钟过去，岗哨换了班。")
 word("say.death", "You wake by the last fire.", "你在上一堆火旁醒来。")
 word("say.locked", "It does not open from this side.", "从这一侧打不开。")
