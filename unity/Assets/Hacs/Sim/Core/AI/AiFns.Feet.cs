@@ -474,7 +474,7 @@ namespace Hacs.Sim.AI
         /// <summary>Where to run (AI.gunKite): of the points a stride off all round, the farthest from him with room behind it, not past him.</summary>
         public static double[] EscapePoint(AiData d, World world, Fighter fighter, Fighter opponent)
         {
-            double[] safe = StageEscape(world, fighter, opponent);
+            double[] safe = StageHooks.AskEscape(world, fighter, opponent);
             if (safe != null) return safe;
             var ai = d.Ai.Ai;
             var kite = ai.GunKite;

@@ -5,7 +5,7 @@
 // arrow, is ShotMemo's scratch too (empty between arrows in the source, so nothing lives across calls and a loaded world starts it empty).
 // Other slices' functions it calls: the merged ones by their owners' ports (C7.2 GroundContact, Knocks, Solver, WeaponPose; C7.3a Capsules;
 // C7.4a Contacts; C7.5b Mounted; C7.5e Flame; C7.5e's Tables.Moves for STYLES), the rest ShotPending placeholders (ShotShared.cs); the
-// census' keys it read through CensusGap (E4a typed all but world.hangFires), CensusGap.
+// census' keys it read through CensusGap, CensusGap.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -1002,17 +1002,22 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>A stage's damp powder (a stage may set `world.stage.damp`), else the world's. (Read only with a stage, as the source does.)</summary>
-        private static CfgWorldDamp DampSpec(World world) => CensusGap.Stage(world).Damp ?? world.Tables.Config.World.Damp;
+        private static CfgWorldDamp DampSpec(World world) => StageHooks.AskDamp(world) ?? world.Tables.Config.World.Damp;
 
         /// <summary>
-        /// Level mode, one pull of a matchlock's trigger on bad powder: what happens to the charge, or null when the shot is sound: 'click',
-        /// 'reprime', 'puff', 'hang'.
+        /// On a stage, one pull of a gun's trigger: what happens to the charge, or null when the shot is sound: 'click', 'reprime', 'puff', 'hang'.
+        /// How often it fails is the stage's own powder (IStage.Damp) where it sets one; else the gun's own, as in any battle: dry (`misfire`), or in
+        /// rain (`rules.rain`) with its match and pan wet (`rainMisfire`). It hangs only on damp powder: the stage's, or a gun's the rain gets at,
+        /// and there no oftener than the gun fails in rain. (The source drew every shot of every stage from WORLD.damp, wet or dry: the bad powder of
+        /// its made-up lore.) What a failure is, and how long a hung shot smoulders, WORLD.damp's still.
         /// </summary>
         public static string DampShot(World world, Fighter fighter, Weapon weapon, WeaponShot shot)
         {
-            CfgWorldDamp spec = DampSpec(world);
+            CfgWorldDamp own = StageHooks.AskDamp(world), spec = own ?? world.Tables.Config.World.Damp;
+            double? wet = world.Rules?.Rain == true ? shot.RainMisfire : null;
+            double misfire = own?.Misfire ?? wet ?? shot.Misfire, hangs = own?.HangFire ?? (wet == null ? 0 : Js.Min(spec.HangFire, wet.Value));
             Rng random = world.Rng;
-            if (random.Next() < spec.Misfire)
+            if (random.Next() < misfire)
             {
                 CfgWorldDampMisfireKinds kinds = spec.MisfireKinds;
                 // Object.entries(spec.misfireKinds), in config.js's order: click, puff, reprime.
@@ -1039,19 +1044,21 @@ namespace Hacs.Sim.Physics
                 }
                 return kind;
             }
-            return random.Next() < spec.HangFire ? "hang" : null;
+            return random.Next() < hangs ? "hang" : null;
         }
 
         /// <summary>A shot that hung fire, going off now (if the man still holds the gun; else it spends itself on the floor).</summary>
         private static void GoOffHanging(World world, Fighter fighter)
         {
-            List<HangFire> list = CensusGap.HangFires(world);
+            List<HangFire> list = world.HangFires;
             for (int index = list.Count - 1; index >= 0; index -= 1)
             {
                 HangFire entry = list[index];
                 if (entry.Fighter != fighter.Id || world.Time < entry.At) continue;
                 list.RemoveAt(index);
-                if (fighter.State != "out" && entry.Weapon.Held) Fire(world, fighter, entry.Weapon, entry.AimedAt, entry.AimedId, true);
+                // (A pistol of the belt is let fall a moment after its trigger is pulled, hung or not: BeltPistolFns.)
+                bool held = entry.Weapon.Held && (entry.Weapon.Spec.Belt != true || fighter.Pistolling?.Dropped == false);
+                if (fighter.State != "out" && held) Fire(world, fighter, entry.Weapon, entry.AimedAt, entry.AimedId, true);
             }
         }
 
@@ -1061,8 +1068,7 @@ namespace Hacs.Sim.Physics
         /// </summary>
         public static void Reload(World world, Fighter fighter, double dt)
         {
-            List<HangFire> hangFires = CensusGap.HangFires(world);
-            if (hangFires != null && hangFires.Count > 0) GoOffHanging(world, fighter);
+            if (world.HangFires != null && world.HangFires.Count > 0) GoOffHanging(world, fighter);
             Weapon weapon = fighter.Weapon;
             if (weapon == null || !weapon.Held || weapon.Spec.Shot == null || weapon.Loaded) return;
             if (fighter.Reloading != true || fighter.State != "up" || fighter.Punch != null) return;
@@ -1279,7 +1285,7 @@ namespace Hacs.Sim.Physics
                 // A comrade on the line: he holds the shot (and keeps the charge).
                 if (ComradeInLine(world, fighter, weapon, aimedAt)) return;
                 // Level mode, bad powder: the shot may only click or fail to prime, which spends nothing or little (dampShot).
-                string damp = CensusGap.Stage(world) != null && shot.Bolt != true ? DampShot(world, fighter, weapon, shot) : null;
+                string damp = world.Stage != null && shot.Bolt != true ? DampShot(world, fighter, weapon, shot) : null;
                 if (damp == "click" || damp == "reprime") return;
                 // Several barrels (the three-eyed gun) or a magazine (`rounds`): each shot in turn, empty after the last.
                 weapon.Charges = (weapon.Charges ?? shot.Rounds ?? shot.Barrels ?? 1) - 1;
@@ -1299,10 +1305,13 @@ namespace Hacs.Sim.Physics
                 {
                     CfgWorldDamp spec = DampSpec(world);
                     double at = world.Time + spec.HangMin + random.Next() * (spec.HangMax - spec.HangMin);
-                    throw CensusGap.Write("world.hangFires (a shot hung fire at " + Js.NumberToString(at) + ")", "ranged.js:1117");
+                    if (world.HangFires == null) world.HangFires = new List<HangFire>();
+                    world.HangFires.Add(new HangFire { Fighter = fighter.Id, Weapon = weapon, AimedAt = aimedAt, AimedId = aimedId, At = at });
+                    world.Events.Add(new SimEvent { Time = world.Time, Kind = "hangfire", Fighter = fighter.Id, Effects = new List<string> { "the charge smoulders and does not go" } });
+                    return;
                 }
                 // In rain (a level's `rules.rain`), a gun's wet powder: its own `rainMisfire`.
-                if (CensusGap.Stage(world) == null && random.Next() < (world.Rules?.Rain == true ? shot.RainMisfire ?? shot.Misfire : shot.Misfire))
+                if (world.Stage == null && random.Next() < (world.Rules?.Rain == true ? shot.RainMisfire ?? shot.Misfire : shot.Misfire))
                 {
                     world.Events.Add(new SimEvent { Time = world.Time, Kind = "misfire", Fighter = fighter.Id, Effects = new List<string> { "flash in the pan" } });
                     return;

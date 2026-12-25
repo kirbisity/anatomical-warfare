@@ -1,7 +1,6 @@
 // src/ai.js's mind, part 2 (slice C8c): the rout, the yield, and fear itself (ai.js:3725-4065, less relentless and knowsNoFear, C8b6's), line
-// for line in the source's order. The draws are the world's generator (world.Rng), drawn where and as often as the source draws. A function
-// another lane owns, or no think lane, is called through AiFns.MindPending.cs: foeOf (C8e), knowsNoFear, generalFear, shockFear (C8b6),
-// crawlOnBrokenLimb (C8d), finalcharge.js finalChargeNerve (B5), level mode's world.stage.rout. physics.js legShare is Wounding.LegShare,
+// for line in the source's order. The draws are the world's generator (world.Rng), drawn where and as often as the source draws. Level
+// mode's world.stage.rout is the stage's own (Engine/Stage.Hooks.cs AskRout). physics.js legShare is Wounding.LegShare,
 // whose legBroken is still WoundsPending's placeholder (A8b-2's swap).
 using System;
 using System.Collections.Generic;
@@ -67,7 +66,7 @@ namespace Hacs.Sim.AI
             Side side = SideOf(world, fighter.Corner);
             // An open arena (level mode) is never fled over: a stage's garrison runs for its section's rear instead (levelmode/awareness.js).
             // (`world.stage?.rout?.(world, fighter, opponent) ?? false`.)
-            if (world.Arena.Open == true) return world.Stage?.Rout != null && MindPending.StageRout(world, fighter, opponent);
+            if (world.Arena.Open == true) return world.Stage?.Rout != null && StageHooks.AskRout(world, fighter, opponent);
             if (side?.Rear == null || side.Men < spec.MinSide) return false;
             if (GivesUp(d, world, fighter, dt)) return true;
             double[] at = { HipX(fighter), HipZ(fighter) };
