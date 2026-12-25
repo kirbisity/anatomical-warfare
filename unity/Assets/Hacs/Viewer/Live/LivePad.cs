@@ -62,8 +62,8 @@ namespace Hacs.Viewer
         public void Look(Vector3 eye, Vector3 at)
         {
             if (Placed) return;
-            _eyeX = eye.x; _eyeZ = -eye.z;
-            _atX = at.x; _atZ = -at.z;
+            _eyeX = eye.x; _eyeZ = SimDrawn.Z(eye.z);
+            _atX = at.x; _atZ = SimDrawn.Z(at.z);
             _hasView = true;
         }
 
@@ -112,18 +112,19 @@ namespace Hacs.Viewer
         public bool Step(LivePlayer me, double now, double dt)
         {
             if (!Played || me == null || me.Fighter != Player) return false;
+            // (the camera works in the place's plan, as the page's did: the drawn world with its z turned over)
             var input = new FollowCam.Input
             {
-                Me = new[] { me.MeX, me.MeY, me.MeZ },
-                Facing = me.Facing,
+                Me = new[] { me.MeX, me.MeY, Hacs.Sim.SimSpace.Plan(me.MeZ) },
+                Facing = Hacs.Sim.SimSpace.Plan(me.Facing),
                 Down = me.Is(LivePlayer.Down),
-                Foe = me.HasFoe ? new[] { me.FoeX, me.FoeY, me.FoeZ } : null,
+                Foe = me.HasFoe ? new[] { me.FoeX, me.FoeY, Hacs.Sim.SimSpace.Plan(me.FoeZ) } : null,
                 Running = me.Is(LivePlayer.Running),
                 Speed = Math.Sqrt(me.VelocityX * me.VelocityX + me.VelocityZ * me.VelocityZ),
-                Velocity = new[] { me.VelocityX, 0, me.VelocityZ },
+                Velocity = new[] { me.VelocityX, 0, Hacs.Sim.SimSpace.Plan(me.VelocityZ) },
                 Room = Room,
                 Moving = me.Is(LivePlayer.Moving),
-                Intent = me.HasIntent ? new[] { me.IntentX, me.IntentZ } : null,
+                Intent = me.HasIntent ? new[] { me.IntentX, Hacs.Sim.SimSpace.Plan(me.IntentZ) } : null,
                 Aspect = Aspect,
             };
             StepOn(input, now, dt);
@@ -147,8 +148,8 @@ namespace Hacs.Viewer
             eye = arm.Position;
             Pulled = arm.Pulled;
             Room = arm.Distance / Math.Max(1e-6, arm.Distance + arm.Pulled);
-            _eyeX = eye[0]; _eyeZ = eye[2];
-            _atX = Orbit.Target[0]; _atZ = Orbit.Target[2];
+            _eyeX = eye[0]; _eyeZ = Hacs.Sim.SimSpace.Plan(eye[2]);
+            _atX = Orbit.Target[0]; _atZ = Hacs.Sim.SimSpace.Plan(Orbit.Target[2]);
             Eye = new Vector3((float)eye[0], (float)eye[1], (float)-eye[2]);
             Target = new Vector3((float)Orbit.Target[0], (float)Orbit.Target[1], (float)-Orbit.Target[2]);
             Placed = true;

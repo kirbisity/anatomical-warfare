@@ -611,12 +611,12 @@ namespace Hacs.Viewer.Showcase
             return ShoveKeyOf(ray.origin, ray.direction);
         }
 
-        /// <summary>The shove key of a ray (the frames' axes are the sim's).</summary>
+        /// <summary>The shove key of a ray as drawn, in the simulation's axes.</summary>
         public static string ShoveKeyOf(Vector3 origin, Vector3 dir)
         {
             System.Globalization.CultureInfo c = System.Globalization.CultureInfo.InvariantCulture;
-            return HostPad.ShovePrefix + origin.x.ToString("R", c) + "," + origin.y.ToString("R", c) + "," + origin.z.ToString("R", c) + ","
-                + dir.x.ToString("R", c) + "," + dir.y.ToString("R", c) + "," + dir.z.ToString("R", c);
+            return HostPad.ShovePrefix + origin.x.ToString("R", c) + "," + origin.y.ToString("R", c) + "," + SimDrawn.Z(origin.z).ToString("R", c) + ","
+                + dir.x.ToString("R", c) + "," + dir.y.ToString("R", c) + "," + SimDrawn.Z(dir.z).ToString("R", c);
         }
 
         private void Used(ref bool used)

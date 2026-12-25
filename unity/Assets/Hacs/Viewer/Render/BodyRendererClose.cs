@@ -228,7 +228,7 @@ namespace Hacs.Viewer
             LivePlayer me = (source as LiveJsFrames)?.Player;
             _played = me != null && me.Fighter < _men.Length ? me.Fighter : -1;
             if (_played < 0 || !me.HasFoe || !me.Is(LivePlayer.Locked)) { _lockedOn = -1; return; }
-            var foe = new Vector3((float)me.FoeX, (float)me.FoeY, -(float)me.FoeZ);
+            var foe = new Vector3((float)me.FoeX, (float)me.FoeY, SimDrawn.Z((float)me.FoeZ));
             // (he is where he was a tick ago, so the man locked on keeps the name while he is about there)
             if (_lockedOn >= 0 && _lockedOn < _men.Length && (frame.Particle(_lockedOn, P.Pelvis) - foe).sqrMagnitude < 0.25f) return;
             _lockedOn = -1;

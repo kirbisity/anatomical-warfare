@@ -191,8 +191,10 @@ namespace Hacs.Viewer.Showcase.Places
             if ((hour != null || PlaceHours.Weather != null || coastDay) && PlaceHours.Compose(place, hour, coastDay ? "fair" : asked, r.Data?.Weather) is WeatherPreset sky)
             {
                 string level_ = r.Level;
+                ResolvedLook own = r;
                 r = PlaceLookResolver.ResolvePreset(place, sky, Tier, Data);
                 r.Level = level_;
+                r.Hour = PlaceHours.LightFor(place, hour, coastDay ? "fair" : asked, own, r);
             }
             _resolved[key] = r;
             _lastPlace = place; _last = r; _lastSet = true;

@@ -139,15 +139,15 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(blue.Count, Is.EqualTo(3));
             Assert.That(bout.Setup.Muster, Is.InstanceOf<MusterSetup>());
 
-            // The red side was put by hand: each man stands at his place (x, z in the arena's frame), to the room a man's own body makes of it.
+            // The red side was put by hand: each man stands at his place (x, z by the place's plan, SimSpace.Plan: right of the sheet's middle, right of the field's), to the room a man's own body makes of it.
             for (int i = 0; i < 3; i++)
             {
-                double x = red[i].X[P.Pelvis * 3], z = red[i].X[P.Pelvis * 3 + 2];
+                double x = red[i].X[P.Pelvis * 3], z = SimSpace.Plan(red[i].X[P.Pelvis * 3 + 2]);
                 Assert.That(x, Is.EqualTo(places[i][0]).Within(1.0), "red man " + i + " stands at his place's depth");
                 Assert.That(z, Is.EqualTo(places[i][1]).Within(1.0), "red man " + i + " stands at his place's width");
             }
-            Assert.That(red[0].X[P.Pelvis * 3 + 2], Is.LessThan(red[1].X[P.Pelvis * 3 + 2]), "in the order he put them");
-            Assert.That(red[1].X[P.Pelvis * 3 + 2], Is.LessThan(red[2].X[P.Pelvis * 3 + 2]));
+            Assert.That(SimSpace.Plan(red[0].X[P.Pelvis * 3 + 2]), Is.LessThan(SimSpace.Plan(red[1].X[P.Pelvis * 3 + 2])), "in the order he put them");
+            Assert.That(SimSpace.Plan(red[1].X[P.Pelvis * 3 + 2]), Is.LessThan(SimSpace.Plan(red[2].X[P.Pelvis * 3 + 2])));
             foreach (Fighter f in blue) Assert.That(f.X[P.Pelvis * 3], Is.GreaterThan(0), "the side drawn up by its level stands on its own side");
         }
 
@@ -159,7 +159,7 @@ namespace Hacs.Menu.Setup.Tests
             double ZOfFirstRed(string muster)
             {
                 GameBout bout = GameEntries.Create(GameEntry.Parse(GameRequest.Battle(Battle, musterJson: muster).EntryJson()), 3, Content);
-                foreach (Fighter f in bout.World.Fighters) if (f.Corner == "red") return f.X[P.Pelvis * 3 + 2];
+                foreach (Fighter f in bout.World.Fighters) if (f.Corner == "red") return SimSpace.Plan(f.X[P.Pelvis * 3 + 2]);
                 throw new InvalidOperationException("no red man");
             }
             double a = ZOfFirstRed(MusterJson(places)), b = ZOfFirstRed(MusterJson(shifted));

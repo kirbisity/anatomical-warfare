@@ -55,7 +55,7 @@ namespace Hacs.Viewer.Editor
                     BoneFrame[] frames = viewer.Bodies.FramesOf(man) ?? throw new InvalidOperationException("man " + man + " is not posed");
                     BoneFrame head = frames[Rig.Head], pelvis = frames[Rig.Pelvis];
                     // JS vectors into Unity's axes: z negated
-                    Vector3 J(D3 v) => new Vector3((float)v.X, (float)v.Y, -(float)v.Z);
+                    Vector3 J(D3 v) => SimDrawn.At(v);
                     Camera camera = viewer.ViewCamera;
                     Vector3 at, from;
                     if (view == "hip")

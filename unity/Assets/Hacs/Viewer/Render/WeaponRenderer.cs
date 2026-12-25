@@ -56,12 +56,14 @@ namespace Hacs.Viewer
         /// <summary>Whether a weapon of the source's table has a mesh (else FigureRenderer draws its rod).</summary>
         public bool HasWeaponMesh(int kind) => kind >= 0 && kind < _weaponMesh.Length && _weaponMesh[kind] >= 0;
 
-        /// <summary>Tie the source's weapon and shield tables to the meshes (once for a source; a new source is tied again).</summary>
+        /// <summary>Tie the source's weapon and shield tables to the meshes (once for a source; a new source is tied again, and a live one whose tables have grown).</summary>
         public void Bind(IFrameSource source)
         {
-            if (ReferenceEquals(_source, source)) return;
+            // (a live fight's tables grow: Hattin's lost shields named a kind past the first table, and the frame broke off there)
+            bool same = ReferenceEquals(_source, source);
+            if (same && source.Weapons.Count == _weaponMesh.Length && source.Shields.Count == _shieldMesh.Length) return;
             _source = source;
-            _bore = System.Array.Empty<int>();
+            if (!same) _bore = System.Array.Empty<int>();
             var weapons = source.Weapons;
             _weaponMesh = new int[weapons.Count];
             _weaponTint = new Color32[weapons.Count];
@@ -232,15 +234,15 @@ namespace Hacs.Viewer
                 LiveBow bow = bows[n];
                 if (bow.Fighter != i || bow.Draw <= 0.05f) continue;
                 if (!WeaponPlacement.Weapon(f.MainArms, i * 9, out Matrix4x4 m)) return;
-                // (the mesh space is the JS one mirrored in z: the JS bow's z = -Bend, here +Bend, and the mark's way +z here -z)
-                Vector3 tip0 = m.MultiplyPoint3x4(new Vector3(0f, -bow.Handle, Bend));
-                Vector3 tip1 = m.MultiplyPoint3x4(new Vector3(0f, bow.Length, Bend));
-                Vector3 rest = m.MultiplyPoint3x4(new Vector3(0f, 0f, Bend));
+                // (the bow's own axes: its tips at z = -Bend, the mark's way +z)
+                Vector3 tip0 = m.MultiplyPoint3x4(new Vector3(0f, -bow.Handle, SimDrawn.Z(-Bend)));
+                Vector3 tip1 = m.MultiplyPoint3x4(new Vector3(0f, bow.Length, SimDrawn.Z(-Bend)));
+                Vector3 rest = m.MultiplyPoint3x4(new Vector3(0f, 0f, SimDrawn.Z(-Bend)));
                 Vector3 nock = Vector3.Lerp(rest, bow.Hand, Mathf.Min(1f, bow.Draw * 1.1f));
                 PutCord(tip0, nock);
                 PutCord(nock, tip1);
                 Vector3 grip = m.MultiplyPoint3x4(Vector3.zero);
-                PutArrow(nock, grip - nock + m.MultiplyVector(new Vector3(0f, 0f, -0.05f)), ShotMeshes.ArrowLength);
+                PutArrow(nock, grip - nock + m.MultiplyVector(new Vector3(0f, 0f, SimDrawn.Z(0.05f))), ShotMeshes.ArrowLength);
                 return;
             }
         }

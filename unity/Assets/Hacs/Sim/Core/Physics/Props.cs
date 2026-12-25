@@ -287,7 +287,7 @@ namespace Hacs.Sim.Physics
                 }
                 Arena arena = world.Arena;
                 Bounce(prop, spec, 0, arena.HalfX + 0.3, arena.HalfX + 0.3);
-                Bounce(prop, spec, 2, arena.HalfZ + 0.3, arena.Drop != null ? arena.Drop.To : arena.HalfZ + 0.3);
+                Bounce(prop, spec, 2, arena.Drop != null && arena.Drop.Turned ? arena.Drop.To : arena.HalfZ + 0.3, arena.Drop != null && !arena.Drop.Turned ? arena.Drop.To : arena.HalfZ + 0.3);
             }
         }
 

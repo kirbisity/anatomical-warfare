@@ -84,9 +84,9 @@ namespace Hacs.Viewer
             {
                 Vector3 p = built.Points[v], q = built.Normals[v];
                 Vector4 t = built.Tangents[v];
-                points[v] = new Vector3(p.x, p.y, -p.z);
-                normals[v] = new Vector3(q.x, q.y, -q.z);
-                tangents[v] = new Vector4(t.x, t.y, -t.z, 1);
+                points[v] = new Vector3(p.x, p.y, SimDrawn.Z(p.z));
+                normals[v] = new Vector3(q.x, q.y, SimDrawn.Z(q.z));
+                tangents[v] = new Vector4(t.x, t.y, SimDrawn.Z(t.z), 1);
             }
             var mesh = new Mesh { name = "hair " + name, indexFormat = IndexFormat.UInt32 };
             mesh.vertices = points;
@@ -118,7 +118,7 @@ namespace Hacs.Viewer
             for (int v = 0; v < n; v++)
             {
                 int a = draw.Anchors[v] * 3;
-                draw.Offsets[v] = a >= 0 && a < rest.Length ? points[v] - new Vector3(rest[a], rest[a + 1], -rest[a + 2]) : Vector3.zero;
+                draw.Offsets[v] = a >= 0 && a < rest.Length ? points[v] - new Vector3(rest[a], rest[a + 1], SimDrawn.Z(rest[a + 2])) : Vector3.zero;
             }
             draw.Block = HairBlock(cast, g.Scalp);
             if (crowd)

@@ -27,7 +27,7 @@ namespace Hacs.Player
         /// <summary>Which way he faces, from his hips.</summary>
         private static Vector3 Facing(BattleViewer v, int man)
         {
-            Vector3 ahead = Vector3.Cross(At(v, man, Hacs.Sim.P.LHip) - At(v, man, Hacs.Sim.P.RHip), Vector3.up);
+            Vector3 ahead = SimDrawn.Cross(At(v, man, Hacs.Sim.P.LHip) - At(v, man, Hacs.Sim.P.RHip), Vector3.up);
             ahead.y = 0;
             return ahead.sqrMagnitude > 1e-6f ? ahead.normalized : Vector3.right;
         }

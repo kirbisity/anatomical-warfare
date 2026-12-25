@@ -105,7 +105,8 @@ namespace Hacs.Sim.Tests
                 RunOrders(world, player, 1);
                 foreach (Fighter fighter in Hearing(men))
                 {
-                    if (!(fighter.WalkSpeed > 0) || fighter.State != "up") continue;
+                    // (no horseman: in the saddle, or getting down from it, his knees bent as he lands, he is not on the march)
+                    if (fighter.Mount != null || world.Events.Exists(e => e.Kind == "unhorsed" && e.Fighter == fighter.Id && world.Time - e.Time < 2) || !(fighter.WalkSpeed > 0) || fighter.State != "up") continue;
                     marching++;
                     double foot = Js.Min(fighter.X[P.LFoot * 3 + 1], fighter.X[P.RFoot * 3 + 1]);
                     if (fighter.X[P.Head * 3 + 1] - foot < 0.7 * fighter.Body.HeightM) low.Add(fighter.Id + " at " + second + " s");

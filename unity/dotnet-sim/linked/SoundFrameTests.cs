@@ -125,6 +125,7 @@ namespace Hacs.Sim.Tests
                 Assert.That(typed.Sound[p], Is.Empty, "packet " + p);
                 Assert.That(frame.HasEvents, Is.True, "packet " + p);
                 Assert.That(frame.Winner, Is.EqualTo(whole.Str("winner")));
+                Assert.That(frame.Time, Is.EqualTo(whole.Num("time")), "packet " + p + ": the fight's clock");
                 List<AudioJson> want = whole["events"].Items;
                 Assert.That(frame.Events.Count, Is.EqualTo(want.Count), "packet " + p + ": the events");
                 for (int i = 0; i < want.Count; i++, events++)

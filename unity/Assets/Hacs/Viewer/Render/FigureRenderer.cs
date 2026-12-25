@@ -155,7 +155,7 @@ namespace Hacs.Viewer
         private void Feet(Vector3 lHip, Vector3 rHip, Vector3 lFo, Vector3 rFo, float foot, Color32 boot)
         {
             // feet point where he faces: up x (left hip - right hip), the JS body's own frame (x forward, z left): in Unity axes, forward = (lHip - rHip) x up
-            Vector3 face = Vector3.Cross(lHip - rHip, Vector3.up);
+            Vector3 face = SimDrawn.Cross(lHip - rHip, Vector3.up);
             face.y = 0;
             face = face.sqrMagnitude > 1e-6f ? face.normalized : Vector3.forward;
             Limb(lFo, lFo + face * 0.16f, foot * 1.1f, boot); Limb(rFo, rFo + face * 0.16f, foot * 1.1f, boot);
