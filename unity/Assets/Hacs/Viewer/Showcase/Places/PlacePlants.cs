@@ -255,7 +255,7 @@ namespace Hacs.Viewer.Showcase.Places
             float reachWas = look.GrassReach;
             look.GrassReach = Mathf.Min(look.GrassReach, StoodReach);
             int count = (int)(look.Grass * Mathf.Clamp01(grassShare) * (look.GrassReach * look.GrassReach) / Mathf.Max(1f, reachWas * reachWas));
-            var green = Models(shader, "grass_medium_02:a|grass_medium_01:d|grass_medium_02:a|grass_medium_01:e|grass_medium_02:b", m => Blade(m, look, colours[0]));
+            var green = Models(shader, "grass_medium_02:a|grass_medium_01:d|grass_medium_02:a|grass_medium_01:e|grass_medium_02:b", m => Blade(m, look, LowLeaf(key, colours[0])));
             var straw = Models(shader, "grass_medium_02:a|grass_medium_01:d|grass_medium_02:a|grass_medium_01:e|grass_medium_02:b", m => Blade(m, look, colours[1]));
             if (green.Length > 0 && straw.Length > 0)
             {
