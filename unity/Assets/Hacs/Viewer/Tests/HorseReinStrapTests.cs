@@ -74,5 +74,29 @@ namespace Hacs.Viewer.Tests
             }
             finally { Object.DestroyImmediate(mesh); }
         }
+
+        /// <summary>A horse at a gallop and turning, drawn twice between two of the fight's frames (the chain does not step for the second): his tail's root is on his dock all the same.</summary>
+        [Test]
+        public void TheTailStaysOnTheDockBetweenTheFightsFrames()
+        {
+            TackModel model = TackFile.FromBytes(Resources.Load<TextAsset>("hacs-horsetack").bytes).Models[0];
+            var hang = new HorseHang(model);
+            var motion = new HairMotion { Pace = 1, Stream = 0.5 };
+            float[] at = null;
+            for (int step = 0; step <= 41; step++)
+            {
+                double t = step / 60.0 + (step == 41 ? 0.008 : 0), yaw = 1.5 * t, x = 9 * t;
+                double[] frame = { System.Math.Cos(yaw), 0, -System.Math.Sin(yaw), 0, 0, 1, 0, 0, System.Math.Sin(yaw), 0, System.Math.Cos(yaw), 0, x, 0, 0, 1 };
+                hang.UpdateTail(frame, motion, step == 41 ? 0 : 1.0 / 60);
+                at = hang.TailPositions;
+            }
+            var root = new Vector3((float)(model.TailRootX + (HorseBaseData.DockRoot[0] - HorseBaseData.DockEnd[0]) * model.Withers), (float)(model.TailRootY + (HorseBaseData.DockRoot[1] - HorseBaseData.DockEnd[1]) * model.Withers), 0);
+            for (int strand = 0; strand < HorseHang.TailStrands; strand++)
+            {
+                int v = strand * HorseHang.TailPlaces * 6;
+                var middle = new Vector3(at[v] + at[v + 3], at[v + 1] + at[v + 4], at[v + 2] + at[v + 5]) * 0.5f;
+                Assert.That((middle - root).magnitude, Is.LessThan(0.06f * (float)model.Withers), "lock " + strand);
+            }
+        }
     }
 }

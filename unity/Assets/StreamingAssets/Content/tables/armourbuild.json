@@ -1378,6 +1378,20 @@
         }
       }
     },
+    "officerCoat": {
+      "note": "the line's coat without its belts and pouches, a sash and epaulettes; estimate",
+      "places": {
+        "head": {
+          "kg": 0.5
+        },
+        "trunk": {
+          "kg": 1.8
+        },
+        "hips": {
+          "kg": 0.6
+        }
+      }
+    },
     "crossbelts": {
       "note": "belts, pouches and coat; estimate from the pieces the kit draws",
       "places": {

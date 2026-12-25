@@ -72,7 +72,7 @@ namespace Hacs.Player
             files.AddRange(StoryPlace.Parts());
             foreach (string part in files)
             {
-                if (!content.Has("stories/" + Story + "/" + part)) continue;
+                if (!content.Has("stories/" + Story + "/" + part) || !StoryHost.Setting(Story).Solids) continue;
                 var mesh = new TownMesh();
                 ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass"));
                 _kit.Lay("story " + part, mesh);
@@ -92,6 +92,7 @@ namespace Hacs.Player
             }
             _kit.Begin("story lights");
             for (int i = 0; i < _place.Lights.Count; i++) Lamp(_place.Lights[i], i);
+            if (_iron != null) _kit.Lay("story braziers", _iron);
             // (the windlass where the story has one: two oak cheeks, the drum between them with its bars, by the wall)
             foreach (StorySpot spot in _place.Spots)
             {
@@ -197,6 +198,8 @@ namespace Hacs.Player
         }
 
         // A light of the place: a lantern on its post where men stand, a fire where one is rested at; the light itself where the data has it.
+        private TownMesh _iron;
+
         private void Lamp(StoryLight lamp, int index)
         {
             double floor = lamp.Y ?? FloorAt(lamp.At[0], lamp.At[1] + 0.0);
@@ -205,9 +208,8 @@ namespace Hacs.Player
             {
                 // (an iron basket of fire on three legs, knee high: the torches' own flame in it, its light low and warm)
                 double bx = lamp.At[0], bz = lamp.At[1];
-                foreach (double[] leg in new[] { new[] { -0.2, -0.14 }, new[] { 0.2, -0.14 }, new[] { 0.0, 0.22 } })
-                    _kit.Box("darkwood", At(bx + leg[0], floor, bz + leg[1]), new Vector3(0.04f, 0.55f, 0.04f), 0f);
-                _kit.Box("darkwood", At(bx, floor + 0.55, bz), new Vector3(0.5f, 0.22f, 0.5f), 0f);
+                _iron ??= new TownMesh();
+                ScotsKit.Brazier(_iron, Hacs.Sim.SimSpace.Z, new ScotsStyle(), bx, floor, bz, true);
                 _fires.Add(At(bx, floor + 0.78, bz));
                 _fireSizes.Add(0.9f);
                 var basket = new GameObject("story light " + index + " brazier") { hideFlags = HideFlags.DontSave };
@@ -221,6 +223,27 @@ namespace Hacs.Player
                 fireLight.shadows = LightShadows.Soft;
                 _flames.Add(fireLight);
                 _bright.Add(fireLight.intensity);
+                return;
+            }
+            if (lamp.Show == "cresset")
+            {
+                // (an iron cup on a bracket at head height, its fire burnt low: a small flame and a short warm light, with shadows, so what stands by it has a shape)
+                double cx = lamp.At[0], cz = lamp.At[1];
+                _kit.Box("darkwood", At(cx, floor + 1.55, cz), new Vector3(0.16f, 0.1f, 0.16f), 0f);
+                _kit.Box("darkwood", At(cx + 0.14, floor + 1.5, cz), new Vector3(0.26f, 0.04f, 0.04f), 0f);
+                _fires.Add(At(cx, floor + 1.68, cz));
+                _fireSizes.Add(0.3f);
+                var cup = new GameObject("story light " + index + " cresset") { hideFlags = HideFlags.DontSave };
+                cup.transform.SetParent(transform, false);
+                cup.transform.localPosition = At(cx - 0.3, floor + 1.8, cz);
+                Light low = cup.AddComponent<Light>();
+                low.type = LightType.Point;
+                low.color = new Color(1f, 0.5f, 0.2f);
+                low.range = (float)lamp.Reach * 1.6f;
+                low.intensity = 6f * (float)lamp.Lit;
+                low.shadows = LightShadows.Soft;
+                _flames.Add(low);
+                _bright.Add(low.intensity);
                 return;
             }
             if (lamp.Show != null)

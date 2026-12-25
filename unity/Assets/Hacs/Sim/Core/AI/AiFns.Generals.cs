@@ -183,14 +183,14 @@ namespace Hacs.Sim.AI
                     for (int i = 0; i < world.Fighters.Count; i++)
                     {
                         Fighter fighter = world.Fighters[i];
-                        if (fighter.GuardOf == now.Id && !playerIds.Contains(fighter.Id) && StillFighting(fighter)) retinue.Add(fighter.Id);
+                        if (fighter.GuardOf == now.Id && string.IsNullOrEmpty(fighter.Weapon?.Spec.Flag) && !playerIds.Contains(fighter.Id) && StillFighting(fighter)) retinue.Add(fighter.Id);
                     }
                 }
                 var loose = new List<Fighter>();
                 for (int i = 0; i < world.Fighters.Count; i++)
                 {
                     Fighter fighter = world.Fighters[i];
-                    if (fighter.Corner == corner && fighter != now && !playerIds.Contains(fighter.Id) && fighter.Slot == null && StillFighting(fighter)
+                    if (fighter.Corner == corner && fighter != now && !playerIds.Contains(fighter.Id) && fighter.Slot == null && string.IsNullOrEmpty(fighter.Weapon?.Spec.Flag) && StillFighting(fighter)
                         && SuccessorApart(fighter, at) < spec.GuardFrom && !retinue.Contains(fighter.Id)) loose.Add(fighter);
                 }
                 Js.StableSort(loose, (a, b) => SuccessorApart(a, at) - SuccessorApart(b, at));

@@ -50,6 +50,15 @@ namespace Hacs.Viewer.Audio
             return clip;
         }
 
+        /// <summary>A clip of the game's own making, kept under that name as a sample is.</summary>
+        public void Put(string name, float[] samples, int rate)
+        {
+            if (_clips.TryGetValue(name, out AudioClip had) && had != null) return;
+            AudioClip clip = AudioClip.Create(name, samples.Length, 1, rate, false);
+            clip.SetData(samples, 0);
+            _clips[name] = clip;
+        }
+
         private AudioClip Load(string key)
         {
             try

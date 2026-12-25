@@ -259,31 +259,17 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
-        public void SteelIsPutUpAndDrawnAndStaysUpThroughARestAndASave()
+        public void SteelPutUpIsWhatTheCoatAsksAndStaysUpThroughARest()
         {
             StoryRun run = Night(out StoryStage stage);
-            Fighter me = stage.World.Fighters[0];
-            string kind = me.Weapon.Kind;
-            double hand = me.InvMass[P.RHand];
             Assert.That(stage.Minds.Signs(stage.World, run.Facts).SteelUp, Is.False);
-            Assert.That(stage.Steel(run.Facts), Is.True);
-            Advance(run, 1);
-            Assert.That(me.Weapon.Held, Is.False);
-            Assert.That(me.State, Is.EqualTo("up"));
-            Assert.That(stage.Minds.Signs(stage.World, run.Facts).SteelUp, Is.True, "what the coat and the bowl ask");
-            StoryRun back = StoryRun.Load(Level, run.Save(), new StoryStage(StoryFiles.Tables, Level, StoryPlace.Load(StoryFiles.Content, "dunnottar"), StoryCast.Player(StoryFiles.Tables, Level.Settings), 1));
-            Assert.That(StageSteel.Out(back.Stage.World.Fighters[0]), Is.False);
+            run.Facts.Marks.Add("steel_up");
+            Assert.That(stage.Minds.Signs(stage.World, run.Facts).SteelUp, Is.True);
             At(run, "rest", "moor", 60);
             Advance(run, 0.1);
             run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "moor" });
-            Assert.That(StageSteel.Out(stage.World.Fighters[0]), Is.False, "after a rest too");
-            me = stage.World.Fighters[0];
-            Assert.That(stage.Steel(run.Facts), Is.True);
-            Advance(run, 1);
-            Assert.That(me.Weapon.Held, Is.True);
-            Assert.That(me.Weapon.Kind, Is.EqualTo(kind));
-            Assert.That(me.InvMass[P.RHand], Is.EqualTo(hand).Within(1e-9), "its weight in his hand again, once");
-            Assert.That(run.Facts.Marks, Does.Not.Contain("steel_up"));
+            Assert.That(stage.World.Fighters[0].Walking, Is.True, "in the world made after a rest he still has it put up");
+            Assert.That(run.Facts.Marks, Does.Contain("steel_up"));
         }
 
         [Test]

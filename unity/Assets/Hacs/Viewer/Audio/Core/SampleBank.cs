@@ -113,6 +113,9 @@ namespace Hacs.Viewer.Audio
             return lastInPool;
         }
 
+        /// <summary>One take by its own name, or false.</summary>
+        public bool Take(string name, out TakeInfo take) => _takes.TryTake(name, out take);
+
         /// <summary>samples.js bank.pick: a take of the set (a die only where the set has a take ready), or false.</summary>
         public bool Pick(string set, out string name, out TakeInfo take)
         {

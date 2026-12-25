@@ -460,6 +460,7 @@ namespace Hacs.Viewer.Showcase.Places
             Land?.Dispose();
             Land = null;
             Rig?.Off(_camera);
+            Rig?.Dispose();
             Rig = null;
             PlacePuddles.Remove(_puddles);
             _puddles = null;

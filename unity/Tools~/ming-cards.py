@@ -4,7 +4,7 @@ python ming-cards.py STILLS [--sheet OUT.jpg] [--write] [--light 0.8] [--skip NA
 STILLS: the folder of a player run with -hacsWalk cards at 2560x1440 (card-NAME-plain.png). Without --write nothing in the project changes; --sheet draws old beside new.
 A rank of an army has only a small cell: it takes the picture of the roster man or set in the same dress (RANKS).
 """
-import json, sys, os
+import json, re, sys, os
 import numpy as np
 from PIL import Image, ImageDraw
 from PIL.PngImagePlugin import PngInfo
@@ -19,9 +19,15 @@ RANKS = {'rank:ming/elite': 'mingGuandao', 'rank:ming/brigandine': 'mingBrigSpea
          # (the mounted Bayara's small picture, rank:banners/bayara, stays as it was: the walk pictures men on foot)
          'rank:banners/banner': 'bannerSpear', 'rank:banners/bayaraFoot': 'rank-bayaraFoot'}
 
+# a set worn just so by a man already taken
+SAME = {'set:greenStandard/brigandine': 'greenStandard'}
+# sets of the table that no man of the roster wears and the menu does not show
+UNLISTED = ['set:mingElite/lamellar']
+
 # the field's low sun burns a man alone against the dark: his light brought down (linear), and the ground behind him the sheets' own
 LIGHT, GROUND = float(sys.argv[sys.argv.index('--light') + 1]) if '--light' in sys.argv else 0.8, np.array([26, 31, 44]) / 255
 COLOUR = float(sys.argv[sys.argv.index('--colour') + 1]) if '--colour' in sys.argv else 1.0   # (less than 1: paler dyes)
+# (stills of a build with ming-line's 13381f5a8, whose cloth allows for the grading itself: --blue 1, or every blue coat is greyed twice)
 BLUE = float(sys.argv[sys.argv.index('--blue') + 1]) if '--blue' in sys.argv else 0.5
 
 def toned(im):
@@ -50,8 +56,22 @@ def picture(name):
 
 index = json.load(open(os.path.join(HERE, 'index.json'), encoding='utf8'))
 sets = json.load(open(os.path.join(HERE, 'sets.json'), encoding='utf8'))
-jobs = [(m, m) for m in MEN] + [('set:' + s, 'set-' + s.replace('/', '-')) for s in SETS] + list(RANKS.items())
+jobs = [(m, m) for m in MEN] + [('set:' + s, 'set-' + s.replace('/', '-')) for s in SETS] + list(RANKS.items()) + list(SAME.items())
 sheets = {n: (Image.open(os.path.join(HERE, n + '.png')), i) for n, i in (('small', index['small']), ('card', index['card']), ('sets', sets))}
+# (a set the sheets have no cell for yet is given the next free one of both, and stands for itself from then on)
+added = []
+for key, name in jobs:
+    if not key.startswith('set:'): continue
+    for i in (index['small'], sets):
+        if key in i['keys']: continue
+        if len(i['keys']) >= i['columns'] * (i['height'] // i['h']): sys.exit(f'no free cell for {key}: the sheet is full')
+        i['keys'].append(key)
+        added.append((key, i is sets))
+    index['standIns'].pop(key, None)
+# (every set the menu lists shows itself in its pop-up at the large size: by its own cell, or the set's it is shown by)
+listed = json.load(open(os.path.join(HERE, '..', '..', '..', 'StreamingAssets', 'Content', 'tables', 'outfitsets.json'), encoding='utf8'))['tables']['OUTFIT_SETS']
+lacking = [k for k in (f"set:{kind}/{one['key']}" for kind, ones in listed.items() for one in ones) if index['standIns'].get(k, k) not in sets['keys'] and k not in UNLISTED]
+if lacking: sys.exit('no large picture for the sets ' + ', '.join(lacking) + ': add them to SETS here and to the cards\' walk (PlayerProof.Men.cs MingCards), or to SAME')
 pairs = []
 skip = sys.argv[sys.argv.index('--skip') + 1].split(',') if '--skip' in sys.argv else []   # (men whose old picture stays)
 for key, name in jobs:
@@ -79,8 +99,16 @@ if '--write' in sys.argv:
         for k, v in sheet.info.items():
             if isinstance(v, str): note.add_text(k, v)
         sheet.save(os.path.join(HERE, n + '.png'), optimize=True, pnginfo=note)
-if '--write' in sys.argv:             # (the Green Standard's brigandine is what the roster's man wears: his own picture now, no longer the Ming spearman's)
+if '--write' in sys.argv and added:
     path = os.path.join(HERE, 'index.json')
     text = open(path, encoding='utf8', newline='').read()
-    open(path, 'w', encoding='utf8', newline='').write(text.replace('"set:greenStandard/brigandine": "set:mingBrigandine/bell"', '"set:greenStandard/brigandine": "greenStandard"'))
+    for key, large in added:
+        if not large:
+            end = text.index(']', text.index('"keys"'))   # (the small sheet's keys, the first of the file)
+            text = text[:end].rstrip() + ',\n   "' + key + '"\n  ' + text[end:]
+        text = re.sub(r'\n?[ ]*"' + re.escape(key) + r'": "(?:set:)?[A-Za-z/]+",?(?=[^{}]*\}\s*\}\s*$)', '', text)
+    text = re.sub(r',(\s*\})', r'\1', text)
+    assert json.loads(text)['small']['keys'] == index['small']['keys'] and json.loads(text)['standIns'] == index['standIns']
+    open(path, 'w', encoding='utf8', newline='').write(text)
+    open(os.path.join(HERE, 'sets.json'), 'w', encoding='utf8', newline='').write(json.dumps(sets, separators=(',', ':'), ensure_ascii=False))
 print(len(pairs), 'large cells,', len(jobs), 'men', 'written' if '--write' in sys.argv else 'not written')

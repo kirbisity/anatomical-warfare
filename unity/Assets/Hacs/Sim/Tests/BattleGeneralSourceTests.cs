@@ -43,6 +43,9 @@ namespace Hacs.Sim.Tests
         /// <summary>`fighter.guardOf === undefined`: the key never set (a guard let go holds null).</summary>
         private static bool NoGuardOf(Fighter fighter) => fighter.GuardOf == null && ((IJsKeyLogged)fighter).KeyLog?.Has("guardOf") != true;
 
+        /// <summary>The man who bears his side's flag: by his general as his guards are, and not one of their number.</summary>
+        private static bool BearsFlag(Fighter fighter) => !string.IsNullOrEmpty(fighter.Weapon?.Spec.Flag);
+
         /// <summary>`fighter.guardOf === id` (null: a guard let go).</summary>
         private static bool GuardOfIs(Fighter fighter, double? id) => id == null ? fighter.GuardOf == null && !NoGuardOf(fighter) : fighter.GuardOf == id;
 
@@ -160,12 +163,19 @@ namespace Hacs.Sim.Tests
             Assert.That(world.BattleMode, Is.EqualTo(true));
             List<Fighter> red = SideOf(world, "red");
             Assert.That(world.Commanders["red"], Is.EqualTo(red[0].Id), "the man played commands his side");
-            Assert.That(world.Commanders["blue"], Is.EqualTo(world.Standards["blue"].Leader), "the AI side, its standard leader");
+            Assert.That(world.Commanders["blue"], Is.EqualTo(world.Generals["blue"].Id), "the AI side, its general");
+            foreach (string corner in new[] { "red", "blue" }) // js-for-of
+            {
+                Fighter bearer = world.Fighters[(int)world.Standards[corner].Leader];
+                Assert.That(bearer.Id, Is.Not.EqualTo(world.Commanders[corner]), corner + ": another man bears the flag");
+                Assert.That(GuardOfIs(bearer, world.Commanders[corner]) && !string.IsNullOrEmpty(bearer.Weapon?.Spec.Flag), corner + ": it is in his hands, and he keeps by his general");
+                Assert.That(string.IsNullOrEmpty(Commander(world, corner).Weapon?.Spec.Flag) && Commander(world, corner).Weapon != null, corner + ": the general has his own weapon");
+            }
             foreach (string corner in new[] { "red", "blue" }) // js-for-of
             {
                 List<Fighter> men = SideOf(world, corner);
                 Assert.That(men.Count, Is.EqualTo(22), corner + ": 20 men and 2 guards");
-                List<Fighter> guards = men.FindAll(fighter => GuardOfIs(fighter, world.Commanders[corner]));
+                List<Fighter> guards = men.FindAll(fighter => GuardOfIs(fighter, world.Commanders[corner]) && !BearsFlag(fighter));
                 Assert.That(guards.Count, Is.EqualTo(2), corner);
                 Fighter general = Commander(world, corner);
                 foreach (Fighter guard in guards) // js-for-of
@@ -234,8 +244,8 @@ namespace Hacs.Sim.Tests
         [Test]
         public void ASetBattlesDefaultGeneralIsItsBestEquippedManAndHisGuardsNoBetterEquippedThanHeIs()
         {
-            // (Nobody played: each side's standard leader commands; Agincourt names no commander, so each side's is its best equipped.)
-            World world = SetBattle("agincourt", battleMode: false);
+            // (Nobody played: each side's standard leader commands; the made-up legion against the Han names no commander, so each side's is its best equipped.)
+            World world = SetBattle("legion", battleMode: false);
             ArmGenerals(world);
             foreach (string corner in new[] { "red", "blue" }) // js-for-of
             {
@@ -254,7 +264,7 @@ namespace Hacs.Sim.Tests
             {
                 List<Fighter> men = SideOf(world, corner);
                 Assert.That(men.Count, Is.EqualTo(SideOf(plain, corner).Count), corner + ": no man added");
-                List<Fighter> guards = men.FindAll(fighter => GuardOfIs(fighter, world.Commanders[corner]));
+                List<Fighter> guards = men.FindAll(fighter => GuardOfIs(fighter, world.Commanders[corner]) && !BearsFlag(fighter));
                 Assert.That(guards.Count, Is.EqualTo(BattleGeneralFns.GuardCount(Ai, men.Count)), corner);
                 Assert.That(guards.All(guard => guard.Slot == null), "out of the ranks");
                 double? leader = world.Standards != null && world.Standards.TryGetValue(corner, out Standard standard) && standard != null ? standard.Leader : (double?)null;
@@ -272,7 +282,7 @@ namespace Hacs.Sim.Tests
             Assert.That(SideOf(world, "red").All(NoGuardOf), "a side under ten: just the lord");
             Assert.That(world.Commanders["red"], Is.EqualTo(SideOf(world, "red")[0].Id));
             // (The twenty rebels are a side of twenty, and their leader has his two, drawn from them.)
-            Assert.That(SideOf(world, "blue").Count(fighter => !NoGuardOf(fighter)), Is.EqualTo(BattleGeneralFns.GuardCount(Ai, SideOf(world, "blue").Count)));
+            Assert.That(SideOf(world, "blue").Count(fighter => !NoGuardOf(fighter) && !BearsFlag(fighter)), Is.EqualTo(BattleGeneralFns.GuardCount(Ai, SideOf(world, "blue").Count)));
             for (int step = 0; step < 30; step += 1) ThinkOnce(world, world.Commanders["red"]);
         }
 
@@ -364,7 +374,7 @@ namespace Hacs.Sim.Tests
             ArmGenerals(plain, "red", 0);
             Assert.That(plain.Commanders["red"], Is.EqualTo(red[0].Id));
             Assert.That(red[0].Body.Skill, Is.EqualTo(Js.Min(1, skill.Value * Spec.Skill)));
-            Assert.That(red.Count(fighter => fighter.GuardOf == red[0].Id), Is.EqualTo(BattleGeneralFns.GuardCount(Ai, red.Count)));
+            Assert.That(red.Count(fighter => fighter.GuardOf == red[0].Id && !BearsFlag(fighter)), Is.EqualTo(BattleGeneralFns.GuardCount(Ai, red.Count)));
             Assert.That(BattleGeneralFns.IsCommander(plain, red[1]), Is.False);
         }
 

@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Hacs.Story.Tests
+{
+    /// <summary>What Dunnottar sounds of: the tones the game makes itself, and the rule of what is heard, where and when. (How it sounds is for ears.)</summary>
+    public class StorySoundsTests
+    {
+        private static StoryLevel Level => StorySeaTests.LevelOnce.Value;
+        private static StoryPlace Place => StorySeaTests.PlaceOnce.Value;
+
+        private static StoryView Card(string area, int bouts = 1, string why = "begin", int bell = 6, double[] ear = null, string[] open = null) =>
+            new StoryView { Story = "dunnottar", Area = area, Bouts = bouts, Why = why, Bell = bell, Bells = 8, Open = open ?? new string[0], Ear = ear ?? new double[] { 0, 48, 0 } };
+
+        private static double Loud(float[] y, double from, double to)
+        {
+            double sum = 0;
+            int a = (int)(from * StoryTones.Rate), b = Math.Min(y.Length, (int)(to * StoryTones.Rate));
+            for (int i = a; i < b; i++) sum += (double)y[i] * y[i];
+            return Math.Sqrt(sum / Math.Max(1, b - a));
+        }
+
+        // How strong one pitch is in a stretch of it.
+        private static double Pitch(float[] y, double hertz, double from, double to)
+        {
+            double re = 0, im = 0;
+            int a = (int)(from * StoryTones.Rate), b = (int)(to * StoryTones.Rate);
+            for (int i = a; i < b; i++)
+            {
+                double w = 2 * Math.PI * hertz * i / StoryTones.Rate;
+                re += y[i] * Math.Cos(w);
+                im += y[i] * Math.Sin(w);
+            }
+            return 2 * Math.Sqrt(re * re + im * im) / (b - a);
+        }
+
+        [Test]
+        public void TheTonesAreMadeCleanAndTheSameEachTime()
+        {
+            var tones = new Dictionary<string, Func<float[]>> { ["bell"] = () => StoryTones.Bell(), ["slab"] = () => StoryTones.Slab() };
+            for (int i = 0; i < 4; i++) { int man = i; tones["snore-" + i] = () => StoryTones.Snore(man); }
+            foreach (KeyValuePair<string, Func<float[]>> tone in tones)
+            {
+                float[] y = tone.Value();
+                Assert.That(y.All(s => !float.IsNaN(s) && Math.Abs(s) <= 0.901f), Is.True, tone.Key + " neither breaks nor clips");
+                Assert.That(y.Max(s => Math.Abs(s)), Is.GreaterThan(0.4), tone.Key);
+                Assert.That(Math.Abs(y[0]) + Math.Abs(y[y.Length - 1]), Is.LessThan(0.01), tone.Key + " begins and ends at nothing");
+                Assert.That(Math.Abs(y.Average(s => (double)s)), Is.LessThan(0.02), tone.Key + " has no offset");
+                Assert.That(tone.Value(), Is.EqualTo(y), tone.Key + " is the same each time");
+            }
+            float[] bell = StoryTones.Bell();
+            Assert.That(Pitch(bell, 1240, 0.05, 0.4), Is.GreaterThan(4 * Pitch(bell, 1400, 0.05, 0.4)), "the nominal rings");
+            Assert.That(Pitch(bell, 733.5, 0.1, 1.5), Is.GreaterThan(4 * Pitch(bell, 800, 0.1, 1.5)), "and the minor third under it");
+            Assert.That(Pitch(bell, 310, 4, 6), Is.GreaterThan(3 * Pitch(bell, 1240, 4, 6)), "the hum is what is left");
+            Assert.That(Loud(bell, 0, 0.5), Is.GreaterThan(4 * Loud(bell, 5, 6)), "it dies away");
+            float[] snore = StoryTones.Snore(0);
+            Assert.That(Loud(snore, 0.4, 1.0), Is.GreaterThan(4 * Loud(snore, 1.45, 1.6)), "a breath, then a rest");
+            Assert.That(Loud(snore, 2, 2.6), Is.GreaterThan(2 * Loud(snore, 1.45, 1.6)), "and the breath out");
+        }
+
+        [Test]
+        public void ARestIsRungOnTheChapelsBellAndTheCountTellsTheTide()
+        {
+            Assert.That(Place.Hung, Is.Not.Null, "the bell hangs somewhere");
+            Assert.That(Place.Hung[1], Is.InRange(54, 58));
+            var sounds = new StorySounds(Level, Place, Place.Hung);
+            var heard = new List<StorySound>();
+            sounds.Plan(Card("moor"), 0.03, heard);
+            Assert.That(heard, Is.Empty, "nothing at the start");
+            sounds.Plan(Card("moor", 2, "rest", 7), 0.03, heard);
+            Assert.That(heard.Count(s => s.Tone == "bell"), Is.EqualTo(8));
+            Assert.That(heard.All(s => s.Far), Is.True, "over the whole rock");
+            Assert.That(heard.Select(s => s.After).Distinct().Count(), Is.EqualTo(8), "one after another");
+            heard.Clear();
+            sounds.Plan(Card("moor", 3, "wake", 7), 0.03, heard);
+            Assert.That(heard, Is.Empty, "a waking is not rung");
+            StoryFacts facts = StoryRules.Begin(Level);
+            for (int rests = 0; rests < 8; rests++)
+            {
+                Assert.That(StoryClock.Tide(Level, facts) == "low", Is.EqualTo(StorySounds.Strokes(StoryClock.BellOfDay(Level, facts)) % 2 == 0), "an even count: the sea is out");
+                StoryClock.Rest(Level, facts);
+            }
+        }
+
+        [Test]
+        public void ADoorIsHeardByWhatItIsAndOnlyWhenItMoves()
+        {
+            var sounds = new StorySounds(Level, Place, null);
+            var heard = new List<StorySound>();
+            sounds.Plan(Card("pends", open: new[] { "chapel-crypt" }), 0.03, heard);
+            Assert.That(heard, Is.Empty, "a door that stands open makes no sound");
+            sounds.Plan(Card("pends", open: new[] { "chapel-crypt", "fiddle-gate" }), 0.03, heard);
+            Assert.That(heard.Select(s => s.Set), Is.EqualTo(new[] { "portcullis-chain", "portcullis-slam" }));
+            Assert.That(heard[0].At[0], Is.EqualTo(29).Within(0.01), "at the gate, not at the windlass");
+            heard.Clear();
+            sounds.Plan(Card("graveyard", open: new[] { "chapel-crypt", "fiddle-gate", "graveyard-crypt" }), 0.03, heard);
+            Assert.That(heard.Single().Tone, Is.EqualTo("slab"));
+            heard.Clear();
+            sounds.Plan(Card("watergate", open: new[] { "chapel-crypt", "fiddle-gate", "graveyard-crypt", "watergate-postern" }), 0.03, heard);
+            Assert.That(heard.Select(s => s.Set), Is.EqualTo(new[] { "door-creak", "shackle" }), "an iron yett");
+            heard.Clear();
+            sounds.Plan(Card("moor", 2, "wake"), 0.03, heard);
+            Assert.That(heard, Is.Empty, "a new world's doors are where they are");
+        }
+
+        [Test]
+        public void TheSleepersTheManInTheHoleAndTheWaterAreHeardWhereTheyAre()
+        {
+            var stage = new StoryStage(StoryFiles.Tables, Level, StoryPlace.Load(StoryFiles.Content, "dunnottar"), StoryCast.Player(StoryFiles.Tables, Level.Settings), 1);
+            StoryRun run = StoryRun.Begin(Level, stage);
+            StoryMan sleeper = stage.Place.Men.Find(m => m.Id == "sleeper-1");
+            Hacs.Sim.Physics.Fighters.PlaceOnFloor(stage.World.Fighters[0], sleeper.Post[0] + 2, sleeper.Post[2] - 2, 45, 0);
+            double[][] asleep = stage.Minds.Asleep(stage.World);
+            Assert.That(asleep.Length, Is.InRange(2, 6), "those of the rooms next to him, not all ten");
+            Assert.That(stage.Bound(run.Facts), Is.Not.Null);
+            var sounds = new StorySounds(Level, Place, null);
+            List<StorySound> For(StoryView card, double seconds)
+            {
+                var heard = new List<StorySound>();
+                for (double t = 0; t < seconds; t += 0.05) sounds.Plan(card, 0.05, heard);
+                Assert.That(heard.All(s => s.At.All(v => !double.IsNaN(v)) && s.Level > 20 && s.Speed > 0.5), Is.True);
+                return heard;
+            }
+            StoryView lodgings = Card("lodgings", ear: new[] { sleeper.Post[0], 46.5, sleeper.Post[2] });
+            lodgings.Asleep = asleep;
+            Assert.That(For(lodgings, 30).Count(s => s.Tone != null && s.Tone.StartsWith("snore-", StringComparison.Ordinal)), Is.InRange(asleep.Length * 4, asleep.Length * 8), "a breath every four or five seconds each");
+            StoryView hole = Card("sump", ear: new[] { 200.0, 11.6, 27 });
+            hole.Bound = stage.Bound(run.Facts);
+            List<StorySound> below = For(hole, 60);
+            Assert.That(below.Count(s => s.Set == "voice-male-moan"), Is.InRange(2, 6));
+            Assert.That(below.Count(s => s.Set == "drip"), Is.InRange(12, 52));
+            StoryView window = Card("litroom", ear: new[] { 217.0, 51.6, 47 });
+            window.Bound = hole.Bound;
+            List<StorySound> up = For(window, 45).Where(s => s.Set == "voice-male-moan").ToList();
+            Assert.That(up.Count, Is.GreaterThan(0), "up the shaft into the room over him");
+            Assert.That(up.All(s => s.Dull < 1000), Is.True, "dull");
+            window.Area = "greatchamber";
+            Assert.That(For(window, 60).Count(s => s.Set == "voice-male-moan"), Is.Zero, "and nowhere else up there");
+        }
+
+        [Test]
+        public void TheAirGoesByWhereHeStands()
+        {
+            var sounds = new StorySounds(Level, Place, null);
+            StoryView At(string area, double surf, bool roofed) { StoryView card = Card(area); card.Surf = surf; card.Roofed = roofed; return card; }
+            StoryAir strand = sounds.Air(At("strand", 1, false), 2), green = sounds.Air(At("green", 0, false), 46), gallery = sounds.Air(At("gallery", 0, true), 50), drain = sounds.Air(At("drain", 0.4, true), 25);
+            Assert.That(strand.Surf, Is.GreaterThan(strand.Rain).And.GreaterThan(green.Surf + 20), "on the strand the surf is the loudest");
+            Assert.That(green.Wind, Is.GreaterThan(strand.Wind), "on the top the wind");
+            Assert.That(double.IsNegativeInfinity(gallery.Rain), Is.True);
+            Assert.That(gallery.Roof, Is.GreaterThan(50), "under a roof the rain is on the slates");
+            Assert.That(double.IsNegativeInfinity(drain.Roof) && double.IsNegativeInfinity(drain.Rain), Is.True, "inside the rock there is no rain");
+            Assert.That(drain.Surf, Is.GreaterThan(drain.Wind), "and the sea comes through the stone");
+        }
+
+        [Test]
+        public void EveryNamedGroundHasItsStep()
+        {
+            var named = new SortedSet<string>(Place.Noise.Where(b => b.Name != null).Select(b => b.Name), StringComparer.Ordinal);
+            foreach (string ground in named) TestContext.Out.WriteLine("ground " + ground + ": " + StorySounds.Foot(ground));
+            Assert.That(named.Where(g => StorySounds.Foot(g) == null), Is.Empty);
+            Assert.That(StorySounds.Foot("gallery boards"), Is.EqualTo("wood"));
+            Assert.That(StorySounds.Foot("soft straw"), Is.EqualTo("earth"));
+            Assert.That(StorySounds.Foot("wet stone, water going down"), Is.EqualTo("stone"));
+        }
+    }
+}

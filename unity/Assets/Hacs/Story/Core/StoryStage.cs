@@ -185,7 +185,8 @@ namespace Hacs.Story
             Flood(facts);
             LayDead(facts);
             LaySleepers();
-            if (facts.Marks.Contains("steel_up")) StageSteel.PutUp(World, World.Fighters[0]);
+            // (steel put up stays up through a rest: StoryGame.Tick keeps the mark by the man)
+            if (facts.Marks.Contains("steel_up")) SimStep.WalkMode(World, World.Fighters[0], true);
             Freed(facts);
             KeepDoors(facts);
         }
@@ -291,6 +292,9 @@ namespace Hacs.Story
         /// A deed done makes its noise (the spot's `loud`, m): less done slowly (the player in his walk or crawling: minds.slow_deed), less in rain and surf as a
         /// step's is; the watch in hearing goes to look.
         /// </summary>
+        /// <summary>The player holds the quiet step now (the screen says: StoryWire.Quiet).</summary>
+        public bool Quiet;
+
         public void Sounded(string deed)
         {
             StorySpot spot = Place.Spots.Find(s => s.Kind == "act" && s.Id == deed);
@@ -298,7 +302,7 @@ namespace Hacs.Story
             if (spot.Rings != null) Minds.Moved(World, spot.Rings[0], spot.Rings[1], spot.Rings[2], spot.At, "the " + deed + " moved something");
             if (spot.Loud <= 0) return;
             Fighter me = World.Fighters[0];
-            bool slow = me.Walking == true || me.Crawling == true;
+            bool slow = Quiet || me.Walking == true || me.Crawling == true;
             Minds.Sound(World, spot.At[0], spot.At[1], me.X[P.Pelvis * 3 + 1] - 0.9, spot.Loud * (slow ? Minds.Config.SlowDeed : 1) * Minds.Hush(me), "heard the " + deed);
         }
 

@@ -97,6 +97,17 @@ namespace Hacs.Viewer.Showcase
         private readonly System.Collections.Generic.List<Light> _torches = new System.Collections.Generic.List<Light>();
         private bool _ssaoBefore = true;
         private GameObject _flare;
+        private readonly System.Collections.Generic.List<UnityEngine.Object> _flareMade = new System.Collections.Generic.List<UnityEngine.Object>();
+
+        // (kept here, not asked of their volumes: as a scene goes, those may be gone before this)
+        private readonly System.Collections.Generic.List<VolumeProfile> _profiles = new System.Collections.Generic.List<VolumeProfile>();
+
+        private static void LoseProfile(VolumeProfile profile)
+        {
+            if (profile == null) return;
+            foreach (VolumeComponent c in profile.components) if (c != null) DestroyImmediate(c);
+            DestroyImmediate(profile);
+        }
         /// <summary>The camera's pan speed the motion blur is told (m/s, along the shot's axis): the captures set it, a playing viewer's camera moves by itself.</summary>
         public bool MotionBlurWanted => Profile.MotionBlur && (_shot == ShotKind.Tracking || _shot == ShotKind.Wide);
 
@@ -203,6 +214,7 @@ namespace Hacs.Viewer.Showcase
             _dof.bladeCount.Override(7);
             _dof.bladeCurvature.Override(0.65f);
             _dofVolume.sharedProfile = profile;
+            _profiles.Add(profile);
             // a second runtime volume for the switches that are volume effects: bloom (off: its intensity 0) and motion blur
             var switchObject = new GameObject("Showcase switches") { hideFlags = HideFlags.DontSave };
             switchObject.transform.SetParent(transform, false);
@@ -223,6 +235,7 @@ namespace Hacs.Viewer.Showcase
             _switchTone = switches.Add<Tonemapping>(true);
             _switchAdjust = switches.Add<ColorAdjustments>(true);
             _switchVolume.sharedProfile = switches;
+            _profiles.Add(switches);
             _dust = new ShowcaseDust(transform);
             _leaves = new ShowcaseLeaves(transform, leafShader != null ? leafShader : Shader.Find("Hacs/Showcase/Leaf"));
             _volumetric = new ShowcaseVolumetric(volumetricShader != null ? volumetricShader : Shader.Find("Hacs/Showcase/Volumetric"));
@@ -277,6 +290,14 @@ namespace Hacs.Viewer.Showcase
             _ringCrowd?.Dispose(); _ringCrowd = null; _ringMade = ""; _placeStood = null;
             _works?.Dispose(); _works = null; _worksMade = "";
             _awning?.Destroy(); _awning = null;
+            // (12-26: marked to outlive a scene, and let go nowhere: the volumes' own profiles, the glint's data and pictures, the night sky)
+            foreach (VolumeProfile made in _profiles) LoseProfile(made);
+            _profiles.Clear();
+            if (_finishVolume != null) DestroyImmediate(_finishVolume.gameObject);
+            _finishVolume = null;
+            foreach (UnityEngine.Object o in _flareMade) if (o != null) DestroyImmediate(o);
+            _flareMade.Clear();
+            if (_nightSky != null) { if (RenderSettings.skybox == _nightSky) RenderSettings.skybox = null; DestroyImmediate(_nightSky); _nightSky = null; }
             foreach (VolumeProfile made in _lookMade.Values) if (made != null) DestroyImmediate(made);
             _lookMade.Clear();
             if (_stack != null) { foreach (VolumeComponent c in _stack.components) DestroyImmediate(c); DestroyImmediate(_stack); _stack = null; }
@@ -1576,7 +1597,9 @@ namespace Hacs.Viewer.Showcase
         /// The light on level ground here as the director lights it (PlaceLookResolver.LevelLight): the look's sun on the level, through its cookie's mean (the wood's canopy),
         /// plus the ambient's light from above. What a place is exposed by against its family's root (PlaceLookApplier.KeyFor).
         /// </summary>
-        public float LevelLight => sun == null ? 0f : (float)Places.PlaceLookResolver.LevelLight(_sunIntensity * Luma(sun.color), Elevation(sun), _sunThrough, _ambientUpKey >= 0f ? _ambientUpKey : Luma(AmbientSeen.up));
+        /// <summary>The share of a night's moon that reaches the fought floor (PlaceDress.NightFloorMoon: a field between two woods lies in their shade), by day 1.</summary>
+        private float FloorMoon => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false) ? Places.PlaceDress.For(Shown).NightFloorMoon : 1f;
+        public float LevelLight => sun == null ? 0f : (float)Places.PlaceLookResolver.LevelLight(_sunIntensity * Luma(sun.color), Elevation(sun), _sunThrough * FloorMoon, _ambientUpKey >= 0f ? _ambientUpKey : Luma(AmbientSeen.up));
 
         /// <summary>The frame's exposure and light as the director set them (the player proof's look line): the place, its family, the exposure's parts, the sun and the sky's fill.</summary>
         public string LookReport()
@@ -1776,6 +1799,7 @@ namespace Hacs.Viewer.Showcase
                 made.Add<WhiteBalance>(false);
                 made.Add<ColorCurves>(false);
                 _finishVolume.sharedProfile = made;
+                _profiles.Add(made);
             }
             VolumeProfile profile = _finishVolume.sharedProfile;
             _finishVolume.weight = f != null ? 1f : 0f;
@@ -1962,6 +1986,7 @@ namespace Hacs.Viewer.Showcase
             var glint = new LensFlareDataElementSRP { lensFlareTexture = star, localIntensity = 1.1f, uniformScale = 0.42f, blendMode = SRPLensFlareBlendMode.Additive, tint = new Color(1f, 0.88f, 0.7f), allowMultipleElement = false, position = 0f, rotation = 12f };
             // (F2: the glint alone: the ghosts read as a pale disc lying on the ground in the wood's shots)
             data.elements = new[] { glint };
+            _flareMade.Add(data); _flareMade.Add(star); _flareMade.Add(ghostDot);
             _flare = new GameObject("Showcase lens flare") { hideFlags = HideFlags.DontSave };
             _flare.transform.SetParent(sun.transform, false);
             var flare = _flare.AddComponent<LensFlareComponentSRP>();
@@ -2115,7 +2140,7 @@ namespace Hacs.Viewer.Showcase
                 Places.PlaceWeatherLook fireLook = OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
                 float torchGain = fireLook != null ? fireLook.Torches : 1f;
                 _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position, global::Hacs.Viewer.Showcase.Fx.FireRules.TorchIntensity * torchGain, fireLook != null && fireLook.TorchReach > 0f ? fireLook.TorchReach : Mathf.Sqrt(torchGain),
-                    _switchAdjust != null ? _switchAdjust.postExposure.value : -99f, _lyingSnow);
+                    _switchAdjust != null ? _switchAdjust.postExposure.value : -99f, _lyingSnow, _upright);
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("fire");
             if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAtFn); }
@@ -3140,11 +3165,16 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>
         /// What stands in the camera's way (slice LS3, camerarig.js): the wood's trees as posts (occluders.js), the Colosseum's oval (followcam.js cameraRoom: the podium wall,
-        /// the camera 0.4 m inside it). JS axes. Null where the place has neither.
+        /// the camera 0.4 m inside it). JS axes. Null where the place has neither. <see cref="PlaceCameraWorld"/>: what a mode's own ground adds (a story's
+        /// rock, walls and vaults: StoryCameraWorld), asked each time a bout is stood.
         /// </summary>
+        public static System.Func<ICameraWorld> PlaceCameraWorld;
+
         public ICameraWorld CameraWorld()
         {
             var worlds = new System.Collections.Generic.List<ICameraWorld>();
+            ICameraWorld own = PlaceCameraWorld?.Invoke();
+            if (own != null) worlds.Add(own);
             System.Collections.Generic.List<double[]> posts = ScenePosts();
             if (posts.Count > 0)
             {

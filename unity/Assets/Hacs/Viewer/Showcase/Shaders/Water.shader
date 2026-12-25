@@ -35,6 +35,9 @@ Shader "Hacs/Showcase/Water"
         _Glint ("Sun glint", Float) = 1
         _Mirror ("Mirror of the frame (0: none)", Float) = 0
         _MirrorFloor ("The least of the mirror at any angle", Float) = 0
+        _MirrorEven ("The mirror ray's even first steps (0: growing from the first)", Float) = 0
+        _MirrorJitter ("The mirror ray's first step moved by a pixel's own share", Float) = 0.4
+        _MirrorMost ("The mirrored frame no brighter than this times the sky's own light (0: any)", Float) = 0
         _Scum ("Scum along the banks (0: none)", Float) = 0
         _ScumWidth ("Scum's reach from a bank (m)", Float) = 1.6
         _ScumColour ("Scum colour", Color) = (0.2, 0.27, 0.08, 1)
@@ -92,6 +95,9 @@ Shader "Hacs/Showcase/Water"
             half _Glint;
             half _Mirror;
             half _MirrorFloor;
+            half _MirrorEven;
+            half _MirrorJitter;
+            half _MirrorMost;
             half _Scum;
             float _ScumWidth;
             half4 _ScumColour;
@@ -198,7 +204,7 @@ Shader "Hacs/Showcase/Water"
             {
                 // (steps growing by 1.4 from 0.3 m to about 130 m, each begun at a pixel's own offset so the steps do not band)
                 float jitter = frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
-                float t0 = 0.0, t1 = 0.3 * (1.0 + 0.4 * jitter);
+                float t0 = 0.0, t1 = 0.3 * (1.0 + _MirrorJitter * jitter);
                 float2 uv = 0; float found = 0.0;
                 [loop] for (int i = 0; i < 18; i++)
                 {
@@ -237,7 +243,9 @@ Shader "Hacs/Showcase/Water"
                         // (a thing nearer the eye than the ray, a man on the quay before the far bank's water, is not what the ray met: go on)
                         if (c2.w - s3 < 0.6 + 0.08 * c2.w) { uv = a3; found = 1.0; break; }
                     }
-                    t0 = t1; t1 *= 1.4;
+                    // (a pool before the camera drew a grid of dots where a man stood over it: steps that grow from the first pass clean over him, and each
+                    // pixel's own first step met him or not. _MirrorEven: so many even steps first, where a man's width is a step or less, growing only after)
+                    t0 = t1; t1 = i < _MirrorEven ? t1 + 0.3 : t1 * 1.4;
                 }
                 if (found <= 0.0) return 0;
                 float2 edge = min(uv, 1.0 - uv);
@@ -335,6 +343,9 @@ Shader "Hacs/Showcase/Water"
                     half3 rm = reflect(-v, nm);
                     rm.y = max(rm.y, 0.02);
                     half4 seen = MirrorOf(positionWS + half3(0, 0.02, 0), normalize(rm), input.positionCS.xy);
+                    // (rain on flags mirrored the frame's bare sky at its full light: a white sheet looked along, pale paper from above. _MirrorMost: held as the probe's is)
+                    half ml = dot(seen.rgb, half3(0.2126, 0.7152, 0.0722)), mm = most * _MirrorMost;
+                    if (_MirrorMost > 0.0 && ml > mm) seen.rgb *= mm / ml;
                     reflection = lerp(reflection, seen.rgb, seen.a * saturate(mirror));
                     fresnel = saturate(max(fresnel, _MirrorFloor));
                 }

@@ -50,12 +50,17 @@ namespace Hacs.Story
         /// 1 of light between them. The men at a brazier are half blind beyond it, and so is the one who carries the lantern.
         /// </summary>
         public double Glare;
-        /// <summary>The share of a deed's noise left when it is done slowly (minds.slow_deed): the player in his walk, not on guard, or crawling.</summary>
+        /// <summary>The share of a deed's noise left when it is done slowly (minds.slow_deed): the quiet step held, the player in his walk, not on guard, or crawling.</summary>
         public double SlowDeed = 0.35;
         /// <summary>The full angle of a man searching.</summary>
         public double SearchCone = 220;
         /// <summary>How far a walk and a run are heard (m), the speed (m/s) from which it is a run, and the speed under which he is still.</summary>
         public double Walk = 5, Run = 15, RunSpeed = 2.6, Still = 0.25;
+        /// <summary>
+        /// How a slower step is quieter than its pace (minds.soft): a walk's reach is the share of a full walk's pace (1.4 m/s) to this power. 1.6: the quiet
+        /// step, half a walk's pace (the held key, the stick pushed half way), is heard a third as far as a walk.
+        /// </summary>
+        public double Soft = 1.6;
         /// <summary>A harness of `HarnessFull` kg and more is heard `1 + HarnessGain` times as far.</summary>
         public double HarnessGain = 0.6, HarnessFull = 25;
         /// <summary>The share of a step's reach that rain leaves (the level's one number, minds.rain_hush; 1: rain covers nothing).</summary>
@@ -115,6 +120,7 @@ namespace Hacs.Story
                     case "light_far": c.LightFar = row.Value.Number(); break;
                     case "glare": c.Glare = row.Value.Number(); break;
                     case "slow_deed": c.SlowDeed = row.Value.Number(); break;
+                    case "soft": c.Soft = row.Value.Number(); break;
                     case "search_cone": c.SearchCone = row.Value.Number(); break;
                     case "walk": c.Walk = row.Value.Number(); break;
                     case "run": c.Run = row.Value.Number(); break;
@@ -250,7 +256,7 @@ namespace Hacs.Story
                 Speed = _speed,
                 Running = _speed >= Config.RunSpeed || me.RunMode == true,
                 Lit = facts.Marks.Contains("light") || Flame.LitTorch(me) != null,
-                SteelUp = facts.Marks.Contains("steel_up") || !StageSteel.Out(me),
+                SteelUp = facts.Marks.Contains("steel_up") || me.Weapon == null || !me.Weapon.Held,
                 BareHead = facts.Marks.Contains("bare_head") || (gear != null && gear.Helmet == null),
                 Coat = facts.Held.Contains(Config.CoatItem),
                 Bowl = facts.Held.Contains(Config.BowlItem),
@@ -432,7 +438,7 @@ namespace Hacs.Story
         public double Noise(StorySigns signs)
         {
             if (signs.Speed < Config.Still) return 0;
-            double pace = signs.Running ? Config.Run : Config.Walk * Math.Min(1, signs.Speed / 1.4);
+            double pace = signs.Running ? Config.Run : Config.Walk * Math.Pow(Math.Min(1, signs.Speed / 1.4), Config.Soft);
             return pace * (1 + Config.HarnessGain * signs.Harness);
         }
 
@@ -440,7 +446,7 @@ namespace Hacs.Story
         public double Step(double speed, bool running, double harness, Fighter on)
         {
             if (speed < Config.Still) return 0;
-            double pace = running ? Config.Run : Config.Walk * Math.Min(1, speed / 1.4);
+            double pace = running ? Config.Run : Config.Walk * Math.Pow(Math.Min(1, speed / 1.4), Config.Soft);
             double wet = Wet(on);
             return pace * (1 + Config.HarnessGain * harness) * (wet > 0 ? Splash(wet) : Place?.NoiseAt(X(on), Z(on), Feet(on) + 0.5)?.Loud ?? 1) * Hush(on);
         }
@@ -496,6 +502,20 @@ namespace Hacs.Story
             }
             steps.Sort((a, b) => b.Near.CompareTo(a.Near));
             return steps;
+        }
+
+        /// <summary>The sleepers within hearing of the player: the head of each [x, y, z] and his number.</summary>
+        public double[][] Asleep(World world, double within = 13)
+        {
+            var asleep = new List<double[]>();
+            Fighter me = world.Fighters[0];
+            foreach (StoryMind mind in Minds)
+            {
+                if (mind.State != "sleep") continue;
+                Fighter man = world.Fighters[mind.Fighter];
+                if (Apart(me, man) <= within) asleep.Add(new[] { man.X[P.Head * 3], man.X[P.Head * 3 + 1], man.X[P.Head * 3 + 2], mind.Fighter });
+            }
+            return asleep.ToArray();
         }
 
         /// <summary>The player's own step now, by the same rule: how far it is heard from where he stands (what he gives away); null while he is still.</summary>

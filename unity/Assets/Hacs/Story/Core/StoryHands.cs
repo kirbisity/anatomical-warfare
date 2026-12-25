@@ -143,14 +143,13 @@ namespace Hacs.Story
             return null;
         }
 
-        /// <summary>The player's steel: put up if it is out, drawn if it is up; kept through a rest. True where it changed.</summary>
-        public bool Steel(StoryFacts facts)
+        /// <summary>Where the man is whom a deed would free, while he lives and is not freed [x, y, z]; null for none.</summary>
+        public double[] Bound(StoryFacts facts)
         {
-            Fighter me = World.Fighters[0];
-            bool changed = StageSteel.Out(me) ? StageSteel.PutUp(World, me) : StageSteel.Draw(World, me);
-            if (!changed) return false;
-            if (StageSteel.Out(me)) facts.Marks.Remove("steel_up"); else facts.Marks.Add("steel_up");
-            return true;
+            StoryAction deed = Level.Actions.Find(a => a.Follows);
+            if (deed == null || facts.Flags.Contains(deed.Sets) || facts.Dead.Contains(deed.Of)) return null;
+            Fighter man = Man(deed.Of);
+            return man == null || man.State == "out" ? null : Fighters.Point(man.X, P.Head);
         }
 
         private string _shutAt;

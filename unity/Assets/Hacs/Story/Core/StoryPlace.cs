@@ -147,6 +147,8 @@ namespace Hacs.Story
         /// <summary>The sea a man can go into; null where there is none (what is under the place's `sea` is lost ground).</summary>
         public StoryWater Water;
         public string Id;
+        /// <summary>Where the place's bell hangs [x, y, z] (a part's `bell`); null: it has none.</summary>
+        public double[] Hung;
         public double? Sea;
         public double[] StartAt;
         public double StartFacing;
@@ -212,6 +214,7 @@ namespace Hacs.Story
                     for (int i = 0; i < w["ebb"]["ledges"].Count; i++) place.Water.Ledges.Add(StoryBox.Of(w["ebb"]["ledges"][i]));
                 }
             }
+            if (root.Has("bell")) place.Hung = Numbers(root["bell"]);
             if (root.Has("pools")) for (int i = 0; i < root["pools"].Count; i++) place.Pools.Add(StoryBox.Of(root["pools"][i]));
             if (root.Has("covered")) for (int i = 0; i < root["covered"].Count; i++) place.Covered.Add(StoryBox.Of(root["covered"][i]));
             for (int i = 0; i < root["ground"].Count; i++) place.Ground.Add(Solid(root["ground"][i]));
@@ -280,6 +283,7 @@ namespace Hacs.Story
                 for (int i = 0; i < region.Value.Count; i++) region.Value[i].At = StorySpace.Ground(region.Value[i].At[0], region.Value[i].At[1]);
             for (int i = 0; i < Noise.Count; i++) Noise[i].At = StorySpace.Ground(Noise[i].At[0], Noise[i].At[1]);
             if (Water != null) foreach (List<StoryBox> boxes in new[] { Water.Boxes, Water.Ledges }) for (int i = 0; i < boxes.Count; i++) boxes[i].At = StorySpace.Ground(boxes[i].At[0], boxes[i].At[1]);
+            if (Hung != null) { double[] hangs = StorySpace.Ground(Hung[0], Hung[2]); Hung = new[] { hangs[0], Hung[1], hangs[1] }; }
             for (int i = 0; i < Pools.Count; i++) Pools[i].At = StorySpace.Ground(Pools[i].At[0], Pools[i].At[1]);
             for (int i = 0; i < Covered.Count; i++) Covered[i].At = StorySpace.Ground(Covered[i].At[0], Covered[i].At[1]);
             for (int i = 0; i < Ground.Count; i++)
@@ -404,7 +408,7 @@ namespace Hacs.Story
             {
                 StoryDoor door = Doors[i];
                 var leaf = new Closed { Kind = "wall", At = door.At, Size = door.Size, Yaw = door.Yaw, Bottom = door.Bottom, Top = door.Top, Id = door.Gate };
-                section.Gates.Add(new Gate { Id = door.Gate, At = door.At, State = "closed", States = new States { Closed = new List<Closed> { leaf }, Open = new List<JsValue>() } });
+                section.Gates.Add(new Gate { Id = door.Gate, At = new[] { door.At[0], door.Bottom, door.At[1] }, State = "closed", States = new States { Closed = new List<Closed> { leaf }, Open = new List<JsValue>() } });
             }
             for (int i = 0; i < Men.Count; i++)
             {

@@ -9,6 +9,15 @@ namespace Hacs.Viewer.Showcase.Fx
     /// </summary>
     internal static class FxParts
     {
+        /// <summary>A particle material made with a picture of its own, both gone.</summary>
+        public static void Lose(Material material)
+        {
+            if (material == null) return;
+            Texture picture = material.GetTexture("_BaseMap");
+            Object.DestroyImmediate(material);
+            if (picture != null) Object.DestroyImmediate(picture);
+        }
+
         public static ParticleSystem Make(Transform parent, string name, Material material, int most, float gravity, ParticleSystemRenderMode mode = ParticleSystemRenderMode.Billboard)
         {
             var o = new GameObject(name) { hideFlags = HideFlags.DontSave };
