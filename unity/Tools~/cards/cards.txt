@@ -332,169 +332,202 @@ shot subway
   key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
 
 shot map-field
-  level custom60@field
+  level thirty
   seed 3
-  hour late
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-plain
-  level custom60@plain
+  level otumba
   seed 3
-  hour late
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
-shot map-meadow
-  level custom60@meadow
+shot map-sengoku
+  level sekigahara
   seed 3
-  hour morning
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-sarhu
-  level custom60@sarhu
+  level sarhu
   seed 3
-  hour late
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-town
-  level custom60@town
+  level rebellion
   seed 3
-  hour noon
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-canaltown
-  level ground-canaltown
+  level wokou
   seed 3
-  hour morning
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-cajamarca
-  level custom60@cajamarca
+  level cajamarca
   seed 3
-  hour late
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-coastFort
-  level custom60@coastFort
+  level zeelandia
   seed 3
-  hour late
-  start 2
+  start 6
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-port
+  level port
+  seed 3
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-mobei
-  level custom60@mobei
+  level tumu
   seed 3
-  hour late
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-catalaunian
-  level custom60@catalaunian
+  level catalaunian
   seed 3
-  hour dawn
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-carrhae
-  level custom60@carrhae
+  level carrhae
   seed 3
-  hour late
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-agincourt
-  level custom60@agincourt
+  level agincourt
   seed 3
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-cerignola
-  level custom60@cerignola
+  level cerignola
   seed 3
-  hour late
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
-shot map-coastVillage
-  level custom60@coastVillage
+shot map-subway
+  level subway
   seed 3
-  hour morning
-  start 2
+  start 6
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-stadium
+  level pride
+  seed 3
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-hospitallerFort
-  level custom60@hospitallerFort
+  level malta
   seed 3
-  hour late
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-edoMansion
-  level custom60@edoMansion
+  level ronin47
   seed 3
-  hour dusk
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-pearlRiver
-  level custom60@pearlRiver
+  level canton
   seed 3
+  start 6
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-pyongyangtown
+  level pyongyang
+  seed 3
+  start 6
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-meadow
+  level ground-meadow
+  sides england:england france:france1415
   hour morning
-  start 2
+  seed 3
+  start 6
+  frame world
+  key 0 eye 0 0 0 aim 0 0 0
+  key 0.2 eye 1 0 0 aim 0 0 0
+  key 0.4 eye 2 0 0 aim 0 0 0
+
+shot map-coastVillage
+  level ground-coastVillage
+  sides ming:qi japanese:raiders
+  hour morning
+  seed 3
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
@@ -502,55 +535,10 @@ shot map-pearlRiver
 
 shot map-pyongyang
   level ground-pyongyang
-  seed 3
+  sides ming:ming japanese:west
   hour late
-  start 2
-  frame world
-  key 0 eye 0 0 0 aim 0 0 0
-  key 0.2 eye 1 0 0 aim 0 0 0
-  key 0.4 eye 2 0 0 aim 0 0 0
-
-shot map-pyongyangtown
-  level ground-pyongyangtown
   seed 3
-  hour late
-  start 2
-  frame world
-  key 0 eye 0 0 0 aim 0 0 0
-  key 0.2 eye 1 0 0 aim 0 0 0
-  key 0.4 eye 2 0 0 aim 0 0 0
-
-shot map-sengoku
-  level versus-plate-tosei@sengoku
-  seed 3
-  start 2
-  frame world
-  key 0 eye 0 0 0 aim 0 0 0
-  key 0.2 eye 1 0 0 aim 0 0 0
-  key 0.4 eye 2 0 0 aim 0 0 0
-
-shot map-port
-  level versus-plate-tosei@port
-  seed 3
-  start 2
-  frame world
-  key 0 eye 0 0 0 aim 0 0 0
-  key 0.2 eye 1 0 0 aim 0 0 0
-  key 0.4 eye 2 0 0 aim 0 0 0
-
-shot map-stadium
-  level versus-plate-tosei@stadium
-  seed 3
-  start 2
-  frame world
-  key 0 eye 0 0 0 aim 0 0 0
-  key 0.2 eye 1 0 0 aim 0 0 0
-  key 0.4 eye 2 0 0 aim 0 0 0
-
-shot map-subway
-  level versus-plate-tosei@subway
-  seed 3
-  start 2
+  start 6
   frame world
   key 0 eye 0 0 0 aim 0 0 0
   key 0.2 eye 1 0 0 aim 0 0 0
