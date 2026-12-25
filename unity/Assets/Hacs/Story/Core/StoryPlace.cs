@@ -224,6 +224,27 @@ namespace Hacs.Story
         public readonly List<KeyValuePair<StoryBox, double>> Warm = new List<KeyValuePair<StoryBox, double>>();
         /// <summary>Where the garrison has trodden the snow so hard that no one man's print shows (the place's `trodden`: boxes; StoryPrints).</summary>
         public readonly List<StoryBox> Trodden = new List<StoryBox>();
+        /// <summary>Whether a foot set down at that height leaves a print there: in the snow of the open ground, and not on any floor laid over it, nor where it is trodden hard.</summary>
+        public bool KeepsPrint(double x, double z, double y)
+        {
+            for (int i = 0; i < Trodden.Count; i++) if (Trodden[i].Holds(x, z, y + 0.9)) return false;
+            double best = double.NegativeInfinity;
+            string style = "snow";
+            for (int i = 0; i < Ground.Count; i++)
+            {
+                SectionTerrain part = Ground[i];
+                if (part.Kind == "wall" || part.Kind == "ceiling" || part.Kind == "field" || part.Size == null) continue;
+                double dx = x - part.At[0], dz = z - part.At[1], cos = Math.Cos(part.Yaw), sin = Math.Sin(part.Yaw);
+                double u = dx * cos - dz * sin, v = dx * sin + dz * cos;
+                if (Math.Abs(u) > part.Size[0] / 2 || Math.Abs(v) > part.Size[1] / 2) continue;
+                double top = part.Kind == "ramp" ? part.From.Value + (part.To.Value - part.From.Value) * (u / part.Size[0] + 0.5) : part.Top ?? 0;
+                if (top > y + 0.2 || top < y - 0.35 || top <= best) continue;
+                best = top;
+                style = part.Style;
+            }
+            return style == "snow";
+        }
+
         /// <summary>The place's air by the simulation's name (its climate), and whether its ground chills a man who lies on it.</summary>
         public string Climate;
         public bool GroundChill;

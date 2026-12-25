@@ -219,6 +219,17 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void ThePictureKeepsAPrintInTheSnowOfTheFamilysYardAndNoneOnTheirFloor()
+        {
+            StoryPlace place = StoryPlace.Load(Hacs.Sim.Foundation.DataFolder.Content(), "lastnight");
+            bool Keeps(double x, double z, double y) { double[] at = StorySpace.Ground(x, z); return place.KeepsPrint(at[0], at[1], y); }
+            Assert.That(Keeps(20.75, 28.7, 0.85), Is.False, "the family's room");
+            Assert.That(Keeps(33, 20, 0), Is.True, "the lane");
+            place.Trodden.Add(new StoryBox { At = StorySpace.Ground(33, 20), Size = new double[] { 4, 4 }, Y = new[] { -1.5, 3 } });
+            Assert.That(Keeps(33, 20, 0), Is.False, "trodden hard");
+        }
+
+        [Test]
         public void ThePlayerLeavesPrintsInTheSnow()
         {
             StoryRun run = Snow(out StoryStage stage, "", Pair + ",{\"id\":\"t\",\"preset\":\"yari\",\"post\":[38,0,28],\"facing\":0,\"tracks\":999}");
