@@ -31,6 +31,11 @@ namespace Hacs.Player
         // (where a fire burns: the torches' own flame is stood there, the director's FireFx, once it has one)
         private readonly List<Vector3> _fires = new List<Vector3>();
         private readonly List<float> _fireSizes = new List<float>();
+        // (12-25) the smoke over each (0: none): a chimney's thin column, leaning with the wind, where a house's hearths burn
+        private readonly List<float> _fireColumns = new List<float>();
+        /// <summary>A chimney's smoke against a burning house's column, and its colour under the night (the particles are unlit). First values, NOT SEEN.</summary>
+        public static float ChimneySmoke = 0.12f;
+        public static Color ChimneySmokeColour = new Color(0.13f, 0.135f, 0.15f);
         // the lanterns the watch carries: a light each, moved to where the story has them
         private readonly List<Light> _lanterns = new List<Light>();
         private Hacs.Viewer.Showcase.ShowcaseDirector _director;
@@ -89,6 +94,18 @@ namespace Hacs.Player
                     style.Skip = new HashSet<string>();
                     foreach (ScotsMoorGround ground in grounds) { style.Skip.UnionWith(ground.Draws()); moorGrounds.Add(ground); }
                 }
+                // (the smoke over the chimneys of the roofed houses: in a whole minute on the moor nothing moved but the rain)
+                if (partFile.Has("dress"))
+                    foreach (DataNode piece in partFile["dress"].Items)
+                    {
+                        if (piece["kind"].Text() != "roof" || !piece.Has("chimneys")) continue;
+                        foreach (DataNode c in piece["chimneys"].Items)
+                        {
+                            _fires.Add(At(c[0].Number(), c[2].Number() + 0.1, c[1].Number()));
+                            _fireSizes.Add(0f);
+                            _fireColumns.Add(ChimneySmoke);
+                        }
+                    }
                 ScotsPlace.Build(mesh, partFile, Hacs.Sim.SimSpace.Z, style, Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass"));
                 _kit.Lay("story " + part, mesh);
                 // (a part's moors: the game's own grass, bracken and heather stood where its file says)
@@ -233,6 +250,7 @@ namespace Hacs.Player
                 ScotsKit.Brazier(_iron, Hacs.Sim.SimSpace.Z, new ScotsStyle(), bx, floor, bz, true);
                 _fires.Add(At(bx, floor + 0.78, bz));
                 _fireSizes.Add(0.9f);
+                _fireColumns.Add(0f);
                 var basket = new GameObject("story light " + index + " brazier") { hideFlags = HideFlags.DontSave };
                 basket.transform.SetParent(transform, false);
                 basket.transform.localPosition = At(bx, floor + 1.15, bz);
@@ -255,6 +273,7 @@ namespace Hacs.Player
                 ScotsKit.Cresset(_iron, Hacs.Sim.SimSpace.Z, new ScotsStyle(), cx + 0.42, floor + 1.9, cz, Math.PI, true);
                 _fires.Add(At(cx, floor + 2.05, cz));
                 _fireSizes.Add(0.3f);
+                _fireColumns.Add(0f);
                 var cup = new GameObject("story light " + index + " cresset") { hideFlags = HideFlags.DontSave };
                 cup.transform.SetParent(transform, false);
                 cup.transform.localPosition = At(cx - 0.3, floor + 2.1, cz);
@@ -297,6 +316,7 @@ namespace Hacs.Player
                 _kit.Lay("story fire " + index, hearth);
                 _fires.Add(At(x, floor + 0.1, z));
                 _fireSizes.Add(1.6f);
+                _fireColumns.Add(0f);
             }
             else
             {
@@ -326,7 +346,7 @@ namespace Hacs.Player
             {
                 if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
                 if (_director != null && _director.Fire != null && _director.Fire.PlaceFires < _fires.Count)
-                    for (int i = 0; i < _fires.Count; i++) _director.Fire.AddPlace(_fires[i], _fireSizes[i], 0f, new Color(0.08f, 0.08f, 0.08f));
+                    for (int i = 0; i < _fires.Count; i++) _director.Fire.AddPlace(_fires[i], _fireSizes[i], _fireColumns[i], _fireColumns[i] > 0f ? ChimneySmokeColour : new Color(0.08f, 0.08f, 0.08f));
             }
             _counted += Time.unscaledDeltaTime;
             if (_counted >= CountEvery)

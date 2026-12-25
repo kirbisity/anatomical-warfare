@@ -221,6 +221,9 @@ namespace Hacs.Player
             night.Haze = 0.01f;
             night.FigureFill = 1.2f;   // (the blue hour lifts the figures 2.5 times over the land: here a face shone like a lamp over black turf. Not seen; up to 1.6 if he sinks)
             night.NightFog = 0x0b0e12; night.NightHorizon = 0x1e262f; night.NightZenith = 0x070a0e; night.NightHazeLight = 1f;
+            // (seen in the player: "the light falls on the companion's pale apron only; Ewan, whom one follows all night, sinks into the ground". A thin cold
+            // edge on the men where they face the sky, the sea's grey; the ground gets none of it. First values, NOT SEEN)
+            night.RimR = 0.03f; night.RimG = 0.045f; night.RimB = 0.065f; night.RimSteel = 0.5f;
             return night;
         }
 

@@ -1234,16 +1234,32 @@ namespace Hacs.Viewer.Showcase.Places
             TownMesh m = l.M;
             if (high <= 0) high = 1.4;
             int seed = (int)Math.Floor(x0 * 7 + z0 * 5), n = Math.Max(1, (int)((x1 - x0) * (z1 - z0) / 5.5));
+            // (seen from the moor at night, in the player: "rows of dark boxes on the horizon, right beside the castle". Bushes of one size, each a
+            // seven-sided dome, stood evenly along the brink. A thicket is one broken mass: broad low mounds along the stretch, of unlike length and
+            // height, that the bushes grow out of and between which it sinks to the knee or stops; the bushes rounder, and of more unlike heights)
+            bool along = x1 - x0 >= z1 - z0;
+            double longSide = along ? x1 - x0 : z1 - z0, across = along ? z1 - z0 : x1 - x0;
+            if (longSide > 5)
+                for (double d = 0; d < longSide;)
+                {
+                    int q = (int)(d * 3);
+                    double len = 2.5 + 5.5 * TownMesh.Hash(q, 11, seed) * TownMesh.Hash(q, 12, seed), gap = TownMesh.Hash(q, 13, seed) < 0.3 ? 1.5 + 3 * TownMesh.Hash(q, 14, seed) : 0;
+                    double mid = d + len / 2, off = (TownMesh.Hash(q, 15, seed) - 0.5) * across * 0.4, tall = high * (0.35 + 0.45 * TownMesh.Hash(q, 16, seed));
+                    double cx = along ? x0 + mid : (x0 + x1) / 2 + off, cz = along ? (z0 + z1) / 2 + off : z0 + mid;
+                    if (mid < longSide)
+                        m.Lump(st.Gorse, l.A(cx, y - 0.1, cz), new P3(along ? len * 0.62 : across * 0.42, tall, along ? across * 0.42 : len * 0.62), 0, 0.45, 0, seed + q, 0, 12, 4);
+                    d += len * 0.85 + gap;
+                }
             for (int i = 0; i < n; i++)
             {
                 double bx = n == 1 ? (x0 + x1) / 2 : x0 + (x1 - x0) * TownMesh.Hash(i, 1, seed), bz = n == 1 ? (z0 + z1) / 2 : z0 + (z1 - z0) * TownMesh.Hash(i, 2, seed);
-                double size = 0.55 + 0.75 * TownMesh.Hash(i, 3, seed), tall = high * (0.45 + 0.55 * TownMesh.Hash(i, 4, seed));
+                double size = 0.45 + 1.1 * TownMesh.Hash(i, 3, seed) * TownMesh.Hash(i, 9, seed), tall = high * (0.3 + 0.7 * TownMesh.Hash(i, 4, seed) * TownMesh.Hash(i, 4, seed));
                 int humps = 3 + (int)(3 * TownMesh.Hash(i, 5, seed));
                 for (int k = 0; k < humps; k++)
                 {
                     double a = 2 * Math.PI * TownMesh.Hash(i, k, seed + 1), d = k == 0 ? 0 : size * (0.45 + 0.5 * TownMesh.Hash(i, k, seed + 2));
                     double x = bx + Math.Cos(a) * d, z = bz + Math.Sin(a) * d, r = size * (k == 0 ? 0.7 : 0.35 + 0.3 * TownMesh.Hash(i, k, seed + 3)), h = tall * (k == 0 ? 1 : 0.4 + 0.5 * TownMesh.Hash(i, k, seed + 4));
-                    m.Lump(st.Gorse, l.A(x, y - 0.05, z), new P3(r, h, r * (0.7 + 0.6 * TownMesh.Hash(i, k, seed + 5))), 0, 0.5, 0, seed + i * 7 + k, 0, 7, 3);
+                    m.Lump(st.Gorse, l.A(x, y - 0.05, z), new P3(r, h, r * (0.7 + 0.6 * TownMesh.Hash(i, k, seed + 5))), 0, 0.5, 0, seed + i * 7 + k, 0, 9, 4);
                     // spikes: shoots standing out of the hump's back, each its own way
                     for (int q = 0; q < 3; q++)
                     {
