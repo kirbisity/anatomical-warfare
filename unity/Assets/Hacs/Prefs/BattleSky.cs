@@ -40,10 +40,15 @@ namespace Hacs.Prefs
         public static string WeatherFor(string ground) => ground != null && ground == _weatherGround ? Weather : null;
 
         /// <summary>
-        /// (owner, 2026-12-25) The grounds the shared weather's storm is offered on: the meadow, Agincourt, the coastal fort, the canal town, Canton. The picture and
-        /// the sound only, as the hour: no part of the battle's file, and the fight is the one its own weather gives.
+        /// (owner, 2026-12-25) The grounds the shared weather's storm is offered on, each with the weather the battle is then fought under: the heaviest rain the
+        /// simulation's content knows for that ground (the coordinator: a storm is never a picture only; no new weather in the content). So far the canal town
+        /// alone (its "rain", Showers): the meadow, Agincourt, the coastal fort and Canton have no weathers in the custom battle's content, and wait until they
+        /// do. The storm itself is the picture and the sound over that rain, kept here as the hour is.
         /// </summary>
-        public static readonly string[] StormGrounds = { "meadow", "agincourt", "coastFort", "canaltown", "pearlRiver" };
+        public static readonly string[] StormGrounds = { "canaltown" };
+        private static readonly string[] StormRains = { "rain" };
+        /// <summary>The content's weather a storm on <paramref name="ground"/> is fought under, or null where none is offered.</summary>
+        public static string StormRainOf(string ground) { int i = ground == null ? -1 : Array.IndexOf(StormGrounds, ground); return i < 0 ? null : StormRains[i]; }
         public const string StormKey = "storm";
         private static string _stormGround;
         public static bool OffersStorm(string ground) => ground != null && Array.IndexOf(StormGrounds, ground) >= 0;
