@@ -66,10 +66,12 @@ namespace Hacs.Viewer
         {
             // (a live fight's tables grow: Hattin's lost shields named a kind past the first table, and the frame broke off there)
             bool same = ReferenceEquals(_source, source);
-            if (same && source.Weapons.Count == _weaponMesh.Length && source.Shields.Count == _shieldMesh.Length) return;
+            if (same && source.Weapons.Count == _bound && source.Shields.Count == _shieldMesh.Length) return;
             _source = source;
             if (!same) _bore = System.Array.Empty<int>();
             var weapons = source.Weapons;
+            // (the source's own count: the loose ones' places past it, LooseEntry, are no growth of its tables)
+            _bound = weapons.Count;
             _weaponMesh = new int[weapons.Count];
             _weaponTint = new Color32[weapons.Count];
             _flagKind = new FlagCloths.Kind[weapons.Count];
@@ -111,6 +113,7 @@ namespace Hacs.Viewer
         // (a loose weapon of a colour no held weapon has, as the worn standard a fallen leader shed: a place of its own past the source's, made the first time it
         // is seen, so it lies in its own side's cloth and never in the first of its kind's)
         private readonly Dictionary<string, int> _looseAt = new Dictionary<string, int>();
+        private int _bound = -1;
         private int LooseEntry(string kind, string colour)
         {
             string key = kind + "|" + colour;
