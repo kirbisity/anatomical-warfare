@@ -158,7 +158,9 @@ namespace Hacs.Viewer.Showcase.Places
             switch (key)
             {
                 case "cerignola": r.Style = "masseria"; r.Kinds = new double[] { 0.2, 0, 1, 0.3, 1, 0.05 }; break;
-                case "carrhae": r.Style = "mud"; break;
+                // (desert 5: Carrhae's battlefield is open plain: Plutarch has no tree, water or hillock in sight, and Harran's beehive houses are of the last two
+                // centuries. No hamlet, no trees; the Balissus a poor stream, here the family's dry wash)
+                case "carrhae": r.Style = null; r.Hamlets = 0; r.Woods = 0; r.LoneDensity = 0; break;
                 // (live4: a down's oaks and their young, no pines or firs: thinned far, the conifers stood as bare pale skeletons among the oaks, and the owner's reference has none)
                 case "meadow": r.Ponds = 0; r.Kinds = new double[] { 0, 0, 1.6, 0.4, 0.6, 0.05 }; break;   // (live3: the brow's pond on the slope read as a dark hole from the wide views; a village green on a down has none)
                 case "mobei": r.Style = null; r.Hamlets = 0; r.Woods = 0.03; r.WoodDensity = 30; r.LoneDensity = 0.15; r.RockDensity = 16; r.River = PlaceWater.Kind.Dry; r.RiverDepth = 0.6; r.RiverHalf = 6; r.Ponds = 0;   // (final: the wash a shallow swale; 1.2 m deep it was a black trench under the low sun)
@@ -185,6 +187,8 @@ namespace Hacs.Viewer.Showcase.Places
             // (a place that has the sea or a canal already (PlaceDress.SeaSide) takes no river of its own: its water is that)
             if (PlaceDress.For(key).SeaSide != 0) { r.River = PlaceWater.Kind.None; r.Ponds = 0; }
             FromWeb(key, family, r);
+            // (desert 5: the level's own touches last, over the place's)
+            PlaceVariants.Own(key, PlaceVariants.Level)?.Recipe?.Invoke(r);
             return r;
         }
 
@@ -483,7 +487,7 @@ namespace Hacs.Viewer.Showcase.Places
             };
             var random = new Random(plan.Seed);
             PlaceDress dress = PlaceDress.For(key);
-            plan.Swell = dress.Swell; plan.SwellLength = dress.SwellLength; plan.Own = PlaceVariants.KeepsLand(key, PlaceVariants.Level) ? dress.Land : null;   // (a level on a shared place may not keep its land: PlaceVariants)
+            plan.Swell = dress.Swell; plan.SwellLength = dress.SwellLength; plan.Own = dress.Land;   // (a level on a shared place may not keep its land: PlaceVariants)
             // (the river first: the hills make its valley)
             if (plan.Has(Piece.Water) && r.River != PlaceWater.Kind.None)
             {

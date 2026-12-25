@@ -95,6 +95,13 @@ namespace Hacs.Player.Tutorial
         private void Update()
         {
             using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
+            FrameBytes.Mark("between the parts");
+            Step();
+            FrameBytes.Mark("tutorial card");
+        }
+
+        private void Step()
+        {
             GameSession session = GameSession.Current;
             TutorialView view = session.Phase == GamePhase.Playing || session.Phase == GamePhase.Ended ? Link()?.Current : null;
             _card.style.display = view == null || view.Finished ? DisplayStyle.None : DisplayStyle.Flex;

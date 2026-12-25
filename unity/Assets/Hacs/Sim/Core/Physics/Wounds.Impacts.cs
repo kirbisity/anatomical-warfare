@@ -633,6 +633,9 @@ namespace Hacs.Sim.Physics
             bool weaponStrike = striker.Weapon != null && punch != null;
             if (punch == null || punch.Landed || (striker.Weapon == null && punch.Spec.Path == "blade") || (!weaponStrike && punch.Spec.Limb != striker.Key)
                 || (weaponStrike ? punch.T > StrikeLiveUntil(punch.Spec) : punch.T > N(punch.Spec.ExtendUntil) + 0.06) || (weaponStrike && punch.T < N(punch.Spec.Windup))) return;
+            // (One stroke is one blow on the board: having driven the shield aside and gone on, neither its blade again nor its haft
+            // counts on it a second time.)
+            if (punch.Drove == true) return;
             // Obsidian on a steel shield chips.
             if (weaponStrike && defender.Shield?.Spec.Look == "steel") Arms.Chip(world, attacker, striker.Weapon);   // (FIX-1 Q5: the blade that struck)
             MoveSpec spec = punch.Spec;

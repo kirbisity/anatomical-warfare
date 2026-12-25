@@ -850,7 +850,11 @@ namespace Hacs.Viewer.Showcase
             float domeGain = 1f;
             if (pageSun && _pageDirect > 1e-4)
                 domeGain = Profile.DomeGain * _sunIntensity * Luma(sun.color) * Mathf.Max(0f, Mathf.Sin(Elevation(sun) * Mathf.Deg2Rad)) / (float)_pageDirect;
-            if (pageSun && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook finish) domeGain *= finish.Dome;
+            Places.PlaceWeatherLook domeFinish = Places.PlaceLookApplier.WeatherLook(Shown);
+            if (pageSun && domeFinish != null) domeGain *= domeFinish.Dome;
+            // (final, the shared hours: at an asked hour the sky held to its tuned day's, a photographed one dimmed as the page's own is: PlaceHours.LightOf)
+            if (pageSun && Places.PlaceLookApplier.Resolve(Shown) is Places.ResolvedLook hourOf)
+                domeGain *= (float)(domeFinish != null && !string.IsNullOrEmpty(domeFinish.SkyMapPath) ? hourOf.Hour.Dome + (hourOf.Hour.Map - hourOf.Hour.Dome) * Mathf.Clamp01(domeFinish.SkyMapShare) : hourOf.Hour.Dome);
             Shader.SetGlobalFloat(DomeGainId, domeGain);
             _domeGain = domeGain;
             RenderSettings.sun = sun;
@@ -1611,6 +1615,8 @@ namespace Hacs.Viewer.Showcase
             _meter = snap ? want : Mathf.Lerp(_meter, want, 0.06f);
             // (L0: a place lit otherwise than its family's root is exposed for its own light, incident metering; 0 at a root)
             _key = Places.PlaceLookApplier.KeyFor(_look, Shown, LevelLight);
+            // (final, the shared hours: an asked hour darker or lighter than the place's tuned day as the page shows its ground: PlaceHours.LightOf; 0 at its own hour)
+            if (OpenAir && Places.PlaceLookApplier.Resolve(Shown) is Places.ResolvedLook hourAt) _key += (float)hourAt.Hour.Stops;
             // (lane 4: a stood place's Terrain and dressing are lit albedo under the URP sun and sky, where the families' grades were set on the viewer's darker
             // drawn land. Was -1: the white ground it answered was the layers' tint read sRGB over a linear mean (PlaceGround.Layers, fixed); 0 now. A hall (the subway,
             // the arena) is lit by its own lamps under the root's grade, not the sky: it keeps the root's exposure)
@@ -3827,7 +3833,9 @@ namespace Hacs.Viewer.Showcase
 
         private void OnGUI()
         {
-            if (viewer == null || viewer.Source == null || (Live != null && (Live.Played || Live.Game))) return;
+            // (nothing drawn: Unity is told to lay nothing out for it either, which it does and allocates for at every event; shown again, from the next frame)
+            if (viewer == null || viewer.Source == null || (Live != null && (Live.Played || Live.Game))) { useGUILayout = false; return; }
+            if (!useGUILayout) { useGUILayout = true; return; }
             float scale = Mathf.Max(1f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             _button ??= new GUIStyle(GUI.skin.button) { fontSize = 12 };

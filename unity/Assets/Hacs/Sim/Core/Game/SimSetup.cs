@@ -37,7 +37,7 @@ namespace Hacs.Game
             ScenarioLevel level = SimBattleNamed(setup.Scenario, mustered, scenarios, custom);
             // :65 `setup.muster ? musterLevel(level, setup.muster) : level`
             if (mustered != null) level = (muster ?? throw new InvalidOperationException("sim.js:65 musterLevel: a mustered setup needs the content's Muster")).MusterLevel(level, mustered);
-            return setup.Scenario == CustomKey ? new CustomBoutLevel(level) : (IBoutLevel)new ScenarioBoutLevel(level, scenarios);
+            return setup.Scenario == CustomKey ? new CustomBoutLevel(level, custom?.StreetOf(level.Scene)) : (IBoutLevel)new ScenarioBoutLevel(level, scenarios);
         }
 
         /// <summary>custombattle.js:32 CUSTOM_BATTLE.key: the custom battle's key where a level's would be.</summary>
@@ -64,10 +64,12 @@ namespace Hacs.Game
             private readonly Rules _rules;
             private readonly LevelFormation _formation;
 
-            public CustomBoutLevel(ScenarioLevel level)
+            /// <param name="street">The solids of a ground that has its own (CustomBattles.StreetOf: inside Pyongyang); null for the others.</param>
+            public CustomBoutLevel(ScenarioLevel level, TerrainData street)
             {
                 Level = level;
                 _arena = LevelWorld.ArenaOf(level.Arena, level.Key);
+                if (_arena != null && street != null) { _arena.Terrain = street; _arena.JsSet("terrain"); }
                 _rules = LevelWorld.RulesOf(level.Rules, level.Key);
                 _formation = LevelWorld.FormationOf(level.Formation, level.Key);
             }

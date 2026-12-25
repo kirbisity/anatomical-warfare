@@ -155,7 +155,7 @@ namespace Hacs.Viewer
                     horse.TailVertices = horse.Hang.TailPositions.Length / 3;
                     horse.TailV = new Vector3[horse.TailVertices + ReinVertices];
                     horse.Mane = model.ManeHidden ? null : HairMesh("mane " + i, horse.ManeV, horse.Hang.ManeIndices, horse.Hang.ManeColours, NeckBone);
-                    horse.Tail = TailAndReinsMesh("tail and reins " + i, horse.TailV, horse.TailVertices, horse.Hang.TailIndices, horse.Hang.TailColours);
+                    horse.Tail = TailAndReinsMesh("tail and reins " + i, horse.TailV, horse.TailVertices, horse.Hang.TailIndices, horse.Hang.TailColours, horse.Hang.TailNormals);
                 }
                 _horses[i] = horse;
             }
@@ -364,7 +364,7 @@ namespace Hacs.Viewer
         /// The tail's ribbons (horseview.js horseTail, bone 0, the frame) and after them the two reins as straps (world, <see cref="WorldBone"/>), one mesh:
         /// the reins' points are laid each frame by <see cref="LayReins"/>.
         /// </summary>
-        public static Mesh TailAndReinsMesh(string name, Vector3[] points, int tail, int[] tailIndices, float[] tailColours)
+        public static Mesh TailAndReinsMesh(string name, Vector3[] points, int tail, int[] tailIndices, float[] tailColours, float[] tailNormals = null)
         {
             var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt16 };
             mesh.vertices = points;
@@ -376,7 +376,7 @@ namespace Hacs.Viewer
             for (int v = 0; v < points.Length; v++)
             {
                 bool strap = v >= tail;
-                normals[v] = strap ? Vector3.up : new Vector3(0, 0, -1);
+                normals[v] = strap ? Vector3.up : tailNormals != null ? new Vector3(tailNormals[v * 3], tailNormals[v * 3 + 1], -tailNormals[v * 3 + 2]) : new Vector3(0, 0, -1);
                 colour[v] = strap ? rein : LookColor.ToLinear(new Color(tailColours[v * 3], tailColours[v * 3 + 1], tailColours[v * 3 + 2], 1f));
                 bones.Add(new Vector4(strap ? WorldBone : 0, 0, 0, 0));
                 weights.Add(new Vector4(1, 0, 0, 0));

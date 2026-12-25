@@ -206,6 +206,12 @@ namespace Hacs.Viewer.Showcase.Places
             /// <summary>(the meadow's variants) The same on level ground with no mud's relief under it (PlacePuddles): the sheet carries its depth.</summary>
             public static readonly WaterLook Pool = new WaterLook { Shallow = Puddle.Shallow, Deep = Puddle.Deep, DeepAt = 0.08f, Clear = 0.05f, Shore = 0.012f, MinAlpha = 0.45f,
                 Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 0.6f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.08f, ShoreNoise = 0.008f, Rings = 1f, BankDepth = true };
+            /// <summary>
+            /// (the canal town, round 5) Rain standing on stone flags, a finger or two of it: clear, the wet stone dark under it, no mud's colour and no wandering
+            /// shore (the mud's fine noise drew dots across so shallow a sheet); it mirrors the sky and the walls even looked down into. FIRST VALUES, not yet judged in a still.
+            /// </summary>
+            public static readonly WaterLook Flags = new WaterLook { Shallow = new Color(0.05f, 0.05f, 0.048f), Deep = new Color(0.03f, 0.032f, 0.034f), DeepAt = 0.02f, Clear = 0.02f, Shore = 0.004f, MinAlpha = 0.5f,
+                Ripple = 0.04f, RippleScale = 0.5f, Rough = 0.02f, SkyGain = 1f, Reflect = 1f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.08f, Rings = 1f };   // (seen live: at a mirror floor of 0.3 the pools were white sheets from above)
             public static readonly WaterLook Paddy = new WaterLook { Shallow = new Color(0.07f, 0.08f, 0.05f), Deep = new Color(0.035f, 0.045f, 0.03f), DeepAt = 0.25f, Clear = 0.2f, Shore = 0.03f, MinAlpha = 0.55f, Ripple = 0.12f, RippleScale = 1.2f, Rough = 0.12f, SkyGain = 1.1f, Reflect = 0.2f };  // (next17: Reflect the web's own, paddyLook.water.userData.reflects 0.2: at 0.4 the sky's grey between the young rice read as bare sheets)
         }
 
@@ -466,7 +472,7 @@ namespace Hacs.Viewer.Showcase.Places
             using IDisposable held = ShowcaseForest.HoldModelBytes();
             var look = new ForestLook();
             ShowcaseTuning.Apply("forest", look);
-            LandPlace land = LandPlaces.Find(Plan.Key) ?? PlaceGround.DressedLand(Plan.Key, Plan.Family);
+            LandPlace land = PlaceGround.CoverLand(Plan.Key) ?? PlaceGround.DressedLand(Plan.Key, Plan.Family);
             Color rock = PlaceGround.ColoursOf(land)[3];
             // (final: a dry ground's stones are its own gravel grown large: warmed and lit as the ground is and half way to its soil's colour. The land's dark
             // rock, untouched, stood as black lumps on the steppe's pale ground from the wide views)
@@ -587,7 +593,12 @@ namespace Hacs.Viewer.Showcase.Places
                 }, _owned);
                 for (int k = 0; k < FootFerns; k++) Put(fern, ferns, Round(trunk, trunk + 1.6f), FootFern * (0.7f + 0.6f * (float)random.NextDouble()), cast && far < 60f);
                 string grass = "grass/foot";
-                if (!_models.TryGetValue(grass, out PlacePlants.Model[] tufts)) _models[grass] = tufts = PlacePlants.ModelsOf(shader, "grass_medium_01|grass_medium_02", m => PlacePlants.Blade(m, look, colours[0] * FootGrassShade), _owned);
+                if (!_models.TryGetValue(grass, out PlacePlants.Model[] tufts)) _models[grass] = tufts = PlacePlants.ModelsOf(shader, PlacePlants.TuftSpecs(Plan.Key), m =>
+                {
+                    // (as the ferns: at a tree's foot, in its shade, blades lit through like a meadow's stood neon green)
+                    PlacePlants.Blade(m, look, PlacePlants.LowLeaf(Plan.Key, colours[0] * FootGrassShade));
+                    m.SetColor("_Translucency", look.GrassThrough * 0.3f);
+                }, _owned);
                 for (int k = 0; k < FootTufts; k++) Put(grass, tufts, Round(trunk * 0.6f, trunk + 2.2f), FootGrass * (0.7f + 0.6f * (float)random.NextDouble()), false);
             }
 

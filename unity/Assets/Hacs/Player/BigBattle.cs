@@ -55,7 +55,7 @@ namespace Hacs.Player
         }
 
         /// <summary>The custom battle's grounds made in code (CustomBattle's getters): the middle the sides stand about (x), how far each may stand back from it and to the sides (m).</summary>
-        private static readonly Dictionary<string, double[]> MadeGrounds = new Dictionary<string, double[]> { ["canaltown"] = new double[] { 0, 16.5, 8 }, ["pyongyang"] = new double[] { -33, 26, 8 } };
+        private static readonly Dictionary<string, double[]> MadeGrounds = new Dictionary<string, double[]> { ["canaltown"] = new double[] { 0, 16.5, 8 }, ["pyongyang"] = new double[] { -33, 26, 8 }, ["pyongyangtown"] = new double[] { 0, 25, 9 } };
 
         /// <summary>The request for any key the proof can start: a made one, else the battle card of that name.</summary>
         public static GameRequest Of(string key) => Made(key) ?? GameRequest.Battle(key, playAs: -1);

@@ -16,7 +16,7 @@ namespace Hacs.Menu.Setup
         /// </summary>
         public static readonly IReadOnlyList<string> PlaceKeys = new[]
         {
-            "ring", "colosseum", "subway", "meadow", "stadium", "town", "port", "sengoku", "plain", "coastFort", "coastVillage", "field", "canaltown", "pyongyang",
+            "ring", "colosseum", "subway", "meadow", "stadium", "town", "port", "sengoku", "plain", "coastFort", "coastVillage", "field", "canaltown", "pyongyang", "pyongyangtown",
         };
 
         /// <summary>The stage the screen shows, kept for the session (the menu scene is rebuilt after a fight; this is not).</summary>

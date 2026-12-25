@@ -17,7 +17,7 @@ using Hacs.Sim.Foundation;
 namespace Hacs.Sim.Physics
 {
     /// <summary>mounted.js:242 horseMotion's result `{ bob, pitch, rock }`: a fresh object.</summary>
-    public sealed class HorseMotion
+    public struct HorseMotion
     {
         public double Bob;
         public double Pitch;
@@ -284,12 +284,11 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>:224 gaitWeights: how much of each gait (GAITS' order) a speed is in (they blend over `motion.blend` m/s at the changes).</summary>
-        private static double[] GaitWeights(Tables t, double speed)
+        private static void GaitWeights(Tables t, double speed, Span<double> weights)
         {
             double blend = t.Config.World.Mount.Motion.Blend;
             DogGait[] gaits = t.Gaits;
             double lower = double.NegativeInfinity;
-            var weights = new double[gaits.Length];
             for (int i = 0; i < gaits.Length; i++)
             {
                 DogGait gait = gaits[i];
@@ -298,7 +297,6 @@ namespace Hacs.Sim.Physics
                 weights[i] = Js.Min(rise, fall);
                 lower = gait.UpTo;
             }
-            return weights;
         }
 
         /// <summary>:242 horseMotion: how the body moves with its stride (WORLD.mount.motion): rise and fall, pitch and rock, summed over its gaits.</summary>
@@ -312,7 +310,8 @@ namespace Hacs.Sim.Physics
             if (gate <= 0) return motion;
             CfgWorldMountMotion table = t.Config.World.Mount.Motion;
             double cycle = horse.Stride;
-            double[] weights = GaitWeights(t, speed);
+            Span<double> weights = stackalloc double[t.Gaits.Length];
+            GaitWeights(t, speed, weights);
             for (int i = 0; i < weights.Length; i++)
             {
                 double weight = weights[i];
@@ -343,6 +342,14 @@ namespace Hacs.Sim.Physics
             return new[] { f[0] * horse.Speed + horse.YawRate * r[2] + l[0] * swing + horse.Shove[0], 0, f[2] * horse.Speed - horse.YawRate * r[0] + l[2] * swing + horse.Shove[1] };
         }
 
+        /// <summary>The same in a slot of <paramref name="v"/>.</summary>
+        private static double[] HorseVelocityAt(V3Pool v, Horse horse, double[] at)
+        {
+            Ways(horse.Yaw, out double f0, out double f2, out double l0, out double l2);
+            double r0 = at[0] - horse.At[0], r2 = at[2] - horse.At[1], swing = (horse.BankRate ?? 0) * at[1];
+            return v.Of(f0 * horse.Speed + horse.YawRate * r2 + l0 * swing + horse.Shove[0], 0, f2 * horse.Speed - horse.YawRate * r0 + l2 * swing + horse.Shove[1]);
+        }
+
         // ---- the legs (:275-349) ------------------------------------------------------------------------------------------------------------
 
         /// <summary>:279 poseHorse: where its parts are now: the capsules a blow can meet, and each leg's root, knee and hoof by its gait.</summary>
@@ -368,15 +375,20 @@ namespace Hacs.Sim.Physics
             horse.JsSet("pitch");
             horse.Rock = motion.Rock + (KickRoll(horse) ?? 0);
             horse.JsSet("rock");
+            // (Its parts are its own, made again in one of its two sets: Engine/Horse.Room.cs. The points on the way to them are the world's pool's.)
+            HorsePosed posed = horse.NextPosed();
+            HorseFrame frame = HorseFrame.Of(horse);
+            V3Pool v = world.Engine.Physics.Vec;
+            int mark = v.Mark();
             List<Capsule> capsules = horse.Capsules;
             capsules.Clear();
             for (int i = 0; i < shape.Parts.Length; i++)
             {
                 DogPart part = shape.Parts[i];
-                capsules.Add(new Capsule { Key = part.Key, Part = part.Part, A = HorsePoint(horse, Scale(part.A, W)), B = HorsePoint(horse, Scale(part.B, W)), Radius = part.Radius * W, Mass = part.Mass });
+                capsules.Add(posed.Capsule(part.Key, part.Part, Posed(frame, part.A, W, posed.Point()), Posed(frame, part.B, W, posed.Point()), part.Radius * W, part.Mass));
             }
             // (Its brain where the head is now: harmHorse.)
-            horse.Brain = shape.Brain != null ? new Brain { At = HorsePoint(horse, Scale(shape.Brain.At, W)), Radius = (shape.Brain.Radius ?? double.NaN) * W } : null;
+            horse.Brain = shape.Brain != null ? posed.Brain(Posed(frame, shape.Brain.At, W, posed.Point()), (shape.Brain.Radius ?? double.NaN) * W) : null;
             horse.JsSet("brain");
             bool flying = AirPhase(horse) == "flight";
             // How far it stands: all of it still, none at a slow walk.
@@ -384,7 +396,7 @@ namespace Hacs.Sim.Physics
             for (int i = 0; i < shape.Legs.Length; i++)
             {
                 DogLeg leg = shape.Legs[i];
-                double[] root = Scale(leg.Root, W);
+                double[] root = v.Scale(leg.Root, W);
                 double[] hoof;
                 if (Severed(horse, leg.Key))
                 {
@@ -396,12 +408,12 @@ namespace Hacs.Sim.Physics
                 if (flying)
                 {
                     // In the air: the feet tucked up under it.
-                    hoof = new[] { root[0] + (leg.Fore ? 0.04 : -0.04) * W, 0.03 * W + t.RobotDogs.DogJump.Tuck * (shape.UpperLeg + shape.LowerLeg) * W, root[2] };
+                    hoof = v.Of(root[0] + (leg.Fore ? 0.04 : -0.04) * W, 0.03 * W + t.RobotDogs.DogJump.Tuck * (shape.UpperLeg + shape.LowerLeg) * W, root[2]);
                 }
                 else if (horse.State != "up")
                 {
                     // Down: the legs stiff, out from the body.
-                    hoof = new[] { root[0] + (leg.Fore ? 0.15 : -0.15) * W, 0.05 * W, root[2] };
+                    hoof = v.Of(root[0] + (leg.Fore ? 0.15 : -0.15) * W, 0.05 * W, root[2]);
                 }
                 else
                 {
@@ -416,7 +428,7 @@ namespace Hacs.Sim.Physics
                         along = -reach + 2 * reach * s;
                         lift = JsMath.Sin(Math.PI * s) * SwingLift(horse) * (1 - stands);
                     }
-                    hoof = new[] { root[0] + along + stands * Stood(horse, i) * W, 0.03 * W + lift, root[2] };
+                    hoof = v.Of(root[0] + along + stands * Stood(horse, i) * W, 0.03 * W + lift, root[2]);
                 }
                 // (A hoof on the ground stays there as the body rises over it, pitches, and crouches or lands from a jump: the leg is longer or shorter.)
                 if (horse.State == "up" && !flying) hoof[1] -= horse.Bob + horse.Pitch * hoof[0] + (HorseLift(horse) ?? 0);
@@ -435,22 +447,20 @@ namespace Hacs.Sim.Physics
                 if (stands > 0)
                 {
                     double up = 0.995 * (shape.UpperLeg + shape.LowerLeg) * W, over = JsMath.Sqrt(Js.Max(0, up * up - (hoof[0] - root[0]) * (hoof[0] - root[0]) - (hoof[2] - root[2]) * (hoof[2] - root[2])));
-                    head = new[] { root[0], root[1] + stands * Js.Max(0, hoof[1] + over - root[1]), root[2] };
+                    head = v.Of(root[0], root[1] + stands * Js.Max(0, hoof[1] + over - root[1]), root[2]);
                 }
-                double[] knee = Pose.TwoBoneIK(head, hoof, shape.UpperLeg * W, shape.LowerLeg * W, new[] { LegBend(leg) ?? (leg.Fore ? 1 : -1), 0, 0 });
-                double[] atRoot = HorsePoint(horse, root);
-                double[] atKnee = HorsePoint(horse, knee);
-                double[] atHoof = HorsePoint(horse, hoof);
-                SetLeg(horse.Legs, leg.Key, atRoot, atKnee, atHoof);
-                capsules.Add(new Capsule { Key = leg.Key, Part = "legs", A = atRoot, B = atHoof, Radius = shape.LegRadius * W * 1.4, Mass = leg.Mass });
+                double[] knee = Pose.TwoBoneIK(v, head, hoof, shape.UpperLeg * W, shape.LowerLeg * W, v.Of(LegBend(leg) ?? (leg.Fore ? 1 : -1), 0, 0));
+                double[] atRoot = frame.Point(root[0], root[1], root[2], posed.Point());
+                double[] atKnee = frame.Point(knee[0], knee[1], knee[2], posed.Point());
+                double[] atHoof = frame.Point(hoof[0], hoof[1], hoof[2], posed.Point());
+                horse.Legs[leg.Key] = posed.Leg(atRoot, atKnee, atHoof);
+                capsules.Add(posed.Capsule(leg.Key, "legs", atRoot, atHoof, shape.LegRadius * W * 1.4, leg.Mass));
             }
+            v.Release(mark);
         }
 
-        private static double[] Scale(double[] p, double W) => new[] { p[0] * W, p[1] * W, p[2] * W };
-
-        /// <summary>`horse.legs[key] = { root, knee, hoof }` (a new object; a key new to the horse goes last).</summary>
-        private static void SetLeg(OrderedMap<string, HorseLeg> legs, string key, double[] root, double[] knee, double[] hoof) =>
-            legs[key] = new HorseLeg { Root = root, Knee = knee, Hoof = hoof };
+        // A point of its shape (shares of its height) where it is now.
+        private static double[] Posed(in HorseFrame frame, double[] p, double W, double[] into) => frame.Point(p[0] * W, p[1] * W, p[2] * W, into);
 
         /// <summary>`horse.legs[key].hoof`.</summary>
         private static double[] LegHoof(OrderedMap<string, HorseLeg> legs, string key) => legs[key].Hoof;
@@ -589,8 +599,12 @@ namespace Hacs.Sim.Physics
                 horse.BankRate = (horse.BankRate ?? 0) + (omega * omega * (leanWanted - (horse.Bank ?? 0)) - 2 * bank.Damping * omega * (horse.BankRate ?? 0)) * h;
                 horse.Bank = (horse.Bank ?? 0) + horse.BankRate.Value * h;
             }
-            double[] f = ForwardOf(horse.Yaw);
-            double[] beforeAt = { horse.At[0], horse.At[1] };
+            // (What it is stepped with is the world's pool's, given back at the end.)
+            V3Pool v = world.Engine.Physics.Vec;
+            int mark = v.Mark();
+            Ways(horse.Yaw, out double f0, out double f2, out _, out _);
+            double[] f = v.Of(f0, 0, f2);
+            double[] beforeAt = v.Of(horse.At[0], horse.At[1], 0);
             horse.At[0] += (f[0] * horse.Speed + horse.Shove[0]) * h;
             horse.At[1] += (f[2] * horse.Speed + horse.Shove[1]) * h;
             // Fieldworks: a wall or a ditch's lip stops it, a stake's point goes into it (fieldworks.js).
@@ -661,6 +675,7 @@ namespace Hacs.Sim.Physics
             if (Ear(world) && horse.State == "up" && gait.Hz > 0 && !SpecRobot(horse)) HoofBeats(world, horse, gait, stride);
             Fighter rider = horse.Rider == null ? null : FighterAt(world, horse.Rider.Value);
             if (rider?.Mount == horse) AbsorbMotion(world, rider, horse, h);
+            v.Release(mark);
         }
     }
 }

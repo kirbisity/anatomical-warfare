@@ -71,7 +71,9 @@ namespace Hacs.Viewer
                 double z = positions[v * 3 + 2], y = positions[v * 3 + 1] / withers;
                 double cloth = Lies(positions[v * 3] / withers, y);
                 if (double.IsNaN(cloth) || Math.Abs(z) < 0.02 * withers) continue;
-                double at = y > Widest ? Math.Max(Math.Abs(z) / withers, cloth + 0.006) : Math.Min(Math.Abs(z) / withers, cloth - 0.012);
+                // (as far out of the cloth as it stood out of his side, so the flap still lies on the saddle's own cloth: all at one height they cut through each other)
+                double side = Math.Abs(z) / withers, stood = Math.Max(0, Math.Min(0.06, side - Clear(positions[v * 3] / withers, y, side)));
+                double at = y > Widest ? Math.Max(side, cloth + 0.004 + stood) : Math.Min(side, cloth - 0.012);
                 positions[v * 3 + 2] = (float)(Math.Sign(z) * at * withers);
             }
             return new TackPiece { Part = piece.Part, Kind = piece.Kind, Tile = piece.Tile, Vertices = piece.Vertices, Positions = positions, Normals = piece.Normals, Colours = piece.Colours, Uvs = piece.Uvs,

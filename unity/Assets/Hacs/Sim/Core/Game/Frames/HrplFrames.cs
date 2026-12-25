@@ -280,9 +280,7 @@ namespace Hacs.Game.Frames
                 }
                 case HrplSection.Horse:
                 {
-                    double[] horse = HorseChannels(MountOf(bout, state, index));
-                    for (int i = 0; i < horse.Length; i++) dest[at + i] = horse[i];
-                    return horse.Length;
+                    return HorseChannelsInto(MountOf(bout, state, index), dest, at);
                 }
                 case HrplSection.Arms:
                     return HrplArms.ChannelsInto(bout, state, index, HrplArms.Update(bout, man, state.ArmsOf(index, bout.Men.Count)), dest, at);
@@ -354,6 +352,28 @@ namespace Hacs.Game.Frames
             }
             channel.AddRange(HorsePose(horse));
             return channel.ToArray();
+        }
+
+        /// <summary>HorseChannels written into <paramref name="dest"/> from <paramref name="at"/>; how many.</summary>
+        private static int HorseChannelsInto(IMountView horse, double[] dest, int at)
+        {
+            if (horse == null) return 0;
+            int to = at;
+            for (int c = 0; c < horse.BodyParts; c++)
+                for (int b = 0; b < 2; b++)
+                {
+                    IReadOnlyList<double> end = horse.CapsuleEnd(c, b == 1);
+                    for (int axis = 0; axis < 3; axis++) dest[to++] = Quantise(end[axis]);
+                }
+            for (int leg = 0; leg < horse.LegCount; leg++)
+                for (int joint = 0; joint < 3; joint++)
+                {
+                    IReadOnlyList<double> of = horse.LegJoint(leg, joint);
+                    for (int axis = 0; axis < 3; axis++) dest[to++] = Quantise(of[axis]);
+                }
+            double[] pose = HorsePose(horse);
+            for (int i = 0; i < pose.Length; i++) dest[to++] = pose[i];
+            return to - at;
         }
 
         /// <summary>horserecord.mjs horsePose: the 16 pose channels (POSE_QUANTUM 0.001), -0 written as 0.</summary>

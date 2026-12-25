@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using Hacs.Game.Frames;
 using Hacs.Game.Host;
@@ -149,6 +151,25 @@ namespace Hacs.Viewer.Tests
             Assert.IsTrue(WeaponPlacement.Shield(facing, 0, new Vector3(2, 1, SimDrawn.Z(3f)), out Matrix4x4 held));
             Matrix4x4 lying = WeaponPlacement.Lying(lies[1].Arms);
             for (int k = 0; k < 16; k++) Assert.AreEqual(held[k], lying[k], 1e-4f, "upright, it is turned as in his hand");
+        }
+
+        /// <summary>A live fight's tables grow: a lost shield of a kind that came after the meshes were tied is drawn, and does not break the frame off (Hattin, 12-25).</summary>
+        [Test]
+        public void ALostShieldOfAKindThatCameLater_IsDrawn()
+        {
+            var yard = new Yard(RecordedJsFrames.RebuiltVersion);
+            LiveJsFrames frames = yard.Receiver.Frames;
+            for (int k = 0; k < 4; k++) yard.Tick();
+            var arms = new WeaponRenderer(new WeaponMeshes(WeaponMeshFile.FromBytes(File.ReadAllBytes(Path.Combine(Application.dataPath, "Hacs", "Viewer", "Weapons", "weaponmeshes.bytes")))), new Material(Shader.Find(BattleViewer.PropShader)));
+            arms.Bind(frames);
+            ((List<ShieldInfo>)frames.Shields).Add(new ShieldInfo { Kind = "heater" });
+            arms.Bind(frames);
+            var loose = new Hacs.Game.Frames.LooseFrame();
+            loose.Shields.Add(new Hacs.Game.Frames.LooseFrame.ShieldRow { Kind = "heater", Bearer = 1, Ox = 2, Oy = 1, Oz = 3, Yy = 1, Zx = 0.6, Zz = 0.8 });
+            frames.Apply(LivePackets.Loose, System.Array.Empty<byte>(), 0, null, loose);
+            Assert.AreEqual(1, ((IFrameSource)frames).Loose.Count);
+            Assert.DoesNotThrow(() => arms.AddLoose(frames));
+            Assert.IsTrue(arms.DrawsShield((byte)frames.Shields.Count), "the later kind has its mesh");
         }
 
         [Test]

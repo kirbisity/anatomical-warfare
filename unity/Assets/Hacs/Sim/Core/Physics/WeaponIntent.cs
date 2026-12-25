@@ -234,6 +234,28 @@ namespace Hacs.Sim.Physics
             return fighter.Vec.Of(-JsMath.Sqrt(1 - clear * clear), clear, side * MarchOut);
         }
 
+        /// <summary>
+        /// A long weapon sloped in the one hand at a run (Unity's own; <see cref="Fighter.Slopes"/>): the hand from the shoulder (ahead, down, outward: of his height), how far it goes to and fro
+        /// with the stride, how steep the shaft stands (the rise of its way; a standard's) and the heaviest (kg) and the longest (m, end to end) he runs with so: a pike or a
+        /// foot soldier's long yari, in one hand, drags his arm and his trunk about with it. A shaft with
+        /// much of it behind the hand he holds higher, no more than the lift, for it to stand at least so steep with its butt clear of the ground (m).
+        /// </summary>
+        private const double SlopeAhead = 0.1, SlopeDown = 0.3, SlopeAside = 0.005, SlopeSwing = 0.035, SlopeRise = 0.72, SlopeFlag = 0.95, SlopeMost = 4, SlopeLongest = 3, SlopeLeast = 0.36, SlopeLift = 0.16, SlopeClear = 0.27;
+
+        /// <summary>Whether <paramref name="weapon"/> is one he runs with in the one hand while no foe is near: what is long, but not too long nor too heavy for it.</summary>
+        internal static bool InOneHandAtARun(Tables t, Weapon weapon) => IsShaft(t, weapon) && N(weapon.Spec.Mass) <= SlopeMost && N(weapon.Spec.Length) + (weapon.Spec.Handle ?? 0) <= SlopeLongest;
+
+        private static HandDir Sloped(Tables t, Fighter fighter, Weapon weapon, double side, double H)
+        {
+            RunTrunkFrame trunk = RunTrunk(t, fighter, weapon.Main);
+            double ahead = SlopeAhead + SlopeSwing * side * RunGait(t, fighter).Swing;
+            double[] hand = fighter.Vec.Add(fighter.Vec.Add(trunk.Shoulder, fighter.Vec.Scale(trunk.Front, ahead * H)), fighter.Vec.Add(fighter.Vec.Scale(trunk.Spine, -SlopeDown * H), fighter.Vec.Of(0, 0, side * SlopeAside * H)));
+            double under = N(weapon.Spec.Handle ?? 0);
+            hand[1] += Js.Max(0, Js.Min(SlopeLift * H, SlopeClear + SlopeLeast * under - hand[1]));
+            double most = string.IsNullOrEmpty(weapon.Spec.Flag) ? SlopeRise : SlopeFlag, rise = under > 0 ? Js.Max(0.2, Js.Min(most, (hand[1] - SlopeClear) / under)) : most;
+            return new HandDir(hand, fighter.Vec.Of(JsMath.Sqrt(1 - rise * rise), rise, side * 0.05));
+        }
+
         // Where the hand hangs at his side with a weapon in it as he stands at ease (ahead, up, out: of his height), and how far he drops the point of one that is not a shaft.
         private const double RestAhead = 0.05, RestUp = 0.49, RestAside = 0.2, RestDrop = 0.75;
 
@@ -281,6 +303,12 @@ namespace Hacs.Sim.Physics
             {
                 hand = fighter.Vec.Of(spec.LongHand[0] * H, spec.LongHand[1] * H, side * spec.LongHand[2] * H);
                 dir = spec.LongDir;
+            }
+            if (fighter.Slopes > 0)
+            {
+                HandDir sloped = Sloped(t, fighter, weapon, side, H);
+                hand = fighter.Vec.Lerp(hand, sloped.Hand, fighter.Slopes);
+                dir = fighter.Vec.Lerp(fighter.Vec.Normalize(dir), sloped.Dir, fighter.Slopes);
             }
             double share = N(fighter.RunPose);
             return new HandDir(fighter.Vec.Lerp(target.Hand, hand, share), fighter.Vec.Normalize(fighter.Vec.Lerp(target.Dir, fighter.Vec.Normalize(dir), share)));
@@ -510,7 +538,7 @@ namespace Hacs.Sim.Physics
                 weapon.JsSet("draw");
             }
             // (Marching at ease he holds a long weapon in the one hand, upright by that shoulder, and the other swings with his step.)
-            bool marching = fighter.RunPose > 0.5 && punch == null && !blocking && Marching(t, fighter, weapon) || resting && fighter.Rest > 0.5;
+            bool marching = fighter.RunPose > 0.5 && punch == null && !blocking && (Marching(t, fighter, weapon) || fighter.Slopes > 0.5) || resting && fighter.Rest > 0.5;
             if (weapon.Spec.LeadAhead == true && !marching)
             {
                 target = new HandDir(fighter.Vec.Sub(target.Hand, fighter.Vec.Scale(target.Dir, N(weapon.Spec.Spacing) * t.Weapons.LeadGrip.RearShare * PoleGrip.OffHandSide(weapon))), target.Dir);

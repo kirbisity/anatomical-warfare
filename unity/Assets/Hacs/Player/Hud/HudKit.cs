@@ -54,9 +54,18 @@ namespace Hacs.Player
         /// <summary>The words of a button made by <see cref="Press"/>.</summary>
         public static void Say(Button b, string text)
         {
-            Label l = b.Q<Label>(className: "press-word");
-            if (l != null) Set(l, text);
+            // (a button's word looked for once: a query makes its matcher and lists each time, and this is said every frame)
+            if (!Words.TryGetValue(b, out Label l) || l.parent == null)
+            {
+                l = b.Q<Label>(className: "press-word");
+                Words.Remove(b);
+                if (l == null) return;
+                Words.Add(b, l);
+            }
+            Set(l, text);
         }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Button, Label> Words = new System.Runtime.CompilerServices.ConditionalWeakTable<Button, Label>();
 
         public static void Show(VisualElement e, bool on)
         {

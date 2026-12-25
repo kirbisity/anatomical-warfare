@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hacs.Game;
+using Hacs.Game.Control;
 using Hacs.Game.Host;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
+using Hacs.Sim.Tests.Bench;
 using NUnit.Framework;
 using static Hacs.Sim.Tests.OrdersTool;
 
@@ -49,6 +51,24 @@ namespace Hacs.Sim.Tests
             (World world, SimHost host, int general) = Battle(false);
             List<double> gone = Gone(world, host, general, 20);
             Assert.That(gone.Average(), Is.GreaterThan(5), "how far they went: " + string.Join(", ", gone.Select(m => m.ToString("F2"))));
+        }
+
+        /// <summary>
+        /// The villagers of Sanyuanli, led by a man nobody plays, go for the sepoys, more than half of them within a minute and a half. (He goes no nearer the enemy than his men are; they waited for him, and
+        /// thirty-seven of them stood and watched sixteen for five minutes.)
+        /// </summary>
+        [Test, Timeout(600000)]
+        public void ASideWhoseGeneralNobodyPlaysGoesForTheEnemy()
+        {
+            World world = BodyDumpBench.Started("sanyuanli", 3, out ControlPlay play, out SimHost sim);
+            List<Fighter> men = world.Fighters.Where(f => f.Corner == "blue").ToList(), foes = world.Fighters.Where(f => f.Corner == "red").ToList();
+            var met = new HashSet<double>();
+            for (int step = 0; step < 90 * 60 && met.Count <= men.Count / 2; step++)
+            {
+                SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
+                if (step % 30 == 0) foreach (Fighter man in men) if (man.State == "up" && foes.Any(foe => foe.State != "out" && Apart(At(man), At(foe)) < 4)) met.Add(man.Id);
+            }
+            Assert.That(met.Count, Is.GreaterThan(men.Count / 2), "villagers who came within 4 m of a sepoy, of " + men.Count + ", by " + world.Time.ToString("F0") + " s");
         }
     }
 }
