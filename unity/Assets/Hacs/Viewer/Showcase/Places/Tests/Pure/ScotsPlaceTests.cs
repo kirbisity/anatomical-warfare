@@ -82,7 +82,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             {
                 var mesh = new TownMesh();
                 ScotsPlace.Build(mesh, file, z => sign * z, new ScotsStyle(), -8);
-                foreach (string surface in new[] { "dun-turf", "shrub", "dun-soil", "wicker", "tentcloth", "charred" }) Assert.That(mesh.Parts.ContainsKey(surface), surface + " laid");
+                foreach (string surface in new[] { "dun-turf", "shrub", "dun-soil", "dun-wicker", "dun-canvas", "charred" }) Assert.That(mesh.Parts.ContainsKey(surface), surface + " laid");
                 foreach (KeyValuePair<string, TownMesh.Part> part in mesh.Parts)
                 {
                     TownMesh.Part q = part.Value;

@@ -28,11 +28,14 @@ for i, (x, z, w, d, h) in enumerate([(-196, 36, 22, 5, 1.9), (-160, 36.5, 30, 4,
 # the leaguer's trace: a breastwork toward the castle either hand of the road, gabions on its far side, two tents and a dead fire behind
 for name, line, baskets in (("south", [[-121, -30], [-119.4, -20], [-120.6, -9.5]], [[-119.4, -29], [-117.9, -20], [-119.0, -10]]),
                             ("north", [[-120.6, 9.5], [-119.0, 18], [-121, 27]], [[-119.0, 10], [-117.5, 18], [-119.4, 26]])):
-    add("bank", "leaguer-work-" + name, points=line, width=2.6, high=1.15, stone="earth", y=HILL)
+    add("bank", "leaguer-work-" + name, points=line, width=3.4, high=0.95, stone="earth", y=HILL)
     add("gabions", "leaguer-gabions-" + name, points=baskets, y=HILL)
 add("tent", "leaguer-tent-a", at=[-134, 17], size=[3.4, 2.4], y=HILL, high=1.9)
 add("tent", "leaguer-tent-b", at=[-128.5, 22.5], size=[2.4, 3.2], y=HILL, high=1.8, axis="z")
 add("deadfire", "leaguer-fire-out", at=[-131.5, 13.5], y=HILL)
+# the neck the road goes down: its sides fall away in turf and rock, not as a wall (each line's right hand is its outside)
+add("scarp", "neck-south", points=[[-110, -6], [-24, -6]], y=[HILL, 18], eave=2, out=30)
+add("scarp", "neck-north", points=[[-24, 6], [-110, 6]], y=[18, HILL], eave=2, out=30)
 # the brink: the hill's east face in the rock's own stone, either hand of the road (rock on the left hand of each line)
 add("crag", "brink-south", points=[[-109.6, -40.5], [-109.6, -8.5]], y=[4, HILL - 0.3])
 add("crag", "brink-north", points=[[-109.6, 8.5], [-109.6, 40.5]], y=[4, HILL - 0.3])

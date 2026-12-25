@@ -26,7 +26,7 @@ namespace Hacs.Viewer.Showcase.Places
             // March turf on a sea rock: olive and yellowed, not a lawn
             Surfaces["dun-turf"] = new Surface("Grass004", new Color(0.46f, 0.39f, 0.27f), 3f, 1f, 1f) { Shaded = true };
             // dug or trodden-bare soil, peat
-            Surfaces["dun-soil"] = new Surface("Ground054", new Color(0.44f, 0.36f, 0.29f), 3f, 0.8f, 1.2f) { Shaded = true };
+            Surfaces["dun-soil"] = new Surface("Ground054", new Color(0.34f, 0.29f, 0.25f), 3f, 0.8f, 1.2f) { Shaded = true };
             // floors and treads: the same stone trodden grey
             Surfaces["dun-flags"] = Stone("large_sandstone_blocks_01", 0.62f, 0.56f, 0.52f, 2.2f, 0.7f);
             // stone slates: thick, grey-brown, lichened
@@ -34,7 +34,10 @@ namespace Hacs.Viewer.Showcase.Places
             // brick new that winter, its lime still white: another colour and another bond than any wall round it
             Surfaces["dun-brick"] = new Surface("medieval_red_brick", new Color(0.7f, 0.56f, 0.5f), 1.2f, 1f, 1.3f) { Shaded = true, Age = 0.4f, AgeTint = new Color(0.7f, 0.68f, 0.64f, 1f) };   // (editor: 1.05 0.74 0.6 was a fresh red poster in the dark stair; still the one red thing there)
             // a trodden way: wet earth paler than the turf beside it (the kit's "earth" is a black strip at night)
-            Surfaces["dun-path"] = new Surface("Ground054", new Color(0.62f, 0.54f, 0.44f), 2.5f, 0.6f, 1.2f) { Shaded = true };
+            Surfaces["dun-path"] = new Surface("Ground054", new Color(0.5f, 0.44f, 0.36f), 2.5f, 0.6f, 1.2f) { Shaded = true };
+            // a leaguer's things in the wet: canvas gone grey (the fort's "tentcloth" shone white in the night), old wicker (its "wicker" was orange)
+            Surfaces["dun-canvas"] = new Surface("rough_linen", new Color(0.4f, 0.38f, 0.33f), 1.5f, 1f, 0.6f, true);
+            Surfaces["dun-wicker"] = new Surface("weathered_planks", new Color(0.3f, 0.25f, 0.19f), 0.5f, 1f, 1.6f) { Shaded = true };
             Surfaces["dun-bone"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.76f, 0.64f), 1f, 0.8f, 0.4f);
             // embers: a banked fire's dull red, a fifth of a lamp's glow
             Surfaces["dun-ember"] = new Surface(null, new Color(1f, 0.16f, 0.03f), 1f, 1f, 0f) { Glow = 0.3f };

@@ -11,7 +11,7 @@ namespace Hacs.Viewer.Showcase.Places
     {
         public string Rock = "dun-rock", Turf = "dun-turf", Rubble = "dun-wall", Dressed = "dun-dressed", Brick = "dun-brick", Flags = "dun-flags", Slate = "dun-slate",
             Timber = "darkwood", Earth = "dun-soil", Trodden = "dun-path", Dark = "dark", Lit = "shoji", Ember = "dun-ember", Iron = "gunmetal", Charred = "charred", Bone = "dun-bone", Kale = "turf",
-            Gorse = "shrub", Wicker = "wicker", Canvas = "tentcloth";   // (the kale is the one green thing: the kit's own lawn green)
+            Gorse = "shrub", Wicker = "dun-wicker", Canvas = "dun-canvas";   // (the kale is the one green thing: the kit's own lawn green)
 
         /// <summary>The surface of a stone's name; a name it does not know is rubble (a wall is never left undrawn).</summary>
         public string Of(string stone)
@@ -301,6 +301,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "gabions": Gabions(l, st, p.Points, y0); break;
                 case "tent": Tent(l, st, x, z, y0, hx, hz, p.High, p.AlongX); break;
                 case "deadfire": DeadFire(l, st, x, z, y0); break;
+                case "scarp": Scarp(l, st, p.Points, y0, y1, p.Eave, p.Out); break;
                 case "crag": Crag(l, st, p.Points, y0, y1, (int)Math.Floor(y1 * 3) + (p.Points == null ? 0 : (int)Math.Floor(p.Points[0] + p.Points[1])), p.Sea ? p.High : double.NaN); break;
             }
         }
@@ -943,10 +944,12 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 double x = x0 + (x1 - x0) * TownMesh.Hash(i, 1, seed), z = z0 + (z1 - z0) * TownMesh.Hash(i, 2, seed), h = TownMesh.Hash(i, 3, seed);
                 bool swell = i % 12 == 0;
-                double r = swell ? 2 + 2.6 * h : 0.22 + 0.4 * h, high = swell ? 0.16 + 0.2 * h : 0.1 + 0.24 * TownMesh.Hash(i, 4, seed);
+                // (editor, by day: at a foot high they stood on the moor like loaves; a tussock is a hand high and its edge is lost in the grass)
+                double r = swell ? 2.4 + 3 * h : 0.3 + 0.45 * h, high = swell ? 0.08 + 0.1 * h : 0.05 + 0.09 * TownMesh.Hash(i, 4, seed);
                 if (Off(keep, x, z) < clear + r) continue;
                 if (x - r < x0 || x + r > x1 || z - r < z0 || z + r > z1) continue;
-                m.Lump(st.Turf, l.A(x, y - 0.02, z), new P3(r, high, r * (0.75 + 0.5 * TownMesh.Hash(i, 5, seed))), 0, swell ? 0.12 : 0.2, 0, seed + i, 0, swell ? 10 : 6, swell ? 3 : 2, null, 0, 0.55, true);
+                // (sunk to half its depth: only the cap stands out of the ground, so there is no dark upright rim round it, which read as paving)
+                m.Lump(st.Turf, l.A(x, y - high, z), new P3(r * 1.15, high * 2, r * 1.15 * (0.75 + 0.5 * TownMesh.Hash(i, 5, seed))), 0, swell ? 0.12 : 0.2, 0, seed + i, 0, swell ? 12 : 8, swell ? 5 : 4, null, 0, 0.55, true);
             }
         }
 
@@ -985,6 +988,39 @@ namespace Hacs.Viewer.Showcase.Places
                     m.Lump(surface, l.A(x, at - 0.03, z), new P3(r, h, r), 0, 0.14, 0, seed + k, 0, 10, 4, null, 0, 0.55, true);
                 }
             }
+        }
+
+        /// <summary>
+        /// A scarp falling away from a line (a causeway's side, a neck of land): from the line's heights (<paramref name="y0"/> at its start,
+        /// <paramref name="y1"/> at its end) down to <paramref name="foot"/>, <paramref name="run"/> metres out on the line's right hand, turf above
+        /// and the rock breaking through below. It stands in front of a box's sheer side; nothing of it is walked.
+        /// </summary>
+        private static void Scarp(Lay l, ScotsStyle st, double[] points, double y0, double y1, double foot, double run)
+        {
+            if (points == null || points.Length < 4 || run <= 0) return;
+            TownMesh m = l.M;
+            double ax = points[0], az = points[1], dx = points[2] - ax, dz = points[3] - az, len = Math.Sqrt(dx * dx + dz * dz);
+            if (len < 1) return;
+            dx /= len; dz /= len;
+            double ox = dz, oz = -dx;
+            int cols = Math.Max(2, (int)(len / 3.5)), rows = 6, seed = (int)Math.Floor(ax * 3 + az * 5);
+            var grid = new P3[rows + 1, cols + 1];
+            for (int r = 0; r <= rows; r++)
+                for (int c = 0; c <= cols; c++)
+                {
+                    double t = (double)c / cols, s = (double)r / rows, top = y0 + (y1 - y0) * t, drop = Math.Max(0, top - foot);
+                    double wide = run * (0.35 + 0.65 * drop / Math.Max(1, Math.Max(y0, y1) - foot)) * (0.8 + 0.4 * PlaceRelief.Noise((ax + dx * len * t) * 0.06, (az + dz * len * t) * 0.06, seed));
+                    double bulge = Math.Sin(Math.PI * s) * (PlaceRelief.Noise(t * len * 0.11, s * 3.1, seed + 3) - 0.5) * Math.Min(3, drop * 0.12);
+                    double fall = s * s * (3 - 2 * s) * 0.55 + s * 0.45;
+                    grid[r, c] = l.A(ax + dx * len * t + ox * (wide * Math.Pow(s, 0.85) + bulge), top - drop * fall + bulge * 0.4 - (r == 0 ? 0.05 : 0), az + dz * len * t + oz * (wide * Math.Pow(s, 0.85) + bulge));
+                }
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++)
+                {
+                    bool green = r < 3 || (r == 3 && TownMesh.Hash(c, r, seed) > 0.45);
+                    double tone = 0.72 + 0.28 * (1 - (double)r / rows);
+                    m.Quad(green ? st.Turf : st.Rock, grid[r, c], grid[r, c + 1], grid[r + 1, c + 1], grid[r + 1, c], l.Way(ox, 0.8, oz), tone, tone, c * 3.5, r * 3.0);
+                }
         }
 
         /// <summary>Gabions along a line, a pace apart: wicker baskets a yard across and breast high, filled with earth, some leaning, one or two burst.</summary>
