@@ -460,6 +460,10 @@ def block(id, x0, x1, z0, z1, high, what):
     noise.append({"name": "rubble", "at": [r((x0 + x1) / 2), r((z0 + z1) / 2)], "size": [r(x1 - x0 + 1.5), r(z1 - z0 + 1.5)], "loud": 1.4})
     WAYS.append({"id": id, "yard": "lane", "at": [r((x0 + x1) / 2), r((z0 + z1) / 2)], "width": 0, "kind": "shut"})
 
+# the broad street's far side at the lane's end (x 33): what is left of a fire the soldiers sat at, burnt down. Who comes out of N1 by the breach and looks up the
+# lane sees the man of the street's round cross before it, 21 m off, black against its glow on the snow (lead and lane C, 12-25). No solid: the round passes at z 7.
+embers("street-n-bed", 33.3, 2.6, 0.12, [1.8, 1.1], reach=5.0, lit=0.4, reek=0.5)
+
 # N1
 thing("well", "n1-well", 19.2, 14.5, 1.3, 1.3, 0.8, "stone"); woodpile("n1-wood", 16.4, 22.5, "z"); thing("tree", "n1-tree", 27.5, 14.0, 0.45, 0.45, 5.0, "trunk", burnt="east")
 thing("rack", "n1-rack", 21.0, 19.5, 3.2, 0.15, 1.7, "rack"); drift("n1-drift", 16.3, 12.0, 1.4, 2.6); thing("cart", "n1-cart", 27.6, 18.6, 1.3, 2.6, 1.0, "wood", burnt=True)
