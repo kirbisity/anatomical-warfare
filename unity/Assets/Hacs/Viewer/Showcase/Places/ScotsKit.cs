@@ -11,7 +11,9 @@ namespace Hacs.Viewer.Showcase.Places
     {
         public string Rock = "dun-rock", Turf = "dun-turf", Rubble = "dun-wall", RubbleAcross = "dun-wall-b", Dressed = "dun-dressed", Brick = "dun-brick", Flags = "dun-flags", Slate = "dun-slate",
             Timber = "darkwood", Earth = "dun-soil", Trodden = "dun-path", Dark = "dark", Lit = "shoji", Ember = "dun-ember", Iron = "gunmetal", Charred = "charred", Bone = "dun-bone", Kale = "turf",
-            Gorse = "dun-gorse", Wicker = "dun-wicker", Canvas = "dun-canvas", Puddle = "dun-puddle";   // (the kale is the one green thing: the kit's own lawn green)
+            Gorse = "dun-gorse", Wicker = "dun-wicker", Canvas = "dun-canvas", Puddle = "dun-puddle",
+            // (the house's things: straw, a blanket's and a sack's cloth, hangings, a cask's and a board's paler oak, glazed crocks, cord, iron worked bright, a stain, a court's cobbles)
+            Straw = "thatch", Blanket = "hessian", Hanging = "fadedred", HangingBlue = "indigocloth", Cask = "log", Crock = "onggi", Rope = "rope", Bright = "dun-worn", Stain = "dun-stain", Cobble = "dun-cobble";   // (the kale is the one green thing: the kit's own lawn green)
 
         /// <summary>The surface of a stone's name; a name it does not know is rubble (a wall is never left undrawn).</summary>
         public string Of(string stone)
@@ -25,6 +27,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "dressed": return Dressed;
                 case "brick": return Brick;
                 case "flags": return Flags;
+                case "cobble": return Cobble;
                 case "slate": return Slate;
                 case "timber": return Timber;
                 case "earth": return Earth;
@@ -51,6 +54,10 @@ namespace Hacs.Viewer.Showcase.Places
     public sealed class ScotsPiece
     {
         public string Kind, Id, Stone;
+        /// <summary>Which of a kind's sorts (a chest "plain", a bed "tester", a barrel "lying", a hanging "blue"); how many of it in a row; a threshold worn hollow.</summary>
+        public string Of;
+        public int Count;
+        public bool Worn;
         /// <summary>A rock wrap's sides of its box: any of "s", "e", "n", "w" (none: all four).</summary>
         public string Sides;
         /// <summary>[east, north] of its middle (or of its place on a wall's face); [east-west, north-south] size; [low, high] (a single height: [y]).</summary>
@@ -72,7 +79,7 @@ namespace Hacs.Viewer.Showcase.Places
     /// What tells a player the way "by the stone" is drawn to be read: a quoin is proud of the rubble, new brick is another colour and another bond
     /// than the arch it fills, a cross cut lower is cut in a slab of another stone.
     /// </summary>
-    public static class ScotsKit
+    public static partial class ScotsKit
     {
         private const double Course = 0.32;
 
@@ -131,6 +138,18 @@ namespace Hacs.Viewer.Showcase.Places
                 Ragged(l, st, x0, x1, y0, y1, z0, z1);
                 return;
             }
+            // (a roof's mass keeps men out from among the rafters: the roof itself is the dress's, and this is not seen)
+            if (id != null && id.StartsWith("roof-mass", StringComparison.Ordinal)) return;
+            // (a parapet of the leads: its rubble under a cope of dressed stone, a thumb wider than the wall)
+            if (kind == "wall" && id != null && id.EndsWith("parapet", StringComparison.Ordinal))
+            {
+                Box(l, surface, x0, x1, y0, y1 - 0.12, z0, z1, 1, false, false);
+                Box(l, st.Dressed, x0 - 0.04, x1 + 0.04, y1 - 0.12, y1, z0 - 0.04, z1 + 0.04, 1, true, true);
+                return;
+            }
+            // (the house's things a man walks round and hides behind are the ground's own solids, drawn as what they are: a board on trestles, a brewer's tun)
+            if (id != null && id.StartsWith("board-", StringComparison.Ordinal)) { Trestle(l, st, x0, x1, z0, z1, y1 - 0.765); return; }
+            if (id != null && id.StartsWith("tun-", StringComparison.Ordinal)) { Vat(l, st, (x0 + x1) / 2, (z0 + z1) / 2, y0, Math.Min(x1 - x0, z1 - z0) / 2, y1 - y0); return; }
             if (id != null && id.StartsWith("timber-stack", StringComparison.Ordinal)) { Logs(l, st, x0, x1, y0, y1, z0, z1); return; }
             if (id != null && id.StartsWith("peat-stack", StringComparison.Ordinal)) { Peats(l, st, x0, x1, y0, y1, z0, z1); return; }
             bool skin = (stone == "turf" || stone == "earth") && y1 - y0 > 0.6 && kind != "wall";
@@ -423,6 +442,7 @@ namespace Hacs.Viewer.Showcase.Places
             double x = p.At != null ? p.At[0] : 0, z = p.At != null ? p.At[1] : 0;
             double y0 = p.Y != null && p.Y.Length > 0 ? p.Y[0] : 0, y1 = p.Y != null && p.Y.Length > 1 ? p.Y[1] : y0;
             double hx = p.Size != null ? p.Size[0] / 2 : 0, hz = p.Size != null ? p.Size[1] / 2 : 0;
+            if (House(l, st, p, x, z, y0, y1, hx, hz)) return;
             switch (p.Kind)
             {
                 case "roof":

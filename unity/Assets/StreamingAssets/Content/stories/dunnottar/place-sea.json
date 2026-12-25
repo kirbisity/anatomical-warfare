@@ -14053,6 +14053,17 @@
    "y": 5.0
   },
   {
+   "kind": "leave",
+   "id": "boat",
+   "area": "northbay",
+   "at": [
+    -40,
+    16
+   ],
+   "y": 4.4,
+   "reach": 3
+  },
+  {
    "kind": "take",
    "id": "coat",
    "area": "strand",

@@ -1,0 +1,74 @@
+// The story's own sounds played (what and when: Hacs.Story StorySounds): each put into the game's one sound (HacsAudio.Own) as a take placed in the world, so that the ear, the rooms,
+// the sliders and the mute treat it as they treat a blow; the tones the game has no recording of are made once (StoryTones); and the place's air at the player's ear
+// (HacsAudio.Air) in place of the coast's one level.
+using System.Collections.Generic;
+using Hacs.Sim.Foundation;
+using Hacs.Story;
+using Hacs.Viewer.Audio;
+using UnityEngine;
+
+namespace Hacs.Player
+{
+    public sealed class StoryAudio : MonoBehaviour
+    {
+        public string Story;
+
+        private StorySounds _sounds;
+        private HacsAudio _made;
+        private readonly List<StorySound> _now = new List<StorySound>();
+        /// <summary>What was asked for so far, by its name (the proof's count).</summary>
+        public static readonly SortedDictionary<string, int> Asked = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
+
+        private void Start()
+        {
+            DataFolder content = DataFolder.Content();
+            StoryPlace place = StoryPlace.Load(content, Story);
+            _sounds = new StorySounds(StoryLevel.Load(content, Story), place, place.Hung);
+            Asked.Clear();
+            HacsAudio.Air = Air;
+        }
+
+        private bool Air(AmbienceTargets into, double down)
+        {
+            StoryView view = StoryHost.Wire.Current;
+            if (view == null || view.Story != Story || _sounds == null) return false;
+            StoryAir air = _sounds.Air(view, view.Ear != null ? view.Ear[1] : 0);
+            into.Wind = air.Wind - down;
+            into.Rain = air.Rain - down;
+            into.Roof = air.Roof - down;
+            into.Surf = air.Surf - down;
+            into.Crowd = into.Market = into.Hum = into.Flow = double.NegativeInfinity;
+            into.Birds = 0;
+            into.Cutoff = air.Dull;
+            return true;
+        }
+
+        private void Update()
+        {
+            HacsAudio sound = HacsAudio.Current;
+            StoryView view = StoryHost.Wire.Current;
+            if (sound == null || sound.Clips == null || _sounds == null || view == null || view.Story != Story) return;
+            if (!ReferenceEquals(_made, sound))
+            {
+                _made = sound;
+                sound.Make("story-bell", StoryTones.Bell(), StoryTones.Rate);
+                sound.Make("story-slab", StoryTones.Slab(), StoryTones.Rate);
+                for (int i = 0; i < 4; i++) sound.Make("story-snore-" + i, StoryTones.Snore(i), StoryTones.Rate);
+            }
+            _now.Clear();
+            _sounds.Plan(view, Time.deltaTime, _now);
+            foreach (StorySound s in _now)
+            {
+                string name = s.Tone ?? s.Set;
+                Asked.TryGetValue(name, out int before);
+                Asked[name] = before + 1;
+                sound.Own(new OwnSound { Set = s.Set, Take = s.Tone != null ? "story-" + s.Tone : null, X = s.At[0], Y = s.At[1], Z = s.At[2], Level = s.Level, After = s.After, Rate = s.Speed, Lowpass = s.Dull, MapWide = s.Far });
+            }
+        }
+
+        private void OnDestroy()
+        {
+            HacsAudio.Air = null;
+        }
+    }
+}

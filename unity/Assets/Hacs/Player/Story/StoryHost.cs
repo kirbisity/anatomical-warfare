@@ -224,16 +224,8 @@ namespace Hacs.Player
             StoryStep step = view.Own != null && view.Own.Fighter == who ? view.Own : view.Steps == null ? null : Array.Find(view.Steps, s => s.Fighter == who);
             if (step == null) return 0;
             ground = step.Ground;
-            surface = SurfaceOf(ground);
+            surface = StorySounds.Foot(ground);
             return step.Reach;
-        }
-
-        // The footsteps there are for a named ground: bones the driest and sharpest of them. (null: what the simulation has under his foot)
-        private static string SurfaceOf(string ground)
-        {
-            if (ground == null) return null;
-            bool Named(string word) => ground.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0;
-            return Named("bone") ? "tile" : Named("gravel") || Named("shingle") ? "stone" : Named("turf") || Named("grass") ? "grass" : Named("sand") ? "sand" : Named("earth") || Named("soft") ? "earth" : null;
         }
 
         /// <summary>The steps so far, by whose and on what ground: how many came, how many were heard, how many sounded and how loud at the ear in the mean; null before any.</summary>
@@ -259,6 +251,7 @@ namespace Hacs.Player
             var stood = new GameObject("Anatomical Warfare story") { hideFlags = HideFlags.DontSave };
             stood.AddComponent<StoryGround>().Story = Playing;
             stood.AddComponent<StoryScreen>().Story = Playing;
+            stood.AddComponent<StoryAudio>().Story = Playing;
         }
 
         internal static string Quote(string s)

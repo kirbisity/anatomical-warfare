@@ -98,6 +98,13 @@ namespace Hacs.Viewer.Audio
         /// <summary>How far each man's step carries, where the game says (the story), or null: every step by its own energy, as anywhere else.</summary>
         public StepRule Steps;
 
+        /// <summary>The air at the ear, where the game says (the story), or null: the place's own.</summary>
+        public AirRule Air;
+
+        /// <summary>The sounds the game asks for by itself, taken at the next tick; how many were played and how many found no room or no take.</summary>
+        public readonly List<OwnSound> Own = new List<OwnSound>();
+        public int OwnPlayed, OwnLost;
+
         /// <summary>The steps of <see cref="Steps"/> by whose and on what ("guard bones"; those that do not carry to the ear together, "guard out of hearing"): how many came, how many were heard and how many sounded, and the sum of the levels of those (dB).</summary>
         public sealed class StepCount { public int Came, Heard, Sounded; public double Levels; }
         public readonly SortedDictionary<string, StepCount> StepCounts = new SortedDictionary<string, StepCount>(StringComparer.Ordinal);
@@ -203,6 +210,7 @@ namespace Hacs.Viewer.Audio
             }
 
             Breathe(fighters, now);
+            Owned(now);
 
             // The room: probed round the circle's centre a few times a second, eased.
             _probeClock -= dt;
@@ -225,6 +233,7 @@ namespace Hacs.Viewer.Audio
             {
                 _ambienceClock = AmbienceSeconds;
                 AmbiencePlan.Targets(Place, Rain, Night, Room, Excitement, Math.Max(0, (Loud - 78) / 20), Ambience);
+                Air?.Invoke(Ambience, 6 * Math.Max(0, Math.Min(1, (Loud - 78) / 20)));
                 AmbienceUpdate(now, AmbienceSeconds);
                 // engine.js charges: the charge's take picked each time (a duel never charges: charge.js CHARGE.sideFrom).
                 _bank.Pick("charge", out _, out _);
@@ -433,6 +442,27 @@ namespace Hacs.Viewer.Audio
             chain.End = Math.Max(chain.End, cue.Stop);
             chain.Sources += cue.Sources;
             return cue.Ends;
+        }
+
+        // ---- what the game asks for by itself
+
+        private void Owned(double now)
+        {
+            for (int i = 0; i < Own.Count; i++)
+            {
+                OwnSound own = Own[i];
+                string name = own.Take;
+                TakeInfo take = default;
+                bool found = own.Take != null ? _bank.Take(own.Take, out take) : _bank.Pick(own.Set, out name, out take);
+                double d = Ear.CircleDistance(Listener, own.X, own.Y, own.Z), atEar = Ear.LevelAtEar(own.Level, d, own.MapWide);
+                AudioChain chain = found ? PlaceVoice(now, own.X, own.Y, own.Z, "effects", own.MapWide, atEar, true, false, 0, 0, 0) : null;
+                if (chain == null) { OwnLost++; continue; }
+                var plan = new SamplePlan { Trim = 1, Rate = own.Rate > 0 ? own.Rate : 1, Seconds = double.NaN, Fade = 0.05, Skip = 0, Lowpass = own.Lowpass };
+                double when = now + 0.01 + Math.Max(0, own.After) + Math.Min(1.5, d / 343);
+                chain.Ends = PlaySample(chain, name, take, plan, when, SoundMath.GainOfLevel(atEar));
+                OwnPlayed++;
+            }
+            Own.Clear();
         }
 
         // ---- breathing (engine.js breathe)

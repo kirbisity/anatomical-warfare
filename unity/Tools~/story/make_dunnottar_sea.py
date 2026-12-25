@@ -133,7 +133,7 @@ place["areas"] = O([
     ("strand", [box(-60, 31.5, -82, -6)])])
 place["ground"] = G
 place["doors"] = []
-place["spots"] = [O(kind="rest", id="cave", at=[156, 53.4], y=SHELF), O(kind="take", id="coat", area="strand", at=[-22, -34], y=DRY)]
+place["spots"] = [O(kind="rest", id="cave", at=[156, 53.4], y=SHELF), O(kind="leave", id="boat", area="northbay", at=[-40, 16], y=DRY, reach=3), O(kind="take", id="coat", area="strand", at=[-22, -34], y=DRY)]
 place["noise"] = [box(-58, 14, 6, 57, 0, 5, name="shingle", loud=1.8), box(-58, 30, -59, -6, 0, 5, name="shingle", loud=1.8),
                   box(-58, 252, 57, 66, -5, 1, name="wet sand", loud=0.6), box(-58, 30, -82, -59, -5, 1, name="wet sand", loud=0.6),
                   box(14, 252, 50, 66, -5, 1, name="wet sand", loud=0.6), box(64, 112, 50, 66, -5, 1, name="weed on stone", loud=0.9),

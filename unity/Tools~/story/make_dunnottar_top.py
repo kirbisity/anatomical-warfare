@@ -402,6 +402,7 @@ def box(x0, x1, z0, z1, y0=None, y1=None):
     b = O(at=[(x0 + x1) / 2, (z0 + z1) / 2], size=[x1 - x0, z1 - z0])
     if y0 is not None: b["y"] = [y0, y1]
     return b
+place["bell"] = [round(CX0 + 0.45, 4), 55.6, -8.5]      # where it hangs in its cote (the story rings it at each rest)
 place["areas"] = O([
     ("masonstair", [box(45, 88, SZ0, SZ1, 29, 46.2)]),
     ("keepcellar", [box(KX0, KX1, KZ0, KZ1, 43.5, 48.2)]),
