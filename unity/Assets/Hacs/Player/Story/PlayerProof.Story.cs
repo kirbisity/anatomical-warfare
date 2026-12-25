@@ -76,6 +76,10 @@ namespace Hacs.Player
             }
             Line("started: " + view.Story + ", in " + view.Area + ", bell " + view.Bell + "/" + view.Bells + ", light on him " + view.Lit.ToString("F2", CultureInfo.InvariantCulture));
             yield return Shot("story-00");
+            // (-hacsHold, the kept editor only: the live tuner answers from here on, while the night plays and its stills are taken and after, until it lets go: unity/Docs~/lead/live-tune.md. It was
+            // asked only when the seconds were over: with -hacsSeconds 75000 never, and by itself after a minute and more.)
+            bool hold = Array.IndexOf(args, "-hacsHold") >= 0;
+            if (hold) StartCoroutine(StoryTuner(live));
             // (the frames of the story timed as a battle's are: uncapped, after 3 s of warm-up, and none while a still is taken)
             _noVsync = true;
             _frames.Clear();
@@ -87,7 +91,7 @@ namespace Hacs.Player
             }
             int still = 0;
             string area = view.Area;
-            while (Time.realtimeSinceStartupAsDouble - began < seconds)
+            while (Time.realtimeSinceStartupAsDouble - began < seconds && !(hold && LiveHold.Release))
             {
                 while (Time.realtimeSinceStartupAsDouble < timedFrom) yield return null;
                 _sampling = true;
@@ -117,35 +121,42 @@ namespace Hacs.Player
                 live.Pad.Keys.Release("w", ended);
                 live.Pad.Keys.Release("shift", ended);
             }
-            // (-hacsHold, the kept editor only: the night held for the live tuner's knobs and stills until it lets go; unity/Docs~/lead/live-tune.md)
-            if (Array.IndexOf(args, "-hacsHold") >= 0)
+            // (the seconds over: the night held for the tuner's knobs and stills until it lets go)
+            if (hold)
             {
-                LiveHold.Release = false;
                 // (The night itself stands still, not only the walk: its playback stopped, and the tuner's pace, clock and play given to it, as a held battle's are. The men walked on between two stills.)
                 BattleViewer viewer = live.Viewer;
                 if (viewer != null) viewer.Playback.Playing = false;
-                LiveHold.Pace = pace => { if (live.Viewer != null) live.Viewer.Playback.SetSpeed(pace); };
-                LiveHold.Clock = dt => live.FixedDt = dt;
-                LiveHold.Playing = on => { if (live.Viewer != null) live.Viewer.Playback.Playing = on; };
-                LiveHold.Held = true;
                 Line("held: the story " + _story + " at " + (viewer != null ? "a standstill" : "its own pace: no viewer"));
-                string release = System.IO.Path.Combine(Application.dataPath, "..", "Live", "tune", "release");
-                while (!LiveHold.Release)
-                {
-                    LiveHold.Stepped();
-                    try { LiveHold.Tick?.Invoke(); }
-                    catch (Exception e) { Line("the tuner threw: " + e); }
-                    if (Time.frameCount % 30 == 0 && System.IO.File.Exists(release)) { System.IO.File.Delete(release); LiveHold.Release = true; }
-                    yield return null;
-                }
-                LiveHold.Held = false;
+                while (!LiveHold.Release) yield return null;
                 if (live.Viewer != null) live.Viewer.Playback.Playing = true;
             }
             live.Pad.Steer = null;
             Line(StoryHost.StepsLine() ?? "[story] no step came to the ear");
             Line("ended in " + area + ", deaths " + StoryHost.Wire.Current.Deaths + ", bouts " + StoryHost.Wire.Current.Bouts);
         }
-    
+
+        // The live tuner asked every frame of a story held for it (LiveHold), until it lets go. "call" Hacs.Viewer.Showcase.LiveHold.Stop stands the night still, Run lets it go on.
+        private IEnumerator StoryTuner(LiveWatch live)
+        {
+            LiveHold.Release = false;
+            LiveHold.Pace = pace => { if (live.Viewer != null) live.Viewer.Playback.SetSpeed(pace); };
+            LiveHold.Clock = dt => live.FixedDt = dt;
+            LiveHold.Playing = on => { if (live.Viewer != null) live.Viewer.Playback.Playing = on; };
+            LiveHold.Held = true;
+            Line("the tuner is listened to from here on");
+            string release = System.IO.Path.Combine(Application.dataPath, "..", "Live", "tune", "release");
+            while (!LiveHold.Release)
+            {
+                LiveHold.Stepped();
+                try { LiveHold.Tick?.Invoke(); }
+                catch (Exception e) { Line("the tuner threw: " + e); }
+                if (Time.frameCount % 30 == 0 && System.IO.File.Exists(release)) { System.IO.File.Delete(release); LiveHold.Release = true; }
+                yield return null;
+            }
+            LiveHold.Held = false;
+        }
+
         /// <summary>
         /// (12-25) A way walked in the drawn game by a list of steps, comma by comma (-hacsWalk "..."): a link's name walks its proof points in the place's data
         /// (a leading '-' walks them backward); "to:E:N" goes to a point; "run", "walk", "creep" set the pace of what follows; "act" waits for something at hand and
