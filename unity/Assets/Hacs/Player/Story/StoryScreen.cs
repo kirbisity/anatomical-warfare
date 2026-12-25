@@ -16,8 +16,8 @@ namespace Hacs.Player
     {
         public string Story;
 
-        /// <summary>Seconds a told line stays, the dark over a new bout lasts, and Begin again must be held.</summary>
-        public static float LineFor = 7f, DarkFor = 1.6f, AgainHold = 1.6f;
+        /// <summary>Seconds a told line stays, and the dark over a new bout lasts.</summary>
+        public static float LineFor = 7f, DarkFor = 1.6f;
 
         private StoryWords _words;
         private BattleHud _hud;
@@ -28,7 +28,7 @@ namespace Hacs.Player
         private float _handAt = -1f;
         private bool _handDone;
         private int _saves, _bouts = -1, _deaths, _told = -1;
-        private float _darkAt = -100f, _noteUntil, _againHeld, _downAt = -1f, _startedAt;
+        private float _darkAt = -100f, _noteUntil, _downAt = -1f, _startedAt;
         private float _lookAt = -1f;
         private string _note;
         private readonly List<string> _lines = new List<string>();
@@ -51,8 +51,7 @@ namespace Hacs.Player
         private static readonly Dictionary<string, string> English = new Dictionary<string, string>
         {
             ["story.fell"] = "You fall.", ["story.wake"] = "You wake at the last fire.", ["story.rested"] = "You rest. The watch returns to its posts.",
-            ["story.continued"] = "Continued from the last fire.", ["story.again"] = "Hold to begin again", ["story.leave"] = "Leave",
-            ["story.steel.drawn"] = "Steel drawn", ["story.steel.up"] = "Steel put up",
+            ["story.continued"] = "Continued from the last fire.", ["story.leave"] = "Leave",
             ["story.hunted"] = "They are after you", ["story.seen"] = "In the light", ["story.dark"] = "In the dark",
         };
 
@@ -162,18 +161,6 @@ namespace Hacs.Player
                 StoryHost.Wire.Working = _handAt >= 0f && held > ShortPress ? Mathf.Clamp01(held / QuietHold) : 0f;
             }
             else StoryHost.Wire.Working = 0f;
-
-            // Begin again, with the pause open: Backspace held, or the pad's View button
-            bool again = paused && ((keys != null && keys.backspaceKey.isPressed) || (pad != null && pad.selectButton.isPressed));
-            _againHeld = again ? _againHeld + Time.unscaledDeltaTime : 0f;
-            if (_againHeld >= AgainHold && !_left && LiveGameFlow.Running != null)
-            {
-                _left = true;
-                StoryHost.Forget(Story);
-                StoryHost.Fresh = true;
-                _hud.PauseOpen = false;
-                LiveGameFlow.Running.Replace(StoryHost.Request(Story, true));
-            }
         }
 
         private void Styles(float scale)
@@ -267,38 +254,8 @@ namespace Hacs.Player
             string said = _downAt >= 0f ? Ui("story.fell") : now < _noteUntil ? _note : _lines.Count > 0 ? _lines[_lines.Count - 1] : null;
             if (said != null && !paused) GUI.Label(new Rect((w - lineWide) / 2f, h * 0.66f, lineWide, 64 * scale), said, _line);
 
-            if (paused)
-            {
-                // (with the pause open: how to begin the night again)
-                _small.alignment = TextAnchor.LowerCenter;
-                GUI.Label(new Rect(0, h - 54 * scale, w, 24 * scale), (_pad ? "View" : "Backspace") + ": " + Ui("story.again"), _small);
-                if (_againHeld > 0f) Shade(new Rect(w * 0.4f, h - 26 * scale, w * 0.2f * Mathf.Clamp01(_againHeld / AgainHold), 4 * scale), 1f, _plate);
-                _small.alignment = TextAnchor.UpperLeft;
-                // (what he carries, and his steel: a plain list at the left, under the pause's own head)
-                float listLeft = 22 * scale, listTop = h * 0.3f;
-                GUI.Label(new Rect(listLeft, listTop, w * 0.4f, 22 * scale), Ui(view.Steel ? "story.steel.drawn" : "story.steel.up"), _small);
-                if (view.Held != null)
-                    for (int i = 0; i < view.Held.Length; i++)
-                        GUI.Label(new Rect(listLeft, listTop + (i + 1) * 24 * scale, w * 0.4f, 22 * scale), Say("item." + view.Held[i]) ?? view.Held[i], _small);
-                // (what he has looked at and read: its name, and the text under it, at the right)
-                if (view.Found != null && view.Found.Length > 0)
-                {
-                    float foundLeft = w * 0.62f, foundWide = w * 0.36f - 22 * scale, y = h * 0.16f;
-                    bool wrapped = _small.wordWrap;
-                    _small.wordWrap = true;
-                    for (int i = Mathf.Max(0, view.Found.Length - 8); i < view.Found.Length && y < h - 90 * scale; i++)
-                    {
-                        string name = Say("look." + view.Found[i] + ".name") ?? view.Found[i], text = Say("look." + view.Found[i]) ?? "";
-                        GUI.Label(new Rect(foundLeft, y, foundWide, 22 * scale), name, _area);
-                        y += 26 * scale;
-                        float high = _small.CalcHeight(new GUIContent(text), foundWide);
-                        GUI.Label(new Rect(foundLeft, y, foundWide, high), text, _small);
-                        y += high + 12 * scale;
-                    }
-                    _small.wordWrap = wrapped;
-                }
-                return;
-            }
+            // (the pause is the battle screen's: what he carries, what he has read, the ways out of the night: Hud/BattleHud.Story.cs)
+            if (paused) return;
             if (view.Prompt != null && !view.Down)
             {
                 var words = new string[view.Prompt.Length];
