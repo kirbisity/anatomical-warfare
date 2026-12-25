@@ -33,14 +33,15 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// How far a man running with a weapon in his hand is really at a run, by the speed he makes over the ground, whatever he was told to do: 0 at his own easy walk or slower (held by mud,
-        /// a press or a slope he wades with his guard up), 1 at the speed his legs go from a walk into a run (gait.js), between them between. 1 for empty hands, and for one walking at ease with
-        /// no enemy near, whose carry is the walk's.
+        /// How far a man running with a weapon in his hand is really at a run, by the speed he makes over the ground, whatever he was told to do: 0 at his own easy walk or slower (held by
+        /// a press, or going aside or back, or with a foe near: his guard is up), 1 at the speed his legs go from a walk into a run (gait.js), between them between. 1 for empty hands, and for
+        /// one walking forward with no enemy near, whose carry is the walk's, told to run or not.
         /// </summary>
         public static double RunPace(World world, Fighter fighter)
         {
             if (fighter.Weapon == null || !fighter.Weapon.Held || fighter.Running != true && fighter.RunMode != true && fighter.GaitCarry != true) return 1;
-            if (fighter.Running != true && fighter.RunMode != true && WalksFree(world, fighter)) return 1;
+            // (Unity's own, the motion lane: told to run or not. A man told to run whom mud or a slope holds to a walk walks, while no foe is near: he took his guard and waded in it.)
+            if (WalksFree(world, fighter)) return 1;
             double[] velocity = fighter.RootVelocity;
             double speed = velocity == null ? 0 : JsMath.Hypot(velocity[0], velocity[1]), full = GaitFns.WalkRunSpeed(world.Tables.Config, fighter);
             if (speed >= full) return 1;
@@ -52,7 +53,8 @@ namespace Hacs.Sim.Physics
         private static bool WalksFree(World world, Fighter fighter)
         {
             CfgWorld w = Cw(world);
-            if (fighter.Rush != null || fighter.Crawling == true || fighter.Mount != null || fighter.State != FighterStates.Up || JsValueRead.Truthy(fighter.Strafe)) return false;
+            // (Unity's own: his feet tell it, not what is asked of them. A man kept in his place in a rank is asked forward and aside at once, and goes forward: `along > 0.85 * speed`.)
+            if (fighter.Rush != null || fighter.Crawling == true || fighter.Mount != null || fighter.State != FighterStates.Up) return false;
             double speed = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
             double along = fighter.RootVelocity[0] * JsMath.Cos(fighter.Yaw) - fighter.RootVelocity[1] * JsMath.Sin(fighter.Yaw);
             bool moving = along > w.Gait.Walk.Slowest * w.RunCarry.WalkFrom && along > 0.85 * speed && fighter.Move > 0;
@@ -76,14 +78,15 @@ namespace Hacs.Sim.Physics
         private const double RestFrom = 10, RestFull = 15, Settles = 1.5, Wakes = 4, RestStagger = 0.25;
 
         /// <summary>
-        /// <see cref="Fighter.Rest"/> eased on by a step: he stands upright, his feet under him and his weapon at his side (WeaponIntentFns), while no foe is near and nothing is asked of him.
-        /// Told by what his guard goes by (RunCarry), so whatever keeps that up keeps this off.
+        /// <see cref="Fighter.Rest"/> eased on by a step: he stands upright, his feet under him and his weapon at his side (WeaponIntentFns), while no foe is near.
+        /// Told by what his guard goes by (RunCarry), so whatever keeps that up keeps this off. Standing or stepping: a man who shifts in his rank, steps aside or back or
+        /// comes up at less than a walk with no foe near does it upright (the motion lane: he took his guard for every step, and a host dressing its ranks crouched).
         /// </summary>
         private static double EaseRest(World world, Fighter fighter, double dt)
         {
             double clear = fighter.ClearFor, want = clear > RestFrom ? Js.Min(1, (clear - RestFrom) / (RestFull - RestFrom)) : 0;
-            if (want > 0 && (fighter.RunPose > 0 || fighter.Move != 0 || JsValueRead.Truthy(fighter.Strafe) || fighter.Brace != null || fighter.Rally != null && fighter.Punch == null || fighter.Climbing != null || !string.IsNullOrEmpty(fighter.ShieldPose)
-                || JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) > 0.3)) want = 0;
+            if (want > 0 && (fighter.RunPose > 0 || fighter.Brace != null || fighter.Rally != null && fighter.Punch == null || fighter.Climbing != null || !string.IsNullOrEmpty(fighter.ShieldPose)
+                )) want = 0;
             double next = fighter.Rest + (want - fighter.Rest) * Js.Min(1, (want > fighter.Rest ? Settles : Wakes) * dt);
             return fighter.Rest = next < 0.01 && want == 0 ? 0 : next;
         }
@@ -109,15 +112,6 @@ namespace Hacs.Sim.Physics
             }
             double next = fighter.Slopes + (want - fighter.Slopes) * Js.Min(1, (want > fighter.Slopes ? SlopeSettles : SlopeWakes) * dt);
             fighter.Slopes = next < 0.01 && want == 0 ? 0 : next;
-        }
-
-        /// <summary>The stance of a man at ease: a walk's, stood still.</summary>
-        private static Stance RestStance(PoseRoom room, CfgWorld w)
-        {
-            Stance rest = room.Copy(w.Walk.Stance);
-            rest.Stagger = RestStagger;
-            rest.JsSet("stagger");
-            return rest;
         }
 
         // ---- stances as the intent holds them (the census' Stance) ---------------------------------------------------------------------------
@@ -197,7 +191,7 @@ namespace Hacs.Sim.Physics
             intent.Stance = runPose > 0 ? BlendStance(world, walking ? w.Walk.Stance : style.Stance, RunStance(room, w, null), runPose, room) : walking ? w.Walk.Stance : FitStance(world, style.Stance, fighter);
             double rest = EaseRest(world, fighter, dt);
             EaseSlope(world, fighter, dt);
-            if (rest > 0) intent.Stance = BlendStance(world, intent.Stance, RestStance(room, w), rest, room);
+            if (rest > 0) intent.Stance = BlendStance(world, intent.Stance, RestStance(room, w, fighter), rest, room);
             intent.Twist = walking ? 0 : idle.Twist;
             intent.Lean = walking ? 0 : idle.Lean;
             intent.Dip = walking ? 0 : idle.Dip;
@@ -213,6 +207,8 @@ namespace Hacs.Sim.Physics
             if (replaced != null) replaced.KeyLog = null;
             keys.Set("stance"); keys.Set("twist"); keys.Set("lean"); keys.Set("dip"); keys.Set("shift"); keys.Set("headOffset"); keys.Set("guardOffset"); keys.Set("guardTight");
             ((IJsKeyLogged)intent).KeyLog = keys;
+            // (At ease he rests on a leg, each man his own: Intent.AtEase.cs.)
+            if (rest > 0) RestOnALeg(world, fighter, intent, rest);
             if (runPose > 0)
             {
                 // Running: the guard's sway gives way to the run's lean into the stride; walking, the same pose by the walk's share (gait.js gaitPose).

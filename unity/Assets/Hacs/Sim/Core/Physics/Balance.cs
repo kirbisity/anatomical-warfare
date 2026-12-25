@@ -69,7 +69,7 @@ namespace Hacs.Sim.Physics
             int mark = vec.Mark();
             double outside = fours
                 ? OutsideBase(vec.Point(fighter.X, P.Pelvis), Between(fighter, P.LFoot, P.RFoot), RootsFeetPlaceholders.HandsBase(fighter))
-                : planted && !Feet.Striding(config, fighter) ? OutsideBase(vec.Point(fighter.X, P.Pelvis), vec.Point(fighter.X, P.LFoot), vec.Point(fighter.X, P.RFoot)) : 0;
+                : planted && !Feet.Striding(config, fighter) ? OutsideBase(vec.Point(fighter.X, P.Pelvis), BaseFoot(vec, fighter, fighter.Feet.L, P.LFoot), BaseFoot(vec, fighter, fighter.Feet.R, P.RFoot)) : 0;
             vec.Release(mark);
             double legLength = body.Lengths.Thigh + body.Lengths.Shank;
             // Heels make it easy to go over; riot gear's wide stance and weight, hard. (Wet clay, a ladder's rails, spent legs.)
@@ -110,6 +110,20 @@ namespace Hacs.Sim.Physics
                 Fall(world, fighter, reason, !planted);
             }
         }
+
+        /// <summary>
+        /// A foot as his base has it (Unity's own; the motion lane): where it is, or, in a step, where it is coming down: a man who
+        /// steps is carried past the foot he stands on and caught by the one he has sent ahead, as every walker is. The base was told from where the feet were: with a step as long as its
+        /// way (Feet.Swung) a man walking in his guard was "overreached" in mid-step and fell, four times as often.
+        /// </summary>
+        private static double[] BaseFoot(V3Pool vec, Fighter fighter, Foot foot, int index)
+        {
+            double[] at = vec.Point(fighter.X, index);
+            if (TEMP_OldBase || foot.Step?.To == null) return at;
+            return vec.Of(foot.Step.To[0], at[1], foot.Step.To[2]);
+        }
+        // (TEMP, for the before and after on the second PC; goes with the lane's last commit.)
+        private static readonly bool TEMP_OldBase = System.Environment.GetEnvironmentVariable("HACS_OLDBASE") == "1";
 
         /// <summary>`between(a, b)` (:5329): the middle of two particles.</summary>
         private static double[] Between(Fighter fighter, int a, int b) => V3.Scale(V3.Add(RootsFeetPlaceholders.Point(fighter.X, a), RootsFeetPlaceholders.Point(fighter.X, b)), 0.5);

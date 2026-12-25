@@ -508,7 +508,8 @@ namespace Hacs.Sim.Physics
             // who is not out, on his feet or not; near, as a runner's guard has it (guardFrom to relaxFrom), from where that man will be by
             // the time a guard is up (1 / ease seconds, at the speed he closes). Not while he holds his guard up on purpose or turns a blow,
             // nor while that man strikes. Only the hands nothing has asked for: one levelling a bow, loading, or held to a wound stays.
-            bool atEase = want == 0 && !running && !busy && fighter.Mount == null && !fighter.AimAt.HasValue && fighter.Reloading != true && !(fighter.GuardHigh > 0)
+            // (Unity's own, the motion lane: `!running` was told by what he was asked. A man told to run who makes no more than a walk, held by mud or by the men before him, is not running.)
+            bool atEase = want == 0 && !(running && (speed > spec.RunningSpeed || RunPace(world, fighter) > 0)) && !busy && fighter.Mount == null && !fighter.AimAt.HasValue && fighter.Reloading != true && !(fighter.GuardHigh > 0)
                 && !Deflect.Deflecting(world, fighter, world.Time);
             fighter.ClearFor = 0;
             if (atEase)

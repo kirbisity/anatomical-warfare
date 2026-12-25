@@ -79,6 +79,36 @@ namespace Hacs.Sim.Physics
             return room.Of(step.Seconds, double.NaN, null, step.Lead, step.Threshold, step.Lift);
         }
 
+        /// <summary>The longest a step that is no stride takes (s): a walking man's swing.</summary>
+        private const double SwingMost = 0.38;
+
+        /// <summary>A walking swing's lead: the foot lands half a swing's way ahead of where his stance will have it, and is half a swing's way behind when the other lands.</summary>
+        private const double SwungLead = 1.5;
+        /// <summary>How far behind his hips a walking swing leaves the foot he stands on at the most, of his leg (thigh and shank).</summary>
+        private const double SwingBehind = 0.3;
+        private static readonly bool TEMP_NoLead = System.Environment.GetEnvironmentVariable("HACS_NOLEAD") == "1";
+        private static readonly bool TEMP_NoSwung = System.Environment.GetEnvironmentVariable("HACS_NOSWUNG") == "1";
+
+        /// <summary>
+        /// A step that is no stride (Unity's own; the motion lane), as long as its way: his leg swings the foot with the same push however far it has to go, so the time goes by the root of the
+        /// way (WORLD.step's `seconds` for its `threshold`, the short shift of a foot under a man who stands; a pace of half a metre twice that), and no longer than a walking swing.
+        /// Every step took WORLD.step's 0.17 s whatever its way, so a man going at a metre a second in his guard set a foot down six times a second; he sets it down three times now, twice as far.
+        /// </summary>
+        private static Stride Swung(StrideRoom room, Fighter fighter, Foot foot, Stride spec)
+        {
+            double ahead = spec.Lead * spec.Seconds;
+            double way = JsMath.Hypot(foot.Desired[0] + fighter.RootVelocity[0] * ahead - foot.Planted[0], foot.Desired[2] + fighter.RootVelocity[1] * ahead - foot.Planted[2]);
+            if (!(way > spec.Threshold) || TEMP_NoSwung) return spec;
+            double seconds = Js.Min(SwingMost, spec.Seconds * JsMath.Sqrt(way / spec.Threshold));
+            // (Going fast his legs hurry: the foot he stands on is left behind his hips by half a swing's way, and that is no more than his leg lets it be.)
+            double speed = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
+            if (speed * seconds > 2 * SwingBehind * (fighter.Body.Lengths.Thigh + fighter.Body.Lengths.Shank)) seconds = Js.Max(spec.Seconds, 2 * SwingBehind * (fighter.Body.Lengths.Thigh + fighter.Body.Lengths.Shank) / speed);
+            // (And it comes down ahead of him by as much as it will be left behind, as a walker's: at WORLD.step's lead a foot lands where his stance was half a swing ago, which a
+            // quick shift never shows and a long swing would: both feet trailing him by most of a metre, his hips past his base.)
+            double lead = TEMP_NoLead ? spec.Lead : spec.Lead + (SwungLead - spec.Lead) * (seconds - spec.Seconds) / (SwingMost - spec.Seconds);
+            return With(room, spec, seconds, lead);
+        }
+
         /// <summary>WORLD.runMode.stairs.step as a run's step (:4154).</summary>
         private static Stride StairStep(StrideRoom room, Config config)
         {
@@ -146,7 +176,7 @@ namespace Hacs.Sim.Physics
             if (worst != null && (!stepping || overReach))
             {
                 // Step to where the stance will be, not where it is: lead the motion. (On a hurt leg he hobbles: limpOf.)
-                Stride own = run != null && !stair ? Limped(world, fighter, worst, spec) : spec;
+                Stride own = run != null && !stair ? Limped(world, fighter, worst, spec) : run == null ? Swung(strides, fighter, worst, spec) : spec;
                 double[] to = LandingOf(config, fighter, worst, own, run != null, 0);
                 bool stride = run != null && !stair;
                 Step taken = worst.NextStep();
