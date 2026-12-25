@@ -291,10 +291,13 @@ namespace Hacs.Menu.UI
         /// </summary>
         public static bool StartGame(GameRequest request)
         {
+            // (a second press while the first is loading: the first goes on, and nothing is said of a failure there is not)
+            if (GameSession.Current.Phase == GamePhase.Loading) return false;
             // (lane U-FACE: the face the player chose to wear goes with every run, whichever screen began it)
             if (request.FaceJson == null) request.FaceJson = FaceStore().FaceForFight();
             // the loading card's words for the modes that have no catalog card (main.js matchLoadInfo, the menuGame entries)
-            Strings words = FindAnyObjectByType<MenuRouter>()?._strings;
+            // (from the live scene, the tutorial's Next, no menu stands: its words as it handed them over)
+            Strings words = FindAnyObjectByType<MenuRouter>()?._strings ?? LiveLaunch.Words;
             if (words != null) LoadInfo.ForRun(request, words);
             if (!GameSession.Current.Begin(request, out string refusal))
             {

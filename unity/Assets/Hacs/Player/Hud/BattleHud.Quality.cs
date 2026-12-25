@@ -15,13 +15,15 @@ namespace Hacs.Player
     public sealed partial class BattleHud
     {
         private const int MostMeasured = 160;
+        private static readonly bool SlowAsked = System.Array.IndexOf(EditorArgs.Get(), AutoQuality.SlowArg) >= 0;
         private AutoQuality.Meter _meter = new AutoQuality.Meter();
 
         private void MeasureQuality(LiveWatch watch, LiveJsFrames bout)
         {
             if (_meter == null || !ShowcaseQuality.Choice.Auto || bout.FighterCount > MostMeasured || PauseOpen || _photo || watch.Replay != null
-                || !watch.Viewer.Playback.Playing || !LiveKeyboard.Focused()) return;
-            _meter.Frame(Time.unscaledDeltaTime);
+                || !watch.Viewer.Playback.Playing || !SlowAsked && !LiveKeyboard.Focused()) return;
+            // (-hacsSlowPicture: every frame counted as a thirtieth of a second, to see the step down on a machine that is quick)
+            _meter.Frame(SlowAsked ? 1 / 30.0 : Time.unscaledDeltaTime);
             if (!_meter.Done) return;
             bool slow = _meter.Slow;
             _meter = null;   // (once a fight's scene)

@@ -10,6 +10,8 @@ namespace Hacs.Prefs
     {
         public const string High = "high", Medium = "medium", Low = "low";
         public const double Least = 40;
+        /// <summary>The argument that makes a fight count as slow, and auto hold in an automated run too, beginning at high (the walk that shows the step down).</summary>
+        public const string SlowArg = "-hacsSlowPicture";
 
         /// <summary>Before anything is measured: a processor's own graphics begin low or in the middle, a small card in the middle, any other high.</summary>
         public static string Guess(string card, int memoryMb)

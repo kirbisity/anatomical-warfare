@@ -142,7 +142,7 @@ namespace Hacs.Player
             bool arrow = _keys.Pressed(PadKey.Up) || _keys.Pressed(PadKey.Down) || _keys.Pressed(PadKey.Left) || _keys.Pressed(PadKey.Right);
             if (!_byKeys && arrow) { _byKeys = true; PadDevice.MouseStirred(ref _mouse); }
             // (Escape goes back with the mouse in hand too; a pop-up closes itself by it, and what is under it is not to go as well)
-            else if (!_byKeys && _keys.Pressed(PadKey.B) && !modal && !_wasModal) PressBack(scope);
+            else if (!_byKeys && _keys.Pressed(PadKey.B) && (!modal && !_wasModal || modal && _wasModal && scope.name is "refusal" or "side-pick")) PressBack(scope);
             _wasModal = modal;
         }
 
@@ -721,7 +721,7 @@ namespace Hacs.Player
                 if (Marked(PadMarks.Tabs) != null) Say(PadKey.LB, PadKey.RB, W("pad.tabs"));
                 if (Vertical() != null) Say(PadKey.LT, PadKey.RT, W("pad.page"));
                 VisualElement back = Marked(PadMarks.Back);
-                if (back != null || _sheet != null) Say(PadKey.B, PadKey.None, back is Button b && b.name == "quit" ? WordsOf(b) : W("pad.back"));
+                if (back != null || _sheet != null) Say(PadKey.B, PadKey.None, back is Button b && (b.name == "quit" || LiveGameFlow.Running != null && _sheet == null) ? WordsOf(b) : W("pad.back"));
             }
             // (what a mouse is told by resting on it)
             string tip = _focus != null ? _focus.tooltip : null;

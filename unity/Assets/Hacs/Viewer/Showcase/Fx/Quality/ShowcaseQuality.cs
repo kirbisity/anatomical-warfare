@@ -46,7 +46,9 @@ namespace Hacs.Viewer.Showcase.Fx
             QualityChoice c = QualityRules.Choose(Pref, phone);
             string[] args = global::Hacs.Prefs.EditorArgs.Get();
             // (a player's PC on auto: the step its card is guessed at, or the fights have taken it to; a measured or filmed run keeps the high one)
-            if (!phone && !c.FromPrefs && global::Hacs.Prefs.PlayersRun.Now && Array.IndexOf(args, "-lookQuality") < 0)
+            bool slow = Array.IndexOf(args, global::Hacs.Prefs.AutoQuality.SlowArg) >= 0;
+            if (slow) { c.Quality = LookQuality.High; c.GradingOnly = false; c.Auto = true; }
+            else if (!phone && !c.FromPrefs && global::Hacs.Prefs.PlayersRun.Now && Array.IndexOf(args, "-lookQuality") < 0)
             {
                 QualityRules.Parse(AutoNow(), out c.Quality);
                 c.Auto = true;
