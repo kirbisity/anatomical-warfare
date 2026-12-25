@@ -425,8 +425,15 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 double a = way + 2 * Math.PI * k / limbs + R(-0.3, 0.3), reach = high * R(0.2, 0.36);
                 P3 crest = fork + new P3(Math.Cos(a) * reach * 0.6, high * R(0.4, 0.56), Math.Sin(a) * reach * 0.6), end = fork + new P3(Math.Cos(a) * reach, high * R(0.3, 0.42), Math.Sin(a) * reach);
-                m.Pole("willowbark", fork, crest, high * 0.018, high * 0.009, detail > 0 ? 5 : 3);
-                m.Pole("willowbark", crest, end, high * 0.009, high * 0.004, 3);
+                if (detail >= 2)
+                {
+                    // (round 5, seen live: with the leaves narrow the limbs showed as an umbrella's ribs, straight and thick: each bowed through a knee, and thinner)
+                    P3 knee = P3.Lerp(fork, crest, 0.5) + new P3(Math.Cos(a) * reach * 0.12, high * 0.05, Math.Sin(a) * reach * 0.12);
+                    m.Pole("willowbark", fork, knee, high * 0.016, high * 0.011, 5);
+                    m.Pole("willowbark", knee, crest, high * 0.011, high * 0.006, 4);
+                }
+                else m.Pole("willowbark", fork, crest, high * 0.018, high * 0.009, detail > 0 ? 5 : 3);
+                m.Pole("willowbark", crest, end, detail >= 2 ? high * 0.006 : high * 0.009, detail >= 2 ? high * 0.003 : high * 0.004, 3);
                 int own = detail == 0 ? strands : (int)Math.Round(strands * R(0.45, 1.25));
                 for (int j = 0; j < own; j++)
                 {

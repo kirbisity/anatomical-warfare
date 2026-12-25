@@ -202,8 +202,8 @@ namespace Hacs.Viewer.Showcase.Places
                     float edge = (float)Math.Min(Math.Min(x - x0, x1 - x), Math.Min(z - z0, z1 - z)) + (Grain(u, v, 96, 3) - 0.5f) * 0.008f;
                     float a = Lattice(id, 1, 4096, 21), b = Lattice(id, 2, 4096, 22), c = Lattice(id, 3, 4096, 23);
                     // (the joints uneven, a tight one beside an open one, dirt lying along them and out over the slabs' worn edges)
-                    float open = 0.007f + 0.007f * Grain(u, v, 9, 8), dirt = Grain(u, v, 40, 9);
-                    float joint = 1f - Mathf.SmoothStep(open, open + 0.014f, edge), rim = (1f - Mathf.SmoothStep(0f, 0.05f + 0.1f * dirt, edge)) * (0.4f + 0.6f * dirt);
+                    float open = 0.012f + 0.01f * Grain(u, v, 9, 8), dirt = Grain(u, v, 40, 9);   // (seen live: under 1.2 cm a joint was lost along half the slabs' sides)
+                    float joint = 1f - Mathf.SmoothStep(open, open + 0.02f, edge), rim = (1f - Mathf.SmoothStep(0f, 0.05f + 0.1f * dirt, edge)) * (0.4f + 0.6f * dirt);
                     float fine = Grain(u, v, 256, 5) * 0.45f + Grain(u, v, 512, 6) * 0.3f + Grain(u, v, 1024, 11) * 0.25f - 0.5f, broad = Grain(u, v, 24, 7) * 0.5f + Grain(u, v, 7, 10) * 0.5f - 0.5f;
                     // (seen live: at 0.07 and 0.1 the slabs drew as clean tiles, and most of the upright joints were lost)
                     float tone = (1f + 0.16f * (a - 0.5f) + 0.14f * fine + 0.16f * broad - 0.16f * rim) * (1f - 0.65f * joint);
