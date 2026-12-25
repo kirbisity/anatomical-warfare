@@ -1618,6 +1618,7 @@ namespace Hacs.Viewer.Showcase
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
             Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -_switchAdjust.postExposure.value)));
+            _stage?.Dressing?.HoldLamps(_switchAdjust.postExposure.value);
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
             if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
         }
@@ -1690,7 +1691,7 @@ namespace Hacs.Viewer.Showcase
             {
                 Places.PlaceWeatherLook own = OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
                 Shader.SetGlobalFloat("_HacsFoliageFillMore", own != null ? Mathf.Max(0f, own.FoliageFill) - 1f : 0f);
-                Shader.SetGlobalVector("_HacsNightRim", own != null ? new Vector4(own.RimR, own.RimG, own.RimB, 0f) : Vector4.zero);
+                Shader.SetGlobalVector("_HacsNightRim", own != null ? new Vector4(own.RimR, own.RimG, own.RimB, own.RimSteel) : Vector4.zero);
             }
             Shader.SetGlobalVector("_HacsSteelGround", new Vector4(SteelGroundHue, SteelGroundLight, OpenAir ? SteelGroundShare : 0f, 0));
             Shader.SetGlobalVector("_HacsSteelSky", new Vector4(SteelSkyHue, SteelSkyLight, OpenAir ? SteelSkyShare : 0f, SteelSkyFlat));
@@ -2082,7 +2083,8 @@ namespace Hacs.Viewer.Showcase
                 // (live11: a night finish's torches stronger and wider (the blue hour's: the men near the fire warmly lit, as the references' people near a lamp are))
                 Places.PlaceWeatherLook fireLook = OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
                 float torchGain = fireLook != null ? fireLook.Torches : 1f;
-                _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position, global::Hacs.Viewer.Showcase.Fx.FireRules.TorchIntensity * torchGain, fireLook != null && fireLook.TorchReach > 0f ? fireLook.TorchReach : Mathf.Sqrt(torchGain));
+                _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position, global::Hacs.Viewer.Showcase.Fx.FireRules.TorchIntensity * torchGain, fireLook != null && fireLook.TorchReach > 0f ? fireLook.TorchReach : Mathf.Sqrt(torchGain),
+                    _switchAdjust != null ? _switchAdjust.postExposure.value : -99f);
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("fire");
             if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAtFn); }

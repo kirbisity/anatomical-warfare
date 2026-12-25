@@ -41,7 +41,10 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(agincourt.Flowers, Is.EqualTo(0f));
             Assert.That(PlaceWeatherLook.StormBreak.Flowers, Is.GreaterThan(0f));
             Assert.That(PlaceWeatherLook.For("meadow", "heavy", true).Name, Is.EqualTo("heavy"));
-            Assert.That(PlaceWeatherLook.For("agincourt", "overcast", true, false, true).Name, Is.EqualTo(PlaceWeatherLook.BlueHour.Name), "its night is still the blue hour");
+            PlaceWeatherLook moon = PlaceWeatherLook.For("agincourt", "overcast", true, false, true);
+            Assert.That(moon, Is.SameAs(PlaceWeatherLook.MoonField), "its night has no snow and no lamps: the moon's own");
+            Assert.That(moon.SunGain, Is.GreaterThan(PlaceWeatherLook.BlueHour.SunGain), "by the moon");
+            Assert.That(moon.FillGain, Is.EqualTo(PlaceWeatherLook.BlueHour.FillGain), "not by the sky");
         }
 
         [Test]

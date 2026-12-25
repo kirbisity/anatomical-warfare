@@ -34,6 +34,20 @@ namespace Hacs.Viewer.Showcase.Places
             return wet;
         }
 
+        /// <summary>
+        /// An open field's night with no snow and no lamps to carry it (Agincourt): the moon alone. The blue hour's, whose steel and wet mud went black with the sky: the moon stronger, so it lies
+        /// along the wet furrows and on the men's tops, a cool edge of it on helmets and shoulders (<see cref="RimSteel"/>), and no more light from the sky than before: the shade stays black.
+        /// </summary>
+        public static PlaceWeatherLook MoonField;   // (made in the table's own constructor, after BlueHour is)
+
+        private static PlaceWeatherLook MoonOverField()
+        {
+            PlaceWeatherLook night = BlueHour.Copy();
+            night.Name = "moonfield";
+            night.Exposure = 0.8f; night.SunGain = 2f; night.RimSteel = 0.8f;
+            return night;
+        }
+
         /// <summary>The places whose own day is the morning after rain (<see cref="Picks"/>).</summary>
         public static readonly string[] WetMornings = { "agincourt" };
     }

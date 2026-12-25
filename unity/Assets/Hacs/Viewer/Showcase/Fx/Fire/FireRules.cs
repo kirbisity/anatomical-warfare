@@ -60,6 +60,17 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>How many torches stand round the fight: the look's own, else <see cref="NightTorches"/> at a place whose look says night.</summary>
         public static int TorchesFor(int lookTorches, bool night) => Mathf.Min(TorchLimit, lookTorches > 0 ? lookTorches : night ? NightTorches : 0);
 
+        /// <summary>
+        /// The most a flame's light may burn (its intensity) for the eye there: snow straight under it, <paramref name="height"/> m below, stays under white at
+        /// <paramref name="exposure"/> (stops), its strongest channel (<paramref name="strongest"/>, linear) no more than <see cref="SnowMost"/>, so the pool of a torch is the flame's own warm
+        /// colour and not a white hole. A torch asked for more burnt the snow and every pale robe beside it to paper at Pyongyang's night. A darker ground takes the same light and is darker.
+        /// </summary>
+        public static float FlameMost(float exposure, float height, float strongest) =>
+            SnowMost / SnowWhite * Mathf.Pow(2f, -exposure) * Mathf.Max(height, FlameSize) * Mathf.Max(height, FlameSize) / Mathf.Max(strongest, 0.05f);
+        /// <summary>The most of snow's strongest channel after the exposure, snow's own white, and a flame's size (m, FlameLights.hlsl's: no square of the way inside it).</summary>
+        public static float SnowMost = 1f;
+        public const float SnowWhite = 0.8f, FlameSize = 0.5f;
+
         /// <summary>Whether torch <paramref name="index"/> of those ranked nearest the camera first casts shadows at this step.</summary>
         public static bool Shadowed(FireSpec spec, int rank) => rank < Mathf.Min(spec.ShadowedLights, MaxShadowed);
 

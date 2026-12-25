@@ -103,6 +103,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(final, Edo pass 3) A cool rim on the men where they face the sky (HacsUrpForward's _HacsNightRim, linear): black cloth parts from
         /// dark ground. Black: none.</summary>
         public float RimR, RimG, RimB;
+        /// <summary>The share of that rim a steel surface takes (0: none, a harness then stands by its mirror alone): a moon's edge along a helmet.</summary>
+        public float RimSteel;
         /// <summary>(final) The low broad leaves' colour (PlacePlants: shrubs, dock, bracken) kept this much (1 whole; under 1 toward an olive grey and darker).</summary>
         public float LowLeafGain = 1f;
         /// <summary>(live1) The ground's scans' tiles times this (1: the scans' own): the steppe's sand from high up repeated in a grid at 5 m.</summary>

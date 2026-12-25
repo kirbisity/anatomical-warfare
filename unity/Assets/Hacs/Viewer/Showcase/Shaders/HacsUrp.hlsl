@@ -28,7 +28,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/AmbientOcclusion.hlsl"
 #undef _SURFACE_TYPE_TRANSPARENT
 #endif
-#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "FlameLights.hlsl"
 #endif
 #ifdef HACS_PASS_SHADOW
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"

@@ -63,7 +63,19 @@ namespace Hacs.Viewer.Showcase.Places
         public int ClearView(Vector3 eye, Vector3 aim) => Kit.ClearView(eye, aim);
 
         /// <summary>The place's lamps lit again after the director's look has put out every light but the sun.</summary>
-        public void LampsOn(float gain = 1f) { foreach (Light l in _lamps) if (l != null) { l.enabled = true; l.intensity = l.range > 0 ? _lampIntensity[l] * gain : l.intensity; } }
+        public void LampsOn(float gain = 1f) { _lampGain = gain; foreach (Light l in _lamps) if (l != null) { l.enabled = true; l.intensity = l.range > 0 ? _lampIntensity[l] * gain : l.intensity; } }
+        private float _lampGain = 1f;
+        /// <summary>Hold the lanterns under what the eye takes at <paramref name="exposure"/> stops, as the torches are (FireRules.FlameMost); a hall's floods light their floor as they were set.</summary>
+        public void HoldLamps(float exposure)
+        {
+            for (int i = 0; i < _lamps.Count; i++)
+            {
+                Light l = _lamps[i];
+                if (l == null || !l.enabled || l.type != LightType.Point) continue;
+                Vector3 at = l.transform.localPosition;
+                l.intensity = Mathf.Min(_lampIntensity[l] * _lampGain, Fx.FireRules.FlameMost(exposure, at.y - _ground(at.x, at.z), l.color.linear.maxColorComponent));
+            }
+        }
         private readonly System.Collections.Generic.Dictionary<Light, float> _lampIntensity = new System.Collections.Generic.Dictionary<Light, float>();
 
         private static int Hash(string s) { int h = 17; foreach (char c in s ?? "") h = h * 31 + c; return h; }
