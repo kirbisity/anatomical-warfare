@@ -61,6 +61,8 @@
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\TownPlan.cs" Link="Places\TownPlan.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\KoreaTown.cs" Link="Places\KoreaTown.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\GiwaKit.Jiangnan.cs" Link="Places\GiwaKit.Jiangnan.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\TownSigns.cs" Link="Places\TownSigns.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\TownSigns.g.cs" Link="Places\TownSigns.g.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\CanalTownPlan.g.cs" Link="Places\CanalTownPlan.g.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\CanalTown.cs" Link="Places\CanalTown.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\WaterView.cs" Link="Places\WaterView.cs" />
