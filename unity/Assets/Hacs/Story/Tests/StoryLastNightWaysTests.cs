@@ -50,7 +50,7 @@ namespace Hacs.Story.Tests
                     me.GoTo = new[] { points[next].At[0], 0, points[next].At[1] };
                     me.Move = 1;
                 });
-            TestContext.Out.WriteLine("way: " + name + " " + who + ": " + next + " of " + points.Count + " points in " + world.Time.ToString("0") + " s, creeping " + creeping.ToString("0") + " s, " + me.State + (stuck != null ? ", STUCK " + stuck : ""));
+            TestContext.Out.WriteLine("way: " + name + " " + who + ": " + next + " of " + points.Count + " points in " + world.Time.ToString("0") + " s, creeping " + creeping.ToString("0") + " s, " + me.State + (stuck != null ? ", STUCK " + stuck : "") + (me.State == "up" ? "" : "; " + string.Join(" | ", world.Events.Skip(Math.Max(0, world.Events.Count - 8)).Select(e => e.Time.ToString("0.0") + " " + e.Kind + " " + string.Join("/", e.Effects ?? new List<string>())))));
             Assert.That(stuck, Is.Null);
             Assert.That(me.State, Is.Not.EqualTo("out"));
             Assert.That(next, Is.EqualTo(points.Count));

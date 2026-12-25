@@ -39,12 +39,14 @@ namespace Hacs.Story.Tests
             var tale = new List<string>();
             var told = new HashSet<int>();
             int logged = 0, minded = 0;
-            double nearest = 99, chilled = 0, next = 0, lit = 0, reach = 0;
+            double facing = me.Yaw, nearest = 99, chilled = 0, next = 0, lit = 0, reach = 0;
             string by = null, armed = null;
             tale.Add("begins at " + At(me) + (me.Crawling == true ? " lying" : " STANDING") + ", scream of the other " + CryVoice.FlightScreamSeconds(me).ToString("0.00") + " s if it were he");
             Hacs.Sim.Engine.Sim.Advance(world, 300, (w, dt) =>
             {
-                me.Move = 0; me.GoTo = null;
+                // (As the game holds a man whose player touches nothing: he keeps the way he faces, Game/SimStep.cs. Without it he turned after whoever was near, and slid as he turned.)
+                me.Move = 0;
+                me.GoTo = new[] { me.X[P.Pelvis * 3] + Math.Cos(facing) * 3, 0, me.X[P.Pelvis * 3 + 2] - Math.Sin(facing) * 3 };
                 think(w, dt);
                 if (w.Time > 60 && armed == null) { armed = string.Join("; ", new[] { "a1", "a2", "black1" }.Select(id => { Fighter f = stage.Man(id); return id + " " + (f.Weapon == null ? "no weapon" : f.Weapon.Kind + (f.Weapon.Held ? " held" : " not held")) + (f.OffWeapon == null ? "" : " + " + f.OffWeapon.Kind + (f.OffWeapon.Held ? " held" : " not held")); })); tale.Add("in their hands: " + armed); }
                 foreach (StorySound s in stage.Minds.Heard(w, 0.1)) if (told.Add(s.Id) && (s.Kind != "talk" || w.Time > next)) { if (s.Kind == "talk") next = w.Time + 6; tale.Add(w.Time.ToString("0") + " s hears " + s.Kind + " " + s.Near.ToString("0.00") + " at " + Plan(s.X, s.Z)); }

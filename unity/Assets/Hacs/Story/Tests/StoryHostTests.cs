@@ -93,6 +93,45 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void TheLastNightAsksWhoGoesAndBeginsAnewWithThatOneLyingInTheDark()
+        {
+            Played played = Start("lastnight");
+            Tick(played, 2);
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(played.Link.Current.Choose, Is.EqualTo(new[] { "father", "daughter" }), "a card asks");
+            played.Link.RequestWho("nobody of that name");
+            Tick(played, 2);
+            Assert.That(played.Link.Current.Choose, Is.Not.Null, "an answer that is none leaves it asking");
+            played.Link.RequestWho("daughter");
+            Tick(played, 2);
+            StoryView view = played.Link.Current;
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(view.Choose, Is.Null);
+            Assert.That(view.Who, Is.EqualTo("daughter"));
+            Assert.That(view.Bouts, Is.EqualTo(2), "the night is made anew");
+            Assert.That(view.Dark, Is.EqualTo(1), "black");
+            Fighter me = played.Game.Run.Stage.World.Fighters[0];
+            Assert.That(me.Crawling, Is.True, "lying on the floor");
+            Assert.That(played.Game.Run.Facts.Flags, Does.Contain("is_daughter"));
+            Tick(played, 45);
+            Assert.That(played.Link.Current.Cry, Is.Not.Null, "the other runs, and is heard");
+            Assert.That(Array.Exists(played.Link.Current.Sounds, s => s.Kind == "scream") || played.Link.Current.Cry.Number >= 1, Is.True);
+            played.Link.Hold = true;
+            Tick(played, 100);
+            view = played.Link.Current;
+            Assert.That(view.Dark, Is.EqualTo(0), "the black has lifted");
+            Assert.That(view.Holding, Is.True, "she holds her breath");
+            Assert.That(view.Air, Is.LessThan(0.9));
+            // A save keeps who it is.
+            string save = view.Save;
+            Played again = Start("lastnight", save);
+            Tick(again, 2);
+            Assert.That(again.Errors, Is.Empty);
+            Assert.That(again.Link.Current.Who, Is.EqualTo("daughter"));
+            Assert.That(again.Link.Current.Choose, Is.Null, "nobody is asked twice");
+        }
+
+        [Test]
         public void AStartThatNamesAStageIsRefusedWithoutAGameAndBattlesNeverSeeOne()
         {
             LiveHostData data = HostData.Value;

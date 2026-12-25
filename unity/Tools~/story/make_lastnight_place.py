@@ -64,9 +64,9 @@ class Ground:
                     top = s.get("top", 0)
                     if s["kind"] == "ramp": top = s["from"] + (s["to"] - s["from"]) * part
                     if s["kind"] == "stairs": top = s["from"] + s["rise"] * min(s["steps"], int(part * s["steps"]) + 1)
-                    # (his shoulders against a wall; a floor's edge or a beam touches him only where he is under it or in it)
-                    wide = self.WIDE if s["kind"] == "wall" else 0.08
-                    if abs(u) <= hu + wide and abs(v) <= hv + wide: self.block.setdefault((i, j), []).append((s.get("bottom", -9), top, s["kind"] == "wall"))
+                    # (his shoulders against a wall; a floor higher than a step as well; a beam touches him only where he is under it)
+                    if abs(u) <= hu + self.WIDE and abs(v) <= hv + self.WIDE:
+                        self.block.setdefault((i, j), []).append((s.get("bottom", -9), top, s["kind"] == "wall", s["kind"] == "wall" or (abs(u) <= hu + 0.08 and abs(v) <= hv + 0.08)))
                     if s["kind"] != "wall" and abs(u) <= hu + 1e-6 and abs(v) <= hv + 1e-6: self.floor.setdefault((i, j), set()).add(round(top, 2))
 
     def floors(self, key, y, high, drop=0.46):
@@ -80,8 +80,8 @@ class Ground:
         if not tops: return []
         t = max(tops)
         if t < y - drop: return []
-        for b, top, wall in self.block.get(key, ()):
-            if top > t + (0.02 if wall else self.STEP) and b < t + high: return []
+        for b, top, wall, near in self.block.get(key, ()):
+            if top > t + (0.02 if wall else self.STEP) and b < t + high and (near or b < t + 0.3): return []
         return [t]
 
     def cell(self, p):
