@@ -115,6 +115,20 @@ namespace Hacs.Sim.AI
         private const double EaseLook = 5, EaseDress = 0.35, EaseMore = 0.15, EaseWait = 0.7, EaseLeast = 0.35, EaseAside = 1.2;
 
         /// <summary>
+        /// The most a man on the march wanders: of his pace (a share), in his file fore and aft and to either side of it (m), and of the way he faces (rad). A man's own pace is never quite the
+        /// order's, and no two men's alike; what he gains or drifts he gives back, so the march's pace is the order's.
+        /// </summary>
+        private const double RoamPace = 0.12, RoamAlong = 0.28, RoamAside = 0.4, RoamTurn = 0.06;
+
+        /// <summary>A man's slow wander at a moment, -1 to 1: two unlike swings, 5 to 10 s each times <paramref name="slower"/>, their lengths and beginnings his own (<paramref name="of"/>: which of his wanders).</summary>
+        private static double Roam(double id, int of, double time, double slower = 1)
+        {
+            double Own(int k) { double v = JsMath.Sin((id + 1) * 12.9898 + (of * 7 + k) * 78.233) * 43758.5453; return v - System.Math.Floor(v); }
+            double Swing(int k) => JsMath.Sin(2 * System.Math.PI * (time / ((5 + 5 * Own(k)) * slower) + Own(k + 1)));
+            return 0.62 * Swing(0) + 0.38 * Swing(2);
+        }
+
+        /// <summary>
         /// A man on an Advance with no enemy within <see cref="EaseFrom"/>: he walks the way the march goes, facing it, at its pace, a little faster or slower only to win back his place in it, and does not
         /// shuffle beside his place with his guard up. False: he is not on one, or the enemy is near, or he has his place to win back first.
         /// </summary>
@@ -126,11 +140,17 @@ namespace Hacs.Sim.AI
             double x = place[0] - me[0], z = place[1] - me[1];
             double along = x * heading[0] + z * heading[1], aside = x * -heading[1] + z * heading[0];
             if (along > 3 || along < -2.5 || System.Math.Abs(aside) > 3) return false;
+            double id = fighter.Id, now = world.Time;
+            along += RoamAlong * Roam(id, 0, now, 2);
+            aside += RoamAside * Roam(id, 1, now, 1.5);
             aside = Js.Max(-EaseAside, Js.Min(EaseAside, aside));
+            // (steered at twice what he is off his line, or his drift, slower than his turning, would hardly show)
+            aside = 2 * aside + EaseLook * RoamTurn * Roam(id, 2, now);
             fighter.GoTo = new[] { me[0] + heading[0] * EaseLook - heading[1] * aside, 0, me[1] + heading[1] * EaseLook + heading[0] * aside };
             fighter.JsSet("goTo");
             // (A walk, as the player's own men walk: his feet lift and carry him. The fight's footwork, asked to go this far, dragged them under his upright walk, and men sank to the snow.)
             double pace = d.Command.Command.March.Advance + (along > 0 ? Js.Min(EaseMore, EaseDress * along) : EaseWait * along);
+            pace *= 1 + RoamPace * Roam(id, 3, now);
             bool waits = pace < EaseLeast;
             fighter.WalkSpeed = waits ? (double?)null : pace;
             fighter.JsSet("walkSpeed");
