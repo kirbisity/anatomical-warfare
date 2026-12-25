@@ -192,13 +192,13 @@ def plume(kit, foot=None, way=None, name='helmet.plume'):
     if kit.near:
         line = np.array([base, base + (up * .085 - fwd * .025) * k, base + (up * .165 - fwd * .110) * k])
         chain = hang.chain(kit, name, 'head', line, limits=(9, 14), hang=(.35, .5))
-        s = np.array([base - N[0] * .006, base + up * .020 * k, base + up * .034 * k])
-        parts.append(tube(s, np.array([.0085, .0070, .0082]) * k, many(head, 3), 'gilt', 7).named(name))
+        s = np.array([base - N[0] * .006, base + up * .010 * k, base + up * .018 * k])
+        parts.append(tube(s, np.array([.0110, .0085, .0095]) * k, many(head, 3), 'gilt', 7).named(name))
     for lean, size, back in ([(.10, 1.10, .004), (.62, .92, -.008), (-.62, .95, -.004), (-.16, .74, -.020)] if kit.near else [(0, 1.0, 0)]):
         t = np.linspace(0, 1, kit.pick(12, 6, 0))
         # its stem from the side: up, over, down behind
         x = -(.004 + .030 * t + .195 * t ** 1.9) * size + back
-        y = (.022 + .185 * np.sin(t * 2.25) * (1 - .10 * t)) * size
+        y = (.007 + .195 * np.sin(t * 2.25) * (1 - .10 * t)) * size
         z = lean * (.10 * t + .02 * t ** 2) * size
         stem = base + (fwd * x[:, None] + up * y[:, None] + across * z[:, None]) * k
         d = unit(np.gradient(stem, axis=0))
@@ -206,7 +206,7 @@ def plume(kit, foot=None, way=None, name='helmet.plume'):
         wide = unit(wide - d * (d @ wide)[:, None])
         n = np.cross(wide, d)
         n = n * np.where(n @ up < 0, -1, 1)[:, None] if lean == 0 else n * np.sign((n @ up).mean())
-        half = keyed([(0, .012), (.15, .038), (.45, .060), (.75, .062), (.93, .048), (1, .018)], t, True) * size * k
+        half = keyed([(0, .019), (.12, .038), (.45, .060), (.75, .062), (.93, .048), (1, .018)], t, True) * size * k
         sway = t ** 1.5
         along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(stem, axis=0), axis=1))])
         if kit.near:

@@ -50,14 +50,14 @@ def ears(poly):
     return np.array(out + [left])
 
 
-def charge(kit, on, poly, y, phi, high, zone, broad=1.0):
+def charge(kit, on, poly, y, phi, high, zone, broad=1.0, lift=.0032):
     """A charge sewn on a cloth. `on`(y, phi, out): places on it, the way out there, what they ride. The viewer's right is the way the azimuth falls."""
     poly = poly if kit.near or len(poly) < 9 else poly[::2]
     q = np.asarray(poly, float) * [high * broad, high]
     f = ears(poly)
     p, _, _ = on(np.array([y]), np.array([phi]), .003)
     r = np.hypot(p[0, 0] + .022, p[0, 2]) / kit.k
-    p, n, W = on(y + q[:, 1], phi + q[:, 0] / r, .0032 if kit.near else .006)          # (the game draws him mirrored: the rig's azimuth runs to the viewer's right there)
+    p, n, W = on(y + q[:, 1], phi + q[:, 0] / r, lift if kit.near else .006)          # (the game draws him mirrored: the rig's azimuth runs to the viewer's right there)
     return border(face_out(Mesh(p, f, W, zone), n))
 
 
@@ -169,7 +169,7 @@ def lilies(y, phi, size):
 
 
 def leopards(y, phi, size):
-    return [(PASSANT, y + d * size * 1.06, phi, size, GOLD) for d in (1, 0, -1)]
+    return [(PASSANT, y + d * size * 1.22, phi, size, GOLD) for d in (1, 0, -1)]
 
 
 def faces(q):
@@ -294,15 +294,15 @@ def billets(kit):
     parts = []
     for y, at in ((1.206, (-47, -20, 28, 55)), (1.106, (-38, 4, 46)), (.966, (-50, -21, 29, 58))):
         for a in at:
-            parts.append(charge(kit, on, [(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)], y, r_(a), .052, WHITE, .56))
+            parts.append(charge(kit, on, [(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)], y, r_(a), .052, WHITE, .56, .0058))
     return Mesh.join(parts)
 
 
 def build(kit):
-    f, e, s = .080, .068, .32
+    f, e, s = .080, .061, .32
     chief, foot = 1.172, .935
     france = lambda y, a: lilies(y, a, f)
-    royal = faces(france(chief, -s * 1.15) + leopards(chief + .004, s * 1.28, e) + leopards(foot, -s * 1.35, e) + france(foot, s * 1.15))
+    royal = faces(france(chief, -s * 1.15) + leopards(chief + .004, .37, e) + leopards(foot, -.38, e) + france(foot, s * 1.15))
     albret = faces(france(chief, -s * 1.15) + france(foot, s * 1.15))
     many = [(LILY, y, (i + .5 * (j % 2)) * 2 * np.pi / 12, .072, GOLD) for j, y in enumerate((.930, .840, .750)) for i in range(12)]
     out = {'k00.tabard.england': tabard(kit, quarters(FIELD, SECOND), royal), 'k00.tabard.albret': tabard(kit, quarters(FIELD, SECOND), albret),
@@ -314,7 +314,7 @@ def build(kit):
     return out
 
 
-COVERS = {}
+COVERS = {'k80.base.' + n: [('pelvis', .24, .45, -180, 180, 'all'), ('lThigh', -.4, -.08, -180, 180, 'all'), ('rThigh', -.4, -.08, -180, 180, 'all')] for n in ('france', 'cordoba', 'nemours', 'order')}      # (as the hoops they stand for)
 # who wears what: (the harness's own list, what goes, what comes)
 _1480 = {'helmet.k80.bowl', 'helmet.k80.visor', 'helmet.k80.nape', 'k80.bevor', 'k80.fauld', 'k80.mail', 'lK80.tasset', 'rK80.tasset'}
 
