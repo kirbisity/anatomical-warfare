@@ -151,9 +151,12 @@ namespace Hacs.Content
         }
 
         /// <summary>cast.js:918 frenchFoot(random, style): a Gascon crossbowman of 1503.</summary>
-        public BodyInputs FrenchFoot(Rng random, string style = "crossbow")
+        public BodyInputs FrenchFoot(Rng random, string style = "crossbow", bool of1503 = false)
         {
             BodyInputs b = FootSoldier(random, style);
+            // (a third of the Gascons of 1503 in the quilted jack with puffed sleeves, footman design 9, and not in iron: the coordinator's word, 12-25, after reference photographs 57 to 60;
+            // the retinues of Agincourt, who come from here too, are ninety years too early for it)
+            if (of1503 && random.Next() < 1 / 3.0) b = With(b, ("outfit", Outfit(("kind", "footman"), ("design", 9.0))));
             string name = PickOne(new[] { "Arnaud", "Bernard", "Guilhem", "Peyre", "Ramon", "Bertrand", "Sans", "Joan" }, random) + " "
                 + PickOne(new[] { "de Lescun", "Barrère", "Lafitte", "Cazaux", "Labat", "Pujol", "Darrigrand", "Lacoste" }, random);
             return BuiltLike(With(b, ("name", name)), PeriodBuild("french", "foot"), random);
@@ -234,13 +237,16 @@ namespace Hacs.Content
 
         // ---- cast.js:1025-1088: Hattin, the Thirty, Malta ---------------------------------------------------------------------------------------
 
+        /// <summary>The foot of Hattin and Mohi: mail, coif and nasal helmet in one of three surcoats (footman designs 6 to 8), not the brigandines of two and three hundred years later.</summary>
+        private static double FootOf1200(Rng random) => 6 + Math.Floor(random.Next() * 3);
+
         /// <summary>cast.js:1025 crusader(random, style, rank, { mounted }): a brother of the Temple, a sergeant brother, or a man of the foot.</summary>
         public BodyInputs Crusader(Rng random, string style = "templar", string rank = "brother", bool mounted = false)
         {
             bool order = rank != "foot";
             BodyInputs b = VaryCharacter(order ? Preset("templar") : Preset("contender"), random, "male");
             string name = (order ? "Brother " : "") + PickOne(Names("FRANK_NAMES", 0), random) + " " + PickOne(Names("FRANK_NAMES", 1), random);
-            BodyOutfit outfit = order ? Outfit(("kind", "templar"), ("design", rank == "sergeant" ? 1.0 : 0.0)) : Outfit(("kind", "footman"), ("design", Outfits.RandomDesign(_t, "footman", random)));
+            BodyOutfit outfit = order ? Outfit(("kind", "templar"), ("design", rank == "sergeant" ? 1.0 : 0.0)) : Outfit(("kind", "footman"), ("design", FootOf1200(random)));
             BodyLook look = BodyLook.JsWith(b.Look, ("skinTone", PickOne(new[] { "light", "lightTan", "lightTan", "tan" }, random)), ("facialHair", PickOne(new[] { "beard", "beard", "mustache", "stubble" }, random)));
             BodyInputs built = BuiltLike(With(b, ("sex", "male"), ("name", name), ("style", style), ("outfit", outfit), ("accessories", new string[0]), ("look", look)), PeriodBuild("hospitaller", rank == "brother" ? "knight" : "sergeant"), random);
             return mounted ? With(built, ("mounted", true)) : built;

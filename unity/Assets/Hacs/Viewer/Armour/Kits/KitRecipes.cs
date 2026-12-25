@@ -10,6 +10,12 @@ namespace Hacs.Viewer
         public string[] Parts, Roles;
         /// <summary>Its loose cloth simulated on the few men the player sees close (the elite's alone).</summary>
         public bool Cloth;
+        /// <summary>What men of one outfit differ in: of each group a man has one ("" none of them, "purse+knife" both), by his name (<see cref="KitRecipes.LeftOff"/>). Small things that stop nothing: never armour.</summary>
+        public string[][] One;
+        /// <summary>How far it is let out for a stout man, over the body it was made on (0: as every kit, <see cref="KitWearer.GirthMost"/>): a harness of closed plates less than a coat.</summary>
+        public double Most;
+        /// <summary>How much lighter or darker than its dye a man's cloth may be: washed, weathered, new (<see cref="KitRecipes.Wear"/>).</summary>
+        public float Weathered;
     }
 
     /// <summary>
@@ -27,12 +33,26 @@ namespace Hacs.Viewer
     public static class KitRecipes
     {
         public const string Family = "BrigandineFamily";
+        /// <summary>
+        /// The Europeans' (the owner, 12-25: "revamp the noble knight and european common soldier"; Tools~/blender/assets/armour/euroline/family.py), about 1190 to 1525. One quilted coat, one pair of hose
+        /// and shoes, one belt under all of them; over it the poor man's jack, a brigandine, a mail coat, or a breast and back. The late 14th-century knight and the 1480 knight have files of their own.
+        /// </summary>
+        public const string Euro = "EuroFamily";
 
         private static readonly string[]
             Curtain = { "helmet.nape", "helmet.lCheek", "helmet.rCheek" }, ClosedCurtain = { "helmet.nape", "helmet.lFold", "helmet.rFold" }, Skirts = { "skirt.lFront", "skirt.rFront", "skirt.lBack", "skirt.rBack", "skirt.lining" },
             Neckcloth = { "scarf", "scarf.ends" }, Wraps = { "lWrap", "rWrap" }, LegCloths = { "lLeg", "rLeg" }, Boots = { "lBoot", "rBoot" },
             Hat = { "helmet.kettle", "helmet.cloth" }, Robe = { "robe", "robe.sleeves" }, OchreCoat = { "coat.plain", "hem.plain", "lSleeve.plain", "rSleeve.plain" }, ShortCoat = { "coat.boxed", "hem.boxed", "lSleeve.boxed", "rSleeve.boxed" },
             DenseCoat = { "coat.dense", "lSleeve.dense", "rSleeve.dense" }, Belts = { "girdle", "strap" }, QingCut = { "collar", "coat.vest", "coat.border", "lBoard", "rBoard", "apron", "skirt.border" };
+
+        private static readonly string[]
+            Legs = { "lHose", "rHose", "lShoe", "rShoe" }, Quilted = { "quilt.collar", "lSleeve.quilt", "rSleeve.quilt" }, Kettle = { "helmet.kettle", "helmet.coif" }, Sallet = { "helmet.sallet", "helmet.coif" },
+            Gear = { "purse", "knife", "belt", "hipBelt" }, Brigandine = { "brigandine", "brigandine.straps", "quilt.yoke", "quilt.hem" }, Jack = { "jack", "quilt.body" },
+            Mail = { "mail.coat", "lMail.sleeve", "rMail.sleeve", "quilt.body" };
+
+        /// <summary>His coat's cloth, his quilted coat's, leather, his hose.</summary>
+        private static readonly string[] FootRoles = { "cloth", "top", "leather", "kit" };
+        private static readonly string[][] AtTheBelt = { new[] { "purse", "knife", "purse+knife", "" }, new[] { "belt", "belt", "hipBelt" } };
 
         private static readonly string[] MingRoles = { "cloth", "top", "cloth2", "cloth*0.45" }, QingRoles = { "cloth", "top", "leather", "cloth2" };
 
@@ -51,7 +71,51 @@ namespace Hacs.Viewer
             { "GreenStandard", Of(new[] { "cloth", "top", "cloth2", "cloth2" }, Hat, Neckcloth, ShortCoat, Belts, new[] { "gear.pouch" }, Wraps, Robe, Boots) },
             { "BannerArmour", Of(QingRoles, new[] { "helmet.banner" }, ClosedCurtain, QingCut, new[] { "robe.sleeves" }, Skirts, Wraps, Boots) },
             { "Bayara", Of(QingRoles, new[] { "helmet.bayara" }, ClosedCurtain, QingCut, new[] { "lSleeve.long", "rSleeve.long", "mirror" }, Skirts, Boots) },
+            // ---- the Europeans
+            { "FootBrigandine", Foot(Kettle, Gear, Brigandine, Quilted, Legs) },
+            { "FootBrigandineSallet", Foot(Sallet, Gear, Brigandine, Quilted, Legs) },
+            { "FootBreastplate", Foot(Sallet, new[] { "belt.low", "breast", "back", "fauld", "breast.straps", "quilt.laces", "quilt.skirt", "quilt.body" }, Quilted, Legs) },
+            { "FootMail", Foot(Kettle, Gear, Mail, Quilted, Legs) },
+            { "Foot1200", Foot(new[] { "helmet.nasal", "helmet.mail" }, new[] { "belt.over", "surcoat" }, Mail, Quilted, Legs) },
+            { "Jack", Foot(Kettle, Gear, Jack, new[] { "jack.laces" }, Quilted, Legs) },
+            { "JackSallet", Foot(Sallet, Gear, Jack, new[] { "brigandine.straps" }, Quilted, Legs) },
+            { "JackBare", Foot(new[] { "helmet.linen" }, Gear, Jack, new[] { "jack.laces" }, Quilted, Legs) },
+            // (the continental crossbowman's, its sleeve heads stuffed out: photographs 57, 59, 71; a third of the Gascons at Cerignola)
+            { "JackPuffed", Foot(Sallet, Gear, Jack, new[] { "jack.laces", "quilt.collar", "lSleeve.puff", "rSleeve.puff" }, Legs) },
+            { "JackCape", Foot(Kettle, Gear, new[] { "quilt.cape" }, Jack, new[] { "jack.laces" }, Quilted, Legs) },
         };
+
+        private static KitRecipe Foot(params string[][] parts)
+        {
+            string[] all = parts.SelectMany(p => p).ToArray();
+            return new KitRecipe { File = Euro, Roles = FootRoles, Parts = all, One = all.Contains("purse") ? AtTheBelt : null, Weathered = 0.16f };
+        }
+
+        /// <summary>The parts of his recipe a man of this name goes without; null for none.</summary>
+        public static string[] LeftOff(KitRecipe recipe, string man)
+        {
+            if (recipe.One == null) return null;
+            var off = new List<string>();
+            for (int g = 0; g < recipe.One.Length; g++)
+            {
+                string[] group = recipe.One[g], his = group[(int)(Number(man, g) % (uint)group.Length)].Split('+');
+                foreach (string part in group.SelectMany(c => c.Split('+')).Distinct()) if (part.Length > 0 && !his.Contains(part)) off.Add(part);
+            }
+            return off.Count == 0 ? null : off.ToArray();
+        }
+
+        /// <summary>What a tint of his is multiplied by (1: as dyed); each of his garments its own.</summary>
+        public static float Wear(KitRecipe recipe, string man, int tint) => recipe.Weathered == 0 ? 1f : 1f + recipe.Weathered * (Number(man, 7 + tint) % 2001 / 1000f - 1f);
+
+        /// <summary>A number from a man's name, the same every time.</summary>
+        private static uint Number(string man, int salt)
+        {
+            uint h = 2166136261u ^ (uint)salt * 16777619u;
+            foreach (char c in man ?? "") h = (h ^ c) * 16777619u;
+            h ^= h >> 15;
+            h *= 0x85ebca6bu;
+            return h ^ h >> 13;
+        }
 
         private static KitRecipe Of(string[] roles, params string[][] parts) => new KitRecipe { File = Family, Roles = roles, Parts = parts.SelectMany(p => p).ToArray() };
     }

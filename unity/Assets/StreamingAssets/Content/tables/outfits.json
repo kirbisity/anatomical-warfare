@@ -2619,7 +2619,7 @@
         "movement": "good",
         "fists": "bare",
         "sidearm": "shortSword",
-        "extraMass": 0.12,
+        "extraMass": 0.137,
         "protection": {
           "blunt": 0.39,
           "cut": 0.92,
@@ -2637,24 +2637,14 @@
               "pierce": 0.65
             },
             "UpperArm": {
-              "blunt": 0.3,
-              "cut": 0.7,
-              "pierce": 0.45
+              "blunt": 0.1,
+              "cut": 0.15,
+              "pierce": 0.07
             },
             "Forearm": {
-              "blunt": 0.3,
-              "cut": 0.7,
-              "pierce": 0.45
-            },
-            "Thigh": {
-              "blunt": 0.2,
-              "cut": 0.45,
-              "pierce": 0.25
-            },
-            "Shank": {
-              "blunt": 0.2,
-              "cut": 0.45,
-              "pierce": 0.25
+              "blunt": 0.1,
+              "cut": 0.15,
+              "pierce": 0.07
             }
           }
         },
@@ -2676,11 +2666,12 @@
               "color": "#3a3326"
             },
             "armor": {
-              "kind": "brigandine",
+              "kind": "footBrigandine",
               "color": "#9aa0a8",
               "cloth": "#7a1a22",
               "gold": "#c9a85a",
-              "mail": "#8d9097"
+              "mail": "#8d9097",
+              "cloth2": "#c8b48a"
             },
             "head": {
               "kind": "kettleHat",
@@ -2704,11 +2695,12 @@
               "color": "#3a3326"
             },
             "armor": {
-              "kind": "brigandine",
+              "kind": "footBrigandine",
               "color": "#9aa0a8",
               "cloth": "#1f2f5a",
               "gold": "#c9a85a",
-              "mail": "#8d9097"
+              "mail": "#8d9097",
+              "cloth2": "#b8a888"
             },
             "head": {
               "kind": "kettleHat",
@@ -2733,7 +2725,7 @@
               "color": "#3a3326"
             },
             "armor": {
-              "kind": "haubergeon",
+              "kind": "footMail",
               "color": "#9aa0a8",
               "cloth": "#5a4a30",
               "gold": "#c9a85a",
@@ -2762,7 +2754,7 @@
               "color": "#3a3326"
             },
             "armor": {
-              "kind": "breastplate",
+              "kind": "footBreastplate",
               "color": "#9aa0a8",
               "cloth": "#6a1e22",
               "gold": "#c9a85a",
@@ -2791,11 +2783,12 @@
               "color": "#3a3326"
             },
             "armor": {
-              "kind": "brigandine",
+              "kind": "footBrigandine",
               "color": "#9aa0a8",
               "cloth": "#1c1c20",
               "gold": "#c9a85a",
-              "mail": "#8d9097"
+              "mail": "#8d9097",
+              "cloth2": "#8a7a60"
             },
             "head": {
               "kind": "kettleHat",
@@ -2839,6 +2832,120 @@
             },
             "chosen": true,
             "fit": "tight"
+          },
+          {
+            "label": "Mail and coif, ochre surcoat",
+            "chosen": true,
+            "top": {
+              "kind": "longsleeve",
+              "color": "#6b6250"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#4a4238"
+            },
+            "armor": {
+              "kind": "footMail1200",
+              "color": "#9aa0a8",
+              "cloth": "#a8842f",
+              "cloth2": "#6b6250",
+              "gold": "#c9a85a",
+              "mail": "#8d9097"
+            },
+            "head": {
+              "kind": "spangenhelm",
+              "color": "#9aa0a8"
+            },
+            "feet": {
+              "kind": "turnshoe",
+              "color": "#3a2a1c"
+            }
+          },
+          {
+            "label": "Mail and coif, undyed surcoat",
+            "chosen": true,
+            "top": {
+              "kind": "longsleeve",
+              "color": "#7a6a50"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#3a342c"
+            },
+            "armor": {
+              "kind": "footMail1200",
+              "color": "#9aa0a8",
+              "cloth": "#b9ab8c",
+              "cloth2": "#7a6a50",
+              "gold": "#c9a85a",
+              "mail": "#8d9097"
+            },
+            "head": {
+              "kind": "spangenhelm",
+              "color": "#9aa0a8"
+            },
+            "feet": {
+              "kind": "turnshoe",
+              "color": "#3a2a1c"
+            }
+          },
+          {
+            "label": "Mail and coif, madder surcoat",
+            "chosen": true,
+            "top": {
+              "kind": "longsleeve",
+              "color": "#8a7b62"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#4f4a40"
+            },
+            "armor": {
+              "kind": "footMail1200",
+              "color": "#9aa0a8",
+              "cloth": "#7c3526",
+              "cloth2": "#8a7b62",
+              "gold": "#c9a85a",
+              "mail": "#8d9097"
+            },
+            "head": {
+              "kind": "spangenhelm",
+              "color": "#9aa0a8"
+            },
+            "feet": {
+              "kind": "turnshoe",
+              "color": "#3a2a1c"
+            }
+          },
+          {
+            "label": "Quilted jack, puffed sleeves",
+            "chosen": true,
+            "top": {
+              "kind": "longsleeve",
+              "color": "#cfc6b0"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#5a2a22"
+            },
+            "armor": {
+              "kind": "jackArcher",
+              "color": "#cbbfa4",
+              "cloth": "#cbbfa4",
+              "cloth2": "#cfc6b0",
+              "gold": "#c9a85a"
+            },
+            "head": {
+              "kind": "kettleHat",
+              "color": "#9aa0a8",
+              "design": "c",
+              "brim": 1.8,
+              "tall": true
+            },
+            "feet": {
+              "kind": "turnshoe",
+              "color": "#3a2a1c"
+            }
           }
         ]
       },
@@ -11141,7 +11248,7 @@
         "movement": "excellent",
         "fists": "bare",
         "sidearm": "shortSword",
-        "extraMass": 0.044,
+        "extraMass": 0.069,
         "protection": {
           "blunt": 0.2,
           "cut": 0.45,
@@ -11165,7 +11272,7 @@
               "color": "#5a2a22"
             },
             "armor": {
-              "kind": "escaupil",
+              "kind": "jackArcher",
               "color": "#d2c8b0",
               "cloth": "#d2c8b0",
               "cloth2": "#b8ad94"
@@ -11192,7 +11299,7 @@
               "color": "#3a3326"
             },
             "armor": {
-              "kind": "escaupil",
+              "kind": "jackArcher",
               "color": "#8a5a36",
               "cloth": "#8a5a36",
               "cloth2": "#6e4628"
@@ -11214,7 +11321,7 @@
               "color": "#d8d0bc"
             },
             "armor": {
-              "kind": "escaupil",
+              "kind": "jackArcher",
               "color": "#d2c8b0",
               "cloth": "#d2c8b0",
               "cloth2": "#2f5a32"
@@ -11241,7 +11348,7 @@
               "color": "#2a2622"
             },
             "armor": {
-              "kind": "escaupil",
+              "kind": "jackArcher",
               "color": "#9a3a2c",
               "cloth": "#9a3a2c",
               "cloth2": "#7a2a20"
@@ -11341,7 +11448,7 @@
         "movement": "good",
         "fists": "bare",
         "sidearm": "dagger",
-        "extraMass": 0.033,
+        "extraMass": 0.069,
         "protection": {
           "blunt": 0.16,
           "cut": 0.22,
@@ -11372,7 +11479,7 @@
               "color": "#3a3326"
             },
             "armor": {
-              "kind": "escaupil",
+              "kind": "jack",
               "color": "#8a7b62",
               "cloth": "#8a7b62",
               "cloth2": "#6b5e49"
@@ -11399,7 +11506,7 @@
               "color": "#2a2622"
             },
             "armor": {
-              "kind": "escaupil",
+              "kind": "jack",
               "color": "#6e6a5a",
               "cloth": "#6e6a5a",
               "cloth2": "#524f43"

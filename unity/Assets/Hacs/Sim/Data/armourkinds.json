@@ -626,6 +626,263 @@
      "steel"
     ]
    },
+   "footBrigandine": {
+    "trunk": [
+     -0.06,
+     0.95,
+     1.21,
+     {
+      "rivets": 3,
+      "base": "cloth"
+     }
+    ],
+    "skirt": [
+     0.25,
+     0.35,
+     1.22,
+     {
+      "rivets": 3,
+      "base": "cloth"
+     }
+    ],
+    "upperArm": [
+     -0.3,
+     1.04,
+     1.16,
+     "cloth2"
+    ],
+    "forearm": [
+     -0.06,
+     -0.06,
+     1.16,
+     "cloth2"
+    ]
+   },
+   "footBreastplate": {
+    "trunk": [
+     -0.04,
+     0.96,
+     1.19,
+     "steel"
+    ],
+    "skirt": [
+     0.54,
+     0.4,
+     1.2,
+     "cloth"
+    ],
+    "upperArm": [
+     -0.3,
+     1.04,
+     1.16,
+     "cloth"
+    ],
+    "forearm": [
+     -0.06,
+     -0.06,
+     1.16,
+     "cloth"
+    ],
+    "rigidBreastplate": [
+     0.32,
+     0.96
+    ]
+   },
+   "footMail": {
+    "trunk": [
+     -0.12,
+     1,
+     1.14,
+     {
+      "mail": true
+     }
+    ],
+    "skirt": [
+     0.52,
+     0.38,
+     1.18,
+     {
+      "mail": true
+     }
+    ],
+    "upperArm": [
+     -0.3,
+     0.89,
+     1.18,
+     {
+      "mail": true
+     }
+    ],
+    "forearm": [
+     -0.06,
+     -0.06,
+     1.12,
+     "cloth"
+    ]
+   },
+   "footMail1200": {
+    "trunk": [
+     [
+      -0.12,
+      1,
+      1.14,
+      {
+       "mail": true
+      }
+     ],
+     [
+      -0.1,
+      0.94,
+      1.2,
+      "cloth"
+     ]
+    ],
+    "skirt": [
+     [
+      0.52,
+      0.38,
+      1.18,
+      {
+       "mail": true
+      }
+     ],
+     [
+      0.84,
+      0.5,
+      1.28,
+      "cloth"
+     ]
+    ],
+    "collar": "mail",
+    "upperArm": [
+     -0.3,
+     0.89,
+     1.18,
+     {
+      "mail": true
+     }
+    ],
+    "forearm": [
+     -0.06,
+     -0.06,
+     1.12,
+     "cloth"
+    ]
+   },
+   "jack": {
+    "trunk": [
+     -0.06,
+     0.97,
+     1.18,
+     {
+      "rows": [
+       "cloth",
+       "cloth",
+       "cloth2"
+      ]
+     }
+    ],
+    "skirt": [
+     0.5,
+     0.45,
+     1.22,
+     {
+      "rows": [
+       "cloth",
+       "cloth",
+       "cloth2"
+      ]
+     }
+    ],
+    "upperArm": [
+     -0.3,
+     1.04,
+     1.16,
+     {
+      "rows": [
+       "cloth",
+       "cloth2"
+      ]
+     },
+     {
+      "thick": 0.5
+     }
+    ],
+    "forearm": [
+     -0.06,
+     -0.06,
+     1.14,
+     {
+      "rows": [
+       "cloth",
+       "cloth2"
+      ]
+     },
+     {
+      "thick": 0.5
+     }
+    ]
+   },
+   "jackArcher": {
+    "trunk": [
+     -0.06,
+     0.97,
+     1.18,
+     {
+      "rows": [
+       "cloth",
+       "cloth",
+       "cloth2"
+      ]
+     },
+     {
+      "thick": 0.5
+     }
+    ],
+    "skirt": [
+     0.5,
+     0.45,
+     1.22,
+     {
+      "rows": [
+       "cloth",
+       "cloth",
+       "cloth2"
+      ]
+     },
+     {
+      "thick": 0.5
+     }
+    ],
+    "upperArm": [
+     -0.3,
+     1.04,
+     1.16,
+     {
+      "rows": [
+       "cloth",
+       "cloth2"
+      ]
+     },
+     {
+      "thick": 0.25
+     }
+    ],
+    "forearm": [
+     -0.06,
+     -0.06,
+     1.14,
+     {
+      "rows": [
+       "cloth",
+       "cloth2"
+      ]
+     },
+     {
+      "thick": 0.25
+     }
+    ]
+   },
    "mingQuilt": {
     "trunk": [
      -0.05,

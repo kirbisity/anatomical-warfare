@@ -24,7 +24,7 @@ namespace Hacs.Viewer
             File = file;
             Bones = new KitBones(bind, file.Bones, file.Kit + "." + file.Level);
             for (int part = 0; part < file.Parts.Length && part < KitMeshes.MaskedParts; part++) if (file.Parts[part].StartsWith("helmet.", StringComparison.Ordinal)) HelmetBits |= 1 << part;
-                else if (file.Parts[part] == "lHand" || file.Parts[part] == "rHand") HandBits |= 1 << part;
+                else if (file.Parts[part].StartsWith("lHand", StringComparison.Ordinal) || file.Parts[part].StartsWith("rHand", StringComparison.Ordinal)) HandBits |= 1 << part;   // ("lHand.k80": a family has more than one pair)
         }
 
         /// <summary>The bits of the parts named ("surcoat": its "surcoat.skirt" too), of those that can be hidden; a neck guard's hair goes with it.</summary>
@@ -54,7 +54,7 @@ namespace Hacs.Viewer
         /// <summary>How far it is let out for a stout man, over its own body.</summary>
         /// <summary>Whether its loose cloth is simulated on the few men drawn with it (BodyRendererCloth): not the soldiers' of the family, whose cloth hangs on hinges.</summary>
         public bool Cloth => !KitRecipes.All.TryGetValue(Name, out KitRecipe recipe) || recipe.Cloth;
-        public double Most => Name == "KnightBascinet" ? 1.10 : KitWearer.GirthMost;   // (its elbows go into its jupon beyond that)
+        public double Most => Name == "KnightBascinet" ? 1.10 : KitRecipes.All.TryGetValue(Name, out KitRecipe recipe) && recipe.Most > 0 ? recipe.Most : KitWearer.GirthMost;   // (its elbows go into its jupon beyond that)
 
         /// <summary>Whether a man posed for the crowd's level can be drawn on the far one's mesh too (its shadow's, <see cref="BodyRenderer.KitShadowsFar"/>): it rides the rig's bones alone, the first of any level's, and has the same parts.</summary>
         public bool FarOnCrowd => _farOnCrowd ??= Levels[KitLevels.Far] != Levels[KitLevels.Crowd] && Levels[KitLevels.Far].Bones.Bones.Length == 0 && string.Join("|", Levels[KitLevels.Far].File.Parts) == string.Join("|", Levels[KitLevels.Crowd].File.Parts);
@@ -98,6 +98,10 @@ namespace Hacs.Viewer
             { "bannerArmour/0", "BannerArmour" }, { "bannerArmour/1", "BannerArmour" }, { "bannerArmour/2", "BannerArmour" }, { "bannerArmour/3", "BannerArmour" },
             { "bannerArmour/4", "BannerArmour" }, { "bannerArmour/5", "BannerArmour" }, { "bannerArmour/6", "BannerArmour" }, { "bannerArmour/7", "BannerArmour" },
             { "bayara/0", "Bayara" }, { "bayara/1", "Bayara" }, { "bayara/2", "Bayara" }, { "bayara/3", "Bayara" },
+            // (the European foot, the same way: KitRecipes.Euro. The Order's men, footman 5 and archer 4, are the owner's own and stay as they are)
+            { "footman/0", "FootBrigandine" }, { "footman/1", "FootBrigandineSallet" }, { "footman/2", "FootMail" }, { "footman/3", "FootBreastplate" }, { "footman/4", "FootBrigandine" },
+            { "footman/6", "Foot1200" }, { "footman/7", "Foot1200" }, { "footman/8", "Foot1200" }, { "footman/9", "JackPuffed" },
+            { "archer/0", "Jack" }, { "archer/1", "JackBare" }, { "archer/2", "Jack" }, { "archer/3", "JackSallet" }, { "levy/0", "Jack" }, { "levy/1", "JackCape" },
             { "knight/0@plate", "KnightGothic" },
             { "knight/*@plate", "KnightGothic" },
             { "knight/*@duel-sengoku", "KnightGothic" },
@@ -184,7 +188,7 @@ namespace Hacs.Viewer
         public static float LiftOf(string kit) => kit == "SamuraiTosei" ? 2.2f : 1f;
 
         /// <summary>The parts a side's badge is worn on, laid in the surface itself (HacsBadge.hlsl).</summary>
-        private static readonly string[] BadgeParts = { "surcoat", "breast", "back", "coat", "coat.padded", "coat.plain", "coat.boxed", "coat.dense", "coat.vest", "cuirass" };
+        private static readonly string[] BadgeParts = { "surcoat", "breast", "back", "coat", "coat.padded", "coat.plain", "coat.boxed", "coat.dense", "coat.vest", "cuirass", "brigandine", "jack" };
         public static bool Bears(string part) => Array.IndexOf(BadgeParts, part) >= 0;
 
         private static readonly string[] CoatRoles = { "cloth", "cloth2", "strap", "armor" };
@@ -210,12 +214,18 @@ namespace Hacs.Viewer
 
         private static string NameOf(DressInputs dress) => Worn.Of(dress.Kind, (int)dress.Design, Carded.TryGetValue(dress, out int corner) ? corner : -1) ?? StandIn(dress);
 
+        private static string NameOfMan(DressInputs dress) => dress.Raw("name").AsString("");
+
+        /// <summary>What his kit's tint is multiplied by for the wear of his cloth (<see cref="KitRecipes.Wear"/>).</summary>
+        public static float WearOf(string kit, DressInputs dress, int tint) => KitRecipes.All.TryGetValue(kit, out KitRecipe recipe) ? KitRecipes.Wear(recipe, NameOfMan(dress), tint) : 1f;
+
         /// <summary>The parts of his kit a man of this dress goes without (a crest his helmet has not), null for none.</summary>
         public static string[] LessOf(DressInputs dress)
         {
             string name = NameOf(dress);
             int less = name == null ? -1 : name.IndexOf('-');
-            return less < 0 ? null : name.Substring(less + 1).Split('-');
+            if (less >= 0) return name.Substring(less + 1).Split('-');
+            return name != null && KitRecipes.All.TryGetValue(name, out KitRecipe recipe) ? KitRecipes.LeftOff(recipe, NameOfMan(dress)) : null;
         }
 
         /// <summary>

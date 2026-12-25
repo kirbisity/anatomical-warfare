@@ -63,6 +63,16 @@ namespace Hacs.Sim.Tests
         [TestCase("greenStandard", 5)]
         [TestCase("bannerArmour", 0)]
         [TestCase("bayara", 0)]
+        [TestCase("footman", 0)]
+        [TestCase("footman", 1)]
+        [TestCase("footman", 2)]
+        [TestCase("footman", 3)]
+        [TestCase("footman", 4)]
+        [TestCase("footman", 6)]
+        [TestCase("footman", 9)]
+        [TestCase("archer", 0)]
+        [TestCase("archer", 3)]
+        [TestCase("levy", 0)]
         public void AWardrobesManIsTheSumOfHisParts(string kit, double design)
         {
             BodyInputs man = Man(kit, design);

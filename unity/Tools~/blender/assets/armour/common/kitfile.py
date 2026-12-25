@@ -8,7 +8,10 @@ from core import BONES, unit
 
 ZONES = ['steel', 'steel_dark', 'gilt', 'stud', 'lacquer', 'cloth', 'cloth_light', 'cloth_dark', 'sleeve', 'sash', 'tuft', 'leather', 'boot', 'felt',
          'mail',                   # (from here on: added by later sets; a file lists them only if it has them)
-         'plates', 'riveted', 'iron', 'lacquer_brown', 'black', 'wrap', 'gourd', 'wood', 'hemp', 'patch', 'ink', 'trim', 'tuft_red', 'hair_black', 'lacquer_black', 'gilt_dull', 'riveted_boxed', 'riveted_apart']
+         'plates', 'riveted', 'iron', 'lacquer_brown', 'black', 'wrap', 'gourd', 'wood', 'hemp', 'patch', 'ink', 'trim', 'tuft_red', 'hair_black', 'lacquer_black', 'gilt_dull', 'riveted_boxed', 'riveted_apart',
+         'lacquer_red', 'gold_leaf', 'cord_red', 'lamellar',      # (the Ming's: branches ming-kettle and ming-scales, the same four in the same place)
+         'steel_white',            # (a white harness: mirror-bright beside a common smith's steel)
+         'copper']                 # (a brigandine's rivets)
 FIRST_ZONES = 14
 PARTS = ['helmet.bowl', 'helmet.nape', 'helmet.lCheek', 'helmet.rCheek', 'helmet.plume', 'helmet.pennant', 'lShoulder', 'rShoulder', 'lArm', 'rArm', 'lHand', 'rHand',
          'skirt.lFront', 'skirt.rFront', 'skirt.lBack', 'skirt.rBack', 'skirt.lining', 'coat.hem', 'gorget', 'mirror', 'belt', 'sash', 'lBoot', 'rBoot', 'coat', 'sleeves']
