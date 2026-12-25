@@ -39,9 +39,15 @@ namespace Hacs.Sim.Tests.Bench
         private static void Count(SortedDictionary<string, int> into, string key, int by = 1) { into.TryGetValue(key, out int had); into[key] = had + by; }
         private static string Top(SortedDictionary<string, int> counts, int most = 8) => counts.Count == 0 ? "nothing" : string.Join(", ", counts.OrderByDescending(k => k.Value).Take(most).Select(k => k.Key + " " + k.Value));
 
-        private static bool Met(string kind) => kind == "blocked" || kind == "parry" || kind == "deflect" || kind == "bladeBlock" || kind == "beatenThrough";
-        // Who stopped it: a parry's, a deflect's and a blow beaten through's `fighter`; a block's `defender`.
-        private static double? Stopper(SimEvent e) => e.Kind == "blocked" || e.Kind == "bladeBlock" ? e.Defender : e.Fighter;
+        // What a blow meets short of landing: a blade ('parry', 'deflect'; 'beatenThrough' goes on), or 'blocked': a shield, or an arm in its way (which is
+        // hurt by it). ('bladeBlock' is a limb on a blade, told with the blade's owner as its attacker: not a blow stopped.)
+        private static bool Met(string kind) => kind == "blocked" || kind == "parry" || kind == "deflect" || kind == "beatenThrough";
+        private static bool OnShield(SimEvent e) => e.Kind == "blocked" && e.Target.Text == "shield";
+        /// <summary>A blow stopped by a guard: on a blade put in its way, or on a shield.</summary>
+        private static bool Stopped(SimEvent e) => e.Kind == "parry" || e.Kind == "deflect" || OnShield(e);
+        private static string MetName(SimEvent e) => e.Kind != "blocked" ? e.Kind : OnShield(e) ? "on the shield" : "on an arm";
+        // Who stopped it: a parry's and a deflect's `fighter`; a shield's `defender`.
+        private static double? Stopper(SimEvent e) => e.Kind == "blocked" ? e.Defender : e.Fighter;
         private static double ReachOf(Fighter man) => (man.Weapon != null && man.Weapon.Held ? man.Weapon.Spec.Length ?? 0 : 0) + (man.Body.Reach ?? 0.7);
         private static string WeaponName(Fighter man) => man.Weapon == null ? "bare" : man.Weapon.Kind;
 
@@ -162,11 +168,11 @@ namespace Hacs.Sim.Tests.Bench
                     }
                     else if (Met(e.Kind))
                     {
-                        if (s != null && double.IsNaN(s.Contact)) { s.Contact = now; s.Outcome = e.Kind; }
+                        if (s != null && double.IsNaN(s.Contact)) { s.Contact = now; s.Outcome = MetName(e); }
                         if (e.Kind == "beatenThrough") fight.BeatenThrough++;
-                        else
+                        else if (Stopped(e))
                         {
-                            if (e.Kind == "parry" || e.Kind == "deflect" || e.Kind == "bladeBlock") fight.Parried++;
+                            if (e.Kind == "parry" || e.Kind == "deflect") fight.Parried++;
                             double? who = Stopper(e);
                             int stopper = who.HasValue ? Array.FindIndex(men, m => m.Id == who.Value) : -1;
                             if (stopper >= 0 && stopper != by && !pending.Any(q => q.stopper == stopper && now - q.at < 0.3)) { fight.Stops++; pending.Add((stopper, now)); }
@@ -350,7 +356,7 @@ namespace Hacs.Sim.Tests.Bench
                 {
                     SimEvent e = world.Events[events];
                     if (e.Attacker != me.Id || !double.IsNaN(press.Contact)) continue;
-                    if (e.Kind == "landed" || Met(e.Kind)) { press.Contact = now; press.Outcome = e.Kind; }
+                    if (e.Kind == "landed" || Met(e.Kind)) { press.Contact = now; press.Outcome = e.Kind == "landed" ? "landed" : MetName(e); }
                 }
             });
             return press;
@@ -398,9 +404,11 @@ namespace Hacs.Sim.Tests.Bench
                 for (; events < world.Events.Count; events++)
                 {
                     SimEvent e = world.Events[events];
-                    if (e.Attacker != him.Id || double.IsNaN(began) || outcome == "landed") continue;
-                    if (e.Kind == "landed") outcome = "landed";
-                    else if (Met(e.Kind)) outcome ??= e.Kind;
+                    if (e.Attacker != him.Id || double.IsNaN(began) || (outcome != null && outcome.StartsWith("landed", StringComparison.Ordinal))) continue;
+                    // (Held: by how long the guard had been up when the blow came, and whether a block was still on him.)
+                    string when = late < 0 ? (world.Time - (me.GuardSince ?? world.Time) <= 1 ? " (guard up under 1 s)" : " (guard up over 1 s)") + (me.Defence != null ? "" : ", no block left") : "";
+                    if (e.Kind == "landed") outcome = "landed" + when;
+                    else if (Met(e.Kind)) outcome ??= MetName(e) + when;
                 }
             });
             Close();
@@ -457,7 +465,7 @@ namespace Hacs.Sim.Tests.Bench
             foreach (string scene in scenes) for (int seed = 1; seed <= seeds; seed++) for (int k = 0; k < lates.Length; k++) guardJobs.Add((scene, seed, k));
             var guards = new SortedDictionary<string, int>[guardJobs.Count];
             Parallel.For(0, guardJobs.Count, new ParallelOptions { MaxDegreeOfParallelism = threads }, j => guards[j] = Guarded(guardJobs[j].scene, guardJobs[j].seed, lates[guardJobs[j].late], 25));
-            o.Append("\n## The guard: the computer's blows at red, who only guards (25 s a fight, or until one is off his feet): landed of the blows that met anything\n\n| red:blue | held all the time | raised as his blow begins | 0.1 s after | 0.2 s after | 0.3 s after | what a held guard did |\n|---|---|---|---|---|---|---|\n");
+            o.Append("\n## The guard: the computer's blows at red, who only guards (25 s a fight, or until one is off his feet): landed (and taken on an arm) of the blows that met anything\n\n| red:blue | held all the time | raised as his blow begins | 0.1 s after | 0.2 s after | 0.3 s after | what a held guard did |\n|---|---|---|---|---|---|---|\n");
             foreach (string scene in scenes.Concat(new[] { "ALL" }))
             {
                 o.Append("| ").Append(scene).Append(" |");
@@ -467,11 +475,11 @@ namespace Hacs.Sim.Tests.Bench
                     var sum = new SortedDictionary<string, int>();
                     foreach (int j in Enumerable.Range(0, guardJobs.Count).Where(j => (scene == "ALL" || guardJobs[j].scene == scene) && guardJobs[j].late == k)) foreach (var e in guards[j]) Count(sum, e.Key, e.Value);
                     if (k == 0) held = sum;
-                    sum.TryGetValue("landed", out int landed);
+                    int landed = sum.Where(e => e.Key.StartsWith("landed", StringComparison.Ordinal)).Sum(e => e.Value), arm = sum.Where(e => e.Key.StartsWith("on an arm", StringComparison.Ordinal)).Sum(e => e.Value);
                     int touched = sum.Where(e => e.Key != "met nothing").Sum(e => e.Value);
-                    o.Append(' ').Append(Pct(landed, touched)).Append(" of ").Append(touched).Append(" |");
+                    o.Append(' ').Append(Pct(landed, touched)).Append(" + ").Append(Pct(arm, touched)).Append(" on an arm, of ").Append(touched).Append(" |");
                 }
-                o.Append(' ').Append(Top(held)).Append(" |\n");
+                o.Append(' ').Append(Top(held, 12)).Append(" |\n");
             }
             string text = o.ToString();
             TestContext.Progress.WriteLine(text);
