@@ -43,8 +43,8 @@ namespace Hacs.Sim.Tests
                 ("matchlock", null), ("matchlock", null), ("greenStandard", null), ("mingMatchlock", null), ("lineInfantry", null), ("lineInfantry", null),
                 ("saber", null), ("saber", null), ("longbow", null), ("mingBow", null), ("crossbow", null), ("crossbow", null),
             };
-            for (int i = 0; i < arms.Length; i++) men.Add(Man("guard" + i, arms[i].Preset, arms[i].Style, "enemy", 13 + 2.5 * (i / 6), 0.5 + 1.9 * (i % 6)));
-            for (int i = 0; i < 8; i++) men.Add(Man("knight" + i, "knight", null, "ally", -9 - 2 * (i / 4), 1 + 2.6 * (i % 4)));
+            for (int i = 0; i < arms.Length; i++) men.Add(Man("shooter" + i, arms[i].Preset, arms[i].Style, "enemy", 13 + 2.5 * (i / 6), 0.5 + 1.9 * (i % 6)));
+            for (int i = 0; i < 8; i++) men.Add(Man("comer" + i, "knight", null, "ally", -9 - 2 * (i / 4), 1 + 2.6 * (i % 4)));
             return men;
         }
 
@@ -117,7 +117,7 @@ namespace Hacs.Sim.Tests
         private static int Shots(World world)
         {
             int shots = 0;
-            if (world.Sounds != null) for (int i = 0; i < world.Sounds.Count; i++) if (world.Sounds[i].TypeValue == "shot") shots++;
+            if (world.Sounds != null) for (int i = 0; i < world.Sounds.Count; i++) if (world.Sounds[i]?.TypeValue == "shot") shots++;
             return shots;
         }
 
