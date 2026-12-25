@@ -10,12 +10,15 @@ namespace Hacs.Content
     public sealed class ArmyFlag
     {
         public readonly string Name, Kind, Ground;
+        /// <summary>What its cloth is made of (silk, linen, wool, painted): the viewer's, for how it flies.</summary>
+        public readonly string Stuff;
 
         internal ArmyFlag(DataNode row)
         {
             Name = row["name"].Text();
             Kind = row["kind"].Text();
             Ground = row["ground"].Text();
+            Stuff = row.Has("stuff") ? row["stuff"].Text() : "linen";
         }
     }
 

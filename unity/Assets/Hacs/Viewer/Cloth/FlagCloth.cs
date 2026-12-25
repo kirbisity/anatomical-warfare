@@ -19,6 +19,9 @@ namespace Hacs.Viewer
         public static readonly FlagStuff Wool = new FlagStuff(0.16f, 1.2f, 10f, 1.5f);
         /// <summary>Cloth sized and painted in oil on both faces: a great heraldic banner.</summary>
         public static readonly FlagStuff Painted = new FlagStuff(0.36f, 25f, 90f, 0.35f);
+
+        /// <summary>The stuff of that name (the armies' flags' table), linen for any other.</summary>
+        public static FlagStuff Named(string name) => name == "silk" ? Silk : name == "wool" ? Wool : name == "painted" ? Painted : Linen;
     }
 
     /// <summary>How the cloth is held: along its staff; or along its staff and along a bar at its top (the nobori, the vexillum hung from its bar has <see cref="Bar"/> alone).</summary>
@@ -65,7 +68,9 @@ namespace Hacs.Viewer
         public readonly float[] At;
         /// <summary>The points' unit normals (as of the last step).</summary>
         public readonly float[] Normal;
-        private readonly float[] _before, _was, _rest, _share;
+        private readonly float[] _before, _was, _rest, _share, _load;
+        /// <summary>How much shorter than the cloth the hold is (0..0.15): a cloth tied on by loops has play along staff and bar, and bellies.</summary>
+        public readonly float Slack;
         private readonly bool[] _held;
         private readonly float[] _phase = new float[8];
         private FlagPose _pose;
@@ -77,17 +82,18 @@ namespace Hacs.Viewer
 
         /// <summary>The air's weight (kg/m³), the push of air square on cloth and its rub along it (coefficients).</summary>
         public const float AirWeight = 1.2f, Square = 1.25f, Along = 0.04f;
-        /// <summary>How unsteady the air is behind a staff and along a flying cloth, as a share of its speed; how fast its eddies travel, as a share of its speed.</summary>
-        public const float Eddy = 0.32f, EddyPace = 0.65f;
+        /// <summary>How unsteady the air is behind a staff and along a flying cloth, as a share of its speed (a flag's own flutter: the cloth and the air throw each other, from a light wind up); how fast its eddies travel, as a share of its speed (no faster than the cloth can follow).</summary>
+        public const float Eddy = 0.9f, EddyPace = 0.65f;
         /// <summary>Cloth lies this far (m) off the ground and off bodies; how much of its slide the ground takes a second.</summary>
         public const float Thick = 0.012f, GroundRub = 9f;
 
-        public FlagCloth(float width, float height, float taper, FlagHold hold, FlagStuff stuff, int across, int down, int seed)
+        /// <summary><paramref name="hem"/>: the weight of its lower edge (kg a metre: a fringe, a weighted hem, a bar), over the cloth's own.</summary>
+        public FlagCloth(float width, float height, float taper, FlagHold hold, FlagStuff stuff, int across, int down, int seed, float hem = 0, float slack = 0)
         {
             Width = width; Height = height; Taper = Math.Min(0.94f, Math.Max(0f, taper)); Hold = hold; Stuff = stuff;
-            Across = Math.Max(2, across); Down = Math.Max(2, down);
+            Across = Math.Max(2, across); Down = Math.Max(2, down); Slack = Math.Min(0.15f, Math.Max(0f, slack));
             int n = Across * Down;
-            At = new float[n * 3]; Normal = new float[n * 3]; _before = new float[n * 3]; _was = new float[n * 3]; _rest = new float[n * 2]; _share = new float[n]; _held = new bool[n];
+            At = new float[n * 3]; Normal = new float[n * 3]; _before = new float[n * 3]; _was = new float[n * 3]; _rest = new float[n * 2]; _share = new float[n]; _load = new float[n]; _held = new bool[n];
             for (int j = 0; j < Down; j++)
                 for (int i = 0; i < Across; i++)
                 {
@@ -98,6 +104,8 @@ namespace Hacs.Viewer
                     // its share of the cloth's area (an edge point half, a corner a quarter)
                     _share[p] = Width / (Across - 1) * (Height * narrow / (Down - 1)) * (i == 0 || i == Across - 1 ? 0.5f : 1) * (j == 0 || j == Down - 1 ? 0.5f : 1);
                     _held[p] = (i == 0 && hold != FlagHold.Bar) || (j == 0 && hold != FlagHold.Staff);
+                    // (how many times the bare cloth's weight this point carries: the hem's on the lowest row)
+                    _load[p] = 1 + (j == Down - 1 ? hem * (Width / (Across - 1)) * (i == 0 || i == Across - 1 ? 0.5f : 1) / (_share[p] * stuff.Weight) : 0);
                 }
             // (each flag its own eddies: no two in step)
             uint s = (uint)seed * 2654435761u + 12345u;
@@ -124,7 +132,7 @@ namespace Hacs.Viewer
 
         private void Place(in FlagPose pose, int p, out float x, out float y, out float z)
         {
-            float u = _rest[p * 2], v = _rest[p * 2 + 1];
+            float u = _rest[p * 2] * (1 - Slack), v = _rest[p * 2 + 1] * (1 - Slack);
             x = pose.X + pose.OutX * u + pose.DownX * v; y = pose.Y + pose.OutY * u + pose.DownY * v; z = pose.Z + pose.OutZ * u + pose.DownZ * v;
         }
 
@@ -182,16 +190,17 @@ namespace Hacs.Viewer
             Normals();
             // a square metre's weight now: wet cloth carries water, frozen cloth its ice
             float weight = Stuff.Weight * (1 + Stuff.Soak * air.Wet) * (1 + 0.25f * air.Frost);
-            float square = 0.5f * AirWeight * Square / weight, along = 0.5f * AirWeight * Along / weight;
+            float square0 = 0.5f * AirWeight * Square / weight, along0 = 0.5f * AirWeight * Along / weight;
             // the eddies' way: across the wind, level, and a part up and down
             float cx = -air.Z, cz = air.X, level = (float)Math.Sqrt(cx * cx + cz * cz);
             if (level > 1e-4f) { cx /= level; cz /= level; } else { cx = pose.OutZ; cz = -pose.OutX; }
-            float pace = wind * EddyPace, fastest = 0;
+            float pace = Math.Min(wind * EddyPace, 2.2f + 0.25f * wind), fastest = 0, flutter = Eddy * Math.Min(1f, Math.Max(0f, (wind - 1.5f) / 3.5f));
             for (int j = 0; j < Down; j++)
                 for (int i = 0; i < Across; i++)
                 {
                     int p = j * Across + i, q = p * 3;
                     if (_held[p]) continue;
+                    float square = square0 / _load[p], along = along0 / _load[p];
                     float vx = (At[q] - _before[q]) / h, vy = (At[q + 1] - _before[q + 1]) / h, vz = (At[q + 2] - _before[q + 2]) / h;
                     vy -= 9.81f * h;
                     // the air here: the wind, and its eddies shed at the staff and carried down the cloth at their own pace (three sizes, none a multiple of another, slowly swelling and dying)
@@ -199,10 +208,13 @@ namespace Hacs.Viewer
                     if (wind > 0.05f)
                     {
                         float out_ = s / Math.Max(0.2f, Width), down = _rest[p * 2 + 1] / Math.Max(0.2f, Height);
-                        e = (float)(Math.Sin(6.2831853f * (s - pace * time) / (1.31f * Width + 0.4f) + _phase[0] + 0.9f * down) * (0.6f + 0.4f * Math.Sin(0.37f * time + _phase[3]))
-                            + 0.7f * Math.Sin(6.2831853f * (s - pace * time) / (0.53f * Width + 0.25f) + _phase[1] - 1.7f * down) * (0.55f + 0.45f * Math.Sin(0.61f * time + _phase[4]))
-                            + 0.45f * Math.Sin(6.2831853f * (s - pace * time) / (0.29f * Width + 0.12f) + _phase[2] + 2.9f * down) * (0.5f + 0.5f * Math.Sin(1.13f * time + _phase[5])));
-                        e *= Eddy * wind * (0.35f + 0.65f * out_);
+                        e = (float)(Math.Sin(6.2831853f * (s - pace * time) / (0.75f * Width + 0.2f) + _phase[0] + 0.9f * down) * (0.6f + 0.4f * Math.Sin(0.37f * time + _phase[3]))
+                            + 0.7f * Math.Sin(6.2831853f * (s - pace * time) / (0.42f * Width + 0.12f) + _phase[1] - 1.7f * down) * (0.55f + 0.45f * Math.Sin(0.61f * time + _phase[4]))
+                            + 0.45f * Math.Sin(6.2831853f * (s - pace * time) / (0.27f * Width + 0.1f) + _phase[2] + 2.9f * down) * (0.5f + 0.5f * Math.Sin(1.13f * time + _phase[5])));
+                        // (in a strong wind the free edge cracks: a fine, fast ripple that is nothing at the staff and all at the fly; only a fine cloth can show it)
+                        if (Across >= 15 && wind > 6f)
+                            e += Math.Min(1f, (wind - 6f) / 8f) * 1.1f * out_ * out_ * (float)(Math.Sin(6.2831853f * (s - 0.9f * pace * time) / (0.18f * Width + 0.08f) + _phase[7] + 4.3f * down) * (0.5f + 0.5f * Math.Sin(2.3f * time + _phase[6])));
+                        e *= flutter * wind * (0.15f + 0.85f * out_);
                     }
                     float rise = 0.35f * e * (float)Math.Sin(0.83f * time + _phase[6] + 2.1f * s);
                     float ux = air.X + cx * e - vx, uy = air.Y + rise - vy, uz = air.Z + cz * e - vz;
@@ -219,6 +231,9 @@ namespace Hacs.Viewer
                 }
             return fastest;
         }
+
+        /// <summary>The points' normals made anew from where they now are (a step makes them as it begins: after it, or for a cloth just laid, they are a step old or none).</summary>
+        public void Renormal() => Normals();
 
         private void Normals()
         {
@@ -249,7 +264,7 @@ namespace Hacs.Viewer
             float weight = Stuff.Weight * (1 + Stuff.Soak * air.Wet) * (1 + 0.25f * air.Frost);
             // (a spring of k N/m between two points gives way by 1 / (k h²) beside their own lightness: frozen cloth folds like card, wet cloth a little easier than dry)
             float skew = 1 / (Stuff.Skew * (1 + 6 * air.Frost) * h * h), fold = 1 / (Stuff.Fold * (1 + 40 * air.Frost) * (1 - 0.3f * air.Wet) * h * h);
-            for (int pass = 0; pass < 3; pass++)
+            for (int pass = 0, passes = Across >= 15 ? 5 : 3; pass < passes; pass++)
             {
                 if (pass == 0)
                     for (int j = 0; j < Down; j++)
@@ -291,7 +306,7 @@ namespace Hacs.Viewer
             int qa = a * 3, qb = b * 3;
             float dx = At[qb] - At[qa], dy = At[qb + 1] - At[qa + 1], dz = At[qb + 2] - At[qa + 2], d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 1e-9f || (most && d <= rest)) return;
-            float wa = _held[a] ? 0 : 1 / (_share[a] * weight), wb = _held[b] ? 0 : 1 / (_share[b] * weight), w = wa + wb;
+            float wa = _held[a] ? 0 : 1 / (_share[a] * weight * _load[a]), wb = _held[b] ? 0 : 1 / (_share[b] * weight * _load[b]), w = wa + wb;
             if (w <= 0) return;
             float c = (d - rest) / (d * (w + give));
             At[qa] += dx * c * wa; At[qa + 1] += dy * c * wa; At[qa + 2] += dz * c * wa;

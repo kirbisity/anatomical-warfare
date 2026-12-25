@@ -25,6 +25,7 @@
     <Compile Include="..\Assets\Hacs\Viewer\Tests\Kits\*.cs" Link="Tests\%(Filename)%(Extension)" />
     <Compile Include="..\Assets\Hacs\Viewer\Cloth\ClothGarment.cs" Link="Cloth\ClothGarment.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Cloth\FlagCloth.cs" Link="Cloth\FlagCloth.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Cloth\FlagSurface.cs" Link="Cloth\FlagSurface.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\CloseMen.cs" Link="Body\CloseMen.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\D3.cs" Link="Body\D3.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\Rig.cs" Link="Body\Rig.cs" />

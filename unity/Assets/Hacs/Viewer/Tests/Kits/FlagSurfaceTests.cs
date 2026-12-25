@@ -1,0 +1,69 @@
+using System;
+using NUnit.Framework;
+
+namespace Hacs.Viewer.Tests
+{
+    /// <summary>A flag's drawn pieces cut along the cloth's grid and laid on it (<see cref="FlagSurface"/>). No UnityEngine here (unity/dotnet-kits runs it too).</summary>
+    public sealed class FlagSurfaceTests
+    {
+        private static float Area(FlagSurface s)
+        {
+            float area = 0;
+            for (int t = 0; t < s.Triangles.Length; t += 3)
+            {
+                int a = s.Triangles[t], b = s.Triangles[t + 1], c = s.Triangles[t + 2];
+                area += ((s.U[b] - s.U[a]) * (s.V[c] - s.V[a]) - (s.U[c] - s.U[a]) * (s.V[b] - s.V[a])) / 2;
+            }
+            return area;
+        }
+
+        [Test]
+        public void APieceCutAlongTheGridKeepsItsAreaAndItsWinding()
+        {
+            var surface = new FlagSurface(9, 6);
+            // a slanted four-sided piece, given clockwise; and a triangle given the other way
+            surface.Add(new[] { 0.1f, 0.2f, 0.3f, 0.9f, 0.85f, 0.7f, 0.6f, 0.05f }, 1, 0.002f);
+            surface.Seal();
+            float four = Math.Abs(Area(surface));
+            Assert.That(four, Is.EqualTo(0.39375f).Within(1e-4f), "the four-sided piece's area");
+            var other = new FlagSurface(9, 6);
+            other.Add(new[] { 0.1f, 0.1f, 0.9f, 0.1f, 0.5f, 0.8f }, 1, 0.002f);
+            other.Seal();
+            Assert.That(Math.Abs(Area(other)), Is.EqualTo(0.28f).Within(1e-4f), "the triangle's area");
+            Assert.That(Math.Sign(Area(other)), Is.EqualTo(Math.Sign(Area(surface))), "both wound the one way");
+            for (int t = 0; t < surface.Triangles.Length; t += 3)
+            {
+                int a = surface.Triangles[t], b = surface.Triangles[t + 1], c = surface.Triangles[t + 2];
+                float wound = (surface.U[b] - surface.U[a]) * (surface.V[c] - surface.V[a]) - (surface.U[c] - surface.U[a]) * (surface.V[b] - surface.V[a]);
+                // (a cut may leave a triangle with no area: three points in a line)
+                if (Math.Abs(wound) < 1e-7f) continue;
+                Assert.That(Math.Sign(wound), Is.EqualTo(Math.Sign(Area(surface))), "each triangle wound as the whole");
+            }
+        }
+
+        [Test]
+        public void LaidOnAFlatClothEachPointIsWhereItWasPaintedOnItsOwnFace()
+        {
+            var cloth = new FlagCloth(1.2f, 0.8f, 0, FlagHold.Staff, FlagStuff.Linen, 5, 4, 1);
+            // (a rigid frame: the cloth held everywhere would be simplest; laid and not stepped it is flat but for a few millimetres)
+            cloth.Lay(new FlagPose { X = 2, Y = 3, Z = 1, DownY = -1, OutX = 1 });
+            var surface = new FlagSurface(9, 6);
+            surface.Add(new[] { 0.25f, 0.25f, 0.75f, 0.25f, 0.75f, 0.75f, 0.25f, 0.75f }, 7, 0.01f);
+            surface.Add(new[] { 0.25f, 0.25f, 0.75f, 0.25f, 0.75f, 0.75f, 0.25f, 0.75f }, 7, -0.01f);
+            // a fringe below the cloth
+            surface.Add(new[] { 0.4f, 1f, 0.6f, 1f, 0.6f, 1.1f, 0.4f, 1.1f }, 7, 0.01f);
+            surface.Seal();
+            var places = new float[surface.Count * 3];
+            var normals = new float[surface.Count * 3];
+            cloth.Renormal();
+            surface.Skin(cloth, 1, places, normals);
+            for (int p = 0; p < surface.Count; p++)
+            {
+                Assert.That(places[p * 3], Is.EqualTo(2 + surface.U[p] * 1.2f).Within(0.006f), "along the cloth");
+                Assert.That(places[p * 3 + 1], Is.EqualTo(3 - surface.V[p] * 0.8f).Within(0.006f), "down it");
+                Assert.That(Math.Abs(places[p * 3 + 2] - 1), Is.EqualTo(0.01f).Within(0.006f), "a hair off its face");
+                Assert.That(Math.Sign(places[p * 3 + 2] - 1), Is.EqualTo(Math.Sign(normals[p * 3 + 2])), "on the face it looks from");
+            }
+        }
+    }
+}
