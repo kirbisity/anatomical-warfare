@@ -16,7 +16,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             PlaceData day = PlaceLookApplier.Resolve(key)?.Data;
             // (12-25: the town burnt, a story's (GiwaNight): its rewritten yards left to the story, no window lit, no lantern burning. Off, the line below alone, as ever)
-            if (GiwaNight.Is) return new KoreaTown.Settings { Snow = Mathf.Clamp01((float)(day?.Snow ?? 0.62) * KoreaSnow), Lit = 0, Lanterns = false, Leave = GiwaNight.Leave };
+            if (GiwaNight.Is) return GiwaNight.Settings(Mathf.Clamp01((float)(day?.Snow ?? 0.62) * KoreaSnow), KoreaTown.For(key).Shift);
             return new KoreaTown.Settings { Snow = Mathf.Clamp01((float)(day?.Snow ?? 0.62) * KoreaSnow), Lit = PlaceHours.Lit(day) };
         }
 

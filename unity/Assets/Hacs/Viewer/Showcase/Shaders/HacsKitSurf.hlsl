@@ -78,7 +78,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     s.smoothness = half(1.0 - i.uv.w);
     float3 normal = float3(0, 0, 1);
     // (10: the plates inside, on faces of their own; on the coarse levels, a single skin, the riveted cloth's own back)
-    if (finish == 10 || (finish == 6 || finish >= 13) && s.facing < 0)
+    if (finish == 10 || (finish == 6 || finish == 13 || finish == 14) && s.facing < 0)
     {
         // (the boxes' uv in steps, a plate two of them)
         KitPlates(finish >= 13 ? uv * float2(0.050 / 0.064, 0.055 / 0.072) : uv, pixel, s, normal);
@@ -100,7 +100,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.albedo *= half(KitBound(i.color.a, pixel));
         s.sheen = 0.5;
     }
-    else if (finish == 11)
+    else if (finish == 11 || finish == 15)
     {
         // hemp: a soldier's coarse cloth, threads of 3 mm over and under, each thick and thin along its length, the dye worn off their backs and stained in broad patches
         float fade = saturate(2.0 - pixel / 0.0011);
@@ -114,6 +114,22 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.albedo *= half(KitBound(i.color.a, pixel));
         s.occlusion = half(lerp(1.0, 0.72 + 0.28 * back, fade));
         s.sheen = 0.3;
+        if (finish == 15)
+        {
+            // worn through a fire and weeks of flight: soot ground into it in patches (a hand's breadth, a finger's), its thread backs rubbed pale where it is clean, ash caught here and
+            // there; and limp: creases a few cm apart, running down the cloth, softer than the folds the mesh has
+            float3 at_ = i.restOS;
+            float smear = HacsNoise(at_ * float3(23.0, 15.0, 23.0) + 2.0), spot = HacsNoise(at_ * 61.0 + 9.0), run = HacsNoise(at_ * float3(118.0, 40.0, 118.0) + 4.0);
+            float soot = smoothstep(0.38, 0.86, 0.62 * smear + 0.38 * spot);
+            s.albedo *= half((1.0 - 0.52 * soot) * (0.80 + 0.40 * run));
+            s.albedo += half3(0.020, 0.019, 0.017) * half(smoothstep(0.80, 0.95, spot) * (1.0 - soot));
+            s.sheen = half(0.35 * (1.0 - soot));
+            float limp = saturate(2.0 - pixel / 0.006);
+            float3 c = at_ * float3(38.0, 9.0, 38.0);
+            float2 crease = float2(HacsNoise(c + 1.0) - 0.5, HacsNoise(c * float3(0.6, 2.6, 0.6) + 5.0) - 0.5);
+            normal.xy += (crease * float2(0.75, 0.42)) * limp;
+            s.occlusion *= half(1.0 - 0.22 * limp * saturate(HacsNoise(c + 1.0) * 2.0 - 1.0));
+        }
     }
     else if (finish == 12)
     {
@@ -187,7 +203,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.smoothness = half(0.6 - 0.12 * dull);
         s.occlusion = half(saturate(0.45 + 1.2 * shine));
     }
-    else if (finish == 6 || finish >= 13)
+    else if (finish == 6 || finish == 13 || finish == 14)
     {
         // a brigandine: the plates' rivet heads in rows on its cloth, every other row half a step on; its edges bound, a line of stitches inside the binding
         float head = finish == 13 ? KitBoxes(uv, 0.0050, pixel) : finish == 14 ? KitDots(uv, float2(0.042, 0.0425), 0.0060, pixel) : KitDots(uv, float2(0.066, 0.0385), 0.0052, pixel);

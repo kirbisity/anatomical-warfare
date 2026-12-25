@@ -16,6 +16,8 @@ namespace Hacs.Viewer
         public const int Apart = 14;
         /// <summary>A soldier's iron: black from the forge, rubbed bright on its rims, rusted in patches where rain stands.</summary>
         public const int OldIron = 12;
+        /// <summary>Poor cloth after a fire: hemp, black in patches with soot (its broad smears are in the kit's own points, <see cref="KitFile.Soot"/>), its threads rubbed pale, limp folds in it.</summary>
+        public const int Sooted = 15;
         /// <summary>The colour a stud takes: gilt, or white metal by the man.</summary>
         public const int StudTint = 4;
         /// <summary>How much closer than its finish has it a pattern is set (0: as it has it).</summary>
@@ -101,6 +103,13 @@ namespace Hacs.Viewer
                 case "gourd": return Of(-1, 0.50f, 0.235f, 0.050f, 0, 0.42f, Hide);
                 case "tuft_red": return Of(-1, 0.33f, 0.014f, 0.012f, 0, 0.8f, Tuft);
                 case "hair_black": return Of(-1, 0.010f, 0.009f, 0.009f, 0, 0.7f, Tuft);
+                // ---- the fugitives' (Tools~ poor/hanbok.py): charcoal, the collar, ribbons and bands two steps lighter
+                case "sooted": return Of(-1, 0.062f, 0.060f, 0.056f, 0, 0.95f, Sooted);
+                case "sooted_light": return Of(-1, 0.200f, 0.194f, 0.176f, 0, 0.95f, Sooted);
+                case "sooted_under": return Of(-1, 0.130f, 0.126f, 0.115f, 0, 0.95f, Sooted);
+                case "worn": return Of(-1, 0.210f, 0.200f, 0.185f, 0, 0.95f, Sooted);
+                case "charred": return Of(-1, 0.0075f, 0.0068f, 0.0060f, 0, 1f, Hemp);
+                case "hair_grey": return Of(-1, 0.115f, 0.115f, 0.120f, 0, 0.7f, Tuft);
                 case "horn": return Of(-1, 0.012f, 0.010f, 0.009f, 0, 0.28f, Hide);
                 case "teeth": return Of(-1, 0.22f, 0.17f, 0.10f, 0, 0.45f, Hide);
                 case "felt": return Of(-1, 0.6f, 0.57f, 0.5f, 0, 0.95f, Cloth);

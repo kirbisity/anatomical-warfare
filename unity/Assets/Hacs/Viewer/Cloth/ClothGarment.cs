@@ -305,7 +305,7 @@ namespace Hacs.Viewer
     public static class ClothInputs
     {
         /// <summary>The zones of a kit that are cloth; a part with anything else in it (plates, studs, leather) rides its bones whole.</summary>
-        private static readonly string[] Soft = { "cloth", "cloth_light", "cloth_dark", "sleeve", "sash", "tuft", "trim" };
+        private static readonly string[] Soft = { "cloth", "cloth_light", "cloth_dark", "sleeve", "sash", "tuft", "trim", "sooted", "sooted_light", "sooted_under", "worn", "charred" };
 
         /// <summary>A kit's sway as looseness: a kit's cloth is sewn to stiff pieces it cannot be pushed off by (a skirt's lining to its panels, a plume to its
         /// helmet), and it has no collider but the body, so it is let hang only so far from where they carry it.</summary>

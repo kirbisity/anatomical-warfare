@@ -55,6 +55,8 @@ namespace Hacs.Viewer
         public readonly double[] Morph = new double[6];
         /// <summary>Null: no photo face (the man is drawn with G1's head).</summary>
         public FaceCast Cast;
+        /// <summary>What hunger and fire have left on him, or null (<see cref="Hardship.Wear"/>).</summary>
+        public Hardship Hard;
 
         public bool Closed => (HelmFlags & HelmClosed) != 0;
         public bool HidesHair => (HelmFlags & HelmHidesHair) != 0;

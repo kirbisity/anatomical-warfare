@@ -98,6 +98,14 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(kept, Is.GreaterThan(left), "the town round the quarter stands");
             int whole = town.Build(new KoreaTown.Settings { Lit = 0, Lanterns = false }).Sum(b => b.Mesh.Triangles), burnt = town.Build(new KoreaTown.Settings { Lit = 0, Lanterns = false, Leave = leave }).Sum(b => b.Mesh.Triangles);
             Assert.That(burnt, Is.LessThan(whole));
+            // (the story's form of the detail range: the town in full round the whole walked quarter, where the battle has it in full round its own square only)
+            double[] w = GiwaPlace.Walked(File());
+            var story = new KoreaTown.Settings { Lit = 0, Lanterns = false, Leave = leave, Full = 14, Middle = 45, Shadows = 12, Walk = new[] { w[0] - town.Shift, w[1] - town.Shift, -w[3], -w[2] } };
+            int walked = town.Build(story).Sum(b => b.Mesh.Triangles);
+            Assert.That(w[0], Is.InRange(5, 20)); Assert.That(w[3], Is.InRange(115, 135));
+            Assert.That(walked, Is.InRange(200000, 1100000));
+            Assert.That(town.Build(new KoreaTown.Settings { Lit = 0, Lanterns = false }).Sum(b => b.Mesh.Triangles), Is.EqualTo(whole), "the battle's town is as it was after a story's");
+            TestContext.WriteLine("the story's town " + walked + " triangles");
             TestContext.WriteLine("left " + left + " of " + (left + kept) + " things; town " + whole + " -> " + burnt + " triangles");
         }
 

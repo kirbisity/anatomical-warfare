@@ -93,15 +93,21 @@ def least(*v):
     return np.minimum.reduce(v)
 
 
-def torn(m, rule, band=.010, char='charred', threads=1.0, both=.0022, inside=.07, seed=0, long=.030, fine=(.012, 2)):
-    """The sheet where `rule`(places), the metres to the nearest tear, is over 0. Its inside is turned in only as far as `inside` from an edge: further in nobody sees it. `fine`: how short its edges are cut beside a tear (m), and in how many halvings."""
+def torn(m, rule, band=.010, char='charred', threads=1.0, both=.0022, inside=.07, seed=0, long=.030, fine=(.012, 2), curl=0.0):
+    """The sheet where `rule`(places), the metres to the nearest tear, is over 0. Its inside is turned in only as far as `inside` from an edge: further in nobody sees it. `fine`: how short its edges are cut beside a tear (m), and in how many halvings.
+    `curl`: how far a torn edge has drawn up, dry and scorched (m): out or in by turns, most at the edge and gone 45 mm from it."""
     m = finer(m, rule, least_=fine[0], times=fine[1])
     whole = rule(m.v)
+    flat = m.v
+    if curl:
+        near = np.clip(1 - whole / .045, 0, 1) ** 2 * (whole < .9)
+        turn = noise(m.v, 13, seed + 21) * 1.7 - .45
+        m.v = m.v + (m.normals()[0] * (curl * turn)[:, None] + np.array([0, 1.0, 0]) * (curl * .55 * np.abs(turn))[:, None]) * near[:, None]
     out, cut = clip(m, whole, 0.0)
     if not len(out.f):
         return []
     # (scorched unevenly: here a hair's breadth, there two fingers')
-    wide = band * (.25 + 2.2 * noise(m.v, 19, seed + 7) ** 2)
+    wide = band * (.25 + 2.2 * noise(flat, 19, seed + 7) ** 2)
     inner, _ = clip(m, whole - wide, 0.0)
     edge, _ = clip(m, np.minimum(whole, wide - whole), 0.0)
     edge.zone[:] = char
@@ -109,7 +115,7 @@ def torn(m, rule, band=.010, char='charred', threads=1.0, both=.0022, inside=.07
     if both:
         for x in list(parts):
             n = x.normals()[0]
-            keep = (rule(x.v)[x.f] < inside).all(1)
+            keep = (rule(x.v)[x.f] < inside + curl).all(1)
             if not keep.any():
                 continue
             b = x.copy(x.v - n * both)
