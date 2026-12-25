@@ -68,7 +68,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(Of("morning").SunElevation, Is.GreaterThan(Of("dawn").SunElevation + 15));
             Assert.That(Math.Abs(PlaceLookResolver.Turn(Of("late").SunAzimuth - Of("dawn").SunAzimuth)), Is.GreaterThan(90));
             // what falls: showers on the snow keys; none on the clear morning or the bare ground; the bare ground without snow lying
-            foreach (string key in new[] { "snow", "morning", "late", "overcast", "hazy" }) Assert.That(Of(key).FallKind, Is.EqualTo("snow"), key);
+            foreach (string key in new[] { "snow", "morning", "late", "overcast", "hazy", "heavysnow" }) Assert.That(Of(key).FallKind, Is.EqualTo("snow"), key);
             Assert.That(Of("dawn").FallKind, Is.Null);
             Assert.That(Of("bare").FallKind, Is.Null);
             Assert.That(Of("bare").Snow, Is.EqualTo(0));

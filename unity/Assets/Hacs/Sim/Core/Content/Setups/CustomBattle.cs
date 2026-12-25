@@ -203,6 +203,7 @@ namespace Hacs.Content
                     Weather("morning", "Snow showers, mid-morning", "snowflake"),
                     Weather("late", "Late afternoon, low sun", "sun"),
                     Weather("overcast", "Overcast, light snow", "cloud"),
+                    Weather("heavysnow", "Heavy snow", "snowflake"),   // (Unity's own, 12-24)
                     Weather("hazy", "Snow showers, hazier sky", "haze"),
                     Weather("bare", "Clear, no snow lying", "sun")) + "]}";
             return Data.ParseJson(json, "custombattle.js:203 customPyongyang()");

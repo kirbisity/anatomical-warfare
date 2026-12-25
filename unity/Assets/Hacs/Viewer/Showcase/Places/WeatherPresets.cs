@@ -252,6 +252,8 @@ namespace Hacs.Viewer.Showcase.Places
             // (`weathers: { snow: 'siegesnow', dawn: 'siegedawn', morning: 'siegemorning', late: 'siegelate', overcast: 'siegeovercast', hazy: 'siegesnowhazy', night: 'siegenight', bare: 'clear' }`)
             foreach ((string key, string air) in new[] { ("snow", "siegesnow"), ("dawn", "siegedawn"), ("morning", "siegemorning"), ("late", "siegelate"), ("overcast", "siegeovercast"), ("hazy", "siegesnowhazy"), ("bare", "clear") })
                 list.Add(new WeatherPreset { Key = "pyongyang/" + key, Place = "pyongyang", Name = key, Weather = Weather(air) ?? EnvLookup.Weather(air), Air = PyongyangAir, Ground = GroundEntry(PlaceLevels.PyongyangWeather, key) });
+            // (Unity's own: the common heavy snow, on the town's ground as its snow showers have it)
+            list.Add(new WeatherPreset { Key = "pyongyang/heavysnow", Place = "pyongyang", Name = "heavysnow", Weather = Weather("heavysnow"), Air = PyongyangAir, Ground = GroundEntry(PlaceLevels.PyongyangWeather, "snow") });
             list.Add(new WeatherPreset
             {
                 Key = "pyongyang/night", Place = "pyongyang", Name = "night", Weather = PlaceLevels.PyNight, Air = PyongyangAir, Night = true, Ground = GroundEntry(PlaceLevels.PyongyangWeather, "night"),
