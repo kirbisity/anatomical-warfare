@@ -45,6 +45,19 @@ namespace Hacs.Player
             if (live.Failure != null) throw new InvalidOperationException(live.Failure);
             StoryView view = StoryHost.Wire.Current;
             if (view == null) throw new InvalidOperationException("the story's game published no card");
+            // (-hacsWho father|daughter: the card's question answered, the first of them where none is named; the night is made anew as him)
+            if (view.Choose != null && view.Choose.Length > 0)
+            {
+                int whoAt = Array.IndexOf(args, "-hacsWho");
+                string who = whoAt >= 0 && whoAt + 1 < args.Length ? args[whoAt + 1] : view.Choose[0];
+                if (Array.IndexOf(view.Choose, who) < 0) throw new InvalidOperationException("-hacsWho " + who + ": the story has " + string.Join(", ", view.Choose));
+                StoryHost.Wire.RequestWho(who);
+                yield return Until(() => StoryHost.Wire.Current != null && StoryHost.Wire.Current.Choose == null || live.Failure != null, 60, "the night made anew as " + who);
+                if (live.Failure != null) throw new InvalidOperationException(live.Failure);
+                yield return new WaitForSecondsRealtime(3f);
+                view = StoryHost.Wire.Current;
+                Line("played: " + who);
+            }
             Line("started: " + view.Story + ", in " + view.Area + ", bell " + view.Bell + "/" + view.Bells + ", light on him " + view.Lit.ToString("F2", CultureInfo.InvariantCulture));
             yield return Shot("story-00");
             double began = Time.realtimeSinceStartupAsDouble;
