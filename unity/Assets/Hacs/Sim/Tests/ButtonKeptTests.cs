@@ -191,6 +191,10 @@ namespace Hacs.Sim.Tests
         {
             World world = Hacs.Sim.Tests.Bench.BodyDumpBench.Started("ronin:ronin", 1, out ControlPlay play, out Hacs.Game.Host.SimHost sim);
             sim.Command.Player = 0;
+            // (A man played has his stick, sim.js: here it is at rest; and his lock on the other man.)
+            sim.Command.Autopilot = false;
+            sim.Command.Stick = new Hacs.Game.SimStick { Ahead = new double[] { 1, 0 }, Right = new double[] { 0, 1 }, Throttle = 0 };
+            sim.Orders.Orders.Lock = (int)world.Fighters[1].Id;
             sim.Command.StandStill = "blue";
             Fighter me = world.Fighters[0];
             void Step(double seconds)
