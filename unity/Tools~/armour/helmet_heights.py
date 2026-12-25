@@ -96,7 +96,7 @@ for outfit, kit in re.findall(r'\{ "(\w+/[\w*]+)(?:@[\w\-]+)?", "([\w.\-]+)" \}'
     if key not in rooms: rooms[key] = room(file, key[1], key[2])
     rows[outfit].update(rooms[key])
     rows[outfit].update({k: v for k, v in before.get(outfit, {}).items() if k.startswith("sight")})
-out = {"version": 2, "source": "Tools~/armour/helmet_heights.py, measured on the armour kits",
+out = {"version": 1, "source": "Tools~/armour/helmet_heights.py, measured on the armour kits",
        "note": "How far the helmet's bowl, and the highest thing on it, stand over the crown of the man in it, in shares of his height. An outfit by kind and design (*: any other design of the kind). egg, bulge: the room its hard parts take, as two eggs, each [before, behind, beside, over, under] the head's middle (the crown less 0.055 of his height, on his axis), in shares of his height. sightAcross, sightUp, sightDown: how far from straight ahead he sees through it, rad, written by hand (none: as bare-headed).", "rows": rows}
 open(to, "w", encoding="utf8", newline="\n").write(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
 for k, v in rows.items(): print(k, v)
