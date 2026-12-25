@@ -20,6 +20,10 @@ namespace Hacs.Sim.Tests
         {
             World world = BodyDumpBench.Started(scene, seed, out ControlPlay play, out SimHost sim);
             sim.Command.Player = 0;
+            // (A man played has his stick, sim.js: here it is at rest; and his lock on the other man.)
+            sim.Command.Autopilot = false;
+            sim.Command.Stick = new Hacs.Game.SimStick { Ahead = new double[] { 1, 0 }, Right = new double[] { 0, 1 }, Throttle = 0 };
+            sim.Orders.Orders.Lock = (int)world.Fighters[1].Id;
             ControlOrders orders = sim.Orders.Orders;
             Fighter me = world.Fighters[0], him = world.Fighters[1];
             int feints = 0, turned = 0, turnedFirst = 0, landed = 0, events = 0;
