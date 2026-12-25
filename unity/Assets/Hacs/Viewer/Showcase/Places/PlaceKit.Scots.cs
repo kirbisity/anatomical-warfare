@@ -39,7 +39,7 @@ namespace Hacs.Viewer.Showcase.Places
             // a trodden way: wet earth paler than the turf beside it (the kit's "earth" is a black strip at night)
             // (the coordinator: "the path shines like a river": it was smooth (0.6) and pale. Dull mud, a shade over the turf; the water is the puddles')
             Surfaces["dun-path"] = new Surface("Ground054", new Color(0.4f, 0.35f, 0.3f), 2.5f, 1f, 1.4f) { Shaded = true };
-            Surfaces["dun-puddle"] = new Surface(null, new Color(0.05f, 0.06f, 0.07f), 1f, 0.08f, 0f);
+            Surfaces["dun-puddle"] = new Surface(null, new Color(0.05f, 0.06f, 0.07f), 1f, 0.08f, 0f) { Water = true };   // (no scan: the plain wet surface, or the kit finds no map and the whole ground is left unbuilt)
             // gorse: black-green, harder and darker than any grass
             Surfaces["dun-gorse"] = new Surface("Grass004", new Color(0.14f, 0.2f, 0.11f), 0.5f, 1f, 1.4f);
             // a leaguer's things in the wet: canvas gone grey (the fort's "tentcloth" shone white in the night), old wicker (its "wicker" was orange)
