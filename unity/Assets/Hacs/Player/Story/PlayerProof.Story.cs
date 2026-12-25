@@ -173,8 +173,10 @@ namespace Hacs.Player
                         if (me != null)
                         {
                             double x = me.MeX, z = Hacs.Sim.SimSpace.Plan(me.MeZ);
-                            far = Math.Sqrt((x - point[0]) * (x - point[0]) + (z - point[1]) * (z - point[1]));
-                            live.Pad.Steer = new[] { x, z, point[0], point[1] };
+                            // (the pad's plan is the camera's: its z the drawn world's turned over, LivePad.StepOn; the place's north is the drawn z)
+                            double north = -point[1];
+                            far = Math.Sqrt((x - point[0]) * (x - point[0]) + (z - north) * (z - north));
+                            live.Pad.Steer = new[] { x, z, point[0], north };
                         }
                         StoryView now = StoryHost.Wire.Current;
                         hunted |= now.Hunted;
