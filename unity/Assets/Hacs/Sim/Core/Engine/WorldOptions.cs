@@ -134,6 +134,8 @@ namespace Hacs.Sim.Engine
         /// given, a side then raises its faction's standard.
         /// </summary>
         public Func<string, string> FlagKind;
+        /// <summary>The content's measure of what a man wears on his head: how high the bowl and how high the highest thing on it stand over his crown, in shares of his height (null: not known). Null: not given, all heads bare.</summary>
+        public Func<BodyInputs, double[]> HelmetHigh;
         /// <summary>
         /// The content's terrain of a place as the lie of its land reads it (env/config.js PLACE_ENV[place]; null where it has none), which
         /// createWorld's arenaOnItsGround lays under an open-air floor (env/lie.js envLieOf). Null: not given; createWorld throws where the
