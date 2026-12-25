@@ -19,7 +19,7 @@ namespace Hacs.Player
     /// fight is the menu's own duel at a seed, fought to its end by the simulation, then watched again in photo mode's replay with the shot's camera. Time is counted in frames, so the same
     /// list gives the same fight and camera on any run. Every N: only each Nth picture (a look at the cameras). Hold: the fight kept after the last shot, and a shot whose words change in FILE
     /// taken again at once, till DIR/stop is there. Sound: what the game sounds like as the shot is watched, as long as its pictures to the sample (DIR/SHOT/sound.wav), and nothing from the
-    /// speakers; a shot whose sound is silent is a fault. Tone: a plain tone of 440 Hz under the first shot, to tell a dead recorder from sounds of ours that do not play. NoClock: a silent shot is not watched again in real time, the one pass that has the speakers' device up (its tap keeps them silent; for a run nobody may hear). A shot's pictures are DIR/SHOT/00001.png on; ffmpeg.txt has the line that joins them.
+    /// speakers; a shot whose sound is silent is a fault. Tone: a plain tone of 440 Hz under the first shot, to tell a dead recorder from sounds of ours that do not play. A shot the renderer leaves silent is watched again in real time, this program muted meanwhile in Windows' own mixer (WindowsQuiet); NoClock: it is not. A shot's pictures are DIR/SHOT/00001.png on; ffmpeg.txt has the line that joins them.
     /// </summary>
     public sealed partial class PlayerProof
     {
@@ -114,6 +114,35 @@ namespace Hacs.Player
         /// <c>-hacsWalk pick [-pickLast 60] [-pickShots FILE,FILE] [-pickOut DIR]</c>: which seeds of the Pyongyang duel are worth filming (DuelPick), fought on another thread with no picture;
         /// without files, the game's own lists. DIR (else the proof's) has the lists filled in and pick.txt.
         /// </summary>
+        /// <summary><c>-hacsWalk quiet</c>: whether this player can mute itself in Windows' own mixer and gets its voice back. The game's own volume is at nothing all the while, so it is silent either way.</summary>
+        private IEnumerator WalkQuiet() { yield return Step("the player muted in Windows' mixer", Quieted()); }
+
+        private IEnumerator Quieted()
+        {
+            AudioListener.volume = 0f;
+            (int Streams, int Muted) Ask(bool? mute) => Task.Run(() => WindowsQuiet.Of(mute)).GetAwaiter().GetResult();
+            (int streams, int muted) before = Ask(null);
+            double limit = Time.realtimeSinceStartupAsDouble + 10;
+            while (before.streams == 0 && Time.realtimeSinceStartupAsDouble < limit) { yield return new WaitForSecondsRealtime(0.25f); before = Ask(null); }
+            Expect(before.streams > 0, "Windows' mixer has no stream of this program");
+            bool was = before.muted == before.streams;
+            if (!was) QuietMark.Put();
+            var said = new List<string>();
+            bool held = true;
+            for (int i = 0; i < 9; i++)
+            {
+                (int streams, int muted) now = Ask(i == 0 ? true : (bool?)null);
+                said.Add(now.muted + "/" + now.streams);
+                held &= now.streams > 0 && now.muted == now.streams;
+                yield return new WaitForSecondsRealtime(0.25f);
+            }
+            (int streams, int muted) after = Ask(was);
+            if (!was && after.streams > 0 && after.muted == 0) QuietMark.Take();
+            Note("before " + before.muted + "/" + before.streams + " streams muted, asked " + string.Join(" ", said) + ", given back " + after.muted + "/" + after.streams);
+            Expect(held, "a stream was not muted while it was asked to be");
+            Expect(after.streams > 0 && after.muted == (was ? after.streams : 0), "its voice was not given back");
+        }
+
         private IEnumerator WalkPick() { yield return Step("sixty duels fought, the best three", PickSeeds()); }
 
         private IEnumerator PickSeeds()
@@ -288,7 +317,12 @@ namespace Hacs.Player
             LiveWatch live = LiveGameFlow.Running.Watch;
             float dt = live.FixedDt, capture = Time.captureDeltaTime;
             int target = Application.targetFrameRate;
+            // (no sample goes to the device before Windows has this program muted; where it cannot be, the pass is not made)
             _filmSound.ByClock();
+            double asked = Time.realtimeSinceStartupAsDouble + 5;
+            while (!_filmSound.Hush() && Time.realtimeSinceStartupAsDouble < asked) yield return null;
+            if (!_filmSound.Quiet) { _filmSound.ByFrames(); Expect(false, "the shot is silent with its pictures, and Windows would not mute this program to watch it by the clock: " + _filmSound.Mixer); }
+            _filmSound.Open();
             try
             {
                 live.FixedDt = 0f;
@@ -301,6 +335,8 @@ namespace Hacs.Player
                 {
                     if (!begun && hud.ReplayShown.FilmAt >= 0) { begun = true; _filmSound.From(AudioSettings.dspTime - hud.ReplayShown.FilmAt); }
                     yield return null;
+                    _filmSound.Watch();
+                    Expect(_filmSound.Quiet, "Windows no longer has this program muted: " + _filmSound.Mixer);
                 }
                 double tail = Time.realtimeSinceStartupAsDouble + 0.3;
                 while (Time.realtimeSinceStartupAsDouble < tail) yield return null;
@@ -405,15 +441,86 @@ namespace Hacs.Player
                 }
             }
 
+            /// <summary>Whether Windows has every stream of this program muted, as last read back; what it said.</summary>
+            public bool Quiet { get; private set; }
+            public string Mixer { get; private set; } = "";
+            private bool _wasMuted, _hushed;
+            private int _streams;
+            private double _look;
+            private string _quiet;
+
+            private static (int Streams, int Muted) Windows(bool? mute) => Task.Run(() => WindowsQuiet.Of(mute)).GetAwaiter().GetResult();
+
+            private void Read(bool? mute)
+            {
+                try
+                {
+                    (int streams, int muted) = Windows(mute);
+                    _streams = streams;
+                    Mixer = muted + " of " + streams + " streams muted";
+                    Quiet = streams > 0 && muted == streams;
+                }
+                catch (Exception e) { Quiet = false; _streams = 0; Mixer = e.Message; }
+            }
+
+            /// <summary>Mutes this program in Windows' mixer; false while it has no stream there yet, or where Windows does not say it is muted.</summary>
+            public bool Hush()
+            {
+                if (!_hushed)
+                {
+                    Read(null);
+                    if (_streams == 0) return false;
+                    _wasMuted = Quiet;
+                    if (!_wasMuted) QuietMark.Put();
+                    _hushed = true;
+                }
+                Read(true);
+                return Quiet;
+            }
+
+            /// <summary>Four times a second: a stream opened since (another device taken up) is muted as the first was.</summary>
+            public void Watch()
+            {
+                if (Time.realtimeSinceStartupAsDouble < _look) return;
+                _look = Time.realtimeSinceStartupAsDouble + 0.25;
+                Read(null);
+                if (!Quiet) Read(true);
+            }
+
+            /// <summary>The game heard again, now that only the tap hears it.</summary>
+            public void Open()
+            {
+                AudioListener.volume = 1f;
+                Clear();
+                _left = 0;
+            }
+
+            private void Shut()
+            {
+                AudioListener.volume = 0f;
+                if (Game != null) Game.Settings.Muted = true;
+            }
+
+            // (Windows keeps a program's mute from run to run: it is given back as it was, and the mark says so if we never came to it)
+            private void GiveBack()
+            {
+                if (!_hushed) return;
+                _hushed = false;
+                _quiet = Mixer;
+                if (!_wasMuted) { Read(false); if (_streams > 0 && Mixer.StartsWith("0 of ", StringComparison.Ordinal)) QuietMark.Take(); else Debug.LogWarning("[film] the game may still be muted in Windows' mixer: " + Mixer); }
+                Quiet = false;
+            }
+
             public void ByClock()
             {
+                // (the game's own volumes at nothing till Windows has it muted)
+                Shut();
                 foreach (AudioListener ear in FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude)) if (ear.enabled) { _tap = ear.gameObject.AddComponent<Tap>(); break; }
                 Expect(_tap != null, "nobody listens");
                 if (_up) { AudioRenderer.Stop(); _up = false; }
                 _byClock = true;
                 _left = 0;
                 _from = double.NaN;
-                Clear();
             }
 
             public void From(double dsp) => _from = dsp;
@@ -433,8 +540,13 @@ namespace Hacs.Player
             /// <summary>The renderer up (again); the tap goes only once nothing can reach the speakers.</summary>
             public void ByFrames()
             {
-                if (!_up) _up = AudioRenderer.Start();
-                if (!_up) AudioListener.volume = 0f;
+                if (!_up)
+                {
+                    Shut();
+                    _up = AudioRenderer.Start();
+                    if (_up) AudioListener.volume = 1f;
+                }
+                GiveBack();
                 if (_tap != null) { Destroy(_tap); _tap = null; }
             }
 
@@ -476,7 +588,7 @@ namespace Hacs.Player
             public string Write(string path, out bool heard)
             {
                 CultureInfo c = CultureInfo.InvariantCulture;
-                string said = _byClock ? "" : _kept + " frames of sound; " + _none + " Unity gave no length for, " + _refused + " it would not make, " + _outside + " outside the shot, " + _left + " wanting; frame " + Time.captureDeltaTime.ToString("F4", c) + " s; ";
+                string said = _byClock ? "in Windows' mixer " + _quiet + " all the while, " + Mixer + " after; " : _kept + " frames of sound; " + _none + " Unity gave no length for, " + _refused + " it would not make, " + _outside + " outside the shot, " + _left + " wanting; frame " + Time.captureDeltaTime.ToString("F4", c) + " s; ";
                 said += AudioSettings.speakerMode + ", listener at " + AudioListener.volume.ToString("F1", c) + (AudioListener.pause ? " and paused" : "") + "; the audio clock went " + (AudioSettings.dspTime - _dsp).ToString("F2", c) + " s";
                 said += Game == null ? "; the game has no sound" : string.Format(c, "; the game's own: {0} takes and {1} thuds started, {2} with no clip, {3} sources playing at most, out at {4:F2}{5}", Game.TakesStarted - _takes, Game.ThudsStarted - _thuds,
                     Game.NoClip - _clipless, _most, Game.Settings.Out, Game.Settings.Muted ? ", muted" : "");
@@ -511,12 +623,35 @@ namespace Hacs.Player
             private void OnDestroy()
             {
                 Tone(false);
+                // (broken off in the pass by the clock: quiet by the game's own volumes before Windows gives it back)
+                if (!_up) Shut();
+                GiveBack();
                 if (_held)
                 {
                     AudioListener.volume = _volume;
                     if (Game != null) Game.Settings.Muted = _muted;
                 }
                 if (_up) AudioRenderer.Stop();
+            }
+        }
+
+        /// <summary>A file beside the prefs while this program is muted in Windows' mixer: a run that broke off there left the game mute, and its next start gives its voice back.</summary>
+        private static class QuietMark
+        {
+            private static string At => Path.Combine(Application.persistentDataPath, "muted-by-a-film.txt");
+            public static void Put() => File.WriteAllText(At, "muted for a film's sound; the next start takes it off\n");
+            public static void Take() { if (File.Exists(At)) File.Delete(At); }
+
+            [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+            private static void Mend()
+            {
+                if (!File.Exists(At)) return;
+                try
+                {
+                    (int streams, int muted) = Task.Run(() => WindowsQuiet.Of(false)).GetAwaiter().GetResult();
+                    if (streams > 0 && muted == 0) Take();
+                }
+                catch (Exception e) { Debug.LogWarning("[film] the game may be muted in Windows' mixer since a film broke off: " + e.Message); }
             }
         }
 

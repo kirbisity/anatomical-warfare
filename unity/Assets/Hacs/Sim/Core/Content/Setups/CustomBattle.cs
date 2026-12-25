@@ -120,18 +120,21 @@ namespace Hacs.Content
 
         /// <summary>Half the length of the platform a battle is fought on (m): a carriage and its couplings (props/subway.js SUBWAY_CAR: 18.35 m, 0.8 between two). The duel's floor there is 4.2.</summary>
         public const double SubwayBattleHalfX = 10;
+        /// <summary>Half the width of it (m): from the columns before the edge to the tiled wall, of a platform 8.45 m wide (the viewer's PlaceDressing.PlatformWide).</summary>
+        public const double SubwayBattleHalfZ = 3.5;
 
         /// <summary>
-        /// The subway as a battle's ground: the page's own (SUBWAY_ARENA, the same edge and the same drop to the tracks) but a carriage long. The page gave a battle the two duellists' floor, 8.4 m of a
-        /// platform drawn from end to end, and each side 0.6 by 1.5 m of it. Its width is as it was, clear of the columns; there is nothing else on it to stand round.
+        /// The subway as a battle's ground: the page's own (SUBWAY_ARENA, the same edge as far past the floor and the same drop to the tracks) but a carriage long and as wide as the platform. The page
+        /// gave a battle the two duellists' floor, a strip 8.4 by 2.7 m along the edge, and each side 0.6 by 1.5 m of it. The edge is at one side of the fight, not under it; there is nothing on the
+        /// platform to stand round.
         /// </summary>
         private DataNode BattlePlatform()
         {
             DataNode page = _c["maps"]["subway"], drop = page["arena"]["drop"], camera = page["camera"];
             string N(DataNode n) => Js.NumberToString(n.Number());
             string json = "{\"label\":\"" + page["label"].Text() + "\",\"icon\":\"" + page["icon"].Text() + "\""
-                + ",\"arena\":{\"halfX\":" + Js.NumberToString(SubwayBattleHalfX) + ",\"halfZ\":" + N(page["arena"]["halfZ"])
-                + ",\"drop\":{\"at\":" + N(drop["at"]) + ",\"floor\":" + N(drop["floor"]) + ",\"to\":" + N(drop["to"]) + ",\"reason\":\"" + drop["reason"].Text() + "\"}}"
+                + ",\"arena\":{\"halfX\":" + Js.NumberToString(SubwayBattleHalfX) + ",\"halfZ\":" + Js.NumberToString(SubwayBattleHalfZ)
+                + ",\"drop\":{\"at\":" + Js.NumberToString(SubwayBattleHalfZ + (drop["at"].Number() - page["arena"]["halfZ"].Number())) + ",\"floor\":" + N(drop["floor"]) + ",\"to\":" + Js.NumberToString(SubwayBattleHalfZ + (drop["to"].Number() - page["arena"]["halfZ"].Number())) + ",\"reason\":\"" + drop["reason"].Text() + "\"}}"
                 + ",\"camera\":{\"yaw\":" + N(camera["yaw"]) + ",\"pitch\":" + N(camera["pitch"]) + ",\"distance\":" + N(camera["distance"]) + ",\"maxDistance\":" + N(camera["maxDistance"]) + "}}";
             return Data.ParseJson(json, "the subway's platform as a battle's ground");
         }
