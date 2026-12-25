@@ -168,7 +168,8 @@ namespace Hacs.Sim.AI
         {
             var spec = d.Ai.Ai.General;
             Leader side = LeaderOf(world, fighter.Corner);
-            if (side?.LeaderValue != fighter || fighter.State != "up" || fighter.Panicked == true || fighter.Wing?.Held == true) return;
+            // (Unity: the general, where another man bears the flag beside him. Told by the flag alone, he was led by nothing: he went at the enemy before his men, or off by himself, and they are held to where he is.)
+            if (side == null || (side.General ?? side.LeaderValue) != fighter || fighter.State != "up" || fighter.Panicked == true || fighter.Wing?.Held == true) return;
             double ofSide = 0;
             for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].Corner == fighter.Corner) ofSide += 1;
             if (ofSide < spec.MinSide) return;
