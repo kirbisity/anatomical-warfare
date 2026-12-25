@@ -71,6 +71,8 @@ namespace Hacs.Story
         public int LeftAsked;
         /// <summary>The ending's card, line by line (word keys; "{n}" in a line is how many times he fell); null before it.</summary>
         public string[] Card;
+        /// <summary>The night continued was saved before the place changed: he is at his last fire, and is told so once ("say.older_night").</summary>
+        public bool Remade;
         /// <summary>What he has looked at and read (their names are "look." + each + ".name", their texts "look." + each), for the pause.</summary>
         public string[] Found;
         /// <summary>Where the player's head is [x, y, z] (the ear's place); the men asleep within hearing [x, y, z, whose]; the man a deed waits for (bound, alive, not yet freed) [x, y, z], or null.</summary>
@@ -317,7 +319,7 @@ namespace Hacs.Story
             string[] prompt = null;
             if (move != null)
                 prompt = move.Kind == StoryMoveKind.Take ? new[] { move.Word, "item." + move.Id }
-                    : move.Kind == StoryMoveKind.Walk ? new[] { move.Word, "area." + move.Id }
+                    : move.Kind == StoryMoveKind.Walk ? move.Link.Hidden ? new[] { move.Word } : new[] { move.Word, "area." + move.Id }
                     : move.Kind == StoryMoveKind.Look ? new[] { run.Level.Looks.Find(l => l.Id == move.Id).Kind == "read" ? "act.read" : "act.look" }
                     : new[] { move.Word };
             const int keep = 12;
@@ -343,7 +345,7 @@ namespace Hacs.Story
             {
                 Ear = new[] { me.X[Hacs.Sim.P.Head * 3], me.X[Hacs.Sim.P.Head * 3 + 1], me.X[Hacs.Sim.P.Head * 3 + 2] }, Asleep = run.Stage.Minds.Asleep(run.Stage.World), Working = run.Stage.Minds.AtWork(run.Stage.World), Bound = run.Stage.Bound(run.Facts),
                 Left = _left, LeftAsked = _leftAsked, Card = run.Ended != null ? run.Card().ToArray() : null, Found = run.Seen().ToArray(),
-                Why = _why,
+                Why = _why, Remade = run.Remade,
                 Dark = run.Stage.Place.Opening?.Dark(run.Stage.World) ?? 0, Cry = run.Stage.Place.Opening?.Cry ?? run.Stage.Minds.Scream?.Cry, Who = run.Level.Settings.Players.Find(p => run.Facts.Flags.Contains(p.Flag))?.Id,
                 Choose = _chosen ? null : run.Level.Settings.Players.ConvertAll(p => p.Id).ToArray(),
                 Sounds = run.Stage.Minds.Heard(run.Stage.World).ToArray(), Nearest = run.Stage.Minds.Nearest(run.Stage.World), Air = breath?.Air, Holding = breath?.Held ?? false, BreathReach = breath?.Reach ?? 0, Spent = breath?.Spentness ?? 0, Chill = breath?.Chill ?? 0,
@@ -352,7 +354,7 @@ namespace Hacs.Story
                 Bell = StoryClock.BellOfDay(run.Level, run.Facts), Bells = run.Level.Settings.Bells, Tide = StoryClock.Tide(run.Level, run.Facts),
                 WaterLevel = run.Stage.WaterLevel, Down = run.Down, Cause = run.Down && run.Stage != null ? StoryDeath.Cause(run.Stage.World) : null, Deaths = run.Facts.Deaths, Ended = run.Ended?.Id, Hunted = run.Stage.Minds.AnyAlert(),
                 Save = _saved, Saves = _saves, Bouts = _bouts, Open = open.ToArray(), Surf = run.Stage.Minds.Surf(me), Roofed = run.Stage.Minds.Roofed(me), Seen = run.Stage.Minds.InSight(run.Stage.World, run.Level).ToArray(), Steps = run.Stage.Minds.Steps(run.Stage.World).ToArray(), Own = run.Stage.Minds.Own(run.Stage.World, run.Facts),
-                Lit = run.Stage.Minds.LitAt(run.Stage.World, run.Level, me.X[Hacs.Sim.P.Pelvis * 3], me.X[Hacs.Sim.P.Pelvis * 3 + 2], me.X[Hacs.Sim.P.Pelvis * 3 + 1] - 0.4),
+                Lit = run.Stage.Minds.LitOn(run.Stage.World, run.Level, me),
             });
         }
     }

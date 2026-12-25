@@ -169,7 +169,7 @@ namespace Hacs.Story.Tests
             air = stage.World.Climate?.Air ?? double.NaN;
             TestContext.Out.WriteLine("warm floor: " + who + ": in " + run.Facts.Area + " after " + stage.World.Time.ToString("0") + " s at " + Where(me) + ", air " + air.ToString("0") + ", offered " + (run.Context()?.ToString() ?? "nothing") + (walker.Stuck != null ? ", STUCK " + walker.Stuck : ""));
             Assert.That(run.Facts.Area, Is.EqualTo("untouched"));
-            Assert.That(air, Is.GreaterThan(5), "the one warm floor of the quarter");
+            Assert.That(air, Is.GreaterThan(20), "the one warm floor of the quarter");
             Assert.That(run.Context()?.Id, Is.EqualTo("lie"));
             run.Do(run.Context());
             Assert.That(run.Ended?.Id, Is.EqualTo("slept"));

@@ -295,20 +295,37 @@ def round_of(id, area, preset, points, facing=0.0, **more):
 
 
 # (their breath in the mask, heard at 4 m and not at 10)
-# (what stands on their helmets, over the bowl: an estimate, a hand and a half)
-HORNS = 0.28
 MASK = dict(set="breath-mask", level=50, every=[0.9, 2.2], strokes=1, beat=2.6, always=True)
 # The black samurai: the broad street before the family's gate and the neighbours'; the lanes round L1 and L2; the back alley; the one before the family's gate.
-round_of("black1", "burnt", "demonOdachi", [[46, 7], [21, 7]], work=MASK, horns=HORNS)   # (whoever stands in the breach of the family's yard and looks up the lane sees him cross its end, 20 m off, black before the sky)
-round_of("black2", "market", "demonOdachi", [[33, 66], [33, 99], [60, 99], [33, 99]], work=MASK, horns=HORNS)
-round_of("black3", "river", "demonOdachi", [[33, 122.3], [33, 100], [13, 100], [13, 122.3]], work=MASK, horns=HORNS)
+round_of("black1", "burnt", "demonOdachi", [[46, 7], [21, 7]], work=MASK)   # (whoever stands in the breach of the family's yard and looks up the lane sees him cross its end, 20 m off, black before the sky)
+# The second goes through a house: the lanes z 99 and x 33, then the yard of the jar terrace, up into its east room under the door's lintel (1.85; he is 1.97 and horned: the horns first, then the plates,
+# then he, bent), stands in the dark and hears, under the next lintel into the hall, stands on its boards, whoever lies under them close beneath him, and off by its open front. No light. It is his
+# round, all night, whoever is there or not. (Out from under him: the way south beneath the hall to the terrace; the kitchen's low hatch, 1.25, is not for him.)
+def through_a_house():
+    legs = [([33, 99], 0, "pass", 0, None), ([60, 99], 0, "pass", 0, None), ([33, 99], 0, "pass", 0, None), ([33, 66], 0, "pass", 0, None), ([21.6, 66.65], 0, "pass", 0, None),
+            ([24.45, 76.3], 0.85, "listen", 8, [22.0, 77.6]), ([22.0, 76.3], 0.85, "listen", 11, [18.5, 76.4]), ([21.6, 66.65], 0, "listen", 3, [21.5, 74.0])]
+    row, (at, y) = [], (legs[-1][0], 0)
+    for to, high, do, seconds, facing in legs:
+        way = land.way(at, to, ya=y, yb=high, near=0.6, round=30)
+        if way is None: raise SystemExit("black2: no way from %s to %s" % (at, to))
+        inside = dict(house="l1a") if "l1a" in searched and 68 < to[1] < 80 and to[0] < 30 else {}
+        row += [dict({"do": "pass", "at": q[:2]}, **inside) for q in way[1:-1]]
+        row.append(dict({"do": do, "at": way[-1][:2]}, **(dict(seconds=seconds, to=facing) if do != "pass" else {}), **inside))
+        at, y = way[-1][:2], way[-1][2]
+    return row
+
+
+walk = through_a_house()
+man("black2", "market", "demonOdachi", walk[0]["at"], work=MASK)
+searches.append({"id": "black2", "men": ["black2"], "after": 0, "courses": [walk], "wakes": {"hide1": 0, "hide2": 0}})
+round_of("black3", "river", "demonOdachi", [[33, 122.3], [33, 100], [13, 100], [13, 122.3]], work=MASK)
 
 # The searchers: two pairs to a stretch.
 # (The first comes back to the family's house after the scream; then it takes the neighbours'; and theirs only after the first five minutes: who lies still till then lives.)
 pair("a", "burnt", 0, ["n2h", "n2r", "n1"], first=[visit(16, False), visit(14, False), visit(9, True)], orders=[["n2r", "n2h", "n1"], ["n2h", "n2r", "n1"], ["n2h", "n2r", "n1"]])
 pair("b", "burnt", 40, ["n3a", "n3b"], 2)
 pair("c", "market", 0, ["m1a", "m1b", "m2h", "m2r"], 2)
-pair("d", "market", 20, ["l2a", "l1a", "m3h"])
+pair("d", "market", 20, ["l2a", "m3h"])   # (not the house of the jar terrace: that is the black samurai's)
 pair("e", "river", 0, ["l1b", "l2b", "l3b"])
 pair("f", "river", 30, ["r1", "r2", "r3"], 2)
 
@@ -342,8 +359,8 @@ sounds = [{"kind": "beam", "at": [41, 19.2], "y": 1.5, "reach": 26, "every": [55
 # roof is gone, a cool room's where it holds, against -9 outside.)
 warm = [{"at": l["at"], "size": [5, 5], "y": [-1.5, 4], "air": 8} for l in ground["lights"] if l.get("show") == "ember"]
 # (And close to a bed that still burns through: some 9 kW a square metre off ashed coals at 380 degrees, half a square metre of them, is about 1 kW a square metre on whoever sits 1.2 m off: it warms
-# the side he turns to it as a hot summer's day would. 25 is that with his other side cold; an estimate. The rule by the bed's strength: only where the coals are lit 0.5 and more.)
-warm += [{"at": l["at"], "size": [3, 3], "y": [-1.5, 2.5], "air": 25} for l in ground["lights"] if l.get("show") == "ember" and l.get("lit", 0) >= 0.5]
+# the side he turns to it as a hot summer's day would. 25 is that with his other side cold; an estimate. The rule by the bed's strength: only where the coals are lit 0.4 and more.)
+warm += [{"at": l["at"], "size": [3, 3], "y": [-1.5, 2.5], "air": 25} for l in ground["lights"] if l.get("show") == "ember" and l.get("lit", 0) >= 0.4]
 warm += [{"at": [21.85, 28.4], "size": [3.4, 3.8], "y": [0, 3], "air": 6}, {"at": [48, 48], "size": [3.2, 3.2], "y": [-1.5, 1.2], "air": 12}]
 
 place = {

@@ -65,10 +65,10 @@ namespace Hacs.Story.Tests
             Assert.That(StoryRun.Load(Level, run.Save()).Ended, Is.Not.Null, "(the graph alone ends where it can)");
             run.Do(move);
             Assert.That(run.Ended?.Id, Is.EqualTo("branks"));
-            Assert.That(run.Card(), Is.EqualTo(new[] { "card.alone", "card.knew_not", "card.no_bread", "card.may" }));
+            Assert.That(run.Card(), Is.EqualTo(new[] { "card.alone", "card.knew_not", "card.no_bread", "card.window", "card.may" }));
             run.Facts.Marks.UnionWith(new[] { "seen.his_face", "serves.cook" });
             run.Facts.Deaths = 2;
-            Assert.That(run.Card(), Is.EqualTo(new[] { "card.alone", "card.knew", "card.served", "card.no_bread", "card.fell", "card.may" }), "told with what he knew, whom he harmed, how often he fell");
+            Assert.That(run.Card(), Is.EqualTo(new[] { "card.alone", "card.knew", "card.served", "card.no_bread", "card.fell", "card.window", "card.may" }), "told with what he knew, whom he harmed, how often he fell");
         }
 
         [Test]
@@ -107,7 +107,7 @@ namespace Hacs.Story.Tests
                 if (run.Context()?.Kind == StoryMoveKind.Look && run.Context().Id == look.Id) faults.Add(look.Id + " is offered again");
             }
             Assert.That(faults, Is.Empty, string.Join("\n", faults));
-            Assert.That(run.Seen().Count, Is.EqualTo(Level.Looks.Count - 1), "all but his face");
+            Assert.That(run.Seen().Count, Is.EqualTo(Level.Looks.Count(l => l.Of == null)), "all but what is seen on the man himself");
             stage.Man("brother").State = "out";
             Advance(run, 0.1);
             Near(run, "brother", 1.2, 1);

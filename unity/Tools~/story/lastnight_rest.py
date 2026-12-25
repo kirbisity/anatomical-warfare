@@ -30,7 +30,9 @@ WAYS = {
     "wall": [DRAIN, [10.05, 42.5], [10.05, 66.5], [10.05, 99.5], [10.5, 122.45], GAP],
     "houses": [DRAIN, [38.98, 44.5], WARM, [38.98, 44.5], [47.0, 52.5],                              # the cellar's yard (the cellar itself: CELLAR)
                [46.65, 61.7], [46.65, 65.0],                                      # through the south wing's store and its hatch to the lane
-               [21.6, 69.5], [21.3, 78.95],                                       # the yard of the jar terrace: under its raised hall, flat
+               [21.6, 69.5], [26.7, 73.4],                                        # the jar terrace's house, round its east end on his feet. (Under its raised hall, flat, is where
+                                                                                  # he lies when the black one goes over the boards: a place to hide, not to pass. Who creeps its
+                                                                                  # whole length on the frozen ground does not get up again: the daughter did not.)
                [27.15, 81.8, 0.4], [27.45, 84.05],                                # over the terrace and the low wall
                [21.3, 90.9], [21.3, 90.15, 0.28], [21.3, 89.65, 0.57], [21.3, 88.8, 0.85], [21.3, 86.9, 0.85],     # the house nobody touched, by its own stepping stones
                [21.3, 88.8, 0.85], [21.3, 89.65, 0.57], [21.3, 90.15, 0.28], [21.3, 90.9],
@@ -176,7 +178,7 @@ def join(g):
     place["sounds"] = kept
 
     # -- warm: the one floor of the quarter that last evening's fire still warms
-    place["warm"].append({"at": [21.2, 87.0], "size": [9.0, 4.6], "y": [0.6, 3.0], "air": 14})
+    place["warm"].append({"at": [21.2, 87.0], "size": [9.0, 4.6], "y": [0.6, 3.0], "air": 25})      # (a heated floor: its stone is 25 to 35 C when the fire under it was fed that evening; as the play reckons a bed of coals at arm's length)
     # -- where the garrison's own feet have trodden the snow hard: no print is left (for StoryPrints, once it reads them)
     place["trodden"] = [{"at": [61.0, 71.0], "size": [20.0, 58.0], "y": [-1.5, 3.0], "name": "the market street"}, {"at": [61.0, 42.0], "size": [8.0, 6.0], "y": [-1.5, 3.0], "name": "the gate"}]
 
