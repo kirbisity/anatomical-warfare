@@ -80,10 +80,10 @@ namespace Hacs.Viewer.Showcase.Places
                 float W(float f, int seed) => Wave(s * f, seed);
                 float top = FortWall - 0.7f * (0.5f + 0.5f * W(1.9f, 11)) - 0.5f * Mathf.Max(0f, W(4.3f, 12))
                     - 2.4f * Mathf.Exp(-Mathf.Pow((s - 51f) / 5f, 2f)) - 4.4f * Mathf.Exp(-Mathf.Pow((s - 113f) / 4.5f, 2f)) + 1.6f * Ease(1f - gate[i] / 9f);
-                float fallen = Mathf.Min(1.5f + 0.5f * W(2.1f, 5), top * 0.5f);
+                float fallen = Mathf.Min(1.5f + 0.6f * W(0.31f, 5), top * 0.5f);
                 var d = new float[rows]; var y = new float[rows];
-                d[0] = 6f + 1f * W(1.7f, 3); y[0] = float.NaN;
-                d[1] = 3.3f + 0.3f * W(2.3f, 4); y[1] = fallen;
+                d[0] = 6f + 1.2f * W(0.23f, 3); y[0] = float.NaN;
+                d[1] = 3.3f + 0.3f * W(0.37f, 4); y[1] = fallen;
                 for (int k = 1; k <= 5; k++) { float t = k / 5f; d[1 + k] = Mathf.Lerp(3f, 1.9f, t) + 0.1f * W(3.1f, 6 + k); y[1 + k] = Mathf.Lerp(fallen, top - 0.5f, t); }
                 d[7] = 1.6f; y[7] = top - 0.12f;
                 d[8] = 0.9f; y[8] = top + 0.06f;
@@ -149,7 +149,7 @@ namespace Hacs.Viewer.Showcase.Places
             Kit.Box("darkwood", g - front * 3.1f + across * 2.05f, new Vector3(0.18f, 4.6f, 2.2f), yaw);
             Vector3 floor = g + Vector3.up * 8.7f;
             Kit.Box("darkwood", floor, new Vector3(11.5f, 0.3f, 6.6f), yaw);
-            Kit.Box("darkwood", floor + Vector3.up * 0.3f, new Vector3(9.6f, 2.7f, 4.8f), yaw);
+            Kit.Box("timber", floor + Vector3.up * 0.3f, new Vector3(10.6f, 2.8f, 5.6f), yaw);
             for (int sx = -1; sx <= 1; sx += 2)
                 for (int sz = -1; sz <= 1; sz += 2)
                     Kit.Pole("darkwood", floor + across * (sx * 5.4f) + front * (sz * 3f), floor + across * (sx * 5.4f) + front * (sz * 3f) + Vector3.up * 3.1f, 0.16f, 0.14f, 6);
@@ -157,8 +157,8 @@ namespace Hacs.Viewer.Showcase.Places
             // (the roof's own thickness: a board under the tiles out to the eaves, the tiles' edge over it)
             Kit.Box("darkwood", eaves - Vector3.up * 0.05f, new Vector3(13.4f, 0.22f, 8.6f), yaw);
             Kit.Box("tiles", eaves + Vector3.up * 0.17f, new Vector3(13.7f, 0.2f, 8.9f), yaw);
-            Kit.Hip("tiles", eaves + Vector3.up * 0.37f, 7.5f, 12.3f, 0.55f, 2.6f, 0.7f, yaw + 90f);
-            Kit.Box("tiles", eaves + Vector3.up * 3.45f, new Vector3(5.2f, 0.28f, 0.3f), yaw);
+            Kit.Hip("tiles", eaves + Vector3.up * 0.37f, 7.5f, 12.3f, 0.55f, 3.3f, 0.7f, yaw + 90f);
+            Kit.Box("tiles", eaves + Vector3.up * 4.15f, new Vector3(5.2f, 0.28f, 0.3f), yaw);
             Vector3 pole = floor + across * 6.6f + front * 2f;
             Kit.Pole("darkwood", pole, pole + Vector3.up * 8f, 0.07f, 0.05f, 5);
             Kit.Box("standard", pole + Vector3.up * 6.2f + across * 0.95f, new Vector3(1.8f, 1.5f, 0.03f), yaw);
@@ -179,13 +179,17 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>A heap of fallen earth at <paramref name="p"/> (x, z): three or four clods, lumpy, lying against one another.</summary>
         private void Heap(Vector3 p, int seed, float size = 1f)
         {
-            int n = 3 + Pick(2);
+            // (slot 3: smooth lumps a metre and more across drew as loaves; a low slump of loose earth and broken clods on and round it, few-sided, half sunk)
+            Vector3 foot = p;
+            foot.y = _ground(p.x, p.z) - 0.25f * size;
+            Kit.Blob("loessfall", foot, new Vector3(R(1.8f, 2.6f), R(0.4f, 0.7f), R(1.4f, 2.1f)) * size, R(0f, 360f), 0.5f, seed, 0.3f, 9, 3);
+            int n = 5 + Pick(4);
             for (int k = 0; k < n; k++)
             {
-                Vector3 q = p + new Vector3(R(-1.6f, 1.6f), 0f, R(-1.6f, 1.6f)) * size;
-                var radii = new Vector3(R(1.1f, 2.3f), R(0.6f, 1.5f), R(0.9f, 2f)) * size;
-                q.y = _ground(q.x, q.z) - radii.y * 0.25f;
-                Kit.Blob("loessfall", q, radii, R(0f, 360f), 0.45f, seed + k, 0.3f);
+                Vector3 q = p + new Vector3(R(-2.2f, 2.2f), 0f, R(-1.8f, 1.8f)) * size;
+                var radii = new Vector3(R(0.3f, 0.9f), R(0.22f, 0.55f), R(0.3f, 0.8f)) * size;
+                q.y = _ground(q.x, q.z) + R(0f, 0.25f) * size - radii.y * 0.35f;
+                Kit.Blob("loessfall", q, radii, R(0f, 360f), 0.9f, seed + 1 + k, 0.3f, 6, 3);
             }
         }
 
@@ -232,9 +236,9 @@ namespace Hacs.Viewer.Showcase.Places
                 float s = run[i];
                 float top = height - 0.45f * (0.5f + 0.5f * Wave(s * 2.3f, seed)) - 0.3f * Mathf.Max(0f, Wave(s * 5.1f, seed + 1));
                 highest = Mathf.Max(highest, top);
-                float fallen = Mathf.Min(1.3f + 0.5f * Wave(s * 2.1f, seed + 2), top * 0.3f);
+                float fallen = Mathf.Min(1.3f + 0.5f * Wave(s * 0.31f, seed + 2), top * 0.3f);
                 var d = new float[rows - 1]; var y = new float[rows - 1];
-                d[0] = skirt * (1f + 0.3f * Wave(s * 1.7f, seed + 3)); y[0] = float.NaN;
+                d[0] = skirt * (1f + 0.3f * Wave(s * 0.23f, seed + 3)); y[0] = float.NaN;
                 d[1] = 0.3f; y[1] = fallen;
                 for (int k = 1; k <= 5; k++) { float t = k / 5f; d[1 + k] = Mathf.Lerp(0.15f, -batter, t) + 0.08f * Wave(s * 3.1f, seed + 4 + k); y[1 + k] = Mathf.Lerp(fallen, top - 0.4f, t); }
                 d[7] = -batter - 0.35f; y[7] = top - 0.06f;
