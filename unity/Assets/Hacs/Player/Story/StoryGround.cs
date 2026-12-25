@@ -26,6 +26,9 @@ namespace Hacs.Player
         private PlaceKit _kit;
         private readonly Dictionary<string, PlaceKit.Piece> _doors = new Dictionary<string, PlaceKit.Piece>();
         private readonly List<Light> _flames = new List<Light>();
+        // (where a fire burns: the torches' own flame is stood there, the director's FireFx, once it has one)
+        private readonly List<Vector3> _fires = new List<Vector3>();
+        private Hacs.Viewer.Showcase.ShowcaseDirector _director;
         private readonly List<float> _bright = new List<float>();
         private StoryPlace _place;
 
@@ -202,6 +205,7 @@ namespace Hacs.Player
                 _kit.Box("charred", At(x, floor, z), new Vector3(0.9f, 0.16f, 0.22f), 30f);
                 _kit.Box("charred", At(x, floor, z), new Vector3(0.9f, 0.16f, 0.22f), -40f);
                 _kit.Box(new ScotsStyle().Ember, At(x, floor + 0.12, z), new Vector3(0.3f, 0.1f, 0.3f), 15f);
+                _fires.Add(At(x, floor + 0.1, z));
             }
             else
             {
@@ -227,6 +231,12 @@ namespace Hacs.Player
 
         private void Update()
         {
+            if (_fires.Count > 0)
+            {
+                if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
+                if (_director != null && _director.Fire != null && _director.Fire.PlaceFires < _fires.Count)
+                    foreach (Vector3 fire in _fires) _director.Fire.AddPlace(fire, 0.8f, 0f, new Color(0.08f, 0.08f, 0.08f));
+            }
             _counted += Time.unscaledDeltaTime;
             if (_counted >= CountEvery)
             {
