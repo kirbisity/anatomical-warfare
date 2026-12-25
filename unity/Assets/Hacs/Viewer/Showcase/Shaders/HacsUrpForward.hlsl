@@ -244,6 +244,7 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
 #ifdef HACS_ARMOUR
 #include "HacsBadge.hlsl"
 float4 _HacsBadge;   // (BodyRenderer: SignsKit.Sewn)
+#include "HacsBard.hlsl"
 #endif
 
 #include "HacsSoot.hlsl"
@@ -301,6 +302,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         s.normalWS = half3(normalize(TransformTangentToWorld(s.normalTS, half3x3(t, b, n))));
     }
 #ifdef HACS_ARMOUR
+    HacsBard(i, s);
     if (s.facing < 0 && i.uv1.y > 0.001)
     {
         // (round 17) the inside of a narrow opening of the garment (a neck or arm hole: uv1.y, ClothOpenings), seen through it: a back face the
