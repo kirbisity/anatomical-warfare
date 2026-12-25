@@ -4,6 +4,7 @@
   bayara   bright steel under gilt bands, a gilt tiered crown, a long dark tassel
 and what the Qing curtain has more than the Ming's: the collar closed at the throat (collar)."""
 import numpy as np
+import hang
 import helmet
 from bodyline import s_at, surface
 from jacket import CURTAIN
@@ -88,6 +89,56 @@ def bayara(kit):
             y = np.linspace(helmet.rim_y(a) + .014, .155, 9) * k
             q, n = helmet.around(kit, y, np.full(9, a), .0012)
             parts.append(tube(place(kit, q), .0024, weights(9, HEAD, kit.bones), 'gilt', 4, up=turnway(kit, n), squash=.6))
+    return Mesh.join(parts)
+
+
+def fold(kit, side, t):
+    """One half of the Qing curtain's front (qing-china-armour 01): from the temple down before the ear, in under the cheek to the chin, where it meets the other half over the collar: only the face shows. It
+    hangs on the hinge of the officer's cheek piece, and at the chin goes with the head, so the two halves stay shut."""
+    k = kit.body.head_r / .1025
+    rows, cols = kit.pick((14, 15), (4, 5), (3, 3))
+    f, g = np.linspace(0, 1, rows)[:, None], np.linspace(0, 1, cols)[None]
+    front = keyed([(0, 44), (.22, 41), (.42, 37), (.58, 28), (.70, 14), (.78, 2), (.86, 0), (1, 0)], f, True)
+    back = keyed([(0, 114), (.35, 114), (.6, 110), (.82, 104), (1, 96)], f, True)
+    AZ = np.radians(front + (back - front) * g)
+    top = helmet.rim_y(AZ) * k + .006 * k
+    foot = (-.176 + .026 * smooth(np.radians(30), np.radians(95), AZ)) * k
+    Y = top + (foot - top) * f
+    r = helmet.cheek_out(kit, np.maximum(Y, -.118 * k), AZ) + (.004 + .010 * smooth(-.085, -.17, Y / k) + .006 * smooth(.6, .1, AZ) * smooth(-.05, -.10, Y / k)) * k
+    r = r + .0022 * np.sin(np.pi * g) * np.sin(np.pi * f) * k
+    p = np.stack([r * np.cos(AZ), Y, side * r * np.sin(AZ)], -1)
+    n = np.stack([np.cos(AZ), -.10 * f + 0 * AZ, side * np.sin(AZ)], -1)
+    P, N = place(kit, p).reshape(rows, cols, 3), unit(turnway(kit, n)).reshape(rows, cols, 3)
+    W = weights(rows * cols, HEAD, kit.bones)
+    if kit.near:
+        c = kit.hinges('helmet.%sCheek' % t)
+        down = (helmet.rim_y(np.radians(74)) * k - .004 * k - Y).ravel()
+        H = hang.share_out(c, W, down, .012)
+        w = smooth(np.radians(22), np.radians(58), AZ).ravel()[:, None]
+        H = np.pad(H, ((0, 0), (0, kit.bones - H.shape[1])))
+        W = np.pad(W, ((0, 0), (0, kit.bones - W.shape[1]))) * (1 - w) + H * w
+    m = sheet(P, rows, cols, W, kit.pick('cloth', 'riveted', 'riveted'), kit.pick(.0060, 0, 0), N, inner_zone='felt')
+    parts = [m if kit.near else face_out(m, N.reshape(-1, 3))]
+    # its border: down the face's opening and along its foot
+    Wg = W.reshape(rows, cols, -1)
+    edges = [(P[:, 0], N[:, 0], Wg[:, 0], P[:, 1] - P[:, 0]), (P[-1], N[-1], Wg[-1], P[-2] - P[-1])]
+    wide, up = kit.pick(.0125, .013, .014) * k, kit.pick(.0030, .005, .008)
+    lay = [(0, .0004), (.06, up), (.94, up), (1, .0004)] if kit.near else [(0, up), (1, up)]
+    for q, m3, w, way in edges:
+        way = unit(way - m3 * np.einsum('ij,ij->i', way, m3)[:, None])
+        b = np.array([q + way * wide * x + m3 * h for x, h in lay])
+        parts.append(face_out(sheet(b, len(lay), len(q), np.tile(w, (len(lay), 1)), 'trim'), np.tile(m3, (len(lay), 1))))
+    if kit.near:
+        o, m3, w = (np.concatenate([a[::-1][-rows:][::-1] * 1.0, b[1:], c_[-2::-1]]) for a, b, c_ in ((P[:, 0], P[-1], P[:, -1]), (N[:, 0], N[-1], N[:, -1]), (Wg[:, 0], Wg[-1], Wg[:, -1])))
+        parts.append(tube(o - m3 * .0028, .0040, w, 'trim', 5, up=m3))
+        L = flat(P, N, CURTAIN['step'], CURTAIN['row'], (.021, .012, .014, .021))
+        kit.rivets['helmet.%sFold' % t] = (L, *L.studs(), CURTAIN['r'])
+        # the toggles under the chin
+        if side > 0:
+            for v in (-.128, -.148, -.166):
+                i = int(np.argmin(np.abs(Y[:, 0] - v * k)))
+                q = P[i, 0] + N[i, 0] * .0040
+                parts.append(tube(np.array([q + turnway(kit, [[0, 0, z]])[0] for z in (-.016, -.006, .006, .016)]), .0023, np.repeat(weights(1, HEAD, kit.bones), 4, 0), 'black', 4, up=np.tile(N[i, 0], (4, 1))))
     return Mesh.join(parts)
 
 

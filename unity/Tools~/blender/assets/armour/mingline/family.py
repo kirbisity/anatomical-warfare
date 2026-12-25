@@ -53,6 +53,8 @@ def made(kit):
         put('helmet.cloth', hat.cap(kit), hat.cord(kit) if n else None)
     put('hat.wrap', hat.wrap(kit))
     put('collar', helmets.collar(kit))
+    for side, t in ((1, 'l'), (-1, 'r')):
+        put('helmet.%sFold' % t, helmets.fold(kit, side, t))
     put('scarf', scarf.cowl(kit), scarf.corner(kit) if not kit.far else None)
     if not kit.far:
         put('scarf.ends', scarf.ends(kit))
@@ -256,7 +258,7 @@ LEGS, WRAPS, SCARF = ['lLeg', 'rLeg'], ['lWrap', 'rWrap'], ['scarf', 'scarf.ends
 SOLDIER = ['robe', 'robe.sleeves', 'girdle'] + LEGS
 SHORT = lambda make: ['coat.' + make, 'hem.' + make, 'lSleeve.' + make, 'rSleeve.' + make]
 MID = lambda make: ['helmet.kettle', 'helmet.cloth'] + SCARF + SHORT(make) + ['strap'] + WRAPS + SOLDIER
-QING = ['lBoot', 'rBoot', 'coat.vest', 'coat.border', 'skirt.border', 'apron', 'collar', 'lBoard', 'rBoard'] + CURTAIN + SKIRTS
+QING = ['lBoot', 'rBoot', 'coat.vest', 'coat.border', 'skirt.border', 'apron', 'collar', 'lBoard', 'rBoard', 'helmet.nape', 'helmet.lFold', 'helmet.rFold'] + SKIRTS
 GEAR = ['patch', 'gear.gourd', 'gear.tally', 'gear.bag']
 OUTFITS = {
     'low': ['hat.wrap', 'coat.padded', 'hem.padded', 'lSleeve.padded', 'rSleeve.padded', 'gear.bag'] + SCARF + SOLDIER,

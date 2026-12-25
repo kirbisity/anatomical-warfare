@@ -7427,10 +7427,10 @@
         "courage": 0.45,
         "designs": [
           {
-            "label": "Blue brocade",
+            "label": "Dark indigo",
             "top": {
               "kind": "longsleeve",
-              "color": "#486085"
+              "color": "#18213f"
             },
             "bottom": {
               "kind": "pants",
@@ -7439,8 +7439,8 @@
             "armor": {
               "kind": "bayaraCoat",
               "color": "#b4bac3",
-              "cloth": "#5a78a6",
-              "cloth2": "#1f2f5a",
+              "cloth": "#1c2749",
+              "cloth2": "#7a1418",
               "gold": "#d2aa4c",
               "leather": "#2a1d14"
             },
@@ -7449,9 +7449,9 @@
               "design": "bayaraBowl",
               "color": "#c3c8cf",
               "gold": "#d2aa4c",
-              "coif": "#5a78a6",
+              "coif": "#1c2749",
               "hoodStuff": "cloudSilk",
-              "trim": "#1f2f5a"
+              "trim": "#7a1418"
             },
             "feet": {
               "kind": "clothBoot",

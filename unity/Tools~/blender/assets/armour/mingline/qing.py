@@ -206,10 +206,10 @@ def board_grid(kit, side, t, rows, cols):
             down.append(-.09 + .03 * u)
         else:                                  # over the shoulder's round and down the arm
             u = (q - neck) / (1 - neck)
-            end = .212 - .085 * np.abs(w) ** 2.2
+            end = .222 - .075 * np.abs(w) ** 2.4
             Y = -.052 + (end + .052) * u
-            half = np.radians(74 + 14 * smooth(0, .45, u) - 12 * smooth(.75, 1, u))
-            off = .019 + .010 * u + .020 * smooth(.35, 1, u) + .010 * np.abs(w) ** 3 * u
+            half = np.radians(78 + 16 * smooth(0, .45, u) - 10 * smooth(.75, 1, u))
+            off = .019 + .010 * u + .020 * smooth(.35, 1, u) + .026 * np.abs(w) ** 2.4 * u ** 2
             p, n = arms.cup_point(kit, side, t, Y, np.radians(80) + w * half, off)
             G.append(p)
             N.append(n)
