@@ -29682,11 +29682,11 @@
    "area": "greatchamber",
    "preset": "dunnottarSoldier",
    "post": [
-    208,
+    197.6,
     50.0,
-    46.9
+    42.6
    ],
-   "facing": 3.141592653589793,
+   "facing": 0.0,
    "outfit": [
     "scotsPike",
     0
@@ -29699,11 +29699,11 @@
    "area": "greatchamber",
    "preset": "dunnottarSoldier",
    "post": [
-    208,
+    193.8,
     50.0,
-    45.0
+    42.4
    ],
-   "facing": 3.141592653589793,
+   "facing": 0.0,
    "outfit": [
     "scotsPike",
     2
@@ -29716,9 +29716,9 @@
    "area": "greatchamber",
    "preset": "dunnottarMatchlock",
    "post": [
-    195.5,
+    195.8,
     50.0,
-    43.4
+    44.6
    ],
    "facing": 0.0,
    "outfit": [
@@ -29732,11 +29732,11 @@
    "area": "greatchamber",
    "preset": "dunnottarSoldier",
    "post": [
-    201,
+    192.0,
     50.0,
-    44.4
+    44.6
    ],
-   "facing": 3.141592653589793,
+   "facing": 0.0,
    "outfit": [
     "scotsPike",
     1

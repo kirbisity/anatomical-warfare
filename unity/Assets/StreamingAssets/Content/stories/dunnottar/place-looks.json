@@ -39,6 +39,17 @@
   },
   {
    "kind": "look",
+   "id": "wrack",
+   "area": "northbay",
+   "at": [
+    -48.5,
+    27.5
+   ],
+   "reach": 1.5,
+   "y": 4.4
+  },
+  {
+   "kind": "look",
    "id": "window",
    "area": "northbay",
    "at": [

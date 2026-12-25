@@ -8,32 +8,32 @@
       "zh": "溺死逃兵的外衣和软帽"
     },
     "item.coat.why": {
-      "en": "He went out by the cellar window and the sea gave him back. In his hodden grey and blue bonnet, at a walk, unlit and with steel put up, the garrison takes a man for one of its own until he comes close under a light.",
-      "zh": "他从地窖的窗子出去，海又把他还了回来。穿上他的灰呢外衣，戴上蓝软帽，缓步而行，不举火，刀剑入鞘，守军便当你是自己人，直到你走到灯下近前。"
+      "en": "A drowned man's hodden grey and blue bonnet. At a walk, with no light and steel put up, the watch takes its wearer for one of its own, until he is close under a lamp.",
+      "zh": "溺死者的灰呢外衣和蓝软帽。缓步而行，不举火，刀剑入鞘，守军便当穿它的人是自己人，直到他走到灯下近前。"
     },
     "item.ring": {
       "en": "The Sergeant's ring",
       "zh": "军士的钥匙环"
     },
     "item.ring.why": {
-      "en": "Every key of the place hangs at his belt and nowhere else: the Long Cellar, the King's Chamber (he trims its lamp) and one small key, for the branks. He is in his room by the brewhouse, and at the feeding bell he goes down to the Thieves' Hole himself.",
-      "zh": "此地每一把钥匙都挂在他的腰间，别无他处：长窖的，国王寝室的（灯芯是他剪的），还有一把小钥匙，是铁口枷的。他在酿酒房旁自己的房里，喂食钟响时亲自下到贼坑。"
+      "en": "The Sergeant's keys: the Long Cellar's, the King's Chamber's, and one small key that fits no door.",
+      "zh": "军士的钥匙：长窖的，国王寝室的，还有一把小钥匙，哪扇门也不配。"
     },
     "item.bowl": {
       "en": "The night bowl",
       "zh": "夜碗"
     },
     "item.bowl.why": {
-      "en": "What is carried down at the feeding bell. The man in the Hole does not rise for a bareheaded man with the bowl and no steel in his hand.",
-      "zh": "喂食钟响时端下去的东西。坑里的人，不会为一个光着头、端着碗、手中无铁的人起身。"
+      "en": "The bowl that goes down at the feeding bell. The man in the Hole does not rise for a bare head, the bowl and no steel in the hand.",
+      "zh": "喂食钟响时端下去的碗。坑里的人，不会为一个光着头、端着碗、手中无铁的人起身。"
     },
     "item.sack": {
       "en": "The slit wool sack",
       "zh": "割开的羊毛袋"
     },
     "item.sack.why": {
-      "en": "The Honours came into Dunnottar in sacks of wool. This one is slit, and its grease holds the print of the crown's arches: the one thing left on the rock that says they went out by the shore.",
-      "zh": "王权之器是藏在羊毛袋里进的邓诺特。这一只被割开了，油脂上还留着王冠拱梁的印子：礁岩上只剩它还说得出，它们是从海边走的。"
+      "en": "A wool sack, slit. The Honours came into Dunnottar in such sacks. Its grease still holds the print of a crown's arches.",
+      "zh": "一只割开的羊毛袋。王权之器就是藏在这样的袋里进的邓诺特。油脂上还留着王冠拱梁的印子。"
     },
     "act.windlass": {
       "en": "Raise the portcullis from the guardroom windlass.",
@@ -77,11 +77,15 @@
     },
     "card.no_bread": {
       "en": "The captain has turned his horse before you finish. There is no bread.",
-      "zh": "你话没说完，上尉已经拨转马头。没有饼。"
+      "zh": "你话没说完，上尉已经拨转马头。没有粮。"
     },
     "card.fell": {
-      "en": "The night was lived {n} times before it was lived once.",
+      "en": "Times you fell before the night was lived once: {n}.",
       "zh": "这一夜，先死过 {n} 回，才活过一回。"
+    },
+    "card.window": {
+      "en": "The window was still lit when you left. You never learned what it lights.",
+      "zh": "你走的时候，那扇窗还亮着。你始终不知道，它照的是什么。"
     },
     "card.may": {
       "en": "In May the castle yields. The chest is opened, and it is empty.",
@@ -155,6 +159,14 @@
       "en": "The drowned soldier",
       "zh": "溺死的士兵"
     },
+    "look.wrack": {
+      "en": "The sea stands against the rock, and no man wades it. Wet wrack lies a man's height above: it goes far out here. It turns when the bell on the rock is rung.",
+      "zh": "海贴着礁岩，没有人蹚得过去。湿海藻挂在一人高的地方：这里的潮退得很远。岩上的钟一响，潮就回头。"
+    },
+    "look.wrack.name": {
+      "en": "The wrack line",
+      "zh": "海藻线"
+    },
     "look.window": {
       "en": "One lit window hangs over the bay. Under it the cliff is stained brown, all the way down to an arch at the water.",
       "zh": "一扇亮着的窗悬在海湾上方。窗下的崖壁有一道褐色的污迹，直流到水边的拱门。"
@@ -172,8 +184,8 @@
       "zh": "枪眼之下"
     },
     "look.bones": {
-      "en": "A lion's bones, under a hundred years of dust. One slab in the wall has none on it, and the air moves there.",
-      "zh": "狮子的骨头，积了近百年的灰。墙上有一块石板一点灰也没有，那里有风。"
+      "en": "A lion's bones, under sixty years of dust. One slab in the wall has none on it, and the air moves there.",
+      "zh": "狮子的骨头，积了六十年的灰。墙上有一块石板一点灰也没有，那里有风。"
     },
     "look.bones.name": {
       "en": "Bones in the den",
@@ -244,8 +256,8 @@
       "zh": "后门的门闩"
     },
     "look.tallies": {
-      "en": "Chalk: a bell and a wave, a bell and bare stones, over and over. By every second row of bare stones, a small bowl.",
-      "zh": "粉笔记号：一口钟，一道浪；一口钟，一片裸石，反反复复。每隔一行裸石，旁边画着一只小碗。"
+      "en": "Chalk rows: strokes of the bell. Each odd count, a wave. Two: bare stones and a small bowl. Four: stones. Six: stones and the bowl. Eight: stones.",
+      "zh": "一行行粉笔记号，记的是钟敲几下。凡单数，画一道浪。两下，裸石，旁边一只小碗；四下，裸石；六下，裸石和碗；八下，裸石。"
     },
     "look.tallies.name": {
       "en": "Chalk on the cave wall",
@@ -395,6 +407,14 @@
       "en": "The creel",
       "zh": "鱼篓"
     },
+    "look.the_lock": {
+      "en": "A man stands with his face to the stone. An iron frame is locked about his head, a bit in his mouth. Under the ear hangs a lock no bigger than a thumb.",
+      "zh": "一个人面朝石壁站着。头上锁着一副铁架，嘴里勒着铁舌。耳下挂着一把锁，不过拇指大。"
+    },
+    "look.the_lock.name": {
+      "en": "The man in the iron",
+      "zh": "戴铁的人"
+    },
     "look.his_face": {
       "en": "You turn him to the light. Under the iron is your own face, thinner. It is John.",
       "zh": "你把他翻向亮处。铁面之下是你自己的脸，只是更瘦。是约翰。"
@@ -412,8 +432,8 @@
       "zh": "阅读"
     },
     "say.begin": {
-      "en": "“He has your face. Bring it out by morning and your bairns eat.”",
-      "zh": "“他长着你的脸。天亮前把他带出来，你的孩子就有饭吃。”"
+      "en": "“Your brother John sent word he would sell where the Honours lie, and then no word. He has your face. Bring him out and your bairns eat.”",
+      "zh": "“你兄弟约翰捎出话来，说肯卖王权之器的下落，后来再没有信。他长着你的脸。把他带出来，你的孩子就有饭吃。”"
     },
     "say.see_rock": {
       "en": "One window is lit, high on the north-east cliff. Every man on the rock faces it.",

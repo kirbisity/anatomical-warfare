@@ -142,12 +142,13 @@ namespace Hacs.Story.Tests
             StoryWords words = StoryWords.Load(StoryFiles.Content, "dunnottar");
             foreach (string key in words.Keys())
             {
-                if ((key.StartsWith("look.", StringComparison.Ordinal) && !key.EndsWith(".name", StringComparison.Ordinal)) || key.StartsWith("card.", StringComparison.Ordinal))
+                // (the opening is spoken to a man standing at a fire: it has a look's room, and must say who is sought and why)
+                if ((key.StartsWith("look.", StringComparison.Ordinal) && !key.EndsWith(".name", StringComparison.Ordinal)) || key.StartsWith("card.", StringComparison.Ordinal) || key == "say.begin")
                 {
                     Assert.That(words.Say(key, "en").Length, Is.LessThanOrEqualTo(170), key);
                     Assert.That(words.Say(key, "zh").Length, Is.LessThanOrEqualTo(80), key);
                 }
-                if (!key.StartsWith("say.", StringComparison.Ordinal)) continue;
+                if (!key.StartsWith("say.", StringComparison.Ordinal) || key == "say.begin") continue;
                 Assert.That(words.Say(key, "en").Length, Is.LessThanOrEqualTo(90), key);
                 Assert.That(words.Say(key, "zh").Length, Is.LessThanOrEqualTo(40), key);
             }
