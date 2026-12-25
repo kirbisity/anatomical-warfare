@@ -25,6 +25,9 @@ namespace Hacs.Viewer.Showcase.Places
                 case "slate": return Slate;
                 case "timber": return Timber;
                 case "earth": return Earth;
+                // (the strand, until it has surfaces of its own: wet sand and shingle as trodden earth, weed on the rock as rock)
+                case "sand": case "shingle": return Earth;
+                case "weed": return Rock;
                 default: return Rubble;
             }
         }
@@ -236,6 +239,18 @@ namespace Hacs.Viewer.Showcase.Places
             m.Quad(rock, l.A(x0, bottom, z1), l.A(x1, bottom, z1), l.A(x1, to, z1), l.A(x0, from, z1), l.Way(0, 0, 1), 0.8, 1, x0, bottom);
             m.Quad(rock, l.A(x0, bottom, z0), l.A(x0, bottom, z1), l.A(x0, from, z1), l.A(x0, from, z0), l.Way(-1, 0, 0), 0.8, 1, z0, bottom);
             m.Quad(rock, l.A(x1, bottom, z0), l.A(x1, bottom, z1), l.A(x1, to, z1), l.A(x1, to, z0), l.Way(1, 0, 0), 0.8, 1, z0, bottom);
+        }
+
+        /// <summary>The same falling along north-south: its top from <paramref name="south"/> (at z0) to <paramref name="northward"/> (at z1).</summary>
+        public static void RampNorth(TownMesh m, Func<double, double> north, ScotsStyle st, string stone, double x0, double x1, double z0, double z1, double bottom, double south, double northward)
+        {
+            var l = new Lay { M = m, North = north };
+            string rock = st.Rock, top = st.Of(stone);
+            m.Quad(top, l.A(x0, south, z0), l.A(x1, south, z0), l.A(x1, northward, z1), l.A(x0, northward, z1), P3.Up, 1, 1, x0, z0);
+            m.Quad(rock, l.A(x0, bottom, z0), l.A(x1, bottom, z0), l.A(x1, south, z0), l.A(x0, south, z0), l.Way(0, 0, -1), 0.8, 1, x0, bottom);
+            m.Quad(rock, l.A(x0, bottom, z1), l.A(x1, bottom, z1), l.A(x1, northward, z1), l.A(x0, northward, z1), l.Way(0, 0, 1), 0.8, 1, x0, bottom);
+            m.Quad(rock, l.A(x0, bottom, z0), l.A(x0, bottom, z1), l.A(x0, northward, z1), l.A(x0, south, z0), l.Way(-1, 0, 0), 0.8, 1, z0, bottom);
+            m.Quad(rock, l.A(x1, bottom, z0), l.A(x1, bottom, z1), l.A(x1, northward, z1), l.A(x1, south, z0), l.Way(1, 0, 0), 0.8, 1, z0, bottom);
         }
 
         private static void Box(Lay l, string surface, double x0, double x1, double y0, double y1, double z0, double z1, double foot, bool top, bool bottom)

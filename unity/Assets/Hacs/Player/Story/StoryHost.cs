@@ -161,7 +161,7 @@ namespace Hacs.Player
         {
             if (ground == null) return null;
             bool Named(string word) => ground.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0;
-            return Named("bone") ? "tile" : Named("gravel") || Named("shingle") ? "stone" : Named("turf") || Named("grass") ? "grass" : Named("earth") || Named("soft") ? "earth" : null;
+            return Named("bone") ? "tile" : Named("gravel") || Named("shingle") ? "stone" : Named("turf") || Named("grass") ? "grass" : Named("sand") ? "sand" : Named("earth") || Named("soft") ? "earth" : null;
         }
 
         /// <summary>The steps so far, by whose and on what ground: how many came, how many were heard, how many sounded and how loud at the ear in the mean; null before any.</summary>
