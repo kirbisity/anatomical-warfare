@@ -62,7 +62,10 @@ namespace Hacs.Sim.AI
                 double[] place = MarchPlace(world, given, fighter);
                 if (place == null) continue;
                 places.Add(place);
-                lags.Add(CommandApart(place, CommandAt(fighter)));
+                // (a man on the march who is before his place waits for it: the line does not wait for him)
+                double[] me = CommandAt(fighter);
+                bool before = fighter.MarchesAtEase && command.Heading != null && (place[0] - me[0]) * command.Heading[0] + (place[1] - me[1]) * command.Heading[1] < 0;
+                lags.Add(before ? System.Math.Abs((place[1] - me[1]) * command.Heading[0] - (place[0] - me[0]) * command.Heading[1]) : CommandApart(place, me));
             }
             if (places.Count == 0 || dt <= 0) return;
             Js.StableSort(lags, (a, b) => a - b);
@@ -106,10 +109,10 @@ namespace Hacs.Sim.AI
         /// <summary>No enemy nearer than this (m), an advance is a march: the men walk as they walk by themselves, at the order's pace.</summary>
         public const double EaseFrom = 15;
         /// <summary>
-        /// How far ahead of him a man on the march looks (m); how much faster or slower than the order he goes for each metre he is behind or before his place (1/s), and the least and the
-        /// most of that (m/s); how far aside he steps at most to dress his file (m).
+        /// How far ahead of him a man on the march looks (m); how much faster than the order he goes for each metre he is behind his place (1/s), and the
+        /// most of that (m/s); how much slower for each metre he is before it, and the pace (m/s) under which he stands and waits; how far aside he steps at most to dress his file (m).
         /// </summary>
-        private const double EaseLook = 5, EaseDress = 0.35, EaseLess = 0.3, EaseMore = 0.15, EaseAside = 1.2;
+        private const double EaseLook = 5, EaseDress = 0.35, EaseMore = 0.15, EaseWait = 0.7, EaseLeast = 0.35, EaseAside = 1.2;
 
         /// <summary>
         /// A man on an Advance with no enemy within <see cref="EaseFrom"/>: he walks the way the march goes, facing it, at its pace, a little faster or slower only to win back his place in it, and does not
@@ -118,7 +121,8 @@ namespace Hacs.Sim.AI
         private static bool MarchAtEase(AiData d, World world, OrderGiven command, Fighter fighter, double[] place, Fighter opponent)
         {
             double[] heading = command.Heading, me = CommandAt(fighter);
-            if (command.Kind != "advance" || command.Offset == null || heading == null || CommandApart(me, CommandAt(opponent)) <= EaseFrom) return false;
+            // (a rider's pace is his horse's)
+            if (fighter.Mount != null || command.Kind != "advance" || command.Offset == null || heading == null || CommandApart(me, CommandAt(opponent)) <= EaseFrom) return false;
             double x = place[0] - me[0], z = place[1] - me[1];
             double along = x * heading[0] + z * heading[1], aside = x * -heading[1] + z * heading[0];
             if (along > 3 || along < -2.5 || System.Math.Abs(aside) > 3) return false;
@@ -126,9 +130,11 @@ namespace Hacs.Sim.AI
             fighter.GoTo = new[] { me[0] + heading[0] * EaseLook - heading[1] * aside, 0, me[1] + heading[1] * EaseLook + heading[0] * aside };
             fighter.JsSet("goTo");
             // (A walk, as the player's own men walk: his feet lift and carry him. The fight's footwork, asked to go this far, dragged them under his upright walk, and men sank to the snow.)
-            fighter.WalkSpeed = d.Command.Command.March.Advance + Js.Max(-EaseLess, Js.Min(EaseMore, EaseDress * along));
+            double pace = d.Command.Command.March.Advance + (along > 0 ? Js.Min(EaseMore, EaseDress * along) : EaseWait * along);
+            bool waits = pace < EaseLeast;
+            fighter.WalkSpeed = waits ? (double?)null : pace;
             fighter.JsSet("walkSpeed");
-            fighter.Move = 1;
+            fighter.Move = waits ? 0 : 1;
             fighter.JsSet("move");
             fighter.Strafe = 0;
             fighter.JsSet("strafe");
