@@ -189,20 +189,31 @@ namespace Hacs.Sim.AI
             double[] left = { -heading[1], heading[0] };
             double ahead = double.NegativeInfinity;
             double half = 0;
+            var aheads = new List<double>();
             foreach (double[] place in places) // js-for-of
             {
                 double[] offset = { place[0] - centre[0], place[1] - centre[1] };
-                ahead = Js.Max(ahead, offset[0] * heading[0] + offset[1] * heading[1]);
+                aheads.Add(offset[0] * heading[0] + offset[1] * heading[1]);
                 half = Js.Max(half, System.Math.Abs(offset[0] * left[0] + offset[1] * left[1]));
             }
-            double gap = double.PositiveInfinity;
-            foreach (Fighter foe in EnemyLine(world, corner)) // js-for-of
+            // (Unity's own, as the enemy's line below: the march's front is where its body's front stands. Of ten places or more, one in ten may lie before it: a thrown rider who
+            // joined the march where he fell, far ahead among the enemy, made his whole side's advance a charge from where it stood.)
+            Js.StableSort(aheads, (a, b) => b - a);
+            if (aheads.Count > 0) ahead = aheads[aheads.Count / 10];
+            // (Unity's own: the enemy's line is where his body stands, not his foremost man. Of ten men or more, one in ten may stand before the march's front without its
+            // becoming a charge: a thrown rider, a man run out ahead of his ranks. They set a whole army running from far off, and it arrived strung out. Under ten, the nearest, as the page.)
+            List<Fighter> line = EnemyLine(world, corner);
+            int before = line.Count / 10;
+            var gaps = new List<double>();
+            foreach (Fighter foe in line) // js-for-of
             {
                 double[] offset = { foe.X[P.Pelvis * 3] - centre[0], foe.X[P.Pelvis * 3 + 2] - centre[1] };
                 double along = offset[0] * heading[0] + offset[1] * heading[1];
                 if (along < 0 || System.Math.Abs(offset[0] * left[0] + offset[1] * left[1]) > half + d.Command.Command.March.ChargeAt) continue;
-                gap = Js.Min(gap, along - ahead);
+                gaps.Add(along - ahead);
             }
+            Js.StableSort(gaps, (a, b) => a - b);
+            double gap = gaps.Count > before ? gaps[before] : gaps.Count == line.Count && gaps.Count > 0 ? gaps[gaps.Count - 1] : double.PositiveInfinity;
             return new Front { Ahead = ahead, Half = half, Gap = gap };
         }
 
