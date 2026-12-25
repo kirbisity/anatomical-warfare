@@ -376,7 +376,7 @@ namespace Hacs.Viewer.Showcase.Fx
         /// Stand a fire under each enabled torch light (the head just under the light), step them to <paramref name="seconds"/> (the fight's time), flicker the
         /// lights round <paramref name="intensity"/> (no more than the eye takes at <paramref name="exposure"/> stops, <see cref="FireRules.FlameMost"/>), and give the nearest <see cref="FireSpec.ShadowedLights"/> their shadows.
         /// </summary>
-        public void Update(IReadOnlyList<Light> lights, double seconds, Vector3 eye, float intensity = FireRules.TorchIntensity, float reach = 1f, float exposure = -99f)
+        public void Update(IReadOnlyList<Light> lights, double seconds, Vector3 eye, float intensity = FireRules.TorchIntensity, float reach = 1f, float exposure = -99f, float snow = 1f)
         {
             _root.SetActive(On);
             if (!On) return;
@@ -400,7 +400,7 @@ namespace Hacs.Viewer.Showcase.Fx
                     f.Pole.localPosition = new Vector3(0, -h * 0.5f, 0);
                 }
                 Color warm = l.color.linear;
-                l.intensity = Mathf.Min(intensity, FireRules.FlameMost(exposure, l.transform.position.y - Ground(l.transform.position), warm.maxColorComponent)) * FireRules.Flicker(seconds, i);
+                l.intensity = Mathf.Min(intensity, FireRules.FlameMost(exposure, l.transform.position.y - Ground(l.transform.position), warm.maxColorComponent, FireRules.GroundWhite(snow))) * FireRules.Flicker(seconds, i);
                 l.range = _spec.LightRange * reach;
                 _rank.Add(((l.transform.position - eye).sqrMagnitude, i));
             }

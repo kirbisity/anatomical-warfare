@@ -44,7 +44,9 @@ namespace Hacs.Viewer.Showcase.Places
         {
             PlaceWeatherLook night = BlueHour.Copy();
             night.Name = "moonfield";
-            night.Exposure = 0.8f; night.SunGain = 2f; night.RimSteel = 0.8f;
+            // (seen live at Agincourt: at the blue hour's values the harnesses and the mud were one black; a stop and three quarters up by the moon, the helmets, the wet furrows and the shirts
+            // read and the wood's foot stays black; less colour, as an eye by the moon has; the far haze the night's own, where the day's re-hued lay a blue-white band under the sky)
+            night.Exposure = 1.9f; night.SunGain = 4f; night.RimSteel = 1.2f; night.Saturation = -32f; night.NightHazeLight = 3f;
             return night;
         }
 

@@ -79,6 +79,7 @@ namespace Hacs.Viewer.Showcase
         private global::Hacs.Viewer.Showcase.Fx.SplashFx _splash;
         private global::Hacs.Viewer.Showcase.Fx.HitFx _hits;
         private int _torchesWanted;
+        private float _lyingSnow;   // (the snow on the place's ground, 0..1: how bright a flame may burn there)
         /// <summary>A replay with no cut strikes its record's impacts (round 2); off: as before (the capture's "before").</summary>
         public static bool ReplayImpacts = true;
         private Volume _switchVolume;
@@ -1618,7 +1619,7 @@ namespace Hacs.Viewer.Showcase
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
             Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -_switchAdjust.postExposure.value)));
-            _stage?.Dressing?.HoldLamps(_switchAdjust.postExposure.value);
+            _stage?.Dressing?.HoldLamps(_switchAdjust.postExposure.value, _lyingSnow);
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
             if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
         }
@@ -1714,6 +1715,7 @@ namespace Hacs.Viewer.Showcase
             if (_dofVolume != null && !p.Dof) _dofVolume.weight = 0;
             ShowcaseLook l = LookHere(_lookHere2);
             // (lane 5, round 2: a place whose look says night stands torches round the fight though its look names none; they are its key light)
+            _lyingSnow = Shown != null ? (float)(Places.PlaceLookApplier.Resolve(Shown)?.Data?.Snow ?? 0) : 0f;
             bool nightPlace = Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
             _torchesWanted = global::Hacs.Viewer.Showcase.Fx.FireRules.TorchesFor(l.Torches, nightPlace);
             // (round 5: the Night family's places are electric (the subway, the arena, the port): their key light is their own lamps, no flames stand round the fight)
@@ -2084,7 +2086,7 @@ namespace Hacs.Viewer.Showcase
                 Places.PlaceWeatherLook fireLook = OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
                 float torchGain = fireLook != null ? fireLook.Torches : 1f;
                 _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position, global::Hacs.Viewer.Showcase.Fx.FireRules.TorchIntensity * torchGain, fireLook != null && fireLook.TorchReach > 0f ? fireLook.TorchReach : Mathf.Sqrt(torchGain),
-                    _switchAdjust != null ? _switchAdjust.postExposure.value : -99f);
+                    _switchAdjust != null ? _switchAdjust.postExposure.value : -99f, _lyingSnow);
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("fire");
             if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAtFn); }

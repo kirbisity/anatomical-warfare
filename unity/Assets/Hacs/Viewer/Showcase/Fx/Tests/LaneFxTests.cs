@@ -574,13 +574,15 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
         [Test]
         public void AFlameNeverBurnsTheSnowUnderItWhite()
         {
+            float snow = FireRules.GroundWhite(1f), stone = FireRules.GroundWhite(0f);
             foreach (float exposure in new[] { -1f, 0f, 2f, 4f })
                 foreach (float height in new[] { 0.1f, 0.5f, 1.2f, 2.3f, 6f })
                 {
-                    float most = FireRules.FlameMost(exposure, height, 1f), way = Mathf.Max(height, 0.5f);
-                    Assert.AreEqual(FireRules.SnowMost, most * FireRules.SnowWhite * Mathf.Pow(2f, exposure) / (way * way), 1e-3f, "the snow straight under it");
+                    float most = FireRules.FlameMost(exposure, height, 1f, snow), way = Mathf.Max(height, 0.5f);
+                    Assert.AreEqual(FireRules.GroundMost, most * snow * Mathf.Pow(2f, exposure) / (way * way), 1e-3f, "the snow straight under it");
                 }
-            Assert.Less(FireRules.FlameMost(2f, 2.3f, 1f), FireRules.FlameMost(0f, 2.3f, 1f), "an eye opened to the dark takes less of it");
+            Assert.Less(FireRules.FlameMost(2f, 2.3f, 1f, snow), FireRules.FlameMost(0f, 2.3f, 1f, snow), "an eye opened to the dark takes less of it");
+            Assert.Greater(FireRules.FlameMost(2f, 2.3f, 1f, stone), FireRules.FlameMost(2f, 2.3f, 1f, snow), "a darker ground bears more");
         }
 
         [Test]
