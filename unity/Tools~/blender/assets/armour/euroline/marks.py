@@ -20,10 +20,11 @@ FIELD, SECOND = 'cloth', 'trim'
 # ---- the charges, drawn flat: x to the viewer's right, y up, one unit high
 LILY = [(0, .50), (.09, .30), (.10, .10), (.07, .0), (.20, .14), (.33, .13), (.38, -.02), (.30, -.10), (.24, -.02), (.16, -.06), (.10, -.14), (.17, -.14), (.17, -.22), (.08, -.22), (.12, -.38), (0, -.50)]
 LILY = LILY + [(-x, y) for x, y in LILY[-2:0:-1]]
-PASSANT = [(-.62, .10), (-.55, .30), (-.40, .34), (-.30, .26), (-.10, .22), (.20, .24), (.42, .22), (.55, .34), (.52, .48), (.36, .46), (.40, .56), (.62, .54), (.70, .38), (.58, .18), (.58, -.04), (.50, -.18), (.60, -.40), (.46, -.42),
-           (.36, -.20), (.26, -.08), (.04, -.06), (-.14, -.10), (-.12, -.40), (-.27, -.42), (-.28, -.16), (-.38, -.04), (-.48, -.06), (-.58, -.22), (-.72, -.16), (-.58, .0)]
-RAMPANT = [(-.10, .50), (-.30, .46), (-.36, .34), (-.28, .28), (-.22, .20), (-.42, .20), (-.46, .10), (-.24, .06), (-.40, -.04), (-.34, -.14), (-.16, -.08), (-.06, -.16), (-.26, -.30), (-.28, -.46), (-.12, -.44), (-.08, -.32), (.06, -.26),
-           (.02, -.40), (.10, -.52), (.24, -.48), (.20, -.34), (.26, -.16), (.38, .02), (.46, .24), (.36, .40), (.30, .24), (.24, .06), (.18, .24), (.10, .40), (.02, .46)]
+PASSANT = [(-.74, .22), (-.80, .40), (-.62, .47), (-.44, .38), (-.36, .22), (-.10, .17), (.16, .20), (.42, .16), (.55, .22), (.66, .38), (.60, .50), (.74, .52), (.82, .36), (.72, .12), (.62, .02), (.64, -.12), (.56, -.24), (.66, -.40),
+           (.46, -.42), (.38, -.22), (.26, -.10), (.02, -.12), (-.14, -.14), (-.06, -.40), (-.26, -.42), (-.32, -.18), (-.44, -.10), (-.60, -.06), (-.84, -.16), (-.90, -.02), (-.70, .08), (-.86, .12)]
+RAMPANT = [(-.16, .50), (-.34, .46), (-.42, .34), (-.30, .28), (-.22, .20), (-.36, .20), (-.52, .26), (-.56, .14), (-.36, .06), (-.20, .06), (-.30, -.04), (-.48, -.04), (-.48, -.16), (-.28, -.18), (-.10, -.12), (-.02, -.20), (-.16, -.32), (-.34, -.34),
+           (-.34, -.48), (-.12, -.48), (.08, -.34), (.10, -.50), (.30, -.50), (.28, -.32), (.24, -.14), (.36, -.08), (.40, .08), (.30, .20), (.32, .34), (.46, .42), (.40, .52), (.22, .44), (.18, .26), (.26, .10), (.22, .0), (.12, .16), (.06, .34),
+           (-.02, .44)]
 
 
 def ears(poly):
@@ -51,6 +52,7 @@ def ears(poly):
 
 def charge(kit, on, poly, y, phi, high, zone, broad=1.0):
     """A charge sewn on a cloth. `on`(y, phi, out): places on it, the way out there, what they ride. The viewer's right is the way the azimuth falls."""
+    poly = poly if kit.near or len(poly) < 9 else poly[::2]
     q = np.asarray(poly, float) * [high * broad, high]
     f = ears(poly)
     p, _, _ = on(np.array([y]), np.array([phi]), .003)
@@ -167,7 +169,7 @@ def lilies(y, phi, size):
 
 
 def leopards(y, phi, size):
-    return [(PASSANT, y + d * size * 1.12, phi, size, GOLD) for d in (1, 0, -1)]
+    return [(PASSANT, y + d * size * 1.06, phi, size, GOLD) for d in (1, 0, -1)]
 
 
 def faces(q):
@@ -177,15 +179,15 @@ def faces(q):
 
 # ---- the pleated skirt of 1500 to 1525
 
-BASE = [(.660, .186, .192, .214), (.72, .182, .190, .211), (.80, .176, .186, .205), (.88, .168, .179, .196), (.95, .157, .165, .180), (1.00, .139, .146, .155), (1.04, .112, .116, .127), (1.066, .0865, .0820, .0950), (1.085, .0845, .0795, .0925)]
-WAIST80, FOOT80, PLEATS = 1.070, .690, 18
+BASE = [(.660, .180, .188, .205), (.72, .178, .186, .203), (.80, .174, .183, .199), (.88, .167, .177, .191), (.95, .157, .165, .177), (1.00, .141, .147, .155), (1.04, .115, .118, .129), (1.066, .0865, .0820, .0950), (1.085, .0845, .0795, .0925)]
+WAIST80, FOOT80, PLEATS = 1.070, .690, 20
 
 
-def base_on(kit, y, phi, out=0.0):
+def base_on(kit, y, phi, out=0.0, pleated=True):
     y, phi = (np.array(x, float) for x in np.broadcast_arrays(y, phi))
     L = np.array(BASE)
     r = oval(phi, *[np.interp(y, L[:, 0], L[:, i]) for i in (1, 2, 3)], n=2.1)
-    fold = smooth(1.060, .90, y) * (.0085 if kit.near else 0) * (np.cos(phi * PLEATS) * .5 - .5)
+    fold = -smooth(1.064, .95, y) * (.0120 if kit.near and pleated else 0) * np.clip(-np.cos(phi * PLEATS), 0, 1) ** .8
     r = r + fold + out
     c, s = np.cos(phi), np.sin(phi)
     p = np.stack([-.022 + r * c, y, r * s], -1) * kit.k
@@ -210,7 +212,7 @@ def base(kit, field, charges, lines=()):
         row = np.repeat(np.arange(len(y) - 1), cols * 2)
         parts.append(back.keep(row >= len(y) - 4))
         parts.append(border(tube(p[-1][::2], .0026, W.reshape(Y.shape + (-1,))[-1][::2], GOLD, 3, up=n[-1][::2])))
-    on = lambda yy, f, o: base_on(kit, yy, f, o)
+    on = lambda yy, f, o: base_on(kit, yy, f, o, False)        # (sewn over the pleats)
     if not kit.far:
         parts += [charge(kit, on, *c) for c in charges]
     return Mesh.join(parts)
@@ -290,17 +292,17 @@ def billets(kit):
     """Eleven: four, three and four, between the straps of the covered breast and on its skirt."""
     on = lambda y, f, o: wh.lay(kit, y, f, o)
     parts = []
-    for y, at in ((1.206, (-50, -21, 29, 56)), (1.108, (-40, 4, 47)), (.968, (-50, -20, 28, 57))):
+    for y, at in ((1.206, (-47, -20, 28, 55)), (1.106, (-38, 4, 46)), (.966, (-50, -21, 29, 58))):
         for a in at:
             parts.append(charge(kit, on, [(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)], y, r_(a), .052, WHITE, .56))
     return Mesh.join(parts)
 
 
 def build(kit):
-    f, e, s = .090, .076, .30
-    chief, foot = 1.215, .950
+    f, e, s = .080, .068, .32
+    chief, foot = 1.172, .935
     france = lambda y, a: lilies(y, a, f)
-    royal = faces(france(chief, -s * 1.15) + leopards(chief, s * 1.30, e) + leopards(foot, -s * 1.35, e) + france(foot, s * 1.15))
+    royal = faces(france(chief, -s * 1.15) + leopards(chief + .004, s * 1.28, e) + leopards(foot, -s * 1.35, e) + france(foot, s * 1.15))
     albret = faces(france(chief, -s * 1.15) + france(foot, s * 1.15))
     many = [(LILY, y, (i + .5 * (j % 2)) * 2 * np.pi / 12, .072, GOLD) for j, y in enumerate((.930, .840, .750)) for i in range(12)]
     out = {'k00.tabard.england': tabard(kit, quarters(FIELD, SECOND), royal), 'k00.tabard.albret': tabard(kit, quarters(FIELD, SECOND), albret),
@@ -322,8 +324,9 @@ def _dressed():
     harness = [p for p in knight1480.OUTFITS['knight1480'] if p not in _1480]
     helm = ['helmet.k80.armet', 'helmet.k80.armetVisor', 'k80.gorget']
     out = {n: helm + harness + ['k80.base.' + b] for n, b in (('general.cordoba', 'cordoba'), ('general.nemours', 'nemours'), ('general.order', 'order'), ('general.france', 'france'))}
-    out['general.england'] = ['helmet.crown'] + wh.OUTFITS['white1415'] + ['k00.tabard.england']
-    out['general.albret'] = wh.OUTFITS['white1415'] + ['k00.tabard.albret']
+    white = [p for p in wh.OUTFITS['white1415'] if p != 'k00.fauld']        # (all under the tabard)
+    out['general.england'] = ['helmet.crown'] + white + ['k00.tabard.england']
+    out['general.albret'] = white + ['k00.tabard.albret']
     out['general.beaumanoir'] = wh.OUTFITS['covered1351'] + ['k00.billets']
     return out
 
