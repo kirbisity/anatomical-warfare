@@ -132,6 +132,46 @@ namespace Hacs.Player
             finally { LiveKeyboard.Focused = real; global::Hacs.Prefs.PlayersRun.Now = false; }
         }
 
+        /// <summary>-hacsWalk loading-KEY: the loading card of a battle, stills at 1, 3 and 6 s of its loading (the first frame after each); then Esc, and the menu stands.</summary>
+        private IEnumerator WalkLoading(string key)
+        {
+            System.Func<bool> real = LiveKeyboard.Focused;
+            LiveKeyboard.Focused = () => true;
+            try
+            {
+                yield return Step(key + ": its loading card", LoadingStills(key), null);
+#if ENABLE_INPUT_SYSTEM
+                if (GameSession.Current.Phase != GamePhase.Loading) { yield return Home(); yield return Step("loading once more", Begun(key), null); }
+                yield return Step("Esc: the menu again", EscFromLoading(), "04-menu");
+#endif
+                yield return Home();
+            }
+            finally { LiveKeyboard.Focused = real; }
+        }
+
+        private IEnumerator Begun(string key)
+        {
+            Expect(MenuRouter.StartGame(BigBattle.Of(key)), "the battle '" + key + "' was refused");
+            yield return Until(() => LiveGameFlow.Running != null, 60, "the live scene");
+        }
+
+        private IEnumerator LoadingStills(string key)
+        {
+            double from = Time.realtimeSinceStartupAsDouble;
+            yield return Begun(key);
+            int taken = 0;
+            foreach (int second in new[] { 1, 3, 6 })
+            {
+                while (Time.realtimeSinceStartupAsDouble - from < second && GameSession.Current.Phase == GamePhase.Loading) yield return null;
+                yield return new WaitForEndOfFrame();
+                if (GameSession.Current.Phase != GamePhase.Loading) { Note("loaded before the still at " + second + " s"); break; }
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(_dir, _walkPath + "-0" + ++taken + "-loading-" + second + "s.png"));
+                Note("still " + second + " s at " + (Time.realtimeSinceStartupAsDouble - from).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " s");
+                yield return null;
+            }
+            Expect(taken > 0, "it had loaded before the first still");
+        }
+
         private IEnumerator Failed()
         {
             Expect(MenuRouter.StartGame(GameRequest.Versus("plate", "tosei", "colosseum", 7, 0)), "the duel was refused");
@@ -145,6 +185,11 @@ namespace Hacs.Player
         {
             Expect(MenuRouter.StartGame(GameRequest.Versus("plate", "tosei", "colosseum", 7, 0)), "the duel was refused");
             yield return Until(() => LiveGameFlow.Running != null, 60, "the live scene");
+            yield return EscFromLoading();
+        }
+
+        private IEnumerator EscFromLoading()
+        {
             Expect(GameSession.Current.Phase == GamePhase.Loading, "it no longer loads: " + GameSession.Current.Phase);
             var board = UnityEngine.InputSystem.Keyboard.current;
             UnityEngine.InputSystem.InputSystem.QueueStateEvent(board, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Escape));
