@@ -81,6 +81,24 @@ namespace Hacs.Sim.Tests.Bench
             return near < 3 ? "target, stands (near)" : "target, stands (far)";
         }
 
+        /// <summary>Why a man who does nothing does not strike at the enemy he could reach from where he stands; null where he can reach none.</summary>
+        private static string InReach(AiData d, World world, Fighter man, double busyFor)
+        {
+            Fighter at = null;
+            foreach (Fighter foe in world.Fighters)
+                if (foe.Corner != man.Corner && Up(foe) && foe.Mount == null && Apart(man, foe) < Wounding.ReachOf(man) + foe.Body.Lengths.HeadRadius + 0.1 && (at == null || Apart(man, foe) < Apart(man, at))) at = foe;
+            if (at == null) return null;
+            if (AiFns.LineBlocked(d, world, man, at, d.Ai.Ai.LineOfFire)) return "a comrade in the line";
+            if (man.AiBreather != null) return "winded";
+            if (man.Focus != at.Id) return "minds another";
+            if (man.WaitingAt != null && world.Time - man.WaitingAt.Value < 0.3) return "waits his turn";
+            if (man.RelievedAt != null && world.Time - man.RelievedAt.Value < d.Formation.Drill.Relief) return "relieved";
+            if (man.AiCadence?.Name == "move" || man.AiCadence?.Name == "retreat") return "holds off";
+            if (man.AiRoom != null) return "makes room for his point";
+            if (man.Cooldown > 0) return "between blows";
+            return man.Slot == null ? "strikes not, loose" : man.InFront == true ? "strikes not, front" : "strikes not, behind";
+        }
+
         internal static SortedDictionary<string, double> Fought(string battle, int seed, out string words, StringBuilder stills)
         {
             World world = BodyDumpBench.Started(battle, seed, out ControlPlay play, out SimHost sim);
@@ -123,10 +141,12 @@ namespace Hacs.Sim.Tests.Bench
                     Add(who + " | " + reason, every);
                     Add(who, every);
                     if (reason == "fighting" || reason == "shooting" || reason == "moving" || reason == "running") continue;
+                    string within = Shoots(man) || reason == "shaken" ? null : InReach(play.Ai, world, man, now - busyAt[i]);
+                    if (within != null) Add(who + " | REACH " + within, every);
                     Add(who + " | near " + (near < 3 ? "<3" : near < 6 ? "3-6" : near < 12 ? "6-12" : ">12"), every);
                     if (WayOpen(play.Ai, world, man, near < 3 ? 3 : 8)) Add(who + " | OPEN " + reason, every);
                     if (stills != null && steps % 600 == 1)
-                        stills.Append(string.Join("\t", battle, seed, now.ToString("0"), man.Id, who, reason, "x" + X(man).ToString("0.0"), "z" + Z(man).ToString("0.0"), "near" + near.ToString("0.0"),
+                        stills.Append(string.Join("\t", battle, seed, now.ToString("0"), man.Id, who, reason + (within == null ? "" : " / " + within), "x" + X(man).ToString("0.0"), "z" + Z(man).ToString("0.0"), "near" + near.ToString("0.0"),
                             "foe" + (foe == null ? "-" : foe.Id + "@" + X(foe).ToString("0.0") + "," + Z(foe).ToString("0.0") + " " + foe.State + (foe.Mount != null ? " mounted" : "")),
                             "move" + man.Move.ToString("0.00") + "/" + (man.Strafe ?? 0).ToString("0.00"), "goto" + (man.GoTo == null ? "-" : "y"), "wind" + man.Stamina.ToString("0.00"), "fear" + (man.Fear ?? 0).ToString("0.00"),
                             "hold" + LeaderHolds(play.Ai, world, man, foe).ToString("0.00"), "cad" + (man.AiCadence?.Name ?? "-"), man.Style, man.Weapon?.Held == true ? man.Weapon.Kind : "none")).Append('\n');
