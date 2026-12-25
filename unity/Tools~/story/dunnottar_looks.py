@@ -33,7 +33,7 @@ LOOKS = [
   "A lamp burns before the old tombs, filled tonight. Candle ends stand on every step of the stair beside it.", "古墓前点着一盏灯，油是今晚添的。旁边的楼梯，每一级上都有蜡烛头。"),
  ("yett_bar", "look", "watergate", (149.5, 52.5), 38, "The postern's bar", "后门的门闩",
   "The bar is worn smooth on this side only. This door has let people out, and never in.", "门闩只有这一侧磨得光滑。这扇门放人出去，从不放人进来。"),
- ("tallies", "read", "cave", (153.6, 53.0), 5, "Chalk on the cave wall", "洞壁上的粉笔记号",
+ ("tallies", "read", "cave", (151.2, 54.6), 5, "Chalk on the cave wall", "洞壁上的粉笔记号",
   "Chalk: a bell and a wave, a bell and bare stones, over and over. By every second row of bare stones, a small bowl.", "粉笔记号：一口钟，一道浪；一口钟，一片裸石，反反复复。每隔一行裸石，旁边画着一只小碗。"),
  ("grille", "look", "seagate", (210.6, 23.4), 4, "The grille", "铁栅",
   "The grille was made to keep a sea out. It is rusted through at the foot, where the water never stops working.", "这道铁栅本是用来挡海的。根部已经锈穿，海水在那里从不歇手。"),
@@ -59,7 +59,7 @@ LOOKS = [
   "The lamp is trimmed and full. It stands where the sea can see it, not where a man could read by it.", "灯芯剪过，油是满的。它放在海上看得见的地方，不是放在人能借光读书的地方。"),
  ("service_stair", "look", "kitchen", (202.6, 44.9), 44, "The service stair", "仆役楼梯",
   "A stair behind the hearth, greasy at the height of a hand. Seven dishes go up it. Six men's, and one better.", "炉灶后有一道楼梯，齐手高处一片油腻。每回端上去七份，六份是兵的，一份好些。"),
- ("scratched_boat", "look", "sump", (201.6, 31.4), 10, "Scratched on the stone", "石头上的刻痕",
+ ("scratched_boat", "look", "sump", (201.0, 35.4), 10, "Scratched on the stone", "石头上的刻痕",
   "Low on the wall somebody has scratched a boat with a nail, and in it two men of one size.", "墙脚有人用钉子刻了一条船，船上两个人，一般高。"),
  ("his_face", "look", "sump", None, None, "The man under the iron", "铁面下的人",
   "You turn him to the light. Under the iron is your own face, thinner. It is John.", "你把他翻向亮处。铁面之下是你自己的脸，只是更瘦。是约翰。"),
@@ -75,6 +75,8 @@ if __name__ == "__main__":
         s = O(kind="look", id=id, area=area, at=list(at), reach=1.5)
         if y is not None: s["y"] = y
         spots.append(s)
-    place = O(version=1, kind="story-place", id="dunnottar", slice=5, areas=O(), ground=[], spots=spots)
+    place = O(version=1, kind="story-place", id="dunnottar", slice=5, areas=O(), ground=[], spots=spots,
+              # (a candle end by the reader's book and one by the order: enough to read by, and enough to be seen by)
+              lights=[O(at=[171.0, -2.9], reach=3, lit=0.45, y=47, show="candle"), O(at=[179.9, 1.4], reach=2.6, lit=0.4, y=50, show="candle")])
     with open(sys.argv[1] + "/place-looks.json", "w", encoding="utf-8", newline="\n") as f: json.dump(place, f, ensure_ascii=False, indent=1); f.write("\n")
     print("dunnottar looks:", len(LOOKS), "things to look at,", len(spots), "with a place")

@@ -93,6 +93,135 @@ namespace Hacs.Story
             return Out(y, 0.02, 0.15);
         }
 
+        /// <summary>One beat of a heart as one hears one's own: two dull knocks, the second softer.</summary>
+        public static float[] Heart()
+        {
+            var y = new double[(int)(0.7 * Rate)];
+            foreach (double[] knock in new[] { new[] { 0.02, 1, 52 }, new[] { 0.3, 0.62, 64 } })
+                for (int i = (int)(knock[0] * Rate); i < y.Length; i++)
+                {
+                    double t = (double)i / Rate - knock[0];
+                    y[i] += knock[1] * Math.Min(1, t / 0.012) * Math.Exp(-t / 0.055) * Math.Sin(2 * Math.PI * knock[2] * t);
+                }
+            return Out(y, 0.005, 0.1);
+        }
+
+        /// <summary>Coals ticking for some seconds: small dry cracks, some alone, some in a run, and once a little fall of ash.</summary>
+        public static float[] Embers(double seconds = 4)
+        {
+            var noise = new Noise(21);
+            double[] dry = new double[(int)(seconds * Rate)], y = new double[dry.Length];
+            double at = 0.1;
+            while (at < seconds - 0.4)
+            {
+                int run = noise.Unit() < 0.3 ? 4 : 1;
+                for (int k = 0; k < run && at < seconds - 0.4; k++)
+                {
+                    int i = (int)(at * Rate), wide = (int)(Rate * (0.0006 + 0.0016 * noise.Unit()));
+                    double loud = 0.25 + 0.75 * noise.Unit() * noise.Unit();
+                    for (int n = 0; n < wide; n++) dry[i + n] += noise.Next() * loud;
+                    at += 0.02 + 0.07 * noise.Unit();
+                }
+                at += 0.12 + 0.75 * noise.Unit();
+            }
+            int fall = (int)(0.62 * dry.Length), long_ = (int)(0.5 * Rate);
+            for (int n = 0; n < long_ && fall + n < dry.Length; n++) dry[fall + n] += noise.Next() * 0.05 * Math.Sin(Math.PI * n / long_);
+            Ring(dry, y, 2600, 1500, 1);
+            Ring(dry, y, 5200, 2600, 0.7);
+            Ring(dry, y, 900, 500, 0.4);
+            return Out(y, 0.01, 0.1);
+        }
+
+        /// <summary>A straw mat drawn up and let fall: a long rustle, and a flat soft clap.</summary>
+        public static float[] Mats()
+        {
+            var noise = new Noise(33);
+            double[] dry = new double[(int)(1.5 * Rate)], y = new double[dry.Length];
+            for (int i = 0; i < dry.Length; i++)
+            {
+                double t = (double)i / Rate, drawn = t < 0.75 ? Math.Pow(Math.Sin(Math.PI * t / 0.75), 0.8) * (0.55 + 0.45 * Math.Abs(Math.Sin(2 * Math.PI * 7.3 * t))) : 0;
+                dry[i] = noise.Next() * (drawn * 0.6 * (noise.Unit() < 0.5 ? 1 : 0.3) + (t >= 0.95 ? 1.3 * Math.Exp(-(t - 0.95) / 0.05) : 0));
+            }
+            Ring(dry, y, 1700, 1400, 1);
+            Ring(dry, y, 3600, 2400, 0.7);
+            Ring(dry, y, 320, 260, 0.6);
+            return Out(y, 0.02, 0.15);
+        }
+
+        /// <summary>Snow off a roof: it slides, hissing, and is a soft weight on the ground.</summary>
+        public static float[] Snowfall()
+        {
+            var noise = new Noise(45);
+            double[] dry = new double[(int)(2 * Rate)], y = new double[dry.Length];
+            for (int i = 0; i < dry.Length; i++)
+            {
+                double t = (double)i / Rate;
+                dry[i] = noise.Next() * (t < 1.1 ? 0.35 * Math.Pow(t / 1.1, 1.6) : 1.1 * Math.Exp(-(t - 1.1) / 0.11));
+            }
+            Ring(dry, y, 110, 90, 1.5);
+            Ring(dry, y, 420, 380, 0.7);
+            Ring(dry, y, 2400, 2200, 0.35);
+            return Out(y, 0.05, 0.3);
+        }
+
+        /// <summary>
+        /// A man saying a few low words that nobody could write down: a throat, a mouth that opens and shuts four or five times a second, the voice falling at the end. A stand-in until
+        /// men have been recorded; behind a wall it may pass.
+        /// </summary>
+        public static float[] Talk(int man)
+        {
+            var noise = new Noise((uint)(300 + man));
+            int said = 4 + man % 3;
+            double pitch = 96 + 11 * (man % 4), long_ = 0;
+            var parts = new double[said][];
+            for (int k = 0; k < said; k++)
+            {
+                double lasts = 0.13 + 0.12 * noise.Unit(), rest = k == 1 && man % 2 == 0 ? 0.22 : 0.03 + 0.04 * noise.Unit();
+                parts[k] = new[] { long_, lasts, 330 + 380 * noise.Unit(), 850 + 900 * noise.Unit(), 0.6 + 0.4 * noise.Unit() };
+                long_ += lasts + rest;
+            }
+            double[] y = new double[(int)((long_ + 0.15) * Rate)];
+            for (int k = 0; k < said; k++)
+            {
+                double[] part = parts[k], throat = new double[y.Length];
+                double at = part[0];
+                while (at < part[0] + part[1])
+                {
+                    double u = (at - part[0]) / part[1], swell = Math.Sin(Math.PI * Math.Pow(u, 0.7)) * part[4];
+                    int i = (int)(at * Rate), wide = Rate / 320;
+                    for (int n = 0; n < wide && i + n < y.Length; n++) throat[i + n] += swell * (1 - (double)n / wide);
+                    at += (1 + 0.02 * noise.Next()) / (pitch * (1.12 - 0.24 * (part[0] + u * part[1]) / long_) * (1 + 0.05 * Math.Sin(6 * at)));
+                }
+                for (int n = (int)(part[0] * Rate); n < (int)((part[0] + part[1]) * Rate) && n < y.Length; n++) throat[n] += noise.Next() * 0.02;
+                Ring(throat, y, part[2], 90, 1);
+                Ring(throat, y, part[3], 130, 0.45);
+                Ring(throat, y, 2450, 220, 0.16);
+            }
+            return Out(y, 0.01, 0.08);
+        }
+
+        /// <summary>A dog a long way off: two or three barks and nothing more. A stand-in.</summary>
+        public static float[] Dog()
+        {
+            var noise = new Noise(77);
+            var y = new double[(int)(2.2 * Rate)];
+            foreach (double at in new[] { 0.05, 0.62, 1.4 })
+            {
+                var throat = new double[y.Length];
+                double t = 0;
+                while (t < 0.16)
+                {
+                    int i = (int)((at + t) * Rate), wide = Rate / 900;
+                    double swell = Math.Sin(Math.PI * Math.Pow(t / 0.16, 0.5));
+                    for (int n = 0; n < wide && i + n < y.Length; n++) throat[i + n] += swell * (1 - (double)n / wide) + noise.Next() * 0.15 * swell;
+                    t += 1 / (430 - 900 * t);
+                }
+                Ring(throat, y, 780, 260, 1);
+                Ring(throat, y, 1500, 420, 0.6);
+            }
+            return Out(y, 0.01, 0.2);
+        }
+
         // A resonance laid over what is there: `source` through a band round `hertz`, `wide` Hz.
         private static void Ring(double[] source, double[] into, double hertz, double wide, double loud)
         {

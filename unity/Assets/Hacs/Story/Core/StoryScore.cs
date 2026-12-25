@@ -7,7 +7,7 @@ using System.Collections.Generic;
 namespace Hacs.Story
 {
     /// <summary>A sound to play: a recorded set by its name, or a tone of the game's own (StoryTones: "bell", "snore-0" ..., "slab").</summary>
-    public struct StorySound
+    public struct StoryCue
     {
         public string Set, Tone;
         /// <summary>Where, in the simulation's space [x, y, z].</summary>
@@ -23,21 +23,24 @@ namespace Hacs.Story
     }
 
     /// <summary>The air at the player's ear: each bed's level (dB; -infinity: none) and the pitch above which it is dulled (Hz).</summary>
-    public struct StoryAir
+    public struct StoryBeds
     {
         public double Wind, Rain, Roof, Surf, Dull;
     }
 
-    public sealed class StorySounds
+    public sealed class StoryScore
     {
         /// <summary>The seconds between two strokes of the bell; the levels a metre off (dB).</summary>
         public double Between = 1.7, BellLevel = 112, SnoreLevel = 63, GroanLevel = 70, DripLevel = 56, ChainLevel = 94, SlamLevel = 102, CreakLevel = 76, SlabLevel = 80;
+
+        /// <summary>How strong a storm stands over the place now, 0 (rain and wind as ever) to 1 (its height): the screen's half sets it from the weather it draws.</summary>
+        public double Storm;
 
         private readonly StoryLevel _level;
         private readonly StoryPlace _place;
         private readonly double[] _bell;
         private readonly StoryEar _ear;
-        private readonly List<StorySound> _begun = new List<StorySound>();
+        private readonly List<StoryCue> _begun = new List<StoryCue>();
         private int _bouts = -1;
         private readonly HashSet<string> _open = new HashSet<string>();
         private readonly Dictionary<int, double> _breath = new Dictionary<int, double>();
@@ -45,7 +48,7 @@ namespace Hacs.Story
         private uint _dice = 7;
 
         /// <summary>`bell`: where it hangs [x, y, z]; null: the story has none.</summary>
-        public StorySounds(StoryLevel level, StoryPlace place, double[] bell)
+        public StoryScore(StoryLevel level, StoryPlace place, double[] bell)
         {
             _level = level;
             _place = place;
@@ -63,13 +66,13 @@ namespace Hacs.Story
         public static int Strokes(int bell) => bell + 1;
 
         /// <summary>What begins to sound now, by the card and the time (s) since the last one: each as it reaches the ear, through whatever stands between.</summary>
-        public void Plan(StoryView now, double dt, List<StorySound> into)
+        public void Plan(StoryView now, double dt, List<StoryCue> into)
         {
             _begun.Clear();
             Begin(now, dt, _begun);
             for (int i = 0; i < _begun.Count; i++)
             {
-                StorySound sound = _begun[i];
+                StoryCue sound = _begun[i];
                 if (!sound.Far && now.Ear != null)
                 {
                     sound.Through = _ear.Between(sound.At, now.Ear, now.Open);
@@ -80,7 +83,7 @@ namespace Hacs.Story
             }
         }
 
-        private void Begin(StoryView now, double dt, List<StorySound> into)
+        private void Begin(StoryView now, double dt, List<StoryCue> into)
         {
             if (now == null) return;
             bool anew = now.Bouts != _bouts;
@@ -88,7 +91,7 @@ namespace Hacs.Story
             {
                 if (_bouts >= 0 && now.Why == "rest" && _bell != null)
                     for (int i = 0; i < Strokes(now.Bell); i++)
-                        into.Add(new StorySound { Tone = "bell", Cause = "bell", At = _bell, Level = BellLevel, After = 0.8 + i * Between, Speed = 1, Dull = now.Roofed ? 1400 : double.NaN, Far = true });
+                        into.Add(new StoryCue { Tone = "bell", Cause = "bell", At = _bell, Level = BellLevel, After = 0.8 + i * Between, Speed = 1, Dull = now.Roofed ? 1400 : double.NaN, Far = true });
                 _bouts = now.Bouts;
                 _breath.Clear();
             }
@@ -100,7 +103,7 @@ namespace Hacs.Story
         }
 
         // A way that opened or shut since the last card: by what stands in it. (A new bout's doors are where they are: nothing is heard of them.)
-        private void Doors(StoryView now, bool anew, List<StorySound> into)
+        private void Doors(StoryView now, bool anew, List<StoryCue> into)
         {
             if (now.Open == null) return;
             foreach (StoryDoor door in _place.Doors)
@@ -110,7 +113,7 @@ namespace Hacs.Story
                 if (open) _open.Add(door.Link); else _open.Remove(door.Link);
                 if (anew) continue;
                 // (a way the tide alone shuts has nothing in it that moves)
-                var sound = new StorySound { Cause = "door " + door.Link, At = Before(door, now.Ear), Speed = 1, Dull = double.NaN };
+                var sound = new StoryCue { Cause = "door " + door.Link, At = Before(door, now.Ear), Speed = 1, Dull = double.NaN };
                 if (door.Top - door.Bottom > 3)
                 {
                     // (the portcullis: its chain up and the bars home, or let fall)
@@ -150,7 +153,7 @@ namespace Hacs.Story
         }
 
         // Each sleeper near enough to be heard, by his own slow breath.
-        private void Sleepers(StoryView now, double dt, List<StorySound> into)
+        private void Sleepers(StoryView now, double dt, List<StoryCue> into)
         {
             if (now.Asleep == null) return;
             foreach (double[] man in now.Asleep)
@@ -160,7 +163,7 @@ namespace Hacs.Story
                 next -= dt;
                 if (next <= 0)
                 {
-                    into.Add(new StorySound { Tone = "snore-" + id % 4, Cause = "man " + id, At = new[] { man[0], man[1], man[2] }, Level = SnoreLevel - 3 * (id % 3), Speed = 0.94 + 0.03 * (id % 5), Dull = double.NaN });
+                    into.Add(new StoryCue { Tone = "snore-" + id % 4, Cause = "man " + id, At = new[] { man[0], man[1], man[2] }, Level = SnoreLevel - 3 * (id % 3), Speed = 0.94 + 0.03 * (id % 5), Dull = double.NaN });
                     next = 4.3 + 0.35 * (id % 4) + 0.5 * Unit();
                 }
                 _breath[id] = next;
@@ -168,25 +171,25 @@ namespace Hacs.Story
         }
 
         // The man in the iron: heard where he is; and up the shaft, from the room over it, when he is far below.
-        private void Hole(StoryView now, double dt, List<StorySound> into)
+        private void Hole(StoryView now, double dt, List<StoryCue> into)
         {
             _groan -= dt;
             if (now.Bound == null || now.Ear == null || _groan > 0) return;
             _groan = 11 + 9 * Unit();
             double rise = now.Ear[1] - now.Bound[1];
             StoryLink shaft = _level.Links.Find(l => l.OneWay && l.A == now.Area);
-            if (shaft != null && rise > 12) into.Add(new StorySound { Set = "voice-male-moan", Cause = "the man below", Far = true, At = new[] { now.Ear[0], now.Ear[1] - 5, now.Ear[2] }, Level = GroanLevel - 8, Speed = 0.86, Dull = 700 });
-            else if (Math.Abs(rise) < 8) into.Add(new StorySound { Set = "voice-male-moan", Cause = "the man below", At = now.Bound, Level = GroanLevel, Speed = 0.88, Dull = 1500 });
+            if (shaft != null && rise > 12) into.Add(new StoryCue { Set = "voice-male-moan", Cause = "the man below", Far = true, At = new[] { now.Ear[0], now.Ear[1] - 5, now.Ear[2] }, Level = GroanLevel - 8, Speed = 0.86, Dull = 700 });
+            else if (Math.Abs(rise) < 8) into.Add(new StoryCue { Set = "voice-male-moan", Cause = "the man below", At = now.Bound, Level = GroanLevel, Speed = 0.88, Dull = 1500 });
         }
 
         // Under the rock it drips, here and there about him.
-        private void Water(StoryView now, double dt, List<StorySound> into)
+        private void Water(StoryView now, double dt, List<StoryCue> into)
         {
             _drip -= dt;
             if (_drip > 0 || now.Ear == null || !Under(now.Area)) return;
             _drip = 1.2 + 3.6 * Unit();
             double way = Unit() * 2 * Math.PI, off = 2.5 + 6 * Unit();
-            into.Add(new StorySound
+            into.Add(new StoryCue
             {
                 Set = "drip", Cause = "water", Far = true, At = new[] { now.Ear[0] + Math.Cos(way) * off, now.Ear[1] - 1.4, now.Ear[2] + Math.Sin(way) * off },
                 Level = DripLevel + 6 * Unit(), Speed = 0.85 + 0.35 * Unit(), Dull = double.NaN,
@@ -200,13 +203,81 @@ namespace Hacs.Story
         /// The air where the player stands, `height` metres over the sea. In the open the wind rises with the rock and the rain falls on him; under a roof the rain is on the slates and the
         /// wind is outside; inside the rock there is neither, and the sea comes through the stone, dull.
         /// </summary>
-        public StoryAir Air(StoryView now, double height)
+        public StoryBeds Air(StoryView now, double height)
+        {
+            StoryBeds air = Calm(now, height);
+            // (a storm: the wind swells most, the rain and the sea with it; inside the rock only the sea tells of it)
+            double storm = Math.Max(0, Math.Min(1, Storm));
+            air.Wind += (air.Wind > 30 ? 9 : 2) * storm;
+            air.Rain += 7 * storm;
+            air.Roof += 7 * storm;
+            air.Surf += 4 * storm;
+            return air;
+        }
+
+        private StoryBeds Calm(StoryView now, double height)
         {
             double surf = Math.Max(0, Math.Min(1, now.Surf)), none = double.NegativeInfinity;
             bool shore = _level.HasArea(now.Area) && _level.Area(now.Area).Tier == "shore";
-            if (Under(now.Area) && (now.Roofed || !shore)) return new StoryAir { Wind = 24, Rain = none, Roof = none, Surf = 40 + 22 * surf, Dull = 800 };
-            if (now.Roofed) return new StoryAir { Wind = 38, Rain = none, Roof = 58, Surf = 34 + 30 * surf, Dull = 2400 };
-            return new StoryAir { Wind = 50 + 8 * Math.Max(0, Math.Min(1, height / 55)), Rain = 63, Roof = none, Surf = 44 + 33 * surf, Dull = 20000 };
+            if (Under(now.Area) && (now.Roofed || !shore)) return new StoryBeds { Wind = 24, Rain = none, Roof = none, Surf = 40 + 22 * surf, Dull = 800 };
+            if (now.Roofed) return new StoryBeds { Wind = 38, Rain = none, Roof = 58, Surf = 34 + 30 * surf, Dull = 2400 };
+            return new StoryBeds { Wind = 50 + 8 * Math.Max(0, Math.Min(1, height / 55)), Rain = 63, Roof = none, Surf = 44 + 33 * surf, Dull = 20000 };
+        }
+
+        /// <summary>
+        /// A thunder that is heard now: from a strike so many metres off, that way round (rad), of so much power (0 to 1). It comes from over him, that way; under a roof dull, inside the rock
+        /// duller still and only the nearest at all.
+        /// </summary>
+        public bool Thunder(StoryView now, double metres, double bearing, double power, out StoryCue cue)
+        {
+            const double stands = 40;
+            bool under = Under(now.Area) && now.Roofed;
+            double atEar = 100 - 16 * Math.Log10(Math.Max(300, metres) / 300) + 6 * (power - 1) - (under ? 22 : now.Roofed ? 9 : 0);
+            double[] ear = now.Ear ?? new double[3];
+            cue = new StoryCue
+            {
+                Set = metres > 2500 ? "thunder-far" : "thunder", Cause = "lightning", Far = true, Speed = 1, Level = atEar + 20 * Math.Log10(stands),
+                At = new[] { ear[0] + Math.Cos(bearing) * stands * 0.8, ear[1] + stands * 0.6, ear[2] + Math.Sin(bearing) * stands * 0.8 }, Dull = under ? 260 : now.Roofed ? 1100 : double.NaN,
+            };
+            return !under || metres < 2500;
+        }
+
+        /// <summary>
+        /// What a sound of the world's own kinds is played as (the Last Night's sheet: "talk", "mats", "kneel", "spear", "breath", "gasp", "beam", "shutter", "snowfall", "embers", "dog"):
+        /// by its kind, how far it carries (m) and its number. At the edge of its reach it is just heard. False: a kind there is nothing for.
+        /// </summary>
+        public static bool Of(string kind, double[] at, double reach, int number, out StoryCue cue)
+        {
+            cue = new StoryCue { At = at, Speed = 0.94 + 0.03 * (number % 5), Dull = double.NaN, Cause = kind, Level = Edge + 20 * Math.Log10(Math.Max(1, reach)) };
+            switch (kind)
+            {
+                case "talk": cue.Tone = "talk-" + number % 4; return true;
+                case "mats": cue.Tone = "mats"; return true;
+                case "kneel": cue.Set = "bodyfall"; cue.Speed *= 1.25; cue.Dull = 1200; return true;
+                case "spear": cue.Set = "stab"; return true;
+                case "breath": cue.Set = "breath-male-out"; return true;
+                case "gasp": cue.Set = "breath-male-in"; cue.Speed *= 1.1; return true;
+                case "beam": cue.Set = "break"; cue.Speed *= 0.62; return true;
+                case "shutter": cue.Set = "door-slam"; cue.Speed *= 1.35; return true;
+                case "snowfall": cue.Tone = "snowfall"; return true;
+                case "embers": cue.Tone = "embers"; return true;
+                case "dog": cue.Tone = "dog"; cue.Dull = 900; return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>The level (dB) of a sound at the very edge of its reach: just over the wind.</summary>
+        public const double Edge = 38;
+
+        /// <summary>
+        /// The heart in the player's own ears: how many beats a minute, and how loud (dB; -infinity: not heard). It comes up as somebody comes near (`near`: 1 on him, 0 far), with cold and with
+        /// breath held, and is never heard of a man at rest and alone.
+        /// </summary>
+        public static void Heart(double near, double chill, bool holding, out double rate, out double level)
+        {
+            double fear = Math.Max(0, Math.Min(1, near)), all = Math.Min(1, fear + 0.25 * Math.Max(0, Math.Min(1, chill)) + (holding ? 0.25 : 0));
+            rate = 66 + 62 * all;
+            level = all < 0.12 ? double.NegativeInfinity : 34 + 22 * all;
         }
 
         /// <summary>The footsteps there are for a ground by its name; null: what the simulation has under his foot.</summary>

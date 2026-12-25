@@ -224,7 +224,7 @@ namespace Hacs.Player
             StoryStep step = view.Own != null && view.Own.Fighter == who ? view.Own : view.Steps == null ? null : Array.Find(view.Steps, s => s.Fighter == who);
             if (step == null) return 0;
             ground = step.Ground;
-            surface = StorySounds.Foot(ground);
+            surface = StoryScore.Foot(ground);
             return step.Reach;
         }
 
