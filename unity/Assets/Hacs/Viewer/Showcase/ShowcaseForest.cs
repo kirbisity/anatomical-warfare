@@ -893,8 +893,13 @@ namespace Hacs.Viewer.Showcase
                     return null;
                 }
                 bytes = asset.bytes;
-                ResourceBytes.Release(asset);   // (lane 6: the mesh is made from the copy; the TextAsset is let go)
-                if (!Application.isEditor || ResourceBytes.ReleaseInEditor) LetGo.Add(path);
+                // (the far trees' files, six of 1.4 MB, are kept: the wood's planting, the landscape round it and the next battle's each ask them at a thinning of their own, and once
+                // let go they stood nowhere: Pavia's far firs and pines were missing, 12-25)
+                if (!path.EndsWith("_far.bytes", System.StringComparison.Ordinal))
+                {
+                    ResourceBytes.Release(asset);   // (lane 6: the mesh is made from the copy; the TextAsset is let go)
+                    if (!Application.isEditor || ResourceBytes.ReleaseInEditor) LetGo.Add(path);
+                }
                 if (_holding > 0) Held[path] = bytes;
             }
             using var reader = new BinaryReader(new MemoryStream(bytes));
