@@ -204,7 +204,7 @@ namespace Hacs.Sim.Tests
                     names.Add(card.Name);
                 }
                 // (The Ming foot's two vests, indigo and ochre, are the same vest under the same iron douli: the owner's colours for them, 23 December.)
-                Assert.That(stats.Count, Is.EqualTo(kind == "mingBrigandine" ? sets.Count - 1 : sets.Count), kind + ": two sets with the same stats");
+                Assert.That(stats.Count, Is.EqualTo(sets.Count), kind + ": two sets with the same stats");
                 Assert.That(names.Count, Is.EqualTo(sets.Count), kind + ": two sets with the same name");
             }
         }

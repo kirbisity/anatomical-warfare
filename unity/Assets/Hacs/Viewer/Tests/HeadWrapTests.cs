@@ -19,13 +19,13 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
-        public void EveryGarrisonDesignWearsTheDouli_AndNoneAWrap()
+        public void EveryGarrisonDesignWearsAWrap_AndNoneADouli()
         {
-            // (the owner's rule 12-23: every regular in the iron douli)
+            // (the owner's tiers, 12-25: the garrison has no iron on it, its head neither)
             for (int design = 0; design < 5; design++)
             {
-                Assert.IsFalse(HelmetLookDress.MingWrap("look=mingGarrison." + design));
-                Assert.IsTrue(HelmetLookDress.Douli("look=mingGarrison." + design));
+                Assert.IsTrue(HelmetLookDress.MingWrap("look=mingGarrison." + design));
+                Assert.IsFalse(HelmetLookDress.Douli("look=mingGarrison." + design));
             }
             Assert.IsFalse(HelmetLookDress.MingWrap("look=riot.0"));
         }

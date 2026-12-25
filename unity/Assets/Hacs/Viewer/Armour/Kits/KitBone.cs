@@ -30,6 +30,18 @@ namespace Hacs.Viewer
         public bool Free, Ground;
         public double Length, HalfWidth, Limit, Pushed = Math.PI * 0.75, Hang = 1, Slide;
         public KitStop[] Stops = Array.Empty<KitStop>();
+
+        /// <summary>The same bone among others renumbered: <paramref name="now"/> says where each of the bones it names is.</summary>
+        public KitBone Moved(int[] now)
+        {
+            var moved = (KitBone)MemberwiseClone();
+            moved.A = now[A];
+            moved.B = now[B];
+            moved.Parent = now[Parent];
+            moved.Stops = (KitStop[])Stops.Clone();
+            for (int i = 0; i < moved.Stops.Length; i++) if (moved.Stops[i].Bone >= 0) moved.Stops[i].Bone = now[moved.Stops[i].Bone];
+            return moved;
+        }
     }
 
     /// <summary>What the air, the ground and his horse do to a man's hung pieces this frame.</summary>

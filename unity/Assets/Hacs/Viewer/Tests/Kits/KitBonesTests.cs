@@ -258,7 +258,7 @@ namespace Hacs.Viewer.Tests
         {
             string root = TestContext.CurrentContext.TestDirectory;
             while (!System.IO.Directory.Exists(System.IO.Path.Combine(root, "Assets"))) root = System.IO.Path.GetDirectoryName(root);
-            KitFile file = KitFile.Read(System.IO.File.ReadAllBytes(System.IO.Path.Combine(root, "Assets/Hacs/Viewer/Resources/Armour/Kits/MingOfficer.near.kit.bytes")));
+            KitFile file = KitFile.Read(System.IO.File.ReadAllBytes(System.IO.Path.Combine(root, "Assets/Hacs/Viewer/Resources/Armour/Kits/BrigandineFamily.near.kit.bytes"))).Only("MingOfficer", KitRecipes.All["MingOfficer"].Parts);
             BoneFrame[] bind = Bind();
             var kit = new KitBones(bind, file.Bones);
             Man end = how == "face" ? new Man { Lean = 86, LThigh = -84, RThigh = -86, Height = 0.16 }

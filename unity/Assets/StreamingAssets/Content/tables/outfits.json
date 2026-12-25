@@ -5819,7 +5819,7 @@
         "courage": 0.25,
         "designs": [
           {
-            "label": "Blue jacket, red border",
+            "label": "Blue jacket, red border (1841)",
             "top": {
               "kind": "longsleeve",
               "color": "#d6cbb2"
@@ -5843,10 +5843,11 @@
             "feet": {
               "kind": "clothBoot",
               "color": "#141414"
-            }
+            },
+            "chosen": true
           },
           {
-            "label": "Red jacket, black border",
+            "label": "Red jacket, black border (1841)",
             "top": {
               "kind": "longsleeve",
               "color": "#d6cbb2"
@@ -5870,10 +5871,11 @@
             "feet": {
               "kind": "clothBoot",
               "color": "#141414"
-            }
+            },
+            "chosen": true
           },
           {
-            "label": "Yellow jacket, red border",
+            "label": "Yellow jacket, red border (1841)",
             "top": {
               "kind": "longsleeve",
               "color": "#d6cbb2"
@@ -5897,10 +5899,11 @@
             "feet": {
               "kind": "clothBoot",
               "color": "#141414"
-            }
+            },
+            "chosen": true
           },
           {
-            "label": "Black jacket, red border",
+            "label": "Black jacket, red border (1841)",
             "top": {
               "kind": "longsleeve",
               "color": "#d6cbb2"
@@ -5924,7 +5927,8 @@
             "feet": {
               "kind": "clothBoot",
               "color": "#141414"
-            }
+            },
+            "chosen": true
           },
           {
             "label": "Guangxi brave",
@@ -5947,6 +5951,130 @@
               "kind": "qingHat",
               "color": "#c8a868",
               "fringe": "#a8161a"
+            },
+            "feet": {
+              "kind": "clothBoot",
+              "color": "#141414"
+            }
+          },
+          {
+            "label": "Blue brigandine, red border",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#d6cbb2"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#1c1b1d"
+            },
+            "armor": {
+              "kind": "mingBrigandine",
+              "color": "#8f949b",
+              "cloth": "#22356a",
+              "cloth2": "#9a1f1a",
+              "lace": "#ece8dc",
+              "gold": "#c4c7cb",
+              "leather": "#2a1d14"
+            },
+            "head": {
+              "kind": "mingHat",
+              "color": "#8f949b",
+              "tassel": "#a8161a",
+              "design": "douli",
+              "finish": "steel"
+            },
+            "feet": {
+              "kind": "clothBoot",
+              "color": "#141414"
+            }
+          },
+          {
+            "label": "Red brigandine, black border",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#d6cbb2"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#1c1b1d"
+            },
+            "armor": {
+              "kind": "mingBrigandine",
+              "color": "#8f949b",
+              "cloth": "#9a1f1a",
+              "cloth2": "#1c1c20",
+              "lace": "#ece8dc",
+              "gold": "#c4c7cb",
+              "leather": "#2a1d14"
+            },
+            "head": {
+              "kind": "mingHat",
+              "color": "#8f949b",
+              "tassel": "#a8161a",
+              "design": "douli",
+              "finish": "steel"
+            },
+            "feet": {
+              "kind": "clothBoot",
+              "color": "#141414"
+            }
+          },
+          {
+            "label": "Yellow brigandine, red border",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#d6cbb2"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#1c1b1d"
+            },
+            "armor": {
+              "kind": "mingBrigandine",
+              "color": "#8f949b",
+              "cloth": "#b8922e",
+              "cloth2": "#9a1f1a",
+              "lace": "#ece8dc",
+              "gold": "#c4c7cb",
+              "leather": "#2a1d14"
+            },
+            "head": {
+              "kind": "mingHat",
+              "color": "#8f949b",
+              "tassel": "#a8161a",
+              "design": "douli",
+              "finish": "steel"
+            },
+            "feet": {
+              "kind": "clothBoot",
+              "color": "#141414"
+            }
+          },
+          {
+            "label": "Black brigandine, red border",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#d6cbb2"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#1c1b1d"
+            },
+            "armor": {
+              "kind": "mingBrigandine",
+              "color": "#8f949b",
+              "cloth": "#1c1c20",
+              "cloth2": "#9a1f1a",
+              "lace": "#ece8dc",
+              "gold": "#c4c7cb",
+              "leather": "#2a1d14"
+            },
+            "head": {
+              "kind": "mingHat",
+              "color": "#8f949b",
+              "tassel": "#a8161a",
+              "design": "douli",
+              "finish": "steel"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6035,19 +6163,11 @@
         "family": "chinese",
         "movement": "good",
         "fists": "bare",
-        "extraMass": 0.033,
+        "extraMass": 0.035,
         "protection": {
-          "blunt": 0.1,
-          "cut": 0.1,
-          "pierce": 0.05,
-          "regions": {
-            "head": {
-              "blunt": 0.58,
-              "cut": 0.87,
-              "pierce": 0.78,
-              "deflects": true
-            }
-          }
+          "blunt": 0.14,
+          "cut": 0.2,
+          "pierce": 0.1
         },
         "courage": 0,
         "designs": [
@@ -6055,7 +6175,7 @@
             "label": "Indigo, red tunic",
             "top": {
               "kind": "mingRobe",
-              "color": "#8e2927"
+              "color": "#66272b"
             },
             "bottom": {
               "kind": "pants",
@@ -6065,15 +6185,12 @@
               "kind": "mingVest",
               "color": "#1e324b",
               "cloth": "#1e324b",
-              "cloth2": "#2b4666",
+              "cloth2": "#b9ab8c",
               "leather": "#554638"
             },
             "head": {
-              "kind": "mingHat",
-              "color": "#8f949b",
-              "tassel": "#b3161b",
-              "design": "douli",
-              "finish": "steel"
+              "kind": "clothWrap",
+              "color": "#b9ab8c"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6094,15 +6211,12 @@
               "kind": "mingVest",
               "color": "#a68346",
               "cloth": "#a68346",
-              "cloth2": "#b89758",
+              "cloth2": "#b9ab8c",
               "leather": "#423429"
             },
             "head": {
-              "kind": "mingHat",
-              "color": "#8f949b",
-              "tassel": "#b3161b",
-              "design": "douli",
-              "finish": "steel"
+              "kind": "clothWrap",
+              "color": "#b9ab8c"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6123,15 +6237,12 @@
               "kind": "mingVest",
               "color": "#2b4666",
               "cloth": "#2b4666",
-              "cloth2": "#1e324b",
+              "cloth2": "#b9ab8c",
               "leather": "#645545"
             },
             "head": {
-              "kind": "mingHat",
-              "color": "#8f949b",
-              "tassel": "#b3161b",
-              "design": "douli",
-              "finish": "steel"
+              "kind": "clothWrap",
+              "color": "#b9ab8c"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6142,7 +6253,7 @@
             "label": "Pale ochre, red tunic",
             "top": {
               "kind": "mingRobe",
-              "color": "#8e2927"
+              "color": "#66272b"
             },
             "bottom": {
               "kind": "pants",
@@ -6152,15 +6263,12 @@
               "kind": "mingVest",
               "color": "#b89758",
               "cloth": "#b89758",
-              "cloth2": "#a68346",
+              "cloth2": "#b9ab8c",
               "leather": "#514336"
             },
             "head": {
-              "kind": "mingHat",
-              "color": "#8f949b",
-              "tassel": "#b3161b",
-              "design": "douli",
-              "finish": "steel"
+              "kind": "clothWrap",
+              "color": "#b9ab8c"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6171,7 +6279,7 @@
             "label": "Ochre, red tunic",
             "top": {
               "kind": "mingRobe",
-              "color": "#8e2927"
+              "color": "#66272b"
             },
             "bottom": {
               "kind": "pants",
@@ -6181,27 +6289,19 @@
               "kind": "mingVest",
               "color": "#af8d4f",
               "cloth": "#af8d4f",
-              "cloth2": "#a68346",
+              "cloth2": "#b9ab8c",
               "leather": "#4a3729"
             },
             "head": {
-              "kind": "mingHat",
-              "color": "#8f949b",
-              "tassel": "#b3161b",
-              "design": "douli",
-              "finish": "steel"
+              "kind": "clothWrap",
+              "color": "#b9ab8c"
             },
             "feet": {
               "kind": "clothBoot",
               "color": "#17171c"
             }
           }
-        ],
-        "helmet": {
-          "mass": 1.6,
-          "padding": 0.35,
-          "curve": 0.75
-        }
+        ]
       },
       "mingBrigandine": {
         "skill": 0.4,
@@ -6212,7 +6312,7 @@
         "fists": "bare",
         "sidearm": "dao",
         "spare": "dagger",
-        "extraMass": 0.125,
+        "extraMass": 0.159,
         "protection": {
           "blunt": 0.48,
           "cut": 0.87,
@@ -6232,10 +6332,10 @@
         "courage": 0.2,
         "designs": [
           {
-            "label": "Indigo, red tunic",
+            "label": "Indigo, white robe",
             "top": {
               "kind": "mingRobe",
-              "color": "#8e2927"
+              "color": "#e6dec8"
             },
             "bottom": {
               "kind": "pants",
@@ -6245,7 +6345,7 @@
               "kind": "mingBrigandine",
               "color": "#8f949b",
               "cloth": "#1e324b",
-              "cloth2": "#16161a",
+              "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
             },
@@ -6253,7 +6353,6 @@
               "kind": "mingHat",
               "color": "#8f949b",
               "tassel": "#b3161b",
-              "hood": "#d6cbb2",
               "design": "douli",
               "finish": "steel"
             },
@@ -6263,28 +6362,27 @@
             }
           },
           {
-            "label": "Ochre, white tunic",
+            "label": "Dark madder, long coat",
             "top": {
               "kind": "mingRobe",
-              "color": "#e6dec8"
+              "color": "#33211d"
             },
             "bottom": {
               "kind": "pants",
               "color": "#22201e"
             },
             "armor": {
-              "kind": "mingBrigandine",
+              "kind": "mingLongCoat",
               "color": "#8f949b",
-              "cloth": "#a68346",
-              "cloth2": "#16161a",
-              "gold": "#c9a24a",
+              "cloth": "#6a2226",
+              "cloth2": "#3d2a24",
+              "gold": "#c4c7cb",
               "leather": "#2a1d14"
             },
             "head": {
               "kind": "mingHat",
-              "color": "#8f949b",
+              "color": "#4a2018",
               "tassel": "#b3161b",
-              "hood": "#d6cbb2",
               "design": "douli",
               "finish": "steel"
             },
@@ -6294,10 +6392,10 @@
             }
           },
           {
-            "label": "Pale indigo, white tunic",
+            "label": "Ochre, red robe",
             "top": {
               "kind": "mingRobe",
-              "color": "#e6dec8"
+              "color": "#66272b"
             },
             "bottom": {
               "kind": "pants",
@@ -6306,8 +6404,8 @@
             "armor": {
               "kind": "mingBrigandine",
               "color": "#6f747c",
-              "cloth": "#2b4666",
-              "cloth2": "#16161a",
+              "cloth": "#a68346",
+              "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
             },
@@ -6315,7 +6413,6 @@
               "kind": "mingHat",
               "color": "#8f949b",
               "tassel": "#b3161b",
-              "hood": "#d6cbb2",
               "design": "douli",
               "finish": "steel"
             },
@@ -6432,44 +6529,36 @@
         "fists": "bare",
         "sidearm": "changdao",
         "spare": "dagger",
-        "extraMass": 0.16,
+        "extraMass": 0.236,
         "protection": {
-          "blunt": 0.48,
-          "cut": 0.87,
-          "pierce": 0.72,
+          "blunt": 0.58,
+          "cut": 0.91,
+          "pierce": 0.74,
           "bullet": {
-            "head": 0.3,
+            "head": 0.4,
             "torso": 0.5,
-            "limb": 0
+            "limb": 0.15
           },
           "regions": {
             "head": {
-              "blunt": 0.58,
-              "cut": 0.87,
-              "pierce": 0.78,
               "deflects": true
             }
           }
         },
-        "helmet": {
-          "mass": 1.6,
-          "padding": 0.35,
-          "curve": 0.75
-        },
         "deflects": false,
         "gaps": {
-          "thrust": 0.47,
-          "swing": 0.12,
-          "lacing": 0.14,
+          "thrust": 0.44,
+          "swing": 0.11,
+          "lacing": 0.13,
           "closed": ["groin"]
         },
         "courage": 0.6,
         "designs": [
           {
-            "label": "Indigo, red tunic",
+            "label": "Indigo, red robe",
             "top": {
               "kind": "mingRobe",
-              "color": "#8e2927"
+              "color": "#66272b"
             },
             "bottom": {
               "kind": "pants",
@@ -6479,17 +6568,19 @@
               "kind": "mingEliteInfantry",
               "color": "#b9bec5",
               "cloth": "#243c58",
-              "cloth2": "#16161a",
+              "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
             },
             "head": {
-              "kind": "mingHat",
+              "kind": "mingHelm",
               "color": "#8f949b",
+              "gold": "#c9a24a",
+              "coif": "#243c58",
+              "aventail": "brigandine",
+              "lace": "#3a2016",
               "tassel": "#b3161b",
-              "hood": "#a3977a",
-              "design": "douli",
-              "finish": "steel"
+              "design": "jiandingkui"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6497,10 +6588,10 @@
             }
           },
           {
-            "label": "Ochre, white tunic",
+            "label": "Ochre, red robe",
             "top": {
               "kind": "mingRobe",
-              "color": "#e6dec8"
+              "color": "#66272b"
             },
             "bottom": {
               "kind": "pants",
@@ -6510,17 +6601,19 @@
               "kind": "mingEliteInfantry",
               "color": "#b9bec5",
               "cloth": "#af8d4f",
-              "cloth2": "#16161a",
+              "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
             },
             "head": {
-              "kind": "mingHat",
+              "kind": "mingHelm",
               "color": "#8f949b",
+              "gold": "#c9a24a",
+              "coif": "#af8d4f",
+              "aventail": "brigandine",
+              "lace": "#3a2016",
               "tassel": "#b3161b",
-              "hood": "#a3977a",
-              "design": "douli",
-              "finish": "steel"
+              "design": "jiandingkui"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6528,7 +6621,7 @@
             }
           },
           {
-            "label": "Pale indigo, white tunic",
+            "label": "Pale indigo, white robe",
             "top": {
               "kind": "mingRobe",
               "color": "#e6dec8"
@@ -6541,17 +6634,19 @@
               "kind": "mingEliteInfantry",
               "color": "#b9bec5",
               "cloth": "#2b4666",
-              "cloth2": "#16161a",
+              "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
             },
             "head": {
-              "kind": "mingHat",
+              "kind": "mingHelm",
               "color": "#8f949b",
+              "gold": "#c9a24a",
+              "coif": "#2b4666",
+              "aventail": "brigandine",
+              "lace": "#3a2016",
               "tassel": "#b3161b",
-              "hood": "#a3977a",
-              "design": "douli",
-              "finish": "steel"
+              "design": "jiandingkui"
             },
             "feet": {
               "kind": "clothBoot",
@@ -6559,10 +6654,10 @@
             }
           },
           {
-            "label": "Pale ochre, red tunic",
+            "label": "Pale ochre, white robe",
             "top": {
               "kind": "mingRobe",
-              "color": "#8e2927"
+              "color": "#e6dec8"
             },
             "bottom": {
               "kind": "pants",
@@ -6572,17 +6667,19 @@
               "kind": "mingEliteInfantry",
               "color": "#b9bec5",
               "cloth": "#b89758",
-              "cloth2": "#16161a",
+              "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
             },
             "head": {
-              "kind": "mingHat",
+              "kind": "mingHelm",
               "color": "#8f949b",
+              "gold": "#c9a24a",
+              "coif": "#b89758",
+              "aventail": "brigandine",
+              "lace": "#3a2016",
               "tassel": "#b3161b",
-              "hood": "#a3977a",
-              "design": "douli",
-              "finish": "steel"
+              "design": "jiandingkui"
             },
             "feet": {
               "kind": "clothBoot",
@@ -7032,7 +7129,7 @@
         "sidearm": "dao",
         "spare": "dagger",
         "deflects": false,
-        "extraMass": 0.22,
+        "extraMass": 0.255,
         "protection": {
           "blunt": 0.58,
           "cut": 0.91,
@@ -7324,7 +7421,7 @@
         "sidearm": "dao",
         "spare": "dagger",
         "deflects": false,
-        "extraMass": 0.19,
+        "extraMass": 0.284,
         "under": "mail",
         "protection": {
           "blunt": 0.58,
@@ -7338,18 +7435,6 @@
           "regions": {
             "head": {
               "deflects": true
-            },
-            "UpperArm": {
-              "blunt": 0.55,
-              "cut": 0.98,
-              "pierce": 0.93,
-              "deflects": true
-            },
-            "Forearm": {
-              "blunt": 0.55,
-              "cut": 0.98,
-              "pierce": 0.93,
-              "deflects": true
             }
           }
         },
@@ -7362,10 +7447,10 @@
         "courage": 0.45,
         "designs": [
           {
-            "label": "Blue brocade",
+            "label": "Dark indigo",
             "top": {
               "kind": "longsleeve",
-              "color": "#486085"
+              "color": "#18213f"
             },
             "bottom": {
               "kind": "pants",
@@ -7374,8 +7459,8 @@
             "armor": {
               "kind": "bayaraCoat",
               "color": "#b4bac3",
-              "cloth": "#5a78a6",
-              "cloth2": "#1f2f5a",
+              "cloth": "#1c2749",
+              "cloth2": "#7a1418",
               "gold": "#d2aa4c",
               "leather": "#2a1d14"
             },
@@ -7384,9 +7469,9 @@
               "design": "bayaraBowl",
               "color": "#c3c8cf",
               "gold": "#d2aa4c",
-              "coif": "#5a78a6",
+              "coif": "#1c2749",
               "hoodStuff": "cloudSilk",
-              "trim": "#1f2f5a"
+              "trim": "#7a1418"
             },
             "feet": {
               "kind": "clothBoot",

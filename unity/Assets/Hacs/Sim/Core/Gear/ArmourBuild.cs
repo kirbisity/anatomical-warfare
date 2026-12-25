@@ -76,6 +76,22 @@ namespace Hacs.Sim
         /// <summary>The share of the place's surface that is armoured.</summary>
         public readonly double? Cover;
 
+        /// <summary>Two pieces on one place (a neck curtain and the collar under it): their weights together, the heavier's stuff.</summary>
+        private ArmourPiece(ArmourPiece more, ArmourPiece less)
+        {
+            Kg = more.Kg + less.Kg;
+            Left = Kg > 0 ? (more.Left * more.Kg + less.Left * less.Kg) / Kg : 0.5;
+            Mm = more.Mm;
+            Metal = more.Metal;
+            Overlap = more.Overlap;
+            Backing = more.Backing;
+            BackingMm = more.BackingMm;
+            OverMail = more.OverMail;
+            Cover = more.Cover;
+        }
+
+        internal static ArmourPiece Both(ArmourPiece a, ArmourPiece b) => a == null ? b : b == null ? a : a.Kg >= b.Kg ? new ArmourPiece(a, b) : new ArmourPiece(b, a);
+
         internal ArmourPiece(DataNode n)
         {
             Left = 0.5;
@@ -108,14 +124,25 @@ namespace Hacs.Sim
         /// <summary>The layers of stiff stuff (padding, mail, plate, a hanging skirt) over his hips and knees beyond his clothes.</summary>
         public readonly double Layers;
 
-        internal ArmourBuild(DataNode n)
+        /// <summary><paramref name="parts"/>: the pieces kinds share (the table's `parts`); a kind that names its own is their sum, with what it has besides.</summary>
+        internal ArmourBuild(DataNode n, OrderedMap<string, ArmourBuild> parts = null)
         {
             if (n.Has("layers")) Layers = n["layers"].Number();
+            if (n.Has("parts"))
+            {
+                foreach (DataNode name in n["parts"].Items) // js-for-of
+                {
+                    if (parts == null || !parts.TryGetValue(name.Text(), out ArmourBuild part)) throw new FormatException(name.Path + ": no part of that name");
+                    Layers += part.Layers;
+                    for (int i = 0; i < ArmourPlace.Count; i++) _places[i] = ArmourPiece.Both(_places[i], part._places[i]);
+                }
+            }
+            if (!n.Has("places")) return;
             foreach (KeyValuePair<string, DataNode> member in n["places"].Members) // js-for-of
             {
                 int place = ArmourPlace.Of(member.Key);
                 if (place < 0) throw new FormatException(member.Value.Path + ": no such place");
-                _places[place] = new ArmourPiece(member.Value);
+                _places[place] = ArmourPiece.Both(_places[place], new ArmourPiece(member.Value));
             }
         }
 
@@ -158,6 +185,7 @@ namespace Hacs.Sim
         private readonly double[] _walk = new double[ArmourPlace.Count], _run = new double[ArmourPlace.Count];
         public readonly double PerLayer;
         private readonly OrderedMap<string, ArmourBuild> _kinds = new OrderedMap<string, ArmourBuild>();
+        private readonly OrderedMap<string, ArmourBuild> _parts = new OrderedMap<string, ArmourBuild>();
         private readonly OrderedMap<string, ArmourBuild> _under = new OrderedMap<string, ArmourBuild>();
         private readonly OrderedMap<string, ArmourPiece> _heads = new OrderedMap<string, ArmourPiece>();
 
@@ -172,7 +200,8 @@ namespace Hacs.Sim
                 _run[i] = carry["run"][ArmourPlace.Name(i)].Number();
             }
             PerLayer = carry["perLayer"].Number();
-            foreach (KeyValuePair<string, DataNode> member in root["kinds"].Members) _kinds[member.Key] = new ArmourBuild(member.Value); // js-for-of
+            foreach (KeyValuePair<string, DataNode> member in root["parts"].Members) _parts[member.Key] = new ArmourBuild(member.Value); // js-for-of
+            foreach (KeyValuePair<string, DataNode> member in root["kinds"].Members) _kinds[member.Key] = new ArmourBuild(member.Value, _parts); // js-for-of
             foreach (KeyValuePair<string, DataNode> member in root["under"].Members) _under[member.Key] = new ArmourBuild(member.Value); // js-for-of
             foreach (KeyValuePair<string, DataNode> member in root["heads"].Members) _heads[member.Key] = new ArmourPiece(member.Value); // js-for-of
         }
@@ -187,6 +216,9 @@ namespace Hacs.Sim
 
         /// <summary>An armour kind's build (ARMOR_KINDS' names, and those of the kits drawn whole).</summary>
         public ArmourBuild Of(string kind) => _kinds[Has(kind) ? kind : NoKind];
+
+        /// <summary>A piece many kinds wear (the table's `parts`).</summary>
+        public ArmourBuild Part(string name) => _parts[name];
 
         /// <summary>What a helmet is made of, by the head piece drawn; null where the table does not say (its weight is HELMETS').</summary>
         public ArmourPiece HeadOf(string head) => head != null && _heads.TryGetValue(head, out ArmourPiece piece) ? piece : null;
