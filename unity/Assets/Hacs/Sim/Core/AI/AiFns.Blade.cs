@@ -1,6 +1,6 @@
 // C8e (the blade, A10): src/ai.js's choice of whom to fight and the looks round it (ai.js:1882 foeOf, :1891 chooseFocus, :2066 holdWithBrush,
 // :2084 closerAtHand, :2143 strikeFouled), and the reading of blows (:5429 guardWill, :5435 byReading, :5622 clashStrength), line for line, in
-// the source's order. The draws are the world's generator (world.Rng). A callee another lane or slice owns is AiFns.BladePending.cs's.
+// the source's order. The draws are the world's generator (world.Rng).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -15,10 +15,10 @@ namespace Hacs.Sim.AI
 
         /// <summary>
         /// ai.js:1882 foeOf: whether `other` is a man `fighter` may fight: of the other side (hostile), awake, not hidden, and one his awareness
-        /// allows (fighter.mayTarget: read as absent, AiFns.BladePending.cs).
+        /// allows (fighter.mayTarget: only a stage has one, StageHooks.AskMayTarget).
         /// </summary>
-        public static bool FoeOf(AiData d, Tables t, Fighter fighter, Fighter other) =>
-            IntentFns.Hostile(other, fighter) && other.Dormant != true && other.Hidden != true && MayTargetAbsent(fighter);
+        public static bool FoeOf(AiData d, World world, Fighter fighter, Fighter other) =>
+            IntentFns.Hostile(other, fighter) && other.Dormant != true && other.Hidden != true && (world.Stage == null || StageHooks.AskMayTarget(world, fighter, other));
 
         // ---- ai.js:1891 chooseFocus ---------------------------------------------------------------------------------------------------------
 
@@ -126,7 +126,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter other = world.Fighters[i];
-                if (FoeOf(d, world.Tables, fighter, other) && Js.SameText(other.State, "up") && !PastFighting(other)) standing.Add(other);
+                if (FoeOf(d, world, fighter, other) && Js.SameText(other.State, "up") && !PastFighting(other)) standing.Add(other);
             }
             List<Fighter> worth = scratch.Worth;
             worth.Clear();
@@ -143,7 +143,7 @@ namespace Hacs.Sim.AI
             {
                 fighter.Focus = null;
                 fighter.JsSetUndefined("focus"); // ai.js:1956, :1961, :1982 `fighter.focus = undefined`
-                Fighter nearest = !MayTargetAbsent(fighter) ? null : RiderReach.NearestOpponent(world, fighter);
+                Fighter nearest = StageHooks.AskHasMayTarget(world, fighter) ? null : RiderReach.NearestOpponent(world, fighter);
                 return nearest?.Hidden == true || (nearest != null && PastFighting(nearest)) ? null : nearest;
             }
             // (his pelvis as three numbers, the arrays' Sub and Length expression for expression; his formation, the same for every man scored)
@@ -246,7 +246,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++) // js-for-of
             {
                 Fighter other = world.Fighters[i];
-                if (other == current || !FoeOf(d, world.Tables, fighter, other) || other.State != "up" || PastFighting(other)) continue;
+                if (other == current || !FoeOf(d, world, fighter, other) || other.State != "up" || PastFighting(other)) continue;
                 double distance = away(other);
                 if (distance < mine - spec.Margin && distance < mine * spec.Ratio) return true;
             }

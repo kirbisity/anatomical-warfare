@@ -7,8 +7,8 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>world: 99 keys.</summary>
-    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,brushTouches,ambush,thrown,commandMen,doctrine,flame,doctrineVolley,nets,groundChill,homeGround,stage,awake,keepFull,view,ear,sounds,soundsCount,simQuality,battleMode,commanders,contactLook,collapseSince,verdictLog,commands,groupCommands,orderCount,contactAt,sidePeoples,formPlaces,lastGate,finalChargeAuto,verdictPending,verdict,holdFire,finalCharge,kitStands,detailShare,chaseQuietSince,orderGroups,fireSerial,fireBy,detailLoad")]
+    /// <summary>world: 100 keys.</summary>
+    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,brushTouches,ambush,thrown,commandMen,doctrine,flame,doctrineVolley,nets,groundChill,homeGround,stage,awake,keepFull,view,ear,sounds,soundsCount,simQuality,battleMode,commanders,contactLook,collapseSince,verdictLog,commands,groupCommands,orderCount,contactAt,sidePeoples,formPlaces,lastGate,finalChargeAuto,verdictPending,verdict,holdFire,finalCharge,kitStands,detailShare,chaseQuietSince,orderGroups,fireSerial,fireBy,detailLoad,hangFires")]
     public sealed partial class World : IJsKeyMasked
     {
         public double Time;
@@ -189,6 +189,10 @@ namespace Hacs.Sim.Engine
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         [Js("detailLoad", Optional = true)] public DetailLoadState StoredDetailLoad;
         public DetailLoadState DetailLoad { get => StoredDetailLoad; set { StoredDetailLoad = value; if (value is not null && (_jsKeyMask2 & 0x00000100u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000100u, "detailLoad"); } }
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        /// <summary>ranged.js:1117: the shots whose charge smoulders and has not gone yet (a stage's damp powder: Ranged.Fire).</summary>
+        [Js("hangFires", Optional = true)] public List<HangFire> StoredHangFires;
+        public List<HangFire> HangFires { get => StoredHangFires; set { StoredHangFires = value; if (value is not null && (_jsKeyMask2 & 0x00000200u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000200u, "hangFires"); } }
 
         // The presence mask (DECISION-SETTER-LOG): bit i of word i / 32 is the i-th optional key above, set while the key log holds it.
         private uint _jsKeyMask0, _jsKeyMask1, _jsKeyMask2;
@@ -277,6 +281,7 @@ namespace Hacs.Sim.Engine
                 case "fireSerial": if (present) _jsKeyMask2 |= 0x00000040u; else _jsKeyMask2 &= ~0x00000040u; return;
                 case "fireBy": if (present) _jsKeyMask2 |= 0x00000080u; else _jsKeyMask2 &= ~0x00000080u; return;
                 case "detailLoad": if (present) _jsKeyMask2 |= 0x00000100u; else _jsKeyMask2 &= ~0x00000100u; return;
+                case "hangFires": if (present) _jsKeyMask2 |= 0x00000200u; else _jsKeyMask2 &= ~0x00000200u; return;
             }
         }
 
@@ -1195,6 +1200,19 @@ namespace Hacs.Sim.Engine
         public double Age;
         public string State;
         public double? Target;
+    }
+
+    /// <summary>world.hangFires[]: 5 keys: a shot that hung fire (ranged.js:1117). The gun is the man's own object, so a save keeps it the same one.</summary>
+    [JsKeys("fighter,weapon,aimedAt,aimedId,at")]
+    public sealed partial class HangFire
+    {
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public double Fighter;
+        public Weapon Weapon;
+        public double[] AimedAt;
+        public double? AimedId;
+        /// <summary>When it goes off (s of world.time).</summary>
+        public double At;
     }
 
     /// <summary>world.stage.def: 28 keys.</summary>

@@ -1835,6 +1835,58 @@
     "en": "Coming later",
     "zh": "稍后推出"
   },
+  "menu.home.making": {
+    "en": "In the making",
+    "zh": "制作中"
+  },
+  "story.dunnottar.title": {
+    "en": "Dunnottar",
+    "zh": "邓诺特"
+  },
+  "story.dunnottar.kicker": {
+    "en": "Story · In the making",
+    "zh": "故事 · 制作中"
+  },
+  "story.dunnottar.line": {
+    "en": "March 1652. The last castle holding for the King. The first night.",
+    "zh": "1652年3月。最后一座为国王坚守的城堡。第一夜。"
+  },
+  "story.fell": {
+    "en": "You fall.",
+    "zh": "你倒下了。"
+  },
+  "story.wake": {
+    "en": "You wake at the last fire.",
+    "zh": "你在上一堆火旁醒来。"
+  },
+  "story.rested": {
+    "en": "You rest. The watch returns to its posts.",
+    "zh": "你歇息片刻。哨兵各回其位。"
+  },
+  "story.continued": {
+    "en": "Continued from the last fire.",
+    "zh": "从上一堆火继续。"
+  },
+  "story.again": {
+    "en": "Hold to begin again",
+    "zh": "按住以重新开始"
+  },
+  "story.leave": {
+    "en": "Leave",
+    "zh": "离开"
+  },
+  "story.hunted": {
+    "en": "They are after you",
+    "zh": "他们在追你"
+  },
+  "story.seen": {
+    "en": "In the light",
+    "zh": "身在亮处"
+  },
+  "story.dark": {
+    "en": "In the dark",
+    "zh": "身在暗处"
+  },
   "fight.playRed": {
     "en": "Play red",
     "zh": "扮演红方"

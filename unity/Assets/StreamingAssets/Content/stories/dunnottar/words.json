@@ -1,0 +1,459 @@
+{
+  "version": 1,
+  "kind": "story-words",
+  "id": "dunnottar",
+  "words": {
+    "item.coat": {
+      "en": "A drowned deserter's coat and bonnet",
+      "zh": "溺死逃兵的外衣和软帽"
+    },
+    "item.coat.why": {
+      "en": "He went out by the cellar window and the sea gave him back. In his hodden grey and blue bonnet, at a walk, unlit and with steel put up, the garrison takes a man for one of its own until he comes close under a light.",
+      "zh": "他从地窖的窗子出去，海又把他还了回来。穿上他的灰呢外衣，戴上蓝软帽，缓步而行，不举火，刀剑入鞘，守军便当你是自己人，直到你走到灯下近前。"
+    },
+    "item.ring": {
+      "en": "The Sergeant's ring",
+      "zh": "军士的钥匙环"
+    },
+    "item.ring.why": {
+      "en": "Every key of the place hangs at his belt and nowhere else: the Long Cellar, the King's Chamber (he trims its lamp) and one small key, for the branks. He is in his room by the brewhouse, and at the feeding bell he goes down to the Thieves' Hole himself.",
+      "zh": "此地每一把钥匙都挂在他的腰间，别无他处：长窖的，国王寝室的（灯芯是他剪的），还有一把小钥匙，是铁口枷的。他在酿酒房旁自己的房里，喂食钟响时亲自下到贼坑。"
+    },
+    "item.bowl": {
+      "en": "The night bowl",
+      "zh": "夜碗"
+    },
+    "item.bowl.why": {
+      "en": "What is carried down at the feeding bell. The man in the Hole does not rise for a bareheaded man with the bowl and no steel in his hand.",
+      "zh": "喂食钟响时端下去的东西。坑里的人，不会为一个光着头、端着碗、手中无铁的人起身。"
+    },
+    "item.sack": {
+      "en": "The slit wool sack",
+      "zh": "割开的羊毛袋"
+    },
+    "item.sack.why": {
+      "en": "The Honours came into Dunnottar in sacks of wool. This one is slit, and its grease holds the print of the crown's arches: the one thing left on the rock that says they went out by the shore.",
+      "zh": "王权之器是藏在羊毛袋里进的邓诺特。这一只被割开了，油脂上还留着王冠拱梁的印子：礁岩上只剩它还说得出，它们是从海边走的。"
+    },
+    "act.windlass": {
+      "en": "Raise the portcullis from the guardroom windlass.",
+      "zh": "在门房的绞盘上升起吊闸。"
+    },
+    "act.kill": {
+      "en": "Kill the man in the branks.",
+      "zh": "杀死戴铁口枷的人。"
+    },
+    "act.free": {
+      "en": "Turn the small key in the branks.",
+      "zh": "把小钥匙插进铁口枷的锁里转动。"
+    },
+    "act.leave_branks": {
+      "en": "Lock the empty branks and leave them in the straw, as they lay.",
+      "zh": "锁上空的铁口枷，照原样留在稻草里。"
+    },
+    "end.branks": {
+      "en": "The Branks",
+      "zh": "铁口枷"
+    },
+    "end.brother": {
+      "en": "The Brother",
+      "zh": "兄弟"
+    },
+    "end.notrace": {
+      "en": "No Trace",
+      "zh": "无痕"
+    },
+    "say.begin": {
+      "en": "“He has your face. Bring it out by morning and your bairns eat.”",
+      "zh": "“他长着你的脸。天亮前把他带出来，你的孩子就有饭吃。”"
+    },
+    "say.see_rock": {
+      "en": "One window is lit, high on the north-east cliff. Every man on the rock faces it.",
+      "zh": "东北崖高处，只有一扇窗亮着。礁岩上人人都朝着它。"
+    },
+    "say.hear_hole": {
+      "en": "A chest. A lamp. A groan comes up the chute.",
+      "zh": "一只箱子。一盏灯。呻吟声顺着滑道传上来。"
+    },
+    "say.read_cell": {
+      "en": "A rope and block, a wet creel, slit wool sacks. They are already gone.",
+      "zh": "滑车和绳子，一只湿鱼篓，割开的羊毛袋。它们早就走了。"
+    },
+    "say.empty_branks": {
+      "en": "The branks lie in the straw as they lay.",
+      "zh": "铁口枷照原样躺在稻草里。"
+    },
+    "say.rest": {
+      "en": "You sit by the fire. A bell goes by; the watch is relieved.",
+      "zh": "你在火边坐下。一声钟过去，岗哨换了班。"
+    },
+    "say.death": {
+      "en": "You wake by the last fire.",
+      "zh": "你在上一堆火旁醒来。"
+    },
+    "say.locked": {
+      "en": "It does not open from this side.",
+      "zh": "从这一侧打不开。"
+    },
+    "act.take": {
+      "en": "Take",
+      "zh": "拿取"
+    },
+    "act.open": {
+      "en": "Open",
+      "zh": "打开"
+    },
+    "act.rest": {
+      "en": "Rest",
+      "zh": "歇息"
+    },
+    "act.wait": {
+      "en": "Wait for the tide",
+      "zh": "等潮水"
+    },
+    "way.sea": {
+      "en": "By the sea",
+      "zh": "由海"
+    },
+    "way.stone": {
+      "en": "By the stone",
+      "zh": "由石"
+    },
+    "way.people": {
+      "en": "By the people",
+      "zh": "由人"
+    },
+    "loop.L1": {
+      "en": "The den and the windlass",
+      "zh": "兽穴与绞盘"
+    },
+    "loop.L2": {
+      "en": "The bricked arch",
+      "zh": "砖封的拱门"
+    },
+    "loop.L3": {
+      "en": "The cistern",
+      "zh": "蓄水池"
+    },
+    "loop.L4": {
+      "en": "The chute",
+      "zh": "滑道"
+    },
+    "loop.L5": {
+      "en": "The cellar window",
+      "zh": "地窖的窗"
+    },
+    "loop.L6": {
+      "en": "The postern",
+      "zh": "后门"
+    },
+    "loop.L7": {
+      "en": "The dead stair",
+      "zh": "死者的楼梯"
+    },
+    "area.moor": {
+      "en": "The Black Hill",
+      "zh": "黑丘"
+    },
+    "area.strand": {
+      "en": "Castle Haven",
+      "zh": "城堡湾"
+    },
+    "area.northbay": {
+      "en": "Old Hall Bay",
+      "zh": "老厅湾"
+    },
+    "area.fiddle": {
+      "en": "The Fiddle Head",
+      "zh": "琴首岬"
+    },
+    "area.gate": {
+      "en": "The Gate",
+      "zh": "大门"
+    },
+    "area.benholm": {
+      "en": "Benholm's Lodging",
+      "zh": "本霍姆楼"
+    },
+    "area.lionden": {
+      "en": "The Lion's Den",
+      "zh": "狮穴"
+    },
+    "area.pends": {
+      "en": "The Pends",
+      "zh": "隧道坡"
+    },
+    "area.masonstair": {
+      "en": "The Mason's Stair",
+      "zh": "石匠暗梯"
+    },
+    "area.ward": {
+      "en": "The Upper Ward",
+      "zh": "上庭"
+    },
+    "area.keeproof": {
+      "en": "Keep: cap-house",
+      "zh": "主楼顶"
+    },
+    "area.keephall": {
+      "en": "Keep: hall",
+      "zh": "主楼大厅"
+    },
+    "area.keepcellar": {
+      "en": "Keep: cellar",
+      "zh": "主楼地窖"
+    },
+    "area.stables": {
+      "en": "Smithy & stables",
+      "zh": "铁匠铺与马厩"
+    },
+    "area.wallwalk": {
+      "en": "South wall-walk",
+      "zh": "南墙走道"
+    },
+    "area.priest": {
+      "en": "Waterton's Lodging",
+      "zh": "沃特顿楼"
+    },
+    "area.graveyard": {
+      "en": "The Graveyard",
+      "zh": "墓园"
+    },
+    "area.chapel": {
+      "en": "The Chapel",
+      "zh": "礼拜堂"
+    },
+    "area.green": {
+      "en": "The Bowling Green",
+      "zh": "草地球场"
+    },
+    "area.watergate": {
+      "en": "The Water Gate",
+      "zh": "水门"
+    },
+    "area.postern": {
+      "en": "The Postern",
+      "zh": "后门"
+    },
+    "area.cliffpath": {
+      "en": "The Postern Path",
+      "zh": "崖径"
+    },
+    "area.cave": {
+      "en": "The Fishers' Cave",
+      "zh": "渔人洞"
+    },
+    "area.seagate": {
+      "en": "The Sea-Gate",
+      "zh": "海闸"
+    },
+    "area.eastcliff": {
+      "en": "The Cellar Climb",
+      "zh": "窖窗崖"
+    },
+    "area.quad": {
+      "en": "The Quadrangle",
+      "zh": "方庭与蓄水池"
+    },
+    "area.lodgings": {
+      "en": "The Seven Lodgings",
+      "zh": "七间房"
+    },
+    "area.gallery": {
+      "en": "The Long Gallery",
+      "zh": "长廊"
+    },
+    "area.silver": {
+      "en": "The Silver House",
+      "zh": "银库"
+    },
+    "area.kitchen": {
+      "en": "Kitchens & stores",
+      "zh": "厨房与库房"
+    },
+    "area.greatchamber": {
+      "en": "The Great Chamber",
+      "zh": "大厅"
+    },
+    "area.roofs": {
+      "en": "The palace leads",
+      "zh": "宫殿屋顶"
+    },
+    "area.eastrange": {
+      "en": "Brewhouse & Sergeant",
+      "zh": "酿酒房与军士室"
+    },
+    "area.litroom": {
+      "en": "The King's Chamber",
+      "zh": "国王寝室"
+    },
+    "area.whigs": {
+      "en": "The Long Cellar",
+      "zh": "长窖"
+    },
+    "area.lowvault": {
+      "en": "The lower vault",
+      "zh": "下层地牢"
+    },
+    "area.drain": {
+      "en": "The Old Drain",
+      "zh": "旧水道"
+    },
+    "area.sump": {
+      "en": "The Thieves' Hole",
+      "zh": "贼坑"
+    },
+    "area.crypt": {
+      "en": "The Undercroft",
+      "zh": "地下墓室"
+    },
+    "area.deep": {
+      "en": "St Ninian's Cell",
+      "zh": "圣尼尼安窟"
+    },
+    "sign.moor-northbay": {
+      "en": "a track down the north slope the sheep do not use, and a keel's groove in the shingle",
+      "zh": "北坡上一条连羊都不走的小径，卵石滩上一道龙骨拖出的沟。"
+    },
+    "sign.moor-strand": {
+      "en": "the dulse cutters' path, and their lantern below",
+      "zh": "采海藻人的小路，下面有她们的灯笼。"
+    },
+    "door.fiddle-gate": {
+      "en": "portcullis: coat, or raised inside",
+      "zh": "吊闸：穿外衣，或从里面升起"
+    },
+    "sign.fiddle-gate": {
+      "en": "the wicket opens for the relief at the bell",
+      "zh": "钟响换岗时，小门为接班的人打开。"
+    },
+    "sign.fiddle-lionden": {
+      "en": "no loop of the lodging can look at its own foot; under them a ledge worn by whoever fed the lion",
+      "zh": "门楼的枪眼看不到自己的脚下；枪眼下面有一道石棱，被喂狮子的人踩得发亮。"
+    },
+    "sign.lionden-gate": {
+      "en": "the keeper's hatch, behind the portcullis",
+      "zh": "饲养人的小门，在吊闸后面。"
+    },
+    "sign.lionden-masonstair": {
+      "en": "dust lies on every bone but not on one slab, where the air moves",
+      "zh": "每一根骨头上都落着灰，只有一块石板没有，那里有风。"
+    },
+    "door.masonstair-keepcellar": {
+      "en": "bricked arch: falls in from the stair side",
+      "zh": "砖封的拱门：从楼梯一侧推倒"
+    },
+    "sign.masonstair-keepcellar": {
+      "en": "from the cellar a bricked arch and a candle that leans to it; from the stair new brick on old stone, the mortar never pointed",
+      "zh": "从地窖看，是一道砖封的拱门，烛火朝它歪着；从楼梯看，旧石上砌着新砖，灰缝从未勾过。"
+    },
+    "sign.wallwalk-chapel": {
+      "en": "the bell-cote's ladder",
+      "zh": "钟亭的梯子。"
+    },
+    "sign.gallery-roofs": {
+      "en": "a turret door the candles' smoke is drawn under",
+      "zh": "一扇角楼的门，烛烟被吸进门缝下。"
+    },
+    "sign.roofs-litroom": {
+      "en": "the one window that is lit",
+      "zh": "唯一亮着灯的那扇窗。"
+    },
+    "sign.kitchen-greatchamber": {
+      "en": "the service stair, greasy at hand height",
+      "zh": "仆役楼梯，齐手高处一片油腻。"
+    },
+    "door.watergate-postern": {
+      "en": "yett: barred inside",
+      "zh": "铁栅门：里面上闩"
+    },
+    "sign.watergate-postern": {
+      "en": "a bar worn smooth on the palace side only",
+      "zh": "一根门闩，只在宫殿这一侧被磨得光滑。"
+    },
+    "sign.cliffpath-cave": {
+      "en": "steps hollowed in the middle",
+      "zh": "台阶中间踩出了凹陷。"
+    },
+    "door.northbay-cave": {
+      "en": "low water",
+      "zh": "低潮"
+    },
+    "sign.northbay-cave": {
+      "en": "weed line and wet rock show how far the water falls; the cave's chalk tallies set tides against bells",
+      "zh": "海藻线和湿石头标出水能退多远；洞里的粉笔记号把潮水和钟点一一对上。"
+    },
+    "door.cave-seagate": {
+      "en": "low water",
+      "zh": "低潮"
+    },
+    "sign.cave-seagate": {
+      "en": "a brown stain runs from the lit window down the cliff to an arch at the water",
+      "zh": "一道褐色的污迹，从亮灯的窗沿崖壁流下，直到水边的一道拱门。"
+    },
+    "sign.seagate-sump": {
+      "en": "the grille is rusted through at the foot, where the water works",
+      "zh": "铁栅在根部锈穿了，那是海水日夜冲刷的地方。"
+    },
+    "sign.eastcliff-whigs": {
+      "en": "two bars of the great window shine where hands have polished them",
+      "zh": "大窗上有两根铁条发亮，是被手磨出来的。"
+    },
+    "door.eastrange-whigs": {
+      "en": "ring",
+      "zh": "钥匙环"
+    },
+    "sign.whigs-lowvault": {
+      "en": "a trapdoor under the straw",
+      "zh": "稻草下面有一扇活板门。"
+    },
+    "door.lowvault-drain": {
+      "en": "trap: bolted above",
+      "zh": "活板门：上面闩着"
+    },
+    "sign.lowvault-drain": {
+      "en": "the last stall has a drain in its floor too wide for a drain, and scratches round it",
+      "zh": "最里面的隔间地上有个排水口，宽得不像排水口，四周满是抓痕。"
+    },
+    "door.greatchamber-litroom": {
+      "en": "ring",
+      "zh": "钥匙环"
+    },
+    "door.litroom-sump": {
+      "en": "the privy chute, down only",
+      "zh": "茅厕滑道，只能下"
+    },
+    "sign.litroom-sump": {
+      "en": "the groan comes up it",
+      "zh": "呻吟声顺着它传上来。"
+    },
+    "sign.drain-quad": {
+      "en": "the sea can be heard in the cistern; wet steps inside its rim",
+      "zh": "在蓄水池里听得见海；池沿内侧有湿台阶。"
+    },
+    "sign.lodgings-drain": {
+      "en": "seven like doors; one threshold is worn and its lintel is black with lamp smoke",
+      "zh": "七扇一样的门；有一道门槛磨平了，门楣被灯烟熏黑。"
+    },
+    "sign.drain-crypt": {
+      "en": "a side stair with candle ends on every step",
+      "zh": "一道侧梯，每一级上都有蜡烛头。"
+    },
+    "sign.chapel-crypt": {
+      "en": "eleven crosses at one height and one cut lower, over a slab",
+      "zh": "十一个十字刻在同一高度，还有一个刻得低些，在一块石板上方。"
+    },
+    "sign.graveyard-crypt": {
+      "en": "one slab scraped bright along one edge",
+      "zh": "一块墓石，有一条边被刮得发亮。"
+    },
+    "door.crypt-deep": {
+      "en": "low water",
+      "zh": "低潮"
+    },
+    "sign.crypt-deep": {
+      "en": "a stair goes down into still water; at low water it is a stair. One cross in the chapel is cut lower than the rest, and the reader's book sets tides against bells",
+      "zh": "一道楼梯通进静水里；低潮时，它就是一道楼梯。礼拜堂里有一个十字刻得比别的低，诵经人的簿子把潮水和钟点一一对上。"
+    }
+  }
+}

@@ -3,6 +3,7 @@
   "rootNamespace": "Hacs.Player",
   "references": [
     "Hacs.Sim",
+    "Hacs.Story",
     "Hacs.Menu",
     "Hacs.Menu.UI",
     "Hacs.Menu.Setup",

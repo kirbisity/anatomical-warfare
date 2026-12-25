@@ -60,6 +60,9 @@ namespace Hacs.Player
             FrameCost.On = true;
             int every = Array.IndexOf(args, "-hacsStills");
             if (every >= 0 && every + 1 < args.Length) float.TryParse(args[every + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out proof._stillEvery);
+            // (story-1) -hacsStory <id>: the story begun by the menu's door and walked east by the keys, a still every -hacsStills s (Story/PlayerProof.Story.cs)
+            int story = Array.IndexOf(args, "-hacsStory");
+            if (story >= 0 && story + 1 < args.Length) proof._story = args[story + 1];
             // (lane B4c) -hacsModes all|battle,custom,versus,sandbox,bench,tutorial: every mode opened from the menu and played to its end instead of the duel
             int modes = Array.IndexOf(args, "-hacsModes");
             if (modes >= 0)
@@ -418,7 +421,8 @@ namespace Hacs.Player
             yield return Shot("modes-0-menu");
 
             // the modes on hold: refused by name, the menu kept
-            foreach (HomeAction held in new[] { HomeAction.Story, HomeAction.Gate })
+            // (12-25: the story's first night is in the making and opens; the Last Stand is still held)
+            foreach (HomeAction held in new[] { HomeAction.Gate })
             {
                 router.OnHomeChosen(held);
                 yield return null;
@@ -658,7 +662,7 @@ namespace Hacs.Player
         private IEnumerator Run(string fight)
         {
             bool ok = false;
-            IEnumerator body = _walk != null ? WalkBody() : _modes != null ? ModesBody() : _simBenchKey != null ? SimBenchBody() : _bigKey != null ? BattleBody() : Body(fight);
+            IEnumerator body = _story != null ? StoryBody() : _walk != null ? WalkBody() : _modes != null ? ModesBody() : _simBenchKey != null ? SimBenchBody() : _bigKey != null ? BattleBody() : Body(fight);
             while (true)
             {
                 try { if (!body.MoveNext()) { ok = true; break; } }

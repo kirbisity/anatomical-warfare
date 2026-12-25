@@ -21,6 +21,9 @@ namespace Hacs.Game.Frames
         /// <summary>The place the spec names, or null (createEncoder's `place = undefined`).</summary>
         public string Place;
         public int Stride = 1;
+        /// <summary>The floor the picture is drawn for (m, half its sides), where it is not the world's own: a stage's world has no edge
+        /// (Stage.Far), and its game says how much of it there is to see (Host/StageGame.cs). Null in every battle.</summary>
+        public double? HalfX, HalfZ;
     }
 
     /// <summary>A weapon table's entry (hrpl.mjs weaponIndex): its kind, the blade's radius and length (m), its paint (ARGB, 0 none).</summary>
@@ -167,7 +170,7 @@ namespace Hacs.Game.Frames
         public static HrplArena Arena(IBoutView bout, HrplSpec spec, double seed = 1)
         {
             IArenaView floor = bout.Arena;
-            double halfX = floor.HalfX, halfZ = floor.HalfZ;
+            double halfX = spec?.HalfX ?? floor.HalfX, halfZ = spec?.HalfZ ?? floor.HalfZ;
             var arena = new HrplArena { HalfX = halfX, HalfZ = halfZ, Ring = floor.Ring, GroundY = 0, Ground = 0xff8a7e52u, Sky = 0xff9db8d8u };
             List<HrplFeature> features = arena.Features;
             if (arena.Ring)

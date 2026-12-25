@@ -65,6 +65,8 @@ namespace Hacs.Game
         public Func<World, Fighter> YardPartner;
         public Action<World, Fighter> YardStep;
         public Action Moved;
+        /// <summary>A stage's own thinking, once a step before the fight AI's (Host/StageGame.cs: the story module's). Absent in every battle.</summary>
+        public Action<World, double> Stage;
     }
 
     /// <summary>One of the player's actions (sim.js SIM_ACTIONS): plain data, its kind and the keys its kind reads.</summary>
@@ -243,7 +245,12 @@ namespace Hacs.Game
             // smaller than a large battle, the simulation as it is.
             k.Detail.ApplyPace(world, TableDuelFns.TableOn(world) ? command.Pace : 0);
             // A level-mode stage (levelmode/stage.js updateStage, level.js levelThink).
-            if (world.Stage != null) throw new NotPortedException("sim.js:200 levelmode/stage.js updateStage and level.js levelThink (level mode: b3)");
+            // (The web's own level mode is not ported; a stage whose game the host was handed thinks through its hook, Host/StageGame.cs.)
+            if (world.Stage != null)
+            {
+                if (hooks?.Stage == null) throw new NotPortedException("sim.js:200 levelmode/stage.js updateStage and level.js levelThink (level mode: b3)");
+                hooks.Stage(world, dt);
+            }
             // The intro's legends stand in their guard: nobody to fight.
             if (command.Mode == "intro") return;
             Fighter played = command.Player == null ? null : (command.Player.Value >= 0 && command.Player.Value < world.Fighters.Count ? world.Fighters[command.Player.Value] : null);

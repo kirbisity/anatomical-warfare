@@ -1,6 +1,6 @@
 // src/ai.js's mind, part 1 (slice C8c): a man's nerve against his man (confidence, numbersNerve, ai.js:2321-2364) and what he reads off the
 // field round him (routFear to knotEnemy, ai.js:3211-3466), line for line in the source's order. The rout, the yield and fear itself are in
-// AiFns.Mind.Rout.cs. A function another lane owns is called through AiFns.MindPending.cs (standingOf: C8b6). Keys the census never saw are
+// AiFns.Mind.Rout.cs. Keys the census never saw are
 // read as absent through a named stand-in (D19; AiMindGoldenTests is their tripwire): world.verdict and world.verdictPending (battleend.js).
 using System;
 using System.Collections.Generic;

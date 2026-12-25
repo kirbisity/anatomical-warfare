@@ -1,0 +1,203 @@
+// The story's side of a world: it makes the stage's world from the place's data (Game/Level/Stage.cs CreateStageWorld), binds the engine's
+// hooks (Engine/IStage.cs, bound again after every load), and each step keeps the story and the world in step: where the player's body is
+// (the area's triggers), who has fallen and where, the doors as the facts have them (a gated link's gate stands open or shut), the minds.
+// The simulation knows nothing of this: the host runs `Thinker` as the world's think function, and the fight AI thinks after it.
+using Hacs.Sim.Foundation;
+using System;
+using System.Collections.Generic;
+using Hacs.Content;
+using Hacs.Game;
+using Hacs.Sim;
+using Hacs.Sim.Body;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Physics;
+
+namespace Hacs.Story
+{
+    /// <summary>The level cast as the stage asks for it (levelmode/presets.js, Content/Levels): the men of a place are of these, or of the body's own presets.</summary>
+    public sealed class StoryCast : ILevelPresets
+    {
+        private readonly Tables _tables;
+        private readonly HashSet<string> _keys;
+
+        public StoryCast(Tables tables)
+        {
+            _tables = tables;
+            _keys = new HashSet<string>(LevelPresets.Keys());
+        }
+
+        public bool Has(string key) => key != null && _keys.Contains(key);
+
+        public BodyInputs Preset(string key) => LevelPresets.Preset(_tables, key);
+    }
+
+    public sealed class StoryStage : IStage
+    {
+        public readonly Tables Tables;
+        public readonly StoryLevel Level;
+        public readonly StoryPlace Place;
+        /// <summary>The player's body, as inputs: each world made (the start, a rest, a waking) makes him anew from these.</summary>
+        public readonly BodyInputs Player;
+        public readonly uint Seed;
+        public World World;
+        public StoryMinds Minds;
+
+        public StoryStage(Tables tables, StoryLevel level, StoryPlace place, BodyInputs player, uint seed = 1)
+        {
+            Tables = tables;
+            Level = level;
+            Place = place;
+            Player = player;
+            Seed = seed;
+            List<string> faults = place.Check(level);
+            if (faults.Count > 0) throw new FormatException("story place " + place.Id + ": " + string.Join("; ", faults));
+        }
+
+        /// <summary>
+        /// The world made anew: the player at `at` ([x, floor, z]; null for the place's start), every man at his post, the dead of the facts
+        /// lying where they fell, the doors as the facts have them. `turn` varies the world's seed (a rest, a waking), so the same story
+        /// replays the same.
+        /// </summary>
+        public void Make(StoryFacts facts, double[] at, int turn)
+        {
+            Def def = Place.ToDef();
+            if (at != null) def.Start.At = at;
+            World = StageFns.CreateStageWorld(Tables, def, BodyInputsClone.Of(Player), new StageWorldOptions { Seed = unchecked(Seed + (uint)turn), Awareness = false, Presets = new StoryCast(Tables) });
+            StageHooks.BindHooks(World, this);
+            // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
+            if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;
+            Minds = StoryMinds.Make(Level, Place, World);
+            LayDead(facts);
+            KeepDoors(facts);
+        }
+
+        /// <summary>The world of a save put back: loaded, its hooks bound again, the minds as the save has them.</summary>
+        public void Load(StorySave save, StoryFacts facts)
+        {
+            World = save.LoadWorld(new SnapshotCodec(Tables)) ?? throw new FormatException("the save holds no world");
+            StageHooks.BindHooks(World, this);
+            // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
+            if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;
+            Minds = StoryMinds.Make(Level, Place, World);
+            if (save.Minds != null) Minds.Read(save.Minds, World);
+            KeepDoors(facts);
+        }
+
+        /// <summary>
+        /// The world as a save holds it: the snapshot codec's record of the world with what of its engine outlives a step, so that a world
+        /// loaded goes on as the one saved would have.
+        /// </summary>
+        public string WorldJson() => new SnapshotCodec(Tables).SaveProbe(World, Lifetime.Carried).ToJson();
+
+        /// <summary>The fighter of a man of the place; null for no such man.</summary>
+        public Fighter Man(string id)
+        {
+            int index = Place.Men.FindIndex(m => m.Id == id);
+            return index < 0 ? null : World.Fighters[index + 1];
+        }
+
+        // The dead of the facts lie where they fell (where a world knew it; else at their posts): out, and no mind's any more.
+        private void LayDead(StoryFacts facts)
+        {
+            foreach (string id in facts.Dead)
+            {
+                Fighter fighter = Man(id);
+                if (fighter == null) continue;
+                if (facts.Fell.TryGetValue(id, out double[] at)) Fighters.PlaceOnFloor(fighter, at[0], at[2], at[1], fighter.Yaw);
+                fighter.State = "out";
+                StoryMind mind = Minds.Of(id);
+                if (mind != null) mind.State = "dead";
+            }
+        }
+
+        /// <summary>Every door's gate as the facts have its link: open where the way stands open (StoryRules.StandsOpen), else shut.</summary>
+        public void KeepDoors(StoryFacts facts)
+        {
+            for (int i = 0; i < Place.Doors.Count; i++)
+            {
+                StoryDoor door = Place.Doors[i];
+                StoryLink link = Level.Links.Find(l => l.Key == door.Link);
+                string want = StoryRules.StandsOpen(Level, link, facts) ? "open" : "closed";
+                if (World.Stage.Mechanisms[door.Gate] != want) StageFns.SetMechanism(World, door.Gate, want, true);
+            }
+        }
+
+        /// <summary>The fire's spot in that area, [x, floor, z] a step off it; null for none.</summary>
+        public double[] FireAt(string area)
+        {
+            StorySpot spot = Place.Spots.Find(s => s.Kind == "rest" && s.Id == area);
+            if (spot == null) return null;
+            double x = spot.At[0] + 1.0, z = spot.At[1];
+            return new[] { x, Terrain.FloorAt(World.Arena.Terrain, x, z), z };
+        }
+
+        /// <summary>Whether the move is at the player's hand: he stands within reach of its spot (a door's: on the side he is on). Waiting needs none.</summary>
+        public bool AtHand(StoryFacts facts, StoryMove move)
+        {
+            if (move.Kind == StoryMoveKind.Wait) return true;
+            string kind = move.Kind == StoryMoveKind.Take ? "take" : move.Kind == StoryMoveKind.Act ? "act" : move.Kind == StoryMoveKind.Rest ? "rest" : "open";
+            string id = move.Kind == StoryMoveKind.Walk ? move.Link.Key : move.Id;
+            Fighter me = World.Fighters[0];
+            double x = me.X[P.Pelvis * 3], z = me.X[P.Pelvis * 3 + 2];
+            for (int i = 0; i < Place.Spots.Count; i++)
+            {
+                StorySpot spot = Place.Spots[i];
+                if (spot.Kind != kind || spot.Id != id || (spot.Area != null && spot.Area != facts.Area)) continue;
+                if ((x - spot.At[0]) * (x - spot.At[0]) + (z - spot.At[1]) * (z - spot.At[1]) <= spot.Reach * spot.Reach) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The story's step, once a step of the simulation: the stage kept up, the body's area, the fallen, the doors, the minds.</summary>
+        public void Step(StoryRun run)
+        {
+            StageFns.UpdateStage(World);
+            StoryFacts facts = run.Facts;
+            Fighter me = World.Fighters[0];
+            if (me.State == "out") run.Down = true;
+            else
+            {
+                string area = Place.AreaAt(me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2], me.X[P.Pelvis * 3 + 1] - 0.9);
+                if (area != null) run.Entered(area);
+            }
+            for (int i = 0; i < Place.Men.Count; i++)
+            {
+                Fighter fighter = World.Fighters[i + 1];
+                StoryMan man = Place.Men[i];
+                if (fighter.State != "out" || !facts.Dead.Add(man.Id)) continue;
+                double x = fighter.X[P.Pelvis * 3], z = fighter.X[P.Pelvis * 3 + 2];
+                double floor = Terrain.FloorAt(World.Arena.Terrain, x, z, fighter.X[P.Pelvis * 3 + 1] + 0.5);
+                if (!double.IsInfinity(floor) && !double.IsNaN(floor)) facts.Fell[man.Id] = new[] { x, floor, z };
+                if (man.Kind == "servant") facts.Marks.Add("serves." + man.Id);
+            }
+            KeepDoors(facts);
+            Minds.Update(World, Level, Place, facts);
+        }
+
+        /// <summary>The world's think function: the story's step, then the fight AI's (`fight`), which leaves the men the minds hold alone.</summary>
+        public Think Thinker(StoryRun run, Think fight) => (world, dt) =>
+        {
+            if (!ReferenceEquals(world, World)) throw new InvalidOperationException("the story's stage is asked to think for a world that is not its own");
+            Step(run);
+            fight?.Invoke(world, dt);
+        };
+
+        // ---- The engine's hooks (Engine/IStage.cs). A first cut: nobody routs off the stage, nobody is a follower, the powder is the world's. ----
+
+        bool IStage.Rout(World world, Fighter fighter, Fighter opponent) => false;
+
+        double[] IStage.Escape(World world, Fighter fighter, Fighter opponent) => null;
+
+        bool IStage.HasMayTarget(World world, Fighter fighter) => false;
+
+        bool IStage.MayTarget(World world, Fighter fighter, Fighter other) => true;
+
+        CfgWorldDamp IStage.Damp(World world, Fighter fighter) => null;
+
+        // Under a floor or a vault the rain does not reach a man: his gun fails as it does dry (the place's covered boxes, where he stands at the pull).
+        bool IStage.Covered(World world, Fighter fighter) =>
+            Place.CoveredAt(fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2], fighter.X[P.Pelvis * 3 + 1]);
+
+        double? IStage.WaterUnder(World world, double x, double y, double z) => null;
+    }
+}

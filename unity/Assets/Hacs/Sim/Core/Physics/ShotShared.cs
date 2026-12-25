@@ -4,7 +4,7 @@
 //   call by the owner's port; the provisional result types below go with them. (C7.2's, C7.3a's, C7.4a's, C7.5b's and C7.5e's are called.)
 // - ShotJs: the JS semantics the modules lean on (undefined in arithmetic, `world.fighters[i]`, a side's particle, truthiness, the untyped
 //   records the census left as JsValue).
-// - CensusGap: the keys the field census never saw (`world.nets`, `world.hangFires`, `world.stage`, `world.ear`, `fighter.supplied`,
+// - CensusGap: the keys the field census never saw (`world.nets`, `world.ear`, `fighter.supplied`,
 //   `weapon.turret`): a C# World or Fighter that could be loaded never holds one, so a read is the source's undefined and a write throws.
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -94,22 +94,16 @@ namespace Hacs.Sim.Physics
     }
 
     /// <summary>
-    /// The keys the field census lacked on the world or a fighter (needs/c7-5c-shot.md). E4a typed all but `world.hangFires` (no World field: a
-    /// read is the source's undefined, a write throws) and `world.stage.damp` (Stage has no `damp`: undefined).
+    /// The keys the field census lacked on the world or a fighter (needs/c7-5c-shot.md). All are typed now;
+    /// `world.stage.damp` is asked of the stage's hooks (StageHooks.AskDamp).
     /// </summary>
     internal static class CensusGap
     {
         /// <summary>`world.ear` (audio/engine.js sets it for the man played).</summary>
         public static bool Ear(World world) => world.Ear != null;
 
-        /// <summary>`world.stage` (a level's stage, level mode: ranged.js:891, :1100, :1122), with its `damp` (no Stage field: undefined).</summary>
-        public static StageView Stage(World world) => world.Stage == null ? null : new StageView();
-
         /// <summary>`world.nets` (net.js:22).</summary>
         public static List<NetInFlight> Nets(World world) => world.Nets;
-
-        /// <summary>`world.hangFires` (ranged.js:924, :1117): no World field, undefined.</summary>
-        public static List<HangFire> HangFires(World world) => null;
 
         /// <summary>`fighter.supplied` (ranged.js:495).</summary>
         public static double? Supplied(Fighter fighter) => fighter.Supplied;
@@ -124,22 +118,6 @@ namespace Hacs.Sim.Physics
         public static bool HorseMachine(Horse horse) => (horse.Spec as RobotDog)?.Machine == true;
 
         public static NotPortedException Write(string key, string source) => new NotPortedException("census: " + key + " (" + source + ") has no field until E3 types it");
-    }
-
-    /// <summary>`world.stage` as ranged.js reads it (`damp`: the census' Stage has none, so undefined).</summary>
-    public sealed class StageView
-    {
-        public CfgWorldDamp Damp;
-    }
-
-    /// <summary>A shot that hung fire (ranged.js:1117): `{ fighter, weapon, aimedAt, aimedId, at }`. A census gap: `world.hangFires` is never held.</summary>
-    public sealed class HangFire
-    {
-        public double Fighter;
-        public Weapon Weapon;
-        public double[] AimedAt;
-        public double? AimedId;
-        public double At;
     }
 
     /// <summary>The JS semantics the shot modules share.</summary>

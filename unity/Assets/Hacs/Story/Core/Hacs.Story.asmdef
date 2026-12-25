@@ -1,0 +1,16 @@
+{
+  "name": "Hacs.Story",
+  "rootNamespace": "Hacs.Story",
+  "references": [
+    "Hacs.Sim"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

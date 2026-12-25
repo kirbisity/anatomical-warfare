@@ -437,7 +437,7 @@ namespace Hacs.Sim.AI
                 for (int i = 0; i < world.Fighters.Count; i++)
                 {
                     Fighter other = world.Fighters[i];
-                    if (FoeOf(d, t, fighter, other) && other.Punch?.Spec.Couched != null && other.Punch.Target == fighter.Id && (!fighter.Body.Gear.HeadLocked || InSight(t, fighter, other)))
+                    if (FoeOf(d, world, fighter, other) && other.Punch?.Spec.Couched != null && other.Punch.Target == fighter.Id && (!fighter.Body.Gear.HeadLocked || InSight(t, fighter, other)))
                     {
                         levelled = true;
                         break;

@@ -21,6 +21,16 @@ namespace Hacs.Menu
 
         public static bool OnHold(string mode) => mode == LastGate || mode == Story;
 
+        /// <summary>
+        /// The story's door while the story is in the making (owner 12-25: the hold lifted for Dunnottar's first night): the game's story host
+        /// (Hacs.Player StoryHost) sets what a press of Story on the menu starts. With none the story is on hold as before; a story request
+        /// that names its stage (<see cref="GameRequest.Fight"/>) is let through, any other is still refused.
+        /// </summary>
+        public static System.Func<GameRequest> StoryDoor;
+
+        /// <summary>A story's run the door lets through: the mode on hold, begun with its stage named while the door is set.</summary>
+        public static bool StoryOpen(GameRequest request) => request != null && request.Mode == Story && request.Fight != null && StoryDoor != null;
+
         public static bool Playable(string mode) =>
             mode == Battle || mode == Custom || mode == Versus || mode == Sandbox || mode == Bench || mode == Tutorial || mode == Duel;
     }
@@ -159,7 +169,7 @@ namespace Hacs.Menu
         /// What the live watch hands the producer as the fight (LiveWatch.Fight): a named duel's key, or the entry's JSON object (the watch starts
         /// an entry with `{ entry, seed, playAs }`).
         /// </summary>
-        public string FightOrEntry => Mode == GameModeKeys.Duel ? Fight : EntryJson();
+        public string FightOrEntry => Mode == GameModeKeys.Duel || Mode == GameModeKeys.Story ? Fight : EntryJson();
 
         public string ToJson()
         {
@@ -317,7 +327,8 @@ namespace Hacs.Menu
         public bool Begin(GameRequest request, out string refusal)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
-            refusal = GameModeKeys.OnHold(request.Mode) ? "The " + (request.Mode == GameModeKeys.Story ? "story" : "Last Stand Squad") + " is on hold: it waits for the game's scripting module."
+            refusal = GameModeKeys.StoryOpen(request) ? (Phase == GamePhase.Loading || Phase == GamePhase.Playing ? "A run is under way (" + Phase + ")." : null)
+                : GameModeKeys.OnHold(request.Mode) ? "The " + (request.Mode == GameModeKeys.Story ? "story" : "Last Stand Squad") + " is on hold: it waits for the game's scripting module."
                 : !GameModeKeys.Playable(request.Mode) ? "There is no '" + request.Mode + "' mode."
                 : Phase == GamePhase.Loading || Phase == GamePhase.Playing ? "A run is under way (" + Phase + ")."
                 : null;

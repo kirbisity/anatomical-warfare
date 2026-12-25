@@ -29,8 +29,11 @@ namespace Hacs.Sim.Engine
         /// <summary>`fighter.mayTarget(other)` (awareness.js mayFight): whether he may fight <paramref name="other"/>. Asked only where he holds one.</summary>
         bool MayTarget(World world, Fighter fighter, Fighter other);
 
-        /// <summary>`world.stage.damp` (ranged.js:891): the stage's own damp powder; null where it sets none (the world's then).</summary>
-        CfgWorldDamp Damp(World world);
+        /// <summary>`world.stage.damp` (ranged.js:891), by the man: the stage's own powder in <paramref name="fighter"/>'s gun; null where it sets none (the gun's own then).</summary>
+        CfgWorldDamp Damp(World world, Fighter fighter);
+
+        /// <summary>Unity's own: whether <paramref name="fighter"/> stands where the rain does not reach (under a roof): his powder is dry then. Asked only in rain, as he pulls.</summary>
+        bool Covered(World world, Fighter fighter);
 
         /// <summary>
         /// The stage's water at a point (surface.js:105-106: `waterAt(stageWaters(world.stage.def), x, y, z)`, then `waterDepth(water)`): the

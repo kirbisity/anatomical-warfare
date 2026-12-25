@@ -1,0 +1,152 @@
+// The story in the game (owner 12-25: the hold lifted for Dunnottar's first night, in the making). Story on the menu starts a run of the
+// story mode whose fight is a stage's start (`{"stage":{"story":id,"save":text|null}}`: the simulation's host hands it to the story's game,
+// Hacs.Story StoryGame, through its seam Game/Host/StageGame.cs). The battle's host, watch, camera, controls, HUD, pause and loading card
+// run it as they run a battle; this file is the door (the request, the save's file), what is set while a story is played (the night, the
+// rain, the coast its ground stands on) and what is stood in the live scene for it (StoryGround, StoryScreen).
+using System;
+using System.IO;
+using System.Text;
+using Hacs.Menu;
+using Hacs.Sim.Foundation;
+using Hacs.Story;
+using Hacs.Viewer;
+using Hacs.Viewer.Showcase.Places;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Hacs.Player
+{
+    public static class StoryHost
+    {
+        /// <summary>The story the menu opens.</summary>
+        public const string First = "dunnottar";
+
+        /// <summary>The story's card and the player's presses, between the host's thread and the screen's.</summary>
+        public static readonly StoryWire Wire = new StoryWire();
+
+        /// <summary>The story being played (null: none).</summary>
+        public static string Playing { get; private set; }
+        /// <summary>The run under way began from a save.</summary>
+        public static bool Continued { get; private set; }
+
+        /// <summary>The next run begins the story from its start, whatever is saved (Begin again sets it; one run).</summary>
+        public static bool Fresh;
+
+        private static string _hour, _weather;
+        private static bool _armed;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Hook()
+        {
+            GameModeKeys.StoryDoor = () => Request(First, false);
+            GameSession.Current.Changed -= Phase;
+            GameSession.Current.Changed += Phase;
+            SceneManager.sceneLoaded -= Loaded;
+            SceneManager.sceneLoaded += Loaded;
+        }
+
+        /// <summary>Where a story's save is kept: one file a story, the last fire's.</summary>
+        public static string SavePath(string id) => Path.Combine(Application.persistentDataPath, "story-" + id + ".json");
+
+        public static string SavedText(string id)
+        {
+            try { string path = SavePath(id); return File.Exists(path) ? File.ReadAllText(path) : null; }
+            catch (IOException) { return null; }
+        }
+
+        /// <summary>Saves are written (a proof's run keeps none: it must not write over the player's night).</summary>
+        public static bool Keeps = true;
+
+        public static void Keep(string id, string save)
+        {
+            if (!Keeps) return;
+            try { File.WriteAllText(SavePath(id), save); }
+            catch (IOException e) { Debug.LogError("[story] the save was not written: " + e.Message); }
+        }
+
+        public static void Forget(string id)
+        {
+            if (!Keeps) return;
+            try { if (File.Exists(SavePath(id))) File.Delete(SavePath(id)); }
+            catch (IOException e) { Debug.LogError("[story] the save was not removed: " + e.Message); }
+        }
+
+        /// <summary>The run a press of Story starts: the story from its save where there is one (<paramref name="fresh"/>: from its beginning).</summary>
+        public static GameRequest Request(string id, bool fresh)
+        {
+            string save = fresh ? null : SavedText(id);
+            Strings words = LiveLaunch.Words;
+            string Word(string key, string english) { string w = words?.T(key); return w == null || w == key ? english : w; }
+            return new GameRequest
+            {
+                Mode = GameModeKeys.Story, Key = "story-" + id, Seed = 1, PlayAs = 0, Place = "dunnottar",
+                Fight = "{\"stage\":{\"story\":" + Quote(id) + ",\"save\":" + (save == null ? "null" : Quote(save)) + "}}",
+                Title = Word("story." + id + ".title", "Dunnottar"), Kicker = Word("story." + id + ".kicker", "Story · In the making"),
+                Line = Word("story." + id + ".line", "March 1652. The last castle holding for the King. The first night."),
+            };
+        }
+
+        /// <summary>The story of a request (its key is "story-" and the id), or null.</summary>
+        public static string StoryOf(GameRequest request) =>
+            request != null && request.Mode == GameModeKeys.Story && request.Key != null && request.Key.StartsWith("story-", StringComparison.Ordinal) ? request.Key.Substring(6) : null;
+
+        // A story's run begins: the night and the rain over the place, the coast its ground stands on, the story's game handed to the host.
+        // Back at the menu: all of it put back, so the battles at Dunnottar are as they were.
+        private static void Phase(GamePhase phase)
+        {
+            string id = StoryOf(GameSession.Current.Request);
+            if (phase == GamePhase.Loading && id != null)
+            {
+                if (!_armed) { _hour = PlaceHours.Hour; _weather = PlaceHours.Weather; }
+                _armed = true;
+                Playing = id;
+                // (the last fire's save as it is now, whoever asks: the menu, the pause's Restart, which returns him to the last fire; none after Begin again)
+                GameSession.Current.Request.Fight = Request(id, Fresh).Fight;
+                Fresh = false;
+                Continued = GameSession.Current.Request.Fight.Contains("\"save\":\"");
+                Wire.Publish(null);
+                PlaceHours.Hour = "night";
+                PlaceHours.Weather = "rain";
+                CoastPlace.StoryCoast = StoryGround.Coast();
+                CSharpSim.Data.Stage = new StoryGame(CSharpSim.Data.T, DataFolder.Content(), Wire);
+            }
+            else if (phase == GamePhase.Menu && _armed)
+            {
+                _armed = false;
+                Playing = null;
+                PlaceHours.Hour = _hour;
+                PlaceHours.Weather = _weather;
+                CoastPlace.StoryCoast = null;
+            }
+        }
+
+        private static void Loaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name != LiveLaunch.LiveScene || Playing == null || GameSession.Current.Phase != GamePhase.Loading) return;
+            var stood = new GameObject("Anatomical Warfare story") { hideFlags = HideFlags.DontSave };
+            stood.AddComponent<StoryGround>().Story = Playing;
+            stood.AddComponent<StoryScreen>().Story = Playing;
+        }
+
+        internal static string Quote(string s)
+        {
+            var o = new StringBuilder("\"");
+            foreach (char c in s)
+            {
+                switch (c)
+                {
+                    case '"': o.Append("\\\""); break;
+                    case '\\': o.Append("\\\\"); break;
+                    case '\n': o.Append("\\n"); break;
+                    case '\r': o.Append("\\r"); break;
+                    case '\t': o.Append("\\t"); break;
+                    default:
+                        if (c < 0x20) o.Append("\\u").Append(((int)c).ToString("x4", System.Globalization.CultureInfo.InvariantCulture));
+                        else o.Append(c);
+                        break;
+                }
+            }
+            return o.Append('"').ToString();
+        }
+    }
+}

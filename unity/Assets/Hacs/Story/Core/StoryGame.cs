@@ -1,0 +1,187 @@
+// The story as the game's host plays it (the simulation's seam Game/Host/StageGame.cs): a start that names a stage `{ "story": id, "save":
+// text or null }` begins a run or loads one; the stage's step is the host's stage thinking; the player's context press and his death are
+// taken once a tick; a rest and a waking ask for the bout again, made round the fire. What the screen shows goes out through StoryWire, one
+// thread to another, as the tutorial's card does.
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Hacs.Content;
+using Hacs.Game.Host;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Story
+{
+    /// <summary>What the screen shows of a story now. Made anew each tick; never changed after.</summary>
+    public sealed class StoryView
+    {
+        public string Story;
+        /// <summary>The area the player is in (its word is "area." + this).</summary>
+        public string Area;
+        /// <summary>The one thing the player can do where he stands, as word keys to say in a row ("act.take", "item.key"); null for nothing.</summary>
+        public string[] Prompt;
+        /// <summary>What was told, oldest first, each numbered from 1 as it was told (the screen shows what it has not yet).</summary>
+        public StoryTold[] Told;
+        public int ToldFrom;
+        public int Bell, Bells;
+        public string Tide;
+        /// <summary>The player is down (he wakes at the last fire shortly), and how many times he has died.</summary>
+        public bool Down;
+        public int Deaths;
+        /// <summary>The ending reached (its word is "end." + this), or null.</summary>
+        public string Ended;
+        /// <summary>Somebody of the watch is after him now.</summary>
+        public bool Hunted;
+        /// <summary>The last save's text and its number (it rises with every save): the screen keeps the newest.</summary>
+        public string Save;
+        public int Saves;
+        /// <summary>How many bouts this story has begun (a rest or a waking begins one): the screen fades over the change.</summary>
+        public int Bouts;
+        /// <summary>The light on the player, 0 to 1, as the watch's eyes have it.</summary>
+        public double Lit;
+        /// <summary>The doors standing open now (their links' keys): the screen draws the others shut.</summary>
+        public string[] Open;
+    }
+
+    /// <summary>The story's card and the player's presses, between the host's thread and the screen's.</summary>
+    public sealed class StoryWire
+    {
+        private StoryView _current;
+        private int _acts;
+
+        public StoryView Current => Volatile.Read(ref _current);
+
+        public void Publish(StoryView view) => Volatile.Write(ref _current, view);
+
+        /// <summary>The player's context press.</summary>
+        public void RequestAct() => Interlocked.Increment(ref _acts);
+
+        /// <summary>Presses since the last call (the host's thread takes them).</summary>
+        public int TakeActs() => Interlocked.Exchange(ref _acts, 0);
+    }
+
+    public sealed class StoryGame : IStageGame
+    {
+        /// <summary>Seconds the player lies before he wakes at the fire.</summary>
+        public double WakeAfter = 3.5;
+
+        private readonly Tables _tables;
+        private readonly DataFolder _content;
+        private readonly StoryWire _link;
+        private StoryRun _run;
+        private bool _again;
+        private double _down;
+        private int _saves, _bouts;
+        private string _saved;
+
+        public StoryGame(Tables tables, DataFolder content, StoryWire link)
+        {
+            _tables = tables ?? throw new ArgumentNullException(nameof(tables));
+            _content = content ?? throw new ArgumentNullException(nameof(content));
+            _link = link ?? throw new ArgumentNullException(nameof(link));
+        }
+
+        /// <summary>The run now (the host's thread's; tests read it).</summary>
+        public StoryRun Run => _run;
+
+        public StageBout Start(DataNode stage, double seed)
+        {
+            if (!_again || _run == null)
+            {
+                string id = stage["story"].Text();
+                StoryLevel level = StoryLevel.Load(_content, id);
+                StoryPlace place = StoryPlace.Load(_content, id);
+                var world = new StoryStage(_tables, level, place, LevelPresets.Preset(_tables, level.Settings.Player), (uint)Math.Max(1, Math.Min(seed, uint.MaxValue)));
+                string save = stage.Has("save") && !stage["save"].IsNull ? stage["save"].Text() : null;
+                _run = save != null ? StoryRun.Load(level, save, world) : StoryRun.Begin(level, world);
+                _link.TakeActs();
+                _saved = null;
+            }
+            _again = false;
+            _down = 0;
+            _bouts += 1;
+            StoryRun run = _run;
+            Publish();
+            return new StageBout
+            {
+                World = run.Stage.World, Title = run.Level.Title ?? run.Level.Id, Key = "story-" + run.Level.Id, Place = run.Level.Settings.Place ?? run.Level.Id, Player = 0,
+                HalfX = Reach(run.Stage.Place, 0), HalfZ = Reach(run.Stage.Place, 1),
+                Think = (world, dt) => { if (ReferenceEquals(world, run.Stage.World)) run.Stage.Step(run); },
+                Tick = Tick,
+            };
+        }
+
+        // How far the place's ground reaches from the world's middle along x (0) or z (1): the floor the picture is drawn for.
+        private static double Reach(StoryPlace place, int axis)
+        {
+            double far = 10;
+            foreach (SectionTerrain solid in place.Ground)
+            {
+                if (solid.At == null || solid.Size == null) continue;
+                far = Math.Max(far, Math.Abs(solid.At[axis]) + solid.Size[axis] / 2);
+            }
+            return Math.Ceiling(far + 5);
+        }
+
+        // Once a tick, after its steps: the player's presses, his death, the card.
+        private bool Tick(double seconds)
+        {
+            StoryRun run = _run;
+            int acts = _link.TakeActs();
+            if (run.Ended == null && !run.Down)
+                for (int i = 0; i < acts && !_again; i++)
+                {
+                    StoryMove move = Hand(run);
+                    if (move == null) break;
+                    run.Do(move);
+                    if (move.Kind == StoryMoveKind.Rest) _again = true;
+                }
+            if (run.Down && run.Ended == null)
+            {
+                _down += seconds;
+                if (_down >= WakeAfter)
+                {
+                    run.Die();
+                    _again = true;
+                }
+            }
+            Publish();
+            return _again;
+        }
+
+        // The one thing at the player's hand. (Waiting is no press of his in a world: the bell moves when he rests.)
+        private static StoryMove Hand(StoryRun run)
+        {
+            StoryMove move = run.Context();
+            return move == null || move.Kind == StoryMoveKind.Wait ? null : move;
+        }
+
+        private void Publish()
+        {
+            StoryRun run = _run;
+            if (run.LastSave != _saved) { _saved = run.LastSave; _saves += 1; }
+            StoryMove move = run.Ended != null || run.Down ? null : Hand(run);
+            string[] prompt = null;
+            if (move != null)
+                prompt = move.Kind == StoryMoveKind.Take ? new[] { move.Word, "item." + move.Id }
+                    : move.Kind == StoryMoveKind.Walk ? new[] { move.Word, "area." + move.Id }
+                    : new[] { move.Word };
+            const int keep = 12;
+            int from = Math.Max(0, run.Told.Count - keep);
+            var told = new StoryTold[run.Told.Count - from];
+            for (int i = 0; i < told.Length; i++) told[i] = run.Told[from + i];
+            Fighter me = run.Stage.World.Fighters[0];
+            var open = new List<string>();
+            foreach (StoryDoor door in run.Stage.Place.Doors)
+                if (StoryRules.StandsOpen(run.Level, run.Level.Links.Find(l => l.Key == door.Link), run.Facts)) open.Add(door.Link);
+            _link.Publish(new StoryView
+            {
+                Story = run.Level.Id, Area = run.Facts.Area, Prompt = prompt, Told = told, ToldFrom = from + 1,
+                Bell = StoryClock.BellOfDay(run.Level, run.Facts), Bells = run.Level.Settings.Bells, Tide = StoryClock.Tide(run.Level, run.Facts),
+                Down = run.Down, Deaths = run.Facts.Deaths, Ended = run.Ended?.Id, Hunted = run.Stage.Minds.AnyAlert(),
+                Save = _saved, Saves = _saves, Bouts = _bouts, Open = open.ToArray(),
+                Lit = run.Stage.Place.LitAt(run.Level, me.X[Hacs.Sim.P.Pelvis * 3], me.X[Hacs.Sim.P.Pelvis * 3 + 2], me.X[Hacs.Sim.P.Pelvis * 3 + 1] - 0.4),
+            });
+        }
+    }
+}

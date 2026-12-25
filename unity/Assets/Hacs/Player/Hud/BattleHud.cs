@@ -286,7 +286,8 @@ namespace Hacs.Player
             bool idle = Time.unscaledTime - _activeAt > IdleAfter && !Touch && !PauseOpen;
             _corner.style.opacity = _camera.style.opacity = idle ? 0.4f : 1f;
             // (the end says it all: the bar would go on counting beside it)
-            HudKit.Show(_strength, _end.style.display != DisplayStyle.Flex);
+            // (and a story has no armies to count: its own card is the story's, Story/StoryScreen.cs)
+            HudKit.Show(_strength, _end.style.display != DisplayStyle.Flex && GameSession.Current.Request?.Mode != GameModeKeys.Story);
         }
 
         private void Bind(LiveWatch watch)

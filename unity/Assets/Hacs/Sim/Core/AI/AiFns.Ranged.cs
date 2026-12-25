@@ -137,7 +137,7 @@ namespace Hacs.Sim.AI
             double atX = fighter.X[P.Pelvis * 3], atZ = fighter.X[P.Pelvis * 3 + 2];
             // (In a think, nearest first: the lane asked of the few nearest, not of every enemy in range.)
             if (CrowdGridFns.CrowdFirst(world, atX, atZ, within,
-                    (man) => { var other = (Fighter)man; return FoeOf(d, t, fighter, other) && other.State == "up" && other.Fled != true && other.Hidden != true; },
+                    (man) => { var other = (Fighter)man; return FoeOf(d, world, fighter, other) && other.State == "up" && other.Fled != true && other.Hidden != true; },
                     (man) => LaneFouled(d, world, fighter, (Fighter)man) == null, out ICrowdFighter gridded))
                 return (Fighter)gridded;
             Fighter best = null;
@@ -145,7 +145,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter other = world.Fighters[i];
-                if (!FoeOf(d, t, fighter, other) || other.State != "up" || other.Fled == true || other.Hidden == true) continue;
+                if (!FoeOf(d, world, fighter, other) || other.State != "up" || other.Fled == true || other.Hidden == true) continue;
                 double apart = JsMath.Hypot(other.X[P.Pelvis * 3] - atX, other.X[P.Pelvis * 3 + 2] - atZ);
                 if (apart >= nearest || LaneFouled(d, world, fighter, other) != null) continue;
                 best = other;
@@ -179,7 +179,7 @@ namespace Hacs.Sim.AI
                 CompanyMark kept = keptList[k];
                 if (kept == null || world.Time - kept.At >= markFor) continue;
                 Fighter other = FighterAt(world, kept.Who);
-                if (other == null || other == fighter || !FoeOf(d, t, fighter, other) || other.State != "up" || other.Fled == true || other.Hidden == true) continue;
+                if (other == null || other == fighter || !FoeOf(d, world, fighter, other) || other.State != "up" || other.Fled == true || other.Hidden == true) continue;
                 if (JsMath.Hypot(other.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], other.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]) >= d.Ai.Ai.MarkWithin) continue;
                 if (string.IsNullOrEmpty(ShotFouled(d, world, fighter, other, overHeads))) return other;
             }
@@ -201,14 +201,14 @@ namespace Hacs.Sim.AI
             Fighter best = null;
             // (In a think, nearest first: the line of fire traced to the few nearest, not to every enemy in range.)
             if (CrowdGridFns.CrowdFirst(world, atX, atZ, markWithin,
-                    (man) => { var other = (Fighter)man; return FoeOf(d, t, fighter, other) && other.State == "up" && other.Fled != true && other.Hidden != true; },
+                    (man) => { var other = (Fighter)man; return FoeOf(d, world, fighter, other) && other.State == "up" && other.Fled != true && other.Hidden != true; },
                     (man) => string.IsNullOrEmpty(ShotFouled(d, world, fighter, (Fighter)man, overHeads)), out ICrowdFighter gridded))
                 return (Fighter)gridded;
             double nearest = markWithin;
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter other = world.Fighters[i];
-                if (!FoeOf(d, t, fighter, other) || other.State != "up" || other.Fled == true || other.Hidden == true) continue;
+                if (!FoeOf(d, world, fighter, other) || other.State != "up" || other.Fled == true || other.Hidden == true) continue;
                 double apart = JsMath.Hypot(other.X[P.Pelvis * 3] - atX, other.X[P.Pelvis * 3 + 2] - atZ);
                 if (apart >= nearest || !string.IsNullOrEmpty(ShotFouled(d, world, fighter, other, overHeads))) continue;
                 best = other;
@@ -262,7 +262,7 @@ namespace Hacs.Sim.AI
                     for (int i = 0; i < world.Fighters.Count; i++)
                     {
                         Fighter other = world.Fighters[i];
-                        if (FoeOf(d, t, fighter, other) && other.State == "up") foes.Add(other);
+                        if (FoeOf(d, world, fighter, other) && other.State == "up") foes.Add(other);
                     }
                 }
                 // (Math.min(...walkable.map(...)): Infinity for none, NaN if any is. `walkable`: with works, those within reloadSafe on the straight line.)
@@ -443,7 +443,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter man = world.Fighters[i];
-                if (FoeOf(d, t, fighter, man) && man.State == "up" && man.Fled != true && man.Hidden != true && !alight(man) && JsMath.Hypot(man.X[P.Pelvis * 3] - at[0], man.X[P.Pelvis * 3 + 2] - at[2]) < reach)
+                if (FoeOf(d, world, fighter, man) && man.State == "up" && man.Fled != true && man.Hidden != true && !alight(man) && JsMath.Hypot(man.X[P.Pelvis * 3] - at[0], man.X[P.Pelvis * 3 + 2] - at[2]) < reach)
                 {
                     other = man;
                     break;

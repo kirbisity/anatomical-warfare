@@ -8711,6 +8711,12 @@
      "name": "DetailLoad",
      "type": "DetailLoadState",
      "seen": "never (ADDED: detailload.js:108 worldDetailShare `const load = (world.detailLoad ??= newDetailLoad())` (sim.js:204 thinkStep: a big battle's share, step by step))"
+    },
+    {
+     "key": "hangFires",
+     "name": "HangFires",
+     "type": "List<HangFire>",
+     "seen": "never (ADDED: ranged.js:1117 `(world.hangFires ??= []).push(...)`)"
     }
    ]
   },
@@ -14630,6 +14636,46 @@
      "name": "Target",
      "type": "double?",
      "seen": "null|number(int)"
+    }
+   ]
+  },
+  {
+   "name": "HangFire",
+   "path": "world.hangFires[]",
+   "labels": [
+    "world.hangFires[]"
+   ],
+   "instances": 0,
+   "fields": [
+    {
+     "key": "fighter",
+     "name": "Fighter",
+     "type": "double",
+     "seen": "never (ADDED: ranged.js:1117)"
+    },
+    {
+     "key": "weapon",
+     "name": "Weapon",
+     "type": "Weapon",
+     "seen": "never (ADDED: ranged.js:1117)"
+    },
+    {
+     "key": "aimedAt",
+     "name": "AimedAt",
+     "type": "double[]",
+     "seen": "never (ADDED: ranged.js:1117)"
+    },
+    {
+     "key": "aimedId",
+     "name": "AimedId",
+     "type": "double?",
+     "seen": "never (ADDED: ranged.js:1117)"
+    },
+    {
+     "key": "at",
+     "name": "At",
+     "type": "double",
+     "seen": "never (ADDED: ranged.js:1117)"
     }
    ]
   },
