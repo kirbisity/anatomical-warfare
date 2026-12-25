@@ -217,7 +217,7 @@ namespace Hacs.Player
         private TownMesh _iron;
 
         /// <summary>A coal bed's light on what is near it, at its full glow (seen 12-25: at 4 the soot round it stayed black).</summary>
-        public static float EmberLight = 40f;
+        public static float EmberLight = 26f;
         /// <summary>The width of the squares a story's houses are laid by, metres (a house and its yard).</summary>
         public const double HouseCell = 9;
 
@@ -274,8 +274,8 @@ namespace Hacs.Player
                 bare.transform.localPosition = At(lamp.At[0], lamp.Show == "ember" ? Math.Max(0.25, floor - 0.35) : floor + 1.6, lamp.At[1]);
                 Light glow = bare.AddComponent<Light>();
                 glow.type = LightType.Point;
-                glow.color = lamp.Show == "ember" ? new Color(1f, 0.3f, 0.08f) : new Color(1f, 0.8f, 0.5f);
-                glow.range = (float)lamp.Reach * (lamp.Show == "ember" ? 1.3f : 1f);
+                glow.color = lamp.Show == "ember" ? new Color(1f, 0.36f, 0.12f) : new Color(1f, 0.8f, 0.5f);
+                glow.range = (float)lamp.Reach * (lamp.Show == "ember" ? 1.1f : 1f);
                 glow.intensity = (lamp.Show == "ember" ? EmberLight : 4f) * (float)lamp.Lit;
                 glow.shadows = LightShadows.None;
                 // (coals breathe, they do not flicker)
