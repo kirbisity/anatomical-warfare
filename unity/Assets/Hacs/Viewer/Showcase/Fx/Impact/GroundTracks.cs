@@ -110,9 +110,9 @@ namespace Hacs.Viewer.Showcase.Fx
                 float broken = 0.05f * (Noise(x, y, 5f, 1) - 0.5f) + 0.035f * (Noise(x, y, 11f, 2) - 0.5f);
                 // (the churned patch: no circle, a lobed blotch, each one's own by its turn on the ground)
                 if (kind == 1) return 0.7f - Mathf.Sqrt(x * x + y * y) * (1f + 0.5f * (Noise(x, y, 1.9f, 3) - 0.5f)) + 2.2f * broken;
-                // (a foot wrapped in turns of hemp, no sole: one hollow without a break, the heel round and hardly narrower than the middle, a little broader at the
-                // ball, no heel edge and no waist; blunter than the boot's, so less ragged too. Its toes are Height's)
-                if (kind == 2) { float w = 0.7f + 0.1f * (y + 0.12f); return (1f - Mathf.Sqrt(x * x / (w * w) + (y + 0.12f) * (y + 0.12f) / (0.68f * 0.68f))) * 0.4f + 0.6f * broken; }
+                // (a foot wrapped in cloth, no sole: one soft long oval without a break, a little wider in front, no heel edge and no waist; blunter than the
+                // boot's, so less ragged too. No toes: the cloth is over them, and a row of dimples read as a paw)
+                if (kind == 2) { float w = 0.68f + 0.1f * y; return (1f - Mathf.Sqrt(x * x / (w * w) + (y + 0.02f) * (y + 0.02f) / (0.74f * 0.74f))) * 0.4f + 0.6f * broken; }
                 float heel = 1f - Mathf.Sqrt(x * x / (0.36f * 0.36f) + (y + 0.42f) * (y + 0.42f) / (0.38f * 0.38f));
                 float fore = 1f - Mathf.Sqrt(x * x / (0.46f * 0.46f) + (y - 0.24f) * (y - 0.24f) / (0.54f * 0.54f));
                 // (joined smoothly: the waist between them stays pressed, narrower)
@@ -134,17 +134,12 @@ namespace Hacs.Viewer.Showcase.Fx
                 }
                 if (kind == 2)
                 {
-                    // (soft walls, a shallower floor; across it one or two faint ridges where the turns of cloth lay; before it a row of five toes, each a small
-                    // dimple, the middle ones furthest forward, and the short drag they leave: what tells it from a shod man's beside it, with the missing waist)
-                    float bed = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(d / 0.26f + 0.04f)) * (0.66f + 0.2f * Noise(x, y, 5f, 10));
-                    foreach (float turn in new[] { -0.3f, 0.12f }) { float across = (y - turn - 0.14f * x) / 0.04f; bed *= 1f - 0.16f * Mathf.Exp(-across * across); }
-                    for (int toe = 0; toe < 5; toe++)
-                    {
-                        float tx = -0.46f + 0.23f * toe, ty = 0.6f + 0.11f * (1f - tx * tx / 0.25f), r = toe == 0 || toe == 4 ? 0.11f : 0.135f;
-                        float dip = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(1f - Mathf.Sqrt((x - tx) * (x - tx) + (y - ty) * (y - ty)) / r));
-                        bed = Mathf.Max(bed, 0.5f * dip);
-                    }
-                    bed = Mathf.Max(bed, 0.16f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - Mathf.Sqrt(x * x / (0.36f * 0.36f) + (y - 0.84f) * (y - 0.84f) / (0.1f * 0.1f))) / 0.6f)));
+                    // (soft walls, a shallower floor; across it three blurred folds of the cloth, unlike in strength; behind it the short shallow drag the heel
+                    // leaves as the foot is set down. With the missing waist, that is what tells it from a shod man's beside it)
+                    float bed = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(d / 0.28f + 0.04f)) * (0.66f + 0.2f * Noise(x, y, 5f, 10));
+                    float[] folds = { -0.36f, -0.02f, 0.3f }, strong = { 0.1f, 0.16f, 0.08f };
+                    for (int fold = 0; fold < 3; fold++) { float across = (y - folds[fold] - 0.16f * x - 0.05f * Mathf.Sin(5f * x + fold)) / 0.085f; bed *= 1f - strong[fold] * Mathf.Exp(-across * across); }
+                    bed = Mathf.Max(bed, 0.2f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - Mathf.Sqrt(x * x / (0.3f * 0.3f) + (y + 0.8f) * (y + 0.8f) / (0.16f * 0.16f))) / 0.6f)));
                     float low = Mathf.Exp(-(d + 0.10f) * (d + 0.10f) * 130f) * 0.06f * Mathf.Clamp01((Noise(x, y, 6.5f, 11) - 0.35f) / 0.4f) * (1f - bed);
                     return low + 0.04f * crumb - bed;
                 }
