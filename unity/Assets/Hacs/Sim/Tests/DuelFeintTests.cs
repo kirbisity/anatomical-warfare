@@ -14,7 +14,7 @@ namespace Hacs.Sim.Tests
     {
         /// <summary>
         /// Red played against the computer, guarding only: `timed`, the guard pressed as each blow of blue's begins and let go when it is over; else held
-        /// from the first moment. Blue's feints, his blows turned aside (deflects) before the first of them, and the feints that went on to land.
+        /// from the first moment. Blue's feints, his blows turned aside (deflects) before the first of them, and the feints that went on past their wind-up as blows.
         /// </summary>
         private static (int feints, int turnedFirst, int feintsLanded) Guarding(string scene, int seed, double seconds, bool timed, System.Text.StringBuilder told = null)
         {
@@ -47,9 +47,11 @@ namespace Hacs.Sim.Tests
                 // (What became of a feint that was not given up, for the failure's text: the stroke, where its clock stood, its wind-up.)
                 if (feint != null && him.AiFeint == null && ReferenceEquals(him.Punch, feint) && !feint.Landed && wasFeint)
                     told?.Append(" [seed " + seed + " t " + world.Time.ToString("0.00") + " forgotten: " + feint.TypeValue + " T " + feint.T.ToString("0.000") + " windup " + (feint.Spec.Windup ?? 0).ToString("0.000") + " last " + him.AiFeintT.ToString("0.000") + "]");
-                if (feint != null && feint.Landed)
+                // (A stroke's `landed` is also set where blade meets blade, physics.js clashWeapons: a feint that met the guard raised at it in
+                // its wind-up is stopped there, which is the feint doing its work, and no blow. A feint gone on is one past its wind-up unstopped.)
+                if (feint != null && ReferenceEquals(him.Punch, feint) && feint.Stopped != true && feint.T > (feint.Spec.Windup ?? 0) + 2.0 / 60)
                 {
-                    told?.Append(" [seed " + seed + " t " + world.Time.ToString("0.00") + " landed: " + feint.TypeValue + " path " + feint.Spec.Path + " T " + feint.T.ToString("0.000") + " windup " + (feint.Spec.Windup ?? 0).ToString("0.000") + " still his feint " + (him.AiFeint != null) + "]");
+                    told?.Append(" [seed " + seed + " t " + world.Time.ToString("0.00") + " went on: " + feint.TypeValue + " path " + feint.Spec.Path + " T " + feint.T.ToString("0.000") + " windup " + (feint.Spec.Windup ?? 0).ToString("0.000") + " landed " + feint.Landed + " still his feint " + (him.AiFeint != null) + "]");
                     landed++;
                     feint = null;
                 }
