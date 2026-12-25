@@ -73,7 +73,7 @@ namespace Hacs.Sim.Physics
             List<Fighter> fighters = world.Fighters;
             if (fighters.Count > cfg.Tiers.Full)
             {
-                CollideCrowd(world, time, substep);
+                CollideCrowd(world, h, time, substep);
                 return;
             }
             // Two bodies whose hips are further apart than a kick and a body can
@@ -103,7 +103,7 @@ namespace Hacs.Sim.Physics
                     // drilled men in a line cut past each other (a stroke going astray into the man beside him wounded more of a close
                     // line than of the enemy: the user's call, 2026-11-23). Bodies still push.
                     if (attacker.Corner == defender.Corner && !(attacker.Punch != null && attacker.Punch.Target == defender.Id)) continue;
-                    for (int k = 0; k < limbs.Count; k += 1) CollideStriker(world, attacker, defender, limbs[k], time); // js-for-of
+                    for (int k = 0; k < limbs.Count; k += 1) CollideStriker(world, attacker, defender, limbs[k], time, h); // js-for-of
                 }
             }
             for (int first = 0; first < fighters.Count; first += 1)
@@ -129,7 +129,7 @@ namespace Hacs.Sim.Physics
         /// physics.js:8026 collideCrowd: a big fight's contacts. Near pairs are found through a grid, in the same order as the
         /// all-pairs test of a small one; a proxy (posed, not simulated) touches nothing.
         /// </summary>
-        private static void CollideCrowd(World world, double time, int substep)
+        private static void CollideCrowd(World world, double h, double time, int substep)
         {
             CfgWorld cfg = W(world);
             PhysicsState state = world.Engine.Physics;
@@ -237,7 +237,7 @@ namespace Hacs.Sim.Physics
                     {
                         Striker striker = limbs[index];
                         // (Whether it strikes is asked only on the substeps it decides anything.)
-                        if (idleTested || StrikingNow(attacker, striker)) CollideStriker(world, attacker, defender, striker, time);
+                        if (idleTested || StrikingNow(attacker, striker)) CollideStriker(world, attacker, defender, striker, time, h);
                     }
                 }
             }
@@ -675,11 +675,13 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>physics.js:8373 collideStriker: one striker of the attacker against the defender.</summary>
-        private static void CollideStriker(World world, Fighter attacker, Fighter defender, Striker striker, double time)
+        private static void CollideStriker(World world, Fighter attacker, Fighter defender, Striker striker, double time, double h)
         {
             CfgWorld cfg = W(world);
             // A haft among his own side's men is carried past them (over a shoulder, between files): the ranks are not drawn man by man.
             if (striker.Haft && attacker.Corner == defender.Corner) return;
+            // A point that is in him stays in him, through the place it went in at, until it is drawn.
+            if (!striker.Haft && striker.Weapon != null && striker.Weapon.WoundThrust && striker.Weapon.WoundIn == defender.Id) HoldPoint(world, attacker, defender, striker, time, h, cfg.ContactStep);
             double[] from = striker.Pa;
             double[] to = striker.Pb;
             // Out of reach of all of him, shield and blade too (most pairs in a
@@ -862,6 +864,9 @@ namespace Hacs.Sim.Physics
                         attacker.Contacts.Remove(forget);
                         attacker.Contacts.Remove(forget + ":through");
                     }
+                    // (Out of the part it wounded: the wound is shut to it. A point on its line is HoldPoint's to let go.)
+                    Weapon left = striker.Haft ? null : striker.Weapon;
+                    if (left != null && left.WoundIn == defender.Id && !left.WoundThrust && left.WoundDepth > 0 && left.WoundPart == (capsule.Contact ?? capsule.Key)) left.WoundDepth = 0;
                     continue;
                 }
                 // (CapsuleEnds' two ends, in the world's pool and given back once the closest points are made.)
@@ -907,15 +912,41 @@ namespace Hacs.Sim.Physics
                 }
                 // A blade that went through is not held back by what it cut.
                 if (!solid && attacker.Contacts.Contains(contactKey + ":through")) continue;
+                // A blade that landed is in him as deep as its wound and no deeper (`held`, Weapon.WoundDepth: what the blow told), for as
+                // long as it stays in that part (`WoundSeen`). A point is kept on its own line instead (HoldPoint), and a cut as deep as
+                // the part is thick is not held by it.
+                Weapon made = striker.Haft ? null : striker.Weapon;
+                bool inWound = made != null && made.WoundIn == defender.Id && made.WoundPart == (capsule.Contact ?? capsule.Key);
+                // (The wound is the stroke's. That over, with no point of his still in the man, the blade has no wound to be stopped at:
+                // it lies on him or is laid on him as any weapon is, parted from him as bodies are.)
+                if (inWound && !made.WoundThrust && Arms.StrokeOf(attacker, made) != made.WoundStroke)
+                {
+                    made.WoundIn = -1;
+                    made.WoundStroke = null;
+                    inWound = false;
+                }
+                double held = 0;
+                if (inWound)
+                {
+                    if (time - made.WoundSeen > WoundShuts) made.WoundDepth = 0;
+                    made.WoundSeen = time;
+                    if (made.WoundThrust || !(made.WoundDepth < reach)) continue;
+                    held = made.WoundDepth;
+                }
                 // A sumo push: while the palms are on his trunk, the legs keep driving.
                 bool pushing = attacker.Punch != null && Truthy(attacker.Punch.Spec.Shove) && striker.Weapon == null && striker.Key.EndsWith("Hand", System.StringComparison.Ordinal) && attacker.Punch.T <= N(attacker.Punch.Spec.ExtendUntil) + 0.1;
                 if (pushing && capsule.Key == "trunk") Grappling.Drive(world, attacker, defender, V3.Scale(normal, -1), N(attacker.Punch.Spec.Shove));
                 // Separate them, sharing the push by inverse mass; a limb that starts a
                 // strike already inside a body is eased out over a few substeps, not
                 // thrown clear in one.
-                double penetration = Js.Min(reach - distance, pushBudget);
+                // (A blade at its wound's depth is stopped there, all of it at once. He is moved by it no faster than any touch moves him,
+                // the substep's push; what is over that is the weapon's alone to give: `stopped`, below.)
+                double within = inWound ? reach - held - distance : 0;
+                double penetration = Js.Min(inWound ? within : reach - distance, pushBudget);
+                // (The substep's push spent on his other parts, the blade is stopped at its wound all the same.)
+                if (penetration <= 0 && !(within > 0)) continue;
+                if (penetration < 0) penetration = 0;
                 pushBudget -= penetration;
-                if (penetration <= 0) continue;
                 // (`[[attacker, a, share, 1], [attacker, b, ...], [defender, a, ...], [defender, b, ...]].filter(share > 0)`.)
                 double shareA = striker.A == striker.B ? 1 : 1 - closest.S;
                 double shareB = striker.A == striker.B ? 0 : closest.S;
@@ -928,14 +959,143 @@ namespace Hacs.Sim.Physics
                 if (shareD > 0) total += defender.InvMass[(int)capsule.B] * shareD;
                 // (Only once the stroke has landed: its blow reckoned, the weapon carried on into him by the rest of the stroke. A
                 // weapon held against him with no stroke going, or a point laid on him before its drive, parts them as bodies do.)
-                bool struck = solid || (striker.Weapon != null && attacker.Punch != null && attacker.Punch.Landed);
-                // (A haft held off him turns in the hands as well as moving them: TurnHaftOff, its share by the same sum.)
-                if (solid) total += TurnHaftOff(attacker, striker, closest.OnFirst, normal, penetration, total);
+                bool struck = solid || inWound || (striker.Weapon != null && attacker.Punch != null && attacker.Punch.Landed);
+                // (A haft held off him, or a blade stopped at its wound, turns in the hands as well as moving them: TurnHaftOff, its share by the same sum.)
+                if (solid || inWound) total += TurnHaftOff(attacker, striker, closest.OnFirst, normal, penetration, total);
                 if (shareA > 0) Separate(attacker, striker.A, shareA, 1, penetration, total, normal, striker.Weapon != null, struck, true);
                 if (shareB > 0) Separate(attacker, striker.B, shareB, 1, penetration, total, normal, striker.Weapon != null, struck, true);
                 if (shareC > 0) Separate(defender, (int)capsule.A, shareC, -1, penetration, total, normal, striker.Weapon != null, struck, false);
                 if (shareD > 0) Separate(defender, (int)capsule.B, shareD, -1, penetration, total, normal, striker.Weapon != null, struck, false);
+                if (inWound && within > penetration)
+                {
+                    double stopped = within - penetration;
+                    double mine = attacker.InvMass[striker.A];
+                    double both = mine + TurnHaftOff(attacker, striker, closest.OnFirst, normal, stopped, mine);
+                    if (both > 0) Separate(attacker, striker.A, 1, 1, stopped, both, normal, true, true, true);
+                }
+                // (Stopped: the hand goes no further into him than the part itself is going. Along him, the edge drawn, it goes on.)
+                if (inWound) StopHand(attacker, striker.A, defender, (int)capsule.A, (int)capsule.B, closest.T, normal);
             }
+        }
+
+        /// <summary>
+        /// A blade stopped at its wound's depth: the hand that carries it loses what speed it had into the part, measured against the
+        /// part's own there (`normal` out of him). What it has along him, it keeps.
+        /// </summary>
+        private static void StopHand(Fighter attacker, int hand, Fighter defender, int a, int b, double t, double[] normal)
+        {
+            int at = hand * 3;
+            double inward = 0;
+            for (int axis = 0; axis < 3; axis += 1)
+            {
+                double partA = defender.X[a * 3 + axis] - defender.Prev[a * 3 + axis], partB = defender.X[b * 3 + axis] - defender.Prev[b * 3 + axis];
+                inward -= (attacker.X[at + axis] - attacker.Prev[at + axis] - (partA + (partB - partA) * t)) * normal[axis];
+            }
+            if (!(inward > 0)) return;
+            for (int axis = 0; axis < 3; axis += 1) attacker.Prev[at + axis] -= normal[axis] * inward;
+        }
+
+        /// <summary>
+        /// A point that went into a man is in him through the place it went in at, which is the part's now and goes where the part goes:
+        /// no deeper past it than the wound was told (Weapon.WoundDepth), and back out through it no faster than his hands draw it
+        /// (Weapon.WoundDraw, Lodge.DrawSpeed), which is the time a thrust costs. The blade does not sweep out through him: it lies from
+        /// the hand through that place, turning about it as the hand moves across (the flesh holds the place, not the angle), its spin
+        /// none; along that line the hand is where the depth puts it, he and the bearer each giving by his mass (the part's particles
+        /// against the hand), and its speed there is the part's and the point's, no more: nothing winds up against the hold. Once the
+        /// point is back at the skin the wound is told as shut: the blade lies on him as any solid.
+        /// </summary>
+        private static void HoldPoint(World world, Fighter attacker, Fighter defender, Striker striker, double time, double h, double step)
+        {
+            Weapon weapon = striker.Weapon;
+            // (The hands of a man on his feet keep it there. Off his feet he has not the hold of it: it comes out of the wound as he
+            // goes, parted from the man as any weapon lying in him is.)
+            if (attacker.State != FighterStates.Up)
+            {
+                weapon.WoundThrust = false;
+                weapon.WoundIn = -1;
+                return;
+            }
+            int a = weapon.WoundA, b = weapon.WoundB;
+            double[] dir = weapon.Dir, tip = weapon.Tip;
+            int hand = striker.A * 3;
+            double length = N(weapon.Spec.Length);
+            double inX = 0, inY = 0, inZ = 0;
+            bool placed = dir != null && tip != null && Lodge.PartPlace(defender, a, b, weapon.WoundRef, weapon.WoundAtA, weapon.WoundAtB, weapon.WoundAtC, false, out inX, out inY, out inZ);
+            // (The line: from the hand through where it went in. The flesh holds the place, not the angle against a man's two hands.)
+            double lineX = inX - attacker.X[hand], lineY = inY - attacker.X[hand + 1], lineZ = inZ - attacker.X[hand + 2];
+            double lineLength = placed ? JsMath.Sqrt(lineX * lineX + lineY * lineY + lineZ * lineZ) : 0;
+            if (!(lineLength > 1e-9))
+            {
+                weapon.WoundThrust = false;
+                weapon.WoundDepth = 0;
+                return;
+            }
+            lineX /= lineLength; lineY /= lineLength; lineZ /= lineLength;
+            double along = length - lineLength;
+            double since = Js.Max(0, time - weapon.WoundTime);
+            weapon.WoundTime = time;
+            double t = weapon.WoundT;
+            // (What the wound holds back is the hands' pull. A man going from the point, falling or thrown back, comes off it as he
+            // goes: `away`, the part's own way along the line this substep.)
+            double away = 0;
+            for (int axis = 0; axis < 3; axis += 1)
+            {
+                double partA = defender.X[a * 3 + axis] - defender.Prev[a * 3 + axis], partB = defender.X[b * 3 + axis] - defender.Prev[b * 3 + axis];
+                away += (partA + (partB - partA) * (a == b ? 0 : t)) * (axis == 0 ? lineX : axis == 1 ? lineY : lineZ);
+            }
+            double sunk = Js.Min(weapon.WoundDepth, Js.Max(weapon.WoundSunk - weapon.WoundDraw * since - (since > 0 ? Js.Max(0, away) : 0), along));
+            if (!(sunk > 0))
+            {
+                // Drawn: the point is at the skin again.
+                weapon.WoundThrust = false;
+                weapon.WoundDepth = 0;
+                return;
+            }
+            double moved = since > 0 ? (sunk - weapon.WoundSunk) * Js.Min(1, h / since) : 0;
+            weapon.WoundSunk = sunk;
+            dir[0] = lineX; dir[1] = lineY; dir[2] = lineZ;
+            if (weapon.Spin != null) { weapon.Spin[0] = 0; weapon.Spin[1] = 0; weapon.Spin[2] = 0; }
+            double giveX = inX + lineX * (sunk - length) - attacker.X[hand], giveY = inY + lineY * (sunk - length) - attacker.X[hand + 1], giveZ = inZ + lineZ * (sunk - length) - attacker.X[hand + 2];
+            double mine = attacker.InvMass[striker.A], hisA = a == b ? defender.InvMass[a] : defender.InvMass[a] * (1 - t), hisB = a == b ? 0 : defender.InvMass[b] * t;
+            double total = mine + hisA + hisB;
+            if (total > 0)
+            {
+                double my = mine / total, shareA = hisA / total, shareB = hisB / total;
+                // (Held back from drawing faster: that is the hand's alone, he is not drawn after it.)
+                if (along < sunk) { my = 1; shareA = 0; shareB = 0; }
+                // (He is moved by it no faster than any touch moves him, `step` a substep: the hand gives what is over.)
+                double his = (shareA + shareB) * JsMath.Sqrt(giveX * giveX + giveY * giveY + giveZ * giveZ);
+                if (his > step)
+                {
+                    shareA *= step / his; shareB *= step / his;
+                    my = 1 - shareA - shareB;
+                }
+                // (A man lying on the floor has it under him, as a blow finds him backed by it (BackedMass): he is not pressed into it, the hand gives that too.)
+                bool floored = giveY > 0 && defender.State != FighterStates.Up && LyingOnFloor(world.Tables.Config, world.Memo, defender, weapon.WoundPart == "head" ? "head" : "trunk");
+                double down = floored ? 0 : 1;
+                attacker.X[hand] += giveX * my; attacker.X[hand + 1] += giveY * (floored ? 1 : my); attacker.X[hand + 2] += giveZ * my;
+                // (He is drawn with it as bodies are parted, with no speed made of it.)
+                Shift(defender, a, -giveX * shareA, -giveY * shareA * down, -giveZ * shareA);
+                if (a != b) Shift(defender, b, -giveX * shareB, -giveY * shareB * down, -giveZ * shareB);
+            }
+            tip[0] = attacker.X[hand] + lineX * length; tip[1] = attacker.X[hand + 1] + lineY * length; tip[2] = attacker.X[hand + 2] + lineZ * length;
+            // (Along the line the hand goes as the part goes there and the point with it, no more: nothing winds up against the hold.
+            // Across it the hand is its own, and the weapon turns about the wound as it moves.)
+            double closing = 0;
+            for (int axis = 0; axis < 3; axis += 1)
+            {
+                double partA = defender.X[a * 3 + axis] - defender.Prev[a * 3 + axis], partB = defender.X[b * 3 + axis] - defender.Prev[b * 3 + axis];
+                double line = axis == 0 ? lineX : axis == 1 ? lineY : lineZ;
+                closing += (attacker.X[hand + axis] - attacker.Prev[hand + axis] - (partA + (partB - partA) * (a == b ? 0 : t))) * line;
+            }
+            attacker.Prev[hand] += lineX * (closing - moved); attacker.Prev[hand + 1] += lineY * (closing - moved); attacker.Prev[hand + 2] += lineZ * (closing - moved);
+        }
+
+        private static void Shift(Fighter fighter, int index, double x, double y, double z)
+        {
+            int at = index * 3;
+            fighter.X[at] += x; fighter.X[at + 1] += y; fighter.X[at + 2] += z;
+            fighter.Prev[at] += x; fighter.Prev[at + 1] += y; fighter.Prev[at + 2] += z;
         }
 
         /// <summary>
@@ -985,6 +1145,9 @@ namespace Hacs.Sim.Physics
             }
             return inverse;
         }
+
+        /// <summary>How long (s) a blade may be out of the part it wounded before its wound is shut to it: back on him after that, it lies on his skin.</summary>
+        private const double WoundShuts = 0.05;
 
         /// <summary>The least arm from the grip to a touch for the weapon to be turned off it (m): nearer the hand, it is the hand that gives.</summary>
         private const double HaftTurnArm = 0.2;

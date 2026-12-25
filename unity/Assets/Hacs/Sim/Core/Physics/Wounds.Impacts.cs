@@ -60,6 +60,9 @@ namespace Hacs.Sim.Physics
         /// physics.js:10422 registerWeaponImpact(world, attacker, defender, striker, closest, capsule, normal, time): a weapon lands. True if it
         /// cut through (the blade carries on); null if it did not strike yet (before the drive, or touching too slowly), to be tried again.
         /// </summary>
+        /// <summary>How near its point (m) a blade's touch is the point's own, to be kept on its line in the wound.</summary>
+        private const double PointWithin = 0.15;
+
         public static bool? RegisterWeaponImpact(World world, Fighter attacker, Fighter defender, Striker striker, Closest closest, CapsuleCacheList capsule, double[] normal, double time)
         {
             Tables t = world.Tables;
@@ -406,10 +409,33 @@ namespace Hacs.Sim.Physics
             {
                 LodgeDepthResult wentIn = sectionLeft != null ? Lodge.WentIn(t, defender, wspec, capsule, sectionLeft, cleaving, pierce, distance) : null;
                 weapon.WoundIn = defender.Id;
+                weapon.WoundStroke = punch;
                 weapon.WoundPart = capsule.Contact ?? capsule.Key;
                 weapon.WoundDepth = severs ? double.PositiveInfinity : wentIn != null ? wentIn.Depth : 0;
                 weapon.WoundThrust = wentIn != null && wentIn.Thrust;
                 weapon.WoundDraw = wentIn != null ? Lodge.DrawSpeed(world, attacker, defender, weapon, capsule, closest.T, wentIn) : 0;
+                weapon.WoundRef = -1;
+                weapon.WoundSeen = time;
+                if (weapon.WoundThrust)
+                {
+                    // A point that went in is kept in the part it is in, through the place it went in at, and drawn back out through it (Contacts.HoldPoint): its point,
+                    // not its edge laid on him in a thrust; and not a rider's or a roped weapon's, which are not held in a wound either
+                    // (lodgeBlade): those pass as they did.
+                    bool kept = weapon.Held && wspec.Rope == null && wspec.Mounted != true && attacker.Mount == null;
+                    if (!kept) weapon.WoundIn = -1;
+                    else if (weapon.Tip != null && distance > N(wspec.Length) - PointWithin)
+                    {
+                        int turn = Lodge.LodgeRef(capsule.Key);
+                        int partA = (int)capsule.A, partB = (int)capsule.B;
+                        if (Lodge.PartMeasure(defender, partA, partB, turn, weapon.Tip[0], weapon.Tip[1], weapon.Tip[2], false, out weapon.WoundAtA, out weapon.WoundAtB, out weapon.WoundAtC))
+                        {
+                            weapon.WoundA = partA; weapon.WoundB = partB; weapon.WoundRef = turn;
+                            weapon.WoundT = closest.T; weapon.WoundSunk = 0; weapon.WoundTime = time;
+                        }
+                    }
+                    // (Not kept on a line: in him as an edge is, no deeper than it went.)
+                    if (kept && weapon.WoundRef < 0) weapon.WoundThrust = false;
+                }
             }
             if (!wasOut)
             {

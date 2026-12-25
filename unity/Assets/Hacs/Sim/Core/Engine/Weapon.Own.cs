@@ -25,6 +25,16 @@ namespace Hacs.Sim.Engine
         public double WoundDepth;
         public bool WoundThrust;
         public double WoundDraw;
+        /// <summary>The stroke that made the wound: the wound is the blade's for that stroke, and once it is over the blade lies on him as any weapon does.</summary>
+        public Punch WoundStroke;
+        /// <summary>
+        /// A point's wound, for the solver to keep it in him (Contacts.HoldPoint): the part's particles and the one that fixes its turn
+        /// (-1: not kept), where along the part, where the point went in, in the part's own measure (Lodge.PartMeasure), how far past
+        /// that place the point now is (m), and when that was last reckoned.
+        /// </summary>
+        public int WoundA, WoundB, WoundRef = -1;
+        public double WoundT, WoundSunk, WoundTime, WoundSeen;
+        public double WoundAtA, WoundAtB, WoundAtC;
 
         private static double[] Other(ref double[] a, ref double[] b, double[] now)
         {

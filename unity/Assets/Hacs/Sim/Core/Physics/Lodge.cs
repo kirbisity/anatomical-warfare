@@ -111,6 +111,49 @@ namespace Hacs.Sim.Physics
             return new LodgeDepthResult { Depth = (fleshWidth / 2) * 2 * radius + inBone, Bone = inBone, Thrust = false };
         }
 
+
+
+        /// <summary>
+        /// A point (or, `vector`, a direction) of the world in a part's own measure: along the part's line (a to b; the head's, the neck's),
+        /// toward the particle that fixes its turn, and across both. It goes where the part goes and turns as it turns. False where the
+        /// three are in one line (no measure). Nothing is made: it runs in the solver's contact.
+        /// </summary>
+        public static bool PartMeasure(Fighter fighter, int a, int b, int reference, double x, double y, double z, bool vector, out double along, out double toward, out double across)
+        {
+            along = toward = across = 0;
+            if (reference < 0) return false;
+            double[] at = fighter.X;
+            int from = a == b ? P.Neck * 3 : a * 3, to = a == b ? a * 3 : b * 3, origin = a * 3, turn = reference * 3;
+            double ux = at[to] - at[from], uy = at[to + 1] - at[from + 1], uz = at[to + 2] - at[from + 2];
+            double vx = at[turn] - at[origin], vy = at[turn + 1] - at[origin + 1], vz = at[turn + 2] - at[origin + 2];
+            double wx = uy * vz - uz * vy, wy = uz * vx - ux * vz, wz = ux * vy - uy * vx;
+            double uu = ux * ux + uy * uy + uz * uz, uv = ux * vx + uy * vy + uz * vz, vv = vx * vx + vy * vy + vz * vz, ww = wx * wx + wy * wy + wz * wz;
+            double det = uu * vv - uv * uv;
+            if (!(det > 1e-9) || !(ww > 1e-12)) return false;
+            double px = vector ? x : x - at[origin], py = vector ? y : y - at[origin + 1], pz = vector ? z : z - at[origin + 2];
+            double pu = px * ux + py * uy + pz * uz, pv = px * vx + py * vy + pz * vz;
+            along = (pu * vv - pv * uv) / det;
+            toward = (pv * uu - pu * uv) / det;
+            across = (px * wx + py * wy + pz * wz) / ww;
+            return true;
+        }
+
+        /// <summary>PartMeasure's other way: where in the world a point (or a direction) told in the part's own measure now is.</summary>
+        public static bool PartPlace(Fighter fighter, int a, int b, int reference, double along, double toward, double across, bool vector, out double x, out double y, out double z)
+        {
+            x = y = z = 0;
+            if (reference < 0) return false;
+            double[] at = fighter.X;
+            int from = a == b ? P.Neck * 3 : a * 3, to = a == b ? a * 3 : b * 3, origin = a * 3, turn = reference * 3;
+            double ux = at[to] - at[from], uy = at[to + 1] - at[from + 1], uz = at[to + 2] - at[from + 2];
+            double vx = at[turn] - at[origin], vy = at[turn + 1] - at[origin + 1], vz = at[turn + 2] - at[origin + 2];
+            double wx = uy * vz - uz * vy, wy = uz * vx - ux * vz, wz = ux * vy - uy * vx;
+            x = along * ux + toward * vx + across * wx + (vector ? 0 : at[origin]);
+            y = along * uy + toward * vy + across * wy + (vector ? 0 : at[origin + 1]);
+            z = along * uz + toward * vz + across * wz + (vector ? 0 : at[origin + 2]);
+            return !double.IsNaN(x + y + z);
+        }
+
         /// <summary>
         /// How deep this blow went into this part, as lodgeBlade reckons it (the part's own radius and bone; a point no further than the blade,
         /// an edge no further than what of it is past the touch and the part's width).
@@ -266,5 +309,37 @@ namespace Hacs.Sim.Physics
             double whole = N(t.Weapons.Blades.Sever.Neck[0]) * toughness * t.Lodge.Skull;
             return new SectionLeft { Flesh = whole * 0.05, Bone = whole * 0.95 };
         }
+    }
+
+    public static partial class Wounding
+    {
+        /// <summary>
+        /// A man whose point is in another draws it: once the stroke that put it there has done driving, the hands on that weapon are aimed
+        /// back along the line it is held on (Contacts.HoldPoint), as far as it is sunk and DrawPast more. His arms' own strength does the
+        /// drawing, against the wound's hold (Weapon.WoundDraw). Only while the hold is being kept (`time` against Weapon.WoundTime).
+        /// </summary>
+        public static void DrawAim(Fighter fighter, int index, double[] target, double time)
+        {
+            if (index != P.LHand && index != P.RHand) return;
+            Arms.HeldPair(fighter, out Weapon first, out Weapon second);
+            for (int which = 0; which < 2; which += 1)
+            {
+                Weapon weapon = which == 0 ? first : second;
+                if (weapon == null) break;
+                if (!weapon.WoundThrust || weapon.WoundIn < 0 || !(weapon.WoundSunk > 0) || weapon.Dir == null || time - weapon.WoundTime > DrawKept) continue;
+                bool main = (weapon.Main == "l") == (index == P.LHand);
+                if (!main && !weapon.TwoHanded) continue;
+                Punch stroke = Arms.StrokeOf(fighter, weapon);
+                if (stroke != null && stroke.T <= N(stroke.Spec.ExtendUntil)) continue;
+                double back = weapon.WoundSunk + DrawPast;
+                for (int axis = 0; axis < 3; axis += 1) target[axis] = fighter.X[index * 3 + axis] - weapon.Dir[axis] * back;
+                return;
+            }
+        }
+
+        /// <summary>How far past the skin (m) the hands aim a point they are drawing.</summary>
+        private const double DrawPast = 0.1;
+        /// <summary>How long since the hold was last kept (s) the hands still draw: past it the point is no longer held.</summary>
+        private const double DrawKept = 0.05;
     }
 }
