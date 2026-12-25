@@ -1,18 +1,53 @@
 """Joseon townspeople after the fire (The Last Night; the owner's picture pyongyang-night 01): a scholar's long coat, and a grown woman's short jacket over a skirt to the ankles. Hemp, black with soot, torn and
-scorched at hems and sleeves (common/tatter.py); a plain grey collar inside; the left side over the right, tied in a bow on the breast. Built on the Ming body's kit: its hung panels' hinges carry the skirts."""
+scorched at hems and sleeves (common/tatter.py); a plain grey collar inside; the left side over the right, tied in a bow on the breast. Cut on the two people's own starved bodies (common/dump_person.mjs):
+the cloth hangs from the bones. The cut must read in the dark: collar, ribbons and waistband two steps lighter than the cloth, its edges and seams worn pale."""
 import numpy as np
 import jacket
 import skirt
 import tatter
 from bodyline import s_at, surface
-from coat import armhole, neckline
+from coat import neckline
 from core import B, Mesh, keyed, smooth, unit, weights
 from drape import four
 from limbs import weigh_sleeve
-from shapes import ball, clip, face_out, sheet, tube
+from kit import Kit
+from shapes import Limb, TrunkShell, ball, clip, face_out, sheet, tube
 
 r_ = np.radians
-CLOTH, UNDER, CHAR = 'sooted', 'sooted_light', 'charred'
+CLOTH, LIGHT, UNDER, WORN, CHAR, HAIR = 'sooted', 'sooted_light', 'sooted_under', 'worn', 'charred', 'hair_black'
+
+
+def kit_on(body, level='near'):
+    """A kit on somebody's bare body, with the hung skirt's hinges."""
+    kit = Kit(body, level)
+    kit.trunk = TrunkShell(body, .80 * kit.k, breast=1.2 * kit.k, hull=.8, boxy=.45, under=('skin', 'kit'))
+    bare(kit)
+    skirt.build(kit)
+    kit.rivets = {}
+    return kit
+
+
+def bare(kit):
+    """The arms' own flesh for the sleeves to hang from (the game's drawn sleeves left out: they are full ones), and the neck's (its middle x, radius) for the collar."""
+    if hasattr(kit, 'nape'):
+        return kit.nape
+    for t in 'lr':
+        kit.limb[t + 'UpperArm'] = Limb(kit.body, t + 'UpperArm', [t + 'Clavicle'], under=('skin',))
+        kit.limb[t + 'Forearm'] = Limb(kit.body, t + 'Forearm', under=('skin',))
+    v = kit.body.region('skin', ['skin']).v
+    q = v[(np.abs(v[:, 1] - 1.475 * kit.k) < .012 * kit.k) & (np.abs(v[:, 2]) < .09 * kit.k)]
+    kit.nape = ((q[:, 0].min() + q[:, 0].max()) / 2, (q[:, 0].max() - q[:, 0].min()) / 2, (q[:, 2].max() - q[:, 2].min()) / 2)
+    return kit.nape
+
+
+def armhole(kit, p):
+    """Metres outside the armholes, which are as small as the arms are thin: an upright oval, and over the shoulder a line just short of its point."""
+    k = kit.k
+    S = kit.body.bind[B['lUpperArm']][:3, 3]
+    r = kit.of('lUpperArm').radius(np.full(8, .05 * k), np.arange(8) * np.pi / 4, wide=.01).mean() + .004
+    x, y, z = p[:, 0], p[:, 1], np.abs(p[:, 2])
+    oval = (np.hypot((x - S[0] + .012 * k) / r, (y - S[1] + .035 * k) / (r * 1.45)) - 1) * r
+    return np.where(z < S[2] * .55, 1.0, np.where(y > S[1] - .01 * k, S[2] - .010 - z, oval))
 
 
 def fold(kit, p, f, deep, seed):
@@ -22,17 +57,24 @@ def fold(kit, p, f, deep, seed):
 def body(kit, low, loose, seed, vee=1.262):
     """The bodice, from `low` up to the neck, open in a V before."""
     k, T = kit.k, kit.trunk
-    rows, cols = kit.pick((30, 66), (7, 14), (4, 8))
+    rows, cols = kit.pick((20, 44), (7, 14), (4, 8))
     phi = np.arange(cols) * 2 * np.pi / cols
     s0 = np.array([float(s_at(kit, low * k, a)) for a in phi]) if kit.near else s_at(kit, np.full(cols, low * k), phi)
     t = np.linspace(0, 1, rows)[:, None]
     S, P = s0[None] + (neckline(kit, phi)[None] - s0[None]) * t, np.tile(phi, (rows, 1))
     p0 = surface(kit, S, P, 0)
     n = T.normal(S, P)
-    p = p0 + n * ((loose * (1 - .72 * smooth(.62, 1.0, t)))[..., None] if np.ndim(loose) == 0 else loose[..., None]) + n * np.asarray(fold(kit, p0.reshape(-1, 3), 17, .013, seed)).reshape(rows, cols, 1) * (1 - .8 * smooth(.7, 1, t))[..., None] if kit.near else p0 + n * (loose + .004)
+    p = p0 + n * ((loose * (1 - .72 * smooth(.62, 1.0, t)))[..., None] if np.ndim(loose) == 0 else loose[..., None]) + n * np.asarray(fold(kit, p0.reshape(-1, 3), 17, .016, seed)).reshape(rows, cols, 1) * (1 - .8 * smooth(.7, 1, t))[..., None] if kit.near else p0 + n * (loose + .004)
+    # (closed up to the neck, under the collar)
+    x0, rx, rz = bare(kit)
+    neck = np.stack([x0 + (rx + .007) * np.cos(phi), np.maximum(p[-1][:, 1] + .008, (1.462 - .02 * np.cos(phi)) * k), (rz + .007) * np.sin(phi)], 1)
+    q = np.array([.5, 1.0])[:, None, None]
+    p = np.concatenate([p, p[-1][None] * (1 - q) + neck[None] * q])
+    n = np.concatenate([n, np.repeat(unit(n[-1] + [0, .6, 0])[None], 2, 0)])
+    rows += 2
     m = face_out(sheet(p.reshape(-1, 3), rows, cols, T.weigh(p.reshape(-1, 3), kit.bones), CLOTH, wrap=True), n.reshape(-1, 3))
     # (cut off where the sleeve is set in: it lies over the shoulder)
-    m, _ = clip(m, armhole(kit, m.v) + .10, 0.0)
+    m, _ = clip(m, armhole(kit, m.v), 0.0)
     return m
 
 
@@ -48,7 +90,7 @@ def v_open(kit, p, vee):
 def collar(kit, vee, foot, out, zone, wide, seed, both=True):
     """The straight collar band: round the nape, down over both breasts; the left one across the right and on to his right side (`foot`: azimuth and height of its end)."""
     k, T = kit.k, kit.trunk
-    n = kit.pick(46, 9, 5)
+    n = kit.pick(28, 9, 5)
     parts = []
     for side in (1, -1):
         keys = [(-.0, (np.pi, 1.452)), (.22, (side * 2.0, 1.462)), (.42, (side * 1.02, 1.435)), (.72, (side * .02, vee))]
@@ -60,16 +102,31 @@ def collar(kit, vee, foot, out, zone, wide, seed, both=True):
         c = surface(kit, s, a, out + (.0045 if side > 0 else 0))
         nn = T.normal(s, a)
         c[:, 1] = np.where(np.abs(a) > .95, np.maximum(c[:, 1], y), c[:, 1])
+        # (round the neck it lies on the neck, not on the shoulders)
+        x0, rx, rz = bare(kit)
+        g = np.arctan2(c[:, 2] / rz, (c[:, 0] - x0) / rx)
+        on = np.stack([x0 + (rx + .011 + out * .5) * np.cos(g), c[:, 1], (rz + .011 + out * .5) * np.sin(g)], 1)
+        far = np.hypot(c[:, 0] - x0, c[:, 2]) > np.hypot(on[:, 0] - x0, on[:, 2])
+        share = (smooth(.45, 1.15, np.abs(a)) * far)[:, None]
+        c = c + (on - c) * share
+        nn = unit(nn + (unit((on - [x0, 0, 0]) * [1, 0, 1]) + [0, .55, 0] - nn) * share)
         way = unit(np.gradient(c, axis=0))
         across = unit(np.cross(nn, way))
         q = np.linspace(-1, 1, kit.pick(5, 2, 2))
         G = c[:, None] + across[:, None] * (q[None, :, None] * wide * k / 2) + nn[:, None] * (.0022 * (1 - q[None, :, None] ** 2))
         W = np.repeat(T.weigh(c, kit.bones), len(q), 0)
         parts.append(face_out(sheet(G.reshape(-1, 3), n, len(q), W, zone), np.repeat(nn, len(q), 0)))
+        if kit.near:                   # (its other side, seen across the open neck)
+            b = parts[-1].copy(parts[-1].v - np.repeat(nn, len(q), 0) * .002)
+            b.f, b.side = b.f[:, ::-1].copy(), np.ones(len(b.f), int)
+            parts.append(b)
+        if kit.near and both:
+            for e in (0, -1):
+                parts.append(tube(G[:, e] + nn * .0006, .0016, T.weigh(c, kit.bones), WORN, 3, up=nn))
     return parts
 
 
-def bow(kit, at, tails, seed):
+def bow(kit, at, tails, seed, hang_at=None):
     """The jacket's ties on the breast: one loop, two long flat tails."""
     if not kit.near:
         return []
@@ -79,30 +136,30 @@ def bow(kit, at, tails, seed):
     w = T.weigh(c[None], kit.bones)[0]
     n = T.normal(s_at(kit, np.array([y0 * k]), np.array([a0])), np.array([a0]))[0]
     si = unit(np.cross([0, 1.0, 0], n))
-    parts = [ball(c, .0135, w, CLOTH, 9, 6, (.8, 1.0, 1.1))]
+    parts = [ball(c, .0150, w, LIGHT, 8, 5, (.8, 1.0, 1.1))]
     # the loop, to his left
     q = np.linspace(0, 1, 14)
     path = c + si * (.074 * np.sin(np.pi * q))[:, None] + np.array([0, 1.0, 0]) * (.015 * np.sin(2 * np.pi * q) - .010 * np.sin(np.pi * q))[:, None] + n * (.005 + .006 * np.sin(np.pi * q))[:, None]
-    parts.append(tube(path, .0140, np.tile(w, (14, 1)), CLOTH, 6, squash=.34, up=np.tile(np.array([0, 1.0, 0]) * .9 + n * .2, (14, 1))))
+    parts.append(tube(path, .0165, np.tile(w, (14, 1)), LIGHT, 6, squash=.30, up=np.tile(np.array([0, 1.0, 0]) * .9 + n * .2, (14, 1))))
     for i, long in enumerate(tails):
-        rows, cols = 26, 7
+        rows, cols = 18, 5
         t = np.linspace(0, 1, rows)
         y = (y0 - long * t) * k
         a = a0 + (.05 if i else -.06) * (1 + 1.2 * t)
         lowest = np.maximum(y, .97 * k)
         s = s_at(kit, lowest, a)
-        mid = surface(kit, s, a, .020 + .010 * smooth(0, .3, t))
-        ring = skirt.ring(kit, y, a, .034)[0]
+        mid = surface(kit, s, a, .026 + .012 * smooth(0, .3, t))
+        ring = hang_at(y, a) if hang_at else skirt.ring(kit, y, a, .034)[0]
         f = smooth(1.02 * k, .94 * k, y)[:, None]
         mid = mid * (1 - f) + ring * f
         mid[:, 1] = y
         nn = np.tile(n, (rows, 1))
         u = np.linspace(-1, 1, cols)
-        half = (.013 + .010 * smooth(0, .3, t)) * k
+        half = (.017 + .014 * smooth(0, .3, t)) * k
         G = mid[:, None] + si * (half[:, None] * u[None])[..., None] + n * (.0045 * np.sin(u[None] * 2.6 + 5 * t[:, None] + i))[..., None]
         W = kit_weigh(kit, G.reshape(-1, 3), np.repeat(a, cols))
-        m = face_out(sheet(G.reshape(-1, 3), rows, cols, W, CLOTH, sway=np.repeat(t, cols)), np.repeat(nn, cols, 0))
-        parts += tatter.torn(m, lambda q, i=i, long=long: tatter.hem(q, (y0 - long + .02) * k, .05, .02, seed + i), seed=seed + i, band=.006, inside=1)
+        m = face_out(sheet(G.reshape(-1, 3), rows, cols, W, LIGHT, sway=np.repeat(t, cols)), np.repeat(nn, cols, 0))
+        parts += tatter.torn(m, lambda q, i=i, long=long: tatter.hem(q, (y0 - long + .02) * k, .05, .02, seed + i), seed=seed + i, band=.005, inside=1, threads=.6)
     return parts
 
 
@@ -121,7 +178,7 @@ def kit_weigh(kit, p, phi):
 def fall(kit, top, foot, out, pleats, seed, high=False):
     """What hangs from the waist (or, `high`, from under the breast) to `foot`: full, in folds that deepen to the hem."""
     k = kit.k
-    rows, cols = kit.pick((30, 96), (6, 16), (3, 9))
+    rows, cols = kit.pick((19, 60), (6, 16), (3, 9))
     phi = np.arange(cols) * 2 * np.pi / cols
     y = np.linspace(top, foot, rows) * k
     Y, A = np.meshgrid(y, phi, indexing='ij')
@@ -149,10 +206,11 @@ def fall(kit, top, foot, out, pleats, seed, high=False):
 
 def sleeve(kit, t, wide, end, seed, cuts):
     """Set in at the shoulder, cut wide and straight; its mouth burnt ragged."""
+    bare(kit)
     k, U, F = kit.k, kit.of(t + 'UpperArm'), kit.of(t + 'Forearm')
-    cols = kit.pick(28, 7, 5)
+    cols = kit.pick(20, 7, 5)
     az = np.arange(cols) * 2 * np.pi / cols
-    along = np.concatenate([np.linspace(-.055 * k, U.length - .008, kit.pick(13, 3, 2)), U.length + np.linspace(.008, end * k, kit.pick(13, 3, 2))])
+    along = np.concatenate([np.linspace(-.055 * k, U.length - .008, kit.pick(10, 3, 2)), U.length + np.linspace(.008, end * k, kit.pick(10, 3, 2))])
     out = 1 if t == 'l' else -1
     g = []
     for y in along:
@@ -162,7 +220,7 @@ def sleeve(kit, t, wide, end, seed, cuts):
         near = float(np.exp(-((y - U.length) / (.05 * k)) ** 2)) * .5
         other = np.mean((F if L is U else U).radius(np.full(cols, .02 if L is U else U.length - .02), az, wide=.02))
         r = r * (1 - near) + other * near
-        r = r * .55 + r.mean() * .45 + .007 + wide * smooth(.0, U.length + .10 * k, y) + (.030 * k * smooth(.07, -.03, y / k) - .011 * k * smooth(.09, .0, y / k)) * np.where(np.sin(az) * out > 0, np.abs(np.sin(az)), 0) - .010 * k * smooth(.09, .0, y / k) * np.clip(-np.sin(az) * out, 0, 1)
+        r = r * .55 + r.mean() * .45 + .011 + .007 * smooth(.09, .02, y / k) + wide * smooth(.0, U.length + .10 * k, y) + (.002 * k * smooth(.07, -.03, y / k) - .013 * k * smooth(.09, .0, y / k)) * np.where(np.sin(az) * out > 0, np.abs(np.sin(az)), 0) - .010 * k * smooth(.09, .0, y / k) * np.clip(-np.sin(az) * out, 0, 1)
         g.append(L.world(q, az, r))
     g = np.array(g)
     way = unit(g - g.mean(1, keepdims=True))
@@ -170,7 +228,13 @@ def sleeve(kit, t, wide, end, seed, cuts):
     g, way, W, along = jacket.crowned(kit, t, g, way, W, along, np.clip(-np.sin(az) * out, 0, 1))
     p = g.reshape(-1, 3)
     p = p + way.reshape(-1, 3) * np.asarray(fold(kit, p, 24, .012 + wide * .35, seed)).reshape(-1, 1) * np.repeat(smooth(.0, .10, along), cols)[:, None] if kit.near else p
+    # (its shoulder slopes with the bones: no square point)
+    S = U.frame[:3, 3]
+    off = np.clip(np.abs(p[:, 2]) - abs(S[2]) + .012 * k, 0, .06 * k) * smooth(S[1] - .06 * k, S[1], p[:, 1])
+    p = p - np.array([0, 1.0, 0]) * (off * .18)[:, None]
     m = face_out(sheet(p, len(along), cols, W, CLOTH, wrap=True), way.reshape(-1, 3))
+    # (on so narrow a man a corner of the crown finds no shoulder to go under, and runs to the breast: off with it)
+    m = m.keep(np.abs(m.v[m.f][:, :, 2]).min(1) > .40 * abs(U.frame[2, 3]))
     if not kit.near:
         return [m]
     E, W_, S_ = F.frame[:3, 3], F.frame[:3, 1], U.frame[:3, 3]
@@ -182,7 +246,7 @@ def sleeve(kit, t, wide, end, seed, cuts):
         q2 = np.stack([q[:, 0], q[:, 1] * .3, q[:, 2]], 1)
         mouth = end * k - d - .060 * tatter.noise(q2, 11, seed) ** 1.5 - .040 * np.clip(.4 - np.abs(tatter.noise(q2, 26, seed + 4) * 2 - 1), 0, 1) / .4 - .010 * tatter.rough(q, seed)
         return tatter.least(np.where(d > 0, mouth, 1.0), tatter.holes(q, at, seed)) if at else np.where(d > 0, mouth, 1.0)
-    return tatter.torn(m, rule, seed=seed)
+    return tatter.torn(m, rule, seed=seed, fine=(.025, 1), inside=.022)
 
 
 def on_body(kit, a, y, out=.012):
@@ -192,7 +256,7 @@ def on_body(kit, a, y, out=.012):
 def shirt(kit, low=.97, vee=1.262):
     """What shows in the holes and at the throat: a plain grey under-jacket."""
     k, T = kit.k, kit.trunk
-    rows, cols = kit.pick((22, 48), (4, 10), (3, 7))
+    rows, cols = kit.pick((12, 30), (4, 10), (3, 7))
     phi = np.arange(cols) * 2 * np.pi / cols
     s0 = s_at(kit, np.full(cols, low * k), phi)
     t = np.linspace(0, 1, rows)[:, None]
@@ -200,7 +264,7 @@ def shirt(kit, low=.97, vee=1.262):
     p = surface(kit, S, P, -.0035).reshape(-1, 3)
     m = face_out(sheet(p, rows, cols, T.weigh(p, kit.bones), UNDER, wrap=True), T.normal(S, P).reshape(-1, 3))
     if kit.near:
-        m, _ = clip(m, np.minimum(v_open(kit, m.v, vee + .040), armhole(kit, m.v) - .05), 0.0)
+        m, _ = clip(m, np.minimum(v_open(kit, m.v, vee + .040), armhole(kit, m.v) + .018), 0.0)
     return [m]
 
 
@@ -209,41 +273,107 @@ def on_skirt(kit, m, spots):
     return [(m.v[np.argmin(np.abs(ph - a) * .2 + np.abs(m.v[:, 1] - y * kit.k))], w, h) for a, y, w, h in spots]
 
 
+def line(kit, p, n, W, r=.0017):
+    """A seam, worn pale."""
+    return [tube(p + n * .0008, r, W, WORN, 3, up=n)] if kit.near else []
+
+
+def on_fall(kit, F, y, a):
+    """The places on a hung sheet nearest to heights and azimuths round him, and their ways out and weights."""
+    v, n = F.v, F.normals()[0]
+    ph = np.arctan2(v[:, 2], v[:, 0] - kit.trunk.x0)
+    d = np.abs((ph[None] - np.asarray(a)[:, None] + np.pi) % (2 * np.pi) - np.pi) * .22 + np.abs(v[:, 1][None] - np.asarray(y)[:, None])
+    near = np.argsort(d, 1)[:, :4]
+    w = 1 / (np.take_along_axis(d, near, 1) + 1e-3)
+    w /= w.sum(1, keepdims=True)
+    mix = lambda x: (x[near] * w[..., None]).sum(1)
+    p = mix(v)
+    p[:, 1] = y
+    return p, unit(mix(n)), mix(F.W)
+
+
+def strays(kit, places, seed):
+    """Hair come loose from the knot or the braid: thin locks, each its own way. `places`: (azimuths, how many, from, longest), of the head's own radius."""
+    if not kit.near:
+        return []
+    rng = np.random.default_rng(seed)
+    b, r = kit.body, kit.body.head_r
+    o, w = b.bind[B['head']][:3, 3], weights(1, {'head': 1}, kit.bones)[0]
+    out = []
+    for (a0, a1), n, y0, long in places:
+        for _ in range(n):
+            a = rng.uniform(a0, a1) * rng.choice([-1, 1])
+            way, L = np.array([np.cos(a), 0, np.sin(a)]), long * rng.uniform(.45, 1)
+            at = o + r * np.array([.98 * way[0], y0 + rng.uniform(-.10, .10), .80 * way[2]])
+            t = np.linspace(0, 1, 5)
+            bend = rng.normal(0, .10, 2)
+            p = at + way * (r * (.10 * np.sin(np.pi * t * .8) + bend[0] * t ** 2))[:, None] + np.cross(way, [0, 1.0, 0]) * (r * bend[1] * t ** 2)[:, None] - np.array([0, 1.0, 0]) * (L * t)[:, None]
+            out.append(tube(p, r * np.array([.013, .017, .014, .009, .002]) * rng.uniform(.6, 1.3), np.tile(w, (5, 1)), HAIR, 3, squash=.5, up=np.tile(way, (5, 1))))
+    return out
+
+
 def father(kit):
-    """The long coat (dopo): straight from the breast to the shins."""
+    """The long coat (dopo): straight from the breast to the shins, open down his right side where its front is lapped over; another, shorter, under it."""
     k, parts = kit.k, {}
-    m = body(kit, 1.185, .012, 1)
-    F = fall(kit, 1.215, .285, (.004, .046), 11, 2, True)
+    m = body(kit, 1.185, .013, 1)
+    F = fall(kit, 1.215, .285, (-.014, .002), 9, 2, True)
+    U = fall(kit, .90, .385, (-.030, -.012), 7, 3)
+    U.zone[:] = UNDER
     if kit.near:
-        hol = [(on_body(kit, a, y), w, h) for a, y, w, h in ((.95, 1.375, .024, .022), (-.62, 1.335, .010, .030), (-1.25, 1.390, .026, .014), (2.5, 1.32, .030, .014), (-2.3, 1.25, .010, .032))]
-        coat = tatter.torn(m, lambda q: tatter.least(v_open(kit, q, 1.262) + .02, tatter.holes(q, hol, 5)), seed=5)
-        g = on_skirt(kit, F, ((.55, 1.09, .010, .030), (.5, .62, .014, .055), (-.75, .74, .010, .038), (-.25, .50, .018, .060), (2.6, .57, .024, .060), (-2.4, .88, .014, .040), (1.6, .52, .018, .055)))
-        hang_ = tatter.torn(F, lambda q: tatter.least(tatter.hem(q, .318 * k, .230 * k, .055, 8), tatter.holes(q, g, 9)), seed=9, long=.045)
+        hol = [(on_body(kit, a, y), w, h) for a, y, w, h in ((.95, 1.385, .026, .024), (1.35, 1.36, .012, .034), (-.62, 1.345, .010, .030), (-1.25, 1.395, .030, .016), (-1.0, 1.30, .012, .030), (2.5, 1.33, .032, .015), (-2.3, 1.27, .011, .034), (.30, 1.19, .008, .026))]
+        coat = tatter.torn(m, lambda q: tatter.least(v_open(kit, q, 1.232) + .02, tatter.holes(q, hol, 5)), seed=5, threads=.8, fine=(.022, 1), inside=.03)
+        g = on_skirt(kit, F, ((.55, 1.06, .009, .030), (.5, .62, .014, .060), (-.75, .74, .010, .040), (-.25, .50, .018, .065), (2.6, .57, .024, .065), (-2.4, .88, .014, .042), (1.6, .52, .018, .060)))
+
+        def lap(q):                    # (the lapped front's edge falls open from the thigh down)
+            a = np.arctan2(q[:, 2], q[:, 0] - kit.trunk.x0)
+            return np.where(q[:, 1] < .80 * k, np.abs(a + .95) * .20 - .045 * smooth(.80 * k, .35 * k, q[:, 1]), 1.0)
+        hang_ = tatter.torn(F, lambda q: tatter.least(tatter.hem(q, .318 * k, .230 * k, .055, 8), tatter.holes(q, g, 9), lap(q)), seed=9, long=.045, threads=.7, fine=(.024, 1), inside=.025)
+        y = np.linspace(1.10, .44, 18) * k
+        p, n, W = on_fall(kit, F, y, np.full(18, -.86))
+        hang_ += line(kit, p, n, W, .0022)
+        for a in (1.55, 3.10, -1.75):
+            p, n, W = on_fall(kit, F, np.linspace(1.15, .50, 14) * k, np.full(14, a))
+            hang_ += line(kit, p, n, W, .0013)
+        under = tatter.torn(U, lambda q: tatter.hem(q, .400 * k, .06 * k, .06, 13), seed=13, threads=.5, inside=0, both=0, fine=(.024, 1))
     else:
-        coat, hang_ = [m], [F]
-    parts['coat'] = coat + shirt(kit)
-    parts['coat.skirt'] = hang_
-    parts['collar'] = collar(kit, 1.262, (.95, 1.085), .0205, CLOTH, .046, 3) + collar(kit, 1.292, (.12, 1.262), .0125, UNDER, .034, 4)
-    parts['ties'] = bow(kit, (-.34, 1.165), (.44, .36), 12)
-    parts['sleeves'] = [q for t in 'lr' for q in sleeve(kit, t, .032, .225, 20 + (t == 'l'), ((.10, 1.5 if t == 'l' else -1.5, .016, .034), (.33, .6, .012, .040), (.42, 2.2, .020, .018)))]
+        coat, hang_, under = [m], [F], [U] if kit.crowd else []
+    parts['coat'] = coat + shirt(kit, 1.0, 1.232)
+    parts['coat.skirt'] = hang_ + under
+    parts['collar'] = collar(kit, 1.232, (.95, 1.085), .0165, LIGHT, .052, 3) + collar(kit, 1.292, (.10, 1.235), .0095, UNDER, .034, 4, False)
+    parts['ties'] = bow(kit, (-.36, 1.150), (.56, .47), 12, lambda y, a: on_fall(kit, F, y, a)[0] + on_fall(kit, F, y, a)[1] * .012)
+    parts['strays'] = strays(kit, (((.7, 1.5), 9, .45, .115), ((1.6, 3.0), 12, -.35, .075), ((.1, .6), 4, .78, .07)), 61)
+    parts['sleeves'] = [q for t in 'lr' for q in sleeve(kit, t, .021, .215, 20 + (t == 'l'), ((.03, .9 if t == 'l' else -1.3, .024, .034), (.10, 1.9 if t == 'l' else -2.2, .015, .050), (.19, .5 if t == 'l' else -.4, .012, .048), (.31, .8, .024, .050), (.42, 2.2, .026, .024), (.37, -1.6, .014, .046)))]
     return {n: Mesh.join(v) for n, v in parts.items() if v}
 
 
 def daughter(kit):
-    """The short jacket (jeogori) and the skirt (chima) from under the breast to the ankles. Torn at the hem alone, no higher than the calf: she is a grown woman, and decently covered."""
+    """The short jacket (jeogori), ending high; under it the skirt's pleated band, and the skirt (chima) to the ankles. Torn at the hem alone, no higher than the calf: she is a grown woman, and decently covered."""
     k, parts = kit.k, {}
-    m = body(kit, 1.105, .021, 41, 1.285)
-    C = fall(kit, 1.205, .110, (.010, .066), 30, 42, True)
+    m = body(kit, 1.150, .015, 41, 1.318)
+    C = fall(kit, 1.085, .110, (-.014, .014), 26, 42, True)
     if kit.near:
-        hol = [(on_body(kit, a, y, .018), w, h) for a, y, w, h in ((-.9, 1.215, .008, .022), (2.4, 1.31, .024, .010))]
-        top = tatter.torn(m, lambda q: tatter.least(v_open(kit, q, 1.285) + .02, tatter.hem(q, 1.118 * k, .030, .035, 43), tatter.holes(q, hol, 44)), seed=44)
-        g = on_skirt(kit, C, ((.7, .35, .012, .045), (-.5, .30, .016, .040), (2.7, .38, .018, .045)))
-        skirt_ = tatter.torn(C, lambda q: tatter.least(tatter.hem(q, .130 * k, .130 * k, .05, 45), tatter.holes(q, g, 46)), seed=46, long=.038)
+        hol = [(on_body(kit, 2.4, 1.33, .010), .016, .009)]
+        top = tatter.torn(m, lambda q: tatter.least(v_open(kit, q, 1.318) + .02, tatter.hem(q, 1.158 * k, .020, .035, 43), tatter.holes(q, hol, 44)), seed=44, threads=.7, fine=(.017, 1), inside=.03)
+        g = on_skirt(kit, C, ((.7, .35, .012, .045), (-.5, .30, .015, .040), (2.7, .38, .017, .045)))
+        skirt_ = tatter.torn(C, lambda q: tatter.least(tatter.hem(q, .130 * k, .130 * k, .05, 45), tatter.holes(q, g, 46)), seed=46, long=.038, threads=.8, fine=(.020, 1), inside=.04)
     else:
         top, skirt_ = [m], [C]
-    parts['jacket'] = top + shirt(kit, 1.10, 1.285)
+    # the band the skirt hangs from, in small upright pleats
+    rows, cols = kit.pick((4, 128), (2, 14), (2, 8))
+    phi = np.arange(cols) * 2 * np.pi / cols
+    Y, A = np.meshgrid(np.linspace(1.205, 1.078, rows) * k, phi, indexing='ij')
+    s_ = s_at(kit, Y, A)
+    p = surface(kit, s_, A, .0055 - .007 * smooth(1.135 * k, 1.165 * k, Y))
+    n = np.stack([np.cos(A), 0 * A, np.sin(A)], -1)
+    p = p + n * (.0045 * (np.arange(cols) % 4 < 2) if kit.near else 0 * A)[..., None]
+    band = face_out(sheet(p.reshape(-1, 3), rows, cols, kit.trunk.weigh(p.reshape(-1, 3), kit.bones), LIGHT, wrap=True), n.reshape(-1, 3))
+    skirt_ = skirt_ + [band]
+    if kit.near:
+        skirt_ += line(kit, p[-1] + n[-1] * .004, n[-1], kit.trunk.weigh(p[-1], kit.bones), .0022)
+    parts['jacket'] = top + shirt(kit, 1.16, 1.318)
     parts['chima'] = skirt_
-    parts['collar'] = collar(kit, 1.285, (.75, 1.165), .0275, CLOTH, .042, 47) + collar(kit, 1.315, (.12, 1.285), .0185, UNDER, .030, 48)
-    parts['ties'] = bow(kit, (-.22, 1.215), (.46, .40), 49)
-    parts['sleeves'] = [q for t in 'lr' for q in sleeve(kit, t, .020, .232, 50 + (t == 'l'), ((.40, .9, .008, .030),))]
+    parts['collar'] = collar(kit, 1.318, (.62, 1.185), .0195, LIGHT, .046, 47) + collar(kit, 1.352, (.10, 1.30), .0125, UNDER, .032, 48, False)
+    parts['ties'] = bow(kit, (-.20, 1.215), (.62, .53), 49, lambda y, a: on_fall(kit, C, np.minimum(y, 1.08 * k), a)[0] * [1, 0, 1] + np.stack([0 * y, y, 0 * y], 1) + on_fall(kit, C, y, a)[1] * .012)
+    parts['strays'] = strays(kit, (((.75, 1.4), 14, .55, .17), ((1.5, 2.8), 12, -.30, .10)), 62)
+    parts['sleeves'] = [q for t in 'lr' for q in sleeve(kit, t, .015, .222, 50 + (t == 'l'), ((.36, .9, .007, .026),))]
     return {n: Mesh.join(v) for n, v in parts.items() if v}

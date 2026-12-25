@@ -93,9 +93,9 @@ def least(*v):
     return np.minimum.reduce(v)
 
 
-def torn(m, rule, band=.010, char='charred', threads=1.0, both=.0022, inside=.07, seed=0, long=.030):
-    """The sheet where `rule`(places), the metres to the nearest tear, is over 0. Its inside is turned in only as far as `inside` from an edge: further in nobody sees it."""
-    m = finer(m, rule)
+def torn(m, rule, band=.010, char='charred', threads=1.0, both=.0022, inside=.07, seed=0, long=.030, fine=(.012, 2)):
+    """The sheet where `rule`(places), the metres to the nearest tear, is over 0. Its inside is turned in only as far as `inside` from an edge: further in nobody sees it. `fine`: how short its edges are cut beside a tear (m), and in how many halvings."""
+    m = finer(m, rule, least_=fine[0], times=fine[1])
     whole = rule(m.v)
     out, cut = clip(m, whole, 0.0)
     if not len(out.f):
