@@ -265,7 +265,7 @@ namespace Hacs.Sim.AI
             // (The world's scratch list: refilled here, read below, never kept.)
             List<Fighter> enemies = world.Engine.Ai.Scratch.Enemies;
             enemies.Clear();
-            for (int i = 0; i < world.Fighters.Count; i++) if (FoeOf(d, world.Tables, fighter, world.Fighters[i]) && world.Fighters[i].State == "up") enemies.Add(world.Fighters[i]);
+            for (int i = 0; i < world.Fighters.Count; i++) if (FoeOf(d, world, fighter, world.Fighters[i]) && world.Fighters[i].State == "up") enemies.Add(world.Fighters[i]);
             bool attackingMe = false;
             for (int i = 0; i < enemies.Count && !attackingMe; i++) attackingMe = enemies[i].Punch != null && enemies[i].Punch.Target == fighter.Id;
             double? Worth(Debris debris)
@@ -416,7 +416,7 @@ namespace Hacs.Sim.AI
             var ai = d.Ai.Ai;
             double[] at = Fighters.Point(fighter.X, P.Pelvis);
             var enemies = new List<Fighter>();
-            for (int i = 0; i < world.Fighters.Count; i++) if (FoeOf(d, world.Tables, fighter, world.Fighters[i]) && world.Fighters[i].State == "up") enemies.Add(world.Fighters[i]);
+            for (int i = 0; i < world.Fighters.Count; i++) if (FoeOf(d, world, fighter, world.Fighters[i]) && world.Fighters[i].State == "up") enemies.Add(world.Fighters[i]);
             Fighter nearest = opponent;
             double nearestDistance = double.PositiveInfinity;
             for (int i = 0; i < enemies.Count; i++)

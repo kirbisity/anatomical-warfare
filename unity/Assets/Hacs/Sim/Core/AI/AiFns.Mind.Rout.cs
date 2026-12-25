@@ -29,7 +29,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)   // js-for-of
             {
                 Fighter other = world.Fighters[i];
-                if (!FoeOf(d, world.Tables, fighter, other) || other.State != "up") continue;
+                if (!FoeOf(d, world, fighter, other) || other.State != "up") continue;
                 nearest = Js.Min(nearest, JsMath.Hypot(HipX(other) - HipX(fighter), HipZ(other) - HipZ(fighter)));
             }
             return nearest;
@@ -110,7 +110,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)   // js-for-of
             {
                 Fighter other = world.Fighters[i];
-                if (!FoeOf(d, world.Tables, fighter, other) || other.State != "up" || other.Panicked == true || other.Yielded != null || IntentFns.CrawlingAway(other) || other.Dormant == true || other.Hidden == true) continue;
+                if (!FoeOf(d, world, fighter, other) || other.State != "up" || other.Panicked == true || other.Yielded != null || IntentFns.CrawlingAway(other) || other.Dormant == true || other.Hidden == true) continue;
                 double distance = JsMath.Hypot(HipX(other) - atX, HipZ(other) - atZ);
                 if (distance > spec.Cornered) continue;
                 round += 1;

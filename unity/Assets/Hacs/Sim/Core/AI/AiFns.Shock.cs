@@ -75,7 +75,7 @@ namespace Hacs.Sim.AI
                 for (int k = 0; k < count; k++)
                 {
                     Fighter man = JsObj.At(world.Fighters, near != null ? near[k] : k);
-                    if (man == null || man.Mount != null || man.State != "up" || man.Panicked == true || man.Fled == true || playerIds.Contains(man.Id) || !FoeOf(d, world.Tables, man, rider) || !SetPoint.CanSetForHorse(man)) continue;
+                    if (man == null || man.Mount != null || man.State != "up" || man.Panicked == true || man.Fled == true || playerIds.Contains(man.Id) || !FoeOf(d, world, man, rider) || !SetPoint.CanSetForHorse(man)) continue;
                     double dx = man.Root[0] - horse.At[0];
                     double dz = man.Root[1] - horse.At[1];
                     double along = dx * ahead[0] + dz * ahead[1];

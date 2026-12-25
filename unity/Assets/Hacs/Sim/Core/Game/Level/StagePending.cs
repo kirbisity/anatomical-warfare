@@ -41,7 +41,7 @@ namespace Hacs.Game
         internal static ILevelPresets None => new NoLevelPresets();
 
         /// <summary>awareness.js:309 createAwareness(world): who has noticed whom (B3-A1).</summary>
-        internal static void CreateAwareness(World world) => throw new NotPortedException(Aware + ":309 createAwareness (B3-A1)");
+        internal static void CreateAwareness(World world) => throw new NotPortedException(Aware + ":309 createAwareness (B3-A1). On purpose: a story brings its own minds (Hacs.Story, StoryMinds); make its stage with StageWorldOptions.Awareness = false");
 
         /// <summary>awareness.js:455 mindState: `world.stage?.aware?.minds[id]?.state`; undefined (null) without the awareness.</summary>
         internal static string MindState(World world, int id) =>

@@ -20,10 +20,12 @@ namespace Hacs.Sim.Tests
         private sealed class Hooks : IStage
         {
             public CfgWorldDamp Powder;
+            /// <summary>The one man who may fight nobody.</summary>
+            public Fighter Holds;
             public bool Rout(World world, Fighter fighter, Fighter opponent) => false;
             public double[] Escape(World world, Fighter fighter, Fighter opponent) => null;
-            public bool HasMayTarget(World world, Fighter fighter) => false;
-            public bool MayTarget(World world, Fighter fighter, Fighter other) => true;
+            public bool HasMayTarget(World world, Fighter fighter) => fighter == Holds;
+            public bool MayTarget(World world, Fighter fighter, Fighter other) => fighter != Holds;
             public CfgWorldDamp Damp(World world) => Powder;
             public double? WaterUnder(World world, double x, double y, double z) => null;
         }
@@ -83,7 +85,7 @@ namespace Hacs.Sim.Tests
                     Hacs.Game.StageFns.UpdateStage(world);
                     var was = new bool[12];
                     for (int i = 0; i < 12; i++) was[i] = world.Fighters[i + 1].Punch?.Fired == true;
-                    Think.ThinkAll(Ai, world, 1.0 / 60);
+                    Hacs.Sim.AI.Think.ThinkAll(Ai, world, 1.0 / 60);
                     Engine.Sim.Step(world, 1.0 / 60);
                     for (int i = 0; i < 12; i++) if (i != 6 && i != 7 && !was[i] && world.Fighters[i + 1].Punch?.Fired == true) shot[i]++;
                     for (; read < world.Events.Count; read++)
@@ -129,7 +131,7 @@ namespace Hacs.Sim.Tests
         private static int Shots(World world)
         {
             int shots = 0;
-            if (world.Sounds != null) for (int i = 0; i < world.Sounds.Count; i++) if (world.Sounds[i].Type == "shot") shots++;
+            if (world.Sounds != null) for (int i = 0; i < world.Sounds.Count; i++) if (world.Sounds[i].TypeValue == "shot") shots++;
             return shots;
         }
 
@@ -175,11 +177,24 @@ namespace Hacs.Sim.Tests
         {
             World world = Pulled(out Fighter man);
             var codec = new SnapshotCodec(T);
-            World loaded = new SnapshotCodec(T).LoadProbe(SnapshotDoc.Parse(codec.SaveProbe(world, Lifetime.Carried).ToJson())).World;
+            World loaded = new SnapshotCodec(T).LoadProbe(SnapshotDoc.Parse(codec.SaveProbe(world, Lifetime.Carried).ToJson()));
             StageHooks.BindHooks(loaded, new Hooks { Powder = AlwaysHangs() });
             Assert.That(loaded.HangFires.Count, Is.EqualTo(1));
             Assert.That(loaded.HangFires[0].Weapon, Is.SameAs(loaded.Fighters[1].Weapon), "the gun in his hands, not a copy");
             Assert.That(Goes(loaded, 3), Is.EqualTo(Goes(world, 3)));
+        }
+
+        /// <summary>A stage says whom each man may fight (IStage.MayTarget), and the fight AI asks: a man allowed nobody takes no mark.</summary>
+        [Test]
+        public void AManFightsOnlyWhomHisStageAllows()
+        {
+            var men = new List<LevelSpawnDef> { Man("free", "matchlock", null, "enemy", 10, 4), Man("held", "matchlock", null, "enemy", 10, 8) };
+            World world = Yard(men, 4, false);
+            StageHooks.BindHooks(world, new Hooks { Holds = world.Fighters[2] });
+            Assert.That(AiFns.FoeOf(Ai, world, world.Fighters[1], world.Fighters[0]), Is.True);
+            Assert.That(AiFns.FoeOf(Ai, world, world.Fighters[2], world.Fighters[0]), Is.False);
+            Assert.That(AiFns.ChooseFocus(Ai, world, world.Fighters[1]), Is.SameAs(world.Fighters[0]));
+            Assert.That(AiFns.ChooseFocus(Ai, world, world.Fighters[2]), Is.Null);
         }
 
         /// <summary>How a stage's guns fail, by the gun and the weather: a matchlock's match is put out by rain, a flint suffers less, and none hangs dry.</summary>
