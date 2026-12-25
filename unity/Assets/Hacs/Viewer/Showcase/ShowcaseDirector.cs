@@ -2098,6 +2098,8 @@ namespace Hacs.Viewer.Showcase
             _dust?.Update(v);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("dust");
             _leaves?.Update(v, v.ViewCamera, GroundAtFn);
+            // (a fallen standard's cloth lies on the drawn ground)
+            global::Hacs.Viewer.FlagCloths.Ground = GroundAtFn;
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("leaves");
             _forest?.Draw(v.Playback.Time, ForestLook);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("forest");
