@@ -158,6 +158,11 @@ namespace Hacs.Viewer
             }
             string colours = info.Corner + "|" + info.Dress.Kind + "|" + info.Dress.Design + "|" + ColourKey(info.Dress);
             if (!tints.TryGetValue(colours, out Vector4[] his)) tints[colours] = his = TintsOf(info, group?.Dress ?? ArmourPipeline.DressOf(info.Dress), KitShelf.RolesOf(set.Name, info.Dress), KitShelf.LiftOf(set.Name));
+            if (KitShelf.WearOf(set.Name, info.Dress, 0) != 1f)
+            {
+                his = (Vector4[])his.Clone();        // (his own: no two of a rank in the same faded cloth)
+                for (int t = 0; t < his.Length; t++) if (t != 2) { float worn = KitShelf.WearOf(set.Name, info.Dress, t); his[t] = new Vector4(his[t].x * worn, his[t].y * worn, his[t].z * worn, his[t].w); }
+            }
             string[] less = KitShelf.LessOf(info.Dress);
             return new Worn
             {

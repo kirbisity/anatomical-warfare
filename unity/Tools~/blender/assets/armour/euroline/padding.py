@@ -97,6 +97,9 @@ def skirt_(kit, foot, top=1.045):
     pitch = ROLL * 1.15
     y = np.linspace(top, foot, max(2, int(round((top - foot) / pitch))) * 4 + 1 if near else kit.pick(0, 4 if foot < .75 else 3, 2))
     Y, A = np.meshgrid(y, phi, indexing='ij')
+    if foot > .75:                    # (the short one cut up at the sides, where a leg thrown back comes out: photograph 29's is open there)
+        up = foot + .046 * np.exp(-((np.abs(A) - r_(98)) / r_(24)) ** 2)
+        Y = top + (Y - top) * (top - up) / (top - foot)
     o = .001
     if near:
         o = rolls(Y - foot, .0062, pitch) * (.40 + .60 * np.abs(np.sin(A * 8)) ** .4) - .003 + .0022 * crumple(A, Y)
@@ -108,7 +111,7 @@ def skirt_(kit, foot, top=1.045):
         e = p[-1] - m3[-1] * .004
         parts.append(tube(e, .0062, weigh(kit, e, phi), 'sleeve', 6, True, up=m3[-1], sway=sway(kit, e)))
         for side in (1, -1):          # the vents
-            v = np.linspace(min(.90, foot + .14), foot + .004, 12)
+            v = np.linspace(min(.90, foot + .14), foot + (.004 if foot < .75 else .050), 12)
             q, w = S.on(v, np.full(12, side * r_(96)), .0052)
             parts.append(tube(q, .0030, weigh(kit, q), 'cloth_dark', 4, up=w, sway=sway(kit, q)))
     return parts

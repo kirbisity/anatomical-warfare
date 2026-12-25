@@ -12,12 +12,12 @@ namespace Hacs.Viewer.Tests
         private static readonly string[] Levels = { "near", "crowd", "far" };
         private static readonly Dictionary<string, KitFile> Read = new Dictionary<string, KitFile>();
 
-        internal static KitFile Whole(string level)
+        internal static KitFile Whole(string level, string family = KitRecipes.Family)
         {
-            if (Read.TryGetValue(level, out KitFile whole)) return whole;
+            if (Read.TryGetValue(family + level, out KitFile whole)) return whole;
             string root = TestContext.CurrentContext.TestDirectory;
             while (!Directory.Exists(Path.Combine(root, "Assets", "Hacs"))) root = Path.GetDirectoryName(root);
-            return Read[level] = KitFile.Read(File.ReadAllBytes(Path.Combine(root, "Assets/Hacs/Viewer/Resources/Armour/Kits/" + KitRecipes.Family + "." + level + ".kit.bytes")), KitRecipes.Family + "." + level);
+            return Read[family + level] = KitFile.Read(File.ReadAllBytes(Path.Combine(root, "Assets/Hacs/Viewer/Resources/Armour/Kits/" + family + "." + level + ".kit.bytes")), family + "." + level);
         }
 
         private static IEnumerable<string> Names => KitRecipes.All.Keys;
@@ -28,7 +28,7 @@ namespace Hacs.Viewer.Tests
             KitRecipe recipe = KitRecipes.All[name];
             Assert.That(recipe.Parts, Is.Unique);
             Assert.That(recipe.Roles.Length, Is.EqualTo(4));
-            foreach (string part in recipe.Parts) Assert.That(Whole("near").Parts, Has.Member(part));
+            foreach (string part in recipe.Parts) Assert.That(Whole("near", recipe.File).Parts, Has.Member(part));
             Assert.That(recipe.Parts.Take(24).Count(p => p.StartsWith("helmet.", StringComparison.Ordinal)), Is.EqualTo(recipe.Parts.Count(p => p.StartsWith("helmet.", StringComparison.Ordinal))), "all of a helmet can be knocked off");
         }
 
@@ -38,7 +38,7 @@ namespace Hacs.Viewer.Tests
             int[] triangles = { 44000, 1600, 470 };
             for (int l = 0; l < 3; l++)
             {
-                KitFile kit = Whole(Levels[l]).Only(name, KitRecipes.All[name].Parts);
+                KitFile kit = Whole(Levels[l], KitRecipes.All[name].File).Only(name, KitRecipes.All[name].Parts);
                 Assert.That(kit.Triangles, Is.LessThanOrEqualTo(triangles[l]), Levels[l]);
                 Assert.That(kit.Parts, Is.EqualTo(KitRecipes.All[name].Parts), "the same parts at every level");
                 Assert.That(kit.Bones.Count(b => b.Hinge), Is.LessThanOrEqualTo(l == 0 ? 24 : l == 1 ? 10 : 0));
@@ -82,6 +82,30 @@ namespace Hacs.Viewer.Tests
                 int at = Array.IndexOf(kit.Parts, part);
                 if (level == "near") Assert.That(Enumerable.Range(0, kit.Triangles).Count(t => kit.Part[kit.Index[t * 3]] == at), Is.EqualTo(near), part);
             }
+        }
+
+        /// <summary>Men of one outfit differ in what hangs at the belt and in how worn their cloth is, never in armour; each has a belt, and all that may be left off can be hidden.</summary>
+        [Test]
+        public void MenOfOneOutfitAreNotAlike([ValueSource(nameof(Names))] string name)
+        {
+            KitRecipe recipe = KitRecipes.All[name];
+            if (recipe.One == null) { Assert.That(KitRecipes.LeftOff(recipe, "Hans"), Is.Null); return; }
+            var ways = new HashSet<string>();
+            for (int i = 0; i < 60; i++)
+            {
+                string man = "Hans Weber " + i;
+                string[] off = KitRecipes.LeftOff(recipe, man) ?? new string[0];
+                Assert.That(off, Is.EqualTo(KitRecipes.LeftOff(recipe, man) ?? new string[0]), "the same man every time");
+                foreach (string part in off)
+                {
+                    Assert.That(Array.IndexOf(recipe.Parts, part), Is.InRange(0, 23), part);
+                    Assert.That(new[] { "purse", "knife", "belt", "hipBelt" }, Has.Member(part), "nothing that stops a blow");
+                }
+                Assert.That(off.Count(p => p == "belt" || p == "hipBelt"), Is.EqualTo(1), "one belt");
+                Assert.That(KitRecipes.Wear(recipe, man, 0), Is.InRange(1 - recipe.Weathered - 1e-4, 1 + recipe.Weathered + 1e-4));
+                ways.Add(string.Join("+", off));
+            }
+            Assert.That(ways.Count, Is.GreaterThanOrEqualTo(6));
         }
 
         [Test]

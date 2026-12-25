@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "armour-build",
-  "note": "What an armour kind weighs, place by place: kg on a man of refBodyKg (outfits.json extraMass is a share of the body), both sides together; `left` is the left side's share of a pair (0.5 where not given). The helmet is the kit's own (HELMETS mass, on the head); a kind's `head` is for a kit whose helmet has none. A kit heavier or lighter than its kind has every place in proportion. mm: the plate at its middle (its mean about 0.8 of it; mail: its wire); metal: ARMOUR_METALS, or mail, butted (rings), leather, paper; the kit's own metal where not given; overlap: how many plates lie over a point on the mean; backing: quilted linen or cotton, backingMm thick; cover: the share of the place under it. Thicknesses are measured for European plate (Williams; the Avant harness; RESEARCH in ArmourProof.cs) and estimates elsewhere, held to the kg by area and density (ArmourProofTests). heads: the same for a helmet, by the head piece drawn. parts: pieces made once and worn by many kinds (the Ming and Qing wardrobe, Viewer/Armour/Kits/KitRecipes.cs, owner 2026-12-25): a kind that names its `parts` is their sum, place by place; where two lie on one place their weights add and the heavier says what it is made of.",
+  "note": "What an armour kind weighs, place by place: kg on a man of refBodyKg (outfits.json extraMass is a share of the body), both sides together; `left` is the left side's share of a pair (0.5 where not given). The helmet is the kit's own (HELMETS mass, on the head); a kind's `head` is for a kit whose helmet has none. A kit heavier or lighter than its kind has every place in proportion. mm: the plate at its middle (its mean about 0.8 of it; mail: its wire); metal: ARMOUR_METALS, or mail, butted (rings), leather, paper; the kit's own metal where not given; overlap: how many plates lie over a point on the mean; backing: quilted linen or cotton, backingMm thick; cover: the share of the place under it. Thicknesses are measured for European plate (Williams; the Avant harness; RESEARCH in ArmourProof.cs) and estimates elsewhere, held to the kg by area and density (ArmourProofTests). heads: the same for a helmet, by the head piece drawn. parts: pieces made once and worn by many kinds (the Ming and Qing wardrobe and the Europeans', Viewer/Armour/Kits/KitRecipes.cs, owner 2026-12-25): a kind that names its `parts` is their sum, place by place; where two lie on one place their weights add and the heavier says what it is made of.",
   "refBodyKg": 75,
   "carry": {
     "note": "What a kilo at a place costs to move, in kilos of his own body. Trunk 1 (Extra Load Index about 1, Lloyd 2010). Walking: foot 4.2-6.3 (Soule and Goldman 1969), about 5.8 (Browning 2007); shank 2.4-3.4 (Browning 2007; Schertzer and Riemer 2014); thigh 1.5, an ESTIMATE (Browning found it relatively inexpensive, Schertzer and Riemer 2.7 at the knee); hand 1.0-1.9 (Soule and Goldman), the arm above it between. Running: foot 5.0 and thigh 2.6 (Martin 1985: 7.2% a kg, nearly twice the thigh), shank between; arms the top of the walking range, an estimate. Head 1.0-1.3 (Soule and Goldman). perLayer: each stiff layer over the legs beyond the clothes, a share of moving his own body: four layers cost 4.5 to 7.4% more than one of the SAME weight (Dorman and Havenith 2007, walking and an obstacle course), so about 2% a layer, its weight not in it. (Not Teitlebaum and Goldman 1972, 16% for five layers, nor Lotens 1982, 4% a layer: those are against the weight on a belt, and count the weight on the legs, which the places above already do.) How many layers a kind has is an estimate.",
@@ -359,6 +359,205 @@
           "backing": "quilt",
           "backingMm": 6,
           "cover": 0.6
+        }
+      }
+    },
+    "quilt.coat": {
+      "note": "the quilted coat under iron, to the hip: linen, some 5 mm at the body; an arming coat weighs 1.5 to 2.5 (research of 23 December, the bascinet knight's cotte)",
+      "places": {
+        "trunk": {
+          "kg": 0.9,
+          "backing": "quilt",
+          "backingMm": 5
+        },
+        "shoulder": {
+          "kg": 0.15,
+          "backing": "quilt",
+          "backingMm": 5
+        },
+        "upperArm": {
+          "kg": 0.35,
+          "backing": "quilt",
+          "backingMm": 5
+        },
+        "forearm": {
+          "kg": 0.3,
+          "backing": "quilt",
+          "backingMm": 4,
+          "cover": 0.85
+        },
+        "hips": {
+          "kg": 0.2,
+          "backing": "quilt",
+          "backingMm": 5,
+          "cover": 0.7
+        }
+      }
+    },
+    "quilt.skirt": {
+      "note": "its skirt to mid-thigh, under a breastplate; estimate",
+      "places": {
+        "hips": {
+          "kg": 0.1,
+          "backing": "quilt",
+          "backingMm": 5
+        },
+        "thigh": {
+          "kg": 0.4,
+          "backing": "quilt",
+          "backingMm": 5,
+          "cover": 0.5
+        }
+      }
+    },
+    "brigandine.coat": {
+      "note": "leather or velvet over small lapped plates, no sleeves, to the hips (reference photographs 29, 91, 92): the plates 1.2 mm and lapping as the old kind had them",
+      "places": {
+        "trunk": {
+          "kg": 5.2,
+          "mm": 1.2,
+          "metal": "lowSteel",
+          "overlap": 1.3,
+          "backing": "quilt",
+          "backingMm": 6,
+          "cover": 0.95
+        },
+        "hips": {
+          "kg": 1.2,
+          "mm": 1.0,
+          "metal": "lowSteel",
+          "overlap": 1.1,
+          "backing": "quilt",
+          "backingMm": 6,
+          "cover": 0.7
+        }
+      }
+    },
+    "plate.breast": {
+      "note": "a common soldier's breast and back: Wallace A20's are 2.34 and 3.64; these thinner behind; estimate",
+      "places": {
+        "trunk": {
+          "kg": 5.3,
+          "mm": 1.8,
+          "metal": "lowSteel",
+          "backing": "quilt",
+          "backingMm": 6,
+          "cover": 0.92
+        }
+      }
+    },
+    "plate.fauld": {
+      "note": "one lame before and one behind; estimate",
+      "places": {
+        "hips": {
+          "kg": 0.7,
+          "mm": 1.2,
+          "metal": "lowSteel",
+          "backing": "quilt",
+          "backingMm": 6,
+          "cover": 0.4
+        }
+      }
+    },
+    "mail.coat": {
+      "note": "to mid-thigh, sleeves to the elbow, over quilting: a haubergeon of 8 to 10 (Cleveland 1916.1543 9.5)",
+      "places": {
+        "trunk": {
+          "kg": 4.6,
+          "mm": 1.2,
+          "metal": "mail",
+          "backing": "quilt",
+          "backingMm": 6
+        },
+        "shoulder": {
+          "kg": 0.8,
+          "mm": 1.2,
+          "metal": "mail",
+          "backing": "quilt",
+          "backingMm": 6
+        },
+        "upperArm": {
+          "kg": 0.9,
+          "mm": 1.2,
+          "metal": "mail",
+          "backing": "quilt",
+          "backingMm": 5,
+          "cover": 0.85
+        },
+        "hips": {
+          "kg": 1.4,
+          "mm": 1.2,
+          "metal": "mail",
+          "backing": "quilt",
+          "backingMm": 6
+        },
+        "thigh": {
+          "kg": 1.1,
+          "mm": 1.2,
+          "metal": "mail",
+          "backing": "quilt",
+          "backingMm": 3,
+          "cover": 0.5
+        }
+      }
+    },
+    "mail.coif": {
+      "note": "mail over the head to the collar; what lies on the neck; estimate",
+      "places": {
+        "neck": {
+          "kg": 0.45,
+          "mm": 1.2,
+          "metal": "mail",
+          "backing": "quilt",
+          "backingMm": 3
+        }
+      }
+    },
+    "surcoat": {
+      "note": "wool, stops nothing",
+      "places": {
+        "trunk": {
+          "kg": 0.4
+        },
+        "thigh": {
+          "kg": 0.4
+        }
+      }
+    },
+    "jack.coat": {
+      "note": "the jack, some 20 layers of linen in upright channels, to mid-thigh (reference photographs 56 to 64); as thick as the kind escaupil it was; estimate",
+      "places": {
+        "trunk": {
+          "kg": 2.5,
+          "backing": "quilt",
+          "backingMm": 12
+        },
+        "shoulder": {
+          "kg": 0.2,
+          "backing": "quilt",
+          "backingMm": 8
+        },
+        "upperArm": {
+          "kg": 0.5,
+          "backing": "quilt",
+          "backingMm": 8
+        },
+        "forearm": {
+          "kg": 0.35,
+          "backing": "quilt",
+          "backingMm": 6,
+          "cover": 0.85
+        },
+        "hips": {
+          "kg": 0.55,
+          "backing": "quilt",
+          "backingMm": 10
+        },
+        "thigh": {
+          "kg": 0.5,
+          "backing": "quilt",
+          "backingMm": 10,
+          "cover": 0.5
         }
       }
     }
@@ -1452,15 +1651,24 @@
     },
     "mingVest": {
       "note": "low: the garrison",
-      "parts": ["coat.padded", "sleeves.padded"]
+      "parts": [
+        "coat.padded",
+        "sleeves.padded"
+      ]
     },
     "mingBrigandine": {
       "note": "middle: the brigandine foot, the Green Standard",
-      "parts": ["coat.plain", "sleeves.plain"]
+      "parts": [
+        "coat.plain",
+        "sleeves.plain"
+      ]
     },
     "mingLongCoat": {
       "note": "middle: the musketeer",
-      "parts": ["coat.long", "guards.leather"]
+      "parts": [
+        "coat.long",
+        "guards.leather"
+      ]
     },
     "mingLamellar": {
       "note": "estimate from the pieces the kit draws",
@@ -1584,7 +1792,12 @@
     },
     "mingEliteInfantry": {
       "note": "high: the elite foot",
-      "parts": ["coat.dense", "sleeves.dense", "curtain", "skirts"]
+      "parts": [
+        "coat.dense",
+        "sleeves.dense",
+        "curtain",
+        "skirts"
+      ]
     },
     "ironManScale": {
       "note": "estimate from the pieces the kit draws",
@@ -1675,7 +1888,13 @@
     },
     "mingElite": {
       "note": "top: the officer and the guard",
-      "parts": ["coat.heavy", "curtain", "pads.steel", "arms.iron", "skirts"]
+      "parts": [
+        "coat.heavy",
+        "curtain",
+        "pads.steel",
+        "arms.iron",
+        "skirts"
+      ]
     },
     "mingScale": {
       "note": "as mingElite",
@@ -1829,11 +2048,26 @@
     },
     "bannerCoat": {
       "note": "high: the Eight Banners, as the Ming elite foot",
-      "parts": ["coat.dense", "boards", "curtain", "collar", "jacket.foot", "skirts"]
+      "parts": [
+        "coat.dense",
+        "boards",
+        "curtain",
+        "collar",
+        "jacket.foot",
+        "skirts"
+      ]
     },
     "bayaraCoat": {
       "note": "top: the Bayara, as the Ming officer but in sleeves of brigandine",
-      "parts": ["coat.dense", "boards", "arms.brigandine", "curtain", "collar", "jacket.foot", "skirts"]
+      "parts": [
+        "coat.dense",
+        "boards",
+        "arms.brigandine",
+        "curtain",
+        "collar",
+        "jacket.foot",
+        "skirts"
+      ]
     },
     "ironPagoda": {
       "note": "estimate from the pieces the kit draws",
@@ -3586,6 +3820,44 @@
           "cover": 0.75
         }
       }
+    },
+    "footBrigandine": {
+      "note": "the brigandine foot",
+      "parts": [
+        "quilt.coat",
+        "brigandine.coat"
+      ]
+    },
+    "footBreastplate": {
+      "note": "breast and back over the quilted coat",
+      "parts": [
+        "quilt.coat",
+        "quilt.skirt",
+        "plate.breast",
+        "plate.fauld"
+      ]
+    },
+    "footMail": {
+      "note": "a mail coat over the quilted one",
+      "parts": [
+        "quilt.coat",
+        "mail.coat"
+      ]
+    },
+    "footMail1200": {
+      "note": "the foot of about 1200: mail coat and coif under a surcoat",
+      "parts": [
+        "quilt.coat",
+        "mail.coat",
+        "mail.coif",
+        "surcoat"
+      ]
+    },
+    "jack": {
+      "note": "the poor man's jack",
+      "parts": [
+        "jack.coat"
+      ]
     }
   },
   "under": {

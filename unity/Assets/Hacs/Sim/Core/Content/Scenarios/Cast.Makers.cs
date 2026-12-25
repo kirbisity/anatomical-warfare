@@ -312,7 +312,7 @@ namespace Hacs.Content
             string hairColor = PickOne(new[] { "#2a1a10", "#6b4a2a", "#120d0a", "#8a6a3a" }, random);
             string facialHair = PickOne(new[] { "beard", "mustache", "beard", "stubble" }, random);
             BodyLook look = BodyLook.JsWith(b.Look, ("skinTone", skinTone), ("hairColor", hairColor), ("facialHair", facialHair));
-            double design = knightly ? Num("HUNGARIAN_KNIGHT_DESIGN") : Outfits.RandomDesign(_t, kind, random);
+            double design = knightly ? Num("HUNGARIAN_KNIGHT_DESIGN") : FootOf1200(random);
             BodyInputs man = BuiltLike(With(b, ("sex", "male"), ("name", first + " " + second), ("style", style), ("outfit", Outfit(("kind", kind), ("design", design))), ("accessories", new string[0]), ("look", look)), PeriodBuild("hungarian", rank), random);
             return mounted ? Assign(man, "mounted", true) : man;
         }

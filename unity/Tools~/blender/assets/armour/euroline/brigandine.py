@@ -34,7 +34,7 @@ def body(kit):
     rows = [S.up(s0 + (neck(phi) - s0) * t, phi, COAT + kit.pick(0, .004, .004)) for t in np.linspace(1, 0, kit.pick(8, 3, 2))[:-1]]
     rows += [S.on(np.full(cols, y), phi, out(kit, y, phi)) for y in np.linspace(1.33, FOOT, kit.pick(22, 6, 4))]
     p, n = (np.array([r[i] for r in rows]) for i in (0, 1))
-    whole, *inside = cloth(kit, p, n, phi, kit.pick('cloth', 'riveted_boxed', 'riveted_boxed'), wrap=True, lining='plates', deep=5, thick=.0055)
+    whole, *inside = cloth(kit, p, n, phi, kit.pick('cloth', 'riveted', 'riveted'), wrap=True, lining='plates', deep=5, thick=.0055)
     shell, cut_ = clip(whole, hole(kit, whole.v))
     parts = [shell, *inside]
     if not kit.near:
