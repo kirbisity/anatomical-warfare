@@ -156,7 +156,7 @@ namespace Hacs.Content
             // And under its army's flag (ArmyFlags; Unity's own).
             Func<Rng, CastSides> cast = level.Cast;
             string ArmyOf(string corner) => scenario["armies"].Truthy && scenario["armies"][corner].Count > 0 ? scenario["armies"][corner][0].Text() : null;
-            ArmyFlags.Flag red = ArmyFlags.OfBattle(key, "red", ArmyOf("red")), blue = ArmyFlags.OfBattle(key, "blue", ArmyOf("blue"));
+            ArmyFlag red = _themes.Flags.OfBattle(key, "red", ArmyOf("red")), blue = _themes.Flags.OfBattle(key, "blue", ArmyOf("blue"));
             LevelPlain sides = _themes.BattleThemes(key, scenario["armies"]);
             if (sides == null) return red == null && blue == null ? level : level.With(level.Data, random => _themes.Flagged(cast(random), red, blue));
             ScenarioLevel themed = level.With(level.Data.With(("themes", sides)), random => _themes.Flagged(_themes.ThemedSides(cast(random), sides), red, blue));
