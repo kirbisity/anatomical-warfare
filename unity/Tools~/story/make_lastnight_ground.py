@@ -336,15 +336,19 @@ M2R = House("m2r", "M2", "n", 41.2, 45.0, raised=UNDER + 0.1, tread=0.35, name="
     ("room", 3.6, {"name": "over", "burnt": True, "f": "gone"}),
 ])
 # (the room over the cellar: its solid floor is taken out again and laid as the cellar's walls and its lid)
-ground[:] = [g for g in ground if g["id"] != "m2r-over-floor"]
+ground[:] = [g for g in ground if g["id"] != "m2r-over-floor" and not g["id"].startswith("m2r-over-stone")]
+# (its stepping stones: a flight along the veranda's front from the west, treads of 0.5 rising 0.26, the last a landing before the door. Straight
+# out from the door there is 1.45 m to the yard's wall, and the simulation's body does not climb treads of 0.35 rising 0.325: the rest lane, 12-25)
+for k in range(4): slab(f"m2r-over-flight{k}", 46.0 + 0.5 * k, 46.5 + 0.5 * k + (0.5 if k == 3 else 0), 44.1, 45.0, -0.3, (UNDER + 0.1) * (k + 1) / 5, "stone")
 _x0, _x1, _z0, _z1 = M2R.room(2); _lid = UNDER + 0.1
-TRAP = (CELL[1] - 1.0, CELL[1], CELL[2] + 0.9, CELL[3])   # the trap in the floor, in the cellar's south-east corner
+TRAP = (CELL[1] - 1.0, CELL[1], CELL[2] + 0.5, CELL[3])   # the trap in the floor, in the cellar's south-east corner
 for n, (a0, a1, b0, b1) in enumerate(((_x0, _x1, _z0, TRAP[2]), (_x0, TRAP[0], TRAP[2], _z1), (TRAP[1], _x1, TRAP[2], _z1))): slab(f"m2r-cellar-lid{n}", a0, a1, b0, b1, UNDER, _lid, "ash")
 wall("m2r-cellar-w", _x0, CELL[0], _z0, _z1, 0, UNDER, "footing"); wall("m2r-cellar-n", CELL[0], _x1, _z0, CELL[2], 0, UNDER, "footing")
 wall("m2r-cellar-s", CELL[0], _x1, CELL[3], _z1, 0, UNDER, "footing")
 run("m2r-cellar-e", "z", CELL[2], CELL[3], CELL[1], _x1, 0, UNDER, [(46.65, 47.55, None, None)], "footing")       # its door low in the footing's east side: 0.9 wide, the cellar's height
-# (three steps of 0.325: two rose 0.433 each, over the walker's 0.43, and nobody got out)
-for k in range(3): slab(f"m2r-cellar-step{k}", TRAP[0], TRAP[1], CELL[3] - 0.5 * (k + 1), CELL[3] - 0.5 * k, 0, _lid * (3 - k) / 4, "stone")
+# (four steps of 0.26 on treads of 0.5, a standing place of 0.5 at their foot: two rose 0.433 each, over the walker's 0.43, and three of 0.325 on
+# treads of 0.5 the body was not tried on; this is the measure it walks at l1b's stones)
+for k in range(4): slab(f"m2r-cellar-step{k}", TRAP[0], TRAP[1], CELL[3] - 0.5 * (k + 1), CELL[3] - 0.5 * k, 0, _lid * (4 - k) / 5, "stone")
 # (the burnt end wall's stubs stand on the footing, not through the low door in it)
 for g in ground:
     if g["id"].startswith("m2r-over-end") and g.get("bottom", 0) < UNDER: g["bottom"] = UNDER
