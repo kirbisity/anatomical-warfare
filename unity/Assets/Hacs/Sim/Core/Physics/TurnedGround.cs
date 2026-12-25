@@ -36,7 +36,7 @@ namespace Hacs.Sim.Physics
         {
             if (plan == null) return null;
             var turned = new OrderedMap<string, SideOrder>();
-            foreach (KeyValuePair<string, SideOrder> side in plan)
+            foreach (KeyValuePair<string, SideOrder> side in plan) // js-for-of
             {
                 SideOrder order = side.Value;
                 if (order != null && (order.Layout != null || order.Wings?.Side != null || order.Train?.Across != null))
@@ -66,7 +66,7 @@ namespace Hacs.Sim.Physics
         {
             if (plan == null) return null;
             var turned = new List<GunOrder>(plan.Count);
-            foreach (GunOrder gun in plan) turned.Add(new GunOrder { Kind = gun.Kind, At = At(gun.At), Facing = At(gun.Facing), Arc = gun.Arc, Crew = gun.Crew, Load = gun.Load, Corner = gun.Corner, Rounds = gun.Rounds });
+            foreach (GunOrder gun in plan) turned.Add(new GunOrder { Kind = gun.Kind, At = At(gun.At), Facing = At(gun.Facing), Arc = gun.Arc, Crew = gun.Crew, Load = gun.Load, Corner = gun.Corner, Rounds = gun.Rounds }); // js-for-of
             return turned;
         }
 
@@ -99,12 +99,12 @@ namespace Hacs.Sim.Physics
         {
             if (plan == null) return null;
             var works = new Works { PlaceDraws = plan.PlaceDraws, Breach = plan.Breach, Gatehouse = plan.Gatehouse };
-            if (plan.Ground != null) { works.Ground = new List<Ground>(); foreach (Ground field in plan.Ground) works.Ground.Add(Field(field)); }
-            if (plan.Soft != null) { works.Soft = new List<Soft>(); foreach (Soft area in plan.Soft) works.Soft.Add(Area(area)); }
+            if (plan.Ground != null) { works.Ground = new List<Ground>(); foreach (Ground field in plan.Ground) works.Ground.Add(Field(field)); } // js-for-of
+            if (plan.Soft != null) { works.Soft = new List<Soft>(); foreach (Soft area in plan.Soft) works.Soft.Add(Area(area)); } // js-for-of
             if (plan.Walls != null)
             {
                 works.Walls = new List<WorksWall>();
-                foreach (WorksWall wall in plan.Walls)
+                foreach (WorksWall wall in plan.Walls) // js-for-of
                 {
                     double length = Length(wall.Points);
                     List<double[]> gaps = null;
@@ -115,18 +115,18 @@ namespace Hacs.Sim.Physics
             if (plan.Stakes != null)
             {
                 works.Stakes = new List<Stake>();
-                foreach (Stake line in plan.Stakes)
+                foreach (Stake line in plan.Stakes) // js-for-of
                     works.Stakes.Add(new Stake { From = At(line.From), To = At(line.To), Rows = line.Rows, Every = line.Every, RowGap = line.RowGap, Toward = line.Toward, Height = line.Height, Reach = line.Reach, Stagger = line.Stagger });
             }
             if (plan.Ditches != null)
             {
                 works.Ditches = new List<Ditch>();
-                foreach (Ditch ditch in plan.Ditches) works.Ditches.Add(new Ditch { From = At(ditch.To), To = At(ditch.From), Points = Line(ditch.Points), Profile = ditch.Profile, Apron = ditch.Apron });
+                foreach (Ditch ditch in plan.Ditches) works.Ditches.Add(new Ditch { From = At(ditch.To), To = At(ditch.From), Points = Line(ditch.Points), Profile = ditch.Profile, Apron = ditch.Apron }); // js-for-of
             }
             if (plan.Ladders != null)
             {
                 works.Ladders = new List<WorksLadder>();
-                foreach (WorksLadder ladder in plan.Ladders) works.Ladders.Add(new WorksLadder { X = ladder.X, Z = -ladder.Z, Height = ladder.Height, Base = ladder.Base, Run = ladder.Run });
+                foreach (WorksLadder ladder in plan.Ladders) works.Ladders.Add(new WorksLadder { X = ladder.X, Z = -ladder.Z, Height = ladder.Height, Base = ladder.Base, Run = ladder.Run }); // js-for-of
             }
             return works;
         }
