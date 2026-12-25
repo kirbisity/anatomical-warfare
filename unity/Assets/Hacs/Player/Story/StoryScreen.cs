@@ -94,15 +94,17 @@ namespace Hacs.Player
             // a new bout (a rest, a waking): the dark over the change, and why
             if (view.Bouts != _bouts)
             {
+                // (a story told in the dark says nothing over it: its cards have the beginning and the end of him, StoryCards)
+                bool hushed = StoryHost.Setting(Story).Dark;
                 if (_bouts >= 0)
                 {
                     // (the same world shown anew, somebody dressed otherwise: a short dark and no word; a rest or a waking: the long dark and why)
                     bool clothes = view.Why == "clothes";
                     _darkAt = clothes ? now - DarkFor * 0.6f : now;
                     _lookAt = now + 0.4f;
-                    if (!clothes) Note(Ui(view.Why == "wake" || view.Deaths > _deaths ? "story.wake" : "story.rested"), 5f);
+                    if (!clothes && !hushed) Note(Ui(view.Why == "wake" || view.Deaths > _deaths ? "story.wake" : "story.rested"), 5f);
                 }
-                else if (StoryHost.Continued) Note(view.Remade ? Say("say.older_night") : Ui("story.continued"), view.Remade ? 10f : 6f);
+                else if (StoryHost.Continued && (view.Remade || !hushed)) Note(view.Remade ? Say("say.older_night") : Ui("story.continued"), view.Remade ? 10f : 6f);
                 _bouts = view.Bouts;
                 _deaths = view.Deaths;
                 _downAt = -1f;
@@ -169,16 +171,19 @@ namespace Hacs.Player
             int key = Mathf.RoundToInt(scale * 100) * 2 + (Chinese ? 1 : 0);
             if (_area != null && key == _styledFor) return;
             _styledFor = key;
-            Font font = Chinese ? Hacs.Menu.UI.CjkFonts.Imgui : null;
+            Font font = Chinese ? Hacs.Menu.UI.CjkFonts.Imgui : null, serif = Hacs.Menu.UI.StoryFonts.Serif(Chinese);
+            float larger = Hacs.Menu.UI.StoryFonts.Larger(Chinese);
+            // (the story's own voice in the menu title's serif, as the cards have it (StoryCards); what tells a key stays in the plain face)
+            GUIStyle Told(GUIStyle style) { style.font = serif; style.fontSize = Mathf.RoundToInt(style.fontSize * larger); return style; }
             GUIStyle Make(int size, TextAnchor anchor, Color colour, bool wrap = false) =>
                 new GUIStyle(GUI.skin.label) { font = font, fontSize = Mathf.RoundToInt(size * scale), alignment = anchor, wordWrap = wrap, normal = { textColor = colour } };
-            _area = Make(20, TextAnchor.UpperLeft, new Color(0.93f, 0.86f, 0.7f));
+            _area = Told(Make(20, TextAnchor.UpperLeft, new Color(0.93f, 0.86f, 0.7f)));
             _small = Make(13, TextAnchor.UpperLeft, new Color(0.75f, 0.72f, 0.66f));
-            _line = Make(19, TextAnchor.LowerCenter, new Color(0.95f, 0.92f, 0.84f), true);
+            _line = Told(Make(19, TextAnchor.LowerCenter, new Color(0.95f, 0.92f, 0.84f), true));
             _prompt = Make(17, TextAnchor.MiddleLeft, new Color(0.95f, 0.92f, 0.84f));
             _cap = Make(15, TextAnchor.MiddleCenter, new Color(0.08f, 0.07f, 0.06f));
             _cap.fontStyle = FontStyle.Bold;
-            _end = Make(40, TextAnchor.MiddleCenter, new Color(0.93f, 0.86f, 0.7f));
+            _end = Told(Make(40, TextAnchor.MiddleCenter, new Color(0.93f, 0.86f, 0.7f)));
         }
 
         private static Texture2D Flat(Color colour)
@@ -218,7 +223,7 @@ namespace Hacs.Player
 
             if (view.Ended != null)
             {
-                GUI.Label(new Rect(0, h * 0.24f, w, 60 * scale), Say("end." + view.Ended) ?? view.Ended, _end);
+                GUI.Label(new Rect(0, h * 0.23f, w, 74 * scale), Say("end." + view.Ended) ?? view.Ended, _end);
                 // (the ending's card: its lines read from what he did, "{n}" how often he fell)
                 if (view.Card != null)
                 {
@@ -240,7 +245,7 @@ namespace Hacs.Player
             }
 
             // where he is, and whether the light has him
-            if (!paused)
+            if (!paused && !StoryHost.Setting(Story).Dark)
             {
                 float left = 22 * scale, top = 64 * scale;
                 GUI.Label(new Rect(left, top, w * 0.5f, 30 * scale), Say("area." + view.Area) ?? view.Area, _area);
@@ -271,6 +276,18 @@ namespace Hacs.Player
         {
             string text = words.Length > 1 ? words[0] + (Chinese ? "：" : ": ") + string.Join(Chinese ? "" : " ", words, 1, words.Length - 1) : words[0];
             string cap = _pad ? "A" : "Enter";
+            if (StoryHost.Setting(Story).Dark)
+            {
+                // (told in the dark: one quiet line, no plate)
+                TextAnchor was = _line.alignment;
+                Color keep = GUI.color;
+                _line.alignment = TextAnchor.MiddleCenter;
+                GUI.color = new Color(1f, 1f, 1f, 0.7f);
+                GUI.Label(new Rect(0, h * 0.79f, w, 40f * scale), cap + "  \u00b7  " + text, _line);
+                GUI.color = keep;
+                _line.alignment = was;
+                return;
+            }
             float capWide = (_pad ? 30f : 62f) * scale, high = 30f * scale;
             float textWide = Mathf.Min(_prompt.CalcSize(new GUIContent(text)).x, w * 0.7f);
             float x = (w - capWide - 10f * scale - textWide) / 2f, y = h * 0.8f;

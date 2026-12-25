@@ -180,5 +180,33 @@ namespace Hacs.Story.Tests
             Assert.That(low, Is.Zero);
             Assert.That(whole, Is.InRange(0.15, 0.45), "a part of him");
         }
+
+        [Test]
+        public void NobodyLosesHisWeaponAsTheNightBegins([Values(1u, 2u)] uint seed)
+        {
+            StoryRun run = Night("father", seed, out StoryStage stage);
+            Think think = run.Stage.Thinker(run, ThinkAll);
+            World world = stage.World;
+            var tale = new List<string>();
+            var held = new HashSet<string>();
+            for (int i = 1; i < world.Fighters.Count; i++) if (world.Fighters[i].Weapon != null && world.Fighters[i].Weapon.Held) held.Add(stage.Place.Men[i - 1].Id);
+            int read = 0;
+            Hacs.Sim.Engine.Sim.Advance(world, 12, (w, dt) =>
+            {
+                think(w, dt);
+                if (read > w.Events.Count) read = 0;
+                for (; read < w.Events.Count; read++)
+                {
+                    SimEvent e = w.Events[read];
+                    if (e.Kind != "disarmed" && e.Kind != "dropped" && e.Kind != "fall" && e.Kind != "knockdown") continue;
+                    int id = (int)(e.Fighter ?? e.Defender ?? -1);
+                    tale.Add(e.Time.ToString("0.00") + " " + e.Kind + " " + (id > 0 ? stage.Place.Men[id - 1].Id + " at " + At(w.Fighters[id]) : "?") + " " + e.Weapon + " " + (e.Effects == null ? "" : string.Join(", ", e.Effects)));
+                }
+            });
+            for (int i = 1; i < world.Fighters.Count; i++)
+                if (held.Contains(stage.Place.Men[i - 1].Id) && (world.Fighters[i].Weapon == null || !world.Fighters[i].Weapon.Held)) tale.Add("empty-handed after 12 s: " + stage.Place.Men[i - 1].Id + " at " + At(world.Fighters[i]));
+            TestContext.Out.WriteLine("arms: " + held.Count + " armed men; " + (tale.Count == 0 ? "all keep them" : string.Join(" | ", tale)));
+            Assert.That(tale, Is.Empty);
+        }
     }
 }

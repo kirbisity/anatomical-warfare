@@ -21,7 +21,7 @@ namespace Hacs.Player
         private bool _sent, _held, _stick, _left;
         private float _lineAt = -1f, _pageAt, _downAt = -1f;
         private Texture2D _black;
-        private GUIStyle _title, _small, _text, _choice, _note;
+        private GUIStyle _title, _small, _text, _choice, _note, _teach;
         private readonly List<Rect> _boxes = new List<Rect>();
 
         private void Start() => _words = StoryWords.Load(DataFolder.Content(), Story);
@@ -66,9 +66,9 @@ namespace Hacs.Player
             StoryView view = StoryHost.Wire.Current;
             if (view == null || view.Story != Story || GameSession.Current.Phase != GamePhase.Playing) return;
             if (_hud == null) _hud = FindAnyObjectByType<BattleHud>();
-            // (His breath, held: X, or the left stick pressed. In a battle the key draws up a wedge; here nobody is commanded.)
+            // (His breath, held: X, or the pad's left shoulder. In a battle the key draws up a wedge; here nobody is commanded.)
             StoryHost.Wire.Hold = view.Air != null && view.Choose == null && !view.Down && (_hud == null || !_hud.PauseOpen) && Application.isFocused
-                && ((Keyboard.current != null && Keyboard.current.xKey.isPressed) || (Gamepad.current != null && Gamepad.current.leftStickButton.isPressed));
+                && ((Keyboard.current != null && Keyboard.current.xKey.isPressed) || (Gamepad.current != null && Gamepad.current.leftShoulder.isPressed));
             bool paused = _hud != null && _hud.PauseOpen;
             if (paused) return;
             bool choosing = view.Choose != null && !_sent;
@@ -125,12 +125,15 @@ namespace Hacs.Player
             int key = Mathf.RoundToInt(scale * 100) * 2 + (Chinese ? 1 : 0);
             if (_title != null && key == _styled) return;
             _styled = key;
-            Font font = Chinese ? Hacs.Menu.UI.CjkFonts.Imgui : null;
+            // (the menu title's serif, in either language, warm on the black)
+            Font font = Hacs.Menu.UI.StoryFonts.Serif(Chinese);
+            float larger = scale * Hacs.Menu.UI.StoryFonts.Larger(Chinese);
             GUIStyle Make(int size, TextAnchor anchor, float grey, bool wrap = true) =>
-                new GUIStyle(GUI.skin.label) { font = font, fontSize = Mathf.RoundToInt(size * scale), alignment = anchor, wordWrap = wrap, normal = { textColor = new Color(grey, grey * 0.96f, grey * 0.88f) } };
+                new GUIStyle(GUI.skin.label) { font = font, fontSize = Mathf.RoundToInt(size * larger), alignment = anchor, wordWrap = wrap, normal = { textColor = new Color(grey, grey * 0.93f, grey * 0.8f) } };
             _title = Make(34, TextAnchor.LowerCenter, 0.86f);
-            _small = Make(14, TextAnchor.MiddleCenter, 0.5f);
-            _text = Make(20, TextAnchor.MiddleCenter, 0.82f);
+            _small = Make(15, TextAnchor.MiddleCenter, 0.5f);
+            _text = Make(21, TextAnchor.MiddleCenter, 0.88f);
+            _teach = Make(17, TextAnchor.MiddleCenter, 0.72f);
             _choice = Make(22, TextAnchor.UpperCenter, 0.9f);
             _note = Make(15, TextAnchor.UpperCenter, 0.66f);
         }
@@ -158,7 +161,7 @@ namespace Hacs.Player
                 Shade(all, 1f);
                 List<string> lines = Ending(view);
                 if (lines.Count > 0) GUI.Label(new Rect(left, h * 0.3f, wide, h * 0.36f), lines[Mathf.Min(_page, lines.Count - 1)], _text);
-                if (now - _pageAt > 1.5f) GUI.Label(new Rect(0, h * 0.84f, w, 26f * scale), Say("card.tap") ?? "", _small);
+                if (now - _pageAt > 1.5f) GUI.Label(new Rect(0, h * 0.84f, w, 32f * scale), Say("card.tap") ?? "", _small);
                 return;
             }
             if (view.Choose != null && !_sent)
@@ -170,11 +173,11 @@ namespace Hacs.Player
                     Shade(all, 0.82f);
                     if (_page == 0)
                     {
-                        GUI.Label(new Rect(0, h * 0.14f, w, 24f * scale), Say("card.kicker") ?? "", _small);
-                        GUI.Label(new Rect(0, h * 0.17f, w, 54f * scale), Say("card.title") ?? "", _title);
+                        GUI.Label(new Rect(0, h * 0.13f, w, 30f * scale), Say("card.kicker") ?? "", _small);
+                        GUI.Label(new Rect(0, h * 0.17f, w, 62f * scale), Say("card.title") ?? "", _title);
                     }
                     GUI.Label(new Rect(left, h * 0.36f, wide, h * 0.3f), lore[_page], _text);
-                    GUI.Label(new Rect(0, h * 0.84f, w, 26f * scale), Say(_page == 0 ? "card.begin" : "card.tap") ?? "", _small);
+                    GUI.Label(new Rect(0, h * 0.84f, w, 32f * scale), Say(_page == 0 ? "card.begin" : "card.tap") ?? "", _small);
                     return;
                 }
                 Shade(all, 0.62f);
@@ -188,7 +191,7 @@ namespace Hacs.Player
                     Shade(box, i == _pick ? 0.75f : 0.4f);
                     Color keep = GUI.color;
                     GUI.color = new Color(1f, 1f, 1f, i == _pick ? 1f : 0.5f);
-                    GUI.Label(new Rect(box.x, box.y + 18f * scale, box.width, 34f * scale), Say("card.who." + view.Choose[i]) ?? view.Choose[i], _choice);
+                    GUI.Label(new Rect(box.x, box.y + 14f * scale, box.width, 42f * scale), Say("card.who." + view.Choose[i]) ?? view.Choose[i], _choice);
                     GUI.Label(new Rect(box.x + 14f * scale, box.y + 62f * scale, box.width - 28f * scale, box.height - 70f * scale), Say("card.note." + view.Choose[i]) ?? "", _note);
                     GUI.color = keep;
                 }
@@ -209,6 +212,8 @@ namespace Hacs.Player
                 return;
             }
             _downAt = -1f;
+            Edge(view, all);
+            Teach(view, w, h, scale, now);
             if (view.Dark > 0.001)
             {
                 Shade(all, (float)view.Dark);
@@ -223,8 +228,90 @@ namespace Hacs.Player
             }
         }
 
+        // ---- what he has of himself: the picture's edge -------------------------------------------------------------------------------------------
+
+        private Texture2D _edge;
+        private float _closing, _cold;
+
+        // The edge of what he sees closes in as his held breath runs out and as somebody comes near him, and whitens with the cold.
+        private void Edge(StoryView view, Rect all)
+        {
+            if (view.Choose != null) return;
+            if (_edge == null)
+            {
+                const int size = 128;
+                _edge = new Texture2D(size, size, TextureFormat.RGBA32, false, true) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
+                var pixels = new Color32[size * size];
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        float dx = (x + 0.5f) / size * 2f - 1f, dy = (y + 0.5f) / size * 2f - 1f;
+                        pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Mathf.Sqrt(dx * dx + dy * dy) - 0.45f) / 0.8f))));
+                    }
+                _edge.SetPixels32(pixels);
+                _edge.Apply(false, true);
+            }
+            float near = double.IsInfinity(view.Nearest) ? 0f : Mathf.Clamp01(1f - (float)view.Nearest / 8f) * 0.45f;
+            float breath = view.Air.HasValue ? Mathf.Pow(1f - Mathf.Clamp01((float)view.Air.Value), 1.5f) * 0.95f : 0f;
+            float step = Time.unscaledDeltaTime;
+            _closing = Mathf.MoveTowards(_closing, Mathf.Max(near, breath), step * 0.8f);
+            _cold = Mathf.MoveTowards(_cold, Mathf.Clamp01(((float)view.Chill - 0.35f) / 0.65f) * 0.3f, step * 0.1f);
+            Color keep = GUI.color;
+            if (_cold > 0.004f) { GUI.color = new Color(0.72f, 0.82f, 1f, _cold); GUI.DrawTexture(all, _edge); }
+            if (_closing > 0.004f) { GUI.color = new Color(0f, 0f, 0f, _closing); GUI.DrawTexture(all, _edge); }
+            GUI.color = keep;
+        }
+
+        // ---- the keys, each told once ------------------------------------------------------------------------------------------------------------
+
+        private const string TaughtKey = Hacs.Prefs.PrefKeys.Prefix + "story.taught";
+        private const float TeachFor = 6.5f, TeachRest = 5f;
+        private string _taught, _teaching;
+        private float _teachAt = -100f, _crept;
+
+        private bool Untaught(string what) => _taught.IndexOf(" " + what + " ", System.StringComparison.Ordinal) < 0;
+
+        // One quiet line at a time, when it is first of use to him, and never again: the whole list stands in the pause.
+        private void Teach(StoryView view, float w, float h, float scale, float now)
+        {
+            if (view.Choose != null || view.Dark > 0.02 || view.Who == null) return;
+            _taught ??= " " + PlayerPrefs.GetString(TaughtKey, "").Trim() + " ";
+            Keyboard keys = Keyboard.current;
+            Gamepad pad = Gamepad.current;
+            bool onPad = pad != null && pad.leftStick.ReadValue().sqrMagnitude > 0.04f;
+            bool goes = onPad || (keys != null && (keys.wKey.isPressed || keys.aKey.isPressed || keys.sKey.isPressed || keys.dKey.isPressed));
+            if (view.Low && goes) _crept += Time.unscaledDeltaTime;
+            if (now - _teachAt > TeachFor + TeachRest || (_teaching != "breath" && view.Nearest < 6 && Untaught("breath")))
+            {
+                string next = view.Nearest < 6 && view.Air != null && Untaught("breath") ? "breath"
+                    : view.Low && !goes && view.Nearest < 16 && Untaught("still") ? "still"
+                    : !view.Low && goes && view.Nearest < 20 && Untaught("soft") ? "soft"
+                    : view.Low && _crept > 2.5f && view.Nearest > 10 && Untaught("up") ? "up" : null;
+                if (next != null)
+                {
+                    _teaching = next;
+                    _teachAt = now;
+                    _teachPad = onPad || (pad != null && keys != null && pad.lastUpdateTime > keys.lastUpdateTime) || keys == null;
+                    _taught += next + " ";
+                    PlayerPrefs.SetString(TaughtKey, _taught.Trim());
+                }
+            }
+            float since = now - _teachAt;
+            if (_teaching == null || since > TeachFor) return;
+            string line = Say("teach." + _teaching + (_teachPad ? ".pad" : "")) ?? Say("teach." + _teaching);
+            if (line == null) return;
+            string key = _teaching == "soft" ? BattleHud.Book.KeyOf("quiet") : _teaching == "up" ? BattleHud.Book.KeyOf("crawl") : "x";
+            Color keep = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(since / 1.2f) * Mathf.Clamp01((TeachFor - since) / 1.5f));
+            GUI.Label(new Rect(0, h * 0.86f, w, 34f * scale), line.Replace("{key}", string.IsNullOrEmpty(key) ? "" : char.ToUpperInvariant(key[0]) + key.Substring(1)), _teach);
+            GUI.color = keep;
+        }
+
+        private bool _teachPad;
+
         private void OnDestroy()
         {
+            if (_edge != null) Destroy(_edge);
             StoryHost.Wire.Hold = false;
             Hold(false);
             if (_black != null) Destroy(_black);
