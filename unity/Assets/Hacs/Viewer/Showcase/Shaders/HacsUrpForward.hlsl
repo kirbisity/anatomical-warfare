@@ -244,7 +244,10 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
 #ifdef HACS_ARMOUR
 #include "HacsBadge.hlsl"
 float4 _HacsBadge;   // (BodyRenderer: SignsKit.Sewn)
+#include "HacsBard.hlsl"
 #endif
+
+#include "HacsSoot.hlsl"
 
 // A light held to what a half can hold, whatever it was (max first: it takes the number where the other is none).
 #define HacsMost 60.0h
@@ -289,6 +292,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     // (his side's badge, over the finish: its own cloth)
     if (_HacsBadge.x > 0.5 && !(_SkinInUv1 > 0.5 && i.uv1.x > 0.5)) s.normalTS.xy *= half(1.0 - HacsBadge(i.restOS * _HacsBadge.w, _HacsBadge.xyz, s.metallic < 0.4, s));
 #endif
+    HacsSoot(i, s);
     if (s.useTS > 0.5)
     {
         // the mesh's tangents (Unity's surface shaders: the binormal is the normal x the tangent, by the tangent's sign)
@@ -298,6 +302,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         s.normalWS = half3(normalize(TransformTangentToWorld(s.normalTS, half3x3(t, b, n))));
     }
 #ifdef HACS_ARMOUR
+    HacsBard(i, s);
     if (s.facing < 0 && i.uv1.y > 0.001)
     {
         // (round 17) the inside of a narrow opening of the garment (a neck or arm hole: uv1.y, ClothOpenings), seen through it: a back face the

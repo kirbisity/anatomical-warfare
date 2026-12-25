@@ -268,12 +268,14 @@ namespace Hacs.Player
         {
             if (key == "lastnight")
             {
+                Hacs.Viewer.Showcase.Fx.FireSoot.On();
                 foreach (string hour in new[] { "noon", "night" })
                 {
                     yield return Step("lastnight: father and daughter opened, " + hour, FugitiveDuel(hour), null);
                     yield return Step("lastnight: their stills, " + hour, Bare(FugitiveShots("lastnight-" + hour)), null);
                     yield return Home();
                 }
+                Hacs.Viewer.Showcase.Fx.FireSoot.Off();
                 yield break;
             }
             if (key == "heavy")
