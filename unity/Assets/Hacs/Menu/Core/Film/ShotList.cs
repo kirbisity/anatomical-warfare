@@ -27,6 +27,8 @@ namespace Hacs.Menu
         public string Weather, Hour;
         /// <summary>A custom battle's own file beside the list, the side of it that stands still, and the order red's general gives with its key ("advance") at a moment of the fight (s).</summary>
         public string Battle, Still, Order;
+        /// <summary>Whose men stand on a ground pictured for its card ("ming japanese": the red's people, then the blue's), or null: as the level has them. (PlayerProof.Cards)</summary>
+        public string Sides;
         public double OrderAt;
         public int Seed = 1;
         /// <summary>Seconds into the fight it begins at, how long it lasts (of film), and how much of the fight before it is run through, so that cloth, dust and snow are under way.</summary>
@@ -84,6 +86,7 @@ namespace Hacs.Menu
             if (Red != null) Line("duel", Red + " " + Blue + " " + Place);
             Line("battle", Battle);
             Line("still", Still);
+            Line("sides", Sides);
             if (Order != null) Line("order", Order + " " + N(OrderAt));
             Line("weather", Weather);
             Line("hour", Hour);
@@ -218,6 +221,7 @@ namespace Hacs.Menu
                 case "duel": s.Red = Word(w, 1); s.Blue = Word(w, 2); s.Place = Word(w, 3); break;
                 case "battle": s.Battle = Word(w, 1); break;
                 case "still": s.Still = Side(w, 1); break;
+                case "sides": s.Sides = Word(w, 1) + " " + Word(w, 2); break;
                 case "order":
                     if (Word(w, 1) != "advance" && w[1] != "hold" && w[1] != "charge") throw new FormatException("an order is advance, hold or charge, not '" + w[1] + "'");
                     s.Order = w[1];

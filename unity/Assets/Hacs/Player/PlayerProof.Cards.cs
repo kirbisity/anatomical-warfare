@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using Hacs.Menu;
 using Hacs.Menu.UI;
 using Hacs.Viewer;
@@ -51,7 +52,8 @@ namespace Hacs.Player
 
         private IEnumerator Poster(Shot shot, string folder)
         {
-            GameRequest request = shot.Level != null ? BigBattle.Of(shot.Level) : GameRequest.Versus(shot.Red, shot.Blue, shot.Place, shot.Seed, -1);
+            string on = shot.Sides == null ? null : shot.Level.Substring(shot.Level.IndexOf('-') + 1);
+            GameRequest request = on != null ? Peopled(on, shot) : shot.Level != null ? BigBattle.Of(shot.Level) : GameRequest.Versus(shot.Red, shot.Blue, shot.Place, shot.Seed, -1);
             request.Seed = shot.Seed;
             int at = shot.Level?.IndexOf('@') ?? -1;
             string ground = at > 0 ? shot.Level.Substring(at + 1) : shot.Level != null && shot.Level.StartsWith("ground-", StringComparison.Ordinal) ? shot.Level.Substring(7) : shot.Place;
@@ -85,6 +87,25 @@ namespace Hacs.Player
                 director.Holding = false;
             }
             Note(shot.Keys.Count + " pictures, " + live.Shown.FighterCount + " men, " + LiveHold.Place);
+        }
+
+        /// <summary>The ground <paramref name="map"/> with the armies of the two peoples the shot names ("ming", or "ming:qi" for one army of theirs), drawn up as the setup screen draws them.</summary>
+        private static GameRequest Peopled(string map, Shot shot)
+        {
+            string[] sides = shot.Sides.Split(' ');
+            var desk = Hacs.Menu.Setup.SetupDesk.Open(ReadSimData);
+            Hacs.Menu.Setup.MusterSheet sheet = desk.Custom(map, sides[0].Split(':')[0], sides[1].Split(':')[0]);
+            // (a people has the armies of several wars, one rolled: rolled again until it is the one asked, "japanese:raiders")
+            for (int c = 0; c < 2; c++)
+            {
+                string corner = c == 0 ? "red" : "blue", army = sides[c].Contains(":") ? sides[c].Split(':')[1] + "." : "";
+                int rolls = 0;
+                while (sheet.Men(corner).Count(man => man.Unit.StartsWith(army, StringComparison.Ordinal)) * 2 <= sheet.Count(corner) && rolls++ < 60) sheet.Roll(corner);
+                Expect(rolls <= 60, "no army " + sides[c]);
+            }
+            GameRequest request = sheet.Request(shot.Seed);
+            request.PlayAs = -1;
+            return request;
         }
 
         private static void Pose(Shot shot, ShotKey key, LiveWatch live, out Vector3 eye, out Vector3 aim, out float fov)
