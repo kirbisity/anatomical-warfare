@@ -132,7 +132,7 @@ namespace Hacs.Player
             finally { LiveKeyboard.Focused = real; global::Hacs.Prefs.PlayersRun.Now = false; }
         }
 
-        /// <summary>-hacsWalk loading-KEY: the loading card of a battle, stills at 1, 3 and 6 s of its loading (the first frame after each); then Esc, and the menu stands.</summary>
+        /// <summary>-hacsWalk loading-KEY: the loading card of a battle, stills at 1, 3 and 6 s of it (the first frame after each; held 8 s where the loading is quicker); then Esc, and the menu stands.</summary>
         private IEnumerator WalkLoading(string key)
         {
             System.Func<bool> real = LiveKeyboard.Focused;
@@ -146,7 +146,7 @@ namespace Hacs.Player
 #endif
                 yield return Home();
             }
-            finally { LiveKeyboard.Focused = real; }
+            finally { LiveKeyboard.Focused = real; LiveGameFlow.HoldLoadingUntil = 0f; }
         }
 
         private IEnumerator Begun(string key)
@@ -157,8 +157,9 @@ namespace Hacs.Player
 
         private IEnumerator LoadingStills(string key)
         {
-            double from = Time.realtimeSinceStartupAsDouble;
             yield return Begun(key);
+            double from = Time.realtimeSinceStartupAsDouble;
+            LiveGameFlow.HoldLoadingUntil = Time.realtimeSinceStartup + 8f;
             int taken = 0;
             foreach (int second in new[] { 1, 3, 6 })
             {

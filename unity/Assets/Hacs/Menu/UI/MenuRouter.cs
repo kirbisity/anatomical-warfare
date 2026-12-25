@@ -348,18 +348,40 @@ namespace Hacs.Menu.UI
             var text = new Label(line) { name = "overlay-line" };
             text.style.fontSize = 15;
             text.style.color = new Color(0.75f, 0.72f, 0.66f);
-            _overlay.Add(head);
-            _overlay.Add(text);
+            VisualElement on = _overlay;
+            if (dismissable) _overlay.Add(on = Plate());
+            head.style.whiteSpace = text.style.whiteSpace = WhiteSpace.Normal;
+            head.style.unityTextAlign = text.style.unityTextAlign = TextAnchor.MiddleCenter;
+            on.Add(head);
+            if (!string.IsNullOrEmpty(line)) on.Add(text);
             if (dismissable)
             {
                 _overlay.RegisterCallback<PointerDownEvent>(e => { if (e.target == _overlay) CloseOverlay(); });
                 var shut = new Button(CloseOverlay) { name = "overlay-close", text = _strings.T("cards.close") };
                 SideButtonLook(shut);
                 shut.style.marginTop = 18;
-                shut.style.minWidth = 120;
-                _overlay.Add(shut.Pad(PadMarks.Back));
+                shut.style.minWidth = 200;
+                on.Add(shut.Pad(PadMarks.Back));
             }
             document.rootVisualElement.Add(_overlay);
+        }
+
+        /// <summary>The box a question or a refusal stands in, over the darkened screen: nothing behind it is read through its words.</summary>
+        private static VisualElement Plate()
+        {
+            var plate = new VisualElement { name = "overlay-plate" };
+            IStyle s = plate.style;
+            s.backgroundColor = new Color(0.075f, 0.066f, 0.055f, 1f);
+            s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = new Color(0.72f, 0.58f, 0.32f, 0.55f);
+            s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = 1;
+            s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius = s.borderBottomRightRadius = 3;
+            s.paddingTop = 30;
+            s.paddingBottom = 28;
+            s.paddingLeft = s.paddingRight = 44;
+            s.minWidth = 420;
+            s.maxWidth = Length.Percent(90);
+            s.alignItems = Align.Center;
+            return plate;
         }
 
         private void CloseOverlay()
@@ -376,9 +398,10 @@ namespace Hacs.Menu.UI
             stay.text = HudWords.Of(_strings.Lang, "quit.no");
             var quit = new Button(() => { PlayerPrefs.Save(); Quit(); }) { name = "quit-yes", text = HudWords.Of(_strings.Lang, "quit.yes") };
             SideButtonLook(quit);
-            quit.style.marginTop = 6;
-            quit.style.minWidth = 120;
-            _overlay.Insert(_overlay.IndexOf(stay), quit.Pad(PadMarks.First));
+            quit.style.marginTop = 18;
+            quit.style.minWidth = 200;
+            stay.style.marginTop = 8;
+            stay.parent.Insert(stay.parent.IndexOf(stay), quit.Pad(PadMarks.First));
         }
 
         /// <summary>What leaves the game (the proof puts its own here, to press Quit and stay).</summary>
