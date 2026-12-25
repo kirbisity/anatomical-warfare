@@ -24,6 +24,20 @@ namespace Hacs.Story.Tests
             return StoryRun.Begin(level, stage, who);
         }
 
+        // (Who stands nearest to a man, and how near.)
+        private static string Near(World w, int id)
+        {
+            int who = -1;
+            double least = 99;
+            for (int i = 0; i < w.Fighters.Count; i++)
+            {
+                if (i == id) continue;
+                double d = Math.Sqrt(Math.Pow(w.Fighters[i].X[P.Pelvis * 3] - w.Fighters[id].X[P.Pelvis * 3], 2) + Math.Pow(w.Fighters[i].X[P.Pelvis * 3 + 2] - w.Fighters[id].X[P.Pelvis * 3 + 2], 2));
+                if (d < least) { least = d; who = i; }
+            }
+            return who + " (" + least.ToString("0.0") + " m), going " + Math.Sqrt(Math.Pow(w.Fighters[id].RootVelocity[0], 2) + Math.Pow(w.Fighters[id].RootVelocity[1], 2)).ToString("0.0") + " m/s";
+        }
+
         // (In the town's own numbers, as the files and the plan have them.)
         private static string At(Fighter f) => Plan(f.X[P.Pelvis * 3], f.X[P.Pelvis * 3 + 2]) + "," + f.X[P.Pelvis * 3 + 1].ToString("0.0");
 
@@ -182,7 +196,7 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
-        public void NobodyLosesHisWeaponAsTheNightBegins([Values(1u, 2u)] uint seed)
+        public void NobodyLosesHisWeaponOrStaggersInTheFirstMinuteAndAHalf([Values(1u, 2u)] uint seed)
         {
             StoryRun run = Night("father", seed, out StoryStage stage);
             Think think = run.Stage.Thinker(run, ThinkAll);
@@ -191,22 +205,48 @@ namespace Hacs.Story.Tests
             var held = new HashSet<string>();
             for (int i = 1; i < world.Fighters.Count; i++) if (world.Fighters[i].Weapon != null && world.Fighters[i].Weapon.Held) held.Add(stage.Place.Men[i - 1].Id);
             int read = 0;
-            Hacs.Sim.Engine.Sim.Advance(world, 12, (w, dt) =>
+            Hacs.Sim.Engine.Sim.Advance(world, 95, (w, dt) =>
             {
                 think(w, dt);
                 if (read > w.Events.Count) read = 0;
                 for (; read < w.Events.Count; read++)
                 {
                     SimEvent e = w.Events[read];
-                    if (e.Kind != "disarmed" && e.Kind != "dropped" && e.Kind != "fall" && e.Kind != "knockdown") continue;
+                    if (e.Kind != "disarmed" && e.Kind != "dropped" && e.Kind != "fall" && e.Kind != "knockdown" && e.Kind != "staggered" && e.Kind != "impact" && e.Kind != "trodden") continue;
                     int id = (int)(e.Fighter ?? e.Defender ?? -1);
-                    tale.Add(e.Time.ToString("0.00") + " " + e.Kind + " " + (id > 0 ? stage.Place.Men[id - 1].Id + " at " + At(w.Fighters[id]) : "?") + " " + e.Weapon + " " + (e.Effects == null ? "" : string.Join(", ", e.Effects)));
+                    tale.Add(e.Time.ToString("0.00") + " " + e.Kind + " " + (id > 0 ? stage.Place.Men[id - 1].Id + " at " + At(w.Fighters[id]) : "?") + " " + e.Weapon + " " + (e.Effects == null ? "" : string.Join(", ", e.Effects)) + (id > 0 ? " " + stage.Minds.Minds[id - 1].State + " near " + Near(w, id) : ""));
                 }
             });
             for (int i = 1; i < world.Fighters.Count; i++)
-                if (held.Contains(stage.Place.Men[i - 1].Id) && (world.Fighters[i].Weapon == null || !world.Fighters[i].Weapon.Held)) tale.Add("empty-handed after 12 s: " + stage.Place.Men[i - 1].Id + " at " + At(world.Fighters[i]));
+                if (held.Contains(stage.Place.Men[i - 1].Id) && (world.Fighters[i].Weapon == null || !world.Fighters[i].Weapon.Held)) tale.Add("empty-handed after 95 s: " + stage.Place.Men[i - 1].Id + " at " + At(world.Fighters[i]));
             TestContext.Out.WriteLine("arms: " + held.Count + " armed men; " + (tale.Count == 0 ? "all keep them" : string.Join(" | ", tale)));
             Assert.That(tale, Is.Empty);
+        }
+
+        // Upright in the corner beside the door, hidden by the wall, and pushing against it at a run while the listener stands outside: he hears it.
+        [Test]
+        public void WhoPushesAgainstTheWallBesideTheListenerIsHeard([Values(false, true)] bool pushes)
+        {
+            StoryRun run = Night("daughter", 1, out StoryStage stage);
+            Think think = run.Stage.Thinker(run, ThinkAll);
+            World world = stage.World;
+            Fighter me = world.Fighters[0];
+            double[] corner = StorySpace.Ground(20.55, 27.2), wall = StorySpace.Ground(20.3, 24.5);
+            Fighters.PlaceOnFloor(me, corner[0], corner[1], 0.85, Math.PI / 2);
+            me.CrawlChosen = false;
+            if (me.Crawling == true) Hacs.Game.Control.ControlFns.PlayerCrawl(world, me, false);
+            string heard = null;
+            Hacs.Sim.Engine.Sim.Advance(world, 105, (w, dt) =>
+            {
+                bool now = pushes && w.Time > 60;
+                me.Move = now ? 1 : 0;
+                me.RunMode = now;
+                me.GoTo = new[] { wall[0], 0, wall[1] };
+                think(w, dt);
+                if (heard == null) heard = stage.Minds.Log.Find(l => l.Contains("heard him") || l.Contains("saw him"));
+            });
+            TestContext.Out.WriteLine("night: in the corner by the door, " + (pushes ? "pushing at the wall" : "standing still") + ": " + (heard ?? "nobody marks her") + "; she is " + me.State + " at " + At(me));
+            if (pushes) Assert.That(heard, Is.Not.Null); else Assert.That(heard, Is.Null);
         }
     }
 }

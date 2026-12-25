@@ -37,6 +37,9 @@ namespace Hacs.Viewer
         {
             public double Distance = FollowCam.Distance, Pitch = FollowCam.Pitch, AboveHips = FollowCam.AboveHips, LowAboveHips = FollowCam.AboveHips, Shoulder = FollowCam.Shoulder, Fov = 40;
             public bool OnlyNearer;
+            /// <summary>A point ([x, z], the camera's own axes) he looks toward from where he is stood until he first moves, if he lies or is within <see cref="FirstWithin"/> m of it; null: the way he faces.</summary>
+            public double[] First;
+            public double FirstWithin = 6;
         }
 
         /// <summary>A battle's: the page's own.</summary>
@@ -268,13 +271,24 @@ namespace Hacs.Viewer
             _distanceV = 0;
             _target = null;
             _targetV = new double[3];
+            _first = Now.First != null && Hypot(Now.First[0] - input.Me[0], Now.First[1] - input.Me[2]) < Now.FirstWithin;
             _ready = true;
         }
+
+        private bool _first;
 
         /// <summary>One frame (followcam.js update): <paramref name="now"/> real seconds, <paramref name="dt"/> s.</summary>
         public Orbit Update(Input input, double now, double dt)
         {
-            if (!_ready) Place(input);
+            if (!_ready)
+            {
+                // (the first picture: toward what it is composed on, before he has moved at all)
+                double[] first = Now.First;
+                if (first != null && Hypot(first[0] - input.Me[0], first[1] - input.Me[2]) < Now.FirstWithin) input.Facing = Math.Atan2(-(first[1] - input.Me[2]), first[0] - input.Me[0]);
+                Place(input);
+            }
+            if (_first && (input.Moving || Now.First == null)) _first = false;
+            if (_first) input.Facing = Math.Atan2(-(Now.First[1] - input.Me[2]), Now.First[0] - input.Me[0]);
             dt = Math.Max(0, Math.Min(0.1, dt));
             double[] me = input.Me;
             if (dt > 0)

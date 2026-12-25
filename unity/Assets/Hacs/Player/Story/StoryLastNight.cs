@@ -16,7 +16,9 @@ namespace Hacs.Player
         /// The eye of one who hides: at his own height beside his shoulder and close behind, looking level along the way, so that he sees who comes; with him on the floor when he creeps or lies. In a
         /// room it comes nearer and does not climb over him (12-25; the battle's stands 4.2 m off and looks 15 degrees down, and half the picture was his back). A static object: the live tuner's knobs reach it.
         /// </summary>
-        public static readonly FollowCam.Stand Eye = new FollowCam.Stand { Distance = 1.6, Pitch = 0.04, AboveHips = 0.5, LowAboveHips = 0.18, Shoulder = 0.45, Fov = 50, OnlyNearer = true };
+        public static readonly FollowCam.Stand Eye = new FollowCam.Stand { Distance = 1.6, Pitch = 0.04, AboveHips = 0.5, LowAboveHips = 0.18, Shoulder = 0.45, Fov = 50, OnlyNearer = true,
+            // (the first picture: from his pillow to the door and the sky in it, plan 21.85, 26.7; he turns from it as he first moves. First = null: along his own facing)
+            First = new[] { 21.85 - 60, 26.7 } };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Row()
