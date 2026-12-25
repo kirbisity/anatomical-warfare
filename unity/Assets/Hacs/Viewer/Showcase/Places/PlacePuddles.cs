@@ -66,8 +66,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The depth (m) of a low's rim that stays dry on the least wet day that stands pools.</summary>
         public static double LowDry = 0.03;
 
-        /// <summary>The sheet of water where <paramref name="water"/> (Unity x, z) is positive: its depth there the value times <see cref="Deep"/>.</summary>
-        private static GameObject Sheet(Terrain terrain, Func<double, double, double> water, double reach, double middleX, double middleZ, Transform parent)
+        /// <summary>The sheet of water where <paramref name="share"/> (Unity x, z) is positive: its depth there the value times <see cref="Deep"/>.</summary>
+        private static GameObject Sheet(Terrain terrain, Func<double, double, double> share, double reach, double middleX, double middleZ, Transform parent)
         {
             int n = (int)(2 * reach / Cell) + 1;
             var value = new double[n * n];
@@ -76,7 +76,7 @@ namespace Hacs.Viewer.Showcase.Places
                 for (int i = 0; i < n; i++)
                 {
                     double x = middleX - reach + i * Cell, zUnity = middleZ - reach + j * Cell;
-                    double v = water(x, zUnity);
+                    double v = share(x, zUnity);
                     // (level ground only: the terrain's slope here)
                     Vector3 normal = terrain.terrainData.GetInterpolatedNormal((float)((x - origin.x) / terrain.terrainData.size.x), (float)((zUnity - origin.z) / terrain.terrainData.size.z));
                     if (normal.y < 0.97f) v = Math.Min(v, -0.01);
