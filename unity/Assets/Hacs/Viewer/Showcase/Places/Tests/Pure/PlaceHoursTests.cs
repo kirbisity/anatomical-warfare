@@ -33,7 +33,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                             Assert.That(double.IsNaN(v) || double.IsInfinity(v), Is.False, what);
                         Assert.That(r.Data.SunElevation, Is.InRange(1, 86), what);
                         if (hour != null) Assert.That(r.Data.Night, Is.EqualTo(hour == "night"), what);
-                        if (r.Data.Night) Assert.That(Finish(r).Name, Is.EqualTo(place == "canaltown" ? "townnight" : System.Array.IndexOf(PlaceWeatherLook.Coasts, place) >= 0 ? "coastnight" : KoreaTown.Has(place) ? "siegenight" : "night"), what + ": the one blue hour, but for Pyongyang's siege night (final: black and warm, its far mountains dark) and the canal town's own lamplit night (12-22: under the snow towns' it was black) and the coasts' harbour night (12-23: the town's, its torches down on pale stone)");
+                        if (r.Data.Night) Assert.That(Finish(r).Name, Is.EqualTo(weather == "heavysnow" ? "snowfallnight" : place == "canaltown" ? "townnight" : System.Array.IndexOf(PlaceWeatherLook.Coasts, place) >= 0 ? "coastnight" : KoreaTown.Has(place) ? "siegenight" : System.Array.IndexOf(PlaceWeatherLook.WetMornings, place) >= 0 ? "moonfield" : "night"), what + ": the one blue hour, but for Pyongyang's siege night (final: black and warm, its far mountains dark) and the canal town's own lamplit night (12-22: under the snow towns' it was black) and the coasts' harbour night (12-23: the town's, its torches down on pale stone) and Agincourt's by the moon alone (12-24)");
                         resolved++;
                     }
             TestContext.WriteLine(Offered.Length + " places, " + resolved + " pairs");
@@ -117,6 +117,9 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(day.Data.SunElevation, Is.EqualTo(PlaceLevels.PySunElevation).Within(1e-6));
             Assert.That(day.PageSky);
             Assert.That(Finish(day), Is.SameAs(PlaceWeatherLook.SiegeDay));
+            // (12-24: the low sun a player picks has its own finish; the other days keep the siege day's)
+            Assert.That(Finish(PlaceLookResolver.ResolvePreset(place, WeatherPresets.For(place, "late"))), Is.SameAs(PlaceWeatherLook.SiegeLate));
+            Assert.That(Finish(PlaceLookResolver.ResolvePreset(place, WeatherPresets.For(place, "morning"))), Is.SameAs(PlaceWeatherLook.SiegeDay));
             ResolvedLook night = PlaceLookResolver.ResolvePreset(place, WeatherPresets.For(place, "night"));
             Assert.That(night.Preset.Overlay, Is.False);
             Assert.That(night.Data.Night);

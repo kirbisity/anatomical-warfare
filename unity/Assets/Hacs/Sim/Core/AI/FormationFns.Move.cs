@@ -140,10 +140,15 @@ namespace Hacs.Sim.AI
             // The foot lines' fronts, along x (red stands at -x): how far apart their first men are.
             double red = double.NegativeInfinity;
             double blue = double.PositiveInfinity;
+            // (A side with no men on foot has no line for its wing to wait for: it stood there till its time was up, 25 s, the whole of a small fight. A man of it knocked down is still of the line.)
+            bool redFoot = false, blueFoot = false;
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter fighter = world.Fighters[i];
-                if (fighter.Mount != null || !Fighting(fighter)) continue;
+                if (fighter.Mount != null || fighter.State == "out") continue;
+                redFoot |= fighter.Corner == "red";
+                blueFoot |= fighter.Corner == "blue";
+                if (!Fighting(fighter)) continue;
                 double x = At(fighter)[0];
                 if (fighter.Corner == "red") red = Js.Max(red, x);
                 else if (fighter.Corner == "blue") blue = Js.Min(blue, x);
@@ -165,12 +170,14 @@ namespace Hacs.Sim.AI
                 // Reined in by his general's Hold (command.js horseHeld): only an enemy upon him lets him go.
                 GroupCommand arms = null;
                 if (WingByOrderOf(fighter.Wing) && world.GroupCommands != null && fighter.Corner != null) world.GroupCommands.TryGetValue(fighter.Corner, out arms);
-                if (WingByOrderOf(fighter.Wing) && arms?.Horse?.Kind == "hold")
+                Command side = null;
+                if (WingByOrderOf(fighter.Wing) && world.Commands != null && fighter.Corner != null) world.Commands.TryGetValue(fighter.Corner, out side);
+                if (WingByOrderOf(fighter.Wing) && (arms?.Horse ?? side)?.Kind == "hold")
                 {
                     if (near || struck) fighter.Wing.Held = false;
                     continue;
                 }
-                if (closed || late || near || struck) fighter.Wing.Held = false;
+                if (closed || late || near || struck || !(fighter.Corner == "red" ? redFoot : blueFoot)) fighter.Wing.Held = false;
             }
         }
     }

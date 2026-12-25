@@ -52,7 +52,7 @@ namespace Hacs.Player
         }
 
         private IEnumerator UiPath(string path) =>
-            path == "uipad" ? WalkPad() : path == "uiduel" ? WalkUiDuel() : path == "uifall" ? WalkUiFall() : path == "uicost" ? WalkUiCost()
+            path == "film" ? WalkFilm() : path == "quiet" ? WalkQuiet() : path == "pick" ? WalkPick() : path.StartsWith("portrait-", StringComparison.Ordinal) ? WalkPortrait(path.Substring(9)) : path == "uipad" ? WalkPad() : path == "uiduel" ? WalkUiDuel() : path == "uifall" ? WalkUiFall() : path == "uicost" ? WalkUiCost()
             : path.StartsWith("uihands-", StringComparison.Ordinal) ? WalkUiHands(path.Substring(8))
             : path.StartsWith("uiphone-", StringComparison.Ordinal) ? WalkUiPhone(path.Substring(8))
             : path.StartsWith("ui-", StringComparison.Ordinal) ? WalkUi(path.Substring(3))

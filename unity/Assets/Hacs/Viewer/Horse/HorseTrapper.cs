@@ -7,7 +7,8 @@ namespace Hacs.Viewer
     /// A cloth trapper made on the horse that is drawn (<see cref="HorseBase.Fit"/>), in place of the bake's: that one was hung on the page's leaner loft, so the
     /// drawn barrel came through it in patches, and it was two flat panels cut square before the shoulder and behind the hip. This is one cloth from the
     /// chest round either side to behind the tail: it lies on the back and falls from the barrel's widest in shallow folds to a hem under the stifle, open before and
-    /// behind for the legs. Its lower part goes some way with the leg under it. At rest else; no swing.
+    /// behind for the legs. Behind the saddle and before it its two sides meet over his back. Its lower part goes some way with the leg under it, its two ends the whole way nearly, so a leg
+    /// thrown out at a gallop takes the edge along and does not come through it. At rest else; no swing.
     /// </summary>
     public static class HorseTrapper
     {
@@ -16,7 +17,9 @@ namespace Hacs.Viewer
         // Columns from the chest to behind the tail, closer at both ends where the trunk rounds in; rows laid on the back and the ribs; rows hanging
         private const int Columns = 33, Laid = 7, Hung = 6;
         // (its first row's angle from straight out: under the saddle; the share of a leg's swing the hem over it takes)
-        private const double Top = 1.32, WithLeg = 0.42;
+        private const double Top = 1.32, WithLeg = 0.42, EndWithLeg = 0.85;
+        // (where the saddle sits on his back, withers from the middle: the cloth is open there under it)
+        private const double SaddleBack = -0.2, SaddleFront = 0.12, Closes = 0.06;
 
         public const string Tile = "trapper";
 
@@ -53,6 +56,51 @@ namespace Hacs.Viewer
             };
         }
 
+        private static double Smooth(double t) { t = Math.Max(0, Math.Min(1, t)); return t * t * (3 - 2 * t); }
+
+        /// <summary>
+        /// The saddle and its straps over the cloth: what of <paramref name="piece"/> (his saddle, girth and straps, a soft piece of the body) lies above the barrel's widest stands just out of the
+        /// cloth, what lies lower goes just under it. They were made for a bare horse, and came out of the cloth in dark patches.
+        /// </summary>
+        public static TackPiece Over(TackPiece piece, double withers)
+        {
+            _shape ??= Shape(1);
+            var positions = (float[])piece.Positions.Clone();
+            for (int v = 0; v < piece.Vertices; v++)
+            {
+                double z = positions[v * 3 + 2], y = positions[v * 3 + 1] / withers;
+                double cloth = Lies(positions[v * 3] / withers, y);
+                if (double.IsNaN(cloth) || Math.Abs(z) < 0.02 * withers) continue;
+                double at = y > Widest ? Math.Max(Math.Abs(z) / withers, cloth + 0.006) : Math.Min(Math.Abs(z) / withers, cloth - 0.012);
+                positions[v * 3 + 2] = (float)(Math.Sign(z) * at * withers);
+            }
+            return new TackPiece { Part = piece.Part, Kind = piece.Kind, Tile = piece.Tile, Vertices = piece.Vertices, Positions = positions, Normals = piece.Normals, Colours = piece.Colours, Uvs = piece.Uvs,
+                Indices = piece.Indices, Hair = piece.Hair, BlueVertices = piece.BlueVertices, BlueColours = piece.BlueColours, Bones = piece.Bones, Weights = piece.Weights };
+        }
+
+        // (the barrel's widest, withers from the ground)
+        private const double Widest = 0.66;
+
+        /// <summary>How far out the cloth's outer face lies on his side at a place (withers); NaN where there is none.</summary>
+        private static double Lies(double x, double y)
+        {
+            float[] p = _shape.Positions;
+            int[] tri = _shape.Indices;
+            double most = double.NaN;
+            // (the first side's outer faces: the first quarter of the triangles)
+            for (int t = 0; t < tri.Length / 4; t += 3)
+            {
+                int a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3;
+                double d = (p[b + 1] - p[c + 1]) * (p[a] - p[c]) + (p[c] - p[b]) * (p[a + 1] - p[c + 1]);
+                if (Math.Abs(d) < 1e-12) continue;
+                double u = ((p[b + 1] - p[c + 1]) * (x - p[c]) + (p[c] - p[b]) * (y - p[c + 1])) / d, w = ((p[c + 1] - p[a + 1]) * (x - p[c]) + (p[a] - p[c]) * (y - p[c + 1])) / d;
+                if (u < -0.01 || w < -0.01 || u + w > 1.01) continue;
+                double z = u * p[a + 2] + w * p[b + 2] + (1 - u - w) * p[c + 2];
+                if (double.IsNaN(most) || z > most) most = z;
+            }
+            return most;
+        }
+
         private static TackPiece _shape;
 
         private static TackPiece Shape(double withers)
@@ -72,8 +120,9 @@ namespace Hacs.Viewer
                     double x = fit.TrunkTo + (fit.TrunkFrom - fit.TrunkTo) * (0.5 - 0.5 * Math.Cos(Math.PI * c / (columns - 1)));
                     // (the neck stands out of the trunk's front: the cloth begins under it there)
                     double ahead = Math.Max(0, Math.Min(1, (x - fit.NeckPivot[0] + 0.12) / 0.14)), line = fit.NeckPivot[1] + 0.16 * (1 - ahead) - 0.07 * ahead;
-                    double first = Top, out0 = 0, widest = 0;
-                    for (double a = Top; a > -0.5; a -= 0.03)
+                    double open = Smooth((x - SaddleBack + Closes) / Closes) * Smooth((SaddleFront + Closes - x) / Closes), top = Math.PI / 2 + (Top - Math.PI / 2) * open;
+                    double first = top, out0 = 0, widest = 0;
+                    for (double a = top; a > -0.5; a -= 0.03)
                     {
                         fit.BodyAt(x, a, Off, at);
                         if (ahead > 0 && at[1] > line) { first = a; continue; }
@@ -100,14 +149,17 @@ namespace Hacs.Viewer
                             pz = at[2] + (1 - Math.Abs(end)) * stands;
                         }
                         // (never inside him: the shoulder and the stifle stand out past the trunk's own round)
-                        pz = Math.Max(pz, Clear(px, py, pz) + Off * (r < Laid ? 0.8 : 1 + low));
+                        // (and the two sides one over his back)
+                        if (r == 0 && open <= 0 && ahead <= 0) pz = 0;
+                        else pz = Math.Max(pz, Clear(px, py, pz) + Off * (r < Laid ? 0.8 : 1 + low));
                         positions.Add((float)(px * withers));
                         positions.Add((float)(py * withers));
                         positions.Add((float)(side * pz * withers));
                         double nearFore = Math.Exp(-Math.Pow((px - fore[0]) / 0.16, 2)), nearHind = Math.Exp(-Math.Pow((px - hind[0]) / 0.16, 2));
                         // (each side's upper leg: bones 3, 6, 9, 12, lFore rFore lHind rHind)
                         int leg = (nearFore >= nearHind ? 0 : 2) + (Math.Sign(fore[2]) == side ? 0 : 1);
-                        float share = (float)(WithLeg * Math.Pow(low, 1.5) * Math.Max(nearFore, nearHind));
+                        double past = Smooth(Math.Max(px - fore[0], hind[0] - px) / 0.1);
+                        float share = (float)((WithLeg + (EndWithLeg - WithLeg) * past) * Math.Pow(low, 1.5) * Math.Max(past, Math.Max(nearFore, nearHind)));
                         bones.Add(0); bones.Add(3 + leg * 3);
                         weights.Add(1 - share); weights.Add(share);
                     }

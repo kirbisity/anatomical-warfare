@@ -128,6 +128,22 @@ namespace Hacs.Sim.Physics
             return wading.Jump.HasValue ? wading.Jump.Value : config.World.Jump.Wade;
         }
 
+        // The speed his legs give his body, straightening under it: by their force over the push's length, and by how fast they shorten.
+        private static double TakeOff(CfgWorldJump spec, JumpBody body, double share, double wadeShare, out double force, out double push)
+        {
+            force = 2 * spec.Force * body.LegForce * share;
+            push = spec.Push * body.LegLength;
+            double forceSpeed = JsMath.Sqrt(Js.Max(0, 2 * (force - 1) * G * push));
+            double legSpeed = spec.Speed * body.Shortening * JsMath.Sqrt(Js.Max(0, share));
+            return forceSpeed > 0 && legSpeed > 0 ? (wadeShare * forceSpeed * legSpeed) / JsMath.Hypot(forceSpeed, legSpeed) : 0;
+        }
+
+        /// <summary>The speed his legs can move his hips at, sound and fresh, on dry ground: the speed his jump leaves the ground by (JumpOf's V), nothing made for it.</summary>
+        public static double LegsSpeed(Config config, IJumpFighter fighter)
+        {
+            return TakeOff(config.World.Jump, JumpBodyOf(config, fighter), JumpBodyOf(config, fighter).Joints, 1, out _, out _);
+        }
+
         /// <summary>
         /// jumpOf(fighter, { legs = { l: 1, r: 1 }, strength = 1, wade = wadeFactor(fighter) } = {}): the jump he can make now. A null argument is
         /// undefined (its default).
@@ -141,11 +157,7 @@ namespace Hacs.Sim.Physics
             CfgWorldJump spec = config.World.Jump;
             JumpBody body = JumpBodyOf(config, fighter);
             double share = Js.Max(0, (legsL + legsR) / 2) * Js.Max(0, Js.Min(1, strong)) * body.Joints;
-            double force = 2 * spec.Force * body.LegForce * share;
-            double push = spec.Push * body.LegLength;
-            double forceSpeed = JsMath.Sqrt(Js.Max(0, 2 * (force - 1) * G * push));
-            double legSpeed = spec.Speed * body.Shortening * JsMath.Sqrt(Js.Max(0, share));
-            double v = forceSpeed > 0 && legSpeed > 0 ? (wadeShare * forceSpeed * legSpeed) / JsMath.Hypot(forceSpeed, legSpeed) : 0;
+            double v = TakeOff(spec, body, share, wadeShare, out double force, out double push);
             double height = (v * v) / (2 * G);
             double work = body.MassKg * G * (height + push);
             double cost = (spec.Cost * work) / spec.WorkRef / Js.Max(0.2, fighter.Body.Aerobic ?? 1);

@@ -33,6 +33,12 @@ namespace Hacs.Prefs
             return true;
         }
 
+        /// <summary>A duel's weather, one of its ground's own (a custom battle keeps its weather in its file); the picture only. Null: as the ground has it.</summary>
+        public static string Weather { get; private set; }
+        private static string _weatherGround;
+        public static void PickWeather(string ground, string weather) { _weatherGround = ground; Weather = weather; }
+        public static string WeatherFor(string ground) => ground != null && ground == _weatherGround ? Weather : null;
+
         /// <summary>The hour picked for <paramref name="ground"/>, or null.</summary>
         public static string HourFor(string ground) => ground != null && ground == Ground ? Hour : null;
     }

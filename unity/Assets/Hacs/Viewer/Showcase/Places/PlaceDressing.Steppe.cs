@@ -196,7 +196,9 @@ namespace Hacs.Viewer.Showcase.Places
                     if (k < rise.Length)
                     {
                         p = At(along, foot + FaceDepth * rise[k] + (k == 0 ? 0 : PlaceDress.ScarpFlute(along, k)) - (k % 2 == 1 ? 0.7 : 0));
-                        y = Mathf.Lerp(lowY, browY, rise[k]);
+                        // (each band's bed dips and rises along the face: no ruled stripes)
+                        float bed = k == 0 || k == rise.Length - 1 ? rise[k] : rise[k] + 0.03f * (float)PlaceDress.ScarpFlute(along * 0.17 + 40, k + 7);
+                        y = Mathf.Lerp(lowY, browY, bed);
                     }
                     else { p = brow; y = browY; }
                     p.y = Mathf.Lerp(_ground(p.x, p.z) - 0.6f, y, taper);

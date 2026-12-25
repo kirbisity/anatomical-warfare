@@ -199,6 +199,8 @@ namespace Hacs.Sim.Physics
             horse.Bank = 0;
             horse.BankRate = 0;
             horse.Shove = new double[] { 0, 0 };
+            horse.SeenYaw = yaw;
+            horse.SeenSpeed = 0;
             horse.Goal = new Goal { Heading = yaw, Speed = 0 };
             fighter.Yaw = yaw;
             PoseHorse(world, horse);
@@ -250,7 +252,8 @@ namespace Hacs.Sim.Physics
                 double cos = JsMath.Cos(roll);
                 double sin = JsMath.Sin(roll);
                 double dy = y - pivot;
-                y = pivot + dy * cos - z * sin - horse.Fall * (pivot - 0.21 * horse.Withers);
+                // (Fallen, it comes down only as it turns over: the legs it goes over on carry the barrel till they lie flat. It sank evenly with the time before, half the way down with a quarter of the roll.)
+                y = pivot + dy * cos - z * sin - (horse.Fall > 0 ? (pivot - 0.21 * horse.Withers) * (1 - JsMath.Cos(horse.Roll)) : 0);
                 z = dy * sin + z * cos;
             }
             if (Truthy(horse.Pitch))
@@ -349,9 +352,11 @@ namespace Hacs.Sim.Physics
             double W = horse.Withers;
             DogShape shape = horse.Shape ?? t.HorseShape;
             DogGait gait = MountGait(t, horse);
+            // (Slower than the walk's least it is still a walk's step that its legs are taking or ending, shorter and shorter to nothing: with the stand's they were under it in one step.)
+            if (!SpecRobot(horse) && ReferenceEquals(gait, t.Gaits[0])) gait = t.Gaits[1];
             double rate = MountStrideRate(horse, gait);
-            // (A robot's foot is down `duty` of the stride, sweeping back at the ground's speed: robotdogs.js.)
-            double sweep = SpecRobot(horse) ? Math.Abs(horse.Speed) * gait.Duty : Math.Abs(horse.Speed);
+            // (A foot is down `duty` of the stride, sweeping back at the ground's speed: robotdogs.js. A horse's swept back the whole stride's length while it was down, 1.6 times too fast at a slow walk.)
+            double sweep = Math.Abs(horse.Speed) * gait.Duty;
             double stride = rate > 0 ? Js.Min((ShapeStrideMost(shape) ?? 0.7) * W, sweep / rate) : 0;
             // The body rises and falls, pitches and rocks with the stride; and rocks on its legs from a push (a robot's recoil: `kick`).
             HorseMotion motion = HorseMotionOf(t, horse);
@@ -374,6 +379,8 @@ namespace Hacs.Sim.Physics
             horse.Brain = shape.Brain != null ? new Brain { At = HorsePoint(horse, Scale(shape.Brain.At, W)), Radius = (shape.Brain.Radius ?? double.NaN) * W } : null;
             horse.JsSet("brain");
             bool flying = AirPhase(horse) == "flight";
+            // How far it stands: all of it still, none at a slow walk.
+            double stands = horse.State != "up" || flying || SpecRobot(horse) ? 0 : Js.Max(0, Js.Min(1, (StandsFrom - Math.Abs(horse.Speed)) / (StandsFrom - t.Gaits[0].UpTo)));
             for (int i = 0; i < shape.Legs.Length; i++)
             {
                 DogLeg leg = shape.Legs[i];
@@ -407,14 +414,30 @@ namespace Hacs.Sim.Physics
                     {
                         double s = (u - gait.Duty) / (1 - gait.Duty);
                         along = -reach + 2 * reach * s;
-                        lift = JsMath.Sin(Math.PI * s) * SwingLift(horse);
+                        lift = JsMath.Sin(Math.PI * s) * SwingLift(horse) * (1 - stands);
                     }
-                    hoof = new[] { root[0] + along, 0.03 * W + lift, root[2] };
+                    hoof = new[] { root[0] + along + stands * Stood(horse, i) * W, 0.03 * W + lift, root[2] };
                 }
                 // (A hoof on the ground stays there as the body rises over it, pitches, and crouches or lands from a jump: the leg is longer or shorter.)
                 if (horse.State == "up" && !flying) hoof[1] -= horse.Bob + horse.Pitch * hoof[0] + (HorseLift(horse) ?? 0);
+                // (Nor is it swung along and across the ground as the barrel pitches and rocks above it: HorsePoint turns it about the barrel, some 3 cm at a walk.)
+                if (horse.State == "up" && !flying && !SpecRobot(horse))
+                {
+                    double under = hoof[1] - 0.76 * W;
+                    hoof[0] += under * horse.Pitch;
+                    hoof[1] += hoof[2] * horse.Rock;
+                    hoof[2] -= under * horse.Rock;
+                }
                 // The knee bends forward on a foreleg, the hock back on a hind leg.
-                double[] knee = Pose.TwoBoneIK(root, hoof, shape.UpperLeg * W, shape.LowerLeg * W, new[] { LegBend(leg) ?? (leg.Fore ? 1 : -1), 0, 0 });
+                // (Standing, it bears on straight legs: the shoulder blade and the hip carry the leg's head up over its hoof, where a stride wants it low to reach out from. Drawn from the low joint a
+                // leg of these lengths stood with its knee half bent, as in mid-stride.)
+                double[] head = root;
+                if (stands > 0)
+                {
+                    double up = 0.995 * (shape.UpperLeg + shape.LowerLeg) * W, over = JsMath.Sqrt(Js.Max(0, up * up - (hoof[0] - root[0]) * (hoof[0] - root[0]) - (hoof[2] - root[2]) * (hoof[2] - root[2])));
+                    head = new[] { root[0], root[1] + stands * Js.Max(0, hoof[1] + over - root[1]), root[2] };
+                }
+                double[] knee = Pose.TwoBoneIK(head, hoof, shape.UpperLeg * W, shape.LowerLeg * W, new[] { LegBend(leg) ?? (leg.Fore ? 1 : -1), 0, 0 });
                 double[] atRoot = HorsePoint(horse, root);
                 double[] atKnee = HorsePoint(horse, knee);
                 double[] atHoof = HorsePoint(horse, hoof);
@@ -434,6 +457,21 @@ namespace Hacs.Sim.Physics
 
         /// <summary>`horse.legs[key].root`.</summary>
         private static double[] LegRoot(OrderedMap<string, HorseLeg> legs, string key) => legs[key].Root;
+
+        /// <summary>Slower than this (m/s) a horse is coming to a stand: its legs straighten under it, all of it by the `stand` gait's own pace (GAITS upTo).</summary>
+        private const double StandsFrom = 1.0;
+
+        /// <summary>How far before or behind its own joint each hoof is put down as it stands (shares of its height at the withers): no two stand alike, none quite square (the hind
+        /// feet a little behind the hip, the cannon upright under the hock); by the horse, no dice.</summary>
+        private static double Stood(Horse horse, int leg)
+        {
+            unchecked
+            {
+                uint h = (uint)(int)horse.Id * 374761393u + (uint)(leg + 1) * 668265263u;
+                h = (h ^ (h >> 13)) * 1274126177u;
+                return ((h ^ (h >> 16)) / 4294967295.0 * 2 - 1) * (leg < 2 ? 0.025 : 0.04) - (leg < 2 ? 0 : 0.05);
+            }
+        }
 
         /// <summary>:338 swingLift: how high (m) a hoof is lifted at the top of its swing, at the horse's pace.</summary>
         private static double SwingLift(Horse horse) => Js.Min(0.22, 0.05 + 0.02 * Math.Abs(horse.Speed)) * horse.Withers;
@@ -508,16 +546,15 @@ namespace Hacs.Sim.Physics
                 // It will not run onto stakes, a fence or a ditch before it (fieldworks.js horseBalks). (What a robot could jump it does not pull up for.)
                 if (mire != null && SpecHasLegs(horse)) horse.Clearance = 0.85 * (MountJumpOf(world, horse)?.Height ?? 0);
                 double balk = mire != null ? FieldWorks.HorseBalks(world, horse) : double.PositiveInfinity;
-                // A horse of its own side about to be run into: swerved from, and followed no faster than it (WORLD.mount.avoid); not under the player.
+                // Any horse it is about to run into, either side's: swerved from, and pulled up for where no turn clears it (Mounted.Steering.cs); not under the player.
                 Fighter ridden = horse.Rider == null ? null : FighterAt(world, horse.Rider.Value);
                 bool player = ridden != null && ridden.Player == true && ridden.Mount == horse;
                 double avoidTurn = 0, avoidSpeed = double.PositiveInfinity; // HORSE_UNSWERVED (:2150)
                 if (!player || bolting)
                 {
-                    Avoid avoid = FriendlyAvoid(world, horse);
+                    Avoid avoid = SteersClear(world, horse, heading);
                     avoidTurn = avoid.Turn;
-                    // (Bolted, it still swerves from what it would run into, but follows nothing at its pace.)
-                    if (!bolting) avoidSpeed = avoid.Speed;
+                    avoidSpeed = avoid.Speed;
                 }
                 // A hedge of the enemy's levelled points before it: no faster than a canter, however it is urged (WORLD.mount.hedge).
                 double hedge = bolting ? double.PositiveInfinity : HedgeBalk(world, horse);
@@ -590,6 +627,7 @@ namespace Hacs.Sim.Physics
             double stride = horse.Stride;
             horse.Stride = (horse.Stride + MountStrideRate(horse, gait) * h) % 1;
             horse.Velocity = new[] { f[0] * horse.Speed + horse.Shove[0], 0, f[2] * horse.Speed + horse.Shove[1] };
+            SeenLater(horse, h);
             // Among buildings (the arena's terrain): its chest, barrel and quarters kept out of them (physics/groundplan.js horseOnSolids).
             if (arena.Terrain != null) GroundPlanFns.HorseOnSolids(world, horse, HorseHurtOne);
             PoseHorse(world, horse);

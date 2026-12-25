@@ -154,7 +154,7 @@ namespace Hacs.Player
             // (a man's name by the dice; a code from the clipboard)
             if (field.name == "creator-name") foot.Add(Key(W("pad.random"), () => { line.Put(PadNames.Draw(UnityEngine.Random.value, UnityEngine.Random.value)); Draw(); }));
             foot.Add(Key(W("pad.paste"), () => { line.Put((GUIUtility.systemCopyBuffer ?? "").Trim()); Draw(); }));
-            Button done = Key(W("pad.done"), () => { CloseSheet(); if (field.panel != null) field.value = line.Text; }).Pad(PadMarks.Start);
+            Button done = Key(W("pad.done"), () => { CloseSheet(); if (field.panel != null) { field.value = line.Text; PadMarks.SettledOf(field)?.Invoke(); } }).Pad(PadMarks.Start);
             done.style.color = Pit;
             done.style.backgroundColor = Gold;
             foot.Add(done);

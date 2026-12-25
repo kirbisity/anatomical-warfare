@@ -94,7 +94,7 @@ namespace Hacs.Menu.UI
             }
             Root.Add(row);
 
-            _panel = new VersusStagePanel(strings, Stage);
+            _panel = new VersusStagePanel(strings, Stage, fighters.WeathersOf);
             _panel.Root.style.flexShrink = 0;
             Root.Add(_panel.Root);
 
@@ -133,6 +133,7 @@ namespace Hacs.Menu.UI
                 _creator = new VersusCreatorPanel(strings, fighters, creator);
                 _creator.ArmourOf = _picker.ArmourOf;
                 _creator.Portraits = portraits;
+                _creator.Peoples = _picker;
                 _creator.FactionColour = key => _picker.Faction(key)?.Colour;
                 _creator.MineChanged += () => { foreach (Corner corner in _corners) corner.ShowKeptList(); };
                 _creator.Saved += (name, corner) =>
@@ -363,7 +364,7 @@ namespace Hacs.Menu.UI
             private void Halve(bool on)
             {
                 _halves.style.flexDirection = on ? FlexDirection.Row : FlexDirection.Column;
-                _who.style.width = on ? Length.Percent(42) : new StyleLength(StyleKeyword.Auto);
+                _who.style.width = on ? Length.Percent(37) : new StyleLength(StyleKeyword.Auto);
                 _who.style.marginRight = on ? 16 : 0;
                 if (_kitPanel == null) return;
                 _kitPanel.Root.style.flexGrow = on ? 1 : 0;
@@ -488,7 +489,8 @@ namespace Hacs.Menu.UI
                 {
                     _note = new Label { name = "saved-note" };
                     _note.style.color = Dim;
-                    _note.style.fontSize = 12;
+                    _note.style.fontSize = 13;
+                    _note.style.whiteSpace = WhiteSpace.Normal;
                     var keep = new VisualElement { name = "my-fighters" };
                     keep.style.marginBottom = 8;
                     // (folded: the fighters kept and their codes are asked for less often than what this one carries)
@@ -539,7 +541,7 @@ namespace Hacs.Menu.UI
 
             private string W(string key) => SetupWords.Of(_owner._strings, key);
 
-            private void Say(string text) { if (_note != null) _note.text = text; }
+            private void Say(string text, bool good = true) { if (_note != null) CodeWords.Show(_note, text, good); }
 
             // A tab or the carousel moved the corner: its kit panel is handed the fighter now standing, and the words follow.
             private void OnPicked()
@@ -611,7 +613,9 @@ namespace Hacs.Menu.UI
             {
                 string code = string.IsNullOrWhiteSpace(_code.value) ? GUIUtility.systemCopyBuffer : _code.value;
                 FighterPick fighter = _owner._mine.FromCode(code);
-                if (fighter == null) { Say(W("notFighter")); return; }
+                string wrong = CodeWords.Wrong(code, CodeKind.Fighter, fighter != null);
+                Say(W(wrong ?? "codeTaken"), wrong == null);
+                if (wrong != null) return;
                 _code.value = "";
                 PickKept(fighter);
             }
@@ -695,7 +699,7 @@ namespace Hacs.Menu.UI
                 {
                     _em.text = strings.T(_state.Adjusted ? "menu.versus.edited" : "menu.versus.yours");
                     _name.text = strings.Name(_state.OnCard ? _state.Card.Title : TitleShown());
-                    _line.text = _state.OnCard ? _state.Card.Line : W("myFighter");
+                    _line.text = _state.OnCard ? strings.NameLine(_state.Card.Line) : W("myFighter");
                     _period.text = "";
                 }
                 else
@@ -703,9 +707,9 @@ namespace Hacs.Menu.UI
                     PickerCard card = _state.Card;
                     _em.text = "";
                     _name.text = strings.Name(card.Title);
-                    _line.text = card.Line;
+                    _line.text = strings.NameLine(card.Line);
                     PickerPeriod period = card.Period;
-                    _period.text = period == null ? "" : strings.Name(period.Label) + (string.IsNullOrEmpty(period.Years) ? "" : " " + period.Years);
+                    _period.text = period == null ? "" : strings.Name(period.Label) + (string.IsNullOrEmpty(period.Years) ? "" : " " + strings.Years(period.Years));
                 }
                 _em.style.display = _em.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
                 // his strength in stars (the number behind them on hover or a long press), and what he costs

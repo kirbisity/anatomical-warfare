@@ -46,6 +46,8 @@ namespace Hacs.Player
         public VisualElement Focus => _focus;
         /// <summary>The panel the pad is in, by its name.</summary>
         public string ScopeName => _scopeKey;
+        /// <summary>An element of the panel the pad is in, by its name (the proof's way to one); null where it is not there.</summary>
+        public VisualElement Panel(string name) => _scope?.Q(name);
         /// <summary>The pad is in a field of its own (the battle's floor).</summary>
         public bool InField => _field != null;
 
@@ -236,6 +238,13 @@ namespace Hacs.Player
             host.RegisterCallback<NavigationMoveEvent>(e =>
             {
                 if (!PadDevice.Using && !_byKeys) return;
+                e.StopImmediatePropagation();
+                host.focusController?.IgnoreEvent(e);
+            }, TrickleDown.TrickleDown);
+            // (and its own press of A or Enter, sent after this layer's to whatever has the focus by then: a pop-up opened by A had its cross in focus, and was closed by the same A)
+            host.RegisterCallback<NavigationSubmitEvent>(e =>
+            {
+                if (e == _own || !PadDevice.Using && !_byKeys || e.target is TextField) return;
                 e.StopImmediatePropagation();
                 host.focusController?.IgnoreEvent(e);
             }, TrickleDown.TrickleDown);
@@ -466,11 +475,13 @@ namespace Hacs.Player
         {
             if (_focus is Slider s)
             {
+                if (!_slid && (sign < 0 ? s.value <= s.lowValue : s.value >= s.highValue)) return false;   // (at its end already: the choice goes on that way)
                 s.value = Mathf.Clamp(s.value + sign * _steps.Stride * (s.highValue - s.lowValue) / 100f, s.lowValue, s.highValue);
                 return _slid = true;
             }
             if (_focus is SliderInt n)
             {
+                if (!_slid && (sign < 0 ? n.value <= n.lowValue : n.value >= n.highValue)) return false;
                 n.value = Mathf.Clamp(n.value + sign * _steps.Stride * Mathf.Max(1, Mathf.RoundToInt((n.highValue - n.lowValue) / 100f)), n.lowValue, n.highValue);
                 return _slid = true;
             }
@@ -485,6 +496,9 @@ namespace Hacs.Player
             PadMarks.SettledOf(_focus)?.Invoke();
         }
 
+        // The press this layer itself is sending now.
+        private NavigationSubmitEvent _own;
+
         private void Press(VisualElement e)
         {
             if (e == null || e.panel == null) return;
@@ -494,7 +508,13 @@ namespace Hacs.Player
             if (e is TextField line) { OpenBoard(line); return; }
             if (e is IPadField field) { EnterField(field); return; }
             if (!(e is Button)) return;
-            using (NavigationSubmitEvent press = NavigationSubmitEvent.GetPooled()) { press.target = e; e.SendEvent(press); }
+            using (NavigationSubmitEvent press = NavigationSubmitEvent.GetPooled())
+            {
+                press.target = e;
+                _own = press;
+                e.SendEvent(press);
+                _own = null;
+            }
         }
 
         /// <summary>The element of a mark nearest the choice, going out from it through what holds it; else the first on the screen.</summary>
@@ -742,7 +762,7 @@ namespace Hacs.Player
         {
             string text = e is Button b ? Plain(b.text) : "";
             if (text.Length == 0) { Label label = e.Q<Label>(); text = label != null ? Plain(label.text) : ""; }
-            if (text.Length == 0) text = Plain(e.tooltip);
+            if (text.Length < 2 && !string.IsNullOrEmpty(e.tooltip)) text = Plain(e.tooltip);
             return text.Length > 34 ? text.Substring(0, 33) + "…" : text;
         }
 

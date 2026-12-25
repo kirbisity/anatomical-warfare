@@ -453,6 +453,63 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
+        /// RiseTarget written into <paramref name="target"/> and <paramref name="velocity"/> (the solver's own, read before the next part is asked
+        /// for): the same sums in the same order, its points slots of the world's pool, no new array. Every part of a man getting up is asked
+        /// every substep; as RiseTarget made them, that was some 7 to 13 KB a substep a man.
+        /// </summary>
+        public static void RiseTargetInto(Tables t, Fighter fighter, int index, PhysicsState scratch, double[] target, double[] velocity)
+        {
+            Rise rise = fighter.Rise;
+            double[] from = rise.From[index];
+            if (rise.Stage == "stand")
+            {
+                string rear = Other(rise.Lead);
+                if (index == Foot(rear)) DrawFootIn(t, fighter, rear == "l" ? fighter.Feet.L : fighter.Feet.R);
+                Motors.StandingTargetInto(t, fighter, index, target, velocity, scratch);
+                // His hands stay pressing on his knee until his legs are nearly straight.
+                double v = IsArm(index) && rise.Braced ? HandsOff(t, fighter) : Js.Min(1, rise.T / rise.Seconds);
+                double eased = Ease(v);
+                for (int axis = 0; axis < 3; axis += 1)
+                {
+                    target[axis] = from[axis] + (target[axis] - from[axis]) * eased;
+                    velocity[axis] = velocity[axis] * eased;
+                }
+                return;
+            }
+            double seconds = rise.Seconds;
+            double u = Js.Min(1, rise.T / seconds);
+            double[] to = rise.Roll == null ? rise.To[index] : null;
+            if (to != null)
+            {
+                double eased = Ease(u), by = u < 1 ? EaseRate(u) / seconds : 0;
+                for (int axis = 0; axis < 3; axis += 1)
+                {
+                    target[axis] = from[axis] + (to[axis] - from[axis]) * eased;
+                    velocity[axis] = (to[axis] - from[axis]) * by;
+                }
+                return;
+            }
+            // Rolling: the tidy pose turned about the trunk, a share of the way.
+            V3Pool pool = scratch.Vec;
+            int mark = pool.Mark();
+            double roll = rise.Roll.Value;
+            double[] centre = pool.Lerp(rise.From[P.Pelvis], rise.From[P.Neck], 0.5);
+            double[] axisOf = pool.Normalize(pool.Sub(rise.From[P.Neck], rise.From[P.Pelvis]));
+            double angle = roll * Ease(u);
+            double[] turned = pool.TurnAbout(pool.Sub(from, centre), axisOf, angle);
+            double[] at = pool.Add(centre, turned);
+            double rate = u < 1 ? (roll * EaseRate(u)) / seconds : 0;
+            double[] round = pool.Scale(pool.Cross(axisOf, turned), rate);
+            target[0] = at[0];
+            target[1] = Js.Max(at[1], fighter.Radius[index] + (fighter.Lift ?? 0));
+            target[2] = at[2];
+            velocity[0] = round[0];
+            velocity[1] = round[1];
+            velocity[2] = round[2];
+            pool.Release(mark);
+        }
+
+        /// <summary>
         /// rising.js:350 handsOff: how far his hands have come off his knee standing up: none until the hips are `braceFrom` of the way up,
         /// all by `braceTo`; or, past the stand's time, once the hips have stopped coming up for `braceStall` s there or higher, over the
         /// stand's time again. Stalled lower (night-r2), his legs are not carrying him yet and his hands press on.
@@ -462,7 +519,8 @@ namespace Hacs.Sim.Physics
             CfgWorldRise spec = t.Config.World.Rise;
             Rise rise = fighter.Rise;
             double from = rise.From[P.Pelvis][1];
-            double to = ToWorld(fighter, fighter.Desired[P.Pelvis])[1];
+            // (toWorld's height: the pose's own and his floor's, no array made for it.)
+            double to = fighter.Desired[P.Pelvis][1] + (fighter.Lift ?? 0);
             double up = (PelvisHeight(fighter) - from) / Js.Max(1e-6, to - from);
             double stalled = up < spec.BraceFrom ? 0 : (rise.T - Js.Max(rise.Seconds, (rise.GainedAt ?? 0) + spec.BraceStall)) / rise.Seconds;
             return Js.Max(0, Js.Min(1, Js.Max((up - spec.BraceFrom) / (spec.BraceTo - spec.BraceFrom), stalled)));
@@ -477,17 +535,18 @@ namespace Hacs.Sim.Physics
             Lengths L = fighter.Body.Lengths;
             int footIndex = (int)foot.Index;
             string side = footIndex == P.LFoot ? "l" : "r";
-            double[] hip = Point(fighter.X, Hip(side));
+            int hipAt = Hip(side) * 3;
+            double hip0 = fighter.X[hipAt], hip1 = fighter.X[hipAt + 1], hip2 = fighter.X[hipAt + 2];
             double reach = (L.Thigh + L.Shank) * t.Config.World.Rise.LegReach;
             double[] at = foot.Planted;
-            double height = hip[1] - (fighter.Lift ?? 0) - fighter.Desired[footIndex][1];
-            double across = JsMath.Hypot(at[0] - hip[0], at[2] - hip[2]);
+            double height = hip1 - (fighter.Lift ?? 0) - fighter.Desired[footIndex][1];
+            double across = JsMath.Hypot(at[0] - hip0, at[2] - hip2);
             // (Out of the leg's reach either way, it is left where it is.)
             if (System.Math.Abs(height) >= reach || across < 1e-6) return;
             double most = JsMath.Sqrt(reach * reach - height * height);
             if (across <= most) return;
             double share = most / across;
-            foot.Planted = new[] { hip[0] + (at[0] - hip[0]) * share, at[1], hip[2] + (at[2] - hip[2]) * share };
+            foot.Planted = new[] { hip0 + (at[0] - hip0) * share, at[1], hip2 + (at[2] - hip2) * share };
         }
 
         private static double PelvisHeight(Fighter fighter) => fighter.X[P.Pelvis * 3 + 1];

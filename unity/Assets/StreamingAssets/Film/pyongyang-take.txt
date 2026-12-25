@@ -1,0 +1,13 @@
+# The whole Pyongyang duel in one take, from the two facing each other to two seconds after the end: one calm camera at their side that goes with both.
+fps 60
+size 1920x1080
+
+shot take
+  duel mingGuandao ronin pyongyang
+  weather snow
+  seed 28
+  start 0
+  length 21.4
+  before 1
+  frame both
+  key 0 turn 106 5.6 1.45 aim 0 1.02 0 fov 36

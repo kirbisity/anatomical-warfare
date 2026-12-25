@@ -214,7 +214,8 @@ namespace Hacs.Sim.Tests
                 int blows = 0;
                 int count = 0;
                 int blocked = 0;
-                foreach (uint seed in new uint[] { 1, 2, 3, 4 }) // js-for-of
+                // (Eight bouts each way: over four the shares moved by more than the rule's margin with any change in how the bouts went.)
+                foreach (uint seed in new uint[] { 1, 2, 3, 4, 5, 6, 7, 8 }) // js-for-of
                 {
                     Game game = Bout("samurai", 2.5, blue: "samurai", fights: true, seed: seed, skill: skill);
                     game.Orders.Lock = 1;

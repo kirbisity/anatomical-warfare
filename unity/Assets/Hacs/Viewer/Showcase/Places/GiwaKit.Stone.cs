@@ -124,6 +124,7 @@ namespace Hacs.Viewer.Showcase.Places
                 m.Tri(st.Stone, a + down, c + down, f.P(0, y0 - 0.02, 0), -P3.Up, 0.6);
             }
             m.Lump(st.Stone, f.P(0, y1 + 0.1 * s, 0), new P3(0.09, 0.14, 0.09) * s, 0, 0, 0, 1, 0.9, 6, 3, st.White, st.Snow, 0.6, true);
+            if (white) Drift(m, st.White, f.P(0.06 * s, 0, -0.05 * s), 0.8 * s, 0.8 * s, 0.12, 0, 7, sides + 4);
         }
 
         /// <summary>A dark granite boulder, <paramref name="size"/> m across and <paramref name="high"/> m over its foot, rounded and split along its joints, snow on what looks up.</summary>
@@ -132,6 +133,14 @@ namespace Hacs.Viewer.Showcase.Places
             double yaw = 360 * TownMesh.Hash(seed, 3, 5), longer = 1 + 0.25 * TownMesh.Hash(seed, 4, 5);
             int around = detail >= 2 ? 16 : detail == 1 ? 11 : 8, up = detail >= 2 ? 8 : detail == 1 ? 6 : 4;
             m.Lump("boulder", foot + P3.Up * (high * 0.22), new P3(size * 0.56 * longer, high * 0.82, size * 0.56), yaw, 0.14, 5, seed, 0.6, around, up, st.White, st.Snow * 1.15, 0.6);
+            // (12-24: the snow drifted against its foot, heaped a little down the wind: low, a hand's height at the stone's edge, so a foot beside it does not sink)
+            if (st.Snow > 0.15) Drift(m, st.White, new P3(foot.X + size * 0.12, foot.Y, foot.Z - size * 0.09), size * 0.56 * longer * 1.45, size * 0.56 * 1.45, Math.Min(0.2, high * 0.25), yaw, seed + 17, around);
+        }
+
+        /// <summary>A low heap of drifted snow round a thing's foot: the top of a flat lump <paramref name="high"/> m at its middle (inside the thing), feathering to the ground.</summary>
+        public static void Drift(TownMesh m, string white, P3 foot, double alongRadius, double acrossRadius, double high, double yaw, int seed, int around)
+        {
+            m.Lump(white, foot - P3.Up * 0.03, new P3(alongRadius, high + 0.03, acrossRadius), yaw, 0.1, 0, seed, 0.0, around, 3, null, 0, 0.55, true);
         }
 
         // ---- walls

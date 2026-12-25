@@ -22,6 +22,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The soil role's scan (a PlaceKit-style id: Poly Haven or ambientCG), null for the family's; and the grass role's (snow, sand), null for the family's.</summary>
         public string SoilMap, GrassMap;
         /// <summary>(final) What feet and falls kick up off the ground (colour and thickness in the alpha); clear: the field's soil dust. Snow throws white powder, thin.</summary>
+        /// <summary>How deep the ground keeps the marks of feet and fallen men (0: none; 1: fresh snow): Fx.GroundTracks draws them.</summary>
+        public float Tracks;
         public float[] Kicked;   // (red, green, blue, thickness; null: the soil's dust)
         /// <summary>(final) A dry ground's fine stuff (sand) lying in drifts through its worn, stony ground: the share of it (0: none; PlaceGround.Splat), drawn by the
         /// grass and straw roles (their scan the place's <see cref="GrassMap"/>); and a track across it (0..1 at the source's x, z), worn to the fine ground.</summary>
@@ -319,9 +321,9 @@ namespace Hacs.Viewer.Showcase.Places
             // snow: the grass role laid in white, the soil a trodden slush
             Add(new PlaceDress { Key = "edoMansion", Grass = 0xe4e8ee, Dry = 0xcfd3d8, Soil = 0x8c8a86, Rock = 0x7a7a7c, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.12f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 1,
                 Bare = Square(19, 11, 3, 0.35) });
-            Add(new PlaceDress { Key = "pyongyang", Grass = 0xd4d8dc, Dry = 0xcacfd4, Soil = TroddenSnow, SoilMap = "snow_03", SoilTile = 9f, Rock = 0x5a5b60, RockFrom = 0.36, RockTo = 0.62, GrassMap = "snow_02", GrassTile = 9f, Cover = 0.05f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1, Kicked = SnowPowder,
+            Add(new PlaceDress { Key = "pyongyang", Grass = 0xd4d8dc, Dry = 0xcacfd4, Soil = TroddenSnow, SoilMap = "snow_03", SoilTile = 9f, Rock = 0x5a5b60, RockFrom = 0.36, RockTo = 0.62, GrassMap = "snow_02", GrassTile = 9f, DryTile = 3.5f, Cover = 0.05f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1, Kicked = SnowPowder, Tracks = 1f,
                 Bare = (x, z) => KoreaTown.For("pyongyang").Trodden(x, z), NoRiver = true });   // (12-22: the frozen Taedong is in the town's own ground (KoreaGround), at the place's south)
-            Add(new PlaceDress { Key = "pyongyangtown", Grass = 0xd4d8dc, Dry = 0xcacfd4, Soil = TroddenSnow, SoilMap = "snow_03", SoilTile = 9f, Rock = 0x5a5b60, RockFrom = 0.36, RockTo = 0.62, GrassMap = "snow_02", GrassTile = 9f, Cover = 0.05f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1, Kicked = SnowPowder,
+            Add(new PlaceDress { Key = "pyongyangtown", Grass = 0xd4d8dc, Dry = 0xcacfd4, Soil = TroddenSnow, SoilMap = "snow_03", SoilTile = 9f, Rock = 0x5a5b60, RockFrom = 0.36, RockTo = 0.62, GrassMap = "snow_02", GrassTile = 9f, DryTile = 3.5f, Cover = 0.05f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1, Kicked = SnowPowder, Tracks = 1f,
                 Bare = (x, z) => KoreaTown.For("pyongyangtown").Trodden(x, z), NoRiver = true });
             // the coasts (12-22: their shores, their sea and what stands on them are CoastPlace's; the shore's slope is bare rock or sand)
             Add(new PlaceDress { Key = "coastFort", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xc2a674, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.45f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,
@@ -358,7 +360,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (final: not one sheet of gravel. Pale fine sand (the same scan finer and laid flat, the grass and straw roles: no green lies on this ground, and a second scan showed its tile as a grid from the wide views; the wash's banks the gravel's own stone, not a dark band) in drifts, the gravel in spreads
             // between, as the owner's steppe references; the page's own cart track across the field (PLACE_ENV.mobei ground.paths) worn to the sand; low swells
             // beyond the fought floor)
-            Add(new PlaceDress { Key = "mobei", BladeShare = 0.15, SoilMap = "gravelly_sand", SoilTile = 4f, GrassMap = "gravelly_sand", GrassTile = 2.3f, DryTile = 3.37f, GrassRelief = 0.3f, Grass = 0xc8b896, Dry = 0x988262, Rock = 0x94846c, Drift = 0.42,
+            Add(new PlaceDress { Key = "mobei", BladeShare = 0.15, SoilMap = "gravelly_sand", SoilTile = 2.6f, GrassMap = "gravelly_sand", GrassTile = 1.5f, DryTile = 2.2f, GrassRelief = 0.3f, Grass = 0xc8b896, Dry = 0x988262, Rock = 0x94846c, Drift = 0.42,
                 Track = (x, z) => PlaceVariants.Has("mobei", PlaceVariants.Level, "ming camp") ? Math.Max(SteppeTrack(x, z), SteppeYard(x, z)) : SteppeTrack(x, z), Swell = 10, SwellLength = 230, Land = SteppeLand });
             // Carrhae, 53 BC: the Harran plain in early summer, a dry steppe of short burnt grass on tan loess (not a salt flat)
             Add(new PlaceDress { Key = "carrhae", BladeShare = 0.08, SoilMap = "gravelly_sand", SoilTile = 4f, Grass = 0x8a8452, Dry = 0xa89466, Soil = 0x9c8462, Rock = 0x7a6c5a, BladeLow = 0.06, BladeHigh = 0.22, DryShare = 0.85 });

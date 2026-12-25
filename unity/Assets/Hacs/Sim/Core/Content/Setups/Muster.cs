@@ -213,6 +213,138 @@ namespace Hacs.Content
             return new[] { Js.Min(zone.X[1], Js.Max(zone.X[0], at[0])), Js.Min(zone.Z[1], Js.Max(zone.Z[0], at[1])) };
         }
 
+        // ---- a side brought inside its ground whole, and no two men on one spot (Unity's own) ----------------------------------------------------
+
+        /// <summary>The least room between two men's middles (m): on foot a body's width; where either rides, a horse's and his knees.</summary>
+        public const double BodyWidth = 0.5, HorseWidth = 1.0;
+
+        /// <summary>
+        /// The places <paramref name="given"/> (a null: a man with none) for men of a side, as the battle takes them: the men moved together, no further than they must, till they are in the side's zone, so
+        /// that they keep their shape; a block longer or wider than the zone is drawn together along that way, down to half its room, and past that each man is held at the edge. Then
+        /// <see cref="SetApart"/>. Men who stand well where they were put stay there to the last digit.
+        /// </summary>
+        public List<double[]> IntoZoneWhole(ScenarioLevel level, string corner, IReadOnlyList<double[]> given, IReadOnlyList<bool> rides)
+        {
+            SetupZone zone = ZoneOf(level, corner);
+            var places = new List<double[]>(given.Count);
+            for (int i = 0; i < given.Count; i++) places.Add(given[i] == null ? null : (double[])given[i].Clone());
+            for (int axis = 0; axis < 2; axis++)
+            {
+                double[] room = axis == 0 ? zone.X : zone.Z;
+                double least = double.PositiveInfinity, most = double.NegativeInfinity;
+                for (int i = 0; i < places.Count; i++)
+                {
+                    if (places[i] == null) continue;
+                    least = Js.Min(least, places[i][axis]);
+                    most = Js.Max(most, places[i][axis]);
+                }
+                if (least >= room[0] && most <= room[1]) continue;
+                double wide = most - least, has = room[1] - room[0], share = wide > has && has >= wide / 2 ? has / wide : 1;
+                double by = wide > has ? (room[0] + room[1]) / 2 - (least + most) / 2 : least < room[0] ? room[0] - least : room[1] - most;
+                double middle = (least + most) / 2;
+                for (int i = 0; i < places.Count; i++) if (places[i] != null) places[i][axis] = share < 1 ? (room[0] + room[1]) / 2 + (places[i][axis] - middle) * share : wide > has ? places[i][axis] : places[i][axis] + by;
+            }
+            for (int i = 0; i < places.Count; i++) if (places[i] != null) places[i] = IntoZone(level, corner, places[i]);
+            return SetApart(level, corner, places, rides);
+        }
+
+        /// <summary>
+        /// The same places, but a man within a body's width of one before him in the list is set on the nearest free ground of the side's zone. A zone too full for that gives each as much room as it has.
+        /// </summary>
+        public List<double[]> SetApart(ScenarioLevel level, string corner, IReadOnlyList<double[]> given, IReadOnlyList<bool> rides)
+        {
+            SetupZone zone = ZoneOf(level, corner);
+            var places = new List<double[]>(given);
+            var late = new List<int>();
+            var cells = new OrderedMap<string, List<int>>();
+            string Cell(double x, double z) => Js.NumberToString(Math.Floor(x / HorseWidth)) + "," + Js.NumberToString(Math.Floor(z / HorseWidth));
+            void Stand(int man)
+            {
+                string cell = Cell(places[man][0], places[man][1]);
+                if (!cells.TryGetValue(cell, out List<int> there)) cells[cell] = there = new List<int>();
+                there.Add(man);
+            }
+            bool Free(int man, double x, double z, double share)
+            {
+                for (int i = -1; i <= 1; i++)
+                    for (int j = -1; j <= 1; j++)
+                    {
+                        if (!cells.TryGetValue(Cell(x + i * HorseWidth, z + j * HorseWidth), out List<int> there)) continue;
+                        for (int k = 0; k < there.Count; k++)
+                        {
+                            double room = (rides[man] || rides[there[k]] ? HorseWidth : BodyWidth) * share;
+                            if (JsMath.Hypot(places[there[k]][0] - x, places[there[k]][1] - z) < room - 1e-9) return false;
+                        }
+                    }
+                return true;
+            }
+            for (int i = 0; i < places.Count; i++)
+            {
+                if (places[i] == null) continue;
+                if (Free(i, places[i][0], places[i][1], 1)) Stand(i); else late.Add(i);
+            }
+            for (int n = 0; n < late.Count; n++)
+            {
+                int man = late[n];
+                double[] at = places[man], best = Nearest(man, at, 1);
+                if (best == null && Laid(given, rides, zone) is List<double[]> laid) return laid;
+                for (double share = 0.5; best == null && share > 0.1; share /= 2) best = Nearest(man, at, share);
+                if (best != null) places[man] = best;
+                Stand(man);
+            }
+            return places;
+
+            // The nearest free ground to `at`, looked for in rings of squares a body wide, in the zone.
+            double[] Nearest(int man, double[] at, double share)
+            {
+                double step = (rides[man] ? HorseWidth : BodyWidth) * share;
+                double far = Js.Max(Js.Max(at[0] - zone.X[0], zone.X[1] - at[0]), Js.Max(at[1] - zone.Z[0], zone.Z[1] - at[1]));
+                for (int ring = 1; (ring - 1) * step <= far; ring++)
+                {
+                    double[] best = null;
+                    double least = double.PositiveInfinity;
+                    for (int i = -ring; i <= ring; i++)
+                        for (int j = -ring; j <= ring; j += Math.Abs(i) == ring ? 1 : 2 * ring)
+                        {
+                            double x = at[0] + i * step, z = at[1] + j * step, away = JsMath.Hypot(i, j);
+                            if (away >= least || x < zone.X[0] || x > zone.X[1] || z < zone.Z[0] || z > zone.Z[1] || !Free(man, x, z, share)) continue;
+                            least = away;
+                            best = new[] { x, z };
+                        }
+                    if (best != null) return best;
+                }
+                return null;
+            }
+        }
+
+        /// <summary>How many men on foot can stand in a zone, a body's width from each other.</summary>
+        public static double Standing(SetupZone zone, double width = BodyWidth) =>
+            (Math.Floor((zone.X[1] - zone.X[0]) / width + 1e-9) + 1) * (Math.Floor((zone.Z[1] - zone.Z[0]) / width + 1e-9) + 1);
+
+        // A full zone: the whole side in rows and files over all of it, each man at the free place nearest his own; null where it holds them no way.
+        private static List<double[]> Laid(IReadOnlyList<double[]> given, IReadOnlyList<bool> rides, SetupZone zone)
+        {
+            double width = BodyWidth;
+            int men = 0;
+            for (int i = 0; i < given.Count; i++) if (given[i] != null) { men++; if (rides[i]) width = HorseWidth; }
+            if (men > Standing(zone, width)) return null;
+            double rows = Math.Floor((zone.X[1] - zone.X[0]) / width + 1e-9), files = Math.Floor((zone.Z[1] - zone.Z[0]) / width + 1e-9);
+            var free = new List<double[]>();
+            for (double row = 0; row <= rows; row += 1)
+                for (double file = 0; file <= files; file += 1)
+                    free.Add(new[] { rows > 0 ? zone.X[0] + (zone.X[1] - zone.X[0]) * row / rows : (zone.X[0] + zone.X[1]) / 2, files > 0 ? zone.Z[0] + (zone.Z[1] - zone.Z[0]) * file / files : (zone.Z[0] + zone.Z[1]) / 2 });
+            var laid = new List<double[]>(given.Count);
+            for (int i = 0; i < given.Count; i++)
+            {
+                if (given[i] == null) { laid.Add(null); continue; }
+                int best = 0;
+                for (int k = 1; k < free.Count; k++) if (JsMath.Hypot(free[k][0] - given[i][0], free[k][1] - given[i][1]) < JsMath.Hypot(free[best][0] - given[i][0], free[best][1] - given[i][1])) best = k;
+                laid.Add(free[best]);
+                free.RemoveAt(best);
+            }
+            return laid;
+        }
+
         /// <summary>:177 inZone(level, corner, [x, z], slack = 0).</summary>
         public bool InZone(ScenarioLevel level, string corner, double[] at, double slack = 0)
         {
@@ -375,7 +507,10 @@ namespace Hacs.Content
                 double footFront = foot.Count > 0 ? front : front - (wingsOrder.Back ?? _t.Formation.Wings.Back);
                 Worlds.PlaceWings(_t, riders.Count, sign, wingsOrder, footFront, width, Floor(level), (index, x, z) => places[riders[index]] = IntoZone(level, corner, new[] { middle + x, z }));
             }
-            return new List<double[]>(places);
+            // (a zone narrower than the shape held several men at one spot of its edge)
+            var mounted = new List<bool>(men.Count);
+            for (int i = 0; i < men.Count; i++) mounted.Add(Rides(men[i]));
+            return SetApart(level, corner, places, mounted);
         }
 
         /// <summary>The side's order as createWorld reads it (LevelWorld.FormationOf: `level.formation[corner]`), null where none.</summary>

@@ -124,7 +124,7 @@ namespace Hacs.Player
             float dead = PadDevice.Dead;
             (float mx, float my, float thrown) = PadStick.Shape(pad.Now.LeftX, pad.Now.LeftY, dead);
             (float lx, float ly, float _) = PadStick.Shape(pad.Now.RightX, pad.Now.RightY, dead);
-            bool off = PauseOpen || Photo || _handOff.Falling || !Application.isFocused || PadPanel != null;
+            bool off = PauseOpen || Photo || _handOff.Falling || !Application.isFocused || PadPanel != null || Hacs.Player.Tutorial.TutorialOverlay.Running?.PadPanel != null;
             // (what was held is let go when the fight stops hearing him)
             Hold(keys, "t", !off && Down("guard"), ref _padGuard, now);
             Hold(keys, "shift", !off && Down("run"), ref _padRun, now);
@@ -206,7 +206,7 @@ namespace Hacs.Player
         private static int PadFollow()
         {
             BattleHud hud = Running;
-            if (hud == null || !PadDevice.Using || !Application.isFocused || Watch == null || Watch.Played || hud.PadPanel != null) return 0;
+            if (hud == null || !PadDevice.Using || !Application.isFocused || hud._photo || Watch == null || Watch.Played || hud.PadPanel != null) return 0;
             return PadDevice.Reader.Pressed(PadKey.Right) ? 1 : PadDevice.Reader.Pressed(PadKey.Left) ? -1 : 0;
         }
 
@@ -214,7 +214,7 @@ namespace Hacs.Player
         private static Vector3 PadCamera()
         {
             BattleHud hud = Running;
-            if (hud == null || !PadDevice.Using || !Application.isFocused || Watch == null || Watch.Played || hud.PadPanel != null) return Vector3.zero;
+            if (hud == null || hud._photo || !PadDevice.Using || !Application.isFocused || Watch == null || Watch.Played || hud.PadPanel != null) return Vector3.zero;
             PadInput now = PadDevice.Reader.Now;
             (float x, float y, float _) = PadStick.Shape(now.RightX, now.RightY, PadDevice.Dead);
             float dt = Time.unscaledDeltaTime, speed = 620f * PadDevice.Settings.Look / 100f * (Screen.height / 1080f);

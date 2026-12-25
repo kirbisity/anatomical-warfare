@@ -121,6 +121,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "mist": return town ? WeatherPresets.Weather("siegemist") : EnvLookup.Weather("mist").With(420, null);
                 case "rain": return EnvLookup.Weather("rain");
                 case "snow": return WeatherPresets.Weather("snowday");
+                case "heavysnow": return WeatherPresets.Weather("heavysnow");   // (by name only, not on the menu's six)
                 case "storm": return WeatherPresets.Weather(winter ? "blizzard" : "rainstorm");
                 // (final, the coastal fort: two skies any place may be asked for by name, not on the menu's six: the storm breaking (the meadow's own weather: a dark deck,
                 // low gold light through its gaps; its finish is PlaceWeatherLook.StormBreak everywhere) and a fair day of small clouds)
@@ -163,7 +164,10 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 (double az, double el) = SunAt(place, air, "dusk");
                 w = ByNight(w);
-                day = day.AtHour(az, el, day.Night ?? NightOf(place, air));
+                EnvNight moon = day.Night ?? NightOf(place, air);
+                // (heavy snow falls from a closed sky: no stars, and the moon only a glow in the cloud)
+                if (w.Name == "heavysnow") moon = new EnvNight { MoonAzimuth = moon.MoonAzimuth, MoonElevation = moon.MoonElevation, MoonPhase = moon.MoonPhase, MoonSize = moon.MoonSize, MoonBright = 0.12 * (moon.MoonBright ?? 1), Clouds = moon.Clouds, Stars = 0, Light = moon.Light, Fill = moon.Fill, Sky = moon.Sky };
+                day = day.AtHour(az, el, moon);
             }
             else if (hour != null)
             {

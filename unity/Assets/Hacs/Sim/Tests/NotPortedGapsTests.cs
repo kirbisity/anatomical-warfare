@@ -144,10 +144,11 @@ namespace Hacs.Sim.Tests
         [Test]
         public void SpotPutDown_IsNotHeldOnItsBack_AndTheBoutIsJudged()
         {
-            // (Whether Spot is put down before the bout is won goes by the man and the seed: every bout is judged and never has it held, and in one of them at least it was down.)
+            // (Whether Spot is put down before the bout is won goes by the man and the seed: every bout is judged and never has it held, and in one of them at least it was down.
+            // It is put down in about one bout of twelve, 2 of these 24 before a haft was a solid against him and 1 since: twelve seeds each, six found none.)
             bool wasDown = false;
             foreach (string red in new[] { "peasant", "orderAlpha" }) // js-for-of
-            for (int seed = 1; seed <= 6; seed++)
+            for (int seed = 1; seed <= 12; seed++)
             {
                 var run = new Run("{\"mode\":\"versus\",\"red\":[\"" + red + "\"],\"blue\":[\"dogSpot\"],\"place\":\"colosseum\"}", -1, seed);
                 World world = run.World;

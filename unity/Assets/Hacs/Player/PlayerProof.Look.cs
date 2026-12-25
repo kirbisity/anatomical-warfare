@@ -60,6 +60,32 @@ namespace Hacs.Player
             Note(session.Request?.Title + " at " + (LiveGameFlow.Running?.Watch?.Viewer?.Source?.Arena?.Place ?? "?"));
         }
 
+        /// <summary>A watched bout of two of the roster, each `key` or `key.design` (his outfit's design).</summary>
+        private static GameRequest VersusOf(string red, string blue, string place, int seed, string title)
+        {
+            GameContent content = Hacs.Menu.Setup.VersusFighters.Load(ReadSimData).Content;
+            string Man(string asked)
+            {
+                string[] key = asked.Split('.');
+                SavedFighter fighter = SavedFighters.OfRoster(content, key[0]);
+                if (key.Length > 1) fighter.Inputs.Get("outfit")?.Set("design", double.Parse(key[1], System.Globalization.CultureInfo.InvariantCulture));
+                return SavedFighters.JsonOf(fighter);
+            }
+            return new GameRequest { Mode = GameModeKeys.Versus, Place = place, Seed = seed, PlayAs = -1, Title = title, FightersJson = "{\"red\":[" + Man(red) + "],\"blue\":[" + Man(blue) + "]}" };
+        }
+
+        /// <summary>(hold-versus-RED-BLUE[-PLACE[-SEED]]) A watched bout of two of the roster, each `key` or `key.design` (his outfit's design), for the live tuner to hold.</summary>
+        private IEnumerator HoldVersus(string spec)
+        {
+            string[] part = spec.Split('-');
+            Expect(part.Length >= 2, "hold-versus-RED-BLUE[-PLACE]: " + spec);
+            GameRequest request = VersusOf(part[0], part[1], part.Length > 2 ? part[2] : null, part.Length > 3 ? int.Parse(part[3], System.Globalization.CultureInfo.InvariantCulture) : 1, spec);
+            Expect(MenuRouter.StartGame(request), "the bout was refused");
+            GameSession session = GameSession.Current;
+            yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 240, "loading");
+            Expect(session.Phase == GamePhase.Playing, "after loading: " + session.Phase + " " + session.Outcome);
+        }
+
         private IEnumerator ClothClose(string name)
         {
             yield return new WaitForSecondsRealtime(0.3f);

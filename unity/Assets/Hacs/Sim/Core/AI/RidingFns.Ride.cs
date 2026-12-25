@@ -288,7 +288,8 @@ namespace Hacs.Sim.AI
         public static double PassWidth(World world, Fighter fighter, Fighter opponent, StyleSpec style, StyleCouchedCharge lance)
         {
             var mount = world.Tables.Config.World.Mount;
-            if (lance != null) return mount.PassLance;
+            // (Two horses must go by each other: against a rider no nearer than their bodies and the men's legs let them. 0.7 m left the barrels five centimetres.)
+            if (lance != null) return opponent.Mount != null && fighter.Mount != null ? Js.Max(mount.PassLance, Mounted.PassRoom(fighter.Mount, opponent.Mount)) : mount.PassLance;
             if (opponent.Mount != null) return mount.PassMounted;
             double drop = Fighters.Point(fighter.X, P.RShoulder)[1] - Arms.AimPoint(world.Tables, world.Memo, opponent, MarkZone(opponent, fighter))[1];
             double reach = StyleReach(world.Tables, fighter, style) * mount.PassReach;

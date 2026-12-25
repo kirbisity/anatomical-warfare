@@ -434,6 +434,21 @@ namespace Hacs.Menu.Setup.Tests
         }
 
         [Test]
+        public void StartedFromACardOfThePickers_HeStandsAsThatFighter_UnderHisOwnName()
+        {
+            var d = new Desk();
+            VersusPicker picker = VersusPicker.Of(d.Fighters);
+            foreach (PickerRegion region in picker.Regions)
+                foreach (PickerFaction faction in region.Factions)
+                {
+                    var corner = new PickerCorner(picker, faction.Key);
+                    d.Creator.UseFighter(corner.Choice);
+                    Assert.That(d.Creator.Name, Is.EqualTo("Tested"), faction.Key);
+                    Assert.That(d.Creator.Style, Is.EqualTo(d.Fighters.Kits.Baked(corner.Choice).Inputs.TextOf("style")), faction.Key);
+                }
+        }
+
+        [Test]
         public void Copy_ReproducesTheFighterItWasMadeFrom_ARosterManAKeptOneAndOneWithAKitChosen()
         {
             var d = new Desk();

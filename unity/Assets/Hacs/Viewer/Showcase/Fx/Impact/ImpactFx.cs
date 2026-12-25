@@ -58,6 +58,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 Loose = ShowcaseDirector.KickedAmount(place) * ImpactRules.DryShare(open ? wet : 0f, false),
                 Wet = open ? wet : 0f,
                 Ground = ShowcaseDirector.GroundAt,
+                Tracks = place != null && Places.PlaceDress.For(place).Tracks > 0f,
             };
             ShowcaseSparks.Superseded = true;
             ShowcaseDust.Superseded = true;
@@ -84,6 +85,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 Loose = ShowcaseDirector.KickedAmount(place) * ImpactRules.DryShare(open ? wet : 0f, false),
                 Wet = open ? wet : 0f,
                 Ground = ShowcaseDirector.GroundAt,
+                Tracks = place != null && Places.PlaceDress.For(place).Tracks > 0f,
             };
             ShowcaseSparks.Superseded = true;
             ShowcaseDust.Superseded = true;
@@ -153,11 +155,13 @@ namespace Hacs.Viewer.Showcase.Fx
             Fade(_chips, 0.7f);
             _dust = Make("Ground dust", _soft, ParticleSystemRenderMode.Billboard, 4000, 0.004f);
             Dust(_dust);
-            _clods = Make("Mud clods", _solid, ParticleSystemRenderMode.Billboard, 2500, 1f);
+            _clods = Make("Mud clods", _solid, ParticleSystemRenderMode.Stretch, 2500, 1f);
+            Drawn(_clods, 0.012f);
             Fade(_clods, 0.85f);
             _spray = Make("Wet spray", _soft, ParticleSystemRenderMode.Stretch, 2500, 1f);
             Spray(_spray);
-            _bits = Make("Grass bits", _solid, ParticleSystemRenderMode.Billboard, 3000, 0.15f);
+            _bits = Make("Grass bits", _solid, ParticleSystemRenderMode.Stretch, 3000, 0.15f);
+            Drawn(_bits, 0.01f);
             Bits(_bits);
 
             for (int i = 0; i < _lights.Length; i++)
@@ -202,6 +206,14 @@ namespace Hacs.Viewer.Showcase.Fx
             // (lane 5: a system never played takes no Emit in the editor, so a capture drew none of these: start it paused)
             system.Simulate(0.0001f, false, true, false);
             return system;
+        }
+
+        /// <summary>Drawn out along its flight, the more the faster: facing the lens as they flew, a clod of mud and a seed were flat black and yellow discs.</summary>
+        private static void Drawn(ParticleSystem s, float byWay)
+        {
+            var r = s.GetComponent<ParticleSystemRenderer>();
+            r.lengthScale = 1.4f;
+            r.velocityScale = byWay;
         }
 
         private static void Over(ParticleSystem s, Gradient colour, AnimationCurve size)
@@ -331,7 +343,12 @@ namespace Hacs.Viewer.Showcase.Fx
             // (the player's Blade trails level, a live fight's only: combatfx.js trails, `level('trail')`; a replay draws them as tuned)
             _trail.Amount = _liveOptions != null ? HitFeelPrefs.Level("trail") : 1f;
             _trail.Update(fightSeconds, drawn);
+            // (the marks in ground that keeps them: what the plan has pressed by now, whichever way the playhead went)
+            if (Plan.Prints.Count > 0 || _tracks != null) (_tracks ??= new GroundTracks(_root.transform, Places.PlaceDress.For(ShowcaseLooks.PlaceOf(_source)).Tracks)).Show(Plan.Prints, fightSeconds);
         }
+        private GroundTracks _tracks;
+        /// <summary>Marks drawn on the ground now (the proof reads it).</summary>
+        public int Tracked => _tracks != null ? _tracks.Shown : 0;
 
         /// <summary>The player's Contact sparks level as the sparks read it (combatfx.js burst: `Math.min(1.5, level('sparks'))`): a live fight's only, 1 for a replay.</summary>
         private float SparkAmount => _liveOptions != null ? Mathf.Min(1.5f, HitFeelPrefs.Level("sparks")) : 1f;
@@ -347,6 +364,7 @@ namespace Hacs.Viewer.Showcase.Fx
             ShowcaseSparks.Superseded = false;
             ShowcaseDust.Superseded = false;
             _trail.Destroy();
+            _tracks?.Destroy();
             if (_root != null) Object.DestroyImmediate(_root);
             foreach (Object o in new Object[] { _hot, _flashMaterial, _soft, _solid, _dotTexture, _starTexture, _puffTexture, _clodTexture }) if (o != null) Object.DestroyImmediate(o);
         }
@@ -489,7 +507,9 @@ namespace Hacs.Viewer.Showcase.Fx
             l.transform.position = b.Point + new Vector3(0, 0.15f, 0);
             l.color = spec.LightColour;
             l.range = spec.LightRange;
-            l.intensity = value * LightGain;
+            // (no brighter on the ground than the day there: the last blow's flash turned the snow white for metres round)
+            float height = l.transform.position.y - ShowcaseDirector.GroundAt(l.transform.position), luma = 0.2126f * l.color.r + 0.7152f * l.color.g + 0.0722f * l.color.b;
+            l.intensity = Mathf.Min(value * LightGain, ImpactRules.LightMost(_director.LevelLight, height, luma));
         }
 
         /// <summary>The light now on (the intensity of the brighter of the two), for the capture's log.</summary>
@@ -557,8 +577,8 @@ namespace Hacs.Viewer.Showcase.Fx
                     {
                         position = g.At + new Vector3(0, 0.05f, 0),
                         velocity = new Vector3(Mathf.Cos(turn) * out_ + g.DriftX * 0.2f, up, Mathf.Sin(turn) * out_ + g.DriftZ * 0.2f),
-                        startLifetime = land, startSize = 0.014f + 0.03f * R() * (0.5f + g.Strength), rotation = R() * 6.28f,
-                        startColor = new Color(0.17f * shade, 0.12f * shade, 0.08f * shade, 1f),
+                        startLifetime = land, startSize = 0.005f + 0.014f * R() * R() * (0.5f + g.Strength),
+                        startColor = new Color(0.26f * shade, 0.19f * shade, 0.13f * shade, 1f),
                     }, 1);
                 }
                 int spray = Mathf.FloorToInt(g.Count * Plan.Wet * 3f + 0.5f);
@@ -587,7 +607,7 @@ namespace Hacs.Viewer.Showcase.Fx
                     {
                         position = g.At + new Vector3((R() - 0.5f) * 0.2f, 0.08f, (R() - 0.5f) * 0.2f),
                         velocity = new Vector3(Mathf.Cos(turn) * out_, 0.8f + 2.2f * g.Strength * R(), Mathf.Sin(turn) * out_),
-                        startLifetime = 0.9f + 1.5f * R(), startSize = 0.012f + 0.022f * R(), rotation = R() * 6.28f,
+                        startLifetime = 0.9f + 1.5f * R(), startSize = 0.004f + 0.008f * R(),
                         startColor = seeds.Shade(Color.Lerp(seeds.SeedColour, seeds.SeedColour2, R())),
                     }, 1);
                 }

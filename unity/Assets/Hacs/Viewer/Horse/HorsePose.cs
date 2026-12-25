@@ -34,7 +34,7 @@ namespace Hacs.Viewer
         private readonly double[] _x = new double[3], _y = new double[3], _z = new double[3];
         private readonly double[] _stretch = new double[16];
         private readonly double[] _root = new double[3], _knee = new double[3];
-        private readonly double[] _pole = new double[3], _fetlock = new double[3], _lower = new double[3], _fwd = new double[3], _from = new double[3], _to = new double[3];
+        private readonly double[] _pole = new double[3], _fetlock = new double[3], _lower = new double[3], _fwd = new double[3], _from = new double[3], _to = new double[3], _a2 = new double[3], _b2 = new double[3];
 
         /// <summary>The bones' world matrices (15 × 16 doubles), as base.bones[i].matrixWorld.</summary>
         public readonly double[] Bones = new double[HorseModel.BoneCount * 16];
@@ -74,6 +74,31 @@ namespace Hacs.Viewer
             Three.Compose(Bones, bone * 16, from[0], from[1], from[2], _q);
         }
 
+        /// <summary>Mounted.StandsFrom, and the `stand` gait's own pace (GAITS upTo): between them (m/s) a horse comes to its stand.</summary>
+        private const double StandsFrom = 1.0, StandsAt = 0.3;
+
+        /// <summary>A joint moved by <paramref name="share"/> to where the model's own (<paramref name="own"/>) is over its hoof (<paramref name="hoof"/>, both in withers) set down at <paramref name="sole"/>.</summary>
+        private static void Toward(double[] joint, double[] own, double[] hoof, double[] sole, double[] forward, double W, double share)
+        {
+            double x = (own[0] - hoof[0]) * W, z = (own[2] - hoof[2]) * W;
+            // (the horse's left, across `forward`: Mounted.HorsePoint)
+            joint[0] += (sole[0] + forward[0] * x - forward[2] * z - joint[0]) * share;
+            joint[1] += (sole[1] + own[1] * W - joint[1]) * share;
+            joint[2] += (sole[2] + forward[2] * x + forward[0] * z - joint[2]) * share;
+        }
+
+        private static double Apart(double[] a, double[] b)
+        {
+            double x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+            return Math.Sqrt(x * x + y * y + z * z);
+        }
+
+        /// <summary>A bone's piece made longer or shorter along itself (its y).</summary>
+        private void Stretch(int bone, double by)
+        {
+            for (int i = 4; i < 7; i++) Bones[bone * 16 + i] *= by;
+        }
+
         /// <summary>pose.js twoBoneIK.</summary>
         public static void TwoBoneIK(double[] root, double[] target, double upperLength, double lowerLength, double[] pole, double[] into)
         {
@@ -104,7 +129,9 @@ namespace Hacs.Viewer
             double idle = JsMath.Sin(s.Time * 0.7 + s.Id) * 0.025 * (1 - moving);
             // the group (Euler YXZ: bank about x, yaw about y), the body (XYZ: roll and rock about x, pitch about z), the frame, the neck, the head
             Node(_group, null, s.AtX, s.Bob - s.Sunk, s.AtZ, s.Bank, s.Yaw, 0, Three.YXZ);
-            Node(_body, _group, 0, 0.76 * W - fall * (0.76 * W - 0.21 * W), 0, s.Roll + s.Rock, 0, s.Pitch, Three.XYZ);
+            // (a fallen body comes down only as it rolls, as the simulation has it, Mounted.HorsePoint: by the time alone it sank upright on folded legs)
+            double drop = fall > 0 ? (0.76 * W - 0.21 * W) * (1 - Math.Cos(s.Roll)) : 0;
+            Node(_body, _group, 0, 0.76 * W - drop, 0, s.Roll + s.Rock, 0, s.Pitch, Three.XYZ);
             Node(_frame, _body, 0, -pivot, 0, 0, 0, 0, Three.XYZ);
             double pitchAmp = speed < 2.4 ? 0.07 : speed < 4.6 ? 0.025 : 0.06;
             double neckZ = -0.22 * pace - pitchAmp * nod * 0.6 + idle - fall * 0.5 + (s.Dead ? -0.1 * fall : 0);
@@ -159,9 +186,30 @@ namespace Hacs.Viewer
                 double[] lower = _lower;
                 lower[0] = knee[0] + along.X * _model.Cannon; lower[1] = knee[1] + along.Y * _model.Cannon; lower[2] = knee[2] + along.Z * _model.Cannon;
                 int bone = 3 + leg * 3;
+                // At rest the leg is as the model stands (its own joints over the hoof, HorseBaseData.Legs): the pieces a stride is laid with are longer than its own cannon and pastern, so a leg
+                // straightened with them had its knee at the breast. The share goes with the simulation's (Mounted.PoseHorse), so the two come to the stand together.
+                double stand = s.Up && !lame ? Math.Max(0, Math.Min(1, (StandsFrom - speed) / (StandsFrom - StandsAt))) * (1 - lifted) : 0;
+                double cannon = 1, foot = 1;
+                if (stand > 0)
+                {
+                    double[][] own = HorseBaseData.Legs[leg];
+                    double[] end = _a2, sole = _b2;
+                    D3 down = D3.Normalize(new D3(coronet[0] - fetlock[0], coronet[1] - fetlock[1], coronet[2] - fetlock[2]));
+                    double length = _model.Pastern + _model.Hoof;
+                    end[0] = fetlock[0] + down.X * length; end[1] = fetlock[1] + down.Y * length; end[2] = fetlock[2] + down.Z * length;
+                    sole[0] = sx; sole[1] = sy; sole[2] = sz;
+                    Toward(knee, own[1], own[3], sole, forward, W, stand);
+                    Toward(lower, own[2], own[3], sole, forward, W, stand);
+                    Toward(end, own[3], own[3], sole, forward, W, stand);
+                    fetlock[0] = lower[0]; fetlock[1] = lower[1]; fetlock[2] = lower[2];
+                    coronet[0] = end[0]; coronet[1] = end[1]; coronet[2] = end[2];
+                    cannon = Apart(knee, lower) / _model.Cannon;
+                    foot = Apart(fetlock, end) / length;
+                }
                 Lay(bone, root, knee, forward);
                 Lay(bone + 1, knee, lower, forward);
                 Lay(bone + 2, fetlock, coronet, forward);
+                if (stand > 0) { Stretch(bone + 1, cannon); Stretch(bone + 2, foot); }
                 Knees[leg * 3] = knee[0]; Knees[leg * 3 + 1] = knee[1]; Knees[leg * 3 + 2] = knee[2];
             }
             // updateBaseHorse: each upper leg from the model's own joint (on the trunk) to the knee, stretched to the joint's distance

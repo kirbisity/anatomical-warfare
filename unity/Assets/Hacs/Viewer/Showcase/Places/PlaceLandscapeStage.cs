@@ -490,7 +490,7 @@ namespace Hacs.Viewer.Showcase.Places
                 TreeKind kind = KindOf(source);
                 Color leaf = PlaceGround.Hex(kind.Leaf[0]), leaf2 = PlaceGround.Hex(kind.Leaf[Math.Min(1, kind.Leaf.Length - 1)]), bark = PlaceGround.Hex(kind.Bark);
                 Action<Material> dress = thing >= PlaceScatter.Kind.Rock ? m => PlacePlants.Stone(m, rock)
-                    : thing == PlaceScatter.Kind.Shrub ? m => PlacePlants.Leafy(m, look, leaf, leaf2)
+                    : thing == PlaceScatter.Kind.Shrub ? m => PlacePlants.Leafy(m, look, PlacePlants.LowLeaf(Plan.Key, leaf), PlacePlants.LowLeaf(Plan.Key, leaf2))   // (desert 4: dried under a finish that asks it)
                     : (Action<Material>)(m => PlacePlants.Tree(m, look, leaf, leaf2, bark));
                 // (a mixed wood's kind: one shape of its own a kind, so the wood's draws stay about as many as one kind's three)
                 PlacePlants.Model[] made = specs.StartsWith("round") ? PlaceRoundTree.Models(specs.StartsWith("round-bush") ? Bush(kind) : specs.StartsWith("round-young") ? Sapling(kind) : kind, specs.EndsWith("@far"), shader, look, leaf, leaf2, bark, _owned,
@@ -588,7 +588,7 @@ namespace Hacs.Viewer.Showcase.Places
                 if (!_models.TryGetValue(fern, out PlacePlants.Model[] ferns)) _models[fern] = ferns = PlacePlants.ModelsOf(shader, "fern_02", m =>
                 {
                     // (in the land's own grass green, darker, and little light let through: in the shrub's leaf colours, lit through, they glowed a neon green)
-                    PlacePlants.Leafy(m, look, colours[0] * FootFernShade, colours[0] * (FootFernShade * 0.8f));
+                    PlacePlants.Leafy(m, look, PlacePlants.LowLeaf(Plan.Key, colours[0] * FootFernShade), PlacePlants.LowLeaf(Plan.Key, colours[0] * (FootFernShade * 0.8f)));
                     m.SetColor("_Translucency", look.GrassThrough * 0.3f);
                 }, _owned);
                 for (int k = 0; k < FootFerns; k++) Put(fern, ferns, Round(trunk, trunk + 1.6f), FootFern * (0.7f + 0.6f * (float)random.NextDouble()), cast && far < 60f);

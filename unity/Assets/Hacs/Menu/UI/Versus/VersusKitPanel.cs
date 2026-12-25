@@ -118,7 +118,7 @@ namespace Hacs.Menu.UI
             else if (view.Mounted)
             {
                 string text = Fill(T("menu.versus.mounted"), "breed", _strings.Name(view.Breed));
-                if (view.Barding != null && view.Barding != "bare") text += Fill(T("menu.versus.barding"), "barding", _strings.Name(view.Barding));
+                if (view.Barding != null && view.Barding != "bare") text += Fill(T("menu.versus.barding"), "barding", CreatorWords.Option(_strings, view.Barding));
                 _mount.text = text;
             }
             else _mount.text = T("menu.versus.onFoot");

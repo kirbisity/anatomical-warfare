@@ -103,6 +103,51 @@ namespace Hacs.Sim.Tests.Bench
             ArrowBench.Write(o.ToString());
         }
 
+        /// <summary>Each people's rider in his saddle: where he sits, how his leg hangs, and how low his hand comes down beside the horse.</summary>
+        [Test]
+        public void TheSeats()
+        {
+            var o = new StringBuilder("| rider, pace | withers m | hips m | knee deg | foot m | foot before hip m | head m | shoulder m |\n|---|---|---|---|---|---|---|---|\n");
+            foreach (string preset in new[] { "knight", "steppeBow", "mingBow", "bannerBow", "azap", "samurai" }) // js-for-of
+                foreach (double pace in new[] { 0.0, 20 }) // js-for-of
+                {
+                    World w = Mounted(null, -150, 0, "bare", preset);
+                    Ride(w, 8, pace);
+                    Fighter man = w.Fighters[0];
+                    if (man.Mount == null) { o.Append("| ").Append(preset).Append(" | off his horse |\n"); continue; }
+                    double[] hip = Fighters.Point(man.X, P.LHip), knee = Fighters.Point(man.X, P.LKnee), foot = Fighters.Point(man.X, P.LFoot);
+                    double bend = Math.Acos(V3.Dot(V3.Normalize(V3.Sub(hip, knee)), V3.Normalize(V3.Sub(foot, knee)))) * 180 / Math.PI;
+                    o.Append("| ").Append(preset).Append(pace > 0 ? ", gallop" : ", standing");
+                    foreach (string cell in new[] { F(man.Mount.Withers, 2), F(hip[1], 2), F(bend, 0), F(foot[1], 2), F(foot[0] - hip[0], 2), F(Fighters.Point(man.X, P.Head)[1], 2), F(Fighters.Point(man.X, P.RShoulder)[1], 2) }) o.Append(" | ").Append(cell);
+                    o.Append(" |\n");
+                }
+            ArrowBench.Write(o.ToString());
+        }
+
+        /// <summary>A horse brought down, standing and at a gallop: how far it has fallen and rolled, and where its barrel is, till it lies and after.</summary>
+        [Test]
+        public void AHorseFalls()
+        {
+            var o = new StringBuilder("| from | s after | state | Fall | Roll deg | barrel's middle m | withers' height m | speed |\n|---|---|---|---|---|---|---|---|\n");
+            foreach (double pace in new[] { 0.0, 20 }) // js-for-of
+            {
+                World w = Mounted(null, -200, 0, "bare");
+                Ride(w, 6, pace);
+                Horse horse = w.Horses[0];
+                Physics.Mounted.BringDown(w, horse, "bled out");
+                double began = w.Time;
+                foreach (double after in new[] { 0.0, 0.25, 0.45, 0.65, 0.8, 0.95, 2, 12 }) // js-for-of
+                {
+                    if (w.Time < began + after - 1e-6) Engine.Sim.Advance(w, began + after - w.Time);
+                    Capsule barrel = horse.Capsules.Find(c => c.Key == "body");
+                    o.Append("| ").Append(pace > 0 ? "gallop" : "standing").Append(" | ").Append(F(after, 2)).Append(" | ").Append(horse.State);
+                    foreach (string cell in new[] { F(horse.Fall, 2), F(horse.Roll * 180 / Math.PI, 0), F((barrel.A[1] + barrel.B[1]) / 2, 2), F(Physics.Mounted.HorsePoint(horse, new[] { 0.3 * horse.Withers, horse.Withers, 0 })[1], 2), F(horse.Speed) }) o.Append(" | ").Append(cell);
+                    o.Append(" |\n");
+                }
+            }
+            ArrowBench.Write(o.ToString());
+        }
+
         [Test]
         public void ArrowsInOneHorse()
         {

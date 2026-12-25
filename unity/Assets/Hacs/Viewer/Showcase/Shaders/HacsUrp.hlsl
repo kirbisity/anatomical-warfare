@@ -21,7 +21,14 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #ifdef HACS_PASS_FORWARD
-#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#if defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS)
+// (the screen's occlusion on a man is taken a share of, HacsUrpForward: whole, its grain lay as brown blotches on his arms and neck and blacked his shaded side. URP leaves it
+// off a transparent surface's lighting)
+#define _SURFACE_TYPE_TRANSPARENT
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/AmbientOcclusion.hlsl"
+#undef _SURFACE_TYPE_TRANSPARENT
+#endif
+#include "FlameLights.hlsl"
 #endif
 #ifdef HACS_PASS_SHADOW
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
@@ -97,7 +104,7 @@ struct Attributes
     float4 bones      : TEXCOORD2;
     float4 weights    : TEXCOORD3;
 #endif
-#if defined(_HEAD_BANK) || defined(_SHOE_PAINT)
+#if defined(_HEAD_BANK) || defined(_SHOE_PAINT) || defined(HACS_ARMOUR) || defined(HACS_KIT)
     uint vertexID     : SV_VertexID;
 #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -209,12 +216,33 @@ float4 _HeadSkin;       // the cast's skin (linear), the body's neck's paint
 #include "HacsKitVert.hlsl"
 #endif
 
+#if defined(HACS_ARMOUR) || defined(HACS_KIT)
+// The simulated cloth of the one or two men who have it (Viewer/Cloth, BodyRendererCloth.cs): for each of the mesh's vertices a point (w 1: simulated) and a normal,
+// world space. _ClothShare is how much of it is drawn over the body's own cloth, which every vertex still has under it: 0 for everybody else, and the body's own
+// again in the frame a point of the cloth breaks (_ClothStat[0]: points that are no number or have flown off).
+StructuredBuffer<float4> _ClothOut;
+StructuredBuffer<uint> _ClothStat;
+float _ClothShare;
+
+void HacsCloth(uint vertex, inout float3 p, inout float3 n)
+{
+    if (_ClothShare <= 0.0) return;
+    if (_ClothStat[0] != 0u) return;
+    float4 at = _ClothOut[vertex * 2u];
+    if (at.w < 0.5) return;
+    p = lerp(p, at.xyz, _ClothShare);
+    n = normalize(lerp(n, _ClothOut[vertex * 2u + 1u].xyz, _ClothShare));
+}
+#endif
+
 void HacsSkin(Attributes a, inout float3 p, inout float3 n, inout float4 tan)
 {
 #ifdef HACS_ARMOUR
     HacsArmourSkin(a, p, n, tan);
+    HacsCloth(a.vertexID, p, n);
 #elif defined(HACS_KIT)
     HacsKitSkin(a, p, n, tan);
+    HacsCloth(a.vertexID, p, n);
 #elif defined(HACS_SKINNED)
     int bs = (int)UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase);
     int4 bone = (int4)(a.bones + 0.5);

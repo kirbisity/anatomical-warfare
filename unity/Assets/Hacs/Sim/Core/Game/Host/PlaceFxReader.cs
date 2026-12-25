@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using Hacs.Content;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Physics;
 
 namespace Hacs.Game.Host
 {
@@ -19,7 +20,29 @@ namespace Hacs.Game.Host
                 for (int i = 0; i < areas.Count; i++) soft.Add(SoftOf(areas[i], presets));
             }
             AddFires(world?.Stage?.Def, fires);
-            return new PlaceFxView(soft, fires);
+            return new PlaceFxView(soft, fires, FloorOf(world));
+        }
+
+        /// <summary>How far (m) past the fought floor's edge its ground is still the sim's (EnvLie's margin); how far (m) over a man's own height a floor may lie and be his (a step up).</summary>
+        private const double FloorPast = 2, FloorUp = 0.3;
+
+        /// <summary>The floor <paramref name="world"/>'s men stand on (<see cref="PlaceFxView.Floor"/>).</summary>
+        public static System.Func<double, double, double, double> FloorOf(World world)
+        {
+            Arena arena = world?.Arena;
+            if (arena == null) return null;
+            TerrainData terrain = arena.Terrain;
+            GridWorks works = FieldWorks.WorksOf(world.Memo, arena);
+            double halfX = arena.HalfX + FloorPast, halfZ = arena.HalfZ + FloorPast;
+            return (x, z, y) =>
+            {
+                if (terrain != null)
+                {
+                    double top = Terrain.FloorAt(terrain, x, z, y + FloorUp);
+                    return double.IsNegativeInfinity(top) ? double.NaN : top;
+                }
+                return System.Math.Abs(x) > halfX || System.Math.Abs(z) > halfZ ? double.NaN : FieldWorks.ReliefAt(works, x, z);
+            };
         }
 
         /// <summary>Append the braziers and torches of <paramref name="stage"/>'s sections (a level stage's decor props) to <paramref name="into"/>.</summary>

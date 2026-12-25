@@ -80,6 +80,21 @@ namespace Hacs.Menu.Setup.Tests
         }
 
         [Test]
+        public void TheWeatherAndHour_AreThePlaceChosens_AndAnotherPlaceForgetsThem()
+        {
+            var stage = new VersusStage();
+            stage.Weather = "snow";
+            Assert.That(stage.WeatherAsked, Is.Null, "no place chosen: the fighters' own");
+            stage.SetPlace("pyongyang");
+            stage.Weather = "snow";
+            stage.Hour = "late";
+            Assert.That((stage.WeatherAsked, stage.HourAsked), Is.EqualTo(("snow", "late")));
+            Assert.That(Made(stage).FaceOff, Is.EqualTo(VersusStage.FaceOff));
+            stage.SetPlace("canaltown");
+            Assert.That((stage.WeatherAsked, stage.HourAsked), Is.EqualTo(((string)null, (string)null)));
+        }
+
+        [Test]
         public void APlaceTheStageDoesNotOffer_IsRefused()
         {
             var stage = new VersusStage();

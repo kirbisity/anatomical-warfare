@@ -375,6 +375,8 @@ namespace Hacs.Sim.Physics
             if (name == "pin") return Grappling.StartPin(world, fighter);
             MoveSpec spec = MoveNamed(t, name);
             Fighter target = Arms.OpponentFor(world, fighter);
+            // On his hands and knees he has no feet under him to charge, shoot at the legs or clinch with (the web let him).
+            if (fighter.Crawling == true) return false;
             if (spec == null || target == null || fighter.Punch != null || fighter.Rush != null || (fighter.Stamina < N(spec.Cost) / N(fighter.Body.Aerobic) && fighter.Player != true)) return false;
             if (spec.Kind == "rush")
             {

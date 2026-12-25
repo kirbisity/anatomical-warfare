@@ -173,6 +173,16 @@ namespace Hacs.Menu.Setup
             return true;
         }
 
+        /// <summary>Makes him from a fighter as he stands (a card of the picker's: the roster's man, or one in a look of his people's own); the name stays.</summary>
+        public void UseFighter(FighterPick pick)
+        {
+            if (pick == null) throw new ArgumentNullException(nameof(pick));
+            string name = Name;
+            SavedFighter baked = _fighters.Kits.Baked(pick);
+            Take(baked.Inputs.Clone(), baked.Faction ?? "", pick.IsSaved ? -1 : pick.Index);
+            _man.Set("name", name);
+        }
+
         /// <summary>Makes him from the first man of a people; false for a people the roster lacks.</summary>
         public bool UseCulture(string key)
         {

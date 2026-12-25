@@ -181,8 +181,16 @@ namespace Hacs.Viewer
                 R128Color c = palette?.Get(roles[t]);
                 tints[t] = roles[t] == "corner" ? LookColor.ToLinear((Vector4)(Color)info.CornerColour) : c == null ? Vector4.one : LookColor.ToLinear(new Vector4((float)c.R, (float)c.G, (float)c.B, 1f));
             }
-            tints[0] = new Vector4(Mathf.Min(1f, tints[0].x * lift), Mathf.Min(1f, tints[0].y * lift), Mathf.Min(1f, tints[0].z * lift), tints[0].w);
+            tints[0] = new Vector4(Mathf.Min(1f, tints[0].x * lift), Mathf.Min(1f, tints[0].y * lift), Mathf.Min(1f, tints[0].z * lift), Gilt(dress) ? 1f : 0f);
             return tints;
+        }
+
+        /// <summary>Whether his armour's fittings are gilt (its <c>gold</c>), or white metal where that is a grey.</summary>
+        private static bool Gilt(ArmourDress dress)
+        {
+            string gold = dress == null ? null : dress.Look.Get("armor").Get("gold").AsString();
+            if (gold == null || !ColorUtility.TryParseHtmlString(gold, out Color c)) return true;
+            return Mathf.Max(c.r, Mathf.Max(c.g, c.b)) - Mathf.Min(c.r, Mathf.Min(c.g, c.b)) > 0.12f;
         }
 
         /// <summary>Once a frame, before the men are posed: which of the crowd's wearers are near, and how many of the rest have their pieces worked out afresh.</summary>
@@ -210,7 +218,7 @@ namespace Hacs.Viewer
         private void KitLevel(Man man, int i, double px)
         {
             Worn kit = man.Kit;
-            int slot = man.Crowd ? _kitLevels.SlotOf(i) : -1, level = !man.Crowd ? KitLevels.LeadLevelOf(px, kit.Level) : slot >= 0 ? KitLevels.Near : KitLevels.LevelOf(px, kit.Level), at = slot >= 0 ? _slotAt[slot] : kit.Own;
+            int slot = man.Crowd ? _kitLevels.SlotOf(i) : -1, level = !man.Crowd ? ClothHas(i) ? KitLevels.Near : KitLevels.LeadLevelOf(px, kit.Level) : slot >= 0 ? KitLevels.Near : KitLevels.LevelOf(px, kit.Level), at = slot >= 0 ? _slotAt[slot] : kit.Own;
             if (_cut || man.Stale || kit.Fade >= 0 && level == KitLevels.Far) EndFade(kit);
             else if (level != kit.Level && level != KitLevels.Far && kit.Level != KitLevels.Far) BeginFade(kit, i);
             if (kit.Fade >= 0 && (kit.Share = Math.Max(0.01f, CloseMen.Faded(kit.Share, true, false, _fadeSeconds))) >= 1) EndFade(kit);
@@ -293,7 +301,8 @@ namespace Hacs.Viewer
                 _boneRows[to++] = kit.Tints[t].x;
                 _boneRows[to++] = kit.Tints[t].y;
                 _boneRows[to++] = kit.Tints[t].z;
-                _boneRows[to++] = 1f;
+                // (the first's: how gilt his studs are)
+                _boneRows[to++] = t == 0 ? kit.Tints[t].w : 1f;
             }
             _boneRows[to] = (kit.HelmetOff ? model.HelmetBits : 0) | (kit.HandsOff ? model.HandBits : 0) | kit.Less[level];
             _boneRows[to + 1] = kit.Badge.x;
@@ -362,6 +371,7 @@ namespace Hacs.Viewer
             long began = KitTimed ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             _kitBlock ??= new MaterialPropertyBlock();
             _kitBlock.SetBuffer(BonesId, _bones);
+            ClothNone(_kitBlock);
             Array.Clear(_kitIn, 0, _kitIn.Length);
             for (int k = 0; k < _kitMen.Length; k++)
             {
@@ -373,6 +383,16 @@ namespace Hacs.Viewer
                 {
                     DrawFading(man, i);
                     if (man.Kit.Fade >= 0) continue;
+                }
+                // (a man whose kit's cloth is simulated is a call of his own: his cloth's points are his alone)
+                if (man.Kit.Level == KitLevels.Near && ClothBind(_kitBlock, i, kit: true))
+                {
+                    _bases[0] = man.Kit.At;
+                    _kitBlock.SetFloatArray(BoneBaseId, _bases);
+                    DrawKit(man.Kit.Set.Levels[man.Kit.Level], 1, man.Draw.Shadow ? ShadowCastingMode.On : ShadowCastingMode.Off, new Bounds(_posed.Particle(i, P.Pelvis), Vector3.one * (KitReach * 2)));
+                    KitMen++;
+                    ClothNone(_kitBlock);
+                    continue;
                 }
                 int call = man.Kit.SetAt * 9 + man.Kit.Level * 3 + (!man.Draw.Shadow ? 2 : KitBounds && (_posed.Particle(i, P.Pelvis) - eye).sqrMagnitude > KitSplit * KitSplit ? 1 : 0);
                 _kitCall[k] = call;

@@ -242,7 +242,7 @@ namespace Hacs.Viewer.Env.Plants
             },
             new PlantPlace
             {
-                Name = "agincourt", Weather = "overcast", SunAzimuth = -2.0, SunElevation = 14.0,
+                Name = "agincourt", Weather = "overcast", SunAzimuth = -0.764, SunElevation = 14.0,
                 HasOther = false, OtherThan = "", OtherSunAzimuth = 0.0, OtherSunElevation = 0.0,
                 Seed = 141.0,
                 Layers = new TerrainLayer[]

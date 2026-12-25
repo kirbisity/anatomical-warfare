@@ -6,8 +6,9 @@ namespace Hacs.Menu
     /// <summary>Where a man's picture lies in one of the portrait sheets, in cells (portraits.js portraitFor, the cell not yet in pixels).</summary>
     public readonly struct PortraitCell
     {
-        public PortraitCell(bool large, int column, int row, int columns, int rows, int width, int height, bool sets = false)
+        public PortraitCell(bool large, int column, int row, int columns, int rows, int width, int height, bool sets = false, bool weapons = false)
         {
+            Weapons = weapons;
             Large = large;
             Sets = sets;
             Column = column;
@@ -22,6 +23,8 @@ namespace Hacs.Menu
         public bool Large { get; }
         /// <summary>The cell is in the `sets` sheet (the armour sets drawn at card size).</summary>
         public bool Sets { get; }
+        /// <summary>The cell is in the `weapons` sheet (the weapon roster's pictures).</summary>
+        public bool Weapons { get; }
         public int Column { get; }
         public int Row { get; }
         public int Columns { get; }
@@ -36,17 +39,20 @@ namespace Hacs.Menu
     /// the men in cell order. A man in the `card` sheet is shown from it, else from the `small` one (portraits.js sheetPortrait); a man in neither has no picture.
     /// The index's `prints` (the check that a man is still the one drawn) are not read: the sheets are the game's own.
     /// `standIns` (Unity's own, by hand): a man, a set or a rank the sheets were never drawn with, to the key whose picture he is shown by until they are.
+    /// A fourth, `weapons` (weapons.png and weapons.json), is drawn by this port from the weapons' own meshes (Viewer/Editor/WeaponPictures.cs).
     /// A third sheet, `sets` (GameAssets/portraits/sets.png and sets.json: every armour set's model at card size, drawn by the page's own drawPortrait as
     /// tools/portraits.mjs draws the card sheet), stands between the two: an armour set's pop-up showed the small sheet's 64x80 cell blown up, soft.
     /// </summary>
     public sealed class PortraitIndex
     {
-        private readonly Dictionary<string, int> _small, _card, _sets;
+        private readonly Dictionary<string, int> _small, _card, _sets, _weapons;
         private readonly Dictionary<string, string> _standIns = new Dictionary<string, string>();
-        private readonly int _smallW, _smallH, _smallColumns, _smallRows, _cardW, _cardH, _cardColumns, _cardRows, _setsW, _setsH, _setsColumns, _setsRows;
+        private readonly int _smallW, _smallH, _smallColumns, _smallRows, _cardW, _cardH, _cardColumns, _cardRows, _setsW, _setsH, _setsColumns, _setsRows, _weaponsW, _weaponsH, _weaponsColumns, _weaponsRows;
 
-        private PortraitIndex(Dictionary<string, object> small, Dictionary<string, object> card, Dictionary<string, object> sets)
+        private PortraitIndex(Dictionary<string, object> small, Dictionary<string, object> card, Dictionary<string, object> sets, Dictionary<string, object> weapons)
         {
+            if (weapons != null) Read(weapons, out _weapons, out _weaponsW, out _weaponsH, out _weaponsColumns, out _weaponsRows);
+            else _weapons = new Dictionary<string, int>();
             Read(small, out _small, out _smallW, out _smallH, out _smallColumns, out _smallRows);
             Read(card, out _card, out _cardW, out _cardH, out _cardColumns, out _cardRows);
             if (sets != null) Read(sets, out _sets, out _setsW, out _setsH, out _setsColumns, out _setsRows);
@@ -54,11 +60,12 @@ namespace Hacs.Menu
         }
 
         /// <summary>The index (index.json) and, where given, the card-size armour sets' sheet's (sets.json: one sheet's fields, as index.json's `card`).</summary>
-        public static PortraitIndex FromJson(string json, string setsJson = null)
+        public static PortraitIndex FromJson(string json, string setsJson = null, string weaponsJson = null)
         {
             Dictionary<string, object> root = Json.Object(Json.Parse(json), "portraits index");
             Dictionary<string, object> sets = string.IsNullOrEmpty(setsJson) ? null : Json.Object(Json.Parse(setsJson), "portraits sets");
-            var index = new PortraitIndex(Json.Object(root["small"], "portraits.small"), Json.Object(root["card"], "portraits.card"), sets);
+            var index = new PortraitIndex(Json.Object(root["small"], "portraits.small"), Json.Object(root["card"], "portraits.card"), sets,
+                string.IsNullOrEmpty(weaponsJson) ? null : Json.Object(Json.Parse(weaponsJson), "portraits weapons"));
             if (root.TryGetValue("standIns", out object standIns)) foreach (KeyValuePair<string, object> one in Json.Object(standIns, "portraits.standIns")) index._standIns[one.Key] = (string)one.Value;
             return index;
         }
@@ -92,9 +99,13 @@ namespace Hacs.Menu
             if (_standIns.TryGetValue(key, out string other)) key = other;
             if (_card.TryGetValue(key, out int at)) { cell = new PortraitCell(true, at % _cardColumns, at / _cardColumns, _cardColumns, _cardRows, _cardW, _cardH); return true; }
             if (sets && _sets.TryGetValue(key, out at)) { cell = new PortraitCell(true, at % _setsColumns, at / _setsColumns, _setsColumns, _setsRows, _setsW, _setsH, true); return true; }
+            if (_weapons.TryGetValue(key, out at)) { cell = new PortraitCell(true, at % _weaponsColumns, at / _weaponsColumns, _weaponsColumns, _weaponsRows, _weaponsW, _weaponsH, false, true); return true; }
             if (_small.TryGetValue(key, out at)) { cell = new PortraitCell(false, at % _smallColumns, at / _smallColumns, _smallColumns, _smallRows, _smallW, _smallH); return true; }
             return false;
         }
+
+        /// <summary>The key of a weapon's picture: `weapon:` and its roster id (a shield's `weapon:shield/key`).</summary>
+        public static string WeaponKey(string id) => "weapon:" + id;
 
         /// <summary>The key of an armour set's portrait: `set:kind/key` (main.js setPortrait).</summary>
         public static string SetKey(string kind, string key) => "set:" + kind + "/" + key;

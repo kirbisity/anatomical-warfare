@@ -15,7 +15,7 @@ namespace Hacs.Viewer
         // crowdview.js CROWD_VIEW
         public const double FarCell = 0.1, FarColorStep = 0.12, FarHeadCell = 0.6;
         /// <summary>A dressed man's cell: at 10 cm a sash, a jacket's hem and the robe under them met in teeth as long, black rags at every waist twelve metres off.</summary>
-        public const double DressedCell = 0.06;
+        public static readonly double DressedCell = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsFarAsBefore") >= 0 ? FarCell : 0.06;   // (a timing's switch)
 
         /// <summary>Simplify <paramref name="skin"/>, every vertex coloured <paramref name="colour"/> (rgb 0..1, float32 as the JS's Float32Array).</summary>
         public static FarMesh Build(LoftMesh skin, float[] colour) =>

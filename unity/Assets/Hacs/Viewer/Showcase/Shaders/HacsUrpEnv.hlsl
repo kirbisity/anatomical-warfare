@@ -5,7 +5,7 @@
 #define HACS_URP_ENV_INCLUDED
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "FlameLights.hlsl"
 
 #define fixed half
 #define fixed2 half2

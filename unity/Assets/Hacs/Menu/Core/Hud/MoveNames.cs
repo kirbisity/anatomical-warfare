@@ -56,14 +56,33 @@ namespace Hacs.Menu
         {
             string name = Of(move);
             if (name == null || lang == Lang.Zh) return name;
-            var words = new System.Text.StringBuilder();
-            for (int i = 0; i < move.Length; i++)
-            {
-                if (char.IsUpper(move[i])) words.Append(' ');
-                words.Append(i == 0 ? char.ToUpperInvariant(move[i]) : char.ToLowerInvariant(move[i]));
-            }
-            string key = words.ToString();
+            string key = Spaced(move, false);
             return key.Length > name.Length + 3 && key.StartsWith(name + " ", System.StringComparison.Ordinal) ? key : name;
+        }
+
+        /// <summary>A key in words: "hammerOverhead" is "Hammer overhead", or "Hammer Overhead" with <paramref name="capitals"/>.</summary>
+        public static string Spaced(string key, bool capitals)
+        {
+            var words = new System.Text.StringBuilder();
+            for (int i = 0; i < key.Length; i++)
+            {
+                if (i > 0 && char.IsUpper(key[i])) words.Append(' ');
+                words.Append(i == 0 ? char.ToUpperInvariant(key[i]) : capitals ? key[i] : char.ToLowerInvariant(key[i]));
+            }
+            return words.ToString();
+        }
+
+        /// <summary>The move as a screen says it: the web's name for it, the touch table's word (HudWords action.*), else its key in words; in Chinese each by the names' table.</summary>
+        public static string Say(string move, Lang lang, Strings strings)
+        {
+            if (string.IsNullOrEmpty(move)) return "";
+            string named = Of(move, lang);
+            if (named != null) return strings != null && lang == Lang.Zh ? strings.Name(named) : named;
+            string key = move == "lowKick" ? "action.LowKick" : move == "upElbow" ? "action.UpElbow" : move == "rHook" ? "action.RearHook" : "action." + char.ToUpperInvariant(move[0]) + move.Substring(1);
+            string word = HudWords.Of(lang, key);
+            if (word != key) return word;
+            string words = Spaced(move, false);
+            return strings != null && lang == Lang.Zh ? strings.Name(words) : words;
         }
     }
 }

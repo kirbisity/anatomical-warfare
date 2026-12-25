@@ -109,6 +109,7 @@ namespace Hacs.Player
             PadDevice.Changed -= PadChanged;
             PadDevice.Lost -= PadGone;
             PadDevice.Still();
+            Photo = false;
             if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); }
             HudKeepOut.Clear(this);
             if (_feel != null) { _feel.Heard -= Heard; _feel = null; }
@@ -220,14 +221,16 @@ namespace Hacs.Player
         /// <summary>The list of what happened is open.</summary>
         public bool LogOpen { get => _logOpen; set => _logOpen = value; }
 
-        /// <summary>Photo mode: nothing of the interface is drawn until a key or a button is pressed.</summary>
+        /// <summary>Photo mode: nothing of the interface is drawn and the camera is free (BattleHud.Photo).</summary>
         public bool Photo
         {
             get => _photo;
             set
             {
+                if (_photo == value) return;
                 _photo = value;
                 _photoFor = 0;
+                if (value) PhotoBegin(); else PhotoEnd();
                 if (_touch != null) _touch.Away = value;
             }
         }
@@ -250,6 +253,7 @@ namespace Hacs.Player
         private void Draw()
         {
             if (_root == null) return;
+            ReplayStep();
             LiveWatch watch = Watch;
             Bind(watch);
             LiveJsFrames bout = watch != null ? watch.Shown : null;
@@ -579,11 +583,10 @@ namespace Hacs.Player
                 if ((at - _pointer).sqrMagnitude > 4f || pressed) _activeAt = Mathf.Max(_activeAt, Time.unscaledTime);
                 _pointer = at;
             }
-            if (_photo && _photoFor++ > 1 && PadDevice.Reader.First() != PadKey.None) { PadScreens.PressedAt = Time.frameCount; Photo = false; return; }
+            if (_photo) { PhotoKeys(pressed); return; }
             if (keys == null || !Application.isFocused) return;
             if (KeySettingsRows.Waiting) return;   // (a cap in the controls takes the next key)
             bool any = keys.anyKey.wasPressedThisFrame;
-            if (_photo) { if (any || pressed) Photo = false; return; }
             if (any && !watch.Played) _activeAt = Time.unscaledTime;
             if (keys.escapeKey.wasPressedThisFrame) { if (!CloseCommand()) PauseOpen = !PauseOpen; }
             else if (keys.f1Key.wasPressedThisFrame) PauseOpen = !PauseOpen;   // (the controls stand in the pause)

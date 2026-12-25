@@ -243,12 +243,12 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Build a man's hair for his lattice head (<paramref name="g"/>, its painted scalp), his style, facial hair and headgear.</summary>
-        public static HairMesh Build(HeadGeometry g, string style, string length, string facialHair, Helm helm, int seed)
+        public static HairMesh Build(HeadGeometry g, string style, string length, string facialHair, Helm helm, int seed, bool ribbons = true)
         {
             HairShape shape = HairStyles.Of(style, length);
             var mesh = new HairMesh { Shape = shape, FacialHair = facialHair ?? "none", Helm = helm };
             var surface = new HeadSurface(g.Skull, g.Radius);
-            var b = new Builder(mesh, g, surface, shape, helm, seed);
+            var b = new Builder(mesh, g, surface, shape, helm, seed) { Ribboned = ribbons };
             if (helm == Helm.Hidden && shape.Family != HairFamily.Bald)
             {
                 // (a helmet that hides the hair still lets a plait hang from under it at the nape: the queue under a Qing helmet; long hair's back below it)
@@ -305,6 +305,8 @@ namespace Hacs.Viewer
             private float R(double share) => (float)(share * _r);
 
             /// <summary>Under a hat (open on top or not): only what is below its brim.</summary>
+            /// <summary>Whether a tied knot's two ribbons fall down his back: a Chinese scholar's.</summary>
+            public bool Ribboned = true;
             private bool Hatted => _helm == Helm.Hat || _helm == Helm.OpenHat;
 
             /// <summary>The cap's thickness (m) at a scalp point.</summary>
@@ -431,10 +433,13 @@ namespace Hacs.Viewer
                 // (a thick cap, curls, wants more layers to read as a volume)
                 bool thick = _shape.Round != null || _shape.Crown > 0.15;
                 Layers(Thinned(4, 0.4), cover, ShellNear + (thick ? 2 : 0), 0, true, false, kind, (v, p, nrm, du, row) =>
-                    (Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) * EdgeTaper(cover[v]), CombAt(p, nrm)));
+                    ((Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) + SagNear * _r) * EdgeTaper(cover[v]), CombAt(p, nrm)));
                 Layers(Thinned(8, 0.6), cover, ShellFar, 0.3, false, true, kind, (v, p, nrm, du, row) =>
-                    (Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) * EdgeTaper(cover[v]), CombAt(p, nrm)));
+                    ((Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) + SagFar * _r) * EdgeTaper(cover[v]), CombAt(p, nrm)));
             }
+
+            // (the thinned lattice's faces are flat: midway between two of its corners they cut that much into the round of the skull (head radii), and a close cap let the painted scalp out in grey patches)
+            private const double SagNear = 0.034, SagFar = 0.045;
 
             /// <summary>(lane hair 2) The cap thins to the skin at the hairline, so its edge is not a lip standing off the forehead.</summary>
             private static double EdgeTaper(double cover) => 0.15 + 0.85 * Smooth(0, 0.8, cover);
@@ -501,8 +506,7 @@ namespace Hacs.Viewer
                         // (2 mm and more off the skin, which bulges between a thinned lattice's points; the outer layers droop along the comb)
                         // (lane hair 2: a base under every layer, not a floor: the drawn head bulges a couple of millimetres off its lattice's points in
                         // places, and a thin cap's layers sank under it there in pale blotches)
-                        // (a crowd man's beard is made on his painted head and worn on his photo head too, whose own lip stands a few millimetres out of it)
-                        float off = (kind == HairMesh.BeardShell && _g.Painted ? 0.0045f : 0.002f) + (float)(thick * f);
+                        float off = 0.002f + (float)(thick * f);
                         Vector3 point = p + nrm * off + comb * (float)(thick * 0.25 * f * f);
                         Vector2 cuv = combUvOf[v];
                         var colour = new Color(1, cuv.x * 0.5f + 0.5f, cuv.y * 0.5f + 0.5f, (float)cover[v]);
@@ -739,7 +743,7 @@ namespace Hacs.Viewer
                         Chonmage();
                         break;
                     case HairPart.Kinds.Ribbon:
-                        if (Hatted) return;
+                        if (Hatted || !Ribboned) return;
                         Ribbons(part);
                         break;
                 }
@@ -955,9 +959,14 @@ namespace Hacs.Viewer
                 }
                 // (the beard on the full lattice near: the mouth's rows are close together; every 2nd row and column far)
                 // (a moustache alone on every row and column: it is no wider than two of a thinned lattice's, which left it in two scraps by the mouth's corners)
-                bool lip = !HairStyles.Beard(fh);
-                Layers(Thinned(lip ? 1 : 3), cover, BeardNear, 0, true, false, HairMesh.BeardShell, At);
-                Layers(Thinned(lip ? 2 : 6), cover, BeardFar, 0.3, false, true, HairMesh.BeardShell, At);
+                // (a crowd man's is painted on his face and no shell laid over it, HeadPaint.PaintBeard and the face's _Beard: made on his painted head and worn on his
+                // photo head, it cut in and out of the lip and the jaw in black scraps. A moustache alone is the face's paint on every man: _Mustache)
+                if (!_g.Painted && fh != "mustache" && fh != "handlebar")
+                {
+                    bool lip = !HairStyles.Beard(fh);
+                    Layers(Thinned(lip ? 1 : 3), cover, BeardNear, 0, true, false, HairMesh.BeardShell, At);
+                    Layers(Thinned(lip ? 2 : 6), cover, BeardFar, 0.3, false, true, HairMesh.BeardShell, At);
+                }
                 if (fh != "longBeard") return;
                 // the long beard: cards from the chin and the jaw down onto the chest, drawn together to a rounded point
                 int cards = 9;

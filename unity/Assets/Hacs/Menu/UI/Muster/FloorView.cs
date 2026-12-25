@@ -310,7 +310,19 @@ namespace Hacs.Menu.UI
                 SideZone zone = _sheet.Zone(corner);
                 Color tint = corner == "red" ? Red : Blue;
                 float on = corner == Corner ? 0.30f : 0.14f;
-                Quad(p, ToScreen(zone.MinX, zone.MinZ), ToScreen(zone.MaxX, zone.MaxZ), new Color(tint.r, tint.g, tint.b, on));
+                Vector2 near = ToScreen(zone.MinX, zone.MinZ), far = ToScreen(zone.MaxX, zone.MaxZ);
+                Quad(p, near, far, new Color(tint.r, tint.g, tint.b, on));
+                // (its edge drawn: past it the battle takes nobody; brighter while something is being put or moved)
+                bool busy = _pressed && !_pans && corner == (_manCorner ?? Corner);
+                p.strokeColor = new Color(tint.r, tint.g, tint.b, busy ? 1f : corner == Corner ? 0.8f : 0.4f);
+                p.lineWidth = busy ? 3f : corner == Corner ? 2f : 1f;
+                p.BeginPath();
+                p.MoveTo(near);
+                p.LineTo(new Vector2(far.x, near.y));
+                p.LineTo(far);
+                p.LineTo(new Vector2(near.x, far.y));
+                p.ClosePath();
+                p.Stroke();
             }
             p.strokeColor = Edge;
             p.lineWidth = 1.5f;
@@ -335,7 +347,7 @@ namespace Hacs.Menu.UI
                 foreach (PlacedMan man in _sheet.Men(corner))
                 {
                     bool moving = _pressed && !_pans && _moved && _manIndex == at && _manCorner == corner;
-                    Vector2 where = moving ? _to : ToScreen(man.X, man.Z);
+                    Vector2 where = moving ? HeldAt(corner, _to) : ToScreen(man.X, man.Z);
                     kinds.TryGetValue(man.Unit, out UnitOption kind);
                     bool rides = kind != null && kind.Mounted, shoots = kind != null && kind.Shoots, leads = at == general;
                     // (musterview.js: a rider bigger and ringed pale, a shooter with a pale dot, the general a gold diamond, the man played ringed in gold)
@@ -383,8 +395,17 @@ namespace Hacs.Menu.UI
             if (_dragging)
             {
                 Color tint = Corner == "red" ? Red : Blue;
-                Quad(p, _from, _to, new Color(tint.r, tint.g, tint.b, 0.25f));
+                // (the block held at the edge of the side's ground)
+                Quad(p, HeldAt(Corner, _from), HeldAt(Corner, _to), new Color(tint.r, tint.g, tint.b, 0.25f));
             }
+        }
+
+        // A point of the map, or the nearest to it on the side's own ground.
+        private Vector2 HeldAt(string corner, Vector2 at)
+        {
+            ToWorld(at, out double x, out double z);
+            (double heldX, double heldZ) = _sheet.Held(corner, x, z);
+            return ToScreen(heldX, heldZ);
         }
 
         // ---- The pointer -------------------------------------------------------------------------------------------------------------------------
@@ -563,6 +584,7 @@ namespace Hacs.Menu.UI
                 return;
             }
             ToWorld(_to, out double x, out double z);
+            (x, z) = _sheet.Held(corner, x, z);
             if (_sheet.MoveMan(corner, index, x, z))
             {
                 _pickedCorner = null;

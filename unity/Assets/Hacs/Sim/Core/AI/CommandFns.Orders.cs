@@ -29,6 +29,8 @@ namespace Hacs.Sim.AI
         public string Group;
         public OrderedMap<string, double[]> Base;
         public double[] Offset;
+        /// <summary>The way a march goes (Unity reads it for the men on it: CommandFns.MarchAtEase).</summary>
+        public double[] Heading;
         public double[] Anchor;
         public OrderedMap<string, double[]> Places;
         public double? Engage;
@@ -38,7 +40,7 @@ namespace Hacs.Sim.AI
         public static OrderGiven Of(Command c) =>
             c == null ? null : new OrderGiven
             {
-                Kind = c.Kind, Final = c.Final, By = c.By, At = c.At, Dir = c.Dir, Since = c.Since, Serial = c.Serial, Group = c.Group, Base = c.Base, Offset = c.Offset,
+                Kind = c.Kind, Final = c.Final, By = c.By, At = c.At, Dir = c.Dir, Since = c.Since, Serial = c.Serial, Group = c.Group, Base = c.Base, Offset = c.Offset, Heading = c.Heading,
                 Anchor = c.Anchor, Places = c.Places, Engage = c.Engage, Leash = c.Leash, ShootWithin = c.ShootWithin,
             };
     }
@@ -201,6 +203,7 @@ namespace Hacs.Sim.AI
         /// </summary>
         public static string ObeyOrder(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt)
         {
+            fighter.MarchesAtEase = false;
             OrderGiven command = OrderFor(d, world, fighter);
             if (command == null || opponent == null) return null;
             Order record = fighter.Order;
@@ -235,6 +238,7 @@ namespace Hacs.Sim.AI
             if (place == null) return null;
             double away = CommandApart(place, CommandAt(fighter));
             if (WithinReach(d, fighter, opponent, EngageOf(command) ?? spec.Engage) && away < (LeashOf(command) ?? spec.Leash)) return "fight";
+            if (MarchAtEase(d, world, command, fighter, place, opponent)) return "obeyed";
             GoToPlace(d, fighter, place, opponent);
             if (away < spec.TurnFrom) ShootFromPlace(d, world, fighter, opponent, style, ShootWithinOf(command) ?? double.PositiveInfinity);
             return "obeyed";

@@ -53,27 +53,32 @@ namespace Hacs.Sim.Tests
         /// <summary>
         /// The English at Agincourt stand in ranks behind their own: of the shots their archers come to the loose with in the opening, nearly all are
         /// let go (before, with every part of a comrade in the flight's picture and his head alone in the arc's, one in nine was held at the draw).
+        /// Over three battles: in one alone a few archers with a man standing close before them hold every shot, as they should.
         /// </summary>
         [Test]
         public void ArchersInRanksLooseOverTheirOwnMen()
         {
-            World world = BodyDumpBench.Started("agincourt", 1, out ControlPlay play, out SimHost sim);
-            var came = new HashSet<Punch>();
-            int asked = 0, loosed = 0, read = 0;
-            while (world.Time < 30)
+            int asked = 0, loosed = 0;
+            for (int seed = 1; seed <= 3; seed++)
             {
-                SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
-                foreach (Fighter fighter in world.Fighters)
+                World world = BodyDumpBench.Started("agincourt", seed, out ControlPlay play, out SimHost sim);
+                var came = new HashSet<Punch>();
+                int read = 0;
+                while (world.Time < 30)
                 {
-                    Punch punch = fighter.Punch;
-                    if (fighter.Corner != "blue" || punch == null || punch.Fired != true || fighter.Weapon?.Spec.Bow != true || !came.Add(punch)) continue;
-                    asked++;
+                    SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
+                    foreach (Fighter fighter in world.Fighters)
+                    {
+                        Punch punch = fighter.Punch;
+                        if (fighter.Corner != "blue" || punch == null || punch.Fired != true || fighter.Weapon?.Spec.Bow != true || !came.Add(punch)) continue;
+                        asked++;
+                    }
+                    if (read > world.Events.Count) read = 0;
+                    for (; read < world.Events.Count; read++) if (world.Events[read].Kind == "loosed") loosed++;
                 }
-                if (read > world.Events.Count) read = 0;
-                for (; read < world.Events.Count; read++) if (world.Events[read].Kind == "loosed") loosed++;
             }
             TestContext.Out.WriteLine("came to the loose " + asked + ", loosed " + loosed);
-            Assert.That(asked, Is.GreaterThan(100), "they shoot");
+            Assert.That(asked, Is.GreaterThan(300), "they shoot");
             Assert.That(loosed, Is.GreaterThanOrEqualTo(asked * 0.95), "a rank behind its own looses over it");
         }
     }
