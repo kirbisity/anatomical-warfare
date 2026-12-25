@@ -949,12 +949,12 @@
   "loop-ruinhowl": {
    "length": 792000,
    "first": 1,
-   "rms": 0.09497688106083606
+   "rms": 0.05647359129316437
   },
   "loop-ruinwind": {
    "length": 888000,
    "first": 0,
-   "rms": 0.0949898401502209
+   "rms": 0.047494920164693984
   },
   "loop-sewer": {
    "length": 600000,
@@ -974,7 +974,7 @@
   "loop-torch": {
    "length": 456000,
    "first": 0,
-   "rms": 0.09499144740945002
+   "rms": 0.05648225235450076
   },
   "loop-wind": {
    "length": 624000,
@@ -984,7 +984,7 @@
   "loop-woodcreak": {
    "length": 888000,
    "first": 6,
-   "rms": 0.08936164397647212
+   "rms": 0.02656737595799715
   },
   "maceswing-1": {
    "length": 31200,

@@ -92,6 +92,8 @@ namespace Hacs.Story
         public double? Tracks;
         /// <summary>He lies there dead from the night's beginning (`lies`: "dead"): no mind, no deed of anybody's.</summary>
         public bool LiesDead;
+        /// <summary>What he works at is heard (`work`: a smith's hammer); null: nothing is.</summary>
+        public StoryWork Work;
         /// <summary>He harms nobody and nobody fights him: of the household ("servant"), or the leaguer's own ("camp").</summary>
         public bool Grey => Kind == "servant" || Kind == "camp";
         /// <summary>What he wears once he is freed (an outfit, its design, his name); null: he keeps what he has.</summary>
@@ -121,6 +123,21 @@ namespace Hacs.Story
             for (int i = 0; i < Boxes.Count; i++) if (Boxes[i].Holds(x, z, 0)) return true;
             return false;
         }
+    }
+
+    /// <summary>A work that is heard: the recorded set, how loud a metre off (dB), the seconds between two spells of it, how many strokes a spell has and the time of one.</summary>
+    public sealed class StoryWork
+    {
+        public string Set;
+        public double Level, Least, Most, Beat;
+        public int Strokes;
+        /// <summary>It does not stop when something troubles him (his breath in a mask).</summary>
+        public bool Always;
+
+        internal static StoryWork Of(DataNode node) => new StoryWork
+        {
+            Set = node["set"].Text(), Level = node["level"].Number(), Least = node["every"][0].Number(), Most = node["every"][1].Number(), Strokes = (int)node["strokes"].Number(), Beat = node["beat"].Number(), Always = node.Has("always") && node["always"].Bool(),
+        };
     }
 
     /// <summary>A man's other post, at some bells of the day.</summary>
@@ -210,7 +227,7 @@ namespace Hacs.Story
         public bool GroundChill;
 
         /// <summary>The files a place may be written in after its first, place.json: each holds a part of the same ground in the same form (the top of the rock), without a start.</summary>
-        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-looks.json", "place-people.json", "place-ground.json" };
+        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-deep.json", "place-looks.json", "place-people.json", "place-ground.json" };
 
         /// <summary>The story's plan made the one its numbers are turned by (StorySpace), before any file of it is read: its place's, and its level's stops and sounds.</summary>
         public static void Plan(DataFolder content, string id) => StorySpace.Read(content, id);
@@ -256,12 +273,17 @@ namespace Hacs.Story
             if (root.Has("water"))
             {
                 DataNode w = root["water"];
-                place.Water = new StoryWater { Rise = w["rise"].Number(), Lost = w["lost"].Number() };
-                foreach (KeyValuePair<string, DataNode> level in w["levels"].Members) place.Water.Levels[level.Key] = level.Value.Number();
+                // (one part has the sea's levels; another may let the same sea into boxes and past ledges of its own)
+                if (w.Has("levels"))
+                {
+                    place.Water = new StoryWater { Rise = w["rise"].Number(), Lost = w["lost"].Number() };
+                    foreach (KeyValuePair<string, DataNode> level in w["levels"].Members) place.Water.Levels[level.Key] = level.Value.Number();
+                }
+                else if (place.Water == null) throw new FormatException(w.Path + ": the sea's levels are in no part before this one");
                 for (int i = 0; i < w["boxes"].Count; i++) place.Water.Boxes.Add(StoryBox.Of(w["boxes"][i]));
                 if (w.Has("ebb"))
                 {
-                    place.Water.After = w["ebb"]["after"].Number(); place.Water.Fall = w["ebb"]["fall"].Number();
+                    if (w["ebb"].Has("after")) { place.Water.After = w["ebb"]["after"].Number(); place.Water.Fall = w["ebb"]["fall"].Number(); }
                     for (int i = 0; i < w["ebb"]["ledges"].Count; i++) place.Water.Ledges.Add(StoryBox.Of(w["ebb"]["ledges"][i]));
                 }
             }
@@ -312,6 +334,7 @@ namespace Hacs.Story
                     if (m.Has("outfit")) { man.Outfit = m["outfit"][0].Text(); man.Design = (int)m["outfit"][1].Number(); }
                     if (m.Has("style")) man.Style = m["style"].Text();
                     if (m.Has("lies")) man.LiesDead = m["lies"].Text() == "dead";
+                    if (m.Has("work")) man.Work = StoryWork.Of(m["work"]);
                     if (m.Has("sleeps")) man.Sleeps = m["sleeps"].Bool();
                     if (m.Has("tracks")) man.Tracks = m["tracks"].Number();
                     if (m.Has("name")) man.Name = m["name"].Text();

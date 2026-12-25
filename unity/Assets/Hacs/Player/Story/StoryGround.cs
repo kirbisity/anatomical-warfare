@@ -274,12 +274,14 @@ namespace Hacs.Player
                 bare.transform.localPosition = At(lamp.At[0], lamp.Show == "ember" ? Math.Max(0.25, floor - 0.35) : floor + 1.6, lamp.At[1]);
                 Light glow = bare.AddComponent<Light>();
                 glow.type = LightType.Point;
-                glow.color = lamp.Show == "ember" ? new Color(1f, 0.3f, 0.08f) : new Color(1f, 0.8f, 0.5f);
+                // (sea: the night's light come in off the water, cold and still)
+                glow.color = lamp.Show == "ember" ? new Color(1f, 0.3f, 0.08f) : lamp.Show == "sea" ? new Color(0.35f, 0.75f, 0.65f) : new Color(1f, 0.8f, 0.5f);
                 glow.range = (float)lamp.Reach * (lamp.Show == "ember" ? 1.3f : 1f);
                 glow.intensity = (lamp.Show == "ember" ? EmberLight : 4f) * (float)lamp.Lit;
                 glow.shadows = LightShadows.None;
                 // (coals breathe, they do not flicker)
                 if (lamp.Show == "ember" && _airs.Count > 0) { PlaceEmbers.Add(glow, index); return; }
+                if (lamp.Show == "sea") return;
                 _flames.Add(glow);
                 _bright.Add(glow.intensity);
                 return;

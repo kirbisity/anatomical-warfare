@@ -148,6 +148,25 @@ namespace Hacs.Story
             return Out(y, 0.02, 0.15);
         }
 
+        /// <summary>Torn window paper in a gust: it flutters, quicker as the wind rises, and slaps its frame a few times.</summary>
+        public static float[] Paper(double seconds = 2.2)
+        {
+            var noise = new Noise(57);
+            double[] dry = new double[(int)(seconds * Rate)], y = new double[dry.Length];
+            double beat = 0;
+            for (int i = 0; i < dry.Length; i++)
+            {
+                double t = (double)i / Rate, blow = Math.Pow(Math.Sin(Math.PI * t / seconds), 1.5);
+                beat += (11 + 13 * blow + 3 * Math.Sin(2 * Math.PI * 1.7 * t)) / Rate;
+                double at = beat - Math.Floor(beat);
+                dry[i] = noise.Next() * blow * (0.12 + 0.9 * Math.Exp(-at * 9));
+            }
+            Ring(dry, y, 1900, 1700, 1);
+            Ring(dry, y, 4200, 3000, 0.6);
+            Ring(dry, y, 240, 160, 0.5);
+            return Out(y, 0.03, 0.25);
+        }
+
         /// <summary>Snow off a roof: it slides, hissing, and is a soft weight on the ground.</summary>
         public static float[] Snowfall()
         {
