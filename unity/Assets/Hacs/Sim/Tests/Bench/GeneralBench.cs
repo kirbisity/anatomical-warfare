@@ -48,6 +48,7 @@ namespace Hacs.Sim.Tests.Bench
                 : battle.StartsWith("shots", StringComparison.Ordinal) ? Field(int.Parse(battle.Substring(5), CultureInfo.InvariantCulture), -1, seed, out play, out sim)
                 : BodyDumpBench.Started(battle, seed, out play, out sim);
             world.NoFieldGenerals = Environment.GetEnvironmentVariable("HACS_NO_GENERALS") != null;
+            world.NoWonField = Environment.GetEnvironmentVariable("HACS_NO_WON_FIELD") != null;
             var f = new SortedDictionary<string, double>(StringComparer.Ordinal);
             void Add(string key, double by = 1) => f[key] = (f.TryGetValue(key, out double was) ? was : 0) + by;
             double Get(string key) => f.TryGetValue(key, out double was) ? was : 0;
