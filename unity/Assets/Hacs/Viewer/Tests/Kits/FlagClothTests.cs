@@ -73,7 +73,7 @@ namespace Hacs.Viewer.Tests
         public void FallenItLiesOnTheGroundAndOverABodyAndSleeps()
         {
             var cloth = new FlagCloth(1.2f, 1.2f, 0, FlagHold.Staff, FlagStuff.Linen, 13, 9, 1);
-            var bodies = new FlagBodies { Capsules = new float[] { 2.5f, 0.14f, -0.2f, 2.5f, 0.14f, 1.3f, 0.14f }, Count = 1 };
+            var bodies = new FlagBodies { Capsules = new float[] { 2.5f, 0.14f, 0.25f, 2.5f, 0.14f, 1.6f, 0.14f }, Count = 1 };
             Run(cloth, 10, Falling, t => new FlagAir { Time = t }, bodies);
             float lowest = float.MaxValue, highest = 0;
             for (int p = 0; p < cloth.Points; p++) { lowest = Math.Min(lowest, cloth.At[p * 3 + 1]); highest = Math.Max(highest, cloth.At[p * 3 + 1]); }
@@ -135,7 +135,7 @@ namespace Hacs.Viewer.Tests
                 return p;
             }
             Scene("carried at a run, still air (silk)", Banner(FlagStuff.Silk), 8, Running, t => new FlagAir { Time = t }, none, 4, 0.9f, 2, 3.9f, 4.4f, 5.4f, 8);
-            var man = new FlagBodies { Capsules = new float[] { 2.5f, 0.14f, -0.2f, 2.5f, 0.14f, 1.3f, 0.14f }, Count = 1 };
+            var man = new FlagBodies { Capsules = new float[] { 2.5f, 0.14f, 0.25f, 2.5f, 0.14f, 1.6f, 0.14f }, Count = 1 };
             Scene("falling over a lying man (linen)", Banner(FlagStuff.Linen), 7, Falling, t => new FlagAir { Time = t }, man, 4, 1, 1.9f, 2.25f, 2.6f, 4, 7);
             // lifted again from lying: the staff raised in a second and a half
             FlagPose Lifted(float t) => Falling(Math.Max(1f, 2.25f - Math.Max(0, t - 3) * 0.85f));

@@ -71,6 +71,7 @@ namespace Hacs.Viewer
         private FlagPose _pose;
         private bool _laid;
         private float _still;
+        private bool[] _through = new bool[0];
         /// <summary>The fastest point's speed over the last frame stepped (m/s, its three axes summed).</summary>
         public float Creep { get; private set; }
 
@@ -266,16 +267,21 @@ namespace Hacs.Viewer
                         if (i + 1 < Across) Tie(p, p + 1, weight, 0, false);
                         if (j + 1 < Down) Tie(p, p + Across, weight, 0, false);
                     }
-                // held to its length from the hold, whatever the passes left: cloth is not rubber
-                for (int j = 0; j < Down; j++)
-                    for (int i = 0; i < Across; i++)
-                    {
-                        int p = j * Across + i;
-                        if (_held[p]) continue;
-                        if (Hold != FlagHold.Bar) Tie(j * Across, p, weight, 0, true);
-                        if (Hold != FlagHold.Staff) Tie(i, p, weight, 0, true);
-                    }
+                Reach(weight);
             }
+        }
+
+        /// <summary>Held to its length from the hold, whatever else was asked of it: cloth is not rubber.</summary>
+        private void Reach(float weight)
+        {
+            for (int j = 0; j < Down; j++)
+                for (int i = 0; i < Across; i++)
+                {
+                    int p = j * Across + i;
+                    if (_held[p]) continue;
+                    if (Hold != FlagHold.Bar) Tie(j * Across, p, weight, 0, true);
+                    if (Hold != FlagHold.Staff) Tie(i, p, weight, 0, true);
+                }
         }
 
         /// <summary>Two points drawn to their distance in the cloth, as far as `give` lets them (0: wholly; `most`: only when further apart than that).</summary>
@@ -301,6 +307,15 @@ namespace Hacs.Viewer
             float reach = Height + 1.2f;
             float sax = pose.X - pose.DownX * 0.1f, say = pose.Y - pose.DownY * 0.1f, saz = pose.Z - pose.DownZ * 0.1f;
             float sbx = pose.X + pose.DownX * reach, sby = pose.Y + pose.DownY * reach, sbz = pose.Z + pose.DownZ * reach;
+            // (a body the staff lies through holds the cloth's own edge inside it: that body stops none of this cloth, which would be torn between the two)
+            if (_through.Length < bodies.Count) _through = new bool[bodies.Count];
+            for (int c = 0; c < bodies.Count; c++)
+            {
+                int k = c * 7;
+                _through[c] = false;
+                for (int p = 0; p < Points && !_through[c]; p++)
+                    if (_held[p]) _through[c] = In(p * 3, bodies.Capsules[k], bodies.Capsules[k + 1], bodies.Capsules[k + 2], bodies.Capsules[k + 3], bodies.Capsules[k + 4], bodies.Capsules[k + 5], bodies.Capsules[k + 6]);
+            }
             for (int p = 0; p < Points; p++)
             {
                 if (_held[p]) continue;
@@ -309,6 +324,7 @@ namespace Hacs.Viewer
                 for (int c = 0; c < bodies.Count; c++)
                 {
                     int k = c * 7;
+                    if (_through[c]) continue;
                     // (on a body it loses its slide as on the ground: cloth does not run off a man like water)
                     if (Out(q, bodies.Capsules[k], bodies.Capsules[k + 1], bodies.Capsules[k + 2], bodies.Capsules[k + 3], bodies.Capsules[k + 4], bodies.Capsules[k + 5], bodies.Capsules[k + 6] + Thick))
                     {
@@ -322,6 +338,15 @@ namespace Hacs.Viewer
                     _before[q] += (At[q] - _before[q]) * rub; _before[q + 2] += (At[q + 2] - _before[q + 2]) * rub;
                 }
             }
+        }
+
+        private bool In(int q, float ax, float ay, float az, float bx, float by, float bz, float radius)
+        {
+            float ex = bx - ax, ey = by - ay, ez = bz - az, ee = ex * ex + ey * ey + ez * ez;
+            float px = At[q] - ax, py = At[q + 1] - ay, pz = At[q + 2] - az;
+            float t = ee > 1e-9f ? Math.Max(0f, Math.Min(1f, (px * ex + py * ey + pz * ez) / ee)) : 0;
+            float dx = px - ex * t, dy = py - ey * t, dz = pz - ez * t;
+            return dx * dx + dy * dy + dz * dz < radius * radius;
         }
 
         private bool Out(int q, float ax, float ay, float az, float bx, float by, float bz, float radius)
