@@ -90,6 +90,8 @@ namespace Hacs.Game
         public object Formation;
         public string Place;
         public string Climate;
+        /// <summary>When the battle is judged at the latest (s); null: the game's own limit.</summary>
+        public double? TimeLimit;
         public BoutGeneral General;
     }
 }
