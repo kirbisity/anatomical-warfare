@@ -13,7 +13,8 @@ import json, math, sys, os, hashlib
 
 FLOOR = 0.85       # a room's floor over the ground, and its veranda's (both solid: a footing of stone and earth)
 UNDER = 1.2        # the least clear height a man creeps under (lane C's measure: on hands and knees he is 0.86 to 0.94 high and needs 1.2)
-LOFTY = 1.27       # the top of a raised hall's boards (numaru): 0.07 of boards over UNDER, one step of 0.42 up from a room
+CREEP = 0.70       # the least a man creeps under flat on his belly (lane C, proven 12-25: 0.70 passes, 0.65 is a wall to him; not 0.69)
+LOFTY = 0.85       # the top of a hall's boards one can creep under: the rooms' own floor again, 0.15 of boards and joists over CREEP
 WALL = 0.2         # a house wall's thickness (wattle and clay between posts)
 ROOM = 2.2         # clear height of a room
 TOP = FLOOR + ROOM # wall plate
@@ -136,8 +137,8 @@ class House:
             # the floor
             if kind == "room": self.s(f"{name}-floor", u0, u1, MARU, D, 0, floor, "ash" if burnt else "ondol")
             elif lofty:
-                self.s(f"{name}-boards", u0, u1, 0, D, UNDER, floor, "boards")
-                hides.append({"id": f"{id}-{name}-under", "house": id, "kind": "maru", "at": self.mid(u0, u1, 0, D), "size": self.size(u1 - u0, D), "y": [0, UNDER], "from": self.P((u0 + u1) / 2, -0.8)})
+                self.s(f"{name}-boards", u0, u1, 0, D, CREEP, floor, "boards")
+                hides.append({"id": f"{id}-{name}-under", "house": id, "kind": "maru", "at": self.mid(u0, u1, 0, D), "size": self.size(u1 - u0, D), "y": [0, CREEP], "from": self.P((u0 + u1) / 2, -0.8)})
             elif kind == "hall": self.s(f"{name}-boards", u0, u1, MARU, D, 0, floor, "boards")
             elif burnt: self.s(f"{name}-ash", u0, u1, MARU, D, -0.2, 0.02, "ash")
             # the veranda before a raised room, its stepping stone before the door
@@ -150,7 +151,7 @@ class House:
             if f != "open": self.line(f"{name}-front", True, a0 - WALL / 2 if k else u0, a1 + WALL / 2 if k < len(self.rooms) - 1 else u1, MARU, MARU + WALL, base, floor, f, burnt, o.get("foff", 0))
             else: self.openings.append({"id": f"{id}-{name}-front", "at": self.P((u0 + u1) / 2, MARU), "y": r(floor), "width": r(u1 - u0), "high": None, "kind": "open"})
             self.line(f"{name}-back", True, u0, u1, D - WALL, D, base, floor, b, burnt, o.get("boff", 0))
-            if lofty: self.openings.append({"id": f"{id}-{name}-crawl", "at": self.P((u0 + u1) / 2, D), "y": 0, "width": r(u1 - u0), "high": UNDER, "kind": "crawl"})
+            if lofty: self.openings.append({"id": f"{id}-{name}-crawl", "at": self.P((u0 + u1) / 2, D), "y": 0, "width": r(u1 - u0), "high": CREEP, "kind": "crawl"})
             if b in ("door", "low", "hole") and raised and not burnt:
                 n = max(1, math.ceil(floor / STEP - 1e-6) - 1)
                 for q in range(n): self.s(f"{name}-backstone{q}", (u0 + u1) / 2 + o.get("boff", 0) - 0.5, (u0 + u1) / 2 + o.get("boff", 0) + 0.5, D + 0.4 * (n - 1 - q), D + 0.4 * (n - q), -0.3, floor * (q + 1) / (n + 1), "stone")
@@ -501,10 +502,20 @@ for l in list(lights):
 for name, (x0, x1, z0, z1) in (("lane-33", (31, 35, 8, 34)), ("lane-z33", (15, 58, 32, 36.2)), ("lane-z42", (15, 58, 40, 43)), ("lane-z66", (15, 51, 64, 68)), ("lane-z99", (15, 51, 97, 101))):
     smoke.append({"id": name, "at": [r((x0 + x1) / 2), r((z0 + z1) / 2)], "size": [r(x1 - x0), r(z1 - z0)], "y": [0.4, 3.0], "sight": 14})
 
+def sills():
+    # (lane C, 12-25: a door's sill and a low hole's is a floor to step on and not a wall. A wall stops everybody who stands lower than its top, so nobody
+    # stepped from a room up to a hall; a slab of 0.43 or less is stepped on)
+    import re
+    n = 0
+    for g in ground:
+        if g["kind"] == "wall" and re.search(r"-(s|\d+s)$", g["id"]) and g["top"] <= 1.3 and g.get("bottom", 0) <= 0.01: g["kind"] = "slab"; n += 1
+    return n
+
 def write(out):
+    sills()
     place = {"version": 1, "kind": "story-place", "id": "lastnight", "kit": "giwa",
              "frame": "the town's own: x east, z south, streets at y 0",
-             "measures": {"floor": FLOOR, "under": UNDER, "wall": WALL, "room": ROOM, "door": DOOR, "low": LOW, "step": STEP, "yardwall": YARD, "eave": EAVE, "ridge": RIDGE},
+             "measures": {"floor": FLOOR, "under": UNDER, "creep": CREEP, "wall": WALL, "room": ROOM, "door": DOOR, "low": LOW, "step": STEP, "yardwall": YARD, "eave": EAVE, "ridge": RIDGE},
              "replaces": replaces, "ground": ground, "houses": houses, "ways": WAYS, "hides": hides, "lights": lights, "smoke": smoke, "covered": covered, "noise": noise, "dress": dress}
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "place-ground.json"), "w", encoding="utf-8", newline="\n") as f: json.dump(place, f, indent=1); f.write("\n")
