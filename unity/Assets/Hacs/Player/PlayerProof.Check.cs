@@ -373,6 +373,44 @@ namespace Hacs.Player
             yield return Step("defaults put back after", HitFeelSet(false), null);
         }
 
+        /// <summary>-hacsWalk strikes: a duel played from behind the man, a click on either side of his foe, a still as each cut begins and as it lands: the cut comes from the side that was clicked.</summary>
+        private IEnumerator WalkStrikes()
+        {
+            yield return Step("a duel played", PlayedDuel(), null);
+            yield return Step("a cut from either side", Strikes(), null);
+            yield return Home();
+        }
+
+        private IEnumerator PlayedDuel()
+        {
+            Expect(MenuRouter.StartGame(GameRequest.Versus("tosei", "plate", "colosseum", seed: 3, playAs: 0)), "the duel was refused");
+            GameSession session = GameSession.Current;
+            yield return Until(() => session.Phase != GamePhase.Loading && session.Phase != GamePhase.Menu, 240, "loading");
+            Expect(session.Phase == GamePhase.Playing && Watch != null && Watch.Pad.Played, "a played duel");
+        }
+
+        private IEnumerator Strikes()
+        {
+            _keyboard = LiveWatch.KeyboardPoll;
+            LiveWatch.KeyboardPoll = BotPoll;
+            try
+            {
+                foreach (string side in new[] { "l", "r" })
+                {
+                    for (float t = 0; t < 8f && Distance(Other()) > 2.2f; t += Time.unscaledDeltaTime) { Steer(Other(), 2f); yield return null; }
+                    Let();
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    Tap("click-body-" + side);
+                    yield return new WaitForSecondsRealtime(0.22f);
+                    yield return Shot("strikes-" + side + "-begins");
+                    yield return new WaitForSecondsRealtime(0.12f);
+                    yield return Shot("strikes-" + side + "-lands");
+                    yield return new WaitForSecondsRealtime(1.2f);
+                }
+            }
+            finally { LiveWatch.KeyboardPoll = _keyboard; _keyboard = null; Let(); }
+        }
+
         private VisualElement HitFeelRows => MenuRoot.Q("row-hitfeel");
 
         private IEnumerator OpenHitFeel()

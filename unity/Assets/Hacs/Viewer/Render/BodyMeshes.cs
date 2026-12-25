@@ -5,8 +5,8 @@ using UnityEngine.Rendering;
 namespace Hacs.Viewer
 {
     /// <summary>
-    /// A lofted skin (or its far body) as a Unity mesh for <c>Hacs/Skinned</c>: the JS world's points in Unity's axes (z mirrored), and so each
-    /// triangle wound the other way (a mirror turns a face inside out: three.js's front, counter-clockwise, is Unity's back); each vertex's four
+    /// A lofted skin (or its far body) as a Unity mesh for <c>Hacs/Skinned</c>: its points as the simulation has
+    /// them, laid as SimDrawn lays them; each vertex's four
     /// bones in uv2 and their weights in uv3. Its bounds are the world: the vertices are placed by the bones in the shader, and nothing of a
     /// man drawn is to be culled by where his bind pose stands.
     /// </summary>
@@ -37,8 +37,8 @@ namespace Hacs.Viewer
             var weights = new List<Vector4>(vertices);
             for (int v = 0; v < vertices; v++)
             {
-                points[v] = new Vector3(positions[v * 3], positions[v * 3 + 1], -positions[v * 3 + 2]);
-                turned[v] = new Vector3(normals[v * 3], normals[v * 3 + 1], -normals[v * 3 + 2]);
+                points[v] = new Vector3(positions[v * 3], positions[v * 3 + 1], SimDrawn.Z(positions[v * 3 + 2]));
+                turned[v] = new Vector3(normals[v * 3], normals[v * 3 + 1], SimDrawn.Z(normals[v * 3 + 2]));
                 bones.Add(new Vector4(skinIndex[v * 4], skinIndex[v * 4 + 1], skinIndex[v * 4 + 2], skinIndex[v * 4 + 3]));
                 weights.Add(new Vector4(skinWeight[v * 4], skinWeight[v * 4 + 1], skinWeight[v * 4 + 2], skinWeight[v * 4 + 3]));
             }
@@ -46,8 +46,8 @@ namespace Hacs.Viewer
             for (int t = 0; t < indices.Length; t += 3)
             {
                 triangles[t] = indices[t];
-                triangles[t + 1] = indices[t + 2];
-                triangles[t + 2] = indices[t + 1];
+                triangles[t + 1] = indices[t + SimDrawn.B];
+                triangles[t + 2] = indices[t + SimDrawn.C];
             }
             var mesh = new Mesh { name = name, indexFormat = vertices > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.vertices = points;

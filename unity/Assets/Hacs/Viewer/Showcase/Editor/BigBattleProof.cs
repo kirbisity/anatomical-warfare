@@ -219,8 +219,8 @@ namespace Hacs.Viewer.Showcase.Editor
             float distance = float.Parse(ShowcaseCapture.Argument("-proofNearDistance") ?? (horse ? "2.4" : "1.6"), System.Globalization.CultureInfo.InvariantCulture);
             Vector3 head = frame.Particle(_nearMan, Hacs.Sim.P.Head);
             Vector3 across = frame.Particle(_nearMan, Hacs.Sim.P.RShoulder) - frame.Particle(_nearMan, Hacs.Sim.P.LShoulder);
-            Vector3 facing = -Vector3.Cross(across, Vector3.up).normalized * FaceSign;
-            Vector3 side = Vector3.Cross(Vector3.up, facing).normalized;
+            Vector3 facing = -SimDrawn.Cross(across, Vector3.up).normalized * FaceSign;
+            Vector3 side = SimDrawn.Cross(Vector3.up, facing).normalized;
             // (the horse's head: forward of the rider and down; the camera off his left, a little above)
             Vector3 aim = horse ? frame.Particle(_nearMan, Hacs.Sim.P.Pelvis) + facing * 0.95f + Vector3.down * 0.05f : head;
             Vector3 from = aim + (horse ? (facing * 0.7f - side * 0.7f).normalized : (facing * 0.8f + side * 0.6f).normalized) * distance + Vector3.up * (horse ? 0.35f : 0.15f);
@@ -304,7 +304,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     if (!viewer.Bodies.CrowdMan(i)) continue;
                     if (!string.IsNullOrEmpty(f.Body?.Face?.HelmKind)) score += 20;
                     Vector3 across = frame.Particle(i, Hacs.Sim.P.RShoulder) - frame.Particle(i, Hacs.Sim.P.LShoulder);
-                    Vector3 facing = Vector3.Cross(across, Vector3.up).normalized * FaceSign;
+                    Vector3 facing = SimDrawn.Cross(across, Vector3.up).normalized * FaceSign;
                     Vector3 toCamera = (camera.transform.position - head).normalized;
                     if (Vector3.Dot(facing, toCamera) < 0.3f) continue;
                     if (viewer.Heads != null && !viewer.Heads.CrowdFaceDrawn(i)) score += 50;

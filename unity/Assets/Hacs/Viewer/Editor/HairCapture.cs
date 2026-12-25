@@ -101,8 +101,8 @@ namespace Hacs.Viewer.Editor
                 viewer.Playback.SeekFrame(int.Parse(p[2]));
                 viewer.DrawFrame();
                 if (!viewer.Bodies.HeadFrame(man, out BoneFrame f)) { log.Append("no head ").Append(spec).Append('\n'); continue; }
-                var head = new Vector3((float)f.Origin.X, (float)f.Origin.Y, -(float)f.Origin.Z);
-                var front = new Vector3((float)f.X.X, 0, -(float)f.X.Z).normalized;
+                var head = new Vector3((float)f.Origin.X, (float)f.Origin.Y, (float)SimDrawn.Z(f.Origin.Z));
+                var front = new Vector3((float)f.X.X, 0, (float)SimDrawn.Z(f.X.Z)).normalized;
                 FaceRecord face = viewer.Source.Fighter(man).Body?.Face;
                 log.Append(spec).Append(": ").Append(viewer.Source.Fighter(man).Name).Append(", ").Append(face?.Cast?.HairStyle).Append(' ').Append(face?.Cast?.FacialHair)
                     .Append(", helm '").Append(face?.HelmKind).Append("' ").Append(HairCards.HelmOf(face)).Append(", crowd ").Append(viewer.Bodies.CrowdMan(man)).Append('\n');

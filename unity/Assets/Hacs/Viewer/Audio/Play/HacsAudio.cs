@@ -13,7 +13,7 @@ namespace Hacs.Viewer.Audio
     /// (<see cref="WithEar"/>, in the tick JSON: what the sound log keeps is what falls within 20 m of it, as the page's world.ear).
     /// <para>
     /// The rendering, by the switch <see cref="HacsAudioSettings.PageMix"/>. Unity's (the default): every voice a 3D AudioSource at its point
-    /// (JS axes to Unity's: z negated), no roll-off of its own (the page's level at the ear has the distance in it), the page's air low-pass,
+    /// (JS axes to Unity's: z as drawn), no roll-off of its own (the page's level at the ear has the distance in it), the page's air low-pass,
     /// Steam Audio's HRTF, occlusion and reflections when the package and its spatializer are in (<see cref="SteamAudioBridge"/>), and the
     /// place's reverb set by acoustics.js's probe (12 rays, Sabine's RT60) cast at Unity's colliders, on one reverb zone at the ear, each source
     /// sending it the page's reverb and open-air shares. The page mix: the page's own placement for A/B (its speakers path: the equal-power
@@ -486,25 +486,25 @@ namespace Hacs.Viewer.Audio
                 Vector3 target = Focus != null ? Focus() : Viewer != null && Viewer.Rig != null ? Viewer.Rig.Target : eye != null ? eye.transform.position + eye.transform.forward * 5 : new Vector3(0, 1.6f, 0);
                 _circleX = target.x;
                 _circleY = Math.Max(target.y, 1.6);
-                _circleZ = -target.z;
+                _circleZ = SimDrawn.Z(target.z);
             }
             AudioListenerState listener = Director.Listener;
             if (eye == null)
             {
                 Ear.PlaceListener(listener, _circleX, _circleY, _circleZ, null, me == null);
-                _ear.transform.SetPositionAndRotation(new Vector3((float)listener.X, (float)listener.Y, -(float)listener.Z), Quaternion.identity);
+                _ear.transform.SetPositionAndRotation(new Vector3((float)listener.X, (float)listener.Y, SimDrawn.Z((float)listener.Z)), Quaternion.identity);
                 return;
             }
             Transform t = eye.transform;
             Vector3 right = t.right, up = t.up, forward = t.forward, at = t.position;
-            // three.js's matrixWorld of the same camera in JS axes: right, up, back (−forward), eye; each Unity vector's z negated.
-            _camera[0] = right.x; _camera[1] = right.y; _camera[2] = -right.z;
-            _camera[4] = up.x; _camera[5] = up.y; _camera[6] = -up.z;
-            _camera[8] = -forward.x; _camera[9] = -forward.y; _camera[10] = forward.z;
-            _camera[12] = at.x; _camera[13] = at.y; _camera[14] = -at.z;
+            // three.js's matrixWorld of the same camera in JS axes: right, up, back (−forward), eye; each Unity vector's z as drawn.
+            _camera[0] = right.x; _camera[1] = right.y; _camera[2] = SimDrawn.Z(right.z);
+            _camera[4] = up.x; _camera[5] = up.y; _camera[6] = SimDrawn.Z(up.z);
+            _camera[8] = -forward.x; _camera[9] = -forward.y; _camera[10] = -SimDrawn.Z(forward.z);
+            _camera[12] = at.x; _camera[13] = at.y; _camera[14] = SimDrawn.Z(at.z);
             _camera[15] = 1;
             Ear.PlaceListener(listener, _circleX, _circleY, _circleZ, _camera, me == null);
-            _ear.transform.SetPositionAndRotation(new Vector3((float)listener.X, (float)listener.Y, -(float)listener.Z), t.rotation);
+            _ear.transform.SetPositionAndRotation(new Vector3((float)listener.X, (float)listener.Y, SimDrawn.Z((float)listener.Z)), t.rotation);
         }
 
         /// <summary>main.js audioScene's outcome: the man played's victory or defeat once the fight has a winner (watching: no fanfare).</summary>
@@ -585,7 +585,7 @@ namespace Hacs.Viewer.Audio
             voice.Chain = chain;
             voice.Lowpass = lowpass;
             AudioSource source = voice.Source;
-            source.transform.position = new Vector3((float)chain.X, (float)chain.Y, -(float)chain.Z);
+            source.transform.position = new Vector3((float)chain.X, (float)chain.Y, SimDrawn.Z((float)chain.Z));
             source.priority = Mathf.Clamp(128 - (int)((chain.AtEar - 60) * 2), 0, 255);
             Spatial(voice);
             Level(voice);
@@ -753,8 +753,8 @@ namespace Hacs.Viewer.Audio
         /// <summary>acoustics.js's probe cast at Unity's colliders (JS axes in and out).</summary>
         private double Cast(double x, double y, double z, double dx, double dy, double dz, double length)
         {
-            var origin = new Vector3((float)x, (float)y, -(float)z);
-            var direction = new Vector3((float)dx, (float)dy, -(float)dz);
+            var origin = new Vector3((float)x, (float)y, SimDrawn.Z((float)z));
+            var direction = new Vector3((float)dx, (float)dy, SimDrawn.Z((float)dz));
             return Physics.Raycast(origin, direction.normalized, out RaycastHit hit, (float)length, Solids, QueryTriggerInteraction.Ignore) ? hit.distance : length;
         }
 
@@ -762,8 +762,8 @@ namespace Hacs.Viewer.Audio
         private bool BlockedAt(double x, double y, double z)
         {
             AudioListenerState l = Director.Listener;
-            var from = new Vector3((float)l.X, (float)l.Y, -(float)l.Z);
-            var to = new Vector3((float)x, (float)y, -(float)z);
+            var from = new Vector3((float)l.X, (float)l.Y, SimDrawn.Z((float)l.Z));
+            var to = new Vector3((float)x, (float)y, SimDrawn.Z((float)z));
             return Physics.Linecast(from, to, Solids, QueryTriggerInteraction.Ignore);
         }
     }

@@ -516,9 +516,9 @@ namespace Hacs.Sim.Physics
             Arena arena = fighter.Arena;
             if (arena == null) return;
             double margin = fighter.Radius[P.LFoot] + 0.01;
-            double outer = arena.Drop != null ? arena.Drop.At - margin : arena.HalfZ - margin;
+            double outer = arena.Drop != null && !arena.Drop.Turned ? arena.Drop.At - margin : arena.HalfZ - margin, inner = arena.Drop != null && arena.Drop.Turned ? arena.Drop.At - margin : arena.HalfZ - margin;
             into[0] = Js.Max(-(arena.HalfX - margin), Js.Min(arena.HalfX - margin, into[0]));
-            into[2] = Js.Max(-(arena.HalfZ - margin), Js.Min(outer, into[2]));
+            into[2] = Js.Max(-inner, Js.Min(outer, into[2]));
         }
 
         /// <summary>SwingVelocity's numbers written into <paramref name="into"/> (three numbers); a run's swing still makes its small arrays.</summary>
@@ -558,8 +558,8 @@ namespace Hacs.Sim.Physics
             Arena arena = fighter.Arena;
             if (arena == null) return target;
             double margin = fighter.Radius[P.LFoot] + 0.01;
-            double outer = arena.Drop != null ? arena.Drop.At - margin : arena.HalfZ - margin;
-            return new[] { Js.Max(-(arena.HalfX - margin), Js.Min(arena.HalfX - margin, target[0])), target[1], Js.Max(-(arena.HalfZ - margin), Js.Min(outer, target[2])) };
+            double outer = arena.Drop != null && !arena.Drop.Turned ? arena.Drop.At - margin : arena.HalfZ - margin, inner = arena.Drop != null && arena.Drop.Turned ? arena.Drop.At - margin : arena.HalfZ - margin;
+            return new[] { Js.Max(-(arena.HalfX - margin), Js.Min(arena.HalfX - margin, target[0])), target[1], Js.Max(-inner, Js.Min(outer, target[2])) };
         }
 
         /// <summary>rawFootTarget(fighter, foot) (:4440).</summary>
