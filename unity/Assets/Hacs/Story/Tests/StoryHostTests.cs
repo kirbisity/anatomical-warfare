@@ -95,6 +95,81 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void TheLastNightAsksWhoGoesAndBeginsAnewWithThatOneLyingInTheDark()
+        {
+            Played played = Start("lastnight");
+            Tick(played, 2);
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(played.Link.Current.Choose, Is.EqualTo(new[] { "father", "daughter" }), "a card asks");
+            played.Link.RequestWho("nobody of that name");
+            Tick(played, 2);
+            Assert.That(played.Link.Current.Choose, Is.Not.Null, "an answer that is none leaves it asking");
+            played.Link.RequestWho("daughter");
+            Tick(played, 2);
+            StoryView view = played.Link.Current;
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(view.Choose, Is.Null);
+            Assert.That(view.Who, Is.EqualTo("daughter"));
+            Assert.That(view.Bouts, Is.EqualTo(2), "the night is made anew");
+            Assert.That(view.Dark, Is.EqualTo(1), "black");
+            Fighter me = played.Game.Run.Stage.World.Fighters[0];
+            Assert.That(me.Crawling, Is.True, "lying on the floor");
+            Assert.That(played.Game.Run.Facts.Flags, Does.Contain("is_daughter"));
+            Tick(played, 45);
+            Assert.That(played.Link.Current.Cry, Is.Not.Null, "the other runs, and is heard");
+            Assert.That(Array.Exists(played.Link.Current.Sounds, s => s.Kind == "scream") || played.Link.Current.Cry.Number >= 1, Is.True);
+            played.Link.Hold = true;
+            Tick(played, 100);
+            view = played.Link.Current;
+            Assert.That(view.Dark, Is.EqualTo(0), "the black has lifted");
+            Assert.That(view.Holding, Is.True, "she holds her breath");
+            Assert.That(view.Air, Is.LessThan(0.9));
+            // Killed, she lies a while; then the night begins again from the floor of the room, as her, black, and nobody asks.
+            played.Game.WakeAfter = 0.5;
+            played.Link.Hold = false;
+            World night = played.Game.Run.Stage.World;
+            Hacs.Sim.Physics.Wounding.KnockOut(night, night.Fighters[0], new SimEvent { Time = night.Time, Kind = "cold", Attacker = -1, Effects = new List<string>() }, "froze to death", "killed");
+            Tick(played, 2);
+            Assert.That(played.Link.Current.Down, Is.True);
+            Assert.That(played.Link.Current.Cause, Is.EqualTo("cold"), "and the screen can say what it was");
+            Tick(played, 6);
+            view = played.Link.Current;
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(view.Down, Is.False);
+            Assert.That(view.Deaths, Is.EqualTo(1));
+            Assert.That(view.Who, Is.EqualTo("daughter"));
+            Assert.That(view.Choose, Is.Null);
+            Assert.That(view.Dark, Is.GreaterThan(0.9), "black again");
+            me = played.Game.Run.Stage.World.Fighters[0];
+            Assert.That(me.State, Is.EqualTo("up"));
+            Assert.That(me.Crawling, Is.True, "on the floor again");
+            Tick(played, 45);
+            Assert.That(played.Link.Current.Cry, Is.Not.Null, "and the other runs again");
+            view = played.Link.Current;
+            // A save keeps who it is.
+            string save = view.Save;
+            Played again = Start("lastnight", save);
+            Tick(again, 2);
+            Assert.That(again.Errors, Is.Empty);
+            Assert.That(again.Link.Current.Who, Is.EqualTo("daughter"));
+            Assert.That(again.Link.Current.Choose, Is.Null, "nobody is asked twice");
+            // Left in the middle of the night, by the pause: taken up again as her. (Asked on the card or in the black, nothing is kept.)
+            again.Link.RequestLeft();
+            Tick(again, 2);
+            string left = again.Link.Current.Left;
+            Assert.That(left, Is.Not.Null, "the night as it stands");
+            Played after = Start("lastnight", left);
+            Tick(after, 2);
+            Assert.That(after.Errors, Is.Empty);
+            Assert.That(after.Link.Current.Who, Is.EqualTo("daughter"));
+            Assert.That(after.Link.Current.Choose, Is.Null);
+            Played fresh = Start("lastnight");
+            fresh.Link.RequestLeft();
+            Tick(fresh, 2);
+            Assert.That(fresh.Link.Current.Left, Is.Null, "nobody chosen: nothing to keep");
+        }
+
+        [Test]
         public void AStartThatNamesAStageIsRefusedWithoutAGameAndBattlesNeverSeeOne()
         {
             LiveHostData data = HostData.Value;
@@ -157,6 +232,7 @@ namespace Hacs.Story.Tests
         /// </summary>
         [TestCase("yard")]
         [TestCase("dunnottar")]
+        [TestCase("lastnight")]
         public void BeginPauseLeaveABattleBackAndContinue(string story)
         {
             string folder = Path.Combine(Path.GetTempPath(), "hacs-story-chain-" + Guid.NewGuid().ToString("N"));
@@ -167,6 +243,16 @@ namespace Hacs.Story.Tests
                 var wire = new StoryWire();
                 Played played = Start(story, null, wire);
                 Tick(played, 3);
+                if (wire.Current.Choose != null)
+                {
+                    // (a story that asks who goes: answered, and the black of its opening lain through, breath held; nothing is kept before)
+                    wire.RequestWho(wire.Current.Choose[wire.Current.Choose.Length - 1]);
+                    Tick(played, 2);
+                    wire.Hold = true;
+                    for (int i = 0; i < 40 && wire.Current.Dark > 0; i++) Tick(played, 10);
+                    wire.Hold = false;
+                    Assert.That(wire.Current.Dark, Is.EqualTo(0), "the black has lifted");
+                }
                 Assert.That(played.Errors, Is.Empty);
                 StorySaveFile.Write(path, wire.Current.Save, StoryRun.Reads);        // (the beginning's save, as the screen keeps it)
                 wire.RequestLeft();                                                  // the pause opens

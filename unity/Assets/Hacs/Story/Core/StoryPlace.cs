@@ -68,6 +68,8 @@ namespace Hacs.Story
         public double Lit;
         /// <summary>Its height where it does not stand on the open ground (a candle in a room: it lights only its own floor), and how it is shown ("ember", "lantern", "candle"; null: a lantern on its post).</summary>
         public double? Y;
+        /// <summary>How far over that height (or the ground) it hangs, where the file says it (`high`); null: as its kind burns (StoryMinds.Burns).</summary>
+        public double? High;
         public string Show;
     }
 
@@ -88,6 +90,8 @@ namespace Hacs.Story
         public List<double[]> Patrol;
         /// <summary>Off watch and asleep: he sees nothing, and wakes at a noise near by, at a shout or at a blow.</summary>
         public bool Sleeps;
+        /// <summary>He follows the player's prints in the snow, from this many seconds after the night begins (StoryTracks); null: he does not.</summary>
+        public double? Tracks;
         /// <summary>He lies there dead from the night's beginning (`lies`: "dead"): no mind, no deed of anybody's.</summary>
         public bool LiesDead;
         /// <summary>What he works at is heard (`work`: a smith's hammer); null: nothing is.</summary>
@@ -129,10 +133,12 @@ namespace Hacs.Story
         public string Set;
         public double Level, Least, Most, Beat;
         public int Strokes;
+        /// <summary>It does not stop when something troubles him (his breath in a mask).</summary>
+        public bool Always;
 
         internal static StoryWork Of(DataNode node) => new StoryWork
         {
-            Set = node["set"].Text(), Level = node["level"].Number(), Least = node["every"][0].Number(), Most = node["every"][1].Number(), Strokes = (int)node["strokes"].Number(), Beat = node["beat"].Number(),
+            Set = node["set"].Text(), Level = node["level"].Number(), Least = node["every"][0].Number(), Most = node["every"][1].Number(), Strokes = (int)node["strokes"].Number(), Beat = node["beat"].Number(), Always = node.Has("always") && node["always"].Bool(),
         };
     }
 
@@ -147,6 +153,29 @@ namespace Hacs.Story
 
     public sealed class StoryPlace
     {
+        /// <summary>A point of the plan ([east, north] of a file) in the simulation's ground, and a box about one: for the lists of the file that others read (searches, sounds, smoke, the opening).</summary>
+        internal static double[] Point(DataNode node) => StorySpace.Ground(node[0].Number(), node[1].Number());
+
+        // What the drawing calls a floor, as the simulation knows ground (Physics/SurfaceTables.cs): for its sound, its cold and a print in it. Its own names stay as they are; a rack of poles is seen through as a fence is.
+        private static string Underfoot(string style)
+        {
+            switch (style)
+            {
+                case "wood": case "loft": case "burnt": case "post": return "timber";
+                case "ondol": case "ash": return "earth";
+                case "tiles": return "tile";
+                case "rack": return "fence";
+                default: return style;
+            }
+        }
+
+        internal static StoryBox Box(DataNode node)
+        {
+            StoryBox box = StoryBox.Of(node);
+            box.At = StorySpace.Ground(box.At[0], box.At[1]);
+            return box;
+        }
+
         /// <summary>It is this bell of the day: each man who has another post at it stands there; the others, and he at every other bell, at their own.</summary>
         public void Bell(int bell)
         {
@@ -173,6 +202,10 @@ namespace Hacs.Story
         public double? Sea;
         public double[] StartAt;
         public double StartFacing;
+        /// <summary>He lies at the start (the night finds him on the floor).</summary>
+        public bool StartLow;
+        /// <summary>How the night begins, where it begins with another's flight; null: it only begins.</summary>
+        public StoryOpening Opening;
         public readonly OrderedMap<string, List<StoryBox>> Regions = new OrderedMap<string, List<StoryBox>>();
         /// <summary>Where the rain does not reach: under a floor or a vault (a footprint and the heights it holds; a wall walk over it is open).</summary>
         public readonly List<StoryBox> Covered = new List<StoryBox>();
@@ -183,9 +216,46 @@ namespace Hacs.Story
         public readonly List<StorySpot> Spots = new List<StorySpot>();
         public readonly List<StoryLight> Lights = new List<StoryLight>();
         public readonly List<StoryMan> Men = new List<StoryMan>();
+        /// <summary>The houses a search takes (the place's `searched`), and the pairs that take them (StorySearch).</summary>
+        public readonly List<StoryHouse> Searched = new List<StoryHouse>();
+        public readonly List<StorySearchers> Searches = new List<StorySearchers>();
+        /// <summary>The place's own sounds, that are no man's (StorySounds), and the smoke that hangs in it.</summary>
+        public readonly List<StoryAir> Air = new List<StoryAir>();
+        public readonly List<StorySmoke> Smoke = new List<StorySmoke>();
+        /// <summary>Where it is warmer than the open night (the place's `warm`): a box and its air (C): a room over coals, a floor the fire has heated. The player's body has the air he is in.</summary>
+        public readonly List<KeyValuePair<StoryBox, double>> Warm = new List<KeyValuePair<StoryBox, double>>();
+        /// <summary>Where the garrison has trodden the snow so hard that no one man's print shows (the place's `trodden`: boxes; StoryPrints).</summary>
+        public readonly List<StoryBox> Trodden = new List<StoryBox>();
+        /// <summary>Whether a foot set down at that height leaves a print there: in the snow of the open ground, and not on any floor laid over it, nor where it is trodden hard.</summary>
+        public bool KeepsPrint(double x, double z, double y)
+        {
+            for (int i = 0; i < Trodden.Count; i++) if (Trodden[i].Holds(x, z, y + 0.9)) return false;
+            double best = double.NegativeInfinity;
+            string style = "snow";
+            for (int i = 0; i < Ground.Count; i++)
+            {
+                SectionTerrain part = Ground[i];
+                if (part.Kind == "wall" || part.Kind == "ceiling" || part.Kind == "field" || part.Size == null) continue;
+                double dx = x - part.At[0], dz = z - part.At[1], cos = Math.Cos(part.Yaw), sin = Math.Sin(part.Yaw);
+                double u = dx * cos - dz * sin, v = dx * sin + dz * cos;
+                if (Math.Abs(u) > part.Size[0] / 2 || Math.Abs(v) > part.Size[1] / 2) continue;
+                double top = part.Kind == "ramp" ? part.From.Value + (part.To.Value - part.From.Value) * (u / part.Size[0] + 0.5) : part.Top ?? 0;
+                if (top > y + 0.2 || top < y - 0.35 || top <= best) continue;
+                best = top;
+                style = part.Style;
+            }
+            return style == "snow";
+        }
+
+        /// <summary>The place's air by the simulation's name (its climate), and whether its ground chills a man who lies on it.</summary>
+        public string Climate;
+        public bool GroundChill;
 
         /// <summary>The files a place may be written in after its first, place.json: each holds a part of the same ground in the same form (the top of the rock), without a start.</summary>
-        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-deep.json", "place-looks.json", "place-people.json" };
+        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-deep.json", "place-looks.json", "place-people.json", "place-ground.json" };
+
+        /// <summary>The story's plan made the one its numbers are turned by (StorySpace), before any file of it is read: its place's, and its level's stops and sounds.</summary>
+        public static void Plan(DataFolder content, string id) => StorySpace.Read(content, id);
 
         public static StoryPlace Load(DataFolder content, string id)
         {
@@ -200,6 +270,8 @@ namespace Hacs.Story
         public static StoryPlace Of(DataNode root, params DataNode[] parts)
         {
             if (root["kind"].Text() != "story-place") throw new FormatException(root.Path + ": kind is " + root["kind"].Text() + ", expected story-place");
+            var files = new List<DataNode> { root }; files.AddRange(parts);
+            StorySpace.Written(files.ToArray());
             var place = new StoryPlace { Id = root["id"].Text(), Sea = root.Has("sea") ? root["sea"].Number() : (double?)null, StartAt = Numbers(root["start"]["at"]), StartFacing = root["start"].Has("facing") ? root["start"]["facing"].Number() : 0 };
             Read(place, root);
             place.OwnGround = place.Ground.Count;
@@ -215,7 +287,7 @@ namespace Hacs.Story
         // One file's lists, added to the place's.
         private static void Read(StoryPlace place, DataNode root)
         {
-            foreach (KeyValuePair<string, DataNode> region in root["areas"].Members)
+            if (root.Has("areas")) foreach (KeyValuePair<string, DataNode> region in root["areas"].Members)
             {
                 var boxes = new List<StoryBox>();
                 if (region.Value.IsArray) for (int i = 0; i < region.Value.Count; i++) boxes.Add(StoryBox.Of(region.Value[i]));
@@ -243,7 +315,7 @@ namespace Hacs.Story
             if (root.Has("bell")) place.Hung = Numbers(root["bell"]);
             if (root.Has("pools")) for (int i = 0; i < root["pools"].Count; i++) place.Pools.Add(StoryBox.Of(root["pools"][i]));
             if (root.Has("covered")) for (int i = 0; i < root["covered"].Count; i++) place.Covered.Add(StoryBox.Of(root["covered"][i]));
-            for (int i = 0; i < root["ground"].Count; i++)
+            if (root.Has("ground")) for (int i = 0; i < root["ground"].Count; i++)
             {
                 place.Ground.Add(Solid(root["ground"][i]));
                 place.Stones.Add(root["ground"][i].Has("stone") ? root["ground"][i]["stone"].Text() : null);
@@ -268,7 +340,17 @@ namespace Hacs.Story
             if (root.Has("lights"))
                 for (int i = 0; i < root["lights"].Count; i++)
                     place.Lights.Add(new StoryLight { At = Numbers(root["lights"][i]["at"]), Reach = root["lights"][i]["reach"].Number(), Lit = root["lights"][i]["lit"].Number(),
-                        Y = root["lights"][i].Has("y") ? root["lights"][i]["y"].Number() : (double?)null, Show = root["lights"][i].Has("show") ? root["lights"][i]["show"].Text() : null });
+                        Y = root["lights"][i].Has("y") ? root["lights"][i]["y"].Number() : (double?)null, High = root["lights"][i].Has("high") ? root["lights"][i]["high"].Number() : (double?)null, Show = root["lights"][i].Has("show") ? root["lights"][i]["show"].Text() : null });
+            if (root.Has("climate")) place.Climate = root["climate"].Text();
+            if (root.Has("ground_chill")) place.GroundChill = root["ground_chill"].Bool();
+            if (root.Has("searched")) for (int i = 0; i < root["searched"].Count; i++) place.Searched.Add(StoryHouse.Of(root["searched"][i]));
+            if (root.Has("searches")) for (int i = 0; i < root["searches"].Count; i++) place.Searches.Add(StorySearchers.Of(root["searches"][i]));
+            if (root.Has("sounds")) for (int i = 0; i < root["sounds"].Count; i++) place.Air.Add(StoryAir.Of(root["sounds"][i]));
+            if (root.Has("opening")) place.Opening = StoryOpening.Of(root["opening"]);
+            if (root.Has("start") && root["start"].Has("low")) place.StartLow = root["start"]["low"].Bool();
+            if (root.Has("warm")) for (int i = 0; i < root["warm"].Count; i++) place.Warm.Add(new KeyValuePair<StoryBox, double>(Box(root["warm"][i]), root["warm"][i]["air"].Number()));
+            if (root.Has("trodden")) for (int i = 0; i < root["trodden"].Count; i++) place.Trodden.Add(Box(root["trodden"][i]));
+            if (root.Has("smoke")) for (int i = 0; i < root["smoke"].Count; i++) place.Smoke.Add(StorySmoke.Of(root["smoke"][i]));
             if (root.Has("men"))
                 for (int i = 0; i < root["men"].Count; i++)
                 {
@@ -280,6 +362,7 @@ namespace Hacs.Story
                     if (m.Has("lies")) man.LiesDead = m["lies"].Text() == "dead";
                     if (m.Has("work")) man.Work = StoryWork.Of(m["work"]);
                     if (m.Has("sleeps")) man.Sleeps = m["sleeps"].Bool();
+                    if (m.Has("tracks")) man.Tracks = m["tracks"].Number();
                     if (m.Has("name")) man.Name = m["name"].Text();
                     if (m.Has("freed")) { man.Freed = m["freed"]["outfit"][0].Text(); man.FreedDesign = (int)m["freed"]["outfit"][1].Number(); man.FreedName = m["freed"].Has("name") ? m["freed"]["name"].Text() : null; }
                     if (m.Has("hours"))
@@ -346,6 +429,7 @@ namespace Hacs.Story
             {
                 Ground[i].At = StorySpace.Ground(Ground[i].At[0], Ground[i].At[1]);
                 Ground[i].Yaw = StorySpace.Yaw(Ground[i].Yaw);
+                if (Ground[i].Heights != null) Ground[i].Heights = StorySpace.Heights(Ground[i].Heights, (int)Ground[i].Cells[0] + 1);
             }
             for (int i = 0; i < Doors.Count; i++)
             {
@@ -394,7 +478,9 @@ namespace Hacs.Story
             if (s.Has("from")) solid.From = s["from"].Number();
             if (s.Has("rise")) solid.Rise = s["rise"].Number();
             if (s.Has("to")) solid.To = s["to"].Number();
-            if (s.Has("style")) solid.Style = s["style"].Text();
+            if (s.Has("style")) solid.Style = Underfoot(s["style"].Text());
+            // (a piece of land: a grid of heights, as the baked places have it)
+            if (s.Has("cells")) { solid.Cells = Numbers(s["cells"]); solid.Heights = Numbers(s["heights"]); }
             return solid;
         }
 
@@ -421,7 +507,8 @@ namespace Hacs.Story
             return false;
         }
 
-        public double LitAt(StoryLevel level, double x, double z, double y)
+        /// <summary>The light at a point: the area's own, and the place's lights by how near they are. `reaches`: how much of each comes there past the walls (0 to 1), asked only for a light that would count; null: all.</summary>
+        public double LitAt(StoryLevel level, double x, double z, double y, Func<StoryLight, double> reaches = null)
         {
             string area = AreaAt(x, z, y);
             double lit = area != null && level.HasArea(area) ? level.Area(area).Lit : 0;
@@ -430,7 +517,8 @@ namespace Hacs.Story
                 StoryLight light = Lights[i];
                 double apart = Math.Sqrt((x - light.At[0]) * (x - light.At[0]) + (z - light.At[1]) * (z - light.At[1]));
                 if (light.Y.HasValue && Math.Abs(y - light.Y.Value) > 3) continue;
-                if (apart < light.Reach) lit = Math.Max(lit, light.Lit * (1 - apart / light.Reach));
+                double cast = light.Lit * (1 - apart / light.Reach);
+                if (apart < light.Reach && cast > lit) lit = Math.Max(lit, cast * (reaches?.Invoke(light) ?? 1));
             }
             return lit;
         }
@@ -442,6 +530,13 @@ namespace Hacs.Story
             foreach (KeyValuePair<string, List<StoryBox>> region in Regions) if (!level.HasArea(region.Key)) faults.Add("the region " + region.Key + " is no area of " + level.Id);
             for (int i = 0; i < Doors.Count; i++) if (level.Links.FindIndex(l => l.Key == Doors[i].Link) < 0) faults.Add("the door " + Doors[i].Link + " is no link of " + level.Id);
             for (int i = 0; i < Men.Count; i++) if (Men.FindIndex(m => m.Id == Men[i].Id) != i) faults.Add("two men are " + Men[i].Id);
+            foreach (StorySearchers pair in Searches)
+            {
+                foreach (string man in pair.Men) if (Men.FindIndex(m => m.Id == man) < 0) faults.Add("the search " + pair.Id + " names " + man + ", no man");
+                if (pair.Men.Count == 0 || pair.Courses.Count == 0) faults.Add("the search " + pair.Id + " has no men or no course");
+                foreach (DataNode course in pair.Courses)
+                    for (int i = 0; i < course.Count; i++) if (course[i].IsString && Searched.FindIndex(h => h.Id == course[i].Text()) < 0) faults.Add("the search " + pair.Id + " takes " + course[i].Text() + ", no house");
+            }
             if (Water != null) foreach (string tide in level.Tides) if (!Water.Levels.ContainsKey(tide)) faults.Add("the water has no level for the tide " + tide);
             if (Men.Count > level.Settings.MenMost) faults.Add(Men.Count + " men, more than the level's " + level.Settings.MenMost);
             if (AreaAt(StartAt[0], StartAt[2], StartAt[1]) != level.Settings.Start) faults.Add("the start stands in " + (AreaAt(StartAt[0], StartAt[2], StartAt[1]) ?? "no area") + ", not in " + level.Settings.Start);
@@ -483,6 +578,8 @@ namespace Hacs.Story
             var def = new Def { Id = Id, Title = Id, Start = new Start { Section = Id, At = StartAt, Facing = StartFacing }, Sections = new List<Section> { section } };
             if (Water != null) def.Sea = Water.Lost;
             else if (Sea.HasValue) def.Sea = Sea;
+            if (Climate != null) def.Climate = Climate;
+            if (GroundChill) def.GroundChill = true;
             return def;
         }
     }

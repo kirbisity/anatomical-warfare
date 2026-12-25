@@ -20,6 +20,10 @@ namespace Hacs.Player
         public float RainNight = 1f;
         /// <summary>Whether the place file's solids are drawn by the story's own ground (rock, masonry, stairs: StoryGround); false where the viewer's place draws its own town.</summary>
         public bool Solids = true;
+        /// <summary>What is switched before its place is dressed, and put back at the menu; null: nothing.</summary>
+        public Action On, Off;
+        /// <summary>The story tells its beginning, its choice, its dark and its ending on cards of its own (StoryCards): the screen's own ending is not drawn.</summary>
+        public bool Cards;
         /// <summary>Its card on the Story screen (StoryShelfHook): the name, the year and place, a line or two, and the picture's name under Resources/Stories (none: the story has no card).</summary>
         public Localized Name, When, About;
         public string Picture;

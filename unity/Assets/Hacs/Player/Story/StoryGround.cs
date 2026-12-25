@@ -35,6 +35,9 @@ namespace Hacs.Player
         private Hacs.Viewer.Showcase.ShowcaseDirector _director;
         private readonly List<float> _bright = new List<float>();
         private StoryPlace _place;
+        private readonly List<DataNode> _airs = new List<DataNode>();
+        private Hacs.Viewer.Showcase.Fx.FireFx _stoodOn;
+        private int _stoodAt = -1;
 
         /// <summary>The simulation's point in the picture.</summary>
         public static Vector3 At(double x, double y, double z) => new Vector3((float)x, (float)y, (float)Hacs.Sim.SimSpace.Z(z));
@@ -65,6 +68,8 @@ namespace Hacs.Player
         {
             DataFolder content = DataFolder.Content();
             _place = StoryPlace.Load(content, Story);
+            // (no print on boards, ash, stone or trodden street: the picture shows what the tracker goes by, StoryTracks)
+            Hacs.Viewer.Showcase.Fx.ImpactFx.KeepsMarks = at => _place.KeepsPrint(at.x, Hacs.Sim.SimSpace.Z(at.z), at.y);
             _kit = new PlaceKit();
             _kit.Begin("story ground");
             // (the first file's solids as plain rock and rubble; each further part of the place in its own masonry, by its stones: ScotsPlace)
@@ -72,7 +77,22 @@ namespace Hacs.Player
             files.AddRange(StoryPlace.Parts());
             foreach (string part in files)
             {
-                if (!content.Has("stories/" + Story + "/" + part) || !StoryHost.Setting(Story).Solids) continue;
+                if (!content.Has("stories/" + Story + "/" + part)) continue;
+                // (a part in the Korean houses' kit: GiwaPlace, with its own air once the fire is there; the town round it is the viewer's)
+                DataNode own = content.Parse("stories/" + Story + "/" + part);
+                if (own.Has("kit") && own["kit"].Text() == "giwa")
+                {
+                    var houses = new TownMesh();
+                    // (the file is in the story's plan, which for this kit is the town's: drawn where the story's space rule puts it, so the houses stand in the town
+                    // that is drawn round them. StorySpace says where; no sign here)
+                    GiwaPlace.Build(houses, own, z => Hacs.Sim.SimSpace.Z(StorySpace.Ground(0, z)[1]), GiwaPlace.Burnt(), Deep, null, -StorySpace.Ground(0, 0)[0]);
+                    // (by squares of the ground, so that each piece is lit by the coals near it: TownMesh.Cut)
+                    int piece = 0;
+                    foreach (TownMesh cut in houses.Cut(HouseCell)) _kit.Lay("story " + part + " " + piece++, cut);
+                    _airs.Add(own);
+                    continue;
+                }
+                if (!StoryHost.Setting(Story).Solids) continue;
                 var mesh = new TownMesh();
                 ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass"));
                 _kit.Lay("story " + part, mesh);
@@ -199,6 +219,11 @@ namespace Hacs.Player
         // A light of the place: a lantern on its post where men stand, a fire where one is rested at; the light itself where the data has it.
         private TownMesh _iron;
 
+        /// <summary>A coal bed's light on what is near it, at its full glow (seen 12-25: at 4 the soot round it stayed black).</summary>
+        public static float EmberLight = 26f;
+        /// <summary>The width of the squares a story's houses are laid by, metres (a house and its yard).</summary>
+        public const double HouseCell = 9;
+
         private void Lamp(StoryLight lamp, int index)
         {
             double floor = lamp.Y ?? FloorAt(lamp.At[0], lamp.At[1] + 0.0);
@@ -246,24 +271,26 @@ namespace Hacs.Player
                 _bright.Add(low.intensity);
                 return;
             }
-            if (lamp.Show != null)
+            if (lamp.Show != null && lamp.Show != "watchfire")
             {
                 var bare = new GameObject("story light " + index + " " + lamp.Show) { hideFlags = HideFlags.DontSave };
                 bare.transform.SetParent(transform, false);
-                bare.transform.localPosition = At(lamp.At[0], floor + (lamp.Show == "ember" ? 0.4 : 1.6), lamp.At[1]);
+                bare.transform.localPosition = At(lamp.At[0], lamp.Show == "ember" ? Math.Max(0.25, floor - 0.35) : floor + 1.6, lamp.At[1]);
                 Light glow = bare.AddComponent<Light>();
                 glow.type = LightType.Point;
                 // (sea: the night's light come in off the water, cold and still)
-                glow.color = lamp.Show == "ember" ? new Color(1f, 0.2f, 0.05f) : lamp.Show == "sea" ? new Color(0.35f, 0.75f, 0.65f) : new Color(1f, 0.8f, 0.5f);
-                glow.range = (float)lamp.Reach;
-                glow.intensity = 4f * (float)lamp.Lit;
+                glow.color = lamp.Show == "ember" ? new Color(1f, 0.36f, 0.12f) : lamp.Show == "sea" ? new Color(0.35f, 0.75f, 0.65f) : new Color(1f, 0.8f, 0.5f);
+                glow.range = (float)lamp.Reach * (lamp.Show == "ember" ? 1.1f : 1f);
+                glow.intensity = (lamp.Show == "ember" ? EmberLight : 4f) * (float)lamp.Lit;
                 glow.shadows = LightShadows.None;
+                // (coals breathe, they do not flicker)
+                if (lamp.Show == "ember" && _airs.Count > 0) { PlaceEmbers.Add(glow, index); return; }
                 if (lamp.Show == "sea") return;
                 _flames.Add(glow);
                 _bright.Add(glow.intensity);
                 return;
             }
-            bool fire = _place.Spots.Exists(s => s.Kind == "rest" && Math.Abs(s.At[0] - lamp.At[0]) < 0.5 && Math.Abs(s.At[1] - lamp.At[1]) < 0.5);
+            bool fire = lamp.Show == "watchfire" || _place.Spots.Exists(s => s.Kind == "rest" && Math.Abs(s.At[0] - lamp.At[0]) < 0.5 && Math.Abs(s.At[1] - lamp.At[1]) < 0.5);
             float high = fire ? 0.5f : 2.3f;
             // (the lantern's post a little aside of the way, so nobody walks through it; the light itself where the data has it)
             double x = lamp.At[0], z = lamp.At[1] + (fire ? 0 : 1.8);
@@ -295,16 +322,69 @@ namespace Hacs.Player
             _bright.Add(light.intensity);
         }
 
+        // the heads of the torches carried now, and whether any burned the frame before
+        private readonly List<Vector3> _heads = new List<Vector3>();
+        private bool _burned;
+        /// <summary>A carried torch's light at its mean (seen 12-25 at the planted torches' 9: the snow under it blown out to a white disc at the night's exposure, 1.25; this is reckoned so that the snow there stays warm and a floor 6 m off still shows. Not yet seen).</summary>
+        public static float TorchLight = 3.3f;
+        /// <summary>The least a carried torch's light reaches on the screen, metres: from a dark room one sees where its bearer walks by the light on walls and snow before one sees him (lead, 12-25).</summary>
+        public static float TorchReach = 6f;
+        /// <summary>How many of the carried lights cast shadows, the nearest the camera first: each is six views of every man near it.</summary>
+        public static int CarriedShadows = 2;
+
+        // (seen 12-25: a torch-bearer's hands drawn empty, his light there and no flame, where every frame read offline has torch and sword in place: what is drawn, said in the log)
+        private float _saidTorches = -99f;
+        private void SayTorches()
+        {
+            if (_heads.Count == 0 || Time.unscaledTime - _saidTorches < 20f || Camera.main == null) return;
+            _saidTorches = Time.unscaledTime;
+            Vector3 eye = Camera.main.transform.position, near = _heads[0];
+            foreach (Vector3 head in _heads) if ((head - eye).sqrMagnitude < (near - eye).sqrMagnitude) near = head;
+            Hacs.Viewer.Showcase.Fx.FireFx fire = _director != null ? _director.Fire : null;
+            var viewer = FindAnyObjectByType<Hacs.Viewer.BattleViewer>();
+            Debug.Log("[story] torches carried " + _heads.Count + ", the nearest " + (near - eye).magnitude.ToString("F1") + " m from the camera at " + near + "; fire " + (fire == null ? "NONE" : (fire.On ? "on" : "OFF") + ", particles " + fire.Alive)
+                + "; figures drawn " + (viewer != null && viewer.Figures != null ? viewer.Figures.Instances + " in " + viewer.Figures.Calls + " calls" : "NONE") + "; parts " + (Hacs.Viewer.DrawParts.Kit ? "with" : "WITHOUT") + " weapons");
+        }
+
+        private void ShadowNearest(int carried)
+        {
+            Camera camera = Camera.main;
+            if (camera == null) return;
+            Vector3 eye = camera.transform.position;
+            for (int i = 0; i < carried; i++)
+            {
+                float far = (_lanterns[i].transform.position - eye).sqrMagnitude;
+                int nearer = 0;
+                for (int k = 0; k < carried; k++)
+                {
+                    float other = (_lanterns[k].transform.position - eye).sqrMagnitude;
+                    if (other < far || other == far && k < i) nearer++;
+                }
+                LightShadows cast = nearer < CarriedShadows ? LightShadows.Soft : LightShadows.None;
+                if (_lanterns[i].shadows != cast) _lanterns[i].shadows = cast;
+            }
+        }
+
         private const float CountEvery = 30f;
         private float _counted;
 
         private void Update()
         {
-            if (_fires.Count > 0)
+            if (_airs.Count > 0 || _fires.Count > 0)
             {
                 if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
-                if (_director != null && _director.Fire != null && _director.Fire.PlaceFires < _fires.Count)
-                    for (int i = 0; i < _fires.Count; i++) _director.Fire.AddPlace(_fires[i], _fireSizes[i], 0f, new Color(0.08f, 0.08f, 0.08f));
+                Hacs.Viewer.Showcase.Fx.FireFx stood = _director != null ? _director.Fire : null;
+                // (the story's smoke and fires are stood among the place's own, which the director takes away whenever the place's dressing is another: on its first
+                // frame too, a frame after the banks were first stood here, and they were in no still. So: stood again whenever the place's have been cleared, or
+                // the fire itself is a new one)
+                if (stood != null && (!ReferenceEquals(stood, _stoodOn) || stood.Cleared != _stoodAt))
+                {
+                    int banks = 0;
+                    foreach (DataNode air in _airs) banks += GiwaNight.Air(stood, air, (x, y, z) => { double[] g = StorySpace.Ground(x, z); return At(g[0], y, g[1]); });
+                    for (int i = 0; i < _fires.Count; i++) stood.AddPlace(_fires[i], _fireSizes[i], 0f, new Color(0.08f, 0.08f, 0.08f));
+                    _stoodOn = stood; _stoodAt = stood.Cleared;
+                    Debug.Log("[story] the air stood: " + banks + " banks and threads of smoke, " + _fires.Count + " fires (the place's cleared " + stood.Cleared + " times)");
+                }
             }
             _counted += Time.unscaledDeltaTime;
             if (_counted >= CountEvery)
@@ -321,7 +401,8 @@ namespace Hacs.Player
                     bool shut = Array.IndexOf(view.Open, door.Key) < 0;
                     foreach (Renderer renderer in door.Value.Renderers) if (renderer != null && renderer.enabled != shut) renderer.enabled = shut;
                 }
-            // the watch's lanterns, where the men carry them now
+            // the watch's lanterns and torches, where the men carry them now
+            _heads.Clear();
             int carried = view != null && view.Story == Story && view.Lanterns != null ? view.Lanterns.Length : 0;
             for (int i = 0; i < Mathf.Max(carried, _lanterns.Count); i++)
             {
@@ -338,9 +419,24 @@ namespace Hacs.Player
                 _lanterns[i].enabled = i < carried;
                 if (i >= carried) continue;
                 double[] l = view.Lanterns[i];
-                _lanterns[i].transform.localPosition = At(l[0], l[1], l[2]);
-                _lanterns[i].range = (float)l[3] * 1.25f;
-                _lanterns[i].intensity = 5f * (float)l[4] * (0.9f + 0.1f * Mathf.PerlinNoise(Time.time * 2.3f, i * 5.1f));
+                bool torch = l.Length > 5 && l[5] > 0.5;
+                Vector3 at = At(l[0], l[1], l[2]);
+                if (torch) _heads.Add(transform.TransformPoint(at));
+                // (a torch's light is its flame's, a hand over the burning head)
+                _lanterns[i].transform.localPosition = torch ? at + new Vector3(0f, 0.12f, 0f) : at;
+                // (the light ends where the watch's eyes have it end: a torch of 6.5 m shows a floor at 6 and none at 8)
+                _lanterns[i].range = torch ? Mathf.Max((float)l[3] * 1.25f, TorchReach) : (float)l[3] * 1.25f;
+                _lanterns[i].color = torch ? new Color(1f, 0.5f, 0.17f) : new Color(1f, 0.78f, 0.46f);
+                _lanterns[i].intensity = torch ? TorchLight * (float)l[4] * Hacs.Viewer.Showcase.Fx.FireRules.Flicker(Time.time, i)
+                    : 5f * (float)l[4] * (0.9f + 0.1f * Mathf.PerlinNoise(Time.time * 2.3f, i * 5.1f));
+            }
+            ShadowNearest(carried);
+            if (_heads.Count > 0 || _burned)
+            {
+                if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
+                _director?.Fire?.Carry(_heads);
+                SayTorches();
+                _burned = _heads.Count > 0;
             }
             // flames are never still
             float t = Time.time;
@@ -350,6 +446,7 @@ namespace Hacs.Player
 
         private void OnDestroy()
         {
+            Hacs.Viewer.Showcase.Fx.ImpactFx.KeepsMarks = null;
             _kit?.Dispose();
             foreach (ScotsMoor moor in _moors) moor.Dispose();
             _moors.Clear();

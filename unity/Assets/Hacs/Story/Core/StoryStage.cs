@@ -39,8 +39,12 @@ namespace Hacs.Story
         public BodyInputs Preset(string key)
         {
             StoryMan man = key != null && key.StartsWith(Own, StringComparison.Ordinal) ? Man(key) : null;
-            return man == null ? LevelPresets.Preset(_tables, key) : Dressed(LevelPresets.Preset(_tables, man.Preset), man.Outfit, man.Design, man.Style, man.Name);
+            return man == null ? LevelPresets.Preset(_tables, key) : Dressed(Body(_tables, man.Preset), man.Outfit, man.Design, man.Style, man.Name);
         }
+
+        /// <summary>A body by its name: of the level cast, or of the game's own roster (an ashigaru, a samurai).</summary>
+        private static BodyInputs Body(Tables tables, string key) =>
+            !new HashSet<string>(LevelPresets.Keys()).Contains(key) && tables.Body.Presets.TryGetValue(key, out BodyInputs own) && own != null ? BodyInputsClone.Of(own) : LevelPresets.Preset(tables, key);
 
         /// <summary>The player's body as the level has him: the preset in his own clothes, name, age and looks.</summary>
         public static BodyInputs Player(Tables tables, StorySettings settings)
@@ -182,6 +186,14 @@ namespace Hacs.Story
             // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
             if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;
             Minds = StoryMinds.Make(Level, Place, World);
+            Minds.SetSearches(World, (int)(Seed % 1000) + facts.Deaths, at == null ? null : facts.Fire);
+            Minds.Sounds.Begin(World, Place, unchecked(Seed + (uint)turn));
+            if (at == null) Place.Opening?.Begin(World, Level.Settings.Players.Find(p => facts.Flags.Contains(p.Flag)), facts.Deaths > 0); else Place.Opening?.Skip();
+            if (at == null && Place.StartLow)
+            {
+                World.Fighters[0].CrawlChosen = true;
+                Hacs.Sim.Physics.IntentFns.StartCrawl(World, World.Fighters[0], "lies on the floor", keep: true);
+            }
             Flood(facts);
             LayDead(facts);
             LaySleepers();
@@ -201,6 +213,11 @@ namespace Hacs.Story
             // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
             if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;
             Minds = StoryMinds.Make(Level, Place, World);
+            Minds.SetSearches(World, (int)(Seed % 1000) + facts.Deaths, null);
+            Minds.Sounds.Begin(World, Place, Seed);
+            // (a save of the very first moment has the beginning still before it: the flight, the black)
+            if (World.Time < 0.5 && facts.Fire == null) Place.Opening?.Begin(World, Level.Settings.Players.Find(p => facts.Flags.Contains(p.Flag)), facts.Deaths > 0);
+            else Place.Opening?.Skip();
             if (save.Minds != null) Minds.Read(save.Minds, World);
             Flood(facts);
             KeepDoors(facts);
@@ -210,7 +227,15 @@ namespace Hacs.Story
         /// The world as a save holds it: the snapshot codec's record of the world with what of its engine outlives a step, so that a world
         /// loaded goes on as the one saved would have.
         /// </summary>
-        public string WorldJson() => new SnapshotCodec(Tables).SaveProbe(World, Lifetime.Carried).ToJson();
+        public string WorldJson()
+        {
+            // (The night's own air in the save, not that of the warm place he is in now.)
+            double air = World.Climate?.Air ?? 0;
+            if (World.Climate != null && !double.IsNaN(_night)) World.Climate.Air = _night;
+            string json = new SnapshotCodec(Tables).SaveProbe(World, Lifetime.Carried).ToJson();
+            if (World.Climate != null) World.Climate.Air = air;
+            return json;
+        }
 
         /// <summary>The fighter of a man of the place; null for no such man.</summary>
         public Fighter Man(string id)
@@ -321,6 +346,24 @@ namespace Hacs.Story
             Minds.Sound(World, spot.At[0], spot.At[1], me.X[P.Pelvis * 3 + 1] - 0.9, spot.Loud * (slow ? Minds.Config.SlowDeed : 1) * Minds.Hush(me), "heard the " + deed);
         }
 
+        // The air he is in: the night's, or a warm place's (the simulation has one air for the whole world, and the player's is the one that matters here: the watch is dressed for it and moves).
+        private double _night = double.NaN;
+
+        private void Warm(Fighter me)
+        {
+            if (Place.Warm.Count == 0 || World.Climate == null) return;
+            if (double.IsNaN(_night) || !ReferenceEquals(_climate, World.Climate))
+            {
+                if (double.IsNaN(_night)) _night = World.Climate.Air;
+                World.Climate = _climate = new Climate { Air = _night, Humidity = World.Climate.Humidity };
+            }
+            double air = _night, x = me.X[P.Pelvis * 3], z = me.X[P.Pelvis * 3 + 2], y = me.X[P.Pelvis * 3 + 1];
+            for (int i = 0; i < Place.Warm.Count; i++) if (Place.Warm[i].Key.Holds(x, z, y)) air = Math.Max(air, Place.Warm[i].Value);
+            World.Climate.Air = air;
+        }
+
+        private Climate _climate;
+
         /// <summary>The story's step, once a step of the simulation: the stage kept up, the body's area, the fallen, the doors, the minds.</summary>
         public void Step(StoryRun run)
         {
@@ -348,6 +391,8 @@ namespace Hacs.Story
             }
             LetIn(facts);
             KeepDoors(facts);
+            Warm(me);
+            Place.Opening?.Step(World, Minds);
             TellShut(run);
             Minds.Update(World, Level, Place, facts);
         }

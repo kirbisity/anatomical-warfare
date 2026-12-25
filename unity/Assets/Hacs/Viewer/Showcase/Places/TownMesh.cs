@@ -74,6 +74,38 @@ namespace Hacs.Viewer.Showcase.Places
             return part;
         }
 
+        /// <summary>
+        /// The mesh cut into pieces by squares of the ground <paramref name="cell"/> metres wide, each triangle in the square its middle stands in. A renderer lights an
+        /// object with only its few strongest lights: a quarter laid as one object took eight of its fifteen fires and the room one wakes in stayed black beside
+        /// its own coals (seen 12-25). Cut, each piece has the lights near it.
+        /// </summary>
+        public List<TownMesh> Cut(double cell)
+        {
+            var pieces = new Dictionary<long, TownMesh>();
+            var order = new List<TownMesh>();
+            foreach (KeyValuePair<string, Part> each in Parts)
+            {
+                Part from = each.Value;
+                var moved = new Dictionary<long, int>();
+                for (int i = 0; i + 2 < from.Indices.Count; i += 3)
+                {
+                    P3 a = from.Positions[from.Indices[i]], b = from.Positions[from.Indices[i + 1]], c = from.Positions[from.Indices[i + 2]];
+                    long cx = (long)Math.Floor((a.X + b.X + c.X) / 3 / cell), cz = (long)Math.Floor((a.Z + b.Z + c.Z) / 3 / cell), key = cx * 1000003L + cz;
+                    if (!pieces.TryGetValue(key, out TownMesh piece)) { pieces[key] = piece = new TownMesh(); order.Add(piece); }
+                    Part to = piece.Of(each.Key);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int index = from.Indices[i + k];
+                        long seen = key * 4000037L + index;
+                        if (!moved.TryGetValue(seen, out int at))
+                            moved[seen] = at = to.Add(from.Positions[index], from.Normals[index], from.U[index], from.V[index], from.Shade[index]);
+                        to.Indices.Add(at);
+                    }
+                }
+            }
+            return order;
+        }
+
         // ---- shapes
 
         /// <summary>A flat quad a, b, c, d round its edge facing <paramref name="facing"/>; its uv along a to b and up from it, in metres (from <paramref name="u0"/>, <paramref name="v0"/>).</summary>

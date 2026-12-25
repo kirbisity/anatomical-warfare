@@ -18,6 +18,8 @@ namespace Hacs.Story
         public double Level, After, Speed, Dull;
         /// <summary>Whether it is heard over the whole place (a bell, thunder): nothing in the way is asked for.</summary>
         public bool Far;
+        /// <summary>It is in his own ears (his breath, his heart): as loud as said, wherever the picture is taken from. And: what the walls take of it is counted in its level already.</summary>
+        public bool Inside, Counted;
         /// <summary>What made it ("bell", "door eastrange-whigs", "man 47", "water"): a sound with no cause is not made.</summary>
         public string Cause;
         /// <summary>What it went through to the ear (StoryEar), its loss and its dullness counted in already.</summary>
@@ -30,7 +32,7 @@ namespace Hacs.Story
         public double Wind, Rain, Roof, Surf, Dull;
     }
 
-    public sealed class StoryScore
+    public sealed partial class StoryScore
     {
         /// <summary>The seconds between two strokes of the bell; the levels a metre off (dB).</summary>
         public double Between = 1.7, BellLevel = 112, SnoreLevel = 63, GroanLevel = 70, DripLevel = 56, ChainLevel = 94, SlamLevel = 102, CreakLevel = 76, SlabLevel = 80;
@@ -79,7 +81,7 @@ namespace Hacs.Story
                 if (!sound.Far && now.Ear != null)
                 {
                     sound.Through = _ear.Between(sound.At, now.Ear, now.Open);
-                    sound.Level -= sound.Through.Loss;
+                    if (!sound.Counted) sound.Level -= sound.Through.Loss;
                     if (!double.IsNaN(sound.Through.Dull)) sound.Dull = double.IsNaN(sound.Dull) ? sound.Through.Dull : Math.Min(sound.Dull, sound.Through.Dull);
                 }
                 into.Add(sound);
@@ -100,7 +102,9 @@ namespace Hacs.Story
                 _work.Clear();
             }
             Doors(now, anew, into);
-            if (now.Down || now.Ended != null) return;
+            if (now.Ended != null) return;
+            Night(now, dt, anew, into);
+            if (now.Down) return;
             Sleepers(now, dt, into);
             Work(now, dt, into);
             Hole(now, dt, into);
@@ -242,6 +246,7 @@ namespace Hacs.Story
 
         private StoryBeds Calm(StoryView now, double height)
         {
+            if (Winter) return Still(now);
             double surf = Math.Max(0, Math.Min(1, now.Surf)), none = double.NegativeInfinity;
             bool shore = _level.HasArea(now.Area) && _level.Area(now.Area).Tier == "shore";
             if (Under(now.Area) && (now.Roofed || !shore)) return new StoryBeds { Wind = 24, Rain = none, Roof = none, Surf = 40 + 22 * surf, Dull = 800 };
@@ -271,13 +276,15 @@ namespace Hacs.Story
         /// What a sound of the world's own kinds is played as (the Last Night's sheet: "talk", "mats", "kneel", "spear", "breath", "gasp", "beam", "shutter", "snowfall", "embers", "dog", and "shout"):
         /// by its kind, how far it carries (m) and its number. At the edge of its reach it is just heard. False: a kind there is nothing for.
         /// </summary>
-        public static bool Of(string kind, double[] at, double reach, int number, out StoryCue cue, string tongue = "ja")
+        public static bool Of(string kind, double[] at, double reach, int number, out StoryCue cue, string tongue = "ja", string voice = "female")
         {
             cue = new StoryCue { At = at, Speed = 0.94 + 0.03 * (number % 5), Dull = double.NaN, Cause = kind, Level = Edge + 20 * Math.Log10(Math.Max(1, reach)) };
             switch (kind)
             {
                 // (men's words: a recording by that name when there is one, SampleBank.FindVoices; nothing in its place)
                 case "talk": case "shout": cue.Better = kind + "-" + tongue; cue.Speed = 1; return true;
+                case "scream": cue.Set = "voice-" + voice + "-flee"; cue.Speed = 1; return true;
+                case "horns": cue.Tone = "scrape-" + number % 4; cue.Better = "horn-scrape"; cue.Speed = 0.96 + 0.02 * (number % 5); return true;
                 case "mats": cue.Tone = "mats"; cue.Better = "mat"; return true;
                 case "kneel": cue.Set = "bodyfall"; cue.Speed *= 1.25; cue.Dull = 1200; return true;
                 case "spear": cue.Set = "stab"; cue.Better = "straw-stab"; return true;
@@ -287,6 +294,8 @@ namespace Hacs.Story
                 case "shutter": cue.Set = "door-slam"; cue.Better = "shutter"; cue.Speed *= 1.35; return true;
                 case "snowfall": cue.Tone = "snowfall"; cue.Better = "snowfall"; return true;
                 case "embers": cue.Tone = "embers"; cue.Better = "embers"; return true;
+                // (a board under one who stands on it and shifts his weight)
+                case "creak": cue.Set = "floor-creak"; cue.Better = "floor-creak"; cue.Speed = 1; return true;
                 case "dog": cue.Tone = "dog"; cue.Better = "dog"; cue.Dull = 900; return true;
                 default: return false;
             }

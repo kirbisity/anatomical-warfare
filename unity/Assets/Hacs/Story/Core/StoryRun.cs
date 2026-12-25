@@ -29,9 +29,11 @@ namespace Hacs.Story
         }
 
         /// <summary>A new run from the level's start; with a stage, its world is made.</summary>
-        public static StoryRun Begin(StoryLevel level, StoryStage stage = null)
+        public static StoryRun Begin(StoryLevel level, StoryStage stage = null, string who = null)
         {
             var run = new StoryRun(level, stage) { Facts = StoryRules.Begin(level) };
+            // (who is played, where the level gives a choice: a fact like any other, so that endings and the save have it)
+            if (level.Settings.Players.Count > 0) run.Facts.Flags.Add((level.Settings.Players.Find(p => p.Id == who) ?? level.Settings.Players[0]).Flag);
             stage?.Make(run.Facts, null, 0);
             if (level.Settings.StartSay != null) run.Told.Add(new StoryTold { Type = "say", Word = level.Settings.StartSay, Id = "start" });
             run.LastSave = run.Save();
@@ -42,11 +44,13 @@ namespace Hacs.Story
 
         /// <summary>
         /// The night as it stands, for a player who leaves the game: this moment's save with the last fire's inside it, so that a later fall still wakes him there. Null where it is not kept:
-        /// while somebody is after him, while he lies, and once it is over.
+        /// while somebody is after him, while he lies struck down, in the black of its beginning, and once it is over.
         /// </summary>
         public string Left()
         {
             if (Stage == null || Ended != null || Down || Stage.World.Fighters[0].State != "up" || Stage.Minds.AnyAlert()) return null;
+            // (nor in the black of the beginning: a night taken up again has none of it, and would begin in the middle of the scream)
+            if (Stage.Place.Opening != null && Stage.Place.Opening.Dark(Stage.World) > 0) return null;
             return LeftHead + LastSave.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}\n" + LastSave + Save();
         }
 
@@ -58,30 +62,29 @@ namespace Hacs.Story
         {
             try
             {
-                if (text != null && text.StartsWith(LeftHead, StringComparison.Ordinal))
-                {
-                    int line = text.IndexOf('\n');
-                    int length = int.Parse(text.Substring(LeftHead.Length, line - 1 - LeftHead.Length), System.Globalization.CultureInfo.InvariantCulture);
-                    StorySave.Of(text.Substring(line + 1, length));
-                    text = text.Substring(line + 1 + length);
-                }
-                StorySave.Of(text);
+                string now = Now(text, out string last);
+                if (!ReferenceEquals(now, last)) StorySave.Of(last);
+                StorySave.Of(now);
                 return true;
             }
             catch (Exception e) when (!(e is OutOfMemoryException)) { return false; }
         }
 
+        /// <summary>The save of the moment out of a text that may be one left in the middle of the night (Left), and the last fire's; of any other the text itself, twice.</summary>
+        public static string Now(string text, out string last)
+        {
+            last = text;
+            if (text == null || !text.StartsWith(LeftHead, StringComparison.Ordinal)) return text;
+            int line = text.IndexOf('\n');
+            int length = int.Parse(text.Substring(LeftHead.Length, line - 1 - LeftHead.Length), System.Globalization.CultureInfo.InvariantCulture);
+            last = text.Substring(line + 1, length);
+            return text.Substring(line + 1 + length);
+        }
+
         /// <summary>The run a save holds; with a stage, its world is loaded and bound again.</summary>
         public static StoryRun Load(StoryLevel level, string text, StoryStage stage = null)
         {
-            string last = text;
-            if (text != null && text.StartsWith(LeftHead, StringComparison.Ordinal))
-            {
-                int line = text.IndexOf('\n');
-                int length = int.Parse(text.Substring(LeftHead.Length, line - 1 - LeftHead.Length), System.Globalization.CultureInfo.InvariantCulture);
-                last = text.Substring(line + 1, length);
-                text = text.Substring(line + 1 + length);
-            }
+            text = Now(text, out string last);
             StorySave save = StorySave.Of(text);
             if (save.Level != level.Id) throw new FormatException("the save is of " + save.Level + ", not of " + level.Id);
             var run = new StoryRun(level, stage) { Facts = save.Facts, LastSave = last };

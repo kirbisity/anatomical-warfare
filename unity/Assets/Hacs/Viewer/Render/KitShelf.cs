@@ -49,6 +49,8 @@ namespace Hacs.Viewer
         public readonly KitModel[] Levels = new KitModel[3];
         public BoneFrame[] Bind;
         public double HeadRadius;
+        /// <summary>The girths of the body it was made on (<see cref="KitBodies.GirthOf"/>).</summary>
+        public double[] Girths;
         public string[] Replaces;
         public KitCover[] Covers;
         /// <summary>How far it is let out for a stout man, over its own body.</summary>
@@ -110,11 +112,17 @@ namespace Hacs.Viewer
             { "samuraiTosei/2@pyongyang", "SamuraiTosei" },
             { "samuraiTosei/2@byeokjegwan", "SamuraiTosei" },
             { "samuraiTosei/2@sekigahara", "SamuraiTosei" },
+            // (all black, under buffalo horns and a snarling mask: The Last Night's big men, demonOdachi and torchSamurai)
+            { "samuraiTosei/9", "NightPatrol" },
+            // (the father and the daughter of The Last Night, each kit made on that one's own starved body)
+            { "joseonCivilian/0", "FugitiveFather" }, { "joseonCivilian/1", "FugitiveDaughter" },
             // (russet, under the same bowl, which has no crest)
             { "samuraiTosei/1@pyongyang", "SamuraiTosei-helmet.crest" },
             { "samuraiTosei/1@byeokjegwan", "SamuraiTosei-helmet.crest" },
             { "samuraiTosei/1@sekigahara", "SamuraiTosei-helmet.crest" },
         };
+        /// <summary>The kits made on a woman's body: a woman wears these and no other, a man none of them.</summary>
+        private static readonly HashSet<string> Womens = new HashSet<string> { "FugitiveDaughter" };
         private static readonly KitWearers Worn = new KitWearers(Wearers);
         // (each duellist's corner by his dress record: the shelf is asked with that alone)
         private static readonly Dictionary<DressInputs, int> Carded = new Dictionary<DressInputs, int>();
@@ -139,6 +147,7 @@ namespace Hacs.Viewer
             { "KnightGothic", new[] { "top", "top", "corner", "armor" } },
             // (his main cloth is the lacing of his lames; the white is his helmet's hair, his sash and cords)
             { "SamuraiTosei", new[] { "lace", "top", "cloth2", "armor" } },
+            { "NightPatrol", new[] { "lace", "top", "cloth2", "armor" } },
             // (the jupon in his side's colour and, in its shade, the arming cotte; the jupon's sleeves; his belt)
             { "KnightBascinet", new[] { "cloth", "cloth2", "leather", "armor" } },
         };
@@ -146,7 +155,7 @@ namespace Hacs.Viewer
         /// The kits whose hands are whole and closed, and what the game's own jointed ones wear in their place (HandForm.HandWear) on a man it draws those of: the gauntlets of the kit's
         /// harness, whichever his outfit's design has.
         /// </summary>
-        private static readonly Dictionary<string, string> Hands = new Dictionary<string, string> { { "KnightGothic", "gothic" }, { "SamuraiTosei", "tekko" }, { "KnightBascinet", "hourglass" } };
+        private static readonly Dictionary<string, string> Hands = new Dictionary<string, string> { { "KnightGothic", "gothic" }, { "SamuraiTosei", "tekko" }, { "NightPatrol", "tekko" }, { "KnightBascinet", "hourglass" } };
         public static string HandsOf(string kit) => Hands.TryGetValue(kit, out string worn) ? worn : null;
 
         /// <summary>
@@ -158,6 +167,7 @@ namespace Hacs.Viewer
             { "KnightGothic", new[] { Round(Rig.Pelvis, 0.24, 0.45), Round(Rig.LThigh, -0.4, -0.08), Round(Rig.RThigh, -0.4, -0.08) } },
             // (the nape beside his spine rides the collar bones, and stood out through the under-dress's collar)
             { "SamuraiTosei", new[] { Round(Rig.LClavicle, -0.6, 0.4), Round(Rig.RClavicle, -0.6, 0.4) } },
+            { "NightPatrol", new[] { Round(Rig.LClavicle, -0.6, 0.4), Round(Rig.RClavicle, -0.6, 0.4) } },
         };
         // (the family's, the officer's and all: a coat closed at the collar, and bare wrists inside the sleeves' ends)
         private static readonly KitCover[] FamilyHidden = { Round(Rig.LClavicle, 0.12, 0.45), Round(Rig.RClavicle, 0.12, 0.45), Behind(Rig.Chest, 0.8, 0.97) };
@@ -199,11 +209,13 @@ namespace Hacs.Viewer
         /// <summary>The kit a man of this dress wears, or null (none for his outfit, no file, one that cannot be read, or the switch off). The main thread's.</summary>
         public static KitSet Of(DressInputs dress)
         {
-            if (!On || dress == null || dress.Female) return null;
+            if (!On || dress == null) return null;
             string name = NameOf(dress);
             if (name == null) return null;
             int less = name.IndexOf('-');
             if (less >= 0) name = name.Substring(0, less);
+            // (the harnesses are made on a man's body)
+            if (dress.Female != Womens.Contains(name)) return null;
             if (!Sets.TryGetValue(name, out KitSet set)) Sets[name] = set = Load(name);
             return set;
         }
@@ -264,7 +276,7 @@ namespace Hacs.Viewer
                 {
                     KitFile read = FileOf(name, LevelNames[level]);
                     if (read == null) continue;
-                    set.Bind ??= KitBodies.Bind(read.Body, out set.HeadRadius) ?? throw new InvalidDataException(file + ": made on a body '" + read.Body + "' not known here");
+                    set.Bind ??= KitBodies.Bind(read, out set.HeadRadius, out set.Girths) ?? throw new InvalidDataException(file + ": made on a body '" + read.Body + "' not known here");
                     set.Levels[level] = new KitModel(read, set.Bind);
                     // (the nearest level's covers and what it brings are the kit's: its levels are one kit)
                     set.Covers ??= read.Covers;
@@ -364,7 +376,7 @@ namespace Hacs.Viewer
             KitEdges edges = coarse ? new KitEdges(kit) : null;
             int n = coarse ? edges.Distance.Length : kit.Vertices;
             float[] position = kit.Position, normal = kit.Normal, uv = kit.Uv, sway = kit.Sway, weight = kit.Weights;
-            byte[] zoneOf = kit.Zone, partOf = kit.Part, sideOf = kit.Side;
+            byte[] zoneOf = kit.Zone, partOf = kit.Part, sideOf = kit.Side, sootOf = kit.Soot;
             int[] boneOf = kit.BoneIndex, index = coarse ? edges.Index : kit.Index;
             if (coarse)
             {
@@ -375,6 +387,7 @@ namespace Hacs.Viewer
                 zoneOf = edges.Grown(zoneOf);
                 partOf = edges.Grown(partOf);
                 sideOf = edges.Grown(sideOf);
+                if (sootOf != null) sootOf = edges.Grown(sootOf);
                 edges.Grown(kit.BoneIndex, kit.Weights, out boneOf, out weight);
             }
             var points = new Vector3[n];
@@ -386,7 +399,7 @@ namespace Hacs.Viewer
             var bones = new List<Vector4>(n);
             var weights = new List<Vector4>(n);
             var zones = new KitZone[kit.Zones.Length * kit.Parts.Length];
-            for (int z = 0; z < zones.Length; z++) zones[z] = coarse ? KitZone.Coarse(kit.Kit, kit.Parts[z / kit.Zones.Length], kit.Zones[z % kit.Zones.Length]) : KitZone.Named(kit.Zones[z % kit.Zones.Length]);
+            for (int z = 0; z < zones.Length; z++) zones[z] = coarse ? KitZone.Coarse(kit.Kit, kit.Parts[z / kit.Zones.Length], kit.Zones[z % kit.Zones.Length]) : KitZone.Of(kit.Kit, kit.Zones[z % kit.Zones.Length]);
             for (int v = 0; v < n; v++)
             {
                 KitZone zone = zones[partOf[v] * kit.Zones.Length + zoneOf[v]];
@@ -395,6 +408,7 @@ namespace Hacs.Viewer
                 // (an inner face, seen up a hem or into a sleeve, is in the piece's own shade)
                 // (a brigandine's plates: their side is 2 and the mm to the panel's edge, 0.2 m in the colour's alpha)
                 float shade = sideOf[v] == 1 ? 0.6f : 1f;
+                if (sootOf != null) shade *= 1f - 0.78f * sootOf[v] / 255f;
                 colours[v] = new Color(zone.R * shade, zone.G * shade, zone.B * shade, coarse ? edges.Distance[v] / KitEdges.Most : zone.Finish == KitZone.Plates && sideOf[v] > 1 ? (sideOf[v] - 2) * 0.005f : 1f);
                 flat[v] = new Vector2(uv[v * 2], uv[v * 2 + 1]);
                 float closer = zone.Closer > 0 ? zone.Closer : 1f;

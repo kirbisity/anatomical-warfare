@@ -75,6 +75,8 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             /// <summary>Whether the ground keeps marks (<see cref="Prints"/>): the place's, PlaceDress.Tracks.</summary>
             public bool Tracks;
+            /// <summary>Where on such ground none is kept all the same (a floor, a step, a street trodden hard): asked at each mark; null: it is kept everywhere.</summary>
+            public Func<Vector3, bool> Keeps;
             /// <summary>The two men the cut follows: both are "the player" for the feel and the lit sparks (a duel's every meeting is near).</summary>
             public int A = 0, B = 1;
             /// <summary>The ground's looseness: GROUND_DUST.loose of the place times its dryness (<see cref="ImpactRules.LooseOf"/>, <see cref="ImpactRules.DryShare"/>). At or under 0.02 the page raises none.</summary>
@@ -395,7 +397,7 @@ namespace Hacs.Viewer.Showcase.Fx
                                 if ((new Vector2(at.x - printed[slot].x, at.z - printed[slot].z)).sqrMagnitude > 0.012f)
                                 {
                                     printed[slot] = at;
-                                    Prints.Add(new Print { Seconds = seconds, At = new Vector3(at.x + way[slot].x * ImpactRules.PrintAhead, floor, at.z + way[slot].y * ImpactRules.PrintAhead), WayX = way[slot].x, WayZ = way[slot].y, Size = ImpactRules.PrintFoot, Foot = true, Man = man });
+                                    if (options.Keeps == null || options.Keeps(at)) Prints.Add(new Print { Seconds = seconds, At = new Vector3(at.x + way[slot].x * ImpactRules.PrintAhead, floor, at.z + way[slot].y * ImpactRules.PrintAhead), WayX = way[slot].x, WayZ = way[slot].y, Size = ImpactRules.PrintFoot, Foot = true, Man = man });
                                 }
                             }
                         }
@@ -414,7 +416,7 @@ namespace Hacs.Viewer.Showcase.Fx
                             if (options.Tracks && index >= 2 && strength > 0f && (new Vector2(at.x - printed[slot].x, at.z - printed[slot].z)).sqrMagnitude > 0.012f)
                             {
                                 printed[slot] = at;
-                                Prints.Add(new Print { Seconds = seconds, At = new Vector3(at.x, floor, at.z), WayX = way[slot].x, WayZ = way[slot].y, Size = ImpactRules.PrintBody * Mathf.Pow(weight, 0.7f), Man = man });
+                                if (options.Keeps == null || options.Keeps(at)) Prints.Add(new Print { Seconds = seconds, At = new Vector3(at.x, floor, at.z), WayX = way[slot].x, WayZ = way[slot].y, Size = ImpactRules.PrintBody * Mathf.Pow(weight, 0.7f), Man = man });
                             }
                             moving[slot] = false;
                             peak[slot] = 0f;
@@ -425,7 +427,7 @@ namespace Hacs.Viewer.Showcase.Fx
                             while (owed[slot] >= 1f)
                             {
                                 owed[slot] -= 1f;
-                                if (options.Tracks) Prints.Add(new Print { Seconds = seconds, At = new Vector3(at.x, floor, at.z), WayX = way[slot].x, WayZ = way[slot].y, Size = ImpactRules.PrintBody * Mathf.Pow(weight, 0.7f) * 0.8f, Man = man });
+                                if (options.Tracks && (options.Keeps == null || options.Keeps(at))) Prints.Add(new Print { Seconds = seconds, At = new Vector3(at.x, floor, at.z), WayX = way[slot].x, WayZ = way[slot].y, Size = ImpactRules.PrintBody * Mathf.Pow(weight, 0.7f) * 0.8f, Man = man });
                                 Grounds.Add(new Ground { Seconds = seconds, At = new Vector3(at.x, floor, at.z), DriftX = v.x * 0.3f, DriftZ = v.z * 0.3f, Strength = Mathf.Min(1f, (level - ImpactRules.Slide) / 4f) * 0.5f, Weight = weight, Count = 1, Trail = true, Man = man, Part = index });
                             }
                         }

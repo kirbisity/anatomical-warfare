@@ -35,6 +35,8 @@ namespace Hacs.Viewer.Audio
         public const double StepRadius = 60;
         /// <summary>The air at the ear where the game says (the story sets it while it is played), or null: the place's own beds.</summary>
         public static AirRule Air;
+        /// <summary>The player's breath is sounded by the story, which knows when he holds it: the fight's own breath of his is left out.</summary>
+        public static bool StoryBreath;
 
         /// <summary>Whether the game has a recording of that set.</summary>
         public bool HasSet(string set) => Clips != null && Clips.Ready(set) && (Recordings || !Recorded(set));
@@ -460,6 +462,7 @@ namespace Hacs.Viewer.Audio
             {
                 Director.Steps = _replaying ? null : Steps;
                 Director.Air = Air;
+                Director.PlayerBreathes = _replaying || !StoryBreath;
                 if (_replaying) Again(step);
                 Director.Tick(now, step, _replaying ? _again : _events, _replaying ? _then : _fighters);
                 if (!_replaying) _events.Clear();

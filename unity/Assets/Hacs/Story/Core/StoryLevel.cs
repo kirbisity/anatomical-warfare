@@ -250,6 +250,8 @@ namespace Hacs.Story
         public string StartSay;
         /// <summary>The player's body: a preset of the cast (Content LevelPresets).</summary>
         public string Player = "forger";
+        /// <summary>The people it can be played as, where there is a choice (the first where nobody has chosen); none: `Player`.</summary>
+        public readonly List<StoryPerson> Players = new List<StoryPerson>();
         /// <summary>The player's own clothes over that body's (an outfit's kind and design); null: the preset's.</summary>
         public string PlayerOutfit, PlayerName;
         /// <summary>His own age and looks over the preset's (skinColor, hairColor, facialHair, eyeColor...); null: the preset's.</summary>
@@ -312,7 +314,12 @@ namespace Hacs.Story
         }
 
         /// <summary>The story of that id in the content pack: stories/&lt;id&gt;/level.json.</summary>
-        public static StoryLevel Load(DataFolder content, string id) => Of(content.Parse("stories/" + id + "/level.json"));
+        public static StoryLevel Load(DataFolder content, string id)
+        {
+            // (the level's points are turned as they are read, as the place's are: the story's plan first)
+            StoryPlace.Plan(content, id);
+            return Of(content.Parse("stories/" + id + "/level.json"));
+        }
 
         /// <summary>A level from its file's root node. Throws FormatException naming every fault (Check).</summary>
         public static StoryLevel Of(DataNode root)
@@ -337,6 +344,8 @@ namespace Hacs.Story
             set.StartTide = s["start_tide"].Text();
             if (s.Has("start_say")) set.StartSay = s["start_say"].Text();
             if (s.Has("player")) set.Player = s["player"].Text();
+            if (s.Has("players")) for (int i = 0; i < s["players"].Count; i++) set.Players.Add(StoryPerson.Of(s["players"][i]));
+            if (set.Players.Count > 0) set.Player = set.Players[0].Preset;
             if (s.Has("player_name")) set.PlayerName = s["player_name"].Text();
             if (s.Has("player_age")) set.PlayerAge = s["player_age"].Number();
             if (s.Has("player_look")) foreach (KeyValuePair<string, DataNode> look in s["player_look"].Members) set.PlayerLook.Add(new KeyValuePair<string, string>(look.Key, look.Value.Text()));

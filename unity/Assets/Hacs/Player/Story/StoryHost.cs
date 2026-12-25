@@ -118,6 +118,9 @@ namespace Hacs.Player
         }
 
         /// <summary>The run a press of Story starts: the story from its save where there is one (<paramref name="fresh"/>: from its beginning).</summary>
+        /// <summary>(a proof's only: -hacsFrom SECONDS) A fresh night is begun this many seconds in (StoryGame "from"). 0: at its beginning, as every game.</summary>
+        public static double From;
+
         public static GameRequest Request(string id, bool fresh)
         {
             string save = fresh ? null : SavedText(id);
@@ -127,7 +130,8 @@ namespace Hacs.Player
             return new GameRequest
             {
                 Mode = GameModeKeys.Story, Key = "story-" + id, Seed = 1, PlayAs = 0, Place = setting.Place,
-                Fight = "{\"stage\":{\"story\":" + Quote(id) + ",\"save\":" + (save == null ? "null" : Quote(save)) + "}}",
+                Fight = "{\"stage\":{\"story\":" + Quote(id) + ",\"save\":" + (save == null ? "null" : Quote(save))
+                    + (From > 0 ? ",\"from\":" + From.ToString(System.Globalization.CultureInfo.InvariantCulture) : "") + "}}",
                 Title = Word("story." + id + ".title", setting.Title ?? id), Kicker = Word("story." + id + ".kicker", setting.Kicker),
                 Line = Word("story." + id + ".line", setting.Line ?? ""),
             };
@@ -157,6 +161,7 @@ namespace Hacs.Player
                 Place = setting.Place;
                 PlaceHours.Hour = setting.Hour;
                 PlaceHours.Weather = setting.Weather;
+                setting.On?.Invoke();
                 // (the places' dress table reads each coast's own bare ground as it is first made: made now, before the story's coast stands in)
                 if (Place != null) PlaceDress.For(Place);
                 CoastPlace.StoryCoast = setting.Coast?.Invoke();
@@ -176,28 +181,26 @@ namespace Hacs.Player
             else if (phase == GamePhase.Menu && _armed)
             {
                 _armed = false;
+                // (what the story stood goes with it: its screens held a later battle, and its floors and sounds went on for it)
+                foreach (GameObject old in Resources.FindObjectsOfTypeAll<GameObject>()) if (old != null && old.name == "Anatomical Warfare story" && old.transform.parent == null) UnityEngine.Object.DestroyImmediate(old);
+                bool lit = Setting(Playing).Night != null;
+                Setting(Playing).Off?.Invoke();
                 Playing = null;
                 PlaceHours.Hour = _hour;
                 PlaceHours.Weather = _weather;
                 CoastPlace.StoryCoast = null;
                 BattleHud.FoeShown = null;
                 PlaceDress.Over = null;
-                if (Place != null) PlaceWeatherLook.Nights.Remove(Place);
+                // (only the night this story lent the place: one that had its own there has put it back itself)
+                if (Place != null && lit) PlaceWeatherLook.Nights.Remove(Place);
                 Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = 1f;
                 HacsAudio.Steps = null;
                 BattleHud.PadTakes = null;
                 ShowcaseDirector.PlaceCameraWorld = null;
-                // (nothing of the story outlives it: its ground, lights, screen, air and water are kept from the scene's save and so from its unloading; a battle after it would stand in them)
-                Clear();
+                // (and the wire says nothing, no stage game stands: a battle after it is a battle)
                 Wire.Publish(null);
                 CSharpSim.Data.Stage = null;
             }
-        }
-
-        private static void Clear()
-        {
-            foreach (GameObject old in Resources.FindObjectsOfTypeAll<GameObject>())
-                if (old != null && old.name == "Anatomical Warfare story" && old.transform.parent == null) UnityEngine.Object.Destroy(old);
         }
 
         // Dunnottar's ground under the coastal fort's key: dark wet turf on the mainland, the rock's own brown-red pudding stone, no sand.
@@ -270,6 +273,7 @@ namespace Hacs.Player
             var stood = new GameObject("Anatomical Warfare story") { hideFlags = HideFlags.DontSave };
             stood.AddComponent<StoryGround>().Story = Playing;
             stood.AddComponent<StoryScreen>().Story = Playing;
+            if (Setting(Playing).Cards) stood.AddComponent<StoryCards>().Story = Playing;
             stood.AddComponent<StoryAudio>().Story = Playing;
             stood.AddComponent<StoryWater>().Story = Playing;
         }

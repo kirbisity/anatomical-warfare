@@ -239,7 +239,8 @@ const generated = {}; // the files this writes: name -> text
 }
 `;
   // (w4s: _HEAD_BANK, a crowd's painted heads drawn from HeadRenderer's banks, every pass: see HacsUrp.hlsl)
-  generated['Face.shader'] = gen('Hacs/Showcase/Face', `${I}#define HACS_FIGURE\n${I}#pragma multi_compile_local_vertex _ _HEAD_BANK`, '', '', { include: 'HacsFaceSurf.g.hlsl', properties: propertiesOf(p), pragmas: `${I}#pragma multi_compile _ _PAINTED\n` });
+  // (HacsFaceHard.hlsl: soot, hollows and dry lips laid over the generated surface; it names the generated function HacsFaceSurface and defines HacsSurface)
+  generated['Face.shader'] = gen('Hacs/Showcase/Face', `${I}#define HACS_FIGURE\n${I}#pragma multi_compile_local_vertex _ _HEAD_BANK`, '', '', { include: 'HacsFaceHard.hlsl', properties: propertiesOf(p), pragmas: `${I}#pragma multi_compile _ _PAINTED\n` });
 }
 
 // ---- Hacs/Helm (HacsHelm.shader): the helmets, plumes, crests and scabbards

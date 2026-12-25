@@ -66,9 +66,10 @@ namespace Hacs.Viewer
         /// </summary>
         public uint ViewSeed = FaceRig.DrawViewSeed();
 
-        private void AttachFace(Man man, HeadMesh head, HeadGeometry geometry, int fighter)
+        private void AttachFace(Man man, HeadMesh head, HeadGeometry geometry, int fighter, Hardship hard = null)
         {
             HeadFace face = Gained(new HeadFace(geometry, _data.Skull, fighter, true, ViewSeed));
+            face.Hard = hard;
             man.Face = face;
             // (the whole head's points: the skull's are moved each frame, the ears' kept as they were made: a mesh given fewer vertices than its triangles reference is
             // an error in this Unity, logged every frame and the faces left as they were)
