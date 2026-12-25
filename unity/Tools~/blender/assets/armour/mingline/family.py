@@ -78,6 +78,8 @@ def made(kit):
         put(t + 'Sleeve.long', smooth_cloth(J(qing.sleeve(kit, t))))
         put(t + 'Board', qing.board(kit, side, t))
     put('apron', qing.apron(kit))
+    if not kit.far:
+        scarf.laid_over(kit, out['scarf'], [out[x + y] for y in ('padded', 'plain', 'boxed') for x in ('coat.', 'lSleeve.', 'rSleeve.')])
     for k, m in long_coat.panels(kit).items():
         out['long.' + k] = m
     # the robe and the limbs
