@@ -210,7 +210,7 @@ def faces(q):
 
 # ---- the pleated skirt of 1500 to 1525
 
-BASE = [(.660, .190, .198, .203), (.72, .189, .197, .202), (.80, .186, .194, .199), (.88, .179, .187, .194), (.95, .167, .174, .183), (1.00, .144, .150, .151), (1.04, .115, .118, .129), (1.066, .0865, .0820, .0950), (1.085, .0845, .0795, .0925)]
+BASE = [(.660, .190, .198, .196), (.72, .189, .197, .195), (.80, .186, .194, .192), (.88, .179, .187, .187), (.95, .167, .174, .177), (1.00, .144, .150, .151), (1.04, .115, .118, .129), (1.066, .0865, .0820, .0950), (1.085, .0845, .0795, .0925)]
 WAIST80, FOOT80, PLEATS = 1.070, .690, 20
 
 
@@ -237,7 +237,7 @@ def base_ring(kit):
         return out
     y = np.array([1.040, .865, FOOT80] if kit.near else [1.040, FOOT80]) * kit.k
     loose = {n: ((1, 3) if 'Side' in n else (6, 9)) if kit.near else (3,) for n in P}
-    R = Ring(kit, 'k80.base', 'pelvis', {n: v[0] for n, v in P.items()}, line, y, (lambda n: [leg(n, m) for m in (.001, .005)]) if kit.near else (lambda n: [leg(n, .008)]), {n: (v[1],) for n, v in P.items()},
+    R = Ring(kit, 'k80.base', 'pelvis', {n: v[0] for n, v in P.items()}, line, y, (lambda n: [leg(n, m) for m in (.006, .010)]) if kit.near else (lambda n: [leg(n, .012)]), {n: (v[1],) for n, v in P.items()},
              hold={n: v[2] for n, v in P.items()}, limits=loose, pushed=kit.pick((125, 60), (125,), 0), hang=kit.pick((.55, .5), (.55,), 0), slide=kit.pick((.010, 0.0), (.010,), 0), ground=True)
     kit.chains['k80.base'] = R
     return R
@@ -255,7 +255,7 @@ def base_on(kit, y, phi, out=0.0, pleated=True):
     y, phi = (np.array(x, float) for x in np.broadcast_arrays(y, phi))
     L = np.array(BASE)
     r = oval(phi, *[np.interp(y, L[:, 0], L[:, i]) for i in (1, 2, 3)], n=2.1)
-    fold = -smooth(1.064, .95, y) * (.0120 if kit.near and pleated else 0) * np.clip(-np.cos(phi * PLEATS), 0, 1) ** .8
+    fold = -smooth(1.064, .95, y) * (.0085 if kit.near and pleated else 0) * np.clip(-np.cos(phi * PLEATS), 0, 1) ** .8
     r = r + fold + out
     c, s = np.cos(phi), np.sin(phi)
     p = np.stack([-.022 + r * c, y, r * s], -1) * kit.k

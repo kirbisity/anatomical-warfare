@@ -5,7 +5,10 @@ outer's outside, where the outer has surface over it (not past its edge). `solid
 
 What cannot be judged is said, never dropped (2026-12-25: a thigh stood a hand's length out of a skirt and the test, which looked no farther than 5 cm, called it 9 mm). Every program that measures prints at its
 end, for each `over` pair, how many of the inner's watched points lay in some pose farther from the outer than REACH ("beyond"), and how many nearest to its rim ("past its edge": a thigh out of a skirt's hem is
-there, and so is one that came out at its side: look at a picture)."""
+there, and so is one that came out at its side: look at a picture).
+
+And what only lies beside a raised edge (a shoulder one sees in beneath a lifted cape) is told from what stands through the cloth: through it, the inner surface must cross the outer one somewhere. Where a patch of
+standing-out points has sound points round it and nothing of it crosses, it is not in the figures but in the printed list, as "beside". A piece that is out as a whole crosses nothing either, so it stays an alarm."""
 import atexit
 import numpy as np
 from core import B, BONES, lbs, nearest_on
@@ -119,20 +122,21 @@ REACH = .15                     # how far a point may stand from a piece and sti
 NOT_JUDGED = {}                  # {(inner, outer): {'watched', 'beyond', 'farthest', 'edge'}: the most of any pose}
 
 
-def note(pair, watched, beyond, farthest, edge):
-    e = NOT_JUDGED.setdefault(pair, {'watched': 0, 'beyond': 0, 'farthest': 0.0, 'edge': 0})
-    for k, v in (('watched', watched), ('beyond', beyond), ('farthest', farthest), ('edge', edge)):
+def note(pair, watched, beyond, farthest, edge, beside=0, high=0.0):
+    e = NOT_JUDGED.setdefault(pair, {'watched': 0, 'beyond': 0, 'farthest': 0.0, 'edge': 0, 'beside': 0, 'high': 0.0})
+    for k, v in (('watched', watched), ('beyond', beyond), ('farthest', farthest), ('edge', edge), ('beside', beside), ('high', high)):
         e[k] = max(e[k], v)
 
 
 @atexit.register
 def not_judged():
     """Printed at the end of whatever measured."""
-    rows = sorted(((k, e) for k, e in NOT_JUDGED.items() if e['beyond'] or e['edge']), key=lambda x: (-x[1]['beyond'], -x[1]['edge']))
+    rows = sorted(((k, e) for k, e in NOT_JUDGED.items() if e['beyond'] or e['edge'] or e['beside']), key=lambda x: (-x[1]['beyond'], -x[1]['edge']))
     if NOT_JUDGED:
         print('NOT JUDGED (the most in any one pose, of the points watched; look at a picture of these): ' + ('nothing' if not rows else ''))
         for (a, b), e in rows:
-            print('  %s > %s: %d beyond %.0f cm%s, %d past its edge, of %d' % (a, b, e['beyond'], REACH * 100, ' (the farthest %.0f cm)' % (e['farthest'] * 100) if e['beyond'] else '', e['edge'], e['watched']), flush=True)
+            print('  %s > %s: %d beyond %.0f cm%s, %d past its edge%s, of %d' % (a, b, e['beyond'], REACH * 100, ' (the farthest %.0f cm)' % (e['farthest'] * 100) if e['beyond'] else '', e['edge'],
+                                                                              ', %d beside it, up to %.0f mm, nothing crossing' % (e['beside'], e['high'] * 1000) if e['beside'] else '', e['watched']), flush=True)
 
 
 def heights(points, outer, info=None, reach=REACH, why=None):
@@ -152,6 +156,61 @@ def heights(points, outer, info=None, reach=REACH, why=None):
     if why is not None:
         why.update(far=far, edge=edge & ~far, away=away)
     return np.where(edge | far, np.nan, h)
+
+
+def crossing(a, b, outer, chunk=64):
+    """Which of the lines from points `a` to `b` pass through a face of the outer mesh."""
+    lo, hi = np.minimum(a, b).min(0) - .002, np.maximum(a, b).max(0) + .002
+    t = outer.v[outer.f]
+    t = t[((t.max(1) > lo) & (t.min(1) < hi)).all(1)]
+    out = np.zeros(len(a), bool)
+    if not len(t):
+        return out
+    e1, e2 = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]
+    for i in range(0, len(a), chunk):
+        o, d = a[i:i + chunk, None], (b - a)[i:i + chunk, None]
+        q = np.cross(d, e2[None])
+        det = np.einsum('ijk,jk->ij', q, e1)
+        det = np.where(np.abs(det) < 1e-14, np.nan, det)
+        s = o - t[None, :, 0]
+        u = np.einsum('ijk,ijk->ij', s, q) / det
+        w = np.cross(s, np.broadcast_to(e1[None], s.shape))
+        v = np.einsum('ijk,ijk->ij', np.broadcast_to(d, w.shape), w) / det
+        k = np.einsum('ijk,jk->ij', w, e2) / det
+        out[i:i + chunk] = ((u >= 0) & (v >= 0) & (u + v <= 1) & (k >= 0) & (k <= 1)).any(1)
+    return out
+
+
+def beside(inner, at, h, outer, far=False):
+    """Of the inner's points `at` that stand out (h), those in a patch that crosses the outer nowhere and has sound points of its own surface round it."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    out = np.zeros(len(at), bool)
+    bad = np.zeros(len(inner.v), bool)
+    bad[at[np.where(np.isnan(h), -1, h) > .001]] = True
+    if not bad.any():
+        return out
+    # (points of one place are one, or every plate would fall apart at its hard edges)
+    _, same = np.unique(np.round(inner.v, 5), axis=0, return_inverse=True)
+    same = same.ravel()
+    f = inner.f
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    B_ = np.zeros(same.max() + 1, bool)
+    B_[same[bad]] = True
+    g = same[e]
+    both = B_[g].all(1)
+    n, part = connected_components(coo_matrix((np.ones(both.sum()), (g[both, 0], g[both, 1])), shape=(len(B_), len(B_))), directed=False)
+    touch = B_[g].any(1)
+    whose = np.where(B_[g[touch, 0]], part[g[touch, 0]], part[g[touch, 1]])
+    through, sound = np.zeros(n, bool), np.zeros(n, bool)
+    through[whose[crossing(inner.v[e[touch, 0]], inner.v[e[touch, 1]], outer)]] = True
+    # (sound: judged, and under it; a point that was not judged vouches for nothing)
+    fine = np.zeros(len(B_), bool)
+    fine[same[at[np.where(np.isnan(h), 1, h) <= .001]]] = True
+    fine |= far              # (`far`: of two pieces that should not meet, what is nowhere near is sound too)
+    sound[whose[(fine & ~B_)[g[touch]].any(1)]] = True
+    ok = sound & ~through
+    return bad[at] & ok[part[same[at]]]
 
 
 def worst(h, points, sign=1):
@@ -180,17 +239,29 @@ def measure(meshes, pairs, mats, under, his=None, within=None):
         for n in (a, b):
             if n not in now:
                 now[n] = posed(meshes[n], his[1] if his and n in his[0] else mats)
-        p = now[a].v[under[a, b]] if how == 'over' else now[a].v
+        at = np.nonzero(under[a, b])[0] if how == 'over' else np.arange(len(now[a].v))
+        p = now[a].v[at]
         if within and (a, b) in within:
-            p = p[within[a, b](p, mats)]
+            at = at[within[a, b](p, mats)]
+            p = now[a].v[at]
         if how == 'solid':                      # (what is nowhere near cannot be inside)
             lo, hi = now[b].v.min(0) - .03, now[b].v.max(0) + .03
-            p = p[((p > lo) & (p < hi)).all(1)]
+            near = ((p > lo) & (p < hi)).all(1)
+            at, p = at[near], p[near]
         if not len(p):
             out[a, b] = (0.0, None, 0)
             continue
         why = {}
-        out[a, b] = worst(heights(p, now[b], why=why), p, 1 if how == 'over' else -1)
+        h = heights(p, now[b], why=why)
         if how == 'over':
-            note((a, b), len(p), int(why['far'].sum()), float(why['away'].max()), int(why['edge'].sum()))
+            lie = beside(now[a], at, h, now[b])
+            note((a, b), len(p), int(why['far'].sum()), float(why['away'].max()), int(why['edge'].sum()), int(lie.sum()), float(h[lie].max()) if lie.any() else 0.0)
+            h = np.where(lie, np.nan, h)
+        else:
+            # (behind an open plate's back is not in it, unless it goes through: an arm's plates before the chest lay "14 cm deep" in the plate round the neck)
+            lie = beside(now[a], at, -h, now[b], True)
+            if lie.any():
+                note((a, b), len(p), 0, 0.0, 0, int(lie.sum()), float((-h[lie]).max()))
+            h = np.where(lie, np.nan, h)
+        out[a, b] = worst(h, p, 1 if how == 'over' else -1)
     return out
