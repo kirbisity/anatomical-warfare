@@ -30,6 +30,8 @@ namespace Hacs.Sim.Tests
                 if (JsMath.Hypot(man.RootVelocity[0], man.RootVelocity[1]) > 0.1) continue;
                 double foe = world.Fighters.Where(other => other.Corner != man.Corner && other.State != "out").Select(other => Apart(At(other), At(man))).Aggregate(double.PositiveInfinity, Js.Min);
                 if (foe < 15) continue;
+                // (At ease as the intent has him, and on his feet: a man crawling off with a ball in his leg is up, and bent to the floor.)
+                if ((double)restField.GetValue(man) < 0.9 || man.Crawling == true || man.Running == true || man.Move != 0) continue;
                 double H = (double)man.Body.HeightM;
                 List<double[]> d = man.Desired;
                 width.Add(System.Math.Abs(d[P.LFoot][2] - d[P.RFoot][2]) / H);

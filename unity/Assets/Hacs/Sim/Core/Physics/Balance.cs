@@ -123,6 +123,12 @@ namespace Hacs.Sim.Physics
             return vec.Of(foot.Step.To[0], at[1], foot.Step.To[2]);
         }
         // (TEMP, for the before and after on the second PC; goes with the lane's last commit.)
+        /// <summary>BaseFoot with an array of its own (the leash's, Roots.LeashShare, which keeps none either but has no pool at hand).</summary>
+        internal static double[] BaseFoot(Fighter fighter, Foot foot, int index)
+        {
+            if (TEMP_OldBase || foot.Step?.To == null) return RootsFeetPlaceholders.Point(fighter.X, index);
+            return new[] { foot.Step.To[0], fighter.X[index * 3 + 1], foot.Step.To[2] };
+        }
         private static readonly bool TEMP_OldBase = System.Environment.GetEnvironmentVariable("HACS_OLDBASE") == "1";
 
         /// <summary>`between(a, b)` (:5329): the middle of two particles.</summary>

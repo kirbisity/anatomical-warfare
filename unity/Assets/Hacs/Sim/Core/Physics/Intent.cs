@@ -86,12 +86,19 @@ namespace Hacs.Sim.Physics
         /// Told by what his guard goes by (RunCarry), so whatever keeps that up keeps this off. Standing or stepping: a man who shifts in his rank, steps aside or back or
         /// comes up at less than a walk with no foe near does it upright (the motion lane: he took his guard for every step, and a host dressing its ranks crouched).
         /// </summary>
+        /// <summary>How fast a man at ease who has stopped settles on one leg (per second).</summary>
+        private const double LegSettles = 0.5;
+
         private static double EaseRest(World world, Fighter fighter, double dt)
         {
             double clear = fighter.ClearFor, want = clear > RestFrom ? Js.Min(1, (clear - RestFrom) / (RestFull - RestFrom)) : 0;
             if (want > 0 && (fighter.RunPose > 0 || fighter.Brace != null || fighter.Rally != null && fighter.Punch == null || fighter.Climbing != null || !string.IsNullOrEmpty(fighter.ShieldPose)
                 || TEMP_OldEase && (fighter.Move != 0 || JsValueRead.Truthy(fighter.Strafe) || JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) > 0.3))) want = 0;
             double next = fighter.Rest + (want - fighter.Rest) * Js.Min(1, (want > fighter.Rest ? Settles : Wakes) * dt);
+            // On one leg only the man who is going nowhere: one told on (a step asked, a run asked) and held, as the rear ranks of a stalled charge, waits on both feet.
+            bool stays = want > 0 && fighter.Move == 0 && !JsValueRead.Truthy(fighter.Strafe) && fighter.Running != true && JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) < 0.3;
+            double leg = fighter.RestsLeg + ((stays ? 1 : 0) - fighter.RestsLeg) * Js.Min(1, (stays ? LegSettles : Wakes) * dt);
+            fighter.RestsLeg = leg < 0.01 && !stays ? 0 : leg;
             return fighter.Rest = next < 0.01 && want == 0 ? 0 : next;
         }
 
@@ -212,7 +219,7 @@ namespace Hacs.Sim.Physics
             keys.Set("stance"); keys.Set("twist"); keys.Set("lean"); keys.Set("dip"); keys.Set("shift"); keys.Set("headOffset"); keys.Set("guardOffset"); keys.Set("guardTight");
             ((IJsKeyLogged)intent).KeyLog = keys;
             // (At ease he rests on a leg, each man his own: Intent.AtEase.cs.)
-            if (rest > 0 && !TEMP_OldStand) RestOnALeg(world, fighter, intent, rest);
+            if (rest > 0 && !TEMP_OldStand) RestOnALeg(world, fighter, intent, rest * fighter.RestsLeg);
             if (runPose > 0)
             {
                 // Running: the guard's sway gives way to the run's lean into the stride; walking, the same pose by the walk's share (gait.js gaitPose).

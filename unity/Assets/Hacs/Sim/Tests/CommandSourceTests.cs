@@ -437,7 +437,19 @@ namespace Hacs.Sim.Tests
                 List<Fighter> placed = Hearing(men).FindAll(fighter => PlaceOf(command, fighter) != null);
                 Assert.That(placed.Count >= men.Count - 3, shape + ": " + placed.Count + " placed of " + men.Count);
                 List<double> off = placed.ConvertAll(fighter => Apart(At(fighter), PlaceOf(command, fighter)));
-                Assert.That(Mean(off) < 0.5, shape + ": " + Mean(off) + " m off their places");
+                // (Who is off his place, and what he is at: the bound's own failure names them.)
+                string far = "";
+                foreach (Fighter man in placed)
+                {
+                    double away = Apart(At(man), PlaceOf(command, man));
+                    if (away < 1.5) continue;
+                    double near = world.Fighters.Where(other => other.Corner != man.Corner && other.State != "out").Select(other => Apart(At(other), At(man))).Aggregate(double.PositiveInfinity, Js.Min);
+                    far += " [" + man.Id + " " + man.Weapon?.Kind + " " + away.ToString("F1") + " m off, speed " + JsMath.Hypot(man.RootVelocity[0], man.RootVelocity[1]).ToString("F2") + " move " + man.Move + " strafe " + man.Strafe
+                        + (man.Running == true ? " running" : "") + " runPose " + man.RunPose + " foe at " + near.ToString("F1") + (man.Punch != null ? " striking" : "") + (man.Defence != null ? " defending" : "")
+                        + (man.Mount != null ? " mounted" : "") + " stamina " + man.Stamina.ToString("F2") + " feet " + (man.Feet?.L.Step != null ? "L" : "-") + (man.Feet?.R.Step != null ? "R" : "-") + "]";
+                }
+                far = " (" + off.Count(d => d >= 1.5) + " of " + off.Count + " men 1.5 m or more off; he himself " + Apart(At(player), command.Offset ?? At(player)).ToString("F1") + " m from the order's place, state " + player.State + ")" + far;
+                Assert.That(Mean(off) < 0.5, shape + ": " + Mean(off) + " m off their places" + far);
                 // Close order: the room a man keeps out of the ranks is not kept (each a file's room from the next, not ~2 m). (The
                 // median man: the wokou's arrows may already have left a hole or two in the ranks, whose neighbours stand further off.)
                 List<double> nearest = placed.ConvertAll(fighter => placed.Where(other => !ReferenceEquals(other, fighter)).Select(other => Apart(At(fighter), At(other))).Aggregate(double.PositiveInfinity, Js.Min));

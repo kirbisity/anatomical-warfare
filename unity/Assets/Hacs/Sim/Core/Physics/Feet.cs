@@ -105,7 +105,7 @@ namespace Hacs.Sim.Physics
             if (speed * seconds > 2 * SwingBehind * (fighter.Body.Lengths.Thigh + fighter.Body.Lengths.Shank)) seconds = Js.Max(spec.Seconds, 2 * SwingBehind * (fighter.Body.Lengths.Thigh + fighter.Body.Lengths.Shank) / speed);
             // (And it comes down ahead of him by as much as it will be left behind, as a walker's: at WORLD.step's lead a foot lands where his stance was half a swing ago, which a
             // quick shift never shows and a long swing would: both feet trailing him by most of a metre, his hips past his base.)
-            double lead = TEMP_NoLead ? spec.Lead : spec.Lead + (SwungLead - spec.Lead) * (seconds - spec.Seconds) / (SwingMost - spec.Seconds);
+            double lead = TEMP_NoLead || !(SwingMost > spec.Seconds) ? spec.Lead : spec.Lead + (SwungLead - spec.Lead) * (seconds - spec.Seconds) / (SwingMost - spec.Seconds);
             return With(room, spec, seconds, lead);
         }
 

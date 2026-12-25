@@ -464,7 +464,8 @@ namespace Hacs.Sim.Physics
         private static double LeashShare(Tables tables, Fighter fighter)
         {
             if (fighter.Air == true || fighter.RunPose > 0.5 || fighter.Feet == null || fighter.Feet.L.Lifted == true || fighter.Feet.R.Lifted == true) return 1;
-            double outside = Balance.OutsideBase(RootsFeetPlaceholders.Point(fighter.X, P.Pelvis), RootsFeetPlaceholders.Point(fighter.X, P.LFoot), RootsFeetPlaceholders.Point(fighter.X, P.RFoot));
+            // (A foot in a step where it is coming down, as his balance has it: Balance.BaseFoot. The motion lane.)
+            double outside = Balance.OutsideBase(RootsFeetPlaceholders.Point(fighter.X, P.Pelvis), Balance.BaseFoot(fighter, fighter.Feet.L, P.LFoot), Balance.BaseFoot(fighter, fighter.Feet.R, P.RFoot));
             Config config = tables.Config;
             double reach = config.World.Balance.Reach * (fighter.Body.Lengths.Thigh + fighter.Body.Lengths.Shank) * BalanceFooting(tables, fighter);
             CfgWorldTerrainLeash leash = config.World.Terrain.Leash;
