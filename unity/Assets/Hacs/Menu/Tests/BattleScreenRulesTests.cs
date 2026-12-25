@@ -105,6 +105,30 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
+        public void WhatWearsHimDown_IsSaidOnlyOnceItTells_HisOwnFirst()
+        {
+            Assert.That(WearWords.Blood(0.1), Is.Null);
+            Assert.That(WearWords.Head(0.15), Is.Null);
+            Assert.That(WearWords.Horse(0.2, false, false, false), Is.Null);
+            Assert.That(WearWords.Wind(0.3, false), Is.Null);
+            Assert.That(WearWords.Line(Lang.En, null, null), Is.Null, "nothing while all is well");
+            Assert.That(WearWords.Line(Lang.En, WearWords.Blood(0.5), WearWords.Head(0.5)), Is.EqualTo("Much blood lost \u00b7 Head ringing"));
+            Assert.That(WearWords.Horse(1, true, true, true), Is.EqualTo("wear.horseDown"));
+            Assert.That(WearWords.Horse(0.6, true, true, false), Is.EqualTo("wear.horseLame"));
+            Assert.That(WearWords.Wind(0.9, true), Is.Null, "a horse down has no wind to tell of");
+            foreach (string key in new[] { "wear.blood1", "wear.blood2", "wear.blood3", "wear.head1", "wear.head2", "wear.head3", "wear.horseDown", "wear.horseLame", "wear.horseBleeding", "wear.horseHurt", "wear.horseTired", "wear.horseSpent" })
+                Assert.That(HudWords.Of(Lang.Zh, key), Is.Not.EqualTo(key).And.Not.EqualTo(HudWords.Of(Lang.En, key)));
+        }
+
+        [Test]
+        public void TheMarkOverAGeneral_IsGoneNearTheEye()
+        {
+            Assert.That(GeneralMarkRules.Strength(3f), Is.EqualTo(0f));
+            Assert.That(GeneralMarkRules.Strength(7f), Is.InRange(0.1f, 0.8f));
+            Assert.That(GeneralMarkRules.Strength(40f), Is.EqualTo(0.9f));
+        }
+
+        [Test]
         public void AnArmsMood_ComesOfItsFearAndItsBroken()
         {
             Assert.That(Mood.Key(0.1, 0, 20), Is.EqualTo("mood.steady"));

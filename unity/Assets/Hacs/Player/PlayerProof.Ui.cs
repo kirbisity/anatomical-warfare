@@ -59,7 +59,7 @@ namespace Hacs.Player
             : path.StartsWith("ui-", StringComparison.Ordinal) ? WalkUi(path.Substring(3))
             : path.StartsWith("men-", StringComparison.Ordinal) ? WalkMen(path.Substring(4))
             : path.StartsWith("blood-", StringComparison.Ordinal) ? WalkBlood(path.Substring(6))
-            : path == "cards" ? WalkCards() : null;
+            : path == "zhall" ? WalkChineseAll() : path.StartsWith("marks-", StringComparison.Ordinal) ? WalkMarks(path.Substring(6)) : path == "cards" ? WalkCards() : null;
 
         private IEnumerator WalkUi(string key)
         {

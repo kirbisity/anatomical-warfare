@@ -40,10 +40,39 @@ namespace Hacs.Player
             foreach (string way in new[] { "fromLeft", "head", "fromRight", "body" }) row.Add(new PadGlyph(PadDevice.Book.KeyOf(way), PadDevice.Family));
         }
 
+        /// <summary>The buttons over a fight watched say the pad's own button while the pad is in hand, and the key's while the keys are.</summary>
+        private void PadCaps()
+        {
+            if (_root == null || _take == null) return;
+            bool played = Watch != null && Watch.Played;
+            _concludePlayed = played;
+            PadCap(_take, PadKey.A);
+            PadCap(_wide, PadKey.Y);
+            PadCap(_speed, PadKey.X);
+            // (a man played has a use for every button: the pause has it too)
+            PadCap(_conclude, played ? PadKey.Menu : PadKey.B);
+        }
+
+        private bool _concludePlayed;
+
+        private static void PadCap(Button b, PadKey key)
+        {
+            Label cap = b.Q<Label>(className: "cap");
+            if (cap != null) HudKit.Show(cap, !_onPad);
+            PadGlyph glyph = b.Q<PadGlyph>();
+            if (!_onPad) { glyph?.RemoveFromHierarchy(); return; }
+            if (glyph != null) { glyph.Set(key, PadDevice.Family); return; }
+            glyph = new PadGlyph(key, PadDevice.Family, 20f);
+            glyph.style.marginLeft = 8;
+            glyph.style.marginRight = 0;
+            b.Add(glyph);
+        }
+
         private void PadChanged()
         {
             _hintsDrawn = null;
             _comingCap = null;
+            PadCaps();
             if (_pauseOpen && _root != null) FillSide(_settingsTab);
         }
 
@@ -198,7 +227,9 @@ namespace Hacs.Player
             }
             if (PadPanel != null || watch.Played) return;
             if (pad.Pressed(PadKey.A) && _camera.style.display == DisplayStyle.Flex && _take.style.display != DisplayStyle.None) { PadScreens.PressedAt = Time.frameCount; TakeCommand(); }
+            else if (pad.Pressed(PadKey.B) && _conclude.style.display == DisplayStyle.Flex) watch.Pad.Keys.Conclude();
             else if (pad.Pressed(PadKey.Y) && _wide.style.display != DisplayStyle.None) _live?.FrameAll?.Invoke();
+            else if (pad.Pressed(PadKey.X) && _camera.style.display == DisplayStyle.Flex && _speed.style.display == DisplayStyle.Flex) NextSpeed();
             else if (pad.Pressed(PadKey.View)) LogOpen = !LogOpen;
         }
 
