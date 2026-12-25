@@ -16,6 +16,11 @@ namespace Hacs.Viewer
         public const double Clearance = 0.3, Steepest = 1.45;
 
         public LiveKeys Keys { get; } = new LiveKeys();
+        /// <summary>
+        /// (12-25) A proof's own heading in place of the camera's: [from east, from north, to east, to north] in the place's plan; the move keys then go by that
+        /// line (forward is toward the point), whatever the camera shows. Null: the camera's view, as a person plays.
+        /// </summary>
+        public double[] Steer;
         public FollowCam Follow { get; } = new FollowCam();
         /// <summary>The ground's height at a Unity position (the place's: the director's GroundAt); null: flat at 0.</summary>
         public Func<Vector3, float> Ground;
@@ -98,7 +103,9 @@ namespace Hacs.Viewer
             if (_hasView)
             {
                 double half = Math.Atan(Math.Tan(FollowCam.Fov / 2 * Math.PI / 180) * Aspect);
-                Keys.View(_eyeX, _eyeZ, _atX, _atZ, half);
+                double[] steer = Steer;
+                if (steer != null) Keys.View(steer[0], steer[1], steer[2], steer[3], half);
+                else Keys.View(_eyeX, _eyeZ, _atX, _atZ, half);
             }
             string keys = Keys.Json();
             // (the sound's ear rides the tick: HacsAudio, V1-audio)
