@@ -152,6 +152,8 @@ namespace Hacs.Story
         public double SeenAt = double.NegativeInfinity;
         public double Next;
         public double HitSeen = double.NegativeInfinity;
+        /// <summary>While he searches where he stands: the way he looks (a yaw); null: his post's facing.</summary>
+        public double? Watch;
     }
 
     /// <summary>How the player carries himself now, as the minds read it.</summary>
@@ -337,6 +339,30 @@ namespace Hacs.Story
                 return mind.Id + " would see him (" + apart.ToString("0.0", CultureInfo.InvariantCulture) + " m off, light " + lit.ToString("0.00", CultureInfo.InvariantCulture) + ")";
             }
             return null;
+        }
+
+        /// <summary>
+        /// Something moves that a hand elsewhere moved (the portcullis rises at the Gate, the windlass is up the pend): of the guards who hear it there, the one
+        /// nearest its cause goes to see; the others stay where they stand, turned toward the cause, and look that way while a search lasts.
+        /// </summary>
+        public void Moved(World world, double x, double z, double reach, double[] cause, string why)
+        {
+            var heard = new List<StoryMind>();
+            foreach (StoryMind mind in Minds)
+            {
+                if (mind.Kind != "guard" || (mind.State != "post" && mind.State != "patrol" && mind.State != "return")) continue;
+                Fighter man = world.Fighters[mind.Fighter];
+                if (man.Dormant == true || man.State == "out" || Slit(man, mind)) continue;
+                if (Math.Sqrt((X(man) - x) * (X(man) - x) + (Z(man) - z) * (Z(man) - z)) <= reach) heard.Add(mind);
+            }
+            heard.Sort((a, b) => Flat(world.Fighters[a.Fighter], cause).CompareTo(Flat(world.Fighters[b.Fighter], cause)));
+            for (int i = 0; i < heard.Count; i++)
+            {
+                Fighter man = world.Fighters[heard[i].Fighter];
+                heard[i].Last = i == 0 ? new[] { cause[0], cause[1] } : new[] { X(man), Z(man) };
+                Set(world, heard[i], man, "search", why);
+                if (i > 0) heard[i].Watch = Math.Atan2(-(cause[1] - Z(man)), cause[0] - X(man));
+            }
         }
 
         /// <summary>
@@ -539,7 +565,7 @@ namespace Hacs.Story
                         else if (meUp && Hears(world, facts, mind)) { mind.Last = new[] { X(me), Z(me) }; mind.Since = world.Time; Go(fighter, mind.Last, Config.SearchPace, true); }
                         else if (world.Time - mind.Since > Config.Search) Set(world, mind, fighter, "return", "calmed down");
                         else if (Flat(fighter, mind.Last) > 1.5) Go(fighter, mind.Last, Config.SearchPace, true);
-                        else Stand(fighter, mind.Facing + Math.Sin((world.Time - mind.Since) * 1.3) * 1.6);
+                        else Stand(fighter, mind.Watch != null ? mind.Watch.Value + Math.Sin((world.Time - mind.Since) * 1.3) * 0.5 : mind.Facing + Math.Sin((world.Time - mind.Since) * 1.3) * 1.6);
                         break;
                     default:
                         if (seen || hit) Alarm(world, mind, fighter, seen ? "saw him" : "struck");
@@ -591,6 +617,7 @@ namespace Hacs.Story
             Log.Add(world.Time.ToString("0.00", CultureInfo.InvariantCulture) + " " + mind.Id + " " + mind.State + ">" + state + " " + why);
             mind.State = state;
             mind.Since = world.Time;
+            mind.Watch = null;
             if (state == "dead") return;
             if (state == "alert")
             {

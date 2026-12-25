@@ -54,6 +54,8 @@ namespace Hacs.Story
         public double Reach = 1.6;
         /// <summary>How far the deed is heard when it is done at a man's usual pace (m; a windlass's pawl and chain); 0: silent.</summary>
         public double Loud;
+        /// <summary>What the deed moves elsewhere, heard there whatever the hand's care (the portcullis in its grooves at the Gate): [x, z, reach (m)]; null: nothing.</summary>
+        public double[] Rings;
         /// <summary>The floor it lies on where others lie over it (a cave's under its roof); null: found by its area's heights.</summary>
         public double? Y;
     }
@@ -199,6 +201,7 @@ namespace Hacs.Story
                     if (s.Has("y")) spot.Y = s["y"].Number();
                     if (s.Has("reach")) spot.Reach = s["reach"].Number();
                     if (s.Has("loud")) spot.Loud = s["loud"].Number();
+                    if (s.Has("rings")) spot.Rings = Numbers(s["rings"]);
                     place.Spots.Add(spot);
                 }
             if (root.Has("lights"))

@@ -96,6 +96,13 @@ namespace Hacs.Viewer.Showcase.Places
                 bool ramp = kind == "ramp";
                 boxes.Add(new[] { at[0] - size[0] / 2, at[0] + size[0] / 2, at[1] - size[1] / 2, at[1] + size[1] / 2, ramp ? solid["from"].Number() : solid["top"].Number(), ramp ? solid["to"].Number() : solid["top"].Number() });
             }
+            // (the place's other parts, as the generator wrote them beside this one: [x0, x1, z0, z1, top] each)
+            if (file.Has("beside"))
+                foreach (DataNode row in file["beside"].Items)
+                {
+                    double[] b = Numbers(row);
+                    boxes.Add(new[] { b[0], b[1], b[2], b[3], b[4], b[4] });
+                }
             return (x, z) =>
             {
                 double high = 0;

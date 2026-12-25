@@ -124,10 +124,10 @@ for g in G:
     if g["id"] == "hill": g["stone"] = "turf"
     elif g["id"] == "timber-stack": g["stone"] = "timber"
     elif g["id"] == "stair-cheek-south": g["stone"] = "rubble"   # (a retaining wall beside the stair: as rock it was a fin two metres thick, a box)
-    elif g["kind"] == "slab" and g.get("bottom", 0) <= 0.01 and g["size"][0] >= 8 and g["size"][1] >= 8: g["stone"] = "crag" if g["id"] in ("fiddle", "court", "cleft-south-rock", "shelf", "ledge", "den", "benholm-base") else "rock"   # (the foot's living rock: one crag surface over these, no boxes: ScotsKit.CragMass; a room's rock floor stays a floor)
+    elif g["kind"] == "slab" and g.get("bottom", 0) <= 0.01 and g["size"][0] >= 8 and g["size"][1] >= 8: g["stone"] = "crag" if g["id"] in ("fiddle", "cleft-south-rock", "shelf", "ledge", "den", "benholm-base") else "flags" if g["id"] == "court" else "rock"   # (the foot's living rock: one crag surface over these, no boxes: ScotsKit.CragMass; a room's rock floor stays a floor)
 place["ground"] = G
 place["doors"] = [O(link="fiddle-gate", at=[29, 0], size=[1.2, 2.6], bottom=26, top=29.4)]
-place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="act", id="windlass", at=[84.6, 3.6], loud=12), O(kind="open", id="fiddle-gate", area="fiddle", at=[27.2, 0])]
+place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="act", id="windlass", at=[84.6, 3.6], loud=12, rings=[29, 0, 14]), O(kind="open", id="fiddle-gate", area="fiddle", at=[27.2, 0])]
 # What is only seen: the King's Chamber's one lit window, in the west face of the wing that stands out over the north-east cliff, which a man on
 # the Black Hill and one in Old Hall Bay look straight at (the wing itself is make_dunnottar_palace.py's). The screen draws it; the sim never reads it.
 place["seen"] = O(blocks=[], windows=[O(id="kings-chamber", at=[210.9, 53.9], y=[50.7, 52.2], width=1.2, facing=math.pi)])
@@ -191,6 +191,18 @@ place["proof"] = O(
 # What is seen and never walked on the hill and at the gate (make_dunnottar_first_dress.py's list, in the Scottish kit's form).
 import os
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dunnottar_first_dress.json"), encoding="utf-8") as f: place["dress"] = json.load(f)
+def beside(path):
+    """The other part's ground a man stands on, as [x0, x1, z0, z1, top] (a ramp: its higher end): the crag surface reads how high the rock stands over what lies beside it across the two files."""
+    import os
+    if not os.path.exists(path): return []
+    with open(path, encoding="utf-8") as f: other = json.load(f)
+    rows = []
+    for g in other["ground"]:
+        if g["kind"] == "wall" or g.get("bottom", 0) > 0.01 or str(g.get("id", "")).startswith("leaguer-"): continue
+        (x, z), (sx, sz) = g["at"], g["size"]
+        rows.append([round(x - sx / 2, 3), round(x + sx / 2, 3), round(z - sz / 2, 3), round(z + sz / 2, 3), round(max(g.get("from", 0), g.get("to", 0)) if g["kind"] == "ramp" else g["top"], 3)])
+    return rows
+place["beside"] = beside(out + "/place-top.json")
 with open(out + "/place.json", "w", encoding="utf-8", newline="\n") as f:
     json.dump(place, f, ensure_ascii=False, indent=1); f.write("\n")
 print("dunnottar place:", len(G), "solids,", len(STEPS), "flights,", len(LOOPS), "loops,", len(place["men"]), "men")
