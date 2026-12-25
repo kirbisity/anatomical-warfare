@@ -734,17 +734,16 @@ namespace Hacs.Sim.Physics
             // The stroke this striker is making (a blade's own, with two), if any.
             Punch stroke = striker.Weapon != null ? Arms.StrokeOf(attacker, striker.Weapon) : attacker.Punch != null && attacker.Punch.Spec.Limb == striker.Key ? attacker.Punch : null;
             bool striking = stroke != null;
-            // A haft not striking gives: the hands let the shaft slide and turn as a man comes onto it (a held
-            // polearm is not braced against every touch), so it neither shoves him nor is jammed back into its holder.
-            // So too once its blow is struck (or the stroke is spent): the weapon is drawn back, not leant on him.
-            if (striker.Haft && (!striking || stroke.Landed || stroke.Stopped == true || stroke.T > Wounding.StrikeLiveUntil(stroke.Spec)))
-            {
-                if (touching) ForgetBodyContacts(attacker, prefix);
-                return;
-            }
+            // A haft not striking strikes nobody: no blow of it is told, and none once its blow is struck (or the stroke is spent). But
+            // wood does not lie inside a man: it is a solid against him still (`solid`), and the two are parted as bodies are, the hands
+            // on the shaft giving by far the most (their mass against his trunk's), with no speed made of it for either: a held polearm
+            // is not braced against every touch, so it neither shoves him nor is jammed back into its holder.
+            bool solid = striker.Haft && (!striking || stroke.Landed || stroke.Stopped == true || stroke.T > Wounding.StrikeLiveUntil(stroke.Spec));
+            // (Its contacts forgotten, as they were: the next blow of it counts from its first touch.)
+            if (solid && touching) { ForgetBodyContacts(attacker, prefix); touching = false; }
             // A shield the strike has met: what lies behind its face is out of reach.
             ShieldDisc shadow = null;
-            if (defender.Shield != null && defender.State != "out")
+            if (defender.Shield != null && defender.State != "out" && !solid)
             {
                 ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, defender, world.Engine.Physics.Vec);
                 ShieldContactResult hit = Weapons.ShieldContact(sa, sb, disc, striker.Radius + 0.012);
@@ -890,7 +889,7 @@ namespace Hacs.Sim.Physics
                 double[] normal = world.Engine.Physics.NormalScratch;
                 if (distance > 1e-9) { normal[0] = nearX * (1 / distance); normal[1] = nearY * (1 / distance); normal[2] = nearZ * (1 / distance); }
                 else { normal[0] = 0; normal[1] = 1; normal[2] = 0; }
-                if (!attacker.Contacts.Contains(contactKey))
+                if (!solid && !attacker.Contacts.Contains(contactKey))
                 {
                     attacker.Contacts.Add(contactKey);
                     // (What a registered blow is given is its own: new arrays, as the closest points and the normal were made before.)
@@ -907,7 +906,7 @@ namespace Hacs.Sim.Physics
                     else RegisterImpact(world, attacker, defender, striker, closest, capsule, normal, time);
                 }
                 // A blade that went through is not held back by what it cut.
-                if (attacker.Contacts.Contains(contactKey + ":through")) continue;
+                if (!solid && attacker.Contacts.Contains(contactKey + ":through")) continue;
                 // A sumo push: while the palms are on his trunk, the legs keep driving.
                 bool pushing = attacker.Punch != null && Truthy(attacker.Punch.Spec.Shove) && striker.Weapon == null && striker.Key.EndsWith("Hand", System.StringComparison.Ordinal) && attacker.Punch.T <= N(attacker.Punch.Spec.ExtendUntil) + 0.1;
                 if (pushing && capsule.Key == "trunk") Grappling.Drive(world, attacker, defender, V3.Scale(normal, -1), N(attacker.Punch.Spec.Shove));
@@ -929,13 +928,66 @@ namespace Hacs.Sim.Physics
                 if (shareD > 0) total += defender.InvMass[(int)capsule.B] * shareD;
                 // (Only once the stroke has landed: its blow reckoned, the weapon carried on into him by the rest of the stroke. A
                 // weapon held against him with no stroke going, or a point laid on him before its drive, parts them as bodies do.)
-                bool struck = striker.Weapon != null && attacker.Punch != null && attacker.Punch.Landed;
+                bool struck = solid || (striker.Weapon != null && attacker.Punch != null && attacker.Punch.Landed);
+                // (A haft held off him turns in the hands as well as moving them: TurnHaftOff, its share by the same sum.)
+                if (solid) total += TurnHaftOff(attacker, striker, closest.OnFirst, normal, penetration, total);
                 if (shareA > 0) Separate(attacker, striker.A, shareA, 1, penetration, total, normal, striker.Weapon != null, struck, true);
                 if (shareB > 0) Separate(attacker, striker.B, shareB, 1, penetration, total, normal, striker.Weapon != null, struck, true);
                 if (shareC > 0) Separate(defender, (int)capsule.A, shareC, -1, penetration, total, normal, striker.Weapon != null, struck, false);
                 if (shareD > 0) Separate(defender, (int)capsule.B, shareD, -1, penetration, total, normal, striker.Weapon != null, struck, false);
             }
         }
+
+        /// <summary>
+        /// A haft lying against a man is turned off him in the hands that hold it, about the grip: the weapon's own freedom, which the
+        /// hands' places do not have. What the turn takes of the `penetration` goes by inverse mass with the particles' shares (`total`,
+        /// theirs summed): the weapon's about its grip is the square of the arm to the touch over its inertia there (as TurnLimit's). The
+        /// direction is turned by that much, the tip with it, and the spin that was carrying the wood on into him is taken off: it is
+        /// stopped at him, not swung through. Returns the turn's inverse mass, for the particles' shares to be the less by (0: no turn,
+        /// the touch too near the hand to turn about, or along the shaft).
+        /// </summary>
+        private static double TurnHaftOff(Fighter attacker, Striker striker, double[] touch, double[] normal, double penetration, double total)
+        {
+            Weapon weapon = striker.Weapon;
+            if (weapon == null || weapon.Dir == null || weapon.Tip == null) return 0;
+            int hand = striker.A * 3;
+            double[] dir = weapon.Dir;
+            double armX = touch[0] - attacker.X[hand], armY = touch[1] - attacker.X[hand + 1], armZ = touch[2] - attacker.X[hand + 2];
+            double arm = armX * dir[0] + armY * dir[1] + armZ * dir[2];
+            if (!(arm > HaftTurnArm)) return 0;
+            // (The way out, square to the shaft: what a turn about the grip can give.)
+            double along = normal[0] * dir[0] + normal[1] * dir[1] + normal[2] * dir[2];
+            double outX = normal[0] - dir[0] * along, outY = normal[1] - dir[1] * along, outZ = normal[2] - dir[2] * along;
+            double square = JsMath.Sqrt(outX * outX + outY * outY + outZ * outZ);
+            if (!(square > 0.2)) return 0;
+            outX /= square; outY /= square; outZ /= square;
+            WeaponSpec spec = weapon.Spec;
+            double reach = N(spec.Length) + N(spec.Handle);
+            double inertia = N(spec.Mass) * ((reach * reach) / 12 + N(spec.Balance) * N(spec.Balance));
+            if (!(inertia > 1e-6)) return 0;
+            double inverse = arm * arm / inertia;
+            double angle = (penetration * inverse) / (total + inverse) / arm;
+            double cos = JsMath.Cos(angle), sin = JsMath.Sin(angle);
+            dir[0] = dir[0] * cos + outX * sin;
+            dir[1] = dir[1] * cos + outY * sin;
+            dir[2] = dir[2] * cos + outZ * sin;
+            double length = N(spec.Length);
+            weapon.Tip[0] = attacker.X[hand] + dir[0] * length;
+            weapon.Tip[1] = attacker.X[hand + 1] + dir[1] * length;
+            weapon.Tip[2] = attacker.X[hand + 2] + dir[2] * length;
+            // (The spin about the axis that carries the touch along the way out, dir x out: less than nothing, it was going in.)
+            double[] spin = weapon.Spin;
+            if (spin != null)
+            {
+                double axisX = dir[1] * outZ - dir[2] * outY, axisY = dir[2] * outX - dir[0] * outZ, axisZ = dir[0] * outY - dir[1] * outX;
+                double going = spin[0] * axisX + spin[1] * axisY + spin[2] * axisZ;
+                if (going < 0) { spin[0] -= axisX * going; spin[1] -= axisY * going; spin[2] -= axisZ * going; }
+            }
+            return inverse;
+        }
+
+        /// <summary>The least arm from the grip to a touch for the weapon to be turned off it (m): nearer the hand, it is the hand that gives.</summary>
+        private const double HaftTurnArm = 0.2;
 
         // physics.js:8560-8574, one share: the particle moved out by its part of the penetration.
         private static void Separate(Fighter fighter, int index, double share, double sign, double penetration, double total, double[] normal, bool weapon, bool struck, bool isAttacker)

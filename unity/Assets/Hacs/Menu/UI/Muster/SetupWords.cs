@@ -21,6 +21,7 @@ namespace Hacs.Menu.UI
             ["clear"] = ("Clear", "清空"),
             ["reset"] = ("Reset", "重置"),
             ["watch"] = ("Watch", "观战"),
+            ["enemyStands"] = ("Enemy stands still", "敌军按兵不动"),
             ["play"] = ("You play", "你操控"),
             ["fight"] = ("Fight", "开战"),
             ["hint"] = ("Pick a unit, then click the floor to place a man; drag a box to fill it. Erase takes men away.", "选一个兵种，点击地面放一名士兵；拖出方框可成片放置；“移除”可撤走士兵。"),

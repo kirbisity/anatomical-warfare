@@ -11,6 +11,7 @@ import { CHECK, writeGeneratedFile } from './genfile.mjs';
 import { load, root } from './golden/run.mjs';
 
 const { ENV, ENV_WEATHER, PLACE_ENV, ENV_PLACE_PLAIN } = await load('src/env/config.js');
+await import('./unity-places.mjs');   // (what Unity's places have otherwise than the web's)
 const { PLACE_WIND } = await load('src/wind.js');
 
 const cs = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Env', 'Air', 'EnvConfig.g.cs');

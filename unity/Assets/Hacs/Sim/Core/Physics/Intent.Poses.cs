@@ -472,7 +472,7 @@ namespace Hacs.Sim.Physics
             return Pose.DesiredPose(world.Engine.Physics.Vec, world.Tables, fighter.Body, room.Posed.Over(room.StanceOnly), room.Vec, room.Guard);
         }
 
-        /// <summary>physics.js:4024 runCarry(world, fighter, intent, dt): the free hands swung low as he walks or runs clear of a fight.</summary>
+        /// <summary>physics.js:4024 runCarry(world, fighter, intent, dt): the free hands swung low as he walks or runs clear of a fight, and let down as he stands clear of one.</summary>
         private static void RunCarry(World world, Fighter fighter, Intent intent, double dt)
         {
             CfgWorld w = Cw(world);
@@ -482,12 +482,33 @@ namespace Hacs.Sim.Physics
             bool busy = fighter.Punch != null || fighter.Clinch != null || fighter.Pin != null || fighter.Pickup != null || fighter.Defence != null || fighter.Crawling == true || KneelOf(fighter) != null || fighter.State != FighterStates.Up;
             bool running = (fighter.Running == true || speed > spec.RunningSpeed) && !busy;
             double want = (fighter.Walking == true || fighter.RunPose > 0.5) && !busy ? 1 : running && nearest > spec.GuardFrom ? Js.Min(1, (nearest - spec.GuardFrom) / (spec.RelaxFrom - spec.GuardFrom)) * RunPace(world, fighter) : 0;
+            // Standing, with no foe near: his guard comes down too, armed or not (the fight won, or not yet met). A foe is any man against him
+            // who is not out, on his feet or not; near, as a runner's guard has it (guardFrom to relaxFrom), from where that man will be by
+            // the time a guard is up (1 / ease seconds, at the speed he closes). Not while he holds his guard up on purpose or turns a blow,
+            // nor while that man strikes. Only the hands nothing has asked for: one levelling a bow, loading, or held to a wound stays.
+            bool atEase = want == 0 && !running && !busy && fighter.Mount == null && !fighter.AimAt.HasValue && fighter.Reloading != true && !(fighter.GuardHigh > 0)
+                && !Deflect.Deflecting(world, fighter, world.Time);
+            fighter.ClearFor = 0;
+            if (atEase)
+            {
+                Fighter foe = RiderReach.NearestFoe(world, fighter);
+                double off = double.PositiveInfinity;
+                if (foe != null)
+                {
+                    double ex = foe.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], ez = foe.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2];
+                    off = JsMath.Hypot(ex, ez);
+                    double closing = off > 1e-6 ? -((foe.V[P.Pelvis * 3] - fighter.V[P.Pelvis * 3]) * ex + (foe.V[P.Pelvis * 3 + 2] - fighter.V[P.Pelvis * 3 + 2]) * ez) / off : 0;
+                    off = foe.Punch != null ? 0 : off - Js.Max(0, closing) / spec.Ease;
+                }
+                fighter.ClearFor = off;
+                want = off > spec.GuardFrom ? Js.Min(1, (off - spec.GuardFrom) / (spec.RelaxFrom - spec.GuardFrom)) : 0;
+            }
             fighter.Carry = (fighter.Carry ?? 0) + (want - (fighter.Carry ?? 0)) * Js.Min(1, spec.Ease * dt);
             fighter.JsSet("carry");
             if (fighter.Carry < 0.02) return;
             double H = N(fighter.Body.HeightM);
             // (`held`, a set of his weapon arms and his shield's: only ever asked for a side.)
-            double pace = fighter.Walking == true ? Js.Min(1, speed / w.FootSpeed) : 1;
+            double pace = fighter.Walking == true || atEase ? Js.Min(1, speed / w.FootSpeed) : 1;
             List<double[]> guard = null;
             double stride = pace * JsMath.Sin(world.Time * System.Math.PI * 2 * (fighter.Walking == true && !running ? w.Walk.StrideHz : w.Walk.RunStrideHz) + fighter.Id);
             for (int k = 0; k < 2; k++) // [['l', 1], ['r', -1]]
@@ -495,9 +516,15 @@ namespace Hacs.Sim.Physics
                 string side = k == 0 ? "l" : "r";
                 double sign = k == 0 ? 1 : -1;
                 if (intent.WeaponArms != null && intent.WeaponArms.Contains(side) || fighter.Shield != null && k == 0) continue;
+                if (atEase && Hand(intent, Fighters.HandKey(side)) != null) continue;
                 double[] swinging = fighter.RunPose > 0 ? WeaponIntentFns.RunHand(world.Tables, fighter, "free", side) : fighter.Vec.Of(0.04 * H + sign * stride * spec.Swing * H, 0.52 * H, sign * 0.19 * H);
                 guard ??= GuardOf(world, fighter, intent);
-                SetHand(intent, Fighters.HandKey(side), fighter.Vec.Lerp(Hand(intent, Fighters.HandKey(side)) ?? guard[side == "l" ? P.LHand : P.RHand], swinging, fighter.Carry.Value));
+                double[] had = Hand(intent, Fighters.HandKey(side));
+                double[] low = fighter.Vec.Lerp(had ?? guard[side == "l" ? P.LHand : P.RHand], swinging, fighter.Carry.Value);
+                SetHand(intent, Fighters.HandKey(side), low);
+                // (Swung or let down at his side: as much of the point as is that goes with his hips, HandsAtHisSide. A runner's hands are
+                // placed for his run as it is, crouch and all: WeaponIntentFns.RunHand.)
+                if (!(fighter.RunPose > 0)) fighter.Room.AtSide(side, low, fighter.Room.IsAtSide(side, had) ? 1 : fighter.Carry.Value);
             }
             intent.GuardTight = intent.GuardTight == true && fighter.Carry < 0.5;
         }
@@ -507,8 +534,10 @@ namespace Hacs.Sim.Physics
         {
             CfgWorld w = Cw(world);
             double amount = Arms.StyleOf(world.Tables, fighter.Style).HeadMovement ?? 0;
+            // (Asked who he fights only if his style moves its head: the same answer, a search of the crowd spared for the rest.)
+            if (!JsValueRead.Truthy(amount)) return;
             Fighter opponent = Arms.OpponentFor(world, fighter);
-            if (!JsValueRead.Truthy(amount) || opponent == null) return;
+            if (opponent == null) return;
             double distance = V3.Length(fighter.Vec.Sub(fighter.Vec.Point(opponent.X, P.Pelvis), fighter.Vec.Point(fighter.X, P.Pelvis)));
             bool engaged = distance < fighter.Body.Reach + opponent.Body.Reach + w.Weave.Range && fighter.Punch == null && fighter.Clinch == null && fighter.Rush == null;
             fighter.Weave = (fighter.Weave ?? 0) + ((engaged ? 1 : 0) - (fighter.Weave ?? 0)) * Js.Min(1, w.Weave.EaseRate * dt);

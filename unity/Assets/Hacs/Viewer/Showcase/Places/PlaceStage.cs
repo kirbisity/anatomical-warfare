@@ -295,7 +295,7 @@ namespace Hacs.Viewer.Showcase.Places
                 _trenches.Build(_trenchRoot.transform);
             }
             // (12-22: past a floor's edge (the subway's platform) the Terrain is let down under the track bed: level at the platform's height, it lay over the pit and hid it)
-            PlaceWorks.LowerPast(LevelWorks.For(Key)?.Drop, Heights, Near);
+            PlaceWorks.LowerPast(PlaceWorks.DropOf(Key, halfZ), Heights, Near);
             FarHeights = PlaceRelief.FarHeights(shaped, Heights, recipe);
             Far = PlaceRelief.FarFor(Near);
             if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(FarHeights, Far, dress, halfX, halfZ, Near.Half);

@@ -1,0 +1,258 @@
+// The simulated cloth of a man's loose hanging parts (Viewer/Cloth/ClothPiece.cs dispatches it, ClothGarment.cs makes its tables). Drawing only: it reads the bones
+// the body is drawn by and writes points for the body's own vertices; nothing of it goes back to the fight.
+//
+// One step of implicit Euler, solved a point at a time (vertex block descent: each point's own 3x3 Newton step on its share of the energy, the points of one colour
+// together, no two of a colour joined), then the handwritten limits, in this order so the last word is the body's: the cloth's length to where it is sewn (a tether to
+// the nearest sewn point, as long as the cloth between them), how reach the cut lets it leave its place on the body, the body's capsules, the ground. Masses are all one:
+// stiffness is per mass (1/s^2).
+#pragma kernel Skin
+#pragma kernel Predict
+#pragma kernel Solve
+#pragma kernel Finish
+#pragma kernel Check
+#pragma kernel Out
+
+#define CAPS_MOST 16
+
+StructuredBuffer<float4> _Bones;        // the body's own: three rows a bone
+StructuredBuffer<float4> _Rest;         // xyz the point as made (Unity axes), w 1 free, 0 sewn (it goes with the body)
+StructuredBuffer<float4> _SkinB;        // its four bones
+StructuredBuffer<float4> _SkinW;        // and their weights
+StructuredBuffer<float4> _Info;         // x the sewn point it is tethered to (-1 none), y the cloth's length to it, z how reach it may leave its place, w its normal's sign
+StructuredBuffer<int4> _Range;          // xy its links' first and count, zw its fan's first and count
+StructuredBuffer<float4> _Links;        // x the other point, y the length at rest, z stiffness (1/s^2)
+StructuredBuffer<int2> _Fans;           // pairs of neighbours, a triangle each with the point
+StructuredBuffer<int> _Map;             // a body vertex's point, or -1
+
+RWStructuredBuffer<float4> _Pos;        // xyz, w 1 while it touches the body, 2 the ground
+RWStructuredBuffer<float4> _Prev;
+RWStructuredBuffer<float4> _Vel;
+RWStructuredBuffer<float4> _Inert;
+RWStructuredBuffer<float4> _SkinNow;
+RWStructuredBuffer<float4> _SkinWas;
+RWStructuredBuffer<float4> _Nrm;
+RWStructuredBuffer<float4> _ClothOut;   // two a body vertex: xyz and 1 (0: not simulated), then the normal
+RWStructuredBuffer<uint> _Stat;         // 0 broken points, 1 points in the body, 2 points on the body or the ground, 3 points checked
+
+int _Count, _From, _Vertices, _RowBase, _Reset, _CapCount;
+float _H, _T, _Time, _Ground, _Thick, _Gravity, _Drag, _Damp, _Slack, _Push, _Friction, _MostOff, _MostSpeed, _Relax, _FrameDt, _Ahead, _Hold, _HoldLeast, _Stay, _Reach, _Face, _Slide;
+float4 _Wind;                           // the air's speed now (m/s, Unity axes)
+float4 _CapA[CAPS_MOST], _CapB[CAPS_MOST], _CapAWas[CAPS_MOST], _CapBWas[CAPS_MOST];   // each end and its radius, now and a frame ago
+
+float3 Skinned(uint i)
+{
+    int4 at = _RowBase + (int4)(_SkinB[i] + 0.5) * 3;
+    float4 w = _SkinW[i];
+    float4 r0 = _Bones[at.x] * w.x + _Bones[at.y] * w.y + _Bones[at.z] * w.z + _Bones[at.w] * w.w;
+    float4 r1 = _Bones[at.x + 1] * w.x + _Bones[at.y + 1] * w.y + _Bones[at.z + 1] * w.z + _Bones[at.w + 1] * w.w;
+    float4 r2 = _Bones[at.x + 2] * w.x + _Bones[at.y + 2] * w.y + _Bones[at.z + 2] * w.z + _Bones[at.w + 2] * w.w;
+    float4 q = float4(_Rest[i].xyz, 1);
+    return float3(dot(r0, q), dot(r1, q), dot(r2, q));
+}
+
+// The nearest of a capsule to a point: how reach outside its skin (negative inside), and the way out.
+float Capsule(float3 p, int c, out float3 away)
+{
+    float4 a = lerp(_CapAWas[c], _CapA[c], _T), b = lerp(_CapBWas[c], _CapB[c], _T);
+    float3 ab = b.xyz - a.xyz;
+    float s = saturate(dot(p - a.xyz, ab) / max(dot(ab, ab), 1e-8));
+    float3 off = p - (a.xyz + ab * s);
+    float reach = length(off);
+    away = reach > 1e-6 ? off / reach : float3(0, 1, 0);
+    return reach - lerp(a.w, b.w, s) - _Thick;
+}
+
+float3 PlaceAt(uint i) { return lerp(_SkinWas[i].xyz, _SkinNow[i].xyz, _T); }
+
+[numthreads(64, 1, 1)]
+void Skin(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= (uint)_Count) return;
+    float3 now = Skinned(i);
+    if (_Reset != 0)
+    {
+        // laid on the man as he stands
+        _SkinWas[i] = float4(now, 0);
+        _SkinNow[i] = float4(now, 0);
+        _Pos[i] = float4(now, 0);
+        _Prev[i] = float4(now, 0);
+        _Vel[i] = 0;
+        return;
+    }
+    _SkinWas[i] = _SkinNow[i];
+    _SkinNow[i] = float4(now, 0);
+}
+
+[numthreads(64, 1, 1)]
+void Predict(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= (uint)_Count) return;
+    float3 x = _Pos[i].xyz;
+    _Prev[i] = float4(x, 0);
+    if (_Rest[i].w < 0.5)
+    {
+        float3 to = PlaceAt(i);
+        _Pos[i] = float4(to, 0);
+        _Inert[i] = float4(to, 0);
+        return;
+    }
+    float3 v = _Vel[i].xyz;
+    // the air: the place's wind as it is now (Kit/ClothWind.cs: the one the falling snow takes, its gusts and its turning in it), with the eddies a body makes in it
+    float eddy = 1.0 + 0.2 * sin(6.2832 * (1.3 * _Time - dot(x, float3(0.9, 1.7, 0.6)))) + 0.12 * sin(6.2832 * (3.1 * _Time + dot(x, float3(2.3, 0.7, 1.9))));
+    float3 air = _Wind.xyz * eddy;
+    // (the air drags a cloth across its face far more than along it: a sleeve fills and trails on a cut. The face is the last frame's.)
+    float3 rel = air - v, face = _Nrm[i].xyz;
+    v += _H * (float3(0, -_Gravity, 0) + _Drag * rel) + face * (dot(rel, face) * (1.0 - exp(-_Face * _H)));
+    v *= exp(-_Damp * _H);
+    float3 y = x + _H * v;
+    _Inert[i] = float4(y, 0);
+    _Pos[i] = float4(y, 0);
+}
+
+[numthreads(64, 1, 1)]
+void Solve(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= (uint)_Count) return;
+    uint i = (uint)_From + id.x;
+    float3 x = _Pos[i].xyz;
+    float mass = 1.0 / (_H * _H);
+    float3 f = (_Inert[i].xyz - x) * mass;
+    float3x3 hess = float3x3(mass, 0, 0, 0, mass, 0, 0, 0, mass);
+    int4 range = _Range[i];
+    for (int k = 0; k < range.y; k++)
+    {
+        float4 link = _Links[range.x + k];
+        float3 d = x - _Pos[(int)(link.x + 0.5)].xyz;
+        float reach = length(d);
+        if (reach < 1e-7) continue;
+        float3 n = d / reach;
+        f -= link.z * (reach - link.y) * n;
+        float across = link.z * max(0.0, 1.0 - link.y / reach);
+        float along = link.z - across;
+        hess[0] += float3(across + along * n.x * n.x, along * n.x * n.y, along * n.x * n.z);
+        hess[1] += float3(along * n.y * n.x, across + along * n.y * n.y, along * n.y * n.z);
+        hess[2] += float3(along * n.z * n.x, along * n.z * n.y, across + along * n.z * n.z);
+    }
+    // the cut's own shape: a pull to the point's place on the body, strong where the cloth is fitted, slight where it hangs free (plain springs have no memory of
+    // how a garment was cut, and fall in on the limbs)
+    float free = saturate((_Info[i].z - _Stay) / max(_Reach, 1e-5));
+    float hold = _HoldLeast + _Hold * (1.0 - free) * (1.0 - free);
+    f += hold * (PlaceAt(i) - x);
+    hess[0].x += hold; hess[1].y += hold; hess[2].z += hold;
+    // (the capsules are a rough body: where the cloth as it was cut lies inside one, on a chest flatter than its capsule, it may lie as deep, and is pushed no further out)
+    float3 place = PlaceAt(i), none;
+    int c;
+    for (c = 0; c < _CapCount; c++)
+    {
+        float3 away;
+        float gap = Capsule(x, c, away) - min(0.0, Capsule(place, c, none));
+        if (gap >= 0) continue;
+        f -= _Push * gap * away;
+        hess[0] += _Push * away.x * away;
+        hess[1] += _Push * away.y * away;
+        hess[2] += _Push * away.z * away;
+    }
+    // the 3x3 solved by its cofactors
+    float3 c0 = cross(hess[1], hess[2]), c1 = cross(hess[2], hess[0]), c2 = cross(hess[0], hess[1]);
+    float det = dot(hess[0], c0);
+    if (abs(det) > 1e-12) x += _Relax * (c0 * f.x + c1 * f.y + c2 * f.z) / det;
+
+    // ---- the limits, by hand
+    float4 info = _Info[i];
+    if (info.x >= 0)
+    {
+        float3 from = _Pos[(int)(info.x + 0.5)].xyz, off = x - from;
+        float reach = length(off), most = info.y * (1.0 + _Slack);
+        if (reach > most) x = from + off * (most / reach);
+    }
+    {
+        float3 off = x - place;
+        float reach = length(off);
+        if (reach > info.z) x = place + off * (info.z / max(reach, 1e-7));
+    }
+    float touch = 0;
+    // (twice: where two capsules meet, at a hip or a shoulder, the one's way out is into the other)
+    for (int round = 0; round < 2; round++)
+        for (c = 0; c < _CapCount; c++)
+        {
+            float3 away;
+            float gap = Capsule(x, c, away) - min(0.0, Capsule(place, c, none));
+            if (gap < 0) { x -= away * gap; touch = 1; }
+        }
+    if (x.y < _Ground + _Thick) { x.y = _Ground + _Thick; touch = 2; }
+    _Pos[i] = float4(x, touch);
+}
+
+[numthreads(64, 1, 1)]
+void Finish(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= (uint)_Count) return;
+    float4 x = _Pos[i];
+    float3 v = (x.xyz - _Prev[i].xyz) / _H;
+    if (_Rest[i].w >= 0.5)
+    {
+        // on the body or the ground the cloth drags: its speed there goes toward its place's own
+        if (x.w > 0.5)
+        {
+            // (the ground holds cloth; a limb lets it slide, or cloth on a rising thigh climbs with it)
+            float3 place = (_SkinNow[i].xyz - _SkinWas[i].xyz) / max(_FrameDt, 1e-5);
+            if (x.w > 1.5) v.xz = lerp(v.xz, float2(0, 0), saturate(_Friction * _H));
+            else v = lerp(v, place, saturate(_Slide * _H));
+        }
+        float fast = length(v);
+        if (fast > _MostSpeed) v *= _MostSpeed / fast;
+    }
+    _Vel[i] = float4(v, 0);
+}
+
+[numthreads(64, 1, 1)]
+void Check(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= (uint)_Count) return;
+    float3 x = _Pos[i].xyz;
+    int4 range = _Range[i];
+    float3 sum = 0;
+    for (int k = 0; k < range.w; k++)
+    {
+        int2 fan = _Fans[range.z + k];
+        sum += cross(_Pos[fan.x].xyz - x, _Pos[fan.y].xyz - x);
+    }
+    float size = length(sum);
+    _Nrm[i] = float4(size > 1e-12 ? sum / size * _Info[i].w : float3(0, 1, 0), 0);
+    if (_Rest[i].w < 0.5) return;
+    float3 off = x - _SkinNow[i].xyz;
+    // (a number that is none fails every comparison)
+    bool whole = dot(off, off) < _MostOff * _MostOff;
+    if (!whole) { InterlockedAdd(_Stat[0], 1u); return; }
+    InterlockedAdd(_Stat[3], 1u);
+    bool inside = false;
+    for (int c = 0; c < _CapCount; c++)
+    {
+        float4 a = _CapA[c], b = _CapB[c];
+        float3 ab = b.xyz - a.xyz;
+        float s = saturate(dot(x - a.xyz, ab) / max(dot(ab, ab), 1e-8));
+        float3 at = _SkinNow[i].xyz;
+        float t = saturate(dot(at - a.xyz, ab) / max(dot(ab, ab), 1e-8));
+        float deep = min(0.0, length(at - (a.xyz + ab * t)) - lerp(a.w, b.w, t));
+        // (deeper in the body than the cloth lies as it was cut)
+        if (length(x - (a.xyz + ab * s)) - lerp(a.w, b.w, s) < deep - 0.002) inside = true;
+    }
+    if (inside) InterlockedAdd(_Stat[1], 1u);
+    if (_Pos[i].w > 0.5) InterlockedAdd(_Stat[2], 1u);
+}
+
+[numthreads(64, 1, 1)]
+void Out(uint3 id : SV_DispatchThreadID)
+{
+    uint v = id.x;
+    if (v >= (uint)_Vertices) return;
+    int p = _Map[v];
+    if (p < 0) { _ClothOut[v * 2] = 0; _ClothOut[v * 2 + 1] = 0; return; }
+    // (on from the last step to the frame's moment along its speed: the steps stand on the fight's clock, the frames anywhere)
+    _ClothOut[v * 2] = float4(_Pos[p].xyz + _Vel[p].xyz * _Ahead, 1);
+    _ClothOut[v * 2 + 1] = _Nrm[p];
+}

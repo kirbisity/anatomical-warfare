@@ -82,12 +82,33 @@ namespace Hacs.Sim.Physics
             if (count > 1) total = total + w2;
             // A limp body's limits only reposition (getting up too: a body unfolding from a heap breaks several limits at once).
             bool reposition = IsLimp(fighter) || fighter.State == FighterStates.Rising;
-            for (int pass = 0; pass < (reposition ? 2 : 1); pass += 1)
+            // On his feet a limit is a stop too, never a spring: it takes away the speed its parts were closing into it at (as much of it as the
+            // step it may move them, the same step as ever) and gives none. So of the step, the previous positions follow all that is not spent
+            // stopping: a joint held past its range and not closing is put back at the step's pace with no speed made of it. (Moved in position
+            // alone, every substep a joint stayed past its range added the step again to its parts' speed: a thigh a radian past its hip's range
+            // with its knee on the ground threw the hips up at 8 m/s.)
+            double follow = 1;
+            if (!reposition)
+            {
+                double moved = size > step ? step : size, along = 0;
+                double[] x = fighter.X, prev = fighter.Prev;
+                for (int axis = 0; axis < 3; axis += 1)
+                {
+                    double others = count > 0 ? (x[first * 3 + axis] - prev[first * 3 + axis] + (count > 1 ? x[second * 3 + axis] - prev[second * 3 + axis] : 0)) / count : 0;
+                    along += (x[index * 3 + axis] - prev[index * 3 + axis] - others) * capped[axis] / moved;
+                }
+                // (What a unit of the step parts them by: the part's share and its roots' shares, as the roots' middle goes.)
+                double parts = (w0 + (count > 0 ? (w1 + w2) / count : 0)) / total;
+                follow = along >= 0 ? 1 : 1 - Js.Min(1, -along / (parts * moved));
+            }
+            for (int pass = 0; pass < 2; pass += 1)
             {
                 double[] array = pass == 0 ? fighter.X : fighter.Prev;
-                for (int axis = 0; axis < 3; axis += 1) array[index * 3 + axis] += capped[axis] * (w0 / total);
-                if (count > 0) for (int axis = 0; axis < 3; axis += 1) array[first * 3 + axis] -= capped[axis] * (w1 / total);
-                if (count > 1) for (int axis = 0; axis < 3; axis += 1) array[second * 3 + axis] -= capped[axis] * (w2 / total);
+                double share = pass == 0 ? 1 : follow;
+                if (share <= 0) break;
+                for (int axis = 0; axis < 3; axis += 1) array[index * 3 + axis] += capped[axis] * share * (w0 / total);
+                if (count > 0) for (int axis = 0; axis < 3; axis += 1) array[first * 3 + axis] -= capped[axis] * share * (w1 / total);
+                if (count > 1) for (int axis = 0; axis < 3; axis += 1) array[second * 3 + axis] -= capped[axis] * share * (w2 / total);
             }
             // ...and, repositioned, its motion into the limit is kept: noted here, stopped once the substep's speeds are known.
             if (reposition)
@@ -451,11 +472,40 @@ namespace Hacs.Sim.Physics
             }
             double fastest = 0;
             for (int index = 0; index < P.Count; index += 1) fastest = Js.Max(fastest, JsMath.Hypot(fighter.V[index * 3], fighter.V[index * 3 + 1], fighter.V[index * 3 + 2]));
+            // (Awake since he was woken out of being gone: Asleep's clock.)
+            if (fighter.RousedFor >= 0) fighter.RousedFor += h;
             fighter.StillFor = fastest < t.Config.World.Ragdoll.SleepSpeed ? Js.Coalesce(fighter.StillFor, 0) + h : 0;
         }
 
         /// <summary>physics.js:7080 asleep(fighter): gone, or limp and lying still long enough to stop simulating it.</summary>
-        public static bool Asleep(Tables t, Fighter fighter) => Gone(t, fighter) || (IsLimp(fighter) && Js.Coalesce(fighter.StillFor, 0) > t.Config.World.Ragdoll.SleepSeconds);
+        /// <summary>
+        /// (A gone man woken because what he lay on moved, Rouse, is asleep again once he lies still, as any limp man; or gone again by the same
+        /// clock as at first, WORLD.goneSeconds awake since he was woken: a limp body does not always come to rest, a foot may go on shaking in the mud.)
+        /// </summary>
+        public static bool Asleep(Tables t, Fighter fighter) =>
+            fighter.Dormant == true || (Gone(t, fighter) && !(fighter.RousedFor <= t.Config.World.GoneSeconds)) || (IsLimp(fighter) && Js.Coalesce(fighter.StillFor, 0) > t.Config.World.Ragdoll.SleepSeconds);
+
+        /// <summary>
+        /// A sleeper woken, to move whole again (bones, joints, floor): what he lay on is no longer held still under him. He must lie still anew
+        /// to sleep, gone or not, and notes anew what he lies on.
+        /// </summary>
+        public static void Rouse(Fighter fighter)
+        {
+            fighter.StillFor = 0;
+            fighter.RousedFor = 0;
+            fighter.RestsOnA = null;
+            fighter.RestsOnB = null;
+        }
+
+        /// <summary>Noted: he lies on <paramref name="other"/>'s body (Contacts.PushApart, as it finds them so).</summary>
+        public static void NoteRest(Fighter fighter, Fighter other) => fighter.RestOn(other);
+
+        /// <summary>Whether <paramref name="other"/> is a body he was noted lying on in his last step awake.</summary>
+        public static bool RestsOn(Fighter fighter, Fighter other) => other != null && (ReferenceEquals(fighter.RestsOnA, other) || ReferenceEquals(fighter.RestsOnB, other));
+
+        /// <summary>A body he lay on that is not held still any more (awake: getting up, shoved, itself woken).</summary>
+        public static bool SupportAwake(Tables t, Fighter fighter) =>
+            (fighter.RestsOnA != null && !Asleep(t, fighter.RestsOnA)) || (fighter.RestsOnB != null && !Asleep(t, fighter.RestsOnB));
 
         /// <summary>physics.js:7085 gone(fighter): dormant, or out longer than WORLD.goneSeconds.</summary>
         public static bool Gone(Tables t, Fighter fighter) => fighter.Dormant == true || (fighter.State == FighterStates.Out && Js.Coalesce(fighter.OutFor, 0) > t.Config.World.GoneSeconds);

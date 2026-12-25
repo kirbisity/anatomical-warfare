@@ -23,7 +23,7 @@ The ground textures were converted from PNG to JPEG. Used by the flagship's wood
 | forest_ground_04 | texture | https://polyhaven.com/a/forest_ground_04 |
 | mud_forest | texture | https://polyhaven.com/a/mud_forest |
 | farm_furrows | texture, changed: cut to its furrows and made to tile along them (`Tools~/textures/furrows.py`) | https://polyhaven.com/a/farm_furrows |
-| snow_02 | texture | https://polyhaven.com/a/snow_02 |
+| snow_02 | texture, changed here: the scan's dents and dark creases taken out of colour and normal, low wind ripples put in the normal | https://polyhaven.com/a/snow_02 |
 | snow_03 | texture | https://polyhaven.com/a/snow_03 |
 | brown_mud_leaves_01 | texture | https://polyhaven.com/a/brown_mud_leaves_01 |
 | misty_pines | HDRI (4K) | https://polyhaven.com/a/misty_pines |

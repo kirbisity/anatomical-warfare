@@ -40,7 +40,7 @@ Shader "Hacs/Hair"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "../Showcase/Shaders/FlameLights.hlsl"
             #include "HacsHairStrands.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
@@ -109,7 +109,7 @@ Shader "Hacs/Hair"
             #pragma fragment frag
             #pragma target 3.5
             #pragma multi_compile_instancing
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "../Showcase/Shaders/FlameLights.hlsl"
             #include "HacsHairStrands.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
@@ -146,6 +146,96 @@ Shader "Hacs/Hair"
                 HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
                 clip(alpha - 0.5);
                 return 0;
+            }
+            ENDHLSL
+        }
+        // (the hair in the camera's depth, as its shadow is: without it the depth of field and the screen's shade took a knot, and the edge of all hair, for what stands behind it)
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.5
+            #pragma multi_compile_instancing
+            #include "../Showcase/Shaders/FlameLights.hlsl"
+            #include "HacsHairStrands.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+            float4 _HairColor, _GreyColor;
+            float _HairGrey, _HairSeed, _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _Age, _Cutoff, _Spec1, _Spec2, _Volume;
+            CBUFFER_END
+
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float4 hair : TEXCOORD0; float4 color : TEXCOORD1; };
+
+            Varyings vert(Attributes v)
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                Varyings o;
+                if (v.uv2.y < 1.5) v.positionOS.xyz += normalize(v.normalOS) * (0.02 * _Volume * v.uv2.x * v.uv2.x);
+                float3 ws = TransformObjectToWorld(v.positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(ws);
+                o.hair = float4(v.uv, v.uv2);
+                o.color = v.color;
+                return o;
+            }
+
+            half4 frag(Varyings i) : SV_Target
+            {
+                float cover = HairScalpCover(i.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
+                float alpha, along, strand, shade, blur;
+                HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
+                clip(alpha - 0.5);
+                return i.positionCS.z;
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.5
+            #pragma multi_compile_instancing
+            #include "../Showcase/Shaders/FlameLights.hlsl"
+            #include "HacsHairStrands.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+            float4 _HairColor, _GreyColor;
+            float _HairGrey, _HairSeed, _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _Age, _Cutoff, _Spec1, _Spec2, _Volume;
+            CBUFFER_END
+
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float4 hair : TEXCOORD0; float4 color : TEXCOORD1; float3 normalWS : TEXCOORD2; };
+
+            Varyings vert(Attributes v)
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                Varyings o;
+                if (v.uv2.y < 1.5) v.positionOS.xyz += normalize(v.normalOS) * (0.02 * _Volume * v.uv2.x * v.uv2.x);
+                float3 ws = TransformObjectToWorld(v.positionOS.xyz);
+                float3 nws = TransformObjectToWorldNormal(v.normalOS);
+                o.positionCS = TransformWorldToHClip(ws);
+                o.normalWS = nws;
+                o.hair = float4(v.uv, v.uv2);
+                o.color = v.color;
+                return o;
+            }
+
+            half4 frag(Varyings i) : SV_Target
+            {
+                float cover = HairScalpCover(i.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
+                float alpha, along, strand, shade, blur;
+                HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
+                clip(alpha - 0.5);
+                return half4(NormalizeNormalPerPixel(i.normalWS), 0);
             }
             ENDHLSL
         }

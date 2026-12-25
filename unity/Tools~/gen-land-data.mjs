@@ -12,6 +12,7 @@ import { root } from './golden/run.mjs';
 
 globalThis.THREE = new Proxy({}, { get: (_, key) => (typeof key === 'symbol' ? undefined : class {}) });
 const { ENV, PLACE_ENV } = await import(pathToFileURL(join(root, 'src', 'env', 'config.js')).href);
+await import('./unity-places.mjs');   // (what Unity's places have otherwise than the web's)
 const press = await import(pathToFileURL(join(root, 'src', 'env', 'press.js')).href);
 const { PLACE_SCENERY } = await import(pathToFileURL(join(root, 'src', 'scenery.js')).href);
 

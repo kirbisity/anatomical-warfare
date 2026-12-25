@@ -63,7 +63,19 @@ namespace Hacs.Viewer.Showcase.Places
         public int ClearView(Vector3 eye, Vector3 aim) => Kit.ClearView(eye, aim);
 
         /// <summary>The place's lamps lit again after the director's look has put out every light but the sun.</summary>
-        public void LampsOn(float gain = 1f) { foreach (Light l in _lamps) if (l != null) { l.enabled = true; l.intensity = l.range > 0 ? _lampIntensity[l] * gain : l.intensity; } }
+        public void LampsOn(float gain = 1f) { _lampGain = gain; foreach (Light l in _lamps) if (l != null) { l.enabled = true; l.intensity = l.range > 0 ? _lampIntensity[l] * gain : l.intensity; } }
+        private float _lampGain = 1f;
+        /// <summary>Hold the lanterns under what the eye takes at <paramref name="exposure"/> stops, as the torches are (FireRules.FlameMost); a hall's floods light their floor as they were set.</summary>
+        public void HoldLamps(float exposure, float snow)
+        {
+            for (int i = 0; i < _lamps.Count; i++)
+            {
+                Light l = _lamps[i];
+                if (l == null || !l.enabled || l.type != LightType.Point) continue;
+                Vector3 at = l.transform.localPosition;
+                l.intensity = Mathf.Min(_lampIntensity[l] * _lampGain, Fx.FireRules.FlameMost(exposure, at.y - _ground(at.x, at.z), l.color.linear.maxColorComponent, Fx.FireRules.GroundWhite(snow)));
+            }
+        }
         private readonly System.Collections.Generic.Dictionary<Light, float> _lampIntensity = new System.Collections.Generic.Dictionary<Light, float>();
 
         private static int Hash(string s) { int h = 17; foreach (char c in s ?? "") h = h * 31 + c; return h; }
@@ -973,6 +985,9 @@ namespace Hacs.Viewer.Showcase.Places
             for (int k = 0; k < 4; k++) Mast((k % 2 == 0 ? -1 : 1) * (_hx + 2f), (k < 2 ? 1 : -1) * (_hz + 6f));
         }
 
+        /// <summary>The subway's platform, from the edge to the tiled wall (m).</summary>
+        public const float PlatformWide = 8.45f;
+
         private void Subway()
         {
             // New York, 1:40 a.m.: the platform's grey concrete and cream tiled wall, green-painted steel columns, the slab overhead, the track's pit beside it, and
@@ -980,9 +995,10 @@ namespace Hacs.Viewer.Showcase.Places
             // down it, and its concrete drew as sand)
             // (12-22: the edge and the pit where the sim has them (LevelWorks' drop: its +z, Unity's -z): men went over an edge 2.1 m off the middle through a platform drawn on past it,
             // to a track on the other side. The cameras look over the track to the platform and its tiled wall)
-            Hacs.Sim.Engine.Drop drop = LevelWorks.For("subway").Drop;
+            Hacs.Sim.Engine.Drop drop = PlaceWorks.DropOf("subway", _hz);
             float edge = -(float)drop.At, beyond = -(float)drop.To, bed = (float)drop.Floor, track = (edge + beyond) / 2f, across = edge - beyond;
-            float hx = _hx + 30f, hz = _hz + 5f, tunnel = 16f;
+            // (the platform is as wide whatever floor is fought on: a duel's strip lies along the edge, a battle's takes the platform's width, its far side at the tiled wall)
+            float hx = _hx + 30f, hz = PlatformWide + edge, tunnel = 16f;
             Kit.Begin("platform floor", low: true, cast: false);
             Kit.Flat("platform", new Vector3(0, 0.01f, (hz + edge) / 2f), 2 * hx, hz - edge, 0f);
             Kit.Begin("track pit", low: true);

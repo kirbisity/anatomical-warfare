@@ -36,7 +36,7 @@ namespace Hacs.Viewer
         private readonly int _chunkBytes;
         // (A long battle's old frames are let go: 510 men are some 85 KB a frame, 5 MB a second. A chunk whose frames are all older than KeepFrames is filled
         // again, once more than MostChunks are held, so a duel keeps its every frame as before. What reads a live bout reads near its newest frame:
-        // the drawn pair, the blood and the dust from their own cursors, a blade's trail; a rewind is a recording's (RecordedJsFrames), never this one's.)
+        // the drawn pair, the blood and the dust from their own cursors, a blade's trail; a duel held whole (Whole) is wound back by photo mode.)
         /// <summary>The newest frames always held (10 s), and the chunks held before any is let go (64 MB).</summary>
         public const int KeepFrames = 600, MostChunks = 8;
         private readonly List<int> _chunkLast = new List<int>();
@@ -89,6 +89,7 @@ namespace Hacs.Viewer
         public event Action<LiveJsFrames> StatusArrived;
         /// <summary>The fight's soft ground and fires (slice U-PLACEFX; <see cref="IFrameSource.PlaceFx"/>): set by whoever knows the place (CSharpSim, from the sim's world), None until then.</summary>
         public Hacs.Sim.Engine.PlaceFxView PlaceFx { get; set; } = Hacs.Sim.Engine.PlaceFxView.None;
+        public Func<double, double, double, double> Floor => PlaceFx?.Floor;
         /// <summary>(U-WEATHER) The weather a custom battle was chosen to be fought in (a preset key of the place), null for any other bout or producer; set with <see cref="PlaceFx"/>, read by LiveWatch before the place's look is applied.</summary>
         public string WeatherKey { get; set; }
         /// <summary>(U-WEATHER) The bout's real place key, in-process only (the header blanks all but four places). Set, it fills <see cref="Arena"/>'s Place in memory where the header left it empty; the recorded bytes and the arena's features stay as they came.</summary>
@@ -139,9 +140,10 @@ namespace Hacs.Viewer
         /// <summary>Raised on the main thread when a REBUILT packet has been applied: the man's index. <see cref="Fighter"/> is already his new record, and <see cref="RebuiltSerial"/> his count.</summary>
         public event Action<int> FighterRebuilt;
         public IReadOnlyList<WeaponInfo> Weapons => _weapons;
-        public IReadOnlyList<LooseWeapon> Loose => _loose;
-        public IReadOnlyList<LiveArrow> Arrows => _arrows;
-        public IReadOnlyList<LiveBow> Bows => _bows;
+        // (as they were at the frame drawn, not at the newest answer: Told)
+        public IReadOnlyList<LooseWeapon> Loose => ToldAt()?.Shown ?? _loose;
+        public IReadOnlyList<LiveArrow> Arrows => ToldAt()?.Arrows ?? _arrows;
+        public IReadOnlyList<LiveBow> Bows => ToldAt()?.Bows ?? _bows;
         public IReadOnlyList<ShieldInfo> Shields => _shields;
         public IReadOnlyList<FightEvent> Events => _events;
         public bool HasArms => _h != null && _h.Version >= RecordedJsFrames.ArmsVersion;
@@ -165,14 +167,16 @@ namespace Hacs.Viewer
         public int ShotsFrame { get; private set; }
 
         /// <summary>
-        /// (lane smooth-near) Seconds from the frame the arrows were told at to the frame drawn (at most 0: the drawing is behind the sim), within
+        /// (lane smooth-near) Seconds from the frame the arrows were told at to the frame drawn (a frame at most past it), within
         /// <paramref name="most"/>: an arrow in flight is drawn that far along its flight, so it moves with the men drawn rather than by the answers.
         /// </summary>
         public float ShotsAge(float most)
         {
             if (DrawnFrame < 0) return 0f;
-            double age = (DrawnFrame - ShotsFrame) * FrameSeconds;
-            return age > 0 ? 0f : age < -most ? -most : (float)age;
+            // (told at the frame drawn or the one before it: a part of a frame on, or back)
+            Told then = ToldAt();
+            double age = (DrawnFrame - (then != null ? then.Frame : ShotsFrame)) * FrameSeconds;
+            return age > 0 ? then != null ? (float)Math.Min(age, FrameSeconds) : 0f : age < -most ? -most : (float)age;
         }
 
         public bool HasExprFor(int fighter) => _h != null && _h.ExprSlot[fighter] >= 0;
@@ -263,6 +267,9 @@ namespace Hacs.Viewer
             {
                 case Ready:
                     _loose.Clear();
+                    _tolds = 0;
+                    _toldAt = null;
+                    _toldFor = double.NaN;
                     _arrows.Clear();
                     ShotsFrame = FrameCount - 1;
                     _bows.Clear();
@@ -338,6 +345,7 @@ namespace Hacs.Viewer
                     return false;
                 case LooseKind when loose != null:
                     ReadLoose(loose);
+                    KeepLoose();
                     return false;
                 case LooseKind:
                 {
@@ -378,7 +386,7 @@ namespace Hacs.Viewer
                         // (pooled: no new object per row per packet)
                         if (i >= _loosePool.Count) _loosePool.Add(new LooseWeapon());
                         LooseWeapon one = _loosePool[i];
-                        one.Kind = rows[i].k; one.Dropped = rows[i].d != 0;
+                        one.Kind = rows[i].k; one.Dropped = rows[i].d != 0; one.Shield = 0;
                         for (int a = 0; a < 3; a++)
                         {
                             one.Arms[a] = rows[i].o[a]; one.Arms[3 + a] = rows[i].y[a]; one.Arms[6 + a] = rows[i].z[a];
@@ -386,6 +394,8 @@ namespace Hacs.Viewer
                         one.Arms[2] = -one.Arms[2]; one.Arms[5] = -one.Arms[5]; one.Arms[8] = -one.Arms[8];
                         _loose.Add(one);
                     }
+                    for (int i = 0; i < packet.s.Length; i++) AddShield(packet.s[i].k, packet.s[i].f, packet.s[i].o[0], packet.s[i].o[1], packet.s[i].o[2], packet.s[i].y[0], packet.s[i].y[1], packet.s[i].y[2], packet.s[i].z[0], packet.s[i].z[1], packet.s[i].z[2]);
+                    KeepLoose();
                     return false;
                 }
                 case LookKind:
@@ -396,7 +406,7 @@ namespace Hacs.Viewer
                     return false;
                 }
                 case SoundKind:
-                    Hacs.Viewer.Audio.HacsAudio.Hear(payload, length, sound);
+                    Hacs.Viewer.Audio.HacsAudio.Hear(payload, length, sound, _h != null && FrameCount > 0 ? (FrameCount - 1) * (double)FrameSeconds : double.NaN);
                     return false;
                 case BannerKind:
                     Banner = UnityEngine.JsonUtility.FromJson<LiveBanner>(System.Text.Encoding.UTF8.GetString(payload, 0, length));
@@ -410,6 +420,128 @@ namespace Hacs.Viewer
                 default:
                     return false;
             }
+        }
+
+        // Every change of what lies loose, stands in a wound or flies, by the newest frame it came with: a duel watched again shows them as they were then.
+        private sealed class LooseThen { public int Frame; public LooseWeapon[] Arms; public LiveArrow[] Arrows; public LiveBow[] Bows; }
+        private readonly List<LooseThen> _looseThen = new List<LooseThen>();
+        /// <summary>The fights whose loose things are kept (men at most).</summary>
+        public const int LooseKeptMen = 24;
+
+        /// <summary>
+        /// What lay loose, flew or was drawn at one frame. The men are drawn a frame or two behind the newest answer; these are too, by the same frame and the same blend (<see cref="FrameBuffer.Blend"/>:
+        /// what a man holds is the earlier frame's to halfway), so a weapon let go passes from his hands to the wound or the ground in one drawn frame. Drawn as the newest answer had
+        /// them, a blade held in a wound was drawn twice for those frames, two shafts out of one hand, and for as long as the fight stood paused on them.
+        /// </summary>
+        private sealed class Told
+        {
+            public int Frame;
+            public readonly List<LooseWeapon> Arms = new List<LooseWeapon>(), ArmPool = new List<LooseWeapon>(), Shown = new List<LooseWeapon>(), ShownPool = new List<LooseWeapon>();
+            public readonly List<LiveArrow> Arrows = new List<LiveArrow>(), ArrowPool = new List<LiveArrow>();
+            public readonly List<LiveBow> Bows = new List<LiveBow>(), BowPool = new List<LiveBow>();
+        }
+
+        private const int ToldKept = 8;
+        private readonly Told[] _told = new Told[ToldKept];
+        private int _tolds;
+        private double _toldFor = double.NaN;
+        private int _toldBy = -1;
+        private Told _toldAt;
+        private static readonly Told Nothing = new Told();
+
+        private static T Pooled<T>(List<T> pool, int i) where T : new()
+        {
+            while (i >= pool.Count) pool.Add(new T());
+            return pool[i];
+        }
+
+        /// <summary>The newest answer's loose things kept with the frame they are of, over the oldest kept.</summary>
+        private void Tell()
+        {
+            Told told = _told[_tolds % ToldKept] ??= new Told();
+            _tolds++;
+            told.Frame = Math.Max(0, FrameCount - 1);
+            told.Arms.Clear(); told.Arrows.Clear(); told.Bows.Clear();
+            for (int i = 0; i < _loose.Count; i++)
+            {
+                LooseWeapon one = Pooled(told.ArmPool, i);
+                one.Kind = _loose[i].Kind;
+                one.Dropped = _loose[i].Dropped;
+                one.Shield = _loose[i].Shield;
+                Array.Copy(_loose[i].Arms, one.Arms, one.Arms.Length);
+                told.Arms.Add(one);
+            }
+            for (int i = 0; i < _arrows.Count; i++)
+            {
+                LiveArrow one = Pooled(told.ArrowPool, i);
+                one.At = _arrows[i].At; one.Flight = _arrows[i].Flight; one.Landed = _arrows[i].Landed; one.Length = _arrows[i].Length;
+                told.Arrows.Add(one);
+            }
+            for (int i = 0; i < _bows.Count; i++)
+            {
+                LiveBow one = Pooled(told.BowPool, i);
+                one.Fighter = _bows[i].Fighter; one.Draw = _bows[i].Draw; one.Handle = _bows[i].Handle; one.Length = _bows[i].Length; one.Hand = _bows[i].Hand;
+                told.Bows.Add(one);
+            }
+        }
+
+        /// <summary>The loose things of the frame drawn, the weapons between two of them blended as the men are; null: none kept so old (<see cref="LooseAt"/>'s, or the newest).</summary>
+        private Told ToldAt()
+        {
+            if (DrawnFrame < 0 || _tolds == 0) return null;
+            if (_toldFor == DrawnFrame && _toldBy == _tolds) return _toldAt;
+            _toldFor = DrawnFrame;
+            _toldBy = _tolds;
+            int whole = (int)Math.Floor(DrawnFrame + 0.5), at = _tolds - 1, oldest = Math.Max(0, _tolds - ToldKept);
+            while (at >= oldest && _told[at % ToldKept].Frame > whole) at--;
+            // (before the first answer that had any there was nothing; older than those kept, what LooseAt has put back)
+            if (at < oldest) return _toldAt = oldest == 0 ? Nothing : null;
+            Told told = _told[at % ToldKept];
+            // (a run of answers with nothing changed sends none: only the answer of the next frame or two is a move from this one)
+            Told next = at + 1 < _tolds ? _told[(at + 1) % ToldKept] : null, before = at > oldest ? _told[(at - 1) % ToldKept] : null;
+            Told other = DrawnFrame >= told.Frame ? next : before;
+            float share = other == null || other.Frame == told.Frame || Math.Abs(other.Frame - told.Frame) > 3 ? 0f : Mathf.Clamp01((float)((DrawnFrame - told.Frame) / (other.Frame - told.Frame)));
+            told.Shown.Clear();
+            for (int i = 0; i < told.Arms.Count; i++)
+            {
+                LooseWeapon arm = told.Arms[i], shown = Pooled(told.ShownPool, i), to = share > 0f && i < other.Arms.Count && other.Arms[i].Kind == arm.Kind && other.Arms[i].Shield == arm.Shield ? other.Arms[i] : arm;
+                if (Mathf.Abs(to.Arms[0] - arm.Arms[0]) + Mathf.Abs(to.Arms[1] - arm.Arms[1]) + Mathf.Abs(to.Arms[2] - arm.Arms[2]) > 0.8f) to = arm;
+                shown.Kind = arm.Kind;
+                shown.Dropped = arm.Dropped;
+                shown.Shield = arm.Shield;
+                for (int k = 0; k < shown.Arms.Length; k++) shown.Arms[k] = arm.Arms[k] + (to.Arms[k] - arm.Arms[k]) * share;
+                told.Shown.Add(shown);
+            }
+            return _toldAt = told;
+        }
+
+        private void KeepLoose()
+        {
+            Tell();
+            if (_h == null || _h.Fighters.Length > LooseKeptMen) return;
+            var then = new LooseThen { Frame = Math.Max(0, FrameCount - 1), Arms = new LooseWeapon[_loose.Count], Arrows = new LiveArrow[_arrows.Count], Bows = new LiveBow[_bows.Count] };
+            for (int i = 0; i < then.Arms.Length; i++)
+            {
+                then.Arms[i] = new LooseWeapon { Kind = _loose[i].Kind, Dropped = _loose[i].Dropped, Shield = _loose[i].Shield };
+                Array.Copy(_loose[i].Arms, then.Arms[i].Arms, _loose[i].Arms.Length);
+            }
+            for (int i = 0; i < then.Arrows.Length; i++) then.Arrows[i] = new LiveArrow { At = _arrows[i].At, Flight = _arrows[i].Flight, Landed = _arrows[i].Landed, Length = _arrows[i].Length };
+            for (int i = 0; i < then.Bows.Length; i++) then.Bows[i] = new LiveBow { Fighter = _bows[i].Fighter, Draw = _bows[i].Draw, Handle = _bows[i].Handle, Length = _bows[i].Length, Hand = _bows[i].Hand };
+            _looseThen.Add(then);
+        }
+
+        /// <summary>Whether the fight can be watched again from its start: its every frame held, and what lay loose in it.</summary>
+        public bool Whole => _h != null && OldestFrame == 0 && FrameCount > 1 && _h.Fighters.Length <= LooseKeptMen;
+
+        /// <summary>The loose things as they were at <paramref name="frame"/> (the fight held meanwhile: the next packet, or the newest frame asked, brings back the present).</summary>
+        public void LooseAt(int frame)
+        {
+            if (!Whole) return;
+            _loose.Clear(); _arrows.Clear(); _bows.Clear();
+            int at = _looseThen.Count - 1;
+            while (at >= 0 && _looseThen[at].Frame > frame) at--;
+            if (at < 0) return;
+            _loose.AddRange(_looseThen[at].Arms); _arrows.AddRange(_looseThen[at].Arrows); _bows.AddRange(_looseThen[at].Bows);
         }
 
         /// <summary>The loose packet's things from its typed rows (the in-process path): what the JSON below gives, into the same pooled objects, the JS z negated.</summary>
@@ -448,12 +580,33 @@ namespace Hacs.Viewer
                 LooseWeapon one = _loosePool[i];
                 one.Kind = row.Kind;
                 one.Dropped = row.Dropped;
+                one.Shield = 0;
                 float[] arms = one.Arms;
                 arms[0] = (float)row.Ox; arms[1] = (float)row.Oy; arms[2] = -(float)row.Oz;
                 arms[3] = (float)row.Yx; arms[4] = (float)row.Yy; arms[5] = -(float)row.Yz;
                 arms[6] = (float)row.Zx; arms[7] = (float)row.Zy; arms[8] = -(float)row.Zz;
                 _loose.Add(one);
             }
+            for (int i = 0; i < rows.Shields.Count; i++)
+            {
+                Hacs.Game.Frames.LooseFrame.ShieldRow row = rows.Shields[i];
+                AddShield(row.Kind, row.Bearer, (float)row.Ox, (float)row.Oy, (float)row.Oz, (float)row.Yx, (float)row.Yy, (float)row.Yz, (float)row.Zx, (float)row.Zy, (float)row.Zz);
+            }
+        }
+
+        // (a lost shield among the loose things, the JS vectors with z negated)
+        private void AddShield(string kind, int bearer, float ox, float oy, float oz, float yx, float yy, float yz, float zx, float zy, float zz)
+        {
+            if (_loose.Count >= _loosePool.Count) _loosePool.Add(new LooseWeapon());
+            LooseWeapon one = _loosePool[_loose.Count];
+            one.Kind = kind;
+            one.Dropped = true;
+            one.Shield = bearer + 1;
+            float[] arms = one.Arms;
+            arms[0] = ox; arms[1] = oy; arms[2] = -oz;
+            arms[3] = yx; arms[4] = yy; arms[5] = -yz;
+            arms[6] = zx; arms[7] = zy; arms[8] = -zz;
+            _loose.Add(one);
         }
 
         // u32 frame, u16 who, then the man's header block (HrplHeader.ReadFighter): replaces his record; the frames' layout must be what it was

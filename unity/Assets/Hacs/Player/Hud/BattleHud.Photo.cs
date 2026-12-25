@@ -46,6 +46,7 @@ namespace Hacs.Player
 
         private void PhotoEnd()
         {
+            Replay(false);
             ShowcaseDirector.PhotoEye = null;
             if (_photoLens != null && _photoBegun) _photoLens.fieldOfView = _photoFov;
             _photoLens = null;
@@ -68,6 +69,7 @@ namespace Hacs.Player
                 _cam.Begin(at.x, at.y, at.z, way.x, way.y, way.z, _photoFov);
                 _photoBegun = true;
             }
+            if (ReplayPlace(lens, ground)) return true;
             PhotoFly((x, z) => ground(new Vector3((float)x, 0f, (float)z)));
             _cam.Forward(out double fx, out double fy, out double fz);
             lens.transform.position = new Vector3((float)_cam.X, (float)_cam.Y, (float)_cam.Z);
@@ -136,6 +138,7 @@ namespace Hacs.Player
                 Photo = false;
                 return;
             }
+            if (ReplayKeys(keys, pad)) { PhotoBar(); return; }
             if (pad.Pressed(PadKey.X) || keys != null && Key(keys.spaceKey)) PhotoRun();
             if (pad.Pressed(PadKey.Y) || keys != null && Key(keys.hKey)) { _photoQuiet = !_photoQuiet; _photoPad = null; }
             if (pad.Pressed(PadKey.A) || keys != null && (Key(keys.enterKey) || Key(keys.numpadEnterKey))) { StartCoroutine(PhotoTake()); return; }
@@ -177,12 +180,12 @@ namespace Hacs.Player
             PhotoBarMake(kept ? W("photo.saved").Replace("{path}", path) : W("photo.failed"));
             _photoPad = PadDevice.Using;
             if (_photoSaid != null) StopCoroutine(_photoSaid);
-            _photoSaid = StartCoroutine(PhotoSaid());
+            _photoSaid = StartCoroutine(PhotoSaid(3.5f));
         }
 
-        private IEnumerator PhotoSaid()
+        private IEnumerator PhotoSaid(float seconds)
         {
-            yield return new WaitForSecondsRealtime(3.5f);
+            yield return new WaitForSecondsRealtime(seconds);
             _photoPad = null;
             _photoSaid = null;
         }
@@ -247,12 +250,27 @@ namespace Hacs.Player
             // (a pad's two sticks have no picture unpressed: said in words)
             if (_onPad) { One("photo.sticks", null); One("photo.height", null, PadKey.LT, PadKey.RT); One("photo.zoom", null, PadKey.LB, PadKey.RB); }
             else { One("photo.move", "W A S D"); One("photo.height", "Q E"); One("photo.turn", W("photo.drag")); One("photo.zoom", W("photo.wheel")); }
+            if (_replaying)
+            {
+                One("replay.wind", ", .", PadKey.Left, PadKey.Right);
+                One(_replay.Running ? "photo.hold" : "replay.run", KeyCapWord("space"), PadKey.X);
+                if (!_onPad) { One("replay.slower", "V"); One("replay.follow", "F"); }
+                One("replay.key", "K", PadKey.Up);
+                One("replay.untake", KeyCapWord("backspace"), PadKey.Down);
+                One("replay.play", "P", PadKey.Y);
+                One("photo.take", "Enter", PadKey.A);
+                if (ClothSwitch.Ready) One("cloth.change", "C", PadKey.R3);
+                One("replay.end", "R", PadKey.View);
+                return;
+            }
             One(_photoHeld ? "photo.run" : "photo.hold", KeyCapWord("space"), PadKey.X);
+            if (CanReplay) One("replay.begin", "R", PadKey.View);
+            if (ClothSwitch.Ready) One("cloth.change", "C", PadKey.R3);
             One("photo.take", "Enter", PadKey.A);
             One("photo.hide", "H", PadKey.Y);
             One("photo.leave", "Esc", PadKey.B);
         }
 
-        private string KeyCapWord(string key) => key == "space" ? _lang == Lang.Zh ? "空格" : "Space" : key;
+        private string KeyCapWord(string key) => key == "space" ? _lang == Lang.Zh ? "空格" : "Space" : key == "backspace" ? _lang == Lang.Zh ? "退格" : "Backspace" : key;
     }
 }

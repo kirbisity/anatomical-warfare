@@ -81,6 +81,9 @@ namespace Hacs.Menu.Setup
         /// <summary>True when no side is the player's.</summary>
         public bool Watching => PlayAs == Watch;
 
+        /// <summary>A custom battle whose enemy (blue, where nobody is played) stands and does nothing, as the sandbox's: to march, form up or look at an army with no fight coming (GameEntry.Still).</summary>
+        public bool EnemyStands { get; set; }
+
         /// <summary>Half the floor's length (x) and width (z), m.</summary>
         public double HalfX => _level.Data["arena"]["halfX"].Number();
 
@@ -144,6 +147,8 @@ namespace Hacs.Menu.Setup
                 sheet._generated[c] = file["sides"][Corners[c]]["generated"].Truthy;
                 sheet._edits[c] = EditsIn(file, Corners[c]);
             }
+            // (a file's men past their side's ground stand on the map where the battle will have them)
+            for (int c = 0; c < 2; c++) sheet.Bring(c);
             return sheet.Started();
         }
 
@@ -231,6 +236,44 @@ namespace Hacs.Menu.Setup
             throw new ArgumentException("no unit '" + key + "' on the " + Corners[side] + " side");
         }
 
+        /// <summary>The nearest place to (x, z) that is on the side's ground: where a man dragged past its edge is held.</summary>
+        public (double X, double Z) Held(string corner, double x, double z)
+        {
+            Side(corner);
+            double[] at = _content.Muster.IntoZone(_level, corner, new[] { x, z });
+            return (at[0], at[1]);
+        }
+
+        private List<bool> Riders(int side, List<MusterMan> men)
+        {
+            var rides = new List<bool>(men.Count);
+            for (int i = 0; i < men.Count; i++) { SetupUnit his = _units[side].Find(unit => unit.Id == men[i].Unit); rides.Add(his != null && his.Mounted); }
+            return rides;
+        }
+
+        // The side's men where the battle takes them: the whole side moved inside its ground, no two on one spot.
+        private void Bring(int side) => Stand(_men[side], _content.Muster.IntoZoneWhole(_level, Corners[side], Places(_men[side]), Riders(side, _men[side])));
+
+        // No two of the side's men on one spot: `last` (or those added last) make room, the others stay.
+        private void Apart(int side, MusterMan last = null)
+        {
+            List<MusterMan> men = _men[side];
+            if (last != null) { men = new List<MusterMan>(men); men.Remove(last); men.Add(last); }
+            Stand(men, _content.Muster.SetApart(_level, Corners[side], Places(men), Riders(side, men)));
+        }
+
+        private static List<double[]> Places(List<MusterMan> men)
+        {
+            var places = new List<double[]>(men.Count);
+            for (int i = 0; i < men.Count; i++) places.Add(new[] { men[i].X, men[i].Z });
+            return places;
+        }
+
+        private static void Stand(List<MusterMan> men, List<double[]> places)
+        {
+            for (int i = 0; i < men.Count; i++) { men[i].X = places[i][0]; men[i].Z = places[i][1]; }
+        }
+
         /// <summary>Puts one man of <paramref name="unit"/> at (x, z) on the side's ground; false where it is outside the side's zone or the caps are full.</summary>
         public bool Add(string corner, string unit, double x, double z)
         {
@@ -238,6 +281,7 @@ namespace Hacs.Menu.Setup
             SetupUnit made = Unit(side, unit);
             if (!_content.Muster.InZone(_level, corner, new[] { x, z }) || Room(corner) < 1) return false;
             _men[side].Add(new MusterMan { Unit = made.Id, X = x, Z = z, Serial = _serial++ });
+            Apart(side);
             _generated[side] = false;
             _costed = false;
             return true;
@@ -250,7 +294,7 @@ namespace Hacs.Menu.Setup
             SetupUnit made = Unit(side, unit);
             List<double[]> spots = _content.Muster.BoxFill(_level, corner, new[] { x0, z0 }, new[] { x1, z1 }, made, _men[0].Count, _men[1].Count);
             for (int i = 0; i < spots.Count; i++) _men[side].Add(new MusterMan { Unit = made.Id, X = spots[i][0], Z = spots[i][1], Serial = _serial++ });
-            if (spots.Count > 0) { _costed = false; _generated[side] = false; }
+            if (spots.Count > 0) { Apart(side); _costed = false; _generated[side] = false; }
             return spots.Count;
         }
 
@@ -333,6 +377,7 @@ namespace Hacs.Menu.Setup
             double[] at = _content.Muster.IntoZone(_level, corner, new[] { x, z });
             _men[side][index].X = at[0];
             _men[side][index].Z = at[1];
+            Apart(side, _men[side][index]);
             _generated[side] = false;
             return true;
         }
@@ -673,12 +718,12 @@ namespace Hacs.Menu.Setup
                 SetupMan given = saved.Men[i];
                 if (Room(corner) < 1) break;
                 if (IsCustom && !HasUnit(side, given.Unit)) continue;
-                double[] at = _content.Muster.IntoZone(_level, corner, new[] { front + sign * given.AtBack, given.AtAcross });
-                MusterMan man = SavedFighters.Man(given, at[0], at[1], _serial);
+                MusterMan man = SavedFighters.Man(given, front + sign * given.AtBack, given.AtAcross, _serial);
                 if (man == null) continue; // a man this game cannot read (an old code) is left out
                 _serial++;
                 men.Add(man);
             }
+            Bring(side);
             // (a side none of whose men can stand here leaves those who stood here: a code of another people's emptied the side)
             if (men.Count == 0 && saved.Men.Count > 0) { _men[side] = before; _generated[side] = made; }
             return men.Count;
@@ -709,7 +754,12 @@ namespace Hacs.Menu.Setup
         public GameRequest Request(int seed = 1)
         {
             if (!CanFight) throw new InvalidOperationException("a battle needs men on both sides");
-            if (IsCustom) return GameRequest.Custom(Save(), seed, PlayAs);
+            if (IsCustom)
+            {
+                GameRequest custom = GameRequest.Custom(Save(), seed, PlayAs);
+                if (EnemyStands) custom.Still = PlayAs == 1 ? "red" : "blue";
+                return custom;
+            }
             return GameRequest.Battle(_battle, seed, PlayAs, Save());
         }
     }

@@ -134,6 +134,18 @@ namespace Hacs.Viewer.Tests
             }
         }
 
+        /// <summary>His hair is by whether he wears his hat at the frame drawn, whatever was drawn before it: a hat, a wrap or a helmet off, not a plume or a crest.</summary>
+        [Test]
+        public void HeIsBareheadedByTheFrameDrawn()
+        {
+            System.Collections.Generic.List<DressEvent> Off(string piece) => DressEvents.Of(new[] { new FightEvent { Frame = 90, Kind = "accessory", A = 1, B = -1, Text = piece } });
+            foreach (string piece in new[] { "kasa", "hat", "headWrap", "helmet:Kettle hat" })
+                foreach ((int frame, bool bare) in new[] { (0, false), (200, true), (89, false), (90, true), (10, false) }) Assert.AreEqual(bare, DressEvents.Bareheaded(Off(piece), frame), piece + " at " + frame);
+            Assert.IsFalse(DressEvents.Bareheaded(Off("plume"), 200));
+            Assert.IsFalse(DressEvents.Bareheaded(Off("crest"), 200));
+            Assert.IsFalse(DressEvents.Bareheaded(null, 200));
+        }
+
         [Test]
         public void Beards_ByKind_ALongBeardHangs()
         {
@@ -145,7 +157,8 @@ namespace Hacs.Viewer.Tests
             (HeadGeometry g3, FaceRecord r3) = Head(facialHair: "beard");
             HairMesh beard = Hair(g3, r3);
             int Count(HairMesh m) => Enumerable.Range(0, m.Count).Count(v => m.Uv2[v].y == HairMesh.BeardShell);
-            Assert.Greater(Count(tash), 0);
+            Assert.AreEqual(0, Count(tash), "a moustache alone is painted, no shell over it");
+            Assert.Greater(Count(beard), 0);
             double Area(HairMesh m)
             {
                 double sum = 0;
@@ -153,7 +166,7 @@ namespace Hacs.Viewer.Tests
                     if (m.Uv2[m.Near[t]].y == HairMesh.BeardShell) sum += 0.5 * Vector3.Cross(m.Points[m.Near[t + 1]] - m.Points[m.Near[t]], m.Points[m.Near[t + 2]] - m.Points[m.Near[t]]).magnitude;
                 return sum;
             }
-            Assert.Greater(Area(beard), Area(tash), "a beard covers more than a moustache");
+            Assert.Greater(Area(beard), 0);
             Assert.AreEqual(0, Count(Hair(HeadGeometries.Build(Data, r3, false, 0.0955, true, drawn: true), r3)), "a crowd man's is painted on his face, no shell over it");
             (HeadGeometry g4, FaceRecord r4) = Head(facialHair: "longBeard");
             float chin = beard.Points.Min(p => p.y);

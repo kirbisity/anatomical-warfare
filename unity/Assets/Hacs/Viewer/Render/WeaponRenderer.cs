@@ -40,6 +40,12 @@ namespace Hacs.Viewer
             // (the rattan shield's face, its coils drawn procedurally; where the shader is not there, in the props' own material)
             Shader coil = ShaderLookup.Find(CoilShader);
             _coil = coil != null ? new Material(coil) { enableInstancing = true } : null;
+            if (_coil == null && material != null && material.HasProperty("_Coils"))
+            {
+                _coil = new Material(material) { enableInstancing = true };
+                _coil.SetFloat("_Coils", 34f);
+                _coil.SetFloat("_Cull", 0f);
+            }
             LoadLap.Add("prepare: weapons renderer", lap);
         }
 
@@ -55,6 +61,7 @@ namespace Hacs.Viewer
         {
             if (ReferenceEquals(_source, source)) return;
             _source = source;
+            _bore = System.Array.Empty<int>();
             var weapons = source.Weapons;
             _weaponMesh = new int[weapons.Count];
             _weaponTint = new Color32[weapons.Count];
@@ -80,6 +87,7 @@ namespace Hacs.Viewer
                 }
                 _shieldTint[i] = paint.a == 0 ? new Color32(255, 255, 255, 255) : paint;
             }
+            (_sheaths ??= new Sheaths(_material, _shadows)).Bind(source);
         }
 
         public void Begin()
@@ -92,12 +100,15 @@ namespace Hacs.Viewer
         /// <summary>Add fighter <paramref name="i"/>'s weapons and shield of the frame (all that have a mesh); false for none of them drawn.</summary>
         public void Add(FrameBuffer f, int i)
         {
+            _sheaths?.Add(_source, f, i, Eye, _used);
             byte flags = f.Flags[i];
             if (FrameFlags.HasMain(flags)) { AddWeapon(f.MainKind[i], f.MainArms, i); AddDrawnBow(f, i); }
             if (FrameFlags.HasOff(flags)) AddWeapon(f.OffKind[i], f.OffArms, i);
             if (FrameFlags.HasShield(flags) && f.ShieldKind[i] > 0 && f.ShieldKind[i] <= _shieldMesh.Length)
             {
                 int shield = f.ShieldKind[i] - 1;
+                if (i >= _bore.Length) System.Array.Resize(ref _bore, System.Math.Max(i + 1, f.FighterCount));
+                _bore[i] = shield + 1;
                 int mesh = _shieldMesh[shield];
                 var centre = new Vector3(f.ShieldCentre[i * 3], f.ShieldCentre[i * 3 + 1], f.ShieldCentre[i * 3 + 2]);
                 if (mesh >= 0 && WeaponPlacement.Shield(f.ShieldFacing, i * 3, centre, out Matrix4x4 matrix))
@@ -113,6 +124,7 @@ namespace Hacs.Viewer
         /// <summary>Where the camera stands (BattleViewer.DrawFrame): what is drawn close to it only.</summary>
         public static Vector3 Eye;
         private InstanceBatch _hold;
+        private Sheaths _sheaths;
 
         /// <summary>The grip and the arm's loop behind a man's shield, on the arm whose hand is at it.</summary>
         private void AddHold(FrameBuffer f, int i, string kind, Vector3 centre)
@@ -123,14 +135,40 @@ namespace Hacs.Viewer
             ShieldHold.Add(_hold, kind, f.Particle(i, left ? P.LHand : P.RHand), f.Particle(i, left ? P.LElbow : P.RElbow), centre, new Vector3(f.ShieldFacing[i * 3], f.ShieldFacing[i * 3 + 1], f.ShieldFacing[i * 3 + 2]));
         }
 
+        // (the shield each man was last seen with, 1 and its place in the source's table: a lost one keeps its paint)
+        private int[] _bore = System.Array.Empty<int>();
+
+        /// <summary>A lost shield where it lies, in its bearer's paint; one never seen in his hands, the first of its kind.</summary>
+        private void AddLying(LooseWeapon lost)
+        {
+            var shields = _source.Shields;
+            int who = lost.Shield - 1, at = who >= 0 && who < _bore.Length ? _bore[who] - 1 : -1;
+            if (at < 0 || at >= shields.Count || shields[at].Kind != lost.Kind)
+            {
+                at = -1;
+                for (int k = 0; k < shields.Count && at < 0; k++) if (shields[k].Kind == lost.Kind) at = k;
+            }
+            if (at < 0 || _shieldMesh[at] < 0) return;
+            Matrix4x4 matrix = WeaponPlacement.Lying(lost.Arms);
+            // (the sim's is a flat plate: one with its boss or its bow down stands on it, not in the ground to its rim)
+            Bounds shape = _meshes.Get(_shieldMesh[at]).bounds;
+            matrix.m13 += Mathf.Max(0f, -Mathf.Min(shape.min.z * matrix.m12, shape.max.z * matrix.m12) - 0.02f);
+            Batch(_shieldMesh[at]).Add(matrix, _shieldTint[at]);
+            if (_meshes.Glass(_shieldMesh[at]) != null) GlassBatch(_shieldMesh[at]).Add(matrix, _shieldTint[at]);
+            if (_meshes.Coil(_shieldMesh[at]) != null) CoilBatch(_shieldMesh[at]).Add(matrix, _shieldTint[at]);
+        }
+
         /// <summary>Add the weapons standing in wounds (the source's latest): drawn as a held one is, in its kind's batch.</summary>
         public void AddLoose(IFrameSource source)
         {
             var loose = source.Loose;
             var weapons = source.Weapons;
             for (int n = 0; n < loose.Count; n++)
+            {
+                if (loose[n].Shield > 0) { AddLying(loose[n]); continue; }
                 for (int k = 0; k < weapons.Count; k++)
                     if (weapons[k].Kind == loose[n].Kind) { AddWeapon(k, loose[n].Arms, 0); break; }
+            }
             AddArrows(source);
         }
 

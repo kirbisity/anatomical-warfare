@@ -31,6 +31,15 @@ namespace Hacs.Game.Frames
             public double Draw, Hx, Hy, Hz, Handle, Length;
         }
 
+        /// <summary>A shield lying (or still falling): whose it was, its middle, its height's way and its face's.</summary>
+        public struct ShieldRow
+        {
+            public string Kind;
+            public int Bearer;
+            public double Ox, Oy, Oz, Yx, Yy, Yz, Zx, Zy, Zz;
+        }
+
+        public readonly List<ShieldRow> Shields = new List<ShieldRow>();
         public readonly List<ArmRow> LooseArms = new List<ArmRow>();
         public readonly List<ShotRow> Shots = new List<ShotRow>();
         public readonly List<BowRow> Bows = new List<BowRow>();
@@ -38,11 +47,12 @@ namespace Hacs.Game.Frames
         /// <summary>The pool this frame is given back to (null: none).</summary>
         public ConcurrentBag<LooseFrame> Home;
 
-        public int Count => LooseArms.Count + Shots.Count + Bows.Count;
+        public int Count => LooseArms.Count + Shields.Count + Shots.Count + Bows.Count;
 
         public LooseFrame Begin()
         {
             LooseArms.Clear();
+            Shields.Clear();
             Shots.Clear();
             Bows.Clear();
             return this;
@@ -51,11 +61,16 @@ namespace Hacs.Game.Frames
         /// <summary>Whether it holds the very rows <paramref name="other"/> does (the packet is sent when they changed).</summary>
         public bool Same(LooseFrame other)
         {
-            if (other == null || LooseArms.Count != other.LooseArms.Count || Shots.Count != other.Shots.Count || Bows.Count != other.Bows.Count) return false;
+            if (other == null || LooseArms.Count != other.LooseArms.Count || Shields.Count != other.Shields.Count || Shots.Count != other.Shots.Count || Bows.Count != other.Bows.Count) return false;
             for (int i = 0; i < LooseArms.Count; i++)
             {
                 ArmRow a = LooseArms[i], b = other.LooseArms[i];
                 if (a.Kind != b.Kind || a.Dropped != b.Dropped || a.Ox != b.Ox || a.Oy != b.Oy || a.Oz != b.Oz || a.Yx != b.Yx || a.Yy != b.Yy || a.Yz != b.Yz || a.Zx != b.Zx || a.Zy != b.Zy || a.Zz != b.Zz) return false;
+            }
+            for (int i = 0; i < Shields.Count; i++)
+            {
+                ShieldRow a = Shields[i], b = other.Shields[i];
+                if (a.Kind != b.Kind || a.Bearer != b.Bearer || a.Ox != b.Ox || a.Oy != b.Oy || a.Oz != b.Oz || a.Yx != b.Yx || a.Yy != b.Yy || a.Yz != b.Yz || a.Zx != b.Zx || a.Zy != b.Zy || a.Zz != b.Zz) return false;
             }
             for (int i = 0; i < Shots.Count; i++)
             {
@@ -74,6 +89,7 @@ namespace Hacs.Game.Frames
         {
             into.Begin();
             for (int i = 0; i < LooseArms.Count; i++) into.LooseArms.Add(LooseArms[i]);
+            for (int i = 0; i < Shields.Count; i++) into.Shields.Add(Shields[i]);
             for (int i = 0; i < Shots.Count; i++) into.Shots.Add(Shots[i]);
             for (int i = 0; i < Bows.Count; i++) into.Bows.Add(Bows[i]);
         }

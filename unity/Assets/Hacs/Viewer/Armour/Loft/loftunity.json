@@ -23,6 +23,8 @@
    }
   },
   "WEARS": {
+   "ronin": { "top": { "drape": "kosode" } },
+   "kensei": { "top": { "drape": "kosode" } },
    "ashigaru": {
     "top": {
      "drape": "armingKosode",
@@ -283,7 +285,8 @@
    }
   },
   "DRAPES": {
-   "armingKosode": { "crest": 0.5,
+   "kosode": { "crest": 0.9, "neck": 1.0, "ease": [[-0.12, 0], [0.6, 0], [1.05, 0]], "creases": [[0.75, -30, 0.35, -120, 0.01, 0.024], [0.8, 20, 0.4, 95, 0.01, 0.024]] },
+  "armingKosode": { "crest": 0.5,
     "guard": 0.12,
     "slack": [
      -115,

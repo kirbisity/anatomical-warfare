@@ -98,7 +98,7 @@ namespace Hacs.Viewer.Land
                 },
                 new LandPlace
                 {
-                    Name = "agincourt", Seed = 141.0, KeepX = 52.0, KeepZ = 13.5, SunAzimuth = -2.0, SunElevation = 14.0,
+                    Name = "agincourt", Seed = 141.0, KeepX = 52.0, KeepZ = 13.5, SunAzimuth = -0.764, SunElevation = 14.0,
                     Layers = new LandLayer[] { new LandLayer { From = 1.0, Full = 60.0, Height = 0.8, Length = 90.0, Ridge = false }, new LandLayer { From = 1.0, Full = 15.0, Height = 0.1, Length = 6.0, Ridge = false }, new LandLayer { From = 200.0, Full = 1200.0, Height = 18.0, Length = 900.0, Ridge = false }, new LandLayer { From = 1800.0, Full = 5000.0, Height = 60.0, Length = 2600.0, Ridge = false } },
                     Grass = 4872748, Dry = 8023620, Soil = 4865068, Rock = 7236194, Wear = 0.9, Loose = 0.0, Ripple = 0.0,
                     Paths = new LandPath[] {  },

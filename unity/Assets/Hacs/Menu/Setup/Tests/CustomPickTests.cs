@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hacs.Game.Host;
 using NUnit.Framework;
 
 namespace Hacs.Menu.Setup.Tests
@@ -143,6 +144,22 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(again.Faction("red"), Is.EqualTo(red));
             Assert.That(again.Faction("blue"), Is.EqualTo(blue));
             if (new List<string>(desk.Grounds).Contains("pyongyang")) Assert.That(desk.MapIcon("pyongyang"), Is.EqualTo("castle"));
+        }
+
+        [Test]
+        public void AnEnemyThatStands_IsSaidInTheRequest_ForTheSideNotPlayed_AndReachesTheBout()
+        {
+            MusterSheet sheet = new CustomPick(Desk).Sheet();
+            Assert.That(sheet.Request().Still, Is.Null);
+            sheet.EnemyStands = true;
+            sheet.PlayAs = 0;
+            GameRequest request = GameRequest.FromJson(sheet.Request().ToJson());
+            Assert.That(request.Still, Is.EqualTo("blue"));
+            Assert.That(GameEntries.Create(GameEntry.Parse(request.EntryJson()), 1, SetupFixture.Content).StandStill, Is.EqualTo("blue"));
+            sheet.PlayAs = 1;
+            Assert.That(sheet.Request().Still, Is.EqualTo("red"));
+            sheet.PlayAs = MusterSheet.Watch;
+            Assert.That(sheet.Request().Still, Is.EqualTo("blue"));
         }
 
         [Test]

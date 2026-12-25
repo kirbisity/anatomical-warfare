@@ -200,17 +200,30 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                         }
         }
 
+        /// <summary>A battle's wider floor on the subway keeps the platform's edge as far past its side as the duel's; a place with no edge has none.</summary>
         [Test]
-        public void TheTerrainIsUnderTheSubwaysPitAndWholeUnderTheFight()
+        public void TheSubwaysEdgeGoesWithTheFloorsWidth()
         {
-            Drop drop = LevelWorks.For("subway").Drop;
-            PlaceRelief.Grid grid = PlaceRelief.NearFor(4.2, 1.35, EnvLie.Margin);
+            Drop duel = PlaceWorks.DropOf("subway", 1.35), battle = PlaceWorks.DropOf("subway", 3.5);
+            Assert.That(duel.At, Is.EqualTo(LevelWorks.For("subway").Drop.At).Within(1e-9));
+            Assert.That(battle.At - 3.5, Is.EqualTo(duel.At - 1.35).Within(1e-9));
+            Assert.That(battle.To - battle.At, Is.EqualTo(duel.To - duel.At).Within(1e-9), "the track bed as wide");
+            Assert.That(battle.Floor, Is.EqualTo(duel.Floor));
+            Assert.That(PlaceWorks.DropOf("meadow", 8), Is.Null);
+        }
+
+        [TestCase(4.2, 1.35)]
+        [TestCase(10, 3.5)]
+        public void TheTerrainIsUnderTheSubwaysPitAndWholeUnderTheFight(double halfX, double halfZ)
+        {
+            Drop drop = PlaceWorks.DropOf("subway", halfZ);
+            PlaceRelief.Grid grid = PlaceRelief.NearFor(halfX, halfZ, EnvLie.Margin);
             var h = new double[grid.Samples * grid.Samples];
             Assert.That(PlaceWorks.LowerPast(drop, h, grid), Is.GreaterThan(0));
             Assert.That(PlaceWorks.LowerPast(null, new double[h.Length], grid), Is.EqualTo(0));
             Func<double, double, double> ground = PlaceTrench.On(h, grid);
             for (double z = -drop.At; z > -drop.To; z -= 0.1) Assert.That(ground(0, z), Is.LessThan(drop.Floor - 0.2), "the ground shows over the track bed at " + z);
-            for (double z = -1; z <= 10; z += 0.5) Assert.That(ground(0, z), Is.EqualTo(0), "the platform's ground at " + z);
+            for (double z = 2 * grid.Step - drop.At; z <= 10; z += 0.5) Assert.That(ground(0, z), Is.EqualTo(0), "the platform's ground at " + z);
         }
     }
 }

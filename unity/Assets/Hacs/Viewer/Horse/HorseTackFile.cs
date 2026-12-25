@@ -214,6 +214,7 @@ namespace Hacs.Viewer
             if (at < 0) return model;
             var pieces = (TackPiece[])model.Pieces.Clone();
             pieces[at] = HorseTrapper.Of(model.Withers);
+            for (int p = 0; p < pieces.Length; p++) if (p != at && pieces[p].Part == Body) pieces[p] = HorseTrapper.Over(pieces[p], model.Withers);
             return new TackModel { Key = model.Key, Flags = model.Flags, Numbers = model.Numbers, Pieces = pieces };
         }
 

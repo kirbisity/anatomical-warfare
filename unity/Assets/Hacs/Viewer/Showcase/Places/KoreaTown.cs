@@ -74,12 +74,12 @@ namespace Hacs.Viewer.Showcase.Places
                 double soft = 0.6 + half * 0.35;
                 most = Math.Max(most, strength * (1 - PlaceLandscape.Smooth((d + (n - 0.5) * soft * 1.6 - half + soft) / (2 * soft))));
             }
-            // (the road out of the gate, bending as carts bend; and the ground the columns beat flat before the wall)
+            // (the road out of the gate, bending as carts bend; and, faintly, the ground the columns beat flat before the wall: fallen snow, or no man's track shows in it)
             if (px < 2 && px > -150)
             {
                 double way = KoreaGround.GateZ + 6 * Math.Sin(px / 34) * Math.Min(1, -Math.Min(0, px) / 24);
                 most = Math.Max(most, 0.85 * (1 - PlaceLandscape.Smooth((Math.Abs(pz - way) + (n - 0.5) * 2 - 1.2) / 2.4)));
-                most = Math.Max(most, 0.6 * (1 - PlaceLandscape.Smooth((Math.Abs(pz) + (n - 0.5) * 7 - 6) / 6)) * PlaceLandscape.Smooth((px + 95) / 50));
+                most = Math.Max(most, 0.2 * (1 - PlaceLandscape.Smooth((Math.Abs(pz) + (n - 0.5) * 7 - 6) / 6)) * PlaceLandscape.Smooth((px + 95) / 50));
             }
             // (final: the snow is not one sheet. Where it is trodden the wear is broken, ruts and hoof churn; off the ways, patches men and horses have crossed)
             // (pass 3: clean snow is the ground; the wear is lanes where men and carts go, soft at their edges, never the whole street: all worn, it read as wet gravel)
@@ -321,7 +321,7 @@ namespace Hacs.Viewer.Showcase.Places
                         double G(double x, double z) { P3 q = f.P(x, 0, z); return Ground.At(q.X, q.Z); }
                         P3 mid = f.P((a + b) / 2, 0, 0);
                         bool far = mid.X + Shift > 150;
-                        double drift = 0.55 * PlaceLandscape.Smooth((Out(mid.X, mid.Z) - 8) / 18);   // (none on the fought ground)
+                        double drift = 0.13 + 0.42 * PlaceLandscape.Smooth((Out(mid.X, mid.Z) - 8) / 18);   // (12-24: low at the fought ground, a hand's height half a metre out; it was none)
                         GiwaKit.CityWall(On(mid.X, mid.Z, far).Mesh, f, a, b, G(a, outer + 0.3), G(b, outer + 0.3), Y(a), Y(b), G(a, back - 0.6), G(b, back - 0.6), section, palace, far ? 0 : Detail(mid.X, mid.Z), drift);
                     }
                 }

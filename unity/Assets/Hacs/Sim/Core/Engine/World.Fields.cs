@@ -824,7 +824,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[] (also world.fighters[].mount): 67 keys.</summary>
-    [JsKeys("id,corner,rider,breed,barding,finish,coat,spec,withers,mass,load,burden,tire,paces,accel,at,yaw,speed,yawRate,shove,shock,goal,goalAt,avoid,detail,stepped,stride,state,fall,roll,bleed,bloodLost,trauma,wounds,capsules,legs,shape,gaits,bob,pitch,rock,brain,sunk,hedge,acceleration,yawWant,bankRate,bank,velocity,landed,chargeHeading,lastHitBy,side,dead,boltUntil,lame,startledUntil,hurdle,kick,air,lift,jumpReadyAt,severed,severedDebris,burning,heatC,clearance,fright,fledFrom,lungs")]
+    [JsKeys("id,corner,rider,breed,barding,finish,coat,spec,withers,mass,load,burden,tire,paces,accel,at,yaw,speed,yawRate,shove,shock,goal,goalAt,avoid,detail,stepped,stride,state,fall,roll,bleed,bloodLost,trauma,wounds,capsules,legs,shape,gaits,bob,pitch,rock,brain,sunk,hedge,acceleration,yawWant,bankRate,bank,velocity,landed,chargeHeading,lastHitBy,side,dead,boltUntil,lame,startledUntil,hurdle,kick,air,lift,jumpReadyAt,severed,severedDebris,burning,heatC,clearance,fright,fledFrom,lungs,seenYaw,seenSpeed")]
     public sealed partial class Horse : IJsKeyMasked
     {
         public double Id;
@@ -928,6 +928,12 @@ namespace Hacs.Sim.Engine
         /// <summary>Unity's own: how many of its lungs are holed.</summary>
         [Js("lungs", Optional = true)] public double? StoredLungs;
         public double? Lungs { get => StoredLungs; set { StoredLungs = value; if (value is not null && (_jsKeyMask0 & 0x08000000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x08000000u, "lungs"); } }
+        /// <summary>Unity's own: the way it goes (rad) as others see it, some tenths of a second behind (Mounted.Steering.cs).</summary>
+        [Js("seenYaw", Optional = true)] public double? StoredSeenYaw;
+        public double? SeenYaw { get => StoredSeenYaw; set { StoredSeenYaw = value; if (value is not null && (_jsKeyMask0 & 0x10000000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x10000000u, "seenYaw"); } }
+        /// <summary>Unity's own: its pace (m/s) as others see it.</summary>
+        [Js("seenSpeed", Optional = true)] public double? StoredSeenSpeed;
+        public double? SeenSpeed { get => StoredSeenSpeed; set { StoredSeenSpeed = value; if (value is not null && (_jsKeyMask0 & 0x20000000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x20000000u, "seenSpeed"); } }
 
         // The presence mask (DECISION-SETTER-LOG): bit i of word i / 32 is the i-th optional key above, set while the key log holds it.
         private uint _jsKeyMask0;
@@ -971,6 +977,8 @@ namespace Hacs.Sim.Engine
                 case "fright": if (present) _jsKeyMask0 |= 0x02000000u; else _jsKeyMask0 &= ~0x02000000u; return;
                 case "fledFrom": if (present) _jsKeyMask0 |= 0x04000000u; else _jsKeyMask0 &= ~0x04000000u; return;
                 case "lungs": if (present) _jsKeyMask0 |= 0x08000000u; else _jsKeyMask0 &= ~0x08000000u; return;
+                case "seenYaw": if (present) _jsKeyMask0 |= 0x10000000u; else _jsKeyMask0 &= ~0x10000000u; return;
+                case "seenSpeed": if (present) _jsKeyMask0 |= 0x20000000u; else _jsKeyMask0 &= ~0x20000000u; return;
             }
         }
 

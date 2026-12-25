@@ -148,6 +148,8 @@ namespace Hacs.Player
             yield return Step("B to the menu", DoneToMenu(), null);
             if (_hand != null) InputSystem.RemoveDevice(_hand);
             _hand = null;
+            yield return null;
+            yield return null;
             yield return Step("the pad pulled out: the keys' caps again", Do(() => Expect(!PadDevice.Using, "the hints still show a pad"), 0.3f), null);
             yield return Home();
         }
@@ -266,7 +268,12 @@ namespace Hacs.Player
             yield return Choose("armour");
             yield return On(Pads.ScopeName);
             yield return Trigger(false);
-            yield return Tap(GamepadButton.South, 0.6f);
+            string on = FocusName();
+            bool opened = false;
+            IEnumerator press = Tap(GamepadButton.South, 0.1f);
+            while (press.MoveNext()) { yield return press.Current; opened |= MenuRoot.Q("info-pop") != null; }
+            for (int i = 0; i < 30; i++) { yield return null; opened |= MenuRoot.Q("info-pop") != null; }
+            Note("A on " + on + (opened ? " opened its card" : " opened nothing") + (opened && MenuRoot.Q("info-pop") == null ? ", which closed again" : ""));
             yield return On("info-pop");
             yield return Tap(GamepadButton.East, 0.4f);
             yield return Steer(() => MenuRoot.Q<DropdownField>(), "a filter");
@@ -459,7 +466,7 @@ namespace Hacs.Player
             yield return On("end");
             yield return Tap(GamepadButton.East, 0.5f);
             // (men on both sides more than one: the battle's result, whose B puts it away)
-            if (Hud.ResultClosed) yield return LeaveByPad();
+            if (BattleHud.Running != null && BattleHud.Running.ResultClosed) yield return LeaveByPad();
             yield return AtHome();
         }
 

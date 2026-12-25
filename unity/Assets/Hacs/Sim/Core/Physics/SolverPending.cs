@@ -102,6 +102,7 @@ namespace Hacs.Sim.Physics
 
         // physics/rising.js, physics/diveroll.js (C7.5a: Rising, DiveRoll since I1a round 2)
         internal static PartTarget RiseTarget(Tables t, Fighter fighter, int index) => Rising.RiseTarget(t, fighter, index);
+        internal static void RiseTargetInto(Tables t, Fighter fighter, int index, PhysicsState scratch, double[] target, double[] velocity) => Rising.RiseTargetInto(t, fighter, index, scratch, target, velocity);
         /// <summary>physics/rising.js:61 riseForces: `{ arm: { l, r }, leg: { l, r }, weight }`, of which supportLimit reads arm and leg.</summary>
         internal static (Sided<double> Arm, Sided<double> Leg) RiseForces(World world, Fighter fighter, double strength)
         {
@@ -109,6 +110,7 @@ namespace Hacs.Sim.Physics
             return (forces.Arm, forces.Leg);
         }
         internal static PartTarget DiveRollTarget(Tables t, Fighter fighter, int index) => DiveRoll.DiveRollTarget(t, fighter, index);
+        internal static void DiveRollTargetInto(Tables t, Fighter fighter, int index, double[] target, double[] velocity) => DiveRoll.DiveRollTargetInto(t, fighter, index, target, velocity);
 
         // physics/fieldworks.js (C7.5d): worksOf, floorFor, faceOutside and collideWorks are called directly since I1a pass b (GroundContact.CollideFloor);
         // floorUnder's looseFloor(worksOf(arena)) too since A8b-1, its callers passing the world's memo.

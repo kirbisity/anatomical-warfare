@@ -559,7 +559,9 @@ namespace Hacs.Content
             var placed = new List<double[]>(places.Length);
             // (`places.map(...)` keeps a hole a hole.)
             for (int i = 0; i < places.Length; i++) placed.Add(places[i] == null ? null : _muster.IntoZone(level, corner, new[] { middle + sign * (frontAt - forward + places[i][0]), places[i][1] }));
-            return placed;
+            var rides = new List<bool>(cast.Count);
+            for (int i = 0; i < cast.Count; i++) rides.Add(HorsesFns.IsMounted(_t, _memo, cast[i]));
+            return _muster.SetApart(level, corner, placed, rides);
         }
 
         /// <summary>`list.filter((_, at) => at % 2 === parity)`.</summary>

@@ -20,11 +20,16 @@ namespace Hacs.Menu.UI
         private readonly Button[] _play = new Button[3];
         private readonly Button[] _places;
         private readonly Button _auto;
+        private readonly Label _weatherTitle, _hourTitle;
+        private readonly VisualElement _weathers, _hours;
+        private readonly Func<string, CustomWeathers> _weathersOf;
+        private string _skyFor;
 
-        public VersusStagePanel(Strings strings, VersusStage stage)
+        public VersusStagePanel(Strings strings, VersusStage stage, Func<string, CustomWeathers> weathersOf = null)
         {
             _strings = strings;
             _stage = stage;
+            _weathersOf = weathersOf;
             Root = new VisualElement { name = "versus-stage" };
             Root.style.marginTop = 12;
 
@@ -51,6 +56,11 @@ namespace Hacs.Menu.UI
                 placeRow.Add(_places[i]);
             }
             Root.Add(placeRow);
+            // (the chosen place's weathers and hours, where it has them: Pyongyang's snow, the canal town's mist)
+            Root.Add(_weatherTitle = Title("weather-title"));
+            Root.Add(_weathers = Row("weather-row"));
+            Root.Add(_hourTitle = Title("hour-title"));
+            Root.Add(_hours = Row("hour-row"));
         }
 
         public VisualElement Root { get; }
@@ -76,6 +86,9 @@ namespace Hacs.Menu.UI
             _play[1].text = _strings.T("page.playRed");
             _play[2].text = _strings.T("page.playBlue");
             _auto.text = PickerWords.Of(_strings, "autoPlace");
+            _weatherTitle.text = _strings.T("battle.weather");
+            _hourTitle.text = _strings.T("battle.hour");
+            _skyFor = null;
             for (int i = 0; i < _places.Length; i++) _places[i].text = _strings.T("page.place." + VersusStage.PlaceKeys[i]);
             Show();
         }
@@ -85,6 +98,47 @@ namespace Hacs.Menu.UI
             for (int i = 0; i < _play.Length; i++) Mark(_play[i], _stage.PlayAs == i - 1);
             Mark(_auto, !_stage.PlaceChosen);   // while the fighters pick the place, no place is claimed
             for (int i = 0; i < _places.Length; i++) Mark(_places[i], _stage.PlaceChosen && _stage.PlaceIndex == i);
+            Sky();
+        }
+
+        private void Sky()
+        {
+            string place = _stage.PlaceChosen ? _stage.Place : "";
+            if (_skyFor != place)
+            {
+                _skyFor = place;
+                _weathers.Clear();
+                _hours.Clear();
+                CustomWeathers weathers = place.Length > 0 ? _weathersOf?.Invoke(place) : null;
+                if (weathers != null)
+                    foreach (WeatherOption option in weathers.Options)
+                    {
+                        string key = option.Key;
+                        Button one = Choice("weather-" + key, () => { _stage.Weather = key; Show(); });
+                        one.text = _strings.Name(option.Label);
+                        _weathers.Add(one);
+                    }
+                if (Hacs.Prefs.BattleSky.Offers(place))
+                    for (int i = -1; i < Hacs.Prefs.BattleSky.Hours.Length; i++)
+                    {
+                        string key = i < 0 ? null : Hacs.Prefs.BattleSky.Hours[i];
+                        Button one = Choice("hour-" + (key ?? "any"), () => { _stage.Hour = key; Show(); });
+                        one.text = _strings.T("hour." + (key ?? "any"));
+                        _hours.Add(one);
+                    }
+                _weatherTitle.style.display = _weathers.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                _hourTitle.style.display = _hours.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+            for (int i = 0; i < _weathers.childCount; i++)
+            {
+                var one = (Button)_weathers[i];
+                Mark(one, one.name == "weather-" + _stage.Weather || _stage.Weather == null && i == 0);
+            }
+            for (int i = 0; i < _hours.childCount; i++)
+            {
+                var one = (Button)_hours[i];
+                Mark(one, one.name == "hour-" + (_stage.Hour ?? "any"));
+            }
         }
 
         private static void Mark(Button button, bool on) =>

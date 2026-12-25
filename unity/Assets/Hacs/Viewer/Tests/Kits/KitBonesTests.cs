@@ -252,6 +252,42 @@ namespace Hacs.Viewer.Tests
             Assert.That(swing.Angle[0] / Rad, Is.EqualTo(10).Within(0.5), "leaning, it hangs plumb");
         }
 
+        /// <summary>His skirt lies with his legs: once down, however he fell, no panel of the Ming officer's stands up from its belt or from the segment over it.</summary>
+        [Test]
+        public void ASkirtLiesWithTheLegsOfAManDown([Values("face", "hips high", "side", "other side", "back")] string how)
+        {
+            string root = TestContext.CurrentContext.TestDirectory;
+            while (!System.IO.Directory.Exists(System.IO.Path.Combine(root, "Assets"))) root = System.IO.Path.GetDirectoryName(root);
+            KitFile file = KitFile.Read(System.IO.File.ReadAllBytes(System.IO.Path.Combine(root, "Assets/Hacs/Viewer/Resources/Armour/Kits/MingOfficer.near.kit.bytes")));
+            BoneFrame[] bind = Bind();
+            var kit = new KitBones(bind, file.Bones);
+            Man end = how == "face" ? new Man { Lean = 86, LThigh = -84, RThigh = -86, Height = 0.16 }
+                : how == "hips high" ? new Man { Lean = 88, LThigh = -60, RThigh = -62, LShin = 20, RShin = 20, Height = 0.35 }
+                : how == "side" ? new Man { Lean = 80, Roll = 84, LThigh = -80, RThigh = -50, LShin = 20, RShin = 40, Height = 0.18 }
+                : how == "other side" ? new Man { Lean = 80, Roll = -84, LThigh = -80, RThigh = -50, LShin = 20, RShin = 40, Height = 0.18 }
+                : new Man { Lean = -86, LThigh = 80, RThigh = 84, Height = 0.16 };
+            var swing = new KitSwing(kit.Hinges, true);
+            var into = new Affine[kit.Count];
+            for (int f = 0; f <= 120; f++)
+            {
+                double t = Math.Min(1, f / 60.0);
+                t *= t;
+                BoneFrame[] frames = new Man
+                {
+                    Lean = end.Lean * t, Roll = end.Roll * t, LThigh = end.LThigh * t, RThigh = end.RThigh * t, LShin = end.LShin * t, RShin = end.RShin * t, Height = 0.92 + (end.Height - 0.92) * t,
+                }.Frames();
+                KitBones.RigInto(KitWearer.Fit(bind, bind, null, 1), frames, into);
+                kit.Pose(frames, null, 1, new KitAir { GroundY = 0 }, swing, 1 / 60.0, false, into);
+            }
+            for (int k = 0; k < kit.Bones.Length; k++)
+            {
+                KitBone bone = kit.Bones[k];
+                if (!bone.Hinge || !bone.Name.StartsWith("skirt", StringComparison.Ordinal)) continue;
+                Affine at = into[Rig.BoneCount + k];
+                Assert.That(at.Point(D3.Add(bone.Joint, D3.Scale(bone.Rest, bone.Length))).Y, Is.LessThan(at.Point(bone.Joint).Y + 0.05), bone.Name);
+            }
+        }
+
         [Test]
         public void TheSpringSwingsOnSettlesAndNeverGoesIntoTheLeg()
         {

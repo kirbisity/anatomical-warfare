@@ -47,6 +47,7 @@ globalThis.THREE = { Color: class { constructor(hex) { this.r = ((hex >> 16) & 2
 const canal = await withPrivates('src/places/canaltown.js', ['CT_AIR']);
 const py = await withPrivates('src/places/pyongyang.js', ['PY_SUN', 'pyMoon']);
 const { ENV, ENV_WEATHER, PLACE_ENV, ENV_PLACE_PLAIN } = await load('src/env/config.js');
+await import('./unity-places.mjs');   // (what Unity's places have otherwise than the web's)
 const { envAirState, envKeyOf } = await load('src/env/air.js');
 const { PLACE_ARENAS } = await load('src/props/arenasize.js');
 const { STAGE_LOOKS, DEFAULT_STAGE_LOOK } = await load('src/levelmode/stagelooks.js');
