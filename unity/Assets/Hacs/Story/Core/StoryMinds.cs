@@ -283,7 +283,9 @@ namespace Hacs.Story
             double x = X(me), z = Z(me);
             if (_playerWas != null && world.Time > _playerWasAt)
             {
-                double now = Math.Sqrt((x - _playerWas[0]) * (x - _playerWas[0]) + (z - _playerWas[1]) * (z - _playerWas[1])) / (world.Time - _playerWasAt);
+                double gone = Math.Sqrt((x - _playerWas[0]) * (x - _playerWas[0]) + (z - _playerWas[1]) * (z - _playerWas[1])), now = gone / (world.Time - _playerWasAt);
+                // (put somewhere, not gone there: no legs cover that, and no step was heard)
+                if (gone > 2 && now > 14) { now = 0; _speed = 0; }
                 // (Smoothed over a few steps: a stride's own sway is not a run.)
                 _speed += (now - _speed) * Math.Min(1, (world.Time - _playerWasAt) * 6);
             }
@@ -436,7 +438,8 @@ namespace Hacs.Story
             double dx = X(me) - X(fighter), dz = Z(me) - Z(fighter);
             double apart = Math.Sqrt(dx * dx + dz * dz);
             double lit = signs.Lit ? 1 : LitAt(world, level, X(me), Z(me), Feet(me) + 0.5);
-            if (CoatWorks(signs) && mind.State != "alert" && !(apart <= Config.CoatClose && lit >= Config.CoatLit)) return false;
+            // (the man in the iron knows that coat: it is his gaolers')
+            if (mind.Kind != "thing" && CoatWorks(signs) && mind.State != "alert" && !(apart <= Config.CoatClose && lit >= Config.CoatLit)) return false;
             if (apart > Config.Near)
             {
                 if (apart > SightRange(mind, fighter, lit, signs, Config.Glare > 0 ? LitAt(world, level, X(fighter), Z(fighter), Feet(fighter) + 0.5) : 0)) return false;

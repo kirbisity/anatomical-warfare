@@ -712,8 +712,8 @@
       "zh": "圣尼尼安窟"
     },
     "say.older_night": {
-      "en": "The castle has changed since you left it. You wake at your last fire, with all you had and knew.",
-      "zh": "你离开之后，城堡变了样。你在上一堆火旁醒来，拿到的和知道的都还在。"
+      "en": "The castle has changed. You wake at your last fire, with all you had and knew.",
+      "zh": "城堡变了样。你在上一堆火旁醒来，拿到的和知道的都还在。"
     },
     "say.let_in": {
       "en": "Shut. No hand moves it from here. It goes up for the relief, when the bell has rung.",

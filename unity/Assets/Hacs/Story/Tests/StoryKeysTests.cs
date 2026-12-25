@@ -29,7 +29,7 @@ namespace Hacs.Story.Tests
         private static void Put(StoryRun run, double east, double floor, double north, double yaw = 0)
         {
             double[] at = StorySpace.Ground(east, north);
-            Fighters.PlaceOnFloor(run.Stage.World.Fighters[0], at[0], at[1], floor, yaw);
+            Fighters.PlaceOnFloor(run.Stage.World.Fighters[0], at[0], at[1], Terrain.FloorAt(run.Stage.World.Arena.Terrain, at[0], at[1], floor + 0.5), yaw);
         }
 
         // On his own legs to a point of the plan at a share of a full walk (0.5: the quiet step), until `there` says so or the time is over. True where it did.
@@ -43,6 +43,7 @@ namespace Hacs.Story.Tests
                 me.Driven = true; me.Walking = true; me.Move = pace; me.GoTo = new[] { to[0], 0, to[1] };
                 Advance(run, 0.1);
             }
+            TestContext.Out.WriteLine(string.Join(" | ", run.Stage.Minds.Log));
             me.GoTo = null; me.Move = 0;
             return there();
         }
@@ -55,7 +56,7 @@ namespace Hacs.Story.Tests
             // (he looks west; the player comes from the range's east wall behind him)
             StoryRun run = Night(out StoryStage stage);
             Fighter he = stage.Man("sergeant"), me = stage.World.Fighters[0];
-            Put(run, 221.2, 45, 20.4, Math.PI);
+            Put(run, 220.3, 45, 20.3, Math.PI);
             Advance(run, 0.5);
             bool Offered() => run.Context()?.Kind == StoryMoveKind.Take && run.Context().Id == "ring";
             bool taken = Walk(run, 217.5, 20, 0.5, 20, Offered);
@@ -68,7 +69,7 @@ namespace Hacs.Story.Tests
 
             run = Night(out stage);
             he = stage.Man("sergeant");
-            Put(run, 221.2, 45, 20.4, Math.PI);
+            Put(run, 220.3, 45, 20.3, Math.PI);
             Advance(run, 0.5);
             Walk(run, 217.5, 20, 1, 8, () => stage.Minds.Of("sergeant").State != "post");
             Assert.That(stage.Minds.Of("sergeant").State, Is.Not.EqualTo("post"), "a walk he hears");
@@ -174,10 +175,13 @@ namespace Hacs.Story.Tests
             Assert.That(checked_, Is.EqualTo(5));
             StoryRun run = Night(out StoryStage stage);
             StorySpot slab = stage.Place.Spots.Find(s => s.Kind == "open" && s.Id == "chapel-crypt" && s.Area == "chapel");
-            Fighters.PlaceOnFloor(stage.World.Fighters[0], slab.At[0], slab.At[1], 47, 0);
-            Advance(run, 0.3);
+            void Stand(StorySpot spot) { Fighters.PlaceOnFloor(stage.World.Fighters[0], spot.At[0], spot.At[1], 47, 0); Advance(run, 0.3); }
+            Stand(slab);
+            Assert.That(run.Context()?.Kind, Is.Not.EqualTo(StoryMoveKind.Walk), "nothing says there is a door");
+            Stand(stage.Place.Spots.Find(s => s.Kind == "look" && s.Id == "crosses"));
             Assert.That(run.Context()?.Kind, Is.EqualTo(StoryMoveKind.Look));
             run.Do(run.Context());
+            Stand(slab);
             Assert.That(run.Context()?.Kind, Is.EqualTo(StoryMoveKind.Walk));
         }
 

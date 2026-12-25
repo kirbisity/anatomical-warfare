@@ -170,7 +170,7 @@ for a in D["areas"]:
 # What gives a hidden door away: from that side the hand finds it only once this was looked at (dunnottar_looks.py). And the gate the watch itself opens: for one of theirs, for so long after a bell.
 SIGNS = {"lionden-masonstair": ("lionden", "bones"), "masonstair-keepcellar": ("masonstair", "new_brick"), "lowvault-drain": ("lowvault", "last_stall"), "chapel-crypt": ("chapel", "crosses"), "graveyard-crypt": ("graveyard", "grave")}
 LET_IN = {"fiddle-gate": collections.OrderedDict([("at", "fiddle"), ("for", 300)])}
-word("say.older_night", "The castle has changed since you left it. You wake at your last fire, with all you had and knew.", "你离开之后，城堡变了样。你在上一堆火旁醒来，拿到的和知道的都还在。")
+word("say.older_night", "The castle has changed. You wake at your last fire, with all you had and knew.", "城堡变了样。你在上一堆火旁醒来，拿到的和知道的都还在。")
 word("say.let_in", "Shut. No hand moves it from here. It goes up for the relief, when the bell has rung.", "关着。从这边没有人推得动。钟响过后，换岗时它才升起。")
 for i, (n, zh) in enumerate([("once", "一"), ("twice", "两"), ("three times", "三"), ("four times", "四"), ("five times", "五"), ("six times", "六"), ("seven times", "七"), ("eight times", "八")]):
     word("bell.%d" % (i + 1), "The bell strikes %s." % n, "钟敲了%s下。" % zh)
