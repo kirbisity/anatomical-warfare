@@ -47,6 +47,16 @@ namespace Hacs.Viewer.Showcase.Places
             else ScotsKit.Solid(mesh, north, style, stone, kind, id, x0, x1, bottom, solid["top"].Number(), z0, z1);
         }
 
+        /// <summary>The plants of the file's moors (its "moor" dress pieces), in the place's plan: the viewer stands the game's own tufts there (ScotsMoor).</summary>
+        public static List<ScotsPlant> Plants(DataNode file)
+        {
+            var plants = new List<ScotsPlant>();
+            if (file.Has("dress"))
+                foreach (DataNode piece in file["dress"].Items)
+                    if (piece["kind"].Text() == "moor") ScotsKit.MoorPlants(Piece(piece), plants);
+            return plants;
+        }
+
         /// <summary>The file's "dress" and "ladders": what is seen and never walked.</summary>
         public static void Dress(TownMesh mesh, DataNode file, Func<double, double> north, ScotsStyle style)
         {
@@ -86,6 +96,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static ScotsPiece Piece(DataNode n)
         {
             var p = new ScotsPiece { Kind = n["kind"].Text(), Id = n.Has("id") ? n["id"].Text() : null, Stone = n.Has("stone") ? n["stone"].Text() : null };
+            if (n.Has("sides")) p.Sides = n["sides"].Text();
             if (n.Has("at")) p.At = Numbers(n["at"]);
             if (n.Has("size")) p.Size = Numbers(n["size"]);
             if (n.Has("y")) p.Y = n["y"].IsNumber ? new[] { n["y"].Number() } : Numbers(n["y"]);

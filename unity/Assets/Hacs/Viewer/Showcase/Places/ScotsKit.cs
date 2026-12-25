@@ -35,9 +35,22 @@ namespace Hacs.Viewer.Showcase.Places
     }
 
     /// <summary>One piece of a story place's "dress" list (what is seen and never walked), as its file has it: plan metres, east and north, heights as the place's.</summary>
+    /// <summary>
+    /// A plant stood on a moor (the game's own tufts, ferns and shrubs, stood by the viewer: ScotsMoor): 0 moor grass, 1 dead bracken, 2 heather;
+    /// where in the place's plan (east, up, north), how tall (m), its turn (degrees), and whether it stands in a dense stretch (drawn fuller).
+    /// </summary>
+    public struct ScotsPlant
+    {
+        public int Kind;
+        public double X, Y, Z, Tall, Turn;
+        public bool Dense;
+    }
+
     public sealed class ScotsPiece
     {
         public string Kind, Id, Stone;
+        /// <summary>A rock wrap's sides of its box: any of "s", "e", "n", "w" (none: all four).</summary>
+        public string Sides;
         /// <summary>[east, north] of its middle (or of its place on a wall's face); [east-west, north-south] size; [low, high] (a single height: [y]).</summary>
         public double[] At, Size, Y;
         /// <summary>A path's corners, east and north by turns (a ladder's foot and head: east, north, up by turns); a roof's chimneys, [east, north, top] by turns.</summary>
@@ -313,6 +326,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "bones": Bones(l, st, x - hx, x + hx, z - hz, z + hz, y0); break;
                 case "burnt": Burnt(l, st, x - hx, x + hx, z - hz, z + hz, y0, p.High); break;
                 case "cart": Cart(l, st, x, z, y0, p.Yaw); break;
+                case "moor": Moor(l, st, x - hx, x + hx, z - hz, z + hz, y0, p.Points, p.Width); break;
                 case "tussocks": Tussocks(l, st, x - hx, x + hx, z - hz, z + hz, y0, p.Points, p.Width); break;
                 case "gorse": Gorse(l, st, x - hx, x + hx, z - hz, z + hz, y0, p.High); break;
                 case "bank": Bank(l, st.Of(p.Stone ?? "turf"), p.Points, p.Width, p.High, floor, p.Y != null && p.Y.Length > 0 ? y0 : double.NaN); break;
@@ -321,6 +335,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "deadfire": DeadFire(l, st, x, z, y0); break;
                 case "campfire": Fire(l, st, x, y0, z, p.Lit > 0); break;
                 case "rockface": RockFace(l, st, p.Points, y0, y1); break;
+                case "rockwrap": RockWrap(l, st, x - hx, x + hx, z - hz, z + hz, y0, y1, p.Sides, p.Out, p.Width, p.Stone == "turf"); break;
                 case "scarp": Scarp(l, st, p.Points, y0, y1, p.Eave, p.Out); break;
                 case "crag": Crag(l, st, p.Points, y0, y1, (int)Math.Floor(y1 * 3) + (p.Points == null ? 0 : (int)Math.Floor(p.Points[0] + p.Points[1])), p.Sea ? p.High : double.NaN); break;
             }
@@ -974,6 +989,70 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>
+        /// How far a moor's ground heaves over its flat floor at a point (m, 0 to a hand's breadth): broad humps, none within
+        /// <paramref name="clear"/> of the trodden way <paramref name="keep"/> nor at the stretch's edge, where it meets the flat ground again.
+        /// </summary>
+        public static double MoorHeave(double x0, double x1, double z0, double z1, double[] keep, double clear, double x, double z)
+        {
+            double edge = Math.Min(Math.Min(x - x0, x1 - x), Math.Min(z - z0, z1 - z)), way = Off(keep, x, z) - clear;
+            double t = Math.Max(0, Math.Min(1, Math.Min(edge / 3, way / 2.5)));
+            double n = 0.5 + 0.35 * PlaceRelief.Noise(x * 0.11, z * 0.11, 31) + 0.15 * PlaceRelief.Noise(x * 0.37, z * 0.37, 57);
+            return 0.12 * t * Math.Max(0, Math.Min(1, n));
+        }
+
+        /// <summary>
+        /// A moor's ground over a stretch of flat floor: a skin of turf heaving in broad humps (<see cref="MoorHeave"/>), mottled dark and
+        /// pale in broad patches. Its grass, bracken and heather are the game's own plants, stood on it by the viewer (<see cref="MoorPlants"/>).
+        /// (The first moor was cushions of turf laid on a lawn: "the wrong tool".)
+        /// </summary>
+        private static void Moor(Lay l, ScotsStyle st, double x0, double x1, double z0, double z1, double y, double[] keep, double clear)
+        {
+            TownMesh m = l.M;
+            int nx = Math.Max(1, (int)Math.Ceiling((x1 - x0) / 2)), nz = Math.Max(1, (int)Math.Ceiling((z1 - z0) / 2));
+            double High(double x, double z) => y + 0.012 + MoorHeave(x0, x1, z0, z1, keep, clear, x, z);
+            double Tone(double x, double z) => 0.84 + 0.16 * PlaceRelief.Noise(x * 0.045, z * 0.045, 77);
+            for (int i = 0; i < nx; i++)
+                for (int j = 0; j < nz; j++)
+                {
+                    double ax = x0 + (x1 - x0) * i / nx, bx = x0 + (x1 - x0) * (i + 1) / nx, az = z0 + (z1 - z0) * j / nz, bz = z0 + (z1 - z0) * (j + 1) / nz;
+                    // (nothing over the way: the way is the floor's own)
+                    if (Off(keep, (ax + bx) / 2, (az + bz) / 2) < clear) continue;
+                    m.Quad(st.Turf, l.A(ax, High(ax, az), az), l.A(bx, High(bx, az), az), l.A(bx, High(bx, bz), bz), l.A(ax, High(ax, bz), bz), P3.Up,
+                        Tone((ax + bx) / 2, az), Tone((ax + bx) / 2, bz), ax * 0.5, az * 0.5);
+                }
+        }
+
+        /// <summary>
+        /// The plants of a "moor" piece, into <paramref name="into"/>: thin over the open ground, dense in a strip either side of the trodden way
+        /// and along the stretch's edges (its brinks and dykes), none on the way. Heather and dead bracken lie in broad patches of their own,
+        /// moor grass everywhere else. Each stands on the heaved ground. The same for a piece on every machine.
+        /// </summary>
+        public static void MoorPlants(ScotsPiece p, List<ScotsPlant> into)
+        {
+            if (p.At == null || p.Size == null) return;
+            double x0 = p.At[0] - p.Size[0] / 2, x1 = p.At[0] + p.Size[0] / 2, z0 = p.At[1] - p.Size[1] / 2, z1 = p.At[1] + p.Size[1] / 2, y = p.Y != null && p.Y.Length > 0 ? p.Y[0] : 0;
+            const double cell = 0.8;
+            int nx = (int)((x1 - x0) / cell), nz = (int)((z1 - z0) / cell), seed = (int)Math.Floor(x0 * 3 + z0 * 11);
+            for (int i = 0; i < nx; i++)
+                for (int j = 0; j < nz; j++)
+                {
+                    double x = x0 + (i + TownMesh.Hash(i, j, seed)) * cell, z = z0 + (j + TownMesh.Hash(i, j, seed + 1)) * cell;
+                    double way = Off(p.Points, x, z) - p.Width, edge = Math.Min(Math.Min(x - x0, x1 - x), Math.Min(z - z0, z1 - z));
+                    if (way < 0.15) continue;
+                    double boost = Math.Max(way < 4 ? 2.0 * (1 - way / 4) : 0, edge < 6 ? 1.4 * (1 - edge / 6) : 0);
+                    if (TownMesh.Hash(i, j, seed + 2) > (0.28 + boost) * cell * cell) continue;
+                    int kind = PlaceRelief.Noise(x * 0.06, z * 0.06, 91) > 0.25 && TownMesh.Hash(i, j, seed + 3) < 0.7 ? 2
+                        : PlaceRelief.Noise(x * 0.09, z * 0.09, 123) > 0.3 && TownMesh.Hash(i, j, seed + 3) < 0.6 ? 1 : 0;
+                    double h = TownMesh.Hash(i, j, seed + 4);
+                    into.Add(new ScotsPlant
+                    {
+                        Kind = kind, X = x, Z = z, Y = y + MoorHeave(x0, x1, z0, z1, p.Points, p.Width, x, z) - 0.02,
+                        Tall = kind == 2 ? 0.22 + 0.2 * h : kind == 1 ? 0.3 + 0.25 * h : 0.28 + 0.34 * h, Turn = 360 * TownMesh.Hash(i, j, seed + 5), Dense = boost > 0.5,
+                    });
+                }
+        }
+
+        /// <summary>
         /// Gorse: a thicket over the stretch, each bush a few ragged humps of different heights leaning on one another with spikes standing out
         /// of them, waist to head high, so no two outlines are alike (one bush for a stretch under a pace). (The first were single round lumps:
         /// "a hedge of drums".)
@@ -982,7 +1061,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             TownMesh m = l.M;
             if (high <= 0) high = 1.4;
-            int seed = (int)Math.Floor(x0 * 7 + z0 * 5), n = Math.Max(1, (int)((x1 - x0) * (z1 - z0) / 3.2));
+            int seed = (int)Math.Floor(x0 * 7 + z0 * 5), n = Math.Max(1, (int)((x1 - x0) * (z1 - z0) / 5.5));
             for (int i = 0; i < n; i++)
             {
                 double bx = n == 1 ? (x0 + x1) / 2 : x0 + (x1 - x0) * TownMesh.Hash(i, 1, seed), bz = n == 1 ? (z0 + z1) / 2 : z0 + (z1 - z0) * TownMesh.Hash(i, 2, seed);
@@ -994,7 +1073,7 @@ namespace Hacs.Viewer.Showcase.Places
                     double x = bx + Math.Cos(a) * d, z = bz + Math.Sin(a) * d, r = size * (k == 0 ? 0.7 : 0.35 + 0.3 * TownMesh.Hash(i, k, seed + 3)), h = tall * (k == 0 ? 1 : 0.4 + 0.5 * TownMesh.Hash(i, k, seed + 4));
                     m.Lump(st.Gorse, l.A(x, y - 0.05, z), new P3(r, h, r * (0.7 + 0.6 * TownMesh.Hash(i, k, seed + 5))), 0, 0.5, 0, seed + i * 7 + k, 0, 7, 3);
                     // spikes: shoots standing out of the hump's back, each its own way
-                    for (int q = 0; q < 4; q++)
+                    for (int q = 0; q < 3; q++)
                     {
                         double sa = 2 * Math.PI * TownMesh.Hash(i * 5 + k, q, seed + 6), lean = 0.25 + 0.5 * TownMesh.Hash(i * 5 + k, q, seed + 7), len = 0.3 + 0.35 * TownMesh.Hash(i * 5 + k, q, seed + 8);
                         P3 foot = l.A(x + Math.Cos(sa) * r * 0.5, y + h * 0.7, z + Math.Sin(sa) * r * 0.5);
@@ -1052,6 +1131,95 @@ namespace Hacs.Viewer.Showcase.Places
                 m.Pole(st.Timber, mid, outer, r, r * 1.05, 6, true, 0.85);
             }
             if (lit) m.Lump(st.Ember, l.A(x, y + 0.02, z), new P3(0.24, 0.09, 0.22), 0, 0.3, 0, seed + 3, 0, 7, 2);
+        }
+
+        /// <summary>
+        /// The living rock wrapped round a box of the ground so that the box is not seen: the conglomerate swelling out of each named side from
+        /// <paramref name="y0"/> to the box's top <paramref name="y1"/>, cut by upright clefts, carried round the corners between two wrapped
+        /// sides, and rolled over the top edge as a low uneven kerb (a hand high at most) with a ragged strip lying in on the top, so that no
+        /// edge of the box is left ruled, top or corner. An end that meets no wrapped side dies back into the box. <paramref name="turf"/>: the
+        /// kerb and the strip are turf hanging over the lip. <paramref name="lean"/>: how far the face's foot stands out beyond its head (a
+        /// batter, m), for a face nobody walks beside. (The first rock faces were flat sheets before one side each: they stood off the
+        /// boxes "as flat dark wedges" and the boxes' tops and corners still showed.)
+        /// </summary>
+        private static void RockWrap(Lay l, ScotsStyle st, double x0, double x1, double z0, double z1, double y0, double y1, string sides, double outMost, double lean, bool turf)
+        {
+            if (y1 - y0 < 0.3) return;
+            if (string.IsNullOrEmpty(sides)) sides = "senw";
+            if (outMost <= 0) outMost = 0.45;
+            TownMesh m = l.M;
+            // the four sides in their order round the box (south, east, north, west): each from its first corner to its next, with its outward way
+            double[][] side =
+            {
+                new[] { x0, z0, x1, z0, 0, -1 }, new[] { x1, z0, x1, z1, 1, 0 }, new[] { x1, z1, x0, z1, 0, 1 }, new[] { x0, z1, x0, z0, -1, 0 },
+            };
+            const string order = "senw";
+            bool all = sides.Contains("s") && sides.Contains("e") && sides.Contains("n") && sides.Contains("w");
+            int seed = (int)Math.Floor(x0 * 5 + z0 * 3 + y0);
+            for (int first = 0; first < 4; first++)
+            {
+                // a run: wrapped sides one after another, begun where the side before is not wrapped (or at the south side, when all are)
+                if (!sides.Contains(order[first].ToString())) continue;
+                if (all ? first != 0 : sides.Contains(order[(first + 3) % 4].ToString())) continue;
+                var px = new List<double>(); var pz = new List<double>(); var nx = new List<double>(); var nz = new List<double>(); var open = new List<double>();
+                int count = 0;
+                while (count < 4 && sides.Contains(order[(first + count) % 4].ToString())) count++;
+                double runLength = 0;
+                for (int k = 0; k < count; k++) { double[] s = side[(first + k) % 4]; runLength += Math.Abs(s[2] - s[0]) + Math.Abs(s[3] - s[1]); }
+                double gone = 0;
+                for (int k = 0; k < count; k++)
+                {
+                    double[] s = side[(first + k) % 4], next = side[(first + k + 1) % 4];
+                    double length = Math.Abs(s[2] - s[0]) + Math.Abs(s[3] - s[1]);
+                    int n = Math.Max(2, (int)(length / 1.2));
+                    bool turns = all || k + 1 < count;
+                    for (int j = k == 0 ? 0 : 1; j <= n; j++)
+                    {
+                        double t = (double)j / n;
+                        px.Add(s[0] + (s[2] - s[0]) * t); pz.Add(s[1] + (s[3] - s[1]) * t);
+                        // (a corner between two wrapped sides stands out along the diagonal, so the wrap goes round it whole)
+                        bool corner = (j == n && turns) || (j == 0 && all);
+                        double[] other = j == 0 ? side[(first + 3) % 4] : next;
+                        double cx = corner ? s[4] + other[4] : s[4], cz = corner ? s[5] + other[5] : s[5], norm = Math.Sqrt(cx * cx + cz * cz);
+                        nx.Add(cx / norm * (corner ? 1.2 : 1)); nz.Add(cz / norm * (corner ? 1.2 : 1));
+                        double at = gone + length * t;
+                        open.Add(all ? 1 : Math.Min(1, Math.Min(at, runLength - at) / 1.5));
+                    }
+                    gone += length;
+                }
+                int cols = px.Count - 1, rows = Math.Max(2, (int)((y1 - y0) / 1.1));
+                var cleft = new bool[cols + 1];
+                for (int c = 2; c < cols - 1; c += 3 + (int)(4 * TownMesh.Hash(c, first, seed))) cleft[c] = true;
+                var grid = new P3[rows + 3, cols + 1];
+                var deep = new double[rows + 3, cols + 1];
+                for (int c = 0; c <= cols; c++)
+                {
+                    double along = c * 1.2;
+                    for (int r = 0; r <= rows; r++)
+                    {
+                        double s = (double)r / rows, y = y0 + (y1 - y0) * s;
+                        double swell = outMost * (0.25 + 0.75 * (0.5 + 0.5 * PlaceRelief.Noise(along * 0.26 + first * 9.1, y * 0.33, seed)));
+                        // the head of the face leans back to the kerb
+                        double o = ((cleft[c] ? 0.04 : swell) * (r == rows ? 0.5 : 1) + lean * (1 - s) * (0.7 + 0.3 * PlaceRelief.Noise(along * 0.15, 2.2, seed + 3))) * open[c] + 0.02;
+                        deep[r, c] = o;
+                        grid[r, c] = l.A(px[c] + nx[c] * o, y, pz[c] + nz[c] * o);
+                    }
+                    // the kerb: up over the edge, a hand high at most, and in on the top
+                    double kerb = (0.03 + 0.09 * (0.5 + 0.5 * PlaceRelief.Noise(along * 0.5, 7.7, seed + 5))) * open[c];
+                    double strip = 0.35 + 0.6 * (0.5 + 0.5 * PlaceRelief.Noise(along * 0.4, 3.3, seed + 7));
+                    grid[rows + 1, c] = l.A(px[c] - nx[c] * 0.08, y1 + kerb, pz[c] - nz[c] * 0.08);
+                    grid[rows + 2, c] = l.A(px[c] - nx[c] * strip * open[c], y1 + 0.012, pz[c] - nz[c] * strip * open[c]);
+                    deep[rows + 1, c] = deep[rows + 2, c] = outMost;
+                }
+                for (int r = 0; r < rows + 2; r++)
+                    for (int c = 0; c < cols; c++)
+                    {
+                        bool top = r >= rows;
+                        double lo = 0.6 + 0.4 * Math.Min(1, (deep[r, c] + deep[r, c + 1]) / 2 / outMost), hi = 0.6 + 0.4 * Math.Min(1, (deep[r + 1, c] + deep[r + 1, c + 1]) / 2 / outMost);
+                        P3 facing = top ? P3.Up : l.Way((nx[c] + nx[c + 1]) / 2, 0.15, (nz[c] + nz[c + 1]) / 2);
+                        m.Quad(top && turf ? st.Turf : st.Rock, grid[r, c], grid[r, c + 1], grid[r + 1, c + 1], grid[r + 1, c], facing, lo, hi, c * 1.2, r * 1.1);
+                    }
+            }
         }
 
         /// <summary>
@@ -1127,13 +1295,17 @@ namespace Hacs.Viewer.Showcase.Places
             if (len < 1) return;
             dx /= len; dz /= len;
             double ox = dz, oz = -dx;
-            int cols = Math.Max(2, (int)(len / 3.5)), rows = 6, seed = (int)Math.Floor(ax * 3 + az * 5);
+            int cols = Math.Max(2, (int)(len / 1.8)), rows = 10, seed = (int)Math.Floor(ax * 3 + az * 5);
             var grid = new P3[rows + 1, cols + 1];
             for (int r = 0; r <= rows; r++)
                 for (int c = 0; c <= cols; c++)
                 {
                     double t = (double)c / cols, s = (double)r / rows, top = y0 + (y1 - y0) * t, drop = Math.Max(0, top - foot);
                     double wide = run * (0.35 + 0.65 * drop / Math.Max(1, Math.Max(y0, y1) - foot)) * (0.8 + 0.4 * PlaceRelief.Noise((ax + dx * len * t) * 0.06, (az + dz * len * t) * 0.06, seed));
+                    // (seen from the gate at night: the slope ended in the air at the neck's foot, a sheet 17 m wide seen edge on and from behind, "flat
+                    // black sheets under the road". It folds back into the road's own side over its last ten metres at either end)
+                    double end = Math.Min(1, Math.Min(t, 1 - t) * len / 10);
+                    wide *= end * end * (3 - 2 * end);
                     double bulge = Math.Sin(Math.PI * s) * (PlaceRelief.Noise(t * len * 0.11, s * 3.1, seed + 3) - 0.5) * Math.Min(3, drop * 0.12);
                     double fall = s * s * (3 - 2 * s) * 0.55 + s * 0.45;
                     grid[r, c] = l.A(ax + dx * len * t + ox * (wide * Math.Pow(s, 0.85) + bulge), top - drop * fall + bulge * 0.4 - (r == 0 ? 0.05 : 0), az + dz * len * t + oz * (wide * Math.Pow(s, 0.85) + bulge));
@@ -1141,9 +1313,10 @@ namespace Hacs.Viewer.Showcase.Places
             for (int r = 0; r < rows; r++)
                 for (int c = 0; c < cols; c++)
                 {
-                    bool green = r < 3 || (r == 3 && TownMesh.Hash(c, r, seed) > 0.45);
-                    double tone = 0.72 + 0.28 * (1 - (double)r / rows);
-                    m.Quad(green ? st.Turf : st.Rock, grid[r, c], grid[r, c + 1], grid[r + 1, c + 1], grid[r + 1, c], l.Way(ox, 0.8, oz), tone, tone, c * 3.5, r * 3.0);
+                    // (seen by day: turf and rock by the toss of a coin per piece of 3.5 m made a chequer. The turf's lower edge wanders along the slope)
+                    bool green = r < rows * (0.5 + 0.22 * PlaceRelief.Noise(c * 0.23, 1.7, seed + 9) + 0.08 * PlaceRelief.Noise(c * 0.9, 4.1, seed + 11));
+                    double low = 0.72 + 0.28 * (1 - (double)r / rows), high = 0.72 + 0.28 * (1 - (double)(r + 1) / rows);
+                    m.Quad(green ? st.Turf : st.Rock, grid[r, c], grid[r, c + 1], grid[r + 1, c + 1], grid[r + 1, c], l.Way(ox, 0.8, oz), low, high, c * 1.8, r * 1.8);
                 }
         }
 

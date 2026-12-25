@@ -863,8 +863,10 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 m = pool;
             }
-            else if (s.Water || shader == null)
+            else if (s.Water || shader == null || s.Map == null)
             {
+                // (12-25: a surface with no scan was a null map further down, and that throw left everything after it in the kit unbuilt: a whole story ground. Drawn in its plain colour, and said)
+                if (!s.Water && shader != null) Debug.LogWarning("[places] surface " + surface + " has no scan: drawn in its plain colour");
                 m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.DontSave, name = "Place " + surface };
                 m.SetColor("_BaseColor", s.Tint);
                 m.SetFloat("_Smoothness", 1f - s.Rough);
