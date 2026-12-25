@@ -14,7 +14,10 @@ OUTFIT = ['helmet.k80.bowl', 'helmet.k80.visor', 'helmet.k80.nape', 'helmet.k80.
 
 
 def build(kit):
+    # (a man all of bordered plates: his cords in longer turns, and only the thickest rolled edges four-sided, to keep within 40,000 triangles)
+    kit.rope_pitch, kit.fine_roll = .0160, .0030
     whole = Mesh.join([m.build(kit) for m in ORDER])
+    del kit.rope_pitch, kit.fine_roll
     return {mine: whole.of(old) for old, mine in NAMES.items() if (whole.part.astype(str) == old).any()}
 
 

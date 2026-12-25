@@ -6,7 +6,7 @@ import hang
 from around import between, grid, mirrored, oval, put, s_at, wrap
 from core import B, Mesh, apply, keyed, smooth, unit, weights
 from hang import Capsule
-from plates import Held, Plate, buckle, flutes, strap
+from plates import Held, Plate, border, buckle, flutes, strap
 import shells
 from shapes import face_out, sheet, tube
 
@@ -34,7 +34,7 @@ def outward(kit):
     return lambda p: (p - c) * [1, .35, 1]
 
 
-KEEL = .011
+KEEL = .013
 
 
 def keel(phi, high=KEEL, wide=.42):
@@ -50,34 +50,89 @@ def back_of(y):
     return r_(keyed([(1.0, 87), (1.165, 87), (1.20, 72), (1.24, 58), (1.30, 50), (1.38, 45), (1.45, 42)], y, True))
 
 
+def lozenge(c, n, up, high, wide, w, zone='gilt', rise=.0030):
+    """A small raised plate with a scalloped edge, lying on another."""
+    n = unit(n)
+    up = unit(np.asarray(up, float) - n * (n @ up))
+    s = np.cross(up, n)
+    t = np.arange(14) * np.pi / 7
+    r = 1 + .10 * np.cos(7 * t)
+    ring = c + (np.cos(t) * r)[:, None] * up * high + (np.sin(t) * r)[:, None] * s * wide
+    v = np.concatenate([ring - n * .001, c + (ring - c) * .84 + n * rise, (c + n * rise)[None]])
+    f = [[i, (i + 1) % 14, 14 + i] for i in range(14)] + [[(i + 1) % 14, 14 + (i + 1) % 14, 14 + i] for i in range(14)] + [[14 + i, 14 + (i + 1) % 14, 28] for i in range(14)]
+    return [border(face_out(Mesh(v, f, np.tile(w, (29, 1)), zone), np.tile(n, (29, 1))))]
+
+
+def pierced(c, n, up, size, w):
+    """Openwork cut in a plate's edge, a leaf of three: dark, a hair over the steel."""
+    n = unit(n)
+    up = unit(np.asarray(up, float) - n * (n @ up))
+    s = np.cross(up, n)
+    out = []
+    for a, long in ((0, 1.25), (1.25, .95), (-1.25, .95)):
+        d = up * np.cos(a) + s * np.sin(a)
+        e = np.cross(d, n)
+        v = np.array([c + d * size * .12, c + d * size * long * .62 + e * size * .26, c + d * size * long, c + d * size * long * .62 - e * size * .26]) + n * .0007
+        out.append(border(face_out(Mesh(v, [[0, 1, 2], [0, 2, 3]], np.tile(w, (4, 1)), 'steel_dark'), np.tile(n, (4, 1)))))
+    return out
+
+
 def breast(kit):
     near = kit.near
     u = mirrored(kit.pick([0, .06, .16, .30, .52, .58, .635, .69, .745, .80, .855, .91, .96, 1.0], [0, .3, .65, 1], [0, 1]))
     a = np.abs(u)
     foot = np.full(u.shape, WAIST - .006)
-    low = 1.122 + .100 * (1 - a) ** 1.7 + .012 * np.exp(-a / .05)
-    high = 1.140 + .118 * (1 - a) ** 1.5 + .016 * np.exp(-a / .05)
+    low = 1.125 + .128 * (1 - a) ** 2.1 + .014 * np.exp(-a / .06)
+    high = 1.152 + .130 * (1 - a) ** 1.8 + .018 * np.exp(-a / .06)
     # the neckline: a point at the middle, up along the collar to the shoulder's corner
     top = 1.322 + .084 * np.clip(a / .74, 0, 1) ** 1.05 - .004 * smooth(.86, 1, a)
     if near:
         lines = between(foot, low, 5) + between(low, high, 3) + between(high, top, 9)
-        step = np.concatenate([np.full(5, .0042), np.full(3, .0021), np.zeros(9)])
+        step = np.concatenate([np.full(5, .0062), np.full(3, .0031), np.zeros(9)])
         rise = np.concatenate([np.zeros(8), smooth(.12, .75, np.linspace(0, 1, 9))])
         ph = np.where((a > .52) & (a < .97), (a - .58) / .11, np.nan)
-        fl = rise[:, None] * flutes(ph, .0044, .9)
+        fl = rise[:, None] * flutes(ph, .0060, .9)
     else:
         lines = between(foot, top, kit.pick(0, 6, 3))
         step, fl = np.zeros(len(lines)), 0
     phi, s = grid(body(kit), u, lines, side_of, 0.0)
-    P = put(body(kit), phi, s, keel(phi) * .7 * kit.k + step[:, None] + fl, B['chest'], rims={'left': ('roll', .0034), 'right': ('roll', .0034), 'top': ('rope', .0046), 'foot': ('roll', .0014)}, band={'foot': 1} if near else None)
+    P = put(body(kit), phi, s, keel(phi) * .7 * kit.k + step[:, None] + fl, B['chest'], rims={'left': ('roll', .0034), 'right': ('roll', .0034), 'foot': ('rope', .0060), 'top': ('roll', .0014)}, band={'foot': 1} if near else None)
     if near:
-        P.rivets([(4, 7), (4, 19), (7, 7), (7, 19), (9.0, 13)], .0032)
-        # the hasp the bevor is held by, at the point of the neckline
+        P.rivets([(4, 7), (4, 19), (7, 7), (7, 19)], .0036)
+        # the hasp the bevor is held by, at the point of the neckline: a gilt plate, its staple and pin
         c, n, w = P.p[-2, 13], P.n[-2, 13], P.W[0]
-        q = np.array([c + n * .004 + d for d in ([0, .012, 0], [.001, -.004, 0], [.001, -.022, 0])])
-        P.parts.append(tube(q, np.array([.0055, .0062, .0045]), np.tile(w, (3, 1)), 'gilt', 4, squash=.6, up=np.tile(n, (3, 1))))
-        P.parts.append(tube(np.array([q[1] + [.002, 0, -.013], q[1] + [.003, 0, .013]]), .0036, np.tile(w, (2, 1)), 'gilt', 5))
+        parts = P.parts
+        parts += lozenge(c - [0, .012, 0] + n * .003, n, [0, 1, 0], .026, .017, w, 'gilt')
+        q = np.array([c + n * .006 + d for d in ([0, .014, 0], [.002, -.004, 0], [.001, -.034, 0])])
+        parts.append(tube(q, np.array([.0060, .0075, .0050]), np.tile(w, (3, 1)), 'steel', 4, squash=.6, up=np.tile(n, (3, 1))))
+        for d in (-.004, -.020):
+            parts.append(tube(np.array([c + n * .010 + [0, d, -.015], c + n * .012 + [0, d, .015]]), .0040, np.tile(w, (2, 1)), 'gilt', 5))
+        # pierced leaves where the plackart's edges run out
+        for r, k_ in ((4, 9), (4, 17), (7, 8), (7, 18)):
+            parts += pierced(P.p[r, k_] + P.n[r, k_] * .0008 - [0, .014, 0], P.n[r, k_], [0, 1, 0], .010, w)
     return P.parts
+
+
+def rest(kit):
+    """The lance rest, high on his right breast: a gilt base with a scalloped edge and the hook that takes the lance, turned up."""
+    if kit.far:
+        return []
+    T, k, a = shape(kit), kit.k, np.array([-r_(35)])
+    s = s_at(body(kit), np.array([1.248]), a)
+    c, n = T.point(s, a, .0040 * k)[0], T.normal(s, a)[0]
+    w = np.zeros(kit.bones)
+    w[B['chest']] = 1
+    up = np.array([0, 1.0, 0])
+    out = lozenge(c, n, up, .040 * k, .021 * k, w) if kit.near else []
+    side = unit(np.cross(n, up))
+    side = side if side[2] < 0 else -side              # (away from his middle)
+    q = c + (np.array([[0, .002, 0], [.4, .012, -.002], [1.1, .028, -.004], [1.9, .040, .002], [2.4, .047, .014]]) * [.012, 1, 1] * k) @ np.array([side, n, up])
+    W = np.tile(w, (5, 1))
+    m = tube(q, np.array([.0100, .0085, .0085, .0095, .0080]) * k, W, 'gilt', kit.pick(6, 3, 0), squash=.55, up=np.tile(up, (5, 1)))
+    out.append(m)
+    if kit.near:
+        out += [tube(np.array([c + side * .010 * k + n * .008 - up * .018 * k, c + side * .010 * k + n * .008 + up * .018 * k]), .0055, W[:2], 'steel', 6)]
+    return out
 
 
 def back(kit):
@@ -95,7 +150,7 @@ def back(kit):
         lines = between(foot, top, kit.pick(0, 5, 3))
         step, fan = np.zeros(len(lines)), 0
     phi, s = grid(body(kit), u, lines, back_of, np.pi)
-    return put(body(kit), phi, s, step[:, None] + fan - .0008, B['chest'], rims={'left': ('roll', .0032), 'right': ('roll', .0032), 'top': ('gilt', .0030), 'foot': ('roll', .0014)}, band={'foot': 1} if kit.near else None).parts
+    return put(body(kit), phi, s, step[:, None] + fan - .0008, B['chest'], rims={'left': ('roll', .0032), 'right': ('roll', .0032), 'foot': ('rope', .0050), 'top': ('roll', .0014)}, band={'foot': 1} if kit.near else None).parts
 
 
 def collar(kit):
@@ -217,4 +272,4 @@ def belt(kit):
 def build(kit):
     shape(kit)
     named = lambda ms, n: [m.named(n) for m in ms]
-    return Mesh.join(named(breast(kit), 'breast') + named(back(kit), 'back') + named(collar(kit), 'collar') + fauld(kit) + named(belt(kit), 'belt') + named(voider(kit), 'sleeves'))
+    return Mesh.join(named(breast(kit), 'breast') + named(back(kit), 'back') + named(collar(kit), 'collar') + named(rest(kit), 'rest') + fauld(kit) + named(belt(kit), 'belt') + named(voider(kit), 'sleeves'))

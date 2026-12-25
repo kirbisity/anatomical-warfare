@@ -31,14 +31,14 @@ def one(kit, side, t):
     def cuff(a, v):
         """a: degrees round, 0 the thumb's side, 90 the back of the hand; v from the wrist up to its flared, pointed mouth."""
         q = r_(a)
-        far = .176 - .052 * np.clip(np.sin(q), 0, 1) ** 1.6 + .008 * np.clip(-np.sin(q), 0, 1)
+        far = .172 - .066 * np.clip(np.sin(q), 0, 1) ** 1.6 + .008 * np.clip(-np.sin(q), 0, 1)
         y = .272 + (far - .272) * v
         cc = np.stack([np.interp(y * k, F.ys, F.c[:, i]) for i in (0, 1)], -1) / k
-        d, b = keyed([(0, .036), (.25, .038), (.6, .048), (1, .057)], v, True), np.where(np.sin(q) > 0, keyed([(0, .031), (.25, .034), (.6, .047), (1, .058)], v, True), keyed([(0, .031), (.25, .033), (.6, .039), (1, .040)], v, True))
+        d, b = keyed([(0, .036), (.25, .038), (.6, .048), (1, .057)], v, True), np.where(np.sin(q) > 0, keyed([(0, .031), (.25, .034), (.6, .047), (1, .062)], v, True), keyed([(0, .031), (.25, .033), (.6, .039), (1, .040)], v, True))
         r = ((np.abs(np.cos(q)) / d) ** 2.1 + (np.abs(np.sin(q)) / b) ** 2.1) ** (-1 / 2.1)
         return apply(M, (np.stack([cc[..., 0] + r * np.cos(q), y, cc[..., 1] + out * r * np.sin(q)], -1) * k).reshape(-1, 3)).reshape(np.shape(q) + (3,))
     a = kit.pick(np.concatenate([np.arange(-78.75, 205, 11.25), [225, 247]]), np.arange(-90, 270, 72.0), np.arange(-90, 270, 120.0))
-    fl = (lambda a, v: flutes(a / 22.5, .0036, .9) * smooth(.25, .6, v) * (1 - smooth(.86, .97, v))) if kit.near else None
+    fl = (lambda a, v: flutes(a / 22.5, .0050, .9) * smooth(.25, .6, v) * (1 - smooth(.86, .97, v))) if kit.near else None
     mid = lambda p: axis(p)
     P = Plate(kit, cuff, a[None], np.array(kit.pick(np.linspace(0, 1, 7), [0, .5, .87, 1], [0, 1]))[:, None], mid, bone, inner=2, relief=fl, wrap=True, band={'foot': 1}, step=(.6, 4e-3))
     parts += P.parts
@@ -79,10 +79,10 @@ def one(kit, side, t):
     for i, (v0, v1, over, zone) in enumerate(plates):
         c_ = np.linspace(-1, 1, 17) if i == 3 else cols
         P = Plate(kit, lambda u, v, a=v0, b=v1, o=over: back(u, a + (b - a) * v, o), c_[None], np.linspace(0, 1, 6 if i == 3 else 3 if i < 3 else 4)[:, None], out_, bone, step=(.01, .02),
-                  relief=(lambda u, v, a=v0, b=v1: bumps(u, a + (b - a) * v)) if i == 3 else None, rims={'foot': ('roll', .0014), 'left': ('roll', .0012), 'right': ('roll', .0012)}, band={'foot': 1} if i == 3 else None, bare=('top',))
+                  relief=(lambda u, v, a=v0, b=v1: bumps(u, a + (b - a) * v)) if i == 3 else None, rims={'foot': ('roll', .0014)}, band={'foot': 1} if i == 3 else None, bare=('top',))
         parts += P.parts
         if i in (0, 1, 2):
-            P.rivets([(1.5, .7), (1.5, 6.3)], .0022)
+            P.rivets([(1.5, .7), (1.5, 6.3)], .0030)
     # the thumb, along the hilt's near side, over the first finger's
     th = np.array([(.036, .290, .008), (.044, .308, -.006), (.041, .328, -.022), (.030, .344, -.032)])
     p = np.concatenate([place(*q) for q in th])

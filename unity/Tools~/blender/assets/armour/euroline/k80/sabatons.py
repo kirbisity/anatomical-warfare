@@ -3,7 +3,7 @@ import numpy as np
 from core import B, Mesh, apply, keyed, smooth, unit, weights
 from shapes import face_out, sheet, studs
 
-TOE = .242                        # the point, before the ankle: five centimetres past the toes (the long ones were for the saddle and for show)
+TOE = .280                        # the point, before the ankle: nine centimetres past the toes, half the length of the long ones of photograph 15 (those were for the saddle and for show)
 
 
 def build(kit):
@@ -12,8 +12,8 @@ def build(kit):
 
 def section(kit, y):
     """Half breadth, crown's height over the sole, the sole's lift, and the bend towards the other foot, at places along the foot."""
-    half = keyed([(-.074, .004), (-.071, .014), (-.062, .024), (-.040, .032), (0, .036), (.06, .041), (.105, .046), (.145, .0415), (.175, .0310), (.200, .0190), (.222, .0095), (TOE, .0030)], y, True)
-    top = keyed([(-.074, .046), (-.062, .070), (-.035, .084), (.010, .088), (.035, .083), (.06, .073), (.105, .056), (.145, .046), (.175, .038), (.200, .030), (.222, .021), (TOE, .010)], y, True)
+    half = keyed([(-.074, .004), (-.071, .014), (-.062, .024), (-.040, .032), (0, .036), (.06, .041), (.105, .046), (.145, .0415), (.175, .0310), (.200, .0190), (.222, .0110), (.250, .0062), (TOE, .0030)], y, True)
+    top = keyed([(-.074, .046), (-.062, .070), (-.035, .084), (.010, .088), (.035, .083), (.06, .073), (.105, .056), (.145, .046), (.175, .038), (.200, .030), (.222, .0225), (.250, .0165), (TOE, .010)], y, True)
     lift = .004 * smooth(.10, .16, y) + .006 * np.sin(np.pi * np.clip((y - .15) / (TOE - .15), 0, 1))
     return half * kit.k, top * kit.k, lift * kit.k
 
@@ -59,8 +59,8 @@ def foot(kit, side, t):
         G, way = plate([a - .003, a + .010, b + .0015, b + .0030], [o - .0022, o - .0008, o + .0006, o - .0016], F)
         q = apply(frame, G[1, [2, 8]] * .4 + G[2, [2, 8]] * .6)
         n = unit(way[2, [2, 8]] @ frame[:3, :3].T)
-        parts.append(studs(q, n, .0033, whole(2, {F: 1}), 'gilt', 6))
-    plate([.115, .124, .145, .165, .182, .200, .218, TOE - .003, TOE], np.array([.0036, .0048, .0044, .0040, .0034, .0026, .0020, .0014, -.0010]), F)
+        parts.append(studs(q, n, .0046, whole(2, {F: 1}), 'gilt', 6))
+    plate([.115, .124, .145, .165, .182, .200, .220, .250, TOE - .003, TOE], np.array([.0036, .0048, .0044, .0040, .0034, .0026, .0020, .0016, .0014, -.0010]), F)
     # the sole
     y = np.linspace(-.070, .195, 12)
     h, _, lift = section(kit, y)

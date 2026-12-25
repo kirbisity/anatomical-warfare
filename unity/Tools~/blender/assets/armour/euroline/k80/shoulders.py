@@ -1,4 +1,4 @@
-"""The pauldron: a fluted main plate from the collar over the shoulder to breast and back, and three lames under it down the arm.
+"""The pauldron: a fluted main plate from the collar over the shoulder to breast and back, and four lames under it down the arm.
 
 How it moves. All of it swings fore and aft with the arm about the shoulder's cross line (`swing`: a hinge that follows the arm). On that, the raised arm
 lifts the main plate about its laces by the collar, and pushes each lame round the shoulder's fore-and-aft line only as far as it must. The lames
@@ -9,16 +9,19 @@ from .arms import turned
 from core import B, Mesh, unit, weights
 from hang import Capsule
 from plates import Plate, bow, buckle, flutes, strap
-from .trunk import mirrored
+from shapes import face_out, sheet, tube
+from around import mirrored
+from .trunk import body, pierced, s_at, shape
 
 r_ = np.radians
 MIDDLE = -.014                    # the drum's middle before the shoulder's joint
 LONG = .0830                       # its half length, to where it would close
-MAIN = .0870                      # the main plate's drum
+MAIN = .0866                      # the main plate's drum
 # the lames: (upper edge, lower edge: degrees round from the top, out and down; the drum's radius), the innermost and lowest first
-LAMES = [(94, 124, .0755), (80, 110, .0782), (64, 96, .0810)]
+LAMES = [(95, 121, .0768), (82, 109, .0791), (68, 96, .0814), (54, 83, .0837)]
 SWING_MOST, MAIN_MOST, LAME_MOST = 95, 48, 85
-FOOT = 78                         # the main plate's own lower edge
+SLOPE = np.radians(15)             # how steeply the shoulder rises to the neck
+FOOT = 66                         # the main plate's own lower edge
 
 
 def drum(kit, side, t, R):
@@ -31,10 +34,11 @@ def drum(kit, side, t, R):
         rad = R(u, np.clip(deg, 0, None)) if callable(R) else R
         r = rad * np.clip(1 - np.abs(x / LONG) ** 2.7, 0, 1) ** (1 / 2.3)
         a = r_(np.asarray(deg, float))
-        # (past the top, towards the neck, it leaves the round and runs on along the shoulder's slope)
-        run = np.clip(-a, 0, None) * rad
-        z = np.where(a > 0, r * np.sin(a), -run)
-        y = np.where(a > 0, r * np.cos(a), r + .34 * run - 1.5 * run ** 2)
+        # (past the shoulder's slope, towards the neck, it leaves the round and runs straight on up it)
+        run = np.clip(SLOPE - a, 0, None) * rad
+        t = np.maximum(a, SLOPE)
+        z = r * np.sin(t) - run * np.cos(SLOPE)
+        y = r * np.cos(t) + run * np.sin(SLOPE)
         return S + np.stack([MIDDLE - x + 0 * z, y, side * z], -1) * k
     return f, S
 
@@ -67,7 +71,7 @@ def bones(kit, side, t, lames_=LAMES):
         a = r_(lo - 1)
         E = S + np.array([MIDDLE, R * np.cos(a), side * R * np.sin(a)]) * k
         O = S + np.array([MIDDLE, 0, 0]) * k
-        lames.append(hang.chain(kit, '%sShoulder.lame%d' % (t, i + 1), swing, [O, E], axis=axis, limits=(0,), stops=[[arm_stop(kit, t, .054)]], halves=(.08,), pushed=LAME_MOST, hang=0.0)[0])
+        lames.append(hang.chain(kit, '%sShoulder.lame%d' % (t, i + 1), swing, [O, E], axis=axis, limits=(0,), stops=[[arm_stop(kit, t, .061)]], halves=(.08,), pushed=LAME_MOST, hang=0.0)[0])
     return main, lames
 
 
@@ -84,7 +88,7 @@ def on_arm(kit, side, t):
     # (their own round, not the flesh's: it runs on from the main plate's and closes to the rerebrace)
     from core import keyed
     S.front = S.back = keyed([(0, .044), (.03, .053), (.06, .0595), (.09, .0585), (.13, .0560)], S.ys / k, True) * k
-    S.left = S.right = keyed([(0, .040), (.03, .048), (.06, .0540), (.09, .0530), (.13, .0500)], S.ys / k, True) * k
+    S.left = S.right = keyed([(0, .046), (.03, .0555), (.06, .0610), (.09, .0600), (.13, .0560)], S.ys / k, True) * k
     parts = []
     for y0, y1, over, last in ((.022, .084, .0056, False), (.074, .126, .0094, True)) if kit.near else ((.045, .126, .0075, True),):
         low = lambda a, y=y1: y - .014 * (np.abs(a - 88) / 100) ** 3 + .004 * np.exp(-((a - 88) / 9) ** 2)
@@ -99,6 +103,40 @@ def on_arm(kit, side, t):
     n = unit(S.outward(p))
     W = np.tile(P.W[0], (5, 1))
     return parts + [strap(p, n, .013, W)] + buckle(p[1] + n[1] * .002, p[2] - p[0], n[1], .016, W[0])
+
+
+# The front leaf over the arm-hole, laced at the collar: azimuths round the trunk and heights of its corners. The left one covers all the arm-hole; the right one is cut away for the lance.
+LEAF = {'l': (r_(27), r_(74), 1.258, .050), 'r': (r_(30), r_(78), 1.318, .014)}
+
+
+def leaf(kit, side, t):
+    """A hinge at its lace: it hangs on the breast and the raised arm pushes it up before itself."""
+    k, T, S = kit.k, shape(kit), body(kit)
+    a0, a1, low, rise = LEAF[t]
+    top = 1.392
+    u = np.linspace(0, 1, kit.pick(11, 4, 0))
+    v = np.linspace(0, 1, kit.pick(8, 3, 0))[:, None]
+    # its inner corner the lowest, a little rounded; from there it is cut up round the arm-hole
+    foot = low + rise * u ** 1.3 + .030 * np.clip((.16 - u) / .16, 0, 1) ** 2.2
+    y = top + (foot - top) * v
+    phi = a0 + (a1 - a0) * u + r_(3) * v
+    s = s_at(S, y, phi * side)
+    q = T.point(s, phi * side, (.0135 + .006 * u) * k + 0 * s)
+    n = T.normal(s, phi * side)
+    if kit.near:
+        fl = flutes(np.where((u > .28), (u - .40) / .15, np.nan), .0042, .9) * np.clip(v / .25, 0, 1) * np.clip((1 - v) / .2, 0, 1)
+        q = q + n * fl[..., None]
+    mid = kit.pick(5, 2, 0)
+    J, E = q[0, mid] - n[0, mid] * .002, q[-1, kit.pick(4, 1, 0)]
+    out = unit(n[0, mid] * [1, 0, 1])
+    d = unit(E - J)
+    axis = unit(np.cross(d, out))
+    bone = hang.chain(kit, t + 'Shoulder.leaf', 'chest', [J, E], axis=axis, limits=(0,), stops=[[arm_stop(kit, t, .092, .03, .10), arm_stop(kit, t, .084, .10, .25)]], halves=(.07,), pushed=115, hang=.5, slide=.012)[0].index
+    from plates import Held
+    H = Held(q, n)
+    P = Plate(kit, H.point, *H.grid(), H.out, bone, step=(.35, .35), inner=True, rims={x: ('roll', .0024) for x in ('foot', 'left', 'right', 'top')})
+    P.rivets([(1.2, 1.5), (1.2, 8.5)], .0034)
+    return P.parts
 
 
 def one(kit, side, t):
@@ -118,29 +156,32 @@ def one(kit, side, t):
         u = mirrored(np.linspace(0, 1, kit.pick(8, 3, 0)))
         last = i == 0 and not kit.near
         P = Plate(kit, g, u[None], np.linspace(0, 1, kit.pick(4, 2, 0))[:, None], out(S), bone, inner=False, rims={'foot': ('roll', .0014), 'left': ('roll', .0014), 'right': ('roll', .0014)})
-        P.rivets([(1.4, 1.0), (1.4, 13.0)], .0030)
+        P.rivets([(1.4, 1.0), (1.4, 13.0)], .0034)
         parts += P.parts
+        if kit.near:                      # openwork at the point of each, over the outside of the arm
+            n = P.n[3, 7]
+            parts += pierced(P.p[3, 7] * .72 + P.p[2, 7] * .28 + n * .0005, n, P.p[1, 7] - P.p[3, 7], .0135, P.W[0])
     if not kit.far:
-        parts += on_arm(kit, side, t)
+        parts += on_arm(kit, side, t) + leaf(kit, side, t)
     # the main plate: its fore and hind corners cut round under the collar bone and the shoulder blade
     # (flatter on top than at the side: it falls from the neck to the arm)
-    f, S = drum(kit, side, t, lambda u, deg: MAIN - .0125 * np.clip(np.cos(r_(deg)), 0, 1) ** 1.5)
+    f, S = drum(kit, side, t, lambda u, deg: MAIN - .0090 * np.clip(np.cos(r_(deg)), 0, 1) ** 1.5)
 
     def g(u, v):
         a = np.abs(u)
-        hi = -50 + 14 * a ** 2 + 6 * np.cos(u * 6) * (1 - a)
+        hi = -56 + 12 * a ** 2 + 6 * np.cos(u * 6) * (1 - a)
         lo = FOOT + np.where(u < 0, 12, -10) * a ** 3
         return f(u, hi + (lo - hi) * v)
     if kit.near:
         u = mirrored([0, .125, .25, .375, .5, .625, .75, .88, 1.0])
         # flutes fanned from the point of the shoulder up to the collar
-        fan = lambda u, v: flutes(np.where(np.abs(u) < .80, u * 4, np.nan), .0046, .9) * np.clip(v / .10, 0, 1) * np.clip((.80 - v) / .35, 0, 1)
+        fan = lambda u, v: flutes(np.where(np.abs(u) < .80, u * 4, np.nan), .0075, .9) * np.clip(v / .10, 0, 1) * np.clip((.80 - v) / .35, 0, 1)
     else:
         u, fan = mirrored(kit.pick(None, [0, .45, .8, 1], [0, 1])), None
-    P = Plate(kit, g, u[None], np.linspace(0, 1, kit.pick(11, 5, 4))[:, None], out(S), main, inner=True, relief=fan, rims={'top': ('gilt', .0026), 'foot': ('roll', .0018), 'left': ('roll', .0024), 'right': ('roll', .0024)})
+    P = Plate(kit, g, u[None], np.linspace(0, 1, kit.pick(11, 5, 4))[:, None], out(S), main, inner=True, relief=fan, rims={'top': ('rope', .0034), 'foot': ('roll', .0018), 'left': ('roll', .0024), 'right': ('roll', .0024)})
     parts += P.parts
     if kit.near:
         P.rivets([(7.6, 7.6), (7.6, 8.4)], .0036)
-        for c in (5, 11):                 # the points it hangs by
-            parts += bow(P.p[1, c], P.n[1, c], [1, 0, 0], .030, P.W[0])
+        for c in (4, 12):                 # the points it hangs by
+            parts += bow(P.p[1, c], P.n[1, c], [1, 0, 0], .040, P.W[0], 'trim')
     return parts

@@ -18,7 +18,7 @@ CROWN = .146
 FRONT = [(-.20, .139), (-.09, .1385), (-.03, .1350), (0, .1325), (.05, .1325)]
 SIDE = [(-.20, .126), (-.12, .1180), (-.09, .1145), (-.04, .1065), (0, .1040), (.05, .1040)]
 BACK = [(-.210, .256), (-.190, .229), (-.165, .199), (-.14, .172), (-.11, .1475), (-.08, .1345), (-.04, .1290), (0, .1305), (.05, .1305)]
-SIGHT = (.0045, -.0045)           # the sight's lips, off the head's middle
+SIGHT = (.0050, -.0055)           # the sight's lips, off the head's middle
 SOCKET = (.102, 180.0)            # where the plume stands: a height and an azimuth on the skull
 
 
@@ -72,7 +72,7 @@ def many(w, n):
     return np.tile(w, (n, 1))
 
 
-def ridge(az, y, high=.0056, wide=.036):
+def ridge(az, y, high=.0085, wide=.034):
     """The low crease down the middle of the skull, one width all the way over the crown, from the sight to the nape."""
     off = profile(y, az) * np.abs(np.sin(az))
     return high * np.clip(1 - off / wide, 0, 1) ** 1.25 * smooth(-.09, -.01, y)
@@ -125,18 +125,20 @@ def visor(kit):
     Y = SIGHT[0] + (top - SIGHT[0]) * np.array([0, .10, .36, .68, 1])[:, None]
     over = .0022 + ridge(az, Y) + np.array([.0026, .0006, 0, 0, 0])[:, None] * (1 - smooth(60, 72, a))
     m, p, n = piece(kit, Y, np.tile(az, (5, 1)), over, w)
-    parts = [m, tube(p[-1], .0009, many(w, c), 'steel', 3, up=n[-1]), tube(p[0], .0019, many(w, c), 'steel', 4, up=n[0])]
-    foot = rim(az)
+    parts = [m, tube(p[-1], .0013, many(w, c), 'steel', 3, up=n[-1]), tube(p[0], .0026, many(w, c), 'steel', 4, up=n[0])]
+    Z, A = np.meshgrid([.013, -.013], r_(np.linspace(-66, 66, 9)), indexing='ij')
+    parts.append(piece(kit, Z, A, -.0015, w, 'steel_dark')[0])          # (nothing is seen in the sight but the dark)
+    foot = rim(az) + .016 * smooth(88, 104, a) ** 2      # (its hind corner cut round)
     low = SIGHT[1] + (SIGHT[0] - SIGHT[1]) * smooth(60, 66, a)
     f = np.array([0, .10, .35, .65, .90, 1])[:, None]
-    lip = np.array([.0030, .0008, 0, .0004, .0026, .0044])[:, None] * np.where(f > .7, 1 - smooth(60, 72, a), 1)
-    prow = .0050 * np.clip(1 - a / 14, 0, 1) ** 1.2
+    lip = .0030 + np.array([.0060, .0026, .0006, .0006, .0030, .0052])[:, None] * np.where(f > .7, 1 - smooth(60, 72, a), 1)
+    prow = .0080 * np.clip(1 - a / 13, 0, 1) ** 1.2
     m, p, n = piece(kit, foot + (low - foot) * f, np.tile(az, (6, 1)), .0024 + lip + prow, w, inner=True)
     parts += [m, tube(p[0], .0026, many(w, c), 'steel', 5, up=n[0]), tube(p[-1], .0021, many(w, c), 'steel', 4, up=n[-1])]
     parts += [tube(p[:, e], .0014, many(w, 6), 'steel', 3, up=n[:, e]) for e in (0, -1)]
     q = r_(np.array([-88, -58, -30, 30, 58, 88.0]))
-    P, N = at(kit, rim(q) + .010, q, .0028)
-    return parts + [studs(P, N, .0026, many(w, 6), 'gilt', 6)]
+    P, N = at(kit, rim(q) + .013, q, .0052)
+    return parts + [studs(P, N, .0034, many(w, 6), 'gilt', 6)]
 
 
 def shoulders(kit):
@@ -187,7 +189,7 @@ def plume(kit):
         chain = hang.chain(kit, 'helmet.plume', 'head', line, limits=(9, 14), hang=(.35, .5))
         s = np.array([base - N[0] * .006, base + up * .020 * k, base + up * .034 * k])
         parts.append(tube(s, np.array([.0085, .0070, .0082]) * k, many(head, 3), 'gilt', 7).named('helmet.bowl'))
-    for lean, size, back in ([(0, 1.0, 0), (.42, .90, -.006), (-.42, .90, -.006)] if kit.near else [(0, 1.0, 0)]):
+    for lean, size, back in ([(0, 1.08, 0), (.55, .92, -.010), (-.55, .92, -.010)] if kit.near else [(0, 1.0, 0)]):
         t = np.linspace(0, 1, kit.pick(12, 6, 0))
         # its stem from the side: up, over, down behind
         x = -(.004 + .030 * t + .195 * t ** 1.9) * size + back
@@ -199,7 +201,7 @@ def plume(kit):
         wide = unit(wide - d * (d @ wide)[:, None])
         n = np.cross(wide, d)
         n = n * np.where(n @ up < 0, -1, 1)[:, None] if lean == 0 else n * np.sign((n @ up).mean())
-        half = keyed([(0, .010), (.15, .026), (.45, .043), (.75, .046), (.93, .036), (1, .010)], t, True) * size * k
+        half = keyed([(0, .012), (.15, .038), (.45, .060), (.75, .062), (.93, .048), (1, .018)], t, True) * size * k
         sway = t ** 1.5
         along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(stem, axis=0), axis=1))])
         if kit.near:
@@ -213,7 +215,7 @@ def plume(kit):
 def quill(kit, parts, stem, d, wide, n, half, along, chain, sway, seed):
     """One feather close to: its vane as curled barbs, each a tapered leaf swept to the tip and drooping, over one another from the root up."""
     rng = np.random.default_rng(7 + seed)
-    count = 18
+    count = 20
     V, F, S, A, N = [], [], [], [], []
     at = lambda x, q: np.stack([np.interp(q, np.linspace(0, 1, len(x)), x[:, i]) for i in range(x.shape[1])], -1)
     one_ = lambda x, q: np.interp(q, np.linspace(0, 1, len(x)), x)
@@ -222,9 +224,9 @@ def quill(kit, parts, stem, d, wide, n, half, along, chain, sway, seed):
             q = min(1.0, (i + .5 + .25 * s * .5) / count)
             h = one_(half, q) * rng.uniform(.86, 1.16)
             c, dd, w, nn = at(stem, q), at(d, q), at(wide, q), at(n, q)
-            broad = .62 * along[-1] / count * rng.uniform(.95, 1.25)
+            broad = .74 * along[-1] / count * rng.uniform(.95, 1.25)
             m = len(V)
-            for x, drop, sweep, size in ((0, 0, 0, 1.0), (.62, .20, .22, 1.05), (1.0, .62, .62, .12)):
+            for x, drop, sweep, size in ((0, 0, 0, 1.0), (.66, .16, .26, 1.15), (1.05, .78, .80, .30)):
                 mid = c + w * s * h * x - nn * h * drop + dd * h * sweep
                 for e in (-1, 1):
                     V.append(mid + dd * e * broad * size + nn * .0008 * s * e)

@@ -6,8 +6,8 @@ from core import B, Mesh, unit
 from plates import Plate, buckle, flutes, strap
 from .trunk import oval, thigh_stops, tipping
 
-FACE = np.radians(30)             # which way round it looks
-WIDE, TOP, FOOT = .079, .954, .775
+FACE = np.radians(43)             # which way round it looks
+WIDE, TOP, FOOT = .070, .954, .752
 
 
 def surface(kit, side):
@@ -44,8 +44,8 @@ def one(kit, side, t):
 
     def g(u, v):
         a = np.abs(u)
-        top = TOP - .012 * a ** 2
-        foot = FOOT + .052 * a ** 1.6 + .006 * np.cos(a * 9) * (a > .1) * kit.near
+        top = TOP - .004 * a ** 2
+        foot = FOOT + .085 * a ** 1.35
         return f(u, top + (foot - top) * v)
     half = np.array(kit.pick([0, .12, .29, .40, .51, .62, .73, .86, 1.0], [0, .5, 1], [0, 1]), float)
     u = np.concatenate([-half[:0:-1], half])

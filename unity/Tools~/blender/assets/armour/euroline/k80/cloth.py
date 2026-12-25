@@ -36,9 +36,9 @@ def arm(kit, side, t):
     from .arms import TAPER
     F.front, F.back, F.left, F.right = (np.minimum(r, keyed(TAPER, F.ys / k, True) * k) for r in (F.front, F.back, F.left, F.right))
     F.drawn_in(.01 * k, .07 * k, .16)
-    cols = kit.pick(14, 6, 4)
+    cols = kit.pick(12, 6, 4)
     az = np.arange(cols) * 2 * np.pi / cols
-    along = np.concatenate([np.linspace(-.035 * k, long - .012, kit.pick(10, 3, 2)), long + np.linspace(.012, .198 * k, kit.pick(6, 2, 2))])
+    along = np.concatenate([np.linspace(-.035 * k, long - .012, kit.pick(8, 3, 2)), long + np.linspace(.012, .198 * k, kit.pick(6, 2, 2))])
     g = []
     for y in along:
         at = np.full(cols, y)

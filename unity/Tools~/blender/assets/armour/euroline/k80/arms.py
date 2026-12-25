@@ -22,7 +22,7 @@ def elbow(kit, side, t):
 
 
 # the wings' outlines: degrees round from the open side (90 up, 180 the elbow's point): m
-WING = [(-180, .050), (-145, .046), (-105, .049), (-78, .056), (-60, .064), (-48, .067), (-30, .054), (-14, .042), (0, .038), (14, .042), (30, .055), (48, .070), (60, .067), (78, .058), (105, .050), (145, .046), (180, .050)]
+WING = [(-180, .066), (-145, .052), (-105, .053), (-78, .066), (-62, .080), (-50, .086), (-32, .066), (-14, .046), (0, .041), (14, .046), (32, .067), (50, .089), (62, .083), (78, .068), (105, .054), (145, .052), (180, .066)]
 
 
 def couter(kit, side, t):
@@ -34,7 +34,7 @@ def couter(kit, side, t):
         for lo, hi, share, over in ((34, 80, .25, -.0030), (-85, -34, .75, -.0030)):
             parts += R.lame(lo, hi, over * k, kit.mix(up, fore, share), 11, 3, wide=.93, bare=('foot' if lo > 0 else 'top',), rims={'top' if lo > 0 else 'foot': ('roll', .0015)}).parts
     # the cop: drawn out to a point behind, a crease across it from side to side
-    point = lambda u, v: .013 * np.clip(1 - np.abs(u) / .55, 0, 1) ** 1.6 * np.clip(1 - np.abs(v - .5) / .5, 0, 1) ** 1.3 + (.0022 * np.clip(1 - np.abs(v - .5) / .12, 0, 1) if kit.near else 0)
+    point = lambda u, v: .020 * np.clip(1 - np.abs(u) / .55, 0, 1) ** 1.6 * np.clip(1 - np.abs(v - .5) / .5, 0, 1) ** 1.3 + (.0022 * np.clip(1 - np.abs(v - .5) / .12, 0, 1) if kit.near else 0)
     parts += R.lame(lambda q: -58 - 6 * (1 - np.abs(q)), lambda q: 58 + 6 * (1 - np.abs(q)), 0, half, kit.pick(15, 5, 3), kit.pick(9, 3, 2), wide=.90, relief=point if not kit.far else None,
                     rims={'top': ('rope', .0032), 'foot': ('rope', .0032)}, band={'top': 1, 'foot': 1} if kit.near else None).parts
     if kit.far:
@@ -43,12 +43,12 @@ def couter(kit, side, t):
         reach = np.array(WING) * [1, size * k]
         if not kit.near:
             reach = reach[::4]
-        fl = lambda u, v: flutes(np.where(np.abs(u) < 140, u / 24.0, np.nan), .0042, .9) * smooth(.25, .6, v) * (1 - smooth(.90, 1, v)) if kit.near else 0 * u
-        W = R.wing(s, reach, .0020 * k, half, kit.pick(31, 5, 0), kit.pick(4, 2, 0), flare=(.007 if s == R.sign else .002) * k, relief=fl, inner=s == R.sign, rims={'foot': ('rope', .0032)}, band={'foot': 1} if kit.near else None, start=.02)
+        fl = lambda u, v: flutes(np.where(np.abs(u) < 140, u / 24.0, np.nan), .0056 * (s == R.sign), .9) * smooth(.25, .6, v) * (1 - smooth(.90, 1, v)) if kit.near else 0 * u
+        W = R.wing(s, reach, (.0065 if s == R.sign else .0020) * k, half, kit.pick(31 if s == R.sign else 16, 5, 0), kit.pick(4 if s == R.sign else 3, 2, 0), flare=(.013 if s == R.sign else .002) * k, relief=fl, inner=s == R.sign, rims={'foot': ('rope', .0032)}, band={'foot': 1} if kit.near else None, start=.02)
         parts += W.parts
         if kit.near and s == R.sign:
             c, n = W.p[2, 15], W.n[2, 15]
-            parts += bow(c, n, R.up, .024, W.W[0])
+            parts += bow(c, n, R.up, .034, W.W[0], 'trim')
     return parts
 
 
@@ -59,10 +59,10 @@ def upper(kit, side, t):
     L = S.limb.length / k
     S.drawn_in(S.limb.length, .07 * k, .12)
     bone = B[t + 'UpperArm']
-    fan = lambda a, v: flutes((a - 95) / 24.0, .0030, .9) * smooth(.36, .6, v) * (1 - smooth(.62, .85, v)) * (np.abs(a - 95) < 100) if kit.near else 0 * a
-    foot = lambda a: L - .052 - .018 * np.clip(np.cos(r_(a)), 0, 1) - .010 * np.clip(-np.cos(r_(a)), 0, 1)
+    fan = lambda a, v: flutes((a - 95) / 24.0, .0058, .9) * smooth(.36, .6, v) * (1 - smooth(.62, .85, v)) * (np.abs(a - 95) < 100) if kit.near else 0 * a
+    foot = lambda a: L - .062 - .014 * np.clip(np.cos(r_(a)), 0, 1) - .010 * np.clip(-np.cos(r_(a)), 0, 1)
     cols = np.concatenate([[-34, -25], np.arange(-13, 204, 12.0), [202]])
-    P = tube_plate(kit, S, side, kit.pick(.108, .100, .02), foot, -34, 202, .0052, bone, kit.pick(6, 2, 2), kit.pick(cols, 6, 4), fan, rims={'left': ('roll', .0018), 'right': ('roll', .0018), 'foot': ('roll', .0020)})
+    P = tube_plate(kit, S, side, kit.pick(.108, .100, .02), foot, -34, 202, .0042, bone, kit.pick(6, 2, 2), kit.pick(cols, 6, 4), fan, rims={'left': ('roll', .0018), 'right': ('roll', .0018), 'foot': ('roll', .0020)})
     parts = P.parts
     if kit.near:
         Q = tube_plate(kit, S, side, lambda a: L - .100 - .012 * np.clip(np.cos(r_(a)), 0, 1), lambda a: foot(a) + .001, -37, 206, .0084, bone, 3, 17, rims={'left': ('roll', .0016), 'right': ('roll', .0016), 'top': ('roll', .0014), 'foot': ('roll', .0018)})
@@ -89,9 +89,9 @@ def lower(kit, side, t):
     # (a taper of its own, not the flesh's, which widens to the thumb: slim enough at the wrist for the cuff over it)
     S.front, S.back, S.left, S.right = (keyed(TAPER, S.ys / k, True) * k for _ in range(4))
     S.drawn_in(.02 * k, .06 * k, .12)
-    top = lambda a: .049 + .038 * np.clip(np.cos(r_(a)), 0, 1) ** 1.5 + .006 * np.clip(-np.cos(r_(a - 90)), 0, 1) + .019 * np.clip(-np.cos(r_(a)), 0, 1) + .005 * np.abs(np.sin(r_(a)))
-    fan = lambda a, v: flutes(a / 22.5, .0032, .9) * smooth(.06, .2, v) * (1 - smooth(.45, .75, v)) * (np.abs((a - 110 + 180) % 360 - 180) < 86) if kit.near else 0 * a
-    P = tube_plate(kit, S, side, top, .206, -90, 270, .0045, B[t + 'Forearm'], kit.pick(7, 3, 2), kit.pick(np.concatenate([np.arange(-78.75, 205, 11.25), [225, 247]]), 6, 4), fan, wrap=True)
+    top = lambda a: .055 + .034 * np.clip(np.cos(r_(a)), 0, 1) ** 1.5 + .006 * np.clip(-np.cos(r_(a - 90)), 0, 1) + .019 * np.clip(-np.cos(r_(a)), 0, 1) + .005 * np.abs(np.sin(r_(a)))
+    fan = lambda a, v: flutes(a / 22.5, .0052, .9) * smooth(.06, .2, v) * (1 - smooth(.45, .75, v)) * (np.abs((a - 110 + 180) % 360 - 180) < 86) if kit.near else 0 * a
+    P = tube_plate(kit, S, side, top, .206, -90, 270, .0034, B[t + 'Forearm'], kit.pick(7, 3, 2), kit.pick(np.concatenate([np.arange(-78.75, 205, 11.25), [225, 247]]), 6, 4), fan, wrap=True)
     parts = P.parts
     if kit.near:
         from plates import border, rope

@@ -35,12 +35,19 @@ def thigh(kit, side, t):
     P.rivets([(r, c) for r in (1, 3, 5, 7, 9) for c in (1.6,)], .0030)
     P.rivets([(.5, c) for c in (2.5, 4.5, 8.5, 10.5, 12.5)], .0030)
     # the lower plate, two sprays of flutes opening upward from the knee
-    spray = lambda a, x: flutes(np.where((np.abs(a) > 10) & (np.abs(a) < 88), (np.abs(a) - 18) / 15, np.nan), .0040, .9) * smooth(.05, .30, x) * (1 - smooth(.62, .95, x)) + .0065 * np.clip(1 - np.abs(a) / 18, 0, 1) ** 1.3
+    spray = lambda a, x: flutes(np.where((np.abs(a) > 10) & (np.abs(a) < 88), (np.abs(a) - 18) / 15, np.nan), .0058, .9) * smooth(.05, .30, x) * (1 - smooth(.62, .95, x)) + .0065 * np.clip(1 - np.abs(a) / 18, 0, 1) ** 1.3
     c = np.concatenate([[-96, -85.5, -78, -70.5, -63, -55.5, -48, -40.5, -33, -25.5, -18, -10, 0, 10, 18], np.arange(25.5, 86, 7.5), [100, 120, 142]])
     # (the flutes draw together towards the knee)
     c = c.astype(float)
     Q = tube_plate(kit, S, side, lambda a: band(a) - .012, lambda a: .386 + .012 * np.clip(np.cos(r_(a)), 0, 1), 0, 0, OVER, bone, 8, c, spray, rims={'left': ('roll', .0020), 'right': ('roll', .0020)})
     parts = P.parts + Q.parts
+    # the plate over its end, drawn up to a point as the one under the knee is drawn down
+    c = np.array([-76, -57, -38, -19, 0, 19, 38, 57, 76.0])
+    crown = lambda a: .338 - .044 * np.clip(1 - np.abs(a) / 88, 0, 1) ** 1.15
+    chev = lambda a, v: .0065 * np.clip(1 - np.abs(a) / 18, 0, 1) ** 1.3 + flutes(v * 2 + .5, .0034, .9) * smooth(1, .8, v)
+    G = tube_plate(kit, S, side, crown, lambda a: .383 + .010 * np.clip(np.cos(r_(a)), 0, 1), 0, 0, OVER + .0052, bone, 5, c, chev, rims={'top': ('roll', .0016), 'left': ('roll', .0013), 'right': ('roll', .0013)}, bare=('foot',))
+    G.rivets([(.6, 1.2), (.6, 6.8), (.9, 4)], .0036)
+    parts += G.parts
     a = np.linspace(148, 258, 7)
     for y in (.175, .335):                # its straps behind the thigh
         p = S.point(np.full(7, y * k), turned(r_(a), side), (OVER - .002) * k)
@@ -84,9 +91,9 @@ def knee(kit, side, t):
         return parts
     reach = np.array([(0, .070), (20, .058), (42, .068), (65, .064), (90, .050), (125, .042), (155, .040), (180, .042), (205, .040), (235, .042), (270, .050), (295, .064), (318, .068), (340, .058), (360, .070)]) * [1, k]
     for s, size in ((R.sign, 1.0), (-R.sign, .62)) if kit.near else ((R.sign, 1.0),):
-        fl = (lambda u, v: flutes(u / 24.0, .0036, .9) * smooth(.25, .6, v) * (1 - smooth(.88, 1, v)) * (np.abs((u + 180) % 360 - 180) < 100)) if kit.near else None
+        fl = (lambda u, v: flutes(u / 24.0, .0036 * (s == R.sign), .9) * smooth(.25, .6, v) * (1 - smooth(.88, 1, v)) * (np.abs((u + 180) % 360 - 180) < 100)) if kit.near else None
         r = (reach if kit.near else reach[::3]) * [1, size]
-        parts += R.wing(s, r, .0012 * k, half, kit.pick(30, 5, 0), kit.pick(4, 2, 0), flare=(.014 if s == R.sign else .004) * k, relief=fl, start=.02, rims={'top': ('roll', .0012), 'foot': ('roll', .0020)}).parts
+        parts += R.wing(s, r, .0012 * k, half, kit.pick(30 if s == R.sign else 15, 5, 0), kit.pick(4 if s == R.sign else 3, 2, 0), flare=(.014 if s == R.sign else .004) * k, relief=fl, start=.02, rims={'foot': ('roll', .0024)}).parts
     if kit.near:
         # a strap behind the knee
         a = np.linspace(-70, 70, 6)
@@ -111,6 +118,16 @@ def greave(kit, side, t):
     parts = P.parts
     if kit.near:
         from shapes import tube
+        from .trunk import pierced
+        # the plate that runs down from the knee over the greave's front to a point, fluted in chevrons, openwork under it (photograph 15)
+        c = np.array([-72, -54, -36, -18, 0, 18, 36, 54, 72.0])
+        point = lambda a: .072 + .058 * np.clip(1 - np.abs(a) / 84, 0, 1) ** 1.15
+        chev = lambda a, v: .0060 * np.clip(1 - np.abs(a) / 26, 0, 1) ** 1.3 + flutes(v * 4, .0040, .9) * smooth(0, .15, v)
+        G = tube_plate(kit, S, side, lambda a: .040 + .012 * np.cos(r_(a)), point, 0, 0, .0135, B[t + 'Shin'], np.sort(np.concatenate([np.arange(9) / 8])), c, chev, rims={'foot': ('roll', .0018), 'left': ('roll', .0015), 'right': ('roll', .0015)}, bare=('top',))
+        G.rivets([(6.3, 4)], .0042)
+        parts += G.parts
+        n = P.n[4, 0]
+        parts += pierced(S.point(np.array([.146 * k]), np.array([0.0]), .0175 * k)[0], n, [0, -1, 0], .014, P.W[0])
         for e, r in (('top', .0022), ('foot', .0022)):
             p, n, W, _ = P.edge(e)
             parts.append(border(tube(p + n * .0006, r, W, 'steel', 3, True, up=n)))
