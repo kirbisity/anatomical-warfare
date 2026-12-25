@@ -159,6 +159,8 @@ namespace Hacs.Player
                 if (night != null && Place != null) PlaceWeatherLook.Nights[Place] = night;
                 Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = setting.RainNight;
                 HacsAudio.Steps = StepCarries;
+                // (on a pad the sidearm's button puts the steel up and draws it: a story's man carries one blade)
+                BattleHud.PadTakes = action => { if (action != "sidearm") return false; Wire.RequestSteel(); return true; };
                 ShowcaseDirector.PlaceCameraWorld = () => StoryCameraWorld.Of(StoryPlace.Load(DataFolder.Content(), id));
                 CSharpSim.Data.Stage = new StoryGame(CSharpSim.Data.T, DataFolder.Content(), Wire);
             }
@@ -174,6 +176,7 @@ namespace Hacs.Player
                 if (Place != null) PlaceWeatherLook.Nights.Remove(Place);
                 Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = 1f;
                 HacsAudio.Steps = null;
+                BattleHud.PadTakes = null;
                 ShowcaseDirector.PlaceCameraWorld = null;
             }
         }

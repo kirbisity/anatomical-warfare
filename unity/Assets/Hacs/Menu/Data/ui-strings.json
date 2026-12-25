@@ -1875,6 +1875,14 @@
     "en": "Leave",
     "zh": "离开"
   },
+  "story.steel.drawn": {
+    "en": "Steel drawn",
+    "zh": "刀已出鞘"
+  },
+  "story.steel.up": {
+    "en": "Steel put up",
+    "zh": "刀已入鞘"
+  },
   "story.hunted": {
     "en": "They are after you",
     "zh": "他们在追你"
