@@ -19,6 +19,9 @@ namespace Hacs.Sim.Engine
         /// </summary>
         internal double Rest, ClearFor;
 
+        /// <summary>How far he runs with his long weapon sloped in the one hand, 0 (in both, as a charge has it) to 1: a run with no foe near (IntentFns.EaseSlope).</summary>
+        internal double Slopes;
+
         // How far under his standing height his hips were last asked to be (m), and how far his trunk to lean over them (rad): IntentFns.HipsAtLegSpeed moves
         // both at his legs' speed. NaN: not yet asked.
         internal double HipsDrop = double.NaN, HipsLean = double.NaN;

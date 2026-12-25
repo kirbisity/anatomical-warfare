@@ -75,7 +75,7 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(open.Red[0].Value, Is.EqualTo(table["default"]["red"][0]["count"].Int()));
             Assert.That(open.MaxPerSide, Is.EqualTo(table["caps"]["side"].Int()));
             Assert.That(open.Places, Does.Contain("hospitallerFort"));
-            Assert.That(open.Places.Count, Is.EqualTo(table["places"].Count));
+            Assert.That(open.Places.Count, Is.EqualTo(table["places"].Count + 1), "the file's, and inside Pyongyang");
         }
 
         [Test]
