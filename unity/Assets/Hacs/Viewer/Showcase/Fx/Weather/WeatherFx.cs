@@ -204,12 +204,12 @@ namespace Hacs.Viewer.Showcase.Fx
             v.y = new ParticleSystem.MinMaxCurve(-speed * 1.05f, -speed * 0.9f);
             v.z = new ParticleSystem.MinMaxCurve(plan.Wind.z * 0.8f, plan.Wind.z * 1.2f);
             // (12-25: rain by night is seen only where a light catches it: its streaks a share of the day's pale white, or they stand as bright bars over a dark land)
-            if (kind == FallKind.Rain) main.startColor = plan.Night ? new Color(RainNight * 0.9f, RainNight * 0.95f, RainNight * 1.1f, 1f) : Color.white;
+            if (kind == FallKind.Rain) main.startColor = plan.Night && RainNight < 1f ? new Color(RainNight * 0.9f, RainNight * 0.95f, RainNight * 1.1f, 1f) : Color.white;
             if (plan.Count == 0) s.Clear(true);
         }
 
-        /// <summary>A rain streak's light by night, a share of the day's.</summary>
-        public static float RainNight = 0.22f;
+        /// <summary>A rain streak's light by night, a share of the day's (1: as by day, every battle's; a story's black night sets its own and puts it back).</summary>
+        public static float RainNight = 1f;
 
         private static void Deepen(Layer layer, WeatherPlan plan, float share, float size, float sizeMost, float alpha)
         {

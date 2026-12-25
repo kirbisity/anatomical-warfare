@@ -202,8 +202,10 @@ namespace Hacs.Player
             double x = lamp.At[0], z = lamp.At[1] + (fire ? 0 : 1.8);
             if (fire)
             {
-                _kit.Box("charred", At(x, floor, z), new Vector3(0.9f, 0.16f, 0.22f), 30f);
-                _kit.Box("charred", At(x, floor, z), new Vector3(0.9f, 0.16f, 0.22f), -40f);
+                // (the kit's camp fire: a ring of stones, half-burnt logs, embers)
+                var hearth = new TownMesh();
+                ScotsKit.CampFire(hearth, Hacs.Sim.SimSpace.Z, new ScotsStyle(), x, floor, z, true);
+                _kit.Lay("story fire " + index, hearth);
                 _fires.Add(At(x, floor + 0.1, z));
             }
             else

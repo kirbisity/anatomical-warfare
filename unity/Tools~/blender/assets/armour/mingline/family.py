@@ -107,7 +107,7 @@ def smooth_cloth(m):
 
 
 # What a part hides of the man under it, 20 mm inside its rims; and what of the game's own dress the family brings.
-TRUNK = R_(('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .4, 1.1), ('rClavicle', .4, 1.1))
+TRUNK = R_(('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .4, 1.4), ('rClavicle', .4, 1.4))
 ARMS = R_(*[(t + b, a, c) for t in 'lr' for b, a, c in (('UpperArm', -.12, 1.02), ('Forearm', 0, .74))])
 THIGHS = [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c in (('lThigh', -.15, .42, -15, 85, 'all'), ('rThigh', -.15, .42, -85, 15, 'all'))]
 

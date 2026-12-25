@@ -46,7 +46,7 @@ namespace Hacs.Story.Tests
         public void TheModuleWalksEveryStateOfTheGraph()
         {
             StoryWalk walk = WalkOnce.Value;
-            Assert.That(walk.States.Count, Is.EqualTo(30464));
+            Assert.That(walk.States.Count, Is.EqualTo(181248));
             Assert.That(walk.States.Values.Select(f => f.Area).Distinct().Count(), Is.EqualTo(40), "every area is reached");
             var endings = new HashSet<string>();
             foreach (StoryFacts facts in walk.States.Values)
@@ -69,7 +69,7 @@ namespace Hacs.Story.Tests
         public void FromEveryStateThePlayerCanWalkBackToTheStart()
         {
             StoryWalk walk = FreeOnce.Value;
-            Assert.That(walk.States.Count, Is.EqualTo(30720));
+            Assert.That(walk.States.Count, Is.EqualTo(182784));
             HashSet<long> home = walk.CanReach(walk.States.Where(s => s.Value.Area == Level.Settings.Start).Select(s => s.Key));
             Assert.That(walk.States.Count - home.Count, Is.EqualTo(0), "states with no way home");
         }
@@ -106,7 +106,7 @@ namespace Hacs.Story.Tests
                     if (!back.Facts.Same(state.Value) || Level.KeyOf(back.Facts) != state.Key || back.Facts.ToJson() != state.Value.ToJson()) Assert.Fail("a save does not load to its facts: " + text);
                     checkedStates += 1;
                 }
-            Assert.That(checkedStates, Is.EqualTo(30464 + 30720));
+            Assert.That(checkedStates, Is.EqualTo(181248 + 182784));
         }
 
         [Test]

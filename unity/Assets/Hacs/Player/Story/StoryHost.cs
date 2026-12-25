@@ -120,6 +120,7 @@ namespace Hacs.Player
                 BattleHud.FoeShown = Shown;
                 PlaceDress.Over = key => key == Place ? Ground : null;
                 PlaceWeatherLook.Nights[Place] = Night;
+                Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = 0.22f;
                 HacsAudio.Steps = StepCarries;
                 CSharpSim.Data.Stage = new StoryGame(CSharpSim.Data.T, DataFolder.Content(), Wire);
             }
@@ -133,6 +134,7 @@ namespace Hacs.Player
                 BattleHud.FoeShown = null;
                 PlaceDress.Over = null;
                 PlaceWeatherLook.Nights.Remove(Place);
+                Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = 1f;
                 HacsAudio.Steps = null;
             }
         }
@@ -152,7 +154,7 @@ namespace Hacs.Player
             PlaceWeatherLook night = PlaceWeatherLook.BlueHour.Copy();
             night.Dome = 0.3f;
             night.NightSky = 0.8f;
-            night.FillGain = 1.4f;
+            night.FillGain = 2.8f;   // (a stop up: a player must see where he sets his foot; the sky is not lifted)
             night.Haze = 0.01f;
             night.NightFog = 0x0b0e12; night.NightHorizon = 0x1e262f; night.NightZenith = 0x070a0e; night.NightHazeLight = 1f;
             return night;
