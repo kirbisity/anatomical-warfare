@@ -246,8 +246,11 @@ namespace Hacs.Viewer.Showcase.Fx
             _swell = swell;
             _slant = swell < 0f ? 1f : Mathf.Lerp(1f, StormSlant, swell);
             if (_plan.Fall != FallKind.Rain || _plan.Count <= 0) return;
+            float now = swell < 0f ? 1f : Mathf.Lerp(StormRainLeast, 1f, swell);
             var emission = _rain.emission;
-            emission.rateOverTime = _plan.Count / WeatherRules.Body(FallKind.Rain).life * (swell < 0f ? 1f : Mathf.Lerp(StormRainLeast, 1f, swell));
+            emission.rateOverTime = _plan.Count / WeatherRules.Body(FallKind.Rain).life * now;
+            // (the rain falling now, for the rings on standing water and for wet men: _HacsRain)
+            Shader.SetGlobalFloat(RainId, Mathf.Clamp01(_plan.Share) * now);
         }
 
         /// <summary>The wind on everything falling, now: the plan's, gusting and turning as the cloth's air does (<see cref="WeatherRules.WindAt"/>).</summary>
