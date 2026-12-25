@@ -1699,6 +1699,29 @@ namespace Hacs.Viewer.Showcase
         private Color _flashColour;
         /// <summary>The storm over the shown place now, or null (a story's rules read its Light and Loud at the fight's time).</summary>
         public Places.StormCourse Storm => _storm;
+        /// <summary>
+        /// (12-25, for the wet-and-water work) How hard it rains on the shown place at the fight's time <paramref name="seconds"/>, 0..1: the weather's rain share,
+        /// in a storm times its strength now (lulls and squalls); 0 under snow, ash or a dry sky.
+        /// </summary>
+        public float RainNow(double seconds)
+        {
+            if (_weather == null || _weather.Plan.Fall != global::Hacs.Viewer.Showcase.Fx.FallKind.Rain) return 0f;
+            float share = Mathf.Clamp01(_weather.Plan.Share);
+            return _storm == null ? share : share * Mathf.Lerp(global::Hacs.Viewer.Showcase.Fx.WeatherFx.StormRainLeast, 1f, (float)_storm.Strength(seconds));
+        }
+
+        /// <summary>(12-25, for the wet-and-water work) How wet the shown place's ground is, 0..1: its own wet (a rained-on place's, a weather preset's) or the rain
+        /// falling on it, the greater. The storm's course does not dry it in a lull.</summary>
+        public float GroundWet
+        {
+            get
+            {
+                var data = Shown != null ? Places.PlaceLookApplier.Resolve(Shown)?.Data : null;
+                float rain = _weather != null && _weather.Plan.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Rain ? Mathf.Clamp01(_weather.Plan.Share) : 0f;
+                return Mathf.Clamp01(Mathf.Max(data != null ? (float)data.Wet : 0f, rain));
+            }
+        }
+
         /// <summary>A place's own storm seed: the same storm each time there.</summary>
         public static int StormSeedOf(string place)
         {
