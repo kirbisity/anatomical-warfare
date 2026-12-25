@@ -470,6 +470,7 @@ namespace Hacs.Game.Frames
                 case "featherBand": return true;
                 case "hachimaki": return true;
                 case "llautu": return true;
+                case "branks": return true;
                 default: return false;
             }
         }
