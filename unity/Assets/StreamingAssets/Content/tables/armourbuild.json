@@ -157,6 +157,38 @@
         }
       }
     },
+    "coat.lamellar": {
+      "note": "the lamellar foot's, without sleeves, to the knee: plates laced in rows; the trunk as it was estimated, its panels as the long coat's",
+      "places": {
+        "trunk": {
+          "kg": 6,
+          "mm": 1,
+          "metal": "iron",
+          "overlap": 1.7,
+          "backing": "quilt",
+          "backingMm": 4,
+          "cover": 0.9
+        },
+        "hips": {
+          "kg": 2.2,
+          "mm": 1,
+          "metal": "iron",
+          "overlap": 1.5,
+          "backing": "quilt",
+          "backingMm": 3,
+          "cover": 0.85
+        },
+        "thigh": {
+          "kg": 1.5,
+          "mm": 1,
+          "metal": "iron",
+          "overlap": 1.4,
+          "backing": "quilt",
+          "backingMm": 3,
+          "cover": 0.5
+        }
+      }
+    },
     "coat.dense": {
       "note": "the elite foot's and the banners': plates close set, half lapped",
       "places": {
@@ -1698,64 +1730,8 @@
       ]
     },
     "mingLamellar": {
-      "note": "estimate from the pieces the kit draws",
-      "layers": 1,
-      "places": {
-        "trunk": {
-          "kg": 6,
-          "mm": 1,
-          "metal": "iron",
-          "overlap": 1.7,
-          "backing": "quilt",
-          "backingMm": 4,
-          "cover": 0.9
-        },
-        "shoulder": {
-          "kg": 0.3,
-          "mm": 1,
-          "metal": "iron",
-          "overlap": 1.5,
-          "backing": "quilt",
-          "backingMm": 3,
-          "cover": 0.5
-        },
-        "upperArm": {
-          "kg": 0.7,
-          "mm": 1,
-          "metal": "iron",
-          "overlap": 1.2,
-          "backing": "quilt",
-          "backingMm": 3,
-          "cover": 0.4
-        },
-        "forearm": {
-          "kg": 0.8,
-          "mm": 1,
-          "metal": "iron",
-          "overlap": 1.1,
-          "backing": "quilt",
-          "backingMm": 2,
-          "cover": 0.6
-        },
-        "hips": {
-          "kg": 1.5,
-          "mm": 1,
-          "metal": "iron",
-          "overlap": 1.5,
-          "backing": "quilt",
-          "backingMm": 3,
-          "cover": 0.5
-        },
-        "thigh": {
-          "kg": 0.55,
-          "mm": 1,
-          "metal": "iron",
-          "overlap": 1.4,
-          "backing": "quilt",
-          "backingMm": 3,
-          "cover": 0.2
-        }
-      }
+      "note": "middle: iron lamellar to the knee, no sleeves",
+      "parts": ["coat.lamellar"]
     },
     "mingScaleCoat": {
       "note": "estimate from the pieces the kit draws",

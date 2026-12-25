@@ -53,6 +53,8 @@ namespace Hacs.Game.Tutorial
         public const double LateShare = 0.55;
         /// <summary>The spearmen's line is broken once no more than this share of them still stand.</summary>
         public const double BreakShare = 0.75;
+        /// <summary>s after the last of them has stopped fighting till the charge step is done without a blow from behind (this port's: it waited for ever for a man who crawled).</summary>
+        public const double BeatenFor = 10;
         /// <summary>s after a guide is put away before another mistake stops the fight again.</summary>
         public const double MistakeGrace = 6;
         /// <summary>Defeat starts the part again at the step it was on, or here for the last two.</summary>
@@ -222,6 +224,8 @@ namespace Hacs.Game.Tutorial
         /// <summary>The fire step's verdict once good ('good'), else null.</summary>
         public string Fire;
         public double GeneralRear, GuardRear;
+        /// <summary>s with none of the enemy still fighting (this port's).</summary>
+        public double Beaten;
         public double? LastSerial;
     }
 
@@ -447,7 +451,9 @@ namespace Hacs.Game.Tutorial
                     else if (verdict == "rear" && strike.ByGuard) progress.GuardRear += 1;
                     if (Mistake != null) break;
                 }
-                if (Mistake == null && seen.EnemyLeft == 0) progress.Won = true;
+                // (Nobody of theirs fights on: a man crawling or running about the field is not waited for beyond the time to ride him down.)
+                progress.Beaten = seen.Standing <= 0 ? progress.Beaten + dt : 0;
+                if (Mistake == null && (seen.EnemyLeft == 0 || progress.Beaten >= BattleTutorialSpec.BeatenFor)) progress.Won = true;
             }
             if (Mistake == null && Step != null && Step.Done(progress)) Done = true;
         }

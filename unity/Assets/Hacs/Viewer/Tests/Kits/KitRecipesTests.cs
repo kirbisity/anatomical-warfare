@@ -116,6 +116,37 @@ namespace Hacs.Viewer.Tests
             foreach (string metal in new[] { "steel", "steel_dark", "iron", "stud", "plates", "gilt" }) Assert.That(zones, Has.No.Member(metal));
         }
 
+        /// <summary>The owner, 12-25: every ordinary Ming soldier in iron in the brimmed hat, some of them red with a 勇; the Qing never, and the officer's helmet his own.</summary>
+        [Test]
+        public void OneMingSoldierInThreeWearsTheRedHat()
+        {
+            int red = Enumerable.Range(0, 600).Count(KitRecipes.Second);
+            Assert.That(red, Is.InRange(170, 230));
+            // (never eight of one kind side by side: mixed through a rank)
+            for (int from = 0; from < 120; from += 12) Assert.That(Enumerable.Range(from, 12).Count(KitRecipes.Second), Is.InRange(1, 8), "men " + from);
+            foreach (KeyValuePair<string, KitRecipe> kit in KitRecipes.All)
+            {
+                bool soldier = kit.Key.StartsWith("Ming", StringComparison.Ordinal) && kit.Key != "MingGarrison" && kit.Key != "MingOfficer";
+                Assert.That(kit.Value.Parts.Contains("helmet.yong"), Is.EqualTo(soldier), kit.Key);
+                Assert.That(kit.Value.Either != null, Is.EqualTo(soldier), kit.Key);
+                for (int man = 0; man < 12; man++)
+                {
+                    string without = KitRecipes.Without(kit.Key, man);
+                    if (soldier) Assert.That(kit.Value.Parts.Except(new[] { without }).Count(p => p == "helmet.kettle" || p == "helmet.lacquer" || p == "helmet.yong"), Is.EqualTo(1), kit.Key + " " + man);
+                    else Assert.That(without, Is.Null);
+                }
+            }
+        }
+
+        /// <summary>The neck curtain is plated to its corners: sixteen triangles of bare lining there were a white patch in every near picture (12-25).</summary>
+        [Test]
+        public void TheNeckCurtainIsPlatedToItsCorners([Values("MingOfficer", "MingEliteFoot", "BannerArmour", "Bayara")] string name)
+        {
+            KitFile kit = Whole("near").Only(name, KitRecipes.All[name].Parts);
+            int nape = Array.IndexOf(kit.Parts, "helmet.nape");
+            Assert.That(Enumerable.Range(0, kit.Vertices).Count(v => kit.Part[v] == nape && kit.Zones[kit.Zone[v]] == "felt"), Is.Zero);
+        }
+
         [Test]
         public void ABrigandinesPlatesAreInside([Values("MingBrigandine", "MingBrigandineOchre", "MingMusketeer", "MingEliteFoot", "MingOfficer", "GreenStandard", "BannerArmour", "Bayara")] string name)
         {

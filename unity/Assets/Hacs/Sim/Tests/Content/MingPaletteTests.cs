@@ -1,5 +1,5 @@
 // The owner's Ming tiers (12-23 for the colours, 12-25 for the gear): every Ming unit's coat in its class's palette (armythemes.json BRIGANDINE_PALETTES); the low (garrison) in a
-// padded coat with no iron anywhere; the middle (the brigandine foot) in an iron douli and the torso brigandine with at most a short sleeve of it; the high (the elite foot) in that with
+// padded coat with no iron anywhere; the middle (the brigandine foot) in an iron douli and the torso brigandine with at most a short sleeve of it; the high (the elite foot) in that, hat and all, with
 // split skirts and a neck curtain; the elite in the full set (matching tassets, steel bibo and bifu, the chest mirror, the jiandingkui with its red plume). The side's theme never dyes
 // a coat out of its palette; plum only on a man who leads.
 using System;
@@ -81,9 +81,11 @@ namespace Hacs.Sim.Tests
             DataNode armour = T.LeafBody.ArmorKinds.Kind(d.Armor.Kind);
             Assert.That(armour, Is.Not.Null, at + " is drawn");
             Assert.That(armour.Has("trunk"), at + ": the torso coat");
-            Assert.That(armour.Has("forearm"), Is.False, at + ": nothing on the forearm");
             Assert.That(Lames(armour.Has("upperArm") ? armour["upperArm"] : null), Is.False, at + ": no steel arms");
             ArmourBuild build = T.ArmourBuild.Of(d.Armor.Kind);
+            // (the musketeer has guards of leather there, photograph 39)
+            Assert.That(build.At(ArmourPlace.Forearm)?.Metal ?? "leather", Is.EqualTo("leather"), at + ": no iron on the forearm");
+            Assert.That(Lames(armour.Has("forearm") ? armour["forearm"] : null), Is.False, at + ": no lames on the forearm");
             Assert.That(build.At(ArmourPlace.Hand), Is.Null, at);
             Assert.That(build.At(ArmourPlace.Shank), Is.Null, at);
             Assert.That(build.At(ArmourPlace.Neck) != null, Is.EqualTo(tier == "high"), at + ": the neck curtain is the high tier's");

@@ -86,7 +86,7 @@ namespace Hacs.Game.Tutorial
                 case "guard": return p.Blocked >= 1 || p.Guarded >= TutorialSpec.GuardFor;
                 case "evade": return p.Evaded >= 1 && p.Rolled >= 1;
                 case "pickUp": return p.Armed;
-                case "unlock": return !p.Locked;
+                case "unlock": return p.LockRead && !p.Locked;
                 case "jumpRun": return p.Ran >= TutorialSpec.RunFor && p.Landed >= 1;
                 case "bow": return p.Bow;
                 case "shoot": return p.ArrowHits >= 1 || p.Loosed >= TutorialSpec.Arrows;
@@ -104,6 +104,23 @@ namespace Hacs.Game.Tutorial
 
     public static class TutorialSteps
     {
+        /// <summary>Where the yard is cut in two: the basics up to here (look, move, lock, strike, combo, shove, guard, evade), the second lesson from it on.</summary>
+        public const string SecondFrom = "pickUp";
+
+        /// <summary>
+        /// A lesson's steps, in the yard's order: "basics" its first eight, "arms" the rest (the sword taken up again, jump and run, the bow, wrestling, armour, the knight and the
+        /// deflect); any other key the whole yard, as the web has it.
+        /// </summary>
+        public static IReadOnlyList<TutorialStep> Of(string lesson)
+        {
+            IReadOnlyList<TutorialStep> all = All;
+            if (lesson != TutorialGuide.Basics && lesson != TutorialGuide.Arms) return all;
+            int cut = IndexOf(all, SecondFrom);
+            var steps = new List<TutorialStep>();
+            for (int i = lesson == TutorialGuide.Basics ? 0 : cut; i < (lesson == TutorialGuide.Basics ? cut : all.Count); i++) steps.Add(all[i]);
+            return steps;
+        }
+
         /// <summary>tutorial.js:93 TUTORIAL_STEPS with :226 TUTORIAL_STEPS_ZH: the steps, in order.</summary>
         public static IReadOnlyList<TutorialStep> All => new List<TutorialStep>
         {
@@ -150,11 +167,11 @@ namespace Hacs.Game.Tutorial
                 "<b>按住</b>鼠标键不放，把他推开。对方倒地时，这一下能把他按住。",
                 stage: null, finale: false),
             new TutorialStep("guard", "Guard",
-                "Edric swings at you now. <b>Hold Guard {icon:shield}</b> to block with your sword. A quick tap of it dodges instead.",
-                "Edric swings at you now. <b>Hold T</b> to block with your sword. A quick tap of it dodges instead.",
+                "Edric swings at you now. <b>Hold Guard {icon:shield}</b>: your sword blocks every blow as long as you hold it.",
+                "Edric swings at you now. <b>Hold T</b>: your sword blocks every blow as long as you hold it.",
                 "格挡",
-                "埃德里克要朝你挥过来了。<b>按住格挡 {icon:shield}</b>，用剑架住。轻点一下则是闪避。",
-                "埃德里克要朝你挥过来了。<b>按住 T</b>，用剑架住。轻点一下则是闪避。",
+                "埃德里克要朝你挥过来了。<b>按住格挡 {icon:shield}</b>：只要按着，你的剑就会架住每一击。",
+                "埃德里克要朝你挥过来了。<b>按住 T</b>：只要按着，你的剑就会架住每一击。",
                 stage: "swing", finale: false),
             new TutorialStep("evade", "Evade",
                 "Edric swings again. Tap <b>Step out</b> (right edge) as the blow comes: your whole body goes out of its way. Then <b>run at him</b> (the stick to its edge) and tap Step out: going forward that fast, you <b>dive into a roll</b>.",
@@ -220,11 +237,11 @@ namespace Hacs.Game.Tutorial
                 "院子里的甲架上立着一副武士的<b>铠甲</b>，金光闪闪：当世具足，连头盔在内。走过去按 <b>F</b>，<b>穿上 {icon:armour}</b>。两口刀也一并佩上。",
                 stage: "armour", finale: false),
             new TutorialStep("deflect", "Deflect",
-                "A knight comes at you with a sword, for real. As his blow comes, <b>tap Deflect {icon:shield}</b> (the Guard button, with a blade in hand): your blade meets it in the guard's first moment and turns it aside. <b>Deflect one blow.</b>",
-                "A knight comes at you with a sword, for real. As his blow comes, <b>tap T</b>: your blade meets it in the guard's first moment and turns it aside. <b>Deflect one blow.</b>",
+                "A knight comes at you with a sword, for real. As his blow comes, <b>tap Deflect {icon:shield}</b> (the Guard button, with a blade in hand): your blade turns it aside, and he stands open for your answer. Held, the guard only blocks. <b>Deflect one blow.</b>",
+                "A knight comes at you with a sword, for real. As his blow comes, <b>tap T</b>: your blade turns it aside, and he stands open for your answer. Held, the guard only blocks. <b>Deflect one blow.</b>",
                 "弹刀",
-                "一名骑士提剑朝你杀来，动真格的。他那一剑打来时，<b>轻点弹反 {icon:shield}</b>（手里有刀时，格挡键就是弹反）：你的刀在架起的头一刹那迎上去，把它拨开。<b>弹开一剑。</b>",
-                "一名骑士提剑朝你杀来，动真格的。他那一剑打来时，<b>轻点 T</b>：你的刀在架起的头一刹那迎上去，把它拨开。<b>弹开一剑。</b>",
+                "一名骑士提剑朝你杀来，动真格的。他那一剑打来时，<b>轻点弹反 {icon:shield}</b>（手里有刀时，格挡键就是弹反）：你的刀把它拨开，他便露出破绽，任你还击。按住不放只能格挡。<b>弹开一剑。</b>",
+                "一名骑士提剑朝你杀来，动真格的。他那一剑打来时，<b>轻点 T</b>：你的刀把它拨开，他便露出破绽，任你还击。按住不放只能格挡。<b>弹开一剑。</b>",
                 stage: "knight", finale: false),
             new TutorialStep("bigDeflect", "The big deflect",
                 "Now wait for it: tap Deflect <b>at the very last moment</b>, just as his blow is about to land. Timed that late, the deflect throws him wide open: his guard gone, a red point on his helm.",
@@ -255,6 +272,8 @@ namespace Hacs.Game.Tutorial
     {
         public double Look, Walked;
         public bool Near, Locked;
+        /// <summary>The lock has been read in this step: before, "not locked" is only the empty progress, and a turn of the view passed the step.</summary>
+        public bool LockRead;
         public OrderedSet<string> Kinds = new OrderedSet<string>();
         public double Combos, Holds, Blocked, Guarded;
         public bool Armed;
@@ -314,8 +333,11 @@ namespace Hacs.Game.Tutorial
             else if (kind == "strike") progress.Kinds.Add(detail as string);
             else if (kind == "combo") progress.Combos += 1;
             else if (kind == "hold") progress.Holds += 1;
-            else if (kind == "lock") progress.Locked = true;
-            else if (kind == "unlock") progress.Locked = false;
+            else if (kind == "lock" || kind == "unlock")
+            {
+                progress.Locked = kind == "lock";
+                progress.LockRead = true;
+            }
             Check();
         }
 
@@ -326,6 +348,7 @@ namespace Hacs.Game.Tutorial
             progress.Walked += state.Walked;
             progress.Near = state.Near;
             progress.Locked = state.Locked;
+            progress.LockRead = true;
             progress.Armed = state.Armed;
             progress.Blocked += state.Blocked;
             progress.Landed += state.Landed;

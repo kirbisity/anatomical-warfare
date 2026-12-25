@@ -36,6 +36,8 @@ namespace Hacs.Viewer
             /// <summary>His kit's place among the fight's, and the parts of it he goes without at each level (bits).</summary>
             public int SetAt;
             public int[] Less;
+            /// <summary>How dark his lacquer is, where his kit's is red (KitZone.RedTint).</summary>
+            public float DarkRed;
             /// <summary>His side's badge (<see cref="SignsKit.Sewn"/>).</summary>
             public Vector4 Badge;
             public KitSwing Near, Crowd;
@@ -164,9 +166,11 @@ namespace Hacs.Viewer
                 for (int t = 0; t < his.Length; t++) if (t != 2) { float worn = KitShelf.WearOf(set.Name, info.Dress, t); his[t] = new Vector4(his[t].x * worn, his[t].y * worn, his[t].z * worn, his[t].w); }
             }
             string[] less = KitShelf.LessOf(info.Dress);
+            string other = KitRecipes.Without(set.Name, i);
+            if (other != null) less = less == null ? new[] { other } : new List<string>(less) { other }.ToArray();
             return new Worn
             {
-                Badge = SignsKit.Sewn(info.Dress),
+                Badge = SignsKit.Sewn(info.Dress), DarkRed = KitRecipes.DarkRed(i),
                 Less = new[] { set.Levels[0].BitsOf(less), set.Levels[1].BitsOf(less), set.Levels[2].BitsOf(less) },
                 Set = set, Tints = his, Level = man.Crowd ? KitLevels.Crowd : KitLevels.Near,
                 Wearer = KitWearer.Fit(set.Bind, own, KitBodies.GirthOf(info.Body), info.Body.Lengths[BodyRecord.HeadRadius] / set.HeadRadius, set.Most),
@@ -310,8 +314,8 @@ namespace Hacs.Viewer
                 _boneRows[to++] = kit.Tints[t].x;
                 _boneRows[to++] = kit.Tints[t].y;
                 _boneRows[to++] = kit.Tints[t].z;
-                // (the first's: how gilt his studs are)
-                _boneRows[to++] = t == 0 ? kit.Tints[t].w : 1f;
+                // (the first's: how gilt his studs are; the second's: how dark his red lacquer)
+                _boneRows[to++] = t == 0 ? kit.Tints[t].w : t == 1 ? kit.DarkRed : 1f;
             }
             _boneRows[to] = (kit.HelmetOff ? model.HelmetBits : 0) | (kit.HandsOff ? model.HandBits : 0) | kit.Less[level];
             _boneRows[to + 1] = kit.Badge.x;

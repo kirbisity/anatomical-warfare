@@ -62,7 +62,7 @@ namespace Hacs.Menu.UI
             {
                 if (_page == null)
                 {
-                    _page = new ScrollView(ScrollViewMode.Vertical) { name = "setup-page" };
+                    _page = new ScrollView(ScrollViewMode.Vertical) { name = "setup-page", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
                     _page.style.flexGrow = 1;
                     _page.style.flexShrink = 1;
                     _page.style.minHeight = 0;
@@ -128,7 +128,7 @@ namespace Hacs.Menu.UI
             _floor.Add(_pick);
 
             // (the panel scrolls: at 1280 by 720 its rows were squeezed under their words and drawn over each other, the walk's still of 12-20; the units' list keeps a height of its own)
-            var panelScroll = new ScrollView(ScrollViewMode.Vertical) { name = "setup-panel" };
+            var panelScroll = new ScrollView(ScrollViewMode.Vertical) { name = "setup-panel", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             // (320 wide in words of 11 and 12 could hardly be read at a desk's distance: the owner's 2560 by 1440 stills)
             // (the panel scrolls over a foot that does not: Fight and what the last press did are always seen)
             var side = _side = new VisualElement { name = "setup-side" };
@@ -165,7 +165,7 @@ namespace Hacs.Menu.UI
             panel.Add(_lines);
 
             panel.Add(SetupKit.Text(W("units"), 14f, true, SetupKit.Gold));
-            var scroll = new ScrollView(ScrollViewMode.Vertical);
+            var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.style.flexGrow = 1;
             scroll.style.flexShrink = 1;
             scroll.style.minHeight = 120;
@@ -267,7 +267,7 @@ namespace Hacs.Menu.UI
             keep.Add(SetupKit.Pill(W("load"), LoadSide, 13f));
             keep.Add(SetupKit.Pill(W("delete"), DeleteSide, 13f));
             panel.Add(keep);
-            var list = new ScrollView(ScrollViewMode.Vertical);
+            var list = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             list.style.maxHeight = 84;
             list.style.minHeight = 28;
             list.style.marginBottom = 6;

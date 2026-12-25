@@ -85,13 +85,13 @@ namespace Hacs.Viewer
         /// <summary>Whose outfit wears a kit, and in which fights (<see cref="KitWearers"/>), to the kit's name.</summary>
         public static readonly Dictionary<string, string> Wearers = new Dictionary<string, string>
         {
-            // (the brigandine's three cloths; his other designs are scale and lamellar)
+            // (the elite's three cloths; his other designs are scale and lamellar)
             { "mingElite/0", "MingOfficer" },
             { "mingElite/1", "MingOfficer" },
             { "mingElite/2", "MingOfficer" },
             // (the tiers under him, and the Qing's: the same parts, KitRecipes; owner 12-25)
             { "mingGarrison/0", "MingGarrison" }, { "mingGarrison/1", "MingGarrison" }, { "mingGarrison/2", "MingGarrison" }, { "mingGarrison/3", "MingGarrison" }, { "mingGarrison/4", "MingGarrison" },
-            { "mingBrigandine/0", "MingBrigandine" }, { "mingBrigandine/1", "MingMusketeer" }, { "mingBrigandine/2", "MingBrigandineOchre" },
+            { "mingBrigandine/0", "MingBrigandine" }, { "mingBrigandine/1", "MingMusketeer" }, { "mingBrigandine/2", "MingBrigandineOchre" }, { "mingBrigandine/3", "MingLamellar" }, { "mingBrigandine/4", "MingLamellar" },
             { "mingEliteInfantry/0", "MingEliteFoot" }, { "mingEliteInfantry/1", "MingEliteFoot" }, { "mingEliteInfantry/2", "MingEliteFoot" }, { "mingEliteInfantry/3", "MingEliteFoot" },
             // (5 to 8: before 1750; the men of 1841, 0 to 3, in their cloth jackets, and the brave, have no kit)
             { "greenStandard/5", "GreenStandard" }, { "greenStandard/6", "GreenStandard" }, { "greenStandard/7", "GreenStandard" }, { "greenStandard/8", "GreenStandard" },

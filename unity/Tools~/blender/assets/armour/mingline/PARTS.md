@@ -6,8 +6,9 @@ Mend a part once and every man who wears it is mended.
 | Part | What | Reference | Who wears it |
 |---|---|---|---|
 | hat.wrap | linen head wrap | owner's list | garrison |
-| helmet.kettle / helmet.lacquer | riveted, battered kettle hat, iron / brown lacquer | 35-38 / 39 | mid, Green Standard / musketeer |
-| helmet.plumed | the elite's bowl in dull iron, plain tube, small tuft | chinese 09 | high Ming |
+| helmet.kettle / helmet.lacquer | riveted, battered kettle hat, iron / brown lacquer | 35-38 / 39 | mid and high Ming, Green Standard / musketeer |
+| helmet.yong | the same hat, smooth, in red lacquer with a gold 勇 and a red tuft; vermilion to deep red by the man, worn at the brim (yong.py) | blue-studded-coat-red-yong-helmet-soldier-02, yong-character-01, red-lacquer-yong-04 | one Ming soldier in three (mid, musketeer, high), by his number: KitRecipes.Second |
+| helmet.cloth | black head cloth under the brim | 35-39 | all under a kettle hat |
 | helmet.bowl, .plume, .pennant | the elite's, as shipped | elite | elite |
 | helmet.banner / helmet.bayara | black lacquer with long horsehair / bright steel under gilt bands | qing 01 / 02-04 | banners / Bayara |
 | helmet.nape | the neck curtain behind, small boxes | 40, elite | high, elite, banners, Bayara |
@@ -22,6 +23,7 @@ Mend a part once and every man who wears it is mended.
 | coat.dense, Sleeve.dense | boxes, step 27.5, row 31.5 mm | 11, 12, 42 | high Ming |
 | coat, gorget, mirror | the elite's; new boxes of 30 by 34.5 mm, nothing else changed | 40 | elite |
 | skirt.* + skirt.lining | split skirts, plates inside on the same boxes; plain robe behind | elite, 40 | high, elite, banners, Bayara |
+| coat.lamellar, lamellar.* | iron lamellar, no sleeves, and its four panels to the knee: rows of 62 mm modelled, plates of 16.5 mm and their cord drawn by the shader (lamellar.py; finish 15) | early-ming-imperial-guard 05-07, 25, 26; lamellar-and-scale 02, 03 | Ming lamellar foot (mingBrigandine 3 red, 4 undyed cord) |
 | waistband | the skirts' own tied band | owner's list | high Ming |
 | Shoulder, Arm, Hand | steel pads and iron bifu, as shipped | elite | elite |
 | coat.vest, coat.border, apron, skirt.border | the Qing sleeveless jacket, closed down the front, its strip, underarm lines, foot, small apron, and the skirts' borders | qing 01 | banners, Bayara |
@@ -29,6 +31,7 @@ Mend a part once and every man who wears it is mended.
 | lSleeve.long, rSleeve.long | brigandine sleeve to the wrist | qing 01, 02 | Bayara |
 | robe, robe.sleeves | wine red or off-white, below the knee | 35-38 | garrison, mid, Green Standard (sleeves also: musketeer, high, banners) |
 | Wrap, Guard, Leg, Boot | black wrist cloths, leather guards, leg cloths and shoes, black boots | 36, 39 | by tier |
+| robe.collar | the robe's collar up the neck, crossed before | blue-studded-coat-red-yong-helmet-soldier-02 | high |
 | girdle, strap, patch, gear.* | sash, belt, back patch; gourd, tally, bag, pouches (near only) | 35-39 | by tier |
 
 ## Colours: what the data says and what the game draws
@@ -70,6 +73,7 @@ new parts in a picture with the turned-away triangles left out.
 | sleeves.plain | shoulder 0.7 kg, 1.1 mm x1.2 iron, wadding 6, 90%; upperArm 0.5 kg, 1.1 mm x1.2 iron, wadding 5, 35% |
 | coat.long | trunk 7.5 kg, 1.4 mm x1.3 iron, wadding 8, 90%; hips 2.2 kg, 1.2 mm x1.2 iron, wadding 7, 85%; thigh 1.5 kg, 1.1 mm x1.2 iron, wadding 6, 50% |
 | guards.leather | forearm 0.35 kg, 45% |
+| coat.lamellar | trunk 6 kg, 1.0 mm x1.7 iron, wadding 4, 90%; hips 2.2 kg, 1.0 mm x1.5 iron, wadding 3, 85%; thigh 1.5 kg, 1.0 mm x1.4 iron, wadding 3, 50% |
 | coat.dense | trunk 9.4 kg, 1.5 mm x1.5 iron, wadding 9, 95% |
 | sleeves.dense | shoulder 0.8 kg, 1.2 mm x1.3 iron, wadding 6, 90%; upperArm 0.6 kg, 1.2 mm x1.3 iron, wadding 5, 35% |
 | coat.heavy | trunk 9.4 kg, 1.5 mm x1.5 iron, wadding 9 |
@@ -136,7 +140,8 @@ new parts in a picture with the turned-away triangles left out.
 | mingGarrison | 0.033 (2.5) -> 0.035 (2.6) | .10/.10/.05 -> .14/.20/.10 (8 mm of wadding, as the levy's jack) | steel douli .58/.87/.78, 1.6 kg -> cloth, 0.1 kg |
 | mingBrigandine 0, 2 | 0.125 (9.4) -> 0.159 (11.9) | .48/.87/.72 same, now over the shoulders, half the upper arms and the hips too | same |
 | mingBrigandine 1 (musketeer) | 0.125 (9.4) -> 0.175 (13.1) | same figures, now over the thighs to the knee | same |
-| mingEliteInfantry | 0.160 (12.0) -> 0.236 (17.7) | .48/.87/.72 -> .58/.91/.74 (the elite's own coat) | douli 1.6 kg -> closed helmet 2.0 kg with neck curtain |
+| mingBrigandine 3, 4 (lamellar) | 0.150 (11.3) -> 0.151 (11.3) | .60/.83/.85 same on the trunk, now over hips and thighs to the knee; no iron on the arms any more | pointed 1.4 kg -> the brimmed iron hat, 1.6 kg |
+| mingEliteInfantry | 0.160 (12.0) -> 0.231 (17.3) | .48/.87/.72 -> .58/.91/.74 (the elite's own coat) | the mid man's brimmed iron hat, 1.6 kg, .58/.87/.78, open, over the neck curtain (12-25, owner) |
 | mingElite | 0.270 same | same | same |
 | greenStandard 5-8 (new designs, before 1750; the card) | 0.033 (2.5) -> 0.159 (11.9) | .10/.12/.05 -> .48/.87/.72 | straw hat -> iron douli 1.6 kg |
 | greenStandard 0-3 (the men of 1841) | same | same | same |

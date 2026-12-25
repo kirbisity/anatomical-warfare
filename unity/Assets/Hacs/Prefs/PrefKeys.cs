@@ -63,6 +63,12 @@ namespace Hacs.Prefs
         /// <summary>The mouse strikes where it clicks ("on", the default, or "off"), and the battle screen's size (a percentage: "85", "100", "115", "130").</summary>
         public const string MouseStrikes = Prefix + "mouseStrikes";
         public const string HudSize = Prefix + "hudSize";
+        /// <summary>In a battle: the emblem over each general ("on", the default, or "off"), and a ring in his side's colour at each man's feet ("off", the default, as on the web).</summary>
+        public const string GeneralMarks = Prefix + "generalMarks";
+        public const string SideRings = Prefix + "sideRings.v1";
+        /// <summary>The lessons done besides the basics ("battle|arms"), and how many battles he has fought to their end (NewcomerPath: 0 to 3).</summary>
+        public const string Lessons = Prefix + "lessons";
+        public const string FoughtBattle = Prefix + "foughtBattle";
         /// <summary>The gamepad's own buttons (Menu's PadBook) and its sticks' settings (PadSettings).</summary>
         public const string PadKeys = Prefix + "padKeys";
         public const string PadSticks = Prefix + "padSticks";

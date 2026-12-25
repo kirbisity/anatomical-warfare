@@ -279,6 +279,19 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void TheCharge_IsDoneWhenNobodyOfTheirsHasFoughtForAWhile_ThoughAManStillCrawls()
+        {
+            BattleRun run = At("charge");
+            for (int i = 0; i < 60 * 9; i++) run.Observe(Quiet(standing: 0, enemyLeft: 1), Tick);
+            Assert.That(run.Done, Is.False, "time to ride the broken down");
+            run.Observe(Quiet(standing: 0.1, enemyLeft: 2), Tick);
+            for (int i = 0; i < 60 * 9; i++) run.Observe(Quiet(standing: 0, enemyLeft: 1), Tick);
+            Assert.That(run.Done, Is.False, "one of them rallied: counted anew");
+            for (int i = 0; i < 90; i++) run.Observe(Quiet(standing: 0, enemyLeft: 1), Tick);
+            Assert.That(run.Done, Is.True);
+        }
+
+        [Test]
         public void AManRunningBroken_IsStruckFromBehindByTheWayHeRuns_NotByHisLine()
         {
             // battletutorial.test.js:230 `body(x, z, over)`: a man's hips at (x, z), panicked or not, his root's velocity.

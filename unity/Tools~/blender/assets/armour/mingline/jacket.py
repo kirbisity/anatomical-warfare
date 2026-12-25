@@ -317,6 +317,37 @@ def robe(kit):
     return parts
 
 
+def collar(kit):
+    """The robe's collar standing out of the coat's neck, crossed before: a soft band of its cloth up the neck, so none of it is bare behind."""
+    k = kit.k
+    rows, cols = kit.pick((6, 40), (3, 10), None)
+    a = np.linspace(-np.pi, np.pi, cols, endpoint=False)
+    base = surface(kit, neckline(kit, a) + .004, a, -.013)
+    neck = kit.body.bind[B['neck']][:3, 3]
+    out = unit((base - neck) * [1, 0, 1])
+    c = np.cos(a)
+    # (high behind, low at the throat; it leaves the coat's wide neck and lies near the man's own)
+    top = (1.440 + .066 * smooth(.45, -.8, c)) * k
+    near_ = np.stack([neck[0] + out[:, 0] * .075 * k, top, neck[2] + out[:, 2] * .072 * k], 1)
+    t = np.linspace(0, 1, rows)
+    G = np.array([base * (1 - q) + near_ * q + out * (.010 * np.sin(np.pi * q ** .7) + (.0016 * np.sin(a * 5 + q * 7) if kit.near else 0 * a)[:, None]) * k for q in t])
+    N = np.tile(unit(out + [0, .35, 0]), (rows, 1))
+    turn = np.repeat(.75 * smooth(0, 1, t), cols)
+    W = weights(rows * cols, {'chest': 1 - turn, 'neck': turn}, kit.bones)
+    parts = [face_out(sheet(G, rows, cols, W, 'sleeve', wrap=True), N)]
+    if kit.near:
+        e = slice(-cols, None)
+        parts.append(tube(G[-1], .0032, W[e], 'sleeve', 5, True, up=out))
+        # the left side crossed over the right
+        f = np.linspace(0, 1, 7)
+        ang = -.42 + .62 * f
+        i = lambda q, g: np.array([np.interp(x, np.append(a, np.pi), np.append(g[:, j], g[0, j])) for x in q for j in range(3)]).reshape(-1, 3)
+        line = np.array([(i([w], G[0]) * (1 - h) + i([w], G[-1]) * h)[0] for w, h in zip(ang, f)])
+        o = i(ang, out)
+        parts.append(tube(line + o * .0085 * k, .0028, weights(7, {'chest': 1 - .75 * f, 'neck': .75 * f}, kit.bones), 'sleeve', 4, up=o))
+    return parts
+
+
 def aside(a):
     """1 at his sides, where the arms hang."""
     return np.exp(-((np.abs((np.asarray(a, float) + np.pi) % (2 * np.pi) - np.pi) - r_(97)) / r_(26)) ** 2)
