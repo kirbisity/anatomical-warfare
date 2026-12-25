@@ -49,15 +49,15 @@ namespace Hacs.Sim.Tests
         public void ASleeveSlowsTheArmAndTiresItNotTheRestOfTheKit()
         {
             WeaponSpec sword = T.Weapons.Weapons["longsword"];
-            BodyModel bare = Built("casual", 0), knight = Built("knight", 0), regular = Built("mingBrigandine", 0);
+            BodyModel bare = Built("casual", 0), knight = Built("knight", 0), breastplate = Built("wokouArmoured", 0);
             double Pace(BodyModel man) => HandlingFns.HandlingOf(T.Handling, man, HandlingSpec.Of(sword)).Speed;
-            // (the brigandine foot's short sleeves, 1.2 kg by the shoulders: hardly felt)
-            Assert.That(Pace(regular), Is.EqualTo(Pace(bare)).Within(0.005 * Pace(bare)));
+            // (a do-maru and no sleeves: his arm is a bare man's)
+            Assert.That(Pace(breastplate), Is.EqualTo(Pace(bare)).Within(0.005 * Pace(bare)));
             Assert.That(Pace(knight), Is.LessThan(Pace(bare)).And.GreaterThan(0.75 * Pace(bare)));
             var cut = new MoveSpec { Mode = "cut" };
             Assert.That(Effort.StrokeHeft(T, sword, knight.Reach.Value, cut, knight.Load), Is.GreaterThan(Effort.StrokeHeft(T, sword, knight.Reach.Value, cut)));
             Assert.That(Effort.GuardWork(Standing("knight", 0)), Is.GreaterThan(1));
-            Assert.That(Effort.GuardWork(Standing("mingBrigandine", 0)), Is.EqualTo(1).Within(0.02));
+            Assert.That(Effort.GuardWork(Standing("wokouArmoured", 0)), Is.EqualTo(1).Within(0.02));
         }
 
         [Test]

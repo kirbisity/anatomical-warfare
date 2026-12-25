@@ -7346,7 +7346,7 @@
             "label": "Plain Blue",
             "top": {
               "kind": "longsleeve",
-              "color": "#1a2542"
+              "color": "#1b2133"
             },
             "bottom": {
               "kind": "pants",
@@ -7355,8 +7355,8 @@
             "armor": {
               "kind": "bannerCoat",
               "color": "#8f949b",
-              "cloth": "#1f2d52",
-              "cloth2": "#1a2542",
+              "cloth": "#20273d",
+              "cloth2": "#1b2133",
               "gold": "#a88a3c",
               "leather": "#2a1d14"
             },
@@ -7365,7 +7365,7 @@
               "design": "bannerBowl",
               "color": "#17171b",
               "gold": "#a88a3c",
-              "coif": "#1f2d52",
+              "coif": "#20273d",
               "hoodStuff": "cotton"
             },
             "feet": {
@@ -7377,7 +7377,7 @@
             "label": "Bordered Blue",
             "top": {
               "kind": "longsleeve",
-              "color": "#1a2542"
+              "color": "#1b2133"
             },
             "bottom": {
               "kind": "pants",
@@ -7386,7 +7386,7 @@
             "armor": {
               "kind": "bannerCoat",
               "color": "#8f949b",
-              "cloth": "#1f2d52",
+              "cloth": "#20273d",
               "cloth2": "#8e1c20",
               "gold": "#a88a3c",
               "leather": "#2a1d14"
@@ -7396,7 +7396,7 @@
               "design": "bannerBowl",
               "color": "#17171b",
               "gold": "#a88a3c",
-              "coif": "#1f2d52",
+              "coif": "#20273d",
               "hoodStuff": "cotton",
               "trim": "#8e1c20"
             },

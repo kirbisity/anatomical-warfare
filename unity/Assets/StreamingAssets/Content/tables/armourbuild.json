@@ -1438,24 +1438,15 @@
     },
     "mingVest": {
       "note": "low: the garrison",
-      "parts": [
-        "coat.padded",
-        "sleeves.padded"
-      ]
+      "parts": ["coat.padded", "sleeves.padded"]
     },
     "mingBrigandine": {
       "note": "middle: the brigandine foot, the Green Standard",
-      "parts": [
-        "coat.plain",
-        "sleeves.plain"
-      ]
+      "parts": ["coat.plain", "sleeves.plain"]
     },
     "mingLongCoat": {
       "note": "middle: the musketeer",
-      "parts": [
-        "coat.long",
-        "guards.leather"
-      ]
+      "parts": ["coat.long", "guards.leather"]
     },
     "mingLamellar": {
       "note": "estimate from the pieces the kit draws",
@@ -1579,12 +1570,7 @@
     },
     "mingEliteInfantry": {
       "note": "high: the elite foot",
-      "parts": [
-        "coat.dense",
-        "sleeves.dense",
-        "curtain",
-        "skirts"
-      ]
+      "parts": ["coat.dense", "sleeves.dense", "curtain", "skirts"]
     },
     "ironManScale": {
       "note": "estimate from the pieces the kit draws",
@@ -1675,13 +1661,7 @@
     },
     "mingElite": {
       "note": "top: the officer and the guard",
-      "parts": [
-        "coat.heavy",
-        "curtain",
-        "pads.steel",
-        "arms.iron",
-        "skirts"
-      ]
+      "parts": ["coat.heavy", "curtain", "pads.steel", "arms.iron", "skirts"]
     },
     "mingScale": {
       "note": "as mingElite",
@@ -1835,26 +1815,11 @@
     },
     "bannerCoat": {
       "note": "high: the Eight Banners, as the Ming elite foot",
-      "parts": [
-        "coat.dense",
-        "boards",
-        "curtain",
-        "collar",
-        "jacket.foot",
-        "skirts"
-      ]
+      "parts": ["coat.dense", "boards", "curtain", "collar", "jacket.foot", "skirts"]
     },
     "bayaraCoat": {
       "note": "top: the Bayara, as the Ming officer but in sleeves of brigandine",
-      "parts": [
-        "coat.dense",
-        "boards",
-        "arms.brigandine",
-        "curtain",
-        "collar",
-        "jacket.foot",
-        "skirts"
-      ]
+      "parts": ["coat.dense", "boards", "arms.brigandine", "curtain", "collar", "jacket.foot", "skirts"]
     },
     "ironPagoda": {
       "note": "estimate from the pieces the kit draws",
@@ -3423,7 +3388,7 @@
           "kg": 0.3
         },
         "thigh": {
-          "kg": 1.0
+          "kg": 1
         }
       }
     },
@@ -3487,7 +3452,7 @@
       "note": "buff leather, oxhide of about 4 mm; estimate from surviving coats and the pieces the kit draws",
       "places": {
         "trunk": {
-          "kg": 3.0,
+          "kg": 3,
           "mm": 4,
           "metal": "leather",
           "cover": 0.95
