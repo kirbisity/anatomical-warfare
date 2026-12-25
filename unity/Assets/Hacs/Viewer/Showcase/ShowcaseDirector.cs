@@ -3014,7 +3014,7 @@ namespace Hacs.Viewer.Showcase
             // (the floor the men stand on, as their sim has it: Pyongyang, which has no land of the page's, was read as flat at 0 under men half a metre up, and no foot of theirs was ever down)
             if (_floorOf?.Floor is System.Func<double, double, double, double> floor)
             {
-                double at = floor(p.x, -p.z, p.y);
+                double at = floor(p.x, SimDrawn.Z((double)p.z), p.y);
                 if (!double.IsNaN(at)) return (float)at;
             }
             // (past the fight's own floor, or a replay file, which does not say: the land as it is drawn)

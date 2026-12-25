@@ -28,7 +28,7 @@ namespace Hacs.Game.Host
         /// <summary>How far (m) past the fought floor's edge its ground is still the sim's (EnvLie's margin); how far (m) over a man's own height a floor may lie and be his (a step up).</summary>
         private const double FloorPast = 2, FloorUp = 0.3;
 
-        /// <summary>The floor <paramref name="world"/>'s men stand on (<see cref="PlaceFxView.Floor"/>), by the place's plan (x, z: SimSpace.Plan).</summary>
+        /// <summary>The floor <paramref name="world"/>'s men stand on (<see cref="PlaceFxView.Floor"/>), in the simulation's space.</summary>
         public static System.Func<double, double, double, double> FloorOf(World world)
         {
             Arena arena = world?.Arena;
@@ -36,9 +36,8 @@ namespace Hacs.Game.Host
             TerrainData terrain = arena.Terrain;
             GridWorks works = FieldWorks.WorksOf(world.Memo, arena);
             double halfX = arena.HalfX + FloorPast, halfZ = arena.HalfZ + FloorPast;
-            return (x, plan, y) =>
+            return (x, z, y) =>
             {
-                double z = SimSpace.Plan(plan);
                 if (terrain != null)
                 {
                     double top = Terrain.FloorAt(terrain, x, z, y + FloorUp);

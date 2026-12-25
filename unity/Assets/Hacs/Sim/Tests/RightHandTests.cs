@@ -107,7 +107,7 @@ namespace Hacs.Sim.Tests
                     Assert.That(b.Walls.Exists(w => Math.Abs(w.A[0] - wall.B[0]) < 1e-9 && Math.Abs(w.A[1] + wall.B[1]) < 1e-9 && Math.Abs(w.B[0] - wall.A[0]) < 1e-9 && Math.Abs(w.B[1] + wall.A[1]) < 1e-9), "a piece of the wall at " + wall.A[0] + ", " + wall.A[1]);
                 // what is drawn is the plan with its z turned over, the simulation as it is: the same place for the same ground
                 Func<double, double, double, double> floor = PlaceFxReader.FloorOf(sim);
-                if (SimSpace.True) Assert.That(floor(5, 7, 1), Is.EqualTo(FieldWorks.ReliefAt(a, 5, 7)).Within(1e-6));
+                if (SimSpace.True) Assert.That(floor(5, SimSpace.Plan(7), 1), Is.EqualTo(FieldWorks.ReliefAt(a, 5, 7)).Within(1e-6));
             }
         }
 
