@@ -138,6 +138,22 @@ namespace Hacs.Menu.UI
 
         private readonly Button _quit;
 
+        private bool _newcomer;
+
+        /// <summary>The tutorial is not done yet: it is where a pad starts, and its link says so; after it Battle Mode is.</summary>
+        public bool Newcomer
+        {
+            get => _newcomer;
+            set
+            {
+                _newcomer = value;
+                Root.Q("battle").EnableInClassList(PadMarks.First, !value);
+                Root.Q("tutorial").EnableInClassList(PadMarks.First, value);
+                Root.Q("tutorial").EnableInClassList("start-here", value);
+                Bind();
+            }
+        }
+
         /// <summary>Quit was pressed.</summary>
         public event Action QuitAsked;
 
@@ -177,7 +193,7 @@ namespace Hacs.Menu.UI
             }
 
             _later.text = HudWords.Of(_strings.Lang, "home.later").Replace("{modes}", later);
-            foreach (var (name, _, key) in Links) Root.Q<Button>(name).Q<Label>(className: "link-label").userData = _strings.T(key).ToUpperInvariant();
+            foreach (var (name, _, key) in Links) Root.Q<Button>(name).Q<Label>(className: "link-label").userData = (name == "tutorial" && _newcomer ? HudWords.Of(_strings.Lang, "home.startHere") : _strings.T(key)).ToUpperInvariant();
             _quit.Q<Label>(className: "link-label").userData = HudWords.Of(_strings.Lang, "quit.link").ToUpperInvariant();
             Root.Q<Button>("sandbox").tooltip = _strings.T("menu.home.sandbox.text");
             Track();

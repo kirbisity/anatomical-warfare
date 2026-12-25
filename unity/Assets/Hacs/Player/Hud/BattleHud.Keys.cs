@@ -44,6 +44,7 @@ namespace Hacs.Player
         private void PadCaps()
         {
             if (_root == null || _take == null) return;
+            _root.EnableInClassList("onpad", _onPad);   // (the strip's keys mean nothing to a pad: its wheel has the orders)
             bool played = Watch != null && Watch.Played;
             _concludePlayed = played;
             PadCap(_take, PadKey.A);

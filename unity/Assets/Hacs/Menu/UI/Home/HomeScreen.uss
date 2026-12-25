@@ -302,6 +302,9 @@
     color: var(--fg);
 }
 
+/* the tutorial, until it is done once */
+.link.start-here { border-color: rgb(216, 178, 94); }
+.link.start-here .link-label { color: rgb(216, 178, 94); }
 .link:hover .link-label, .link:focus .link-label {
     color: var(--gold);
 }
