@@ -14,6 +14,12 @@ namespace Hacs.Sim.Engine
         internal bool MarchesAtEase;
 
         /// <summary>
+        /// The place ([x, z]) an order sends him to while his think fights the enemy who is on him: his feet go there, his hands are the fight's (CommandFns.KeepWay). Said by ObeyOrder, taken by
+        /// KeepPlace after the same think.
+        /// </summary>
+        internal double[] WayTo;
+
+        /// <summary>
         /// How far he stands at ease, 0 (his guard's stance) to 1: a man on his feet with nothing to do and no foe near (IntentFns.EaseRest); and how far off the nearest foe is as
         /// his guard has it (m: from where that man will be by the time a guard is up; 0: he is not to let it down), noted by IntentFns.RunCarry each step.
         /// </summary>

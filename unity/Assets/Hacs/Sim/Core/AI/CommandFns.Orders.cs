@@ -204,6 +204,7 @@ namespace Hacs.Sim.AI
         public static string ObeyOrder(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt)
         {
             fighter.MarchesAtEase = false;
+            fighter.WayTo = null;
             OrderGiven command = OrderFor(d, world, fighter);
             if (command == null || opponent == null) return null;
             Order record = fighter.Order;
@@ -238,6 +239,7 @@ namespace Hacs.Sim.AI
             if (place == null) return null;
             double away = CommandApart(place, CommandAt(fighter));
             if (WithinReach(d, fighter, opponent, EngageOf(command) ?? spec.Engage) && away < (LeashOf(command) ?? spec.Leash)) return "fight";
+            if (SetUponOnTheWay(d, world, fighter, opponent, place)) return "fight";
             if (MarchAtEase(d, world, command, fighter, place, opponent)) return "obeyed";
             GoToPlace(d, fighter, place, opponent);
             if (away < spec.TurnFrom) ShootFromPlace(d, world, fighter, opponent, style, ShootWithinOf(command) ?? double.PositiveInfinity);
