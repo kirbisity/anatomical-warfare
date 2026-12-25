@@ -222,7 +222,7 @@ namespace Hacs.Player
                                 yield break;
                             }
                         }
-                        if (now.Hunted && !hunted) Line("walk: the watch has him: " + Watch());
+                        if (now.Hunted && !hunted) Line("walk: the watch has him: " + WatchLog());
                         hunted |= now.Hunted;
                         if (far < 0.7) break;
                         if (now.Down) { Line("walk FAILED: he is down on the way to " + point[0] + ", " + point[1]); live.Pad.Keys.Release("w", live.Now); live.Pad.Steer = null; yield break; }
@@ -253,7 +253,7 @@ namespace Hacs.Player
         }
 
         // The minds' last changes ("time id from>to why"), read across the threads for the proof's line: what there is, or why not.
-        private static string Watch()
+        private static string WatchLog()
         {
             try
             {
