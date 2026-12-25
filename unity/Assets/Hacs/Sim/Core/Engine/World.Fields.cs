@@ -355,13 +355,15 @@ namespace Hacs.Sim.Engine
         }
     }
 
-    /// <summary>world.rules: 3 keys.</summary>
-    [JsKeys("rain,noPins,noStandards")]
+    /// <summary>world.rules: 4 keys.</summary>
+    [JsKeys("rain,noPins,noStandards,holds")]
     public sealed partial class Rules
     {
         [Js(Optional = true)] public bool? Rain;
         [Js(Optional = true)] public bool? NoPins;
         [Js(Optional = true)] public bool? NoStandards;
+        /// <summary>The side that has something to hold, a breach or a wall, against an assault: the time run out, it has held (BattleEnd). Null: nobody.</summary>
+        [Js(Optional = true)] public string Holds;
     }
 
     /// <summary>world.climate: 2 keys.</summary>

@@ -73,6 +73,7 @@ namespace Hacs.Content
                     case "rain": rules.Rain = v.Bool(); break;
                     case "noPins": rules.NoPins = v.Bool(); break;
                     case "noStandards": rules.NoStandards = v.Bool(); break;
+                    case "holds": rules.Holds = v.Text(); break;
                     default: throw new NotPortedException("scenarios.js SCENARIOS." + level + ".rules." + key + " (the engine's Rules has no " + key + ")");
                 }
             }
