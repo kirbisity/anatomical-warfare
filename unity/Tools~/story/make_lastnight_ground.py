@@ -336,7 +336,7 @@ M2R = House("m2r", "M2", "n", 41.2, 45.0, raised=UNDER + 0.1, tread=0.35, name="
     ("room", 3.6, {"name": "over", "burnt": True, "f": "gone"}),
 ])
 # (the room over the cellar: its solid floor is taken out again and laid as the cellar's walls and its lid)
-ground[:] = [g for g in ground if g["id"] != "m2r-over-floor" and not g["id"].startswith("m2r-over-stone")]
+ground[:] = [g for g in ground if g["id"] != "m2r-over-floor" and not (g["id"].startswith("m2r-") and "-stone" in g["id"])]   # (and every short stone of this house: the veranda is one level, the flight serves it all, and they stood in the way to its foot)
 # (its stepping stones: a flight along the veranda's front from the west, treads of 0.5 rising 0.26, the last a landing before the door. Straight
 # out from the door there is 1.45 m to the yard's wall, and the simulation's body does not climb treads of 0.35 rising 0.325: the rest lane, 12-25)
 for k in range(4): slab(f"m2r-over-flight{k}", 46.0 + 0.5 * k, 46.5 + 0.5 * k + (0.5 if k == 3 else 0), 44.1, 45.0, -0.3, (UNDER + 0.1) * (k + 1) / 5, "stone")
