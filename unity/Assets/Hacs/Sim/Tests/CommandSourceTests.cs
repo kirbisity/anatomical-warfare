@@ -108,7 +108,7 @@ namespace Hacs.Sim.Tests
                     if (!(fighter.WalkSpeed > 0) || fighter.State != "up") continue;
                     marching++;
                     double foot = Js.Min(fighter.X[P.LFoot * 3 + 1], fighter.X[P.RFoot * 3 + 1]);
-                    if (fighter.X[P.Head * 3 + 1] - foot < 0.7 * fighter.Body.HeightM) low.Add(fighter.Id + " at " + second + " s");
+                    if (fighter.X[P.Head * 3 + 1] - foot < 0.7 * fighter.Body.HeightM) low.Add(fighter.Id + " at " + second + " s, head " + (fighter.X[P.Head * 3 + 1] - foot).ToString("F2") + " of " + fighter.Body.HeightM + ", hips " + (fighter.X[P.Pelvis * 3 + 1] - foot).ToString("F2") + ", lift " + (fighter.X[P.LFoot * 3 + 1] - fighter.X[P.RFoot * 3 + 1]).ToString("F2") + ", stamina " + fighter.Stamina + ", " + fighter.Body.Inputs.Style + ", last event " + string.Join(";", world.Events.Where(e => e.Attacker == fighter.Id || e.Defender == fighter.Id).Select(e => e.Kind)));
                 }
             }
             Assert.That(marching, Is.GreaterThan(60), "men marching at ease");
