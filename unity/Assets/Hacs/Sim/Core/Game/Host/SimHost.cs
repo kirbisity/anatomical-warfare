@@ -345,8 +345,9 @@ namespace Hacs.Game.Host
                 for (int i = 0; i < tick.Keys.Count; i++) if (tick.Keys[i].Down) FaceOff = 0;
             double asked = Js.Min(HostSpec.MostOwed, Js.Max(0, tick.Dt * tick.Speed));
             // (this port's: at four times the speed a tick may owe more steps than it may take, and the rest piled up, so that a pause or slow motion was heard only once the pile
-            // was worked off. Another speed asked drops it, and it never grows past what one tick may owe.)
-            if (tick.Speed != _speedAsked) Accumulator = Js.Min(Accumulator, SimStep.Step * 0.999);
+            // was worked off. A pause, or a speed under a fast one, drops it, and it never grows past what one tick may owe.
+            // The short slow motion as a blow lands is no such change: at the fight's own pace what is owed is still paid, or a hit on a lagging machine would skip.)
+            if (tick.Speed <= 0 || _speedAsked > 1 && tick.Speed < _speedAsked) Accumulator = Js.Min(Accumulator, SimStep.Step * 0.999);
             _speedAsked = tick.Speed;
             Accumulator = Js.Min(Accumulator + asked, HostSpec.MostOwed);
             int due = (int)Js.Min(HostSpec.MostSteps, Math.Floor(Accumulator / SimStep.Step));

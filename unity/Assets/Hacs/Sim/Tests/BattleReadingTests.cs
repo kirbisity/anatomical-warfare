@@ -141,6 +141,28 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        /// <summary>The short slow motion as a blow lands, on a machine that lags: what the fight owed before it is still stepped, so the hit does not skip.</summary>
+        [Test, Timeout(600000)]
+        public void TheSlowMotionOfABlow_DropsNothingOwed()
+        {
+            LiveHost host = Start("{\"mode\":\"versus\",\"red\":[\"plate\"],\"blue\":[\"tosei\"]}", -1, out string error);
+            Assert.That(error, Is.Null);
+            double clock = 0;
+            void Go(double dt, double speed)
+            {
+                var o = new HrplWriter(128);
+                o.F64(dt); o.F64(speed); o.F64(clock += dt); o.U8(0); o.Bytes(Encoding.UTF8.GetBytes("{}"));
+                byte[] payload = o.Done();
+                host.Receive(LivePackets.Tick, payload, payload.Length);
+            }
+            for (int i = 0; i < 20; i++) Go(1.0 / 60, 1);
+            // (one long frame owes twelve steps and takes six)
+            double was = host.World.Time;
+            Go(0.2, 1);
+            for (int i = 0; i < 6; i++) Go(1.0 / 60, 0.3);
+            Assert.That(host.World.Time - was, Is.EqualTo(0.2 + 6 * 0.3 / 60).Within(1.5 * SimStep.Step));
+        }
+
         [Test, Timeout(600000)]
         public void ADuelIsNotABattle()
         {
