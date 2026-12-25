@@ -262,14 +262,14 @@ namespace Hacs.Game.Host
                 if (arms.Horse != null && (newest == null || arms.Horse.Serial > newest.Serial)) { newest = arms.Horse; arm = "horse"; }
             }
             if (newest == null) return;
-            // (The key is made once an order, not once a reading. A new world's serials begin again: any other serial makes it anew.)
-            if (_theirKey == null || _theirSerial != newest.Serial) { _theirKey = "their." + arm + "." + newest.Kind; _theirSerial = newest.Serial; }
+            // (The key is made once an order, not once a reading: while the newest is the same order.)
+            if (!ReferenceEquals(_theirNewest, newest)) { _theirKey = "their." + arm + "." + newest.Kind; _theirNewest = newest; }
             reading.TheirOrder = _theirKey;
             reading.TheirOrderNumber = newest.Serial;
         }
 
         private string _theirKey;
-        private double _theirSerial;
+        private Command _theirNewest;
 
         // the generals: who led each side as the battle began, and when he was out of the fight
         private void Generals(World world, BattleReading reading, string corner)
