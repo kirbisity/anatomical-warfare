@@ -120,7 +120,7 @@ ramp("ward-rise", 156, 164, TOP_S, TOP_N, 46, 47, "turf")
 # East of the rise (47): the ward's east end, the kirkyard, and the chapel with what lies under it (its own solids, below).
 CX0, CX1, CZ0, CZ1 = 180.0, 200.0, -12.0, -5.0           # the chapel, outside
 UNDER = (CX0, CX1, -14.6, CZ1)                           # the chapel and the lair against its south wall: built below
-slabs("ward-east", (164, 205, TOP_S, -3), [UNDER, (200, 201.6, -10.8, -9.6), (196.0, 197.2, -5.0, -3.6), (193, 195.2, -5.0, -3)], 47, 0, "turf")
+slabs("ward-east", (164, 205, TOP_S, -3), [UNDER, (200, 201.6, -10.8, -9.6), (196.0, 197.2, -5.0, -3.0), (193, 195.2, -5.0, -3)], 47, 0, "turf")
 slab("ward-east", 164, 178.5, -3, TOP_N, 47, 0, "turf")
 slab("chapel-north-step", 193, 195.2, CZ1, -3, 47, 0, "flags")      # outside the north door: the Quadrangle's side (a stub)
 
@@ -262,7 +262,7 @@ slab("lair-floor", LX0_, LX1_, -14.6, UZ0, 42, 0, "rock")
 HX0 = 183.0                                                                      # the housing's west end
 slabs("chapel-floor", (NX0, UX0, BZ0, AZ1), [(HX0, AX_HEAD, AZ0, AZ1)], 47, 46.7, "flags")
 slab("chapel-floor", UX0, UX1, UZ0, UZ1, 47, 46.2, "flags")
-slab("lair-roof", LX0_, LX1_, CZ0, UZ0, 47, 45.6, "rubble")                      # the chapel's south wall footing bridges the lair's steps
+slab("lair-roof", LX0_, LX1_, CZ0, UZ0, 47, 45.75, "rubble")                      # the chapel's south wall footing bridges the lair's steps
 # flight A (13 steps), the landing, flight B (9 steps)
 steps("chapel-stair-a", AX_HEAD, (AZ0 + AZ1) / 2, TURN, (AZ0 + AZ1) / 2, 47, MID, AZ1 - AZ0, rise=0.227, stone="dressed")
 slab("chapel-stair-landing", NX0, TURN, BZ0, AZ1, MID, 0, "dressed")
@@ -288,7 +288,7 @@ LADDERS.append(O(link="wallwalk-chapel", foot=[185.4, -10.3, 47], head=[183.6, -
 #   west, from the stair's passage (x 185.6 to 186 is the void's own edge: open, z -9.5 to -8.3 only)
 slab("undercroft-west", UX0 - 0.4, UX0, BZ1, AZ1, 46.7, 0, "rubble")             # closes the well from the vault north of the passage
 #   north, the Old Drain's side stair: a stub two metres long, for the palace's slice
-slab("drain-stub", 196.0, 197.2, UZ1, -3.6, 42, 0, "rock"); slab("drain-stub-roof", 196.0, 197.2, UZ1, -3.6, 47, 44.3, "rubble")
+slab("drain-stub", 196.0, 197.2, UZ1, -3.0, 42, 0, "rock"); slab("drain-stub-roof", 196.0, 197.2, UZ1, -3.0, 47, 44.3, "rubble")
 #   east, steps going down into the dark (they end at a wall in this slice)
 steps("undercroft-steps-down", UX1, -10.2, 201.6, -10.2, 42, 39.7, 1.2, rise=0.23, stone="rock")
 slab("undercroft-steps-roof", UX1, CX1, -10.8, -9.6, 47, 44.2, "rubble"); slab("undercroft-steps-roof", CX1, 201.6, -10.8, -9.6, 47, 44.2, "turf")
@@ -402,6 +402,7 @@ def box(x0, x1, z0, z1, y0=None, y1=None):
     b = O(at=[(x0 + x1) / 2, (z0 + z1) / 2], size=[x1 - x0, z1 - z0])
     if y0 is not None: b["y"] = [y0, y1]
     return b
+place["bell"] = [round(CX0 + 0.45, 4), 55.6, -8.5]      # where it hangs in its cote (the story rings it at each rest)
 place["areas"] = O([
     ("masonstair", [box(45, 88, SZ0, SZ1, 29, 46.2)]),
     ("keepcellar", [box(KX0, KX1, KZ0, KZ1, 43.5, 48.2)]),

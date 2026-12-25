@@ -5,7 +5,7 @@ the Fishers' Cave with its fire, the Postern Path, the Sea-Gate and the Cellar C
 Added to that form: "water" (the sea: its level at each tide, how fast it creeps, the height under which a man is lost, the boxes it lies
 over). Low water 0, high water 3.5. What is dry at high water stands at 4 and more; the foot of the rock lies at about 0.
 A ramp may lie any way: its yaw says which way its `to` end points, counter-clockwise from east.
-Left for the next slices ("later"): the ways on into the rock and the castle, whose far ends do not stand yet."""
+Left ("later"): what is only to be shown. The ways on into the rock and the castle are the palace's (make_dunnottar_palace.py)."""
 import json, sys, math, collections
 O = collections.OrderedDict
 out = sys.argv[1]
@@ -87,6 +87,7 @@ wall("cave-west", 146, 150, 50, hz0, B, 8); wall("cave-west", 146, 150, hz1, 72,
 wall("cave-east", 162, 166, 50, 72, B, 8); slab("cave-roof", 146, 166, 50, 74, 14, bottom=8)
 # ---- The Postern Path: two lanes of worn steps on the face over the foot, from the cave's shelf up to the postern's ledge ---------------------------
 steps("path-low", 146, 52.5, 104, 52.5, SHELF, 22, 1.7)
+slab("path-foot", 142, 146, 50, 51.65, SHELF, bottom=B)   # (behind the lowest steps: whoever falls from the upper lane stands on a level with them)
 slab("path-turn", 101.6, 104, 50, 53.35, 22)
 steps("path-high", 104, 50.825, 142, 50.825, 22, 38, 1.65)
 slab("postern-ledge", 142, 148, 50, 53.35, 38, bottom=37)
@@ -103,7 +104,7 @@ SG = 4.0
 slab("seagate-terrace", 222, 227.4, 18, 27, SG)
 steps("seagate-steps", 227.4 + 2 * (SG - 0.25), 22, 227.4, 22, 0.25, SG, 2.4)
 slab("seagate-floor", 209.4, 222, 20, 24, SG, stone="dressed")
-wall("seagate-south", 209.4, 222, 19, 20, B, 8, "dressed"); wall("seagate-north", 209.4, 222, 24, 25, B, 8, "dressed"); wall("seagate-back", 208.4, 209.4, 19, 25, B, 8, "dressed")
+wall("seagate-south", 209.4, 222, 19, 20, B, 8, "dressed"); wall("seagate-north", 211.4, 222, 24, 25, B, 8, "dressed"); wall("seagate-north", 209.4, 210, 24, 25, B, 8, "dressed"); slab("seagate-north-sill", 210, 211.4, 24, 25, SG, stone="dressed"); wall("seagate-north-head", 210, 211.4, 24, 25, SG + 2.4, 8, "dressed"); wall("seagate-back", 208.4, 209.4, 19, 25, B, 8, "dressed")
 wall("seagate-arch", 220.4, 222, 20, 21.2, SG, 43, "dressed"); wall("seagate-arch", 220.4, 222, 22.8, 24, SG, 43, "dressed"); wall("seagate-arch-head", 220.4, 222, 21.2, 22.8, SG + 2.6, 43, "dressed")
 wall("seagate-over", 220.4, 222, 19, 20, 8, 43); wall("seagate-over", 220.4, 222, 24, 25, 8, 43)
 slab("seagate-vault", 209.4, 220.4, 20, 24, 8, bottom=7, stone="dressed")
@@ -112,10 +113,12 @@ c = [226.7, 225.4, 224.1, 222.75]                                  # each lane's
 steps("climb-1", c[0], 27, c[0], 47, SG, 14, 1.3); slab("climb-turn-1", c[1] - 0.65, 227.35, 47, 48.4, 14)
 steps("climb-2", c[1], 47, c[1], 27, 14, 24, 1.3); slab("climb-turn-2", c[2] - 0.65, c[1] + 0.65, 25.6, 27, 24, bottom=23)
 steps("climb-3", c[2], 27, c[2], 47, 24, 34, 1.3); slab("climb-turn-3", 222, c[2] + 0.65, 47, 48.4, 34)
-steps("climb-4", c[3], 47, c[3], 27, 34, 43, 1.5); slab("climb-ledge", 222, 223.5, 24.6, 27, 43, bottom=42)
+steps("climb-4", c[3], 47, c[3], 27, 34, 44, 1.5); slab("climb-ledge", 222, 223.5, 24.6, 27, 44, bottom=43)
 
 place = O(version=1, kind="story-place", id="dunnottar", slice=2, sea=1.0)
 place["water"] = O(levels=O(low=LOW, high=HIGH), rise=0.01, lost=-4.0,
+                   # (a man cut off on a ledge: how long he waits before the sea turns for him, and how fast it falls then, m/s: he sees it go)
+                   ebb=O(after=30, fall=0.04, ledges=[box(l["at"][0] - 2.6, l["at"][0] + 2.6, l["at"][1] - 1.6, l["at"][1] + 1.6, 3.4, 6) for l in LEDGES]),
                    boxes=[box(-58, 256, 6, 94, name="Old Hall Bay and the north foot"), box(-58, 30, -82, -6, name="Castle Haven"), box(222, 256, -10, 6, name="the east foot")])
 # (The first areas named again: the hill and the road alone, and the neck by its height, now that there is ground under both.)
 place["areas"] = O([
@@ -123,24 +126,21 @@ place["areas"] = O([
     ("fiddle", [box(-24, 30, -13.5, 14.5, 17.4, 40)]),
     ("postern", [box(142, 148.2, 49.8, 53.6, 37.5, 42)]),
     ("cliffpath", [box(101.4, 146, 49.8, 53.5, 5.05, 37.5)]),
-    ("cave", [box(136, 176, 49.8, 94)]),
+    ("cave", [box(136, 176, 49.8, 94, -10, 30)]),
     ("eastcliff", [box(221.9, 227.6, 27, 48.6, 4.05, 50), box(221.9, 227.6, 24, 27, 20, 50)]),
-    ("seagate", [box(176, 252, 49.8, 80), box(208, 252, -11.5, 49.8)]),
+    ("seagate", [box(176, 252, 49.8, 80, -10, 30), box(208, 252, -11.5, 49.8, -10, 9.4)]),
     ("northbay", [box(-60, 136, 6, 80)]),
     ("strand", [box(-60, 31.5, -82, -6)])])
 place["ground"] = G
 place["doors"] = []
-place["spots"] = [O(kind="rest", id="cave", at=[156, 53.4], y=SHELF), O(kind="take", id="coat", area="strand", at=[-22, -34], y=DRY)]
+place["spots"] = [O(kind="rest", id="cave", at=[156, 53.4], y=SHELF), O(kind="leave", id="boat", area="northbay", at=[-40, 16], y=DRY, reach=3), O(kind="take", id="coat", area="strand", at=[-22, -34], y=DRY)]
 place["noise"] = [box(-58, 14, 6, 57, 0, 5, name="shingle", loud=1.8), box(-58, 30, -59, -6, 0, 5, name="shingle", loud=1.8),
                   box(-58, 252, 57, 66, -5, 1, name="wet sand", loud=0.6), box(-58, 30, -82, -59, -5, 1, name="wet sand", loud=0.6),
                   box(14, 252, 50, 66, -5, 1, name="wet sand", loud=0.6), box(64, 112, 50, 66, -5, 1, name="weed on stone", loud=0.9),
                   box(202, 252, -10, 66, -5, 1, name="weed on stone", loud=0.9), box(136, 176, 57, 94, -5, 4.9, name="wet sand", loud=0.6)]
 place["covered"] = [box(146, 166, 50, 74, -1, 8), box(209.4, 222, 20, 24, 3.5, 7.2)]
 place["lights"] = [O(at=[156, 53.4], reach=9, lit=0.7, y=SHELF, show="ember")]
-place["later"] = [O(id="seagate-sump", area="seagate", at=[209.4, 22, SG], note="the back wall of the chamber: the drain goes on west and up"),
-                  O(id="eastcliff-whigs", area="eastcliff", at=[222, 25.8, 43], note="the ledge under the long vault's window"),
-                  O(id="postern-watergate", area="postern", at=[145, 50, 38], note="the yett in the rock's face, barred inside"),
-                  O(id="old-yawl", area="northbay", at=[-40, 16, DRY], note="a fisher's yawl behind the track's foot"),
+place["later"] = [O(id="old-yawl", area="northbay", at=[-40, 16, DRY], note="a fisher's yawl behind the track's foot"),
                   O(id="dulse-women", area="strand", at=[-6, -60, FLAT], count=2), O(id="drowned-deserter", area="strand", at=[-22, -34, DRY], note="where the coat is taken")]
 place["proof"] = O(
     # (`tide`: walked only then; without it at both)

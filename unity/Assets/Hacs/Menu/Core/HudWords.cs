@@ -373,6 +373,7 @@ namespace Hacs.Menu
             ["key.crawl"] = ("Crawl, stand", "匍匐、起身"),
             ["key.horse"] = ("Mount, dismount", "上马、下马"),
             ["key.walk"] = ("Stroll", "漫步"),
+            ["key.quiet"] = ("Quiet step (hold)", "轻步（按住）"),
             ["key.guard"] = ("Guard, deflect", "防御、弹反"),
             ["key.special"] = ("What the moment offers", "应机动作"),
             ["key.thrust"] = ("Thrust, jab", "刺击、刺拳"),
