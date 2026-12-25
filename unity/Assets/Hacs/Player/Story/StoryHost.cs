@@ -41,6 +41,9 @@ namespace Hacs.Player
             Settings["dunnottar"] = new StorySetting
             {
                 Place = DunnottarPlace, Hour = "night", Weather = "rain", RainNight = 0.22f, Coast = StoryGround.Coast, Night = Night, Ground = Ground,
+                Name = new Localized("Dunnottar", "邓诺特城堡"), When = new Localized("March 1652 · Dunnottar Castle, Scotland", "一六五二年三月 · 苏格兰，邓诺特城堡"), Picture = "dunnottar",
+                About = new Localized("The last castle in Scotland still holding for the King, on its rock in the winter sea. The army around it has one more night of rain to keep watch in.",
+                    "苏格兰最后一座仍为国王坚守的城堡，矗立在冬日海中的岩石上。围城的军队还要在雨中守望一夜。"),
                 Title = "Dunnottar", Line = "March 1652. The last castle holding for the King. The first night.",
             };
         }

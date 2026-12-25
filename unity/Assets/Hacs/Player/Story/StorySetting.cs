@@ -1,5 +1,6 @@
 // A story's setting on the screen: what the viewer puts round its ground while it is played. One row a story (StoryHost.Settings).
 using System;
+using Hacs.Menu;
 using Hacs.Viewer.Showcase.Places;
 
 namespace Hacs.Player
@@ -19,6 +20,11 @@ namespace Hacs.Player
         public float RainNight = 1f;
         /// <summary>Whether the place file's solids are drawn by the story's own ground (rock, masonry, stairs: StoryGround); false where the viewer's place draws its own town.</summary>
         public bool Solids = true;
+        /// <summary>Its card on the Story screen (StoryShelfHook): the name, the year and place, a line or two, and the picture's name under Resources/Stories (none: the story has no card).</summary>
+        public Localized Name, When, About;
+        public string Picture;
+        /// <summary>Told in the dark: a quiet card and pause without gold, and the brightness asked for once before it begins.</summary>
+        public bool Dark;
         /// <summary>The loading card's words in English where the words file has none.</summary>
         public string Title, Kicker = "Story \u00b7 In the making", Line;
     }

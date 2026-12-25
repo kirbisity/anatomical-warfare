@@ -473,6 +473,7 @@ namespace Hacs.Menu
             ["story.fire"] = ("Back to the last fire", "回到最后一堆火"),
             ["story.fireNone"] = ("Back to the beginning", "回到开头"),
             ["story.leaveKept"] = ("Leave: the night is kept", "离开（进度已保存）"),
+            ["story.leaveFire"] = ("Leave: the last fire is kept", "离开（保留最后一堆火的进度）"),
             ["story.carried"] = ("What you carry", "随身之物"),
             ["story.read"] = ("What you have read", "所见所读"),
             ["story.carriedNone"] = ("Nothing.", "身无长物。"),
