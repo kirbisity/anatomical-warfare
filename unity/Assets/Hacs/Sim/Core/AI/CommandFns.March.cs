@@ -84,6 +84,7 @@ namespace Hacs.Sim.AI
                 command.Offset = new[] { command.Offset[0] + (shortOf[0] / distance) * stepBy, command.Offset[1] + (shortOf[1] / distance) * stepBy };
                 return;
             }
+            KeepPace(d, world, command);
             double[] centre = MeanOf(places);
             double[] want = WayToEnemy(world, corner, centre);
             if (want == null) return;
@@ -97,11 +98,11 @@ namespace Hacs.Sim.AI
                     BecomeCharge(d, world, corner, command, centre, front);
                     return;
                 }
-                double forward = spec.Advance * dressing * dt;
+                double forward = spec.Advance * command.PaceShare * dressing * dt;
                 command.Offset = new[] { command.Offset[0] + heading[0] * forward, command.Offset[1] + heading[1] * forward };
                 return;
             }
-            double back = spec.FallBack * dressing * dt;
+            double back = spec.FallBack * command.PaceShare * dressing * dt;
             if (back <= 0) return;
             if (!GoOnBack(d, world, command, ids, places, heading))
             {
@@ -222,10 +223,11 @@ namespace Hacs.Sim.AI
             fighter.GoTo = new[] { me[0] + heading[0] * EaseLook - heading[1] * aside, 0, me[1] + heading[1] * EaseLook + heading[0] * aside };
             fighter.JsSet("goTo");
             // (A walk, as the player's own men walk: his feet lift and carry him. The fight's footwork, asked to go this far, dragged them under his upright walk, and men sank to the snow.)
+            // (At the line's own pace: what he goes faster or slower by, and under which he waits, are shares of it.)
             double pace = d.Command.Command.March.Advance + (along > 0 ? Js.Min(EaseMore, EaseDress * along) : EaseWait * along);
             pace *= 1 + RoamPace * Roam(id, 3, now);
             bool waits = pace < EaseLeast;
-            fighter.WalkSpeed = waits ? (double?)null : pace;
+            fighter.WalkSpeed = waits ? (double?)null : pace * command.PaceShare;
             fighter.JsSet("walkSpeed");
             fighter.Move = waits ? 0 : 1;
             fighter.JsSet("move");
