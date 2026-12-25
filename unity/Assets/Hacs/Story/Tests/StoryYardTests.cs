@@ -4,6 +4,7 @@ using Hacs.Sim.Foundation;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Hacs.Sim;
 using NUnit.Framework;
 
@@ -146,8 +147,11 @@ namespace Hacs.Story.Tests
         public void WhatARestMovesIsTheLevelsSetting()
         {
             DataNode root = StoryFiles.Content.Parse("stories/yard/level.json");
-            string text = StoryFiles.Content.Read("stories/yard/level.json").Replace("\"rest_moves\": [\n      \"bell\",\n      \"tide\"\n    ]", "\"rest_moves\": [\"bell\"]").Replace("\"dead_stay_dead\": false", "\"dead_stay_dead\": true");
-            Assert.That(text, Is.Not.EqualTo(StoryFiles.Content.Read("stories/yard/level.json")));
+            // (whatever ends the file's lines on this machine)
+            string bellAlone = Regex.Replace(StoryFiles.Content.Read("stories/yard/level.json"), "\"rest_moves\":\\s*\\[\\s*\"bell\",\\s*\"tide\"\\s*\\]", "\"rest_moves\": [\"bell\"]");
+            Assert.That(bellAlone, Is.Not.EqualTo(StoryFiles.Content.Read("stories/yard/level.json")));
+            string text = bellAlone.Replace("\"dead_stay_dead\": false", "\"dead_stay_dead\": true");
+            Assert.That(text, Is.Not.EqualTo(bellAlone));
             StoryLevel level = StoryLevel.Of(Data.Parse(text, "yard-variant"));
             StoryRun run = StoryRun.Begin(level);
             run.Facts.Dead.Add("g1");
