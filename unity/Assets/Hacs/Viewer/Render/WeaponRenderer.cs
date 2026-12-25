@@ -251,7 +251,7 @@ namespace Hacs.Viewer
             if (!WeaponPlacement.Weapon(arms, i * 9, out Matrix4x4 matrix)) return;
             Batch(_weaponMesh[kind]).Add(matrix, _weaponTint[kind]);
             // (a Scots soldier's sword has its basket: BasketHilt)
-            if (!held || _source.Weapons[kind].Kind != BasketHilt.Sword || i >= _source.Fighters.Count || !BasketHilt.Wears(_source.Fighters[i].Dress)) return;
+            if (!held || _source.Weapons[kind].Kind != BasketHilt.Sword || i >= _source.FighterCount || !BasketHilt.Wears(_source.Fighter(i).Dress)) return;
             if (_basket == null) { _basket = new InstanceBatch(BasketHilt.Make(), _material, _shadows); _used.Add(_basket); }
             _basket.Add(matrix, new Color32(255, 255, 255, 255));
         }
