@@ -600,7 +600,8 @@ namespace Hacs.Viewer
                 bool helmet = name == "headgear";
                 double widen = helmet && members[0].Fitted && head.Breadth > members[0].Breadth ? head.Breadth / members[0].Breadth : 1;
                 Group g = GroupOf(members, members[0].FitKind, widen);
-                FitResult done = FitGroup(head, g, r);
+                // (a cage stands clear of the head all round and is locked on it: it is not lifted off the eyes nor drawn in, as a hat is)
+                FitResult done = members[0].FitKind == "branks" ? new FitResult() : FitGroup(head, g, r);
                 fit.Groups.Add(name);
                 fit.Results.Add(done);
                 fit.Widens.Add(widen);

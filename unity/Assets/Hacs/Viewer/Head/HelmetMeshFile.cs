@@ -21,10 +21,23 @@ namespace Hacs.Viewer
 
         private readonly Dictionary<string, int> _at = new Dictionary<string, int>();
 
-        public HelmetPiece[] Pieces { get; }
+        public HelmetPiece[] Pieces { get; private set; }
         /// <summary>The inflated file (round 22: null unless asked for, <c>keepRaw</c>; every piece's arrays are copied out of it, and on the Mono heap
         /// it was the looks' 64 MB and the replays' helmets' 44 MB again, scanned at every collection; the tests that hash the bytes keep it).</summary>
         public byte[] Raw { get; }
+
+        /// <summary>A piece made in code (<see cref="MadeHeads"/>) put after the file's own, before anything has counted them; its index.</summary>
+        internal int Add(HelmetPiece piece)
+        {
+            int at = Pieces.Length;
+            HelmetPiece[] all = Pieces;
+            Array.Resize(ref all, at + 1);
+            all[at] = piece;
+            piece.Index = at;
+            Pieces = all;
+            _at[piece.Key] = at;
+            return at;
+        }
 
         public int IndexOf(string key) => _at.TryGetValue(key, out int at) ? at : -1;
 

@@ -1,7 +1,13 @@
 {
  "about": "Unity-owned additions to the loft's tables (gen-loftdata.mjs merges them over the web's: an object merged key by key, anything else replaced). Baked into Resources/hacs-loftdata.bytes; edit here, then run node unity/Tools~/gen-loftdata.mjs.",
  "tables": {
+   "CLOTH_BY_OUTFIT": {"scotsFolk": {"top.longsleeve": "wool", "bottom.tights": "wool", "bottom.gown": "wool"}, "scotsGarrison": {"top.longsleeve": "wool", "bottom.tights": "wool", "bottom.gown": "wool"}, "scotsBuff": {"top.longsleeve": "wool", "bottom.tights": "wool", "bottom.gown": "wool"}, "scotsPike": {"top.longsleeve": "wool", "bottom.tights": "wool", "bottom.gown": "wool"}, "scotsHarness": {"top.longsleeve": "wool", "bottom.tights": "wool", "bottom.gown": "wool"}, "scotsBranks": {"top.longsleeve": "linen", "bottom.tights": "wool", "bottom.gown": "wool"}},
+   "ARMOUR_COVERAGE": {"scotsCoat": ["plate"], "scotsPlaid": ["plate"], "scotsBandolier": ["plate"], "scotsJerkin": ["plate"], "scotsFisher": ["plate"], "scotsApron": ["plate"], "scotsShirt": ["plate"], "scotsKerchief": ["plate"], "scotsShawl": ["plate"], "scotsBuff": ["plate"], "scotsBuffBandolier": ["plate"], "scotsPike": ["munitionPlate", "plate"], "scotsHarness": ["munitionPlate", "plate"]},
+   "ARMOUR_TILES": {"scotsPike": {"steel": "munitionPlate"}, "scotsHarness": {"steel": "munitionPlate"}},
+   "OUTFIT_STATION": {"scotsFolk": "labourer", "scotsGarrison": "labourer", "scotsBuff": "soldier", "scotsPike": "soldier", "scotsHarness": "soldier", "scotsBranks": "destitute"},
+   "LOFT": {"gowns": {"petticoat": {"hem": 1.72, "flare": 0.5, "depthFlare": 0.75, "hips": 0.3, "bell": 1, "flutes": [14, 0.05], "rings": 12, "sides": 64, "hemBand": 0, "apron": 0.55}}},
   "TOPS": {
+   "scotsJacket": {"hem": -0.1, "neck": 0.93, "loose": 1.08, "sleeve": 1.6, "sleeveLoose": 1.2, "skirt": 0.14, "skirtFlare": 0.3, "unbelted": true},
    "mingRobe": {
     "hem": -0.1,
     "neck": 0.97,
@@ -18,11 +24,20 @@
    }
   },
   "CLOTH_GARMENTS": {
+   "head": {"blueBonnet": "rib", "broadHat": "felt", "kerch": "linen", "branks": "none"},
+   "armor": {"scotsCoat": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsPlaid": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsBandolier": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsJerkin": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsFisher": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsApron": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsShirt": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsKerchief": {"*": "linen", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsShawl": {"*": "woolTabby", "armor": "none", "leather": "leather", "lace": "none", "gold": "none"}, "scotsBuff": {"*": "woolTabby", "armor": "none", "leather": "hide", "lace": "leather", "gold": "none"}, "scotsBuffBandolier": {"*": "woolTabby", "armor": "none", "leather": "hide", "lace": "leather", "gold": "none"}, "scotsPike": {"*": "woolTabby", "armor": "none", "leather": "hide", "lace": "leather", "gold": "none"}, "scotsHarness": {"*": "woolTabby", "armor": "none", "leather": "hide", "lace": "leather", "gold": "none"}},
    "top": {
+    "scotsJacket": "wool",
     "mingRobe": "woolTabby"
    }
   },
   "WEARS": {
+   "scotsFolk": {"top": {"drape": "doublet"}, "bottom": {"drape": "hose"}},
+   "scotsGarrison": {"top": {"drape": "doublet"}, "bottom": {"drape": "hose"}},
+   "scotsBuff": {"top": {"drape": "doublet"}, "bottom": {"drape": "hose"}},
+   "scotsPike": {"top": {"drape": "doublet"}, "bottom": {"drape": "hose"}},
+   "scotsHarness": {"top": {"drape": "doublet"}, "bottom": {"drape": "hose"}},
+   "scotsBranks": {"top": {"drape": "doublet"}, "bottom": {"drape": "hose"}},
    "ronin": { "top": { "drape": "kosode" } },
    "kensei": { "top": { "drape": "kosode" } },
    "ashigaru": {
