@@ -122,7 +122,8 @@ class Ground:
                     if not (lim[0] <= k[0] < lim[2] and lim[1] <= k[1] < lim[3]): continue
                     if di and dj and not (self.floors((n[0] + di, n[1]), n[2], high, drop) and self.floors((n[0], n[1] + dj), n[2], high, drop)): continue
                     for t in self.floors(k, n[2], high, drop):
-                        c = cost[n] + math.hypot(di, dj) * self.CELL + abs(t - n[2]) + (0 if self.free(k, t, high) else 0.25)
+                        # (creeping is some five times as slow as walking: only where he must)
+                        c = cost[n] + math.hypot(di, dj) * self.CELL * (5 if high < self.MAN and not self.floors(k, n[2], self.MAN, drop) else 1) + abs(t - n[2]) + (0 if self.free(k, t, high) else 0.25)
                         m = (k[0], k[1], t)
                         if c < cost.get(m, 1e9) - 1e-9:
                             cost[m], came[m] = c, n
@@ -134,6 +135,9 @@ class Ground:
         kept, i = [line[0]], 0
         while i < len(line) - 1:
             j = min(len(line) - 1, i + 160)
+            if high < self.MAN:   # (a piece is all creeping or all walking)
+                low = bool(self.floors(line[i + 1][:2], line[i + 1][2], self.MAN, drop))
+                j = next((k - 1 for k in range(i + 2, j + 1) if bool(self.floors(line[k][:2], line[k][2], self.MAN, drop)) != low), j)
             while j > i + 1 and not self.straight(line[i], line[j], high, drop): j -= 1
             kept.append(line[j])
             i = j
@@ -330,7 +334,7 @@ sounds = [{"kind": "beam", "at": [41, 19.2], "y": 1.5, "reach": 26, "every": [55
 place = {
     "version": 1, "kind": "story-place", "id": "lastnight", "source": "Tools~/story/make_lastnight_place.py", "frame": "the town's own numbers: x east, z south, streets at y 0",
     "climate": "pyongyangNight", "ground_chill": True, "start": {"at": [20.75, 0.85, 28.7], "facing": -0.9, "low": True},
-    "opening": {"path": [[40, 4], [50, 4], [70, 3], [86, 2], [110, 2], [134, 2]], "speed": 4, "from": 4, "breath": 0.8, "calls": 28, "heard": 170, "black": [7, 6]},
+    "opening": {"path": [[40, 4], [50, 4], [70, 3], [86, 2], [110, 2], [134, 2]], "speed": 4, "from": 4, "breath": 0.8, "calls": 18, "heard": 170, "black": [7, 6]},
     "areas": {
         "house": {"at": [22.2, 27.8], "size": [9.8, 5.0]}, "hide1": {"at": [48, 48], "size": [3.4, 3.4], "y": [-1.5, 0.7]}, "hide2": {"at": [42.7, 113.2], "size": [11.6, 11.0], "y": [-1.5, 0.9]},
         "burnt": {"at": [52, 18], "size": [90, 48.2]}, "market": {"at": [52, 71], "size": [90, 57.6]},
@@ -351,7 +355,7 @@ level = {
                  "men_most": 40, "context": ["rest", "act", "take", "open"]},
     "tides": ["none"],
     "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "talk": 36, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
-              "patrol_pace": 0.7, "home_pace": 0.8},
+              "patrol_pace": 0.7, "home_pace": 1},
     "areas": [area("house", fire=True), area("burnt"), area("market"), area("hide1", fire=True), area("river"), area("hide2", fire=True), area("bank"), area("ice"), area("far")],
     "links": [{"a": a, "b": b} for a, b in (("house", "burnt"), ("burnt", "market"), ("market", "hide1"), ("market", "river"), ("river", "hide2"), ("river", "bank"), ("bank", "ice"), ("ice", "far"))],
     "flags": ["is_father", "is_daughter"],
@@ -368,13 +372,14 @@ proof = {}
 for name, points in WAYS.items():
     legs, y = [], 0.85
     for a, b in zip(points, points[1:]):
-        w, how = land.way(a, b, ya=y, drop=1.4), "walk"
-        if w is None: w, how = land.way(a, b, land.LOW, ya=y, drop=1.4), "creep"
+        w, how = land.way(a, b, land.LOW, ya=y, drop=1.4), "creep"
         if w is None: print("WAY %s: none from %s to %s, not even creeping" % (name, a, b)); y = 0.0; continue
-        legs.append({"how": how, "points": w})
+        # (each point: where, its floor, and whether he creeps to it)
+        def creeps(p, q): return how == "creep" and not land.floors(land.cell([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]), max(p[2], q[2]), land.MAN, 1.4)
+        legs.append({"how": how, "points": [w[0] + [0]] + [q + [int(creeps(p, q))] for p, q in zip(w, w[1:])]})
         y = w[-1][2]
     proof[name] = legs
-    print("way %-7s %4.0f m, of it legs with creeping %3.0f m" % (name, sum(long(l["points"]) for l in legs), sum(long(l["points"]) for l in legs if l["how"] == "creep")))
+    print("way %-7s %4.0f m, creeping %3.0f m of it" % (name, sum(long(l["points"]) for l in legs), sum(math.dist(p[:2], q[:2]) for l in legs for p, q in zip(l["points"], l["points"][1:]) if q[3])))
 
 os.makedirs(OUT, exist_ok=True)
 for name, doc in (("place.json", place), ("level.json", level), ("place-ground.json", ground), ("ways.json", {"version": 1, "kind": "story-ways", "ways": proof})):
