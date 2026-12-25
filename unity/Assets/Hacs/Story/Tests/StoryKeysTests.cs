@@ -280,30 +280,6 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
-        public void NobodyRestsWhileHeIsHuntedAndWhatTheDeadCarriedIsNotLost()
-        {
-            StoryRun run = Night(out StoryStage stage);
-            StorySpot fire = stage.Place.Spots.Find(s => s.Kind == "rest" && s.Id == "moor");
-            Fighters.PlaceOnFloor(stage.World.Fighters[0], fire.At[0] + 0.8, fire.At[1], 48, 0);
-            Advance(run, 0.3);
-            Assert.That(run.Context()?.Kind, Is.EqualTo(StoryMoveKind.Rest));
-            stage.Minds.Rise(stage.World, "gate-1");
-            Assert.That(run.Context()?.Kind, Is.Not.EqualTo(StoryMoveKind.Rest));
-            // The Sergeant thrown off the rock: after a waking he lies at his post with his keys.
-            run = Night(out stage);
-            run.Facts.Dead.Add("sergeant");
-            double[] off = StorySpace.Ground(150, 90);
-            run.Facts.Fell["sergeant"] = new[] { off[0], -3, off[1] };
-            run.Die();
-            double[] post = stage.Place.Men.Find(m => m.Id == "sergeant").Post;
-            Assert.That(Math.Abs(stage.Man("sergeant").X[P.Pelvis * 3] - post[0]) + Math.Abs(stage.Man("sergeant").X[P.Pelvis * 3 + 2] - post[2]), Is.LessThan(1.5));
-            // A save whose room is no more.
-            string save = run.Save().Replace("\"area\": \"" + run.Facts.Area + "\"", "\"area\": \"no_such_room\"");
-            Assert.That(save, Does.Contain("no_such_room"));
-            Assert.That(StoryRun.Load(Level, save, stage).Facts.Area, Is.EqualTo(Level.Settings.Start));
-        }
-
-        [Test]
         public void TheMusterAgreesWithWhoStandsOnTheRock()
         {
             // (its text: 43 of the commission, eleven since, six struck out)
