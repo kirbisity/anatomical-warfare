@@ -33,6 +33,70 @@ namespace Hacs.Sim.Physics
         /// spring as fast as its inertia allows (stiffer in two hands), its weight pulling the point down; in two hands the off hand is
         /// held to the handle a grip behind the main one. The caller passes the weapon (fighter.Weapon or fighter.OffWeapon).
         /// </summary>
+        /// <summary>A weapon is turned off its bearer's own body about the hand by what of it lies further than this from the hand (m): nearer, the hand is the body's own.</summary>
+        private const double OwnClear = 0.1;
+
+        /// <summary>
+        /// A weapon carried in one hand does not lie through the man who carries it: where its line from the hand (past OwnClear) to
+        /// the point comes inside his own trunk or a thigh (their capsules, with its own radius), the hand and wrist turn it about the
+        /// hand by the least that brings it to the surface, the way out square to the weapon, and the spin that was carrying it in is
+        /// taken off. `dir` is turned where it lies. Not in its own stroke (where a blow goes is the stroke's), nor in two hands.
+        /// </summary>
+        private static void KeepOffOwnBody(Tables t, Fighter fighter, Weapon weapon, int main, double[] dir)
+        {
+            WeaponSpec spec = weapon.Spec;
+            double length = N(spec.Length);
+            if (!(length > OwnClear)) return;
+            double[] x = fighter.X;
+            double hx = x[main * 3], hy = x[main * 3 + 1], hz = x[main * 3 + 2];
+            System.Collections.Generic.List<CapsuleCacheList> list = Capsules.Of(t, fighter);
+            for (int at = 0; at < list.Count; at += 1)
+            {
+                CapsuleCacheList capsule = list[at];
+                // (His trunk and his thighs, "trunk", "lThigh", "rThigh": told by a letter, this being asked of every man every substep.)
+                string key = capsule.Key;
+                if (!(key.Length == 5 && key[0] == 't') && !(key.Length == 6 && key[1] == 'T')) continue;
+                int a = (int)capsule.A * 3, b = (int)capsule.B * 3;
+                // (The part's far end as Capsules.CapsuleEnds has it.)
+                double share = capsule.BLength ?? 0;
+                if (share == 0 || double.IsNaN(share)) share = 1;
+                double ax = x[a], ay = x[a + 1], az = x[a + 2];
+                double ex = (x[b] - ax) * share, ey = (x[b + 1] - ay) * share, ez = (x[b + 2] - az) * share;
+                // (The nearest points of the two lines, each kept to its own span: the weapon's from OwnClear to its point, the part's.)
+                double rx = hx - ax, ry = hy - ay, rz = hz - az;
+                double ee = ex * ex + ey * ey + ez * ez, de = dir[0] * ex + dir[1] * ey + dir[2] * ez;
+                double dr = dir[0] * rx + dir[1] * ry + dir[2] * rz, er = ex * rx + ey * ry + ez * rz;
+                double denominator = ee - de * de;
+                double s = denominator > 1e-9 ? (de * er - dr * ee) / denominator : OwnClear;
+                s = Js.Max(OwnClear, Js.Min(length, s));
+                double u = ee > 1e-9 ? Js.Max(0, Js.Min(1, (er + s * de) / ee)) : 0;
+                s = Js.Max(OwnClear, Js.Min(length, u * de - dr));
+                double nx = rx + dir[0] * s - ex * u, ny = ry + dir[1] * s - ey * u, nz = rz + dir[2] * s - ez * u;
+                double apart = JsMath.Sqrt(nx * nx + ny * ny + nz * nz);
+                double inside = capsule.Radius + N(spec.Radius) - apart;
+                if (!(inside > 0)) continue;
+                // (The way out, square to the weapon; through the part's very middle, the way he faces.)
+                if (!(apart > 1e-6)) { nx = JsMath.Sin(fighter.Yaw); ny = 0; nz = JsMath.Cos(fighter.Yaw); }
+                double along = nx * dir[0] + ny * dir[1] + nz * dir[2];
+                double ox = nx - dir[0] * along, oy = ny - dir[1] * along, oz = nz - dir[2] * along;
+                double square = JsMath.Sqrt(ox * ox + oy * oy + oz * oz);
+                if (!(square > 1e-6)) continue;
+                ox /= square; oy /= square; oz /= square;
+                double angle = Js.Min(1, inside / s);
+                double cos = JsMath.Cos(angle), sin = JsMath.Sin(angle);
+                dir[0] = dir[0] * cos + ox * sin;
+                dir[1] = dir[1] * cos + oy * sin;
+                dir[2] = dir[2] * cos + oz * sin;
+                double[] spin = weapon.Spin;
+                if (spin != null)
+                {
+                    double tx = dir[1] * oz - dir[2] * oy, ty = dir[2] * ox - dir[0] * oz, tz = dir[0] * oy - dir[1] * ox;
+                    double going = spin[0] * tx + spin[1] * ty + spin[2] * tz;
+                    if (going < 0) { spin[0] -= tx * going; spin[1] -= ty * going; spin[2] -= tz * going; }
+                }
+            }
+        }
+
         public static void UpdateWeapon(World world, Fighter fighter, double h, Weapon weapon)
         {
             Tables t = world.Tables;
@@ -121,6 +185,8 @@ namespace Hacs.Sim.Physics
                     if (further > 0) weapon.Spin = DifferenceInto(weapon.NextSpin(), weapon.Spin, v.Scale(axisBack, further));
                 }
             }
+            // (Carried in one hand, not striking: the hand and wrist keep it off his own trunk and thighs.)
+            if (able && !twoHands && Arms.StrokeOf(fighter, weapon) == null) KeepOffOwnBody(t, fighter, weapon, main, dir);
             if (twoHands)
             {
                 // The off hand on the handle, shared by the hands' inverse masses; on a polearm the shaft slides through the front hand.
