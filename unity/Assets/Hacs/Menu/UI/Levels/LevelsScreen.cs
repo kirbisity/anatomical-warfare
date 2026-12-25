@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Hacs.Prefs;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Hacs.Menu.UI
 {
-    /// <summary>The two parts of the tutorial the card switches between (menu.js tutorialCard).</summary>
-    public enum TutorialPart { Yard, Battle }
 
     /// <summary>
     /// Battle Mode (src/menu.js levels()): the head, the custom battle and the tutorial across the top, and the wars below, each a card
@@ -30,20 +29,23 @@ namespace Hacs.Menu.UI
         private readonly IReadOnlyDictionary<string, Texture2D> _images;
         private readonly ScreenHead _head;
         private readonly VisualElement _wars, _duels, _customCard, _tutorialCard;
-        private readonly Button _yard, _battle;
         private readonly Label _tutorialKicker, _tutorialName, _tutorialNote;
         private readonly List<Label> _kickers = new List<Label>();
         private readonly List<Label> _counts = new List<Label>();
         private readonly List<VisualElement> _topCards = new List<VisualElement>();
         private readonly List<VisualElement> _duelCards = new List<VisualElement>();
         private readonly List<(VisualElement Card, VisualElement Thumb)> _warCards = new List<(VisualElement, VisualElement)>();
-        private TutorialPart _part;
+        private string _part;
+        private readonly bool _warsFirst;
+        private readonly string _firstBattle;
+        private readonly Button[] _parts;
+        private static readonly string[] Lessons = { NewcomerPath.Basics, NewcomerPath.BattleLesson, NewcomerPath.Arms };
         private float _width, _height;
 
         /// <param name="images">The posters by file name without extension (a battle's key, `custom`); a card whose key has none shows no picture.</param>
         /// <param name="part">The tutorial's part the card opens on: the session's (menu.js `tutorialPart`), which the owner keeps through `TutorialPartChanged`.</param>
         public LevelsScreen(VisualTreeAsset layout, Strings strings, MenuCatalog catalog, Emblems emblems, Texture2D emblemSheet,
-            IReadOnlyDictionary<string, Texture2D> images, TutorialPart part)
+            IReadOnlyDictionary<string, Texture2D> images, string part, bool basicsDone = true, string firstBattle = null)
         {
             _strings = strings;
             _catalog = catalog;
@@ -51,6 +53,7 @@ namespace Hacs.Menu.UI
             _emblemSheet = emblemSheet;
             _images = images;
             _part = part;
+            _firstBattle = firstBattle;
 
             Root = layout.CloneTree();
             Root.StretchToParentSize();
@@ -60,8 +63,7 @@ namespace Hacs.Menu.UI
             _duels = Root.Q("duels");
             _customCard = Root.Q("custom");
             _tutorialCard = Root.Q("tutorial");
-            _yard = Root.Q<Button>("part-yard");
-            _battle = Root.Q<Button>("part-battle");
+            _parts = new[] { Root.Q<Button>("part-yard"), Root.Q<Button>("part-battle"), Root.Q<Button>("part-arms") };
             _tutorialKicker = _tutorialCard.Q<Label>(className: "kicker");
             _tutorialName = _tutorialCard.Q<Label>(className: "name");
             _tutorialNote = _tutorialCard.Q<Label>(className: "note");
@@ -77,10 +79,11 @@ namespace Hacs.Menu.UI
             _customCard.Q<CornerBrackets>().GrowOn(_customCard, HoverCornerLength);
             _tutorialCard.Q<CornerBrackets>().GrowOn(_tutorialCard, HoverCornerLength);
             ((Button)_customCard).clicked += () => CustomChosen?.Invoke();
-            _yard.clicked += () => SelectPart(TutorialPart.Yard);
-            _battle.clicked += () => SelectPart(TutorialPart.Battle);
-            _yard.parent.Pad(PadMarks.Tabs);
-            _customCard.Pad(PadMarks.First);
+            for (int i = 0; i < _parts.Length; i++) { string lesson = Lessons[i]; _parts[i].clicked += () => SelectPart(lesson); }
+            _parts[0].parent.Pad(PadMarks.Tabs);
+            // (a pad starts at the tutorial until it is done, then at the war of his first battle, later at the first war)
+            if (!basicsDone) Root.Q<Button>("start").Pad(PadMarks.First);
+            _warsFirst = basicsDone;
             Root.Q<Button>("start").clicked += () => TutorialStarted?.Invoke(_part);
 
             Root.RegisterCallback<GeometryChangedEvent>(e =>
@@ -103,10 +106,10 @@ namespace Hacs.Menu.UI
         public event Action CustomChosen;
 
         /// <summary>The tutorial's Start was pressed, for the part shown.</summary>
-        public event Action<TutorialPart> TutorialStarted;
+        public event Action<string> TutorialStarted;
 
         /// <summary>The tutorial card was switched to a part (menu.js: `tutorialPart = key`); the owner keeps it for the session.</summary>
-        public event Action<TutorialPart> TutorialPartChanged;
+        public event Action<string> TutorialPartChanged;
 
         /// <summary>A duel's card was pressed (its key in Duels): the live game's bouts (slice LS5).</summary>
         public event Action<string> DuelChosen;
@@ -151,8 +154,7 @@ namespace Hacs.Menu.UI
 
             _kickers.Add(_tutorialKicker);
             _tutorialName.text = _strings.T("menu.levels.yard.title");
-            _yard.Q<Label>().text = _strings.T("menu.levels.tutorial.yard");
-            _battle.Q<Label>().text = _strings.T("menu.levels.tutorial.battle");
+            for (int i = 0; i < _parts.Length; i++) _parts[i].Q<Label>().text = HudWords.Of(_strings.Lang, "lesson." + Lessons[i]);
             Root.Q<Button>("start").Q<Label>().text = _strings.T("menu.levels.tutorial.start");
             ShowPart();
             _topCards.Add(_tutorialCard);
@@ -185,7 +187,7 @@ namespace Hacs.Menu.UI
                 card.Add(glyph);
                 var words = new VisualElement { pickingMode = PickingMode.Ignore };
                 words.AddToClassList("words");
-                var kicker = new Label { userData = duel.Live ? duel.KickerIn(_strings) : "NOT LIVE YET" };
+                var kicker = new Label { userData = duel.KickerIn(_strings) };
                 kicker.AddToClassList("kicker");
                 _kickers.Add(kicker);
                 words.Add(kicker);
@@ -206,16 +208,15 @@ namespace Hacs.Menu.UI
         // The tutorial card on its part: the glyph, the kicker and the note (PARTS in tutorialCard()), and which tab is on.
         private void ShowPart()
         {
-            bool yard = _part == TutorialPart.Yard;
-            _tutorialCard.Q<IconElement>("tutorial-glyph").icon = yard ? "target" : "banner";
-            _tutorialKicker.userData = _strings.T(yard ? "menu.levels.yard.kicker" : "menu.levels.battleTutorial.title").ToUpperInvariant();
-            _tutorialNote.text =_strings.T(yard ? "menu.levels.yard.text" : "menu.levels.battleTutorial.text");
-            _yard.EnableInClassList("on", yard);
-            _battle.EnableInClassList("on", !yard);
+            bool basics = _part == NewcomerPath.Basics, arms = _part == NewcomerPath.Arms;
+            _tutorialCard.Q<IconElement>("tutorial-glyph").icon = basics ? "target" : arms ? "bow" : "banner";
+            _tutorialKicker.userData = (basics ? _strings.T("menu.levels.yard.kicker") : arms ? HudWords.Of(_strings.Lang, "lesson.arms.kicker") : _strings.T("menu.levels.battleTutorial.title")).ToUpperInvariant();
+            _tutorialNote.text = basics || arms ? HudWords.Of(_strings.Lang, "lesson." + _part + ".text") : _strings.T("menu.levels.battleTutorial.text");
+            for (int i = 0; i < _parts.Length; i++) _parts[i].EnableInClassList("on", Lessons[i] == _part);
             Track();
         }
 
-        private void SelectPart(TutorialPart part)
+        private void SelectPart(string part)
         {
             _part = part;
             ShowPart();
@@ -228,6 +229,7 @@ namespace Hacs.Menu.UI
         {
             _wars.Clear();
             _warCards.Clear();
+            bool holdsFirst = _catalog.Wars().Any(each => each.BattleKeys.Contains(_firstBattle));
             foreach (War war in _catalog.Wars())
             {
                 var card = new Button { name = "war-" + war.Key };
@@ -239,6 +241,7 @@ namespace Hacs.Menu.UI
                 corners.AddToClassList("corners");
                 card.Add(corners);
                 corners.GrowOn(card, HoverCornerLength);
+                if (_warsFirst && (_firstBattle != null && holdsFirst ? war.BattleKeys.Contains(_firstBattle) : _warCards.Count == 0)) card.Pad(PadMarks.First);
                 card.clicked += () => WarChosen?.Invoke(war.Key);
 
                 string count = _strings.T(war.BattleKeys.Count == 1 ? "menu.levels.count.one" : "menu.levels.count",

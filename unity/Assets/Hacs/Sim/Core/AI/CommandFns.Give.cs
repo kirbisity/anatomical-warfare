@@ -197,11 +197,13 @@ namespace Hacs.Sim.AI
             // Only his side's commander gives it orders; nobody gives a side that fights by doctrine any (doctrine.js).
             if (!BattleGeneralFns.IsCommander(world, by) || ByDoctrine(d, world, by)) return null;
             // (The last charge made, the men are past hearing another order.)
-            if (FinalChargeFns.FinalChargeMade(world, by.Corner)) return null;
-            if (kind == "form" && !(world.FormPlaces != null && world.FormPlaces.TryGetValue(by.Corner, out OrderedMap<string, double[]> own) && own != null)) return null;
+            if (FinalChargeFns.FinalChargeMade(world, by.Corner)) { Refuse(world, by.Id, kind, "lastCharge"); return null; }
+            if (kind == "form" && !(world.FormPlaces != null && world.FormPlaces.TryGetValue(by.Corner, out OrderedMap<string, double[]> own) && own != null)) { Refuse(world, by.Id, kind, "noPlaces"); return null; }
             bool listed = false;
             foreach (CommandOrdersTableItem entry in OrdersFor(d, world, by.Corner, group)) if (entry.Kind == kind) { listed = true; break; } // js-for-of (some)
-            if (!listed) return null;
+            if (!listed) { Refuse(world, by.Id, kind, group == "horse" ? "horse" : "noPlaces"); return null; }
+            // (It stands all the same: a man who comes to himself hears it then.)
+            if (kind != "free" && !AnyHears(world, by, group)) Refuse(world, by.Id, kind, "nobody");
             Rally(d, world, by);
             if (!world.GroupCommands.TryGetValue(by.Corner, out GroupCommand arms) || arms == null) world.GroupCommands[by.Corner] = arms = NewArms();
             if (group == "horse") OrderHorse(d, world, by.Corner, kind);
@@ -240,6 +242,30 @@ namespace Hacs.Sim.AI
             }
             else SetArm(arms, group, command);
             return command;
+        }
+
+        /// <summary>An order given and not done, noted for the screen (Unity's own: they were dropped without a word). The same standing order is told once.</summary>
+        private static void Refuse(World world, double by, string kind, string why, double serial = 0)
+        {
+            // (Only the man played is told: a computer general's refused order would have hidden the player's own, and been told as his to whoever then took that general's command.)
+            bool played = false;
+            for (int i = 0; i < world.Fighters.Count && !played; i++) played = world.Fighters[i].Id == by && world.Fighters[i].Player == true;
+            if (!played) return;
+            OrderRefusal last = world.Refused;
+            if (serial > 0 && last != null && last.Serial == serial && last.Why == why) return;
+            world.Refused = new OrderRefusal { Kind = kind, Why = why, By = by, At = world.Time, Serial = serial, Number = (last?.Number ?? 0) + 1 };
+        }
+
+        // Whether any man of that arm but himself is in a state to hear him (the horse take theirs in the saddle: OrderHorse).
+        private static bool AnyHears(World world, Fighter by, string group)
+        {
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter man = world.Fighters[i];
+                if (ReferenceEquals(man, by) || man.Corner != by.Corner || !HearsOrders(world, man) || (group != "all" && GroupOf(man) != group)) continue;
+                if (InStateToHear(man) || (man.Mount != null && man.State == "up" && man.Panicked != true && man.Fled != true)) return true;
+            }
+            return false;
         }
 
         /// <summary>structuredClone of a map of places ([x, z] by id).</summary>

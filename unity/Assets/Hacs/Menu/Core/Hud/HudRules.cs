@@ -23,6 +23,41 @@ namespace Hacs.Menu
         }
     }
 
+    /// <summary>
+    /// What wears a man and his horse down, in as few words as say it, and nothing while all is well (null). Shares 0..1: the blood lost of what fells him, the blows to his head of
+    /// what knocks him out, the horse's harm (1: down) and its wind spent. His own state comes first, the horse's after it.
+    /// </summary>
+    public static class WearWords
+    {
+        public static string Blood(double lost) => lost >= 0.7 ? "wear.blood3" : lost >= 0.4 ? "wear.blood2" : lost >= 0.15 ? "wear.blood1" : null;
+        public static string Head(double shaken) => shaken >= 0.75 ? "wear.head3" : shaken >= 0.45 ? "wear.head2" : shaken >= 0.2 ? "wear.head1" : null;
+
+        /// <summary>The horse's harm in a word's key: down, lame, bleeding fast, hurt.</summary>
+        public static string Horse(double harm, bool bleeding, bool lame, bool down) =>
+            down ? "wear.horseDown" : lame ? "wear.horseLame" : bleeding ? "wear.horseBleeding" : harm >= 0.25 ? "wear.horseHurt" : null;
+
+        public static string Wind(double spent, bool down) => down ? null : spent >= 0.8 ? "wear.horseSpent" : spent >= 0.5 ? "wear.horseTired" : null;
+
+        /// <summary>True where it may be the end of him or of the ride: said in the warning colour's stronger one.</summary>
+        public static bool Bad(string key) => key == "wear.blood3" || key == "wear.head3" || key == "wear.horseDown";
+
+        /// <summary>Two states on one line, either of them null; null for neither.</summary>
+        public static string Line(Lang lang, string one, string two)
+        {
+            if (one == null && two == null) return null;
+            if (one == null || two == null) return HudWords.Of(lang, one ?? two);
+            return HudWords.Of(lang, one) + " \u00b7 " + HudWords.Of(lang, two);
+        }
+    }
+
+    /// <summary>The mark over a general: small, gone near the eye (the man himself is seen there) and whole from a little way off.</summary>
+    public static class GeneralMarkRules
+    {
+        /// <summary>Metres over his head; its size on the screen (panel px); it fades in between these distances from the eye (m).</summary>
+        public const float Lift = 0.5f, Size = 24f, None = 5f, Whole = 10f;
+        public static float Strength(float distance) => distance <= None ? 0f : distance >= Whole ? 0.9f : 0.9f * (distance - None) / (Whole - None);
+    }
+
     /// <summary>An arm's mood from its fear (0..1: a man breaks near 0.86) and its broken: the unit card's word.</summary>
     public static class Mood
     {

@@ -6,17 +6,17 @@
   "floors": {
     "main": {
       "at": [0, 0],
-      "halfX": 50,
+      "halfX": 65,
       "halfZ": 11.5
     },
     "agincourt": {
       "at": [0, 0],
-      "halfX": 50,
+      "halfX": 65,
       "halfZ": 11.5,
       "soft": [
         {
           "preset": "ploughed-mud",
-          "x": [-50, 50],
+          "x": [-65, 65],
           "z": [-11.5, 11.5]
         }
       ]

@@ -132,6 +132,13 @@ namespace Hacs.Player
             _sector = sector;
         }
 
+        /// <summary>The wheel aimed at the order <paramref name="kind"/> (the proof's walk).</summary>
+        public void WheelTo(string kind)
+        {
+            float turn = Array.IndexOf(Sectors, kind) * Mathf.PI * 2f / Sectors.Length;
+            WheelAim(new Vector2(Mathf.Sin(turn), -Mathf.Cos(turn)));
+        }
+
         /// <summary>The next of the shapes the arm may take.</summary>
         public void WheelShape(int step)
         {

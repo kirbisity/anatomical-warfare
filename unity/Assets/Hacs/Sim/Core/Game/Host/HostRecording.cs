@@ -28,6 +28,9 @@ namespace Hacs.Game.Host
             var fresh = new ControlOrders();
             Orders.Actions = null;
             Orders.Evasions = null;
+            Orders.FreeSince = 0;
+            Orders.GuardWas = false;
+            Orders.GuardOwed = null;
             Orders.Holds = null;
             Orders.StepOut = null;
             Orders.AutoCharged = null;
@@ -103,6 +106,7 @@ namespace Hacs.Game.Host
                     case "line": request.Line = x.IsNull ? null : x.Text(); break;
                     case "point": request.Point = x.IsNull ? null : Vector(x); break;
                     case "readied": request.Readied = x.IsNull ? (bool?)null : x.Bool(); break;
+                    case "held": request.Held = x.Bool(); break;
                     default: throw new FormatException("a request's " + member.Key + ": a key the C# request has no field for");
                 }
             }
@@ -223,6 +227,7 @@ namespace Hacs.Game.Host
             if (r.Line != null) j.Value("line", r.Line);
             if (r.Point != null) Numbers(j.Key("point"), r.Point);
             if (r.Readied != null) j.Value("readied", r.Readied.Value);
+            if (r.Held) j.Value("held", true);
             j.Close();
         }
 

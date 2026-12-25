@@ -53,12 +53,14 @@ namespace Hacs.Player
 
         private IEnumerator UiPath(string path) =>
             path == "film" ? WalkFilm() : path == "quiet" ? WalkQuiet() : path == "pick" ? WalkPick() : path.StartsWith("portrait-", StringComparison.Ordinal) ? WalkPortrait(path.Substring(9)) : path == "uipad" ? WalkPad() : path == "uiduel" ? WalkUiDuel() : path == "uifall" ? WalkUiFall() : path == "uicost" ? WalkUiCost()
+            : path.StartsWith("uiorders-", StringComparison.Ordinal) ? WalkUiOrders(path.Substring(9))
             : path.StartsWith("uihands-", StringComparison.Ordinal) ? WalkUiHands(path.Substring(8))
             : path.StartsWith("uiphone-", StringComparison.Ordinal) ? WalkUiPhone(path.Substring(8))
             : path.StartsWith("ui-", StringComparison.Ordinal) ? WalkUi(path.Substring(3))
             : path.StartsWith("men-", StringComparison.Ordinal) ? WalkMen(path.Substring(4))
+            : path.StartsWith("generals-", StringComparison.Ordinal) ? WalkGenerals(path.Substring(9))
             : path.StartsWith("blood-", StringComparison.Ordinal) ? WalkBlood(path.Substring(6))
-            : path == "cards" ? WalkCards() : null;
+            : path == "zhall" ? WalkChineseAll() : path.StartsWith("marks-", StringComparison.Ordinal) ? WalkMarks(path.Substring(6)) : path == "cards" ? WalkCards() : null;
 
         private IEnumerator WalkUi(string key)
         {
@@ -125,8 +127,37 @@ namespace Hacs.Player
         private IEnumerator Ordered(string kind, Action give)
         {
             give();
-            yield return Until(() => CSharpSim.Data.Battle != null && CSharpSim.Data.Battle.Standing == kind, 5, "the order " + kind + " standing");
+            yield return Until(() => CSharpSim.Data.Battle != null && (CSharpSim.Data.Battle.Standing == kind || kind == "advance" && CSharpSim.Data.Battle.Standing == "charge"), 5, "the order " + kind + " standing");   // (an advance with the enemy near is a charge at once)
             yield return new WaitForSecondsRealtime(2.5f);
+        }
+
+        /// <summary><c>-hacsWalk uiorders-KEY</c>: the general holds his men, lets them fall back and frees them again, by the wheel a player uses; after each order how far each arm went, how many have
+        /// broken, and whether the general still stands.</summary>
+        private IEnumerator WalkUiOrders(string key)
+        {
+            yield return Step(key + ": the battle watched", LevelRun(key), null);
+            yield return Step("command taken", Command(), "01-command");
+            yield return Step("advance", Kept("advance", 8f), "02-advance");
+            yield return Step("hold", Kept("hold", 12f), "03-hold");
+            yield return Step("fall back", Kept("fallback", 12f), "04-fallback");
+            yield return Step("free again", Kept("free", 12f), "05-free");
+            yield return Home();
+        }
+
+        private IEnumerator Kept(string kind, float seconds)
+        {
+            Expect(!CSharpSim.Data.Battle.PlayerOut, "the general is out of the fight before the order " + kind);
+            yield return Ordered(kind, () => { Expect(Hud.WheelStart(), "the wheel would not open"); Hud.WheelTo(kind); Hud.WheelGive(); });
+            BattleReading from = CSharpSim.Data.Battle;
+            yield return new WaitForSecondsRealtime(seconds);
+            BattleReading to = CSharpSim.Data.Battle;
+            for (int i = 0; i < Math.Min(from.Arms.Length, to.Arms.Length); i++)
+            {
+                ArmReading a = from.Arms[i], b = to.Arms[i];
+                Note(string.Format(CultureInfo.InvariantCulture, "{0} after {1}, {2:F1} s of the battle: middle {3:F1} {4:F1} to {5:F1} {6:F1}, went {7:F1} m; fit {8} to {9} of {10}, broken {11}, order {12}", b.Key, kind,
+                    to.Time - from.Time, a.X, a.Z, b.X, b.Z, Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Z - a.Z) * (b.Z - a.Z)), a.Fit, b.Fit, b.Start, b.Broken, b.Standing));
+            }
+            Note("the order standing is " + to.Standing + "; the general " + (to.PlayerOut ? "is out of the fight" : "stands"));
         }
 
         private IEnumerator DuelRun()

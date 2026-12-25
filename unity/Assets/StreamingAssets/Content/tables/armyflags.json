@@ -9,7 +9,13 @@
         "kind": "banner",
         "stuff": "linen",
         "ground": "#f1ede2",
-        "source": "the red cross on white: the band of St George the English host wore by Henry V's ordinances of war (unchecked)"
+        "source": "the red cross on white: the band of St George the English host wore by Henry V's ordinances of war (unchecked). The commons of 1381: at Blackheath on 12 June they showed two banners of St George and sixty pennons (the Anonimalle Chronicle; forty in Oman's translation; both by later books, the chronicle itself not read; Walsingham on it not found)"
+      },
+      {
+        "name": "royalEngland",
+        "kind": "banner",
+        "ground": "#ab1e29",
+        "source": "the king of England's arms as Richard II bore them in 1381: France strewn with lilies and the three lions of England, quarterly (1369 to 1395: Wikipedia, Royal arms of England). The lord at Maidstone is the game's own, his name drawn anew each time from ten great houses, so no arms of his own can stand here: he comes in the king's name, under the king's banner. Told of no lord there; at Smithfield on 15 June the commons are said to have had the king's banners, given them the day before (a transcribed chronicle, which one not checked)"
       },
       {
         "name": "lilies",
@@ -233,6 +239,8 @@
       "ayyubids1187": "plainSaladin",
       "bretons1351": "ermine",
       "bemborough1351": "stGeorge",
+      "commons": "stGeorge",
+      "lords": "royalEngland",
       "france1415": "lilies",
       "england": "stGeorge",
       "france1503": "lilies",

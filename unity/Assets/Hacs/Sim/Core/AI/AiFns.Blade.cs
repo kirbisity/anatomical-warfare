@@ -49,11 +49,20 @@ namespace Hacs.Sim.AI
                 {
                     fighter.AiBind = new AiBind { Time = e.Time, Man = Defined(e.Attacker, "ai.js:1899 aiBind.man (event.attacker undefined)"), Weighed = false };
                 }
-                if (guarded && e.Fighter == fighter.Id && fighter.Player != true)
+                // (The port's own, duel-feel: a blow stopped on his shield opens his answer as one met with his blade does. The web gave the
+                // answer to the blade alone, so a shield man who had stopped a blow stood behind it.)
+                bool onShield = Js.SameText(kind, "blocked") && e.Target.Kind == JsKind.String && e.Target.Text == "shield";
+                if (((guarded && e.Fighter == fighter.Id) || (onShield && e.Defender == fighter.Id)) && fighter.Player != true)
                 {
                     fighter.Cooldown = Js.Min(fighter.Cooldown, ByReading(d, world.Tables, fighter, ai.GuardIntent.Counter));
                     fighter.JsSet("cooldown");
                 }
+                // (The port's own, duel-feel.) His own blow stopped on his man's blade or shield: the attack is over. What he had drilled to
+                // follow it (the rest of a combination, a burst's next blow, both thrown "as soon as the hand is back" whatever became of the
+                // first) is not thrown blind into a guard that has just stopped him; his next attack comes after the rest that follows any
+                // attack, and till then the time is his man's to answer in. (The web threw the rest of the combination: after a blow stopped
+                // the striker struck again in 52 of 100, the man who stopped it answered in 39.)
+                if ((guarded || onShield) && e.Attacker == fighter.Id && fighter.Player != true) AttackStopped(d, world, fighter);
                 if (Js.SameText(kind, "clash") && e.Struck == true)
                 {
                     double? strong = ClashStrength(e, fighter.Id);
@@ -204,6 +213,27 @@ namespace Hacs.Sim.AI
         {
             Fighter man = id.HasValue ? JsObj.At(world.Fighters, id.Value) : null;
             return man ?? throw new InvalidOperationException("TypeError: " + site + " is undefined (the source throws here)");
+        }
+
+        /// <summary>(duel-feel) His blow stopped on a guard: his combination and his burst are over, and he rests as after any attack (nextGap's rest, without a burst).</summary>
+        private static void AttackStopped(AiData d, World world, Fighter fighter)
+        {
+            StyleSpec style = StyleAt(world.Tables, fighter.Style);
+            if (style == null) return;
+            fighter.AiCombo = null;
+            fighter.JsSet("aiCombo");
+            // (His spell of work is over with it, AI.cadence: the next begins as any does. A man who never rests, a machine or a relentless one, has no such spell.)
+            AiCadence phase = fighter.AiCadence;
+            if (phase != null)
+            {
+                phase.BurstLeft = 0;
+                if (phase.Name == "work" && !double.IsInfinity(phase.Length)) phase.T = Js.Max(phase.T, phase.Length + 1e-6);
+            }
+            if (fighter.AiBurst != null) { fighter.AiBurst = null; fighter.JsSet("aiBurst"); }
+            double rest = RestAfterAttack(d, fighter, style, world.Rng)
+                * (fighter.Body.Gear.Machine ? d.Ai.Ai.Machine.Rest : Relentless(d, world.Tables, fighter) ? d.Ai.Ai.Relentless.Rest : 1);
+            fighter.Cooldown = Js.Max(fighter.Cooldown, rest);
+            fighter.JsSet("cooldown");
         }
 
         // ---- ai.js:2066 holdWithBrush, :2084 closerAtHand -----------------------------------------------------------------------------------
