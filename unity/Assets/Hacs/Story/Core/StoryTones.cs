@@ -59,6 +59,33 @@ namespace Hacs.Story
             return Out(y, 0.02, 0.15);
         }
 
+        /// <summary>
+        /// A horn's gilt wood drawn slowly along a beam overhead: it sticks and lets go, quicker as it slides on, dry, with the beam's own dull answer under it, and a little knock as it comes
+        /// free. `take` makes each its own (0.6 to 0.9 s).
+        /// </summary>
+        public static float[] Scrape(int take)
+        {
+            var noise = new Noise((uint)(400 + 7 * take));
+            double seconds = 0.6 + 0.1 * (take % 4), at = 0.02;
+            double[] dry = new double[(int)((seconds + 0.12) * Rate)], y = new double[dry.Length];
+            while (at < seconds)
+            {
+                double u = at / seconds, loud = Math.Pow(Math.Sin(Math.PI * Math.Min(1, u * 0.94 + 0.03)), 0.6) * (0.55 + 0.45 * noise.Unit());
+                int i = (int)(at * Rate), wide = (int)(Rate * (0.0012 + 0.0018 * noise.Unit()));
+                for (int n = 0; n < wide && i + n < dry.Length; n++) dry[i + n] += loud * (noise.Next() * 0.6 + 0.8) * (1 - (double)n / wide);
+                at += (0.016 - 0.008 * u) * (0.6 + 0.8 * noise.Unit());
+            }
+            int free = (int)(seconds * Rate);
+            for (int n = 0; n < Rate / 150 && free + n < dry.Length; n++) dry[free + n] += noise.Next() * 1.4 * Math.Exp(-n / (Rate * 0.0015));
+            for (int i = 0; i < free; i++) dry[i] += noise.Next() * 0.05 * Math.Sin(Math.PI * i / free);
+            double body = 1 + 0.06 * (take % 3);
+            Ring(dry, y, 310 * body, 70, 1);
+            Ring(dry, y, 780 * body, 150, 0.9);
+            Ring(dry, y, 1650 * body, 380, 0.6);
+            Ring(dry, y, 3100, 1300, 0.3);
+            return Out(y, 0.01, 0.08);
+        }
+
         /// <summary>One beat of a heart as one hears one's own: two dull knocks, the second softer.</summary>
         public static float[] Heart()
         {

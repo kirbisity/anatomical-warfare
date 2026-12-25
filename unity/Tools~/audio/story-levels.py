@@ -19,7 +19,7 @@ KIND = {
     "step-snow-creep": (50, -22), "step-snow-walk": (50, -19), "step-snow-run": (50, -17.5), "step-snow-heavy": (50, -17.5), "floor-creak": (50, -19), "wings": (50, -18),
     "straw-stab": (50, -16), "door-paper": (50, -16), "shutter": (50, -16), "beam": (50, -20), "torch-swing": (50, -16), "slab": (50, -15),
     "gasp-male": (400, -18), "gasp-female": (400, -18), "cough": (400, -19), "dog": (50, -14), "raven": (50, -13), "raven-rise": (50, -14), "crow": (50, -13), "gull": (50, -13), "ice": (50, -13),
-    "talk-ja": (400, -21), "talk-scots": (400, -21), "shout-ja": (400, -13), "shout-scots": (400, -13),
+    "talk-ja": (400, -21), "talk-scots": (400, -21), "shout-ja": (400, -13), "shout-scots": (400, -13), "horn-scrape": (50, -15),
     "door-break": (50, -10), "hammer": (50, -11.5), "churchbell": (50, -10),
 }
 db = lambda v: 20 * np.log10(max(float(v), 1e-9))

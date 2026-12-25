@@ -39,8 +39,10 @@ namespace Hacs.Story
         public double Every = 0.25;
         /// <summary>How far a man sees in full light (m), and the full angle he sees in (degrees) at his post.</summary>
         public double Range = 24, Cone = 140;
-        /// <summary>Within this (m) he senses a man whichever way he faces, in any light.</summary>
-        public double Near = 2.5;
+        /// <summary>Within this (m) he makes out whoever is before him in any light. Behind him he has his ears alone: a step that carries to him, or a man so close that he feels him (`Touch`).</summary>
+        public double Near = 2.5, Touch = 0.55;
+        /// <summary>A helmet of so much (kg) and more is iron on the head; a bonnet is not.</summary>
+        public const double Iron = 0.4;
         /// <summary>The light under which nothing is made out beyond `Near`.</summary>
         public double Dark = 0.05;
         /// <summary>A carried light shows a man from this many times as far.</summary>
@@ -387,7 +389,7 @@ namespace Hacs.Story
                 Low = me.Crawling == true || me.State != "up",
                 Lit = facts.Marks.Contains("light") || Flame.LitTorch(me) != null,
                 SteelUp = facts.Marks.Contains("steel_up") || me.Weapon == null || !me.Weapon.Held,
-                BareHead = facts.Marks.Contains("bare_head") || (gear != null && gear.Helmet == null),
+                BareHead = facts.Marks.Contains("bare_head") || (gear != null && (gear.Helmet == null || !(gear.Helmet.Mass >= StoryMindsConfig.Iron))),
                 Coat = facts.Held.Contains(Config.CoatItem),
                 Bowl = facts.Held.Contains(Config.BowlItem),
                 Harness = gear == null ? 0 : Math.Min(1, gear.ExtraMass / Config.HarnessFull),
@@ -400,7 +402,9 @@ namespace Hacs.Story
             double x = X(me), z = Z(me);
             if (_playerWas != null && world.Time > _playerWasAt)
             {
-                double now = Math.Sqrt((x - _playerWas[0]) * (x - _playerWas[0]) + (z - _playerWas[1]) * (z - _playerWas[1])) / (world.Time - _playerWasAt);
+                double gone = Math.Sqrt((x - _playerWas[0]) * (x - _playerWas[0]) + (z - _playerWas[1]) * (z - _playerWas[1])), now = gone / (world.Time - _playerWasAt);
+                // (put somewhere, not gone there: no legs cover that, and no step was heard)
+                if (gone > 2 && now > 14) { now = 0; _speed = 0; }
                 // (Smoothed over a few steps: a stride's own sway is not a run.)
                 _speed += (now - _speed) * Math.Min(1, (world.Time - _playerWasAt) * 6);
             }
@@ -511,6 +515,7 @@ namespace Hacs.Story
                     double cone = mind.State == "alert" ? 360 : Slit(fighter, mind) ? Config.HelmetCone : mind.State == "search" ? Config.SearchCone : Config.Cone;
                     if (cone < 360 && (Math.Cos(fighter.Yaw) * dx - Math.Sin(fighter.Yaw) * dz) / apart < Math.Cos(cone * Math.PI / 360)) continue;
                 }
+                else if (!Beside(world, signs, mind, fighter, dx, dz, apart)) continue;
                 if (Terrain.RayBlocked(world.Arena.Terrain, new[] { X(fighter), Z(fighter) }, new[] { x, z }, Eye(fighter), feet + 1.5)) continue;
                 return mind.Id + " would see him (" + apart.ToString("0.0", CultureInfo.InvariantCulture) + " m off, light " + lit.ToString("0.00", CultureInfo.InvariantCulture) + ")";
             }
@@ -571,7 +576,8 @@ namespace Hacs.Story
             double dx = X(me) - X(fighter), dz = Z(me) - Z(fighter);
             double apart = Math.Sqrt(dx * dx + dz * dz);
             double lit = signs.Lit ? 1 : LitAt(world, level, X(me), Z(me), Feet(me) + 0.5);
-            if (CoatWorks(signs) && mind.State != "alert" && !(apart <= Config.CoatClose && lit >= Config.CoatLit)) return false;
+            // (the man in the iron knows that coat: it is his gaolers')
+            if (mind.Kind != "thing" && CoatWorks(signs) && mind.State != "alert" && !(apart <= Config.CoatClose && lit >= Config.CoatLit)) return false;
             if (apart > Config.Near)
             {
                 if (apart > SightRange(mind, fighter, lit, signs, Config.Glare > 0 ? LitAt(world, level, X(fighter), Z(fighter), Feet(fighter) + 0.5) : 0)) return false;
@@ -582,8 +588,18 @@ namespace Hacs.Story
                     if (ahead < Math.Cos(cone * Math.PI / 360)) return false;
                 }
             }
+            else if (!Beside(world, signs, mind, fighter, dx, dz, apart)) return false;
             if (apart > Config.Near && Smoked(X(fighter), Z(fighter), X(me), Z(me), Eye(me))) return false;
             return Line(world, fighter, me, EyeOf(mind, fighter));
+        }
+
+        // Within arm's reach and a little more of him: before him he is made out in any light; at his back only if his step is heard there, or he is all but touched.
+        private bool Beside(World world, StorySigns signs, StoryMind mind, Fighter fighter, double dx, double dz, double apart)
+        {
+            if (mind.State == "alert" || apart <= Config.Touch) return true;
+            double cone = Slit(fighter, mind) ? Config.HelmetCone : mind.State == "search" ? Config.SearchCone : Config.Cone;
+            if ((Math.Cos(fighter.Yaw) * dx - Math.Sin(fighter.Yaw) * dz) / apart >= Math.Cos(cone * Math.PI / 360)) return true;
+            return Noise(world, signs) >= apart;
         }
 
         /// <summary>How far the player is heard now (m), in the open: nothing while he is still; a walk, a run; further in harness.</summary>
@@ -1075,6 +1091,7 @@ namespace Hacs.Story
                 text.Append(", \"last\": ").Append(m.Last == null ? "null" : "[" + Num(m.Last[0]) + ", " + Num(m.Last[1]) + "]");
                 text.Append(", \"seen\": ").Append(double.IsNegativeInfinity(m.SeenAt) ? "null" : Num(m.SeenAt));
                 text.Append(", \"hit\": ").Append(double.IsNegativeInfinity(m.HitSeen) ? "null" : Num(m.HitSeen));
+                if (m.Watch != null) text.Append(", \"watch\": ").Append(Num(m.Watch.Value));
                 text.Append(", \"next\": ").Append(Num(m.Next)).Append(", \"follows\": ").Append(m.Follows ? "true" : "false");
                 if (world != null) text.Append(", \"ease\": ").Append(Num(StageCalm.AtEase(world.Fighters[m.Fighter])));
                 text.Append('}');
@@ -1111,6 +1128,7 @@ namespace Hacs.Story
                 m.SeenAt = row["seen"].IsNull ? double.NegativeInfinity : row["seen"].Number();
                 m.HitSeen = row["hit"].IsNull ? double.NegativeInfinity : row["hit"].Number();
                 m.Next = row["next"].Number();
+                m.Watch = row.Has("watch") ? row["watch"].Number() : (double?)null;
                 m.Follows = row.Has("follows") && row["follows"].Bool();
                 // (what the man himself is doing says whether he has got up)
                 m.Lies = m.Lies && m.State != "dead" && world.Fighters[m.Fighter].State != "up";

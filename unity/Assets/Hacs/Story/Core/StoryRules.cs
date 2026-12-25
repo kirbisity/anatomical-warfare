@@ -99,10 +99,12 @@ namespace Hacs.Story
                 case StoryMoveKind.Take:
                     facts.Held.Add(move.Id);
                     told?.Add(new StoryTold { Type = "taken", Word = "item." + move.Id, Id = move.Id });
+                    if (level.Settings.ItemsSay) told?.Add(new StoryTold { Type = "look", Word = "item." + move.Id + ".why", Id = move.Id });
                     break;
                 case StoryMoveKind.Act:
                     StoryAction deed = level.Actions.Find(a => a.Id == move.Id);
                     Done(deed, facts);
+                    facts.Marks.Add("did." + move.Id);
                     told?.Add(new StoryTold { Type = "done", Word = deed.Say ?? "act." + move.Id, Id = move.Id });
                     break;
                 case StoryMoveKind.Rest:
@@ -110,6 +112,7 @@ namespace Hacs.Story
                     Relieve(level, facts);
                     facts.Fire = facts.Area;
                     told?.Add(new StoryTold { Type = "rested", Word = "say.rest", Id = facts.Area });
+                    if (level.Settings.BellSays) told?.Add(new StoryTold { Type = "say", Word = "bell." + StoryScore.Strokes(StoryClock.BellOfDay(level, facts)), Id = "bell" });
                     if (level.Settings.TideSays) told?.Add(new StoryTold { Type = "say", Word = "tide." + StoryClock.Tide(level, facts), Id = "tide" });
                     break;
                 case StoryMoveKind.Look:
@@ -232,12 +235,18 @@ namespace Hacs.Story
                     if (move.Kind == StoryMoveKind.Walk && !Shut(move.Link, facts)) continue;
                     // (Waiting is offered only where a tide holds a way here.)
                     if (move.Kind == StoryMoveKind.Wait && !TideHoldsAWay(level, facts)) continue;
-                    if (atHand != null && !atHand(move)) continue;
+                    if (atHand != null && (!atHand(move) || (move.Kind == StoryMoveKind.Walk && !Offered(move.Link, facts)))) continue;
                     return move;
                 }
             }
             return null;
         }
+
+        /// <summary>
+        /// Whether the hand is offered a way here, in a world: not a hidden one whose sign, on this side of it, he has not looked at; nor a gate that is the watch's to open, from outside.
+        /// </summary>
+        public static bool Offered(StoryLink link, StoryFacts facts) =>
+            link.LetInAt != facts.Area && (!link.Hidden || link.Sign == null || link.SignAt != facts.Area || facts.Marks.Contains("seen." + link.Sign));
 
         private static string KindWord(StoryMove move) =>
             move.Kind == StoryMoveKind.Act ? "act" : move.Kind == StoryMoveKind.Take ? "take" : move.Kind == StoryMoveKind.Walk ? "open" : move.Kind == StoryMoveKind.Rest ? "rest" : move.Kind == StoryMoveKind.Leave ? "leave" : move.Kind == StoryMoveKind.Look ? "look" : "wait";

@@ -167,6 +167,27 @@ namespace Hacs.Story
             return man == null || man.State == "out" ? null : Fighters.Point(man.X, P.Head);
         }
 
+        /// <summary>How near a man must stand to a gate to be let in, and how far from it he must be for it to shut behind him (m).</summary>
+        private const double Knocks = 5, Clears = 4;
+
+        // (The world is made anew at a bell, so its own time is the time since.) The gates the watch opens itself: to one who passes for theirs and stands before it, unhunted, for a while after a bell; and shut again behind him, or when that while is over.
+        private void LetIn(StoryFacts facts)
+        {
+            Fighter me = World.Fighters[0];
+            for (int i = 0; i < Place.Doors.Count; i++)
+            {
+                StoryDoor door = Place.Doors[i];
+                StoryLink link = Level.Links.Find(l => l.Key == door.Link);
+                if (link.LetInAt == null) continue;
+                string mark = "unlocked." + link.Key;
+                double x = me.X[P.Pelvis * 3] - door.At[0], z = me.X[P.Pelvis * 3 + 2] - door.At[1], apart = Math.Sqrt(x * x + z * z);
+                bool open = facts.Marks.Contains(mark), relief = World.Time <= link.LetInFor && facts.Bells > 0;
+                if (open && apart > Clears && (facts.Area != link.LetInAt || !relief)) facts.Marks.Remove(mark);
+                else if (!open && relief && facts.Area == link.LetInAt && apart <= Knocks && me.State == "up" && StoryMinds.CoatWorks(Minds.Signs(World, facts)) && !Minds.AnyAlert()
+                    && link.Needs.Met(facts, StoryClock.Tide(Level, facts))) facts.Marks.Add(mark);
+            }
+        }
+
         private string _shutAt;
 
         // At a door that does not open for him he is told why, once each time he comes to it.
@@ -182,9 +203,10 @@ namespace Hacs.Story
                 if (_shutAt == door.Link) { if (!here) _shutAt = null; continue; }
                 if (!here || _shutAt != null) continue;
                 StoryLink link = Level.Links.Find(l => l.Key == door.Link);
-                if (link.Other(run.Facts.Area) == null || StoryRules.StandsOpen(Level, link, run.Facts) || StoryRules.CanPass(Level, link, run.Facts.Area, run.Facts, out string why)) continue;
+                // (a hidden door says nothing of itself)
+                if (link.Hidden || link.Other(run.Facts.Area) == null || StoryRules.StandsOpen(Level, link, run.Facts) || (StoryRules.CanPass(Level, link, run.Facts.Area, run.Facts, out string why) && link.LetInAt != run.Facts.Area)) continue;
                 _shutAt = door.Link;
-                run.Told.Add(new StoryTold { Type = "say", Word = why == "key" ? "say.locked_key" : "say.locked", Id = door.Link });
+                run.Told.Add(new StoryTold { Type = "say", Word = link.LetInAt == run.Facts.Area ? "say.let_in" : why == "key" ? "say.locked_key" : "say.locked", Id = door.Link });
             }
         }
     }
