@@ -222,6 +222,7 @@ namespace Hacs.Player
                                 yield break;
                             }
                         }
+                        if (now.Hunted && !hunted) Line("walk: the watch has him: " + Watch());
                         hunted |= now.Hunted;
                         if (far < 0.7) break;
                         if (now.Down) { Line("walk FAILED: he is down on the way to " + point[0] + ", " + point[1]); live.Pad.Keys.Release("w", live.Now); live.Pad.Steer = null; yield break; }
@@ -249,6 +250,18 @@ namespace Hacs.Player
             StoryHost.Wire.Ask = null;
             StoryView end = StoryHost.Wire.Current;
             Line("walk DONE: in " + end.Area + ", open " + (end.Open != null ? string.Join(" ", end.Open) : "") + (hunted ? ", seen and hunted on the way" : ", never seen by the watch"));
+        }
+
+        // The minds' last changes ("time id from>to why"), read across the threads for the proof's line: what there is, or why not.
+        private static string Watch()
+        {
+            try
+            {
+                var game = Hacs.Viewer.CSharpSim.Data.Stage as StoryGame;
+                string[] log = game.Run.Stage.Minds.Log.ToArray();
+                return string.Join("; ", log, Math.Max(0, log.Length - 4), Math.Min(4, log.Length));
+            }
+            catch (Exception e) { return "(not read: " + e.Message + ")"; }
         }
 
         /// <summary>

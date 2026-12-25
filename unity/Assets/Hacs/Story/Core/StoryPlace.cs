@@ -341,7 +341,7 @@ namespace Hacs.Story
             {
                 StoryDoor door = Doors[i];
                 var leaf = new Closed { Kind = "wall", At = door.At, Size = door.Size, Yaw = door.Yaw, Bottom = door.Bottom, Top = door.Top, Id = door.Gate };
-                section.Gates.Add(new Gate { Id = door.Gate, At = door.At, State = "closed", States = new States { Closed = new List<Closed> { leaf }, Open = new List<JsValue>() } });
+                section.Gates.Add(new Gate { Id = door.Gate, At = new[] { door.At[0], door.Bottom, door.At[1] }, State = "closed", States = new States { Closed = new List<Closed> { leaf }, Open = new List<JsValue>() } });
             }
             for (int i = 0; i < Men.Count; i++)
             {
