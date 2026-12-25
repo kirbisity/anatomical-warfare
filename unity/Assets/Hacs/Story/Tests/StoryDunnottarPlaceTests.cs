@@ -108,7 +108,7 @@ namespace Hacs.Story.Tests
             // function says which way north is there.
             TerrainData ground = Ground(false);
             StoryPlace place = PlaceOnce.Value;
-            double[] court = StorySpace.Ground(36, 0), den = StorySpace.Ground(36, -19), lodging = StorySpace.Ground(34, 9.5);
+            double[] court = StorySpace.Ground(34, 0), den = StorySpace.Ground(36, -19), lodging = StorySpace.Ground(34, 9.5);
             Assert.That(Terrain.FloorAt(ground, court[0], court[1]), Is.EqualTo(26), "the court behind the gate");
             Assert.That(Terrain.FloorAt(ground, den[0], den[1]), Is.EqualTo(30), "the den");
             Assert.That(place.AreaAt(court[0], court[1], 26), Is.EqualTo("gate"));
@@ -144,7 +144,7 @@ namespace Hacs.Story.Tests
         {
             TerrainData ground = Ground(true);
             DataNode flights = Proof["flights"];
-            Assert.That(flights.Count, Is.EqualTo(6));
+            Assert.That(flights.Count, Is.EqualTo(8));
             for (int i = 0; i < flights.Count; i++)
             {
                 string id = flights[i]["id"].Text();
@@ -183,7 +183,9 @@ namespace Hacs.Story.Tests
                 StoryLink link = LevelOnce.Value.Links.Find(l => l.Key == key);
                 Assert.That(link, Is.Not.Null, key + " is a link of the level");
                 List<double[]> points = Points(walks[i]["points"]);
-                double from = Terrain.FloorAt(ground, points[0][0], points[0][1]);
+                // (Where floors lie over one another the walk says which it begins on.)
+                double from = walks[i].Has("floor") ? walks[i]["floor"].Number() : Terrain.FloorAt(ground, points[0][0], points[0][1]);
+                Assert.That(Terrain.FloorAt(ground, points[0][0], points[0][1], from + 0.1), Is.EqualTo(from).Within(0.01), key + " begins on a floor");
                 Assert.That(place.AreaAt(points[0][0], points[0][1], from), Is.EqualTo(link.A), key + " begins in its first area");
                 Assert.That(Walk(ground, points, from, out double to), Is.Null, key);
                 double[] last = points[points.Count - 1];
@@ -195,7 +197,7 @@ namespace Hacs.Story.Tests
             }
             // Every link of the level between two areas this place holds is one of them.
             foreach (StoryLink link in LevelOnce.Value.Links)
-                if (place.Regions.ContainsKey(link.A) && place.Regions.ContainsKey(link.B) && link.A != "benholm" && link.B != "benholm")
+                if (place.Regions.ContainsKey(link.A) && place.Regions.ContainsKey(link.B))
                     Assert.That(walked, Does.Contain(link.Key), "the way " + link.Key + " is not built");
         }
 
@@ -250,7 +252,7 @@ namespace Hacs.Story.Tests
                 }
             }
             Assert.That(outside, Is.Empty, "ground a man reaches that is in no area of the place");
-            Assert.That(areas, Is.EquivalentTo(new[] { "moor", "fiddle", "gate", "lionden", "pends" }), "and he reaches every area but the Lodging, whose door is the next slice's");
+            Assert.That(areas, Is.EquivalentTo(new[] { "moor", "fiddle", "gate", "benholm", "lionden", "pends" }), "and he reaches every area of it");
             Assert.That(lost, Is.GreaterThan(100), "the neck has the sea on both sides");
             Assert.That(seen.Count, Is.GreaterThan(100000));
             // The leaguer's side is shut: nobody walks west, north or south off the hill.
