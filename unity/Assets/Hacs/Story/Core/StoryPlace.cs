@@ -52,6 +52,8 @@ namespace Hacs.Story
         public string Area;
         public double[] At;
         public double Reach = 1.6;
+        /// <summary>How far the deed is heard when it is done at a man's usual pace (m; a windlass's pawl and chain); 0: silent.</summary>
+        public double Loud;
         /// <summary>The floor it lies on where others lie over it (a cave's under its roof); null: found by its area's heights.</summary>
         public double? Y;
     }
@@ -84,6 +86,8 @@ namespace Hacs.Story
         public List<double[]> Patrol;
         /// <summary>Off watch and asleep: he sees nothing, and wakes at a noise near by, at a shout or at a blow.</summary>
         public bool Sleeps;
+        /// <summary>The lantern he carries: [reach (m), lit]: a light that goes where he goes; null: none.</summary>
+        public double[] Lantern;
     }
 
     /// <summary>
@@ -194,6 +198,7 @@ namespace Hacs.Story
                     var spot = new StorySpot { Kind = s["kind"].Text(), Id = s["id"].Text(), Area = s.Has("area") ? s["area"].Text() : null, At = Numbers(s["at"]) };
                     if (s.Has("y")) spot.Y = s["y"].Number();
                     if (s.Has("reach")) spot.Reach = s["reach"].Number();
+                    if (s.Has("loud")) spot.Loud = s["loud"].Number();
                     place.Spots.Add(spot);
                 }
             if (root.Has("lights"))
@@ -210,6 +215,8 @@ namespace Hacs.Story
                     if (m.Has("style")) man.Style = m["style"].Text();
                     if (m.Has("sleeps")) man.Sleeps = m["sleeps"].Bool();
                     if (m.Has("name")) man.Name = m["name"].Text();
+                    // (a lantern: [reach, lit], or true for the watch's usual one)
+                    if (m.Has("lantern")) man.Lantern = m["lantern"].IsBool ? (m["lantern"].Bool() ? new[] { 7, 0.8 } : null) : Numbers(m["lantern"]);
                     if (m.Has("patrol"))
                     {
                         man.Patrol = new List<double[]>();

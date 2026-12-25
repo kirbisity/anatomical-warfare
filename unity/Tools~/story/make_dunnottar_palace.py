@@ -166,10 +166,12 @@ for i in range(DROPS):
 wall("shaft-pillar", PX0 + CELL, PX0 + 2 * CELL, PZ0 + CELL, PZ0 + 2 * CELL, FOOT, UP - 0.1, "dressed")
 for i in range(4): slab("fallen-stones", 204.6, 206.0, 35.4 - 0.45 * (i + 1), 35.4 - 0.45 * i, 12.7 - 0.54 * (i + 1), HY, "rock")
 # the overflow: steps down inside the cistern's south side to the drain's door
-steps("cistern-steps", 209.9, 24.7, 202.4, 24.7, QY, MEET, 1.4, base=CY); slab("cistern-stand", 200.7, 202.4, 21.4, 25.4, MEET, CY, "dressed")
+steps("cistern-steps", 209.9, 24.7, 202.4, 24.7, QY, MEET, 1.4, base=CY); slab("cistern-stand", 200.7, 202.4, 21.4, 25.4, MEET, CY, "dressed"); slab("cistern-stand", 202.4, 207, 21.4, 24.0, MEET, CY, "dressed")
+# and on down under the water, the way it was drawn from and cleaned: whoever falls in climbs out by them
+steps("cistern-draw", 200.7, 24.7, 195.7, 24.7, MEET, CY, 1.4, rise=0.24, base=CY)
 # ---- The crag of the North-East Wing, out over the foot of the rock; the edges over the sea's cliffs (place-sea.json, to +43) --------------------------------
 slab("wing-crag", 210, 222, 48.5, 57, KY, B, "rock"); slab("wing-base", 210, 222, 48.5, 57, UP, KY, "rubble")
-slab("cliff-edge", 220.4, 222, -3, 48.5, KY, 43, "rock"); slab("cliff-edge", 178.5, 187, 48.5, 50, KY + 0.5, 43, "rock"); slab("cliff-edge", 190, 210, 48.5, 50, KY + 0.5, 43, "rock"); slab("pend-sill", 187, 190, 48.5, 50, KY, 43, "flags")
+slab("cliff-edge", 220.4, 222, -3, 48.5, KY, 43, "rock"); slab("cliff-edge", 178.5, 187, 48.5, 50, KY + 0.5, 43, "rock"); slab("cliff-edge", 190, 210, 48.5, 50, KY + 0.5, 43, "rock"); slab("pend-sill", 187, 190, 48.5, 50, KY, 43, "flags"); slab("wing-edge", 220.4, 221, 43, 48.5, QY, KY, "rubble")
 
 # =====================================================================================================================================
 T = 0.9
@@ -259,6 +261,8 @@ opening("silver-east", "z", VZ0, VZ1 + T, SX1 - T, SX1, QY, 53.4, [(-2.15, -0.95
 slab("silver-landing", IX0, 181.4, VZ0 + 0.7, VZ1, 47, QY, "flags"); steps("silver-down", 185.6, -1.55, 181.4, -1.55, QY, 47, 1.4, base=QY - 0.3); steps("silver-up", 181.4, 0.6, 186.8, 0.6, 47, UP, 1.4)
 slab("treasury-floor", 186.8, SX1 - T, VZ0 + 0.7, VZ1, UP, UP - 0.3, "timber"); slab("treasury-floor", IX0, 186.8, VZ0 + 0.7, -0.15, UP, UP - 0.3, "timber"); slab("treasury-floor", IX0, 181.4, -0.15, VZ1, UP, UP - 0.3, "timber")
 slab("silver-roof-floor", WX0, SX1, VZ0, VZ1, 53.9, 53.4, "slate"); roof("silver-roof", WX0, SX1, VZ0, VZ1 + 0.4, 53.9, 56.6, "x", [(179, -0.5, 58)])
+# (the slates are no floor: the leads end at a low parapet, and nobody comes down among the rafters)
+wall("roof-mass-silver", WX0, WX1, VZ0, VZ1, 53.9, LEADS + 0.6, "slate"); wall("roof-mass-silver", WX1, SX1, VZ0, VZ1 + T, 53.9, LEADS + 0.6, "slate"); wall("leads-parapet", WX0, WX1, WZ0, WZ0 + 0.3, LEADS, LEADS + 0.7)
 hole("doorframe", "silver-door-green", WX0, 0.3, 47, 49.1, 1.2, W); hole("doorframe", "silver-door-court", SX1, -1.55, QY, QY + 2.1, 1.2, E); hole("window", "silver-window", WX0, -1.6, UP + 1, UP + 2.2, 0.8, W, 0.5)
 # ---- The Water Gate: out of the pend onto a ledge built along the cliff, up to the green, down to the postern ----------------------------------------------
 slab("gate-ledge", 162, 190.6, 50, 53.4, KY, KY - 1.4, "rubble"); wall("gate-ledge-rail", 150.2, 190.6, 53.4, 53.9, 36.5, KY + 1.1); wall("gate-ledge-end", 190.0, 191.0, 49.0, 53.9, KY - 1.4, KY + 2.4)

@@ -15365,6 +15365,262 @@
   {
    "kind": "slab",
    "at": [
+    204.7,
+    22.7
+   ],
+   "size": [
+    4.601,
+    2.601
+   ],
+   "yaw": 0,
+   "top": 41.0,
+   "bottom": 37.4,
+   "id": "cistern-stand",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    198.2,
+    24.7
+   ],
+   "size": [
+    5.001,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 37.64,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    198.366667,
+    24.7
+   ],
+   "size": [
+    4.667667,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 37.88,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    198.533333,
+    24.7
+   ],
+   "size": [
+    4.334333,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 38.12,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    198.7,
+    24.7
+   ],
+   "size": [
+    4.001,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 38.36,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    198.866667,
+    24.7
+   ],
+   "size": [
+    3.667667,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 38.6,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.033333,
+    24.7
+   ],
+   "size": [
+    3.334333,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 38.84,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.2,
+    24.7
+   ],
+   "size": [
+    3.001,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 39.08,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.366667,
+    24.7
+   ],
+   "size": [
+    2.667667,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 39.32,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.533333,
+    24.7
+   ],
+   "size": [
+    2.334333,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 39.56,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.7,
+    24.7
+   ],
+   "size": [
+    2.001,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 39.8,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.866667,
+    24.7
+   ],
+   "size": [
+    1.667667,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 40.04,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    200.033333,
+    24.7
+   ],
+   "size": [
+    1.334333,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 40.28,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    200.2,
+    24.7
+   ],
+   "size": [
+    1.001,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 40.52,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    200.366667,
+    24.7
+   ],
+   "size": [
+    0.667667,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 40.76,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    200.533333,
+    24.7
+   ],
+   "size": [
+    0.334333,
+    1.401
+   ],
+   "yaw": 0,
+   "top": 41.0,
+   "bottom": 37.4,
+   "id": "cistern-draw",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
     216.0,
     52.75
    ],
@@ -15457,6 +15713,22 @@
    "bottom": 43,
    "id": "pend-sill",
    "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    220.7,
+    45.75
+   ],
+   "size": [
+    0.601,
+    5.501
+   ],
+   "yaw": 0,
+   "top": 45.0,
+   "bottom": 44.0,
+   "id": "wing-edge",
+   "stone": "rubble"
   },
   {
    "kind": "wall",
@@ -22211,6 +22483,54 @@
    "stone": "slate"
   },
   {
+   "kind": "wall",
+   "at": [
+    182.35,
+    -0.5
+   ],
+   "size": [
+    7.7,
+    5.0
+   ],
+   "yaw": 0,
+   "top": 56.6,
+   "bottom": 53.9,
+   "id": "roof-mass-silver",
+   "stone": "slate"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    187.35,
+    -0.05
+   ],
+   "size": [
+    2.3,
+    5.9
+   ],
+   "yaw": 0,
+   "top": 56.6,
+   "bottom": 53.9,
+   "id": "roof-mass-silver",
+   "stone": "slate"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    182.35,
+    2.15
+   ],
+   "size": [
+    7.7,
+    0.3
+   ],
+   "yaw": 0,
+   "top": 56.7,
+   "bottom": 56.0,
+   "id": "leads-parapet",
+   "stone": "rubble"
+  },
+  {
    "kind": "slab",
    "at": [
     176.3,
@@ -26880,6 +27200,21 @@
     ],
     "width": 1.4,
     "steps": 21
+   },
+   {
+    "id": "cistern-draw",
+    "foot": [
+     195.7,
+     24.7,
+     37.4
+    ],
+    "head": [
+     200.7,
+     24.7,
+     41.0
+    ],
+    "width": 1.4,
+    "steps": 15
    },
    {
     "id": "turret-1",

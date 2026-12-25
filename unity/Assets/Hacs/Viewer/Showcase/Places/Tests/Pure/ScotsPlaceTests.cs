@@ -128,6 +128,41 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(ScotsPlace.Plants(Data.ParseJson(text, "moor")).Count, Is.EqualTo(plants.Count));
         }
 
+        [Test]
+        public void TheLivingRockStaysWithinAHandAndAHalfOfItsSolids()
+        {
+            // two tops, a step of six metres between them, the sea beyond
+            const string text = @"{ ""ground"": [
+                { ""kind"": ""slab"", ""at"": [0, 0], ""size"": [20, 12], ""top"": 18, ""bottom"": 0, ""id"": ""low"", ""stone"": ""crag"" },
+                { ""kind"": ""slab"", ""at"": [16, 0], ""size"": [12, 12], ""top"": 24, ""bottom"": 0, ""id"": ""high"", ""stone"": ""crag"" } ] }";
+            foreach (bool turned in new[] { false, true })
+            {
+                var mesh = new TownMesh();
+                ScotsPlace.Build(mesh, Data.ParseJson(text, "crag"), z => turned ? -z : z, new ScotsStyle(), -8);
+                int points = 0;
+                foreach (KeyValuePair<string, TownMesh.Part> part in mesh.Parts)
+                    foreach (P3 p in part.Value.Positions)
+                    {
+                        points++;
+                        double x = p.X, z = turned ? -p.Z : p.Z, y = p.Y;
+                        // how far the point is from the nearer solid's skin (outside it: its distance; inside: its depth)
+                        double best = double.MaxValue;
+                        foreach (double[] b in new[] { new double[] { -10, 10, -6, 6, 18 }, new double[] { 10, 22, -6, 6, 24 } })
+                        {
+                            double dx = Math.Max(Math.Max(b[0] - x, x - b[1]), 0), dz = Math.Max(Math.Max(b[2] - z, z - b[3]), 0), dy = Math.Max(y - b[4], 0);
+                            double outside = Math.Sqrt(dx * dx + dz * dz + dy * dy);
+                            double inside = Math.Min(Math.Min(Math.Min(x - b[0], b[1] - x), Math.Min(z - b[2], b[3] - z)), b[4] - y);
+                            best = Math.Min(best, outside > 0 ? outside : Math.Max(0, inside));
+                        }
+                        // (over a man's head a face may stand out to 0.55 m: from 2.3 m over the lower top, on the step between the two)
+                        // or on a side that falls to the sea, whose face is drawn for its top three metres, from 2.3 m up that)
+                        bool overhead = (y >= 18 + 2.3 && y <= 24) || (y >= 15 + 2.3 && y <= 18);
+                        Assert.That(best, Is.LessThanOrEqualTo((overhead ? 0.6 : 0.2) + 1e-6), "a point of the crag " + best.ToString("0.00") + " m off the solids at " + x.ToString("0.0") + ", " + y.ToString("0.0") + ", " + z.ToString("0.0"));
+                    }
+                Assert.That(points, Is.GreaterThan(1000));
+            }
+        }
+
         // SCOTS_FILE=<place file> with SCOTS_DUMP: any place file's mesh for a look outside Unity (no check: a tool).
         [Test]
         public void ALookAtAnyPlaceFile()

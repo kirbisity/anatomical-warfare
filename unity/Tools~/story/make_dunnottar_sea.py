@@ -87,6 +87,7 @@ wall("cave-west", 146, 150, 50, hz0, B, 8); wall("cave-west", 146, 150, hz1, 72,
 wall("cave-east", 162, 166, 50, 72, B, 8); slab("cave-roof", 146, 166, 50, 74, 14, bottom=8)
 # ---- The Postern Path: two lanes of worn steps on the face over the foot, from the cave's shelf up to the postern's ledge ---------------------------
 steps("path-low", 146, 52.5, 104, 52.5, SHELF, 22, 1.7)
+slab("path-foot", 142, 146, 50, 51.65, SHELF, bottom=B)   # (behind the lowest steps: whoever falls from the upper lane stands on a level with them)
 slab("path-turn", 101.6, 104, 50, 53.35, 22)
 steps("path-high", 104, 50.825, 142, 50.825, 22, 38, 1.65)
 slab("postern-ledge", 142, 148, 50, 53.35, 38, bottom=37)

@@ -90,6 +90,10 @@ masses = [(45, 58, 38), (58, 72, 43), (72, 86.6, 46)]
 for (x0, x1, top) in masses:
     slab("cliff-over-gate", x0, x1, SZ1, -5.6, top, 0, "rock")
     slab("cliff-over-gate", x0, x1, -36.5, SZ0, top, 0, "rock")
+# The shoulder's two drops (5 m and 3 m) are not a trap: a man who comes down them from the ward climbs back by the rock's own ledges,
+# rough treads worn in the pudding stone at the south end, out of the gate's sight (traps.py found the two terraces with no way back).
+steps("shoulder-scramble-low", 52.0, -31, 58.0, -31, 38, 43, 2.0, rise=0.3, stone="rock")
+steps("shoulder-scramble-high", 68.4, -33.5, 72.0, -33.5, 43, 46, 2.0, rise=0.3, stone="rock")
 slab("mason-foot", 44, SX0, SZ0, SZ1, 30, 0, "rock")              # from under the den wall's opening (its sill)
 steps("mason-stair", SX0, (SZ0 + SZ1) / 2, SX1, (SZ0 + SZ1) / 2, 30, 44, SZ1 - SZ0, rise=0.19, stone="rock")
 slab("mason-head", SX1, 88, SZ0, SZ1, 44, 0, "rock")
@@ -258,7 +262,7 @@ slab("lair-floor", LX0_, LX1_, -14.6, UZ0, 42, 0, "rock")
 HX0 = 183.0                                                                      # the housing's west end
 slabs("chapel-floor", (NX0, UX0, BZ0, AZ1), [(HX0, AX_HEAD, AZ0, AZ1)], 47, 46.7, "flags")
 slab("chapel-floor", UX0, UX1, UZ0, UZ1, 47, 46.2, "flags")
-slab("lair-roof", LX0_, LX1_, CZ0, UZ0, 47, 45.6, "rubble")                      # the chapel's south wall footing bridges the lair's steps
+slab("lair-roof", LX0_, LX1_, CZ0, UZ0, 47, 45.75, "rubble")                      # the chapel's south wall footing bridges the lair's steps
 # flight A (13 steps), the landing, flight B (9 steps)
 steps("chapel-stair-a", AX_HEAD, (AZ0 + AZ1) / 2, TURN, (AZ0 + AZ1) / 2, 47, MID, AZ1 - AZ0, rise=0.227, stone="dressed")
 slab("chapel-stair-landing", NX0, TURN, BZ0, AZ1, MID, 0, "dressed")

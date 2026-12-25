@@ -91,7 +91,7 @@ namespace Hacs.Story.Tests
                 Assert.That(Terrain.FloorAt(ground, man.Post[0], man.Post[2], man.Post[1] + 0.1), Is.EqualTo(man.Post[1]).Within(0.01), man.Id + " stands on his floor");
                 Assert.That(Stands(ground, man.Post[0], man.Post[2], man.Post[1]), Is.True, man.Id + " stands clear of the masonry");
                 Assert.That(place.AreaAt(man.Post[0], man.Post[2], man.Post[1]), Is.EqualTo(man.Area), man.Id);
-                if (man.Patrol != null) foreach (double[] point in man.Patrol) Assert.That(Terrain.FloorAt(ground, point[0], point[1], man.Post[1] + 0.1), Is.EqualTo(man.Post[1]).Within(0.01), man.Id + "'s round");
+                if (man.Patrol != null) foreach (double[] point in man.Patrol) Assert.That(double.IsInfinity(Terrain.FloorAt(ground, point[0], point[1], man.Post[1] + 9)), Is.False, man.Id + "'s round has a floor under every point (a round may climb a flight: the guardroom's corporal goes up the second pend)");
             }
             foreach (StorySpot spot in place.Spots) Assert.That(place.AreaAt(spot.At[0], spot.At[1], Terrain.FloorAt(ground, spot.At[0], spot.At[1])), Is.Not.Null, spot.Kind + " " + spot.Id);
         }

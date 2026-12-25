@@ -5,7 +5,7 @@ import json, sys, collections
 src, out = sys.argv[1], sys.argv[2]
 D = json.load(open(src, encoding="utf-8"), object_pairs_hook=collections.OrderedDict)
 
-LIT = dict(moor=0.35, strand=0.1, northbay=0.1, fiddle=0.6, gate=0.8, benholm=0.15, lionden=0.0, pends=0.6, masonstair=0.0, ward=0.3,
+LIT = dict(moor=0.35, strand=0.1, northbay=0.1, fiddle=0.6, gate=0.1, benholm=0.15, lionden=0.0, pends=0.05, masonstair=0.0, ward=0.3,
            keeproof=0.25, keephall=0.7, keepcellar=0.2, stables=0.6, wallwalk=0.1, priest=0.3, graveyard=0.1, chapel=0.5, green=0.4,
            watergate=0.5, postern=0.1, cliffpath=0.05, cave=0.4, seagate=0.25, eastcliff=0.25, quad=0.4, lodgings=0.1, gallery=0.6,
            silver=0.6, kitchen=0.7, greatchamber=0.9, roofs=0.25, eastrange=0.5, litroom=0.6, whigs=0.3, lowvault=0.0, drain=0.0,
@@ -78,7 +78,7 @@ level["settings"] = collections.OrderedDict([
     ("men_most", 56),                    # the whole rock: 51 under arms on paper, the held, those who only serve, the one in the Hole; never more than ten armed in one place
     ("context", ["act", "take", "open", "rest", "wait"])])   # the one context action: the first of these there is to do
 level["tides"] = D["states"]["tide"]["values"]
-level["minds"] = collections.OrderedDict(rain_hush=0.7, roof_hush=0.9, surf=collections.OrderedDict(low=5, high=40, hush=0.35), coat=collections.OrderedDict(item="coat", close=3, lit=0.5), bowl=collections.OrderedDict(item="bowl"), helmet=collections.OrderedDict(cone=50, range=7, freed="brother_free"))
+level["minds"] = collections.OrderedDict(glare=0.6, slow_deed=0.35, rain_hush=0.7, roof_hush=0.9, surf=collections.OrderedDict(low=5, high=40, hush=0.35), coat=collections.OrderedDict(item="coat", close=3, lit=0.5), bowl=collections.OrderedDict(item="bowl"), helmet=collections.OrderedDict(cone=50, range=7, freed="brother_free"))
 level["items"] = []
 for it in D["items"]:
     level["items"].append(collections.OrderedDict(id=it["id"], at=it["at"], gates=it["gates"]))
