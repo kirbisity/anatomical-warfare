@@ -51,11 +51,10 @@ namespace Hacs.Player
             if (!ReferenceEquals(_made, sound))
             {
                 _made = sound;
+                SampleBank.FindVoices(sound.Takes);
                 if (HacsAudio.Recordings) sound.Clips.OpenStory();
                 sound.Make("story-bell", StoryTones.Bell(), StoryTones.Rate);
                 sound.Make("story-slab", StoryTones.Slab(), StoryTones.Rate);
-                for (int i = 0; i < 4; i++) sound.Make("story-snore-" + i, StoryTones.Snore(i), StoryTones.Rate);
-                for (int i = 0; i < 4; i++) sound.Make("story-talk-" + i, StoryTones.Talk(i), StoryTones.Rate);
                 sound.Make("story-heart", StoryTones.Heart(), StoryTones.Rate);
                 sound.Make("story-embers", StoryTones.Embers(), StoryTones.Rate);
                 sound.Make("story-mats", StoryTones.Mats(), StoryTones.Rate);

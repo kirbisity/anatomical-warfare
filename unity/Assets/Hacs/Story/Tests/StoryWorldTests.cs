@@ -163,6 +163,29 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void AWalkWithSteelPutUpIsHeldToTheSticksPaceAndIsAsEverWithoutOne()
+        {
+            StoryRun run = Yard(out StoryStage stage);
+            World world = stage.World;
+            Fighter me = world.Fighters[0];
+            SimStep.WalkMode(world, me, true);
+            var keys = new SimWalk { Keys = new List<string> { "w" }, Look = new[] { 1.0, 0 } };
+            SimStep.WalkAbout(world, me, keys);
+            double easy = me.WalkSpeed ?? double.NaN;
+            Assert.That(easy, Is.GreaterThan(0.8), "the keys alone: his own easy walk, as in any battle");
+            SimStep.WalkAbout(world, me, new SimWalk { Keys = new List<string> { "w" }, Look = new[] { 1.0, 0 }, Pace = 0.5 });
+            Assert.That(me.WalkSpeed, Is.EqualTo(0.5), "the quiet step: held down to the pace asked");
+            SimStep.WalkAbout(world, me, new SimWalk { Keys = new List<string> { "w" }, Look = new[] { 1.0, 0 }, Pace = 9 });
+            Assert.That(me.WalkSpeed, Is.EqualTo(easy), "a pace over his own walk does not hurry him");
+            SimStep.WalkAbout(world, me, new SimWalk { Keys = new List<string>(), Look = new[] { 1.0, 0 } });
+            Assert.That(me.Move, Is.EqualTo(0), "no key and no stick: he stands, as ever");
+            SimStep.WalkAbout(world, me, new SimWalk { Keys = new List<string>(), Look = new[] { 1.0, 0 }, Stick = new[] { 0.0, 1 }, Pace = 0.5 });
+            Assert.That(me.Move, Is.EqualTo(1), "a stick thrown walks him with no key held");
+            Assert.That(me.GoTo[2] - me.X[P.Pelvis * 3 + 2], Is.GreaterThan(2.9), "the way the stick points");
+            Assert.That(me.WalkSpeed, Is.EqualTo(0.5));
+        }
+
+        [Test]
         public void TheCoatPassesAtAWalkUnlitWithSteelPutUpUntilCloseUnderALight()
         {
             StoryRun run = Yard(out StoryStage stage);

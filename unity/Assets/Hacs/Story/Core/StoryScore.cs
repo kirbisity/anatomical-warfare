@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 namespace Hacs.Story
 {
-    /// <summary>A sound to play: a recorded set by its name, or a tone of the game's own (StoryTones: "bell", "snore-0" ..., "slab").</summary>
+    /// <summary>A sound to play: a recorded set by its name, or a tone of the game's own (StoryTones: "bell", "slab", "embers" ...).</summary>
     public struct StoryCue
     {
         public string Set, Tone;
@@ -172,7 +172,7 @@ namespace Hacs.Story
                 next -= dt;
                 if (next <= 0)
                 {
-                    into.Add(new StoryCue { Tone = "snore-" + id % 4, Better = "snore", Cause = "man " + id, At = new[] { man[0], man[1], man[2] }, Level = SnoreLevel - 3 * (id % 3), Speed = 0.94 + 0.03 * (id % 5), Dull = double.NaN });
+                    into.Add(new StoryCue { Set = "snore", Better = "snore", Cause = "man " + id, At = new[] { man[0], man[1], man[2] }, Level = SnoreLevel - 3 * (id % 3), Speed = 0.94 + 0.03 * (id % 5), Dull = double.NaN });
                     next = 4.3 + 0.35 * (id % 4) + 0.5 * Unit();
                 }
                 _breath[id] = next;
@@ -273,7 +273,7 @@ namespace Hacs.Story
         }
 
         /// <summary>
-        /// What a sound of the world's own kinds is played as (the Last Night's sheet: "talk", "mats", "kneel", "spear", "breath", "gasp", "beam", "shutter", "snowfall", "embers", "dog"):
+        /// What a sound of the world's own kinds is played as (the Last Night's sheet: "talk", "mats", "kneel", "spear", "breath", "gasp", "beam", "shutter", "snowfall", "embers", "dog", and "shout"):
         /// by its kind, how far it carries (m) and its number. At the edge of its reach it is just heard. False: a kind there is nothing for.
         /// </summary>
         public static bool Of(string kind, double[] at, double reach, int number, out StoryCue cue, string tongue = "ja", string voice = "female")
@@ -281,9 +281,8 @@ namespace Hacs.Story
             cue = new StoryCue { At = at, Speed = 0.94 + 0.03 * (number % 5), Dull = double.NaN, Cause = kind, Level = Edge + 20 * Math.Log10(Math.Max(1, reach)) };
             switch (kind)
             {
-                case "talk": cue.Tone = "talk-" + number % 4; cue.Better = "talk-" + tongue; cue.Speed = 1; return true;
-                // (he who sees him: a word barked, in the voices they talk in)
-                case "shout": cue.Tone = "talk-" + number % 4; cue.Speed = 1.32; return true;
+                // (men's words: a recording by that name when there is one, SampleBank.FindVoices; nothing in its place)
+                case "talk": case "shout": cue.Better = kind + "-" + tongue; cue.Speed = 1; return true;
                 case "scream": cue.Set = "voice-" + voice + "-flee"; cue.Speed = 1; return true;
                 case "mats": cue.Tone = "mats"; cue.Better = "mat"; return true;
                 case "kneel": cue.Set = "bodyfall"; cue.Speed *= 1.25; cue.Dull = 1200; return true;
