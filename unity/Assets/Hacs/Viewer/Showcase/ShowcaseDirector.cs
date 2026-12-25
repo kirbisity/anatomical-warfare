@@ -1745,9 +1745,22 @@ namespace Hacs.Viewer.Showcase
         /// strength, in a cold white, so the men and the land are lit from one side with the key light's own shadows; then it is put back as it was. One light:
         /// URP draws shadows for one directional light only.
         /// </summary>
+        /// <summary>The thunder: a strike's loudness at no distance, and the distance (m) that halves it.</summary>
+        public static float ThunderGain = 1f, ThunderHalf = 1500f;
+        private double _thunderAt = double.NaN;
+
         private void Lightning(double seconds)
         {
             if (sun == null || !_begun) return;
+            // (the thunder after its flash by the strike's distance; a jump in the time, a still or a waking, claps nothing)
+            if (_storm != null && seconds > _thunderAt && seconds - _thunderAt < 1.0)
+                foreach (Places.StormCourse.Strike k in _storm.Heard(_thunderAt, seconds))
+                {
+                    Camera ear = Camera.main; Vector3 right = ear != null ? ear.transform.right : Vector3.right;
+                    float pan = right.x * Mathf.Cos((float)k.Bearing) - right.z * Mathf.Sin((float)k.Bearing);
+                    Hacs.Viewer.Audio.HacsAudio.Thunder(k.Distance > 2500, (float)(k.Power * ThunderGain / (1.0 + k.Distance / ThunderHalf)), pan);
+                }
+            _thunderAt = seconds;
             double light = 0, bearing = 0, sky = 0;
             bool flash = _storm != null && _storm.Flash(seconds, out light, out bearing, out sky) && light * FlashGain * Mathf.Pow(2f, -(_switchAdjust != null ? _switchAdjust.postExposure.value : 0f)) > _sunIntensity;
             if (FlashTest > 0f && _storm != null) { flash = true; light = FlashTest; bearing = FlashTestBearing; sky = FlashTest; }
@@ -3254,6 +3267,9 @@ namespace Hacs.Viewer.Showcase
                 // (a duel's weather and hour are picked beside its place, Deadliest Warrior's, as a custom battle's are)
                 bool duel = w.Shown?.Key != null && w.Shown.Key.StartsWith("versus", System.StringComparison.Ordinal);
                 Places.PlaceLookApplier.WeatherKey = w.Shown?.WeatherKey ?? (duel ? global::Hacs.Prefs.BattleSky.WeatherFor(w.Shown.PlaceKey) : null);
+                // (12-25: a custom battle seen in the shared weather's storm, picked beside its own weather: the picture and the sound only)
+                if (w.Shown?.Key != null && w.Shown.Key.StartsWith("custom", System.StringComparison.Ordinal) && global::Hacs.Prefs.BattleSky.StormFor(w.Shown.PlaceKey))
+                    Places.PlaceLookApplier.WeatherKey = global::Hacs.Prefs.BattleSky.StormKey;
                 Places.PlaceLookApplier.Level = Places.PlaceLookApplier.LevelOfBout(w.Shown?.Key);
                 // (12-22: a custom battle's hour, picked beside its weather in the menu; every other battle's its own)
                 Places.PlaceLookApplier.HourKey = duel || w.Shown?.Key != null && w.Shown.Key.StartsWith("custom", System.StringComparison.Ordinal) ? global::Hacs.Prefs.BattleSky.HourFor(w.Shown.PlaceKey) : null;

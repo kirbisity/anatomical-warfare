@@ -39,6 +39,18 @@ namespace Hacs.Prefs
         public static void PickWeather(string ground, string weather) { _weatherGround = ground; Weather = weather; }
         public static string WeatherFor(string ground) => ground != null && ground == _weatherGround ? Weather : null;
 
+        /// <summary>
+        /// (owner, 2026-12-25) The grounds the shared weather's storm is offered on: the meadow, Agincourt, the coastal fort, the canal town, Canton. The picture and
+        /// the sound only, as the hour: no part of the battle's file, and the fight is the one its own weather gives.
+        /// </summary>
+        public static readonly string[] StormGrounds = { "meadow", "agincourt", "coastFort", "canaltown", "pearlRiver" };
+        public const string StormKey = "storm";
+        private static string _stormGround;
+        public static bool OffersStorm(string ground) => ground != null && Array.IndexOf(StormGrounds, ground) >= 0;
+        /// <summary>A custom battle on <paramref name="ground"/> seen in the storm, or not (a duel picks it as its weather: <see cref="PickWeather"/>).</summary>
+        public static bool PickStorm(string ground, bool storm) { if (storm && !OffersStorm(ground)) return false; _stormGround = storm ? ground : null; return true; }
+        public static bool StormFor(string ground) => ground != null && ground == _stormGround;
+
         /// <summary>The hour picked for <paramref name="ground"/>, or null.</summary>
         public static string HourFor(string ground) => ground != null && ground == Ground ? Hour : null;
     }

@@ -118,6 +118,13 @@ namespace Hacs.Menu.UI
                         one.text = _strings.Name(option.Label);
                         _weathers.Add(one);
                     }
+                // (12-25: the shared weather's storm, on the grounds it is offered on; a duel's weather is the picture's alone already)
+                if (Hacs.Prefs.BattleSky.OffersStorm(place) && (weathers == null || !weathers.Has(Hacs.Prefs.BattleSky.StormKey)))
+                {
+                    Button storm = Choice("weather-" + Hacs.Prefs.BattleSky.StormKey, () => { _stage.Weather = Hacs.Prefs.BattleSky.StormKey; Show(); });
+                    storm.text = _strings.T("weather.storm");
+                    _weathers.Add(storm);
+                }
                 if (Hacs.Prefs.BattleSky.Offers(place))
                     for (int i = -1; i < Hacs.Prefs.BattleSky.Hours.Length; i++)
                     {

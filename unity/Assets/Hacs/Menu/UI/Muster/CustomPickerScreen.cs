@@ -216,7 +216,19 @@ namespace Hacs.Menu.UI
                     VisualElement mark = EmblemMarks.Make(null, option.Icon, EmblemMarks.TabSize);
                     row.Add(CornerPicker.Tab("weather-" + key, _strings.Name(option.Label), "#D9B35E", _pick.Weather == key, "", mark, () =>
                     {
-                        if (_pick.PickWeather(key)) Changed();
+                        Hacs.Prefs.BattleSky.PickStorm(_pick.Map, false);
+                        if (_pick.PickWeather(key)) Changed(); else RefreshGround();
+                    }));
+                }
+                // (12-25: the shared weather's storm over the battle's own weather, on the grounds it is offered on: the picture and the sound only (Prefs' BattleSky),
+                // never the battle's file; picking one of the ground's own weathers puts it out)
+                if (Hacs.Prefs.BattleSky.OffersStorm(_pick.Map))
+                {
+                    string map = _pick.Map;
+                    bool on = Hacs.Prefs.BattleSky.StormFor(map);
+                    row.Add(CornerPicker.Tab("weather-" + Hacs.Prefs.BattleSky.StormKey, _strings.T("weather.storm"), "#D9B35E", on, "", null, () =>
+                    {
+                        if (Hacs.Prefs.BattleSky.PickStorm(map, !on)) RefreshGround();
                     }));
                 }
                 _weatherBox.Add(row);

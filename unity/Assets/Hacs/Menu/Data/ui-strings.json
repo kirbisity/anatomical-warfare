@@ -4079,6 +4079,10 @@
     "en": "Weather",
     "zh": "天气"
   },
+  "weather.storm": {
+    "en": "Storm",
+    "zh": "暴风雨"
+  },
   "battle.hour": {
     "en": "Time of day",
     "zh": "时刻"
