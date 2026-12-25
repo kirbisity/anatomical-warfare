@@ -195,6 +195,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["stream"] = new Surface(null, new Color(0.04f, 0.055f, 0.045f), 8f, 0.55f, 0f) { Water = true },
             // (the meadow's variants: rain standing on mud (PlaceWorks.LayMud); the colour is the fallback's, without the water shader)
             ["puddle"] = new Surface(null, new Color(0.17f, 0.15f, 0.12f), 8f, 0.08f, 0f) { Water = true },
+            // (the canal town, round 5: rain standing on stone flags, clear: PlaceLandscapeStage.WaterLook.Flags)
+            ["flagpool"] = new Surface(null, new Color(0.1f, 0.1f, 0.1f), 8f, 0.05f, 0f) { Water = true },
             // (a fresh plough's wet clay (PlaceWorks.LayPlough), its furrows along the map's u: our own map (Tools~/textures/wet_plough.py), slices of clay a foot wide, broken and clodded, wet in
             // what is low. Poly Haven's farm_furrows, seven unbroken stripes to a tile, read as boards close up)
             ["plough"] = new Surface("wet_plough", new Color(0.6f, 0.55f, 0.5f), 4.5f, 0.8f, 0.9f) { Shaded = true },
@@ -856,6 +858,10 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 // (the meadow's variants: rain standing on a card's mud, the landscape's water and not a smooth dark sheet: soft at its shore, mirroring)
                 m = puddle;
+            }
+            else if (surface == "flagpool" && PlaceLandscapeStage.MakeWater(PlaceLandscapeStage.WaterLook.Flags) is Material pool)
+            {
+                m = pool;
             }
             else if (s.Water || shader == null)
             {
