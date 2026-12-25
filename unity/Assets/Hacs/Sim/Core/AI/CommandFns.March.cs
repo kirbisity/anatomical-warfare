@@ -137,7 +137,7 @@ namespace Hacs.Sim.AI
                 {
                     double[] place = places[going[k]];
                     bool shut = false;
-                    foreach (KeyValuePair<double, double[]> stopped in command.Stopped)
+                    foreach (KeyValuePair<double, double[]> stopped in command.Stopped) // js-for-of (some)
                     {
                         double x = place[0] - stopped.Value[0], z = place[1] - stopped.Value[1], along = x * heading[0] + z * heading[1];
                         if (along > 0 && along <= StopApart && System.Math.Abs(z * heading[0] - x * heading[1]) < StopAside) { shut = true; break; }
@@ -154,22 +154,24 @@ namespace Hacs.Sim.AI
         private static void Stop(Command command, double id, double[] place) => (command.Stopped ??= new OrderedMap<double, double[]>())[id] = (double[])place.Clone();
 
         /// <summary>
-        /// Another order after a fall back in which some had stopped: the ranks' anchor comes forward by as much as the furthest of them stands before his slot, so that no slot lies where nobody can
-        /// stand; those who had gone on step up into their ranks again.
+        /// Another order after a fall back in which some had stopped at the field's edge: the ranks' anchor comes forward by as much as brings the slots that lie off the field back to where their men
+        /// stopped; those who had gone on step up into their ranks again. For those slots alone: a man whom a tree or a wall's corner stopped has open ground behind it by now, and goes to his slot round it
+        /// (the whole body is not called up to him, toward the enemy it was ordered away from).
         /// </summary>
-        private static void SettleStopped(World world, string corner)
+        private static void SettleStopped(AiData d, World world, string corner)
         {
             GroupCommand arms = ArmsOf(world, corner);
             Command standing = arms?.Foot ?? SideCommandOf(world, corner);
             Formation formation = FormationNamed(world, corner);
-            if (standing?.Stopped == null || standing.Heading == null || formation?.Anchor == null) return;
-            double forward = 0;
+            if (standing?.Stopped == null || standing.Heading == null || formation?.Anchor == null || world.Arena == null) return;
+            double forward = 0, edge = d.Command.Command.March.Edge;
             for (int i = 0; i < formation.Members.Length; i++)
             {
                 double id = formation.Members[i];
                 Fighter man = world.Fighters[(int)id];
-                if (man.Slot == null || !standing.Stopped.TryGetValue(id, out double[] at)) continue;
+                if (man.State != "up" || man.Panicked == true || man.Fled == true || man.Slot == null || !standing.Stopped.TryGetValue(id, out double[] at)) continue;
                 double[] slot = FormationFns.SlotAt(formation, man.Slot);
+                if (System.Math.Abs(slot[0]) <= world.Arena.HalfX - edge && System.Math.Abs(slot[1]) <= world.Arena.HalfZ - edge) continue;
                 forward = Js.Max(forward, (at[0] - slot[0]) * standing.Heading[0] + (at[1] - slot[1]) * standing.Heading[1]);
             }
             formation.Anchor = new[] { formation.Anchor[0] + standing.Heading[0] * forward, formation.Anchor[1] + standing.Heading[1] * forward };

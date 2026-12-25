@@ -205,7 +205,7 @@ namespace Hacs.Sim.AI
             // (It stands all the same: a man who comes to himself hears it then.)
             if (kind != "free" && !AnyHears(world, by, group)) Refuse(world, by.Id, kind, "nobody");
             Rally(d, world, by);
-            if (group == "all" || group == "foot") SettleStopped(world, by.Corner);
+            if ((group == "all" || group == "foot") && kind != "charge") SettleStopped(d, world, by.Corner);
             if (!world.GroupCommands.TryGetValue(by.Corner, out GroupCommand arms) || arms == null) world.GroupCommands[by.Corner] = arms = NewArms();
             if (group == "horse") OrderHorse(d, world, by.Corner, kind);
             // (An order to all is to the horse too: a charge lets a waiting wing go, a hold reins it in, any other gives those held by order back to their wing's own time. It went past them, and
