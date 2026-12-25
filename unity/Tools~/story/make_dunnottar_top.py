@@ -368,7 +368,7 @@ for (x0, x1, z0, z1, door) in [(150.0, 154.5, 22.0, 26.0, "s"), (144.0, 148.0, 2
     DRESS.append(O(kind="roof", id="shed-roof", at=[(x0 + x1) / 2, (z0 + z1) / 2], size=[x1 - x0, z1 - z0], eave=48.4, ridge=49.0, axis="x", crowsteps=False, stone="timber", chimneys=[]))
 slab("cart", 127.0, 129.4, 30.4, 31.6, 46.85, 0, "timber"); DRESS.append(O(kind="cart", id="cart", at=[128.2, 31.0], y=46, yaw=0.2, wheels=1))
 # the trodden ways (seen only, and never the whole story: the hollow and the footings have none)
-PATHS = [("way-in", [[96, 33], [114, 30], [135, 28], [140.5, 9], [152, 8], [172, 22]], 2.2),
+PATHS = [("way-round", [[114, 30], [122, 34.5], [132, 28.6]], 0.9), ("way-in", [[96, 33], [114, 30], [135, 28], [140.5, 9], [152, 8], [172, 22]], 2.2),
          ("way-keep", [[102, 31], [102.5, 5], [100.8, -17]], 1.3), ("way-smithy", [[102.6, -6], [104, -14], [113.5, -20], [113.5, -26]], 1.5),
          ("way-kirk", [[152, 8], [166, 3], [177.6, -2], [177.6, -16.3]], 1.1), ("way-stables", [[113.5, -22], [127, -25], [139, -25.5], [165, -25], [177, -29.3]], 1.3)]
 for (name, pts, width) in PATHS: DRESS.append(O(kind="path", id=name, points=pts, width=width, stone="earth"))
@@ -436,8 +436,8 @@ place["lights"] = [O(at=[110.6, -32.6], reach=4, lit=0.3, ember=True, show="embe
                    O(at=[172.5, -4.0], reach=2.5, lit=0.25, y=50, show="candle")]
 H = math.pi
 place["men"] = [
-    O(id="ward-1", area="ward", preset="dunnottarGuard", post=[135, 46, 28], facing=W, lantern=True, patrol=[[100, 33], [114, 30], [135, 28], [140.5, 9], [152, 8], [140.5, 9], [135, 28], [114, 30]]),
-    O(id="ward-2", area="ward", preset="dunnottarMatchlock", post=[133, 46, 28.4], facing=W, patrol=[[98, 33], [112, 30.4], [133, 28.4], [139.4, 10.5], [150, 8], [139.4, 10.5], [133, 28.4], [112, 30.4]]),
+    O(id="ward-1", area="ward", preset="dunnottarGuard", post=[135, 46, 28], facing=W, lantern=True, patrol=[[100, 33], [114, 30], [122, 34.5], [132, 28.6], [135, 28], [140.5, 9], [152, 8], [140.5, 9], [135, 28], [132, 28.6], [122, 34.5], [114, 30]]),
+    O(id="ward-2", area="ward", preset="dunnottarMatchlock", post=[133, 46, 28.4], facing=W, patrol=[[98, 33], [112, 30.4], [121, 33.6], [131, 28.8], [133, 28.4], [139.4, 10.5], [150, 8], [139.4, 10.5], [133, 28.4], [131, 28.8], [121, 33.6], [112, 30.4]]),
     O(id="hall-1", area="keephall", preset="dunnottarSoldier", post=[93.5, 49, -24.5], facing=E),
     O(id="lookout", area="keeproof", preset="dunnottarMatchlock", post=[99.25, 62, -22.5], facing=E),
     O(id="walk-1", area="wallwalk", preset="dunnottarMatchlock", post=[120, 50, -35.3], facing=E, patrol=[[104, -35.3], [176, -35.3]]),
@@ -468,7 +468,7 @@ place["proof"] = O(
     # ways inside one area (no link of the level's): Waterton's upper floor, and the ward's three crossings from the pend head to the rise
     ways=[O(id="waterton-upper", area="priest", floor=47.05, points=[[168.6, -4], [167.2, -6.75], [174.8, -6.75], [174.8, -5.5], [172.5, -4.2]]),
           O(id="ward-middle", area="ward", light="the watch's lantern at the well", cover="none", noise="silent turf", points=[[96.5, 33], [114, 30], [135, 28], [140.5, 9], [152, 8], [166, 3]]),
-          O(id="ward-hollow", area="ward", light="none", cover="sunk 1.3 m behind the humps", noise="the midden's bones (loud 7.5): a walk is heard at 26 m in this rain, so from most of the round; silent only while both men are at the well's end", points=[[96.5, 33], [103.5, 37], [103, 41.75], [128, 41.75], [153, 41.75], [158, 36], [166, 30]]),
+          O(id="ward-hollow", area="ward", light="none", cover="sunk 1.3 m behind the humps", noise="the midden's bones: at loud 4 a walk carries 14 m in this rain and a creep less than half; the round turns in at the gap, 5 m off, so it is crossed while the lantern is at either end", points=[[96.5, 33], [103.5, 37], [103, 41.75], [128, 41.75], [153, 41.75], [158, 36], [166, 30]]),
           O(id="ward-footings", area="ward", light="the forge's dull glow across one gap", cover="walls knee to breast high", noise="plain turf; the stables' horses", points=[[96.5, 33], [103.5, 20], [104.5, -3.25], [112, -3.25], [116, -5.25], [121, -3], [125, -1.25], [130, -0.25], [136, -0.25], [142.6, -3], [142.6, -8.5], [148.5, -8.75], [160, -6], [166, 3]])],
     flights=STEPS)
 place["dress"] = DRESS
