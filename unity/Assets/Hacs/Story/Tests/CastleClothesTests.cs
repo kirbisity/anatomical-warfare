@@ -41,9 +41,10 @@ namespace Hacs.Story.Tests
             var said = JsWalk.Members(man).ToDictionary(m => m.Key, m => m.Value);
             Assert.That(said["age"], Is.EqualTo(30));
             var look = JsWalk.Members((Hacs.Sim.TableRecord)said["look"]).ToDictionary(m => m.Key, m => JsWalk.Plain(m.Value));
-            Assert.That(look["hairColor"], Is.EqualTo("#2c1d13"));
+            Assert.That(look["hairColor"], Is.EqualTo("#33241a"));
             Assert.That(HrplHeaderRecords.LookSkinHex((Hacs.Sim.TableRecord)said["look"]), Is.EqualTo(0x85593f));
-            Assert.That(look["facialHair"], Is.EqualTo("beard"));
+            Assert.That(look["facialHair"], Is.EqualTo("shortBeard"));
+            Assert.That(look["faceColor"], Is.EqualTo(look["skinColor"]), "his face is of one skin with his hands");
         }
 
         [TestCase("scotsFolk", 10)]

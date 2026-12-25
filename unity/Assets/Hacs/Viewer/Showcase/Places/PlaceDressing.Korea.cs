@@ -15,6 +15,8 @@ namespace Hacs.Viewer.Showcase.Places
         public static KoreaTown.Settings KoreaSettings(string key)
         {
             PlaceData day = PlaceLookApplier.Resolve(key)?.Data;
+            // (12-25: the town burnt, a story's (GiwaNight): its rewritten yards left to the story, no window lit, no lantern burning. Off, the line below alone, as ever)
+            if (GiwaNight.Is) return new KoreaTown.Settings { Snow = Mathf.Clamp01((float)(day?.Snow ?? 0.62) * KoreaSnow), Lit = 0, Lanterns = false, Leave = GiwaNight.Leave };
             return new KoreaTown.Settings { Snow = Mathf.Clamp01((float)(day?.Snow ?? 0.62) * KoreaSnow), Lit = PlaceHours.Lit(day) };
         }
 
@@ -32,10 +34,22 @@ namespace Hacs.Viewer.Showcase.Places
             KoreaTown.Settings set = KoreaSettings(Key);
             foreach (KoreaTown.Block block in town.Build(set)) Kit.Lay(block.Name, block.Mesh, block.Low, block.Cast);
             // (by night, and as it comes and goes, the lanterns nearest the fight throw real light; their strength is the weather's finish's: PlaceWeatherLook.Lamps)
-            if (set.Lit > 0.2) foreach (double[] at in town.Lamps(4)) Lamp((float)at[0], (float)at[1], new Color(1f, 0.66f, 0.34f), 9f, 2.9f);
+            if (set.Lit > 0.2 && !GiwaNight.Is) foreach (double[] at in town.Lamps(4)) Lamp((float)at[0], (float)at[1], new Color(1f, 0.66f, 0.34f), 9f, 2.9f);
             // (final: the siege. Smoke standing over the burning quarters and the besiegers' camps, fires at its foot where one is near, braziers on the wall by the gate.
             // By night the smoke is dark against the sky and the fires are what is seen)
             bool night = set.Lit > 0.5;
+            if (GiwaNight.Is)
+            {
+                // (the night after: the quarters that blazed in the siege stand smoking. No flame; their columns thin and dark against the sky)
+                foreach (double[] f in KoreaTown.Siege)
+                {
+                    float x = (float)(f[0] - town.Shift), z = (float)-f[1];
+                    if (f[3] > 0) Fires.Add(new Burning { At = new Vector3(x, _ground(x, z) + (float)f[4], z), Fire = 0f, Column = (float)f[3] * 0.6f, Smoke = new Color(GiwaNight.Smoke.r, GiwaNight.Smoke.g, GiwaNight.Smoke.b, 0.5f) });
+                }
+                Kit.Begin("river ice", low: true, cast: false);
+                Kit.Flat("river-ice", new Vector3(0f, (float)KoreaGround.IceLevel + 0.08f, -360f), 3000f, 400f, 0f);
+                return;
+            }
             var smoke = night ? new Color(0.075f, 0.068f, 0.062f, 0.55f) : new Color(0.52f, 0.5f, 0.49f, 0.42f);
             foreach (double[] f in KoreaTown.Siege)
             {

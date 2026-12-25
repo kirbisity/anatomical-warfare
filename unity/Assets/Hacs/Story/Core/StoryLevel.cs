@@ -177,6 +177,8 @@ namespace Hacs.Story
         public string StartSay;
         /// <summary>The player's body: a preset of the cast (Content LevelPresets).</summary>
         public string Player = "forger";
+        /// <summary>The people it can be played as, where there is a choice (the first where nobody has chosen); none: `Player`.</summary>
+        public readonly List<StoryPerson> Players = new List<StoryPerson>();
         /// <summary>The player's own clothes over that body's (an outfit's kind and design); null: the preset's.</summary>
         public string PlayerOutfit, PlayerName;
         /// <summary>His own age and looks over the preset's (skinColor, hairColor, facialHair, eyeColor...); null: the preset's.</summary>
@@ -259,6 +261,8 @@ namespace Hacs.Story
             set.StartTide = s["start_tide"].Text();
             if (s.Has("start_say")) set.StartSay = s["start_say"].Text();
             if (s.Has("player")) set.Player = s["player"].Text();
+            if (s.Has("players")) for (int i = 0; i < s["players"].Count; i++) set.Players.Add(StoryPerson.Of(s["players"][i]));
+            if (set.Players.Count > 0) set.Player = set.Players[0].Preset;
             if (s.Has("player_name")) set.PlayerName = s["player_name"].Text();
             if (s.Has("player_age")) set.PlayerAge = s["player_age"].Number();
             if (s.Has("player_look")) foreach (KeyValuePair<string, DataNode> look in s["player_look"].Members) set.PlayerLook.Add(new KeyValuePair<string, string>(look.Key, look.Value.Text()));

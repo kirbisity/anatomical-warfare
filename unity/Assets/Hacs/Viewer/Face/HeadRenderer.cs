@@ -444,7 +444,9 @@ namespace Hacs.Viewer
             block.SetFloat("_HairGrey", (float)HairGrey(cast.Age));
             block.SetFloat("_Neutral", LookColor.ToLinear(neutral));
             block.SetFloat("_Seed", (float)cast.Detail[0]);
-            block.SetFloat("_Stubble", (float)cast.Detail[1]);
+            // (a beard of a week: a shadow of hairs on the skin, no cards and no cover)
+            bool shortBeard = cast.FacialHair == ShortBeard;
+            block.SetFloat("_Stubble", shortBeard ? Mathf.Max(0.85f, (float)cast.Detail[1]) : (float)cast.Detail[1]);
             block.SetFloat("_Freckles", (float)cast.Detail[2]);
             block.SetFloat("_Moles", (float)cast.Detail[3]);
             block.SetFloat("_Redness", (float)cast.Detail[4]);
@@ -461,8 +463,8 @@ namespace Hacs.Viewer
             block.SetFloat("_Age", (float)cast.Age);
             block.SetFloat("_Female", female ? 1f : 0f);
             if (record.Hard != null) block.SetVector("_Hard", new Vector4(record.Hard.Soot, record.Hard.Hollow, record.Hard.Dry, 0f));
-            block.SetFloat("_Beard", beard ? 0.85f : 0f);
-            block.SetFloat("_Mustache", mustache ? 0.85f : 0f);
+            block.SetFloat("_Beard", beard ? 0.85f : shortBeard ? 0.16f : 0f);
+            block.SetFloat("_Mustache", mustache ? 0.85f : shortBeard ? 0.16f : 0f);
             // (lane hair) a shaved pate drawn as stubble, not the photo's pale one
             block.SetFloat("_Shaved", HairCardsOn && (cast.HairScalp == "pate" || cast.HairScalp == "front" || cast.HairScalp == "band") ? 1f : 0f);
             if (paint != null) SetPaint(block, paint, cast);
@@ -490,6 +492,8 @@ namespace Hacs.Viewer
         }
 
         /// <summary>(lane 2, Fable review 1 #3) The grey white age brings (from 40, most of the way by 75).</summary>
+        /// <summary>A facial hair the web has not: short stubble (a look's facialHair).</summary>
+        public const string ShortBeard = "shortBeard";
         public static readonly Color AgeGrey = new Color(0.64f, 0.65f, 0.67f);
 
         /// <summary>

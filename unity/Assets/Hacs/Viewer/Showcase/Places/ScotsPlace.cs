@@ -24,7 +24,20 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The file's ground, each solid in its stone (a solid with no "stone": a wall is rubble, a ramp earth, a slab flags).</summary>
         public static void Ground(TownMesh mesh, DataNode file, Func<double, double> north, ScotsStyle style, double deep, Func<string, bool> skip = null)
         {
-            foreach (DataNode solid in file["ground"].Items) Solid(mesh, solid, north, style, deep, skip);
+            // (the living rock: its solids are gathered and drawn as one crag surface, no box of it)
+            var rocks = new List<double[]>();
+            foreach (DataNode solid in file["ground"].Items)
+            {
+                if (solid.Has("stone") && solid["stone"].Text() == "crag" && solid["kind"].Text() == "slab")
+                {
+                    string id = solid.Has("id") ? solid["id"].Text() : null;
+                    if (skip != null && id != null && skip(id)) continue;
+                    double[] at = Numbers(solid["at"]), size = Numbers(solid["size"]);
+                    rocks.Add(new[] { at[0] - size[0] / 2, at[0] + size[0] / 2, at[1] - size[1] / 2, at[1] + size[1] / 2, solid["top"].Number() });
+                }
+                else Solid(mesh, solid, north, style, deep, skip);
+            }
+            if (rocks.Count > 0) ScotsKit.CragMass(mesh, north, style, rocks, Floor(file));
         }
 
         /// <summary>One solid of a place file's "ground" list.</summary>
@@ -83,6 +96,13 @@ namespace Hacs.Viewer.Showcase.Places
                 bool ramp = kind == "ramp";
                 boxes.Add(new[] { at[0] - size[0] / 2, at[0] + size[0] / 2, at[1] - size[1] / 2, at[1] + size[1] / 2, ramp ? solid["from"].Number() : solid["top"].Number(), ramp ? solid["to"].Number() : solid["top"].Number() });
             }
+            // (the place's other parts, as the generator wrote them beside this one: [x0, x1, z0, z1, top] each)
+            if (file.Has("beside"))
+                foreach (DataNode row in file["beside"].Items)
+                {
+                    double[] b = Numbers(row);
+                    boxes.Add(new[] { b[0], b[1], b[2], b[3], b[4], b[4] });
+                }
             return (x, z) =>
             {
                 double high = 0;

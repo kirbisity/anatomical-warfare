@@ -203,7 +203,17 @@ namespace Hacs.Sim.Physics
             // (The pace his legs are set for, a run's or a walk's: gait.js gaitKind.)
             fighter.GaitWanted = runPace ?? 0;
             // On his knees: slow, and no faster for trying.
-            if (fighter.Crawling == true) drive = Js.Max(-0.3, Js.Min(1, fighter.Move)) * w.Crawl.Speed;
+            if (fighter.Crawling == true)
+            {
+                CrawlUnder(world, fighter, dt);
+                // (On his belly he gets on about two thirds as fast.)
+                drive = Js.Max(-0.3, Js.Min(1, fighter.Move)) * w.Crawl.Speed * (1 - 0.35 * fighter.CrawlLow);
+            }
+            else
+            {
+                fighter.CrawlLow = 0;
+                fighter.CrawlClear = double.PositiveInfinity;
+            }
             // In the net: short steps, stumbling.
             bool netted = fighter.Netted != null;
             if (netted) drive *= world.Tables.Weapons.Net.Step;
@@ -404,7 +414,7 @@ namespace Hacs.Sim.Physics
             double within = arena.HalfZ - margin, over = arena.Drop != null ? arena.Drop.At + w.Drop.Footing : within;
             bool turned = arena.Drop != null && arena.Drop.Turned;
             fighter.Root[1] = Js.Max(-(turned ? over : within), Js.Min(turned ? within : over, fighter.Root[1]));
-            if (arena.Terrain != null) KeepClearOfSolids(config, arena.Terrain, fighter, OperativeOf(world, fighter));
+            if (arena.Terrain != null) KeepClearOfSolids(world, config, arena.Terrain, fighter, OperativeOf(world, fighter));
             if (works != null) RootsFeetPlaceholders.KeepRootOff(works, fighter, world);
         }
 
@@ -562,8 +572,69 @@ namespace Hacs.Sim.Physics
         /// <summary>operativeOf(world, fighter) (:5852): the man played: marked by the screen (`player`), or in a stage its first fighter.</summary>
         private static bool OperativeOf(World world, Fighter fighter) => fighter.Player == true || (RootsFeetPlaceholders.Stage(world) && fighter == world.Fighters[0]);
 
+        // ---- Under low things: a man on hands and knees goes down on his belly where what hangs over him asks for it (Unity's own, 12-25) ----
+
+        /// <summary>
+        /// How high he is from the floor as he creeps (m): on hands and knees (`low` 0) and flat on his belly (1), from his own limbs, his trunk's depth and his head, by the pose he
+        /// is asked for (Intent.Poses.cs CrawlPose), and a hand's breadth over it that his swaying takes.
+        /// </summary>
+        public static double CrawlHeight(World world, Fighter fighter, double low)
+        {
+            const double sway = 0.12;
+            IntentFns.CrawlShape shape = IntentFns.CrawlShapeOf(world, fighter, low);
+            Lengths L = fighter.Body.Lengths;
+            double neck = shape.Hips + JsMath.Cos(shape.Lean) * L.Trunk;
+            return Js.Max(neck + shape.HeadUp + fighter.Radius[P.Head], shape.Hips + fighter.Radius[P.Pelvis]) + sway;
+        }
+
+        /// <summary>The height of the lowest thing over him or close before him (m over the floor he creeps on; Infinity: nothing). `ahead` and `behind`: how far along his body it is looked for.</summary>
+        private static double ClearOver(TerrainData terrain, Fighter fighter, double ahead, double behind)
+        {
+            double floor = fighter.Lift ?? 0, best = double.PositiveInfinity;
+            double fx = JsMath.Cos(fighter.Yaw), fz = -JsMath.Sin(fighter.Yaw);
+            for (double along = -behind; along <= ahead + 1e-9; along += 0.2)
+                for (int side = -1; side <= 1; side++)
+                    best = Js.Min(best, Terrain.UndersideAt(terrain, fighter.Root[0] + fx * along - fz * side * 0.28, fighter.Root[1] + fz * along + fx * side * 0.28, floor, LeastUnder));
+            return best - floor;
+        }
+
+        // (What hangs lower than this over the floor no man goes under, at any depth: it is a step or a wall to him.)
+        private const double LeastUnder = 0.25;
+
+        /// <summary>
+        /// How flat he goes: as flat as what is over him or before him needs, no flatter; where he would not pass even on his belly he comes up against its face. He goes down before
+        /// his head comes to its edge, and up again when his feet are out.
+        /// </summary>
+        private static void CrawlUnder(World world, Fighter fighter, double dt)
+        {
+            TerrainData terrain = world.Arena?.Terrain;
+            double wanted = 0;
+            if (terrain != null)
+            {
+                double clear = fighter.CrawlClear = ClearOver(terrain, fighter, 1.5, 1.1);
+                double knees = CrawlHeight(world, fighter, 0);
+                if (clear < knees)
+                {
+                    double belly = CrawlHeight(world, fighter, 1);
+                    // (A finger's breadth to spare, or he would lie against it. Too low for him even so: he is down before it, and comes up against its face.)
+                    wanted = Js.Max(0, Js.Min(1, (knees + 0.03 - clear) / (knees - belly)));
+                }
+            }
+            const double seconds = 0.8;
+            double most = dt / seconds;
+            fighter.CrawlLow = Js.Max(fighter.CrawlLow - most, Js.Min(fighter.CrawlLow + most, wanted));
+        }
+
+        /// <summary>Whether something hangs over a man on his knees too low for him to stand up under.</summary>
+        public static bool LowOver(World world, Fighter fighter)
+        {
+            TerrainData terrain = world.Arena?.Terrain;
+            if (terrain == null || fighter.Crawling != true) return false;
+            return ClearOver(terrain, fighter, 0.4, 0.4) < world.Tables.Config.World.Terrain.BodyHeight;
+        }
+
         /// <summary>keepClearOfSolids(terrain, fighter, played = false) (:5858): on terrain, the stance's root kept out of the walls and ledge faces.</summary>
-        private static void KeepClearOfSolids(Config config, TerrainData terrain, Fighter fighter, bool played = false)
+        private static void KeepClearOfSolids(World world, Config config, TerrainData terrain, Fighter fighter, bool played = false)
         {
             CfgWorldTerrain spec = config.World.Terrain;
             // (The man played stands off the stone by more than the others: WORLD.terrain.playerClearance.)
@@ -574,7 +645,7 @@ namespace Hacs.Sim.Physics
             // A face a foot can be put on (stepUp) is not a wall to him; in a jump's flight, only one his feet are nearly over (WORLD.jump.clear).
             JumpState jump = fighter.Jump != null ? Feet.JumpOf(fighter) : null;
             double stepUp = jump != null && jump.Phase == "air" ? config.World.Jump.Clear : spec.StepUp;
-            if (!Terrain.PushOut(config, terrain, at, radius, lift + spec.Sag, lift + spec.Sag + spec.BodyHeight, stepUp, StandingOn(fighter) + spec.Sag, clearance)) return;
+            if (!Terrain.PushOut(config, terrain, at, radius, lift + spec.Sag, lift + spec.Sag + (fighter.Crawling == true && fighter.CrawlClear < spec.BodyHeight ? CrawlHeight(world, fighter, fighter.CrawlLow) - spec.Sag : spec.BodyHeight), stepUp, StandingOn(fighter) + spec.Sag, clearance)) return;
             fighter.Root[0] = at[0];
             fighter.Root[1] = at[1];
             double into = fighter.RootVelocity[0] * terrain.Normal[0] + fighter.RootVelocity[1] * terrain.Normal[1];

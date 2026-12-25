@@ -1,0 +1,376 @@
+"""The Last Night's place.json and level.json (the play's: men, rounds, searches, lights of the watch, sounds, areas):
+    python make_lastnight_place.py GROUND.json [--out DIR]
+GROUND.json is the scene's part (make_lastnight_ground.py: the quarter's yards and houses). The town round them is the baked town's own
+(places/pyongyangtown.json) less what the scene writes again ("replaces"), its south bound opened at the gap to the bank as the web's night has it.
+Frame: the town's own numbers, x east and z south, streets at y 0; a facing is the plan's (counter-clockwise from +x in (x, z)).
+The ways of the searchers are not drawn by hand: they are found here on the solids themselves (Ground.way), from a yard's gate to each thing in a house that
+could hide a man (the scene's "hides") and out again, so that a wall moved is a way found anew. What cannot be reached is printed and left out."""
+import heapq, json, math, os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CONTENT = os.path.join(HERE, "..", "..", "Assets", "StreamingAssets", "Content")
+OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(CONTENT, "stories", "lastnight")
+ground = json.load(open(sys.argv[1], encoding="utf8"))
+town = json.load(open(os.path.join(CONTENT, "places", "pyongyangtown.json"), encoding="utf8"))["solids"]
+GAP, LINES = (9, 15), (124.5, 130)
+PI = math.pi
+
+
+def inside(p, box):
+    return abs(p[0] - box["at"][0]) <= box["size"][0] / 2 and abs(p[1] - box["at"][1]) <= box["size"][1] / 2
+
+
+solids = []
+for s in town:
+    s = {k: (float(v["$number"]) if isinstance(v, dict) and "$number" in v else v) for k, v in s.items() if v is not None}
+    bound = s["kind"] == "wall" and s.get("bottom") == -20 and abs(s.get("yaw", 0)) < 1e-6
+    if bound and any(abs(s["at"][1] - z) < 0.01 for z in LINES):
+        x0, x1 = s["at"][0] - s["size"][0] / 2, s["at"][0] + s["size"][0] / 2
+        for a, b in ((x0, min(x1, GAP[0])), (max(x0, GAP[1]), x1)):
+            if b > a: solids.append(dict(s, at=[(a + b) / 2, s["at"][1]], size=[b - a, s["size"][1]]))
+        continue
+    if s["kind"] != "field" and any(inside(s["at"], r) for r in ground["replaces"]): continue
+    # (the simulation's yaw turns the other way from the plan's: StorySpace.Yaw turns every solid's once more as it is read)
+    if s.get("yaw"): s["yaw"] = -s["yaw"]
+    else: s.pop("yaw", None)
+    if s["kind"] == "field": s["style"] = "ice" if s["at"][1] > 300 else "snow"
+    solids.append(s)
+
+
+class Ground:
+    """The solids of a part of the town cut into cells: where a man can stand, and the way from one point to another."""
+    CELL, WIDE, STEP, MAN, LOW = 0.15, 0.3, 0.43, 1.75, 0.68
+
+    def __init__(self, parts, x0, z0, x1, z1):
+        self.x0, self.z0, self.nx, self.nz = x0, z0, int((x1 - x0) / self.CELL) + 1, int((z1 - z0) / self.CELL) + 1
+        self.floor, self.block, self.known = {}, {}, {}
+        for s in parts:
+            if s["kind"] in ("field", "ceiling"): continue
+            c, w = math.cos(-s.get("yaw", 0)), math.sin(-s.get("yaw", 0))
+            hu, hv = s["size"][0] / 2, s["size"][1] / 2
+            far = math.hypot(hu, hv) + self.WIDE
+            for i in range(max(0, int((s["at"][0] - far - x0) / self.CELL)), min(self.nx, int((s["at"][0] + far - x0) / self.CELL) + 2)):
+                for j in range(max(0, int((s["at"][1] - far - z0) / self.CELL)), min(self.nz, int((s["at"][1] + far - z0) / self.CELL) + 2)):
+                    dx, dz = x0 + i * self.CELL - s["at"][0], z0 + j * self.CELL - s["at"][1]
+                    u, v = dx * c - dz * w, dx * w + dz * c
+                    part = max(0, min(1, (u + hu) / (2 * hu)))
+                    top = s.get("top", 0)
+                    if s["kind"] == "ramp": top = s["from"] + (s["to"] - s["from"]) * part
+                    if s["kind"] == "stairs": top = s["from"] + s["rise"] * min(s["steps"], int(part * s["steps"]) + 1)
+                    # (his shoulders against a wall; a floor's edge or a beam touches him only where he is under it or in it)
+                    wide = self.WIDE if s["kind"] == "wall" else 0.08
+                    if abs(u) <= hu + wide and abs(v) <= hv + wide: self.block.setdefault((i, j), []).append((s.get("bottom", -9), top, s["kind"] == "wall"))
+                    if s["kind"] != "wall" and abs(u) <= hu + 1e-6 and abs(v) <= hv + 1e-6: self.floor.setdefault((i, j), set()).add(round(top, 2))
+
+    def floors(self, key, y, high, drop=0.46):
+        """The floor a man coming from the height y stands on here, as a list of one or none."""
+        k = (key, y, high, drop)
+        if k not in self.known: self.known[k] = self._floors(key, y, high, drop)
+        return self.known[k]
+
+    def _floors(self, key, y, high, drop):
+        tops = [t for t in list(self.floor.get(key, ())) + [0.0] if t <= y + self.STEP]
+        if not tops: return []
+        t = max(tops)
+        if t < y - drop: return []
+        for b, top, wall in self.block.get(key, ()):
+            if top > t + (0.02 if wall else self.STEP) and b < t + high: return []
+        return [t]
+
+    def cell(self, p):
+        return int(round((p[0] - self.x0) / self.CELL)), int(round((p[1] - self.z0) / self.CELL))
+
+    def at(self, key):
+        return [round(self.x0 + key[0] * self.CELL, 2), round(self.z0 + key[1] * self.CELL, 2)]
+
+    def near(self, p, y, high, far=1.0):
+        """The standing place nearest a point, on the floor nearest y."""
+        (i, j), r, best = self.cell(p), int(far / self.CELL), None
+        for di in range(-r, r + 1):
+            for dj in range(-r, r + 1):
+                d = math.hypot(di, dj) * self.CELL
+                if d > far: continue
+                for t in self.floors((i + di, j + dj), y, high):
+                    cost = d + abs(t - y) * 2
+                    if best is None or cost < best[0]: best = (cost, (i + di, j + dj, t))
+        return best and best[1]
+
+    def way(self, a, b, high=MAN, ya=0.0, yb=0.0, near=1.0, round=None, drop=0.46):
+        """`round`: how far outside the two points' box it may go (m).
+        The way from a to b as points with their floors, drawn tight; None where there is none for a man of that height."""
+        start, goal = self.near(a, ya, high, near), self.near(b, yb, high, near)
+        if start is None or goal is None: return None
+        lim = [0, 0, self.nx, self.nz]
+        if round is not None:
+            m = int(round / self.CELL)
+            lim = [max(0, min(start[0], goal[0]) - m), max(0, min(start[1], goal[1]) - m), min(self.nx, max(start[0], goal[0]) + m), min(self.nz, max(start[1], goal[1]) + m)]
+        came, cost, todo = {start: None}, {start: 0.0}, [(0.0, start)]
+        while todo:
+            _, n = heapq.heappop(todo)
+            if n == goal: break
+            for di in (-1, 0, 1):
+                for dj in (-1, 0, 1):
+                    if not di and not dj: continue
+                    k = (n[0] + di, n[1] + dj)
+                    if not (lim[0] <= k[0] < lim[2] and lim[1] <= k[1] < lim[3]): continue
+                    if di and dj and not (self.floors((n[0] + di, n[1]), n[2], high, drop) and self.floors((n[0], n[1] + dj), n[2], high, drop)): continue
+                    for t in self.floors(k, n[2], high, drop):
+                        c = cost[n] + math.hypot(di, dj) * self.CELL + abs(t - n[2]) + (0 if self.free(k, t, high) else 0.25)
+                        m = (k[0], k[1], t)
+                        if c < cost.get(m, 1e9) - 1e-9:
+                            cost[m], came[m] = c, n
+                            heapq.heappush(todo, (c + math.hypot(k[0] - goal[0], k[1] - goal[1]) * self.CELL, m))
+        if goal not in came: return None
+        line = [goal]
+        while came[line[-1]] is not None: line.append(came[line[-1]])
+        line.reverse()
+        kept, i = [line[0]], 0
+        while i < len(line) - 1:
+            j = min(len(line) - 1, i + 160)
+            while j > i + 1 and not self.straight(line[i], line[j], high, drop): j -= 1
+            kept.append(line[j])
+            i = j
+        return [self.at(n) + [n[2]] for n in kept]
+
+    # (a cell with room round it: the way keeps off the walls where it can)
+    def free(self, key, y, high):
+        return all(self.floors((key[0] + di, key[1] + dj), y, high) for di, dj in ((2, 0), (-2, 0), (0, 2), (0, -2)))
+
+    def straight(self, a, b, high, drop):
+        n, y = max(abs(a[0] - b[0]), abs(a[1] - b[1])) * 2, a[2]
+        for k in range(1, n + 1):
+            tops = self.floors((int(round(a[0] + (b[0] - a[0]) * k / n)), int(round(a[1] + (b[1] - a[1]) * k / n))), y, high, drop)
+            if not tops: return False
+            y = tops[0]
+        return abs(y - b[2]) < 0.05
+
+
+# (What each is made of, for the ear: how dull a voice is through it.)
+STONE = {"yardwall": "mud", "burnt": "timber", "paper": "paper", "ondol": "mud", "boards": "timber", "wood": "timber", "post": "timber", "rack": "timber", "trunk": "timber", "loft": "timber", "over": "thatch",
+         "tiles": "mud", "snow": "snow", "earth": "mud"}
+for s in ground["ground"]:
+    stone = STONE.get(s.get("style")) or ("plaster" if s["kind"] == "wall" and "style" not in s else None)
+    if stone: s["stone"] = stone
+
+land = Ground(solids + ground["ground"], 6, -4, 94, 128)
+
+
+def flat(way): return [[p[0], p[1]] for p in way]
+
+
+def long(way): return sum(math.dist(p[:2], q[:2]) for p, q in zip(way, way[1:]))
+
+
+# ---- The search: each house from its yard's gate -----------------------------------------------------------------------------------------------------
+gates = {}
+for w in ground["ways"]:
+    if w["kind"] == "gate": gates.setdefault(w["yard"], w["at"] + [1 if "-s-" in w["id"] else -1])
+SECONDS = {"look": 3, "under": 4, "lift": 3.5, "spear": 3.5}
+DOES = {"maru": "under", "quilts": "spear", "straw": "spear", "jars": "lift", "sacks": "lift", "cellar": "lift", "screen": "look"}
+searched, lost = {}, []
+
+
+def door(yard):
+    return [gates[yard][0], gates[yard][1] + gates[yard][2] * 1.6]
+
+
+def house_stops(house, first):
+    """The way in, the stops and the way out of one house; None where a searcher cannot come in."""
+    fronts = [o for o in house["openings"] if o["kind"] in ("door", "open", "gap") and "front" in o["id"]] or [dict(at=h["from"], y=0.0) for h in ground["hides"] if h["house"] == house["id"]]
+    yards = house["yard"].lower()
+    hides = [h for h in ground["hides"] if h["house"] == house["id"] or (first and h["house"] == yards)]
+    into = None
+    for o in sorted(fronts, key=lambda o: o["y"]):
+        into = land.way(door(house["yard"]), o["at"], yb=o["y"], near=0.9, round=12)
+        if into: break
+    if not into: return None
+    at, y, stops = into[-1][:2], into[-1][2], []
+    todo = [(o["at"], o["y"], "look", None) for o in house["openings"] if "part" in o["id"] and o["kind"] in ("door", "gap")]
+    todo += [(h["from"], h["y"][0] if h["kind"] not in ("maru", "jars") or h["y"][0] > 0.5 else 0.0, DOES[h["kind"]], h) for h in hides]
+    while todo:
+        # (the nearest by the way there, as a man who goes through a house takes it)
+        ways = [(land.way(at, t[0], ya=y, yb=t[1], near=0.8, round=6), t) for t in todo]
+        ways = [(long(w), i, w, t) for i, (w, t) in enumerate(ways) if w]
+        if not ways:
+            lost.extend(house["id"] + ": " + (t[3]["id"] if t[3] else "the room beyond %s" % t[0]) for t in todo)
+            break
+        _, _, w, t = min(ways)
+        todo.remove(t)
+        stops += [{"do": "pass", "at": p[:2]} for p in w[1:-1]]
+        spot, h = w[-1], t[3]
+        stop = {"do": t[2], "at": spot[:2], "seconds": SECONDS[t[2]]}
+        to = h["at"] if h else [2 * t[0][0] - at[0], 2 * t[0][1] - at[1]]
+        if math.dist(to, spot[:2]) < 0.3: to = [house["at"][0], house["at"][1]]
+        stop["to"] = [round(to[0], 2), round(to[1], 2)]
+        if h and t[2] in ("spear", "under"): stop["y"] = round(h["y"][0] + 0.35, 2)
+        if h and t[2] == "lift": stop["box"] = {"at": h["at"], "size": [h["size"][0] + 0.4, h["size"][1] + 0.4], "y": [h["y"][0] - 0.6, h["y"][1] + 0.6]}
+        if h and t[2] == "spear":
+            # (the other steps up to it: his spear from there reaches into the heap)
+            by = land.near([spot[0] + (h["at"][0] - spot[0]) * 0.35, spot[1] + (h["at"][1] - spot[1]) * 0.35], spot[2], land.MAN, 0.8)
+            if by and math.dist(land.at(by), spot[:2]) > 0.55: stop["by"] = land.at(by)
+        stops.append(stop)
+        at, y = spot[:2], spot[2]
+    out = land.way(at, door(house["yard"]), ya=y, round=12)
+    if not out: return None
+    return {"id": house["id"], "in": flat(into), "stops": stops, "out": flat(out[1:]) or [door(house["yard"])]}
+
+
+firsts = set()
+for house in ground["houses"]:
+    if house["yard"] not in gates: lost.append(house["id"] + ": its yard has no gate"); continue
+    made = house_stops(house, house["yard"] not in firsts)
+    if made: searched[house["id"]] = made; firsts.add(house["yard"])
+    else: lost.append(house["id"] + ": no way in for a man with a torch")
+
+
+def course(places):
+    """Houses and points in a row, with the ways between them found."""
+    row, at = [], None
+    for p in list(places) + [places[0]]:
+        first = searched[p]["in"][0] if isinstance(p, str) else p
+        if at is not None:
+            way = land.way(at, first, round=30)
+            if way is None: raise SystemExit("no way from %s to %s" % (at, p))
+            row += flat(way[1:-1])
+        row.append(p)
+        at = searched[p]["out"][-1] if isinstance(p, str) else p
+    return row[:-1]
+
+
+def visit(seconds, back):
+    """The pair's coming back to the family's house: their talk in the street, quiet at the gate; the light stays in the yard, west of the door, the other goes up on the veranda and stands before
+    the door, and listens; then away through the gate. `back`: he turns round once more on the steps. (The light where it stands cannot fall through the door on him who lies by the quilts.)"""
+    yard, door_at = [19.4, 24.4], [21.85, 25.95]
+    legs = [{"do": "talk", "at": [27, 6], "seconds": 5}, {"do": "talk", "at": [24.4, 7.6], "seconds": 2}]
+    legs += [{"do": "pass", "at": p} for p in flat(land.way([24.4, 8.6], yard)[:-1])]
+    legs.append({"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": seconds})
+    if back: legs += [{"do": "pass", "at": [20.2, 23.6]}, {"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": 5}]
+    legs += [{"do": "pass", "at": p} for p in flat(land.way(yard, [24.4, 8.6]))]
+    return legs + [{"do": "talk", "at": [24.4, 7.4], "seconds": 3}]
+
+
+def turned(names):
+    """Three courses of one round: as it is, from its middle, and backwards."""
+    k = len(names) // 2
+    return [course(names), course(names[k:] + names[:k]), course(names[::-1])]
+
+
+# ---- The men ------------------------------------------------------------------------------------------------------------------------------------------
+men, searches = [], []
+
+
+def man(id, area, preset, at, facing=0.0, y=0.0, **more):
+    men.append(dict({"id": id, "area": area, "preset": preset, "post": [at[0], y, at[1]], "facing": round(facing, 4)}, **more))
+
+
+def pair(id, area, after, names, outfit=0, first=None):
+    names = [n for n in names if n in searched]
+    if not names: lost.append("the pair %s has no house" % id); return
+    begins = first[0][0]["at"] if first else searched[names[0]]["in"][0]
+    a = land.at(land.near(begins, 0.0, land.MAN))
+    b = land.at(land.near([begins[0] - 1.3, begins[1]], 0.0, land.MAN))
+    man(id + "1", area, "yari", a, style="torchSword", name="Ashigaru with a torch", lantern=[6.5, 1], outfit=["ashigaru", outfit])
+    man(id + "2", area, "yari", b, name="Ashigaru", outfit=["ashigaru", 2 - outfit])
+    searches.append({"id": id, "men": [id + "1", id + "2"], "after": after, "listens": [5, 16, 0.4], "courses": [f + c for f, c in zip(first, turned(names))] if first else turned(names)})
+
+
+def round_of(id, area, preset, points, **more):
+    way = []
+    for a, b in zip(points, points[1:] + points[:1]):
+        w = land.way(a, b)
+        if w is None: raise SystemExit("the round %s: no way from %s to %s" % (id, a, b))
+        way += flat(w[:-1])
+    man(id, area, preset, way[0], patrol=way, **more)
+
+
+# The black samurai: the lane west of N2 and the broad street before it; the lanes round L1 and L2; the back alley; the one before the family's gate.
+round_of("black1", "burnt", "demonOdachi", [[52.6, 7], [33, 7], [33, 32.5], [33, 7]])
+round_of("black2", "market", "demonOdachi", [[33, 66], [33, 99], [60, 99], [33, 99]])
+round_of("black3", "river", "demonOdachi", [[33, 122.3], [33, 100], [13, 100], [13, 122.3]])
+
+# The searchers: two pairs to a stretch.
+# (The first comes back to the family's house after the scream; then it takes the neighbours'; and theirs only after the first five minutes: who lies still till then lives.)
+pair("a", "burnt", 0, ["n2h", "n2r", "n1"], first=[visit(14, False), visit(9, True), visit(16, False)])
+pair("b", "burnt", 40, ["n3a", "n3b"], 2)
+pair("c", "market", 0, ["m1a", "m1b", "m2h", "m2r"], 2)
+pair("d", "market", 20, ["l2a", "l1a", "m3h"])
+pair("e", "river", 0, ["l1b", "l2b", "l3b"])
+pair("f", "river", 30, ["r1", "r2", "r3"], 2)
+
+# The posts: a fire on the market street that shuts it, the gate, the broad street's east end, the wall over the bank, the ice.
+def samurai(design): return {"outfit": ["samuraiTosei", design], "name": "Samurai"}
+
+
+SAMURAI = samurai(7)
+FOOT = {"outfit": ["ashigaru", 0], "name": "Ashigaru"}
+for k, (x, z) in enumerate(((62.6, 74), (65.4, 74.2), (64.2, 72.6), (63.8, 75.6))): man("fire%d" % (k + 1), "market", "yari" if k else "samurai", (x, z), math.atan2(74 - z, 64 - x) if k % 2 else math.atan2(z - 74, x - 64), **(FOOT if k else SAMURAI))
+for k, (x, z) in enumerate(((59.6, 44.6), (62.4, 44.6), (61, 46.2))): man("gate%d" % (k + 1), "market", "samurai" if k == 2 else "yari", (x, z), (-PI / 2, -PI / 2, PI / 2)[k], **(samurai(0) if k == 2 else FOOT))
+man("street1", "burnt", "samurai", (82, 1), PI, **samurai(1))
+man("street2", "burnt", "yari", (82, 3.2), PI, **FOOT)
+man("wall1", "river", "yari", (3.3, 104), 0, y=4.2, patrol=[[3.3, 104], [3.3, 121]], **FOOT)
+man("wall2", "river", "yari", (3.4, 134), 0, y=4.2, patrol=[[3.4, 134], [3.4, 149]], **FOOT)
+man("ice1", "bank", "samurai", (30, 190), PI, y=-1.6, **SAMURAI)
+man("ice2", "bank", "yari", (33, 191), PI, y=-1.6, **FOOT)
+man("ice3", "bank", "yari", (50, 190), PI, y=-1.6, patrol=[[50, 190], [22, 190]], **FOOT)
+
+lights = [{"at": [64, 74], "reach": 11, "lit": 0.9, "y": 0.6, "show": "watchfire"}, {"at": [61, 45], "reach": 7, "lit": 0.7, "y": 0.6, "show": "watchfire"},
+          {"at": [31.5, 191.5], "reach": 10, "lit": 0.8, "y": -1.0, "show": "watchfire"}]
+sounds = [{"kind": "beam", "at": [41, 19.2], "y": 1.5, "reach": 26, "every": [55, 140]}, {"kind": "beam", "at": [45.5, 47.4], "y": 1.5, "reach": 26, "every": [70, 170]},
+          {"kind": "shutter", "at": [85, 24.3], "y": 1.6, "reach": 34, "every": [18, 60]}, {"kind": "shutter", "at": [21.5, 75.8], "y": 1.6, "reach": 30, "every": [25, 80]},
+          {"kind": "snowfall", "at": [42.2, 61], "y": 3, "reach": 18, "every": [60, 160]}, {"kind": "snowfall", "at": [23.1, 117], "y": 3, "reach": 18, "every": [50, 150]},
+          {"kind": "embers", "at": [25.2, 28.4], "y": 1, "reach": 9, "every": [6, 20]}, {"kind": "dog", "at": [110, 60], "y": 0.5, "reach": 160, "every": [70, 200]}]
+
+place = {
+    "version": 1, "kind": "story-place", "id": "lastnight", "source": "Tools~/story/make_lastnight_place.py", "frame": "the town's own numbers: x east, z south, streets at y 0",
+    "climate": "pyongyangNight", "ground_chill": True, "start": {"at": [22.7, 0.85, 29.1], "facing": -PI / 2, "low": True},
+    "opening": {"path": [[40, 4], [50, 4], [70, 3], [86, 2], [110, 2], [134, 2]], "speed": 4, "from": 4, "breath": 0.8, "calls": 40, "heard": 170, "black": [7, 6]},
+    "areas": {
+        "house": {"at": [22.2, 27.8], "size": [9.8, 5.0]}, "hide1": {"at": [48, 48], "size": [3.4, 3.4], "y": [-1.5, 0.7]}, "hide2": {"at": [42.7, 113.2], "size": [11.6, 11.0], "y": [-1.5, 0.9]},
+        "burnt": {"at": [52, 18], "size": [90, 48.2]}, "market": {"at": [52, 71], "size": [90, 57.6]},
+        "river": {"at": [50, 113], "size": [100, 27]}, "bank": {"at": [-20, 162], "size": [170, 71]}, "ice": {"at": [-44, 361], "size": [210, 327]}, "far": {"at": [-44, 582], "size": [210, 114]},
+    },
+    "ground": solids, "lights": lights, "sounds": sounds, "men": men, "searched": list(searched.values()), "searches": searches,
+    "spots": [{"kind": "rest", "id": "hide1", "area": "hide1", "at": [47.4, 48.6], "reach": 1.8, "y": 0}, {"kind": "rest", "id": "hide2", "area": "hide2", "at": [42.7, 113.2], "reach": 1.8, "y": 0}],
+}
+
+
+def area(id, **more): return dict({"id": id, "lit": 0.0}, **more)
+
+
+level = {
+    "version": 1, "kind": "story-level", "id": "lastnight", "title": "The Last Night",
+    "settings": {"world": "history", "endings_right": ["father", "daughter"], "dead_stay_dead": False, "death_returns_to": "last_fire", "rest_moves": [], "start": "house", "start_tide": "none",
+                 "players": [{"id": "father", "preset": "pyFather", "flag": "is_father", "voice": "female", "scream": 2.0}, {"id": "daughter", "preset": "pyDaughter", "flag": "is_daughter", "voice": "male", "scream": 2.0}],
+                 "men_most": 40, "context": ["rest", "act", "take", "open"]},
+    "tides": ["none"],
+    "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
+              "patrol_pace": 0.7, "home_pace": 0.8},
+    "areas": [area("house", fire=True), area("burnt"), area("market"), area("hide1", fire=True), area("river"), area("hide2", fire=True), area("bank"), area("ice"), area("far")],
+    "links": [{"a": a, "b": b} for a, b in (("house", "burnt"), ("burnt", "market"), ("market", "hide1"), ("market", "river"), ("river", "hide2"), ("river", "bank"), ("bank", "ice"), ("ice", "far"))],
+    "flags": ["is_father", "is_daughter"],
+    "ends": [{"id": who, "at": ["far"], "needs": {"flags": ["is_" + who]}} for who in ("father", "daughter")],
+}
+
+# ---- The player's ways, walked on the same cells: standing where he can, creeping where he must -------------------------------------------------------
+WAYS = {
+    "quick": [[22.7, 29.1], [30.7, 28.1], [33, 20], [33, 7], [57, 7], [57, 33], [61, 41], [55, 47], [55, 66], [55, 99], [33, 99], [31.6, 122.3], [12, 122.6]],
+    "slow": [[22.7, 29.1], [18.65, 31.7], [24, 34.4], [24, 41.6], [24.2, 45], [27.3, 63.7], [21.6, 70], [27.4, 82.5], [24.4, 96.7], [24.2, 103], [19.8, 120.7], [12, 122.6]],
+    "silent": [[22.7, 29.1], [30.7, 28.1], [35.3, 27.7], [48.85, 26.0], [48.85, 31.7], [57, 33.6], [61, 41], [39, 45], [44, 52], [46.7, 63.7], [40.6, 70], [44.7, 82.5], [41, 96.7], [40.4, 103], [35.3, 116.7], [31.6, 122.3], [12, 122.6]],
+}
+proof = {}
+for name, points in WAYS.items():
+    legs, y = [], 0.85
+    for a, b in zip(points, points[1:]):
+        w, how = land.way(a, b, ya=y, drop=1.4), "walk"
+        if w is None: w, how = land.way(a, b, land.LOW, ya=y, drop=1.4), "creep"
+        if w is None: print("WAY %s: none from %s to %s, not even creeping" % (name, a, b)); y = 0.0; continue
+        legs.append({"how": how, "points": w})
+        y = w[-1][2]
+    proof[name] = legs
+    print("way %-7s %4.0f m, of it legs with creeping %3.0f m" % (name, sum(long(l["points"]) for l in legs), sum(long(l["points"]) for l in legs if l["how"] == "creep")))
+
+os.makedirs(OUT, exist_ok=True)
+for name, doc in (("place.json", place), ("level.json", level), ("place-ground.json", ground), ("ways.json", {"version": 1, "kind": "story-ways", "ways": proof})):
+    with open(os.path.join(OUT, name), "w", encoding="utf8", newline="\n") as f: json.dump(doc, f, ensure_ascii=False, separators=(", ", ": ")); f.write("\n")
+print(len(solids), "solids of the town,", len(ground["ground"]), "of the quarter;", len(men), "men,", len(searches), "pairs,", len(searched), "houses searched,", sum(len([s for s in h["stops"] if s["do"] != "pass"]) for h in searched.values()), "stops")
+for l in lost: print("not reached:", l)

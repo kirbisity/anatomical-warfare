@@ -216,7 +216,8 @@ namespace Hacs.Sim.Physics
             var props = new List<Prop>();
             for (int i = 0; i < fighters.Count; i++) WornProps(t, memo, fighters[i], props);
             // (`rules.noStandards`, level mode: no side raises a standard or forms up on a leader.)
-            OrderedMap<string, Standard> standards = rules.NoStandards == true ? new OrderedMap<string, Standard>(true) : RaiseStandards(t, memo, options, fighters, sides, rng);
+            OrderedMap<string, double> bearers = null;
+            OrderedMap<string, Standard> standards = rules.NoStandards == true ? new OrderedMap<string, Standard>(true) : RaiseStandards(t, memo, options, fighters, sides, rng, played, out bearers);
             // Each rider's horse under him (physics/mounted.js). The horses are made after the world below (CreateHorse reads its tables).
             // (`climate: climateOf(climate ?? place)`: WORLD.heat.climates' own object, physics.js:2457.)
             Climate climate = HeatFns.ClimateOf(config, options.Climate ?? place);
@@ -227,6 +228,13 @@ namespace Hacs.Sim.Physics
                 Clashing = new OrderedSet<string>(), Rules = rules, Standards = standards, Horses = new List<Horse>(),
                 Climate = climate, Place = place, Screened = 0,
             };
+            // (A side whose flag another man bears: its general named here, for the standard's leader is the bearer.)
+            if (bearers != null)
+            {
+                world.Generals = new OrderedMap<string, General>(true);
+                for (int c = 0; c < 2; c++)
+                    if (bearers.TryGetValue(Sides()[c], out double leads)) world.Generals[Sides()[c]] = new General { Id = leads, FellAt = null, FellWhere = null, Threat = null, Guards = new double[0] };
+            }
             world.Memo = memo;
             world.Engine = engine;
             world.KitLevel = options.KitLevel;
@@ -828,9 +836,13 @@ namespace Hacs.Sim.Physics
         /// raiseStandards(fighters, random, inputsOf) (physics.js:2719): each side of WORLD.standard.minSide or more has a leader (sidegeneral.js),
         /// who bears his faction's standard where it has one: in his hands in place of his weapon (armFighter, no shield), or worn on his back
         /// (`worn`, or a shooter leading men who mostly shoot).
+        /// (Unity, 12-25: a commander had the pole in his own hands and no weapon. On a side of <see cref="BearerFrom"/> men or more a man beside him bears it,
+        /// his guard for the fight, and the commander keeps his arms. The rally, the heart and the fear of its fall go with the flag, as they did. A smaller side's leader bears it himself.
+        /// `generals`: the general of each side whose flag another bears.)
         /// </summary>
-        private static OrderedMap<string, Standard> RaiseStandards(Tables t, MemoTables memo, WorldOptions options, List<Fighter> fighters, List<WorldEntry> sides, Rng random)
+        private static OrderedMap<string, Standard> RaiseStandards(Tables t, MemoTables memo, WorldOptions options, List<Fighter> fighters, List<WorldEntry> sides, Rng random, Fighter played, out OrderedMap<string, double> generals)
         {
+            generals = null;
             CfgWorldStandard rule = t.Config.World.Standard;
             var standards = new OrderedMap<string, Standard>(true);
             for (int c = 0; c < 2; c++)
@@ -861,10 +873,13 @@ namespace Hacs.Sim.Physics
                 Fighter leader = fighters[(int)entry.Leader];
                 FactionStandard standard = StandardOf(t, memo, leader);
                 BodyInputs inputs = leader.Body.Inputs;
+                // (An army's own flag, by the colour of its cloth: the content knows it.)
+                string flag = inputs.StandardColour == null ? null : options.FlagKind?.Invoke(inputs.StandardColour);
+                string kind = flag ?? standard?.Weapon;
                 string colour = inputs.StandardColour ?? inputs.Outfit?.Banner ?? (ownColours ? colours[corner] : null) ?? (corner == "red" ? rule.Colours.Red : corner == "blue" ? rule.Colours.Blue : null);
-                entry.Kind = standard?.Weapon;
+                entry.Kind = kind;
                 entry.Colour = colour;
-                if (standard == null) continue;
+                if (kind == null) continue;
                 // A shooter leading men who mostly shoot fights as they do: his bow kept in his hands, the standard worn up his back.
                 double shootersInTeam = 0;
                 double teamCount = 0;
@@ -876,9 +891,25 @@ namespace Hacs.Sim.Physics
                     if (MissileTroop(Arms.StyleOf(t, fighter.Style))) shootersInTeam += 1;
                 }
                 bool shootersLed = MissileTroop(Arms.StyleOf(t, leader.Style)) && shootersInTeam > rule.Shooters * teamCount;
-                if (standard.Worn == true || shootersLed)
+                // (Where the man played commands in his stead, ArmGenerals gives the bearer to him.)
+                Fighter general = leader;
+                Fighter bearer = flag != null || standard.Worn != true ? BearerBy(t, memo, fighters, general, played) : null;
+                if (bearer != null)
                 {
-                    leader.WornStandard = new WornStandard { Kind = standard.Weapon, Colour = colour };
+                    generals ??= new OrderedMap<string, double>(true);
+                    generals[corner] = general.Id;
+                    entry.Leader = bearer.Id;
+                    bearer.GuardOf = general.Id;
+                    bearer.GuardIndex = BearerPlace;
+                    // (Two horses side by side want more room than two men.)
+                    if (Riding(t, memo, general.Body.Inputs) || Riding(t, memo, bearer.Body.Inputs)) bearer.GuardRing = 3.2;
+                    bearer.Wing = null;
+                    bearer.JsSetUndefined("wing");
+                    leader = bearer;
+                }
+                else if ((flag == null && standard.Worn == true) || shootersLed)
+                {
+                    leader.WornStandard = new WornStandard { Kind = kind, Colour = colour };
                     leader.JsSet("wornStandard");
                     continue;
                 }
@@ -898,11 +929,52 @@ namespace Hacs.Sim.Physics
                     leader.OffWeapon = null;
                     leader.JsSet("offWeapon");
                 }
-                Arms.ArmFighter(t, memo, leader, standard.Weapon, random, shield: false);
+                // (Both hands on the staff: his shield put by.)
+                if (bearer != null && leader.Shield != null)
+                {
+                    Arms.AddParticleMass(leader, P.LHand, -leader.Shield.Spec.Mass * 0.6);
+                    Arms.AddParticleMass(leader, P.LElbow, -leader.Shield.Spec.Mass * 0.4);
+                    leader.Shield = null;
+                    leader.JsSet("shield");
+                }
+                Arms.ArmFighter(t, memo, leader, kind, random, shield: false);
                 leader.Weapon.Colour = colour;
                 leader.Weapon.JsSet("colour");
             }
             return standards;
+        }
+
+        /// <summary>From how many men a side has a flag bearer: that a general has a guard (battlegeneral.js: one in ten).</summary>
+        private const int BearerFrom = 10;
+        /// <summary>His place round the general, by BATTLE_GENERAL.slots: at the front and one side of him, where he and his flag are seen.</summary>
+        private const double BearerPlace = 4;
+
+        /// <summary>
+        /// Who bears the flag beside his general: the nearest man of his side who fights hand to hand on foot (mounted, for a general on horseback, where there is one), of his own people before another, not one of the men his battle
+        /// names (they do not have their side's flag: ArmyThemes.Flagged) and not the man played; null: nobody, on a small side.
+        /// </summary>
+        private static Fighter BearerBy(Tables t, MemoTables memo, List<Fighter> fighters, Fighter general, Fighter played)
+        {
+            string faction = Outfits.FactionOf(t, memo, general.Body.Inputs);
+            Fighter best = null;
+            double nearest = double.PositiveInfinity;
+            int men = 0;
+            bool riding = general.Body.Inputs.Mounted == true;
+            for (int i = 0; i < fighters.Count; i++)
+            {
+                Fighter man = fighters[i];
+                if (man.Corner != general.Corner) continue;
+                men++;
+                if (man == general || man == played || man.Body.Inputs.Leads == true) continue;
+                double apart = JsMath.Hypot(man.Root[0] - general.Root[0], man.Root[1] - general.Root[1]);
+                if (MissileTroop(Arms.StyleOf(t, man.Style))) apart += 1000;
+                if ((man.Body.Inputs.Mounted == true) != riding) apart += 500;
+                if (general.Body.Inputs.StandardColour != null && man.Body.Inputs.StandardColour != general.Body.Inputs.StandardColour) apart += 800;
+                if (faction != Outfits.FactionOf(t, memo, man.Body.Inputs)) apart += 100;
+                if (man.Shield != null) apart += 3;
+                if (apart < nearest) { nearest = apart; best = man; }
+            }
+            return men >= BearerFrom ? best : null;
         }
 
         /// <summary>`FACTIONS[factionOf(fighter.body.inputs)]?.standard`.</summary>
@@ -945,7 +1017,7 @@ namespace Hacs.Sim.Physics
                 for (int i = 0; i < world.Fighters.Count; i++)
                 {
                     Fighter fighter = world.Fighters[i];
-                    if (fighter.Corner == corner && (fighter.Body.Gear.Drill != null || sideDrill != null) && fighter.Mount == null) members.Add(fighter);
+                    if (fighter.Corner == corner && (fighter.Body.Gear.Drill != null || sideDrill != null) && fighter.Mount == null && fighter.GuardOf == null) members.Add(fighter);
                 }
                 if (members.Count < world.Tables.Formation.Drill.MinMembers) continue;
                 var enemies = new List<Fighter>();
@@ -958,7 +1030,7 @@ namespace Hacs.Sim.Physics
                 double length = Js.Or(JsMath.Hypot(toward[0], toward[1]), 1);
                 double[] forward = { toward[0] / length, toward[1] / length };
                 double[] left = { -forward[1], forward[0] };
-                Fighter leader = standards.TryGetValue(corner, out Standard standard) ? world.Fighters[(int)standard.Leader] : null;
+                Fighter leader = standards.TryGetValue(corner, out Standard standard) ? world.Fighters[(int)(world.Generals != null && world.Generals.TryGetValue(corner, out General led) ? led.Id.Value : standard.Leader)] : null;
                 if (leader == null || (leader.Body.Gear.Drill == null && sideDrill == null))
                 {
                     leader = members[0];

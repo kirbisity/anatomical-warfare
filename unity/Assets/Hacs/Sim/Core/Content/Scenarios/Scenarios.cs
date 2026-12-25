@@ -152,10 +152,14 @@ namespace Hacs.Content
             }
             else level = DrawnApart(level0);
             // Each side in its army's colours (armythemes.js: colour only), unless asked without (the themes' test).
-            LevelPlain sides = themes && level.Cast != null ? _themes.BattleThemes(key, scenario["armies"]) : null;
-            if (sides == null) return level;
+            if (!themes || level.Cast == null) return level;
+            // And under its army's flag (ArmyFlags; Unity's own).
             Func<Rng, CastSides> cast = level.Cast;
-            ScenarioLevel themed = level.With(level.Data.With(("themes", sides)), random => _themes.ThemedSides(cast(random), sides));
+            string ArmyOf(string corner) => scenario["armies"].Truthy && scenario["armies"][corner].Count > 0 ? scenario["armies"][corner][0].Text() : null;
+            ArmyFlag red = _themes.Flags.OfBattle(key, "red", ArmyOf("red")), blue = _themes.Flags.OfBattle(key, "blue", ArmyOf("blue"));
+            LevelPlain sides = _themes.BattleThemes(key, scenario["armies"]);
+            if (sides == null) return red == null && blue == null ? level : level.With(level.Data, random => _themes.Flagged(cast(random), red, blue));
+            ScenarioLevel themed = level.With(level.Data.With(("themes", sides)), random => _themes.Flagged(_themes.ThemedSides(cast(random), sides), red, blue));
             themed.Themes = sides;
             return themed;
         }

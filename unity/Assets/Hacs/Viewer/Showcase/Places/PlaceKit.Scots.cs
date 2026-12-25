@@ -22,7 +22,9 @@ namespace Hacs.Viewer.Showcase.Places
             // (the coordinator, at the gate by night: "the scan runs in stripes across whole walls". sandstone_blocks_05 has a dark course every
             // repeat, and a wall 27 m high shows eight of them. The ashlar scan at 3 m, which the dressed stone wears at 2.4 without a stripe,
             // greyer and darker than the dressed. NOT SEEN: written with no editor)
-            Surfaces["dun-wall"] = new Surface("large_sandstone_blocks_01", new Color(0.62f, 0.6f, 0.62f), 3f, 1f, 1.5f) { Shaded = true, Age = 0.45f, AgeTint = new Color(0.72f, 0.69f, 0.62f, 1f), MossTint = new Color(0.6f, 0.66f, 0.4f, 1f), AgeBroad = 0.4f };
+            // (seen at night in the ashlar scan: every block's lower half dark under the sky's fill, in rows: the relief down from 1.5, the broad weathering up so the rows are broken from afar)
+            Surfaces["dun-wall"] = new Surface("large_sandstone_blocks_01", new Color(0.62f, 0.6f, 0.62f), 3f, 1f, 0.8f) { Shaded = true, Age = 0.5f, AgeTint = new Color(0.72f, 0.69f, 0.62f, 1f), MossTint = new Color(0.6f, 0.66f, 0.4f, 1f), AgeBroad = 0.8f };
+            Surfaces["dun-wall-b"] = new Surface("large_sandstone_blocks_01", new Color(0.58f, 0.57f, 0.6f), 4.1f, 1f, 0.8f) { Shaded = true, Age = 0.5f, AgeTint = new Color(0.7f, 0.68f, 0.62f, 1f), MossTint = new Color(0.6f, 0.66f, 0.4f, 1f), AgeBroad = 0.8f };
             // the living rock, conglomerate: red-brown to grey, never the cracked red earth of "cliff"
             // (no ageing on it: the crag hands its own light and dark down as the vertex shade, which the ageing reads as damp and blackens)
             Surfaces["dun-rock"] = new Surface("Rock030", new Color(0.6f, 0.52f, 0.48f), 4.5f, 1f, 1.5f) { Shaded = true };

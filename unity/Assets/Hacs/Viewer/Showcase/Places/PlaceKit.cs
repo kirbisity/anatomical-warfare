@@ -29,6 +29,8 @@ namespace Hacs.Viewer.Showcase.Places
             public bool Water;
             /// <summary>Lit from behind (paper screens with a lamp inside): no map, the tint is the colour and its glow, this many times over.</summary>
             public float Glow;
+            /// <summary>(12-25, The Last Night) Coals: a glowing surface of its own colour (the tint, Glow times over) and not a paper screen's, breathing with the others of its phase (1..3; 0 not a coal): <see cref="PlaceEmbers"/>.</summary>
+            public int Coal;
             /// <summary>(desert 4) Thin cloth with the sun behind it: this share of the sun let through toward the eye (the shader's _Translucency), so a banner against the light shows its dye and not a black shape.</summary>
             public float Through;
             /// <summary>(live7) Weathered (the Forest shader's _Age, 0..1): patchy grime, rain streaks, the damp's ragged tide line and moss; the grime's and the moss's
@@ -48,7 +50,7 @@ namespace Hacs.Viewer.Showcase.Places
             /// <summary>(final) A hall's whole lit screen (PlaceKit.Screen): 0 none, else the variant + 1; the glow is Glow / ShojiGlow of the common screen's.</summary>
             public int Screen;
             public Surface(string map, Color tint, float tile, float rough = 1f, float normal = 1f, bool twoSided = false)
-            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Through = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; AgeBroad = 0f; Stone = 0f; Contact = false; Screen = 0; }
+            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; Coal = 0; Through = 0f; Shaded = false; Age = 0f; AgeTint = default; MossTint = default; DampFrom = 0f; DampGain = 0f; AgeBroad = 0f; Stone = 0f; Contact = false; Screen = 0; }
         }
 
         /// <summary>The lit paper screens' saved material (Places/Resources), its amber and how many times over it glows (the emission is the colour times it).</summary>
@@ -806,12 +808,33 @@ namespace Hacs.Viewer.Showcase.Places
             return _screens[variant] = made;
         }
 
+        /// <summary>(12-25) The coals' glow times this, set before the kit is built: a night's finish may ask for more or less of it.</summary>
+        public static float EmberGain = 1f;
+
         public Material MaterialOf(string surface, Shader shader)
         {
             if (_materials.TryGetValue(surface, out Material made)) return made;
             Surface s = Surfaces.TryGetValue(surface, out Surface found) ? found : new Surface("Ground054", Color.white, 3f);
             if (Retint != null) s.Tint = Retinted(surface, s.Tint);
             Material m;
+            if (s.Glow > 0f && s.Coal > 0)
+            {
+                // (12-25: a bed of coals. The saved screen material's variant (URP Lit with _EMISSION, kept in a player build), its maps taken off: black where it is
+                // not glowing, the glow the surface's own red. PlaceEmbers swells and sinks it, each phase out of step with the others)
+                Material saved = Resources.Load<Material>(ShojiResource);
+                m = saved != null ? new Material(saved) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                m.hideFlags = HideFlags.DontSave; m.name = "Place " + surface;
+                m.SetTexture("_BaseMap", null); m.SetTexture("_EmissionMap", null);
+                m.SetColor("_BaseColor", new Color(0.02f, 0.015f, 0.012f));
+                m.SetFloat("_Smoothness", 0.1f);
+                m.EnableKeyword("_EMISSION");
+                Color full = s.Tint * s.Glow * EmberGain;
+                m.SetColor("_EmissionColor", full);
+                PlaceEmbers.Add(m, full, s.Coal);
+                _owned.Add(m);
+                _materials[surface] = m;
+                return m;
+            }
             if (s.Glow > 0f)
             {
                 // (a paper screen with a lamp behind it: its own warm light, whatever the night's sun does. Round 9: the saved material under Resources
@@ -889,9 +912,9 @@ namespace Hacs.Viewer.Showcase.Places
                     Map("_BaseMap", root + s.Map + "/" + s.Map + "_2K-JPG_Color.jpg");
                     Map("_NormalMap", root + s.Map + "/" + s.Map + "_2K-JPG_NormalGL.jpg");
                 }
-                Color tint = Lifted(s.Tint, m.GetTexture("_BaseMap") as Texture2D, root == ShowcaseForest.Root ? root + s.Map + "/" + s.Map + "_diff_2k.jpg" : root + s.Map + "/" + s.Map + "_2K-JPG_Color.jpg");
+                Color tint = Lifted(surface == "plough" ? new Color(PloughRed, PloughGreen, PloughBlue) : s.Tint, m.GetTexture("_BaseMap") as Texture2D, root == ShowcaseForest.Root ? root + s.Map + "/" + s.Map + "_diff_2k.jpg" : root + s.Map + "/" + s.Map + "_2K-JPG_Color.jpg");
                 m.SetColor("_Tint", tint); m.SetColor("_Tint2", tint);
-                m.SetFloat("_Rough", s.Rough); m.SetFloat("_NormalScale", s.Normal);
+                m.SetFloat("_Rough", surface == "plough" ? PloughRough : s.Rough); m.SetFloat("_NormalScale", s.Normal);
                 m.SetVector("_Wind", Vector4.zero);
                 m.SetFloat("_Cull", s.TwoSided ? 0f : 2f);
                 m.SetFloat("_VertexShade", s.Shaded ? 1f : 0f);
@@ -931,6 +954,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>(live7) Every weathered surface's age times this (a knob: 0 the clean kit of round 6).</summary>
         public static float AgeGain = 1f;
+        /// <summary>The ploughed field's clay (the "plough" surface: Agincourt's fought floor): its colour and its roughness. TO TUNE LIVE (the table's until then).</summary>
+        public static float PloughRed = 0.6f, PloughGreen = 0.5f, PloughBlue = 0.4f, PloughRough = 0.92f;   // (12-25, seen live: the table's 0.6, 0.55, 0.5 a shade warmer, wet loam; the shine off the clods' tops, 0.8 before)
         /// <summary>(live8) The broad weathering times this (a live knob).</summary>
         public static float AgeBroadGain = 1f;
 

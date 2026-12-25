@@ -29,6 +29,9 @@ namespace Hacs.Player
         private readonly List<Light> _flames = new List<Light>();
         // (where a fire burns: the torches' own flame is stood there, the director's FireFx, once it has one)
         private readonly List<Vector3> _fires = new List<Vector3>();
+        private readonly List<float> _fireSizes = new List<float>();
+        // the lanterns the watch carries: a light each, moved to where the story has them
+        private readonly List<Light> _lanterns = new List<Light>();
         private Hacs.Viewer.Showcase.ShowcaseDirector _director;
         private readonly List<float> _bright = new List<float>();
         private StoryPlace _place;
@@ -69,9 +72,9 @@ namespace Hacs.Player
             files.AddRange(StoryPlace.Parts());
             foreach (string part in files)
             {
-                if (!content.Has("stories/" + Story + "/" + part)) continue;
+                if (!content.Has("stories/" + Story + "/" + part) || !StoryHost.Setting(Story).Solids) continue;
                 var mesh = new TownMesh();
-                ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-"));
+                ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass"));
                 _kit.Lay("story " + part, mesh);
                 // (a part's moors: the game's own grass, bracken and heather stood where its file says)
                 var moor = new ScotsMoor(ScotsPlace.Plants(content.Parse("stories/" + Story + "/" + part)), Hacs.Sim.SimSpace.Z);
@@ -89,7 +92,21 @@ namespace Hacs.Player
             }
             _kit.Begin("story lights");
             for (int i = 0; i < _place.Lights.Count; i++) Lamp(_place.Lights[i], i);
+            if (_iron != null) _kit.Lay("story braziers", _iron);
+            // (the windlass where the story has one: two oak cheeks, the drum between them with its bars, by the wall)
+            foreach (StorySpot spot in _place.Spots)
+            {
+                if (spot.Kind != "act" || spot.Id != "windlass") continue;
+                double wx = spot.At[0] + 0.5, wz = spot.At[1], wy = spot.Y ?? FloorAt(wx, wz);
+                _kit.Box("darkwood", At(wx, wy, wz - 0.55), new Vector3(0.5f, 1.15f, 0.14f), 0f);
+                _kit.Box("darkwood", At(wx, wy, wz + 0.55), new Vector3(0.5f, 1.15f, 0.14f), 0f);
+                _kit.Box("darkwood", At(wx, wy + 0.72, wz), new Vector3(0.3f, 0.3f, 1.0f), 0f);
+                _kit.Box("darkwood", At(wx, wy + 0.42, wz - 0.3), new Vector3(0.06f, 0.9f, 0.06f), 0f);
+                _kit.Box("darkwood", At(wx - 0.42, wy + 0.84, wz + 0.3), new Vector3(0.9f, 0.06f, 0.06f), 0f);
+            }
             _kit.Build(transform);
+            // (the night's low cloud: a plain unlit layer over the place)
+            if (PlaceHours.Hour == "night") ScotsSky.Stand(transform);
             Debug.Log("[story] " + Story + ": ground drawn, " + _place.Ground.Count + " solids, " + _kit.Triangles + " triangles, " + _place.Lights.Count + " lights");
         }
 
@@ -181,10 +198,54 @@ namespace Hacs.Player
         }
 
         // A light of the place: a lantern on its post where men stand, a fire where one is rested at; the light itself where the data has it.
+        private TownMesh _iron;
+
         private void Lamp(StoryLight lamp, int index)
         {
             double floor = lamp.Y ?? FloorAt(lamp.At[0], lamp.At[1] + 0.0);
             // (an ember, a hung lantern, a candle indoors: no post and no lamp of this drawing's, the light alone; the place's own dress shows it)
+            if (lamp.Show == "brazier")
+            {
+                // (an iron basket of fire on three legs, knee high: the torches' own flame in it, its light low and warm)
+                double bx = lamp.At[0], bz = lamp.At[1];
+                _iron ??= new TownMesh();
+                ScotsKit.Brazier(_iron, Hacs.Sim.SimSpace.Z, new ScotsStyle(), bx, floor, bz, true);
+                _fires.Add(At(bx, floor + 0.78, bz));
+                _fireSizes.Add(0.9f);
+                var basket = new GameObject("story light " + index + " brazier") { hideFlags = HideFlags.DontSave };
+                basket.transform.SetParent(transform, false);
+                basket.transform.localPosition = At(bx, floor + 1.15, bz);
+                Light fireLight = basket.AddComponent<Light>();
+                fireLight.type = LightType.Point;
+                fireLight.color = new Color(1f, 0.55f, 0.24f);
+                fireLight.range = (float)lamp.Reach * 1.25f;
+                fireLight.intensity = 5f * (float)lamp.Lit;
+                fireLight.shadows = LightShadows.Soft;
+                _flames.Add(fireLight);
+                _bright.Add(fireLight.intensity);
+                return;
+            }
+            if (lamp.Show == "cresset")
+            {
+                // (an iron cup on a bracket at head height, its fire burnt low: a small flame and a short warm light, with shadows, so what stands by it has a shape)
+                double cx = lamp.At[0], cz = lamp.At[1];
+                _kit.Box("darkwood", At(cx, floor + 1.55, cz), new Vector3(0.16f, 0.1f, 0.16f), 0f);
+                _kit.Box("darkwood", At(cx + 0.14, floor + 1.5, cz), new Vector3(0.26f, 0.04f, 0.04f), 0f);
+                _fires.Add(At(cx, floor + 1.68, cz));
+                _fireSizes.Add(0.3f);
+                var cup = new GameObject("story light " + index + " cresset") { hideFlags = HideFlags.DontSave };
+                cup.transform.SetParent(transform, false);
+                cup.transform.localPosition = At(cx - 0.3, floor + 1.8, cz);
+                Light low = cup.AddComponent<Light>();
+                low.type = LightType.Point;
+                low.color = new Color(1f, 0.5f, 0.2f);
+                low.range = (float)lamp.Reach * 1.6f;
+                low.intensity = 6f * (float)lamp.Lit;
+                low.shadows = LightShadows.Soft;
+                _flames.Add(low);
+                _bright.Add(low.intensity);
+                return;
+            }
             if (lamp.Show != null)
             {
                 var bare = new GameObject("story light " + index + " " + lamp.Show) { hideFlags = HideFlags.DontSave };
@@ -211,6 +272,7 @@ namespace Hacs.Player
                 ScotsKit.CampFire(hearth, Hacs.Sim.SimSpace.Z, new ScotsStyle(), x, floor, z, true);
                 _kit.Lay("story fire " + index, hearth);
                 _fires.Add(At(x, floor + 0.1, z));
+                _fireSizes.Add(1.6f);
             }
             else
             {
@@ -231,6 +293,33 @@ namespace Hacs.Player
             _bright.Add(light.intensity);
         }
 
+        // the heads of the torches carried now, and whether any burned the frame before
+        private readonly List<Vector3> _heads = new List<Vector3>();
+        private bool _burned;
+        /// <summary>A carried torch's light at its mean (the planted torches' own; FIRST VALUE, not yet seen).</summary>
+        public static float TorchLight = Hacs.Viewer.Showcase.Fx.FireRules.TorchIntensity;
+        /// <summary>How many of the carried lights cast shadows, the nearest the camera first: each is six views of every man near it.</summary>
+        public static int CarriedShadows = 2;
+
+        private void ShadowNearest(int carried)
+        {
+            Camera camera = Camera.main;
+            if (camera == null) return;
+            Vector3 eye = camera.transform.position;
+            for (int i = 0; i < carried; i++)
+            {
+                float far = (_lanterns[i].transform.position - eye).sqrMagnitude;
+                int nearer = 0;
+                for (int k = 0; k < carried; k++)
+                {
+                    float other = (_lanterns[k].transform.position - eye).sqrMagnitude;
+                    if (other < far || other == far && k < i) nearer++;
+                }
+                LightShadows cast = nearer < CarriedShadows ? LightShadows.Soft : LightShadows.None;
+                if (_lanterns[i].shadows != cast) _lanterns[i].shadows = cast;
+            }
+        }
+
         private const float CountEvery = 30f;
         private float _counted;
 
@@ -240,7 +329,7 @@ namespace Hacs.Player
             {
                 if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
                 if (_director != null && _director.Fire != null && _director.Fire.PlaceFires < _fires.Count)
-                    foreach (Vector3 fire in _fires) _director.Fire.AddPlace(fire, 1.6f, 0f, new Color(0.08f, 0.08f, 0.08f));
+                    for (int i = 0; i < _fires.Count; i++) _director.Fire.AddPlace(_fires[i], _fireSizes[i], 0f, new Color(0.08f, 0.08f, 0.08f));
             }
             _counted += Time.unscaledDeltaTime;
             if (_counted >= CountEvery)
@@ -257,6 +346,42 @@ namespace Hacs.Player
                     bool shut = Array.IndexOf(view.Open, door.Key) < 0;
                     foreach (Renderer renderer in door.Value.Renderers) if (renderer != null && renderer.enabled != shut) renderer.enabled = shut;
                 }
+            // the watch's lanterns and torches, where the men carry them now
+            _heads.Clear();
+            int carried = view != null && view.Story == Story && view.Lanterns != null ? view.Lanterns.Length : 0;
+            for (int i = 0; i < Mathf.Max(carried, _lanterns.Count); i++)
+            {
+                if (i >= _lanterns.Count)
+                {
+                    var go = new GameObject("story lantern " + i) { hideFlags = HideFlags.DontSave };
+                    go.transform.SetParent(transform, false);
+                    Light lantern = go.AddComponent<Light>();
+                    lantern.type = LightType.Point;
+                    lantern.color = new Color(1f, 0.78f, 0.46f);
+                    lantern.shadows = LightShadows.Soft;
+                    _lanterns.Add(lantern);
+                }
+                _lanterns[i].enabled = i < carried;
+                if (i >= carried) continue;
+                double[] l = view.Lanterns[i];
+                bool torch = l.Length > 5 && l[5] > 0.5;
+                Vector3 at = At(l[0], l[1], l[2]);
+                if (torch) _heads.Add(transform.TransformPoint(at));
+                // (a torch's light is its flame's, a hand over the burning head)
+                _lanterns[i].transform.localPosition = torch ? at + new Vector3(0f, 0.12f, 0f) : at;
+                // (the light ends where the watch's eyes have it end: a torch of 6.5 m shows a floor at 6 and none at 8)
+                _lanterns[i].range = (float)l[3] * 1.25f;
+                _lanterns[i].color = torch ? new Color(1f, 0.58f, 0.24f) : new Color(1f, 0.78f, 0.46f);
+                _lanterns[i].intensity = torch ? TorchLight * (float)l[4] * Hacs.Viewer.Showcase.Fx.FireRules.Flicker(Time.time, i)
+                    : 5f * (float)l[4] * (0.9f + 0.1f * Mathf.PerlinNoise(Time.time * 2.3f, i * 5.1f));
+            }
+            ShadowNearest(carried);
+            if (_heads.Count > 0 || _burned)
+            {
+                if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
+                _director?.Fire?.Carry(_heads);
+                _burned = _heads.Count > 0;
+            }
             // flames are never still
             float t = Time.time;
             for (int i = 0; i < _flames.Count; i++)

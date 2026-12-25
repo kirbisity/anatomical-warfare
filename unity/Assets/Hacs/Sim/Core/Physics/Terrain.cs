@@ -445,6 +445,27 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
+        /// The underside of the lowest thing that hangs over (x, z) with open air between it and a floor at `floor`: a slab, a lintel (a wall whose foot is in the air), a ceiling,
+        /// higher over that floor than `least`; Infinity if none. (Unity's own.)
+        /// </summary>
+        public static double UndersideAt(TerrainData terrain, double x, double z, double floor, double least)
+        {
+            List<Solid> list = CellOf(terrain, x, z);
+            double best = double.PositiveInfinity;
+            for (int index = 0; index < list.Count; index += 1)
+            {
+                Solid part = list[index];
+                if (part.Shape == SolidShape.Field || part.Bottom < floor + least || part.Bottom >= best) continue;
+                double dx = x - part.Cx;
+                double dz = z - part.Cz;
+                double u = dx * part.Cos - dz * part.Sin;
+                double v = dx * part.Sin + dz * part.Cos;
+                if (u <= part.Hu && u >= -part.Hu && v <= part.Hv && v >= -part.Hv) best = part.Bottom;
+            }
+            return best;
+        }
+
+        /// <summary>
         /// Push a sphere out of what blocks it sideways. `at` = [x, z] is moved in place; the sphere has `radius` and spans heights `low` to `high`.
         /// Returns true if it moved; the way it was last pushed (a unit [nx, nz], away from the solid) is then in `terrain.Normal`.
         /// `stepUp` (default WORLD.terrain.stepUp), `wallLow` (default `low`) and `wallExtra` as the source's.

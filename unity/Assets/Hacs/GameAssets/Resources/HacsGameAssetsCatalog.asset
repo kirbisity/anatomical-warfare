@@ -75,6 +75,8 @@ MonoBehaviour:
     asset: {fileID: 2800000, guid: ef2c621fb11e4de4eb95e52acd4b53aa, type: 3}
   - key: battles/map-pyongyang
     asset: {fileID: 2800000, guid: c90aeafe50518bd4da3808f740d95806, type: 3}
+  - key: battles/map-pyongyangtown
+    asset: {fileID: 2800000, guid: afed9531a12f56e996d905d1b76b2a3c, type: 3}
   - key: battles/map-sarhu
     asset: {fileID: 2800000, guid: 3f6040169cccabd49aa85e2da997c911, type: 3}
   - key: battles/map-sengoku

@@ -46,6 +46,9 @@ namespace Hacs.Sim.Physics
                 double radius = fighter.Radius[index];
                 // (Only a foot: a knee or a hand is not put up on a ledge, it is stopped by its face.)
                 double stepUp = flying ? (t.ParticleInfo[index].Foot ? W.Jump.Clear : 0.02) : spec.StepUp;
+                // (A man going flat under something puts a hand or a knee up on a ledge, never his head or shoulders: these are stopped by its face. Unity's own, 12-25: they were set on
+                // top of any floor within a step of them, which tore a man creeping up to a low floor off the ground and killed him.)
+                if (fighter.Crawling == true && fighter.CrawlClear < spec.BodyHeight && !flying && (index == P.Head || index == P.Neck || index == P.LShoulder || index == P.RShoulder)) stepUp = 0.02;
                 at[0] = fighter.X[@base];
                 at[1] = fighter.X[@base + 2];
                 if (Terrain.PushOut(t.Config, terrain, at, radius, fighter.X[@base + 1] - radius, fighter.X[@base + 1] + radius, stepUp))

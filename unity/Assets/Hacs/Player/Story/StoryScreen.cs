@@ -21,8 +21,13 @@ namespace Hacs.Player
 
         private StoryWords _words;
         private BattleHud _hud;
+        /// <summary>A press let go within this is a short one (s); held this long, the deed is done quietly.</summary>
+        public const float ShortPress = 0.25f, QuietHold = 1.8f;
+        private float _handAt = -1f;
+        private bool _handDone;
         private int _saves, _bouts = -1, _deaths, _told = -1;
         private float _darkAt = -100f, _noteUntil, _againHeld, _downAt = -1f, _startedAt;
+        private float _lookAt = -1f;
         private string _note;
         private readonly List<string> _lines = new List<string>();
         private readonly List<float> _until = new List<float>();
@@ -45,6 +50,7 @@ namespace Hacs.Player
         {
             ["story.fell"] = "You fall.", ["story.wake"] = "You wake at the last fire.", ["story.rested"] = "You rest. The watch returns to its posts.",
             ["story.continued"] = "Continued from the last fire.", ["story.again"] = "Hold to begin again", ["story.leave"] = "Leave",
+            ["story.steel.drawn"] = "Steel drawn", ["story.steel.up"] = "Steel put up",
             ["story.hunted"] = "They are after you", ["story.seen"] = "In the light", ["story.dark"] = "In the dark",
         };
 
@@ -80,6 +86,7 @@ namespace Hacs.Player
                 if (_bouts >= 0)
                 {
                     _darkAt = now;
+                    _lookAt = now + 0.4f;
                     Note(Ui(view.Deaths > _deaths ? "story.wake" : "story.rested"), 5f);
                 }
                 else if (StoryHost.Continued) Note(Ui("story.continued"), 6f);
@@ -87,6 +94,8 @@ namespace Hacs.Player
                 _deaths = view.Deaths;
                 _downAt = -1f;
             }
+            // (the open air after a waking is the viewer's own to put on again: PlaceStage.LightAir, 4e9d4e147; this screen's Restage did the same and is gone)
+            if (_lookAt > 0f && now >= _lookAt) _lookAt = -1f;
             if (view.Down && _downAt < 0f) _downAt = now;
             if (!view.Down) _downAt = -1f;
 
@@ -106,12 +115,14 @@ namespace Hacs.Player
             }
             while (_lines.Count > 0 && (now > _until[0] || _lines.Count > 2)) { _lines.RemoveAt(0); _until.RemoveAt(0); }
 
+            StoryHost.Wire.Quiet = BattleHud.QuietHeld;
             // the hand: Enter, or A on a pad
             Keyboard keys = Keyboard.current;
             Gamepad pad = Gamepad.current;
             if (pad != null && (pad.wasUpdatedThisFrame && (pad.leftStick.ReadValue().sqrMagnitude > 0.04f || pad.buttonSouth.isPressed || pad.rightStick.ReadValue().sqrMagnitude > 0.04f))) _pad = true;
             if (keys != null && keys.anyKey.wasPressedThisFrame) _pad = false;
             bool pressed = (keys != null && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+            bool handDown = (keys != null && (keys.enterKey.isPressed || keys.numpadEnterKey.isPressed)) || (pad != null && pad.buttonSouth.isPressed);
             bool paused = _hud != null && _hud.PauseOpen;
             if (view.Ended != null)
             {
@@ -124,7 +135,18 @@ namespace Hacs.Player
                 }
                 return;
             }
-            if (pressed && !paused && view.Prompt != null && !view.Down) StoryHost.Wire.RequestAct();
+            // (a short press does the deed at once; held, it is done slowly and quietly, when the hold is full)
+            bool can = !paused && view.Prompt != null && !view.Down;
+            if (pressed && can) { _handAt = now; _handDone = false; }
+            if (_handAt >= 0f)
+            {
+                float held = now - _handAt;
+                if (!can) _handAt = -1f;
+                else if (handDown && held >= QuietHold) { if (!_handDone) StoryHost.Wire.RequestAct(true); _handDone = true; }
+                else if (!handDown) { if (!_handDone) StoryHost.Wire.RequestAct(); _handAt = -1f; }
+                StoryHost.Wire.Working = _handAt >= 0f && held > ShortPress ? Mathf.Clamp01(held / QuietHold) : 0f;
+            }
+            else StoryHost.Wire.Working = 0f;
 
             // Begin again, with the pause open: Backspace held, or the pad's View button
             bool again = paused && ((keys != null && keys.backspaceKey.isPressed) || (pad != null && pad.selectButton.isPressed));
@@ -221,6 +243,12 @@ namespace Hacs.Player
                 GUI.Label(new Rect(0, h - 54 * scale, w, 24 * scale), (_pad ? "View" : "Backspace") + ": " + Ui("story.again"), _small);
                 if (_againHeld > 0f) Shade(new Rect(w * 0.4f, h - 26 * scale, w * 0.2f * Mathf.Clamp01(_againHeld / AgainHold), 4 * scale), 1f, _plate);
                 _small.alignment = TextAnchor.UpperLeft;
+                // (what he carries, and his steel: a plain list at the left, under the pause's own head)
+                float listLeft = 22 * scale, listTop = h * 0.3f;
+                GUI.Label(new Rect(listLeft, listTop, w * 0.4f, 22 * scale), Ui(view.Steel ? "story.steel.drawn" : "story.steel.up"), _small);
+                if (view.Held != null)
+                    for (int i = 0; i < view.Held.Length; i++)
+                        GUI.Label(new Rect(listLeft, listTop + (i + 1) * 24 * scale, w * 0.4f, 22 * scale), Say("item." + view.Held[i]) ?? view.Held[i], _small);
                 return;
             }
             if (view.Prompt != null && !view.Down)

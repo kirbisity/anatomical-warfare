@@ -493,6 +493,14 @@ namespace Hacs.Viewer.Showcase.Places
         public static readonly Dictionary<string, double[]> Trodden = new Dictionary<string, double[]> { ["agincourt"] = new double[] { -50, -37, -7, 13 } };
 
         /// <summary>
+        /// A ploughed card's cart ruts, as places across the furrows (m, a wheel each, pair after pair a gauge apart): deeper than a water furrow, so the rain
+        /// stands in them. The picture's only, as <see cref="Trodden"/>: from the card's view the field's clods were one even size from end to end and read as paving.
+        /// FIRST VALUES, to see live.
+        /// </summary>
+        public static readonly Dictionary<string, double[]> Ruts = new Dictionary<string, double[]> { ["agincourt"] = new double[] { -4.6, -3.2, 5.9, 7.3 } };
+        public static double RutDeep = 0.07, RutHalf = 0.24;
+
+        /// <summary>
         /// (the meadow's variants) Fresh plough after rain: heavy clay in lands along the soft ground's long side, a water furrow between each pair, the level swinging a few
         /// centimetres along the field so the rain stands in lengths of the furrows and in the low lands; churned in blotches to hoof holes that hold their own small pools.
         /// Darker where it is low and wet. At the ground's level, as <see cref="LayMud"/>: the men sink into it as the sim sinks them.
@@ -519,6 +527,18 @@ namespace Hacs.Viewer.Showcase.Places
                 }
                 return Math.Max(blotch * 0.7, Math.Min(1, band));
             }
+            double[] ruts = card != null && Ruts.TryGetValue(card, out double[] tracks) ? tracks : null;
+            double Rut(double u, double v)
+            {
+                // (a cart's wheels through the wet clay: a pair of narrow grooves a gauge apart, wandering together along the field, deep in lengths)
+                double rut = 0;
+                for (int k = 0; ruts != null && k < ruts.Length; k++)
+                {
+                    double wander = 1.3 * PlaceRelief.Noise(u / 23, 0.37 * (k / 2), 90) + 0.25 * PlaceRelief.Noise(u / 5, 0.37 * (k / 2), 92);
+                    rut = Math.Max(rut, (1 - PlaceLandscape.Smooth(Math.Abs(v + wander - ruts[k]) / RutHalf)) * (0.45 + 0.55 * PlaceLandscape.Smooth(PlaceRelief.Noise(u / 8, k, 91) + 0.65)));
+                }
+                return rut;
+            }
             double Over(double x, double z, out double churn)
             {
                 double u = alongX ? x : z, v = alongX ? z : x;
@@ -529,7 +549,7 @@ namespace Hacs.Viewer.Showcase.Places
                 t -= Math.Floor(t);
                 double furrow = 1 - PlaceLandscape.Smooth(Math.Min(t, 1 - t) * PloughLand / PloughFurrowHalf);
                 churn = Churn(x, z);
-                return MudWater - PloughSink + PloughCrown - PloughFurrowDeep * furrow * open * (1 - 0.85 * churn) + PloughSwing * PlaceRelief.Noise(u / 9, v / 14, 72)
+                return MudWater - PloughSink + PloughCrown - PloughFurrowDeep * furrow * open * (1 - 0.85 * churn) - RutDeep * Rut(u, v) + PloughSwing * PlaceRelief.Noise(u / 9, v / 14, 72)
                     // (the holes and the clods longer along the furrows than across, as the grid is: finer than it they would only be noise on its corners)
                     + churn * (PloughHoles * PlaceRelief.Noise(u / 0.9, v / 0.5, 73) + 0.6 * PloughHoles * PlaceRelief.Noise(u / 0.55, v / 0.28, 74)) + 0.006 * PlaceRelief.Noise(u / 0.7, v / 0.3, 76);
             }

@@ -88,8 +88,12 @@ SX0, SX1 = 47.0, 85.0                   # its steps
 def stair_y(x): return 30 + 14 * min(1, max(0, (x - SX0) / (SX1 - SX0)))
 masses = [(45, 58, 38), (58, 72, 43), (72, 86.6, 46)]
 for (x0, x1, top) in masses:
-    slab("cliff-over-gate", x0, x1, SZ1, -5.6, top, 0, "rock")
-    slab("cliff-over-gate", x0, x1, -36.5, SZ0, top, 0, "rock")
+    slab("cliff-over-gate", x0, x1, SZ1, -5.6, top, 0, "crag")   # (the living rock: one crag surface, no box: ScotsKit.CragMass)
+    slab("cliff-over-gate", x0, x1, -36.5, SZ0, top, 0, "crag")   # (the living rock: one crag surface, no box: ScotsKit.CragMass)
+# The shoulder's two drops (5 m and 3 m) are not a trap: a man who comes down them from the ward climbs back by the rock's own ledges,
+# rough treads worn in the pudding stone at the south end, out of the gate's sight (traps.py found the two terraces with no way back).
+steps("shoulder-scramble-low", 52.0, -31, 58.0, -31, 38, 43, 2.0, rise=0.3, stone="rock")
+steps("shoulder-scramble-high", 68.4, -33.5, 72.0, -33.5, 43, 46, 2.0, rise=0.3, stone="rock")
 slab("mason-foot", 44, SX0, SZ0, SZ1, 30, 0, "rock")              # from under the den wall's opening (its sill)
 steps("mason-stair", SX0, (SZ0 + SZ1) / 2, SX1, (SZ0 + SZ1) / 2, 30, 44, SZ1 - SZ0, rise=0.19, stone="rock")
 slab("mason-head", SX1, 88, SZ0, SZ1, 44, 0, "rock")
@@ -116,7 +120,7 @@ ramp("ward-rise", 156, 164, TOP_S, TOP_N, 46, 47, "turf")
 # East of the rise (47): the ward's east end, the kirkyard, and the chapel with what lies under it (its own solids, below).
 CX0, CX1, CZ0, CZ1 = 180.0, 200.0, -12.0, -5.0           # the chapel, outside
 UNDER = (CX0, CX1, -14.6, CZ1)                           # the chapel and the lair against its south wall: built below
-slabs("ward-east", (164, 205, TOP_S, -3), [UNDER, (200, 201.6, -10.8, -9.6), (196.0, 197.2, -5.0, -3.6), (193, 195.2, -5.0, -3)], 47, 0, "turf")
+slabs("ward-east", (164, 205, TOP_S, -3), [UNDER, (200, 201.6, -10.8, -9.6), (196.0, 197.2, -5.0, -3.0), (193, 195.2, -5.0, -3)], 47, 0, "turf")
 slab("ward-east", 164, 178.5, -3, TOP_N, 47, 0, "turf")
 slab("chapel-north-step", 193, 195.2, CZ1, -3, 47, 0, "flags")      # outside the north door: the Quadrangle's side (a stub)
 
@@ -258,7 +262,7 @@ slab("lair-floor", LX0_, LX1_, -14.6, UZ0, 42, 0, "rock")
 HX0 = 183.0                                                                      # the housing's west end
 slabs("chapel-floor", (NX0, UX0, BZ0, AZ1), [(HX0, AX_HEAD, AZ0, AZ1)], 47, 46.7, "flags")
 slab("chapel-floor", UX0, UX1, UZ0, UZ1, 47, 46.2, "flags")
-slab("lair-roof", LX0_, LX1_, CZ0, UZ0, 47, 45.6, "rubble")                      # the chapel's south wall footing bridges the lair's steps
+slab("lair-roof", LX0_, LX1_, CZ0, UZ0, 47, 45.75, "rubble")                      # the chapel's south wall footing bridges the lair's steps
 # flight A (13 steps), the landing, flight B (9 steps)
 steps("chapel-stair-a", AX_HEAD, (AZ0 + AZ1) / 2, TURN, (AZ0 + AZ1) / 2, 47, MID, AZ1 - AZ0, rise=0.227, stone="dressed")
 slab("chapel-stair-landing", NX0, TURN, BZ0, AZ1, MID, 0, "dressed")
@@ -284,7 +288,7 @@ LADDERS.append(O(link="wallwalk-chapel", foot=[185.4, -10.3, 47], head=[183.6, -
 #   west, from the stair's passage (x 185.6 to 186 is the void's own edge: open, z -9.5 to -8.3 only)
 slab("undercroft-west", UX0 - 0.4, UX0, BZ1, AZ1, 46.7, 0, "rubble")             # closes the well from the vault north of the passage
 #   north, the Old Drain's side stair: a stub two metres long, for the palace's slice
-slab("drain-stub", 196.0, 197.2, UZ1, -3.6, 42, 0, "rock"); slab("drain-stub-roof", 196.0, 197.2, UZ1, -3.6, 47, 44.3, "rubble")
+slab("drain-stub", 196.0, 197.2, UZ1, -3.0, 42, 0, "rock"); slab("drain-stub-roof", 196.0, 197.2, UZ1, -3.0, 47, 44.3, "rubble")
 #   east, steps going down into the dark (they end at a wall in this slice)
 steps("undercroft-steps-down", UX1, -10.2, 201.6, -10.2, 42, 39.7, 1.2, rise=0.23, stone="rock")
 slab("undercroft-steps-roof", UX1, CX1, -10.8, -9.6, 47, 44.2, "rubble"); slab("undercroft-steps-roof", CX1, 201.6, -10.8, -9.6, 47, 44.2, "turf")
@@ -478,6 +482,19 @@ place["noise"] = NOISE              # where the ground is loud or soft underfoot
 place["stones"] = O(rock="the rock itself: red-brown pudding stone", turf="short wet turf over the rock", rubble="rubble walling of the same stone, wide lime joints",
                     dressed="dressed red sandstone: corners, door and window frames, steps, copes", brick="new brick, mortar never pointed", flags="stone flags",
                     slate="stone slates, wet", timber="oak boards and posts", earth="trodden earth")
+place["stones"]["crag"] = "the rock itself where it is drawn as one crag surface over its solids and not as boxes"
+def beside(path):
+    """The other part's ground a man stands on, as [x0, x1, z0, z1, top] (a ramp: its higher end): the crag surface reads how high the rock stands over what lies beside it across the two files."""
+    import os
+    if not os.path.exists(path): return []
+    with open(path, encoding="utf-8") as f: other = json.load(f)
+    rows = []
+    for g in other["ground"]:
+        if g["kind"] == "wall" or g.get("bottom", 0) > 0.01 or str(g.get("id", "")).startswith("leaguer-"): continue
+        (x, z), (sx, sz) = g["at"], g["size"]
+        rows.append([round(x - sx / 2, 3), round(x + sx / 2, 3), round(z - sz / 2, 3), round(z + sz / 2, 3), round(max(g.get("from", 0), g.get("to", 0)) if g["kind"] == "ramp" else g["top"], 3)])
+    return rows
+place["beside"] = beside(out + "/place.json")
 with open(out + "/place-top.json", "w", encoding="utf-8", newline="\n") as f:
     json.dump(place, f, ensure_ascii=False, indent=1); f.write("\n")
 print("dunnottar top:", len(G), "solids,", len(STEPS), "flights,", len(DRESS), "dress,", len(place["men"]), "men,", crosses_n, "crosses")

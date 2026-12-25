@@ -21,7 +21,7 @@ namespace Hacs.Viewer.Showcase.Fx
         private readonly GameObject _root;
         private readonly Material _flame, _ember, _smoke, _wood, _pitch;
         private readonly Mesh _poleMesh;
-        private readonly List<Fire> _torches = new List<Fire>(), _blazes = new List<Fire>(), _place = new List<Fire>();
+        private readonly List<Fire> _torches = new List<Fire>(), _blazes = new List<Fire>(), _place = new List<Fire>(), _carried = new List<Fire>();
         private FireSpec _spec = FireRules.For(LookQuality.High);
         private double _last = double.NaN;
         private readonly List<(float, int)> _rank = new List<(float, int)>();
@@ -57,6 +57,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 int n = 0;
                 foreach (Fire f in _torches) n += Count(f);
                 foreach (Fire f in _blazes) n += Count(f);
+                foreach (Fire f in _carried) n += Count(f);
                 foreach (Fire f in _place) n += Count(f) + (f.Column != null ? f.Column.particleCount : 0);
                 return n;
             }
@@ -76,6 +77,7 @@ namespace Hacs.Viewer.Showcase.Fx
             _spec = FireRules.For(q);
             foreach (Fire f in _place) Rates(f);
             foreach (Fire f in _torches) Rates(f);
+            foreach (Fire f in _carried) Rates(f);
             foreach (Fire f in _blazes) Rates(f);
         }
 
@@ -127,6 +129,68 @@ namespace Hacs.Viewer.Showcase.Fx
             _last = double.NaN;
         }
 
+        /// <summary>
+        /// (12-25, The Last Night) Smoke lying low: a bank that fills the box about <paramref name="centre"/> and drifts through it with the place's light air, thick enough
+        /// that a man <paramref name="sight"/> metres into it is hidden. No column: what a bed of coals gives off on a still cold night, held down between walls.
+        /// <paramref name="glow"/>: red in its foot (it lies over coals), this strong. Its puffs are few and large; their alpha is worked from the sight asked.
+        /// </summary>
+        public void AddBank(Vector3 centre, Vector3 size, float sight, Color smoke, float glow = 0f)
+        {
+            var f = new Fire { Size = 1f };
+            var o = new GameObject("Place bank " + _place.Count) { hideFlags = HideFlags.DontSave };
+            o.transform.SetParent(_root.transform, false);
+            f.Root = o.transform;
+            f.Root.position = centre;
+            float volume = Mathf.Max(1f, size.x * size.y * size.z), radius = Mathf.Clamp(0.5f * size.y + 0.4f, 0.9f, 1.9f);
+            int most = Mathf.Clamp(Mathf.RoundToInt(volume / 7f), 10, 64);
+            // (what hides a man at `sight`: e^-3 of him left. The puffs' share of a metre's path is their number in a cubic metre times a puff's disc times its alpha,
+            // a soft disc being about 0.4 of a hard one)
+            float alpha = Mathf.Clamp(3f / Mathf.Max(2f, sight) * volume / (most * Mathf.PI * radius * radius * 0.4f) * BankThick, 0.03f, 0.6f);
+            f.Column = FxParts.Make(f.Root, "Bank", _smoke, most + 8, 0f);
+            var main = f.Column.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(18f, 26f);
+            main.startSize = new ParticleSystem.MinMaxCurve(radius * 1.6f, radius * 2.4f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+            main.startColor = new Color(smoke.r, smoke.g, smoke.b, alpha);
+            var e = f.Column.emission; e.enabled = true; e.rateOverTime = most / 22f;
+            var shape = f.Column.shape;
+            shape.enabled = true; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(size.x, size.y * 0.7f, size.z);
+            var v = f.Column.velocityOverLifetime;
+            v.enabled = true; v.space = ParticleSystemSimulationSpace.World;
+            v.x = new ParticleSystem.MinMaxCurve(ColumnLean.x * 0.06f, ColumnLean.x * 0.14f);
+            v.y = new ParticleSystem.MinMaxCurve(0.0f, 0.05f);
+            v.z = new ParticleSystem.MinMaxCurve(ColumnLean.y * 0.06f, ColumnLean.y * 0.14f);
+            var z = f.Column.sizeOverLifetime;
+            z.enabled = true; z.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(1f, 1.35f)));
+            var c = f.Column.colorOverLifetime;
+            c.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(1f, 0.75f), new GradientAlphaKey(0f, 1f) });
+            c.color = g;
+            var r = f.Column.rotationOverLifetime; r.enabled = true; r.z = new ParticleSystem.MinMaxCurve(-0.03f, 0.03f);
+            var n = f.Column.noise; n.enabled = true; n.strength = 0.18f; n.frequency = 0.12f; n.scrollSpeed = 0.04f;
+            f.Column.GetComponent<ParticleSystemRenderer>().sortingFudge = 4f;
+            if (glow > 0f)
+            {
+                // (the coals' red in the smoke's foot: a few soft discs, added, low; the bank over a bed is lit from under and by nothing else)
+                f.Glow = FxParts.Make(f.Root, "Glow", _ember, 8, 0f);
+                var gm = f.Glow.main;
+                gm.startLifetime = new ParticleSystem.MinMaxCurve(3f, 5f);
+                gm.startSize = new ParticleSystem.MinMaxCurve(1.6f, 2.6f);
+                gm.startColor = new Color(1f, 0.2f, 0.04f, 0.07f * glow);
+                var ge = f.Glow.emission; ge.enabled = true; ge.rateOverTime = 1.2f;
+                var gs = f.Glow.shape; gs.enabled = true; gs.shapeType = ParticleSystemShapeType.Box; gs.scale = new Vector3(size.x * 0.3f, 0.3f, size.z * 0.3f); gs.position = new Vector3(0, -size.y * 0.5f + 0.5f, 0);
+                FxParts.FadeOut(f.Glow, 0.4f);
+                f.Glow.GetComponent<ParticleSystemRenderer>().sortingFudge = 3f;
+            }
+            _place.Add(f);
+            _last = double.NaN;
+        }
+
+        /// <summary>A bank's thickness against what its sight asks (1: as worked). A live knob.</summary>
+        public static float BankThick = 1f;
+
         public void ClearPlace()
         {
             foreach (Fire f in _place) if (f.Root != null) Object.DestroyImmediate(f.Root.gameObject);
@@ -134,6 +198,28 @@ namespace Hacs.Viewer.Showcase.Fx
         }
 
         public int PlaceFires => _place.Count;
+
+        /// <summary>
+        /// The torches men carry, now: a torch's flame, no pole and no light of its own, at each burning head. Call it whenever they have moved, with none to put them all
+        /// out; the flames are stepped with the rest, and what has left the head stays behind a man who runs.
+        /// </summary>
+        public void Carry(IReadOnlyList<Vector3> heads)
+        {
+            int n = heads == null ? 0 : heads.Count;
+            while (_carried.Count < n) { _carried.Add(Make("Carried torch " + _carried.Count, CarriedSize, false)); _carried[_carried.Count - 1].Root.gameObject.SetActive(false); }
+            for (int i = 0; i < _carried.Count; i++)
+            {
+                Transform root = _carried[i].Root;
+                bool lit = i < n && !root.gameObject.activeSelf;
+                if (root.gameObject.activeSelf != i < n) root.gameObject.SetActive(i < n);
+                if (i >= n) continue;
+                root.position = heads[i];
+                if (lit) Step(_carried[i], true, 0f);
+            }
+        }
+
+        /// <summary>A carried torch's flame against a planted one's (its head is 0.2 m of wrapped stave).</summary>
+        public const float CarriedSize = 0.8f;
 
         // a siege's smoke: slow, wide, leaning with the wind as it climbs and thinning into the haze
         private static void Rising(ParticleSystem s, float size, Color colour, float thick = 0f)
@@ -415,6 +501,7 @@ namespace Hacs.Viewer.Showcase.Fx
             bool seek = dt < 0 || dt > 0.5;
             for (int k = 0; k < t; k++) Step(_torches[k], seek, (float)dt);
             foreach (Fire f in _blazes) Step(f, seek, (float)dt);
+            foreach (Fire f in _carried) if (f.Root.gameObject.activeSelf) Step(f, seek, (float)dt);
             foreach (Fire f in _place)
             {
                 Step(f, seek, (float)dt);
@@ -451,9 +538,9 @@ namespace Hacs.Viewer.Showcase.Fx
         public void Destroy()
         {
             if (_root != null) Object.DestroyImmediate(_root);
-            Object.DestroyImmediate(_flame);
-            Object.DestroyImmediate(_ember);
-            Object.DestroyImmediate(_smoke);
+            FxParts.Lose(_flame);
+            FxParts.Lose(_ember);
+            FxParts.Lose(_smoke);
             Object.DestroyImmediate(_wood);
             Object.DestroyImmediate(_pitch);
         }

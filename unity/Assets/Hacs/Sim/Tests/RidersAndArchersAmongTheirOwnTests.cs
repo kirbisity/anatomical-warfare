@@ -53,13 +53,14 @@ namespace Hacs.Sim.Tests
         /// <summary>
         /// The English at Agincourt stand in ranks behind their own: of the shots their archers come to the loose with in the opening, nearly all are
         /// let go (before, with every part of a comrade in the flight's picture and his head alone in the arc's, one in nine was held at the draw).
-        /// Over three battles: in one alone a few archers with a man standing close before them hold every shot, as they should.
+        /// Over eight battles: in one alone a few archers with a man standing close before them hold every shot, as they should, and most that are held are held
+        /// from a rider in among the stakes, 5 to 18 m off with their own men between (24 battles read: 96.8% let go, 92 to 99% in one battle; three were too few to tell).
         /// </summary>
         [Test]
         public void ArchersInRanksLooseOverTheirOwnMen()
         {
             int asked = 0, loosed = 0;
-            for (int seed = 1; seed <= 3; seed++)
+            for (int seed = 1; seed <= 8; seed++)
             {
                 World world = BodyDumpBench.Started("agincourt", seed, out ControlPlay play, out SimHost sim);
                 var came = new HashSet<Punch>();

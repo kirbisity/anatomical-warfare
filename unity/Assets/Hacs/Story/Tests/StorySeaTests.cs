@@ -21,8 +21,8 @@ namespace Hacs.Story.Tests
     /// </summary>
     public class StorySeaTests
     {
-        private static readonly Lazy<StoryLevel> LevelOnce = new Lazy<StoryLevel>(() => StoryLevel.Load(StoryFiles.Content, "dunnottar"));
-        private static readonly Lazy<StoryPlace> PlaceOnce = new Lazy<StoryPlace>(() => StoryPlace.Load(StoryFiles.Content, "dunnottar"));
+        internal static readonly Lazy<StoryLevel> LevelOnce = new Lazy<StoryLevel>(() => StoryLevel.Load(StoryFiles.Content, "dunnottar"));
+        internal static readonly Lazy<StoryPlace> PlaceOnce = new Lazy<StoryPlace>(() => StoryPlace.Load(StoryFiles.Content, "dunnottar"));
         private static DataNode Proof => StoryFiles.Content.Parse("stories/dunnottar/place-sea.json")["proof"];
         private static CfgWorldTerrain Spec => StoryFiles.Tables.Config.World.Terrain;
 
@@ -36,7 +36,7 @@ namespace Hacs.Story.Tests
 
         private static double[] Point(DataNode node) => StorySpace.Ground(node[0].Number(), node[1].Number());
 
-        private static List<double[]> Points(DataNode list)
+        internal static List<double[]> Points(DataNode list)
         {
             var points = new List<double[]>();
             for (int i = 0; i < list.Count; i++) points.Add(Point(list[i]));
@@ -44,9 +44,10 @@ namespace Hacs.Story.Tests
         }
 
         // Every place a foot is set on the way, [x, floor, z], a hand's length apart; `why`: where and why he does not get on, or null.
-        private static List<double[]> Walk(List<double[]> points, double floor, out string why)
+        private static List<double[]> Walk(List<double[]> points, double floor, out string why) => Walk(GroundOnce.Value, points, floor, out why);
+
+        internal static List<double[]> Walk(TerrainData terrain, List<double[]> points, double floor, out string why)
         {
-            TerrainData terrain = GroundOnce.Value;
             var at = new List<double[]> { new[] { points[0][0], floor, points[0][1] } };
             why = null;
             for (int i = 1; i < points.Count; i++)
@@ -245,14 +246,30 @@ namespace Hacs.Story.Tests
             Assert.That(StageWade.Floats(me), Is.True);
             Assert.That(StageWade.Floats(wet), Is.True);
             Assert.That(StageWade.Floats(pike), Is.False);
-            Put(stage, me, -45, North(1.75));
+            Put(stage, me, -45, North(2.6));
             Put(stage, pike, -30, North(1.9));
             Put(stage, wet, -20, North(1.1));
             Advance(run, 5);
             Assert.That(stage.Wade.Swimming, Has.Member(me.Id));
+            double Over(int part) => me.X[part * 3 + 1] - stage.WaterLevel.Value;
+            TestContext.Out.WriteLine("the swimmer: head " + Over(P.Head).ToString("0.00") + ", neck " + Over(P.Neck).ToString("0.00") + ", hips " + Over(P.Pelvis).ToString("0.00") + " m over the water, over a bottom " + Depth("high", new[] { me.X[P.Pelvis * 3], Terrain.FloorAt(stage.World.Arena.Terrain, me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2]), me.X[P.Pelvis * 3 + 2] }).ToString("0.00") + " m down");
+            Assert.That(Over(P.Head), Is.InRange(0.02, 0.45), "his head is out of the water");
+            Assert.That(Over(P.Pelvis), Is.LessThan(-0.2), "and his hips are in it");
+            // A slow stroke: the hands go wide and come together again, near the water's face.
+            double widest = 0, closest = 9, highest = -9, lowest = 9;
+            for (int k = 0; k < 30; k++)
+            {
+                Advance(run, 0.1);
+                double wide = Math.Sqrt(Math.Pow(me.X[P.LHand * 3] - me.X[P.RHand * 3], 2) + Math.Pow(me.X[P.LHand * 3 + 2] - me.X[P.RHand * 3 + 2], 2));
+                widest = Math.Max(widest, wide); closest = Math.Min(closest, wide);
+                highest = Math.Max(highest, Over(P.LHand)); lowest = Math.Min(lowest, Over(P.LHand));
+            }
+            TestContext.Out.WriteLine("the swimmer's hands: " + closest.ToString("0.00") + " to " + widest.ToString("0.00") + " m apart, " + lowest.ToString("0.00") + " to " + highest.ToString("0.00") + " m over the water");
+            Assert.That(widest - closest, Is.GreaterThan(0.35), "his arms stroke");
+            Assert.That(highest, Is.GreaterThan(-0.03), "and his hands come to the surface");
             Assert.That(stage.Wade.Swimming, Has.No.Member(pike.Id));
             Assert.That(me.Stamina, Is.LessThan(1));
-            Assert.That(stage.Wade.Wet, Does.Contain(wet.Id), "to the chest: his powder is under");
+            Assert.That(stage.Wade.Wet, Has.Member(wet.Id), "to the chest: his powder is under");
             Assert.That(((IStage)stage).Damp(stage.World, wet)?.Misfire, Is.EqualTo(1));
             Assert.That(((IStage)stage).Damp(stage.World, stage.Man("gate-2")), Is.Null, "a dry man's gun is the world's");
             Assert.That(pike.State, Is.Not.EqualTo("out"));
@@ -264,6 +281,24 @@ namespace Hacs.Story.Tests
             TestContext.Out.WriteLine("the fisher out of his depth: " + (me.State == "out" ? "lost after " + spent + " s" : "still up after " + spent + " s, stamina " + me.Stamina.ToString("0.00")));
             Assert.That(me.State, Is.EqualTo("out"), "nobody stays out there for ever");
             Assert.That(run.Down, Is.True);
+        }
+
+        [Test]
+        public void ForAManCutOffOnALedgeTheSeaTurnsAndHeIsTold()
+        {
+            StoryRun run = Night("high", out StoryStage stage);
+            DataNode ledge = Proof["ledges"][1];
+            double[] at = Point(ledge["at"]);
+            Fighters.PlaceOnFloor(stage.World.Fighters[0], at[0], at[1], ledge["top"].Number(), 0);
+            Advance(run, stage.Place.Water.After - 5);
+            Assert.That(stage.WaterLevel, Is.EqualTo(3.5), "he waits a while");
+            int told = run.Told.Count;
+            Advance(run, 15);
+            Assert.That(run.Told.Skip(told).Any(t => t.Word == "say.ebb"), Is.True);
+            Assert.That(stage.WaterLevel, Is.LessThan(3.4), "and sees it fall");
+            Advance(run, 85);
+            Assert.That(stage.WaterLevel, Is.Zero, "to the ebb: the foot is walked again");
+            Assert.That(stage.World.Fighters[0].State, Is.EqualTo("up"));
         }
 
         [Test]

@@ -18,11 +18,13 @@ namespace Hacs.Viewer
         {
             long lap = LoadLap.Now;
             _file = file;
-            _meshes = new Mesh[file.Entries.Length];
-            _glass = new Mesh[file.Entries.Length];
-            _glassMade = new bool[file.Entries.Length];
-            _coil = new Mesh[file.Entries.Length];
-            _coilMade = new bool[file.Entries.Length];
+            // (after the file's own, a place for each army's flag: its kind's staff and cloth with its own painting)
+            int all = file.Entries.Length + ArmyFlagCloths.Flags.Flags.Count;
+            _meshes = new Mesh[all];
+            _glass = new Mesh[all];
+            _glassMade = new bool[all];
+            _coil = new Mesh[all];
+            _coilMade = new bool[all];
             LoadLap.Add("prepare: weapon meshes", lap);
         }
 
@@ -31,6 +33,7 @@ namespace Hacs.Viewer
         {
             if (_coilMade[index]) return _coil[index];
             _coilMade[index] = true;
+            if (index >= _file.Entries.Length) return null;
             WeaponMeshFile.Entry e = _file.Entries[index];
             WeaponMeshFile.Entry face = e.Kind == 1 && e.Key == ShieldFaces.Tengpai && e.Vertices > 0 ? ShieldFaces.RattanFaceOf(e) : null;
             return _coil[index] = face == null ? null : Make(face);
@@ -41,6 +44,7 @@ namespace Hacs.Viewer
         {
             if (_glassMade[index]) return _glass[index];
             _glassMade[index] = true;
+            if (index >= _file.Entries.Length) return null;
             WeaponMeshFile.Entry e = _file.Entries[index];
             WeaponMeshFile.Entry glass = e.Kind == 1 && e.Key == RiotShield.Key && e.Vertices > 0 ? RiotShield.Glass(e) : null;
             return _glass[index] = glass == null ? null : Make(glass);
@@ -54,6 +58,15 @@ namespace Hacs.Viewer
 
         /// <summary>The mesh at <paramref name="index"/>, made on first use (the heater cut and painted as the page paints it: <see cref="HeaterShield"/>).</summary>
         public Mesh Get(int index) => _meshes[index] ??= Make(Drawn(_file.Entries[index]));
+
+        /// <summary>The place of the mesh of an army's flag on the kind at <paramref name="kind"/>, made on first use.</summary>
+        public int FlagAt(int kind, Hacs.Content.ArmyFlag flag)
+        {
+            int at = _file.Entries.Length;
+            while (ArmyFlagCloths.Flags.Flags[at - _file.Entries.Length] != flag) at++;
+            _meshes[at] ??= Make(StandardCloths.Paint(Butted(_file.Entries[kind]), flag.Name));
+            return at;
+        }
 
         /// <summary>The entry as the viewer draws it: the baked one, but the heater's and the oval's (whose painting the bake could not carry) made by <see cref="HeaterShield"/> and <see cref="OvalShield"/>,
         /// and a standard's cloth painted as the page paints it (<see cref="StandardCloths"/>).</summary>

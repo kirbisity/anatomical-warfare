@@ -30,10 +30,25 @@ namespace Hacs.Story
         /// <summary>The player is down (he wakes at the last fire shortly), and how many times he has died.</summary>
         public bool Down;
         public int Deaths;
+        /// <summary>His steel is drawn (false: put up, his hands free), and what he carries (items' ids; their words are "item." + each).</summary>
+        public bool Steel;
+        public string[] Held;
         /// <summary>The ending reached (its word is "end." + this), or null.</summary>
         public string Ended;
         /// <summary>The steps of the watch he hears now, the nearest first (a man coming over bones is heard from further).</summary>
         public StoryStep[] Steps;
+        /// <summary>What he hears now that is no step (talk, mats, a spear in straw; a beam, a shutter), the nearest first, each with its number.</summary>
+        public StorySound[] Sounds;
+        /// <summary>His breath: what he has left to hold it with (1 to 0; null: the level has no breath), whether he holds it, how far it is heard, how spent and how cold he is.</summary>
+        public double? Air;
+        public bool Holding;
+        public double BreathReach, Spent, Chill;
+        /// <summary>How black the screen is by the story's beginning (1 to 0), and the one who runs through the streets screaming, where there is one now (heard only).</summary>
+        public double Dark;
+        public StoryCry Cry;
+        /// <summary>Who can be played, where nobody has been chosen yet (their ids: a card asks, the bout stands still behind it); null: chosen, or no choice. And who is played.</summary>
+        public string[] Choose;
+        public string Who;
         /// <summary>His own step, by the same rule (null while he is still): how far it carries is what he gives away.</summary>
         public StoryStep Own;
         /// <summary>The surf at the player's ear (1 on the strand, 0 on the top of the rock), and whether he stands under a roof: what the screen's sea and rain should sound like, by the rule the watch's ears go by.</summary>
@@ -52,6 +67,11 @@ namespace Hacs.Story
         public double Lit;
         /// <summary>The doors standing open now (their links' keys): the screen draws the others shut.</summary>
         public string[] Open;
+        /// <summary>The lanterns and torches the watch carries now: [x, y, z, reach, lit, 1 a torch or 0] each, in the simulation's space.</summary>
+        public double[][] Lanterns;
+        /// <summary>The answer to the wire's question (StoryWire.Ask): the point asked of, and who would see the player there (null: nobody).</summary>
+        public double[] AskedAt;
+        public string Asked;
     }
 
     /// <summary>The story's card and the player's presses, between the host's thread and the screen's.</summary>
@@ -59,13 +79,39 @@ namespace Hacs.Story
     {
         private StoryView _current;
         private int _acts;
+        private double[] _ask;
+
+        /// <summary>A question for the host's thread (the proof's): would the watch see the player at this point [x, z] now? null: none. Answered in the next card (AskedAt, Asked).</summary>
+        public double[] Ask { get => Volatile.Read(ref _ask); set => Volatile.Write(ref _ask, value); }
 
         public StoryView Current => Volatile.Read(ref _current);
 
         public void Publish(StoryView view) => Volatile.Write(ref _current, view);
 
         /// <summary>The player's context press.</summary>
-        public void RequestAct() => Interlocked.Increment(ref _acts);
+        /// <summary>The quiet step is held (the screen writes it each frame).</summary>
+        public volatile bool Quiet;
+        /// <summary>The player holds his breath now.</summary>
+        public volatile bool Hold;
+
+        /// <summary>Who is to be played (StoryView.Choose's): the night begins anew as him.</summary>
+        public void RequestWho(string id) => Volatile.Write(ref _who, id);
+        private string _who;
+        public string TakeWho() => Interlocked.Exchange(ref _who, null);
+
+        private int _steel;
+        /// <summary>The player asks to put his steel up, or to draw it (a press of the screen's; the walk key does the same in the fight's own way).</summary>
+        public void RequestSteel() => Interlocked.Increment(ref _steel);
+        public int TakeSteel() => Interlocked.Exchange(ref _steel, 0);
+
+        /// <summary>
+        /// The player's context press. Short, the deed is done at once; held (<paramref name="quiet"/>), slowly and quietly (minds.slow_deed), on a pad as on the keys.
+        /// </summary>
+        public void RequestAct(bool quiet = false) { if (quiet) Interlocked.Increment(ref _quietActs); else Interlocked.Increment(ref _acts); }
+        private int _quietActs;
+        public int TakeQuietActs() => Interlocked.Exchange(ref _quietActs, 0);
+        /// <summary>How far the held press has come (0: none, 1: done): the hand at its work, for whoever draws the man.</summary>
+        public volatile float Working;
 
         /// <summary>Presses since the last call (the host's thread takes them).</summary>
         public int TakeActs() => Interlocked.Exchange(ref _acts, 0);
@@ -102,9 +148,14 @@ namespace Hacs.Story
                 string id = stage["story"].Text();
                 StoryLevel level = StoryLevel.Load(_content, id);
                 StoryPlace place = StoryPlace.Load(_content, id);
+                // (who is played: chosen on the card, or the save's own; else the first, till a card has asked)
+                StoryPerson person = Person(level, stage);
+                _chosen = level.Settings.Players.Count == 0 || person != null;
+                if (person != null) level.Settings.Player = person.Preset;
                 var world = new StoryStage(_tables, level, place, StoryCast.Player(_tables, level.Settings), (uint)Math.Max(1, Math.Min(seed, uint.MaxValue)));
                 string save = stage.Has("save") && !stage["save"].IsNull ? stage["save"].Text() : null;
-                _run = save != null ? StoryRun.Load(level, save, world) : StoryRun.Begin(level, world);
+                _run = save != null ? StoryRun.Load(level, save, world) : StoryRun.Begin(level, world, person?.Id);
+                _asked = null;
                 _link.TakeActs();
                 _saved = null;
             }
@@ -120,6 +171,21 @@ namespace Hacs.Story
                 Think = (world, dt) => { if (ReferenceEquals(world, run.Stage.World)) run.Stage.Step(run); },
                 Tick = Tick,
             };
+        }
+
+        private bool _chosen = true;
+        private string _asked;
+
+        private StoryPerson Person(StoryLevel level, DataNode stage)
+        {
+            if (level.Settings.Players.Count == 0) return null;
+            if (stage.Has("save") && !stage["save"].IsNull)
+            {
+                StoryFacts facts = StorySave.Of(stage["save"].Text()).Facts;
+                return level.Settings.Players.Find(p => facts.Flags.Contains(p.Flag));
+            }
+            string who = _asked ?? (stage.Has("who") && !stage["who"].IsNull ? stage["who"].Text() : null);
+            return level.Settings.Players.Find(p => p.Id == who);
         }
 
         // How far the place's ground reaches from the world's middle along x (0) or z (1): the floor the picture is drawn for.
@@ -138,13 +204,36 @@ namespace Hacs.Story
         private bool Tick(double seconds)
         {
             StoryRun run = _run;
-            int acts = _link.TakeActs();
+            if (run.Stage != null)
+            {
+                run.Stage.Quiet = _link.Quiet;
+                run.Stage.Minds.HoldsBreath = _link.Hold;
+                // Steel put up is the simulation's walk: weapon carried, nothing guarded (a blow asked draws it again, as in any fight). The mark the
+                // minds' rules read ("steel_up") follows the man, whoever changed it: this press, the walk key, a blow.
+                var man = run.Stage.World.Fighters[0];
+                if ((_link.TakeSteel() & 1) == 1 && run.Ended == null && !run.Down) Hacs.Game.SimStep.WalkMode(run.Stage.World, man, man.Walking != true);
+                if (man.Walking == true) run.Facts.Marks.Add("steel_up"); else run.Facts.Marks.Remove("steel_up");
+            }
+            // Nobody chosen yet: the card's answer makes the night anew as him.
+            string who = _link.TakeWho();
+            if (!_chosen)
+            {
+                if (who == null || run.Level.Settings.Players.Find(p => p.Id == who) == null) { Publish(); return false; }
+                _asked = who;
+                _run = null;
+                return _again = true;
+            }
+            int quiet = _link.TakeQuietActs();
+            int acts = _link.TakeActs() + quiet;
             if (run.Ended == null && !run.Down)
                 for (int i = 0; i < acts && !_again; i++)
                 {
                     StoryMove move = Hand(run);
                     if (move == null) break;
+                    bool held = run.Stage != null && run.Stage.Quiet;
+                    if (run.Stage != null && i < quiet) run.Stage.Quiet = true;
                     run.Do(move);
+                    if (run.Stage != null) run.Stage.Quiet = held;
                     if (move.Kind == StoryMoveKind.Rest) _again = true;
                 }
             if (run.Down && run.Ended == null)
@@ -185,13 +274,26 @@ namespace Hacs.Story
             var open = new List<string>();
             foreach (StoryDoor door in run.Stage.Place.Doors)
                 if (StoryRules.StandsOpen(run.Level, run.Level.Links.Find(l => l.Key == door.Link), run.Facts)) open.Add(door.Link);
+            double[] ask = _link.Ask;
+            string asked = null;
+            if (ask != null)
+            {
+                double feet = me.X[Hacs.Sim.P.Pelvis * 3 + 1] - 0.9;
+                double floor = Hacs.Sim.Physics.Terrain.FloorAt(run.Stage.World.Arena.Terrain, ask[0], ask[1], feet + 3);
+                asked = run.Stage.Minds.WouldSee(run.Stage.World, run.Level, run.Facts, ask[0], ask[1], double.IsInfinity(floor) || double.IsNaN(floor) ? feet : floor);
+            }
+            StoryBreath breath = run.Stage.Minds.Breath;
             _link.Publish(new StoryView
             {
+                Dark = run.Stage.Place.Opening?.Dark(run.Stage.World) ?? 0, Cry = run.Stage.Place.Opening?.Cry, Who = run.Level.Settings.Players.Find(p => run.Facts.Flags.Contains(p.Flag))?.Id,
+                Choose = _chosen ? null : run.Level.Settings.Players.ConvertAll(p => p.Id).ToArray(),
+                Sounds = run.Stage.Minds.Heard(run.Stage.World).ToArray(), Air = breath?.Air, Holding = breath?.Held ?? false, BreathReach = breath?.Reach ?? 0, Spent = breath?.Spentness ?? 0, Chill = breath?.Chill ?? 0,
+                Lanterns = run.Stage.Minds.Lanterns(run.Stage.World), Steel = me.Walking != true, Held = new List<string>(run.Facts.Held).ToArray(), AskedAt = ask, Asked = asked,
                 Story = run.Level.Id, Area = run.Facts.Area, Prompt = prompt, Told = told, ToldFrom = from + 1,
                 Bell = StoryClock.BellOfDay(run.Level, run.Facts), Bells = run.Level.Settings.Bells, Tide = StoryClock.Tide(run.Level, run.Facts),
                 WaterLevel = run.Stage.WaterLevel, Down = run.Down, Deaths = run.Facts.Deaths, Ended = run.Ended?.Id, Hunted = run.Stage.Minds.AnyAlert(),
                 Save = _saved, Saves = _saves, Bouts = _bouts, Open = open.ToArray(), Surf = run.Stage.Minds.Surf(me), Roofed = run.Stage.Minds.Roofed(me), Seen = run.Stage.Minds.InSight(run.Stage.World, run.Level).ToArray(), Steps = run.Stage.Minds.Steps(run.Stage.World).ToArray(), Own = run.Stage.Minds.Own(run.Stage.World, run.Facts),
-                Lit = run.Stage.Place.LitAt(run.Level, me.X[Hacs.Sim.P.Pelvis * 3], me.X[Hacs.Sim.P.Pelvis * 3 + 2], me.X[Hacs.Sim.P.Pelvis * 3 + 1] - 0.4),
+                Lit = run.Stage.Minds.LitAt(run.Stage.World, run.Level, me.X[Hacs.Sim.P.Pelvis * 3], me.X[Hacs.Sim.P.Pelvis * 3 + 2], me.X[Hacs.Sim.P.Pelvis * 3 + 1] - 0.4),
             });
         }
     }

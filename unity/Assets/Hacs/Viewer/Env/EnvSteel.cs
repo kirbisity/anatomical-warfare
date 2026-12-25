@@ -254,6 +254,21 @@ namespace Hacs.Viewer.Env
 
         public static readonly int SteelCube = Shader.PropertyToID("uHacsSteelCube"), SteelCubeOn = Shader.PropertyToID("uHacsSteelCubeOn");
 
+        /// <summary>What the bakes made, gone: the cube, the steel's map, the ball, its object and camera, the material.</summary>
+        public void Dispose()
+        {
+            _sliceFace = -1;
+            if (_map != null && Shader.GetGlobalTexture(SteelCube) == _map) Shader.SetGlobalFloat(SteelCubeOn, 0f);
+            if (_cube != null) _cube.Release();
+            Leftovers.Lose(_ballCamera != null ? _ballCamera.gameObject : null);
+            Leftovers.Lose(_ballObject);
+            Leftovers.Lose(_ball);
+            Leftovers.Lose(_cube);
+            Leftovers.Lose(_map);
+            Leftovers.Lose(_material);
+            _ballCamera = null; _ballObject = null; _ball = null; _cube = null; _map = null;
+        }
+
         /// <summary>Hand the scene's reflections back to the place's ambient (<see cref="AmbientReflection"/>; no longer Unity's default skybox, a sky no place draws).</summary>
         public void Release()
         {

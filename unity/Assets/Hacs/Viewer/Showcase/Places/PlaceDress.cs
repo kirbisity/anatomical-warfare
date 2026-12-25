@@ -64,6 +64,16 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(final, canal pass 2) The paving's smoothness at a soaking, where a place's worn flags shine more than wet earth does (0: PlaceGround.WetSmooth).</summary>
         public float WetSheen;
 
+        /// <summary>
+        /// The share of a night's moon that reaches the ground the men fight on (1: open ground). The exposure is keyed on the light on level ground, the moon's
+        /// counted whole; at Agincourt the two woods shade the field from a moon 34 degrees up, so a clear night was keyed two stops down for a light that never
+        /// arrived and the men stood as black shapes (in rain, with little moon to count, the same field read well). Seen live at 0.3: the men and their coats
+        /// read, the woods' moonlit side stands over them, still a night.
+        /// </summary>
+        public float NightFloorMoon = 1f;
+        /// <summary>The sky's fill at night times this (1: the finish's), where a place's men stand in shade of the moon. TO TUNE LIVE.</summary>
+        public float NightFill = 1f;
+
         /// <summary>A knob for a built player: the canal town's <see cref="WetSheen"/> (negative: the table's).</summary>
         public static float SheenKnob = -1f;
         /// <summary>Indoors: no cover, the hall stands round the floor.</summary>
@@ -397,7 +407,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (round 10 laid a paddy-bank brown, 0x7a6040, over the land's laterite, which read as maroon patches through the grass. 12-20: the land's own red earth
             // (PLACE_ENV.pearlRiver: "red earth (laterite) where the grass is worn through"), as the page draws Canton's and Sanyuanli's worn ground from the same poses,
             // red-brown paths through the green, darkened by Sanyuanli's rain (PlaceGround.WetShare))
-            Add(new PlaceDress { Key = "pearlRiver", PaleWalls = true, SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "rice" });   // (12-21: rice standing in the paddies, as the web's; the smooth "paddy" sheet threw the white sky back)
+            Add(new PlaceDress { Key = "pearlRiver", Grass = 0x586a38, Dry = 0x8e8852, DryShare = 0.45, PaleWalls = true, SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "rice" });   // (12-21: rice standing in the paddies, as the web's; the smooth "paddy" sheet threw the white sky back)
             // (round 2: no river: the landscape's trimmed stream stood in the wide view as a grey pole on the field, where the page's meadow has none)
             Add(new PlaceDress { Key = "meadow", NoRiver = true, Swell = 18, SwellLength = 220 });
             // (round 13: a cart track across the plain behind the fight, bending, to the farmyard)
@@ -423,7 +433,7 @@ namespace Hacs.Viewer.Showcase.Places
             // mud over the fought floor is the same scan in relief (PlaceWorks.LayPlough))
             // (the second pass: the furrows over the whole far land drew as moire stripes from the wide views: the wood's mud scan again for the Terrain's own
             // bare ground; the furrows are the fought field's alone (PlaceWorks.LayPlough). More of the blades, so the plough ends in grass)
-            Add(new PlaceDress { Key = "agincourt", BladeShare = 0.8, SoilMap = "mud_forest", SoilTile = 4f, Dry = 0x5e5238 });
+            Add(new PlaceDress { Key = "agincourt", NightFloorMoon = 0.3f, NightFill = 2.5f, BladeShare = 0.8, SoilMap = "mud_forest", SoilTile = 4f, Dry = 0x5e5238 });
             Add(new PlaceDress { Key = "cerignola" });
             Add(new PlaceDress { Key = "lastgate", BladeShare = 0.6, HazeGain = 0.35f });
             // (the wood's mist, 200 m (the env's own weather), drew a battle's wide and tracking frames, 30 to 80 m deep, a pale veil (nagashino, shiroyama: half the

@@ -9,7 +9,7 @@ namespace Hacs.Viewer.Showcase.Places
     /// </summary>
     public sealed class ScotsStyle
     {
-        public string Rock = "dun-rock", Turf = "dun-turf", Rubble = "dun-wall", Dressed = "dun-dressed", Brick = "dun-brick", Flags = "dun-flags", Slate = "dun-slate",
+        public string Rock = "dun-rock", Turf = "dun-turf", Rubble = "dun-wall", RubbleAcross = "dun-wall-b", Dressed = "dun-dressed", Brick = "dun-brick", Flags = "dun-flags", Slate = "dun-slate",
             Timber = "darkwood", Earth = "dun-soil", Trodden = "dun-path", Dark = "dark", Lit = "shoji", Ember = "dun-ember", Iron = "gunmetal", Charred = "charred", Bone = "dun-bone", Kale = "turf",
             Gorse = "dun-gorse", Wicker = "dun-wicker", Canvas = "dun-canvas", Puddle = "dun-puddle";   // (the kale is the one green thing: the kit's own lawn green)
 
@@ -19,6 +19,8 @@ namespace Hacs.Viewer.Showcase.Places
             switch (stone)
             {
                 case "rock": return Rock;
+                // (the living rock, drawn as one crag surface over its solids and not as boxes: ScotsKit.CragMass; anything else that asks is rock)
+                case "crag": return Rock;
                 case "turf": return Turf;
                 case "dressed": return Dressed;
                 case "brick": return Brick;
@@ -139,8 +141,138 @@ namespace Hacs.Viewer.Showcase.Places
                 Hump(l, st, x0, x1, y0, y1, z0, z1);
                 return;
             }
+            // (seen at night: "rows of the same dark stone blotches repeat on every wall". A wall that runs north-south is laid at a second scale
+            // and a shade apart, so no two walls that meet carry the same rows)
+            if (kind == "wall" && stone == "rubble" && z1 - z0 > x1 - x0) surface = st.RubbleAcross;
             Box(l, skin ? st.Rock : surface, x0, x1, y0, skin ? y1 - 0.02 : y1, z0, z1, foot, !skin, kind != "wall" && y0 > 0.5);
             if (skin) Top(l, surface, x0, x1, y1, z0, z1);
+        }
+
+        /// <summary>
+        /// The living rock over a set of the ground's solids (each [x0, x1, z0, z1, top]; stone "crag"), drawn as one surface and no box: the
+        /// simulation keeps its boxes underneath, and nothing drawn here stands more than a hand and a half (0.2 m) off where a man walks or
+        /// leans (a face may stand out further, to half a metre, from 2.3 m over the ground beside it: over his head). Tops: turf on what is flat and away from an edge, bare conglomerate in patches and toward every edge, heaving a few
+        /// centimetres, the edge itself broken (it drops up to a hand, unevenly). Faces, wherever a solid stands over the ground beside it
+        /// (<paramref name="floor"/>: the walked height at a point, of every solid): the conglomerate's beds, each of its own thickness standing
+        /// out or back up to a hand and a half, dipping along the rock, a dark joint between bed and bed; the faces go round a solid's corners
+        /// whole. Where a side falls to the sea the face is drawn for three metres only: a cliff's own dress (crag) takes it from there.
+        /// (Before: the boxes themselves in rock paper, then faces hung on the boxes: "wraps on boxes stay boxes".)
+        /// </summary>
+        public static void CragMass(TownMesh m, Func<double, double> north, ScotsStyle st, List<double[]> rocks, Func<double, double, double> floor)
+        {
+            var l = new Lay { M = m, North = north };
+            const double row = 0.4, most = 0.16;
+            // a bed of the conglomerate at a height along the rock: which bed, and how far up it (0..1)
+            double Bed(double x, double z, double y, out double within)
+            {
+                // (the beds dip along the rock, a third of a metre in each; one in two is a massive bed twice as thick as the thin ones)
+                double b = (y + 0.36 * x + 0.1 * z) / 1.5 + 1.1 * PlaceRelief.Noise(x * 0.04, z * 0.04, 411) + 0.12 * PlaceRelief.Noise(x * 0.3 + y * 0.4, z * 0.3, 413);
+                double k = Math.Floor(b);
+                within = b - k;
+                if (TownMesh.Hash((int)k, 1, 415) < 0.5) { within *= 2; k = k * 2; if (within >= 1) { within -= 1; k += 1; } within *= 1; }
+                else k = k * 2;
+                return k;
+            }
+            foreach (double[] rock in rocks)
+            {
+                double x0 = rock[0], x1 = rock[1], z0 = rock[2], z1 = rock[3], top = rock[4];
+                // (a broad top in broader pieces: the whole place's mesh is held to a budget)
+                double step = (x1 - x0) * (z1 - z0) > 150 ? 0.85 : 0.6;
+                int nx = Math.Max(1, (int)Math.Ceiling((x1 - x0) / step)), nz = Math.Max(1, (int)Math.Ceiling((z1 - z0) / step));
+                // ---- how far each point of each side stands over the ground beside it (south, east, north, west; 0: none, the rock goes on)
+                double[][] side =
+                {
+                    new[] { x0, z0, x1, z0, 0, -1 }, new[] { x1, z0, x1, z1, 1, 0 }, new[] { x1, z1, x0, z1, 0, 1 }, new[] { x0, z1, x0, z0, -1, 0 },
+                };
+                var foot = new double[4][];
+                for (int s = 0; s < 4; s++)
+                {
+                    int n = s % 2 == 0 ? nx : nz;
+                    foot[s] = new double[n + 1];
+                    for (int j = 0; j <= n; j++)
+                    {
+                        double t = Math.Min(0.995, Math.Max(0.005, (double)j / n)), px = side[s][0] + (side[s][2] - side[s][0]) * t, pz = side[s][1] + (side[s][3] - side[s][1]) * t;
+                        double beside = floor(px + side[s][4] * 0.35, pz + side[s][5] * 0.35);
+                        foot[s][j] = top - beside > 14 ? top - 3 : beside;
+                    }
+                }
+                // a top point's distance to the nearest side that stands over its neighbour (an edge a man could step off)
+                double Edge(double x, double z)
+                {
+                    double best = 99;
+                    int ix = Math.Min(nx, Math.Max(0, (int)Math.Round((x - x0) / (x1 - x0) * nx))), iz = Math.Min(nz, Math.Max(0, (int)Math.Round((z - z0) / (z1 - z0) * nz)));
+                    if (foot[0][ix] < top - 0.3) best = Math.Min(best, z - z0);
+                    if (foot[2][nx - ix] < top - 0.3) best = Math.Min(best, z1 - z);
+                    if (foot[1][iz] < top - 0.3) best = Math.Min(best, x1 - x);
+                    if (foot[3][nz - iz] < top - 0.3) best = Math.Min(best, x - x0);
+                    return best;
+                }
+                double Rim(double x, double z) => Math.Min(Math.Min(x - x0, x1 - x), Math.Min(z - z0, z1 - z));
+                // the top's height at a point: heaving inside, flat at the solid's rim (where the next solid's top meets it), dropped where the rim is an edge
+                double High(double x, double z)
+                {
+                    double rim = Rim(x, z), edge = Edge(x, z);
+                    double heave = 0.09 * Math.Max(0, 0.3 + PlaceRelief.Noise(x * 0.33, z * 0.33, 419)) * Math.Min(1, rim / 1.2);
+                    double drop = edge < 0.05 ? 0.03 + 0.15 * (0.5 + 0.5 * PlaceRelief.Noise(x * 0.9, z * 0.9, 421)) : 0;
+                    return top + heave - drop;
+                }
+                // ---- the top
+                for (int i = 0; i < nx; i++)
+                    for (int j = 0; j < nz; j++)
+                    {
+                        double ax = x0 + (x1 - x0) * i / nx, bx = x0 + (x1 - x0) * (i + 1) / nx, az = z0 + (z1 - z0) * j / nz, bz = z0 + (z1 - z0) * (j + 1) / nz;
+                        double cx = (ax + bx) / 2, cz = (az + bz) / 2;
+                        // (seen at night before the gate: "torn in patches of grey, green and brown with straight edges": rock and turf were chosen piece by
+                        // piece of the top, so every patch had the pieces' square edges. Now the top is turf but for the one bare row along an edge a man
+                        // could step off, and the rock that shows through the turf elsewhere lies on it as low rounded outcrops of its own outline)
+                        double edge = Edge(cx, cz);
+                        bool turf = edge > 0.5;
+                        if (turf && edge > 1.3 && PlaceRelief.Noise(cx * 0.12, cz * 0.12, 433) < -0.2 && TownMesh.Hash((int)Math.Floor(cx * 3), (int)Math.Floor(cz * 3), 439) < 0.3)
+                        {
+                            double big = TownMesh.Hash((int)Math.Floor(cx * 3), (int)Math.Floor(cz * 3), 441);
+                            m.Lump(st.Rock, l.A(cx, High(cx, cz) - 0.01, cz), new P3(0.45 + 0.9 * big, 0.05, 0.35 + 0.7 * TownMesh.Hash((int)Math.Floor(cx * 3), (int)Math.Floor(cz * 3), 443)), 360 * big, 0.3, 0, (int)Math.Floor(cx * 7 + cz * 13), 0, 8, 2, null, 0, 0.55, true);
+                        }
+                        double tone = 0.84 + 0.16 * PlaceRelief.Noise(cx * 0.07, cz * 0.07, 437);
+                        m.Quad(turf ? st.Turf : st.Rock, l.A(ax, High(ax, az), az), l.A(bx, High(bx, az), az), l.A(bx, High(bx, bz), bz), l.A(ax, High(ax, bz), bz), P3.Up, tone, tone, ax * 0.5, az * 0.5);
+                    }
+                // ---- the faces, round the solid
+                for (int s = 0; s < 4; s++)
+                {
+                    int n = s % 2 == 0 ? nx : nz;
+                    double[] sd = side[s], before = side[(s + 3) % 4], after = side[(s + 1) % 4];
+                    // a point of the face: on the side at `j` of n, at height y, stood out by its bed (at a corner: along the diagonal, so two faces meet)
+                    P3 At(int j, double y, double low)
+                    {
+                        double t = (double)j / n, px = sd[0] + (sd[2] - sd[0]) * t, pz = sd[1] + (sd[3] - sd[1]) * t;
+                        double ox = sd[4], oz = sd[5];
+                        if (j == 0) { ox = (ox + before[4]) * 0.7; oz = (oz + before[5]) * 0.7; } else if (j == n) { ox = (ox + after[4]) * 0.7; oz = (oz + after[5]) * 0.7; }
+                        double k = Bed(px, pz, y, out double within);
+                        // (over a man's head the beds may stand out further: nobody leans there. To 0.55 m from 2.3 m over the ground beside)
+                        double free = Math.Max(0, Math.Min(1, (y - low - 2.3) / 0.8));
+                        double stand = within < 0.1 ? 0 : (most + 0.39 * free * (0.5 + 0.5 * PlaceRelief.Noise(px * 0.11 + pz * 0.11, y * 0.2, 445))) * (0.15 + 0.85 * TownMesh.Hash((int)k, 3, 443)) + 0.03 * PlaceRelief.Noise(px * 0.8 + pz * 0.8, y * 0.8, 447);
+                        stand = Math.Max(0, Math.Min(stand, 0.18 + 0.37 * free));
+                        // (the head of the face comes back to the top's own edge, the foot to the ground's)
+                        stand *= Math.Min(1, (top - y) / 0.3) * Math.Min(1, 0.4 + (y - low) / 0.5);
+                        double high = y >= top - 1e-6 ? High(px, pz) : y;
+                        return l.A(px + ox * (stand + 0.01), high, pz + oz * (stand + 0.01));
+                    }
+                    for (int j = 0; j < n; j++)
+                    {
+                        double low = Math.Min(foot[s][j], foot[s][j + 1]);
+                        if (low > top - 0.25) continue;
+                        int rows = Math.Max(1, (int)Math.Ceiling((top - low) / row));
+                        double mx = sd[0] + (sd[2] - sd[0]) * (j + 0.5) / n, mz = sd[1] + (sd[3] - sd[1]) * (j + 0.5) / n;
+                        for (int r = 0; r < rows; r++)
+                        {
+                            double ya = low + (top - low) * r / rows, yb = low + (top - low) * (r + 1) / rows;
+                            double k = Bed(mx, mz, (ya + yb) / 2, out double within);
+                            // a bed's own tone, its joint dark, and the damp toward the foot
+                            double tone = (within < 0.14 ? 0.55 : 0.74 + 0.26 * TownMesh.Hash((int)k, 5, 449)) * (0.85 + 0.15 * Math.Min(1, (ya - low) / 2.5));
+                            m.Quad(st.Rock, At(j, ya, low), At(j + 1, ya, low), At(j + 1, yb, low), At(j, yb, low), l.Way(sd[4], 0.12, sd[5]), tone, tone, j * step, ya);
+                        }
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -537,7 +669,11 @@ namespace Hacs.Viewer.Showcase.Places
             for (int i = 0; i < courses; i++)
             {
                 double v0 = y0 + (y1 - y0) * i / courses, v1 = y0 + (y1 - y0) * (i + 1) / courses - 0.012;
-                double onX = i % 2 == 0 ? 0.62 : 0.3, onZ = i % 2 == 0 ? 0.3 : 0.62, tone = 0.88 + 0.12 * TownMesh.Hash(i, 2, (int)Math.Floor(x * 3 + z * 5));
+                // (seen by firelight: "too regular a ladder". No two stones of one length: a long one 0.5 to 0.78, a short one 0.22 to 0.38, and now and then two longs or two shorts follow)
+                int qs = (int)Math.Floor(x * 3 + z * 5);
+                bool longX = (i % 2 == 0) != (TownMesh.Hash(i, 7, qs) < 0.18);
+                double qa = 0.5 + 0.28 * TownMesh.Hash(i, 5, qs), qb = 0.22 + 0.16 * TownMesh.Hash(i, 6, qs);
+                double onX = longX ? qa : qb, onZ = longX ? qb : qa, tone = 0.8 + 0.2 * TownMesh.Hash(i, 2, qs);
                 double xo = x + dx * proud, zo = z + dz * proud;
                 // the face that looks along dz (it runs back along x from the corner), then the face that looks along dx
                 m.Quad(st.Dressed, l.A(xo, v0, zo), l.A(x - dx * onX, v0, zo), l.A(x - dx * onX, v1, zo), l.A(xo, v1, zo), l.Way(0, 0, dz), tone, tone, 0, v0);
@@ -792,6 +928,10 @@ namespace Hacs.Viewer.Showcase.Places
                     double wx = ax + dx * u, wz = az + dz * u;
                     double shelf = gully ? 0.35 : (1 + 7 * (0.5 + 0.5 * PlaceRelief.Noise(wx / 19, wz / 19, seed + 11)) * round) * (0.5 + 0.5 * big);
                     double drop = gully ? 0.3 : Math.Max(-1, 2 + 3.4 * PlaceRelief.Noise(wx / 27 + 3.1, wz / 27, seed + 13) + 1.5 * PlaceRelief.Noise(wx / 8, wz / 8, seed + 17)) * Math.Min(1, shelf / 3);
+                    // (seen at night from the road: "two great dark curved fins, like horns". A face's free end stood open, its whole swollen profile seen from the side.
+                    // Every piece now dies back to its own line over its last 7 m at either end, so the end closes on the rock it dresses: a cleft where two pieces meet)
+                    double fromEnd = Math.Min(i == 0 ? u : 1e9, i + 4 >= points.Length ? length - u : 1e9), ends = fromEnd >= 7 ? 1 : fromEnd / 7 * fromEnd / 7 * (3 - 2 * fromEnd / 7);
+                    shelf *= ends; drop *= ends;
                     double lipY = y1 - drop, fall = lipY - y0;
                     grid[0, c] = l.A(wx, y1 - 0.04, wz);
                     for (int r = 1; r <= down; r++)
@@ -806,6 +946,7 @@ namespace Hacs.Viewer.Showcase.Places
                             + 1.1 * v * PlaceRelief.Noise(wx / 9 + y / 7, wz / 9 - y / 11, seed + 43) * round;
                         if (surf && !gully && y < sea + 3.5) outBy -= 3.2 * Math.Sin(Math.PI * Math.Min(1, (sea + 3.5 - y) / 5)) * round;
                         double slip = (gully ? 0 : lean * v * round) + 1.6 * v * PlaceRelief.Noise(u / 14, y / 9, seed + 57);
+                        outBy = shelf + (outBy - shelf) * ends; slip *= ends;
                         grid[r, c] = l.A(wx + dx * slip + ox * outBy, y, wz + dz * slip + oz * outBy);
                         if (r == down) footOut[c] = outBy;
                     }
@@ -1010,7 +1151,9 @@ namespace Hacs.Viewer.Showcase.Places
             TownMesh m = l.M;
             int nx = Math.Max(1, (int)Math.Ceiling((x1 - x0) / 2)), nz = Math.Max(1, (int)Math.Ceiling((z1 - z0) / 2));
             double High(double x, double z) => y + 0.012 + MoorHeave(x0, x1, z0, z1, keep, clear, x, z);
-            double Tone(double x, double z) => 0.84 + 0.16 * PlaceRelief.Noise(x * 0.045, z * 0.045, 77);
+            // (the mottling fades out toward the way over six metres: where the skin stops beside the way the floor shows, and a darker skin met it in a
+            // straight edge along the cells' border, seen from the fire as a line through the turf)
+            double Tone(double x, double z) => 1 - 0.16 * (1 - PlaceRelief.Noise(x * 0.045, z * 0.045, 77)) * Math.Max(0, Math.Min(1, (Off(keep, x, z) - clear) / 6));
             for (int i = 0; i < nx; i++)
                 for (int j = 0; j < nz; j++)
                 {
@@ -1109,6 +1252,34 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static void CampFire(TownMesh m, Func<double, double> north, ScotsStyle st, double x, double y, double z, bool lit) =>
             Fire(new Lay { M = m, North = north }, st, x, y, z, lit);
+
+        /// <summary>
+        /// A watch's brazier at a plan point: an iron basket of upright bars and two hoops on three legs, coals in it (glowing when
+        /// <paramref name="lit"/>; the flame and the light are the caller's). The story's host calls it for a fire that stands on paving.
+        /// </summary>
+        public static void Brazier(TownMesh m, Func<double, double> north, ScotsStyle st, double x, double y, double z, bool lit)
+        {
+            var l = new Lay { M = m, North = north };
+            const int bars = 10;
+            double foot = 0.55, head = 0.95, r0 = 0.2, r1 = 0.3;
+            for (int i = 0; i < 3; i++)
+            {
+                double a = 2 * Math.PI * i / 3 + 0.5;
+                m.Pole(st.Iron, l.A(x + Math.Cos(a) * 0.34, y, z + Math.Sin(a) * 0.34), l.A(x + Math.Cos(a) * r0, y + foot, z + Math.Sin(a) * r0), 0.016, 0.014, 4);
+            }
+            for (int i = 0; i < bars; i++)
+            {
+                double a0 = 2 * Math.PI * i / bars, a1 = 2 * Math.PI * (i + 1) / bars;
+                m.Pole(st.Iron, l.A(x + Math.Cos(a0) * r0, y + foot, z + Math.Sin(a0) * r0), l.A(x + Math.Cos(a0) * r1, y + head, z + Math.Sin(a0) * r1), 0.009, 0.009, 4);
+                foreach (double t in new[] { 0.0, 1.0 })
+                {
+                    double r = r0 + (r1 - r0) * t, h = y + foot + (head - foot) * t;
+                    m.Pole(st.Iron, l.A(x + Math.Cos(a0) * r, h, z + Math.Sin(a0) * r), l.A(x + Math.Cos(a1) * r, h, z + Math.Sin(a1) * r), 0.011, 0.011, 4);
+                }
+            }
+            m.Pole(st.Iron, l.A(x, y + foot - 0.015, z), l.A(x, y + foot, z), r0, r0, bars, true);
+            m.Lump(lit ? st.Ember : st.Charred, l.A(x, y + foot + 0.02, z), new P3(r0 + 0.04, 0.22, r0 + 0.04), 0, 0.3, 0, (int)Math.Floor(x * 7 + z * 13), 0, 8, 3, null, 0, 0.55, true);
+        }
 
         private static void Fire(Lay l, ScotsStyle st, double x, double y, double z, bool lit)
         {

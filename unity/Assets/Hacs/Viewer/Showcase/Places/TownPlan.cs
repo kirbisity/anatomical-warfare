@@ -56,6 +56,8 @@ namespace Hacs.Viewer.Showcase.Places
             public double Near = 20, Block = 40, Far = 90;
             /// <summary>The drawn-only town past the walked streets.</summary>
             public bool FarTown = true;
+            /// <summary>(12-25, The Last Night) Things of the plan left undrawn (by a thing's first solid): a story that stands a quarter of the town in another state draws that quarter itself. Null: the whole town, as every battle has it.</summary>
+            public System.Func<TownSolid, bool> Leave;
         }
 
         /// <summary>A merged block: its mesh, whether it is far from the cameras' line (never hidden for the view), whether it throws a shadow.</summary>
