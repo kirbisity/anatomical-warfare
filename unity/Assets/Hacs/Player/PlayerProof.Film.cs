@@ -269,6 +269,9 @@ namespace Hacs.Player
             private readonly List<float> _heard = new List<float>();
             private Func<bool> _on;
             private int _left, _channels = 2, _rate;
+            // (what came of each drawn frame, said with the sound: none asked for, refused, not the shot's)
+            private int _none, _refused, _outside, _kept;
+            private double _owed;
             private float _volume;
             private bool _muted, _up;
 
@@ -277,8 +280,9 @@ namespace Hacs.Player
                 _on = on;
                 _left = frames;
                 _heard.Clear();
+                _none = _refused = _outside = _kept = 0;
                 if (_up) return;
-                _channels = AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2;
+                _channels = Channels(AudioSettings.speakerMode);
                 _rate = AudioSettings.outputSampleRate;
                 _up = AudioRenderer.Start();
                 Expect(_up, "the sound cannot be made with the pictures here");
@@ -293,19 +297,42 @@ namespace Hacs.Player
             private void LateUpdate()
             {
                 if (!_up) return;
-                int count = AudioRenderer.GetSampleCountForCaptureFrame() * _channels;
-                if (count <= 0) return;
-                using (var made = new Unity.Collections.NativeArray<float>(count, Unity.Collections.Allocator.Temp))
+                int samples = AudioRenderer.GetSampleCountForCaptureFrame();
+                // (where Unity says none, the frame's own length counted here)
+                _owed += _rate * (double)Time.captureDeltaTime;
+                int due = (int)_owed;
+                _owed -= due;
+                if (samples <= 0) { _none++; samples = due; }
+                if (samples <= 0) return;
+                using (var made = new Unity.Collections.NativeArray<float>(samples * _channels, Unity.Collections.Allocator.Temp))
                 {
-                    if (!AudioRenderer.Render(made) || _left <= 0 || _on == null || !_on()) return;
+                    if (!AudioRenderer.Render(made)) { _refused++; return; }
+                    if (_left <= 0 || _on == null || !_on()) { _outside++; return; }
                     _left--;
-                    for (int i = 0; i < count; i++) _heard.Add(made[i]);
+                    _kept++;
+                    for (int i = 0; i < made.Length; i++) _heard.Add(made[i]);
                 }
             }
 
-            /// <summary>The shot's sound as a 16-bit file; what it is, in words.</summary>
+            private static int Channels(AudioSpeakerMode mode)
+            {
+                switch (mode)
+                {
+                    case AudioSpeakerMode.Mono: return 1;
+                    case AudioSpeakerMode.Quad: return 4;
+                    case AudioSpeakerMode.Surround: return 5;
+                    case AudioSpeakerMode.Mode5point1: return 6;
+                    case AudioSpeakerMode.Mode7point1: return 8;
+                    default: return 2;
+                }
+            }
+
+            /// <summary>The shot's sound as a 16-bit file; what it is, in words. A film whose sound is empty is a fault, and says where it was lost.</summary>
             public string Write(string path)
             {
+                string frames = _kept + " frames of sound; " + _none + " Unity gave no length for, " + _refused + " it would not make, " + _outside + " outside the shot, " + _left + " wanting; frame "
+                    + Time.captureDeltaTime.ToString("F4", CultureInfo.InvariantCulture) + " s, " + AudioSettings.speakerMode + ", listener at " + AudioListener.volume.ToString("F1", CultureInfo.InvariantCulture) + (AudioListener.pause ? " and paused" : "");
+                Expect(_heard.Count > 0, "no sound: " + frames);
                 double sum = 0;
                 float peak = 0;
                 using (var w = new BinaryWriter(File.Create(path)))
@@ -317,7 +344,7 @@ namespace Hacs.Player
                     Mark("data"); w.Write(bytes);
                     foreach (float v in _heard) { w.Write((short)Mathf.RoundToInt(Mathf.Clamp(v, -1f, 1f) * 32767f)); sum += v * v; peak = Mathf.Max(peak, Mathf.Abs(v)); }
                 }
-                return string.Format(CultureInfo.InvariantCulture, "sound {0:F2} s at {1} Hz, rms {2:F4}, peak {3:F3}", _heard.Count / (double)_channels / _rate, _rate, _heard.Count > 0 ? Math.Sqrt(sum / _heard.Count) : 0, peak);
+                return string.Format(CultureInfo.InvariantCulture, "sound {0:F2} s at {1} Hz, rms {2:F4}, peak {3:F3}", _heard.Count / (double)_channels / _rate, _rate, Math.Sqrt(sum / _heard.Count), peak) + " (" + frames + ")" + (peak <= 0f ? ": SILENT" : "");
             }
 
             private void OnDestroy()
