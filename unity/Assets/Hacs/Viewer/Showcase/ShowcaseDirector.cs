@@ -1660,8 +1660,11 @@ namespace Hacs.Viewer.Showcase
             // that meter, blew Carrhae's sand to white. Its own stop down)
             float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
             _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
-            Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -_switchAdjust.postExposure.value)));
-            _stage?.Dressing?.HoldLamps(_switchAdjust.postExposure.value, _lyingSnow);
+            float made = _switchAdjust.postExposure.value;   // (what the lamps and the skin are held to: the picture as it is made)
+            Shader.SetGlobalVector("_HacsSkinRoll", new Vector4(SkinKnee, SkinMost, 0f, 0f) * (SkinAsBefore ? 0f : Mathf.Pow(2f, -made)));
+            _stage?.Dressing?.HoldLamps(made, _lyingSnow);
+            // (and over all of it the player's own brightness, Settings: his screen, his room)
+            _switchAdjust.postExposure.Override(made + (float)global::Hacs.Prefs.Comfort.Stops);
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
             if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
         }
