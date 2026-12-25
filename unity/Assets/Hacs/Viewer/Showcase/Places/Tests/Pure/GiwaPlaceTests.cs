@@ -88,6 +88,29 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void CutByTheGroundTheQuarterKeepsEveryTriangle()
+        {
+            var mesh = new TownMesh();
+            GiwaPlace.Build(mesh, File(), z => -z, GiwaPlace.Burnt(), 2);
+            List<TownMesh> pieces = mesh.Cut(9);
+            int triangles = 0;
+            foreach (TownMesh piece in pieces)
+            {
+                triangles += piece.Triangles;
+                foreach (TownMesh.Part part in piece.Parts.Values)
+                {
+                    double x0 = double.MaxValue, x1 = double.MinValue;
+                    foreach (int i in part.Indices) { x0 = Math.Min(x0, part.Positions[i].X); x1 = Math.Max(x1, part.Positions[i].X); }
+                    Assert.That(part.Indices.Count % 3, Is.EqualTo(0));
+                    // (a piece is a square of the ground and what reaches out of it: no piece spans the quarter)
+                    Assert.That(x1 - x0, Is.LessThan(60));
+                }
+            }
+            Assert.That(triangles, Is.EqualTo(mesh.Triangles));
+            Assert.That(pieces.Count, Is.GreaterThan(20));
+        }
+
+        [Test]
         public void TheTownLeavesTheStorysYardsToItAndKeepsTheRest()
         {
             KoreaTown town = KoreaTown.For("pyongyangtown");

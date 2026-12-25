@@ -82,7 +82,9 @@ namespace Hacs.Player
                     // (the file is in the story's plan, which for this kit is the town's: drawn where the story's space rule puts it, so the houses stand in the town
                     // that is drawn round them. StorySpace says where; no sign here)
                     GiwaPlace.Build(houses, own, z => Hacs.Sim.SimSpace.Z(StorySpace.Ground(0, z)[1]), GiwaPlace.Burnt(), Deep, null, -StorySpace.Ground(0, 0)[0]);
-                    _kit.Lay("story " + part, houses);
+                    // (by squares of the ground, so that each piece is lit by the coals near it: TownMesh.Cut)
+                    int piece = 0;
+                    foreach (TownMesh cut in houses.Cut(HouseCell)) _kit.Lay("story " + part + " " + piece++, cut);
                     _airs.Add(own);
                     continue;
                 }
@@ -216,6 +218,8 @@ namespace Hacs.Player
 
         /// <summary>A coal bed's light on what is near it, at its full glow (seen 12-25: at 4 the soot round it stayed black).</summary>
         public static float EmberLight = 40f;
+        /// <summary>The width of the squares a story's houses are laid by, metres (a house and its yard).</summary>
+        public const double HouseCell = 9;
 
         private void Lamp(StoryLight lamp, int index)
         {

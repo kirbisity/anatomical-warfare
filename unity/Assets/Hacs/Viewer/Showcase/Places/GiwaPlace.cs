@@ -522,14 +522,26 @@ namespace Hacs.Viewer.Showcase.Places
                 double u = H(seed, k, 151) - 0.5, v = H(seed, k, 152) - 0.5, r = 0.035 + 0.075 * H(seed, k, 153), far = 4 * (u * u + v * v);
                 // (the bright ones in the middle of the bed, the dull ones out at its rim)
                 string coal = dying || H(seed, k, 154) < far ? Dying : Coals[k % 3];
-                l.M.Lump(coal, l.P(x + u * sx, y + 0.02 + 0.05 * (1 - far), z + v * sz), new P3(r, r * 0.6, r * 0.8), 360 * H(seed, k, 155), 0.3, 2, seed + k, 0.1, 5, 2);
+                // (a broken lump: ash grey where it looks up, red only in its sides and under it; one in seven broken open and red all over. Seen 12-25: lumps
+                // glowing all over read as flat bright polygons)
+                bool open = !dying && k % 7 == 3;
+                l.M.Lump(coal, l.P(x + u * sx, y + 0.03 + 0.05 * (1 - far), z + v * sz), new P3(r, r * 0.75, r * 0.8), 360 * H(seed, k, 155), 0.35, 2, seed + k, 0.1, 6, 3,
+                    open ? null : Ash, open ? 0 : 1, 0.3);
             }
             int timbers = dying ? 2 : (int)Math.Max(2, sx * sz * 0.9);
             for (int k = 0; k < timbers; k++)
             {
                 double a = Math.PI * H(seed, k, 161), cx = x + (H(seed, k, 162) - 0.5) * sx, cz = z + (H(seed, k, 163) - 0.5) * sz, len = 0.7 + 0.9 * H(seed, k, 164), lift = 0.1 + 0.5 * H(seed, k, 165);
                 l.Pole(Charred, cx - Math.Cos(a) * len, y + 0.06, cz - Math.Sin(a) * len, cx + Math.Cos(a) * len, y + lift, cz + Math.Sin(a) * len, 0.07, 0.045, 5);
-                if (!dying && k % 2 == 0) l.Pole(Coals[k % 3], cx - Math.Cos(a) * len * 0.8, y + 0.03, cz - Math.Sin(a) * len * 0.8, cx + Math.Cos(a) * len * 0.3, y + lift * 0.6 - 0.03, cz + Math.Sin(a) * len * 0.3, 0.045, 0.03, 4, false);
+                // (red only in the cracks under a charred timber: three short dull lengths with black between. Seen 12-25: one bright length its whole
+                // way read as a strip of cut paper)
+                if (!dying && k % 2 == 0)
+                    for (int c = 0; c < 3; c++)
+                    {
+                        double f0 = -0.75 + 0.36 * c + 0.1 * H(seed, k * 3 + c, 166), f1 = f0 + 0.1 + 0.14 * H(seed, k * 3 + c, 167);
+                        double yl = y + 0.06 + (lift - 0.06) * 0.5 * (f0 + f1 + 2) / 2 - 0.045;
+                        l.Pole(c == 1 ? Coals[k % 3] : Dying, cx + Math.Cos(a) * len * f0, yl, cz + Math.Sin(a) * len * f0, cx + Math.Cos(a) * len * f1, yl, cz + Math.Sin(a) * len * f1, 0.04, 0.03, 4, false);
+                    }
             }
         }
 

@@ -34,18 +34,29 @@ namespace Hacs.Viewer.Showcase.Places
         private const string Place = "pyongyangtown";
         /// <summary>The night's finish while the state is on: a static object, so the live tuner's knobs reach it (Places.GiwaNight.Night.Exposure=..., then retune). What is kept goes into <see cref="Burnt"/>.</summary>
         public static PlaceWeatherLook Night;
+        /// <summary>The exposure key of the burnt night (EV over the finish's own: what the meter gave by the coals, 12-25) and a flake's light in it.</summary>
+        public static float Key = 0.5f, FlakeLight = 0.12f;
+        private static float[] _flakes;
 
         public static void On(DataNode file)
         {
             Leave = GiwaPlace.Replaced(file);
             Walk = GiwaPlace.Walked(file);
             PlaceWeatherLook.Nights[Place] = Night = Burnt();
+            PlaceHours.ClosedSky = true;
+            PlaceLookApplier.KeyFixed = Key;
+            // (the shared snow's flakes by night are three quarters of white, a town's lamps on them; here nothing lights them and they read as stars: dark, small and few, as ash)
+            _flakes = new[] { WeatherFx.NightLight, WeatherFx.BigShare, WeatherFx.FarShare, WeatherFx.NearShare };
+            WeatherFx.NightLight = FlakeLight; WeatherFx.BigShare = 0.02f; WeatherFx.FarShare = 0.7f; WeatherFx.NearShare = 0.8f;
         }
 
         public static void Off()
         {
             Leave = null; Walk = null;
             PlaceWeatherLook.Nights[Place] = PlaceWeatherLook.SiegeNight;
+            PlaceHours.ClosedSky = false;
+            PlaceLookApplier.KeyFixed = null;
+            if (_flakes != null) { WeatherFx.NightLight = _flakes[0]; WeatherFx.BigShare = _flakes[1]; WeatherFx.FarShare = _flakes[2]; WeatherFx.NearShare = _flakes[3]; _flakes = null; }
         }
 
         /// <summary>
