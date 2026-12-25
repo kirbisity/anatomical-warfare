@@ -235,6 +235,12 @@ namespace Hacs.Viewer.Tests
             HairMesh wrap = Hair(g2, r2);
             Assert.AreEqual(HairCards.Helm.OpenHat, wrap.Helm);
             Assert.Greater(wrap.Points.Max(p => p.y), 1.25f * (float)g2.Radius, "the topknot over the wrap");
+            // a man with no knot on the crown wears the same cloth closed: nothing of his hair above its brim
+            (HeadGeometry g4, FaceRecord r4) = Head(style: "cleanShort", helm: "clothWrap", flags: FaceRecord.HelmHidesHair);
+            HairMesh closed = Hair(g4, r4);
+            Assert.AreEqual(HairCards.Helm.Hat, closed.Helm);
+            foreach (Vector3 p in closed.Points)
+                Assert.Greater(HeadSurface.PolarOf(p), HairCards.BrimPolar - 0.25, "nothing on the crown under a closed cloth");
             // a helmet that is not in the table still hides it all
             (HeadGeometry g3, FaceRecord r3) = Head(face: "jurchen-m4", style: "queue", helm: "kettleHat", flags: FaceRecord.HelmHidesHair);
             Assert.AreEqual(HairCards.Helm.Hidden, Hair(g3, r3).Helm);

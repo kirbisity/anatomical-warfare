@@ -252,8 +252,8 @@ namespace Hacs.Viewer
         /// <summary>(lane hair 3) Whether man <paramref name="i"/>'s headgear is a cloth open on top (HairCards.BackHairHats), so his topknot comes through it.</summary>
         private static bool OpenTop(IFrameSource source, int i)
         {
-            string kind = source.Fighter(i)?.Body?.Face?.HelmKind;
-            return kind != null && HairCards.BackHairHats.TryGetValue(kind, out bool open) && open;
+            // (and only for a man whose hair is a knot on the crown, HairCards.HelmOf: any other man's cloth stays whole)
+            return HairCards.HelmOf(source.Fighter(i)?.Body?.Face) == HairCards.Helm.OpenHat;
         }
 
         public void Draw(IFrameSource source, BodyRenderer bodies, int frame, HeadRenderer heads = null)

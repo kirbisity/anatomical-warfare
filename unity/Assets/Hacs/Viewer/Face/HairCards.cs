@@ -207,9 +207,22 @@ namespace Hacs.Viewer
         {
             if (record == null || string.IsNullOrEmpty(record.HelmKind)) return Helm.None;
             if (record.Closed) return Helm.Hidden;
-            if (BackHairHats.TryGetValue(record.HelmKind, out bool openTop)) return openTop ? Helm.OpenHat : Helm.Hat;
+            // (a cloth open on top is open for a knot on the crown and for nothing else: a man with none wears it closed, his hair under it cut to the brim)
+            if (BackHairHats.TryGetValue(record.HelmKind, out bool openTop)) return openTop && CrownKnot(record.Cast) ? Helm.OpenHat : Helm.Hat;
             if (record.HidesHair) return Helm.Hidden;
             return Bands.Contains(record.HelmKind) ? Helm.Band : Helm.Hat;
+        }
+
+        /// <summary>The polar under which a knot stands on the crown, where a cloth open on top lets it through.</summary>
+        public const double CrownKnotPolar = 0.6;
+
+        /// <summary>Whether his hair is bound in a knot on the crown (the only hair a cloth open on top lets through, <see cref="HelmOf"/>).</summary>
+        public static bool CrownKnot(FaceCast cast)
+        {
+            if (cast == null) return false;
+            foreach (HairPart part in HairStyles.Of(cast.HairStyle, cast.HairLength).Parts)
+                if (part.Kind == HairPart.Kinds.Knot && part.Polar < CrownKnotPolar) return true;
+            return false;
         }
 
         private static double Smooth(double a, double b, double x)
@@ -864,7 +877,7 @@ namespace Hacs.Viewer
                 {
                     case HairPart.Kinds.Knot:
                         // (a hat open on top lets a knot on the crown through it, lifted clear of the cloth)
-                        if (Hatted && !(_helm == Helm.OpenHat && part.Polar < 0.6)) return;
+                        if (Hatted && !(_helm == Helm.OpenHat && part.Polar < CrownKnotPolar)) return;
                         Knot(part.Polar, azimuth, part.SizeX, part.SizeY, part.SizeZ, part.Lift + (Hatted ? 0.12 : 0), part.Band);
                         break;
                     case HairPart.Kinds.Plait:
