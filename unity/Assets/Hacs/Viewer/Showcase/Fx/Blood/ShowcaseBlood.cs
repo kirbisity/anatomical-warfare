@@ -682,7 +682,8 @@ namespace Hacs.Viewer.Showcase.Blood
                     int column = kind - 1;
                     p.uvScale = new Vector2(0.25f, 1f / BloodLook.DryLevels);
                     p.uvBias = new Vector2(column * 0.25f, BloodLook.LevelOf(1 - dry) / (float)BloodLook.DryLevels);
-                    p.fadeFactor = Mathf.Clamp01(kind == BloodMarks.Wound ? Mathf.Max(0.6f, strength) : strength);
+                    // (rain and water wash it thin: a man soaked through keeps under half of a spatter and two thirds of a wound's stain; WetBook.Soak is the open sky's)
+                    p.fadeFactor = Mathf.Clamp01(kind == BloodMarks.Wound ? Mathf.Max(0.6f, strength) : strength) * (1f - (kind == BloodMarks.Wound ? 0.35f : 0.6f) * global::Hacs.Viewer.Showcase.Fx.WetBook.Soak);
                 }
             }
             for (int i = used; i < MostMarkDecals; i++) if (_marks[i] != null) Park(_marks[i]);

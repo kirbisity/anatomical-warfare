@@ -42,6 +42,7 @@ Shader "Hacs/Hair"
             #pragma multi_compile_fog
             #include "../Showcase/Shaders/FlameLights.hlsl"
             #include "HacsHairStrands.hlsl"
+            #include "../Showcase/Shaders/HacsWet.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
             float4 _HairColor, _GreyColor;
@@ -73,10 +74,12 @@ Shader "Hacs/Hair"
                 float cover = HairScalpCover(i.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
                 float alpha, along, strand, shade, blur;
                 hhShowcase = 1.0;
+                // (wet and water: the rain's soak on his head, a beard a little after the crown: hair lies flatter, clumps, darkens and shines, HairWet)
+                hhWet = HacsWetTop(i.positionWS, i.hair.w > 6.5 ? 0.4 : 1.0);
                 HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
                 float cut = HairCut(_Cutoff, blur);
                 clip(alpha - cut);
-                float3 albedo = HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, i.hair.w, i.color.rgb, blur);
+                float3 albedo = HairWet(HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, i.hair.w, i.color.rgb, blur));
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float3 N = normalize(i.normalWS);
                 // (round 20) each strand its own round normal across the mass (turned about the strand by its own number): a fibre catches the light
@@ -92,7 +95,7 @@ Shader "Hacs/Hair"
                 float occlusion = i.hair.w < 1.5 || i.hair.w > 6.5 ? lerp(lerp(0.55, 1.0, i.hair.z), 0.85, blur) : 1.0;
                 // (round 21) a dense beard's averaged sheen is broken and dimmer: the even band across it read as a glossy black plate
                 float beardSheen = lerp(1.0, lerp(1.0, 0.35 + 0.5 * strand, blur), beardShell);
-                float3 c = HairShade(albedo, N, normalize(i.strandWS), light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, (strand - 0.5) * 0.2, _Spec1, _Spec2, HairSpecMask(i.hair.w, shade) * beardSheen);
+                float3 c = HairShade(albedo, N, normalize(i.strandWS), light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, (strand - 0.5) * 0.2, _Spec1 * HairWetShine(), _Spec2 * HairWetShine(), HairSpecMask(i.hair.w, shade) * beardSheen);
                 c = MixFog(c, i.fog);
                 return half4(c, saturate((alpha - cut) / (1.0 - cut) + lerp(0.3, 0.0, blur)));
             }

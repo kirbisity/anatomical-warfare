@@ -246,6 +246,8 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
 float4 _HacsBadge;   // (BodyRenderer: SignsKit.Sewn)
 #endif
 
+#include "HacsWet.hlsl"
+
 half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_TARGET
 {
     UNITY_SETUP_INSTANCE_ID(i);
@@ -322,6 +324,15 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         s.smoothness = lerp(s.smoothness, 0.38h, fp);
         s.albedo = lerp(s.albedo, half3(_HeadSkin.rgb), fp * 0.6);
     }
+
+    // (wet and water: the rain's soak, the line of the water he stood in, the mud he lay in; HacsWet.hlsl. Not the ground's or a building's: HACS_WET_OFF)
+#ifndef HACS_WET_OFF
+    #ifdef HACS_FINISH
+    HacsWet(i.positionWS, normalize(i.normalWS), i.restOS, 1.0, length(fwidth(i.positionWS)), s);
+    #else
+    HacsWet(i.positionWS, normalize(i.normalWS), i.positionWS, 0.0, 1.0, s);
+    #endif
+#endif
 
     InputData d = (InputData)0;
     d.positionWS = i.positionWS;
