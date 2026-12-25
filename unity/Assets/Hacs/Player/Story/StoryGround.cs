@@ -24,7 +24,6 @@ namespace Hacs.Player
         public const float Deep = -16f;
 
         private PlaceKit _kit;
-        private readonly List<ScotsMoor> _moors = new List<ScotsMoor>();
         private readonly Dictionary<string, PlaceKit.Piece> _doors = new Dictionary<string, PlaceKit.Piece>();
         private readonly List<Light> _flames = new List<Light>();
         // (where a fire burns: the torches' own flame is stood there, the director's FireFx, once it has one)
@@ -73,9 +72,6 @@ namespace Hacs.Player
                 var mesh = new TownMesh();
                 ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-"));
                 _kit.Lay("story " + part, mesh);
-                // (a part's moors: the game's own grass, bracken and heather stood where its file says)
-                var moor = new ScotsMoor(ScotsPlace.Plants(content.Parse("stories/" + Story + "/" + part)), Hacs.Sim.SimSpace.Z);
-                if (moor.Plants > 0) _moors.Add(moor); else moor.Dispose();
             }
             DataNode file = content.Parse("stories/" + Story + "/place.json");
             if (file.Has("seen")) Seen(file["seen"]);
@@ -266,8 +262,6 @@ namespace Hacs.Player
         private void OnDestroy()
         {
             _kit?.Dispose();
-            foreach (ScotsMoor moor in _moors) moor.Dispose();
-            _moors.Clear();
         }
     }
 }
