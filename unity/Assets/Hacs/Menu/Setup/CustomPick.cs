@@ -68,6 +68,9 @@ namespace Hacs.Menu.Setup
         /// <summary>The weather (a key of the ground's weathers), null where the ground has none.</summary>
         public string Weather { get; private set; }
 
+        /// <summary>The weather picked is the simulation's rain (matches misfire).</summary>
+        public bool Raining => Weather == Hacs.Content.CustomBattles.RainKey;
+
         /// <summary>The ground's weathers, its default first; the picker shows them only where there is more than one.</summary>
         public CustomWeathers Weathers => Map == null ? null : _desk.WeathersOf(Map);
 
