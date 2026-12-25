@@ -387,6 +387,30 @@ namespace Hacs.Story
         }
 
         /// <summary>The file is the picture's plan ([east, north], facings counter-clockwise from east): turned here, once, into the simulation's space.</summary>
+        private string _stamp;
+
+        /// <summary>What the place is made of, in a word: its men in their order, its ground and its doors. A save of a world made of another is not loaded as it stands.</summary>
+        public string Stamp
+        {
+            get
+            {
+                if (_stamp != null) return _stamp;
+                ulong hash = 14695981039346656037;
+                void Add(string text) { unchecked { foreach (char c in text ?? "-") { hash ^= c; hash *= 1099511628211; } hash ^= 31; hash *= 1099511628211; } }
+                void Number(double? value) => Add(value == null ? null : value.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                foreach (StoryMan man in Men) { Add(man.Id); Add(man.Preset); Add(man.Kind); Add(man.Outfit); }
+                foreach (SectionTerrain solid in Ground)
+                {
+                    Add(solid.Kind);
+                    if (solid.At != null) foreach (double v in solid.At) Number(v);
+                    if (solid.Size != null) foreach (double v in solid.Size) Number(v);
+                    Number(solid.Top); Number(solid.Bottom); Number(solid.From); Number(solid.To);
+                }
+                foreach (StoryDoor door in Doors) { Add(door.Gate); foreach (double v in door.At) Number(v); Number(door.Bottom); Number(door.Top); }
+                return _stamp = hash.ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+
         private void Turn()
         {
             double[] start = StorySpace.Ground(StartAt[0], StartAt[2]);
@@ -410,7 +434,14 @@ namespace Hacs.Story
                 Doors[i].At = StorySpace.Ground(Doors[i].At[0], Doors[i].At[1]);
                 Doors[i].Yaw = StorySpace.Yaw(Doors[i].Yaw);
             }
-            for (int i = 0; i < Spots.Count; i++) Spots[i].At = StorySpace.Ground(Spots[i].At[0], Spots[i].At[1]);
+            for (int i = 0; i < Spots.Count; i++)
+            {
+                Spots[i].At = StorySpace.Ground(Spots[i].At[0], Spots[i].At[1]);
+                if (Spots[i].Rings == null) continue;
+                double[] rings = StorySpace.Ground(Spots[i].Rings[0], Spots[i].Rings[1]);
+                Spots[i].Rings[0] = rings[0];
+                Spots[i].Rings[1] = rings[1];
+            }
             for (int i = 0; i < Lights.Count; i++) Lights[i].At = StorySpace.Ground(Lights[i].At[0], Lights[i].At[1]);
             for (int i = 0; i < Men.Count; i++)
             {

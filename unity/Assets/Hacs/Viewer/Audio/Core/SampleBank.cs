@@ -150,8 +150,8 @@ namespace Hacs.Viewer.Audio
             ("slab", 1), ("torch-swing", 4), ("ice", 4), ("raven-rise", 2), ("psalm", 1),
         };
 
-        /// <summary>Men's words in the stories, for which there is no recording yet. One is taken up by its name alone: samples/talk-ja-1.mp3, -2 ... (then unity/Tools~/audio/story-sounds.mjs, which lists the files).</summary>
-        public static readonly string[] Voices = { "talk-ja", "shout-ja", "talk-scots", "shout-scots" };
+        /// <summary>Men's words in the stories, and a horn on a beam, for which there is no recording yet. One is taken up by its name alone: samples/talk-ja-1.mp3, -2 ... (then unity/Tools~/audio/story-sounds.mjs, which lists the files).</summary>
+        public static readonly string[] Voices = { "talk-ja", "shout-ja", "talk-scots", "shout-scots", "horn-scrape" };
 
         /// <summary>The voices whose takes are there now, made sets of their own (called when a story opens).</summary>
         public static void FindVoices(ITakeSource takes)

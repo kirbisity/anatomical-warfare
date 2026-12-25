@@ -11,12 +11,14 @@ LOOKS = [
   "The dulse cutters' path. Far down, a lantern moves along the edge of the water and stops, and moves.", "采海藻人的小路。下面很远处，一盏灯笼沿着水边移动，停下，又移动。"),
  ("drowned", "look", "strand", (-21.4, -34.6), 4.4, "The drowned soldier", "溺死的士兵",
   "A soldier of the rock. The sea has had him three days. Both palms are worn raw in one line, as from an iron bar.", "是礁岩上的兵，在海里泡了三天。两只手掌都磨破了一道，像是磨过铁条。"),
+ ("wrack", "look", "northbay", (-48.5, 27.5), 4.4, "The wrack line", "海藻线",
+  "The sea stands against the rock, and no man wades it. Wet wrack lies a man's height above: it goes far out here. It turns when the bell on the rock is rung.", "海贴着礁岩，没有人蹚得过去。湿海藻挂在一人高的地方：这里的潮退得很远。岩上的钟一响，潮就回头。"),
  ("window", "look", "northbay", (-34, 20), None, "The window from the shore", "从岸边望见的窗",
   "One lit window hangs over the bay. Under it the cliff is stained brown, all the way down to an arch at the water.", "一扇亮着的窗悬在海湾上方。窗下的崖壁有一道褐色的污迹，直流到水边的拱门。"),
  ("blind_foot", "look", "fiddle", (12, -11), None, "Under the gun loops", "枪眼之下",
   "The gun loops look out over your head. None of them can see its own foot, and here the ledge is worn by someone's shoes.", "枪眼从你头顶上望出去，没有一个看得见自己的脚下。这里的石棱，被谁的鞋磨过。"),
  ("bones", "look", "lionden", (41.6, -20.6), 30, "Bones in the den", "兽穴里的骨头",
-  "A lion's bones, under a hundred years of dust. One slab in the wall has none on it, and the air moves there.", "狮子的骨头，积了近百年的灰。墙上有一块石板一点灰也没有，那里有风。"),
+  "A lion's bones, under sixty years of dust. One slab in the wall has none on it, and the air moves there.", "狮子的骨头，积了六十年的灰。墙上有一块石板一点灰也没有，那里有风。"),
  ("new_brick", "look", "masonstair", (86.6, -21.5), 44, "New brick", "新砖",
   "New brick on old stone. The mortar was never pointed. Whoever built it stood on the other side.", "旧石上砌着新砖，灰缝没有勾过。砌它的人站在另一边。"),
  ("candle", "look", "keepcellar", (90.6, -21.5), 44, "The leaning candle", "歪着的烛火",
@@ -34,7 +36,7 @@ LOOKS = [
  ("yett_bar", "look", "watergate", (149.5, 52.5), 38, "The postern's bar", "后门的门闩",
   "The bar is worn smooth on this side only. This door has let people out, and never in.", "门闩只有这一侧磨得光滑。这扇门放人出去，从不放人进来。"),
  ("tallies", "read", "cave", (151.2, 54.6), 5, "Chalk on the cave wall", "洞壁上的粉笔记号",
-  "Chalk: a bell and a wave, a bell and bare stones, over and over. By every second row of bare stones, a small bowl.", "粉笔记号：一口钟，一道浪；一口钟，一片裸石，反反复复。每隔一行裸石，旁边画着一只小碗。"),
+  "Chalk rows: strokes of the bell. Each odd count, a wave. Two: bare stones and a small bowl. Four: stones. Six: stones and the bowl. Eight: stones.", "一行行粉笔记号，记的是钟敲几下。凡单数，画一道浪。两下，裸石，旁边一只小碗；四下，裸石；六下，裸石和碗；八下，裸石。"),
  ("grille", "look", "seagate", (210.6, 23.4), 4, "The grille", "铁栅",
   "The grille was made to keep a sea out. It is rusted through at the foot, where the water never stops working.", "这道铁栅本是用来挡海的。根部已经锈穿，海水在那里从不歇手。"),
  ("window_bars", "look", "whigs", (219.4, 27.4), 44, "Two bright bars", "两根发亮的铁条",
@@ -71,11 +73,14 @@ LOOKS = [
   "A block hangs over the water, its rope new and greased. It was rigged to let something down gently.", "水面上吊着一只滑车，绳子是新的，上过油。装它的人，要把什么东西轻轻放下去。"),
  ("wet_creel", "look", "deep", (190.6, -21.4), 4.6, "The creel", "鱼篓",
   "A creel, still wet, and it smells of dulse. The bottom has been lined with wool.", "一只鱼篓，还是湿的，有海藻的气味。篓底垫着羊毛。"),
+ ("the_lock", "look", "sump", None, None, "The man in the iron", "戴铁的人",
+  "A man stands with his face to the stone. An iron frame is locked about his head, a bit in his mouth. Under the ear hangs a lock no bigger than a thumb.", "一个人面朝石壁站着。头上锁着一副铁架，嘴里勒着铁舌。耳下挂着一把锁，不过拇指大。"),
  ("his_face", "look", "sump", None, None, "The man under the iron", "铁面下的人",
   "You turn him to the light. Under the iron is your own face, thinner. It is John.", "你把他翻向亮处。铁面之下是你自己的脸，只是更瘦。是约翰。"),
 ]
-EXTRA = {"his_face": dict(of="brother", needs=O(flags=["brother_dead"]))}
-def rows(): return [O([("id", l[0]), ("kind", l[1])] + ([("of", EXTRA[l[0]]["of"]), ("needs", EXTRA[l[0]]["needs"])] if l[0] in EXTRA else [])) for l in LOOKS]
+# What is true only for a while: the wrack line is read while the sea is in; the lock is seen on the living man still in his iron; his face once he is dead.
+EXTRA = {"his_face": dict(of="brother", needs=O(flags=["brother_dead"])), "the_lock": dict(of="brother", needs=O(not_flags=["brother_dead", "brother_free"])), "wrack": dict(needs=O(tide="high"))}
+def rows(): return [O([("id", l[0]), ("kind", l[1])] + [(k, EXTRA[l[0]][k]) for k in ("of", "needs") if k in EXTRA.get(l[0], {})]) for l in LOOKS]
 def words(word):
     for l in LOOKS: word("look." + l[0], l[7], l[8]); word("look." + l[0] + ".name", l[5], l[6])
 if __name__ == "__main__":

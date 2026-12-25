@@ -284,6 +284,7 @@ namespace Hacs.Story
                 // (men's words: a recording by that name when there is one, SampleBank.FindVoices; nothing in its place)
                 case "talk": case "shout": cue.Better = kind + "-" + tongue; cue.Speed = 1; return true;
                 case "scream": cue.Set = "voice-" + voice + "-flee"; cue.Speed = 1; return true;
+                case "horns": cue.Tone = "scrape-" + number % 4; cue.Better = "horn-scrape"; cue.Speed = 0.96 + 0.02 * (number % 5); return true;
                 case "mats": cue.Tone = "mats"; cue.Better = "mat"; return true;
                 case "kneel": cue.Set = "bodyfall"; cue.Speed *= 1.25; cue.Dull = 1200; return true;
                 case "spear": cue.Set = "stab"; cue.Better = "straw-stab"; return true;

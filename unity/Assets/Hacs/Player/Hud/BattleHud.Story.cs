@@ -101,7 +101,13 @@ namespace Hacs.Player
             {
                 HudKit.Text(page, "story-steel", W(view != null && view.Steel ? "story.steelDrawn" : "story.steelUp"));
                 if (view?.Held == null || view.Held.Length == 0) HudKit.Text(page, "row-note", W("story.carriedNone"));
-                else foreach (string item in view.Held) HudKit.Text(page, "story-item", Say("item." + item) ?? item);
+                else foreach (string item in view.Held)
+                {
+                    VisualElement one = HudKit.Box(page, "story-found");
+                    HudKit.Text(one, "story-found-name", Say("item." + item) ?? item);
+                    string why = Say("item." + item + ".why");
+                    if (!string.IsNullOrEmpty(why)) HudKit.Text(one, "story-found-text", why);
+                }
                 return;
             }
             var found = new List<string>(view?.Found ?? new string[0]);
