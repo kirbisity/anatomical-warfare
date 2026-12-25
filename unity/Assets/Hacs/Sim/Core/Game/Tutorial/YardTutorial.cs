@@ -86,7 +86,7 @@ namespace Hacs.Game.Tutorial
                 case "guard": return p.Blocked >= 1 || p.Guarded >= TutorialSpec.GuardFor;
                 case "evade": return p.Evaded >= 1 && p.Rolled >= 1;
                 case "pickUp": return p.Armed;
-                case "unlock": return !p.Locked;
+                case "unlock": return p.LockRead && !p.Locked;
                 case "jumpRun": return p.Ran >= TutorialSpec.RunFor && p.Landed >= 1;
                 case "bow": return p.Bow;
                 case "shoot": return p.ArrowHits >= 1 || p.Loosed >= TutorialSpec.Arrows;
@@ -272,6 +272,8 @@ namespace Hacs.Game.Tutorial
     {
         public double Look, Walked;
         public bool Near, Locked;
+        /// <summary>The lock has been read in this step: before, "not locked" is only the empty progress, and a turn of the view passed the step.</summary>
+        public bool LockRead;
         public OrderedSet<string> Kinds = new OrderedSet<string>();
         public double Combos, Holds, Blocked, Guarded;
         public bool Armed;
@@ -331,8 +333,11 @@ namespace Hacs.Game.Tutorial
             else if (kind == "strike") progress.Kinds.Add(detail as string);
             else if (kind == "combo") progress.Combos += 1;
             else if (kind == "hold") progress.Holds += 1;
-            else if (kind == "lock") progress.Locked = true;
-            else if (kind == "unlock") progress.Locked = false;
+            else if (kind == "lock" || kind == "unlock")
+            {
+                progress.Locked = kind == "lock";
+                progress.LockRead = true;
+            }
             Check();
         }
 
@@ -343,6 +348,7 @@ namespace Hacs.Game.Tutorial
             progress.Walked += state.Walked;
             progress.Near = state.Near;
             progress.Locked = state.Locked;
+            progress.LockRead = true;
             progress.Armed = state.Armed;
             progress.Blocked += state.Blocked;
             progress.Landed += state.Landed;

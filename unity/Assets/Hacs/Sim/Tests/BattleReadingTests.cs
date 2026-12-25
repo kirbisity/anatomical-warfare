@@ -91,6 +91,7 @@ namespace Hacs.Sim.Tests
         [TestCase("raiders", "japanese")]
         [TestCase("crusaders1187", "orders")]
         [TestCase("tlaxcala", null)]
+        [TestCase("commons", null)]
         public void AnArmysFaction_IsItsOwn_NotItsMensCards(string army, string faction)
         {
             string found = BattleTally.FactionOfArmy(HostData.Value.Game.Factions, army);
