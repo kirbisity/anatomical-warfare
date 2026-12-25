@@ -27,7 +27,8 @@ namespace Hacs.Viewer.Showcase.Places
         {
             if (!Has(key)) return null;
             // (12-25: a story played at Dunnottar brings its own coast, the rock its ground stands on, and none of the battle's ruins)
-            if (key == "dunnottar" && StoryCoast != null)
+            // (the story is played under a coastal fort's key, whose hours, weathers and sea are the shared ones: the battle's Dunnottar is a stage of its own look, with no night)
+            if (StoryCoast != null)
             {
                 if (_own == null || _own.Coast != StoryCoast) _own = new CoastPlace(key, Plan.Dunnottar, StoryCoast);
                 return _own;
@@ -38,7 +39,7 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>
-        /// A story's own coast at Dunnottar (Unity's frame), set by the story's host while its night is played and null otherwise: the land
+        /// A story's own coast (Unity's frame), set by the story's host while its night is played and null otherwise, whichever coast's key it is played under: the land
         /// its ground stands on in place of the battle's clifftop, with nothing of the battle's built on it (the story draws its own castle).
         /// </summary>
         public static CoastGround StoryCoast;

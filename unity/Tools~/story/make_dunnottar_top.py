@@ -320,7 +320,7 @@ slab("hollow", 106, 150, 40, 43.5, 44.7, 0, "earth")
 ramp("hollow-west", 102, 106, 40, 43.5, 46, 44.7, "earth"); ramp("hollow-east", 150, 154, 40, 43.5, 44.7, 46, "earth")
 for i, (x0, x1, z0, top) in enumerate([(106, 114, 37, 47.4), (114, 121.5, 36.5, 48.0), (122.5, 131, 37.5, 47.3), (131, 140, 36.5, 48.2), (141, 150, 37, 47.5)]):
     slab("outcrop-hump", x0, x1, z0, 40, top, 0, "rock"); slab("outcrop-hump", x0 + 1.2, x1 - 1.5, z0 + 0.8, 40, top + 0.45, 0, "rock")
-DRESS.append(O(kind="bones", id="midden", at=[126, 41.75], size=[9, 3], y=44.7)); NOISE.append(O(name="bones", at=[126, 41.75], size=[9, 3.5], y=[44, 46.2], loud=2.0))
+DRESS.append(O(kind="bones", id="midden", at=[126, 41.75], size=[9, 3], y=44.7)); NOISE.append(O(name="bones", at=[126, 41.75], size=[9, 3.5], y=[44, 46.2], loud=7.5))
 # rock breaking the turf elsewhere
 for i, (x0, x1, z0, z1, top) in enumerate([(111, 115.5, 24, 27, 47.3), (133, 136, 30, 35.5, 47.7), (143, 148.5, 14, 17, 47.4), (150, 155, -2, 2, 47.2), (108, 112, 13, 17, 46.9)]):
     slab("outcrop", x0, x1, z0, z1, top, 0, "rock"); slab("outcrop", x0 + 0.8, x1 - 0.6, z0 + 0.7, z1 - 0.5, top + 0.5, 0, "rock")

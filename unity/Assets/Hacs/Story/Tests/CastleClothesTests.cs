@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hacs.Content;
+using Hacs.Game.Frames;
+using Hacs.Game;
 using Hacs.Sim;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
@@ -15,6 +17,21 @@ namespace Hacs.Story.Tests
     {
         private static BodyInputs Man(Tables t, string kind, double design) =>
             BodyInputs.JsWith(BodyInputsClone.Of(t.Body.Presets["knight"]), ("outfit", BodyOutfit.JsLiteral(("kind", kind), ("design", design))));
+
+        [Test]
+        public void TheScreenIsToldWhatTheStorysPeopleWear()
+        {
+            // (the screen's record of a man is his inputs walked key by key: what is dressed without its keys is drawn in the default trunks)
+            Tables t = StoryFiles.Tables;
+            BodyInputs man = StoryCast.Dressed(LevelPresets.Preset(t, "forgerTobin"), "scotsFolk", 0, "longsword", "Ewan Mill");
+            var said = JsWalk.Members(man).ToDictionary(m => m.Key, m => m.Value);
+            Assert.That(said["name"], Is.EqualTo("Ewan Mill"));
+            Assert.That(JsWalk.Plain(said["style"]), Is.EqualTo("longsword"));
+            Assert.That(JsWalk.Items(said["accessories"]), Is.Empty);
+            var outfit = JsWalk.Members((Hacs.Sim.TableRecord)said["outfit"]).ToDictionary(m => m.Key, m => m.Value);
+            Assert.That(outfit["kind"], Is.EqualTo("scotsFolk"));
+            Assert.That(outfit["design"], Is.EqualTo(0));
+        }
 
         [TestCase("scotsFolk", 10)]
         [TestCase("scotsGarrison", 10)]

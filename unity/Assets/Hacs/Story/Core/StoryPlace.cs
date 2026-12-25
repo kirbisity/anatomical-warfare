@@ -18,12 +18,16 @@ namespace Hacs.Story
         public double[] At;
         public double[] Size;
         public double[] Y;
+        /// <summary>A box of ground that sounds (the place's "noise"): how many times as far a step on it is heard as on plain ground (bones 2, soft earth 0.5).</summary>
+        public double Loud = 1;
+        public string Name;
 
         public bool Holds(double x, double z, double y) =>
             Math.Abs(x - At[0]) <= Size[0] / 2 && Math.Abs(z - At[1]) <= Size[1] / 2 && (Y == null || (y >= Y[0] && y <= Y[1]));
 
         public static StoryBox Of(DataNode node) =>
-            new StoryBox { At = StoryPlace.Numbers(node["at"]), Size = StoryPlace.Numbers(node["size"]), Y = node.Has("y") ? StoryPlace.Numbers(node["y"]) : null };
+            new StoryBox { At = StoryPlace.Numbers(node["at"]), Size = StoryPlace.Numbers(node["size"]), Y = node.Has("y") ? StoryPlace.Numbers(node["y"]) : null,
+                Loud = node.Has("loud") ? node["loud"].Number() : 1, Name = node.Has("name") ? node["name"].Text() : null };
     }
 
     /// <summary>A door of the world: the gate that stands in a gated link, shut until the link stands open (StoryRules.StandsOpen).</summary>
@@ -36,6 +40,8 @@ namespace Hacs.Story
         public double Yaw;
         public double Bottom;
         public double Top;
+        /// <summary>What it is made of where it is not planks (a bricked arch: "brick"); null: a door of planks.</summary>
+        public string Stone;
     }
 
     /// <summary>A spot the hand reaches: a thing to take, a deed, a fire, a door's handle. `Kind`: "take", "act", "rest", "open".</summary>
@@ -54,6 +60,9 @@ namespace Hacs.Story
         public double[] At;
         public double Reach;
         public double Lit;
+        /// <summary>Its height where it does not stand on the open ground (a candle in a room: it lights only its own floor), and how it is shown ("ember", "lantern", "candle"; null: a lantern on its post).</summary>
+        public double? Y;
+        public string Show;
     }
 
     /// <summary>A man of the place. `Kind`: "guard" (watches, fights), "thing" (the one in the locked helmet), "servant" (harms nobody).</summary>
@@ -64,6 +73,8 @@ namespace Hacs.Story
         public string Preset;
         /// <summary>His own clothes (an outfit's kind and design) and weapon (a style) over the preset's; null: the preset's.</summary>
         public string Outfit, Style;
+        /// <summary>His name on the screen, once the player has seen him; null: the preset's.</summary>
+        public string Name;
         public int Design;
         public string Kind = "guard";
         public double[] Post;
@@ -80,18 +91,45 @@ namespace Hacs.Story
         public readonly OrderedMap<string, List<StoryBox>> Regions = new OrderedMap<string, List<StoryBox>>();
         /// <summary>Where the rain does not reach: under a floor or a vault (a footprint and the heights it holds; a wall walk over it is open).</summary>
         public readonly List<StoryBox> Covered = new List<StoryBox>();
+        /// <summary>The ground that sounds under a foot (bones, gravel, soft earth): boxes with a loudness; elsewhere 1.</summary>
+        public readonly List<StoryBox> Noise = new List<StoryBox>();
         public readonly List<SectionTerrain> Ground = new List<SectionTerrain>();
         public readonly List<StoryDoor> Doors = new List<StoryDoor>();
         public readonly List<StorySpot> Spots = new List<StorySpot>();
         public readonly List<StoryLight> Lights = new List<StoryLight>();
         public readonly List<StoryMan> Men = new List<StoryMan>();
 
-        public static StoryPlace Load(DataFolder content, string id) => Of(content.Parse("stories/" + id + "/place.json"));
+        /// <summary>The files a place may be written in after its first, place.json: each holds a part of the same ground in the same form (the top of the rock), without a start.</summary>
+        public static string[] Parts() => new[] { "place-top.json" };
 
-        public static StoryPlace Of(DataNode root)
+        public static StoryPlace Load(DataFolder content, string id)
+        {
+            var parts = new List<DataNode>();
+            foreach (string part in Parts()) if (content.Has("stories/" + id + "/" + part)) parts.Add(content.Parse("stories/" + id + "/" + part));
+            return Of(content.Parse("stories/" + id + "/place.json"), parts.ToArray());
+        }
+
+        /// <summary>How many of the ground's solids are the first file's (the rest are the parts', in their order).</summary>
+        public int OwnGround;
+
+        public static StoryPlace Of(DataNode root, params DataNode[] parts)
         {
             if (root["kind"].Text() != "story-place") throw new FormatException(root.Path + ": kind is " + root["kind"].Text() + ", expected story-place");
             var place = new StoryPlace { Id = root["id"].Text(), Sea = root.Has("sea") ? root["sea"].Number() : (double?)null, StartAt = Numbers(root["start"]["at"]), StartFacing = root["start"].Has("facing") ? root["start"]["facing"].Number() : 0 };
+            Read(place, root);
+            place.OwnGround = place.Ground.Count;
+            foreach (DataNode part in parts)
+            {
+                if (part["kind"].Text() != "story-place" || part["id"].Text() != place.Id) throw new FormatException(part.Path + ": not a part of the place " + place.Id);
+                Read(place, part);
+            }
+            place.Turn();
+            return place;
+        }
+
+        // One file's lists, added to the place's.
+        private static void Read(StoryPlace place, DataNode root)
+        {
             foreach (KeyValuePair<string, DataNode> region in root["areas"].Members)
             {
                 var boxes = new List<StoryBox>();
@@ -99,13 +137,14 @@ namespace Hacs.Story
                 else boxes.Add(StoryBox.Of(region.Value));
                 place.Regions[region.Key] = boxes;
             }
+            if (root.Has("noise")) for (int i = 0; i < root["noise"].Count; i++) place.Noise.Add(StoryBox.Of(root["noise"][i]));
             if (root.Has("covered")) for (int i = 0; i < root["covered"].Count; i++) place.Covered.Add(StoryBox.Of(root["covered"][i]));
             for (int i = 0; i < root["ground"].Count; i++) place.Ground.Add(Solid(root["ground"][i]));
             if (root.Has("doors"))
                 for (int i = 0; i < root["doors"].Count; i++)
                 {
                     DataNode d = root["doors"][i];
-                    place.Doors.Add(new StoryDoor { Link = d["link"].Text(), Gate = d.Has("gate") ? d["gate"].Text() : "door." + d["link"].Text(), At = Numbers(d["at"]), Size = Numbers(d["size"]), Yaw = d.Has("yaw") ? d["yaw"].Number() : 0, Bottom = d.Has("bottom") ? d["bottom"].Number() : 0, Top = d["top"].Number() });
+                    place.Doors.Add(new StoryDoor { Link = d["link"].Text(), Gate = d.Has("gate") ? d["gate"].Text() : "door." + d["link"].Text(), At = Numbers(d["at"]), Size = Numbers(d["size"]), Yaw = d.Has("yaw") ? d["yaw"].Number() : 0, Stone = d.Has("stone") ? d["stone"].Text() : null, Bottom = d.Has("bottom") ? d["bottom"].Number() : 0, Top = d["top"].Number() });
                 }
             if (root.Has("spots"))
                 for (int i = 0; i < root["spots"].Count; i++)
@@ -117,7 +156,8 @@ namespace Hacs.Story
                 }
             if (root.Has("lights"))
                 for (int i = 0; i < root["lights"].Count; i++)
-                    place.Lights.Add(new StoryLight { At = Numbers(root["lights"][i]["at"]), Reach = root["lights"][i]["reach"].Number(), Lit = root["lights"][i]["lit"].Number() });
+                    place.Lights.Add(new StoryLight { At = Numbers(root["lights"][i]["at"]), Reach = root["lights"][i]["reach"].Number(), Lit = root["lights"][i]["lit"].Number(),
+                        Y = root["lights"][i].Has("y") ? root["lights"][i]["y"].Number() : (double?)null, Show = root["lights"][i].Has("show") ? root["lights"][i]["show"].Text() : null });
             if (root.Has("men"))
                 for (int i = 0; i < root["men"].Count; i++)
                 {
@@ -126,6 +166,7 @@ namespace Hacs.Story
                     if (m.Has("kind")) man.Kind = m["kind"].Text();
                     if (m.Has("outfit")) { man.Outfit = m["outfit"][0].Text(); man.Design = (int)m["outfit"][1].Number(); }
                     if (m.Has("style")) man.Style = m["style"].Text();
+                    if (m.Has("name")) man.Name = m["name"].Text();
                     if (m.Has("patrol"))
                     {
                         man.Patrol = new List<double[]>();
@@ -133,8 +174,6 @@ namespace Hacs.Story
                     }
                     place.Men.Add(man);
                 }
-            place.Turn();
-            return place;
         }
 
         /// <summary>The file is the picture's plan ([east, north], facings counter-clockwise from east): turned here, once, into the simulation's space.</summary>
@@ -145,6 +184,7 @@ namespace Hacs.Story
             StartFacing = StorySpace.Yaw(StartFacing);
             foreach (KeyValuePair<string, List<StoryBox>> region in Regions)
                 for (int i = 0; i < region.Value.Count; i++) region.Value[i].At = StorySpace.Ground(region.Value[i].At[0], region.Value[i].At[1]);
+            for (int i = 0; i < Noise.Count; i++) Noise[i].At = StorySpace.Ground(Noise[i].At[0], Noise[i].At[1]);
             for (int i = 0; i < Covered.Count; i++) Covered[i].At = StorySpace.Ground(Covered[i].At[0], Covered[i].At[1]);
             for (int i = 0; i < Ground.Count; i++)
             {
@@ -198,6 +238,13 @@ namespace Hacs.Story
 
         /// <summary>The light at a point: the area's own, lifted by the lights that reach it (each falls off to nothing at its reach).</summary>
         /// <summary>Whether a point is under cover (the rain does not reach it).</summary>
+        /// <summary>The ground under a foot there, as it sounds: the last box of the place's noise that holds the point (a later one lies on an earlier); null for plain ground.</summary>
+        public StoryBox NoiseAt(double x, double z, double y)
+        {
+            for (int i = Noise.Count - 1; i >= 0; i--) if (Noise[i].Holds(x, z, y)) return Noise[i];
+            return null;
+        }
+
         public bool CoveredAt(double x, double z, double y)
         {
             for (int i = 0; i < Covered.Count; i++) if (Covered[i].Holds(x, z, y)) return true;
@@ -212,6 +259,7 @@ namespace Hacs.Story
             {
                 StoryLight light = Lights[i];
                 double apart = Math.Sqrt((x - light.At[0]) * (x - light.At[0]) + (z - light.At[1]) * (z - light.At[1]));
+                if (light.Y.HasValue && Math.Abs(y - light.Y.Value) > 3) continue;
                 if (apart < light.Reach) lit = Math.Max(lit, light.Lit * (1 - apart / light.Reach));
             }
             return lit;
@@ -257,7 +305,7 @@ namespace Hacs.Story
             for (int i = 0; i < Men.Count; i++)
             {
                 StoryMan man = Men[i];
-                var spawn = new LevelSpawnDef { Id = man.Id, Preset = man.Outfit != null || man.Style != null ? StoryCast.Own + man.Id : man.Preset, Role = man.Kind == "servant" ? "civilian" : "enemy", Post = man.Post, Facing = man.Facing };
+                var spawn = new LevelSpawnDef { Id = man.Id, Preset = man.Outfit != null || man.Style != null || man.Name != null ? StoryCast.Own + man.Id : man.Preset, Role = man.Kind == "servant" ? "civilian" : "enemy", Post = man.Post, Facing = man.Facing };
                 if (man.Patrol != null) spawn.Patrol = man.Patrol;
                 section.Spawns.Add(spawn);
             }
