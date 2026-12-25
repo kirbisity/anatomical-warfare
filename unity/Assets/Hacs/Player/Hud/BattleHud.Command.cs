@@ -178,7 +178,7 @@ namespace Hacs.Player
         {
             _ledSaid = true;
             if (Lessons || GameSession.Current.Request?.Mode == GameModeKeys.Story || _learnt == null || _learnt.Knows("wheel") || _leftName.Length == 0) return;
-            _desk.Add(r.Time, Hands(W(Touch ? "hud.youLeadTouch" : "hud.youLead").Replace("{side}", _leftName)), 3);
+            _desk.Add(r.Time, Hands(W(Touch ? "hud.youLeadTouch" : "hud.youLead").Replace("{side}", _lang == Lang.En && _leftName.StartsWith("The ", System.StringComparison.Ordinal) ? "the " + _leftName.Substring(4) : _leftName)), 3);
         }
 
         /// <summary>A line with an action's button in it ("{guard}"), said for the hand he has: the pad's button, the key, or the word on the touch screen.</summary>
