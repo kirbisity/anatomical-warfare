@@ -67,7 +67,7 @@ namespace Hacs.Viewer.Tests
         }
 
         /// <summary>The elite as shipped 12-24: the owner likes him.</summary>
-        [TestCase("near", 36)]
+        [TestCase("near", 36 + 4)] // (each shoulder's two later lames share the arm's turn, a bone each: below)
         [TestCase("crowd", 14)]
         [TestCase("far", 0)]
         public void TheOfficerIsAsHeWas(string level, int bones)
@@ -75,7 +75,9 @@ namespace Hacs.Viewer.Tests
             KitFile kit = Whole(level).Only("MingOfficer", KitRecipes.All["MingOfficer"].Parts);
             Assert.That(kit.Bones.Length, Is.EqualTo(bones));
             // (his steel, his helmet, his belt and boots: by the triangle, as they came from his own file; his coat and skirts have new heads, the owner's word 12-25)
-            foreach ((string part, int near) in new[] { ("helmet.bowl", 2550), ("lShoulder", 1510), ("lArm", 2970), ("rHand", 514), ("gorget", 1256), ("mirror", 634), ("belt", 880), ("lBoot", 1168), ("sleeves", 1600), ("skirt.lining", 712) })
+            // (his shoulders: the 1510 of his own file, and 704 more each, two lames that lie under the plate at rest: an arm reaching forward swung the lame below 60 degrees from the plate,
+            // and the sleeve stood bare between them; 528462ffb, 12-25, Tools~ mingline/officer_rivets.py fan. Not the rivets, which none of his plates has more of)
+            foreach ((string part, int near) in new[] { ("helmet.bowl", 2550), ("lShoulder", 1510 + 704), ("rShoulder", 1510 + 704), ("lArm", 2970), ("rHand", 514), ("gorget", 1256), ("mirror", 634), ("belt", 880), ("lBoot", 1168), ("sleeves", 1600), ("skirt.lining", 712) })
             {
                 int at = Array.IndexOf(kit.Parts, part);
                 if (level == "near") Assert.That(Enumerable.Range(0, kit.Triangles).Count(t => kit.Part[kit.Index[t * 3]] == at), Is.EqualTo(near), part);
