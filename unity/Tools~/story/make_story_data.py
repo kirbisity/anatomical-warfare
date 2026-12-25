@@ -14,11 +14,13 @@ LIT = dict(moor=0.35, strand=0.1, northbay=0.1, fiddle=0.6, gate=0.1, benholm=0.
            silver=0.6, kitchen=0.7, greatchamber=0.9, roofs=0.25, eastrange=0.5, litroom=0.6, whigs=0.3, lowvault=0.0, drain=0.0,
            sump=0.2, crypt=0.3, deep=0.3)
 ZH_ITEM = {"coat": "溺死逃兵的外衣和软帽", "ring": "军士的钥匙环", "bowl": "夜碗", "sack": "割开的羊毛袋"}
-ZH_WHY = {
- "coat": "他从地窖的窗子出去，海又把他还了回来。穿上他的灰呢外衣，戴上蓝软帽，缓步而行，不举火，刀剑入鞘，守军便当你是自己人，直到你走到灯下近前。",
- "ring": "此地每一把钥匙都挂在他的腰间，别无他处：长窖的，国王寝室的（灯芯是他剪的），还有一把小钥匙，是铁口枷的。他在酿酒房旁自己的房里，喂食钟响时亲自下到贼坑。",
- "bowl": "喂食钟响时端下去的东西。坑里的人，不会为一个光着头、端着碗、手中无铁的人起身。",
- "sack": "王权之器是藏在羊毛袋里进的邓诺特。这一只被割开了，油脂上还留着王冠拱梁的印子：礁岩上只剩它还说得出，它们是从海边走的。"}
+# What a thing is, told when it is taken and under its name in the pause: what a man can know of it with it in his hand, in two lines of the screen (routes.json has the design's fuller note).
+WHY = {
+ "coat": ("A drowned man's hodden grey and blue bonnet. At a walk, with no light and steel put up, the watch takes its wearer for one of its own, until he is close under a lamp.",
+          "溺死者的灰呢外衣和蓝软帽。缓步而行，不举火，刀剑入鞘，守军便当穿它的人是自己人，直到他走到灯下近前。"),
+ "ring": ("The Sergeant's keys: the Long Cellar's, the King's Chamber's, and one small key that fits no door.", "军士的钥匙：长窖的，国王寝室的，还有一把小钥匙，哪扇门也不配。"),
+ "bowl": ("The bowl that goes down at the feeding bell. The man in the Hole does not rise for a bare head, the bowl and no steel in the hand.", "喂食钟响时端下去的碗。坑里的人，不会为一个光着头、端着碗、手中无铁的人起身。"),
+ "sack": ("A wool sack, slit. The Honours came into Dunnottar in such sacks. Its grease still holds the print of a crown's arches.", "一只割开的羊毛袋。王权之器就是藏在这样的袋里进的邓诺特。油脂上还留着王冠拱梁的印子。")}
 ZH_ACT = {"windlass": "在门房的绞盘上升起吊闸。", "kill": "杀死戴铁口枷的人。", "free": "把小钥匙插进铁口枷的锁里转动。",
           "leave_branks": "锁上空的铁口枷，照原样留在稻草里。"}
 ZH_LABEL = {"portcullis: coat, or raised inside": "吊闸：穿外衣，或从里面升起", "bricked arch: falls in from the stair side": "砖封的拱门：从楼梯一侧推倒",
@@ -81,7 +83,7 @@ level["settings"] = collections.OrderedDict([
     ("start", D["meta"]["start"]), ("start_tide", D["meta"]["start_tide"]),
     ("bells", 8), ("start_bell", 6), ("rest_bells", 1), ("tide_every", 1),
     ("men_most", 72),                    # the whole rock: 51 under arms on paper, the held, those who only serve, the one in the Hole; never more than ten armed in one place
-    ("context", ["act", "take", "open", "leave", "look", "rest", "wait"])])   # the one context action: the first of these there is to do
+    ("context", ["act", "take", "look", "open", "leave", "rest", "wait"])])   # the one context action: the first of these there is to do (a thing is looked at before the door beside it is opened: the sign before the way)
 level["tides"] = D["states"]["tide"]["values"]
 level["minds"] = collections.OrderedDict(glare=0.6, slow_deed=0.35, flash=1, thunder=0.7, rain_hush=0.7, roof_hush=0.9, surf=collections.OrderedDict(low=5, high=40, hush=0.35), coat=collections.OrderedDict(item="coat", close=3, lit=0.5), bowl=collections.OrderedDict(item="bowl"), helmet=collections.OrderedDict(cone=50, range=7, freed="brother_free"))
 # Who carries a thing, and whom a deed is done to: men of the place (place-*.json), found by the hand wherever they are. The graph (routes.json) knows their rooms only.
@@ -93,7 +95,7 @@ for it in D["items"]:
     level["items"].append(collections.OrderedDict(id=it["id"], at=it["at"], gates=it["gates"]))
     if it["id"] in WEARS: level["items"][-1]["wears"] = WEARS[it["id"]]
     if it["id"] in CARRIER: level["items"][-1]["carrier"] = CARRIER[it["id"]]
-    word("item." + it["id"], it["name"], ZH_ITEM[it["id"]]); word("item." + it["id"] + ".why", it["why"], ZH_WHY[it["id"]])
+    word("item." + it["id"], it["name"], ZH_ITEM[it["id"]]); word("item." + it["id"] + ".why", *WHY[it["id"]])
 level["flags"] = D["flags"]
 level["actions"] = []
 for ac in D["actions"]:
@@ -104,17 +106,19 @@ def line(key, en, zh, **when):
     if "card." + key not in words: word("card." + key, en, zh)
     return collections.OrderedDict(say="card." + key, **when)
 SHORE = ("two", "Two men come down to the boat, and they have one face.", "两个人走下来，到了船边，长着同一张脸。")
-FELL = ("fell", "The night was lived {n} times before it was lived once.", "这一夜，先死过 {n} 回，才活过一回。")
+FELL = ("fell", "Times you fell before the night was lived once: {n}.", "这一夜，先死过 {n} 回，才活过一回。")
+# Who leaves without having stood in the room they all guard is told what he did not learn (the short way is right, and it leaves this).
+WINDOW = (("window", "The window was still lit when you left. You never learned what it lights.", "你走的时候，那扇窗还亮着。你始终不知道，它照的是什么。"), dict(not_marks=["fired.hear_hole"]))
 SERVED = ("served", "Among the dead were some who only carried water and lit fires.", "死者之中，有人不过是挑水生火的。")
 CARDS = {
  "branks": [("alone", "You leave the rock alone.", "你独自离开礁岩。"),
             (("knew", "Under the iron was your brother.", "铁面之下，是你的兄弟。"), dict(marks=["seen.his_face"])),
             (("knew_not", "The man under the iron never gave a name. You had not asked why the iron was on him.", "铁面下的人始终没有说出名字。你也没有问过，那铁为什么在他头上。"), dict(not_marks=["seen.his_face"])),
             (("not_mine", "It was not your hand that did it. That is no use to anyone.", "不是死在你手上的。这话对谁都没有用。"), dict(not_marks=["by_hand.brother"])),
-            (SERVED, dict(served=True)), ("no_bread", "The captain has turned his horse before you finish. There is no bread.", "你话没说完，上尉已经拨转马头。没有饼。"), (FELL, dict(fell=True)),
+            (SERVED, dict(served=True)), ("no_bread", "The captain has turned his horse before you finish. There is no bread.", "你话没说完，上尉已经拨转马头。没有粮。"), (FELL, dict(fell=True)), WINDOW,
             ("may", "In May the castle yields. The chest is opened, and it is empty.", "五月，城堡降了。箱子打开，是空的。")],
  "brother": [SHORE, ("four_words", "He does not speak. For the captain he writes four words: they are not there.", "他不说话。他只给上尉写了四个字：早已不在。"), (SERVED, dict(served=True)),
-             ("bread", "Your bairns eat. Nobody asks him what he saw.", "你的孩子有饭吃了。没有人问他看见过什么。"), (FELL, dict(fell=True)),
+             ("bread", "Your bairns eat. Nobody asks him what he saw.", "你的孩子有饭吃了。没有人问他看见过什么。"), (FELL, dict(fell=True)), WINDOW,
              ("sought", "In May the castle yields, and they begin to look for who carried it away.", "五月，城堡降了。他们开始追查，是谁把东西带走的。")],
  "notrace": [SHORE, ("as_it_lay", "Behind you the iron lies locked in its straw, and the lamp burns in the window.", "在你们身后，铁口枷锁着躺在草里，窗上的灯还亮着。"), (SERVED, dict(served=True)),
              ("neither", "Neither army has anything from either of you.", "两边的军队，谁也没有从你们这里得到什么。"), (FELL, dict(fell=True)),
@@ -132,7 +136,7 @@ level["triggers"] = [
     collections.OrderedDict(id="hear_hole", enter="litroom", once=True, say="say.hear_hole"),
     collections.OrderedDict(id="read_cell", enter="deep", once=True, say="say.read_cell"),
     collections.OrderedDict(id="empty_branks", enter="sump", needs={"flags": ["branks_left"]}, once=True, say="say.empty_branks")]
-word("say.begin", "“He has your face. Bring it out by morning and your bairns eat.”", "“他长着你的脸。天亮前把他带出来，你的孩子就有饭吃。”")
+word("say.begin", "“Your brother John sent word he would sell where the Honours lie, and then no word. He has your face. Bring him out and your bairns eat.”", "“你兄弟约翰捎出话来，说肯卖王权之器的下落，后来再没有信。他长着你的脸。把他带出来，你的孩子就有饭吃。”")
 word("say.see_rock", "One window is lit, high on the north-east cliff. Every man on the rock faces it.", "东北崖高处，只有一扇窗亮着。礁岩上人人都朝着它。")
 word("say.hear_hole", "A chest. A lamp. A groan comes up the chute.", "一只箱子。一盏灯。呻吟声顺着滑道传上来。")
 word("say.read_cell", "A cave, and the sea in it. Somebody has worked here by candlelight, and gone.", "一个洞，海在里面。有人在这里点着蜡烛做过活，已经走了。")

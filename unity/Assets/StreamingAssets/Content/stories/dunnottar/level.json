@@ -55,9 +55,9 @@
     "context": [
       "act",
       "take",
+      "look",
       "open",
       "leave",
-      "look",
       "rest",
       "wait"
     ]
@@ -236,6 +236,12 @@
           "fell": true
         },
         {
+          "say": "card.window",
+          "not_marks": [
+            "fired.hear_hole"
+          ]
+        },
+        {
           "say": "card.may"
         }
       ]
@@ -276,6 +282,12 @@
         {
           "say": "card.fell",
           "fell": true
+        },
+        {
+          "say": "card.window",
+          "not_marks": [
+            "fired.hear_hole"
+          ]
         },
         {
           "say": "card.sought"
@@ -333,6 +345,13 @@
     {
       "id": "drowned",
       "kind": "look"
+    },
+    {
+      "id": "wrack",
+      "kind": "look",
+      "needs": {
+        "tide": "high"
+      }
     },
     {
       "id": "window",
@@ -453,6 +472,17 @@
     {
       "id": "wet_creel",
       "kind": "look"
+    },
+    {
+      "id": "the_lock",
+      "kind": "look",
+      "of": "brother",
+      "needs": {
+        "not_flags": [
+          "brother_dead",
+          "brother_free"
+        ]
+      }
     },
     {
       "id": "his_face",

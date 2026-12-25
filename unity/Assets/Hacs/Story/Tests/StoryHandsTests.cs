@@ -107,7 +107,7 @@ namespace Hacs.Story.Tests
                 if (run.Context()?.Kind == StoryMoveKind.Look && run.Context().Id == look.Id) faults.Add(look.Id + " is offered again");
             }
             Assert.That(faults, Is.Empty, string.Join("\n", faults));
-            Assert.That(run.Seen().Count, Is.EqualTo(Level.Looks.Count - 1), "all but his face");
+            Assert.That(run.Seen().Count, Is.EqualTo(Level.Looks.Count(l => l.Of == null)), "all but what is seen on the man himself");
             stage.Man("brother").State = "out";
             Advance(run, 0.1);
             Near(run, "brother", 1.2, 1);
