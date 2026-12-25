@@ -119,6 +119,7 @@ place["areas"] = O([
 # turf on the hill; walls are rubble, steps and floors flags, the road earth by the kit's own rule.
 for g in G:
     if g["id"] == "hill": g["stone"] = "turf"
+    elif g["id"] == "stair-cheek-south": g["stone"] = "rock"   # (the rock between the stair and the ledge was drawn as flags)
     elif g["kind"] == "slab" and g.get("bottom", 0) <= 0.01 and g["size"][0] >= 8 and g["size"][1] >= 8: g["stone"] = "rock"
 place["ground"] = G
 place["doors"] = [O(link="fiddle-gate", at=[29, 0], size=[1.2, 2.6], bottom=26, top=29.4)]
