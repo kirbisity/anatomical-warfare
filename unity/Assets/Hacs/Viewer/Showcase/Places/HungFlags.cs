@@ -1,0 +1,80 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// The flags of a place itself (the ensigns over a fort and at a ship's stern, the banners on a wall and over a camp: TownMesh.Flags) as cloth, by the
+    /// same means as the armies' standards (FlagCloths, FlagField): each held where it was built, flying in the place's wind, as fine as it is near
+    /// the eye. Stands under the place's parent and goes with it; where that parent moves (a ship that rolls), the flag's hold moves with it.
+    /// </summary>
+    public sealed class HungFlags : MonoBehaviour
+    {
+        private readonly List<(Vector3 top, Vector3 away, FlagKind kind)> _flags = new List<(Vector3, Vector3, FlagKind)>();
+        private FlagCloths _cloths;
+        private Material _material;
+
+        public static HungFlags Hang(Transform parent, List<TownMesh.Hung> hung)
+        {
+            var go = new GameObject("Hung flags") { hideFlags = HideFlags.DontSave };
+            go.transform.SetParent(parent, false);
+            var flags = go.AddComponent<HungFlags>();
+            var kinds = new Dictionary<string, FlagKind>();
+            foreach (TownMesh.Hung h in hung)
+            {
+                string key = h.W + " " + h.H + " " + h.Taper + " " + h.Bar + " " + h.Field + " " + h.Cross + " " + h.Stuff;
+                List<(float[] ring, Color32 colour)> pieces = null;
+                if (h.Pieces != null)
+                {
+                    pieces = new List<(float[], Color32)>();
+                    foreach ((double[] Ring, string Surface) piece in h.Pieces)
+                    {
+                        var ring = new float[piece.Ring.Length];
+                        for (int k = 0; k < ring.Length; k++) ring[k] = (float)piece.Ring[k];
+                        pieces.Add((ring, Colour(piece.Surface)));
+                        key += " " + piece.Surface + ":" + string.Join(",", piece.Ring);
+                    }
+                }
+                if (!kinds.TryGetValue(key, out FlagKind kind))
+                    kinds[key] = kind = FlagCloths.Plain((float)h.W, (float)h.H, (float)h.Taper, h.Bar, FlagStuff.Named(h.Stuff), Colour(h.Field), h.Cross != null ? Colour(h.Cross) : (Color32?)null, pieces);
+                flags._flags.Add((new Vector3((float)h.Top.X, (float)h.Top.Y, (float)h.Top.Z), new Vector3((float)h.Out.X, (float)h.Out.Y, (float)h.Out.Z), kind));
+            }
+            return flags;
+        }
+
+        /// <summary>The colour of a cloth surface of the kit (its tint, a linear one, as the eye's), or linen's.</summary>
+        private static Color32 Colour(string surface) =>
+            PlaceKit.Surfaces.TryGetValue(surface ?? "", out PlaceKit.Surface s) ? (Color32)s.Tint.gamma : new Color32(235, 224, 204, 255);
+
+        private void LateUpdate()
+        {
+            if (_flags.Count == 0) return;
+            if (_cloths == null)
+            {
+                Shader shader = ShaderLookup.Find(BattleViewer.PropShader);
+                if (shader == null) { enabled = false; return; }
+                _material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+                _cloths = new FlagCloths(_material, true);
+            }
+            Camera view = Camera.main;
+            Vector3 eye = view != null ? view.transform.position : WeaponRenderer.Eye;
+            _cloths.Begin();
+            Transform t = transform;
+            for (int i = 0; i < _flags.Count; i++)
+            {
+                Vector3 top = t.TransformPoint(_flags[i].top), away = t.TransformDirection(_flags[i].away), down = -t.up;
+                away -= down * Vector3.Dot(away, down);
+                if (away.sqrMagnitude < 1e-6f) continue;
+                away.Normalize();
+                _cloths.Hang(i, _flags[i].kind, new FlagPose { X = top.x, Y = top.y, Z = top.z, DownX = down.x, DownY = down.y, DownZ = down.z, OutX = away.x, OutY = away.y, OutZ = away.z }, new Color32(255, 255, 255, 255));
+            }
+            _cloths.End(null, eye);
+        }
+
+        private void OnDestroy()
+        {
+            _cloths?.Free();
+            if (_material != null) { if (Application.isPlaying) Destroy(_material); else DestroyImmediate(_material); }
+        }
+    }
+}

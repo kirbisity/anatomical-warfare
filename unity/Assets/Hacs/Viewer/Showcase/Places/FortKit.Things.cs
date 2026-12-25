@@ -208,6 +208,8 @@ namespace Hacs.Viewer.Showcase.Places
         public static void Flag(TownMesh m, TownFrame f, double high, double w, double h, string field, string cross)
         {
             m.Pole("darkwood", f.P(0, -0.5, 0), f.P(0, high, 0), 0.09, 0.05, 6, true);
+            // (the cloth is cloth: an ensign's bunting is wool; unchecked)
+            if (TownMesh.ClothFlags) { m.Flags.Add(new TownMesh.Hung { Top = f.P(0, high - 0.1, 0), Out = f.Way(1, 0, 0), W = w, H = h, Field = field, Cross = cross, Stuff = "wool" }); return; }
             int n = 8;
             for (int k = 0; k < n; k++)
             {

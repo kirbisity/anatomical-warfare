@@ -18,6 +18,8 @@ namespace Hacs.Viewer
         public static bool On = true;
         /// <summary>How wet the cloths in the open are and how frozen (0..1): the weather's to set.</summary>
         public static float Wet, Frost;
+        /// <summary>The height of the drawn ground at a place (the showcase's terrain), where there is one: a fallen flag lies on it. None: the arena's level.</summary>
+        public static System.Func<Vector3, float> Ground;
         /// <summary>A weighted, fringed hem (kg a metre; unchecked) and the play of a cloth tied on by loops (a share of its length; unchecked).</summary>
         public const float FringedHem = 0.9f, LoopPlay = 0.07f;
 
@@ -135,6 +137,13 @@ namespace Hacs.Viewer
                 };
             }
             if (kind.Pure.Fine == null || kind.Pure.Middle == null || kind.Pure.Coarse == null || kind.Pure.Fine.Count == 0 || kind.Pure.Middle.Count == 0 || kind.Pure.Coarse.Count == 0) return false;
+            // (the ground: the drawn terrain's under the cloth's middle, where there is one; a carried flag's no higher than its bearer's feet)
+            if (Ground != null)
+            {
+                float level = Ground(top + 0.5f * (away * kind.Pure.Width + down * kind.Pure.Height));
+                if (frame != null && bearer >= 0 && bearer < frame.FighterCount) level = Mathf.Min(level, Mathf.Min(frame.Particle(bearer, P.LFoot).y, frame.Particle(bearer, P.RFoot).y) - 0.04f);
+                ground = level;
+            }
             var pose = new FlagPose { X = top.x, Y = top.y, Z = top.z, DownX = down.x, DownY = down.y, DownZ = down.z, OutX = away.x, OutY = away.y, OutZ = away.z };
             FlagField.Flag flag = _field.Put(key, kind.Pure, pose, ground);
             Drawn drawn = flag.Drawn as Drawn;
@@ -143,6 +152,51 @@ namespace Hacs.Viewer
             drawn.Bearer = frame != null ? bearer : -1;
             if (frame != null && bearer >= 0 && bearer < frame.FighterCount) Man(flag, frame, bearer);
             return true;
+        }
+
+        /// <summary>A flag of the place itself, hung at <paramref name="pose"/> this frame (an ensign, a banner on a wall): no bearer, no ground near.</summary>
+        public void Hang(int key, FlagKind kind, in FlagPose pose, Color32 tint)
+        {
+            FlagField.Flag flag = _field.Put(key, kind, pose, pose.Y - 1000f);
+            Drawn drawn = flag.Drawn as Drawn;
+            if (drawn == null) flag.Drawn = drawn = new Drawn();
+            drawn.Tint = tint;
+        }
+
+        /// <summary>A plain flag's kind: a field of one colour, with a cross of another (a bar across at mid height, one down at three eighths of its length: FortKit.Flag's) or none, and any painting on it as convex pieces (x y pairs in the cloth's fractions: x from the staff to the fly, y from the top down; a later piece over an earlier).</summary>
+        public static FlagKind Plain(float width, float height, float taper, bool bar, FlagStuff stuff, Color32 field, Color32? cross, IReadOnlyList<(float[] ring, Color32 colour)> pieces = null)
+        {
+            var kind = new FlagKind { Width = width, Height = height, Taper = taper, Hold = bar ? FlagHold.StaffAndBar : FlagHold.Staff, Stuff = stuff, Slack = bar ? LoopPlay : 0 };
+            var all = new[] { 0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f };
+            var across = new[] { 0f, 0.42f, 1f, 0.42f, 1f, 0.58f, 0f, 0.58f };
+            var along = new[] { 0.375f, 0f, 0.5f, 0f, 0.5f, 1f, 0.375f, 1f };
+            uint ground = field.r | (uint)field.g << 8 | (uint)field.b << 16, paint = cross.HasValue ? cross.Value.r | (uint)cross.Value.g << 8 | (uint)cross.Value.b << 16 : 0;
+            FlagSurface Cut(int level)
+            {
+                var surface = new FlagSurface(FlagField.AcrossAt[level], FlagField.DownAt[level]);
+                foreach (float side in new[] { 1f, -1f })
+                {
+                    surface.Add(all, ground, side * 0.0005f);
+                    if (cross.HasValue)
+                    {
+                        surface.Add(across, paint, side * 0.003f);
+                        surface.Add(along, paint, side * 0.003f);
+                    }
+                    for (int p = 0; pieces != null && p < pieces.Count; p++)
+                        surface.Add(pieces[p].ring, pieces[p].colour.r | (uint)pieces[p].colour.g << 8 | (uint)pieces[p].colour.b << 16, side * (0.003f + 0.0004f * (p + 1)));
+                }
+                surface.Seal();
+                return surface;
+            }
+            kind.Fine = Cut(0); kind.Middle = Cut(2); kind.Coarse = Cut(3);
+            return kind;
+        }
+
+        /// <summary>Every cloth's mesh freed (the place is gone).</summary>
+        public void Free()
+        {
+            _field.Begin();
+            _field.Step(0, default, 0, 0, 0, false);
         }
 
         /// <summary>A man as the cloth meets him: his head, his trunk, his thighs.</summary>

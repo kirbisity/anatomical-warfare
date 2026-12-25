@@ -65,6 +65,25 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         public readonly Dictionary<string, Part> Parts = new Dictionary<string, Part>();
+
+        /// <summary>
+        /// A flag that hangs in the place, as cloth (the viewer's FlagField through HungFlags), not as part of the mesh: the top corner of its cloth at the staff, the level way its
+        /// top edge was built along, its width and height (m), how much its fly end narrows (0: none; a pennon near 1), whether it also hangs from a bar along its top
+        /// (a tall banner on its arm), the surfaces of its field and of its cross (or null), and what it is made of (silk, linen, wool, painted).
+        /// </summary>
+        public sealed class Hung
+        {
+            public P3 Top, Out;
+            public double W, H, Taper;
+            public bool Bar;
+            public string Field, Cross, Stuff;
+            /// <summary>What is painted on it, or null: convex pieces (x y pairs in the cloth's fractions, x from the staff to the fly, y from the top down) each of a surface's colour, a later one over an earlier.</summary>
+            public List<(double[] Ring, string Surface)> Pieces;
+        }
+
+        public readonly List<Hung> Flags = new List<Hung>();
+        /// <summary>Off: the places' flags built into the mesh, stiff, as they were.</summary>
+        public static bool ClothFlags = true;
         public int Vertices { get { int n = 0; foreach (Part p in Parts.Values) n += p.Positions.Count; return n; } }
         public int Triangles { get { int n = 0; foreach (Part p in Parts.Values) n += p.Indices.Count / 3; return n; } }
 
