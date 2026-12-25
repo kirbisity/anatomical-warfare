@@ -10,7 +10,8 @@ namespace Hacs.Viewer.Showcase.Places
     public sealed class ScotsStyle
     {
         public string Rock = "dun-rock", Turf = "dun-turf", Rubble = "dun-wall", Dressed = "dun-dressed", Brick = "dun-brick", Flags = "dun-flags", Slate = "dun-slate",
-            Timber = "darkwood", Earth = "dun-soil", Trodden = "dun-path", Dark = "dark", Lit = "shoji", Ember = "dun-ember", Iron = "gunmetal", Charred = "charred", Bone = "dun-bone", Kale = "turf";   // (the kale is the one green thing: the kit's own lawn green)
+            Timber = "darkwood", Earth = "dun-soil", Trodden = "dun-path", Dark = "dark", Lit = "shoji", Ember = "dun-ember", Iron = "gunmetal", Charred = "charred", Bone = "dun-bone", Kale = "turf",
+            Gorse = "shrub", Wicker = "wicker", Canvas = "tentcloth";   // (the kale is the one green thing: the kit's own lawn green)
 
         /// <summary>The surface of a stone's name; a name it does not know is rubble (a wall is never left undrawn).</summary>
         public string Of(string stone)
@@ -294,6 +295,12 @@ namespace Hacs.Viewer.Showcase.Places
                 case "bones": Bones(l, st, x - hx, x + hx, z - hz, z + hz, y0); break;
                 case "burnt": Burnt(l, st, x - hx, x + hx, z - hz, z + hz, y0, p.High); break;
                 case "cart": Cart(l, st, x, z, y0, p.Yaw); break;
+                case "tussocks": Tussocks(l, st, x - hx, x + hx, z - hz, z + hz, y0, p.Points, p.Width); break;
+                case "gorse": Gorse(l, st, x - hx, x + hx, z - hz, z + hz, y0, p.High); break;
+                case "bank": Bank(l, st.Of(p.Stone ?? "turf"), p.Points, p.Width, p.High, floor, p.Y != null && p.Y.Length > 0 ? y0 : double.NaN); break;
+                case "gabions": Gabions(l, st, p.Points, y0); break;
+                case "tent": Tent(l, st, x, z, y0, hx, hz, p.High, p.AlongX); break;
+                case "deadfire": DeadFire(l, st, x, z, y0); break;
                 case "crag": Crag(l, st, p.Points, y0, y1, (int)Math.Floor(y1 * 3) + (p.Points == null ? 0 : (int)Math.Floor(p.Points[0] + p.Points[1])), p.Sea ? p.High : double.NaN); break;
             }
         }
@@ -906,6 +913,152 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>A cart without a wheel: its bed down on one corner, the wheel it has left standing, its shafts in the turf.</summary>
+        // ---- open ground and a besieger's works (the Black Hill: moor grass, gorse, the leaguer's trace)
+
+        // The nearest a plan point comes to a line of corners (east and north by turns); far off with no line.
+        private static double Off(double[] line, double x, double z)
+        {
+            double best = double.MaxValue;
+            if (line == null) return best;
+            for (int i = 0; i + 3 < line.Length; i += 2)
+            {
+                double ax = line[i], az = line[i + 1], dx = line[i + 2] - ax, dz = line[i + 3] - az, len = dx * dx + dz * dz;
+                double t = len < 1e-9 ? 0 : Math.Max(0, Math.Min(1, ((x - ax) * dx + (z - az) * dz) / len));
+                double ox = x - ax - dx * t, oz = z - az - dz * t;
+                best = Math.Min(best, Math.Sqrt(ox * ox + oz * oz));
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Rough grazing over a stretch of flat ground: tussocks a hand to a foot high, one in a dozen a broad low swell, so that no edge of the
+        /// ground and no skyline on it is ruled. Nothing rises where a man's feet would vanish in it (the walked ground stays the flat one under
+        /// it), and nothing within <paramref name="clear"/> of the line <paramref name="keep"/> (a trodden way).
+        /// </summary>
+        private static void Tussocks(Lay l, ScotsStyle st, double x0, double x1, double z0, double z1, double y, double[] keep, double clear)
+        {
+            TownMesh m = l.M;
+            int seed = (int)Math.Floor(x0 * 3 + z0 * 11), n = Math.Min(1400, (int)((x1 - x0) * (z1 - z0) / 7));
+            for (int i = 0; i < n; i++)
+            {
+                double x = x0 + (x1 - x0) * TownMesh.Hash(i, 1, seed), z = z0 + (z1 - z0) * TownMesh.Hash(i, 2, seed), h = TownMesh.Hash(i, 3, seed);
+                bool swell = i % 12 == 0;
+                double r = swell ? 2 + 2.6 * h : 0.22 + 0.4 * h, high = swell ? 0.16 + 0.2 * h : 0.1 + 0.24 * TownMesh.Hash(i, 4, seed);
+                if (Off(keep, x, z) < clear + r) continue;
+                if (x - r < x0 || x + r > x1 || z - r < z0 || z + r > z1) continue;
+                m.Lump(st.Turf, l.A(x, y - 0.02, z), new P3(r, high, r * (0.75 + 0.5 * TownMesh.Hash(i, 5, seed))), 0, swell ? 0.12 : 0.2, 0, seed + i, 0, swell ? 10 : 6, swell ? 3 : 2, null, 0, 0.55, true);
+            }
+        }
+
+        /// <summary>Gorse: a thicket of dark, dense, round-backed bushes waist to head high over the stretch (one bush for a stretch under a pace).</summary>
+        private static void Gorse(Lay l, ScotsStyle st, double x0, double x1, double z0, double z1, double y, double high)
+        {
+            TownMesh m = l.M;
+            if (high <= 0) high = 1.4;
+            int seed = (int)Math.Floor(x0 * 7 + z0 * 5), n = Math.Max(1, (int)((x1 - x0) * (z1 - z0) / 2.4));
+            for (int i = 0; i < n; i++)
+            {
+                double x = n == 1 ? (x0 + x1) / 2 : x0 + (x1 - x0) * TownMesh.Hash(i, 1, seed), z = n == 1 ? (z0 + z1) / 2 : z0 + (z1 - z0) * TownMesh.Hash(i, 2, seed);
+                double r = 0.6 + 0.8 * TownMesh.Hash(i, 3, seed), h = high * (0.55 + 0.45 * TownMesh.Hash(i, 4, seed));
+                m.Lump(st.Gorse, l.A(x, y - 0.05, z), new P3(r, h, r * (0.8 + 0.4 * TownMesh.Hash(i, 5, seed))), 0, 0.32, 0, seed + i, 0, 9, 4);
+            }
+        }
+
+        /// <summary>
+        /// A bank along a line: thrown-up earth (a breastwork, a trench's spoil) or a turf dyke grown over, <paramref name="width"/> at its foot and
+        /// about <paramref name="high"/>, its crest rising and sinking, on the ground under it (or on <paramref name="y"/> when given).
+        /// </summary>
+        private static void Bank(Lay l, string surface, double[] points, double width, double high, Func<double, double, double> floor, double y)
+        {
+            if (points == null || points.Length < 4 || width <= 0 || high <= 0) return;
+            TownMesh m = l.M;
+            int seed = (int)Math.Floor(points[0] * 3 + points[1] * 7), k = 0;
+            for (int i = 0; i + 3 < points.Length; i += 2)
+            {
+                double ax = points[i], az = points[i + 1], dx = points[i + 2] - ax, dz = points[i + 3] - az, len = Math.Sqrt(dx * dx + dz * dz);
+                int n = Math.Max(1, (int)Math.Ceiling(len / (width * 0.45)));
+                for (int j = 0; j <= n; j++, k++)
+                {
+                    double t = (double)j / n, x = ax + dx * t + (TownMesh.Hash(k, 1, seed) - 0.5) * width * 0.25, z = az + dz * t + (TownMesh.Hash(k, 2, seed) - 0.5) * width * 0.25;
+                    double r = width * (0.5 + 0.2 * TownMesh.Hash(k, 3, seed)), h = high * (0.7 + 0.4 * TownMesh.Hash(k, 4, seed));
+                    double at = double.IsNaN(y) ? (floor != null ? floor(x, z) : 0) : y;
+                    m.Lump(surface, l.A(x, at - 0.03, z), new P3(r, h, r), 0, 0.14, 0, seed + k, 0, 10, 4, null, 0, 0.55, true);
+                }
+            }
+        }
+
+        /// <summary>Gabions along a line, a pace apart: wicker baskets a yard across and breast high, filled with earth, some leaning, one or two burst.</summary>
+        private static void Gabions(Lay l, ScotsStyle st, double[] points, double y)
+        {
+            if (points == null || points.Length < 4) return;
+            TownMesh m = l.M;
+            int seed = (int)Math.Floor(points[0] * 5 + points[1] * 3), k = 0;
+            for (int i = 0; i + 3 < points.Length; i += 2)
+            {
+                double ax = points[i], az = points[i + 1], dx = points[i + 2] - ax, dz = points[i + 3] - az, len = Math.Sqrt(dx * dx + dz * dz);
+                int n = Math.Max(1, (int)(len / 1.08));
+                for (int j = 0; j < n; j++, k++)
+                {
+                    double t = (j + 0.5) / n, x = ax + dx * t, z = az + dz * t, h = 1.0 + 0.25 * TownMesh.Hash(k, 1, seed);
+                    double lx = (TownMesh.Hash(k, 2, seed) - 0.5) * 0.24, lz = (TownMesh.Hash(k, 3, seed) - 0.5) * 0.24;
+                    if (TownMesh.Hash(k, 4, seed) > 0.88)
+                    {
+                        // burst: its earth run out in a heap, a few staves left standing
+                        m.Lump(st.Earth, l.A(x, y - 0.02, z), new P3(0.8, 0.45, 0.8), 0, 0.2, 0, seed + k, 0, 8, 3, null, 0, 0.55, true);
+                        for (int q = 0; q < 4; q++)
+                        {
+                            double a = 2 * Math.PI * (q + TownMesh.Hash(k, q, seed + 9)) / 4;
+                            m.Pole(st.Timber, l.A(x + Math.Cos(a) * 0.42, y, z + Math.Sin(a) * 0.42), l.A(x + Math.Cos(a) * 0.55, y + 0.5 + 0.4 * TownMesh.Hash(k, q, seed + 5), z + Math.Sin(a) * 0.55), 0.025, 0.02, 4);
+                        }
+                        continue;
+                    }
+                    m.Pole(st.Wicker, l.A(x, y - 0.03, z), l.A(x + lx, y + h, z + lz), 0.5, 0.47, 10, false, 0.9);
+                    m.Lump(st.Earth, l.A(x + lx, y + h - 0.06, z + lz), new P3(0.45, 0.2, 0.45), 0, 0.15, 0, seed + k, 0, 8, 2, null, 0, 0.55, true);
+                }
+            }
+        }
+
+        /// <summary>A soldier's ridge tent: wet canvas over a ridge pole on two uprights, its skirts pegged to the ground, one end laced shut, one dark.</summary>
+        private static void Tent(Lay l, ScotsStyle st, double x, double z, double y, double hx, double hz, double high, bool alongX)
+        {
+            TownMesh m = l.M;
+            if (high <= 0) high = 1.9;
+            double along = alongX ? hx : hz, across = alongX ? hz : hx, sag = 0.12;
+            P3 At(double u, double v, double w) => alongX ? l.A(x + u, y + v, z + w) : l.A(x + w, y + v, z + u);
+            P3 Out(double u, double v, double w) => alongX ? l.Way(u, v, w) : l.Way(w, v, u);
+            foreach (int s in new[] { -1, 1 })
+            {
+                // each slope in two lengths, the ridge sagging between its poles
+                m.Quad(st.Canvas, At(-along, 0, s * across), At(0, 0, s * across * 1.04), At(0, high - sag, 0), At(-along, high, 0), Out(0, across, s * high), 0.8, 1, 0, 0);
+                m.Quad(st.Canvas, At(0, 0, s * across * 1.04), At(along, 0, s * across), At(along, high, 0), At(0, high - sag, 0), Out(0, across, s * high), 0.8, 1, along, 0);
+            }
+            m.Tri(st.Canvas, At(-along, 0, -across), At(-along, 0, across), At(-along, high, 0), Out(-1, 0.2, 0), 0.85);
+            m.Tri(st.Canvas, At(along, 0, -across), At(along, 0, across), At(along, high, 0), Out(1, 0.2, 0), 0.85);
+            // the open end: a dark mouth between the flaps
+            m.Tri(st.Dark, At(along + 0.012, 0, -across * 0.3), At(along + 0.012, 0, across * 0.3), At(along + 0.012, high * 0.8, 0), Out(1, 0.2, 0));
+            m.Pole(st.Timber, At(-along, 0, 0), At(-along, high + 0.12, 0), 0.035, 0.03, 5);
+            m.Pole(st.Timber, At(along, 0, 0), At(along, high + 0.12, 0), 0.035, 0.03, 5);
+        }
+
+        /// <summary>A fire long out: a ring of stones, the black wet ash in it, three charred ends.</summary>
+        private static void DeadFire(Lay l, ScotsStyle st, double x, double z, double y)
+        {
+            TownMesh m = l.M;
+            int seed = (int)Math.Floor(x * 7 + z * 13);
+            m.Lump(st.Charred, l.A(x, y - 0.01, z), new P3(0.6, 0.06, 0.6), 0, 0.15, 0, seed, 0, 10, 2, null, 0, 0.55, true);
+            for (int i = 0; i < 9; i++)
+            {
+                double a = 2 * Math.PI * (i + 0.5 * TownMesh.Hash(i, 1, seed)) / 9, r = 0.7 + 0.1 * TownMesh.Hash(i, 2, seed);
+                if (i == 4) continue;   // one stone kicked out of the ring
+                m.Lump(st.Rock, l.A(x + Math.Cos(a) * r, y - 0.02, z + Math.Sin(a) * r), new P3(0.14 + 0.08 * TownMesh.Hash(i, 3, seed), 0.12 + 0.06 * TownMesh.Hash(i, 4, seed), 0.15), 0, 0.2, 0, seed + i, 0, 6, 2, null, 0, 0.55, true);
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                double a = 2 * Math.PI * (i + TownMesh.Hash(i, 5, seed)) / 3;
+                m.Pole(st.Charred, l.A(x + Math.Cos(a) * 0.1, y + 0.05, z + Math.Sin(a) * 0.1), l.A(x + Math.Cos(a) * 0.75, y + 0.09, z + Math.Sin(a) * 0.75), 0.04, 0.03, 5);
+            }
+        }
+
         private static void Cart(Lay l, ScotsStyle st, double x, double z, double y, double yaw)
         {
             TownFrame f = l.Frame(x, y, z, yaw * 180 / Math.PI);
