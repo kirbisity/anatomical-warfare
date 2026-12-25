@@ -450,6 +450,9 @@ namespace Hacs.Story
             };
         }
 
+        /// <summary>How long he has stood stopped before something too low to go under on his feet (s); 0: he does not.</summary>
+        public double Stooped { get; private set; }
+
         private void Pace(World world)
         {
             Fighter me = world.Fighters[0];
@@ -461,6 +464,9 @@ namespace Hacs.Story
                 if (gone > 2 && now > 14) { now = 0; _speed = 0; }
                 // (Smoothed over a few steps: a stride's own sway is not a run.)
                 _speed += (now - _speed) * Math.Min(1, (world.Time - _playerWasAt) * 6);
+                // (asked to go on, bent as low as he can, and gets nowhere: what hangs before him is too low for a man on his feet)
+                bool stopped = me.State == "up" && me.Crawling != true && me.Move > 0.05 && me.Stoops > 0.9 && _speed < 0.25;
+                Stooped = stopped ? Stooped + (world.Time - _playerWasAt) : 0;
             }
             _playerWas = new[] { x, z };
             _playerWasAt = world.Time;

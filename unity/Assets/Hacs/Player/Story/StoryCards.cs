@@ -281,9 +281,10 @@ namespace Hacs.Player
             bool onPad = pad != null && pad.leftStick.ReadValue().sqrMagnitude > 0.04f;
             bool goes = onPad || (keys != null && (keys.wKey.isPressed || keys.aKey.isPressed || keys.sKey.isPressed || keys.dKey.isPressed));
             if (view.Low && goes) _crept += Time.unscaledDeltaTime;
-            if (now - _teachAt > TeachFor + TeachRest || (_teaching != "breath" && view.Nearest < 6 && Untaught("breath")))
+            if (now - _teachAt > TeachFor + TeachRest || (_teaching != "breath" && view.Nearest < 6 && Untaught("breath")) || (view.TooLow && _teaching != "creep" && Untaught("creep")))
             {
                 string next = view.Nearest < 6 && view.Air != null && Untaught("breath") ? "breath"
+                    : view.TooLow && Untaught("creep") ? "creep"
                     : view.Low && !goes && view.Nearest < 16 && Untaught("still") ? "still"
                     : !view.Low && goes && view.Nearest < 20 && Untaught("soft") ? "soft"
                     : view.Low && _crept > 2.5f && view.Nearest > 10 && Untaught("up") ? "up" : null;
@@ -300,7 +301,7 @@ namespace Hacs.Player
             if (_teaching == null || since > TeachFor) return;
             string line = Say("teach." + _teaching + (_teachPad ? ".pad" : "")) ?? Say("teach." + _teaching);
             if (line == null) return;
-            string key = _teaching == "soft" ? BattleHud.Book.KeyOf("quiet") : _teaching == "up" ? BattleHud.Book.KeyOf("crawl") : "x";
+            string key = _teaching == "soft" ? BattleHud.Book.KeyOf("quiet") : _teaching == "up" || _teaching == "creep" ? BattleHud.Book.KeyOf("crawl") : "x";
             Color keep = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(since / 1.2f) * Mathf.Clamp01((TeachFor - since) / 1.5f));
             GUI.Label(new Rect(0, h * 0.86f, w, 34f * scale), line.Replace("{key}", string.IsNullOrEmpty(key) ? "" : char.ToUpperInvariant(key[0]) + key.Substring(1)), _teach);

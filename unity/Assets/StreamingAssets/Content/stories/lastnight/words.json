@@ -147,6 +147,14 @@
    "en": "Push the stick a little to walk softly.",
    "zh": "轻推摇杆，放轻脚步。"
   },
+  "teach.creep": {
+   "en": "{key}: creep.",
+   "zh": "{key}：伏下爬行。"
+  },
+  "teach.creep.pad": {
+   "en": "View: creep.",
+   "zh": "View 键：伏下爬行。"
+  },
   "teach.up": {
    "en": "{key}: get up, or go down again.",
    "zh": "{key}：起身，或再伏下。"

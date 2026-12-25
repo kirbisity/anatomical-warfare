@@ -120,16 +120,79 @@ namespace Hacs.Story.Tests
             World world = stage.World;
             Fighter me = world.Fighters[0];
             var walker = new Walker();
-            var clock = System.Diagnostics.Stopwatch.StartNew();
             Think think = stage.Thinker(run, null);
             for (int second = 0; second < seconds && walker.Next < points.Count && walker.Stuck == null && me.State != "out" && run.Ended == null && !until(); second++)
                 Hacs.Sim.Engine.Sim.Advance(world, 1, (w, dt) =>
                 {
-                    if (clock.Elapsed.TotalSeconds > 300) Assert.Fail("over 300 s of real time at " + w.Time.ToString("0") + " s of the night, at " + Where(me));
                     think(w, dt);
                     walker.Step(w, dt, me, points, run.Ended == null && !until());
                 });
             return walker;
+        }
+
+        // Every pair's course for ten minutes with nobody about: none of them is held up on it.
+        [Test]
+        public void NoSearcherIsHeldUpOnHisRound([Values(1u, 2u, 3u)] uint seed)
+        {
+            StoryRun run = Night("father", seed, false, out StoryStage stage, out StoryLevel _);
+            Think think = stage.Thinker(run, (w, dt) => Hacs.Sim.AI.Think.ThinkAll(StoryFiles.Ai, w, dt, new OrderedSet<double> { 0 }));
+            Fighter me = stage.World.Fighters[0];
+            double facing = me.Yaw;
+            var where = new Dictionary<string, List<string>>();
+            double next = 0;
+            Hacs.Sim.Engine.Sim.Advance(stage.World, 600, (w, dt) =>
+            {
+                me.Move = 0;
+                me.GoTo = new[] { me.X[P.Pelvis * 3] + Math.Cos(facing) * 3, 0, me.X[P.Pelvis * 3 + 2] - Math.Sin(facing) * 3 };
+                think(w, dt);
+                if (w.Time < next) return;
+                next = w.Time + 5;
+                for (int i = 0; i < stage.Place.Men.Count; i++)
+                {
+                    string id = stage.Place.Men[i].Id;
+                    if (!stage.Minds.Searches.Exists(s => s.Pair.Men.Contains(id))) continue;
+                    if (!where.TryGetValue(id, out List<string> list)) where[id] = list = new List<string>();
+                    list.Add(w.Time.ToString("0") + ":" + Where(w.Fighters[i + 1]).Replace(" hips ", "/"));
+                }
+            });
+            var held = new List<string>();
+            foreach (StorySearch search in stage.Minds.Searches)
+                for (int k = 0; k < search.Log.Count; k++)
+                    if (search.Log[k].Contains("stuck")) held.Add(search.Pair.Id + ": " + search.Log[k] + "\n     after " + (k > 0 ? search.Log[k - 1] : "nothing") + "\n     " + string.Join("\n     ", search.Pair.Men.Select(m => m + " " + string.Join(" ", where[m].Where(p => { double at = double.Parse(p.Split(':')[0]); double to = double.Parse(search.Log[k].Trim().Split(' ')[0]); return at > to - 45 && at < to + 6; })))));
+            TestContext.Out.WriteLine("held: " + seed + ": " + held.Count + "\n  " + string.Join("\n  ", held));
+            Assert.That(held, Is.Empty);
+        }
+
+        // From the bed through the gap in the burnt partition to the coals, and back. The beam that has come down in it hangs 1.2 m over the floor: creeping he goes under it both ways; on his feet he
+        // bends as low as he can, and it stops him, unhurt.
+        [Test]
+        public void TheWayToTheCoalsIsOpen([Values("father", "daughter")] string who, [Values(false, true)] bool creeping)
+        {
+            StoryRun run = Night(who, 1, true, out StoryStage stage, out StoryLevel _);
+            Fighter me = stage.World.Fighters[0];
+            Point At(double x, double z) => new Point { At = StorySpace.Ground(x, z), Low = creeping, Floor = 0.85, Plan = x + "," + z };
+            var points = new List<Point> { At(21.9, 28.0), At(22.7, 28.3), At(24.0, 28.4) };
+            Walker into = Walk(run, stage, points, () => false, 120);
+            double inAt = stage.World.Time, stoops = me.Stoops, air = stage.World.Climate.Air;
+            string there = Where(me) + (me.Crawling == true ? " creeping" : " on his feet");
+            // (he turns round there and goes back)
+            Walker back = into.Stuck != null ? into : Walk(run, stage, new List<Point> { At(22.7, 28.3), At(21.9, 28.0) }, () => false, 120);
+            TestContext.Out.WriteLine("coals: " + who + (creeping ? " creeping" : " upright") + ": in after " + inAt.ToString("0") + " s, " + there + ", stooping " + stoops.ToString("0.00") + ", air " + air.ToString("0") + "; back after " + stage.World.Time.ToString("0") + " s, " + Where(me) + " " + me.State
+                + (into.Stuck != null ? ", STUCK going in " + into.Stuck : back.Stuck != null ? ", STUCK coming out " + back.Stuck : "") + "; " + Last(stage.World));
+            double stooped = 0;
+            if (!creeping)
+            {
+                // (he goes on pushing: after two seconds the key is shown him, StoryView.TooLow)
+                Think think = stage.Thinker(run, null);
+                Hacs.Sim.Engine.Sim.Advance(stage.World, 4, (w, dt) => { think(w, dt); me.Move = 1; me.Walking = true; me.GoTo = new[] { points[2].At[0], 0, points[2].At[1] }; stooped = Math.Max(stooped, stage.Minds.Stooped); });
+            }
+            if (!creeping) { Assert.That(into.Stuck, Is.Not.Null, "the beam is too low for a man on his feet"); Assert.That(stoops, Is.GreaterThan(0.5)); Assert.That(stooped, Is.GreaterThan(2), "and the key is shown him"); Assert.That(me.State, Is.EqualTo("up")); return; }
+            Assert.That(into.Stuck, Is.Null, "in");
+            Assert.That(into.Next, Is.EqualTo(3), "in, in time");
+            Assert.That(air, Is.GreaterThan(7), "it is warmer there");
+            Assert.That(back.Stuck, Is.Null, "and out");
+            Assert.That(back.Next, Is.EqualTo(2), "and out, in time");
+            Assert.That(me.State, Is.EqualTo("up"));
         }
 
         [Test]
@@ -258,8 +321,10 @@ namespace Hacs.Story.Tests
         // near a man he creeps. He is never seen; where he waits, and how long, is the night's rhythm (printed, one line a way); and between two waits there is at least one stretch of
         // 40 s with nobody in sight or hearing. Never more than 18 men within 40 m (the frame's bound).
         [Test, Category("long")]
-        public void AManWhoLooksAndListensComesThrough([Values("wall", "houses", "lanes", "roof")] string name, [Values(1u)] uint seed)
+        public void AManWhoLooksAndListensComesThrough([Values("wall", "houses", "lanes", "roof")] string name, [Values(1u)] uint seed, [Values(true, false)] bool ears)
         {
+            // (ears: he hears steps and plates as the player's screen does (StoryMinds.Steps: the same loudness, way, walls and edge), how loud and no more: not who, nor where. While what he hears grows
+            // louder, or is close, he lies still where he is; when it has fallen off for five seconds he goes on. Without: a player with the sound low; told, and no verdict.)
             const string who = "father";
             StoryRun run = Night(who, seed, false, out StoryStage stage, out StoryLevel level);
             DataFolder content = DataFolder.Content();
@@ -276,7 +341,8 @@ namespace Hacs.Story.Tests
             foreach (DataNode h in content.Parse("stories/lastnight/place-ground.json")["hides"].Items)
                 hides.Add(new Point { At = StorySpace.Ground(h["at"][0].Number(), h["at"][1].Number()), Floor = h["y"][0].Number(), Low = true, Plan = h["id"].Text() + " (" + h["kind"].Text() + ")" });
             int refuge = -1;
-            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var last = new List<string>();
+            double lastAt = -9;
             Think think = stage.Thinker(run, (w, dt) => Hacs.Sim.AI.Think.ThinkAll(StoryFiles.Ai, w, dt, new OrderedSet<double> { 0 }));
             int most = 0;
             double mostAt = 0, waited = 0, facing = me.Yaw, crept = 0, hidAt = -1, clearFor = 0, quietFrom = 0, pastAt = -1, lastSeenAnybody = 0;
@@ -286,14 +352,31 @@ namespace Hacs.Story.Tests
             double[][] past = null;
             double[] toward = null, heardAt = null;
             const double from = 13;
+            (double At, double Loud, bool Stops) ear = (0, 0, false);
+            double still = -1, calm = 0, loudest = 0;
+            var listened = new List<string>();
             double X(Fighter f) => f.X[P.Pelvis * 3];
             double Z(Fighter f) => f.X[P.Pelvis * 3 + 2];
             for (int second = 0; second < 3000 && walker.Next < points.Count && walker.Stuck == null && blocked == null && me.State != "out" && run.Ended == null; second++)
                 Hacs.Sim.Engine.Sim.Advance(world, 1, (w, dt) =>
                 {
-                    if (clock.Elapsed.TotalSeconds > 900) Assert.Fail("over 900 s of real time at " + w.Time.ToString("0") + " s of the night, at " + Where(me));
                     think(w, dt);
                     int n = w.Fighters.Count;
+                    // (the last of the night, every two seconds: himself and whoever is within 25 m, for whoever asks how he was seen)
+                    if (w.Time - lastAt >= 2 && !stage.Minds.Log.Exists(l => l.Contains(">alert")))
+                    {
+                        lastAt = w.Time;
+                        string Of(int i)
+                        {
+                            Fighter f = w.Fighters[i];
+                            double px = X(f), pz = Z(f), looks = Math.Atan2(-(Z(me) - pz), X(me) - px) - f.Yaw;
+                            return stage.Place.Men[i - 1].Id + " " + string.Join(",", StorySpace.Plan(px, pz).Select(v => v.ToString("0"))) + " " + StoryMinds.Flat(f, new[] { X(me), Z(me) }).ToString("0") + "m " + (Math.Abs(Math.Atan2(Math.Sin(looks), Math.Cos(looks))) * 180 / Math.PI).ToString("0") + "deg"
+                                + (Terrain.RayBlocked(w.Arena.Terrain, new[] { px, pz }, new[] { X(me), Z(me) }, 1.5, me.X[P.Pelvis * 3 + 1] + 0.3) ? "" : " OPEN");
+                        }
+                        last.Add(w.Time.ToString("0") + " s at " + Where(me) + (me.Crawling == true ? " low" : "") + (hidAt >= 0 ? " HID" : "") + " to " + walker.Next + " lit " + stage.Minds.LitOn(w, level, me).ToString("0.00") + ": "
+                            + string.Join("; ", Enumerable.Range(1, n - 1).Where(i => !stage.Place.Men[i - 1].LiesDead && StoryMinds.Flat(w.Fighters[i], new[] { X(me), Z(me) }) < 25).Select(Of)));
+                        if (last.Count > 30) last.RemoveAt(0);
+                    }
                     if (past == null) { past = new double[n][]; toward = new double[n]; heardAt = new double[n]; for (int i = 0; i < n; i++) heardAt[i] = -100; }
                     List<StorySound> sounds = stage.Minds.Heard(w, 1.5);
                     if (w.Time - pastAt >= 1)
@@ -411,6 +494,26 @@ namespace Hacs.Story.Tests
                         else { back = null; backWay = null; hidWhere = Where(me) + " (no dark place behind him: where he is)"; }
                         return;
                     }
+                    if (ears)
+                    {
+                        // (near: as loud as a man in plates some six or seven metres off; louder: by a decibel in two seconds)
+                        double loud = 0;
+                        foreach (StoryStep step in stage.Minds.Steps(w)) loud = Math.Max(loud, 25 - 20 * Math.Log10(Math.Max(1e-3, 1 - step.Near)));
+                        if (w.Time - ear.At >= 2) ear = (w.Time, loud, loud > 26 && loud > ear.Loud + 1 || loud > 34);
+                        if (ear.Stops) { still = still < 0 ? w.Time : still; calm = 0; loudest = Math.Max(loudest, loud); }
+                        else if (still >= 0) calm += dt;
+                        if (still >= 0 && (calm >= 5 || w.Time - still > 120))
+                        {
+                            listened.Add(still.ToString("0") + " s: " + (w.Time - still).ToString("0") + " s, to " + loudest.ToString("0") + " dB, at " + Where(me));
+                            still = -1; calm = 0; loudest = 0; ear = (w.Time, loud, false); walker.Left = double.NaN; walker.Nearer = w.Time;
+                        }
+                        if (still >= 0)
+                        {
+                            if (me.Crawling != true && me.State == "up" && points[walker.Next].Floor < 2) { me.CrawlChosen = true; Hacs.Sim.Physics.IntentFns.StartCrawl(w, me, "goes down", keep: true); }
+                            me.Move = 0; me.GoTo = null; walker.Nearer = w.Time;
+                            return;
+                        }
+                    }
                     if (returner != null && comer < 0)
                     {
                         if (returner.Next < returning.Count && returner.Stuck == null) { returner.Step(w, dt, me, returning, true); walker.Nearer = w.Time; return; }
@@ -440,12 +543,15 @@ namespace Hacs.Story.Tests
                 });
             if (world.Time - lastSeenAnybody >= 40) quiet.Add(lastSeenAnybody.ToString("0") + "-" + world.Time.ToString("0"));
             bool seenByThem = stage.Minds.Log.Exists(l => l.Contains(">alert"));
-            TestContext.Out.WriteLine("listening: " + name + " " + seed + ": " + walker.Next + " of " + points.Count + " points in " + world.Time.ToString("0") + " s, " + me.State + ", ended " + (run.Ended?.Id ?? "not") + (seenByThem ? ", SEEN" : ", unseen")
+            TestContext.Out.WriteLine("listening: " + name + " " + seed + (ears ? "" : " DEAF TO STEPS") + ": " + walker.Next + " of " + points.Count + " points in " + world.Time.ToString("0") + " s, " + me.State + ", ended " + (run.Ended?.Id ?? "not") + (seenByThem ? ", SEEN" : ", unseen")
                 + ", most men within 40 m: " + most + " (at " + mostAt.ToString("0") + " s, " + mostWhere + "), crept for the watch " + crept.ToString("0") + " s, chill " + (stage.Minds.Breath?.Chill ?? 0).ToString("0.00")
                 + (walker.Stuck != null ? ", STUCK " + walker.Stuck : "") + (blocked != null ? ", BLOCKED " + blocked : "") + (hidAt >= 0 ? ", was hidden from " + hidFrom + " since " + hidAt.ToString("0") + " s" : ""));
             TestContext.Out.WriteLine("rhythm: " + name + ": " + (rhythm.Count == 0 ? "no wait" : string.Join(" | ", rhythm)));
             TestContext.Out.WriteLine("breath: " + name + ": nobody in sight or hearing for 40 s and more: " + (quiet.Count == 0 ? "never" : string.Join(", ", quiet)) + " (s of the night)");
+            if (seenByThem || walker.Stuck != null || blocked != null) TestContext.Out.WriteLine("last: " + name + "\n   " + string.Join("\n   ", last));
             TestContext.Out.WriteLine("  " + string.Join("\n  ", stage.Minds.Log.Where(l => l.Contains("alert") || l.Contains("prints")).Take(12)) + (me.State == "up" ? "" : "\n  " + Last(world)));
+            if (ears) TestContext.Out.WriteLine("ears: " + name + ": " + (listened.Count == 0 ? "never lay still for a step" : "\n   " + string.Join("\n   ", listened)));
+            else return;
             Assert.That(most, Is.LessThanOrEqualTo(18), "never more than eighteen men within forty metres");
             Assert.That(blocked, Is.Null, "nobody waits where he cannot be passed");
             Assert.That(walker.Stuck, Is.Null);

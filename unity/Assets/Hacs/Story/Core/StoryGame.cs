@@ -32,6 +32,8 @@ namespace Hacs.Story
         public bool Down;
         /// <summary>He is on his hands and knees, or lies.</summary>
         public bool Low;
+        /// <summary>He has stood for two seconds before something he must creep under (StoryMinds.Stooped).</summary>
+        public bool TooLow;
         /// <summary>Down: what killed him ("cold", "blade", "river", "fall", "fire"), for the words say.death.CAUSE; null: not known.</summary>
         public string Cause;
         public int Deaths;
@@ -354,7 +356,7 @@ namespace Hacs.Story
                 Lanterns = run.Stage.Minds.Lanterns(run.Stage.World), Steel = me.Walking != true, Held = new List<string>(run.Facts.Held).ToArray(), AskedAt = ask, Asked = asked,
                 Story = run.Level.Id, Area = run.Facts.Area, Prompt = prompt, Told = told, ToldFrom = from + 1,
                 Bell = StoryClock.BellOfDay(run.Level, run.Facts), Bells = run.Level.Settings.Bells, Tide = StoryClock.Tide(run.Level, run.Facts),
-                WaterLevel = run.Stage.WaterLevel, Low = me.Crawling == true || me.State != "up", Down = run.Down, Cause = run.Down && run.Stage != null ? StoryDeath.Cause(run.Stage.World) : null, Deaths = run.Facts.Deaths, Ended = run.Ended?.Id, Hunted = run.Stage.Minds.AnyAlert(),
+                WaterLevel = run.Stage.WaterLevel, Low = me.Crawling == true || me.State != "up", TooLow = run.Stage.Minds.Stooped >= 2, Down = run.Down, Cause = run.Down && run.Stage != null ? StoryDeath.Cause(run.Stage.World) : null, Deaths = run.Facts.Deaths, Ended = run.Ended?.Id, Hunted = run.Stage.Minds.AnyAlert(),
                 Save = _saved, Saves = _saves, Bouts = _bouts, Open = open.ToArray(), Surf = run.Stage.Minds.Surf(me), Roofed = run.Stage.Minds.Roofed(me), Seen = run.Stage.Minds.InSight(run.Stage.World, run.Level).ToArray(), Steps = run.Stage.Minds.Steps(run.Stage.World).ToArray(), Own = run.Stage.Minds.Own(run.Stage.World, run.Facts),
                 Lit = run.Stage.Minds.LitOn(run.Stage.World, run.Level, me),
             });

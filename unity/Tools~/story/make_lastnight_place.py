@@ -270,15 +270,15 @@ def visit(seconds, back):
     if back: legs += [{"do": "pass", "at": [20.2, 23.6]}, {"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": 5}]
     legs += [{"do": "pass", "at": p} for p in flat(land.way(yard, [24.4, 8.6]))]
     legs += [{"do": "talk", "at": [24.4, 7.4], "seconds": 3}]
-    # (Then the heap in the corner of the yard next door, dung and straw under mats, briskly by the lane and the breach: a mat torn off, the spear put in, and the same on its other side. Whoever left the
-    # house behind them is in the south lane by then, a wall and a dozen metres away, and hears what they would have done with him.)
-    heap, at = {"at": [36.9, 30.2], "size": [2.4, 2.0], "y": [-0.6, 1.0]}, [24.4, 7.4]
-    for by, seconds in (([36.6, 28.5], 3), ([38.6, 29.6], 3)):
-        way = land.way(at, by, near=0.8, round=40)
-        if way is None: raise SystemExit("no way to the heap from %s" % at)
-        legs += [{"do": "pass", "at": p[:2], "pace": 1.0} for p in way[1:-1]]
-        at = way[-1][:2]
-        legs += [{"do": "lift", "at": at, "seconds": seconds, "to": heap["at"], "box": heap, "pace": 1.0}, {"do": "spear", "at": at, "seconds": seconds, "to": heap["at"], "y": 0.2}]
+    # (Then the heap in the corner of the yard next door, dung and straw under mats, briskly by the lane and the breach: twice a mat torn off, and the spear put in. Whoever left the house behind them
+    # is in the south lane by then, a wall and a dozen metres away, and hears what they would have done with him.)
+    heap = {"at": [36.9, 30.2], "size": [2.4, 2.0], "y": [-0.6, 1.0]}
+    one, other = land.at(land.near([36.5, 28.5], 0.0, land.MAN, 0.6)), land.at(land.near([37.9, 28.6], 0.0, land.MAN, 0.6))
+    way = land.way([24.4, 7.4], one, near=0.8, round=40)
+    if way is None: raise SystemExit("no way to the heap")
+    legs += [{"do": "pass", "at": p[:2], "pace": 1.0} for p in way[1:-1]]
+    for do, seconds in (("lift", 4), ("spear", 5), ("lift", 6), ("spear", 5)):
+        legs.append(dict({"do": do, "at": one, "by": other, "seconds": seconds, "to": heap["at"], "pace": 1.0}, **({"box": heap} if do == "lift" else {"y": 0.2})))
     return legs
 
 
@@ -333,10 +333,10 @@ MASK = dict(set="breath-mask", level=50, every=[0.9, 2.2], strokes=1, beat=2.6, 
 round_of("black1", "burnt", "demonOdachi", [[46, 7], [21, 7]], work=MASK)   # (whoever stands in the breach of the family's yard and looks up the lane sees him cross its end, 20 m off, black before the sky)
 # The second goes through a house: the lanes z 99 and x 33, then the yard of the jar terrace, up into its east room under the door's lintel (1.85; he is 1.97 and horned: the horns first, then the plates,
 # then he, bent), stands in the dark and hears, under the next lintel into the hall, stands on its boards, whoever lies under them close beneath him, and off by its open front. No light. It is his
-# round, all night, whoever is there or not. (Out from under him: the way south beneath the hall to the terrace; the kitchen's low hatch, 1.25, is not for him.)
+# round, all night, whoever is there or not. Outside he stands more than a minute and watches the house he has left: whether somebody stirs in it now. (Out from under him: the way south beneath the hall to the terrace; the kitchen's low hatch, 1.25, is not for him.)
 def through_a_house():
     legs = [([33, 99], 0, "pass", 0, None), ([60, 99], 0, "pass", 0, None), ([33, 99], 0, "pass", 0, None), ([33, 66], 0, "pass", 0, None), ([21.6, 66.65], 0, "pass", 0, None),
-            ([24.45, 76.3], 0.85, "listen", 8, [22.0, 77.6]), ([22.0, 76.3], 0.85, "listen", 11, [18.5, 76.4]), ([21.6, 66.65], 0, "listen", 3, [21.5, 74.0])]
+            ([24.45, 76.3], 0.85, "listen", 8, [22.0, 77.6]), ([22.0, 76.3], 0.85, "listen", 11, [18.5, 76.4]), ([21.6, 66.65], 0, "look", 70, [21.5, 74.0])]
     row, (at, y) = [], (legs[-1][0], 0)
     for to, high, do, seconds, facing in legs:
         way = land.way(at, to, ya=y, yb=high, near=0.6, round=30)
