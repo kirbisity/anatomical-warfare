@@ -63,6 +63,8 @@ namespace Hacs.Story
         /// step, half a walk's pace (the held key, the stick pushed half way), is heard a third as far as a walk.
         /// </summary>
         public double Soft = 1.6;
+        /// <summary>The same power for whoever does not mean to be quiet (minds.tread): the watch on its round, whose feet at half a walk's pace are still three quarters as loud.</summary>
+        public double Tread = 0.45;
         /// <summary>
         /// The storm in the watch's rules, both 0 (none) unless the level asks (minds.flash, minds.thunder). Flash: the light a stroke of lightning throws on a man under
         /// the open sky at its brightest (1: as a lamp at his feet), for as long as it lasts and no longer. Thunder: the share of a step's and a deed's reach that the
@@ -129,6 +131,7 @@ namespace Hacs.Story
                     case "glare": c.Glare = row.Value.Number(); break;
                     case "slow_deed": c.SlowDeed = row.Value.Number(); break;
                     case "soft": c.Soft = row.Value.Number(); break;
+                    case "tread": c.Tread = row.Value.Number(); break;
                     case "flash": c.Flash = row.Value.Number(); break;
                     case "thunder": c.Thunder = row.Value.Number(); break;
                     case "search_cone": c.SearchCone = row.Value.Number(); break;
@@ -473,11 +476,12 @@ namespace Hacs.Story
             return pace * (1 + Config.HarnessGain * signs.Harness);
         }
 
-        /// <summary>How far a step is heard (m): by its pace and the harness on the man (0 to 1), times the ground it falls on, less what the rain covers.</summary>
-        public double Step(double speed, bool running, double harness, Fighter on)
+        /// <summary>How far a step is heard (m): by its pace and the harness on the man (0 to 1), times the ground it falls on, less what the rain covers.
+        /// `treads`: he sets his feet down as he likes (the watch on its round: half its pace is three quarters as loud); else a slow step is a quiet one, as the player means it (Soft).</summary>
+        public double Step(double speed, bool running, double harness, Fighter on, bool treads = false)
         {
             if (speed < Config.Still) return 0;
-            double pace = running ? Config.Run : Config.Walk * Math.Pow(Math.Min(1, speed / 1.4), Config.Soft);
+            double pace = running ? Config.Run : Config.Walk * Math.Pow(Math.Min(1, speed / 1.4), treads ? Config.Tread : Config.Soft);
             double wet = Wet(on);
             return pace * (1 + Config.HarnessGain * harness) * (wet > 0 ? Splash(wet) : Place?.NoiseAt(X(on), Z(on), Feet(on) + 0.5)?.Loud ?? 1) * Hush(on);
         }
@@ -538,7 +542,7 @@ namespace Hacs.Story
                 if (man.V == null || man.State == "out") continue;
                 double vx = man.V[P.Pelvis * 3], vz = man.V[P.Pelvis * 3 + 2], speed = Math.Sqrt(vx * vx + vz * vz);
                 GearTraits gear = man.Body?.Gear;
-                double reach = Step(speed, speed >= Config.RunSpeed, gear == null ? 0 : Math.Min(1, gear.ExtraMass / Config.HarnessFull), man);
+                double reach = Step(speed, speed >= Config.RunSpeed, gear == null ? 0 : Math.Min(1, gear.ExtraMass / Config.HarnessFull), man, true);
                 if (reach <= 0) continue;
                 double apart = Apart(me, man);
                 if (apart > reach) continue;

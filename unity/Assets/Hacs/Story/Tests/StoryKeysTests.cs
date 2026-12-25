@@ -187,6 +187,19 @@ namespace Hacs.Story.Tests
                 Fighter sergeant = stage.Man("sergeant");
                 drawn |= stage.Place.AreaAt(sergeant.X[P.Pelvis * 3], sergeant.X[P.Pelvis * 3 + 2], sergeant.X[P.Pelvis * 3 + 1] - 0.9) == "kitchen" || StorySpace.Plan(sergeant.X[P.Pelvis * 3], sergeant.X[P.Pelvis * 3 + 2])[1] > 34;
                 there = held.Count(id => { Fighter man = stage.Man(id); return stage.Place.AreaAt(man.X[P.Pelvis * 3], man.X[P.Pelvis * 3 + 2], man.X[P.Pelvis * 3 + 1] - 0.9) == "kitchen"; });
+                if (seconds == 30)
+                {
+                    // (saved on his way, he goes on from where he is)
+                    StoryMind was = stage.Minds.Of("held-1");
+                    Assert.That(was.Leg, Is.GreaterThan(1));
+                    var place = new StoryStage(StoryFiles.Tables, Level, StoryPlace.Load(StoryFiles.Content, "dunnottar"), StoryCast.Player(StoryFiles.Tables, Level.Settings), 1);
+                    StoryRun loaded = StoryRun.Load(Level, run.Save(), place);
+                    Assert.That(loaded.Remade, Is.False);
+                    Assert.That(place.Minds.Of("held-1").State + place.Minds.Of("held-1").Leg, Is.EqualTo("goes" + was.Leg));
+                    Advance(loaded, 6);
+                    Assert.That(place.Minds.Of("held-1").Leg, Is.GreaterThanOrEqualTo(was.Leg));
+                    Assert.That(place.Minds.Of("held-1").State, Is.EqualTo("goes"));
+                }
                 if (seconds % 10 < 0.5) TestContext.Out.WriteLine(seconds + " s: " + there + " in the kitchen; " + string.Join(" ", held.Select(id => { double[] at = StorySpace.Plan(stage.Man(id).X[P.Pelvis * 3], stage.Man(id).X[P.Pelvis * 3 + 2]); return at[0].ToString("0.0") + "," + at[1].ToString("0.0"); })) + "; the Sergeant " + stage.Minds.Of("sergeant").State);
             }
             TestContext.Out.WriteLine("in the kitchen after " + seconds + " s: " + there + "; " + string.Join(" | ", stage.Minds.Log.Take(30)));
@@ -207,6 +220,7 @@ namespace Hacs.Story.Tests
         public void WhoRestsInTheUndercroftHearsTheRoundComeAndIsFoundIfHeStays()
         {
             StoryRun run = Night(out StoryStage stage);
+            run.Facts.Area = "crypt";
             run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "crypt" });
             StoryMind man = stage.Minds.Of("under-1");
             double heard = -1, light = -1, found = -1;

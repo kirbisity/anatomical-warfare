@@ -279,11 +279,13 @@ place["spots"] = [spot("rest", "kitchen", 195.4, 45.6, KY), spot("take", "bowl",
                   spot("open", "greatchamber-litroom", 213.2, 47.8, UP, area="greatchamber"), spot("open", "greatchamber-litroom", 213.2, 50.4, UP, area="litroom"), spot("open", "lowvault-drain", 215.4, 29.25, 39, area="lowvault")]
 # (the ring hangs at the Sergeant's belt, the lock is on the man in the Hole: level.json names them, the hand finds them)
 # How it sounds under a foot. The household's boards talk, the gallery's most of all, but for a strip along its joists' ends; straw and turf keep quiet.
-place["noise"] = [box(186.2, 213, -3, 40, 44.5, 46.5, name="wet cobble stone", loud=1.2), box(158, 178.5, 4, 50, 46, 48.5, name="lawn grass", loud=0.6),
+# (under the ground a step rings in the vault and down the passages to it: the round is heard coming, and so is he)
+place["noise"] = [box(185.8, 202, -11.3, -5.8, 41.5, 43.8, name="flagstones under the vault", loud=2.2), box(195.8, 197.4, -6, 14.7, 41.5, 44, name="stone passage", loud=2.0), box(197.3, 208.2, 12.5, 20.2, 40.5, 44, name="stone passage", loud=2.0),
+                  box(186.2, 213, -3, 40, 44.5, 46.5, name="wet cobble stone", loud=1.2), box(158, 178.5, 4, 50, 46, 48.5, name="lawn grass", loud=0.6),
                   box(179.4, 185.3, 2.9, 39.1, 49.7, 51, name="gallery boards", loud=2.0), box(179.4, 180.3, 2.9, 39.1, 49.7, 51, name="gallery boards over the wall's head", loud=0.9),
                   box(179.4, 185.3, 2.9, 39.1, 44.5, 46, name="soft straw", loud=0.6), box(187, 209.6, 41, 48, 49.7, 51, name="boards", loud=1.4), box(191, 209.6, 41, 48, 43.5, 45, name="kitchen flags stone", loud=1.0),
                   box(178.5, 222, 1, 57, 55.6, 57.5, name="wet slate stone", loud=1.5), box(196, 211, 49, 56, 50, 56, name="wet slate stone", loud=1.3), box(215.8, 220.4, 25.2, 41, 43.5, 45, name="soft straw", loud=0.7),
-                  box(186, 215, -3, 37, 9, 44, name="wet stone, water going down", loud=1.1), box(193, 210, 19.5, 36.5, 9.5, 11.5, name="soft straw", loud=0.5), box(211.8, 218.2, 49.6, 56, 49.7, 51, name="boards", loud=1.6), box(179.4, 188, -2.3, 2, 49.7, 51, name="boards", loud=1.5)]
+                  box(186, 215, -3, 37, 9, 40.4, name="wet stone, water going down", loud=1.1), box(193, 210, 19.5, 36.5, 9.5, 11.5, name="soft straw", loud=0.5), box(211.8, 218.2, 49.6, 56, 49.7, 51, name="boards", loud=1.6), box(179.4, 188, -2.3, 2, 49.7, 51, name="boards", loud=1.5)]
 place["covered"] = [box(178.5, 222, 2, 49, 49.6, 55.4), box(211, 222, 42, 57, 49.6, 55.4), box(178.5, 186.2, 2, 40, 42, 49.6), box(186.2, 211.2, 40, 49, 43, 49.6), box(213, 222, -3, 42, 43, 49.6), box(211.2, 222, 24.2, 48.5, 44, 48),
                     box(178.5, 188.5, -3, 2, 44, 53.4), box(178.5, 222, -3, 46.5, 3, 44.4)]
 # Every light has an owner and a reason. The gallery's candles stand in its windows; the lamp in the wing is trimmed each night to be seen.

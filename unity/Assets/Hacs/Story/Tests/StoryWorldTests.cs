@@ -277,6 +277,8 @@ namespace Hacs.Story.Tests
             Put(stage, null, 0.5, -5, East);
             stage.Step(run);
             World before = stage.World;
+            // (nobody rests while he is hunted: whoever saw him put there is calm again)
+            foreach (StoryMind mind in stage.Minds.Minds) if (mind.State == "alert") mind.State = "post";
             Assert.That(run.Context().ToString(), Is.EqualTo("!raise").Or.EqualTo("rest"));
             run.Do(run.Moves().Find(m => m.Kind == StoryMoveKind.Rest));
             Assert.That(stage.World, Is.Not.SameAs(before), "the watch relieved: the world made anew");
