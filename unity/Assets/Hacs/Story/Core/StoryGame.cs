@@ -60,6 +60,8 @@ namespace Hacs.Story
         /// <summary>Where the player's head is [x, y, z] (the ear's place); the men asleep within hearing [x, y, z, whose]; the man a deed waits for (bound, alive, not yet freed) [x, y, z], or null.</summary>
         public double[] Ear;
         public double[][] Asleep;
+        /// <summary>The men whose work is heard now: their hands [x, y, z, whose].</summary>
+        public double[][] Working;
         public double[] Bound;
         /// <summary>How many bouts this story has begun (a rest or a waking begins one): the screen fades over the change.</summary>
         public int Bouts;
@@ -261,7 +263,7 @@ namespace Hacs.Story
             if (leftsAsked != _leftAsked) { _leftAsked = leftsAsked; _left = run.Left(); }
             _link.Publish(new StoryView
             {
-                Ear = new[] { me.X[Hacs.Sim.P.Head * 3], me.X[Hacs.Sim.P.Head * 3 + 1], me.X[Hacs.Sim.P.Head * 3 + 2] }, Asleep = run.Stage.Minds.Asleep(run.Stage.World), Bound = run.Stage.Bound(run.Facts),
+                Ear = new[] { me.X[Hacs.Sim.P.Head * 3], me.X[Hacs.Sim.P.Head * 3 + 1], me.X[Hacs.Sim.P.Head * 3 + 2] }, Asleep = run.Stage.Minds.Asleep(run.Stage.World), Working = run.Stage.Minds.AtWork(run.Stage.World), Bound = run.Stage.Bound(run.Facts),
                 Left = _left, LeftAsked = _leftAsked, Card = run.Ended != null ? run.Card().ToArray() : null, Found = run.Seen().ToArray(),
                 Why = _why,
                 Lanterns = run.Stage.Minds.Lanterns(run.Stage.World), Steel = me.Walking != true, Held = new List<string>(run.Facts.Held).ToArray(), AskedAt = ask, Asked = asked,

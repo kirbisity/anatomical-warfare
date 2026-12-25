@@ -51,6 +51,7 @@ namespace Hacs.Player
             if (!ReferenceEquals(_made, sound))
             {
                 _made = sound;
+                if (HacsAudio.Recordings) sound.Clips.OpenStory();
                 sound.Make("story-bell", StoryTones.Bell(), StoryTones.Rate);
                 sound.Make("story-slab", StoryTones.Slab(), StoryTones.Rate);
                 for (int i = 0; i < 4; i++) sound.Make("story-snore-" + i, StoryTones.Snore(i), StoryTones.Rate);
@@ -67,6 +68,8 @@ namespace Hacs.Player
             {
                 // (a recording made for it first; then what there is; a tone of the game's own where nothing is. A recording is played at its own speed.)
                 bool better = s.Better != null && sound.HasSet(s.Better);
+                // (nothing in its place: a sound the game has as a recording alone, while those are off or still loading)
+                if (!better && s.Tone == null && (s.Set == null || HacsAudio.Recorded(s.Set) || !SampleBank.Sets.ContainsKey(s.Set))) continue;
                 string name = better ? s.Better : s.Tone ?? s.Set;
                 Asked.TryGetValue(name, out int before);
                 Asked[name] = before + 1;
@@ -77,6 +80,7 @@ namespace Hacs.Player
         private void OnDestroy()
         {
             HacsAudio.Air = null;
+            if (HacsAudio.Current != null && HacsAudio.Current.Clips != null) HacsAudio.Current.Clips.CloseStory();
         }
     }
 }

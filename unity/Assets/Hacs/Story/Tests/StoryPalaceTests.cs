@@ -60,10 +60,10 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
-        public void EveryLinkOfTheLevelIsBuiltButTheOneKeptBack()
+        public void EveryLinkOfTheLevelIsBuilt()
         {
             var built = new HashSet<string>();
-            foreach (string part in new[] { "place.json", "place-top.json", "place-sea.json", "place-palace.json" })
+            foreach (string part in new[] { "place.json", "place-top.json", "place-sea.json", "place-palace.json", "place-deep.json" })
             {
                 DataNode proof = Proof(part);
                 for (int i = 0; i < proof["walks"].Count; i++) built.Add(proof["walks"][i]["link"].Text());
@@ -71,8 +71,7 @@ namespace Hacs.Story.Tests
             }
             foreach (StoryLink link in Level.Links)
             {
-                if (built.Contains(link.Key) || built.Contains(link.B + "-" + link.A)) continue;
-                Assert.That(Level.Area(link.B).Secret, Is.True, "the way " + link.Key + " is not built");
+                Assert.That(built.Contains(link.Key) || built.Contains(link.B + "-" + link.A), Is.True, "the way " + link.Key + " is not built");
             }
         }
 

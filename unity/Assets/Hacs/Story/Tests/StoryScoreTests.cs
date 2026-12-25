@@ -188,6 +188,21 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void TheSmithsHammerIsHeardInSpellsAndNotWhenHeIsTroubled()
+        {
+            int smith = Place.Men.FindIndex(m => m.Id == "smith");
+            double[] post = Place.Men[smith].Post;
+            StoryView yard = Card("stables");
+            yard.Ear = new[] { post[0] + 5, post[1] + 1.6, post[2] };
+            yard.Working = new[] { new[] { post[0], post[1] + 1, post[2], smith + 1.0 } };
+            var sounds = new StoryScore(Level, Place, Place.Hung);
+            var heard = new List<StoryCue>();
+            for (int i = 0; i < 1200; i++) sounds.Plan(yard, 0.1, heard);
+            Assert.That(heard.Count(s => s.Set == "hammer"), Is.InRange(15, 40), "five strokes and a rest, over two minutes");
+            Assert.That(heard.Where(s => s.Set == "hammer").All(s => s.Through.Loss < 1), Is.True, "nothing between them");
+        }
+
+        [Test]
         public void AStormIsHeardByWhereHeStandsAndItsThunderByHowFarItIs()
         {
             var sounds = new StoryScore(Level, Place, null);

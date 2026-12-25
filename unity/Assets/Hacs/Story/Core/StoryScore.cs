@@ -46,6 +46,7 @@ namespace Hacs.Story
         private int _bouts = -1;
         private readonly HashSet<string> _open = new HashSet<string>();
         private readonly Dictionary<int, double> _breath = new Dictionary<int, double>();
+        private readonly Dictionary<int, double> _work = new Dictionary<int, double>();
         private double _groan = 4, _drip = 1;
         private uint _dice = 7;
 
@@ -96,10 +97,12 @@ namespace Hacs.Story
                         into.Add(new StoryCue { Tone = "bell", Better = "churchbell", Cause = "bell", At = _bell, Level = BellLevel, After = 0.8 + i * Between, Speed = 1, Dull = now.Roofed ? 1400 : double.NaN, Far = true });
                 _bouts = now.Bouts;
                 _breath.Clear();
+                _work.Clear();
             }
             Doors(now, anew, into);
             if (now.Down || now.Ended != null) return;
             Sleepers(now, dt, into);
+            Work(now, dt, into);
             Hole(now, dt, into);
             Water(now, dt, into);
         }
@@ -128,7 +131,6 @@ namespace Hacs.Story
                 else if (door.Stone == "flags" || door.Stone == "brick")
                 {
                     sound.Tone = "slab";
-                    sound.Better = "slab";
                     sound.Level = SlabLevel;
                     into.Add(sound);
                 }
@@ -170,6 +172,26 @@ namespace Hacs.Story
                     next = 4.3 + 0.35 * (id % 4) + 0.5 * Unit();
                 }
                 _breath[id] = next;
+            }
+        }
+
+        // A man at his work: so many strokes, then a while of none.
+        private void Work(StoryView now, double dt, List<StoryCue> into)
+        {
+            if (now.Working == null) return;
+            foreach (double[] man in now.Working)
+            {
+                int id = (int)man[3];
+                StoryWork work = _place.Men[id - 1].Work;
+                if (!_work.TryGetValue(id, out double next)) next = work.Least * 0.5;
+                next -= dt;
+                if (next <= 0)
+                {
+                    for (int i = 0; i < work.Strokes; i++)
+                        into.Add(new StoryCue { Set = work.Set, Better = work.Set, Cause = "man " + id, At = new[] { man[0], man[1], man[2] }, Level = work.Level - 3 * Unit(), After = i * work.Beat * (0.96 + 0.08 * Unit()), Speed = 1, Dull = double.NaN });
+                    next = work.Strokes * work.Beat + work.Least + (work.Most - work.Least) * Unit();
+                }
+                _work[id] = next;
             }
         }
 
@@ -258,7 +280,7 @@ namespace Hacs.Story
                 case "mats": cue.Tone = "mats"; cue.Better = "mat"; return true;
                 case "kneel": cue.Set = "bodyfall"; cue.Speed *= 1.25; cue.Dull = 1200; return true;
                 case "spear": cue.Set = "stab"; cue.Better = "straw-stab"; return true;
-                case "breath": cue.Set = "breath-male-out"; return true;
+                case "breath": cue.Set = "breath-male-out"; cue.Better = "breath-fear-male"; return true;
                 case "gasp": cue.Set = "breath-male-in"; cue.Better = "gasp-male"; cue.Speed *= 1.1; return true;
                 case "beam": cue.Set = "break"; cue.Better = "beam"; cue.Speed *= 0.62; return true;
                 case "shutter": cue.Set = "door-slam"; cue.Better = "shutter"; cue.Speed *= 1.35; return true;

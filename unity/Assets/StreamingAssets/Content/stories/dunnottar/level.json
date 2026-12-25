@@ -433,6 +433,26 @@
       "kind": "look"
     },
     {
+      "id": "wet_stair",
+      "kind": "look"
+    },
+    {
+      "id": "tide_line",
+      "kind": "look"
+    },
+    {
+      "id": "pattens",
+      "kind": "look"
+    },
+    {
+      "id": "rope_block",
+      "kind": "look"
+    },
+    {
+      "id": "wet_creel",
+      "kind": "look"
+    },
+    {
       "id": "his_face",
       "kind": "look",
       "of": "brother",

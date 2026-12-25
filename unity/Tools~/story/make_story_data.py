@@ -135,7 +135,7 @@ level["triggers"] = [
 word("say.begin", "“He has your face. Bring it out by morning and your bairns eat.”", "“他长着你的脸。天亮前把他带出来，你的孩子就有饭吃。”")
 word("say.see_rock", "One window is lit, high on the north-east cliff. Every man on the rock faces it.", "东北崖高处，只有一扇窗亮着。礁岩上人人都朝着它。")
 word("say.hear_hole", "A chest. A lamp. A groan comes up the chute.", "一只箱子。一盏灯。呻吟声顺着滑道传上来。")
-word("say.read_cell", "A rope and block, a wet creel, slit wool sacks. They are already gone.", "滑车和绳子，一只湿鱼篓，割开的羊毛袋。它们早就走了。")
+word("say.read_cell", "A cave, and the sea in it. Somebody has worked here by candlelight, and gone.", "一个洞，海在里面。有人在这里点着蜡烛做过活，已经走了。")
 word("say.empty_branks", "The branks lie in the straw as they lay.", "铁口枷照原样躺在稻草里。")
 word("say.ebb", "The sea has turned. The stones under you are coming up out of it.", "潮水回头了。脚下的石头正一块块露出来。")
 word("say.rest", "You sit by the fire. A bell goes by; the watch is relieved.", "你在火边坐下。一声钟过去，岗哨换了班。")
