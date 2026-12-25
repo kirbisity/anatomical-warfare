@@ -111,7 +111,11 @@ namespace Hacs.Sim.Physics
                 if (ReferenceEquals(other, horse)) continue;
                 // As it was seen to go a moment ago: the turn and the change of pace it has made since are not yet taken in.
                 bool lies = other.State != "up";
-                double yaw = lies ? other.Yaw : other.SeenYaw ?? other.Yaw, goes = lies ? other.Speed : other.SeenSpeed ?? other.Speed;
+                double goes = lies ? other.Speed : other.SeenSpeed ?? other.Speed;
+                // (Far past where Keep would drop it, whatever its shape, each body within two of its heights of its own middle: not reckoned out.)
+                double dx = other.At[0] - horse.At[0], dz = other.At[1] - horse.At[1], far = (pace + Math.Abs(goes)) * look + Clear.Room + 4 * (horse.Withers + other.Withers);
+                if (dx * dx + dz * dz > far * far) continue;
+                double yaw = lies ? other.Yaw : other.SeenYaw ?? other.Yaw;
                 double ox = JsMath.Cos(yaw), oz = -JsMath.Sin(yaw);
                 BodyOf(other, out double longOther, out double middleOther);
                 double rx = other.At[0] + JsMath.Cos(other.Yaw) * middleOther - x, rz = other.At[1] - JsMath.Sin(other.Yaw) * middleOther - z;
@@ -132,6 +136,8 @@ namespace Hacs.Sim.Physics
             for (int k = 0; k < TurnsTried; k++)
             {
                 double tried = TurnTried(k);
+                // (A turn costs its own size at the least, and the rest are wider: none of them can be better.)
+                if (Math.Abs(tried) >= best) break;
                 double cost = Clear.PerMetre * InTheWay(near, count, pace, MeanWay(horse.Yaw, heading + tried, comesRound), halfLong, halfBroad, look, out _, out _) + Math.Abs(tried) + (tried * held < 0 ? Clear.Change : 0);
                 if (cost < best - 1e-9)
                 {
