@@ -261,6 +261,7 @@ namespace Hacs.Story
                 StoryMan man = place.Men[i];
                 minds.Minds.Add(new StoryMind { Tracker = man.Tracks != null ? new StoryTracker { After = man.Tracks.Value } : null, Id = man.Id, Fighter = i + 1, Kind = man.Kind, Post = man.Post, Facing = man.Facing, Patrol = man.Patrol, Lantern = man.Lantern, Lies = man.Sleeps, State = man.LiesDead ? "dead" : man.Sleeps ? "sleep" : man.Patrol != null && man.Patrol.Count > 1 ? "patrol" : "post", Since = world.Time });
             }
+            minds.Prints.Trodden = place.Trodden;
             minds.Hold(world);
             return minds;
         }
@@ -856,7 +857,7 @@ namespace Hacs.Story
                             Set(world, mind, fighter, "search", "heard him");
                         }
                         else if (mind.State == "return" && mind.Trail.Back(world, fighter, Config.HomePace)) { }
-                        else if (mind.State == "return" && mind.Search != null) Set(world, mind, fighter, "patrol", "back to the search");
+                        else if (mind.State == "return" && (mind.Search != null || mind.Tracker != null)) Set(world, mind, fighter, "patrol", "back to the search");
                         else if (mind.State == "patrol" && mind.Search != null) mind.Search.Move(world, this, mind, fighter);
                         else if (mind.State == "return")
                         {

@@ -40,6 +40,13 @@ namespace Hacs.Player
 
         private List<string> Ending(StoryView view)
         {
+            // (an ending that names its own card, line by line, has that one)
+            if (view.Card != null && view.Card.Length > 0)
+            {
+                var own = new List<string>();
+                foreach (string key in view.Card) if (Say(key) is string said) own.Add(said);
+                return own;
+            }
             List<string> lines = Lines("card.end." + view.Ended);
             lines.AddRange(Lines("card.end"));
             return lines;

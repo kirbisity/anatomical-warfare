@@ -194,6 +194,31 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void WhoGoesBackInHisOwnStepsSendsTheTrackerToTheEndOfTheLineFirst()
+        {
+            // Twelve metres east and eight back in the same steps, then off the snow. (He finds the line where it begins, early: only its beginning is near his round.)
+            const string tracker = "{\"id\":\"t\",\"preset\":\"yari\",\"post\":[-15,0,-18],\"facing\":0,\"tracks\":0,\"patrol\":[[-15,-18],[-15,-8]]}";
+            StoryRun run = Snow(out StoryStage stage, "", Pair + "," + tracker);
+            foreach (string other in new[] { "a1", "a2" }) stage.Man(other).State = "out";
+            Fighter man = stage.Man("t");
+            Action keep = Kept(stage, 35, 25, 0, true);
+            List<double[]> prints = stage.Minds.Prints.Prints;
+            for (double d = 0; d < 20; d += 0.65) prints.Add(new[] { -15 + (d < 12 ? d : 24 - d), -12, d / 1.2 - 60 });
+            double turn = 99, ended = double.NaN, turned = double.NaN;
+            Advance(run, 110, () =>
+            {
+                keep();
+                double far = StoryMinds.Flat(man, new double[] { -3, -12 });
+                turn = Math.Min(turn, far);
+                if (far < 2.5 && double.IsNaN(turned)) turned = stage.World.Time;
+                if (!double.IsNaN(turned) && double.IsNaN(ended) && StoryMinds.Flat(man, new double[] { -10.7, -12 }) < 1.5) ended = stage.World.Time;
+            });
+            TestContext.Out.WriteLine("night: doubled back, he came to " + turn.ToString("0.0") + " m of the turn at " + turned.ToString("0") + " s and to where the steps end at " + ended.ToString("0") + " s; " + string.Join(" | ", stage.Minds.Log));
+            Assert.That(turn, Is.LessThan(2.5), "to the end of the line");
+            Assert.That(ended, Is.GreaterThan(turned), "and back along it");
+        }
+
+        [Test]
         public void ThePlayerLeavesPrintsInTheSnow()
         {
             StoryRun run = Snow(out StoryStage stage, "", Pair + ",{\"id\":\"t\",\"preset\":\"yari\",\"post\":[38,0,28],\"facing\":0,\"tracks\":999}");

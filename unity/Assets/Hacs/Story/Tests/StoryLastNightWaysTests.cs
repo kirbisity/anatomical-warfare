@@ -29,8 +29,9 @@ namespace Hacs.Story.Tests
             World world = stage.World;
             Fighter me = world.Fighters[0];
             int next = 0;
-            double nearer = 0, left = double.NaN, creeping = 0;
-            string stuck = null;
+            double nearer = 0, left = double.NaN, creeping = 0, warmed = 0;
+            string stuck = null, chills = "";
+            bool warms = false;
             var clock = System.Diagnostics.Stopwatch.StartNew();
             Think think = stage.Thinker(run, null);
             for (int second = 0; second < 1500 && next < points.Count && stuck == null && me.State != "out"; second++)
@@ -39,8 +40,12 @@ namespace Hacs.Story.Tests
                     if (clock.Elapsed.TotalSeconds > 120) Assert.Fail("over 120 s of real time at " + w.Time.ToString("0") + " s of the night");
                     think(w, dt);
                     if (next >= points.Count) return;
+                    // (Whoever is cold and comes by coals stays at them until his hands are warm again, as a player would who sees his breath and his fingers go.)
+                    double chill = Hacs.Sim.Physics.Afflictions.ChillOf(me);
+                    if (w.Climate.Air > 7 && (warms || chill > 0.45) && chill > 0.2) { warms = true; warmed += dt; nearer = w.Time; me.Move = 0; me.GoTo = null; return; }
+                    warms = false;
                     double far = StoryMinds.Flat(me, points[next].At);
-                    while (next < points.Count && far < (points[next].Low ? 0.35 : 0.5)) { next++; left = double.NaN; if (next < points.Count) far = StoryMinds.Flat(me, points[next].At); }
+                    while (next < points.Count && far < (points[next].Low ? 0.35 : 0.5)) { next++; if (next % 5 == 0) chills += " " + next + ":" + chill.ToString("0.00"); left = double.NaN; if (next < points.Count) far = StoryMinds.Flat(me, points[next].At); }
                     if (next >= points.Count) { me.Move = 0; me.GoTo = null; return; }
                     if (!(far > left - 0.1)) { left = far; nearer = w.Time; }
                     else if (w.Time - nearer > 25) stuck = "before point " + next + " (" + points[next].Plan + (points[next].Low ? ", creeping" : "") + "), at " + string.Join(",", StorySpace.Plan(me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2]).Select(v => v.ToString("0.0"))) + " hips " + me.X[P.Pelvis * 3 + 1].ToString("0.00") + " " + me.State + (me.Crawling == true ? " crawling" : "");
@@ -52,7 +57,7 @@ namespace Hacs.Story.Tests
                     me.GoTo = new[] { points[next].At[0], 0, points[next].At[1] };
                     me.Move = 1;
                 });
-            TestContext.Out.WriteLine("way: " + name + " " + who + ": " + next + " of " + points.Count + " points in " + world.Time.ToString("0") + " s, creeping " + creeping.ToString("0") + " s, " + me.State + (stuck != null ? ", STUCK " + stuck : "") + (me.State == "up" ? "" : "; " + string.Join(" | ", world.Events.Skip(Math.Max(0, world.Events.Count - 8)).Select(e => e.Time.ToString("0.0") + " " + e.Kind + " " + string.Join("/", e.Effects ?? new List<string>())))));
+            TestContext.Out.WriteLine("way: " + name + " " + who + ": " + next + " of " + points.Count + " points in " + world.Time.ToString("0") + " s, creeping " + creeping.ToString("0") + " s, warming " + warmed.ToString("0") + " s, chill" + chills + ", " + me.State + (stuck != null ? ", STUCK " + stuck : "") + (me.State == "up" ? "" : "; " + string.Join(" | ", world.Events.Skip(Math.Max(0, world.Events.Count - 8)).Select(e => e.Time.ToString("0.0") + " " + e.Kind + " " + string.Join("/", e.Effects ?? new List<string>())))));
             Assert.That(stuck, Is.Null);
             Assert.That(me.State, Is.Not.EqualTo("out"));
             Assert.That(next, Is.EqualTo(points.Count));
