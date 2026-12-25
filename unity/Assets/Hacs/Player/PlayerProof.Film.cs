@@ -15,11 +15,11 @@ using UnityEngine;
 namespace Hacs.Player
 {
     /// <summary>
-    /// <c>-hacsWalk film -hacsShots FILE [-hacsShotsOut DIR] [-hacsShotsOnly a,b] [-hacsShotsEvery N] [-hacsShotsHold] [-hacsShotsJpg [QUALITY]] [-hacsShotsSound [-hacsShotsTone]]</c>: a list of shots (ShotList) written as numbered pictures, for our own films. It only records: the
+    /// <c>-hacsWalk film -hacsShots FILE [-hacsShotsOut DIR] [-hacsShotsOnly a,b] [-hacsShotsEvery N] [-hacsShotsHold] [-hacsShotsJpg [QUALITY]] [-hacsShotsSound [-hacsShotsTone] [-hacsShotsNoClock]]</c>: a list of shots (ShotList) written as numbered pictures, for our own films. It only records: the
     /// fight is the menu's own duel at a seed, fought to its end by the simulation, then watched again in photo mode's replay with the shot's camera. Time is counted in frames, so the same
     /// list gives the same fight and camera on any run. Every N: only each Nth picture (a look at the cameras). Hold: the fight kept after the last shot, and a shot whose words change in FILE
     /// taken again at once, till DIR/stop is there. Sound: what the game sounds like as the shot is watched, as long as its pictures to the sample (DIR/SHOT/sound.wav), and nothing from the
-    /// speakers; a shot whose sound is silent is a fault. Tone: a plain tone of 440 Hz under the first shot, to tell a dead recorder from sounds of ours that do not play. A shot's pictures are DIR/SHOT/00001.png on; ffmpeg.txt has the line that joins them.
+    /// speakers; a shot whose sound is silent is a fault. Tone: a plain tone of 440 Hz under the first shot, to tell a dead recorder from sounds of ours that do not play. NoClock: a silent shot is not watched again in real time, the one pass that has the speakers' device up (its tap keeps them silent; for a run nobody may hear). A shot's pictures are DIR/SHOT/00001.png on; ffmpeg.txt has the line that joins them.
     /// </summary>
     public sealed partial class PlayerProof
     {
@@ -257,7 +257,8 @@ namespace Hacs.Player
                 _toned = true;
                 string wav = Path.Combine(own, "sound.wav");
                 Note("with the pictures: " + _filmSound.Write(wav, out bool heard));
-                if (!heard)
+                if (!heard && Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsShotsNoClock") >= 0) silent = "the shot is silent with its pictures, and was not watched by the clock (-hacsShotsNoClock)";
+                else if (!heard)
                 {
                     // (the renderer gave nothing: the shot is watched once more by the clock, as a player watches it in photo mode, and what the listener hears is kept)
                     yield return FilmHeard(shot, list, hud);
