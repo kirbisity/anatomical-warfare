@@ -274,6 +274,7 @@ namespace Hacs.Player
             }
             if (!ReferenceEquals(bout, _bout)) NewBout(bout);
             Away(watch);
+            MeasureQuality(watch, bout);
             ReadKeys(watch);
             PadPanels(watch);
             HudKit.Show(_root, !_photo);

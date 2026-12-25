@@ -45,6 +45,9 @@ namespace Hacs.Menu.UI
         /// </summary>
         public static Func<Strings, VisualElement> HitFeelSection;
 
+        /// <summary>The step the quality "auto" stands at on this machine ("high", "medium", "low"), told by the player's assembly; null: not told (a phone).</summary>
+        public static Func<string> AutoNow;
+
         /// <summary>The fight's keys and the battle screen's choices, made by the player's assembly (this one cannot see the fight's input), null where there is none.</summary>
         public static Func<Strings, VisualElement> KeysSection;
 
@@ -168,16 +171,21 @@ namespace Hacs.Menu.UI
         private VisualElement DisplayRow(DisplaySetting setting)
         {
             string held = _read(setting);
-            var options = new string[setting.Values.Count];
+            IReadOnlyList<string> values = DisplaySettings.Offered(setting, Application.isMobilePlatform, held);
+            var options = new string[values.Count];
             int on = 0;
             for (int i = 0; i < options.Length; i++)
             {
-                options[i] = _strings.T(DisplaySettings.NameKey(setting, setting.Values[i]));
-                if (setting.Values[i] == held) on = i;
+                options[i] = _strings.T(DisplaySettings.NameKey(setting, values[i]));
+                if (values[i] == held) on = i;
             }
-            VisualElement row = Row(_strings.T(setting.TitleKey), _strings.T(setting.NoteKeyOf(held)), options, on, i =>
+            string note = _strings.T(setting.NoteKeyOf(held));
+            // (what auto has come to on this machine: said here, never in a fight)
+            string auto = setting == DisplaySettings.Quality && held == "auto" ? AutoNow?.Invoke() : null;
+            if (auto != null) note += " " + HudWords.Of(_strings.Lang, "quality.auto." + auto);
+            VisualElement row = Row(_strings.T(setting.TitleKey), note, options, on, i =>
             {
-                DisplayPicked?.Invoke(setting, setting.Values[i]);
+                DisplayPicked?.Invoke(setting, values[i]);
                 Bind();
             });
             row.name = "row-" + setting.Id;

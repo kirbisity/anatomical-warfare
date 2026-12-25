@@ -496,7 +496,7 @@ namespace Hacs.Menu.UI
         {
             var screen = new SettingsScreen(settingsLayout, _strings, _motion, OsMotion.Reduced(), setting => DisplaySettings.Read(new PlayerPrefsStore(), setting, Motion.IsReduced(_motion, OsMotion.Reduced())));
             screen.Back += Back;
-            screen.DisplayPicked += (setting, value) => { DisplaySettings.Write(new PlayerPrefsStore(), setting, value); PlayerPrefs.Save(); };
+            screen.DisplayPicked += (setting, value) => { DisplaySettings.Write(new PlayerPrefsStore(), setting, value); if (setting == DisplaySettings.Quality && value == "auto") PlayerPrefs.DeleteKey(PrefKeys.QualityAuto); PlayerPrefs.Save(); };
             screen.BenchChosen += () => StartGame(GameRequest.Bench(BenchUnit));
             screen.FaceChosen += () => { if (FaceRequested != null) FaceRequested(this); else Debug.Log("[menu] the face customiser is not in this build"); };
             screen.LangPicked += SetLang;

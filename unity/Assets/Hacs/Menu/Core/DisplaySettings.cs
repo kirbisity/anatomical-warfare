@@ -63,6 +63,15 @@ namespace Hacs.Menu
         /// <summary>target (Body) | buttons; default target. The names are `menu.controls.body` and `menu.controls.buttons`, the note one for both.</summary>
         public static readonly DisplaySetting Controls = new DisplaySetting("controls", PrefKeys.FightControls, new[] { "target", "buttons" }, "target", "settings.controls", "menu.controls", "menu.controls.title");
 
+        /// <summary>The values a row offers: a PC has no use for the phone's lowest picture, unless it is what stands.</summary>
+        public static IReadOnlyList<string> Offered(DisplaySetting setting, bool phone, string held)
+        {
+            if (setting != Quality || phone || held == "phonelow") return setting.Values;
+            var values = new List<string>(setting.Values);
+            values.Remove("phonelow");
+            return values;
+        }
+
         /// <summary>The settings in the page's order.</summary>
         public static readonly IReadOnlyList<DisplaySetting> All = new[] { Quality, DynamicResolution, MotionBlur, Cloth, CameraBreath, CameraView, Controls };
 

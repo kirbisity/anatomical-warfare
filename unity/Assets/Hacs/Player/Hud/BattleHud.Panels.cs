@@ -123,13 +123,14 @@ namespace Hacs.Player
             foreach (DisplaySetting setting in DisplaySettings.All)
             {
                 DisplaySetting each = setting;
-                var values = new string[each.Values.Count];
-                var names = new string[values.Length];
-                for (int i = 0; i < values.Length; i++) { values[i] = each.Values[i]; names[i] = words.T(DisplaySettings.NameKey(each, values[i])); }
                 string held = PlayerPrefs.GetString(each.PrefKey, "");
+                var values = new System.Collections.Generic.List<string>(DisplaySettings.Offered(each, Application.isMobilePlatform, held)).ToArray();
+                var names = new string[values.Length];
+                for (int i = 0; i < values.Length; i++) names[i] = words.T(DisplaySettings.NameKey(each, values[i]));
                 VisualElement row = KeySettingsRows.Choice(_lang, "row-" + each.Id, each.TitleKey, values, names, each.Has(held) ? held : each.Fallback, v =>
                 {
                     if (each == DisplaySettings.Controls && _touch != null) _touch.Choose(v); else PlayerPrefs.SetString(each.PrefKey, v);
+                    if (each == DisplaySettings.Quality && v == "auto") PlayerPrefs.DeleteKey(PrefKeys.QualityAuto);
                 });
                 row.Q<Label>(className: "row-title").text = words.T(each.TitleKey).ToUpperInvariant();
                 _sideBody.Add(row);
