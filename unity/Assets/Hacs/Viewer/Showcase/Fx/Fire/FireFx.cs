@@ -18,6 +18,8 @@ namespace Hacs.Viewer.Showcase.Fx
             public float Size = 1f;
             /// <summary>(12-25) A low bank of smoke: stood and stepped only while the eye is within <see cref="BankRange"/> of it. Away: has it been put away.</summary>
             public bool Bank, Away;
+            /// <summary>(12-25) How much of its flame is drawn for its nearness to the eye (1: all): <see cref="NearFrom"/>.</summary>
+            public float Near = 1f;
         }
 
         private readonly GameObject _root;
@@ -218,6 +220,39 @@ namespace Hacs.Viewer.Showcase.Fx
                 var fn = f.Foot.noise; fn.enabled = true; fn.strength = 0.22f; fn.frequency = 0.15f; fn.scrollSpeed = 0.05f;
                 f.Foot.GetComponent<ParticleSystemRenderer>().sortingFudge = 3.5f;
             }
+            if (glow >= 1f && lit != null && BankAsh > 0f)
+            {
+                // (what a bed of coals sends up: flecks of ash, grey in the coals' light, lifted a little and carried off with the smoke; and now and then one that
+                // still glows, red, climbing quicker and going out within a man's height. Over the bed only)
+                f.Smoke = FxParts.Make(f.Root, "Ash", _smoke, 40, 0.004f);
+                var am = f.Smoke.main;
+                am.startLifetime = new ParticleSystem.MinMaxCurve(5f, 9f);
+                am.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.03f);
+                am.startColor = new ParticleSystem.MinMaxGradient(new Color(0.32f, 0.27f, 0.25f, 0.85f), new Color(0.5f, 0.42f, 0.38f, 0.85f));
+                var ae = f.Smoke.emission; ae.enabled = true; ae.rateOverTime = 4f * BankAsh;
+                var ashShape = f.Smoke.shape; ashShape.enabled = true; ashShape.shapeType = ParticleSystemShapeType.Box; ashShape.scale = new Vector3(size.x * 0.4f, 0.2f, size.z * 0.4f); ashShape.position = new Vector3(0, -size.y * 0.5f + 0.3f, 0);
+                var av = f.Smoke.velocityOverLifetime;
+                av.enabled = true; av.space = ParticleSystemSimulationSpace.World;
+                av.x = new ParticleSystem.MinMaxCurve(ColumnLean.x * 0.08f * BankDrift, ColumnLean.x * 0.2f * BankDrift);
+                av.y = new ParticleSystem.MinMaxCurve(0.08f, 0.32f);
+                av.z = new ParticleSystem.MinMaxCurve(ColumnLean.y * 0.08f * BankDrift, ColumnLean.y * 0.2f * BankDrift);
+                var an = f.Smoke.noise; an.enabled = true; an.strength = 0.35f; an.frequency = 0.5f; an.scrollSpeed = 0.3f;
+                FxParts.FadeOut(f.Smoke, 0.6f);
+                f.Embers = FxParts.Make(f.Root, "Ash aglow", _ember, 6, -0.01f);
+                var em = f.Embers.main;
+                em.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 3.2f);
+                em.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.04f);
+                em.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.28f, 0.06f, 0.9f), new Color(1f, 0.45f, 0.12f, 0.9f));
+                var ee = f.Embers.emission; ee.enabled = true; ee.rateOverTime = 0.25f * BankAsh;
+                var es = f.Embers.shape; es.enabled = true; es.shapeType = ParticleSystemShapeType.Box; es.scale = new Vector3(size.x * 0.3f, 0.1f, size.z * 0.3f); es.position = new Vector3(0, -size.y * 0.5f + 0.25f, 0);
+                var ev = f.Embers.velocityOverLifetime;
+                ev.enabled = true; ev.space = ParticleSystemSimulationSpace.World;
+                ev.x = new ParticleSystem.MinMaxCurve(ColumnLean.x * 0.1f * BankDrift, ColumnLean.x * 0.25f * BankDrift);
+                ev.y = new ParticleSystem.MinMaxCurve(0.3f, 0.7f);
+                ev.z = new ParticleSystem.MinMaxCurve(ColumnLean.y * 0.1f * BankDrift, ColumnLean.y * 0.25f * BankDrift);
+                var en = f.Embers.noise; en.enabled = true; en.strength = 0.3f; en.frequency = 0.6f; en.scrollSpeed = 0.4f;
+                FxParts.FadeOut(f.Embers, 0.3f);
+            }
             if (glow > 0f)
             {
                 // (the coals' red in the smoke's foot: a few soft discs, added, low; the bank over a bed is lit from under and by nothing else)
@@ -240,6 +275,8 @@ namespace Hacs.Viewer.Showcase.Fx
         /// seen (a puff's most alpha at a glow of 1) and the added red under it (the same). Live knobs: they take at the next bank stood.
         /// </summary>
         public static float BankDrift = 1.5f, BankLit = 0.2f, BankGlow = 0.1f;
+        /// <summary>(12-25) The ash a bed sends up into its bank (1: four grey flecks a second and a glowing one every four seconds; 0: none).</summary>
+        public static float BankAsh = 1f;
         /// <summary>A bank's thickness against what its sight asks (1: as worked). A live knob.</summary>
         public static float BankThick = 1f;
         /// <summary>How far from the eye (m) a bank is stood and stepped at all: past it the night's own haze has closed over it. A live knob.</summary>
@@ -574,6 +611,10 @@ namespace Hacs.Viewer.Showcase.Fx
             _rank.Sort((a, b) => a.Item1.CompareTo(b.Item1));
             for (int r = 0; r < _rank.Count; r++) lights[_rank[r].Item2].shadows = FireRules.Shadowed(_spec, r) && !float.IsPositiveInfinity(_rank[r].Item1) ? _spec.Shadows : LightShadows.None;
 
+            for (int k = 0; k < t; k++) Nearness(_torches[k], eye);
+            foreach (Fire f in _blazes) Nearness(f, eye);
+            foreach (Fire f in _carried) if (f.Root.gameObject.activeSelf) Nearness(f, eye);
+            foreach (Fire f in _place) if (!f.Bank) Nearness(f, eye);
             double dt = double.IsNaN(_last) ? double.PositiveInfinity : seconds - _last;
             bool seek = dt < 0 || dt > 0.5;
             for (int k = 0; k < t; k++) Step(_torches[k], seek, (float)dt);
@@ -596,6 +637,32 @@ namespace Hacs.Viewer.Showcase.Fx
                 if (f.Foot != null) { if (seek) f.Foot.Simulate(20f, false, true, false); else if (dt > 0) f.Foot.Simulate((float)dt, false, false, false); }
             }
             _last = seconds;
+        }
+
+        /// <summary>
+        /// (12-25) A flame by the lens: from <see cref="NearTo"/> metres inward its tongues, core, sparks and glow thin out, and at <see cref="NearFrom"/> none is drawn.
+        /// A torch dropped at the camera's foot, or carried past it, drew its added sprites screen-high, one over another, into flat white coins. Done here on each
+        /// fire's own renderers and not in the particle shader's camera fade, whose variant a player build does not keep for a material made in code. Live knobs.
+        /// </summary>
+        public static float NearFrom = 0.9f, NearTo = 3.2f;
+        private static readonly int BaseColour = Shader.PropertyToID("_BaseColor");
+        private MaterialPropertyBlock _block;
+
+        private void Nearness(Fire f, Vector3 eye)
+        {
+            float d = (f.Root.position - eye).magnitude, near = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(NearFrom, NearTo, d));
+            if (Mathf.Abs(near - f.Near) < 0.01f && !(near <= 0f && f.Near > 0f) && !(near >= 1f && f.Near < 1f)) return;
+            f.Near = near;
+            if (_block == null) _block = new MaterialPropertyBlock();
+            _block.SetColor(BaseColour, new Color(near, near, near, near));
+            Thin(f.Flame, near); Thin(f.Core, near); Thin(f.Embers, near); Thin(f.Glow, near);
+        }
+
+        private void Thin(ParticleSystem s, float near)
+        {
+            if (s == null) return;
+            var r = s.GetComponent<ParticleSystemRenderer>();
+            if (near >= 1f) r.SetPropertyBlock(null); else r.SetPropertyBlock(_block);
         }
 
         /// <summary>The ground under a torch (the director's ground: 0 where it has none).</summary>

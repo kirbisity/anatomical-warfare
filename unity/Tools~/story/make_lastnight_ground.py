@@ -255,6 +255,8 @@ _p = N1.X(6.1 - 0.25, 6.1 + 0.25, MARU + WALL + 0.3, N1.D - WALL - 0.3)
 ceiling("n1-beam-partition", *_p, FLOOR + UNDER, FLOOR + UNDER + 0.3)                             # the ridge beam lies across the way into the east room: under it on the belly    # the east end shut: the fallen ridge beam and what lies on it
 piece("slidroof", "n1-slid", at=[r((_xs + _x1 + 3.4) / 2), r(_z0 + 0.1)], size=[r(_x1 + 3.4 - _xs), 2.4], y=[0, EAVE], house="n1")
 piece("beam", "n1-ridge-beam", points=[[_x1 + 0.05, FLOOR + UNDER + 0.15, _z1 + 3.2], [_x1 + 0.05, FLOOR + UNDER + 0.15, _z1 + 0.3], [_x1 + 2.6, 0.5, _z0 - 0.3]], thick=0.24, glow=0.5, house="n1")
+# (the night sky's red come in by the room's door and lattice: a dim patch on the floor and the bedding, falling off; no lamp. The coordinator, 12-25)
+light("n1-room-sky", 21.85, 27.9, FLOOR + 0.45, 4.5, 0.08, show="sky")   # (low and 1.2 m inside the door: seen 12-25, the walls beside the door and the doorway read, the floor is a dark plane)
 embers("n1-east-bed", *N1.mid(6.1, 9.6, MARU, N1.D), FLOOR + 0.25, [2.4, 2.0], reach=5.0, lit=0.5)
 embers("n1-maru-bed", _x1 + 0.8, _z0 + 0.5, FLOOR + 0.1, [1.2, 0.8], reach=3.0, lit=0.35, reek=0.5)
 piece("snowfall", "n1-east-snow", at=N1.mid(6.1, 9.6, MARU, N1.D), size=[3.5, 3.6], y=[FLOOR, RIDGE], house="n1")   # snow through the open roof onto warm ash: it melts, steams
