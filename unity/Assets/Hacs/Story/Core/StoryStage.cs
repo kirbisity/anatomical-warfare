@@ -64,6 +64,8 @@ namespace Hacs.Story
             if (at != null) def.Start.At = at;
             World = StageFns.CreateStageWorld(Tables, def, BodyInputsClone.Of(Player), new StageWorldOptions { Seed = unchecked(Seed + (uint)turn), Awareness = false, Presets = new StoryCast(Tables) });
             StageHooks.BindHooks(World, this);
+            // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
+            if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;
             Minds = StoryMinds.Make(Level, Place, World);
             LayDead(facts);
             KeepDoors(facts);
@@ -74,6 +76,8 @@ namespace Hacs.Story
         {
             World = save.LoadWorld(new SnapshotCodec(Tables)) ?? throw new FormatException("the save holds no world");
             StageHooks.BindHooks(World, this);
+            // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
+            if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;
             Minds = StoryMinds.Make(Level, Place, World);
             if (save.Minds != null) Minds.Read(save.Minds, World);
             KeepDoors(facts);

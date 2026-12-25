@@ -126,10 +126,10 @@ place["lights"] = [O(at=[-152, 0], reach=10, lit=0.7), O(at=[24, 0], reach=16, l
 W = math.pi
 place["men"] = [
     O(id="gate-corporal", area="gate", preset="dunnottarGuard", post=[38, 26, 0], facing=W),
-    O(id="gate-1", area="gate", preset="dunnottarSoldier", post=[33, 26, -3], facing=W), O(id="gate-2", area="gate", preset="dunnottarSoldier", post=[33, 26, 3], facing=W),
-    O(id="gate-3", area="gate", preset="dunnottarSoldier", post=[42, 26, -3.5], facing=W), O(id="gate-4", area="gate", preset="dunnottarSoldier", post=[44, 26, 1], facing=W),
-    O(id="gunner-1", area="benholm", preset="dunnottarSoldier", post=[32.2, floors[0], 9.5], facing=W), O(id="gunner-2", area="benholm", preset="dunnottarSoldier", post=[32.2, floors[1], 9.5], facing=W),
-    O(id="gunner-3", area="benholm", preset="dunnottarSoldier", post=[32.2, floors[2], 9.5], facing=W),
+    O(id="gate-1", area="gate", preset="dunnottarMatchlock", post=[33, 26, -3], facing=W), O(id="gate-2", area="gate", preset="dunnottarMatchlock", post=[33, 26, 3], facing=W),
+    O(id="gate-3", area="gate", preset="dunnottarMatchlock", post=[42, 26, -3.5], facing=W), O(id="gate-4", area="gate", preset="dunnottarMatchlock", post=[44, 26, 1], facing=W),
+    O(id="gunner-1", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[0], 9.5], facing=W), O(id="gunner-2", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[1], 9.5], facing=W),
+    O(id="gunner-3", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[2], 9.5], facing=W),
     O(id="pend-1", area="pends", preset="dunnottarSoldier", post=[80, 36, -3], facing=W), O(id="pend-2", area="pends", preset="dunnottarSoldier", post=[83, 36, 2], facing=W),
     O(id="pend-3", area="pends", preset="dunnottarGuard", post=[78, 36, 2.5], facing=W), O(id="pend-4", area="pends", preset="dunnottarSoldier", post=[81, 44, 33], facing=W / 2, patrol=[[81, 33], [76, 33]])]
 # What the places tests read: each way between two areas as points to walk ([x, z]), the flights, the loops and what they must and must not see.

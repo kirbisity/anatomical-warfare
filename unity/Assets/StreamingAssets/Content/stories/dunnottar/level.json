@@ -27,6 +27,7 @@
       "tide"
     ],
     "player": "forgerTobin",
+    "rain": true,
     "place": "dunnottar",
     "start_say": "say.begin",
     "start": "moor",

@@ -178,6 +178,8 @@ namespace Hacs.Story
         /// <summary>The place the viewer dresses round the story's own ground (its key); null for the story's id.</summary>
         public string Place;
         public string StartTide;
+        /// <summary>It rains this night (the world's rule Rules.Rain: wet powder by the simulation's own chances, the place's weather on the screen).</summary>
+        public bool Rain;
         public int Bells = 8;
         public int StartBell;
         public int RestBells = 1;
@@ -249,6 +251,7 @@ namespace Hacs.Story
             set.StartTide = s["start_tide"].Text();
             if (s.Has("start_say")) set.StartSay = s["start_say"].Text();
             if (s.Has("player")) set.Player = s["player"].Text();
+            if (s.Has("rain")) set.Rain = s["rain"].Bool();
             if (s.Has("place")) set.Place = s["place"].Text();
             if (s.Has("bells")) set.Bells = s["bells"].Int();
             if (s.Has("start_bell")) set.StartBell = s["start_bell"].Int();
