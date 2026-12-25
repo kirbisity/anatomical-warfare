@@ -219,6 +219,11 @@ namespace Hacs.Player
 
         /// <summary>A coal bed's light on what is near it, at its full glow (seen 12-25: at 4 the soot round it stayed black).</summary>
         public static float EmberLight = 26f;
+        /// <summary>The night sky's light come in by a window or a door (a place light shown "sky"), at lit 1: the red of the burning town's sky,
+        /// dim, on the floor and what lies near the opening. No lamp: without it a room with a red window is black beside it, since the
+        /// drawing has no light that comes in by openings (the first build, 12-25: the wake room was its window and nothing else).</summary>
+        public static float SkyLight = 30f;
+        public static Color SkyTint = new Color(1f, 0.34f, 0.2f);
         /// <summary>The width of the squares a story's houses are laid by, metres (a house and its yard).</summary>
         public const double HouseCell = 9;
 
@@ -273,17 +278,17 @@ namespace Hacs.Player
             {
                 var bare = new GameObject("story light " + index + " " + lamp.Show) { hideFlags = HideFlags.DontSave };
                 bare.transform.SetParent(transform, false);
-                bare.transform.localPosition = At(lamp.At[0], lamp.Show == "ember" ? Math.Max(0.25, floor - 0.35) : floor + 1.6, lamp.At[1]);
+                bare.transform.localPosition = At(lamp.At[0], lamp.Show == "ember" ? Math.Max(0.25, floor - 0.35) : lamp.Show == "sky" ? floor : floor + 1.6, lamp.At[1]);
                 Light glow = bare.AddComponent<Light>();
                 glow.type = LightType.Point;
                 // (sea: the night's light come in off the water, cold and still)
-                glow.color = lamp.Show == "ember" ? new Color(1f, 0.36f, 0.12f) : lamp.Show == "sea" ? new Color(0.35f, 0.75f, 0.65f) : new Color(1f, 0.8f, 0.5f);
+                glow.color = lamp.Show == "ember" ? new Color(1f, 0.36f, 0.12f) : lamp.Show == "sky" ? SkyTint : lamp.Show == "sea" ? new Color(0.35f, 0.75f, 0.65f) : new Color(1f, 0.8f, 0.5f);
                 glow.range = (float)lamp.Reach * (lamp.Show == "ember" ? 1.1f : 1f);
-                glow.intensity = (lamp.Show == "ember" ? EmberLight : 4f) * (float)lamp.Lit;
+                glow.intensity = (lamp.Show == "ember" ? EmberLight : lamp.Show == "sky" ? SkyLight : 4f) * (float)lamp.Lit;
                 glow.shadows = LightShadows.None;
                 // (coals breathe, they do not flicker)
                 if (lamp.Show == "ember" && _airs.Count > 0) { PlaceEmbers.Add(glow, index); return; }
-                if (lamp.Show == "sea") return;
+                if (lamp.Show == "sea" || lamp.Show == "sky") return;
                 _flames.Add(glow);
                 _bright.Add(glow.intensity);
                 return;
