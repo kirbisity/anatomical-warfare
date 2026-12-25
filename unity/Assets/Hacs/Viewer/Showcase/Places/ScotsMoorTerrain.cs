@@ -30,6 +30,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         public Terrain Terrain { get; private set; }
         public PlaceBlades Blades { get; private set; }
+        /// <summary>The rain's pools in the moor's lows (the weather's: PlacePuddles.LayLows; null on a day too dry for any).</summary>
+        public GameObject Pools { get; private set; }
         private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
 
         private static string PolyHaven(string id, string map) => "Assets/ThirdParty/PolyHaven/" + id + "/" + id + "_" + map + "_2k.jpg";
@@ -96,6 +98,10 @@ namespace Hacs.Viewer.Showcase.Places
             terrain.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             stood.Terrain = terrain;
 
+            // (the rain's puddles are the shared weather's: the ground hands it its lows, the ruts' low stretches and the hollows round the bog pools)
+            double wet = PlaceLookApplier.Resolve(key)?.Data?.Wet ?? 0;
+            stood.Pools = PlacePuddles.LayLows(terrain, (x, z) => moor.Lows(x, north(z)), wet, Mathf.Max(sx, sz), (float)(moor.X0 + moor.X1) / 2, (float)(zLow + zHigh) / 2, parent);
+
             if (Sward)
             {
                 stood.Blades = PlaceBlades.Stand(key, terrain, new PlaceBlades.Own
@@ -107,7 +113,7 @@ namespace Hacs.Viewer.Showcase.Places
                 }, PlaceLookApplier.CapsFor(key));
             }
             Debug.Log("[places] a moor's ground: " + moor.Id + " " + sx.ToString("0") + " by " + sz.ToString("0") + " m on a Terrain of " + n + " heights, " + moor.Ways.Count + " ways worn into it, the sward "
-                + (stood.Blades != null ? "to " + Reach.ToString("0") + " m" : "not stood"));
+                + (stood.Blades != null ? "to " + Reach.ToString("0") + " m" : "not stood") + ", the rain's pools " + (stood.Pools != null ? "laid at a wet of " + wet.ToString("0.00") : "none (wet " + wet.ToString("0.00") + ")"));
             return stood;
         }
 
@@ -147,6 +153,8 @@ namespace Hacs.Viewer.Showcase.Places
         {
             Blades?.Dispose();
             Blades = null;
+            PlacePuddles.Remove(Pools);
+            Pools = null;
             foreach (UnityEngine.Object o in _owned) if (o != null) UnityEngine.Object.Destroy(o);
             _owned.Clear();
             Terrain = null;

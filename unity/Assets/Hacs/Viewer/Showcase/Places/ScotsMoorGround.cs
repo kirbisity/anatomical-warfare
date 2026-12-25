@@ -130,7 +130,9 @@ namespace Hacs.Viewer.Showcase.Places
                 if (worn > s.Worn) { s.Worn = worn; s.Rut = rut * worn; s.Crown = crown * worn; }
                 nearest = Math.Min(nearest, d - half);
                 // (rain gathers in a rut's low stretches)
-                double lies = Smooth((N(along, 13, 4.2, 241) - 0.56) / 0.1) * Smooth((rut - 0.6) / 0.25) * worn;
+                // (broader than the rut's own bottom: a puddle spreads over the rut's shoulders, and the weather lays its pools on a half-metre grid)
+                double wide = (d - gauge - wander) / 0.42;
+                double lies = Smooth((N(along, 13, 4.2, 241) - 0.56) / 0.1) * Math.Exp(-wide * wide) * worn;
                 s.Low = Math.Max(s.Low, lies);
             }
             s.Verge = Ways.Count == 0 ? 0 : (1 - Smooth(nearest / 1.6)) * (1 - s.Worn);
