@@ -16,7 +16,7 @@ float4 _HacsWetLook;  // x how dark soaked cloth is (of dry; 0: the default), y 
 
 #define HACS_WET_SIZE 256.0
 #define HACS_WET_CLOTH 0.50
-#define HACS_WET_HIDE 0.62
+#define HACS_WET_HIDE 0.80
 #define HACS_WET_FILM 0.88
 
 float4 HacsWetAt(float3 positionWS)
@@ -81,13 +81,14 @@ void HacsWet(float3 positionWS, float3 flat, float3 grain, float detail, float p
         dark = lerp(1.0, dark, 0.35 + 0.65 * saturate(lum * 20.0));
         s.albedo = half3(max(lerp(lum.xxx, s.albedo, 1.0 + 0.25 * soak), 0.0) * lerp(1.0, dark, soak));
         s.albedo = half3(lerp(s.albedo, _HacsWetMud.rgb, _HacsWetMud.a * lain * (1.0 - hard)));
-        s.smoothness = half(lerp(s.smoothness, max(s.smoothness, lerp(0.30, 0.64, hide)), soak));
+        s.smoothness = half(lerp(s.smoothness, max(s.smoothness, lerp(0.30, 0.80, hide)), soak));
         s.sheen *= half(1.0 - 0.7 * soak);
     }
     float film = w * hard;
     if (film > 0.001)
     {
-        float water = 0.35;
+        // (no even gloss: sheets of shine with nearly dry skin or plate between them, wet-clothing 19; the beads carry their own lights)
+        float water = detail > 0.5 ? lerp(0.15, 0.75, smoothstep(0.38, 0.62, blot)) : 0.35;
         if (detail > 0.5 && pixel < 0.003)
         {
             // beads of some 5 mm where the water gathers, and runs down the plate while it rains or he drips (the mesh's rest y is up)
