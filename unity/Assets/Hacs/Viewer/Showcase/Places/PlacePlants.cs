@@ -236,7 +236,7 @@ namespace Hacs.Viewer.Showcase.Places
                                 // (final: the weather's finish on the low broad leaves (dock, bracken, shrubs): under the storm's hard sun they stood as emerald blobs on an olive land)
                                 // (desert 4: and on a planted kind's tufts: a few stood bright green among the steppe's dry scrub)
                                 Color Low(Color c) => LowLeaf(key, c);
-                                if (s.Form == Form.Tuft) Blade(m, look, Low(leaf));
+                                if (s.Form == Form.Tuft) Blade(m, look, Low(leaf), LitThrough(key));
                                 else Leafy(m, look, Low(leaf), Low(leaf2));
                             });
                         if (set.Length == 0) break;
@@ -255,7 +255,7 @@ namespace Hacs.Viewer.Showcase.Places
             float reachWas = look.GrassReach;
             look.GrassReach = Mathf.Min(look.GrassReach, StoodReach);
             int count = (int)(look.Grass * Mathf.Clamp01(grassShare) * (look.GrassReach * look.GrassReach) / Mathf.Max(1f, reachWas * reachWas));
-            var green = Models(shader, "grass_medium_02:a|grass_medium_01:d|grass_medium_02:a|grass_medium_01:e|grass_medium_02:b", m => Blade(m, look, LowLeaf(key, colours[0])));
+            var green = Models(shader, "grass_medium_02:a|grass_medium_01:d|grass_medium_02:a|grass_medium_01:e|grass_medium_02:b", m => Blade(m, look, LowLeaf(key, colours[0]), LitThrough(key)));
             var straw = Models(shader, "grass_medium_02:a|grass_medium_01:d|grass_medium_02:a|grass_medium_01:e|grass_medium_02:b", m => Blade(m, look, colours[1]));
             if (green.Length > 0 && straw.Length > 0)
             {
@@ -375,6 +375,9 @@ namespace Hacs.Viewer.Showcase.Places
             return Color.Lerp(new Color(g * 1.05f, g, g * 0.8f, c.a), c, low) * Mathf.Lerp(0.7f, 1f, low);
         }
 
+        /// <summary>How much of the sun a blade lets through there: a dried or an autumn one (<see cref="PlaceWeatherLook.LowLeafGain"/> under 1) little, or it glows as a summer meadow's.</summary>
+        internal static float LitThrough(string key) => Mathf.Lerp(0.25f, 1f, PlaceLookApplier.WeatherLook(key)?.LowLeafGain ?? 1f);
+
         internal static void Leafy(Material m, ForestLook look, Color leaf, Color leaf2)
         {
             m.SetColor("_Tint", Over(m, leaf)); m.SetColor("_Tint2", Over(m, leaf2)); m.SetFloat("_Foliage", 0.45f); m.SetFloat("_Cull", 0f);
@@ -382,11 +385,11 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         // (a blade's colour as the source varies it, 0.82 to 1.18 of the land's, here from one tuft to the next)
-        internal static void Blade(Material m, ForestLook look, Color colour)
+        internal static void Blade(Material m, ForestLook look, Color colour, float through = 1f)
         {
             Color tint = Over(m, colour);
             m.SetColor("_Tint", tint * 0.82f); m.SetColor("_Tint2", tint * 1.18f); m.SetFloat("_Foliage", 0.6f); m.SetFloat("_Cull", 0f);
-            m.SetColor("_Translucency", look.GrassThrough); m.SetVector("_Wind", new Vector4(look.GrassSway, look.GrassShake, 0.3f, 0)); m.SetFloat("_Rough", look.GrassRough);
+            m.SetColor("_Translucency", look.GrassThrough * through); m.SetVector("_Wind", new Vector4(look.GrassSway, look.GrassShake, 0.3f, 0)); m.SetFloat("_Rough", look.GrassRough);
         }
 
         internal static void Stone(Material m, Color rock)
