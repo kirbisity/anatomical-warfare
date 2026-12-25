@@ -587,7 +587,12 @@ namespace Hacs.Viewer.Showcase.Places
                 }, _owned);
                 for (int k = 0; k < FootFerns; k++) Put(fern, ferns, Round(trunk, trunk + 1.6f), FootFern * (0.7f + 0.6f * (float)random.NextDouble()), cast && far < 60f);
                 string grass = "grass/foot";
-                if (!_models.TryGetValue(grass, out PlacePlants.Model[] tufts)) _models[grass] = tufts = PlacePlants.ModelsOf(shader, "grass_medium_01|grass_medium_02", m => PlacePlants.Blade(m, look, colours[0] * FootGrassShade), _owned);
+                if (!_models.TryGetValue(grass, out PlacePlants.Model[] tufts)) _models[grass] = tufts = PlacePlants.ModelsOf(shader, "grass_medium_01|grass_medium_02", m =>
+                {
+                    // (as the ferns: at a tree's foot, in its shade, blades lit through like a meadow's stood neon green)
+                    PlacePlants.Blade(m, look, PlacePlants.LowLeaf(Plan.Key, colours[0] * FootGrassShade));
+                    m.SetColor("_Translucency", look.GrassThrough * 0.3f);
+                }, _owned);
                 for (int k = 0; k < FootTufts; k++) Put(grass, tufts, Round(trunk * 0.6f, trunk + 2.2f), FootGrass * (0.7f + 0.6f * (float)random.NextDouble()), false);
             }
 
