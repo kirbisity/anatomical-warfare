@@ -285,19 +285,23 @@ def pair(id, area, after, names, outfit=0, first=None, orders=None):
     searches.append({"id": id, "men": [id + "1", id + "2"], "after": after, "listens": [5, 16, 0.4], "courses": [f + course(o) for f, o in zip(first, orders)] if first else turned(names)})
 
 
-def round_of(id, area, preset, points, **more):
+def round_of(id, area, preset, points, facing=0.0, **more):
     way = []
     for a, b in zip(points, points[1:] + points[:1]):
         w = land.way(a, b)
         if w is None: raise SystemExit("the round %s: no way from %s to %s" % (id, a, b))
         way += flat(w[:-1])
-    man(id, area, preset, way[0], patrol=way, **more)
+    man(id, area, preset, way[0], facing, patrol=way, **more)
 
 
+# (their breath in the mask, heard at 4 m and not at 10)
+# (what stands on their helmets, over the bowl: an estimate, a hand and a half)
+HORNS = 0.28
+MASK = dict(set="breath-mask", level=50, every=[0.9, 2.2], strokes=1, beat=2.6, always=True)
 # The black samurai: the broad street before the family's gate and the neighbours'; the lanes round L1 and L2; the back alley; the one before the family's gate.
-round_of("black1", "burnt", "demonOdachi", [[46, 7], [21, 7]])   # (whoever stands in the breach of the family's yard and looks up the lane sees him cross its end, 20 m off, black before the sky)
-round_of("black2", "market", "demonOdachi", [[33, 66], [33, 99], [60, 99], [33, 99]])
-round_of("black3", "river", "demonOdachi", [[33, 122.3], [33, 100], [13, 100], [13, 122.3]])
+round_of("black1", "burnt", "demonOdachi", [[46, 7], [21, 7]], work=MASK, horns=HORNS)   # (whoever stands in the breach of the family's yard and looks up the lane sees him cross its end, 20 m off, black before the sky)
+round_of("black2", "market", "demonOdachi", [[33, 66], [33, 99], [60, 99], [33, 99]], work=MASK, horns=HORNS)
+round_of("black3", "river", "demonOdachi", [[33, 122.3], [33, 100], [13, 100], [13, 122.3]], work=MASK, horns=HORNS)
 
 # The searchers: two pairs to a stretch.
 # (The first comes back to the family's house after the scream; then it takes the neighbours'; and theirs only after the first five minutes: who lies still till then lives.)
@@ -320,6 +324,9 @@ man("street1", "burnt", "samurai", (82, 1), PI, **samurai(1))
 man("street2", "burnt", "yari", (82, 3.2), PI, **FOOT)
 man("wall1", "river", "yari", (3.3, 104), 0, y=4.2, patrol=[[3.3, 104], [3.3, 121]], **FOOT)
 man("wall2", "river", "yari", (3.4, 134), 0, y=4.2, patrol=[[3.4, 134], [3.4, 149]], **FOOT)
+# He who follows by the snow: he warms himself at the burnt-down fire at the end of the family's lane, his back to the lane; after the first five minutes and a half he goes down the lane, through the breach
+# into the family's yard and back, without a light, and on by the west lane to the back alley, until he comes on prints. From then on he is wherever the player has gone over snow (StoryTracks), and leaves his own beside them.
+round_of("tracker", "burnt", "yari", [[33.3, 4.4], [33, 27.6], [27.5, 24.4], [33, 27.6], [33, 42], [33, 66], [33, 99]], facing=-PI / 2, tracks=330, **FOOT)
 man("ice1", "bank", "samurai", (30, 190), PI, y=-1.6, **SAMURAI)
 man("ice2", "bank", "yari", (33, 191), PI, y=-1.6, **FOOT)
 man("ice3", "bank", "yari", (50, 190), PI, y=-1.6, patrol=[[50, 190], [22, 190]], **FOOT)
@@ -334,6 +341,9 @@ sounds = [{"kind": "beam", "at": [41, 19.2], "y": 1.5, "reach": 26, "every": [55
 # (Where the fire of the night before still warms: near a bed of coals, and the family's room, whose heated floor and clay walls hold it. The degrees are estimates: a few over nothing where the
 # roof is gone, a cool room's where it holds, against -9 outside.)
 warm = [{"at": l["at"], "size": [5, 5], "y": [-1.5, 4], "air": 8} for l in ground["lights"] if l.get("show") == "ember"]
+# (And close to a bed that still burns through: some 9 kW a square metre off ashed coals at 380 degrees, half a square metre of them, is about 1 kW a square metre on whoever sits 1.2 m off: it warms
+# the side he turns to it as a hot summer's day would. 25 is that with his other side cold; an estimate. The rule by the bed's strength: only where the coals are lit 0.5 and more.)
+warm += [{"at": l["at"], "size": [3, 3], "y": [-1.5, 2.5], "air": 25} for l in ground["lights"] if l.get("show") == "ember" and l.get("lit", 0) >= 0.5]
 warm += [{"at": [21.85, 28.4], "size": [3.4, 3.8], "y": [0, 3], "air": 6}, {"at": [48, 48], "size": [3.2, 3.2], "y": [-1.5, 1.2], "air": 12}]
 
 place = {

@@ -82,11 +82,12 @@ namespace Hacs.Story.Tests
             Assert.That(PlaceOnce.Value.Water.Levels["high"] - PlaceOnce.Value.Water.Levels["low"], Is.EqualTo(3.5));
         }
 
-        [Test]
-        public void EveryWayIsWalkedAtItsTideAndShutAtTheOther()
+        [TestCase("place-sea.json")]
+        [TestCase("place-deep.json")]
+        public void EveryWayIsWalkedAtItsTideAndShutAtTheOther(string part)
         {
             const double wade = 0.75, shut = 1.6;
-            DataNode walks = Proof["walks"];
+            DataNode walks = StoryFiles.Content.Parse("stories/dunnottar/" + part)["proof"]["walks"];
             var walked = new List<string>();
             for (int i = 0; i < walks.Count; i++)
             {
@@ -112,7 +113,7 @@ namespace Hacs.Story.Tests
                 else Assert.That(high, Is.GreaterThan(shut), key + " is shut at high water");
                 walked.Add(key);
             }
-            var built = new HashSet<string>(StoryFiles.Content.Parse("stories/dunnottar/place-sea.json")["areas"].Members.Select(m => m.Key));
+            var built = new HashSet<string>(StoryFiles.Content.Parse("stories/dunnottar/" + part)["areas"].Members.Select(m => m.Key));
             foreach (StoryLink link in LevelOnce.Value.Links)
                 if (built.Contains(link.A) && built.Contains(link.B) && link.Key != "moor-fiddle") Assert.That(walked, Does.Contain(link.Key), "the way " + link.Key + " is not built");
         }
@@ -151,6 +152,36 @@ namespace Hacs.Story.Tests
                 Assert.That(least, Is.LessThan(1.2), "caught at " + foot[start][0].ToString("0") + ", " + foot[start][2].ToString("0"));
             }
             TestContext.Out.WriteLine("the deepest a man who turns at once is in it: " + worst.ToString("0.00") + " m");
+        }
+
+        [Test]
+        public void AManShutInByTheTideWaitsOnTheLedgeAndCannotPassTheWater()
+        {
+            StoryRun run = Night("high", out StoryStage stage);
+            Fighter me = stage.World.Fighters[0];
+            StoryBox ledge = stage.Place.Water.Ledges[stage.Place.Water.Ledges.Count - 1];
+            Fighters.PlaceOnFloor(me, ledge.At[0], ledge.At[1], 4.6, 0);
+            Advance(run, 1);
+            Assert.That(run.Facts.Area, Is.EqualTo("deep"));
+            Assert.That(stage.Wade.Swimming, Is.Empty, "the ledge is dry at high water");
+            // In at the stair's foot at high water: the roof of the passage is under the sea, and a man at the surface comes no further.
+            double[] foot = StorySpace.Ground(196.5, -10.4), beyond = StorySpace.Ground(190.8, -10.4);
+            Fighters.PlaceOnFloor(me, foot[0], foot[1], 1.8, 0);
+            for (int i = 0; i < 40; i++)
+            {
+                me.Driven = true; me.Walking = true; me.Move = 1; me.GoTo = new[] { beyond[0], 0, beyond[1] };
+                Advance(run, 0.25);
+            }
+            double east = StorySpace.Ground(1, 0)[0] * me.X[P.Pelvis * 3];
+            TestContext.Out.WriteLine("at high water he is held at " + east.ToString("0.0") + " east, hips at " + me.X[P.Pelvis * 3 + 1].ToString("0.0"));
+            Assert.That(east, Is.GreaterThan(194), "the way is shut by the water");
+            // On the ledge again: after a while the sea turns for him.
+            me.GoTo = null; me.Move = 0;
+            Fighters.PlaceOnFloor(me, ledge.At[0], ledge.At[1], 4.6, 0);
+            for (int i = 0; i < 160 && stage.WaterLevel > 0.05; i++) Advance(run, 1);
+            Assert.That(me.X[P.Pelvis * 3 + 1], Is.GreaterThan(5), "he stayed on the ledge");
+            Assert.That(stage.WaterLevel, Is.LessThan(0.1), "the way is open again");
+            Assert.That(me.State, Is.EqualTo("up"));
         }
 
         private static double Share(double deep) => deep <= 0.15 ? 1 : deep <= 0.3 ? 0.9 : deep <= 0.5 ? 0.75 : deep <= 0.8 ? 0.55 : deep <= 1.0 ? 0.4 : 0.3;

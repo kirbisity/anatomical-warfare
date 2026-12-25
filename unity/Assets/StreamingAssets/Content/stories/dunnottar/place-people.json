@@ -237,7 +237,17 @@
     "scotsFolk",
     5
    ],
-   "name": "The smith"
+   "name": "The smith",
+   "work": {
+    "set": "hammer",
+    "level": 88,
+    "every": [
+     14,
+     34
+    ],
+    "strokes": 5,
+    "beat": 1.05
+   }
   },
   {
    "id": "groom",

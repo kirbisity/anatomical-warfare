@@ -66,10 +66,11 @@ class House:
     burnt: the roof over it is down and its walls are stubs. under: 'through' (hall: the crawl goes out at the back). hide: what a man can
     get into or behind there. state of the house: whole, half, ruin (from its rooms).
     """
-    def __init__(self, id, yard, front, x0, z0, rooms, depth=3.6, raised=FLOOR, name=None):
+    def __init__(self, id, yard, front, x0, z0, rooms, depth=3.6, raised=FLOOR, name=None, tread=0.5):
         self.id, self.yard, self.front, self.x0, self.z0, self.rooms, self.depth, self.raised = id, yard, front, x0, z0, rooms, depth, raised
         self.L = sum(w for _, w, _ in rooms); self.D = MARU + depth
         self.openings, self.name = [], name or id
+        self.tread = tread   # a stepping stone's depth (less where the yard's wall stands close before the house)
         self.build()
 
     # local (u along, v from the veranda's edge to the back, y) to the town's
@@ -145,7 +146,7 @@ class House:
             if raised and not lofty:
                 self.s(f"{name}-maru", u0, u1, 0, MARU, 0, floor, "boards" if not burnt else "burnt")
                 steps = max(1, math.ceil(floor / STEP - 1e-6) - 1)   # stepping stones up to it, none over STEP
-                for n in range(steps): self.s(f"{name}-stone{n}", (u0 + u1) / 2 - 0.5, (u0 + u1) / 2 + 0.5, -0.5 * (steps - n), -0.5 * (steps - n - 1), -0.3, floor * (n + 1) / (steps + 1), "stone")
+                for n in range(steps): self.s(f"{name}-stone{n}", (u0 + u1) / 2 - 0.5, (u0 + u1) / 2 + 0.5, -self.tread * (steps - n), -self.tread * (steps - n - 1), -0.3, floor * (n + 1) / (steps + 1), "stone")
             # front, back
             f, b = o.get("f", "door" if kind != "hall" else "open"), o.get("b")
             if f != "open": self.line(f"{name}-front", True, a0 - WALL / 2 if k else u0, a1 + WALL / 2 if k < len(self.rooms) - 1 else u1, MARU, MARU + WALL, base, floor, f, burnt, o.get("foff", 0))
@@ -329,7 +330,7 @@ M1B = House("m1b", "M1", "n", 19.6, 58.65, name="the south wing", rooms=[
 # yard's south side, its store's low door through the yard's wall to the lane at z 66.
 yard("M2", n=[(37.53, 40.43, "gate")], s=[(46.3, 47.1, "crawl")], w=[(47.0, 48.4, "breach")])
 CELL = (46.5, 49.5, 46.5, 49.5)   # the cellar's inside
-M2R = House("m2r", "M2", "n", 41.2, 45.0, raised=UNDER + 0.1, name="the burnt house with the cellar", rooms=[
+M2R = House("m2r", "M2", "n", 41.2, 45.0, raised=UNDER + 0.1, tread=0.35, name="the burnt house with the cellar", rooms=[   # (treads of 0.35: at 0.5 the lowest stone stood in the yard wall's breadth and no walker came up: the rest lane, 12-25)
     ("kitchen", 2.4, {"burnt": True, "f": "gone", "b": "gone"}),
     ("room", 2.6, {"burnt": True, "f": "gone", "p": "gone"}),
     ("room", 3.6, {"name": "over", "burnt": True, "f": "gone"}),
@@ -342,7 +343,11 @@ for n, (a0, a1, b0, b1) in enumerate(((_x0, _x1, _z0, TRAP[2]), (_x0, TRAP[0], T
 wall("m2r-cellar-w", _x0, CELL[0], _z0, _z1, 0, UNDER, "footing"); wall("m2r-cellar-n", CELL[0], _x1, _z0, CELL[2], 0, UNDER, "footing")
 wall("m2r-cellar-s", CELL[0], _x1, CELL[3], _z1, 0, UNDER, "footing")
 run("m2r-cellar-e", "z", CELL[2], CELL[3], CELL[1], _x1, 0, UNDER, [(46.65, 47.55, None, None)], "footing")       # its door low in the footing's east side: 0.9 wide, the cellar's height
-for k in range(2): slab(f"m2r-cellar-step{k}", TRAP[0], TRAP[1], CELL[3] - 0.7 * (k + 1), CELL[3] - 0.7 * k, 0, _lid * (2 - k) / 3, "stone")
+# (three steps of 0.325: two rose 0.433 each, over the walker's 0.43, and nobody got out)
+for k in range(3): slab(f"m2r-cellar-step{k}", TRAP[0], TRAP[1], CELL[3] - 0.5 * (k + 1), CELL[3] - 0.5 * k, 0, _lid * (3 - k) / 4, "stone")
+# (the burnt end wall's stubs stand on the footing, not through the low door in it)
+for g in ground:
+    if g["id"].startswith("m2r-over-end") and g.get("bottom", 0) < UNDER: g["bottom"] = UNDER
 hides.append({"id": "hide1", "house": "m2r", "kind": "cellar", "rest": True, "at": [r((CELL[0] + CELL[1]) / 2), r((CELL[2] + CELL[3]) / 2)], "size": [r(CELL[1] - CELL[0]), r(CELL[3] - CELL[2])], "y": [0, UNDER], "from": [r(CELL[1] - 0.5), r(CELL[3] - 0.75)]})
 M2R.openings += [{"id": "m2r-trap", "at": [r(CELL[1] - 0.5), r(CELL[3] - 1.0)], "y": _lid, "width": 1.0, "high": None, "kind": "pit"}, {"id": "m2r-door", "at": [r(_x1), 47.1], "y": 0, "width": 0.9, "high": UNDER, "kind": "crawl"}]
 embers("m2r-bed-a", *M2R.mid(2.4, 5.0, MARU, M2R.D), UNDER + 0.3, [2.2, 2.4], reach=6.0, lit=0.5)       # the coals over the cellar's west wall keep the cold off it
@@ -390,11 +395,18 @@ L2A = House("l2a", "L2a", "n", 37.0, 77.15, name="the house with the fallen end"
 L2B = House("l2b", "L2b", "s", 37.0, 83.05, name="the house with the shed", rooms=[
     ("store", 2.6, {"f": "door", "hides": [("straw", 0.3, 2.2, 0.4, 1.8, 0.9)]}), ("room", 3.0, {"f": "door", "p": "door"}),
     ("hall", 3.4, {"under": "through", "p": "door"}), ("kitchen", 3.2, {"f": "door", "things": [("hearth", 1.6, 2.9)]})])
-ramp("l2-roof-fallen", 36.2, 40.2, 79.9, 81.9, 0.0, EAVE, -0.3, "tiles")             # the fallen end: 4 m up to the eave (37 degrees)
+# (the way over the roof, mended for the rest lane, 12-25: the fallen end ended 0.45 under the next room's ceiling, over a walker's step, and the
+# kitchen's end stubs stood through it; the shed's roof lay INSIDE the east kitchen, under its ceiling, so the way down was a fall of 1.7 m)
+ramp("l2-roof-fallen", 35.6, 39.3, 79.9, 81.9, 0.0, EAVE + 0.15, -0.3, "tiles")      # the fallen end: 3.7 m up to the ceilings' top (41 degrees), its foot at the yard's west wall
+slab("l2-roof-fallen-head", 39.3, 39.8, 79.9, 81.9, EAVE, EAVE + 0.15, "tiles")      # (its head lies flat on the wall between kitchen and room: the wall's top is 0.15 under it, no wall to a walker)
+for g in ground:
+    if g["id"] in ("l2a-kitchen0-end-b1", "l2a-kitchen0-end-b2"): g["top"] = min(g["top"], 0.8)   # (the end wall's stubs: under the fallen roof)
 slab("l2-roof-valley", 40.2, 49.2, 80.9, 84.1, EAVE - 0.15, EAVE, "tiles")           # the valley over the yards' wall
-ramp("l2-shed-roof", 46.6, 49.2, 84.1, 87.1, 1.2, EAVE, 1.0, "tiles", south=True)    # low at its south edge: the shed at the east end, in the south yard
-ground[-1]["from"], ground[-1]["to"] = EAVE, 1.2                                    # (high at the valley, low to the south)
-for k in range(2): slab(f"l2b-woodpile{k}", 47.2, 48.8, 87.1 + 0.6 * k, 87.7 + 0.6 * k, -0.3, 0.8 - 0.4 * k, "wood")
+slab("l2-shed-head", 49.2, 50.65, 83.25, 84.4, EAVE - 0.15, EAVE, "tiles")           # (its head, level with the house's end wall: one steps off the roof onto it)
+# (the lean-to's roof in five courses of 0.37 down to 1.2 at its south edge, not one turned ramp: the turned one here had its two ends named the wrong way round (with yaw -pi/2
+# the end named "to" is the NORTH one, in the walker and in the simulation alike: lane C, 12-25), so it rose to the south; courses cannot be misread)
+for k in range(5): slab(f"l2-shed-roof{k}", 49.2, 50.65, 84.4 + 0.6 * k, 85.0 + 0.6 * k, 1.0, EAVE - 0.37 * (k + 1), "tiles")
+for k in range(2): slab(f"l2b-woodpile{k}", 49.25, 50.6, 87.4 + 0.6 * k, 88.0 + 0.6 * k, -0.3, 0.8 - 0.4 * k, "wood")
 noise.append({"name": "roof tiles", "at": [44.0, 82.5], "size": [16, 6], "y": [2.5, 5], "loud": 1.6})
 WAYS.append({"id": "l2-roof", "yard": "L2a-L2b", "at": [44.7, 82.5], "width": 3.2, "kind": "roof"})
 
@@ -463,6 +475,12 @@ def block(id, x0, x1, z0, z1, high, what):
 # the broad street's far side at the lane's end (x 33): what is left of a fire the soldiers sat at, burnt down. Who comes out of N1 by the breach and looks up the
 # lane sees the man of the street's round cross before it, 21 m off, black against its glow on the snow (lead and lane C, 12-25). No solid: the round passes at z 7.
 embers("street-n-bed", 33.3, 2.6, 0.12, [1.8, 1.1], reach=5.0, lit=0.4, reek=0.5)
+
+# for the night after the first yard (the rest lane, 12-25): the untouched house's shoes in a row before its step, as the family left them; a ladder against
+# the city's west wall inside, an arm too short; a quilt over the old man under the pavilion. Drawn only: no solid.
+piece("shoes", "l1b-shoes-row", at=[20.4, 88.5], y=FLOOR + 0.01, house="l1b", pairs=5)
+piece("ladder", "west-wall-ladder", at=[5.6, 79.0], size=[1.1, 0.45], y=[0, 4.6], lean="west")
+piece("bedding", "r2-oldman-quilt", at=[47.6, 117.6], y=0.03)
 
 # N1
 thing("well", "n1-well", 19.2, 14.5, 1.3, 1.3, 0.8, "stone"); woodpile("n1-wood", 16.4, 22.5, "z"); thing("tree", "n1-tree", 27.5, 14.0, 0.45, 0.45, 5.0, "trunk", burnt="east")

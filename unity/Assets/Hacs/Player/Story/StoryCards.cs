@@ -40,6 +40,13 @@ namespace Hacs.Player
 
         private List<string> Ending(StoryView view)
         {
+            // (an ending that names its own card, line by line, has that one)
+            if (view.Card != null && view.Card.Length > 0)
+            {
+                var own = new List<string>();
+                foreach (string key in view.Card) if (Say(key) is string said) own.Add(said);
+                return own;
+            }
             List<string> lines = Lines("card.end." + view.Ended);
             lines.AddRange(Lines("card.end"));
             return lines;
@@ -195,7 +202,9 @@ namespace Hacs.Player
                 Shade(all, Mathf.Clamp01(gone / 1.6f));
                 Color keep = GUI.color;
                 GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01((gone - 0.8f) / 0.8f));
-                GUI.Label(new Rect(left, h * 0.4f, wide, h * 0.2f), Say("say.death") ?? "", _text);
+                // (what it was, plainly, and then the night's own line)
+                string cause = view.Cause != null ? Say("say.death." + view.Cause) : null;
+                GUI.Label(new Rect(left, h * 0.38f, wide, h * 0.26f), (cause != null ? cause + "\n\n" : "") + (Say("say.death") ?? ""), _text);
                 GUI.color = keep;
                 return;
             }

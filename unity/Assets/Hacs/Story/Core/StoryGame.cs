@@ -30,6 +30,8 @@ namespace Hacs.Story
         public string Tide;
         /// <summary>The player is down (he wakes at the last fire shortly), and how many times he has died.</summary>
         public bool Down;
+        /// <summary>Down: what killed him ("cold", "blade", "river", "fall", "fire"), for the words say.death.CAUSE; null: not known.</summary>
+        public string Cause;
         public int Deaths;
         /// <summary>His steel is drawn (false: put up, his hands free), and what he carries (items' ids; their words are "item." + each).</summary>
         public bool Steel;
@@ -44,6 +46,8 @@ namespace Hacs.Story
         public double? Air;
         public bool Holding;
         public double BreathReach, Spent, Chill;
+        /// <summary>How far off the nearest man of the watch is who is awake (m, infinite for none): for his heart alone, nothing shows it.</summary>
+        public double Nearest = double.PositiveInfinity;
         /// <summary>How black the screen is by the story's beginning (1 to 0), and the one who runs through the streets screaming, where there is one now (heard only).</summary>
         public double Dark;
         public StoryCry Cry;
@@ -72,6 +76,8 @@ namespace Hacs.Story
         /// <summary>Where the player's head is [x, y, z] (the ear's place); the men asleep within hearing [x, y, z, whose]; the man a deed waits for (bound, alive, not yet freed) [x, y, z], or null.</summary>
         public double[] Ear;
         public double[][] Asleep;
+        /// <summary>The men whose work is heard now: their hands [x, y, z, whose].</summary>
+        public double[][] Working;
         public double[] Bound;
         /// <summary>How many bouts this story has begun (a rest or a waking begins one): the screen fades over the change.</summary>
         public int Bouts;
@@ -143,7 +149,7 @@ namespace Hacs.Story
     public sealed class StoryGame : IStageGame
     {
         /// <summary>Seconds the player lies before he wakes at the fire.</summary>
-        public double WakeAfter = 3.5;
+        public double? WakeAfter;
 
         private readonly Tables _tables;
         private readonly DataFolder _content;
@@ -284,7 +290,8 @@ namespace Hacs.Story
             if (run.Down && run.Ended == null)
             {
                 _down += seconds;
-                if (_down >= WakeAfter)
+                // (a story that tells his end on the dark screen gives it the time to be read)
+                if (_down >= (WakeAfter ?? (run.Stage?.Place.Opening != null ? 5.5 : 3.5)))
                 {
                     run.Die();
                     _again = true;
@@ -334,16 +341,16 @@ namespace Hacs.Story
             if (leftsAsked != _leftAsked) { _leftAsked = leftsAsked; _left = run.Left(); }
             _link.Publish(new StoryView
             {
-                Ear = new[] { me.X[Hacs.Sim.P.Head * 3], me.X[Hacs.Sim.P.Head * 3 + 1], me.X[Hacs.Sim.P.Head * 3 + 2] }, Asleep = run.Stage.Minds.Asleep(run.Stage.World), Bound = run.Stage.Bound(run.Facts),
+                Ear = new[] { me.X[Hacs.Sim.P.Head * 3], me.X[Hacs.Sim.P.Head * 3 + 1], me.X[Hacs.Sim.P.Head * 3 + 2] }, Asleep = run.Stage.Minds.Asleep(run.Stage.World), Working = run.Stage.Minds.AtWork(run.Stage.World), Bound = run.Stage.Bound(run.Facts),
                 Left = _left, LeftAsked = _leftAsked, Card = run.Ended != null ? run.Card().ToArray() : null, Found = run.Seen().ToArray(),
                 Why = _why,
                 Dark = run.Stage.Place.Opening?.Dark(run.Stage.World) ?? 0, Cry = run.Stage.Place.Opening?.Cry ?? run.Stage.Minds.Scream?.Cry, Who = run.Level.Settings.Players.Find(p => run.Facts.Flags.Contains(p.Flag))?.Id,
                 Choose = _chosen ? null : run.Level.Settings.Players.ConvertAll(p => p.Id).ToArray(),
-                Sounds = run.Stage.Minds.Heard(run.Stage.World).ToArray(), Air = breath?.Air, Holding = breath?.Held ?? false, BreathReach = breath?.Reach ?? 0, Spent = breath?.Spentness ?? 0, Chill = breath?.Chill ?? 0,
+                Sounds = run.Stage.Minds.Heard(run.Stage.World).ToArray(), Nearest = run.Stage.Minds.Nearest(run.Stage.World), Air = breath?.Air, Holding = breath?.Held ?? false, BreathReach = breath?.Reach ?? 0, Spent = breath?.Spentness ?? 0, Chill = breath?.Chill ?? 0,
                 Lanterns = run.Stage.Minds.Lanterns(run.Stage.World), Steel = me.Walking != true, Held = new List<string>(run.Facts.Held).ToArray(), AskedAt = ask, Asked = asked,
                 Story = run.Level.Id, Area = run.Facts.Area, Prompt = prompt, Told = told, ToldFrom = from + 1,
                 Bell = StoryClock.BellOfDay(run.Level, run.Facts), Bells = run.Level.Settings.Bells, Tide = StoryClock.Tide(run.Level, run.Facts),
-                WaterLevel = run.Stage.WaterLevel, Down = run.Down, Deaths = run.Facts.Deaths, Ended = run.Ended?.Id, Hunted = run.Stage.Minds.AnyAlert(),
+                WaterLevel = run.Stage.WaterLevel, Down = run.Down, Cause = run.Down && run.Stage != null ? StoryDeath.Cause(run.Stage.World) : null, Deaths = run.Facts.Deaths, Ended = run.Ended?.Id, Hunted = run.Stage.Minds.AnyAlert(),
                 Save = _saved, Saves = _saves, Bouts = _bouts, Open = open.ToArray(), Surf = run.Stage.Minds.Surf(me), Roofed = run.Stage.Minds.Roofed(me), Seen = run.Stage.Minds.InSight(run.Stage.World, run.Level).ToArray(), Steps = run.Stage.Minds.Steps(run.Stage.World).ToArray(), Own = run.Stage.Minds.Own(run.Stage.World, run.Facts),
                 Lit = run.Stage.Minds.LitAt(run.Stage.World, run.Level, me.X[Hacs.Sim.P.Pelvis * 3], me.X[Hacs.Sim.P.Pelvis * 3 + 2], me.X[Hacs.Sim.P.Pelvis * 3 + 1] - 0.4),
             });

@@ -88,8 +88,8 @@ namespace Hacs.Story.Tests
             var areas = new List<string>();
             var clock = System.Diagnostics.Stopwatch.StartNew();
             Think think = stage.Thinker(run, null);
-            double chill = 0, warmed = 0, chillIn = 0;
-            for (int second = 0; second < 3600 && walker.Next < points.Count && walker.Stuck == null && me.State != "out" && run.Ended == null; second++)
+            double chill = 0, warmed = 0, chillIn = 0, coals = 0;
+            for (int second = 0; second < 4200 && walker.Next < points.Count && walker.Stuck == null && me.State != "out" && run.Ended == null; second++)
                 Hacs.Sim.Engine.Sim.Advance(world, 1, (w, dt) =>
                 {
                     if (clock.Elapsed.TotalSeconds > 400) Assert.Fail("over 400 s of real time at " + w.Time.ToString("0") + " s of the night, at " + Where(me));
@@ -98,11 +98,14 @@ namespace Hacs.Story.Tests
                     chill = Math.Max(chill, stage.Minds.Breath?.Chill ?? 0);
                     // (on the one warm floor he stays until the cold has left him, as anybody would: the houses' way is long and mostly crept)
                     double cold = stage.Minds.Breath?.Chill ?? 0;
-                    bool warming = run.Facts.Area == "untouched" && cold > 0.3 && warmed < 600 && StorySpace.Plan(me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2])[1] < 87.4;
-                    if (warming) { if (warmed == 0) chillIn = cold; warmed += dt; }
+                    double[] plan = StorySpace.Plan(me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2]);
+                    bool byCoals = Math.Sqrt(Math.Pow(plan[0] - 44.9, 2) + Math.Pow(plan[1] - 47.6, 2)) < 0.8 && me.X[P.Pelvis * 3 + 1] > 1.5 && cold > 0.2 && coals < 600;
+                    if (byCoals) coals += dt;
+                    bool warming = byCoals || run.Facts.Area == "untouched" && cold > 0.3 && warmed < 600 && plan[1] < 87.4;
+                    if (warming && !byCoals) { if (warmed == 0) chillIn = cold; warmed += dt; }
                     walker.Step(w, dt, me, points, run.Ended == null && !warming);
                 });
-            TestContext.Out.WriteLine("way: " + name + " " + who + ": warmed " + warmed.ToString("0") + " s on the warm floor from chill " + chillIn.ToString("0.00"));
+            TestContext.Out.WriteLine("way: " + name + " " + who + ": warmed " + coals.ToString("0") + " s in the room over the coals and " + warmed.ToString("0") + " s on the warm floor from chill " + chillIn.ToString("0.00"));
             TestContext.Out.WriteLine("way: " + name + " " + who + ": " + walker.Next + " of " + points.Count + " points in " + world.Time.ToString("0") + " s, creeping " + walker.Creeping.ToString("0") + " s, " + me.State + ", most chill " + chill.ToString("0.00")
                 + ", through " + string.Join(" > ", areas) + ", ended " + (run.Ended?.Id ?? "not") + (walker.Stuck != null ? ", STUCK " + walker.Stuck : "") + (me.State == "up" ? "" : "; " + Last(world)));
             Assert.That(walker.Stuck, Is.Null);

@@ -93,8 +93,33 @@ namespace Hacs.Story
             return sound;
         }
 
+        // (When each man's horns last scraped, by his place among the men.)
+        private double[] _scraped;
+        /// <summary>How far a scrape is heard (m, an estimate: horn or gilt wood dragged along a beam, louder than a step and less than a slammed shutter), and how long one lasts before another (s).</summary>
+        private const double ScrapeReach = 14, ScrapeEvery = 0.9;
+
+        // What stands on a helmet against what hangs over it: heard while he goes under it, for as long as he goes.
+        private void Scrapes(World world, StoryPlace place)
+        {
+            if (_scraped == null || _scraped.Length != place.Men.Count) _scraped = new double[place.Men.Count];
+            for (int i = 0; i < place.Men.Count && i + 1 < world.Fighters.Count; i++)
+            {
+                if (!(place.Men[i].Horns > 0) || world.Time < _scraped[i]) continue;
+                Fighter man = world.Fighters[i + 1];
+                if (man.State != "up" || man.Crawling == true || double.IsInfinity(man.LowOver)) continue;
+                double vx = man.RootVelocity[0], vz = man.RootVelocity[1];
+                if (vx * vx + vz * vz < 0.04) continue;
+                int head = P.Head * 3;
+                double floor = man.Lift ?? 0, over = Hacs.Sim.Physics.Terrain.UndersideAt(world.Arena.Terrain, man.X[head], man.X[head + 2], floor, 1.2, 0.45);
+                if (!(man.X[head + 1] + man.Radius[P.Head] + place.Men[i].Horns > over)) continue;
+                _scraped[i] = world.Time + ScrapeEvery;
+                Add(world, "horns", man.X[head], over, man.X[head + 2], ScrapeReach, man.Id);
+            }
+        }
+
         public void Step(World world, StoryPlace place)
         {
+            Scrapes(world, place);
             if (_next == null) return;
             for (int i = 0; i < _next.Length; i++)
             {

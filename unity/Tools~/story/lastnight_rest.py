@@ -24,10 +24,11 @@ import json, math, os
 
 # ---- The ways, as points to be joined on the solids (a third number: the floor he stands on there) ---------------------------------------------------
 DRAIN = [24.0, 41.6]          # the drain's mouth south of the wall: where the play's slow way comes out, and the three part
+WARM = "the burnt house's room over its coals"          # (stands in a way for the hand-laid legs WARMROOM, there and back)
 GAP = [12.0, 123.5]           # the gap to the bank, in the alley
 WAYS = {
     "wall": [DRAIN, [10.05, 42.5], [10.05, 66.5], [10.05, 99.5], [10.5, 122.45], GAP],
-    "houses": [DRAIN, [38.98, 44.5], [47.0, 52.5],                              # the cellar's yard (the cellar itself: CELLAR)
+    "houses": [DRAIN, [38.98, 44.5], WARM, [38.98, 44.5], [47.0, 52.5],                              # the cellar's yard (the cellar itself: CELLAR)
                [46.65, 61.7], [46.65, 65.0],                                      # through the south wing's store and its hatch to the lane
                [21.6, 69.5], [21.3, 78.95],                                       # the yard of the jar terrace: under its raised hall, flat
                [27.15, 81.8, 0.4], [27.45, 84.05],                                # over the terrace and the low wall
@@ -37,14 +38,20 @@ WAYS = {
                [36.2, 110.6], [34.05, 116.75], [31.05, 121.7], GAP],                 # and who creeps its whole breadth does not get up again (the daughter did not, twice)
     "lanes": [DRAIN, [48.0, 41.6], [52.95, 42.05], [52.95, 66.05], [40.5, 66.95], [33.0, 66.05], [33.0, 99.05], [31.65, 104.0], [31.65, 121.7], GAP],
     # (the lanes' way with the one roof that half bears in place of the lane's middle: up the fallen end from the north yard, along the valley between the two houses, down the lean-to)
-    "roof": [DRAIN, [48.0, 41.6], [52.95, 42.05], [52.95, 66.05], [40.5, 66.95], [35.2, 79.0], [35.2, 80.9], [39.55, 80.9, 3.2], [40.6, 81.3, 3.2], [44.7, 82.5, 3.05], [49.6, 84.15, 3.05], [49.9, 90.0],
+    "roof": [DRAIN, [48.0, 41.6], [52.95, 42.05], [52.95, 66.05], [40.5, 66.95], [36.0, 79.2], [35.95, 80.7, 0.3], [39.55, 80.9, 3.2], [40.6, 81.3, 3.2], [44.7, 82.5, 3.05], [49.6, 84.15, 3.05], [49.9, 90.0],
              [33.0, 99.05], [31.65, 104.0], [31.65, 121.7], GAP],
 }
-# The cellar, in and out again by the one way it has: from the houses' way in its yard up the burnt room's three stepping stones, over that room's floor and the cellar's lid, round to
-# the trap's south end, down its three steps and under the lid to where he rests; and back. Laid stone by stone ([x, z, floor, creeping]): the tool's walker finds a way too (join checks
-# it), but its way cuts the corners of the steps, and the body needs each tread.
-CELLAR = [[38.98, 44.5, 0.0, 0], [46.6, 44.2, 0.0, 0], [48.0, 44.125, 0.325, 0], [48.0, 44.475, 0.65, 0], [48.0, 44.825, 0.975, 0], [48.0, 45.5, 1.3, 0], [47.6, 46.8, 1.3, 0], [47.6, 49.2, 1.3, 0],
-          [49.0, 49.68, 1.2, 0], [49.0, 49.25, 0.975, 0], [49.0, 48.75, 0.65, 0], [49.0, 48.25, 0.325, 0], [49.0, 47.7, 0.0, 1], [47.5, 48.3, 0.0, 1]]
+# The burnt house (m2r), laid tread by tread ([x, z, floor, creeping]): the tool's walker finds these ways too (join checks the cellar's), but its ways cut the corners of the steps,
+# and the body needs each tread (treads of 0.5 with rises of 0.26: it did not climb 0.35 with 0.325). From the houses' way in the yard along the yard wall past the next room's short
+# stones to the flight's foot, up the flight along the veranda and onto it.
+FLIGHT = [[38.98, 44.5, 0.0, 0], [43.9, 43.75, 0.0, 0], [45.7, 43.75, 0.0, 0], [45.7, 44.55, 0.0, 0], [46.25, 44.55, 0.26, 0], [46.75, 44.55, 0.52, 0], [47.25, 44.55, 0.78, 0], [48.0, 44.55, 1.04, 0],
+          [48.0, 45.5, 1.3, 0]]
+# The room over the coals, the one warm place before the river but the house nobody touched (25 C): who goes on creeping through the houses warms himself here first; the daughter does
+# not get up again under the next hall otherwise.
+WARMROOM = FLIGHT + [[47.5, 47.0, 1.3, 0], [45.75, 47.9, 1.3, 0], [44.9, 47.6, 1.3, 0]]
+# The cellar, in and out again by the one way it has: over the room's floor and the cellar's lid, off the lid's edge onto the trap's top step, down its four steps and under the lid to where he rests.
+CELLAR = FLIGHT + [[47.6, 46.6, 1.3, 0], [48.0, 49.25, 1.3, 0], [49.0, 49.25, 1.04, 0], [49.0, 48.75, 0.78, 0], [49.0, 48.25, 0.52, 0], [49.0, 47.75, 0.26, 0], [49.0, 47.25, 0.0, 1],
+                   [47.5, 48.3, 0.0, 1]]
 # From the gap on there is one ground for all: the bank under the wall, round the wall's end onto the ice, and over it. (The field has its own heights; the body finds them.)
 TAIL = [[12.0, 131.0], [7.0, 136.0], [7.0, 154.0], [10.0, 168.0], [13.8, 183.0], [13.4, 188.5], [4.0, 200.0], [-10.0, 240.0], [-10.0, 400.0], [-10.0, 508.0], [-10.0, 531.0]]
 
@@ -86,7 +93,6 @@ ENDS = [{"id": "slept", "at": ["untouched"], "needs": {"flags": ["slept"]},
 
 # ---- What this file asks of the others (printed at each making, until it is there) -------------------------------------------------------------------
 ASKS = [
-    "place: L2's roof valley (y 3.05, at 44.7, 82.5): the walker gets up the fallen end to about 2.8 and not onto the ceilings; from the ceilings he finds no step onto the lean-to",
     "place: the bank (z 130 to 197) is styled ice with the river, so no print is left on it",
     "play: the cellar (hide1) is never searched ('not reached: m2r: hide1')",
 ]
@@ -104,6 +110,8 @@ def join(g):
     def walked(name, points):
         legs, y, lost = [], 0.0, False
         for a, b in zip(points, points[1:]):
+            if b is WARM: legs += [{"how": "walk", "points": WARMROOM}, {"how": "walk", "points": WARMROOM[::-1]}]
+            if a is WARM or b is WARM: continue
             yb = b[2] if len(b) > 2 else 0.0
             w = land.way(a[:2], b[:2], land.LOW, ya=y, yb=yb, drop=1.4, near=0.6)
             if w is None or abs(w[-1][2] - yb) > 0.25:

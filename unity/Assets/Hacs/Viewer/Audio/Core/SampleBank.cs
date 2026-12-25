@@ -67,6 +67,8 @@ namespace Hacs.Viewer.Audio
     /// </summary>
     public sealed class SampleBank
     {
+        /// <summary>Takes struck out by whoever listened ("embers-3"; numbers as unity/Docs~/story-sounds.md lists them): never loaded, never played. A set with none left falls back as one the game never had.</summary>
+        public static readonly HashSet<string> Struck = new HashSet<string> { };
         public static readonly Dictionary<string, string[]> Sets = BuildSets();
 
         /// <summary>The stories' own takes and loops: not loaded at the start as the others are, only while a story is open (HacsAudioClips.OpenStory).</summary>
@@ -148,10 +150,26 @@ namespace Hacs.Viewer.Audio
             ("slab", 1), ("torch-swing", 4), ("ice", 4), ("raven-rise", 2), ("psalm", 1),
         };
 
+        /// <summary>Men's words in the stories, for which there is no recording yet. One is taken up by its name alone: samples/talk-ja-1.mp3, -2 ... (then unity/Tools~/audio/story-sounds.mjs, which lists the files).</summary>
+        public static readonly string[] Voices = { "talk-ja", "shout-ja", "talk-scots", "shout-scots" };
+
+        /// <summary>The voices whose takes are there now, made sets of their own (called when a story opens).</summary>
+        public static void FindVoices(ITakeSource takes)
+        {
+            foreach (string set in Voices)
+            {
+                var names = new List<string>();
+                for (int i = 1; takes.TryTake(set + "-" + i, out _); i++) if (!Struck.Contains(set + "-" + i)) names.Add(set + "-" + i);
+                if (names.Count == 0) continue;
+                Sets[set] = names.ToArray();
+                StoryFiles.UnionWith(names);
+            }
+        }
+
         private static HashSet<string> BuildStoryFiles()
         {
             var files = new HashSet<string> { "loop-torch", "loop-ruinwind", "loop-ruinhowl", "loop-woodcreak" };
-            foreach (var (set, _) in StorySets) files.UnionWith(Sets[set]);
+            foreach (var (set, _) in StorySets) if (Sets.TryGetValue(set, out string[] takes)) files.UnionWith(takes);
             return files;
         }
 
@@ -161,9 +179,9 @@ namespace Hacs.Viewer.Audio
             void Add(string set, params string[] names) => sets[set] = names;
             void Count(string set, int count, string prefix = null)
             {
-                var names = new string[count];
-                for (int i = 0; i < count; i++) names[i] = (prefix ?? set) + "-" + (i + 1);
-                sets[set] = names;
+                var names = new List<string>();
+                for (int i = 0; i < count; i++) if (!Struck.Contains((prefix ?? set) + "-" + (i + 1))) names.Add((prefix ?? set) + "-" + (i + 1));
+                if (names.Count > 0) sets[set] = names.ToArray();
             }
             Count("clash", 8);
             Count("slice", 2);

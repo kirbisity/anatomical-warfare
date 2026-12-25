@@ -76,7 +76,10 @@ namespace Hacs.Player
             }
             Line("started: " + view.Story + ", in " + view.Area + ", bell " + view.Bell + "/" + view.Bells + ", light on him " + view.Lit.ToString("F2", CultureInfo.InvariantCulture));
             yield return Shot("story-00");
-            double began = Time.realtimeSinceStartupAsDouble;
+            // (the frames of the story timed as a battle's are: uncapped, after 3 s of warm-up, and none while a still is taken)
+            _noVsync = true;
+            _frames.Clear();
+            double began = Time.realtimeSinceStartupAsDouble, timedFrom = began + 3;
             if (!stand)
             {
                 live.Pad.Keys.Press("w", began);
@@ -86,7 +89,10 @@ namespace Hacs.Player
             string area = view.Area;
             while (Time.realtimeSinceStartupAsDouble - began < seconds)
             {
+                while (Time.realtimeSinceStartupAsDouble < timedFrom) yield return null;
+                _sampling = true;
                 yield return new WaitForSecondsRealtime(every);
+                _sampling = false;
                 if (live.Failure != null) throw new InvalidOperationException(live.Failure);
                 view = StoryHost.Wire.Current;
                 still += 1;
@@ -94,7 +100,15 @@ namespace Hacs.Player
                     view.Down ? ", down" : "", view.Prompt != null ? ", at hand: " + string.Join(" ", view.Prompt) : ""));
                 area = view.Area;
                 yield return Shot("story-" + still.ToString("00", CultureInfo.InvariantCulture));
+                timedFrom = Time.realtimeSinceStartupAsDouble + 0.5;
             }
+            var sorted = new List<float>(_frames);
+            sorted.Sort();
+            Line(string.Format(CultureInfo.InvariantCulture, "frames: {0}; frame time ms: p50 {1}, p95 {2}, p99 {3}, max {4}", sorted.Count, Ms(sorted, 0.5), Ms(sorted, 0.95), Ms(sorted, 0.99),
+                sorted.Count > 0 ? sorted[sorted.Count - 1].ToString("F2", CultureInfo.InvariantCulture) : "n/a"));
+            Line("quality " + QualitySettings.names[QualitySettings.GetQualityLevel()] + ", " + Screen.width + "x" + Screen.height + ", vsync " + QualitySettings.vSyncCount + ", men " + (live.Shown != null ? live.Viewer?.Source?.FighterCount ?? 0 : 0));
+            Line("the log: exceptions " + _exceptions + ", errors " + _errors + ", warnings " + _warnings + (_thrown.Count > 0 ? "; thrown: " + string.Join(" | ", _thrown) : ""));
+            foreach (var warned in _warned) Line("  warned " + warned.Value + " times: " + warned.Key);
             int walkAt = Array.IndexOf(args, "-hacsWalk");
             if (walkAt >= 0 && walkAt + 1 < args.Length) yield return Walk(live, args[walkAt + 1]);
             double ended = Time.realtimeSinceStartupAsDouble;

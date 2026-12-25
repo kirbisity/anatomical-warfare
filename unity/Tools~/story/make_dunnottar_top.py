@@ -416,13 +416,20 @@ place["areas"] = O([
     ("keepcellar", [box(KX0, KX1, KZ0, KZ1, 43.5, 48.2)]),
     ("keephall", [box(KX0, KX1 + 1.5, KZ0, KZ1, 48.2, 61.4)]),
     ("keeproof", [box(KX0, KX1, KZ0, KZ1, 61.4, 67)]),
-    ("crypt", [box(NX0, 201.6, -14.6, -3.6, 38, 46.75)]),
+    ("crypt", [box(NX0, 201.6, -14.6, -3.6, 38, 46.75), box(192.3, 205, TOP_S, -8, -4, 42.3)]),
     ("chapel", [box(CX0, CX1, CZ0, CZ1, 46.75, 58), box(KW0, CX0, -12, -7.4, 49.5, 52)]),
     ("wallwalk", [box(LX0 - 0.4, LX1, -36.5, KZ0, 49.3, 53), box(LX0 - 0.4, SWX1, -36.5, -34.5, 49.3, 53), box(KW0 - 0.4, KW1, -36.5, -12, 49.3, 53), box(148.5, 156, -34.5, -33.3, 46.5, 53)]),
     ("stables", [box(RX0, RX1, RZ0, RZ1 + 3)]),
     ("priest", [box(PX0, PX1, PZ0, PZ1 + 2)]),
-    ("graveyard", [box(KW1, 205, TOP_S, CZ0)]),
-    ("ward", [box(86.6, 205, TOP_S, TOP_N)])])
+    ("graveyard", [box(KW1, 205, TOP_S, CZ0, 42.3, 70)]),
+    ("ward", [box(86.6, 205, TOP_S, -3, 40, 70), box(86.6, 205, -3, TOP_N)])])
+# (under the chapel and the kirkyard the rock is another part's from its own top down: what stands to the bottom here stands on that)
+import make_dunnottar_deep as deep
+for g in G:
+    if g["kind"] != "slab" or g["bottom"] > 0.01: continue
+    x0, x1, z0, z1 = g["at"][0] - g["size"][0] / 2, g["at"][0] + g["size"][0] / 2, g["at"][1] - g["size"][1] / 2, g["at"][1] + g["size"][1] / 2
+    if x0 < deep.X0 - 0.01 or x1 > deep.X1 + 0.01 or z0 < deep.Z0 - 0.01 or z1 > deep.Z1 + 0.01: continue
+    g["bottom"] = deep.SHAFT_TOP if x0 > deep.SHAFT_X - 0.01 else deep.DEEP_TOP
 place["ground"] = G
 # The doors: only the gated links have one. The bricked arch (opened first from the stair), the slab under the low cross, the lair's slab.
 place["doors"] = [O(link="lionden-masonstair", at=[44.5, (SZ0 + SZ1) / 2], size=[0.4, SZ1 - SZ0], bottom=30, top=32, stone="flags"),

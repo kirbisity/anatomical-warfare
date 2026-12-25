@@ -40,7 +40,6 @@ namespace Hacs.Story.Tests
         public void TheTonesAreMadeCleanAndTheSameEachTime()
         {
             var tones = new Dictionary<string, Func<float[]>> { ["bell"] = () => StoryTones.Bell(), ["slab"] = () => StoryTones.Slab() };
-            for (int i = 0; i < 4; i++) { int man = i; tones["snore-" + i] = () => StoryTones.Snore(man); tones["talk-" + i] = () => StoryTones.Talk(man); }
             tones["heart"] = StoryTones.Heart; tones["embers"] = () => StoryTones.Embers(); tones["mats"] = StoryTones.Mats; tones["snowfall"] = StoryTones.Snowfall; tones["dog"] = StoryTones.Dog;
             foreach (KeyValuePair<string, Func<float[]>> tone in tones)
             {
@@ -56,9 +55,6 @@ namespace Hacs.Story.Tests
             Assert.That(Pitch(bell, 733.5, 0.1, 1.5), Is.GreaterThan(4 * Pitch(bell, 800, 0.1, 1.5)), "and the minor third under it");
             Assert.That(Pitch(bell, 310, 4, 6), Is.GreaterThan(3 * Pitch(bell, 1240, 4, 6)), "the hum is what is left");
             Assert.That(Loud(bell, 0, 0.5), Is.GreaterThan(4 * Loud(bell, 5, 6)), "it dies away");
-            float[] snore = StoryTones.Snore(0);
-            Assert.That(Loud(snore, 0.4, 1.0), Is.GreaterThan(4 * Loud(snore, 1.45, 1.6)), "a breath, then a rest");
-            Assert.That(Loud(snore, 2, 2.6), Is.GreaterThan(2 * Loud(snore, 1.45, 1.6)), "and the breath out");
         }
 
         [Test]
@@ -127,7 +123,7 @@ namespace Hacs.Story.Tests
             }
             StoryView lodgings = Card("lodgings", ear: new[] { sleeper.Post[0], 46.5, sleeper.Post[2] });
             lodgings.Asleep = asleep;
-            Assert.That(For(lodgings, 30).Count(s => s.Tone != null && s.Tone.StartsWith("snore-", StringComparison.Ordinal)), Is.InRange(asleep.Length * 4, asleep.Length * 8), "a breath every four or five seconds each");
+            Assert.That(For(lodgings, 30).Count(s => s.Set == "snore"), Is.InRange(asleep.Length * 4, asleep.Length * 8), "a breath every four or five seconds each");
             StoryView hole = Card("sump", ear: new[] { 200.0, 11.6, 27 });
             hole.Bound = stage.Bound(run.Facts);
             List<StoryCue> below = For(hole, 60);
@@ -188,6 +184,21 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void TheSmithsHammerIsHeardInSpellsAndNotWhenHeIsTroubled()
+        {
+            int smith = Place.Men.FindIndex(m => m.Id == "smith");
+            double[] post = Place.Men[smith].Post;
+            StoryView yard = Card("stables");
+            yard.Ear = new[] { post[0] + 5, post[1] + 1.6, post[2] };
+            yard.Working = new[] { new[] { post[0], post[1] + 1, post[2], smith + 1.0 } };
+            var sounds = new StoryScore(Level, Place, Place.Hung);
+            var heard = new List<StoryCue>();
+            for (int i = 0; i < 1200; i++) sounds.Plan(yard, 0.1, heard);
+            Assert.That(heard.Count(s => s.Set == "hammer"), Is.InRange(15, 40), "five strokes and a rest, over two minutes");
+            Assert.That(heard.Where(s => s.Set == "hammer").All(s => s.Through.Loss < 1), Is.True, "nothing between them");
+        }
+
+        [Test]
         public void AStormIsHeardByWhereHeStandsAndItsThunderByHowFarItIs()
         {
             var sounds = new StoryScore(Level, Place, null);
@@ -214,8 +225,13 @@ namespace Hacs.Story.Tests
         [Test]
         public void EveryKindOfTheLastNightsSheetHasItsSound()
         {
-            var tones = new[] { "talk-0", "talk-1", "talk-2", "talk-3", "mats", "snowfall", "embers", "dog" };
-            foreach (string kind in new[] { "talk", "mats", "kneel", "spear", "breath", "gasp", "beam", "shutter", "snowfall", "embers", "dog" })
+            var tones = new[] { "mats", "snowfall", "embers", "dog" };
+            foreach (string words in new[] { "talk", "shout" })
+            {
+                Assert.That(StoryScore.Of(words, new double[] { 1, 2, 3 }, 18, 1, out StoryCue said), Is.True);
+                Assert.That(said.Set == null && said.Tone == null && said.Better == words + "-ja", Is.True, "a recording or nothing");
+            }
+            foreach (string kind in new[] { "mats", "kneel", "spear", "breath", "gasp", "beam", "shutter", "snowfall", "embers", "dog" })
                 for (int number = 0; number < 9; number++)
                 {
                     Assert.That(StoryScore.Of(kind, new double[] { 1, 2, 3 }, 18, number, out StoryCue cue), Is.True, kind);

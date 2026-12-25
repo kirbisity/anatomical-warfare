@@ -63,6 +63,16 @@ namespace Hacs.Viewer.Showcase.Places
             /// in full wherever the player can come and not only round the battle's square. Null: the fight's ground, as every battle has it.
             /// </summary>
             public double[] Walk;
+            /// <summary>
+            /// (12-25, The Last Night) The town's banners after the fire: no white or red cloth on the wall (by night the pale linen shone as nothing else did) but dark,
+            /// sooted cloth, some of it torn off short and some burnt up to the arm.
+            /// </summary>
+            public bool Sooted;
+            /// <summary>
+            /// (12-25) Paths trodden in the snow besides the town's own streets, in the plan (ax, az, bx, bz, half width, strength 0..1 each): a story's, where men went from a
+            /// gate to a door. Null: none.
+            /// </summary>
+            public static List<double[]> Paths;
         }
 
         /// <summary>A merged block: its mesh, whether it is far from the cameras' line (never hidden for the view), whether it throws a shadow.</summary>

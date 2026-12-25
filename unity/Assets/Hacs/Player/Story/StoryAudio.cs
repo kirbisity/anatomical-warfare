@@ -51,32 +51,40 @@ namespace Hacs.Player
             if (!ReferenceEquals(_made, sound))
             {
                 _made = sound;
+                SampleBank.FindVoices(sound.Takes);
+                if (HacsAudio.Recordings) sound.Clips.OpenStory();
                 sound.Make("story-bell", StoryTones.Bell(), StoryTones.Rate);
                 sound.Make("story-slab", StoryTones.Slab(), StoryTones.Rate);
-                for (int i = 0; i < 4; i++) sound.Make("story-snore-" + i, StoryTones.Snore(i), StoryTones.Rate);
-                for (int i = 0; i < 4; i++) sound.Make("story-talk-" + i, StoryTones.Talk(i), StoryTones.Rate);
                 sound.Make("story-heart", StoryTones.Heart(), StoryTones.Rate);
                 sound.Make("story-embers", StoryTones.Embers(), StoryTones.Rate);
                 sound.Make("story-mats", StoryTones.Mats(), StoryTones.Rate);
                 sound.Make("story-snowfall", StoryTones.Snowfall(), StoryTones.Rate);
+                sound.Make("story-paper", StoryTones.Paper(), StoryTones.Rate);
                 sound.Make("story-dog", StoryTones.Dog(), StoryTones.Rate);
             }
+            // (his breath is the story's where it has one: held, it is not heard; and snow is the recorded snow, once that is loaded)
+            HacsAudio.StoryBreath = view.Air != null;
+            SamplePlans.SnowSteps = sound.HasSet("step-snow-walk") && sound.HasSet("step-snow-run") && sound.HasSet("step-snow-creep") && sound.HasSet("step-snow-heavy");
             _now.Clear();
             _sounds.Plan(view, Time.deltaTime, _now);
             foreach (StoryCue s in _now)
             {
                 // (a recording made for it first; then what there is; a tone of the game's own where nothing is. A recording is played at its own speed.)
                 bool better = s.Better != null && sound.HasSet(s.Better);
+                // (nothing in its place: a sound the game has as a recording alone, while those are off or still loading)
+                if (!better && s.Tone == null && (s.Set == null || HacsAudio.Recorded(s.Set) || !SampleBank.Sets.ContainsKey(s.Set))) continue;
                 string name = better ? s.Better : s.Tone ?? s.Set;
                 Asked.TryGetValue(name, out int before);
                 Asked[name] = before + 1;
-                sound.Own(new OwnSound { Set = better ? s.Better : s.Set, Take = !better && s.Tone != null ? "story-" + s.Tone : null, X = s.At[0], Y = s.At[1], Z = s.At[2], Level = s.Level, After = s.After, Rate = better ? 1 : s.Speed, Lowpass = s.Dull, MapWide = s.Far });
+                sound.Own(new OwnSound { Set = better ? s.Better : s.Set, Take = !better && s.Tone != null ? "story-" + s.Tone : null, X = s.Inside ? sound.Director.Listener.X : s.At[0], Y = s.Inside ? sound.Director.Listener.Y : s.At[1], Z = s.Inside ? sound.Director.Listener.Z : s.At[2], Level = s.Level, After = s.After, Rate = better ? 1 : s.Speed, Lowpass = s.Dull, MapWide = s.Far });
             }
         }
 
         private void OnDestroy()
         {
             HacsAudio.Air = null;
+            HacsAudio.StoryBreath = SamplePlans.SnowSteps = false;
+            if (HacsAudio.Current != null && HacsAudio.Current.Clips != null) HacsAudio.Current.Clips.CloseStory();
         }
     }
 }

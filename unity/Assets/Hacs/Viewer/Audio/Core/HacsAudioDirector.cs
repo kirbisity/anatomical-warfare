@@ -101,6 +101,9 @@ namespace Hacs.Viewer.Audio
         /// <summary>The air at the ear, where the game says (the story), or null: the place's own.</summary>
         public AirRule Air;
 
+        /// <summary>Whether the player's own breath is sounded here (false: the game does it by itself).</summary>
+        public bool PlayerBreathes = true;
+
         /// <summary>The sounds the game asks for by itself, taken at the next tick; how many were played and how many found no room or no take.</summary>
         public readonly List<OwnSound> Own = new List<OwnSound>();
         public int OwnPlayed, OwnLost;
@@ -472,7 +475,7 @@ namespace Hacs.Viewer.Audio
             _wanted.Clear();
             AudioFighter player = null;
             foreach (AudioFighter f in fighters) if (f.Id == PlayerId) player = f;
-            if (player != null && player.State != "out") _wanted.Add(player);
+            if (player != null && player.State != "out" && PlayerBreathes) _wanted.Add(player);
             _near.Clear();
             foreach (AudioFighter f in fighters)
             {

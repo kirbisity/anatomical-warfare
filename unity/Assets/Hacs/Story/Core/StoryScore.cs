@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 namespace Hacs.Story
 {
-    /// <summary>A sound to play: a recorded set by its name, or a tone of the game's own (StoryTones: "bell", "snore-0" ..., "slab").</summary>
+    /// <summary>A sound to play: a recorded set by its name, or a tone of the game's own (StoryTones: "bell", "slab", "embers" ...).</summary>
     public struct StoryCue
     {
         public string Set, Tone;
@@ -18,6 +18,8 @@ namespace Hacs.Story
         public double Level, After, Speed, Dull;
         /// <summary>Whether it is heard over the whole place (a bell, thunder): nothing in the way is asked for.</summary>
         public bool Far;
+        /// <summary>It is in his own ears (his breath, his heart): as loud as said, wherever the picture is taken from. And: what the walls take of it is counted in its level already.</summary>
+        public bool Inside, Counted;
         /// <summary>What made it ("bell", "door eastrange-whigs", "man 47", "water"): a sound with no cause is not made.</summary>
         public string Cause;
         /// <summary>What it went through to the ear (StoryEar), its loss and its dullness counted in already.</summary>
@@ -30,7 +32,7 @@ namespace Hacs.Story
         public double Wind, Rain, Roof, Surf, Dull;
     }
 
-    public sealed class StoryScore
+    public sealed partial class StoryScore
     {
         /// <summary>The seconds between two strokes of the bell; the levels a metre off (dB).</summary>
         public double Between = 1.7, BellLevel = 112, SnoreLevel = 63, GroanLevel = 70, DripLevel = 56, ChainLevel = 94, SlamLevel = 102, CreakLevel = 76, SlabLevel = 80;
@@ -46,6 +48,7 @@ namespace Hacs.Story
         private int _bouts = -1;
         private readonly HashSet<string> _open = new HashSet<string>();
         private readonly Dictionary<int, double> _breath = new Dictionary<int, double>();
+        private readonly Dictionary<int, double> _work = new Dictionary<int, double>();
         private double _groan = 4, _drip = 1;
         private uint _dice = 7;
 
@@ -78,7 +81,7 @@ namespace Hacs.Story
                 if (!sound.Far && now.Ear != null)
                 {
                     sound.Through = _ear.Between(sound.At, now.Ear, now.Open);
-                    sound.Level -= sound.Through.Loss;
+                    if (!sound.Counted) sound.Level -= sound.Through.Loss;
                     if (!double.IsNaN(sound.Through.Dull)) sound.Dull = double.IsNaN(sound.Dull) ? sound.Through.Dull : Math.Min(sound.Dull, sound.Through.Dull);
                 }
                 into.Add(sound);
@@ -96,10 +99,14 @@ namespace Hacs.Story
                         into.Add(new StoryCue { Tone = "bell", Better = "churchbell", Cause = "bell", At = _bell, Level = BellLevel, After = 0.8 + i * Between, Speed = 1, Dull = now.Roofed ? 1400 : double.NaN, Far = true });
                 _bouts = now.Bouts;
                 _breath.Clear();
+                _work.Clear();
             }
             Doors(now, anew, into);
-            if (now.Down || now.Ended != null) return;
+            if (now.Ended != null) return;
+            Night(now, dt, anew, into);
+            if (now.Down) return;
             Sleepers(now, dt, into);
+            Work(now, dt, into);
             Hole(now, dt, into);
             Water(now, dt, into);
         }
@@ -128,7 +135,6 @@ namespace Hacs.Story
                 else if (door.Stone == "flags" || door.Stone == "brick")
                 {
                     sound.Tone = "slab";
-                    sound.Better = "slab";
                     sound.Level = SlabLevel;
                     into.Add(sound);
                 }
@@ -166,10 +172,30 @@ namespace Hacs.Story
                 next -= dt;
                 if (next <= 0)
                 {
-                    into.Add(new StoryCue { Tone = "snore-" + id % 4, Better = "snore", Cause = "man " + id, At = new[] { man[0], man[1], man[2] }, Level = SnoreLevel - 3 * (id % 3), Speed = 0.94 + 0.03 * (id % 5), Dull = double.NaN });
+                    into.Add(new StoryCue { Set = "snore", Better = "snore", Cause = "man " + id, At = new[] { man[0], man[1], man[2] }, Level = SnoreLevel - 3 * (id % 3), Speed = 0.94 + 0.03 * (id % 5), Dull = double.NaN });
                     next = 4.3 + 0.35 * (id % 4) + 0.5 * Unit();
                 }
                 _breath[id] = next;
+            }
+        }
+
+        // A man at his work: so many strokes, then a while of none.
+        private void Work(StoryView now, double dt, List<StoryCue> into)
+        {
+            if (now.Working == null) return;
+            foreach (double[] man in now.Working)
+            {
+                int id = (int)man[3];
+                StoryWork work = _place.Men[id - 1].Work;
+                if (!_work.TryGetValue(id, out double next)) next = work.Least * 0.5;
+                next -= dt;
+                if (next <= 0)
+                {
+                    for (int i = 0; i < work.Strokes; i++)
+                        into.Add(new StoryCue { Set = work.Set, Better = work.Set, Cause = "man " + id, At = new[] { man[0], man[1], man[2] }, Level = work.Level - 3 * Unit(), After = i * work.Beat * (0.96 + 0.08 * Unit()), Speed = 1, Dull = double.NaN });
+                    next = work.Strokes * work.Beat + work.Least + (work.Most - work.Least) * Unit();
+                }
+                _work[id] = next;
             }
         }
 
@@ -220,6 +246,7 @@ namespace Hacs.Story
 
         private StoryBeds Calm(StoryView now, double height)
         {
+            if (Winter) return Still(now);
             double surf = Math.Max(0, Math.Min(1, now.Surf)), none = double.NegativeInfinity;
             bool shore = _level.HasArea(now.Area) && _level.Area(now.Area).Tier == "shore";
             if (Under(now.Area) && (now.Roofed || !shore)) return new StoryBeds { Wind = 24, Rain = none, Roof = none, Surf = 40 + 22 * surf, Dull = 800 };
@@ -246,19 +273,21 @@ namespace Hacs.Story
         }
 
         /// <summary>
-        /// What a sound of the world's own kinds is played as (the Last Night's sheet: "talk", "mats", "kneel", "spear", "breath", "gasp", "beam", "shutter", "snowfall", "embers", "dog"):
+        /// What a sound of the world's own kinds is played as (the Last Night's sheet: "talk", "mats", "kneel", "spear", "breath", "gasp", "beam", "shutter", "snowfall", "embers", "dog", and "shout"):
         /// by its kind, how far it carries (m) and its number. At the edge of its reach it is just heard. False: a kind there is nothing for.
         /// </summary>
-        public static bool Of(string kind, double[] at, double reach, int number, out StoryCue cue, string tongue = "ja")
+        public static bool Of(string kind, double[] at, double reach, int number, out StoryCue cue, string tongue = "ja", string voice = "female")
         {
             cue = new StoryCue { At = at, Speed = 0.94 + 0.03 * (number % 5), Dull = double.NaN, Cause = kind, Level = Edge + 20 * Math.Log10(Math.Max(1, reach)) };
             switch (kind)
             {
-                case "talk": cue.Tone = "talk-" + number % 4; cue.Better = "talk-" + tongue; cue.Speed = 1; return true;
+                // (men's words: a recording by that name when there is one, SampleBank.FindVoices; nothing in its place)
+                case "talk": case "shout": cue.Better = kind + "-" + tongue; cue.Speed = 1; return true;
+                case "scream": cue.Set = "voice-" + voice + "-flee"; cue.Speed = 1; return true;
                 case "mats": cue.Tone = "mats"; cue.Better = "mat"; return true;
                 case "kneel": cue.Set = "bodyfall"; cue.Speed *= 1.25; cue.Dull = 1200; return true;
                 case "spear": cue.Set = "stab"; cue.Better = "straw-stab"; return true;
-                case "breath": cue.Set = "breath-male-out"; return true;
+                case "breath": cue.Set = "breath-male-out"; cue.Better = "breath-fear-male"; return true;
                 case "gasp": cue.Set = "breath-male-in"; cue.Better = "gasp-male"; cue.Speed *= 1.1; return true;
                 case "beam": cue.Set = "break"; cue.Better = "beam"; cue.Speed *= 0.62; return true;
                 case "shutter": cue.Set = "door-slam"; cue.Better = "shutter"; cue.Speed *= 1.35; return true;
