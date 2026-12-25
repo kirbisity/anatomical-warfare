@@ -32,6 +32,7 @@ Shader "Hacs/Showcase/Overlay"
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #define HACS_INST_COLOR
+            #define HACS_WET_OFF
             #define HACS_PASS_FORWARD
             #include "HacsUrp.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);

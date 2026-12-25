@@ -29,6 +29,7 @@ Shader "Hacs/Showcase/Ground"
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #define HACS_INST_COLOR
+            #define HACS_WET_OFF
             #define HACS_PASS_FORWARD
             #include "HacsUrp.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
@@ -67,6 +68,7 @@ Shader "Hacs/Showcase/Ground"
             #pragma multi_compile_instancing
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #define HACS_INST_COLOR
+            #define HACS_WET_OFF
             #define HACS_PASS_SHADOW
             #include "HacsUrp.hlsl"
             ENDHLSL
@@ -83,6 +85,7 @@ Shader "Hacs/Showcase/Ground"
             #pragma fragment DepthFragment
             #pragma multi_compile_instancing
             #define HACS_INST_COLOR
+            #define HACS_WET_OFF
             #define HACS_PASS_DEPTH
             #include "HacsUrp.hlsl"
             ENDHLSL
@@ -98,6 +101,7 @@ Shader "Hacs/Showcase/Ground"
             #pragma fragment NormalsFragment
             #pragma multi_compile_instancing
             #define HACS_INST_COLOR
+            #define HACS_WET_OFF
             #define HACS_PASS_NORMALS
             #include "HacsUrp.hlsl"
             ENDHLSL

@@ -77,6 +77,9 @@ namespace Hacs.Viewer.Showcase
         private global::Hacs.Viewer.Showcase.Fx.FireFx _fire;
         private Places.PlaceDressing _firePlace;
         private global::Hacs.Viewer.Showcase.Fx.SplashFx _splash;
+        /// <summary>The men's wetness and the water's answer to them (the wet-and-water lane: Fx/Wet).</summary>
+        public global::Hacs.Viewer.Showcase.Fx.WetBook Wet => _wet;
+        private global::Hacs.Viewer.Showcase.Fx.WetBook _wet;
         private global::Hacs.Viewer.Showcase.Fx.HitFx _hits;
         private int _torchesWanted;
         private float _lyingSnow;   // (the snow on the place's ground, 0..1: how bright a flame may burn there)
@@ -248,6 +251,7 @@ namespace Hacs.Viewer.Showcase
             _weather = new global::Hacs.Viewer.Showcase.Fx.WeatherFx(transform);
             _fire = new global::Hacs.Viewer.Showcase.Fx.FireFx(transform);
             _splash = new global::Hacs.Viewer.Showcase.Fx.SplashFx(transform);
+            _wet = new global::Hacs.Viewer.Showcase.Fx.WetBook(transform);
             _hits = new global::Hacs.Viewer.Showcase.Fx.HitFx(transform);
             global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water = _splash;
             RenderPipelineManager.beginCameraRendering += OnBeginCamera;
@@ -283,6 +287,7 @@ namespace Hacs.Viewer.Showcase
             if (global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water == _splash) global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water = null;
             _fire?.Destroy(); _fire = null; _firePlace = null;
             _splash?.Destroy(); _splash = null;
+            _wet?.Destroy(); _wet = null;
             _hits?.Destroy(); _hits = null;
             _quality?.Destroy(); _quality = null;
             if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
@@ -909,6 +914,8 @@ namespace Hacs.Viewer.Showcase
                 _flashOn = false;
                 _storm = StormOn && OpenAir && Shown != null && Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "rainstorm"
                     ? new Places.StormCourse(StormSeed != 0 ? StormSeed : StormSeedOf(Shown), StormLength, StormLeast) : null;
+                // (the men's wetness starts again with the weather: opened as that weather leaves them)
+                _wet?.Clear();
                 // (next17: not where the men are hazed as the page hazes them (PlaceLookResolver.HazedAsThePage): that density is the page's own for the weather's
                 // visibility, the rain's or snow's thickening in it already; times the fall's gain again, Sanyuanli's rain stood at 0.011 against the page's 0.0061 and
                 // its high view was a grey wall where the page's shows the field, the paddies and the village)
@@ -2165,6 +2172,8 @@ namespace Hacs.Viewer.Showcase
             // (once the frame's own camera is placed, the chase's, a shot's or a held one: before it the lens is still the viewer's default, and the snow fell round that one,
             // its near flakes a patch of fine dots half a field off)
             _weather?.Storm(_storm != null ? (float)_storm.Strength(v.Playback.Time) : -1f);
+            // (the shore's: the sea rises with the storm's gusts)
+            Places.PlaceSea.Squall = _storm != null ? (float)_storm.Strength(v.Playback.Time) : -1f;
             _weather?.Update(v.Playback.Time, v.ViewCamera);
             Lightning(v.Playback.Time);
             _lens = v.ViewCamera.transform.position;
@@ -2281,6 +2290,13 @@ namespace Hacs.Viewer.Showcase
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("fire");
             if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAtFn); }
+            // (wet and water: every man's wetness by the weather's rain, the place's water and its fires, read only; drips, wading and wet prints near the camera)
+            if (_wet != null)
+            {
+                bool falls = _weather != null && _weather.On;
+                _wet.Update(v.Drawn, (float)v.Playback.Time, v.ViewCamera, GroundAtFn, falls && _weather.Plan.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Snow ? _weather.Plan.Share : 0f,
+                    Shader.GetGlobalVector(global::Hacs.Viewer.Env.EnvGlobals.Wet).x, _weather != null ? Mathf.Clamp01(_weather.Plan.AirSpeed / 12f) : 0f, _torches, v.Bodies, _splash, global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles);
+            }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("water");
             if (_hits != null) { _hits.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _hits.Update(v.Source, v.Playback.Time); }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("hits");
@@ -3089,6 +3105,7 @@ namespace Hacs.Viewer.Showcase
             if (_weather != null) _weather.On = on;
             if (_fire != null) _fire.On = on;
             if (_splash != null) _splash.On = on;
+            global::Hacs.Viewer.Showcase.Fx.WetBook.On = on;
             if (_hits != null) _hits.On = on;
             if (_sparks != null) _sparks.On = on;
             if (BloodFx != null) BloodFx.On = on;
