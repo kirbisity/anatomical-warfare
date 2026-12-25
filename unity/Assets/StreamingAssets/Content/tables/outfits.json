@@ -2663,7 +2663,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a3326"
+              "color": "#5a3f28"
             },
             "armor": {
               "kind": "footBrigandine",
@@ -2692,7 +2692,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a3326"
+              "color": "#b0a07c"
             },
             "armor": {
               "kind": "footBrigandine",
@@ -2722,7 +2722,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a3326"
+              "color": "#4a3524"
             },
             "armor": {
               "kind": "footMail",
@@ -2751,7 +2751,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a3326"
+              "color": "#2c3a5a"
             },
             "armor": {
               "kind": "footBreastplate",
@@ -2780,7 +2780,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a3326"
+              "color": "#7a2a22"
             },
             "armor": {
               "kind": "footBrigandine",
@@ -2842,7 +2842,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#4a4238"
+              "color": "#8a7b5c"
             },
             "armor": {
               "kind": "footMail1200",
@@ -2870,7 +2870,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a342c"
+              "color": "#3c4a5c"
             },
             "armor": {
               "kind": "footMail1200",
@@ -2898,7 +2898,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#4f4a40"
+              "color": "#5a4028"
             },
             "armor": {
               "kind": "footMail1200",
@@ -2941,6 +2941,36 @@
               "design": "c",
               "brim": 1.8,
               "tall": true
+            },
+            "feet": {
+              "kind": "turnshoe",
+              "color": "#3a2a1c"
+            }
+          },
+          {
+            "label": "Dark jack, mail cape",
+            "chosen": true,
+            "top": {
+              "kind": "longsleeve",
+              "color": "#26272b"
+            },
+            "bottom": {
+              "kind": "tights",
+              "color": "#6a5a3e"
+            },
+            "armor": {
+              "kind": "jackCape",
+              "color": "#26272b",
+              "cloth": "#26272b",
+              "cloth2": "#26272b",
+              "mail": "#8d9097",
+              "gold": "#c9a85a"
+            },
+            "head": {
+              "kind": "kettleHat",
+              "color": "#9aa0a8",
+              "design": "a",
+              "brim": 1.9
             },
             "feet": {
               "kind": "turnshoe",
@@ -11296,7 +11326,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#3a3326"
+              "color": "#3c4a5e"
             },
             "armor": {
               "kind": "jackArcher",
@@ -11345,7 +11375,7 @@
             },
             "bottom": {
               "kind": "tights",
-              "color": "#2a2622"
+              "color": "#6b5a3c"
             },
             "armor": {
               "kind": "jackArcher",
@@ -11476,7 +11506,7 @@
             },
             "bottom": {
               "kind": "pants",
-              "color": "#3a3326"
+              "color": "#6a5a42"
             },
             "armor": {
               "kind": "jack",
@@ -11503,7 +11533,7 @@
             },
             "bottom": {
               "kind": "pants",
-              "color": "#2a2622"
+              "color": "#4f4636"
             },
             "armor": {
               "kind": "jack",

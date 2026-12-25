@@ -548,6 +548,45 @@
           }
         },
         {
+          "key": "jackMail",
+          "designs": [10],
+          "name": "Quilted jack and mail cape",
+          "blurb": {
+            "en": "A dark linen jack buckled down the front, a cape of mail over neck and shoulders, a kettle hat. A man of a lord\\u2019s retinue, armed out of the lord\\u2019s chest.\nThe mail had been a shirt once. It was cut up when the shirt went out of fashion, and went on round the necks of poorer men.\nAgincourt, 1415. They came up behind the great names, and could not see over them.\nWhat stopped in front of them was a heap.",
+            "zh": "深色亚麻棉甲，胸前皮扣系紧，颈肩披一片锁子，头戴铁锅盔。领主扈从，兵甲出自领主的箱子。\n那片锁子原是一件衫。衫子过了时，被裁开，围到更穷的人颈上。\n一四一五年，阿金库尔。他们跟在显赫的名字后面，看不见前头。\n挡在他们面前停下来的，是一堆人。"
+          },
+          "patch": {
+            "extraMass": 0.091,
+            "helmet": {
+              "mass": 2,
+              "padding": 0.45,
+              "curve": 0.6,
+              "hold": "open"
+            },
+            "protection": {
+              "blunt": 0.2,
+              "cut": 0.45,
+              "pierce": 0.3,
+              "bites": null,
+              "bullet": {
+                "head": 0.1,
+                "torso": 0.08,
+                "limb": 0
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.55,
+                  "cut": 0.92,
+                  "pierce": 0.65
+                }
+              }
+            },
+            "gaps": {
+              "opens": false
+            }
+          }
+        },
+        {
           "key": "breastplate",
           "designs": [3],
           "name": "Breastplate and sallet",

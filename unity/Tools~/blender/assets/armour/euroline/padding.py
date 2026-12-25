@@ -17,12 +17,12 @@ def rolls(at, deep, pitch=ROLL):
     return deep * np.abs(np.sin(np.pi * np.asarray(at, float) / pitch)) ** .42
 
 
-def quilting(d, a, side=1, deep=.0082):
+def quilting(d, a, side=1, deep=.0108):
     """A sleeve's stitching (photograph 29): lines a finger or two apart that wander, lean round the arm and die out, the cloth between them hardly raised; creased across at the elbow
     (m out). `d`: m down the arm, `a`: round it."""
-    lean = .020 * np.sin(a + 1.1 * side) + .007 * np.sin(2 * a - 26 * d) + .005 * np.sin(3 * a + 55 * d + side)
+    lean = .036 * np.sin(a + 1.1 * side) + .007 * np.sin(2 * a - 26 * d) + .005 * np.sin(3 * a + 55 * d + side)
     line = np.abs(np.sin(np.pi * (d + lean) / .041)) ** .45
-    fade = .35 + .65 * np.clip(.5 + .8 * np.sin(2 * a + 17 * d + 2 * side) * np.sin(31 * d + a), 0, 1)
+    fade = .45 + .55 * np.clip(.5 + .8 * np.sin(2 * a + 17 * d + 2 * side) * np.sin(31 * d + a), 0, 1)
     return deep * (line - 1) * fade
 
 

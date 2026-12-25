@@ -46,7 +46,7 @@ namespace Hacs.Viewer
             DenseCoat = { "coat.dense", "lSleeve.dense", "rSleeve.dense" }, Belts = { "girdle", "strap" }, QingCut = { "collar", "coat.vest", "coat.border", "lBoard", "rBoard", "apron", "skirt.border" };
 
         private static readonly string[]
-            Legs = { "lHose", "rHose", "lShoe", "rShoe" }, Quilted = { "quilt.collar", "lSleeve.quilt", "rSleeve.quilt" }, Kettle = { "helmet.kettle", "helmet.coif" }, Sallet = { "helmet.sallet", "helmet.coif" },
+            Legs = { "lHose", "rHose", "lShoe", "rShoe" }, Quilted = { "quilt.collar", "lSleeve.quilt", "rSleeve.quilt" }, Kettle = { "helmet.kettle", "helmet.hood" }, Sallet = { "helmet.sallet", "helmet.hood" }, KettleAndCape = { "helmet.kettle", "helmet.coif" },
             Gear = { "purse", "knife", "belt", "hipBelt" }, Brigandine = { "brigandine", "brigandine.straps", "quilt.yoke", "quilt.hem" }, Jack = { "jack", "quilt.body" },
             Mail = { "mail.coat", "lMail.sleeve", "rMail.sleeve", "quilt.body" };
 
@@ -82,7 +82,8 @@ namespace Hacs.Viewer
             { "JackBare", Foot(new[] { "helmet.linen" }, Gear, Jack, new[] { "jack.laces" }, Quilted, Legs) },
             // (the continental crossbowman's, its sleeve heads stuffed out: photographs 57, 59, 71; a third of the Gascons at Cerignola)
             { "JackPuffed", Foot(Sallet, Gear, Jack, new[] { "jack.laces", "quilt.collar", "lSleeve.puff", "rSleeve.puff" }, Legs) },
-            { "JackCape", Foot(Kettle, Gear, new[] { "quilt.cape" }, Jack, new[] { "jack.laces" }, Quilted, Legs) },
+            { "JackMail", Foot(KettleAndCape, Gear, new[] { "mail.cape" }, Jack, new[] { "brigandine.straps" }, Quilted, Legs) },
+            { "JackCape", Foot(KettleAndCape, Gear, new[] { "quilt.cape" }, Jack, new[] { "jack.laces" }, Quilted, Legs) },
         };
 
         private static KitRecipe Foot(params string[][] parts)

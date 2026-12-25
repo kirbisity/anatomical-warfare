@@ -175,15 +175,15 @@ LEGS = pair('Hose', 'Shoe')
 QUILT = ['quilt.body', 'quilt.collar'] + pair('Sleeve.quilt') + LEGS
 JACK = ['jack', 'quilt.body', 'quilt.collar', 'belt'] + pair('Sleeve.quilt') + LEGS
 OUTFITS = {
-    'jack.laced': ['helmet.kettle', 'helmet.coif', 'jack.laces', 'purse', 'knife'] + JACK,
-    'jack.puff': ['helmet.sallet', 'helmet.coif', 'jack.laces', 'purse', 'knife', 'jack', 'quilt.body', 'quilt.collar', 'belt'] + pair('Sleeve.puff') + LEGS,
+    'jack.laced': ['helmet.kettle', 'helmet.hood', 'jack.laces', 'purse', 'knife'] + JACK,
+    'jack.puff': ['helmet.sallet', 'helmet.hood', 'jack.laces', 'purse', 'knife', 'jack', 'quilt.body', 'quilt.collar', 'belt'] + pair('Sleeve.puff') + LEGS,
     'jack.mail': ['helmet.kettle', 'helmet.coif', 'brigandine.straps', 'mail.cape', 'purse'] + JACK,
     'jack.cape': ['helmet.sallet', 'helmet.coif', 'quilt.cape', 'jack.laces', 'knife'] + JACK,
     'jack.bare': ['helmet.linen', 'jack.laces', 'purse', 'knife'] + JACK,
-    'brigandine': ['helmet.kettle', 'helmet.coif', 'brigandine', 'brigandine.straps', 'quilt.hem', 'belt', 'purse', 'knife', 'quilt.yoke', 'quilt.collar'] + pair('Sleeve.quilt') + LEGS,
-    'mail': ['helmet.kettle', 'helmet.coif', 'mail.coat', 'lMail.sleeve', 'rMail.sleeve', 'belt', 'knife'] + QUILT,
+    'brigandine': ['helmet.kettle', 'helmet.hood', 'brigandine', 'brigandine.straps', 'quilt.hem', 'belt', 'purse', 'knife', 'quilt.yoke', 'quilt.collar'] + pair('Sleeve.quilt') + LEGS,
+    'mail': ['helmet.kettle', 'helmet.hood', 'mail.coat', 'lMail.sleeve', 'rMail.sleeve', 'belt', 'knife'] + QUILT,
     'mail.1200': ['helmet.nasal', 'helmet.mail', 'mail.coat', 'lMail.sleeve', 'rMail.sleeve', 'surcoat', 'belt.over'] + QUILT,
-    'breastplate': ['helmet.sallet', 'helmet.coif', 'breast', 'back', 'fauld', 'breast.straps', 'quilt.laces', 'quilt.skirt', 'belt.low'] + QUILT,
+    'breastplate': ['helmet.sallet', 'helmet.hood', 'breast', 'back', 'fauld', 'breast.straps', 'quilt.laces', 'quilt.skirt', 'belt.low'] + QUILT,
 }
 
 if __name__ == '__main__':

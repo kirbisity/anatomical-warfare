@@ -172,13 +172,13 @@ namespace Hacs.Content
             m["france1415.knight"] = (random, style) => c.FrenchKnight(random, style);
             m["france1415.bascinet"] = (random, style) => c.FrenchKnight(random, style, harness: "older", jupon: random.Next() < 0.5);
             m["france1415.horse"] = (random, style) => c.FrenchKnight(random, style, mounted: true);
-            m["france1415.retinue"] = (random, style) => c.FrenchFoot(random, style);
+            m["france1415.retinue"] = (random, style) => c.FrenchFoot(random, style, "1415");
             m["gonzalo.arquebusier"] = (random, style) => c.EuropeanSoldier(random, "arquebusier");
             m["gonzalo.pike"] = (random, style) => c.Pikeman(random, "landsknecht", style);
             m["gonzalo.rodelero"] = (random, style) => c.EuropeanSoldier(random, "rodelero");
             m["france1503.gendarme"] = (random, style) => c.FrenchKnight(random, style, mounted: true);
             m["france1503.swiss"] = (random, style) => c.Pikeman(random, "swiss", style);
-            m["france1503.crossbow"] = (random, style) => c.FrenchFoot(random, style, of1503: true);
+            m["france1503.crossbow"] = (random, style) => c.FrenchFoot(random, style, "1503");
             // :2072
             m["france1525.gendarme"] = (random, style) => c.FrenchKnight(random, style, mounted: true);
             m["france1525.swiss"] = (random, style) => c.FrenchPike(random, style, "swiss");

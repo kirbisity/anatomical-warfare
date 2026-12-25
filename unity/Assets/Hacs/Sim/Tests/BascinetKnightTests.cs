@@ -95,7 +95,7 @@ namespace Hacs.Sim.Tests
                 // (the brigandines of the Ming and the Qing wear thinner plates on the arm than on the trunk, 12-25: thinned, on no side)
                 bool sleeved = kind == "mingBrigandine" || kind == "mingEliteInfantry" || kind == "bannerCoat" || kind == "bayaraCoat" || kind == "jack";
                 // (the archer's jack: 6 mm of linen on the body and 3 on the sleeves, where his figures were given for 12: thinned all over, on no side)
-                bool whole = kind == "jackArcher";
+                bool whole = kind == "jackArcher" || kind == "jackCape";
                 foreach (List<CoverPiece> pieces in new[] { cover.Trunk, cover.UpperArm, cover.Forearm, cover.Thigh, cover.Shank }) // js-for-of
                     foreach (CoverPiece piece in pieces) // js-for-of
                         if (piece.Reach != null) Assert.That((whole || sleeved && (pieces == cover.UpperArm || pieces == cover.Forearm)) && piece.Reach.Round == null && piece.Reach.Open == null && piece.Reach.Thick <= 1, kind);

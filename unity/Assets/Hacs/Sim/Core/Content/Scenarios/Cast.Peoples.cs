@@ -118,7 +118,7 @@ namespace Hacs.Content
         /// </summary>
         private BodyInputs InHarness(BodyInputs man, string harness, bool jupon = false) =>
             harness == null ? man
-            : harness == "brigandine" || harness == "mail" ? With(man, ("skill", _t.Outfits.Outfits["knight"].Skill), ("outfit", Outfit(("kind", "footman"), ("design", harness == "mail" ? 2.0 : 1.0), ("courage", _t.Outfits.Outfits["knight"].Courage))))
+            : harness == "brigandine" || harness == "mail" ? With(man, ("skill", _t.Outfits.Outfits["knight"].Skill), ("outfit", Outfit(("kind", "footman"), ("design", harness == "mail" ? 2.0 : 0.0), ("courage", _t.Outfits.Outfits["knight"].Courage))))
             : With(man, ("outfit", BodyOutfit.JsWith(man.Outfit, ("design", harness == "older" ? jupon ? 9.0 : 8.0 : 10.0))));
 
         /// <summary>cast.js:887 englishManAtArms(random, style); in one of the harnesses of 1415 (<see cref="InHarness"/>) where one is named.</summary>
@@ -151,12 +151,14 @@ namespace Hacs.Content
         }
 
         /// <summary>cast.js:918 frenchFoot(random, style): a Gascon crossbowman of 1503.</summary>
-        public BodyInputs FrenchFoot(Rng random, string style = "crossbow", bool of1503 = false)
+        public BodyInputs FrenchFoot(Rng random, string style = "crossbow", string year = null)
         {
             BodyInputs b = FootSoldier(random, style);
             // (a third of the Gascons of 1503 in the quilted jack with puffed sleeves, footman design 9, and not in iron: the coordinator's word, 12-25, after reference photographs 57 to 60;
             // the retinues of Agincourt, who come from here too, are ninety years too early for it)
-            if (of1503 && random.Next() < 1 / 3.0) b = With(b, ("outfit", Outfit(("kind", "footman"), ("design", 9.0))));
+            if (year == "1503" && random.Next() < 1 / 3.0) b = With(b, ("outfit", Outfit(("kind", "footman"), ("design", 9.0))));
+            // (and in 1415 the brigandine with the Burgundian hat, a piece of the 1470s, gives way to a jack with a mail cape, design 10: on the same throw of the dice)
+            if (year == "1415" && b.Outfit.Design == 4) b = With(b, ("outfit", Outfit(("kind", "footman"), ("design", 10.0))));
             string name = PickOne(new[] { "Arnaud", "Bernard", "Guilhem", "Peyre", "Ramon", "Bertrand", "Sans", "Joan" }, random) + " "
                 + PickOne(new[] { "de Lescun", "Barrère", "Lafitte", "Cazaux", "Labat", "Pujol", "Darrigrand", "Lacoste" }, random);
             return BuiltLike(With(b, ("name", name)), PeriodBuild("french", "foot"), random);

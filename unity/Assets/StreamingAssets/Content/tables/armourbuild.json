@@ -561,6 +561,32 @@
           "cover": 0.5
         }
       }
+    },
+    "mail.cape": {
+      "note": "a wide mail collar over neck and shoulders (reference photographs 59, 60): 0.2 m2 drawn, some 8 kg a m2",
+      "places": {
+        "neck": {
+          "kg": 0.5,
+          "mm": 1.2,
+          "metal": "mail",
+          "backing": "quilt",
+          "backingMm": 3
+        },
+        "shoulder": {
+          "kg": 0.5,
+          "mm": 1.2,
+          "metal": "mail",
+          "backing": "quilt",
+          "backingMm": 3,
+          "cover": 0.4
+        },
+        "trunk": {
+          "kg": 0.6,
+          "mm": 1.2,
+          "metal": "mail",
+          "cover": 0.2
+        }
+      }
     }
   },
   "kinds": {
@@ -3864,6 +3890,13 @@
       "note": "the archer's: the same; its drawn kind says how thin it is against the 12 mm the kit's figures were given for",
       "parts": [
         "jack.light"
+      ]
+    },
+    "jackCape": {
+      "note": "a jack with a mail cape; on the trunk the table keeps the heavier piece's stuff, the linen",
+      "parts": [
+        "jack.light",
+        "mail.cape"
       ]
     }
   },

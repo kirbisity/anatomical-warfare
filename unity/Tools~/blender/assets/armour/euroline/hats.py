@@ -214,6 +214,48 @@ def coif(kit, zone='black'):
     return [m, back, tube(place(kit, q), .0032, many(kit, len(q)), 'leather' if zone == 'mail' else zone, 5)]
 
 
+def hood(kit):
+    """The hood of dark wool a man wears under his helmet: over the ears and down the neck, its foot spread on the shoulders in soft folds, open before (photograph 29)."""
+    if kit.far:
+        return []
+    from shells import quilt
+    S, k = quilt(kit), kit.k
+    cols = kit.pick(40, 9, 0)
+    az = np.linspace(r_(62), r_(298), cols)
+    G, H = [], []                     # (its places; how much each row goes with the head, the neck and the chest)
+    for y in kit.pick((.050, .020, -.015, -.050, -.080, -.100), (.045, -.05), ()):
+        r = np.maximum(head_r(kit, az, y) + .0075 + .008 * smooth(-.05, -.12, y), .080 * smooth(-.02, -.08, y))
+        if kit.near:
+            r = r + .0024 * np.sin(az * 9 + y * 30) * smooth(-.03, -.10, y)
+        G.append(place(kit, np.stack([r * np.cos(az), 0 * az + y, r * np.sin(az)], 1)))
+        a = float(smooth(-.115, -.070, y))
+        H.append((a, 1 - a, 0))
+    last = G[-1]
+    # the foot: on the shell of the quilted coat, a little farther down before and behind than over the arms, in folds that open to the hem
+    fold = .0065 * np.sin(az * 8 + .8 * np.sin(2 * az)) + .0030 * np.sin(az * 13 + 1)
+    low = .918 - .016 * np.cos(2 * az) + .006 * np.sin(5 * az + 1)
+    for t in kit.pick((.30, .55, .78, 1.0), (1.0,), ()):
+        p, n = S.up(.985 + (low - .985) * t, az, .0165 + (.004 + fold) * t * (1 if kit.near else 0))
+        near = smooth(0, .55, t)      # (from the neck out to the shell in one line)
+        q = last * (1 - near) + p * near
+        q[:, 1] = np.minimum(q[:, 1], last[:, 1] - .012 * t * k)
+        G.append(q)
+        c = float(smooth(.05, .75, t))
+        H.append((0, 1 - c, c))
+    G = np.array(G)
+    W = np.zeros((len(G) * cols, kit.bones))
+    for i, bone in enumerate(('head', 'neck', 'chest')):
+        W[:, B[bone]] = np.repeat([h[i] for h in H], cols)
+    way = np.tile(turn(kit, np.stack([np.cos(az), 0 * az + .15, np.sin(az)], 1)), (len(G), 1))
+    m = face_out(sheet(G, len(G), cols, W, 'black'), way)
+    if not kit.near:
+        return [m]
+    back = m.copy(m.v - way * .003)
+    back.f, back.side = m.f[:, ::-1], np.ones(len(m.f), int)
+    e = np.concatenate([np.arange(len(G)) * cols, (len(G) - 1) * cols + np.arange(1, cols), np.arange(len(G) - 2, -1, -1) * cols + cols - 1])
+    return [m, back, tube(m.v[e], .0028, W[e], 'black', 5)]
+
+
 def chin(kit):
     """The strap, from inside the helmet before the ears to under the jaw."""
     if not kit.near:
@@ -229,5 +271,5 @@ def chin(kit):
 
 
 def build(kit):
-    out = {'helmet.kettle': kettle(kit), 'helmet.sallet': sallet(kit), 'helmet.nasal': nasal(kit), 'helmet.coif': coif(kit) + chin(kit), 'helmet.mail': coif(kit, 'mail') + chin(kit)}
+    out = {'helmet.kettle': kettle(kit), 'helmet.sallet': sallet(kit), 'helmet.nasal': nasal(kit), 'helmet.coif': coif(kit) + chin(kit), 'helmet.hood': hood(kit) + chin(kit), 'helmet.mail': coif(kit, 'mail') + chin(kit)}
     return {n: Mesh.join(p) for n, p in out.items() if p}
