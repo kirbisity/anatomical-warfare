@@ -59,6 +59,33 @@ namespace Hacs.Viewer.Showcase.Places
 
         private PlaceStage(string key) => Key = key;
 
+        /// <summary>
+        /// The place's open air put on: as it is stood, and again when another bout opens on the place still standing (a story's waking, a bout begun anew). The viewer, opening a place it does not
+        /// draw, switches the open air off for everybody (ArenaView): without this the second bout was fought under a flat blue sky on black ground.
+        /// </summary>
+        public void LightAir(Light sun)
+        {
+            // (12-22: an asked hour's day, or Pyongyang's own open air, which the page's tables do not hold)
+            EnvPlace air = PlaceLookApplier.AirOf(Key);
+            if (air != null || EnvPlaces.Place(Key) != null)
+            {
+                Rig ??= new EnvRig(Shader.Find("Hacs/SkyEnv"), Shader.Find("Hacs/SteelCube"));
+                // (the open air under the weather the place is drawn under: the one weather's, its own or a level's or a preset's)
+                PlaceData lit = PlaceLookApplier.Resolve(Key)?.Data;
+                Rig.SunTurn = PlaceLookApplier.WeatherLook(Key)?.SunTurn ?? 0f;
+                Rig.SunHeight = PlaceLookApplier.WeatherLook(Key)?.SunHeight ?? 0f;
+                Rig.CloudGain = PlaceLookApplier.WeatherLook(Key)?.CloudGain ?? 1f;
+                Rig.Apply(Key, _camera, sun, lit?.Weather, lit?.Variant, air);
+                // (round 12: the place's own haze gain over the open air's, PlaceDress.HazeGain: the Last Gate's mist thinned so the gate stands in it)
+                float gain = PlaceDress.For(Key).HazeGain * PlaceDress.HazeKnob;
+                if (gain != 1f)
+                {
+                    Vector4 haze = Shader.GetGlobalVector(EnvGlobals.Haze), rayleigh = Shader.GetGlobalVector(EnvGlobals.Rayleigh);
+                    EnvGlobals.SetHazeExtinction(new Vector3(haze.x, haze.y, haze.z) * gain, rayleigh.w * gain);
+                }
+            }
+        }
+
         /// <summary>Stand <paramref name="key"/> round a floor of half sizes (m), lit for <paramref name="camera"/> with <paramref name="sun"/>, under <paramref name="parent"/>;
         /// <paramref name="viewerFloor"/> (the viewer's own floor for a place it does not draw: ArenaView's slab and field) is hidden while the stage stands.
         /// <paramref name="live"/> false: the ground only, without the open air and the plants (PlaceAuthoring's, to save).</summary>
@@ -74,25 +101,7 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceVariants.Level = live ? PlaceLookApplier.Level : null;
             var stage = new PlaceStage(key) { _camera = camera };
             if (viewerFloor != null && viewerFloor.activeSelf) { viewerFloor.SetActive(false); stage._viewerFloor = viewerFloor; }
-            // (12-22: an asked hour's day, or Pyongyang's own open air, which the page's tables do not hold)
-            EnvPlace air = PlaceLookApplier.AirOf(key);
-            if (live && (air != null || EnvPlaces.Place(key) != null))
-            {
-                stage.Rig = new EnvRig(Shader.Find("Hacs/SkyEnv"), Shader.Find("Hacs/SteelCube"));
-                // (the open air under the weather the place is drawn under: the one weather's, its own or a level's or a preset's)
-                PlaceData lit = PlaceLookApplier.Resolve(key)?.Data;
-                stage.Rig.SunTurn = PlaceLookApplier.WeatherLook(key)?.SunTurn ?? 0f;
-                stage.Rig.SunHeight = PlaceLookApplier.WeatherLook(key)?.SunHeight ?? 0f;
-                stage.Rig.CloudGain = PlaceLookApplier.WeatherLook(key)?.CloudGain ?? 1f;
-                stage.Rig.Apply(key, camera, sun, lit?.Weather, lit?.Variant, air);
-                // (round 12: the place's own haze gain over the open air's, PlaceDress.HazeGain: the Last Gate's mist thinned so the gate stands in it)
-                float gain = PlaceDress.For(key).HazeGain * PlaceDress.HazeKnob;
-                if (gain != 1f)
-                {
-                    Vector4 haze = Shader.GetGlobalVector(EnvGlobals.Haze), rayleigh = Shader.GetGlobalVector(EnvGlobals.Rayleigh);
-                    EnvGlobals.SetHazeExtinction(new Vector3(haze.x, haze.y, haze.z) * gain, rayleigh.w * gain);
-                }
-            }
+            if (live) stage.LightAir(sun);
             Func<double, double, double> ground = (x, z) => 0;
             Shader landShader = ShaderLookup.Find("Hacs/Land");
             if (LandPlaces.Find(key) != null && landShader != null)
