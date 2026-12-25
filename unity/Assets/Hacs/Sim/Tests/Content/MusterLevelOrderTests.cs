@@ -58,7 +58,7 @@ namespace Hacs.Sim.Tests
                     // (Its general stands at the middle of its rear instead, physics.js rearGeneral; where the floor has no room there, the man
                     // nearest that spot gives him his place and stands in the general's.)
                     int general = -1;
-                    if (world.Standards != null && world.Standards.TryGetValue(corner, out Standard standard)) general = men.FindIndex(fighter => fighter.Id == standard.Leader);
+                    if (world.Standards != null && world.Standards.TryGetValue(corner, out Standard standard)) general = men.FindIndex(fighter => fighter.Id == (world.Generals != null && world.Generals.TryGetValue(corner, out General led) ? led.Id : standard.Leader));   // (another may bear his flag)
                     for (int index = 0; index < men.Count; index++)
                     {
                         Fighter fighter = men[index];

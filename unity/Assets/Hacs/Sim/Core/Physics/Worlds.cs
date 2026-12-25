@@ -946,7 +946,7 @@ namespace Hacs.Sim.Physics
         /// <summary>From how many men a side has a flag bearer: that a general has a guard (battlegeneral.js: one in ten).</summary>
         private const int BearerFrom = 10;
         /// <summary>His place round the general, by BATTLE_GENERAL.slots: at the front and one side of him, where he and his flag are seen.</summary>
-        private const double BearerPlace = 4;
+        internal const double BearerPlace = 4;
 
         /// <summary>
         /// Who bears the flag beside his general: the nearest man of his side who fights hand to hand on foot (mounted, for a general on horseback, where there is one), of his own people before another, not one of the men his battle
@@ -1016,7 +1016,7 @@ namespace Hacs.Sim.Physics
                 for (int i = 0; i < world.Fighters.Count; i++)
                 {
                     Fighter fighter = world.Fighters[i];
-                    if (fighter.Corner == corner && (fighter.Body.Gear.Drill != null || sideDrill != null) && fighter.Mount == null && fighter.GuardOf == null) members.Add(fighter);
+                    if (fighter.Corner == corner && (fighter.Body.Gear.Drill != null || sideDrill != null) && fighter.Mount == null) members.Add(fighter);
                 }
                 if (members.Count < world.Tables.Formation.Drill.MinMembers) continue;
                 var enemies = new List<Fighter>();
@@ -1050,6 +1050,9 @@ namespace Hacs.Sim.Physics
                     fighter.JsSet("slot");
                     fighter.Formation = corner;
                     fighter.JsSet("formation");
+                    // (Who bears the flag beside a leader who stands in the ranks stands in them too: his place there is his place beside him, in every order the ranks keep. In Battle Mode he is
+                    // his general's own man and out of the ranks, as the guards are: BattleGeneralFns.ArmGenerals.)
+                    if (fighter.GuardOf != null) { fighter.GuardOf = null; fighter.GuardIndex = null; }
                 }
                 // (Its hand-to-hand men's front, as drawn up: where its gunners fall in once their swords are out.)
                 double? handFront = null;

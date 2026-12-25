@@ -76,23 +76,26 @@ namespace Hacs.Sim.AI
             double end = double.IsNaN(count) ? 0 : Math.Truncate(count);
             end = end < 0 ? Js.Max(men.Count + end, 0) : Js.Min(end, men.Count);
             var guards = men.GetRange(0, (int)end);
-            foreach (Fighter guard in guards) // js-for-of
-            {
-                Formation formation = guard.Slot != null && world.Formations != null && guard.Formation != null && world.Formations.TryGetValue(guard.Formation, out Formation found) ? found : null;
-                if (formation != null)
-                {
-                    var members = new List<double>();
-                    foreach (double id in formation.Members) if (id != guard.Id) members.Add(id); // js-for-of (filter)
-                    formation.Members = members.ToArray();
-                }
-                guard.Slot = null;
-                guard.JsSet("slot");
-                guard.Formation = null;
-                guard.JsSetUndefined("formation");
-                guard.Wing = null;
-                guard.JsSetUndefined("wing");
-            }
+            foreach (Fighter guard in guards) OutOfTheRanks(world, guard); // js-for-of
             return guards;
+        }
+
+        /// <summary>A man taken out of the ranks and off his wing, to stand by his general.</summary>
+        private static void OutOfTheRanks(World world, Fighter guard)
+        {
+            Formation formation = guard.Slot != null && world.Formations != null && guard.Formation != null && world.Formations.TryGetValue(guard.Formation, out Formation found) ? found : null;
+            if (formation != null)
+            {
+                var members = new List<double>();
+                foreach (double id in formation.Members) if (id != guard.Id) members.Add(id); // js-for-of (filter)
+                formation.Members = members.ToArray();
+            }
+            guard.Slot = null;
+            guard.JsSet("slot");
+            guard.Formation = null;
+            guard.JsSetUndefined("formation");
+            guard.Wing = null;
+            guard.JsSetUndefined("wing");
         }
 
         // ---- battlegeneral.js:177 addGuards --------------------------------------------------------------------------------------------------
@@ -174,7 +177,14 @@ namespace Hacs.Sim.AI
                 if (world.Generals != null && world.Generals.TryGetValue(corner, out General named) && named != null)
                 {
                     named.Id = general.Id;
-                    if (world.Standards != null && world.Standards.TryGetValue(corner, out Standard flag) && flag != null && flag.Leader != general.Id) world.Fighters[(int)flag.Leader].GuardOf = general.Id;
+                    if (world.Standards != null && world.Standards.TryGetValue(corner, out Standard flag) && flag != null && flag.Leader != general.Id)
+                    {
+                        // (The flag's bearer is his general's own man: out of the ranks, at his own place beside him.)
+                        Fighter bearer = world.Fighters[(int)flag.Leader];
+                        OutOfTheRanks(world, bearer);
+                        bearer.GuardOf = general.Id;
+                        bearer.GuardIndex = Worlds.BearerPlace;
+                    }
                 }
                 Bump(d, world, general);
                 // (`guards`: a level's own count for a side, the battle tutorial's two retainers; else guardCount.)
