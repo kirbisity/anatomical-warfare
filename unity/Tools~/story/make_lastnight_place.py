@@ -413,6 +413,11 @@ for name, points in WAYS.items():
     proof[name] = legs
     print("way %-7s %4.0f m, creeping %3.0f m of it" % (name, sum(long(l["points"]) for l in legs), sum(math.dist(p[:2], q[:2]) for l in legs for p, q in zip(l["points"], l["points"][1:]) if q[3])))
 
+# (The night from the sixth minute on is its own file's: lastnight_rest.py changes the place, the level and the ways before they are written.)
+sys.path.insert(0, HERE)
+import lastnight_rest
+lastnight_rest.join(globals())
+
 os.makedirs(OUT, exist_ok=True)
 for name, doc in (("place.json", place), ("level.json", level), ("place-ground.json", ground), ("ways.json", {"version": 1, "kind": "story-ways", "ways": proof})):
     with open(os.path.join(OUT, name), "w", encoding="utf8", newline="\n") as f: json.dump(doc, f, ensure_ascii=False, separators=(", ", ": ")); f.write("\n")
