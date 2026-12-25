@@ -163,12 +163,19 @@ def join(g):
 
     # -- the searches: the hiding place's neighbour first, then the hiding place (pair c: from its second course on); a waking begins the course anew (a rest does not stop it)
     course, searched = g["course"], g["searched"]
-    orders = {"c": [["m1a", "m1b", "m2h", "m2r"], ["m2h", "m2r", "m1b", "m1a"], ["m2h", "m1b", "m2r", "m1a"]], "f": [["r1", "r2", "r3"], ["r3", "r1", "r2"], ["r1", "r3", "r2"]]}
+    orders = {"c": [["m1a", "m1b", "m3r", "m2r", "m2h"], ["m1b", "m1a", "m3r", "m2h", "m2r"], ["m1a", "m1b", "m3r", "m2h", "m2r"]], "f": [["r1", "r2", "r3"], ["r3", "r1", "r2"], ["r1", "r3", "r2"]]}
     for s in place["searches"]:
         if s["id"] in orders: s["courses"] = [course([n for n in o if n in searched]) for o in orders[s["id"]]]
-        # (pair c begins the night at the far houses of its yards: begun at the cellar's house, it came onto that house's open veranda at about 245 s, just as a man from the drain does,
-        # with five seconds' warning between its walls. After a waking in the cellar it begins next door.)
+        # (pair c finishes one yard before the next: the west yard first, then the burnt house of M3, then the cellar's yard; so it crosses the lane at the drain once and does not go to and fro.
+        # After a waking in the cellar it begins in the west yard, next door.)
         s["wakes"] = {"hide1": 1 if s["id"] == "c" else 0, "hide2": 0}
+    # (from where he stands as the night begins to the first of his course, by a way: gone once)
+    land, posts = g["land"], {m["id"]: m["post"] for m in place["men"]}
+    for s in place["searches"]:
+        for c in s["courses"]:
+            to, at = searched[c[0]]["in"][0] if isinstance(c[0], str) else c[0]["at"] if isinstance(c[0], dict) else c[0], posts[s["men"][0]]
+            way = land.way([at[0], at[2]], to, ya=at[1], near=0.9, round=30) if at[1] < 1 else None
+            if way: c[0:0] = [{"do": "pass", "at": p[:2], "once": True} for p in way[1:-1]]
 
     # -- the sounds that are no man: none reaches into the empty stretch
     kept = []

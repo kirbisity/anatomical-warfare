@@ -27,6 +27,8 @@ namespace Hacs.Story
         public double Seconds;
         /// <summary>They run to it.</summary>
         public bool Run;
+        /// <summary>Only on the way from where they stood as the night began, not when the round begins again.</summary>
+        public bool Once;
         /// <summary>How briskly they walk to it (a share of a man's walk, as patrol_pace); null: as on every round.</summary>
         public double? Pace;
         /// <summary>The place under the cover that is lifted: a man in it is seen if the light is by.</summary>
@@ -41,6 +43,7 @@ namespace Hacs.Story
             if (node.Has("to")) stop.To = Point(node["to"]);
             if (node.Has("y")) stop.Y = node["y"].Number();
             if (node.Has("run")) stop.Run = node["run"].Bool();
+            if (node.Has("once")) stop.Once = node["once"].Bool();
             if (node.Has("pace")) stop.Pace = node["pace"].Number();
             if (node.Has("box")) stop.Box = StoryPlace.Box(node["box"]);
             stop.Seconds = node.Has("seconds") ? node["seconds"].Number() : stop.Do == "pass" ? 0 : 3;
@@ -119,6 +122,12 @@ namespace Hacs.Story
         public bool Done => At >= Stops.Count;
 
         private double _setOut, _legFrom, _wordNext, _left = double.NaN, _nearer;
+        // (the second man's place on the way: he goes by the same points as the first; and since when each of the two has been close to a point without the next lying open)
+        private int _behind = -1, _stalls;
+        /// <summary>How far the second man keeps behind the first (m).</summary>
+        private const double Behind = 1.3;
+        private double _secondLeft = double.NaN, _secondNearer;
+        private readonly double[] _close = { double.NaN, double.NaN };
         private bool _acted;
 
         public StorySearch(StorySearchers pair, StoryPlace place, int turn, double now, string wake)
@@ -168,10 +177,11 @@ namespace Hacs.Story
             if (lead == null) { Began = _left = double.NaN; _legFrom = world.Time; return; }
             StoryStop stop = Stops[At];
             Fighter man = world.Fighters[lead.Fighter];
+            if (second != null) Follow(world, world.Fighters[second.Fighter]); else _behind = -1;
             if (double.IsNaN(Began))
             {
-                bool here = StoryMinds.Flat(man, Spot(lead == first ? 0 : 1)) < 0.75;
-                bool both = first == null || second == null || stop.Do == "pass" || StoryMinds.Flat(world.Fighters[second.Fighter], Spot(1)) < (stop.Do == "spear" || stop.By != null ? 0.75 : 1.8) || world.Time - _legFrom > 25;
+                bool here = lead == first ? There(world, man, At, 0) : StoryMinds.Flat(man, Spot(1)) < (stop.By != null ? 0.75 : Behind + 0.2);
+                bool both = first == null || second == null || stop.Do == "pass" || StoryMinds.Flat(world.Fighters[second.Fighter], Spot(1)) < (stop.By != null ? 0.75 : stop.Do == "spear" ? Behind + 0.4 : Behind + 0.9) || world.Time - _legFrom > 25;
                 if (here && both)
                 {
                     Began = world.Time;
@@ -202,12 +212,48 @@ namespace Hacs.Story
             if (since >= stop.Seconds) Next(world);
         }
 
+        // Where a stop has this man: the second at his own place, where it gives him one.
+        private double[] Point(int at, int which) => which == 1 && Stops[at].By != null ? Stops[at].By : Stops[at].At;
+
+        // Whether a man has come to a stop of the course so that he can go on from it: at it, or near it and the straight way to the next is free for his shoulders and level for his feet. (He turned
+        // three quarters of a metre before each point, cut the corner and stood against the door post, or still below the step the point lies on.)
+        private bool There(World world, Fighter man, int at, int which)
+        {
+            double left = StoryMinds.Flat(man, Point(at, which));
+            if (left >= 0.75) { _close[which] = double.NaN; return false; }
+            if (left < 0.2 || at + 1 >= Stops.Count || StoryTrail.Open(world, man, Point(at + 1, which))) { _close[which] = double.NaN; return true; }
+            if (double.IsNaN(_close[which])) _close[which] = world.Time;
+            if (world.Time - _close[which] < 4) return false;
+            _close[which] = double.NaN;
+            return true;
+        }
+
+        // The first stands on that very point, and he is close behind him.
+        private bool Held(World world, Fighter second)
+        {
+            Fighter first = Pair.Men.Count > 1 ? world.Fighters.Find(f => f != second && f.Id != 0 && StoryMinds.Flat(f, Stops[_behind].At) < 0.8 && StoryMinds.Flat(second, new[] { StoryMinds.X(f), StoryMinds.Z(f) }) < Behind) : null;
+            return first != null && Stops[_behind].By == null;
+        }
+
+        // The second man past the points the first has passed, one after the other.
+        private void Follow(World world, Fighter second)
+        {
+            // (begun, taken up from a save, or back from elsewhere: from where they are now)
+            if (_behind < 0 || _behind > At) _behind = At;
+            while (_behind < At && (There(world, second, _behind, 1) || Held(world, second))) { _behind++; _stalls = 0; _secondLeft = double.NaN; }
+            if (_behind >= At) return;
+            double left = StoryMinds.Flat(second, Point(_behind, 1));
+            if (!(left > _secondLeft - 0.3)) { _secondLeft = left; _secondNearer = world.Time; }
+            // (held up: back to the point before and again; and the third time he lets it be and goes to the other)
+            else if (world.Time - _secondNearer > 5) { _behind = ++_stalls > 3 ? At : Math.Max(0, _behind - 1); if (_stalls > 3) _stalls = 0; _secondLeft = double.NaN; }
+        }
+
         private void Next(World world)
         {
             At += 1;
             Began = _left = double.NaN;
             _legFrom = world.Time;
-            if (Done && Pair.Again) At = 0;
+            if (Done && Pair.Again) { At = 0; while (At < Stops.Count - 1 && Stops[At].Once) At++; }
         }
 
         // Where a man of the pair stands at this stop: the light at the spot, the other a step behind on the way they came, or where the stop has him.
@@ -216,9 +262,8 @@ namespace Hacs.Story
             StoryStop stop = Stops[At];
             if (which == 0) return stop.At;
             if (stop.By != null) return stop.By;
-            double[] from = At > 0 ? Stops[At - 1].At : stop.At;
-            double dx = from[0] - stop.At[0], dz = from[1] - stop.At[1], far = Math.Sqrt(dx * dx + dz * dz);
-            return far < 0.1 ? stop.At : new[] { stop.At[0] + dx / far * Math.Min(1.3, far), stop.At[1] + dz / far * Math.Min(1.3, far) };
+            // (on the same line as the first, and short of him by Step: Behind)
+            return stop.At;
         }
 
         /// <summary>A man of the pair moved: to his place, or standing at it turned to what is looked at.</summary>
@@ -228,8 +273,11 @@ namespace Hacs.Story
             if (Done || world.Time < _setOut) { StoryMinds.Stand(fighter, mind.Facing); return; }
             int which = Math.Max(0, Pair.Men.IndexOf(mind.Id));
             StoryStop stop = Stops[At];
-            double[] spot = Spot(which);
-            if (StoryMinds.Flat(fighter, spot) > (which == 0 || stop.By != null ? 0.6 : 0.9)) { StoryMinds.Go(fighter, spot, stop.Run ? minds.Config.SearchPace : stop.Pace ?? minds.Config.PatrolPace, stop.Run); return; }
+            bool behind = which == 1 && _behind >= 0 && _behind < At;
+            double[] spot = behind ? Point(_behind, 1) : Spot(which);
+            // (on the way each goes up to the point, till the pair is told to go on; who stands and does something stands off it as before)
+            double near = (behind || which == 0 && stop.Do != "pass") && double.IsNaN(_close[which]) ? 0.6 : behind || which == 0 ? 0.1 : stop.By != null ? 0.6 : Behind;
+            if (StoryMinds.Flat(fighter, spot) > near) { StoryMinds.Go(fighter, spot, stop.Run ? minds.Config.SearchPace : stop.Pace ?? minds.Config.PatrolPace, stop.Run); return; }
             double[] to = stop.To ?? (At + 1 < Stops.Count ? Stops[At + 1].At : null);
             double yaw = to == null || StoryMinds.Flat(fighter, to) < 0.2 ? fighter.Yaw : Math.Atan2(-(to[1] - StoryMinds.Z(fighter)), to[0] - StoryMinds.X(fighter));
             // (the light is moved about: he looks to either side of it)

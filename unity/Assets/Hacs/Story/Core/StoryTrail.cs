@@ -66,7 +66,7 @@ namespace Hacs.Story
         }
 
         // Whether he can walk straight there: nothing in the way of his hips or his knees on either side of him, and the floor no step off his all along.
-        private static bool Open(World world, Fighter fighter, double[] to)
+        internal static bool Open(World world, Fighter fighter, double[] to)
         {
             TerrainData terrain = world.Arena?.Terrain;
             if (terrain == null) return true;
