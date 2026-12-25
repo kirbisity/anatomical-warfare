@@ -479,7 +479,12 @@ namespace Hacs.Viewer.Showcase
             bool restaged = (RestageDrawn || (key != null && Places.PlaceLandscape.For(key) != Places.PlaceLandscape.Piece.None)) && (key == PlaceSpec.Field || key == PlaceSpec.Sarhu);
             bool want = StagePlaces && key != null && (!PlaceSpec.Drawn(key) || (restaged && Places.PlaceDress.Enabled)) && key != PlaceSpec.Colosseum && Places.PlaceLevels.Arena(key) != null;
             string made = want ? key + "|" + arena.HalfX + "|" + arena.HalfZ + "|" + Places.PlaceLookApplier.Tier + "|" + Places.PlaceDress.Enabled + "|" + Places.PlaceLookApplier.SkyKey : "";   // (12-22: and its sky: the snow lying, the lit windows, the open air)
-            if (made == _stageMade && (_stage != null) == want) { HideFloor(v, want); return; }
+            if (made == _stageMade && (_stage != null) == want)
+            {
+                if (_stage != null && _stage.OpenAir && !OpenAir) _stage.LightAir(sun);
+                HideFloor(v, want);
+                return;
+            }
             _stage?.Dispose(); _stage = null; _floorOn = null;
             _stageMade = made;
             HideFloor(v, false);
@@ -1103,7 +1108,12 @@ namespace Hacs.Viewer.Showcase
         }
 
         // (live1: the weather's finish's share of the sky's fill in the open air: the storm's break, its sunlit land against a dark shade)
-        private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? f.MistFill : 1f) : 1f;
+        /// <summary>(to tune live) Knobs over a place's night: its floor's moon (PlaceDress.NightFloorMoon), its sky's fill (PlaceDress.NightFill), and the land's
+        /// aerial light at a night whose finish is a day's (<see cref="NightAerial"/>: the far hills stood as a light-blue band at Sarhu and Canton).</summary>
+        public static float NightFloorKnob = 1f, NightFillKnob = 1f, NightAerial = 1f;
+        private bool NightNow => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
+        private float NightFill => NightNow ? Places.PlaceDress.For(Shown).NightFill * NightFillKnob : 1f;
+        private float FinishFill => OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook f ? f.FillGain * NightFill * (Places.PlaceLookApplier.Resolve(Shown)?.Data?.WeatherName == "mist" ? f.MistFill : 1f) : 1f;
 
         private void ApplyAmbient()
         {
@@ -1598,7 +1608,7 @@ namespace Hacs.Viewer.Showcase
         /// plus the ambient's light from above. What a place is exposed by against its family's root (PlaceLookApplier.KeyFor).
         /// </summary>
         /// <summary>The share of a night's moon that reaches the fought floor (PlaceDress.NightFloorMoon: a field between two woods lies in their shade), by day 1.</summary>
-        private float FloorMoon => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false) ? Places.PlaceDress.For(Shown).NightFloorMoon : 1f;
+        private float FloorMoon => Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false) ? Mathf.Clamp01(Places.PlaceDress.For(Shown).NightFloorMoon * NightFloorKnob) : 1f;
         public float LevelLight => sun == null ? 0f : (float)Places.PlaceLookResolver.LevelLight(_sunIntensity * Luma(sun.color), Elevation(sun), _sunThrough * FloorMoon, _ambientUpKey >= 0f ? _ambientUpKey : Luma(AmbientSeen.up));
 
         /// <summary>The frame's exposure and light as the director set them (the player proof's look line): the place, its family, the exposure's parts, the sun and the sky's fill.</summary>
@@ -1920,7 +1930,7 @@ namespace Hacs.Viewer.Showcase
             {
                 float hr = 1f, hg = 1f, hb = 1f;
                 ap.HazeColour(ref hr, ref hg, ref hb);
-                _aerial.Enqueue(camera, new Vector4(ap.Aerial, ap.AerialAir, ap.AerialLight, ap.AerialShare),
+                _aerial.Enqueue(camera, new Vector4(ap.Aerial, ap.AerialAir, ap.AerialLight * (NightNow && !Places.PlaceWeatherLook.IsNight(ap) ? NightAerial : 1f), ap.AerialShare),
                     new Vector4(ap.SkyRed * hr, hg, ap.SkyBlue * hb, ap.AerialSky),
                     new Vector4(ap.Mist, ap.MistHeight, GroundAt(Vector3.zero) + ap.MistFloor, ap.AerialSkyRise));
             }
