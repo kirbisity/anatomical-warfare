@@ -375,6 +375,8 @@ namespace Hacs.Sim.Physics
             horse.Brain = shape.Brain != null ? new Brain { At = HorsePoint(horse, Scale(shape.Brain.At, W)), Radius = (shape.Brain.Radius ?? double.NaN) * W } : null;
             horse.JsSet("brain");
             bool flying = AirPhase(horse) == "flight";
+            // How far it stands: all of it still, none at a slow walk.
+            double stands = horse.State != "up" || flying || SpecRobot(horse) ? 0 : Js.Max(0, Js.Min(1, (StandsFrom - Math.Abs(horse.Speed)) / (StandsFrom - t.Gaits[0].UpTo)));
             for (int i = 0; i < shape.Legs.Length; i++)
             {
                 DogLeg leg = shape.Legs[i];
@@ -400,7 +402,8 @@ namespace Hacs.Sim.Physics
                 else
                 {
                     double u = (((horse.Stride + PhaseOf(gait.Phase, leg.Key)) % 1) + 1) % 1;
-                    double reach = Js.Sign(Js.Or(horse.Speed, 1)) * stride / 2;
+                    // (Coming to a halt it steps shorter and lower: at the last of the walk its feet are down and under it, not dropped there.)
+                    double reach = Js.Sign(Js.Or(horse.Speed, 1)) * stride / 2 * (1 - stands);
                     double along;
                     double lift = 0;
                     if (u < gait.Duty) along = reach * (1 - 2 * (u / gait.Duty));
@@ -408,14 +411,22 @@ namespace Hacs.Sim.Physics
                     {
                         double s = (u - gait.Duty) / (1 - gait.Duty);
                         along = -reach + 2 * reach * s;
-                        lift = JsMath.Sin(Math.PI * s) * SwingLift(horse);
+                        lift = JsMath.Sin(Math.PI * s) * SwingLift(horse) * (1 - stands);
                     }
-                    hoof = new[] { root[0] + along, 0.03 * W + lift, root[2] };
+                    hoof = new[] { root[0] + along + stands * Stood(horse, i) * W, 0.03 * W + lift, root[2] };
                 }
                 // (A hoof on the ground stays there as the body rises over it, pitches, and crouches or lands from a jump: the leg is longer or shorter.)
                 if (horse.State == "up" && !flying) hoof[1] -= horse.Bob + horse.Pitch * hoof[0] + (HorseLift(horse) ?? 0);
                 // The knee bends forward on a foreleg, the hock back on a hind leg.
-                double[] knee = Pose.TwoBoneIK(root, hoof, shape.UpperLeg * W, shape.LowerLeg * W, new[] { LegBend(leg) ?? (leg.Fore ? 1 : -1), 0, 0 });
+                // (Standing, it bears on straight legs: the shoulder blade and the hip carry the leg's head up over its hoof, where a stride wants it low to reach out from. Drawn from the low joint a
+                // leg of these lengths stood with its knee half bent, as in mid-stride.)
+                double[] head = root;
+                if (stands > 0)
+                {
+                    double up = 0.995 * (shape.UpperLeg + shape.LowerLeg) * W, over = JsMath.Sqrt(Js.Max(0, up * up - (hoof[0] - root[0]) * (hoof[0] - root[0]) - (hoof[2] - root[2]) * (hoof[2] - root[2])));
+                    head = new[] { root[0], root[1] + stands * Js.Max(0, hoof[1] + over - root[1]), root[2] };
+                }
+                double[] knee = Pose.TwoBoneIK(head, hoof, shape.UpperLeg * W, shape.LowerLeg * W, new[] { LegBend(leg) ?? (leg.Fore ? 1 : -1), 0, 0 });
                 double[] atRoot = HorsePoint(horse, root);
                 double[] atKnee = HorsePoint(horse, knee);
                 double[] atHoof = HorsePoint(horse, hoof);
@@ -435,6 +446,21 @@ namespace Hacs.Sim.Physics
 
         /// <summary>`horse.legs[key].root`.</summary>
         private static double[] LegRoot(OrderedMap<string, HorseLeg> legs, string key) => legs[key].Root;
+
+        /// <summary>Slower than this (m/s) a horse is coming to a stand: its legs straighten under it, all of it by the `stand` gait's own pace (GAITS upTo).</summary>
+        private const double StandsFrom = 1.0;
+
+        /// <summary>How far before or behind its own joint each hoof is put down as it stands (shares of its height at the withers): no two stand alike, none quite square (the hind
+        /// feet a little behind the hip, the cannon upright under the hock); by the horse, no dice.</summary>
+        private static double Stood(Horse horse, int leg)
+        {
+            unchecked
+            {
+                uint h = (uint)(int)horse.Id * 374761393u + (uint)(leg + 1) * 668265263u;
+                h = (h ^ (h >> 13)) * 1274126177u;
+                return ((h ^ (h >> 16)) / 4294967295.0 * 2 - 1) * (leg < 2 ? 0.025 : 0.04) - (leg < 2 ? 0 : 0.05);
+            }
+        }
 
         /// <summary>:338 swingLift: how high (m) a hoof is lifted at the top of its swing, at the horse's pace.</summary>
         private static double SwingLift(Horse horse) => Js.Min(0.22, 0.05 + 0.02 * Math.Abs(horse.Speed)) * horse.Withers;

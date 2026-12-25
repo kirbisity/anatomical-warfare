@@ -203,6 +203,8 @@ namespace Hacs.Sim.AI
             };
             if (command.Group == "all") world.Commands[corner] = charge;
             else SetArm(world.GroupCommands[corner], command.Group, charge);
+            // (Its horse goes with it: a wing still waiting on the flank is let go.)
+            if (command.Group == "all" || command.Group == "horse") OrderHorse(d, world, corner, "charge");
         }
     }
 }

@@ -188,6 +188,8 @@ namespace Hacs.Player
                 string key = null;
                 for (int i = 0; i < Hacs.Game.Host.HostSpec.CommandOrderCount; i++) if (Hacs.Game.Host.HostSpec.CommandOrderKind(i) == first.Order) key = Hacs.Game.Host.HostSpec.CommandOrderKey(i);
                 Expect(key != null, "no key gives " + first.Order);
+                // (An order nobody can give is refused, not filmed as if it had been: a side of fewer than four, WORLD.standard.minSide, has no commander.)
+                Expect(CSharpSim.Data.Battle != null && CSharpSim.Data.Battle.CanCommand, "the man played cannot give the order " + first.Order + ": " + CSharpSim.Data.Battle?.Barred);
                 live.Pad.Keys.Press(key, live.Now);
                 yield return null;
                 yield return null;
