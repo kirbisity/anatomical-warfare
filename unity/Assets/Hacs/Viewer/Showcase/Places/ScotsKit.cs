@@ -1,0 +1,792 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// The surfaces the Scottish masonry is laid in (PlaceKit's names): one for each of a story place's "stone" names. Dunnottar's are the rock's own
+    /// pudding stone as rubble with wide lime joints, and the red sandstone it is dressed in at corners, openings, steps and copes.
+    /// </summary>
+    public sealed class ScotsStyle
+    {
+        public string Rock = "cliff", Turf = "turf", Rubble = "dun-rubble", Dressed = "dun-dressed", Brick = "dun-brick", Flags = "dun-flags", Slate = "dun-slate",
+            Timber = "darkwood", Earth = "earth", Dark = "dark", Lit = "shoji", Ember = "dun-ember", Iron = "gunmetal", Charred = "charred", Bone = "dun-bone", Kale = "turf";
+
+        /// <summary>The surface of a stone's name; a name it does not know is rubble (a wall is never left undrawn).</summary>
+        public string Of(string stone)
+        {
+            switch (stone)
+            {
+                case "rock": return Rock;
+                case "turf": return Turf;
+                case "dressed": return Dressed;
+                case "brick": return Brick;
+                case "flags": return Flags;
+                case "slate": return Slate;
+                case "timber": return Timber;
+                case "earth": return Earth;
+                default: return Rubble;
+            }
+        }
+    }
+
+    /// <summary>One piece of a story place's "dress" list (what is seen and never walked), as its file has it: plan metres, east and north, heights as the place's.</summary>
+    public sealed class ScotsPiece
+    {
+        public string Kind, Id, Stone;
+        /// <summary>[east, north] of its middle (or of its place on a wall's face); [east-west, north-south] size; [low, high] (a single height: [y]).</summary>
+        public double[] At, Size, Y;
+        /// <summary>A path's corners, east and north by turns (a ladder's foot and head: east, north, up by turns); a roof's chimneys, [east, north, top] by turns.</summary>
+        public double[] Points, Chimneys;
+        public double Width, Facing, Lit, Eave, Ridge, Spring, Crown, Out, Yaw, High;
+        public bool AlongX = true, Crowsteps, Low, Upright, House;
+    }
+
+    /// <summary>
+    /// A kit of Scottish masonry of the 14th to 17th centuries (pure; 12-25), for Dunnottar's story place and any tower, range or kirk like it: rubble
+    /// walls with dressed long-and-short corners, door and window margins, slits, lancets and wide-mouthed gun loops, crow-stepped gables over stone
+    /// slates, lean-to roofs, corbelled parapets, barrel vaults, a bell-cote, consecration crosses, a bricked arch; and a starved garrison's things
+    /// (a gun under its cloth, a kale yard, a midden's bones, a burnt roof's timbers, a cart on one wheel). Every shape is written in the place's own
+    /// plan (east, up, north) and laid through <c>north</c>, the one function that says how the plan's north lies in the picture (the story's
+    /// ground gives its own), so the kit holds no sign of its own. Faces are wound by the way they look, so a mirrored picture is whole.
+    /// What tells a player the way "by the stone" is drawn to be read: a quoin is proud of the rubble, new brick is another colour and another bond
+    /// than the arch it fills, a cross cut lower is cut in a slab of another stone.
+    /// </summary>
+    public static class ScotsKit
+    {
+        private const double Course = 0.32;
+
+        private sealed class Lay
+        {
+            public TownMesh M;
+            public Func<double, double> North;
+            public P3 A(double x, double y, double z) => new P3(x, y, North(z));
+            public P3 Way(double x, double y, double z) => A(x, y, z) - A(0, 0, 0);
+            /// <summary>A frame of the town kit at a plan point, its local +x the plan's east (for the kit's own shapes that are not handed).</summary>
+            public TownFrame Frame(double x, double y, double z, double yawDegrees) => new TownFrame(A(x, y, z), yawDegrees);
+        }
+
+        // A frame on a wall's face: u along the wall, v up, w out of the wall. (Shapes here are the same left and right, so u's hand does not matter.)
+        private readonly struct Face
+        {
+            public readonly Lay L;
+            public readonly double X, Y, Z, Nx, Nz;
+            public Face(Lay l, double x, double y, double z, double facing)
+            {
+                L = l; X = x; Y = y; Z = z;
+                double nx = Math.Cos(facing), nz = Math.Sin(facing);
+                Nx = Math.Abs(nx) < 1e-9 ? 0 : nx; Nz = Math.Abs(nz) < 1e-9 ? 0 : nz;
+            }
+            public P3 P(double u, double v, double w) => L.A(X - Nz * u + Nx * w, Y + v, Z + Nx * u + Nz * w);
+            public P3 Out => L.Way(Nx, 0, Nz);
+            public P3 Along => L.Way(-Nz, 0, Nx);
+            /// <summary>A block on the face from w0 out to w1: its front and its four edges (its back is in the wall).</summary>
+            public void Block(string surface, double u0, double u1, double v0, double v1, double w0, double w1, double shade = 1)
+            {
+                TownMesh m = L.M;
+                m.Quad(surface, P(u0, v0, w1), P(u1, v0, w1), P(u1, v1, w1), P(u0, v1, w1), Out, shade, shade, u0, v0);
+                if (w1 - w0 < 1e-6) return;
+                m.Quad(surface, P(u0, v1, w0), P(u1, v1, w0), P(u1, v1, w1), P(u0, v1, w1), P3.Up, shade, shade, u0, 0);
+                m.Quad(surface, P(u0, v0, w0), P(u1, v0, w0), P(u1, v0, w1), P(u0, v0, w1), -P3.Up, shade * 0.8, shade * 0.8, u0, 0);
+                m.Quad(surface, P(u0, v0, w0), P(u0, v0, w1), P(u0, v1, w1), P(u0, v1, w0), -Along, shade * 0.9, shade * 0.9, 0, v0);
+                m.Quad(surface, P(u1, v0, w0), P(u1, v0, w1), P(u1, v1, w1), P(u1, v1, w0), Along, shade * 0.9, shade * 0.9, 0, v0);
+            }
+            public void Pane(string surface, double u0, double u1, double v0, double v1, double w, double shade = 1) =>
+                L.M.Quad(surface, P(u0, v0, w), P(u1, v0, w), P(u1, v1, w), P(u0, v1, w), Out, shade, shade, u0, v0);
+        }
+
+        // ---- solids
+
+        /// <summary>
+        /// One solid of the place as it stands, in its stone: a box from <paramref name="y0"/> to <paramref name="y1"/>. A wall's faces are a little darker at the
+        /// foot (damp, splashed); a small rock standing alone is a lump of the cliff over its box; turf and earth are a skin over the rock they lie on.
+        /// </summary>
+        public static void Solid(TownMesh m, Func<double, double> north, ScotsStyle st, string stone, string kind, string id, double x0, double x1, double y0, double y1, double z0, double z1)
+        {
+            if (x1 - x0 < 1e-6 || y1 - y0 < 1e-6 || z1 - z0 < 1e-6) return;
+            var l = new Lay { M = m, North = north };
+            string surface = st.Of(stone);
+            if (kind == "wall" && id != null && stone == "rubble" && y1 - y0 < 1.8 && (id.StartsWith("footing", StringComparison.Ordinal) || id.StartsWith("kale-dyke", StringComparison.Ordinal)))
+            {
+                Ragged(l, st, x0, x1, y0, y1, z0, z1);
+                return;
+            }
+            bool skin = (stone == "turf" || stone == "earth") && y1 - y0 > 0.6 && kind != "wall";
+            // (no darker foot by the box: a wall is built of several, each of its own height, and the damp is the surface's own)
+            double foot = 1;
+            Box(l, skin ? st.Rock : surface, x0, x1, y0, skin ? y1 - 0.02 : y1, z0, z1, foot, !skin, kind != "wall" && y0 > 0.5);
+            if (skin) Top(l, surface, x0, x1, y1, z0, z1);
+            if (stone == "rock" && x1 - x0 < 10 && z1 - z0 < 10 && y1 - y0 > 0.3 && id != null && id.StartsWith("outcrop", StringComparison.Ordinal))
+            {
+                // (the rock breaking the turf: two beds of the coast's ledges round the box and a worn head on it, so no ruled edge shows; the
+                // beds' heads are under the box's own, so a man stands where the place says)
+                int seed = (int)Math.Floor(x0 * 13 + z0 * 7);
+                double cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2, low = Math.Max(y0, y1 - 3);
+                FortKit.Ledge(m, st.Rock, cx, north(cz), low, y1 - 0.45, hx * 1.5 + 0.3, hz * 1.5 + 0.3, 40 * TownMesh.Hash(seed, 1, 3), 8, seed, -0.15, 0.2, 0.7, 0.9);
+                FortKit.Ledge(m, st.Rock, cx, north(cz), low, y1 - 0.12, hx * 1.2, hz * 1.2, 40 * TownMesh.Hash(seed, 2, 3), 7, seed + 5, 0.1, 0.2, 0.75, 1);
+                m.Lump(st.Rock, l.A(cx, y1 - 0.3, cz), new P3(hx * 0.8, 0.42, hz * 0.8), 20 * TownMesh.Hash(seed, 1, 3), 0.22, 3, seed, 0.3, 9, 4);
+                m.Lump(st.Turf, l.A(cx + hx * 0.9, low + 0.05, cz - hz * 0.8), new P3(hx * 0.6, 0.25, hz * 0.5), 0, 0.25, 2, seed + 9, 0.3, 7, 3);
+            }
+        }
+
+        /// <summary>
+        /// A wall long left to itself (an old building's footing, a dry-stone dyke): no ruled line in it. Its head is broken into lengths of their
+        /// own heights, never over the solid's own (a man's cover is what the place says it is, or a little less to the eye); stones lie where
+        /// they fell at its foot; turf has crept up it and over its ends.
+        /// </summary>
+        private static void Ragged(Lay l, ScotsStyle st, double x0, double x1, double y0, double y1, double z0, double z1)
+        {
+            TownMesh m = l.M;
+            bool alongX = x1 - x0 >= z1 - z0;
+            double a0 = alongX ? x0 : z0, a1 = alongX ? x1 : z1, b0 = alongX ? z0 : x0, b1 = alongX ? z1 : x1, high = y1 - y0;
+            int seed = (int)Math.Floor(x0 * 7 + z0 * 13);
+            Func<double, double, double, P3> at = (a, y, b) => alongX ? l.A(a, y, b) : l.A(b, y, a);
+            Func<double, double, double, P3> way = (a, y, b) => alongX ? l.Way(a, y, b) : l.Way(b, y, a);
+            int k = 0;
+            double before = y1 - high * 0.3 * TownMesh.Hash(0, 1, seed);
+            for (double a = a0; a < a1 - 1e-6; k++)
+            {
+                double len = Math.Min(a1 - a, 0.55 + 0.8 * TownMesh.Hash(k, 2, seed));
+                if (a1 - a - len < 0.3) len = a1 - a;
+                // (every fourth length or so stands whole; the rest have lost a course or three; an end has lost more)
+                double lost = TownMesh.Hash(k, 3, seed) < 0.28 ? 0 : high * (0.1 + 0.4 * TownMesh.Hash(k, 4, seed));
+                if (a - a0 < 0.6 || a1 - a - len < 0.6) lost = Math.Max(lost, high * (0.3 + 0.3 * TownMesh.Hash(k, 5, seed)));
+                double head = Math.Max(y0 + 0.2, y1 - lost), shift = 0.05 * (TownMesh.Hash(k, 6, seed) - 0.5), tone = 0.85 + 0.15 * TownMesh.Hash(k, 7, seed);
+                double c0 = b0 + shift, c1 = b1 + shift;
+                m.Quad(st.Rubble, at(a, y0, c0), at(a + len, y0, c0), at(a + len, head, c0), at(a, before, c0), way(0, 0, -1), 0.75 * tone, tone, a, y0);
+                m.Quad(st.Rubble, at(a, y0, c1), at(a + len, y0, c1), at(a + len, head, c1), at(a, before, c1), way(0, 0, 1), 0.75 * tone, tone, a, y0);
+                m.Quad(st.Rubble, at(a, before, c0), at(a + len, head, c0), at(a + len, head, c1), at(a, before, c1), P3.Up, tone, tone, a, c0);
+                // (each length's two ends, to its own head there: the lengths stand a little out of line with one another)
+                m.Quad(st.Rubble, at(a, y0, c0), at(a, y0, c1), at(a, before, c1), at(a, before, c0), way(-1, 0, 0), 0.8, 0.8, c0, y0);
+                m.Quad(st.Rubble, at(a + len, y0, c0), at(a + len, y0, c1), at(a + len, head, c1), at(a + len, head, c0), way(1, 0, 0), 0.8, 0.8, c0, y0);
+                // fallen stones at the foot, on one side or the other; turf creeping up it
+                if (TownMesh.Hash(k, 8, seed) < 0.55)
+                {
+                    double side = TownMesh.Hash(k, 9, seed) < 0.5 ? b0 - 0.25 - 0.35 * TownMesh.Hash(k, 10, seed) : b1 + 0.25 + 0.35 * TownMesh.Hash(k, 10, seed), r = 0.14 + 0.16 * TownMesh.Hash(k, 11, seed);
+                    m.Lump(st.Rubble, at(a + len / 2, y0 + r * 0.5, side), new P3(r * 1.3, r, r), 360 * TownMesh.Hash(k, 12, seed), 0.25, 2, seed + k, 0.25, 6, 3);
+                }
+                if (TownMesh.Hash(k, 13, seed) < 0.4)
+                {
+                    double side = TownMesh.Hash(k, 14, seed) < 0.5 ? b0 - 0.1 : b1 + 0.1;
+                    m.Lump(st.Turf, at(a + len / 2, y0 + 0.05, side), new P3(alongX ? 0.7 : 0.4, 0.14 + 0.25 * high * TownMesh.Hash(k, 15, seed), alongX ? 0.4 : 0.7), 0, 0.2, 2, seed + k * 3, 0.3, 7, 3);
+                }
+                before = head; a += len;
+            }
+            // its two ends under turf
+            foreach (double a in new[] { a0, a1 })
+                m.Lump(st.Turf, at(a, y0 + 0.05, (b0 + b1) / 2), new P3(0.6, 0.22, 0.6), 0, 0.2, 2, seed + (a == a0 ? 5 : 9), 0.3, 7, 3);
+        }
+
+        /// <summary>A ramp of the place: its top a slope along east-west from <paramref name="from"/> (at x0) to <paramref name="to"/> (at x1), its sides the rock.</summary>
+        public static void Ramp(TownMesh m, Func<double, double> north, ScotsStyle st, string stone, double x0, double x1, double z0, double z1, double bottom, double from, double to)
+        {
+            var l = new Lay { M = m, North = north };
+            string rock = st.Rock, top = st.Of(stone);
+            m.Quad(top, l.A(x0, from, z0), l.A(x1, to, z0), l.A(x1, to, z1), l.A(x0, from, z1), P3.Up, 1, 1, x0, z0);
+            m.Quad(rock, l.A(x0, bottom, z0), l.A(x1, bottom, z0), l.A(x1, to, z0), l.A(x0, from, z0), l.Way(0, 0, -1), 0.8, 1, x0, bottom);
+            m.Quad(rock, l.A(x0, bottom, z1), l.A(x1, bottom, z1), l.A(x1, to, z1), l.A(x0, from, z1), l.Way(0, 0, 1), 0.8, 1, x0, bottom);
+            m.Quad(rock, l.A(x0, bottom, z0), l.A(x0, bottom, z1), l.A(x0, from, z1), l.A(x0, from, z0), l.Way(-1, 0, 0), 0.8, 1, z0, bottom);
+            m.Quad(rock, l.A(x1, bottom, z0), l.A(x1, bottom, z1), l.A(x1, to, z1), l.A(x1, to, z0), l.Way(1, 0, 0), 0.8, 1, z0, bottom);
+        }
+
+        private static void Box(Lay l, string surface, double x0, double x1, double y0, double y1, double z0, double z1, double foot, bool top, bool bottom)
+        {
+            TownMesh m = l.M;
+            m.Quad(surface, l.A(x0, y0, z0), l.A(x1, y0, z0), l.A(x1, y1, z0), l.A(x0, y1, z0), l.Way(0, 0, -1), foot, 1, x0, y0);
+            m.Quad(surface, l.A(x0, y0, z1), l.A(x1, y0, z1), l.A(x1, y1, z1), l.A(x0, y1, z1), l.Way(0, 0, 1), foot, 1, x0, y0);
+            m.Quad(surface, l.A(x0, y0, z0), l.A(x0, y0, z1), l.A(x0, y1, z1), l.A(x0, y1, z0), l.Way(-1, 0, 0), foot, 1, z0, y0);
+            m.Quad(surface, l.A(x1, y0, z0), l.A(x1, y0, z1), l.A(x1, y1, z1), l.A(x1, y1, z0), l.Way(1, 0, 0), foot, 1, z0, y0);
+            if (top) Top(l, surface, x0, x1, y1, z0, z1);
+            if (bottom) m.Quad(surface, l.A(x0, y0, z0), l.A(x1, y0, z0), l.A(x1, y0, z1), l.A(x0, y0, z1), -P3.Up, 0.7, 0.7, x0, z0);
+        }
+
+        private static void Top(Lay l, string surface, double x0, double x1, double y, double z0, double z1) =>
+            l.M.Quad(surface, l.A(x0, y, z0), l.A(x1, y, z0), l.A(x1, y, z1), l.A(x0, y, z1), P3.Up, 1, 1, x0, z0);
+
+        // ---- the dress
+
+        /// <summary>One piece of the dress list, by its kind; <paramref name="floor"/> is the ground's height at a plan point (a path lies on it).</summary>
+        public static void Dress(TownMesh m, Func<double, double> north, ScotsStyle st, ScotsPiece p, Func<double, double, double> floor)
+        {
+            var l = new Lay { M = m, North = north };
+            double x = p.At != null ? p.At[0] : 0, z = p.At != null ? p.At[1] : 0;
+            double y0 = p.Y != null && p.Y.Length > 0 ? p.Y[0] : 0, y1 = p.Y != null && p.Y.Length > 1 ? p.Y[1] : y0;
+            double hx = p.Size != null ? p.Size[0] / 2 : 0, hz = p.Size != null ? p.Size[1] / 2 : 0;
+            switch (p.Kind)
+            {
+                case "roof":
+                    if (p.Crowsteps) Roof(l, st, x - hx, x + hx, z - hz, z + hz, p.Eave, p.Ridge, p.AlongX);
+                    else LeanTo(l, st, p.Stone == "timber" ? st.Timber : st.Slate, x - hx, x + hx, z - hz, z + hz, p.Eave, p.Ridge);
+                    if (p.Chimneys != null)
+                        for (int i = 0; i + 2 < p.Chimneys.Length; i += 3) Chimney(l, st, p.Chimneys[i], p.Chimneys[i + 1], p.Eave, p.Chimneys[i + 2]);
+                    break;
+                case "window": Window(l, st, x, z, y0, y1, p.Width, p.Facing, p.Lit > 0, true); break;
+                case "slit": Window(l, st, x, z, y0, y1, p.Width, p.Facing, p.Lit > 0, false); break;
+                case "lancet": Lancet(l, st, x, z, y0, y1, p.Width, p.Facing); break;
+                case "gunloop": GunLoop(l, st, x, z, y0, p.Width, p.Facing); break;
+                case "doorframe": DoorFrame(l, st, x, z, y0, y1, p.Width, p.Facing, false); break;
+                case "brickarch": DoorFrame(l, st, x, z, y0, y1, p.Width, p.Facing, true); break;
+                case "roughbrick": RoughBrick(l, st, x, z, y0, y1, p.Width, p.Facing); break;
+                case "doorline": new Face(l, x, y0, z, p.Facing).Block(st.Lit, -p.Width / 2, p.Width / 2, 0, 0.022, 0, 0.02); break;
+                case "quoins": Quoins(l, st, x, z, y0, y1, p.Size[0], p.Size[1]); break;
+                case "corbels": Corbels(l, st, x - hx, x + hx, z - hz, z + hz, y0, p.Out); break;
+                case "vault": Vault(l, st.Of(p.Stone), x - hx, x + hx, z - hz, z + hz, p.Spring, p.Crown, p.AlongX); break;
+                case "cross": Cross(l, st, x, z, y0, p.Facing, p.Low); break;
+                case "bellcote": Bellcote(l, st, x, z, y0, y1); break;
+                case "grave": Grave(l, st, x, z, y0, p.Yaw, p.Upright, (int)Math.Floor(x * 7 + z * 3)); break;
+                case "hearth": Hearth(l, st, x, z, y0, p.Width, p.Facing, p.Lit > 0); break;
+                case "forge": Forge(l, st, x, z, y0, p.Lit > 0); break;
+                case "well": Well(l, st, x, z, y0, p.House); break;
+                case "ladder": Ladder(l, st, p.Points); break;
+                case "path": Path(l, st.Of(p.Stone ?? "earth"), p.Points, p.Width, floor); break;
+                case "cannon": Gun(l, st, x, z, y0, p.Facing); break;
+                case "kale": KaleYard(l, st, x - hx, x + hx, z - hz, z + hz, y0); break;
+                case "bones": Bones(l, st, x - hx, x + hx, z - hz, z + hz, y0); break;
+                case "burnt": Burnt(l, st, x - hx, x + hx, z - hz, z + hz, y0, p.High); break;
+                case "cart": Cart(l, st, x, z, y0, p.Yaw); break;
+                case "crag": Crag(l, st, p.Points, y0, y1, (int)Math.Floor(y1 * 3) + (p.Points == null ? 0 : (int)Math.Floor(p.Points[0] + p.Points[1]))); break;
+            }
+        }
+
+        /// <summary>
+        /// A pitched roof of stone slates between two crow-stepped gables. The slates lie in courses that grow smaller to the ridge, each course's foot
+        /// proud of the one below; the gables stand up through the roof in steps, each step capped with a dressed stone; a ridge of dressed stone.
+        /// </summary>
+        private static void Roof(Lay l, ScotsStyle st, double x0, double x1, double z0, double z1, double eave, double ridge, bool alongX)
+        {
+            // (written for a ridge along east-west; a ridge along north-south is the same shape with the plan's two axes changed over)
+            Func<double, double, double, P3> at = (a, y, b) => alongX ? l.A(a, y, b) : l.A(b, y, a);
+            Func<double, double, double, P3> way = (a, y, b) => alongX ? l.Way(a, y, b) : l.Way(b, y, a);
+            double a0 = alongX ? x0 : z0, a1 = alongX ? x1 : z1, b0 = alongX ? z0 : x0, b1 = alongX ? z1 : x1;
+            double mid = (b0 + b1) / 2, half = (b1 - b0) / 2, rise = ridge - eave, gable = 0.55, over = 0.16;
+            TownMesh m = l.M;
+            // the slates
+            int rows = Math.Max(4, Math.Min(22, (int)Math.Round(Math.Sqrt(half * half + rise * rise) / 0.36)));
+            foreach (int s in new[] { -1, 1 })
+            {
+                P3 facing = way(0, half, s * rise);
+                for (int r = 0; r < rows; r++)
+                {
+                    // (courses are deeper at the eave and shallower at the ridge, as stone slates are laid)
+                    double t0 = 1 - Math.Pow(1 - (double)r / rows, 1.25), t1 = 1 - Math.Pow(1 - (double)(r + 1) / rows, 1.25);
+                    double lift = 0.03, low = eave - over * rise / half, all = rise + over * rise / half;
+                    double bo0 = mid + s * (half + over) * (1 - t0), bo1 = mid + s * (half + over) * (1 - t1);
+                    double ya = low + all * t0 + lift, yb = low + all * t1;
+                    double tone = 0.82 + 0.18 * TownMesh.Hash(r, s + 2, (int)Math.Floor(a0 * 3 + b0));
+                    m.Quad(st.Slate, at(a0 + gable - 0.04, ya, bo0), at(a1 - gable + 0.04, ya, bo0), at(a1 - gable + 0.04, yb, bo1), at(a0 + gable - 0.04, yb, bo1), facing, tone, tone, a0, r * 0.4);
+                    // the course's foot: the slates' thickness, in shadow
+                    m.Quad(st.Slate, at(a0 + gable - 0.04, ya - lift, bo0), at(a1 - gable + 0.04, ya - lift, bo0), at(a1 - gable + 0.04, ya, bo0), at(a0 + gable - 0.04, ya, bo0), way(0, 0, s), 0.45, 0.45, a0, 0);
+                }
+            }
+            Bar(l, st.Dressed, at, way, a0 + gable - 0.06, a1 - gable + 0.06, ridge - 0.02, ridge + 0.14, mid - 0.13, mid + 0.13, 0.9);
+            // the gables
+            int steps = Math.Max(3, (int)Math.Round(rise / 0.42));
+            foreach (int e in new[] { 0, 1 })
+            {
+                double g0 = e == 0 ? a0 : a1 - gable, g1 = g0 + gable;
+                for (int i = 0; i < steps; i++)
+                {
+                    double ya = eave + rise * i / steps, yb = eave + rise * (i + 1) / steps + 0.24, h = half * (1 - (double)i / steps), tread = half / steps;
+                    Bar(l, st.Rubble, at, way, g0, g1, ya, yb - 0.1, mid - h, mid + h, 1, false);
+                    if (i == steps - 1) { Bar(l, st.Dressed, at, way, g0 - 0.03, g1 + 0.03, yb - 0.1, yb + 0.02, mid - h - 0.03, mid + h + 0.03, 1); continue; }
+                    // each step's cope: a dressed stone on its outer tread, a thumb proud of the gable's two faces
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        double c0 = s < 0 ? mid - h - 0.03 : mid + h - tread - 0.02, c1 = s < 0 ? mid - h + tread + 0.02 : mid + h + 0.03;
+                        Bar(l, st.Dressed, at, way, g0 - 0.03, g1 + 0.03, yb - 0.1, yb, c0, c1, 1);
+                    }
+                }
+                // the skew putts: the stones the lowest steps start from, at the wall's head
+                foreach (int s in new[] { -1, 1 })
+                    Bar(l, st.Dressed, at, way, g0 - 0.04, g1 + 0.04, eave - 0.3, eave, mid + s * half - (s < 0 ? 0.05 : 0.3), mid + s * half + (s < 0 ? 0.3 : 0.05), 0.95);
+            }
+        }
+
+        // A box in a roof's own axes (a along the ridge, b across it).
+        private static void Bar(Lay l, string surface, Func<double, double, double, P3> at, Func<double, double, double, P3> way, double a0, double a1, double y0, double y1, double b0, double b1, double shade, bool top = true)
+        {
+            TownMesh m = l.M;
+            m.Quad(surface, at(a0, y0, b0), at(a1, y0, b0), at(a1, y1, b0), at(a0, y1, b0), way(0, 0, -1), shade, shade, a0, y0);
+            m.Quad(surface, at(a0, y0, b1), at(a1, y0, b1), at(a1, y1, b1), at(a0, y1, b1), way(0, 0, 1), shade, shade, a0, y0);
+            m.Quad(surface, at(a0, y0, b0), at(a0, y0, b1), at(a0, y1, b1), at(a0, y1, b0), way(-1, 0, 0), shade, shade, b0, y0);
+            m.Quad(surface, at(a1, y0, b0), at(a1, y0, b1), at(a1, y1, b1), at(a1, y1, b0), way(1, 0, 0), shade, shade, b0, y0);
+            if (top) m.Quad(surface, at(a0, y1, b0), at(a1, y1, b0), at(a1, y1, b1), at(a0, y1, b1), P3.Up, shade, shade, a0, b0);
+        }
+
+        /// <summary>A lean-to of stone slates or of boards: its head along the south side (against the wall it leans on, at <paramref name="ridge"/>), its eave along the north.</summary>
+        private static void LeanTo(Lay l, ScotsStyle st, string surface, double x0, double x1, double z0, double z1, double eave, double ridge)
+        {
+            TownMesh m = l.M;
+            int rows = Math.Max(4, Math.Min(22, (int)Math.Round((z1 - z0) / 0.4)));
+            P3 facing = l.Way(0, z1 - z0, ridge - eave);
+            for (int r = 0; r < rows; r++)
+            {
+                double t0 = (double)r / rows, t1 = (double)(r + 1) / rows, over = 0.25;
+                double za = z1 + over - (z1 + over - z0) * t0, zb = z1 + over - (z1 + over - z0) * t1, ya = eave + (ridge - eave) * t0 + 0.03, yb = eave + (ridge - eave) * t1;
+                double tone = 0.82 + 0.18 * TownMesh.Hash(r, 5, (int)Math.Floor(x0 * 3 + z0));
+                m.Quad(surface, l.A(x0 - 0.15, ya, za), l.A(x1 + 0.15, ya, za), l.A(x1 + 0.15, yb, zb), l.A(x0 - 0.15, yb, zb), facing, tone, tone, x0, r * 0.4);
+                m.Quad(surface, l.A(x0 - 0.15, ya - 0.03, za), l.A(x1 + 0.15, ya - 0.03, za), l.A(x1 + 0.15, ya, za), l.A(x0 - 0.15, ya, za), l.Way(0, 0, 1), 0.45, 0.45, x0, 0);
+            }
+            // its two ends: the walls' heads carried up under the roof
+            string end = surface == st.Slate ? st.Rubble : surface;
+            m.Tri(end, l.A(x0, eave, z1), l.A(x0, eave, z0), l.A(x0, ridge, z0), l.Way(-1, 0, 0));
+            m.Tri(end, l.A(x1, eave, z1), l.A(x1, eave, z0), l.A(x1, ridge, z0), l.Way(1, 0, 0));
+        }
+
+        private static void Chimney(Lay l, ScotsStyle st, double x, double z, double from, double top)
+        {
+            Box(l, st.Rubble, x - 0.45, x + 0.45, from, top - 0.14, z - 0.35, z + 0.35, 1, false, false);
+            Box(l, st.Dressed, x - 0.52, x + 0.52, top - 0.14, top, z - 0.42, z + 0.42, 1, true, true);
+        }
+
+        /// <summary>
+        /// A window in its dressed margin (jambs, lintel, sill, a thumb proud of the rubble), the glass dark or lit, iron stanchions in it; or
+        /// (<paramref name="barred"/> false) a slit: two long jamb stones and the dark between.
+        /// </summary>
+        private static void Window(Lay l, ScotsStyle st, double x, double z, double y0, double y1, double width, double facing, bool lit, bool barred)
+        {
+            var f = new Face(l, x, y0, z, facing);
+            double w = width / 2, h = y1 - y0, jamb = barred ? 0.16 : 0.11, proud = 0.025;
+            f.Block(st.Dressed, -w - jamb, -w, 0, h, 0, proud);
+            f.Block(st.Dressed, w, w + jamb, 0, h, 0, proud);
+            f.Block(st.Dressed, -w - jamb - 0.05, w + jamb + 0.05, h, h + (barred ? 0.22 : 0.16), 0, proud);
+            f.Block(st.Dressed, -w - jamb - 0.03, w + jamb + 0.03, -0.12, 0, 0, proud + (barred ? 0.03 : 0));
+            f.Pane(lit ? st.Lit : st.Dark, -w, w, 0, h, 0.004);
+            if (!barred || width < 0.4) return;
+            int bars = Math.Max(1, (int)Math.Round(width / 0.22) - 1);
+            for (int i = 1; i <= bars; i++) l.M.Pole(st.Iron, f.P(-w + width * i / (bars + 1), 0, 0.012), f.P(-w + width * i / (bars + 1), h, 0.012), 0.011, 0.011, 4);
+            l.M.Pole(st.Iron, f.P(-w, h * 0.5, 0.014), f.P(w, h * 0.5, 0.014), 0.011, 0.011, 4);
+        }
+
+        /// <summary>A kirk's lancet: a narrow light under a pointed head, its margin dressed.</summary>
+        private static void Lancet(Lay l, ScotsStyle st, double x, double z, double y0, double y1, double width, double facing)
+        {
+            var f = new Face(l, x, y0, z, facing);
+            double w = width / 2, h = y1 - y0, spring = h - width * 0.9, jamb = 0.14, proud = 0.025;
+            f.Block(st.Dressed, -w - jamb, -w, 0, spring, 0, proud);
+            f.Block(st.Dressed, w, w + jamb, 0, spring, 0, proud);
+            f.Block(st.Dressed, -w - jamb - 0.03, w + jamb + 0.03, -0.12, 0, 0, proud + 0.03);
+            f.Pane(st.Dark, -w, w, 0, spring, 0.004);
+            TownMesh m = l.M;
+            m.Tri(st.Dark, f.P(-w, spring, 0.004), f.P(w, spring, 0.004), f.P(0, h, 0.004), f.Out);
+            // the head: two dressed stones meeting at the point
+            m.Quad(st.Dressed, f.P(-w - jamb, spring, proud), f.P(-w, spring, proud), f.P(0, h, proud), f.P(0, h + jamb * 1.3, proud), f.Out);
+            m.Quad(st.Dressed, f.P(w, spring, proud), f.P(w + jamb, spring, proud), f.P(0, h + jamb * 1.3, proud), f.P(0, h, proud), f.Out);
+        }
+
+        /// <summary>A wide-mouthed gun loop of the 16th century: one long dressed stone lying in the rubble, a flat oval cut through it, dark.</summary>
+        private static void GunLoop(Lay l, ScotsStyle st, double x, double z, double y, double width, double facing)
+        {
+            var f = new Face(l, x, y, z, facing);
+            double w = width / 2, h = width * 0.42;
+            f.Block(st.Dressed, -w - 0.18, w + 0.18, -0.14, h + 0.14, 0, 0.03);
+            TownMesh m = l.M;
+            int n = 10;
+            P3 mid = f.P(0, h / 2, 0.034);
+            for (int i = 0; i < n; i++)
+            {
+                double a0 = 2 * Math.PI * i / n, a1 = 2 * Math.PI * (i + 1) / n;
+                m.Tri(st.Dark, mid, f.P(w * Math.Cos(a0), h / 2 + h / 2 * Math.Sin(a0), 0.034), f.P(w * Math.Cos(a1), h / 2 + h / 2 * Math.Sin(a1), 0.034), f.Out);
+            }
+        }
+
+        /// <summary>
+        /// A doorway's dressed margin: jambs of long and short stones and a lintel (the opening itself is the place's own). <paramref name="arch"/>: an old
+        /// arch's ring instead, a low round head of voussoirs over the jambs: what a bricked-up door keeps of itself.
+        /// </summary>
+        private static void DoorFrame(Lay l, ScotsStyle st, double x, double z, double y0, double y1, double width, double facing, bool arch)
+        {
+            var f = new Face(l, x, y0, z, facing);
+            double w = width / 2, h = y1 - y0, proud = 0.03;
+            int courses = Math.Max(2, (int)Math.Round(h / Course));
+            for (int i = 0; i < courses; i++)
+            {
+                double v0 = h * i / courses, v1 = h * (i + 1) / courses, len = i % 2 == 0 ? 0.34 : 0.2, tone = 0.9 + 0.1 * TownMesh.Hash(i, 3, (int)Math.Floor(x * 5 + z));
+                f.Block(st.Dressed, -w - len, -w, v0, v1 - 0.012, 0, proud, tone);
+                f.Block(st.Dressed, w, w + len, v0, v1 - 0.012, 0, proud, tone);
+            }
+            if (!arch) { f.Block(st.Dressed, -w - 0.4, w + 0.4, h, h + 0.3, 0, proud + 0.01); return; }
+            int stones = 7;
+            for (int i = 0; i < stones; i++)
+            {
+                double a0 = Math.PI * i / stones, a1 = Math.PI * (i + 1) / stones - 0.02, r0 = w, r1 = w + 0.3, lift = h - w * 0.35, squash = 0.35;
+                l.M.Quad(st.Dressed, f.P(r0 * Math.Cos(a0), lift + r0 * squash * Math.Sin(a0), proud), f.P(r1 * Math.Cos(a0), lift + (r1 * squash + 0.2) * Math.Sin(a0), proud),
+                    f.P(r1 * Math.Cos(a1), lift + (r1 * squash + 0.2) * Math.Sin(a1), proud), f.P(r0 * Math.Cos(a1), lift + r0 * squash * Math.Sin(a1), proud), f.Out, 0.9 + 0.1 * TownMesh.Hash(i, 9, 4), 1);
+            }
+        }
+
+        /// <summary>The back of a wall bricked up in haste: mortar squeezed from the joints and never struck off, a brick or two left where they fell.</summary>
+        private static void RoughBrick(Lay l, ScotsStyle st, double x, double z, double y0, double y1, double width, double facing)
+        {
+            var f = new Face(l, x, y0, z, facing);
+            int seed = (int)Math.Floor(x * 11 + z * 5);
+            for (int i = 0; i < 26; i++)
+            {
+                double u = (TownMesh.Hash(i, 1, seed) - 0.5) * width * 0.94, v = Math.Round(TownMesh.Hash(i, 2, seed) * (y1 - y0) / 0.075) * 0.075, len = 0.05 + 0.1 * TownMesh.Hash(i, 3, seed);
+                f.Block(st.Dressed, u - len / 2, u + len / 2, v - 0.012, v + 0.012, 0, 0.012 + 0.016 * TownMesh.Hash(i, 4, seed), 1.25);
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                P3 at = f.P((TownMesh.Hash(i, 6, seed) - 0.5) * width, 0, 0.25 + 0.3 * TownMesh.Hash(i, 7, seed));
+                l.M.Box(st.Brick, new TownFrame(at, 360 * TownMesh.Hash(i, 8, seed)), -0.11, 0.11, 0, 0.07, -0.05, 0.05, 1, false, true);
+            }
+        }
+
+        /// <summary>
+        /// A building's dressed corner: long and short stones by turns up it, each seen on both of the corner's faces and a thumb proud of the rubble.
+        /// (<paramref name="dx"/>, <paramref name="dz"/>): the two ways out of the corner, each -1 or 1 (east or west, north or south).
+        /// </summary>
+        private static void Quoins(Lay l, ScotsStyle st, double x, double z, double y0, double y1, double dx, double dz)
+        {
+            int courses = Math.Max(1, (int)Math.Round((y1 - y0) / Course));
+            double proud = 0.02;
+            TownMesh m = l.M;
+            for (int i = 0; i < courses; i++)
+            {
+                double v0 = y0 + (y1 - y0) * i / courses, v1 = y0 + (y1 - y0) * (i + 1) / courses - 0.012;
+                double onX = i % 2 == 0 ? 0.62 : 0.3, onZ = i % 2 == 0 ? 0.3 : 0.62, tone = 0.88 + 0.12 * TownMesh.Hash(i, 2, (int)Math.Floor(x * 3 + z * 5));
+                double xo = x + dx * proud, zo = z + dz * proud;
+                // the face that looks along dz (it runs back along x from the corner), then the face that looks along dx
+                m.Quad(st.Dressed, l.A(xo, v0, zo), l.A(x - dx * onX, v0, zo), l.A(x - dx * onX, v1, zo), l.A(xo, v1, zo), l.Way(0, 0, dz), tone, tone, 0, v0);
+                m.Quad(st.Dressed, l.A(xo, v0, zo), l.A(xo, v0, z - dz * onZ), l.A(xo, v1, z - dz * onZ), l.A(xo, v1, zo), l.Way(dx, 0, 0), tone, tone, 0, v0);
+                // their returns into the rubble, and each stone's top
+                m.Quad(st.Dressed, l.A(x - dx * onX, v0, zo), l.A(x - dx * onX, v0, z), l.A(x - dx * onX, v1, z), l.A(x - dx * onX, v1, zo), l.Way(-dx, 0, 0), tone * 0.8, tone * 0.8);
+                m.Quad(st.Dressed, l.A(xo, v0, z - dz * onZ), l.A(x, v0, z - dz * onZ), l.A(x, v1, z - dz * onZ), l.A(xo, v1, z - dz * onZ), l.Way(0, 0, -dz), tone * 0.8, tone * 0.8);
+                m.Quad(st.Dressed, l.A(xo, v1, zo), l.A(x - dx * onX, v1, zo), l.A(x - dx * onX, v1, z), l.A(xo, v1, z), P3.Up, tone * 0.7, tone * 0.7);
+                m.Quad(st.Dressed, l.A(xo, v1, zo), l.A(xo, v1, z - dz * onZ), l.A(x, v1, z - dz * onZ), l.A(x, v1, zo), P3.Up, tone * 0.7, tone * 0.7);
+            }
+        }
+
+        /// <summary>A parapet's corbel table round a tower's head at <paramref name="y"/>: corbels of two stages every 0.6 m, a continuous course on them.</summary>
+        private static void Corbels(Lay l, ScotsStyle st, double x0, double x1, double z0, double z1, double y, double outBy)
+        {
+            Box(l, st.Dressed, x0 - outBy, x1 + outBy, y + 0.25, y + 0.42, z0 - outBy, z1 + outBy, 1, true, true);
+            for (int side = 0; side < 4; side++)
+            {
+                bool alongX = side < 2;
+                double from = alongX ? x0 : z0, to = alongX ? x1 : z1;
+                int n = Math.Max(2, (int)Math.Round((to - from) / 0.6));
+                double face = side == 0 ? z0 : side == 1 ? z1 : side == 2 ? x0 : x1, sign = side % 2 == 0 ? -1 : 1;
+                for (int i = 0; i <= n; i++)
+                {
+                    double c = from + (to - from) * i / n;
+                    for (int stage = 0; stage < 2; stage++)
+                    {
+                        double reach = outBy * (stage == 0 ? 0.45 : 0.9), v0 = y - 0.12 + 0.18 * stage, v1 = v0 + 0.19;
+                        double f0 = sign < 0 ? face - reach : face, f1 = sign < 0 ? face : face + reach;
+                        if (alongX) Box(l, st.Dressed, c - 0.12, c + 0.12, v0, v1, f0, f1, 0.85, false, true);
+                        else Box(l, st.Dressed, f0, f1, v0, v1, c - 0.12, c + 0.12, 0.85, false, true);
+                    }
+                }
+            }
+        }
+
+        /// <summary>A barrel vault's soffit over a room, seen from under it: rubble on its centring's line, from the spring on both sides to the crown.</summary>
+        private static void Vault(Lay l, string surface, double x0, double x1, double z0, double z1, double spring, double crown, bool alongX)
+        {
+            Func<double, double, double, P3> at = (a, y, b) => alongX ? l.A(a, y, b) : l.A(b, y, a);
+            Func<double, double, double, P3> way = (a, y, b) => alongX ? l.Way(a, y, b) : l.Way(b, y, a);
+            double a0 = alongX ? x0 : z0, a1 = alongX ? x1 : z1, b0 = alongX ? z0 : x0, b1 = alongX ? z1 : x1, mid = (b0 + b1) / 2, half = (b1 - b0) / 2;
+            int n = 12;
+            for (int i = 0; i < n; i++)
+            {
+                double t0 = Math.PI * i / n, t1 = Math.PI * (i + 1) / n;
+                double ba = mid - half * Math.Cos(t0), bb = mid - half * Math.Cos(t1), ya = spring + (crown - spring) * Math.Sin(t0), yb = spring + (crown - spring) * Math.Sin(t1);
+                double tm = (t0 + t1) / 2;
+                l.M.Quad(surface, at(a0, ya, ba), at(a1, ya, ba), at(a1, yb, bb), at(a0, yb, bb), way(0, -Math.Sin(tm), Math.Cos(tm)), 0.85, 0.85, a0, i * half * Math.PI / n);
+            }
+            // the two ends over the spring: the walls carried up to the soffit
+            foreach (double a in new[] { a0, a1 })
+                for (int i = 0; i < n; i++)
+                {
+                    double t0 = Math.PI * i / n, t1 = Math.PI * (i + 1) / n;
+                    l.M.Tri(surface, at(a, crown + 0.01, mid - half * Math.Cos((t0 + t1) / 2)), at(a, spring + (crown - spring) * Math.Sin(t0), mid - half * Math.Cos(t0)),
+                        at(a, spring + (crown - spring) * Math.Sin(t1), mid - half * Math.Cos(t1)), way(a == a0 ? 1 : -1, 0, 0), 0.8);
+                }
+        }
+
+        /// <summary>
+        /// A consecration cross: a cross with splayed arms cut into a round of dressed stone set in the wall at <paramref name="y"/> (its middle).
+        /// <paramref name="low"/>: the one cut in a slab of its own, paler and newer than the rest.
+        /// </summary>
+        private static void Cross(Lay l, ScotsStyle st, double x, double z, double y, double facing, bool low)
+        {
+            var f = new Face(l, x, y, z, facing);
+            TownMesh m = l.M;
+            double r = 0.21, proud = low ? 0.02 : 0.012, shade = low ? 1.2 : 0.95;
+            int n = 12;
+            P3 mid = f.P(0, 0, proud);
+            for (int i = 0; i < n; i++)
+            {
+                double a0 = 2 * Math.PI * i / n, a1 = 2 * Math.PI * (i + 1) / n;
+                m.Tri(st.Dressed, mid, f.P(r * Math.Cos(a0), r * Math.Sin(a0), proud), f.P(r * Math.Cos(a1), r * Math.Sin(a1), proud), f.Out, shade);
+            }
+            // four arms, each narrow at the middle and splayed at its end (a cross pattee), cut dark
+            for (int arm = 0; arm < 4; arm++)
+            {
+                double a = Math.PI / 2 * arm, c = Math.Cos(a), s = Math.Sin(a), reach = r * 0.82, thin = 0.014, wide = 0.05;
+                Func<double, double, P3> p = (along, across) => f.P(c * along - s * across, s * along + c * across, proud + 0.003);
+                m.Quad(st.Dark, p(0.01, -thin), p(reach, -wide), p(reach, wide), p(0.01, thin), f.Out);
+            }
+        }
+
+        /// <summary>A bell-cote on a gable's head: two dressed piers, a gablet over them, the bell hung between.</summary>
+        private static void Bellcote(Lay l, ScotsStyle st, double x, double z, double y0, double y1)
+        {
+            foreach (int s in new[] { -1, 1 }) Box(l, st.Dressed, x - 0.3, x + 0.3, y0 - 0.6, y1 - 0.5, z + s * 0.68 - 0.22, z + s * 0.68 + 0.22, 1, false, false);
+            Box(l, st.Dressed, x - 0.36, x + 0.36, y1 - 0.5, y1 - 0.3, z - 1.0, z + 1.0, 1, true, true);
+            TownMesh m = l.M;
+            foreach (int s in new[] { -1, 1 })
+            {
+                m.Quad(st.Dressed, l.A(x - 0.36, y1 - 0.3, z + s * 1.0), l.A(x + 0.36, y1 - 0.3, z + s * 1.0), l.A(x + 0.36, y1 + 0.35, z), l.A(x - 0.36, y1 + 0.35, z), l.Way(0, 1, s));
+                m.Tri(st.Dressed, l.A(x + s * 0.36, y1 - 0.3, z - 1.0), l.A(x + s * 0.36, y1 - 0.3, z + 1.0), l.A(x + s * 0.36, y1 + 0.35, z), l.Way(s, 0, 0));
+            }
+            m.Pole(st.Iron, l.A(x, y1 - 0.62, z), l.A(x, y1 - 1.12, z), 0.07, 0.24, 8, true);
+            m.Pole(st.Timber, l.A(x, y1 - 0.56, z - 0.48), l.A(x, y1 - 0.56, z + 0.48), 0.05, 0.05, 5, true);
+        }
+
+        /// <summary>A grave: a ledger slab lying in the turf, or a headstone standing in it a little out of true.</summary>
+        private static void Grave(Lay l, ScotsStyle st, double x, double z, double y, double yaw, bool upright, int seed)
+        {
+            TownFrame f = l.Frame(x, y, z, yaw * 180 / Math.PI);
+            if (upright) l.M.Beam(st.Dressed, f, -0.34, 0.34, -0.1, -0.1, 0.95 + 0.3 * TownMesh.Hash(seed, 1, 5), 0.9 + 0.3 * TownMesh.Hash(seed, 2, 5), -0.07, 0.07, 0.8, false, true, 0.04 * (TownMesh.Hash(seed, 3, 5) - 0.5));
+            else l.M.Box(st.Flags, f, -0.5, 0.5, -0.05, 0.1 + 0.05 * TownMesh.Hash(seed, 4, 5), -1.0, 1.0, 0.85, false, true);
+        }
+
+        /// <summary>A fireplace in a wall: dressed jambs and a long lintel, the fire's place dark (or embers).</summary>
+        private static void Hearth(Lay l, ScotsStyle st, double x, double z, double y, double width, double facing, bool lit)
+        {
+            var f = new Face(l, x, y, z, facing);
+            double w = width / 2;
+            f.Block(st.Dressed, -w - 0.3, -w, 0, 1.5, 0, 0.12);
+            f.Block(st.Dressed, w, w + 0.3, 0, 1.5, 0, 0.12);
+            f.Block(st.Dressed, -w - 0.4, w + 0.4, 1.5, 1.9, 0, 0.16);
+            f.Pane(st.Dark, -w, w, 0, 1.5, 0.006);
+            if (lit) f.Block(st.Ember, -0.3, 0.3, 0.02, 0.12, 0.006, 0.25, 1);
+        }
+
+        /// <summary>A smith's forge: a rubble hearth waist high, the fire banked on it (embers, no flame), a hood of boards over it, the anvil on its block.</summary>
+        private static void Forge(Lay l, ScotsStyle st, double x, double z, double y, bool lit)
+        {
+            Box(l, st.Rubble, x - 0.8, x + 0.8, y, y + 0.8, z - 0.6, z + 0.6, 0.85, true, false);
+            Box(l, lit ? st.Ember : st.Dark, x - 0.3, x + 0.3, y + 0.8, y + 0.86, z - 0.25, z + 0.25, 1, true, false);
+            TownMesh m = l.M;
+            double h0 = y + 1.75, h1 = y + 2.7;
+            m.Quad(st.Timber, l.A(x - 0.85, h0, z + 0.65), l.A(x + 0.85, h0, z + 0.65), l.A(x + 0.3, h1, z + 0.1), l.A(x - 0.3, h1, z + 0.1), l.Way(0, 0.5, 1));
+            m.Quad(st.Timber, l.A(x - 0.85, h0, z - 0.6), l.A(x - 0.85, h0, z + 0.65), l.A(x - 0.3, h1, z + 0.1), l.A(x - 0.3, h1, z - 0.3), l.Way(-1, 0.5, 0));
+            m.Quad(st.Timber, l.A(x + 0.85, h0, z - 0.6), l.A(x + 0.85, h0, z + 0.65), l.A(x + 0.3, h1, z + 0.1), l.A(x + 0.3, h1, z - 0.3), l.Way(1, 0.5, 0));
+            Box(l, st.Timber, x + 1.3, x + 1.75, y, y + 0.55, z + 0.5, z + 0.95, 0.8, true, false);
+            Box(l, st.Iron, x + 1.2, x + 1.85, y + 0.55, y + 0.75, z + 0.62, z + 0.83, 1, true, true);
+        }
+
+        /// <summary>
+        /// A well's gear over its stone ring (the ring is the place's own): two posts, the windlass, the rope down; with <paramref name="house"/>, a
+        /// roof of boards over it on the same posts, and the watch's lantern hung under its eave.
+        /// </summary>
+        private static void Well(Lay l, ScotsStyle st, double x, double z, double y, bool house)
+        {
+            TownMesh m = l.M;
+            foreach (int s in new[] { -1, 1 }) m.Pole(st.Timber, l.A(x + s * 1.1, y, z), l.A(x + s * 1.1, y + 2.4, z), 0.08, 0.07, 6, true);
+            m.Pole(st.Timber, l.A(x - 1.2, y + 2.05, z), l.A(x + 1.2, y + 2.05, z), 0.09, 0.09, 8, true);
+            m.Pole(st.Timber, l.A(x + 1.2, y + 2.05, z), l.A(x + 1.2, y + 1.8, z + 0.3), 0.025, 0.025, 4, true);
+            m.Pole("hessian", l.A(x, y + 2.0, z), l.A(x, y + 0.4, z), 0.015, 0.015, 4);
+            if (!house) return;
+            foreach (int s in new[] { -1, 1 })
+                m.Quad(st.Timber, l.A(x - 1.6, y + 2.35, z + s * 1.5), l.A(x + 1.6, y + 2.35, z + s * 1.5), l.A(x + 1.6, y + 3.1, z), l.A(x - 1.6, y + 3.1, z), l.Way(0, 1.5, s * 0.75));
+            foreach (int s in new[] { -1, 1 })
+                m.Tri(st.Timber, l.A(x + s * 1.6, y + 2.35, z - 1.5), l.A(x + s * 1.6, y + 2.35, z + 1.5), l.A(x + s * 1.6, y + 3.1, z), l.Way(s, 0, 0));
+            // (the lantern itself is the place's light; here its horn box)
+            Box(l, st.Lit, x + 0.95, x + 1.07, y + 1.78, y + 1.98, z + 0.15, z + 0.27, 1, true, true);
+        }
+
+        /// <summary>A ladder between two points ([east, north, up] by turns: its foot, its head): two poles and the rungs.</summary>
+        private static void Ladder(Lay l, ScotsStyle st, double[] ends)
+        {
+            if (ends == null || ends.Length < 6) return;
+            P3 foot = l.A(ends[0], ends[2], ends[1]), head = l.A(ends[3], ends[5], ends[4]);
+            P3 run = head - foot, side = P3.Cross(run, P3.Up).Unit * 0.22;
+            TownMesh m = l.M;
+            P3 over = run.Unit * 0.5;
+            m.Pole(st.Timber, foot - side, head - side + over, 0.03, 0.028, 5, true);
+            m.Pole(st.Timber, foot + side, head + side + over, 0.03, 0.028, 5, true);
+            int rungs = Math.Max(2, (int)(run.Length / 0.3));
+            for (int i = 1; i <= rungs; i++) m.Pole(st.Timber, foot - side + run * ((double)i / (rungs + 1)), foot + side + run * ((double)i / (rungs + 1)), 0.016, 0.016, 4);
+        }
+
+        /// <summary>A trodden way over the turf: bare earth a finger over the ground, along its corners ([east, north] by turns), ragged at its edges.</summary>
+        private static void Path(Lay l, string surface, double[] points, double width, Func<double, double, double> floor)
+        {
+            if (points == null || points.Length < 4) return;
+            TownMesh m = l.M;
+            var left = new List<P3>();
+            var right = new List<P3>();
+            int k = 0;
+            for (int i = 0; i + 3 < points.Length; i += 2)
+            {
+                double ax = points[i], az = points[i + 1], bx = points[i + 2], bz = points[i + 3], length = Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+                if (length < 1e-6) continue;
+                int n = Math.Max(1, (int)(length / 1.5));
+                double nx = -(bz - az) / length, nz = (bx - ax) / length;
+                for (int j = i == 0 ? 0 : 1; j <= n; j++, k++)
+                {
+                    double x = ax + (bx - ax) * j / n, z = az + (bz - az) * j / n;
+                    double wl = width / 2 * (0.8 + 0.4 * TownMesh.Hash(k, 1, 17)), wr = width / 2 * (0.8 + 0.4 * TownMesh.Hash(k, 2, 17));
+                    left.Add(l.A(x + nx * wl, (floor == null ? 0 : floor(x + nx * wl, z + nz * wl)) + 0.02, z + nz * wl));
+                    right.Add(l.A(x - nx * wr, (floor == null ? 0 : floor(x - nx * wr, z - nz * wr)) + 0.02, z - nz * wr));
+                }
+            }
+            for (int i = 0; i + 1 < left.Count; i++) m.Quad(surface, right[i], right[i + 1], left[i + 1], left[i], P3.Up, 0.9, 0.9, 0, i * 1.5);
+        }
+
+        /// <summary>
+        /// The living rock of a cliff's face, over the flat side of the ground's own box: beds of the coastal fort's fractured ledges (FortKit.Ledge)
+        /// one over another from <paramref name="y1"/> down to <paramref name="y0"/>, each tier deeper and standing further out than the one over it
+        /// (the face's batter), every bed's head overhanging its foot. <paramref name="points"/>: the face's line in the plan ([east, north] by turns),
+        /// gone along with the rock on the left hand. The beds' heads stay under the line's own height and their inner edges inside the box, so
+        /// nothing of them stands where a man walks.
+        /// </summary>
+        private static void Crag(Lay l, ScotsStyle st, double[] points, double y0, double y1, int seed)
+        {
+            if (points == null || points.Length < 4 || y1 - y0 < 1) return;
+            TownMesh m = l.M;
+            for (int i = 0; i + 3 < points.Length; i += 2)
+            {
+                double ax = points[i], az = points[i + 1], bx = points[i + 2], bz = points[i + 3], length = Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+                if (length < 1) continue;
+                double dx = (bx - ax) / length, dz = (bz - az) / length, ox = dz, oz = -dx;
+                // (the bed's long side along the face, in the picture's own frame: TownFrame's local x is (cos, -sin) of its yaw)
+                double turn = Math.Atan2(-(l.North(bz) - l.North(az)), bx - ax) * 180 / Math.PI;
+                int tier = 0;
+                for (double head = y1 - 0.25; head > y0 + 0.5; tier++)
+                {
+                    double depth = head > y1 - 1 ? 0 : y1 - head, high = Math.Min(head - y0, 2.2 + 0.12 * depth + 1.6 * TownMesh.Hash(tier, i, seed));
+                    double wide = 6 + 0.12 * depth + 5 * TownMesh.Hash(tier, i, seed + 1);
+                    int n = Math.Max(1, (int)Math.Round(length / (wide * 0.8)));
+                    for (int k = 0; k < n; k++)
+                    {
+                        int h = seed + tier * 131 + k * 17 + i * 7;
+                        double along = length * (k + 0.5 + 0.5 * (TownMesh.Hash(h, 1, 7) - 0.5)) / n, deep = 2.6 + 1.6 * TownMesh.Hash(h, 2, 7);
+                        double outBy = deep * 0.55 + 0.1 * depth + 0.9 * TownMesh.Hash(h, 3, 7) - 0.4;
+                        double x = ax + dx * along + ox * outBy, z = az + dz * along + oz * outBy;
+                        double top = head - 0.5 * TownMesh.Hash(h, 4, 7), tone = 0.72 + 0.28 * TownMesh.Hash(h, 5, 7);
+                        FortKit.Ledge(m, st.Rock, x, l.North(z), top - high - 0.6, top, wide * 0.62, deep, turn + 16 * (TownMesh.Hash(h, 6, 7) - 0.5), 7, h, 0.12 + 0.2 * TownMesh.Hash(h, 8, 7), 0.25, 0.62, tone);
+                    }
+                    head -= high * 0.82;
+                }
+            }
+        }
+
+        // ---- a starved garrison's things
+
+        /// <summary>A gun on its platform that nobody stands at: the barrel on a block carriage, a tarred cloth lashed over it against the rain.</summary>
+        private static void Gun(Lay l, ScotsStyle st, double x, double z, double y, double facing)
+        {
+            double cx = Math.Cos(facing), cz = Math.Sin(facing);
+            TownMesh m = l.M;
+            P3 breech = l.A(x - cx * 0.9, y + 0.62, z - cz * 0.9), muzzle = l.A(x + cx * 1.4, y + 0.7, z + cz * 1.4);
+            m.Pole(st.Iron, breech, muzzle, 0.15, 0.1, 8, true);
+            // the carriage: two cheeks and two small trucks
+            foreach (int s in new[] { -1, 1 })
+            {
+                P3 a = l.A(x - cx * 1.0 - cz * s * 0.24, y + 0.12, z - cz * 1.0 + cx * s * 0.24), b = l.A(x + cx * 0.5 - cz * s * 0.24, y + 0.12, z + cz * 0.5 + cx * s * 0.24);
+                m.Pole(st.Timber, a, b, 0.14, 0.14, 4, true);
+                m.Pole(st.Timber, a + P3.Up * 0.3, b + P3.Up * 0.3, 0.12, 0.12, 4, true);
+            }
+            // the cloth: a dark ridge over breech and trunnions
+            m.Lump(st.Dark, l.A(x - cx * 0.2, y + 0.7, z - cz * 0.2), new P3(0.5 + 0.6 * Math.Abs(cx), 0.26, 0.5 + 0.6 * Math.Abs(cz)), 0, 0.12, 2, (int)Math.Floor(x * 7 + z), 0.2, 8, 3);
+        }
+
+        /// <summary>A kale yard dug over in March: ridges of turned earth running east-west, a few winter kale stalks left standing in them.</summary>
+        private static void KaleYard(Lay l, ScotsStyle st, double x0, double x1, double z0, double z1, double y)
+        {
+            TownMesh m = l.M;
+            int rows = Math.Max(1, (int)((z1 - z0) / 1.1)), seed = (int)Math.Floor(x0 * 3 + z0);
+            for (int r = 0; r < rows; r++)
+            {
+                double z = z0 + 1.1 * r + 0.55, tone = 0.8 + 0.2 * TownMesh.Hash(r, 1, seed);
+                m.Quad(st.Earth, l.A(x0, y, z - 0.3), l.A(x1, y, z - 0.3), l.A(x1, y + 0.16, z), l.A(x0, y + 0.16, z), l.Way(0, 1, -0.5), tone, tone, x0, 0);
+                m.Quad(st.Earth, l.A(x0, y + 0.16, z), l.A(x1, y + 0.16, z), l.A(x1, y, z + 0.3), l.A(x0, y, z + 0.3), l.Way(0, 1, 0.5), tone * 0.85, tone * 0.85, x0, 0.4);
+                for (int k = 0; k < (int)((x1 - x0) / 2.2); k++)
+                {
+                    if (TownMesh.Hash(r, k, seed + 3) > 0.35) continue;
+                    double x = x0 + 1 + 2.2 * k + TownMesh.Hash(r, k, seed + 4);
+                    m.Pole(st.Kale, l.A(x, y + 0.14, z), l.A(x, y + 0.5, z), 0.02, 0.015, 4);
+                    m.Lump(st.Kale, l.A(x, y + 0.55, z), new P3(0.16, 0.1, 0.16), 0, 0.3, 2, seed + r * 31 + k, 0.2, 6, 3);
+                }
+            }
+        }
+
+        /// <summary>A midden's bones: the long bones, ribs and a skull or two of the beasts a garrison has eaten, pale in the mud.</summary>
+        private static void Bones(Lay l, ScotsStyle st, double x0, double x1, double z0, double z1, double y)
+        {
+            TownMesh m = l.M;
+            int seed = (int)Math.Floor(x0 * 5 + z0 * 3), n = (int)((x1 - x0) * (z1 - z0) * 2.2);
+            for (int i = 0; i < n; i++)
+            {
+                double x = x0 + (x1 - x0) * TownMesh.Hash(i, 1, seed), z = z0 + (z1 - z0) * TownMesh.Hash(i, 2, seed), turn = 2 * Math.PI * TownMesh.Hash(i, 3, seed);
+                double len = 0.12 + 0.3 * TownMesh.Hash(i, 4, seed);
+                P3 a = l.A(x, y + 0.03, z), b = l.A(x + Math.Cos(turn) * len, y + 0.03 + 0.06 * TownMesh.Hash(i, 5, seed), z + Math.Sin(turn) * len);
+                if (i % 11 == 0) m.Lump(st.Bone, l.A(x, y + 0.1, z), new P3(0.13, 0.1, 0.2), turn * 180 / Math.PI, 0.15, 2, seed + i, 0.2, 7, 4);
+                else if (i % 4 == 0)
+                {
+                    // a rib: a bone bowed up from the mud
+                    P3 mid = P3.Lerp(a, b, 0.5) + P3.Up * 0.12;
+                    m.Pole(st.Bone, a, mid, 0.012, 0.012, 4); m.Pole(st.Bone, mid, b, 0.012, 0.008, 4);
+                }
+                else m.Pole(st.Bone, a, b, 0.022, 0.016, 5, true);
+            }
+        }
+
+        /// <summary>A burnt roof where it fell: charred rafters leaning from the wall heads to the floor and lying across it, broken slates among them.</summary>
+        private static void Burnt(Lay l, ScotsStyle st, double x0, double x1, double z0, double z1, double y, double high)
+        {
+            TownMesh m = l.M;
+            int seed = (int)Math.Floor(x0 * 3 + z0 * 7), rafters = Math.Max(3, (int)((x1 - x0) / 1.1));
+            for (int i = 0; i < rafters; i++)
+            {
+                double x = x0 + (x1 - x0) * (i + 0.5) / rafters + 0.3 * (TownMesh.Hash(i, 1, seed) - 0.5);
+                bool leaning = TownMesh.Hash(i, 2, seed) < 0.45, south = TownMesh.Hash(i, 3, seed) < 0.5;
+                P3 a, b;
+                if (leaning)
+                {
+                    a = l.A(x, y + high * (0.7 + 0.3 * TownMesh.Hash(i, 4, seed)), south ? z0 : z1);
+                    b = l.A(x + 0.5 * (TownMesh.Hash(i, 5, seed) - 0.5), y + 0.05, (z0 + z1) / 2 + (south ? 1 : -1) * 0.8 * TownMesh.Hash(i, 6, seed));
+                }
+                else
+                {
+                    a = l.A(x - 0.4, y + 0.08, z0 + 0.3 + (z1 - z0 - 0.6) * TownMesh.Hash(i, 4, seed));
+                    b = l.A(x + 0.6, y + 0.1 + 0.25 * TownMesh.Hash(i, 5, seed), z0 + 0.3 + (z1 - z0 - 0.6) * TownMesh.Hash(i, 6, seed));
+                }
+                m.Pole(st.Charred, a, b, 0.07, 0.05, 5, true, 0.6 + 0.4 * TownMesh.Hash(i, 7, seed));
+            }
+            for (int i = 0; i < (int)((x1 - x0) * (z1 - z0) * 0.7); i++)
+            {
+                TownFrame f = l.Frame(x0 + (x1 - x0) * TownMesh.Hash(i, 8, seed), y, z0 + (z1 - z0) * TownMesh.Hash(i, 9, seed), 360 * TownMesh.Hash(i, 10, seed));
+                m.Box(st.Slate, f, -0.14, 0.14, 0, 0.02 + 0.05 * TownMesh.Hash(i, 11, seed), -0.1, 0.1, 0.7, false, true);
+            }
+        }
+
+        /// <summary>A cart without a wheel: its bed down on one corner, the wheel it has left standing, its shafts in the turf.</summary>
+        private static void Cart(Lay l, ScotsStyle st, double x, double z, double y, double yaw)
+        {
+            TownFrame f = l.Frame(x, y, z, yaw * 180 / Math.PI);
+            TownMesh m = l.M;
+            // the bed, tipped toward the lost wheel
+            m.Beam(st.Timber, f, -1.2, 1.2, 0.5, 0.62, 0.62, 0.74, -0.6, 0.6, 0.8, true, true);
+            foreach (int s in new[] { -1, 1 }) m.Beam(st.Timber, f, -1.2, 1.2, 0.62, 0.74, 0.95, 1.07, s * 0.6 - 0.03, s * 0.6 + 0.03, 0.8, false, true);
+            // the wheel that is left: a rim and its spokes
+            P3 hub = f.P(0.1, 0.62, 0.72);
+            int n = 10;
+            for (int i = 0; i < n; i++)
+            {
+                double a0 = 2 * Math.PI * i / n, a1 = 2 * Math.PI * (i + 1) / n;
+                m.Pole(st.Timber, hub + f.Way(Math.Cos(a0) * 0.6, Math.Sin(a0) * 0.6, 0), hub + f.Way(Math.Cos(a1) * 0.6, Math.Sin(a1) * 0.6, 0), 0.04, 0.04, 4);
+                if (i % 2 == 0) m.Pole(st.Timber, hub, hub + f.Way(Math.Cos(a0) * 0.58, Math.Sin(a0) * 0.58, 0), 0.025, 0.02, 4);
+            }
+            // the axle's bare end on a stone where the other was, and the shafts
+            m.Pole(st.Timber, f.P(0.1, 0.5, -0.75), f.P(0.1, 0.62, 0.75), 0.05, 0.05, 5, true);
+            m.Box(st.Timber, f, -0.1, 0.3, 0, 0.42, -0.95, -0.6, 0.8, false, true);
+            foreach (int s in new[] { -1, 1 }) m.Pole(st.Timber, f.P(1.2, 0.62, s * 0.5), f.P(3.0, 0.08, s * 0.45), 0.04, 0.035, 5, true);
+        }
+    }
+}

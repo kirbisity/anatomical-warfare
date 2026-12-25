@@ -69,6 +69,8 @@
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\FortKit.Things.cs" Link="Places\FortKit.Things.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\CoastPlace.cs" Link="Places\CoastPlace.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PyongyangKinds.g.cs" Link="Places\PyongyangKinds.g.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\ScotsKit.cs" Link="Places\ScotsKit.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\ScotsPlace.cs" Link="Places\ScotsPlace.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\Tests\Pure\**\*.cs" Link="Tests\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 

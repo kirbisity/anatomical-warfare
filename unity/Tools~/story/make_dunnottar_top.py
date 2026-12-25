@@ -66,7 +66,9 @@ def opening(name, axis, a0, a1, c0, c1, bottom, top, gaps, stone="rubble", head=
     for (g0, g1, sill, lintel) in cuts:
         piece(at, g0, bottom, top)
         piece(g0, g1, bottom, sill)
-        piece(g0, g1, lintel, top, head or stone)
+        # (the head stone is the lintel only, a course high: the wall over it is the wall's own)
+        if head and head != stone and top - lintel > 0.4: piece(g0, g1, lintel, lintel + 0.3, head); piece(g0, g1, lintel + 0.3, top)
+        else: piece(g0, g1, lintel, top, head or stone)
         at = g1
     piece(at, a1, bottom, top)
 
@@ -318,7 +320,7 @@ slab("hollow", 106, 150, 40, 43.5, 44.7, 0, "earth")
 ramp("hollow-west", 102, 106, 40, 43.5, 46, 44.7, "earth"); ramp("hollow-east", 150, 154, 40, 43.5, 44.7, 46, "earth")
 for i, (x0, x1, z0, top) in enumerate([(106, 114, 37, 47.4), (114, 121.5, 36.5, 48.0), (122.5, 131, 37.5, 47.3), (131, 140, 36.5, 48.2), (141, 150, 37, 47.5)]):
     slab("outcrop-hump", x0, x1, z0, 40, top, 0, "rock"); slab("outcrop-hump", x0 + 1.2, x1 - 1.5, z0 + 0.8, 40, top + 0.45, 0, "rock")
-DRESS.append(O(kind="bones", id="midden", at=[126, 41.75], size=[9, 3], y=44.7)); NOISE.append(O(id="midden", at=[126, 41.75], size=[9, 3.5], y=[44, 46], loud=0.8, what="bones"))
+DRESS.append(O(kind="bones", id="midden", at=[126, 41.75], size=[9, 3], y=44.7)); NOISE.append(O(name="bones", at=[126, 41.75], size=[9, 3.5], y=[44, 46.2], loud=2.0))
 # rock breaking the turf elsewhere
 for i, (x0, x1, z0, z1, top) in enumerate([(111, 115.5, 24, 27, 47.3), (133, 136, 30, 35.5, 47.7), (143, 148.5, 14, 17, 47.4), (150, 155, -2, 2, 47.2), (108, 112, 13, 17, 46.9)]):
     slab("outcrop", x0, x1, z0, z1, top, 0, "rock"); slab("outcrop", x0 + 0.8, x1 - 0.6, z0 + 0.7, z1 - 0.5, top + 0.5, 0, "rock")
@@ -330,8 +332,9 @@ for z in (42.1, 45.9): DRESS.append(O(kind="cannon", id="gun", at=[91.2, z], y=4
 # the kale yard: dug over, a dry-stone dyke round it, a gap south and a gap east
 KY = (116.0, 134.0, 12.0, 26.0)
 slab("kale-yard", KY[0], KY[1], KY[2], KY[3], 46.04, 0, "earth")
-opening("kale-dyke", "x", KY[0], KY[1], KY[2], KY[2] + 0.5, 46, 46.9, [(124.0, 125.4, 46, 46.9)]); wall("kale-dyke", KY[0], KY[1], KY[3] - 0.5, KY[3], 46, 46.95)
-wall("kale-dyke", KY[0], KY[0] + 0.5, KY[2], KY[3], 46, 46.85); opening("kale-dyke", "z", KY[2], KY[3], KY[1] - 0.5, KY[1], 46, 46.9, [(18.0, 19.4, 46, 46.9)])
+opening("kale-dyke", "x", KY[0], KY[1], KY[2], KY[2] + 0.5, 46, 46.9, [(124.0, 125.4, 46, 46.9)]); wall("kale-dyke", KY[0] + 2.6, KY[1], KY[3] - 0.5, KY[3], 46, 46.95)                                    # (its north-west corner has slid into the yard)
+wall("kale-dyke", KY[0], KY[0] + 0.5, KY[2], KY[3] - 3.2, 46, 46.85); slab("fallen-stones", KY[0] + 0.3, KY[0] + 2.2, KY[3] - 2.6, KY[3] - 0.9, 46.3, 0, "rubble"); opening("kale-dyke", "z", KY[2], KY[3], KY[1] - 0.5, KY[1], 46, 46.9, [(18.0, 19.4, 46, 46.9)])
+NOISE.append(O(name="dug earth", at=[125, 19], size=[17, 13], y=[45.5, 47.2], loud=0.5))
 DRESS.append(O(kind="kale", id="kale", at=[125, 19], size=[16.5, 12.5], y=46.04))
 # the well, its house, the trough; the watch's lantern hangs here
 for (x0, x1, z0, z1) in [(137.0, 139.4, 3.0, 3.4), (137.0, 139.4, 5.0, 5.4), (137.0, 137.4, 3.4, 5.0), (139.0, 139.4, 3.4, 5.0)]: wall("well", x0, x1, z0, z1, 46, 46.9, "dressed")
@@ -340,10 +343,11 @@ slab("trough", 141.0, 143.2, 6.0, 6.7, 46.6, 0, "dressed")
 # the footings of an older range (the first castle's hall): what is left after its stone went into the curtain
 def footing(x0, x1, z0, z1, high): wall("footing", x0, x1, z0, z1, 46, 46 + high)
 FX0, FX1, FZ0, FZ1 = 106.0, 134.0, -12.0, 4.0
-for (x0, x1, h) in [(FX0, 113, 1.3), (114.5, 125, 0.6), (125, FX1, 1.4)]: footing(x0, x1, FZ1 - 0.8, FZ1, h)
+for (x0, x1, h) in [(FX0, 113, 1.3), (114.5, 125, 0.6), (125, 130.6, 1.4)]: footing(x0, x1, FZ1 - 0.8, FZ1, h)
 for (x0, x1, h) in [(FX0, 118, 1.2), (119.5, FX1, 0.9)]: footing(x0, x1, FZ0, FZ0 + 0.8, h)
 for (z0, z1, h) in [(FZ0 + 0.8, -4, 1.4), (-2.5, FZ1 - 0.8, 1.0)]: footing(FX0, FX0 + 0.8, z0, z1, h)
-for (z0, z1, h) in [(FZ0 + 0.8, -1, 1.3), (0.5, FZ1 - 0.8, 0.7)]: footing(FX1 - 0.8, FX1, z0, z1, h)
+for (z0, z1, h) in [(FZ0 + 0.8, -1, 1.3), (0.5, 1.8, 0.7)]: footing(FX1 - 0.8, FX1, z0, z1, h)
+slab("fallen-stones", 131.2, 133.6, 2.2, 3.7, 46.3, 0, "rubble")
 for (z0, z1, h) in [(FZ0 + 0.8, -6, 1.1), (-4.5, FZ1 - 0.8, 1.4)]: footing(115.6, 116.4, z0, z1, h)
 for (z0, z1, h) in [(FZ0 + 0.8, -2, 0.8), (-0.5, FZ1 - 0.8, 1.2)]: footing(124.6, 125.4, z0, z1, h)
 for (x0, x1, z0, z1, h) in [(109, 110.4, -8, -7, 0.5), (120, 121, 1.2, 2.6, 0.45), (128.5, 130, -9, -8.2, 0.6)]: slab("fallen-stones", x0, x1, z0, z1, 46 + h, 0, "rubble")
@@ -353,7 +357,7 @@ opening("burnt-house", "x", BX0, BX1, BZ1_ - 0.7, BZ1_, 46, 48.6, [(142.0, 143.2
 wall("burnt-house", BX0, BX0 + 0.7, BZ0_, BZ1_, 46, 49.6); wall("burnt-house", BX1 - 0.7, BX1, BZ0_, -9.5, 46, 49.2); wall("burnt-house", BX1 - 0.7, BX1, -8.0, BZ1_, 46, 47.9)
 slab("burnt-floor", BX0, BX1, BZ0_, BZ1_, 46.03, 0, "earth")
 DRESS.append(O(kind="burnt", id="burnt-roof", at=[(BX0 + BX1) / 2, (BZ0_ + BZ1_) / 2], size=[BX1 - BX0 - 1.4, BZ1_ - BZ0_ - 1.4], y=46.03, high=3.0))
-NOISE.append(O(id="burnt-roof", at=[(BX0 + BX1) / 2, (BZ0_ + BZ1_) / 2], size=[BX1 - BX0 - 1.4, BZ1_ - BZ0_ - 1.4], y=[45.5, 49], loud=0.6, what="charred boards and slates"))
+NOISE.append(O(name="charred boards and slates", at=[(BX0 + BX1) / 2, (BZ0_ + BZ1_) / 2], size=[BX1 - BX0 - 1.4, BZ1_ - BZ0_ - 1.4], y=[45.5, 47.5], loud=1.6))
 # stacks, sheds, the cart
 slab("peat-stack", 116.5, 119.5, -25.6, -24.2, 47.5, 0, "earth"); slab("peat-stack", 104.7, 105.9, 5.0, 7.6, 47.3, 0, "earth")
 slab("timber-stack", 122.0, 126.0, -22.6, -21.2, 47.3, 0, "timber"); slab("timber-stack", 150.5, 153.5, 18.6, 19.8, 47.0, 0, "timber")
@@ -364,7 +368,7 @@ for (x0, x1, z0, z1, door) in [(150.0, 154.5, 22.0, 26.0, "s"), (144.0, 148.0, 2
     DRESS.append(O(kind="roof", id="shed-roof", at=[(x0 + x1) / 2, (z0 + z1) / 2], size=[x1 - x0, z1 - z0], eave=48.4, ridge=49.0, axis="x", crowsteps=False, stone="timber", chimneys=[]))
 slab("cart", 127.0, 129.4, 30.4, 31.6, 46.85, 0, "timber"); DRESS.append(O(kind="cart", id="cart", at=[128.2, 31.0], y=46, yaw=0.2, wheels=1))
 # the trodden ways (seen only, and never the whole story: the hollow and the footings have none)
-PATHS = [("way-in", [[96, 33], [114, 30], [135, 28], [140.5, 9], [152, 8], [172, 22]], 2.2),
+PATHS = [("way-round", [[114, 30], [122, 34.5], [132, 28.6]], 0.9), ("way-in", [[96, 33], [114, 30], [135, 28], [140.5, 9], [152, 8], [172, 22]], 2.2),
          ("way-keep", [[102, 31], [102.5, 5], [100.8, -17]], 1.3), ("way-smithy", [[102.6, -6], [104, -14], [113.5, -20], [113.5, -26]], 1.5),
          ("way-kirk", [[152, 8], [166, 3], [177.6, -2], [177.6, -16.3]], 1.1), ("way-stables", [[113.5, -22], [127, -25], [139, -25.5], [165, -25], [177, -29.3]], 1.3)]
 for (name, pts, width) in PATHS: DRESS.append(O(kind="path", id=name, points=pts, width=width, stone="earth"))
@@ -421,13 +425,13 @@ place["covered"] = [O(at=[94, -22.5], size=[12, 11], y=[43, 61.4]), O(at=[94, -2
 # the watch's, hung at the well's house (the kit draws its horn box; no post); candle: a small flame indoors, which must not light the
 # far side of its room's walls (draw it with shadows or keep its range inside the room).
 place["lights"] = [O(at=[110.6, -32.6], reach=4, lit=0.3, ember=True, show="ember"), O(at=[90.6, -23.0], reach=5, lit=0.4, y=49, ember=True, show="ember"),
-                   O(at=[139.2, 4.4], reach=8, lit=0.6, show="lantern", y=46, high=1.9),
+                   O(at=[139.2, 4.4], reach=6, lit=0.4, show="lantern", y=46, high=1.9),
                    O(at=[92.0, -20.6], reach=3, lit=0.3, y=44, show="candle"), O(at=[190.0, -7.0], reach=4, lit=0.4, y=42, show="candle"), O(at=[197.5, -8.5], reach=3, lit=0.3, y=47, show="candle"),
                    O(at=[172.5, -4.0], reach=2.5, lit=0.25, y=50, show="candle")]
 H = math.pi
 place["men"] = [
-    O(id="ward-1", area="ward", preset="dunnottarGuard", post=[135, 46, 28], facing=W, lantern=True, patrol=[[100, 33], [114, 30], [135, 28], [140.5, 9], [152, 8], [140.5, 9], [135, 28], [114, 30]]),
-    O(id="ward-2", area="ward", preset="dunnottarMatchlock", post=[133, 46, 28.4], facing=W, patrol=[[98, 33], [112, 30.4], [133, 28.4], [139.4, 10.5], [150, 8], [139.4, 10.5], [133, 28.4], [112, 30.4]]),
+    O(id="ward-1", area="ward", preset="dunnottarGuard", post=[135, 46, 28], facing=W, lantern=True, patrol=[[100, 33], [114, 30], [122, 34.5], [132, 28.6], [135, 28], [140.5, 9], [152, 8], [140.5, 9], [135, 28], [132, 28.6], [122, 34.5], [114, 30]]),
+    O(id="ward-2", area="ward", preset="dunnottarMatchlock", post=[133, 46, 28.4], facing=W, patrol=[[98, 33], [112, 30.4], [121, 33.6], [131, 28.8], [133, 28.4], [139.4, 10.5], [150, 8], [139.4, 10.5], [133, 28.4], [131, 28.8], [121, 33.6], [112, 30.4]]),
     O(id="hall-1", area="keephall", preset="dunnottarSoldier", post=[93.5, 49, -24.5], facing=E),
     O(id="lookout", area="keeproof", preset="dunnottarMatchlock", post=[99.25, 62, -22.5], facing=E),
     O(id="walk-1", area="wallwalk", preset="dunnottarMatchlock", post=[120, 50, -35.3], facing=E, patrol=[[104, -35.3], [176, -35.3]]),
@@ -458,12 +462,12 @@ place["proof"] = O(
     # ways inside one area (no link of the level's): Waterton's upper floor, and the ward's three crossings from the pend head to the rise
     ways=[O(id="waterton-upper", area="priest", floor=47.05, points=[[168.6, -4], [167.2, -6.75], [174.8, -6.75], [174.8, -5.5], [172.5, -4.2]]),
           O(id="ward-middle", area="ward", light="the watch's lantern at the well", cover="none", noise="silent turf", points=[[96.5, 33], [114, 30], [135, 28], [140.5, 9], [152, 8], [166, 3]]),
-          O(id="ward-hollow", area="ward", light="none", cover="sunk 1.3 m behind the humps", noise="the midden's bones", points=[[96.5, 33], [103.5, 37], [103, 41.75], [128, 41.75], [153, 41.75], [158, 36], [166, 30]]),
-          O(id="ward-footings", area="ward", light="the forge's dull glow across one gap", cover="walls knee to breast high", noise="soft earth; the stables' horses", points=[[96.5, 33], [103.5, 20], [104.5, -3.25], [112, -3.25], [116, -5.25], [121, -3], [125, -1.25], [130, -0.25], [136, -0.25], [142.6, -3], [142.6, -8.5], [148.5, -8.75], [160, -6], [166, 3]])],
+          O(id="ward-hollow", area="ward", light="none", cover="sunk 1.3 m behind the humps", noise="the midden's bones: a walk heard at 7 m, and the round turns in 5 m from it", points=[[96.5, 33], [103.5, 37], [103, 41.75], [128, 41.75], [153, 41.75], [158, 36], [166, 30]]),
+          O(id="ward-footings", area="ward", light="the forge's dull glow across one gap", cover="walls knee to breast high", noise="plain turf; the stables' horses", points=[[96.5, 33], [103.5, 20], [104.5, -3.25], [112, -3.25], [116, -5.25], [121, -3], [125, -1.25], [130, -0.25], [136, -0.25], [142.6, -3], [142.6, -8.5], [148.5, -8.75], [160, -6], [166, 3]])],
     flights=STEPS)
 place["dress"] = DRESS
 place["ladders"] = LADDERS
-place["noise"] = NOISE              # where the ground itself is loud underfoot (for the minds, when hearing is ported): boxes, loud 0..1
+place["noise"] = NOISE              # where the ground is loud or soft underfoot (the loader's form: name, at, size, y, loud = times as far a step is heard; later boxes win)
 # The stone's names, for the look (the kit registers them): what each is on this rock.
 place["stones"] = O(rock="the rock itself: red-brown pudding stone", turf="short wet turf over the rock", rubble="rubble walling of the same stone, wide lime joints",
                     dressed="dressed red sandstone: corners, door and window frames, steps, copes", brick="new brick, mortar never pointed", flags="stone flags",
