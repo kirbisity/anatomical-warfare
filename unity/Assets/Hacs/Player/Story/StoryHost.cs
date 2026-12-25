@@ -158,10 +158,6 @@ namespace Hacs.Player
             night.NightSky = 0.8f;
             night.FillGain = 2.8f;   // (a stop up: a player must see where he sets his foot; the sky is not lifted)
             night.Haze = 0.01f;
-            // (the storm's own deck on the dome, as the meadow's storm break has it: low torn cloud that marches, a paler rent in it; darkened by the night's dome. Set blind 12-25:
-            // to be judged in the editor by StoryHost.Night's knobs)
-            night.DeckCover = 1f; night.DeckShade = 0.25f; night.BreakLight = 1f; night.DeckRims = 0.6f; night.DeckScale = 0.15f; night.DeckWarp = 0.3f; night.DeckRelief = 3f; night.DeckHaze = 0.25f; night.DeckGap = 0.6f;
-            night.DeckSoft = 2f; night.DeckVolume = 1f; night.DeckBillow = 1f; night.DeckCells = 6f; night.DeckMarch = 2.5f;
             night.NightFog = 0x0b0e12; night.NightHorizon = 0x1e262f; night.NightZenith = 0x070a0e; night.NightHazeLight = 1f;
             return night;
         }

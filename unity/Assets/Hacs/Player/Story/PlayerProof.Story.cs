@@ -172,9 +172,11 @@ namespace Hacs.Player
                         LivePlayer me = live.Shown != null ? live.Shown.Player : null;
                         if (me != null)
                         {
-                            double x = me.MeX, z = Hacs.Sim.SimSpace.Plan(me.MeZ);
-                            far = Math.Sqrt((x - point[0]) * (x - point[0]) + (z - point[1]) * (z - point[1]));
-                            live.Pad.Steer = new[] { x, z, point[0], point[1] };
+                            double x = me.MeX, z = me.MeZ;
+                            // (seen in the editor: the man's own z and the heading the keys go by are both the place's north, as its data is written)
+                            double north = point[1];
+                            far = Math.Sqrt((x - point[0]) * (x - point[0]) + (z - north) * (z - north));
+                            live.Pad.Steer = new[] { x, z, point[0], north };
                         }
                         StoryView now = StoryHost.Wire.Current;
                         hunted |= now.Hunted;
