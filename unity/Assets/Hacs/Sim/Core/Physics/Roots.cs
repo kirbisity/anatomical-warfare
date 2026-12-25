@@ -562,6 +562,24 @@ namespace Hacs.Sim.Physics
         /// <summary>operativeOf(world, fighter) (:5852): the man played: marked by the screen (`player`), or in a stage its first fighter.</summary>
         private static bool OperativeOf(World world, Fighter fighter) => fighter.Player == true || (RootsFeetPlaceholders.Stage(world) && fighter == world.Fighters[0]);
 
+        /// <summary>
+        /// What a man on hands and knees goes under (m): he is 0.86 to 0.94 high as he creeps (measured on two starved bodies, 160 and 173 cm), and his head and hands want a hand's breadth
+        /// more, or they are caught on the edge and he is lifted onto it. (Unity's own, 12-25: his root was kept out of solids by a standing man's height, and he stopped before a floor he could have crept under.)
+        /// </summary>
+        private const double CrawlHeight = 1.1;
+
+        /// <summary>Whether something hangs over a man on his knees too low for him to stand up under.</summary>
+        public static bool LowOver(World world, Fighter fighter)
+        {
+            TerrainData terrain = world.Arena?.Terrain;
+            if (terrain == null || fighter.Crawling != true) return false;
+            CfgWorldTerrain spec = world.Tables.Config.World.Terrain;
+            double foot = (fighter.Lift ?? 0) + spec.Sag;
+            double[] stands = { fighter.Root[0], fighter.Root[1] }, creeps = { fighter.Root[0], fighter.Root[1] };
+            return Terrain.PushOut(world.Tables.Config, terrain, stands, spec.BodyRadius, foot, foot + spec.BodyHeight, spec.StepUp)
+                && !Terrain.PushOut(world.Tables.Config, terrain, creeps, spec.BodyRadius, foot, foot + CrawlHeight, spec.StepUp);
+        }
+
         /// <summary>keepClearOfSolids(terrain, fighter, played = false) (:5858): on terrain, the stance's root kept out of the walls and ledge faces.</summary>
         private static void KeepClearOfSolids(Config config, TerrainData terrain, Fighter fighter, bool played = false)
         {
@@ -574,7 +592,7 @@ namespace Hacs.Sim.Physics
             // A face a foot can be put on (stepUp) is not a wall to him; in a jump's flight, only one his feet are nearly over (WORLD.jump.clear).
             JumpState jump = fighter.Jump != null ? Feet.JumpOf(fighter) : null;
             double stepUp = jump != null && jump.Phase == "air" ? config.World.Jump.Clear : spec.StepUp;
-            if (!Terrain.PushOut(config, terrain, at, radius, lift + spec.Sag, lift + spec.Sag + spec.BodyHeight, stepUp, StandingOn(fighter) + spec.Sag, clearance)) return;
+            if (!Terrain.PushOut(config, terrain, at, radius, lift + spec.Sag, lift + spec.Sag + (fighter.Crawling == true ? CrawlHeight : spec.BodyHeight), stepUp, StandingOn(fighter) + spec.Sag, clearance)) return;
             fighter.Root[0] = at[0];
             fighter.Root[1] = at[1];
             double into = fighter.RootVelocity[0] * terrain.Normal[0] + fighter.RootVelocity[1] * terrain.Normal[1];

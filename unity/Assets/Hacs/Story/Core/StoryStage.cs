@@ -39,8 +39,12 @@ namespace Hacs.Story
         public BodyInputs Preset(string key)
         {
             StoryMan man = key != null && key.StartsWith(Own, StringComparison.Ordinal) ? Man(key) : null;
-            return man == null ? LevelPresets.Preset(_tables, key) : Dressed(LevelPresets.Preset(_tables, man.Preset), man.Outfit, man.Design, man.Style, man.Name);
+            return man == null ? LevelPresets.Preset(_tables, key) : Dressed(Body(_tables, man.Preset), man.Outfit, man.Design, man.Style, man.Name);
         }
+
+        /// <summary>A body by its name: of the level cast, or of the game's own roster (an ashigaru, a samurai).</summary>
+        private static BodyInputs Body(Tables tables, string key) =>
+            !new HashSet<string>(LevelPresets.Keys()).Contains(key) && tables.Body.Presets.TryGetValue(key, out BodyInputs own) && own != null ? BodyInputsClone.Of(own) : LevelPresets.Preset(tables, key);
 
         /// <summary>The player's body as the level has him: the preset in his own clothes, name, age and looks.</summary>
         public static BodyInputs Player(Tables tables, StorySettings settings)
@@ -181,6 +185,8 @@ namespace Hacs.Story
             // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
             if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;
             Minds = StoryMinds.Make(Level, Place, World);
+            Minds.SetSearches(World, (int)(Seed % 1000) + facts.Deaths, at == null ? null : facts.Fire);
+            Minds.Sounds.Begin(World, Place, unchecked(Seed + (uint)turn));
             Flood(facts);
             LayDead(facts);
             LaySleepers();
@@ -195,6 +201,8 @@ namespace Hacs.Story
             // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
             if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;
             Minds = StoryMinds.Make(Level, Place, World);
+            Minds.SetSearches(World, (int)(Seed % 1000) + facts.Deaths, null);
+            Minds.Sounds.Begin(World, Place, Seed);
             if (save.Minds != null) Minds.Read(save.Minds, World);
             Flood(facts);
             KeepDoors(facts);

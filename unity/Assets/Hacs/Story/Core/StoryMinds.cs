@@ -90,6 +90,19 @@ namespace Hacs.Story
         public double HelmetCone = 50, HelmetRange = 7;
         /// <summary>The fact that ends his watch (he is freed).</summary>
         public string FreedFlag = "";
+        /// <summary>
+        /// Sight by how the player carries himself (minds.stance, m: run, walk, still, crawl): how far a man facing him makes him out in the dark; light on him lifts it toward
+        /// `Range`. Null: by light alone.
+        /// </summary>
+        public double[] Stance;
+        /// <summary>A man who has seen him runs him down (minds.chase): at his own body's run while he sees him further off than his weapon reaches, and pays for it in breath.</summary>
+        public bool Chase;
+        /// <summary>What a second of the chase costs him of his breath, under what he stops running and from what he runs again.</summary>
+        public double ChaseBreath = 0.02, ChaseSpent = 0.12, ChaseRested = 0.4;
+        /// <summary>A carried light does not go through a wall (minds.lamp_walls).</summary>
+        public bool LampWalls;
+        /// <summary>How far the talk of a search is heard (m), and its rummaging.</summary>
+        public double Talk = 18, Rummage = 12;
 
         public static StoryMindsConfig Of(DataNode node)
         {
@@ -104,6 +117,12 @@ namespace Hacs.Story
                     case "rain_hush": c.RainHush = row.Value.Number(); break;
                     case "roof_hush": c.RoofHush = row.Value.Number(); break;
                     case "surf": c.SurfLow = row.Value["low"].Number(); c.SurfHigh = row.Value["high"].Number(); c.SurfHush = row.Value["hush"].Number(); break;
+                    case "stance": c.Stance = new[] { row.Value["run"].Number(), row.Value["walk"].Number(), row.Value["still"].Number(), row.Value["crawl"].Number() }; break;
+                    case "chase": c.Chase = row.Value.Bool(); break;
+                    case "chase_breath": c.ChaseBreath = row.Value.Number(); break;
+                    case "lamp_walls": c.LampWalls = row.Value.Bool(); break;
+                    case "talk": c.Talk = row.Value.Number(); break;
+                    case "rummage": c.Rummage = row.Value.Number(); break;
                     case "sleep_hears": c.SleepHears = row.Value.Number(); break;
                     case "wake_lies": c.WakeLies = row.Value.Number(); break;
                     case "wake_slow": c.WakeSlow = row.Value.Number(); break;
@@ -165,6 +184,13 @@ namespace Hacs.Story
         internal string RiseStage;
         /// <summary>While he searches where he stands: the way he looks (a yaw); null: his post's facing.</summary>
         public double? Watch;
+        /// <summary>The search he is on (StorySearch); null: none.</summary>
+        public StorySearch Search;
+        /// <summary>He kneels to look under something: his eyes are near the floor.</summary>
+        public bool Kneels;
+        /// <summary>Spent by a chase: he does not run until his breath is back. When he last paid for it.</summary>
+        internal bool Spent;
+        internal double Paid = double.PositiveInfinity;
     }
 
     /// <summary>How the player carries himself now, as the minds read it.</summary>
@@ -172,6 +198,8 @@ namespace Hacs.Story
     {
         public double Speed;
         public bool Running;
+        /// <summary>On hands and knees, or down.</summary>
+        public bool Low;
         public bool Lit;
         public bool SteelUp;
         public bool BareHead;
@@ -204,6 +232,66 @@ namespace Hacs.Story
             }
             minds.Hold(world);
             return minds;
+        }
+
+        /// <summary>The searches of the place (StorySearch), and its sounds that are not steps.</summary>
+        public readonly List<StorySearch> Searches = new List<StorySearch>();
+        public readonly StorySounds Sounds = new StorySounds();
+        private double _searchNext;
+
+        /// <summary>The searches set on their courses: which course, by the night's seed and the deaths so far; where in it, by the fire he wakes at (null: the night's beginning).</summary>
+        public void SetSearches(World world, int turn, string wake)
+        {
+            Searches.Clear();
+            foreach (StoryMind mind in Minds) mind.Search = null;
+            foreach (StorySearchers pair in Place.Searches)
+            {
+                var search = new StorySearch(pair, Place, turn, world.Time, wake);
+                Searches.Add(search);
+                foreach (string man in pair.Men)
+                {
+                    StoryMind mind = Of(man);
+                    if (mind == null) continue;
+                    mind.Search = search;
+                    if (mind.State == "post") mind.State = "patrol";
+                }
+            }
+        }
+
+        /// <summary>A searcher has him, by hand or by spear: he is given to the fight as one who has seen him.</summary>
+        internal void Found(World world, StoryMind mind, string how)
+        {
+            Fighter me = world.Fighters[0];
+            mind.Last = new[] { X(me), Z(me) };
+            if (mind.State != "alert") Alarm(world, mind, world.Fighters[mind.Fighter], how);
+        }
+
+        /// <summary>Whether the smoke between two points leaves nothing to be seen: each stretch of it takes its share of the way one sees in it.</summary>
+        public bool Smoked(double ax, double az, double bx, double bz, double y)
+        {
+            if (Place == null || Place.Smoke.Count == 0) return false;
+            double length = Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az)), lost = 0;
+            for (int i = 0; i < Place.Smoke.Count; i++) lost += Place.Smoke[i].Share(ax, az, bx, bz, y) * length / Math.Max(0.1, Place.Smoke[i].Sight);
+            return lost >= 1;
+        }
+
+        /// <summary>The sounds that are not steps the player hears now (made in the last `within` seconds), the nearest first.</summary>
+        public List<StorySound> Heard(World world, double within = 0.6)
+        {
+            var heard = new List<StorySound>();
+            Fighter me = world.Fighters[0];
+            foreach (StorySound sound in Sounds.Last)
+            {
+                if (world.Time - sound.Time > within) continue;
+                double dx = sound.X - X(me), dy = sound.Y - Eye(me), dz = sound.Z - Z(me), apart = Math.Sqrt(dx * dx + dy * dy + dz * dz), reach = sound.Reach * Hush(me);
+                if (apart > reach) continue;
+                if (Terrain.RayBlocked(world.Arena.Terrain, new[] { X(me), Z(me) }, new[] { sound.X, sound.Z }, Eye(me), sound.Y + 0.6)) reach *= Config.ThroughWall;
+                if (apart > reach) continue;
+                sound.Near = 1 - apart / reach;
+                heard.Add(sound);
+            }
+            heard.Sort((a, b) => b.Near.CompareTo(a.Near));
+            return heard;
         }
 
         /// <summary>The place whose ground sounds under a foot, and whether it rains on it (rain covers a share of every step).</summary>
@@ -242,6 +330,7 @@ namespace Hacs.Story
             {
                 Speed = _speed,
                 Running = _speed >= Config.RunSpeed || me.RunMode == true,
+                Low = me.Crawling == true || me.State != "up",
                 Lit = facts.Marks.Contains("light") || Flame.LitTorch(me) != null,
                 SteelUp = facts.Marks.Contains("steel_up"),
                 BareHead = facts.Marks.Contains("bare_head") || (gear != null && gear.Helmet == null),
@@ -267,8 +356,8 @@ namespace Hacs.Story
 
         // ---- Seeing and hearing --------------------------------------------------------------------------------------------------------
 
-        private static double X(Fighter f) => f.X[P.Pelvis * 3];
-        private static double Z(Fighter f) => f.X[P.Pelvis * 3 + 2];
+        internal static double X(Fighter f) => f.X[P.Pelvis * 3];
+        internal static double Z(Fighter f) => f.X[P.Pelvis * 3 + 2];
         // (a man lying has his hips on the ground)
         private static double Feet(Fighter f) => f.X[P.Pelvis * 3 + 1] - (f.State == "down" ? 0.12 : 0.9);
         private static double Eye(Fighter f) => f.X[P.Head * 3 + 1];
@@ -276,8 +365,11 @@ namespace Hacs.Story
         // (as a sound goes: a man a floor below is not at one's feet)
         private static double Apart(Fighter a, Fighter b) => Math.Sqrt((X(a) - X(b)) * (X(a) - X(b)) + (Z(a) - Z(b)) * (Z(a) - Z(b)) + (Feet(a) - Feet(b)) * (Feet(a) - Feet(b)));
 
-        private static bool Line(World world, Fighter a, Fighter b) =>
-            !Terrain.RayBlocked(world.Arena.Terrain, new[] { X(a), Z(a) }, new[] { X(b), Z(b) }, Eye(a), Eye(b));
+        private static bool Line(World world, Fighter a, Fighter b, double? eye = null) =>
+            !Terrain.RayBlocked(world.Arena.Terrain, new[] { X(a), Z(a) }, new[] { X(b), Z(b) }, eye ?? Eye(a), Eye(b));
+
+        // His eyes' height as he looks, where it is not his head's: near the floor as he kneels.
+        private static double? EyeOf(StoryMind mind, Fighter fighter) => mind.Kneels ? Feet(fighter) + 0.45 : (double?)null;
 
         private static bool Slit(Fighter fighter, StoryMind mind) => mind.Kind == "thing" || fighter.Body?.Gear?.HeadLocked == true;
 
@@ -295,6 +387,11 @@ namespace Hacs.Story
             double share = Math.Max(0, Math.Min(1, (lit - Config.Dark) / (1 - Config.Dark)));
             // (glare: he stands in more light than the man he looks for)
             if (own > lit) share *= Math.Max(0, 1 - Config.Glare * (own - lit));
+            if (Config.Stance != null)
+            {
+                double dark = Config.Stance[signs.Low ? 3 : signs.Running ? 0 : signs.Speed < Config.Still ? 2 : 1];
+                return Math.Min(range, dark) + Math.Max(0, range - dark) * share;
+            }
             return Config.Near + Math.Max(0, range - Config.Near) * share;
         }
 
@@ -309,7 +406,10 @@ namespace Hacs.Story
                 Fighter man = world.Fighters[mind.Fighter];
                 if (Math.Abs(y - Feet(man)) > 3) continue;
                 double apart = Math.Sqrt((x - X(man)) * (x - X(man)) + (z - Z(man)) * (z - Z(man)));
-                if (apart < mind.Lantern[0]) lit = Math.Max(lit, mind.Lantern[1] * (1 - apart / mind.Lantern[0]));
+                double cast = mind.Lantern[1] * (1 - apart / mind.Lantern[0]);
+                if (apart >= mind.Lantern[0] || cast <= lit) continue;
+                if (Config.LampWalls && apart > 0.4 && Terrain.RayBlocked(world.Arena.Terrain, new[] { X(man), Z(man) }, new[] { x, z }, Feet(man) + (mind.Kneels ? 0.45 : 1.2), y)) continue;
+                lit = cast;
             }
             return lit;
         }
@@ -418,7 +518,8 @@ namespace Hacs.Story
                     if (ahead < Math.Cos(cone * Math.PI / 360)) return false;
                 }
             }
-            return Line(world, fighter, me);
+            if (apart > Config.Near && Smoked(X(fighter), Z(fighter), X(me), Z(me), Eye(me))) return false;
+            return Line(world, fighter, me, EyeOf(mind, fighter));
         }
 
         /// <summary>How far the player is heard now (m), in the open: nothing while he is still; a walk, a run; further in harness.</summary>
@@ -542,6 +643,12 @@ namespace Hacs.Story
             Pace(world);
             Fighter me = world.Fighters[0];
             bool meUp = me.State != "out";
+            Sounds.Step(world, place);
+            if (world.Time >= _searchNext)
+            {
+                _searchNext = world.Time + Config.Every;
+                foreach (StorySearch search in Searches) search.Step(world, this);
+            }
             for (int i = 0; i < Minds.Count; i++)
             {
                 StoryMind mind = Minds[i];
@@ -549,6 +656,7 @@ namespace Hacs.Story
                 if (mind.State == "dead") continue;
                 if (fighter.State == "out") { Set(world, mind, fighter, "dead", "down"); continue; }
                 if (mind.Lies) Rises(world, mind, fighter);
+                if (Config.Chase && mind.State == "alert" && meUp) Runs(world, mind, fighter, me);
                 if (fighter.Dormant == true || world.Time < mind.Next) continue;
                 mind.Next = world.Time + Config.Every;
                 if (mind.Kind == "servant") { Stand(fighter, mind.Facing); continue; }
@@ -610,6 +718,8 @@ namespace Hacs.Story
                             mind.Last = new[] { X(me), Z(me) };
                             Set(world, mind, fighter, "search", "heard him");
                         }
+                        else if (mind.State == "return" && mind.Search != null) Set(world, mind, fighter, "patrol", "back to the search");
+                        else if (mind.State == "patrol" && mind.Search != null) mind.Search.Move(world, this, mind, fighter);
                         else if (mind.State == "return")
                         {
                             if (Flat(fighter, new[] { mind.Post[0], mind.Post[2] }) > 0.7) Go(fighter, new[] { mind.Post[0], mind.Post[2] }, Config.HomePace, false);
@@ -655,6 +765,33 @@ namespace Hacs.Story
             if (stage != null && mind.State != "alert") fighter.Rise.Seconds *= Config.WakeSlow;
         }
 
+        // The chase: while he sees him further off than his weapon reaches he runs, at his body's own run and at a price in breath; within it the fight has him.
+        private void Runs(World world, StoryMind mind, Fighter fighter, Fighter me)
+        {
+            if (fighter.Stamina < Config.ChaseSpent) mind.Spent = true;
+            else if (fighter.Stamina >= Config.ChaseRested) mind.Spent = false;
+            double apart = Flat(fighter, new[] { X(me), Z(me) }), near = Wounding.ReachOf(fighter) * 1.1;
+            bool running = fighter.Driven == true;
+            bool run = mind.SeenAt > world.Time - 0.6 && !mind.Spent && fighter.State == "up" && fighter.Crawling != true && fighter.Punch == null && fighter.Clinch == null
+                && Math.Abs(Feet(fighter) - Feet(me)) < 3 && apart > (running ? near : near * 1.5);
+            if (run)
+            {
+                fighter.Driven = true;
+                fighter.Walking = false;
+                fighter.RunMode = true;
+                Go(fighter, new[] { X(me), Z(me) }, 1, true);
+                fighter.Stamina = Math.Max(0, fighter.Stamina - Config.ChaseBreath * Math.Max(0, world.Time - mind.Paid));
+            }
+            else if (running)
+            {
+                fighter.Driven = false;
+                fighter.RunMode = false;
+                fighter.GoTo = null;
+                fighter.Running = false;
+            }
+            mind.Paid = world.Time;
+        }
+
         // He has him: the fight AI takes the man, and those in earshot are told where (the helmet's wearer tells nobody and is told by nobody).
         private void Alarm(World world, StoryMind mind, Fighter fighter, string why)
         {
@@ -684,6 +821,9 @@ namespace Hacs.Story
             mind.Since = world.Time;
             if (mind.Lies && state != "sleep" && state != "dead") StageBed.Wake(fighter, state == "alert" ? 0.3 : Config.WakeLies);
             mind.Watch = null;
+            mind.Kneels = false;
+            mind.Paid = world.Time;
+            if (Config.Chase) fighter.RunMode = false;
             if (state == "dead") return;
             if (state == "alert")
             {
@@ -706,10 +846,10 @@ namespace Hacs.Story
             return last;
         }
 
-        private static double Flat(Fighter fighter, double[] to) => Math.Sqrt((X(fighter) - to[0]) * (X(fighter) - to[0]) + (Z(fighter) - to[1]) * (Z(fighter) - to[1]));
+        internal static double Flat(Fighter fighter, double[] to) => Math.Sqrt((X(fighter) - to[0]) * (X(fighter) - to[0]) + (Z(fighter) - to[1]) * (Z(fighter) - to[1]));
 
         /// <summary>Stand where he is, facing `yaw` (the physics turns a man toward his goTo).</summary>
-        private static void Stand(Fighter fighter, double yaw)
+        internal static void Stand(Fighter fighter, double yaw)
         {
             fighter.GoTo = new[] { X(fighter) + Math.Cos(yaw) * 3, 0, Z(fighter) - Math.Sin(yaw) * 3 };
             fighter.Move = 0;
@@ -719,7 +859,7 @@ namespace Hacs.Story
         }
 
         /// <summary>Head for a point at a share of a full walk, or at a run.</summary>
-        private static void Go(Fighter fighter, double[] to, double pace, bool running)
+        internal static void Go(Fighter fighter, double[] to, double pace, bool running)
         {
             fighter.GoTo = new[] { to[0], 0, to[1] };
             fighter.Move = pace;
@@ -745,6 +885,7 @@ namespace Hacs.Story
                 text.Append(", \"hit\": ").Append(double.IsNegativeInfinity(m.HitSeen) ? "null" : Num(m.HitSeen));
                 text.Append(", \"next\": ").Append(Num(m.Next)).Append('}');
             }
+            foreach (StorySearch search in Searches) text.Append(text.Length > 1 ? ", " : "").Append("{\"id\": \"\", \"search\": ").Append(search.ToJson()).Append('}');
             // The last row is the minds' own: the player's pace as they have it, and where and when they last marked him.
             if (Minds.Count > 0) text.Append(", ");
             text.Append("{\"id\": \"\", \"speed\": ").Append(Num(_speed)).Append(", \"was\": ").Append(_playerWas == null ? "null" : "[" + Num(_playerWas[0]) + ", " + Num(_playerWas[1]) + "]");
@@ -759,6 +900,7 @@ namespace Hacs.Story
             for (int i = 0; i < list.Count; i++)
             {
                 DataNode row = list[i];
+                if (row.Has("search")) { Searches.Find(s => s.Pair.Id == row["search"]["id"].Text())?.Read(row["search"]); continue; }
                 if (row["id"].Text().Length == 0)
                 {
                     _speed = row["speed"].Number();
