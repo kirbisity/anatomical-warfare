@@ -135,6 +135,12 @@ namespace Hacs.Viewer.Env
             if (sky != null) Shader.SetGlobalTexture(Sky, sky);
         }
 
+        /// <summary>A sky table about to be destroyed: the neutral one in its place, if it is the one in force.</summary>
+        public static void SkyGone(Texture sky)
+        {
+            if (sky != null && _ready && Shader.GetGlobalTexture(Sky) == sky) Shader.SetGlobalTexture(Sky, _neutralSky);
+        }
+
         /// <summary>The near map (RGBAHalf 512 x 512 over ENV.terrain.mapSpan: r height m, g grass share, b sun share past the hills, a bareness) and its cover (RG8: r, g crowns' depth, b share past the trunks, a their reach); null: the neutral pair.</summary>
         public static void SetNearMap(Texture map, Texture cover)
         {

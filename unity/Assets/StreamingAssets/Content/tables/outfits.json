@@ -5505,6 +5505,67 @@
               "kind": "dressShoe",
               "color": "#141414"
             }
+          },
+          {
+            "label": "British general, blue facings",
+            "chosen": true,
+            "top": {
+              "kind": "longsleeve",
+              "color": "#a8201e"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#4a4a50",
+              "fallFront": true
+            },
+            "armor": {
+              "kind": "officerCoat",
+              "color": "#a8201e",
+              "cloth": "#a8201e",
+              "cloth2": "#1f2f6a",
+              "lace": "#8c1426",
+              "gold": "#d9a93a"
+            },
+            "head": {
+              "kind": "policeCap",
+              "color": "#1b2140",
+              "gold": "#d9a93a"
+            },
+            "feet": {
+              "kind": "dressShoe",
+              "color": "#141414"
+            }
+          },
+          {
+            "label": "British officer, buff facings",
+            "chosen": true,
+            "top": {
+              "kind": "longsleeve",
+              "color": "#a8201e"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#4a4a50",
+              "fallFront": true
+            },
+            "armor": {
+              "kind": "officerCoat",
+              "color": "#a8201e",
+              "cloth": "#a8201e",
+              "cloth2": "#d8c08a",
+              "lace": "#8c1426",
+              "gold": "#d9a93a"
+            },
+            "head": {
+              "kind": "shako",
+              "color": "#141414",
+              "gold": "#d9a93a",
+              "plume": "#e8e4da"
+            },
+            "feet": {
+              "kind": "dressShoe",
+              "color": "#141414"
+            }
           }
         ]
       },

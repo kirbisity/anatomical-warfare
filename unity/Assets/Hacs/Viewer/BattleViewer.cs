@@ -154,6 +154,8 @@ namespace Hacs.Viewer
             _figures?.HandsFeet?.Dispose();
             _horses?.Dispose();
             _machines?.Dispose();
+            _helmets?.Dispose();
+            _arena?.Dispose();
         }
 
         private void Prepare()
@@ -250,6 +252,7 @@ namespace Hacs.Viewer
         public void Open(IFrameSource source, bool keepIndex = false)
         {
             Prepare();
+            if (source != null && source.Live) Leftovers.Log();
             if (!keepIndex) _current = -1;
             _source = source;
             // (round 27: the worker counts in force and the processor count the machine reports, once a live battle opens)

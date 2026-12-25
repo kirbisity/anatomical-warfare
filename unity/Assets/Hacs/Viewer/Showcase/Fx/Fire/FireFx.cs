@@ -451,9 +451,9 @@ namespace Hacs.Viewer.Showcase.Fx
         public void Destroy()
         {
             if (_root != null) Object.DestroyImmediate(_root);
-            Object.DestroyImmediate(_flame);
-            Object.DestroyImmediate(_ember);
-            Object.DestroyImmediate(_smoke);
+            FxParts.Lose(_flame);
+            FxParts.Lose(_ember);
+            FxParts.Lose(_smoke);
             Object.DestroyImmediate(_wood);
             Object.DestroyImmediate(_pitch);
         }
