@@ -59,6 +59,8 @@ namespace Hacs.Story
         /// nothing else); it wears off with height to nothing at `SurfHigh` m (on the top of the rock steps are heard).
         /// </summary>
         public double SurfLow = 5, SurfHigh = 40, SurfHush = 1;
+        /// <summary>How many times as far as on plain ground a step to the knee in the sea is heard.</summary>
+        public double Splash = 1.6;
         /// <summary>The share of a sound that comes through a wall.</summary>
         public double ThroughWall = 0.5;
         /// <summary>How far a shout carries (m).</summary>
@@ -90,6 +92,7 @@ namespace Hacs.Story
                     case "rain_hush": c.RainHush = row.Value.Number(); break;
                     case "roof_hush": c.RoofHush = row.Value.Number(); break;
                     case "surf": c.SurfLow = row.Value["low"].Number(); c.SurfHigh = row.Value["high"].Number(); c.SurfHush = row.Value["hush"].Number(); break;
+                    case "splash": c.Splash = row.Value.Number(); break;
                     case "cone": c.Cone = row.Value.Number(); break;
                     case "near": c.Near = row.Value.Number(); break;
                     case "dark": c.Dark = row.Value.Number(); break;
@@ -298,9 +301,21 @@ namespace Hacs.Story
         {
             if (speed < Config.Still) return 0;
             double pace = running ? Config.Run : Config.Walk * Math.Min(1, speed / 1.4);
-            StoryBox ground = Place?.NoiseAt(X(on), Z(on), Feet(on) + 0.5);
-            return pace * (1 + Config.HarnessGain * harness) * (ground?.Loud ?? 1) * Hush(on);
+            double wet = Wet(on);
+            return pace * (1 + Config.HarnessGain * harness) * (wet > 0 ? Splash(wet) : Place?.NoiseAt(X(on), Z(on), Feet(on) + 0.5)?.Loud ?? 1) * Hush(on);
         }
+
+        /// <summary>The sea over a point of the ground (the stage's; null: none).</summary>
+        public Func<double, double, double?> Water;
+
+        /// <summary>How deep the sea stands over a man's feet (m).</summary>
+        public double Wet(Fighter on) => Water?.Invoke(X(on), Z(on)) is double level ? Math.Max(0, level - Math.Min(on.X[P.LFoot * 3 + 1], on.X[P.RFoot * 3 + 1])) : 0;
+
+        /// <summary>How much louder than on plain ground a step in the sea is: a film is a slap, to the knee it is a splash, deeper the legs push it aside with less noise.</summary>
+        public double Splash(double deep) => deep < 0.02 ? 1 : deep < 0.5 ? 1 + (Config.Splash - 1) * Math.Min(1, 0.4 + deep * 1.2) : Math.Max(1, Config.Splash - (deep - 0.5) * (Config.Splash - 1));
+
+        /// <summary>The ground under a man's foot by name, as it sounds: the sea's where he stands in it.</summary>
+        public string GroundOf(Fighter on) => Wet(on) > 0.02 ? "water" : Place?.NoiseAt(X(on), Z(on), Feet(on) + 0.5)?.Name;
 
         /// <summary>The share of a step's reach that the night leaves where this man stands: what the rain covers (less under a roof) and what the surf covers (by his height over the sea).</summary>
         public double Hush(Fighter on) => (!Rain ? 1 : Roofed(on) ? Config.RoofHush : Config.RainHush) * (1 - (1 - Config.SurfHush) * Surf(on));
@@ -337,7 +352,7 @@ namespace Hacs.Story
                 if (apart > reach) continue;
                 if (!Line(world, man, me)) reach *= Config.ThroughWall;
                 if (apart > reach) continue;
-                steps.Add(new StoryStep { Id = mind.Id, Fighter = man.Id, X = X(man), Z = Z(man), Near = 1 - apart / reach, Reach = reach, Ground = Place?.NoiseAt(X(man), Z(man), Feet(man) + 0.5)?.Name });
+                steps.Add(new StoryStep { Id = mind.Id, Fighter = man.Id, X = X(man), Z = Z(man), Near = 1 - apart / reach, Reach = reach, Ground = GroundOf(man) });
             }
             steps.Sort((a, b) => b.Near.CompareTo(a.Near));
             return steps;
@@ -349,7 +364,7 @@ namespace Hacs.Story
             Fighter me = world.Fighters[0];
             double reach = Noise(world, Signs(world, facts));
             if (reach <= 0) return null;
-            return new StoryStep { Fighter = me.Id, X = X(me), Z = Z(me), Near = 1, Reach = reach, Ground = Place?.NoiseAt(X(me), Z(me), Feet(me) + 0.5)?.Name };
+            return new StoryStep { Fighter = me.Id, X = X(me), Z = Z(me), Near = 1, Reach = reach, Ground = GroundOf(me) };
         }
 
         /// <summary>How far the player makes a man out at night with no light on him (m); a lit man from `Range`.</summary>

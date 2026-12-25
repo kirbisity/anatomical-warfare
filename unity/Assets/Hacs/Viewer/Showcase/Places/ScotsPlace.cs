@@ -32,14 +32,29 @@ namespace Hacs.Viewer.Showcase.Places
         {
             string kind = solid["kind"].Text(), id = solid.Has("id") ? solid["id"].Text() : null;
             if (skip != null && id != null && skip(id)) return;
-            if (solid.Has("yaw") && Math.Abs(solid["yaw"].Number()) > 1e-9) throw new NotSupportedException("scots place: " + id + " is turned; the kit draws square-on solids");
+            double yaw = solid.Has("yaw") ? solid["yaw"].Number() : 0;
+            // (a beach falls north or south: a ramp turned by a quarter, its long side along north)
+            bool quarter = kind == "ramp" && Math.Abs(Math.Abs(yaw) - Math.PI / 2) < 1e-6;
+            if (!quarter && Math.Abs(yaw) > 1e-9) throw new NotSupportedException("scots place: " + id + " is turned; the kit draws square-on solids");
             double[] at = Numbers(solid["at"]), size = Numbers(solid["size"]);
+            if (quarter) size = new[] { size[1], size[0] };
             double x0 = at[0] - size[0] / 2, x1 = at[0] + size[0] / 2, z0 = at[1] - size[1] / 2, z1 = at[1] + size[1] / 2;
             double bottom = solid.Has("bottom") ? solid["bottom"].Number() : 0;
             if (bottom <= 0.01) bottom = deep;
             string stone = solid.Has("stone") ? solid["stone"].Text() : kind == "wall" ? "rubble" : kind == "ramp" ? "earth" : "flags";
-            if (kind == "ramp") ScotsKit.Ramp(mesh, north, style, stone, x0, x1, z0, z1, bottom, solid["from"].Number(), solid["to"].Number());
+            if (quarter) ScotsKit.RampNorth(mesh, north, style, stone, x0, x1, z0, z1, bottom, solid[yaw > 0 ? "from" : "to"].Number(), solid[yaw > 0 ? "to" : "from"].Number());
+            else if (kind == "ramp") ScotsKit.Ramp(mesh, north, style, stone, x0, x1, z0, z1, bottom, solid["from"].Number(), solid["to"].Number());
             else ScotsKit.Solid(mesh, north, style, stone, kind, id, x0, x1, bottom, solid["top"].Number(), z0, z1);
+        }
+
+        /// <summary>The plants of the file's moors (its "moor" dress pieces), in the place's plan: the viewer stands the game's own tufts there (ScotsMoor).</summary>
+        public static List<ScotsPlant> Plants(DataNode file)
+        {
+            var plants = new List<ScotsPlant>();
+            if (file.Has("dress"))
+                foreach (DataNode piece in file["dress"].Items)
+                    if (piece["kind"].Text() == "moor") ScotsKit.MoorPlants(Piece(piece), plants);
+            return plants;
         }
 
         /// <summary>The file's "dress" and "ladders": what is seen and never walked.</summary>
@@ -81,6 +96,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static ScotsPiece Piece(DataNode n)
         {
             var p = new ScotsPiece { Kind = n["kind"].Text(), Id = n.Has("id") ? n["id"].Text() : null, Stone = n.Has("stone") ? n["stone"].Text() : null };
+            if (n.Has("sides")) p.Sides = n["sides"].Text();
             if (n.Has("at")) p.At = Numbers(n["at"]);
             if (n.Has("size")) p.Size = Numbers(n["size"]);
             if (n.Has("y")) p.Y = n["y"].IsNumber ? new[] { n["y"].Number() } : Numbers(n["y"]);

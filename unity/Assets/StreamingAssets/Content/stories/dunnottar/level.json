@@ -32,6 +32,13 @@
       "scotsFolk",
       0
     ],
+    "player_age": 30,
+    "player_look": {
+      "skinColor": "#85593f",
+      "hairColor": "#2c1d13",
+      "facialHair": "beard",
+      "eyeColor": "grey"
+    },
     "rain": true,
     "place": "hospitallerFort",
     "start_say": "say.begin",

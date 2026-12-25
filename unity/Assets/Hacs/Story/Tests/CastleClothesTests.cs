@@ -33,6 +33,19 @@ namespace Hacs.Story.Tests
             Assert.That(outfit["design"], Is.EqualTo(0));
         }
 
+        [Test]
+        public void EwanIsAManOfThirtyWithBrownHair()
+        {
+            Tables t = StoryFiles.Tables;
+            BodyInputs man = StoryCast.Player(t, StoryLevel.Load(StoryFiles.Content, "dunnottar").Settings);
+            var said = JsWalk.Members(man).ToDictionary(m => m.Key, m => m.Value);
+            Assert.That(said["age"], Is.EqualTo(30));
+            var look = JsWalk.Members((Hacs.Sim.TableRecord)said["look"]).ToDictionary(m => m.Key, m => JsWalk.Plain(m.Value));
+            Assert.That(look["hairColor"], Is.EqualTo("#2c1d13"));
+            Assert.That(HrplHeaderRecords.LookSkinHex((Hacs.Sim.TableRecord)said["look"]), Is.EqualTo(0x85593f));
+            Assert.That(look["facialHair"], Is.EqualTo("beard"));
+        }
+
         [TestCase("scotsFolk", 10)]
         [TestCase("scotsGarrison", 10)]
         [TestCase("scotsBuff", 3)]

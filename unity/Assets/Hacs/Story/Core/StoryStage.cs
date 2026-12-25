@@ -42,6 +42,21 @@ namespace Hacs.Story
             return man == null ? LevelPresets.Preset(_tables, key) : Dressed(LevelPresets.Preset(_tables, man.Preset), man.Outfit, man.Design, man.Style, man.Name);
         }
 
+        /// <summary>The player's body as the level has him: the preset in his own clothes, name, age and looks.</summary>
+        public static BodyInputs Player(Tables tables, StorySettings settings)
+        {
+            BodyInputs body = Dressed(LevelPresets.Preset(tables, settings.Player), settings.PlayerOutfit, settings.PlayerDesign, null, settings.PlayerName);
+            var own = new List<(string, object)>();
+            if (settings.PlayerAge != null) own.Add(("age", settings.PlayerAge.Value));
+            if (settings.PlayerLook.Count > 0)
+            {
+                var look = new (string, object)[settings.PlayerLook.Count];
+                for (int i = 0; i < look.Length; i++) look[i] = (settings.PlayerLook[i].Key, settings.PlayerLook[i].Value);
+                own.Add(("look", BodyLook.JsWith(body.Look, look)));
+            }
+            return own.Count > 0 ? BodyInputs.JsWith(body, own.ToArray()) : body;
+        }
+
         /// <summary>A body of the cast in clothes of its own (an outfit's kind and design, the tables' outfits) and, where given, with a weapon of its own (a style).</summary>
         public static BodyInputs Dressed(BodyInputs body, string outfit, int design, string style, string name = null)
         {
@@ -68,6 +83,33 @@ namespace Hacs.Story
         public readonly uint Seed;
         public World World;
         public StoryMinds Minds;
+        /// <summary>The men in the sea, and its level now (m, in the place's heights; null where the place has none): the tide's, made at once with a world, crept to in play.</summary>
+        public StageWade Wade;
+        public double? WaterLevel;
+
+        /// <summary>The sea's surface over a point; null for none there.</summary>
+        public double? WaterAt(double x, double z) => WaterLevel != null && Place.Water.Over(x, z) ? WaterLevel : null;
+
+        // The sea as the clock has it: at once with a new world.
+        private void Flood(StoryFacts facts)
+        {
+            Wade = Place.Water == null ? null : new StageWade();
+            WaterLevel = Place.Water == null ? (double?)null : Place.Water.Levels[StoryClock.Tide(Level, facts)];
+            Minds.Water = WaterAt;
+            _wadedAt = World.Time;
+        }
+
+        private double _wadedAt;
+
+        // A step of it: the level creeps to the tide's, and every man in it is held, tired, wetted or drowned (StageWade).
+        private void Wash(StoryFacts facts)
+        {
+            if (Wade == null) return;
+            double dt = Math.Max(0, Math.Min(0.1, World.Time - _wadedAt)), want = Place.Water.Levels[StoryClock.Tide(Level, facts)];
+            _wadedAt = World.Time;
+            WaterLevel += Math.Max(-Place.Water.Rise * dt, Math.Min(Place.Water.Rise * dt, want - WaterLevel.Value));
+            Wade.Step(World, WaterAt, dt);
+        }
 
         public StoryStage(Tables tables, StoryLevel level, StoryPlace place, BodyInputs player, uint seed = 1)
         {
@@ -94,6 +136,7 @@ namespace Hacs.Story
             // (the night's weather is the world's rule, as in a battle: in rain a match goes out and a pan is wet, by the simulation's own chances)
             if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;
             Minds = StoryMinds.Make(Level, Place, World);
+            Flood(facts);
             LayDead(facts);
             KeepDoors(facts);
         }
@@ -107,6 +150,7 @@ namespace Hacs.Story
             if (World.Rules != null) World.Rules.Rain = Level.Settings.Rain;
             Minds = StoryMinds.Make(Level, Place, World);
             if (save.Minds != null) Minds.Read(save.Minds, World);
+            Flood(facts);
             KeepDoors(facts);
         }
 
@@ -155,7 +199,11 @@ namespace Hacs.Story
             StorySpot spot = Place.Spots.Find(s => s.Kind == "rest" && s.Id == area);
             if (spot == null) return null;
             double x = spot.At[0] + 1.0, z = spot.At[1];
-            return new[] { x, Terrain.FloorAt(World.Arena.Terrain, x, z), z };
+            // (under a roof the floor is the area's own, not the roof's top)
+            double under = spot.Y != null ? spot.Y.Value + 1 : double.PositiveInfinity;
+            if (spot.Y == null && Place.Regions.TryGetValue(area, out List<StoryBox> boxes))
+                foreach (StoryBox box in boxes) if (box.Y != null && box.Holds(x, z, (box.Y[0] + box.Y[1]) / 2)) under = Math.Min(under, box.Y[1]);
+            return new[] { x, Terrain.FloorAt(World.Arena.Terrain, x, z, under), z };
         }
 
         /// <summary>Whether the move is at the player's hand: he stands within reach of its spot (a door's: on the side he is on). Waiting needs none.</summary>
@@ -180,6 +228,7 @@ namespace Hacs.Story
         {
             StageFns.UpdateStage(World);
             StoryFacts facts = run.Facts;
+            Wash(facts);
             Fighter me = World.Fighters[0];
             if (me.State == "out") run.Down = true;
             else
@@ -219,12 +268,22 @@ namespace Hacs.Story
 
         bool IStage.MayTarget(World world, Fighter fighter, Fighter other) => true;
 
-        CfgWorldDamp IStage.Damp(World world, Fighter fighter) => null;
+        // Powder that has been under the sea does not burn: every pull is a click till the night is made anew. (Any other man's gun is the world's, by rain and cover.)
+        CfgWorldDamp IStage.Damp(World world, Fighter fighter) => Wade != null && Wade.Wet.Contains(fighter.Id) ? Drowned() : null;
+
+        private CfgWorldDamp _drowned;
+
+        private CfgWorldDamp Drowned()
+        {
+            if (_drowned != null) return _drowned;
+            CfgWorldDamp dry = Tables.Config.World.Damp;
+            return _drowned = new CfgWorldDamp { Misfire = 1, MisfireKinds = new CfgWorldDampMisfireKinds { Click = 1, Puff = 0, Reprime = 0 }, PrimeSeconds = dry.PrimeSeconds, HangFire = 0, HangMin = dry.HangMin, HangMax = dry.HangMax };
+        }
 
         // Under a floor or a vault the rain does not reach a man: his gun fails as it does dry (the place's covered boxes, where he stands at the pull).
         bool IStage.Covered(World world, Fighter fighter) =>
             Place.CoveredAt(fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2], fighter.X[P.Pelvis * 3 + 1]);
 
-        double? IStage.WaterUnder(World world, double x, double y, double z) => null;
+        double? IStage.WaterUnder(World world, double x, double y, double z) => WaterAt(x, z) is double level && level > y ? level - y : (double?)null;
     }
 }
