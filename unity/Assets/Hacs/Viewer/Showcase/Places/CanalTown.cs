@@ -296,10 +296,10 @@ namespace Hacs.Viewer.Showcase.Places
                     TownMesh bar = M(SquareBridge, -9.7);
                     foreach (int e in new[] { -1, 1 })
                         foreach (int leg in new[] { -1, 1 })
-                            bar.Pole(house.Timber, new P3(SquareBridge + e * 1.15, -0.02, -9.72 + leg * 0.3), new P3(SquareBridge + e * 1.15, 0.95, -9.72 - leg * 0.12), 0.035, 0.03, 5);
-                    foreach (double y in new[] { 0.78, 0.42 }) bar.Pole(house.Timber, new P3(SquareBridge - 1.4, y, -9.72), new P3(SquareBridge + 1.4, y + 0.03, -9.72), 0.035, 0.03, 5);
-                    bar.Lump("basket", new P3(SquareBridge - 0.75, 0.2, -9.76), new P3(0.26, 0.2, 0.26), 20, 0.04, 0, 61, 0.3, 8, 4);
-                    bar.Lump("basket", new P3(SquareBridge - 0.2, 0.17, -9.72), new P3(0.22, 0.17, 0.22), 50, 0.04, 0, 62, 0.3, 8, 4);
+                            bar.Pole(house.Timber, new P3(SquareBridge + e * 1.15, -0.02, -9.82 + leg * 0.3), new P3(SquareBridge + e * 1.15, 0.95, -9.82 - leg * 0.12), 0.035, 0.03, 5);
+                    foreach (double y in new[] { 0.78, 0.42 }) bar.Pole(house.Timber, new P3(SquareBridge - 1.4, y, -9.82), new P3(SquareBridge + 1.4, y + 0.03, -9.82), 0.035, 0.03, 5);
+                    bar.Lump("basket", new P3(SquareBridge - 0.75, 0.2, -9.86), new P3(0.26, 0.2, 0.26), 20, 0.04, 0, 61, 0.3, 8, 4);
+                    bar.Lump("basket", new P3(SquareBridge - 0.2, 0.17, -9.82), new P3(0.22, 0.17, 0.22), 50, 0.04, 0, 62, 0.3, 8, 4);
                 }
                 // (two or three willows on the quay, between the court and the rail; over the court their strands are browsed clear above a man's reach)
                 foreach (double[] w in new[] { new[] { 4.0, 6.4 }, new[] { 13.2, 7.0 }, new[] { 20.9, 6.2 } })
