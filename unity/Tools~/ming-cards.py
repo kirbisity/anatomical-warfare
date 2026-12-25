@@ -67,4 +67,8 @@ if '--write' in sys.argv:
         for k, v in sheet.info.items():
             if isinstance(v, str): note.add_text(k, v)
         sheet.save(os.path.join(HERE, n + '.png'), optimize=True, pnginfo=note)
+if '--write' in sys.argv:             # (the Green Standard's brigandine is what the roster's man wears: his own picture now, no longer the Ming spearman's)
+    path = os.path.join(HERE, 'index.json')
+    text = open(path, encoding='utf8', newline='').read()
+    open(path, 'w', encoding='utf8', newline='').write(text.replace('"set:greenStandard/brigandine": "set:mingBrigandine/bell"', '"set:greenStandard/brigandine": "greenStandard"'))
 print(len(pairs), 'large cells,', len(jobs), 'men', 'written' if '--write' in sys.argv else 'not written')
