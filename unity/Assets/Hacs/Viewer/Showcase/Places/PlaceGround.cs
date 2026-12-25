@@ -66,7 +66,12 @@ namespace Hacs.Viewer.Showcase.Places
             Role[] roles = RolesOf(family);
             PlaceDress d = PlaceDress.For(place);
             Role Scan(string name, string id, float tile) => id.StartsWith("Grass0") || id.StartsWith("Ground0") || id.StartsWith("Rock0") ? AmbientCg(name, id, tile) : PolyHaven(name, id, tile);
-            if (d.SoilMap == FlagsMap) roles[Soil] = new Role { Name = "soil", Colour = FlagsMap, Normal = FlagsMap, Tile = (float)GiwaKit.FlagTile };
+            if (d.SoilMap == FlagsMap)
+            {
+                roles[Soil] = new Role { Name = "soil", Colour = FlagsMap, Normal = FlagsMap, Tile = (float)GiwaKit.FlagTile };
+                // (seen live: where the paved ground falls to the water the rock's role drew a crag, white with wet, along the quay's edge: paved ground's rock is its paving)
+                roles[Rock] = new Role { Name = "rock", Colour = FlagsMap, Normal = FlagsMap, Tile = (float)GiwaKit.FlagTile };
+            }
             else if (d.SoilMap != null) roles[Soil] = Scan("soil", d.SoilMap, d.SoilTile);
             if (d.GrassMap != null) { roles[Grass] = Scan("grass", d.GrassMap, d.GrassTile); roles[Dry] = Scan("dry", d.GrassMap, d.DryTile > 0f ? d.DryTile : d.GrassTile); roles[Grass].Flat = roles[Dry].Flat = 1f - d.GrassRelief; }
             return roles;

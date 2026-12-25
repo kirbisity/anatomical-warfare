@@ -462,9 +462,9 @@ namespace Hacs.Viewer.Showcase.Places
                                 leaf.Face(c, c + 1, c + 2, out_); leaf.Face(c, c + 2, c + 3, out_);
                                 last = p;
                             }
-                            double spin = turn + q * 2.4, length = R(0.2, 0.32);
+                            double spin = turn + q * 2.4, length = R(0.22, 0.36);
                             var fall = new P3(Math.Cos(spin) * 0.42, -0.9, Math.Sin(spin) * 0.42);
-                            P3 across = new P3(-Math.Sin(spin), 0, Math.Cos(spin)) * 0.038, tip = p + fall * length, facing = P3.Cross(across, fall).Unit;
+                            P3 across = new P3(-Math.Sin(spin), 0, Math.Cos(spin)) * 0.052, tip = p + fall * length   // (seen live: at 3 cm the trees stood bare, all limbs), facing = P3.Cross(across, fall).Unit;
                             double tone = 0.7 + 0.3 * TownMesh.Hash(q, j, seed);
                             int i = leaf.Add(p, facing, 0, 0, tone * 0.85);
                             leaf.Add(p + fall * (length * 0.45) + across, facing, 0.03, length * 0.45, tone);
