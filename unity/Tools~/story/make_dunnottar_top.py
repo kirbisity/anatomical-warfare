@@ -374,9 +374,13 @@ PATHS = [("way-round", [[114, 30], [122, 34.5], [132, 28.6]], 0.9), ("way-in", [
 for (name, pts, width) in PATHS: DRESS.append(O(kind="path", id=name, points=pts, width=width, stone="earth"))
 
 # the living rock of the cliffs' faces over the ground's flat boxes (seen only; each line gone along with the rock on the left hand)
-def crag(name, pts, y0, y1): DRESS.append(O(kind="crag", id=name, points=pts, y=[y0, y1]))
-crag("crag-south", [[45, -36.5], [58, -36.5]], 10, 38); crag("crag-south", [[58, -36.5], [72, -36.5]], 10, 43); crag("crag-south", [[72, -36.5], [205, -36.5]], 10, 46)
-crag("crag-east", [[205, -36.5], [205, -3]], 10, 47); crag("crag-north", [[178.5, 50], [86.6, 50]], 10, 46)
+def crag(name, pts, y0, y1, sea=None):
+    d = O(kind="crag", id=name, points=pts, y=[y0, y1])
+    if sea is not None: d["sea"] = sea
+    DRESS.append(d)
+# (the sea faces go down under the drawn sea at -7 and are undercut at its line; the face over the gate court stands on the court)
+crag("crag-south", [[45, -36.5], [58, -36.5]], -9, 38, -7); crag("crag-south", [[58, -36.5], [72, -36.5]], -9, 43, -7); crag("crag-south", [[72, -36.5], [205, -36.5]], -9, 46, -7)
+crag("crag-east", [[205, -36.5], [205, -3]], -9, 47, -7); crag("crag-north", [[178.5, 50], [86.6, 50]], -9, 46, -7)
 crag("crag-over-court", [[86.6, -5.6], [72, -5.6]], 26, 46); crag("crag-over-court", [[72, -5.6], [58, -5.6]], 26, 43); crag("crag-over-court", [[58, -5.6], [45, -5.6]], 26, 38)
 
 # dressed corners (long and short work), and the Keep's two gun loops, cut into its cellar when guns came
