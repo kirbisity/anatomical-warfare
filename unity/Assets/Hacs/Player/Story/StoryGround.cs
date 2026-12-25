@@ -72,7 +72,7 @@ namespace Hacs.Player
             files.AddRange(StoryPlace.Parts());
             foreach (string part in files)
             {
-                if (!content.Has("stories/" + Story + "/" + part)) continue;
+                if (!content.Has("stories/" + Story + "/" + part) || !StoryHost.Setting(Story).Solids) continue;
                 var mesh = new TownMesh();
                 ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass"));
                 _kit.Lay("story " + part, mesh);

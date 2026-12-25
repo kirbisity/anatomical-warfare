@@ -4,6 +4,7 @@
 // run it as they run a battle; this file is the door (the request, the save's file), what is set while a story is played (the night, the
 // rain, the coast its ground stands on) and what is stood in the live scene for it (StoryGround, StoryScreen).
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Hacs.Menu;
@@ -25,7 +26,29 @@ namespace Hacs.Player
         /// The place the viewer dresses round the story's ground: the coastal fort's key, for its shared hours, weathers, sea and spray (the battle's "dunnottar" is a stage
         /// look of its own with one storm and no night). The land is the story's own (CoastPlace.StoryCoast), the fort's walls are not built on it.
         /// </summary>
-        public const string Place = "hospitallerFort";
+        public const string DunnottarPlace = "hospitallerFort";
+
+        /// <summary>
+        /// Every story's setting on the screen, by its id: how a second story comes in. A story is its data (StreamingAssets/Content/stories/&lt;id&gt;: level.json,
+        /// words.json, place.json) and one row here, added by a file of its own (StoryHost.&lt;Story&gt;.cs, a partial of this class: see StoryHost.Dunnottar's row below).
+        /// Nothing else of the host, the ground or the screen names a story.
+        /// </summary>
+        public static readonly Dictionary<string, StorySetting> Settings = new Dictionary<string, StorySetting>();
+
+        static StoryHost()
+        {
+            Settings["dunnottar"] = new StorySetting
+            {
+                Place = DunnottarPlace, Hour = "night", Weather = "rain", RainNight = 0.22f, Coast = StoryGround.Coast, Night = Night, Ground = Ground,
+                Title = "Dunnottar", Line = "March 1652. The last castle holding for the King. The first night.",
+            };
+        }
+
+        /// <summary>The setting of a story: its row, or a plain one (the place its level names is the viewer's to find).</summary>
+        public static StorySetting Setting(string id) => id != null && Settings.TryGetValue(id, out StorySetting s) ? s : new StorySetting();
+
+        // The place of the story armed now (its overrides are taken off by this key at the menu).
+        private static string Place;
 
         /// <summary>The story's card and the player's presses, between the host's thread and the screen's.</summary>
         public static readonly StoryWire Wire = new StoryWire();
@@ -45,7 +68,14 @@ namespace Hacs.Player
         private static void Hook()
         {
             // (12-25: shut to a player until the first night has been seen and stands: its night draws as a white day, its men as no man of 1652. -hacsStory opens it)
-            if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsStory") >= 0) GameModeKeys.StoryDoor = () => Request(First, false);
+            if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsStory") >= 0) 
+            {
+                // (-hacsStory ID opens that story's door, where it has a row; else the first)
+                string[] args = global::Hacs.Prefs.EditorArgs.Get();
+                int at = Array.IndexOf(args, "-hacsStory");
+                string asked = at + 1 < args.Length && Settings.ContainsKey(args[at + 1]) ? args[at + 1] : First;
+                GameModeKeys.StoryDoor = () => Request(asked, false);
+            }
             GameSession.Current.Changed -= Phase;
             GameSession.Current.Changed += Phase;
             SceneManager.sceneLoaded -= Loaded;
@@ -84,12 +114,13 @@ namespace Hacs.Player
             string save = fresh ? null : SavedText(id);
             Strings words = LiveLaunch.Words;
             string Word(string key, string english) { string w = words?.T(key); return w == null || w == key ? english : w; }
+            StorySetting setting = Setting(id);
             return new GameRequest
             {
-                Mode = GameModeKeys.Story, Key = "story-" + id, Seed = 1, PlayAs = 0, Place = Place,
+                Mode = GameModeKeys.Story, Key = "story-" + id, Seed = 1, PlayAs = 0, Place = setting.Place,
                 Fight = "{\"stage\":{\"story\":" + Quote(id) + ",\"save\":" + (save == null ? "null" : Quote(save)) + "}}",
-                Title = Word("story." + id + ".title", "Dunnottar"), Kicker = Word("story." + id + ".kicker", "Story · In the making"),
-                Line = Word("story." + id + ".line", "March 1652. The last castle holding for the King. The first night."),
+                Title = Word("story." + id + ".title", setting.Title ?? id), Kicker = Word("story." + id + ".kicker", setting.Kicker),
+                Line = Word("story." + id + ".line", setting.Line ?? ""),
             };
         }
 
@@ -112,16 +143,22 @@ namespace Hacs.Player
                 Fresh = false;
                 Continued = GameSession.Current.Request.Fight.Contains("\"save\":\"");
                 Wire.Publish(null);
-                PlaceHours.Hour = "night";
-                PlaceHours.Weather = "rain";
+                StorySetting setting = Setting(id);
+                Place = setting.Place;
+                PlaceHours.Hour = setting.Hour;
+                PlaceHours.Weather = setting.Weather;
                 // (the places' dress table reads each coast's own bare ground as it is first made: made now, before the story's coast stands in)
-                PlaceDress.For(Place);
-                CoastPlace.StoryCoast = StoryGround.Coast();
+                if (Place != null) PlaceDress.For(Place);
+                CoastPlace.StoryCoast = setting.Coast?.Invoke();
                 BattleHud.FoeShown = Shown;
-                PlaceDress.Over = key => key == Place ? Ground : null;
-                PlaceWeatherLook.Nights[Place] = Night;
-                Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = 0.22f;
+                PlaceDress dress = setting.Ground;
+                PlaceWeatherLook night = setting.Night;
+                string place = Place;
+                PlaceDress.Over = dress == null ? null : key => key == place ? dress : null;
+                if (night != null && Place != null) PlaceWeatherLook.Nights[Place] = night;
+                Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = setting.RainNight;
                 HacsAudio.Steps = StepCarries;
+                ShowcaseDirector.PlaceCameraWorld = () => StoryCameraWorld.Of(StoryPlace.Load(DataFolder.Content(), id));
                 CSharpSim.Data.Stage = new StoryGame(CSharpSim.Data.T, DataFolder.Content(), Wire);
             }
             else if (phase == GamePhase.Menu && _armed)
@@ -133,9 +170,10 @@ namespace Hacs.Player
                 CoastPlace.StoryCoast = null;
                 BattleHud.FoeShown = null;
                 PlaceDress.Over = null;
-                PlaceWeatherLook.Nights.Remove(Place);
+                if (Place != null) PlaceWeatherLook.Nights.Remove(Place);
                 Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = 1f;
                 HacsAudio.Steps = null;
+                ShowcaseDirector.PlaceCameraWorld = null;
             }
         }
 
@@ -144,7 +182,7 @@ namespace Hacs.Player
         {
             // (the coordinator, of the low land beyond the neck: "flat pale green with a cliff of paper: the fort's sea and a dark shore are enough, for it
             // is night". Everything east of the hill's plateau bare, and every colour down to wet stone and black turf. NOT SEEN: written with no editor)
-            Key = Place, Grass = 0x222b1c, Dry = 0x2f2e21, Soil = 0x27211e, SoilMap = "Ground054", Rock = 0x362a26, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.35,
+            Key = DunnottarPlace, Grass = 0x222b1c, Dry = 0x2f2e21, Soil = 0x27211e, SoilMap = "Ground054", Rock = 0x362a26, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.35,
             Bare = (x, z) => x > -94 ? 1 : 0, NoRiver = true,
         };
 
