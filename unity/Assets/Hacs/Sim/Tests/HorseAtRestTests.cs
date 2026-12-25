@@ -38,7 +38,7 @@ namespace Hacs.Sim.Tests
         {
             var red = new List<string>();
             for (int i = 0; i < riders; i++) red.Add("{\"unit\":\"bayara.horse\",\"at\":[-60," + (i * 7 - 9) + "],\"inputs\":" + Rider + (i == 0 ? ",\"leads\":true}" : "}"));
-            for (int i = 0; i < foot; i++) red.Add("{\"unit\":\"ming.elite.guandao\",\"at\":[-60," + (-14 - 2 * i) + "]}");
+            for (int i = 0; i < foot; i++) red.Add("{\"unit\":\"ming.elite.guandao\",\"at\":[-54," + (4 * i - 5) + "]}");
             string file = "{\"version\":1,\"map\":\"pyongyang\",\"weather\":\"snow\",\"factions\":{\"red\":\"ming\",\"blue\":\"ming\"},\"allies\":{\"red\":[],\"blue\":[]},\"sides\":{\"red\":{\"men\":["
                 + string.Join(",", red) + "],\"formation\":\"hand\"},\"blue\":{\"men\":[{\"unit\":\"ming.elite.guandao\",\"at\":[-24,0],\"leads\":true},{\"unit\":\"ming.elite.guandao\",\"at\":[-24,-9]},"
                 + "{\"unit\":\"ming.elite.guandao\",\"at\":[-24,9]}],\"formation\":\"hand\"}},\"lead\":null,\"rolls\":0,\"tier\":0.5,\"budgetScale\":1}";
@@ -75,6 +75,7 @@ namespace Hacs.Sim.Tests
             Fight fight = Start(3, 3);
             fight.Run(1);
             Assert.That(fight.Riders.All(f => f.Wing?.Held == true && Math.Abs(f.Mount.Speed) < 0.5), Is.True, "before it they wait on the flank for the foot: " + Paces(fight));
+            Assert.That(fight.World.Fighters.All(f => f.State == "up"), Is.True, "each man has his own ground to stand on");
             Assert.That(Order(fight, "charge"), Is.Not.Null, "the order is given");
             fight.Run(3);
             Assert.That(fight.Riders.All(f => f.Mount.Speed > 1), Is.True, Paces(fight));
