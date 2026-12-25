@@ -106,7 +106,7 @@ def edge(az):
 
 def sallet(kit, zone='steel'):
     near = kit.near
-    rows, cols = kit.pick((44, 56), (9, 14), (4, 8))
+    rows, cols = kit.pick((36, 44), (9, 14), (4, 8))
     az = np.arange(cols) * 2 * np.pi / cols
     t = np.linspace(0, 1, rows)[:, None]
     Y = edge(az)[None] + (TOP - edge(az)[None]) * t
@@ -120,6 +120,9 @@ def sallet(kit, zone='steel'):
     inner = m.copy(m.v - nn * .0030)
     inner.f, inner.side = m.f[:, ::-1], np.ones(len(m.f), int)
     inner.zone[:] = 'steel_dark'
+    if near:                          # (only as far up as an eye gets)
+        c = (m.v[m.f].mean(1) - kit.body.bind[B['head']][:3, 3])[:, 1]
+        inner = inner.keep(c < .055)
     parts = [m, inner]
     if not near:
         return parts

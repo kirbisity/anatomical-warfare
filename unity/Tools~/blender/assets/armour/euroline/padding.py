@@ -182,6 +182,7 @@ def headed(kit, t, G, way, W, y, az, out, under):
     leave = unit(leave) * long * 1.05
     arrive = unit(S[:3, 1]) * long * 1.10
     rows, ways, h = [], [], kit.pick(np.linspace(0, 1, 13)[:-1], (0.0, .5), (0.0,))
+    h = np.asarray(h)
     for u in h:
         rows.append((2 * u ** 3 - 3 * u ** 2 + 1) * C + (u ** 3 - 2 * u ** 2 + u) * leave + (3 * u ** 2 - 2 * u ** 3) * G[0] + (u ** 3 - u ** 2) * arrive)
         ways.append(unit(N * (1 - u) + way[0] * u))

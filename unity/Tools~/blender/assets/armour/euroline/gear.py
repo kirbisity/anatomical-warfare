@@ -73,8 +73,8 @@ def knife(kit, y0, over):
     if kit.far:
         return []
     S, a = quilt(kit), np.array([r_(-104.0)])
-    c, n = S.on(np.array([y0]), a, over + .024)
-    foot, _ = S.on(np.array([y0 - .20]), a, over + .026)
+    c, n = S.on(np.array([y0]), a, over + .030)
+    foot, _ = S.on(np.array([y0 - .20]), a, over + .036)
     c, n, foot = c[0], unit(n[0] * [1, 0, 1]), foot[0]
     w = weigh(kit, np.array([c - [0, .10, 0]]), a)
     d = unit(foot - c + np.array([-.030, 0, 0]))            # (its point a little behind)

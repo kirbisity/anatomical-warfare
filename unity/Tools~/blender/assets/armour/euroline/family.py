@@ -32,7 +32,7 @@ from kit import Kit
 from kitfile import ZONES, corners, read
 
 NAME = 'EuroFamily'
-MODULES = ['padding', 'brigandine', 'mail', 'breast', 'hats', 'gear', 'knight1480', 'whiteharness']      # (the last two: euro-knight's; skipped while they are not there)
+MODULES = ['padding', 'brigandine', 'mail', 'jack', 'breast', 'hats', 'gear', 'knight1480', 'whiteharness']      # (the last two: euro-knight's; skipped while they are not there)
 REPLACES = ['armor', 'top', 'feet', 'head']
 ALL = (-180, 180)
 
@@ -43,6 +43,7 @@ LETTER = {'KnightBascinet': 'b', 'KnightGothic': 'g'}
 COVERS = {n: [(bone, a, b, *ALL, 'all') for bone, a, b in rows] for n, rows in {
     'quilt.body': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
     'quilt.collar': (('chest', .80, 1.1),),
+    'jack': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
     'mail.coat': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
     'lSleeve.quilt': (('lUpperArm', -.12, 1.02), ('lForearm', 0, .68)), 'rSleeve.quilt': (('rUpperArm', -.12, 1.02), ('rForearm', 0, .68)),
     'lShoe': (('lFoot', -.5, 1.6), ('lShin', .93, 1.1)), 'rShoe': (('rFoot', -.5, 1.6), ('rShin', .93, 1.1))}.items()}
@@ -165,7 +166,12 @@ def write(path, parts, kit, covers):
 
 pair = lambda *names: [t + n for n in names for t in 'lr']
 QUILT = ['quilt.body', 'quilt.collar'] + pair('Sleeve.quilt', 'Shoe')
+JACK = ['jack', 'quilt.body', 'quilt.collar', 'belt'] + pair('Sleeve.quilt', 'Shoe')
 OUTFITS = {
+    'jack.laced': ['helmet.kettle', 'helmet.coif', 'jack.laces', 'purse', 'knife'] + JACK,
+    'jack.mail': ['helmet.kettle', 'helmet.coif', 'brigandine.straps', 'mail.cape', 'purse'] + JACK,
+    'jack.cape': ['helmet.sallet', 'helmet.coif', 'quilt.cape', 'jack.laces', 'knife'] + JACK,
+    'jack.bare': ['helmet.linen', 'jack.laces', 'purse', 'knife'] + JACK,
     'brigandine': ['helmet.kettle', 'helmet.coif', 'brigandine', 'brigandine.straps', 'quilt.hem', 'belt', 'purse', 'knife'] + QUILT,
     'mail': ['helmet.kettle', 'helmet.coif', 'mail.coat', 'lMail.sleeve', 'rMail.sleeve', 'belt', 'knife'] + QUILT,
     'breastplate': ['helmet.sallet', 'helmet.coif', 'breast', 'back', 'fauld', 'breast.straps', 'quilt.laces', 'quilt.skirt', 'belt.low'] + QUILT,
