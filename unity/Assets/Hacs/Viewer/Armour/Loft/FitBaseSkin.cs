@@ -22,7 +22,8 @@ namespace Hacs.Viewer
             // points passes them, and puts in the neck's walls itself.)
             int[] neckSources = new int[0];
             double[] neckShares = new double[0], neckNormals = new double[0];
-            float[] placed = placedPositions ?? BaseBody.DrawnForLoft(body, rig, out neckSources, out neckShares, out neckNormals);
+            float[] weightPoints = placedPositions;
+            float[] placed = placedPositions ?? BaseBody.DrawnForLoft(body, rig, out neckSources, out neckShares, out neckNormals, out weightPoints);
             float[] uvs = textured ? BaseBodyUvs(rig) : null;
             int start = mesh.Count;
             int render = rig.Render;
@@ -37,9 +38,10 @@ namespace Hacs.Viewer
                 mesh.Positions[v * 3] = placed[index * 3];
                 mesh.Positions[v * 3 + 1] = placed[index * 3 + 1];
                 mesh.Positions[v * 3 + 2] = placed[index * 3 + 2];
-                mesh.WeightPositions[v * 3] = placed[index * 3];
-                mesh.WeightPositions[v * 3 + 1] = placed[index * 3 + 1];
-                mesh.WeightPositions[v * 3 + 2] = placed[index * 3 + 2];
+                // (the weights' points: as placed, before BodyForm's mend)
+                mesh.WeightPositions[v * 3] = weightPoints[index * 3];
+                mesh.WeightPositions[v * 3 + 1] = weightPoints[index * 3 + 1];
+                mesh.WeightPositions[v * 3 + 2] = weightPoints[index * 3 + 2];
                 mesh.Colors[v] = "skin";
                 // `parts[name].bones ? parts[name].bones(t, cos(angle)) : null`: only the trunk has them
                 if (partOfName.TryGetValue(name, out FitPart part) && part.HasBones)

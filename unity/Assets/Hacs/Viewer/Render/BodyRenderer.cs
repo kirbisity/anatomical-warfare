@@ -224,6 +224,12 @@ namespace Hacs.Viewer
             int n = source.FighterCount;
             LoadLap.Men = n;
             KitShelf.Men(source);
+            // (BodyForm: a man under a kit modelled on the old body keeps its skin, so the kit sits on him as its modeller saw it; set before any skin is built)
+            for (int i = 0; i < n; i++)
+            {
+                FighterInfo wearer = source.Fighter(i);
+                if (wearer?.Body != null) wearer.Body.KitShape = KitShelf.Of(wearer.Dress) is KitSet worn && !worn.OnMended;
+            }
             _men = new Man[n];
             _culled = new bool[n];
             _posed = source.CreateBuffer();

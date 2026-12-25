@@ -48,6 +48,8 @@ namespace Hacs.Viewer
         public string Name;
         public readonly KitModel[] Levels = new KitModel[3];
         public BoneFrame[] Bind;
+        /// <summary>Whether it is modelled on the mended body (<see cref="KitBodies.Mended"/>): its wearer's skin is then mended as any man's, else it keeps the old shape.</summary>
+        public bool OnMended;
         public double HeadRadius;
         public string[] Replaces;
         public KitCover[] Covers;
@@ -265,6 +267,7 @@ namespace Hacs.Viewer
                     KitFile read = FileOf(name, LevelNames[level]);
                     if (read == null) continue;
                     set.Bind ??= KitBodies.Bind(read.Body, out set.HeadRadius) ?? throw new InvalidDataException(file + ": made on a body '" + read.Body + "' not known here");
+                    if (read.Body == KitBodies.Mended) set.OnMended = true;
                     set.Levels[level] = new KitModel(read, set.Bind);
                     // (the nearest level's covers and what it brings are the kit's: its levels are one kit)
                     set.Covers ??= read.Covers;
