@@ -151,7 +151,8 @@ namespace Hacs.Viewer.Showcase.Places
         {
             Spot s = At(x, z);
             double heave = ScotsKit.MoorHeave(X0, X1, Z0, Z1, Keep, Clear, x, z) * (1 - s.Worn);
-            double high = Lift + heave * (1 - 0.8 * s.Hollow) + 0.02 * s.Crown - 0.022 * s.Rut - 0.012 * s.Hollow;
+            // (where men walk, the worn way, the ground lies at half the lift: their soles and their wet prints are at the floor's own height)
+            double high = Lift * (1 - 0.5 * s.Worn) + heave * (1 - 0.8 * s.Hollow) + 0.02 * s.Crown - 0.022 * s.Rut - 0.012 * s.Hollow;
             // (a pool lies level)
             if (s.Water > 0.5) high = PoolLevel;
             return Y + Math.Max(0.006, high);
