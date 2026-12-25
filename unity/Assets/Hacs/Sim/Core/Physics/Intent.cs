@@ -41,7 +41,7 @@ namespace Hacs.Sim.Physics
         {
             if (fighter.Weapon == null || !fighter.Weapon.Held || fighter.Running != true && fighter.RunMode != true && fighter.GaitCarry != true) return 1;
             // (Unity's own, the motion lane: told to run or not. A man told to run whom mud or a slope holds to a walk walks, while no foe is near: he took his guard and waded in it.)
-            if (WalksFree(world, fighter)) return 1;
+            if ((TEMP_OldWalk ? fighter.Running != true && fighter.RunMode != true : true) && WalksFree(world, fighter)) return 1;
             double[] velocity = fighter.RootVelocity;
             double speed = velocity == null ? 0 : JsMath.Hypot(velocity[0], velocity[1]), full = GaitFns.WalkRunSpeed(world.Tables.Config, fighter);
             if (speed >= full) return 1;
@@ -55,6 +55,7 @@ namespace Hacs.Sim.Physics
             CfgWorld w = Cw(world);
             // (Unity's own: his feet tell it, not what is asked of them. A man kept in his place in a rank is asked forward and aside at once, and goes forward: `along > 0.85 * speed`.)
             if (fighter.Rush != null || fighter.Crawling == true || fighter.Mount != null || fighter.State != FighterStates.Up) return false;
+            if (TEMP_OldWalk && JsValueRead.Truthy(fighter.Strafe)) return false;
             double speed = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
             double along = fighter.RootVelocity[0] * JsMath.Cos(fighter.Yaw) - fighter.RootVelocity[1] * JsMath.Sin(fighter.Yaw);
             bool moving = along > w.Gait.Walk.Slowest * w.RunCarry.WalkFrom && along > 0.85 * speed && fighter.Move > 0;
@@ -75,6 +76,9 @@ namespace Hacs.Sim.Physics
         /// No foe nearer than the first (m), a man begins to stand easier than his guard, and at the second he stands as one who waits; how fast (1/s) he settles, and how fast he is
         /// on his guard again; how split his feet are then, of his guard's.
         /// </summary>
+        // (TEMP, for telling the lane's changes apart on the second PC; they go with its last commit.)
+        internal static readonly bool TEMP_OldWalk = System.Environment.GetEnvironmentVariable("HACS_OLDWALK") == "1", TEMP_OldEase = System.Environment.GetEnvironmentVariable("HACS_OLDEASE") == "1",
+            TEMP_OldStand = System.Environment.GetEnvironmentVariable("HACS_OLDSTAND") == "1";
         private const double RestFrom = 10, RestFull = 15, Settles = 1.5, Wakes = 4, RestStagger = 0.25;
 
         /// <summary>
@@ -86,7 +90,7 @@ namespace Hacs.Sim.Physics
         {
             double clear = fighter.ClearFor, want = clear > RestFrom ? Js.Min(1, (clear - RestFrom) / (RestFull - RestFrom)) : 0;
             if (want > 0 && (fighter.RunPose > 0 || fighter.Brace != null || fighter.Rally != null && fighter.Punch == null || fighter.Climbing != null || !string.IsNullOrEmpty(fighter.ShieldPose)
-                )) want = 0;
+                || TEMP_OldEase && (fighter.Move != 0 || JsValueRead.Truthy(fighter.Strafe) || JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) > 0.3))) want = 0;
             double next = fighter.Rest + (want - fighter.Rest) * Js.Min(1, (want > fighter.Rest ? Settles : Wakes) * dt);
             return fighter.Rest = next < 0.01 && want == 0 ? 0 : next;
         }
@@ -208,7 +212,7 @@ namespace Hacs.Sim.Physics
             keys.Set("stance"); keys.Set("twist"); keys.Set("lean"); keys.Set("dip"); keys.Set("shift"); keys.Set("headOffset"); keys.Set("guardOffset"); keys.Set("guardTight");
             ((IJsKeyLogged)intent).KeyLog = keys;
             // (At ease he rests on a leg, each man his own: Intent.AtEase.cs.)
-            if (rest > 0) RestOnALeg(world, fighter, intent, rest);
+            if (rest > 0 && !TEMP_OldStand) RestOnALeg(world, fighter, intent, rest);
             if (runPose > 0)
             {
                 // Running: the guard's sway gives way to the run's lean into the stride; walking, the same pose by the walk's share (gait.js gaitPose).

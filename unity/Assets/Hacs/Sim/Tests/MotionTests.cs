@@ -21,6 +21,9 @@ namespace Hacs.Sim.Tests
             CommandFns.GiveOrder(Ai, world, player, "hold", null, "all");
             RunOrders(world, player, 6);
             var width = new List<double>(); var split = new List<double>(); var hips = new List<double>(); var lean = new List<double>();
+            string stooped = "";
+            // (his own, not public: read as a probe reads)
+            var restField = typeof(Fighter).GetField("Rest", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             foreach (Fighter man in world.Fighters)
             {
                 if (man.State != "up" || man.Mount != null || man.Desired == null || man.Punch != null || man.Defence != null || man.Weapon == null || !man.Weapon.Held || man.Weapon.Spec.Ranged == true || !string.IsNullOrEmpty(man.ShieldPose)) continue;
@@ -32,7 +35,11 @@ namespace Hacs.Sim.Tests
                 width.Add(System.Math.Abs(d[P.LFoot][2] - d[P.RFoot][2]) / H);
                 split.Add((d[P.LFoot][0] - d[P.RFoot][0]) / H);
                 hips.Add((d[P.Pelvis][2] - (d[P.LFoot][2] + d[P.RFoot][2]) / 2) / H);
-                lean.Add(System.Math.Atan2(d[P.Neck][0] - d[P.Pelvis][0], d[P.Neck][1] - d[P.Pelvis][1]));
+                double bent = System.Math.Atan2(d[P.Neck][0] - d[P.Pelvis][0], d[P.Neck][1] - d[P.Pelvis][1]);
+                lean.Add(bent);
+                if (bent > 0.35) stooped += " [" + man.Id + " " + man.Body.Inputs?.Style + "/" + man.Weapon.Kind + " rest " + ((double)restField.GetValue(man)).ToString("F2") + " stamina " + man.Stamina.ToString("F2") + " age " + man.Body.Inputs?.Age
+                    + " gear " + man.Body.GearKg + " of " + man.Body.BodyMassKg + (man.Kneel != null ? " kneels" : "") + (man.Brace != null ? " braced" : "") + (!man.Tending.IsNullish ? " tending" : "") + (man.Reloading == true ? " reloading" : "")
+                    + (man.Pickup != null ? " picking up" : "") + " stun " + man.Stun + " intent lean " + man.Intent?.Lean + " dip " + man.Intent?.Dip + " stance lean " + man.Intent?.Stance?.Lean + "]";
             }
             Assert.That(width.Count, Is.GreaterThan(5), "men standing at ease");
             string said = width.Count + " men: feet apart " + width.Min().ToString("F3") + " to " + width.Max().ToString("F3") + " of the height, one ahead by " + split.Min().ToString("F3") + " to " + split.Max().ToString("F3")
@@ -43,7 +50,7 @@ namespace Hacs.Sim.Tests
             Assert.That(hips.Max(), Is.GreaterThan(0.004), "some rest on the left leg: " + said);
             Assert.That(hips.Min(), Is.LessThan(-0.004), "some on the right: " + said);
             Assert.That(width.Min(), Is.GreaterThan(0.06), "nobody's feet together: " + said);
-            Assert.That(lean.Max(), Is.LessThan(0.35), "nobody bent double: " + said);
+            Assert.That(lean.Max(), Is.LessThan(0.35), "nobody bent double: " + said + stooped);
         }
 
         [Test]
@@ -61,21 +68,23 @@ namespace Hacs.Sim.Tests
                 foreach (Fighter man in world.Fighters)
                 {
                     if (man.State != "up" || man.Feet == null || man.RunPose > 0.3) continue;
-                    double speed = JsMath.Hypot(man.RootVelocity[0], man.RootVelocity[1]);
                     for (int s = 0; s < 2; s++)
                     {
                         Foot foot = s == 0 ? man.Feet.L : man.Feet.R;
-                        if (foot.Step == null || foot.Step.T > 0.2 || foot.Lifted == true) continue;
-                        if (speed < 0.25) quick.Add(foot.Step.Seconds);
-                        else if (speed > 0.8 && speed < 1.5) walking.Add(foot.Step.Seconds);
+                        // (a step just begun, and no stride: a stride is aimed anew as it goes)
+                        if (foot.Step == null || foot.Step.T > 0.2 || foot.Lifted == true || foot.Step.Retarget) continue;
+                        double way = JsMath.Hypot(foot.Step.To[0] - foot.Step.From[0], foot.Step.To[2] - foot.Step.From[2]);
+                        if (way < 0.15) quick.Add(foot.Step.Seconds);
+                        else if (way > 0.35) walking.Add(foot.Step.Seconds);
                     }
                 }
             }
-            string said = "a shift of the feet " + (quick.Count > 0 ? quick.Average().ToString("F2") : "-") + " s (" + quick.Count + "), a step at a walk's pace " + (walking.Count > 0 ? walking.Average().ToString("F2") : "-") + " s (" + walking.Count + "), overreached " + overreached;
+            string said = "a shift of the feet (under 0.15 m) " + (quick.Count > 0 ? quick.Average().ToString("F2") : "-") + " s (" + quick.Count + "), a pace (over 0.35 m) " + (walking.Count > 0 ? walking.Average().ToString("F2") : "-") + " s (" + walking.Count + "), overreached " + overreached;
             TestContext.Out.WriteLine(said);
             Assert.That(walking.Count, Is.GreaterThan(10), said);
             Assert.That(walking.Average(), Is.InRange(0.24, 0.39), said);
-            if (quick.Count > 0) Assert.That(quick.Average(), Is.LessThan(0.24), said);
+            Assert.That(quick.Count, Is.GreaterThan(3), said);
+            Assert.That(quick.Average(), Is.LessThan(0.21), said);
             Assert.That(overreached, Is.EqualTo(0), said);
         }
     }
