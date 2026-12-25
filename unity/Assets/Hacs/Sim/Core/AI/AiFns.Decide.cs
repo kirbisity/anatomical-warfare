@@ -133,6 +133,22 @@ namespace Hacs.Sim.AI
             var WORLD = t.Config.World;
             // :4617
             Rng random = world.Rng;
+            // (The port's own, duel-feint.) A feint is a real stroke given up: begun as any (its wind and its moment spent), and let go as
+            // its wind-up ends, the last moment a stroke can be let go (as a man played lets his go for the guard, control.js defend).
+            if (fighter.AiFeint)
+            {
+                Punch feint = fighter.Punch;
+                if (feint == null || feint.Landed) fighter.AiFeint = false;
+                else if (feint.T >= (feint.Spec.Windup ?? 0) - dt)
+                {
+                    fighter.AiFeint = false;
+                    fighter.Punch = null;
+                    fighter.JsSet("punch");
+                    fighter.AiCombo = null;
+                    fighter.JsSet("aiCombo");
+                    fighter.Cooldown = 0;
+                }
+            }
             KeepGuard(d, world, fighter);
             TimedBeat(world, fighter);
             fighter.Strafe = 0;
@@ -972,14 +988,40 @@ namespace Hacs.Sim.AI
             }
             MoveSpec spec = MoveAt(t, move);
             string zone = spec.Zones != null ? AimZone(d, world, fighter, opponent, spec, random) : null;
-            if (IntentFns.ThrowPunch(world, fighter, move, zone, heavy: heavy, gap: AimsForGap(d, t, fighter, opponent, spec, zone, random)))
+            // (The port's own, duel-feint.) The blow after a feint goes where the feint did not.
+            if (fighter.AiFeintZone != null)
+            {
+                if (zone == fighter.AiFeintZone && spec.Zones != null)
+                    for (int z = 0; z < spec.Zones.Length; z++)
+                        if (spec.Zones[z] != fighter.AiFeintZone) { zone = spec.Zones[z]; break; }
+                fighter.AiFeintZone = null;
+            }
+            // (duel-feint.) A man whose last blow was turned aside by a guard timed to it does not offer the next one honestly: he begins a
+            // stroke to draw that guard and gives it up, as surely as he reads blades himself (WORLD.guardRead: a novice hardly feints),
+            // then strikes at another place. A guard pressed at the feint is spent when the true blow comes (its deflect window, and a
+            // guard pressed again at once is not fresh: WORLD.deflect spam); a guard only held stops both. The feint costs him its wind
+            // and its moment, in which he can be struck. Not a heavy blow, an art, a shot, a couched point; not a stroke with no wind-up to show.
+            bool feints = false;
+            if (fighter.AiTurned != null)
+            {
+                feints = !heavy && fighter.Clinch == null && spec.Kind == "strike" && spec.Path != "aim" && spec.Art != true && spec.Couched == null && (spec.Windup ?? 0) > 2 * dt
+                    && random.Next() < (WeaponIntentFns.GuardReading(t, fighter) ?? 0);
+                fighter.AiTurned = null;
+            }
+            if (IntentFns.ThrowPunch(world, fighter, move, zone, heavy: heavy, gap: !feints && AimsForGap(d, t, fighter, opponent, spec, zone, random)))
             {
                 PlantNearPoint(d, t, fighter, opponent);
+                if (feints)
+                {
+                    fighter.AiFeint = true;
+                    fighter.AiFeintZone = zone;
+                    combo = null;
+                }
                 fighter.AiCombo = combo;
                 fighter.JsSet("aiCombo");
                 fighter.AiComboZone = zone;
                 fighter.JsSet("aiComboZone");
-                fighter.Cooldown = combo != null ? 0 : NextGap(d, world, fighter, style, plan, cadence);
+                fighter.Cooldown = feints || combo != null ? 0 : NextGap(d, world, fighter, style, plan, cadence);
             }
         }
     }

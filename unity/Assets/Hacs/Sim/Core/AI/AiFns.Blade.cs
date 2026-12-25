@@ -64,6 +64,8 @@ namespace Hacs.Sim.AI
                 // the striker struck again in 52 of 100, the man who stopped it answered in 39.)
                 if ((guarded || onShield) && e.Attacker == fighter.Id && fighter.Player != true)
                 {
+                    // (duel-feint: turned aside by a guard timed to his blow, AiFns.Decide.)
+                    if (Js.SameText(kind, "deflect")) fighter.AiTurned = e.Time;
                     AttackStopped(d, world, fighter);
                     // (duel-guard: stopped on a guard that is held up against him, AiFns.Decide: the wall he has struck.)
                     Fighter stopper = JsObj.At(world.Fighters, (onShield ? e.Defender : e.Fighter) ?? -1);
