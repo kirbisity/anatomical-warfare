@@ -530,6 +530,15 @@ namespace Hacs.Viewer.Showcase.Places
         /// brought it or has it of its own); the steppe's on a <paramref name="dry"/> ground under a clear or dusty sky; the one the place picks (<see cref="Picks"/>);
         /// else <see cref="Own"/> where <paramref name="ownWeather"/>, else null (the place's look as tuned). The place's <see cref="Tune"/> laid over it.
         /// </summary>
+        /// <summary>Whether <paramref name="look"/> is a night's own finish (the blue hour's, a place's night, the snowfall's), by its name: a finish tuned over one keeps it.</summary>
+        public static bool IsNight(PlaceWeatherLook look)
+        {
+            if (look == null) return false;
+            if (look.Name == BlueHour.Name || look.Name == SnowfallNight.Name) return true;
+            foreach (PlaceWeatherLook n in Nights.Values) if (n.Name == look.Name) return true;
+            return false;
+        }
+
         public static PlaceWeatherLook For(string place, string weatherName, bool ownWeather, bool dry = false, bool night = false, bool hour = false)
         {
             PlaceWeatherLook look = night && weatherName == "heavysnow" ? SnowfallNight : night ? (place != null && Nights.TryGetValue(place, out PlaceWeatherLook own) ? own : BlueHour)

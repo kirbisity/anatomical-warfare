@@ -71,6 +71,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// read, the woods' moonlit side stands over them, still a night.
         /// </summary>
         public float NightFloorMoon = 1f;
+        /// <summary>The sky's fill at night times this (1: the finish's), where a place's men stand in shade of the moon. TO TUNE LIVE.</summary>
+        public float NightFill = 1f;
 
         /// <summary>A knob for a built player: the canal town's <see cref="WetSheen"/> (negative: the table's).</summary>
         public static float SheenKnob = -1f;
@@ -405,7 +407,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (round 10 laid a paddy-bank brown, 0x7a6040, over the land's laterite, which read as maroon patches through the grass. 12-20: the land's own red earth
             // (PLACE_ENV.pearlRiver: "red earth (laterite) where the grass is worn through"), as the page draws Canton's and Sanyuanli's worn ground from the same poses,
             // red-brown paths through the green, darkened by Sanyuanli's rain (PlaceGround.WetShare))
-            Add(new PlaceDress { Key = "pearlRiver", PaleWalls = true, SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "rice" });   // (12-21: rice standing in the paddies, as the web's; the smooth "paddy" sheet threw the white sky back)
+            Add(new PlaceDress { Key = "pearlRiver", Grass = 0x586a38, Dry = 0x8e8852, DryShare = 0.45, PaleWalls = true, SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "rice" });   // (12-21: rice standing in the paddies, as the web's; the smooth "paddy" sheet threw the white sky back)
             // (round 2: no river: the landscape's trimmed stream stood in the wide view as a grey pole on the field, where the page's meadow has none)
             Add(new PlaceDress { Key = "meadow", NoRiver = true, Swell = 18, SwellLength = 220 });
             // (round 13: a cart track across the plain behind the fight, bending, to the farmyard)
