@@ -1,0 +1,60 @@
+# The Japanese wardrobe, about 1550 to 1615 (owner, 2026-12-25)
+
+Source: `family.py`; one file a level, `SamuraiFamily.{near,crowd,far}.kit.bytes`; who wears what: `KitRecipes.cs`, `KitShelf.cs`. Numbers of photographs: aw-reference-images, armour/japanese-armour.
+The tosei gusoku accepted on 12-23 (`../samurai`) is taken in point for point from its files as shipped; every other samurai wears its under-dress, sleeves, shoulders, skirt, thigh guards, shin guards and feet.
+
+| part | what | photograph | who |
+|---|---|---|---|
+| helmet.jingasa | iron cone of sixteen lapped gores, chin cord | 18 | ashigaru |
+| hat.band | cotton headband, no iron | owner's list | two ashigaru in eleven |
+| mon.*, helmet.mon.* | the lord's mark, one and the same on breast and hat: leaves (the East), disc (the West, Konishi), ring (Kato), four lozenges (any other) | 18 (painted badge) | ashigaru |
+| sashimono | small flag on a pole, one stiff hinge | 19 | one ashigaru in eight, and who leads |
+| do.okegawa | seven riveted lames, edges bare | 17, 19 | ashigaru, samurai |
+| do.nuinobe | five broad lames in spaced lacing under a solid plate | 11 left, 19 left | samurai |
+| do.maru | eight narrow rows in close lacing | 05, 11 right | made; no recipe yet (monks, raiders) |
+| do.straps, do.cords | shoulder straps; toggles, knots, side ties | 17, 19 | all three |
+| tasset.* | seven panels of four plain lames on long open cords | 17 | ashigaru |
+| robe, sash.plain, trousers.plain, lSandal | crossed collar, narrow sash, gathered trousers, straw sandals | 19, 11 | ashigaru |
+| lArm.plain | cloth sleeve, five narrow splints on the forearm, elbow plate | 19 | ashigaru |
+| lGaiter | cloth gaiter, four splints before | 11 | ashigaru |
+| gear.box, gear.flask, gear.match | cartridge box, priming flask, hank of match | 19 | gunners, near only |
+| gear.rations | knotted bag of rice over the shoulder | no photograph | spearmen, bowmen |
+| helmet.zunari | plain head-shaped bowl, brow plate | 19 left, middle | samurai |
+| helmet.suji | bowl of 32 ridged plates | 07 | samurai |
+| helmet.neck | the accepted neck guard's shape in five lames, spaced lacing | 11, 19 | samurai |
+| helmet.crest.* | crescent, sun, antlers, great horns (kuwagata) | 19, 11, 07 and 10, 11 | samurai |
+
+## Who stands where, and why
+
+A side's men as the battle makes them (scenarios.json). Samurai draw one of five designs with equal chance.
+
+| battle | ashigaru | samurai, and mounted beside them | dressed so because |
+|---|---|---|---|
+| Nagashino, 1575 | Oda 36, Takeda 9 | Oda 12, Takeda 7 and 6 | massed foot in lent armour are what the battle is known for; plate do were in use, the pointed bowl with white hair is left to the 1590s |
+| Pyongyang, 1593 | 29 | 5 and 3 | Konishi's men, black lacquer, dark blue lacing |
+| Byeokjegwan, 1593 | 42 | 8 | the same campaign, other lords |
+| Sekigahara, 1600 | East 28, West 29 | 3 and 3 a side | the munition armour at its commonest; the accepted harness is of this year |
+| Wokou raids, 1554 and 1561 | none (owner, 11-09) | 1, bare-headed | unchanged here; he should have a do-maru |
+| 47 ronin, 1703; Shiroyama, 1877 | none | none in armour | cloth only |
+
+Until 12-25 the maker dressed every second samurai of these battles in o-yoroi, three centuries old by then; now none. O-yoroi stays on its cards, the Daimyo's (the owner's choice of general) among them.
+
+| samurai's design | recipe | helmet, do |
+|---|---|---|
+| 0 iron | SamuraiSuji | ridged bowl, crescent, mask; sewn do |
+| 1 russet | SamuraiTosei without crest (accepted); at Nagashino SamuraiZunari without crest | pointed bowl; as accepted |
+| 2 black | SamuraiTosei (accepted); at Nagashino SamuraiSuji | pointed bowl, crescent, white hair |
+| 3 silver | SamuraiZunari | plain bowl, sun disc, mask; riveted do |
+| 4 blued | SamuraiAntlers | ridged bowl, antlers, mask; the accepted do |
+
+## In the simulation (armourbuild.json `okegawa`)
+
+| place | before | after | on the model |
+|---|---|---|---|
+| trunk | 4.5 kg, 1.2 mm poor iron, 90% | same | front and back plate meet at the sides, open at the armholes |
+| forearm | 0.8 kg, 0.9 mm x0.6, whole | 0.6 kg, 0.9 mm, 45% | five splints of 16 degrees on the outside, the elbow plate |
+| hips | 1.2 kg, 0.7 mm x1.2, 50% | 1.0 kg, 0.8 mm x1.2, 75% | seven panels all round, gaps between them |
+| thigh | none | 0.5 kg, 0.8 mm x1.2, 30% | they reach a third down the thigh |
+| shin | 0.75 kg, 0.9 mm x0.6, 60% | 0.65 kg, 0.9 mm, 40% | four splints of 15 degrees before |
+
+The whole is as heavy as before, 8.25 kg with the hat, 7.35 with a headband. The weights are estimates. The samurai's figures are untouched: the riveted and the sewn do count as the tosei's until weighed.
