@@ -154,5 +154,44 @@ namespace Hacs.Sim.Tests
             Assert.That(hooves, Is.LessThan(2 * walkingHooves), told);
             Assert.That(knees, Is.LessThan(2 * walkingKnees), told);
         }
+
+        [Test]
+        public void AHoofOnTheGroundStaysWhereItIs_HoweverSlowTheWalk()
+        {
+            foreach (double pace in new[] { 0.45, 0.65, 0.85, 1.2 }) // js-for-of
+            {
+                World w = HorseBench.Mounted(null, -100, 0, "bare");
+                Horse horse = w.Horses[0];
+                HorseBench.Ride(w, 3, pace);
+                // (Each foot from where it is set down to where it is taken up, as the eye follows it: the pace trembles by a millimetre a step, and the feet are placed by it.)
+                var down = new Dictionary<string, (double Hoof, double Body)>();
+                var last = new Dictionary<string, (double Hoof, double Body)>();
+                double slid = 0, went = 0;
+                int steps = 0;
+                HorseBench.Ride(w, 8, pace, x =>
+                {
+                    foreach (var each in horse.Legs) // js-for-of
+                    {
+                        if (each.Value.Hoof[1] <= 0.0301 * horse.Withers)
+                        {
+                            last[each.Key] = (each.Value.Hoof[0], horse.At[0]);
+                            if (!down.ContainsKey(each.Key)) down[each.Key] = last[each.Key];
+                        }
+                        else if (down.TryGetValue(each.Key, out var from))
+                        {
+                            slid += Math.Abs(last[each.Key].Hoof - from.Hoof);
+                            went += last[each.Key].Body - from.Body;
+                            steps++;
+                            down.Remove(each.Key);
+                        }
+                    }
+                });
+                string told = $"at {pace} m/s ({horse.Speed:F2}): {steps} steps, a foot slides {100 * slid / Math.Max(1, steps):F1} cm of the {100 * went / Math.Max(1, steps):F1} cm the horse goes over it";
+                TestContext.Out.WriteLine(told);
+                Assert.That(horse.Speed, Is.EqualTo(pace).Within(0.1), "it goes at that pace");
+                Assert.That(steps, Is.GreaterThan(20), told);
+                Assert.That(slid, Is.LessThan(0.1 * went), told);
+            }
+        }
     }
 }

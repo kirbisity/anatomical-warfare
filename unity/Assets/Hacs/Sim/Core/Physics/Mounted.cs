@@ -352,9 +352,11 @@ namespace Hacs.Sim.Physics
             double W = horse.Withers;
             DogShape shape = horse.Shape ?? t.HorseShape;
             DogGait gait = MountGait(t, horse);
+            // (Slower than the walk's least it is still a walk's step that its legs are taking or ending, shorter and shorter to nothing: with the stand's they were under it in one step.)
+            if (!SpecRobot(horse) && ReferenceEquals(gait, t.Gaits[0])) gait = t.Gaits[1];
             double rate = MountStrideRate(horse, gait);
-            // (A robot's foot is down `duty` of the stride, sweeping back at the ground's speed: robotdogs.js.)
-            double sweep = SpecRobot(horse) ? Math.Abs(horse.Speed) * gait.Duty : Math.Abs(horse.Speed);
+            // (A foot is down `duty` of the stride, sweeping back at the ground's speed: robotdogs.js. A horse's swept back the whole stride's length while it was down, 1.6 times too fast at a slow walk.)
+            double sweep = Math.Abs(horse.Speed) * gait.Duty;
             double stride = rate > 0 ? Js.Min((ShapeStrideMost(shape) ?? 0.7) * W, sweep / rate) : 0;
             // The body rises and falls, pitches and rocks with the stride; and rocks on its legs from a push (a robot's recoil: `kick`).
             HorseMotion motion = HorseMotionOf(t, horse);
@@ -404,8 +406,7 @@ namespace Hacs.Sim.Physics
                 else
                 {
                     double u = (((horse.Stride + PhaseOf(gait.Phase, leg.Key)) % 1) + 1) % 1;
-                    // (Coming to a halt it steps shorter and lower: at the last of the walk its feet are down and under it, not dropped there.)
-                    double reach = Js.Sign(Js.Or(horse.Speed, 1)) * stride / 2 * (1 - stands);
+                    double reach = Js.Sign(Js.Or(horse.Speed, 1)) * stride / 2;
                     double along;
                     double lift = 0;
                     if (u < gait.Duty) along = reach * (1 - 2 * (u / gait.Duty));
@@ -419,6 +420,14 @@ namespace Hacs.Sim.Physics
                 }
                 // (A hoof on the ground stays there as the body rises over it, pitches, and crouches or lands from a jump: the leg is longer or shorter.)
                 if (horse.State == "up" && !flying) hoof[1] -= horse.Bob + horse.Pitch * hoof[0] + (HorseLift(horse) ?? 0);
+                // (Nor is it swung along and across the ground as the barrel pitches and rocks above it: HorsePoint turns it about the barrel, some 3 cm at a walk.)
+                if (horse.State == "up" && !flying && !SpecRobot(horse))
+                {
+                    double under = hoof[1] - 0.76 * W;
+                    hoof[0] += under * horse.Pitch;
+                    hoof[1] += hoof[2] * horse.Rock;
+                    hoof[2] -= under * horse.Rock;
+                }
                 // The knee bends forward on a foreleg, the hock back on a hind leg.
                 // (Standing, it bears on straight legs: the shoulder blade and the hip carry the leg's head up over its hoof, where a stride wants it low to reach out from. Drawn from the low joint a
                 // leg of these lengths stood with its knee half bent, as in mid-stride.)
