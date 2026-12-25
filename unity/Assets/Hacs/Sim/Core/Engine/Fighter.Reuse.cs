@@ -22,6 +22,9 @@ namespace Hacs.Sim.Engine
         /// <summary>How far he has settled on one leg, 0 to 1: at ease and going nowhere (IntentFns.EaseRest). A man held on his way stands upright with his weapon carried, on both feet.</summary>
         internal double RestsLeg;
 
+        /// <summary>A man begins as he has been standing: with no foe near, at ease from his first step, not coming down from a guard nobody asked of him. 0: no step yet; 1: his hands have begun (IntentFns.RunCarry); 2: his stance too (IntentFns.EaseRest).</summary>
+        internal byte Began;
+
         /// <summary>How far he runs with his long weapon sloped in the one hand, 0 (in both, as a charge has it) to 1: a run with no foe near (IntentFns.EaseSlope).</summary>
         internal double Slopes;
 

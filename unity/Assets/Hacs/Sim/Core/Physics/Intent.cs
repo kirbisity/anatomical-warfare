@@ -95,6 +95,7 @@ namespace Hacs.Sim.Physics
             bool stays = want > 0 && fighter.Move == 0 && !JsValueRead.Truthy(fighter.Strafe) && fighter.Running != true && JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) < 0.3;
             double leg = fighter.RestsLeg + ((stays ? 1 : 0) - fighter.RestsLeg) * Js.Min(1, (stays ? LegSettles : Wakes) * dt);
             fighter.RestsLeg = leg < 0.01 && !stays ? 0 : leg;
+            if (fighter.Began == 1) { fighter.Began = 2; next = want; fighter.RestsLeg = stays ? 1 : 0; }
             return fighter.Rest = next < 0.01 && want == 0 ? 0 : next;
         }
 
