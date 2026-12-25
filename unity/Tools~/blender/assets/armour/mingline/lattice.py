@@ -4,7 +4,6 @@ A lattice says for any place on a piece of the coat where it is in that grid (co
 the three always agree. (The soldiers' ochre coats, photographs 35 and 38, are riveted otherwise: every row alike, each half a step on from the last: `staggered`.)"""
 import numpy as np
 from core import nearest_on, smooth, unit
-from shapes import studs as heads_
 
 R = .0050                         # a head's radius (m)
 PLATE, CELL, DOTS = (.050, .055), (.032, .036), (.066, .0385)      # what a plate, a step and a row, and a staggered step are to the game's shader (HacsKitSurf.hlsl)
@@ -198,8 +197,20 @@ def flat(G, N, step, pitch, edge=(.012, .012, .014, .014), staggered=False, wrap
     return Sheet(G, N, cols, rows, wrap, staggered)
 
 
-def heads(P, N, W, r=R, sway=None):
-    return heads_(P, N, r, W, sides=5, height=.72, sway=sway)
+def heads(P, N, bones, weights, r=R, sway=None, zone=0, sides=6):
+    """Low domes at the places, as a part's arrays (family.py): six triangles each, round by their normals."""
+    n = len(P)
+    a = unit(np.cross(N, np.where(np.abs(N[:, 1:2]) < .9, [[0, 1.0, 0]], [[1.0, 0, 0]])))
+    b = np.cross(N, a)
+    th = np.arange(sides) * 2 * np.pi / sides
+    ring = np.cos(th)[None, :, None] * a[:, None] + np.sin(th)[None, :, None] * b[:, None]
+    v = np.concatenate([P[:, None] + ring * r - N[:, None] * r * .12, (P + N * r * .74)[:, None]], 1)
+    way = np.concatenate([unit(ring * .92 + N[:, None] * .40), N[:, None]], 1)
+    f = np.array([[i, (i + 1) % sides, sides] for i in range(sides)])
+    m = sides + 1
+    q = lambda x, w: np.repeat(x, m, 0).reshape(-1, w) if w > 1 else np.repeat(x, m)
+    return {'position': v.reshape(-1, 3).astype('f4'), 'normal': way.reshape(-1, 3).astype('f4'), 'uv': np.zeros((n * m, 2), 'f4'), 'bones': q(bones, 4).astype('u1'), 'weights': q(weights, 4).astype('f4'), 'zone': np.full(n * m, zone, 'u1'),
+            'sway': q(np.zeros(n) if sway is None else sway, 1).astype('f4'), 'side': np.zeros(n * m, 'u1'), 'index': (f[None] + (np.arange(n) * m)[:, None, None]).reshape(-1, 3).astype('u4')}
 
 
 def laid(a, lattice, zones, plates):

@@ -197,7 +197,10 @@ def riveted(name, a, rivets, kit, near):
             for s in range(4):
                 np.add.at(W, (np.arange(len(P)), a['bones'][v, s]), a['weights'][v, s] * bary[:, c])
             sway += a['sway'][v] * bary[:, c]
-        a = joined(a, arrays_of(lattice.heads(P, N, four(W / W.sum(1, keepdims=True)), r, sway), name))
+        W = four(W / W.sum(1, keepdims=True))
+        top = np.argsort(-W, axis=1)[:, :4]
+        w = np.take_along_axis(W, top, 1)
+        a = joined(a, lattice.heads(P, N, np.where(w > 0, top, 0), w / w.sum(1, keepdims=True), r, sway, ZONES.index('stud')))
     lone = [ZONES.index(z) for z in ('riveted', 'riveted_boxed')]
     if not L.staggered:
         a['zone'][a['zone'] == lone[0]] = lone[1]
