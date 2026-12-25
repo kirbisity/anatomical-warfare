@@ -89,18 +89,18 @@ void HacsWet(float3 positionWS, float3 flat, float3 grain, float detail, float p
     {
         // (no even gloss: sheets of shine with nearly dry skin or plate between them, wet-clothing 19; the beads carry their own lights)
         float water = detail > 0.5 ? lerp(0.15, 0.75, smoothstep(0.38, 0.62, blot)) : 0.35;
-        if (detail > 0.5 && pixel < 0.003)
+        if (detail > 0.5 && pixel < 0.0015)
         {
             // beads of some 5 mm where the water gathers, and runs down the plate while it rains or he drips (the mesh's rest y is up)
-            float near = saturate(2.0 - pixel / 0.0015);
-            float bead = smoothstep(0.60, 0.78, HACS_WET_NOISE(grain * 170.0 + 5.0));
-            float run = smoothstep(0.66, 0.82, HACS_WET_NOISE(float3(grain.x * 110.0, grain.y * 5.0 + _HacsWetAll.z * (0.25 + 0.5 * _HacsWetAll.y), grain.z * 110.0)));
+            float near = saturate(1.5 - pixel / 0.001);
+            float bead = smoothstep(0.70, 0.86, HACS_WET_NOISE(grain * 170.0 + 5.0));
+            float run = smoothstep(0.72, 0.88, HACS_WET_NOISE(float3(grain.x * 110.0, grain.y * 5.0 + _HacsWetAll.z * (0.25 + 0.5 * _HacsWetAll.y), grain.z * 110.0)));
             float drops = saturate(bead + run * saturate(_HacsWetAll.y * 2.0 + f.z)) * near * (_HacsWetLook.w > 0.0 ? _HacsWetLook.w : 1.0);
             // (a drop is a lens: its edge tilts the light; told by how the mask changes across the screen)
             float3 across = ddx(positionWS), down = ddy(positionWS);
             float3 tilt = ddx(drops) * across / max(dot(across, across), 1e-10) + ddy(drops) * down / max(dot(down, down), 1e-10);
-            s.normalWS = half3(normalize(s.normalWS - tilt * 0.0016 * film));
-            water = lerp(water, 1.0, drops);
+            s.normalWS = half3(normalize(s.normalWS - tilt * 0.0007 * film));
+            water = lerp(water, 1.0, drops * 0.6);
         }
         s.smoothness = half(lerp(s.smoothness, max(s.smoothness, _HacsWetLook.z > 0.0 ? _HacsWetLook.z : HACS_WET_FILM), film * water));
         // (skin and paint a touch darker under water; bare metal's colour is its mirror's, left alone. Mud dries on plate as a thin dull skin)
