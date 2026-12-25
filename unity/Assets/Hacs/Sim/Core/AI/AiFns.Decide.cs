@@ -801,13 +801,17 @@ namespace Hacs.Sim.AI
             if (atHalf && !HalfGripTaken(fighter.Weapon)) return;
             // (duel-guard: within the shove's reach of the guard that stopped him, the shove; what it opens he strikes into as into any
             // opening, AI.press punish.)
-            if (shove != null && distance <= shoveReach && IntentFns.ThrowPunch(world, fighter, shove, "body"))
+            if (shove != null && distance <= shoveReach)
             {
+                // (Tried once: a shove he cannot make, winded or his hands not free for it, does not keep him standing inside his own weapon.)
                 fighter.AiWalled = null;
-                fighter.AiCombo = null;
-                fighter.JsSet("aiCombo");
-                fighter.Cooldown = ai.Press.Punish;
-                return;
+                if (IntentFns.ThrowPunch(world, fighter, shove, "body"))
+                {
+                    fighter.AiCombo = null;
+                    fighter.JsSet("aiCombo");
+                    fighter.Cooldown = ai.Press.Punish;
+                    return;
+                }
             }
             // :5104 Choose among the moves that reach from here; in the clinch, knees. (Pressing, timed to where the two of them will be
             // when it is out, AI.press timing; not with a comrade at his shoulder or ahead, AI.kickClearance.)
