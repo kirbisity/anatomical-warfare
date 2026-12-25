@@ -123,20 +123,31 @@ namespace Hacs.Sim.Tests
         {
             World w = HorseBench.Mounted(null, -100, 0, "bare");
             Horse horse = w.Horses[0];
-            HorseBench.Ride(w, 3, 1.6);
-            var was = new Dictionary<string, double[]>();
-            double most = 0;
-            HorseBench.Ride(w, 3, 0, x =>
+            var was = new Dictionary<string, (double[] Knee, double[] Hoof)>();
+            double knees = 0, hooves = 0;
+            void Look(World x)
             {
+                double[] at = { horse.At[0], 0, horse.At[1] };
                 foreach (var each in horse.Legs) // js-for-of
                 {
-                    double[] knee = V3.Sub(each.Value.Knee, new[] { horse.At[0], 0, horse.At[1] });
-                    if (was.TryGetValue(each.Key, out double[] before)) most = Math.Max(most, V3.Length(V3.Sub(knee, before)));
-                    was[each.Key] = knee;
+                    double[] knee = V3.Sub(each.Value.Knee, at), hoof = V3.Sub(each.Value.Hoof, at);
+                    if (was.TryGetValue(each.Key, out var before))
+                    {
+                        knees = Math.Max(knees, V3.Length(V3.Sub(knee, before.Knee)));
+                        hooves = Math.Max(hooves, V3.Length(V3.Sub(hoof, before.Hoof)));
+                    }
+                    was[each.Key] = (knee, hoof);
                 }
-            });
+            }
+            HorseBench.Ride(w, 2, 1.6);
+            HorseBench.Ride(w, 3, 1.6, Look);
+            double walkingKnees = knees, walkingHooves = hooves;
+            knees = hooves = 0;
+            HorseBench.Ride(w, 3, 0, Look);
             Assert.That(horse.Speed, Is.EqualTo(0).Within(0.05));
-            Assert.That(most, Is.LessThan(0.09), "the farthest a knee goes in a sixtieth of a second, against the body");
+            // (The farthest each goes in a sixtieth of a second, against the body: a halt is no more abrupt than the walk it comes out of.)
+            Assert.That(hooves, Is.LessThan(1.1 * walkingHooves), "hooves, walking " + walkingHooves);
+            Assert.That(knees, Is.LessThan(1.1 * walkingKnees), "knees, walking " + walkingKnees);
         }
     }
 }

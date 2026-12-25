@@ -402,17 +402,16 @@ namespace Hacs.Sim.Physics
                 else
                 {
                     double u = (((horse.Stride + PhaseOf(gait.Phase, leg.Key)) % 1) + 1) % 1;
-                    double reach = Js.Sign(Js.Or(horse.Speed, 1)) * stride / 2;
+                    // (Coming to a halt it steps shorter and lower: at the last of the walk its feet are down and under it, not dropped there.)
+                    double reach = Js.Sign(Js.Or(horse.Speed, 1)) * stride / 2 * (1 - stands);
                     double along;
                     double lift = 0;
-                    // (Coming to a halt it lifts its feet less and less: at the last of the walk they are down, not dropped there.)
-                    double lifts = SpecRobot(horse) ? 1 : Js.Max(0, Js.Min(1, (Math.Abs(horse.Speed) - t.Gaits[0].UpTo) / (StandsFrom - t.Gaits[0].UpTo)));
                     if (u < gait.Duty) along = reach * (1 - 2 * (u / gait.Duty));
                     else
                     {
                         double s = (u - gait.Duty) / (1 - gait.Duty);
                         along = -reach + 2 * reach * s;
-                        lift = JsMath.Sin(Math.PI * s) * SwingLift(horse) * lifts;
+                        lift = JsMath.Sin(Math.PI * s) * SwingLift(horse) * (1 - stands);
                     }
                     hoof = new[] { root[0] + along + stands * Stood(horse, i) * W, 0.03 * W + lift, root[2] };
                 }
