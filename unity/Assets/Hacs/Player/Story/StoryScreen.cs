@@ -23,6 +23,8 @@ namespace Hacs.Player
         private BattleHud _hud;
         /// <summary>A press let go within this is a short one (s); held this long, the deed is done quietly.</summary>
         public const float ShortPress = 0.25f, QuietHold = 1.8f;
+        private bool _pauseWas;
+        private int _leftAsked;
         private float _handAt = -1f;
         private bool _handDone;
         private int _saves, _bouts = -1, _deaths, _told = -1;
@@ -80,14 +82,26 @@ namespace Hacs.Player
                 if (view.Ended == null) StoryHost.Keep(Story, view.Save);
             }
 
+            // the night as it stands, for the file when the player leaves: asked as the pause opens, kept when it comes (null: somebody is after him, the last fire's stays)
+            bool pauseNow = _hud != null && _hud.PauseOpen;
+            if (pauseNow && !_pauseWas && view.Ended == null) StoryHost.Wire.RequestLeft();
+            _pauseWas = pauseNow;
+            if (view.LeftAsked != _leftAsked)
+            {
+                _leftAsked = view.LeftAsked;
+                if (view.Left != null && view.Ended == null) StoryHost.Keep(Story, view.Left);
+            }
+
             // a new bout (a rest, a waking): the dark over the change, and why
             if (view.Bouts != _bouts)
             {
                 if (_bouts >= 0)
                 {
-                    _darkAt = now;
+                    // (the same world shown anew, somebody dressed otherwise: a short dark and no word; a rest or a waking: the long dark and why)
+                    bool clothes = view.Why == "clothes";
+                    _darkAt = clothes ? now - DarkFor * 0.6f : now;
                     _lookAt = now + 0.4f;
-                    Note(Ui(view.Deaths > _deaths ? "story.wake" : "story.rested"), 5f);
+                    if (!clothes) Note(Ui(view.Why == "wake" || view.Deaths > _deaths ? "story.wake" : "story.rested"), 5f);
                 }
                 else if (StoryHost.Continued) Note(Ui("story.continued"), 6f);
                 _bouts = view.Bouts;
@@ -111,7 +125,8 @@ namespace Hacs.Player
                 string text = Say(told.Word);
                 if (string.IsNullOrEmpty(text)) continue;
                 _lines.Add(text);
-                _until.Add(now + LineFor + 0.04f * text.Length);
+                // (what he looks at or reads is longer than what is said, and stays so)
+                _until.Add(now + (told.Type == "look" ? LineFor * 1.6f : LineFor) + 0.04f * text.Length);
             }
             while (_lines.Count > 0 && (now > _until[0] || _lines.Count > 2)) { _lines.RemoveAt(0); _until.RemoveAt(0); }
 
@@ -214,7 +229,23 @@ namespace Hacs.Player
 
             if (view.Ended != null)
             {
-                GUI.Label(new Rect(0, h * 0.36f, w, 60 * scale), Say("end." + view.Ended) ?? view.Ended, _end);
+                GUI.Label(new Rect(0, h * 0.24f, w, 60 * scale), Say("end." + view.Ended) ?? view.Ended, _end);
+                // (the ending's card: its lines read from what he did, "{n}" how often he fell)
+                if (view.Card != null)
+                {
+                    float cardWide = Mathf.Min(w * 0.7f, 860f * scale);
+                    TextAnchor was = _line.alignment;
+                    _line.alignment = TextAnchor.UpperCenter;
+                    float y = h * 0.24f + 84 * scale;
+                    for (int i = 0; i < view.Card.Length; i++)
+                    {
+                        string text = (Say(view.Card[i]) ?? view.Card[i]).Replace("{n}", view.Deaths.ToString());
+                        float high = _line.CalcHeight(new GUIContent(text), cardWide);
+                        GUI.Label(new Rect((w - cardWide) / 2f, y, cardWide, high), text, _line);
+                        y += high + 10 * scale;
+                    }
+                    _line.alignment = was;
+                }
                 if (!paused) Prompt(new[] { Ui("story.leave") }, w, h, scale);
                 return;
             }
@@ -249,6 +280,23 @@ namespace Hacs.Player
                 if (view.Held != null)
                     for (int i = 0; i < view.Held.Length; i++)
                         GUI.Label(new Rect(listLeft, listTop + (i + 1) * 24 * scale, w * 0.4f, 22 * scale), Say("item." + view.Held[i]) ?? view.Held[i], _small);
+                // (what he has looked at and read: its name, and the text under it, at the right)
+                if (view.Found != null && view.Found.Length > 0)
+                {
+                    float foundLeft = w * 0.62f, foundWide = w * 0.36f - 22 * scale, y = h * 0.16f;
+                    bool wrapped = _small.wordWrap;
+                    _small.wordWrap = true;
+                    for (int i = Mathf.Max(0, view.Found.Length - 8); i < view.Found.Length && y < h - 90 * scale; i++)
+                    {
+                        string name = Say("look." + view.Found[i] + ".name") ?? view.Found[i], text = Say("look." + view.Found[i]) ?? "";
+                        GUI.Label(new Rect(foundLeft, y, foundWide, 22 * scale), name, _area);
+                        y += 26 * scale;
+                        float high = _small.CalcHeight(new GUIContent(text), foundWide);
+                        GUI.Label(new Rect(foundLeft, y, foundWide, high), text, _small);
+                        y += high + 12 * scale;
+                    }
+                    _small.wordWrap = wrapped;
+                }
                 return;
             }
             if (view.Prompt != null && !view.Down)

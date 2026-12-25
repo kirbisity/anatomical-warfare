@@ -229,13 +229,14 @@ namespace Hacs.Player
             {
                 // (an iron cup on a bracket at head height, its fire burnt low: a small flame and a short warm light, with shadows, so what stands by it has a shape)
                 double cx = lamp.At[0], cz = lamp.At[1];
-                _kit.Box("darkwood", At(cx, floor + 1.55, cz), new Vector3(0.16f, 0.1f, 0.16f), 0f);
-                _kit.Box("darkwood", At(cx + 0.14, floor + 1.5, cz), new Vector3(0.26f, 0.04f, 0.04f), 0f);
-                _fires.Add(At(cx, floor + 1.68, cz));
+                // (the kit's own cresset, hung from the wall the light's "facing" looks out of: pi, a wall east of it, where the data says nothing)
+                _iron ??= new TownMesh();
+                ScotsKit.Cresset(_iron, Hacs.Sim.SimSpace.Z, new ScotsStyle(), cx + 0.42, floor + 1.9, cz, Math.PI, true);
+                _fires.Add(At(cx, floor + 2.05, cz));
                 _fireSizes.Add(0.3f);
                 var cup = new GameObject("story light " + index + " cresset") { hideFlags = HideFlags.DontSave };
                 cup.transform.SetParent(transform, false);
-                cup.transform.localPosition = At(cx - 0.3, floor + 1.8, cz);
+                cup.transform.localPosition = At(cx - 0.3, floor + 2.1, cz);
                 Light low = cup.AddComponent<Light>();
                 low.type = LightType.Point;
                 low.color = new Color(1f, 0.5f, 0.2f);
