@@ -92,18 +92,17 @@ namespace Hacs.Player
             }
             _kit.Begin("story lights");
             for (int i = 0; i < _place.Lights.Count; i++) Lamp(_place.Lights[i], i);
-            if (_iron != null) _kit.Lay("story braziers", _iron);
             // (the windlass where the story has one: two oak cheeks, the drum between them with its bars, by the wall)
             foreach (StorySpot spot in _place.Spots)
             {
                 if (spot.Kind != "act" || spot.Id != "windlass") continue;
-                double wx = spot.At[0] + 0.5, wz = spot.At[1], wy = spot.Y ?? FloorAt(wx, wz);
-                _kit.Box("darkwood", At(wx, wy, wz - 0.55), new Vector3(0.5f, 1.15f, 0.14f), 0f);
-                _kit.Box("darkwood", At(wx, wy, wz + 0.55), new Vector3(0.5f, 1.15f, 0.14f), 0f);
-                _kit.Box("darkwood", At(wx, wy + 0.72, wz), new Vector3(0.3f, 0.3f, 1.0f), 0f);
-                _kit.Box("darkwood", At(wx, wy + 0.42, wz - 0.3), new Vector3(0.06f, 0.9f, 0.06f), 0f);
-                _kit.Box("darkwood", At(wx - 0.42, wy + 0.84, wz + 0.3), new Vector3(0.9f, 0.06f, 0.06f), 0f);
+                // (the kit's windlass against the wall east of the spot: frame, drum with its chain's turns and hand bars, the chain going up to its sheave under the vault;
+                // drawn whole and still: the turning drum is a later look)
+                double wz = spot.At[1], wy = spot.Y ?? FloorAt(spot.At[0], wz), wall = spot.At[0] + 1.4;
+                _iron ??= new TownMesh();
+                ScotsKit.Windlass(_iron, Hacs.Sim.SimSpace.Z, new ScotsStyle(), wall, wy, wz, Math.PI, 4.0, drum: true);
             }
+            if (_iron != null) _kit.Lay("story ironwork", _iron);
             _kit.Build(transform);
             // (the night's low cloud: a plain unlit layer over the place)
             if (PlaceHours.Hour == "night") ScotsSky.Stand(transform);
