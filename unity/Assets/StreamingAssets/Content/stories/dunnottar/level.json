@@ -54,6 +54,7 @@
     "high"
   ],
   "minds": {
+    "rain_hush": 0.7,
     "coat": {
       "item": "coat",
       "close": 3,

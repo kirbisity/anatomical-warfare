@@ -153,7 +153,7 @@ namespace Hacs.Story.Tests
             signs.Harness = 1;
             signs.Speed = 4;
             signs.Running = true;
-            Assert.That(stage.Minds.Noise(signs), Is.GreaterThan(stage.Minds.Config.Run), "a harness is heard further");
+            Assert.That(stage.Minds.Noise(stage.World, signs), Is.GreaterThan(stage.Minds.Config.Run), "a harness is heard further");
             // Through a wall a sound carries half as far.
             stage.Minds.Speed = 4;
             Put(stage, null, 4, -8, East);

@@ -18,12 +18,16 @@ namespace Hacs.Story
         public double[] At;
         public double[] Size;
         public double[] Y;
+        /// <summary>A box of ground that sounds (the place's "noise"): how many times as far a step on it is heard as on plain ground (bones 2, soft earth 0.5).</summary>
+        public double Loud = 1;
+        public string Name;
 
         public bool Holds(double x, double z, double y) =>
             Math.Abs(x - At[0]) <= Size[0] / 2 && Math.Abs(z - At[1]) <= Size[1] / 2 && (Y == null || (y >= Y[0] && y <= Y[1]));
 
         public static StoryBox Of(DataNode node) =>
-            new StoryBox { At = StoryPlace.Numbers(node["at"]), Size = StoryPlace.Numbers(node["size"]), Y = node.Has("y") ? StoryPlace.Numbers(node["y"]) : null };
+            new StoryBox { At = StoryPlace.Numbers(node["at"]), Size = StoryPlace.Numbers(node["size"]), Y = node.Has("y") ? StoryPlace.Numbers(node["y"]) : null,
+                Loud = node.Has("loud") ? node["loud"].Number() : 1, Name = node.Has("name") ? node["name"].Text() : null };
     }
 
     /// <summary>A door of the world: the gate that stands in a gated link, shut until the link stands open (StoryRules.StandsOpen).</summary>
@@ -80,6 +84,8 @@ namespace Hacs.Story
         public readonly OrderedMap<string, List<StoryBox>> Regions = new OrderedMap<string, List<StoryBox>>();
         /// <summary>Where the rain does not reach: under a floor or a vault (a footprint and the heights it holds; a wall walk over it is open).</summary>
         public readonly List<StoryBox> Covered = new List<StoryBox>();
+        /// <summary>The ground that sounds under a foot (bones, gravel, soft earth): boxes with a loudness; elsewhere 1.</summary>
+        public readonly List<StoryBox> Noise = new List<StoryBox>();
         public readonly List<SectionTerrain> Ground = new List<SectionTerrain>();
         public readonly List<StoryDoor> Doors = new List<StoryDoor>();
         public readonly List<StorySpot> Spots = new List<StorySpot>();
@@ -99,6 +105,7 @@ namespace Hacs.Story
                 else boxes.Add(StoryBox.Of(region.Value));
                 place.Regions[region.Key] = boxes;
             }
+            if (root.Has("noise")) for (int i = 0; i < root["noise"].Count; i++) place.Noise.Add(StoryBox.Of(root["noise"][i]));
             if (root.Has("covered")) for (int i = 0; i < root["covered"].Count; i++) place.Covered.Add(StoryBox.Of(root["covered"][i]));
             for (int i = 0; i < root["ground"].Count; i++) place.Ground.Add(Solid(root["ground"][i]));
             if (root.Has("doors"))
@@ -145,6 +152,7 @@ namespace Hacs.Story
             StartFacing = StorySpace.Yaw(StartFacing);
             foreach (KeyValuePair<string, List<StoryBox>> region in Regions)
                 for (int i = 0; i < region.Value.Count; i++) region.Value[i].At = StorySpace.Ground(region.Value[i].At[0], region.Value[i].At[1]);
+            for (int i = 0; i < Noise.Count; i++) Noise[i].At = StorySpace.Ground(Noise[i].At[0], Noise[i].At[1]);
             for (int i = 0; i < Covered.Count; i++) Covered[i].At = StorySpace.Ground(Covered[i].At[0], Covered[i].At[1]);
             for (int i = 0; i < Ground.Count; i++)
             {
@@ -198,6 +206,13 @@ namespace Hacs.Story
 
         /// <summary>The light at a point: the area's own, lifted by the lights that reach it (each falls off to nothing at its reach).</summary>
         /// <summary>Whether a point is under cover (the rain does not reach it).</summary>
+        /// <summary>The ground under a foot there, as it sounds: the last box of the place's noise that holds the point (a later one lies on an earlier); null for plain ground.</summary>
+        public StoryBox NoiseAt(double x, double z, double y)
+        {
+            for (int i = Noise.Count - 1; i >= 0; i--) if (Noise[i].Holds(x, z, y)) return Noise[i];
+            return null;
+        }
+
         public bool CoveredAt(double x, double z, double y)
         {
             for (int i = 0; i < Covered.Count; i++) if (Covered[i].Holds(x, z, y)) return true;

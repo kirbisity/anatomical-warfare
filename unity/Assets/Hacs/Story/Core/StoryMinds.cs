@@ -22,6 +22,14 @@ using Hacs.Sim.Physics;
 namespace Hacs.Story
 {
     /// <summary>The minds' tuning; every value may be set in the level's file (`minds`).</summary>
+    /// <summary>A step of the watch that the player hears: whose, where, how near to full (1 at his ear, 0 at the edge of hearing), and the ground's name (null: plain).</summary>
+    public sealed class StoryStep
+    {
+        public string Id;
+        public double X, Z, Near;
+        public string Ground;
+    }
+
     public sealed class StoryMindsConfig
     {
         /// <summary>Seconds between a man's looks.</summary>
@@ -40,6 +48,8 @@ namespace Hacs.Story
         public double Walk = 5, Run = 15, RunSpeed = 2.6, Still = 0.25;
         /// <summary>A harness of `HarnessFull` kg and more is heard `1 + HarnessGain` times as far.</summary>
         public double HarnessGain = 0.6, HarnessFull = 25;
+        /// <summary>The share of a step's reach that rain leaves (the level's one number, minds.rain_hush; 1: rain covers nothing).</summary>
+        public double RainHush = 0.7;
         /// <summary>The share of a sound that comes through a wall.</summary>
         public double ThroughWall = 0.5;
         /// <summary>How far a shout carries (m).</summary>
@@ -68,6 +78,7 @@ namespace Hacs.Story
                 {
                     case "every": c.Every = row.Value.Number(); break;
                     case "range": c.Range = row.Value.Number(); break;
+                    case "rain_hush": c.RainHush = row.Value.Number(); break;
                     case "cone": c.Cone = row.Value.Number(); break;
                     case "near": c.Near = row.Value.Number(); break;
                     case "dark": c.Dark = row.Value.Number(); break;
@@ -144,7 +155,7 @@ namespace Hacs.Story
         /// <summary>The minds of a place's men, each at his post. The men are the world's fighters after the player, in the place's order.</summary>
         public static StoryMinds Make(StoryLevel level, StoryPlace place, World world)
         {
-            var minds = new StoryMinds(StoryMindsConfig.Of(level.Minds));
+            var minds = new StoryMinds(StoryMindsConfig.Of(level.Minds)) { Place = place, Rain = level.Settings.Rain };
             for (int i = 0; i < place.Men.Count; i++)
             {
                 StoryMan man = place.Men[i];
@@ -153,6 +164,10 @@ namespace Hacs.Story
             minds.Hold(world);
             return minds;
         }
+
+        /// <summary>The place whose ground sounds under a foot, and whether it rains on it (rain covers a share of every step).</summary>
+        public StoryPlace Place;
+        public bool Rain;
 
         /// <summary>The mind of the man of that id; null for none.</summary>
         public StoryMind Of(string id) => Minds.Find(m => m.Id == id);
@@ -267,6 +282,40 @@ namespace Hacs.Story
             return pace * (1 + Config.HarnessGain * signs.Harness);
         }
 
+        /// <summary>How far a step is heard (m): by its pace and the harness on the man (0 to 1), times the ground it falls on, less what the rain covers.</summary>
+        public double Step(double speed, bool running, double harness, Fighter on)
+        {
+            if (speed < Config.Still) return 0;
+            double pace = running ? Config.Run : Config.Walk * Math.Min(1, speed / 1.4);
+            StoryBox ground = Place?.NoiseAt(X(on), Z(on), Feet(on) + 0.5);
+            return pace * (1 + Config.HarnessGain * harness) * (ground?.Loud ?? 1) * (Rain ? Config.RainHush : 1);
+        }
+
+        /// <summary>How far the player's step is heard now, where he stands.</summary>
+        public double Noise(World world, StorySigns signs) => Step(signs.Speed, signs.Running, signs.Harness, world.Fighters[0]);
+
+        /// <summary>The steps of the watch that reach the player's ear now, the nearest first: each man walking, by the same rule as his own step.</summary>
+        public List<StoryStep> Steps(World world)
+        {
+            var steps = new List<StoryStep>();
+            Fighter me = world.Fighters[0];
+            foreach (StoryMind mind in Minds)
+            {
+                if (mind.Fighter >= world.Fighters.Count) continue;
+                Fighter man = world.Fighters[mind.Fighter];
+                if (man.V == null || man.State == "out") continue;
+                double vx = man.V[P.Pelvis * 3], vz = man.V[P.Pelvis * 3 + 2], speed = Math.Sqrt(vx * vx + vz * vz);
+                GearTraits gear = man.Body?.Gear;
+                double reach = Step(speed, speed >= Config.RunSpeed, gear == null ? 0 : Math.Min(1, gear.ExtraMass / Config.HarnessFull), man);
+                if (reach <= 0) continue;
+                double apart = Math.Sqrt((X(me) - X(man)) * (X(me) - X(man)) + (Z(me) - Z(man)) * (Z(me) - Z(man)));
+                if (apart > reach || !(apart <= reach * Config.ThroughWall || Line(world, man, me))) continue;
+                steps.Add(new StoryStep { Id = mind.Id, X = X(man), Z = Z(man), Near = 1 - apart / reach, Ground = Place?.NoiseAt(X(man), Z(man), Feet(man) + 0.5)?.Name });
+            }
+            steps.Sort((a, b) => b.Near.CompareTo(a.Near));
+            return steps;
+        }
+
         /// <summary>Whether this man hears the player now, as something to look into.</summary>
         public bool Hears(World world, StoryFacts facts, StoryMind mind)
         {
@@ -275,7 +324,7 @@ namespace Hacs.Story
             if (BowlPasses(mind, signs)) return false;
             // (A man in the coat, walking, sounds like the relief.)
             if (CoatWorks(signs)) return false;
-            double noise = Noise(signs);
+            double noise = Noise(world, signs);
             if (noise <= 0) return false;
             double apart = Math.Sqrt((X(me) - X(fighter)) * (X(me) - X(fighter)) + (Z(me) - Z(fighter)) * (Z(me) - Z(fighter)));
             if (apart > noise) return false;

@@ -30,6 +30,8 @@ namespace Hacs.Story
         public int Deaths;
         /// <summary>The ending reached (its word is "end." + this), or null.</summary>
         public string Ended;
+        /// <summary>The steps of the watch he hears now, the nearest first (a man coming over bones is heard from further).</summary>
+        public StoryStep[] Steps;
         /// <summary>Somebody of the watch is after him now.</summary>
         public bool Hunted;
         /// <summary>The last save's text and its number (it rises with every save): the screen keeps the newest.</summary>
@@ -179,7 +181,7 @@ namespace Hacs.Story
                 Story = run.Level.Id, Area = run.Facts.Area, Prompt = prompt, Told = told, ToldFrom = from + 1,
                 Bell = StoryClock.BellOfDay(run.Level, run.Facts), Bells = run.Level.Settings.Bells, Tide = StoryClock.Tide(run.Level, run.Facts),
                 Down = run.Down, Deaths = run.Facts.Deaths, Ended = run.Ended?.Id, Hunted = run.Stage.Minds.AnyAlert(),
-                Save = _saved, Saves = _saves, Bouts = _bouts, Open = open.ToArray(),
+                Save = _saved, Saves = _saves, Bouts = _bouts, Open = open.ToArray(), Steps = run.Stage.Minds.Steps(run.Stage.World).ToArray(),
                 Lit = run.Stage.Place.LitAt(run.Level, me.X[Hacs.Sim.P.Pelvis * 3], me.X[Hacs.Sim.P.Pelvis * 3 + 2], me.X[Hacs.Sim.P.Pelvis * 3 + 1] - 0.4),
             });
         }

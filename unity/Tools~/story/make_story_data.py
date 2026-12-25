@@ -75,7 +75,7 @@ level["settings"] = collections.OrderedDict([
     ("men_most", 12),
     ("context", ["act", "take", "open", "rest", "wait"])])   # the one context action: the first of these there is to do
 level["tides"] = D["states"]["tide"]["values"]
-level["minds"] = collections.OrderedDict(coat=collections.OrderedDict(item="coat", close=3, lit=0.5), bowl=collections.OrderedDict(item="bowl"), helmet=collections.OrderedDict(cone=50, range=7, freed="brother_free"))
+level["minds"] = collections.OrderedDict(rain_hush=0.7, coat=collections.OrderedDict(item="coat", close=3, lit=0.5), bowl=collections.OrderedDict(item="bowl"), helmet=collections.OrderedDict(cone=50, range=7, freed="brother_free"))
 level["items"] = []
 for it in D["items"]:
     level["items"].append(collections.OrderedDict(id=it["id"], at=it["at"], gates=it["gates"]))
