@@ -29716,9 +29716,9 @@
    "area": "greatchamber",
    "preset": "dunnottarMatchlock",
    "post": [
-    195.8,
+    195.5,
     50.0,
-    44.6
+    43.4
    ],
    "facing": 0.0,
    "outfit": [
@@ -29732,9 +29732,9 @@
    "area": "greatchamber",
    "preset": "dunnottarSoldier",
    "post": [
-    192.0,
+    191.8,
     50.0,
-    44.6
+    43.4
    ],
    "facing": 0.0,
    "outfit": [
