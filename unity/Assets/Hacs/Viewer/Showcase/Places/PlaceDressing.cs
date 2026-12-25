@@ -117,6 +117,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "mobei:ming camp": SteppeCamp(); break;
                 case "mobei:post fort": SteppeFort(); break;
                 case "mobei:scarp face": ScarpFace(); break;
+                case "carrhae:baggage": Baggage(64, true); break;
                 case "canaltown:town": Canal(); break;
                 case "canaltown:market": break;   // (in the town's own mesh: CanalTown.Square asks PlaceVariants for it)
                 default: throw new InvalidOperationException("no dressing piece " + name + " at " + Key);
@@ -142,7 +143,6 @@ namespace Hacs.Viewer.Showcase.Places
                 case "agincourt": Village("tudor", 45, 5, false); Baggage(30, true); break;
                 case "cerignola": Masserie(); Vines(); break;
                 case "catalaunian": WagonLaager(6, true); Camp(6); break;
-                case "carrhae": MudVillage(110, true); Beehives(40, 10); Baggage(64, true); Trunks(10); break;
                 case "plain": Trunks(8); Farmyard(); LoneTree(-52f, _hz + 75f, 1f); LoneTree(80f, _hz + 130f, 0.8f); break;
                 // (the landscape layer's buildings on: the web's own Lingnan row and hill forts (PlaceLandscape.PlannedSites) in place of the stand-in village)
                 case "pearlRiver": if (!Builds) Village("jiangnan", 30, 6, false, far: true); if (!PlaceLandscape.SeaGivesWay(Key)) Paddies(); break;

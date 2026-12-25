@@ -12,7 +12,7 @@ namespace Hacs.Content
         /// <summary>The content pack's file of the sandbox's opening.</summary>
         public const string File = "tables/sandbox.json";
 
-        /// <summary>The places the sandbox offers, in the file's order.</summary>
+        /// <summary>The places the sandbox offers, in the file's order, and Unity's own after them (inside Pyongyang).</summary>
         public readonly IReadOnlyList<string> Places;
         /// <summary>The most men a side may have.</summary>
         public readonly int MaxPerSide;
@@ -30,6 +30,8 @@ namespace Hacs.Content
             DataNode list = table["places"];
             for (int i = 0; i < list.Count; i++) places.Add(list[i].Text());
             if (places.Count == 0) throw new FormatException(list.Path + ": the sandbox offers no place");
+            // (Unity's own ground, which the page's list has not)
+            if (!places.Contains(CustomBattles.TownInside)) places.Add(CustomBattles.TownInside);
             Places = places;
             MaxPerSide = table["caps"]["side"].Int();
             if (MaxPerSide < 1) throw new FormatException(table["caps"]["side"].Path + ": a side may have at least one man");

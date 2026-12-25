@@ -1427,6 +1427,10 @@
     "en": "Before the walls of Pyongyang",
     "zh": "平壤城下"
   },
+  "page.place.pyongyangtown": {
+    "en": "Inside Pyongyang",
+    "zh": "平壤城内"
+  },
   "page.standStill": {
     "en": "Stand still",
     "zh": "站桩"

@@ -51,6 +51,7 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["shopwood"] = new Surface("weathered_planks", new Color(0.5f, 0.37f, 0.25f), 1.4f, 0.75f, 1f) { Shaded = true, Age = 0.4f, AgeTint = new Color(0.95f, 0.85f, 0.75f, 1f) };
             Surfaces["quaystone"] = new Surface("large_sandstone_blocks_01", new Color(0.5f, 0.53f, 0.54f), 2.6f, 0.9f, 1.2f) { Shaded = true, Age = 0.9f, AgeTint = new Color(0.6f, 0.6f, 0.56f, 1f), DampFrom = 0.25f, DampGain = 2.4f, AgeBroad = 0.8f };
             Surfaces["quayslab"] = new Surface("large_sandstone_blocks_01", new Color(0.62f, 0.65f, 0.66f), 3.2f, 0.8f, 0.8f) { Shaded = true, Age = 0.6f, AgeTint = new Color(0.68f, 0.68f, 0.65f, 1f), AgeBroad = 0.5f };
+            Surfaces["carvedstone"] = new Surface("large_sandstone_blocks_01", new Color(0.64f, 0.63f, 0.58f), 1.8f, 0.85f, 0.7f) { Shaded = true, Age = 0.45f, AgeTint = new Color(0.66f, 0.66f, 0.6f, 1f) };
             Surfaces["moss"] = new Surface("large_sandstone_blocks_01", new Color(0.2f, 0.27f, 0.15f), 2.6f, 0.7f, 1.2f) { Shaded = true, Age = 0.7f, AgeTint = new Color(0.6f, 0.7f, 0.5f, 1f) };
             Surfaces["oldpaper"] = new Surface("painted_plaster_wall", new Color(0.3f, 0.27f, 0.22f), 2f, 1f, 0.2f);
             Surfaces["redpaper"] = new Surface("painted_plaster_wall", new Color(0.62f, 0.12f, 0.07f), 1f, 0.9f, 0.2f);
@@ -78,7 +79,7 @@ namespace Hacs.Viewer.Showcase.Places
             // a card's works (12-22, PlaceWorks): fresh-cut points, wet clay
             Surfaces["cutwood"] = new Surface("weathered_planks", new Color(1.15f, 0.95f, 0.66f), 1.2f, 0.9f, 0.7f);
             // (Qi Jiguang's breastwork: rammed earth, a grey-brown clay; the kit's "earth" (0.3 over a dark scan) is a black slab among grey flags)
-            Surfaces["rammedearth"] = new Surface("Ground054", new Color(0.68f, 0.63f, 0.58f), 0.7f, 1f, 1.5f) { Shaded = true };
+            Surfaces["rammedearth"] = new Surface("Ground054", new Color(0.68f, 0.6f, 0.5f), 0.7f, 1f, 1.5f) { Shaded = true };   // (dry clay, paler than the wet flags: the browner one read as carved wood beside the houses' boards)
             Surfaces["edgestrip"] = new Surface("Ground054", new Color(1.5f, 1.05f, 0.2f), 1f, 0.8f, 0.8f);
             Surfaces["mire"] = new Surface("Ground054", new Color(0.3f, 0.25f, 0.19f), 2.2f, 0.45f, 1.2f) { Shaded = true };
             CoastSurfaces();

@@ -96,6 +96,17 @@ namespace Hacs.Sim.AI
             scratch.FocusOptionsFor = d;
         }
 
+        // (Both made once for the world's tables: no reader writes them.)
+        private static AiScratch RideOptionsOf(AiData d, World world)
+        {
+            AiScratch scratch = world.Engine.Ai.Scratch;
+            if (scratch.RideOptionsFor == d) return scratch;
+            scratch.RideOptions = RidesOf(d);
+            scratch.PlainRide = RideWith(d);
+            scratch.RideOptionsFor = d;
+            return scratch;
+        }
+
         private static DoctrineRideOptions RidesOf(AiData d) => new DoctrineRideOptions
         {
             Ride = (inWorld, rider, foe, ridden, step, with) => RidingFns.Ride(d, inWorld, rider, foe, ridden, step, with),
@@ -238,11 +249,11 @@ namespace Hacs.Sim.AI
                     return;
                 }
                 // His pod's doctrine (doctrine.js: the alpha's reserve and cycle charge, the gamma's ride round the flank).
-                if (DoctrineFns.DoctrineRide(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, RidesOf(d))) return;
+                if (DoctrineFns.DoctrineRide(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, RideOptionsOf(d, world).RideOptions)) return;
                 // A wing of horse stands on the flank until it is released (formation.js moveWings).
                 if (fighter.Wing?.Held == true) RidingFns.HoldWing(fighter, world.Time);
                 else
-                    RidingFns.Ride(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, RideWith(d));
+                    RidingFns.Ride(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, RideOptionsOf(d, world).PlainRide);
                 return;
             }
             // :4721
