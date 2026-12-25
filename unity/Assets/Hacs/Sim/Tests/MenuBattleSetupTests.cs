@@ -53,5 +53,15 @@ namespace Hacs.Sim.Tests
             foreach (Fighter gun in guns) // js-for-of
                 Assert.That(others.Any(f => At(f)[0] < At(gun)[0] && Math.Abs(At(f)[1] - At(gun)[1]) < 0.7), Is.False, "nobody of his own but another gunner before him, " + At(gun)[1].ToString("F1") + " m from the middle");
         }
+
+        /// <summary>Pescara's men shot from the hedges each as he was ready, not by ranks; and the Landsknechts who met the French foot were the more.</summary>
+        [Test]
+        public void AtPaviaTheArquebusiersShootAsTheyAreReady()
+        {
+            World world = BodyDumpBench.Started("pavia", 1, out ControlPlay _, out SimHost _);
+            Assert.That(world.Formations["blue"].Drill.AtWill, Is.True);
+            int french = world.Fighters.Count(f => f.Corner == "red" && f.Mount == null), landsknechts = world.Fighters.Count(f => f.Corner == "blue" && f.Mount == null && !Shoots(f));
+            Assert.That(landsknechts, Is.GreaterThanOrEqualTo(french));
+        }
     }
 }
