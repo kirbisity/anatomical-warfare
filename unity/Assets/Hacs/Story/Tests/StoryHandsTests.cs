@@ -288,6 +288,7 @@ namespace Hacs.Story.Tests
                 else Assert.That(up, Is.GreaterThan(0.8), id + " has his weapon upright by him, not levelled");
             }
             Fighter seen = stage.Man("gate-1");
+            Near(run, "gate-1", 5, 0);
             stage.Minds.Rise(stage.World, "gate-1");
             Advance(run, 1.2);
             Assert.That(StageCalm.AtEase(seen), Is.LessThan(0.3), "and is on his guard within a second of noticing");

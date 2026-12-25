@@ -147,6 +147,8 @@ namespace Hacs.Story
         /// <summary>The sea a man can go into; null where there is none (what is under the place's `sea` is lost ground).</summary>
         public StoryWater Water;
         public string Id;
+        /// <summary>What each of the ground's solids is made of, by its place in the list (null: not said, plain stone).</summary>
+        public readonly List<string> Stones = new List<string>();
         /// <summary>Where the place's bell hangs [x, y, z] (a part's `bell`); null: it has none.</summary>
         public double[] Hung;
         public double? Sea;
@@ -217,7 +219,11 @@ namespace Hacs.Story
             if (root.Has("bell")) place.Hung = Numbers(root["bell"]);
             if (root.Has("pools")) for (int i = 0; i < root["pools"].Count; i++) place.Pools.Add(StoryBox.Of(root["pools"][i]));
             if (root.Has("covered")) for (int i = 0; i < root["covered"].Count; i++) place.Covered.Add(StoryBox.Of(root["covered"][i]));
-            for (int i = 0; i < root["ground"].Count; i++) place.Ground.Add(Solid(root["ground"][i]));
+            for (int i = 0; i < root["ground"].Count; i++)
+            {
+                place.Ground.Add(Solid(root["ground"][i]));
+                place.Stones.Add(root["ground"][i].Has("stone") ? root["ground"][i]["stone"].Text() : null);
+            }
             if (root.Has("doors"))
                 for (int i = 0; i < root["doors"].Count; i++)
                 {

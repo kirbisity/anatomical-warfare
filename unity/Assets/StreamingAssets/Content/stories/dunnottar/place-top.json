@@ -4,6 +4,11 @@
  "id": "dunnottar",
  "slice": 3,
  "sea": 1.0,
+ "bell": [
+  180.45,
+  55.6,
+  -8.5
+ ],
  "areas": {
   "masonstair": [
    {

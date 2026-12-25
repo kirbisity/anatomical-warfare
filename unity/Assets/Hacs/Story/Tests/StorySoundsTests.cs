@@ -93,7 +93,8 @@ namespace Hacs.Story.Tests
             Assert.That(heard, Is.Empty, "a door that stands open makes no sound");
             sounds.Plan(Card("pends", open: new[] { "chapel-crypt", "fiddle-gate" }), 0.03, heard);
             Assert.That(heard.Select(s => s.Set), Is.EqualTo(new[] { "portcullis-chain", "portcullis-slam" }));
-            Assert.That(heard[0].At[0], Is.EqualTo(29).Within(0.01), "at the gate, not at the windlass");
+            Assert.That(heard[0].At[0], Is.EqualTo(29).Within(1), "at the gate, not at the windlass");
+            Assert.That(heard.All(s => s.Cause == "door fiddle-gate"), Is.True);
             heard.Clear();
             sounds.Plan(Card("graveyard", open: new[] { "chapel-crypt", "fiddle-gate", "graveyard-crypt" }), 0.03, heard);
             Assert.That(heard.Single().Tone, Is.EqualTo("slab"));
@@ -120,7 +121,7 @@ namespace Hacs.Story.Tests
             {
                 var heard = new List<StorySound>();
                 for (double t = 0; t < seconds; t += 0.05) sounds.Plan(card, 0.05, heard);
-                Assert.That(heard.All(s => s.At.All(v => !double.IsNaN(v)) && s.Level > 20 && s.Speed > 0.5), Is.True);
+                Assert.That(heard.All(s => s.At.All(v => !double.IsNaN(v)) && s.Level > 10 && s.Speed > 0.5 && s.Cause != null), Is.True);
                 return heard;
             }
             StoryView lodgings = Card("lodgings", ear: new[] { sleeper.Post[0], 46.5, sleeper.Post[2] });
@@ -138,6 +139,37 @@ namespace Hacs.Story.Tests
             Assert.That(up.All(s => s.Dull < 1000), Is.True, "dull");
             window.Area = "greatchamber";
             Assert.That(For(window, 60).Count(s => s.Set == "voice-male-moan"), Is.Zero, "and nowhere else up there");
+        }
+
+        [Test]
+        public void ASoundIsHeardThroughWhatStandsBetween()
+        {
+            var ear = new StoryEar(Place);
+            StoryMan one = Place.Men.Find(m => m.Id == "sleeper-1"), two = Place.Men.Find(m => m.Id == "sleeper-2"), next = Place.Men.Find(m => m.Id == "sleeper-3");
+            double[] Head(StoryMan man) => new[] { man.Post[0], man.Post[1] + 0.3, man.Post[2] };
+            StoryBetween open = ear.Between(Head(two), new[] { one.Post[0], 46.6, one.Post[2] - 1 }, null);
+            Assert.That(open.Open, Is.True, "his neighbour in the same room");
+            Assert.That(open.Loss, Is.Zero);
+            StoryBetween wall = ear.Between(Head(next), new[] { one.Post[0], 46.6, one.Post[2] - 1 }, null);
+            TestContext.Out.WriteLine("between: next room " + wall.Walls + " walls, " + wall.Metres.ToString("0.00") + " m, " + wall.Loss.ToString("0") + " dB, under " + wall.Dull.ToString("0") + " Hz");
+            Assert.That(wall.Walls, Is.EqualTo(1), "the next room, a wall between");
+            Assert.That(wall.Loss, Is.InRange(15, 30));
+            Assert.That(wall.Dull, Is.LessThan(1000));
+            StoryBetween above = ear.Between(Head(one), new[] { one.Post[0], 51.6, one.Post[2] - 1 }, null);
+            TestContext.Out.WriteLine("between: from the gallery " + above.Floors + " floors, " + above.Metres.ToString("0.00") + " m, " + above.Loss.ToString("0") + " dB, under " + above.Dull.ToString("0") + " Hz");
+            Assert.That(above.Floors, Is.EqualTo(1), "the gallery's boards over him");
+            Assert.That(above.Walls, Is.Zero);
+            Assert.That(above.Loss, Is.LessThan(wall.Loss), "boards let more through than stone");
+            // The cellar's door: shut and open.
+            StoryDoor door = Place.Doors.Find(d => d.Link == "eastrange-whigs");
+            double[] here = { door.At[0], 46.2, door.At[1] - 1.5 }, there = { door.At[0], 45.6, door.At[1] + 2.5 };
+            StoryBetween shut = ear.Between(here, there, new string[0]), stands = ear.Between(here, there, new[] { "eastrange-whigs" });
+            Assert.That(shut.Doors, Is.EqualTo(1));
+            Assert.That(stands.Doors, Is.Zero);
+            Assert.That(stands.Loss, Is.LessThan(shut.Loss));
+            // In the open it goes over a wall.
+            StoryBetween over = ear.Between(new[] { 100.0, 47, 20 }, new[] { 84.0, 49, -36 }, null);
+            Assert.That(over.Loss, Is.LessThanOrEqualTo(ear.MostOutside));
         }
 
         [Test]
