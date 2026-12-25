@@ -323,6 +323,19 @@ namespace Hacs.Viewer.Showcase.Places
         };
 
         /// <summary>
+        /// The Pearl River's own day (Canton, May). It had no finish, the page's balance alone: three quarters of its light a sun the men did not show, the sky's
+        /// fill a ninth of it and the dome at 0.18, so no face under a shako could be read, the grass near black under a mid-grey sky, darker than Sanyuanli's
+        /// thunderstorm on the same ground. A soft, even day (tuned live at Canton's fixed view and among the men, with Sanyuanli beside it, which stays the darker):
+        /// the sky's fill two and a half times, the sun eased, the dome up and the frame a third of a stop. Its other numbers are a finish's defaults, which the
+        /// look report showed to be the place's own before (exposure, contrast, saturation, dome gain the same to the last figure).
+        /// </summary>
+        public static PlaceWeatherLook PearlDay = PearlDayLook();
+        private static PlaceWeatherLook PearlDayLook()
+        {
+            return new PlaceWeatherLook { Name = "pearl day", Exposure = 0.3f, FillGain = 2.5f, SunGain = 0.7f, Dome = 1.4f };
+        }
+
+        /// <summary>
         /// (next19) Clear, hazy and dry: the steppe under a high pale sky (the owner's references next18/ref/steppe-sun-behind.png and steppe-facing-sun.png): the sky washed
         /// out toward a milky horizon, the dust's haze over a low flat skyline, the dun ground warm but grey (no sepia, no lawn), the low sun's shadows long and its dust lit
         /// when the view faces it. Shared by every open-air place on a dry ground (planned in the Dust family: Tumu, the Gobi, Carrhae) and by the places that pick it
@@ -452,7 +465,7 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>The weathers with a finish of their own, by the weather's name (or "place:weather": that weather at one place only).</summary>
-        public static readonly Dictionary<string, PlaceWeatherLook> Named = new Dictionary<string, PlaceWeatherLook> { ["heavy"] = StormBreak, ["steppe"] = Steppe, ["night"] = BlueHour, ["mobei:clear"] = SteppeEdge };
+        public static readonly Dictionary<string, PlaceWeatherLook> Named = new Dictionary<string, PlaceWeatherLook> { ["heavy"] = StormBreak, ["steppe"] = Steppe, ["night"] = BlueHour, ["mobei:clear"] = SteppeEdge, ["pearlRiver:clear"] = PearlDay };
 
         /// <summary>(next19) The places that pick a finish by name over a clear sky of their own (the plain's open grassland under the steppe's dry haze).</summary>
         public static readonly Dictionary<string, string> Picks = new Dictionary<string, string> { ["plain"] = "steppe" };
