@@ -268,7 +268,12 @@ namespace Hacs.Player
             yield return Choose("armour");
             yield return On(Pads.ScopeName);
             yield return Trigger(false);
-            yield return Tap(GamepadButton.South, 0.6f);
+            string on = FocusName();
+            bool opened = false;
+            IEnumerator press = Tap(GamepadButton.South, 0.1f);
+            while (press.MoveNext()) { yield return press.Current; opened |= MenuRoot.Q("info-pop") != null; }
+            for (int i = 0; i < 30; i++) { yield return null; opened |= MenuRoot.Q("info-pop") != null; }
+            Note("A on " + on + (opened ? " opened its card" : " opened nothing") + (opened && MenuRoot.Q("info-pop") == null ? ", which closed again" : ""));
             yield return On("info-pop");
             yield return Tap(GamepadButton.East, 0.4f);
             yield return Steer(() => MenuRoot.Q<DropdownField>(), "a filter");
