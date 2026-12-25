@@ -197,6 +197,8 @@ namespace Hacs.Story
         /// <summary>While he searches where he stands: the way he looks (a yaw); null: his post's facing.</summary>
         public double? Watch;
         /// <summary>The search he is on (StorySearch); null: none.</summary>
+        /// <summary>He follows prints (StoryTracks); null: he does not.</summary>
+        public StoryTracker Tracker;
         public StorySearch Search;
         /// <summary>He kneels to look under something: his eyes are near the floor.</summary>
         public bool Kneels;
@@ -240,7 +242,7 @@ namespace Hacs.Story
             for (int i = 0; i < place.Men.Count; i++)
             {
                 StoryMan man = place.Men[i];
-                minds.Minds.Add(new StoryMind { Id = man.Id, Fighter = i + 1, Kind = man.Kind, Post = man.Post, Facing = man.Facing, Patrol = man.Patrol, Lantern = man.Lantern, Lies = man.Sleeps, State = man.Sleeps ? "sleep" : man.Patrol != null && man.Patrol.Count > 1 ? "patrol" : "post", Since = world.Time });
+                minds.Minds.Add(new StoryMind { Tracker = man.Tracks != null ? new StoryTracker { After = man.Tracks.Value } : null, Id = man.Id, Fighter = i + 1, Kind = man.Kind, Post = man.Post, Facing = man.Facing, Patrol = man.Patrol, Lantern = man.Lantern, Lies = man.Sleeps, State = man.Sleeps ? "sleep" : man.Patrol != null && man.Patrol.Count > 1 ? "patrol" : "post", Since = world.Time });
             }
             minds.Hold(world);
             return minds;
@@ -249,12 +251,21 @@ namespace Hacs.Story
         /// <summary>The searches of the place (StorySearch), and its sounds that are not steps.</summary>
         public readonly List<StorySearch> Searches = new List<StorySearch>();
         public readonly StorySounds Sounds = new StorySounds();
+        /// <summary>The player's prints in the snow, for who tracks.</summary>
+        public readonly StoryPrints Prints = new StoryPrints();
+        internal void Tell(World world, StoryMind mind, string what)
+        {
+            if (Log.Count >= 200) Log.RemoveAt(0);
+            Log.Add(world.Time.ToString("0.00", CultureInfo.InvariantCulture) + " " + mind.Id + " " + what);
+        }
         /// <summary>The player's breath; null where the level does not ask for it.</summary>
         public StoryBreath Breath;
         /// <summary>The player holds his breath now (the screen says).</summary>
         public bool HoldsBreath;
         private double _breathAt = double.NaN;
         private double _searchNext;
+
+        private bool Tracked => Minds.Exists(m => m.Tracker != null);
 
         /// <summary>The searches set on their courses: which course, by the night's seed and the deaths so far; where in it, by the fire he wakes at (null: the night's beginning).</summary>
         public void SetSearches(World world, int turn, string wake)
@@ -656,7 +667,7 @@ namespace Hacs.Story
             double noise = Noise(world, signs) * (mind.State == "sleep" ? Config.SleepHears : 1);
             // (his breath, where he moves less loudly than he breathes; a man who stands and listens hears both from further)
             if (Breath != null) noise = Math.Max(noise, Breath.Reach * Hush(me));
-            if (mind.Search != null && mind.State == "patrol" && mind.Search.Listening) noise *= Config.Listens;
+            if (mind.State == "patrol" && (mind.Search?.Listening ?? mind.Tracker?.Listening(world.Time) ?? false)) noise *= Config.Listens;
             if (noise <= 0) return false;
             double apart = Apart(me, fighter);
             if (apart > noise) return false;
@@ -672,6 +683,7 @@ namespace Hacs.Story
             Fighter me = world.Fighters[0];
             bool meUp = me.State != "out";
             Sounds.Step(world, place);
+            if (Tracked) Prints.Step(world);
             if (Config.Breath)
             {
                 Breath ??= new StoryBreath();
@@ -759,6 +771,7 @@ namespace Hacs.Story
                             if (Flat(fighter, new[] { mind.Post[0], mind.Post[2] }) > 0.7) Go(fighter, new[] { mind.Post[0], mind.Post[2] }, Config.HomePace, false);
                             else Set(world, mind, fighter, mind.Patrol != null && mind.Patrol.Count > 1 ? "patrol" : "post", "home");
                         }
+                        else if (mind.State == "patrol" && mind.Tracker != null && mind.Tracker.Move(world, this, mind, fighter)) { }
                         else if (mind.State == "patrol")
                         {
                             if (Flat(fighter, mind.Patrol[mind.Leg]) < 0.8) mind.Leg = (mind.Leg + 1) % mind.Patrol.Count;

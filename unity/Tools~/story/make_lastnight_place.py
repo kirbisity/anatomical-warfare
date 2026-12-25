@@ -248,8 +248,8 @@ def visit(seconds, back):
     """The pair's coming back to the family's house: their talk in the street, quiet at the gate; the light stays in the yard, west of the door, the other goes up on the veranda and stands before
     the door, and listens; then away through the gate. `back`: he turns round once more on the steps. (The light where it stands cannot fall through the door on him who lies by the quilts.)"""
     yard, door_at = [19.4, 24.4], [21.85, 25.95]
-    legs = [{"do": "talk", "at": [27, 6], "seconds": 5}, {"do": "talk", "at": [24.4, 7.6], "seconds": 2}]
-    legs += [{"do": "pass", "at": p} for p in flat(land.way([24.4, 8.6], yard)[:-1])]
+    legs = [{"do": "talk", "at": [27, 6], "seconds": 3}, {"do": "talk", "at": [24.4, 12.4], "seconds": 3}]
+    legs += [{"do": "pass", "at": p} for p in flat(land.way([24.4, 12.4], yard)[1:-1])]
     legs.append({"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": seconds})
     if back: legs += [{"do": "pass", "at": [20.2, 23.6]}, {"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": 5}]
     legs += [{"do": "pass", "at": p} for p in flat(land.way(yard, [24.4, 8.6]))]
@@ -329,8 +329,8 @@ sounds = [{"kind": "beam", "at": [41, 19.2], "y": 1.5, "reach": 26, "every": [55
 
 place = {
     "version": 1, "kind": "story-place", "id": "lastnight", "source": "Tools~/story/make_lastnight_place.py", "frame": "the town's own numbers: x east, z south, streets at y 0",
-    "climate": "pyongyangNight", "ground_chill": True, "start": {"at": [22.7, 0.85, 29.1], "facing": -PI / 2, "low": True},
-    "opening": {"path": [[40, 4], [50, 4], [70, 3], [86, 2], [110, 2], [134, 2]], "speed": 4, "from": 4, "breath": 0.8, "calls": 40, "heard": 170, "black": [7, 6]},
+    "climate": "pyongyangNight", "ground_chill": True, "start": {"at": [20.75, 0.85, 28.7], "facing": -0.9, "low": True},
+    "opening": {"path": [[40, 4], [50, 4], [70, 3], [86, 2], [110, 2], [134, 2]], "speed": 4, "from": 4, "breath": 0.8, "calls": 28, "heard": 170, "black": [7, 6]},
     "areas": {
         "house": {"at": [22.2, 27.8], "size": [9.8, 5.0]}, "hide1": {"at": [48, 48], "size": [3.4, 3.4], "y": [-1.5, 0.7]}, "hide2": {"at": [42.7, 113.2], "size": [11.6, 11.0], "y": [-1.5, 0.9]},
         "burnt": {"at": [52, 18], "size": [90, 48.2]}, "market": {"at": [52, 71], "size": [90, 57.6]},
@@ -350,7 +350,7 @@ level = {
                  "players": [{"id": "father", "preset": "pyFather", "flag": "is_father", "voice": "female", "scream": 2.0}, {"id": "daughter", "preset": "pyDaughter", "flag": "is_daughter", "voice": "male", "scream": 2.0}],
                  "men_most": 40, "context": ["rest", "act", "take", "open"]},
     "tides": ["none"],
-    "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
+    "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "talk": 36, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
               "patrol_pace": 0.7, "home_pace": 0.8},
     "areas": [area("house", fire=True), area("burnt"), area("market"), area("hide1", fire=True), area("river"), area("hide2", fire=True), area("bank"), area("ice"), area("far")],
     "links": [{"a": a, "b": b} for a, b in (("house", "burnt"), ("burnt", "market"), ("market", "hide1"), ("market", "river"), ("river", "hide2"), ("river", "bank"), ("bank", "ice"), ("ice", "far"))],
@@ -360,9 +360,9 @@ level = {
 
 # ---- The player's ways, walked on the same cells: standing where he can, creeping where he must -------------------------------------------------------
 WAYS = {
-    "quick": [[22.7, 29.1], [30.7, 28.1], [33, 20], [33, 7], [57, 7], [57, 33], [61, 41], [55, 47], [55, 66], [55, 99], [33, 99], [31.6, 122.3], [12, 122.6]],
-    "slow": [[22.7, 29.1], [18.65, 31.7], [24, 34.4], [24, 41.6], [24.2, 45], [27.3, 63.7], [21.6, 70], [27.4, 84.6], [24.4, 96.7], [24.2, 103], [19.8, 120.7], [12, 122.6]],
-    "silent": [[22.7, 29.1], [30.7, 28.1], [35.3, 27.7], [48.85, 26.0], [48.85, 31.7], [57, 33.6], [61, 41], [39, 45], [44, 52], [46.7, 63.7], [40.6, 70], [44.7, 82.5], [41, 96.7], [40.4, 103], [35.3, 116.7], [31.6, 122.3], [12, 122.6]],
+    "quick": [[20.75, 28.7], [30.7, 28.1], [33, 20], [33, 7], [57, 7], [57, 33], [61, 41], [55, 47], [55, 66], [55, 99], [33, 99], [31.6, 122.3], [12, 122.6]],
+    "slow": [[20.75, 28.7], [18.65, 31.7], [24, 34.4], [24, 41.6], [24.2, 45], [27.3, 63.7], [21.6, 70], [27.4, 84.6], [24.4, 96.7], [24.2, 103], [19.8, 120.7], [12, 122.6]],
+    "silent": [[20.75, 28.7], [30.7, 28.1], [35.3, 27.7], [48.85, 26.0], [48.85, 31.7], [57, 33.6], [61, 41], [39, 45], [44, 52], [46.7, 63.7], [40.6, 70], [44.7, 82.5], [41, 96.7], [40.4, 103], [35.3, 116.7], [31.6, 122.3], [12, 122.6]],
 }
 proof = {}
 for name, points in WAYS.items():

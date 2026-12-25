@@ -1,0 +1,114 @@
+// Following by the snow: the player leaves prints where he goes over snow, and a man of the place who tracks (a man's `tracks`) goes from print to print, always to the freshest he can make
+// out from where he stands. He knows nothing but what lies in the snow: on boards, stone or ash there is none, and where he creeps through a hole the tracker is too big for, the way is
+// shut to him. Then he stands, listens, looks round about the last print for a while, and goes back to his round; if his round crosses the prints he takes them up again.
+using System;
+using System.Collections.Generic;
+using Hacs.Sim;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Physics;
+
+namespace Hacs.Story
+{
+    /// <summary>The player's prints in the snow, oldest first: where [x, z], and when.</summary>
+    public sealed class StoryPrints
+    {
+        public const double Stride = 0.65;
+        /// <summary>How many are kept (a kilometre and more of them); the oldest go first.</summary>
+        public const int Most = 2000;
+        public readonly List<double[]> Prints = new List<double[]>();
+        private double[] _was;
+
+        public void Step(World world)
+        {
+            Fighter me = world.Fighters[0];
+            if (me.State == "out" || me.Air == true) return;
+            double x = StoryMinds.X(me), z = StoryMinds.Z(me);
+            if (_was != null && (x - _was[0]) * (x - _was[0]) + (z - _was[1]) * (z - _was[1]) < Stride * Stride) return;
+            _was = new[] { x, z };
+            string ground = Surface.SurfaceAt(world, x, me.X[P.Pelvis * 3 + 1], z);
+            if (ground == null || ground.IndexOf("snow", StringComparison.OrdinalIgnoreCase) < 0) return;
+            if (Prints.Count >= Most) Prints.RemoveAt(0);
+            Prints.Add(new[] { x, z, world.Time });
+        }
+
+        /// <summary>The freshest print within `far` of a point that is newer than `after`; -1: none.</summary>
+        public int Freshest(double x, double z, double far, double after)
+        {
+            for (int i = Prints.Count - 1; i >= 0; i--)
+            {
+                double[] p = Prints[i];
+                if (p[2] <= after) return -1;
+                if ((p[0] - x) * (p[0] - x) + (p[1] - z) * (p[1] - z) <= far * far) return i;
+            }
+            return -1;
+        }
+    }
+
+    /// <summary>One man's tracking (kept on his mind).</summary>
+    public sealed class StoryTracker
+    {
+        /// <summary>From how far he makes out a print in the dark (m), how old one may be that he still takes up (s), when he sets out (s after the night begins), how often he stops to listen (m).</summary>
+        public double Sees = 2.4, Old = 420, After, Stops = 14;
+        /// <summary>How long he looks about where they end (s).</summary>
+        public double Casts = 18;
+
+        private double _print = double.NegativeInfinity, _nearer, _left = double.NaN, _stands, _walked, _lost = double.NaN;
+        private double[] _to, _at;
+        /// <summary>He is on the prints now.</summary>
+        public bool On => _to != null;
+        /// <summary>He stands and listens now (he hears further: minds.listens).</summary>
+        public bool Listening(double now) => now < _stands;
+
+        /// <summary>What he does this look; false: nothing to follow, he is on his round.</summary>
+        internal bool Move(World world, StoryMinds minds, StoryMind mind, Fighter fighter)
+        {
+            double now = world.Time, x = StoryMinds.X(fighter), z = StoryMinds.Z(fighter);
+            if (now < After) return false;
+            if (_at != null) _walked += Math.Sqrt((x - _at[0]) * (x - _at[0]) + (z - _at[1]) * (z - _at[1]));
+            _at = new[] { x, z };
+            if (now < _stands) { StoryMinds.Stand(fighter, fighter.Yaw); return true; }
+            if (!double.IsNaN(_lost))
+            {
+                int again = minds.Prints.Freshest(x, z, Sees, _print);
+                if (again >= 0) { _lost = double.NaN; Take(minds, again, now); }
+                else if (now > _lost + Casts) { _lost = double.NaN; _to = null; minds.Tell(world, mind, "lost the prints"); return false; }
+                else
+                {
+                    // (a turn about the last print, looking down)
+                    double turn = (now - _lost) * 0.7;
+                    StoryMinds.Go(fighter, new[] { _to[0] + Math.Cos(turn) * 2, _to[1] + Math.Sin(turn) * 2 }, minds.Config.PatrolPace * 0.7, false);
+                    return true;
+                }
+            }
+            if (_to == null)
+            {
+                int found = minds.Prints.Freshest(x, z, Sees, Math.Max(_print, now - Old));
+                if (found < 0) return false;
+                Take(minds, found, now);
+                minds.Tell(world, mind, "on the prints");
+            }
+            double left = StoryMinds.Flat(fighter, _to);
+            if (!(left > _left - 0.2)) { _left = left; _nearer = now; }
+            if (left < 0.9)
+            {
+                int next = minds.Prints.Freshest(x, z, Sees, _print);
+                if (next >= 0) Take(minds, next, now);
+                else { _lost = now; _stands = now + 4; return true; }
+                if (_walked > Stops) { _walked = 0; _stands = now + 3; }
+            }
+            // (Something he cannot get through: a hole, a low beam.)
+            else if (now - _nearer > 6) { _lost = now; _stands = now + 4; return true; }
+            StoryMinds.Go(fighter, _to, minds.Config.PatrolPace, false);
+            return true;
+        }
+
+        private void Take(StoryMinds minds, int index, double now)
+        {
+            double[] p = minds.Prints.Prints[index];
+            _to = new[] { p[0], p[1] };
+            _print = p[2];
+            _left = double.NaN;
+            _nearer = now;
+        }
+    }
+}

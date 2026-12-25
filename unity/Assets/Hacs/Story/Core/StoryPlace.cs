@@ -88,6 +88,8 @@ namespace Hacs.Story
         public List<double[]> Patrol;
         /// <summary>Off watch and asleep: he sees nothing, and wakes at a noise near by, at a shout or at a blow.</summary>
         public bool Sleeps;
+        /// <summary>He follows the player's prints in the snow, from this many seconds after the night begins (StoryTracks); null: he does not.</summary>
+        public double? Tracks;
         /// <summary>The lantern he carries: [reach (m), lit]: a light that goes where he goes; null: none.</summary>
         public double[] Lantern;
     }
@@ -238,6 +240,7 @@ namespace Hacs.Story
                     if (m.Has("outfit")) { man.Outfit = m["outfit"][0].Text(); man.Design = (int)m["outfit"][1].Number(); }
                     if (m.Has("style")) man.Style = m["style"].Text();
                     if (m.Has("sleeps")) man.Sleeps = m["sleeps"].Bool();
+                    if (m.Has("tracks")) man.Tracks = m["tracks"].Number();
                     if (m.Has("name")) man.Name = m["name"].Text();
                     // (a lantern: [reach, lit], or true for the watch's usual one)
                     if (m.Has("lantern")) man.Lantern = m["lantern"].IsBool ? (m["lantern"].Bool() ? new[] { 7, 0.8 } : null) : Numbers(m["lantern"]);

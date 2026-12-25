@@ -112,7 +112,7 @@ namespace Hacs.Story
         public string House => Done ? null : Stops[At].House;
         public bool Done => At >= Stops.Count;
 
-        private double _setOut, _legFrom, _wordNext;
+        private double _setOut, _legFrom, _wordNext, _left = double.NaN, _nearer;
         private bool _acted;
 
         public StorySearch(StorySearchers pair, StoryPlace place, int turn, double now, string wake)
@@ -159,7 +159,7 @@ namespace Hacs.Story
             StoryMind first = Working(minds, 0), second = Working(minds, 1);
             StoryMind lead = first ?? second;
             // (Both called away: the stop is begun again when one is back.)
-            if (lead == null) { Began = double.NaN; _legFrom = world.Time; return; }
+            if (lead == null) { Began = _left = double.NaN; _legFrom = world.Time; return; }
             StoryStop stop = Stops[At];
             Fighter man = world.Fighters[lead.Fighter];
             if (double.IsNaN(Began))
@@ -172,9 +172,12 @@ namespace Hacs.Story
                     _acted = false;
                     _wordNext = world.Time;
                     if (stop.Do != "pass") Note(world, stop.Do + " " + (stop.House ?? "on the way"));
+                    return;
                 }
-                // (Something stands in the way: they go on to the next; a course that is sound never does this.)
-                else if (world.Time - _legFrom > 60) { Note(world, "stuck before stop " + At); Next(world); }
+                // (Something stands in the way: no nearer for a good while, they go on to the next; a course that is sound never does this.)
+                double left = StoryMinds.Flat(man, Spot(lead == first ? 0 : 1));
+                if (!(left > _left - 0.5)) { _left = left; _nearer = world.Time; }
+                else if (world.Time - _nearer > 30) { Note(world, "stuck before stop " + At); Next(world); }
                 return;
             }
             double since = world.Time - Began;
@@ -196,7 +199,7 @@ namespace Hacs.Story
         private void Next(World world)
         {
             At += 1;
-            Began = double.NaN;
+            Began = _left = double.NaN;
             _legFrom = world.Time;
             if (Done && Pair.Again) At = 0;
         }

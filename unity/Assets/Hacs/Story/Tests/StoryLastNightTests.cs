@@ -36,7 +36,7 @@ namespace Hacs.Story.Tests
             var tale = new List<string>();
             var told = new HashSet<int>();
             int logged = 0, minded = 0;
-            double nearest = 99, next = 0, lit = 0, reach = 0;
+            double nearest = 99, chilled = 0, next = 0, lit = 0, reach = 0;
             string by = null;
             tale.Add("begins at " + At(me) + (me.Crawling == true ? " lying" : " STANDING") + ", scream of the other " + CryVoice.FlightScreamSeconds(me).ToString("0.00") + " s if it were he");
             Hacs.Sim.Engine.Sim.Advance(world, 300, (w, dt) =>
@@ -47,6 +47,7 @@ namespace Hacs.Story.Tests
                 List<string> log = stage.Minds.Searches[0].Log;
                 for (; logged < log.Count; logged++) tale.Add("   " + log[logged]);
                 for (; minded < stage.Minds.Log.Count; minded++) if (stage.Minds.Log[minded].Contains(" a1 ") || stage.Minds.Log[minded].Contains(" a2 ") || stage.Minds.Log[minded].Contains("alert") || stage.Minds.Log[minded].Contains("black1")) tale.Add("   . " + stage.Minds.Log[minded]);
+                if (w.Time >= chilled) { chilled += 30; tale.Add(w.Time.ToString("0") + " s: chill " + (stage.Minds.Breath?.Chill ?? 0).ToString("0.00") + ", breath to " + (stage.Minds.Breath?.Reach ?? 0).ToString("0.0") + " m, at " + At(me)); }
                 lit = Math.Max(lit, stage.Minds.LitAt(w, run.Level, me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2], me.X[P.Pelvis * 3 + 1]));
                 reach = Math.Max(reach, stage.Minds.Breath.Reach);
                 for (int i = 1; i < w.Fighters.Count; i++)
