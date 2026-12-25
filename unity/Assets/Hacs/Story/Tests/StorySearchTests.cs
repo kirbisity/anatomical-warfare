@@ -135,6 +135,43 @@ namespace Hacs.Story.Tests
             Assert.That(stage.Minds.Log.Exists(l => l.Contains("back to the search")), Is.True);
         }
 
+        [Test]
+        public void TheyStandAndListenByTheNightsSeedAndABreathHeldToTheEndBreaksOut()
+        {
+            string listens = PlaceText().Replace("\"wakes\":{\"yard\":1}", "\"listens\":[4,12,0.5]");
+            string level = LevelText.Replace("\"search\":8", "\"search\":8,\"breath\":true");
+            StoryRun Night(uint seed, out StoryStage made)
+            {
+                StoryLevel snow = StoryLevel.Of(Data.ParseJson(level, "snow-level"));
+                made = new StoryStage(StoryFiles.Tables, snow, StoryPlace.Of(Data.ParseJson(listens, "snow-place")), StoryCast.Player(StoryFiles.Tables, snow.Settings), seed);
+                return StoryRun.Begin(snow, made);
+            }
+            string Listenings(StoryStage s) => string.Join(" ", s.Minds.Searches[0].Stops.Select((stop, i) => stop.Do == "listen" ? i + ":" + stop.Seconds.ToString("0.0") : null).Where(x => x != null));
+            var nights = new HashSet<string>();
+            for (uint seed = 1000; seed < 1012; seed += 2)
+            {
+                Night(seed, out StoryStage one);
+                Night(seed, out StoryStage two);
+                nights.Add(Listenings(one));
+                Assert.That(Listenings(two), Is.EqualTo(Listenings(one)), "the same night, the same waits");
+            }
+            TestContext.Out.WriteLine("night: he listens " + string.Join(" | ", nights));
+            Assert.That(nights.Count, Is.GreaterThan(2), "other nights, other waits");
+            StoryRun run = Night(1000, out StoryStage stage);
+            Action keep = Kept(stage, 20, -20, 0, true);
+            Advance(run, 1, keep);
+            StoryBreath breath = stage.Minds.Breath;
+            Assert.That(breath.Reach, Is.InRange(1.4, 3));
+            double full = breath.Seconds, began = stage.World.Time;
+            stage.Minds.HoldsBreath = true;
+            Advance(run, 5, keep);
+            Assert.That(breath.Held && breath.Reach == 0, Is.True, "held, nothing is heard of it");
+            Advance(run, 30, keep);
+            bool gasped = stage.Minds.Sounds.Last.Exists(x => x.Kind == "gasp");
+            TestContext.Out.WriteLine("night: he holds it " + full.ToString("0") + " s at most; it broke out: " + gasped);
+            Assert.That(gasped, Is.True);
+        }
+
         private const string Black = "{\"id\":\"s1\",\"preset\":\"demonOdachi\",\"post\":[20,0,-12],\"facing\":3.14159265}";
 
         [Test]

@@ -108,6 +108,10 @@ namespace Hacs.Story
         public bool LampWalls;
         /// <summary>How far the talk of a search is heard (m), and its rummaging.</summary>
         public double Talk = 18, Rummage = 12;
+        /// <summary>How many times as far a man hears who stands and listens (minds.listens).</summary>
+        public double Listens = 1.7;
+        /// <summary>The player's breath is heard, and he can hold it (minds.breath; StoryBreath).</summary>
+        public bool Breath;
 
         public static StoryMindsConfig Of(DataNode node)
         {
@@ -126,6 +130,8 @@ namespace Hacs.Story
                     case "chase": c.Chase = row.Value.Bool(); break;
                     case "chase_breath": c.ChaseBreath = row.Value.Number(); break;
                     case "lamp_walls": c.LampWalls = row.Value.Bool(); break;
+                    case "listens": c.Listens = row.Value.Number(); break;
+                    case "breath": c.Breath = row.Value.Bool(); break;
                     case "talk": c.Talk = row.Value.Number(); break;
                     case "rummage": c.Rummage = row.Value.Number(); break;
                     case "sleep_hears": c.SleepHears = row.Value.Number(); break;
@@ -243,6 +249,11 @@ namespace Hacs.Story
         /// <summary>The searches of the place (StorySearch), and its sounds that are not steps.</summary>
         public readonly List<StorySearch> Searches = new List<StorySearch>();
         public readonly StorySounds Sounds = new StorySounds();
+        /// <summary>The player's breath; null where the level does not ask for it.</summary>
+        public StoryBreath Breath;
+        /// <summary>The player holds his breath now (the screen says).</summary>
+        public bool HoldsBreath;
+        private double _breathAt = double.NaN;
         private double _searchNext;
 
         /// <summary>The searches set on their courses: which course, by the night's seed and the deaths so far; where in it, by the fire he wakes at (null: the night's beginning).</summary>
@@ -635,6 +646,9 @@ namespace Hacs.Story
             // (A man in the coat, walking, sounds like the relief.)
             if (CoatWorks(signs)) return false;
             double noise = Noise(world, signs) * (mind.State == "sleep" ? Config.SleepHears : 1);
+            // (his breath, where he moves less loudly than he breathes; a man who stands and listens hears both from further)
+            if (Breath != null) noise = Math.Max(noise, Breath.Reach * Hush(me));
+            if (mind.Search != null && mind.State == "patrol" && mind.Search.Listening) noise *= Config.Listens;
             if (noise <= 0) return false;
             double apart = Apart(me, fighter);
             if (apart > noise) return false;
@@ -650,6 +664,12 @@ namespace Hacs.Story
             Fighter me = world.Fighters[0];
             bool meUp = me.State != "out";
             Sounds.Step(world, place);
+            if (Config.Breath)
+            {
+                Breath ??= new StoryBreath();
+                Breath.Step(world, this, HoldsBreath, double.IsNaN(_breathAt) ? 0 : Math.Max(0, Math.Min(0.1, world.Time - _breathAt)));
+                _breathAt = world.Time;
+            }
             if (world.Time >= _searchNext)
             {
                 _searchNext = world.Time + Config.Every;

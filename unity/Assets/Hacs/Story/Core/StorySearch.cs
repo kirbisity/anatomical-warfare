@@ -14,7 +14,7 @@ namespace Hacs.Story
 {
     /// <summary>
     /// One thing a pair does at one spot. `Do`: "pass" (walk through it), "talk" (stand and talk), "look" (turn and look), "under" (the one with the light kneels and
-    /// looks), "lift" (a mat, a lid, a jar's cover taken off `Box`), "spear" (the other puts his spear in, from `By` to `To`).
+    /// looks), "listen" (both stand quite still and say nothing: they hear further), "lift" (a mat, a lid, a jar's cover taken off `Box`), "spear" (the other puts his spear in, from `By` to `To`).
     /// </summary>
     public sealed class StoryStop
     {
@@ -38,7 +38,7 @@ namespace Hacs.Story
             if (node.Has("y")) stop.Y = node["y"].Number();
             if (node.Has("box")) { stop.Box = StoryBox.Of(node["box"]); stop.Box.At = StorySpace.Ground(stop.Box.At[0], stop.Box.At[1]); }
             stop.Seconds = node.Has("seconds") ? node["seconds"].Number() : stop.Do == "pass" ? 0 : 3;
-            if (stop.Do != "pass" && stop.Do != "talk" && stop.Do != "look" && stop.Do != "under" && stop.Do != "lift" && stop.Do != "spear") throw new FormatException(node.Path + ": a search has no " + stop.Do);
+            if (stop.Do != "pass" && stop.Do != "talk" && stop.Do != "listen" && stop.Do != "look" && stop.Do != "under" && stop.Do != "lift" && stop.Do != "spear") throw new FormatException(node.Path + ": a search has no " + stop.Do);
             if ((stop.Do == "look" || stop.Do == "under" || stop.Do == "spear") && stop.To == null) throw new FormatException(node.Path + ": " + stop.Do + " needs a point to look at (to)");
             if (stop.Do == "lift" && stop.Box == null) throw new FormatException(node.Path + ": lift needs a box");
             return stop;
@@ -76,6 +76,11 @@ namespace Hacs.Story
         public double After;
         /// <summary>At the course's end they begin it again.</summary>
         public bool Again = true;
+        /// <summary>
+        /// How long they stand and listen at a door (s: least, most), and how often (0 to 1) they then look into the last room once more in the place of going on. Which it is at which door
+        /// is the night's (its seed and its deaths), as the course is. Null: they never listen.
+        /// </summary>
+        public double[] Listens;
         /// <summary>At which place of its course a pair is when the player wakes at a fire (an area's id): a rest does not stop the search.</summary>
         public readonly Dictionary<string, int> Wakes = new Dictionary<string, int>();
 
@@ -84,6 +89,7 @@ namespace Hacs.Story
             var pair = new StorySearchers { Id = node["id"].Text(), After = node.Has("after") ? node["after"].Number() : 0, Again = !node.Has("again") || node["again"].Bool() };
             StoryLevel.Texts(node["men"], pair.Men);
             for (int i = 0; i < node["courses"].Count; i++) pair.Courses.Add(node["courses"][i]);
+            if (node.Has("listens")) pair.Listens = StoryPlace.Numbers(node["listens"]);
             if (node.Has("wakes")) foreach (KeyValuePair<string, DataNode> wake in node["wakes"].Members) pair.Wakes[wake.Key] = wake.Value.Int();
             return pair;
         }
@@ -117,16 +123,34 @@ namespace Hacs.Story
             for (int i = 0; i < course.Count; i++)
             {
                 Places.Add(Stops.Count);
+                if (course[i].IsObject) { Stops.Add(StoryStop.Of(course[i], course[i].Has("house") ? course[i]["house"].Text() : null)); continue; }
                 if (!course[i].IsString) { Stops.Add(new StoryStop { At = StoryStop.Point(course[i]) }); continue; }
                 StoryHouse house = place.Searched.Find(h => h.Id == course[i].Text()) ?? throw new FormatException(course[i].Path + ": no house " + course[i].Text());
                 for (int k = 0; k < house.In.Count; k++) Stops.Add(new StoryStop { At = house.In[k], House = house.Id, Do = k == 0 ? "talk" : "pass", Seconds = k == 0 ? 5 : 0 });
+                Listen(turn, 0.6);
                 Stops.AddRange(house.Stops);
+                Listen(turn, 0.5);
                 for (int k = 0; k < house.Out.Count; k++) Stops.Add(new StoryStop { At = house.Out[k], House = house.Id, Do = k == house.Out.Count - 1 ? "talk" : "pass", Seconds = k == house.Out.Count - 1 ? 2 : 0 });
             }
             _setOut = wake != null ? now : now + pair.After;
             if (wake != null && pair.Wakes.TryGetValue(wake, out int from) && from < Places.Count) At = Places[from];
             _legFrom = _setOut;
         }
+
+        // They stand and listen where they have come to, at some doors and not at others; and at some of these they go back to what they looked at last.
+        private void Listen(int turn, double often)
+        {
+            if (Pair.Listens == null || Stops.Count == 0) return;
+            uint draw = unchecked((uint)(turn * 7919 + Stops.Count * 104729 + Pair.Id.Length * 31 + 17));
+            unchecked { draw ^= draw << 13; draw ^= draw >> 17; draw ^= draw << 5; draw *= 2654435761u; }
+            if ((draw & 1023) / 1024.0 >= often) return;
+            StoryStop last = Stops[Stops.Count - 1];
+            Stops.Add(new StoryStop { Do = "listen", At = last.At, To = last.To, House = last.House, Seconds = Pair.Listens[0] + (Pair.Listens[1] - Pair.Listens[0]) * ((draw >> 10 & 1023) / 1024.0) });
+            if (Pair.Listens.Length > 2 && last.Do != "pass" && last.Do != "talk" && (draw >> 20 & 1023) / 1024.0 < Pair.Listens[2]) Stops.Add(last);
+        }
+
+        /// <summary>Whether they stand and listen now.</summary>
+        public bool Listening => !Done && !double.IsNaN(Began) && Stops[At].Do == "listen";
 
         // What the pair does now, once a look; before the men are moved (Move).
         internal void Step(World world, StoryMinds minds)

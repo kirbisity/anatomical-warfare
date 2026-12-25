@@ -37,6 +37,12 @@ namespace Hacs.Story
         public string Ended;
         /// <summary>The steps of the watch he hears now, the nearest first (a man coming over bones is heard from further).</summary>
         public StoryStep[] Steps;
+        /// <summary>What he hears now that is no step (talk, mats, a spear in straw; a beam, a shutter), the nearest first, each with its number.</summary>
+        public StorySound[] Sounds;
+        /// <summary>His breath: what he has left to hold it with (1 to 0; null: the level has no breath), whether he holds it, how far it is heard, how spent and how cold he is.</summary>
+        public double? Air;
+        public bool Holding;
+        public double BreathReach, Spent, Chill;
         /// <summary>His own step, by the same rule (null while he is still): how far it carries is what he gives away.</summary>
         public StoryStep Own;
         /// <summary>The surf at the player's ear (1 on the strand, 0 on the top of the rock), and whether he stands under a roof: what the screen's sea and rain should sound like, by the rule the watch's ears go by.</summary>
@@ -79,6 +85,8 @@ namespace Hacs.Story
         /// <summary>The player's context press.</summary>
         /// <summary>The quiet step is held (the screen writes it each frame).</summary>
         public volatile bool Quiet;
+        /// <summary>The player holds his breath now.</summary>
+        public volatile bool Hold;
 
         private int _steel;
         /// <summary>The player asks to put his steel up, or to draw it (a press of the screen's; the walk key does the same in the fight's own way).</summary>
@@ -161,6 +169,7 @@ namespace Hacs.Story
             if (run.Stage != null)
             {
                 run.Stage.Quiet = _link.Quiet;
+                run.Stage.Minds.HoldsBreath = _link.Hold;
                 // Steel put up is the simulation's walk: weapon carried, nothing guarded (a blow asked draws it again, as in any fight). The mark the
                 // minds' rules read ("steel_up") follows the man, whoever changed it: this press, the walk key, a blow.
                 var man = run.Stage.World.Fighters[0];
@@ -222,8 +231,10 @@ namespace Hacs.Story
                 double floor = Hacs.Sim.Physics.Terrain.FloorAt(run.Stage.World.Arena.Terrain, ask[0], ask[1], feet + 3);
                 asked = run.Stage.Minds.WouldSee(run.Stage.World, run.Level, run.Facts, ask[0], ask[1], double.IsInfinity(floor) || double.IsNaN(floor) ? feet : floor);
             }
+            StoryBreath breath = run.Stage.Minds.Breath;
             _link.Publish(new StoryView
             {
+                Sounds = run.Stage.Minds.Heard(run.Stage.World).ToArray(), Air = breath?.Air, Holding = breath?.Held ?? false, BreathReach = breath?.Reach ?? 0, Spent = breath?.Spentness ?? 0, Chill = breath?.Chill ?? 0,
                 Lanterns = run.Stage.Minds.Lanterns(run.Stage.World), Steel = me.Walking != true, Held = new List<string>(run.Facts.Held).ToArray(), AskedAt = ask, Asked = asked,
                 Story = run.Level.Id, Area = run.Facts.Area, Prompt = prompt, Told = told, ToldFrom = from + 1,
                 Bell = StoryClock.BellOfDay(run.Level, run.Facts), Bells = run.Level.Settings.Bells, Tide = StoryClock.Tide(run.Level, run.Facts),
