@@ -142,7 +142,7 @@ def wrap(kit):
         dome = np.sqrt(np.clip(1 - (t / 1.005) ** 2.6, 0, 1))
         band = (.0045 if i in (1, 2, 3, 5, 6) else .0015) if kit.near else .004
         turn = .0030 * np.sin(az * 3 + i * 1.9) + .0018 * np.sin(az * 7 + i) if kit.near else 0
-        r = np.maximum(skull(np.minimum(y, .30 * r0)), 0) * (.12 + .88 * dome) + (.0095 + band + turn) * (.02 + .98 * dome)
+        r = np.maximum(skull(np.minimum(y, .30 * r0)), 0) * (.01 + .99 * dome) + (.0095 + band + turn) * (.02 + .98 * dome)
         G.append(np.stack([r * np.cos(az), y + (.004 * np.sin(az * 2 + i) * k if kit.near and 0 < i < 9 else 0), r * np.sin(az)], 1))
     G = np.array(G)
     c = G.mean(1, keepdims=True) - [0, .02, 0]

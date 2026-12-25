@@ -41,10 +41,10 @@ def body(kit, plain, cut, set_=None):
     zone = ('cloth' if plain else 'hemp') if kit.near else ('cloth' if plain else 'riveted')
     whole = face_out(sheet(p, rows, cols, T.weigh(p, kit.bones), zone, wrap=True), T.normal(S, P).reshape(-1, 3))
     hole = armhole(kit, whole.v)
-    shell, cut_ = clip(whole, hole + (0 if cut else .42))
+    shell, cut_ = clip(whole, hole + (0 if cut else .22))
     parts = [shell]
     if not kit.far:
-        fill, _ = clip(whole, -hole + (.22 if cut else -.20))
+        fill, _ = clip(whole, -hole + (.22 if cut else -.02))
         fill.v = fill.v - T.normal_near(fill.v) * .016 * kit.k
         fill.zone[:] = 'sleeve'
         parts.append(fill)
@@ -163,7 +163,7 @@ def arm(kit, t, set_=PLAIN, long=.165):
         r = r * .72 + r.mean() * .28 + kit.pick(.0085 if set_ else .0150, .014, .018) + .021 * smooth(.02, .165, v / k)
         # (close over the shoulder's point; full under the arm, where it is sewn into the coat)
         inn = np.clip(-np.sin(az) * out, 0, 1)
-        r = r - .013 * k * smooth(.090, -.005, v / k) * cap + .037 * k * smooth(.075, -.03, v / k) * inn
+        r = r - .013 * k * smooth(.090, -.005, v / k) * cap + (.037 if set_ else .020) * k * smooth(.075, -.03, v / k) * inn
         if kit.near:
             drag = (1 - np.abs(np.sin(az * 1.5 - v / k * 13 * out + .5))) ** 3 * (.35 + .65 * inn)
             r = r + (.0075 * drag - .002) * smooth(.0, .05, v / k) * smooth(long + .01, long - .05, v / k) + (.0010 * np.cos(2 * np.pi * v / (.036 * k)) if set_ else quilt(az * .7))
@@ -214,15 +214,32 @@ def crowned(kit, t, G, way, W, y, cap):
     F = np.linspace(.45, 1, 90)
     z = out * (np.abs(S[2]) - .052 * k)
     a = np.arctan2(z, x - kit.trunk.x0)
-    roof = np.array([surface(kit, F, np.full(90, g), -.003) for g in a])
+    roof = np.array([surface(kit, F, np.full(90, g), .0035) for g in a])
     i = np.argmin(np.abs(np.abs(roof[:, :, 2]) - abs(z)) + (roof[:, :, 1] < S[1] - .03 * k) * 9, 1)
     C = roof[np.arange(cols), i]
-    C = np.where((cap > .02)[:, None], C, G[0])
+    C = G[0] + (C - G[0]) * smooth(.02, .45, cap)[:, None]
+    edge = abs(S[2]) - .012 * k              # (how far out the coat's own shoulder goes: body())
+
+    def over_shoulder(p):
+        """Laid over the coat's shoulder and sewn on top; past its edge, falling from it."""
+        p = p.copy()
+        g = np.arctan2(p[:, 2], p[:, 0] - kit.trunk.x0)
+        for j in np.nonzero(cap > .02)[0]:
+            line = surface(kit, F, np.full(90, g[j]), .0035)
+            high = line[line[:, 1] > S[1] - .02 * k]
+            if len(high):
+                near = high[np.argmin(np.abs(np.abs(high[:, 2]) - min(abs(p[j, 2]), edge)))]
+                p[j, 1] += max(0, near[1] - .75 * max(0, abs(p[j, 2]) - edge) - p[j, 1]) * float(smooth(.02, .45, cap[j]))
+        return p
+    G = G.copy()
+    for r, share in enumerate(kit.pick((1, 1, .8, .5, .2), (1, .5), (1,))):
+        G[r] += (over_shoulder(G[r]) - G[r]) * (share * smooth(.0, .35, cap))[:, None]
     rows, ways = [], []
     up = unit(np.array([0, 1.0, .5 * out]))
     for q in kit.pick((1.0, .66, .33), (1.0,), (1.0,)):
         p = G[0] * (1 - q) + C * q
         p[:, 1] += np.sin(np.pi * q) * .004 * k * cap
+        p = over_shoulder(p)
         rows.append(p)
         ways.append(unit(way[0] * (1 - q) + up * q))
     n = len(rows)

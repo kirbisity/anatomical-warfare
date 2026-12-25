@@ -1275,8 +1275,8 @@
     },
     "BRIGANDINE_PALETTES": [
       {
-        "class": "regular",
-        "kinds": ["mingGarrison", "mingBrigandine", "mingEliteInfantry"],
+        "class": "low",
+        "kinds": ["mingGarrison"],
         "coat": [
           {
             "name": "indigo",
@@ -1291,9 +1291,61 @@
         ],
         "tunic": ["#8e2927", "#e6dec8"],
         "gear": {
+          "helmet": null,
+          "armGuards": null,
+          "tassets": false,
+          "mirror": false
+        }
+      },
+      {
+        "class": "regular",
+        "byDesign": true,
+        "kinds": ["mingBrigandine"],
+        "coat": [
+          {
+            "name": "indigo",
+            "from": "#1e324b",
+            "to": "#2b4666"
+          },
+          {
+            "name": "ochre",
+            "from": "#a68346",
+            "to": "#b89758"
+          },
+          {
+            "name": "dark madder",
+            "from": "#5e1d20",
+            "to": "#74262a"
+          }
+        ],
+        "tunic": ["#8e2927", "#e6dec8", "#33211d"],
+        "gear": {
           "helmet": "douli",
           "armGuards": null,
           "tassets": false,
+          "mirror": false
+        }
+      },
+      {
+        "class": "high",
+        "kinds": ["mingEliteInfantry"],
+        "coat": [
+          {
+            "name": "indigo",
+            "from": "#1e324b",
+            "to": "#2b4666"
+          },
+          {
+            "name": "ochre",
+            "from": "#a68346",
+            "to": "#b89758"
+          }
+        ],
+        "tunic": ["#8e2927", "#e6dec8"],
+        "gear": {
+          "helmet": "jiandingkui",
+          "armGuards": null,
+          "tassets": true,
           "mirror": false
         }
       },

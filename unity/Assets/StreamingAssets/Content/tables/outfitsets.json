@@ -9,7 +9,38 @@
           "designs": [0, 1, 2, 3],
           "name": "Green Standard",
           "blurb": null,
-          "patch": {}
+          "patch": {
+            "extraMass": 0.159,
+            "helmet": {
+              "mass": 1.6,
+              "padding": 0.35,
+              "curve": 0.75
+            },
+            "gaps": {
+              "thrust": 0.44,
+              "swing": 0.11,
+              "lacing": 0.13,
+              "closed": ["groin"]
+            },
+            "protection": {
+              "blunt": 0.48,
+              "cut": 0.87,
+              "pierce": 0.72,
+              "bullet": {
+                "head": 0.3,
+                "torso": 0.5,
+                "limb": 0
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.58,
+                  "cut": 0.87,
+                  "pierce": 0.78,
+                  "deflects": true
+                }
+              }
+            }
+          }
         },
         {
           "key": "brave",
@@ -1361,7 +1392,7 @@
         {
           "key": "bell",
           "designs": [0, 2],
-          "name": "Ming brigandine — iron douli, indigo",
+          "name": "Ming brigandine — iron douli, indigo or ochre",
           "blurb": {
             "en": "Brigandine of a Ming foot soldier. Cotton studded with iron rivets; within, a mosaic of hardened steel plates, supple and strong against every weapon of its age, even guns.\nWhen rations ran short, the quartermasters quietly pried the iron out from inside.\nCountless men marched to battle never knowing their armour was an empty shell.\nFrom outside, the cotton looked the same.",
             "zh": "明军步卒的布面甲。棉布面上钉满铁泡，内里层叠淬火钢叶，柔而坚，当世兵器皆可抵挡，火器亦然。\n粮饷一断，管甲库的便悄悄撬走了里面的铁片。\n无数人穿着一副空壳上阵，至死不知。\n外面的棉布，看上去一模一样。"
@@ -1387,12 +1418,13 @@
         {
           "key": "tube",
           "designs": [1],
-          "name": "Ming brigandine — iron douli, ochre",
+          "name": "Ming long brigandine — lacquered iron hat, dark madder",
           "blurb": {
             "en": "Brigandine with its hidden plates, under an iron douli, the conical hat. The coat keeps its secrets. The hat is there for all to see.\nThe inspectors counted helmets, and helmets are easy to count. Hidden plates were not, so the quartermasters sold them to blacksmiths by the pound.\nMany men marched to the Wall with a sound helmet and an empty coat.",
             "zh": "布面甲与铁斗笠盔。甲里藏着钢叶，盔是一顶尖锥的铁笠。甲守着自己的秘密，盔却明摆着给人看。\n点验的官员只数头盔，头盔好数。甲里的钢叶数不着，管库的便论斤卖给了铁匠。\n许多人上边墙时，头上一顶好盔，身上一领空甲。"
           },
           "patch": {
+            "extraMass": 0.175,
             "helmet": {
               "mass": 1.6,
               "padding": 0.35,
