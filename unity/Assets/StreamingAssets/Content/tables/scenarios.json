@@ -4884,6 +4884,9 @@
           "red": ["british1841"],
           "blue": ["qing1841"]
         },
+        "sideNames": {
+          "blue": "The Green Standard of Guangdong"
+        },
         "fighters": []
       },
       "sanyuanli": {
@@ -4962,6 +4965,9 @@
         "armies": {
           "red": ["british1841"],
           "blue": ["qing1841"]
+        },
+        "sideNames": {
+          "blue": "The villagers of Sanyuanli"
         },
         "fighters": []
       },
@@ -5218,6 +5224,9 @@
           "red": ["ming"],
           "blue": ["west"]
         },
+        "sideNames": {
+          "blue": "Konishi's army"
+        },
         "fighters": []
       },
       "byeokjegwan": {
@@ -5333,6 +5342,9 @@
         "armies": {
           "red": ["ming"],
           "blue": ["west"]
+        },
+        "sideNames": {
+          "blue": "Kobayakawa's army"
         },
         "fighters": []
       },
@@ -6411,6 +6423,9 @@
         "armies": {
           "red": ["swat", "infantry"],
           "blue": ["yakuza"]
+        },
+        "sideNames": {
+          "red": "SWAT"
         },
         "fighters": []
       },
