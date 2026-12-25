@@ -26,6 +26,9 @@ namespace Hacs.Player
         private PlaceKit _kit;
         private readonly Dictionary<string, PlaceKit.Piece> _doors = new Dictionary<string, PlaceKit.Piece>();
         private readonly List<Light> _flames = new List<Light>();
+        // (where a fire burns: the torches' own flame is stood there, the director's FireFx, once it has one)
+        private readonly List<Vector3> _fires = new List<Vector3>();
+        private Hacs.Viewer.Showcase.ShowcaseDirector _director;
         private readonly List<float> _bright = new List<float>();
         private StoryPlace _place;
 
@@ -61,12 +64,13 @@ namespace Hacs.Player
             _kit = new PlaceKit();
             _kit.Begin("story ground");
             // (the first file's solids as plain rock and rubble; each further part of the place in its own masonry, by its stones: ScotsPlace)
-            for (int i = 0; i < _place.OwnGround; i++) Solid(_place.Ground[i]);
-            foreach (string part in StoryPlace.Parts())
+            var files = new List<string> { "place.json" };
+            files.AddRange(StoryPlace.Parts());
+            foreach (string part in files)
             {
                 if (!content.Has("stories/" + Story + "/" + part)) continue;
                 var mesh = new TownMesh();
-                ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep);
+                ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-"));
                 _kit.Lay("story " + part, mesh);
             }
             DataNode file = content.Parse("stories/" + Story + "/place.json");
@@ -200,7 +204,7 @@ namespace Hacs.Player
             {
                 _kit.Box("charred", At(x, floor, z), new Vector3(0.9f, 0.16f, 0.22f), 30f);
                 _kit.Box("charred", At(x, floor, z), new Vector3(0.9f, 0.16f, 0.22f), -40f);
-                _kit.Box("shoji", At(x, floor + 0.14, z), new Vector3(0.34f, 0.22f, 0.34f), 15f);
+                _fires.Add(At(x, floor + 0.1, z));
             }
             else
             {
@@ -226,6 +230,12 @@ namespace Hacs.Player
 
         private void Update()
         {
+            if (_fires.Count > 0)
+            {
+                if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
+                if (_director != null && _director.Fire != null && _director.Fire.PlaceFires < _fires.Count)
+                    foreach (Vector3 fire in _fires) _director.Fire.AddPlace(fire, 1.6f, 0f, new Color(0.08f, 0.08f, 0.08f));
+            }
             _counted += Time.unscaledDeltaTime;
             if (_counted >= CountEvery)
             {

@@ -118,6 +118,8 @@ namespace Hacs.Player
                 PlaceDress.For(Place);
                 CoastPlace.StoryCoast = StoryGround.Coast();
                 BattleHud.FoeShown = Shown;
+                PlaceDress.Over = key => key == Place ? Ground : null;
+                PlaceWeatherLook.Nights[Place] = Night;
                 HacsAudio.Steps = StepCarries;
                 CSharpSim.Data.Stage = new StoryGame(CSharpSim.Data.T, DataFolder.Content(), Wire);
             }
@@ -129,8 +131,31 @@ namespace Hacs.Player
                 PlaceHours.Weather = _weather;
                 CoastPlace.StoryCoast = null;
                 BattleHud.FoeShown = null;
+                PlaceDress.Over = null;
+                PlaceWeatherLook.Nights.Remove(Place);
                 HacsAudio.Steps = null;
             }
+        }
+
+        // Dunnottar's ground under the coastal fort's key: dark wet turf on the mainland, the rock's own brown-red pudding stone, no sand.
+        private static readonly PlaceDress Ground = new PlaceDress
+        {
+            Key = Place, Grass = 0x35452a, Dry = 0x55543c, Soil = 0x3c302a, SoilMap = "Ground054", Rock = 0x5a4238, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.35,
+            Bare = (x, z) => x > -24 ? 1 : 0, NoRiver = true,
+        };
+
+        // The first night: the blue hour's finish under a closed, raining sky: the dome a quarter of it, the land's fill up a little so the turf and the rock keep their shapes.
+        public static readonly PlaceWeatherLook Night = StoryNight();
+
+        private static PlaceWeatherLook StoryNight()
+        {
+            PlaceWeatherLook night = PlaceWeatherLook.BlueHour.Copy();
+            night.Dome = 0.3f;
+            night.NightSky = 0.8f;
+            night.FillGain = 1.4f;
+            night.Haze = 0.01f;
+            night.NightFog = 0x0b0e12; night.NightHorizon = 0x1e262f; night.NightZenith = 0x070a0e; night.NightHazeLight = 1f;
+            return night;
         }
 
         // A man's plate is shown once the player has him in sight, and not through a wall.
@@ -182,6 +207,8 @@ namespace Hacs.Player
         private static void Loaded(Scene scene, LoadSceneMode mode)
         {
             if (scene.name != LiveLaunch.LiveScene || Playing == null || GameSession.Current.Phase != GamePhase.Loading) return;
+            // (in the editor a ground from a play before outlives it, being kept from the scene's save: two grounds drew over each other, the older one's stones and lights on top)
+            foreach (GameObject old in Resources.FindObjectsOfTypeAll<GameObject>()) if (old != null && old.name == "Anatomical Warfare story" && old.transform.parent == null) UnityEngine.Object.DestroyImmediate(old);
             var stood = new GameObject("Anatomical Warfare story") { hideFlags = HideFlags.DontSave };
             stood.AddComponent<StoryGround>().Story = Playing;
             stood.AddComponent<StoryScreen>().Story = Playing;

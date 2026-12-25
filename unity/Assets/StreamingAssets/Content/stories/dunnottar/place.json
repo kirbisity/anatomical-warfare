@@ -138,7 +138,8 @@
    "yaw": 0,
    "top": 48,
    "bottom": 0.0,
-   "id": "hill"
+   "id": "hill",
+   "stone": "turf"
   },
   {
    "kind": "wall",
@@ -214,7 +215,8 @@
    "yaw": 0,
    "top": 18,
    "bottom": 0.0,
-   "id": "fiddle"
+   "id": "fiddle",
+   "stone": "rock"
   },
   {
    "kind": "slab",
@@ -889,7 +891,8 @@
    "yaw": 0,
    "top": 26,
    "bottom": 0.0,
-   "id": "court"
+   "id": "court",
+   "stone": "rock"
   },
   {
    "kind": "wall",
@@ -1024,7 +1027,8 @@
    "yaw": 0,
    "top": 33,
    "bottom": 0.0,
-   "id": "cleft-south-rock"
+   "id": "cleft-south-rock",
+   "stone": "rock"
   },
   {
    "kind": "slab",
@@ -1039,7 +1043,8 @@
    "yaw": 0,
    "top": 24,
    "bottom": 0.0,
-   "id": "shelf"
+   "id": "shelf",
+   "stone": "rock"
   },
   {
    "kind": "slab",
@@ -1384,7 +1389,8 @@
    "yaw": 0,
    "top": 22,
    "bottom": 0.0,
-   "id": "ledge"
+   "id": "ledge",
+   "stone": "rock"
   },
   {
    "kind": "slab",
@@ -2059,7 +2065,8 @@
    "yaw": 0,
    "top": 30,
    "bottom": 0.0,
-   "id": "den"
+   "id": "den",
+   "stone": "rock"
   },
   {
    "kind": "slab",
@@ -2524,7 +2531,8 @@
    "yaw": 0,
    "top": 22,
    "bottom": 0.0,
-   "id": "benholm-base"
+   "id": "benholm-base",
+   "stone": "rock"
   },
   {
    "kind": "slab",
@@ -4459,7 +4467,8 @@
    "yaw": 0,
    "top": 36,
    "bottom": 0.0,
-   "id": "guardroom"
+   "id": "guardroom",
+   "stone": "rock"
   },
   {
    "kind": "slab",
@@ -5134,7 +5143,8 @@
    "yaw": 0,
    "top": 44,
    "bottom": 0.0,
-   "id": "pend-head"
+   "id": "pend-head",
+   "stone": "rock"
   },
   {
    "kind": "wall",
