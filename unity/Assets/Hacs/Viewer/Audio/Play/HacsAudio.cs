@@ -37,12 +37,13 @@ namespace Hacs.Viewer.Audio
         public static AirRule Air;
 
         /// <summary>Whether the game has a recording of that set.</summary>
-        public bool HasSet(string set)
-        {
-            if (set == null || Takes == null || !SampleBank.Sets.TryGetValue(set, out string[] files)) return false;
-            foreach (string file in files) if (Takes.Has(file)) return true;
-            return false;
-        }
+        public bool HasSet(string set) => Clips != null && Clips.Ready(set) && (Recordings || !Recorded(set));
+
+        /// <summary>The one switch over the stories' recordings (off: -hacsNoStoryRecordings): without them a story sounds with the battle's own takes and the tones the game makes.</summary>
+        public static bool Recordings = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsNoStoryRecordings") < 0;
+
+        /// <summary>Whether a set is one of the stories' own recordings.</summary>
+        public static bool Recorded(string set) => set != null && SampleBank.Sets.TryGetValue(set, out string[] files) && SampleBank.StoryFiles.Contains(files[0]);
 
         /// <summary>A tone the game made itself, to be asked for by its name (<see cref="Own"/>).</summary>
         public void Make(string name, float[] samples, int rate)
