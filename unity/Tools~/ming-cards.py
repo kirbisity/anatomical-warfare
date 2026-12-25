@@ -1,6 +1,6 @@
 """The Ming and the Qing men's pictures in the portrait sheets, from the player's own drawing (12-23: the sheets were baked through the web page, whose Ming dress is the old one).
 
-python ming-cards.py STILLS [--sheet OUT.jpg] [--write] [--light 0.8] [--skip NAME,NAME] [--colour 0.9] [--pick NAME=3,NAME=2]
+python ming-cards.py STILLS [--sheet OUT.jpg] [--write] [--light 0.8] [--skip NAME,NAME] [--colour 0.9] [--blue 0.5] [--pick NAME=3,NAME=2]
 STILLS: the folder of a player run with -hacsWalk cards at 2560x1440 (card-NAME-plain.png). Without --write nothing in the project changes; --sheet draws old beside new.
 A rank of an army has only a small cell: it takes the picture of the roster man or set in the same dress (RANKS).
 """
@@ -22,6 +22,7 @@ RANKS = {'rank:ming/elite': 'mingGuandao', 'rank:ming/brigandine': 'mingBrigSpea
 # the field's low sun burns a man alone against the dark: his light brought down (linear), and the ground behind him the sheets' own
 LIGHT, GROUND = float(sys.argv[sys.argv.index('--light') + 1]) if '--light' in sys.argv else 0.8, np.array([26, 31, 44]) / 255
 COLOUR = float(sys.argv[sys.argv.index('--colour') + 1]) if '--colour' in sys.argv else 1.0   # (less than 1: paler dyes)
+BLUE = float(sys.argv[sys.argv.index('--blue') + 1]) if '--blue' in sys.argv else 0.5
 
 def toned(im):
     c = np.asarray(im).astype(float) / 255
@@ -29,7 +30,9 @@ def toned(im):
     man = np.clip((np.abs(c - behind).max(axis=2, keepdims=True) - 0.018) / 0.03, 0, 1)
     low = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4) * LIGHT
     grey = (low * [0.2126, 0.7152, 0.0722]).sum(axis=2, keepdims=True)
-    low = np.clip(grey + (low - grey) * COLOUR, 0, 1)
+    # (the picture's grading, on a man alone against the dark, turns indigo and navy to royal blue: the blues brought back to the cloth's own)
+    blue = np.clip((low[:, :, 2:] - 1.15 * low[:, :, :2].max(axis=2, keepdims=True)) / (0.35 * low[:, :, 2:] + 1e-6), 0, 1)
+    low = np.clip(grey + (low - grey) * COLOUR * (1 - (1 - BLUE) * blue), 0, 1)
     c = np.where(low <= 0.0031308, low * 12.92, 1.055 * np.maximum(low, 1e-9) ** (1 / 2.4) - 0.055)
     return Image.fromarray((np.clip(c * man + GROUND * (1 - man), 0, 1) * 255).round().astype('uint8'))
 
