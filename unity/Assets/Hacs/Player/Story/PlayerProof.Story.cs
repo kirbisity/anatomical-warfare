@@ -58,6 +58,19 @@ namespace Hacs.Player
                 view = StoryHost.Wire.Current;
                 Line("played: " + who);
             }
+            // (-hacsPut x:z[:floor[:yaw]]: the player stood there on his feet, for stills of a place no proven walk leads to; he was put there, and the log and the still say so)
+            int putAt = Array.IndexOf(args, "-hacsPut");
+            if (putAt >= 0 && putAt + 1 < args.Length)
+            {
+                string[] p = args[putAt + 1].Split(':');
+                double At(int k) => k < p.Length ? double.Parse(p[k], CultureInfo.InvariantCulture) : 0;
+                StoryHost.Wire.RequestPut(new[] { At(0), At(1), At(2), At(3) });
+                yield return new WaitForSecondsRealtime(6f);
+                LivePlayer me = live.Shown != null ? live.Shown.Player : null;
+                Line("PUT, not walked: asked " + args[putAt + 1] + (me != null ? string.Format(CultureInfo.InvariantCulture, ", he is at {0:F1}, {1:F1}", me.MeX, me.MeZ) : ""));
+                view = StoryHost.Wire.Current;
+                yield return Shot("story-put");
+            }
             Line("started: " + view.Story + ", in " + view.Area + ", bell " + view.Bell + "/" + view.Bells + ", light on him " + view.Lit.ToString("F2", CultureInfo.InvariantCulture));
             yield return Shot("story-00");
             double began = Time.realtimeSinceStartupAsDouble;

@@ -99,6 +99,11 @@ namespace Hacs.Story
         private string _who;
         public string TakeWho() => Interlocked.Exchange(ref _who, null);
 
+        /// <summary>(a proof's stills only) The player stood on his feet at [x, z, floor, yaw], the opening skipped: for a place there is no proven way to.</summary>
+        public void RequestPut(double[] at) => Volatile.Write(ref _put, at);
+        private double[] _put;
+        public double[] TakePut() => Interlocked.Exchange(ref _put, null);
+
         private int _steel;
         /// <summary>The player asks to put his steel up, or to draw it (a press of the screen's; the walk key does the same in the fight's own way).</summary>
         public void RequestSteel() => Interlocked.Increment(ref _steel);
@@ -222,6 +227,16 @@ namespace Hacs.Story
                 _asked = who;
                 _run = null;
                 return _again = true;
+            }
+            double[] put = _link.TakePut();
+            if (put != null && run.Stage != null)
+            {
+                run.Stage.Place.Opening?.Skip();
+                Hacs.Sim.Engine.Fighter him = run.Stage.World.Fighters[0];
+                Hacs.Sim.Physics.Fighters.PlaceOnFloor(him, put[0], put[1], put[2], put[3]);
+                // (on his feet once he is there: under a low floor there is no getting up)
+                him.CrawlChosen = false;
+                if (him.Crawling == true) Hacs.Game.Control.ControlFns.PlayerCrawl(run.Stage.World, him, false);
             }
             int quiet = _link.TakeQuietActs();
             int acts = _link.TakeActs() + quiet;
