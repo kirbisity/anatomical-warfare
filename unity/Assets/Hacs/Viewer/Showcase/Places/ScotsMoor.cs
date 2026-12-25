@@ -14,10 +14,30 @@ namespace Hacs.Viewer.Showcase.Places
     /// </summary>
     public sealed class ScotsMoor : IDisposable
     {
-        /// <summary>March on a sea cliff: bleached moor grass, last year's bracken, heather out of flower. (NOT SEEN: written with no editor.)</summary>
+        /// <summary>March on a sea cliff: bleached moor grass, last year's bracken, heather out of flower.</summary>
         public static Color Grass = new Color(0.5f, 0.45f, 0.3f), Bracken = new Color(0.4f, 0.25f, 0.14f), Heather = new Color(0.2f, 0.17f, 0.15f);
-        /// <summary>The wind's sway over the wood's own (a gale off the sea), and how much light a blade lets through (little: no sun).</summary>
-        public static float Sway = 1.8f, Through = 0.25f;
+        /// <summary>The wind's sway over the wood's own (a gale off the sea).</summary>
+        public static float Sway = 1.8f;
+        /// <summary>
+        /// (seen at night by a8c7: "the moor's tufts glow bright white, each blade as if unlit, the bracken flat pale-pink sheets". The desert's
+        /// white tufts again (PlacePlants.StrawMost, be1c8a08f): a wanted colour goes over a scan by its ratio to the scan's mean, which is mostly
+        /// the scan's black ground, so rust over the green fern is several times its red; and the blade let light through, which a night sky's
+        /// fill gave back from every side.) The most a tint may scale its scan, by day and by night (grass, bracken, heather), and the share of
+        /// the light let through: none at night. NOT SEEN since: written with no editor.
+        /// </summary>
+        public static float DayMost = 1.0f, NightGrass = 0.5f, NightBracken = 0.45f, NightHeather = 0.4f, DayThrough = 0.25f, NightThrough = 0f;
+
+        // the two tints held to `most` of the scan (their greatest part), the light let through set
+        private static void Hold(Material m, float most, Color through)
+        {
+            foreach (string name in new[] { "_Tint", "_Tint2" })
+            {
+                Color tint = m.GetColor(name);
+                float a = tint.a;
+                if (tint.maxColorComponent > most) { tint *= most / tint.maxColorComponent; tint.a = a; m.SetColor(name, tint); }
+            }
+            m.SetColor("_Translucency", through);
+        }
 
         public int Plants { get; private set; }
         public long Triangles { get; private set; }
@@ -35,11 +55,13 @@ namespace Hacs.Viewer.Showcase.Places
             var look = new ForestLook();
             ShowcaseTuning.Apply("forest", look);
             look.GrassSway *= Sway; look.GrassShake *= Sway;
+            bool night = PlaceHours.Hour == "night";
+            Color through = look.GrassThrough * (night ? NightThrough : DayThrough);
             PlacePlants.Model[][] sets =
             {
-                PlacePlants.ModelsOf(shader, PlacePlants.StrawTufts, m => PlacePlants.Blade(m, look, Grass, Through), _owned),
-                PlacePlants.ModelsOf(shader, "fern_02", m => { PlacePlants.Leafy(m, look, Bracken, Bracken * 0.8f); m.SetColor("_Translucency", look.GrassThrough * Through); }, _owned),
-                PlacePlants.ModelsOf(shader, "shrub_02", m => { PlacePlants.Leafy(m, look, Heather, Heather * 1.25f); m.SetColor("_Translucency", look.GrassThrough * Through); }, _owned),
+                PlacePlants.ModelsOf(shader, PlacePlants.StrawTufts, m => { PlacePlants.Blade(m, look, Grass); Hold(m, night ? NightGrass : DayMost, through); }, _owned),
+                PlacePlants.ModelsOf(shader, "fern_02", m => { PlacePlants.Leafy(m, look, Bracken, Bracken * 0.8f); Hold(m, night ? NightBracken : DayMost, through); }, _owned),
+                PlacePlants.ModelsOf(shader, "shrub_02", m => { PlacePlants.Leafy(m, look, Heather, Heather * 1.25f); Hold(m, night ? NightHeather : DayMost, through); }, _owned),
             };
             // how wide each kind stands for its height, over its model's own
             float[] wide = { 1.5f, 1.3f, 1.6f };

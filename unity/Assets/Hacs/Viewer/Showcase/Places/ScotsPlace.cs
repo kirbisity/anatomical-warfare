@@ -96,6 +96,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static ScotsPiece Piece(DataNode n)
         {
             var p = new ScotsPiece { Kind = n["kind"].Text(), Id = n.Has("id") ? n["id"].Text() : null, Stone = n.Has("stone") ? n["stone"].Text() : null };
+            if (n.Has("sides")) p.Sides = n["sides"].Text();
             if (n.Has("at")) p.At = Numbers(n["at"]);
             if (n.Has("size")) p.Size = Numbers(n["size"]);
             if (n.Has("y")) p.Y = n["y"].IsNumber ? new[] { n["y"].Number() } : Numbers(n["y"]);

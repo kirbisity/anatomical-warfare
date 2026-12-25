@@ -38,7 +38,8 @@ namespace Hacs.Viewer.Showcase.Places
             Surfaces["dun-brick"] = new Surface("medieval_red_brick", new Color(0.7f, 0.56f, 0.5f), 1.2f, 1f, 1.3f) { Shaded = true, Age = 0.4f, AgeTint = new Color(0.7f, 0.68f, 0.64f, 1f) };   // (editor: 1.05 0.74 0.6 was a fresh red poster in the dark stair; still the one red thing there)
             // a trodden way: wet earth paler than the turf beside it (the kit's "earth" is a black strip at night)
             // (the coordinator: "the path shines like a river": it was smooth (0.6) and pale. Dull mud, a shade over the turf; the water is the puddles')
-            Surfaces["dun-path"] = new Surface("Ground054", new Color(0.4f, 0.35f, 0.3f), 2.5f, 1f, 1.4f) { Shaded = true };
+            // (seen at night: at 0.4, 0.35, 0.3 "perhaps too dark and red against the turf": a shade up and greyer)
+            Surfaces["dun-path"] = new Surface("Ground054", new Color(0.47f, 0.45f, 0.4f), 2.5f, 1f, 1.4f) { Shaded = true };
             Surfaces["dun-puddle"] = new Surface(null, new Color(0.05f, 0.06f, 0.07f), 1f, 0.08f, 0f) { Water = true };   // (no scan: the plain wet surface, or the kit finds no map and the whole ground is left unbuilt)
             // gorse: black-green, harder and darker than any grass
             Surfaces["dun-gorse"] = new Surface("Grass004", new Color(0.14f, 0.2f, 0.11f), 0.5f, 1f, 1.4f);

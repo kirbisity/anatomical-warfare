@@ -81,6 +81,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 { ""kind"": ""campfire"", ""at"": [-4, 6], ""y"": 48, ""lit"": 1 },
                 { ""kind"": ""path"", ""points"": [[-30, 0], [0, 1], [30, 0]], ""width"": 1.5 },
                 { ""kind"": ""rockface"", ""points"": [[-30, -20], [-10, -20]], ""y"": [40, 48] },
+                { ""kind"": ""rockwrap"", ""at"": [0, 0], ""size"": [60, 40], ""y"": [40, 48], ""sides"": ""ws"", ""out"": 0.3 },
+                { ""kind"": ""rockwrap"", ""at"": [0, 0], ""size"": [60, 40], ""y"": [44, 48], ""stone"": ""turf"" },
                 { ""kind"": ""scarp"", ""points"": [[-30, -20], [30, -20]], ""y"": [48, 30], ""eave"": 2, ""out"": 20 } ] }";
             DataNode file = Data.ParseJson(text, "hill");
             foreach (double sign in new[] { 1.0, -1.0 })
