@@ -85,6 +85,13 @@ namespace Hacs.Player
             using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             GameSession session = GameSession.Current;
             if (_leaving) return;
+            // (the load as the player waits through it: how long the card stood and its longest single frame, for the log)
+            if (session.Phase == GamePhase.Loading)
+            {
+                _loadFrames++;
+                if (_loadFrames > 1) { _loadLongest = Mathf.Max(_loadLongest, Time.unscaledDeltaTime); if (Time.unscaledDeltaTime > 0.1f) _loadLong++; }
+                else _loadBegan = Time.realtimeSinceStartup;
+            }
             // (Esc and the pad's Menu are the battle screen's once a fight stands on it; before that, and when none ever will, they lead back to the menu)
             // (a story that plays has a screen of its own, and asks before it is left)
             // (the moment between two bouts is not one of them: "Fight again", and Esc a little early)
@@ -122,6 +129,8 @@ namespace Hacs.Player
                     if (_watch.Shown != null && _watch.Shown.Status != null && Time.realtimeSinceStartup >= HoldLoadingUntil)
                     {
                         session.Loaded();
+                        Debug.Log("[load] the card stood " + (Time.realtimeSinceStartup - _loadBegan).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s in " + _loadFrames + " frames, the longest "
+                            + (_loadLongest * 1000f).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms, " + _loadLong + " over 100 ms");
                         Debug.Log("[game] " + session.Request?.Title + ": playing");
                     }
                     break;
@@ -146,6 +155,8 @@ namespace Hacs.Player
         public static float HoldLoadingUntil;
 
         private bool _leaving;
+        private int _loadFrames, _loadLong;
+        private float _loadBegan, _loadLongest;
         private float _stood, _still;
         private int _stage = -1;
 

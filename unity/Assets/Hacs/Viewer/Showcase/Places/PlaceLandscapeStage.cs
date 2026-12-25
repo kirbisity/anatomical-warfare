@@ -118,7 +118,9 @@ namespace Hacs.Viewer.Showcase.Places
             var stage = new PlaceLandscapeStage(plan);
             stage._root = new GameObject("Place landscape " + plan.Key) { hideFlags = HideFlags.DontSave };
             stage._root.transform.SetParent(parent, false);
+            long lap = LoadLap.Now;
             if (plan.Has(PlaceLandscape.Piece.Water)) stage.Water();
+            lap = LoadLap.Add("stands: landscape: its water", lap);
             if (plan.Has(PlaceLandscape.Piece.Trees) || plan.Has(PlaceLandscape.Piece.Rocks))
             {
                 Func<double, double, double> height = HeightOn(near, far);
@@ -131,6 +133,7 @@ namespace Hacs.Viewer.Showcase.Places
                 if (things.Count == 0)
                 {
                     things = PlaceScatter.Plan(plan, height, rules);
+                    lap = LoadLap.Add("stands: landscape: trees and rocks scattered", lap);
                     // (next16: none in the place's own sea, canal or lake (PlaceDress's sea, carved into the Terrain past its shore): the coasts' woods stood in the water)
                     PlaceDress dress = PlaceDress.For(plan.Key);
                     if (dress.SeaSide != 0) things.RemoveAll(t => dress.SeaPull(t.X, t.Z, plan.HalfX, plan.HalfZ) > 0.02);
@@ -138,6 +141,7 @@ namespace Hacs.Viewer.Showcase.Places
                     Write(things, near, far);
                     things = Read(near, far);
                 }
+                lap = LoadLap.Add("stands: landscape: written into the Terrains", lap);
                 stage.Things = things;
                 stage.Posts = PlaceScatter.Posts(things, height, PostReach);
                 // (live5: the far woods past the planted trees, drawn only: no trunks for the camera, not written into the Terrains)
@@ -148,7 +152,9 @@ namespace Hacs.Viewer.Showcase.Places
                     stage.Things = new List<PlaceScatter.Thing>(things);
                     stage.Things.AddRange(PlaceScatter.FarWoods(plan, height, Math.Min(planted, PlaceScatter.FarFrom)));
                 }
+                lap = LoadLap.Add("stands: landscape: the far woods", lap);
                 stage.Draw(height);
+                lap = LoadLap.Add("stands: landscape: its meshes and draws, all", lap);
             }
             Debug.Log("[places] " + plan.Key + "'s landscape (" + plan.Pieces + "): " + plan.Rivers.Count + " rivers, " + plan.Ponds.Count + " ponds, " + plan.Paddies.Count + " paddies, "
                 + plan.Sites.Count + " buildings, " + stage.Things.Count + " trees and rocks (" + (stage.Triangles / 1e6).ToString("0.00") + "M triangles), " + stage.Posts.Count + " trunks for the camera");
@@ -549,6 +555,7 @@ namespace Hacs.Viewer.Showcase.Places
                 // (the meadow's variants: a source under 0 is one of the recipe's own kinds (KindOf), each with models of its own)
                 string name = specs + "/" + thing + (source < 0 ? "~" + source : "");
                 if (_models.TryGetValue(name, out PlacePlants.Model[] set)) return set;
+                using var lap = LoadLap.Time("stands: landscape: models read and dressed");
                 TreeKind kind = KindOf(source);
                 Color leaf = PlaceGround.Hex(kind.Leaf[0]), leaf2 = PlaceGround.Hex(kind.Leaf[Math.Min(1, kind.Leaf.Length - 1)]), bark = PlaceGround.Hex(kind.Bark);
                 Action<Material> dress = thing >= PlaceScatter.Kind.Rock ? m => PlacePlants.Stone(m, rock)
@@ -589,6 +596,7 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     if (!_impostors.TryGetValue(name, out PlacePlants.Model cards))
                     {
+                        using var lap = LoadLap.Time("stands: landscape: impostors baked");
                         (Mesh mesh, Material material) = ShowcaseForest.BakeImpostor(model.Mesh, model.Materials, impostorShader, look, _owned);
                         // (the cards miss the crown's own shade inside it, which the whole tree's needles give: darkened to the meshes' tone beside them, a little varied)
                         material.SetColor("_Tint", new Color(ImpostorShade, ImpostorShade, ImpostorShade));

@@ -100,8 +100,10 @@ namespace Hacs.Viewer.Showcase.Places
             // (desert 4: the level fought here, for what it alone stands on a shared place (PlaceVariants): the look's own level; none in the editor's authoring)
             PlaceVariants.Level = live ? PlaceLookApplier.Level : null;
             var stage = new PlaceStage(key) { _camera = camera };
+            long lap = LoadLap.Now;
             if (viewerFloor != null && viewerFloor.activeSelf) { viewerFloor.SetActive(false); stage._viewerFloor = viewerFloor; }
             if (live) stage.LightAir(sun);
+            lap = LoadLap.Add("stands: stage: the open air", lap);
             Func<double, double, double> ground = (x, z) => 0;
             Shader landShader = ShaderLookup.Find("Hacs/Land");
             if (LandPlaces.Find(key) != null && landShader != null)
@@ -115,6 +117,7 @@ namespace Hacs.Viewer.Showcase.Places
                 HeightField height = stage.Land.Height;
                 ground = (x, z) => height.At(x, -z);
             }
+            lap = LoadLap.Add("stands: stage: the source's land", lap);
             // (Pyongyang: the sim's own fields of ground under the town drawn from its solids, and the web's far country beyond them (KoreaGround))
             KoreaTown korea = KoreaTown.For(key);
             if (korea != null) ground = korea.Ground.At;
@@ -149,11 +152,13 @@ namespace Hacs.Viewer.Showcase.Places
                         stage.Landscape.Planted.Add(new PlaceScatter.Thing { Kind = t.Pine ? PlaceScatter.Kind.Pine : PlaceScatter.Kind.Dead, X = t.X, Z = t.Z, Height = t.High, Turn = t.Turn });
                 }
             }
+            lap = LoadLap.Add("stands: stage: the landscape planned", lap);
             // (a place a person has authored (PARITY D57) is its saved land as painted; the ground is made only for a place without one)
             if (ShowcaseForest.Load?.Invoke(PlaceAuthored.LandPath(key), typeof(PlaceAuthoredLand)) is PlaceAuthoredLand authored && authored.Near != null)
                 stage.StandAuthored(authored, parent);
             else
                 stage.StandTerrain(ground, halfX, halfZ, parent);
+            lap = LoadLap.Add("stands: stage: the ground, all", lap);
             PlaceDress dress = PlaceDress.For(key);
             Terrain drawn = stage.Terrain;
             float share = PcGrassShare * (PlaceLookApplier.Tier == PlaceTier.Phone ? PlaceLookApplier.Family(stage.Family).PhoneCaps.GrassShare : 1f) * dress.Cover;  // (the phone's cap a share of the PC's)
@@ -171,12 +176,14 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.Plants = new PlacePlants(key, null, null, null, halfX, halfZ, at => drawn.SampleHeight(at) + drawn.GetPosition().y, share * 0.4f,
                     PlaceGround.DressedLand(key, stage.Family), bare == null ? (Func<double, double, double>)null : (x, z) => 1 - 0.85 * bare(x, -z));
             }
+            lap = LoadLap.Add("stands: stage: the plants", lap);
             if (live && drawn != null && PlaceBlades.For(key) && !dress.Indoor)
             {
                 // (terrain design S1: the page's sward grown on the graphics card to about 40 m, over the near map's sward; the tufts above stay as accents)
                 stage.Blades = PlaceBlades.Stand(key, drawn, PlaceGround.CoverLand(key) ?? PlaceGround.DressedLand(key, stage.Family), PlacePlants.PlantedOf(key), stage.Land?.Map,
                     PlaceLookApplier.CapsFor(key), stage.Landscape != null && stage.Landscape.Has(PlaceLandscape.Piece.Water) ? (x, z) => stage.Landscape.Wet(x, z) : (Func<double, double, bool>)null);
             }
+            lap = LoadLap.Add("stands: stage: the blades", lap);
             // (final: the meadow flowers' drifts, the blades' petals near and the Terrain's own details far, where the weather's finish asks for them and the place flowers)
             PlaceFlowerDrifts.Clear();
             if (live && drawn != null && !dress.Indoor && !stage.Authored && PlaceLookApplier.WeatherLook(key) is PlaceWeatherLook flowery && flowery.Flowers > 0f
@@ -189,6 +196,7 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.Pebbles = PlacePebbles.Lay(key, (x, z) => drawn.SampleHeight(new Vector3(x, 0f, z)) + drawn.GetPosition().y,
                     PlaceLookApplier.Warmed(key, colours[PlaceGround.Rock]), PlaceLookApplier.Warmed(key, colours[PlaceGround.Soil]), dry.Pebbles);
             }
+            lap = LoadLap.Add("stands: stage: flowers and pebbles", lap);
             if (live && drawn != null && PlaceDress.Enabled)
             {
                 // (lane 4: the set dressing, on the ground as drawn, outside the floor and its margin; the landscape's buildings with it, on their pads, the far Terrain's ground past the near one)
@@ -196,16 +204,20 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.Dressing = new PlaceDressing(key, halfX, halfZ, (x, z) => (float)laid(x, z), stage.Landscape, PlaceVariants.Level);
                 stage.Dressing.Stand(parent);
             }
+            lap = LoadLap.Add("stands: stage: the dressing and its buildings", lap);
             if (live && drawn != null && coast != null && PlaceDress.Enabled) stage.Sea = PlaceSea.Stand(coast, parent);
             // (12-22: and what the open battle card stands on its floor: stakes, a palisade, a breach, a stream)
             if (live && drawn != null)
                 stage.Works = PlaceWorksStand.Stand(PlaceLookApplier.Level, key, halfX, halfZ,
                     stage.Authored ? PlaceLandscapeStage.HeightOn(drawn, stage.FarTerrain) : PlaceTrench.On(stage.Heights, stage.Near), parent);
+            lap = LoadLap.Add("stands: stage: the sea and the works", lap);
             if (live && drawn != null && stage.Landscape != null)
             {
                 // (the landscape layer: its water's surfaces, its trees and rocks in the Terrains' own store)
                 stage.Scenery = PlaceLandscapeStage.Stand(stage.Landscape, drawn, stage.FarTerrain, parent);
+                lap = LoadLap.Add("stands: stage: the landscape stood, all", lap);
                 if (!stage.Authored && stage.Scenery != null) stage.LitterUnder(stage.Scenery.Things);
+                LoadLap.Add("stands: stage: the litter under the trees", lap);
             }
             return stage;
         }
@@ -277,7 +289,9 @@ namespace Hacs.Viewer.Showcase.Places
             if (KoreaTown.Has(Key) || CanalTown.Has(Key) || CoastPlace.Has(Key)) { recipe.Amplitude = near.Amplitude = 0; near.Erosion = 0; }
             // (final: Pyongyang's mountains are crags, not downs: the field family's erosion wore every far slope to 26 degrees, smooth white dunes with no rock to show)
             if (KoreaTown.Has(Key)) { recipe.Talus = 50; recipe.Erosion = 4; }
+            long lap = LoadLap.Now;
             Heights = PlaceRelief.Heights(shaped, halfX, halfZ, EnvLie.Margin, near);
+            lap = LoadLap.Add("stands: stage: ground: near heights", lap);
             // (lane 4: the sea or the canal carved into the land past the floor (PlaceDress.Carve never touches the floor and its margin))
             if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(Heights, Near, dress, halfX, halfZ, 0);
             if (Landscape != null)
@@ -305,22 +319,28 @@ namespace Hacs.Viewer.Showcase.Places
             }
             // (12-22: past a floor's edge (the subway's platform) the Terrain is let down under the track bed: level at the platform's height, it lay over the pit and hid it)
             PlaceWorks.LowerPast(PlaceWorks.DropOf(Key, halfZ), Heights, Near);
+            lap = LoadLap.Add("stands: stage: ground: the landscape laid into it, trenches", lap);
             FarHeights = PlaceRelief.FarHeights(shaped, Heights, recipe);
+            lap = LoadLap.Add("stands: stage: ground: far heights", lap);
             Far = PlaceRelief.FarFor(Near);
             if (dress.SeaSide != 0 && !PlaceLandscape.SeaGivesWay(Key)) Carve(FarHeights, Far, dress, halfX, halfZ, Near.Half);
             Landscape?.Apply(FarHeights, Far, Near.Half);
+            lap = LoadLap.Add("stands: stage: ground: the landscape laid into the far one", lap);
             int nearSplat = Near.Samples, farSplat = (Far.Samples - 1) / 2 + 1;
             _layers = PlaceGround.Layers(Family, land, PlaceGround.RolesFor(Key, Family), PlaceLookApplier.WeatherLook(Key)?.DryGreen ?? 0f, PlaceLookApplier.WeatherLook(Key)?.GroundTile ?? 1f,
                 PlaceLookApplier.WeatherLook(Key)?.GroundNormal ?? 1f);
             PlaceGround.Wetten(_layers, PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0, dress.WetDark, PlaceDress.SheenKnob >= 0f && dress.WetSheen > 0f ? PlaceDress.SheenKnob : dress.WetSheen);
             // (next20: the weather's warmth on the ground, not on the frame: the steppe's dun earth under a pale sky)
             PlaceGround.Warm(_layers, PlaceLookApplier.GroundTint(Key), PlaceLookApplier.WeatherLook(Key)?.SoilWarm ?? 1f);
+            lap = LoadLap.Add("stands: stage: ground: its layers", lap);
             bool phone = PlaceLookApplier.Tier == PlaceTier.Phone;
             float[,,] nearRoles = PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, Land?.Map, dress.BladeShare, dress.RockFrom, dress.RockTo, dress.Drift, dress.Track);
             PlaceGround.Paint(nearRoles, Near.Size, dress.Bare);
+            lap = LoadLap.Add("stands: stage: ground: near splat", lap);
             Terrain = Lay("Place stage terrain " + Key, Heights, Near, nearSplat, nearRoles, phone ? 8 : 5, true, parent, out _data);  // (round 5: PC 5, was 3: the near terrain's share of a stood frame)
             // (live3: the woods past the planted trees painted on the far ground, a dark canopy where the scatter's woods stand: the meadow's far hills, bare and pale
             // beyond the nearest 24000 trees, where the page's are dark with wood; their dark masses give the far land its shape in the haze)
+            lap = LoadLap.Add("stands: stage: ground: near Terrain laid", lap);
             TerrainLayer[] farLayers = _layers;
             Func<double, double, double> farWood = null;
             if (Landscape != null && Landscape.Has(PlaceLandscape.Piece.Trees) && Landscape.Recipe.Woods > 0.1 && PlaceGround.FarWood > 0f && _layers.Length > 0)
@@ -340,6 +360,7 @@ namespace Hacs.Viewer.Showcase.Places
             FarTerrain = Lay("Place stage far terrain " + Key, FarHeights, Far, farSplat, PlaceGround.Splat(farSplat, Far.Samples, Far.Size, FarHeights, land, null, 1, dress.RockFrom, dress.RockTo, dress.Drift, dress.Track),
                 phone ? 16 : 6, false, parent, out _farData, farLayers, farWood);
             // (next17: the rain standing in the worn ground's hollows, as the page's terrain draws it: Agincourt's plough)
+            lap = LoadLap.Add("stands: stage: ground: far splat and Terrain laid", lap);
             double wet = PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0;
             if (wet > 0 && Land?.Map != null && Terrain != null) _puddles = PlacePuddles.Lay(Terrain, Land.Map, wet, halfX, halfZ, parent, PlaceWorks.MudOf(PlaceLookApplier.Level, halfX, halfZ));
         }

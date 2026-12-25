@@ -616,12 +616,19 @@ namespace Hacs.Viewer.Showcase
         {
             string key = ShowcaseLooks.PlaceOf(v.Source);
             if (key != _placeStood) { TakeDownPlace(v); _placeStood = key; }
+            long lap = LoadLap.Now;
             StandCamps(v);
+            lap = LoadLap.Add("stands: camps", lap);
             StandForest(v);
+            lap = LoadLap.Add("stands: forest", lap);
             StandColosseum(v);
+            lap = LoadLap.Add("stands: colosseum", lap);
             StandStage(v);
+            lap = LoadLap.Add("stands: stage, all", lap);
             StandWorks(v);
+            lap = LoadLap.Add("stands: works", lap);
             StandRingCrowd(v);
+            LoadLap.Add("stands: ring crowd", lap);
         }
 
         /// <summary>Stand the open fight's place as an open does (the dressing only, no look): the seam the EditMode test drives, a fight at a time.</summary>
