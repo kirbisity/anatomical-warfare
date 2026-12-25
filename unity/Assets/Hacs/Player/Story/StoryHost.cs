@@ -208,7 +208,7 @@ namespace Hacs.Player
         {
             if (scene.name != LiveLaunch.LiveScene || Playing == null || GameSession.Current.Phase != GamePhase.Loading) return;
             // (in the editor a ground from a play before outlives it, being kept from the scene's save: two grounds drew over each other, the older one's stones and lights on top)
-            foreach (StoryGround old in Resources.FindObjectsOfTypeAll<StoryGround>()) if (old != null && old.gameObject.scene.IsValid()) UnityEngine.Object.DestroyImmediate(old.gameObject);
+            foreach (GameObject old in Resources.FindObjectsOfTypeAll<GameObject>()) if (old != null && old.name == "Anatomical Warfare story" && old.transform.parent == null) UnityEngine.Object.DestroyImmediate(old);
             var stood = new GameObject("Anatomical Warfare story") { hideFlags = HideFlags.DontSave };
             stood.AddComponent<StoryGround>().Story = Playing;
             stood.AddComponent<StoryScreen>().Story = Playing;

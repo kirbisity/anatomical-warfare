@@ -70,7 +70,7 @@ namespace Hacs.Player
             {
                 if (!content.Has("stories/" + Story + "/" + part)) continue;
                 var mesh = new TownMesh();
-                ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep);
+                ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-"));
                 _kit.Lay("story " + part, mesh);
             }
             DataNode file = content.Parse("stories/" + Story + "/place.json");
