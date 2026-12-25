@@ -52,6 +52,7 @@ namespace Hacs.Player
             {
                 _made = sound;
                 SampleBank.FindVoices(sound.Takes);
+                _sounds.Spoken = set => sound.HasSet(set);
                 if (HacsAudio.Recordings) sound.Clips.OpenStory();
                 sound.Make("story-bell", StoryTones.Bell(), StoryTones.Rate);
                 sound.Make("story-slab", StoryTones.Slab(), StoryTones.Rate);
