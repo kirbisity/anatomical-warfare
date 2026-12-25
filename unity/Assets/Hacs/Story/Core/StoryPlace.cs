@@ -154,6 +154,8 @@ namespace Hacs.Story
         /// <summary>The place's own sounds, that are no man's (StorySounds), and the smoke that hangs in it.</summary>
         public readonly List<StoryAir> Air = new List<StoryAir>();
         public readonly List<StorySmoke> Smoke = new List<StorySmoke>();
+        /// <summary>Where it is warmer than the open night (the place's `warm`): a box and its air (C): a room over coals, a floor the fire has heated. The player's body has the air he is in.</summary>
+        public readonly List<KeyValuePair<StoryBox, double>> Warm = new List<KeyValuePair<StoryBox, double>>();
         /// <summary>The place's air by the simulation's name (its climate), and whether its ground chills a man who lies on it.</summary>
         public string Climate;
         public bool GroundChill;
@@ -245,6 +247,7 @@ namespace Hacs.Story
             if (root.Has("sounds")) for (int i = 0; i < root["sounds"].Count; i++) place.Air.Add(StoryAir.Of(root["sounds"][i]));
             if (root.Has("opening")) place.Opening = StoryOpening.Of(root["opening"]);
             if (root.Has("start") && root["start"].Has("low")) place.StartLow = root["start"]["low"].Bool();
+            if (root.Has("warm")) for (int i = 0; i < root["warm"].Count; i++) place.Warm.Add(new KeyValuePair<StoryBox, double>(Box(root["warm"][i]), root["warm"][i]["air"].Number()));
             if (root.Has("smoke")) for (int i = 0; i < root["smoke"].Count; i++) place.Smoke.Add(StorySmoke.Of(root["smoke"][i]));
             if (root.Has("men"))
                 for (int i = 0; i < root["men"].Count; i++)

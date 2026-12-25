@@ -392,6 +392,13 @@ namespace Hacs.Sim.Physics
             double[] turnedPelvis = vec.YawRotate(stancePelvis[0], stancePelvis[1], stancePelvis[2], fighter.Yaw);
             double rootPelvis0 = fighter.Root[0] + turnedPelvis[0], rootPelvis2 = fighter.Root[1] + turnedPelvis[2];
             double follow = Js.Min(1, dt * w.Footing.FollowPushed);
+            // (Unity's own, 12-25: on hands and knees and still, his hips hang a little before his knees; taken for a shove, that carried a man who only lay there forward, a metre in a minute and a
+            // half. Hands and knees on the floor hold him where he is: only what is more than that sag is a shove.)
+            if (fighter.Crawling == true && JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) < 0.02)
+            {
+                double off = JsMath.Hypot(pelvis[0] - rootPelvis0, pelvis[2] - rootPelvis2);
+                follow = off > CrawlSag ? follow * (off - CrawlSag) / off : 0;
+            }
             fighter.Root[0] += (pelvis[0] - rootPelvis0) * follow;
             fighter.Root[1] += (pelvis[2] - rootPelvis2) * follow;
             // ... a shove neither up a face nor down one, unless the ground beyond is a fall below him.
@@ -599,6 +606,9 @@ namespace Hacs.Sim.Physics
                     best = Js.Min(best, Terrain.UndersideAt(terrain, fighter.Root[0] + fx * along - fz * side * 0.28, fighter.Root[1] + fz * along + fx * side * 0.28, floor, LeastUnder, step));
             return best - floor;
         }
+
+        // (How far his hips hang from where his pose has them as he rests on hands and knees, m.)
+        private const double CrawlSag = 0.08;
 
         // (What hangs lower than this over the floor no man goes under, at any depth: it is a step or a wall to him.)
         private const double LeastUnder = 0.25;

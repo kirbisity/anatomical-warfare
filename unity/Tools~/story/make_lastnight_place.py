@@ -331,6 +331,11 @@ sounds = [{"kind": "beam", "at": [41, 19.2], "y": 1.5, "reach": 26, "every": [55
           {"kind": "snowfall", "at": [42.2, 61], "y": 3, "reach": 18, "every": [60, 160]}, {"kind": "snowfall", "at": [23.1, 117], "y": 3, "reach": 18, "every": [50, 150]},
           {"kind": "embers", "at": [25.2, 28.4], "y": 1, "reach": 9, "every": [6, 20]}, {"kind": "dog", "at": [110, 60], "y": 0.5, "reach": 160, "every": [70, 200]}]
 
+# (Where the fire of the night before still warms: near a bed of coals, and the family's room, whose heated floor and clay walls hold it. The degrees are estimates: a few over nothing where the
+# roof is gone, a cool room's where it holds, against -9 outside.)
+warm = [{"at": l["at"], "size": [5, 5], "y": [-1.5, 4], "air": 8} for l in ground["lights"] if l.get("show") == "ember"]
+warm += [{"at": [21.85, 28.4], "size": [3.4, 3.8], "y": [0, 3], "air": 6}, {"at": [48, 48], "size": [3.2, 3.2], "y": [-1.5, 1.2], "air": 12}]
+
 place = {
     "version": 1, "kind": "story-place", "id": "lastnight", "source": "Tools~/story/make_lastnight_place.py", "frame": "the town's own numbers: x east, z south, streets at y 0",
     "climate": "pyongyangNight", "ground_chill": True, "start": {"at": [20.75, 0.85, 28.7], "facing": -0.9, "low": True},
@@ -340,7 +345,7 @@ place = {
         "burnt": {"at": [52, 18], "size": [90, 48.2]}, "market": {"at": [52, 71], "size": [90, 57.6]},
         "river": {"at": [50, 113], "size": [100, 27]}, "bank": {"at": [-20, 162], "size": [170, 71]}, "ice": {"at": [-44, 361], "size": [210, 327]}, "far": {"at": [-44, 582], "size": [210, 114]},
     },
-    "ground": solids, "lights": lights, "sounds": sounds, "men": men, "searched": list(searched.values()), "searches": searches,
+    "ground": solids, "lights": lights, "warm": warm, "sounds": sounds, "men": men, "searched": list(searched.values()), "searches": searches,
     "spots": [{"kind": "rest", "id": "hide1", "area": "hide1", "at": [47.4, 48.6], "reach": 1.8, "y": 0}, {"kind": "rest", "id": "hide2", "area": "hide2", "at": [42.7, 113.2], "reach": 1.8, "y": 0}],
 }
 
