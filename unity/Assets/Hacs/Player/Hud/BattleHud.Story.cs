@@ -22,6 +22,19 @@ namespace Hacs.Player
 
         private static StoryView Told => StoryHost.Wire.Current;
 
+        /// <summary>A story told in the dark, of people who hide (StorySetting.Dark): nothing of a battle's screen is drawn while it is played, neither his body, the news, the keys nor the buttons of the
+        /// corner; Escape opens the pause as ever, and there everything stands. What he must know he has from the story's own (StoryCards): breath, the picture's edge, a line once.</summary>
+        public static bool Hushed => InStory && StoryHost.Setting(StoryHost.Playing).Dark;
+        private bool _hushed;
+
+        private void Hush(bool on)
+        {
+            if (on == _hushed) return;
+            _hushed = on;
+            foreach (VisualElement part in _root.Children())
+                if (part != _pause && !(Touch && part == _corner)) part.style.visibility = on ? new StyleEnum<Visibility>(Visibility.Hidden) : new StyleEnum<Visibility>(StyleKeyword.Null);
+        }
+
         private string Say(string key)
         {
             if (_storyWords == null || _storyWordsOf != StoryHost.Playing) { _storyWordsOf = StoryHost.Playing; _storyWords = StoryWords.Load(DataFolder.Content(), _storyWordsOf); }

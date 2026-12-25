@@ -379,14 +379,20 @@ namespace Hacs.Story
         /// <summary>The player's pace as the minds last measured it (m/s); a test may set it.</summary>
         public double Speed { get => _speed; set => _speed = value; }
 
+        /// <summary>The pace his feet sound at where he pushes against something (m/s): asked to run, asked to walk.</summary>
+        public const double PushRun = 1.8, PushWalk = 0.6;
+
         /// <summary>How the player carries himself: pace from where he was a look ago, light from a lit torch or the mark "light", the rest from his gear and the marks.</summary>
         public StorySigns Signs(World world, StoryFacts facts)
         {
             Fighter me = world.Fighters[0];
             GearTraits gear = me.Body?.Gear;
+            // (Who runs or walks against a wall gets nowhere and is not still: his feet scrape and his hands beat on it, about as loud as a step at half the pace he asks. He was silent, and could
+            // stand pushing in a corner a man's length from a listener.)
+            double pushes = me.State == "up" && me.Crawling != true && me.Move > 0.05 ? (me.RunMode == true ? PushRun : PushWalk * Math.Min(1, (me.WalkSpeed ?? 1.3) / 1.3)) : 0;
             return new StorySigns
             {
-                Speed = _speed,
+                Speed = Math.Max(_speed, pushes),
                 Running = _speed >= Config.RunSpeed || me.RunMode == true,
                 Low = me.Crawling == true || me.State != "up",
                 Lit = facts.Marks.Contains("light") || Flame.LitTorch(me) != null,
@@ -906,7 +912,11 @@ namespace Hacs.Story
                     case "search":
                         if (seen || hit) Alarm(world, mind, fighter, seen ? "saw him" : "struck");
                         else if (meUp && Hears(world, facts, mind)) { mind.Last = new[] { X(me), Z(me) }; mind.Since = world.Time; Go(fighter, mind.Last, Config.SearchPace, true); }
-                        else if (world.Time - mind.Since > Config.Search) Set(world, mind, fighter, "return", "calmed down");
+                        else if (world.Time - mind.Since > Config.Search) {
+                            Set(world, mind, fighter, "return", "calmed down");
+                            // (he says so to whoever went with him: a voice in the dark, and it is over)
+                            if (Config.Screams && mind.Kind == "guard") Sounds.Make(world, "talk", fighter, Config.Talk);
+                        }
                         else if (Flat(fighter, mind.Last) > 1.5) Go(fighter, mind.Last, Config.SearchPace, true);
                         else Stand(fighter, mind.Watch != null ? mind.Watch.Value + Math.Sin((world.Time - mind.Since) * 1.3) * 0.5 : mind.Facing + Math.Sin((world.Time - mind.Since) * 1.3) * 1.6);
                         break;

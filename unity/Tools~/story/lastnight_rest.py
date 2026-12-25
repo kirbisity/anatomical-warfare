@@ -149,19 +149,21 @@ def join(g):
     if "wall1" in men: men["wall1"].update(post=[3.3, 4.5, 58.0], patrol=[[3.3, 58.0], [3.3, 100.0]])
     if "wall2" in men: men["wall2"].update(post=[7.6, 4.3, 170.5], patrol=[[7.6, 170.5], [10.4, 181.0]])
     dead = {"preset": "pyFather", "lies": "dead", "kind": "servant", "facing": 0.0}
-    place["men"] += [dict(dead, id="ladder1", area="wallfoot", post=[6.3, 0.0, 78.2], name="A man of the quarter"), dict(dead, id="ladder2", area="wallfoot", post=[7.2, 0.0, 80.1], facing=1.9, name="A woman of the quarter"),
+    place["men"] += [dict(dead, id="ladder1", area="wallfoot", post=[6.3, 0.0, 78.2], name="A man of the quarter"), dict(dead, id="ladder2", area="wallfoot", post=[7.2, 0.0, 80.1], facing=1.9, name="A man of the quarter"),
                      dict(dead, id="under1", area="hide2", post=[47.6, 0.0, 117.6], facing=3.0, name="An old man")]
     for m in place["men"]:
         at = [m["post"][0], m["post"][2]]
         for p in [at] + [q for q in m.get("patrol", [])]:
             if inside(p, **EMPTY) and m.get("lies") != "dead": raise SystemExit("%s stands or walks in the empty stretch at %s" % (m["id"], p))
 
-    # -- the searches: the hiding place's neighbour first, then the hiding place, in every course; a waking begins the course anew (a rest does not stop it)
+    # -- the searches: the hiding place's neighbour first, then the hiding place (pair c: from its second course on); a waking begins the course anew (a rest does not stop it)
     course, searched = g["course"], g["searched"]
-    orders = {"c": [["m2h", "m2r", "m1a", "m1b"], ["m2h", "m2r", "m1b", "m1a"], ["m2h", "m1b", "m2r", "m1a"]], "f": [["r1", "r2", "r3"], ["r3", "r1", "r2"], ["r1", "r3", "r2"]]}
+    orders = {"c": [["m1a", "m1b", "m2h", "m2r"], ["m2h", "m2r", "m1b", "m1a"], ["m2h", "m1b", "m2r", "m1a"]], "f": [["r1", "r2", "r3"], ["r3", "r1", "r2"], ["r1", "r3", "r2"]]}
     for s in place["searches"]:
         if s["id"] in orders: s["courses"] = [course([n for n in o if n in searched]) for o in orders[s["id"]]]
-        s["wakes"] = {"hide1": 0, "hide2": 0}
+        # (pair c begins the night at the far houses of its yards: begun at the cellar's house, it came onto that house's open veranda at about 245 s, just as a man from the drain does,
+        # with five seconds' warning between its walls. After a waking in the cellar it begins next door.)
+        s["wakes"] = {"hide1": 1 if s["id"] == "c" else 0, "hide2": 0}
 
     # -- the sounds that are no man: none reaches into the empty stretch
     kept = []

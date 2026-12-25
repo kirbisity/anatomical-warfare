@@ -254,7 +254,11 @@ def visit(seconds, back):
     yard, door_at = [19.4, 24.4], [21.85, 25.95]
     legs = [{"do": "talk", "at": [27, 6], "seconds": 3}, {"do": "talk", "at": [24.4, 12.4], "seconds": 3}]
     legs += [{"do": "pass", "at": p} for p in flat(land.way([24.4, 12.4], yard)[1:-1])]
-    legs.append({"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": seconds})
+    # (on the veranda he stands quite still and listens; then puts his head and one foot over the sill and looks to one side and the other; draws back, listens once more, and goes. The sill, not the
+    # room: from there the bed's corner is further than he sees one who lies in the dark.)
+    sill = [21.85, 26.6]
+    legs += [{"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": seconds - 7}, {"do": "look", "at": yard, "by": sill, "to": [21.9, 28.4], "seconds": 4},
+             {"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": 3}]
     if back: legs += [{"do": "pass", "at": [20.2, 23.6]}, {"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": 5}]
     legs += [{"do": "pass", "at": p} for p in flat(land.way(yard, [24.4, 8.6]))]
     return legs + [{"do": "talk", "at": [24.4, 7.4], "seconds": 3}]
@@ -274,13 +278,24 @@ def man(id, area, preset, at, facing=0.0, y=0.0, **more):
     men.append(dict({"id": id, "area": area, "preset": preset, "post": [at[0], y, at[1]], "facing": round(facing, 4)}, **more))
 
 
+def stands(at, apart=2.6):
+    """Where a man can stand near a point as the night begins, a spear's length clear of the next man on either side: nobody's shaft through another."""
+    rings = sorted((math.hypot(x, z), x, z) for x in [k * 0.6 for k in range(-10, 11)] for z in [k * 0.6 for k in range(-10, 11)])
+    for _, x, z in rings:
+        spot = land.near([at[0] + x, at[1] + z], 0.0, land.MAN, 0.4)
+        if spot is None: continue
+        p = land.at(spot)
+        if all(math.dist(p, [m["post"][0], m["post"][2]]) >= apart for m in men) and land.way(p, at, near=0.8, round=8): return p
+    raise SystemExit("no place to stand near %s" % at)
+
+
 def pair(id, area, after, names, outfit=0, first=None, orders=None):
     names = [n for n in names if n in searched]
     if not names: lost.append("the pair %s has no house" % id); return
     begins = first[0][0]["at"] if first else searched[names[0]]["in"][0]
-    a = land.at(land.near(begins, 0.0, land.MAN))
-    b = land.at(land.near([begins[0] - 1.3, begins[1]], 0.0, land.MAN))
+    a = stands(begins)
     man(id + "1", area, "yari", a, style="torchSword", name="Ashigaru with a torch", lantern=[6.5, 1], outfit=["ashigaru", outfit])
+    b = stands(begins)
     man(id + "2", area, "yari", b, name="Ashigaru", outfit=["ashigaru", 2 - outfit])
     searches.append({"id": id, "men": [id + "1", id + "2"], "after": after, "listens": [5, 16, 0.4], "courses": [f + course(o) for f, o in zip(first, orders)] if first else turned(names)})
 
@@ -328,6 +343,25 @@ pair("c", "market", 0, ["m1a", "m1b", "m2h", "m2r"], 2)
 pair("d", "market", 20, ["l2a", "m3h"])   # (not the house of the jar terrace: that is the black samurai's)
 pair("e", "river", 0, ["l1b", "l2b", "l3b"])
 pair("f", "river", 30, ["r1", "r2", "r3"], 2)
+
+# He who comes late: from the blind end of the lane beside the family's yard he hears the scream, and runs to it the short way, through the breach and across the family's yard: his torch goes past their door and their lattice as
+# the black lifts. In the street there is nobody any more. He looks about, says so, and walks back down the lane; at the breach he stands and holds his torch into the yard. All of it one round, begun as
+# the scream begins; afterwards he goes away east to the street's post and stays there.
+def late():
+    row, at = [], [33, 31.6]
+    for to, do, seconds, facing, run in [([30, 27.65], "pass", 0, None, True), ([27.4, 24.3], "pass", 0, None, True), ([24.45, 12.0], "pass", 0, None, True), ([27.6, 5.6], "look", 5, [40, 4], True),
+                                         ([33, 7.4], "talk", 3, [40, 4], False), ([33.2, 27.6], "look", 5, [28, 26.4], False), ([33, 7.4], "pass", 0, None, False), ([79.4, 5.6], "look", 6, [60, 5], False)]:
+        way = land.way(at, to, near=0.6, round=40)
+        if way is None: raise SystemExit("late: no way from %s to %s" % (at, to))
+        fast = dict(run=True) if run else {}
+        row += [dict({"do": "pass", "at": q[:2]}, **fast) for q in way[1:-1]]
+        row.append(dict({"do": do, "at": way[-1][:2]}, **(dict(seconds=seconds, to=facing) if do != "pass" else {}), **fast))
+        at = way[-1][:2]
+    return row
+
+
+man("late", "burnt", "yari", [33, 31.6], PI / 2, style="torchSword", name="Ashigaru with a torch", lantern=[6.5, 1], outfit=["ashigaru", 2])
+searches.append({"id": "late", "men": ["late"], "after": 4.4, "again": False, "courses": [late()]})
 
 # The posts: a fire on the market street that shuts it, the gate, the broad street's east end, the wall over the bank, the ice.
 def samurai(design): return {"outfit": ["samuraiTosei", design], "name": "Samurai"}

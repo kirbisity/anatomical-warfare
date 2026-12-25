@@ -268,8 +268,13 @@ namespace Hacs.Story.Tests
             World world = stage.World;
             Fighter me = world.Fighters[0];
             var walker = new Walker();
-            Walker back = null;
-            List<Point> backWay = null;
+            Walker back = null, returner = null;
+            List<Point> backWay = null, returning = null;
+            Point cameFrom = null;
+            // (the place's hiding places, as the ground's file has them: where a man lies in each)
+            var hides = new List<Point>();
+            foreach (DataNode h in content.Parse("stories/lastnight/place-ground.json")["hides"].Items)
+                hides.Add(new Point { At = StorySpace.Ground(h["at"][0].Number(), h["at"][1].Number()), Floor = h["y"][0].Number(), Low = true, Plan = h["id"].Text() + " (" + h["kind"].Text() + ")" });
             int refuge = -1;
             var clock = System.Diagnostics.Stopwatch.StartNew();
             Think think = stage.Thinker(run, (w, dt) => Hacs.Sim.AI.Think.ThinkAll(StoryFiles.Ai, w, dt, new OrderedSet<double> { 0 }));
@@ -355,6 +360,7 @@ namespace Hacs.Story.Tests
                         {
                             rhythm.Add(hidAt.ToString("0") + " s: " + (w.Time - hidAt).ToString("0") + " s at " + hidWhere + " for " + hidFrom);
                             if (refuge >= 0) walker.Next = Math.Min(walker.Next, refuge + 1);
+                            if (refuge == -2 && cameFrom != null) { returning = new List<Point> { cameFrom }; returner = new Walker(); }
                             walker.Left = double.NaN; walker.Nearer = w.Time;
                             hidAt = -1; back = null; backWay = null; refuge = -1; clearFor = 0;
                         }
@@ -374,7 +380,28 @@ namespace Hacs.Story.Tests
                             refuge = i; break;
                         }
                         hidAt = w.Time; hidFrom = stage.Place.Men[comer - 1].Id + " at " + comerFar.ToString("0") + " m"; clearFor = 0;
-                        if (refuge >= 0)
+                        // (a cellar, the underside of a hall, a dark corner of a yard within 12 m that he can walk straight to on his own level, out of that man's sight: nearer than the way back)
+                        double best = refuge >= 0 ? StoryMinds.Flat(me, points[refuge].At) : double.MaxValue;
+                        Point off = null;
+                        foreach (Point hide in hides)
+                        {
+                            double far = StoryMinds.Flat(me, hide.At);
+                            if (far > 12 || far >= best || Math.Abs(hide.Floor - (me.X[P.Pelvis * 3 + 1] - 0.85)) > 0.5 || StoryMinds.Flat(f, hide.At) < 5) continue;
+                            if (stage.Minds.LitAt(w, level, hide.At[0], hide.At[1], hide.Floor + 0.5) > 0.3) continue;
+                            if (Terrain.RayBlocked(w.Arena.Terrain, new[] { X(me), Z(me) }, hide.At, 0.4, hide.Floor + 0.4)) continue;
+                            if (!Terrain.RayBlocked(w.Arena.Terrain, new[] { X(f), Z(f) }, hide.At, 1.5, hide.Floor + 0.5)) continue;
+                            best = far; off = hide;
+                        }
+                        if (off != null)
+                        {
+                            // (there, and afterwards back to where he left his way)
+                            backWay = new List<Point> { off };
+                            back = new Walker();
+                            cameFrom = new Point { At = new[] { X(me), Z(me) }, Floor = off.Floor, Plan = "where he left his way" };
+                            refuge = -2;
+                            hidWhere = off.Plan;
+                        }
+                        else if (refuge >= 0)
                         {
                             backWay = new List<Point>();
                             for (int i = walker.Next - 1; i >= refuge; i--) backWay.Add(points[i]);
@@ -383,6 +410,11 @@ namespace Hacs.Story.Tests
                         }
                         else { back = null; backWay = null; hidWhere = Where(me) + " (no dark place behind him: where he is)"; }
                         return;
+                    }
+                    if (returner != null && comer < 0)
+                    {
+                        if (returner.Next < returning.Count && returner.Stuck == null) { returner.Step(w, dt, me, returning, true); walker.Nearer = w.Time; return; }
+                        returner = null; returning = null; cameFrom = null; walker.Left = double.NaN; walker.Nearer = w.Time;
                     }
                     Point to = points[walker.Next];
                     string sees = stage.Minds.WouldSee(w, level, run.Facts, to.At[0], to.At[1], to.Floor);

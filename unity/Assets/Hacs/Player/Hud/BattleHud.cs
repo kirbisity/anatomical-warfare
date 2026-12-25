@@ -133,6 +133,7 @@ namespace Hacs.Player
             _root.style.display = DisplayStyle.None;
             LiveHud.OtherRoots.Add(_root);   // (a click on one of its buttons is the button's: no blow, no turn of the camera)
             _root.EnableInClassList("still", Reduced());
+            _hushed = false;
             _fitted = Vector2.zero;
             _logDrawn = 0;
             _newsShown = null;
@@ -283,6 +284,7 @@ namespace Hacs.Player
             DrawCommand(watch, bout, r, over);
             HudKit.Show(_conclude, bout.Hud.VerdictPending && bout.Status.Winner == 0 && !over && !PauseOpen);
             DrawPanels(watch, bout, r, over);
+            Hush(Hushed);
             bool idle = Time.unscaledTime - _activeAt > IdleAfter && !Touch && !PauseOpen;
             _corner.style.opacity = _camera.style.opacity = idle ? 0.4f : 1f;
             // (the end says it all: the bar would go on counting beside it)
