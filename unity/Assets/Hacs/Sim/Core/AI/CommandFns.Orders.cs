@@ -36,12 +36,14 @@ namespace Hacs.Sim.AI
         public double? Engage;
         public double? Leash;
         public double? ShootWithin;
+        /// <summary>Who has fallen back as far as he can, and where he stopped (Unity's own: Command.Stopped).</summary>
+        public OrderedMap<double, double[]> Stopped;
 
         public static OrderGiven Of(Command c) =>
             c == null ? null : new OrderGiven
             {
                 Kind = c.Kind, Final = c.Final, By = c.By, At = c.At, Dir = c.Dir, Since = c.Since, Serial = c.Serial, Group = c.Group, Base = c.Base, Offset = c.Offset, Heading = c.Heading,
-                Anchor = c.Anchor, Places = c.Places, Engage = c.Engage, Leash = c.Leash, ShootWithin = c.ShootWithin,
+                Anchor = c.Anchor, Places = c.Places, Engage = c.Engage, Leash = c.Leash, ShootWithin = c.ShootWithin, Stopped = c.Stopped,
             };
     }
 
@@ -298,6 +300,7 @@ namespace Hacs.Sim.AI
         /// </summary>
         private static double[] MarchPlace(World world, OrderGiven command, Fighter fighter)
         {
+            if (command.Stopped != null && command.Stopped.TryGetValue(fighter.Id, out double[] stopped)) return stopped;
             Formation formation = command.Anchor != null && fighter.Slot != null ? FormationNamed(world, fighter.Formation) : null;
             if (formation != null && System.Array.IndexOf(formation.Members, fighter.Id) >= 0) return FormationFns.SlotAt(formation, fighter.Slot);
             double[] start = PlaceIn(command.Base, fighter) ?? (fighter.Order?.Serial == command.Serial ? JoinedOf(fighter.Order) : null);
