@@ -76,13 +76,17 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 { ""kind"": ""gabions"", ""points"": [[-20, -8.6], [-8, -10.6]], ""y"": 48 },
                 { ""kind"": ""tent"", ""at"": [-14, 10], ""size"": [3, 2.4], ""y"": 48, ""high"": 1.9 },
                 { ""kind"": ""tent"", ""at"": [-8, 12], ""size"": [2.4, 3], ""y"": 48, ""axis"": ""z"" },
-                { ""kind"": ""deadfire"", ""at"": [-11, 6], ""y"": 48 } ] }";
+                { ""kind"": ""deadfire"", ""at"": [-11, 6], ""y"": 48 },
+                { ""kind"": ""campfire"", ""at"": [-4, 6], ""y"": 48, ""lit"": 1 },
+                { ""kind"": ""path"", ""points"": [[-30, 0], [0, 1], [30, 0]], ""width"": 1.5 },
+                { ""kind"": ""rockface"", ""points"": [[-30, -20], [-10, -20]], ""y"": [40, 48] },
+                { ""kind"": ""scarp"", ""points"": [[-30, -20], [30, -20]], ""y"": [48, 30], ""eave"": 2, ""out"": 20 } ] }";
             DataNode file = Data.ParseJson(text, "hill");
             foreach (double sign in new[] { 1.0, -1.0 })
             {
                 var mesh = new TownMesh();
                 ScotsPlace.Build(mesh, file, z => sign * z, new ScotsStyle(), -8);
-                foreach (string surface in new[] { "dun-turf", "shrub", "dun-soil", "dun-wicker", "dun-canvas", "charred" }) Assert.That(mesh.Parts.ContainsKey(surface), surface + " laid");
+                foreach (string surface in new[] { "dun-turf", "dun-gorse", "dun-puddle", "dun-ember", "dun-rock", "dun-soil", "dun-wicker", "dun-canvas", "charred" }) Assert.That(mesh.Parts.ContainsKey(surface), surface + " laid");
                 foreach (KeyValuePair<string, TownMesh.Part> part in mesh.Parts)
                 {
                     TownMesh.Part q = part.Value;

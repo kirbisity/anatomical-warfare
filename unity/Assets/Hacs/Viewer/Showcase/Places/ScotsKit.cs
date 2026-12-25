@@ -11,7 +11,7 @@ namespace Hacs.Viewer.Showcase.Places
     {
         public string Rock = "dun-rock", Turf = "dun-turf", Rubble = "dun-wall", Dressed = "dun-dressed", Brick = "dun-brick", Flags = "dun-flags", Slate = "dun-slate",
             Timber = "darkwood", Earth = "dun-soil", Trodden = "dun-path", Dark = "dark", Lit = "shoji", Ember = "dun-ember", Iron = "gunmetal", Charred = "charred", Bone = "dun-bone", Kale = "turf",
-            Gorse = "shrub", Wicker = "dun-wicker", Canvas = "dun-canvas";   // (the kale is the one green thing: the kit's own lawn green)
+            Gorse = "dun-gorse", Wicker = "dun-wicker", Canvas = "dun-canvas", Puddle = "dun-puddle";   // (the kale is the one green thing: the kit's own lawn green)
 
         /// <summary>The surface of a stone's name; a name it does not know is rubble (a wall is never left undrawn).</summary>
         public string Of(string stone)
@@ -289,7 +289,10 @@ namespace Hacs.Viewer.Showcase.Places
                 case "forge": Forge(l, st, x, z, y0, p.Lit > 0); break;
                 case "well": Well(l, st, x, z, y0, p.House); break;
                 case "ladder": Ladder(l, st, p.Points); break;
-                case "path": Path(l, p.Stone == null || p.Stone == "earth" ? st.Trodden : st.Of(p.Stone), p.Points, p.Width, floor); break;
+                case "path":
+                    Path(l, p.Stone == null || p.Stone == "earth" ? st.Trodden : st.Of(p.Stone), p.Points, p.Width, floor);
+                    if (p.Stone == null || p.Stone == "earth") Puddles(l, st, p.Points, p.Width, floor);
+                    break;
                 case "cannon": Gun(l, st, x, z, y0, p.Facing); break;
                 case "kale": KaleYard(l, st, x - hx, x + hx, z - hz, z + hz, y0); break;
                 case "bones": Bones(l, st, x - hx, x + hx, z - hz, z + hz, y0); break;
@@ -301,6 +304,8 @@ namespace Hacs.Viewer.Showcase.Places
                 case "gabions": Gabions(l, st, p.Points, y0); break;
                 case "tent": Tent(l, st, x, z, y0, hx, hz, p.High, p.AlongX); break;
                 case "deadfire": DeadFire(l, st, x, z, y0); break;
+                case "campfire": Fire(l, st, x, y0, z, p.Lit > 0); break;
+                case "rockface": RockFace(l, st, p.Points, y0, y1); break;
                 case "scarp": Scarp(l, st, p.Points, y0, y1, p.Eave, p.Out); break;
                 case "crag": Crag(l, st, p.Points, y0, y1, (int)Math.Floor(y1 * 3) + (p.Points == null ? 0 : (int)Math.Floor(p.Points[0] + p.Points[1])), p.Sea ? p.High : double.NaN); break;
             }
@@ -953,18 +958,122 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
-        /// <summary>Gorse: a thicket of dark, dense, round-backed bushes waist to head high over the stretch (one bush for a stretch under a pace).</summary>
+        /// <summary>
+        /// Gorse: a thicket over the stretch, each bush a few ragged humps of different heights leaning on one another with spikes standing out
+        /// of them, waist to head high, so no two outlines are alike (one bush for a stretch under a pace). (The first were single round lumps:
+        /// "a hedge of drums".)
+        /// </summary>
         private static void Gorse(Lay l, ScotsStyle st, double x0, double x1, double z0, double z1, double y, double high)
         {
             TownMesh m = l.M;
             if (high <= 0) high = 1.4;
-            int seed = (int)Math.Floor(x0 * 7 + z0 * 5), n = Math.Max(1, (int)((x1 - x0) * (z1 - z0) / 2.4));
+            int seed = (int)Math.Floor(x0 * 7 + z0 * 5), n = Math.Max(1, (int)((x1 - x0) * (z1 - z0) / 3.2));
             for (int i = 0; i < n; i++)
             {
-                double x = n == 1 ? (x0 + x1) / 2 : x0 + (x1 - x0) * TownMesh.Hash(i, 1, seed), z = n == 1 ? (z0 + z1) / 2 : z0 + (z1 - z0) * TownMesh.Hash(i, 2, seed);
-                double r = 0.6 + 0.8 * TownMesh.Hash(i, 3, seed), h = high * (0.55 + 0.45 * TownMesh.Hash(i, 4, seed));
-                m.Lump(st.Gorse, l.A(x, y - 0.05, z), new P3(r, h, r * (0.8 + 0.4 * TownMesh.Hash(i, 5, seed))), 0, 0.32, 0, seed + i, 0, 9, 4);
+                double bx = n == 1 ? (x0 + x1) / 2 : x0 + (x1 - x0) * TownMesh.Hash(i, 1, seed), bz = n == 1 ? (z0 + z1) / 2 : z0 + (z1 - z0) * TownMesh.Hash(i, 2, seed);
+                double size = 0.55 + 0.75 * TownMesh.Hash(i, 3, seed), tall = high * (0.45 + 0.55 * TownMesh.Hash(i, 4, seed));
+                int humps = 3 + (int)(3 * TownMesh.Hash(i, 5, seed));
+                for (int k = 0; k < humps; k++)
+                {
+                    double a = 2 * Math.PI * TownMesh.Hash(i, k, seed + 1), d = k == 0 ? 0 : size * (0.45 + 0.5 * TownMesh.Hash(i, k, seed + 2));
+                    double x = bx + Math.Cos(a) * d, z = bz + Math.Sin(a) * d, r = size * (k == 0 ? 0.7 : 0.35 + 0.3 * TownMesh.Hash(i, k, seed + 3)), h = tall * (k == 0 ? 1 : 0.4 + 0.5 * TownMesh.Hash(i, k, seed + 4));
+                    m.Lump(st.Gorse, l.A(x, y - 0.05, z), new P3(r, h, r * (0.7 + 0.6 * TownMesh.Hash(i, k, seed + 5))), 0, 0.5, 0, seed + i * 7 + k, 0, 7, 3);
+                    // spikes: shoots standing out of the hump's back, each its own way
+                    for (int q = 0; q < 4; q++)
+                    {
+                        double sa = 2 * Math.PI * TownMesh.Hash(i * 5 + k, q, seed + 6), lean = 0.25 + 0.5 * TownMesh.Hash(i * 5 + k, q, seed + 7), len = 0.3 + 0.35 * TownMesh.Hash(i * 5 + k, q, seed + 8);
+                        P3 foot = l.A(x + Math.Cos(sa) * r * 0.5, y + h * 0.7, z + Math.Sin(sa) * r * 0.5);
+                        m.Pole(st.Gorse, foot, l.A(x + Math.Cos(sa) * (r * 0.5 + len * lean), y + h * 0.75 + len, z + Math.Sin(sa) * (r * 0.5 + len * lean)), 0.06, 0.01, 3, false, 0.85);
+                    }
+                }
             }
+        }
+
+        /// <summary>Standing water on a trodden way: a puddle every dozen paces or so, where the ground under it is level.</summary>
+        private static void Puddles(Lay l, ScotsStyle st, double[] points, double width, Func<double, double, double> floor)
+        {
+            if (points == null || points.Length < 4 || floor == null) return;
+            TownMesh m = l.M;
+            int seed = (int)Math.Floor(points[0] * 3 + points[1] * 11), k = 0;
+            for (int i = 0; i + 3 < points.Length; i += 2)
+            {
+                double ax = points[i], az = points[i + 1], dx = points[i + 2] - ax, dz = points[i + 3] - az, len = Math.Sqrt(dx * dx + dz * dz);
+                for (double d = 3 + 6 * TownMesh.Hash(i, 1, seed); d < len - 1; d += 7 + 9 * TownMesh.Hash(k, 2, seed), k++)
+                {
+                    double off = (TownMesh.Hash(k, 3, seed) - 0.5) * width * 0.5, x = ax + dx / len * d + dz / len * off, z = az + dz / len * d - dx / len * off;
+                    double at = floor(x, z), r = 0.3 + 0.45 * TownMesh.Hash(k, 4, seed);
+                    if (Math.Abs(floor(x + 0.8, z) - at) > 0.03 || Math.Abs(floor(x, z + 0.8) - at) > 0.03 || Math.Abs(floor(x - 0.8, z) - at) > 0.03) continue;
+                    m.Lump(st.Puddle, l.A(x, at + 0.035, z), new P3(r, 0.012, r * (0.5 + 0.4 * TownMesh.Hash(k, 5, seed))), 0, 0.25, 0, seed + k, 0, 9, 1, null, 0, 0.55, true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// A watch fire on open ground at a plan point: a ring of stones, four or five round logs of uneven length laid across one another, their
+        /// inner ends burnt black, and when <paramref name="lit"/> the embers glowing between them (the flame is the caller's: a light, a flame's
+        /// own drawing). The story's host calls it for a rest's fire.
+        /// </summary>
+        public static void CampFire(TownMesh m, Func<double, double> north, ScotsStyle st, double x, double y, double z, bool lit) =>
+            Fire(new Lay { M = m, North = north }, st, x, y, z, lit);
+
+        private static void Fire(Lay l, ScotsStyle st, double x, double y, double z, bool lit)
+        {
+            TownMesh m = l.M;
+            int seed = (int)Math.Floor(x * 7 + z * 13);
+            m.Lump(st.Charred, l.A(x, y - 0.01, z), new P3(0.5, 0.05, 0.5), 0, 0.15, 0, seed, 0, 10, 2, null, 0, 0.55, true);
+            for (int i = 0; i < 10; i++)
+            {
+                double a = 2 * Math.PI * (i + 0.5 * TownMesh.Hash(i, 1, seed)) / 10, r = 0.72 + 0.1 * TownMesh.Hash(i, 2, seed);
+                m.Lump(st.Rock, l.A(x + Math.Cos(a) * r, y - 0.03, z + Math.Sin(a) * r), new P3(0.13 + 0.08 * TownMesh.Hash(i, 3, seed), 0.11 + 0.07 * TownMesh.Hash(i, 4, seed), 0.15), 0, 0.2, 0, seed + i, 0, 6, 2, null, 0, 0.55, true);
+            }
+            int logs = 4 + (int)(2 * TownMesh.Hash(seed, 1, 3));
+            for (int i = 0; i < logs; i++)
+            {
+                // each log from near the middle outward, its outer end on the ground, its inner end up on the others
+                double a = 2 * Math.PI * (i + 0.6 * TownMesh.Hash(i, 5, seed)) / logs, len = 0.5 + 0.3 * TownMesh.Hash(i, 6, seed), r = 0.05 + 0.035 * TownMesh.Hash(i, 7, seed);
+                double cx = Math.Cos(a), cz = Math.Sin(a), up = 0.1 + 0.08 * TownMesh.Hash(i, 8, seed);
+                P3 inner = l.A(x + cx * 0.06, y + up + r, z + cz * 0.06), mid = l.A(x + cx * len * 0.45, y + up * 0.6 + r, z + cz * len * 0.45), outer = l.A(x + cx * len, y + r, z + cz * len);
+                m.Pole(st.Charred, inner, mid, r * 0.8, r, 6, true);
+                m.Pole(st.Timber, mid, outer, r, r * 1.05, 6, true, 0.85);
+            }
+            if (lit) m.Lump(st.Ember, l.A(x, y + 0.02, z), new P3(0.24, 0.09, 0.22), 0, 0.3, 0, seed + 3, 0, 7, 2);
+        }
+
+        /// <summary>
+        /// The living rock's face in front of a box's sheer side: the conglomerate's rounded swelling, cut by an upright cleft every few paces,
+        /// from <paramref name="y0"/> to <paramref name="y1"/> along a line (the rock on the line's left hand; the face looks to its right). It
+        /// stands out a hand to a foot and a half and is flush at its head and its ends, so the ground above and beside it is the box's own.
+        /// </summary>
+        private static void RockFace(Lay l, ScotsStyle st, double[] points, double y0, double y1)
+        {
+            if (points == null || points.Length < 4 || y1 - y0 < 0.5) return;
+            TownMesh m = l.M;
+            double ax = points[0], az = points[1], dx = points[2] - ax, dz = points[3] - az, len = Math.Sqrt(dx * dx + dz * dz);
+            if (len < 0.5) return;
+            dx /= len; dz /= len;
+            double ox = dz, oz = -dx;
+            int cols = Math.Max(2, (int)(len / 1.3)), rows = Math.Max(2, (int)((y1 - y0) / 1.2)), seed = (int)Math.Floor(ax * 5 + az * 3 + y0);
+            var cleft = new bool[cols + 1];
+            for (int c = 2; c < cols - 1; c += 3 + (int)(4 * TownMesh.Hash(c, 1, seed))) cleft[c] = true;
+            var grid = new P3[rows + 1, cols + 1];
+            var deep = new double[rows + 1, cols + 1];
+            for (int r = 0; r <= rows; r++)
+                for (int c = 0; c <= cols; c++)
+                {
+                    double t = (double)c / cols, s = (double)r / rows, wx = ax + dx * len * t, wz = az + dz * len * t;
+                    double edge = Math.Min(1, Math.Min(t, 1 - t) * cols / 1.5) * Math.Min(1, (1 - s) * rows / 1.2);
+                    double swell = 0.12 + 0.42 * (0.5 + 0.5 * PlaceRelief.Noise((wx + wz) * 0.21, (y0 + (y1 - y0) * s) * 0.3, seed)) * (0.6 + 0.4 * Math.Sin(Math.PI * Math.Min(1, s * 1.3)));
+                    double o = cleft[c] ? 0.02 : swell * edge + 0.02;
+                    deep[r, c] = o;
+                    grid[r, c] = l.A(wx + ox * o, y0 + (y1 - y0) * s, wz + oz * o);
+                }
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++)
+                {
+                    // (a tone of its own to each piece made a chequer; the tone follows the swelling: dark in the clefts and the hollows)
+                    double lo = 0.6 + 0.75 * Math.Min(0.5, (deep[r, c] + deep[r, c + 1]) / 2), hi = 0.6 + 0.75 * Math.Min(0.5, (deep[r + 1, c] + deep[r + 1, c + 1]) / 2);
+                    m.Quad(st.Rock, grid[r, c], grid[r, c + 1], grid[r + 1, c + 1], grid[r + 1, c], l.Way(ox, 0.15, oz), lo, hi, c * 1.3, r * 1.2);
+                }
         }
 
         /// <summary>
