@@ -15,7 +15,7 @@ for i, f in enumerate(files):
         z0, z1 = g["at"][1] - g["size"][1] / 2, g["at"][1] + g["size"][1] / 2
         solids.append(dict(kind=g["kind"], x0=x0, x1=x1, z0=z0, z1=z1, bottom=g.get("bottom", 0), top=g.get("top"), frm=g.get("from"), to=g.get("to"), id=g.get("id"), own=i == 0))
     if i == 0:
-        walks = d["proof"]["walks"]; doors = d.get("doors", [])
+        walks = d["proof"]["walks"] + [dict(w, link=w["id"]) for w in d["proof"].get("ways", [])]; doors = d.get("doors", [])
 def cut(s, x, z, y0, y1):
     """Whether the point lies in a join's opening of another file's solid (between y0 and y1 of the body)."""
     if s["own"]: return False
