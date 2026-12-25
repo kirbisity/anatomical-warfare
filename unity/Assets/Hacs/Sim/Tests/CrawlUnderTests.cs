@@ -18,7 +18,7 @@ namespace Hacs.Sim.Tests
         private static readonly Hacs.Content.WorldContent Content = Hacs.Content.WorldContent.Load(T);
         private static readonly AiData Ai = AiData.Load(name => SimFiles.Read("Data", name));
 
-        /// <summary>He creeps along x from -2.5 for a minute and a half, a floor 3 m long and wide hanging `high` over the ground from x 0 (0: none).</summary>
+        /// <summary>He creeps along x from -2.5 for a minute and a half, a floor 3 m long and 30 wide hanging `high` over the ground from x 0 (0: none).</summary>
         private static (double X, double Hips, double Top, Fighter Man) Creep(string preset, double high)
         {
             var entries = new List<WorldEntry>
@@ -28,11 +28,13 @@ namespace Hacs.Sim.Tests
             };
             World world = Hacs.Sim.Engine.Sim.CreateWorld(T, entries, Content.Given(new WorldOptions { Seed = 1 }));
             var solids = new List<SolidSpec> { Terrain.SlabOf(new double[] { 0, 0 }, new double[] { 60, 60 }, 0) };
-            if (high > 0) solids.Add(Terrain.SlabOf(new[] { 1.5, 0 }, new double[] { 3, 3 }, high + 0.1, 0, high));
+            if (high > 0) solids.Add(Terrain.SlabOf(new[] { 1.5, 0 }, new double[] { 3, 30 }, high + 0.1, 0, high));
             // (A field, not the ring two men box in: its edge is 2.6 m off.)
             world.Arena = new Arena { HalfX = 40, HalfZ = 40, Terrain = Terrain.CreateTerrain(T.Config, solids) };
             foreach (Fighter man in world.Fighters) man.Arena = world.Arena;
             Fighter me = world.Fighters[0];
+            // (The man played: another looks for a way round.)
+            me.Player = true;
             Fighters.PlaceOnFloor(me, -2.5, 0, 0, 0);
             Fighters.PlaceOnFloor(world.Fighters[1], 0, 25, 0, 0);
             double hips = double.PositiveInfinity, top = 0;
@@ -67,6 +69,34 @@ namespace Hacs.Sim.Tests
             Assert.That(under.Man.State, Is.EqualTo("up"));
             Assert.That(shut.X, Is.LessThan(0), "too low: he does not go in");
             Assert.That(shut.Man.State, Is.EqualTo("up"), "and it does not hurt him");
+        }
+
+        [Test]
+        public void WhoOnlyLiesThereStaysWhereHeLies([Values("light", "samurai")] string preset)
+        {
+            World world = Hacs.Sim.Engine.Sim.CreateWorld(T, new List<WorldEntry>
+            {
+                new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets[preset]), Corner = "red" }, new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["light"]), Corner = "blue" },
+            }, Content.Given(new WorldOptions { Seed = 1 }));
+            world.Arena = new Arena { HalfX = 40, HalfZ = 40 };
+            foreach (Fighter man in world.Fighters) man.Arena = world.Arena;
+            Fighter me = world.Fighters[0];
+            me.Player = true;
+            Fighters.PlaceOnFloor(me, 0, 0, 0, 0);
+            Fighters.PlaceOnFloor(world.Fighters[1], 0, 25, 0, 0);
+            ControlFns.PlayerCrawl(world, me, true);
+            void Lie(double seconds) => Hacs.Sim.Engine.Sim.Advance(world, seconds, (w, dt) =>
+            {
+                Hacs.Sim.AI.Think.ThinkAll(Ai, w, dt, new OrderedSet<double> { 0, 1 });
+                me.Move = 0;
+                me.GoTo = new[] { me.X[P.Pelvis * 3] + 3, 0, me.X[P.Pelvis * 3 + 2] };
+            });
+            Lie(4);
+            double x = me.X[P.Pelvis * 3], z = me.X[P.Pelvis * 3 + 2];
+            Lie(60);
+            double slid = Math.Sqrt(Math.Pow(me.X[P.Pelvis * 3] - x, 2) + Math.Pow(me.X[P.Pelvis * 3 + 2] - z, 2));
+            TestContext.Out.WriteLine("crawl: " + preset + " lying still a minute slid " + slid.ToString("0.00") + " m");
+            Assert.That(slid, Is.LessThan(0.1));
         }
     }
 }
