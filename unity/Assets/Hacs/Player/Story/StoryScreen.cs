@@ -23,6 +23,7 @@ namespace Hacs.Player
         private BattleHud _hud;
         private int _saves, _bouts = -1, _deaths, _told = -1;
         private float _darkAt = -100f, _noteUntil, _againHeld, _downAt = -1f, _startedAt;
+        private float _lookAt = -1f;
         private string _note;
         private readonly List<string> _lines = new List<string>();
         private readonly List<float> _until = new List<float>();
@@ -80,12 +81,20 @@ namespace Hacs.Player
                 if (_bouts >= 0)
                 {
                     _darkAt = now;
+                    _lookAt = now + 0.4f;
                     Note(Ui(view.Deaths > _deaths ? "story.wake" : "story.rested"), 5f);
                 }
                 else if (StoryHost.Continued) Note(Ui("story.continued"), 6f);
                 _bouts = view.Bouts;
                 _deaths = view.Deaths;
                 _downAt = -1f;
+            }
+            // (the night's look put on anew under that dark: seen once, a waking with a blue sky and black ground; whatever a new world's first frames leave, this is last)
+            if (_lookAt > 0f && now >= _lookAt)
+            {
+                _lookAt = -1f;
+                var director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
+                if (director != null) director.Restage();   // (seen: after a waking the open air was off (its rig gone with the bout that ended), the night drawn as a hall: blue sky, black ground. The place stood again, with its look)
             }
             if (view.Down && _downAt < 0f) _downAt = now;
             if (!view.Down) _downAt = -1f;

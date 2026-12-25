@@ -158,6 +158,7 @@ namespace Hacs.Player
             night.NightSky = 0.8f;
             night.FillGain = 2.8f;   // (a stop up: a player must see where he sets his foot; the sky is not lifted)
             night.Haze = 0.01f;
+            night.FigureFill = 1.2f;   // (the blue hour lifts the figures 2.5 times over the land: here a face shone like a lamp over black turf. Not seen; up to 1.6 if he sinks)
             night.NightFog = 0x0b0e12; night.NightHorizon = 0x1e262f; night.NightZenith = 0x070a0e; night.NightHazeLight = 1f;
             return night;
         }

@@ -35,8 +35,9 @@
     "player_age": 30,
     "player_look": {
       "skinColor": "#85593f",
-      "hairColor": "#2c1d13",
-      "facialHair": "beard",
+      "faceColor": "#85593f",
+      "hairColor": "#33241a",
+      "facialHair": "shortBeard",
       "eyeColor": "grey"
     },
     "rain": true,
@@ -62,6 +63,8 @@
     "high"
   ],
   "minds": {
+    "glare": 0.6,
+    "slow_deed": 0.35,
     "rain_hush": 0.7,
     "roof_hush": 0.9,
     "surf": {
@@ -459,8 +462,8 @@
       "id": "gate",
       "tier": "gate",
       "h": 26,
-      "lit": 0.8,
-      "men": 5,
+      "lit": 0.1,
+      "men": 3,
       "fire": false
     },
     {
@@ -489,7 +492,7 @@
         28,
         44
       ],
-      "lit": 0.6,
+      "lit": 0.05,
       "men": 4,
       "fire": false
     },

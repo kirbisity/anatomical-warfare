@@ -52,6 +52,11 @@ namespace Hacs.Story
         public double Lit;
         /// <summary>The doors standing open now (their links' keys): the screen draws the others shut.</summary>
         public string[] Open;
+        /// <summary>The lanterns the watch carries now: [x, y, z, reach, lit] each, in the simulation's space.</summary>
+        public double[][] Lanterns;
+        /// <summary>The answer to the wire's question (StoryWire.Ask): the point asked of, and who would see the player there (null: nobody).</summary>
+        public double[] AskedAt;
+        public string Asked;
     }
 
     /// <summary>The story's card and the player's presses, between the host's thread and the screen's.</summary>
@@ -59,6 +64,10 @@ namespace Hacs.Story
     {
         private StoryView _current;
         private int _acts;
+        private double[] _ask;
+
+        /// <summary>A question for the host's thread (the proof's): would the watch see the player at this point [x, z] now? null: none. Answered in the next card (AskedAt, Asked).</summary>
+        public double[] Ask { get => Volatile.Read(ref _ask); set => Volatile.Write(ref _ask, value); }
 
         public StoryView Current => Volatile.Read(ref _current);
 
@@ -185,13 +194,22 @@ namespace Hacs.Story
             var open = new List<string>();
             foreach (StoryDoor door in run.Stage.Place.Doors)
                 if (StoryRules.StandsOpen(run.Level, run.Level.Links.Find(l => l.Key == door.Link), run.Facts)) open.Add(door.Link);
+            double[] ask = _link.Ask;
+            string asked = null;
+            if (ask != null)
+            {
+                double feet = me.X[Hacs.Sim.P.Pelvis * 3 + 1] - 0.9;
+                double floor = Hacs.Sim.Physics.Terrain.FloorAt(run.Stage.World.Arena.Terrain, ask[0], ask[1], feet + 3);
+                asked = run.Stage.Minds.WouldSee(run.Stage.World, run.Level, run.Facts, ask[0], ask[1], double.IsInfinity(floor) || double.IsNaN(floor) ? feet : floor);
+            }
             _link.Publish(new StoryView
             {
+                Lanterns = run.Stage.Minds.Lanterns(run.Stage.World), AskedAt = ask, Asked = asked,
                 Story = run.Level.Id, Area = run.Facts.Area, Prompt = prompt, Told = told, ToldFrom = from + 1,
                 Bell = StoryClock.BellOfDay(run.Level, run.Facts), Bells = run.Level.Settings.Bells, Tide = StoryClock.Tide(run.Level, run.Facts),
                 WaterLevel = run.Stage.WaterLevel, Down = run.Down, Deaths = run.Facts.Deaths, Ended = run.Ended?.Id, Hunted = run.Stage.Minds.AnyAlert(),
                 Save = _saved, Saves = _saves, Bouts = _bouts, Open = open.ToArray(), Surf = run.Stage.Minds.Surf(me), Roofed = run.Stage.Minds.Roofed(me), Seen = run.Stage.Minds.InSight(run.Stage.World, run.Level).ToArray(), Steps = run.Stage.Minds.Steps(run.Stage.World).ToArray(), Own = run.Stage.Minds.Own(run.Stage.World, run.Facts),
-                Lit = run.Stage.Place.LitAt(run.Level, me.X[Hacs.Sim.P.Pelvis * 3], me.X[Hacs.Sim.P.Pelvis * 3 + 2], me.X[Hacs.Sim.P.Pelvis * 3 + 1] - 0.4),
+                Lit = run.Stage.Minds.LitAt(run.Stage.World, run.Level, me.X[Hacs.Sim.P.Pelvis * 3], me.X[Hacs.Sim.P.Pelvis * 3 + 2], me.X[Hacs.Sim.P.Pelvis * 3 + 1] - 0.4),
             });
         }
     }
