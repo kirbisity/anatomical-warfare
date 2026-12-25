@@ -192,7 +192,11 @@ namespace Hacs.Story
 
         bool IStage.MayTarget(World world, Fighter fighter, Fighter other) => true;
 
-        CfgWorldDamp IStage.Damp(World world) => null;
+        CfgWorldDamp IStage.Damp(World world, Fighter fighter) => null;
+
+        // Under a floor or a vault the rain does not reach a man: his gun fails as it does dry (the place's covered boxes, where he stands at the pull).
+        bool IStage.Covered(World world, Fighter fighter) =>
+            Place.CoveredAt(fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2], fighter.X[P.Pelvis * 3 + 1]);
 
         double? IStage.WaterUnder(World world, double x, double y, double z) => null;
     }
