@@ -39,13 +39,14 @@ namespace Hacs.Story
         public BodyInputs Preset(string key)
         {
             StoryMan man = key != null && key.StartsWith(Own, StringComparison.Ordinal) ? Man(key) : null;
-            return man == null ? LevelPresets.Preset(_tables, key) : Dressed(LevelPresets.Preset(_tables, man.Preset), man.Outfit, man.Design, man.Style);
+            return man == null ? LevelPresets.Preset(_tables, key) : Dressed(LevelPresets.Preset(_tables, man.Preset), man.Outfit, man.Design, man.Style, man.Name);
         }
 
         /// <summary>A body of the cast in clothes of its own (an outfit's kind and design, the tables' outfits) and, where given, with a weapon of its own (a style).</summary>
-        public static BodyInputs Dressed(BodyInputs body, string outfit, int design, string style)
+        public static BodyInputs Dressed(BodyInputs body, string outfit, int design, string style, string name = null)
         {
             body = BodyInputsClone.Of(body);
+            if (name != null) body.Name = name;
             if (outfit != null)
             {
                 body.Outfit = new Hacs.Sim.Body.BodyOutfit { Kind = outfit, Design = design };

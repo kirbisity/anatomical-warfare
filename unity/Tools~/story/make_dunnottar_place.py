@@ -141,10 +141,15 @@ DRESS = {"gate-corporal": ("scotsBuff", 0, "halberd"), "gate-1": ("scotsGarrison
          "gate-3": ("scotsGarrison", 2, None), "gate-4": ("scotsGarrison", 3, None), "gunner-1": ("scotsGarrison", 6, None),
          "gunner-2": ("scotsGarrison", 7, None), "gunner-3": ("scotsGarrison", 8, None), "pend-1": ("scotsPike", 0, "pike"),
          "pend-2": ("scotsPike", 1, "pike"), "pend-3": ("scotsBuff", 1, "halberd"), "pend-4": ("scotsPike", 2, "pike")}
+# Their names, shown once the player has a man in sight: plain men of the Mearns and the Earl Marischal's regiment, all invented.
+NAMES = {"gate-corporal": "Corporal Rait", "gate-1": "Sandy Burnett", "gate-2": "Tam Carnegie", "gate-3": "Davie Strachan", "gate-4": "Rob Falconer",
+         "gunner-1": "Hew Arbuthnott", "gunner-2": "Jock Durie", "gunner-3": "Pate Wishart", "pend-1": "Andro Lindsay", "pend-2": "Wat Middleton",
+         "pend-3": "Corporal Ogilvy", "pend-4": "Gib Stratoun"}
 for man in place["men"]:
     kind, design, style = DRESS[man["id"]]
     man["outfit"] = [kind, design]
     if style: man["style"] = style
+    man["name"] = NAMES[man["id"]]
 # What the places tests read: each way between two areas as points to walk ([x, z]), the flights, the loops and what they must and must not see.
 place["proof"] = O(
     walks=[O(link="moor-fiddle", points=[[-150, 3], [-112, 0], [-26, 0], [-10, 0]]),

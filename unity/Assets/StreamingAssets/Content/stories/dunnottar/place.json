@@ -5433,7 +5433,8 @@
     "scotsBuff",
     0
    ],
-   "style": "halberd"
+   "style": "halberd",
+   "name": "Corporal Rait"
   },
   {
    "id": "gate-1",
@@ -5448,7 +5449,8 @@
    "outfit": [
     "scotsGarrison",
     0
-   ]
+   ],
+   "name": "Sandy Burnett"
   },
   {
    "id": "gate-2",
@@ -5463,7 +5465,8 @@
    "outfit": [
     "scotsGarrison",
     1
-   ]
+   ],
+   "name": "Tam Carnegie"
   },
   {
    "id": "gate-3",
@@ -5478,7 +5481,8 @@
    "outfit": [
     "scotsGarrison",
     2
-   ]
+   ],
+   "name": "Davie Strachan"
   },
   {
    "id": "gate-4",
@@ -5493,7 +5497,8 @@
    "outfit": [
     "scotsGarrison",
     3
-   ]
+   ],
+   "name": "Rob Falconer"
   },
   {
    "id": "gunner-1",
@@ -5508,7 +5513,8 @@
    "outfit": [
     "scotsGarrison",
     6
-   ]
+   ],
+   "name": "Hew Arbuthnott"
   },
   {
    "id": "gunner-2",
@@ -5523,7 +5529,8 @@
    "outfit": [
     "scotsGarrison",
     7
-   ]
+   ],
+   "name": "Jock Durie"
   },
   {
    "id": "gunner-3",
@@ -5538,7 +5545,8 @@
    "outfit": [
     "scotsGarrison",
     8
-   ]
+   ],
+   "name": "Pate Wishart"
   },
   {
    "id": "pend-1",
@@ -5554,7 +5562,8 @@
     "scotsPike",
     0
    ],
-   "style": "pike"
+   "style": "pike",
+   "name": "Andro Lindsay"
   },
   {
    "id": "pend-2",
@@ -5570,7 +5579,8 @@
     "scotsPike",
     1
    ],
-   "style": "pike"
+   "style": "pike",
+   "name": "Wat Middleton"
   },
   {
    "id": "pend-3",
@@ -5586,7 +5596,8 @@
     "scotsBuff",
     1
    ],
-   "style": "halberd"
+   "style": "halberd",
+   "name": "Corporal Ogilvy"
   },
   {
    "id": "pend-4",
@@ -5612,7 +5623,8 @@
     "scotsPike",
     2
    ],
-   "style": "pike"
+   "style": "pike",
+   "name": "Gib Stratoun"
   }
  ],
  "proof": {

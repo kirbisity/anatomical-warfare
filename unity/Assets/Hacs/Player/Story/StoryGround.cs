@@ -139,7 +139,7 @@ namespace Hacs.Player
                 glow.transform.localPosition = At(at[0] + 1.2 * Math.Cos(facing), (y[0] + y[1]) / 2, at[1] + 1.2 * Math.Sin(facing));
                 Light light = glow.AddComponent<Light>();
                 light.type = LightType.Point;
-                light.color = new Color(1f, 0.62f, 0.3f);
+                light.color = new Color(1f, 0.78f, 0.46f);
                 light.range = 9f;
                 light.intensity = 3f;
                 light.shadows = LightShadows.None;
@@ -188,10 +188,10 @@ namespace Hacs.Player
             go.transform.localPosition = At(lamp.At[0], floor + high + 0.25, lamp.At[1] + (fire ? 0 : 1.2));
             Light light = go.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = fire ? new Color(1f, 0.52f, 0.2f) : new Color(1f, 0.66f, 0.36f);
+            light.color = fire ? new Color(1f, 0.62f, 0.3f) : new Color(1f, 0.8f, 0.5f);
             // (as far as the watch's eyes have it lit, and a little past: the edge of the light is the edge of being seen)
             light.range = (float)lamp.Reach * 1.25f;
-            light.intensity = 9f * (float)lamp.Lit;
+            light.intensity = 5f * (float)lamp.Lit;
             light.shadows = index < 2 ? LightShadows.Soft : LightShadows.None;
             _flames.Add(light);
             _bright.Add(light.intensity);

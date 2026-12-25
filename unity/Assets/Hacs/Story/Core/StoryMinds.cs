@@ -329,6 +329,25 @@ namespace Hacs.Story
             return new StoryStep { Fighter = me.Id, X = X(me), Z = Z(me), Near = 1, Reach = reach, Ground = Place?.NoiseAt(X(me), Z(me), Feet(me) + 0.5)?.Name };
         }
 
+        /// <summary>How far the player makes a man out at night with no light on him (m); a lit man from `Range`.</summary>
+        public double PlayerDark = 8;
+
+        /// <summary>The men the player has in sight now (fighters' numbers): a clear line, and near enough for the light the man stands in.</summary>
+        public List<int> InSight(World world, StoryLevel level)
+        {
+            var seen = new List<int>();
+            Fighter me = world.Fighters[0];
+            foreach (StoryMind mind in Minds)
+            {
+                if (mind.Fighter >= world.Fighters.Count) continue;
+                Fighter man = world.Fighters[mind.Fighter];
+                double apart = Math.Sqrt((X(me) - X(man)) * (X(me) - X(man)) + (Z(me) - Z(man)) * (Z(me) - Z(man)));
+                double lit = Place == null ? 1 : Place.LitAt(level, X(man), Z(man), Feet(man) + 0.5);
+                if (apart <= PlayerDark + (Config.Range * 1.5 - PlayerDark) * Math.Min(1, lit / 0.5) && Line(world, me, man)) seen.Add(mind.Fighter);
+            }
+            return seen;
+        }
+
         /// <summary>Whether this man hears the player now, as something to look into.</summary>
         public bool Hears(World world, StoryFacts facts, StoryMind mind)
         {

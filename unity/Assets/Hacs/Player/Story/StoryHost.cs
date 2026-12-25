@@ -21,6 +21,11 @@ namespace Hacs.Player
     {
         /// <summary>The story the menu opens.</summary>
         public const string First = "dunnottar";
+        /// <summary>
+        /// The place the viewer dresses round the story's ground: the coastal fort's key, for its shared hours, weathers, sea and spray (the battle's "dunnottar" is a stage
+        /// look of its own with one storm and no night). The land is the story's own (CoastPlace.StoryCoast), the fort's walls are not built on it.
+        /// </summary>
+        public const string Place = "hospitallerFort";
 
         /// <summary>The story's card and the player's presses, between the host's thread and the screen's.</summary>
         public static readonly StoryWire Wire = new StoryWire();
@@ -80,7 +85,7 @@ namespace Hacs.Player
             string Word(string key, string english) { string w = words?.T(key); return w == null || w == key ? english : w; }
             return new GameRequest
             {
-                Mode = GameModeKeys.Story, Key = "story-" + id, Seed = 1, PlayAs = 0, Place = "dunnottar",
+                Mode = GameModeKeys.Story, Key = "story-" + id, Seed = 1, PlayAs = 0, Place = Place,
                 Fight = "{\"stage\":{\"story\":" + Quote(id) + ",\"save\":" + (save == null ? "null" : Quote(save)) + "}}",
                 Title = Word("story." + id + ".title", "Dunnottar"), Kicker = Word("story." + id + ".kicker", "Story · In the making"),
                 Line = Word("story." + id + ".line", "March 1652. The last castle holding for the King. The first night."),
@@ -108,7 +113,10 @@ namespace Hacs.Player
                 Wire.Publish(null);
                 PlaceHours.Hour = "night";
                 PlaceHours.Weather = "rain";
+                // (the places' dress table reads each coast's own bare ground as it is first made: made now, before the story's coast stands in)
+                PlaceDress.For(Place);
                 CoastPlace.StoryCoast = StoryGround.Coast();
+                BattleHud.FoeShown = Shown;
                 HacsAudio.Steps = StepCarries;
                 CSharpSim.Data.Stage = new StoryGame(CSharpSim.Data.T, DataFolder.Content(), Wire);
             }
@@ -119,8 +127,16 @@ namespace Hacs.Player
                 PlaceHours.Hour = _hour;
                 PlaceHours.Weather = _weather;
                 CoastPlace.StoryCoast = null;
+                BattleHud.FoeShown = null;
                 HacsAudio.Steps = null;
             }
+        }
+
+        // A man's plate is shown once the player has him in sight, and not through a wall.
+        private static bool Shown(int who)
+        {
+            StoryView view = Wire.Current;
+            return view?.Seen != null && Array.IndexOf(view.Seen, who) >= 0;
         }
 
         /// <summary>

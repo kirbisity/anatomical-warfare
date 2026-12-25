@@ -68,6 +68,8 @@ namespace Hacs.Story
         public string Preset;
         /// <summary>His own clothes (an outfit's kind and design) and weapon (a style) over the preset's; null: the preset's.</summary>
         public string Outfit, Style;
+        /// <summary>His name on the screen, once the player has seen him; null: the preset's.</summary>
+        public string Name;
         public int Design;
         public string Kind = "guard";
         public double[] Post;
@@ -133,6 +135,7 @@ namespace Hacs.Story
                     if (m.Has("kind")) man.Kind = m["kind"].Text();
                     if (m.Has("outfit")) { man.Outfit = m["outfit"][0].Text(); man.Design = (int)m["outfit"][1].Number(); }
                     if (m.Has("style")) man.Style = m["style"].Text();
+                    if (m.Has("name")) man.Name = m["name"].Text();
                     if (m.Has("patrol"))
                     {
                         man.Patrol = new List<double[]>();
@@ -272,7 +275,7 @@ namespace Hacs.Story
             for (int i = 0; i < Men.Count; i++)
             {
                 StoryMan man = Men[i];
-                var spawn = new LevelSpawnDef { Id = man.Id, Preset = man.Outfit != null || man.Style != null ? StoryCast.Own + man.Id : man.Preset, Role = man.Kind == "servant" ? "civilian" : "enemy", Post = man.Post, Facing = man.Facing };
+                var spawn = new LevelSpawnDef { Id = man.Id, Preset = man.Outfit != null || man.Style != null || man.Name != null ? StoryCast.Own + man.Id : man.Preset, Role = man.Kind == "servant" ? "civilian" : "enemy", Post = man.Post, Facing = man.Facing };
                 if (man.Patrol != null) spawn.Patrol = man.Patrol;
                 section.Spawns.Add(spawn);
             }
