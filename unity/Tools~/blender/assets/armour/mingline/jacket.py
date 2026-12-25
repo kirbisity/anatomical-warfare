@@ -274,8 +274,8 @@ def off(kit, y, phi):
 
 def robe_fold(kit, Y, A):
     """Soft folds of heavy cloth, from nothing at the belt to a finger deep at the hem (m), outward of the hips' line."""
-    if not kit.near:
-        return 0
+    if not kit.near:                  # (a crowd man's few straight sides lie inside the round: out before, clear of a stepping knee)
+        return .024 * smooth(.88 * kit.k, .62 * kit.k, Y) * (1 - smooth(r_(60), r_(95), np.abs((A + np.pi) % (2 * np.pi) - np.pi)))
     k = kit.k
     low = smooth(.95 * k, ROBE * k, Y)
     ridge = lambda t, p: (1 - np.abs(np.sin(t))) ** p

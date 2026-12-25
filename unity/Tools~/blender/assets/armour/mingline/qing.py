@@ -75,8 +75,8 @@ def on_trunk(kit):
 def vest(kit):
     """The jacket. Its trunk is the common one, its armholes open; the lower part is a sheet of its own."""
     k = kit.k
-    # (the common trunk, cut off where the lower sheet begins)
-    parts = [m.keep(m.v[m.f][:, :, 1].mean(1) > (TOP - .004) * k) for m in jacket.body(kit, False, True, DENSE, 'coat.vest', 'trim')]
+    # (the common trunk down to where the lower sheet begins, each triangle that reaches above the line kept whole: cut by their middles they left a row of holes)
+    parts = [m.keep(m.v[m.f][:, :, 1].max(1) > (TOP + .0005) * k) for m in jacket.body(kit, False, True, DENSE, 'coat.vest', 'trim')]
     parts = [m for m in parts if len(m.f)]
     n = kit.pick(60, 14, 8)
     phi = np.arange(n) * 2 * np.pi / n
