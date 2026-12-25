@@ -77,6 +77,10 @@ namespace Hacs.Viewer
             { "BannerArmour", Of(QingRoles, new[] { "helmet.banner" }, ClosedCurtain, QingCut, new[] { "robe.sleeves" }, Skirts, Wraps, Boots) },
             { "Bayara", Of(QingRoles, new[] { "helmet.bayara" }, ClosedCurtain, QingCut, new[] { "lSleeve.long", "rSleeve.long", "mirror" }, Skirts, Boots) },
             // ---- the Europeans
+            { "KnightHarness", new KitRecipe { File = Euro, Roles = new[] { "top", "top", "corner", "armor" }, Most = 1.05, Parts = new[] { "helmet.k80.bowl", "helmet.k80.visor", "helmet.k80.nape", "helmet.k80.plume", "lHand.k80", "rHand.k80", "lK80.pauldron",
+                "rK80.pauldron", "lK80.tasset", "rK80.tasset", "k80.lanceRest", "k80.bevor", "lK80.arm", "rK80.arm", "lK80.leg", "rK80.leg", "lK80.sabaton", "rK80.sabaton", "k80.fauld", "k80.belt", "k80.mail", "k80.breast", "k80.back", "k80.collar", "k80.doublet" } } },
+            { "KnightWhite", ManAtArms(new[] { "top", "top", "corner", "armor" }, "k00.breast", "k00.back", "k00.fauld") },
+            { "KnightCovered", ManAtArms(new[] { "cloth", "top", "corner", "armor" }, "k00.covered", "k00.covered.straps") },
             { "FootBrigandine", Foot(Kettle, Gear, Brigandine, Quilted, Legs) },
             { "FootBrigandineSallet", Foot(Sallet, Gear, Brigandine, Quilted, Legs) },
             { "FootBreastplate", LetOut(1.08, Foot(Sallet, new[] { "belt.low", "breast", "back", "fauld", "breast.straps", "quilt.laces", "quilt.skirt", "quilt.body" }, Quilted, Legs)) },   // (plate gives less than a coat: wider, a stout man's arms hung inside it)
@@ -96,6 +100,14 @@ namespace Hacs.Viewer
             recipe.Most = most;
             return recipe;
         }
+
+        /// <summary>The man-at-arms of about 1400 to 1415: the accepted bascinet knight's own helmet, limbs and mail, point for point, under another breast.</summary>
+        private static KitRecipe ManAtArms(string[] roles, params string[] breast) => new KitRecipe
+        {
+            File = Euro, Roles = roles, Most = 1.10,
+            Parts = new[] { "helmet.k00.bowl", "helmet.k00.visor", "helmet.k00.aventail", "helmet.k00.plume", "lHand.k00", "rHand.k00", "lK00.spaudler", "rK00.spaudler", "lK00.arm", "rK00.arm", "lK00.leg", "rK00.leg", "lK00.sabaton", "rK00.sabaton" }
+                .Concat(breast).Concat(new[] { "mail.skirt", "k00.mail", "mail.collar", "k00.sleeves" }).ToArray(),
+        };
 
         private static KitRecipe Foot(params string[][] parts)
         {

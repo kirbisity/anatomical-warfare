@@ -619,6 +619,311 @@
           "cover": 0.2
         }
       }
+    },
+    "k80.bevor": {
+      "note": "bevor and the plate at the neck's root (k80.collar): neck of the table's kind plate (estimate there), shared by the drawn areas",
+      "places": {
+        "neck": {
+          "kg": 0.83,
+          "mm": 1.5,
+          "cover": 0.95,
+          "backing": "quilt",
+          "backingMm": 3
+        }
+      }
+    },
+    "k80.lanceRest": {
+      "note": "gilt iron, stops nothing; estimate",
+      "places": {
+        "trunk": {
+          "kg": 0.2
+        }
+      }
+    },
+    "k80.pauldrons": {
+      "note": "both, with the leaves before and behind; estimate as in the kind plate",
+      "places": {
+        "shoulder": {
+          "kg": 1.85,
+          "mm": 1.3,
+          "overlap": 1.2,
+          "cover": 0.92,
+          "backing": "quilt",
+          "backingMm": 3
+        }
+      }
+    },
+    "k80.arms": {
+      "note": "Wallace A20 arms 2.7; inside the upper arm and the bend open to the doublet",
+      "places": {
+        "upperArm": {
+          "kg": 1.11,
+          "mm": 1.4,
+          "cover": 0.78,
+          "backing": "quilt",
+          "backingMm": 3
+        },
+        "forearm": {
+          "kg": 1.39,
+          "mm": 1.4,
+          "cover": 0.95,
+          "backing": "quilt",
+          "backingMm": 3
+        }
+      }
+    },
+    "k80.hands": {
+      "note": "Wallace A20 gauntlets 0.64; palms bare leather",
+      "places": {
+        "hand": {
+          "kg": 0.59,
+          "mm": 0.9,
+          "overlap": 1.1,
+          "cover": 0.6,
+          "backing": "quilt",
+          "backingMm": 1
+        }
+      }
+    },
+    "k80.fauld": {
+      "note": "four hoops; fauld and tassets of the kind plate, shared by area; estimate",
+      "places": {
+        "hips": {
+          "kg": 1.2,
+          "mm": 1.2,
+          "overlap": 1.25,
+          "cover": 0.7,
+          "backing": "quilt",
+          "backingMm": 3
+        }
+      }
+    },
+    "k80.tassets": {
+      "note": "two; over the front of the thigh's upper third",
+      "places": {
+        "thigh": {
+          "kg": 0.47,
+          "mm": 1.2,
+          "cover": 0.12,
+          "backing": "quilt",
+          "backingMm": 3
+        }
+      }
+    },
+    "k80.legs": {
+      "note": "Wallace A20 cuisses 3.1, greaves 1.7; the back of the thigh is hose and straps (drawn 240 of 360 degrees), the greave closed",
+      "places": {
+        "thigh": {
+          "kg": 2.87,
+          "mm": 1.5,
+          "cover": 0.62,
+          "backing": "quilt",
+          "backingMm": 3
+        },
+        "shank": {
+          "kg": 1.57,
+          "mm": 1.2,
+          "cover": 0.95,
+          "backing": "quilt",
+          "backingMm": 3
+        }
+      }
+    },
+    "k80.sabatons": {
+      "note": "Wallace A20 0.82",
+      "places": {
+        "foot": {
+          "kg": 0.76,
+          "mm": 0.8,
+          "overlap": 1.1,
+          "cover": 0.85
+        }
+      }
+    },
+    "k80.mail": {
+      "note": "the hem under the fauld: 0.053 m2 drawn at about 8 kg a m2; estimate",
+      "places": {
+        "hips": {
+          "kg": 0.4,
+          "mm": 1.2,
+          "metal": "mail",
+          "cover": 0.25,
+          "backing": "quilt",
+          "backingMm": 3
+        }
+      }
+    },
+    "k80.doublet": {
+      "note": "arming doublet, mail sewn at the arm-holes; estimate",
+      "places": {
+        "shoulder": {
+          "kg": 0.4,
+          "mm": 1.2,
+          "metal": "mail",
+          "cover": 0.5,
+          "backing": "quilt",
+          "backingMm": 3
+        },
+        "upperArm": {
+          "kg": 0.25,
+          "backing": "quilt",
+          "backingMm": 3
+        },
+        "forearm": {
+          "kg": 0.15,
+          "cover": 0.5,
+          "backing": "quilt",
+          "backingMm": 3
+        },
+        "trunk": {
+          "kg": 0.8,
+          "backing": "quilt",
+          "backingMm": 3
+        }
+      }
+    },
+    "k00.fauld": {
+      "note": "five hoops, 0.200 m2 drawn with their laps, 1.1 mm; estimate",
+      "places": {
+        "hips": {
+          "kg": 1.6,
+          "mm": 1.1,
+          "metal": "steel",
+          "overlap": 1.25,
+          "cover": 0.9,
+          "over": "mail",
+          "backing": "quilt",
+          "backingMm": 6
+        }
+      }
+    },
+    "k00.covered": {
+      "note": "Munich W.195, about 1400, 4.5 kg, covered in red velvet (Williams, same paper): shared by area between breast and skirt; open behind, only straps over the mail",
+      "places": {
+        "trunk": {
+          "kg": 3.1,
+          "mm": 2.0,
+          "metal": "lowSteel",
+          "cover": 0.46,
+          "over": "mail",
+          "backing": "quilt",
+          "backingMm": 6
+        },
+        "hips": {
+          "kg": 1.4,
+          "mm": 1.2,
+          "metal": "lowSteel",
+          "overlap": 1.2,
+          "cover": 0.9,
+          "over": "mail",
+          "backing": "quilt",
+          "backingMm": 6
+        }
+      }
+    },
+    "k80.cuirass": {
+      "note": "breast and back as one: with its plackart; Wallace A20 breast 2.34, held to the kind plate's trunk sum; the front half, arm-holes left to mail; back: Wallace A20 back 3.64, held to the same sum",
+      "places": {
+        "trunk": {
+          "kg": 5.55,
+          "mm": 2.1,
+          "cover": 0.92,
+          "backing": "quilt",
+          "backingMm": 3
+        }
+      }
+    },
+    "k00.cuirass": {
+      "note": "breast and back as one: globose, one piece: Churburg, late 14th c., 2.6 kg (Williams, Basel PDF, RESEARCH.md E); medium-carbon, not hardened through; back: 0.112 m2 drawn, 1.5 mm at the middle; estimate",
+      "places": {
+        "trunk": {
+          "kg": 3.9,
+          "mm": 2.0,
+          "metal": "steel",
+          "cover": 0.93,
+          "over": "mail",
+          "backing": "quilt",
+          "backingMm": 6
+        }
+      }
+    },
+    "bascinet.harness": {
+      "note": "the late 14th-century knight's limbs, helmet mail and shirt as the kind knightBascinet has them, less his breastplate of 2.6 (RESEARCH of 23 December: 2.5 to 3.5)",
+      "places": {
+        "neck": {
+          "kg": 0.74,
+          "mm": 1.2,
+          "metal": "mail",
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 3
+        },
+        "trunk": {
+          "kg": 3.42,
+          "mm": 1.2,
+          "metal": "mail",
+          "backing": "quilt",
+          "backingMm": 6
+        },
+        "shoulder": {
+          "kg": 0.56,
+          "mm": 1.1,
+          "overlap": 1.2,
+          "backing": "quilt",
+          "backingMm": 4,
+          "cover": 0.6
+        },
+        "upperArm": {
+          "kg": 1.85,
+          "mm": 1.2,
+          "backing": "quilt",
+          "backingMm": 4,
+          "cover": 0.7,
+          "over": "mail"
+        },
+        "forearm": {
+          "kg": 0.93,
+          "mm": 1.2,
+          "backing": "quilt",
+          "backingMm": 2,
+          "cover": 0.9
+        },
+        "hand": {
+          "kg": 0.59,
+          "mm": 0.9,
+          "overlap": 1.1,
+          "backing": "quilt",
+          "backingMm": 1,
+          "cover": 0.6
+        },
+        "hips": {
+          "kg": 1.2,
+          "mm": 1.2,
+          "metal": "mail",
+          "backing": "quilt",
+          "backingMm": 6
+        },
+        "thigh": {
+          "kg": 2.04,
+          "mm": 1.4,
+          "backing": "quilt",
+          "backingMm": 3,
+          "cover": 0.45
+        },
+        "shank": {
+          "kg": 1.39,
+          "mm": 1,
+          "backing": "quilt",
+          "backingMm": 2,
+          "cover": 0.8
+        },
+        "foot": {
+          "kg": 0.65,
+          "mm": 0.8,
+          "overlap": 1.1,
+          "cover": 0.7
+        }
+      }
     }
   },
   "kinds": {
@@ -1731,7 +2036,9 @@
     },
     "mingLamellar": {
       "note": "middle: iron lamellar to the knee, no sleeves",
-      "parts": ["coat.lamellar"]
+      "parts": [
+        "coat.lamellar"
+      ]
     },
     "mingScaleCoat": {
       "note": "estimate from the pieces the kit draws",
@@ -3873,6 +4180,41 @@
       "parts": [
         "jack.light",
         "mail.cape"
+      ]
+    },
+    "harness1480": {
+      "note": "the noble knight of about 1480 in white harness, from sallet to sabatons",
+      "layers": 2,
+      "parts": [
+        "k80.cuirass",
+        "k80.bevor",
+        "k80.lanceRest",
+        "k80.pauldrons",
+        "k80.arms",
+        "k80.hands",
+        "k80.fauld",
+        "k80.tassets",
+        "k80.legs",
+        "k80.sabatons",
+        "k80.mail",
+        "k80.doublet"
+      ]
+    },
+    "harness1415": {
+      "note": "the white harness of about 1415: the closed cuirass and its hoops over the older man's mail and limbs",
+      "layers": 2,
+      "parts": [
+        "bascinet.harness",
+        "k00.cuirass",
+        "k00.fauld"
+      ]
+    },
+    "covered1415": {
+      "note": "about 1400: a breast of plates covered in cloth, open behind, over the same",
+      "layers": 2,
+      "parts": [
+        "bascinet.harness",
+        "k00.covered"
       ]
     }
   },

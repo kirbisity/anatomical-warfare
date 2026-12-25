@@ -11,7 +11,7 @@ namespace Hacs.Sim.Tests
     public class EuropeanFootTests
     {
         private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
-        private static readonly string[] Kinds = { "footBrigandine", "footBreastplate", "footMail", "footMail1200", "jack", "jackArcher", "jackCape" };
+        private static readonly string[] Kinds = { "footBrigandine", "footBreastplate", "footMail", "footMail1200", "jack", "jackArcher", "jackCape", "harness1480", "harness1415", "covered1415" };
 
         [Test]
         public void EveryTableKnowsAKind([ValueSource(nameof(Kinds))] string kind)

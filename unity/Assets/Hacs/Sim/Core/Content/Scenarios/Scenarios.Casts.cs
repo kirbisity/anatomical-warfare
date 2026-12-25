@@ -47,7 +47,7 @@ namespace Hacs.Content
             // :2462 rebellion.cast
             _levelCasts["rebellion"] = random =>
             {
-                var red = new List<BodyInputs> { c.NobleKnight(random, "longsword"), c.FootSoldier(random, "spear"), c.FootSoldier(random, "bow"), c.FootSoldier(random, "longsword") };
+                var red = new List<BodyInputs> { c.NobleKnight(random, "longsword", "1381"), c.FootSoldier(random, "spear"), c.FootSoldier(random, "bow"), c.FootSoldier(random, "longsword") };
                 var blue = new List<BodyInputs>();
                 for (int i = 0; i < 20; i++) blue.Add(c.Rebel(random));
                 return CastSides.Of(red, blue);

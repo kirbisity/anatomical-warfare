@@ -121,7 +121,7 @@ namespace Hacs.Content
         private BodyInputs InHarness(BodyInputs man, string harness, bool jupon = false) =>
             harness == null ? man
             : harness == "brigandine" || harness == "mail" ? With(man, ("skill", _t.Outfits.Outfits["knight"].Skill), ("outfit", Outfit(("kind", "footman"), ("design", harness == "mail" ? 2.0 : 0.0), ("courage", _t.Outfits.Outfits["knight"].Courage))))
-            : With(man, ("outfit", BodyOutfit.JsWith(man.Outfit, ("design", harness == "older" ? jupon ? 9.0 : 8.0 : 10.0))));
+            : With(man, ("outfit", BodyOutfit.JsWith(man.Outfit, ("design", harness == "older" ? jupon ? 9.0 : 8.0 : harness == "covered" ? 11.0 : 10.0))));
 
         /// <summary>cast.js:887 englishManAtArms(random, style); in one of the harnesses of 1415 (<see cref="InHarness"/>) where one is named.</summary>
         public BodyInputs EnglishManAtArms(Rng random, string style = "longsword", string harness = null, bool jupon = false) =>
@@ -280,7 +280,7 @@ namespace Hacs.Content
         /// <summary>cast.js:1071 thirtyMan(random, style, side): a man-at-arms of the Combat of the Thirty.</summary>
         public BodyInputs ThirtyMan(Rng random, string style = "longsword", string side = "breton")
         {
-            BodyInputs knight = NobleKnight(random, style);
+            BodyInputs knight = NobleKnight(random, style, "1351");
             string name = PickOne(Strings(_d["THIRTY_NAMES"][side]), random);
             return BuiltLike(With(knight, ("name", name)), side == "breton" ? PeriodBuild("french", "knight") : PeriodBuild("english", "manAtArms"), random);
         }

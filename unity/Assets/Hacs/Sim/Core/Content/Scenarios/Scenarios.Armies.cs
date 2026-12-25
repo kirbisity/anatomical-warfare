@@ -83,8 +83,8 @@ namespace Hacs.Content
             m["han.shield"] = (random, style) => c.HanShieldman(random);
             m["han.horse"] = (random, style) => c.HanHorseman(random, style);
             m["han.lancer"] = (random, style) => c.HanHorseman(random, "hanLance");
-            m["lords.knight"] = (random, style) => c.MountedKnight(random, style);
-            m["lords.knightFoot"] = (random, style) => c.NobleKnight(random, style);
+            m["lords.knight"] = (random, style) => c.MountedKnight(random, style, "1381");
+            m["lords.knightFoot"] = (random, style) => c.NobleKnight(random, style, "1381");
             m["lords.foot"] = (random, style) => c.FootSoldier(random, style);
             // :777 `normaliseInputs({ ...rebel(random), style })`
             m["commons.rebel"] = (random, style) => c.Normalise(c.With(c.Rebel(random), ("style", style)));
@@ -168,10 +168,10 @@ namespace Hacs.Content
             m["ming1449.horse"] = (random, style) => c.MingHorseman(random, style);
             // :1894
             m["england.archer"] = (random, style) => c.EnglishArcher(random, style);
-            m["england.manAtArms"] = (random, style) => c.EnglishManAtArms(random, style);
-            m["france1415.knight"] = (random, style) => c.FrenchKnight(random, style);
+            m["england.manAtArms"] = (random, style) => c.EnglishManAtArms(random, style, "newer");
+            m["france1415.knight"] = (random, style) => c.FrenchKnight(random, style, harness: "newer");
             m["france1415.bascinet"] = (random, style) => c.FrenchKnight(random, style, harness: "older", jupon: random.Next() < 0.5);
-            m["france1415.horse"] = (random, style) => c.FrenchKnight(random, style, mounted: true);
+            m["france1415.horse"] = (random, style) => c.FrenchKnight(random, style, mounted: true, harness: "newer");
             m["france1415.retinue"] = (random, style) => c.FrenchFoot(random, style, "1415");
             m["gonzalo.arquebusier"] = (random, style) => c.EuropeanSoldier(random, "arquebusier");
             m["gonzalo.pike"] = (random, style) => c.Pikeman(random, "landsknecht", style);

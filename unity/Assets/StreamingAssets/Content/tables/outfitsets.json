@@ -99,13 +99,14 @@
       "knight": [
         {
           "key": "sallet",
-          "designs": [0, 2],
+          "designs": [0, 2, 12, 13, 14],
           "name": "Gothic harness — sallet and bevor",
           "blurb": {
             "en": "German plate of about 1480, fluted like frost on a window. Fitted to one body by the best smiths of Augsburg, for the price of a small farm.\nHis levy marched behind him in leftovers.\nCharles the Bold of Burgundy rode to Nancy in 1477 in such a suit. The eye slit was narrow. A Swiss peasant’s halberd split his skull, and wolves found him before his servants did.\nHe was found at last in a frozen pond.",
             "zh": "一四八〇年前后的德意志板甲。甲面压出细槽，如冬日窗上的冰花。奥格斯堡最好的甲匠量一人之身而打，价抵一座小庄园。\n他身后的征召兵，穿的是挑剩的旧甲。\n一四七七年，勃艮第的大胆查理身披这样一副甲，进兵南锡。眼缝狭窄，一个瑞士农夫的长戟劈开了他的头颅。仆从寻到他之前，狼已先到。\n最后找到他的地方，是一片结冰的池塘。"
           },
           "patch": {
+            "extraMass": 0.304,
             "helmet": {
               "mass": 2.4,
               "padding": 0.65,
@@ -326,6 +327,85 @@
           }
         },
         {
+          "key": "coveredBreast",
+          "designs": [11],
+          "name": "Covered breast of about 1400",
+          "blurb": {
+            "en": "A breast of steel plates under red velvet, laced over mail, with a pointed helmet and closed limbs. The velvet hides the seams and tells a rich man from a hired one.\nIt is open behind. A man who paid for velvet did not mean to be seen from there.\nMost of the plate harnesses of its day were melted down for the next one. The cloth went to the moths.\nWhat is left hangs in museums, faded to the colour of old brick.",
+            "zh": "红丝绒下铆着钢片的胸甲，系在锁子甲外，配尖顶盔与封闭的臂甲腿甲。丝绒遮住接缝，也分出富人与雇来的人。\n它背后是敞开的。买得起丝绒的人，没打算让人看见后背。\n那时的板甲，多半熔了去打下一副；布，喂了蛀虫。\n留下来的挂在博物馆里，褪成了旧砖的颜色。"
+          },
+          "patch": {
+            "metal": "lowSteel",
+            "barding": "chanfron",
+            "extraMass": 0.278,
+            "bulletRating": 340,
+            "helmet": {
+              "mass": 3,
+              "padding": 0.7,
+              "curve": 0.92,
+              "face": "closed"
+            },
+            "protection": {
+              "bullet": {
+                "head": 0.3,
+                "torso": 0.5,
+                "limb": 0.2
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.6,
+                  "cut": 1,
+                  "pierce": 0.95,
+                  "deflects": true
+                }
+              }
+            },
+            "gaps": {
+              "mail": ["armpit", "elbow", "groin", "neck"],
+              "wide": ["armpit", "elbow", "groin", "neck", "knee"]
+            }
+          }
+        },
+        {
+          "key": "openBascinet",
+          "designs": [15, 16, 17],
+          "name": "Covered breast and open bascinet",
+          "blurb": {
+            "en": "A covered breast over mail and a bascinet with no visor. He sees everything, and everything can reach his face.\nBrittany, March 1351. Thirty men a side met by appointment at an oak between two castles, and fought all day, with a pause for wine.\nOne of them, wounded, asked for water. Drink your blood, Beaumanoir, said the man beside him, and the thirst will pass.\nThe oak is gone. The road still bends round the place.",
+            "zh": "锁子甲外罩覆布胸甲，头戴无面甲的尖盔。他什么都看得见，什么也都够得着他的脸。\n一三五一年三月，布列塔尼。双方各出三十人，约在两座城堡之间的一棵橡树下，打了一整天，中途停下来喝了酒。\n有人负伤，讨水喝。身旁的人说：喝你自己的血吧，博马努瓦，渴就过去了。\n橡树早已不在，路却还在那里拐一道弯。"
+          },
+          "patch": {
+            "metal": "lowSteel",
+            "barding": "chanfron",
+            "extraMass": 0.265,
+            "bulletRating": 340,
+            "helmet": {
+              "mass": 2.0,
+              "padding": 0.65,
+              "curve": 0.9,
+              "hold": "enclosed"
+            },
+            "protection": {
+              "bullet": {
+                "head": 0.2,
+                "torso": 0.5,
+                "limb": 0.2
+              },
+              "regions": {
+                "head": {
+                  "blunt": 0.58,
+                  "cut": 0.93,
+                  "pierce": 0.7
+                }
+              }
+            },
+            "gaps": {
+              "mail": ["armpit", "elbow", "groin", "neck"],
+              "wide": ["armpit", "elbow", "groin", "neck", "knee"]
+            }
+          }
+        },
+        {
           "key": "whiteHarness",
           "designs": [10],
           "name": "White harness — about 1415",
@@ -336,7 +416,7 @@
           "patch": {
             "metal": "steel",
             "barding": "chanfron",
-            "extraMass": 0.28,
+            "extraMass": 0.294,
             "helmet": {
               "mass": 3.2,
               "padding": 0.7,
