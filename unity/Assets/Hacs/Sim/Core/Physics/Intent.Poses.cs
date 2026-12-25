@@ -446,7 +446,7 @@ namespace Hacs.Sim.Physics
             double hips = L.Ankle + L.Shank + L.Thigh - (pose.Crouch + spec.Dip) * H, lean = pose.ForwardLean + spec.Lean;
             if (!(low > 0)) return new CrawlShape { Hips = hips, Lean = lean, HeadUp = L.NeckToHead };
             double belly = fighter.Radius[P.Pelvis] + 0.03, chest = Js.Max(belly, fighter.Radius[P.Neck] + 0.06) + 0.03;
-            double flat = System.Math.Acos(Js.Max(-1, Js.Min(1, (chest - belly) / L.Trunk)));
+            double flat = JsMath.Acos(Js.Max(-1, Js.Min(1, (chest - belly) / L.Trunk)));
             return new CrawlShape { Hips = Mix(hips, belly, low), Lean = Mix(lean, flat, low), HeadUp = Mix(L.NeckToHead, L.NeckToHead * 0.3, low) };
         }
 

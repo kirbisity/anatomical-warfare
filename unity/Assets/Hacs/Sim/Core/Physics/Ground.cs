@@ -49,6 +49,16 @@ namespace Hacs.Sim.Physics
                 // (A man going flat under something puts a hand or a knee up on a ledge, never his head or shoulders: these are stopped by its face. Unity's own, 12-25: they were set on
                 // top of any floor within a step of them, which tore a man creeping up to a low floor off the ground and killed him.)
                 if (fighter.Crawling == true && fighter.CrawlClear < spec.BodyHeight && !flying && (index == P.Head || index == P.Neck || index == P.LShoulder || index == P.RShoulder)) stepUp = 0.02;
+                // (Under a low thing: a part that comes up against its underside is held there. Taken for one in its side, it was thrown out from under it to the nearest edge.)
+                if (fighter.Crawling == true && fighter.CrawlClear < spec.BodyHeight && !flying)
+                {
+                    double under = Terrain.UndersideAt(terrain, fighter.X[@base], fighter.X[@base + 2], fighter.X[@base + 1], 0, 0) - radius;
+                    if (fighter.X[@base + 1] > under)
+                    {
+                        fighter.X[@base + 1] = under;
+                        fighter.Prev[@base + 1] = Js.Min(fighter.Prev[@base + 1], under);
+                    }
+                }
                 at[0] = fighter.X[@base];
                 at[1] = fighter.X[@base + 2];
                 if (Terrain.PushOut(t.Config, terrain, at, radius, fighter.X[@base + 1] - radius, fighter.X[@base + 1] + radius, stepUp))

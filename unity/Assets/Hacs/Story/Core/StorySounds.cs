@@ -41,9 +41,7 @@ namespace Hacs.Story
 
         internal static StorySmoke Of(DataNode node)
         {
-            var smoke = new StorySmoke { Box = StoryBox.Of(node), Sight = node["sight"].Number() };
-            smoke.Box.At = StorySpace.Ground(smoke.Box.At[0], smoke.Box.At[1]);
-            return smoke;
+            return new StorySmoke { Box = StoryPlace.Box(node), Sight = node["sight"].Number() };
         }
 
         /// <summary>How much of the way from a to b ([x, z], at a height) lies in it (0 to 1).</summary>

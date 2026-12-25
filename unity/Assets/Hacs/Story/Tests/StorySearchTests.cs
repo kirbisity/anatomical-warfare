@@ -175,28 +175,31 @@ namespace Hacs.Story.Tests
         [Test]
         public void ATrackerGoesByThePrintsAndByNothingElse()
         {
-            // The player goes from (-15, -12) ten metres east and then ten south over the snow; the tracker's round crosses where he set out.
-            const string tracker = "{\"id\":\"t\",\"preset\":\"yari\",\"post\":[-20,0,-16],\"facing\":0,\"tracks\":18,\"patrol\":[[-15,-16],[-15,-8]]}";
+            // Prints ten metres east from (-15, -12) and then ten south; whoever made them is far off. The tracker's round crosses where they begin.
+            const string tracker = "{\"id\":\"t\",\"preset\":\"yari\",\"post\":[-15,0,-18],\"facing\":0,\"tracks\":0,\"patrol\":[[-15,-18],[-15,-8]]}";
             StoryRun run = Snow(out StoryStage stage, "", Pair + "," + tracker);
             foreach (string other in new[] { "a1", "a2" }) stage.Man(other).State = "out";
-            Fighter me = stage.World.Fighters[0], man = stage.Man("t");
-            var way = new[] { new double[] { -5, 0, -12 }, new double[] { -5, 0, -2 } };
-            int leg = 0;
+            Fighter man = stage.Man("t");
+            Action keep = Kept(stage, 35, 25, 0, true);
+            List<double[]> prints = stage.Minds.Prints.Prints;
+            for (double d = 0; d < 20; d += 0.65) prints.Add(d < 10 ? new[] { -15 + d, -12, d / 1.2 - 60 } : new[] { -5, -22 + d, d / 1.2 - 60 });
+            int left = prints.Count;
             double nearest = 99;
-            Advance(run, 75, () =>
-            {
-                if (leg < 2 && StoryMinds.Flat(me, new[] { way[leg][0], way[leg][2] }) < 0.5) leg++;
-                // (then he is lifted away: only the snow is left to say where he went)
-                if (leg == 2) { Fighters.PlaceOnFloor(me, 35, 25, 0, 0); leg = 3; }
-                if (leg >= 2) { me.Move = 0; me.GoTo = null; me.Crawling = true; }
-                else { me.Move = 1; me.GoTo = way[leg]; me.Walking = true; }
-                nearest = Math.Min(nearest, StoryMinds.Flat(man, new double[] { -5, -2 }));
-            });
-            TestContext.Out.WriteLine("night: he tracked to " + nearest.ToString("0.0") + " m of the last print, " + stage.Minds.Prints.Prints.Count + " prints; " + string.Join(" | ", stage.Minds.Log));
-            Assert.That(stage.Minds.Prints.Prints.Count, Is.InRange(20, 45));
+            Advance(run, 75, () => { keep(); nearest = Math.Min(nearest, StoryMinds.Flat(man, new[] { prints[left - 1][0], prints[left - 1][1] })); });
+            TestContext.Out.WriteLine("night: he tracked to " + nearest.ToString("0.0") + " m of the last print, " + left + " prints; " + string.Join(" | ", stage.Minds.Log));
             Assert.That(nearest, Is.LessThan(1.5), "along the prints, round the corner, to their end");
+            Assert.That(stage.Minds.Log.Exists(l => l.Contains("on the prints")), Is.True);
             Assert.That(stage.Minds.Log.Exists(l => l.Contains("lost the prints")), Is.True);
             Assert.That(Caught(stage), Is.False);
+        }
+
+        [Test]
+        public void ThePlayerLeavesPrintsInTheSnow()
+        {
+            StoryRun run = Snow(out StoryStage stage, "", Pair + ",{\"id\":\"t\",\"preset\":\"yari\",\"post\":[38,0,28],\"facing\":0,\"tracks\":999}");
+            Fighter me = stage.World.Fighters[0];
+            Advance(run, 6, () => { me.Move = 1; me.GoTo = new double[] { -15, 0, -28 }; });
+            Assert.That(stage.Minds.Prints.Prints.Count, Is.GreaterThan(4));
         }
 
         private const string Black = "{\"id\":\"s1\",\"preset\":\"demonOdachi\",\"post\":[20,0,-12],\"facing\":3.14159265}";

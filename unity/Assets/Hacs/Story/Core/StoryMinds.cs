@@ -199,6 +199,8 @@ namespace Hacs.Story
         /// <summary>The search he is on (StorySearch); null: none.</summary>
         /// <summary>He follows prints (StoryTracks); null: he does not.</summary>
         public StoryTracker Tracker;
+        /// <summary>The way he went when he was called away (StoryTrail).</summary>
+        public readonly StoryTrail Trail = new StoryTrail();
         public StorySearch Search;
         /// <summary>He kneels to look under something: his eyes are near the floor.</summary>
         public bool Kneels;
@@ -744,6 +746,7 @@ namespace Hacs.Story
                     else { Stand(fighter, fighter.Yaw); Hands.StartPickup(world, fighter, own); }
                     continue;
                 }
+                if (mind.State == "alert" || mind.State == "search") mind.Trail.Keep(fighter);
                 switch (mind.State)
                 {
                     case "alert":
@@ -764,6 +767,7 @@ namespace Hacs.Story
                             mind.Last = new[] { X(me), Z(me) };
                             Set(world, mind, fighter, "search", "heard him");
                         }
+                        else if (mind.State == "return" && mind.Trail.Back(world, fighter, Config.HomePace)) { }
                         else if (mind.State == "return" && mind.Search != null) Set(world, mind, fighter, "patrol", "back to the search");
                         else if (mind.State == "patrol" && mind.Search != null) mind.Search.Move(world, this, mind, fighter);
                         else if (mind.State == "return")
@@ -893,7 +897,7 @@ namespace Hacs.Story
             return last;
         }
 
-        internal static double Flat(Fighter fighter, double[] to) => Math.Sqrt((X(fighter) - to[0]) * (X(fighter) - to[0]) + (Z(fighter) - to[1]) * (Z(fighter) - to[1]));
+        public static double Flat(Fighter fighter, double[] to) => Math.Sqrt((X(fighter) - to[0]) * (X(fighter) - to[0]) + (Z(fighter) - to[1]) * (Z(fighter) - to[1]));
 
         /// <summary>Stand where he is, facing `yaw` (the physics turns a man toward his goTo).</summary>
         internal static void Stand(Fighter fighter, double yaw)

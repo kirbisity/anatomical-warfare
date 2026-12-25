@@ -36,7 +36,7 @@ namespace Hacs.Story
             if (node.Has("by")) stop.By = Point(node["by"]);
             if (node.Has("to")) stop.To = Point(node["to"]);
             if (node.Has("y")) stop.Y = node["y"].Number();
-            if (node.Has("box")) { stop.Box = StoryBox.Of(node["box"]); stop.Box.At = StorySpace.Ground(stop.Box.At[0], stop.Box.At[1]); }
+            if (node.Has("box")) stop.Box = StoryPlace.Box(node["box"]);
             stop.Seconds = node.Has("seconds") ? node["seconds"].Number() : stop.Do == "pass" ? 0 : 3;
             if (stop.Do != "pass" && stop.Do != "talk" && stop.Do != "listen" && stop.Do != "look" && stop.Do != "under" && stop.Do != "lift" && stop.Do != "spear") throw new FormatException(node.Path + ": a search has no " + stop.Do);
             if ((stop.Do == "look" || stop.Do == "under" || stop.Do == "spear") && stop.To == null) throw new FormatException(node.Path + ": " + stop.Do + " needs a point to look at (to)");
@@ -45,7 +45,7 @@ namespace Hacs.Story
         }
 
         /// <summary>A point of the plan in the simulation's ground.</summary>
-        internal static double[] Point(DataNode node) => StorySpace.Ground(node[0].Number(), node[1].Number());
+        internal static double[] Point(DataNode node) => StoryPlace.Point(node);
     }
 
     /// <summary>A house as a search takes it: the way in from the street, the stops, the way out.</summary>

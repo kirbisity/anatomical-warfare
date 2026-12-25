@@ -116,6 +116,16 @@ namespace Hacs.Story
 
     public sealed class StoryPlace
     {
+        /// <summary>A point of the plan ([east, north] of a file) in the simulation's ground, and a box about one: for the lists of the file that others read (searches, sounds, smoke, the opening).</summary>
+        internal static double[] Point(DataNode node) => StorySpace.Ground(node[0].Number(), node[1].Number());
+
+        internal static StoryBox Box(DataNode node)
+        {
+            StoryBox box = StoryBox.Of(node);
+            box.At = StorySpace.Ground(box.At[0], box.At[1]);
+            return box;
+        }
+
         /// <summary>Still water of its own height (a cistern): a footprint, and the heights it holds from its bed to its surface.</summary>
         public readonly List<StoryBox> Pools = new List<StoryBox>();
         /// <summary>The sea a man can go into; null where there is none (what is under the place's `sea` is lost ground).</summary>
