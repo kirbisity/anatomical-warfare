@@ -395,11 +395,13 @@ namespace Hacs.Sim.Tests.Bench
             double began = double.NaN, thrown = him.Stats.Thrown;
             if (late < 0) orders.Guard = true;
             string outcome = null;
-            void Close() { if (!double.IsNaN(began)) Count(met, outcome ?? "met nothing"); began = double.NaN; outcome = null; }
+            // (A shove at him, the computer's way at a guard held, is told apart: it is no blow to stop.)
+            bool shove = false;
+            void Close() { if (!double.IsNaN(began)) Count(met, (shove ? "shove: " : "") + (outcome ?? "met nothing")); began = double.NaN; outcome = null; }
             Go(world, play, sim, seconds, () =>
             {
                 if (me.State != FighterStates.Up || him.State != FighterStates.Up) { if (late >= 0) orders.Guard = false; return; }
-                if (him.Stats.Thrown > thrown) { Close(); thrown = him.Stats.Thrown; began = world.Time; }
+                if (him.Stats.Thrown > thrown) { Close(); thrown = him.Stats.Thrown; began = world.Time; shove = him.Punch?.Spec.Push == true; }
                 if (late >= 0) orders.Guard = him.Punch != null && !double.IsNaN(began) && world.Time - began >= late - 1e-9;
                 for (; events < world.Events.Count; events++)
                 {
@@ -476,7 +478,7 @@ namespace Hacs.Sim.Tests.Bench
                     foreach (int j in Enumerable.Range(0, guardJobs.Count).Where(j => (scene == "ALL" || guardJobs[j].scene == scene) && guardJobs[j].late == k)) foreach (var e in guards[j]) Count(sum, e.Key, e.Value);
                     if (k == 0) held = sum;
                     int landed = sum.Where(e => e.Key.StartsWith("landed", StringComparison.Ordinal)).Sum(e => e.Value), arm = sum.Where(e => e.Key.StartsWith("on an arm", StringComparison.Ordinal)).Sum(e => e.Value);
-                    int touched = sum.Where(e => e.Key != "met nothing").Sum(e => e.Value);
+                    int touched = sum.Where(e => e.Key != "met nothing" && !e.Key.StartsWith("shove", StringComparison.Ordinal)).Sum(e => e.Value);
                     o.Append(' ').Append(Pct(landed, touched)).Append(" + ").Append(Pct(arm, touched)).Append(" on an arm, of ").Append(touched).Append(" |");
                 }
                 o.Append(' ').Append(Top(held, 12)).Append(" |\n");
