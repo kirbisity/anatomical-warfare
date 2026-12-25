@@ -82,7 +82,9 @@ namespace Hacs.Player
                     // (the file is in the story's plan, which for this kit is the town's: drawn where the story's space rule puts it, so the houses stand in the town
                     // that is drawn round them. StorySpace says where; no sign here)
                     GiwaPlace.Build(houses, own, z => Hacs.Sim.SimSpace.Z(StorySpace.Ground(0, z)[1]), GiwaPlace.Burnt(), Deep, null, -StorySpace.Ground(0, 0)[0]);
-                    _kit.Lay("story " + part, houses);
+                    // (by squares of the ground, so that each piece is lit by the coals near it: TownMesh.Cut)
+                    int piece = 0;
+                    foreach (TownMesh cut in houses.Cut(HouseCell)) _kit.Lay("story " + part + " " + piece++, cut);
                     _airs.Add(own);
                     continue;
                 }
@@ -216,6 +218,8 @@ namespace Hacs.Player
 
         /// <summary>A coal bed's light on what is near it, at its full glow (seen 12-25: at 4 the soot round it stayed black).</summary>
         public static float EmberLight = 40f;
+        /// <summary>The width of the squares a story's houses are laid by, metres (a house and its yard).</summary>
+        public const double HouseCell = 9;
 
         private void Lamp(StoryLight lamp, int index)
         {
@@ -315,10 +319,24 @@ namespace Hacs.Player
         // the heads of the torches carried now, and whether any burned the frame before
         private readonly List<Vector3> _heads = new List<Vector3>();
         private bool _burned;
-        /// <summary>A carried torch's light at its mean (the planted torches' own; FIRST VALUE, not yet seen).</summary>
-        public static float TorchLight = Hacs.Viewer.Showcase.Fx.FireRules.TorchIntensity;
+        /// <summary>A carried torch's light at its mean (seen 12-25 at the planted torches' 9: the snow under it blown out to a white disc at the night's exposure, 1.25; this is reckoned so that the snow there stays warm and a floor 6 m off still shows. Not yet seen).</summary>
+        public static float TorchLight = 2.2f;
         /// <summary>How many of the carried lights cast shadows, the nearest the camera first: each is six views of every man near it.</summary>
         public static int CarriedShadows = 2;
+
+        // (seen 12-25: a torch-bearer's hands drawn empty, his light there and no flame, where every frame read offline has torch and sword in place: what is drawn, said in the log)
+        private float _saidTorches = -99f;
+        private void SayTorches()
+        {
+            if (_heads.Count == 0 || Time.unscaledTime - _saidTorches < 20f || Camera.main == null) return;
+            _saidTorches = Time.unscaledTime;
+            Vector3 eye = Camera.main.transform.position, near = _heads[0];
+            foreach (Vector3 head in _heads) if ((head - eye).sqrMagnitude < (near - eye).sqrMagnitude) near = head;
+            Hacs.Viewer.Showcase.Fx.FireFx fire = _director != null ? _director.Fire : null;
+            var viewer = FindAnyObjectByType<Hacs.Viewer.BattleViewer>();
+            Debug.Log("[story] torches carried " + _heads.Count + ", the nearest " + (near - eye).magnitude.ToString("F1") + " m from the camera at " + near + "; fire " + (fire == null ? "NONE" : (fire.On ? "on" : "OFF") + ", particles " + fire.Alive)
+                + "; figures drawn " + (viewer != null && viewer.Figures != null ? viewer.Figures.Instances + " in " + viewer.Figures.Calls + " calls" : "NONE") + "; parts " + (Hacs.Viewer.DrawParts.Kit ? "with" : "WITHOUT") + " weapons");
+        }
 
         private void ShadowNearest(int carried)
         {
@@ -399,7 +417,7 @@ namespace Hacs.Player
                 _lanterns[i].transform.localPosition = torch ? at + new Vector3(0f, 0.12f, 0f) : at;
                 // (the light ends where the watch's eyes have it end: a torch of 6.5 m shows a floor at 6 and none at 8)
                 _lanterns[i].range = (float)l[3] * 1.25f;
-                _lanterns[i].color = torch ? new Color(1f, 0.58f, 0.24f) : new Color(1f, 0.78f, 0.46f);
+                _lanterns[i].color = torch ? new Color(1f, 0.5f, 0.17f) : new Color(1f, 0.78f, 0.46f);
                 _lanterns[i].intensity = torch ? TorchLight * (float)l[4] * Hacs.Viewer.Showcase.Fx.FireRules.Flicker(Time.time, i)
                     : 5f * (float)l[4] * (0.9f + 0.1f * Mathf.PerlinNoise(Time.time * 2.3f, i * 5.1f));
             }
@@ -408,6 +426,7 @@ namespace Hacs.Player
             {
                 if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
                 _director?.Fire?.Carry(_heads);
+                SayTorches();
                 _burned = _heads.Count > 0;
             }
             // flames are never still

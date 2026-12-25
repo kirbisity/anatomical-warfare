@@ -23,6 +23,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>The hour and the weather asked of every place now, over a battle's own (the player's -hacsHour and -hacsWeather, the live tuner's knobs of these names); null: none asked.</summary>
         public static string Hour, Weather;
+        /// <summary>The night sky closed whatever the weather (a burnt town under its own smoke: no stars, the moon a glow in it).</summary>
+        public static bool ClosedSky;
 
         /// <summary>(final, the coastal fort) The cloud's cover on a fair day (the weather "fair": small clouds in a blue sky).</summary>
         public static double FairCover = 0.3;
@@ -166,7 +168,7 @@ namespace Hacs.Viewer.Showcase.Places
                 w = ByNight(w);
                 EnvNight moon = day.Night ?? NightOf(place, air);
                 // (heavy snow falls from a closed sky: no stars, and the moon only a glow in the cloud)
-                if (w.Name == "heavysnow" || GiwaNight.Is) moon = new EnvNight { MoonAzimuth = moon.MoonAzimuth, MoonElevation = moon.MoonElevation, MoonPhase = moon.MoonPhase, MoonSize = moon.MoonSize, MoonBright = 0.12 * (moon.MoonBright ?? 1), Clouds = moon.Clouds, Stars = 0, Light = moon.Light, Fill = moon.Fill, Sky = moon.Sky };
+                if (w.Name == "heavysnow" || ClosedSky) moon = new EnvNight { MoonAzimuth = moon.MoonAzimuth, MoonElevation = moon.MoonElevation, MoonPhase = moon.MoonPhase, MoonSize = moon.MoonSize, MoonBright = 0.12 * (moon.MoonBright ?? 1), Clouds = moon.Clouds, Stars = 0, Light = moon.Light, Fill = moon.Fill, Sky = moon.Sky };
                 day = day.AtHour(az, el, moon);
             }
             else if (hour != null)
