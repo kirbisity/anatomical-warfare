@@ -135,7 +135,7 @@ def shoe(kit, side, t):
 
 
 def build(kit):
-    out = {'belt': belt(kit, 1.035, COAT - .001), 'belt.low': belt(kit, .966, .0060), 'belt.over': belt(kit, 1.030, COAT + .0085), 'purse': purse(kit, 1.035, COAT), 'knife': knife(kit, 1.035, COAT)}
+    out = {'hipBelt': belt(kit, .984, COAT + .0015), 'belt': belt(kit, 1.035, COAT - .001), 'belt.low': belt(kit, .966, .0060), 'belt.over': belt(kit, 1.030, COAT + .0085), 'purse': purse(kit, 1.035, COAT), 'knife': knife(kit, 1.035, COAT)}
     for side, t in ((1, 'l'), (-1, 'r')):
         out[t + 'Shoe'] = shoe(kit, side, t)
     return {n: Mesh.join(p) for n, p in out.items() if p}

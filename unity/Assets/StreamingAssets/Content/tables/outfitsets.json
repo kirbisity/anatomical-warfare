@@ -398,6 +398,7 @@
             "zh": "步卒的布甲与德式深盔，盔上开一道眼缝。步卒若有余钱，都花在头上，斧头多半落在那里。\n穿这身的德意志雇佣兵，先后为皇帝、国王、教皇效力，谁付钱，便替谁打仗。\n一五二七年，皇帝自己的军队欠饷多年，便自行取饷：洗劫罗马，在梵蒂冈拴马。\n那一年，饷箱没有来。"
           },
           "patch": {
+            "extraMass": 0.14,
             "helmet": {
               "mass": 2.2,
               "padding": 0.45,
@@ -424,6 +425,7 @@
             "zh": "勃艮第的布甲与宽檐铁盔。盔檐宽如农人的草帽。勃艮第新式常备军的军装：操练有素，衣甲划一，按时领饷，并以此为荣。\n一四七六年，穆尔滕。持长枪的瑞士农夫冲垮阵线，将数千人逼入湖中。\n一路护住他们性命的铁，此刻拖着他们沉了下去。\n岸，已在身后很远的地方。"
           },
           "patch": {
+            "extraMass": 0.141,
             "helmet": {
               "mass": 2.3,
               "padding": 0.5,
@@ -449,11 +451,57 @@
             "zh": "锁子衫与棉甲。铁环一枚枚手工铆合。罗马人穿过，维京人穿过，十字军也穿过。千年的甲，最后传给了买不起板甲的人。\n到十五世纪，新式箭头穿过铁环，如针穿花边。领主们早已换上板甲。\n旧衫落到穷人手中，破处用十几个死人身上拆下的铁环补缀。\n这件衫子，还会再传给下一个人。"
           },
           "patch": {
-            "extraMass": 0.105,
+            "extraMass": 0.169,
             "protection": {
               "blunt": 0.35,
               "cut": 0.88,
-              "pierce": 0.65
+              "pierce": 0.65,
+              "regions": {
+                "UpperArm": {
+                  "blunt": 0.35,
+                  "cut": 0.88,
+                  "pierce": 0.65
+                }
+              }
+            },
+            "gaps": {
+              "opens": false
+            }
+          }
+        },
+        {
+          "key": "mail1200",
+          "designs": [6, 7, 8],
+          "name": "Mail, coif and nasal helmet",
+          "blurb": {
+            "en": "Mail to mid-thigh over a quilted coat, a mail coif, a helmet with one bar of iron before the nose, and a wool coat against the sun. The foot of about 1200.\nHattin, July 1187. The army marched all day without water, and the grass was burning round it.\nThe foot climbed one of the two hills and would not come down again, whatever the king sent to tell them.\nThe mail had not failed them. They were thirsty.",
+            "zh": "锁子甲垂至大腿，内衬棉衣；铁环头罩，盔前一道护鼻铁条，外罩羊毛长衣遮日。约一二〇〇年的步卒。\n一一八七年七月，哈丁。大军整日行军，滴水未进，四周的草正在燃烧。\n步卒登上两座山丘中的一座，国王几番遣人来唤，他们也不肯下来。\n甲没有辜负他们。他们只是渴。"
+          },
+          "patch": {
+            "extraMass": 0.181,
+            "helmet": {
+              "mass": 1.6,
+              "padding": 0.4,
+              "curve": 0.85,
+              "hold": "open",
+              "faceOpen": 0.65
+            },
+            "protection": {
+              "blunt": 0.35,
+              "cut": 0.88,
+              "pierce": 0.65,
+              "regions": {
+                "head": {
+                  "blunt": 0.52,
+                  "cut": 0.9,
+                  "pierce": 0.66
+                },
+                "UpperArm": {
+                  "blunt": 0.35,
+                  "cut": 0.88,
+                  "pierce": 0.65
+                }
+              }
             },
             "gaps": {
               "opens": false
@@ -469,7 +517,7 @@
             "zh": "素面钢胸甲与深盔。军械库中成百地冲压而出。领主的甲量身打造；征召兵的甲，分小号、中号，以及剩下的。\n一五二二年，比科卡。瑞士人越过一条洼路，冲向四排西班牙火枪手。铅弹连甲带人一并打穿，半个时辰，倒下三千。\n挡得住长枪的钢，挡不住铅弹。"
           },
           "patch": {
-            "extraMass": 0.14,
+            "extraMass": 0.141,
             "breastplate": 0.6,
             "helmet": {
               "mass": 2.2,
@@ -492,6 +540,11 @@
                   "cut": 1,
                   "pierce": 0.95,
                   "deflects": true
+                },
+                "Thigh": {
+                  "blunt": 0.12,
+                  "cut": 0.2,
+                  "pierce": 0.1
                 }
               }
             },
@@ -518,6 +571,30 @@
               "padding": 0.4,
               "curve": 0.75,
               "hold": "open"
+            },
+            "protection": {
+              "regions": {
+                "UpperArm": {
+                  "blunt": 0.3,
+                  "cut": 0.7,
+                  "pierce": 0.45
+                },
+                "Forearm": {
+                  "blunt": 0.3,
+                  "cut": 0.7,
+                  "pierce": 0.45
+                },
+                "Thigh": {
+                  "blunt": 0.2,
+                  "cut": 0.45,
+                  "pierce": 0.25
+                },
+                "Shank": {
+                  "blunt": 0.2,
+                  "cut": 0.45,
+                  "pierce": 0.25
+                }
+              }
             }
           }
         }
@@ -552,7 +629,7 @@
             "zh": "长弓手的棉甲。厚如床褥，头上什么也没有。一日六便士的农家子弟买不起铁盔。他的甲，是一排打进地里的尖木桩。\n一四二九年，帕泰。法国骑兵撞上仍在树篱后布阵的英格兰弓手，未等开弓，便将他们踏倒。\n那一天，木桩还没有打下去。"
           },
           "patch": {
-            "extraMass": 0.035,
+            "extraMass": 0.063,
             "protection": {
               "regions": {
                 "head": {
@@ -574,7 +651,7 @@
             "zh": "长弓手的棉甲与好钢深盔。对农家子弟而言，这顶盔太过精良。戴着略松，衬里浸着别人的汗。\n穷弓手的盔，是持刀在死人堆里翻来的。纹章官仔细清点阵亡的贵人；从他们身上取走了什么，无人清点。\n最新的钢，只有这一条路流到底下。\n衬里的血，还没有干透。"
           },
           "patch": {
-            "extraMass": 0.046,
+            "extraMass": 0.089,
             "helmet": {
               "mass": 2.1,
               "padding": 0.4,

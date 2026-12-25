@@ -215,6 +215,7 @@ namespace Hacs.Sim.Engine
             ["cataphract"] = new OrderedMap<string, string> { ["lamellae"] = "scale" },
             ["ironManScale"] = new OrderedMap<string, string> { ["kozane"] = "scale" },
             ["escaupil"] = new OrderedMap<string, string> { ["cloth"] = "padded" },
+            ["jack"] = new OrderedMap<string, string> { ["cloth"] = "padded" },
             ["ichcahuipilli"] = new OrderedMap<string, string> { ["cloth"] = "padded" },
             ["jaguarSuit"] = new OrderedMap<string, string> { ["cloth"] = "padded" },
             ["featherSuit"] = new OrderedMap<string, string> { ["cloth"] = "padded" },
