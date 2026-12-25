@@ -585,8 +585,8 @@ namespace Hacs.Viewer.Showcase.Places
                             {
                                 double cu = (qu + a + 0.5 + 0.35 * PlaceRelief.Noise(qu + a + 0.5, qv + b + 0.37, 95)) * PatchCell, cv = (qv + b + 0.5 + 0.35 * PlaceRelief.Noise(qu + a + 0.5, qv + b + 0.37, 96)) * PatchCell;
                                 double cx = alongX ? cu : cv, cz = alongX ? cv : cu;
-                                Over(cx, cz, out double trodden);
-                                if (trodden < 0.3 && PlaceRelief.Noise(qu + a + 0.5, qv + b + 0.37, 97) < 0.15) continue;
+                                Over(cx, cz, out double trod);
+                                if (trod < 0.3 && PlaceRelief.Noise(qu + a + 0.5, qv + b + 0.37, 97) < 0.15) continue;
                                 double reach = PatchCell * (0.3 + 0.12 * PlaceRelief.Noise(qu + a + 0.5, qv + b + 0.37, 98)), r = Math.Sqrt((pu - cu) * (pu - cu) + (pv - cv) * (pv - cv));
                                 double w = 1 - PlaceLandscape.Smooth((r - 0.45 * reach) / (0.55 * reach));
                                 pu = cu + (pu - cu) * (1 + (PloughPatch - 1) * w); pv = cv + (pv - cv) * (1 + (PloughPatch - 1) * w);
