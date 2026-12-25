@@ -139,6 +139,7 @@ namespace Hacs.Player
             ShapesOpen = false;
             _serial = double.NaN;
             WheelCancel();
+            _ledSaid = _ordered = false;
             _refusedSeen = 0;
             _refusedUntil = -100f;
             NewBoutFight();
@@ -168,6 +169,25 @@ namespace Hacs.Player
             DrawWear(bout, r, played && !over && !PauseOpen ? man : -1);
             DrawWheel(watch, bout, r, army);
             DrawFight(watch, bout, r, over);
+        }
+
+        private bool _ledSaid, _ordered;
+
+        /// <summary>At a battle's start, to a player who has not yet given orders of his own: that he leads, and with what.</summary>
+        private void SayLeads(BattleReading r)
+        {
+            _ledSaid = true;
+            if (Lessons || GameSession.Current.Request?.Mode == GameModeKeys.Story || _learnt == null || _learnt.Knows("wheel") || _leftName.Length == 0) return;
+            _desk.Add(r.Time, Hands(W(Touch ? "hud.youLeadTouch" : "hud.youLead").Replace("{side}", _leftName)), 3);
+        }
+
+        /// <summary>A line with an action's button in it ("{guard}"), said for the hand he has: the pad's button, the key, or the word on the touch screen.</summary>
+        private string Hands(string line)
+        {
+            if (_onPad) return PadDevice.Say(line, _lang);
+            foreach (string id in new[] { "wheel", "guard", "stepOut" })
+                if (line.Contains("{" + id + "}")) line = line.Replace("{" + id + "}", Touch ? W(id == "wheel" ? "hud.orders" : "touch." + id) : KeyBook.Cap(Book.KeyOf(id), _lang));
+            return line;
         }
 
         private int _refusedSeen;
@@ -247,6 +267,7 @@ namespace Hacs.Player
             HudKit.Show(_barred, !can);
             HudKit.Show(_orders, can && !Touch);   // (on a touch screen the wheel has them all)
             HudKit.Show(_cards, can && r.Arms.Length > 0);
+            if (can && !_ledSaid) SayLeads(r);
             if (!can) { HudKit.Set(_barred, W(r.Barred)); ShapesOpen = false; return; }
             ArmReading arm = null;
             foreach (ArmReading each in r.Arms) if (each.Key == r.Group) arm = each;
@@ -273,6 +294,7 @@ namespace Hacs.Player
             _final.SetEnabled(r.CanFinalCharge);
             DrawArms(r);
             // (a new order is said as news, however it was given: command.js's call)
+            if (!double.IsNaN(_serial) && r.OrderSerial > _serial) { _ordered = true; if (!_onPad) Did("wheel"); }
             if (!double.IsNaN(_serial) && r.OrderSerial > _serial && !r.FinalMade) _desk.Add(r.Time, W("order.call." + r.Standing), 2);
             _serial = r.OrderSerial;
         }

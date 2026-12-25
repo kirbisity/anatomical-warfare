@@ -90,6 +90,8 @@
 .pause-menu .bh-button.apart { margin-top: 22px; }
 .result { width: 760px; max-width: 96%; padding: 24px 32px; background-color: rgba(12, 11, 9, 0.95); }
 .result .title { font-size: 40px; white-space: normal; }
+.fate { font-size: 17px; letter-spacing: 2px; }
+.result .tip { font-size: 15px; color: var(--gold); white-space: normal; margin-bottom: 12px; }
 .result .why { font-size: 15px; color: var(--soft); white-space: normal; }
 .bh .result .why { margin-top: 4px; margin-bottom: 12px; }
 .chart { height: 130px; margin-bottom: 8px; }
@@ -125,6 +127,8 @@
 
 /* the orders and the arms */
 .army { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; align-items: center; }
+/* a pad in hand: the orders are its wheel's, and their keys are not shown */
+.onpad .order-key, .onpad .arm-key { display: none; }
 .barred { color: var(--soft); }
 .refused { color: var(--gold); font-size: 15px; }
 .bh .refused { padding: 6px 14px; margin-bottom: 6px; }

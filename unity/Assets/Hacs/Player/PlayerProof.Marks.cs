@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Hacs.Game.Host;
 using Hacs.Menu;
+using Hacs.Menu.Setup;
 using Hacs.Menu.UI;
 using Hacs.Viewer;
 using UnityEngine;
@@ -90,9 +91,51 @@ namespace Hacs.Player
                     }
                 yield return Home();
             }
+#if ENABLE_INPUT_SYSTEM
+            // (the deeper screens by the pad: that it reaches them, and their Chinese, in one)
+            _grip = new UnityEngine.InputSystem.LowLevel.GamepadState();
+            yield return Step("a pad plugged in", Do(() => { Focus(); _hand = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>("walk pad"); }, 0.3f), null);
+            yield return Step("home by the pad", HomeByPad(), null);
+            yield return Step("the wars by the pad", OneScreen("battle", "levels", null), null);
+            yield return Step("custom battle", OneScreen("custom", "custom-picker", null), null);
+            yield return English("09-custom");
+            yield return Step("fighters and placing", PadStart("setup-screen"), null);
+            yield return English("10-setup");
+            yield return Step("back through both", BackTwo(), null);
+            yield return Step("Deadliest Warrior", OneScreen("versus", "versus", null), null);
+            yield return Step("the fighter creator", CreatorZh(), null);
+            for (int i = 0; i < FighterCreator.Steps.Count; i++)
+            {
+                yield return English("11-creator-" + (i + 1).ToString("00"));
+                yield return Step("the creator's next step", Tap(UnityEngine.InputSystem.LowLevel.GamepadButton.RightShoulder, 0.5f), null);
+            }
+            yield return Step("out of it", Outside("home"), null);
+            yield return Step("settings", OneScreen("settings", "settings", null), null);
+            yield return Step("my face", FaceZh(), null);
+            yield return English("12-face");
+            yield return Step("out of the settings", Outside("home"), null);
+            if (_hand != null) UnityEngine.InputSystem.InputSystem.RemoveDevice(_hand);
+            _hand = null;
+            yield return null;
+#endif
             yield return Step("English again", ChooseLang(false), null);
             yield return Home();
         }
+
+#if ENABLE_INPUT_SYSTEM
+        private IEnumerator CreatorZh()
+        {
+            yield return Tap(UnityEngine.InputSystem.LowLevel.GamepadButton.North, 0.8f);
+            yield return On("creator");
+        }
+
+        private IEnumerator FaceZh()
+        {
+            for (int i = 0; i < 5 && Scoped("face-open") == null; i++) yield return Tap(UnityEngine.InputSystem.LowLevel.GamepadButton.RightShoulder, 0.4f);
+            yield return Choose("face-open");
+            yield return On("face-screen");
+        }
+#endif
 
         /// <summary>The screen shown, a still of it, and every word on it with no Chinese that is not a number, a unit or a key.</summary>
         private IEnumerator English(string still)

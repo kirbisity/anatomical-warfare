@@ -12,7 +12,7 @@ namespace Hacs.Player
     public sealed partial class BattleHud
     {
         private VisualElement _pause, _end, _result, _tally;
-        private Label _pausedAt, _pauseTitle, _endWhen, _endTitle, _endWhy, _endBest;
+        private Label _endFate, _endTip, _pausedAt, _pauseTitle, _endWhen, _endTitle, _endWhy, _endBest;
         private Button _setup, _justWatch, _pauseConclude, _pauseSkip, _pauseResult;
         private CourseChart _chart;
         private VisualElement _battleFoot, _duelFoot;
@@ -74,8 +74,10 @@ namespace Hacs.Player
             _end.name = "end";
             _result = HudKit.Box(_end, "result plate", true);
             _endWhen = HudKit.Text(_result, "muted");
+            _endFate = HudKit.Text(_result, "name fate");
             _endTitle = HudKit.Text(_result, "name title");
             _endWhy = HudKit.Text(_result, "why");
+            _endTip = HudKit.Text(_result, "tip");
             _chart = new CourseChart();
             _result.Add(_chart);
             _tally = HudKit.Box(_result, "");
@@ -175,6 +177,21 @@ namespace Hacs.Player
             HudKit.Show(_chart, battle && !Low);
             HudKit.Show(_tally, battle);
             if (battle) DrawBattleEnd(watch, r); else DrawDuelEnd(bout, r);
+            Fate(watch, r, battle);
+        }
+
+        /// <summary>To a man who fought: won or lost, in a word; and to one who lost, the one thing that would have helped, while he has not learnt it.</summary>
+        private void Fate(LiveWatch watch, BattleReading r, bool battle)
+        {
+            bool told = watch.Played && r != null && r.Over && r.Winner != "draw", won = told && r.Winner == r.Corner;
+            HudKit.Show(_endFate, told);
+            string tip = !told || won || Lessons ? null : battle ? _ordered ? null : "tip.orders" : _learnt != null && _learnt.Knows("guard") && _learnt.Knows("stepOut") ? null : "tip.guard";
+            HudKit.Show(_endTip, tip != null);
+            if (tip != null) HudKit.Set(_endTip, Hands(W(tip)));
+            if (!told) return;
+            HudKit.Set(_endFate, W(won ? "hud.won" : "hud.lost").ToUpperInvariant());
+            _endFate.EnableInClassList("gold", won);
+            _endFate.EnableInClassList("bad", !won);
         }
 
         private string Title()

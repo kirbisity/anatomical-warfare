@@ -247,9 +247,23 @@ namespace Hacs.Player.Tutorial
             _finish.Q<Button>("finish-back").text = Say("backToMenu");
         }
 
+        /// <summary>The yard's first steps, to the guard and the step out of a blow: with them behind him a player is no newcomer, wherever he leaves the yard.</summary>
+        public const int Basics = 8;
+
+        private void KeepDone()
+        {
+            if (!_kept)
+            {
+                PlayerPrefs.SetInt(Hacs.Prefs.PrefKeys.TutorialDone, 1);
+                PlayerPrefs.Save();
+            }
+            _kept = true;
+        }
+
         private void Show(TutorialView view)
         {
             Retext();
+            if (view.Part == TutorialGuide.Yard && view.Index >= Basics) KeepDone();
             string lang = _lang == Lang.Zh ? "zh" : "en";
             if (view.Finished)
             {
@@ -257,12 +271,7 @@ namespace Hacs.Player.Tutorial
                 _next.style.display = yard ? DisplayStyle.Flex : DisplayStyle.None; // (only the yard has a next part)
                 _finish.Q<Label>("finish-line").text = Say(yard ? "yardDone" : "battleDone");
                 // (the yard's finish is the menu's tutorial-done: its Levels screen opens at the battle part next time)
-                if (yard && !_kept)
-                {
-                    PlayerPrefs.SetInt(Hacs.Prefs.PrefKeys.TutorialDone, 1);
-                    PlayerPrefs.Save();
-                }
-                _kept = true;
+                if (yard) KeepDone();
                 return;
             }
             _count.text = Say("step") + " " + (view.Index + 1) + " / " + view.Count;

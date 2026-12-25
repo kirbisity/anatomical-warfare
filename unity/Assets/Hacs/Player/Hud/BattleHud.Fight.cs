@@ -307,10 +307,13 @@ namespace Hacs.Player
                 if (!string.IsNullOrEmpty(me.Action)) _chances.Add("special");
                 if (me.Can(LivePlayer.Art)) _chances.Add("art");
             }
+            // (a general's orders first: on a pad and on a touch screen nothing else on the screen says how they are given)
+            bool leads = r != null && r.CanCommand, orders = leads && _onPad;
+            if (orders) _lessons.Add("wheel");
             _lessons.Add("strike");
             _lessons.Add("guard");
             if (bout.Status.Lock < 0) _lessons.Add("lock");
-            if (r != null && r.CanCommand) _lessons.Add("wheel");
+            if (leads && !orders) _lessons.Add("wheel");
             _lessons.Add("stepOut");
             _lessons.Add("run");
             List<string> show = _learnt.Pick(_chances, _lessons);
@@ -323,7 +326,7 @@ namespace Hacs.Player
             {
                 VisualElement row = HudKit.Box(_hints, "row hint");
                 AddCap(row, id);
-                HudKit.Text(row, "hint-word", id == "special" ? ActionWord(me.Action) : id == "guard" ? W(me != null && me.Can(LivePlayer.Deflects) ? "hint.deflect" : "hint.guard") : W("hint." + id));
+                HudKit.Text(row, "hint-word", id == "special" ? ActionWord(me.Action) : id == "guard" ? W(me != null && me.Can(LivePlayer.Deflects) ? "hint.deflect" : "hint.guard") : id == "strike" && _onPad ? W("hint.strikePad") : W("hint." + id));
             }
         }
 

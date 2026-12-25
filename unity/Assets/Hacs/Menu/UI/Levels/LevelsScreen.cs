@@ -38,6 +38,7 @@ namespace Hacs.Menu.UI
         private readonly List<VisualElement> _duelCards = new List<VisualElement>();
         private readonly List<(VisualElement Card, VisualElement Thumb)> _warCards = new List<(VisualElement, VisualElement)>();
         private TutorialPart _part;
+        private readonly bool _warsFirst;
         private float _width, _height;
 
         /// <param name="images">The posters by file name without extension (a battle's key, `custom`); a card whose key has none shows no picture.</param>
@@ -80,7 +81,9 @@ namespace Hacs.Menu.UI
             _yard.clicked += () => SelectPart(TutorialPart.Yard);
             _battle.clicked += () => SelectPart(TutorialPart.Battle);
             _yard.parent.Pad(PadMarks.Tabs);
-            _customCard.Pad(PadMarks.First);
+            // (a pad starts at the tutorial until it is done, then at the first war)
+            if (part == TutorialPart.Yard) Root.Q<Button>("start").Pad(PadMarks.First);
+            _warsFirst = part != TutorialPart.Yard;
             Root.Q<Button>("start").clicked += () => TutorialStarted?.Invoke(_part);
 
             Root.RegisterCallback<GeometryChangedEvent>(e =>
@@ -239,6 +242,7 @@ namespace Hacs.Menu.UI
                 corners.AddToClassList("corners");
                 card.Add(corners);
                 corners.GrowOn(card, HoverCornerLength);
+                if (_warsFirst && _warCards.Count == 0) card.Pad(PadMarks.First);
                 card.clicked += () => WarChosen?.Invoke(war.Key);
 
                 string count = _strings.T(war.BattleKeys.Count == 1 ? "menu.levels.count.one" : "menu.levels.count",

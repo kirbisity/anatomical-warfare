@@ -190,6 +190,7 @@ namespace Hacs.Menu.UI
             _start = Time.unscaledTime;
             _ground = Gradients.ScreenGround();
             _home = new HomeScreen(homeLayout, _strings, _catalog);
+            _home.Newcomer = PlayerPrefs.GetInt(TutorialDoneKey, 0) != 1;
             _home.Chosen += OnHomeChosen;
             _home.QuitAsked += AskQuit;
             _stack.Clear();
@@ -571,6 +572,15 @@ namespace Hacs.Menu.UI
             line.style.marginBottom = 14;
             _overlay.Add(head);
             _overlay.Add(line);
+            if (briefs != null && (briefs[0]?.Count > 1 || briefs[1]?.Count > 1))
+            {
+                var lead = new Label(HudWords.Of(_strings.Lang, "side.lead")) { name = "side-lead" };
+                lead.style.fontSize = 14;
+                lead.style.color = line.style.color;
+                lead.style.marginTop = -8;
+                lead.style.marginBottom = 14;
+                _overlay.Add(lead);
+            }
             // the two armies face to face, each in its colour; to watch is the smaller thing under them
             var armies = new VisualElement { name = "side-armies" };
             armies.style.flexDirection = FlexDirection.Row;
