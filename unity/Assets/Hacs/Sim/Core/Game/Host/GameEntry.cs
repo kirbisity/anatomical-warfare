@@ -645,12 +645,14 @@ namespace Hacs.Game.Host
             return new GameBout { Entry = entry, Setup = setup, Level = level, World = bout, Place = fought.Scene, Title = "Custom battle", WeatherKey = entry.Mode == GameModes.Custom ? WeatherKeyOf(fought.Data) : null };
         }
 
-        /// <summary>main.js:605-611: a name used twice gets a number.</summary>
+        /// <summary>main.js:605-611: a name used twice gets a number. The man who leads keeps his own, wherever he stands in the order (Unity: Batu was "Batu 2").</summary>
         private static void TellNamesApart(List<BoutEntry> entries)
         {
             var names = new OrderedMap<string, int>();
+            for (int i = 0; i < entries.Count; i++) if (entries[i].Inputs.Leads == true) names[entries[i].Inputs.Name] = 1;
             for (int i = 0; i < entries.Count; i++)
             {
+                if (entries[i].Inputs.Leads == true) continue;
                 string name = entries[i].Inputs.Name;
                 int count = (names.TryGetValue(name, out int had) ? had : 0) + 1;
                 names[name] = count;

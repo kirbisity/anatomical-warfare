@@ -18,7 +18,7 @@ def sleeve_r(kit, t, y, az):
     # (one line through the elbow: the two bones' outlines run into each other over a hand's breadth)
     near = float(np.exp(-(e / (.045 * k)) ** 2)) * .5
     if y < U.length:
-        r = U.radius(at, az, wide=.01) * (1 - near) + np.mean(F.radius(np.full(len(az), .02), az, wide=.02)) * near + .034 * k * smooth(.06, -.03, y / k) * np.clip(np.sin(az) * out, 0, 1)
+        r = U.radius(at, az, wide=.01) * (1 - near) + np.mean(F.radius(np.full(len(az), .02), az, wide=.02)) * near + .020 * k * smooth(.06, -.03, y / k) * np.clip(np.sin(az) * out, 0, 1)
         return U, at, r + OUT + full + fold
     return F, at - U.length, F.radius(at - U.length, az, wide=.01) * (1 - near) + np.mean(U.radius(np.full(len(az), U.length - .02), az, wide=.02)) * near + OUT + full + fold
 
