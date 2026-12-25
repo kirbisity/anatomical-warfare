@@ -36,6 +36,8 @@ namespace Hacs.Viewer.Showcase.Places
         public float SoilTile = 5f, GrassTile = 6f;
         /// <summary>The ground cover's blades (m, low and high) and its straw share where the place has no land of its own; NaN keeps the land's.</summary>
         public double BladeLow = double.NaN, BladeHigh = double.NaN, DryShare = double.NaN;
+        /// <summary>(desert 4) The place's grass tufts are stood from the straw scan alone, none from the fresh green one (PlacePlants.TuftSpecs).</summary>
+        public bool StrawTufts;
         /// <summary>The share of the wood's tufts sown (0: none: a tournament ground, a hall, a paved port).</summary>
         public float Cover = 1f;
         /// <summary>(next17) The share of the page's blades drawn (config.js PLACE_ENV grass.share, left out 1), each widened to cover the same ground, so their cover goes as
@@ -166,8 +168,50 @@ namespace Hacs.Viewer.Showcase.Places
 
         private static readonly Dictionary<string, PlaceDress> Table = Build();
 
-        /// <summary>The place's dressing data (a place not in the table: an empty one, its land's own cover).</summary>
-        public static PlaceDress For(string key) =>
+        /// <summary>(desert 5) The lands a level can name in place of its scene's (PlaceVariants.Variant.LandName): metres over the landscape's swells at x, z.</summary>
+        public static readonly Dictionary<string, Func<double, double, double>> Lands = new Dictionary<string, Func<double, double, double>>
+        {
+            ["steppe scarp"] = SteppeLand,
+        };
+
+        private static readonly Dictionary<string, PlaceDress> Levelled = new Dictionary<string, PlaceDress>();
+
+        /// <summary>
+        /// The place's dressing data as the level now stood has it (PlaceVariants.Level): the place's own (<see cref="Base"/>), and where the level has a variant of
+        /// its own, a copy with the level's land (its named one, or none) and its own ground (Variant.Dress) over it. One copy a place, level and base, kept.
+        /// </summary>
+        public static PlaceDress For(string key)
+        {
+            PlaceDress d = Base(key);
+            PlaceVariants.Variant v = Enabled ? PlaceVariants.Own(key, PlaceVariants.Level) : null;
+            if (v == null || (v.Land && v.LandName == null && v.Dress == null)) return d;
+            string name = key + ":" + PlaceVariants.Level + (ReferenceEquals(d, Table.TryGetValue(key, out PlaceDress own) ? own : null) ? "" : ":thawed");
+            if (Levelled.TryGetValue(name, out PlaceDress kept)) return kept;
+            var copy = (PlaceDress)d.MemberwiseClone();
+            if (v.LandName != null) copy.Land = Lands.TryGetValue(v.LandName, out Func<double, double, double> land) ? land : throw new InvalidOperationException("no land " + v.LandName + " for " + name);
+            else if (!v.Land) copy.Land = null;
+            v.Dress?.Invoke(copy);
+            return Levelled[name] = copy;
+        }
+
+        /// <summary>
+        /// (desert 5) What the level now stood changes in the ground's colours and blades over its place's own (0 and NaN where it changes nothing), or null where
+        /// it changes none: a place with a land of its own (LandPlaces) colours its cover from that land, and takes only the level's changes over it.
+        /// </summary>
+        public static PlaceDress LevelGround(string key)
+        {
+            PlaceDress b = Base(key), d = For(key);
+            if (ReferenceEquals(b, d)) return null;
+            var g = new PlaceDress { Key = key, Grass = d.Grass != b.Grass ? d.Grass : 0, Dry = d.Dry != b.Dry ? d.Dry : 0, Soil = d.Soil != b.Soil ? d.Soil : 0, Rock = d.Rock != b.Rock ? d.Rock : 0 };
+            bool Same(double x, double y) => x == y || (double.IsNaN(x) && double.IsNaN(y));
+            if (!Same(d.BladeLow, b.BladeLow)) g.BladeLow = d.BladeLow;
+            if (!Same(d.BladeHigh, b.BladeHigh)) g.BladeHigh = d.BladeHigh;
+            if (!Same(d.DryShare, b.DryShare)) g.DryShare = d.DryShare;
+            return g.Grass == 0 && g.Dry == 0 && g.Soil == 0 && g.Rock == 0 && double.IsNaN(g.BladeLow) && double.IsNaN(g.BladeHigh) && double.IsNaN(g.DryShare) ? null : g;
+        }
+
+        /// <summary>The place's own dressing data, whatever level is stood (a place not in the table: an empty one, its land's own cover).</summary>
+        public static PlaceDress Base(string key) =>
             !Enabled || key == null ? new PlaceDress { Key = key } : Thaws.TryGetValue(key, out PlaceDress thaw) && Thawed != null && Thawed(key) ? thaw : Table.TryGetValue(key, out PlaceDress d) ? d : new PlaceDress { Key = key };
 
         /// <summary>(12-22) Whether a snowed-in place now lies bare (PlaceLookApplier: its weather lays no snow); null: never. A place in <see cref="Thaws"/> then has its winter ground without the snow.</summary>
@@ -360,7 +404,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (final: not one sheet of gravel. Pale fine sand (the same scan finer and laid flat, the grass and straw roles: no green lies on this ground, and a second scan showed its tile as a grid from the wide views; the wash's banks the gravel's own stone, not a dark band) in drifts, the gravel in spreads
             // between, as the owner's steppe references; the page's own cart track across the field (PLACE_ENV.mobei ground.paths) worn to the sand; low swells
             // beyond the fought floor)
-            Add(new PlaceDress { Key = "mobei", BladeShare = 0.15, SoilMap = "gravelly_sand", SoilTile = 2.6f, GrassMap = "gravelly_sand", GrassTile = 1.5f, DryTile = 2.2f, GrassRelief = 0.3f, Grass = 0xc8b896, Dry = 0x988262, Rock = 0x94846c, Drift = 0.42,
+            Add(new PlaceDress { Key = "mobei", StrawTufts = true, BladeShare = 0.15, SoilMap = "gravelly_sand", SoilTile = 2.6f, GrassMap = "gravelly_sand", GrassTile = 1.5f, DryTile = 2.2f, GrassRelief = 0.3f, Grass = 0xc8b896, Dry = 0x988262, Rock = 0x94846c, Drift = 0.42,
                 Track = (x, z) => PlaceVariants.Has("mobei", PlaceVariants.Level, "ming camp") ? Math.Max(SteppeTrack(x, z), SteppeYard(x, z)) : SteppeTrack(x, z), Swell = 10, SwellLength = 230, Land = SteppeLand });
             // Carrhae, 53 BC: the Harran plain in early summer, a dry steppe of short burnt grass on tan loess (not a salt flat)
             Add(new PlaceDress { Key = "carrhae", BladeShare = 0.08, SoilMap = "gravelly_sand", SoilTile = 4f, Grass = 0x8a8452, Dry = 0xa89466, Soil = 0x9c8462, Rock = 0x7a6c5a, BladeLow = 0.06, BladeHigh = 0.22, DryShare = 0.85 });

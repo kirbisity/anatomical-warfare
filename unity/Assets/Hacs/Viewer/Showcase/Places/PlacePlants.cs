@@ -140,7 +140,7 @@ namespace Hacs.Viewer.Showcase.Places
             LandPlace landOver = null, Func<double, double, double> sward = null)
         {
             Shader shader = Shader.Find("Hacs/Showcase/Forest");
-            LandPlace land = landOver ?? LandPlaces.Find(key);
+            LandPlace land = landOver ?? PlaceGround.CoverLand(key);
             PlantPlace place = PlantedOf(key);
             if (shader == null || ShowcaseForest.Load == null || surface == null || land == null || (place == null && landOver == null)) return;
             // (a model file is read once in a player: its far trees' thinnings are made from the bytes held while the place is planted)
@@ -228,7 +228,7 @@ namespace Hacs.Viewer.Showcase.Places
                     case Form.Fern:
                     case Form.Tuft:
                     {
-                        string ids = s.Form == Form.Shrub ? "shrub_02" : s.Form == Form.Fern ? "fern_02" : "grass_medium_01|grass_medium_02";
+                        string ids = s.Form == Form.Shrub ? "shrub_02" : s.Form == Form.Fern ? "fern_02" : TuftSpecs(key);
                         string name = ids + "/" + tag;
                         if (!_models.TryGetValue(name, out Model[] set))
                             _models[name] = set = Models(shader, ids, m =>
@@ -255,8 +255,10 @@ namespace Hacs.Viewer.Showcase.Places
             float reachWas = look.GrassReach;
             look.GrassReach = Mathf.Min(look.GrassReach, StoodReach);
             int count = (int)(look.Grass * Mathf.Clamp01(grassShare) * (look.GrassReach * look.GrassReach) / Mathf.Max(1f, reachWas * reachWas));
-            var green = Models(shader, "grass_medium_02:a|grass_medium_01:d|grass_medium_02:a|grass_medium_01:e|grass_medium_02:b", m => Blade(m, look, LowLeaf(key, colours[0]), LitThrough(key)));
-            var straw = Models(shader, "grass_medium_02:a|grass_medium_01:d|grass_medium_02:a|grass_medium_01:e|grass_medium_02:b", m => Blade(m, look, colours[1]));
+            // (desert 4: the steppe's tufts from the straw scan alone)
+            string tuftSpecs = TuftSpecs(key, MixedTufts);
+            var green = Models(shader, tuftSpecs, m => Blade(m, look, LowLeaf(key, colours[0]), LitThrough(key)));
+            var straw = Models(shader, tuftSpecs, m => Blade(m, look, colours[1]));
             if (green.Length > 0 && straw.Length > 0)
             {
                 // (the wood's rings: a tuft's lighter selves farther out, a share of its blades kept and each widened (ShowcaseForest.Thin); measured from the floor's
@@ -365,6 +367,19 @@ namespace Hacs.Viewer.Showcase.Places
                 m.SetVector("_Wind", new Vector4(look.CrownSway, 0, 14f, 0));
             }
         }
+
+        /// <summary>The ground's own tufts' meshes: both grass scans (grass_medium_01 fresh green with seed plumes, grass_medium_02 straw).</summary>
+        public const string MixedTufts = "grass_medium_02:a|grass_medium_01:d|grass_medium_02:a|grass_medium_01:e|grass_medium_02:b";
+        /// <summary>(desert 4) The straw scan's meshes alone.</summary>
+        public const string StrawTufts = "grass_medium_02:a|grass_medium_02:b|grass_medium_02:c|grass_medium_02:e";
+
+        /// <summary>
+        /// (desert 4) The meshes place <paramref name="key"/>'s tufts are stood from: <paramref name="other"/> (every mesh of both scans, or the ground's mixed
+        /// five) unless the place's dressing asks for straw alone (PlaceDress.StrawTufts: the steppe). Every mesh of grass_medium_01 is fresh green blades with
+        /// white seed plumes (its meshes' texels average 72, 76, 34 against the straw scan's 132, 119, 90), and a tuft's tint is one factor over a whole scan,
+        /// measured on a mean that is mostly the scan's black ground, so no leaf colour dries them: on the steppe they stood bright green among the straw.
+        /// </summary>
+        public static string TuftSpecs(string key, string other = "grass_medium_01|grass_medium_02") => PlaceDress.For(key).StrawTufts ? StrawTufts : other;
 
         /// <summary>A low leaf's colour under the place's weather finish (PlaceWeatherLook.LowLeafGain: 1 as it is, less dried toward straw and dimmed).</summary>
         internal static Color LowLeaf(string key, Color c)

@@ -466,7 +466,7 @@ namespace Hacs.Viewer.Showcase.Places
             using IDisposable held = ShowcaseForest.HoldModelBytes();
             var look = new ForestLook();
             ShowcaseTuning.Apply("forest", look);
-            LandPlace land = LandPlaces.Find(Plan.Key) ?? PlaceGround.DressedLand(Plan.Key, Plan.Family);
+            LandPlace land = PlaceGround.CoverLand(Plan.Key) ?? PlaceGround.DressedLand(Plan.Key, Plan.Family);
             Color rock = PlaceGround.ColoursOf(land)[3];
             // (final: a dry ground's stones are its own gravel grown large: warmed and lit as the ground is and half way to its soil's colour. The land's dark
             // rock, untouched, stood as black lumps on the steppe's pale ground from the wide views)
@@ -587,7 +587,7 @@ namespace Hacs.Viewer.Showcase.Places
                 }, _owned);
                 for (int k = 0; k < FootFerns; k++) Put(fern, ferns, Round(trunk, trunk + 1.6f), FootFern * (0.7f + 0.6f * (float)random.NextDouble()), cast && far < 60f);
                 string grass = "grass/foot";
-                if (!_models.TryGetValue(grass, out PlacePlants.Model[] tufts)) _models[grass] = tufts = PlacePlants.ModelsOf(shader, "grass_medium_01|grass_medium_02", m =>
+                if (!_models.TryGetValue(grass, out PlacePlants.Model[] tufts)) _models[grass] = tufts = PlacePlants.ModelsOf(shader, PlacePlants.TuftSpecs(Plan.Key), m =>
                 {
                     // (as the ferns: at a tree's foot, in its shade, blades lit through like a meadow's stood neon green)
                     PlacePlants.Blade(m, look, PlacePlants.LowLeaf(Plan.Key, colours[0] * FootGrassShade));
