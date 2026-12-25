@@ -268,7 +268,7 @@ namespace Hacs.Sim.AI
 
         /// <summary>
         /// The general of a side that stands by its level's plan, once the day is won: the enemy still on their feet and unbroken are a quarter or less of those he counted at
-        /// first and fewer than a third of his own standing men, and at two looks (a cautious man: three) `WonLooksApart` s apart their nearest has come no nearer: what he stood
+        /// first and no more than half of his own standing men, and at two looks (a cautious man: three) `WonLooksApart` s apart their nearest has come no nearer: what he stood
         /// to receive is not coming. Then he takes his whole line forward on them, once (Advance to all, the player's order: it becomes the charge at the march's own distance,
         /// and a shooter with nothing left to shoot goes in with the rest); and when none of them is left standing unbroken, he halts it (Hold): no chase off the field.
         /// All of it counts a man on a horse can make; nothing of the enemy's wind or wounds.
@@ -311,7 +311,9 @@ namespace Hacs.Sim.AI
                 mind.OrderedAt = world.Time;
                 return true;
             }
-            bool remnant = theirs > 0 && theirs * 4 <= mind.Theirs && theirs * 3 < own;
+            // (Two of his to each of theirs. At three to one in strength the battle is called for him as it is (BattleEnd's collapse); the standstills were below that: a dozen
+            // archers before four or five spent men-at-arms.)
+            bool remnant = theirs > 0 && theirs * 4 <= mind.Theirs && theirs * 2 <= own;
             if (!remnant) { mind.WonSeenAt = null; mind.WonLooks = 0; return false; }
             if (mind.WonSeenAt == null) { mind.WonSeenAt = world.Time; mind.WonNearest = nearest; mind.WonLooks = 1; return false; }
             if (world.Time - mind.WonSeenAt.Value < WonLooksApart) return false;

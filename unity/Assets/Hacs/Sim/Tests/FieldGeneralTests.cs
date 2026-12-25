@@ -92,15 +92,22 @@ namespace Hacs.Sim.Tests
         /// Agincourt a few seconds in, the French cut down by hand to their commander and `keep` more men on foot (the rest off the field), and the English archers' quivers
         /// emptied. `stand`: the French left are told to stand where they are, and their own general gives nothing more.
         /// </summary>
-        private static World AgincourtWithARemnant(int keep, bool stand, out ControlPlay play, out SimHost sim)
+        private static World AgincourtWithARemnant(int keep, bool stand, out ControlPlay play, out SimHost sim, int archers = int.MaxValue)
         {
             World world = Started("agincourt", -1, out play, out sim);
             Run(world, play, sim, 3);
             Fighter french = world.Fighters[(int)world.Commanders["red"].Value];
-            int kept = 0;
+            Fighter english = world.Fighters[(int)world.Commanders["blue"].Value];
+            int kept = 0, bows = 0;
             foreach (Fighter man in world.Fighters)
             {
-                if (man.Corner == "blue" && man.Weapon != null && man.Weapon.Spec.Ranged == true) { man.Weapon.Spent = true; man.Arrows = 0; }
+                // (The English, where `archers` says so: their commander and that many archers, no more. Fewer than three to one in strength, the battle is not called of itself.)
+                if (man.Corner == "blue" && !ReferenceEquals(man, english))
+                {
+                    bool archer = man.Weapon != null && man.Weapon.Spec.Ranged == true;
+                    if (archer) { man.Weapon.Spent = true; man.Arrows = 0; }
+                    if (archers != int.MaxValue && (!archer || bows++ >= archers)) AiFns.LeaveField(world, man, "taken off for the test");
+                }
                 if (man.Corner != "red" || ReferenceEquals(man, french)) continue;
                 if (man.Mount == null && kept < keep) kept++;
                 else AiFns.LeaveField(world, man, "taken off for the test");
@@ -117,7 +124,7 @@ namespace Hacs.Sim.Tests
         public void TheFieldWonHeTakesHisLineForwardOnTheRemnant()
         {
             // The French down to five who stand and do not come; the English mostly archers with no arrow left. Henry's line, drawn up by its level, stood there for ever.
-            World world = AgincourtWithARemnant(4, true, out ControlPlay play, out SimHost sim);
+            World world = AgincourtWithARemnant(4, true, out ControlPlay play, out SimHost sim, 11);
             Assert.That(CommandFns.StandingOrder(world, "blue"), Is.EqualTo("free"), "the level's plan till then");
             var was = new Dictionary<double, double>();
             foreach (Fighter man in world.Fighters) if (man.Corner == "blue" && man.Weapon != null && man.Weapon.Spec.Ranged == true) was[man.Id] = man.X[Hacs.Sim.P.Pelvis * 3];
@@ -139,8 +146,9 @@ namespace Hacs.Sim.Tests
         public void WhileTheRemnantStillComesOnHeStands()
         {
             // The same five, but coming on under their own general's order: he stands to receive them, as his level has him.
-            World world = AgincourtWithARemnant(4, false, out ControlPlay play, out SimHost sim);
+            World world = AgincourtWithARemnant(4, false, out ControlPlay play, out SimHost sim, 11);
             Run(world, play, sim, 22);
+            Assert.That(world.Verdict, Is.Null, "the battle still on");
             Assert.That(CommandFns.StandingOrder(world, "blue"), Is.EqualTo("free"));
             Assert.That(world.FieldGenerals["blue"].Pursues, Is.False);
         }
@@ -154,6 +162,7 @@ namespace Hacs.Sim.Tests
             foreach (Fighter man in counted.Fighters) if (man.Corner == "red" && man.Mount == null) french++;
             World world = AgincourtWithARemnant(4 + french / 3, true, out ControlPlay play, out SimHost sim);
             Run(world, play, sim, 40);
+            Assert.That(world.Verdict, Is.Null, "the battle still on");
             Assert.That(CommandFns.StandingOrder(world, "blue"), Is.EqualTo("free"));
             Assert.That(world.FieldGenerals["blue"].Pursues, Is.False);
         }
