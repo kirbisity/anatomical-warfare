@@ -24,7 +24,7 @@ namespace Hacs.Viewer
             File = file;
             Bones = new KitBones(bind, file.Bones, file.Kit + "." + file.Level);
             for (int part = 0; part < file.Parts.Length && part < KitMeshes.MaskedParts; part++) if (file.Parts[part].StartsWith("helmet.", StringComparison.Ordinal)) HelmetBits |= 1 << part;
-                else if (file.Parts[part] == "lHand" || file.Parts[part] == "rHand") HandBits |= 1 << part;
+                else if (file.Parts[part].StartsWith("lHand", StringComparison.Ordinal) || file.Parts[part].StartsWith("rHand", StringComparison.Ordinal)) HandBits |= 1 << part;   // ("lHand.k80": a family has more than one pair)
         }
 
         /// <summary>The bits of the parts named ("surcoat": its "surcoat.skirt" too), of those that can be hidden; a neck guard's hair goes with it.</summary>
