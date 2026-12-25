@@ -350,7 +350,7 @@ def area(id, **more): return dict({"id": id, "lit": 0.0}, **more)
 
 level = {
     "version": 1, "kind": "story-level", "id": "lastnight", "title": "The Last Night",
-    "settings": {"world": "history", "endings_right": ["father", "daughter"], "dead_stay_dead": False, "death_returns_to": "last_fire", "rest_moves": [], "start": "house", "start_tide": "none",
+    "settings": {"world": "history", "place": "pyongyangtown", "endings_right": ["father", "daughter"], "dead_stay_dead": False, "death_returns_to": "last_fire", "rest_moves": [], "start": "house", "start_tide": "none",
                  "players": [{"id": "father", "preset": "pyFather", "flag": "is_father", "voice": "female", "scream": 2.0}, {"id": "daughter", "preset": "pyDaughter", "flag": "is_daughter", "voice": "male", "scream": 2.0}],
                  "men_most": 40, "context": ["rest", "act", "take", "open"]},
     "tides": ["none"],

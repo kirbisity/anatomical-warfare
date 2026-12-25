@@ -809,7 +809,7 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>(12-25) The coals' glow times this, set before the kit is built: a night's finish may ask for more or less of it.</summary>
-        public static float EmberGain = 1f;
+        public static float EmberGain = 0.2f;
 
         public Material MaterialOf(string surface, Shader shader)
         {
