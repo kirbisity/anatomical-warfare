@@ -51,7 +51,7 @@ namespace Hacs.Player
         private static readonly Dictionary<string, string> English = new Dictionary<string, string>
         {
             ["story.fell"] = "You fall.", ["story.wake"] = "You wake at the last fire.", ["story.rested"] = "You rest. The watch returns to its posts.",
-            ["story.continued"] = "Continued from the last fire.", ["story.leave"] = "Leave",
+            ["story.continued"] = "Continued from the last fire.", ["story.leave"] = "Leave", ["story.lost"] = "The kept night could not be read. This one begins anew.",
             ["story.hunted"] = "They are after you", ["story.seen"] = "In the light", ["story.dark"] = "In the dark",
         };
 
@@ -102,6 +102,7 @@ namespace Hacs.Player
                     _lookAt = now + 0.4f;
                     if (!clothes) Note(Ui(view.Why == "wake" || view.Deaths > _deaths ? "story.wake" : "story.rested"), 5f);
                 }
+                else if (view.Lost || StoryHost.LostNight) Note(Ui("story.lost"), 10f);
                 else if (StoryHost.Continued) Note(view.Remade ? Say("say.older_night") : Ui("story.continued"), view.Remade ? 10f : 6f);
                 _bouts = view.Bouts;
                 _deaths = view.Deaths;
