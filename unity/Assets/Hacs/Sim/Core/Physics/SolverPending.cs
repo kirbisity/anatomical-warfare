@@ -102,6 +102,8 @@ namespace Hacs.Sim.Physics
 
         // physics/rising.js, physics/diveroll.js (C7.5a: Rising, DiveRoll since I1a round 2)
         internal static PartTarget RiseTarget(Tables t, Fighter fighter, int index) => Rising.RiseTarget(t, fighter, index);
+        /// <summary>physics/lodge: a man whose point is in another draws it (Wounding.DrawAim).</summary>
+        internal static void DrawAim(Fighter fighter, int index, double[] target, double time) => Wounding.DrawAim(fighter, index, target, time);
         internal static void RiseTargetInto(Tables t, Fighter fighter, int index, PhysicsState scratch, double[] target, double[] velocity) => Rising.RiseTargetInto(t, fighter, index, scratch, target, velocity);
         /// <summary>physics/rising.js:61 riseForces: `{ arm: { l, r }, leg: { l, r }, weight }`, of which supportLimit reads arm and leg.</summary>
         internal static (Sided<double> Arm, Sided<double> Leg) RiseForces(World world, Fighter fighter, double strength)

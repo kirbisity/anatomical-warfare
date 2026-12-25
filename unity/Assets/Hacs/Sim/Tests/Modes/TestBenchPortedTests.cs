@@ -195,7 +195,8 @@ namespace Hacs.Sim.Tests
         {
             BenchRun weapon = RunBench(B.WeaponBench(WeaponEntry("longsword")), 4);
             Assert.That(weapon.World.Fighters.Count(fighter => fighter.Corner == "blue"), Is.EqualTo(3));
-            Assert.That(weapon.World.Fighters.Find(fighter => fighter.Corner == "red").Weapon?.Kind, Is.EqualTo("longsword"));
+            // (The sword he is given, before he fights with it: in four seconds on three still men it may be left in one, lodge.js, and his dagger drawn.)
+            Assert.That(RunBench(B.WeaponBench(WeaponEntry("longsword")), 0).World.Fighters.Find(fighter => fighter.Corner == "red").Weapon?.Kind, Is.EqualTo("longsword"));
             Assert.That(weapon.BlueSwung, Is.EqualTo(0));
             BenchRun unit = RunBench(B.UnitBench(UnitEntry("plate@england") ?? R.Units()[0], R.Units(), Seeded(3)), 3);
             Assert.That(unit.World.Fighters.All(fighter => fighter.X.All(x => !double.IsNaN(x) && !double.IsInfinity(x))), Is.True);
