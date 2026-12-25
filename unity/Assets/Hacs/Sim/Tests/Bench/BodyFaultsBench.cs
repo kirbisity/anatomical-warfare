@@ -92,6 +92,13 @@ namespace Hacs.Sim.Tests.Bench
                 {
                     string kind = world.Events[read].Kind ?? "?";
                     tally.Events[kind] = (tally.Events.TryGetValue(kind, out long n) ? n : 0) + 1;
+                    // (What put a man out, by the event that did it: "out by crash on head", "out by landed on head", ...)
+                    SimEvent done = world.Events[read];
+                    if (kind != "knockout" && done.Effects != null && done.Effects.Any(effect => effect.StartsWith("knocked out", StringComparison.Ordinal)))
+                    {
+                        string cause = "out-by-" + kind + (done.Punch == "rush" ? "-charge" : "") + (done.Target.Kind == JsKind.String ? "-on-" + done.Target.Text : "");
+                        tally.Events[cause] = (tally.Events.TryGetValue(cause, out long outs) ? outs : 0) + 1;
+                    }
                     if (kind != "loosed") continue;
                     Fighter shooter = null;
                     foreach (Fighter each in world.Fighters) if (each.Id == world.Events[read].Attacker) { shooter = each; break; }

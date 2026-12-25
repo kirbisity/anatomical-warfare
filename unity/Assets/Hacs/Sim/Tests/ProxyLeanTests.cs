@@ -286,9 +286,10 @@ namespace Hacs.Sim.Tests
             var leastTrunk = new List<double>();
             var leastHead = new List<double>();
             var mostJump = new List<double>();
-            // (He runs into the man and knocks him down. Knocked out, nobody is near and the runner is posed again: the case. Knocked down
-            // and not out, the man gets up beside him and he stays in the physics, which is right and tells nothing here: the next start
-            // is tried, a stride further back.)
+            // (He runs into the man and knocks him down, shoulder to chest. With the man getting up beside him he stays in the physics, which
+            // is right and tells nothing here; so half a second after he went into it the man is laid out by hand, as the clash of heads
+            // used to leave him (RunInTests), and with nobody near the runner is posed again: the case. A start that does not come to it is
+            // tried again a stride further back.)
             for (int start = 0; start < 4 && changes.FindIndex(c => c.Contains(">" + FighterDetails.Proxy + "@")) < 0; start++)
             {
                 (World world, Fighter runner) = Field(40, -60 - 0.37 * start);
@@ -317,6 +318,7 @@ namespace Hacs.Sim.Tests
                         mostJump.Add(0);
                         changedAt = k;
                     }
+                    if (changes.Count == 1 && k - changedAt == 30) enemy.State = FighterStates.Out;
                     if (changedAt > 0 && k - changedAt < 30)
                     {
                         int at = changes.Count - 1;
