@@ -420,7 +420,7 @@ level = {
                  "players": [{"id": "father", "preset": "pyFather", "flag": "is_father", "voice": "female", "scream": 2.0}, {"id": "daughter", "preset": "pyDaughter", "flag": "is_daughter", "voice": "male", "scream": 2.0}],
                  "men_most": 40, "context": ["rest", "act", "take", "open"]},
     "tides": ["none"],
-    "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "screams": True, "talk": 36, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
+    "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "screams": True, "talk": 36, "plates": 31, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
               "patrol_pace": 0.7, "home_pace": 1},
     "areas": [area("house", fire=True), area("burnt"), area("market"), area("hide1", fire=True), area("river"), area("hide2", fire=True), area("bank"), area("ice"), area("far")],
     "links": [{"a": a, "b": b} for a, b in (("house", "burnt"), ("burnt", "market"), ("market", "hide1"), ("market", "river"), ("river", "hide2"), ("river", "bank"), ("bank", "ice"), ("ice", "far"))],

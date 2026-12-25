@@ -248,5 +248,23 @@ namespace Hacs.Story.Tests
             TestContext.Out.WriteLine("night: in the corner by the door, " + (pushes ? "pushing at the wall" : "standing still") + ": " + (heard ?? "nobody marks her") + "; she is " + me.State + " at " + At(me));
             if (pushes) Assert.That(heard, Is.Not.Null); else Assert.That(heard, Is.Null);
         }
+
+        // How far a man is heard goes by what he wears: the black samurai's plates are heard from far before he sees anybody, a man in his shirt hardly.
+        [Test]
+        public void MoreIronIsHeardFromFurther()
+        {
+            StoryRun run = Night("father", 1, out StoryStage stage);
+            double Heard(string id, double speed)
+            {
+                Fighter man = id == null ? stage.World.Fighters[0] : stage.Man(id);
+                return stage.Minds.Step(speed, speed >= stage.Minds.Config.RunSpeed, Math.Min(1, man.Body.Gear.ExtraMass / stage.Minds.Config.HarnessFull), man);
+            }
+            TestContext.Out.WriteLine("heard: at 0.9 m/s black2 (" + stage.Man("black2").Body.Gear.ExtraMass.ToString("0.0") + " kg) " + Heard("black2", 0.9).ToString("0.0") + " m, a1 (" + stage.Man("a1").Body.Gear.ExtraMass.ToString("0.0") + " kg) "
+                + Heard("a1", 0.9).ToString("0.0") + " m, the father (" + stage.World.Fighters[0].Body.Gear.ExtraMass.ToString("0.0") + " kg) " + Heard(null, 0.9).ToString("0.0") + " m; running " + Heard("black2", 3).ToString("0.0") + ", " + Heard("a1", 3).ToString("0.0")
+                + ", " + Heard(null, 3).ToString("0.0"));
+            Assert.That(Heard("black2", 0.9), Is.GreaterThan(18));
+            Assert.That(Heard("black2", 0.9), Is.GreaterThan(Heard("a1", 0.9) + 3));
+            Assert.That(Heard(null, 0.9), Is.LessThan(5));
+        }
     }
 }

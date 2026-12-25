@@ -215,7 +215,9 @@ namespace Hacs.Story
             Minds = StoryMinds.Make(Level, Place, World);
             Minds.SetSearches(World, (int)(Seed % 1000) + facts.Deaths, null);
             Minds.Sounds.Begin(World, Place, Seed);
-            Place.Opening?.Skip();
+            // (a save of the very first moment has the beginning still before it: the flight, the black)
+            if (World.Time < 0.5 && facts.Fire == null) Place.Opening?.Begin(World, Level.Settings.Players.Find(p => facts.Flags.Contains(p.Flag)), facts.Deaths > 0);
+            else Place.Opening?.Skip();
             if (save.Minds != null) Minds.Read(save.Minds, World);
             Flood(facts);
             KeepDoors(facts);

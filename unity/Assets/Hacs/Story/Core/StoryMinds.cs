@@ -73,6 +73,12 @@ namespace Hacs.Story
         public double Flash, Thunder;
         /// <summary>A harness of `HarnessFull` kg and more is heard `1 + HarnessGain` times as far.</summary>
         public double HarnessGain = 0.6, HarnessFull = 25;
+        /// <summary>
+        /// How far the plates of a man in `HarnessFull` kg are heard at a brisk walk (1.4 m/s) in the open of this night (m; `plates`), beside his feet; 0: his harness makes his step carry further
+        /// and no more (HarnessGain). They clatter however softly he treads: the sound goes with the root of their weight and with his speed, and twice as loud is twice as far. An estimate: laced plates
+        /// at a walk about 58 dB a metre off, a still winter's night 28, thirty decibels between them.
+        /// </summary>
+        public double Plates;
         /// <summary>The share of a step's reach that rain leaves (the level's one number, minds.rain_hush; 1: rain covers nothing).</summary>
         public double RainHush = 0.7;
         /// <summary>The same under a roof, where the rain beats down less (minds.roof_hush).</summary>
@@ -167,6 +173,7 @@ namespace Hacs.Story
                     case "run_speed": c.RunSpeed = row.Value.Number(); break;
                     case "still": c.Still = row.Value.Number(); break;
                     case "harness_gain": c.HarnessGain = row.Value.Number(); break;
+                    case "plates": c.Plates = row.Value.Number(); break;
                     case "harness_full": c.HarnessFull = row.Value.Number(); break;
                     case "through_wall": c.ThroughWall = row.Value.Number(); break;
                     case "earshot": c.Earshot = row.Value.Number(); break;
@@ -657,7 +664,15 @@ namespace Hacs.Story
         {
             if (signs.Speed < Config.Still) return 0;
             double pace = signs.Running ? Config.Run : Config.Walk * Math.Pow(Math.Min(1, signs.Speed / 1.4), Config.Soft);
-            return pace * (1 + Config.HarnessGain * signs.Harness);
+            return Clad(pace, signs.Speed, signs.Harness);
+        }
+
+        // His feet and his plates together (as two sounds add).
+        private double Clad(double feet, double speed, double harness)
+        {
+            if (!(Config.Plates > 0)) return feet * (1 + Config.HarnessGain * harness);
+            double plates = Config.Plates * Math.Sqrt(harness) * Math.Min(2, speed / 1.4);
+            return Math.Sqrt(feet * feet + plates * plates);
         }
 
         /// <summary>How far a step is heard (m): by its pace and the harness on the man (0 to 1), times the ground it falls on, less what the rain covers.</summary>
@@ -666,7 +681,7 @@ namespace Hacs.Story
             if (speed < Config.Still) return 0;
             double pace = running ? Config.Run : Config.Walk * Math.Pow(Math.Min(1, speed / 1.4), Config.Soft);
             double wet = Wet(on);
-            return pace * (1 + Config.HarnessGain * harness) * (wet > 0 ? Splash(wet) : Place?.NoiseAt(X(on), Z(on), Feet(on) + 0.5)?.Loud ?? 1) * Hush(on);
+            return Clad(pace, speed, harness) * (wet > 0 ? Splash(wet) : Place?.NoiseAt(X(on), Z(on), Feet(on) + 0.5)?.Loud ?? 1) * Hush(on);
         }
 
         /// <summary>The sea over a point of the ground (the stage's; null: none).</summary>
