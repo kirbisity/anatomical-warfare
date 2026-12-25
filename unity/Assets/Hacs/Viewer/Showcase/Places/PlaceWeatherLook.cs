@@ -517,6 +517,8 @@ namespace Hacs.Viewer.Showcase.Places
             public float GroundRed = 1f, GroundBlue = 1f, HazeRed = 1f, HazeBlue = 1f;
             /// <summary>(next20) The land's haze times this (its share of the page's).</summary>
             public float Haze = 1f;
+            /// <summary>(12-25) The sky's fill times this (over the finish's <see cref="PlaceWeatherLook.FillGain"/>): the shadows' light.</summary>
+            public float Fill = 1f;
             /// <summary>(live1) The page's dome's light times this (over the finish's <see cref="Dome"/>).</summary>
             public float Dome = 1f;
             /// <summary>(next20) The ground's tussocks and pebbles kept (1) or not (0): an open grassland under the steppe's air has a sward, not tussocks.</summary>
@@ -611,10 +613,22 @@ namespace Hacs.Viewer.Showcase.Places
             return kit;
         }
 
+        /// <summary>
+        /// (12-25) A battle card's own tune over its place's finish, by day: cards that share a place under different weathers (Pavia is the field under a thick
+        /// February mist). Pavia: the coordinator, "far too dark; men and hedge must read; about one stop up in the shadows, by the place's own light": the
+        /// sky's fill doubled and the figures' with it, the sun and the frame as they were. UNSEEN.
+        /// </summary>
+        public static readonly Dictionary<string, Tune> LevelTunes = new Dictionary<string, Tune> { ["pavia"] = new Tune { Fill = 2f } };
+
+        /// <summary>The finish <paramref name="look"/> under the card <paramref name="level"/>'s own tune (null, or a card with none: as it is).</summary>
+        public static PlaceWeatherLook ForLevel(PlaceWeatherLook look, string level) =>
+            look != null && level != null && LevelTunes.TryGetValue(level, out Tune tune) ? Tuned(look, tune) : look;
+
         private static PlaceWeatherLook Tuned(PlaceWeatherLook look, Tune tune, bool hour = false)
         {
             PlaceWeatherLook tuned = (PlaceWeatherLook)look.MemberwiseClone();
             tuned.Exposure += tune.Exposure;
+            tuned.FillGain *= tune.Fill;
             tuned.Saturation += tune.Saturation;
             tuned.Red *= tune.Red;
             tuned.Blue *= tune.Blue;
