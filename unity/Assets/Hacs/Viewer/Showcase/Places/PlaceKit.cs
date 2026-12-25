@@ -932,7 +932,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>(live7) Every weathered surface's age times this (a knob: 0 the clean kit of round 6).</summary>
         public static float AgeGain = 1f;
         /// <summary>The ploughed field's clay (the "plough" surface: Agincourt's fought floor): its colour and its roughness. TO TUNE LIVE (the table's until then).</summary>
-        public static float PloughRed = 0.6f, PloughGreen = 0.55f, PloughBlue = 0.5f, PloughRough = 0.8f;
+        public static float PloughRed = 0.6f, PloughGreen = 0.5f, PloughBlue = 0.4f, PloughRough = 0.92f;   // (12-25, seen live: the table's 0.6, 0.55, 0.5 a shade warmer, wet loam; the shine off the clods' tops, 0.8 before)
         /// <summary>(live8) The broad weathering times this (a live knob).</summary>
         public static float AgeBroadGain = 1f;
 
