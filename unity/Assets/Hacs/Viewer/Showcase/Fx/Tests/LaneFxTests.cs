@@ -499,6 +499,10 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             Assert.IsTrue(FireRules.Shadowed(FireRules.For(LookQuality.Medium), 0));
             Assert.IsFalse(FireRules.Shadowed(FireRules.For(LookQuality.Medium), 1));
             Assert.IsFalse(FireRules.Shadowed(FireRules.For(LookQuality.Medium), 2));
+            // (a torch nobody stands by, or far from the eye, casts none)
+            Assert.IsTrue(FireRules.ShadowSeen(10f, 3f));
+            Assert.IsFalse(FireRules.ShadowSeen(10f, FireRules.ShadowMan + 1f));
+            Assert.IsFalse(FireRules.ShadowSeen(FireRules.ShadowEye + 1f, 3f));
         }
 
         [Test]

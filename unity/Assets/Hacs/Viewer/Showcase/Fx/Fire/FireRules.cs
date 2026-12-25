@@ -83,5 +83,15 @@ namespace Hacs.Viewer.Showcase.Fx
         /// A place's point lamps cast none beside it (PlaceDressing.ShadowNearest); its spot lamps, one view each, as before.
         /// </summary>
         public static int MaxShadowed = 1, TorchLimit = 99;
+
+        /// <summary>
+        /// Whether a torch's shadows would be seen: a man stands within <see cref="ShadowMan"/> m of it (farther out its light is a small part of the moon's and
+        /// the sky's, and the shadow it throws is lost in them) and the eye is within <see cref="ShadowEye"/> m. Measured at Agincourt's night (66 men, 1920x1080,
+        /// Mono player, dawn-1226): the one shadowed torch 2.3 ms of the frame's 17.2 (p95 18.7 against 15.9 without it, the limit 16.7), with no difference in
+        /// the still from the fixed pose, where no man stood by a torch. 0 for either: any way, as it was (-hacsKnob Fx.FireRules.ShadowMan=0,Fx.FireRules.ShadowEye=0).
+        /// FIRST VALUES, not yet seen with a man beside a torch.
+        /// </summary>
+        public static float ShadowMan = 6f, ShadowEye = 35f;
+        public static bool ShadowSeen(float toEye, float toMan) => (ShadowMan <= 0f || toMan <= ShadowMan) && (ShadowEye <= 0f || toEye <= ShadowEye);
     }
 }
