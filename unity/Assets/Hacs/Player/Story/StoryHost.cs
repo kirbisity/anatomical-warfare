@@ -154,6 +154,7 @@ namespace Hacs.Player
             night.NightSky = 0.8f;
             night.FillGain = 0.6f;
             night.Haze = 0.01f;
+            night.NightFog = 0x0b0e12; night.NightHorizon = 0x1e262f; night.NightZenith = 0x070a0e; night.NightHazeLight = 1f;
             return night;
         }
 
