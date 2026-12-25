@@ -468,6 +468,51 @@ namespace Hacs.Viewer.Showcase.Places
         public static float ImpostorFrom = 200f;
         /// <summary>(12-25) A near round tree's shadow cast by its far self (off: by its own full crown, as before). TO PROVE in the player at Agincourt by its own day.</summary>
         public static bool ShadowFar = true;
+        /// <summary>(12-25) Every casting tree's and bush's shadow by a plain dome (off: by its far self or its own crown). Its width, a share of the model's radius. TO PROVE in the player and to see.</summary>
+        public static bool ShadowDome = true;
+        public static float DomeWide = 0.85f;
+        private PlacePlants.Model _domeTree, _domeBush;
+
+        /// <summary>A unit caster: a crown one high and one in radius (a tree's from 0.3 up over a thin trunk, a bush's from the ground), drawn in the shadow pass only.</summary>
+        private PlacePlants.Model Dome(bool bush, Shader shader)
+        {
+            if (bush ? _domeBush != null : _domeTree != null) return bush ? _domeBush : _domeTree;
+            const int around = 8, rings = 4;
+            var points = new List<Vector3>();
+            var corners = new List<int>();
+            float from = bush ? 0f : 0.3f, middle = (1f + from) / 2f, half = (1f - from) / 2f;
+            for (int r = 0; r <= rings; r++)
+                for (int a = 0; a < around; a++)
+                {
+                    float lat = Mathf.PI * r / rings, lon = 2f * Mathf.PI * a / around;
+                    points.Add(new Vector3(Mathf.Sin(lat) * Mathf.Cos(lon), middle + half * Mathf.Cos(lat), Mathf.Sin(lat) * Mathf.Sin(lon)));
+                }
+            for (int r = 0; r < rings; r++)
+                for (int a = 0; a < around; a++)
+                {
+                    int i = r * around + a, j = r * around + (a + 1) % around, k = i + around, l = j + around;
+                    corners.AddRange(new[] { i, j, k, j, l, k });
+                }
+            if (!bush)
+            {
+                int b = points.Count;
+                const float trunk = 0.05f;
+                points.AddRange(new[] { new Vector3(-trunk, 0f, 0f), new Vector3(trunk, 0f, 0f), new Vector3(trunk, from + 0.1f, 0f), new Vector3(-trunk, from + 0.1f, 0f),
+                    new Vector3(0f, 0f, -trunk), new Vector3(0f, 0f, trunk), new Vector3(0f, from + 0.1f, trunk), new Vector3(0f, from + 0.1f, -trunk) });
+                corners.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3, b + 4, b + 5, b + 6, b + 4, b + 6, b + 7 });
+            }
+            var mesh = new Mesh { name = bush ? "bush shadow dome" : "tree shadow dome", hideFlags = HideFlags.DontSave };
+            mesh.SetVertices(points);
+            mesh.SetTriangles(corners, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var material = new Material(shader) { name = "shadow dome", hideFlags = HideFlags.DontSave, enableInstancing = true };
+            material.SetFloat("_Cull", 0f);
+            _owned.Add(mesh); _owned.Add(material);
+            var model = new PlacePlants.Model { Mesh = mesh, Materials = new[] { material }, Height = 1f, Radius = 1f };
+            if (bush) _domeBush = model; else _domeTree = model;
+            return model;
+        }
         /// <summary>The land's cells (m): each batch is one cell's, so the camera's frustum (and each shadow cascade's) culls the cells it does not see.</summary>
         public static float CellNear = 128f, CellFar = 320f;
         /// <summary>The small rocks and shrubs stop here (m): a few pixels farther out.</summary>
@@ -560,6 +605,18 @@ namespace Hacs.Viewer.Showcase.Places
                 float size = far < MidTo ? CellNear : far < 1500f ? CellFar : CellFarthest;
                 // (12-25, Agincourt by its own day at 20 ms a frame against 13 at noon: at a low sun the woods' near trees are drawn into every shadow cascade, 6.4 of
                 // the 7.6 ms by the player's runs with ShadowTo. A near round tree casts by its far self (fewer cards, a rounder core): the same shadow on the ground)
+                // (the second step: the far selves gave 3.8 of the 6.4 ms back. A plain dome as the caster, sixty-four triangles and no leaf card to cut: a crown's
+                // shadow at the tree's own width and height, a trunk under it; every casting tree and bush, near and far)
+                if (ShadowDome && cast && !card && t.Kind <= PlaceScatter.Kind.Shrub)
+                {
+                    bool low = t.Kind == PlaceScatter.Kind.Shrub;
+                    PlacePlants.Model dome = Dome(low, shader);
+                    string shade = (low ? "dome-bush*" : "dome*") + Mathf.FloorToInt(at.x / size) + "," + Mathf.FloorToInt(at.z / size) + "/" + size;
+                    if (!lists.TryGetValue(shade, out var domes)) { lists[shade] = domes = (dome, true, new List<Matrix4x4>()); shadowOnly.Add(shade); }
+                    float wide = model.Radius * scale * DomeWide, tall = model.Height * scale;
+                    domes.at.Add(Matrix4x4.TRS(at, Quaternion.Euler(0f, (float)t.Turn, 0f), new Vector3(wide, tall, wide)));
+                    cast = false;
+                }
                 PlacePlants.Model[] caster = ShadowFar && cast && !card && specs.StartsWith("round") && !specs.EndsWith("@far") ? SetOf(specs + "@far", t.Kind, source) : null;
                 if (caster != null && caster.Length > 0)
                 {
