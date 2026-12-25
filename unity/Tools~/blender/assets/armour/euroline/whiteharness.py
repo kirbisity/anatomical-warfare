@@ -7,6 +7,7 @@ from around import between, grid, mirrored, put
 from core import B, Mesh, keyed, smooth, unit, weights
 from plates import Plate, border, buckle, strap
 from shapes import face_out, sheet, studs, tube
+from fittings import shadow
 from trunk import WAIST, around_, lay_on, shape
 
 r_ = np.radians
@@ -80,7 +81,7 @@ def beside(phi, share=.55):
 
 
 def fauld(kit):
-    """Five hoops from the waist to the fork, each over the one above, a rivet at each end and one in the middle. Each hangs on the mail skirt's own hinges at its height, as the real
+    """Five hoops from the waist to the fork, each lying over the foot of the one above, a rivet at each end and one in the middle. Each hangs on the mail skirt's own hinges at its height, as the real
     ones slide on their leathers: a raised thigh pushes the mail and the hoops before it together, and they cannot cross."""
     from plates import Held
     parts = []
@@ -92,7 +93,9 @@ def fauld(kit):
             u = mirrored(np.linspace(0, 1, kit.pick(11, 4, 3)))
             a = np.abs(u)
             dn = y0 + (.016 * np.clip(1 - (a / .20) ** 2, 0, 1) if last and fore and not kit.far else 0 * a)
-            v = np.linspace(0, 1, kit.pick(3, 2, 2))[:, None]
+            lies = kit.near and not last           # (the next one's upper edge lies over its foot: a line of shadow along it)
+            hid = 1 if last else (y1 - hoops[i + 1][0]) / (y1 - y0)
+            v = (np.array([0, hid - .055, hid + .03, 1]) if lies else np.linspace(0, 1, kit.pick(3, 2, 2)))[:, None]
             y = y1 + (dn - y1) * v
             phi = f + u * r_(93 if fore else 90) + 0 * y
             lap = (.0018 if fore else -.0012) * smooth(.86, .97, a)
@@ -101,14 +104,13 @@ def fauld(kit):
             q[:, 1] = (y1 + y0) / 2 * kit.k
             W = skirt.weigh(kit, q, ((phi + np.pi) % (2 * np.pi) - np.pi).ravel())
             H = Held(p, n)
-            P = Plate(kit, H.point, *H.grid(), H.out, np.pad(W, ((0, 0), (0, kit.bones - W.shape[1]))), step=(.35, .35), thick=.0016, inner=last, rims={'foot': ('roll', .0030 if last else .0015)}, bare=('left', 'right', 'top'))
+            P = Plate(kit, H.point, *H.grid(), H.out, np.pad(W, ((0, 0), (0, kit.bones - W.shape[1]))), step=(.35, .35), thick=.0016, inner=last, rims={**({'foot': ('roll', .0030)} if last else {}), **({'top': ('roll', .0018)} if i else {})}, bare=('left', 'right', 'top', 'foot'))
+            if lies:
+                shadow(P, 1)
             if kit.near:
                 at = np.array([(1.1, c) for c in (1.2, 10, 18.8)])
                 j = np.round(at[:, 1]).astype(int)
-                parts.append(border(studs(P.p[1, j] + P.n[1, j] * .0004, P.n[1, j], .0034, P.W.reshape(P.rows, P.cols, -1)[1, j], 'gilt', 5)))
-            if kit.near and not last:             # (its edge with the line of shadow under it)
-                p, n, W, _ = P.edge('foot')
-                parts.append(border(tube(p - [0, .0022, 0] - n * .0010, .0016, W, 'steel_dark', 3, up=n)))
+                parts.append(border(studs((P.p[0, j] * .55 + P.p[1, j] * .45) + P.n[1, j] * .0004, P.n[-1, j], .0034, P.W.reshape(P.rows, P.cols, -1)[-1, j], 'gilt', 5)))
             parts += P.parts
     return parts
 
