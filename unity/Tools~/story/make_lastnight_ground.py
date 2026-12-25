@@ -403,8 +403,8 @@ for g in ground:
     if g["id"] in ("l2a-kitchen0-end-b1", "l2a-kitchen0-end-b2"): g["top"] = min(g["top"], 0.8)   # (the end wall's stubs: under the fallen roof)
 slab("l2-roof-valley", 40.2, 49.2, 80.9, 84.1, EAVE - 0.15, EAVE, "tiles")           # the valley over the yards' wall
 slab("l2-shed-head", 49.2, 50.65, 83.25, 84.4, EAVE - 0.15, EAVE, "tiles")           # (its head, level with the house's end wall: one steps off the roof onto it)
-# (the lean-to's roof in five courses of 0.37 down to 1.2 at its south edge, not one turned ramp: the play's walker and the simulation read a turned
-# ramp's low end differently, and a course is the same to both)
+# (the lean-to's roof in five courses of 0.37 down to 1.2 at its south edge, not one turned ramp: the turned one here had its two ends named the wrong way round (with yaw -pi/2
+# the end named "to" is the NORTH one, in the walker and in the simulation alike: lane C, 12-25), so it rose to the south; courses cannot be misread)
 for k in range(5): slab(f"l2-shed-roof{k}", 49.2, 50.65, 84.4 + 0.6 * k, 85.0 + 0.6 * k, 1.0, EAVE - 0.37 * (k + 1), "tiles")
 for k in range(2): slab(f"l2b-woodpile{k}", 49.25, 50.6, 87.4 + 0.6 * k, 88.0 + 0.6 * k, -0.3, 0.8 - 0.4 * k, "wood")
 noise.append({"name": "roof tiles", "at": [44.0, 82.5], "size": [16, 6], "y": [2.5, 5], "loud": 1.6})
