@@ -35,7 +35,11 @@ namespace Hacs.Viewer.Showcase.Fx
             /// <summary>The box (m across, m high), its middle ahead of the camera and above its eye, the flakes' life (s).</summary>
             public float Across, High, Ahead, Up, Life;
         }
-        private readonly Layer _near, _big, _far;
+        private readonly Layer _near, _big, _far, _curtain;
+        /// <summary>The storm's rain curtains: how many at its height, a sheet's width and height (m), how see-through, its life (s) and its speed down the wind (m/s). FIRST VALUES, not seen.</summary>
+        public static float CurtainCount = 26f, CurtainWide = 22f, CurtainHigh = 34f, CurtainAlpha = 0.16f, CurtainSpeed = 9f;
+        private const float CurtainLife = 10f;
+        private int _curtains;
         private readonly Layer[] _depth;
         private readonly ParticleSystem[] _falling;
         private Vector3 _wind;
@@ -79,6 +83,10 @@ namespace Hacs.Viewer.Showcase.Fx
             _big = Depth("Snow by the lens", _softMaterial, 6f, 4.5f, 2.2f, 1.8f, 4.5f, 0.05f, 0.45f);
             _far = Depth("Snow far", _snowMaterial, 90f, 30f, 42f, 9f, 10f, 0.004f, 0f);
             _depth = new[] { _near, _big, _far };
+            // (12-25, the storm: the rain in curtains one sees coming over the field: tall soft sheets far out, driven by the wind, thick in the squalls)
+            _curtain = Depth("Rain curtains", _softMaterial, 160f, 4f, 60f, 14f, CurtainLife, 3f, 0f);
+            var sheets = _curtain.System.GetComponent<ParticleSystemRenderer>();
+            sheets.renderMode = ParticleSystemRenderMode.VerticalBillboard;
             _falling = new[] { _rain, _snow, _near.System, _big.System, _far.System };
         }
 
@@ -185,7 +193,7 @@ namespace Hacs.Viewer.Showcase.Fx
             Deepen(_far, snow ? plan : default, FarShare, FarSize, FarSizeMost, FarAlpha);
             _wind = plan.Wind;
             _last = float.NaN;
-            _swell = -1f; _slant = 1f;
+            _swell = -2f; _slant = 1f; _curtains = 0;
         }
 
         private static void Configure(ParticleSystem s, WeatherPlan plan, FallKind kind)
@@ -245,6 +253,29 @@ namespace Hacs.Viewer.Showcase.Fx
             if (swell == _swell) return;
             _swell = swell;
             _slant = swell < 0f ? 1f : Mathf.Lerp(1f, StormSlant, swell);
+            {
+                _curtains = swell < 0f || _plan.Fall != FallKind.Rain ? 0 : Mathf.RoundToInt(CurtainCount * swell * swell);
+                ParticleSystem c = _curtain.System;
+                var cm = c.main;
+                cm.maxParticles = Mathf.Max(1, _curtains);
+                cm.startLifetime = CurtainLife;
+                cm.startSize3D = true;
+                cm.startSizeX = new ParticleSystem.MinMaxCurve(CurtainWide * 0.6f, CurtainWide * 1.4f);
+                cm.startSizeY = new ParticleSystem.MinMaxCurve(CurtainHigh * 0.8f, CurtainHigh * 1.2f);
+                cm.startSizeZ = 1f;
+                float lit = _plan.Night ? Mathf.Min(RainNight, 0.3f) : 0.62f;
+                cm.startColor = new Color(lit * 0.92f, lit * 0.96f, lit * 1.04f, CurtainAlpha);
+                var ce = c.emission;
+                ce.rateOverTime = _curtains > 0 ? _curtains / CurtainLife : 0f;
+                Vector3 way = _plan.Wind.sqrMagnitude > 1e-6f ? _plan.Wind.normalized : new Vector3(1f, 0f, 0f);
+                var cv = c.velocityOverLifetime;
+                cv.enabled = true;
+                cv.space = ParticleSystemSimulationSpace.World;
+                cv.x = new ParticleSystem.MinMaxCurve(way.x * CurtainSpeed * 0.8f, way.x * CurtainSpeed * 1.2f);
+                cv.y = new ParticleSystem.MinMaxCurve(-0.5f, -0.4f);
+                cv.z = new ParticleSystem.MinMaxCurve(way.z * CurtainSpeed * 0.8f, way.z * CurtainSpeed * 1.2f);
+                if (_curtains == 0) c.Clear(true);
+            }
             if (_plan.Fall != FallKind.Rain || _plan.Count <= 0) return;
             float now = swell < 0f ? 1f : Mathf.Lerp(StormRainLeast, 1f, swell);
             var emission = _rain.emission;
@@ -288,6 +319,14 @@ namespace Hacs.Viewer.Showcase.Fx
                 s.Simulate(WeatherRules.Body(_plan.Fall).life, false, true, false);
             }
             else if (dt > 0f) s.Simulate(dt, false, false, false);
+            if (_curtains > 0)
+            {
+                Vector3 way = _plan.Wind.sqrMagnitude > 1e-6f ? _plan.Wind.normalized : new Vector3(1f, 0f, 0f);
+                Vector3 flat = Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up).normalized;
+                _curtain.System.transform.position = camera.transform.position + flat * _curtain.Ahead + Vector3.up * _curtain.Up - way * (CurtainSpeed * CurtainLife * 0.5f);
+                if (fill) { _curtain.System.Clear(true); _curtain.System.Simulate(CurtainLife, false, true, false); }
+                else if (dt > 0f) _curtain.System.Simulate(dt, false, false, false);
+            }
             if (_plan.Fall == FallKind.Snow)
             {
                 Vector3 eye = camera.transform.position, ahead = camera.transform.forward;
