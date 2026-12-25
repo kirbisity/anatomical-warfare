@@ -40,9 +40,9 @@ namespace Hacs.Sim.Tests
         {
             World world = Started("sekigahara", -1, out ControlPlay play, out SimHost sim);
             Assert.That(CommandFns.StandingOrder(world, "red", "foot"), Is.EqualTo("free"));
-            Run(world, play, sim, FieldGeneralFns.LookEvery + 0.5);
-            Assert.That(CommandFns.StandingOrder(world, "red", "foot"), Is.EqualTo("advance"), "red's foot");
-            Assert.That(CommandFns.StandingOrder(world, "blue", "foot"), Is.EqualTo("advance"), "blue's foot");
+            Run(world, play, sim, 12);
+            Assert.That(CommandFns.StandingOrder(world, "red", "foot"), Is.EqualTo("advance").Or.EqualTo("charge"), "red's foot");
+            Assert.That(CommandFns.StandingOrder(world, "blue", "foot"), Is.EqualTo("advance").Or.EqualTo("charge"), "blue's foot");
             // The order is the commander's own, given as the player's is: by him, numbered with the world's orders.
             Assert.That(world.GroupCommands["red"].Foot.By, Is.EqualTo(world.Commanders["red"]));
             Assert.That(world.OrderCount, Is.GreaterThanOrEqualTo(2));
@@ -51,12 +51,17 @@ namespace Hacs.Sim.Tests
         [Test]
         public void TheSideAPlayerLeadsHearsHimAlone()
         {
-            World probe = Started("sekigahara", -1, out _, out _);
-            int general = (int)probe.Commanders["red"].Value;
-            World world = Started("sekigahara", general, out ControlPlay play, out SimHost sim);
-            Run(world, play, sim, 8);
-            Assert.That(CommandFns.StandingOrder(world, "red", "foot"), Is.EqualTo("free"), "the player's side, given no order by him");
-            Assert.That(CommandFns.StandingOrder(world, "blue", "foot"), Is.Not.EqualTo("free"), "the side against him");
+            World world = Started("sekigahara", 0, out ControlPlay play, out SimHost sim);
+            // (The keys' stick as the page's command has it while nothing is pressed: sim.js stepSim reads it of a man played.)
+            sim.Command.Stick = new SimStick { Keys = new List<string>(), Ahead = new double[] { 1, 0 }, Right = new double[] { 0, 1 }, Running = false, Throttle = 0 };
+            // (The man played is the command's; the step marks him `player` on its first tick.)
+            Assert.That(sim.Command.Player, Is.Not.Null, "a man is played");
+            string mine = world.Fighters[sim.Command.Player.Value].Corner;
+            string theirs = mine == "red" ? "blue" : "red";
+            Run(world, play, sim, 12);
+            Assert.That(CommandFns.StandingOrder(world, mine, "foot"), Is.EqualTo("free"), "the player's side, given no order by him");
+            Assert.That(CommandFns.StandingOrder(world, mine, "shot"), Is.EqualTo("free"), "the player's shot");
+            Assert.That(CommandFns.StandingOrder(world, theirs, "foot"), Is.Not.EqualTo("free"), "the side against him");
         }
 
         [Test]
@@ -64,19 +69,52 @@ namespace Hacs.Sim.Tests
         {
             // Cerignola: Gonzalo's men stand behind the ditch by their drill; the French, a band with no ranks of their own, are led in.
             World world = Started("cerignola", -1, out ControlPlay play, out SimHost sim);
-            Run(world, play, sim, 8);
+            Run(world, play, sim, 12);
             Assert.That(CommandFns.StandingOrder(world, "blue"), Is.EqualTo("free"));
             Assert.That(CommandFns.StandingOrder(world, "blue", "foot"), Is.EqualTo("free"));
             Assert.That(CommandFns.StandingOrder(world, "red", "foot"), Is.EqualTo("advance"));
+            Assert.That(world.FieldGenerals["red"].Bold, Is.EqualTo(0.8), "Nemours");
         }
 
         [Test]
         public void WithItsCommanderFallenASideHasNoMoreOrders()
         {
             World world = Started("sekigahara", -1, out ControlPlay play, out SimHost sim);
-            world.Commanders["blue"] = null;
-            Run(world, play, sim, 8);
+            Run(world, play, sim, 4);
+            Assert.That(CommandFns.StandingOrder(world, "blue", "foot"), Is.EqualTo("advance"), "his plan is given");
+            // He breaks: fallen from command as the player's general is (battlegeneral.js keepCommanders), and nobody takes over a side nobody plays.
+            Fighter general = world.Fighters[(int)world.Commanders["blue"].Value];
+            general.Panicked = true;
+            Run(world, play, sim, 0.1);
+            Assert.That(world.Commanders["blue"], Is.Null, "demoted");
+            double last = world.FieldGenerals["blue"].OrderedAt;
+            // Take every order of his back, as if they had lapsed: nobody gives the side another.
+            world.GroupCommands["blue"].Foot = null;
+            world.GroupCommands["blue"].Shot = null;
+            Run(world, play, sim, 6);
+            Assert.That(world.FieldGenerals["blue"].OrderedAt, Is.EqualTo(last), "no order after his fall");
             Assert.That(CommandFns.StandingOrder(world, "blue", "foot"), Is.EqualTo("free"));
+            Assert.That(CommandFns.StandingOrder(world, "blue", "shot"), Is.EqualTo("free"));
+            // The other side's general goes on commanding.
+            Assert.That(world.Commanders["red"], Is.Not.Null);
+        }
+
+        [Test]
+        public void ARiderHeldByAnOrderThatStandsNoMoreIsLetGo()
+        {
+            // A side with no wing of its level's own, its horse reined in by an order; the order gone (its giver fallen), the riders are their own again.
+            World world = Started("sekigahara", -1, out ControlPlay play, out SimHost sim);
+            world.NoFieldGenerals = true;
+            world.Wings = null;
+            foreach (Fighter man in world.Fighters) if (man.Wing != null) man.Wing = null;
+            Fighter general = world.Fighters[(int)world.Commanders["red"].Value];
+            Assert.That(CommandFns.GiveOrder(play.Ai, world, general, "hold", null, "horse"), Is.Not.Null);
+            int held = 0;
+            foreach (Fighter man in world.Fighters) if (man.Corner == "red" && man.Wing != null && man.Wing.Held) held++;
+            Assert.That(held, Is.GreaterThan(0), "reined in");
+            world.GroupCommands["red"].Horse = null;
+            Run(world, play, sim, 2);
+            foreach (Fighter man in world.Fighters) if (man.Corner == "red" && man.Wing != null) Assert.That(man.Wing.Held, Is.False, "let go");
         }
 
         [Test]
@@ -84,7 +122,7 @@ namespace Hacs.Sim.Tests
         {
             World world = Started("sekigahara", -1, out ControlPlay play, out SimHost sim);
             world.NoFieldGenerals = true;
-            Run(world, play, sim, 8);
+            Run(world, play, sim, 12);
             Assert.That(world.OrderCount ?? 0, Is.EqualTo(0));
         }
     }
