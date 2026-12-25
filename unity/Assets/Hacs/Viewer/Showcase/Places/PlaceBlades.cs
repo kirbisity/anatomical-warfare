@@ -79,6 +79,33 @@ namespace Hacs.Viewer.Showcase.Places
         /// coloured and as tall as <paramref name="land"/>'s blades, flowering as <paramref name="planted"/> says (or none), capped by <paramref name="caps"/>. Null where the
         /// card or the build lacks what they need (a compute shader, the shader, an RFloat texture).
         /// </summary>
+        /// <summary>
+        /// (12-25) A sward of its own, not a place's: a story's moor on a Terrain of its own. It stands whatever <see cref="For"/> says, in tussocks of its own
+        /// numbers (the shared knobs are the steppe's), thinned by its own density (Unity's x and z to a share, read once over a square of <see cref="Area"/> metres
+        /// about the world's middle), in its own colours (sRGB; the place's warmth and blade tint still go over them).
+        /// </summary>
+        public sealed class Own
+        {
+            public float Spacing = 0.9f, Share = 0.8f, Radius = 0.3f, Low = 0.18f, High = 0.5f, Density = 5f, Drift = 1f, DriftSize = 18f, ScrubShare = 0.4f, Reach = 60f;
+            public Color Grass, Dry, Scrub;
+            public Func<double, double, double> Thick;
+            public float Area = 512f;
+            public int Texels = 1024;
+            public bool Shadows;
+        }
+
+        /// <summary>(12-25) A sward of its own on <paramref name="near"/> (see <see cref="Own"/>). One sward at a time: the compute's inputs are shared.</summary>
+        public static PlaceBlades Stand(string key, UnityEngine.Terrain near, Own own, PlaceCaps caps)
+        {
+            if (Off || own == null || near == null || near.terrainData == null) return null;
+            var compute = Resources.Load<ComputeShader>("PlaceBlades");
+            Shader shader = Shader.Find("Hacs/Places/Blades");
+            if (!SystemInfo.supportsComputeShaders || !SystemInfo.supportsIndirectArgumentsBuffer || compute == null || shader == null || !shader.isSupported
+                || !SystemInfo.SupportsTextureFormat(TextureFormat.RFloat)) return null;
+            var land = new LandPlace { Name = key, BladeLow = own.Low, BladeHigh = own.High };
+            return new PlaceBlades(key, compute, shader, near, land, null, null, caps, null, own);
+        }
+
         public static PlaceBlades Stand(string key, UnityEngine.Terrain near, LandPlace land, PlantPlace planted, NearMapData map, PlaceCaps caps, Func<double, double, bool> wet = null)
         {
             if (!For(key) || near == null || near.terrainData == null || land == null) return null;
@@ -93,7 +120,7 @@ namespace Hacs.Viewer.Showcase.Places
             return new PlaceBlades(key, compute, shader, near, land, planted, map, caps, wet);
         }
 
-        private PlaceBlades(string key, ComputeShader compute, Shader shader, UnityEngine.Terrain near, LandPlace land, PlantPlace planted, NearMapData map, PlaceCaps caps, Func<double, double, bool> wet)
+        private PlaceBlades(string key, ComputeShader compute, Shader shader, UnityEngine.Terrain near, LandPlace land, PlantPlace planted, NearMapData map, PlaceCaps caps, Func<double, double, bool> wet, Own own = null)
         {
             _compute = compute;
             _reset = compute.FindKernel("Reset");
@@ -109,15 +136,17 @@ namespace Hacs.Viewer.Showcase.Places
                 Lod.FadeFrom *= share;
                 Lod.Near = Math.Min(Lod.Near, Lod.FadeFrom);
             }
-            float tussocked = Tussocked(key);
-            if (tussocked > 0f && TussockReach > Lod.Reach && PlaceLookApplier.Tier != PlaceTier.Phone)
+            float tussocked = own != null ? own.Spacing : Tussocked(key);
+            float reach = own != null ? own.Reach : TussockReach;
+            if (tussocked > 0f && reach > Lod.Reach && PlaceLookApplier.Tier != PlaceTier.Phone)
             {
-                Lod.Reach = TussockReach; Lod.FadeFrom = TussockReach * 0.75; Lod.Near *= 2; Lod.Least = 0.05;
+                Lod.Reach = reach; Lod.FadeFrom = reach * 0.75; Lod.Near *= 2; Lod.Least = 0.05;
             }
             _scaleCap = caps.BladeDensity > 0 ? caps.BladeDensity : 1f;
             Capacity = Math.Max(1024, (int)Math.Ceiling(1.5 * BladeField.Expected(Lod, Peak, 1, _scaleCap)));
-            float tussocks = Tussocked(key);
-            _tallest = (float)(Math.Max(land.BladeHigh, tussocks > 0f ? TussockHigh : 0f) * 1.5);
+            float tussocks = tussocked;
+            float low = own != null ? own.Low : TussockLow, high = own != null ? own.High : TussockHigh;
+            _tallest = (float)(Math.Max(land.BladeHigh, tussocks > 0f ? high : 0f) * 1.5);
 
             // (the near Terrain's heights, in metres, a texel a sample: the compute stands each blade's foot on them)
             TerrainData data = near.terrainData;
@@ -139,14 +168,29 @@ namespace Hacs.Viewer.Showcase.Places
             // (live6: the ground between the near map's swards, not bare (no path, no water), a short lawn: the near ground stood a flat texture to the camera's feet
             // between the tall patches. The finish's or the shared kit's BladeLawn its share of the slots, BladeLawnHeight its blades' height)
             float[] lawn = map != null ? BladeField.LawnFromNearMap(map.Values, size) : new[] { 0f };
+            float area = (float)(2 * LandTune.TerrainMapHalf);
+            if (own != null && own.Thick != null)
+            {
+                // (a sward of its own: its density over its own square, in the near map's layout: the texture's v runs along -z)
+                size = own.Texels; area = own.Area;
+                density = new float[size * size];
+                Vector3 c0 = near.GetPosition(), c1 = c0 + near.terrainData.size;
+                for (int j = 0; j < size; j++)
+                    for (int i = 0; i < size; i++)
+                    {
+                        float x = ((i + 0.5f) / size - 0.5f) * area, z = -((j + 0.5f) / size - 0.5f) * area;
+                        if (x < c0.x || x > c1.x || z < c0.z || z > c1.z) continue;
+                        density[j * size + i] = Mathf.Clamp01((float)own.Thick(x, z));
+                    }
+            }
             // (12-21, next16: none in the landscape's water, a river, a pond or a paddy (Unity's x, z; the texture's v runs along -z): the rice stands there, not the sward)
             if (wet != null)
             {
                 if (map == null) { size = 512; density = new float[size * size]; lawn = new float[size * size]; for (int k = 0; k < density.Length; k++) density[k] = 1f; }
-                double area = 2 * LandTune.TerrainMapHalf;
+                double wetArea = 2 * LandTune.TerrainMapHalf;
                 for (int j = 0; j < size; j++)
                     for (int i = 0; i < size; i++)
-                        if (wet(((i + 0.5) / size - 0.5) * area, -((j + 0.5) / size - 0.5) * area)) { density[j * size + i] = 0f; if (lawn.Length == density.Length) lawn[j * size + i] = 0f; }
+                        if (wet(((i + 0.5) / size - 0.5) * wetArea, -((j + 0.5) / size - 0.5) * wetArea)) { density[j * size + i] = 0f; if (lawn.Length == density.Length) lawn[j * size + i] = 0f; }
             }
             _density = new Texture2D(size, size, TextureFormat.RFloat, false, true) { name = "PlaceBlades density " + key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
             _density.SetPixelData(density, 0);
@@ -158,7 +202,7 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceWeatherLook sward = PlaceLookApplier.WeatherLook(key) ?? PlaceLookApplier.GroundKit(key);
             _lawnShare = tussocks > 0f || sward == null ? 0f : sward.BladeLawn;
             // (live10: a dry steppe's tussocks, sparse, cast the low sun's long shadows (the references'); an even sward does not, the design's budget)
-            _castsShadows = tussocks > 0f && TussockShadows;
+            _castsShadows = own != null ? own.Shadows : tussocks > 0f && TussockShadows;
             _lawnHeight = sward != null ? sward.BladeLawnHeight : 0.4f;
 
             _blade = PlantField.BladeMesh(PlantTables.GrassLayers[0].Segments);
@@ -169,14 +213,14 @@ namespace Hacs.Viewer.Showcase.Places
 
             _material = new Material(shader) { name = "PlaceBlades " + key, hideFlags = HideFlags.DontSave };
             GrassLayer finest = PlantTables.GrassLayers[0];
-            _material.SetVector("uBlades", tussocks > 0f ? new Vector4(TussockLow, TussockHigh, 0f, 0.35f)
+            _material.SetVector("uBlades", tussocks > 0f ? new Vector4(low, high, 0f, 0.35f)
                 : new Vector4((float)land.BladeLow, (float)land.BladeHigh, planted != null ? (float)planted.GrassFlowers : 0f, 0.35f));
             _material.SetFloat("uRoot", (float)finest.Root);
             _material.SetFloat("uWidth", (float)finest.Width);
             // (next20: warmed as the weather warms the ground)
             // (live10: a dry steppe's blades taken toward the straw, PlaceWeatherLook.BladeDry: its tussocks stood green where the references' are golden)
-            _material.SetColor("uGrass", BladeTinted(key, PlaceLookApplier.Warmed(key, Color.Lerp(PlaceGround.Hex(land.Grass), PlaceGround.Hex(land.Dry), Mathf.Clamp01(PlaceLookApplier.WeatherLook(key)?.BladeDry ?? 0f)))));
-            _material.SetColor("uDry", BladeTinted(key, PlaceLookApplier.Warmed(key, Color.Lerp(PlaceGround.Hex(land.Dry), PlaceGround.Hex(land.Grass), Mathf.Clamp01(PlaceLookApplier.WeatherLook(key)?.DryGreen ?? 0f)))));
+            _material.SetColor("uGrass", BladeTinted(key, PlaceLookApplier.Warmed(key, own != null ? own.Grass : Color.Lerp(PlaceGround.Hex(land.Grass), PlaceGround.Hex(land.Dry), Mathf.Clamp01(PlaceLookApplier.WeatherLook(key)?.BladeDry ?? 0f)))));
+            _material.SetColor("uDry", BladeTinted(key, PlaceLookApplier.Warmed(key, own != null ? own.Dry : Color.Lerp(PlaceGround.Hex(land.Dry), PlaceGround.Hex(land.Grass), Mathf.Clamp01(PlaceLookApplier.WeatherLook(key)?.DryGreen ?? 0f)))));
             int[] flowers = planted?.FlowerColours ?? new int[0];
             int a = flowers.Length > 0 ? flowers[0] : 0xffffff, b = flowers.Length > 1 ? flowers[1] : a;
             _material.SetColor("uFlowerA", PlaceGround.Hex(a));
@@ -189,13 +233,14 @@ namespace Hacs.Viewer.Showcase.Places
             _compute.SetTexture(_grow, DensityId, _density);
             _compute.SetTexture(_grow, LawnMapId, _lawn);
             _compute.SetVector(HeightAreaId, new Vector4(_corner.x, _step, _corner.z, r));
-            _compute.SetVector(DensityAreaId, new Vector4((float)(2 * LandTune.TerrainMapHalf), 0, 0, 0));
+            _compute.SetVector(DensityAreaId, new Vector4(area, 0, 0, 0));
             _compute.SetInt(CapacityId, Capacity);
             // (next20: a dry steppe's grass in tussocks, clumps on bare ground, not an even sward: the blades stand only in them)
-            _compute.SetVector(ClumpId, new Vector4(tussocks, TussockShare, TussockRadius, tussocks > 0f ? TussockDensity : 1f));
-            _compute.SetVector("_ClumpDrift", new Vector4(tussocks > 0f ? TussockDrift : 0f, Mathf.Max(1f, TussockDriftSize), 0f, 0f));
-            Color scrub = PlaceLookApplier.Warmed(key, PlaceGround.Hex(ScrubColour));
-            _material.SetColor("uScrub", new Color(scrub.r, scrub.g, scrub.b, tussocks > 0f ? ScrubShare : 0f));
+            _compute.SetVector(ClumpId, own != null ? new Vector4(own.Spacing, own.Share, own.Radius, own.Density) : new Vector4(tussocks, TussockShare, TussockRadius, tussocks > 0f ? TussockDensity : 1f));
+            // (z, 12-25: a sward of its own thins its tussocks by its density map too: none on a moor's trodden way; the steppes' stand as they did)
+            _compute.SetVector("_ClumpDrift", own != null ? new Vector4(own.Drift, Mathf.Max(1f, own.DriftSize), own.Thick != null ? 1f : 0f, 0f) : new Vector4(tussocks > 0f ? TussockDrift : 0f, Mathf.Max(1f, TussockDriftSize), 0f, 0f));
+            Color scrub = PlaceLookApplier.Warmed(key, own != null ? own.Scrub : PlaceGround.Hex(ScrubColour));
+            _material.SetColor("uScrub", new Color(scrub.r, scrub.g, scrub.b, own != null ? own.ScrubShare : tussocks > 0f ? ScrubShare : 0f));
             Debug.Log("[places] " + key + ": indirect blades to " + Lod.Reach + " m, " + Capacity + " at most (" + (int)BladeField.Expected(Lod, Peak, 1, _scaleCap) + " expected on full sward)");
             RenderPipelineManager.beginCameraRendering += Draw;
         }

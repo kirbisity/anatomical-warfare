@@ -25,6 +25,7 @@ namespace Hacs.Player
 
         private PlaceKit _kit;
         private readonly List<ScotsMoor> _moors = new List<ScotsMoor>();
+        private readonly List<ScotsMoorTerrain> _moorGrounds = new List<ScotsMoorTerrain>();
         private readonly Dictionary<string, PlaceKit.Piece> _doors = new Dictionary<string, PlaceKit.Piece>();
         private readonly List<Light> _flames = new List<Light>();
         // (where a fire burns: the torches' own flame is stood there, the director's FireFx, once it has one)
@@ -37,6 +38,9 @@ namespace Hacs.Player
         private StoryPlace _place;
 
         /// <summary>The simulation's point in the picture.</summary>
+        /// <summary>(12-25) A moor's ground as Unity's Terrain with the sward on it (off: the kit's skin of turf and stood tufts, as before).</summary>
+        public static bool MoorTerrain = true;
+
         public static Vector3 At(double x, double y, double z) => new Vector3((float)x, (float)y, (float)Hacs.Sim.SimSpace.Z(z));
 
         private static double[] V(double x, double z) => new[] { x, Hacs.Sim.SimSpace.Z(z) };
@@ -70,14 +74,25 @@ namespace Hacs.Player
             // (the first file's solids as plain rock and rubble; each further part of the place in its own masonry, by its stones: ScotsPlace)
             var files = new List<string> { "place.json" };
             files.AddRange(StoryPlace.Parts());
+            var moorGrounds = new List<ScotsMoorGround>();
             foreach (string part in files)
             {
                 if (!content.Has("stories/" + Story + "/" + part) || !StoryHost.Setting(Story).Solids) continue;
                 var mesh = new TownMesh();
-                ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass"));
+                DataNode partFile = content.Parse("stories/" + Story + "/" + part);
+                // (12-25: a part's moors as Terrain, their ways worn into it and the sward grown on it (ScotsMoorTerrain): the kit's skin of turf and
+                // its ribbons of earth are left out of the mesh, and of the stood plants only bracken and heather are kept)
+                var style = new ScotsStyle();
+                List<ScotsMoorGround> grounds = MoorTerrain ? ScotsMoorGround.Of(partFile) : new List<ScotsMoorGround>();
+                if (grounds.Count > 0)
+                {
+                    style.Skip = new HashSet<string>();
+                    foreach (ScotsMoorGround ground in grounds) { style.Skip.UnionWith(ground.Draws()); moorGrounds.Add(ground); }
+                }
+                ScotsPlace.Build(mesh, partFile, Hacs.Sim.SimSpace.Z, style, Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass"));
                 _kit.Lay("story " + part, mesh);
                 // (a part's moors: the game's own grass, bracken and heather stood where its file says)
-                var moor = new ScotsMoor(ScotsPlace.Plants(content.Parse("stories/" + Story + "/" + part)), Hacs.Sim.SimSpace.Z);
+                var moor = new ScotsMoor(ScotsPlace.Plants(partFile), Hacs.Sim.SimSpace.Z, grounds.Count == 0);
                 if (moor.Plants > 0) _moors.Add(moor); else moor.Dispose();
             }
             DataNode file = content.Parse("stories/" + Story + "/place.json");
@@ -104,6 +119,8 @@ namespace Hacs.Player
             }
             if (_iron != null) _kit.Lay("story ironwork", _iron);
             _kit.Build(transform);
+            foreach (ScotsMoorGround ground in moorGrounds)
+                if (ScotsMoorTerrain.Stand(ground, Hacs.Sim.SimSpace.Z, transform, StoryHost.Setting(Story).Place, PlaceHours.Hour == "night") is ScotsMoorTerrain stood) _moorGrounds.Add(stood);
             // (the night's low cloud: a plain unlit layer over the place)
             if (PlaceHours.Hour == "night") ScotsSky.Stand(transform);
             Debug.Log("[story] " + Story + ": ground drawn, " + _place.Ground.Count + " solids, " + _kit.Triangles + " triangles, " + _place.Lights.Count + " lights");
@@ -353,6 +370,8 @@ namespace Hacs.Player
             _kit?.Dispose();
             foreach (ScotsMoor moor in _moors) moor.Dispose();
             _moors.Clear();
+            foreach (ScotsMoorTerrain ground in _moorGrounds) ground.Dispose();
+            _moorGrounds.Clear();
         }
     }
 }

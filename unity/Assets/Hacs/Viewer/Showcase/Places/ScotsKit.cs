@@ -15,6 +15,9 @@ namespace Hacs.Viewer.Showcase.Places
             // (the house's things: straw, a blanket's and a sack's cloth, hangings, a cask's and a board's paler oak, glazed crocks, cord, iron worked bright, a stain, a court's cobbles)
             Straw = "thatch", Blanket = "hessian", Hanging = "fadedred", HangingBlue = "indigocloth", Cask = "log", Crock = "onggi", Rope = "rope", Bright = "dun-worn", Stain = "dun-stain", Cobble = "dun-cobble";   // (the kale is the one green thing: the kit's own lawn green)
 
+        /// <summary>Dress pieces left out of the mesh, by id: what the viewer draws another way (a moor's ground and its ways on a Terrain, ScotsMoorGround).</summary>
+        public HashSet<string> Skip;
+
         /// <summary>The surface of a stone's name; a name it does not know is rubble (a wall is never left undrawn).</summary>
         public string Of(string stone)
         {
@@ -438,6 +441,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>One piece of the dress list, by its kind; <paramref name="floor"/> is the ground's height at a plan point (a path lies on it).</summary>
         public static void Dress(TownMesh m, Func<double, double> north, ScotsStyle st, ScotsPiece p, Func<double, double, double> floor)
         {
+            if (st.Skip != null && p.Id != null && st.Skip.Contains(p.Id)) return;
             var l = new Lay { M = m, North = north };
             double x = p.At != null ? p.At[0] : 0, z = p.At != null ? p.At[1] : 0;
             double y0 = p.Y != null && p.Y.Length > 0 ? p.Y[0] : 0, y1 = p.Y != null && p.Y.Length > 1 ? p.Y[1] : y0;

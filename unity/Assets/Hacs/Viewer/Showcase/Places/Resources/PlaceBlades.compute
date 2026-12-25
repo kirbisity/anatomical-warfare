@@ -84,7 +84,7 @@ float DensityAt(float2 xz)
     return saturate(_Density.SampleLevel(linear_clamp_sampler, uv, 0));
 }
 
-// (final) x: how strongly the tussocks stand in drifts (0: evenly, one a cell by its share), y: a drift's size (m).
+// (final) x: how strongly the tussocks stand in drifts (0: evenly, one a cell by its share), y: a drift's size (m); z (12-25): over 0, the density map thins them.
 float4 _ClumpDrift;
 
 // A smooth value noise over the integer lattice (0..1), from the cells' own hash.
@@ -158,7 +158,8 @@ void Grow(uint3 group : SV_GroupID, uint thread : SV_GroupIndex)
         // (stratified by the slot, BladeField.Threshold: slot s grows only where the share wanted is over s / slots, so the first `looked` slots are all that can)
         float threshold = (s + Random(cx, cz, s, 2u)) / slots;
         float keep = Keep(Distance(xz));
-        float sward = _Clump.x > 0.0 ? ClumpAt(xz) : DensityAt(xz);
+        // (12-25: _ClumpDrift.z: the tussocks thinned by the density map too, a sward of its own)
+        float sward = _Clump.x > 0.0 ? ClumpAt(xz) * (_ClumpDrift.z > 0.0 ? DensityAt(xz) : 1.0) : DensityAt(xz);
         float lawn = 0.0;
         if (_Clump.x <= 0.0 && _Lawn.x > 0.0)
         {
