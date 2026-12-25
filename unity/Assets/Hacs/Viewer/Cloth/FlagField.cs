@@ -27,6 +27,8 @@ namespace Hacs.Viewer
         public const int Finest = 2, Levels = 4, MostBodies = 12, Settle = 45;
         /// <summary>How far a flag may have gone between two frames and still be the same cloth (m): a man at a run, a horse, a thrown staff.</summary>
         public const float Reach = 2.5f;
+        /// <summary>How long a flag no frame names is kept (s), and how fast its bearer may have gone meanwhile (m/s: it is found again that much further off).</summary>
+        public const float Keep = 20f, GoneSpeed = 9f;
 
         public sealed class Flag
         {
@@ -38,6 +40,9 @@ namespace Hacs.Viewer
             /// <summary>Its distance from the eye; whether this frame named it; whether its cloth moved in the last step (else what is drawn of it stands).</summary>
             public float Far;
             public bool Seen, Moved;
+            /// <summary>How long no frame has named it (s; 0: it is there). Kept so for <see cref="Keep"/> seconds, unstepped and undrawn: a bearer the view
+            /// culled comes back with his cloth as it was, not built anew and settled before the eye.</summary>
+            public float Unseen;
             /// <summary>The drawn points of its surface as the cloth now lies (<see cref="Surface"/>: its kind's fine one for the finest cloth, the coarse one for the coarsest).</summary>
             public float[] Places = new float[0], Normals = new float[0];
             public FlagSurface Surface;
@@ -83,6 +88,8 @@ namespace Hacs.Viewer
                 Flag f = Flags[i];
                 if (f.Seen || f.Key != key || f.Kind != kind) continue;
                 float dx = f.Pose.X - pose.X, dy = f.Pose.Y - pose.Y, dz = f.Pose.Z - pose.Z, d = dx * dx + dy * dy + dz * dz;
+                // (one that was out of view may have been carried on meanwhile: found further off, measured as if it had stood within reach)
+                if (f.Unseen > 0) { float far = Reach + GoneSpeed * f.Unseen; d *= Reach * Reach / (far * far); }
                 if (d < least) { least = d; best = f; }
             }
             if (best == null)
@@ -90,6 +97,8 @@ namespace Hacs.Viewer
                 best = new Flag { Kind = kind, Key = key, Seed = ++_seeds * 7919 + key * 31 };
                 Flags.Add(best);
             }
+            // (back in view: its cloth carried to where its staff now is, as it hung)
+            if (best.Unseen > 0) { for (int n = 0; n < Levels; n++) best.At[n]?.Carry(pose); best.Unseen = 0; }
             best.Pose = pose; best.Seen = true; best.Bodies.Ground = ground;
             return best;
         }
@@ -101,12 +110,18 @@ namespace Hacs.Viewer
         {
             _seconds = Math.Min(seconds, 0.05f); _air = air;
             for (int i = Flags.Count - 1; i >= 0; i--)
-                if (!Flags[i].Seen) { Gone?.Invoke(Flags[i]); Flags.RemoveAt(i); }
+            {
+                if (Flags[i].Seen) continue;
+                // (never 0 while unseen: the drawer and the census tell it by this)
+                Flags[i].Unseen += Math.Max(_seconds, 1e-4f);
+                if (Flags[i].Unseen > Keep) { Gone?.Invoke(Flags[i]); Flags.RemoveAt(i); }
+            }
             // how fine each: by its distance, and the nearest few finest; a cloth that is to be coarser waits until it is a tenth past the line (no flicker at it)
             for (int n = 0; n < Finest; n++) _near[n] = null;
             for (int i = 0; i < Flags.Count; i++)
             {
                 Flag f = Flags[i];
+                if (!f.Seen) continue;
                 float dx = f.Pose.X - eyeX, dy = f.Pose.Y - eyeY, dz = f.Pose.Z - eyeZ;
                 f.Far = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
                 if (f.Far * (f.Level == 0 ? 0.9f : 1f) >= Within[0]) continue;
@@ -117,14 +132,23 @@ namespace Hacs.Viewer
             for (int i = 0; i < Flags.Count; i++)
             {
                 Flag f = Flags[i];
+                if (!f.Seen) continue;
                 int nominal = LevelOf(f.Far), level = f.Level < 0 || nominal <= f.Level ? nominal : Math.Max(f.Level == 0 ? 1 : f.Level, LevelOf(f.Far / 1.1f));
                 for (int n = 0; n < Finest; n++) if (_near[n] == f) level = 0;
                 if (level != f.Level) Fineness(f, level);
             }
             // (no time gone: a second look at the same frame, a held picture; nothing moves, a cloth just made is laid)
             if (_seconds <= 0) { for (int i = 0; i < Flags.Count; i++) One(i); return; }
-            if (threads && Flags.Count > 1) Parallel.For(0, Flags.Count, _one);
+            // (threads only from five flags on: the hand-out allocates each time, and a few cloths are done sooner without it)
+            if (threads && Flags.Count > 4) Parallel.For(0, Flags.Count, _one);
             else for (int i = 0; i < Flags.Count; i++) One(i);
+        }
+
+        /// <summary>Every flag gone now (the place or the battle is over): the drawer frees what it kept.</summary>
+        public void Clear()
+        {
+            for (int i = Flags.Count - 1; i >= 0; i--) Gone?.Invoke(Flags[i]);
+            Flags.Clear();
         }
 
         private void Fineness(Flag f, int level)
@@ -147,6 +171,7 @@ namespace Hacs.Viewer
         private void One(int i)
         {
             Flag f = Flags[i];
+            if (!f.Seen || f.Cloth == null) { f.Moved = false; return; }
             f.Moved = (_seconds > 0 && f.Cloth.Step(_seconds, StepsAt[f.Level], f.Pose, _air, f.Bodies)) || f.Fresh;
             if (!f.Moved) return;
             f.Fresh = false;

@@ -107,14 +107,23 @@ namespace Hacs.Viewer.Tests
             float most = 0;
             for (int p = 0; p < first[0].Places.Length; p += 3) most = Math.Max(most, first[0].Places[p] - first[0].Pose.X);
             Assert.That(most, Is.GreaterThan(0.6f), "it flies");
-            // a flag no longer named is gone
+            // a flag no longer named is kept a while, unstepped (its bearer out of view comes back to the same cloth), and then gone
             int gone = 0;
             field.Gone = f => gone++;
             field.Begin();
             field.Put(3, kind, new FlagPose { X = 1.8f, Y = 3, Z = 0, DownY = -1, OutX = 1 }, 0);
             field.Step(1 / 60f, air, 0, 2, -5);
-            Assert.That(gone, Is.EqualTo(4));
+            Assert.That(gone, Is.EqualTo(0));
+            Assert.That(field.Flags.Count, Is.EqualTo(5));
             Assert.That(field.Flags[0], Is.SameAs(first[0]));
+            for (int n = 0; n < (int)(FlagField.Keep / 0.05f) + 5; n++)
+            {
+                field.Begin();
+                field.Put(3, kind, new FlagPose { X = 1.8f, Y = 3, Z = 0, DownY = -1, OutX = 1 }, 0);
+                field.Step(0.05f, air, 0, 2, -5);
+            }
+            Assert.That(gone, Is.EqualTo(4));
+            Assert.That(field.Flags.Count, Is.EqualTo(1));
         }
     }
 }

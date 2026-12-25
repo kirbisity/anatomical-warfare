@@ -173,6 +173,9 @@ namespace Hacs.Viewer
             if (_meshes.Coil(_shieldMesh[at]) != null) CoilBatch(_shieldMesh[at]).Add(matrix, _shieldTint[at]);
         }
 
+        /// <summary>The battle is over: every flag's cloth and mesh freed.</summary>
+        public void Free() => _flags?.Free();
+
         /// <summary>Add the weapons standing in wounds (the source's latest): drawn as a held one is, in its kind's batch.</summary>
         public void AddLoose(IFrameSource source)
         {

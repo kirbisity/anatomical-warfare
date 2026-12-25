@@ -130,6 +130,21 @@ namespace Hacs.Viewer
             _still = 0;
         }
 
+        /// <summary>The whole cloth carried, as it hangs, to where <paramref name="pose"/> now holds it (a flag that was out of view and has gone on meanwhile):
+        /// moved by the hold's shift, turned by nothing; the next step swings it round if the staff has turned.</summary>
+        public void Carry(in FlagPose pose)
+        {
+            if (!_laid) return;
+            float dx = pose.X - _pose.X, dy = pose.Y - _pose.Y, dz = pose.Z - _pose.Z;
+            for (int p = 0; p < Points; p++)
+            {
+                At[p * 3] += dx; At[p * 3 + 1] += dy; At[p * 3 + 2] += dz;
+                _before[p * 3] += dx; _before[p * 3 + 1] += dy; _before[p * 3 + 2] += dz;
+            }
+            _pose.X = pose.X; _pose.Y = pose.Y; _pose.Z = pose.Z;
+            _still = 0;
+        }
+
         private void Place(in FlagPose pose, int p, out float x, out float y, out float z)
         {
             float u = _rest[p * 2] * (1 - Slack), v = _rest[p * 2 + 1] * (1 - Slack);

@@ -108,6 +108,9 @@ namespace Hacs.Viewer
         private readonly Material _material;
         private readonly bool _shadows;
         private int _stepped = -1;
+        private double _fightAt = double.NaN;
+        /// <summary>The frame in which a battle's cloths last found the battle standing still (Time.frameCount).</summary>
+        public static int StillAt = -10;
         private float _clock;
 
         /// <summary>A flag that is cloth now, for whoever wants to look at it (KitCheck): where it is held, its size, its bearer (-1: none, it lies or hangs), what it is.</summary>
@@ -130,7 +133,7 @@ namespace Hacs.Viewer
             {
                 if (!Live[k].TryGetTarget(out FlagCloths cloths)) { Live.RemoveAt(k); continue; }
                 foreach (FlagField.Flag flag in cloths._field.Flags)
-                    if (flag.Drawn is Drawn d && flag.Kind != null)
+                    if (flag.Drawn is Drawn d && flag.Kind != null && flag.Unseen <= 0)
                         found.Add(new Found
                         {
                             Top = new Vector3(flag.Pose.X, flag.Pose.Y, flag.Pose.Z), Down = new Vector3(flag.Pose.DownX, flag.Pose.DownY, flag.Pose.DownZ), Out = new Vector3(flag.Pose.OutX, flag.Pose.OutY, flag.Pose.OutZ),
@@ -203,7 +206,7 @@ namespace Hacs.Viewer
         {
             Vector3 top = matrix.MultiplyPoint3x4(kind.Top), down = matrix.MultiplyVector(Vector3.down), away = matrix.MultiplyVector(kind.Out);
             float wide = away.magnitude, high = down.magnitude;
-            if (wide < 1e-4f || high < 1e-4f) return false;
+            if (!(wide >= 1e-4f && high >= 1e-4f)) return false;
             away /= wide; down /= high;
             if (kind.Pure == null)
             {
@@ -325,8 +328,7 @@ namespace Hacs.Viewer
         /// <summary>Every cloth's mesh freed (the place is gone).</summary>
         public void Free()
         {
-            _field.Begin();
-            _field.Step(0, default, 0, 0, 0, false);
+            _field.Clear();
             if (_pictureMaterial != null) { if (Application.isPlaying) Object.Destroy(_pictureMaterial); else Object.DestroyImmediate(_pictureMaterial); _pictureMaterial = null; }
         }
 
@@ -358,12 +360,25 @@ namespace Hacs.Viewer
                     for (int i = 0; i < frame.FighterCount && flag.Bodies.Count + 4 <= FlagField.MostBodies; i++)
                         if (i != bearer && (frame.Particle(i, P.Pelvis) - middle).sqrMagnitude < reach * reach) Man(flag, frame, i);
                 }
+            // (a battle's cloths go by the fight's own time, as its men's clothes do (ClothWind.Time): still while it is paused, slow in slow motion; the place's
+            // flags by the frame's, but still in the frames a battle's cloths stood still)
             float seconds = 0;
-            if (Time.frameCount != _stepped) { _stepped = Time.frameCount; seconds = Time.deltaTime; }
+            if (Time.frameCount != _stepped)
+            {
+                _stepped = Time.frameCount;
+                if (frame != null)
+                {
+                    double now = ClothWind.Time;
+                    seconds = double.IsNaN(_fightAt) || now < _fightAt ? Time.deltaTime : (float)System.Math.Min(0.1, now - _fightAt);
+                    _fightAt = now;
+                    if (seconds <= 0) StillAt = Time.frameCount;
+                }
+                else seconds = Time.frameCount - StillAt <= 1 ? 0 : Time.deltaTime;
+            }
             _clock += seconds;
             var air = new FlagAir { X = (float)ClothWind.AirX, Y = 0, Z = SimDrawn.Z((float)ClothWind.AirZ), Wet = Mathf.Clamp01(Wet), Frost = Mathf.Clamp01(Frost), Time = _clock };
             _field.Step(seconds, air, eye.x, eye.y, eye.z);
-            if (_material != null) for (int n = 0; n < flags.Count; n++) Draw(flags[n]);
+            if (_material != null) for (int n = 0; n < flags.Count; n++) if (flags[n].Seen) Draw(flags[n]);
             // (whoever ends a frame without beginning the next: no flag is named twice)
             _field.Begin();
         }

@@ -49,6 +49,9 @@ namespace Hacs.Viewer
         /// Draw the frame's fighters. <paramref name="bodies"/> (may be null): the men whose skins it draws get only their head, hands, feet, kit
         /// and horse here, and a man it left out (a crowd man off screen) nothing.
         /// </summary>
+        /// <summary>The battle is over: what the weapons' renderer kept (the flags' cloths) freed.</summary>
+        public void Free() => _arms?.Free();
+
         public void Draw(IFrameSource source, FrameBuffer frame, BodyRenderer bodies = null, HorseRenderer horses = null, HeadRenderer heads = null)
         {
             _heads = heads;
