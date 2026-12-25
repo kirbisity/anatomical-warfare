@@ -183,6 +183,12 @@ namespace Hacs.Viewer
 
         public void Begin() => _field.Begin();
 
+        /// <summary>A kind's picture read now (the battle is loading), so that the first sight of its flag reads no file.</summary>
+        public void Warm(Kind kind)
+        {
+            if (kind != null && CanPicture) PictureAt(StandardPictures + (kind.Flag ?? kind.Entry.Key) + ".png");
+        }
+
         /// <summary>How far a carried staff leans downwind in a storm (degrees at <see cref="StormAt"/> m/s and more; by eye, unchecked), growing with the square of the wind's speed.</summary>
         public const float MostLean = 3.5f, StormAt = 17f;
 
