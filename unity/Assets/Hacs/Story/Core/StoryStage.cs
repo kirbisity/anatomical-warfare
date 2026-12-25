@@ -277,8 +277,9 @@ namespace Hacs.Story
             }
         }
 
-        private bool Reached(double[] at) =>
-            Place.AreaAt(at[0], at[2], at[1]) != null && (Place.Water == null || !Place.Water.Over(at[0], at[2]) || Place.Water.Levels[Level.Tides[0]] - at[1] < 0.8);
+        /// <summary>Whether a man who fell at this point [x, y, z] can be come to: in an area, and not under the water at its lowest (a place with water and no tide listed has no lowest: he is where he fell).</summary>
+        public bool Reached(double[] at) =>
+            Place.AreaAt(at[0], at[2], at[1]) != null && (Place.Water == null || Level.Tides.Count == 0 || !Place.Water.Levels.ContainsKey(Level.Tides[0]) || !Place.Water.Over(at[0], at[2]) || Place.Water.Levels[Level.Tides[0]] - at[1] < 0.8);
 
         /// <summary>Every door's gate as the facts have its link: open where the way stands open (StoryRules.StandsOpen), else shut.</summary>
         public void KeepDoors(StoryFacts facts)

@@ -92,6 +92,8 @@ namespace Hacs.Story
         public double Splash = 1.6;
         /// <summary>The share of a sound that comes through a wall.</summary>
         public double ThroughWall = 0.5;
+        /// <summary>The share of a step that comes through a door or a gate, where the two stand either side of one (minds.through_door; absent: a wall's share, as it was). Planks and a yett's bars are no masonry to the ear.</summary>
+        public double? ThroughDoor;
         /// <summary>The share of a noise's reach that wakes a sleeper.</summary>
         public double SleepHears = 0.4;
         /// <summary>A woken man: how long he lies listening before he moves, how much longer than in a fight each stage of his getting up takes, and how long he looks toward the noise once he stands.</summary>
@@ -176,6 +178,7 @@ namespace Hacs.Story
                     case "plates": c.Plates = row.Value.Number(); break;
                     case "harness_full": c.HarnessFull = row.Value.Number(); break;
                     case "through_wall": c.ThroughWall = row.Value.Number(); break;
+                    case "through_door": c.ThroughDoor = row.Value.Number(); break;
                     case "earshot": c.Earshot = row.Value.Number(); break;
                     case "lose": c.Lose = row.Value.Number(); break;
                     case "search": c.Search = row.Value.Number(); break;
@@ -840,7 +843,32 @@ namespace Hacs.Story
             if (noise <= 0) return false;
             double apart = Apart(me, fighter);
             if (apart > noise) return false;
-            return apart <= noise * Config.ThroughWall || Line(world, fighter, me);
+            return apart <= noise * Through(fighter, me) || Line(world, fighter, me);
+        }
+
+        // The share of a step heard with no line between the two: a wall's, or a door's where the straight way between them goes through a door's opening
+        // (shut or not: open, there is a line and nobody asks). A man who runs up to a shut gate is heard by the men behind it.
+        private double Through(Fighter a, Fighter b)
+        {
+            if (Config.ThroughDoor is not double door || Place == null) return Config.ThroughWall;
+            double ax = X(a), az = Z(a), bx = X(b), bz = Z(b), low = Math.Min(Feet(a), Feet(b)), high = Math.Max(Feet(a), Feet(b)) + 1.8;
+            foreach (StoryDoor d in Place.Doors)
+            {
+                if (d.Top < low || d.Bottom > high) continue;
+                // (the segment against the door's box in the plan, slab by slab)
+                double t0 = 0, t1 = 1;
+                bool through = true;
+                for (int k = 0; k < 2 && through; k++)
+                {
+                    double from = k == 0 ? ax : az, by = (k == 0 ? bx : bz) - from, least = d.At[k] - d.Size[k] / 2, most = d.At[k] + d.Size[k] / 2;
+                    if (Math.Abs(by) < 1e-9) { through = from >= least && from <= most; continue; }
+                    double u = (least - from) / by, v = (most - from) / by;
+                    t0 = Math.Max(t0, Math.Min(u, v)); t1 = Math.Min(t1, Math.Max(u, v));
+                    through = t0 <= t1;
+                }
+                if (through) return Math.Max(door, Config.ThroughWall);
+            }
+            return Config.ThroughWall;
         }
 
         // ---- The step ------------------------------------------------------------------------------------------------------------------

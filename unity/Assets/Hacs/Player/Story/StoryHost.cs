@@ -172,6 +172,8 @@ namespace Hacs.Player
                 PlaceDress.Over = dress == null ? null : key => key == place ? dress : null;
                 if (night != null && Place != null) PlaceWeatherLook.Nights[Place] = night;
                 Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = setting.RainNight;
+                StoryPlace roofs = null;
+                Hacs.Viewer.Showcase.Fx.WeatherFx.Sheltered = eye => (roofs ??= StoryPlace.Load(DataFolder.Content(), id)).CoveredAt(eye.x, Hacs.Sim.SimSpace.Z(eye.z), eye.y);
                 HacsAudio.Steps = StepCarries;
                 // (on a pad the sidearm's button puts the steel up and draws it: a story's man carries one blade)
                 BattleHud.PadTakes = action => { if (action != "sidearm") return false; Wire.RequestSteel(); return true; };
@@ -194,6 +196,7 @@ namespace Hacs.Player
                 // (only the night this story lent the place: one that had its own there has put it back itself)
                 if (Place != null && lit) PlaceWeatherLook.Nights.Remove(Place);
                 Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = 1f;
+                Hacs.Viewer.Showcase.Fx.WeatherFx.Sheltered = null;
                 HacsAudio.Steps = null;
                 BattleHud.PadTakes = null;
                 ShowcaseDirector.PlaceCameraWorld = null;

@@ -49,6 +49,41 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void AManWhoRunsUpToTheShutGateIsHeardBehindItAndOneWhoComesQuietlyIsNot()
+        {
+            // (the gate's men stand five metres behind it; a wall would halve his step, and it did: he ran up, stood in the Fiddle Head's light and nobody came)
+            foreach (bool runs in new[] { true, false })
+            {
+                StoryRun run = Night(out StoryStage stage);
+                Fighter me = stage.World.Fighters[0];
+                Put(run, 21, 22.9, 0);
+                Advance(run, 0.3);
+                if (runs) me.RunMode = true;
+                Walk(run, 27.2, 0, runs ? 1 : 0.5, runs ? 8 : 25, () => me.X[P.Pelvis * 3] >= StorySpace.Ground(26.8, 0)[0]);
+                Advance(run, 1);
+                bool roused = new[] { "gate-1", "gate-2", "gate-corporal" }.Any(id => stage.Minds.Of(id).State == "search" || stage.Minds.Of(id).State == "alert");
+                TestContext.Out.WriteLine((runs ? "run: " : "quiet: ") + string.Join(" | ", stage.Minds.Log));
+                Assert.That(roused, Is.EqualTo(runs), runs ? "a run up the gate's stair is heard through the gate" : "a quiet step is not");
+            }
+        }
+
+        [Test]
+        public void APlaceWithWaterAndNoTideListedStillSaysWhereAFallenManIsComeTo()
+        {
+            // (a level of its own: the shared one keeps its tides for every other test)
+            StoryLevel level = StoryLevel.Load(StoryFiles.Content, "dunnottar");
+            var stage = new StoryStage(StoryFiles.Tables, level, StoryPlace.Load(StoryFiles.Content, "dunnottar"), StoryCast.Player(StoryFiles.Tables, level.Settings), 1);
+            StoryRun run = StoryRun.Begin(level, stage);
+            Assert.That(stage.Place.Water, Is.Not.Null, "the place has water");
+            double[] off = StorySpace.Ground(150, 90);
+            Assert.That(stage.Reached(new[] { off[0], -3, off[1] }), Is.False, "under the tide at its lowest, or off the rock: nobody comes there");
+            level.Tides.Clear();
+            Assert.DoesNotThrow(() => stage.Reached(new[] { off[0], -3, off[1] }));
+            double[] post = stage.Place.Men.Find(m => m.Id == "sergeant").Post;
+            Assert.That(stage.Reached(new[] { post[0], post[1], post[2] }), Is.True, "a man who fell at his post is come to");
+        }
+
+        [Test]
         public void NobodyIsStoodThroughAnotherAsTheNightBegins()
         {
             StoryRun run = Night(out StoryStage stage);
