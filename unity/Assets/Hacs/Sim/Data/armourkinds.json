@@ -6958,13 +6958,19 @@
      -0.06,
      0.975,
      1.17,
-     "leather"
+     {
+      "stuff": "leather",
+      "base": "leather"
+     }
     ],
     "skirt": [
      0.55,
      0.4,
      1.22,
-     "leather"
+     {
+      "stuff": "leather",
+      "base": "leather"
+     }
     ],
     "collar": "leather",
     "belt": [
@@ -7058,13 +7064,19 @@
      -0.06,
      0.975,
      1.17,
-     "leather"
+     {
+      "stuff": "leather",
+      "base": "leather"
+     }
     ],
     "skirt": [
      0.55,
      0.4,
      1.22,
-     "leather"
+     {
+      "stuff": "leather",
+      "base": "leather"
+     }
     ],
     "collar": "leather",
     "belt": [
@@ -7295,7 +7307,10 @@
       -0.06,
       0.975,
       1.14,
-      "leather"
+      {
+       "stuff": "leather",
+       "base": "leather"
+      }
      ],
      [
       0.08,
@@ -7314,7 +7329,10 @@
       0.62,
       0.4,
       1.18,
-      "leather"
+      {
+       "stuff": "leather",
+       "base": "leather"
+      }
      ],
      [
       0.56,
@@ -7369,7 +7387,10 @@
       -0.06,
       0.975,
       1.12,
-      "leather"
+      {
+       "stuff": "leather",
+       "base": "leather"
+      }
      ],
      [
       0.05,

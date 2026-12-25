@@ -535,7 +535,7 @@ namespace Hacs.Sim.Physics
             FlameTorchTable spec = world.Tables.Flame.Torch;
             GuardOver guard = Arms.ProtectionAt(world.Tables, man.Body.Gear, key);
             string stuff = guard.Stuff;
-            bool hard = stuff == null ? (guard.Cut ?? 0) >= spec.Hard : stuff != "pad" && JsObj.Includes(world.Tables.LeafBody.ArmourCover.Armour, stuff);
+            bool hard = stuff == null ? (guard.Cut ?? 0) >= spec.Hard : stuff != "pad" && stuff != "leather" && JsObj.Includes(world.Tables.LeafBody.ArmourCover.Armour, stuff);
             return hard ? spec.Shell : spec.Cloth;
         }
 
