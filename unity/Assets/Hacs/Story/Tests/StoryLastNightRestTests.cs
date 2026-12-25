@@ -50,9 +50,9 @@ namespace Hacs.Story.Tests
             public string Stuck;
 
             // (a tread of a stair: the point lies on another floor than the one before it, a step away; he must stand on it, not pass by it)
-            private static bool Tread(List<Point> points, int i) => i > 0 && Math.Abs(points[i].Floor - points[i - 1].Floor) > 0.1 && Math.Abs(points[i].Floor - points[i - 1].Floor) < 0.45 && Math.Sqrt(Math.Pow(points[i].At[0] - points[i - 1].At[0], 2) + Math.Pow(points[i].At[1] - points[i - 1].At[1], 2)) < 1.0;
+            internal static bool Tread(List<Point> points, int i) => i > 0 && Math.Abs(points[i].Floor - points[i - 1].Floor) > 0.1 && Math.Abs(points[i].Floor - points[i - 1].Floor) < 0.45 && Math.Sqrt(Math.Pow(points[i].At[0] - points[i - 1].At[0], 2) + Math.Pow(points[i].At[1] - points[i - 1].At[1], 2)) < 1.0;
 
-            public void Step(World w, double dt, Fighter me, List<Point> points, bool go)
+            public void Step(World w, double dt, Fighter me, List<Point> points, bool go, bool creep = false)
             {
                 if (Next >= points.Count || Stuck != null) { me.Move = 0; me.GoTo = null; return; }
                 double far = StoryMinds.Flat(me, points[Next].At);
@@ -61,7 +61,7 @@ namespace Hacs.Story.Tests
                 if (!go) { me.Move = 0; me.GoTo = null; Nearer = w.Time; return; }
                 if (!(far > Left - 0.1)) { Left = far; Nearer = w.Time; }
                 else if (w.Time - Nearer > 25) { Stuck = "before point " + Next + " (" + points[Next].Plan + (points[Next].Low ? ", creeping" : "") + "), at " + Where(me) + " " + me.State + (me.Crawling == true ? " crawling" : ""); return; }
-                bool low = points[Next].Low;
+                bool low = points[Next].Low || creep;
                 if (low && me.Crawling != true) { me.CrawlChosen = true; Hacs.Sim.Physics.IntentFns.StartCrawl(w, me, "goes down", keep: true); }
                 else if (!low && me.Crawling == true && !Hacs.Sim.Physics.Roots.LowOver(w, me)) Hacs.Sim.Physics.Timers.RetryFromKnees(w, me);
                 if (me.Crawling == true) Creeping += dt;
@@ -267,7 +267,7 @@ namespace Hacs.Story.Tests
             var clock = System.Diagnostics.Stopwatch.StartNew();
             Think think = stage.Thinker(run, (w, dt) => Hacs.Sim.AI.Think.ThinkAll(StoryFiles.Ai, w, dt, new OrderedSet<double> { 0 }));
             int most = 0;
-            double mostAt = 0, waited = 0, waitedMost = 0, facing = me.Yaw;
+            double mostAt = 0, waited = 0, waitedMost = 0, facing = me.Yaw, crept = 0;
             string mostWhere = null, held = null, blocked = null;
             var waits = new List<string>();
             // (he gets up when the black has lifted, as in the play's own test of the drain)
@@ -296,12 +296,18 @@ namespace Hacs.Story.Tests
                     }
                     if (waited > 3) waits.Add(w.Time.ToString("0") + " s: waited " + waited.ToString("0") + " s before " + to.Plan + " (" + held + ")");
                     waitedMost = Math.Max(waitedMost, waited); waited = 0; held = null;
-                    walker.Step(w, dt, me, points, true);
+                    // (a man on his feet is made out in the dark at ten metres, one who creeps at two: with anybody of the watch within eleven of him or of his next point, he creeps)
+                    bool close = false;
+                    for (int i = 1; i < w.Fighters.Count && !close; i++)
+                        if (!stage.Place.Men[i - 1].LiesDead && w.Fighters[i].State != "out")
+                            close = StoryMinds.Flat(w.Fighters[i], new[] { me.X[P.Pelvis * 3], me.X[P.Pelvis * 3 + 2] }) < 11 || StoryMinds.Flat(w.Fighters[i], to.At) < 11;
+                    if (close) crept += dt;
+                    walker.Step(w, dt, me, points, true, close && !Walker.Tread(points, walker.Next));
                     facing = me.Yaw;
                 });
             bool seen = stage.Minds.Log.Exists(l => l.Contains(">alert"));
             TestContext.Out.WriteLine("careful: " + name + " " + seed + ": " + walker.Next + " of " + points.Count + " points in " + world.Time.ToString("0") + " s, " + me.State + ", ended " + (run.Ended?.Id ?? "not") + (seen ? ", SEEN" : ", unseen")
-                + ", most men within 40 m: " + most + " (at " + mostAt.ToString("0") + " s, " + mostWhere + "), longest wait " + waitedMost.ToString("0") + " s" + (walker.Stuck != null ? ", STUCK " + walker.Stuck : "") + (blocked != null ? ", BLOCKED " + blocked : "")
+                + ", most men within 40 m: " + most + " (at " + mostAt.ToString("0") + " s, " + mostWhere + "), longest wait " + waitedMost.ToString("0") + " s, crept for the watch " + crept.ToString("0") + " s, chill " + (stage.Minds.Breath?.Chill ?? 0).ToString("0.00") + (walker.Stuck != null ? ", STUCK " + walker.Stuck : "") + (blocked != null ? ", BLOCKED " + blocked : "")
                 + "\n  " + string.Join("\n  ", waits) + "\n  " + string.Join("\n  ", stage.Minds.Log.Where(l => l.Contains("alert") || l.Contains("prints")).Take(12)) + (me.State == "up" ? "" : "\n  " + Last(world)));
             Assert.That(most, Is.LessThanOrEqualTo(12), "never more than twelve men within forty metres");
             Assert.That(blocked, Is.Null, "nobody waits where he cannot be passed");

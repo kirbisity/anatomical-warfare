@@ -146,7 +146,7 @@ def join(g):
     # (the wall's walk: one over the wall way's middle, one at the wall's end over the ice)
     if "wall1" in men: men["wall1"].update(post=[3.3, 4.5, 58.0], patrol=[[3.3, 58.0], [3.3, 100.0]])
     if "wall2" in men: men["wall2"].update(post=[7.6, 4.3, 170.5], patrol=[[7.6, 170.5], [10.4, 181.0]])
-    dead = {"preset": "joseonCivilian", "lies": "dead", "kind": "servant", "facing": 0.0}
+    dead = {"preset": "pyFather", "lies": "dead", "kind": "servant", "facing": 0.0}
     place["men"] += [dict(dead, id="ladder1", area="wallfoot", post=[6.3, 0.0, 78.2], name="A man of the quarter"), dict(dead, id="ladder2", area="wallfoot", post=[7.2, 0.0, 80.1], facing=1.9, name="A woman of the quarter"),
                      dict(dead, id="under1", area="hide2", post=[47.6, 0.0, 117.6], facing=3.0, name="An old man")]
     for m in place["men"]:
