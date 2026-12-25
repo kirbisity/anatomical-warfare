@@ -197,7 +197,7 @@ namespace Hacs.Viewer
                     if (HairCards.HelmOf(face) != HairCards.Helm.None) UncoverAhead(mine);
                     _owned.Add(mine);
                     man.Head = mine;
-                    if (source.HasExprFor(i)) AttachFace(man, mine, geometry, i);
+                    if (source.HasExprFor(i)) AttachFace(man, mine, geometry, i, face.Hard);
                 }
             }
             if (!LazyCrowd) MakeCrowd(queued);
@@ -460,6 +460,7 @@ namespace Hacs.Viewer
             bool mustache = beard || cast.FacialHair == "mustache" || cast.FacialHair == "handlebar";
             block.SetFloat("_Age", (float)cast.Age);
             block.SetFloat("_Female", female ? 1f : 0f);
+            if (record.Hard != null) block.SetVector("_Hard", new Vector4(record.Hard.Soot, record.Hard.Hollow, record.Hard.Dry, 0f));
             block.SetFloat("_Beard", beard ? 0.85f : 0f);
             block.SetFloat("_Mustache", mustache ? 0.85f : 0f);
             // (lane hair) a shaved pate drawn as stubble, not the photo's pale one

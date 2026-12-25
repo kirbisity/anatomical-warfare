@@ -126,7 +126,8 @@ for (const [name, key] of [['standard', process.argv[4]]]) {
   const body = buildBody(base);
   const poses = Object.fromEntries(Object.entries(POSES).map(([k, pose]) => [k, framesOf(body, posePoints(body, pose), pose)]));
   const skin = meshOf({ kind: 'mma', design: 0 });
-  result.bodies[name] = { bind: skin.bind, statureM: body.statureM, heightM: body.heightM, massKg: body.bodyMassKg ?? body.massKg, lengths: body.lengths, skin, dressed: meshOf(base.outfit), crowd: meshOf(base.outfit, true), poses };
+  result.bodies[name] = { bind: skin.bind, statureM: body.statureM, heightM: body.heightM, massKg: body.bodyMassKg ?? body.massKg, lengths: body.lengths,
+    girths: ['trunk', 'upperArm', 'forearm', 'thigh', 'shank'].map((part) => (body.segments[part] ?? body.segments[`l${part[0].toUpperCase()}${part.slice(1)}`]).skinRadius), skin, dressed: meshOf(base.outfit), crowd: meshOf(base.outfit, true), poses };
   console.log(key, 'stature', body.statureM, 'mass', Math.round(body.bodyMassKg ?? body.massKg), Object.entries(body.lengths).map(([k, v]) => k + ' ' + (+v).toFixed(3)).join(', '));
 }
 writeFileSync(process.argv[3], JSON.stringify(result));

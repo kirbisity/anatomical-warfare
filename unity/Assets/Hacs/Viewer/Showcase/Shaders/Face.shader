@@ -97,7 +97,7 @@ Shader "Hacs/Showcase/Face"
             #pragma multi_compile_local_vertex _ _HEAD_BANK
             #define HACS_PASS_FORWARD
             #include "HacsUrp.hlsl"
-            #include "HacsFaceSurf.g.hlsl"
+            #include "HacsFaceHard.hlsl"
             #include "HacsUrpForward.hlsl"
             ENDHLSL
         }

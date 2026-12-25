@@ -44,10 +44,21 @@ namespace Hacs.Viewer
             return body == "standard" ? _standard ??= Standard() : null;
         }
 
-        private static BoneFrame[] Standard()
+        /// <summary>The bind frames, the head's radius and the girths of the body a kit was made on: its own, or one named here; null for a name not known.</summary>
+        public static BoneFrame[] Bind(KitFile kit, out double head, out double[] girths)
+        {
+            girths = kit.Own?.Girths ?? StandardGirth;
+            if (kit.Own == null) return Bind(kit.Body, out head);
+            head = kit.Own.Head;
+            return Frames(kit.Own.Rows, kit.Own.Neck, kit.Own.Head, kit.Own.Forearm, kit.HeightM);
+        }
+
+        private static BoneFrame[] Standard() => Frames(StandardRows, StandardNeck, StandardHead, StandardForearm, StandardHeight);
+
+        private static BoneFrame[] Frames(double[] rows, double neck, double head, double forearm, double height)
         {
             var frames = new BoneFrame[Rig.BoneCount];
-            D3 At(int i) => new D3(StandardRows[i], StandardRows[i + 1], StandardRows[i + 2]);
+            D3 At(int i) => new D3(rows[i], rows[i + 1], rows[i + 2]);
             for (int bone = 0; bone < Rig.BoneCount; bone++)
                 frames[bone] = new BoneFrame { X = D3.Normalize(At(bone * 12)), Y = D3.Normalize(At(bone * 12 + 3)), Z = D3.Normalize(At(bone * 12 + 6)), Origin = At(bone * 12 + 9) };
             void Ends(int bone, int next) => frames[bone].End = frames[next].Origin;
@@ -55,29 +66,29 @@ namespace Hacs.Viewer
             Ends(Rig.Pelvis, Rig.Spine);
             Ends(Rig.Spine, Rig.Chest);
             Ends(Rig.Chest, Rig.Neck);
-            Reaches(Rig.Neck, StandardNeck * 0.55);
-            Reaches(Rig.Head, StandardHead);
+            Reaches(Rig.Neck, neck * 0.55);
+            Reaches(Rig.Head, head);
             Ends(Rig.LClavicle, Rig.LUpperArm);
             Ends(Rig.LUpperArm, Rig.LForearm);
-            Reaches(Rig.LForearm, StandardForearm);
+            Reaches(Rig.LForearm, forearm);
             Ends(Rig.RClavicle, Rig.RUpperArm);
             Ends(Rig.RUpperArm, Rig.RForearm);
-            Reaches(Rig.RForearm, StandardForearm);
+            Reaches(Rig.RForearm, forearm);
             Ends(Rig.LThigh, Rig.LShin);
             Ends(Rig.LShin, Rig.LFoot);
-            Reaches(Rig.LFoot, 0.16 * StandardHeight / 1.8);
+            Reaches(Rig.LFoot, 0.16 * height / 1.8);
             Ends(Rig.RThigh, Rig.RShin);
             Ends(Rig.RShin, Rig.RFoot);
-            Reaches(Rig.RFoot, 0.16 * StandardHeight / 1.8);
+            Reaches(Rig.RFoot, 0.16 * height / 1.8);
             return frames;
         }
 
-        /// <summary>How much wider the man is than the standard at each of the rig's bones (his neck, shoulders and feet: the same).</summary>
-        public static double[] GirthOf(BodyRecord body)
+        /// <summary>How much wider the man is than the body a kit was made on (<paramref name="on"/>: its five girths; null, the standard's) at each of the rig's bones (his neck, shoulders and feet: the same).</summary>
+        public static double[] GirthOf(BodyRecord body, double[] on = null)
         {
             var girth = new double[Rig.BoneCount];
             for (int bone = 0; bone < girth.Length; bone++) girth[bone] = 1;
-            double Of(int segment, int standard) => body.SkinRadius(segment) > 0 ? body.SkinRadius(segment) / StandardGirth[standard] : 1;
+            double Of(int segment, int standard) => body.SkinRadius(segment) > 0 ? body.SkinRadius(segment) / (on ?? StandardGirth)[standard] : 1;
             girth[Rig.Pelvis] = girth[Rig.Spine] = girth[Rig.Chest] = Of(BodyRecord.TrunkSegment, 0);
             girth[Rig.LUpperArm] = Of(BodyRecord.LUpperArmSegment, 1);
             girth[Rig.RUpperArm] = Of(BodyRecord.RUpperArmSegment, 1);
