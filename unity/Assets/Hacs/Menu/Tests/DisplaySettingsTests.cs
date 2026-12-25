@@ -32,6 +32,7 @@ namespace Hacs.Menu.Tests
             foreach (DisplaySetting s in DisplaySettings.All) keys.Add(s.PrefKey);
             Assert.That(keys, Is.EqualTo(new[]
             {
+                "anatomical-warfare.brightness", "anatomical-warfare.softFlashes",
                 "anatomical-warfare.quality", "anatomical-warfare.dynamicResolution", "anatomical-warfare.motionBlur", "anatomical-warfare.cloth",
                 "anatomical-warfare.cameraBreath", "anatomical-warfare.cameraView", "anatomical-warfare.fightControls",
             }));

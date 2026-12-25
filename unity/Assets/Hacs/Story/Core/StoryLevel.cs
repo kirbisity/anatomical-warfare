@@ -122,6 +122,11 @@ namespace Hacs.Story
         public string Id;
         public readonly List<string> At = new List<string>();
         public bool Gates;
+        /// <summary>What the player wears once he has it (an outfit and its design); null: it is carried and not worn.</summary>
+        public string Wears;
+        public int WearsDesign;
+        /// <summary>The man of the place who carries it: in a world it is taken from him, wherever he is (StoryStage.OnAMan). Null: it lies at its spots.</summary>
+        public string Carrier;
     }
 
     /// <summary>A deed done in one place, which sets one fact.</summary>
@@ -131,6 +136,50 @@ namespace Hacs.Story
         public string At;
         public StoryNeeds Needs;
         public string Sets;
+        /// <summary>The man of the place it is done to (the hand finds him wherever he stands); null: it is done at its spot.</summary>
+        public string Of;
+        /// <summary>What does it: the player's hand, or that man's death by any hand (in a world it is never offered then; it comes true when he dies).</summary>
+        public string By = Hand;
+        public const string Hand = "hand", Death = "death";
+        /// <summary>The fact it undoes (a freed man killed is not free).</summary>
+        public string Clears;
+        /// <summary>Done, that man comes along with the player.</summary>
+        public bool Follows;
+        /// <summary>The line told when it is done; null: none.</summary>
+        public string Say;
+    }
+
+    /// <summary>Something to look at or to read: its text is the word "look." + id, its name in the list of what was found "look." + id + ".name".</summary>
+    public sealed class StoryLook
+    {
+        public string Id;
+        /// <summary>"look" or "read".</summary>
+        public string Kind;
+        /// <summary>The man of the place it is on; null: it has a spot.</summary>
+        public string Of;
+        public StoryNeeds Needs;
+    }
+
+    /// <summary>A line of an ending's card: told where all it asks is true of the run (its facts, its marks, whether one who only serves was killed, the falls).</summary>
+    public sealed class StoryCard
+    {
+        public string Word;
+        public StoryNeeds Needs;
+        public readonly List<string> Marks = new List<string>();
+        public readonly List<string> NotMarks = new List<string>();
+        public bool? Served;
+        public bool Fell;
+
+        public bool Told(StoryFacts facts, string tide)
+        {
+            if (!Needs.Met(facts, tide) || (Fell && facts.Deaths == 0)) return false;
+            for (int i = 0; i < Marks.Count; i++) if (!facts.Marks.Contains(Marks[i])) return false;
+            for (int i = 0; i < NotMarks.Count; i++) if (facts.Marks.Contains(NotMarks[i])) return false;
+            if (Served == null) return true;
+            bool harmed = false;
+            foreach (string mark in facts.Marks) harmed |= mark.StartsWith("serves.", StringComparison.Ordinal);
+            return harmed == Served.Value;
+        }
     }
 
     /// <summary>An ending: read from the facts where the story is left (`At`), unless a fuller one's facts hold.</summary>
@@ -140,6 +189,8 @@ namespace Hacs.Story
         public readonly List<string> At = new List<string>();
         public StoryNeeds Needs;
         public StoryNeeds Unless;
+        /// <summary>What its card says, in order; each line only where it is true.</summary>
+        public readonly List<StoryCard> Card = new List<StoryCard>();
     }
 
     /// <summary>Something told or set on the way into an area, once or each time.</summary>
@@ -166,6 +217,10 @@ namespace Hacs.Story
         public readonly List<string> StayDead = new List<string>();
         /// <summary>The facts a rest undoes (the gate is shut again behind the relief).</summary>
         public readonly List<string> RestResets = new List<string>();
+        /// <summary>Whether the story is left by the player's own act at a leaving place (true), or ends as he comes where it can (false).</summary>
+        public bool LeaveAsks;
+        /// <summary>Whether a rest tells the tide it has turned to (the words "tide.&lt;name&gt;").</summary>
+        public bool TideSays;
         /// <summary>Whether doors with a key lock again at a rest. A door opened from its own side stays open.</summary>
         public bool RestRelocks;
         /// <summary>"last_fire" or "start".</summary>
@@ -213,6 +268,7 @@ namespace Hacs.Story
         public readonly List<string> Flags = new List<string>();
         public readonly List<StoryAction> Actions = new List<StoryAction>();
         public readonly List<StoryEnding> Ends = new List<StoryEnding>();
+        public readonly List<StoryLook> Looks = new List<StoryLook>();
         public readonly List<StoryTrigger> Triggers = new List<StoryTrigger>();
         public readonly OrderedMap<string, List<string>> Ways = new OrderedMap<string, List<string>>();
         public readonly OrderedMap<string, List<string>> Loops = new OrderedMap<string, List<string>>();
@@ -259,6 +315,8 @@ namespace Hacs.Story
             if (s.Has("dead_stay_dead")) set.DeadStayDead = s["dead_stay_dead"].Bool();
             if (s.Has("stay_dead")) Texts(s["stay_dead"], set.StayDead);
             if (s.Has("rest_resets")) Texts(s["rest_resets"], set.RestResets);
+            if (s.Has("leave_asks")) set.LeaveAsks = s["leave_asks"].Bool();
+            if (s.Has("tide_says")) set.TideSays = s["tide_says"].Bool();
             if (s.Has("rest_relocks")) set.RestRelocks = s["rest_relocks"].Bool();
             if (s.Has("death_returns_to")) set.DeathReturnsTo = s["death_returns_to"].Text();
             if (s.Has("rest_moves")) Texts(s["rest_moves"], set.RestMoves); else { set.RestMoves.Add("bell"); set.RestMoves.Add("tide"); }
@@ -298,7 +356,8 @@ namespace Hacs.Story
                 for (int i = 0; i < root["items"].Count; i++)
                 {
                     DataNode it = root["items"][i];
-                    var item = new StoryItem { Id = it["id"].Text(), Gates = !it.Has("gates") || it["gates"].Bool() };
+                    var item = new StoryItem { Id = it["id"].Text(), Gates = !it.Has("gates") || it["gates"].Bool(), Carrier = it.Has("carrier") ? it["carrier"].Text() : null };
+                    if (it.Has("wears")) { item.Wears = it["wears"][0].Text(); item.WearsDesign = (int)it["wears"][1].Number(); }
                     Texts(it["at"], item.At);
                     level.Items.Add(item);
                 }
@@ -307,7 +366,8 @@ namespace Hacs.Story
                 for (int i = 0; i < root["actions"].Count; i++)
                 {
                     DataNode ac = root["actions"][i];
-                    level.Actions.Add(new StoryAction { Id = ac["id"].Text(), At = ac["at"].Text(), Needs = StoryNeeds.Of(ac.Has("needs") ? ac["needs"] : null), Sets = ac["sets"].Text() });
+                    level.Actions.Add(new StoryAction { Id = ac["id"].Text(), At = ac["at"].Text(), Needs = StoryNeeds.Of(ac.Has("needs") ? ac["needs"] : null), Sets = ac["sets"].Text(), Of = ac.Has("of") ? ac["of"].Text() : null, By = ac.Has("by") ? ac["by"].Text() : StoryAction.Hand,
+                        Clears = ac.Has("clears") ? ac["clears"].Text() : null, Follows = ac.Has("follows") && ac["follows"].Bool(), Say = ac.Has("say") ? ac["say"].Text() : null });
                 }
             if (root.Has("ends"))
                 for (int i = 0; i < root["ends"].Count; i++)
@@ -315,7 +375,22 @@ namespace Hacs.Story
                     DataNode e = root["ends"][i];
                     var end = new StoryEnding { Id = e["id"].Text(), Needs = StoryNeeds.Of(e.Has("needs") ? e["needs"] : null), Unless = e.Has("unless") ? StoryNeeds.Of(e["unless"]) : null };
                     Texts(e["at"], end.At);
+                    if (e.Has("card"))
+                        for (int k = 0; k < e["card"].Count; k++)
+                        {
+                            DataNode c = e["card"][k];
+                            var line = new StoryCard { Word = c["say"].Text(), Needs = StoryNeeds.Of(c.Has("needs") ? c["needs"] : null), Served = c.Has("served") ? c["served"].Bool() : (bool?)null, Fell = c.Has("fell") && c["fell"].Bool() };
+                            if (c.Has("marks")) Texts(c["marks"], line.Marks);
+                            if (c.Has("not_marks")) Texts(c["not_marks"], line.NotMarks);
+                            end.Card.Add(line);
+                        }
                     level.Ends.Add(end);
+                }
+            if (root.Has("looks"))
+                for (int i = 0; i < root["looks"].Count; i++)
+                {
+                    DataNode l = root["looks"][i];
+                    level.Looks.Add(new StoryLook { Id = l["id"].Text(), Kind = l["kind"].Text(), Of = l.Has("of") ? l["of"].Text() : null, Needs = StoryNeeds.Of(l.Has("needs") ? l["needs"] : null) });
                 }
             if (root.Has("triggers"))
                 for (int i = 0; i < root["triggers"].Count; i++)

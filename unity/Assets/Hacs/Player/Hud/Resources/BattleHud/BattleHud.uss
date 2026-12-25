@@ -207,3 +207,26 @@
 .option:hover { border-color: var(--gold); color: var(--fg); }
 .option.on { background-color: rgba(216, 178, 94, 0.18); color: var(--gold); }
 .narrow .pause-side, .low .pause-side { display: none; }
+
+/* a story's pause (BattleHud.Story.cs): what he carries, what he has read, the question before a night is begun again */
+.story-steel { font-size: 14px; color: var(--muted); }
+.bh .story-steel { margin-bottom: 12px; }
+.story-item { font-size: 18px; color: var(--fg); white-space: normal; }
+.bh .story-item { margin-bottom: 7px; }
+.bh .story-found { margin-bottom: 20px; max-width: 720px; }
+.story-found-name { -unity-font-definition: var(--title); font-size: 23px; color: var(--gold); white-space: normal; }
+.story-found-text { font-size: 15.5px; color: var(--soft); white-space: normal; }
+.bh .story-found-text { margin-top: 4px; }
+.story-ask { align-items: center; justify-content: center; }
+.story-ask-box { width: 480px; max-width: 92%; padding: 24px; }
+.story-asked { font-size: 17px; color: var(--fg); white-space: normal; }
+.bh .story-asked { margin-bottom: 18px; }
+/* told in the dark: no gold, bone on black */
+.still { background-color: rgba(0, 0, 0, 0.88); }
+.still .gold, .still .story-found-name, .still .row-title { color: rgb(150, 146, 138); }
+.still .name { color: rgb(184, 179, 168); }
+.still .plate { background-color: rgba(4, 4, 5, 0.96); border-color: rgba(184, 179, 168, 0.16); }
+.still .story-item, .still .story-found-text, .still .story-asked { color: rgb(160, 156, 147); }
+.still .bh-button { color: rgb(160, 156, 147); background-color: rgba(4, 4, 5, 0.92); border-color: rgba(184, 179, 168, 0.18); }
+.still .bh-button.primary, .still .bh-button.on { color: rgb(214, 209, 197); background-color: rgba(48, 46, 43, 0.95); border-color: rgba(184, 179, 168, 0.5); }
+.still .bh-button.primary .cap, .still .bh-button.on .cap { color: rgb(184, 179, 168); border-color: rgba(184, 179, 168, 0.4); background-color: rgba(0, 0, 0, 0); }

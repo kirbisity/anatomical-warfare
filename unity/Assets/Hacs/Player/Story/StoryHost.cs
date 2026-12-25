@@ -41,6 +41,9 @@ namespace Hacs.Player
             Settings["dunnottar"] = new StorySetting
             {
                 Place = DunnottarPlace, Hour = "night", Weather = "rain", RainNight = 0.22f, Coast = StoryGround.Coast, Night = Night, Ground = Ground,
+                Name = new Localized("Dunnottar", "邓诺特城堡"), When = new Localized("March 1652 · Dunnottar Castle, Scotland", "一六五二年三月 · 苏格兰，邓诺特城堡"), Picture = "dunnottar",
+                About = new Localized("The last castle in Scotland still holding for the King, on its rock in the winter sea. The army around it has one more night of rain to keep watch in.",
+                    "苏格兰最后一座仍为国王坚守的城堡，矗立在冬日海中的岩石上。围城的军队还要在雨中守望一夜。"),
                 Title = "Dunnottar", Line = "March 1652. The last castle holding for the King. The first night.",
             };
         }
@@ -230,16 +233,8 @@ namespace Hacs.Player
             StoryStep step = view.Own != null && view.Own.Fighter == who ? view.Own : view.Steps == null ? null : Array.Find(view.Steps, s => s.Fighter == who);
             if (step == null) return 0;
             ground = step.Ground;
-            surface = SurfaceOf(ground);
+            surface = StoryScore.Foot(ground);
             return step.Reach;
-        }
-
-        // The footsteps there are for a named ground: bones the driest and sharpest of them. (null: what the simulation has under his foot)
-        private static string SurfaceOf(string ground)
-        {
-            if (ground == null) return null;
-            bool Named(string word) => ground.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0;
-            return Named("bone") ? "tile" : Named("gravel") || Named("shingle") ? "stone" : Named("turf") || Named("grass") ? "grass" : Named("sand") ? "sand" : Named("earth") || Named("soft") ? "earth" : null;
         }
 
         /// <summary>The steps so far, by whose and on what ground: how many came, how many were heard, how many sounded and how loud at the ear in the mean; null before any.</summary>
@@ -266,6 +261,8 @@ namespace Hacs.Player
             stood.AddComponent<StoryGround>().Story = Playing;
             stood.AddComponent<StoryScreen>().Story = Playing;
             if (Setting(Playing).Cards) stood.AddComponent<StoryCards>().Story = Playing;
+            stood.AddComponent<StoryAudio>().Story = Playing;
+            stood.AddComponent<StoryWater>().Story = Playing;
         }
 
         internal static string Quote(string s)

@@ -55,59 +55,20 @@ def steps(name, x0, z0, x1, z1, y0, y1, width, rise=0.19, hang=0.4, base=None, s
 def hole(kind, name, x, z, y0, y1, width, facing, lit=0.0): DRESS.append(O(kind=kind, id=name, at=[r4(x), r4(z)], y=[r4(y0), r4(y1)], width=width, facing=facing, lit=lit))
 def roof(name, x0, x1, z0, z1, eave, ridge, axis, chimneys=()):
     DRESS.append(O(kind="roof", id=name, at=[(x0 + x1) / 2, (z0 + z1) / 2], size=[x1 - x0, z1 - z0], eave=eave, ridge=ridge, axis=axis, crowsteps=True, stone="slate", chimneys=[[r4(v) for v in c] for c in chimneys]))
-def quoins(name, x0, x1, z0, z1, y0, y1): DRESS.append(O(kind="quoins", id=name, at=[r4((x0 + x1) / 2), r4((z0 + z1) / 2)], size=[r4(x1 - x0), r4(z1 - z0)], y=[y0, y1]))
+def quoins(name, x, z, dx, dz, y0, y1):
+    """A dressed corner at (x, z), the kit's form: (dx, dz) the two ways out of the corner, each -1 or 1."""
+    DRESS.append(O(kind="quoins", id=name, at=[x, z], y=[y0, y1], size=[dx, dz]))
 def dress(**piece): DRESS.append(O(piece))
 E, N, W, S = 0.0, math.pi / 2, math.pi, -math.pi / 2
 
 # ---- The rock and what is cut out of it ------------------------------------------------------------------------------------------------------
-class Rock:
-    """A mass standing from B up to `top` over a rectangle, with boxes of air cut out of it."""
-    def __init__(self, name, x0, x1, z0, z1, top, stone="rock"):
-        self.name, self.stone, self.cells = name, stone, [((x0, x1, z0, z1), [(B, top)])]
-    def cut(self, x0, x1, z0, z1, y0, y1):
-        cells = []
-        for (a0, a1, c0, c1), spans in self.cells:
-            i0, i1, k0, k1 = max(a0, x0), min(a1, x1), max(c0, z0), min(c1, z1)
-            if i1 - i0 < 1e-4 or k1 - k0 < 1e-4 or all(t <= y0 + 1e-6 or b >= y1 - 1e-6 for b, t in spans): cells.append(((a0, a1, c0, c1), spans)); continue
-            if i0 - a0 > 1e-4: cells.append(((a0, i0, c0, c1), spans))
-            if a1 - i1 > 1e-4: cells.append(((i1, a1, c0, c1), spans))
-            if k0 - c0 > 1e-4: cells.append(((i0, i1, c0, k0), spans))
-            if c1 - k1 > 1e-4: cells.append(((i0, i1, k1, c1), spans))
-            left = []
-            for b, t in spans:
-                if t <= y0 or b >= y1: left.append((b, t)); continue
-                if b < y0 - 1e-4: left.append((b, y0))
-                if t > y1 + 1e-4: left.append((y1, t))
-            cells.append(((i0, i1, k0, k1), left))
-        self.cells = cells
-    def stair(self, name, x0, z0, x1, z1, y0, y1, width, high=2.3, rise=0.19, proof=True):
-        """A stair cut from (x0, z0) at y0 to (x1, z1) at y1, along x or z: each tread its own height of air."""
-        if y1 < y0: x0, z0, x1, z1, y0, y1 = x1, z1, x0, z0, y1, y0
-        n = max(1, int(round((y1 - y0) / rise))); dx, dz = (x1 - x0) / n, (z1 - z0) / n
-        for i in range(n):
-            floor = y0 + (y1 - y0) * (i + 1) / n
-            ax, az = x0 + dx * i, z0 + dz * i; bx, bz = ax + dx, az + dz
-            if abs(dx) > abs(dz): self.cut(min(ax, bx), max(ax, bx), z0 - width / 2, z0 + width / 2, floor, floor + high)
-            else: self.cut(x0 - width / 2, x0 + width / 2, min(az, bz), max(az, bz), floor, floor + high)
-        if proof: STEPS.append(O(id=name, foot=[r4(x0), r4(z0), r4(y0)], head=[r4(x1), r4(z1), r4(y1)], width=width, steps=n))
-    def write(self):
-        # (neighbours of the same height joined, so that the stairs' cuts do not shred the mass)
-        cells = [(tuple(round(v, 6) for v in r), tuple((round(b, 4), round(t, 4)) for b, t in s)) for r, s in self.cells if s]
-        joined = True
-        while joined:
-            joined = False
-            for (lo, hi, k0, k1) in ((0, 1, 2, 3), (2, 3, 0, 1)):
-                by = collections.defaultdict(list)
-                for r, s in cells: by[(r[k0], r[k1], s)].append(r)
-                cells = []
-                for (a, b, s), rects in by.items():
-                    rects.sort(key=lambda r: r[lo]); run = list(rects[0])
-                    for r in rects[1:]:
-                        if abs(r[lo] - run[hi]) < 1e-4: run[hi] = r[hi]; joined = True
-                        else: cells.append((tuple(run), s)); run = list(r)
-                    cells.append((tuple(run), s))
-        for (x0, x1, z0, z1), spans in cells:
-            for b, t in spans: slab(self.name, x0, x1, z0, z1, t, b, self.stone)
+import rockcut
+def Rock(*box, **said): return rockcut.Rock(slab, STEPS, *box, **said)
+def ring(cx, cz, r, turns=30):
+    """A round room as boxes laid over each other, their edge in small steps that keep within r * (pi / 4 / turns) of the circle's own line."""
+    for i in range(turns):
+        a, b = math.pi / 2 * i / turns, math.pi / 2 * (i + 1) / turns
+        yield cx - r * (math.cos(a) + math.cos(b)) / 2, cx + r * (math.cos(a) + math.cos(b)) / 2, cz - r * (math.sin(a) + math.sin(b)) / 2, cz + r * (math.sin(a) + math.sin(b)) / 2
 def eight(cx, cz, r):
     """An eight-sided room as four boxes laid over each other."""
     c = r * (math.sqrt(2) - 1)
@@ -139,9 +100,9 @@ rock.stair("lodging-stair", 180.6, LZ, 188.6, LZ, QY, MEET, 1.1); rock.cut(188.6
 rock.cut(200.9, 202.3, 19.9, 21.7, MEET, MEET + 2.2)          # to the cistern: a door in its side, above the water
 rock.cut(208, 212.6, 15.2, 16.8, MEET, MEET + 2.2); rock.cut(211.2, 212.6, 16.8, 24, MEET, MEET + 2.2)   # to the lower vault
 rock.stair("trap-steps", 211.9, 24, 211.9, 28.5, MEET, 39, 1.4); rock.cut(211.2, 215.9, 28.5, 30, 39, 41.2)
-# ---- The cistern: eight-sided, 15 across, 7.6 deep ------------------------------------------------------------------------------------------------
+# ---- The cistern: a round basin, 15 across, 7.6 deep ------------------------------------------------------------------------------------------------
 CX, CZ, CR, CY, WATER = 201.0, 29.0, 7.5, QY - 7.6, 40.4
-for b in eight(CX, CZ, CR): rock.cut(*b, CY, QY + 1)
+for b in ring(CX, CZ, CR): rock.cut(*b, CY, QY + 1)
 rock.cut(206.0, 209.9, 24, 25.4, CY, QY + 1)
 # ---- The cellars -------------------------------------------------------------------------------------------------------------------------------
 rock.cut(191, 209.6, 41, 48, KY, QY + 1); rock.stair("kitchen-steps", 199, 41, 199, 40, KY, QY, 1.4, rise=0.34, proof=False); rock.stair("pend-slope", 188.5, 48.5, 188.5, 40, KY, QY, 3.0, rise=0.25, proof=False)
@@ -166,7 +127,7 @@ for i in range(DROPS):
 wall("shaft-pillar", PX0 + CELL, PX0 + 2 * CELL, PZ0 + CELL, PZ0 + 2 * CELL, FOOT, UP - 0.1, "dressed")
 for i in range(4): slab("fallen-stones", 204.6, 206.0, 35.4 - 0.45 * (i + 1), 35.4 - 0.45 * i, 12.7 - 0.54 * (i + 1), HY, "rock")
 # the overflow: steps down inside the cistern's south side to the drain's door
-steps("cistern-steps", 209.9, 24.7, 202.4, 24.7, QY, MEET, 1.4, base=CY); slab("cistern-stand", 200.7, 202.4, 21.4, 25.4, MEET, CY, "dressed"); slab("cistern-stand", 202.4, 207, 21.4, 24.0, MEET, CY, "dressed")
+steps("cistern-steps", 209.9, 24.7, 202.4, 24.7, QY, MEET, 1.4, base=CY); slab("cistern-stand", 200.7, 202.4, 21.4, 25.4, MEET, CY, "dressed"); slab("cistern-stand", 202.4, 207, 21.4, 24.0, MEET, CY, "dressed"); slab("cistern-stand", 195.6, 200.7, 21.4, 24.01, MEET, CY, "dressed")
 # and on down under the water, the way it was drawn from and cleaned: whoever falls in climbs out by them
 steps("cistern-draw", 200.7, 24.7, 195.7, 24.7, MEET, CY, 1.4, rise=0.24, base=CY)
 # ---- The crag of the North-East Wing, out over the foot of the rock; the edges over the sea's cliffs (place-sea.json, to +43) --------------------------------
@@ -218,7 +179,9 @@ wall("kitchen-cross", 201.8, 202.6, 41, 44, KY, UP - 0.4); wall("kitchen-cross",
 # the service stair in the kitchens' east bay, greasy at hand height; the Great Chamber's floor is open over it, behind a screen
 SVX = 203.0
 steps("service-stair", 203.9, 41.7, 208.6, 41.7, KY, KY + 2.6, 1.2); slab("service-turn", 208.4, 209.6, 41, 43.7, KY + 2.6, KY + 2.2, "dressed"); steps("service-stair-2", 208.4, 43.05, 202.6, 43.05, KY + 2.6, UP, 1.2)
-slab("great-floor", 186.2, 209.6, 43.7, 48, UP, UP - 0.4, "timber"); slab("great-floor", 186.2, 202.6, 41, 43.7, UP, UP - 0.4, "timber"); slab("great-floor", 209.6, 211, 43, 48, UP, UP - 0.4, "timber"); wall("service-screen", SVX, 209.6, 43.7, 43.9, UP, UP + 2.4, "timber")
+slab("great-floor", 186.2, 209.6, 43.7, 48, UP, UP - 0.4, "timber"); slab("great-floor", 186.2, 202.6, 41, 43.7, UP, UP - 0.4, "timber"); slab("great-floor", 209.6, 211, 43, 48, UP, UP - 0.4, "timber"); wall("service-screen", SVX, 209.6, 43.7, 43.9, UP, UP + 1.1, "timber")   # (chest high: the hall is seen from the stair's head, and a man who stoops is not)
+# (what a man walks round and hides behind: drawn from these ids by the kit)
+slab("board-great", 192.2, 198.8, 44.25, 45.15, UP + 0.765, UP, "timber"); slab("board-kitchen", 193.6, 197.6, 43.4, 44.3, KY + 0.765, KY, "timber"); slab("tun-brewhouse", 217.85, 219.55, -0.65, 1.05, QY + 1.0, QY, "timber")
 opening("great-west", "z", NZ0, NZ1, WX1, 187.0, UP, EAVE, [(42.6, 44.0, UP, UP + 2.2), (45.4, 46.6, UP + 3.0, EAVE)]); opening("great-east", "z", NZ0, NZ1, 209.6, 211.0, UP, EAVE, [(46.4, 47.6, UP, UP + 2.1)])
 slab("roof-floor-north", 187.4, 211, NZ0, NZ1, LEADS, EAVE, "slate"); slab("roof-floor-north", 186.2, 187.4, NZ0, 45.2, LEADS, EAVE, "slate"); slab("roof-floor-north", 186.2, 187.4, 46.8, NZ1, LEADS, EAVE, "slate"); slab("turret-top", 186.2, 187.4, 45.2, 46.8, LEADS - 0.2, EAVE, "slate")
 wall("roof-mass-north", 188.4, 209.6, NZ0 + 0.4, 46.4, LEADS, 58.6, "slate"); roof("north-roof", 188.4, 209.6, NZ0, 46.6, LEADS, 60.0, "x", [(188.9, 43.3, 62), (209.1, 43.3, 62)])
@@ -273,7 +236,10 @@ slab("green-step", 169.4, 171.4, 50, 51.3, 47, KY - 1.4, "rubble"); steps("green
 opening("water-gate", "z", 50.0, 53.4, 185.4, 186.2, KY, KY + 3.4, [(50.9, 52.5, KY, KY + 2.5)], "dressed")
 steps("postern-stair", 150.2, 52.35, 162, 52.35, 38, KY, 2.0); slab("postern-stand", 148.0, 150.2, 50, 53.4, 38, 37, "rubble"); wall("postern-stair-side", 150.2, 162, 50.8, 51.3, 37, KY + 1.0)
 opening("postern-yett-wall", "z", 50, 53.9, 148, 148.5, 38, 41, [(51.2, 52.6, 38, 40.2)], "dressed")
-quoins("west-quoins", WX0, WX1, WZ0, NZ1, QY, EAVE); quoins("silver-quoins", WX0, SX1, VZ0, VZ1, QY, 53.4); quoins("wing-quoins", 211, 222, 42, 57, KY, EAVE); quoins("east-quoins", EX0, EX1, EZ0, EZ1, QY, 49.6)
+# (only the corners that stand free: the ranges run into one another at the rest. Before, each was written as a box's middle and size, which the kit reads as
+# one corner in the middle of the range: a stack of dressed stones 30 m long stood in the gallery)
+quoins("west-quoins", WX0, NZ1, -1, 1, QY, EAVE); quoins("silver-quoins", WX0, VZ0, -1, -1, QY, 53.4); quoins("silver-quoins", SX1, VZ0, 1, -1, QY, 53.4); quoins("silver-quoins", SX1, VZ1 + T, 1, 1, QY, 53.4)
+quoins("wing-quoins", 211, 57, -1, 1, UP, EAVE); quoins("wing-quoins", 222, 57, 1, 1, KY, EAVE); quoins("wing-quoins", 222, 42, 1, -1, 49.0, EAVE); quoins("east-quoins", EX1, EZ0, 1, -1, QY, 49.6)
 dress(kind="rockwrap", id="wing-crag-wrap", at=[216, 52.75], size=[12, 8.5], y=[0, KY], sides="nwe", out=0.6, width=1.5)
 
 # =====================================================================================================================================
@@ -307,10 +273,11 @@ place["doors"] = [O(link="watergate-postern", at=[148.25, 51.9], size=[0.5, 1.4]
                   O(link="greatchamber-litroom", at=[213.2, 49.1], size=[1.2, 0.4], bottom=UP, top=UP + 2.1),
                   O(link="lowvault-drain", at=[214.0, 29.25], size=[0.4, 1.5], bottom=39, top=41.2, stone="flags")]
 def spot(kind, id, x, z, y, **more): s = O(kind=kind, id=id, at=[x, z], y=y); s.update(more); return s
-place["spots"] = [spot("rest", "kitchen", 195.4, 45.6, KY), spot("take", "bowl", 192.6, 43, KY, area="kitchen"), spot("take", "ring", 217.5, 21, QY, area="eastrange"), spot("take", "ring", 199, 33, HY, area="sump")] + \
-                 [spot("act", k, TX - 3, TZ, HY, reach=2.2) for k in ("kill", "free", "leave_branks")] + \
+place["spots"] = [spot("rest", "kitchen", 195.4, 45.6, KY), spot("take", "bowl", 192.6, 43, KY, area="kitchen")] + \
+                 [spot("act", k, TX - 3, TZ, HY, reach=2.2) for k in ("leave_branks",)] + \
                  [spot("open", "watergate-postern", 149.4, 51.9, 38, area="watergate"), spot("open", "eastrange-whigs", 217.2, 23.0, QY, area="eastrange"), spot("open", "eastrange-whigs", 217.2, 26.0, KY, area="whigs"),
                   spot("open", "greatchamber-litroom", 213.2, 47.8, UP, area="greatchamber"), spot("open", "greatchamber-litroom", 213.2, 50.4, UP, area="litroom"), spot("open", "lowvault-drain", 215.4, 29.25, 39, area="lowvault")]
+# (the ring hangs at the Sergeant's belt, the lock is on the man in the Hole: level.json names them, the hand finds them)
 # How it sounds under a foot. The household's boards talk, the gallery's most of all, but for a strip along its joists' ends; straw and turf keep quiet.
 place["noise"] = [box(186.2, 213, -3, 40, 44.5, 46.5, name="wet cobble stone", loud=1.2), box(158, 178.5, 4, 50, 46, 48.5, name="lawn grass", loud=0.6),
                   box(179.4, 185.3, 2.9, 39.1, 49.7, 51, name="gallery boards", loud=2.0), box(179.4, 180.3, 2.9, 39.1, 49.7, 51, name="gallery boards over the wall's head", loud=0.9),
@@ -357,6 +324,10 @@ man("cook", "kitchen", SV, 197.4, KY, 46.4, N, "scotsFolk", 9, "Bessie the cook"
 for i, (z, o, d, n) in enumerate([(28.5, "scotsGarrison", 9, "An unpaid soldier"), (30.4, "scotsFolk", 1, "An unpaid soldier"), (32.2, "scotsFolk", 3, "An unpaid soldier"), (38.2, "scotsFolk", 2, "An unpaid soldier"), (39.6, "scotsFolk", 4, "A fisher of the haven"), (36.6, "scotsFolk", 1, "A one-eyed trooper")]):
     man("held-%d" % (i + 1), "whigs", PR, 219.4, KY, z, W, o, d, n, kind="servant")
 man("brother", "sump", "noname", TX - 3.4, HY, TZ, E, "scotsBranks", 0, "A man in the branks", "unskilled", kind="thing")
+# At the feeding bell (low water, one bell in four) the Sergeant is down in the Hole with the bowl, a lantern by him.
+[m for m in M if m["id"] == "sergeant"][0].update(hours=[O(bells=[1, 5], area="sump", post=[TX - 0.6, HY, TZ + 3.4], facing=-2.4)])
+# The man in the branks is John Mill of the garrison: freed, he is seen to be.
+[m for m in M if m["id"] == "brother"][0].update(freed=O(outfit=["scotsFolk", 3], name="John Mill"))
 place["men"] = M
 place["dress"], place["ladders"] = DRESS, LADDERS
 D = lambda k: r4(mid[k] - 0.6)
@@ -377,5 +348,9 @@ place["proof"] = O(
            way("eastcliff-whigs", 44, (222.75, 27.6), (222.75, 25.9), (218, 25.9))],
     # one way only: down by drops of more than a step up and less than a man's reach down
     drops=[way("litroom-sump", UP, (217.4, 51), (217.4, 47), *SHAFT, (206.2, 44.75), (205.3, 44.6), (205.3, 33.2), (203, 32))], flights=STEPS)
+# ---- What stands in the house and is only seen: beds, boards, casks, cloaks, straw, the court's cobbles, the cistern's cope, the rock's faces to the sea
+# (dunnottar_palace_dress.py; it proves every piece out of the ways, the patrols and the posts above)
+import dunnottar_palace_dress
+place["dress"] = DRESS + dunnottar_palace_dress.dress(G, place, dict(QY=QY, KY=KY, UP=UP, HY=HY, EAVE=EAVE, MEET=MEET, WATER=WATER, rooms=rooms, mid=mid, WORN=WORN, cistern=(CX, CZ, CR), eight=eight, round=CR, IX0=IX0))
 with open(out + "/place-palace.json", "w", encoding="utf-8", newline="\n") as f: json.dump(place, f, ensure_ascii=False, indent=1); f.write("\n")
 print("dunnottar palace:", len(G), "solids (", sum(1 for g in G if g["id"] == "palace-rock"), "of the rock ),", len(STEPS), "flights,", len(M), "men,", len(SHAFT), "ledges in the shaft")

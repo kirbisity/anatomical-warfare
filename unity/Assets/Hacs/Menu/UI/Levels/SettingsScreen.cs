@@ -181,6 +181,8 @@ namespace Hacs.Menu.UI
                 Bind();
             });
             row.name = "row-" + setting.Id;
+            // (the brightness by its test picture, between the note that says what to see and the steps)
+            if (setting == DisplaySettings.Brightness) row.Insert(row.childCount - 1, new BrightnessMarks(held) { style = { marginBottom = 12 } });
             return row;
         }
 

@@ -51,10 +51,11 @@ namespace Hacs.Story.Tests
             return played;
         }
 
-        private static void Tick(Played played, int ticks, string keys = null)
+        private static void Tick(Played played, int ticks, string keys = null, bool paused = false)
         {
             var o = new HrplWriter(256);
-            double dt = HostSpec.MostSteps * SimStep.Step;
+            // (paused: the viewer sends its ticks still, of no seconds)
+            double dt = paused ? 0 : HostSpec.MostSteps * SimStep.Step;
             for (int i = 0; i < ticks; i++)
             {
                 byte[] json = Encoding.UTF8.GetBytes("{\"view\":{\"eye\":[-30,0],\"at\":[-26,0],\"half\":0.6}" + (i == 0 && keys != null ? "," + keys : "") + "}");
@@ -161,6 +162,56 @@ namespace Hacs.Story.Tests
             Assert.That(played.Link.Current.Prompt, Is.Not.EqualTo(new[] { "act.take", "item.coat" }));
         }
 
+        /// <summary>Leave keeps the night exactly as it stands: asked for as the pause opens, it is answered while the fight is held.</summary>
+        [Test]
+        public void LeaveKeepsTheNightAsItStands_AnsweredWhileThePauseHoldsTheFight()
+        {
+            Played played = Start("yard");
+            StorySpot coat = played.Game.Run.Stage.Place.Spots.Find(s => s.Kind == "take" && s.Id == "coat");
+            Put(played, coat.At[0] + 0.5, coat.At[1]);
+            Tick(played, 1);
+            played.Link.RequestAct();
+            Tick(played, 2);
+            double held = played.Game.Run.Stage.World.Time;
+            int asked = played.Link.Current.LeftAsked;
+            played.Link.RequestLeft();
+            Tick(played, 2, null, true);
+            Assert.That(played.Errors, Is.Empty);
+            Assert.That(played.Game.Run.Stage.World.Time, Is.EqualTo(held), "the fight is held");
+            Assert.That(played.Link.Current.LeftAsked, Is.EqualTo(asked + 1));
+            string left = played.Link.Current.Left;
+            Assert.That(left, Is.Not.Null);
+            double[] stood = (double[])played.Game.Run.Stage.World.Fighters[0].X.Clone();
+
+            Played back = Start("yard", left);
+            Assert.That(back.Errors, Is.Empty);
+            Assert.That(back.Game.Run.Facts.Held, Does.Contain("coat"), "what he carried");
+            Assert.That(back.Game.Run.Stage.World.Fighters[0].X, Is.EqualTo(stood), "where he stood");
+        }
+
+        /// <summary>The last fire is never overwritten by the kept night: it rides inside it, and is the save the screen has again as soon as the kept night is loaded, so that night is used once.</summary>
+        [Test]
+        public void TheLastFireIsNeverOverwrittenByTheKeptNight_WhichIsUsedOnce()
+        {
+            Played played = Start("yard");
+            string fire = played.Link.Current.Save;
+            StorySpot coat = played.Game.Run.Stage.Place.Spots.Find(s => s.Kind == "take" && s.Id == "coat");
+            Put(played, coat.At[0] + 0.5, coat.At[1]);
+            Tick(played, 1);
+            played.Link.RequestAct();
+            Tick(played, 2);
+            played.Link.RequestLeft();
+            Tick(played, 1, null, true);
+            Assert.That(played.Link.Current.Save, Is.EqualTo(fire), "leaving is no fire");
+
+            Played back = Start("yard", played.Link.Current.Left);
+            StoryView view = back.Link.Current;
+            Assert.That(view.Saves, Is.EqualTo(1), "the screen writes it down");
+            Assert.That(view.Save, Is.EqualTo(fire), "the last fire's, not the night just used");
+            Played again = Start("yard", view.Save);
+            Assert.That(again.Game.Run.Facts.Held, Does.Not.Contain("coat"), "back to the last fire is before the coat");
+        }
+
         [Test]
         public void ARestBeginsTheBoutAgainRoundTheFireAndSaves()
         {
@@ -243,11 +294,11 @@ namespace Hacs.Story.Tests
             Tick(played, 10);
             Assert.That(played.Errors, Is.Empty);
             World world = played.Game.Run.Stage.World;
-            Assert.That(world.Fighters.Count, Is.EqualTo(54));
+            Assert.That(world.Fighters.Count, Is.EqualTo(67));
             Assert.That(world.Rules.Rain, Is.True, "the night's rain is the world's rule: wet powder by the simulation's own chances");
             Assert.That(played.Game.Run.Stage.Place.Men.FindAll(m => m.Preset == "dunnottarMatchlock").Count, Is.EqualTo(19), "the gunners are back at the gate and the loops");
             Assert.That(world.Fighters[0].X[P.Pelvis * 3 + 1], Is.EqualTo(48 + 0.95).Within(0.35), "he stands on the hill");
-            for (int i = 1; i < world.Fighters.Count; i++) Assert.That(world.Fighters[i].State, Is.EqualTo(played.Game.Run.Stage.Place.Men[i - 1].Sleeps ? "down" : "up"), "man " + i);
+            for (int i = 1; i < world.Fighters.Count; i++) Assert.That(world.Fighters[i].State, Is.EqualTo(played.Game.Run.Stage.Place.Men[i - 1].LiesDead ? "out" : played.Game.Run.Stage.Place.Men[i - 1].Sleeps ? "down" : "up"), "man " + i);
         }
 
         [Test]

@@ -33,6 +33,9 @@ namespace Hacs.Sim.Engine
         /// <summary>He has no footing and swims (a stage's water, Game/Level/StageWade.cs, sets it each step; nobody in a battle): his arms stroke (IntentFns.SwimPose).</summary>
         internal bool Swims;
 
+        /// <summary>A stage's man with nothing on his mind (Game/Level/StageCalm.cs sets it; nobody in a battle): standing he stands at ease however near the man he has not noticed is (IntentFns.EaseRest).</summary>
+        internal bool Calm;
+
         // The bodies a limp man lay on in his last step awake (Contacts.PushApart: another's trunk, shoulders or head under his), two at most,
         // and how long he has been awake since he was woken out of being gone (Solver.Rouse; s, NaN: never woken): asleep, he is held still
         // only while what holds him up is.

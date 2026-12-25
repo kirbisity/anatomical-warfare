@@ -64,6 +64,22 @@ namespace Hacs.Viewer.Showcase.Places
         private readonly List<Vector3> _rocks = new List<Vector3>();
         private static readonly int WindId = Shader.PropertyToID("_SeaWind"), WayId = Shader.PropertyToID("_SeaWay");
 
+        /// <summary>The sea that stands now, or null.</summary>
+        public static PlaceSea Current { get; private set; }
+
+        private float _rise;
+        /// <summary>How far its surface stands over the level its coast was made for (m): a story's tide. 0 anywhere else.</summary>
+        public float Rise
+        {
+            get => _rise;
+            set
+            {
+                if (_root == null || Mathf.Abs(value - _rise) < 0.002f) return;
+                _rise = value;
+                _root.transform.localPosition = new Vector3(0f, value, 0f);
+            }
+        }
+
         public static PlaceSea Stand(CoastPlace coast, Transform parent)
         {
             PlaceLandscapeStage.WaterLook look = coast.What == CoastPlace.Plan.Dunnottar ? North : coast.Coast.Shore == CoastGround.Kind.Sand ? Sand : Blue;
@@ -102,6 +118,7 @@ namespace Hacs.Viewer.Showcase.Places
             sea.MakeBed(coast, look);
             sea.MakeSpray(coast, look);
             RenderPipelineManager.beginCameraRendering += sea.Drive;
+            Current = sea;
             return sea;
         }
 
@@ -197,7 +214,7 @@ namespace Hacs.Viewer.Showcase.Places
             for (int b = 0; b < bursts; b++)
             {
                 Vector3 p = at + along * (side * b * (2.2f + 2.6f * R())) + new Vector3(R() - 0.5f, 0f, R() - 0.5f) * 1.5f;
-                _due.Add(new Vector4(p.x, p.y, p.z, now + b * (0.18f + 0.3f * R())));
+                _due.Add(new Vector4(p.x, p.y + _rise, p.z, now + b * (0.18f + 0.3f * R())));
             }
         }
 
@@ -239,6 +256,7 @@ namespace Hacs.Viewer.Showcase.Places
         public void Dispose()
         {
             RenderPipelineManager.beginCameraRendering -= Drive;
+            if (ReferenceEquals(Current, this)) Current = null;
             if (_root != null) UnityEngine.Object.DestroyImmediate(_root);
             if (_mesh != null) UnityEngine.Object.DestroyImmediate(_mesh);
             if (_material != null) UnityEngine.Object.DestroyImmediate(_material);

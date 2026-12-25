@@ -90,6 +90,15 @@ namespace Hacs.Story
         public bool Sleeps;
         /// <summary>He follows the player's prints in the snow, from this many seconds after the night begins (StoryTracks); null: he does not.</summary>
         public double? Tracks;
+        /// <summary>He lies there dead from the night's beginning (`lies`: "dead"): no mind, no deed of anybody's.</summary>
+        public bool LiesDead;
+        /// <summary>He harms nobody and nobody fights him: of the household ("servant"), or the leaguer's own ("camp").</summary>
+        public bool Grey => Kind == "servant" || Kind == "camp";
+        /// <summary>What he wears once he is freed (an outfit, its design, his name); null: he keeps what he has.</summary>
+        public string Freed, FreedName;
+        public int FreedDesign;
+        /// <summary>Where he is at some bells of the day instead of at his post.</summary>
+        public List<StoryHour> Hours;
         /// <summary>The lantern he carries: [reach (m), lit]: a light that goes where he goes; null: none.</summary>
         public double[] Lantern;
     }
@@ -114,6 +123,15 @@ namespace Hacs.Story
         }
     }
 
+    /// <summary>A man's other post, at some bells of the day.</summary>
+    public sealed class StoryHour
+    {
+        public readonly List<int> Bells = new List<int>();
+        public string Area;
+        public double[] Post;
+        public double Facing;
+    }
+
     public sealed class StoryPlace
     {
         /// <summary>A point of the plan ([east, north] of a file) in the simulation's ground, and a box about one: for the lists of the file that others read (searches, sounds, smoke, the opening).</summary>
@@ -126,11 +144,29 @@ namespace Hacs.Story
             return box;
         }
 
+        /// <summary>It is this bell of the day: each man who has another post at it stands there; the others, and he at every other bell, at their own.</summary>
+        public void Bell(int bell)
+        {
+            for (int i = 0; i < Men.Count; i++)
+            {
+                StoryMan man = Men[i];
+                if (man.Hours == null) continue;
+                StoryHour hour = man.Hours.Find(h => h.Bells.Contains(bell)) ?? man.Hours[0];
+                man.Area = hour.Area;
+                man.Post = (double[])hour.Post.Clone();
+                man.Facing = hour.Facing;
+            }
+        }
+
         /// <summary>Still water of its own height (a cistern): a footprint, and the heights it holds from its bed to its surface.</summary>
         public readonly List<StoryBox> Pools = new List<StoryBox>();
         /// <summary>The sea a man can go into; null where there is none (what is under the place's `sea` is lost ground).</summary>
         public StoryWater Water;
         public string Id;
+        /// <summary>What each of the ground's solids is made of, by its place in the list (null: not said, plain stone).</summary>
+        public readonly List<string> Stones = new List<string>();
+        /// <summary>Where the place's bell hangs [x, y, z] (a part's `bell`); null: it has none.</summary>
+        public double[] Hung;
         public double? Sea;
         public double[] StartAt;
         public double StartFacing;
@@ -161,7 +197,7 @@ namespace Hacs.Story
         public bool GroundChill;
 
         /// <summary>The files a place may be written in after its first, place.json: each holds a part of the same ground in the same form (the top of the rock), without a start.</summary>
-        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-ground.json" };
+        public static string[] Parts() => new[] { "place-top.json", "place-sea.json", "place-palace.json", "place-looks.json", "place-people.json", "place-ground.json" };
 
         /// <summary>The story's plan made the one its numbers are turned by (StorySpace), before any file of it is read: its place's, and its level's stops and sounds.</summary>
         public static void Plan(DataFolder content, string id) => StorySpace.Read(content, id);
@@ -216,9 +252,14 @@ namespace Hacs.Story
                     for (int i = 0; i < w["ebb"]["ledges"].Count; i++) place.Water.Ledges.Add(StoryBox.Of(w["ebb"]["ledges"][i]));
                 }
             }
+            if (root.Has("bell")) place.Hung = Numbers(root["bell"]);
             if (root.Has("pools")) for (int i = 0; i < root["pools"].Count; i++) place.Pools.Add(StoryBox.Of(root["pools"][i]));
             if (root.Has("covered")) for (int i = 0; i < root["covered"].Count; i++) place.Covered.Add(StoryBox.Of(root["covered"][i]));
-            if (root.Has("ground")) for (int i = 0; i < root["ground"].Count; i++) place.Ground.Add(Solid(root["ground"][i]));
+            if (root.Has("ground")) for (int i = 0; i < root["ground"].Count; i++)
+            {
+                place.Ground.Add(Solid(root["ground"][i]));
+                place.Stones.Add(root["ground"][i].Has("stone") ? root["ground"][i]["stone"].Text() : null);
+            }
             if (root.Has("doors"))
                 for (int i = 0; i < root["doors"].Count; i++)
                 {
@@ -257,9 +298,23 @@ namespace Hacs.Story
                     if (m.Has("kind")) man.Kind = m["kind"].Text();
                     if (m.Has("outfit")) { man.Outfit = m["outfit"][0].Text(); man.Design = (int)m["outfit"][1].Number(); }
                     if (m.Has("style")) man.Style = m["style"].Text();
+                    if (m.Has("lies")) man.LiesDead = m["lies"].Text() == "dead";
                     if (m.Has("sleeps")) man.Sleeps = m["sleeps"].Bool();
                     if (m.Has("tracks")) man.Tracks = m["tracks"].Number();
                     if (m.Has("name")) man.Name = m["name"].Text();
+                    if (m.Has("freed")) { man.Freed = m["freed"]["outfit"][0].Text(); man.FreedDesign = (int)m["freed"]["outfit"][1].Number(); man.FreedName = m["freed"].Has("name") ? m["freed"]["name"].Text() : null; }
+                    if (m.Has("hours"))
+                    {
+                        // (the first is his own post, at every bell no other names)
+                        man.Hours = new List<StoryHour> { new StoryHour { Area = man.Area, Post = man.Post, Facing = man.Facing } };
+                        for (int k = 0; k < m["hours"].Count; k++)
+                        {
+                            DataNode h = m["hours"][k];
+                            var hour = new StoryHour { Area = h.Has("area") ? h["area"].Text() : man.Area, Post = Numbers(h["post"]), Facing = h.Has("facing") ? h["facing"].Number() : 0 };
+                            for (int b = 0; b < h["bells"].Count; b++) hour.Bells.Add(h["bells"][b].Int());
+                            man.Hours.Add(hour);
+                        }
+                    }
                     // (a lantern: [reach, lit], or true for the watch's usual one)
                     if (m.Has("lantern")) man.Lantern = m["lantern"].IsBool ? (m["lantern"].Bool() ? new[] { 7, 0.8 } : null) : Numbers(m["lantern"]);
                     if (m.Has("patrol"))
@@ -281,6 +336,7 @@ namespace Hacs.Story
                 for (int i = 0; i < region.Value.Count; i++) region.Value[i].At = StorySpace.Ground(region.Value[i].At[0], region.Value[i].At[1]);
             for (int i = 0; i < Noise.Count; i++) Noise[i].At = StorySpace.Ground(Noise[i].At[0], Noise[i].At[1]);
             if (Water != null) foreach (List<StoryBox> boxes in new[] { Water.Boxes, Water.Ledges }) for (int i = 0; i < boxes.Count; i++) boxes[i].At = StorySpace.Ground(boxes[i].At[0], boxes[i].At[1]);
+            if (Hung != null) { double[] hangs = StorySpace.Ground(Hung[0], Hung[2]); Hung = new[] { hangs[0], Hung[1], hangs[1] }; }
             for (int i = 0; i < Pools.Count; i++) Pools[i].At = StorySpace.Ground(Pools[i].At[0], Pools[i].At[1]);
             for (int i = 0; i < Covered.Count; i++) Covered[i].At = StorySpace.Ground(Covered[i].At[0], Covered[i].At[1]);
             for (int i = 0; i < Ground.Count; i++)
@@ -301,6 +357,13 @@ namespace Hacs.Story
                 double[] post = StorySpace.Ground(Men[i].Post[0], Men[i].Post[2]);
                 Men[i].Post = new[] { post[0], Men[i].Post[1], post[1] };
                 Men[i].Facing = StorySpace.Yaw(Men[i].Facing);
+                if (Men[i].Hours != null)
+                    foreach (StoryHour hour in Men[i].Hours)
+                    {
+                        double[] there = StorySpace.Ground(hour.Post[0], hour.Post[2]);
+                        hour.Post = new[] { there[0], hour.Post[1], there[1] };
+                        hour.Facing = StorySpace.Yaw(hour.Facing);
+                    }
                 if (Men[i].Patrol != null) for (int k = 0; k < Men[i].Patrol.Count; k++) Men[i].Patrol[k] = StorySpace.Ground(Men[i].Patrol[k][0], Men[i].Patrol[k][1]);
             }
         }
@@ -413,7 +476,7 @@ namespace Hacs.Story
             for (int i = 0; i < Men.Count; i++)
             {
                 StoryMan man = Men[i];
-                var spawn = new LevelSpawnDef { Id = man.Id, Preset = man.Outfit != null || man.Style != null || man.Name != null ? StoryCast.Own + man.Id : man.Preset, Role = man.Kind == "servant" ? "civilian" : "enemy", Post = man.Post, Facing = man.Facing };
+                var spawn = new LevelSpawnDef { Id = man.Id, Preset = man.Outfit != null || man.Style != null || man.Name != null ? StoryCast.Own + man.Id : man.Preset, Role = man.Grey ? "civilian" : "enemy", Post = man.Post, Facing = man.Facing };
                 if (man.Patrol != null) spawn.Patrol = man.Patrol;
                 section.Spawns.Add(spawn);
             }

@@ -33,6 +33,29 @@ namespace Hacs.Viewer.Audio
         /// <summary>How far each man's step carries, where the game says (the story sets it while it is played), or null; the log then keeps what falls within <see cref="StepRadius"/> of the ear.</summary>
         public static StepRule Steps;
         public const double StepRadius = 60;
+        /// <summary>The air at the ear where the game says (the story sets it while it is played), or null: the place's own beds.</summary>
+        public static AirRule Air;
+
+        /// <summary>Whether the game has a recording of that set.</summary>
+        public bool HasSet(string set)
+        {
+            if (set == null || Takes == null || !SampleBank.Sets.TryGetValue(set, out string[] files)) return false;
+            foreach (string file in files) if (Takes.Has(file)) return true;
+            return false;
+        }
+
+        /// <summary>A tone the game made itself, to be asked for by its name (<see cref="Own"/>).</summary>
+        public void Make(string name, float[] samples, int rate)
+        {
+            Clips.Put(name, samples, rate);
+            Takes.Put(name, (double)samples.Length / rate);
+        }
+
+        /// <summary>A sound of the game's own, outside the fight's log: played at the next tick (none while a fight is watched again).</summary>
+        public void Own(OwnSound sound)
+        {
+            if (Director != null && !_replaying) Director.Own.Add(sound);
+        }
 
         /// <summary>The one sound of the scene (made by <see cref="Attach"/>), or null.</summary>
         public static HacsAudio Current { get; private set; }
@@ -435,6 +458,7 @@ namespace Hacs.Viewer.Audio
             if (step > 0)
             {
                 Director.Steps = _replaying ? null : Steps;
+                Director.Air = Air;
                 if (_replaying) Again(step);
                 Director.Tick(now, step, _replaying ? _again : _events, _replaying ? _then : _fighters);
                 if (!_replaying) _events.Clear();

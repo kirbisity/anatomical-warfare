@@ -589,7 +589,7 @@ namespace Hacs.Player
             if (KeySettingsRows.Waiting) return;   // (a cap in the controls takes the next key)
             bool any = keys.anyKey.wasPressedThisFrame;
             if (any && !watch.Played) _activeAt = Time.unscaledTime;
-            if (keys.escapeKey.wasPressedThisFrame) { if (!CloseCommand()) PauseOpen = !PauseOpen; }
+            if (keys.escapeKey.wasPressedThisFrame) { if (!StoryAskAwayIfUp() && !CloseCommand()) PauseOpen = !PauseOpen; }
             else if (keys.f1Key.wasPressedThisFrame) PauseOpen = !PauseOpen;   // (the controls stand in the pause)
             else if (keys.f2Key.wasPressedThisFrame) Photo = true;
             else if (keys.backquoteKey.wasPressedThisFrame) LogOpen = !LogOpen;

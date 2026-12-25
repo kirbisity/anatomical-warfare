@@ -40,26 +40,49 @@ namespace Hacs.Story
             return run;
         }
 
+        private const string LeftHead = "{\"kind\": \"story-left\", \"last\": ";
+
+        /// <summary>
+        /// The night as it stands, for a player who leaves the game: this moment's save with the last fire's inside it, so that a later fall still wakes him there. Null where it is not kept:
+        /// while somebody is after him, while he lies, and once it is over.
+        /// </summary>
+        public string Left()
+        {
+            if (Stage == null || Ended != null || Down || Stage.World.Fighters[0].State != "up" || Stage.Minds.AnyAlert()) return null;
+            return LeftHead + LastSave.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}\n" + LastSave + Save();
+        }
+
         /// <summary>The run a save holds; with a stage, its world is loaded and bound again.</summary>
         public static StoryRun Load(StoryLevel level, string text, StoryStage stage = null)
         {
+            string last = text;
+            if (text != null && text.StartsWith(LeftHead, StringComparison.Ordinal))
+            {
+                int line = text.IndexOf('\n');
+                int length = int.Parse(text.Substring(LeftHead.Length, line - 1 - LeftHead.Length), System.Globalization.CultureInfo.InvariantCulture);
+                last = text.Substring(line + 1, length);
+                text = text.Substring(line + 1 + length);
+            }
             StorySave save = StorySave.Of(text);
             if (save.Level != level.Id) throw new FormatException("the save is of " + save.Level + ", not of " + level.Id);
-            var run = new StoryRun(level, stage) { Facts = save.Facts, LastSave = text };
+            var run = new StoryRun(level, stage) { Facts = save.Facts, LastSave = last };
             stage?.Load(save, run.Facts);
-            run.Ended = StoryRules.Ending(level, run.Facts);
+            run.ReadEnding();
             return run;
         }
 
         /// <summary>The run as a save's text, now.</summary>
-        public string Save() => new StorySave { Level = Level.Id, Facts = Facts, Minds = Stage?.Minds?.ToJson(), World = Stage?.WorldJson() }.ToText();
+        public string Save() => new StorySave { Level = Level.Id, Facts = Facts, Minds = Stage?.Minds?.ToJson(Stage.World), World = Stage?.WorldJson() }.ToText();
 
         /// <summary>Every move there is now (StoryRules.Moves).</summary>
         public List<StoryMove> Moves() => Ended != null ? new List<StoryMove>() : StoryRules.Moves(Level, Facts);
 
         /// <summary>The one context action now: in a world, of what the player stands at; null for nothing.</summary>
         public StoryMove Context() =>
-            Ended != null ? null : StoryRules.Context(Level, Facts, Stage == null ? (Predicate<StoryMove>)null : move => Stage.AtHand(Facts, move));
+            Ended != null ? null : Stage?.OnAMan(Facts) ?? StoryRules.Context(Level, Facts, Stage == null ? (Predicate<StoryMove>)null : move => Stage.AtHand(Facts, move));
+
+        /// <summary>The world is to be shown anew though it is the same one: somebody in it wears other clothes now. The host takes it off.</summary>
+        public bool Redrawn;
 
         /// <summary>
         /// Does a move. In a world a link is not walked by a move (the body walks it, and the stage's step says where it is): the move only
@@ -69,9 +92,21 @@ namespace Hacs.Story
         {
             if (Ended != null) throw new InvalidOperationException("the story has ended: " + Ended.Id);
             if (move == null) throw new ArgumentNullException(nameof(move));
+            if (move.Kind == StoryMoveKind.Leave)
+            {
+                // (he does not leave without the man he freed)
+                if (Stage?.LeftBehind(Facts) != null) Told.Add(new StoryTold { Type = "say", Word = "say.not_with_you", Id = "leave" });
+                else End();
+                return;
+            }
             if (Stage != null && move.Kind == StoryMoveKind.Walk) StoryRules.Open(move.Link, Facts.Area, Facts);
             else StoryRules.Apply(Level, Facts, move, Told);
-            if (Stage != null && move.Kind == StoryMoveKind.Act) Stage.Sounded(move.Id);
+            if (Stage != null && move.Kind == StoryMoveKind.Act)
+            {
+                Stage.Sounded(move.Id);
+                if (Stage.Done(move.Id, Facts)) Redrawn = true;
+            }
+            if (Stage != null && move.Kind == StoryMoveKind.Take && Stage.Took(move.Id, Facts)) Redrawn = true;
             if (move.Kind == StoryMoveKind.Rest)
             {
                 Stage?.Make(Facts, Stage.FireAt(Facts.Area), Facts.Bells);
@@ -89,10 +124,32 @@ namespace Hacs.Story
             ReadEnding();
         }
 
+        // (in a world whose level asks, the story is left by the player's own act; the graph alone ends where it can)
         private void ReadEnding()
+        {
+            if (Stage == null || !Level.Settings.LeaveAsks) End();
+        }
+
+        private void End()
         {
             Ended = StoryRules.Ending(Level, Facts);
             if (Ended != null) Told.Add(new StoryTold { Type = "ending", Word = "end." + Ended.Id, Id = Ended.Id });
+        }
+
+        /// <summary>What the ending's card says of this run, in order (the words' keys); empty before it.</summary>
+        public List<string> Card()
+        {
+            var lines = new List<string>();
+            if (Ended != null) foreach (StoryCard line in Ended.Card) if (line.Told(Facts, StoryClock.Tide(Level, Facts))) lines.Add(line.Word);
+            return lines;
+        }
+
+        /// <summary>What was looked at and read so far, in the level's order (their names are "look." + id + ".name").</summary>
+        public List<string> Seen()
+        {
+            var seen = new List<string>();
+            for (int i = 0; i < Level.Looks.Count; i++) if (Facts.Marks.Contains("seen." + Level.Looks[i].Id)) seen.Add(Level.Looks[i].Id);
+            return seen;
         }
 
         /// <summary>
@@ -112,6 +169,7 @@ namespace Hacs.Story
                 Facts.Dead.Add(id);
                 if (was.Fell.TryGetValue(id, out double[] at)) Facts.Fell[id] = at;
                 if (was.Marks.Contains("serves." + id)) Facts.Marks.Add("serves." + id);
+                StoryRules.Fallen(Level, Facts, id, was.Marks.Contains("by_hand." + id));
             }
             StoryRules.Relieve(Level, Facts);
             bool atStart = Level.Settings.DeathReturnsTo == "start" || Facts.Fire == null;
