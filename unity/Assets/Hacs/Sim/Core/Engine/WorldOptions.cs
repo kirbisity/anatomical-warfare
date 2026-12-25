@@ -136,6 +136,8 @@ namespace Hacs.Sim.Engine
         public Func<string, string> FlagKind;
         /// <summary>The content's measure of what a man wears on his head: how high the bowl and how high the highest thing on it stand over his crown, in shares of his height (null: not known). Null: not given, all heads bare.</summary>
         public Func<BodyInputs, double[]> HelmetHigh;
+        /// <summary>A man's own hands, hilt and shaft keep outside what he wears on his head, by its measured size (Body/HeadPiece.cs; needs <see cref="HelmetHigh"/>). False: the skull's ball alone, as before it.</summary>
+        public bool HeadPieceRoom = true;
         /// <summary>
         /// The content's terrain of a place as the lie of its land reads it (env/config.js PLACE_ENV[place]; null where it has none), which
         /// createWorld's arenaOnItsGround lays under an open-air floor (env/lie.js envLieOf). Null: not given; createWorld throws where the
