@@ -36,7 +36,8 @@ namespace Hacs.Sim.Tests.Bench
             public string Designs;
             public double Seconds, StatThrown, StatLanded, StatBlocked;
             public int Red, Blue;
-            public long HaftSteps, HeadSteps;
+            public long HaftSteps, HeadSteps, HaftDeep, HeadDeep, HaftDeepSolid;
+            public double HaftDepth;
         }
 
         private static double Gap(double[] a, int ai, int bi, double[] p, double[] q, out double along)
@@ -127,6 +128,9 @@ namespace Hacs.Sim.Tests.Bench
                             }
                             int part = along * length >= (weapon.Spec.StrikeFrom ?? 0) ? 0 : 1;
                             tally.Steps[part, doing]++;
+                            // (past 7 cm the weapon's line is through the middle half of him; and the depth summed, cm steps)
+                            if (deep > 0.07) { if (part == 1) { tally.HaftDeep++; if (doing != 0) tally.HaftDeepSolid++; } else tally.HeadDeep++; }
+                            if (part == 1) tally.HaftDepth += deep * 100;
                             if (!open.TryGetValue(key, out Lie lie)) open[key] = lie = new Lie { Part = part, Stroke = doing, From = world.Time, Who = scene + " seed " + seed + " t " + world.Time.ToString("0.00", CultureInfo.InvariantCulture) + " " + man.Id + ">" + other.Id };
                             lie.Steps++;
                             lie.Deepest = Math.Max(lie.Deepest, deep);
@@ -196,12 +200,13 @@ namespace Hacs.Sim.Tests.Bench
                 worst.Clear();
                 foreach (Tally tally in tallies) { o.Append("designs ").Append(tally.Designs).Append('\n'); worst.AddRange(tally.Lies.Where(l => l.Steps >= 2).OrderBy(l => l.From)); }
             }
-            o.Append("\n### the fights\n| scene | seconds fought | red wins / blue wins | thrown | landed | blocked | thrown a minute | landed of thrown % | haft steps inside | head steps inside | lies of 0.1 s and longer |\n|---|---|---|---|---|---|---|---|---|---|---|\n");
+            o.Append("\n### the fights\n| scene | seconds fought | red wins / blue wins | thrown | landed | blocked | thrown a minute | landed of thrown % | haft steps inside | head steps inside | lies of 0.1 s and longer | haft steps past 7 cm | of them not striking | haft depth summed, cm steps | head steps past 7 cm |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
             for (int at = 0; at < scenes.Length; at++)
             {
                 double seconds = 0, thrown = 0, hit = 0, blocked = 0;
                 int red = 0, blue = 0, longLies = 0;
-                long haft = 0, head = 0;
+                long haft = 0, head = 0, haftDeep = 0, headDeep = 0, haftDeepSolid = 0;
+                double depth = 0;
                 for (int j = 0; j < jobs.Count; j++)
                 {
                     if (jobs[j].scene != at) continue;
@@ -209,10 +214,11 @@ namespace Hacs.Sim.Tests.Bench
                     seconds += t.Seconds; thrown += t.StatThrown; hit += t.StatLanded; blocked += t.StatBlocked; red += t.Red; blue += t.Blue;
                     for (int b = 0; b < 3; b++) { head += t.Steps[0, b]; haft += t.Steps[1, b]; }
                     longLies += t.Lies.Count(l => l.Steps >= 6);
+                    haftDeep += t.HaftDeep; headDeep += t.HeadDeep; haftDeepSolid += t.HaftDeepSolid; depth += t.HaftDepth;
                 }
                 o.Append("| ").Append(scenes[at]).Append(" | ").Append(seconds.ToString("0", CultureInfo.InvariantCulture)).Append(" | ").Append(red).Append(" / ").Append(blue).Append(" | ").Append(thrown).Append(" | ").Append(hit).Append(" | ").Append(blocked)
                     .Append(" | ").Append((thrown / Math.Max(1, seconds) * 60).ToString("0.0", CultureInfo.InvariantCulture)).Append(" | ").Append((100 * hit / Math.Max(1, thrown)).ToString("0.0", CultureInfo.InvariantCulture))
-                    .Append(" | ").Append(haft).Append(" | ").Append(head).Append(" | ").Append(longLies).Append(" |\n");
+                    .Append(" | ").Append(haft).Append(" | ").Append(head).Append(" | ").Append(longLies).Append(" | ").Append(haftDeep).Append(" | ").Append(haftDeepSolid).Append(" | ").Append(depth.ToString("0", CultureInfo.InvariantCulture)).Append(" | ").Append(headDeep).Append(" |\n");
             }
             o.Append("\n### the longest\n");
             foreach (Lie lie in worst) o.Append(lie.Who).Append(": ").Append((lie.Steps / 60.0).ToString("0.00", CultureInfo.InvariantCulture)).Append(" s, ").Append(Parts[lie.Part]).Append(", ").Append(Strokes[lie.Stroke]).Append(", deepest ")
