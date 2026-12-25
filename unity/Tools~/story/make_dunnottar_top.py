@@ -144,16 +144,17 @@ opening("keep-east", "z", KZ0, KZ1, KX1 - T, KX1, 44, WALLTOP, [(DZ0, DZ1, 49, 5
 # South wall: the door from the hall to the wall-walk.
 WX0, WX1 = 96.65, 97.85
 opening("keep-south", "x", KX0, KX1, KZ0, KZ0 + T, 44, WALLTOP, [(WX0, WX1, 49, 51.2)], head="dressed")
-# The wall head: the walk is the wall's own top (the flagged roof slab reaches over the walls), a parapet round it, the cap-house over the stair's head.
+# The wall head (+62): the walk is the wall's own top, 1.5 wide, a parapet on corbels round its outside; within it the garret under its
+# own crow-stepped roof, the stair's head inside its north side (the cap-house), its door west onto the walk.
 slab("keep-wallhead", KX0, KX1, KZ0, KZ0 + T, 62, 61.5, "flags"); slab("keep-wallhead", KX0, KX0 + T, IZ0, KZ1, 62, 61.5, "flags")
 slab("keep-wallhead", KX1 - T, KX1, IZ0, KZ1, 62, 61.5, "flags"); slab("keep-wallhead", IX0, IX1, IZ1, KZ1, 62, 61.5, "flags")
-for (x0, x1, z0, z1) in [(KX0, KX1, KZ0, KZ0 + 0.4), (KX0, KX1, KZ1 - 0.4, KZ1), (KX0, KX0 + 0.4, KZ0, KZ1), (KX1 - 0.4, KX1, KZ0, KZ1)]:
+for (x0, x1, z0, z1) in [(KX0, KX1, KZ0, KZ0 + 0.3), (KX0, KX1, KZ1 - 0.3, KZ1), (KX0, KX0 + 0.3, KZ0, KZ1), (KX1 - 0.3, KX1, KZ0, KZ1)]:
     wall("keep-parapet", x0, x1, z0, z1, 62, 63.1, "dressed")
-# The cap-house: a little gabled house over the stairwell, its door east onto the walk.
-opening("caphouse", "x", IX0 - 0.3, IX1 + 0.3, WELL - 0.3, WELL, 62, 64.4, [(IX0 + 0.05, IX0 + HEAD - 0.05, 62, 64.0)], head="dressed")   # its door: south from the stair's head onto the roof
-wall("caphouse", IX0 - 0.3, IX0, WELL, IZ1 + 0.3, 62, 64.4); wall("caphouse", IX1, IX1 + 0.3, WELL, IZ1 + 0.3, 62, 64.4)
-wall("caphouse", IX0, IX1, IZ1, IZ1 + 0.3, 62, 64.4)
-roof("caphouse-roof", IX0 - 0.3, IX1 + 0.3, WELL - 0.3, IZ1 + 0.3, 64.4, 65.8, "x")
+GT = 0.3                                                 # the garret's walls stand on the wall head's inner edge
+wall("keep-garret", IX0 - GT, IX1 + GT, IZ0 - GT, IZ0, 62, 63.6); wall("keep-garret", IX0 - GT, IX1 + GT, IZ1, IZ1 + GT, 62, 63.6); wall("keep-garret", IX1, IX1 + GT, IZ0, IZ1, 62, 63.6)
+opening("keep-garret", "z", IZ0, IZ1, IX0 - GT, IX0, 62, 63.6 + 1.2, [(WELL + 0.05, IZ1 - 0.05, 62, 64.0)], head="dressed")       # the cap-house door, in the west gable
+roof("keep-roof", IX0 - GT, IX1 + GT, IZ0 - GT, IZ1 + GT, 63.6, 67.4, "x", chimneys=[(IX1 + 0.1, -22.5, 68.6)])
+DRESS.append(O(kind="corbels", id="keep-corbels", at=[(KX0 + KX1) / 2, (KZ0 + KZ1) / 2], size=[KX1 - KX0, KZ1 - KZ0], y=61.6, out=0.25))
 # The forestair to the hall's door: a platform at the door, a flight down north along the east wall to the ward.
 slab("keep-door-sill", KX1 - T, KX1, DZ0, DZ1, 49, 48.2, "dressed")
 slab("keep-forestair-head", KX1, KX1 + 1.5, DZ0 - 0.4, DZ1 + 0.4, 49, 0, "rubble")
@@ -219,7 +220,7 @@ opening("waterton-north", "x", PX0, PX1, PZ1 - PT, PZ1, 47, 52.6, [(168.0, 169.2
 wall("waterton-south", PX0, PX1, PZ0, PZ0 + PT, 47, 52.6); wall("waterton-west", PX0, PX0 + PT, PZ0, PZ1, 47, 52.6); wall("waterton-east", PX1 - PT, PX1, PZ0, PZ1, 47, 52.6)
 roof("waterton-roof", PX0, PX1, PZ0, PZ1, 52.6, 55.4, "x", chimneys=[(PX0 + 0.35, -5.0, 56.6)])
 hole("doorframe", "waterton-door", 168.6, PZ1, 47, 49.2, 1.2, N)
-hole("window", "waterton-window", 172.5, PZ1, 50.9, 51.9, 0.6, N, lit=0.25)                   # the reader's rushlight: dim, and not the window
+hole("slit", "waterton-shutter", 172.5, PZ1, 51.0, 51.8, 0.05, N, lit=0.08)                    # the reader's rushlight behind a shutter: a line of light, never taken for the window
 hole("window", "waterton-window", 172.5, PZ1, 48.0, 49.0, 0.6, N); hole("window", "waterton-window", 171.0, PZ0, 50.9, 51.9, 0.6, S_)
 
 # =====================================================================================================================================
@@ -304,6 +305,18 @@ hole("doorframe", "chapel-south-door", 190.0, CZ0, 47, 49.3, 1.2, S_); hole("doo
 for i, (x, z, yaw) in enumerate([(184, -18, 0.1), (187.5, -22, -0.05), (190, -17.5, 0.0), (194.5, -20, 0.12), (198, -25, -0.1), (186, -27, 0.05), (192, -28.5, 0.0), (201, -17, 0.2)]):
     DRESS.append(O(kind="grave", id="grave-%d" % i, at=[x, z], y=47, yaw=yaw, upright=i % 3 == 0))
 
+# =====================================================================================================================================
+# The ward's own things. Rock breaks the turf in four places (cover from the patrol's lantern); a well; the trodden ways (seen only).
+for i, (x0, x1, z0, z1, top) in enumerate([(112, 116.5, 24, 27, 47.3), (133, 136, 30, 35.5, 47.7), (120, 123, -6, -2.5, 46.9), (143, 148.5, 14, 17, 47.4), (104, 107, 40, 44, 47.1)]):
+    slab("outcrop", x0, x1, z0, z1, top, 0, "rock"); slab("outcrop", x0 + 0.8, x1 - 0.6, z0 + 0.7, z1 - 0.5, top + 0.5, 0, "rock")
+for (x0, x1, z0, z1) in [(137.0, 139.4, 3.0, 3.4), (137.0, 139.4, 5.0, 5.4), (137.0, 137.4, 3.4, 5.0), (139.0, 139.4, 3.4, 5.0)]: wall("well", x0, x1, z0, z1, 46, 46.9, "dressed")
+DRESS.append(O(kind="well", id="well", at=[138.2, 4.2], y=46))
+slab("peat-stack", 116.5, 119.5, -25.6, -24.2, 47.5, 0, "earth")
+PATHS = [("way-in", [[96, 33], [104, 28], [124, 20], [150, 16], [172, 22]], 2.4),                  # from the pend head across to the palace
+         ("way-keep", [[104, 28], [102, 5], [100.8, -17]], 1.4), ("way-smithy", [[108, 24], [113.5, -8], [113.5, -26]], 1.6),
+         ("way-kirk", [[150, 16], [166, 4], [177.6, -2], [177.6, -16.3]], 1.2), ("way-stables", [[113.5, -22], [127, -25], [139, -25.5], [165, -25], [177, -29.3]], 1.4)]
+for (name, pts, width) in PATHS: DRESS.append(O(kind="path", id=name, points=pts, width=width, stone="earth"))
+
 place = O(version=1, kind="story-place", id="dunnottar", slice=3, sea=1.0)
 def box(x0, x1, z0, z1, y0=None, y1=None):
     b = O(at=[(x0 + x1) / 2, (z0 + z1) / 2], size=[x1 - x0, z1 - z0])
@@ -331,7 +344,7 @@ place["spots"] = [O(kind="rest", id="stables", at=[111.5, -31.5]), O(kind="rest"
                   O(kind="open", id="chapel-crypt", area="chapel", at=[186.6, -6.5]), O(kind="open", id="chapel-crypt", area="crypt", at=[184.6, -6.5]),
                   O(kind="open", id="graveyard-crypt", area="graveyard", at=[192.6, -15.4]), O(kind="open", id="graveyard-crypt", area="crypt", at=[192.6, -13.6])]
 # Under cover: the Keep's floors, the range, Waterton's, the chapel and everything under the ground.
-place["covered"] = [O(at=[94, -22.5], size=[12, 11], y=[43, 61.4]), O(at=[91.6, -19.1], size=[7.4, 1.8], y=[61.4, 64.4]), O(at=[128, -30.5], size=[40, 8], y=[45, 49.5]),
+place["covered"] = [O(at=[94, -22.5], size=[12, 11], y=[43, 61.4]), O(at=[94, -22.5], size=[9.6, 8.6], y=[61.4, 66]), O(at=[128, -30.5], size=[40, 8], y=[45, 49.5]),
                     O(at=[171, -5], size=[10, 6], y=[46, 53]), O(at=[190, -8.5], size=[20, 7], y=[46.5, 52]), O(at=[191, -9], size=[22, 12], y=[37, 46.5]),
                     O(at=[66.5, -21.5], size=[43, 1.6], y=[29, 46.3])]
 # Lights, each with its owner: the forge, the hall's hearth (low: the garrison saves its peat), the patrol's lantern stands at its post,
@@ -357,7 +370,7 @@ place["proof"] = O(
            O(link="keephall-keepcellar", floor=49, points=[[94, -23], [90.0, -21], [90.0, -19.1], [98.05, -19.1], [98.0, -21], [94, -23]]),
            O(link="pends-ward", points=[[84, 33], [88.5, 33], [96.5, 33], [104, 20]]),
            O(link="ward-keephall", points=[[104, 20], [100.75, -16.5], [100.75, -23.4], [97, -23.4], [94, -23]]),
-           O(link="keephall-keeproof", floor=49, points=[[94, -23], [98.0, -21], [98.05, -19.1], [90.0, -19.1], [90.0, -21], [97.5, -21], [98.05, -19.1], [90.0, -19.1], [90.0, -21], [97.5, -21], [98.05, -19.1], [90.0, -19.1], [90.0, -21], [97.5, -22.5], [99.25, -22.5]]),
+           O(link="keephall-keeproof", floor=49, points=[[94, -23], [98.0, -21], [98.05, -19.1], [90.0, -19.1], [90.0, -21], [97.5, -21], [98.05, -19.1], [90.0, -19.1], [90.0, -21], [97.5, -21], [98.05, -19.1], [90.0, -19.1], [88.75, -19.1], [88.75, -27.25], [99.25, -27.25], [99.25, -22.5]]),
            O(link="keephall-wallwalk", floor=49, points=[[94, -23], [97.25, -25.5], [97.25, -28.2], [97.25, -30], [97.25, -35.3], [120, -35.3]]),
            O(link="wallwalk-stables", floor=50, points=[[120, -35.3], [148.4, -35.3], [148.4, -33.9], [155.6, -33.9], [150, -25], [139, -25.5], [138.7, -29]]),
            O(link="wallwalk-chapel", floor=50, points=[[148.4, -35.3], [179.7, -35.3], [179.7, -13], [179.45, -8.5], [181.5, -8.5], [183.0, -10.3], [185.8, -10.3], [188, -8.5]]),

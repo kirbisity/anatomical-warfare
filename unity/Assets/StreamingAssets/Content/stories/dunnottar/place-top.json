@@ -4021,11 +4021,11 @@
    "kind": "wall",
    "at": [
     94.0,
-    -27.8
+    -27.85
    ],
    "size": [
     12.0,
-    0.4
+    0.3
    ],
    "yaw": 0,
    "bottom": 62,
@@ -4037,11 +4037,11 @@
    "kind": "wall",
    "at": [
     94.0,
-    -17.2
+    -17.15
    ],
    "size": [
     12.0,
-    0.4
+    0.3
    ],
    "yaw": 0,
    "bottom": 62,
@@ -4052,11 +4052,11 @@
   {
    "kind": "wall",
    "at": [
-    88.2,
+    88.15,
     -22.5
    ],
    "size": [
-    0.4,
+    0.3,
     11.0
    ],
    "yaw": 0,
@@ -4068,11 +4068,11 @@
   {
    "kind": "wall",
    "at": [
-    99.8,
+    99.85,
     -22.5
    ],
    "size": [
-    0.4,
+    0.3,
     11.0
    ],
    "yaw": 0,
@@ -4084,81 +4084,17 @@
   {
    "kind": "wall",
    "at": [
-    89.375,
-    -19.85
+    94.0,
+    -26.65
    ],
    "size": [
-    0.35,
+    9.6,
     0.3
    ],
    "yaw": 0,
    "bottom": 62,
-   "top": 64.4,
-   "id": "caphouse",
-   "stone": "rubble"
-  },
-  {
-   "kind": "wall",
-   "at": [
-    90.0,
-    -19.85
-   ],
-   "size": [
-    0.9,
-    0.3
-   ],
-   "yaw": 0,
-   "bottom": 64.0,
-   "top": 64.4,
-   "id": "caphouse",
-   "stone": "dressed"
-  },
-  {
-   "kind": "wall",
-   "at": [
-    94.625,
-    -19.85
-   ],
-   "size": [
-    8.35,
-    0.3
-   ],
-   "yaw": 0,
-   "bottom": 62,
-   "top": 64.4,
-   "id": "caphouse",
-   "stone": "rubble"
-  },
-  {
-   "kind": "wall",
-   "at": [
-    89.35,
-    -18.95
-   ],
-   "size": [
-    0.3,
-    1.5
-   ],
-   "yaw": 0,
-   "bottom": 62,
-   "top": 64.4,
-   "id": "caphouse",
-   "stone": "rubble"
-  },
-  {
-   "kind": "wall",
-   "at": [
-    98.65,
-    -18.95
-   ],
-   "size": [
-    0.3,
-    1.5
-   ],
-   "yaw": 0,
-   "bottom": 62,
-   "top": 64.4,
-   "id": "caphouse",
+   "top": 63.6,
+   "id": "keep-garret",
    "stone": "rubble"
   },
   {
@@ -4168,13 +4104,77 @@
     -18.35
    ],
    "size": [
-    9.0,
+    9.6,
     0.3
    ],
    "yaw": 0,
    "bottom": 62,
-   "top": 64.4,
-   "id": "caphouse",
+   "top": 63.6,
+   "id": "keep-garret",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    98.65,
+    -22.5
+   ],
+   "size": [
+    0.3,
+    8.0
+   ],
+   "yaw": 0,
+   "bottom": 62,
+   "top": 63.6,
+   "id": "keep-garret",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    89.35,
+    -23.075
+   ],
+   "size": [
+    0.3,
+    6.85
+   ],
+   "yaw": 0,
+   "bottom": 62,
+   "top": 64.8,
+   "id": "keep-garret",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    89.35,
+    -19.1
+   ],
+   "size": [
+    0.3,
+    1.1
+   ],
+   "yaw": 0,
+   "bottom": 64.0,
+   "top": 64.8,
+   "id": "keep-garret",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    89.35,
+    -18.525
+   ],
+   "size": [
+    0.3,
+    0.05
+   ],
+   "yaw": 0,
+   "bottom": 62,
+   "top": 64.8,
+   "id": "keep-garret",
    "stone": "rubble"
   },
   {
@@ -7424,6 +7424,246 @@
    "bottom": 49.2,
    "id": "lair-house-roof",
    "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    114.25,
+    25.5
+   ],
+   "size": [
+    4.5,
+    3
+   ],
+   "yaw": 0,
+   "top": 47.3,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    114.35,
+    25.6
+   ],
+   "size": [
+    3.1,
+    1.8
+   ],
+   "yaw": 0,
+   "top": 47.8,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    134.5,
+    32.75
+   ],
+   "size": [
+    3,
+    5.5
+   ],
+   "yaw": 0,
+   "top": 47.7,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    134.6,
+    32.85
+   ],
+   "size": [
+    1.6,
+    4.3
+   ],
+   "yaw": 0,
+   "top": 48.2,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    121.5,
+    -4.25
+   ],
+   "size": [
+    3,
+    3.5
+   ],
+   "yaw": 0,
+   "top": 46.9,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    121.6,
+    -4.15
+   ],
+   "size": [
+    1.6,
+    2.3
+   ],
+   "yaw": 0,
+   "top": 47.4,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    145.75,
+    15.5
+   ],
+   "size": [
+    5.5,
+    3
+   ],
+   "yaw": 0,
+   "top": 47.4,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    145.85,
+    15.6
+   ],
+   "size": [
+    4.1,
+    1.8
+   ],
+   "yaw": 0,
+   "top": 47.9,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    105.5,
+    42.0
+   ],
+   "size": [
+    3,
+    4
+   ],
+   "yaw": 0,
+   "top": 47.1,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    105.6,
+    42.1
+   ],
+   "size": [
+    1.6,
+    2.8
+   ],
+   "yaw": 0,
+   "top": 47.6,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    138.2,
+    3.2
+   ],
+   "size": [
+    2.4,
+    0.4
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.9,
+   "id": "well",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    138.2,
+    5.2
+   ],
+   "size": [
+    2.4,
+    0.4
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.9,
+   "id": "well",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    137.2,
+    4.2
+   ],
+   "size": [
+    0.4,
+    1.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.9,
+   "id": "well",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    139.2,
+    4.2
+   ],
+   "size": [
+    0.4,
+    1.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.9,
+   "id": "well",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    118.0,
+    -24.9
+   ],
+   "size": [
+    3.0,
+    1.4
+   ],
+   "yaw": 0,
+   "top": 47.5,
+   "bottom": 0,
+   "id": "peat-stack",
+   "stone": "earth"
   }
  ],
  "doors": [
@@ -7547,16 +7787,16 @@
   },
   {
    "at": [
-    91.6,
-    -19.1
+    94,
+    -22.5
    ],
    "size": [
-    7.4,
-    1.8
+    9.6,
+    8.6
    ],
    "y": [
     61.4,
-    64.4
+    66
    ]
   },
   {
@@ -8026,12 +8266,16 @@
       -19.1
      ],
      [
-      90.0,
-      -21
+      88.75,
+      -19.1
      ],
      [
-      97.5,
-      -22.5
+      88.75,
+      -27.25
+     ],
+     [
+      99.25,
+      -27.25
      ],
      [
       99.25,
@@ -8581,21 +8825,41 @@
  "dress": [
   {
    "kind": "roof",
-   "id": "caphouse-roof",
+   "id": "keep-roof",
    "at": [
     94.0,
-    -19.1
+    -22.5
    ],
    "size": [
     9.599999999999994,
-    1.8000000000000007
+    8.600000000000001
    ],
-   "eave": 64.4,
-   "ridge": 65.8,
+   "eave": 63.6,
+   "ridge": 67.4,
    "axis": "x",
    "crowsteps": true,
    "stone": "slate",
-   "chimneys": []
+   "chimneys": [
+    [
+     98.6,
+     -22.5,
+     68.6
+    ]
+   ]
+  },
+  {
+   "kind": "corbels",
+   "id": "keep-corbels",
+   "at": [
+    94.0,
+    -22.5
+   ],
+   "size": [
+    12.0,
+    11.0
+   ],
+   "y": 61.6,
+   "out": 0.25
   },
   {
    "kind": "slit",
@@ -8970,19 +9234,19 @@
    "lit": 0.0
   },
   {
-   "kind": "window",
-   "id": "waterton-window",
+   "kind": "slit",
+   "id": "waterton-shutter",
    "at": [
     172.5,
     -2.0
    ],
    "y": [
-    50.9,
-    51.9
+    51.0,
+    51.8
    ],
-   "width": 0.6,
+   "width": 0.05,
    "facing": 1.5707963267948966,
-   "lit": 0.25
+   "lit": 0.08
   },
   {
    "kind": "window",
@@ -9374,6 +9638,135 @@
    "y": 47,
    "yaw": 0.2,
    "upright": false
+  },
+  {
+   "kind": "well",
+   "id": "well",
+   "at": [
+    138.2,
+    4.2
+   ],
+   "y": 46
+  },
+  {
+   "kind": "path",
+   "id": "way-in",
+   "points": [
+    [
+     96,
+     33
+    ],
+    [
+     104,
+     28
+    ],
+    [
+     124,
+     20
+    ],
+    [
+     150,
+     16
+    ],
+    [
+     172,
+     22
+    ]
+   ],
+   "width": 2.4,
+   "stone": "earth"
+  },
+  {
+   "kind": "path",
+   "id": "way-keep",
+   "points": [
+    [
+     104,
+     28
+    ],
+    [
+     102,
+     5
+    ],
+    [
+     100.8,
+     -17
+    ]
+   ],
+   "width": 1.4,
+   "stone": "earth"
+  },
+  {
+   "kind": "path",
+   "id": "way-smithy",
+   "points": [
+    [
+     108,
+     24
+    ],
+    [
+     113.5,
+     -8
+    ],
+    [
+     113.5,
+     -26
+    ]
+   ],
+   "width": 1.6,
+   "stone": "earth"
+  },
+  {
+   "kind": "path",
+   "id": "way-kirk",
+   "points": [
+    [
+     150,
+     16
+    ],
+    [
+     166,
+     4
+    ],
+    [
+     177.6,
+     -2
+    ],
+    [
+     177.6,
+     -16.3
+    ]
+   ],
+   "width": 1.2,
+   "stone": "earth"
+  },
+  {
+   "kind": "path",
+   "id": "way-stables",
+   "points": [
+    [
+     113.5,
+     -22
+    ],
+    [
+     127,
+     -25
+    ],
+    [
+     139,
+     -25.5
+    ],
+    [
+     165,
+     -25
+    ],
+    [
+     177,
+     -29.3
+    ]
+   ],
+   "width": 1.4,
+   "stone": "earth"
   }
  ],
  "ladders": [
