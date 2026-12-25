@@ -49,7 +49,10 @@ namespace Hacs.Sim.Tests
                     told?.Append(" [seed " + seed + " t " + world.Time.ToString("0.00") + " forgotten: " + feint.TypeValue + " T " + feint.T.ToString("0.000") + " windup " + (feint.Spec.Windup ?? 0).ToString("0.000") + " last " + him.AiFeintT.ToString("0.000") + "]");
                 // (A stroke's `landed` is also set where blade meets blade, physics.js clashWeapons: a feint that met the guard raised at it in
                 // its wind-up is stopped there, which is the feint doing its work, and no blow. A feint gone on is one past its wind-up unstopped.)
-                if (feint != null && ReferenceEquals(him.Punch, feint) && feint.Stopped != true && feint.T > (feint.Spec.Windup ?? 0) + 2.0 / 60)
+                // (Stopped is also set where a stroke lands on a man: so past its wind-up it is a feint gone on whether stopped by then or not; one stopped
+                // within its wind-up is done and looked at no more.)
+                if (feint != null && ReferenceEquals(him.Punch, feint) && feint.Stopped == true && feint.T <= (feint.Spec.Windup ?? 0) + 2.0 / 60) feint = null;
+                if (feint != null && ReferenceEquals(him.Punch, feint) && feint.T > (feint.Spec.Windup ?? 0) + 2.0 / 60)
                 {
                     told?.Append(" [seed " + seed + " t " + world.Time.ToString("0.00") + " went on: " + feint.TypeValue + " path " + feint.Spec.Path + " T " + feint.T.ToString("0.000") + " windup " + (feint.Spec.Windup ?? 0).ToString("0.000") + " landed " + feint.Landed + " still his feint " + (him.AiFeint != null) + "]");
                     landed++;
