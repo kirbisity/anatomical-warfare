@@ -178,7 +178,7 @@ namespace Hacs.Content
             m["gonzalo.rodelero"] = (random, style) => c.EuropeanSoldier(random, "rodelero");
             m["france1503.gendarme"] = (random, style) => c.FrenchKnight(random, style, mounted: true);
             m["france1503.swiss"] = (random, style) => c.Pikeman(random, "swiss", style);
-            m["france1503.crossbow"] = (random, style) => c.FrenchFoot(random, style);
+            m["france1503.crossbow"] = (random, style) => c.FrenchFoot(random, style, of1503: true);
             // :2072
             m["france1525.gendarme"] = (random, style) => c.FrenchKnight(random, style, mounted: true);
             m["france1525.swiss"] = (random, style) => c.FrenchPike(random, style, "swiss");
