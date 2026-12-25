@@ -446,16 +446,16 @@ namespace Hacs.Sim.Physics
 
         /// <summary>
         /// The underside of the lowest thing that hangs over (x, z) with open air between it and a floor at `floor`: a slab, a lintel (a wall whose foot is in the air), a ceiling,
-        /// higher over that floor than `least`; Infinity if none. (Unity's own.)
+        /// higher over that floor than `least`, and no step up (`step`) to him; Infinity if none. (Unity's own.)
         /// </summary>
-        public static double UndersideAt(TerrainData terrain, double x, double z, double floor, double least)
+        public static double UndersideAt(TerrainData terrain, double x, double z, double floor, double least, double step)
         {
             List<Solid> list = CellOf(terrain, x, z);
             double best = double.PositiveInfinity;
             for (int index = 0; index < list.Count; index += 1)
             {
                 Solid part = list[index];
-                if (part.Shape == SolidShape.Field || part.Bottom < floor + least || part.Bottom >= best) continue;
+                if (part.Shape == SolidShape.Field || part.Bottom < floor + least || part.Top <= floor + step || part.Bottom >= best) continue;
                 double dx = x - part.Cx;
                 double dz = z - part.Cz;
                 double u = dx * part.Cos - dz * part.Sin;

@@ -148,6 +148,7 @@ namespace Hacs.Player
                 Place = setting.Place;
                 PlaceHours.Hour = setting.Hour;
                 PlaceHours.Weather = setting.Weather;
+                setting.On?.Invoke();
                 // (the places' dress table reads each coast's own bare ground as it is first made: made now, before the story's coast stands in)
                 if (Place != null) PlaceDress.For(Place);
                 CoastPlace.StoryCoast = setting.Coast?.Invoke();
@@ -167,6 +168,7 @@ namespace Hacs.Player
             else if (phase == GamePhase.Menu && _armed)
             {
                 _armed = false;
+                Setting(Playing).Off?.Invoke();
                 Playing = null;
                 PlaceHours.Hour = _hour;
                 PlaceHours.Weather = _weather;
@@ -259,6 +261,7 @@ namespace Hacs.Player
             var stood = new GameObject("Anatomical Warfare story") { hideFlags = HideFlags.DontSave };
             stood.AddComponent<StoryGround>().Story = Playing;
             stood.AddComponent<StoryScreen>().Story = Playing;
+            if (Setting(Playing).Cards) stood.AddComponent<StoryCards>().Story = Playing;
         }
 
         internal static string Quote(string s)
