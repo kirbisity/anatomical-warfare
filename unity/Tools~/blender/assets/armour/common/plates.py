@@ -97,8 +97,9 @@ class Plate:
             if inner:
                 back = m.copy(p - n * thick)
                 back.f = m.f[:, ::-1]
-                back.side[:] = 1
-                back.zone[:] = inner_zone or zone
+                # (new arrays: a copy shares its own with the outer face, which was marked an inner one with it)
+                back.side = np.ones(len(m.f), int)
+                back.zone = np.array([inner_zone or zone] * len(m.f), dtype=object)
                 # (`inner` a number: only so many rows from the foot, as far in as an eye gets)
                 if inner is not True:
                     row = np.repeat(np.arange(self.rows - 1), (self.cols if wrap else self.cols - 1) * 2)

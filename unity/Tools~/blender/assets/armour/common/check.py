@@ -9,8 +9,8 @@ from hang import solve
 DRIVES = {'rest': (0, 0, 0), 'fore': (.45, 0, 0), 'aft': (-.45, 0, 0), 'side': (0, 0, .45), 'other side': (0, 0, -.45)}
 
 
-def girths(kit, wearer):
-    """How much fuller each of the wearer's parts is than the body the kit was made on, as the game takes it: 0.85 to 1.20."""
+def girths(kit, wearer, most=1.20):
+    """How much fuller each of the wearer's parts is than the body the kit was made on, as the game takes it: 0.85 to 1.20 (`most`: a kit that is let out less, KitWearer.Fit)."""
     from shapes import Limb, TrunkShell
     out = np.ones(len(BONES))
     around = np.linspace(0, 2 * np.pi, 16, endpoint=False)
@@ -25,7 +25,7 @@ def girths(kit, wearer):
             out[B[t + bone]] = np.mean(y.radius(h * y.length, around[None])) / np.mean(x.radius(h * x.length, around[None]))
         out[B[t + 'Clavicle']] = out[B['chest']]
     out[B['neck']] = out[B['chest']]
-    return np.clip(out, .85, 1.20)
+    return np.clip(out, .85, most)
 
 
 def rig_of(kit, pose, wearer=None, full=None):
@@ -39,9 +39,21 @@ def rig_of(kit, pose, wearer=None, full=None):
         key = ratio.get(n[1:], 'trunk' if n in ('pelvis', 'spine', 'chest') else None)
         S = np.eye(4)
         S[1, 1] = M[key] / L[key] if key else 1.0
-        S[0, 0] = S[2, 2] = full[i]
+        S[0, 0], S[2, 2] = full[i], side(n, full, kit.body, wearer) if key == 'trunk' else full[i]
         out.append((wearer.bind if pose == 'bind' else wearer.poses[pose])[i] @ S @ kit.body.inv[i])
     return np.array(out)
+
+
+def side(bone, full, was, own):
+    """How wide the kit is at a trunk bone, side to side, as the game has it (KitBone.cs Side): by his own girth, but no wider than his resting arms leave it."""
+    at = lambda b: abs(b.bind[B['lUpperArm']][2, 3] - b.bind[B['rUpperArm']][2, 3]) / 2
+    room = lambda b, thick: at(b) + b.lengths['upperArm'] * .139 - .06 * thick
+    hips = lambda b, thick: abs(b.bind[B['lThigh']][2, 3] - b.bind[B['rThigh']][2, 3]) / 2 + .085 * thick
+    g = full[B[bone]]
+    if bone == 'chest':
+        return g * min(1, at(own) / at(was))
+    s = min(g, room(own, full[B['lUpperArm']]) / room(was, 1))
+    return max(.84 * g, s) if bone != 'pelvis' else max(min(g, hips(own, max(1, full[B['lThigh']])) / hips(was, 1)), s)
 
 
 def matrices(kit, pose, drive=(0, 0, 0), wearer=None, full=None):
