@@ -34,6 +34,12 @@ namespace Hacs.Game
         public List<string> Keys = new List<string>();
         public double[] Look;
         public bool Running;
+        /// <summary>
+        /// (Unity's own, 12-25; null in every battle's keys and every recording: nothing changes there.) A stick's throw while he walks: the way it points on the
+        /// floor [x, z], taken where no walk key is held, and the pace (m/s) it asks, which his own easy walk is held down to (a stick pushed half way, the quiet step).
+        /// </summary>
+        public double[] Stick;
+        public double? Pace;
     }
 
     /// <summary>sim.js:126 newCommand()'s object: what a step takes from outside.</summary>
@@ -188,7 +194,8 @@ namespace Hacs.Game
             // Walking about a story place (main.js enterStoryRoam), he stands and walks at ease (story/scenes/stage.js easeFor): world.roam has
             // no field of World (census: no story place is ported), so never here.
             const bool atEase = false;
-            if (along == 0 && across == 0)
+            double[] thrown = along == 0 && across == 0 ? walk.Stick : null;
+            if (along == 0 && across == 0 && thrown == null)
             {
                 // Standing: keep the way he faces.
                 fighter.Move = 0;
@@ -196,7 +203,7 @@ namespace Hacs.Game
                 fighter.GoTo = new[] { pelvis[0] + JsMath.Cos(fighter.Yaw) * 3, 0, pelvis[1] - JsMath.Sin(fighter.Yaw) * 3 };
                 return;
             }
-            double[] way = { ahead[0] * along + left[0] * across, ahead[1] * along + left[1] * across };
+            double[] way = thrown ?? new[] { ahead[0] * along + left[0] * across, ahead[1] * along + left[1] * across };
             double size = JsMath.Hypot(way[0], way[1]);
             // Opposite keys held together cancel out: he stands.
             if (size < 1e-6)
@@ -211,6 +218,7 @@ namespace Hacs.Game
             fighter.RunMode = fighter.Running;
             // (Walking, his own easy walk: physics/gait.js preferredWalk.)
             fighter.WalkSpeed = fighter.Running == true || fighter.Crawling == true ? (double?)null : GaitFns.PreferredWalk(world, fighter);
+            if (fighter.WalkSpeed != null && walk.Pace is double asked && asked < fighter.WalkSpeed.Value) fighter.WalkSpeed = asked;
         }
 
         // ---- sim.js:173 walkMode ------------------------------------------------------------------------------------------------------------
