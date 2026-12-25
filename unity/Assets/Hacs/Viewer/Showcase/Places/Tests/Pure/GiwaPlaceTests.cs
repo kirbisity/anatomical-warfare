@@ -28,6 +28,33 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void TheYardsHaveTroddenPathsAndTheWallsBannersAreDark()
+        {
+            // (from each gate and breach to the doors of its yard: trodden there, and clean snow beside it; nothing left behind for the town's battles)
+            List<double[]> paths = GiwaPlace.Paths(File());
+            Assert.That(paths.Count, Is.InRange(20, 120));
+            foreach (double[] v in paths) Assert.That(Math.Sqrt((v[2] - v[0]) * (v[2] - v[0]) + (v[3] - v[1]) * (v[3] - v[1])), Is.InRange(1, 30), "a path from " + v[0] + ", " + v[1]);
+            KoreaTown town = KoreaTown.For("pyongyangtown");
+            double[] one = paths.OrderByDescending(v => (v[2] - v[0]) * (v[2] - v[0]) + (v[3] - v[1]) * (v[3] - v[1])).First();
+            double mx = (one[0] + one[2]) / 2, mz = (one[1] + one[3]) / 2;
+            double before = town.Trodden(mx - town.Shift, -mz);
+            TownPlan.Settings.Paths = paths;
+            try { Assert.That(town.Trodden(mx - town.Shift, -mz), Is.GreaterThan(Math.Max(0.6, before)), "trodden on the path"); }
+            finally { TownPlan.Settings.Paths = null; }
+            Assert.That(town.Trodden(mx - town.Shift, -mz), Is.EqualTo(before), "and as it was once the story is over");
+
+            // (the banners: by day and in the siege's night the pale and the red cloth; after the fire none of either, dark cloth, and some of it burnt to a black hem)
+            int Laid(List<TownPlan.Block> blocks, string surface) => blocks.Sum(b => b.Mesh.Parts.TryGetValue(surface, out TownMesh.Part part) ? part.Indices.Count : 0);
+            List<TownPlan.Block> day = town.Build(new TownPlan.Settings { Full = 400, Middle = 400 }), night = town.Build(new TownPlan.Settings { Full = 400, Middle = 400, Sooted = true });
+            Assert.That(Laid(day, "sailcloth"), Is.GreaterThan(0));
+            Assert.That(Laid(day, "sootcloth"), Is.EqualTo(0));
+            Assert.That(Laid(night, "sailcloth"), Is.EqualTo(0));
+            Assert.That(Laid(night, "ordercloth"), Is.EqualTo(0));
+            Assert.That(Laid(night, "sootcloth"), Is.InRange(1, Laid(day, "sailcloth") * 2));
+            Assert.That(Laid(night, "sootred"), Is.GreaterThan(0));
+        }
+
+        [Test]
         public void TheWholeQuarterIsDrawnFiniteAndWithinItsBudget()
         {
             TownMesh mesh = Built(z => -z);

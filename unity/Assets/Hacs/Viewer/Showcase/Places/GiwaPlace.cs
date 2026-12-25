@@ -64,6 +64,35 @@ namespace Hacs.Viewer.Showcase.Places
             return b;
         }
 
+        /// <summary>
+        /// The paths trodden in the yards' snow (TownPlan.Settings.Paths: ax, az, bx, bz, half width, strength): from each gate, low gate and breach of a yard to the nearest
+        /// opening of each house in it. The garrison went through every house last night, one man behind another; a hole one must creep through has no path to it.
+        /// </summary>
+        public static List<double[]> Paths(DataNode file)
+        {
+            var paths = new List<double[]>();
+            if (!file.Has("ways") || !file.Has("houses")) return paths;
+            foreach (DataNode way in file["ways"].Items)
+            {
+                string kind = way["kind"].Text();
+                if (kind != "gate" && kind != "breach" && kind != "low") continue;
+                double[] from = Numbers(way["at"]);
+                foreach (DataNode house in file["houses"].Items)
+                {
+                    if (house["yard"].Text() != way["yard"].Text() || !house.Has("openings")) continue;
+                    double[] to = null; double near = double.MaxValue;
+                    foreach (DataNode o in house["openings"].Items)
+                    {
+                        double[] at = Numbers(o["at"]);
+                        double d = (at[0] - from[0]) * (at[0] - from[0]) + (at[1] - from[1]) * (at[1] - from[1]);
+                        if (d < near) { near = d; to = at; }
+                    }
+                    if (to != null && near > 1) paths.Add(new[] { from[0], from[1], to[0], to[1], kind == "gate" ? 0.5 : 0.4, kind == "gate" ? 0.95 : 0.8 });
+                }
+            }
+            return paths;
+        }
+
         /// <summary>The town's house style for a burnt winter night: thin snow, nothing lit.</summary>
         public static TownStyle Burnt() { TownStyle st = TownStyle.House(); st.Snow = 0.6; st.Lit = 0; return st; }
 
@@ -118,6 +147,14 @@ namespace Hacs.Viewer.Showcase.Places
                 case "yardwall":
                     if (!grounded || top < 1.2) { l.Box(st.Wall, x0, x1, low, top, z0, z1, 0.8); return; }
                     GiwaKit.YardWall(l.M, l.Along(at[0], 0, at[1], alongX), -len / 2, len / 2, thick, top, 0.5, st, 1, false);
+                    // (12-25: the snow the wind has laid at a wall's foot, on one side of it by the seed: a long low swell, under a hand's height where a man treads,
+                    // rounded and without an edge, so a yard is not one flat sheet meeting its walls in a line)
+                    if (st.Snow > 0.1 && len > 2.4 && H(seed, 2, 71) < 0.6)
+                    {
+                        double along = Math.Min(len * 0.45, 1.1 + 1.6 * H(seed, 3, 71)), out_ = 0.45 + 0.35 * H(seed, 4, 71), side = H(seed, 5, 71) < 0.5 ? -1 : 1;
+                        double slide = (H(seed, 6, 71) - 0.5) * (len - 2 * along), off = side * (thick / 2 + 0.05);
+                        l.M.Lump(st.White, l.P(at[0] + (alongX ? slide : off), 0.0, at[1] + (alongX ? off : slide)), new P3(alongX ? along : out_, 0.17, alongX ? out_ : along), 0, 0.06, 0, seed, 0.1, 12, 3, null, 0, 0.55, true);
+                    }
                     return;
                 case "burnt":
                     if (id.Contains("slid") || id.Contains("beam")) return;   // (the slid roof's foot, the fallen beam: their dress pieces draw them)
@@ -428,7 +465,11 @@ namespace Hacs.Viewer.Showcase.Places
                     if (st.Snow > 0.2) l.M.Box(st.White, f, -h * 0.7, h * 0.6, y1 - 0.02, y1 + 0.05, -w * 0.6, w * 0.6);
                     break;
                 }
-                case "drift": l.M.Lump(st.White, l.P(at[0], 0.02, at[1]), new P3(size[0] * 0.6, Math.Max(0.2, y1), size[1] * 0.6), 0, 0.1, 2, seed, 0.35, 12, 4, null, 0, 0.55, true); break;
+                case "drift":
+                    // (12-25: soft: no flat cuts in it (the two joints made a boulder under snow), and a low wide skirt so it runs out into the yard without a foot line)
+                    l.M.Lump(st.White, l.P(at[0], 0.02, at[1]), new P3(size[0] * 0.6, Math.Max(0.2, y1), size[1] * 0.6), 0, 0.1, 0, seed, 0.35, 14, 5, null, 0, 0.55, true);
+                    l.M.Lump(st.White, l.P(at[0], 0.0, at[1]), new P3(size[0] * 0.95, 0.5 * Math.Max(0.2, y1), size[1] * 0.95), 0, 0.08, 0, seed + 1, 0.1, 14, 3, null, 0, 0.55, true);
+                    break;
                 case "fallenwall":
                 {
                     double x0 = at[0] - size[0] / 2, x1 = at[0] + size[0] / 2, z0 = at[1] - size[1] / 2, z1 = at[1] + size[1] / 2;
