@@ -44,7 +44,7 @@ def visor_r(az, y):
     r = round_(az, y, [(-.12, .118), (-.02, .124), (.05, .1225), (.09, .113)], [(-.12, .101), (0, .1045), (.09, .098)], AFT)
     far = keyed([(-.105, .014), (-.075, .030), (-.040, .045), (-.005, .049), (.012, .046), (.030, .018), (.075, .003)], y, True)
     # (nearly flat from the point back to the temples, as a ploughshare; the middle sharp)
-    return r + far * np.clip(1 - a / 78, 0, 1) ** 1.18 + .0055 * np.clip(1 - a / 11, 0, 1) * smooth(-.11, -.07, y) * smooth(.06, .02, y)
+    return r + far * np.clip(1 - a / 80, 0, 1) ** 1.06 + .0105 * np.clip(1 - a / 9, 0, 1) * smooth(-.11, -.07, y) * smooth(.06, .02, y)
 
 
 def lay(kit, radius, az, y, bone, over=0.0, wrap=False, **more):
@@ -123,7 +123,7 @@ def build(kit):
     P.parts = []
     bowl += P.rivets([(1.6, c) for c in (3, 6, 9, 15, 18, 21)], .0030).parts
     # the visor: the plate above the sight, and the pointed one below it, from pivot to pivot
-    d = mirrored([0, 5, 12, 21, 32, 44, 56, 68, 80, 92, 101])
+    d = mirrored([0, 5, 10, 21, 32, 44, 56, 68, 80, 92, 101])
     b = np.abs(d)
     arm = lambda e, y0: np.where(b > e, y0, 0)
     up0 = keyed([(0, SIGHT[0]), (58, SIGHT[0]), (66, .017), (101, .024)], b, True)

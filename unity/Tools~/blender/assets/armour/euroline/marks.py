@@ -20,11 +20,21 @@ FIELD, SECOND = 'cloth', 'trim'
 # ---- the charges, drawn flat: x to the viewer's right, y up, one unit high
 LILY = [(0, .50), (.09, .30), (.10, .10), (.07, .0), (.20, .14), (.33, .13), (.38, -.02), (.30, -.10), (.24, -.02), (.16, -.06), (.10, -.14), (.17, -.14), (.17, -.22), (.08, -.22), (.12, -.38), (0, -.50)]
 LILY = LILY + [(-x, y) for x, y in LILY[-2:0:-1]]
-PASSANT = [(-.74, .22), (-.80, .40), (-.62, .47), (-.44, .38), (-.36, .22), (-.10, .17), (.16, .20), (.42, .16), (.55, .22), (.66, .38), (.60, .50), (.74, .52), (.82, .36), (.72, .12), (.62, .02), (.64, -.12), (.56, -.24), (.66, -.40),
-           (.46, -.42), (.38, -.22), (.26, -.10), (.02, -.12), (-.14, -.14), (-.06, -.40), (-.26, -.42), (-.32, -.18), (-.44, -.10), (-.60, -.06), (-.84, -.16), (-.90, -.02), (-.70, .08), (-.86, .12)]
-RAMPANT = [(-.16, .50), (-.34, .46), (-.42, .34), (-.30, .28), (-.22, .20), (-.36, .20), (-.52, .26), (-.56, .14), (-.36, .06), (-.20, .06), (-.30, -.04), (-.48, -.04), (-.48, -.16), (-.28, -.18), (-.10, -.12), (-.02, -.20), (-.16, -.32), (-.34, -.34),
-           (-.34, -.48), (-.12, -.48), (.08, -.34), (.10, -.50), (.30, -.50), (.28, -.32), (.24, -.14), (.36, -.08), (.40, .08), (.30, .20), (.32, .34), (.46, .42), (.40, .52), (.22, .44), (.18, .26), (.26, .10), (.22, .0), (.12, .16), (.06, .34),
-           (-.02, .44)]
+# (the leopard of England: walking, his face to the viewer, a paw raised, the tail over his back)
+PASSANT = [(-.70, .20), (-.80, .26), (-.84, .40), (-.76, .52), (-.66, .50), (-.56, .54), (-.46, .50), (-.38, .38), (-.36, .24), (-.12, .15), (.14, .18), (.36, .16), (.52, .20), (.60, .32), (.52, .42), (.30, .40), (.22, .50), (.34, .58), (.46, .52), (.62, .52),
+           (.74, .38), (.70, .18), (.62, .04), (.64, -.10), (.56, -.22), (.62, -.36), (.72, -.44), (.46, -.45), (.44, -.32), (.36, -.18), (.24, -.08), (.04, -.12), (-.14, -.12), (-.10, -.34), (.00, -.44), (-.26, -.45), (-.28, -.32), (-.32, -.16),
+           (-.46, -.08), (-.60, -.10), (-.80, -.22), (-.92, -.16), (-.86, -.06), (-.94, -.02), (-.80, .02), (-.66, .06)]
+# (the lion rampant: upright, three paws before him, mouth open, the tail curled out behind)
+RAMPANT = [(-.14, .50), (-.28, .49), (-.40, .42), (-.46, .34), (-.34, .33), (-.40, .26), (-.28, .25), (-.22, .17), (-.34, .16), (-.46, .24), (-.58, .22), (-.52, .16), (-.60, .10), (-.42, .06), (-.24, .04), (-.18, -.02), (-.32, -.06), (-.46, -.02),
+           (-.56, -.08), (-.48, -.12), (-.54, -.18), (-.34, -.18), (-.12, -.14), (-.04, -.22), (-.14, -.32), (-.30, -.32), (-.42, -.40), (-.32, -.42), (-.34, -.50), (-.12, -.48), (.02, -.38), (.10, -.34), (.10, -.44), (-.02, -.50), (.28, -.50),
+           (.26, -.34), (.26, -.18), (.34, -.12), (.42, .00), (.38, .12), (.30, .20), (.34, .30), (.46, .34), (.42, .42), (.50, .50), (.34, .48), (.24, .38), (.20, .26), (.28, .12), (.26, .02), (.20, .10), (.14, .24), (.08, .38), (-.02, .46)]
+
+
+def rounded(poly):
+    """Its corners cut once, as a needle rounds them."""
+    p = np.asarray(poly, float)
+    q = np.roll(p, -1, 0)
+    return np.stack([p * .78 + q * .22, p * .22 + q * .78], 1).reshape(-1, 2)
 
 
 def ears(poly):
@@ -50,11 +60,30 @@ def ears(poly):
     return np.array(out + [left])
 
 
+def divided(q, f, most):
+    """Its long triangles halved until they follow a round cloth: a flat one across a man's flank sinks into it."""
+    q, todo, out, mid = list(map(tuple, q)), [tuple(t) for t in f], [], {}
+    while todo:
+        t = todo.pop()
+        e = [np.hypot(q[t[i]][0] - q[t[(i + 1) % 3]][0], (q[t[i]][1] - q[t[(i + 1) % 3]][1]) * .4) for i in range(3)]      # (the cloth is nearly straight up and down)
+        i = int(np.argmax(e))
+        if e[i] <= most:
+            out.append(t)
+            continue
+        a, b, c = t[i], t[(i + 1) % 3], t[(i + 2) % 3]
+        k = (min(a, b), max(a, b))
+        if k not in mid:
+            mid[k] = len(q)
+            q.append(((q[a][0] + q[b][0]) / 2, (q[a][1] + q[b][1]) / 2))
+        todo += [(a, mid[k], c), (mid[k], b, c)]
+    return np.array(q), np.array(out)
+
+
 def charge(kit, on, poly, y, phi, high, zone, broad=1.0, lift=.0032):
     """A charge sewn on a cloth. `on`(y, phi, out): places on it, the way out there, what they ride. The viewer's right is the way the azimuth falls."""
-    poly = poly if kit.near or len(poly) < 9 else poly[::2]
+    poly = (rounded(poly) if len(poly) > 40 else poly) if kit.near or len(poly) < 9 else poly[::2]
     q = np.asarray(poly, float) * [high * broad, high]
-    f = ears(poly)
+    q, f = divided(q, ears(poly), .036 if kit.near else .2)
     p, _, _ = on(np.array([y]), np.array([phi]), .003)
     r = np.hypot(p[0, 0] + .022, p[0, 2]) / kit.k
     p, n, W = on(y + q[:, 1], phi + q[:, 0] / r, lift if kit.near else .006)          # (the game draws him mirrored: the rig's azimuth runs to the viewer's right there)
@@ -79,10 +108,10 @@ def tabard_out(kit, y, phi):
     y, phi = np.broadcast_arrays(np.asarray(y, float), np.asarray(phi, float))
     behind = smooth(1.35, 1.80, np.abs(phi))
     body = kit.pick(.0072, .0105, .012) + .0052 * behind
-    hoops = np.interp(y, [.80, .878, .93, .968, 1.006, 1.044, 1.082], [.0200, .0205, .0190, .0158, .0126, .0094, .0062]) * wh.beside(phi) + kit.pick(.0066, .009, .010)
+    hoops = np.interp(y, [.80, .878, .93, .968, 1.006, 1.044, 1.082], [.0165, .0150, .0128, .0105, .0085, .0070, .0055]) * wh.beside(phi, .97) + kit.pick(.0030, .0060, .008)          # (no hoops are worn under it; close at the hips, where the arms hang)
     out = np.where(y > 1.082, body, np.maximum(hoops, body - .001))
     if kit.near:
-        arms = 1 - .75 * np.exp(-((np.abs(np.abs(phi) - r_(92)) / r_(24)) ** 2))
+        arms = 1 - .95 * np.exp(-((np.abs(np.abs(phi) - r_(92)) / r_(24)) ** 2))
         out = out + smooth(1.02, .86, y) * arms * (.0070 * (1 - np.abs(np.sin(phi * 5 + .4))) + .0024 * np.sin(phi * 13)) - .0030 * np.exp(-((y - BELT) / .012) ** 2) + .0022 * np.exp(-((y - 1.075) / .014) ** 2)
     return out
 
@@ -179,7 +208,7 @@ def faces(q):
 
 # ---- the pleated skirt of 1500 to 1525
 
-BASE = [(.660, .180, .188, .205), (.72, .178, .186, .203), (.80, .174, .183, .199), (.88, .167, .177, .191), (.95, .157, .165, .177), (1.00, .141, .147, .155), (1.04, .115, .118, .129), (1.066, .0865, .0820, .0950), (1.085, .0845, .0795, .0925)]
+BASE = [(.660, .188, .196, .197), (.72, .186, .194, .195), (.80, .182, .190, .191), (.88, .174, .183, .184), (.95, .162, .170, .171), (1.00, .144, .150, .151), (1.04, .115, .118, .129), (1.066, .0865, .0820, .0950), (1.085, .0845, .0795, .0925)]
 WAIST80, FOOT80, PLEATS = 1.070, .690, 20
 
 
