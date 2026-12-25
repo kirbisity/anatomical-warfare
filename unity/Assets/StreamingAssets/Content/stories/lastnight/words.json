@@ -107,6 +107,26 @@
    "en": "No one left Pyongyang.",
    "zh": "无人离开平壤。"
   },
+  "say.death.cold": {
+   "en": "The cold killed you.",
+   "zh": "你冻死了。"
+  },
+  "say.death.blade": {
+   "en": "A blade killed you.",
+   "zh": "你死在刀刃之下。"
+  },
+  "say.death.river": {
+   "en": "You drowned in the river.",
+   "zh": "你淹死在江里。"
+  },
+  "say.death.fall": {
+   "en": "The fall killed you.",
+   "zh": "你摔死了。"
+  },
+  "say.death.fire": {
+   "en": "The fire killed you.",
+   "zh": "你被火烧死了。"
+  },
   "area.house": {
    "en": "The burnt quarter",
    "zh": "焚毁的街区"

@@ -126,9 +126,11 @@ namespace Hacs.Story.Tests
             // Killed, she lies a while; then the night begins again from the floor of the room, as her, black, and nobody asks.
             played.Game.WakeAfter = 0.5;
             played.Link.Hold = false;
-            played.Game.Run.Stage.World.Fighters[0].State = "out";
+            World night = played.Game.Run.Stage.World;
+            Hacs.Sim.Physics.Wounding.KnockOut(night, night.Fighters[0], new SimEvent { Time = night.Time, Kind = "cold", Attacker = -1, Effects = new List<string>() }, "froze to death", "killed");
             Tick(played, 2);
             Assert.That(played.Link.Current.Down, Is.True);
+            Assert.That(played.Link.Current.Cause, Is.EqualTo("cold"), "and the screen can say what it was");
             Tick(played, 6);
             view = played.Link.Current;
             Assert.That(played.Errors, Is.Empty);
