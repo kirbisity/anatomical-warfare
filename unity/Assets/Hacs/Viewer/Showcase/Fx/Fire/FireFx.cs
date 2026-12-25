@@ -376,7 +376,7 @@ namespace Hacs.Viewer.Showcase.Fx
         /// Stand a fire under each enabled torch light (the head just under the light), step them to <paramref name="seconds"/> (the fight's time), flicker the
         /// lights round <paramref name="intensity"/> (no more than the eye takes at <paramref name="exposure"/> stops, <see cref="FireRules.FlameMost"/>), and give the nearest <see cref="FireSpec.ShadowedLights"/> their shadows.
         /// </summary>
-        public void Update(IReadOnlyList<Light> lights, double seconds, Vector3 eye, float intensity = FireRules.TorchIntensity, float reach = 1f, float exposure = -99f, float snow = 1f)
+        public void Update(IReadOnlyList<Light> lights, double seconds, Vector3 eye, float intensity = FireRules.TorchIntensity, float reach = 1f, float exposure = -99f, float snow = 1f, IReadOnlyList<Vector3> men = null)
         {
             _root.SetActive(On);
             if (!On) return;
@@ -402,11 +402,14 @@ namespace Hacs.Viewer.Showcase.Fx
                 Color warm = l.color.linear;
                 l.intensity = Mathf.Min(intensity, FireRules.FlameMost(exposure, l.transform.position.y - Ground(l.transform.position), warm.maxColorComponent, FireRules.GroundWhite(snow))) * FireRules.Flicker(seconds, i);
                 l.range = _spec.LightRange * reach;
-                _rank.Add(((l.transform.position - eye).sqrMagnitude, i));
+                // (a torch whose shadows nobody would see casts none: FireRules.ShadowSeen. It is put behind every torch that would)
+                float toEye = (l.transform.position - eye).magnitude, toMan = float.PositiveInfinity;
+                for (int m = 0; men != null && m < men.Count; m++) toMan = Mathf.Min(toMan, Vector2.Distance(new Vector2(men[m].x, men[m].z), new Vector2(l.transform.position.x, l.transform.position.z)));
+                _rank.Add((FireRules.ShadowSeen(toEye, men != null ? toMan : 0f) ? toEye * toEye : float.PositiveInfinity, i));
             }
             for (int k = t; k < _torches.Count; k++) _torches[k].Root.gameObject.SetActive(false);
             _rank.Sort((a, b) => a.Item1.CompareTo(b.Item1));
-            for (int r = 0; r < _rank.Count; r++) lights[_rank[r].Item2].shadows = FireRules.Shadowed(_spec, r) ? _spec.Shadows : LightShadows.None;
+            for (int r = 0; r < _rank.Count; r++) lights[_rank[r].Item2].shadows = FireRules.Shadowed(_spec, r) && !float.IsPositiveInfinity(_rank[r].Item1) ? _spec.Shadows : LightShadows.None;
 
             double dt = double.IsNaN(_last) ? double.PositiveInfinity : seconds - _last;
             bool seek = dt < 0 || dt > 0.5;

@@ -2115,7 +2115,7 @@ namespace Hacs.Viewer.Showcase
                 Places.PlaceWeatherLook fireLook = OpenAir ? Places.PlaceLookApplier.WeatherLook(Shown) : null;
                 float torchGain = fireLook != null ? fireLook.Torches : 1f;
                 _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position, global::Hacs.Viewer.Showcase.Fx.FireRules.TorchIntensity * torchGain, fireLook != null && fireLook.TorchReach > 0f ? fireLook.TorchReach : Mathf.Sqrt(torchGain),
-                    _switchAdjust != null ? _switchAdjust.postExposure.value : -99f, _lyingSnow);
+                    _switchAdjust != null ? _switchAdjust.postExposure.value : -99f, _lyingSnow, _upright);
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("fire");
             if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAtFn); }
