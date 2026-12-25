@@ -94,7 +94,7 @@ namespace Hacs.Player
             {
                 _lookAt = -1f;
                 var director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
-                if (director != null) director.ApplyLook();
+                if (director != null) director.Restage();   // (seen: after a waking the open air was off (its rig gone with the bout that ended), the night drawn as a hall: blue sky, black ground. The place stood again, with its look)
             }
             if (view.Down && _downAt < 0f) _downAt = now;
             if (!view.Down) _downAt = -1f;
