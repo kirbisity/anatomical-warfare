@@ -6404,7 +6404,7 @@
             "armor": {
               "kind": "mingBrigandine",
               "color": "#6f747c",
-              "cloth": "#a68346",
+              "cloth": "#8a6a2e",
               "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
@@ -6600,7 +6600,7 @@
             "armor": {
               "kind": "mingEliteInfantry",
               "color": "#b9bec5",
-              "cloth": "#af8d4f",
+              "cloth": "#8f6f34",
               "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
@@ -6609,7 +6609,7 @@
               "kind": "mingHelm",
               "color": "#8f949b",
               "gold": "#c9a24a",
-              "coif": "#af8d4f",
+              "coif": "#8f6f34",
               "aventail": "brigandine",
               "lace": "#3a2016",
               "tassel": "#b3161b",
@@ -6666,7 +6666,7 @@
             "armor": {
               "kind": "mingEliteInfantry",
               "color": "#b9bec5",
-              "cloth": "#b89758",
+              "cloth": "#94733a",
               "cloth2": "#c9bfa6",
               "gold": "#c9a24a",
               "leather": "#2a1d14"
@@ -6675,7 +6675,7 @@
               "kind": "mingHelm",
               "color": "#8f949b",
               "gold": "#c9a24a",
-              "coif": "#b89758",
+              "coif": "#94733a",
               "aventail": "brigandine",
               "lace": "#3a2016",
               "tassel": "#b3161b",
@@ -7157,7 +7157,7 @@
             "label": "Plain Yellow",
             "top": {
               "kind": "longsleeve",
-              "color": "#be8c1a"
+              "color": "#98741f"
             },
             "bottom": {
               "kind": "pants",
@@ -7166,8 +7166,8 @@
             "armor": {
               "kind": "bannerCoat",
               "color": "#8f949b",
-              "cloth": "#e0a51e",
-              "cloth2": "#b88719",
+              "cloth": "#b88822",
+              "cloth2": "#94701e",
               "gold": "#a88a3c",
               "leather": "#2a1d14"
             },
@@ -7176,7 +7176,7 @@
               "design": "bannerBowl",
               "color": "#17171b",
               "gold": "#a88a3c",
-              "coif": "#e0a51e",
+              "coif": "#b88822",
               "hoodStuff": "cotton"
             },
             "feet": {
@@ -7188,7 +7188,7 @@
             "label": "Bordered Yellow",
             "top": {
               "kind": "longsleeve",
-              "color": "#c49624"
+              "color": "#9c7826"
             },
             "bottom": {
               "kind": "pants",
@@ -7197,8 +7197,8 @@
             "armor": {
               "kind": "bannerCoat",
               "color": "#8f949b",
-              "cloth": "#e6b02a",
-              "cloth2": "#b3161b",
+              "cloth": "#bd9030",
+              "cloth2": "#8e1c20",
               "gold": "#a88a3c",
               "leather": "#2a1d14"
             },
@@ -7207,9 +7207,9 @@
               "design": "bannerBowl",
               "color": "#17171b",
               "gold": "#a88a3c",
-              "coif": "#e6b02a",
+              "coif": "#bd9030",
               "hoodStuff": "cotton",
-              "trim": "#b3161b"
+              "trim": "#8e1c20"
             },
             "feet": {
               "kind": "clothBoot",
@@ -7261,7 +7261,7 @@
               "kind": "bannerCoat",
               "color": "#8f949b",
               "cloth": "#e6e2d6",
-              "cloth2": "#b3161b",
+              "cloth2": "#8e1c20",
               "gold": "#a88a3c",
               "leather": "#2a1d14"
             },
@@ -7272,7 +7272,7 @@
               "gold": "#a88a3c",
               "coif": "#e6e2d6",
               "hoodStuff": "cotton",
-              "trim": "#b3161b"
+              "trim": "#8e1c20"
             },
             "feet": {
               "kind": "clothBoot",
@@ -7283,7 +7283,7 @@
             "label": "Plain Red",
             "top": {
               "kind": "longsleeve",
-              "color": "#962024"
+              "color": "#781e22"
             },
             "bottom": {
               "kind": "pants",
@@ -7292,8 +7292,8 @@
             "armor": {
               "kind": "bannerCoat",
               "color": "#8f949b",
-              "cloth": "#b0262a",
-              "cloth2": "#901f22",
+              "cloth": "#8c2428",
+              "cloth2": "#731d20",
               "gold": "#a88a3c",
               "leather": "#2a1d14"
             },
@@ -7302,7 +7302,7 @@
               "design": "bannerBowl",
               "color": "#17171b",
               "gold": "#a88a3c",
-              "coif": "#b0262a",
+              "coif": "#8c2428",
               "hoodStuff": "cotton"
             },
             "feet": {
@@ -7314,7 +7314,7 @@
             "label": "Bordered Red",
             "top": {
               "kind": "longsleeve",
-              "color": "#962024"
+              "color": "#781e22"
             },
             "bottom": {
               "kind": "pants",
@@ -7323,7 +7323,7 @@
             "armor": {
               "kind": "bannerCoat",
               "color": "#8f949b",
-              "cloth": "#b0262a",
+              "cloth": "#8c2428",
               "cloth2": "#ece8dc",
               "gold": "#a88a3c",
               "leather": "#2a1d14"
@@ -7333,7 +7333,7 @@
               "design": "bannerBowl",
               "color": "#17171b",
               "gold": "#a88a3c",
-              "coif": "#b0262a",
+              "coif": "#8c2428",
               "hoodStuff": "cotton",
               "trim": "#ece8dc"
             },
@@ -7346,7 +7346,7 @@
             "label": "Plain Blue",
             "top": {
               "kind": "longsleeve",
-              "color": "#1a285a"
+              "color": "#1a2542"
             },
             "bottom": {
               "kind": "pants",
@@ -7355,8 +7355,8 @@
             "armor": {
               "kind": "bannerCoat",
               "color": "#8f949b",
-              "cloth": "#1f2f6a",
-              "cloth2": "#192757",
+              "cloth": "#1f2d52",
+              "cloth2": "#1a2542",
               "gold": "#a88a3c",
               "leather": "#2a1d14"
             },
@@ -7365,7 +7365,7 @@
               "design": "bannerBowl",
               "color": "#17171b",
               "gold": "#a88a3c",
-              "coif": "#1f2f6a",
+              "coif": "#1f2d52",
               "hoodStuff": "cotton"
             },
             "feet": {
@@ -7377,7 +7377,7 @@
             "label": "Bordered Blue",
             "top": {
               "kind": "longsleeve",
-              "color": "#1a285a"
+              "color": "#1a2542"
             },
             "bottom": {
               "kind": "pants",
@@ -7386,8 +7386,8 @@
             "armor": {
               "kind": "bannerCoat",
               "color": "#8f949b",
-              "cloth": "#1f2f6a",
-              "cloth2": "#b3161b",
+              "cloth": "#1f2d52",
+              "cloth2": "#8e1c20",
               "gold": "#a88a3c",
               "leather": "#2a1d14"
             },
@@ -7396,9 +7396,9 @@
               "design": "bannerBowl",
               "color": "#17171b",
               "gold": "#a88a3c",
-              "coif": "#1f2f6a",
+              "coif": "#1f2d52",
               "hoodStuff": "cotton",
-              "trim": "#b3161b"
+              "trim": "#8e1c20"
             },
             "feet": {
               "kind": "clothBoot",
@@ -7482,7 +7482,7 @@
             "label": "Yellow brocade",
             "top": {
               "kind": "longsleeve",
-              "color": "#ae841d"
+              "color": "#937021"
             },
             "bottom": {
               "kind": "pants",
@@ -7491,7 +7491,7 @@
             "armor": {
               "kind": "bayaraCoat",
               "color": "#b4bac3",
-              "cloth": "#d9a524",
+              "cloth": "#b88a26",
               "cloth2": "#7a1418",
               "gold": "#d2aa4c",
               "leather": "#2a1d14"
@@ -7501,7 +7501,7 @@
               "design": "bayaraBowl",
               "color": "#c3c8cf",
               "gold": "#d2aa4c",
-              "coif": "#d9a524",
+              "coif": "#b88a26",
               "hoodStuff": "cloudSilk",
               "trim": "#7a1418"
             },
@@ -7546,7 +7546,7 @@
             "label": "Red brocade",
             "top": {
               "kind": "longsleeve",
-              "color": "#861d22"
+              "color": "#6e1c20"
             },
             "bottom": {
               "kind": "pants",
@@ -7555,7 +7555,7 @@
             "armor": {
               "kind": "bayaraCoat",
               "color": "#b4bac3",
-              "cloth": "#a8242a",
+              "cloth": "#862328",
               "cloth2": "#2a1a14",
               "gold": "#d2aa4c",
               "leather": "#2a1d14"
@@ -7565,7 +7565,7 @@
               "design": "bayaraBowl",
               "color": "#c3c8cf",
               "gold": "#d2aa4c",
-              "coif": "#a8242a",
+              "coif": "#862328",
               "hoodStuff": "cloudSilk",
               "trim": "#2a1a14"
             },
