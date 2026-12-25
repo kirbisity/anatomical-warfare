@@ -49,6 +49,7 @@ namespace Hacs.Sim.Tests.Bench
             while (world.Time < most && world.Verdict == null)
             {
                 SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks);
+                BattleEnd.JudgeBattle(play.Ai, world);
                 double now = world.Time;
                 if (read > world.Events.Count) read = 0;
                 for (; read < world.Events.Count; read++)
