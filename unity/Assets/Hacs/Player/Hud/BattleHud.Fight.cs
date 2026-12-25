@@ -110,6 +110,7 @@ namespace Hacs.Player
             FrameBuffer drawn = watch.Viewer.Drawn;
             Rect panel = _root.layout;
             int foe = cam != null && drawn != null ? TouchAim.Foe(bout, drawn, me, cam) : -1;
+            if (foe >= 0 && FoeShown != null && !FoeShown(foe)) foe = -1;
             bool seen = foe >= 0 && foe < bout.Status.Men.Length && panel.width > 0 && TouchAim.Figure(cam, drawn, foe, new Vector2(panel.width, panel.height), _figure);
             var sim = watch.Sim as CSharpSim;
             Asked(sim?.LastAsk, seen, now);
@@ -119,6 +120,9 @@ namespace Hacs.Player
         }
 
         // ---- the man he is on -----------------------------------------------------------------------------------------------------
+
+        /// <summary>Whether a man's plate may be shown (a story: only a man the player has seen, never through a wall); null: every man's.</summary>
+        public static System.Func<int, bool> FoeShown;
 
         private void DrawFoe(LiveJsFrames bout, int foe, bool seen, float now, bool duel)
         {

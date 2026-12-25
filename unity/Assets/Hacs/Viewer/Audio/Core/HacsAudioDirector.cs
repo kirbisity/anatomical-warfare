@@ -95,6 +95,13 @@ namespace Hacs.Viewer.Audio
         public double Loud, LoudNow, Excitement;
         public int ChainCount;
 
+        /// <summary>How far each man's step carries, where the game says (the story), or null: every step by its own energy, as anywhere else.</summary>
+        public StepRule Steps;
+
+        /// <summary>The steps of <see cref="Steps"/> by whose and on what ("guard bones"; those that do not carry to the ear together, "guard out of hearing"): how many came, how many were heard and how many sounded, and the sum of the levels of those (dB).</summary>
+        public sealed class StepCount { public int Came, Heard, Sounded; public double Levels; }
+        public readonly SortedDictionary<string, StepCount> StepCounts = new SortedDictionary<string, StepCount>(StringComparer.Ordinal);
+
         private readonly IAudioDice _dice;
         private readonly SampleBank _bank;
         private readonly CryDirector _cries;
@@ -152,13 +159,21 @@ namespace Hacs.Viewer.Audio
             for (int i = Active.Count - 1; i >= 0; i--) if (Active[i].Sources > 0 && Active[i].End <= now) Active.RemoveAt(i);
 
             _cries.Tick(events, fighters, Listener.CircleX, Listener.CircleY, Listener.CircleZ, now, _voiced);
-            SoundFamilies.Candidates(_voiced, Listener, _scratch, Candidates);
+            SoundFamilies.Candidates(_voiced, Listener, _scratch, Candidates, Steps);
+            if (Steps != null) UnheardOut();
             if (Candidates.Count > 0)
             {
                 LoudNow = Loud;
                 foreach (SoundCandidate c in Candidates) if (c.Family.Bus != "voices") LoudNow = Math.Max(LoudNow, c.AtEar);
                 Allocate();
-                foreach (SoundCandidate c in _ranked) PlayCandidate(c, now);
+                foreach (SoundCandidate c in _ranked)
+                {
+                    PlayCandidate(c, now);
+                    if (!c.Ruled || !c.Played) continue;
+                    StepCount count = CountOf(c);
+                    count.Sounded++;
+                    count.Levels += c.AtEar;
+                }
                 foreach (SoundCandidate c in Candidates)
                 {
                     if (c.AtEar > Loud) Loud = c.AtEar;
@@ -221,6 +236,26 @@ namespace Hacs.Viewer.Audio
                 _stingPlayed = Outcome;
                 Sting = Outcome;
             }
+        }
+
+        private StepCount CountOf(SoundCandidate c)
+        {
+            string key = (c.Event.Who == PlayerId ? "own " : "guard ") + (c.Params == null ? "out of hearing" : c.Ground ?? "plain");
+            if (!StepCounts.TryGetValue(key, out StepCount count)) StepCounts[key] = count = new StepCount();
+            return count;
+        }
+
+        // The steps that came this tick counted, and those that do not carry to the ear taken out.
+        private void UnheardOut()
+        {
+            foreach (SoundCandidate c in _scratch)
+            {
+                if (!c.Ruled) continue;
+                StepCount count = CountOf(c);
+                count.Came++;
+                if (c.Params != null) count.Heard++;
+            }
+            for (int i = Candidates.Count - 1; i >= 0; i--) if (Candidates[i].Ruled && Candidates[i].Params == null) Candidates.RemoveAt(i);
         }
 
         /// <summary>The voices playing once this tick's sounds were placed (the trace's `voices`).</summary>

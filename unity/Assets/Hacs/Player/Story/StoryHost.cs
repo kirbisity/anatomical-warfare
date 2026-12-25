@@ -10,6 +10,7 @@ using Hacs.Menu;
 using Hacs.Sim.Foundation;
 using Hacs.Story;
 using Hacs.Viewer;
+using Hacs.Viewer.Audio;
 using Hacs.Viewer.Showcase.Places;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -20,6 +21,11 @@ namespace Hacs.Player
     {
         /// <summary>The story the menu opens.</summary>
         public const string First = "dunnottar";
+        /// <summary>
+        /// The place the viewer dresses round the story's ground: the coastal fort's key, for its shared hours, weathers, sea and spray (the battle's "dunnottar" is a stage
+        /// look of its own with one storm and no night). The land is the story's own (CoastPlace.StoryCoast), the fort's walls are not built on it.
+        /// </summary>
+        public const string Place = "hospitallerFort";
 
         /// <summary>The story's card and the player's presses, between the host's thread and the screen's.</summary>
         public static readonly StoryWire Wire = new StoryWire();
@@ -80,7 +86,7 @@ namespace Hacs.Player
             string Word(string key, string english) { string w = words?.T(key); return w == null || w == key ? english : w; }
             return new GameRequest
             {
-                Mode = GameModeKeys.Story, Key = "story-" + id, Seed = 1, PlayAs = 0, Place = "dunnottar",
+                Mode = GameModeKeys.Story, Key = "story-" + id, Seed = 1, PlayAs = 0, Place = Place,
                 Fight = "{\"stage\":{\"story\":" + Quote(id) + ",\"save\":" + (save == null ? "null" : Quote(save)) + "}}",
                 Title = Word("story." + id + ".title", "Dunnottar"), Kicker = Word("story." + id + ".kicker", "Story · In the making"),
                 Line = Word("story." + id + ".line", "March 1652. The last castle holding for the King. The first night."),
@@ -108,7 +114,13 @@ namespace Hacs.Player
                 Wire.Publish(null);
                 PlaceHours.Hour = "night";
                 PlaceHours.Weather = "rain";
+                // (the places' dress table reads each coast's own bare ground as it is first made: made now, before the story's coast stands in)
+                PlaceDress.For(Place);
                 CoastPlace.StoryCoast = StoryGround.Coast();
+                BattleHud.FoeShown = Shown;
+                PlaceDress.Over = key => key == Place ? Ground : null;
+                PlaceWeatherLook.Nights[Place] = Night;
+                HacsAudio.Steps = StepCarries;
                 CSharpSim.Data.Stage = new StoryGame(CSharpSim.Data.T, DataFolder.Content(), Wire);
             }
             else if (phase == GamePhase.Menu && _armed)
@@ -118,12 +130,85 @@ namespace Hacs.Player
                 PlaceHours.Hour = _hour;
                 PlaceHours.Weather = _weather;
                 CoastPlace.StoryCoast = null;
+                BattleHud.FoeShown = null;
+                PlaceDress.Over = null;
+                PlaceWeatherLook.Nights.Remove(Place);
+                HacsAudio.Steps = null;
             }
+        }
+
+        // Dunnottar's ground under the coastal fort's key: dark wet turf on the mainland, the rock's own brown-red pudding stone, no sand.
+        private static readonly PlaceDress Ground = new PlaceDress
+        {
+            Key = Place, Grass = 0x35452a, Dry = 0x55543c, Soil = 0x3c302a, SoilMap = "Ground054", Rock = 0x5a4238, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.35,
+            Bare = (x, z) => x > -24 ? 1 : 0, NoRiver = true,
+        };
+
+        // The first night: the blue hour's finish under a closed, raining sky: the dome a quarter of it, the land's fill up a little so the turf and the rock keep their shapes.
+        public static readonly PlaceWeatherLook Night = StoryNight();
+
+        private static PlaceWeatherLook StoryNight()
+        {
+            PlaceWeatherLook night = PlaceWeatherLook.BlueHour.Copy();
+            night.Dome = 0.3f;
+            night.NightSky = 0.8f;
+            night.FillGain = 1.4f;
+            night.Haze = 0.01f;
+            night.NightFog = 0x0b0e12; night.NightHorizon = 0x1e262f; night.NightZenith = 0x070a0e; night.NightHazeLight = 1f;
+            return night;
+        }
+
+        // A man's plate is shown once the player has him in sight, and not through a wall.
+        private static bool Shown(int who)
+        {
+            StoryView view = Wire.Current;
+            return view?.Seen != null && Array.IndexOf(view.Seen, who) >= 0;
+        }
+
+        /// <summary>
+        /// How far a man's step carries to the player now, as the watch's ears and his own have it (StoryMinds.Step: pace, harness, ground, rain, half through a wall): the player's by
+        /// what he gives away, a guard's while it reaches him, none otherwise.
+        /// </summary>
+        private static double StepCarries(int who, out string surface, out string ground)
+        {
+            surface = ground = null;
+            StoryView view = Wire.Current;
+            if (view == null) return 0;
+            StoryStep step = view.Own != null && view.Own.Fighter == who ? view.Own : view.Steps == null ? null : Array.Find(view.Steps, s => s.Fighter == who);
+            if (step == null) return 0;
+            ground = step.Ground;
+            surface = SurfaceOf(ground);
+            return step.Reach;
+        }
+
+        // The footsteps there are for a named ground: bones the driest and sharpest of them. (null: what the simulation has under his foot)
+        private static string SurfaceOf(string ground)
+        {
+            if (ground == null) return null;
+            bool Named(string word) => ground.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0;
+            return Named("bone") ? "tile" : Named("gravel") || Named("shingle") ? "stone" : Named("turf") || Named("grass") ? "grass" : Named("earth") || Named("soft") ? "earth" : null;
+        }
+
+        /// <summary>The steps so far, by whose and on what ground: how many came, how many were heard, how many sounded and how loud at the ear in the mean; null before any.</summary>
+        public static string StepsLine()
+        {
+            HacsAudioDirector director = HacsAudio.Current != null ? HacsAudio.Current.Director : null;
+            if (director == null || director.StepCounts.Count == 0) return null;
+            var o = new StringBuilder("[story] steps");
+            foreach (System.Collections.Generic.KeyValuePair<string, HacsAudioDirector.StepCount> row in director.StepCounts)
+            {
+                HacsAudioDirector.StepCount n = row.Value;
+                o.Append("; ").Append(row.Key).Append(": ").Append(n.Came).Append(" came, ").Append(n.Heard).Append(" heard, ").Append(n.Sounded).Append(" sounded");
+                if (n.Sounded > 0) o.Append(" at ").Append((n.Levels / n.Sounded).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)).Append(" dB");
+            }
+            return o.ToString();
         }
 
         private static void Loaded(Scene scene, LoadSceneMode mode)
         {
             if (scene.name != LiveLaunch.LiveScene || Playing == null || GameSession.Current.Phase != GamePhase.Loading) return;
+            // (in the editor a ground from a play before outlives it, being kept from the scene's save: two grounds drew over each other, the older one's stones and lights on top)
+            foreach (GameObject old in Resources.FindObjectsOfTypeAll<GameObject>()) if (old != null && old.name == "Anatomical Warfare story" && old.transform.parent == null) UnityEngine.Object.DestroyImmediate(old);
             var stood = new GameObject("Anatomical Warfare story") { hideFlags = HideFlags.DontSave };
             stood.AddComponent<StoryGround>().Story = Playing;
             stood.AddComponent<StoryScreen>().Story = Playing;

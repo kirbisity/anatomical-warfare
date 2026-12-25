@@ -1,0 +1,131 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Text;
+using Hacs.Sim.Foundation;
+using NUnit.Framework;
+
+namespace Hacs.Viewer.Showcase.Places.Tests
+{
+    /// <summary>The Scottish masonry kit on Dunnottar's top of the rock (12-25): the whole file is drawn, whole and finite, whichever way north lies.</summary>
+    public sealed class ScotsPlaceTests
+    {
+        private static DataNode File([CallerFilePath] string here = null)
+        {
+            string unity = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here), "..", "..", "..", "..", "..", "..", ".."));
+            string path = Path.Combine(unity, "Assets", "StreamingAssets", "Content", "stories", "dunnottar", "place-top.json");
+            return Data.ParseJson(System.IO.File.ReadAllText(path), "place-top.json");
+        }
+
+        private static TownMesh Built(Func<double, double> north)
+        {
+            var mesh = new TownMesh();
+            ScotsPlace.Build(mesh, File(), north, new ScotsStyle(), -16);
+            return mesh;
+        }
+
+        [Test]
+        public void TheWholePlaceIsDrawnFiniteAndWithinItsVertices()
+        {
+            TownMesh mesh = Built(z => z);
+            foreach (KeyValuePair<string, TownMesh.Part> part in mesh.Parts)
+                foreach (P3 p in part.Value.Positions)
+                    Assert.That(double.IsFinite(p.X) && double.IsFinite(p.Y) && double.IsFinite(p.Z) && Math.Abs(p.X) < 400 && Math.Abs(p.Z) < 400 && p.Y > -17 && p.Y < 80, part.Key + " at " + p.X + ", " + p.Y + ", " + p.Z);
+            Assert.That(mesh.Vertices, Is.InRange(20000, 150000));
+            foreach (string surface in new[] { "dun-rock", "dun-turf", "dun-wall", "dun-dressed", "dun-brick", "dun-flags", "dun-slate", "darkwood", "dun-soil" })
+                Assert.That(mesh.Parts.ContainsKey(surface) && mesh.Parts[surface].Indices.Count > 0, surface + " is laid");
+            Dump(mesh);
+        }
+
+        [Test]
+        public void AMirroredNorthDrawsTheSamePlaceFacingOut()
+        {
+            // (the story's space may lie either way; every face must look out of its solid in both: the sum of each part's face normals against its
+            // vertex normals says whether the winding went with the facing)
+            foreach (Func<double, double> north in new Func<double, double>[] { z => z, z => -z })
+            {
+                TownMesh mesh = Built(north);
+                foreach (KeyValuePair<string, TownMesh.Part> part in mesh.Parts)
+                {
+                    TownMesh.Part q = part.Value;
+                    int against = 0;
+                    for (int i = 0; i + 2 < q.Indices.Count; i += 3)
+                    {
+                        P3 a = q.Positions[q.Indices[i]], b = q.Positions[q.Indices[i + 1]], c = q.Positions[q.Indices[i + 2]];
+                        P3 n = P3.Cross(b - a, c - a);
+                        if (n.Length < 1e-12) continue;
+                        if (P3.Dot(n, q.Normals[q.Indices[i]]) < 0) against++;
+                    }
+                    // (the coastal fort's ledges give their undercut sides a normal turned down for the light, and a flat lump's rim is smoothed past
+                    // its faces: a few of those lie against their winding. A mirrored part would have every triangle against)
+                    int all = q.Indices.Count / 3;
+                    Assert.That(against, Is.LessThanOrEqualTo(part.Key == "dun-rock" ? all / 10 : all / 50), part.Key + ": " + against + " of " + all + " triangles wound against their own normals");
+                }
+            }
+        }
+
+        [Test]
+        public void TheHillsDressIsWholeEitherWayNorth()
+        {
+            const string text = @"{ ""ground"": [ { ""kind"": ""slab"", ""at"": [0, 0], ""size"": [60, 40], ""top"": 48, ""bottom"": 0, ""id"": ""hill"", ""stone"": ""turf"" } ], ""dress"": [
+                { ""kind"": ""tussocks"", ""at"": [0, 0], ""size"": [60, 40], ""y"": 48, ""points"": [[-30, 0], [30, 0]], ""width"": 1.5 },
+                { ""kind"": ""gorse"", ""at"": [10, 12], ""size"": [6, 4], ""y"": 48 },
+                { ""kind"": ""bank"", ""points"": [[-20, -10], [-8, -12], [2, -9]], ""width"": 2.2, ""high"": 1.1, ""stone"": ""earth"" },
+                { ""kind"": ""gabions"", ""points"": [[-20, -8.6], [-8, -10.6]], ""y"": 48 },
+                { ""kind"": ""tent"", ""at"": [-14, 10], ""size"": [3, 2.4], ""y"": 48, ""high"": 1.9 },
+                { ""kind"": ""tent"", ""at"": [-8, 12], ""size"": [2.4, 3], ""y"": 48, ""axis"": ""z"" },
+                { ""kind"": ""deadfire"", ""at"": [-11, 6], ""y"": 48 } ] }";
+            DataNode file = Data.ParseJson(text, "hill");
+            foreach (double sign in new[] { 1.0, -1.0 })
+            {
+                var mesh = new TownMesh();
+                ScotsPlace.Build(mesh, file, z => sign * z, new ScotsStyle(), -8);
+                foreach (string surface in new[] { "dun-turf", "shrub", "dun-soil", "dun-wicker", "dun-canvas", "charred" }) Assert.That(mesh.Parts.ContainsKey(surface), surface + " laid");
+                foreach (KeyValuePair<string, TownMesh.Part> part in mesh.Parts)
+                {
+                    TownMesh.Part q = part.Value;
+                    int against = 0;
+                    for (int i = 0; i + 2 < q.Indices.Count; i += 3)
+                    {
+                        P3 a = q.Positions[q.Indices[i]], b = q.Positions[q.Indices[i + 1]], c = q.Positions[q.Indices[i + 2]];
+                        Assert.That(double.IsNaN(a.X + a.Y + a.Z + b.X + c.X) , Is.False, part.Key);
+                        P3 n = P3.Cross(b - a, c - a);
+                        if (n.Length < 1e-12) continue;
+                        if (P3.Dot(n, q.Normals[q.Indices[i]]) < 0) against++;
+                    }
+                    Assert.That(against, Is.LessThanOrEqualTo(q.Indices.Count / 3 / 20), part.Key + " wound against its normals, north " + sign);
+                }
+            }
+        }
+
+        // SCOTS_FILE=<place file> with SCOTS_DUMP: any place file's mesh for a look outside Unity (no check: a tool).
+        [Test]
+        public void ALookAtAnyPlaceFile()
+        {
+            string from = Environment.GetEnvironmentVariable("SCOTS_FILE");
+            if (string.IsNullOrEmpty(from)) Assert.Ignore("no SCOTS_FILE");
+            var mesh = new TownMesh();
+            ScotsPlace.Build(mesh, Data.ParseJson(System.IO.File.ReadAllText(from), from), z => z, new ScotsStyle(), -8);
+            Dump(mesh);
+        }
+
+        // SCOTS_DUMP=<file>: the mesh as text for a look outside Unity (surface, then its triangles' corners and shades).
+        private static void Dump(TownMesh mesh)
+        {
+            string to = Environment.GetEnvironmentVariable("SCOTS_DUMP");
+            if (string.IsNullOrEmpty(to)) return;
+            var text = new StringBuilder();
+            foreach (KeyValuePair<string, TownMesh.Part> part in mesh.Parts)
+            {
+                TownMesh.Part q = part.Value;
+                text.Append("s ").Append(part.Key).Append(' ').Append(q.Positions.Count).Append(' ').Append(q.Indices.Count / 3).Append('\n');
+                for (int i = 0; i < q.Positions.Count; i++)
+                    text.Append(string.Format(CultureInfo.InvariantCulture, "{0:0.###} {1:0.###} {2:0.###} {3:0.##} {4:0.##} {5:0.##} {6:0.##}\n", q.Positions[i].X, q.Positions[i].Y, q.Positions[i].Z, q.Normals[i].X, q.Normals[i].Y, q.Normals[i].Z, q.Shade[i]));
+                for (int i = 0; i + 2 < q.Indices.Count; i += 3) text.Append(q.Indices[i]).Append(' ').Append(q.Indices[i + 1]).Append(' ').Append(q.Indices[i + 2]).Append('\n');
+            }
+            System.IO.File.WriteAllText(to, text.ToString());
+        }
+    }
+}

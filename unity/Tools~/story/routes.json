@@ -200,7 +200,10 @@
   "trap_open",
   "brother_dead",
   "brother_free",
-  "branks_left"
+  "branks_left",
+  "slab_chapel",
+  "slab_grave",
+  "den_slab"
  ],
  "actions": [
   {
@@ -1386,7 +1389,9 @@
    "kind": "stair",
    "hidden": true,
    "sign": "dust lies on every bone but not on one slab, where the air moves",
-   "reason": "the first keeper cut himself a private stair from his tower to the gate"
+   "reason": "the first keeper cut himself a private stair from his tower to the gate",
+   "opens_from": "any",
+   "flag": "den_slab"
   },
   {
    "a": "masonstair",
@@ -1941,7 +1946,9 @@
    "kind": "stair",
    "hidden": true,
    "sign": "eleven crosses at one height and one cut lower, over a slab",
-   "reason": "the undercroft's stair, covered when the chapel was rebuilt"
+   "reason": "the undercroft's stair, covered when the chapel was rebuilt",
+   "opens_from": "any",
+   "flag": "slab_chapel"
   },
   {
    "a": "graveyard",
@@ -1952,7 +1959,9 @@
    "kind": "ladder",
    "hidden": true,
    "sign": "one slab scraped bright along one edge",
-   "reason": "somebody comes and goes by night and does not use the chapel door"
+   "reason": "somebody comes and goes by night and does not use the chapel door",
+   "opens_from": "any",
+   "flag": "slab_grave"
   },
   {
    "a": "crypt",

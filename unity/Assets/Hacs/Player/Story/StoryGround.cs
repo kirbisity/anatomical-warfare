@@ -26,6 +26,9 @@ namespace Hacs.Player
         private PlaceKit _kit;
         private readonly Dictionary<string, PlaceKit.Piece> _doors = new Dictionary<string, PlaceKit.Piece>();
         private readonly List<Light> _flames = new List<Light>();
+        // (where a fire burns: the torches' own flame is stood there, the director's FireFx, once it has one)
+        private readonly List<Vector3> _fires = new List<Vector3>();
+        private Hacs.Viewer.Showcase.ShowcaseDirector _director;
         private readonly List<float> _bright = new List<float>();
         private StoryPlace _place;
 
@@ -44,7 +47,7 @@ namespace Hacs.Player
                 // (rings go round with the water on their right in Unity's frame)
                 .Add(Ring(new[] { V(-40, -3000), V(-6000, -3000), V(-6000, 3000), V(-40, 3000), V(-60, 400), V(-34, 120), V(-26, 40), V(-22, 0), V(-28, -46), V(-40, -130), V(-70, -420) }), 0, 0, 0.3, 61)
                 .Add(Ring(new[] { V(-96, -300), V(-700, -420), V(-700, 420), V(-96, 300), V(-92, 60), V(-92, -60) }), 46, 55, 0.2, 67)
-                .Add(Ring(new[] { V(100, -34), V(40, -36), V(8, -26), V(2, 0), V(8, 30), V(50, 52), V(110, 50), V(128, 10), V(120, -24) }), 15, 8, 0.3, 71);
+                .Add(Ring(new[] { V(100, -34), V(40, -36), V(8, -26), V(2, 0), V(8, 30), V(50, 52), V(110, 57), V(214, 57), V(228, 10), V(214, -44), V(110, -44) }), 15, 8, 0.3, 71);
 
         // A shore's corners, written going round with the water on their LEFT in the plan (east right, north up), turned to go with the
         // water on their right in the picture when the picture is the plan as it is (SimSpace.True), as CoastGround's rings go.
@@ -60,7 +63,16 @@ namespace Hacs.Player
             _place = StoryPlace.Load(content, Story);
             _kit = new PlaceKit();
             _kit.Begin("story ground");
-            foreach (SectionTerrain solid in _place.Ground) Solid(solid);
+            // (the first file's solids as plain rock and rubble; each further part of the place in its own masonry, by its stones: ScotsPlace)
+            var files = new List<string> { "place.json" };
+            files.AddRange(StoryPlace.Parts());
+            foreach (string part in files)
+            {
+                if (!content.Has("stories/" + Story + "/" + part)) continue;
+                var mesh = new TownMesh();
+                ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-"));
+                _kit.Lay("story " + part, mesh);
+            }
             DataNode file = content.Parse("stories/" + Story + "/place.json");
             if (file.Has("seen")) Seen(file["seen"]);
             foreach (StoryDoor door in _place.Doors)
@@ -69,7 +81,7 @@ namespace Hacs.Player
                 _doors[door.Link] = _kit.Begin("story door " + door.Link);
                 float thick = (float)Math.Min(door.Size[0], door.Size[1]) > 0.4f ? 0.22f : (float)Math.Min(door.Size[0], door.Size[1]);
                 bool alongZ = door.Size[1] >= door.Size[0];
-                _kit.Box("darkwood", At(door.At[0], door.Bottom, door.At[1]), new Vector3(alongZ ? thick : (float)door.Size[0], (float)(door.Top - door.Bottom), alongZ ? (float)door.Size[1] : thick), 0f);
+                _kit.Box(door.Stone != null ? new ScotsStyle().Of(door.Stone) : "darkwood", At(door.At[0], door.Bottom, door.At[1]), new Vector3(alongZ ? thick : (float)door.Size[0], (float)(door.Top - door.Bottom), alongZ ? (float)door.Size[1] : thick), 0f);
             }
             _kit.Begin("story lights");
             for (int i = 0; i < _place.Lights.Count; i++) Lamp(_place.Lights[i], i);
@@ -139,7 +151,7 @@ namespace Hacs.Player
                 glow.transform.localPosition = At(at[0] + 1.2 * Math.Cos(facing), (y[0] + y[1]) / 2, at[1] + 1.2 * Math.Sin(facing));
                 Light light = glow.AddComponent<Light>();
                 light.type = LightType.Point;
-                light.color = new Color(1f, 0.62f, 0.3f);
+                light.color = new Color(1f, 0.78f, 0.46f);
                 light.range = 9f;
                 light.intensity = 3f;
                 light.shadows = LightShadows.None;
@@ -167,7 +179,23 @@ namespace Hacs.Player
         // A light of the place: a lantern on its post where men stand, a fire where one is rested at; the light itself where the data has it.
         private void Lamp(StoryLight lamp, int index)
         {
-            double floor = FloorAt(lamp.At[0], lamp.At[1] + 0.0);
+            double floor = lamp.Y ?? FloorAt(lamp.At[0], lamp.At[1] + 0.0);
+            // (an ember, a hung lantern, a candle indoors: no post and no lamp of this drawing's, the light alone; the place's own dress shows it)
+            if (lamp.Show != null)
+            {
+                var bare = new GameObject("story light " + index + " " + lamp.Show) { hideFlags = HideFlags.DontSave };
+                bare.transform.SetParent(transform, false);
+                bare.transform.localPosition = At(lamp.At[0], floor + (lamp.Show == "ember" ? 0.4 : 1.6), lamp.At[1]);
+                Light glow = bare.AddComponent<Light>();
+                glow.type = LightType.Point;
+                glow.color = lamp.Show == "ember" ? new Color(1f, 0.2f, 0.05f) : new Color(1f, 0.8f, 0.5f);
+                glow.range = (float)lamp.Reach;
+                glow.intensity = 4f * (float)lamp.Lit;
+                glow.shadows = LightShadows.None;
+                _flames.Add(glow);
+                _bright.Add(glow.intensity);
+                return;
+            }
             bool fire = _place.Spots.Exists(s => s.Kind == "rest" && Math.Abs(s.At[0] - lamp.At[0]) < 0.5 && Math.Abs(s.At[1] - lamp.At[1]) < 0.5);
             float high = fire ? 0.5f : 2.3f;
             // (the lantern's post a little aside of the way, so nobody walks through it; the light itself where the data has it)
@@ -176,7 +204,7 @@ namespace Hacs.Player
             {
                 _kit.Box("charred", At(x, floor, z), new Vector3(0.9f, 0.16f, 0.22f), 30f);
                 _kit.Box("charred", At(x, floor, z), new Vector3(0.9f, 0.16f, 0.22f), -40f);
-                _kit.Box("shoji", At(x, floor + 0.14, z), new Vector3(0.34f, 0.22f, 0.34f), 15f);
+                _fires.Add(At(x, floor + 0.1, z));
             }
             else
             {
@@ -188,17 +216,33 @@ namespace Hacs.Player
             go.transform.localPosition = At(lamp.At[0], floor + high + 0.25, lamp.At[1] + (fire ? 0 : 1.2));
             Light light = go.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = fire ? new Color(1f, 0.52f, 0.2f) : new Color(1f, 0.66f, 0.36f);
+            light.color = fire ? new Color(1f, 0.62f, 0.3f) : new Color(1f, 0.8f, 0.5f);
             // (as far as the watch's eyes have it lit, and a little past: the edge of the light is the edge of being seen)
             light.range = (float)lamp.Reach * 1.25f;
-            light.intensity = 9f * (float)lamp.Lit;
+            light.intensity = 5f * (float)lamp.Lit;
             light.shadows = index < 2 ? LightShadows.Soft : LightShadows.None;
             _flames.Add(light);
             _bright.Add(light.intensity);
         }
 
+        private const float CountEvery = 30f;
+        private float _counted;
+
         private void Update()
         {
+            if (_fires.Count > 0)
+            {
+                if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
+                if (_director != null && _director.Fire != null && _director.Fire.PlaceFires < _fires.Count)
+                    foreach (Vector3 fire in _fires) _director.Fire.AddPlace(fire, 1.6f, 0f, new Color(0.08f, 0.08f, 0.08f));
+            }
+            _counted += Time.unscaledDeltaTime;
+            if (_counted >= CountEvery)
+            {
+                _counted = 0f;
+                string steps = StoryHost.StepsLine();
+                if (steps != null) Debug.Log(steps);
+            }
             // the doors as the story has them: drawn where shut
             StoryView view = StoryHost.Wire.Current;
             if (view != null && view.Story == Story && view.Open != null)

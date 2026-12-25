@@ -98,6 +98,8 @@ namespace Hacs.Story
         public string Kind;
         public readonly List<string> Ways = new List<string>();
         public StoryNeeds Needs;
+        /// <summary>The side a shut way opens from (an area of the link), or <see cref="EitherSide"/>; null: it is not shut by a flag.</summary>
+        public const string EitherSide = "any";
         public string OpensFrom;
         public string Flag;
         public bool OneWay;
@@ -176,7 +178,7 @@ namespace Hacs.Story
         /// <summary>The player's body: a preset of the cast (Content LevelPresets).</summary>
         public string Player = "forger";
         /// <summary>The player's own clothes over that body's (an outfit's kind and design); null: the preset's.</summary>
-        public string PlayerOutfit;
+        public string PlayerOutfit, PlayerName;
         public int PlayerDesign;
         /// <summary>The place the viewer dresses round the story's own ground (its key); null for the story's id.</summary>
         public string Place;
@@ -254,6 +256,7 @@ namespace Hacs.Story
             set.StartTide = s["start_tide"].Text();
             if (s.Has("start_say")) set.StartSay = s["start_say"].Text();
             if (s.Has("player")) set.Player = s["player"].Text();
+            if (s.Has("player_name")) set.PlayerName = s["player_name"].Text();
             if (s.Has("player_outfit")) { set.PlayerOutfit = s["player_outfit"][0].Text(); set.PlayerDesign = (int)s["player_outfit"][1].Number(); }
             if (s.Has("rain")) set.Rain = s["rain"].Bool();
             if (s.Has("place")) set.Place = s["place"].Text();
@@ -376,7 +379,7 @@ namespace Hacs.Story
             {
                 StoryLink link = Links[i];
                 if (!HasArea(link.A) || !HasArea(link.B)) faults.Add("link " + link.Key + " joins no two areas");
-                if (link.OpensFrom != null && (link.Other(link.OpensFrom) == null || link.Flag == null)) faults.Add("link " + link.Key + " opens from " + link.OpensFrom + " and needs a flag");
+                if (link.OpensFrom != null && ((link.OpensFrom != StoryLink.EitherSide && link.Other(link.OpensFrom) == null) || link.Flag == null)) faults.Add("link " + link.Key + " opens from " + link.OpensFrom + " and needs a flag");
                 if (link.Flag != null) flags.Add(link.Flag);
                 link.Needs.Names(items, flags, tides);
             }

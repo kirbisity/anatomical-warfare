@@ -8,6 +8,7 @@ using Hacs.Menu;
 using Hacs.Menu.UI;
 using Hacs.Story;
 using Hacs.Viewer;
+using Hacs.Viewer.Showcase;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -70,6 +71,23 @@ namespace Hacs.Player
                 live.Pad.Keys.Release("w", ended);
                 live.Pad.Keys.Release("shift", ended);
             }
+            // (-hacsHold, the kept editor only: the night held for the live tuner's knobs and stills until it lets go; unity/Docs~/lead/live-tune.md)
+            if (Array.IndexOf(args, "-hacsHold") >= 0)
+            {
+                LiveHold.Release = false;
+                LiveHold.Held = true;
+                Line("held: the story " + _story);
+                string release = System.IO.Path.Combine(Application.dataPath, "..", "Live", "tune", "release");
+                while (!LiveHold.Release)
+                {
+                    try { LiveHold.Tick?.Invoke(); }
+                    catch (Exception e) { Line("the tuner threw: " + e); }
+                    if (Time.frameCount % 30 == 0 && System.IO.File.Exists(release)) { System.IO.File.Delete(release); LiveHold.Release = true; }
+                    yield return null;
+                }
+                LiveHold.Held = false;
+            }
+            Line(StoryHost.StepsLine() ?? "[story] no step came to the ear");
             Line("ended in " + area + ", deaths " + StoryHost.Wire.Current.Deaths + ", bouts " + StoryHost.Wire.Current.Bouts);
         }
     }
