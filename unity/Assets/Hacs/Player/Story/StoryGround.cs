@@ -2,7 +2,7 @@
 // simulation stands the men on, so nothing is walked that is not seen), in the coastal fort's rock and rubble (PlaceKit's surfaces), on a
 // coast of its own (CoastGround: the shared sea, the Terrain under and round the rock), with the place's lights where its data has them:
 // the light that shows a man to the watch is the light the player sees. The place's file is in the simulation's space; the picture's is
-// Unity's, z turned over, and At() below is the one place that says so.
+// Unity's, and At() below is the one place that says how the one lies in the other (SimSpace: as it is, since men are drawn as they are).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -30,9 +30,9 @@ namespace Hacs.Player
         private StoryPlace _place;
 
         /// <summary>The simulation's point in the picture.</summary>
-        public static Vector3 At(double x, double y, double z) => new Vector3((float)x, (float)y, (float)-z);
+        public static Vector3 At(double x, double y, double z) => new Vector3((float)x, (float)y, (float)Hacs.Sim.SimSpace.Z(z));
 
-        private static double[] V(double x, double z) => new[] { x, -z };
+        private static double[] V(double x, double z) => new[] { x, Hacs.Sim.SimSpace.Z(z) };
 
         /// <summary>
         /// The coast Dunnottar's first night stands on (the simulation's plan, east and north, given through V): the mainland to the west with
@@ -42,9 +42,17 @@ namespace Hacs.Player
         public static CoastGround Coast() =>
             new CoastGround(CoastGround.Kind.Cliff, Sea)
                 // (rings go round with the water on their right in Unity's frame)
-                .Add(new[] { V(-40, -3000), V(-6000, -3000), V(-6000, 3000), V(-40, 3000), V(-60, 400), V(-34, 120), V(-26, 40), V(-22, 0), V(-28, -46), V(-40, -130), V(-70, -420) }, 0, 0, 0.3, 61)
-                .Add(new[] { V(-96, -300), V(-700, -420), V(-700, 420), V(-96, 300), V(-92, 60), V(-92, -60) }, 46, 55, 0.2, 67)
-                .Add(new[] { V(100, -34), V(40, -36), V(8, -26), V(2, 0), V(8, 30), V(50, 52), V(110, 50), V(128, 10), V(120, -24) }, 15, 8, 0.3, 71);
+                .Add(Ring(new[] { V(-40, -3000), V(-6000, -3000), V(-6000, 3000), V(-40, 3000), V(-60, 400), V(-34, 120), V(-26, 40), V(-22, 0), V(-28, -46), V(-40, -130), V(-70, -420) }), 0, 0, 0.3, 61)
+                .Add(Ring(new[] { V(-96, -300), V(-700, -420), V(-700, 420), V(-96, 300), V(-92, 60), V(-92, -60) }), 46, 55, 0.2, 67)
+                .Add(Ring(new[] { V(100, -34), V(40, -36), V(8, -26), V(2, 0), V(8, 30), V(50, 52), V(110, 50), V(128, 10), V(120, -24) }), 15, 8, 0.3, 71);
+
+        // A shore's corners, written going round with the water on their LEFT in the plan (east right, north up), turned to go with the
+        // water on their right in the picture when the picture is the plan as it is (SimSpace.True), as CoastGround's rings go.
+        private static double[][] Ring(double[][] corners)
+        {
+            if (Hacs.Sim.SimSpace.True) Array.Reverse(corners);
+            return corners;
+        }
 
         private void Start()
         {
