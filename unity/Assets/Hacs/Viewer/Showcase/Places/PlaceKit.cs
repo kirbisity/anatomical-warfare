@@ -889,9 +889,9 @@ namespace Hacs.Viewer.Showcase.Places
                     Map("_BaseMap", root + s.Map + "/" + s.Map + "_2K-JPG_Color.jpg");
                     Map("_NormalMap", root + s.Map + "/" + s.Map + "_2K-JPG_NormalGL.jpg");
                 }
-                Color tint = Lifted(s.Tint, m.GetTexture("_BaseMap") as Texture2D, root == ShowcaseForest.Root ? root + s.Map + "/" + s.Map + "_diff_2k.jpg" : root + s.Map + "/" + s.Map + "_2K-JPG_Color.jpg");
+                Color tint = Lifted(surface == "plough" ? new Color(PloughRed, PloughGreen, PloughBlue) : s.Tint, m.GetTexture("_BaseMap") as Texture2D, root == ShowcaseForest.Root ? root + s.Map + "/" + s.Map + "_diff_2k.jpg" : root + s.Map + "/" + s.Map + "_2K-JPG_Color.jpg");
                 m.SetColor("_Tint", tint); m.SetColor("_Tint2", tint);
-                m.SetFloat("_Rough", s.Rough); m.SetFloat("_NormalScale", s.Normal);
+                m.SetFloat("_Rough", surface == "plough" ? PloughRough : s.Rough); m.SetFloat("_NormalScale", surface == "plough" ? PloughRelief : s.Normal);
                 m.SetVector("_Wind", Vector4.zero);
                 m.SetFloat("_Cull", s.TwoSided ? 0f : 2f);
                 m.SetFloat("_VertexShade", s.Shaded ? 1f : 0f);
@@ -931,6 +931,10 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>(live7) Every weathered surface's age times this (a knob: 0 the clean kit of round 6).</summary>
         public static float AgeGain = 1f;
+        /// <summary>The ploughed field's clay (the "plough" surface: Agincourt's fought floor): its colour, its roughness and its scan's relief. From the card's
+        /// view by day it read as a pale grey cobbled avenue, every clod shining with the sky (0.6, 0.55, 0.5 at roughness 0.8): a darker, browner clay with
+        /// little of the shine, seen live from that view; the furrows and the standing water as they were.</summary>
+        public static float PloughRed = 0.42f, PloughGreen = 0.33f, PloughBlue = 0.25f, PloughRough = 0.95f, PloughRelief = 0.9f;
         /// <summary>(live8) The broad weathering times this (a live knob).</summary>
         public static float AgeBroadGain = 1f;
 
