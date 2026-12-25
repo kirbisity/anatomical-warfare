@@ -16,7 +16,7 @@ def add(kind, id, **more): dress.append(dict(kind=kind, id=id, **more))
 # the way worn to the brink and on down the road, and the moor either side of it
 add("path", "hill-way", points=path, width=1.5)
 add("path", "road-way", points=[[-110, 0], [-84, 0.8], [-56, -0.6], [-24, 0]], width=2.6)
-add("moor", "hill-moor", at=[-160, 0], size=[98, 78], y=HILL, points=path + [[-110, 0], [-146, 0]], width=1.3)
+add("tussocks", "hill-moor", at=[-160, 0], size=[98, 78], y=HILL, points=path + [[-110, 0], [-146, 0]], width=1.3)
 # the hill's edges: no ruled line and no wall, a turf dyke grown over and gorse along it
 add("bank", "hill-edge-north", points=[[-209, 38.6], [-186, 39.4], [-160, 38.2], [-134, 39.6], [-111, 38.4]], width=5, high=1.5, y=HILL)
 add("bank", "hill-edge-south", points=[[-209, -38.4], [-182, -39.5], [-155, -38.3], [-130, -39.4], [-111, -38.6]], width=5, high=1.5, y=HILL)

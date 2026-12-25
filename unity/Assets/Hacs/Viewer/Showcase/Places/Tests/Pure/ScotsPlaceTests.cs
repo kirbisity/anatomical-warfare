@@ -77,7 +77,6 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 { ""kind"": ""tent"", ""at"": [-14, 10], ""size"": [3, 2.4], ""y"": 48, ""high"": 1.9 },
                 { ""kind"": ""tent"", ""at"": [-8, 12], ""size"": [2.4, 3], ""y"": 48, ""axis"": ""z"" },
                 { ""kind"": ""deadfire"", ""at"": [-11, 6], ""y"": 48 },
-                { ""kind"": ""moor"", ""at"": [0, 0], ""size"": [60, 40], ""y"": 48, ""points"": [[-30, 0], [0, 1], [30, 0]], ""width"": 1.5 },
                 { ""kind"": ""campfire"", ""at"": [-4, 6], ""y"": 48, ""lit"": 1 },
                 { ""kind"": ""path"", ""points"": [[-30, 0], [0, 1], [30, 0]], ""width"": 1.5 },
                 { ""kind"": ""rockface"", ""points"": [[-30, -20], [-10, -20]], ""y"": [40, 48] },
@@ -103,27 +102,6 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                     Assert.That(against, Is.LessThanOrEqualTo(q.Indices.Count / 3 / 20), part.Key + " wound against its normals, north " + sign);
                 }
             }
-        }
-
-        [Test]
-        public void AMoorsPlantsKeepOffTheWayAndCrowdBesideIt()
-        {
-            const string text = @"{ ""ground"": [], ""dress"": [
-                { ""kind"": ""moor"", ""at"": [0, 0], ""size"": [80, 60], ""y"": 48, ""points"": [[-40, 0], [40, 0]], ""width"": 1.5 } ] }";
-            List<ScotsPlant> plants = ScotsPlace.Plants(Data.ParseJson(text, "moor"));
-            int beside = 0, open = 0;
-            foreach (ScotsPlant p in plants)
-            {
-                Assert.That(Math.Abs(p.Z), Is.GreaterThan(1.5), "a plant on the trodden way");
-                Assert.That(p.X, Is.InRange(-40.0, 40.0));
-                Assert.That(p.Z, Is.InRange(-30.0, 30.0));
-                Assert.That(p.Y, Is.InRange(47.97, 48.11), "a plant off the heaved ground");
-                if (Math.Abs(p.Z) < 5.5) beside++; else if (Math.Abs(p.Z) > 8 && Math.Abs(p.Z) < 22 && Math.Abs(p.X) < 32) open++;
-            }
-            // a strip 4 m wide either side against open ground 14 m wide either side: per square metre the strip holds over twice as many
-            Assert.That(beside / (80.0 * 8), Is.GreaterThan(2 * open / (64.0 * 28)), beside + " beside the way, " + open + " in the open");
-            Assert.That(plants.Count, Is.InRange(1000, 6000));
-            Assert.That(ScotsPlace.Plants(Data.ParseJson(text, "moor")).Count, Is.EqualTo(plants.Count));
         }
 
         // SCOTS_FILE=<place file> with SCOTS_DUMP: any place file's mesh for a look outside Unity (no check: a tool).
