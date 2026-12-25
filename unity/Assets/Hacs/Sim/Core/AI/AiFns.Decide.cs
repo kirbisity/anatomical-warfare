@@ -135,13 +135,15 @@ namespace Hacs.Sim.AI
             Rng random = world.Rng;
             // (The port's own, duel-feint.) A feint is a real stroke given up: begun as any (its wind and its moment spent), and let go as
             // its wind-up ends, the last moment a stroke can be let go (as a man played lets his go for the guard, control.js defend).
-            if (fighter.AiFeint)
+            if (fighter.AiFeint != null)
             {
-                Punch feint = fighter.Punch;
-                if (feint == null || feint.Landed) fighter.AiFeint = false;
-                else if (feint.T >= (feint.Spec.Windup ?? 0) - dt)
+                // (That stroke itself, and only within its wind-up: another stroke of his thrown since, or a think that came too late for it, is left alone.)
+                Punch feint = fighter.AiFeint;
+                double windup = feint.Spec.Windup ?? 0;
+                if (!ReferenceEquals(fighter.Punch, feint) || feint.Landed || feint.T > windup) fighter.AiFeint = null;
+                else if (feint.T >= windup - dt)
                 {
-                    fighter.AiFeint = false;
+                    fighter.AiFeint = null;
                     fighter.Punch = null;
                     fighter.JsSet("punch");
                     fighter.AiCombo = null;
@@ -1017,7 +1019,7 @@ namespace Hacs.Sim.AI
                 PlantNearPoint(d, t, fighter, opponent);
                 if (feints)
                 {
-                    fighter.AiFeint = true;
+                    fighter.AiFeint = fighter.Punch;
                     fighter.AiFeintZone = zone;
                     combo = null;
                 }

@@ -34,7 +34,7 @@ namespace Hacs.Sim.Tests
                     SimEvent e = world.Events[events];
                     if (e.Attacker == him.Id && e.Kind == "deflect" && e.Fighter == me.Id) turned++;
                 }
-                if (him.AiFeint && !was)
+                if (him.AiFeint != null && !was)
                 {
                     if (feints == 0) turnedFirst = turned;
                     feints++;
@@ -42,7 +42,7 @@ namespace Hacs.Sim.Tests
                 }
                 if (feint != null && feint.Landed) { landed++; feint = null; }
                 if (him.Punch != feint) feint = null;
-                was = him.AiFeint;
+                was = him.AiFeint != null;
             }
             return (feints, turnedFirst, landed);
         }

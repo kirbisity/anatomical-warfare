@@ -201,8 +201,8 @@ namespace Hacs.Sim.Engine
         public double? AiWalled;
         /// <summary>(The port's own, duel-feint.) When his blow was last turned aside by a guard timed to it (a deflect); null once he has struck again.</summary>
         public double? AiTurned;
-        /// <summary>(duel-feint) The stroke he has begun is a feint: given up as its wind-up ends. And where it was aimed: the true blow goes elsewhere.</summary>
-        public bool AiFeint;
+        /// <summary>(duel-feint) The stroke he has begun as a feint, itself: given up as its wind-up ends, forgotten if it is no longer his stroke or is past its wind-up. And where it was aimed: the true blow goes elsewhere.</summary>
+        public Punch AiFeint;
         public string AiFeintZone;
         [Js(Undefined = true), JsAny(typeof(JumpState), typeof(Punch))] public IPunished AiPunished;
         [Js(Undefined = true)] public AiFelt AiFelt;
