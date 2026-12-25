@@ -14,6 +14,7 @@ namespace Hacs.Sim.Tests
         public void FallBackAtTheFieldsEdgeSaysThereIsNoRoomAndSaysItOnce()
         {
             (World world, Fighter player, List<Fighter> men) = OrderBattle("wokou", 2);
+            player.Player = true;
             CommandFns.GiveOrder(Ai, world, player, "hold");
             RunOrders(world, player, 0.5);
             Assert.That(world.Refused, Is.Null, "a hold is done");
@@ -26,9 +27,22 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void AComputerGeneralsRefusedOrderIsToldToNobody()
+        {
+            (World world, Fighter player, List<Fighter> men) = OrderBattle("legion", 1);
+            player.Player = false;
+            CommandFns.GiveOrder(Ai, world, player, "advance", null, "horse");
+            Assert.That(world.Refused, Is.Null);
+            player.Player = true;
+            CommandFns.GiveOrder(Ai, world, player, "advance", null, "horse");
+            Assert.That(world.Refused?.Number, Is.EqualTo(1));
+        }
+
+        [Test]
         public void TheHorseAreNotMarchedAndNobodyLeftDoesNotHear()
         {
             (World world, Fighter player, List<Fighter> men) = OrderBattle("legion", 1);
+            player.Player = true;
             Assert.That(CommandFns.GiveOrder(Ai, world, player, "advance", null, "horse"), Is.Null);
             Assert.That(world.Refused?.Why, Is.EqualTo("horse"));
             foreach (Fighter man in men) man.Panicked = true;
