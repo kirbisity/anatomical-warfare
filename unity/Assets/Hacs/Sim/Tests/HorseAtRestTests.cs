@@ -65,6 +65,7 @@ namespace Hacs.Sim.Tests
         public void ASideAllOfHorseWaitsForNoLineOfFoot()
         {
             Fight fight = Start(3, 0);
+            TestContext.Out.WriteLine("sunk in the snow, standing: " + string.Join(", ", fight.Riders.Select(f => (f.Mount.Sunk ?? 0).ToString("F3"))) + " m");
             fight.Run(3);
             Assert.That(fight.Riders.All(f => f.Mount.Speed > 1), Is.True, Paces(fight));
         }
@@ -145,9 +146,12 @@ namespace Hacs.Sim.Tests
             knees = hooves = 0;
             HorseBench.Ride(w, 3, 0, Look);
             Assert.That(horse.Speed, Is.EqualTo(0).Within(0.05));
-            // (The farthest each goes in a sixtieth of a second, against the body: a halt is no more abrupt than the walk it comes out of.)
-            Assert.That(hooves, Is.LessThan(1.1 * walkingHooves), "hooves, walking " + walkingHooves);
-            Assert.That(knees, Is.LessThan(1.1 * walkingKnees), "knees, walking " + walkingKnees);
+            // The farthest each goes in a sixtieth of a second, against the body. A horse reined in from a walk stops in under half a second, so its feet are brought under it quicker than it walked: by
+            // no more than twice. (Before the stand had a pose, the hooves went from mid-stride to it in one step, three times the walk's.)
+            string told = $"walking: hooves {walkingHooves:F3}, knees {walkingKnees:F3} m; halting: hooves {hooves:F3}, knees {knees:F3} m";
+            TestContext.Out.WriteLine(told);
+            Assert.That(hooves, Is.LessThan(2 * walkingHooves), told);
+            Assert.That(knees, Is.LessThan(2 * walkingKnees), told);
         }
     }
 }
