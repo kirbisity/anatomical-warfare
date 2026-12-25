@@ -6,10 +6,14 @@ namespace Hacs.Viewer
         public const int Metal = 0, Cloth = 1, Hide = 2, Tuft = 3, Lacquer = 4, Mail = 5;
         /// <summary>What the coarse levels have drawn on them in place of the near level's pieces: a brigandine's rivet heads on its cloth, lames laced with pairs of cords (a skirt's, close set, and a shoulder guard's, wider), and small plates with a stitch each. Spaced as the near levels' are, so a man does not change as he comes near.</summary>
         public const int Rivets = 6, Laced = 7, Stitched = 8, LacedWide = 9;
+        /// <summary>A brigandine's inside: its iron plates, on faces of their own.</summary>
+        public const int Plates = 10;
+        /// <summary>The colour a stud takes: gilt, or white metal by the man.</summary>
+        public const int StudTint = 4;
         /// <summary>How much closer than its finish has it a pattern is set (0: as it has it).</summary>
         public float Closer;
 
-        /// <summary>The wearer's colour it takes (0-3), or -1: its own.</summary>
+        /// <summary>The wearer's colour it takes (0-3; 4, a stud's metal), or -1: its own.</summary>
         public int Tint;
         /// <summary>Linear; over a tint, a share of it.</summary>
         public float R, G, B;
@@ -47,7 +51,9 @@ namespace Hacs.Viewer
             {
                 case "steel": return Of(-1, 0.42f, 0.42f, 0.43f, 0.9f, 0.32f, Metal);
                 case "steel_dark": return Of(-1, 0.10f, 0.10f, 0.105f, 0.85f, 0.42f, Metal);
-                case "gilt": case "stud": return Of(-1, 0.67f, 0.39f, 0.056f, 0.95f, 0.3f, Metal);
+                case "gilt": return Of(-1, 0.67f, 0.39f, 0.056f, 0.95f, 0.3f, Metal);
+                case "stud": return Of(StudTint, 0.67f, 0.39f, 0.056f, 0.95f, 0.3f, Metal);
+                case "plates": return Of(-1, 0.2f, 0.223f, 0.252f, 0.82f, 0.48f, Plates);
                 case "lacquer": return Of(3, 1, 1, 1, 0.1f, 0.3f, Lacquer);
                 case "cloth_light": return Of(1, 1, 1, 1, 0, 0.88f, Cloth);
                 case "cloth_dark": return Of(0, 0.45f, 0.45f, 0.45f, 0, 0.93f, Cloth);

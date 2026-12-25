@@ -180,6 +180,8 @@ namespace Hacs.Viewer
             {
                 // FACE (v9): his headgear's flags, the morph's inputs, and his cast
                 var face = new FaceRecord { HelmKind = r.Str(), HelmFlags = r.U8() };
+                // (a straw hat carried as an accessory is a hat all the same: his topknot stood up through its crown)
+                if (string.IsNullOrEmpty(face.HelmKind) && info.Dress != null && info.Dress.HasAccessory("kasa")) face.HelmKind = "kasa";
                 for (int k = 0; k < 6; k++) face.Morph[k] = r.F64();
                 if (r.U8() != 0)
                 {

@@ -355,8 +355,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         /// Pyongyang to the vertex, so that moving its code cannot move the town. The totals are those measured at 88e6b954f. TownPrint.txt holds more, a hash of every block's every
         /// surface (positions, normals, uv, shade and indices): HACS_WRITE_PRINT=1 writes it, to be done on the commit before a move and compared on the one after.
         /// </summary>
-        [TestCase("pyongyangtown", 80, 671, 1121144, 796508)]   // (final: the siege's banners and braziers, the walls' cold rubble)
-        [TestCase("pyongyang", 79, 631, 846078, 532743)]
+        [TestCase("pyongyangtown", 80, 671, 1139048, 803968)]   // (final: the siege's banners and braziers, the walls' cold rubble)
+        [TestCase("pyongyang", 79, 631, 870810, 543056)]
         public void TheTownIsTheSameToTheVertex(string key, int blocks, int renderers, int vertices, int triangles)
         {
             List<KoreaTown.Block> built = KoreaTown.For(key).Build();

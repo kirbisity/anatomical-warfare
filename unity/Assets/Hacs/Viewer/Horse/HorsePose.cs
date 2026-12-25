@@ -104,7 +104,9 @@ namespace Hacs.Viewer
             double idle = JsMath.Sin(s.Time * 0.7 + s.Id) * 0.025 * (1 - moving);
             // the group (Euler YXZ: bank about x, yaw about y), the body (XYZ: roll and rock about x, pitch about z), the frame, the neck, the head
             Node(_group, null, s.AtX, s.Bob - s.Sunk, s.AtZ, s.Bank, s.Yaw, 0, Three.YXZ);
-            Node(_body, _group, 0, 0.76 * W - fall * (0.76 * W - 0.21 * W), 0, s.Roll + s.Rock, 0, s.Pitch, Three.XYZ);
+            // (a fallen body comes down only as it rolls, as the simulation has it, Mounted.HorsePoint: by the time alone it sank upright on folded legs)
+            double drop = fall > 0 ? (0.76 * W - 0.21 * W) * (1 - Math.Cos(s.Roll)) : 0;
+            Node(_body, _group, 0, 0.76 * W - drop, 0, s.Roll + s.Rock, 0, s.Pitch, Three.XYZ);
             Node(_frame, _body, 0, -pivot, 0, 0, 0, 0, Three.XYZ);
             double pitchAmp = speed < 2.4 ? 0.07 : speed < 4.6 ? 0.025 : 0.06;
             double neckZ = -0.22 * pace - pitchAmp * nod * 0.6 + idle - fall * 0.5 + (s.Dead ? -0.1 * fall : 0);

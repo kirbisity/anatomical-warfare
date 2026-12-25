@@ -51,6 +51,11 @@ namespace Hacs.Viewer
             public HeadGeometry Lattice;
             /// <summary>(lane hair) His hair cards, or null.</summary>
             internal HairDraw Hair;
+            /// <summary>His hair with his headgear on, and as it is without it, once that has come off him (<see cref="Bare"/>).</summary>
+            internal HairDraw Covered, Uncovered;
+            internal System.Threading.Tasks.Task<HairMesh> UncoveredCards;
+            internal FaceRecord Record;
+            internal bool Bared;
             /// <summary>(w4s) A painted template's bank and its first vertex there (null: drawn from its own mesh).</summary>
             internal Bank Bank;
             internal int Slot;
@@ -188,6 +193,8 @@ namespace Hacs.Viewer
                     HeadGeometry geometry = HeadGeometries.Build(_data, face, female, man.Radius, painted: false, drawn: true);
                     HeadMesh mine = Make(geometry, face, female, info.Name);
                     mine.Hair = MakeHair(geometry, face, mine, info.Name);
+                    mine.Record = face;
+                    if (HairCards.HelmOf(face) != HairCards.Helm.None) UncoverAhead(mine);
                     _owned.Add(mine);
                     man.Head = mine;
                     if (source.HasExprFor(i)) AttachFace(man, mine, geometry, i);

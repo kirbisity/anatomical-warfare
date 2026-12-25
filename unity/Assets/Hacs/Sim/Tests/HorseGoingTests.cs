@@ -121,5 +121,26 @@ namespace Hacs.Sim.Tests
             Assert.That(horse.At[0], Is.GreaterThan(42), "past him");
             Assert.That(w.Events.Exists(e => e.Kind == "trod" || e.Kind == "trampled" || e.Kind == "crash"), Is.False, "and not over him");
         }
+
+        [Test]
+        public void AFallingHorseComesDownAsItTurnsOver_ItsHoovesNotInTheGround()
+        {
+            World w = HorseBench.Mounted(null, 0, 0, "bare");
+            Horse horse = w.Horses[0];
+            HorseBench.Ride(w, 0.5, 0);
+            Mounted.BringDown(w, horse, "bled out");
+            double last = double.PositiveInfinity;
+            for (int i = 0; i < 90; i++)
+            {
+                Engine.Sim.Advance(w, 1.0 / 60);
+                double pivot = Mounted.HorsePoint(horse, new[] { 0, 0.76 * horse.Withers, 0 })[1];
+                Assert.That(pivot, Is.LessThanOrEqualTo(last + 1e-9), "only down");
+                if (Math.Abs(horse.Roll) < 0.4 && horse.State == "falling") Assert.That(pivot, Is.GreaterThan(0.7 * horse.Withers), "not down before it has turned");
+                foreach (var leg in horse.Legs) Assert.That(leg.Value.Hoof[1], Is.GreaterThan(-0.02), "hoof " + leg.Key + " at " + leg.Value.Hoof[1]); // js-for-of
+                last = pivot;
+            }
+            Assert.That(horse.State, Is.EqualTo("down"));
+            Assert.That(last, Is.EqualTo(0.21 * horse.Withers).Within(0.01));
+        }
     }
 }

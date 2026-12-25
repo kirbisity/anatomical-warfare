@@ -377,6 +377,7 @@ namespace Hacs.Viewer
             using (MarkArenaBodies.Auto()) _arena.UpdateBodies(_mix, viewCamera.transform.position);
             Section("arena bodies");
             FrameCost.Lap("arena");
+            _bodies.FightSeconds = (frame + (double)_playback.Fraction) * _source.FrameSeconds;
             using (MarkBodies.Auto()) _bodies.Draw(_source, _mix, viewCamera);
             Section("bodies");
             FrameCost.Lap("bodies");

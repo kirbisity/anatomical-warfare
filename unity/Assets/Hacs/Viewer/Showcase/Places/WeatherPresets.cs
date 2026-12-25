@@ -133,7 +133,7 @@ namespace Hacs.Viewer.Showcase.Places
         public const double PyLatitude = 39.0, PyDeclination = -15.6, PyHour = 8.5, PyTurn = 25;
 
         /// <summary>places/pyongyang.js PY_HOURS: the same day at other hours.</summary>
-        public const double PyDawn = 8, PyMorning = 10.5, PyLate = 16.25;
+        public const double PyDawn = 8, PyMorning = 10.5, PyLate = 15.5;   // (12-24: the page's 16.25 put the sun 9.3 degrees up behind this place's own mountains: the crags 2.5 km to the south-west stand 100 to 126 m over its ray from the fought ground, which lay in their shade whole. At 15.5 it is 16.6 degrees up, the morning's height, and clear of them)
 
         /// <summary>places/pyongyang.js pySunAt: the sun at <paramref name="hour"/> of PY_DAY in the open air's measure (azimuth rad from +x toward +z, elevation degrees).</summary>
         public static (double azimuth, double elevation) PySunAt(double hour)

@@ -28,6 +28,33 @@ float KitDots(float2 uv, float2 gap, float r, float pixel)
 // From 0 to 1 over the edge at `at`, no sharper than `soft`.
 float KitStep(float at, float soft, float x) { return smoothstep(at - 0.5 * soft, at + 0.5 * soft, x); }
 
+// The inside of a brigandine: its iron plates, 50 mm wide and 55 mm of each seen, row over row like tiles (uv.y runs down), a thin raised frame round each, the rivet hammered flat in its middle.
+// Munition iron, dull, each plate of its own tone and lie, a little rust where the edges sweat.
+void KitPlates(float2 uv, float pixel, inout HacsSurf s, inout float3 normal)
+{
+    float2 size = float2(0.050, 0.055), at = uv / size, id = floor(at), f = at - id;
+    float near = saturate(2.0 - pixel / 0.0045), tone = HacsNoise(float3(id * 7.3, 2.0)), lie = HacsNoise(float3(id * 5.1, 8.0)) - 0.5, lean = HacsNoise(float3(id * 3.7, 5.0)) - 0.5;
+    float2 in2 = min(f, 1.0 - f) * size;
+    float edge = min(in2.x, in2.y), soft = max(0.0012, 0.8 * pixel);
+    float frame = (1.0 - smoothstep(0.0, soft + 0.0010, abs(edge - 0.0036))) * near;
+    // (beside each other they lie edge over edge, a hair's shade; each row lies on the one under it: a light lower edge, and its shadow on the next one's top)
+    float gap = 0.45 * (1.0 - smoothstep(0.0, soft + 0.0004, in2.x)) * near, lower = (1.0 - f.y) * size.y;
+    float lip = (1.0 - smoothstep(0.0, soft + 0.0014, lower)) * near;
+    float under = exp(-f.y * size.y / 0.0055) * near;
+    float2 mid = (f - float2(0.5, 0.52)) * size;
+    float head = (1.0 - smoothstep(0.0042 - soft, 0.0042 + soft, length(mid))) * near;
+    normal.xy = float2(lie * 0.22, 0.10 + lean * 0.20) * near;
+    float2 way = in2.x < in2.y ? float2(f.x < 0.5 ? -1.0 : 1.0, 0.0) : float2(0.0, f.y < 0.5 ? -1.0 : 1.0);
+    normal.xy += way * frame * sign(edge - 0.0036) * 0.30 + mid * head * 110.0;
+    float cloud = HacsNoise(float3(uv * 60.0, 4.0)), rust = smoothstep(0.58, 0.95, 0.55 * HacsNoise(float3(uv * 47.0, 11.0)) + 0.45 * HacsNoise(float3(uv * 260.0, 6.0)) + 0.22 * saturate(1.0 - edge / 0.008)) * 0.7;
+    float3 iron = float3(0.262, 0.278, 0.292) * (0.72 + 0.50 * tone + 0.18 * cloud) * (1.0 + 0.18 * frame + 0.55 * lip + 0.2 * head);
+    s.albedo = half3(lerp(iron, float3(0.150, 0.066, 0.030), rust) * (1.0 - gap) * (1.0 - 0.72 * under));
+    // (rough iron out of the open sky: as whole a metal as the harness it mirrored the shaded ground alone, and was black)
+    s.metallic = half(0.25 * (1.0 - rust) * (1.0 - 0.6 * gap));
+    s.smoothness = half(lerp(0.52 + 0.10 * cloud, 0.22, rust));
+    s.occlusion = half((1.0 - 0.6 * gap) * (1.0 - 0.5 * under));
+}
+
 void HacsSurface(Varyings i, inout HacsSurf s)
 {
     int finish = (int)(i.uv1.w + 0.5);
@@ -37,7 +64,18 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     s.metallic = half(i.uv.z);
     s.smoothness = half(1.0 - i.uv.w);
     float3 normal = float3(0, 0, 1);
-    if (finish == 1)
+    // (10: the plates inside, on faces of their own; on the coarse levels, a single skin, the riveted cloth's own back)
+    if (finish == 10 || finish == 6 && s.facing < 0)
+    {
+        KitPlates(uv, pixel, s, normal);
+        // (the coat's cloth turned in over their edge, 14 mm of it)
+        float hem = 1.0 - KitStep(0.014, max(0.0012, pixel), i.color.a * (finish == 10 ? 0.2 : 0.1));
+        s.albedo = half3(lerp(s.albedo, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3].rgb * 0.45, hem));
+        s.metallic *= half(1.0 - hem);
+        s.smoothness = half(lerp(s.smoothness, 0.08, hem));
+        normal.xy *= 1.0 - hem;
+    }
+    else if (finish == 1)
     {
         // wool: a plain weave of 1.5 mm threads, a slow unevenness of the dye, a soft grazing sheen
         float fade = saturate(2.0 - pixel / 0.0004);
@@ -113,12 +151,12 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     {
         // a brigandine: the plates' rivet heads in rows on its cloth, every other row half a step on; its edges bound, a line of stitches inside the binding
         float head = KitDots(uv, float2(0.066, 0.0385), 0.0052, pixel);
-        s.albedo = half3(lerp(s.albedo * KitBound(i.color.a, pixel) * (0.92 + 0.16 * HacsNoise(float3(uv * 45.0, 3.0))), float3(0.67, 0.39, 0.06), head));
+        s.albedo = half3(lerp(s.albedo * KitBound(i.color.a, pixel) * (0.92 + 0.16 * HacsNoise(float3(uv * 45.0, 3.0))), lerp(float3(0.52, 0.53, 0.55), float3(0.67, 0.39, 0.06), _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3].w), head));
         s.metallic = half(0.9 * head);
         s.smoothness = half(lerp(s.smoothness, 0.7, head));
         s.sheen = half(0.5 * (1.0 - head));
     }
-    else if (finish >= 7)
+    else if (finish >= 7 && finish < 10)
     {
         // lames of lacquer joined by pairs of cords in the lacing's colour, a long run on each lame and a short one over its edge (9: a shoulder guard's, set wider); 8: small plates, a
         // stitch of it on each and bound in it

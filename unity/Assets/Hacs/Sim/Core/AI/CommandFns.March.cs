@@ -101,6 +101,43 @@ namespace Hacs.Sim.AI
             command.Offset = new[] { command.Offset[0] - heading[0] * back, command.Offset[1] - heading[1] * back };
         }
 
+        // ---- the march at ease (Unity's own) -----------------------------------------------------------------------------------------------------
+
+        /// <summary>No enemy nearer than this (m), an advance is a march: the men walk as they walk by themselves, at the order's pace.</summary>
+        public const double EaseFrom = 15;
+        /// <summary>
+        /// How far ahead of him a man on the march looks (m); how much faster or slower than the order he goes for each metre he is behind or before his place (1/s), and the least and the
+        /// most of that (m/s); how far aside he steps at most to dress his file (m).
+        /// </summary>
+        private const double EaseLook = 5, EaseDress = 0.35, EaseLess = 0.3, EaseMore = 0.15, EaseAside = 1.2;
+
+        /// <summary>
+        /// A man on an Advance with no enemy within <see cref="EaseFrom"/>: he walks the way the march goes, facing it, at its pace, a little faster or slower only to win back his place in it, and does not
+        /// shuffle beside his place with his guard up. False: he is not on one, or the enemy is near, or he has his place to win back first.
+        /// </summary>
+        private static bool MarchAtEase(AiData d, World world, OrderGiven command, Fighter fighter, double[] place, Fighter opponent)
+        {
+            double[] heading = command.Heading, me = CommandAt(fighter);
+            if (command.Kind != "advance" || command.Offset == null || heading == null || CommandApart(me, CommandAt(opponent)) <= EaseFrom) return false;
+            double x = place[0] - me[0], z = place[1] - me[1];
+            double along = x * heading[0] + z * heading[1], aside = x * -heading[1] + z * heading[0];
+            if (along > 3 || along < -2.5 || System.Math.Abs(aside) > 3) return false;
+            aside = Js.Max(-EaseAside, Js.Min(EaseAside, aside));
+            fighter.GoTo = new[] { me[0] + heading[0] * EaseLook - heading[1] * aside, 0, me[1] + heading[1] * EaseLook + heading[0] * aside };
+            fighter.JsSet("goTo");
+            // (A walk, as the player's own men walk: his feet lift and carry him. The fight's footwork, asked to go this far, dragged them under his upright walk, and men sank to the snow.)
+            fighter.WalkSpeed = d.Command.Command.March.Advance + Js.Max(-EaseLess, Js.Min(EaseMore, EaseDress * along));
+            fighter.JsSet("walkSpeed");
+            fighter.Move = 1;
+            fighter.JsSet("move");
+            fighter.Strafe = 0;
+            fighter.JsSet("strafe");
+            fighter.Running = false;
+            fighter.JsSet("running");
+            fighter.MarchesAtEase = true;
+            return true;
+        }
+
         // ---- command.js:886 frontOf, :911 becomeCharge ---------------------------------------------------------------------------------------
 
         /// <summary>frontOf's answer: how far ahead the march's foremost place stands, how wide it is either side, and the gap to the enemy (Infinity: none).</summary>

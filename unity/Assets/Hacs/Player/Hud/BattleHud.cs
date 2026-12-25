@@ -253,6 +253,7 @@ namespace Hacs.Player
         private void Draw()
         {
             if (_root == null) return;
+            ReplayStep();
             LiveWatch watch = Watch;
             Bind(watch);
             LiveJsFrames bout = watch != null ? watch.Shown : null;

@@ -250,7 +250,8 @@ namespace Hacs.Sim.Physics
                 double cos = JsMath.Cos(roll);
                 double sin = JsMath.Sin(roll);
                 double dy = y - pivot;
-                y = pivot + dy * cos - z * sin - horse.Fall * (pivot - 0.21 * horse.Withers);
+                // (Fallen, it comes down only as it turns over: the legs it goes over on carry the barrel till they lie flat. It sank evenly with the time before, half the way down with a quarter of the roll.)
+                y = pivot + dy * cos - z * sin - (horse.Fall > 0 ? (pivot - 0.21 * horse.Withers) * (1 - JsMath.Cos(horse.Roll)) : 0);
                 z = dy * sin + z * cos;
             }
             if (Truthy(horse.Pitch))

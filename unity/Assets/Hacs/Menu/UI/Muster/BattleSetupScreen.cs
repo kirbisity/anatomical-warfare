@@ -18,6 +18,7 @@ namespace Hacs.Menu.UI
         private readonly Label _note;
         private readonly Button[] _sides = new Button[3];
         private readonly Button[] _plays = new Button[3];
+        private Button _stands;
         private readonly VisualElement _units;
         private readonly Button _erase, _fight;
         private Button _general;
@@ -205,6 +206,9 @@ namespace Hacs.Menu.UI
             play.Add(_plays[0]);
             play.Add(_plays[1]);
             play.Add(_plays[2]);
+            _stands = SetupKit.Pill(W("enemyStands"), () => { Sheet.EnemyStands = !Sheet.EnemyStands; SetupKit.Mark(_stands, Sheet.EnemyStands); }, 13f);
+            _stands.name = "enemy-stands";
+            play.Add(_stands);
             panel.Add(play);
 
             if (sheet.IsCustom)
@@ -375,6 +379,8 @@ namespace Hacs.Menu.UI
         private void PickPlay(int side)
         {
             Sheet.PlayAs = side;
+            _stands.style.display = Sheet.IsCustom ? DisplayStyle.Flex : DisplayStyle.None;   // (a battle card keeps its own battle)
+            SetupKit.Mark(_stands, Sheet.EnemyStands);
             SetupKit.Mark(_plays[0], side == 0);
             SetupKit.Mark(_plays[1], side == 1);
             SetupKit.Mark(_plays[2], side == MusterSheet.Watch);

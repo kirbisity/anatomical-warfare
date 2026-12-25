@@ -185,6 +185,23 @@ namespace Hacs.Content
             return Data.ParseJson(json, "custombattle.js:203 customPyongyang()");
         }
 
+        /// <summary>
+        /// The floor a duel is fought on at a place whose ground has works of its own (the walls of Pyongyang: the wall, and the field the snow is drawn on): the custom battle's there,
+        /// its walls as solid, one object a place; and where along it the two sides meet (the ground's `middle`). Null: the place's plain floor (PlaceArenas).
+        /// </summary>
+        public Hacs.Sim.Engine.Arena DuelFloor(string place, out double middle)
+        {
+            middle = 0;
+            DataNode map = MapNamed(place);
+            Works works = WorksOf(map);
+            if (works == null) return null;
+            if (map.Has("middle")) middle = map["middle"].Number();
+            if (!_duelFloors.TryGetValue(place, out Hacs.Sim.Engine.Arena floor))
+                _duelFloors[place] = floor = LevelWorld.ArenaOf(LevelPlain.From(map["arena"]).With(("works", LevelPlain.OfWorks(works))), place);
+            return floor;
+        }
+        private readonly OrderedMap<string, Hacs.Sim.Engine.Arena> _duelFloors = new OrderedMap<string, Hacs.Sim.Engine.Arena>();
+
         /// <summary>:103 customWeathersOf(map): the ground's weathers (`{ key, label, icon }` each), or none.</summary>
         public List<DataNode> CustomWeathersOf(string map)
         {

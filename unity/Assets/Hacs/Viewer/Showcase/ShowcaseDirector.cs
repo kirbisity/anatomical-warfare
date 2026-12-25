@@ -68,6 +68,8 @@ namespace Hacs.Viewer.Showcase
         private global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality _quality;
         private global::Hacs.Viewer.Showcase.Fx.GunSmoke _smoke;
         private global::Hacs.Viewer.Showcase.Fx.WeatherFx _weather;
+        private global::Hacs.Viewer.Showcase.Fx.BreathFx _breath;
+        public global::Hacs.Viewer.Showcase.Fx.BreathFx Breath => _breath;
         // (lane 5, round 2: the torches' fire, the fords' splashes, the landed blow's puff: Fx/Fire, Fx/Water, Fx/Hit)
         public global::Hacs.Viewer.Showcase.Fx.FireFx Fire => _fire;
         public global::Hacs.Viewer.Showcase.Fx.SplashFx Splash => _splash;
@@ -260,6 +262,7 @@ namespace Hacs.Viewer.Showcase
             _dust?.Destroy(); _dust = null;
             _smoke?.Destroy(); _smoke = null;
             _weather?.Destroy(); _weather = null;
+            _breath?.Destroy(); _breath = null;
             if (global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water == _splash) global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water = null;
             _fire?.Destroy(); _fire = null; _firePlace = null;
             _splash?.Destroy(); _splash = null;
@@ -269,7 +272,7 @@ namespace Hacs.Viewer.Showcase
             _sparks?.Destroy(); _sparks = null;
             _forest?.Destroy(); _forest = null; _forestMade = "";
             _colosseum?.Destroy(); _colosseum = null; _colosseumMade = "";
-            _stage?.Dispose(); _stage = null; _stageMade = ""; _floorHidden.Clear();
+            _stage?.Dispose(); _stage = null; _stageMade = ""; _floorHidden.Clear(); _floorOn = null; _floorOf = null;
             _ringCrowd?.Dispose(); _ringCrowd = null; _ringMade = ""; _placeStood = null;
             _works?.Dispose(); _works = null; _worksMade = "";
             _awning?.Destroy(); _awning = null;
@@ -455,11 +458,12 @@ namespace Hacs.Viewer.Showcase
             bool want = StagePlaces && key != null && (!PlaceSpec.Drawn(key) || (restaged && Places.PlaceDress.Enabled)) && key != PlaceSpec.Colosseum && Places.PlaceLevels.Arena(key) != null;
             string made = want ? key + "|" + arena.HalfX + "|" + arena.HalfZ + "|" + Places.PlaceLookApplier.Tier + "|" + Places.PlaceDress.Enabled + "|" + Places.PlaceLookApplier.SkyKey : "";   // (12-22: and its sky: the snow lying, the lit windows, the open air)
             if (made == _stageMade && (_stage != null) == want) { HideFloor(v, want); return; }
-            _stage?.Dispose(); _stage = null;
+            _stage?.Dispose(); _stage = null; _floorOn = null;
             _stageMade = made;
             HideFloor(v, false);
             if (!want) return;
             _stage = Places.PlaceStage.Stand(key, arena.HalfX, arena.HalfZ, v.ViewCamera, sun, transform);
+            _floorOn = _stage?.Terrain;
             HideFloor(v, true);
             Debug.Log("[showcase] place stage " + key + ": " + (_stage.Dressing != null ? _stage.Dressing.Summary : "no dressing"));
         }
@@ -599,7 +603,7 @@ namespace Hacs.Viewer.Showcase
             if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
             _forest?.Destroy(); _forest = null; _forestMade = "";
             _colosseum?.Destroy(); _colosseum = null; _colosseumMade = "";
-            _stage?.Dispose(); _stage = null; _stageMade = "";
+            _stage?.Dispose(); _stage = null; _stageMade = ""; _floorOn = null;
             HideFloor(v, false);
             _ringCrowd?.Dispose(); _ringCrowd = null; _ringMade = "";
             _works?.Dispose(); _works = null; _worksMade = "";
@@ -2040,6 +2044,9 @@ namespace Hacs.Viewer.Showcase
             // (lane 5: the gun smoke and the weather, by the fight's time; the sun's shadow reach for the battle camera)
             _smoke?.Update(v.Source, v.Playback.Time, v.Drawn);
             _weather?.Update(v.Playback.Time, v.ViewCamera);
+            // (12-24: the men's breath in the cold, from the weather: any place whose weather is cold)
+            if (_weather != null && (_weather.Plan.Cold || _breath != null))
+                (_breath ??= new global::Hacs.Viewer.Showcase.Fx.BreathFx(transform)).Update(v.Source, v.Drawn, v.Playback.Time, v.ViewCamera, _weather.On && _weather.Plan.Cold, global::Hacs.Viewer.Showcase.Fx.WeatherRules.WindAt(_weather.Plan, v.Playback.Time), _dust, v.Bodies);
             _quality?.Frame(v.ViewCamera, v.Drawn);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("smoke+weather");
             if (_torches.Count > 0 && v.Drawn != null)
@@ -2858,6 +2865,7 @@ namespace Hacs.Viewer.Showcase
         /// </summary>
         private void PlaceFx(IFrameSource source)
         {
+            _floorOf = source;
             bool newSource = !ReferenceEquals(source, _placeFxSource);
             if (!newSource && (_placeFxSign != 0 || ++_placeFxPoll % 30 != 0)) return;
             _placeFxSource = source;
@@ -2975,8 +2983,22 @@ namespace Hacs.Viewer.Showcase
         private static readonly System.Func<Vector3, float> GroundAtFn = GroundAt;
 
         /// <summary>The ground's height (m) at a Unity position: the open air's near map (its r: height, the JS's x and z over its span), 0 elsewhere.</summary>
+        private static IFrameSource _floorOf;
+        private static Terrain _floorOn;
         public static float GroundAt(Vector3 p)
         {
+            // (the floor the men stand on, as their sim has it: Pyongyang, which has no land of the page's, was read as flat at 0 under men half a metre up, and no foot of theirs was ever down)
+            if (_floorOf?.Floor is System.Func<double, double, double, double> floor)
+            {
+                double at = floor(p.x, -p.z, p.y);
+                if (!double.IsNaN(at)) return (float)at;
+            }
+            // (past the fight's own floor, or a replay file, which does not say: the land as it is drawn)
+            if (_floorOn != null)
+            {
+                Vector3 corner = _floorOn.GetPosition(), size = _floorOn.terrainData.size;
+                if (p.x >= corner.x && p.z >= corner.z && p.x <= corner.x + size.x && p.z <= corner.z + size.z) return _floorOn.SampleHeight(p) + corner.y;
+            }
             if (!OpenAir) return 0f;
             var map = Shader.GetGlobalTexture(Hacs.Viewer.Env.EnvGlobals.Map) as Texture2D;
             if (map == null || map.width < 2 || !map.isReadable) return 0f;
@@ -3058,10 +3080,12 @@ namespace Hacs.Viewer.Showcase
             // morning after the bombardment, a 316 m mist under a 15-degree sun, was the wood's golden 31-degree day, its greens lit yellow)
             Live.Opening += w =>
             {
-                Places.PlaceLookApplier.WeatherKey = w.Shown?.WeatherKey;
+                // (a duel's weather and hour are picked beside its place, Deadliest Warrior's, as a custom battle's are)
+                bool duel = w.Shown?.Key != null && w.Shown.Key.StartsWith("versus", System.StringComparison.Ordinal);
+                Places.PlaceLookApplier.WeatherKey = w.Shown?.WeatherKey ?? (duel ? global::Hacs.Prefs.BattleSky.WeatherFor(w.Shown.PlaceKey) : null);
                 Places.PlaceLookApplier.Level = Places.PlaceLookApplier.LevelOfBout(w.Shown?.Key);
                 // (12-22: a custom battle's hour, picked beside its weather in the menu; every other battle's its own)
-                Places.PlaceLookApplier.HourKey = w.Shown?.Key != null && w.Shown.Key.StartsWith("custom", System.StringComparison.Ordinal) ? global::Hacs.Prefs.BattleSky.HourFor(w.Shown.PlaceKey) : null;
+                Places.PlaceLookApplier.HourKey = duel || w.Shown?.Key != null && w.Shown.Key.StartsWith("custom", System.StringComparison.Ordinal) ? global::Hacs.Prefs.BattleSky.HourFor(w.Shown.PlaceKey) : null;
             };
             Live.Opened += w =>
             {
@@ -3518,16 +3542,38 @@ namespace Hacs.Viewer.Showcase
         private void PhotoFocus(Camera camera, FrameBuffer frame)
         {
             if (_dof == null || frame == null) return;
-            float best = float.MaxValue, far = 12f;
+            float best = float.MaxValue, far = 12f, first = float.MaxValue, last = 0f;
             for (int man = 0; man < frame.FighterCount; man++)
             {
                 Vector3 at = camera.WorldToViewportPoint(frame.Particle(man, P.Pelvis));
                 if (at.z <= 0.3f) continue;
+                if (at.x > -0.1f && at.x < 1.1f && at.z < 40f) { first = Mathf.Min(first, at.z); last = Mathf.Max(last, at.z); }
                 float off = (at.x - 0.5f) * (at.x - 0.5f) + (at.y - 0.5f) * (at.y - 0.5f) + at.z * 0.0004f;
                 if (off < best) { best = off; far = at.z; }
             }
-            _dof.focusDistance.Override(Mathf.Max(0.5f, far));
+            // (a lens of its own, a light blur behind the men. A duel's men are all sharp, however far one stands behind the other: the focus between the nearest and the farthest of them,
+            // half a metre of each man's own depth allowed, and the stop closed till neither's blur is a pixel wide. In a battle, the one in the picture's middle)
+            float focal = 12f / Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad), stop = PhotoAperture;
+            if (frame.FighterCount <= 4 && last > 0f)
+            {
+                float a = Mathf.Max(0.35f, first - 0.5f), b = last + 0.5f, metres = focal * 0.001f;
+                far = 2f * a * b / (a + b);
+                stop = Mathf.Clamp(metres * metres / far * ((far - a) / a) / SharpCircle, PhotoAperture, 32f);
+            }
+            // (moved over, not jumped, as men come and go)
+            float dt = Live != null && Live.FixedDt > 0f ? Live.FixedDt : Time.unscaledDeltaTime;
+            bool jump = Mathf.Abs(far - _photoFar) > 6f;
+            _photoFar = jump ? far : Mathf.Lerp(_photoFar, far, 1f - Mathf.Exp(-6f * dt));
+            _photoStop = jump ? stop : Mathf.Lerp(_photoStop, stop, 1f - Mathf.Exp(-6f * dt));
+            // (what he photographs is what the walls give way to (ClearView), not the point the fight's own camera last looked at: at Pyongyang that lay in the city wall, whose run was gone from the picture, the bank behind it bare)
+            _aim = camera.transform.position + camera.transform.forward * _photoFar;
+            _dof.focusDistance.Override(Mathf.Max(0.5f, _photoFar));
+            _dof.focalLength.Override(focal);
+            _dof.aperture.Override(_photoStop);
         }
+        private float _photoFar, _photoStop = PhotoAperture;
+        /// <summary>Photo mode's widest stop; the blur on the film (m, of a picture 24 mm high) still sharp at 1080 lines.</summary>
+        private const float PhotoAperture = 4f, SharpCircle = 0.00002f;
 
         /// <summary>A gamepad's step to the next man to follow (+1) or the one before (-1) this frame; 0: none.</summary>
         public static Func<int> PadStep;

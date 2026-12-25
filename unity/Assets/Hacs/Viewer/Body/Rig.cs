@@ -38,7 +38,7 @@ namespace Hacs.Viewer
         /// <summary>A limb bone's side (bodymesh.js SIDE): 1 left, -1 right, 0 the trunk's.</summary>
         public static readonly int[] Side = { 0, 0, 0, 0, 0, 1, 1, 1, -1, -1, -1, 1, 1, 1, -1, -1, -1 };
 
-        private readonly double _headRadius, _heightM;
+        private readonly double _headRadius, _heightM, _ankleM;
         // bindRelations: each child bone's y and x in its parent's axes at the bind pose (index by the child bone; unused for the trunk's three)
         private readonly D3[] _relationY = new D3[BoneCount], _relationX = new D3[BoneCount];
 
@@ -47,6 +47,7 @@ namespace Hacs.Viewer
         {
             _headRadius = body.Lengths[BodyRecord.HeadRadius];
             _heightM = body.HeightM;
+            _ankleM = body.Lengths[BodyRecord.Ankle];
             var points = BindPoints(body);
             var frames = new BoneFrame[BoneCount];
             FixedReferenceFrames(points, frames);
@@ -179,7 +180,8 @@ namespace Hacs.Viewer
         public static bool RollOn = true;
 
         /// <summary>rig.js boneFrames: the bone frames for particle positions (indexed by <see cref="P"/>), into <paramref name="frames"/> (17).</summary>
-        public void BoneFrames(D3[] points, BoneFrame[] frames)
+        /// <param name="floor">The floor he stands on (the height at x, z for one at y; NaN: none): his feet roll on it (<see cref="FootRoll"/>). Null: they are kept level.</param>
+        public void BoneFrames(D3[] points, BoneFrame[] frames, Func<double, double, double, double> floor = null)
         {
             TrunkFrames(points, frames);
             D3 head = points[P.Head], neck = points[P.Neck];
@@ -217,6 +219,7 @@ namespace Hacs.Viewer
                 shin.End = foot;
                 frames[shinBone] = shin;
                 frames[footBone] = FootFrame(shin, footBone, foot);
+                if (floor != null) FootRoll.Turn(ref frames[footBone], shin, _ankleM, _heightM, floor);
             }
         }
 

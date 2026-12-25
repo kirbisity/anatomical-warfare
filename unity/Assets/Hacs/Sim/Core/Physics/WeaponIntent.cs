@@ -206,11 +206,22 @@ namespace Hacs.Sim.Physics
             return overall <= carry.Small.Length && N(spec.Mass) <= carry.Small.Mass ? "waist" : "shoulder";
         }
 
+        /// <summary>A long weapon on the march (Unity's own; <see cref="Fighter.MarchesAtEase"/>): the hand from the shoulder (ahead and down, of his height), and how much the shaft leans ahead and outward of upright.</summary>
+        private const double MarchAhead = 0.17, MarchDown = 0.27, MarchSlope = 0.16, MarchOut = 0.03;
+
+        /// <summary>Whether he carries <paramref name="weapon"/> as a march carries what is long: a pole, a banner on its shaft, a hand gun, any of them over <see cref="MarchFrom"/> m from end to end.</summary>
+        private static bool Marching(Tables t, Fighter fighter, Weapon weapon)
+        {
+            if (!fighter.MarchesAtEase) return false;
+            return CarryKind(t, weapon.Spec) == "pole" || (weapon.Spec.Bow != true && weapon.Spec.Mounted != true && N(weapon.Spec.Length) + (weapon.Spec.Handle ?? 0) > MarchFrom && CarryKind(t, weapon.Spec) == "shoulder");
+        }
+        private const double MarchFrom = 1.2;
+
         /// <summary>carriedTargets(fighter, weapon, target) (physics.js:1386): the guard's target eased to the run's carry by `runPose`.</summary>
         public static HandDir CarriedTargets(Tables t, Fighter fighter, Weapon weapon, HandDir target)
         {
             CfgWorldRunModeCarry spec = t.Config.World.RunMode.Carry;
-            string kind = CarryKind(t, weapon.Spec);
+            string kind = Marching(t, fighter, weapon) ? "pole" : CarryKind(t, weapon.Spec);
             double side = weapon.Main == "l" ? 1 : -1;
             double H = Height(fighter);
             double[] hand;
@@ -224,11 +235,13 @@ namespace Hacs.Sim.Physics
             else if (kind == "pole")
             {
                 RunTrunkFrame trunk = RunTrunk(t, fighter, weapon.Main);
-                double forward = spec.Pole.Hand[0];
-                double down = spec.Pole.Hand[1];
-                double inward = spec.Pole.Hand[2];
+                // (marching at ease, upright before his shoulder, clear of the men about him; else sloped ahead of him as he goes)
+                bool march = fighter.MarchesAtEase;
+                double forward = march ? MarchAhead : spec.Pole.Hand[0];
+                double down = march ? MarchDown : spec.Pole.Hand[1];
+                double inward = march ? 0 : spec.Pole.Hand[2];
                 hand = fighter.Vec.Add(fighter.Vec.Add(trunk.Shoulder, fighter.Vec.Scale(trunk.Front, forward * H)), fighter.Vec.Add(fighter.Vec.Scale(trunk.Spine, -down * H), fighter.Vec.Of(0, 0, -side * inward * H)));
-                dir = fighter.Vec.Of(spec.Pole.Dir[0], spec.Pole.Dir[1], side * spec.Pole.Dir[2]);
+                dir = march ? fighter.Vec.Of(MarchSlope, 1, side * MarchOut) : fighter.Vec.Of(spec.Pole.Dir[0], spec.Pole.Dir[1], side * spec.Pole.Dir[2]);
             }
             else
             {
@@ -457,7 +470,9 @@ namespace Hacs.Sim.Physics
                 weapon.Draw = 0;
                 weapon.JsSet("draw");
             }
-            if (weapon.Spec.LeadAhead == true)
+            // (Marching at ease he holds a long weapon in the one hand, upright by that shoulder, and the other swings with his step.)
+            bool marching = fighter.RunPose > 0.5 && punch == null && !blocking && Marching(t, fighter, weapon);
+            if (weapon.Spec.LeadAhead == true && !marching)
             {
                 target = new HandDir(fighter.Vec.Sub(target.Hand, fighter.Vec.Scale(target.Dir, N(weapon.Spec.Spacing) * t.Weapons.LeadGrip.RearShare * PoleGrip.OffHandSide(weapon))), target.Dir);
             }
@@ -477,7 +492,7 @@ namespace Hacs.Sim.Physics
                 if (weapon.Turret?.Receiver != null) Hand(intent, Fighters.HandKey(main), Fighters.ToLocal(fighter.Vec, fighter, weapon.Turret.Receiver));
             }
             bool atWaist = fighter.RunPose > 0.5 && punch == null && !blocking && CarryKind(t, weapon.Spec) == "waist";
-            bool oneHanded = atWaist || weapon.Spec.Hands == "one"
+            bool oneHanded = atWaist || marching || weapon.Spec.Hands == "one"
                 || (weapon.Spec.Hands == "hybrid" && (fighter.Net?.Held == true || (punch?.Spec.Path == "blade" && punch.Spec.Grip == "one" && punch.T <= N(punch.Spec.ExtendUntil))));
             intent.TwoHanded = !oneHanded;
             IntentFns.Key(intent, "twoHanded");

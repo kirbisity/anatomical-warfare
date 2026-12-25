@@ -421,6 +421,45 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
         }
 
         [Test]
+        public void TheFallGustsAsTheClothsAirDoes()
+        {
+            // (12-24: one wind. A steady plan keeps its mean; a gusty one swells and turns by ClothWind.WindNow over the same base and clock)
+            WeatherPlan steady = WeatherRules.Plan("snow", 1.0, 0.8, 0.6, 4, 1000);
+            Assert.AreEqual(steady.Wind, WeatherRules.WindAt(steady, 12.3));
+            WeatherPlan gusty = WeatherRules.Plan("snow", 1.0, 0.8, 0.6, 4, 1000, 0.5);
+            Assert.AreEqual(steady.Wind, gusty.Wind, "the mean is the plan's own");
+            var air = new global::Hacs.Viewer.PlaceWindBase { X = 0.8, Z = 0.6, Speed = 4, Gust = 0.5 };
+            float least = float.MaxValue, most = 0f;
+            for (int k = 0; k < 400; k++)
+            {
+                double t = k * 0.25;
+                Vector3 now = WeatherRules.WindAt(gusty, t);
+                global::Hacs.Viewer.ClothWind.WindNow(air, t, out double x, out double z, out double speed);
+                Assert.AreEqual((float)(speed / 4), now.magnitude / gusty.Wind.magnitude, 1e-4f, "the fall's swell is the air's at " + t);
+                Assert.AreEqual(0f, Vector3.Angle(now, new Vector3((float)x, 0f, -(float)z)), 0.05f, "and its way the air's, z mirrored");
+                least = Mathf.Min(least, now.magnitude); most = Mathf.Max(most, now.magnitude);
+            }
+            Assert.Less(least, gusty.Wind.magnitude * 0.8f, "it lulls");
+            Assert.Greater(most, gusty.Wind.magnitude * 1.25f, "and it gusts");
+        }
+
+        [Test]
+        public void BreathShowsWhereTheWeatherIsCold()
+        {
+            string forced = WeatherFx.Forced;
+            WeatherFx.Forced = null;
+            try
+            {
+                Assert.That(WeatherFx.PlanFor("pyongyang").Cold, "snow falling at Pyongyang");
+                Assert.That(WeatherFx.PlanFor("pyongyangtown").Cold);
+                Assert.That(WeatherFx.PlanFor("edoMansion").Cold, "Edo's snow night");
+                Assert.That(WeatherFx.PlanFor("pyongyang").Gust, Is.GreaterThan(0f), "the place's gusts reach the fall");
+                foreach (string warm in new[] { "colosseum", "meadow", "mobei", "canaltown", "coastFort" }) Assert.That(WeatherFx.PlanFor(warm).Cold, Is.False, warm);
+            }
+            finally { WeatherFx.Forced = forced; }
+        }
+
+        [Test]
         public void ThePlacesOwnWeatherReachesTheHook()
         {
             string forced = WeatherFx.Forced;

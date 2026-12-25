@@ -18,11 +18,14 @@
 
   <ItemGroup>
     <Compile Include="Records.cs" />
+    <Compile Include="FootOnTheGroundTests.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Armour\Kits\*.cs" Link="Kits\%(Filename)%(Extension)" />
     <Compile Include="..\Assets\Hacs\Viewer\Tests\Kits\*.cs" Link="Tests\%(Filename)%(Extension)" />
+    <Compile Include="..\Assets\Hacs\Viewer\Cloth\ClothGarment.cs" Link="Cloth\ClothGarment.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\CloseMen.cs" Link="Body\CloseMen.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\D3.cs" Link="Body\D3.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\Rig.cs" Link="Body\Rig.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Body\FootRoll.cs" Link="Body\FootRoll.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\Skinning.cs" Link="Body\Skinning.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Body\BodyRecord.cs" Link="Body\BodyRecord.cs" />
   </ItemGroup>

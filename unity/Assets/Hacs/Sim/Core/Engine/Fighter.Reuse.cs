@@ -8,6 +8,11 @@ namespace Hacs.Sim.Engine
 {
     public sealed partial class Fighter
     {
+        /// <summary>
+        /// He marches at ease under an Advance (CommandFns.MarchAtEase: no enemy near), and carries a long weapon upright. Said anew each time he thinks of his order, so nothing keeps it.
+        /// </summary>
+        internal bool MarchesAtEase;
+
         // How far under his standing height his hips were last asked to be (m), and how far his trunk to lean over them (rad): IntentFns.HipsAtLegSpeed moves
         // both at his legs' speed. NaN: not yet asked.
         internal double HipsDrop = double.NaN, HipsLean = double.NaN;

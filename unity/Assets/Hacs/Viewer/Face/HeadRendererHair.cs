@@ -67,7 +67,8 @@ namespace Hacs.Viewer
         private static HairMesh HairCardsOf(HeadGeometry g, FaceRecord record)
         {
             FaceCast cast = record.Cast;
-            return HairCards.Build(g, cast.HairStyle, cast.HairLength, cast.FacialHair, HairCards.HelmOf(record), (int)(cast.Detail[0] * 1000) + 7);
+            return HairCards.Build(g, cast.HairStyle, cast.HairLength, cast.FacialHair, HairCards.HelmOf(record), (int)(cast.Detail[0] * 1000) + 7,
+                cast.FaceId == null || !cast.FaceId.StartsWith("japanese", StringComparison.Ordinal));
         }
 
         /// <summary>His hair from its cards (<see cref="HairCardsOf"/>): null when he has none to draw.</summary>
@@ -111,9 +112,14 @@ namespace Hacs.Viewer
             // (only hair with something to swing carries a pendulum: a crop, a bun or a beard's shell does not)
             if (most > 0.01f * (float)g.Radius) { draw.Weights = built.Swing.ToArray(); draw.Swing = new HairSwing(); }
             // each point's offset from the head vertex it moves with (the head's rest points, Unity's axes)
-            Vector3[] rest = head.Mesh.vertices;
+            // (the geometry's, not the mesh's, whose points the face has moved when the hair is made in the fight)
+            float[] rest = g.Positions;
             draw.Offsets = new Vector3[n];
-            for (int v = 0; v < n; v++) draw.Offsets[v] = draw.Anchors[v] >= 0 && draw.Anchors[v] < rest.Length ? points[v] - rest[draw.Anchors[v]] : Vector3.zero;
+            for (int v = 0; v < n; v++)
+            {
+                int a = draw.Anchors[v] * 3;
+                draw.Offsets[v] = a >= 0 && a < rest.Length ? points[v] - new Vector3(rest[a], rest[a + 1], -rest[a + 2]) : Vector3.zero;
+            }
             draw.Block = HairBlock(cast, g.Scalp);
             if (crowd)
             {
@@ -131,6 +137,37 @@ namespace Hacs.Viewer
             float volume = cast.HairLength == "long" ? 1.2f : cast.HairLength == "medium" ? 0.9f : cast.HairLength == "short" ? 0.5f : 0f;
             draw.Block.SetFloat(VolumeId, HairCards.HelmOf(record) == HairCards.Helm.None ? volume : 0f);
             return draw;
+        }
+
+        /// <summary>His hair as it is with nothing on it, its cards made on a worker.</summary>
+        private static void UncoverAhead(HeadMesh head)
+        {
+            var bare = new FaceRecord { HelmKind = "", Cast = head.Record.Cast };
+            HeadGeometry geometry = head.Geometry;
+            _ = HairStyles.Keys; // (the styles' table made here, before the worker reads it)
+            head.UncoveredCards = System.Threading.Tasks.Task.Run(() => HairCardsOf(geometry, bare));
+        }
+
+        /// <summary>
+        /// Fighter <paramref name="i"/>'s headgear is off him, or on: his hair is cut to what he wears, so a man whose hat was knocked off stood bald to where its brim had been. His whole
+        /// hair is made beside the other when his head is (<see cref="UncoverAhead"/>), so it is there in the first frame without the hat. (A crowd man's hair is his template's, with its hat.)
+        /// </summary>
+        public void Bare(int i, bool off)
+        {
+            HeadMesh head = i < _men.Length && _men[i] != null && !_men[i].Crowd ? _men[i].Head : null;
+            if (head == null || head.Bared == off || head.Geometry == null || head.Record?.Cast == null) return;
+            if (off && head.Uncovered == null)
+            {
+                // (made since his head was, and waited for if it is not done: he is never drawn without it)
+                if (head.UncoveredCards == null) UncoverAhead(head);
+                try { head.UncoveredCards.Wait(); } catch (AggregateException) { }
+                if (head.UncoveredCards.IsFaulted) { Debug.LogException(head.UncoveredCards.Exception); head.Covered = head.Hair; head.Uncovered = head.Hair; }
+                else head.Uncovered = MakeHair(head.UncoveredCards.Result, head.Geometry, new FaceRecord { HelmKind = "", Cast = head.Record.Cast }, head, "uncovered");
+            }
+            if (off) head.Covered = head.Hair;
+            head.Hair = off ? head.Uncovered : head.Covered;
+            head.Bared = off;
+            FollowFace(head.Hair, head.Points);
         }
 
         private static MaterialPropertyBlock HairBlock(FaceCast cast, Scalp scalp)
@@ -252,10 +289,18 @@ namespace Hacs.Viewer
 
         private static void ReleaseHair(HeadMesh head)
         {
-            if (head?.Hair?.Mesh == null) return;
-            if (Application.isPlaying) UnityEngine.Object.Destroy(head.Hair.Mesh);
-            else UnityEngine.Object.DestroyImmediate(head.Hair.Mesh);
-            head.Hair = null;
+            if (head == null) return;
+            ReleaseHair(head.Hair);
+            if (!ReferenceEquals(head.Covered, head.Hair)) ReleaseHair(head.Covered);
+            if (!ReferenceEquals(head.Uncovered, head.Hair)) ReleaseHair(head.Uncovered);
+            head.Hair = head.Covered = head.Uncovered = null;
+        }
+
+        private static void ReleaseHair(HairDraw hair)
+        {
+            if (hair?.Mesh == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(hair.Mesh);
+            else UnityEngine.Object.DestroyImmediate(hair.Mesh);
         }
     }
 }
