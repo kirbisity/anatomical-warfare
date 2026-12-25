@@ -86,7 +86,8 @@ namespace Hacs.Sim.AI
             // (`side.shock ?? 0`: the census' Side always holds a number.)
             double shock = d.Ai.Ai.Morale.Shock * Js.Min(1, side.Shock / d.Ai.Ai.Morale.ShockFull);
             double beaten = SideBeaten(d, world, fighter.Corner) ? spec.Beaten : 0;
-            return losses + shock + beaten + Js.Min(spec.ContagionMost, spec.Contagion * RunnersSeen(d, world, fighter));
+            // (world.RoutByShare: the share of his own round him who run, all of them the most it was.)
+            return losses + shock + beaten + (world.RoutByShare ? spec.ContagionMost * RunningShare(d, world, fighter) : Js.Min(spec.ContagionMost, spec.Contagion * RunnersSeen(d, world, fighter)));
         }
 
         /// <summary>battleend.js `world.verdict` (the census's Verdict, A11c): its winner, or null with no verdict.</summary>

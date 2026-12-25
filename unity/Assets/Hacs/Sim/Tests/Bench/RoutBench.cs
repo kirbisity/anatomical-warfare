@@ -82,6 +82,10 @@ namespace Hacs.Sim.Tests.Bench
             ControlPlay play = BigBattleBench.HostData.Value.Play.Fresh();
             World world = host.World;
             world.NoFieldGenerals = true;
+            string mends = Environment.GetEnvironmentVariable("HACS_ROUT_MENDS") ?? "";
+            world.RoutNoLossWhileOnField = mends.Contains("a");
+            world.RoutByShare = mends.Contains("b");
+            world.RoutNerveByNearness = mends.Contains("c");
             AiData d = play.Ai;
             int n = world.Fighters.Count, read = 0;
             var met = new bool[n];

@@ -1,6 +1,7 @@
 // src/ai.js's world-bound readers that today's engine types carry (slice C8a, census class (b)): each reads only census fields of World and
 // Fighter and functions already merged (Wounding.BodyHarm, Wounding.ReachOf, Brush.CaughtOf), line for line, in the source's order. Every other
 // world-bound function of ai.js waits for C8b (scratchpad c8a/CENSUS.md lists each with what it waits for).
+using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
@@ -172,6 +173,31 @@ namespace Hacs.Sim.AI
                 seen += near * (behind ? spec.Behind : 1);
             }
             return seen;
+        }
+
+        /// <summary>
+        /// Unity's own (world.RoutByShare): the share of his own men within `within` m who run, 0 to 1: the runners as runnersSeen weighs them, over them and his steady
+        /// men there (on their feet, in the fight, unbroken), each by the same nearness. One man running among ten who stand is a tenth; his whole rank gone is all of it.
+        /// </summary>
+        public static double RunningShare(AiData d, World world, Fighter fighter, double? within = null)
+        {
+            double runners = RunnersSeen(d, world, fighter, within);
+            if (runners <= 0) return 0;
+            var spec = d.Ai.Ai.Rout;
+            double reach = within ?? spec.Within;
+            double atX = fighter.X[P.Pelvis * 3], atZ = fighter.X[P.Pelvis * 3 + 2];
+            double steady = 0;
+            List<double> around = MenAround(d, world, world.Engine.Ai.NearGrid, atX, atZ, reach, false);
+            int count = around != null ? around.Count : world.Fighters.Count;
+            for (int k = 0; k < count; k += 1)
+            {
+                Fighter other = world.Fighters[around != null ? (int)around[k] : k];
+                if (other == fighter || other.Corner != fighter.Corner || other.Panicked == true || !StillFighting(other)) continue;
+                double apart = JsMath.Hypot(other.X[P.Pelvis * 3] - atX, other.X[P.Pelvis * 3 + 2] - atZ);
+                if (apart > reach) continue;
+                steady += apart <= spec.Close ? 1 : 1 - (apart - spec.Close) / (reach - spec.Close);
+            }
+            return runners / (runners + steady);
         }
 
         // ---- ai.js:3659 mayRage, :3718 atFieldEdge, :3748 rallyChance (:3777 crawlShare waits: physics.js legBroken, C7.3b) -----------------
