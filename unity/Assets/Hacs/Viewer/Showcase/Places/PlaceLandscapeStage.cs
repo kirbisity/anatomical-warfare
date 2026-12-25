@@ -38,7 +38,7 @@ namespace Hacs.Viewer.Showcase.Places
         private readonly PlaceKit _kit = new PlaceKit();
         private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
         private readonly Dictionary<string, PlacePlants.Model[]> _models = new Dictionary<string, PlacePlants.Model[]>();
-        private sealed class Batch { public Mesh Mesh; public int Sub; public Material Material; public int Count; public Bounds Bounds; public bool Cast; public MaterialPropertyBlock Block; }
+        private sealed class Batch { public Mesh Mesh; public int Sub; public Material Material; public int Count; public Bounds Bounds; public bool Cast, Only; public MaterialPropertyBlock Block; }
         private readonly List<Batch> _batches = new List<Batch>();
         private GraphicsBuffer _buffer;
         private PlaceTreeShade _shade;
@@ -466,6 +466,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// far self in its own dressed materials): six triangles in place of thousands, and the far woods read as full crowns, not the thinned selves' speckle.
         /// </summary>
         public static float ImpostorFrom = 200f;
+        /// <summary>(12-25) A near round tree's shadow cast by its far self (off: by its own full crown, as before). TO PROVE in the player at Agincourt by its own day.</summary>
+        public static bool ShadowFar = true;
         /// <summary>The land's cells (m): each batch is one cell's, so the camera's frustum (and each shadow cascade's) culls the cells it does not see.</summary>
         public static float CellNear = 128f, CellFar = 320f;
         /// <summary>The small rocks and shrubs stop here (m): a few pixels farther out.</summary>
@@ -494,6 +496,7 @@ namespace Hacs.Viewer.Showcase.Places
                 rock = PlaceLookApplier.Warmed(Plan.Key, Color.Lerp(rock, PlaceGround.ColoursOf(land)[2], 0.55f));
             float snow = SnowOn(Plan);
             var lists = new Dictionary<string, (PlacePlants.Model model, bool cast, List<Matrix4x4> at)>();
+            var shadowOnly = new HashSet<string>();
             _shade = new PlaceTreeShade(height);
             var bands = new long[4];
             PlacePlants.Model[] SetOf(string specs, PlaceScatter.Kind thing, int source)
@@ -555,6 +558,18 @@ namespace Hacs.Viewer.Showcase.Places
                 float scale = rockish ? (float)t.Height : Mathf.Clamp((float)t.Height / Mathf.Max(0.1f, model.Height), 0.4f, 2.2f);
                 bool cast = far < ShadowTo;
                 float size = far < MidTo ? CellNear : far < 1500f ? CellFar : CellFarthest;
+                // (12-25, Agincourt by its own day at 20 ms a frame against 13 at noon: at a low sun the woods' near trees are drawn into every shadow cascade, 6.4 of
+                // the 7.6 ms by the player's runs with ShadowTo. A near round tree casts by its far self (fewer cards, a rounder core): the same shadow on the ground)
+                PlacePlants.Model[] caster = ShadowFar && cast && !card && specs.StartsWith("round") && !specs.EndsWith("@far") ? SetOf(specs + "@far", t.Kind, source) : null;
+                if (caster != null && caster.Length > 0)
+                {
+                    PlacePlants.Model shadow = caster[one % caster.Length];
+                    float shadowScale = Mathf.Clamp((float)t.Height / Mathf.Max(0.1f, shadow.Height), 0.4f, 2.2f);
+                    string shade = name + "@shadow#" + (one % caster.Length) + "*" + Mathf.FloorToInt(at.x / size) + "," + Mathf.FloorToInt(at.z / size) + "/" + size;
+                    if (!lists.TryGetValue(shade, out var shadows)) { lists[shade] = shadows = (shadow, true, new List<Matrix4x4>()); shadowOnly.Add(shade); }
+                    shadows.at.Add(Matrix4x4.TRS(at - Vector3.up * 0.05f * shadowScale, Quaternion.Euler(0f, (float)t.Turn, 0f), Vector3.one * shadowScale));
+                    cast = false;
+                }
                 string group = name + (cast ? "+" : "-") + Mathf.FloorToInt(at.x / size) + "," + Mathf.FloorToInt(at.z / size) + "/" + size;
                 if (!lists.TryGetValue(group, out var list)) lists[group] = list = (model, cast, new List<Matrix4x4>());
                 list.at.Add(Matrix4x4.TRS(at - Vector3.up * 0.05f * scale, Quaternion.Euler(0f, (float)t.Turn, 0f), Vector3.one * scale));
@@ -629,8 +644,8 @@ namespace Hacs.Viewer.Showcase.Places
                     if (sub >= model.Materials.Length || model.Materials[sub] == null || model.Mesh.GetIndexCount(sub) == 0) continue;
                     var block = new MaterialPropertyBlock();
                     block.SetInt("_HacsTuftBase", all.Count);
-                    _batches.Add(new Batch { Mesh = model.Mesh, Sub = sub, Material = model.Materials[sub], Count = at.Count, Bounds = bounds, Cast = cast, Block = block });
-                    Triangles += model.Mesh.GetIndexCount(sub) / 3 * at.Count;
+                    _batches.Add(new Batch { Mesh = model.Mesh, Sub = sub, Material = model.Materials[sub], Count = at.Count, Bounds = bounds, Cast = cast, Only = shadowOnly.Contains(pair.Key), Block = block });
+                    if (!shadowOnly.Contains(pair.Key)) Triangles += model.Mesh.GetIndexCount(sub) / 3 * at.Count;
                 }
                 all.AddRange(at);
             }
@@ -753,7 +768,7 @@ namespace Hacs.Viewer.Showcase.Places
         {
             if (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView) return;
             foreach (Batch b in _batches)
-                Graphics.DrawMeshInstancedProcedural(b.Mesh, b.Sub, b.Material, b.Bounds, b.Count, b.Block, b.Cast ? ShadowCastingMode.On : ShadowCastingMode.Off, true, 0, camera, LightProbeUsage.Off);
+                Graphics.DrawMeshInstancedProcedural(b.Mesh, b.Sub, b.Material, b.Bounds, b.Count, b.Block, b.Only ? ShadowCastingMode.ShadowsOnly : b.Cast ? ShadowCastingMode.On : ShadowCastingMode.Off, !b.Only, 0, camera, LightProbeUsage.Off);
             _shade?.Draw(camera);
         }
 
