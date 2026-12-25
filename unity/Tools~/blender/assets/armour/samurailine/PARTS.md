@@ -8,14 +8,15 @@ The tosei gusoku accepted on 12-23 (`../samurai`) is taken in point for point fr
 | helmet.jingasa | iron cone of sixteen lapped gores, chin cord | 18 | ashigaru |
 | hat.band | cotton headband, no iron | owner's list | two ashigaru in eleven |
 | mon.*, helmet.mon.* | the lord's mark, one and the same on breast and hat: leaves (the East), disc (the West, Konishi), ring (Kato), four lozenges (any other) | 18 (painted badge) | ashigaru |
-| sashimono | small flag on a pole, one stiff hinge | 19 | one ashigaru in eight, and who leads |
+| sashimono, sashimono.* | small flag on a pole, one stiff hinge, the lord's mark dyed on both faces | 19 | one ashigaru in eight, and who leads |
 | do.okegawa | seven riveted lames, edges bare | 17, 19 | ashigaru, samurai |
 | do.nuinobe | five broad lames in spaced lacing under a solid plate | 11 left, 19 left | samurai |
 | do.maru | eight narrow rows in close lacing | 05, 11 right | made; no recipe yet (monks, raiders) |
 | do.straps, do.cords | shoulder straps; toggles, knots, side ties | 17, 19 | all three |
 | tasset.* | seven panels of four plain lames on long open cords | 17 | ashigaru |
-| robe, sash.plain, trousers.plain, lSandal | crossed collar, narrow sash, gathered trousers, straw sandals | 19, 11 | ashigaru |
-| lArm.plain | cloth sleeve, five narrow splints on the forearm, elbow plate | 19 | ashigaru |
+| robe, sash.plain, trousers.plain | crossed collar, narrow sash, trousers hanging over the band under the knee | 19, 11 | ashigaru |
+| lSandal; lBare or lSock | straw sandals; in them a bare foot, or for one man in four a dark sock | the lead's word; no photograph | ashigaru |
+| lArm.plain | wide cotton sleeve, folded at the elbow, gathered into five narrow splints on the forearm | 19 | ashigaru |
 | lGaiter | cloth gaiter, four splints before | 11 | ashigaru |
 | gear.box, gear.flask, gear.match | cartridge box, priming flask, hank of match | 19 | gunners, near only |
 | gear.rations | knotted bag of rice over the shoulder | no photograph | spearmen, bowmen |
@@ -47,12 +48,27 @@ Until 12-25 the maker dressed every second samurai of these battles in o-yoroi, 
 | 3 silver | SamuraiZunari | plain bowl, sun disc, mask; riveted do |
 | 4 blued | SamuraiAntlers | ridged bowl, antlers, mask; the accepted do |
 
+## Triangles a man (near, crowd, far)
+
+gunner 26,134, 1,210, 286; spearman 25,848, 1,522, 286; bare-headed 21,304, 1,102, 250 (all four lords' marks counted: he has one); SamuraiSuji 38,770, 1,370, 354; SamuraiZunari 37,726, 1,352, 348; SamuraiAntlers 39,074, 1,362, 376;
+the accepted SamuraiTosei 39,962, 1,444, 376.
+
+## Clipping (common/check.py f28c15724, near, 15 poses, five winds)
+
+| | standard body | heavy body |
+|---|---|---|
+| thigh through a tasset | 5 mm, 3 points | 6 mm, 1 point (riding) |
+| arm into do or tasset | 5 mm | 30 mm at rest, 70 with the arms crossed |
+| arm into the flask | 9 mm | 9 mm |
+
+The accepted samurai, standard: thigh through a tasset 10 mm (kneeling). Neighbouring tassets slide past each other in both, 47 and 39 mm, without crossing. The leg behind the back tassets cannot be judged by the test: it leaves the skirt.
+
 ## In the simulation (armourbuild.json `okegawa`)
 
 | place | before | after | on the model |
 |---|---|---|---|
 | trunk | 4.5 kg, 1.2 mm poor iron, 90% | same | front and back plate meet at the sides, open at the armholes |
-| forearm | 0.8 kg, 0.9 mm x0.6, whole | 0.6 kg, 0.9 mm, 45% | five splints of 16 degrees on the outside, the elbow plate |
+| forearm | 0.8 kg, 0.9 mm x0.6, whole | 0.6 kg, 0.9 mm, 45% | five splints of 16 degrees on the outside |
 | hips | 1.2 kg, 0.7 mm x1.2, 50% | 1.0 kg, 0.8 mm x1.2, 75% | seven panels all round, gaps between them |
 | thigh | none | 0.5 kg, 0.8 mm x1.2, 30% | they reach a third down the thigh |
 | shin | 0.75 kg, 0.9 mm x0.6, 60% | 0.65 kg, 0.9 mm, 40% | four splints of 15 degrees before |

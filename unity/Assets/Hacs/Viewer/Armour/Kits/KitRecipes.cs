@@ -97,7 +97,7 @@ namespace Hacs.Viewer
             return new KitRecipe
             {
                 File = Japan, Roles = AshigaruRoles, Weathered = 0.14f, Lift = 1.6f,
-                Parts = his.Append("sashimono").Concat(Feet).Concat(Marks.Select(m => "mon." + m)).Concat(hat ? Marks.Select(m => "helmet.mon." + m) : new string[0]).Concat(Munition).Concat(Lackey).ToArray(),
+                Parts = his.Append("sashimono").Concat(Feet).Concat(Marks.Select(m => "sashimono." + m)).Concat(Marks.Select(m => "mon." + m)).Concat(hat ? Marks.Select(m => "helmet.mon." + m) : new string[0]).Concat(Munition).Concat(Lackey).ToArray(),
             };
         }
 
@@ -111,7 +111,7 @@ namespace Hacs.Viewer
             string his = mark == "disc" ? "disc" : mark == "hollyhock" ? "leaves" : mark == "prayer" ? "ring" : "bishi";
             bool flag = leads || Number(man, 40) % FlagEvery == 0;
             string other = Number(man, 41) % SocksEvery == 0 ? "Bare" : "Sock";
-            return recipe.Parts.Where(p => p == "sashimono" ? !flag : Array.IndexOf(Feet, p) >= 0 ? p.EndsWith(other, StringComparison.Ordinal) : (p.StartsWith("mon.", StringComparison.Ordinal) || p.StartsWith("helmet.mon.", StringComparison.Ordinal)) && !p.EndsWith("." + his, StringComparison.Ordinal)).ToArray();
+            return recipe.Parts.Where(p => p == "sashimono" ? !flag : p.StartsWith("sashimono.", StringComparison.Ordinal) ? !flag || !p.EndsWith("." + his, StringComparison.Ordinal) : Array.IndexOf(Feet, p) >= 0 ? p.EndsWith(other, StringComparison.Ordinal) : (p.StartsWith("mon.", StringComparison.Ordinal) || p.StartsWith("helmet.mon.", StringComparison.Ordinal)) && !p.EndsWith("." + his, StringComparison.Ordinal)).ToArray();
         }
 
         /// <summary>The recipe of a man with this fighting style: a gunner has his cartridge box, flask and match where a spearman has his rations.</summary>

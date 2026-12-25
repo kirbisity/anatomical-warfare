@@ -3,10 +3,12 @@ gaiters with a few splints (suneate); straw sandals on bare feet or dark socks; 
 import numpy as np
 import hakama
 import kote
+import sleeves
 import suneate
 import waraji
 from around import s_at, wrap
 from core import B, Mesh, apply, keyed, nearest_on, smooth, unit, weights
+from drape import four
 from kusazuri import round_at
 from plates import border, rope
 from shapes import ball, face_out, sheet, tube
@@ -30,7 +32,7 @@ def build(kit):
     trunk(kit)
     out = {'robe': Mesh.join(collar(kit)), 'trousers.plain': Mesh.join([hakama.leg(kit, side, t, FULL, .034) for side, t in ((1, 'l'), (-1, 'r'))]), 'sash.plain': Mesh.join(sash(kit))}
     for side, t in ((1, 'l'), (-1, 'r')):
-        out[t + 'Arm.plain'] = Mesh.join(kote.one(kit, side, t, upper=(), fore=(12, 47, 82, 117, 152), sewn=False, wide=8.0, lace='sash', cup=False, lines=(UPPER, FORE), folds=2.4))
+        out[t + 'Arm.plain'] = Mesh.join([sleeves.sleeve(kit, side, t, (UPPER, FORE))] + kote.one(kit, side, t, upper=(), fore=(12, 47, 82, 117, 152), sewn=False, wide=8.0, lace='sash', cup=False, lines=(UPPER, FORE))[1:])
         out[t + 'Gaiter'] = Mesh.join(suneate.one(kit, side, t, splints=(-36, 0, 36, 72), sewn=False, wide=7.5, heads='lacquer'))
         out[t + 'Sandal'] = Mesh.join(waraji.straw(kit, side, t) + ([waraji.foot(kit, side, t, True)] if kit.far else []))
         if not kit.far:
@@ -63,8 +65,7 @@ def collar(kit):
     # (under the do and its straps it may lie in his skin, which is not drawn there: the do is not to be pushed out by it)
     low = 1 - smooth(1.365, 1.415, g[..., 1] / k)
     g, way = clear(kit, skin, g, .0058 - low * (.0133 - .0095 * smooth(r_(40), r_(24), np.abs(wrap(phi)))[None]))
-    w = smooth(1.430, 1.500, g[..., 1] / k) * .7
-    parts.append(face_out(sheet(g.reshape(-1, 3), rows, cols, weights(w.size, {'chest': 1 - w.ravel(), 'neck': w.ravel()}, kit.bones), 'sleeve', wrap=True), way.reshape(-1, 3)))
+    parts.append(face_out(sheet(g.reshape(-1, 3), rows, cols, as_skin(kit, skin, g), 'sleeve', wrap=True), way.reshape(-1, 3)))
     if kit.far:
         return parts
     # the two bands of it, the left side's over the right's
@@ -79,10 +80,9 @@ def collar(kit):
             lie = keyed([(0, .15), (70, .95), (180, .25)], np.degrees(np.abs(wrap(a))), True)     # how far it leans out over the shoulder
             p = np.stack([(r - d * lie * 1.1) * np.cos(a) - .012, y + d * (1 - .55 * lie), (r - d * lie * 1.1) * np.sin(a)], 1)
             rows_.append(apply(M, p * k))
-        b, way = clear(kit, skin, np.array(rows_), .0068)
+        b, way = clear(kit, skin, np.array(rows_), .0085)
         b = b + way * (out * np.array([.35, 1, 1, .8, .1]))[:, None, None] * k
-        w = smooth(1.430, 1.500, b[..., 1] / k) * .7
-        parts.append(face_out(sheet(b.reshape(-1, 3), 5, n, weights(w.size, {'chest': 1 - w.ravel(), 'neck': w.ravel()}, kit.bones), 'sleeve'), way.reshape(-1, 3)))
+        parts.append(face_out(sheet(b.reshape(-1, 3), 5, n, as_skin(kit, skin, b), 'sleeve'), way.reshape(-1, 3)))
     return parts
 
 
@@ -101,12 +101,25 @@ def clear(kit, skin, g, gap):
     return p.reshape(shape), n.reshape(shape)
 
 
+def as_skin(kit, skin, g):
+    """The collar goes as the skin under it goes, or a turned neck comes through it; down on the breast it is the chest's, as the do is."""
+    p = g.reshape(-1, 3)
+    t, _, bary = nearest_on(skin.v, skin.f, p)
+    W = np.zeros((len(p), kit.bones))
+    W[:, :17] = (skin.W[skin.f[t]] * bary[..., None]).sum(1)[:, :17]
+    up = smooth(1.365, 1.400, p[:, 1] / kit.k)[:, None]
+    W *= up
+    W[:, B['chest']] += 1 - up[:, 0]
+    return four(W / W.sum(1, keepdims=True))
+
+
 def armholes(kit):
     T, k, parts = kit.trunk, kit.k, []
     for side in (1, -1):
         a = np.linspace(r_(40), r_(140), kit.pick(9, 4, 0))[None]
         t = np.linspace(0, 1, kit.pick(6, 3, 0))[:, None]
-        y, a = np.broadcast_arrays(1.110 + (1.402 - 1.110) * t, a)
+        # (lower behind, where a raised arm leaves its corner standing)
+        y, a = np.broadcast_arrays(1.110 + (.292 - .026 * smooth(r_(104), r_(134), a)) * t, a)
         g = T.point(s_at(kit, y, side * a), side * a, -(.0065 + .010 * np.clip(np.sin(a), 0, 1) ** 4) * k)
         out = unit((g - np.array([T.x0, 1.12 * k, 0])) * [1, .35, 1]).reshape(-1, 3)
         parts.append(face_out(sheet(g.reshape(-1, 3), *y.shape, weights(y.size, {'chest': 1}, kit.bones), 'sleeve'), out))

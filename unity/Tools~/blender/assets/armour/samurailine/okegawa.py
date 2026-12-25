@@ -2,9 +2,9 @@
 the back's shoulder straps come over to the front, each held by a cord through a toggle; a cord ties it at the right side. One stiff piece on the chest."""
 import numpy as np
 from around import between, grid, mirrored, put, r_, s_at
-from core import B, Mesh, nearest_on, smooth, unit, weights
-from dou import back_of, side_of, straps
-from plates import border, rope
+from core import B, Mesh, keyed, nearest_on, ray_out, smooth, unit, weights
+from dou import back_of, side_of
+from plates import Held, Plate, border, rope
 from shapes import ball, tube
 from shapes_of import trunk
 
@@ -19,10 +19,10 @@ def build(kit):
     trunk(kit)
     out = {'do.okegawa': Mesh.join(half(kit, FRONT, side_of, 0.0, True) + half(kit, BACK, back_of, np.pi, False))}
     if not kit.far:
-        out['do.straps'] = Mesh.join(plain(straps(kit, .0055)))
+        out['do.straps'] = Mesh.join(straps(kit))
     if kit.near:
         out['do.cords'] = Mesh.join(toggles(kit) + side_tie(kit))
-    return {n: lift(kit, m, {'do.okegawa': .0060, 'do.straps': .0115, 'do.cords': .0130}[n]) for n, m in out.items()}
+    return {n: lift(kit, m, {'do.okegawa': .0060, 'do.straps': .0120, 'do.cords': .0130}[n]) for n, m in out.items()}
 
 
 def lift(kit, m, gap):
@@ -39,9 +39,27 @@ def lift(kit, m, gap):
     return m
 
 
-def plain(parts):
-    for m in parts:
-        m.zone = np.where(m.zone.astype(str) == 'gilt', 'lacquer', m.zone.astype(str)).astype(object)
+def straps(kit):
+    """The two shoulder straps (watagami): narrow plates from the back's upper edge over the shoulder's root to the tabs of the breast."""
+    from dress import clear
+    parts, skin, k = [], kit.body.region('skin', ['skin']), kit.k
+    q = np.linspace(0, 1, kit.pick(17, 5, 0))
+    for side in (1, -1):
+        # on the back plate, over the shoulder a hand's breadth from the neck's middle, on the tab before
+        end = lambda y, a: kit.trunk.point(s_at(kit, np.array(y), side * r_(np.array(a))), side * r_(np.array(a)), .006)
+        x = np.array([-.062, -.020, .026])
+        z = np.full(3, .101 * side)
+        top = ray_out(skin.v, skin.f, np.stack([x, np.full(3, 1.30), z], 1) * k, np.tile([0, 1.0, 0], (3, 1)))
+        over = np.stack([x * k, 1.30 * k + top, z * k], 1)
+        way = np.concatenate([end([1.360, 1.392], [151, 147]), over, end([1.392, 1.362], [43, 38])])
+        long = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))])
+        c = np.stack([keyed(np.stack([long / long[-1], way[:, i]], 1), q, True) for i in range(3)], 1)
+        c, n = (g[0] for g in clear(kit, skin, np.stack([c, c, c]), .0110))
+        along = unit(np.gradient(c, axis=0))
+        across = unit(np.cross(n, along))
+        g = np.array([c + across * w * kit.k - n * d * kit.k for w, d in ((-.020, .0030), (-.017, 0), (0, -.0012), (.017, 0), (.020, .0030))])
+        f = Held(g, np.broadcast_to(n, g.shape))
+        parts += Plate(kit, f.point, *f.grid(), f.out, B['chest'], 'lacquer', .0022, step=(.35, .35)).parts
     return parts
 
 
@@ -68,15 +86,18 @@ def half(kit, lines, sides, base, front):
         y0 = np.full(u.shape, lines[i]) + bow(i)
         last = i == n - 1
         y1 = top if last else lines[i + 1] + bow(i + 1)
+        # (more rows where the armhole runs in: a long flat there sinks into the barrel's round)
         t = np.array([0, .10, .93, 1.0]) if not last else np.array([0, .12, .5, .92, 1.0])
+        if not last and lines[i + 1] > 1.165:
+            t = np.array([0, .10, .27, .44, .61, .78, .93, 1.0])
         ys = [y0 + (y1 + (0 if last else .0075) - y0) * q for q in t]
         phi, s = grid(kit, u, ys, sides, base)
         # its top edge lies over the foot of the lame above, a finger's thickness of iron proud of it and rounded off
-        over = (np.array([0, .0004, .0040, .0032]) if not last else np.array([0, .0004, .0012, .0045, .0065]))[:, None] - (0 if front else .0008)
+        over = (np.interp(t, [0, .10, .93, 1.0], [0, .0004, .0040, .0032]) if not last else np.array([0, .0004, .0012, .0045, .0065]))[:, None] - (0 if front else .0008)
         P = put(kit, phi, s, over, B['chest'], zone='lacquer', thick=.0018, bare=('foot',) if i else (), rims={'left': ('roll', .0016), 'right': ('roll', .0016), **({'foot': ('roll', .0018)} if last else {})})
         plain_steel(P.parts)
         if not last:
-            P.rivets([(1.85, c) for c in (1.5, 5, 8, 11, 14.5)], .0024, 'lacquer', 5)
+            P.rivets([(len(t) - 2.15, c) for c in (1.5, 5, 8, 11, 14.5)], .0024, 'lacquer', 5)
         parts += P.parts
     return parts
 

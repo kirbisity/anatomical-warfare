@@ -1,14 +1,16 @@
 """The munition cuirass's skirt (kusazuri): seven panels of four plain lames, each lame joined to the next by three doubled cords of which only a stitch shows, hung from the do on long
-cords left open (photograph 17). They hang on the samurai's own seven hinges, at his own places, so what is known of those holds for these."""
+cords left open (photograph 17). They hang as the samurai's own seven do (../samurai/kusazuri.py), a little farther over
+their neighbours, and lie closer on a thigh without a guard."""
 import numpy as np
 import kusazuri
 from core import B, Mesh, unit
-from kusazuri import PANELS, bones, surface
+from kusazuri import PANELS as SAMURAIS, bones, surface
 from laced import pads, rows
 from plates import border, lay
 from shapes import tube
 from shapes_of import trunk
 
+PANELS = {n: (mid, top, foot, over * 1.7, which, full - (0 if 'Side' in n else .012)) for n, (mid, top, foot, over, which, full) in SAMURAIS.items()}
 LAMES, FIRST = 4, .135            # how far down the panel its first lame begins: above it the cords are seen
 AT = (-.72, 0.0, .72)
 COVERS = {}
@@ -18,11 +20,11 @@ def build(kit):
     trunk(kit)
     out = {}
     for name in PANELS:
-        f, h = surface(kit, name), None
+        f, h = surface(kit, name, PANELS), None
         way = lambda p: np.stack([p[..., 0] + .012 * kit.k, 0 * p[..., 1], p[..., 2]], -1)
         bone = B['pelvis']
         if not kit.far:
-            h = kit.chains.get('kusazuri.' + name) or bones(kit, name)
+            h = kit.chains.get('kusazuri.' + name) or bones(kit, name, PANELS)
             kit.chains['kusazuri.' + name] = h
             bone = h.index
         out['tasset.' + name] = Mesh.join(panel(kit, f, way, bone))

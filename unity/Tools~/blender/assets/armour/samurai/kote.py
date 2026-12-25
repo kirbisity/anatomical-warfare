@@ -70,9 +70,9 @@ def cap(kit, U, side, h, a, out):
     return pivot + np.stack([q[:, 0] * (1 - .06 * share), q[:, 1] * co + side * q[:, 2] * s, side * (side * q[:, 2] * co - q[:, 1] * s)], 1)
 
 
-def one(kit, side, t, upper=(38, 66, 94, 122, 150), fore=(12, 40, 68, 96, 124, 152), sewn=True, wide=9.5, lace='cloth', cup=True, lines=(UPPER, FORE), folds=1.0):
+def one(kit, side, t, upper=(38, 66, 94, 122, 150), fore=(12, 40, 68, 96, 124, 152), sewn=True, wide=9.5, lace='cloth', cup=True, lines=(UPPER, FORE)):
     """`upper`, `fore`: where the splints lie (degrees round); `sewn`: mail between them; `wide`: half a forearm splint's width (degrees); `lace`: the wrist tie's zone; `cup`: the plate over the elbow's point;
-    `lines`: how thick the sleeve is down the arm; `folds`: how deep its folds are about the elbow."""
+    `lines`: how thick the sleeve is down the arm."""
     k = kit.k
     U, F = arm(kit, t, *lines)
     L = U.limb.length
@@ -87,7 +87,7 @@ def one(kit, side, t, upper=(38, 66, 94, 122, 150), fore=(12, 40, 68, 96, 124, 1
         free = np.clip(np.cos(r_(az - 222)), 0, 1) ** .7 * smooth(152, 185, az) * smooth(285, 245, az)
         fold = free * (.018 * np.exp(-((h / k - .15) / .085) ** 2) + .009 * np.exp(-((h / k - L / k - .02) / .05) ** 2)) * (.5 if kit.far else 1)
         if kit.near:
-            deep = .0034 + .0040 * np.exp(-((h / k - .15) / .05) ** 2) + .0030 * folds * np.exp(-((h / k - L / k) / .05) ** 2)
+            deep = .0034 + .0040 * np.exp(-((h / k - .15) / .05) ** 2) + .0030 * np.exp(-((h / k - L / k) / .05) ** 2)
             fold = fold + deep * (.35 + 1.0 * free) * np.sin(h / k * 190 + 2.2 * np.sin(r_(az) + 1)) * smooth(.05, .09, h / k) * (1 - smooth(.44, .50, h / k))
         if h == y[-1] and kit.near:                         # (closed to the wrist)
             fold = fold - .012

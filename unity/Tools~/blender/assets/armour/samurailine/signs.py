@@ -79,7 +79,10 @@ def build(kit):
         # (over the laps of the lames, the seams of the gores)
         out['mon.' + m] = laid(kit, m, breast, B['chest'], kit.pick(.0048, .0030, 0))
         out['helmet.mon.' + m] = laid(kit, m, hat, B['head'], kit.pick(.0022, .0026, 0))
-    out['sashimono'] = Mesh.join(flag(kit))
+    cloth, on = flag(kit)
+    out['sashimono'] = Mesh.join(cloth)
+    for m in MARKS:
+        out['sashimono.' + m] = Mesh.join(on(m))
     return out
 
 
@@ -101,18 +104,32 @@ def flag(kit):
     parts.append(border(tube(np.stack([bar, bar + side * .30 * k]), .0050 * k, np.repeat(chest, 2, 0), 'lacquer_black', kit.pick(6, 3, 0), up=np.tile([1.0, 0, 0], (2, 1)))))
     h = hang.chain(kit, 'sashimono', 'chest', [bar, bar - lean * .62 * k], axis=side, limits=(9,), stops=[()], halves=(.15,), pushed=20, hang=.35)[0]
     kit.chains['sashimono'] = [h]
+    def at(u, v):
+        u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float))
+        wave = (.012 * np.sin(u * 5 + v * 3.5) * v * (.3 + u)) if kit.near else 0 * u
+        return bar + side * (.012 + .280 * u)[..., None] * k - lean * (.62 * v)[..., None] * k + np.array([1.0, 0, 0]) * wave[..., None] * k
     rows, cols = kit.pick(9, 3, 0), kit.pick(7, 3, 0)
     v, u = np.meshgrid(np.linspace(0, 1, rows), np.linspace(0, 1, cols), indexing='ij')
-    wave = (.012 * np.sin(u * 5 + v * 3.5) * v * (.3 + u)) if kit.near else 0 * u
-    g = bar + side * (.012 + .280 * u)[..., None] * k - lean * (.62 * v)[..., None] * k + np.array([1.0, 0, 0]) * wave[..., None] * k
-    W = np.zeros((g.size // 3, kit.bones))
+    W = np.zeros((rows * cols, kit.bones))
     W[:, h.index] = 1
-    m = sheet(g.reshape(-1, 3), rows, cols, W, 'sash', sway=(v * (.35 + .65 * u)).ravel())
+    m = sheet(at(u, v).reshape(-1, 3), rows, cols, W, 'sash', sway=(v * (.35 + .65 * u)).ravel())
     back = m.copy()
     back.f = back.f[:, ::-1]
     parts += [m, back]
+
+    def mark(name):
+        """The lord's mark dyed on both its faces, a third down it."""
+        made = []
+        for face in (1, -1):
+            for p, f in shapes(name, kit.near):
+                uu, vv = .5 + face * p[:, 0] * .098 / .280, .30 - p[:, 1] * .098 / .62
+                W = np.zeros((len(p), kit.bones))
+                W[:, h.index] = 1
+                way = np.tile([face * 1.0, 0, 0], (len(p), 1))
+                made.append(border(face_out(Mesh(at(uu, vv) + way * kit.pick(.0012, .003, 0), f, W, 'cloth_dark', sway=vv * (.35 + .65 * uu)), way)))
+        return made
     if kit.near:                                  # the loops it is tied by down the pole
         for q in np.linspace(.10, .95, 5):
             c = bar - lean * (.62 * q) * k
             parts.append(border(tube(np.stack([c - side * .010, c + side * .016]), .0075, np.repeat(chest, 2, 0), 'sash', 4, up=np.tile([1.0, 0, 0], (2, 1)))))
-    return parts
+    return parts, mark

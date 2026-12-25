@@ -38,7 +38,7 @@ def made(kit, lacing, high, lames):
                 m.zone = np.where(m.zone.astype(str) == 'lacquer', 'laced' if lacing == 'spaced' else 'lacquer', m.zone.astype(str)).astype(object)
             parts += ms
         elif lacing == 'spaced':
-            parts += rows(kit, f, out, lames, chest, mirrored([0, .2, .4, .6, .78, .92, 1.0]), 'spaced', at=np.linspace(-.90, .90, 9), step=(4e-3, 6e-3), proud=.0032, lap=.14, thick=.0018, cord=1.05)
+            parts += rows(kit, f, out, lames, chest, mirrored([0, .2, .4, .6, .78, .92, 1.0]), 'spaced', at=np.linspace(-.90, .90, 9), step=(4e-3, 6e-3), proud=.0032, lap=.14, thick=.0018, cord=1.05, more=(.34, .56, .78))
         else:
             parts += rows(kit, f, out, lames, chest, 45, 'dense', step=(4e-3, 6e-3), proud=.0028, lap=.12, thick=.0016, pitch=.020, cord=.9)
         if kit.near:                              # the sides' edges

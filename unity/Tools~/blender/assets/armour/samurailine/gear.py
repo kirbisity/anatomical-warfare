@@ -3,8 +3,8 @@ import numpy as np
 from around import s_at
 from core import B, Mesh, smooth, unit, weights
 from kusazuri import surface
-from laced import lay
-from plates import border, rope
+from tassets import PANELS
+from plates import border, lay, rope
 from shapes import ball, face_out, sheet, tube
 
 r_ = np.radians
@@ -19,7 +19,7 @@ def build(kit):
 
 def hung(kit, name, u, v, out):
     """A place on a panel of the skirt, with its way out and across, and the panel's weights."""
-    f = surface(kit, name)
+    f = surface(kit, name, PANELS)
     p, n = lay(f, np.array([float(u)]), np.array([float(v)]), lambda q: np.stack([q[..., 0] + .012 * kit.k, 0 * q[..., 1], q[..., 2]], -1), (2e-3, 4e-3))
     W = np.zeros((1, kit.bones))
     W[0, kit.chains['kusazuri.' + name].index] = 1

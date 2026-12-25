@@ -30,8 +30,8 @@ def round_at(kit, y, phi):
     return r - .013 * np.exp(-((a - r_(116)) / r_(24)) ** 2) * smooth(0, .4, t)
 
 
-def surface(kit, name):
-    mid, top, foot, over = PANELS[name][:4]
+def surface(kit, name, panels=PANELS):
+    mid, top, foot, over = panels[name][:4]
     k = kit.k
 
     def f(u, v):
@@ -53,10 +53,10 @@ def thighs(kit, which, full):
     return out
 
 
-def bones(kit, name):
-    mid, _, _, _, which, full = PANELS[name]
+def bones(kit, name, panels=PANELS):
+    mid, _, _, _, which, full = panels[name]
     k = kit.k
-    f = surface(kit, name)
+    f = surface(kit, name, panels)
     a = r_(mid)
     out = np.array([np.cos(a), 0, np.sin(a)])
     J = f(np.array([0.0]), np.array([HANG]))[0] + out * INNER * k

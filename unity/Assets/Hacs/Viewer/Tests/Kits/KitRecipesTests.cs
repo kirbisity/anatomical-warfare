@@ -124,6 +124,7 @@ namespace Hacs.Viewer.Tests
                 string[] marks = recipe.Parts.Where(p => p.Contains("mon.") && !off.Contains(p)).ToArray();
                 Assert.That(marks, Is.EquivalentTo(new[] { "mon." + mark, "helmet.mon." + mark }));
                 if (!off.Contains("sashimono")) flags++;
+                Assert.That(recipe.Parts.Where(p => p.StartsWith("sashimono.", StringComparison.Ordinal) && !off.Contains(p)), Is.EqualTo(off.Contains("sashimono") ? new string[0] : new[] { "sashimono." + mark }), "the same mark on his flag");
                 Assert.That(new[] { "lBare", "lSock" }.Count(p => !off.Contains(p)), Is.EqualTo(1), "one pair of feet");
                 Assert.That(off.Contains("lBare"), Is.EqualTo(off.Contains("rBare")));
             }
