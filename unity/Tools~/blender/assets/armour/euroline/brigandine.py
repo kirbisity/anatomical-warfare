@@ -28,11 +28,11 @@ def neck(phi):
 
 
 def body(kit):
-    S, cols = quilt(kit), kit.pick(72, 14, 8)
+    S, cols = quilt(kit), kit.pick(56, 14, 8)
     phi = np.linspace(-np.pi, np.pi, cols, endpoint=False) + 1e-4
     s0 = S.s(np.full(cols, 1.33), phi)
     rows = [S.up(s0 + (neck(phi) - s0) * t, phi, COAT + kit.pick(0, .004, .004)) for t in np.linspace(1, 0, kit.pick(8, 3, 2))[:-1]]
-    rows += [S.on(np.full(cols, y), phi, out(kit, y, phi)) for y in np.linspace(1.33, FOOT, kit.pick(30, 6, 4))]
+    rows += [S.on(np.full(cols, y), phi, out(kit, y, phi)) for y in np.linspace(1.33, FOOT, kit.pick(22, 6, 4))]
     p, n = (np.array([r[i] for r in rows]) for i in (0, 1))
     whole, *inside = cloth(kit, p, n, phi, kit.pick('cloth', 'riveted_boxed', 'riveted_boxed'), wrap=True, lining='plates', deep=5, thick=.0055)
     shell, cut_ = clip(whole, hole(kit, whole.v))
@@ -69,7 +69,7 @@ def azimuth(S, y, d):
     return a
 
 
-def trefoil(p, n, r=.0058):
+def trefoil(p, n, r=.0046):
     """Three heads close together about each place."""
     side = unit(np.cross([0, 1.0, 0], n))
     up = np.cross(n, side)
@@ -110,7 +110,10 @@ def rivets(kit):
         # behind: the plates' own rows, level, one head at each
         for y in (1.300, 1.248, 1.200, 1.155, 1.112, 1.075, .985, .945, .905, .865, .832):
             a = np.arange(180, 126 if y > 1.17 else 100, -13 if y > 1.17 else -11)[0 if sign > 0 else 1:]
-            add(*lay(np.full(len(a), y), r_(a) * sign), False)
+            for group in (True, False):          # (threes and ones in turn, as before)
+                q = a[(np.arange(len(a)) + (0 if sign > 0 else 1) + int(round(y * 1000)) // 40) % 2 == (0 if group else 1)]
+                if len(q):
+                    add(*lay(np.full(len(q), y), r_(q) * sign), group)
     # two close rings round the neck before
     for down, step, hi, group in ((.012, 5.4, 100, True), (.030, 6.6, 74, False)):
         a = r_(np.arange(-hi, hi + .1, step))
@@ -119,7 +122,7 @@ def rivets(kit):
     P, N = np.concatenate(P), np.concatenate(N)
     ok = (hole(kit, P) > .10) & (np.abs(P[:, 1] / kit.k - 1.035) > .016)
     P, N = P[ok], N[ok]
-    return [border(studs(P, N, .0041 * kit.k, weigh(kit, P), 'stud', 7, .50, sway=sway(kit, P)))]
+    return [border(studs(P, N, .0029 * kit.k, weigh(kit, P), 'copper', 5, .55, sway=sway(kit, P)))]
 
 
 def straps(kit):
@@ -135,7 +138,7 @@ def straps(kit):
         if kit.near:
             c, m = S.on(np.array([y]), azimuth(S, [y], [-.012]), out(kit, y, 0) + .0052)
             parts += buckle(c[0], p[4] - p[2], m[0], .023, W[3])
-            parts.append(border(studs(p[[0]] + n[[0]] * .0014 + (p[[1]] - p[[0]]) * .4, n[[0]], .0036, W[[0]], 'stud', 6, .45)))
+            parts.append(border(studs(p[[0]] + n[[0]] * .0014 + (p[[1]] - p[[0]]) * .4, n[[0]], .0030, W[[0]], 'copper', 6, .45)))
     return parts
 
 

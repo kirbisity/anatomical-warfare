@@ -53,6 +53,7 @@ namespace Hacs.Viewer
                 case "steel": return Of(-1, 0.42f, 0.42f, 0.43f, 0.9f, 0.32f, Metal);
                 // (a white harness, polished as the common soldier's plate is not)
                 case "steel_white": return Of(-1, 0.55f, 0.555f, 0.57f, 0.92f, 0.30f, Metal);
+                case "copper": return Of(-1, 0.46f, 0.175f, 0.085f, 0.92f, 0.36f, Metal);
                 case "steel_dark": return Of(-1, 0.10f, 0.10f, 0.105f, 0.85f, 0.42f, Metal);
                 case "gilt": return Of(-1, 0.67f, 0.39f, 0.056f, 0.95f, 0.3f, Metal);
                 case "stud": return Of(StudTint, 0.67f, 0.39f, 0.056f, 0.95f, 0.3f, Metal);

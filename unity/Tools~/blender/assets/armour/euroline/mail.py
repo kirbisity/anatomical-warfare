@@ -3,7 +3,7 @@ foot of 1187 and 1241 and still by poor men two hundred years on. Heavy: it lies
 import numpy as np
 from core import Mesh, smooth
 from padding import sleeve
-from shapes import clip, tube
+from shapes import clip, loops, resample, tube
 from shells import cloth, hole, quilt, sway, weigh
 
 r_ = np.radians
@@ -45,8 +45,43 @@ def coat(kit):
     return parts
 
 
+def surcoat(kit):
+    """A plain sleeveless coat of wool over the mail, belted, to the knee, slit before and behind (photographs 93 to 95): it hangs in long folds from the belt."""
+    S, cols, k = quilt(kit), kit.pick(76, 14, 8), kit.k
+    foot = .560
+    phi = np.linspace(-np.pi, np.pi, cols, endpoint=False) + 1e-4
+    s0 = S.s(np.full(cols, 1.33), phi)
+    hole_ = lambda f: .950 - .040 * np.clip(np.cos(f), 0, 1) ** 1.5
+    rows = [S.up(s0 + (hole_(phi) - s0) * t, phi, OVER + .0055 + kit.pick(0, .003, .003)) for t in np.linspace(1, 0, kit.pick(7, 3, 2))[:-1]]
+
+    def over(y):
+        if not kit.near:
+            return OVER + .010 + .012 * smooth(.95, foot, y)
+        side = 1 - .55 * np.exp(-((np.abs(phi) - 1.5) / .5) ** 2)
+        fold = smooth(1.02, .72, y) * side * (.0130 * (1 - np.abs(np.sin(phi * 4 + .5 * np.sin(phi) + .6))) ** 1.6 + .0060 * np.sin(phi * 11 + 1.3))
+        slack = .0085 * np.exp(-((y - 1.075) / .020) ** 2) - .0035 * np.exp(-((y - 1.030) / .014) ** 2) + .0022 * np.sin(y * 60 + 2 * np.sin(2 * phi)) * smooth(1.34, 1.24, y) * smooth(1.05, 1.10, y)
+        return OVER + .0085 + slack + fold + .004 * smooth(1.0, .74, y)
+    from shells import QUILT
+    low = QUILT[0][0]
+    for y in np.linspace(1.33, foot, kit.pick(40, 7, 5)):
+        p, n = S.on(np.full(cols, max(y, low)), phi, over(y))
+        rows.append((p + [0, min(0.0, y - low) * k, 0], n))
+    p, n = (np.array([r[i] for r in rows]) for i in (0, 1))
+    parts = cloth(kit, p, n, phi, 'cloth', wrap=True, lining='cloth_dark', deep=6, thick=.003)
+    parts[0], cut_ = clip(parts[0], hole(kit, parts[0].v) + .03)
+    if kit.near:
+        nn = parts[0].normals()[0]
+        for path, closed in loops(cut_):
+            if len(path) >= 6:
+                q, w, up = resample(parts[0].v[path], 40, closed, (parts[0].W[path], nn[path]))
+                parts.append(tube(q, .0026, w, 'cloth', 4, closed, up=up))
+        q, up = S.up(hole_(phi), phi, OVER + .0050)
+        parts.append(tube(q, .0028, weigh(kit, q, phi), 'cloth', 4, True, up=up))
+    return parts
+
+
 def build(kit):
-    out_ = {'mail.coat': Mesh.join(coat(kit))}
+    out_ = {'mail.coat': Mesh.join(coat(kit)), 'surcoat': Mesh.join(surcoat(kit))}
     for side, t in ((1, 'l'), (-1, 'r')):
         out_[t + 'Mail.sleeve'] = Mesh.join(sleeve(kit, side, t, 'mail', .0105, .275, False))
     return out_

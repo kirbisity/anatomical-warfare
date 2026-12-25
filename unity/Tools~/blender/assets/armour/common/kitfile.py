@@ -10,7 +10,8 @@ ZONES = ['steel', 'steel_dark', 'gilt', 'stud', 'lacquer', 'cloth', 'cloth_light
          'mail',                   # (from here on: added by later sets; a file lists them only if it has them)
          'plates', 'riveted', 'iron', 'lacquer_brown', 'black', 'wrap', 'gourd', 'wood', 'hemp', 'patch', 'ink', 'trim', 'tuft_red', 'hair_black', 'lacquer_black', 'gilt_dull', 'riveted_boxed', 'riveted_apart',
          'lacquer_red', 'gold_leaf', 'cord_red',      # (the Ming kettle hats': branch ming-kettle, the same three in the same place)
-         'steel_white']            # (a white harness: mirror-bright beside a common smith's steel)
+         'steel_white',            # (a white harness: mirror-bright beside a common smith's steel)
+         'copper']                 # (a brigandine's rivets)
 FIRST_ZONES = 14
 PARTS = ['helmet.bowl', 'helmet.nape', 'helmet.lCheek', 'helmet.rCheek', 'helmet.plume', 'helmet.pennant', 'lShoulder', 'rShoulder', 'lArm', 'rArm', 'lHand', 'rHand',
          'skirt.lFront', 'skirt.rFront', 'skirt.lBack', 'skirt.rBack', 'skirt.lining', 'coat.hem', 'gorget', 'mirror', 'belt', 'sash', 'lBoot', 'rBoot', 'coat', 'sleeves']

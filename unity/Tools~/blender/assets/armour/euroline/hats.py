@@ -58,7 +58,7 @@ BOWL = Skull([(-.02, .1235, .1255, .1040), (.02, .1230, .1250, .1035), (.06, .11
 
 def kettle(kit, zone='steel'):
     near = kit.near
-    rows, cols = kit.pick((14, 40), (5, 12), (3, 7))
+    rows, cols = kit.pick((12, 36), (5, 12), (3, 7))
     az = np.arange(cols) * 2 * np.pi / cols
     if near:                          # (close columns at the keel)
         az = az - .11 * np.sin(2 * az)
@@ -144,6 +144,42 @@ def sallet(kit, zone='steel'):
     return parts
 
 
+# ---- the nasal helmet of about 1200 (photographs 94 to 96)
+
+NTOP = .182
+NASAL = Skull([(.010, .1235, .1265, .1040), (.05, .1215, .1245, .1020), (.09, .1120, .1160, .0940), (.125, .0905, .0950, .0765), (.150, .0650, .0695, .0550), (.170, .0350, .0390, .0290), (NTOP, .0010, .0040, .0010)],
+              lambda az, y: .0022 * np.exp(-(np.abs(np.sin(az)) / .05) ** 1.5) * smooth(.02, .10, y))
+
+
+def nasal(kit, zone='steel'):
+    near = kit.near
+    foot = lambda a: .026 - .022 * smooth(40, 130, np.degrees(away(a)))
+    rows, cols = kit.pick((13, 36), (5, 12), (3, 7))
+    az = np.arange(cols) * 2 * np.pi / cols
+    t = np.linspace(0, 1, rows)[:, None] ** .85
+    Y = foot(az)[None] + (NTOP - foot(az)[None]) * t
+    A = np.tile(az, (rows, 1))
+    parts = [face_out(sheet(place(kit, NASAL.at(A, Y)), rows, cols, many(kit, rows * cols), zone, wrap=True), turn(kit, NASAL.way(A, np.minimum(Y, NTOP - .004))))]
+    # the bar before the nose, broader below, standing off it
+    h = np.linspace(.040, -.052, kit.pick(9, 3, 2))
+    x = keyed([(-.052, .1390), (-.03, .1370), (.0, .1310), (.026, .1262), (.040, .1240)], h, True)
+    w = keyed([(-.052, .0165), (-.035, .0150), (.0, .0105), (.026, .0120), (.040, .0140)], h, True)
+    g = np.stack([np.stack([x - .0035, h, -w], 1), np.stack([x + .0010, h, -w * .5], 1), np.stack([x + .0024, h, 0 * h], 1), np.stack([x + .0010, h, w * .5], 1), np.stack([x - .0035, h, w], 1)], 1)
+    m = sheet(place(kit, g), len(h), 5, many(kit, 5 * len(h)), zone, .0022 if near else 0, turn(kit, np.tile([1.0, 0, 0], (5 * len(h), 1))), inner_zone='steel_dark')
+    parts.append(m)
+    if not near:
+        return parts
+    # the brow band, its upper edge cut in teeth, riveted
+    u = np.linspace(0, 2 * np.pi, 97)[:-1]
+    tooth = .0055 * np.abs(((u * 24 / (2 * np.pi)) % 1) * 2 - 1) * smooth(75, 60, np.degrees(away(u)))
+    lay = [(foot(u) - .001, .0002), (foot(u), .0026), (foot(u) + .021 + tooth, .0026), (foot(u) + .0215 + tooth, .0002)]
+    G = np.array([NASAL.at(u, y, o) for y, o in lay])
+    parts.append(face_out(sheet(place(kit, G), 4, 96, many(kit, 384), zone, wrap=True), turn(kit, np.array([NASAL.way(u, foot(u) + .01)] * 4))))
+    a = np.linspace(0, 2 * np.pi, 18, endpoint=False) + .17
+    parts.append(border(studs(place(kit, NASAL.at(a, foot(a) + .010, .0026)), turn(kit, NASAL.way(a, foot(a) + .010)), .0036, many(kit, 18), zone, 7, .6)))
+    return parts
+
+
 # ---- under them
 
 def head_r(kit, az, y):
@@ -153,8 +189,8 @@ def head_r(kit, az, y):
     return np.interp(away(az), np.linspace(0, np.pi, 9), col) * .1025
 
 
-def coif(kit):
-    """Of dark wool, over the ears and down to the collar; open round the face."""
+def coif(kit, zone='black'):
+    """Of dark wool, or of mail (photographs 93 to 96), over the ears and down to the collar; open round the face."""
     if kit.far:
         return []
     az = np.linspace(r_(62), r_(298), kit.pick(30, 8, 0))
@@ -167,13 +203,15 @@ def coif(kit):
         G.append(np.stack([r * np.cos(az), 0 * az + y, r * np.sin(az)], 1))
     G = np.array(G)
     n = np.tile(np.stack([np.cos(az), 0 * az, np.sin(az)], 1), (len(G), 1))
-    m = face_out(sheet(place(kit, G), len(G), len(az), many(kit, len(n)), 'black'), turn(kit, n))
+    m = face_out(sheet(place(kit, G), len(G), len(az), many(kit, len(n)), zone), turn(kit, n))
+    if zone == 'mail':
+        m.uv[:, 0] = np.tile(az, len(G)) * .600 / (2 * np.pi)
     if not kit.near:
         return [m]
     back = m.copy(m.v - turn(kit, n) * .003)
     back.f, back.side = m.f[:, ::-1], np.ones(len(m.f), int)
     q = np.concatenate([G[:, 0], G[-1, 1:], G[-2::-1, -1]])
-    return [m, back, tube(place(kit, q), .0032, many(kit, len(q)), 'black', 5)]
+    return [m, back, tube(place(kit, q), .0032, many(kit, len(q)), 'leather' if zone == 'mail' else zone, 5)]
 
 
 def chin(kit):
@@ -191,5 +229,5 @@ def chin(kit):
 
 
 def build(kit):
-    out = {'helmet.kettle': kettle(kit), 'helmet.sallet': sallet(kit), 'helmet.coif': coif(kit) + chin(kit)}
+    out = {'helmet.kettle': kettle(kit), 'helmet.sallet': sallet(kit), 'helmet.nasal': nasal(kit), 'helmet.coif': coif(kit) + chin(kit), 'helmet.mail': coif(kit, 'mail') + chin(kit)}
     return {n: Mesh.join(p) for n, p in out.items() if p}
