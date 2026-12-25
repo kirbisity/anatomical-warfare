@@ -68,6 +68,9 @@ namespace Hacs.Viewer.Audio
     public sealed class SampleBank
     {
         public static readonly Dictionary<string, string[]> Sets = BuildSets();
+
+        /// <summary>The stories' own takes and loops: not loaded at the start as the others are, only while a story is open (HacsAudioClips.OpenStory).</summary>
+        public static readonly HashSet<string> StoryFiles = BuildStoryFiles();
         private static readonly HashSet<string> HalfWeight = new HashSet<string>
         {
             "voice-female-hurt-5", "voice-female-hurt-6", "voice-female-scream-4", "voice-female-scream-5", "voice-female-scream-6", "voice-female-fear-3", "voice-female-dying-3",
@@ -79,6 +82,8 @@ namespace Hacs.Viewer.Audio
         {
             ("rain", "loop-rain", 9.24, 0.25), ("wind", "loop-wind", 12.5, 0.25), ("market", "loop-market", 17, 0.25), ("surf", "loop-surf", 9, 0.25),
             ("crowd", "loop-crowd", 16, 0.25), ("roof", "loop-roof", 7, 0.25), ("flow", "loop-stream", 4.5, 0.25), ("sewer", "loop-sewer", 12, 0.25), ("hum", "loop-hum", 4.5, 0.25),
+            // the stories' own (unity/Docs~/story-sounds.md)
+            ("torch", "loop-torch", 9, 0.25), ("ruinwind", "loop-ruinwind", 18, 0.25), ("ruinhowl", "loop-ruinhowl", 16, 0.25), ("woodcreak", "loop-woodcreak", 18, 0.25),
         };
 
         private readonly ITakeSource _takes;
@@ -127,6 +132,24 @@ namespace Hacs.Viewer.Audio
             _lastOf[set] = name;
             _takes.TryTake(name, out take);
             return true;
+        }
+
+        /// <summary>The stories' own recordings, on no page (unity/Docs~/story-sounds.md says where each is from; story-sounds.mjs lists them): the set and its takes.</summary>
+        private static (string Set, int Count)[] StorySets => new[]
+        {
+            ("step-snow-walk", 8), ("step-snow-run", 6), ("step-snow-creep", 6), ("step-snow-heavy", 6), ("floor-creak", 9), ("mat", 4),
+            ("straw-stab", 4), ("door-paper", 4), ("door-break", 4), ("embers", 6), ("beam", 4), ("snowfall", 3),
+            ("shutter", 5), ("breath-fear-male", 5), ("breath-fear-female", 5), ("breath-hold-male", 4), ("breath-hold-female", 4), ("gasp-male", 3),
+            ("gasp-female", 3), ("breath-mask", 5), ("cough", 8), ("snore", 6), ("churchbell", 1), ("raven", 5),
+            ("crow", 3), ("wings", 2), ("gull", 3), ("hammer", 4), ("pen", 1), ("dog", 3),
+            ("slab", 1), ("torch-swing", 4), ("ice", 4), ("raven-rise", 2), ("psalm", 1),
+        };
+
+        private static HashSet<string> BuildStoryFiles()
+        {
+            var files = new HashSet<string> { "loop-torch", "loop-ruinwind", "loop-ruinhowl", "loop-woodcreak" };
+            foreach (var (set, _) in StorySets) files.UnionWith(Sets[set]);
+            return files;
         }
 
         private static Dictionary<string, string[]> BuildSets()
@@ -224,6 +247,7 @@ namespace Hacs.Viewer.Audio
             Count("flame-start", 1);
             Count("flame-roar", 1);
             Count("flame-burn", 1);
+            foreach (var (set, count) in StorySets) Count(set, count);
             return sets;
         }
     }
