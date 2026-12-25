@@ -1,0 +1,202 @@
+{
+ "version": 1,
+ "source": "Tools~/armour/helmet_heights.py, measured on the armour kits",
+ "note": "How far the helmet's bowl, and the highest thing on it, stand over the crown of the man in it, in shares of his height. An outfit by kind and design (*: any other design of the kind).",
+ "rows": {
+  "mingElite/0": {
+   "kit": "MingOfficer",
+   "bowl": 0.0399,
+   "crest": 0.1186
+  },
+  "mingElite/1": {
+   "kit": "MingOfficer",
+   "bowl": 0.0399,
+   "crest": 0.1186
+  },
+  "mingElite/2": {
+   "kit": "MingOfficer",
+   "bowl": 0.0399,
+   "crest": 0.1186
+  },
+  "mingGarrison/0": {
+   "kit": "MingGarrison",
+   "bowl": 0,
+   "crest": 0
+  },
+  "mingGarrison/1": {
+   "kit": "MingGarrison",
+   "bowl": 0,
+   "crest": 0
+  },
+  "mingGarrison/2": {
+   "kit": "MingGarrison",
+   "bowl": 0,
+   "crest": 0
+  },
+  "mingGarrison/3": {
+   "kit": "MingGarrison",
+   "bowl": 0,
+   "crest": 0
+  },
+  "mingGarrison/4": {
+   "kit": "MingGarrison",
+   "bowl": 0,
+   "crest": 0
+  },
+  "mingBrigandine/0": {
+   "kit": "MingBrigandine",
+   "bowl": 0.0195,
+   "crest": 0.0511
+  },
+  "mingBrigandine/1": {
+   "kit": "MingMusketeer",
+   "bowl": 0.0195,
+   "crest": 0.0511
+  },
+  "mingBrigandine/2": {
+   "kit": "MingBrigandineOchre",
+   "bowl": 0.0195,
+   "crest": 0.0511
+  },
+  "mingEliteInfantry/0": {
+   "kit": "MingEliteFoot",
+   "bowl": 0.0264,
+   "crest": 0.0713
+  },
+  "mingEliteInfantry/1": {
+   "kit": "MingEliteFoot",
+   "bowl": 0.0264,
+   "crest": 0.0713
+  },
+  "mingEliteInfantry/2": {
+   "kit": "MingEliteFoot",
+   "bowl": 0.0264,
+   "crest": 0.0713
+  },
+  "mingEliteInfantry/3": {
+   "kit": "MingEliteFoot",
+   "bowl": 0.0264,
+   "crest": 0.0713
+  },
+  "greenStandard/5": {
+   "kit": "GreenStandard",
+   "bowl": 0.0195,
+   "crest": 0.0511
+  },
+  "greenStandard/6": {
+   "kit": "GreenStandard",
+   "bowl": 0.0195,
+   "crest": 0.0511
+  },
+  "greenStandard/7": {
+   "kit": "GreenStandard",
+   "bowl": 0.0195,
+   "crest": 0.0511
+  },
+  "greenStandard/8": {
+   "kit": "GreenStandard",
+   "bowl": 0.0195,
+   "crest": 0.0511
+  },
+  "bannerArmour/0": {
+   "kit": "BannerArmour",
+   "bowl": 0.0428,
+   "crest": 0.1419
+  },
+  "bannerArmour/1": {
+   "kit": "BannerArmour",
+   "bowl": 0.0428,
+   "crest": 0.1419
+  },
+  "bannerArmour/2": {
+   "kit": "BannerArmour",
+   "bowl": 0.0428,
+   "crest": 0.1419
+  },
+  "bannerArmour/3": {
+   "kit": "BannerArmour",
+   "bowl": 0.0428,
+   "crest": 0.1419
+  },
+  "bannerArmour/4": {
+   "kit": "BannerArmour",
+   "bowl": 0.0428,
+   "crest": 0.1419
+  },
+  "bannerArmour/5": {
+   "kit": "BannerArmour",
+   "bowl": 0.0428,
+   "crest": 0.1419
+  },
+  "bannerArmour/6": {
+   "kit": "BannerArmour",
+   "bowl": 0.0428,
+   "crest": 0.1419
+  },
+  "bannerArmour/7": {
+   "kit": "BannerArmour",
+   "bowl": 0.0428,
+   "crest": 0.1419
+  },
+  "bayara/0": {
+   "kit": "Bayara",
+   "bowl": 0.0428,
+   "crest": 0.1038
+  },
+  "bayara/1": {
+   "kit": "Bayara",
+   "bowl": 0.0428,
+   "crest": 0.1038
+  },
+  "bayara/2": {
+   "kit": "Bayara",
+   "bowl": 0.0428,
+   "crest": 0.1038
+  },
+  "bayara/3": {
+   "kit": "Bayara",
+   "bowl": 0.0428,
+   "crest": 0.1038
+  },
+  "knight/0": {
+   "kit": "KnightGothic",
+   "bowl": 0.0065,
+   "crest": 0.1053
+  },
+  "knight/*": {
+   "kit": "KnightGothic",
+   "bowl": 0.0065,
+   "crest": 0.1053
+  },
+  "knight/8": {
+   "kit": "KnightBascinet-surcoat-belt-dagger",
+   "bowl": 0.0667,
+   "crest": 0.0667
+  },
+  "knight/9": {
+   "kit": "KnightBascinet-lShoulder-rShoulder-mail.skirt",
+   "bowl": 0.0667,
+   "crest": 0.0667
+  },
+  "samuraiTosei/*": {
+   "kit": "SamuraiTosei",
+   "bowl": 0.0496,
+   "crest": 0.0603
+  },
+  "samuraiTosei/2": {
+   "kit": "SamuraiTosei",
+   "bowl": 0.0496,
+   "crest": 0.0603
+  },
+  "samuraiTosei/9": {
+   "kit": "NightPatrol",
+   "bowl": 0.0287,
+   "crest": 0.0921
+  },
+  "samuraiTosei/1": {
+   "kit": "SamuraiTosei-helmet.crest",
+   "bowl": 0.0496,
+   "crest": 0.0603
+  }
+ }
+}
