@@ -75,7 +75,7 @@ level["settings"] = collections.OrderedDict([
     ("start_say", "say.begin"),         # the one line of the opening scene
     ("start", D["meta"]["start"]), ("start_tide", D["meta"]["start_tide"]),
     ("bells", 8), ("start_bell", 6), ("rest_bells", 1), ("tide_every", 1),
-    ("men_most", 18),
+    ("men_most", 56),                    # the whole rock: 51 under arms on paper, the held, those who only serve, the one in the Hole; never more than ten armed in one place
     ("context", ["act", "take", "open", "rest", "wait"])])   # the one context action: the first of these there is to do
 level["tides"] = D["states"]["tide"]["values"]
 level["minds"] = collections.OrderedDict(glare=0.6, slow_deed=0.35, rain_hush=0.7, roof_hush=0.9, surf=collections.OrderedDict(low=5, high=40, hush=0.35), coat=collections.OrderedDict(item="coat", close=3, lit=0.5), bowl=collections.OrderedDict(item="bowl"), helmet=collections.OrderedDict(cone=50, range=7, freed="brother_free"))
@@ -104,6 +104,7 @@ word("say.see_rock", "One window is lit, high on the north-east cliff. Every man
 word("say.hear_hole", "A chest. A lamp. A groan comes up the chute.", "一只箱子。一盏灯。呻吟声顺着滑道传上来。")
 word("say.read_cell", "A rope and block, a wet creel, slit wool sacks. They are already gone.", "滑车和绳子，一只湿鱼篓，割开的羊毛袋。它们早就走了。")
 word("say.empty_branks", "The branks lie in the straw as they lay.", "铁口枷照原样躺在稻草里。")
+word("say.ebb", "The sea has turned. The stones under you are coming up out of it.", "潮水回头了。脚下的石头正一块块露出来。")
 word("say.rest", "You sit by the fire. A bell goes by; the watch is relieved.", "你在火边坐下。一声钟过去，岗哨换了班。")
 word("say.death", "You wake by the last fire.", "你在上一堆火旁醒来。")
 word("say.locked", "It does not open from this side.", "从这一侧打不开。")

@@ -74,7 +74,7 @@ namespace Hacs.Player
             {
                 if (!content.Has("stories/" + Story + "/" + part)) continue;
                 var mesh = new TownMesh();
-                ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-"));
+                ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass"));
                 _kit.Lay("story " + part, mesh);
                 // (a part's moors: the game's own grass, bracken and heather stood where its file says)
                 var moor = new ScotsMoor(ScotsPlace.Plants(content.Parse("stories/" + Story + "/" + part)), Hacs.Sim.SimSpace.Z);

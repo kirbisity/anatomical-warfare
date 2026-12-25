@@ -716,6 +716,13 @@ namespace Hacs.Sim.Physics
             double rings = Js.Max(nx, nz) + Js.Max(Math.Abs(cx), Math.Abs(cz)) + 1;
             for (double ring = 0; ring <= rings; ring += 1)
             {
+                // (Nobody near, and more cells gone through than twice the men there are: few men far apart, a castle's household with one stranger in it.
+                // Everyone is put to it instead, for the same answer: a man looked at twice changes nothing.)
+                if ((2 * ring + 1) * (2 * ring + 1) > 2 * (double)grid.Count + 64)
+                {
+                    for (int index = 0; index < world.Fighters.Count; index += 1) consider(index);
+                    break;
+                }
                 if (ring == 0) visit(cx, cz);
                 else
                 {

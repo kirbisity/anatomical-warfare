@@ -670,6 +670,8 @@ namespace Hacs.Sim.Physics
             DisplayFns.DisplayPose(world, fighter, intent);
             // On all fours, a body built to go so (physics/quadruped.js).
             Quadruped.QuadPose(world, fighter, intent, dt);
+            // (Last: a swimmer lets no hand hang at his side, RunCarry's.)
+            if (fighter.Swims && fighter.State == FighterStates.Up) SwimPose(world, fighter, intent);
         }
 
         /// <summary>:3647-3662 hands at the sides (`fighter.handsDown`, or broken open by a big deflect): for portraits and design sheets.</summary>

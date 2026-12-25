@@ -337,6 +337,28 @@ namespace Hacs.Sim.Physics
             KeyNull(intent, "offBladeDir");
         }
 
+        // A slow breast stroke at the water's face, his head up (Unity's own; Fighter.Swims): the hands from the breast out before him, round and back, one stroke in SwimSeconds. In
+        // shares of his height, in his stance's own frame; a swimmer's soles are held so that the water stands at his collar bones (StageWade).
+        private const double SwimSeconds = 2.4;
+
+        private static void SwimPose(World world, Fighter fighter, Intent intent)
+        {
+            double H = N(fighter.Body.HeightM), u = world.Time / SwimSeconds + fighter.Id * 0.37;
+            u -= System.Math.Floor(u);
+            // (out before him in the first third, round and wide to four fifths, in again to the breast)
+            double ahead, wide, high;
+            if (u < 0.35) { double t = Eased(u / 0.35); ahead = 0.15 + 0.2 * t; wide = 0.06; high = 0.78 + 0.08 * t; }
+            else if (u < 0.8) { double t = Eased((u - 0.35) / 0.45); ahead = 0.35 - 0.21 * t; wide = 0.06 + 0.27 * JsMath.Sin(t * System.Math.PI * 0.62); high = 0.86 - 0.04 * t; }
+            else { double t = Eased((u - 0.8) / 0.2); ahead = 0.14 + 0.01 * t; wide = 0.06 + 0.27 * JsMath.Sin(System.Math.PI * 0.62) * (1 - t); high = 0.82 - 0.04 * t; }
+            SetHand(intent, "lHand", fighter.Vec.Of(ahead * H, high * H, wide * H));
+            SetHand(intent, "rHand", fighter.Vec.Of(ahead * H, high * H, -wide * H));
+            intent.GuardTight = false;
+            intent.TwoHanded = false;
+            Key(intent, "twoHanded");
+        }
+
+        private static double Eased(double t) => t * t * (3 - 2 * t);
+
         /// <summary>physics.js:3911 crawlPose(fighter, intent, dt): on hands and knees, the limbs stepping in turn as fast as he goes.</summary>
         private static void CrawlPose(World world, Fighter fighter, Intent intent, double dt)
         {

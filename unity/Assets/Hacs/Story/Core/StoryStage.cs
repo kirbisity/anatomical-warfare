@@ -88,26 +88,71 @@ namespace Hacs.Story
         public double? WaterLevel;
 
         /// <summary>The sea's surface over a point; null for none there.</summary>
-        public double? WaterAt(double x, double z) => WaterLevel != null && Place.Water.Over(x, z) ? WaterLevel : null;
+        public double? WaterAt(double x, double y, double z)
+        {
+            // (still water first: a cistern holds what is in it, not the rooms under it nor the court over it)
+            for (int i = 0; i < Place.Pools.Count; i++) if (Place.Pools[i].Holds(x, z, (Place.Pools[i].Y[0] + Place.Pools[i].Y[1]) / 2) && y > Place.Pools[i].Y[0] && y < Place.Pools[i].Y[1] + 1.2) return Place.Pools[i].Y[1];
+            return WaterLevel != null && Place.Water.Over(x, z) ? WaterLevel : null;
+        }
 
         // The sea as the clock has it: at once with a new world.
         private void Flood(StoryFacts facts)
         {
-            Wade = Place.Water == null ? null : new StageWade();
+            Wade = Place.Water == null && Place.Pools.Count == 0 ? null : new StageWade();
             WaterLevel = Place.Water == null ? (double?)null : Place.Water.Levels[StoryClock.Tide(Level, facts)];
+            if (Wade != null) Wade.Raft = Raft;
+            _raft = null;
+            _cutOff = 0;
+            _ebbing = false;
             Minds.Water = WaterAt;
             _wadedAt = World.Time;
         }
 
-        private double _wadedAt;
+        private double _wadedAt, _raftAt, _cutOff;
+        private bool _ebbing;
+
+        // A man cut off on a ledge does not wait for ever, nor wonder: after a while the bell goes by and the sea turns, he is told, and he sees the stones come up.
+        private void Ebb(StoryRun run, double dt)
+        {
+            StoryWater water = Place.Water;
+            double x = World.Fighters[0].X[P.Pelvis * 3], y = World.Fighters[0].X[P.Pelvis * 3 + 1] - 0.9, z = World.Fighters[0].X[P.Pelvis * 3 + 2], want = water.Levels[StoryClock.Tide(Level, run.Facts)];
+            bool on = false;
+            for (int i = 0; i < water.Ledges.Count && !on; i++) on = water.Ledges[i].Holds(x, z, y);
+            if (WaterLevel <= want + 1e-6 && want <= water.Levels[Level.Tides[0]]) _ebbing = false;
+            _cutOff = on && want > water.Levels[Level.Tides[0]] && WaterLevel > want - 1.5 ? _cutOff + dt : 0;
+            if (_cutOff < water.After) return;
+            _cutOff = 0;
+            _ebbing = true;
+            StoryClock.Pass(run.Facts, StoryClock.BellsUntil(Level, run.Facts, Level.Tides[0]));
+            run.Told.Add(new StoryTold { Type = "say", Word = "say.ebb", Id = "ebb" });
+        }
+
+        private TerrainData _raft;
+
+        // The place's ground with the waters' floors for whoever swims (StageWade.Raft): made when somebody first does, and again when the sea has moved a hand's breadth.
+        private TerrainData Raft()
+        {
+            double sea = WaterLevel ?? 0;
+            if (_raft != null && Math.Abs(sea - _raftAt) < 0.1) return _raft;
+            Def def = Place.ToDef();
+            void Floor(StoryBox box, double level) => def.Sections[0].Terrain.Add(new SectionTerrain { Kind = "slab", Id = "raft", At = box.At, Size = box.Size, Yaw = 0, Top = level - StageWadeSpec.Held, Bottom = level - StageWadeSpec.Held - 0.2 });
+            if (WaterLevel != null) for (int i = 0; i < Place.Water.Boxes.Count; i++) Floor(Place.Water.Boxes[i], sea);
+            for (int i = 0; i < Place.Pools.Count; i++) Floor(Place.Pools[i], Place.Pools[i].Y[1]);
+            var states = new OrderedMap<string, string>();
+            foreach (StoryDoor door in Place.Doors) states[door.Gate] = World.Stage.Mechanisms[door.Gate];
+            _raftAt = sea;
+            return _raft = StageFns.StageTerrain(Tables.Config, def, new List<string> { def.Sections[0].Id }, states);
+        }
 
         // A step of it: the level creeps to the tide's, and every man in it is held, tired, wetted or drowned (StageWade).
-        private void Wash(StoryFacts facts)
+        private void Wash(StoryRun run)
         {
+            StoryFacts facts = run.Facts;
             if (Wade == null) return;
-            double dt = Math.Max(0, Math.Min(0.1, World.Time - _wadedAt)), want = Place.Water.Levels[StoryClock.Tide(Level, facts)];
+            double dt = Math.Max(0, Math.Min(0.1, World.Time - _wadedAt));
             _wadedAt = World.Time;
-            WaterLevel += Math.Max(-Place.Water.Rise * dt, Math.Min(Place.Water.Rise * dt, want - WaterLevel.Value));
+            if (WaterLevel != null) Ebb(run, dt);
+            if (WaterLevel != null) WaterLevel += Math.Max(-(_ebbing ? Place.Water.Fall : Place.Water.Rise) * dt, Math.Min(Place.Water.Rise * dt, Place.Water.Levels[StoryClock.Tide(Level, facts)] - WaterLevel.Value));
             Wade.Step(World, WaterAt, dt);
         }
 
@@ -138,6 +183,7 @@ namespace Hacs.Story
             Minds = StoryMinds.Make(Level, Place, World);
             Flood(facts);
             LayDead(facts);
+            LaySleepers();
             KeepDoors(facts);
         }
 
@@ -165,6 +211,17 @@ namespace Hacs.Story
         {
             int index = Place.Men.FindIndex(m => m.Id == id);
             return index < 0 ? null : World.Fighters[index + 1];
+        }
+
+        // Who sleeps lies on his bed from the start, his head behind him as he faces: some on the back, some on a side, by their order.
+        private void LaySleepers()
+        {
+            for (int i = 0; i < Place.Men.Count; i++)
+            {
+                StoryMan man = Place.Men[i];
+                if (!man.Sleeps || Minds.Minds[i].State != "sleep") continue;
+                StageBed.Lay(World, World.Fighters[i + 1], man.Post, new[] { -Math.Cos(man.Facing), Math.Sin(man.Facing) }, new[] { 0, 1, -1 }[i % 3]);
+            }
         }
 
         // The dead of the facts lie where they fell (where a world knew it; else at their posts): out, and no mind's any more.
@@ -243,7 +300,7 @@ namespace Hacs.Story
         {
             StageFns.UpdateStage(World);
             StoryFacts facts = run.Facts;
-            Wash(facts);
+            Wash(run);
             Fighter me = World.Fighters[0];
             if (me.State == "out") run.Down = true;
             else
@@ -299,6 +356,6 @@ namespace Hacs.Story
         bool IStage.Covered(World world, Fighter fighter) =>
             Place.CoveredAt(fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2], fighter.X[P.Pelvis * 3 + 1]);
 
-        double? IStage.WaterUnder(World world, double x, double y, double z) => WaterAt(x, z) is double level && level > y ? level - y : (double?)null;
+        double? IStage.WaterUnder(World world, double x, double y, double z) => WaterAt(x, y, z) is double level && level > y ? level - y : (double?)null;
     }
 }
