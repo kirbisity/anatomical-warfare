@@ -52,6 +52,10 @@ namespace Hacs.Story
         public string Area;
         public double[] At;
         public double Reach = 1.6;
+        /// <summary>How far the deed is heard when it is done at a man's usual pace (m; a windlass's pawl and chain); 0: silent.</summary>
+        public double Loud;
+        /// <summary>What the deed moves elsewhere, heard there whatever the hand's care (the portcullis in its grooves at the Gate): [x, z, reach (m)]; null: nothing.</summary>
+        public double[] Rings;
         /// <summary>The floor it lies on where others lie over it (a cave's under its roof); null: found by its area's heights.</summary>
         public double? Y;
     }
@@ -82,6 +86,8 @@ namespace Hacs.Story
         public double[] Post;
         public double Facing;
         public List<double[]> Patrol;
+        /// <summary>The lantern he carries: [reach (m), lit]: a light that goes where he goes; null: none.</summary>
+        public double[] Lantern;
     }
 
     /// <summary>
@@ -181,6 +187,8 @@ namespace Hacs.Story
                     var spot = new StorySpot { Kind = s["kind"].Text(), Id = s["id"].Text(), Area = s.Has("area") ? s["area"].Text() : null, At = Numbers(s["at"]) };
                     if (s.Has("y")) spot.Y = s["y"].Number();
                     if (s.Has("reach")) spot.Reach = s["reach"].Number();
+                    if (s.Has("loud")) spot.Loud = s["loud"].Number();
+                    if (s.Has("rings")) spot.Rings = Numbers(s["rings"]);
                     place.Spots.Add(spot);
                 }
             if (root.Has("lights"))
@@ -196,6 +204,8 @@ namespace Hacs.Story
                     if (m.Has("outfit")) { man.Outfit = m["outfit"][0].Text(); man.Design = (int)m["outfit"][1].Number(); }
                     if (m.Has("style")) man.Style = m["style"].Text();
                     if (m.Has("name")) man.Name = m["name"].Text();
+                    // (a lantern: [reach, lit], or true for the watch's usual one)
+                    if (m.Has("lantern")) man.Lantern = m["lantern"].IsBool ? (m["lantern"].Bool() ? new[] { 7, 0.8 } : null) : Numbers(m["lantern"]);
                     if (m.Has("patrol"))
                     {
                         man.Patrol = new List<double[]>();
@@ -331,7 +341,7 @@ namespace Hacs.Story
             {
                 StoryDoor door = Doors[i];
                 var leaf = new Closed { Kind = "wall", At = door.At, Size = door.Size, Yaw = door.Yaw, Bottom = door.Bottom, Top = door.Top, Id = door.Gate };
-                section.Gates.Add(new Gate { Id = door.Gate, At = door.At, State = "closed", States = new States { Closed = new List<Closed> { leaf }, Open = new List<JsValue>() } });
+                section.Gates.Add(new Gate { Id = door.Gate, At = new[] { door.At[0], door.Bottom, door.At[1] }, State = "closed", States = new States { Closed = new List<Closed> { leaf }, Open = new List<JsValue>() } });
             }
             for (int i = 0; i < Men.Count; i++)
             {

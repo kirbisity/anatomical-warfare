@@ -575,6 +575,10 @@
   "id": "fiddle-south",
   "points": [
    [
+    -40,
+    -6.6
+   ],
+   [
     -24,
     -7.4
    ],
@@ -600,6 +604,10 @@
    [
     -24,
     7.4
+   ],
+   [
+    -40,
+    6.6
    ]
   ],
   "y": [
@@ -683,82 +691,6 @@
    23.7
   ],
   "sea": -7
- },
- {
-  "kind": "rockwrap",
-  "id": "shelf-wrap",
-  "at": [
-   20,
-   8
-  ],
-  "size": [
-   20,
-   12
-  ],
-  "y": [
-   18,
-   24
-  ],
-  "sides": "ws",
-  "out": 0.35,
-  "width": 0.3
- },
- {
-  "kind": "rockwrap",
-  "id": "cleft-wrap",
-  "at": [
-   35,
-   -9.5
-  ],
-  "size": [
-   10,
-   9
-  ],
-  "y": [
-   22,
-   33
-  ],
-  "sides": "nw",
-  "out": 0.7,
-  "width": 0.8
- },
- {
-  "kind": "rockwrap",
-  "id": "fiddle-lip",
-  "at": [
-   -7,
-   0
-  ],
-  "size": [
-   34,
-   14
-  ],
-  "y": [
-   16.6,
-   18
-  ],
-  "sides": "sn",
-  "out": 0.5,
-  "stone": "turf"
- },
- {
-  "kind": "rockwrap",
-  "id": "ledge-lip",
-  "at": [
-   20,
-   -14
-  ],
-  "size": [
-   20,
-   20
-  ],
-  "y": [
-   20.6,
-   22
-  ],
-  "sides": "ws",
-  "out": 0.5,
-  "stone": "turf"
  },
  {
   "kind": "path",

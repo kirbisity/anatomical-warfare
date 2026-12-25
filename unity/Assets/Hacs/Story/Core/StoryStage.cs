@@ -95,6 +95,8 @@ namespace Hacs.Story
         {
             Wade = Place.Water == null ? null : new StageWade();
             WaterLevel = Place.Water == null ? (double?)null : Place.Water.Levels[StoryClock.Tide(Level, facts)];
+            if (Wade != null) Wade.Raft = Raft;
+            _raft = null;
             Minds.Water = WaterAt;
             _wadedAt = World.Time;
         }
@@ -108,7 +110,23 @@ namespace Hacs.Story
             double dt = Math.Max(0, Math.Min(0.1, World.Time - _wadedAt)), want = Place.Water.Levels[StoryClock.Tide(Level, facts)];
             _wadedAt = World.Time;
             WaterLevel += Math.Max(-Place.Water.Rise * dt, Math.Min(Place.Water.Rise * dt, want - WaterLevel.Value));
-            Wade.Step(World, WaterAt, dt);
+            Wade.Step(World, (x, y, z) => WaterAt(x, z), dt);
+        }
+
+        private TerrainData _raft;
+        private double _raftAt;
+
+        // The place's ground with the sea's floor for whoever swims (StageWade.Raft): made when somebody first does, and again when the sea has moved a hand's breadth.
+        private TerrainData Raft()
+        {
+            double sea = WaterLevel ?? 0;
+            if (_raft != null && Math.Abs(sea - _raftAt) < 0.1) return _raft;
+            Def def = Place.ToDef();
+            foreach (StoryBox box in Place.Water.Boxes) def.Sections[0].Terrain.Add(new SectionTerrain { Kind = "slab", Id = "raft", At = box.At, Size = box.Size, Yaw = 0, Top = sea - StageWadeSpec.Held, Bottom = sea - StageWadeSpec.Held - 0.2 });
+            var states = new OrderedMap<string, string>();
+            foreach (StoryDoor door in Place.Doors) states[door.Gate] = World.Stage.Mechanisms[door.Gate];
+            _raftAt = sea;
+            return _raft = StageFns.StageTerrain(Tables.Config, def, new List<string> { def.Sections[0].Id }, states);
         }
 
         public StoryStage(Tables tables, StoryLevel level, StoryPlace place, BodyInputs player, uint seed = 1)
@@ -221,6 +239,21 @@ namespace Hacs.Story
                 if ((x - spot.At[0]) * (x - spot.At[0]) + (z - spot.At[1]) * (z - spot.At[1]) <= spot.Reach * spot.Reach) return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// A deed done makes its noise (the spot's `loud`, m): less done slowly (the player in his walk or crawling: minds.slow_deed), less in rain and surf as a
+        /// step's is; the watch in hearing goes to look.
+        /// </summary>
+        public void Sounded(string deed)
+        {
+            StorySpot spot = Place.Spots.Find(s => s.Kind == "act" && s.Id == deed);
+            if (spot == null) return;
+            if (spot.Rings != null) Minds.Moved(World, spot.Rings[0], spot.Rings[1], spot.Rings[2], spot.At, "the " + deed + " moved something");
+            if (spot.Loud <= 0) return;
+            Fighter me = World.Fighters[0];
+            bool slow = me.Walking == true || me.Crawling == true;
+            Minds.Sound(World, spot.At[0], spot.At[1], me.X[P.Pelvis * 3 + 1] - 0.9, spot.Loud * (slow ? Minds.Config.SlowDeed : 1) * Minds.Hush(me), "heard the " + deed);
         }
 
         /// <summary>The story's step, once a step of the simulation: the stage kept up, the body's area, the fallen, the doors, the minds.</summary>

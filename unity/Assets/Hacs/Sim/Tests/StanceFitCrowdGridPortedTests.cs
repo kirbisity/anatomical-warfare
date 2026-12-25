@@ -113,6 +113,36 @@ namespace Hacs.Sim.Tests
             return r;
         }
 
+        // A few men over a great place (a castle's household, its one stranger far off): the same man as the walk over everyone finds, near or far.
+        [Test]
+        public void TheNearestIsFoundAmongAFewMenFarApart()
+        {
+            Rng rng = Rng.Seeded(12);
+            Func<double> random = rng.Next;
+            Scattered s = Scatter(40, random, 700);
+            CrowdWorld world = s.World;
+            // Three men on one spot, far from the rest: of equals the lowest index, whichever of them the grid lists first.
+            foreach (int twin in new[] { 9, 21 }) Array.Copy(((CrowdMan)world.Men[33]).X, ((CrowdMan)world.Men[twin]).X, ((CrowdMan)world.Men[33]).X.Length);
+            CrowdGridFns.WithCrowdGrid("step", world, () =>
+            {
+                for (int probe = 0; probe < 200; probe++)
+                {
+                    double x = (random() - 0.5) * 700, z = (random() - 0.5) * 700, least = random();
+                    Func<ICrowdFighter, double> measure = man => s.Tag[((CrowdMan)man).Id] > least ? Apart(man, x, z) : double.PositiveInfinity;
+                    ICrowdFighter walked = null;
+                    for (int i = 0; i < world.Men.Count; i++) if (measure(world.Men[i]) < (walked != null ? measure(walked) : double.PositiveInfinity)) walked = world.Men[i];
+                    Assert.That(CrowdGridFns.CrowdNearest(world, x, z, measure, out ICrowdFighter nearest), Is.True);
+                    Assert.That(nearest, Is.SameAs(walked));
+                }
+                ICrowdFighter spot = world.Men[33];
+                Assert.That(CrowdGridFns.CrowdNearest(world, 0, 0, man => Apart(man, ((CrowdMan)spot).X[P.Pelvis * 3], ((CrowdMan)spot).X[P.Pelvis * 3 + 2]) == 0 ? Apart(man, 0, 0) : double.PositiveInfinity, out ICrowdFighter first), Is.True);
+                Assert.That(first, Is.SameAs(world.Men[9]), "of three equals the lowest index");
+                Assert.That(CrowdGridFns.CrowdNearest(world, 0, 0, man => double.PositiveInfinity, out ICrowdFighter nobody), Is.True);
+                Assert.That(nobody, Is.Null, "nobody who counts");
+                return 0;
+            });
+        }
+
         // test 3: the nearest and the first nearest that passes are those a walk over everyone finds
         [Test]
         public void TheNearestAndTheFirstNearestThatPassesAreThoseAWalkOverEveryoneFinds()
