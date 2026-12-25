@@ -175,6 +175,9 @@ namespace Hacs.Player
             else if (phase == GamePhase.Menu && _armed)
             {
                 _armed = false;
+                // (what the story stood goes with it: its screens held a later battle, and its floors and sounds went on for it)
+                foreach (GameObject old in Resources.FindObjectsOfTypeAll<GameObject>()) if (old != null && old.name == "Anatomical Warfare story" && old.transform.parent == null) UnityEngine.Object.DestroyImmediate(old);
+                bool lit = Setting(Playing).Night != null;
                 Setting(Playing).Off?.Invoke();
                 Playing = null;
                 PlaceHours.Hour = _hour;
@@ -182,7 +185,8 @@ namespace Hacs.Player
                 CoastPlace.StoryCoast = null;
                 BattleHud.FoeShown = null;
                 PlaceDress.Over = null;
-                if (Place != null) PlaceWeatherLook.Nights.Remove(Place);
+                // (only the night this story lent the place: one that had its own there has put it back itself)
+                if (Place != null && lit) PlaceWeatherLook.Nights.Remove(Place);
                 Hacs.Viewer.Showcase.Fx.WeatherFx.RainNight = 1f;
                 HacsAudio.Steps = null;
                 BattleHud.PadTakes = null;

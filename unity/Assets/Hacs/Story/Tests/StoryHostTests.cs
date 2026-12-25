@@ -152,6 +152,20 @@ namespace Hacs.Story.Tests
             Assert.That(again.Errors, Is.Empty);
             Assert.That(again.Link.Current.Who, Is.EqualTo("daughter"));
             Assert.That(again.Link.Current.Choose, Is.Null, "nobody is asked twice");
+            // Left in the middle of the night, by the pause: taken up again as her. (Asked on the card or in the black, nothing is kept.)
+            again.Link.RequestLeft();
+            Tick(again, 2);
+            string left = again.Link.Current.Left;
+            Assert.That(left, Is.Not.Null, "the night as it stands");
+            Played after = Start("lastnight", left);
+            Tick(after, 2);
+            Assert.That(after.Errors, Is.Empty);
+            Assert.That(after.Link.Current.Who, Is.EqualTo("daughter"));
+            Assert.That(after.Link.Current.Choose, Is.Null);
+            Played fresh = Start("lastnight");
+            fresh.Link.RequestLeft();
+            Tick(fresh, 2);
+            Assert.That(fresh.Link.Current.Left, Is.Null, "nobody chosen: nothing to keep");
         }
 
         [Test]

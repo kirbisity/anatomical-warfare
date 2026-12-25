@@ -44,28 +44,34 @@ namespace Hacs.Story
 
         /// <summary>
         /// The night as it stands, for a player who leaves the game: this moment's save with the last fire's inside it, so that a later fall still wakes him there. Null where it is not kept:
-        /// while somebody is after him, while he lies, and once it is over.
+        /// while somebody is after him, while he lies struck down, in the black of its beginning, and once it is over.
         /// </summary>
         public string Left()
         {
             if (Stage == null || Ended != null || Down || Stage.World.Fighters[0].State != "up" || Stage.Minds.AnyAlert()) return null;
+            // (nor in the black of the beginning: a night taken up again has none of it, and would begin in the middle of the scream)
+            if (Stage.Place.Opening != null && Stage.Place.Opening.Dark(Stage.World) > 0) return null;
             return LeftHead + LastSave.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}\n" + LastSave + Save();
         }
 
         /// <summary>The save was of the place as it was before the game changed it: the night goes on at his last fire, with what he knows and carries (Load).</summary>
         public bool Remade;
 
+        /// <summary>The save of the moment out of a text that may be one left in the middle of the night (Left), and the last fire's; of any other the text itself, twice.</summary>
+        public static string Now(string text, out string last)
+        {
+            last = text;
+            if (text == null || !text.StartsWith(LeftHead, StringComparison.Ordinal)) return text;
+            int line = text.IndexOf('\n');
+            int length = int.Parse(text.Substring(LeftHead.Length, line - 1 - LeftHead.Length), System.Globalization.CultureInfo.InvariantCulture);
+            last = text.Substring(line + 1, length);
+            return text.Substring(line + 1 + length);
+        }
+
         /// <summary>The run a save holds; with a stage, its world is loaded and bound again.</summary>
         public static StoryRun Load(StoryLevel level, string text, StoryStage stage = null)
         {
-            string last = text;
-            if (text != null && text.StartsWith(LeftHead, StringComparison.Ordinal))
-            {
-                int line = text.IndexOf('\n');
-                int length = int.Parse(text.Substring(LeftHead.Length, line - 1 - LeftHead.Length), System.Globalization.CultureInfo.InvariantCulture);
-                last = text.Substring(line + 1, length);
-                text = text.Substring(line + 1 + length);
-            }
+            text = Now(text, out string last);
             StorySave save = StorySave.Of(text);
             if (save.Level != level.Id) throw new FormatException("the save is of " + save.Level + ", not of " + level.Id);
             var run = new StoryRun(level, stage) { Facts = save.Facts, LastSave = last };

@@ -225,7 +225,7 @@ namespace Hacs.Story
             if (level.Settings.Players.Count == 0) return null;
             if (stage.Has("save") && !stage["save"].IsNull)
             {
-                StoryFacts facts = StorySave.Of(stage["save"].Text()).Facts;
+                StoryFacts facts = StorySave.Of(StoryRun.Now(stage["save"].Text(), out _)).Facts;
                 return level.Settings.Players.Find(p => facts.Flags.Contains(p.Flag));
             }
             string who = _asked ?? (stage.Has("who") && !stage["who"].IsNull ? stage["who"].Text() : null);
@@ -342,7 +342,7 @@ namespace Hacs.Story
             }
             StoryBreath breath = run.Stage.Minds.Breath;
             int leftsAsked = _link.LeftsAsked;
-            if (leftsAsked != _leftAsked) { _leftAsked = leftsAsked; _left = run.Left(); }
+            if (leftsAsked != _leftAsked) { _leftAsked = leftsAsked; _left = _chosen ? run.Left() : null; }
             _link.Publish(new StoryView
             {
                 Ear = new[] { me.X[Hacs.Sim.P.Head * 3], me.X[Hacs.Sim.P.Head * 3 + 1], me.X[Hacs.Sim.P.Head * 3 + 2] }, Asleep = run.Stage.Minds.Asleep(run.Stage.World), Working = run.Stage.Minds.AtWork(run.Stage.World), Bound = run.Stage.Bound(run.Facts),

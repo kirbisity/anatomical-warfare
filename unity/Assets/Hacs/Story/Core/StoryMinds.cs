@@ -1080,6 +1080,14 @@ namespace Hacs.Story
         {
             if (Log.Count >= 200) Log.RemoveAt(0);
             Log.Add(world.Time.ToString("0.00", CultureInfo.InvariantCulture) + " " + mind.Id + " " + mind.State + ">" + state + " " + why);
+            // (the chase is over, however it ends: his feet are his own again)
+            if (mind.State == "alert" && state != "alert" && fighter.Driven == true)
+            {
+                fighter.Driven = false;
+                fighter.RunMode = false;
+                fighter.GoTo = null;
+                fighter.Running = false;
+            }
             mind.State = state;
             mind.Since = world.Time;
             if (mind.Lies && state != "sleep" && state != "dead") StageBed.Wake(fighter, state == "alert" ? 0.3 : Config.WakeLies);
