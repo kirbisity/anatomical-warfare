@@ -216,7 +216,7 @@ namespace Hacs.Player
         private TownMesh _iron;
 
         /// <summary>A coal bed's light on what is near it, at its full glow (seen 12-25: at 4 the soot round it stayed black).</summary>
-        public static float EmberLight = 40f;
+        public static float EmberLight = 26f;
         /// <summary>The width of the squares a story's houses are laid by, metres (a house and its yard).</summary>
         public const double HouseCell = 9;
 
@@ -274,8 +274,8 @@ namespace Hacs.Player
                 bare.transform.localPosition = At(lamp.At[0], lamp.Show == "ember" ? Math.Max(0.25, floor - 0.35) : floor + 1.6, lamp.At[1]);
                 Light glow = bare.AddComponent<Light>();
                 glow.type = LightType.Point;
-                glow.color = lamp.Show == "ember" ? new Color(1f, 0.3f, 0.08f) : new Color(1f, 0.8f, 0.5f);
-                glow.range = (float)lamp.Reach * (lamp.Show == "ember" ? 1.3f : 1f);
+                glow.color = lamp.Show == "ember" ? new Color(1f, 0.36f, 0.12f) : new Color(1f, 0.8f, 0.5f);
+                glow.range = (float)lamp.Reach * (lamp.Show == "ember" ? 1.1f : 1f);
                 glow.intensity = (lamp.Show == "ember" ? EmberLight : 4f) * (float)lamp.Lit;
                 glow.shadows = LightShadows.None;
                 // (coals breathe, they do not flicker)
@@ -320,7 +320,9 @@ namespace Hacs.Player
         private readonly List<Vector3> _heads = new List<Vector3>();
         private bool _burned;
         /// <summary>A carried torch's light at its mean (seen 12-25 at the planted torches' 9: the snow under it blown out to a white disc at the night's exposure, 1.25; this is reckoned so that the snow there stays warm and a floor 6 m off still shows. Not yet seen).</summary>
-        public static float TorchLight = 2.2f;
+        public static float TorchLight = 3.3f;
+        /// <summary>The least a carried torch's light reaches on the screen, metres: from a dark room one sees where its bearer walks by the light on walls and snow before one sees him (lead, 12-25).</summary>
+        public static float TorchReach = 6f;
         /// <summary>How many of the carried lights cast shadows, the nearest the camera first: each is six views of every man near it.</summary>
         public static int CarriedShadows = 2;
 
@@ -416,7 +418,7 @@ namespace Hacs.Player
                 // (a torch's light is its flame's, a hand over the burning head)
                 _lanterns[i].transform.localPosition = torch ? at + new Vector3(0f, 0.12f, 0f) : at;
                 // (the light ends where the watch's eyes have it end: a torch of 6.5 m shows a floor at 6 and none at 8)
-                _lanterns[i].range = (float)l[3] * 1.25f;
+                _lanterns[i].range = torch ? Mathf.Max((float)l[3] * 1.25f, TorchReach) : (float)l[3] * 1.25f;
                 _lanterns[i].color = torch ? new Color(1f, 0.5f, 0.17f) : new Color(1f, 0.78f, 0.46f);
                 _lanterns[i].intensity = torch ? TorchLight * (float)l[4] * Hacs.Viewer.Showcase.Fx.FireRules.Flicker(Time.time, i)
                     : 5f * (float)l[4] * (0.9f + 0.1f * Mathf.PerlinNoise(Time.time * 2.3f, i * 5.1f));
