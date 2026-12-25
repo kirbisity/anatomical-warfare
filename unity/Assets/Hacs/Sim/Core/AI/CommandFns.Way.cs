@@ -8,29 +8,46 @@ namespace Hacs.Sim.AI
 {
     public static partial class CommandFns
     {
-        /// <summary>How much further than a weapon reaches an enemy is on him (m): half a step.</summary>
-        private const double OnHimWithin = 0.3;
+        /// <summary>How much further than his weapon's reach a man's blow carries (m): half a step in with it.</summary>
+        private const double StepIn = 0.3;
 
         /// <summary>
-        /// Whether his think is to fight on the way to `place`: an enemy on his feet within the reach of the one's weapon or the other's, his own man or one who strikes at him. His feet go on to the
+        /// Whether he has come to his place under this order and is still at it: within `arrive` m of it once, and no further than the order's leash from it since. A shape's place, or a line's he joins
+        /// from afar, he has to come to first; his own ground, or his place in a march, he is at from the start.
+        /// </summary>
+        private static bool HasCome(Fighter fighter, OrderGiven command, double away, double leash, double arrive)
+        {
+            if (away >= leash) fighter.CameUnder = double.NaN;
+            else if (away <= arrive) fighter.CameUnder = command.Serial;
+            return fighter.CameUnder == command.Serial;
+        }
+
+        /// <summary>
+        /// Whether his think is to fight on the way to `place`: his own man within reach of his weapon, or one who fights him or strikes at him with him in his. His feet go on to the
         /// place (fighter.WayTo), but where that enemy bars the way, or comes on horseback. A shooter with his shot in hand goes on, unless his way is barred: in a fight he would let his bow fall.
         /// </summary>
         private static bool SetUponOnTheWay(AiData d, World world, Fighter fighter, Fighter opponent, double[] place)
         {
             // (A rider's feet are his horse's: riding.js has him, no order's place on foot.)
             if (fighter.Mount != null) return false;
-            Fighter on = OnHim(fighter, opponent) ? opponent : StrikerAt(world, fighter);
-            if (on == null || (on != opponent && !OnHim(fighter, on))) return false;
+            Fighter on = opponent;
+            // (His own man within his weapon's reach; or one who fights him and has him in his. One who only stands there with a long weapon does not hold him up.)
+            if (!Reaches(fighter, opponent) && !(opponent.Focus == fighter.Id && Reaches(opponent, fighter, StepIn)))
+            {
+                on = StrikerAt(world, fighter);
+                if (on == null || !Reaches(on, fighter, StepIn)) return false;
+            }
             bool barred = on.Mount != null || BarsWay(world, fighter, on, place);
             if (!barred && AiFns.ShootsAt(world.Tables, fighter)) return false;
             if (!barred) fighter.WayTo = place;
             return true;
         }
 
-        private static bool OnHim(Fighter fighter, Fighter other)
+        /// <summary>Whether a man's weapon reaches another on his feet from where he stands.</summary>
+        private static bool Reaches(Fighter fighter, Fighter other, double more = 0)
         {
-            if (other.State != "up" || other.Crawling == true) return false;
-            double within = Js.Max(Wounding.ReachOf(fighter), Wounding.ReachOf(other)) + other.Body.Lengths.HeadRadius + OnHimWithin;
+            if (fighter.State != "up" || other.State != "up" || other.Crawling == true) return false;
+            double within = Wounding.ReachOf(fighter) + other.Body.Lengths.HeadRadius + more;
             return ApartSquared(fighter, other) < within * within;
         }
 
