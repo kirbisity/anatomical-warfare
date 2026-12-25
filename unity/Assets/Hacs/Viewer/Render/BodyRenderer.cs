@@ -610,7 +610,7 @@ namespace Hacs.Viewer
                 }
                 if (man.Kit != null) KitLevel(man, i, i == _played || i == _lockedOn ? CloseMen.Always : px);
                 // (a man crossing the tiny line, or into his dress, is posed at once, his bones for the skin he is drawn on now)
-                if (BudgetOn && With(man) == man.PosedWith && !CrowdLod.PoseNow(Budget, px, fallen, man.Stale, safe: false, _viewFrame, i)) continue;
+                if (BudgetOn && With(man) == man.PosedWith && !(man.Kit != null && man.Kit.Due) && !CrowdLod.PoseNow(Budget, px, fallen, man.Stale, safe: false, _viewFrame, i)) continue;
                 man.Stale = false;
                 _posed.CopyFighter(frame, i);
                 Pose(man, frame, i);
