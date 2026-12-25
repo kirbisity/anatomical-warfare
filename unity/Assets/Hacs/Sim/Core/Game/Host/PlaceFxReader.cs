@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Hacs.Content;
 using Hacs.Sim;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
 
 namespace Hacs.Game.Host
@@ -77,7 +78,7 @@ namespace Hacs.Game.Host
             {
                 Preset = presets != null ? presets.NameOf(area) : "",
                 Surface = area.Surface ?? "",
-                MinX = area.X[0], MaxX = area.X[1], MinZ = System.Math.Min(a, b), MaxZ = System.Math.Max(a, b),
+                MinX = area.X[0], MaxX = area.X[1], MinZ = Js.Min(a, b), MaxZ = Js.Max(a, b),
                 Ellipse = area.Shape == "ellipse",
                 Depth = area.Depth, Water = area.Water, Edge = area.Edge, Murk = area.Murk ?? "",
             };

@@ -77,6 +77,30 @@ namespace Hacs.Sim.Tests
                 }
         }
 
+        /// <summary>The view stands behind him: the right key, and the stick (a pad's or a thumb's) thrown right, take him to the right of the screen (Unity's: up x ahead), left to the left.</summary>
+        [TestCase("d", 1, 1), TestCase("a", 1, -1), TestCase(null, 1, 1), TestCase(null, -1, -1)]
+        public void HeGoesToTheSideThatIsMeant(string key, double thrown, int side)
+        {
+            var live = new LiveHost(HostData.Value, () => 0, (kind, payload, length) => { });
+            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":{\"mode\":\"versus\",\"red\":[\"tosei\"],\"blue\":[\"unskilled\"],\"place\":\"colosseum\"},\"seed\":3,\"playAs\":0}");
+            live.Receive(LivePackets.Start, start, start.Length);
+            SimHost host = live.Host;
+            Fighter me = host.World.Fighters[0];
+            double from = me.X[P.Pelvis * 3 + 2];
+            for (int i = 0; i < 20; i++)
+            {
+                // (behind him, looking along +x)
+                var tick = new HostTick { Dt = 0.05, Speed = 1, RealNow = 0.05 * i, View = new PadView { Eye = new[] { -5.0, 0 }, At = new[] { -1.0, 0 }, Half = 0.6 } };
+                if (key == null) { tick.HasStick = true; tick.StickDx = thrown; tick.StickDy = 0; tick.StickAmount = 1; }
+                else if (i == 0) tick.Keys.Add(new PadKey { Key = key, Down = true, T = 0 });
+                host.Tick(tick);
+            }
+            Assert.That(host.Errors, Is.Empty);
+            // (drawn, he looks along Unity's +x: its right is -z)
+            double right = -SimSpace.Z(me.X[P.Pelvis * 3 + 2] - from);
+            Assert.That(right * side, Is.GreaterThan(0.3), "metres to the side meant");
+        }
+
         /// <summary>The view stands behind him: a click on the right of his man is a cut that begins on his own right (the simulation's -z), one on the left on his left.</summary>
         [TestCase("tosei"), TestCase("plate")]
         public void ACutComesFromTheSideThatIsPressed(string roster)
@@ -89,7 +113,7 @@ namespace Hacs.Sim.Tests
                 moves.All.TryGetValue(made.Split('/')[0], out MoveSpec spec);
                 double begins = moves.BlowSide(spec);
                 Console.WriteLine(roster + " " + (side < 0 ? "left" : "right") + " -> " + made + ", begins " + begins);
-                if (begins != 0) Assert.That(begins, Is.EqualTo(-SimSpace.Side * side), made + " from the " + (side < 0 ? "left" : "right"));
+                Assert.That(begins, Is.EqualTo(-SimSpace.Side * side), made + " from the " + (side < 0 ? "left" : "right"));
             }
         }
 
