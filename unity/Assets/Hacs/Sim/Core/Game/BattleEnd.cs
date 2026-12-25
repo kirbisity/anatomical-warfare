@@ -299,6 +299,9 @@ namespace Hacs.Game
             if (world.Time >= BattleTimeLimit(world))
             {
                 if (pending != null) return SettleVerdict(world, pending.Winner, HowOf(world, pending.Winner), pending.Time);
+                // (An assault that has not carried by then has failed: whoever had the breach to hold has held it, however many are left on either side.)
+                string holds = world.Rules?.Holds;
+                if (!string.IsNullOrEmpty(holds) && sides[holds].Fighting > 0) return SettleVerdict(world, holds, "held", world.Time);
                 double red = MomentumOf(d, world, "red", sides);
                 bool even = Math.Abs(red) <= JsMath.Log(BattleEndSpec.DrawWithin);
                 return SettleVerdict(world, even ? null : red > 0 ? "red" : "blue", "time", world.Time);

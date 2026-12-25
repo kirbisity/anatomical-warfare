@@ -133,3 +133,42 @@ def ends(kit):
             b.f, b.side = m.f[:, ::-1], np.ones(len(m.f), int)
             parts.append(b)
     return parts
+
+
+def laid_over(kit, m, under, clear=.0055, reach=.045):
+    """The cowl's skirt laid on what it lies on, coat and sleeve heads: out to `clear` over them, and carried by them (a raised shoulder takes it along; else the coat comes through)."""
+    k, T = kit.k, kit.trunk
+    own = m.W[:, B['chest']] > .97
+    i = np.nonzero(own)[0]
+    p = m.v[i]
+    a = np.arctan2(p[:, 2], p[:, 0] - T.x0)
+    n = T.normal(s_at(kit, p[:, 1], a), a)
+    tri = np.concatenate([u.v[u.f] for u in under])
+    wide = m.W.shape[1]
+    W = np.concatenate([np.pad(u.W, ((0, 0), (0, max(0, wide - u.W.shape[1]))))[:, :wide][u.f] for u in under])
+    near = (tri[:, :, 1].max(1) > p[:, 1].min() - .05 * k)
+    tri, W = tri[near], W[near]
+    e1, e2 = tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
+    up, w = np.zeros(len(i)), m.W[i].copy()
+    for j, (o, d) in enumerate(zip(p - n * reach, n)):
+        h = np.cross(d, e2)
+        det = (e1 * h).sum(1)
+        det = np.where(np.abs(det) < 1e-12, 1e-12, det)
+        s = o - tri[:, 0]
+        u = (s * h).sum(1) / det
+        q = np.cross(s, e1)
+        v, t = (q @ d) / det, (e2 * q).sum(1) / det
+        hit = np.nonzero((u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0) & (t < 2 * reach))[0]
+        if len(hit):
+            b = hit[np.argmax(t[hit])]
+            up[j] = max(0, t[b] - reach + clear)
+            w[j] = np.array([1 - u[b] - v[b], u[b], v[b]]) @ W[b]
+    # (softened over its neighbours: a rise in one place lifts the cloth about it, and no two places go with quite different bones)
+    from drape import four
+    d2 = ((p[:, None] - p[None]) ** 2).sum(-1)
+    g = np.exp(-d2 / (2 * (.014 * k) ** 2))
+    m.v[i] += n * np.maximum(up, (g @ up) / g.sum(1))[:, None]
+    g = np.exp(-d2 / (2 * (.022 * k) ** 2))
+    share = smooth(.02 * k, .06 * k, m.v[m.W[:, B['neck']] > .02][:, 1].min() + .02 * k - p[:, 1])[:, None]
+    m.W[i] = four(m.W[i] * (1 - share) + (g @ w) / g.sum(1)[:, None] * share)
+    return m
