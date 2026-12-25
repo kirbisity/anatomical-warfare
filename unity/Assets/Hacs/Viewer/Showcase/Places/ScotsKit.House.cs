@@ -39,6 +39,11 @@ namespace Hacs.Viewer.Showcase.Places
                 case "cloak": for (int i = 0; i < Math.Max(1, p.Count); i++) Cloak(l, st, x, z, y0, p.Facing, 0.55 * (i - (Math.Max(1, p.Count) - 1) / 2.0), seed + i * 5); return true;
                 case "pikes": Pikes(l, st, x, z, y0, p.Facing, Math.Max(1, p.Count), p.High > 0 ? p.High : 2.3, seed); return true;
                 case "strewn": Strewn(l, st, x - hx, x + hx, z - hz, z + hz, y0, seed); return true;
+                case "straw":
+                    // (a plank bed's straw: a thin tick over the boards, never over two fingers thick so that it does not cover the man lying on it, a little more under his head at the north end)
+                    Box(l, st.Straw, x - hx + 0.03, x + hx - 0.03, y0, y0 + 0.03, z - hz + 0.03, z + hz - 0.03, 0.8, true, false);
+                    l.M.Lump(st.Straw, l.A(x, y0 + 0.012, z + hz - 0.3), new P3(Math.Max(0.15, hx - 0.12), 0.036, 0.2), 0, 0.25, 0, seed, 0, 8, 2, null, 0, 0.55, true);
+                    return true;
                 case "strawheap": l.M.Lump(st.Straw, l.A(x, y0 - 0.02, z), new P3(Math.Max(0.3, hx), p.High > 0 ? p.High : 0.3, Math.Max(0.3, hz)), 0, 0.3, 0, seed, 0, 9, 3, null, 0, 0.55, true); return true;
                 case "beams": Beams(l, st, x - hx, x + hx, z - hz, z + hz, y0, p.AlongX, p.Width > 0 ? p.Width : 0.9); return true;
                 case "hanging": Hanging(l, st, p.Of == "blue" ? st.HangingBlue : p.Of == "pale" ? st.Blanket : st.Hanging, x, z, y0, y1, p.Width, p.Facing); return true;

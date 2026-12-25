@@ -1,5 +1,5 @@
 """Dunnottar's palace, what stands in it and is only seen (make_dunnottar_palace.py calls `dress` once its ground, men and ways are made).
-A house of 1652 in the eighth month of a siege, lived in by a small unpaid garrison: pallets under the sleepers, kists, wet cloaks on their pegs,
+A house of 1652 in the eighth month of a siege, lived in by a small unpaid garrison: straw on the sleepers' plank beds (the beds are the ground's own), kists, wet cloaks on their pegs,
 halberds in the corners, straw on the floors, casks (most of them empty), a kitchen that still has a fire, a Great Chamber with its hangings
 left up, the best room's bed and its lamp in the window. The court is cobbled and holds water; the cistern has its cope and its lining.
 Nothing here is known to the simulation: a man walks through it. So every piece with a body stands against a wall, and `clear` proves each of
@@ -97,9 +97,8 @@ def dress(G, place, K):
         wall("cloak", 185.3, m + 0.45, QY, W, count=2)
         wall("pikes", 179.4, z0 + 0.45, QY, E, 0.3, 0.6, count=2, high=2.3)
         if k in slept:
-            for x in (180.6, 183.2): D.append(O(kind="pallet", at=[x, r4(z1 - 0.8)], y=[QY], axis="x"))          # (under each sleeper: he stands in it until a lying pose is his)
             piece("chest", 184.2, z0 + 0.23, QY, (183.75, 184.65, z0, z0 + 0.47), facing=N, of="plain"); piece("chest", 181.6, z0 + 0.23, QY, (181.15, 182.05, z0, z0 + 0.47), facing=N, of="plain")
-            piece("stool", 180.5, m - 0.2, QY, (180.3, 180.7, m - 0.4, m))
+            piece("stool", 181.9, m - 1.3, QY, (181.7, 182.1, m - 1.5, m - 1.1))
             piece("crocks", 179.75, m + 0.8, QY, count=2)
         else:
             # the last room: where they eat, when there is anything
