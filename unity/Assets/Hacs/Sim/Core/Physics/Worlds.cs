@@ -873,8 +873,9 @@ namespace Hacs.Sim.Physics
                 Fighter leader = fighters[(int)entry.Leader];
                 FactionStandard standard = StandardOf(t, memo, leader);
                 BodyInputs inputs = leader.Body.Inputs;
-                ArmyFlags.Flag flag = ArmyFlags.Of(inputs.StandardColour);
-                string kind = flag?.Kind ?? standard?.Weapon;
+                // (An army's own flag, by the colour of its cloth: the content knows it.)
+                string flag = inputs.StandardColour == null ? null : options.FlagKind?.Invoke(inputs.StandardColour);
+                string kind = flag ?? standard?.Weapon;
                 string colour = inputs.StandardColour ?? inputs.Outfit?.Banner ?? (ownColours ? colours[corner] : null) ?? (corner == "red" ? rule.Colours.Red : corner == "blue" ? rule.Colours.Blue : null);
                 entry.Kind = kind;
                 entry.Colour = colour;

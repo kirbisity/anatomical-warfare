@@ -244,9 +244,13 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
 #ifdef HACS_ARMOUR
 #include "HacsBadge.hlsl"
 float4 _HacsBadge;   // (BodyRenderer: SignsKit.Sewn)
+#include "HacsBard.hlsl"
 #endif
 
 #include "HacsWet.hlsl"
+// A light held to what a half can hold, whatever it was (max first: it takes the number where the other is none).
+#define HacsMost 60.0h
+half3 HacsHeld(half3 light) { return min(max(light, half3(0, 0, 0)), half3(HacsMost, HacsMost, HacsMost)); }
 
 half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_TARGET
 {
@@ -296,6 +300,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         s.normalWS = half3(normalize(TransformTangentToWorld(s.normalTS, half3x3(t, b, n))));
     }
 #ifdef HACS_ARMOUR
+    HacsBard(i, s);
     if (s.facing < 0 && i.uv1.y > 0.001)
     {
         // (round 17) the inside of a narrow opening of the garment (a neck or arm hole: uv1.y, ClothOpenings), seen through it: a back face the
@@ -411,6 +416,9 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     sd.occlusion *= lerp(lerp(0.45h, 0.1h, steel), 1.0h, hollow);
 #endif
     half4 color = UniversalFragmentPBR(d, sd);
+    // (a low sun stands in the sky's mirror past what a half holds: a few of its texels are infinite, and infinite less infinite is no number. Such a pixel was a black dot in a white halo of bloom, on
+    // steel, cloth and horses alike. No light of a man's is past HacsMost, forty times a white sheet's: what the roll below then holds under white is a plain glint)
+    color.rgb = HacsHeld(color.rgb);
 #if defined(_SCREEN_SPACE_OCCLUSION) && (defined(HACS_SKINNED) || defined(HACS_FINISH) || defined(HACS_FIGURE) || defined(HACS_HANDS))
     color.rgb *= lerp(lerp(0.75h, 0.5h, steel), 1.0h, hollow);
 #endif
@@ -430,13 +438,13 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
             SurfaceData sb = sd;
             BRDFData brdf;
             InitializeBRDFData(sb, brdf);
-            half3 env = GlossyEnvironmentReflection(rg, d.positionWS, brdf.perceptualRoughness, 1.0h, d.normalizedScreenSpaceUV);
+            half3 env = HacsHeld(GlossyEnvironmentReflection(rg, d.positionWS, brdf.perceptualRoughness, 1.0h, d.normalizedScreenSpaceUV));
             half3 fixedEnv;
             if (below) fixedEnv = HacsSteelGroundFix(env, rg);
             else
             {
                 half3 rh = normalize(half3(rg.x, rg.y * half(_HacsSteelSky.w), rg.z));
-                half3 envHorizon = GlossyEnvironmentReflection(rh, d.positionWS, brdf.perceptualRoughness, 1.0h, d.normalizedScreenSpaceUV);
+                half3 envHorizon = HacsHeld(GlossyEnvironmentReflection(rh, d.positionWS, brdf.perceptualRoughness, 1.0h, d.normalizedScreenSpaceUV));
                 fixedEnv = HacsSteelSkyFix(env, envHorizon, rg);
             }
             half fresnel = Pow4(1.0h - saturate(dot(d.normalWS, d.viewDirectionWS)));
@@ -505,7 +513,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half coatRough = s.smoothness > 0.7h ? 0.06h : max(0.06h, 0.9h - half(s.smoothness));
         half fres = 0.04 + ((coatRough > 0.07h ? max(1.0h - coatRough * 1.6h, 0.04h) : 1.0h) - 0.04h) * pow(1 - nvc, 5.0);
         half3 refl = reflect(-d.viewDirectionWS, d.normalWS);
-        half3 sky = GlossyEnvironmentReflection(refl, i.positionWS, coatRough, s.occlusion, d.normalizedScreenSpaceUV);
+        half3 sky = HacsHeld(GlossyEnvironmentReflection(refl, i.positionWS, coatRough, s.occlusion, d.normalizedScreenSpaceUV));
         if (_HacsSteelGround.z > 0) sky = HacsSteelGroundFix(sky, refl);
         half3 h = normalize(sun.direction + d.viewDirectionWS);
         half tight = coatRough > 0.07h ? 0.0h : 1.6h;   // (the sun's tight lobe is a polished coat's only)

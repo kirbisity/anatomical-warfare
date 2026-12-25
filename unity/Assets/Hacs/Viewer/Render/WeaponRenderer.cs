@@ -74,7 +74,7 @@ namespace Hacs.Viewer
                 _weaponMesh[i] = at >= 0 && _meshes.File.Entries[at].Vertices > 0 ? at : -1;
                 // (an army's own flag, known by its cloth's colour: ArmyFlags)
                 Color32 cloth = weapons[i].Colour;
-                Hacs.Sim.ArmyFlags.Flag flag = cloth.a > 0 && System.Array.IndexOf(StandardCloths.Kinds, weapons[i].Kind) >= 0 ? Hacs.Sim.ArmyFlags.Of((cloth.r << 16) | (cloth.g << 8) | cloth.b) : null;
+                Hacs.Content.ArmyFlag flag = cloth.a > 0 && System.Array.IndexOf(StandardCloths.Kinds, weapons[i].Kind) >= 0 ? ArmyFlagCloths.Of(cloth) : null;
                 if (flag != null && _weaponMesh[i] >= 0) _weaponMesh[i] = _meshes.FlagAt(at, flag);
                 _weaponTint[i] = weapons[i].Colour.a > 0 ? weapons[i].Colour : new Color32(255, 255, 255, 255);
             }
