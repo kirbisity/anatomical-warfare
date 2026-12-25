@@ -94,13 +94,8 @@ namespace Hacs.Player
                 _deaths = view.Deaths;
                 _downAt = -1f;
             }
-            // (the night's look put on anew under that dark: seen once, a waking with a blue sky and black ground; whatever a new world's first frames leave, this is last)
-            if (_lookAt > 0f && now >= _lookAt)
-            {
-                _lookAt = -1f;
-                var director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
-                if (director != null) director.Restage();   // (seen: after a waking the open air was off (its rig gone with the bout that ended), the night drawn as a hall: blue sky, black ground. The place stood again, with its look)
-            }
+            // (the open air after a waking is the viewer's own to put on again: PlaceStage.LightAir, 4e9d4e147; this screen's Restage did the same and is gone)
+            if (_lookAt > 0f && now >= _lookAt) _lookAt = -1f;
             if (view.Down && _downAt < 0f) _downAt = now;
             if (!view.Down) _downAt = -1f;
 
