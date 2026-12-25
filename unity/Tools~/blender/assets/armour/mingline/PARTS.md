@@ -31,6 +31,7 @@ Mend a part once and every man who wears it is mended.
 | lSleeve.long, rSleeve.long | brigandine sleeve to the wrist | qing 01, 02 | Bayara |
 | robe, robe.sleeves | wine red or off-white, below the knee | 35-38 | garrison, mid, Green Standard (sleeves also: musketeer, high, banners) |
 | Wrap, Guard, Leg, Boot | black wrist cloths, leather guards, leg cloths and shoes, black boots | 36, 39 | by tier |
+| robe.collar | the robe's collar up the neck, crossed before | blue-studded-coat-red-yong-helmet-soldier-02 | high |
 | girdle, strap, patch, gear.* | sash, belt, back patch; gourd, tally, bag, pouches (near only) | 35-39 | by tier |
 
 ## Colours: what the data says and what the game draws

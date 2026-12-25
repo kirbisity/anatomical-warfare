@@ -7,8 +7,8 @@ from helmet import HEAD, cheek_out as helmet_cheek, lathe, place, turnway
 from shapes import ball, face_out, sheet, tube
 import hat
 
-TALL, BRIM = .178, .050
-MIDDLE, HIGH = .078, .100           # the character's middle over the head's, and its height
+TALL, BRIM = .191, .050
+MIDDLE, HIGH = .092, .100           # the character's middle over the head's, and its height
 ASIDE, WIDE = 62, 1.24              # its strokes are written about their own middle, and stand as broad as the photographs' do
 BOLD = 1.55, 2.05                   # a full brush: how much heavier a stroke lies across, and down
 

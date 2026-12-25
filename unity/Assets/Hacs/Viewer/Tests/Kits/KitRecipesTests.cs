@@ -114,6 +114,15 @@ namespace Hacs.Viewer.Tests
             }
         }
 
+        /// <summary>The neck curtain is plated to its corners: sixteen triangles of bare lining there were a white patch in every near picture (12-25).</summary>
+        [Test]
+        public void TheNeckCurtainIsPlatedToItsCorners([Values("MingOfficer", "MingEliteFoot", "BannerArmour", "Bayara")] string name)
+        {
+            KitFile kit = Whole("near").Only(name, KitRecipes.All[name].Parts);
+            int nape = Array.IndexOf(kit.Parts, "helmet.nape");
+            Assert.That(Enumerable.Range(0, kit.Vertices).Count(v => kit.Part[v] == nape && kit.Zones[kit.Zone[v]] == "felt"), Is.Zero);
+        }
+
         [Test]
         public void ABrigandinesPlatesAreInside([Values("MingBrigandine", "MingBrigandineOchre", "MingMusketeer", "MingEliteFoot", "MingOfficer", "GreenStandard", "BannerArmour", "Bayara")] string name)
         {
