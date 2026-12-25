@@ -238,6 +238,9 @@ namespace Hacs.Player
             string title = request?.Title;
             // (a battle card by its own name, in the language now in force: its request may carry only its key)
             if (request != null && request.Mode == GameModeKeys.Battle && request.Key != null && LiveLaunch.Catalog != null && LiveLaunch.Catalog.Battles.TryGetValue(request.Key, out Battle card)) title = card.Title;
+            // (a custom battle and the sandbox have no card: named by the menu's own words, in the language now in force)
+            if (request != null && request.Mode == GameModeKeys.Custom) return N("Custom Battle");
+            if (request != null && request.Mode == GameModeKeys.Sandbox) return W("menu.home.sandbox.title");
             return string.IsNullOrEmpty(title) ? W("paused") : N(title);
         }
 

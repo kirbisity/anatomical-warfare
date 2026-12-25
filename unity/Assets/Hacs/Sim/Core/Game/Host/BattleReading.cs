@@ -288,6 +288,8 @@ namespace Hacs.Game.Host
                     _outAt[id] = e.Time;
                     bool bled = e.Kind == "bledOut" || e.Kind == "died";
                     WentDownBy of = bled && _cutOf[id] != WentDownBy.None ? _cutOf[id] : _hitOf[id];
+                    // (men out of the player's sight fight hand to hand by their strength, Physics/TableDuel.cs: who won is known, and no blow of it is logged)
+                    if (bled && by >= 0 && world.Fighters[id].TableStruck == true) of = world.Fighters[by].Mount != null ? WentDownBy.Horse : WentDownBy.Hand;
                     _felled[id] = of != WentDownBy.None ? of : WentDownBy.Other;
                 }
                 if (death) Mark(_killed, id);
