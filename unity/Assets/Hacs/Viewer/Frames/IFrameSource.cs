@@ -217,6 +217,8 @@ namespace Hacs.Viewer
         public string Kind;
         /// <summary>Lying on the ground (knocked out, let go, a dead man's) rather than standing in a wound.</summary>
         public bool Dropped;
+        /// <summary>1 and the number of the man whose it was, for a lost shield (its middle, its height's way and its face's in <see cref="Arms"/>); 0: a weapon.</summary>
+        public int Shield;
         public readonly float[] Arms = new float[9];
     }
 

@@ -72,7 +72,7 @@ namespace Hacs.Game.Host
             }
             json.CloseArray();
             // The live game's shots (withDropped: the live path): the arrows in the air and spent on the ground ("a"), and each bow drawn ("b").
-            if (withDropped) count += Shots(world, json, cache);
+            if (withDropped) count += Shields(world, json) + Shots(world, json, cache);
             return json.Close().Text;
         }
 
@@ -106,6 +106,19 @@ namespace Hacs.Game.Host
                 {
                     Kind = piece.Weapon, Dropped = piece.Stuck == null, Ox = R(grip[0]), Oy = R(grip[1]), Oz = R(grip[2]),
                     Yx = R(along[0]), Yy = R(along[1]), Yz = R(along[2]), Zx = R(edge[0]), Zy = R(edge[1]), Zz = R(edge[2]),
+                });
+                v.Release(mark);
+            }
+            for (int i = world.Debris.Count - 1; i >= 0 && into.Shields.Count < MostShields; i--)
+            {
+                Debris piece = world.Debris[i];
+                if (!LostShield(piece)) continue;
+                int mark = v.Mark();
+                double[] up = WeaponPose.QuatRotate(v, piece.Q, v.Of(0, 1, 0)), face = WeaponPose.QuatRotate(v, piece.Q, v.Of(0, 0, 1));
+                into.Shields.Add(new LooseFrame.ShieldRow
+                {
+                    Kind = piece.Shield, Bearer = (int)(piece.Owner ?? -1), Ox = R(piece.X[0]), Oy = R(piece.X[1]), Oz = R(piece.X[2]),
+                    Yx = R(up[0]), Yy = R(up[1]), Yz = R(up[2]), Zx = R(face[0]), Zy = R(face[1]), Zz = R(face[2]),
                 });
                 v.Release(mark);
             }
@@ -151,6 +164,32 @@ namespace Hacs.Game.Host
 
         /// <summary>Most lying (dropped) weapons sent, the newest kept: a 500-man battle's drop pile stays bounded for the viewer's pool; lodged ones are never cut.</summary>
         public const int MostDropped = 512;
+
+        /// <summary>Most lost shields sent, the newest.</summary>
+        public const int MostShields = 256;
+
+        private static bool LostShield(Debris piece) => piece.Kind == "shield" && piece.Taken != true && piece.Shield != null && piece.X != null && piece.Q != null;
+
+        /// <summary>"s":[{"k":kind,"f":whose,"o":[middle],"y":[up],"z":[face]}], the shields let go or torn off, the newest first; nothing where there are none. Returns how many.</summary>
+        private static int Shields(World world, JsJson json)
+        {
+            int written = 0;
+            for (int i = world.Debris.Count - 1; i >= 0 && written < MostShields; i--)
+            {
+                Debris piece = world.Debris[i];
+                if (!LostShield(piece)) continue;
+                if (written++ == 0) json.Key("s").OpenArray();
+                double[] up = WeaponPose.QuatRotate(piece.Q, new double[] { 0, 1, 0 }), face = WeaponPose.QuatRotate(piece.Q, new double[] { 0, 0, 1 });
+                json.Open().Value("k", piece.Shield);
+                json.Value("f", piece.Owner ?? -1);
+                json.Key("o").OpenArray().Number(R(piece.X[0])).Number(R(piece.X[1])).Number(R(piece.X[2])).CloseArray();
+                json.Key("y").OpenArray().Number(R(up[0])).Number(R(up[1])).Number(R(up[2])).CloseArray();
+                json.Key("z").OpenArray().Number(R(face[0])).Number(R(face[1])).Number(R(face[2])).CloseArray();
+                json.Close();
+            }
+            if (written > 0) json.CloseArray();
+            return written;
+        }
 
         /// <summary>Most arrows sent in one packet (a battle's volleys are no more than this to the eye).</summary>
         public const int MostArrows = 300;

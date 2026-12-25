@@ -61,6 +61,7 @@ namespace Hacs.Viewer
         {
             if (ReferenceEquals(_source, source)) return;
             _source = source;
+            _bore = System.Array.Empty<int>();
             var weapons = source.Weapons;
             _weaponMesh = new int[weapons.Count];
             _weaponTint = new Color32[weapons.Count];
@@ -106,6 +107,8 @@ namespace Hacs.Viewer
             if (FrameFlags.HasShield(flags) && f.ShieldKind[i] > 0 && f.ShieldKind[i] <= _shieldMesh.Length)
             {
                 int shield = f.ShieldKind[i] - 1;
+                if (i >= _bore.Length) System.Array.Resize(ref _bore, System.Math.Max(i + 1, f.FighterCount));
+                _bore[i] = shield + 1;
                 int mesh = _shieldMesh[shield];
                 var centre = new Vector3(f.ShieldCentre[i * 3], f.ShieldCentre[i * 3 + 1], f.ShieldCentre[i * 3 + 2]);
                 if (mesh >= 0 && WeaponPlacement.Shield(f.ShieldFacing, i * 3, centre, out Matrix4x4 matrix))
@@ -132,14 +135,36 @@ namespace Hacs.Viewer
             ShieldHold.Add(_hold, kind, f.Particle(i, left ? P.LHand : P.RHand), f.Particle(i, left ? P.LElbow : P.RElbow), centre, new Vector3(f.ShieldFacing[i * 3], f.ShieldFacing[i * 3 + 1], f.ShieldFacing[i * 3 + 2]));
         }
 
+        // (the shield each man was last seen with, 1 and its place in the source's table: a lost one keeps its paint)
+        private int[] _bore = System.Array.Empty<int>();
+
+        /// <summary>A lost shield where it lies, in its bearer's paint; one never seen in his hands, the first of its kind.</summary>
+        private void AddLying(LooseWeapon lost)
+        {
+            var shields = _source.Shields;
+            int who = lost.Shield - 1, at = who >= 0 && who < _bore.Length ? _bore[who] - 1 : -1;
+            if (at < 0 || at >= shields.Count || shields[at].Kind != lost.Kind)
+            {
+                at = -1;
+                for (int k = 0; k < shields.Count && at < 0; k++) if (shields[k].Kind == lost.Kind) at = k;
+            }
+            if (at < 0 || _shieldMesh[at] < 0) return;
+            Matrix4x4 matrix = WeaponPlacement.Lying(lost.Arms);
+            Batch(_shieldMesh[at]).Add(matrix, _shieldTint[at]);
+            if (_meshes.Glass(_shieldMesh[at]) != null) GlassBatch(_shieldMesh[at]).Add(matrix, _shieldTint[at]);
+        }
+
         /// <summary>Add the weapons standing in wounds (the source's latest): drawn as a held one is, in its kind's batch.</summary>
         public void AddLoose(IFrameSource source)
         {
             var loose = source.Loose;
             var weapons = source.Weapons;
             for (int n = 0; n < loose.Count; n++)
+            {
+                if (loose[n].Shield > 0) { AddLying(loose[n]); continue; }
                 for (int k = 0; k < weapons.Count; k++)
                     if (weapons[k].Kind == loose[n].Kind) { AddWeapon(k, loose[n].Arms, 0); break; }
+            }
             AddArrows(source);
         }
 

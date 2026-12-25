@@ -386,7 +386,7 @@ namespace Hacs.Viewer
                         // (pooled: no new object per row per packet)
                         if (i >= _loosePool.Count) _loosePool.Add(new LooseWeapon());
                         LooseWeapon one = _loosePool[i];
-                        one.Kind = rows[i].k; one.Dropped = rows[i].d != 0;
+                        one.Kind = rows[i].k; one.Dropped = rows[i].d != 0; one.Shield = 0;
                         for (int a = 0; a < 3; a++)
                         {
                             one.Arms[a] = rows[i].o[a]; one.Arms[3 + a] = rows[i].y[a]; one.Arms[6 + a] = rows[i].z[a];
@@ -394,6 +394,7 @@ namespace Hacs.Viewer
                         one.Arms[2] = -one.Arms[2]; one.Arms[5] = -one.Arms[5]; one.Arms[8] = -one.Arms[8];
                         _loose.Add(one);
                     }
+                    for (int i = 0; i < packet.s.Length; i++) AddShield(packet.s[i].k, packet.s[i].f, packet.s[i].o[0], packet.s[i].o[1], packet.s[i].o[2], packet.s[i].y[0], packet.s[i].y[1], packet.s[i].y[2], packet.s[i].z[0], packet.s[i].z[1], packet.s[i].z[2]);
                     KeepLoose();
                     return false;
                 }
@@ -466,6 +467,7 @@ namespace Hacs.Viewer
                 LooseWeapon one = Pooled(told.ArmPool, i);
                 one.Kind = _loose[i].Kind;
                 one.Dropped = _loose[i].Dropped;
+                one.Shield = _loose[i].Shield;
                 Array.Copy(_loose[i].Arms, one.Arms, one.Arms.Length);
                 told.Arms.Add(one);
             }
@@ -502,10 +504,11 @@ namespace Hacs.Viewer
             told.Shown.Clear();
             for (int i = 0; i < told.Arms.Count; i++)
             {
-                LooseWeapon arm = told.Arms[i], shown = Pooled(told.ShownPool, i), to = share > 0f && i < other.Arms.Count && other.Arms[i].Kind == arm.Kind ? other.Arms[i] : arm;
+                LooseWeapon arm = told.Arms[i], shown = Pooled(told.ShownPool, i), to = share > 0f && i < other.Arms.Count && other.Arms[i].Kind == arm.Kind && other.Arms[i].Shield == arm.Shield ? other.Arms[i] : arm;
                 if (Mathf.Abs(to.Arms[0] - arm.Arms[0]) + Mathf.Abs(to.Arms[1] - arm.Arms[1]) + Mathf.Abs(to.Arms[2] - arm.Arms[2]) > 0.8f) to = arm;
                 shown.Kind = arm.Kind;
                 shown.Dropped = arm.Dropped;
+                shown.Shield = arm.Shield;
                 for (int k = 0; k < shown.Arms.Length; k++) shown.Arms[k] = arm.Arms[k] + (to.Arms[k] - arm.Arms[k]) * share;
                 told.Shown.Add(shown);
             }
@@ -519,7 +522,7 @@ namespace Hacs.Viewer
             var then = new LooseThen { Frame = Math.Max(0, FrameCount - 1), Arms = new LooseWeapon[_loose.Count], Arrows = new LiveArrow[_arrows.Count], Bows = new LiveBow[_bows.Count] };
             for (int i = 0; i < then.Arms.Length; i++)
             {
-                then.Arms[i] = new LooseWeapon { Kind = _loose[i].Kind, Dropped = _loose[i].Dropped };
+                then.Arms[i] = new LooseWeapon { Kind = _loose[i].Kind, Dropped = _loose[i].Dropped, Shield = _loose[i].Shield };
                 Array.Copy(_loose[i].Arms, then.Arms[i].Arms, _loose[i].Arms.Length);
             }
             for (int i = 0; i < then.Arrows.Length; i++) then.Arrows[i] = new LiveArrow { At = _arrows[i].At, Flight = _arrows[i].Flight, Landed = _arrows[i].Landed, Length = _arrows[i].Length };
@@ -577,12 +580,33 @@ namespace Hacs.Viewer
                 LooseWeapon one = _loosePool[i];
                 one.Kind = row.Kind;
                 one.Dropped = row.Dropped;
+                one.Shield = 0;
                 float[] arms = one.Arms;
                 arms[0] = (float)row.Ox; arms[1] = (float)row.Oy; arms[2] = -(float)row.Oz;
                 arms[3] = (float)row.Yx; arms[4] = (float)row.Yy; arms[5] = -(float)row.Yz;
                 arms[6] = (float)row.Zx; arms[7] = (float)row.Zy; arms[8] = -(float)row.Zz;
                 _loose.Add(one);
             }
+            for (int i = 0; i < rows.Shields.Count; i++)
+            {
+                Hacs.Game.Frames.LooseFrame.ShieldRow row = rows.Shields[i];
+                AddShield(row.Kind, row.Bearer, (float)row.Ox, (float)row.Oy, (float)row.Oz, (float)row.Yx, (float)row.Yy, (float)row.Yz, (float)row.Zx, (float)row.Zy, (float)row.Zz);
+            }
+        }
+
+        // (a lost shield among the loose things, the JS vectors with z negated)
+        private void AddShield(string kind, int bearer, float ox, float oy, float oz, float yx, float yy, float yz, float zx, float zy, float zz)
+        {
+            if (_loose.Count >= _loosePool.Count) _loosePool.Add(new LooseWeapon());
+            LooseWeapon one = _loosePool[_loose.Count];
+            one.Kind = kind;
+            one.Dropped = true;
+            one.Shield = bearer + 1;
+            float[] arms = one.Arms;
+            arms[0] = ox; arms[1] = oy; arms[2] = -oz;
+            arms[3] = yx; arms[4] = yy; arms[5] = -yz;
+            arms[6] = zx; arms[7] = zy; arms[8] = -zz;
+            _loose.Add(one);
         }
 
         // u32 frame, u16 who, then the man's header block (HrplHeader.ReadFighter): replaces his record; the frames' layout must be what it was

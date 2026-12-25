@@ -129,6 +129,28 @@ namespace Hacs.Viewer.Tests
             Assert.AreEqual(1.5f, source.Loose[0].Arms[0], 1e-4f);
         }
 
+        /// <summary>A shield let go is among the loose things, told apart from the weapons and whose it was; it lies as it was held.</summary>
+        [Test]
+        public void ALostShieldIsLoose_AndTurnedAsItWasHeld()
+        {
+            var yard = new Yard(RecordedJsFrames.RebuiltVersion);
+            LiveJsFrames frames = yard.Receiver.Frames;
+            for (int k = 0; k < 4; k++) yard.Tick();
+            var loose = new Hacs.Game.Frames.LooseFrame();
+            loose.LooseArms.Add(new Hacs.Game.Frames.LooseFrame.ArmRow { Kind = "guandao", Yy = 1, Zz = 1 });
+            loose.Shields.Add(new Hacs.Game.Frames.LooseFrame.ShieldRow { Kind = "heater", Bearer = 1, Ox = 2, Oy = 1, Oz = 3, Yy = 1, Zx = 0.6, Zz = 0.8 });
+            frames.Apply(LivePackets.Loose, System.Array.Empty<byte>(), 0, null, loose);
+            frames.DrawnFrame = frames.FrameCount - 1;
+            var lies = ((IFrameSource)frames).Loose;
+            Assert.AreEqual(2, lies.Count);
+            Assert.AreEqual(0, lies[0].Shield);
+            Assert.AreEqual(2, lies[1].Shield, "the second man's");
+            var facing = new[] { lies[1].Arms[6], lies[1].Arms[7], lies[1].Arms[8] };
+            Assert.IsTrue(WeaponPlacement.Shield(facing, 0, new Vector3(2, 1, -3), out Matrix4x4 held));
+            Matrix4x4 lying = WeaponPlacement.Lying(lies[1].Arms);
+            for (int k = 0; k < 16; k++) Assert.AreEqual(held[k], lying[k], 1e-4f, "upright, it is turned as in his hand");
+        }
+
         [Test]
         public void ARebuiltPacketForNoSuchMan_IsRefused()
         {
