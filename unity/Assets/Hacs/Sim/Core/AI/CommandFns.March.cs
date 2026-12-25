@@ -255,21 +255,68 @@ namespace Hacs.Sim.AI
         {
             double[] heading = command.Heading;
             double[] left = { -heading[1], heading[0] };
-            double ahead = double.NegativeInfinity;
             double half = 0;
             foreach (double[] place in places) // js-for-of
+                half = Js.Max(half, System.Math.Abs((place[0] - centre[0]) * left[0] + (place[1] - centre[1]) * left[1]));
+            // (Unity's own: the march's front is where its body's front stands, and the enemy's line where his body stands. Of ten places or more, one in ten may lie before the
+            // front, and one in ten of his men before his line: a thrown rider who joined the march where he fell, far ahead among the enemy, or a man run out ahead of his ranks,
+            // made a whole side's advance a charge from where it stood, and it arrived strung out. Under ten, the foremost and the nearest, as the page. Found by passes over the
+            // places, each taking the next value down (or up), so that the step makes no list.)
+            double ahead = double.NegativeInfinity;
+            if (places.Count > 0)
             {
-                double[] offset = { place[0] - centre[0], place[1] - centre[1] };
-                ahead = Js.Max(ahead, offset[0] * heading[0] + offset[1] * heading[1]);
-                half = Js.Max(half, System.Math.Abs(offset[0] * left[0] + offset[1] * left[1]));
+                int skip = places.Count / 10;
+                double under = double.PositiveInfinity;
+                while (true)
+                {
+                    double best = double.NegativeInfinity;
+                    int same = 0;
+                    foreach (double[] place in places) // js-for-of
+                    {
+                        double along = (place[0] - centre[0]) * heading[0] + (place[1] - centre[1]) * heading[1];
+                        if (along >= under) continue;
+                        if (along > best) { best = along; same = 1; }
+                        else if (along == best) same++;
+                    }
+                    ahead = best;
+                    if (same == 0 || skip < same) break;
+                    skip -= same;
+                    under = best;
+                }
             }
-            double gap = double.PositiveInfinity;
-            foreach (Fighter foe in EnemyLine(world, corner)) // js-for-of
+            List<Fighter> line = EnemyLine(world, corner);
+            double reach = half + d.Command.Command.March.ChargeAt;
+            int inWay = 0;
+            foreach (Fighter foe in line) // js-for-of
             {
-                double[] offset = { foe.X[P.Pelvis * 3] - centre[0], foe.X[P.Pelvis * 3 + 2] - centre[1] };
-                double along = offset[0] * heading[0] + offset[1] * heading[1];
-                if (along < 0 || System.Math.Abs(offset[0] * left[0] + offset[1] * left[1]) > half + d.Command.Command.March.ChargeAt) continue;
-                gap = Js.Min(gap, along - ahead);
+                double x = foe.X[P.Pelvis * 3] - centre[0], z = foe.X[P.Pelvis * 3 + 2] - centre[1];
+                if (x * heading[0] + z * heading[1] >= 0 && System.Math.Abs(x * left[0] + z * left[1]) <= reach) inWay++;
+            }
+            // The enemy's men in the march's way, nearest first: the one after a tenth of his line; fewer in the way than that, the furthest of them if they are all he has, else none.
+            int before = line.Count / 10;
+            int rank = inWay > before ? before : inWay == line.Count && inWay > 0 ? inWay - 1 : -1;
+            double gap = double.PositiveInfinity;
+            if (rank >= 0)
+            {
+                double over = double.NegativeInfinity;
+                while (true)
+                {
+                    double best = double.PositiveInfinity;
+                    int same = 0;
+                    foreach (Fighter foe in line) // js-for-of
+                    {
+                        double x = foe.X[P.Pelvis * 3] - centre[0], z = foe.X[P.Pelvis * 3 + 2] - centre[1];
+                        double along = x * heading[0] + z * heading[1];
+                        if (along < 0 || System.Math.Abs(x * left[0] + z * left[1]) > reach || along <= over) continue;
+                        if (along < best) { best = along; same = 1; }
+                        else if (along == best) same++;
+                    }
+                    if (same == 0) break;
+                    gap = best - ahead;
+                    if (rank < same) break;
+                    rank -= same;
+                    over = best;
+                }
             }
             return new Front { Ahead = ahead, Half = half, Gap = gap };
         }
