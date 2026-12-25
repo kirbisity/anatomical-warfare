@@ -137,7 +137,7 @@ namespace Hacs.Game.Host
         private readonly List<bool> _killed = new List<bool>(), _broke = new List<bool>(), _finished = new List<bool>(), _played = new List<bool>();
         private int[] _by = System.Array.Empty<int>();
         // (what each man's last wound that did harm came of, and what he went out of)
-        private Felled[] _hitOf = System.Array.Empty<Felled>(), _felled = System.Array.Empty<Felled>();
+        private WentDownBy[] _hitOf = System.Array.Empty<WentDownBy>(), _felled = System.Array.Empty<WentDownBy>();
         private string[] _arm = System.Array.Empty<string>();
         private readonly double[] _fell = { double.NaN, double.NaN };
         private readonly int[] _rallied = new int[2], _general = { -1, -1 };
@@ -211,7 +211,7 @@ namespace Hacs.Game.Host
             return best;
         }
 
-        private enum Felled : byte { None, Shot, Gun, Horse, Hand, Other }
+        private enum WentDownBy : byte { None, Shot, Gun, Horse, Hand, Other }
 
         /// <summary>A blow, a shot or a horse's hooves that did a man harm: kept as the last of his wounds, whoever dealt it (a riderless horse deals its own).</summary>
         private void Struck(World world, SimEvent e)
@@ -219,14 +219,14 @@ namespace Hacs.Game.Host
             double? man = e.Kind == "trampled" ? e.Fighter : e.Defender;
             if (man == null || man.Value < 0 || man.Value >= world.Fighters.Count) return;
             if (e.Kind != "trampled" && (e.Attacker == null || e.Attacker.Value < 0 || e.Attacker.Value >= world.Fighters.Count || man == e.Attacker)) return;
-            Felled how;
-            if (e.Kind == "arrow" || e.Kind == "shot") how = e.Gun.IsNullish ? Felled.Shot : Felled.Gun;
-            else if (e.Kind == "trampled") how = Felled.Horse;
-            else if (e.Kind == "landed") how = world.Fighters[(int)e.Attacker.Value].Mount != null ? Felled.Horse : Felled.Hand;
+            WentDownBy how;
+            if (e.Kind == "arrow" || e.Kind == "shot") how = e.Gun.IsNullish ? WentDownBy.Shot : WentDownBy.Gun;
+            else if (e.Kind == "trampled") how = WentDownBy.Horse;
+            else if (e.Kind == "landed") how = world.Fighters[(int)e.Attacker.Value].Mount != null ? WentDownBy.Horse : WentDownBy.Hand;
             else return;
             int id = (int)man.Value;
-            bool harm = (e.Harm ?? 0) > 0 || (e.Cut ?? 0) > 0 || (e.Pierce ?? 0) > 0 || how == Felled.Horse;
-            if (!harm && _hitOf[id] != Felled.None) return;
+            bool harm = (e.Harm ?? 0) > 0 || (e.Cut ?? 0) > 0 || (e.Pierce ?? 0) > 0 || how == WentDownBy.Horse;
+            if (!harm && _hitOf[id] != WentDownBy.None) return;
             _hitOf[id] = how;
         }
 
@@ -287,7 +287,7 @@ namespace Hacs.Game.Host
                     int by = e.Attacker != null && e.Attacker.Value >= 0 && e.Attacker.Value < world.Fighters.Count && e.Attacker.Value != id ? (int)e.Attacker.Value : -1;
                     Mark(_finished, id);
                     if (by >= 0) _by[by]++;
-                    _felled[id] = _hitOf[id] != Felled.None ? _hitOf[id] : Felled.Other;
+                    _felled[id] = _hitOf[id] != WentDownBy.None ? _hitOf[id] : WentDownBy.Other;
                 }
                 if (death) Mark(_killed, id);
             }
@@ -309,11 +309,11 @@ namespace Hacs.Game.Host
                 BattleCount side = f.Corner == corner ? reading.Mine : f.Corner == other ? reading.Theirs : null;
                 if (side == null) continue;
                 side.Start++;
-                if (_felled[f.Id] == Felled.Shot) side.ToShot++;
-                else if (_felled[f.Id] == Felled.Gun) side.ToGuns++;
-                else if (_felled[f.Id] == Felled.Horse) side.ToHorse++;
-                else if (_felled[f.Id] == Felled.Hand) side.ToHand++;
-                else if (_felled[f.Id] == Felled.Other) side.ToOther++;
+                if (_felled[f.Id] == WentDownBy.Shot) side.ToShot++;
+                else if (_felled[f.Id] == WentDownBy.Gun) side.ToGuns++;
+                else if (_felled[f.Id] == WentDownBy.Horse) side.ToHorse++;
+                else if (_felled[f.Id] == WentDownBy.Hand) side.ToHand++;
+                else if (_felled[f.Id] == WentDownBy.Other) side.ToOther++;
                 if (f.Id < _broke.Count && _broke[f.Id]) side.Broke++;
                 if (f.Yielded != null && f.Spared == true && f.Fled != true) side.Taken++;
                 if (Hacs.Sim.Physics.IntentFns.InFight(f) && f.Panicked != true)
