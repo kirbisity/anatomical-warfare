@@ -140,6 +140,7 @@ namespace Hacs.Game.Frames
             if (frame.HasEvents)
             {
                 frame.Hold(events, feed.Winner);
+                frame.Time = feed.Bout.Time;
                 return null;
             }
             return SoundPacket(_json.Clear(), feed, events, first, false);

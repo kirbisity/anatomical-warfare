@@ -30,6 +30,8 @@ namespace Hacs.Game.Frames
         public bool HasEvents;
         public readonly List<CueEvent> Events = new List<CueEvent>();
         public string Winner;
+        /// <summary>The fight's clock at this packet (its JSON's "time").</summary>
+        public double Time;
         private readonly List<CueEvent> _made = new List<CueEvent>();
 
         /// <summary>The events copied into this frame's own (the feed's are written over by the next tick); null: a slot of the ring with none.</summary>

@@ -134,7 +134,7 @@ namespace Hacs.Viewer.Audio
             if (typed != null && typed.HasEvents)
             {
                 // (all of it is in the frame: nothing to read; heard in its turn, after what is still being read)
-                audio._heard.Enqueue(new Heard { Typed = typed, Done = true });
+                audio._heard.Enqueue(new Heard { Typed = typed, Moment = moment, Done = true });
                 if (!ParseAside || ViewerWorkers.AsBefore) audio.HearRead();
                 AppliedCost.Hear(at, 0);
                 return;
@@ -247,10 +247,11 @@ namespace Hacs.Viewer.Audio
 
         private void HearPacket(AudioJson packet, Hacs.Game.Frames.SoundFrame typed, double moment)
         {
-            if (packet["voices"]?.Items != null) NewWorld();
+            // (no packet: the frame says it all, and it is not a bout's first)
+            if (packet?["voices"]?.Items != null) NewWorld();
             int first = _events.Count;
             ReadPacket(packet, typed);
-            if (!double.IsNaN(moment) && _fighters.Count <= KeptMen) _memory.Add(moment, packet.Num("time"), _events, first, _fighters);
+            if (!double.IsNaN(moment) && _fighters.Count <= KeptMen) _memory.Add(moment, packet != null ? packet.Num("time") : typed.Time, _events, first, _fighters);
         }
 
         private void ReadPacket(AudioJson packet, Hacs.Game.Frames.SoundFrame typed)

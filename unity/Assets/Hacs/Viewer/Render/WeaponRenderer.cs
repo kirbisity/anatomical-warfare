@@ -56,12 +56,14 @@ namespace Hacs.Viewer
         /// <summary>Whether a weapon of the source's table has a mesh (else FigureRenderer draws its rod).</summary>
         public bool HasWeaponMesh(int kind) => kind >= 0 && kind < _weaponMesh.Length && _weaponMesh[kind] >= 0;
 
-        /// <summary>Tie the source's weapon and shield tables to the meshes (once for a source; a new source is tied again).</summary>
+        /// <summary>Tie the source's weapon and shield tables to the meshes (once for a source; a new source is tied again, and a live one whose tables have grown).</summary>
         public void Bind(IFrameSource source)
         {
-            if (ReferenceEquals(_source, source)) return;
+            // (a live fight's tables grow: Hattin's lost shields named a kind past the first table, and the frame broke off there)
+            bool same = ReferenceEquals(_source, source);
+            if (same && source.Weapons.Count == _weaponMesh.Length && source.Shields.Count == _shieldMesh.Length) return;
             _source = source;
-            _bore = System.Array.Empty<int>();
+            if (!same) _bore = System.Array.Empty<int>();
             var weapons = source.Weapons;
             _weaponMesh = new int[weapons.Count];
             _weaponTint = new Color32[weapons.Count];
