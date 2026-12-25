@@ -43,7 +43,9 @@ namespace Hacs.Sim.Tests.Bench
 
         internal static SortedDictionary<string, double> Fought(string battle, int seed, out string words, double most, StringBuilder trace)
         {
-            World world = battle.StartsWith("field", StringComparison.Ordinal) ? Field(int.Parse(battle.Substring(5), CultureInfo.InvariantCulture), seed, out ControlPlay play, out SimHost sim)
+            World world = battle.StartsWith("field", StringComparison.Ordinal) ? Field(int.Parse(battle.Substring(5), CultureInfo.InvariantCulture), 0, seed, out ControlPlay play, out SimHost sim)
+                : battle.StartsWith("horse", StringComparison.Ordinal) ? Field(int.Parse(battle.Substring(5), CultureInfo.InvariantCulture), 8, seed, out play, out sim)
+                : battle.StartsWith("shots", StringComparison.Ordinal) ? Field(int.Parse(battle.Substring(5), CultureInfo.InvariantCulture), -1, seed, out play, out sim)
                 : BodyDumpBench.Started(battle, seed, out play, out sim);
             world.NoFieldGenerals = Environment.GetEnvironmentVariable("HACS_NO_GENERALS") != null;
             var f = new SortedDictionary<string, double>(StringComparer.Ordinal);
@@ -189,9 +191,11 @@ namespace Hacs.Sim.Tests.Bench
 
         private static readonly string[] RedUnits = { "lords.foot.spear", "england.archer.longbow", "commons.rebel.spear", "lords.foot.spear", "commons.rebel.bow", "england.archer.shortSword" };
         private static readonly string[] BlueUnits = { "west.ashigaru.yari", "east.ashigaru.yari", "west.ashigaru.matchlock", "west.ashigaru.archerYumi", "west.ashigaru.naginata", "east.ashigaru.matchlock" };
+        /// <summary>Blue with two shooters in three (riders -1, "shots150"): the side that has clearly the more shot.</summary>
+        private static readonly string[] ShotUnits = { "west.ashigaru.matchlock", "west.ashigaru.archerYumi", "west.ashigaru.yari", "east.ashigaru.matchlock", "west.ashigaru.archerYumi", "west.ashigaru.naginata" };
 
         /// <summary>A custom battle on the open field, `men` in all: each side three ranks deep, its front rank 22 m from the middle (BigBattleBench's custom file has them 8 m apart: met before anybody can command).</summary>
-        private static World Field(int men, int seed, out ControlPlay play, out SimHost sim)
+        private static World Field(int men, int riders, int seed, out ControlPlay play, out SimHost sim)
         {
             var o = new StringBuilder("{\"version\":1,\"map\":\"field\",\"weather\":null,\"factions\":{\"red\":\"england\",\"blue\":\"japanese\"},\"allies\":{\"red\":[],\"blue\":[]},\"sides\":{");
             for (int s = 0; s < 2; s++)
@@ -201,7 +205,10 @@ namespace Hacs.Sim.Tests.Bench
                 for (int i = 0; i < perSide; i++)
                 {
                     double x = dir * (22 + (i / perRow) * 1.8), z = (i % perRow - (perRow - 1) / 2.0) * 1.5;
-                    o.Append(i > 0 ? "," : "").Append("{\"unit\":\"").Append(i == 0 ? (s == 0 ? "plate@england" : "nanban") : (s == 0 ? RedUnits : BlueUnits)[i % 6]).Append("\",\"at\":[")
+                    // (The last `riders` of the side are horse, half beyond each end of its line.)
+                    int rider = riders > 0 ? i - (perSide - riders) : -1;
+                    if (rider >= 0) { x = dir * 24; z = (rider % 2 == 0 ? 1 : -1) * ((perRow - 1) / 2.0 * 1.5 + 4 + (rider / 2) * 2.2); }
+                    o.Append(i > 0 ? "," : "").Append("{\"unit\":\"").Append(i == 0 ? (s == 0 ? "plate@england" : "nanban") : rider >= 0 ? (s == 0 ? "lords.knight.longsword" : "west.horse.yari") : (s == 0 ? RedUnits : riders < 0 ? ShotUnits : BlueUnits)[i % 6]).Append("\",\"at\":[")
                         .Append(x.ToString("0.###", CultureInfo.InvariantCulture)).Append(',').Append(z.ToString("0.###", CultureInfo.InvariantCulture)).Append(']').Append(i == 0 ? ",\"leads\":true}" : "}");
                 }
                 o.Append("]}");
@@ -223,7 +230,7 @@ namespace Hacs.Sim.Tests.Bench
         public void WhatTheGeneralsDo()
         {
             string asked = Environment.GetEnvironmentVariable("HACS_BATTLES");
-            string[] battles = string.IsNullOrEmpty(asked) ? new[] { "cerignola", "pavia", "agincourt", "sekigahara", "qiJiguang", "custom150", "field150" } : asked.Split(',');
+            string[] battles = string.IsNullOrEmpty(asked) ? new[] { "cerignola", "pavia", "agincourt", "sekigahara", "qiJiguang", "custom150", "field150", "horse150", "shots150" } : asked.Split(',');
             int seeds = Env("HACS_SEEDS", 10), from = Env("HACS_FROM", 1);
             string path = Environment.GetEnvironmentVariable("HACS_BENCH_OUT");
             (string Battle, int Seed)[] jobs = battles.SelectMany(b => Enumerable.Range(from, seeds).Select(s => (b, s))).ToArray();

@@ -177,6 +177,9 @@ namespace Hacs.Sim.AI
                     if (near || struck) fighter.Wing.Held = false;
                     continue;
                 }
+                // (Unity's own: held by an order alone (the side has no wing waiting on a time of its own) and the order stands no more, its giver fallen: he is let go. He sat
+                // his horse on the spot till the battle's end, waiting for lines to close that the wing's own rule never measures for him.)
+                if (WingByOrderOf(fighter.Wing) && wings.Ordered == true) { fighter.Wing.Held = false; continue; }
                 if (closed || late || near || struck || !(fighter.Corner == "red" ? redFoot : blueFoot)) fighter.Wing.Held = false;
             }
         }
