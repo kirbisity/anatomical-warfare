@@ -61,7 +61,7 @@ namespace Hacs.Story
         public double Lit;
         /// <summary>The doors standing open now (their links' keys): the screen draws the others shut.</summary>
         public string[] Open;
-        /// <summary>The lanterns the watch carries now: [x, y, z, reach, lit] each, in the simulation's space.</summary>
+        /// <summary>The lanterns and torches the watch carries now: [x, y, z, reach, lit, 1 a torch or 0] each, in the simulation's space.</summary>
         public double[][] Lanterns;
         /// <summary>The answer to the wire's question (StoryWire.Ask): the point asked of, and who would see the player there (null: nobody).</summary>
         public double[] AskedAt;

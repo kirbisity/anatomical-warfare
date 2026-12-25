@@ -293,6 +293,33 @@ namespace Hacs.Player
             _bright.Add(light.intensity);
         }
 
+        // the heads of the torches carried now, and whether any burned the frame before
+        private readonly List<Vector3> _heads = new List<Vector3>();
+        private bool _burned;
+        /// <summary>A carried torch's light at its mean (the planted torches' own; FIRST VALUE, not yet seen).</summary>
+        public static float TorchLight = Hacs.Viewer.Showcase.Fx.FireRules.TorchIntensity;
+        /// <summary>How many of the carried lights cast shadows, the nearest the camera first: each is six views of every man near it.</summary>
+        public static int CarriedShadows = 2;
+
+        private void ShadowNearest(int carried)
+        {
+            Camera camera = Camera.main;
+            if (camera == null) return;
+            Vector3 eye = camera.transform.position;
+            for (int i = 0; i < carried; i++)
+            {
+                float far = (_lanterns[i].transform.position - eye).sqrMagnitude;
+                int nearer = 0;
+                for (int k = 0; k < carried; k++)
+                {
+                    float other = (_lanterns[k].transform.position - eye).sqrMagnitude;
+                    if (other < far || other == far && k < i) nearer++;
+                }
+                LightShadows cast = nearer < CarriedShadows ? LightShadows.Soft : LightShadows.None;
+                if (_lanterns[i].shadows != cast) _lanterns[i].shadows = cast;
+            }
+        }
+
         private const float CountEvery = 30f;
         private float _counted;
 
@@ -319,7 +346,8 @@ namespace Hacs.Player
                     bool shut = Array.IndexOf(view.Open, door.Key) < 0;
                     foreach (Renderer renderer in door.Value.Renderers) if (renderer != null && renderer.enabled != shut) renderer.enabled = shut;
                 }
-            // the watch's lanterns, where the men carry them now
+            // the watch's lanterns and torches, where the men carry them now
+            _heads.Clear();
             int carried = view != null && view.Story == Story && view.Lanterns != null ? view.Lanterns.Length : 0;
             for (int i = 0; i < Mathf.Max(carried, _lanterns.Count); i++)
             {
@@ -336,9 +364,23 @@ namespace Hacs.Player
                 _lanterns[i].enabled = i < carried;
                 if (i >= carried) continue;
                 double[] l = view.Lanterns[i];
-                _lanterns[i].transform.localPosition = At(l[0], l[1], l[2]);
+                bool torch = l.Length > 5 && l[5] > 0.5;
+                Vector3 at = At(l[0], l[1], l[2]);
+                if (torch) _heads.Add(transform.TransformPoint(at));
+                // (a torch's light is its flame's, a hand over the burning head)
+                _lanterns[i].transform.localPosition = torch ? at + new Vector3(0f, 0.12f, 0f) : at;
+                // (the light ends where the watch's eyes have it end: a torch of 6.5 m shows a floor at 6 and none at 8)
                 _lanterns[i].range = (float)l[3] * 1.25f;
-                _lanterns[i].intensity = 5f * (float)l[4] * (0.9f + 0.1f * Mathf.PerlinNoise(Time.time * 2.3f, i * 5.1f));
+                _lanterns[i].color = torch ? new Color(1f, 0.58f, 0.24f) : new Color(1f, 0.78f, 0.46f);
+                _lanterns[i].intensity = torch ? TorchLight * (float)l[4] * Hacs.Viewer.Showcase.Fx.FireRules.Flicker(Time.time, i)
+                    : 5f * (float)l[4] * (0.9f + 0.1f * Mathf.PerlinNoise(Time.time * 2.3f, i * 5.1f));
+            }
+            ShadowNearest(carried);
+            if (_heads.Count > 0 || _burned)
+            {
+                if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
+                _director?.Fire?.Carry(_heads);
+                _burned = _heads.Count > 0;
             }
             // flames are never still
             float t = Time.time;
