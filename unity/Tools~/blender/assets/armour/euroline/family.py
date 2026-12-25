@@ -47,6 +47,7 @@ COVERS = {n: [(bone, a, b, *ALL, 'all') for bone, a, b in rows] for n, rows in {
     'jack': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
     'mail.coat': (('pelvis', .46, 1.02), ('spine', 0, 1), ('chest', 0, .86), ('lClavicle', .1, 1.4), ('rClavicle', .1, 1.4)),
     'lSleeve.quilt': (('lUpperArm', -.12, 1.02), ('lForearm', 0, .68)), 'rSleeve.quilt': (('rUpperArm', -.12, 1.02), ('rForearm', 0, .68)),
+    'lSleeve.puff': (('lUpperArm', -.12, 1.02), ('lForearm', 0, .68)), 'rSleeve.puff': (('rUpperArm', -.12, 1.02), ('rForearm', 0, .68)),
     'lShoe': (('lFoot', -.5, 1.6), ('lShin', .93, 1.1)), 'rShoe': (('rFoot', -.5, 1.6), ('rShin', .93, 1.1))}.items()}
 
 
@@ -171,6 +172,7 @@ QUILT = ['quilt.body', 'quilt.collar'] + pair('Sleeve.quilt') + LEGS
 JACK = ['jack', 'quilt.body', 'quilt.collar', 'belt'] + pair('Sleeve.quilt') + LEGS
 OUTFITS = {
     'jack.laced': ['helmet.kettle', 'helmet.coif', 'jack.laces', 'purse', 'knife'] + JACK,
+    'jack.puff': ['helmet.sallet', 'helmet.coif', 'jack.laces', 'purse', 'knife', 'jack', 'quilt.body', 'quilt.collar', 'belt'] + pair('Sleeve.puff') + LEGS,
     'jack.mail': ['helmet.kettle', 'helmet.coif', 'brigandine.straps', 'mail.cape', 'purse'] + JACK,
     'jack.cape': ['helmet.sallet', 'helmet.coif', 'quilt.cape', 'jack.laces', 'knife'] + JACK,
     'jack.bare': ['helmet.linen', 'jack.laces', 'purse', 'knife'] + JACK,
