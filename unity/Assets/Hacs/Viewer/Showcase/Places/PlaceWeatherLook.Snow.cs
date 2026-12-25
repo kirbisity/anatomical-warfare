@@ -59,7 +59,7 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>The weathers that take it: Pyongyang's own by day and the common snow and blizzard. (The open air's bare "snow" and "flurries" are left out: other places' cards stand under them as tuned.)</summary>
-        public static readonly string[] SnowDays = { "siegesnow", "siegedawn", "siegemorning", "siegelate", "siegeovercast", "siegesnowhazy", "siegeclear", "siegemist", "snowday", "blizzard" };
+        public static readonly string[] SnowDays = { "siegesnow", "siegedawn", "siegemorning", "siegelate", "siegeovercast", "siegesnowhazy", "siegeclear", "siegemist", "snowday", "heavysnow", "blizzard" };
 
         // (after every field's own value: the table is made)
         static PlaceWeatherLook() { foreach (string name in SiegeDays) Named[name] = SiegeDay; Named["siegelate"] = SiegeLate; foreach (string name in SnowDays) if (!Named.ContainsKey(name)) Named[name] = SnowDay; foreach (string name in WetTowns) if (!Named.ContainsKey(name)) Named[name] = WetTown; Picks["canaltown"] = "canalmist"; Named["canaltown:canalmist"] = Named["canaltown:mist"] = CanalDawn = MorningOnTheCanal(); Nights["canaltown"] = TownNight = LampTown(); Nights["pyongyang"] = Nights["pyongyangtown"] = SiegeNight = Siege(); Named["coast"] = Named["fair"] = Coast; Named["sarhu:mist"] = Named["byeokjegwan:mist"] = FieldMist = MistOverFields(); Named["stormbreak"] = SeaStorm = StormAtSea(); CoastNight = HarbourNight(); foreach (string key in Coasts) { Picks[key] = "coast"; Nights[key] = CoastNight; } Named["afterrain"] = AfterRain = MorningAfterRain(); MoonField = MoonOverField(); foreach (string key in WetMornings) { Picks[key] = "afterrain"; Nights[key] = MoonField; } }

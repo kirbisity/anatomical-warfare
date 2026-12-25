@@ -121,6 +121,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "mist": return town ? WeatherPresets.Weather("siegemist") : EnvLookup.Weather("mist").With(420, null);
                 case "rain": return EnvLookup.Weather("rain");
                 case "snow": return WeatherPresets.Weather("snowday");
+                case "heavysnow": return WeatherPresets.Weather("heavysnow");   // (by name only, not on the menu's six)
                 case "storm": return WeatherPresets.Weather(winter ? "blizzard" : "rainstorm");
                 // (final, the coastal fort: two skies any place may be asked for by name, not on the menu's six: the storm breaking (the meadow's own weather: a dark deck,
                 // low gold light through its gaps; its finish is PlaceWeatherLook.StormBreak everywhere) and a fair day of small clouds)

@@ -23,6 +23,8 @@ namespace Hacs.Viewer.Showcase.Fx
         /// its focus. Far: many small ones out to ninety metres, that stand as the grain of the air over the far ground. Any snow weather on any place takes them.
         /// </summary>
         public static float NearShare = 1.5f, BigShare = 0.1f, FarShare = 1.5f;
+        /// <summary>A heavy snow's flakes right before the lens, times the common snow's size.</summary>
+        public static float HeavySize = 1.3f;
         /// <summary>The layers' flakes: size (m, least and most) and how see-through.</summary>
         public static float NearSize = 0.014f, NearSizeMost = 0.03f, BigSize = 0.045f, BigSizeMost = 0.08f, FarSize = 0.06f, FarSizeMost = 0.09f;
         public static float NearAlpha = 0.9f, BigAlpha = 0.45f, FarAlpha = 0.8f;
@@ -174,7 +176,8 @@ namespace Hacs.Viewer.Showcase.Fx
             // (the snow's depth: snow only; ash keeps its one thin fall)
             bool snow = plan.Fall == FallKind.Snow;
             Deepen(_near, snow ? plan : default, NearShare, NearSize, NearSizeMost, NearAlpha);
-            Deepen(_big, snow ? plan : default, BigShare, BigSize, BigSizeMost, BigAlpha);
+            float large = plan.Thick > 1f ? HeavySize : 1f;
+            Deepen(_big, snow ? plan : default, BigShare, BigSize * large, BigSizeMost * large, BigAlpha);
             Deepen(_far, snow ? plan : default, FarShare, FarSize, FarSizeMost, FarAlpha);
             _wind = plan.Wind;
             _last = float.NaN;

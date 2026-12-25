@@ -572,6 +572,36 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
         }
 
         [Test]
+        public void TorchesStandWhereTheyArePlanted_TheMenMarchPastThem()
+        {
+            var posts = new TorchPosts();
+            var men = new List<Vector3>();
+            Vector3[] before = null;
+            int moved = 0;
+            for (int frame = 0; frame < 1800; frame++)
+            {
+                float walked = frame / 60f * 1.3f;
+                men.Clear();
+                Vector3 middle = Vector3.zero;
+                for (int i = 0; i < 24; i++) { var m = new Vector3(walked - i / 2 * 1.6f, 0f, i % 2 * 1.2f); men.Add(m); middle += m / 24f; }
+                // (the camera walks beside them, looking at them)
+                Vector3 eye = middle + new Vector3(4f, 1.6f, -9f), look = middle - eye;
+                posts.Update(middle, 9f, 4, men, eye, look);
+                Assert.AreEqual(4, posts.At.Count);
+                for (int i = 0; before != null && i < 4; i++)
+                {
+                    if (posts.At[i] == before[i]) continue;
+                    moved++;
+                    Assert.IsFalse(TorchPosts.Seen(before[i], eye, look), "none goes while it is looked at");
+                }
+                before = posts.At.ToArray();
+                foreach (Vector3 at in before) foreach (Vector3 m in men) Assert.Greater(Vector3.Distance(at, m), 0.5f, "no man walks through a pole");
+            }
+            Assert.Greater(moved, 0, "one left behind is planted again ahead");
+            Assert.Less(moved, 24, "and stands there");
+        }
+
+        [Test]
         public void AFlameNeverBurnsTheSnowUnderItWhite()
         {
             float snow = FireRules.GroundWhite(1f), stone = FireRules.GroundWhite(0f);

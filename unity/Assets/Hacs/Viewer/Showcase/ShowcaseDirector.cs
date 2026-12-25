@@ -1963,18 +1963,21 @@ namespace Hacs.Viewer.Showcase
             flare.occlusionRadius = 0.25f;
         }
 
-        /// <summary>Stand the torches round the fight: on a ring about the middle of the men who are up, a man's height and a half up, their flames shaking a little.</summary>
-        private void PlaceTorches(Vector3 centre, float radius)
+        /// <summary>Stand the torches where they are planted (<see cref="global::Hacs.Viewer.Showcase.Fx.TorchPosts"/>), a man's height and a half up; how they burn is the fire's (FireFx.Update).</summary>
+        private void PlaceTorches(Vector3 centre, float radius, Transform camera)
         {
-            for (int i = 0; i < _torches.Count; i++)
+            int lit = 0;
+            for (int i = 0; i < _torches.Count; i++) if (_torches[i].enabled) lit++;
+            _posts.Update(centre, radius, lit, _upright, camera.position, camera.forward);
+            for (int i = 0, k = 0; i < _torches.Count; i++)
             {
                 if (!_torches[i].enabled) continue;
-                float angle = (i + 0.5f) * Mathf.PI * 2f / Mathf.Max(1, _torchesWanted) + 0.6f;
-                Vector3 foot = centre + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+                Vector3 foot = _posts.At[k++];
                 _torches[i].transform.position = new Vector3(foot.x, GroundAt(foot) + 2.3f, foot.z);
-                _torches[i].intensity = 9f * (0.93f + 0.07f * Mathf.Sin(Time.realtimeSinceStartup * 11f + i * 2.1f) + 0.04f * Mathf.Sin(Time.realtimeSinceStartup * 23f + i));
             }
         }
+        private readonly global::Hacs.Viewer.Showcase.Fx.TorchPosts _posts = new global::Hacs.Viewer.Showcase.Fx.TorchPosts();
+        private readonly System.Collections.Generic.List<Vector3> _upright = new System.Collections.Generic.List<Vector3>();
 
         // ---- the shots
 
@@ -2054,10 +2057,17 @@ namespace Hacs.Viewer.Showcase
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("smoke+weather");
             if (_torches.Count > 0 && v.Drawn != null)
             {
-                Vector3 c = Vector3.zero; int n = 0;
+                Vector3 c = Vector3.zero;
                 FrameBuffer f = v.Drawn;
-                for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) { c += f.Particle(i, P.Pelvis); n++; }
-                if (n > 0) { c /= n; float reach = 0; for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) reach = Mathf.Max(reach, Flat(f.Particle(i, P.Pelvis) - c).magnitude); PlaceTorches(new Vector3(c.x, 0, c.z), Mathf.Clamp(reach + 3.2f, 4f, 9f)); }
+                _upright.Clear();
+                for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) { Vector3 at = Flat(f.Particle(i, P.Pelvis)); _upright.Add(at); c += at; }
+                if (_upright.Count > 0)
+                {
+                    c /= _upright.Count;
+                    float reach = 0;
+                    for (int i = 0; i < _upright.Count; i++) reach = Mathf.Max(reach, (_upright[i] - c).magnitude);
+                    PlaceTorches(c, Mathf.Clamp(reach + 3.2f, 4f, 9f), v.ViewCamera.transform);
+                }
             }
             // (lane 5, round 2: a replay with no cut (a still, the Colosseum demo, the flagship's frames) strikes the record's impacts too: the sparks, the dust
             // and mud, from its events, as a cut and a live fight do; the blows' puffs and sweat are HitFx's, the blood FX-B's)
