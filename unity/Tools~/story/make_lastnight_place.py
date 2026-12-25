@@ -40,7 +40,15 @@ for s in town:
     # (the simulation's yaw turns the other way from the plan's: StorySpace.Yaw turns every solid's once more as it is read)
     if s.get("yaw"): s["yaw"] = -s["yaw"]
     else: s.pop("yaw", None)
-    if s["kind"] == "field": s["style"] = "ice" if s["at"][1] > 300 else "snow"
+    if s["kind"] == "field":
+        # (the bank and the river are one piece of land in the town: cut across where the bank's slope has come down to the ice, on a row of its own heights, so that prints lie on the one and not on the other)
+        far = s["at"][1] > 300
+        if far:
+            z0, step, row = s["at"][1] - s["size"][1] / 2, s["size"][1] / s["cells"][1], int(s["cells"][0]) + 1
+            k = next(j for j in range(int(s["cells"][1]) + 1) if max(s["heights"][j * row:(j + 1) * row]) - min(s["heights"][j * row:(j + 1) * row]) < 1e-6)
+            solids.append(dict(s, at=[s["at"][0], z0 + k * step / 2], size=[s["size"][0], k * step], cells=[s["cells"][0], k], heights=s["heights"][:(k + 1) * row], style="snow"))
+            s = dict(s, at=[s["at"][0], (z0 + k * step + s["at"][1] + s["size"][1] / 2) / 2], size=[s["size"][0], s["size"][1] - k * step], cells=[s["cells"][0], s["cells"][1] - k], heights=s["heights"][k * row:])
+        s["style"] = "ice" if far else "snow"
     solids.append(s)
 
 
@@ -261,7 +269,17 @@ def visit(seconds, back):
              {"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": 3}]
     if back: legs += [{"do": "pass", "at": [20.2, 23.6]}, {"do": "listen", "at": yard, "by": door_at, "to": [21.9, 28], "seconds": 5}]
     legs += [{"do": "pass", "at": p} for p in flat(land.way(yard, [24.4, 8.6]))]
-    return legs + [{"do": "talk", "at": [24.4, 7.4], "seconds": 3}]
+    legs += [{"do": "talk", "at": [24.4, 7.4], "seconds": 3}]
+    # (Then the heap in the corner of the yard next door, dung and straw under mats, briskly by the lane and the breach: a mat torn off, the spear put in, and the same on its other side. Whoever left the
+    # house behind them is in the south lane by then, a wall and a dozen metres away, and hears what they would have done with him.)
+    heap, at = {"at": [36.9, 30.2], "size": [2.4, 2.0], "y": [-0.6, 1.0]}, [24.4, 7.4]
+    for by, seconds in (([36.6, 28.5], 3), ([38.6, 29.6], 3)):
+        way = land.way(at, by, near=0.8, round=40)
+        if way is None: raise SystemExit("no way to the heap from %s" % at)
+        legs += [{"do": "pass", "at": p[:2], "pace": 1.0} for p in way[1:-1]]
+        at = way[-1][:2]
+        legs += [{"do": "lift", "at": at, "seconds": seconds, "to": heap["at"], "box": heap, "pace": 1.0}, {"do": "spear", "at": at, "seconds": seconds, "to": heap["at"], "y": 0.2}]
+    return legs
 
 
 def turned(names):
@@ -399,6 +417,7 @@ warm += [{"at": [21.85, 28.4], "size": [3.4, 3.8], "y": [0, 3], "air": 6}, {"at"
 
 # How far a sound carries (m): from its loudness at a metre (dB) down to a still winter night's own (25 dB), 6 dB each time the way doubles. (Snow on the ground and wind would take some of it, and are
 # left out.) What stands between takes its own share: walls_by_stuff, StoryEar.
+# A frozen straw mat torn off and thrown down, a spear put hard through straw to the ground: some 63, a guess by the others (kneeling in armour 4 less).
 # At most 15 dB in all: these houses are burnt open or have windows of paper on a lattice, and about 15 is what is left out by a room with a window ajar (the World Health Organization's figure
 # for noise from outside).
 # Words are 55 to 65 dB at a metre, a cough 65 to 75, a scream some 95 and more: the middle of each.
@@ -428,7 +447,7 @@ level = {
                  "players": [{"id": "father", "preset": "pyFather", "flag": "is_father", "voice": "female", "scream": 2.0}, {"id": "daughter", "preset": "pyDaughter", "flag": "is_daughter", "voice": "male", "scream": 2.0}],
                  "men_most": 40, "context": ["rest", "act", "take", "open"]},
     "tides": ["none"],
-    "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "screams": True, "talk": carries(60), "cough": carries(70), "walls_by_stuff": True, "walls_most": 15, "plates": 31, "weighs_kit": True, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
+    "minds": {"stance": {"run": 14, "walk": 10, "still": 5, "crawl": 2}, "chase": True, "lamp_walls": True, "breath": True, "screams": True, "talk": carries(60), "cough": carries(70), "rummage": carries(63), "walls_by_stuff": True, "walls_most": 15, "plates": 31, "weighs_kit": True, "near": 1.2, "range": 18, "cone": 120, "glare": 0.5, "earshot": 22, "lose": 3, "search": 18,
               "patrol_pace": 0.7, "home_pace": 1},
     "areas": [area("house", fire=True), area("burnt"), area("market"), area("hide1", fire=True), area("river"), area("hide2", fire=True), area("bank"), area("ice"), area("far")],
     "links": [{"a": a, "b": b} for a, b in (("house", "burnt"), ("burnt", "market"), ("market", "hide1"), ("market", "river"), ("river", "hide2"), ("river", "bank"), ("bank", "ice"), ("ice", "far"))],

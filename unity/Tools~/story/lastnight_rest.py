@@ -95,7 +95,6 @@ ENDS = [{"id": "slept", "at": ["untouched"], "needs": {"flags": ["slept"]},
 
 # ---- What this file asks of the others (printed at each making, until it is there) -------------------------------------------------------------------
 ASKS = [
-    "place: the bank (z 130 to 197) is styled ice with the river, so no print is left on it",
     "play: the cellar (hide1) is never searched ('not reached: m2r: hide1')",
 ]
 
