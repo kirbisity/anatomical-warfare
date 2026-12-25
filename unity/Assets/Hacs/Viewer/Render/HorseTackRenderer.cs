@@ -155,7 +155,7 @@ namespace Hacs.Viewer
                     horse.TailVertices = horse.Hang.TailPositions.Length / 3;
                     horse.TailV = new Vector3[horse.TailVertices + ReinVertices];
                     horse.Mane = model.ManeHidden ? null : HairMesh("mane " + i, horse.ManeV, horse.Hang.ManeIndices, horse.Hang.ManeColours, NeckBone);
-                    horse.Tail = TailAndReinsMesh("tail and reins " + i, horse.TailV, horse.TailVertices, horse.Hang.TailIndices, horse.Hang.TailColours);
+                    horse.Tail = TailAndReinsMesh("tail and reins " + i, horse.TailV, horse.TailVertices, horse.Hang.TailIndices, horse.Hang.TailColours, horse.Hang.TailNormals);
                 }
                 _horses[i] = horse;
             }
@@ -263,8 +263,8 @@ namespace Hacs.Viewer
                     int first = points.Count;
                     for (int v = 0; v < p.Vertices; v++)
                     {
-                        points.Add(new Vector3(p.Positions[v * 3], p.Positions[v * 3 + 1], -p.Positions[v * 3 + 2]));
-                        normals.Add(new Vector3(p.Normals[v * 3], p.Normals[v * 3 + 1], -p.Normals[v * 3 + 2]));
+                        points.Add(new Vector3(p.Positions[v * 3], p.Positions[v * 3 + 1], SimDrawn.Z(p.Positions[v * 3 + 2])));
+                        normals.Add(new Vector3(p.Normals[v * 3], p.Normals[v * 3 + 1], SimDrawn.Z(p.Normals[v * 3 + 2])));
                         colours.Add(LookColor.ToLinear(new Color(p.Colours[v * 3], p.Colours[v * 3 + 1], p.Colours[v * 3 + 2], 1f)));
                         uvs.Add(p.Uvs != null ? new Vector2(p.Uvs[v * 2], p.Uvs[v * 2 + 1]) : Vector2.zero);
                         bones.Add(p.Bones == null ? new Vector4(bone, 0, 0, 0) : new Vector4(p.Bones[v * 2], p.Bones[v * 2 + 1], 0, 0));
@@ -289,7 +289,7 @@ namespace Hacs.Viewer
             {
                 int[] indices = asArrays[s];
                 var triangles = new int[indices.Length];
-                for (int t = 0; t < indices.Length; t += 3) { triangles[t] = indices[t]; triangles[t + 1] = indices[t + 2]; triangles[t + 2] = indices[t + 1]; }
+                for (int t = 0; t < indices.Length; t += 3) { triangles[t] = indices[t]; triangles[t + 1] = indices[t + SimDrawn.B]; triangles[t + 2] = indices[t + SimDrawn.C]; }
                 mesh.SetTriangles(triangles, s, false);
             }
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
@@ -337,7 +337,7 @@ namespace Hacs.Viewer
             var weights = new List<Vector4>(points.Length);
             for (int v = 0; v < points.Length; v++)
             {
-                // (hair strips face sideways: one normal, the material two-sided; horseview.js horseSideNormals, z mirrored)
+                // (hair strips face sideways: one normal, the material two-sided; horseview.js horseSideNormals, z as drawn)
                 normals[v] = new Vector3(0, 0, -1);
                 colour[v] = LookColor.ToLinear(new Color(colours[v * 3], colours[v * 3 + 1], colours[v * 3 + 2], 1f));
                 bones.Add(new Vector4(bone, 0, 0, 0));
@@ -349,7 +349,7 @@ namespace Hacs.Viewer
             mesh.SetUVs(3, weights);
             NoSway(mesh, points.Length);
             var triangles = new int[indices.Length];
-            for (int t = 0; t < indices.Length; t += 3) { triangles[t] = indices[t]; triangles[t + 1] = indices[t + 2]; triangles[t + 2] = indices[t + 1]; }
+            for (int t = 0; t < indices.Length; t += 3) { triangles[t] = indices[t]; triangles[t + 1] = indices[t + SimDrawn.B]; triangles[t + 2] = indices[t + SimDrawn.C]; }
             mesh.triangles = triangles;
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
             return mesh;
@@ -364,7 +364,7 @@ namespace Hacs.Viewer
         /// The tail's ribbons (horseview.js horseTail, bone 0, the frame) and after them the two reins as straps (world, <see cref="WorldBone"/>), one mesh:
         /// the reins' points are laid each frame by <see cref="LayReins"/>.
         /// </summary>
-        public static Mesh TailAndReinsMesh(string name, Vector3[] points, int tail, int[] tailIndices, float[] tailColours)
+        public static Mesh TailAndReinsMesh(string name, Vector3[] points, int tail, int[] tailIndices, float[] tailColours, float[] tailNormals = null)
         {
             var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt16 };
             mesh.vertices = points;
@@ -376,7 +376,7 @@ namespace Hacs.Viewer
             for (int v = 0; v < points.Length; v++)
             {
                 bool strap = v >= tail;
-                normals[v] = strap ? Vector3.up : new Vector3(0, 0, -1);
+                normals[v] = strap ? Vector3.up : tailNormals != null ? new Vector3(tailNormals[v * 3], tailNormals[v * 3 + 1], -tailNormals[v * 3 + 2]) : new Vector3(0, 0, -1);
                 colour[v] = strap ? rein : LookColor.ToLinear(new Color(tailColours[v * 3], tailColours[v * 3 + 1], tailColours[v * 3 + 2], 1f));
                 bones.Add(new Vector4(strap ? WorldBone : 0, 0, 0, 0));
                 weights.Add(new Vector4(1, 0, 0, 0));
@@ -424,14 +424,14 @@ namespace Hacs.Viewer
                 {
                     // (point j is segment j's start, the last the last segment's end)
                     int at = ((side * segments + Math.Min(j, segments - 1)) * 2 + (j == segments ? 1 : 0)) * 3;
-                    ReinLine[j] = new Vector3(from[at], from[at + 1], -from[at + 2]);
+                    ReinLine[j] = new Vector3(from[at], from[at + 1], SimDrawn.Z(from[at + 2]));
                 }
                 for (int j = 0; j < HorseHang.ReinPoints; j++)
                 {
                     Vector3 along = ReinLine[Math.Min(j + 1, segments)] - ReinLine[Math.Max(j - 1, 0)];
-                    Vector3 across = Vector3.Cross(along, Vector3.up);
+                    Vector3 across = SimDrawn.Cross(along, Vector3.up);
                     across = across.sqrMagnitude > 1e-10f ? across.normalized * half : new Vector3(half, 0, 0);
-                    Vector3 upright = Vector3.Cross(across, along);
+                    Vector3 upright = SimDrawn.Cross(across, along);
                     upright = upright.sqrMagnitude > 1e-12f ? upright.normalized * half : new Vector3(0, half, 0);
                     int v = first + (side * HorseHang.ReinPoints + j) * 4;
                     to[v] = ReinLine[j] - across;
@@ -449,11 +449,11 @@ namespace Hacs.Viewer
             int to = (horseBase + bone) * 12;
             for (int r = 0; r < 3; r++)
             {
-                // row r of S M S: element (r, c) times s_r s_c, s = (1, 1, -1, 1)
-                float sr = r == 2 ? -1f : 1f;
+                // row r of S M S: element (r, c) times s_r s_c, s = (1, 1, SimSpace.Side, 1)
+                float sr = r == 2 ? Hacs.Sim.SimSpace.Side : 1f;
                 rows[to++] = (float)(m[r] * sr);
                 rows[to++] = (float)(m[4 + r] * sr);
-                rows[to++] = (float)(-m[8 + r] * sr);
+                rows[to++] = (float)(SimDrawn.Z(m[8 + r]) * sr);
                 rows[to++] = (float)(m[12 + r] * sr);
             }
         }
@@ -461,7 +461,7 @@ namespace Hacs.Viewer
         /// <summary>
         /// Step fighter i's horse's hair to <paramref name="frameNumber"/> (the frames are at 60 a second; a seek or a pause steps by nothing) and write the tack's bones
         /// into its rows after <paramref name="pose"/>'s: the frame's, neck's and head's matrices are <see cref="HorsePose.Bones"/> 0, 1 and 2, the rider's
-        /// particles those of <paramref name="frame"/> (the buffer holds z mirrored) while he is on the horse.
+        /// particles those of <paramref name="frame"/> (the buffer holds z as drawn) while he is on the horse.
         /// </summary>
         public void Pose(int i, HorsePose pose, in HorseState state, FrameBuffer frame, int frameNumber)
         {
@@ -483,7 +483,7 @@ namespace Hacs.Viewer
                 {
                     _rider[k * 3] = frame.Particles[i * 45 + k * 3];
                     _rider[k * 3 + 1] = frame.Particles[i * 45 + k * 3 + 1];
-                    _rider[k * 3 + 2] = -frame.Particles[i * 45 + k * 3 + 2];
+                    _rider[k * 3 + 2] = SimDrawn.Z(frame.Particles[i * 45 + k * 3 + 2]);
                 }
                 rider = _rider;
             }
@@ -522,7 +522,7 @@ namespace Hacs.Viewer
 
         private static void Mirror(float[] from, Vector3[] to)
         {
-            for (int v = 0; v < from.Length / 3; v++) to[v] = new Vector3(from[v * 3], from[v * 3 + 1], -from[v * 3 + 2]);
+            for (int v = 0; v < from.Length / 3; v++) to[v] = new Vector3(from[v * 3], from[v * 3 + 1], SimDrawn.Z(from[v * 3 + 2]));
         }
 
         /// <summary>Draw the tack of the horses <paramref name="active"/> (the bone rows written by <see cref="Pose"/> are in the buffer the caller has uploaded).</summary>

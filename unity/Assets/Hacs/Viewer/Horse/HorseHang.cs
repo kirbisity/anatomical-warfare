@@ -204,7 +204,9 @@ namespace Hacs.Viewer
     /// </summary>
     public sealed class HorseHang
     {
-        public const int ManeRows = 4, TailPoints = 6, TailStrands = 9, ReinPoints = 9;
+        public const int ManeRows = 4, TailPoints = 6, ReinPoints = 9;
+        /// <summary>The tail as drawn: locks of hair laid round the chain (it has <see cref="TailPoints"/> particles), each a ribbon of so many places on a curve through them.</summary>
+        public const int TailStrands = 18, TailPlaces = 10;
         // particle indices (body.js P)
         private const int LHand = 6, LFoot = 13, RFoot = 14;
         private static readonly double[] TailStiff = { 0, 70, 38, 22, 14, 10 };
@@ -216,6 +218,8 @@ namespace Hacs.Viewer
         public readonly float[] ManePositions, TailPositions, ReinPositions;
         public readonly int[] ManeIndices, TailIndices;
         public readonly float[] ManeColours, TailColours;
+        /// <summary>The way out of the tail at each of its points (horse frame), for its light.</summary>
+        public readonly float[] TailNormals;
         /// <summary>Per side (+1 then -1): the holder's position (3), the leather's position (3), scale (3) and quaternion (4), in the frame's own axes.</summary>
         public readonly double[] StirrupOut = new double[26];
         /// <summary>The tail chain's particles now, in the world (6 × 3): for tests.</summary>
@@ -282,26 +286,34 @@ namespace Hacs.Viewer
                         ManeColours[c] = (float)(model.ManeColour(0) * shade); ManeColours[c + 1] = (float)(model.ManeColour(1) * shade); ManeColours[c + 2] = (float)(model.ManeColour(2) * shade);
                     }
                 }
-            int vertices = TailStrands * TailPoints * 2;
+            int vertices = TailStrands * TailPlaces * 2;
             TailPositions = new float[vertices * 3];
             TailColours = new float[vertices * 3];
-            TailIndices = new int[TailStrands * (TailPoints - 1) * 6];
+            TailNormals = new float[vertices * 3];
+            TailIndices = new int[TailStrands * (TailPlaces - 1) * 6];
             at = 0;
             for (int strand = 0; strand < TailStrands; strand++)
-                for (int k = 0; k < TailPoints; k++)
+            {
+                Lock(strand, out double turn, out double off, out double _, out double _);
+                for (int k = 0; k < TailPlaces; k++)
                 {
-                    double shade = (0.82 + 0.18 * ((strand * 5) % 3) / 2) * (1 - 0.1 * ((double)k / TailPoints));
+                    // (the locks within darker, and every lock toward its tip)
+                    double shade = (0.66 + 0.34 * off) * (0.93 + 0.07 * ((strand * 5) % 3)) * (1 - 0.18 * k / (TailPlaces - 1.0));
                     for (int side = 0; side < 2; side++)
                     {
-                        int c = ((strand * TailPoints + k) * 2 + side) * 3;
-                        TailColours[c] = (float)(model.TailColour(0) * shade); TailColours[c + 1] = (float)(model.TailColour(1) * shade); TailColours[c + 2] = (float)(model.TailColour(2) * shade);
+                        int v = (strand * TailPlaces + k) * 2 + side, o = v * 3;
+                        TailColours[o] = (float)(model.TailColour(0) * shade); TailColours[o + 1] = (float)(model.TailColour(1) * shade); TailColours[o + 2] = (float)(model.TailColour(2) * shade);
+                        // (lit as the round tail it lies on: the way out from its middle, the tail hanging behind him, its near face back and up)
+                        double nx = -0.75 * Math.Cos(turn), ny = 0.35, nz = Math.Sin(turn), l = Math.Sqrt(nx * nx + ny * ny + nz * nz);
+                        TailNormals[o] = (float)(nx / l); TailNormals[o + 1] = (float)(ny / l); TailNormals[o + 2] = (float)(nz / l);
                     }
-                    if (k < TailPoints - 1)
+                    if (k < TailPlaces - 1)
                     {
-                        int a = (strand * TailPoints + k) * 2;
-                        TailIndices[at++] = a; TailIndices[at++] = a + 1; TailIndices[at++] = a + 2; TailIndices[at++] = a + 1; TailIndices[at++] = a + 3; TailIndices[at++] = a + 2;
+                        int f = (strand * TailPlaces + k) * 2;
+                        TailIndices[at++] = f; TailIndices[at++] = f + 1; TailIndices[at++] = f + 2; TailIndices[at++] = f + 1; TailIndices[at++] = f + 3; TailIndices[at++] = f + 2;
                     }
                 }
+            }
             ReinPositions = new float[2 * (ReinPoints - 1) * 2 * 3];
             _tail = new HairChain(TailPoints, model.TailLength / (TailPoints - 1));
             _stirrup[0].Segment = _stirrup[1].Segment = model.StirrupDrop;
@@ -345,11 +357,14 @@ namespace Hacs.Viewer
                     double y = baseY - length * s * (0.95 - 0.5 * upright) + lift;
                     double half = width * 0.5 * JsMath.Pow(1 - s, 0.8) + width * 0.04;
                     int at = (index * ManeRows + row) * 6;
+                    // (slanted along its fall, but level where it grows: slanted there too, the tufts' upper corners stood along the crest as the teeth of a saw)
+                    double slant = half * 0.6 * Math.Min(1, s * 3);
+                    if (row == 0) y -= 0.006 * Withers;
                     positions[at] = (float)(x - half * 0.8);
-                    positions[at + 1] = (float)(y - half * 0.6);
+                    positions[at + 1] = (float)(y - slant);
                     positions[at + 2] = (float)z;
                     positions[at + 3] = (float)(x + half * 0.8);
-                    positions[at + 4] = (float)(y + half * 0.6);
+                    positions[at + 4] = (float)(y + slant);
                     positions[at + 5] = (float)z;
                 }
             }
@@ -360,7 +375,7 @@ namespace Hacs.Viewer
         {
             TackModel rig = Model;
             double[] rest = _tailRest, local = _tailLocal, p = _tail.P;
-            int points = TailPoints, strands = TailStrands;
+            int points = TailPoints;
             double segment = rig.TailLength / (points - 1);
             double x = rig.TailRootX, y = rig.TailRootY;
             double swish = JsMath.Sin(motion.Time * 1.3) * 0.05 * (1 - motion.Pace);
@@ -385,37 +400,52 @@ namespace Hacs.Viewer
             }
             float[] positions = TailPositions;
             double W = rig.Withers;
-            for (int strand = 0; strand < strands; strand++)
+            for (int strand = 0; strand < TailStrands; strand++)
             {
-                double spread = (strand - (strands - 1.0) / 2) / ((strands - 1.0) / 2);
-                double lengthShare = 0.86 + 0.14 * JsMath.Cos(spread * 1.2) - 0.05 * ((strand * 3) % 2);
-                for (int k = 0; k < points; k++)
+                Lock(strand, out double turn, out double off, out double share, out double broad);
+                double cos = JsMath.Cos(turn), sin = JsMath.Sin(turn), drift = JsMath.Sin(motion.Time * 1.9 + strand * 1.7) * 0.006 * W;
+                for (int k = 0; k < TailPlaces; k++)
                 {
-                    double u = Math.Min(points - 1, ((double)k / (points - 1)) * lengthShare * (points - 1));
-                    int lo = (int)Math.Floor(u);
-                    int hi = Math.Min(points - 1, lo + 1);
+                    double t = (double)k / (TailPlaces - 1), u = t * share * (points - 1);
+                    int lo = Math.Min(points - 2, (int)Math.Floor(u));
                     double f = u - lo;
-                    double px = local[lo * 3] + (local[hi * 3] - local[lo * 3]) * f;
-                    double py = local[lo * 3 + 1] + (local[hi * 3 + 1] - local[lo * 3 + 1]) * f;
-                    double pz = local[lo * 3 + 2] + (local[hi * 3 + 2] - local[lo * 3 + 2]) * f;
-                    double tx = local[hi * 3] - local[lo * 3];
-                    if (tx == 0 || double.IsNaN(tx)) tx = 1e-4;
-                    double ty = local[hi * 3 + 1] - local[lo * 3 + 1];
-                    double tl = JsMath.Hypot(tx, ty);
-                    if (tl == 0 || double.IsNaN(tl)) tl = 1;
-                    double fan = spread * (0.012 + 0.03 * ((double)k / (points - 1))) * W + JsMath.Sin(motion.Time * 2 + strand * 1.7 + k) * 0.004 * k;
-                    double width = (0.02 * (1 - 0.75 * ((double)k / (points - 1))) + 0.003) * W;
-                    double nx = (-ty / tl) * width;
-                    double ny = (tx / tl) * width;
-                    int at = (strand * points + k) * 6;
-                    positions[at] = (float)(px - nx);
-                    positions[at + 1] = (float)(py - ny);
-                    positions[at + 2] = (float)(pz + fan);
-                    positions[at + 3] = (float)(px + nx);
-                    positions[at + 4] = (float)(py + ny);
-                    positions[at + 5] = (float)(pz + fan);
+                    // (a smooth curve through the chain's particles: straight between them the tail was bent like a rule)
+                    double px = Curve(local, lo, f, 0), py = Curve(local, lo, f, 1), pz = Curve(local, lo, f, 2);
+                    double tx = Curve(local, lo, Math.Min(1, f + 0.05), 0) - Curve(local, lo, Math.Max(0, f - 0.05), 0), ty = Curve(local, lo, Math.Min(1, f + 0.05), 1) - Curve(local, lo, Math.Max(0, f - 0.05), 1);
+                    double tl = Math.Sqrt(tx * tx + ty * ty);
+                    if (!(tl > 1e-9)) { tx = 0; ty = -1; tl = 1; }
+                    tx /= tl; ty /= tl;
+                    // (narrow at the dock, fullest past the middle, drawn in to a tip; a lock lies on the round of it, its flat outward)
+                    double round = (0.013 + 0.046 * Full(t)) * W * off, out_ = cos * round, across = sin * round + drift * t;
+                    double ox = px - ty * out_, oy = py + tx * out_, oz = pz + across;
+                    double half = broad * (0.35 + 0.65 * Full(Math.Min(1, t + 0.18))) * (1 - 0.85 * t * t) * W;
+                    double wx = -ty * -sin * half, wy = tx * -sin * half, wz = cos * half;
+                    int at = (strand * TailPlaces + k) * 6;
+                    positions[at] = (float)(ox - wx); positions[at + 1] = (float)(oy - wy); positions[at + 2] = (float)(oz - wz);
+                    positions[at + 3] = (float)(ox + wx); positions[at + 4] = (float)(oy + wy); positions[at + 5] = (float)(oz + wz);
                 }
             }
+        }
+
+        // Lock `strand`: its bearing round the tail, how far out it lies (0.4..1 of its round), its share of the tail's length and its half breadth (withers).
+        private static void Lock(int strand, out double turn, out double off, out double share, out double broad)
+        {
+            bool within = strand % 3 == 2;
+            turn = strand * 2.39996;
+            off = within ? 0.45 : 1;
+            share = 1 - 0.05 * ((strand * 7) % 5) - (within ? 0 : 0.05);
+            broad = within ? 0.022 : 0.017;
+        }
+
+        // How full the tail is at `t` of its length: 0 at the dock, 1 past its middle, a third at the tip.
+        private static double Full(double t) => t < 0.55 ? t / 0.55 * (2 - t / 0.55) : 1 - 0.66 * ((t - 0.55) / 0.45) * ((t - 0.55) / 0.45);
+
+        // The chain's curve (Catmull and Rom's) between particles lo and lo + 1, one axis of it.
+        private static double Curve(double[] p, int lo, double f, int axis)
+        {
+            int last = TailPoints - 1;
+            double b = p[lo * 3 + axis], c = p[(lo + 1) * 3 + axis], a = lo > 0 ? p[(lo - 1) * 3 + axis] : 2 * b - c, d = lo + 2 <= last ? p[(lo + 2) * 3 + axis] : 2 * c - b;
+            return 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f);
         }
 
         /// <summary>

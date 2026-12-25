@@ -5,7 +5,7 @@ namespace Hacs.Viewer
 {
     /// <summary>
     /// The Unity meshes, textures and materials of <see cref="HelmetMeshFile"/>'s pieces, made once. The JS world is right handed and Unity's is not: each mesh is
-    /// mirrored in z where it is made (z negated, normals too, every triangle wound the other way: a, c, b), as the lofted bodies and the weapons are (RENDER-PORT.md, Axes).
+    /// laid in the simulation's axes as they are drawn (SimDrawn), as the lofted bodies and the weapons are (RENDER-PORT.md, Axes).
     /// A vertex carries the albedo in its colour (alpha 255: a back face), its sheet coordinates in uv0, its roughness (x) and metalness (y) in uv1, and whether it is a hat's lacquer (z). The sheets' images
     /// become textures of the same mirroring: the page's first row is the image's top, Unity's is the bottom, so the rows are turned over.
     /// </summary>
@@ -78,7 +78,7 @@ namespace Hacs.Viewer
         /// <summary>The piece's material, made on first use (one a sheet, mode and lacquer; pieces that share them share it).</summary>
         public Material MaterialOf(int index) => _materials[index] ??= MakeMaterial(_file.Pieces[index]);
 
-        /// <summary>The mesh of a baked piece as Unity has it: mirrored in z, with tangents for the sheet's normal map. <paramref name="laid"/> and <paramref name="laidNormals"/>: where the fit laid its cloth over a head (HelmetFit), in place of the baked points.</summary>
+        /// <summary>The mesh of a baked piece as Unity has it: as SimDrawn lays it, with tangents for the sheet's normal map. <paramref name="laid"/> and <paramref name="laidNormals"/>: where the fit laid its cloth over a head (HelmetFit), in place of the baked points.</summary>
         public static Mesh Make(HelmetPiece p, float[] laid = null, float[] laidNormals = null)
         {
             float[] at = laid ?? p.Positions, to = laidNormals ?? p.Normals;
@@ -91,8 +91,8 @@ namespace Hacs.Viewer
             float hat = Hat(p) ? 1f : 0f;
             for (int i = 0; i < n; i++)
             {
-                vertices[i] = new Vector3(at[i * 3], at[i * 3 + 1], -at[i * 3 + 2]);
-                normals[i] = new Vector3(to[i * 3], to[i * 3 + 1], -to[i * 3 + 2]);
+                vertices[i] = new Vector3(at[i * 3], at[i * 3 + 1], SimDrawn.Z(at[i * 3 + 2]));
+                normals[i] = new Vector3(to[i * 3], to[i * 3 + 1], SimDrawn.Z(to[i * 3 + 2]));
                 colours[i] = new Color32(p.Rgba[i * 4], p.Rgba[i * 4 + 1], p.Rgba[i * 4 + 2], p.Rgba[i * 4 + 3]);
                 uv[i] = new Vector2(p.Uv[i * 2], p.Uv[i * 2 + 1]);
                 pbr.Add(new Vector3(p.Rough[i] / 100f, p.Metal[i] / 255f, hat));
@@ -101,8 +101,8 @@ namespace Hacs.Viewer
             for (int t = 0; t < triangles.Length; t += 3)
             {
                 triangles[t] = p.Indices[t];
-                triangles[t + 1] = p.Indices[t + 2];
-                triangles[t + 2] = p.Indices[t + 1];
+                triangles[t + 1] = p.Indices[t + SimDrawn.B];
+                triangles[t + 2] = p.Indices[t + SimDrawn.C];
             }
             var mesh = new Mesh { name = "helmet " + p.Key };
             if (n > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -187,7 +187,7 @@ namespace Hacs.Viewer
                 for (int r = 0; r < 4; r++)
                 {
                     double value = m[at + c * 4 + r];
-                    if ((r == 2) != (c == 2)) value = -value;
+                    if ((r == 2) != (c == 2)) value = SimDrawn.Z(value);
                     result[r, c] = (float)value;
                 }
             return result;

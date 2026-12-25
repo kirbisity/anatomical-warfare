@@ -47,6 +47,7 @@ namespace Hacs.Sim.Physics
             OrderedMap<string, SideOrder> formation = options.Formation ?? new OrderedMap<string, SideOrder>();
             string place = options.Place;
             arena = ArenaOnItsGround(t, arena, place, options);
+            if (options.TurnGround) { arena = TurnedGround.Of(config, arena); formation = TurnedGround.Of(formation); }
             // (The generator's state is a field of the world, `world.rng`.)
             var rng = new Rng(options.Seed);
             var sides = new List<WorldEntry>(entries.Count);
@@ -302,7 +303,7 @@ namespace Hacs.Sim.Physics
                 if (side?.Surprised > 0) fighter.UnawareUntil = side.Surprised.Value * ((nth * 0.6180339887) % 1);
             }
             // The guns standing on the field, and a wall's scaling ladders, from the arena's works.
-            world.Artillery = Artillery.CreateArtillery(world, options.Artillery);
+            world.Artillery = Artillery.CreateArtillery(world, options.TurnGround ? TurnedGround.Of(options.Artillery) : options.Artillery);
             world.JsSet("artillery");
             world.SiegeLadders = Ladders.CreateLadders(world, arena);
             world.JsSet("siegeLadders");

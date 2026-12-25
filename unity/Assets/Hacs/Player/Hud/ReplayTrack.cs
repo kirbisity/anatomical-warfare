@@ -40,7 +40,7 @@ namespace Hacs.Player
                 {
                     _at[f * _men + m] = buffer.Particle(m, Hacs.Sim.P.Pelvis);
                     _foot[f * _men + m] = Mathf.Min(buffer.Particle(m, Hacs.Sim.P.LFoot).y, buffer.Particle(m, Hacs.Sim.P.RFoot).y) - Sole;
-                    Vector3 way = Vector3.Cross(buffer.Particle(m, Hacs.Sim.P.LHip) - buffer.Particle(m, Hacs.Sim.P.RHip), Vector3.up);
+                    Vector3 way = Hacs.Viewer.SimDrawn.Cross(buffer.Particle(m, Hacs.Sim.P.LHip) - buffer.Particle(m, Hacs.Sim.P.RHip), Vector3.up);
                     _ahead[f * _men + m] = new Vector2(way.x, way.z).normalized;
                 }
             }

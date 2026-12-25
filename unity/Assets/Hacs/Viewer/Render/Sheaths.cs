@@ -70,7 +70,7 @@ namespace Hacs.Viewer
             left.Normalize();
             up = Vector3.Lerp(Vector3.up, up.normalized, 0.5f);
             up = (up - left * Vector3.Dot(up, left)).normalized;
-            Vector3 ahead = Vector3.Cross(left, up);
+            Vector3 ahead = SimDrawn.Cross(left, up);
             if (_saya == null)
             {
                 _saya = new InstanceBatch(_sayaMesh != null ? _sayaMesh : _sayaMesh = Saya(), _material, _shadows);

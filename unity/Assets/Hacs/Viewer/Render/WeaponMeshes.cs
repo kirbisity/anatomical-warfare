@@ -4,7 +4,7 @@ namespace Hacs.Viewer
 {
     /// <summary>
     /// The Unity meshes of <see cref="WeaponMeshFile"/>'s kinds, made once. The JS world is right handed and Unity's is not: each mesh is mirrored
-    /// in z where it is made (z negated, normals too, every triangle wound the other way: a, c, b), as the lofted bodies are (RENDER-PORT.md, Axes).
+    /// as the simulation's axes are drawn (SimDrawn), as the lofted bodies are (RENDER-PORT.md, Axes).
     /// A vertex carries the albedo in its colour (alpha 255: the side's colour tints it, see Hacs/Props), and in uv0 its smoothness (x) and metalness (y).
     /// </summary>
     public sealed class WeaponMeshes
@@ -102,7 +102,7 @@ namespace Hacs.Viewer
         internal static Color32 Wood(WeaponMeshFile.Entry e, Color32 c) =>
             e.Kind == 0 && c.a == 0 && Woods.TryGetValue((e.Key, (c.r << 16) | (c.g << 8) | c.b), out Color32 wood) ? wood : c;
 
-        /// <summary>The mesh of a file entry as Unity has it: mirrored in z.</summary>
+        /// <summary>The mesh of a file entry as Unity has it: as SimDrawn lays it.</summary>
         public static Mesh Make(WeaponMeshFile.Entry e)
         {
             int n = e.Vertices;
@@ -112,8 +112,8 @@ namespace Hacs.Viewer
             var uv = new Vector2[n];
             for (int i = 0; i < n; i++)
             {
-                vertices[i] = new Vector3(e.Positions[i * 3], e.Positions[i * 3 + 1], -e.Positions[i * 3 + 2]);
-                normals[i] = new Vector3(e.Normals[i * 3], e.Normals[i * 3 + 1], -e.Normals[i * 3 + 2]);
+                vertices[i] = new Vector3(e.Positions[i * 3], e.Positions[i * 3 + 1], SimDrawn.Z(e.Positions[i * 3 + 2]));
+                normals[i] = new Vector3(e.Normals[i * 3], e.Normals[i * 3 + 1], SimDrawn.Z(e.Normals[i * 3 + 2]));
                 colours[i] = Wood(e, new Color32(e.Rgba[i * 4], e.Rgba[i * 4 + 1], e.Rgba[i * 4 + 2], e.Rgba[i * 4 + 3]));
                 uv[i] = new Vector2(e.Smooth[i] / 255f, e.Metal[i] / 255f);
             }
@@ -121,8 +121,8 @@ namespace Hacs.Viewer
             for (int t = 0; t < triangles.Length; t += 3)
             {
                 triangles[t] = e.Indices[t];
-                triangles[t + 1] = e.Indices[t + 2];
-                triangles[t + 2] = e.Indices[t + 1];
+                triangles[t + 1] = e.Indices[t + SimDrawn.B];
+                triangles[t + 2] = e.Indices[t + SimDrawn.C];
             }
             var mesh = new Mesh { name = (e.Kind == 0 ? "weapon " : "shield ") + e.Key };
             if (n > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -138,13 +138,13 @@ namespace Hacs.Viewer
 
     /// <summary>
     /// Where a weapon or a shield stands in the world, from what the replay holds of weaponview.js updateArms (HRPL v3): the JS matrix it builds with
-    /// makeBasis and setPosition, carried into Unity's axes. The meshes are mirrored in z (<see cref="WeaponMeshes"/>), so a vertex v' = S v is drawn
+    /// makeBasis and setPosition, carried into Unity's axes. The meshes are as SimDrawn lays it (<see cref="WeaponMeshes"/>), so a vertex v' = S v is drawn
     /// at S M v = (S M S) v': the matrix here is S M S, whose columns are the JS basis' columns mirrored, the third turned over once more.
     /// </summary>
     public static class WeaponPlacement
     {
-        // (The buffer holds JS vectors with z negated; J turns one back, or a JS vector into Unity's: the same flip.)
-        private static Vector3 J(float x, float y, float z) => new Vector3(x, y, -z);
+        // (The buffer holds JS vectors with z as drawn; J turns one back, or a JS vector into Unity's: the same flip.)
+        private static Vector3 J(float x, float y, float z) => new Vector3(x, y, SimDrawn.Z(z));
 
         /// <summary>
         /// The matrix of the weapon whose nine arms floats start at <paramref name="at"/> (origin, +y, +z): false if it has no direction. The replay's
@@ -165,14 +165,14 @@ namespace Hacs.Viewer
             // S M S: column j is s_j times the mirror of the JS column (s = 1, 1, -1)
             matrix.SetColumn(0, Mirror(x, 0));
             matrix.SetColumn(1, Mirror(y, 0));
-            matrix.SetColumn(2, Mirror(-z, 0));
+            matrix.SetColumn(2, Mirror(z * Hacs.Sim.SimSpace.Side, 0));
             matrix.SetColumn(3, Mirror(origin, 1));
             return true;
         }
 
         /// <summary>
         /// The shield's matrix (weaponview.js drawMounted): across = up x facing, upright = facing x across, makeBasis(across, upright, facing) at the centre.
-        /// <paramref name="facing"/> is three floats at <paramref name="at"/> of the buffer's (z negated), <paramref name="centre"/> the shield's centre in Unity's axes.
+        /// <paramref name="facing"/> is three floats at <paramref name="at"/> of the buffer's (z as drawn), <paramref name="centre"/> the shield's centre in Unity's axes.
         /// </summary>
         public static bool Shield(float[] facing, int at, Vector3 centre, out Matrix4x4 matrix)
         {
@@ -186,7 +186,7 @@ namespace Hacs.Viewer
             Vector3 upright = Vector3.Cross(f, across).normalized;
             matrix.SetColumn(0, Mirror(across, 0));
             matrix.SetColumn(1, Mirror(upright, 0));
-            matrix.SetColumn(2, Mirror(-f, 0));
+            matrix.SetColumn(2, Mirror(f * Hacs.Sim.SimSpace.Side, 0));
             matrix.SetColumn(3, new Vector4(centre.x, centre.y, centre.z, 1));
             return true;
         }
@@ -198,11 +198,11 @@ namespace Hacs.Viewer
             var matrix = Matrix4x4.identity;
             matrix.SetColumn(0, Mirror(Vector3.Cross(up, f), 0));
             matrix.SetColumn(1, Mirror(up, 0));
-            matrix.SetColumn(2, Mirror(-f, 0));
+            matrix.SetColumn(2, Mirror(f * Hacs.Sim.SimSpace.Side, 0));
             matrix.SetColumn(3, new Vector4(arms[0], arms[1], arms[2], 1));
             return matrix;
         }
 
-        private static Vector4 Mirror(Vector3 jsVector, float w) => new Vector4(jsVector.x, jsVector.y, -jsVector.z, w);
+        private static Vector4 Mirror(Vector3 jsVector, float w) => new Vector4(jsVector.x, jsVector.y, SimDrawn.Z(jsVector.z), w);
     }
 }

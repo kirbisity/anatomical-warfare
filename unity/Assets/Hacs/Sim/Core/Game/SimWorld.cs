@@ -4,6 +4,7 @@
 // its createWorld.
 using System.Collections.Generic;
 using Hacs.Content;
+using Hacs.Sim;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -37,6 +38,7 @@ namespace Hacs.Game
                 Climate = call.Climate,
                 General = call.General == null ? null : new WorldGeneral { Corner = call.General.Corner, Index = call.General.Index },
                 Formation = formation,
+                TurnGround = SimSpace.True,
             };
             return global::Hacs.Sim.Engine.Sim.CreateWorld(t, entries, content.Given(options));
         }

@@ -58,7 +58,7 @@ namespace Hacs.Viewer
             Rig = new FaceRig(fighter, blinks, viewSeed);
             _fearParts = FaceExpression.Create(fighter).FearParts;
             _rest = new Vector3[head.SkullVertices];
-            for (int v = 0; v < _rest.Length; v++) _rest[v] = new Vector3(head.Positions[v * 3], head.Positions[v * 3 + 1], -head.Positions[v * 3 + 2]);
+            for (int v = 0; v < _rest.Length; v++) _rest[v] = new Vector3(head.Positions[v * 3], head.Positions[v * 3 + 1], SimDrawn.Z(head.Positions[v * 3 + 2]));
             Band = new[] { Expressions.Lips[0], Expressions.Lips[1], FaceTables.PlaceDu[Array.IndexOf(FaceTables.PlaceNames, "mouthCorner")] * FaceTables.MouthSpan, FaceTables.MouthLens };
         }
 
@@ -91,7 +91,7 @@ namespace Hacs.Viewer
         {
             float[] offsets = Expressions.Offsets;
             for (int v = 0; v < _rest.Length; v++)
-                into[v] = new Vector3(_rest[v].x + offsets[v * 3], _rest[v].y + offsets[v * 3 + 1], _rest[v].z - offsets[v * 3 + 2]);
+                into[v] = new Vector3(_rest[v].x + offsets[v * 3], _rest[v].y + offsets[v * 3 + 1], _rest[v].z + SimDrawn.Z(offsets[v * 3 + 2]));
             Changed = false;
         }
 

@@ -66,7 +66,13 @@ namespace Hacs.Viewer.Showcase.Places
             Role[] roles = RolesOf(family);
             PlaceDress d = PlaceDress.For(place);
             Role Scan(string name, string id, float tile) => id.StartsWith("Grass0") || id.StartsWith("Ground0") || id.StartsWith("Rock0") ? AmbientCg(name, id, tile) : PolyHaven(name, id, tile);
-            if (d.SoilMap != null) roles[Soil] = Scan("soil", d.SoilMap, d.SoilTile);
+            if (d.SoilMap == FlagsMap)
+            {
+                roles[Soil] = new Role { Name = "soil", Colour = FlagsMap, Normal = FlagsMap, Tile = (float)GiwaKit.FlagTile };
+                // (seen live: where the paved ground falls to the water the rock's role drew a crag, white with wet, along the quay's edge: paved ground's rock is its paving)
+                roles[Rock] = new Role { Name = "rock", Colour = FlagsMap, Normal = FlagsMap, Tile = (float)GiwaKit.FlagTile };
+            }
+            else if (d.SoilMap != null) roles[Soil] = Scan("soil", d.SoilMap, d.SoilTile);
             if (d.GrassMap != null) { roles[Grass] = Scan("grass", d.GrassMap, d.GrassTile); roles[Dry] = Scan("dry", d.GrassMap, d.DryTile > 0f ? d.DryTile : d.GrassTile); roles[Grass].Flat = roles[Dry].Flat = 1f - d.GrassRelief; }
             return roles;
         }
@@ -86,6 +92,27 @@ namespace Hacs.Viewer.Showcase.Places
             if (!double.IsNaN(d.BladeLow)) copy.BladeLow = d.BladeLow;
             if (!double.IsNaN(d.BladeHigh)) copy.BladeHigh = d.BladeHigh;
             if (!double.IsNaN(d.DryShare)) copy.DryShare = d.DryShare;
+            return copy;
+        }
+
+        /// <summary>
+        /// (desert 5) The land a place's cover (its tufts, blades and foot plants) is coloured from where the place has a land of its own (LandPlaces; null where it
+        /// has none: the callers then take <see cref="DressedLand"/>): that land, with what the level now stood changes over it (PlaceDress.LevelGround). A copy
+        /// when changed; with no level, or a level that changes no colour, the land itself, as before.
+        /// </summary>
+        public static LandPlace CoverLand(string place)
+        {
+            LandPlace land = LandPlaces.Find(place);
+            PlaceDress g = land == null ? null : PlaceDress.LevelGround(place);
+            if (g == null) return land;
+            var copy = (LandPlace)typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(land, null);
+            if (g.Grass != 0) copy.Grass = g.Grass;
+            if (g.Dry != 0) copy.Dry = g.Dry;
+            if (g.Soil != 0) copy.Soil = g.Soil;
+            if (g.Rock != 0) copy.Rock = g.Rock;
+            if (!double.IsNaN(g.BladeLow)) copy.BladeLow = g.BladeLow;
+            if (!double.IsNaN(g.BladeHigh)) copy.BladeHigh = g.BladeHigh;
+            if (!double.IsNaN(g.DryShare)) copy.DryShare = g.DryShare;
             return copy;
         }
 
@@ -142,7 +169,8 @@ namespace Hacs.Viewer.Showcase.Places
             var layers = new List<TerrainLayer>();
             for (int k = 0; k < roles.Length; k++)
             {
-                if (!(ShowcaseForest.Load(roles[k].Colour, typeof(Texture2D)) is Texture2D colour)) continue;
+                Texture2D colour = roles[k].Colour == FlagsMap ? Flags(false) : ShowcaseForest.Load(roles[k].Colour, typeof(Texture2D)) as Texture2D;
+                if (colour == null) continue;
                 var layer = new TerrainLayer { name = roles[k].Name, hideFlags = HideFlags.DontSave, diffuseTexture = colour, tileSize = new Vector2(roles[k].Tile, roles[k].Tile) * (TileScale * tile), smoothness = 0.05f, metallic = 0f,
                     smoothnessSource = TerrainLayerSmoothnessSource.ConstantOnly };  // (not the map's alpha: an opaque map read as smoothness 1 mirrored the sky across the ground)
                 layer.diffuseRemapMin = Vector4.zero;
@@ -150,10 +178,86 @@ namespace Hacs.Viewer.Showcase.Places
                 // converts: the land's sRGB colour is made linear to match. Divided as sRGB over a linear mean, the ground came out bright and blue-violet, the
                 // channels the colour is darkest in (a soil's blue) lifted most)
                 layer.diffuseRemapMax = Tint(QualitySettings.activeColorSpace == ColorSpace.Linear ? colours[k].linear : colours[k], MeanOf(roles[k].Colour, colour));
-                if (ShowcaseForest.Load(roles[k].Normal, typeof(Texture2D)) is Texture2D normal) { layer.normalMapTexture = normal; layer.normalScale = NormalScale * normals * (1f - roles[k].Flat); }
+                if ((roles[k].Normal == FlagsMap ? Flags(true) : ShowcaseForest.Load(roles[k].Normal, typeof(Texture2D)) as Texture2D) is Texture2D normal) { layer.normalMapTexture = normal; layer.normalScale = NormalScale * normals * (1f - roles[k].Flat); }
                 layers.Add(layer);
             }
             return layers.ToArray();
+        }
+
+        // (a dressing's soil map of this name is the made paving (Flags), not a scan)
+        private const string FlagsMap = GiwaKit.FlagsMap;
+        private static Texture2D _flagColour, _flagNormal;
+
+        // (a value noise that repeats every `period` cells, so the made map tiles)
+        private static float Lattice(int x, int z, int period, int seed)
+        {
+            x = (x % period + period) % period; z = (z % period + period) % period;
+            uint h = (uint)(x * 374761393 + z * 668265263 + seed * 1442695041);
+            h = (h ^ (h >> 13)) * 1274126177u;
+            return ((h ^ (h >> 16)) & 0xffff) / 65535f;
+        }
+
+        // (0 below a, 1 above b, eased: Mathf.SmoothStep is another thing, an eased lerp from a to b, and drew no joints at all)
+        private static float Step(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
+
+        private static float Grain(double u, double v, int period, int seed)
+        {
+            double x = u * period, z = v * period;
+            int ix = (int)Math.Floor(x), iz = (int)Math.Floor(z);
+            float fx = (float)(x - ix), fz = (float)(z - iz);
+            fx = fx * fx * (3f - 2f * fx); fz = fz * fz * (3f - 2f * fz);
+            return Mathf.Lerp(Mathf.Lerp(Lattice(ix, iz, period, seed), Lattice(ix + 1, iz, period, seed), fx), Mathf.Lerp(Lattice(ix, iz + 1, period, seed), Lattice(ix + 1, iz + 1, period, seed), fx), fz);
+        }
+
+        /// <summary>
+        /// (the canal town, round 5; the owner's reader: the scan's big blotched slabs, near white-yellow, filled half of every battle's opening and repeated) A town
+        /// square's paving made here, not scanned: grey stone slabs in laid courses (GiwaKit.FlagAt: half a metre deep, 0.6 to 1.7 m long), each slab its own
+        /// tone a little off the next and quiet inside (a fine grain, no blotches), dark open joints, the slabs' edges worn round and each lying a hair off level
+        /// (the normal map). One 6.4 m tile of it; its colour is the dressing's soil colour (Layers tints by the map's mean).
+        /// </summary>
+        private static Texture2D Flags(bool normal)
+        {
+            if (_flagColour != null && _flagNormal != null) return normal ? _flagNormal : _flagColour;
+            // (2048: 3 mm a texel, for a duel seen from a metre or two off; made once)
+            const int n = 2048;
+            double tile = GiwaKit.FlagTile, texel = tile / n;
+            var height = new float[n * n];
+            var px = new Color32[n * n];
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    double x = (i + 0.5) * texel, z = (j + 0.5) * texel, u = x / tile, v = z / tile;
+                    int id = GiwaKit.FlagAt(x, z, out double x0, out double x1, out double z0, out double z1);
+                    float edge = (float)Math.Min(Math.Min(x - x0, x1 - x), Math.Min(z - z0, z1 - z)) + (Grain(u, v, 96, 3) - 0.5f) * 0.008f;
+                    float a = Lattice(id, 1, 4096, 21), b = Lattice(id, 2, 4096, 22), c = Lattice(id, 3, 4096, 23);
+                    // (the joints uneven, a tight one beside an open one, dirt lying along them and out over the slabs' worn edges)
+                    // (seen live: 4 cm of black between the slabs drew a cartoon's grid. A finger's width of dark, uneven)
+                    float open = 0.002f + 0.005f * Grain(u, v, 9, 8), dirt = Grain(u, v, 40, 9);
+                    float joint = 1f - Step(open, open + 0.007f, edge), rim = (1f - Step(0f, 0.05f + 0.1f * dirt, edge)) * (0.4f + 0.6f * dirt);
+                    float fine = Grain(u, v, 256, 5) * 0.45f + Grain(u, v, 512, 6) * 0.3f + Grain(u, v, 1024, 11) * 0.25f - 0.5f, broad = Grain(u, v, 24, 7) * 0.5f + Grain(u, v, 7, 10) * 0.5f - 0.5f;
+                    // (seen live: at 0.07 and 0.1 the slabs drew as clean tiles, and most of the upright joints were lost)
+                    float tone = (1f + 0.16f * (a - 0.5f) + 0.14f * fine + 0.16f * broad - 0.16f * rim) * (1f - 0.5f * joint);
+                    float warm = 0.03f * (b - 0.5f);
+                    px[j * n + i] = new Color32((byte)Mathf.Clamp(168f * tone * (1f + warm), 0, 255), (byte)Mathf.Clamp(168f * tone, 0, 255), (byte)Mathf.Clamp(168f * tone * (1f - warm), 0, 255), 255);
+                    // (m: the slab a few millimetres off level and tilted along its length, its edge rounded, the joint a centimetre down, the stone's grain)
+                    float along = (float)((x - x0) / Math.Max(0.1, x1 - x0) - 0.5);
+                    height[j * n + i] = 0.004f * (c - 0.5f) + 0.005f * (a - 0.5f) * along - 0.004f * rim * rim - 0.006f * joint + 0.0012f * fine + 0.002f * broad;
+                }
+            var nx = new Color32[n * n];
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    float dx = (height[j * n + (i + 1) % n] - height[j * n + (i + n - 1) % n]) / (float)(2 * texel), dz = (height[((j + 1) % n) * n + i] - height[((j + n - 1) % n) * n + i]) / (float)(2 * texel);
+                    var normalAt = new Vector3(-dx, -dz, 1f).normalized;
+                    nx[j * n + i] = new Color32((byte)Mathf.Clamp(normalAt.x * 127.5f + 127.5f, 0, 255), (byte)Mathf.Clamp(normalAt.y * 127.5f + 127.5f, 0, 255), (byte)Mathf.Clamp(normalAt.z * 127.5f + 127.5f, 0, 255), 255);
+                }
+            _flagColour = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "flags", hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            _flagColour.SetPixels32(px);
+            _flagColour.Apply(true, false);
+            _flagNormal = new Texture2D(n, n, TextureFormat.RGBA32, true, true) { name = "flags normal", hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            _flagNormal.SetPixels32(nx);
+            _flagNormal.Apply(true, false);
+            return normal ? _flagNormal : _flagColour;
         }
 
         /// <summary>(live3) The far woods' paint (PlaceStage: the far Terrain's own layer in the bare earth's place, a canopy): its strength (0: none), from how far

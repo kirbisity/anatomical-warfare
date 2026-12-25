@@ -52,7 +52,7 @@ namespace Hacs.Viewer
             public string ArmourNote;
             /// <summary>A machine (no skin: <see cref="MachineRenderer"/> draws his shells) or a robot dog's load (never drawn as a man), else none.</summary>
             public MachineKind Machine;
-            /// <summary>His cloth's swing and hem per bone as the armour's shader reads them (Unity axes: z mirrored).</summary>
+            /// <summary>His cloth's swing and hem per bone as the armour's shader reads them (Unity axes: z as drawn).</summary>
             public readonly Vector4[] SwingRows = new Vector4[SwayBones], HemRows = new Vector4[SwayBones];
             /// <summary>The first bone of his block of the buffer (<see cref="PlanBones"/>), his skirts' swing, and his modelled kit (null: none).</summary>
             public int Block, SkirtFrame = -1;
@@ -564,7 +564,7 @@ namespace Hacs.Viewer
             // (the wind every armour's cloth takes: clothwind.js's shared uniforms, its way's z mirrored)
             Shader.SetGlobalFloat(WindTimeId, (float)ClothWind.Time);
             Shader.SetGlobalFloat(WindStrengthId, (float)ClothWind.Strength);
-            Shader.SetGlobalVector(WindWayId, new Vector4((float)ClothWind.WayX, (float)-ClothWind.WayZ, 0f, 0f));
+            Shader.SetGlobalVector(WindWayId, new Vector4((float)ClothWind.WayX, -(float)ClothWind.WayZ, 0f, 0f));
             GeometryUtility.CalculateFrustumPlanes(camera, _planes);
             double scale = CrowdLod.ScreenScale(camera.pixelHeight, camera.fieldOfView);
             Vector3 eye = camera.transform.position;
@@ -642,12 +642,12 @@ namespace Hacs.Viewer
         /// <summary>How much longer than his own neck the drawn one may be.</summary>
         private const double NeckStretch = 1.04;
 
-        /// <summary>A man's bones from fighter <paramref name="i"/>'s particles of <paramref name="frame"/> (Unity axes, z mirrored back to the JS's), carried on from his last.</summary>
+        /// <summary>A man's bones from fighter <paramref name="i"/>'s particles of <paramref name="frame"/> (Unity axes, back to the simulation's), carried on from his last.</summary>
         private void Bones(Man man, FrameBuffer frame, int i)
         {
             float[] particles = frame.Particles;
             int at = i * FrameBuffer.ParticleFloats;
-            for (int p = 0; p < P.Count; p++) _points[p] = new D3(particles[at + p * 3], particles[at + p * 3 + 1], -particles[at + p * 3 + 2]);
+            for (int p = 0; p < P.Count; p++) _points[p] = new D3(particles[at + p * 3], particles[at + p * 3 + 1], SimDrawn.Z(particles[at + p * 3 + 2]));
             // (a man whom the sim keeps only as a pose may have his head stand off from his neck: drawn on it)
             D3 crown = D3.Sub(_points[P.Head], _points[P.Neck]);
             double off = D3.Length(crown), most = man.NeckM * NeckStretch;
@@ -670,8 +670,8 @@ namespace Hacs.Viewer
             float[] swing = man.Sway.Swing, hem = man.Sway.Hem;
             for (int bone = 0; bone < Rig.BoneCount; bone++)
             {
-                man.SwingRows[bone] = new Vector4(swing[bone * 3], swing[bone * 3 + 1], -swing[bone * 3 + 2], 0f);
-                man.HemRows[bone] = new Vector4(hem[bone * 3], hem[bone * 3 + 1], -hem[bone * 3 + 2], 0f);
+                man.SwingRows[bone] = new Vector4(swing[bone * 3], swing[bone * 3 + 1], SimDrawn.Z(swing[bone * 3 + 2]), 0f);
+                man.HemRows[bone] = new Vector4(hem[bone * 3], hem[bone * 3 + 1], SimDrawn.Z(hem[bone * 3 + 2]), 0f);
             }
             if (man.Armour.Paint.Final.Skirt?.Legs != true) return;
             // (a wide leg's cloth swings as its leg's does)
@@ -697,11 +697,11 @@ namespace Hacs.Viewer
                 int m = bone * Skinning.Floats;
                 for (int r = 0; r < 3; r++)
                 {
-                    // row r of S M S: element (r, c) times s_r s_c, s = (1, 1, -1, 1)
-                    float sr = r == 2 ? -1f : 1f;
+                    // row r of S M S: element (r, c) times s_r s_c, s = (1, 1, SimSpace.Side, 1)
+                    float sr = r == 2 ? Hacs.Sim.SimSpace.Side : 1f;
                     rows[to++] = _matrices[m + r] * sr;
                     rows[to++] = _matrices[m + 4 + r] * sr;
-                    rows[to++] = -_matrices[m + 8 + r] * sr;
+                    rows[to++] = SimDrawn.Z(_matrices[m + 8 + r]) * sr;
                     rows[to++] = _matrices[m + 12 + r] * sr;
                 }
             }

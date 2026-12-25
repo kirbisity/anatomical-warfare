@@ -149,19 +149,16 @@ namespace Hacs.Viewer
             }
         }
 
-        /// <summary>A bone frame's matrix (the JS's x, y, z and origin in Unity's axes, the z mirrored: as the hands are placed).</summary>
+        /// <summary>A bone frame's matrix (the JS's x, y, z and origin in Unity's axes, the z as drawn: as the hands are placed).</summary>
         public static Matrix4x4 OnBone(in BoneFrame frame, Vector3 at)
         {
-            var m = new Matrix4x4();
-            m.SetColumn(0, new Vector4((float)frame.X.X, (float)frame.X.Y, -(float)frame.X.Z, 0));
-            m.SetColumn(1, new Vector4((float)frame.Y.X, (float)frame.Y.Y, -(float)frame.Y.Z, 0));
-            m.SetColumn(2, new Vector4(-(float)frame.Z.X, -(float)frame.Z.Y, (float)frame.Z.Z, 0));
+            Matrix4x4 m = SimDrawn.Turn(frame.X, frame.Y, frame.Z);
             m.SetColumn(3, new Vector4(at.x, at.y, at.z, 1));
             return m;
         }
 
         /// <summary>
-        /// A frame for a part built in the JS's axes (and made mirrored in z, <see cref="MachineParts.Make"/>): its x along <paramref name="x"/>, its y as
+        /// A frame for a part built in the JS's axes (made, <see cref="MachineParts.Make"/>): its x along <paramref name="x"/>, its y as
         /// near <paramref name="up"/> as is square to x (Unity's axes), its z the third that keeps the part's faces outward.
         /// </summary>
         public static Matrix4x4 Frame(Vector3 at, Vector3 x, Vector3 up)
@@ -264,7 +261,7 @@ namespace Hacs.Viewer
             {
                 Vector3 local = toLocal.MultiplyPoint3x4(At(f.Horse, legs + l * 9));
                 // (the frame mirrors z: the JS's z is the local's negated)
-                RobotDog.HipMotor(body, new Vector3(local.x, local.y, -local.z), legRadius, dog.Paint);
+                RobotDog.HipMotor(body, new Vector3(local.x, local.y, SimDrawn.Z(local.z)), legRadius, dog.Paint);
             }
             dog.Body = Keep(body.Make(dog.Breed + " body"));
             dog.LegRadius = legRadius;

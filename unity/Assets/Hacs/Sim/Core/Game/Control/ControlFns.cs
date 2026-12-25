@@ -244,7 +244,7 @@ namespace Hacs.Game.Control
             {
                 // (A thrust angled in from a side, moves.js tapAngled: on that side of the middle.)
                 if (spec.Mode == "thrust" || spec.From == null) return new[] { pad.Thrust[0] + (spec.Angled ?? 0) * pad.Angled, pad.Thrust[1] };
-                // Seen from behind him, +z is the screen's right.
+                // (+z, his left: which side of the screen that is, the pad says, HostPad.ViewSign.)
                 return new[] { ClampPad(spec.From.Hand[2] * pad.SwingSide), ClampPad((spec.From.Hand[1] - pad.SwingMiddle) * pad.SwingHeight) };
             }
             if (spec.Path == "roundhouse")
