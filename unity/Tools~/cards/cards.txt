@@ -77,15 +77,10 @@ shot thirty
 
 shot agincourt
   level agincourt
-  seed 3
-  start 45
-  frame pair
-  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
-  key 0.4 turn 78 9 2 aim 0 1.1 0 fov 42
-  key 0.8 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
-  key 6 turn 78 9 2 aim 0 1.1 0 fov 42
-  key 6.4 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
-  key 6.8 turn 40 12 3 aim 0 1.1 0 fov 42
+  seed 1
+  start 0.6
+  man number 61
+  key 0.1 turn 170 5 2.4 aim 0 1.7 0 fov 48
 
 shot cerignola
   level cerignola
