@@ -70,6 +70,51 @@ namespace Hacs.Sim.Tests
             return walk;
         }
 
+        /// <summary>
+        /// Eight French ordered back with seven English on them, 2 m before their line, `room` m of field behind it: how far back each man of theirs still on his feet stands from where he stood after
+        /// `seconds` (their leader aside), and how many of them struck a blow in the last half of it.
+        /// </summary>
+        private static (List<double> Back, int Struck) FallenBack(double room, double seconds)
+        {
+            CastSides cast = Levels.BattleOf("agincourt").Cast(Rng.Seeded(1));
+            var entries = new List<WorldEntry>();
+            foreach (BodyInputs inputs in cast["red"]) if (inputs.Mounted != true && entries.Count < 8) entries.Add(new WorldEntry { Inputs = inputs, Corner = "red" });
+            foreach (WorldEntry red in entries.GetRange(1, 7)) entries.Add(new WorldEntry { Inputs = BodyInputsClone.Of(red.Inputs), Corner = "blue" });
+            const double half = 40;
+            World world = Engine.Sim.CreateWorld(OrdersTool.T, entries, WorldContent.Load(OrdersTool.T).Given(new WorldOptions { Seed = 1, Arena = new Arena { HalfX = half, HalfZ = 20 } }));
+            double line = room - half;
+            // (The leader well aside: with him out his order would lapse.)
+            Engine.Sim.PlaceFighter(world.Fighters[0], line, -17);
+            for (int i = 1; i < 8; i++) Engine.Sim.PlaceFighter(world.Fighters[i], line, (i - 4) * 1.4);
+            for (int i = 8; i < 15; i++) Engine.Sim.PlaceFighter(world.Fighters[i], line + 2, (i - 11) * 1.4);
+            AiFns.KeepLeaders(Ai, world);
+            Fighter leader = world.Fighters[0];
+            Assert.That(CommandFns.GiveOrder(Ai, world, leader, "fallback", new double[] { 1, 0 }), Is.Not.Null);
+            var struck = new HashSet<double>();
+            RunOrders(world, leader, seconds, current =>
+            {
+                if (current.Time > seconds / 2) for (int i = 1; i < 8; i++) if (current.Fighters[i].Punch != null) struck.Add(i);
+            });
+            Assert.That(CommandFns.StandingOrder(world, "red"), Is.EqualTo("fallback"), "the order stands");
+            return (world.Fighters.GetRange(1, 7).FindAll(CommandFns.InStateToHear).Select(man => line - At(man)[0]).OrderBy(back => back).ToList(), struck.Count);
+        }
+
+        [Test]
+        public void ALineOrderedBackWithTheEnemyOnItGainsGroundToTheRear()
+        {
+            List<double> back = FallenBack(30, 20).Back;
+            Assert.That(back.Count, Is.GreaterThanOrEqualTo(3), "men of the line still in the fight");
+            Assert.That(back[back.Count / 2], Is.GreaterThan(1.5), "how far back they stand (m): " + string.Join(", ", back.Select(m => m.ToString("F1"))));
+        }
+
+        [Test]
+        public void AtTheFieldsEdgeTheyTurnAndFightThere()
+        {
+            (List<double> back, int struck) = FallenBack(4, 24);
+            Assert.That(back.All(m => m < 4), "nobody is off the field");
+            Assert.That(struck, Is.GreaterThanOrEqualTo(2), "of the seven, those who struck in the last half");
+        }
+
         [Test]
         public void HeStrikesTheEnemyWhoBarsHisWay([Values("advance", "wedge", "square", "fallback")] string kind)
         {
