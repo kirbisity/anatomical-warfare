@@ -205,12 +205,16 @@ namespace Hacs.Sim.Tests
                 Assert.That(C.CustomWeathersOf(map).ConvertAll(w => w["key"].Text()), Is.EqualTo(new[] { "dry", "rain" }), map);
                 // (the battle as it was fought before the ground had weathers: no weather in it. Dry, and the settled default, make the very same level)
                 string before = Deep(C.CustomLevelOf(Fought()).Level.Data);
-                Assert.That(Deep(C.CustomLevelOf(Fought(("weather", S("dry")))).Level.Data), Is.EqualTo(before), map + ": dry is the level it was");
+                // (dry says its name, which the picture reads and the simulation does not; nothing else differs)
+                LevelPlain was = C.CustomLevelOf(Fought()).Level.Data, now = C.CustomLevelOf(Fought(("weather", S("dry")))).Level.Data;
+                Assert.That(now.Keys.Count, Is.EqualTo(was.Keys.Count + 1), map + ": one key more, its weather's name");
+                foreach (string key in was.Keys) Assert.That(Deep(now[key]), Is.EqualTo(Deep(was[key])), map + ": dry is the level it was, " + key);
+                Assert.That(before, Is.Not.Empty);
                 LevelPlain settled = C.SettleBattle(Fought());
                 Assert.That(settled["weather"].Text(), Is.EqualTo("dry"), map + ": dry the default");
                 ScenarioLevel dry = C.CustomLevelOf(settled).Level;
                 Assert.That(dry.Data.Has("rules"), Is.False, map);
-                Assert.That(dry.Data.Has("weather"), Is.False, map);
+                Assert.That(dry.Data["weather"]["town"]["name"].Text(), Is.EqualTo("dry"), map);
                 ScenarioLevel rain = C.CustomLevelOf(C.SettleBattle(Fought(("weather", S("rain"))))).Level;
                 Assert.That(rain.Data["weather"]["town"]["name"].Text(), Is.EqualTo("rain"), map);
                 Assert.That(LevelWorld.RulesOf(rain.Rules, rain.Key).Rain, Is.True, map + ": the rule a matchlock's misfire reads (Ranged: world.Rules.Rain)");

@@ -561,8 +561,9 @@ namespace Hacs.Content
                 LevelPlain weather = battle["weather"].IsNullish ? LevelPlain.From(map["weathers"][0]["key"]) : battle["weather"];
                 entries.Add(("weather", LevelPlain.Object(("town", LevelPlain.Object(("name", weather))))));
             }
-            // (Unity's own, 12-25: a ground of DryOrRain says its weather only when it is not its dry day, so a battle on it is the level it was before)
-            else if (battle["weather"].Kind == LevelPlain.Kinds.String && battle["weather"].Text() == RainKey && CustomWeathersOf(PropertyKey(battle["map"])).Count > 0)
+            // (Unity's own, 12-25: a ground of DryOrRain says the weather picked on it as the others do, its dry day too (the menu's tests: the weather chosen is
+            // the bout's). A name only: nothing in the simulation reads it, so a dry battle is fought as before; a battle with no weather says none, as before)
+            else if (battle["weather"].Kind == LevelPlain.Kinds.String && CustomWeathersOf(PropertyKey(battle["map"])).Count > 0)
                 entries.Add(("weather", LevelPlain.Object(("town", LevelPlain.Object(("name", battle["weather"]))))));
             // (Unity's own, 12-25, the coordinator's word: a custom battle's rain is the simulation's rain, the rule the battle cards set: wet matches. Until
             // now the weather was a name only the picture read, the canal town's Showers too. No mud, no sight: the simulation knows neither from the weather)
