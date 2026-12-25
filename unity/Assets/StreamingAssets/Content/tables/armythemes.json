@@ -80,21 +80,21 @@
             "top": "#c4c0b6"
           },
           "5": {
-            "armor.cloth": "#2b4a80",
-            "armor.cloth2": "#b3161b",
-            "head.coif": "#2b4a80",
-            "head.trim": "#b3161b",
-            "top": "#22396a"
+            "armor.cloth": "#1f2d52",
+            "armor.cloth2": "#8e1c20",
+            "head.coif": "#1f2d52",
+            "head.trim": "#8e1c20",
+            "top": "#1a2542"
           }
         }
       },
       "bayara": {
         "designs": {
           "3": {
-            "armor.cloth": "#d9a524",
-            "armor.cloth2": "#b88719",
-            "head.coif": "#d9a524",
-            "top": "#be8c1a"
+            "armor.cloth": "#b88a26",
+            "armor.cloth2": "#94701e",
+            "head.coif": "#b88a26",
+            "top": "#98741f"
           }
         }
       }
@@ -310,9 +310,9 @@
       },
       "banners": {
         "label": "Yellow, white and blue banners",
-        "field": "#d9a524",
-        "accent": "#2b4a80",
-        "sign": "#d9a524",
+        "field": "#b88a26",
+        "accent": "#1f2d52",
+        "sign": "#b88a26",
         "kinds": {
           "bannerArmour": {
             "designs": {
@@ -323,21 +323,21 @@
                 "top": "#c4c0b6"
               },
               "5": {
-                "armor.cloth": "#2b4a80",
-                "armor.cloth2": "#b3161b",
-                "head.coif": "#2b4a80",
-                "head.trim": "#b3161b",
-                "top": "#22396a"
+                "armor.cloth": "#1f2d52",
+                "armor.cloth2": "#8e1c20",
+                "head.coif": "#1f2d52",
+                "head.trim": "#8e1c20",
+                "top": "#1a2542"
               }
             }
           },
           "bayara": {
             "designs": {
               "3": {
-                "armor.cloth": "#d9a524",
-                "armor.cloth2": "#b88719",
-                "head.coif": "#d9a524",
-                "top": "#be8c1a"
+                "armor.cloth": "#b88a26",
+                "armor.cloth2": "#94701e",
+                "head.coif": "#b88a26",
+                "top": "#98741f"
               }
             }
           }
@@ -345,22 +345,22 @@
       },
       "redBanners": {
         "label": "The red banners",
-        "field": "#b0262a",
+        "field": "#8c2428",
         "accent": "#e6e1d4",
-        "sign": "#b0262a",
+        "sign": "#8c2428",
         "kinds": {
           "bannerArmour": {
             "paint": {
               "armor.cloth": "field",
               "head.coif": "field",
-              "top": "#962024"
+              "top": "#781e22"
             }
           },
           "bayara": {
             "paint": {
               "armor.cloth": "field",
               "head.coif": "field",
-              "top": "#962024"
+              "top": "#781e22"
             }
           }
         }
@@ -1309,8 +1309,8 @@
           },
           {
             "name": "ochre",
-            "from": "#a68346",
-            "to": "#b89758"
+            "from": "#7f6029",
+            "to": "#94733a"
           },
           {
             "name": "dark madder",
@@ -1337,8 +1337,8 @@
           },
           {
             "name": "ochre",
-            "from": "#a68346",
-            "to": "#b89758"
+            "from": "#7f6029",
+            "to": "#94733a"
           }
         ],
         "tunic": ["#66272b", "#e6dec8"],
