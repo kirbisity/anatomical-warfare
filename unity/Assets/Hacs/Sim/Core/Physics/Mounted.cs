@@ -418,6 +418,14 @@ namespace Hacs.Sim.Physics
                 }
                 // (A hoof on the ground stays there as the body rises over it, pitches, and crouches or lands from a jump: the leg is longer or shorter.)
                 if (horse.State == "up" && !flying) hoof[1] -= horse.Bob + horse.Pitch * hoof[0] + (HorseLift(horse) ?? 0);
+                // (Nor is it swung along and across the ground as the barrel pitches and rocks above it: HorsePoint turns it about the barrel, some 3 cm at a walk.)
+                if (horse.State == "up" && !flying && !SpecRobot(horse))
+                {
+                    double under = hoof[1] - 0.76 * W;
+                    hoof[0] += under * horse.Pitch;
+                    hoof[1] += hoof[2] * horse.Rock;
+                    hoof[2] -= under * horse.Rock;
+                }
                 // The knee bends forward on a foreleg, the hock back on a hind leg.
                 // (Standing, it bears on straight legs: the shoulder blade and the hip carry the leg's head up over its hoof, where a stride wants it low to reach out from. Drawn from the low joint a
                 // leg of these lengths stood with its knee half bent, as in mid-stride.)
