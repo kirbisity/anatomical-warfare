@@ -1451,10 +1451,7 @@
         },
         {
           "key": "lamellar",
-          "designs": [
-            3,
-            4
-          ],
+          "designs": [3, 4],
           "name": "Ming iron lamellar — iron douli",
           "blurb": {
             "en": "Iron plates laced in rows, under the brimmed iron hat. A design older than the dynasty, every plate on the outside where anyone could check it. A border soldier might wear his grandfather’s.\nWith nothing hidden to steal, the quartermaster saved on the laces. Cheap cord rotted in the rainy season.\nKorea, 1593. Ming soldiers met Japanese swordsmen in the spring mud, and the sodden laces gave way.",
