@@ -3896,7 +3896,7 @@
         "movement": "good",
         "fists": "bare",
         "sidearm": "wakizashi",
-        "picked": [0, 1, 2],
+        "picked": [0, 1, 2, 0, 1, 2, 0, 1, 2, 5, 6],
         "extraMass": 0.11,
         "protection": {
           "blunt": 0.5,
@@ -4046,6 +4046,56 @@
               "kind": "jingasa",
               "color": "#22382a",
               "gold": "#d6a743"
+            },
+            "feet": {
+              "kind": "tabi",
+              "color": "#1a1b22"
+            }
+          },
+          {
+            "label": "Black, headband",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#33383f"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#33383f"
+            },
+            "armor": {
+              "kind": "okegawa",
+              "color": "#16161a",
+              "lace": "#23304f",
+              "gold": "#d6a743"
+            },
+            "head": {
+              "kind": "hachimaki",
+              "color": "#e0d8c4"
+            },
+            "feet": {
+              "kind": "tabi",
+              "color": "#1a1b22"
+            }
+          },
+          {
+            "label": "Russet, headband",
+            "top": {
+              "kind": "longsleeve",
+              "color": "#4a3f2e"
+            },
+            "bottom": {
+              "kind": "pants",
+              "color": "#4a3f2e"
+            },
+            "armor": {
+              "kind": "okegawa",
+              "color": "#5a2f1e",
+              "lace": "#1a1a1d",
+              "gold": "#d6a743"
+            },
+            "head": {
+              "kind": "hachimaki",
+              "color": "#d8cfb8"
             },
             "feet": {
               "kind": "tabi",

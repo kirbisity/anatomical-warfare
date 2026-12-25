@@ -27,7 +27,8 @@ def build(kit):
     return Mesh.join([Mesh.join(one(kit, side, t)).named(t + 'Leg') for side, t in ((1, 'l'), (-1, 'r'))])
 
 
-def one(kit, side, t):
+def one(kit, side, t, splints=SPLINTS, sewn=True, wide=9.5, heads='gilt'):
+    """`splints`: where they lie (degrees round); `sewn`: joined by mail; `wide`: half a splint's width (degrees); `heads`: the rivets' zone."""
     S, k, bone = outline(kit, t), kit.k, B[t + 'Shin']
     top = lambda a: TOP - .012 * np.clip(np.cos(r_(a)), 0, 1) ** 2
     G = tube_plate(kit, S, side, top, FOOT + (0 if kit.near else .025), -180, 180, 0, bone, kit.pick([0, .03, .25, .5, .75, .97, 1], [0, .5, 1], 2), kit.pick(18, 7, 4), zone='sleeve', wrap=True)
@@ -35,13 +36,13 @@ def one(kit, side, t):
     if not kit.near:
         P = tube_plate(kit, S, side, lambda a: top(a) + .012, FOOT - .02, -70, 105, kit.pick(0, .0085, .013), bone, 2, kit.pick(None, 4, 3), zone='lacquer')
         return parts + P.parts
-    M = tube_plate(kit, S, side, lambda a: top(a) + .014, FOOT - .022, -72, 104, .0016, bone, 5, 13, zone='mail', bare=('top', 'foot', 'left', 'right'))
-    parts += M.parts
-    for a in SPLINTS:
+    M = sewn and tube_plate(kit, S, side, lambda a: top(a) + .014, FOOT - .022, -72, 104, .0016, bone, 5, 13, zone='mail', bare=('top', 'foot', 'left', 'right'))
+    parts += M.parts if sewn else []
+    for a in splints:
         long = .010 if abs(a) < 45 else .016
-        hump = lambda x, v, a=a: .0056 + .0018 * (1 - np.clip(np.abs(x - a) / 9.5, 0, 1) ** 2)
-        P = tube_plate(kit, S, side, lambda x, e=long: top(x) + e, FOOT - .016 - long * .4, a - 9.5, a + 9.5, hump, bone, [0, .03, .5, .97, 1], 4, zone='lacquer', thick=.0022)
-        P.rivets([(q, c) for q in (.95, 3.05) for c in (1.5,)], .0022, 'gilt')
+        hump = lambda x, v, a=a: .0056 + .0018 * (1 - np.clip(np.abs(x - a) / wide, 0, 1) ** 2)
+        P = tube_plate(kit, S, side, lambda x, e=long: top(x) + e, FOOT - .016 - long * .4, a - wide, a + wide, hump, bone, [0, .03, .5, .97, 1], 4, zone='lacquer', thick=.0022)
+        P.rivets([(q, c) for q in (.95, 3.05) for c in (1.5,)], .0022, heads)
         parts += P.parts
     # the ties: two turns of blue cord, a knot and two ends at the outside before
     for y, r in ((.100, .0046), (.335, .0042)):

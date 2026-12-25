@@ -187,6 +187,8 @@ namespace Hacs.Viewer
                 int by = roles[t].IndexOf('*');
                 float share = by < 0 ? 1f : float.Parse(roles[t].Substring(by + 1), System.Globalization.CultureInfo.InvariantCulture);
                 R128Color c = palette?.Get(by < 0 ? roles[t] : roles[t].Substring(0, by));
+                // ("#cfc6ae": a colour of the kit's own, whoever wears it)
+                if (roles[t][0] == '#' && ColorUtility.TryParseHtmlString(roles[t], out Color own)) { tints[t] = LookColor.ToLinear((Vector4)own); continue; }
                 tints[t] = roles[t] == "corner" ? LookColor.ToLinear((Vector4)(Color)info.CornerColour) : c == null ? Vector4.one : LookColor.ToLinear(new Vector4((float)c.R, (float)c.G, (float)c.B, 1f));
                 if (by >= 0 && c != null) tints[t] = new Vector4(tints[t].x * share, tints[t].y * share, tints[t].z * share, tints[t].w);
             }

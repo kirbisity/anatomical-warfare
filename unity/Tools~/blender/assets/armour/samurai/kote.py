@@ -70,7 +70,8 @@ def cap(kit, U, side, h, a, out):
     return pivot + np.stack([q[:, 0] * (1 - .06 * share), q[:, 1] * co + side * q[:, 2] * s, side * (side * q[:, 2] * co - q[:, 1] * s)], 1)
 
 
-def one(kit, side, t):
+def one(kit, side, t, upper=(38, 66, 94, 122, 150), fore=(12, 40, 68, 96, 124, 152), sewn=True, wide=9.5, lace='cloth'):
+    """`upper`, `fore`: where the splints lie (degrees round); `sewn`: mail between them; `wide`: half a forearm splint's width (degrees); `lace`: the wrist tie's zone."""
     k = kit.k
     U, F = arm(kit, t)
     L = U.limb.length
@@ -94,7 +95,7 @@ def one(kit, side, t):
     way = unit(g - g.mean(1, keepdims=True)).reshape(-1, 3)
     m = face_out(sheet(g.reshape(-1, 3), len(y), cols, weigh(kit, t, y, cols), 'sleeve', wrap=True), way)
     # the mail sewn on it: over the shoulder's outside, round the elbow's, and down between the splints
-    if not kit.far:
+    if sewn and not kit.far:
         c = np.degrees(np.angle(np.exp(1j * r_(np.repeat(np.tile((az + 180 / cols), len(y) - 1), 2) - 95))))
         mid = np.repeat(np.repeat((y[:-1] + y[1:]) / 2 / k, cols), 2)
         l = L / k
@@ -104,22 +105,22 @@ def one(kit, side, t):
     if kit.far:
         return parts
     iron = []
-    up, fore = B[t + 'UpperArm'], B[t + 'Forearm']
+    up, on = B[t + 'UpperArm'], B[t + 'Forearm']
     if not kit.near:
-        iron += tube_plate(kit, F, side, .060, .205, 30, 165, .0045, fore, 2, 4, zone='lacquer').parts
+        iron += tube_plate(kit, F, side, .060, .205, 30, 165, .0045, on, 2, 4, zone='lacquer').parts
         return parts + [Mesh.join(iron).named(t + 'Arm')]
-    hump = lambda a: (lambda x, v: .0046 + .0018 * (1 - np.clip(np.abs(x - a) / 11, 0, 1) ** 2))
-    for a in (38, 66, 94, 122, 150):
+    hump = lambda a: (lambda x, v: .0046 + .0018 * (1 - np.clip(np.abs(x - a) / (wide + 1.5), 0, 1) ** 2))
+    for a in upper:
         P = tube_plate(kit, U, side, .150 - .004 * abs(a - 94) / 56, .226 + .002 * abs(a - 94) / 56, a - 10.5, a + 10.5, hump(a), up, [0, .05, .95, 1], 4, zone='lacquer', thick=.002)
         P.rivets([(1, 1.5)], .0019, sides=4)
         iron += P.parts
-    for a in (12, 40, 68, 96, 124, 152):
-        P = tube_plate(kit, F, side, .058 + .006 * abs(a - 82) / 70, .206, a - 9.5, a + 9.5, hump(a), fore, [0, .03, .5, .97, 1], 4, zone='lacquer', thick=.002)
+    for a in fore:
+        P = tube_plate(kit, F, side, .058 + .006 * abs(a - 82) / 70, .206, a - wide, a + wide, hump(a), on, [0, .03, .5, .97, 1], 4, zone='lacquer', thick=.002)
         P.rivets([(1, 1.5), (3, 1.5)], .0020, sides=4)
         iron += P.parts
     # a gilt-headed plate over the elbow's point
     from joint import Round
-    R = Round(kit, kit.body.bind[fore][:3, 3], -(kit.body.bind[fore][:3, 0] + kit.body.bind[up][:3, 0]), -(kit.body.bind[fore][:3, 1] + kit.body.bind[up][:3, 1]), .046 * k, np.array([(-60, .078), (0, .0790), (60, .078)]) * [1, k], square=2.4)
+    R = Round(kit, kit.body.bind[on][:3, 3], -(kit.body.bind[on][:3, 0] + kit.body.bind[up][:3, 0]), -(kit.body.bind[on][:3, 1] + kit.body.bind[up][:3, 1]), .046 * k, np.array([(-60, .078), (0, .0790), (60, .078)]) * [1, k], square=2.4)
     w = kit.mix(t + 'UpperArm', t + 'Forearm', .4)
     P = R.lame(lambda q: -40 * np.sqrt(np.clip(1 - q ** 2, .02, 1)), lambda q: 40 * np.sqrt(np.clip(1 - q ** 2, .02, 1)), 0, w, 9, 6, wide=.62, zone='lacquer', thick=.002)
     P.rivets([(2.5, 4)], .0036)
@@ -130,6 +131,6 @@ def one(kit, side, t):
         p = F.point(np.full(15, (.217 + d) * k), turned(r_(a), side), .0045 * k)
         n = unit(F.outward(p))
         W = np.zeros((16, kit.bones))
-        W[:, fore] = 1
-        iron.append(border(rope(np.concatenate([p, p[:1]]), np.concatenate([n, n[:1]]), .0036, W, 'cloth', pitch=.028)))
+        W[:, on] = 1
+        iron.append(border(rope(np.concatenate([p, p[:1]]), np.concatenate([n, n[:1]]), .0036, W, lace, pitch=.028)))
     return parts + [Mesh.join(iron).named(t + 'Arm')]

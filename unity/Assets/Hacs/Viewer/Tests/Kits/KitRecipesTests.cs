@@ -108,6 +108,47 @@ namespace Hacs.Viewer.Tests
             Assert.That(ways.Count, Is.GreaterThanOrEqualTo(6));
         }
 
+        /// <summary>An ashigaru has one mark, his side's, the same on his hat as on his breast, and few men a back flag; a gunner's gear goes with the gun.</summary>
+        [TestCase("disc", "disc")]
+        [TestCase("hollyhock", "leaves")]
+        [TestCase("prayer", "ring")]
+        [TestCase(null, "bishi")]
+        public void AnAshigaruHasHisLordsMark(string crest, string mark)
+        {
+            KitRecipe recipe = KitRecipes.All["AshigaruSpear"];
+            int flags = 0;
+            for (int i = 0; i < 400; i++)
+            {
+                string[] off = KitRecipes.MarksOff(recipe, crest, "Ii Naomasa " + i, false);
+                foreach (string part in off) Assert.That(Array.IndexOf(recipe.Parts, part), Is.InRange(0, 23), part);
+                string[] marks = recipe.Parts.Where(p => p.Contains("mon.") && !off.Contains(p)).ToArray();
+                Assert.That(marks, Is.EquivalentTo(new[] { "mon." + mark, "helmet.mon." + mark }));
+                if (!off.Contains("sashimono")) flags++;
+            }
+            Assert.That(flags, Is.InRange(25, 80));
+            Assert.That(KitRecipes.MarksOff(recipe, crest, "Ii Naomasa", true), Has.No.Member("sashimono"), "who leads has his flag");
+            Assert.That(KitRecipes.MarksOff(KitRecipes.All["MingGarrison"], crest, "Wang Da", false), Is.Null);
+            Assert.That(KitRecipes.Armed("AshigaruSpear", "matchlock"), Is.EqualTo("AshigaruGun"));
+            Assert.That(KitRecipes.Armed("AshigaruSpear", "yari"), Is.EqualTo("AshigaruSpear"));
+            Assert.That(KitRecipes.Armed(null, "matchlock"), Is.Null);
+        }
+
+        /// <summary>The tosei gusoku accepted on 12-23 is in the family as it was shipped, part for part and point for point.</summary>
+        [Test]
+        public void TheAcceptedSamuraiIsAsHeWas([ValueSource(nameof(Levels))] string level)
+        {
+            KitFile was = Whole(level, "SamuraiTosei"), whole = Whole(level, KitRecipes.Japan), now = whole.Only("SamuraiTosei", was.Parts);
+            Assert.That(now.Parts, Is.EqualTo(was.Parts));
+            Assert.That(now.Triangles, Is.EqualTo(was.Triangles));
+            double Sum(KitFile k, string part)
+            {
+                double sum = 0;
+                for (int t = 0; t < k.Index.Length; t++) if (k.Parts[k.Part[k.Index[t]]] == part) sum += k.Position[k.Index[t] * 3] + 3 * k.Position[k.Index[t] * 3 + 1] + 7 * k.Position[k.Index[t] * 3 + 2];
+                return sum;
+            }
+            foreach (string part in was.Parts) Assert.That(Sum(now, part), Is.EqualTo(Sum(was, part)).Within(1e-3), part);
+        }
+
         [Test]
         public void TheGarrisonWearsNoIron()
         {

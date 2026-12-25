@@ -85,7 +85,8 @@ namespace Hacs.Content
             bool ashigaru = rank == "ashigaru";
             if (style == "spear") style = "yari";
             BodyInputs b = VaryCharacter(ashigaru ? Preset("spear") : Preset("samurai"), random, "male");
-            string kind = ashigaru ? "ashigaru" : PickOne(new[] { "samurai", "samuraiTosei" }, random);
+            // (every fight that calls this is of 1550 to 1600: no ō-yoroi, the source's other pick, which was three centuries old by then; the draw is still made)
+            string kind = ashigaru ? "ashigaru" : PickOne(new[] { "samuraiTosei", "samuraiTosei" }, random);
             string name = PickOne(new[] { "Ii", "Honda", "Shimazu", "Kobayakawa", "Ōtani", "Ukita", "Kuroda", "Hosokawa", "Katō", "Fukushima", "Konishi", "Sanada" }, random) + " "
                 + PickOne(new[] { "Naomasa", "Tadakatsu", "Yoshihiro", "Hideaki", "Yoshitsugu", "Hideie", "Nagamasa", "Tadaoki", "Kiyomasa", "Masanori", "Yukimura", "Takatora" }, random);
             double design = Outfits.RandomDesign(_t, kind, random);

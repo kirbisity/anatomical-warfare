@@ -1341,7 +1341,7 @@
       }
     },
     "okegawa": {
-      "note": "suneate as kote 2.5, haidate 0.95, suneate 0.9 weighed (Royal Armouries, the gusoku by Munesada); do, sode and kusazuri estimated from a whole of 18-25",
+      "note": "the ashigaru's munition armour as modelled (Tools~ samurailine, photographs 17 and 19): do of seven riveted lames, seven tassets of four lames to a third of the thigh, five narrow splints on the outside of each forearm, four before each shin, nothing on the upper arm. Whole about 7 kg without the hat, an estimate; kote and suneate thinner than the pair weighed by the Royal Armouries (gusoku by Munesada, 2.5 and 0.9)",
       "places": {
         "trunk": {
           "kg": 4.5,
@@ -1353,28 +1353,34 @@
           "cover": 0.9
         },
         "forearm": {
-          "kg": 0.8,
+          "kg": 0.6,
           "mm": 0.9,
           "metal": "poorIron",
-          "overlap": 0.6,
-          "backing": "quilt",
-          "backingMm": 1.5
-        },
-        "hips": {
-          "kg": 1.2,
-          "mm": 0.7,
-          "metal": "poorIron",
-          "overlap": 1.2,
-          "cover": 0.5
-        },
-        "shank": {
-          "kg": 0.75,
-          "mm": 0.9,
-          "metal": "poorIron",
-          "overlap": 0.6,
           "backing": "quilt",
           "backingMm": 1.5,
-          "cover": 0.6
+          "cover": 0.45
+        },
+        "hips": {
+          "kg": 1.0,
+          "mm": 0.8,
+          "metal": "poorIron",
+          "overlap": 1.2,
+          "cover": 0.75
+        },
+        "thigh": {
+          "kg": 0.5,
+          "mm": 0.8,
+          "metal": "poorIron",
+          "overlap": 1.2,
+          "cover": 0.3
+        },
+        "shank": {
+          "kg": 0.65,
+          "mm": 0.9,
+          "metal": "poorIron",
+          "backing": "quilt",
+          "backingMm": 1.5,
+          "cover": 0.4
         }
       }
     },

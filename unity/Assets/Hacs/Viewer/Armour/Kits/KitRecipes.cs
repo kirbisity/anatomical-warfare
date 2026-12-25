@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -16,6 +17,8 @@ namespace Hacs.Viewer
         public double Most;
         /// <summary>How much lighter or darker than its dye a man's cloth may be: washed, weathered, new (<see cref="KitRecipes.Wear"/>).</summary>
         public float Weathered;
+        /// <summary>How much brighter (linear) than his dye its first tint is worn (0: as dyed): lacing, narrow cords over dark lacquer, is lost in shade (<see cref="KitShelf.LiftOf"/>).</summary>
+        public float Lift;
     }
 
     /// <summary>
@@ -39,6 +42,12 @@ namespace Hacs.Viewer
         /// </summary>
         public const string Euro = "EuroFamily";
 
+        /// <summary>
+        /// The Japanese of about 1550 to 1615 (the owner, 12-25: "also work on samurai gear from the reference images, same method"; Tools~/blender/assets/armour/samurailine/family.py). The tosei gusoku
+        /// accepted on 12-23 is in it unchanged, part for part; the ashigaru's munition armour beside it.
+        /// </summary>
+        public const string Japan = "SamuraiFamily";
+
         private static readonly string[]
             Curtain = { "helmet.nape", "helmet.lCheek", "helmet.rCheek" }, ClosedCurtain = { "helmet.nape", "helmet.lFold", "helmet.rFold" }, Skirts = { "skirt.lFront", "skirt.rFront", "skirt.lBack", "skirt.rBack", "skirt.lining" },
             Neckcloth = { "scarf", "scarf.ends" }, Wraps = { "lWrap", "rWrap" }, LegCloths = { "lLeg", "rLeg" }, Boots = { "lBoot", "rBoot" },
@@ -55,6 +64,55 @@ namespace Hacs.Viewer
         private static readonly string[][] AtTheBelt = { new[] { "purse", "knife", "purse+knife", "" }, new[] { "belt", "belt", "hipBelt" } };
 
         private static readonly string[] MingRoles = { "cloth", "top", "cloth2", "cloth*0.45" }, QingRoles = { "cloth", "top", "leather", "cloth2" };
+
+        // ---- the Japanese
+        private static readonly string[]
+            Munition = { "do.okegawa", "do.straps", "do.cords", "tasset.front", "tasset.lFront", "tasset.rFront", "tasset.lSide", "tasset.rSide", "tasset.lBack", "tasset.rBack" },
+            Lackey = { "robe", "sash.plain", "lArm.plain", "rArm.plain", "trousers.plain", "lGaiter", "rGaiter", "lSandal", "rSandal" };
+        /// <summary>His lacing, his clothes, his sash and cords, his lord's lacquer.</summary>
+        private static readonly string[] AshigaruRoles = { "lace", "top", "#cfc6ae", "armor" };
+
+        /// <summary>What every samurai has under and round his do, whichever that is: the accepted harness's own (SamuraiTosei), 1590 to 1600.</summary>
+        private static readonly string[] Harness =
+        {
+            "lHand", "rHand", "lShoulder", "rShoulder", "skirt.front", "skirt.lFront", "skirt.rFront", "skirt.lSide", "skirt.rSide", "skirt.lBack", "skirt.rBack", "lThighGuard", "rThighGuard", "lArm", "rArm", "lLeg", "rLeg",
+            "sash", "sleeves", "trousers", "lBoot", "rBoot",
+        };
+        private static readonly string[] SamuraiRoles = { "lace", "top", "cloth2", "armor" };
+        /// <summary>(as his own kit's lacing is lit, KitShelf.LiftOf)</summary>
+        private static KitRecipe Samurai(params string[] his) => new KitRecipe { File = Japan, Roles = SamuraiRoles, Parts = his.Concat(Harness).ToArray(), Lift = 2.2f };
+
+        /// <summary>A recipe on the accepted samurai's harness: its closed hands, and what is hidden of the man under it, are his.</summary>
+        public static bool IsSamurai(string kit) => kit != null && All.TryGetValue(kit, out KitRecipe recipe) && recipe.File == Japan && Array.IndexOf(recipe.Parts, "sleeves") >= 0;
+
+        /// <summary>A lord's marks, painted on the breast and on a hat: a man wears his side's alone (<see cref="MarksOff"/>).</summary>
+        private static readonly string[] Marks = { "bishi", "disc", "ring", "leaves" };
+        private const int FlagEvery = 8;
+
+        private static KitRecipe Ashigaru(params string[] his)
+        {
+            bool hat = his.Contains("helmet.jingasa");
+            return new KitRecipe
+            {
+                File = Japan, Roles = AshigaruRoles, Weathered = 0.14f, Lift = 1.6f,
+                Parts = his.Append("sashimono").Concat(Marks.Select(m => "mon." + m)).Concat(hat ? Marks.Select(m => "helmet.mon." + m) : new string[0]).Concat(Munition).Concat(Lackey).ToArray(),
+            };
+        }
+
+        /// <summary>
+        /// Of the marks and the back flag in his recipe, those he has not: every mark but his side's (<paramref name="mark"/>: the crest its theme gives it, armythemes.json), and the flag but on
+        /// one man in eight and on who leads, or no one could see over the ranks before him. Null for a recipe without them.
+        /// </summary>
+        public static string[] MarksOff(KitRecipe recipe, string mark, string man, bool leads)
+        {
+            if (Array.IndexOf(recipe.Parts, "mon.bishi") < 0) return null;
+            string his = mark == "disc" ? "disc" : mark == "hollyhock" ? "leaves" : mark == "prayer" ? "ring" : "bishi";
+            bool flag = leads || Number(man, 40) % FlagEvery == 0;
+            return recipe.Parts.Where(p => p == "sashimono" ? !flag : (p.StartsWith("mon.", StringComparison.Ordinal) || p.StartsWith("helmet.mon.", StringComparison.Ordinal)) && !p.EndsWith("." + his, StringComparison.Ordinal)).ToArray();
+        }
+
+        /// <summary>The recipe of a man with this fighting style: a gunner has his cartridge box, flask and match where a spearman has his rations.</summary>
+        public static string Armed(string kit, string style) => style != "matchlock" ? kit : kit == "AshigaruSpear" ? "AshigaruGun" : kit == "AshigaruBare" ? "AshigaruBareGun" : kit;
 
         /// <summary>By the kit's name (KitShelf.Wearers).</summary>
         public static readonly Dictionary<string, KitRecipe> All = new Dictionary<string, KitRecipe>
@@ -83,6 +141,15 @@ namespace Hacs.Viewer
             // (the continental crossbowman's, its sleeve heads stuffed out: photographs 57, 59, 71; a third of the Gascons at Cerignola)
             { "JackPuffed", Foot(Sallet, Gear, Jack, new[] { "jack.laces", "quilt.collar", "lSleeve.puff", "rSleeve.puff" }, Legs) },
             { "JackCape", Foot(Kettle, Gear, new[] { "quilt.cape" }, Jack, new[] { "jack.laces" }, Quilted, Legs) },
+            // ---- the Japanese
+            { "AshigaruSpear", Ashigaru("helmet.jingasa", "gear.rations") },
+            { "AshigaruGun", Ashigaru("helmet.jingasa", "gear.box", "gear.flask", "gear.match") },
+            { "AshigaruBare", Ashigaru("hat.band", "gear.rations") },
+            { "AshigaruBareGun", Ashigaru("hat.band", "gear.box", "gear.flask", "gear.match") },
+            // (the samurai of 1575 to 1600 beside the accepted one: a ridged bowl and a do sewn in spaced lacing; a plain head-shaped bowl and a riveted do; a ridged bowl with antlers over the accepted do)
+            { "SamuraiSuji", Samurai("helmet.suji", "helmet.neck", "helmet.crest.crescent", "helmet.mask", "do.nuinobe", "do.straps", "do.cords") },
+            { "SamuraiZunari", Samurai("helmet.zunari", "helmet.neck", "helmet.crest.sun", "helmet.mask", "do.okegawa", "do.straps", "do.cords") },
+            { "SamuraiAntlers", Samurai("helmet.suji", "helmet.nape", "helmet.crest.antlers", "helmet.mask", "cuirass") },
         };
 
         private static KitRecipe Foot(params string[][] parts)
