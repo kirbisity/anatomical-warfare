@@ -6,7 +6,7 @@ import numpy as np
 from core import nearest_on, smooth, unit
 
 R = .0050                         # a head's radius (m)
-PLATE, CELL, DOTS = (.050, .055), (.032, .036), (.066, .0385)      # what a plate, a step and a row, and a staggered step are to the game's shader (HacsKitSurf.hlsl)
+PLATE, CELL, DOTS = (.050, .055), (.032, .036), (.042, .0425)      # what a plate, a step and a row, and a staggered step are to the game's shader (HacsKitSurf.hlsl)
 
 
 class Lattice:

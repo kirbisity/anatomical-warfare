@@ -111,7 +111,9 @@ THIGHS = [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c
 
 def covers():
     out = {c: TRUNK for c in ('coat', 'coat.padded', 'coat.plain', 'coat.boxed', 'coat.dense', 'coat.vest')}
-    out.update({'sleeves': ARMS, 'robe.sleeves': ARMS, 'robe': [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c in (('lThigh', -.2, .88, -45, 140, 'all'), ('rThigh', -.2, .88, -140, 45, 'all'))], 'skirt.lining': THIGHS})
+    out.update({'sleeves': ARMS, 'robe.sleeves': ARMS, 'robe': [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c in (('lThigh', -.2, .80, -45, 140, 'all'), ('rThigh', -.2, .80, -140, 45, 'all'),
+        # (and his knees before: loose trousers, which came through it as he walked)
+        ('lThigh', .80, 1.10, -80, 125, 'all'), ('rThigh', .80, 1.10, -125, 80, 'all'), ('lShin', -.12, .26, -95, 130, 'all'), ('rShin', -.12, .26, -130, 95, 'all'))], 'skirt.lining': THIGHS})
     for t in 'lr':
         out[t + 'Sleeve.long'] = [c for c in ARMS if c['bone'][0] == t]
         out[t + 'Boot'] = R_((t + 'Shin', .34, 1.05), (t + 'Foot', -.4, 1.4))
@@ -204,8 +206,8 @@ def riveted(name, a, rivets, kit, near):
         w = np.take_along_axis(W, top, 1)
         a = joined(a, lattice.heads(P, N, np.where(w > 0, top, 0), w / w.sum(1, keepdims=True), r, sway, ZONES.index('stud')))
     lone = [ZONES.index(z) for z in ('riveted', 'riveted_boxed')]
-    if not L.staggered:
-        a['zone'][a['zone'] == lone[0]] = lone[1]
+    a['zone'][a['zone'] == lone[0]] = ZONES.index('riveted_apart') if L.staggered else lone[1]
+    lone.append(ZONES.index('riveted_apart'))
     return lattice.laid(a, L, lone, ZONES.index('plates'))
 
 

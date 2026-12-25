@@ -13,8 +13,8 @@ def sleeve_r(kit, t, y, az):
     at = np.full(len(az), y)
     out = 1 if t == 'l' else -1
     e = y - U.length
-    full = .013 * smooth(.06, .20, y / k) * smooth(.150, .085, e / k) - .024 * smooth(.075, .025, y / k) - .006 * smooth(.10, .04, y / k) * np.clip(-np.sin(az) * out, 0, 1)
-    fold = (.0034 * np.sin(y * 62 + 2.2 * np.sin(az)) + .0020 * np.sin(y * 105 + az * 2)) * smooth(.10, .20, y) * smooth(.155, .10, e / k) if kit.near else 0
+    full = .013 * smooth(.06, .20, y / k) * smooth(.108, .060, e / k) - .024 * smooth(.075, .025, y / k) - .006 * smooth(.10, .04, y / k) * np.clip(-np.sin(az) * out, 0, 1)
+    fold = (.0034 * np.sin(y * 62 + 2.2 * np.sin(az)) + .0020 * np.sin(y * 105 + az * 2)) * smooth(.10, .20, y) * smooth(.112, .075, e / k) if kit.near else 0
     # (one line through the elbow: the two bones' outlines run into each other over a hand's breadth)
     near = float(np.exp(-(e / (.045 * k)) ** 2)) * .5
     if y < U.length:
@@ -143,6 +143,8 @@ def shoe(kit, side, t):
     lift = .008 * k * smooth(.75, 1.02, u) ** 1.6
     half = keyed([(0, .0004), (.008, .014), (.03, .025), (.07, .032), (.2, .036), (.42, .037), (.68, .048), (.84, .043), (.96, .025), (1, .0004)], u, True) * k
     top = keyed([(0, .062), (.05, .092), (.16, .112), (.30, .108), (.45, .080), (.62, .062), (.80, .048), (.94, .032), (1, .014)], u, True) * k
+    if not kit.near:                  # (a blunt toe and heel: drawn to a point they were daggers)
+        half, top = np.maximum(half, .021 * k), np.maximum(top, .026 * k)
     bend = -.010 * k * side * smooth(.3, 1, u)
     a = np.arange(cols) * 2 * np.pi / cols
     ca, sa = np.cos(a), np.sin(a)

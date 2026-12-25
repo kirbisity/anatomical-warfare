@@ -12,6 +12,8 @@ namespace Hacs.Viewer
         public const int Hemp = 11;
         /// <summary>A brigandine's heads as they draw its plates (the owner, 12-25): in full rows and half rows, straight under each other.</summary>
         public const int Boxed = 13;
+        /// <summary>Heads 42 mm apart, every row half a step on from the last.</summary>
+        public const int Apart = 14;
         /// <summary>A soldier's iron: black from the forge, rubbed bright on its rims, rusted in patches where rain stands.</summary>
         public const int OldIron = 12;
         /// <summary>The colour a stud takes: gilt, or white metal by the man.</summary>
@@ -62,6 +64,8 @@ namespace Hacs.Viewer
                 case "riveted": return Of(0, 1, 1, 1, 0, 0.9f, Rivets);
                 // (a full row, a half row under it: one plate, one box; the family's uv counts the steps, Tools~ mingline/lattice.py)
                 case "riveted_boxed": return Of(0, 1, 1, 1, 0, 0.9f, Boxed);
+                // (the soldiers' ochre coats: every row alike, each half a step on from the last)
+                case "riveted_apart": return Of(0, 1, 1, 1, 0, 0.93f, Apart);
                 case "laced": return Of(3, 1, 1, 1, 0.1f, 0.3f, Laced);
                 case "laced_wide": return Of(3, 1, 1, 1, 0.1f, 0.3f, LacedWide);
                 case "stitched": return Of(3, 1, 1, 1, 0.1f, 0.3f, Stitched);

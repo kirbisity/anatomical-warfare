@@ -78,10 +78,10 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     s.smoothness = half(1.0 - i.uv.w);
     float3 normal = float3(0, 0, 1);
     // (10: the plates inside, on faces of their own; on the coarse levels, a single skin, the riveted cloth's own back)
-    if (finish == 10 || (finish == 6 || finish == 13) && s.facing < 0)
+    if (finish == 10 || (finish == 6 || finish >= 13) && s.facing < 0)
     {
         // (the boxes' uv in steps, a plate two of them)
-        KitPlates(finish == 13 ? uv * float2(0.050 / 0.064, 0.055 / 0.072) : uv, pixel, s, normal);
+        KitPlates(finish >= 13 ? uv * float2(0.050 / 0.064, 0.055 / 0.072) : uv, pixel, s, normal);
         // (the coat's cloth turned in over their edge, 14 mm of it)
         float hem = 1.0 - KitStep(0.014, max(0.0012, pixel), i.color.a * (finish == 10 ? 0.2 : 0.1));
         s.albedo = half3(lerp(s.albedo, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3].rgb * 0.45, hem));
@@ -119,11 +119,11 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     {
         // a soldier's iron: clouded, a hair's dent here and there, rust in patches and freckles, more of it low on a piece
         float cloud = HacsNoise(i.restOS * 23.0 + 3.0), fine = HacsNoise(i.restOS * 190.0 + 7.0), broad = HacsNoise(i.restOS * 9.0 + 11.0);
-        float rust = smoothstep(0.60, 0.86, 0.50 * broad + 0.28 * cloud + 0.34 * fine) * 0.75;
-        s.albedo = half3(lerp(s.albedo * (0.72 + 0.50 * cloud), float3(0.135, 0.058, 0.026), rust));
+        float rust = smoothstep(0.56, 0.90, 0.66 * broad + 0.34 * cloud + 0.10 * (fine - 0.5)) * 0.55;
+        s.albedo = half3(lerp(s.albedo * (0.72 + 0.50 * cloud), float3(0.062, 0.028, 0.014), rust));
         s.metallic *= half(1.0 - 0.85 * rust);
         s.smoothness = half(lerp(s.smoothness * (0.80 + 0.34 * cloud), 0.18, rust));
-        normal.xy = float2(HacsNoise(i.restOS * 41.0) - 0.5, HacsNoise(i.restOS * 41.0 + 19.0) - 0.5) * 0.10 + (fine - 0.5) * 0.25 * rust;
+        normal.xy = float2(HacsNoise(i.restOS * 41.0) - 0.5, HacsNoise(i.restOS * 41.0 + 19.0) - 0.5) * 0.10 + (fine - 0.5) * 0.12 * rust;
         s.occlusion = half(1.0 - 0.5 * KitRim(i.color.a, 0.004, pixel));
     }
     else if (finish == 2)
@@ -187,10 +187,10 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.smoothness = half(0.6 - 0.12 * dull);
         s.occlusion = half(saturate(0.45 + 1.2 * shine));
     }
-    else if (finish == 6 || finish == 13)
+    else if (finish == 6 || finish >= 13)
     {
         // a brigandine: the plates' rivet heads in rows on its cloth, every other row half a step on; its edges bound, a line of stitches inside the binding
-        float head = finish == 13 ? KitBoxes(uv, 0.0050, pixel) : KitDots(uv, float2(0.066, 0.0385), 0.0072, pixel);
+        float head = finish == 13 ? KitBoxes(uv, 0.0050, pixel) : finish == 14 ? KitDots(uv, float2(0.042, 0.0425), 0.0060, pixel) : KitDots(uv, float2(0.066, 0.0385), 0.0052, pixel);
         s.albedo = half3(lerp(s.albedo * KitBound(i.color.a, pixel) * (0.92 + 0.16 * HacsNoise(float3(uv * 45.0, 3.0))), lerp(float3(0.52, 0.53, 0.55), float3(0.67, 0.39, 0.06), _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3].w), head));
         s.metallic = half(0.9 * head);
         s.smoothness = half(lerp(s.smoothness, 0.7, head));
