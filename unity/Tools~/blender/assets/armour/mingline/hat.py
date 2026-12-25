@@ -49,7 +49,7 @@ def bowl(kit, zone):
     p, n = around(kit, Y, np.tile(az, (rows, 1)))
     parts = [face_out(sheet(place(kit, p), rows, cols, W(rows * cols), zone, wrap=True), turnway(kit, n))]
     # the brim: from under the bowl's foot out and down, flat, its edge turned over; its under side in shade
-    lay = kit.pick([(0, .004), (.10, .0005), (.45, -.006), (.80, -.013), (.97, -.017), (1.0, -.0185), (.985, -.0205), (.95, -.0195), (.5, -.0085), (.02, -.0015)], [(0, .003), (1.0, -.018)], [(0, .003), (1.0, -.018)])
+    lay = kit.pick([(0, .004), (.10, .0005), (.45, -.006), (.80, -.013), (1.0, -.0176), (1.0, -.0196), (.5, -.0085), (.02, -.0015)], [(0, .003), (1.0, -.018)], [(0, .003), (1.0, -.018)])
     G, N = [], []
     foot, _ = around(kit, rim_y(az) * k, az, -.0005)
     for i, (q, h) in enumerate(lay):
@@ -58,8 +58,12 @@ def bowl(kit, zone):
         out = np.stack([np.cos(az), 0 * az, np.sin(az)], 1) * (BRIM * k * q)
         G.append(foot + out + np.stack([0 * az, (h + wave) * k + 0 * az, 0 * az], 1))
         N.append(np.tile([0, 1.0 if i < 5 else -1.0, 0], (cols, 1)))
-    brim = face_out(sheet(place(kit, np.array(G)), len(lay), cols, W(len(lay) * cols), zone, wrap=True), turnway(kit, np.concatenate(N)))
-    parts.append(brim)
+    # (its upper and its under side apart, a round rim between them: one sheet folded over so sharply was lit by turns as the one and the other, a row of teeth)
+    G = np.array(G)
+    for r in ((0, 5), (5, len(lay))) if kit.near else ((0, len(lay)),):
+        parts.append(face_out(sheet(place(kit, np.concatenate(G[r[0]:r[1]]).reshape(r[1] - r[0], cols, 3)), r[1] - r[0], cols, W((r[1] - r[0]) * cols), zone, wrap=True), turnway(kit, np.concatenate(N[r[0]:r[1]]))))
+    if kit.near:
+        parts.append(tube(place(kit, (G[4] + G[5]) / 2), .0019 * k, W(cols), zone, 6, True))
     if kit.far:
         return parts
     # the cap over the plates' tops, and the tube the plume stands in

@@ -1,0 +1,12108 @@
+{
+ "version": 1,
+ "kind": "story-place",
+ "id": "dunnottar",
+ "slice": 3,
+ "sea": 1.0,
+ "areas": {
+  "masonstair": [
+   {
+    "at": [
+     66.5,
+     -21.5
+    ],
+    "size": [
+     43,
+     1.6000000000000014
+    ],
+    "y": [
+     29,
+     46.2
+    ]
+   }
+  ],
+  "keepcellar": [
+   {
+    "at": [
+     94.0,
+     -22.5
+    ],
+    "size": [
+     12.0,
+     11.0
+    ],
+    "y": [
+     43.5,
+     48.2
+    ]
+   }
+  ],
+  "keephall": [
+   {
+    "at": [
+     94.75,
+     -22.5
+    ],
+    "size": [
+     13.5,
+     11.0
+    ],
+    "y": [
+     48.2,
+     61.4
+    ]
+   }
+  ],
+  "keeproof": [
+   {
+    "at": [
+     94.0,
+     -22.5
+    ],
+    "size": [
+     12.0,
+     11.0
+    ],
+    "y": [
+     61.4,
+     67
+    ]
+   }
+  ],
+  "crypt": [
+   {
+    "at": [
+     191.25,
+     -9.1
+    ],
+    "size": [
+     20.69999999999999,
+     11.0
+    ],
+    "y": [
+     38,
+     46.75
+    ]
+   }
+  ],
+  "chapel": [
+   {
+    "at": [
+     190.0,
+     -8.5
+    ],
+    "size": [
+     20.0,
+     7.0
+    ],
+    "y": [
+     46.75,
+     58
+    ]
+   },
+   {
+    "at": [
+     179.45,
+     -9.7
+    ],
+    "size": [
+     1.0999999999999943,
+     4.6
+    ],
+    "y": [
+     49.5,
+     52
+    ]
+   }
+  ],
+  "wallwalk": [
+   {
+    "at": [
+     97.05,
+     -32.25
+    ],
+    "size": [
+     1.9000000000000057,
+     8.5
+    ],
+    "y": [
+     49.3,
+     53
+    ]
+   },
+   {
+    "at": [
+     138.3,
+     -35.5
+    ],
+    "size": [
+     84.4,
+     2.0
+    ],
+    "y": [
+     49.3,
+     53
+    ]
+   },
+   {
+    "at": [
+     179.5,
+     -24.25
+    ],
+    "size": [
+     2.0,
+     24.5
+    ],
+    "y": [
+     49.3,
+     53
+    ]
+   },
+   {
+    "at": [
+     152.25,
+     -33.9
+    ],
+    "size": [
+     7.5,
+     1.2000000000000028
+    ],
+    "y": [
+     46.5,
+     53
+    ]
+   }
+  ],
+  "stables": [
+   {
+    "at": [
+     128.0,
+     -29.0
+    ],
+    "size": [
+     40.0,
+     11.0
+    ]
+   }
+  ],
+  "priest": [
+   {
+    "at": [
+     171.0,
+     -4.0
+    ],
+    "size": [
+     10.0,
+     8.0
+    ]
+   }
+  ],
+  "graveyard": [
+   {
+    "at": [
+     192.75,
+     -24.25
+    ],
+    "size": [
+     24.5,
+     24.5
+    ]
+   }
+  ],
+  "ward": [
+   {
+    "at": [
+     145.8,
+     6.75
+    ],
+    "size": [
+     118.4,
+     86.5
+    ]
+   }
+  ]
+ },
+ "ground": [
+  {
+   "kind": "slab",
+   "at": [
+    51.5,
+    -13.15
+   ],
+   "size": [
+    13,
+    15.1
+   ],
+   "yaw": 0,
+   "top": 38,
+   "bottom": 0,
+   "id": "cliff-over-gate",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    51.5,
+    -29.4
+   ],
+   "size": [
+    13,
+    14.2
+   ],
+   "yaw": 0,
+   "top": 38,
+   "bottom": 0,
+   "id": "cliff-over-gate",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    65.0,
+    -13.15
+   ],
+   "size": [
+    14,
+    15.1
+   ],
+   "yaw": 0,
+   "top": 43,
+   "bottom": 0,
+   "id": "cliff-over-gate",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    65.0,
+    -29.4
+   ],
+   "size": [
+    14,
+    14.2
+   ],
+   "yaw": 0,
+   "top": 43,
+   "bottom": 0,
+   "id": "cliff-over-gate",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    79.3,
+    -13.15
+   ],
+   "size": [
+    14.6,
+    15.1
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "cliff-over-gate",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    79.3,
+    -29.4
+   ],
+   "size": [
+    14.6,
+    14.2
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "cliff-over-gate",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    45.5,
+    -21.5
+   ],
+   "size": [
+    3.0,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 30,
+   "bottom": 0,
+   "id": "mason-foot",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    66.0,
+    -21.5
+   ],
+   "size": [
+    38.0,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 30.1892,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    66.2568,
+    -21.5
+   ],
+   "size": [
+    37.4865,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 30.3784,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    66.5135,
+    -21.5
+   ],
+   "size": [
+    36.973,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 30.5676,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    66.7703,
+    -21.5
+   ],
+   "size": [
+    36.4595,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 30.7568,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    67.027,
+    -21.5
+   ],
+   "size": [
+    35.9459,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 30.9459,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    67.2838,
+    -21.5
+   ],
+   "size": [
+    35.4324,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 31.1351,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    67.5405,
+    -21.5
+   ],
+   "size": [
+    34.9189,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 31.3243,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    67.7973,
+    -21.5
+   ],
+   "size": [
+    34.4054,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 31.5135,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    68.0541,
+    -21.5
+   ],
+   "size": [
+    33.8919,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 31.7027,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    68.3108,
+    -21.5
+   ],
+   "size": [
+    33.3784,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 31.8919,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    68.5676,
+    -21.5
+   ],
+   "size": [
+    32.8649,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 32.0811,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    68.8243,
+    -21.5
+   ],
+   "size": [
+    32.3514,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 32.2703,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    69.0811,
+    -21.5
+   ],
+   "size": [
+    31.8378,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 32.4595,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    69.3378,
+    -21.5
+   ],
+   "size": [
+    31.3243,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 32.6486,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    69.5946,
+    -21.5
+   ],
+   "size": [
+    30.8108,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 32.8378,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    69.8514,
+    -21.5
+   ],
+   "size": [
+    30.2973,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 33.027,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    70.1081,
+    -21.5
+   ],
+   "size": [
+    29.7838,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 33.2162,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    70.3649,
+    -21.5
+   ],
+   "size": [
+    29.2703,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 33.4054,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    70.6216,
+    -21.5
+   ],
+   "size": [
+    28.7568,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 33.5946,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    70.8784,
+    -21.5
+   ],
+   "size": [
+    28.2432,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 33.7838,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    71.1351,
+    -21.5
+   ],
+   "size": [
+    27.7297,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 33.973,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    71.3919,
+    -21.5
+   ],
+   "size": [
+    27.2162,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 34.1622,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    71.6486,
+    -21.5
+   ],
+   "size": [
+    26.7027,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 34.3514,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    71.9054,
+    -21.5
+   ],
+   "size": [
+    26.1892,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 34.5405,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    72.1622,
+    -21.5
+   ],
+   "size": [
+    25.6757,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 34.7297,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    72.4189,
+    -21.5
+   ],
+   "size": [
+    25.1622,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 34.9189,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    72.6757,
+    -21.5
+   ],
+   "size": [
+    24.6486,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 35.1081,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    72.9324,
+    -21.5
+   ],
+   "size": [
+    24.1351,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 35.2973,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    73.1892,
+    -21.5
+   ],
+   "size": [
+    23.6216,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 35.4865,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    73.4459,
+    -21.5
+   ],
+   "size": [
+    23.1081,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 35.6757,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    73.7027,
+    -21.5
+   ],
+   "size": [
+    22.5946,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 35.8649,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    73.9595,
+    -21.5
+   ],
+   "size": [
+    22.0811,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 36.0541,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    74.2162,
+    -21.5
+   ],
+   "size": [
+    21.5676,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 36.2432,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    74.473,
+    -21.5
+   ],
+   "size": [
+    21.0541,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 36.4324,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    74.7297,
+    -21.5
+   ],
+   "size": [
+    20.5405,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 36.6216,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    74.9865,
+    -21.5
+   ],
+   "size": [
+    20.027,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 36.8108,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    75.2432,
+    -21.5
+   ],
+   "size": [
+    19.5135,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 37.0,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    75.5,
+    -21.5
+   ],
+   "size": [
+    19.0,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 37.1892,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    75.7568,
+    -21.5
+   ],
+   "size": [
+    18.4865,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 37.3784,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    76.0135,
+    -21.5
+   ],
+   "size": [
+    17.973,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 37.5676,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    76.2703,
+    -21.5
+   ],
+   "size": [
+    17.4595,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 37.7568,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    76.527,
+    -21.5
+   ],
+   "size": [
+    16.9459,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 37.9459,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    76.7838,
+    -21.5
+   ],
+   "size": [
+    16.4324,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 38.1351,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    77.0405,
+    -21.5
+   ],
+   "size": [
+    15.9189,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 38.3243,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    77.2973,
+    -21.5
+   ],
+   "size": [
+    15.4054,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 38.5135,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    77.5541,
+    -21.5
+   ],
+   "size": [
+    14.8919,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 38.7027,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    77.8108,
+    -21.5
+   ],
+   "size": [
+    14.3784,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 38.8919,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    78.0676,
+    -21.5
+   ],
+   "size": [
+    13.8649,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 39.0811,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    78.3243,
+    -21.5
+   ],
+   "size": [
+    13.3514,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 39.2703,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    78.5811,
+    -21.5
+   ],
+   "size": [
+    12.8378,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 39.4595,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    78.8378,
+    -21.5
+   ],
+   "size": [
+    12.3243,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 39.6486,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    79.0946,
+    -21.5
+   ],
+   "size": [
+    11.8108,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 39.8378,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    79.3514,
+    -21.5
+   ],
+   "size": [
+    11.2973,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 40.027,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    79.6081,
+    -21.5
+   ],
+   "size": [
+    10.7838,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 40.2162,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    79.8649,
+    -21.5
+   ],
+   "size": [
+    10.2703,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 40.4054,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    80.1216,
+    -21.5
+   ],
+   "size": [
+    9.7568,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 40.5946,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    80.3784,
+    -21.5
+   ],
+   "size": [
+    9.2432,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 40.7838,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    80.6351,
+    -21.5
+   ],
+   "size": [
+    8.7297,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 40.973,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    80.8919,
+    -21.5
+   ],
+   "size": [
+    8.2162,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 41.1622,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    81.1486,
+    -21.5
+   ],
+   "size": [
+    7.7027,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 41.3514,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    81.4054,
+    -21.5
+   ],
+   "size": [
+    7.1892,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 41.5405,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    81.6622,
+    -21.5
+   ],
+   "size": [
+    6.6757,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 41.7297,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    81.9189,
+    -21.5
+   ],
+   "size": [
+    6.1622,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 41.9189,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    82.1757,
+    -21.5
+   ],
+   "size": [
+    5.6486,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 42.1081,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    82.4324,
+    -21.5
+   ],
+   "size": [
+    5.1351,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 42.2973,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    82.6892,
+    -21.5
+   ],
+   "size": [
+    4.6216,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 42.4865,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    82.9459,
+    -21.5
+   ],
+   "size": [
+    4.1081,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 42.6757,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    83.2027,
+    -21.5
+   ],
+   "size": [
+    3.5946,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 42.8649,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    83.4595,
+    -21.5
+   ],
+   "size": [
+    3.0811,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 43.0541,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    83.7162,
+    -21.5
+   ],
+   "size": [
+    2.5676,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 43.2432,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    83.973,
+    -21.5
+   ],
+   "size": [
+    2.0541,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 43.4324,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    84.2297,
+    -21.5
+   ],
+   "size": [
+    1.5405,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 43.6216,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    84.4865,
+    -21.5
+   ],
+   "size": [
+    1.027,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 43.8108,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    84.7432,
+    -21.5
+   ],
+   "size": [
+    0.5135,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 44.0,
+   "bottom": 0.0,
+   "id": "mason-stair",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    86.5,
+    -21.5
+   ],
+   "size": [
+    3.0,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 44,
+   "bottom": 0,
+   "id": "mason-head",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    46.0,
+    -21.5
+   ],
+   "size": [
+    2,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 38,
+   "bottom": 32.2,
+   "id": "mason-roof",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    49.375,
+    -21.5
+   ],
+   "size": [
+    4.75,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 38,
+   "bottom": 33.95,
+   "id": "mason-roof",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    54.125,
+    -21.5
+   ],
+   "size": [
+    4.75,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 38,
+   "bottom": 35.7,
+   "id": "mason-roof",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    58.875,
+    -21.5
+   ],
+   "size": [
+    4.75,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 38,
+   "bottom": 37.45,
+   "id": "mason-roof",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    63.625,
+    -21.5
+   ],
+   "size": [
+    4.75,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 43,
+   "bottom": 39.2,
+   "id": "mason-roof",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    68.375,
+    -21.5
+   ],
+   "size": [
+    4.75,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 43,
+   "bottom": 40.95,
+   "id": "mason-roof",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    73.125,
+    -21.5
+   ],
+   "size": [
+    4.75,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 43.1,
+   "bottom": 42.7,
+   "id": "mason-roof",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    77.875,
+    -21.5
+   ],
+   "size": [
+    4.75,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 44.45,
+   "id": "mason-roof",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    82.625,
+    -21.5
+   ],
+   "size": [
+    4.75,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 46.6,
+   "bottom": 46.2,
+   "id": "mason-roof",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    86.5,
+    -21.5
+   ],
+   "size": [
+    3.0,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 46.6,
+   "bottom": 46.2,
+   "id": "mason-roof",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    101.0,
+    6.75
+   ],
+   "size": [
+    2.0,
+    86.5
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "ward",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    155.0,
+    6.75
+   ],
+   "size": [
+    2,
+    86.5
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "ward",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    128.0,
+    1.75
+   ],
+   "size": [
+    52,
+    76.5
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "ward",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    128.0,
+    46.75
+   ],
+   "size": [
+    52,
+    6.5
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "ward",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    98.0,
+    -32.25
+   ],
+   "size": [
+    4.0,
+    8.5
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "ward",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    98.0,
+    16.5
+   ],
+   "size": [
+    4.0,
+    67.0
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "ward",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.0,
+    -32.25
+   ],
+   "size": [
+    8,
+    8.5
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "ward",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.0,
+    7.0
+   ],
+   "size": [
+    8,
+    48.0
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "ward",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.0,
+    42.5
+   ],
+   "size": [
+    8,
+    15.0
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "ward",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    87.3,
+    -29.4
+   ],
+   "size": [
+    1.4,
+    14.2
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "ward",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    87.3,
+    4.15
+   ],
+   "size": [
+    1.4,
+    49.7
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "ward",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    87.3,
+    43.8
+   ],
+   "size": [
+    1.4,
+    12.4
+   ],
+   "yaw": 0,
+   "top": 46,
+   "bottom": 0,
+   "id": "ward",
+   "stone": "turf"
+  },
+  {
+   "kind": "ramp",
+   "at": [
+    92.0,
+    33.0
+   ],
+   "size": [
+    8,
+    4
+   ],
+   "yaw": 0,
+   "to": 46,
+   "bottom": 0,
+   "id": "pend-rise",
+   "stone": "earth",
+   "from": 44
+  },
+  {
+   "kind": "slab",
+   "at": [
+    87.3,
+    -21.5
+   ],
+   "size": [
+    1.4,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 46.6,
+   "bottom": 46.2,
+   "id": "mason-roof",
+   "stone": "turf"
+  },
+  {
+   "kind": "ramp",
+   "at": [
+    160.0,
+    6.75
+   ],
+   "size": [
+    8,
+    86.5
+   ],
+   "yaw": 0,
+   "to": 47,
+   "bottom": 0,
+   "id": "ward-rise",
+   "stone": "turf",
+   "from": 46
+  },
+  {
+   "kind": "slab",
+   "at": [
+    172.0,
+    -19.75
+   ],
+   "size": [
+    16.0,
+    33.5
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "ward-east",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    203.3,
+    -19.75
+   ],
+   "size": [
+    3.4,
+    33.5
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "ward-east",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    200.8,
+    -23.65
+   ],
+   "size": [
+    1.6,
+    25.7
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "ward-east",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    200.8,
+    -6.3
+   ],
+   "size": [
+    1.6,
+    6.6
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "ward-east",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    190.0,
+    -25.55
+   ],
+   "size": [
+    20.0,
+    21.9
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "ward-east",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    186.5,
+    -4.0
+   ],
+   "size": [
+    13.0,
+    2.0
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "ward-east",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    195.6,
+    -4.0
+   ],
+   "size": [
+    0.8,
+    2.0
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "ward-east",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    198.6,
+    -4.0
+   ],
+   "size": [
+    2.8,
+    2.0
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "ward-east",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    196.6,
+    -3.3
+   ],
+   "size": [
+    1.2,
+    0.6
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "ward-east",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    171.25,
+    23.5
+   ],
+   "size": [
+    14.5,
+    53.0
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "ward-east",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    194.1,
+    -4.0
+   ],
+   "size": [
+    2.2,
+    2.0
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "chapel-north-step",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.0,
+    -22.5
+   ],
+   "size": [
+    12.0,
+    11.0
+   ],
+   "yaw": 0,
+   "top": 44,
+   "bottom": 0,
+   "id": "keep-base",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.0,
+    -23.1
+   ],
+   "size": [
+    9.0,
+    6.8
+   ],
+   "yaw": 0,
+   "top": 49.0,
+   "bottom": 48.2,
+   "id": "keep-floor-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    90.0,
+    -19.1
+   ],
+   "size": [
+    1.0,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49.0,
+   "bottom": 48.6,
+   "id": "keep-landing-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    98.05,
+    -19.1
+   ],
+   "size": [
+    0.9,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49.0,
+   "bottom": 48.6,
+   "id": "keep-foot-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.4362,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 44.1923,
+   "bottom": 43.7923,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.1631,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 44.3846,
+   "bottom": 43.9846,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    96.89,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 44.5769,
+   "bottom": 44.1769,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    96.6169,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 44.7692,
+   "bottom": 44.3692,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    96.3438,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 44.9615,
+   "bottom": 44.5615,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    96.0708,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 45.1538,
+   "bottom": 44.7538,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.7977,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 45.3462,
+   "bottom": 44.9462,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.5246,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 45.5385,
+   "bottom": 45.1385,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.2515,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 45.7308,
+   "bottom": 45.3308,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.9785,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 45.9231,
+   "bottom": 45.5231,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.7054,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.1154,
+   "bottom": 45.7154,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.4323,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.3077,
+   "bottom": 45.9077,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.1592,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.5,
+   "bottom": 46.1,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    93.8862,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.6923,
+   "bottom": 46.2923,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    93.6131,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.8846,
+   "bottom": 46.4846,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    93.34,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47.0769,
+   "bottom": 46.6769,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    93.0669,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47.2692,
+   "bottom": 46.8692,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.7938,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47.4615,
+   "bottom": 47.0615,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.5208,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47.6538,
+   "bottom": 47.2538,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.2477,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47.8462,
+   "bottom": 47.4462,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    91.9746,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 48.0385,
+   "bottom": 47.6385,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    91.7015,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 48.2308,
+   "bottom": 47.8308,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    91.4285,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 48.4231,
+   "bottom": 48.0231,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    91.1554,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 48.6154,
+   "bottom": 48.2154,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    90.8823,
+    -19.1
+   ],
+   "size": [
+    0.3277,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 48.8077,
+   "bottom": 48.4077,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    90.6365,
+    -19.1
+   ],
+   "size": [
+    0.2731,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49.0,
+   "bottom": 48.6,
+   "id": "keep-stair-0",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.0,
+    -23.1
+   ],
+   "size": [
+    9.0,
+    6.8
+   ],
+   "yaw": 0,
+   "top": 53.2,
+   "bottom": 52.9,
+   "id": "keep-floor-2",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    90.0,
+    -19.1
+   ],
+   "size": [
+    1.0,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 53.2,
+   "bottom": 52.8,
+   "id": "keep-landing-2",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    98.05,
+    -19.1
+   ],
+   "size": [
+    0.9,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 53.2,
+   "bottom": 52.8,
+   "id": "keep-foot-2",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.4064,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49.1909,
+   "bottom": 48.7909,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.0836,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49.3818,
+   "bottom": 48.9818,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    96.7609,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49.5727,
+   "bottom": 49.1727,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    96.4382,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49.7636,
+   "bottom": 49.3636,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    96.1155,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49.9545,
+   "bottom": 49.5545,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.7927,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 50.1455,
+   "bottom": 49.7455,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.47,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 50.3364,
+   "bottom": 49.9364,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.1473,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 50.5273,
+   "bottom": 50.1273,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.8245,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 50.7182,
+   "bottom": 50.3182,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.5018,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 50.9091,
+   "bottom": 50.5091,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.1791,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 51.1,
+   "bottom": 50.7,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    93.8564,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 51.2909,
+   "bottom": 50.8909,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    93.5336,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 51.4818,
+   "bottom": 51.0818,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    93.2109,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 51.6727,
+   "bottom": 51.2727,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.8882,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 51.8636,
+   "bottom": 51.4636,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.5655,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 52.0545,
+   "bottom": 51.6545,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.2427,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 52.2455,
+   "bottom": 51.8455,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    91.92,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 52.4364,
+   "bottom": 52.0364,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    91.5973,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 52.6273,
+   "bottom": 52.2273,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    91.2745,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 52.8182,
+   "bottom": 52.4182,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    90.9518,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 53.0091,
+   "bottom": 52.6091,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    90.6614,
+    -19.1
+   ],
+   "size": [
+    0.3227,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 53.2,
+   "bottom": 52.8,
+   "id": "keep-stair-1",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.0,
+    -23.1
+   ],
+   "size": [
+    9.0,
+    6.8
+   ],
+   "yaw": 0,
+   "top": 57.4,
+   "bottom": 57.1,
+   "id": "keep-floor-3",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    90.0,
+    -19.1
+   ],
+   "size": [
+    1.0,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 57.4,
+   "bottom": 57.0,
+   "id": "keep-landing-3",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    98.05,
+    -19.1
+   ],
+   "size": [
+    0.9,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 57.4,
+   "bottom": 57.0,
+   "id": "keep-foot-3",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.4064,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 53.3909,
+   "bottom": 52.9909,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.0836,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 53.5818,
+   "bottom": 53.1818,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    96.7609,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 53.7727,
+   "bottom": 53.3727,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    96.4382,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 53.9636,
+   "bottom": 53.5636,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    96.1155,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 54.1545,
+   "bottom": 53.7545,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.7927,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 54.3455,
+   "bottom": 53.9455,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.47,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 54.5364,
+   "bottom": 54.1364,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.1473,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 54.7273,
+   "bottom": 54.3273,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.8245,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 54.9182,
+   "bottom": 54.5182,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.5018,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 55.1091,
+   "bottom": 54.7091,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.1791,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 55.3,
+   "bottom": 54.9,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    93.8564,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 55.4909,
+   "bottom": 55.0909,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    93.5336,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 55.6818,
+   "bottom": 55.2818,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    93.2109,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 55.8727,
+   "bottom": 55.4727,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.8882,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 56.0636,
+   "bottom": 55.6636,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.5655,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 56.2545,
+   "bottom": 55.8545,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.2427,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 56.4455,
+   "bottom": 56.0455,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    91.92,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 56.6364,
+   "bottom": 56.2364,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    91.5973,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 56.8273,
+   "bottom": 56.4273,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    91.2745,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 57.0182,
+   "bottom": 56.6182,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    90.9518,
+    -19.1
+   ],
+   "size": [
+    0.3873,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 57.2091,
+   "bottom": 56.8091,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    90.6614,
+    -19.1
+   ],
+   "size": [
+    0.3227,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 57.4,
+   "bottom": 57.0,
+   "id": "keep-stair-2",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.0,
+    -23.1
+   ],
+   "size": [
+    9.0,
+    6.8
+   ],
+   "yaw": 0,
+   "top": 62.0,
+   "bottom": 61.5,
+   "id": "keep-floor-4",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    90.0,
+    -19.1
+   ],
+   "size": [
+    1.0,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 62.0,
+   "bottom": 61.6,
+   "id": "keep-landing-4",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.4225,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 57.5917,
+   "bottom": 57.1917,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.1267,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 57.7833,
+   "bottom": 57.3833,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    96.8308,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 57.975,
+   "bottom": 57.575,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    96.535,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 58.1667,
+   "bottom": 57.7667,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    96.2392,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 58.3583,
+   "bottom": 57.9583,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.9433,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 58.55,
+   "bottom": 58.15,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.6475,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 58.7417,
+   "bottom": 58.3417,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.3517,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 58.9333,
+   "bottom": 58.5333,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.0558,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 59.125,
+   "bottom": 58.725,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.76,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 59.3167,
+   "bottom": 58.9167,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.4642,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 59.5083,
+   "bottom": 59.1083,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.1683,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 59.7,
+   "bottom": 59.3,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    93.8725,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 59.8917,
+   "bottom": 59.4917,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    93.5767,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 60.0833,
+   "bottom": 59.6833,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    93.2808,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 60.275,
+   "bottom": 59.875,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.985,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 60.4667,
+   "bottom": 60.0667,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.6892,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 60.6583,
+   "bottom": 60.2583,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.3933,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 60.85,
+   "bottom": 60.45,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    92.0975,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 61.0417,
+   "bottom": 60.6417,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    91.8017,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 61.2333,
+   "bottom": 60.8333,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    91.5058,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 61.425,
+   "bottom": 61.025,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    91.21,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 61.6167,
+   "bottom": 61.2167,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    90.9142,
+    -19.1
+   ],
+   "size": [
+    0.355,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 61.8083,
+   "bottom": 61.4083,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    90.6479,
+    -19.1
+   ],
+   "size": [
+    0.2958,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 62.0,
+   "bottom": 61.6,
+   "id": "keep-stair-3",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    88.75,
+    -25.15
+   ],
+   "size": [
+    1.5,
+    5.7
+   ],
+   "yaw": 0,
+   "bottom": 44,
+   "top": 62.0,
+   "id": "keep-west",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    88.75,
+    -21.5
+   ],
+   "size": [
+    1.5,
+    1.6
+   ],
+   "yaw": 0,
+   "bottom": 46.2,
+   "top": 46.5,
+   "id": "keep-west",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    88.75,
+    -21.5
+   ],
+   "size": [
+    1.5,
+    1.6
+   ],
+   "yaw": 0,
+   "bottom": 46.5,
+   "top": 62.0,
+   "id": "keep-west",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    88.75,
+    -18.85
+   ],
+   "size": [
+    1.5,
+    3.7
+   ],
+   "yaw": 0,
+   "bottom": 44,
+   "top": 62.0,
+   "id": "keep-west",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    94.0,
+    -17.75
+   ],
+   "size": [
+    12.0,
+    1.5
+   ],
+   "yaw": 0,
+   "bottom": 44,
+   "top": 62.0,
+   "id": "keep-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    99.25,
+    -26.0
+   ],
+   "size": [
+    1.5,
+    4.0
+   ],
+   "yaw": 0,
+   "bottom": 44,
+   "top": 62.0,
+   "id": "keep-east",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    99.25,
+    -23.4
+   ],
+   "size": [
+    1.5,
+    1.2
+   ],
+   "yaw": 0,
+   "bottom": 44,
+   "top": 49,
+   "id": "keep-east",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    99.25,
+    -23.4
+   ],
+   "size": [
+    1.5,
+    1.2
+   ],
+   "yaw": 0,
+   "bottom": 51.2,
+   "top": 51.5,
+   "id": "keep-east",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    99.25,
+    -23.4
+   ],
+   "size": [
+    1.5,
+    1.2
+   ],
+   "yaw": 0,
+   "bottom": 51.5,
+   "top": 62.0,
+   "id": "keep-east",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    99.25,
+    -19.9
+   ],
+   "size": [
+    1.5,
+    5.8
+   ],
+   "yaw": 0,
+   "bottom": 44,
+   "top": 62.0,
+   "id": "keep-east",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    92.325,
+    -27.25
+   ],
+   "size": [
+    8.65,
+    1.5
+   ],
+   "yaw": 0,
+   "bottom": 44,
+   "top": 62.0,
+   "id": "keep-south",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    97.25,
+    -27.25
+   ],
+   "size": [
+    1.2,
+    1.5
+   ],
+   "yaw": 0,
+   "bottom": 44,
+   "top": 49,
+   "id": "keep-south",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    97.25,
+    -27.25
+   ],
+   "size": [
+    1.2,
+    1.5
+   ],
+   "yaw": 0,
+   "bottom": 51.2,
+   "top": 51.5,
+   "id": "keep-south",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    97.25,
+    -27.25
+   ],
+   "size": [
+    1.2,
+    1.5
+   ],
+   "yaw": 0,
+   "bottom": 51.5,
+   "top": 62.0,
+   "id": "keep-south",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    98.925,
+    -27.25
+   ],
+   "size": [
+    2.15,
+    1.5
+   ],
+   "yaw": 0,
+   "bottom": 44,
+   "top": 62.0,
+   "id": "keep-south",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.0,
+    -27.25
+   ],
+   "size": [
+    12.0,
+    1.5
+   ],
+   "yaw": 0,
+   "top": 62,
+   "bottom": 61.5,
+   "id": "keep-wallhead",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    88.75,
+    -21.75
+   ],
+   "size": [
+    1.5,
+    9.5
+   ],
+   "yaw": 0,
+   "top": 62,
+   "bottom": 61.5,
+   "id": "keep-wallhead",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    99.25,
+    -21.75
+   ],
+   "size": [
+    1.5,
+    9.5
+   ],
+   "yaw": 0,
+   "top": 62,
+   "bottom": 61.5,
+   "id": "keep-wallhead",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    94.0,
+    -17.75
+   ],
+   "size": [
+    9.0,
+    1.5
+   ],
+   "yaw": 0,
+   "top": 62,
+   "bottom": 61.5,
+   "id": "keep-wallhead",
+   "stone": "flags"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    94.0,
+    -27.85
+   ],
+   "size": [
+    12.0,
+    0.3
+   ],
+   "yaw": 0,
+   "bottom": 62,
+   "top": 63.1,
+   "id": "keep-parapet",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    94.0,
+    -17.15
+   ],
+   "size": [
+    12.0,
+    0.3
+   ],
+   "yaw": 0,
+   "bottom": 62,
+   "top": 63.1,
+   "id": "keep-parapet",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    88.15,
+    -22.5
+   ],
+   "size": [
+    0.3,
+    11.0
+   ],
+   "yaw": 0,
+   "bottom": 62,
+   "top": 63.1,
+   "id": "keep-parapet",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    99.85,
+    -22.5
+   ],
+   "size": [
+    0.3,
+    11.0
+   ],
+   "yaw": 0,
+   "bottom": 62,
+   "top": 63.1,
+   "id": "keep-parapet",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    94.0,
+    -26.65
+   ],
+   "size": [
+    9.6,
+    0.3
+   ],
+   "yaw": 0,
+   "bottom": 62,
+   "top": 63.6,
+   "id": "keep-garret",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    94.0,
+    -18.35
+   ],
+   "size": [
+    9.6,
+    0.3
+   ],
+   "yaw": 0,
+   "bottom": 62,
+   "top": 63.6,
+   "id": "keep-garret",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    98.65,
+    -22.5
+   ],
+   "size": [
+    0.3,
+    8.0
+   ],
+   "yaw": 0,
+   "bottom": 62,
+   "top": 63.6,
+   "id": "keep-garret",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    89.35,
+    -23.075
+   ],
+   "size": [
+    0.3,
+    6.85
+   ],
+   "yaw": 0,
+   "bottom": 62,
+   "top": 64.8,
+   "id": "keep-garret",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    89.35,
+    -19.1
+   ],
+   "size": [
+    0.3,
+    1.1
+   ],
+   "yaw": 0,
+   "bottom": 64.0,
+   "top": 64.3,
+   "id": "keep-garret",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    89.35,
+    -19.1
+   ],
+   "size": [
+    0.3,
+    1.1
+   ],
+   "yaw": 0,
+   "bottom": 64.3,
+   "top": 64.8,
+   "id": "keep-garret",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    89.35,
+    -18.525
+   ],
+   "size": [
+    0.3,
+    0.05
+   ],
+   "yaw": 0,
+   "bottom": 62,
+   "top": 64.8,
+   "id": "keep-garret",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    99.25,
+    -23.4
+   ],
+   "size": [
+    1.5,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49,
+   "bottom": 48.2,
+   "id": "keep-door-sill",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -23.4
+   ],
+   "size": [
+    1.5,
+    2.0
+   ],
+   "yaw": 0,
+   "top": 49,
+   "bottom": 0,
+   "id": "keep-forestair-head",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -19.8
+   ],
+   "size": [
+    1.5,
+    5.2
+   ],
+   "yaw": 0,
+   "top": 46.1875,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -19.9625
+   ],
+   "size": [
+    1.5,
+    4.875
+   ],
+   "yaw": 0,
+   "top": 46.375,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -20.125
+   ],
+   "size": [
+    1.5,
+    4.55
+   ],
+   "yaw": 0,
+   "top": 46.5625,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -20.2875
+   ],
+   "size": [
+    1.5,
+    4.225
+   ],
+   "yaw": 0,
+   "top": 46.75,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -20.45
+   ],
+   "size": [
+    1.5,
+    3.9
+   ],
+   "yaw": 0,
+   "top": 46.9375,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -20.6125
+   ],
+   "size": [
+    1.5,
+    3.575
+   ],
+   "yaw": 0,
+   "top": 47.125,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -20.775
+   ],
+   "size": [
+    1.5,
+    3.25
+   ],
+   "yaw": 0,
+   "top": 47.3125,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -20.9375
+   ],
+   "size": [
+    1.5,
+    2.925
+   ],
+   "yaw": 0,
+   "top": 47.5,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -21.1
+   ],
+   "size": [
+    1.5,
+    2.6
+   ],
+   "yaw": 0,
+   "top": 47.6875,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -21.2625
+   ],
+   "size": [
+    1.5,
+    2.275
+   ],
+   "yaw": 0,
+   "top": 47.875,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -21.425
+   ],
+   "size": [
+    1.5,
+    1.95
+   ],
+   "yaw": 0,
+   "top": 48.0625,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -21.5875
+   ],
+   "size": [
+    1.5,
+    1.625
+   ],
+   "yaw": 0,
+   "top": 48.25,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -21.75
+   ],
+   "size": [
+    1.5,
+    1.3
+   ],
+   "yaw": 0,
+   "top": 48.4375,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -21.9125
+   ],
+   "size": [
+    1.5,
+    0.975
+   ],
+   "yaw": 0,
+   "top": 48.625,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -22.075
+   ],
+   "size": [
+    1.5,
+    0.65
+   ],
+   "yaw": 0,
+   "top": 48.8125,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    100.75,
+    -22.2375
+   ],
+   "size": [
+    1.5,
+    0.325
+   ],
+   "yaw": 0,
+   "top": 49.0,
+   "bottom": 0.0,
+   "id": "keep-forestair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.25,
+    -31.95
+   ],
+   "size": [
+    1.5,
+    5.1
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 45,
+   "id": "curtain-link",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    96.3,
+    -32.25
+   ],
+   "size": [
+    0.4,
+    8.5
+   ],
+   "yaw": 0,
+   "bottom": 44,
+   "top": 51.1,
+   "id": "curtain-link-parapet",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.25,
+    -28.7
+   ],
+   "size": [
+    1.5,
+    1.4
+   ],
+   "yaw": 0,
+   "top": 49.2,
+   "bottom": 0.0,
+   "id": "walk-door-steps",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.25,
+    -28.84
+   ],
+   "size": [
+    1.5,
+    1.12
+   ],
+   "yaw": 0,
+   "top": 49.4,
+   "bottom": 0.0,
+   "id": "walk-door-steps",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.25,
+    -28.98
+   ],
+   "size": [
+    1.5,
+    0.84
+   ],
+   "yaw": 0,
+   "top": 49.6,
+   "bottom": 0.0,
+   "id": "walk-door-steps",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.25,
+    -29.12
+   ],
+   "size": [
+    1.5,
+    0.56
+   ],
+   "yaw": 0,
+   "top": 49.8,
+   "bottom": 0.0,
+   "id": "walk-door-steps",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.25,
+    -29.26
+   ],
+   "size": [
+    1.5,
+    0.28
+   ],
+   "yaw": 0,
+   "top": 50.0,
+   "bottom": 0.0,
+   "id": "walk-door-steps",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    97.25,
+    -27.25
+   ],
+   "size": [
+    1.2,
+    1.5
+   ],
+   "yaw": 0,
+   "top": 49,
+   "bottom": 48.2,
+   "id": "walk-door-sill",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    138.5,
+    -35.3
+   ],
+   "size": [
+    84.0,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 45,
+   "id": "curtain-south",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    138.3,
+    -36.3
+   ],
+   "size": [
+    84.4,
+    0.4
+   ],
+   "yaw": 0,
+   "bottom": 44,
+   "top": 51.1,
+   "id": "curtain-south-parapet",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    179.7,
+    -32.25
+   ],
+   "size": [
+    1.6,
+    4.5
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 45,
+   "id": "curtain-kirk",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    179.7,
+    -29.3
+   ],
+   "size": [
+    1.6,
+    1.4
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 49.3,
+   "id": "curtain-kirk-arch",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    179.7,
+    -22.8
+   ],
+   "size": [
+    1.6,
+    11.6
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 45,
+   "id": "curtain-kirk",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    179.7,
+    -16.3
+   ],
+   "size": [
+    1.6,
+    1.4
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 49.3,
+   "id": "curtain-kirk-arch",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    179.7,
+    -13.8
+   ],
+   "size": [
+    1.6,
+    3.6
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 45,
+   "id": "curtain-kirk",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    178.7,
+    -32.25
+   ],
+   "size": [
+    0.4,
+    4.5
+   ],
+   "yaw": 0,
+   "bottom": 45,
+   "top": 51.1,
+   "id": "curtain-kirk-parapet",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    178.7,
+    -29.3
+   ],
+   "size": [
+    0.4,
+    1.4
+   ],
+   "yaw": 0,
+   "bottom": 49.3,
+   "top": 51.1,
+   "id": "curtain-kirk-parapet",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    178.7,
+    -22.8
+   ],
+   "size": [
+    0.4,
+    11.6
+   ],
+   "yaw": 0,
+   "bottom": 45,
+   "top": 51.1,
+   "id": "curtain-kirk-parapet",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    178.7,
+    -16.3
+   ],
+   "size": [
+    0.4,
+    1.4
+   ],
+   "yaw": 0,
+   "bottom": 49.3,
+   "top": 51.1,
+   "id": "curtain-kirk-parapet",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    178.7,
+    -11.8
+   ],
+   "size": [
+    0.4,
+    7.6
+   ],
+   "yaw": 0,
+   "bottom": 45,
+   "top": 51.1,
+   "id": "curtain-kirk-parapet",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    148.4,
+    -33.9
+   ],
+   "size": [
+    1.2,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 49.6,
+   "id": "walk-stair-head",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    152.15,
+    -33.9
+   ],
+   "size": [
+    6.3,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.1905,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    152.0,
+    -33.9
+   ],
+   "size": [
+    6.0,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.381,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    151.85,
+    -33.9
+   ],
+   "size": [
+    5.7,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.5714,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    151.7,
+    -33.9
+   ],
+   "size": [
+    5.4,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.7619,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    151.55,
+    -33.9
+   ],
+   "size": [
+    5.1,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.9524,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    151.4,
+    -33.9
+   ],
+   "size": [
+    4.8,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47.1429,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    151.25,
+    -33.9
+   ],
+   "size": [
+    4.5,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47.3333,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    151.1,
+    -33.9
+   ],
+   "size": [
+    4.2,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47.5238,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    150.95,
+    -33.9
+   ],
+   "size": [
+    3.9,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47.7143,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    150.8,
+    -33.9
+   ],
+   "size": [
+    3.6,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47.9048,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    150.65,
+    -33.9
+   ],
+   "size": [
+    3.3,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 48.0952,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    150.5,
+    -33.9
+   ],
+   "size": [
+    3.0,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 48.2857,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    150.35,
+    -33.9
+   ],
+   "size": [
+    2.7,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 48.4762,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    150.2,
+    -33.9
+   ],
+   "size": [
+    2.4,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 48.6667,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    150.05,
+    -33.9
+   ],
+   "size": [
+    2.1,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 48.8571,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    149.9,
+    -33.9
+   ],
+   "size": [
+    1.8,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49.0476,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    149.75,
+    -33.9
+   ],
+   "size": [
+    1.5,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49.2381,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    149.6,
+    -33.9
+   ],
+   "size": [
+    1.2,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49.4286,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    149.45,
+    -33.9
+   ],
+   "size": [
+    0.9,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49.619,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    149.3,
+    -33.9
+   ],
+   "size": [
+    0.6,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 49.8095,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    149.15,
+    -33.9
+   ],
+   "size": [
+    0.3,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 50.0,
+   "bottom": 0.0,
+   "id": "walk-stair",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    128.0,
+    -30.5
+   ],
+   "size": [
+    40.0,
+    8.0
+   ],
+   "yaw": 0,
+   "top": 46.05,
+   "bottom": 0,
+   "id": "range-floor",
+   "stone": "flags"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    108.3,
+    -30.5
+   ],
+   "size": [
+    0.6,
+    8.0
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 49.2,
+   "id": "range-west",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    147.7,
+    -30.5
+   ],
+   "size": [
+    0.6,
+    8.0
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 49.2,
+   "id": "range-east",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    120.25,
+    -31.6
+   ],
+   "size": [
+    0.5,
+    5.8
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 49.2,
+   "id": "range-cross",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    110.3,
+    -26.8
+   ],
+   "size": [
+    4.6,
+    0.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 49.2,
+   "id": "range-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    113.5,
+    -26.8
+   ],
+   "size": [
+    1.8,
+    0.6
+   ],
+   "yaw": 0,
+   "bottom": 48.4,
+   "top": 48.7,
+   "id": "range-north",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    113.5,
+    -26.8
+   ],
+   "size": [
+    1.8,
+    0.6
+   ],
+   "yaw": 0,
+   "bottom": 48.7,
+   "top": 49.2,
+   "id": "range-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    120.2,
+    -26.8
+   ],
+   "size": [
+    11.6,
+    0.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 49.2,
+   "id": "range-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    126.7,
+    -26.8
+   ],
+   "size": [
+    1.4,
+    0.6
+   ],
+   "yaw": 0,
+   "bottom": 48.3,
+   "top": 48.6,
+   "id": "range-north",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    126.7,
+    -26.8
+   ],
+   "size": [
+    1.4,
+    0.6
+   ],
+   "yaw": 0,
+   "bottom": 48.6,
+   "top": 49.2,
+   "id": "range-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    132.7,
+    -26.8
+   ],
+   "size": [
+    10.6,
+    0.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 49.2,
+   "id": "range-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    138.7,
+    -26.8
+   ],
+   "size": [
+    1.4,
+    0.6
+   ],
+   "yaw": 0,
+   "bottom": 48.3,
+   "top": 48.6,
+   "id": "range-north",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    138.7,
+    -26.8
+   ],
+   "size": [
+    1.4,
+    0.6
+   ],
+   "yaw": 0,
+   "bottom": 48.6,
+   "top": 49.2,
+   "id": "range-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    143.7,
+    -26.8
+   ],
+   "size": [
+    8.6,
+    0.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 49.2,
+   "id": "range-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    113.05,
+    -26.8
+   ],
+   "size": [
+    0.9,
+    0.1
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.4,
+   "id": "smithy-half-door",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    123.075,
+    -33.2
+   ],
+   "size": [
+    0.15,
+    2.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.5,
+   "id": "stall",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    127.675,
+    -33.2
+   ],
+   "size": [
+    0.15,
+    2.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.5,
+   "id": "stall",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    132.275,
+    -33.2
+   ],
+   "size": [
+    0.15,
+    2.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.5,
+   "id": "stall",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    136.875,
+    -33.2
+   ],
+   "size": [
+    0.15,
+    2.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.5,
+   "id": "stall",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    141.475,
+    -33.2
+   ],
+   "size": [
+    0.15,
+    2.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.5,
+   "id": "stall",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    171.0,
+    -5.0
+   ],
+   "size": [
+    10.0,
+    6.0
+   ],
+   "yaw": 0,
+   "top": 47.05,
+   "bottom": 0,
+   "id": "waterton-floor",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    171.0,
+    -4.45
+   ],
+   "size": [
+    8.6,
+    3.5
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 49.75,
+   "id": "waterton-upper",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    174.8,
+    -6.75
+   ],
+   "size": [
+    1.0,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 49.75,
+   "id": "waterton-landing",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    167.964,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 47.2467,
+   "bottom": 46.9467,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    168.404,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 47.4433,
+   "bottom": 47.1433,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    168.844,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 47.64,
+   "bottom": 47.34,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    169.284,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 47.8367,
+   "bottom": 47.5367,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    169.724,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 48.0333,
+   "bottom": 47.7333,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    170.164,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 48.23,
+   "bottom": 47.93,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    170.604,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 48.4267,
+   "bottom": 48.1267,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    171.044,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 48.6233,
+   "bottom": 48.3233,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    171.484,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 48.82,
+   "bottom": 48.52,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    171.924,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 49.0167,
+   "bottom": 48.7167,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    172.364,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 49.2133,
+   "bottom": 48.9133,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    172.804,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 49.41,
+   "bottom": 49.11,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    173.244,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 49.6067,
+   "bottom": 49.3067,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    173.684,
+    -6.75
+   ],
+   "size": [
+    0.528,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 49.8033,
+   "bottom": 49.5033,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    174.08,
+    -6.75
+   ],
+   "size": [
+    0.44,
+    1.1
+   ],
+   "yaw": 0,
+   "top": 50.0,
+   "bottom": 49.7,
+   "id": "waterton-stair",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    167.0,
+    -2.35
+   ],
+   "size": [
+    2.0,
+    0.7
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 52.6,
+   "id": "waterton-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    168.6,
+    -2.35
+   ],
+   "size": [
+    1.2,
+    0.7
+   ],
+   "yaw": 0,
+   "bottom": 49.2,
+   "top": 49.5,
+   "id": "waterton-north",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    168.6,
+    -2.35
+   ],
+   "size": [
+    1.2,
+    0.7
+   ],
+   "yaw": 0,
+   "bottom": 49.5,
+   "top": 52.6,
+   "id": "waterton-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    172.6,
+    -2.35
+   ],
+   "size": [
+    6.8,
+    0.7
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 52.6,
+   "id": "waterton-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    171.0,
+    -7.65
+   ],
+   "size": [
+    10.0,
+    0.7
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 52.6,
+   "id": "waterton-south",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    166.35,
+    -5.0
+   ],
+   "size": [
+    0.7,
+    6.0
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 52.6,
+   "id": "waterton-west",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    175.65,
+    -5.0
+   ],
+   "size": [
+    0.7,
+    6.0
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 52.6,
+   "id": "waterton-east",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    180.45,
+    -8.5
+   ],
+   "size": [
+    0.9,
+    7.0
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "chapel-ground",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.0,
+    -11.4
+   ],
+   "size": [
+    2.0,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "chapel-ground",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.0,
+    -7.3
+   ],
+   "size": [
+    2.0,
+    4.6
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "chapel-ground",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    189.0,
+    -11.5
+   ],
+   "size": [
+    6.0,
+    1.0
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "chapel-ground",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    195.6,
+    -11.5
+   ],
+   "size": [
+    4.8,
+    1.0
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "chapel-ground",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    191.0,
+    -5.5
+   ],
+   "size": [
+    10.0,
+    1.0
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "chapel-ground",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    197.6,
+    -5.5
+   ],
+   "size": [
+    0.8,
+    1.0
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "chapel-ground",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.45,
+    -10.75
+   ],
+   "size": [
+    5.1,
+    2.5
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "chapel-ground",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.45,
+    -5.45
+   ],
+   "size": [
+    5.1,
+    0.9
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "chapel-ground",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    186.0,
+    -13.3
+   ],
+   "size": [
+    12.0,
+    2.6
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "kirkyard-strip",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    196.6,
+    -13.3
+   ],
+   "size": [
+    6.8,
+    2.6
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "kirkyard-strip",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.45,
+    -7.7
+   ],
+   "size": [
+    5.1,
+    3.6
+   ],
+   "yaw": 0,
+   "top": 42,
+   "bottom": 0,
+   "id": "stair-well-floor",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.14,
+    -7.7
+   ],
+   "size": [
+    3.72,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.7,
+   "bottom": 0,
+   "id": "stair-spine",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.0,
+    -8.5
+   ],
+   "size": [
+    12.0,
+    5.0
+   ],
+   "yaw": 0,
+   "top": 42,
+   "bottom": 0,
+   "id": "undercroft-floor",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -12.8
+   ],
+   "size": [
+    1.2,
+    3.6
+   ],
+   "yaw": 0,
+   "top": 42,
+   "bottom": 0,
+   "id": "lair-floor",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    181.95,
+    -7.7
+   ],
+   "size": [
+    2.1,
+    3.6
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 46.7,
+   "id": "chapel-floor",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    185.7,
+    -7.7
+   ],
+   "size": [
+    0.6,
+    3.6
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 46.7,
+   "id": "chapel-floor",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.2,
+    -8.3
+   ],
+   "size": [
+    2.4,
+    2.4
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 46.7,
+   "id": "chapel-floor",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.0,
+    -8.5
+   ],
+   "size": [
+    12.0,
+    5.0
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 46.2,
+   "id": "chapel-floor",
+   "stone": "flags"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -11.5
+   ],
+   "size": [
+    1.2,
+    1.0
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 45.6,
+   "id": "lair-roof",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.84,
+    -6.5
+   ],
+   "size": [
+    3.12,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 44.2769,
+   "bottom": 0.0,
+   "id": "chapel-stair-a",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.96,
+    -6.5
+   ],
+   "size": [
+    2.88,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 44.5038,
+   "bottom": 0.0,
+   "id": "chapel-stair-a",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.08,
+    -6.5
+   ],
+   "size": [
+    2.64,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 44.7308,
+   "bottom": 0.0,
+   "id": "chapel-stair-a",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.2,
+    -6.5
+   ],
+   "size": [
+    2.4,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 44.9577,
+   "bottom": 0.0,
+   "id": "chapel-stair-a",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.32,
+    -6.5
+   ],
+   "size": [
+    2.16,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 45.1846,
+   "bottom": 0.0,
+   "id": "chapel-stair-a",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.44,
+    -6.5
+   ],
+   "size": [
+    1.92,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 45.4115,
+   "bottom": 0.0,
+   "id": "chapel-stair-a",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.56,
+    -6.5
+   ],
+   "size": [
+    1.68,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 45.6385,
+   "bottom": 0.0,
+   "id": "chapel-stair-a",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.68,
+    -6.5
+   ],
+   "size": [
+    1.44,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 45.8654,
+   "bottom": 0.0,
+   "id": "chapel-stair-a",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.8,
+    -6.5
+   ],
+   "size": [
+    1.2,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.0923,
+   "bottom": 0.0,
+   "id": "chapel-stair-a",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.92,
+    -6.5
+   ],
+   "size": [
+    0.96,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.3192,
+   "bottom": 0.0,
+   "id": "chapel-stair-a",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    185.04,
+    -6.5
+   ],
+   "size": [
+    0.72,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.5462,
+   "bottom": 0.0,
+   "id": "chapel-stair-a",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    185.16,
+    -6.5
+   ],
+   "size": [
+    0.48,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.7731,
+   "bottom": 0.0,
+   "id": "chapel-stair-a",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    185.28,
+    -6.5
+   ],
+   "size": [
+    0.24,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47.0,
+   "bottom": 0.0,
+   "id": "chapel-stair-a",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    181.59,
+    -7.7
+   ],
+   "size": [
+    1.38,
+    3.6
+   ],
+   "yaw": 0,
+   "top": 44.05,
+   "bottom": 0,
+   "id": "chapel-stair-landing",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.36,
+    -8.9
+   ],
+   "size": [
+    2.16,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 42.2278,
+   "bottom": 0.0,
+   "id": "chapel-stair-b",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.24,
+    -8.9
+   ],
+   "size": [
+    1.92,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 42.4556,
+   "bottom": 0.0,
+   "id": "chapel-stair-b",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.12,
+    -8.9
+   ],
+   "size": [
+    1.68,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 42.6833,
+   "bottom": 0.0,
+   "id": "chapel-stair-b",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.0,
+    -8.9
+   ],
+   "size": [
+    1.44,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 42.9111,
+   "bottom": 0.0,
+   "id": "chapel-stair-b",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    182.88,
+    -8.9
+   ],
+   "size": [
+    1.2,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 43.1389,
+   "bottom": 0.0,
+   "id": "chapel-stair-b",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    182.76,
+    -8.9
+   ],
+   "size": [
+    0.96,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 43.3667,
+   "bottom": 0.0,
+   "id": "chapel-stair-b",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    182.64,
+    -8.9
+   ],
+   "size": [
+    0.72,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 43.5944,
+   "bottom": 0.0,
+   "id": "chapel-stair-b",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    182.52,
+    -8.9
+   ],
+   "size": [
+    0.48,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 43.8222,
+   "bottom": 0.0,
+   "id": "chapel-stair-b",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    182.4,
+    -8.9
+   ],
+   "size": [
+    0.24,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 44.05,
+   "bottom": 0.0,
+   "id": "chapel-stair-b",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    184.35,
+    -7.25
+   ],
+   "size": [
+    2.7,
+    0.3
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 49.3,
+   "id": "stair-house",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    182.85,
+    -6.65
+   ],
+   "size": [
+    0.3,
+    1.5
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 49.3,
+   "id": "stair-house",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.2,
+    -6.65
+   ],
+   "size": [
+    3.0,
+    1.5
+   ],
+   "yaw": 0,
+   "top": 49.3,
+   "bottom": 49.1,
+   "id": "stair-house-roof",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    184.7,
+    -11.55
+   ],
+   "size": [
+    9.4,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 51.5,
+   "id": "chapel-south",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    190.0,
+    -11.55
+   ],
+   "size": [
+    1.2,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 49.3,
+   "top": 49.6,
+   "id": "chapel-south",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    190.0,
+    -11.55
+   ],
+   "size": [
+    1.2,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 49.6,
+   "top": 51.5,
+   "id": "chapel-south",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    195.3,
+    -11.55
+   ],
+   "size": [
+    9.4,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 51.5,
+   "id": "chapel-south",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    186.75,
+    -5.45
+   ],
+   "size": [
+    13.5,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 51.5,
+   "id": "chapel-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    194.1,
+    -5.45
+   ],
+   "size": [
+    1.2,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 49.3,
+   "top": 49.6,
+   "id": "chapel-north",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    194.1,
+    -5.45
+   ],
+   "size": [
+    1.2,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 49.6,
+   "top": 51.5,
+   "id": "chapel-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    197.35,
+    -5.45
+   ],
+   "size": [
+    5.3,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 51.5,
+   "id": "chapel-north",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    180.45,
+    -10.55
+   ],
+   "size": [
+    0.9,
+    2.9
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 53.0,
+   "id": "chapel-west",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    180.45,
+    -8.5
+   ],
+   "size": [
+    0.9,
+    1.2
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 50,
+   "id": "chapel-west",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    180.45,
+    -8.5
+   ],
+   "size": [
+    0.9,
+    1.2
+   ],
+   "yaw": 0,
+   "bottom": 51.9,
+   "top": 52.2,
+   "id": "chapel-west",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    180.45,
+    -8.5
+   ],
+   "size": [
+    0.9,
+    1.2
+   ],
+   "yaw": 0,
+   "bottom": 52.2,
+   "top": 53.0,
+   "id": "chapel-west",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    180.45,
+    -6.45
+   ],
+   "size": [
+    0.9,
+    2.9
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 53.0,
+   "id": "chapel-west",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    199.55,
+    -8.5
+   ],
+   "size": [
+    0.9,
+    7.0
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 51.5,
+   "id": "chapel-east",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    182.25,
+    -10.3
+   ],
+   "size": [
+    2.7,
+    1.6
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 49.8,
+   "id": "chapel-loft",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    181.75,
+    -8.45
+   ],
+   "size": [
+    1.7,
+    2.1
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 49.8,
+   "id": "chapel-loft",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    179.45,
+    -9.7
+   ],
+   "size": [
+    1.1,
+    4.6
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 49.6,
+   "id": "ringers-ledge",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    180.45,
+    -8.5
+   ],
+   "size": [
+    0.9,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 50,
+   "bottom": 49.6,
+   "id": "ringers-sill",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    178.7,
+    -7.7
+   ],
+   "size": [
+    0.4,
+    0.6
+   ],
+   "yaw": 0,
+   "bottom": 49.6,
+   "top": 51.1,
+   "id": "ringers-ledge-rail",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    179.25,
+    -7.2
+   ],
+   "size": [
+    1.5,
+    0.4
+   ],
+   "yaw": 0,
+   "bottom": 49.6,
+   "top": 51.1,
+   "id": "ringers-ledge-rail",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    185.265,
+    -10.3
+   ],
+   "size": [
+    0.27,
+    0.9
+   ],
+   "yaw": 0,
+   "top": 47.375,
+   "bottom": 47.075,
+   "id": "loft-ladder",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    185.04,
+    -10.3
+   ],
+   "size": [
+    0.27,
+    0.9
+   ],
+   "yaw": 0,
+   "top": 47.75,
+   "bottom": 47.45,
+   "id": "loft-ladder",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.815,
+    -10.3
+   ],
+   "size": [
+    0.27,
+    0.9
+   ],
+   "yaw": 0,
+   "top": 48.125,
+   "bottom": 47.825,
+   "id": "loft-ladder",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.59,
+    -10.3
+   ],
+   "size": [
+    0.27,
+    0.9
+   ],
+   "yaw": 0,
+   "top": 48.5,
+   "bottom": 48.2,
+   "id": "loft-ladder",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.365,
+    -10.3
+   ],
+   "size": [
+    0.27,
+    0.9
+   ],
+   "yaw": 0,
+   "top": 48.875,
+   "bottom": 48.575,
+   "id": "loft-ladder",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    184.14,
+    -10.3
+   ],
+   "size": [
+    0.27,
+    0.9
+   ],
+   "yaw": 0,
+   "top": 49.25,
+   "bottom": 48.95,
+   "id": "loft-ladder",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.915,
+    -10.3
+   ],
+   "size": [
+    0.27,
+    0.9
+   ],
+   "yaw": 0,
+   "top": 49.625,
+   "bottom": 49.325,
+   "id": "loft-ladder",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    183.7125,
+    -10.3
+   ],
+   "size": [
+    0.225,
+    0.9
+   ],
+   "yaw": 0,
+   "top": 50.0,
+   "bottom": 49.7,
+   "id": "loft-ladder",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    185.8,
+    -7.1
+   ],
+   "size": [
+    0.4,
+    2.4
+   ],
+   "yaw": 0,
+   "top": 46.7,
+   "bottom": 0,
+   "id": "undercroft-west",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    196.6,
+    -4.8
+   ],
+   "size": [
+    1.2,
+    2.4
+   ],
+   "yaw": 0,
+   "top": 42,
+   "bottom": 0,
+   "id": "drain-stub",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    196.6,
+    -4.8
+   ],
+   "size": [
+    1.2,
+    2.4
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 44.3,
+   "id": "drain-stub-roof",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.8,
+    -10.2
+   ],
+   "size": [
+    3.6,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 39.93,
+   "bottom": 0.0,
+   "id": "undercroft-steps-down",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.62,
+    -10.2
+   ],
+   "size": [
+    3.24,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 40.16,
+   "bottom": 0.0,
+   "id": "undercroft-steps-down",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.44,
+    -10.2
+   ],
+   "size": [
+    2.88,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 40.39,
+   "bottom": 0.0,
+   "id": "undercroft-steps-down",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.26,
+    -10.2
+   ],
+   "size": [
+    2.52,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 40.62,
+   "bottom": 0.0,
+   "id": "undercroft-steps-down",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.08,
+    -10.2
+   ],
+   "size": [
+    2.16,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 40.85,
+   "bottom": 0.0,
+   "id": "undercroft-steps-down",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    198.9,
+    -10.2
+   ],
+   "size": [
+    1.8,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 41.08,
+   "bottom": 0.0,
+   "id": "undercroft-steps-down",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    198.72,
+    -10.2
+   ],
+   "size": [
+    1.44,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 41.31,
+   "bottom": 0.0,
+   "id": "undercroft-steps-down",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    198.54,
+    -10.2
+   ],
+   "size": [
+    1.08,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 41.54,
+   "bottom": 0.0,
+   "id": "undercroft-steps-down",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    198.36,
+    -10.2
+   ],
+   "size": [
+    0.72,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 41.77,
+   "bottom": 0.0,
+   "id": "undercroft-steps-down",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    198.18,
+    -10.2
+   ],
+   "size": [
+    0.36,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 42.0,
+   "bottom": 0.0,
+   "id": "undercroft-steps-down",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    199.0,
+    -10.2
+   ],
+   "size": [
+    2.0,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 44.2,
+   "id": "undercroft-steps-roof",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    200.8,
+    -10.2
+   ],
+   "size": [
+    1.6,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 44.2,
+   "id": "undercroft-steps-roof",
+   "stone": "turf"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -14.45
+   ],
+   "size": [
+    1.2,
+    0.3
+   ],
+   "yaw": 0,
+   "top": 47,
+   "bottom": 0,
+   "id": "lair-sill",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -12.65
+   ],
+   "size": [
+    1.2,
+    3.3
+   ],
+   "yaw": 0,
+   "top": 42.3846,
+   "bottom": 0.0,
+   "id": "lair-ladder",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -12.7769
+   ],
+   "size": [
+    1.2,
+    3.0462
+   ],
+   "yaw": 0,
+   "top": 42.7692,
+   "bottom": 0.0,
+   "id": "lair-ladder",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -12.9038
+   ],
+   "size": [
+    1.2,
+    2.7923
+   ],
+   "yaw": 0,
+   "top": 43.1538,
+   "bottom": 0.0,
+   "id": "lair-ladder",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -13.0308
+   ],
+   "size": [
+    1.2,
+    2.5385
+   ],
+   "yaw": 0,
+   "top": 43.5385,
+   "bottom": 0.0,
+   "id": "lair-ladder",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -13.1577
+   ],
+   "size": [
+    1.2,
+    2.2846
+   ],
+   "yaw": 0,
+   "top": 43.9231,
+   "bottom": 0.0,
+   "id": "lair-ladder",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -13.2846
+   ],
+   "size": [
+    1.2,
+    2.0308
+   ],
+   "yaw": 0,
+   "top": 44.3077,
+   "bottom": 0.0,
+   "id": "lair-ladder",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -13.4115
+   ],
+   "size": [
+    1.2,
+    1.7769
+   ],
+   "yaw": 0,
+   "top": 44.6923,
+   "bottom": 0.0,
+   "id": "lair-ladder",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -13.5385
+   ],
+   "size": [
+    1.2,
+    1.5231
+   ],
+   "yaw": 0,
+   "top": 45.0769,
+   "bottom": 0.0,
+   "id": "lair-ladder",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -13.6654
+   ],
+   "size": [
+    1.2,
+    1.2692
+   ],
+   "yaw": 0,
+   "top": 45.4615,
+   "bottom": 0.0,
+   "id": "lair-ladder",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -13.7923
+   ],
+   "size": [
+    1.2,
+    1.0154
+   ],
+   "yaw": 0,
+   "top": 45.8462,
+   "bottom": 0.0,
+   "id": "lair-ladder",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -13.9192
+   ],
+   "size": [
+    1.2,
+    0.7615
+   ],
+   "yaw": 0,
+   "top": 46.2308,
+   "bottom": 0.0,
+   "id": "lair-ladder",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -14.0462
+   ],
+   "size": [
+    1.2,
+    0.5077
+   ],
+   "yaw": 0,
+   "top": 46.6154,
+   "bottom": 0.0,
+   "id": "lair-ladder",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -14.1731
+   ],
+   "size": [
+    1.2,
+    0.2538
+   ],
+   "yaw": 0,
+   "top": 47.0,
+   "bottom": 0.0,
+   "id": "lair-ladder",
+   "stone": "rock"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    191.85,
+    -13.3
+   ],
+   "size": [
+    0.3,
+    2.6
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 49.2,
+   "id": "lair-house",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    193.35,
+    -13.3
+   ],
+   "size": [
+    0.3,
+    2.6
+   ],
+   "yaw": 0,
+   "bottom": 47,
+   "top": 49.2,
+   "id": "lair-house",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    192.6,
+    -13.3
+   ],
+   "size": [
+    1.8,
+    2.6
+   ],
+   "yaw": 0,
+   "top": 49.4,
+   "bottom": 49.2,
+   "id": "lair-house-roof",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    128.0,
+    41.75
+   ],
+   "size": [
+    44,
+    3.5
+   ],
+   "yaw": 0,
+   "top": 44.7,
+   "bottom": 0,
+   "id": "hollow",
+   "stone": "earth"
+  },
+  {
+   "kind": "ramp",
+   "at": [
+    104.0,
+    41.75
+   ],
+   "size": [
+    4,
+    3.5
+   ],
+   "yaw": 0,
+   "to": 44.7,
+   "bottom": 0,
+   "id": "hollow-west",
+   "stone": "earth",
+   "from": 46
+  },
+  {
+   "kind": "ramp",
+   "at": [
+    152.0,
+    41.75
+   ],
+   "size": [
+    4,
+    3.5
+   ],
+   "yaw": 0,
+   "to": 46,
+   "bottom": 0,
+   "id": "hollow-east",
+   "stone": "earth",
+   "from": 44.7
+  },
+  {
+   "kind": "slab",
+   "at": [
+    110.0,
+    38.5
+   ],
+   "size": [
+    8,
+    3
+   ],
+   "yaw": 0,
+   "top": 47.4,
+   "bottom": 0,
+   "id": "outcrop-hump",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    109.85,
+    38.9
+   ],
+   "size": [
+    5.3,
+    2.2
+   ],
+   "yaw": 0,
+   "top": 47.85,
+   "bottom": 0,
+   "id": "outcrop-hump",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    117.75,
+    38.25
+   ],
+   "size": [
+    7.5,
+    3.5
+   ],
+   "yaw": 0,
+   "top": 48.0,
+   "bottom": 0,
+   "id": "outcrop-hump",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    117.6,
+    38.65
+   ],
+   "size": [
+    4.8,
+    2.7
+   ],
+   "yaw": 0,
+   "top": 48.45,
+   "bottom": 0,
+   "id": "outcrop-hump",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    126.75,
+    38.75
+   ],
+   "size": [
+    8.5,
+    2.5
+   ],
+   "yaw": 0,
+   "top": 47.3,
+   "bottom": 0,
+   "id": "outcrop-hump",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    126.6,
+    39.15
+   ],
+   "size": [
+    5.8,
+    1.7
+   ],
+   "yaw": 0,
+   "top": 47.75,
+   "bottom": 0,
+   "id": "outcrop-hump",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    135.5,
+    38.25
+   ],
+   "size": [
+    9,
+    3.5
+   ],
+   "yaw": 0,
+   "top": 48.2,
+   "bottom": 0,
+   "id": "outcrop-hump",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    135.35,
+    38.65
+   ],
+   "size": [
+    6.3,
+    2.7
+   ],
+   "yaw": 0,
+   "top": 48.65,
+   "bottom": 0,
+   "id": "outcrop-hump",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    145.5,
+    38.5
+   ],
+   "size": [
+    9,
+    3
+   ],
+   "yaw": 0,
+   "top": 47.5,
+   "bottom": 0,
+   "id": "outcrop-hump",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    145.35,
+    38.9
+   ],
+   "size": [
+    6.3,
+    2.2
+   ],
+   "yaw": 0,
+   "top": 47.95,
+   "bottom": 0,
+   "id": "outcrop-hump",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    113.25,
+    25.5
+   ],
+   "size": [
+    4.5,
+    3
+   ],
+   "yaw": 0,
+   "top": 47.3,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    113.35,
+    25.6
+   ],
+   "size": [
+    3.1,
+    1.8
+   ],
+   "yaw": 0,
+   "top": 47.8,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    134.5,
+    32.75
+   ],
+   "size": [
+    3,
+    5.5
+   ],
+   "yaw": 0,
+   "top": 47.7,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    134.6,
+    32.85
+   ],
+   "size": [
+    1.6,
+    4.3
+   ],
+   "yaw": 0,
+   "top": 48.2,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    145.75,
+    15.5
+   ],
+   "size": [
+    5.5,
+    3
+   ],
+   "yaw": 0,
+   "top": 47.4,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    145.85,
+    15.6
+   ],
+   "size": [
+    4.1,
+    1.8
+   ],
+   "yaw": 0,
+   "top": 47.9,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    152.5,
+    0.0
+   ],
+   "size": [
+    5,
+    4
+   ],
+   "yaw": 0,
+   "top": 47.2,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    152.6,
+    0.1
+   ],
+   "size": [
+    3.6,
+    2.8
+   ],
+   "yaw": 0,
+   "top": 47.7,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    110.0,
+    15.0
+   ],
+   "size": [
+    4,
+    4
+   ],
+   "yaw": 0,
+   "top": 46.9,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    110.1,
+    15.1
+   ],
+   "size": [
+    2.6,
+    2.8
+   ],
+   "yaw": 0,
+   "top": 47.4,
+   "bottom": 0,
+   "id": "outcrop",
+   "stone": "rock"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    95.0,
+    44.0
+   ],
+   "size": [
+    12,
+    10
+   ],
+   "yaw": 0,
+   "top": 46.9,
+   "bottom": 0,
+   "id": "gun-platform",
+   "stone": "earth"
+  },
+  {
+   "kind": "ramp",
+   "at": [
+    102.5,
+    46.5
+   ],
+   "size": [
+    3,
+    4.0
+   ],
+   "yaw": 0,
+   "to": 46,
+   "bottom": 0,
+   "id": "gun-platform-ramp",
+   "stone": "earth",
+   "from": 46.9
+  },
+  {
+   "kind": "wall",
+   "at": [
+    88.5,
+    40.3
+   ],
+   "size": [
+    1,
+    2.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.2,
+   "id": "breastwork",
+   "stone": "earth"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    88.5,
+    42.1
+   ],
+   "size": [
+    1,
+    1.0
+   ],
+   "yaw": 0,
+   "bottom": 47.5,
+   "top": 48.2,
+   "id": "breastwork",
+   "stone": "earth"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    88.5,
+    44.0
+   ],
+   "size": [
+    1,
+    2.8
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.2,
+   "id": "breastwork",
+   "stone": "earth"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    88.5,
+    45.9
+   ],
+   "size": [
+    1,
+    1.0
+   ],
+   "yaw": 0,
+   "bottom": 47.5,
+   "top": 48.2,
+   "id": "breastwork",
+   "stone": "earth"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    88.5,
+    48.0
+   ],
+   "size": [
+    1,
+    3.2
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.2,
+   "id": "breastwork",
+   "stone": "earth"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    95.0,
+    49.3
+   ],
+   "size": [
+    12,
+    0.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.2,
+   "id": "breastwork",
+   "stone": "earth"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    125.0,
+    19.0
+   ],
+   "size": [
+    18.0,
+    14.0
+   ],
+   "yaw": 0,
+   "top": 46.04,
+   "bottom": 0,
+   "id": "kale-yard",
+   "stone": "earth"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    120.0,
+    12.25
+   ],
+   "size": [
+    8.0,
+    0.5
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.9,
+   "id": "kale-dyke",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    129.7,
+    12.25
+   ],
+   "size": [
+    8.6,
+    0.5
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.9,
+   "id": "kale-dyke",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    126.3,
+    25.75
+   ],
+   "size": [
+    15.4,
+    0.5
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.95,
+   "id": "kale-dyke",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    116.25,
+    17.4
+   ],
+   "size": [
+    0.5,
+    10.8
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.85,
+   "id": "kale-dyke",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    117.25,
+    24.25
+   ],
+   "size": [
+    1.9,
+    1.7
+   ],
+   "yaw": 0,
+   "top": 46.3,
+   "bottom": 0,
+   "id": "fallen-stones",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    133.75,
+    15.0
+   ],
+   "size": [
+    0.5,
+    6.0
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.9,
+   "id": "kale-dyke",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    133.75,
+    22.7
+   ],
+   "size": [
+    0.5,
+    6.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.9,
+   "id": "kale-dyke",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    138.2,
+    3.2
+   ],
+   "size": [
+    2.4,
+    0.4
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.9,
+   "id": "well",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    138.2,
+    5.2
+   ],
+   "size": [
+    2.4,
+    0.4
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.9,
+   "id": "well",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    137.2,
+    4.2
+   ],
+   "size": [
+    0.4,
+    1.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.9,
+   "id": "well",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    139.2,
+    4.2
+   ],
+   "size": [
+    0.4,
+    1.6
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.9,
+   "id": "well",
+   "stone": "dressed"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    142.1,
+    6.35
+   ],
+   "size": [
+    2.2,
+    0.7
+   ],
+   "yaw": 0,
+   "top": 46.6,
+   "bottom": 0,
+   "id": "trough",
+   "stone": "dressed"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    109.5,
+    3.6
+   ],
+   "size": [
+    7.0,
+    0.8
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.3,
+   "id": "footing",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    119.75,
+    3.6
+   ],
+   "size": [
+    10.5,
+    0.8
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.6,
+   "id": "footing",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    127.8,
+    3.6
+   ],
+   "size": [
+    5.6,
+    0.8
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.4,
+   "id": "footing",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    112.0,
+    -11.6
+   ],
+   "size": [
+    12.0,
+    0.8
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.2,
+   "id": "footing",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    126.75,
+    -11.6
+   ],
+   "size": [
+    14.5,
+    0.8
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.9,
+   "id": "footing",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    106.4,
+    -7.6
+   ],
+   "size": [
+    0.8,
+    7.2
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.4,
+   "id": "footing",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    106.4,
+    0.35
+   ],
+   "size": [
+    0.8,
+    5.7
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.0,
+   "id": "footing",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    133.6,
+    -6.1
+   ],
+   "size": [
+    0.8,
+    10.2
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.3,
+   "id": "footing",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    133.6,
+    1.15
+   ],
+   "size": [
+    0.8,
+    1.3
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.7,
+   "id": "footing",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    132.4,
+    2.95
+   ],
+   "size": [
+    2.4,
+    1.5
+   ],
+   "yaw": 0,
+   "top": 46.3,
+   "bottom": 0,
+   "id": "fallen-stones",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    116.0,
+    -8.6
+   ],
+   "size": [
+    0.8,
+    5.2
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.1,
+   "id": "footing",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    116.0,
+    -0.65
+   ],
+   "size": [
+    0.8,
+    7.7
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.4,
+   "id": "footing",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    125.0,
+    -6.6
+   ],
+   "size": [
+    0.8,
+    9.2
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 46.8,
+   "id": "footing",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    125.0,
+    1.35
+   ],
+   "size": [
+    0.8,
+    3.7
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.2,
+   "id": "footing",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    109.7,
+    -7.5
+   ],
+   "size": [
+    1.4,
+    1
+   ],
+   "yaw": 0,
+   "top": 46.5,
+   "bottom": 0,
+   "id": "fallen-stones",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    120.5,
+    1.9
+   ],
+   "size": [
+    1,
+    1.4
+   ],
+   "yaw": 0,
+   "top": 46.45,
+   "bottom": 0,
+   "id": "fallen-stones",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    129.25,
+    -8.6
+   ],
+   "size": [
+    1.5,
+    0.8
+   ],
+   "yaw": 0,
+   "top": 46.6,
+   "bottom": 0,
+   "id": "fallen-stones",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    140.0,
+    -5.35
+   ],
+   "size": [
+    4.0,
+    0.7
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.6,
+   "id": "burnt-house",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    142.6,
+    -5.35
+   ],
+   "size": [
+    1.2,
+    0.7
+   ],
+   "yaw": 0,
+   "bottom": 48.1,
+   "top": 48.6,
+   "id": "burnt-house",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    145.1,
+    -5.35
+   ],
+   "size": [
+    3.8,
+    0.7
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.6,
+   "id": "burnt-house",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    142.5,
+    -11.65
+   ],
+   "size": [
+    9.0,
+    0.7
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.9,
+   "id": "burnt-house",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    138.35,
+    -8.5
+   ],
+   "size": [
+    0.7,
+    7.0
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 49.6,
+   "id": "burnt-house",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    146.65,
+    -10.75
+   ],
+   "size": [
+    0.7,
+    2.5
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 49.2,
+   "id": "burnt-house",
+   "stone": "rubble"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    146.65,
+    -6.5
+   ],
+   "size": [
+    0.7,
+    3.0
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 47.9,
+   "id": "burnt-house",
+   "stone": "rubble"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    142.5,
+    -8.5
+   ],
+   "size": [
+    9.0,
+    7.0
+   ],
+   "yaw": 0,
+   "top": 46.03,
+   "bottom": 0,
+   "id": "burnt-floor",
+   "stone": "earth"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    118.0,
+    -24.9
+   ],
+   "size": [
+    3.0,
+    1.4
+   ],
+   "yaw": 0,
+   "top": 47.5,
+   "bottom": 0,
+   "id": "peat-stack",
+   "stone": "earth"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    105.3,
+    6.3
+   ],
+   "size": [
+    1.2,
+    2.6
+   ],
+   "yaw": 0,
+   "top": 47.3,
+   "bottom": 0,
+   "id": "peat-stack",
+   "stone": "earth"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    124.0,
+    -21.9
+   ],
+   "size": [
+    4.0,
+    1.4
+   ],
+   "yaw": 0,
+   "top": 47.3,
+   "bottom": 0,
+   "id": "timber-stack",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    152.0,
+    19.2
+   ],
+   "size": [
+    3.0,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 47.0,
+   "bottom": 0,
+   "id": "timber-stack",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    152.25,
+    25.925
+   ],
+   "size": [
+    4.5,
+    0.15
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.4,
+   "id": "shed",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    150.075,
+    24.0
+   ],
+   "size": [
+    0.15,
+    4.0
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.4,
+   "id": "shed",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    150.8,
+    22.075
+   ],
+   "size": [
+    1.6,
+    0.15
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.4,
+   "id": "shed",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    152.2,
+    22.075
+   ],
+   "size": [
+    1.2,
+    0.15
+   ],
+   "yaw": 0,
+   "bottom": 48.0,
+   "top": 48.4,
+   "id": "shed",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    153.65,
+    22.075
+   ],
+   "size": [
+    1.7,
+    0.15
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.4,
+   "id": "shed",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    154.425,
+    24.0
+   ],
+   "size": [
+    0.15,
+    4.0
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.4,
+   "id": "shed",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    146.0,
+    30.925
+   ],
+   "size": [
+    4.0,
+    0.15
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.4,
+   "id": "shed",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    144.075,
+    29.5
+   ],
+   "size": [
+    0.15,
+    3.0
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.4,
+   "id": "shed",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    146.0,
+    28.075
+   ],
+   "size": [
+    4.0,
+    0.15
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.4,
+   "id": "shed",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    147.925,
+    28.45
+   ],
+   "size": [
+    0.15,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.4,
+   "id": "shed",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    147.925,
+    29.5
+   ],
+   "size": [
+    0.15,
+    1.2
+   ],
+   "yaw": 0,
+   "bottom": 48.0,
+   "top": 48.4,
+   "id": "shed",
+   "stone": "timber"
+  },
+  {
+   "kind": "wall",
+   "at": [
+    147.925,
+    30.55
+   ],
+   "size": [
+    0.15,
+    0.9
+   ],
+   "yaw": 0,
+   "bottom": 46,
+   "top": 48.4,
+   "id": "shed",
+   "stone": "timber"
+  },
+  {
+   "kind": "slab",
+   "at": [
+    128.2,
+    31.0
+   ],
+   "size": [
+    2.4,
+    1.2
+   ],
+   "yaw": 0,
+   "top": 46.85,
+   "bottom": 0,
+   "id": "cart",
+   "stone": "timber"
+  }
+ ],
+ "doors": [
+  {
+   "link": "lionden-masonstair",
+   "at": [
+    44.5,
+    -21.5
+   ],
+   "size": [
+    0.4,
+    1.6000000000000014
+   ],
+   "bottom": 30,
+   "top": 32,
+   "stone": "flags"
+  },
+  {
+   "link": "masonstair-keepcellar",
+   "at": [
+    88.75,
+    -21.5
+   ],
+   "size": [
+    0.5,
+    1.6000000000000014
+   ],
+   "bottom": 44,
+   "top": 46.2,
+   "stone": "brick"
+  },
+  {
+   "link": "chapel-crypt",
+   "at": [
+    185.55,
+    -6.5
+   ],
+   "size": [
+    0.3,
+    1.1999999999999993
+   ],
+   "bottom": 47,
+   "top": 49.1,
+   "stone": "flags"
+  },
+  {
+   "link": "graveyard-crypt",
+   "at": [
+    192.6,
+    -14.45
+   ],
+   "size": [
+    1.1999999999999886,
+    0.3
+   ],
+   "bottom": 47,
+   "top": 49.2,
+   "stone": "flags"
+  }
+ ],
+ "spots": [
+  {
+   "kind": "rest",
+   "id": "stables",
+   "at": [
+    111.5,
+    -31.5
+   ]
+  },
+  {
+   "kind": "rest",
+   "id": "crypt",
+   "at": [
+    190.0,
+    -7.0
+   ]
+  },
+  {
+   "kind": "open",
+   "id": "masonstair-keepcellar",
+   "area": "masonstair",
+   "at": [
+    87.2,
+    -21.5
+   ]
+  },
+  {
+   "kind": "open",
+   "id": "lionden-masonstair",
+   "area": "lionden",
+   "at": [
+    43.3,
+    -21.5
+   ]
+  },
+  {
+   "kind": "open",
+   "id": "lionden-masonstair",
+   "area": "masonstair",
+   "at": [
+    45.8,
+    -21.5
+   ]
+  },
+  {
+   "kind": "open",
+   "id": "chapel-crypt",
+   "area": "chapel",
+   "at": [
+    186.6,
+    -6.5
+   ]
+  },
+  {
+   "kind": "open",
+   "id": "chapel-crypt",
+   "area": "crypt",
+   "at": [
+    184.6,
+    -6.5
+   ]
+  },
+  {
+   "kind": "open",
+   "id": "graveyard-crypt",
+   "area": "graveyard",
+   "at": [
+    192.6,
+    -15.4
+   ]
+  },
+  {
+   "kind": "open",
+   "id": "graveyard-crypt",
+   "area": "crypt",
+   "at": [
+    192.6,
+    -13.6
+   ]
+  }
+ ],
+ "covered": [
+  {
+   "at": [
+    94,
+    -22.5
+   ],
+   "size": [
+    12,
+    11
+   ],
+   "y": [
+    43,
+    61.4
+   ]
+  },
+  {
+   "at": [
+    94,
+    -22.5
+   ],
+   "size": [
+    9.6,
+    8.6
+   ],
+   "y": [
+    61.4,
+    66
+   ]
+  },
+  {
+   "at": [
+    128,
+    -30.5
+   ],
+   "size": [
+    40,
+    8
+   ],
+   "y": [
+    45,
+    49.5
+   ]
+  },
+  {
+   "at": [
+    171,
+    -5
+   ],
+   "size": [
+    10,
+    6
+   ],
+   "y": [
+    46,
+    53
+   ]
+  },
+  {
+   "at": [
+    190,
+    -8.5
+   ],
+   "size": [
+    20,
+    7
+   ],
+   "y": [
+    46.5,
+    52
+   ]
+  },
+  {
+   "at": [
+    191,
+    -9
+   ],
+   "size": [
+    22,
+    12
+   ],
+   "y": [
+    37,
+    46.5
+   ]
+  },
+  {
+   "at": [
+    66.5,
+    -21.5
+   ],
+   "size": [
+    43,
+    1.6
+   ],
+   "y": [
+    29,
+    46.3
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "at": [
+    110.6,
+    -32.6
+   ],
+   "reach": 4,
+   "lit": 0.3,
+   "ember": true,
+   "show": "ember"
+  },
+  {
+   "at": [
+    90.6,
+    -23.0
+   ],
+   "reach": 5,
+   "lit": 0.4,
+   "y": 49,
+   "ember": true,
+   "show": "ember"
+  },
+  {
+   "at": [
+    139.2,
+    4.4
+   ],
+   "reach": 6,
+   "lit": 0.4,
+   "show": "lantern",
+   "y": 46,
+   "high": 1.9
+  },
+  {
+   "at": [
+    92.0,
+    -20.6
+   ],
+   "reach": 3,
+   "lit": 0.3,
+   "y": 44,
+   "show": "candle"
+  },
+  {
+   "at": [
+    190.0,
+    -7.0
+   ],
+   "reach": 4,
+   "lit": 0.4,
+   "y": 42,
+   "show": "candle"
+  },
+  {
+   "at": [
+    197.5,
+    -8.5
+   ],
+   "reach": 3,
+   "lit": 0.3,
+   "y": 47,
+   "show": "candle"
+  },
+  {
+   "at": [
+    172.5,
+    -4.0
+   ],
+   "reach": 2.5,
+   "lit": 0.25,
+   "y": 50,
+   "show": "candle"
+  }
+ ],
+ "men": [
+  {
+   "id": "ward-1",
+   "area": "ward",
+   "preset": "dunnottarGuard",
+   "post": [
+    135,
+    46,
+    28
+   ],
+   "facing": 3.141592653589793,
+   "lantern": true,
+   "patrol": [
+    [
+     100,
+     33
+    ],
+    [
+     114,
+     30
+    ],
+    [
+     122,
+     34.5
+    ],
+    [
+     132,
+     28.6
+    ],
+    [
+     135,
+     28
+    ],
+    [
+     140.5,
+     9
+    ],
+    [
+     152,
+     8
+    ],
+    [
+     140.5,
+     9
+    ],
+    [
+     135,
+     28
+    ],
+    [
+     132,
+     28.6
+    ],
+    [
+     122,
+     34.5
+    ],
+    [
+     114,
+     30
+    ]
+   ]
+  },
+  {
+   "id": "ward-2",
+   "area": "ward",
+   "preset": "dunnottarMatchlock",
+   "post": [
+    133,
+    46,
+    28.4
+   ],
+   "facing": 3.141592653589793,
+   "patrol": [
+    [
+     98,
+     33
+    ],
+    [
+     112,
+     30.4
+    ],
+    [
+     121,
+     33.6
+    ],
+    [
+     131,
+     28.8
+    ],
+    [
+     133,
+     28.4
+    ],
+    [
+     139.4,
+     10.5
+    ],
+    [
+     150,
+     8
+    ],
+    [
+     139.4,
+     10.5
+    ],
+    [
+     133,
+     28.4
+    ],
+    [
+     131,
+     28.8
+    ],
+    [
+     121,
+     33.6
+    ],
+    [
+     112,
+     30.4
+    ]
+   ]
+  },
+  {
+   "id": "hall-1",
+   "area": "keephall",
+   "preset": "dunnottarSoldier",
+   "post": [
+    93.5,
+    49,
+    -24.5
+   ],
+   "facing": 0.0
+  },
+  {
+   "id": "lookout",
+   "area": "keeproof",
+   "preset": "dunnottarMatchlock",
+   "post": [
+    99.25,
+    62,
+    -22.5
+   ],
+   "facing": 0.0
+  },
+  {
+   "id": "walk-1",
+   "area": "wallwalk",
+   "preset": "dunnottarMatchlock",
+   "post": [
+    120,
+    50,
+    -35.3
+   ],
+   "facing": 0.0,
+   "patrol": [
+    [
+     104,
+     -35.3
+    ],
+    [
+     176,
+     -35.3
+    ]
+   ]
+  },
+  {
+   "id": "walk-2",
+   "area": "wallwalk",
+   "preset": "dunnottarSoldier",
+   "post": [
+    179.7,
+    50,
+    -24
+   ],
+   "facing": 1.5707963267948966,
+   "patrol": [
+    [
+     179.7,
+     -33
+    ],
+    [
+     179.7,
+     -13
+    ]
+   ]
+  }
+ ],
+ "later": [
+  {
+   "id": "hall-sleepers",
+   "area": "keephall",
+   "count": 4,
+   "note": "pikemen off watch, asleep by the hearth"
+  },
+  {
+   "id": "smith",
+   "area": "stables",
+   "at": [
+    112.5,
+    -31
+   ]
+  },
+  {
+   "id": "groom",
+   "area": "stables",
+   "at": [
+    131,
+    -31
+   ]
+  },
+  {
+   "id": "reader",
+   "area": "priest",
+   "at": [
+    172.5,
+    -4.2,
+    50
+   ],
+   "note": "in the chapel at each bell"
+  }
+ ],
+ "proof": {
+  "walks": [
+   {
+    "link": "lionden-masonstair",
+    "floor": 30,
+    "points": [
+     [
+      43,
+      -21.5
+     ],
+     [
+      47,
+      -21.5
+     ],
+     [
+      60,
+      -21.5
+     ],
+     [
+      84,
+      -21.5
+     ],
+     [
+      87.4,
+      -21.5
+     ]
+    ]
+   },
+   {
+    "link": "masonstair-keepcellar",
+    "floor": 44,
+    "points": [
+     [
+      87.4,
+      -21.5
+     ],
+     [
+      90.5,
+      -21.5
+     ],
+     [
+      94,
+      -23
+     ]
+    ]
+   },
+   {
+    "link": "keephall-keepcellar",
+    "floor": 49,
+    "points": [
+     [
+      94,
+      -23
+     ],
+     [
+      90.0,
+      -21
+     ],
+     [
+      90.0,
+      -19.1
+     ],
+     [
+      98.05,
+      -19.1
+     ],
+     [
+      98.0,
+      -21
+     ],
+     [
+      94,
+      -23
+     ]
+    ]
+   },
+   {
+    "link": "pends-ward",
+    "points": [
+     [
+      84,
+      33
+     ],
+     [
+      88.5,
+      33
+     ],
+     [
+      96.5,
+      33
+     ],
+     [
+      104,
+      20
+     ]
+    ]
+   },
+   {
+    "link": "ward-keephall",
+    "points": [
+     [
+      104,
+      20
+     ],
+     [
+      100.75,
+      -16.5
+     ],
+     [
+      100.75,
+      -23.4
+     ],
+     [
+      97,
+      -23.4
+     ],
+     [
+      94,
+      -23
+     ]
+    ]
+   },
+   {
+    "link": "keephall-keeproof",
+    "floor": 49,
+    "points": [
+     [
+      94,
+      -23
+     ],
+     [
+      98.0,
+      -21
+     ],
+     [
+      98.05,
+      -19.1
+     ],
+     [
+      90.0,
+      -19.1
+     ],
+     [
+      90.0,
+      -21
+     ],
+     [
+      97.5,
+      -21
+     ],
+     [
+      98.05,
+      -19.1
+     ],
+     [
+      90.0,
+      -19.1
+     ],
+     [
+      90.0,
+      -21
+     ],
+     [
+      97.5,
+      -21
+     ],
+     [
+      98.05,
+      -19.1
+     ],
+     [
+      90.0,
+      -19.1
+     ],
+     [
+      88.75,
+      -19.1
+     ],
+     [
+      88.75,
+      -27.25
+     ],
+     [
+      99.25,
+      -27.25
+     ],
+     [
+      99.25,
+      -22.5
+     ]
+    ]
+   },
+   {
+    "link": "keephall-wallwalk",
+    "floor": 49,
+    "points": [
+     [
+      94,
+      -23
+     ],
+     [
+      97.25,
+      -25.5
+     ],
+     [
+      97.25,
+      -28.2
+     ],
+     [
+      97.25,
+      -30
+     ],
+     [
+      97.25,
+      -35.3
+     ],
+     [
+      120,
+      -35.3
+     ]
+    ]
+   },
+   {
+    "link": "wallwalk-stables",
+    "floor": 50,
+    "points": [
+     [
+      120,
+      -35.3
+     ],
+     [
+      148.4,
+      -35.3
+     ],
+     [
+      148.4,
+      -33.9
+     ],
+     [
+      155.6,
+      -33.9
+     ],
+     [
+      150,
+      -25
+     ],
+     [
+      139,
+      -25.5
+     ],
+     [
+      138.7,
+      -29
+     ]
+    ]
+   },
+   {
+    "link": "wallwalk-chapel",
+    "floor": 50,
+    "points": [
+     [
+      148.4,
+      -35.3
+     ],
+     [
+      179.7,
+      -35.3
+     ],
+     [
+      179.7,
+      -13
+     ],
+     [
+      179.45,
+      -8.5
+     ],
+     [
+      181.5,
+      -8.5
+     ],
+     [
+      183.0,
+      -10.3
+     ],
+     [
+      185.8,
+      -10.3
+     ],
+     [
+      188,
+      -8.5
+     ]
+    ]
+   },
+   {
+    "link": "ward-stables",
+    "points": [
+     [
+      104,
+      20
+     ],
+     [
+      104,
+      -14
+     ],
+     [
+      113.95,
+      -20
+     ],
+     [
+      113.95,
+      -29
+     ]
+    ]
+   },
+   {
+    "link": "ward-priest",
+    "points": [
+     [
+      104,
+      20
+     ],
+     [
+      104,
+      28
+     ],
+     [
+      114,
+      30
+     ],
+     [
+      135,
+      28
+     ],
+     [
+      140.5,
+      9
+     ],
+     [
+      152,
+      8
+     ],
+     [
+      168.6,
+      0
+     ],
+     [
+      168.6,
+      -4
+     ]
+    ]
+   },
+   {
+    "link": "priest-graveyard",
+    "floor": 47.05,
+    "points": [
+     [
+      168.6,
+      -4
+     ],
+     [
+      168.6,
+      0
+     ],
+     [
+      177.5,
+      -0.5
+     ],
+     [
+      177.6,
+      -16.3
+     ],
+     [
+      181.5,
+      -16.3
+     ],
+     [
+      186,
+      -20
+     ]
+    ]
+   },
+   {
+    "link": "stables-graveyard",
+    "floor": 46.05,
+    "points": [
+     [
+      138.7,
+      -29
+     ],
+     [
+      138.7,
+      -25.5
+     ],
+     [
+      165,
+      -25
+     ],
+     [
+      177,
+      -29.3
+     ],
+     [
+      181.5,
+      -29.3
+     ],
+     [
+      186,
+      -20
+     ]
+    ]
+   },
+   {
+    "link": "graveyard-chapel",
+    "points": [
+     [
+      186,
+      -20
+     ],
+     [
+      190,
+      -13.5
+     ],
+     [
+      190,
+      -10.5
+     ],
+     [
+      188,
+      -8.5
+     ]
+    ]
+   },
+   {
+    "link": "chapel-crypt",
+    "floor": 47,
+    "points": [
+     [
+      188,
+      -8.5
+     ],
+     [
+      186.6,
+      -6.5
+     ],
+     [
+      184.9,
+      -6.5
+     ],
+     [
+      181.6,
+      -6.5
+     ],
+     [
+      181.6,
+      -8.9
+     ],
+     [
+      184.8,
+      -8.9
+     ],
+     [
+      187,
+      -8.9
+     ],
+     [
+      190,
+      -8
+     ]
+    ]
+   },
+   {
+    "link": "graveyard-crypt",
+    "points": [
+     [
+      186,
+      -20
+     ],
+     [
+      192.6,
+      -15.4
+     ],
+     [
+      192.6,
+      -11.2
+     ],
+     [
+      190,
+      -8
+     ]
+    ]
+   },
+   {
+    "link": "drain-crypt",
+    "floor": 42,
+    "points": [
+     [
+      190,
+      -8
+     ],
+     [
+      196.6,
+      -6.5
+     ],
+     [
+      196.6,
+      -3.8
+     ]
+    ]
+   }
+  ],
+  "ways": [
+   {
+    "id": "waterton-upper",
+    "area": "priest",
+    "floor": 47.05,
+    "points": [
+     [
+      168.6,
+      -4
+     ],
+     [
+      167.2,
+      -6.75
+     ],
+     [
+      174.8,
+      -6.75
+     ],
+     [
+      174.8,
+      -5.5
+     ],
+     [
+      172.5,
+      -4.2
+     ]
+    ]
+   },
+   {
+    "id": "ward-middle",
+    "area": "ward",
+    "light": "the watch's lantern at the well",
+    "cover": "none",
+    "noise": "silent turf",
+    "points": [
+     [
+      96.5,
+      33
+     ],
+     [
+      114,
+      30
+     ],
+     [
+      135,
+      28
+     ],
+     [
+      140.5,
+      9
+     ],
+     [
+      152,
+      8
+     ],
+     [
+      166,
+      3
+     ]
+    ]
+   },
+   {
+    "id": "ward-hollow",
+    "area": "ward",
+    "light": "none",
+    "cover": "sunk 1.3 m behind the humps",
+    "noise": "the midden's bones: at loud 4 a walk carries 14 m in this rain and a creep less than half; the round turns in at the gap, 5 m off, so it is crossed while the lantern is at either end",
+    "points": [
+     [
+      96.5,
+      33
+     ],
+     [
+      103.5,
+      37
+     ],
+     [
+      103,
+      41.75
+     ],
+     [
+      128,
+      41.75
+     ],
+     [
+      153,
+      41.75
+     ],
+     [
+      158,
+      36
+     ],
+     [
+      166,
+      30
+     ]
+    ]
+   },
+   {
+    "id": "ward-footings",
+    "area": "ward",
+    "light": "the forge's dull glow across one gap",
+    "cover": "walls knee to breast high",
+    "noise": "plain turf; the stables' horses",
+    "points": [
+     [
+      96.5,
+      33
+     ],
+     [
+      103.5,
+      20
+     ],
+     [
+      104.5,
+      -3.25
+     ],
+     [
+      112,
+      -3.25
+     ],
+     [
+      116,
+      -5.25
+     ],
+     [
+      121,
+      -3
+     ],
+     [
+      125,
+      -1.25
+     ],
+     [
+      130,
+      -0.25
+     ],
+     [
+      136,
+      -0.25
+     ],
+     [
+      142.6,
+      -3
+     ],
+     [
+      142.6,
+      -8.5
+     ],
+     [
+      148.5,
+      -8.75
+     ],
+     [
+      160,
+      -6
+     ],
+     [
+      166,
+      3
+     ]
+    ]
+   }
+  ],
+  "flights": [
+   {
+    "id": "mason-stair",
+    "foot": [
+     47.0,
+     -21.5,
+     30
+    ],
+    "head": [
+     85.0,
+     -21.5,
+     44
+    ],
+    "width": 1.6000000000000014,
+    "steps": 74
+   },
+   {
+    "id": "keep-stair-0",
+    "foot": [
+     97.6,
+     -19.099999999999998,
+     44.0
+    ],
+    "head": [
+     90.5,
+     -19.099999999999998,
+     49.0
+    ],
+    "width": 1.2,
+    "steps": 26
+   },
+   {
+    "id": "keep-stair-1",
+    "foot": [
+     97.6,
+     -19.099999999999998,
+     49.0
+    ],
+    "head": [
+     90.5,
+     -19.099999999999998,
+     53.2
+    ],
+    "width": 1.2,
+    "steps": 22
+   },
+   {
+    "id": "keep-stair-2",
+    "foot": [
+     97.6,
+     -19.099999999999998,
+     53.2
+    ],
+    "head": [
+     90.5,
+     -19.099999999999998,
+     57.4
+    ],
+    "width": 1.2,
+    "steps": 22
+   },
+   {
+    "id": "keep-stair-3",
+    "foot": [
+     97.6,
+     -19.099999999999998,
+     57.4
+    ],
+    "head": [
+     90.5,
+     -19.099999999999998,
+     62.0
+    ],
+    "width": 1.2,
+    "steps": 24
+   },
+   {
+    "id": "keep-forestair",
+    "foot": [
+     100.75,
+     -17.2,
+     46
+    ],
+    "head": [
+     100.75,
+     -22.400000000000002,
+     49
+    ],
+    "width": 1.5,
+    "steps": 16
+   },
+   {
+    "id": "walk-door-steps",
+    "foot": [
+     97.25,
+     -28.0,
+     49
+    ],
+    "head": [
+     97.25,
+     -29.4,
+     50
+    ],
+    "width": 1.5,
+    "steps": 5
+   },
+   {
+    "id": "walk-stair",
+    "foot": [
+     155.3,
+     -33.9,
+     46
+    ],
+    "head": [
+     149.0,
+     -33.9,
+     50
+    ],
+    "width": 1.2,
+    "steps": 21
+   },
+   {
+    "id": "waterton-stair",
+    "foot": [
+     167.7,
+     -6.75,
+     47.05
+    ],
+    "head": [
+     174.3,
+     -6.75,
+     50
+    ],
+    "width": 1.1,
+    "steps": 15
+   },
+   {
+    "id": "chapel-stair-a",
+    "foot": [
+     182.28,
+     -6.5,
+     44.05
+    ],
+    "head": [
+     185.4,
+     -6.5,
+     47
+    ],
+    "width": 1.1999999999999993,
+    "steps": 13
+   },
+   {
+    "id": "chapel-stair-b",
+    "foot": [
+     184.44,
+     -8.9,
+     42
+    ],
+    "head": [
+     182.28,
+     -8.9,
+     44.05
+    ],
+    "width": 1.1999999999999993,
+    "steps": 9
+   },
+   {
+    "id": "loft-ladder",
+    "foot": [
+     185.4,
+     -10.3,
+     47
+    ],
+    "head": [
+     183.6,
+     -10.3,
+     50
+    ],
+    "width": 0.9,
+    "steps": 8
+   },
+   {
+    "id": "undercroft-steps-down",
+    "foot": [
+     201.6,
+     -10.2,
+     39.7
+    ],
+    "head": [
+     198.0,
+     -10.2,
+     42
+    ],
+    "width": 1.2,
+    "steps": 10
+   },
+   {
+    "id": "lair-ladder",
+    "foot": [
+     192.6,
+     -11.0,
+     42
+    ],
+    "head": [
+     192.6,
+     -14.3,
+     47
+    ],
+    "width": 1.1999999999999886,
+    "steps": 13
+   }
+  ]
+ },
+ "dress": [
+  {
+   "kind": "roof",
+   "id": "keep-roof",
+   "at": [
+    94.0,
+    -22.5
+   ],
+   "size": [
+    9.599999999999994,
+    8.600000000000001
+   ],
+   "eave": 63.6,
+   "ridge": 67.4,
+   "axis": "x",
+   "crowsteps": true,
+   "stone": "slate",
+   "chimneys": [
+    [
+     98.6,
+     -22.5,
+     68.6
+    ]
+   ]
+  },
+  {
+   "kind": "corbels",
+   "id": "keep-corbels",
+   "at": [
+    94.0,
+    -22.5
+   ],
+   "size": [
+    12.0,
+    11.0
+   ],
+   "y": 61.6,
+   "out": 0.25
+  },
+  {
+   "kind": "slit",
+   "id": "keep-cellar-slit",
+   "at": [
+    88.0,
+    -25.2
+   ],
+   "y": [
+    45.4,
+    46.3
+   ],
+   "width": 0.12,
+   "facing": 3.141592653589793,
+   "lit": 0.0
+  },
+  {
+   "kind": "slit",
+   "id": "keep-cellar-slit",
+   "at": [
+    88.0,
+    -19.4
+   ],
+   "y": [
+    45.4,
+    46.3
+   ],
+   "width": 0.12,
+   "facing": 3.141592653589793,
+   "lit": 0.0
+  },
+  {
+   "kind": "window",
+   "id": "keep-window",
+   "at": [
+    100.0,
+    -20.2
+   ],
+   "y": [
+    50.2,
+    51.5
+   ],
+   "width": 0.7,
+   "facing": 0.0,
+   "lit": 0.0
+  },
+  {
+   "kind": "window",
+   "id": "keep-window",
+   "at": [
+    93.0,
+    -28.0
+   ],
+   "y": [
+    50.2,
+    51.5
+   ],
+   "width": 0.7,
+   "facing": -1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "slit",
+   "id": "keep-slit",
+   "at": [
+    88.0,
+    -24.0
+   ],
+   "y": [
+    50.2,
+    51.2
+   ],
+   "width": 0.14,
+   "facing": 3.141592653589793,
+   "lit": 0.0
+  },
+  {
+   "kind": "slit",
+   "id": "keep-stair-slit",
+   "at": [
+    94.0,
+    -17.0
+   ],
+   "y": [
+    50.800000000000004,
+    51.7
+   ],
+   "width": 0.12,
+   "facing": 1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "window",
+   "id": "keep-window",
+   "at": [
+    100.0,
+    -20.2
+   ],
+   "y": [
+    54.3,
+    55.599999999999994
+   ],
+   "width": 0.7,
+   "facing": 0.0,
+   "lit": 0.0
+  },
+  {
+   "kind": "window",
+   "id": "keep-window",
+   "at": [
+    93.0,
+    -28.0
+   ],
+   "y": [
+    54.3,
+    55.599999999999994
+   ],
+   "width": 0.7,
+   "facing": -1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "slit",
+   "id": "keep-slit",
+   "at": [
+    88.0,
+    -24.0
+   ],
+   "y": [
+    54.3,
+    55.3
+   ],
+   "width": 0.14,
+   "facing": 3.141592653589793,
+   "lit": 0.0
+  },
+  {
+   "kind": "slit",
+   "id": "keep-stair-slit",
+   "at": [
+    94.0,
+    -17.0
+   ],
+   "y": [
+    54.9,
+    55.8
+   ],
+   "width": 0.12,
+   "facing": 1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "window",
+   "id": "keep-window",
+   "at": [
+    100.0,
+    -20.2
+   ],
+   "y": [
+    58.5,
+    59.8
+   ],
+   "width": 0.7,
+   "facing": 0.0,
+   "lit": 0.0
+  },
+  {
+   "kind": "window",
+   "id": "keep-window",
+   "at": [
+    93.0,
+    -28.0
+   ],
+   "y": [
+    58.5,
+    59.8
+   ],
+   "width": 0.7,
+   "facing": -1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "slit",
+   "id": "keep-slit",
+   "at": [
+    88.0,
+    -24.0
+   ],
+   "y": [
+    58.5,
+    59.5
+   ],
+   "width": 0.14,
+   "facing": 3.141592653589793,
+   "lit": 0.0
+  },
+  {
+   "kind": "slit",
+   "id": "keep-stair-slit",
+   "at": [
+    94.0,
+    -17.0
+   ],
+   "y": [
+    59.1,
+    60.0
+   ],
+   "width": 0.12,
+   "facing": 1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "doorframe",
+   "id": "keep-hall-door",
+   "at": [
+    100.0,
+    -23.4
+   ],
+   "y": [
+    49,
+    51.2
+   ],
+   "width": 1.1999999999999993,
+   "facing": 0.0,
+   "lit": 0.0
+  },
+  {
+   "kind": "doorframe",
+   "id": "keep-walk-door",
+   "at": [
+    97.25,
+    -28.0
+   ],
+   "y": [
+    49,
+    51.2
+   ],
+   "width": 1.1999999999999886,
+   "facing": -1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "brickarch",
+   "id": "keep-arch",
+   "at": [
+    89.5,
+    -21.5
+   ],
+   "y": [
+    44,
+    46.2
+   ],
+   "width": 1.6000000000000014,
+   "facing": 0.0,
+   "lit": 0.0
+  },
+  {
+   "kind": "roughbrick",
+   "id": "keep-arch-back",
+   "at": [
+    88.0,
+    -21.5
+   ],
+   "y": [
+    44,
+    46.2
+   ],
+   "width": 1.6000000000000014,
+   "facing": 3.141592653589793,
+   "lit": 0.0
+  },
+  {
+   "kind": "vault",
+   "id": "keep-cellar-vault",
+   "at": [
+    94.0,
+    -23.1
+   ],
+   "size": [
+    9.0,
+    6.800000000000001
+   ],
+   "spring": 46.2,
+   "crown": 48.2,
+   "axis": "x",
+   "stone": "rubble"
+  },
+  {
+   "kind": "hearth",
+   "id": "keep-hall-hearth",
+   "at": [
+    89.5,
+    -23.0
+   ],
+   "y": 49,
+   "width": 2.0,
+   "facing": 0.0,
+   "lit": 0.5
+  },
+  {
+   "kind": "roof",
+   "id": "range-roof",
+   "at": [
+    128.0,
+    -30.5
+   ],
+   "size": [
+    40.0,
+    8.0
+   ],
+   "eave": 49.2,
+   "ridge": 50.0,
+   "axis": "x",
+   "crowsteps": false,
+   "stone": "slate",
+   "chimneys": [
+    [
+     110.0,
+     -33.6,
+     51.4
+    ]
+   ]
+  },
+  {
+   "kind": "forge",
+   "id": "forge",
+   "at": [
+    110.6,
+    -33.4
+   ],
+   "y": 46.05,
+   "facing": 1.5707963267948966,
+   "lit": 0.3
+  },
+  {
+   "kind": "roof",
+   "id": "waterton-roof",
+   "at": [
+    171.0,
+    -5.0
+   ],
+   "size": [
+    10.0,
+    6.0
+   ],
+   "eave": 52.6,
+   "ridge": 55.4,
+   "axis": "x",
+   "crowsteps": true,
+   "stone": "slate",
+   "chimneys": [
+    [
+     166.35,
+     -5.0,
+     56.6
+    ]
+   ]
+  },
+  {
+   "kind": "doorframe",
+   "id": "waterton-door",
+   "at": [
+    168.6,
+    -2.0
+   ],
+   "y": [
+    47,
+    49.2
+   ],
+   "width": 1.2,
+   "facing": 1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "doorline",
+   "id": "waterton-doorline",
+   "at": [
+    168.6,
+    -2.0
+   ],
+   "y": 47.06,
+   "width": 1.1,
+   "facing": 1.5707963267948966,
+   "lit": 0.15
+  },
+  {
+   "kind": "window",
+   "id": "waterton-window",
+   "at": [
+    172.5,
+    -2.0
+   ],
+   "y": [
+    48.0,
+    49.0
+   ],
+   "width": 0.6,
+   "facing": 1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "window",
+   "id": "waterton-window",
+   "at": [
+    171.0,
+    -8.0
+   ],
+   "y": [
+    50.9,
+    51.9
+   ],
+   "width": 0.6,
+   "facing": -1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "roof",
+   "id": "chapel-roof",
+   "at": [
+    190.0,
+    -8.5
+   ],
+   "size": [
+    20.0,
+    7.0
+   ],
+   "eave": 51.5,
+   "ridge": 55.0,
+   "axis": "x",
+   "crowsteps": true,
+   "stone": "slate",
+   "chimneys": []
+  },
+  {
+   "kind": "bellcote",
+   "id": "bellcote",
+   "at": [
+    180.45,
+    -8.5
+   ],
+   "y": [
+    55.0,
+    57.2
+   ],
+   "facing": 3.141592653589793
+  },
+  {
+   "kind": "vault",
+   "id": "undercroft-vault",
+   "at": [
+    192.0,
+    -8.5
+   ],
+   "size": [
+    12.0,
+    5.0
+   ],
+   "spring": 44.4,
+   "crown": 46.2,
+   "axis": "x",
+   "stone": "rubble"
+  },
+  {
+   "kind": "cross",
+   "id": "cross-1",
+   "at": [
+    183.0,
+    -11.1
+   ],
+   "y": 49.0,
+   "facing": 1.5707963267948966
+  },
+  {
+   "kind": "cross",
+   "id": "cross-2",
+   "at": [
+    186.5,
+    -11.1
+   ],
+   "y": 49.0,
+   "facing": 1.5707963267948966
+  },
+  {
+   "kind": "cross",
+   "id": "cross-3",
+   "at": [
+    193.0,
+    -11.1
+   ],
+   "y": 49.0,
+   "facing": 1.5707963267948966
+  },
+  {
+   "kind": "cross",
+   "id": "cross-4",
+   "at": [
+    196.5,
+    -11.1
+   ],
+   "y": 49.0,
+   "facing": 1.5707963267948966
+  },
+  {
+   "kind": "cross",
+   "id": "cross-5",
+   "at": [
+    190.5,
+    -5.9
+   ],
+   "y": 49.0,
+   "facing": -1.5707963267948966
+  },
+  {
+   "kind": "cross",
+   "id": "cross-6",
+   "at": [
+    196.5,
+    -5.9
+   ],
+   "y": 49.0,
+   "facing": -1.5707963267948966
+  },
+  {
+   "kind": "cross",
+   "id": "cross-7",
+   "at": [
+    199.1,
+    -10.0
+   ],
+   "y": 49.0,
+   "facing": 3.141592653589793
+  },
+  {
+   "kind": "cross",
+   "id": "cross-8",
+   "at": [
+    199.1,
+    -8.5
+   ],
+   "y": 49.0,
+   "facing": 3.141592653589793
+  },
+  {
+   "kind": "cross",
+   "id": "cross-9",
+   "at": [
+    199.1,
+    -7.0
+   ],
+   "y": 49.0,
+   "facing": 3.141592653589793
+  },
+  {
+   "kind": "cross",
+   "id": "cross-10",
+   "at": [
+    180.9,
+    -10.4
+   ],
+   "y": 49.0,
+   "facing": 0.0
+  },
+  {
+   "kind": "cross",
+   "id": "cross-11",
+   "at": [
+    180.9,
+    -6.6
+   ],
+   "y": 49.0,
+   "facing": 0.0
+  },
+  {
+   "kind": "cross",
+   "id": "cross-low",
+   "at": [
+    185.70000000000002,
+    -6.5
+   ],
+   "y": 48.2,
+   "facing": 0.0,
+   "low": true
+  },
+  {
+   "kind": "lancet",
+   "id": "chapel-lancet",
+   "at": [
+    184.0,
+    -12.0
+   ],
+   "y": [
+    48.3,
+    50.3
+   ],
+   "width": 0.45,
+   "facing": -1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "lancet",
+   "id": "chapel-lancet",
+   "at": [
+    187.5,
+    -12.0
+   ],
+   "y": [
+    48.3,
+    50.3
+   ],
+   "width": 0.45,
+   "facing": -1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "lancet",
+   "id": "chapel-lancet",
+   "at": [
+    195.5,
+    -12.0
+   ],
+   "y": [
+    48.3,
+    50.3
+   ],
+   "width": 0.45,
+   "facing": -1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "lancet",
+   "id": "chapel-lancet",
+   "at": [
+    186.0,
+    -5.0
+   ],
+   "y": [
+    48.3,
+    50.3
+   ],
+   "width": 0.45,
+   "facing": 1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "lancet",
+   "id": "chapel-lancet",
+   "at": [
+    190.0,
+    -5.0
+   ],
+   "y": [
+    48.3,
+    50.3
+   ],
+   "width": 0.45,
+   "facing": 1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "doorframe",
+   "id": "chapel-south-door",
+   "at": [
+    190.0,
+    -12.0
+   ],
+   "y": [
+    47,
+    49.3
+   ],
+   "width": 1.2,
+   "facing": -1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "doorframe",
+   "id": "chapel-north-door",
+   "at": [
+    194.1,
+    -5.0
+   ],
+   "y": [
+    47,
+    49.3
+   ],
+   "width": 1.2,
+   "facing": 1.5707963267948966,
+   "lit": 0.0
+  },
+  {
+   "kind": "grave",
+   "id": "grave-0",
+   "at": [
+    184,
+    -18
+   ],
+   "y": 47,
+   "yaw": 0.1,
+   "upright": true
+  },
+  {
+   "kind": "grave",
+   "id": "grave-1",
+   "at": [
+    187.5,
+    -22
+   ],
+   "y": 47,
+   "yaw": -0.05,
+   "upright": false
+  },
+  {
+   "kind": "grave",
+   "id": "grave-2",
+   "at": [
+    190,
+    -17.5
+   ],
+   "y": 47,
+   "yaw": 0.0,
+   "upright": false
+  },
+  {
+   "kind": "grave",
+   "id": "grave-3",
+   "at": [
+    194.5,
+    -20
+   ],
+   "y": 47,
+   "yaw": 0.12,
+   "upright": true
+  },
+  {
+   "kind": "grave",
+   "id": "grave-4",
+   "at": [
+    198,
+    -25
+   ],
+   "y": 47,
+   "yaw": -0.1,
+   "upright": false
+  },
+  {
+   "kind": "grave",
+   "id": "grave-5",
+   "at": [
+    186,
+    -27
+   ],
+   "y": 47,
+   "yaw": 0.05,
+   "upright": false
+  },
+  {
+   "kind": "grave",
+   "id": "grave-6",
+   "at": [
+    192,
+    -28.5
+   ],
+   "y": 47,
+   "yaw": 0.0,
+   "upright": true
+  },
+  {
+   "kind": "grave",
+   "id": "grave-7",
+   "at": [
+    201,
+    -17
+   ],
+   "y": 47,
+   "yaw": 0.2,
+   "upright": false
+  },
+  {
+   "kind": "bones",
+   "id": "midden",
+   "at": [
+    126,
+    41.75
+   ],
+   "size": [
+    9,
+    3
+   ],
+   "y": 44.7
+  },
+  {
+   "kind": "cannon",
+   "id": "gun",
+   "at": [
+    91.2,
+    42.1
+   ],
+   "y": 46.9,
+   "facing": 3.141592653589793,
+   "cover": true
+  },
+  {
+   "kind": "cannon",
+   "id": "gun",
+   "at": [
+    91.2,
+    45.9
+   ],
+   "y": 46.9,
+   "facing": 3.141592653589793,
+   "cover": true
+  },
+  {
+   "kind": "kale",
+   "id": "kale",
+   "at": [
+    125,
+    19
+   ],
+   "size": [
+    16.5,
+    12.5
+   ],
+   "y": 46.04
+  },
+  {
+   "kind": "well",
+   "id": "well",
+   "at": [
+    138.2,
+    4.2
+   ],
+   "y": 46,
+   "house": true
+  },
+  {
+   "kind": "burnt",
+   "id": "burnt-roof",
+   "at": [
+    142.5,
+    -8.5
+   ],
+   "size": [
+    7.6,
+    5.6
+   ],
+   "y": 46.03,
+   "high": 3.0
+  },
+  {
+   "kind": "roof",
+   "id": "shed-roof",
+   "at": [
+    152.25,
+    24.0
+   ],
+   "size": [
+    4.5,
+    4.0
+   ],
+   "eave": 48.4,
+   "ridge": 49.0,
+   "axis": "x",
+   "crowsteps": false,
+   "stone": "timber",
+   "chimneys": []
+  },
+  {
+   "kind": "roof",
+   "id": "shed-roof",
+   "at": [
+    146.0,
+    29.5
+   ],
+   "size": [
+    4.0,
+    3.0
+   ],
+   "eave": 48.4,
+   "ridge": 49.0,
+   "axis": "x",
+   "crowsteps": false,
+   "stone": "timber",
+   "chimneys": []
+  },
+  {
+   "kind": "cart",
+   "id": "cart",
+   "at": [
+    128.2,
+    31.0
+   ],
+   "y": 46,
+   "yaw": 0.2,
+   "wheels": 1
+  },
+  {
+   "kind": "path",
+   "id": "way-round",
+   "points": [
+    [
+     114,
+     30
+    ],
+    [
+     122,
+     34.5
+    ],
+    [
+     132,
+     28.6
+    ]
+   ],
+   "width": 0.9,
+   "stone": "earth"
+  },
+  {
+   "kind": "path",
+   "id": "way-in",
+   "points": [
+    [
+     96,
+     33
+    ],
+    [
+     114,
+     30
+    ],
+    [
+     135,
+     28
+    ],
+    [
+     140.5,
+     9
+    ],
+    [
+     152,
+     8
+    ],
+    [
+     172,
+     22
+    ]
+   ],
+   "width": 2.2,
+   "stone": "earth"
+  },
+  {
+   "kind": "path",
+   "id": "way-keep",
+   "points": [
+    [
+     102,
+     31
+    ],
+    [
+     102.5,
+     5
+    ],
+    [
+     100.8,
+     -17
+    ]
+   ],
+   "width": 1.3,
+   "stone": "earth"
+  },
+  {
+   "kind": "path",
+   "id": "way-smithy",
+   "points": [
+    [
+     102.6,
+     -6
+    ],
+    [
+     104,
+     -14
+    ],
+    [
+     113.5,
+     -20
+    ],
+    [
+     113.5,
+     -26
+    ]
+   ],
+   "width": 1.5,
+   "stone": "earth"
+  },
+  {
+   "kind": "path",
+   "id": "way-kirk",
+   "points": [
+    [
+     152,
+     8
+    ],
+    [
+     166,
+     3
+    ],
+    [
+     177.6,
+     -2
+    ],
+    [
+     177.6,
+     -16.3
+    ]
+   ],
+   "width": 1.1,
+   "stone": "earth"
+  },
+  {
+   "kind": "path",
+   "id": "way-stables",
+   "points": [
+    [
+     113.5,
+     -22
+    ],
+    [
+     127,
+     -25
+    ],
+    [
+     139,
+     -25.5
+    ],
+    [
+     165,
+     -25
+    ],
+    [
+     177,
+     -29.3
+    ]
+   ],
+   "width": 1.3,
+   "stone": "earth"
+  },
+  {
+   "kind": "crag",
+   "id": "crag-south",
+   "points": [
+    [
+     45,
+     -36.5
+    ],
+    [
+     58,
+     -36.5
+    ]
+   ],
+   "y": [
+    -9,
+    38
+   ],
+   "sea": -7
+  },
+  {
+   "kind": "crag",
+   "id": "crag-south",
+   "points": [
+    [
+     58,
+     -36.5
+    ],
+    [
+     72,
+     -36.5
+    ]
+   ],
+   "y": [
+    -9,
+    43
+   ],
+   "sea": -7
+  },
+  {
+   "kind": "crag",
+   "id": "crag-south",
+   "points": [
+    [
+     72,
+     -36.5
+    ],
+    [
+     205,
+     -36.5
+    ]
+   ],
+   "y": [
+    -9,
+    46
+   ],
+   "sea": -7
+  },
+  {
+   "kind": "crag",
+   "id": "crag-east",
+   "points": [
+    [
+     205,
+     -36.5
+    ],
+    [
+     205,
+     -3
+    ]
+   ],
+   "y": [
+    -9,
+    47
+   ],
+   "sea": -7
+  },
+  {
+   "kind": "crag",
+   "id": "crag-north",
+   "points": [
+    [
+     178.5,
+     50
+    ],
+    [
+     86.6,
+     50
+    ]
+   ],
+   "y": [
+    -9,
+    46
+   ],
+   "sea": -7
+  },
+  {
+   "kind": "crag",
+   "id": "crag-over-court",
+   "points": [
+    [
+     86.6,
+     -5.6
+    ],
+    [
+     72,
+     -5.6
+    ]
+   ],
+   "y": [
+    26,
+    46
+   ]
+  },
+  {
+   "kind": "crag",
+   "id": "crag-over-court",
+   "points": [
+    [
+     72,
+     -5.6
+    ],
+    [
+     58,
+     -5.6
+    ]
+   ],
+   "y": [
+    26,
+    43
+   ]
+  },
+  {
+   "kind": "crag",
+   "id": "crag-over-court",
+   "points": [
+    [
+     58,
+     -5.6
+    ],
+    [
+     45,
+     -5.6
+    ]
+   ],
+   "y": [
+    26,
+    38
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "keep-quoins",
+   "at": [
+    88,
+    -28
+   ],
+   "y": [
+    44,
+    61.6
+   ],
+   "size": [
+    -1,
+    -1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "keep-quoins",
+   "at": [
+    100,
+    -28
+   ],
+   "y": [
+    44,
+    61.6
+   ],
+   "size": [
+    1,
+    -1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "keep-quoins",
+   "at": [
+    88,
+    -17
+   ],
+   "y": [
+    44,
+    61.6
+   ],
+   "size": [
+    -1,
+    1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "keep-quoins",
+   "at": [
+    100,
+    -17
+   ],
+   "y": [
+    44,
+    61.6
+   ],
+   "size": [
+    1,
+    1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "waterton-quoins",
+   "at": [
+    166,
+    -8
+   ],
+   "y": [
+    47,
+    52.6
+   ],
+   "size": [
+    -1,
+    -1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "waterton-quoins",
+   "at": [
+    176,
+    -8
+   ],
+   "y": [
+    47,
+    52.6
+   ],
+   "size": [
+    1,
+    -1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "waterton-quoins",
+   "at": [
+    166,
+    -2
+   ],
+   "y": [
+    47,
+    52.6
+   ],
+   "size": [
+    -1,
+    1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "waterton-quoins",
+   "at": [
+    176,
+    -2
+   ],
+   "y": [
+    47,
+    52.6
+   ],
+   "size": [
+    1,
+    1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "chapel-quoins",
+   "at": [
+    180,
+    -12
+   ],
+   "y": [
+    47,
+    51.5
+   ],
+   "size": [
+    -1,
+    -1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "chapel-quoins",
+   "at": [
+    200,
+    -12
+   ],
+   "y": [
+    47,
+    51.5
+   ],
+   "size": [
+    1,
+    -1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "chapel-quoins",
+   "at": [
+    180,
+    -5
+   ],
+   "y": [
+    47,
+    51.5
+   ],
+   "size": [
+    -1,
+    1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "chapel-quoins",
+   "at": [
+    200,
+    -5
+   ],
+   "y": [
+    47,
+    51.5
+   ],
+   "size": [
+    1,
+    1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "burnt-quoins",
+   "at": [
+    138,
+    -12
+   ],
+   "y": [
+    46,
+    47.9
+   ],
+   "size": [
+    -1,
+    -1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "burnt-quoins",
+   "at": [
+    147,
+    -12
+   ],
+   "y": [
+    46,
+    47.9
+   ],
+   "size": [
+    1,
+    -1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "burnt-quoins",
+   "at": [
+    138,
+    -5
+   ],
+   "y": [
+    46,
+    47.9
+   ],
+   "size": [
+    -1,
+    1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "burnt-quoins",
+   "at": [
+    147,
+    -5
+   ],
+   "y": [
+    46,
+    47.9
+   ],
+   "size": [
+    1,
+    1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "range-quoins",
+   "at": [
+    108,
+    -26.5
+   ],
+   "y": [
+    46,
+    49.2
+   ],
+   "size": [
+    -1,
+    1
+   ]
+  },
+  {
+   "kind": "quoins",
+   "id": "range-quoins",
+   "at": [
+    148,
+    -26.5
+   ],
+   "y": [
+    46,
+    49.2
+   ],
+   "size": [
+    1,
+    1
+   ]
+  },
+  {
+   "kind": "gunloop",
+   "id": "keep-loop-east",
+   "at": [
+    100,
+    -26.2
+   ],
+   "y": [
+    45.0,
+    45.3
+   ],
+   "width": 0.7,
+   "facing": 0.0
+  },
+  {
+   "kind": "gunloop",
+   "id": "keep-loop-north",
+   "at": [
+    94.5,
+    -17
+   ],
+   "y": [
+    45.0,
+    45.3
+   ],
+   "width": 0.7,
+   "facing": 1.5707963267948966
+  }
+ ],
+ "ladders": [
+  {
+   "link": "wallwalk-chapel",
+   "foot": [
+    185.4,
+    -10.3,
+    47
+   ],
+   "head": [
+    183.6,
+    -10.3,
+    50
+   ]
+  },
+  {
+   "link": "graveyard-crypt",
+   "foot": [
+    192.6,
+    -11.0,
+    42
+   ],
+   "head": [
+    192.6,
+    -14.3,
+    47
+   ]
+  }
+ ],
+ "noise": [
+  {
+   "name": "bones",
+   "at": [
+    126,
+    41.75
+   ],
+   "size": [
+    9,
+    3.5
+   ],
+   "y": [
+    44,
+    46.2
+   ],
+   "loud": 4.0
+  },
+  {
+   "name": "dug earth",
+   "at": [
+    125,
+    19
+   ],
+   "size": [
+    17,
+    13
+   ],
+   "y": [
+    45.5,
+    47.2
+   ],
+   "loud": 0.5
+  },
+  {
+   "name": "charred boards and slates",
+   "at": [
+    142.5,
+    -8.5
+   ],
+   "size": [
+    7.6,
+    5.6
+   ],
+   "y": [
+    45.5,
+    47.5
+   ],
+   "loud": 1.6
+  }
+ ],
+ "stones": {
+  "rock": "the rock itself: red-brown pudding stone",
+  "turf": "short wet turf over the rock",
+  "rubble": "rubble walling of the same stone, wide lime joints",
+  "dressed": "dressed red sandstone: corners, door and window frames, steps, copes",
+  "brick": "new brick, mortar never pointed",
+  "flags": "stone flags",
+  "slate": "stone slates, wet",
+  "timber": "oak boards and posts",
+  "earth": "trodden earth"
+ }
+}

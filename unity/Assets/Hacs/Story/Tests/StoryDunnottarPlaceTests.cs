@@ -15,7 +15,7 @@ namespace Hacs.Story.Tests
     public class StoryDunnottarPlaceTests
     {
         private static readonly Lazy<StoryLevel> LevelOnce = new Lazy<StoryLevel>(() => StoryLevel.Load(StoryFiles.Content, "dunnottar"));
-        private static readonly Lazy<StoryPlace> PlaceOnce = new Lazy<StoryPlace>(() => StoryPlace.Load(StoryFiles.Content, "dunnottar"));
+        private static readonly Lazy<StoryPlace> PlaceOnce = new Lazy<StoryPlace>(() => StoryPlace.Of(StoryFiles.Content.Parse("stories/dunnottar/place.json")));   // (the first area, as these checks walk it; the whole place with its parts is loaded against the level below)
         private static DataNode Proof => StoryFiles.Content.Parse("stories/dunnottar/place.json")["proof"];
         private static CfgWorldTerrain Spec => StoryFiles.Tables.Config.World.Terrain;
 
@@ -83,6 +83,7 @@ namespace Hacs.Story.Tests
             StoryPlace place = PlaceOnce.Value;
             Assert.That(place.Check(LevelOnce.Value), Is.Empty);
             Assert.That(place.Regions.Count, Is.EqualTo(6));
+            Assert.That(StoryPlace.Load(StoryFiles.Content, "dunnottar").Check(LevelOnce.Value), Is.Empty, "the whole place, with the top of the rock");
             Assert.That(place.Men.Count, Is.LessThanOrEqualTo(LevelOnce.Value.Settings.MenMost));
             TerrainData ground = Ground(false);
             foreach (StoryMan man in place.Men)

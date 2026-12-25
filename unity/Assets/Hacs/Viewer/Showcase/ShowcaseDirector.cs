@@ -869,7 +869,7 @@ namespace Hacs.Viewer.Showcase
             // (12-21, next16: exponential, its density from the page's exponential-squared one each frame by the eye's height: FogNow)
             RenderSettings.fogMode = FogMode.Exponential;
             // (and the men's fog is the dome's horizon in the director's light: the family's cream fog over Canton's distant ridges drew a white wall under its dark sky)
-            RenderSettings.fogColor = domeGain != 1f ? (_pageHorizon * domeGain).gamma : l.FogColour;
+            RenderSettings.fogColor = domeFinish != null && domeFinish.NightFog != 0 ? FogOr(domeFinish, l.FogColour) : domeGain != 1f ? (_pageHorizon * domeGain).gamma : l.FogColour;
             RenderSettings.fogDensity = l.FogDensity;
             // (lane 5: the place's rain or snow, its fog thickened by it, and the smoke's drift in its wind and colour in its light)
             if (_weather != null)
@@ -976,7 +976,7 @@ namespace Hacs.Viewer.Showcase
             _probeAge = 1 << 20; _probeTaken = false; _probeWait = 0; _probeAgain = false; _probeRetries = 0;
             // (under a closed sky the rig's dome is the sky, not the family's: see UnderLid; under a battle's weather in the open air too: see DomeSky)
             viewer.ViewCamera.clearFlags = DomeSky ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
-            viewer.ViewCamera.backgroundColor = l.FogColour;
+            viewer.ViewCamera.backgroundColor = FogOr(domeFinish, l.FogColour);
 
             if (lookVolume != null) lookVolume.sharedProfile = LookProfile(_look);
             ApplyProfile();
@@ -1210,6 +1210,9 @@ namespace Hacs.Viewer.Showcase
         /// (0.26, 0.35, 0.66 up), its field slate blue. Under the lid the probe now reaches past the dome and clears to the view's colour, the skybox not drawn over
         /// it (the fill up grey, 0.98, 1.01, 1.06); elsewhere it is as it was.
         /// </summary>
+        // (12-25) A night's own fog and far colour where its finish has one (PlaceWeatherLook.NightFog), else the look's.
+        private static Color FogOr(Places.PlaceWeatherLook finish, Color day) => finish == null || finish.NightFog == 0 ? day : new Color(((finish.NightFog >> 16) & 255) / 255f, ((finish.NightFog >> 8) & 255) / 255f, (finish.NightFog & 255) / 255f, 1f);
+
         private void SkyOfProbe()
         {
             if (_probeFar < 0f) { _probeFar = probe.farClipPlane; _probeClear = probe.clearFlags; }
@@ -1916,7 +1919,7 @@ namespace Hacs.Viewer.Showcase
             if (air.Extinction * air.Reach < 0.02f) return;
             // (F4: the mist's own light in the shade is the look's fog colour, as the eye sees it: linear here)
             // (12-21: under the page's balanced sky it is that sky's horizon in the director's light, as the men's fog is: the family's cream laid a warm veil over Tumu)
-            Color sky = _domeGain != 1f && OpenAir ? _pageHorizon * _domeGain : l.FogColour.linear;
+            Color sky = _domeGain != 1f && OpenAir ? _pageHorizon * _domeGain : FogOr(Places.PlaceLookApplier.WeatherLook(Shown), l.FogColour).linear;
             // (next20: the march's air lit in the weather's haze colour, as the men's fog is: the blue hour's, not the night table's green)
             if (OpenAir && Places.PlaceLookApplier.WeatherLook(Shown) is Places.PlaceWeatherLook hazeLook) hazeLook.HazeColour(ref sky.r, ref sky.g, ref sky.b);
             // (L0: the tier's march: the iPhone's at most 24 steps at half resolution)

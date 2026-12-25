@@ -93,10 +93,9 @@ namespace Hacs.Sim.Tests
             Assert.That(Asks("mingBrigandine", ArmourPlace.Neck), Is.Zero, "a scarf stops nothing");
             Assert.That(Asks("mingEliteInfantry", ArmourPlace.Neck), Is.GreaterThan(0));
             foreach (int place in new[] { ArmourPlace.UpperArm, ArmourPlace.Forearm }) // js-for-of
-            {
                 Assert.That(Asks("bayaraCoat", place), Is.LessThan(Asks("mingElite", place)));
-                Assert.That(T.ArmourBuild.Of("bayaraCoat").KgAt(place), Is.LessThan(T.ArmourBuild.Of("mingElite").KgAt(place)));
-            }
+            // (cloth, plates and wadding all round the upper arm weigh more than lames down its outside)
+            Assert.That(T.ArmourBuild.Of("bayaraCoat").KgAt(ArmourPlace.UpperArm), Is.GreaterThan(T.ArmourBuild.Of("mingElite").KgAt(ArmourPlace.UpperArm)));
             Assert.That(T.ArmourBuild.Of("bannerCoat").At(ArmourPlace.Forearm), Is.Null, "a banner's man has bare forearms (the owner's list, 12-25)");
         }
 

@@ -27,12 +27,13 @@
       "tide"
     ],
     "player": "forgerTobin",
+    "player_name": "Ewan Mill",
     "player_outfit": [
       "scotsFolk",
       0
     ],
     "rain": true,
-    "place": "dunnottar",
+    "place": "hospitallerFort",
     "start_say": "say.begin",
     "start": "moor",
     "start_tide": "high",
@@ -40,7 +41,7 @@
     "start_bell": 6,
     "rest_bells": 1,
     "tide_every": 1,
-    "men_most": 12,
+    "men_most": 18,
     "context": [
       "act",
       "take",
@@ -54,6 +55,13 @@
     "high"
   ],
   "minds": {
+    "rain_hush": 0.7,
+    "roof_hush": 0.9,
+    "surf": {
+      "low": 5,
+      "high": 40,
+      "hush": 0.35
+    },
     "coat": {
       "item": "coat",
       "close": 3,
@@ -106,7 +114,10 @@
     "trap_open",
     "brother_dead",
     "brother_free",
-    "branks_left"
+    "branks_left",
+    "slab_chapel",
+    "slab_grave",
+    "den_slab"
   ],
   "actions": [
     {
@@ -829,6 +840,8 @@
         "stone"
       ],
       "kind": "stair",
+      "opens_from": "any",
+      "flag": "den_slab",
       "hidden": true
     },
     {
@@ -1246,6 +1259,8 @@
         "stone"
       ],
       "kind": "stair",
+      "opens_from": "any",
+      "flag": "slab_chapel",
       "hidden": true
     },
     {
@@ -1255,6 +1270,8 @@
         "stone"
       ],
       "kind": "ladder",
+      "opens_from": "any",
+      "flag": "slab_grave",
       "hidden": true
     },
     {

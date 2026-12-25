@@ -213,7 +213,7 @@ def heads(P, N, bones, weights, r=R, sway=None, zone=0, sides=6):
             'sway': q(np.zeros(n) if sway is None else sway, 1).astype('f4'), 'side': np.zeros(n * m, 'u1'), 'index': (f[None] + (np.arange(n) * m)[:, None, None]).reshape(-1, 3).astype('u4')}
 
 
-def laid(a, lattice, zones, plates):
+def laid(a, lattice, zones, plates, plain=None):
     """The arrays of a part (family.py) with the uv of its riveted and its plated faces laid by the lattice; points split where the grid's two ends meet. `zones`: the indices of the riveted zones; `plates`: of the plates."""
     zone = a['zone'][a['index'][:, 0]]
     mine = np.nonzero(np.isin(zone, list(zones) + [plates]))[0]
@@ -226,11 +226,20 @@ def laid(a, lattice, zones, plates):
     half = .5 if lattice.staggered else 0      # (the shader's staggered heads stand in the middle of their cells, the boxed ones on the lines)
     u = np.where(inside, j / 2 * PLATE[0], (j + half) * scale[0])
     v = np.where(inside, r / 2 * PLATE[1], (r + half) * scale[1])
-    corner = np.concatenate([a['index'][mine].reshape(-1, 1), np.round(np.stack([u, v], -1).reshape(-1, 2) * 2e5).astype(np.int64)], 1)
+    # (`plain`, on the coarse levels: the zone of a triangle over the shoulder's crest, whose rows run down both ways from it: its heads would be drawn out in streaks)
+    lone = np.zeros(len(mine), bool)
+    if plain is not None:
+        e = np.stack([tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]], 2)
+        g = np.stack([np.stack([w[:, 1] - w[:, 0], w[:, 2] - w[:, 0]], 1) for w in (u, v)], 1)
+        s = np.linalg.svd(g @ np.linalg.inv(np.linalg.qr(e)[1] + np.eye(2) * 1e-9), compute_uv=False)
+        lone = ((s[:, 1] < .46) | (s[:, 0] > 2.35)) & ~inside[:, 0]
+    corner = np.concatenate([a['index'][mine].reshape(-1, 1), np.round(np.stack([u, v], -1).reshape(-1, 2) * 2e5).astype(np.int64), np.repeat(lone, 3)[:, None]], 1)
     rows, first, inv = np.unique(corner, axis=0, return_index=True, return_inverse=True)
     base = len(a['position'])
     out = {k: (np.concatenate([x, x[rows[:, 0]]]) if k != 'index' else x.copy()) for k, x in a.items()}
     out['uv'][base:] = np.stack([u, v], -1).reshape(-1, 2)[first]
+    if plain is not None:
+        out['zone'][base:][rows[:, 3] > 0] = plain
     out['index'][mine] = (inv.reshape(-1, 3) + base).astype('u4')
     keep = np.unique(out['index'])
     to = np.zeros(len(out['position']), 'u4')

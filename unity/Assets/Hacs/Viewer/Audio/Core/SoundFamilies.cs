@@ -80,8 +80,17 @@ namespace Hacs.Viewer.Audio
         public SoundParams Params;
         public double Distance, Reach, Azimuth, Elevation, AtEar;
         public bool MapWide, Played;
+        /// <summary>A step heard by a rule of its own (<see cref="StepRule"/>), and its ground's name there.</summary>
+        public bool Ruled;
+        public string Ground;
         public int Merged;
     }
+
+    /// <summary>
+    /// How a man's step is heard where the game itself says how far it carries (the story: pace, harness, ground, rain, walls): `reach` (m; 0: not heard), the
+    /// surface it sounds as (null: what is under his foot), and its ground's name, to count by.
+    /// </summary>
+    public delegate double StepRule(int who, out string surface, out string ground);
 
     /// <summary>The families' parameters (src/audio/sfx: impact, clash, wound, swing, step, fall, voice) and families.js's gathering of a tick's events.</summary>
     public static class SoundFamilies
@@ -332,7 +341,7 @@ namespace Hacs.Viewer.Audio
         /// families.js soundCandidates: a tick's events (the voices already the cry director's) as candidates, those the circle and the 10-20 m rule
         /// keep, limited per kind (into <paramref name="kept"/>, in ear.js limitPerTick's order).
         /// </summary>
-        public static void Candidates(List<SoundEvent> events, AudioListenerState listener, List<SoundCandidate> scratch, List<SoundCandidate> kept)
+        public static void Candidates(List<SoundEvent> events, AudioListenerState listener, List<SoundCandidate> scratch, List<SoundCandidate> kept, StepRule steps = null)
         {
             scratch.Clear();
             List<SoundEvent> merged = MergeVoices(events);
@@ -345,6 +354,15 @@ namespace Hacs.Viewer.Audio
                 Ear.Direction(listener, x, y, z, out double seen, out double azimuth, out double elevation);
                 double distance = Math.Max(seen, 0);
                 double reach = Math.Max(Ear.CircleDistance(listener, x, y, z), 0);
+                if (steps != null && e.Type == "step")
+                {
+                    // (its level at the ear by how far it carries, its take by the ground; near or far, none thinned out: the rule has said that it is heard)
+                    double carries = steps(e.Who, out string surface, out string ground);
+                    if (surface != null) e.Surface = surface;
+                    SoundParams step = carries > 0 ? ParamsOf(e) : null;
+                    scratch.Add(new SoundCandidate { Event = e, Family = family, Params = step, Distance = distance, Reach = reach, Azimuth = azimuth, Elevation = elevation, AtEar = step != null ? Ear.StepAtEar(carries, distance) : double.NegativeInfinity, Ruled = true, Ground = ground });
+                    continue;
+                }
                 SoundParams p = ParamsOf(e);
                 if (p == null || double.IsNegativeInfinity(p.Level)) continue;
                 double level = p.Level + family.Boost;
