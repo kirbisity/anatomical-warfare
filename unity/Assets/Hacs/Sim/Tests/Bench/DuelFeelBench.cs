@@ -42,7 +42,7 @@ namespace Hacs.Sim.Tests.Bench
         // What a blow meets short of landing: a blade ('parry', 'deflect'; 'beatenThrough' goes on), or 'blocked': a shield, or an arm in its way (which is
         // hurt by it). ('bladeBlock' is a limb on a blade, told with the blade's owner as its attacker: not a blow stopped.)
         private static bool Met(string kind) => kind == "blocked" || kind == "parry" || kind == "deflect" || kind == "beatenThrough";
-        private static bool OnShield(SimEvent e) => e.Kind == "blocked" && e.Target.Text == "shield";
+        private static bool OnShield(SimEvent e) => e.Kind == "blocked" && e.Target.Kind == JsKind.String && e.Target.Text == "shield";
         /// <summary>A blow stopped by a guard: on a blade put in its way, or on a shield.</summary>
         private static bool Stopped(SimEvent e) => e.Kind == "parry" || e.Kind == "deflect" || OnShield(e);
         private static string MetName(SimEvent e) => e.Kind != "blocked" ? e.Kind : OnShield(e) ? "on the shield" : "on an arm";

@@ -51,7 +51,7 @@ namespace Hacs.Sim.AI
                 }
                 // (The port's own, duel-feel: a blow stopped on his shield opens his answer as one met with his blade does. The web gave the
                 // answer to the blade alone, so a shield man who had stopped a blow stood behind it.)
-                bool onShield = Js.SameText(kind, "blocked") && e.Target.Text == "shield";
+                bool onShield = Js.SameText(kind, "blocked") && e.Target.Kind == JsKind.String && e.Target.Text == "shield";
                 if (((guarded && e.Fighter == fighter.Id) || (onShield && e.Defender == fighter.Id)) && fighter.Player != true)
                 {
                     fighter.Cooldown = Js.Min(fighter.Cooldown, ByReading(d, world.Tables, fighter, ai.GuardIntent.Counter));
