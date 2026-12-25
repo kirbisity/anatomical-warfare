@@ -230,7 +230,7 @@
           "years": "1550–1662",
           "units": ["ironManBlade", "ironManShield", "mingGuandao", "mingThreeEyed", "mingEliteGun", "mingEliteInfantry", "mingEliteSpear", "mingDangpa", "mingShield", "mingBrigSpear", "mingGun", "mingCrossbow", "mingSpear", "mingDao"],
           "armies": ["ming", "qi", "coast", "koxinga"],
-          "general": { "army": "ming", "rank": "elite", "style": "guandao" },
+          "general": "ironManBlade",
           "retainer": "mingGuandao"
         }
       ],
@@ -540,7 +540,7 @@
         }
       },
       "ming": {
-        "general": { "army": "ming", "rank": "elite", "style": "guandao" },
+        "general": "ironManBlade",
         "retainer": "mingGuandao"
       },
       "jurchen": {
