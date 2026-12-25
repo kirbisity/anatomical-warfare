@@ -252,6 +252,7 @@ namespace Hacs.Player
             stood.AddComponent<StoryGround>().Story = Playing;
             stood.AddComponent<StoryScreen>().Story = Playing;
             stood.AddComponent<StoryAudio>().Story = Playing;
+            stood.AddComponent<StoryWater>().Story = Playing;
         }
 
         internal static string Quote(string s)
