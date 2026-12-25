@@ -75,7 +75,20 @@ namespace Hacs.Sim.Tests.Bench
             var unitOf = new string[2][];
             var errors = new List<string>();
             var host = new LiveHost(BigBattleBench.HostData.Value, () => 0, (k, payload, length) => { if (k == LivePackets.Error) errors.Add(Encoding.UTF8.GetString(payload, 0, length).Split('\n')[0]); });
-            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":{\"mode\":\"custom\",\"battle\":" + File(men / 2, kind[0], kind[1], unitOf) + "},\"seed\":" + seed + ",\"playAs\":-1}");
+            string file = File(men / 2, kind[0], kind[1], unitOf);
+            // HACS_ROUT_PLACES=army: the same men drawn up as the custom screen draws up an army (RandomArmy.ArmyPlaces: shot a screen in front, long arms in the front ranks,
+            // light foot on the wings, the general centre-back), by the screen's own road: a side placed by hand is drawn up again when the ground changes; there and back.
+            if (Environment.GetEnvironmentVariable("HACS_ROUT_PLACES") == "army")
+            {
+                var custom = BigBattleBench.HostData.Value.Game.Custom;
+                string other = custom.MapKeys().First(key => key != "field");
+                lock (BigBattleBench.HostData)
+                {
+                    var battle = Hacs.Content.LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(file, "rout"));
+                    file = custom.ChangeBattle(custom.ChangeBattle(battle, map: Hacs.Content.LevelPlain.Of(other)), map: Hacs.Content.LevelPlain.Of("field")).Json();
+                }
+            }
+            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":{\"mode\":\"custom\",\"battle\":" + file + "},\"seed\":" + seed + ",\"playAs\":-1}");
             lock (BigBattleBench.HostData) host.Receive(LivePackets.Start, start, start.Length);
             if (errors.Count > 0) throw new InvalidOperationException(errors[0]);
             SimHost sim = host.Host;
