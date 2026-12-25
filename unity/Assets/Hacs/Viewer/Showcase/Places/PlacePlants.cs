@@ -258,7 +258,11 @@ namespace Hacs.Viewer.Showcase.Places
             // (desert 4: the steppe's tufts from the straw scan alone)
             string tuftSpecs = TuftSpecs(key, MixedTufts);
             var green = Models(shader, tuftSpecs, m => Blade(m, look, LowLeaf(key, colours[0]), LitThrough(key)));
-            var straw = Models(shader, tuftSpecs, m => Blade(m, look, colours[1]));
+            // (the dry tufts stood almost white at Sarhu and in Pyongyang's snow, straw at Tumu: there the straw scan takes the dry colour at a ratio near 1; on a mixed
+            // set the dry colour goes over a green scan by its ratio to the scan's mean, several times over, and its light blades clip; the dry blade let the whole sun
+            // through besides, and a snow land's dry colour is the snow's. Over a mixed set: the ratio held, little light through, and a pale land's tufts straw)
+            bool mixed = !PlaceDress.For(key).StrawTufts;
+            var straw = Models(shader, tuftSpecs, m => Blade(m, look, mixed ? Straw(colours[1]) : colours[1], mixed ? StrawThrough : 1f, mixed ? StrawMost : 0f));
             if (green.Length > 0 && straw.Length > 0)
             {
                 // (the wood's rings: a tuft's lighter selves farther out, a share of its blades kept and each widened (ShowcaseForest.Thin); measured from the floor's
@@ -400,9 +404,17 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         // (a blade's colour as the source varies it, 0.82 to 1.18 of the land's, here from one tuft to the next)
-        internal static void Blade(Material m, ForestLook look, Color colour, float through = 1f)
+        /// <summary>(seen live at Sarhu and Pyongyang) A dry tuft over a mixed set: the most its tint may scale the scan (0: any), the share of the sun it lets through, and the
+        /// land's dry colour taken to <see cref="StrawOnPale"/> where it is paler than <see cref="StrawPale"/> (a snow land's).</summary>
+        public static float StrawMost = 1.1f, StrawThrough = 0.3f, StrawPale = 0.6f;
+        public static Color StrawOnPale = new Color(0.52f, 0.45f, 0.30f, 1f);
+
+        internal static Color Straw(Color dry) => dry.grayscale > StrawPale ? new Color(StrawOnPale.r, StrawOnPale.g, StrawOnPale.b, dry.a) : dry;
+
+        internal static void Blade(Material m, ForestLook look, Color colour, float through = 1f, float most = 0f)
         {
             Color tint = Over(m, colour);
+            if (most > 0f && tint.maxColorComponent > most) { float a = tint.a; tint *= most / tint.maxColorComponent; tint.a = a; }
             m.SetColor("_Tint", tint * 0.82f); m.SetColor("_Tint2", tint * 1.18f); m.SetFloat("_Foliage", 0.6f); m.SetFloat("_Cull", 0f);
             m.SetColor("_Translucency", look.GrassThrough * through); m.SetVector("_Wind", new Vector4(look.GrassSway, look.GrassShake, 0.3f, 0)); m.SetFloat("_Rough", look.GrassRough);
         }
