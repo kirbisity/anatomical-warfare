@@ -115,6 +115,53 @@ namespace Hacs.Sim.Tests
             Assert.That(low, Is.Empty, string.Join(", ", low));
         }
 
+        /// <summary>On the march at ease no two men go alike: not in step, not in line, each at his own changing pace; and the march goes at the order's.</summary>
+        [Test]
+        public void OnTheMarchNoTwoMenAreInStepOrInLineAndThePaceIsTheOrders()
+        {
+            (World world, Fighter player, List<Fighter> men) = OrderBattle("legion", 1);
+            Command command = Give(world, player, "advance");
+            RunOrders(world, player, 3);
+            double[] from = (double[])command.Offset.Clone(), way = (double[])command.Heading.Clone();
+            var feet = new Dictionary<Fighter, List<double>>();
+            var paces = new Dictionary<Fighter, List<double>>();
+            var aside = new Dictionary<Fighter, List<double>>();
+            var turned = new List<double>();
+            const int times = 40;
+            for (int k = 0; k < times; k++)
+            {
+                RunOrders(world, player, 0.1);
+                foreach (Fighter man in Hearing(men))
+                {
+                    if (man.State != "up" || !(man.WalkSpeed > 0)) continue;
+                    double Along(int p) => man.X[p * 3] * way[0] + man.X[p * 3 + 2] * way[1];
+                    if (!feet.ContainsKey(man)) { feet[man] = new List<double>(); paces[man] = new List<double>(); aside[man] = new List<double>(); }
+                    feet[man].Add(Along(P.LFoot) - Along(P.RFoot));
+                    paces[man].Add(man.WalkSpeed.Value);
+                    aside[man].Add(man.X[P.Pelvis * 3 + 2] * way[0] - man.X[P.Pelvis * 3] * way[1]);
+                    turned.Add(System.Math.Abs(JsMath.Sin(man.Yaw + System.Math.Atan2(way[1], way[0]))));
+                    Assert.That(man.X[P.Head * 3 + 1] - Js.Min(man.X[P.LFoot * 3 + 1], man.X[P.RFoot * 3 + 1]), Is.GreaterThan(0.7 * man.Body.HeightM), "man " + man.Id + " has sunk");
+                }
+            }
+            List<Fighter> whole = feet.Keys.Where(man => feet[man].Count == times).ToList();
+            Assert.That(whole.Count, Is.GreaterThan(8), "men marching all the while");
+            int same = 0, pairs = 0;
+            for (int i = 0; i < whole.Count; i++)
+                for (int j = 0; j < i; j++, pairs++)
+                {
+                    double ab = 0, aa = 0, bb = 0;
+                    for (int k = 0; k < times; k++) { double a = feet[whole[i]][k], b = feet[whole[j]][k]; ab += a * b; aa += a * a; bb += b * b; }
+                    if (ab > 0.95 * System.Math.Sqrt(aa * bb)) same++;
+                }
+            Assert.That(same, Is.LessThan(pairs * 0.1), "pairs of men in step, of " + pairs);
+            Assert.That(whole.Count(man => paces[man].Max() - paces[man].Min() > 0.05), Is.GreaterThan(whole.Count / 2), "men whose pace changes");
+            Assert.That(whole.Select(man => paces[man].Average()).Max() - whole.Select(man => paces[man].Average()).Min(), Is.GreaterThan(0.05), "the men's own paces");
+            Assert.That(whole.Count(man => aside[man].Max() - aside[man].Min() > 0.05), Is.GreaterThan(whole.Count / 2), "men who drift in their file");
+            Assert.That(turned.Average(), Is.InRange(0.01, 0.15), "a few degrees off the way");
+            double gone = Apart(command.Offset, from) / (times * 0.1);
+            Assert.That(gone, Is.InRange(0.6, C.March.Advance + 0.05), "the march's pace, m/s");
+        }
+
         [Test]
         public void AdvanceTheFormationWalksTowardTheEnemyAsOneBodyThenChargesHome()
         {
