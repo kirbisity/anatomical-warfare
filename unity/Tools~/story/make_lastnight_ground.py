@@ -336,7 +336,7 @@ M2R = House("m2r", "M2", "n", 41.2, 45.0, raised=UNDER + 0.1, tread=0.35, name="
     ("room", 3.6, {"name": "over", "burnt": True, "f": "gone"}),
 ])
 # (the room over the cellar: its solid floor is taken out again and laid as the cellar's walls and its lid)
-ground[:] = [g for g in ground if g["id"] != "m2r-over-floor" and not g["id"].startswith("m2r-over-stone")]
+ground[:] = [g for g in ground if g["id"] != "m2r-over-floor" and not (g["id"].startswith("m2r-") and "-stone" in g["id"])]   # (and every short stone of this house: the veranda is one level, the flight serves it all, and they stood in the way to its foot)
 # (its stepping stones: a flight along the veranda's front from the west, treads of 0.5 rising 0.26, the last a landing before the door. Straight
 # out from the door there is 1.45 m to the yard's wall, and the simulation's body does not climb treads of 0.35 rising 0.325: the rest lane, 12-25)
 for k in range(4): slab(f"m2r-over-flight{k}", 46.0 + 0.5 * k, 46.5 + 0.5 * k + (0.5 if k == 3 else 0), 44.1, 45.0, -0.3, (UNDER + 0.1) * (k + 1) / 5, "stone")
@@ -354,6 +354,12 @@ for g in ground:
     if g["id"].startswith("m2r-over-end") and g.get("bottom", 0) < UNDER: g["bottom"] = UNDER
 hides.append({"id": "hide1", "house": "m2r", "kind": "cellar", "rest": True, "at": [r((CELL[0] + CELL[1]) / 2), r((CELL[2] + CELL[3]) / 2)], "size": [r(CELL[1] - CELL[0]), r(CELL[3] - CELL[2])], "y": [0, UNDER], "from": [r(CELL[1] - 0.5), r(CELL[3] - 0.75)]})
 M2R.openings += [{"id": "m2r-trap", "at": [r(CELL[1] - 0.5), r(CELL[3] - 1.0)], "y": _lid, "width": 1.0, "high": None, "kind": "pit"}, {"id": "m2r-door", "at": [r(_x1), 47.1], "y": 0, "width": 0.9, "high": UNDER, "kind": "crawl"}]
+# (the kitchen's doorway to the coals: the stub east of it is gone and its burnt door post lies fallen aside in the yard, so the gap is 1.5 m and a
+# body in a cloak comes to the coals and sits by them: at 0.8 the simulation's body stopped in it. The coordinator, 12-25)
+ground[:] = [g for g in ground if g["id"] != "m2r-kitchen0-front-b2"]
+for o in M2R.openings:
+    if o["id"] == "m2r-kitchen0-front": o["at"], o["width"] = [42.75, o["at"][1]], 1.5
+piece("beam", "m2r-kitchen-post", points=[[43.05, 0.1, 46.05], [43.5, 0.1, 44.75]], thick=0.2, glow=0.0, house="m2r")
 embers("m2r-bed-a", *M2R.mid(2.4, 5.0, MARU, M2R.D), UNDER + 0.3, [2.2, 2.4], reach=6.0, lit=0.5)       # the coals over the cellar's west wall keep the cold off it
 embers("m2r-bed-b", *M2R.mid(0.2, 2.2, MARU + 0.4, M2R.D - 0.4), 0.2, [1.6, 2.0], reach=4.5, lit=0.4)
 M2H = House("m2h", "M2", "n", 36.4, 58.65, name="the south wing", rooms=[
