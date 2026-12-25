@@ -123,7 +123,13 @@ def shoe(kit, side, t):
     q = np.linspace(0, 1, 15)         # its sole
     hw, be, li = np.interp(q, u, half) + .0022, np.interp(q, u, bend), np.interp(q, u, lift)
     e = np.concatenate([np.stack([li + .0035, heel - .002 + (long + .004) * q, be + x * hw], 1)[::x] for x in (1, -1)])
-    parts.append(tube(put(e), .0032, f(30), 'leather', 4, True))
+    # (a flat piece of thick hide, its edge standing a little past the upper)
+    mid = np.stack([np.tile(li, 2), e[:, 1], np.tile(be, 2)], 1)
+    mid[15:, [0, 2]] = np.stack([li, be], 1)[::-1]
+    H = np.array([e, e - [.0042, 0, 0], mid - [.0007, 0, 0]])
+    n = np.array([np.tile([1.0, 0, 0], (30, 1)), np.tile([-1.0, 0, 0], (30, 1)), np.tile([-1.0, 0, 0], (30, 1))])
+    n[0], n[1] = (e - mid) * [0, 1, 1] + [.02, 0, 0], (e - mid) * [0, 1, 1] - [.02, 0, 0]
+    parts.append(face_out(sheet(put(H.reshape(-1, 3)), 3, 30, f(90), 'leather', wrap=True), n.reshape(-1, 3) @ M[:3, :3].T))
     c = np.linspace(0, 2 * np.pi, 20, endpoint=False)          # the cuff round the ankle, and the tie
     parts.append(tube(put(np.stack([.108 + .006 * np.cos(c), .006 + .049 * np.cos(c), .034 * np.sin(c)], 1)), .0040, weights(20, {t + 'Shin': .6, t + 'Foot': .4}, kit.bones), 'wood', 5, True))
     s = np.linspace(-1, 1, 7)

@@ -60,7 +60,7 @@ def surcoat(kit):
         side = 1 - .55 * np.exp(-((np.abs(phi) - 1.5) / .5) ** 2)
         fold = smooth(1.02, .72, y) * side * (.0130 * (1 - np.abs(np.sin(phi * 4 + .5 * np.sin(phi) + .6))) ** 1.6 + .0060 * np.sin(phi * 11 + 1.3))
         slack = .0085 * np.exp(-((y - 1.075) / .020) ** 2) - .0035 * np.exp(-((y - 1.030) / .014) ** 2) + .0022 * np.sin(y * 60 + 2 * np.sin(2 * phi)) * smooth(1.34, 1.24, y) * smooth(1.05, 1.10, y)
-        return OVER + .0085 + slack + fold + .004 * smooth(1.0, .74, y)
+        return OVER + .0085 + slack + np.maximum(fold, -.002) + .0095 * smooth(1.0, .80, y)          # (clear of the folds of the mail under it)
     from shells import QUILT
     low = QUILT[0][0]
     for y in np.linspace(1.33, foot, kit.pick(40, 7, 5)):
