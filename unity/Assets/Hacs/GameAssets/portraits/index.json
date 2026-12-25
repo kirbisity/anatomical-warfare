@@ -429,7 +429,8 @@
    "set:humanoid/own",
    "set:combatBot/own",
    "set:miniHumanoid/own",
-   "set:exoArmoured/own"
+   "set:exoArmoured/own",
+   "set:greenStandard/brigandine"
   ]
  },
  "card": {
@@ -1014,7 +1015,6 @@
  "standIns": {
   "bascinetKnight": "plate@france",
   "rank:france1415/bascinet": "rank:france1415/knight",
-  "set:knight/bascinet": "set:knight/hounskull",
-  "set:greenStandard/brigandine": "greenStandard", "set:knight/whiteHarness": "set:knight/hounskull"
+  "set:knight/bascinet": "set:knight/hounskull", "set:knight/whiteHarness": "set:knight/hounskull"
  }
 }

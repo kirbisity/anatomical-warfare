@@ -86,6 +86,21 @@ namespace Hacs.Viewer.Env
             }
         }
 
+        /// <summary>The rig is done with: what it made is marked to outlive a scene (the dome's object too), so it goes here or never.</summary>
+        public void Dispose()
+        {
+            _open = _hall = false;
+            _steel?.Dispose();
+            EnvGlobals.SkyGone(_skyTable);
+            Leftovers.Lose(_domeObject);
+            Leftovers.Lose(_domeMesh);
+            Leftovers.Lose(_dome);
+            Leftovers.Lose(_skyTable);
+            _domeObject = null;
+            _domeMesh = null;
+            _skyTable = null;
+        }
+
         // ---- the open air (envApply)
 
         private EnvWeather _given;

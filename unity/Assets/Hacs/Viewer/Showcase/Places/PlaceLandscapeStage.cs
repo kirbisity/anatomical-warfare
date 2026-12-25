@@ -186,6 +186,8 @@ namespace Hacs.Viewer.Showcase.Places
             public float Mirror, MirrorFloor, Scum, ScumWidth = 1.6f, Glint = 1f;
             /// <summary>(the meadow's variants) A puddle's: its shore's wander (m of water), whether its sheet carries its depth (uv2.x), and the rain's rings on it (times the weather's fall).</summary>
             public float ShoreNoise, Rings;
+            /// <summary>Rain standing on the ground (a puddle, a pool, the flags'): its mirror takes <see cref="PoolMirrorMost"/>.</summary>
+            public bool Standing;
             public bool BankDepth;
             public Color ScumColour = new Color(0.2f, 0.27f, 0.08f);
             /// <summary>
@@ -202,16 +204,20 @@ namespace Hacs.Viewer.Showcase.Places
             /// stands over it mirrored looked along (the canal town's mirror), its edge thin and wandering, small wind ripples, rings under rain. FIRST VALUES, not yet judged in a still.
             /// </summary>
             public static readonly WaterLook Puddle = new WaterLook { Shallow = new Color(0.07f, 0.06f, 0.045f), Deep = new Color(0.04f, 0.033f, 0.025f), DeepAt = 0.08f, Clear = 0.05f, Shore = 0.012f, MinAlpha = 0.45f,
-                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 1f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.08f, ShoreNoise = 0.012f, Rings = 1f };
+                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 1f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.08f, ShoreNoise = 0.012f, Rings = 1f, Standing = true };
             /// <summary>(the meadow's variants) The same on level ground with no mud's relief under it (PlacePuddles): the sheet carries its depth.</summary>
             public static readonly WaterLook Pool = new WaterLook { Shallow = Puddle.Shallow, Deep = Puddle.Deep, DeepAt = 0.08f, Clear = 0.05f, Shore = 0.012f, MinAlpha = 0.45f,
-                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 0.6f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.08f, ShoreNoise = 0.008f, Rings = 1f, BankDepth = true };
+                Ripple = 0.1f, RippleScale = 0.5f, Rough = 0.03f, SkyGain = 1f, Reflect = 0.6f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.08f, ShoreNoise = 0.008f, Rings = 1f, BankDepth = true, Standing = true };
             /// <summary>
             /// (the canal town, round 5) Rain standing on stone flags, a finger or two of it: clear, the wet stone dark under it, no mud's colour and no wandering
             /// shore (the mud's fine noise drew dots across so shallow a sheet); it mirrors the sky and the walls even looked down into. FIRST VALUES, not yet judged in a still.
             /// </summary>
-            public static readonly WaterLook Flags = new WaterLook { Shallow = new Color(0.05f, 0.05f, 0.048f), Deep = new Color(0.03f, 0.032f, 0.034f), DeepAt = 0.02f, Clear = 0.02f, Shore = 0.004f, MinAlpha = 0.5f,
-                Ripple = 0.04f, RippleScale = 0.5f, Rough = 0.02f, SkyGain = 1f, Reflect = 1f, Glint = 0.6f, Mirror = 1f, MirrorFloor = 0.08f, Rings = 1f };   // (seen live: at a mirror floor of 0.3 the pools were white sheets from above)
+            public static readonly WaterLook Flags = new WaterLook { Shallow = new Color(0.05f, 0.05f, 0.048f), Deep = new Color(0.03f, 0.032f, 0.034f), DeepAt = 0.02f, Clear = 0.03f, Shore = 0.02f, MinAlpha = 0.3f,
+                Ripple = 0.04f, RippleScale = 0.5f, Rough = 0.25f, SkyGain = 1f, Reflect = 0.5f, Glint = 0.3f, Mirror = 0f, MirrorFloor = 0f, Rings = 1f, Standing = true };
+            // (seen live: at a mirror floor of 0.3 the pools were white sheets from above. Then, in the player at Qi Jiguang's square: the frame's mirror on a pool a
+            // metre wide drew a grid of dots or hard stripes where a man stood over it, a white sheet looked along and pale paper from above, its edge cut as
+            // paper. No frame's mirror on so small a water: the probe's sky and surroundings, soft and at half; thinner, so the stones show through and the
+            // water is a dark wet patch; its shore fades over the pool's whole two fingers of depth, a wet rim into the dry stone. NOT YET SEEN)
             public static readonly WaterLook Paddy = new WaterLook { Shallow = new Color(0.07f, 0.08f, 0.05f), Deep = new Color(0.035f, 0.045f, 0.03f), DeepAt = 0.25f, Clear = 0.2f, Shore = 0.03f, MinAlpha = 0.55f, Ripple = 0.12f, RippleScale = 1.2f, Rough = 0.12f, SkyGain = 1.1f, Reflect = 0.2f };  // (next17: Reflect the web's own, paddyLook.water.userData.reflects 0.2: at 0.4 the sky's grey between the young rice read as bare sheets)
         }
 
@@ -226,6 +232,13 @@ namespace Hacs.Viewer.Showcase.Places
             return _waters[look] = m;
         }
 
+        /// <summary>
+        /// (to be chosen in the player's stills; as they stand nothing changes) The water mirror's ray: its even first steps (0: growing from the first; 7 tried
+        /// against the grid of dots on a pool where a man stands over it, Qi Jiguang's square), a pixel's own share of the first step (0.4), and the most a standing
+        /// pool mirrors of the frame, times the sky's own light (0: any; 1 tried against the flags' pools drawn as white sheets). -hacsKnob Places.PlaceLandscapeStage.MirrorEven=7
+        /// </summary>
+        public static float MirrorEven = 0f, MirrorJitter = 0.4f, PoolMirrorMost = 0f;
+
         /// <summary>A material of the landscape's water shader in <paramref name="look"/>, the caller's to destroy (12-22: the coasts' sea too: PlaceSea); null without the shader.</summary>
         public static Material MakeWater(WaterLook look)
         {
@@ -237,6 +250,7 @@ namespace Hacs.Viewer.Showcase.Places
             m.SetFloat("_Ripple", look.Ripple); m.SetFloat("_RippleScale", look.RippleScale); m.SetFloat("_Rough", look.Rough); m.SetFloat("_SkyGain", look.SkyGain); m.SetFloat("_Reflect", look.Reflect);
             m.SetFloat("_Glint", look.Glint); m.SetFloat("_Mirror", look.Mirror); m.SetFloat("_MirrorFloor", look.MirrorFloor); m.SetFloat("_Scum", look.Scum); m.SetFloat("_ScumWidth", look.ScumWidth); m.SetColor("_ScumColour", look.ScumColour.gamma);
             m.SetFloat("_ShoreNoise", look.ShoreNoise); m.SetFloat("_BankDepth", look.BankDepth ? 1f : 0f); m.SetFloat("_Rings", look.Rings);
+            m.SetFloat("_MirrorEven", MirrorEven); m.SetFloat("_MirrorJitter", MirrorJitter); m.SetFloat("_MirrorMost", look.Standing ? PoolMirrorMost : 0f);
             if (look.Sea)
             {
                 m.EnableKeyword("_SEA");

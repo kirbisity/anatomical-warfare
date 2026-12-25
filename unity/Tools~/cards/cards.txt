@@ -14,12 +14,14 @@ shot legion
 shot mobei
   level mobei
   seed 3
-  start 3
+  start 18
   frame pair
   key 0 turn 152 13 3 aim 0 1.2 2 fov 42
-  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
-  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
-  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+  key 0.4 turn 78 9 2 aim 0 1.1 0 fov 42
+  key 0.8 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 6 turn 78 9 2 aim 0 1.1 0 fov 42
+  key 6.4 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 6.8 turn 40 12 3 aim 0 1.1 0 fov 42
 
 shot carrhae
   level carrhae
@@ -34,12 +36,14 @@ shot carrhae
 shot catalaunian
   level catalaunian
   seed 3
-  start 3
+  start 18
   frame pair
   key 0 turn 152 13 3 aim 0 1.2 2 fov 42
-  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
-  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
-  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+  key 0.4 turn 78 9 2 aim 0 1.1 0 fov 42
+  key 0.8 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 6 turn 78 9 2 aim 0 1.1 0 fov 42
+  key 6.4 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 6.8 turn 40 12 3 aim 0 1.1 0 fov 42
 
 shot rebellion
   level rebellion
@@ -74,12 +78,14 @@ shot thirty
 shot agincourt
   level agincourt
   seed 3
-  start 3
+  start 45
   frame pair
   key 0 turn 152 13 3 aim 0 1.2 2 fov 42
-  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
-  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
-  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+  key 0.4 turn 78 9 2 aim 0 1.1 0 fov 42
+  key 0.8 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 6 turn 78 9 2 aim 0 1.1 0 fov 42
+  key 6.4 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 6.8 turn 40 12 3 aim 0 1.1 0 fov 42
 
 shot cerignola
   level cerignola
@@ -114,12 +120,11 @@ shot otumba
 shot canton
   level canton
   seed 3
-  start 3
-  frame pair
-  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
-  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
-  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
-  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+  start 4
+  man number 3
+  key 0 turn 40 7 1.9 aim 0 1.2 0 fov 45
+  key 0.3 turn -40 7 1.9 aim 0 1.2 0 fov 45
+  key 0.6 turn 200 7 2.4 aim 0 1.2 3 fov 45
 
 shot sanyuanli
   level sanyuanli
@@ -274,12 +279,14 @@ shot rhodes
 shot malta
   level malta
   seed 3
-  start 3
+  start 20
   frame pair
   key 0 turn 152 13 3 aim 0 1.2 2 fov 42
-  key 9 turn 78 8.5 1.9 aim 0 1.1 0 fov 42
-  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
-  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
+  key 0.4 turn 78 9 2 aim 0 1.1 0 fov 42
+  key 0.8 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 6 turn 78 9 2 aim 0 1.1 0 fov 42
+  key 6.4 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
+  key 6.8 turn 40 12 3 aim 0 1.1 0 fov 42
 
 shot wokou
   level wokou
@@ -350,13 +357,11 @@ shot map-plain
   key 0.4 eye 2 0 0 aim 0 0 0
 
 shot map-sengoku
-  level sekigahara
+  level nagashino
   seed 3
-  start 6
-  frame world
-  key 0 eye 0 0 0 aim 0 0 0
-  key 0.2 eye 1 0 0 aim 0 0 0
-  key 0.4 eye 2 0 0 aim 0 0 0
+  start 3
+  frame pair
+  key 9.2 turn -112 9.5 2.4 aim 0 1.1 0 fov 42
 
 shot map-sarhu
   level sarhu
@@ -406,11 +411,9 @@ shot map-coastFort
 shot map-port
   level port
   seed 3
-  start 6
-  frame world
-  key 0 eye 0 0 0 aim 0 0 0
-  key 0.2 eye 1 0 0 aim 0 0 0
-  key 0.4 eye 2 0 0 aim 0 0 0
+  start 3
+  frame pair
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
 
 shot map-mobei
   level tumu
@@ -460,20 +463,16 @@ shot map-cerignola
 shot map-subway
   level subway
   seed 3
-  start 6
-  frame world
-  key 0 eye 0 0 0 aim 0 0 0
-  key 0.2 eye 1 0 0 aim 0 0 0
-  key 0.4 eye 2 0 0 aim 0 0 0
+  start 3
+  frame pair
+  key 0 turn 152 13 3 aim 0 1.2 2 fov 42
 
 shot map-stadium
   level pride
   seed 3
-  start 6
-  frame world
-  key 0 eye 0 0 0 aim 0 0 0
-  key 0.2 eye 1 0 0 aim 0 0 0
-  key 0.4 eye 2 0 0 aim 0 0 0
+  start 3
+  frame pair
+  key 9.4 turn 128 17 6.5 aim 0 0.8 1 fov 42
 
 shot map-hospitallerFort
   level malta

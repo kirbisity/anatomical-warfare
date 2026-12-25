@@ -386,7 +386,7 @@ namespace Hacs.Viewer
                         // (pooled: no new object per row per packet)
                         if (i >= _loosePool.Count) _loosePool.Add(new LooseWeapon());
                         LooseWeapon one = _loosePool[i];
-                        one.Kind = rows[i].k; one.Dropped = rows[i].d != 0; one.Shield = 0;
+                        one.Kind = rows[i].k; one.Colour = null; one.Dropped = rows[i].d != 0; one.Shield = 0;
                         for (int a = 0; a < 3; a++)
                         {
                             one.Arms[a] = rows[i].o[a]; one.Arms[3 + a] = rows[i].y[a]; one.Arms[6 + a] = rows[i].z[a];
@@ -522,7 +522,7 @@ namespace Hacs.Viewer
             var then = new LooseThen { Frame = Math.Max(0, FrameCount - 1), Arms = new LooseWeapon[_loose.Count], Arrows = new LiveArrow[_arrows.Count], Bows = new LiveBow[_bows.Count] };
             for (int i = 0; i < then.Arms.Length; i++)
             {
-                then.Arms[i] = new LooseWeapon { Kind = _loose[i].Kind, Dropped = _loose[i].Dropped, Shield = _loose[i].Shield };
+                then.Arms[i] = new LooseWeapon { Kind = _loose[i].Kind, Colour = _loose[i].Colour, Dropped = _loose[i].Dropped, Shield = _loose[i].Shield };
                 Array.Copy(_loose[i].Arms, then.Arms[i].Arms, _loose[i].Arms.Length);
             }
             for (int i = 0; i < then.Arrows.Length; i++) then.Arrows[i] = new LiveArrow { At = _arrows[i].At, Flight = _arrows[i].Flight, Landed = _arrows[i].Landed, Length = _arrows[i].Length };
@@ -578,7 +578,7 @@ namespace Hacs.Viewer
                 Hacs.Game.Frames.LooseFrame.ArmRow row = rows.LooseArms[i];
                 if (i >= _loosePool.Count) _loosePool.Add(new LooseWeapon());
                 LooseWeapon one = _loosePool[i];
-                one.Kind = row.Kind;
+                one.Kind = row.Kind; one.Colour = row.Colour;
                 one.Dropped = row.Dropped;
                 one.Shield = 0;
                 float[] arms = one.Arms;
@@ -599,7 +599,7 @@ namespace Hacs.Viewer
         {
             if (_loose.Count >= _loosePool.Count) _loosePool.Add(new LooseWeapon());
             LooseWeapon one = _loosePool[_loose.Count];
-            one.Kind = kind;
+            one.Kind = kind; one.Colour = null;
             one.Dropped = true;
             one.Shield = bearer + 1;
             float[] arms = one.Arms;

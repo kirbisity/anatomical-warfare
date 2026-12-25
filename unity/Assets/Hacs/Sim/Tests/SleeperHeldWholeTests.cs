@@ -108,19 +108,21 @@ namespace Hacs.Sim.Tests
             Assert.That(Solver.Asleep(world.Tables, top), Is.True, "and asleep again on the ground: still for " + top.StillFor + " s, fastest part " + fastest.ToString("0.000") + " m/s, noted on the other " + Solver.RestsOn(top, under) + ", the other asleep " + Solver.Asleep(world.Tables, under) + ", detail " + top.Detail + "; fastest part each second: " + settling);
         }
 
-        /// <summary>A limp man fallen across another is noted lying on him (Contacts.PushApart), in one at least of a few ways of dropping him there.</summary>
+        /// <summary>
+        /// A limp man fallen across another is noted lying on him (Contacts.PushApart), in one at least of a few ways of dropping him there.
+        /// The two men are a duel's two knights in plate, named by the scene: picked out of a set battle by its order (Agincourt's first
+        /// man on foot), a change to its cast (he became the constable d'Albret, named and aged) left none of the drops across him. Most
+        /// drops end with the second man slid down to the ground beside the first, rightly not noted; the one that stays across him is.
+        /// </summary>
         [Test, Timeout(600000)]
         public void ALimpManFallenOnAnotherIsNotedLyingOnHim()
         {
             string tried = "";
             for (int variant = 0; variant < 24; variant++)
             {
-                World world = BodyDumpBench.Started("agincourt", 1 + variant / 8, out ControlPlay play, out SimHost sim);
+                World world = BodyDumpBench.Started("plate:plate", 1 + variant / 8, out ControlPlay play, out SimHost sim);
                 void Run(double seconds) { double until = world.Time + seconds; while (world.Time < until) SimStep.StepSim(play, world, sim.Command, sim.Orders.Orders, null, sim.Hooks); }
-                // (the man on foot with the most room round him: his mates stand on their line now while no order is given, and one standing in the heap keeps it awake)
-                double From(Fighter a, Fighter b) => Math.Sqrt(Math.Pow(a.X[P.Pelvis * 3] - b.X[P.Pelvis * 3], 2) + Math.Pow(a.X[P.Pelvis * 3 + 2] - b.X[P.Pelvis * 3 + 2], 2));
-                Fighter under = world.Fighters.Where(f => f.Mount == null && f.Halves == null).OrderByDescending(f => world.Fighters.Where(o => o != f).Select(o => From(o, f)).OrderBy(d => d).Skip(1).First()).First();
-                Fighter top = world.Fighters.Where(f => f != under && f.Mount == null).OrderBy(f => Math.Abs(f.X[P.Pelvis * 3] - under.X[P.Pelvis * 3]) + Math.Abs(f.X[P.Pelvis * 3 + 2] - under.X[P.Pelvis * 3 + 2])).First();
+                Fighter under = world.Fighters[0], top = world.Fighters[1];
                 under.State = FighterStates.Out;
                 Run(3);
                 top.State = FighterStates.Out;

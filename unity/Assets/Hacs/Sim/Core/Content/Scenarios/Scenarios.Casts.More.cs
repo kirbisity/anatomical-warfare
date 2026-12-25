@@ -97,7 +97,7 @@ namespace Hacs.Content
             men[index] = age == null ? man : _cast.With(man, ("age", age.Value));
         }
 
-        /// <summary>One of Gough's men as an officer: the sword and no musket, in the red coat of `design` (the blue facings of a general, the buff ones of the company's officer).</summary>
+        /// <summary>One of Gough's men as an officer: the sword and no musket, in an officer's red coat (`design`, outfits.json lineInfantry: no crossbelts, a crimson sash round the waist, epaulettes; 6 a general's, blue facings and the peaked undress cap, 7 a company officer's, buff facings and the shako).</summary>
         private BodyInputs RedcoatOfficer(BodyInputs man, double design) =>
             _cast.With(man, ("style", "saber"), ("outfit", BodyOutfit.JsWith(man.Outfit, ("design", design))));
 
@@ -162,6 +162,8 @@ namespace Hacs.Content
                 // (The constable of France, in the van on foot, killed there; the king among his men-at-arms.)
                 Led(red, 0, "Charles d'Albret", 46);
                 Led(blue, archers.Count, "Henry V", 29);
+                // (The French names are dealt, and the constable's own among them: another of his house then, not a second of him.)
+                for (int i = 1; i < red.Count; i++) if (red[i].Name.EndsWith(" Charles d'Albret", StringComparison.Ordinal)) red[i] = c.With(red[i], ("name", red[i].Name.Replace("Charles", "Louis")));
                 return CastSides.Of(red, blue);
             };
 

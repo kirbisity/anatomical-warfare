@@ -67,6 +67,7 @@ namespace Hacs.Viewer.Showcase.Blood
         private readonly double[] _poolPainted = new double[BloodSim.MostPools];
         private Color32[] _poolColour, _poolMaskPixels;
         private Material _markMaterial;
+        private Texture2D _markBase, _markMask;
         private readonly DecalProjector[] _marks = new DecalProjector[MostMarkDecals];
         private DecalRendererFeature _feature;
         private ScriptableRendererData _featureOn;
@@ -176,6 +177,7 @@ namespace Hacs.Viewer.Showcase.Blood
             Texture2D mm = BloodLook.NewMap(mb.width, mb.height, true, "FX-B marks mask");
             BloodLook.MarkAtlas(mb, mm);
             _markMaterial = DecalMaterial("FX-B marks", mb, mm);
+            _markBase = mb; _markMask = mm;
             _stains = new DecalProjector[StainsReady];
             _stainsDry = new DecalProjector[StainsReady];
             _stainLevel = new int[StainsReady];
@@ -709,6 +711,10 @@ namespace Hacs.Viewer.Showcase.Blood
                 UnityEngine.Object.DestroyImmediate(_feature);
             }
             if (_root != null) UnityEngine.Object.DestroyImmediate(_root.gameObject);
+            // (its maps, materials and bead are marked to outlive a scene: some 17 MB a battle stayed)
+            foreach (UnityEngine.Object o in new UnityEngine.Object[] { _stainMaterials?[0], _stainMaterials?[1], _markMaterial, _poolMaterial, _dropMaterial, _bead, _soakBase[0], _soakBase[1], _soakMask[0], _soakMask[1],
+                         _markBase, _markMask, _atlasBase, _atlasMask, _stageBase, _stageMask })
+                if (o != null) UnityEngine.Object.DestroyImmediate(o);
         }
 
         /// <summary>A bead: a low sphere of radius 1 (the page's SphereGeometry(1, 6, 4) a little rounder).</summary>

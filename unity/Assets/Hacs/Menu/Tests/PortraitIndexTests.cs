@@ -13,7 +13,10 @@ namespace Hacs.Menu.Tests
         public void TheIndex_HoldsTheTwoSheetsMen_EachInTheCellItsPositionSays()
         {
             PortraitIndex index = Index();
-            Assert.That(index.Counts, Is.EqualTo((423, 144)));
+            // (the web's 423 and, 12-25, the Green Standard's brigandine set, last)
+            Assert.That(index.Counts, Is.EqualTo((424, 144)));
+            Assert.That(index.TryCell(PortraitIndex.SetKey("greenStandard", "brigandine"), out PortraitCell last), Is.True);
+            Assert.That((last.Large, last.Column, last.Row), Is.EqualTo((false, 9, 23)));
             // 'maximilian' is the second man of the card sheet's first row (the card sheet is preferred where a man is in both)
             Assert.That(index.TryCell("maximilian", out PortraitCell cell), Is.True);
             Assert.That(cell.Large, Is.True);
