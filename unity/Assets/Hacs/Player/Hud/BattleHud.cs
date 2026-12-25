@@ -322,6 +322,7 @@ namespace Hacs.Player
             _meDrawn = null;
             _armyDrawn = null;
             ResultClosed = false;
+            _counted = _offersHarder = _offersLesson = false;
             NewBoutCommand();
         }
 
