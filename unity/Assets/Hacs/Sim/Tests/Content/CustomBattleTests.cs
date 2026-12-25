@@ -348,6 +348,7 @@ namespace Hacs.Sim.Tests
             var own = new List<string>();
             foreach (KeyValuePair<string, DataNode> weather in pyongyangWeather.Members) if (weather.Key != "night") own.Add(weather.Key); // js-for-of (Object.keys)
             own.Sort(string.CompareOrdinal);
+            Assert.That(offered.Remove("heavysnow"), Is.True, "and Unity's own heavy snow");
             Assert.That(string.Join(",", offered), Is.EqualTo(string.Join(",", own)));
             Assert.That(battle["weather"].Text(), Is.EqualTo(weathers[0]["key"].Text()));
             Assert.That(level.Level.Data["weather"]["town"]["name"].Text(), Is.EqualTo("snow"));
