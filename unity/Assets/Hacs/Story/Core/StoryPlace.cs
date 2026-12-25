@@ -40,6 +40,8 @@ namespace Hacs.Story
         public double Yaw;
         public double Bottom;
         public double Top;
+        /// <summary>What it is made of where it is not planks (a bricked arch: "brick"); null: a door of planks.</summary>
+        public string Stone;
     }
 
     /// <summary>A spot the hand reaches: a thing to take, a deed, a fire, a door's handle. `Kind`: "take", "act", "rest", "open".</summary>
@@ -58,6 +60,9 @@ namespace Hacs.Story
         public double[] At;
         public double Reach;
         public double Lit;
+        /// <summary>Its height where it does not stand on the open ground (a candle in a room: it lights only its own floor), and how it is shown ("ember", "lantern", "candle"; null: a lantern on its post).</summary>
+        public double? Y;
+        public string Show;
     }
 
     /// <summary>A man of the place. `Kind`: "guard" (watches, fights), "thing" (the one in the locked helmet), "servant" (harms nobody).</summary>
@@ -94,12 +99,37 @@ namespace Hacs.Story
         public readonly List<StoryLight> Lights = new List<StoryLight>();
         public readonly List<StoryMan> Men = new List<StoryMan>();
 
-        public static StoryPlace Load(DataFolder content, string id) => Of(content.Parse("stories/" + id + "/place.json"));
+        /// <summary>The files a place may be written in after its first, place.json: each holds a part of the same ground in the same form (the top of the rock), without a start.</summary>
+        public static string[] Parts() => new[] { "place-top.json" };
 
-        public static StoryPlace Of(DataNode root)
+        public static StoryPlace Load(DataFolder content, string id)
+        {
+            var parts = new List<DataNode>();
+            foreach (string part in Parts()) if (content.Has("stories/" + id + "/" + part)) parts.Add(content.Parse("stories/" + id + "/" + part));
+            return Of(content.Parse("stories/" + id + "/place.json"), parts.ToArray());
+        }
+
+        /// <summary>How many of the ground's solids are the first file's (the rest are the parts', in their order).</summary>
+        public int OwnGround;
+
+        public static StoryPlace Of(DataNode root, params DataNode[] parts)
         {
             if (root["kind"].Text() != "story-place") throw new FormatException(root.Path + ": kind is " + root["kind"].Text() + ", expected story-place");
             var place = new StoryPlace { Id = root["id"].Text(), Sea = root.Has("sea") ? root["sea"].Number() : (double?)null, StartAt = Numbers(root["start"]["at"]), StartFacing = root["start"].Has("facing") ? root["start"]["facing"].Number() : 0 };
+            Read(place, root);
+            place.OwnGround = place.Ground.Count;
+            foreach (DataNode part in parts)
+            {
+                if (part["kind"].Text() != "story-place" || part["id"].Text() != place.Id) throw new FormatException(part.Path + ": not a part of the place " + place.Id);
+                Read(place, part);
+            }
+            place.Turn();
+            return place;
+        }
+
+        // One file's lists, added to the place's.
+        private static void Read(StoryPlace place, DataNode root)
+        {
             foreach (KeyValuePair<string, DataNode> region in root["areas"].Members)
             {
                 var boxes = new List<StoryBox>();
@@ -114,7 +144,7 @@ namespace Hacs.Story
                 for (int i = 0; i < root["doors"].Count; i++)
                 {
                     DataNode d = root["doors"][i];
-                    place.Doors.Add(new StoryDoor { Link = d["link"].Text(), Gate = d.Has("gate") ? d["gate"].Text() : "door." + d["link"].Text(), At = Numbers(d["at"]), Size = Numbers(d["size"]), Yaw = d.Has("yaw") ? d["yaw"].Number() : 0, Bottom = d.Has("bottom") ? d["bottom"].Number() : 0, Top = d["top"].Number() });
+                    place.Doors.Add(new StoryDoor { Link = d["link"].Text(), Gate = d.Has("gate") ? d["gate"].Text() : "door." + d["link"].Text(), At = Numbers(d["at"]), Size = Numbers(d["size"]), Yaw = d.Has("yaw") ? d["yaw"].Number() : 0, Stone = d.Has("stone") ? d["stone"].Text() : null, Bottom = d.Has("bottom") ? d["bottom"].Number() : 0, Top = d["top"].Number() });
                 }
             if (root.Has("spots"))
                 for (int i = 0; i < root["spots"].Count; i++)
@@ -126,7 +156,8 @@ namespace Hacs.Story
                 }
             if (root.Has("lights"))
                 for (int i = 0; i < root["lights"].Count; i++)
-                    place.Lights.Add(new StoryLight { At = Numbers(root["lights"][i]["at"]), Reach = root["lights"][i]["reach"].Number(), Lit = root["lights"][i]["lit"].Number() });
+                    place.Lights.Add(new StoryLight { At = Numbers(root["lights"][i]["at"]), Reach = root["lights"][i]["reach"].Number(), Lit = root["lights"][i]["lit"].Number(),
+                        Y = root["lights"][i].Has("y") ? root["lights"][i]["y"].Number() : (double?)null, Show = root["lights"][i].Has("show") ? root["lights"][i]["show"].Text() : null });
             if (root.Has("men"))
                 for (int i = 0; i < root["men"].Count; i++)
                 {
@@ -143,8 +174,6 @@ namespace Hacs.Story
                     }
                     place.Men.Add(man);
                 }
-            place.Turn();
-            return place;
         }
 
         /// <summary>The file is the picture's plan ([east, north], facings counter-clockwise from east): turned here, once, into the simulation's space.</summary>
@@ -230,6 +259,7 @@ namespace Hacs.Story
             {
                 StoryLight light = Lights[i];
                 double apart = Math.Sqrt((x - light.At[0]) * (x - light.At[0]) + (z - light.At[1]) * (z - light.At[1]));
+                if (light.Y.HasValue && Math.Abs(y - light.Y.Value) > 3) continue;
                 if (apart < light.Reach) lit = Math.Max(lit, light.Lit * (1 - apart / light.Reach));
             }
             return lit;

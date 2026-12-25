@@ -51,8 +51,8 @@ slab("shelf", 10, 30, 2, 14, 24)
 steps("ledge-steps", 2, -5.5, 10, -5.5, 18, 22, 3)
 slab("ledge", 10, 30, -24, -4, 22)
 steps("den-steps", 14, -20, 30, -20, 22, 30, 3)
-slab("den", 30, 44, -24, -14, 30)
-wall("den-south", 30, 44, -25, -24, 22, 33); wall("den-east", 44, 45, -25, -5.6, 22, 33); wall("den-rim-west", 29.5, 30, -18.5, -14, 22, 31); wall("den-rim-west2", 29.5, 30, -24, -21.5, 22, 31)
+slab("den", 30, 44, -24, -14, 30); slab("den-door-floor", 44, 45, -22.3, -20.7, 30)
+wall("den-south", 30, 44, -25, -24, 22, 33); wall("den-east", 44, 45, -25, -22.3, 22, 33); wall("den-east-n", 44, 45, -20.7, -5.6, 22, 33); wall("den-east-lintel", 44, 45, -22.3, -20.7, 32, 33); wall("den-east-sill", 44, 45, -22.3, -20.7, 22, 30); wall("den-rim-west", 29.5, 30, -18.5, -14, 22, 31); wall("den-rim-west2", 29.5, 30, -24, -21.5, 22, 31)
 # The keeper's stair: from the den down north into the court behind the portcullis.
 steps("keeper-steps", 42, -5, 42, -14, 26, 30, 4)
 # ---- Benholm's Lodging: a tower 9 by 9 north of the court, three floors of gun loops looking west down the neck ---------------------------
@@ -97,7 +97,7 @@ steps("pend-1", 46, 0, 76, 0, 26, 36, 4)
 slab("guardroom", 76, 86, -5, 5, 36)
 steps("pend-2", 81, 5, 81, 29, 36, 44, 4)
 slab("pend-head", 74, 88, 29, 37, 44)
-wall("pend-1-south", 46, 86.6, -5.6, -5, 20, 47); wall("pend-1-north-a", 46, 54, 2, 5, 20, 39); wall("pend-1-north-a", 56, 76, 2, 5, 20, 39); wall("pend-1-north-lintel", 54, 56, 2, 5, 31.4, 39); wall("guard-east", 86, 86.6, -5, 37, 20, 47)
+wall("pend-1-south", 46, 86.6, -5.6, -5, 20, 47); wall("pend-1-north-a", 46, 54, 2, 5, 20, 39); wall("pend-1-north-a", 56, 76, 2, 5, 20, 39); wall("pend-1-north-lintel", 54, 56, 2, 5, 31.4, 39); wall("guard-east", 86, 86.6, -5, 31, 20, 47); wall("guard-east-n", 86, 86.6, 35, 37, 20, 47); wall("guard-east-sill", 86, 86.6, 31, 35, 20, 44)
 wall("pend-1-south-cheek", 46, 76, -5, -2, 20, 39)
 wall("pend-2-west", 76, 79, 5, 29, 20, 47); wall("pend-2-east", 83, 86, 5, 29, 20, 47)
 wall("head-north", 74, 88, 37, 37.6, 30, 47); wall("head-west", 73.4, 74, 29, 37.6, 30, 47); wall("head-south-w", 74, 79, 28.4, 29, 30, 47)
@@ -120,10 +120,17 @@ place["doors"] = [O(link="fiddle-gate", at=[29, 0], size=[1.2, 2.6], bottom=26, 
 place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="act", id="windlass", at=[84, -3]), O(kind="open", id="fiddle-gate", area="fiddle", at=[27.2, 0])]
 # What is only seen (no ground of the simulation's, nobody walks it in this slice): the palace range on the rock's top, a dark mass, and the
 # King's Chamber's one lit window in its west gable, which a man on the Black Hill looks straight at. The screen draws them; the sim never reads them.
-place["seen"] = O(blocks=[O(id="palace-west", at=[96, 28], size=[12, 16], bottom=40, top=53)],
-                  windows=[O(id="kings-chamber", at=[89.9, 30], y=[49, 50.4], width=0.9, facing=math.pi)])
+place["seen"] = O(blocks=[O(id="palace", at=[198.5, 27.5], size=[45, 45], bottom=40, top=56)],
+                  windows=[O(id="kings-chamber", at=[175.9, 39], y=[50, 51.6], width=1.0, facing=math.pi)])
 # Under cover (the rain does not reach a man there, so his match stays lit): Benholm's three floors under its roof, the Pends' guardroom
 # under its vault. The court, the stair and the heads of the walls are open sky.
+# The ground as it sounds under a foot (a later box lies on an earlier): wet turf on the hill, the road's gravel and loose stone, the boards of
+# Benholm's floors, and straw on its ground floor where the gunners sleep. The words in the names choose the step's sound on the screen.
+place["noise"] = [O(name="wet turf", at=[-117.5, 0], size=[187, 82], loud=0.8),
+                  O(name="gravel and loose stone", at=[-67, 0], size=[86, 12], loud=1.4),
+                  O(name="gravel", at=[3, 0], size=[54, 12], y=[17, 24], loud=1.3),
+                  O(name="boards", at=[34.7, 9.5], size=[9.4, 9], y=[28.5, 36], loud=1.3),
+                  O(name="soft straw", at=[34.7, 9.5], size=[9.4, 9], y=[25, 28.5], loud=0.5)]
 place["covered"] = [O(at=[34.7, 9.5], size=[9.4, 9], y=[25, 36]), O(at=[81, 0], size=[10, 10], y=[35, 40])]
 place["lights"] = [O(at=[-152, 0], reach=10, lit=0.7), O(at=[24, 0], reach=16, lit=0.8), O(at=[36, 0], reach=10, lit=0.9), O(at=[80, 0], reach=8, lit=0.7), O(at=[60, 0], reach=6, lit=0.6)]
 W = math.pi

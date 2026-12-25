@@ -199,11 +199,12 @@ namespace Hacs.Story.Tests
             StoryView view = played.Link.Current;
             Assert.That(view.Area, Is.EqualTo("moor"));
             Assert.That(view.Told[0].Word, Is.EqualTo("say.begin"));
-            Assert.That(view.Open, Is.Empty, "the gate is shut");
+            Assert.That(view.Open, Has.No.Member("fiddle-gate"), "the gate is shut: open are " + string.Join(", ", view.Open));
+            TestContext.Out.WriteLine("open at the start: " + string.Join(", ", view.Open));
             Tick(played, 10);
             Assert.That(played.Errors, Is.Empty);
             World world = played.Game.Run.Stage.World;
-            Assert.That(world.Fighters.Count, Is.EqualTo(13));
+            Assert.That(world.Fighters.Count, Is.EqualTo(19));
             Assert.That(world.Rules.Rain, Is.True, "the night's rain is the world's rule: wet powder by the simulation's own chances");
             Assert.That(played.Game.Run.Stage.Place.Men.FindAll(m => m.Preset == "dunnottarMatchlock").Count, Is.EqualTo(7), "the gunners are back at the gate and the loops");
             Assert.That(world.Fighters[0].X[P.Pelvis * 3 + 1], Is.EqualTo(48 + 0.95).Within(0.35), "he stands on the hill");

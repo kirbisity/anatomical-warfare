@@ -34,6 +34,9 @@ namespace Hacs.Story
         public StoryStep[] Steps;
         /// <summary>His own step, by the same rule (null while he is still): how far it carries is what he gives away.</summary>
         public StoryStep Own;
+        /// <summary>The surf at the player's ear (1 on the strand, 0 on the top of the rock), and whether he stands under a roof: what the screen's sea and rain should sound like, by the rule the watch's ears go by.</summary>
+        public double Surf;
+        public bool Roofed;
         /// <summary>The men (fighters' numbers) the player has in sight now: a clear line and near enough for the night.</summary>
         public int[] Seen;
         /// <summary>Somebody of the watch is after him now.</summary>
@@ -185,7 +188,7 @@ namespace Hacs.Story
                 Story = run.Level.Id, Area = run.Facts.Area, Prompt = prompt, Told = told, ToldFrom = from + 1,
                 Bell = StoryClock.BellOfDay(run.Level, run.Facts), Bells = run.Level.Settings.Bells, Tide = StoryClock.Tide(run.Level, run.Facts),
                 Down = run.Down, Deaths = run.Facts.Deaths, Ended = run.Ended?.Id, Hunted = run.Stage.Minds.AnyAlert(),
-                Save = _saved, Saves = _saves, Bouts = _bouts, Open = open.ToArray(), Seen = run.Stage.Minds.InSight(run.Stage.World, run.Level).ToArray(), Steps = run.Stage.Minds.Steps(run.Stage.World).ToArray(), Own = run.Stage.Minds.Own(run.Stage.World, run.Facts),
+                Save = _saved, Saves = _saves, Bouts = _bouts, Open = open.ToArray(), Surf = run.Stage.Minds.Surf(me), Roofed = run.Stage.Minds.Roofed(me), Seen = run.Stage.Minds.InSight(run.Stage.World, run.Level).ToArray(), Steps = run.Stage.Minds.Steps(run.Stage.World).ToArray(), Own = run.Stage.Minds.Own(run.Stage.World, run.Facts),
                 Lit = run.Stage.Place.LitAt(run.Level, me.X[Hacs.Sim.P.Pelvis * 3], me.X[Hacs.Sim.P.Pelvis * 3 + 2], me.X[Hacs.Sim.P.Pelvis * 3 + 1] - 0.4),
             });
         }

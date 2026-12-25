@@ -44,7 +44,7 @@ namespace Hacs.Player
                 // (rings go round with the water on their right in Unity's frame)
                 .Add(Ring(new[] { V(-40, -3000), V(-6000, -3000), V(-6000, 3000), V(-40, 3000), V(-60, 400), V(-34, 120), V(-26, 40), V(-22, 0), V(-28, -46), V(-40, -130), V(-70, -420) }), 0, 0, 0.3, 61)
                 .Add(Ring(new[] { V(-96, -300), V(-700, -420), V(-700, 420), V(-96, 300), V(-92, 60), V(-92, -60) }), 46, 55, 0.2, 67)
-                .Add(Ring(new[] { V(100, -34), V(40, -36), V(8, -26), V(2, 0), V(8, 30), V(50, 52), V(110, 50), V(128, 10), V(120, -24) }), 15, 8, 0.3, 71);
+                .Add(Ring(new[] { V(100, -34), V(40, -36), V(8, -26), V(2, 0), V(8, 30), V(50, 52), V(110, 57), V(214, 57), V(228, 10), V(214, -44), V(110, -44) }), 15, 8, 0.3, 71);
 
         // A shore's corners, written going round with the water on their LEFT in the plan (east right, north up), turned to go with the
         // water on their right in the picture when the picture is the plan as it is (SimSpace.True), as CoastGround's rings go.
@@ -60,7 +60,15 @@ namespace Hacs.Player
             _place = StoryPlace.Load(content, Story);
             _kit = new PlaceKit();
             _kit.Begin("story ground");
-            foreach (SectionTerrain solid in _place.Ground) Solid(solid);
+            // (the first file's solids as plain rock and rubble; each further part of the place in its own masonry, by its stones: ScotsPlace)
+            for (int i = 0; i < _place.OwnGround; i++) Solid(_place.Ground[i]);
+            foreach (string part in StoryPlace.Parts())
+            {
+                if (!content.Has("stories/" + Story + "/" + part)) continue;
+                var mesh = new TownMesh();
+                ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep);
+                _kit.Lay("story " + part, mesh);
+            }
             DataNode file = content.Parse("stories/" + Story + "/place.json");
             if (file.Has("seen")) Seen(file["seen"]);
             foreach (StoryDoor door in _place.Doors)
@@ -69,7 +77,7 @@ namespace Hacs.Player
                 _doors[door.Link] = _kit.Begin("story door " + door.Link);
                 float thick = (float)Math.Min(door.Size[0], door.Size[1]) > 0.4f ? 0.22f : (float)Math.Min(door.Size[0], door.Size[1]);
                 bool alongZ = door.Size[1] >= door.Size[0];
-                _kit.Box("darkwood", At(door.At[0], door.Bottom, door.At[1]), new Vector3(alongZ ? thick : (float)door.Size[0], (float)(door.Top - door.Bottom), alongZ ? (float)door.Size[1] : thick), 0f);
+                _kit.Box(door.Stone != null ? new ScotsStyle().Of(door.Stone) : "darkwood", At(door.At[0], door.Bottom, door.At[1]), new Vector3(alongZ ? thick : (float)door.Size[0], (float)(door.Top - door.Bottom), alongZ ? (float)door.Size[1] : thick), 0f);
             }
             _kit.Begin("story lights");
             for (int i = 0; i < _place.Lights.Count; i++) Lamp(_place.Lights[i], i);
@@ -167,7 +175,23 @@ namespace Hacs.Player
         // A light of the place: a lantern on its post where men stand, a fire where one is rested at; the light itself where the data has it.
         private void Lamp(StoryLight lamp, int index)
         {
-            double floor = FloorAt(lamp.At[0], lamp.At[1] + 0.0);
+            double floor = lamp.Y ?? FloorAt(lamp.At[0], lamp.At[1] + 0.0);
+            // (an ember, a hung lantern, a candle indoors: no post and no lamp of this drawing's, the light alone; the place's own dress shows it)
+            if (lamp.Show != null)
+            {
+                var bare = new GameObject("story light " + index + " " + lamp.Show) { hideFlags = HideFlags.DontSave };
+                bare.transform.SetParent(transform, false);
+                bare.transform.localPosition = At(lamp.At[0], floor + (lamp.Show == "ember" ? 0.4 : 1.6), lamp.At[1]);
+                Light glow = bare.AddComponent<Light>();
+                glow.type = LightType.Point;
+                glow.color = lamp.Show == "ember" ? new Color(1f, 0.2f, 0.05f) : new Color(1f, 0.8f, 0.5f);
+                glow.range = (float)lamp.Reach;
+                glow.intensity = 4f * (float)lamp.Lit;
+                glow.shadows = LightShadows.None;
+                _flames.Add(glow);
+                _bright.Add(glow.intensity);
+                return;
+            }
             bool fire = _place.Spots.Exists(s => s.Kind == "rest" && Math.Abs(s.At[0] - lamp.At[0]) < 0.5 && Math.Abs(s.At[1] - lamp.At[1]) < 0.5);
             float high = fire ? 0.5f : 2.3f;
             // (the lantern's post a little aside of the way, so nobody walks through it; the light itself where the data has it)

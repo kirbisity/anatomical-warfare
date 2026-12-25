@@ -52,6 +52,13 @@ namespace Hacs.Story
         public double HarnessGain = 0.6, HarnessFull = 25;
         /// <summary>The share of a step's reach that rain leaves (the level's one number, minds.rain_hush; 1: rain covers nothing).</summary>
         public double RainHush = 0.7;
+        /// <summary>The same under a roof, where the rain beats down less (minds.roof_hush).</summary>
+        public double RoofHush = 0.9;
+        /// <summary>
+        /// The surf (minds.surf: low, high, hush): at `SurfLow` m above the sea and under, only `SurfHush` of a step's reach is left (1: no surf; Dunnottar's 0.35: on the strand one hears
+        /// nothing else); it wears off with height to nothing at `SurfHigh` m (on the top of the rock steps are heard).
+        /// </summary>
+        public double SurfLow = 5, SurfHigh = 40, SurfHush = 1;
         /// <summary>The share of a sound that comes through a wall.</summary>
         public double ThroughWall = 0.5;
         /// <summary>How far a shout carries (m).</summary>
@@ -81,6 +88,8 @@ namespace Hacs.Story
                     case "every": c.Every = row.Value.Number(); break;
                     case "range": c.Range = row.Value.Number(); break;
                     case "rain_hush": c.RainHush = row.Value.Number(); break;
+                    case "roof_hush": c.RoofHush = row.Value.Number(); break;
+                    case "surf": c.SurfLow = row.Value["low"].Number(); c.SurfHigh = row.Value["high"].Number(); c.SurfHush = row.Value["hush"].Number(); break;
                     case "cone": c.Cone = row.Value.Number(); break;
                     case "near": c.Near = row.Value.Number(); break;
                     case "dark": c.Dark = row.Value.Number(); break;
@@ -290,7 +299,21 @@ namespace Hacs.Story
             if (speed < Config.Still) return 0;
             double pace = running ? Config.Run : Config.Walk * Math.Min(1, speed / 1.4);
             StoryBox ground = Place?.NoiseAt(X(on), Z(on), Feet(on) + 0.5);
-            return pace * (1 + Config.HarnessGain * harness) * (ground?.Loud ?? 1) * (Rain ? Config.RainHush : 1);
+            return pace * (1 + Config.HarnessGain * harness) * (ground?.Loud ?? 1) * Hush(on);
+        }
+
+        /// <summary>The share of a step's reach that the night leaves where this man stands: what the rain covers (less under a roof) and what the surf covers (by his height over the sea).</summary>
+        public double Hush(Fighter on) => (!Rain ? 1 : Roofed(on) ? Config.RoofHush : Config.RainHush) * (1 - (1 - Config.SurfHush) * Surf(on));
+
+        /// <summary>Whether he stands under a roof (the place's covered boxes).</summary>
+        public bool Roofed(Fighter on) => Place != null && Place.CoveredAt(X(on), Z(on), Feet(on) + 0.5);
+
+        /// <summary>How much of the surf is at his ear, 1 on the strand to 0 on the top of the rock; 0 where the place has no sea.</summary>
+        public double Surf(Fighter on)
+        {
+            if (Place?.Sea == null) return 0;
+            double high = Feet(on) - Place.Sea.Value;
+            return Math.Max(0, Math.Min(1, (Config.SurfHigh - high) / Math.Max(0.01, Config.SurfHigh - Config.SurfLow)));
         }
 
         /// <summary>How far the player's step is heard now, where he stands.</summary>
