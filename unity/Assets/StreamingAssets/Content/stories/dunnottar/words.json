@@ -347,6 +347,46 @@
       "en": "Scratched on the stone",
       "zh": "石头上的刻痕"
     },
+    "look.wet_stair": {
+      "en": "Steps going down into the rock. They are wet on one side only, where something dripping was carried up.",
+      "zh": "台阶往岩石里去。只有一侧是湿的：有人提着滴水的东西，从这里走上来。"
+    },
+    "look.wet_stair.name": {
+      "en": "Water on the steps",
+      "zh": "台阶上的水迹"
+    },
+    "look.tide_line": {
+      "en": "Weed grows on the wall up to your shoulder, and stops in a straight line. The last steps have it too.",
+      "zh": "墙上长着海藻，齐你的肩头，到一条直线为止。最后几级台阶上也有。"
+    },
+    "look.tide_line.name": {
+      "en": "The line on the wall",
+      "zh": "墙上的水线"
+    },
+    "look.pattens": {
+      "en": "Small round prints in the silt: a woman's iron pattens. They go in light and come out deep.",
+      "zh": "淤泥里有小小的圆印，是女人的铁底木屐。进去时浅，出来时深。"
+    },
+    "look.pattens.name": {
+      "en": "Prints in the silt",
+      "zh": "淤泥里的脚印"
+    },
+    "look.rope_block": {
+      "en": "A block hangs over the water, its rope new and greased. It was rigged to let something down gently.",
+      "zh": "水面上吊着一只滑车，绳子是新的，上过油。装它的人，要把什么东西轻轻放下去。"
+    },
+    "look.rope_block.name": {
+      "en": "The rope and block",
+      "zh": "绳子和滑车"
+    },
+    "look.wet_creel": {
+      "en": "A creel, still wet, and it smells of dulse. The bottom has been lined with wool.",
+      "zh": "一只鱼篓，还是湿的，有海藻的气味。篓底垫着羊毛。"
+    },
+    "look.wet_creel.name": {
+      "en": "The creel",
+      "zh": "鱼篓"
+    },
     "look.his_face": {
       "en": "You turn him to the light. Under the iron is your own face, thinner. It is John.",
       "zh": "你把他翻向亮处。铁面之下是你自己的脸，只是更瘦。是约翰。"
@@ -376,8 +416,8 @@
       "zh": "一只箱子。一盏灯。呻吟声顺着滑道传上来。"
     },
     "say.read_cell": {
-      "en": "A rope and block, a wet creel, slit wool sacks. They are already gone.",
-      "zh": "滑车和绳子，一只湿鱼篓，割开的羊毛袋。它们早就走了。"
+      "en": "A cave, and the sea in it. Somebody has worked here by candlelight, and gone.",
+      "zh": "一个洞，海在里面。有人在这里点着蜡烛做过活，已经走了。"
     },
     "say.empty_branks": {
       "en": "The branks lie in the straw as they lay.",

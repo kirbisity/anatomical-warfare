@@ -684,6 +684,36 @@ namespace Hacs.Story
             return asleep.ToArray();
         }
 
+        /// <summary>The men within hearing whose work is heard, while nothing troubles them: the right hand of each [x, y, z] and his number.</summary>
+        public double[][] AtWork(World world, double within = 45)
+        {
+            var at = new List<double[]>();
+            Fighter me = world.Fighters[0];
+            for (int i = 0; Place != null && i < Place.Men.Count && i < Minds.Count; i++)
+            {
+                Fighter man = world.Fighters[Minds[i].Fighter];
+                if (Place.Men[i].Work == null || ((Minds[i].State == "alert" || Minds[i].State == "search") && !Place.Men[i].Work.Always) || man.State != "up" || Apart(me, man) > within) continue;
+                at.Add(new[] { man.X[P.RHand * 3], man.X[P.RHand * 3 + 1], man.X[P.RHand * 3 + 2], Minds[i].Fighter });
+            }
+            return at.ToArray();
+        }
+
+        /// <summary>How far off the nearest man of the watch is who is up and awake (m); infinite for none.</summary>
+        public double Nearest(World world)
+        {
+            Fighter me = world.Fighters[0];
+            double least = double.PositiveInfinity;
+            foreach (StoryMind mind in Minds)
+            {
+                if (mind.State == "sleep" || mind.State == "dead" || mind.State == "free") continue;
+                Fighter man = world.Fighters[mind.Fighter];
+                if (man.Corner == "grey" || man.State == "out" || man.Dormant == true) continue;
+                double dx = X(man) - X(me), dy = Eye(man) - Eye(me), dz = Z(man) - Z(me);
+                least = Math.Min(least, Math.Sqrt(dx * dx + dy * dy + dz * dz));
+            }
+            return least;
+        }
+
         /// <summary>The player's own step now, by the same rule: how far it is heard from where he stands (what he gives away); null while he is still.</summary>
         public StoryStep Own(World world, StoryFacts facts)
         {

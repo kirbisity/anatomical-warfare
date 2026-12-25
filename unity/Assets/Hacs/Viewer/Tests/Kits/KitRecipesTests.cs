@@ -67,7 +67,7 @@ namespace Hacs.Viewer.Tests
         }
 
         /// <summary>The elite as shipped 12-24: the owner likes him.</summary>
-        [TestCase("near", 36)]
+        [TestCase("near", 40)] // (36 as first shipped; four more for the neck curtain and split skirts of the Qing work, 12-25)
         [TestCase("crowd", 14)]
         [TestCase("far", 0)]
         public void TheOfficerIsAsHeWas(string level, int bones)
