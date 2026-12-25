@@ -206,6 +206,8 @@ namespace Hacs.Sim.Physics
                 MotorTarget(world, fighter, index);
                 double[] target = fighter.Targets[index];
                 Copy3(target, scratch.MotorAim);
+                // (A hand on a weapon whose point is in a man draws it back along its line.)
+                if (info.Arm && alive) SolverPending.DrawAim(fighter, index, target, time);
                 double[] velocity = scratch.MotorVelocity;
                 // In the air the muscles keep the pose but do not brake the fall.
                 if (fighter.Air == true) velocity[1] = fighter.V[@base + 1];
