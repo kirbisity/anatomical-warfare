@@ -237,7 +237,8 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             // (faces near 2: the photograph's mean is the atlas's neutral only to a few per cent (cheek over neutral 1.00, sd 0.03 red to 0.07 blue over 58
             // faces): outside the photograph's patch the skull, the jaw's sides and the skirt take the cheeks' own cast, so the head is one man's)
             float photoAt = sstep(0.17, 0.1, du) * sstep(0.27, 0.34, row) * sstep(0.93, 0.85, row);
-            texel.rgb *= lerp(clamp(cheekTone / max(_Neutral, 1e-3), 0.8, 1.25), float3(1, 1, 1), photoAt);
+            // (and back to the plain tone over the skirt's last rows, where it meets the body's neck, which has no such cast)
+            texel.rgb *= lerp(clamp(cheekTone / max(_Neutral, 1e-3), 0.8, 1.25), float3(1, 1, 1), max(photoAt, sstep(0.9, 0.98, row)));
         #endif
             float hairDot = step(0.5, faceHash(floor(uv * float2(1100.0, 550.0)) + _Seed));
             texel.rgb *= lerp(float3(1, 1, 1), _HairTint.rgb, area.r * _Stubble * (0.3 + 0.55 * hairDot));

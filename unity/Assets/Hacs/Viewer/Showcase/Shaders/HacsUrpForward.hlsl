@@ -485,6 +485,9 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half fresnel = 0.028 + 0.972 * pow(1.0 - saturate(dot(h, d.viewDirectionWS)), 5.0);
         color.rgb += sun.color * lit * (oily * (120.0 + 8.0) / 25.13 * pow(nh, 120.0) * saturate(nl) * fresnel);
     }
+    // (a point of light on an eye a few pixels wide hits or misses whole pixels as the head moves: the lobe goes as the ball's normal turns faster
+    // than a pixel can follow: whole to about 3 m, gone by about 6 m on a 1080-line screen, where the far head's painted catchlight has come in)
+    half eyeSteady = half(smoothstep(0.22, 0.09, length(fwidth(d.normalWS))));
     if (s.eye > 0)
     {
         // (faces near 2) the cornea's catchlight: the main light's own small mirror image on the wet, round eye (the face's surface gives the ball's
@@ -493,7 +496,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half3 hEye = normalize(sun.direction + d.viewDirectionWS);
         // (a mirror image is as bright as its source, not as the light that source sheds: under a weak, veiled sun it is still a bright point)
         half glint = 0.45h + 0.5h / max(dot(sun.color, half3(0.2126, 0.7152, 0.0722)), 0.25h);
-        color.rgb += sun.color * lit * s.eye * (glint * pow(saturate(dot(d.normalWS, hEye)), 2600.0) * saturate(nl * 4.0));
+        color.rgb += sun.color * lit * s.eye * eyeSteady * (glint * pow(saturate(dot(d.normalWS, hEye)), 2600.0) * saturate(nl * 4.0));
     }
 #if defined(_ADDITIONAL_LIGHTS)
     if (s.skin > 0 && _HacsSss > 0)
@@ -513,7 +516,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
             half nhT = saturate(dot(d.normalWS, hT));
             half fresT = 0.028 + 0.972 * pow(1.0 - saturate(dot(hT, d.viewDirectionWS)), 5.0);
             color.rgb += fire.color * reachT * (oily * (120.0 + 8.0) / 25.13 * pow(nhT, 120.0) * saturate(nlT) * fresT);
-            color.rgb += fire.color * min(1.0, reachT * 8.0) * s.eye * ((0.45h + 0.5h / max(dot(fire.color, half3(0.2126, 0.7152, 0.0722)), 0.25h)) * pow(nhT, 1400.0) * saturate(nlT * 4.0));
+            color.rgb += fire.color * min(1.0, reachT * 8.0) * s.eye * eyeSteady * ((0.45h + 0.5h / max(dot(fire.color, half3(0.2126, 0.7152, 0.0722)), 0.25h)) * pow(nhT, 1400.0) * saturate(nlT * 4.0));
         }
     }
 #endif
