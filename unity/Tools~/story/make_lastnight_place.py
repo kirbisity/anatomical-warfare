@@ -12,6 +12,13 @@ CONTENT = os.path.join(HERE, "..", "..", "Assets", "StreamingAssets", "Content")
 OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(CONTENT, "stories", "lastnight")
 ground = json.load(open(sys.argv[1], encoding="utf8"))
 town = json.load(open(os.path.join(CONTENT, "places", "pyongyangtown.json"), encoding="utf8"))["solids"]
+# (The family's door is clear, so that a man can stand before it; the scene's next file has it so: until then, here.)
+for g in ground["ground"]:
+    if g.get("id") == "n1-slid-roof" and g["size"][0] > 2: g["at"][0], g["size"][0] = 22.95, 1.1
+    if g.get("id") == "n1-slid-eave" and g["size"][0] > 5: g["at"][0], g["size"][0] = 24.7, 4.6
+# (A door's sill is stepped on, so it is a floor, not a wall: a wall stops a man who stands lower than its top.)
+for g in ground["ground"]:
+    if g["kind"] == "wall" and (g.get("id", "").endswith("-s") or (g.get("id", "").endswith("s") and g["id"][-2].isdigit())) and g["top"] <= 1.4: g["kind"] = "slab"
 GAP, LINES = (9, 15), (124.5, 130)
 PI = math.pi
 
@@ -263,7 +270,7 @@ def man(id, area, preset, at, facing=0.0, y=0.0, **more):
     men.append(dict({"id": id, "area": area, "preset": preset, "post": [at[0], y, at[1]], "facing": round(facing, 4)}, **more))
 
 
-def pair(id, area, after, names, outfit=0, first=None):
+def pair(id, area, after, names, outfit=0, first=None, orders=None):
     names = [n for n in names if n in searched]
     if not names: lost.append("the pair %s has no house" % id); return
     begins = first[0][0]["at"] if first else searched[names[0]]["in"][0]
@@ -271,7 +278,7 @@ def pair(id, area, after, names, outfit=0, first=None):
     b = land.at(land.near([begins[0] - 1.3, begins[1]], 0.0, land.MAN))
     man(id + "1", area, "yari", a, style="torchSword", name="Ashigaru with a torch", lantern=[6.5, 1], outfit=["ashigaru", outfit])
     man(id + "2", area, "yari", b, name="Ashigaru", outfit=["ashigaru", 2 - outfit])
-    searches.append({"id": id, "men": [id + "1", id + "2"], "after": after, "listens": [5, 16, 0.4], "courses": [f + c for f, c in zip(first, turned(names))] if first else turned(names)})
+    searches.append({"id": id, "men": [id + "1", id + "2"], "after": after, "listens": [5, 16, 0.4], "courses": [f + course(o) for f, o in zip(first, orders)] if first else turned(names)})
 
 
 def round_of(id, area, preset, points, **more):
@@ -290,7 +297,7 @@ round_of("black3", "river", "demonOdachi", [[33, 122.3], [33, 100], [13, 100], [
 
 # The searchers: two pairs to a stretch.
 # (The first comes back to the family's house after the scream; then it takes the neighbours'; and theirs only after the first five minutes: who lies still till then lives.)
-pair("a", "burnt", 0, ["n2h", "n2r", "n1"], first=[visit(14, False), visit(9, True), visit(16, False)])
+pair("a", "burnt", 0, ["n2h", "n2r", "n1"], first=[visit(16, False), visit(14, False), visit(9, True)], orders=[["n2r", "n2h", "n1"], ["n2h", "n2r", "n1"], ["n2h", "n2r", "n1"]])
 pair("b", "burnt", 40, ["n3a", "n3b"], 2)
 pair("c", "market", 0, ["m1a", "m1b", "m2h", "m2r"], 2)
 pair("d", "market", 20, ["l2a", "l1a", "m3h"])
@@ -354,7 +361,7 @@ level = {
 # ---- The player's ways, walked on the same cells: standing where he can, creeping where he must -------------------------------------------------------
 WAYS = {
     "quick": [[22.7, 29.1], [30.7, 28.1], [33, 20], [33, 7], [57, 7], [57, 33], [61, 41], [55, 47], [55, 66], [55, 99], [33, 99], [31.6, 122.3], [12, 122.6]],
-    "slow": [[22.7, 29.1], [18.65, 31.7], [24, 34.4], [24, 41.6], [24.2, 45], [27.3, 63.7], [21.6, 70], [27.4, 82.5], [24.4, 96.7], [24.2, 103], [19.8, 120.7], [12, 122.6]],
+    "slow": [[22.7, 29.1], [18.65, 31.7], [24, 34.4], [24, 41.6], [24.2, 45], [27.3, 63.7], [21.6, 70], [27.4, 84.6], [24.4, 96.7], [24.2, 103], [19.8, 120.7], [12, 122.6]],
     "silent": [[22.7, 29.1], [30.7, 28.1], [35.3, 27.7], [48.85, 26.0], [48.85, 31.7], [57, 33.6], [61, 41], [39, 45], [44, 52], [46.7, 63.7], [40.6, 70], [44.7, 82.5], [41, 96.7], [40.4, 103], [35.3, 116.7], [31.6, 122.3], [12, 122.6]],
 }
 proof = {}

@@ -1,0 +1,207 @@
+// A story's cards where it begins with a choice and somebody else's flight (The Last Night): what came before, and who goes, over the room itself, which stands still behind them; then the
+// dark with its line, lifting by the story's own clock (StoryView.Dark); at the end its lines, one paragraph to a press. The words are the story's (card.*). Enter or A goes on, the arrows
+// or the stick choose, a click or a touch does both. Nothing here decides anything: the choice is sent (StoryWire.RequestWho) and the night is made anew by it.
+using System.Collections.Generic;
+using Hacs.Menu;
+using Hacs.Sim.Foundation;
+using Hacs.Story;
+using Hacs.Viewer.Showcase;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Hacs.Player
+{
+    public sealed class StoryCards : MonoBehaviour
+    {
+        public string Story;
+
+        private StoryWords _words;
+        private BattleHud _hud;
+        private int _page, _pick, _styled;
+        private bool _sent, _held, _stick, _left;
+        private float _lineAt = -1f, _pageAt;
+        private Texture2D _black;
+        private GUIStyle _title, _small, _text, _choice, _note;
+        private readonly List<Rect> _boxes = new List<Rect>();
+
+        private void Start() => _words = StoryWords.Load(DataFolder.Content(), Story);
+
+        private static bool Chinese => LiveTouch.Language() == Lang.Zh;
+
+        private string Say(string key) => _words != null && _words.Has(key) ? _words.Say(key, Chinese ? "zh" : "en") : null;
+
+        // The paragraphs of a card: key.1, key.2, ...
+        private List<string> Lines(string key)
+        {
+            var lines = new List<string>();
+            for (int i = 1; Say(key + "." + i) is string line; i++) lines.Add(line);
+            return lines;
+        }
+
+        private List<string> Ending(StoryView view)
+        {
+            List<string> lines = Lines("card.end." + view.Ended);
+            lines.AddRange(Lines("card.end"));
+            return lines;
+        }
+
+        private void Hold(bool on)
+        {
+            if (_held == on) return;
+            Hacs.Viewer.Playback playback = LiveGameFlow.Running != null && LiveGameFlow.Running.Watch != null && LiveGameFlow.Running.Watch.Viewer != null ? LiveGameFlow.Running.Watch.Viewer.Playback : null;
+            if (playback == null) return;
+            _held = on;
+            playback.Playing = !on;
+        }
+
+        private void Update()
+        {
+            StoryView view = StoryHost.Wire.Current;
+            if (view == null || view.Story != Story || GameSession.Current.Phase != GamePhase.Playing) return;
+            if (_hud == null) _hud = FindAnyObjectByType<BattleHud>();
+            bool paused = _hud != null && _hud.PauseOpen;
+            if (paused) return;
+            bool choosing = view.Choose != null && !_sent;
+            Hold(choosing);
+            if (view.Choose == null) _sent = false;
+            if (view.Dark > 0.9 && _lineAt < 0f && view.Choose == null) _lineAt = Time.unscaledTime;
+            if (!choosing && view.Ended == null) return;
+
+            Keyboard keys = Keyboard.current;
+            Gamepad pad = Gamepad.current;
+            Mouse mouse = Mouse.current;
+            bool go = (keys != null && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+            bool click = (mouse != null && mouse.leftButton.wasPressedThisFrame) || (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame);
+            if (Time.unscaledTime - _pageAt < 0.35f) return;
+            if (view.Ended != null)
+            {
+                if (!go && !click) return;
+                _pageAt = Time.unscaledTime;
+                if (_page < Ending(view).Count - 1) { _page++; return; }
+                if (_left) return;
+                _left = true;
+                StoryHost.Forget(Story);
+                if (LiveGameFlow.Running != null) LiveGameFlow.Running.BackToMenu();
+                return;
+            }
+            int lore = Lines("card.lore").Count;
+            if (_page < lore)
+            {
+                if (go || click) { _page++; _pageAt = Time.unscaledTime; }
+                return;
+            }
+            float side = pad != null ? pad.leftStick.ReadValue().x + (pad.dpad.right.isPressed ? 1f : 0f) - (pad.dpad.left.isPressed ? 1f : 0f) : 0f;
+            int move = (keys != null && (keys.rightArrowKey.wasPressedThisFrame || keys.dKey.wasPressedThisFrame) ? 1 : 0) - (keys != null && (keys.leftArrowKey.wasPressedThisFrame || keys.aKey.wasPressedThisFrame) ? 1 : 0);
+            if (Mathf.Abs(side) > 0.5f) { if (!_stick) move += side > 0f ? 1 : -1; _stick = true; } else _stick = false;
+            _pick = Mathf.Clamp(_pick + move, 0, view.Choose.Length - 1);
+            if (click)
+            {
+                Vector2 at = mouse != null && mouse.leftButton.wasPressedThisFrame ? mouse.position.ReadValue() : Touchscreen.current.primaryTouch.position.ReadValue();
+                at.y = Screen.height - at.y;
+                int hit = _boxes.FindIndex(b => b.Contains(at));
+                if (hit < 0) return;
+                _pick = hit;
+                go = true;
+            }
+            if (!go) return;
+            StoryHost.Wire.RequestWho(view.Choose[_pick]);
+            _sent = true;
+            _page = 0;
+            Hold(false);
+        }
+
+        private void Styles(float scale)
+        {
+            int key = Mathf.RoundToInt(scale * 100) * 2 + (Chinese ? 1 : 0);
+            if (_title != null && key == _styled) return;
+            _styled = key;
+            Font font = Chinese ? Hacs.Menu.UI.CjkFonts.Imgui : null;
+            GUIStyle Make(int size, TextAnchor anchor, float grey, bool wrap = true) =>
+                new GUIStyle(GUI.skin.label) { font = font, fontSize = Mathf.RoundToInt(size * scale), alignment = anchor, wordWrap = wrap, normal = { textColor = new Color(grey, grey * 0.96f, grey * 0.88f) } };
+            _title = Make(34, TextAnchor.LowerCenter, 0.86f);
+            _small = Make(14, TextAnchor.MiddleCenter, 0.5f);
+            _text = Make(20, TextAnchor.MiddleCenter, 0.82f);
+            _choice = Make(22, TextAnchor.UpperCenter, 0.9f);
+            _note = Make(15, TextAnchor.UpperCenter, 0.66f);
+        }
+
+        private void Shade(Rect r, float alpha)
+        {
+            Color keep = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.DrawTexture(r, _black);
+            GUI.color = keep;
+        }
+
+        private void OnGUI()
+        {
+            StoryView view = StoryHost.Wire.Current;
+            if (view == null || view.Story != Story || GameSession.Current.Phase != GamePhase.Playing || Event.current.type != EventType.Repaint) return;
+            if (_hud != null && _hud.PauseOpen) return;
+            float w = Screen.width, h = Screen.height, scale = Mathf.Max(1f, h / 720f), now = Time.unscaledTime, wide = Mathf.Min(w * 0.72f, 860f * scale), left = (w - wide) / 2f;
+            Styles(scale);
+            if (_black == null) { _black = new Texture2D(1, 1) { hideFlags = HideFlags.DontSave }; _black.SetPixel(0, 0, Color.black); _black.Apply(); }
+            GUI.depth = -950;
+            var all = new Rect(0, 0, w, h);
+            if (view.Ended != null)
+            {
+                Shade(all, 1f);
+                List<string> lines = Ending(view);
+                if (lines.Count > 0) GUI.Label(new Rect(left, h * 0.3f, wide, h * 0.36f), lines[Mathf.Min(_page, lines.Count - 1)], _text);
+                if (now - _pageAt > 1.5f) GUI.Label(new Rect(0, h * 0.84f, w, 26f * scale), Say("card.tap") ?? "", _small);
+                return;
+            }
+            if (view.Choose != null && !_sent)
+            {
+                List<string> lore = Lines("card.lore");
+                if (_page < lore.Count)
+                {
+                    // (nothing of the room yet but its coals behind the words)
+                    Shade(all, 0.82f);
+                    if (_page == 0)
+                    {
+                        GUI.Label(new Rect(0, h * 0.14f, w, 24f * scale), Say("card.kicker") ?? "", _small);
+                        GUI.Label(new Rect(0, h * 0.17f, w, 54f * scale), Say("card.title") ?? "", _title);
+                    }
+                    GUI.Label(new Rect(left, h * 0.36f, wide, h * 0.3f), lore[_page], _text);
+                    GUI.Label(new Rect(0, h * 0.84f, w, 26f * scale), Say(_page == 0 ? "card.begin" : "card.tap") ?? "", _small);
+                    return;
+                }
+                Shade(all, 0.62f);
+                GUI.Label(new Rect(left, h * 0.18f, wide, h * 0.18f), Say("card.choice") ?? "", _text);
+                _boxes.Clear();
+                float each = wide / view.Choose.Length;
+                for (int i = 0; i < view.Choose.Length; i++)
+                {
+                    var box = new Rect(left + each * i + 10f * scale, h * 0.44f, each - 20f * scale, h * 0.34f);
+                    _boxes.Add(box);
+                    Shade(box, i == _pick ? 0.75f : 0.4f);
+                    Color keep = GUI.color;
+                    GUI.color = new Color(1f, 1f, 1f, i == _pick ? 1f : 0.5f);
+                    GUI.Label(new Rect(box.x, box.y + 18f * scale, box.width, 34f * scale), Say("card.who." + view.Choose[i]) ?? view.Choose[i], _choice);
+                    GUI.Label(new Rect(box.x + 14f * scale, box.y + 62f * scale, box.width - 28f * scale, box.height - 70f * scale), Say("card.note." + view.Choose[i]) ?? "", _note);
+                    GUI.color = keep;
+                }
+                return;
+            }
+            if (view.Dark > 0.001)
+            {
+                Shade(all, (float)view.Dark);
+                // (the line first, and gone before the black lifts)
+                string line = view.Who == null || view.Deaths > 0 ? null : Say("card.dark." + view.Who);
+                float since = _lineAt < 0f ? 0f : now - _lineAt;
+                if (line == null || since > 6f) return;
+                Color keep = GUI.color;
+                GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(since / 0.8f) * Mathf.Clamp01((6f - since) / 1.5f));
+                GUI.Label(new Rect(left, h * 0.4f, wide, h * 0.2f), line, _text);
+                GUI.color = keep;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            Hold(false);
+            if (_black != null) Destroy(_black);
+        }
+    }
+}

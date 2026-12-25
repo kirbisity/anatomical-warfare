@@ -35,6 +35,7 @@ namespace Hacs.Player
         private Hacs.Viewer.Showcase.ShowcaseDirector _director;
         private readonly List<float> _bright = new List<float>();
         private StoryPlace _place;
+        private readonly List<DataNode> _airs = new List<DataNode>();
 
         /// <summary>The simulation's point in the picture.</summary>
         public static Vector3 At(double x, double y, double z) => new Vector3((float)x, (float)y, (float)Hacs.Sim.SimSpace.Z(z));
@@ -72,7 +73,18 @@ namespace Hacs.Player
             files.AddRange(StoryPlace.Parts());
             foreach (string part in files)
             {
-                if (!content.Has("stories/" + Story + "/" + part) || !StoryHost.Setting(Story).Solids) continue;
+                if (!content.Has("stories/" + Story + "/" + part)) continue;
+                // (a part in the Korean houses' kit: GiwaPlace, with its own air once the fire is there; the town round it is the viewer's)
+                DataNode own = content.Parse("stories/" + Story + "/" + part);
+                if (own.Has("kit") && own["kit"].Text() == "giwa")
+                {
+                    var houses = new TownMesh();
+                    GiwaPlace.Build(houses, own, Hacs.Sim.SimSpace.Z, GiwaPlace.Burnt(), Deep);
+                    _kit.Lay("story " + part, houses);
+                    _airs.Add(own);
+                    continue;
+                }
+                if (!StoryHost.Setting(Story).Solids) continue;
                 var mesh = new TownMesh();
                 ScotsPlace.Build(mesh, content.Parse("stories/" + Story + "/" + part), Hacs.Sim.SimSpace.Z, new ScotsStyle(), Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass"));
                 _kit.Lay("story " + part, mesh);
@@ -246,7 +258,7 @@ namespace Hacs.Player
                 _bright.Add(low.intensity);
                 return;
             }
-            if (lamp.Show != null)
+            if (lamp.Show != null && lamp.Show != "watchfire")
             {
                 var bare = new GameObject("story light " + index + " " + lamp.Show) { hideFlags = HideFlags.DontSave };
                 bare.transform.SetParent(transform, false);
@@ -257,11 +269,13 @@ namespace Hacs.Player
                 glow.range = (float)lamp.Reach;
                 glow.intensity = 4f * (float)lamp.Lit;
                 glow.shadows = LightShadows.None;
+                // (coals breathe, they do not flicker)
+                if (lamp.Show == "ember" && _airs.Count > 0) { PlaceEmbers.Add(glow, index); return; }
                 _flames.Add(glow);
                 _bright.Add(glow.intensity);
                 return;
             }
-            bool fire = _place.Spots.Exists(s => s.Kind == "rest" && Math.Abs(s.At[0] - lamp.At[0]) < 0.5 && Math.Abs(s.At[1] - lamp.At[1]) < 0.5);
+            bool fire = lamp.Show == "watchfire" || _place.Spots.Exists(s => s.Kind == "rest" && Math.Abs(s.At[0] - lamp.At[0]) < 0.5 && Math.Abs(s.At[1] - lamp.At[1]) < 0.5);
             float high = fire ? 0.5f : 2.3f;
             // (the lantern's post a little aside of the way, so nobody walks through it; the light itself where the data has it)
             double x = lamp.At[0], z = lamp.At[1] + (fire ? 0 : 1.8);
@@ -325,6 +339,15 @@ namespace Hacs.Player
 
         private void Update()
         {
+            if (_airs.Count > 0)
+            {
+                if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();
+                if (_director != null && _director.Fire != null)
+                {
+                    foreach (DataNode air in _airs) GiwaNight.Air(_director.Fire, air, (x, y, z) => At(x, y, z));
+                    _airs.Clear();
+                }
+            }
             if (_fires.Count > 0)
             {
                 if (_director == null) _director = FindAnyObjectByType<Hacs.Viewer.Showcase.ShowcaseDirector>();

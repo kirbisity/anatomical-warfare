@@ -19,6 +19,10 @@ namespace Hacs.Player
         public float RainNight = 1f;
         /// <summary>Whether the place file's solids are drawn by the story's own ground (rock, masonry, stairs: StoryGround); false where the viewer's place draws its own town.</summary>
         public bool Solids = true;
+        /// <summary>What is switched before its place is dressed, and put back at the menu; null: nothing.</summary>
+        public Action On, Off;
+        /// <summary>The story tells its beginning, its choice, its dark and its ending on cards of its own (StoryCards): the screen's own ending is not drawn.</summary>
+        public bool Cards;
         /// <summary>The loading card's words in English where the words file has none.</summary>
         public string Title, Kicker = "Story \u00b7 In the making", Line;
     }

@@ -124,6 +124,7 @@ namespace Hacs.Player
             bool pressed = (keys != null && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
             bool handDown = (keys != null && (keys.enterKey.isPressed || keys.numpadEnterKey.isPressed)) || (pad != null && pad.buttonSouth.isPressed);
             bool paused = _hud != null && _hud.PauseOpen;
+            if (view.Ended != null && StoryHost.Setting(Story).Cards) return;
             if (view.Ended != null)
             {
                 // the ending: its name stays; the press leaves, and the night is over (no save to return to)
@@ -209,6 +210,7 @@ namespace Hacs.Player
             // the dark: over a new bout, and coming down on a man who has fallen
             float dark = Mathf.Clamp01(1f - (now - _darkAt) / DarkFor);
             if (_downAt >= 0f) dark = Mathf.Max(dark, Mathf.Clamp01((now - _downAt) / 3f) * 0.85f);
+            if (StoryHost.Setting(Story).Cards && (view.Ended != null || view.Choose != null || view.Dark > 0.02)) return;
             if (view.Ended != null) dark = Mathf.Max(dark, 0.6f);
             if (dark > 0.001f) Shade(new Rect(0, 0, w, h), dark, _black);
 

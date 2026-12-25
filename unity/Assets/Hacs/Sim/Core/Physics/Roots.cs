@@ -205,9 +205,10 @@ namespace Hacs.Sim.Physics
             // On his knees: slow, and no faster for trying.
             if (fighter.Crawling == true)
             {
-                CrawlUnder(world, fighter, dt);
+                bool shut = CrawlUnder(world, fighter, dt);
                 // (On his belly he gets on about two thirds as fast.)
                 drive = Js.Max(-0.3, Js.Min(1, fighter.Move)) * w.Crawl.Speed * (1 - 0.35 * fighter.CrawlLow);
+                if (shut) drive = Js.Min(0, drive);
             }
             else
             {
@@ -588,13 +589,14 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>The height of the lowest thing over him or close before him (m over the floor he creeps on; Infinity: nothing). `ahead` and `behind`: how far along his body it is looked for.</summary>
-        private static double ClearOver(TerrainData terrain, Fighter fighter, double ahead, double behind)
+        private static double ClearOver(Config config, TerrainData terrain, Fighter fighter, double ahead, double behind)
         {
+            double step = config.World.Terrain.StepUp;
             double floor = fighter.Lift ?? 0, best = double.PositiveInfinity;
             double fx = JsMath.Cos(fighter.Yaw), fz = -JsMath.Sin(fighter.Yaw);
             for (double along = -behind; along <= ahead + 1e-9; along += 0.2)
                 for (int side = -1; side <= 1; side++)
-                    best = Js.Min(best, Terrain.UndersideAt(terrain, fighter.Root[0] + fx * along - fz * side * 0.28, fighter.Root[1] + fz * along + fx * side * 0.28, floor, LeastUnder));
+                    best = Js.Min(best, Terrain.UndersideAt(terrain, fighter.Root[0] + fx * along - fz * side * 0.28, fighter.Root[1] + fz * along + fx * side * 0.28, floor, LeastUnder, step));
             return best - floor;
         }
 
@@ -602,27 +604,35 @@ namespace Hacs.Sim.Physics
         private const double LeastUnder = 0.25;
 
         /// <summary>
-        /// How flat he goes: as flat as what is over him or before him needs, no flatter; where he would not pass even on his belly he comes up against its face. He goes down before
+        /// How flat he goes: as flat as what is over him or before him needs, no flatter. Where he would not pass even on his belly he does not put his head in: he stops before it (true). He goes down before
         /// his head comes to its edge, and up again when his feet are out.
         /// </summary>
-        private static void CrawlUnder(World world, Fighter fighter, double dt)
+        private static bool CrawlUnder(World world, Fighter fighter, double dt)
         {
+            bool shut = false;
             TerrainData terrain = world.Arena?.Terrain;
             double wanted = 0;
             if (terrain != null)
             {
-                double clear = fighter.CrawlClear = ClearOver(terrain, fighter, 1.5, 1.1);
+                double clear = fighter.CrawlClear = ClearOver(world.Tables.Config, terrain, fighter, 1.5, 1.1);
                 double knees = CrawlHeight(world, fighter, 0);
                 if (clear < knees)
                 {
                     double belly = CrawlHeight(world, fighter, 1);
-                    // (A finger's breadth to spare, or he would lie against it. Too low for him even so: he is down before it, and comes up against its face.)
-                    wanted = Js.Max(0, Js.Min(1, (knees + 0.03 - clear) / (knees - belly)));
+                    // (A finger's breadth to spare, or he would lie against it. What he needs to get in is more than what he needs to lie there: his back and his seat rise as a knee is
+                    // drawn up. Measured on the two starved bodies, 12-25: both go through at 0.70, belly height and 0.27; at 0.60 they were caught by the edge.)
+                    if (clear >= belly + 0.24) wanted = Js.Max(0, Js.Min(1, (knees + 0.03 - clear) / (knees - belly)));
+                    else
+                    {
+                        wanted = fighter.CrawlLow > 0 ? 1 : 0;
+                        shut = ClearOver(world.Tables.Config, terrain, fighter, 1.1, 0) < belly + 0.24;
+                    }
                 }
             }
             const double seconds = 0.8;
             double most = dt / seconds;
             fighter.CrawlLow = Js.Max(fighter.CrawlLow - most, Js.Min(fighter.CrawlLow + most, wanted));
+            return shut;
         }
 
         /// <summary>Whether something hangs over a man on his knees too low for him to stand up under.</summary>
@@ -630,7 +640,7 @@ namespace Hacs.Sim.Physics
         {
             TerrainData terrain = world.Arena?.Terrain;
             if (terrain == null || fighter.Crawling != true) return false;
-            return ClearOver(terrain, fighter, 0.4, 0.4) < world.Tables.Config.World.Terrain.BodyHeight;
+            return ClearOver(world.Tables.Config, terrain, fighter, 0.4, 0.4) < world.Tables.Config.World.Terrain.BodyHeight;
         }
 
         /// <summary>keepClearOfSolids(terrain, fighter, played = false) (:5858): on terrain, the stance's root kept out of the walls and ledge faces.</summary>
