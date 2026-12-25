@@ -49,7 +49,7 @@ namespace Hacs.Story
                 why = link.Needs.Tide != null && link.Needs.Tide != StoryClock.Tide(level, facts) ? "tide" : "key";
                 return false;
             }
-            if (link.OpensFrom != null && from != link.OpensFrom && !facts.Flags.Contains(link.Flag)) { why = "side"; return false; }
+            if (link.OpensFrom != null && link.OpensFrom != StoryLink.EitherSide && from != link.OpensFrom && !facts.Flags.Contains(link.Flag)) { why = "side"; return false; }
             return true;
         }
 
@@ -145,7 +145,7 @@ namespace Hacs.Story
         /// <summary>A door opened from `from`: one that opens from that side stays open (its fact is set); a door with a key is marked unlocked.</summary>
         public static void Open(StoryLink link, string from, StoryFacts facts)
         {
-            if (link.OpensFrom == from) facts.Flags.Add(link.Flag);
+            if (link.OpensFrom == from || link.OpensFrom == StoryLink.EitherSide) facts.Flags.Add(link.Flag);
             if (link.Needs.AsksItem()) facts.Marks.Add("unlocked." + link.Key);
         }
 

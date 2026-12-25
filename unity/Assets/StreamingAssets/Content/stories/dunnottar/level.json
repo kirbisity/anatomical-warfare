@@ -114,7 +114,10 @@
     "trap_open",
     "brother_dead",
     "brother_free",
-    "branks_left"
+    "branks_left",
+    "slab_chapel",
+    "slab_grave",
+    "den_slab"
   ],
   "actions": [
     {
@@ -837,6 +840,8 @@
         "stone"
       ],
       "kind": "stair",
+      "opens_from": "any",
+      "flag": "den_slab",
       "hidden": true
     },
     {
@@ -1254,6 +1259,8 @@
         "stone"
       ],
       "kind": "stair",
+      "opens_from": "any",
+      "flag": "slab_chapel",
       "hidden": true
     },
     {
@@ -1263,6 +1270,8 @@
         "stone"
       ],
       "kind": "ladder",
+      "opens_from": "any",
+      "flag": "slab_grave",
       "hidden": true
     },
     {

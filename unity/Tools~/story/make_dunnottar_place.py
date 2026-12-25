@@ -115,6 +115,11 @@ place["areas"] = O([
     ("gate", [box(28.4, 46, -5.6, 5.6)]),
     ("fiddle", [box(-24, 30, -13.5, 14.5)]),
     ("moor", [box(-211, -24, -41, 41)])])
+# What each solid is made of, for the look (the simulation does not read it): the living rock where a broad slab stands on the world's floor,
+# turf on the hill; walls are rubble, steps and floors flags, the road earth by the kit's own rule.
+for g in G:
+    if g["id"] == "hill": g["stone"] = "turf"
+    elif g["kind"] == "slab" and g.get("bottom", 0) <= 0.01 and g["size"][0] >= 8 and g["size"][1] >= 8: g["stone"] = "rock"
 place["ground"] = G
 place["doors"] = [O(link="fiddle-gate", at=[29, 0], size=[1.2, 2.6], bottom=26, top=29.4)]
 place["spots"] = [O(kind="rest", id="moor", at=[-152, 0]), O(kind="act", id="windlass", at=[84, -3]), O(kind="open", id="fiddle-gate", area="fiddle", at=[27.2, 0])]

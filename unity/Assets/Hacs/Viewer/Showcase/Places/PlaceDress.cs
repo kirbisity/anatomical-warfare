@@ -174,6 +174,9 @@ namespace Hacs.Viewer.Showcase.Places
             ["steppe scarp"] = SteppeLand,
         };
 
+        /// <summary>A dress in place of a key's own while something else is played there (a story's ground); null, or null returned: the key's own.</summary>
+        public static Func<string, PlaceDress> Over;
+
         private static readonly Dictionary<string, PlaceDress> Levelled = new Dictionary<string, PlaceDress>();
 
         /// <summary>
@@ -182,6 +185,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static PlaceDress For(string key)
         {
+            // (12-25: a story played on a shared place's key brings its own ground's colours: StoryHost, Dunnottar's dark turf and red pudding stone on the coastal fort's key)
+            if (Over != null && Over(key) is PlaceDress over) return over;
             PlaceDress d = Base(key);
             PlaceVariants.Variant v = Enabled ? PlaceVariants.Own(key, PlaceVariants.Level) : null;
             if (v == null || (v.Land && v.LandName == null && v.Dress == null)) return d;

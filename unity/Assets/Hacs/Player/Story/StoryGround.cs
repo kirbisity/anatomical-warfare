@@ -61,8 +61,9 @@ namespace Hacs.Player
             _kit = new PlaceKit();
             _kit.Begin("story ground");
             // (the first file's solids as plain rock and rubble; each further part of the place in its own masonry, by its stones: ScotsPlace)
-            for (int i = 0; i < _place.OwnGround; i++) Solid(_place.Ground[i]);
-            foreach (string part in StoryPlace.Parts())
+            var files = new List<string> { "place.json" };
+            files.AddRange(StoryPlace.Parts());
+            foreach (string part in files)
             {
                 if (!content.Has("stories/" + Story + "/" + part)) continue;
                 var mesh = new TownMesh();
@@ -200,7 +201,7 @@ namespace Hacs.Player
             {
                 _kit.Box("charred", At(x, floor, z), new Vector3(0.9f, 0.16f, 0.22f), 30f);
                 _kit.Box("charred", At(x, floor, z), new Vector3(0.9f, 0.16f, 0.22f), -40f);
-                _kit.Box("shoji", At(x, floor + 0.14, z), new Vector3(0.34f, 0.22f, 0.34f), 15f);
+                _kit.Box(new ScotsStyle().Ember, At(x, floor + 0.12, z), new Vector3(0.3f, 0.1f, 0.3f), 15f);
             }
             else
             {
