@@ -42,13 +42,13 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>The player's choice: the command line's <c>-lookQuality low|medium|high</c>, else the prefs (<see cref="QualityRules.QualityKey"/>), else the tier's default.</summary>
         public static QualityChoice Choose()
         {
-            bool phone = Application.isMobilePlatform || Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone;
+            bool phone = Application.isMobilePlatform || Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone && !Places.PlaceLookApplier.LoweredForPicture;
             QualityChoice c = QualityRules.Choose(Pref, phone);
             string[] args = global::Hacs.Prefs.EditorArgs.Get();
             // (a player's PC on auto: the step its card is guessed at, or the fights have taken it to; a measured or filmed run keeps the high one)
             bool slow = Array.IndexOf(args, global::Hacs.Prefs.AutoQuality.SlowArg) >= 0;
             if (slow) { c.Quality = LookQuality.High; c.GradingOnly = false; c.Auto = true; }
-            else if (!phone && !c.FromPrefs && global::Hacs.Prefs.PlayersRun.Now && Array.IndexOf(args, "-lookQuality") < 0)
+            else if (!phone && !c.FromPrefs && !Application.isEditor && global::Hacs.Prefs.PlayersRun.Now && Array.IndexOf(args, "-lookQuality") < 0)
             {
                 QualityRules.Parse(AutoNow(), out c.Quality);
                 c.Auto = true;
@@ -59,8 +59,11 @@ namespace Hacs.Viewer.Showcase.Fx
         }
 
         /// <summary>The step "auto" stands at on this PC: "high", "medium" or "low".</summary>
-        public static string AutoNow() => PlayerPrefs.HasKey(global::Hacs.Prefs.PrefKeys.QualityAuto) ? PlayerPrefs.GetString(global::Hacs.Prefs.PrefKeys.QualityAuto)
-            : global::Hacs.Prefs.AutoQuality.Guess(SystemInfo.graphicsDeviceName, SystemInfo.graphicsMemorySize);
+        public static string AutoNow() => AutoKept().Step;
+
+        /// <summary>Where auto stands, as a fight's measure takes it up.</summary>
+        public static global::Hacs.Prefs.AutoQuality.Watch AutoKept() => new global::Hacs.Prefs.AutoQuality.Watch(PlayerPrefs.GetString(global::Hacs.Prefs.PrefKeys.QualityAuto, ""),
+            global::Hacs.Prefs.AutoQuality.Guess(SystemInfo.graphicsDeviceName, SystemInfo.graphicsMemorySize));
 
         private static string Pref(string key)
         {

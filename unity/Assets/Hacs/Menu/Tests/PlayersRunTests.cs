@@ -30,18 +30,36 @@ namespace Hacs.Menu.Tests
             Assert.That(AutoQuality.Guess(null, 0), Is.EqualTo(AutoQuality.High), "nothing known: measured");
             Assert.That(AutoQuality.Lower(AutoQuality.High), Is.EqualTo(AutoQuality.Medium));
             Assert.That(AutoQuality.Lower(AutoQuality.Medium), Is.EqualTo(AutoQuality.Low));
-            AutoQuality.Meter Played(double first, double then, double stall = 0)
+            // (a fight of `seconds` at these frames a second by the step it stands at)
+            string Fight(ref string kept, double high, double medium, double low, double first = 0, double seconds = 90)
             {
-                var meter = new AutoQuality.Meter();
-                for (double t = 0; t < AutoQuality.Meter.Skip; t += first) meter.Frame(first);
-                if (stall > 0) meter.Frame(stall);
-                for (int i = 0; i < 5000 && !meter.Done; i++) meter.Frame(then);
-                return meter;
+                var watch = new AutoQuality.Watch(kept, AutoQuality.High);
+                string begun = watch.Step;
+                for (double t = 0; t < seconds;)
+                {
+                    // (low is drawn only by a fight begun at it)
+                    string drawn = watch.Step == AutoQuality.Low ? begun : watch.Step;
+                    double fps = t < AutoQuality.Watch.Skip && first > 0 ? first : drawn == AutoQuality.High ? high : drawn == AutoQuality.Medium ? medium : low;
+                    t += 1 / fps;
+                    if (watch.Frame(1 / fps) && (!watch.OnTrial || watch.Step == AutoQuality.Low)) kept = watch.Kept;
+                }
+                return watch.Step;
             }
-            Assert.That(Played(1 / 60.0, 1 / 60.0).Slow, Is.False);
-            Assert.That(Played(1 / 60.0, 1 / 30.0).Slow, Is.True);
-            Assert.That(Played(1 / 15.0, 1 / 60.0).Slow, Is.False, "the first seconds are the loading's last");
-            Assert.That(Played(1 / 60.0, 1 / 55.0, 3).Slow, Is.False, "a window dragged is no slow picture");
+            string mind = null;
+            Assert.That(Fight(ref mind, 60, 60, 60, first: 15) + mind, Is.EqualTo("high"), "quick, and nothing to remember; the first seconds are the loading's last");
+            Assert.That(Fight(ref mind, 32, 48, 60) + " " + mind, Is.EqualTo("medium medium"), "slow, and a step down helps");
+            Assert.That(Fight(ref mind, 32, 48, 60) + " " + mind, Is.EqualTo("medium medium"));
+            mind = null;
+            Assert.That(Fight(ref mind, 30, 30, 30) + " " + mind, Is.EqualTo("high high!"), "held at thirty by a screen or a battery: the picture is given back");
+            Assert.That(Fight(ref mind, 30, 30, 30) + " " + mind, Is.EqualTo("high high!"));
+            mind = null;
+            Assert.That(Fight(ref mind, 32, 60, 60, seconds: 28), Is.EqualTo("medium"));
+            Assert.That(mind, Is.Null, "over too soon to tell");
+            mind = null;
+            Assert.That(Fight(ref mind, 15, 25, 38) + " " + mind, Is.EqualTo("low low?25.0"), "still slow: low, from the next fight");
+            Assert.That(Fight(ref mind, 15, 25, 38) + " " + mind, Is.EqualTo("low low"));
+            mind = "low?25.0";
+            Assert.That(Fight(ref mind, 15, 25, 25) + " " + mind, Is.EqualTo("medium medium!"), "low did not help");
         }
 
         [Test]
