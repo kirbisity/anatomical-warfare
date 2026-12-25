@@ -953,7 +953,7 @@
    "top": 27,
    "bottom": 0.0,
    "id": "stair-cheek-south",
-   "stone": "rock"
+   "stone": "rubble"
   },
   {
    "kind": "wall",
@@ -6311,7 +6311,7 @@
    "width": 2.6
   },
   {
-   "kind": "tussocks",
+   "kind": "moor",
    "id": "hill-moor",
    "at": [
     -160,
@@ -6938,130 +6938,99 @@
    "sea": -7
   },
   {
-   "kind": "rockface",
-   "id": "shelf-face-south",
-   "points": [
-    [
-     10,
-     2
-    ],
-    [
-     28,
-     2
-    ]
+   "kind": "rockwrap",
+   "id": "shelf-wrap",
+   "at": [
+    20,
+    8
+   ],
+   "size": [
+    20,
+    12
    ],
    "y": [
     18,
     24
-   ]
-  },
-  {
-   "kind": "rockface",
-   "id": "shelf-face-west",
-   "points": [
-    [
-     10,
-     7
-    ],
-    [
-     10,
-     2
-    ]
    ],
-   "y": [
-    18,
-    24
-   ]
+   "sides": "ws",
+   "out": 0.35,
+   "width": 0.3
   },
   {
-   "kind": "rockface",
-   "id": "cheek-face-north",
-   "points": [
-    [
-     28,
-     -2
-    ],
-    [
-     10,
-     -2
-    ]
+   "kind": "rockwrap",
+   "id": "cleft-wrap",
+   "at": [
+    35,
+    -9.5
    ],
-   "y": [
-    18,
-    27
-   ]
-  },
-  {
-   "kind": "rockface",
-   "id": "cheek-face-south",
-   "points": [
-    [
-     10,
-     -4
-    ],
-    [
-     28.4,
-     -4
-    ]
-   ],
-   "y": [
-    22,
-    27
-   ]
-  },
-  {
-   "kind": "rockface",
-   "id": "cheek-face-west",
-   "points": [
-    [
-     10,
-     -2
-    ],
-    [
-     10,
-     -4
-    ]
-   ],
-   "y": [
-    18,
-    27
-   ]
-  },
-  {
-   "kind": "rockface",
-   "id": "cleft-face-north",
-   "points": [
-    [
-     40,
-     -5
-    ],
-    [
-     30,
-     -5
-    ]
-   ],
-   "y": [
-    26,
-    33
-   ]
-  },
-  {
-   "kind": "rockface",
-   "id": "cleft-face-west",
-   "points": [
-    [
-     30,
-     -5.6
-    ],
-    [
-     30,
-     -14
-    ]
+   "size": [
+    10,
+    9
    ],
    "y": [
     22,
     33
-   ]
+   ],
+   "sides": "nw",
+   "out": 0.7,
+   "width": 0.8
+  },
+  {
+   "kind": "rockwrap",
+   "id": "fiddle-lip",
+   "at": [
+    -7,
+    0
+   ],
+   "size": [
+    34,
+    14
+   ],
+   "y": [
+    16.6,
+    18
+   ],
+   "sides": "sn",
+   "out": 0.5,
+   "stone": "turf"
+  },
+  {
+   "kind": "rockwrap",
+   "id": "ledge-lip",
+   "at": [
+    20,
+    -14
+   ],
+   "size": [
+    20,
+    20
+   ],
+   "y": [
+    20.6,
+    22
+   ],
+   "sides": "ws",
+   "out": 0.5,
+   "stone": "turf"
+  },
+  {
+   "kind": "path",
+   "id": "fiddle-way",
+   "points": [
+    [
+     -24,
+     0
+    ],
+    [
+     -8,
+     0.5
+    ],
+    [
+     10,
+     0
+    ]
+   ],
+   "width": 2.4
   },
   {
    "kind": "doorframe",

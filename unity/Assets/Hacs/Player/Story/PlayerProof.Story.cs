@@ -3,6 +3,7 @@
 // a still every so many seconds, for so long. What he meets he meets: a shut gate stops him, an edge drops him, the watch sees him.
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using Hacs.Menu;
 using Hacs.Menu.UI;
@@ -65,6 +66,8 @@ namespace Hacs.Player
                 area = view.Area;
                 yield return Shot("story-" + still.ToString("00", CultureInfo.InvariantCulture));
             }
+            int walkAt = Array.IndexOf(args, "-hacsWalk");
+            if (walkAt >= 0 && walkAt + 1 < args.Length) yield return Walk(live, args[walkAt + 1]);
             double ended = Time.realtimeSinceStartupAsDouble;
             if (!stand)
             {
@@ -87,8 +90,121 @@ namespace Hacs.Player
                 }
                 LiveHold.Held = false;
             }
+            live.Pad.Steer = null;
             Line(StoryHost.StepsLine() ?? "[story] no step came to the ear");
             Line("ended in " + area + ", deaths " + StoryHost.Wire.Current.Deaths + ", bouts " + StoryHost.Wire.Current.Bouts);
+        }
+    
+        /// <summary>
+        /// (12-25) A way walked in the drawn game by a list of steps, comma by comma (-hacsWalk "..."): a link's name walks its proof points in the place's data
+        /// (a leading '-' walks them backward); "to:E:N" goes to a point; "run", "walk", "creep" set the pace of what follows; "act" waits for something at hand and
+        /// uses it; "dark" waits until the light is off him; "wait:S"; "shot:NAME" takes a still. Each step is written with where he is, the light on him and
+        /// whether he is hunted; at the end, whether he was ever hunted and which doors stand open. He is steered by LivePad.Steer: forward is toward the point.
+        /// </summary>
+        private IEnumerator Walk(LiveWatch live, string script)
+        {
+            Hacs.Sim.Foundation.DataFolder content = Hacs.Sim.Foundation.DataFolder.Content();
+            var walks = new Dictionary<string, List<double[]>>();
+            var files = new List<string> { "place.json" };
+            files.AddRange(Hacs.Story.StoryPlace.Parts());
+            foreach (string file in files)
+            {
+                string path = "stories/" + _story + "/" + file;
+                if (!content.Has(path)) continue;
+                Hacs.Sim.Foundation.DataNode root = content.Parse(path);
+                if (!root.Has("proof") || !root["proof"].Has("walks")) continue;
+                foreach (Hacs.Sim.Foundation.DataNode walk in root["proof"]["walks"].Items)
+                {
+                    var points = new List<double[]>();
+                    foreach (Hacs.Sim.Foundation.DataNode p in walk["points"].Items) points.Add(new[] { p[0].Number(), p[1].Number() });
+                    walks[walk["link"].Text()] = points;
+                }
+            }
+            string pace = "walk";
+            bool hunted = false, seen = false, crept = false;
+            int shots = 0;
+            double filmed = Time.realtimeSinceStartupAsDouble;
+            Line("walk: " + script);
+            foreach (string raw in script.Split(','))
+            {
+                string step = raw.Trim();
+                if (step.Length == 0) continue;
+                var way = new List<double[]>();
+                if (step == "run" || step == "walk" || step == "creep") { pace = step; continue; }
+                if (step.StartsWith("wait:")) { yield return new WaitForSecondsRealtime(float.Parse(step.Substring(5), CultureInfo.InvariantCulture)); }
+                else if (step.StartsWith("shot")) { yield return Shot("walk-" + (shots++).ToString("00", CultureInfo.InvariantCulture) + (step.Length > 5 ? "-" + step.Substring(5) : "")); }
+                else if (step == "dark")
+                {
+                    double from = Time.realtimeSinceStartupAsDouble;
+                    while (StoryHost.Wire.Current.Lit >= 0.5 && Time.realtimeSinceStartupAsDouble - from < 40) yield return null;
+                }
+                else if (step == "act")
+                {
+                    double from = Time.realtimeSinceStartupAsDouble;
+                    while (StoryHost.Wire.Current.Prompt == null && Time.realtimeSinceStartupAsDouble - from < 6) yield return null;
+                    if (StoryHost.Wire.Current.Prompt == null) { Line("walk FAILED at act: nothing at hand"); yield break; }
+                    Line("walk: act on " + string.Join(" ", StoryHost.Wire.Current.Prompt));
+                    StoryHost.Wire.RequestAct();
+                    yield return new WaitForSecondsRealtime(1.5f);
+                }
+                else if (step.StartsWith("to:"))
+                {
+                    string[] at = step.Split(':');
+                    way.Add(new[] { double.Parse(at[1], CultureInfo.InvariantCulture), double.Parse(at[2], CultureInfo.InvariantCulture) });
+                }
+                else
+                {
+                    bool back = step[0] == '-';
+                    string name = back ? step.Substring(1) : step;
+                    if (!walks.TryGetValue(name, out List<double[]> points)) { Line("walk FAILED: no proof walk for the link " + name); yield break; }
+                    way.AddRange(points);
+                    if (back) way.Reverse();
+                }
+                foreach (double[] point in way)
+                {
+                    double from = Time.realtimeSinceStartupAsDouble, far = double.MaxValue;
+                    if (pace == "creep" && !crept) { live.Pad.Keys.PressAction(Hacs.Game.Host.FightAction.WalkMode, live.Now); crept = true; yield return null; live.Pad.Keys.ReleaseAction(Hacs.Game.Host.FightAction.WalkMode, live.Now); }
+                    if (pace != "creep" && crept) { live.Pad.Keys.PressAction(Hacs.Game.Host.FightAction.WalkMode, live.Now); crept = false; yield return null; live.Pad.Keys.ReleaseAction(Hacs.Game.Host.FightAction.WalkMode, live.Now); }
+                    live.Pad.Keys.Press("w", live.Now);
+                    if (pace == "run") live.Pad.Keys.Press("shift", live.Now); else live.Pad.Keys.Release("shift", live.Now);
+                    while (true)
+                    {
+                        LivePlayer me = live.Shown != null ? live.Shown.Player : null;
+                        if (me != null)
+                        {
+                            double x = me.MeX, z = me.MeZ;
+                            // (seen in the editor: the man's own z and the heading the keys go by are both the place's north, as its data is written)
+                            double north = point[1];
+                            far = Math.Sqrt((x - point[0]) * (x - point[0]) + (z - north) * (z - north));
+                            live.Pad.Steer = new[] { x, z, point[0], north };
+                        }
+                        StoryView now = StoryHost.Wire.Current;
+                        hunted |= now.Hunted;
+                        seen |= now.Seen != null && now.Seen.Length > 0;
+                        if (far < 0.7) break;
+                        if (now.Down) { Line("walk FAILED: he is down on the way to " + point[0] + ", " + point[1]); live.Pad.Keys.Release("w", live.Now); live.Pad.Steer = null; yield break; }
+                        if (Time.realtimeSinceStartupAsDouble - from > 180)
+                        {
+                            Line(string.Format(CultureInfo.InvariantCulture, "walk FAILED: {0:F1} m short of {1}, {2} after 180 s, in {3}", far, point[0], point[1], now.Area));
+                            live.Pad.Keys.Release("w", live.Now); live.Pad.Keys.Release("shift", live.Now); live.Pad.Steer = null;
+                            yield break;
+                        }
+                        if (Time.realtimeSinceStartupAsDouble - filmed > Mathf.Max(2f, _stillEvery > 0f ? _stillEvery : 6f))
+                        {
+                            filmed = Time.realtimeSinceStartupAsDouble;
+                            yield return Shot("walk-" + (shots++).ToString("00", CultureInfo.InvariantCulture));
+                        }
+                        yield return null;
+                    }
+                }
+                live.Pad.Keys.Release("w", live.Now);
+                live.Pad.Keys.Release("shift", live.Now);
+                StoryView view = StoryHost.Wire.Current;
+                Line(string.Format(CultureInfo.InvariantCulture, "walk: {0} done, in {1}, light {2:F2}{3}", step, view.Area, view.Lit, view.Hunted ? ", hunted" : ""));
+            }
+            live.Pad.Steer = null;
+            StoryView end = StoryHost.Wire.Current;
+            Line("walk DONE: in " + end.Area + ", open " + (end.Open != null ? string.Join(" ", end.Open) : "") + (hunted ? ", hunted on the way" : ", never hunted") + (seen ? ", seen" : ", never seen"));
         }
     }
 }

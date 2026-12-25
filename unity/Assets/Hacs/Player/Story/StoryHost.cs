@@ -142,8 +142,10 @@ namespace Hacs.Player
         // Dunnottar's ground under the coastal fort's key: dark wet turf on the mainland, the rock's own brown-red pudding stone, no sand.
         private static readonly PlaceDress Ground = new PlaceDress
         {
-            Key = Place, Grass = 0x35452a, Dry = 0x55543c, Soil = 0x3c302a, SoilMap = "Ground054", Rock = 0x5a4238, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.35,
-            Bare = (x, z) => x > -24 ? 1 : 0, NoRiver = true,
+            // (the coordinator, of the low land beyond the neck: "flat pale green with a cliff of paper: the fort's sea and a dark shore are enough, for it
+            // is night". Everything east of the hill's plateau bare, and every colour down to wet stone and black turf. NOT SEEN: written with no editor)
+            Key = Place, Grass = 0x222b1c, Dry = 0x2f2e21, Soil = 0x27211e, SoilMap = "Ground054", Rock = 0x362a26, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.35,
+            Bare = (x, z) => x > -94 ? 1 : 0, NoRiver = true,
         };
 
         // The first night: the blue hour's finish under a closed, raining sky: the dome a quarter of it, the land's fill up a little so the turf and the rock keep their shapes.
