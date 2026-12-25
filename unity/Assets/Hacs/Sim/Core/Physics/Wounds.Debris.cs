@@ -64,7 +64,8 @@ namespace Hacs.Sim.Physics
                             SoundLog.Data(new Sound { Speed = -piece.V[1], Mass = ClatterMass(world.Tables, piece) }, "at", "speed", "mass"));
                     piece.X[1] += ground - lowest;
                     piece.V = new[] { piece.V[0] * spec.Slide, System.Math.Abs(piece.V[1]) * spec.Restitution, piece.V[2] * spec.Slide };
-                    piece.Spin = V3.Scale(piece.Spin, spec.Slide);
+                    // (The floor takes its tumbling: what is left is its turning as it lies, about the upright. It goes down by its own weight.)
+                    piece.Spin = new[] { 0, piece.Spin[1] * spec.Slide, 0 };
                     // On the floor it topples flat.
                     piece.Q = WeaponPose.QuatMultiply(WeaponPose.QuatFromTo(axis, V3.Normalize(V3.Lerp(axis, FlatOf(axis), 0.35))), piece.Q);
                     if (System.Math.Abs(piece.V[1]) < 0.35 && JsMath.Hypot(piece.V[0], piece.V[2]) < 0.15)
