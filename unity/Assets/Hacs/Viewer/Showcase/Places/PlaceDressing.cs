@@ -985,6 +985,9 @@ namespace Hacs.Viewer.Showcase.Places
             for (int k = 0; k < 4; k++) Mast((k % 2 == 0 ? -1 : 1) * (_hx + 2f), (k < 2 ? 1 : -1) * (_hz + 6f));
         }
 
+        /// <summary>The subway's platform, from the edge to the tiled wall (m).</summary>
+        public const float PlatformWide = 8.45f;
+
         private void Subway()
         {
             // New York, 1:40 a.m.: the platform's grey concrete and cream tiled wall, green-painted steel columns, the slab overhead, the track's pit beside it, and
@@ -992,9 +995,10 @@ namespace Hacs.Viewer.Showcase.Places
             // down it, and its concrete drew as sand)
             // (12-22: the edge and the pit where the sim has them (LevelWorks' drop: its +z, Unity's -z): men went over an edge 2.1 m off the middle through a platform drawn on past it,
             // to a track on the other side. The cameras look over the track to the platform and its tiled wall)
-            Hacs.Sim.Engine.Drop drop = LevelWorks.For("subway").Drop;
+            Hacs.Sim.Engine.Drop drop = PlaceWorks.DropOf("subway", _hz);
             float edge = -(float)drop.At, beyond = -(float)drop.To, bed = (float)drop.Floor, track = (edge + beyond) / 2f, across = edge - beyond;
-            float hx = _hx + 30f, hz = _hz + 5f, tunnel = 16f;
+            // (the platform is as wide whatever floor is fought on: a duel's strip lies along the edge, a battle's takes the platform's width, its far side at the tiled wall)
+            float hx = _hx + 30f, hz = PlatformWide + edge, tunnel = 16f;
             Kit.Begin("platform floor", low: true, cast: false);
             Kit.Flat("platform", new Vector3(0, 0.01f, (hz + edge) / 2f), 2 * hx, hz - edge, 0f);
             Kit.Begin("track pit", low: true);

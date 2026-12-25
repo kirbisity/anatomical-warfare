@@ -32,9 +32,6 @@ namespace Hacs.Sim.Tests.Content
             return least;
         }
 
-        // (the subway's platform: a block four files wide has to close up)
-        private static bool Small(SetupZone zone) => zone.Z[1] - zone.Z[0] < 3;
-
         private static ScenarioLevel Level(string map) => K.Custom.CustomLevelOf(K.Custom.ChangeBattle(K.Custom.FirstBattle(), LevelPlain.Of(map))).Level;
 
         private static IEnumerable<string> Maps() => EraWorlds.HostData.Value.Game.Custom.MapKeys();
@@ -46,7 +43,6 @@ namespace Hacs.Sim.Tests.Content
             foreach (string corner in new[] { "red", "blue" })
             {
                 SetupZone zone = K.Muster.ZoneOf(level, corner);
-                if (Small(zone)) continue;
                 foreach (double[] off in new[] { new[] { 30.0, 0 }, new[] { -40.0, 3 }, new[] { 0.0, 60 }, new[] { 25.0, -80 } })
                 {
                     List<double[]> asked = Block((zone.X[0] + zone.X[1]) / 2 + off[0], off[1], 3, 4, 1.0), put = K.Muster.IntoZoneWhole(level, corner, asked, Foot(12));
@@ -70,7 +66,6 @@ namespace Hacs.Sim.Tests.Content
             int most = (int)Math.Min(Muster.Standing(zone), 200);
             List<double[]> put = K.Muster.IntoZoneWhole(level, "red", Enumerable.Range(0, most).Select(_ => new[] { 500.0, 500.0 }).ToList(), Foot(most));
             Assert.That(Least(put), Is.GreaterThanOrEqualTo(Muster.BodyWidth - 1e-9), "all on one spot");
-            if (Small(zone)) return;
             put = K.Muster.IntoZoneWhole(level, "red", Block(zone.X[1], zone.Z[0] - 30, 2, 40, 2.0), Foot(80));
             Assert.That(put.All(at => K.Muster.InZone(level, "red", at, 1e-9)));
             Assert.That(Least(put), Is.GreaterThanOrEqualTo(Muster.BodyWidth - 1e-9), "a line longer than the ground");
@@ -78,7 +73,7 @@ namespace Hacs.Sim.Tests.Content
             Assert.That(Least(put), Is.GreaterThanOrEqualTo(Muster.HorseWidth - 1e-9), "riders");
         }
 
-        /// <summary>A battle on the subway is fought on a carriage's length of the platform, over the duel's edge and drop; each side has its half of it, as many men as every ground takes, and no two on one spot.</summary>
+        /// <summary>A battle on the subway is fought on a carriage's length of the platform and over its width, the edge at one side; each side has its half of it, as many men as every ground takes, and no two on one spot.</summary>
         [Test]
         public void ASideOnTheSubwayHasItsHalfOfTheCarriagesLength()
         {
@@ -86,14 +81,14 @@ namespace Hacs.Sim.Tests.Content
             CustomLevel made = k.Custom.CustomLevelOf(k.Custom.ChangeBattle(k.Custom.FirstBattle(), LevelPlain.Of("subway")));
             LevelPlain arena = made.Level.Data["arena"];
             Assert.That(arena["halfX"].Number() * 2, Is.EqualTo(20));
-            Assert.That(arena["halfZ"].Number(), Is.EqualTo(1.35));
-            Assert.That(arena["drop"]["at"].Number(), Is.EqualTo(2.1));
+            Assert.That(arena["halfZ"].Number() * 2, Is.EqualTo(7), "the platform's width");
+            Assert.That(arena["drop"]["at"].Number(), Is.EqualTo(3.5 + 0.75).Within(1e-9), "the edge at one side, as far past the floor as the duel's");
             Assert.That(arena["drop"]["floor"].Number(), Is.EqualTo(-1.2));
             foreach (string corner in new[] { "red", "blue" })
             {
                 SetupZone zone = k.Muster.ZoneOf(made.Level, corner);
                 Assert.That(zone.X[1] - zone.X[0], Is.EqualTo(6.4).Within(1e-9), "from the ground between the sides to the end");
-                Assert.That(Muster.Standing(zone), Is.EqualTo(52));
+                Assert.That(zone.Z[1] - zone.Z[0], Is.EqualTo(5.8).Within(1e-9));
             }
             Assert.That(made.SideCap, Is.EqualTo(52));
             Assert.That(made.TotalCap, Is.EqualTo(104));
@@ -108,12 +103,10 @@ namespace Hacs.Sim.Tests.Content
             foreach (string corner in new[] { "red", "blue" })
             {
                 LevelPlain men = settled["sides"][corner]["men"];
-                bool small = Small(K.Muster.ZoneOf(level, corner));
                 Assert.That(men.Count, Is.EqualTo(12));
                 List<double[]> put = Enumerable.Range(0, men.Count).Select(i => new[] { men[i]["at"][0].Number(), men[i]["at"][1].Number() }).ToList();
                 Assert.That(put.All(at => K.Muster.InZone(level, corner, at, 1e-9)), corner);
-                if (small) Assert.That(Least(put), Is.GreaterThanOrEqualTo(Muster.BodyWidth - 1e-9), corner);
-                else Assert.That(Least(put), Is.EqualTo(1.0).Within(1e-9), corner + " as it was drawn up");
+                Assert.That(Least(put), Is.EqualTo(1.0).Within(1e-9), corner + " as it was drawn up");
             }
         }
     }
