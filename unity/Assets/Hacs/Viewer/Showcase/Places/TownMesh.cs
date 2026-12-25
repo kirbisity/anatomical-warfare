@@ -79,6 +79,15 @@ namespace Hacs.Viewer.Showcase.Places
             public string Field, Cross, Stuff;
             /// <summary>What is painted on it, or null: convex pieces (x y pairs in the cloth's fractions, x from the staff to the fly, y from the top down) each of a surface's colour, a later one over an earlier.</summary>
             public List<(double[] Ring, string Surface)> Pieces;
+            /// <summary>How many pieces deep each of <see cref="Pieces"/> lies (1: on the field; 2: on a piece of 1; ...), or null: each later piece over all earlier. With many pieces give this: a piece stands a hair proud for each layer, not for each piece.</summary>
+            public List<int> Layers;
+            /// <summary>
+            /// A torn fly edge, or null: how much of the cloth's length is gone at the fly (0: whole .. 1), at evenly spaced heights from the top corner to the bottom one
+            /// (two numbers and more; the edge runs straight between them). The field and its painting end at it; the cloth behind flies as if whole.
+            /// </summary>
+            public double[] Torn;
+            /// <summary>A name to find it by while it flies (HungFlags.Slide: run it down its staff), or null.</summary>
+            public string Id;
         }
 
         public readonly List<Hung> Flags = new List<Hung>();

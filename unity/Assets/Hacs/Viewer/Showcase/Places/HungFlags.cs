@@ -11,6 +11,25 @@ namespace Hacs.Viewer.Showcase.Places
     public sealed class HungFlags : MonoBehaviour
     {
         private readonly List<(Vector3 top, Vector3 away, FlagKind kind)> _flags = new List<(Vector3, Vector3, FlagKind)>();
+        private readonly List<string> _ids = new List<string>();
+        private readonly List<float> _down = new List<float>();
+        private static readonly List<HungFlags> Live = new List<HungFlags>();
+
+        /// <summary>
+        /// The flag named <paramref name="id"/> (TownMesh.Hung.Id) stands <paramref name="metres"/> down its staff from where it was built (0: at the top): call it
+        /// every frame with a growing number and the flag is run down, its cloth following. False where no such flag flies.
+        /// </summary>
+        public static bool Slide(string id, float metres)
+        {
+            bool any = false;
+            foreach (HungFlags flags in Live)
+                for (int i = 0; i < flags._ids.Count; i++)
+                    if (flags._ids[i] == id) { flags._down[i] = Mathf.Max(0f, metres); any = true; }
+            return any;
+        }
+
+        private void OnEnable() { if (!Live.Contains(this)) Live.Add(this); }
+        private void OnDisable() => Live.Remove(this);
         private FlagCloths _cloths;
         private Material _material;
 
@@ -22,7 +41,9 @@ namespace Hacs.Viewer.Showcase.Places
             var kinds = new Dictionary<string, FlagKind>();
             foreach (TownMesh.Hung h in hung)
             {
-                string key = h.W + " " + h.H + " " + h.Taper + " " + h.Bar + " " + h.Field + " " + h.Cross + " " + h.Stuff;
+                string key = h.W + " " + h.H + " " + h.Taper + " " + h.Bar + " " + h.Field + " " + h.Cross + " " + h.Stuff + (h.Torn != null ? " torn " + string.Join(",", h.Torn) : "");
+                float[] torn = null;
+                if (h.Torn != null && h.Torn.Length >= 2) { torn = new float[h.Torn.Length]; for (int k = 0; k < torn.Length; k++) torn[k] = (float)h.Torn[k]; }
                 List<(float[] ring, Color32 colour)> pieces = null;
                 if (h.Pieces != null)
                 {
@@ -36,7 +57,9 @@ namespace Hacs.Viewer.Showcase.Places
                     }
                 }
                 if (!kinds.TryGetValue(key, out FlagKind kind))
-                    kinds[key] = kind = FlagCloths.Plain((float)h.W, (float)h.H, (float)h.Taper, h.Bar, FlagStuff.Named(h.Stuff), Colour(h.Field), h.Cross != null ? Colour(h.Cross) : (Color32?)null, pieces);
+                    kinds[key] = kind = FlagCloths.Plain((float)h.W, (float)h.H, (float)h.Taper, h.Bar, FlagStuff.Named(h.Stuff), Colour(h.Field), h.Cross != null ? Colour(h.Cross) : (Color32?)null, pieces, torn, h.Layers);
+                flags._ids.Add(h.Id);
+                flags._down.Add(0f);
                 flags._flags.Add((new Vector3((float)h.Top.X, (float)h.Top.Y, (float)h.Top.Z), new Vector3((float)h.Out.X, (float)h.Out.Y, (float)h.Out.Z), kind));
             }
             return flags;
@@ -66,6 +89,7 @@ namespace Hacs.Viewer.Showcase.Places
                 away -= down * Vector3.Dot(away, down);
                 if (away.sqrMagnitude < 1e-6f) continue;
                 away.Normalize();
+                top += down * _down[i];
                 _cloths.Hang(i, _flags[i].kind, new FlagPose { X = top.x, Y = top.y, Z = top.z, DownX = down.x, DownY = down.y, DownZ = down.z, OutX = away.x, OutY = away.y, OutZ = away.z }, new Color32(255, 255, 255, 255));
             }
             _cloths.End(null, eye);

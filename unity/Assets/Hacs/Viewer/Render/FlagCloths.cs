@@ -164,32 +164,67 @@ namespace Hacs.Viewer
         }
 
         /// <summary>A plain flag's kind: a field of one colour, with a cross of another (a bar across at mid height, one down at three eighths of its length: FortKit.Flag's) or none, and any painting on it as convex pieces (x y pairs in the cloth's fractions: x from the staff to the fly, y from the top down; a later piece over an earlier).</summary>
-        public static FlagKind Plain(float width, float height, float taper, bool bar, FlagStuff stuff, Color32 field, Color32? cross, IReadOnlyList<(float[] ring, Color32 colour)> pieces = null)
+        public static FlagKind Plain(float width, float height, float taper, bool bar, FlagStuff stuff, Color32 field, Color32? cross, IReadOnlyList<(float[] ring, Color32 colour)> pieces = null, float[] torn = null, IReadOnlyList<int> layers = null)
         {
             var kind = new FlagKind { Width = width, Height = height, Taper = taper, Hold = bar ? FlagHold.StaffAndBar : FlagHold.Staff, Stuff = stuff, Slack = bar ? LoopPlay : 0 };
             var all = new[] { 0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f };
             var across = new[] { 0f, 0.42f, 1f, 0.42f, 1f, 0.58f, 0f, 0.58f };
             var along = new[] { 0.375f, 0f, 0.5f, 0f, 0.5f, 1f, 0.375f, 1f };
             uint ground = field.r | (uint)field.g << 8 | (uint)field.b << 16, paint = cross.HasValue ? cross.Value.r | (uint)cross.Value.g << 8 | (uint)cross.Value.b << 16 : 0;
+            // (a torn fly: the cloth's outline in bands from top to bottom, each ending where the tear runs; every piece is cut to them)
+            int bands = torn != null && torn.Length >= 2 ? torn.Length - 1 : 1;
+            var cut = new List<float>(32);
+            void Lay(FlagSurface surface, float[] ring, uint colour, float lift)
+            {
+                if (bands == 1 && torn == null) { surface.Add(ring, colour, lift); return; }
+                for (int b = 0; b < bands; b++)
+                {
+                    float y0 = b / (float)bands, y1 = (b + 1) / (float)bands, x0 = 1 - Mathf.Clamp01(torn[b]), x1 = 1 - Mathf.Clamp01(torn[b + 1]);
+                    cut.Clear();
+                    cut.AddRange(ring);
+                    // inside: under the band's top, over its bottom, and on the staff's side of the tear's line from (x0, y0) to (x1, y1)
+                    Halve(cut, 0, 1, -y0);
+                    Halve(cut, 0, -1, y1);
+                    Halve(cut, -(y1 - y0), x1 - x0, x0 * (y1 - y0) - y0 * (x1 - x0));
+                    if (cut.Count >= 6) surface.Add(cut, colour, lift);
+                }
+            }
             FlagSurface Cut(int level)
             {
                 var surface = new FlagSurface(FlagField.AcrossAt[level], FlagField.DownAt[level]);
                 foreach (float side in new[] { 1f, -1f })
                 {
-                    surface.Add(all, ground, side * 0.0005f);
+                    Lay(surface, all, ground, side * 0.0005f);
                     if (cross.HasValue)
                     {
-                        surface.Add(across, paint, side * 0.003f);
-                        surface.Add(along, paint, side * 0.003f);
+                        Lay(surface, across, paint, side * 0.003f);
+                        Lay(surface, along, paint, side * 0.003f);
                     }
                     for (int p = 0; pieces != null && p < pieces.Count; p++)
-                        surface.Add(pieces[p].ring, pieces[p].colour.r | (uint)pieces[p].colour.g << 8 | (uint)pieces[p].colour.b << 16, side * (0.003f + 0.0004f * (p + 1)));
+                        Lay(surface, pieces[p].ring, pieces[p].colour.r | (uint)pieces[p].colour.g << 8 | (uint)pieces[p].colour.b << 16, side * (0.003f + (layers != null && p < layers.Count ? 0.0006f * Mathf.Clamp(layers[p], 1, 12) : 0.00002f * (p + 1))));
                 }
                 surface.Seal();
                 return surface;
             }
             kind.Fine = Cut(0); kind.Middle = Cut(2); kind.Coarse = Cut(3);
             return kind;
+        }
+
+        /// <summary>The convex ring (x y pairs) kept where a x + b y + c is 0 or more.</summary>
+        private static void Halve(List<float> ring, float a, float b, float c)
+        {
+            int n = ring.Count / 2;
+            if (n < 3) { ring.Clear(); return; }
+            var kept = new List<float>(ring.Count + 4);
+            for (int k = 0; k < n; k++)
+            {
+                int m = (k + 1) % n;
+                float px = ring[k * 2], py = ring[k * 2 + 1], qx = ring[m * 2], qy = ring[m * 2 + 1], p = a * px + b * py + c, q = a * qx + b * qy + c;
+                if (p >= 0) { kept.Add(px); kept.Add(py); }
+                if (p >= 0 != q >= 0) { float t = p / (p - q); kept.Add(px + (qx - px) * t); kept.Add(py + (qy - py) * t); }
+            }
+            ring.Clear();
+            ring.AddRange(kept);
         }
 
         /// <summary>Every cloth's mesh freed (the place is gone).</summary>
