@@ -3505,8 +3505,8 @@
     "title": "Tumu Fortress",
     "place": "Tumu, by Huailai · 1 September 1449",
     "blurb": {
-     "en": "The Zhengtong Emperor marched out against the Oirats at his eunuch Wang Zhen's urging, and is marching home. The army has camped on the dry rise at Tumu, short of the walls of Huailai; the wells dug there found no water, and the river is held by the enemy. On the second morning Esen offers a truce, and the army breaks camp for the river. Fifty of the Ming — garrison spearmen, crossbowmen and swordsmen, regulars in brigandine with three-eyed guns, the emperor among his guard — straggle down off the rise, thirsty and out of order. Twenty-five Oirat riders come at them out of the hills.\nIn 1449 the army was destroyed and the emperor taken. Esen held him for a year.",
-     "zh": "正统皇帝听了太监王振的话，御驾亲征瓦剌，这会儿正往回撤。大军扎在土木堡的高岗上，离怀来城只差一步；营里掘井两丈不见水，河又在敌人手里。第二天早上，也先遣使议和，大军拔营往河边去。明军五十人——卫所的长枪手、弩手、刀手，穿布面甲、拿三眼铳的京营兵，皇帝在亲兵当中——渴着嗓子，乱哄哄地走下高岗。瓦剌骑兵二十五人从山里冲了出来。\n一四四九年，这支大军全军覆没，皇帝被俘。也先把他扣了一年。"
+     "en": "The Zhengtong Emperor marched out against the Oirats at his eunuch Wang Zhen's urging, and is marching home. The army has camped on the dry rise at Tumu, short of the walls of Huailai; the wells dug there found no water, and the river is held by the enemy. On the second morning Esen offers a truce, and the army breaks camp for the river. Fifty of the Ming — garrison spearmen, crossbowmen and swordsmen, regulars in brigandine or in laced iron coats of the old pattern, some with three-eyed guns, the emperor among his guard — straggle down off the rise, thirsty and out of order. Twenty-five Oirat riders come at them out of the hills.\nIn 1449 the army was destroyed and the emperor taken. Esen held him for a year.",
+     "zh": "正统皇帝听了太监王振的话，御驾亲征瓦剌，这会儿正往回撤。大军扎在土木堡的高岗上，离怀来城只差一步；营里掘井两丈不见水，河又在敌人手里。第二天早上，也先遣使议和，大军拔营往河边去。明军五十人——卫所的长枪手、弩手、刀手，穿布面甲或旧式铁札甲、有的拿三眼铳的京营兵，皇帝在亲兵当中——渴着嗓子，乱哄哄地走下高岗。瓦剌骑兵二十五人从山里冲了出来。\n一四四九年，这支大军全军覆没，皇帝被俘。也先把他扣了一年。"
     },
     "scene": "mobei",
     "weather": {
@@ -3525,8 +3525,8 @@
      "maxDistance": 60
     },
     "roster": {
-     "en": "Fifty Ming: the emperor and two of his guard, fourteen regulars in brigandine, twenty-nine garrison men, four horse · twenty-five Oirat riders, Esen Taishi among them",
-     "zh": "明军五十人：皇帝与亲兵二人、布面甲兵十四人、卫所兵二十九人、骑兵四人 · 瓦剌骑兵二十五人，也先太师在其中"
+     "en": "Fifty Ming: the emperor and two of his guard, fourteen regulars, half in brigandine and half in laced iron coats of the old pattern, twenty-nine garrison men, four horse · twenty-five Oirat riders, Esen Taishi among them",
+     "zh": "明军五十人：皇帝与亲兵二人、京营兵十四人（布面甲与旧式铁札甲各半）、卫所兵二十九人、骑兵四人 · 瓦剌骑兵二十五人，也先太师在其中"
     },
     "formation": {
      "red": {

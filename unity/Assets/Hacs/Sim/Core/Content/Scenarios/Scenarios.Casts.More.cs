@@ -255,7 +255,14 @@ namespace Hacs.Content
             DataNode tumu = _d["TUMU"];
             _levelCasts["tumu"] = random =>
             {
-                List<BodyInputs> ming = Ranks(tumu["ming"], (style, rank) => c.MingSoldier(random, style, rank, "ming"), "horse");
+                // (every second regular in the laced iron coat of the old pattern, TUMU.laced: an inference, its grounds and its gaps in the note there. Given him after he is made, so no draw of the cast moves)
+                DataNode laced = tumu["laced"];
+                int regulars = 0;
+                List<BodyInputs> ming = Ranks(tumu["ming"], (style, rank) =>
+                {
+                    BodyInputs man = c.MingSoldier(random, style, rank, "ming");
+                    return rank == "brigandine" && ++regulars % (int)laced["every"].Number() == 0 ? c.With(man, ("outfit", BodyOutfit.JsWith(man.Outfit, ("design", laced["design"].Number())))) : man;
+                }, "horse");
                 ming[0] = c.With(c.MingCommander(ming[0]), ("name", "Zhu Qizhen, the Zhengtong Emperor"), ("age", 21.0), ("leads", true));
                 ming[1] = c.With(ming[1], ("name", "Wang Zhen"), ("age", 49.0));
                 ming[2] = c.With(ming[2], ("name", "Fan Zhong"));
