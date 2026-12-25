@@ -40,7 +40,7 @@ namespace Hacs.Viewer.Showcase.Fx
         public static System.Func<int, float> UnshodMetres;
         public static float UnshodLong = 1f, UnshodWide = 0.48f;
         /// <summary>How much of a mark's square the foot in it takes, heel to toe.</summary>
-        private const float Filled = 0.79f;
+        private const float Filled = 0.75f;
 
         /// <summary>Marks drawn now.</summary>
         public int Shown => Mathf.Clamp(_count, 0, Most);
