@@ -26,7 +26,7 @@ namespace Hacs.Viewer.Showcase.Places
                     return true;
                 case "puddle": l.M.Lump(st.Puddle, l.A(x, y0 + 0.03, z), new P3(Math.Max(0.2, hx), 0.012, Math.Max(0.2, hz)), 0, 0.25, 0, seed, 0, 9, 1, null, 0, 0.55, true); return true;
                 case "coping": Coping(l, st, p.Points, y0, p.High > 0 ? p.High : 0.12, p.Width > 0 ? p.Width : 0.45, p.Out); return true;
-                case "roundcope": RoundCope(l, st, x, z, y0, hx, p.High > 0 ? p.High : 0.12, p.Width > 0 ? p.Width : 0.45, p.Out, p.Points); return true;
+                case "roundcope": RoundCope(l, st, x, z, y0, hx, p.High > 0 ? p.High : 0.12, p.Width > 0 ? p.Width : 0.45, p.Out, p.Points, p.Y != null && p.Y.Length > 1 ? p.Y[1] : -1e9); return true;
                 case "threshold": Threshold(l, st, x, z, y0, y1, p.Width, p.Facing, p.Worn); return true;
                 case "pallet": Pallet(l, st, x, z, y0, p.AlongX, seed); return true;
                 case "bed": Bed(l, st, x, z, y0, p.Facing, p.Of == "tester"); return true;
@@ -165,20 +165,28 @@ namespace Hacs.Viewer.Showcase.Places
         /// A round basin's cope and lining: kerb stones in a ring <paramref name="width"/> wide outside the radius, dressed stone down its side
         /// for <paramref name="depth"/>. <paramref name="gap"/> (x0, x1, z0, z1): where steps go down through the rim, no kerb.
         /// </summary>
-        private static void RoundCope(Lay l, ScotsStyle st, double x, double z, double y, double r, double high, double width, double depth, double[] gap)
+        // (the ground cuts a round basin as boxes, their corners on the circle and the rock's steps up to 0.2 m inside it (make_dunnottar_palace.py
+        // ring): the lining stands at r less that, before every step, so the wall is one curve and never further than the rule's 0.2 m from where
+        // a man leans. gap: the first four numbers a rectangle where nothing is drawn (steps coming in through the kerb); each later four a door
+        // in the lining, open up to `head`.)
+        private static void RoundCope(Lay l, ScotsStyle st, double x, double z, double y, double r, double high, double width, double depth, double[] gap, double head)
         {
             TownMesh m = l.M;
-            const int n = 48;
+            const int n = 96;
+            const double inset = 0.2;
             for (int i = 0; i < n; i++)
             {
                 double a0 = 2 * Math.PI * i / n, a1 = 2 * Math.PI * (i + 1) / n, am = (a0 + a1) / 2;
                 double c0 = Math.Cos(a0), s0 = Math.Sin(a0), c1 = Math.Cos(a1), s1 = Math.Sin(a1), mx = x + Math.Cos(am) * r, mz = z + Math.Sin(am) * r;
                 if (gap != null && gap.Length >= 4 && mx > gap[0] && mx < gap[1] && mz > gap[2] && mz < gap[3]) continue;
-                double tone = 0.88 + 0.12 * TownMesh.Hash(i, 1, (int)Math.Floor(x + z)), ro = r + width;
+                bool door = false;
+                for (int g = 4; gap != null && g + 3 < gap.Length; g += 4) door |= mx > gap[g] && mx < gap[g + 1] && mz > gap[g + 2] && mz < gap[g + 3];
+                double tone = 0.88 + 0.12 * TownMesh.Hash(i / 2, 1, (int)Math.Floor(x + z)), ro = r + width, ri = r - inset;
                 P3 way = l.Way(Math.Cos(am), 0, Math.Sin(am));
-                m.Quad(st.Dressed, l.A(x + c0 * r, y + high, z + s0 * r), l.A(x + c1 * r, y + high, z + s1 * r), l.A(x + c1 * ro, y + high, z + s1 * ro), l.A(x + c0 * ro, y + high, z + s0 * ro), P3.Up, tone, tone, a0 * r, 0);
+                m.Quad(st.Dressed, l.A(x + c0 * ri, y + high, z + s0 * ri), l.A(x + c1 * ri, y + high, z + s1 * ri), l.A(x + c1 * ro, y + high, z + s1 * ro), l.A(x + c0 * ro, y + high, z + s0 * ro), P3.Up, tone, tone, a0 * r, 0);
                 m.Quad(st.Dressed, l.A(x + c0 * ro, y, z + s0 * ro), l.A(x + c1 * ro, y, z + s1 * ro), l.A(x + c1 * ro, y + high, z + s1 * ro), l.A(x + c0 * ro, y + high, z + s0 * ro), way, 0.8, 0.8, a0 * r, 0);
-                if (depth > 0) m.Quad(st.Dressed, l.A(x + c0 * r, y - depth, z + s0 * r), l.A(x + c1 * r, y - depth, z + s1 * r), l.A(x + c1 * r, y + high, z + s1 * r), l.A(x + c0 * r, y + high, z + s0 * r), -way, 0.55, 0.95, a0 * r, y - depth);
+                double foot = door && head > y - depth ? head : y - depth;
+                if (depth > 0) m.Quad(st.Dressed, l.A(x + c0 * ri, foot, z + s0 * ri), l.A(x + c1 * ri, foot, z + s1 * ri), l.A(x + c1 * ri, y + high, z + s1 * ri), l.A(x + c0 * ri, y + high, z + s0 * ri), -way, 0.55, 0.95, a0 * r, foot);
             }
         }
 
