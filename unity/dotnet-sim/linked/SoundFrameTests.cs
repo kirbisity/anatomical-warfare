@@ -26,7 +26,7 @@ namespace Hacs.Sim.Tests
             public readonly List<SoundFrame> Frames = new List<SoundFrame>();
             private SoundFrame _pending;
 
-            public Side(bool typed)
+            public Side(bool typed, bool events = false)
             {
                 Run.Host = new LiveHost(BigBattleBench.HostData.Value, () => 0, (kind, payload, length) =>
                 {
@@ -39,7 +39,7 @@ namespace Hacs.Sim.Tests
                 if (typed)
                 {
                     // (a new frame each tick: the test keeps every tick's; the viewer's pool reuses)
-                    Run.Host.SoundRent = () => new SoundFrame();
+                    Run.Host.SoundRent = () => new SoundFrame { TakesEvents = events };
                     Run.Host.SoundSend = frame => _pending = frame;
                 }
                 byte[] start = Encoding.UTF8.GetBytes("{\"entry\":{\"mode\":\"custom\",\"battle\":" + BigBattleBench.CustomFile(60) + "},\"seed\":1,\"playAs\":-1}");
@@ -100,6 +100,42 @@ namespace Hacs.Sim.Tests
                     Assert.That(Text(rest[key]), Is.EqualTo(Text(whole[key])), "packet " + p + ": " + key);
             }
             Assert.That(checkedMen, Is.GreaterThan(120 * 10), "a good many ticks of men were compared");
+        }
+
+        /// <summary>A frame that takes the events carries, with an empty packet, every event and the winner that the JSON packet does; a bout's first packet stays JSON (the voices).</summary>
+        [Test]
+        public void TheTypedEventsAreTheJsonPacketsAtEveryTick()
+        {
+            var json = new Side(false);
+            var typed = new Side(true, true);
+            for (int i = 0; json.Run.Host.Host.Steps < 300 && i < 400; i++)
+            {
+                BigBattleBench.Tick(json.Run, i, BigBattleBench.CameraView);
+                BigBattleBench.Tick(typed.Run, i, BigBattleBench.CameraView);
+            }
+            Assert.That(typed.Run.Errors, Is.Empty);
+            Assert.That(typed.Sound.Count, Is.EqualTo(json.Sound.Count).And.GreaterThan(10));
+            Assert.That(typed.Frames[0].HasEvents, Is.False);
+            Assert.That(AudioJson.Parse(typed.Sound[0])["voices"], Is.Not.Null);
+            int events = 0;
+            for (int p = 1; p < json.Sound.Count; p++)
+            {
+                AudioJson whole = AudioJson.Parse(json.Sound[p]);
+                SoundFrame frame = typed.Frames[p];
+                Assert.That(typed.Sound[p], Is.Empty, "packet " + p);
+                Assert.That(frame.HasEvents, Is.True, "packet " + p);
+                Assert.That(frame.Winner, Is.EqualTo(whole.Str("winner")));
+                Assert.That(frame.Time, Is.EqualTo(whole.Num("time")), "packet " + p + ": the fight's clock");
+                List<AudioJson> want = whole["events"].Items;
+                Assert.That(frame.Events.Count, Is.EqualTo(want.Count), "packet " + p + ": the events");
+                for (int i = 0; i < want.Count; i++, events++)
+                {
+                    SoundEvent a = SoundEvent.FromJson(want[i]), b = SoundEvent.FromCue(frame.Events[i]);
+                    foreach (System.Reflection.FieldInfo field in typeof(SoundEvent).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public))
+                        Assert.That(field.GetValue(b), Is.EqualTo(field.GetValue(a)), "packet " + p + " event " + i + " (" + a.Type + "): " + field.Name);
+                }
+            }
+            Assert.That(events, Is.GreaterThan(100), "a good many events were compared");
         }
 
         private static void Same(double want, double got, string what)

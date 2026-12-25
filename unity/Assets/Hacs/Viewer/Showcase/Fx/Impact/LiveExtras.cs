@@ -20,7 +20,9 @@ namespace Hacs.Viewer.Showcase.Fx
     public sealed class LiveExtras
     {
         // (battlefx.js BATTLE_FX)
-        public const float GlintSharpness = 0.1f, GlintSize = 0.035f, GlintBevel = 0.55f;
+        public const float GlintSharpness = 0.1f, GlintBevel = 0.55f;
+        /// <summary>A glint's star over the way to it (0.035 was a hand across at a few metres: a lamp, not a blade).</summary>
+        public static float GlintSize = 0.014f;
         public const int MostGlints = 24, MostSweat = 60, MostMist = 6, MostDust = 10;
         // (hitfeelview.js HITFEEL_VIEW, artdramaview.js ARTDRAMA_VIEW)
         private static readonly Color MistColour = new Color32(0xcb, 0xc2, 0xb4, 0xff), DustColour = new Color32(0xbf, 0xb1, 0x9a, 0xff), SweatColour = new Color32(0xdf, 0xe9, 0xff, 0xff), GleamColour = new Color32(0xff, 0xf6, 0xe6, 0xff);
@@ -110,7 +112,7 @@ namespace Hacs.Viewer.Showcase.Fx
         }
 
         private float R() => (float)_random.NextDouble();
-        private static Vector3 J(float[] v) => new Vector3(v[0], v[1], -v[2]);
+        private static Vector3 J(float[] v) => new Vector3(v[0], v[1], SimDrawn.Z(v[2]));
 
         /// <summary>
         /// Each frame of a live bout, after the camera is placed: the blows and the felt results that have come are taken in, the drops and the mists aged (the sweat by the
@@ -313,7 +315,7 @@ namespace Hacs.Viewer.Showcase.Fx
                         at += (eye - at) * (0.03f / Mathf.Max(distance, 0.1f));
                         float brightness = Mathf.Min(2f, sun.intensity) * 0.8f * strength;
                         Color c = sun.color * brightness; c.a = 1f;
-                        _addQuads.Add(new Quad { At = at, Size = Mathf.Min(0.3f, distance * GlintSize * (0.6f + strength)), Colour = c });
+                        _addQuads.Add(new Quad { At = at, Size = Mathf.Min(0.14f, distance * GlintSize * (0.6f + strength)), Colour = c });
                         glints++;
                         brightest = Mathf.Max(brightest, strength);
                     }

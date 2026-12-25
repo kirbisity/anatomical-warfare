@@ -165,7 +165,7 @@ namespace Hacs.Viewer.Editor
             FighterInfo first = viewer.Source.Fighter(0);
             viewer.Bodies.HeadFrame(0, out BoneFrame f0);
             // (well above the place's men, so nothing of theirs is in the frame or shades him)
-            var at = new Vector3((float)f0.Origin.X, (float)f0.Origin.Y + 6f, -(float)f0.Origin.Z);
+            var at = new Vector3((float)f0.Origin.X, (float)f0.Origin.Y + 6f, (float)SimDrawn.Z(f0.Origin.Z));
             var table = new System.Text.StringBuilder();
             int shot = 0;
             (string, float)[] views = null;

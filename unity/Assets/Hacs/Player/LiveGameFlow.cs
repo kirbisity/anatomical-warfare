@@ -156,6 +156,7 @@ namespace Hacs.Player
         private void OnGUI()
         {
             GameSession session = GameSession.Current;
+            useGUILayout = false; // (every rect here is given: nothing for Unity to lay out, which it allocates for at every event)
             if (session.Phase != GamePhase.Loading) return;
             if (_shade == null)
             {

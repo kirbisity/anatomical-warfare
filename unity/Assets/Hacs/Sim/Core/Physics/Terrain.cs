@@ -316,9 +316,14 @@ namespace Hacs.Sim.Physics
         {
             double cell = config.World.Terrain.Cell;
             double margin = config.World.Terrain.Margin;
-            var grid = new OrderedMap<double, List<Solid>>();
             var parts = new List<Solid>();
             for (int s = 0; s < solids.Count; s++) parts.Add(Compile(solids[s]));
+            return OnGrid(parts, cell, margin, sea);
+        }
+
+        private static TerrainData OnGrid(List<Solid> parts, double cell, double margin, double sea)
+        {
+            var grid = new OrderedMap<double, List<Solid>>();
             bool ceilings = false;
             for (int p = 0; p < parts.Count; p++)
             {

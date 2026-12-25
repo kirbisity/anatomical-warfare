@@ -363,7 +363,7 @@ namespace Hacs.Sim.Physics
             fighter.Root[0] += fighter.RootVelocity[0] * dt;
             fighter.Root[1] += fighter.RootVelocity[1] * dt;
             // Toward a drop edge his own steps never take him past the floor's edge (he keeps off it, as at any edge).
-            if (arena.Drop != null) fighter.Root[1] = Js.Min(fighter.Root[1], Js.Max(arena.HalfZ - margin, walkedFrom));
+            if (arena.Drop != null) fighter.Root[1] = arena.Drop.Side * Js.Min(arena.Drop.Side * fighter.Root[1], Js.Max(arena.HalfZ - margin, arena.Drop.Side * walkedFrom));
             // His own steps do not take him up or down a face of the works: he goes along it as far as it lets him.
             if (works != null && RootsFeetPlaceholders.FaceBetween(works, stoodAt, fighter.Root) != 0)
             {
@@ -401,7 +401,9 @@ namespace Hacs.Sim.Physics
             }
             fighter.Root[0] = Js.Max(-(arena.HalfX - margin), Js.Min(arena.HalfX - margin, fighter.Root[0]));
             // ... but a shove can: out across the strip to the edge and over it.
-            fighter.Root[1] = Js.Max(-(arena.HalfZ - margin), Js.Min(arena.Drop != null ? arena.Drop.At + w.Drop.Footing : arena.HalfZ - margin, fighter.Root[1]));
+            double within = arena.HalfZ - margin, over = arena.Drop != null ? arena.Drop.At + w.Drop.Footing : within;
+            bool turned = arena.Drop != null && arena.Drop.Turned;
+            fighter.Root[1] = Js.Max(-(turned ? over : within), Js.Min(turned ? within : over, fighter.Root[1]));
             if (arena.Terrain != null) KeepClearOfSolids(config, arena.Terrain, fighter, OperativeOf(world, fighter));
             if (works != null) RootsFeetPlaceholders.KeepRootOff(works, fighter, world);
         }

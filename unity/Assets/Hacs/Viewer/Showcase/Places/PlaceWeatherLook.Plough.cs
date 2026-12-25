@@ -29,7 +29,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (the air: more of it and lighter, the woods' ends and the far village grey in it)
             wet.Haze = 1.6f; wet.HazeLight = 0.7f; wet.Aerial = 1.1f; wet.AerialLight = 0.85f;
             // (the ground its own: no storm gold on the clay, the stubble left straw, no flowers in October)
-            wet.GroundRed = 1f; wet.GroundBlue = 1f; wet.DryGreen = 0f; wet.SoilWarm = 0f; wet.Flowers = 0f; wet.BladeGrey = 0.85f; wet.LowLeafGain = 1.2f;
+            wet.GroundRed = 1f; wet.GroundBlue = 1f; wet.DryGreen = 0f; wet.SoilWarm = 0f; wet.Flowers = 0f; wet.BladeGrey = 0.85f; wet.LowLeafGain = 0.35f;
             wet.HighlightsWarm = 0.15f; wet.ShadowsCool = 0.2f; wet.ShadeMute = 0.2f; wet.Bloom = 0.2f;
             return wet;
         }

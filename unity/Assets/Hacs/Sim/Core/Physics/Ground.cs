@@ -211,10 +211,10 @@ namespace Hacs.Sim.Physics
             {
                 int @base = index * 3;
                 // The platform's face: a part gone over the edge and below its top is held off the slab, not lifted back onto it.
-                if (drop != null && fighter.X[@base + 1] < 0 && fighter.X[@base + 2] < drop.At && fighter.Prev[@base + 2] >= drop.At)
+                if (drop != null && fighter.X[@base + 1] < 0 && drop.Side * fighter.X[@base + 2] < drop.At && drop.Side * fighter.Prev[@base + 2] >= drop.At)
                 {
-                    fighter.X[@base + 2] = drop.At;
-                    fighter.Prev[@base + 2] = Js.Max(fighter.Prev[@base + 2], drop.At);
+                    fighter.X[@base + 2] = drop.Side * drop.At;
+                    fighter.Prev[@base + 2] = drop.Side * Js.Max(drop.Side * fighter.Prev[@base + 2], drop.At);
                 }
                 double floor = fighter.Radius[index] + (works != null ? FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]) : FloorUnder(t.Config, arena, fighter.X[@base + 2], 0, 0, world.Memo));
                 // In a face of the works, not come down onto it from above, the part is put back out of its side, as a wall stops it.
@@ -243,7 +243,8 @@ namespace Hacs.Sim.Physics
                 for (int axis = 0; axis <= 2; axis += 2)
                 {
                     double limit = axis == 0 ? arena.HalfX : arena.HalfZ;
-                    double far = axis == 2 && drop != null ? drop.To : limit;
+                    double far = axis == 2 && drop != null && !drop.Turned ? drop.To : limit;
+                    if (axis == 2 && drop != null && drop.Turned) limit = drop.To;
                     if (fighter.X[@base + axis] > far)
                     {
                         fighter.X[@base + axis] = far;
@@ -293,7 +294,7 @@ namespace Hacs.Sim.Physics
             }
             if (arena?.Works != null) return FieldWorks.LooseFloor(FieldWorks.WorksOf(memo, arena), x, z);
             Drop drop = arena?.Drop;
-            return drop != null && z > drop.At ? drop.Floor : 0;
+            return drop != null && drop.Side * z > drop.At ? drop.Floor : 0;
         }
 
         /// <summary>
@@ -306,14 +307,14 @@ namespace Hacs.Sim.Physics
             Drop drop = world.Arena.Drop;
             if (drop == null || fighter.State == FighterStates.Out) return;
             double[] pelvis = SolverPending.Point(fighter.X, P.Pelvis);
-            if (pelvis[2] <= drop.At) return;
+            if (drop.Side * pelvis[2] <= drop.At) return;
             if (pelvis[1] < W.Drop.OutBelow)
             {
                 var off = new SimEvent { Time = world.Time, Kind = "knockout", Attacker = fighter.LastHitBy ?? fighter.LastWoundedBy ?? fighter.Id, Point = pelvis, Effects = new List<string>() };
                 SolverPending.KnockOut(world, fighter, off, drop.Reason ?? "fell off the edge");
                 return;
             }
-            if ((fighter.State == FighterStates.Up || fighter.State == FighterStates.Rising) && pelvis[2] > drop.At + W.Drop.Footing) Balance.Fall(world, fighter, "steps back into nothing");
+            if ((fighter.State == FighterStates.Up || fighter.State == FighterStates.Rising) && drop.Side * pelvis[2] > drop.At + W.Drop.Footing) Balance.Fall(world, fighter, "steps back into nothing");
         }
 
         // physics.js:7640 IMPACT_PART: the body part a particle meeting the floor bruises; the feet (and the head, a blow) are not in it.

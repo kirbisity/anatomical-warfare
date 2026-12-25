@@ -124,6 +124,9 @@ namespace Hacs.Sim.AI
         {
             Fighter leader = side.General ?? side.LeaderValue;
             if (leader == null || leader.State != "up" || fighter.Mount != null || fighter.Running == true || ShootsAt(world.Tables, fighter)) return false;
+            // (Only for a man who gives the orders himself. A general nobody plays goes no nearer the enemy than his men are (KeepWithHisMen): each waiting for the other, a side sent to attack stood
+            // on its line till the clock ran out.)
+            if (leader.Player != true) return false;
             if (JsMath.Hypot(HipX(foe) - HipX(fighter), HipZ(foe) - HipZ(fighter)) <= CommandFns.EaseFrom) return false;
             if (fighter.UnderFireAt != null && world.Time - fighter.UnderFireAt < UnderFireFor) return false;
             if (JsMath.Hypot(leader.V[P.Pelvis * 3], leader.V[P.Pelvis * 3 + 2]) > LeaderGoes || leader.Move > 0) return false;

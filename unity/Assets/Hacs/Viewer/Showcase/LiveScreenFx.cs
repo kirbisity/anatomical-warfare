@@ -246,7 +246,7 @@ namespace Hacs.Viewer.Showcase
                     {
                         if (executes >= 2 || x.at == null || x.at.Length < 3) continue;
                         float blink = 0.25f + 0.75f * (0.5f + 0.5f * Mathf.Cos((float)(now * Math.PI * 2 * 1.1)));
-                        var at = new Vector3(x.at[0], x.at[1], -x.at[2]);
+                        var at = new Vector3(x.at[0], x.at[1], SimDrawn.Z(x.at[2]));
                         if (Place(Mark(_executes, executes, _executeMap, null), cam, panel, at, 0.06f * (0.85f + 0.3f * blink) * panel.height, blink * (0.25f + 0.75f * (float)x.left))) executes++;
                     }
             }

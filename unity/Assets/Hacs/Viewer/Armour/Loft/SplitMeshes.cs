@@ -33,10 +33,10 @@ namespace Hacs.Viewer
 
     /// <summary>
     /// The split of src/render.js skinParts made into a Unity mesh for <c>Hacs/Armour</c>: as <see cref="BodyMeshes"/> makes the plain body's (the JS
-    /// world's points with z mirrored, each triangle wound the other way, the four bones in uv2 and their weights in uv3), plus the paint in the vertex
+    /// world's points with z as drawn, the four bones in uv2 and their weights in uv3), plus the paint in the vertex
     /// colours, the loft's tile or cloth coordinates in uv0 and tangents made from them (the page's normal maps are read without tangents, by derivatives);
     /// and, given its <see cref="SwayAttributes"/>, the cloth's sway inputs: uv4 (clothSway, clothAir), uv5 clothFallOff and uv6 clothFallWay, their
-    /// vectors' z mirrored as the points' are (w as the JS has it: the shader turns the angle packed in clothFallWay.w the mirrored way round).
+    /// vectors' z as drawn as the points' are (w as the JS has it: the shader turns the angle packed in clothFallWay.w the mirrored way round).
     /// </summary>
     public static class SplitMeshes
     {
@@ -93,8 +93,8 @@ namespace Hacs.Viewer
             var uv0 = uvs != null ? new Vector2[vertices] : null;
             for (int v = 0; v < vertices; v++)
             {
-                points[v] = new Vector3(positions[v * 3], positions[v * 3 + 1], -positions[v * 3 + 2]);
-                turned[v] = new Vector3(normals[v * 3], normals[v * 3 + 1], -normals[v * 3 + 2]);
+                points[v] = new Vector3(positions[v * 3], positions[v * 3 + 1], SimDrawn.Z(positions[v * 3 + 2]));
+                turned[v] = new Vector3(normals[v * 3], normals[v * 3 + 1], SimDrawn.Z(normals[v * 3 + 2]));
                 bones.Add(new Vector4(skinIndex[v * 4], skinIndex[v * 4 + 1], skinIndex[v * 4 + 2], skinIndex[v * 4 + 3]));
                 weights.Add(new Vector4(skinWeight[v * 4], skinWeight[v * 4 + 1], skinWeight[v * 4 + 2], skinWeight[v * 4 + 3]));
                 float alpha = occlusion != null ? occlusion[v] : 1f;
@@ -163,8 +163,8 @@ namespace Hacs.Viewer
                 for (int t = 0; t < indices.Length; t += 3)
                 {
                     wound[t] = indices[t];
-                    wound[t + 1] = indices[t + 2];
-                    wound[t + 2] = indices[t + 1];
+                    wound[t + 1] = indices[t + SimDrawn.B];
+                    wound[t + 2] = indices[t + SimDrawn.C];
                 }
                 triangles.Add(wound);
             }
@@ -308,11 +308,11 @@ namespace Hacs.Viewer
             return new SplitMesh { Mesh = mesh, Parts = p.Parts };
         }
 
-        /// <summary>Four floats a vertex (x, y, z, w) with z mirrored.</summary>
+        /// <summary>Four floats a vertex (x, y, z, w) with z as drawn.</summary>
         private static Vector4[] Mirrored(float[] values, int vertices)
         {
             var result = new Vector4[vertices];
-            for (int v = 0; v < vertices; v++) result[v] = new Vector4(values[v * 4], values[v * 4 + 1], -values[v * 4 + 2], values[v * 4 + 3]);
+            for (int v = 0; v < vertices; v++) result[v] = new Vector4(values[v * 4], values[v * 4 + 1], SimDrawn.Z(values[v * 4 + 2]), values[v * 4 + 3]);
             return result;
         }
 

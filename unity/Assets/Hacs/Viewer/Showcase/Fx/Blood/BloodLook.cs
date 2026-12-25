@@ -164,7 +164,7 @@ namespace Hacs.Viewer.Showcase.Blood
                 for (int i = 0; i < size; i++)
                 {
                     int at = j * size + i;
-                    double ux = ((i + 0.5) / size - 0.5) * 2, uz = -((j + 0.5) / size - 0.5) * 2;
+                    double ux = ((i + 0.5) / size - 0.5) * 2, uz = SimDrawn.Z((j + 0.5) / size - 0.5) * 2;
                     g.Unit[at] = Math.Sqrt(ux * ux + uz * uz);
                     double angle = Math.Atan2(uz, ux);
                     if (angle < 0) angle += Math.PI * 2;
@@ -223,7 +223,7 @@ namespace Hacs.Viewer.Showcase.Blood
                     double reach = pool.Radius * weight * (1 + 2.5 * (g.Cos[at] * slopeX + g.Sin[at] * slopeZ));
                     double r = reach > 1e-6 ? dist / reach : 2;
                     if (r > 1.0) { colour[at] = default; mask[at] = default; continue; }
-                    double dx = ((i + 0.5) / size - 0.5) * 2 * half, dz = -((j + 0.5) / size - 0.5) * 2 * half;
+                    double dx = ((i + 0.5) / size - 0.5) * 2 * half, dz = SimDrawn.Z((j + 0.5) / size - 0.5) * 2 * half;
                     double px = pool.X + dx, pz = pool.Z + dz;
                     double broad = broadL.Value(store, px * 7 + seed, pz * 7 + seed), fine = fineL.Value(store, px * 46 + seed * 3, pz * 46 + seed * 3);
                     double edge = 0.86 + 0.13 * broad - 0.07 * fine * soak;

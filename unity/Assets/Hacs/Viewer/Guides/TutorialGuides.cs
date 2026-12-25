@@ -71,12 +71,12 @@ namespace Hacs.Viewer.Guides
         public static float RangeOf(TutorialView held, float fallback) =>
             held != null && held.GuideRange > 0 && !double.IsNaN(held.GuideRange) && !double.IsInfinity(held.GuideRange) ? (float)held.GuideRange : fallback;
 
-        /// <summary>A sim [x, z] as a Unity ground point (z negated); false for none.</summary>
+        /// <summary>A sim [x, z] as a Unity ground point (z as drawn); false for none.</summary>
         public static bool Point(double[] xz, out Vector2 at)
         {
             at = default;
             if (xz == null || xz.Length < 2 || double.IsNaN(xz[0]) || double.IsNaN(xz[1])) return false;
-            at = new Vector2((float)xz[0], -(float)xz[1]);
+            at = new Vector2((float)xz[0], SimDrawn.Z((float)xz[1]));
             return true;
         }
 

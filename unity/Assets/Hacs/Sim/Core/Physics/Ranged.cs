@@ -244,27 +244,30 @@ namespace Hacs.Sim.Physics
         public static HorseHit HorseOnPath(World world, Fighter shooter, double[] from, double[] to)
         {
             if (world.Horses == null || world.Horses.Count == 0) return null;
-            double length = V3.Length(V3.Sub(to, from));
-            if (length < 1e-9) return null;
-            double[] along = V3.Scale(V3.Sub(to, from), 1 / length);
+            V3Pool v = world.Engine.Physics.Vec;
+            int slots = v.Mark();
+            double length = V3.Length(v.Sub(to, from));
+            if (length < 1e-9) { v.Release(slots); return null; }
+            double[] along = v.Scale(v.Sub(to, from), 1 / length);
             HorseHit best = null;
             for (int index = 0; index < world.Horses.Count; index += 1)
             {
                 Horse horse = world.Horses[index];
                 if (horse == shooter?.Mount || horse.State == "down") continue;
-                double[] middle = { horse.At[0], horse.Withers * 0.7, horse.At[1] };
-                double t = Js.Max(0, Js.Min(length, V3.Dot(V3.Sub(middle, from), along)));
-                if (V3.Length(V3.Sub(middle, V3.Add(from, V3.Scale(along, t)))) > 1.6 * horse.Withers) continue;
+                double[] middle = v.Of(horse.At[0], horse.Withers * 0.7, horse.At[1]);
+                double t = Js.Max(0, Js.Min(length, V3.Dot(v.Sub(middle, from), along)));
+                if (V3.Length(v.Sub(middle, v.Add(from, v.Scale(along, t)))) > 1.6 * horse.Withers) continue;
                 for (int c = 0; c < horse.Capsules.Count; c += 1)
                 {
                     Capsule capsule = horse.Capsules[c];
-                    Closest meet = Contacts.ClosestBetween(from, to, capsule.A, capsule.B);
-                    double miss = V3.Length(V3.Sub(meet.OnFirst, meet.OnSecond));
+                    Closest meet = Contacts.ClosestBetweenInto(world.Engine.Physics.LookClosest, from, to, capsule.A, capsule.B);
+                    double miss = V3.Length(v.Sub(meet.OnFirst, meet.OnSecond));
                     if (miss > capsule.Radius) continue;
                     double s = Js.Max(0, meet.S - JsMath.Sqrt(capsule.Radius * capsule.Radius - miss * miss) / length);
                     if (best == null || s < best.S) best = new HorseHit { Horse = horse, Capsule = capsule, S = s, Point = V3.Lerp(from, to, s) };
                 }
             }
+            v.Release(slots);
             return best;
         }
 

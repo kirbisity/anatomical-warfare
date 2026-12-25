@@ -141,6 +141,48 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(PlaceHours.Lamped(own, edo), Is.SameAs(own), "with no hour asked the mansion's night is as it was");
         }
 
+        private static PlaceHours.HourLight Light(string place, string hour, string weather = null)
+        {
+            ResolvedLook own = PlaceLookResolver.Resolve(place);
+            if (hour == null && weather == null) return own.Hour;
+            return PlaceHours.LightFor(place, hour, weather, own, PlaceLookResolver.ResolvePreset(place, PlaceHours.Compose(place, hour, weather, own.Data.Weather)));
+        }
+
+        // (final, the shared hours) An asked dusk drew a yellow sheet at Tumu and on the meadow, a late afternoon near white: the sky was drawn many times over its day's
+        // while the key held the ground at the day's brightness. On every place that offers an hour: its own hour and a weather alone move nothing; a low sun is darker
+        // than a high one, in the day's order; the sky on the screen never stands over SkyMost of its tuned day's, and at dusk under it.
+        [Test]
+        public void EveryHourIsDarkerAsItsSunIsLowerAndItsSkyIsHeld()
+        {
+            foreach (string place in Offered)
+            {
+                foreach (string weather in new[] { null, "clear", "overcast" })
+                {
+                    PlaceHours.HourLight none = Light(place, null, weather);
+                    Assert.That(new[] { none.Stops, none.Dome, none.Map }, Is.EqualTo(new[] { 0.0, 1.0, 1.0 }), place + " at its own hour under " + weather);
+                    PlaceHours.HourLight night = Light(place, "night", weather);
+                    Assert.That(new[] { night.Stops, night.Dome, night.Map }, Is.EqualTo(new[] { 0.0, 1.0, 1.0 }), place + " by night: its finish is its own");
+                    PlaceHours.HourLight dawn = Light(place, "dawn", weather), morning = Light(place, "morning", weather), noon = Light(place, "noon", weather), late = Light(place, "late", weather), dusk = Light(place, "dusk", weather);
+                    string what = place + " under " + weather;
+                    foreach (PlaceHours.HourLight h in new[] { dawn, morning, noon, late, dusk })
+                    {
+                        Assert.That(h.Stops, Is.InRange(PlaceHours.StopsLeast, PlaceHours.StopsMost), what);
+                        Assert.That(h.Dome, Is.InRange(0.0, 4.0), what);
+                        Assert.That(h.SkyAsked * h.Dome, Is.GreaterThanOrEqualTo(PlaceHours.SkyLeast - 1e-9), what);
+                        Assert.That(h.SkyAsked * h.Dome, Is.LessThanOrEqualTo(PlaceHours.SkyMost + 1e-9), what + ": the sky on the screen over its tuned day's");
+                        Assert.That(h.Map, Is.InRange(0.02, 2.5), what);
+                    }
+                    Assert.That(dusk.Stops, Is.LessThan(-0.3), what + ": dusk darker than its day");
+                    Assert.That(dusk.Stops, Is.LessThan(dawn.Stops + 1e-9).And.LessThan(late.Stops), what + ": dusk the darkest");
+                    Assert.That(dawn.Stops, Is.LessThan(late.Stops + 1e-9), what + ": dawn (6 degrees) under the late afternoon (15)");
+                    Assert.That(late.Stops, Is.LessThan(morning.Stops + 1e-9), what);
+                    Assert.That(morning.Stops, Is.LessThan(noon.Stops + 1e-9), what);
+                    Assert.That(dusk.SkyAsked * dusk.Dome, Is.LessThan(1.0), what + ": the dusk's sky under the day's");
+                    Assert.That(dawn.SkyAsked * dawn.Dome, Is.LessThan(1.05), what + ": the dawn's sky");
+                }
+            }
+        }
+
         [Test]
         public void SnowDayIsNoOtherPlacesByDefault()
         {

@@ -51,6 +51,8 @@ namespace Hacs.Sim.Engine
         public AmbushOrder Ambush;
         /// <summary>`marched`: `{ metres, pace }`, the walk the side made before the floor begins (not ported: createWorld throws there).</summary>
         public MarchOrder Marched;
+
+        internal SideOrder Copy() => (SideOrder)MemberwiseClone();
     }
 
     /// <summary>`formation[corner].wings` (physics.js:2367, formation.js placeWings :540 `{ ...WINGS, ...order.wings }`, createWorld :2463). Null: absent.</summary>
@@ -67,6 +69,8 @@ namespace Hacs.Sim.Engine
         public double? RankBack;
         public double? Release;
         public double? By;
+
+        internal WingsOrder Copy() => (WingsOrder)MemberwiseClone();
     }
 
     /// <summary>`formation[corner].train` (physics.js:2468). Null: absent.</summary>
@@ -111,6 +115,8 @@ namespace Hacs.Sim.Engine
 
     public sealed partial class WorldOptions
     {
+        /// <summary>The floor's ground, and where the sides and the guns stand on it, are turned over from their plan into the simulation's space (Physics/TurnedGround.cs, SimSpace): as the game makes its worlds.</summary>
+        public bool TurnGround;
         /// <summary>`rules` (default `{}`): the world's own object.</summary>
         public Rules Rules;
         /// <summary>`formation` by corner (default `{}`).</summary>

@@ -55,51 +55,51 @@ namespace Hacs.Sim.AI
         {
             Horse horse = fighter.Mount;
             var lane = d.Riding.Riding.Lane;
-            double[] wanted = AheadOf(heading);
-            double[] left = LeftwardOf(heading);
-            double[] mine = horse.Velocity ?? new double[] { 0, 0, 0 };
+            // (In numbers, each in its order: every rider asks of every horse and every man of his side, every step.)
+            Mounted.Ways(heading, out double wantedX, out double wantedZ, out double leftX, out double leftZ);
+            double mineX = 0, mineZ = 0;
+            if (horse.Velocity != null) { mineX = horse.Velocity[0]; mineZ = horse.Velocity[2]; }
             double across = 0;
             double pace = speed;
             for (int i = 0; i < world.Horses.Count; i++)
             {
                 Horse other = world.Horses[i];
                 if (other == horse || other.Corner != horse.Corner) continue;
-                double[] theirs = other.Velocity ?? new double[] { 0, 0, 0 };
-                double[] gap = { other.At[0] - horse.At[0], other.At[1] - horse.At[1] };
-                double[] relative = { theirs[0] - mine[0], theirs[2] - mine[2] };
-                double closing = relative[0] * relative[0] + relative[1] * relative[1];
-                double when = closing > 1e-6 ? Js.Max(0, Js.Min(lane.Look, -(gap[0] * relative[0] + gap[1] * relative[1]) / closing)) : 0;
-                double[] there = { gap[0] + relative[0] * when, gap[1] + relative[1] * when };
-                double apart = JsMath.Hypot(there[0], there[1]);
+                double theirsX = 0, theirsZ = 0;
+                if (other.Velocity != null) { theirsX = other.Velocity[0]; theirsZ = other.Velocity[2]; }
+                double gapX = other.At[0] - horse.At[0], gapZ = other.At[1] - horse.At[1];
+                double relativeX = theirsX - mineX, relativeZ = theirsZ - mineZ;
+                double closing = relativeX * relativeX + relativeZ * relativeZ;
+                double when = closing > 1e-6 ? Js.Max(0, Js.Min(lane.Look, -(gapX * relativeX + gapZ * relativeZ) / closing)) : 0;
+                double thereX = gapX + relativeX * when, thereZ = gapZ + relativeZ * when;
+                double apart = JsMath.Hypot(thereX, thereZ);
                 if (apart >= lane.Gap) continue;
                 // Which side of his way it will be: pushed to the other. Dead ahead, the side he has drawn for this pass.
-                double sideways = there[0] * left[0] + there[1] * left[2];
+                double sideways = thereX * leftX + thereZ * leftZ;
                 double urgency = (1 - apart / lane.Gap) * (1 - 0.5 * when / lane.Look);
                 double sign = Math.Abs(sideways) < 0.3 ? fighter.Ride?.Plan?.Side ?? 1 : -Js.Sign(sideways);
                 across += sign * urgency;
                 // Ahead of him in his lane (not beside): no faster than it goes. (A horse that is down goes nowhere: it is a thing lying in his
                 // way, steered round by the push above as his men on foot are, never a horse to keep pace with. Held to a carcass's pace, a
                 // rider sat behind it at a walk for as long as it lay ahead of him.)
-                double ahead = gap[0] * wanted[0] + gap[1] * wanted[2];
-                if (other.State == FighterStates.Up && ahead > 0 && Math.Abs(sideways) < lane.Gap * 0.5) pace = Js.Min(pace, Js.Max(horse.Paces.Walk, JsMath.Hypot(theirs[0], theirs[2]) + 0.5 * Js.Max(0, ahead - 2.4)));
+                double ahead = gapX * wantedX + gapZ * wantedZ;
+                if (other.State == FighterStates.Up && ahead > 0 && Math.Abs(sideways) < lane.Gap * 0.5) pace = Js.Min(pace, Js.Max(horse.Paces.Walk, JsMath.Hypot(theirsX, theirsZ) + 0.5 * Js.Max(0, ahead - 2.4)));
             }
             // Men of his own side on foot (a rider unhorsed, the foot of his line) are steered round as well, as they stand.
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter man = world.Fighters[i];
                 if (man.Mount != null || man.Corner != horse.Corner || man.State == "out") continue;
-                double[] at = Fighters.Point(man.X, P.Pelvis);
-                double[] gap = { at[0] - horse.At[0], at[2] - horse.At[1] };
-                double ahead = gap[0] * wanted[0] + gap[1] * wanted[2];
-                double sideways = gap[0] * left[0] + gap[1] * left[2];
+                double gapX = man.X[P.Pelvis * 3] - horse.At[0], gapZ = man.X[P.Pelvis * 3 + 2] - horse.At[1];
+                double ahead = gapX * wantedX + gapZ * wantedZ;
+                double sideways = gapX * leftX + gapZ * leftZ;
                 if (ahead < 0 || ahead > lane.Look * Js.Max(4, Math.Abs(horse.Speed)) || Math.Abs(sideways) >= lane.FootGap) continue;
                 double sign = Math.Abs(sideways) < 0.3 ? fighter.Ride?.Plan?.Side ?? 1 : -Js.Sign(sideways);
                 across += sign * (1 - Math.Abs(sideways) / lane.FootGap) * Js.Max(0, 1 - ahead / (lane.Look * Js.Max(4, Math.Abs(horse.Speed))));
             }
             if (across == 0) return (heading, pace);
             double push = Js.Max(-1, Js.Min(1, across)) * lane.Push;
-            double[] turned = { wanted[0] + left[0] * push, wanted[2] + left[2] * push };
-            return (HeadingOf(turned[0], turned[1]), pace);
+            return (HeadingOf(wantedX + leftX * push, wantedZ + leftZ * push), pace);
         }
 
         // ---- riding.js:335 reachFromShoulder, :344 contactTime, :359 steerBlow, :376 blowReach --------------------------------------------------

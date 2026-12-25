@@ -184,7 +184,7 @@ namespace Hacs.Sim.Physics
             // A large battle played as one man: a horse the player does not watch close to, its rider not in full, is out of his fight.
             if (watched != null && !watched(world, horse)) return false;
             double range = spec.Range + spec.Lead * Math.Abs(horse.Speed);
-            List<Fighter> near = CrowdNear(world, horse.At[0], horse.At[1], range) ?? world.Fighters;
+            List<Fighter> near = CrowdNear(world, horse.At[0], horse.At[1], range, world.Engine.Physics.EngagedNear) ?? world.Fighters;
             for (int i = 0; i < near.Count; i++)
             {
                 Fighter fighter = near[i];
@@ -203,8 +203,15 @@ namespace Hacs.Sim.Physics
             return false;
         }
 
+        /// <summary>`length(sub(closest.onFirst, closest.onSecond))`.</summary>
+        private static double Apart(Closest c)
+        {
+            double x = c.OnFirst[0] - c.OnSecond[0], y = c.OnFirst[1] - c.OnSecond[1], z = c.OnFirst[2] - c.OnSecond[2];
+            return JsMath.Sqrt(x * x + y * y + z * z);
+        }
+
         /// <summary>:1841 horseYieldTo: a man of the horse's own side in its way: eased out of it, no blow, no harm.</summary>
-        private static void HorseYieldTo(Horse horse, Fighter man, double[] pelvis, double[] neck, double radius)
+        private static void HorseYieldTo(Closest look, Horse horse, Fighter man, double[] pelvis, double[] neck, double radius)
         {
             bool found = false;
             double deepestGap = 0;
@@ -213,10 +220,10 @@ namespace Hacs.Sim.Physics
             {
                 Capsule capsule = horse.Capsules[i];
                 if (capsule.Part == "legs") continue;
-                Closest closest = Contacts.ClosestBetween(pelvis, neck, capsule.A, capsule.B);
-                double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
-                double gap = V3.Length(offset) - radius - capsule.Radius;
+                Closest closest = Contacts.ClosestBetweenInto(look, pelvis, neck, capsule.A, capsule.B);
+                double gap = Apart(closest) - radius - capsule.Radius;
                 if (gap >= 0 || (found && gap >= deepestGap)) continue;
+                double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
                 double[] flat = { offset[0], 0, offset[2] };
                 found = true;
                 deepestGap = gap;
@@ -308,15 +315,14 @@ namespace Hacs.Sim.Physics
                 for (int c = 0; c < horse.Capsules.Count; c++)
                 {
                     Capsule capsule = horse.Capsules[c];
-                    Closest closest = Contacts.ClosestBetween(limb.From, limb.To, capsule.A, capsule.B);
-                    double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
-                    double gap = V3.Length(offset) - limb.Thick - capsule.Radius;
+                    Closest closest = Contacts.ClosestBetweenInto(world.Engine.Physics.LookClosest, limb.From, limb.To, capsule.A, capsule.B);
+                    double gap = Apart(closest) - limb.Thick - capsule.Radius;
                     if (gap < 0 && (bestCapsule == null || gap < bestGap))
                     {
                         bestCapsule = capsule;
                         bestGap = gap;
-                        bestOffset = offset;
-                        bestAt = closest.OnFirst;
+                        bestOffset = V3.Sub(closest.OnFirst, closest.OnSecond);
+                        bestAt = new[] { closest.OnFirst[0], closest.OnFirst[1], closest.OnFirst[2] };
                     }
                 }
                 if (bestCapsule == null) continue;
@@ -361,9 +367,9 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             CfgWorld cfg = t.Config.World;
             CfgWorldMountTrample spec = cfg.Mount.Trample;
-            var touched = new List<Touched>();
+            List<Touched> touched = null;
             // (In a step, only the men within its reach: crowdgrid.js, in index order as before.)
-            List<Fighter> near = CrowdNear(world, horse.At[0], horse.At[1], 1.6 * horse.Withers) ?? world.Fighters;
+            List<Fighter> near = CrowdNear(world, horse.At[0], horse.At[1], 1.6 * horse.Withers, world.Engine.Physics.RiddenNear) ?? world.Fighters;
             for (int i = 0; i < near.Count; i++)
             {
                 Fighter fighter = near[i];
@@ -375,7 +381,7 @@ namespace Hacs.Sim.Physics
                 // A man of its own side is not ridden down: he gives way.
                 if (fighter.Corner == horse.Corner)
                 {
-                    HorseYieldTo(horse, fighter, pelvis, neck, radius);
+                    HorseYieldTo(world.Engine.Physics.LookClosest, horse, fighter, pelvis, neck, radius);
                     continue;
                 }
                 Touched best = null;
@@ -397,13 +403,13 @@ namespace Hacs.Sim.Physics
                     for (int p = 0; p < parts.Count; p++)
                     {
                         ManSegment part = parts[p];
-                        Closest closest = Contacts.ClosestBetween(part.From, part.To, capsule.A, capsule.B);
-                        double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
-                        double gap = V3.Length(offset) - part.Thick - capsule.Radius;
+                        Closest closest = Contacts.ClosestBetweenInto(world.Engine.Physics.LookClosest, part.From, part.To, capsule.A, capsule.B);
+                        double gap = Apart(closest) - part.Thick - capsule.Radius;
                         if (gap >= 0 || (best != null && gap >= best.Gap)) continue;
+                        double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
                         double[] flat = { offset[0], 0, offset[2] };
                         double[] normal = V3.Length(flat) > 1e-6 ? V3.Normalize(flat) : V3.Normalize(new[] { ForwardOf(horse.Yaw)[2], 0, -ForwardOf(horse.Yaw)[0] });
-                        best = new Touched { Fighter = fighter, Capsule = capsule, Gap = gap, Normal = normal, At = closest.OnSecond, Key = part.Key };
+                        best = new Touched { Fighter = fighter, Capsule = capsule, Gap = gap, Normal = normal, At = new[] { closest.OnSecond[0], closest.OnSecond[1], closest.OnSecond[2] }, Key = part.Key };
                     }
                 }
                 // A shield held in front of him is what the horse meets first.
@@ -425,9 +431,9 @@ namespace Hacs.Sim.Physics
                         };
                     }
                 }
-                if (best != null) touched.Add(best);
+                if (best != null) (touched ??= new List<Touched>()).Add(best);
             }
-            if (touched.Count == 0) return;
+            if (touched == null) return;
             var touching = new OrderedSet<Fighter>();
             for (int i = 0; i < touched.Count; i++) touching.Add(touched[i].Fighter);
             var touchingList = new List<Fighter>(touching.Count);
@@ -584,7 +590,12 @@ namespace Hacs.Sim.Physics
         /// </summary>
         private static void TrodOn(World world, Horse horse)
         {
-            if (horse.Landed == null || horse.Landed.Count == 0) return;
+            // (Apart, so that the closures of a hoof on a man are made only where a hoof came down.)
+            if (horse.Landed != null && horse.Landed.Count != 0) TrodUnder(world, horse);
+        }
+
+        private static void TrodUnder(World world, Horse horse)
+        {
             Tables t = world.Tables;
             CfgWorld cfg = t.Config.World;
             DogShape shape = horse.Shape ?? t.HorseShape;
@@ -604,7 +615,7 @@ namespace Hacs.Sim.Physics
                 double[] hoof = LegHoof(horse.Legs, key);
                 double[] root = LegRoot(horse.Legs, key);
                 // (In a step, the men near the hoof: partUnder looks only within WORLD.bodyReach + the sole each way, a square.)
-                List<Fighter> near = CrowdNear(world, hoof[0], hoof[2], (cfg.BodyReach + sole) * Sqrt2) ?? world.Fighters;
+                List<Fighter> near = CrowdNear(world, hoof[0], hoof[2], (cfg.BodyReach + sole) * Sqrt2, world.Engine.Physics.TroddenNear) ?? world.Fighters;
                 Underfoot under = Footing.PartUnder(t, world.Memo, near, null, hoof[0], hoof[2], sole, (fighter) => fighter.Corner == horse.Corner, legLength);
                 if (under == null) continue;
                 Fighter man = under.Fighter;
@@ -722,14 +733,13 @@ namespace Hacs.Sim.Physics
                 {
                     Capsule two = second.Capsules[k];
                     if (two.Part == "legs") continue;
-                    Closest closest = Contacts.ClosestBetween(one.A, one.B, two.A, two.B);
-                    double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
-                    double gap = V3.Length(offset) - one.Radius - two.Radius;
+                    Closest closest = Contacts.ClosestBetweenInto(world.Engine.Physics.LookClosest, one.A, one.B, two.A, two.B);
+                    double gap = Apart(closest) - one.Radius - two.Radius;
                     if (gap >= 0 || (deepestOne != null && gap >= deepestGap)) continue;
                     deepestOne = one;
                     deepestTwo = two;
                     deepestGap = gap;
-                    deepestOffset = offset;
+                    deepestOffset = V3.Sub(closest.OnFirst, closest.OnSecond);
                     deepestAt = V3.Lerp(closest.OnFirst, closest.OnSecond, 0.5);
                 }
             }
