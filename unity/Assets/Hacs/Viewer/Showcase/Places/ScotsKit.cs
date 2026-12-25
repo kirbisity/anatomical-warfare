@@ -161,7 +161,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static void CragMass(TownMesh m, Func<double, double> north, ScotsStyle st, List<double[]> rocks, Func<double, double, double> floor)
         {
             var l = new Lay { M = m, North = north };
-            const double step = 0.6, row = 0.3, most = 0.16;
+            const double row = 0.4, most = 0.16;
             // a bed of the conglomerate at a height along the rock: which bed, and how far up it (0..1)
             double Bed(double x, double z, double y, out double within)
             {
@@ -176,6 +176,8 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (double[] rock in rocks)
             {
                 double x0 = rock[0], x1 = rock[1], z0 = rock[2], z1 = rock[3], top = rock[4];
+                // (a broad top in broader pieces: the whole place's mesh is held to a budget)
+                double step = (x1 - x0) * (z1 - z0) > 150 ? 0.85 : 0.6;
                 int nx = Math.Max(1, (int)Math.Ceiling((x1 - x0) / step)), nz = Math.Max(1, (int)Math.Ceiling((z1 - z0) / step));
                 // ---- how far each point of each side stands over the ground beside it (south, east, north, west; 0: none, the rock goes on)
                 double[][] side =

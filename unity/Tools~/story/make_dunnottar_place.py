@@ -180,6 +180,18 @@ place["proof"] = O(
 # What is seen and never walked on the hill and at the gate (make_dunnottar_first_dress.py's list, in the Scottish kit's form).
 import os
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dunnottar_first_dress.json"), encoding="utf-8") as f: place["dress"] = json.load(f)
+def beside(path):
+    """The other part's ground a man stands on, as [x0, x1, z0, z1, top] (a ramp: its higher end): the crag surface reads how high the rock stands over what lies beside it across the two files."""
+    import os
+    if not os.path.exists(path): return []
+    with open(path, encoding="utf-8") as f: other = json.load(f)
+    rows = []
+    for g in other["ground"]:
+        if g["kind"] == "wall" or g.get("bottom", 0) > 0.01 or str(g.get("id", "")).startswith("leaguer-"): continue
+        (x, z), (sx, sz) = g["at"], g["size"]
+        rows.append([round(x - sx / 2, 3), round(x + sx / 2, 3), round(z - sz / 2, 3), round(z + sz / 2, 3), round(max(g.get("from", 0), g.get("to", 0)) if g["kind"] == "ramp" else g["top"], 3)])
+    return rows
+place["beside"] = beside(out + "/place-top.json")
 with open(out + "/place.json", "w", encoding="utf-8", newline="\n") as f:
     json.dump(place, f, ensure_ascii=False, indent=1); f.write("\n")
 print("dunnottar place:", len(G), "solids,", len(STEPS), "flights,", len(LOOPS), "loops,", len(place["men"]), "men")

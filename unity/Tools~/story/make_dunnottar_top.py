@@ -88,8 +88,8 @@ SX0, SX1 = 47.0, 85.0                   # its steps
 def stair_y(x): return 30 + 14 * min(1, max(0, (x - SX0) / (SX1 - SX0)))
 masses = [(45, 58, 38), (58, 72, 43), (72, 86.6, 46)]
 for (x0, x1, top) in masses:
-    slab("cliff-over-gate", x0, x1, SZ1, -5.6, top, 0, "rock")
-    slab("cliff-over-gate", x0, x1, -36.5, SZ0, top, 0, "rock")
+    slab("cliff-over-gate", x0, x1, SZ1, -5.6, top, 0, "crag")   # (the living rock: one crag surface, no box: ScotsKit.CragMass)
+    slab("cliff-over-gate", x0, x1, -36.5, SZ0, top, 0, "crag")   # (the living rock: one crag surface, no box: ScotsKit.CragMass)
 slab("mason-foot", 44, SX0, SZ0, SZ1, 30, 0, "rock")              # from under the den wall's opening (its sill)
 steps("mason-stair", SX0, (SZ0 + SZ1) / 2, SX1, (SZ0 + SZ1) / 2, 30, 44, SZ1 - SZ0, rise=0.19, stone="rock")
 slab("mason-head", SX1, 88, SZ0, SZ1, 44, 0, "rock")
@@ -478,6 +478,19 @@ place["noise"] = NOISE              # where the ground is loud or soft underfoot
 place["stones"] = O(rock="the rock itself: red-brown pudding stone", turf="short wet turf over the rock", rubble="rubble walling of the same stone, wide lime joints",
                     dressed="dressed red sandstone: corners, door and window frames, steps, copes", brick="new brick, mortar never pointed", flags="stone flags",
                     slate="stone slates, wet", timber="oak boards and posts", earth="trodden earth")
+place["stones"]["crag"] = "the rock itself where it is drawn as one crag surface over its solids and not as boxes"
+def beside(path):
+    """The other part's ground a man stands on, as [x0, x1, z0, z1, top] (a ramp: its higher end): the crag surface reads how high the rock stands over what lies beside it across the two files."""
+    import os
+    if not os.path.exists(path): return []
+    with open(path, encoding="utf-8") as f: other = json.load(f)
+    rows = []
+    for g in other["ground"]:
+        if g["kind"] == "wall" or g.get("bottom", 0) > 0.01 or str(g.get("id", "")).startswith("leaguer-"): continue
+        (x, z), (sx, sz) = g["at"], g["size"]
+        rows.append([round(x - sx / 2, 3), round(x + sx / 2, 3), round(z - sz / 2, 3), round(z + sz / 2, 3), round(max(g.get("from", 0), g.get("to", 0)) if g["kind"] == "ramp" else g["top"], 3)])
+    return rows
+place["beside"] = beside(out + "/place.json")
 with open(out + "/place-top.json", "w", encoding="utf-8", newline="\n") as f:
     json.dump(place, f, ensure_ascii=False, indent=1); f.write("\n")
 print("dunnottar top:", len(G), "solids,", len(STEPS), "flights,", len(DRESS), "dress,", len(place["men"]), "men,", crosses_n, "crosses")
