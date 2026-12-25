@@ -53,6 +53,24 @@ namespace Hacs.Story
         /// <summary>The save was of the place as it was before the game changed it: the night goes on at his last fire, with what he knows and carries (Load).</summary>
         public bool Remade;
 
+        /// <summary>The text has a save's shape (a left night: both of its saves): what a file written before saves were sealed is asked.</summary>
+        public static bool Reads(string text)
+        {
+            try
+            {
+                if (text != null && text.StartsWith(LeftHead, StringComparison.Ordinal))
+                {
+                    int line = text.IndexOf('\n');
+                    int length = int.Parse(text.Substring(LeftHead.Length, line - 1 - LeftHead.Length), System.Globalization.CultureInfo.InvariantCulture);
+                    StorySave.Of(text.Substring(line + 1, length));
+                    text = text.Substring(line + 1 + length);
+                }
+                StorySave.Of(text);
+                return true;
+            }
+            catch (Exception e) when (!(e is OutOfMemoryException)) { return false; }
+        }
+
         /// <summary>The run a save holds; with a stage, its world is loaded and bound again.</summary>
         public static StoryRun Load(StoryLevel level, string text, StoryStage stage = null)
         {

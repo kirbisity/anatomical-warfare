@@ -40,7 +40,7 @@ namespace Hacs.Player
             {
                 StorySetting s = row.Value;
                 if (s.Picture == null || !File.Exists(Path.Combine(Application.streamingAssetsPath, "Content", "stories", row.Key, "level.json"))) continue;
-                cards.Add(new StoryCard { Id = row.Key, Title = s.Name, When = s.When, Lines = s.About, Picture = s.Picture, Dark = s.Dark, Saved = StoryHost.SavedText(row.Key) != null });
+                cards.Add(new StoryCard { Id = row.Key, Title = s.Name, When = s.When, Lines = s.About, Picture = s.Picture, Dark = s.Dark, Saved = StoryHost.SavedText(row.Key) != null || StoryHost.SaveLost(row.Key) });
             }
             return cards;
         }
