@@ -60,7 +60,8 @@ namespace Hacs.Sim.Tests
         public void ArchersInRanksLooseOverTheirOwnMen()
         {
             int asked = 0, loosed = 0;
-            for (int seed = 1; seed <= 8; seed++)
+            int most = int.Parse(System.Environment.GetEnvironmentVariable("HACS_SEEDS") ?? "8"), askedWas = 0, loosedWas = 0;
+            for (int seed = 1; seed <= most; seed++)
             {
                 World world = BodyDumpBench.Started("agincourt", seed, out ControlPlay play, out SimHost sim);
                 var came = new HashSet<Punch>();
@@ -77,6 +78,7 @@ namespace Hacs.Sim.Tests
                     if (read > world.Events.Count) read = 0;
                     for (; read < world.Events.Count; read++) if (world.Events[read].Kind == "loosed") loosed++;
                 }
+                TestContext.Out.WriteLine("archers seed " + seed + " asked " + (asked - askedWas) + " loosed " + (loosed - loosedWas)); askedWas = asked; loosedWas = loosed;
             }
             TestContext.Out.WriteLine("came to the loose " + asked + ", loosed " + loosed);
             Assert.That(asked, Is.GreaterThan(300), "they shoot");
