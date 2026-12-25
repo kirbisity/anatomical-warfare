@@ -120,6 +120,9 @@ namespace Hacs.Player
         /// <summary>The look's speed (rad/s at full throw, across and up) at 100%, and how long the special button is held for a shove.</summary>
         private const float PadYaw = 3.0f, PadPitch = 1.6f, PadHold = 0.35f;
 
+        /// <summary>A mode's own use of a pad action pressed (its id): true, and the fight does not get it (a story: the sidearm's button puts the steel up).</summary>
+        public static Func<string, bool> PadTakes;
+
         private bool _padStick, _padGuard, _padRun, _padWheel, _padUpDown, _padShoved;
         private float _padUpAt;
 
@@ -146,7 +149,7 @@ namespace Hacs.Player
             bool Down(string id) => pad.Held(book.KeyOf(id));
             // (the press that closed a panel or took command is not a blow)
             bool fresh = Time.frameCount - PadScreens.PressedAt > 1;
-            bool Hit(string id) => fresh && pad.Pressed(book.KeyOf(id));
+            bool Hit(string id) => fresh && pad.Pressed(book.KeyOf(id)) && !(PadTakes != null && PadTakes(id));
             if (!PadDevice.Present || watch == null || !watch.Played)
             {
                 Hold(keys, "t", false, ref _padGuard, now);

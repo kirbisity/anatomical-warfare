@@ -252,7 +252,7 @@ namespace Hacs.Viewer
         public void Open(IFrameSource source, bool keepIndex = false)
         {
             Prepare();
-            if (source != null && source.Live) Leftovers.Log();
+            if (source != null && source.Live) Leftovers.Log(_source != null && _source.Live);
             if (!keepIndex) _current = -1;
             _source = source;
             // (round 27: the worker counts in force and the processor count the machine reports, once a live battle opens)

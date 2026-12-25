@@ -98,8 +98,14 @@ namespace Hacs.Story
         public void RequestSteel() => Interlocked.Increment(ref _steel);
         public int TakeSteel() => Interlocked.Exchange(ref _steel, 0);
 
-        /// <summary>The player's context press.</summary>
-        public void RequestAct() => Interlocked.Increment(ref _acts);
+        /// <summary>
+        /// The player's context press. Short, the deed is done at once; held (<paramref name="quiet"/>), slowly and quietly (minds.slow_deed), on a pad as on the keys.
+        /// </summary>
+        public void RequestAct(bool quiet = false) { if (quiet) Interlocked.Increment(ref _quietActs); else Interlocked.Increment(ref _acts); }
+        private int _quietActs;
+        public int TakeQuietActs() => Interlocked.Exchange(ref _quietActs, 0);
+        /// <summary>How far the held press has come (0: none, 1: done): the hand at its work, for whoever draws the man.</summary>
+        public volatile float Working;
 
         /// <summary>The player is leaving the game: the night as it stands is asked for. The next card has it (StoryView.Left, and LeftAsked risen), or null where it is not kept now.</summary>
         public void RequestLeft() => Interlocked.Increment(ref _lefts);
@@ -189,13 +195,17 @@ namespace Hacs.Story
                 if ((_link.TakeSteel() & 1) == 1 && run.Ended == null && !run.Down) Hacs.Game.SimStep.WalkMode(run.Stage.World, man, man.Walking != true);
                 if (man.Walking == true) run.Facts.Marks.Add("steel_up"); else run.Facts.Marks.Remove("steel_up");
             }
-            int acts = _link.TakeActs();
+            int quiet = _link.TakeQuietActs();
+            int acts = _link.TakeActs() + quiet;
             if (run.Ended == null && !run.Down)
                 for (int i = 0; i < acts && !_again; i++)
                 {
                     StoryMove move = Hand(run);
                     if (move == null) break;
+                    bool held = run.Stage != null && run.Stage.Quiet;
+                    if (run.Stage != null && i < quiet) run.Stage.Quiet = true;
                     run.Do(move);
+                    if (run.Stage != null) run.Stage.Quiet = held;
                     if (move.Kind == StoryMoveKind.Rest) { _again = true; _why = "rest"; }
                     if (run.Redrawn) { run.Redrawn = false; _again = true; _why = "clothes"; }
                 }
