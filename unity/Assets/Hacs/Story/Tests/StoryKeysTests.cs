@@ -131,6 +131,30 @@ namespace Hacs.Story.Tests
         }
 
         [Test]
+        public void ASaveOfAnotherStateOfThePlaceWakesAtTheLastFireWithWhatHeHas([Values("a man more", "a man fewer", "a stone more")] string change)
+        {
+            StoryRun run = Night(out StoryStage stage);
+            run.Facts.Held.Add("ring");
+            run.Do(new StoryMove { Kind = StoryMoveKind.Rest, Id = "moor" });
+            string save = run.Save();
+            Assert.That(StoryRun.Load(Level, save, stage).Stage.World.Fighters.Count, Is.EqualTo(stage.Place.Men.Count + 1), "the same place: as it was");
+            StoryPlace other = StoryPlace.Load(StoryFiles.Content, "dunnottar");
+            if (change == "a man more") other.Men.Add(new StoryMan { Id = "new-man", Preset = other.Men[0].Preset, Area = other.Men[0].Area, Post = (double[])other.Men[0].Post.Clone() });
+            else if (change == "a man fewer") other.Men.RemoveAt(0);
+            else other.Ground.Add(new SectionTerrain { Kind = "slab", At = new[] { -120.0, 20 }, Size = new[] { 2.0, 2 }, Yaw = 0, Top = 48.4, Bottom = 47 });
+            var stands = new StoryStage(StoryFiles.Tables, Level, other, StoryCast.Player(StoryFiles.Tables, Level.Settings), 1);
+            StoryRun back = StoryRun.Load(Level, save, stands);
+            Assert.That(back.Facts.Held, Does.Contain("ring"));
+            Assert.That(back.Facts.Area, Is.EqualTo("moor"));
+            Assert.That(back.Remade, Is.True, "and he is told");
+            Assert.That(stands.World.Fighters.Count, Is.EqualTo(other.Men.Count + 1));
+            for (int i = 0; i < other.Men.Count; i++)
+                Assert.That(Math.Abs(stands.World.Fighters[i + 1].X[P.Pelvis * 3] - other.Men[i].Post[0]), Is.LessThan(1.5), other.Men[i].Id + " has his own body");
+            Advance(back, 0.5);
+            Assert.That(StoryRun.Load(Level, back.LastSave, stands).Facts.Held, Does.Contain("ring"), "and it is saved as it is now");
+        }
+
+        [Test]
         public void AHiddenDoorIsFoundByItsSignAlone()
         {
             var facts = new StoryFacts();

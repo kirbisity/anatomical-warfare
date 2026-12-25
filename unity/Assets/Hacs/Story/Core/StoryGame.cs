@@ -55,6 +55,8 @@ namespace Hacs.Story
         public int LeftAsked;
         /// <summary>The ending's card, line by line (word keys; "{n}" in a line is how many times he fell); null before it.</summary>
         public string[] Card;
+        /// <summary>The night continued was saved before the place changed: he is at his last fire, and is told so once ("say.older_night").</summary>
+        public bool Remade;
         /// <summary>What he has looked at and read (their names are "look." + each + ".name", their texts "look." + each), for the pause.</summary>
         public string[] Found;
         /// <summary>Where the player's head is [x, y, z] (the ear's place); the men asleep within hearing [x, y, z, whose]; the man a deed waits for (bound, alive, not yet freed) [x, y, z], or null.</summary>
@@ -265,7 +267,7 @@ namespace Hacs.Story
             {
                 Ear = new[] { me.X[Hacs.Sim.P.Head * 3], me.X[Hacs.Sim.P.Head * 3 + 1], me.X[Hacs.Sim.P.Head * 3 + 2] }, Asleep = run.Stage.Minds.Asleep(run.Stage.World), Working = run.Stage.Minds.AtWork(run.Stage.World), Bound = run.Stage.Bound(run.Facts),
                 Left = _left, LeftAsked = _leftAsked, Card = run.Ended != null ? run.Card().ToArray() : null, Found = run.Seen().ToArray(),
-                Why = _why,
+                Why = _why, Remade = run.Remade,
                 Lanterns = run.Stage.Minds.Lanterns(run.Stage.World), Steel = me.Walking != true, Held = new List<string>(run.Facts.Held).ToArray(), AskedAt = ask, Asked = asked,
                 Story = run.Level.Id, Area = run.Facts.Area, Prompt = prompt, Told = told, ToldFrom = from + 1,
                 Bell = StoryClock.BellOfDay(run.Level, run.Facts), Bells = run.Level.Settings.Bells, Tide = StoryClock.Tide(run.Level, run.Facts),

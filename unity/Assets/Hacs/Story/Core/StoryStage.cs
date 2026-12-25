@@ -259,7 +259,10 @@ namespace Hacs.Story
                 StoryDoor door = Place.Doors[i];
                 StoryLink link = Level.Links.Find(l => l.Key == door.Link);
                 string want = StoryRules.StandsOpen(Level, link, facts) ? "open" : "closed";
-                if (World.Stage.Mechanisms[door.Gate] != want) StageFns.SetMechanism(World, door.Gate, want, true);
+                if (World.Stage.Mechanisms[door.Gate] == want) continue;
+                StageFns.SetMechanism(World, door.Gate, want, true);
+                // (the swimmers' ground has the doors in it too)
+                _raft = null;
             }
         }
 

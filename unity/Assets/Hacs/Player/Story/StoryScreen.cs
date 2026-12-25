@@ -102,7 +102,7 @@ namespace Hacs.Player
                     _lookAt = now + 0.4f;
                     if (!clothes) Note(Ui(view.Why == "wake" || view.Deaths > _deaths ? "story.wake" : "story.rested"), 5f);
                 }
-                else if (StoryHost.Continued) Note(Ui("story.continued"), 6f);
+                else if (StoryHost.Continued) Note(view.Remade ? Say("say.older_night") : Ui("story.continued"), view.Remade ? 10f : 6f);
                 _bouts = view.Bouts;
                 _deaths = view.Deaths;
                 _downAt = -1f;

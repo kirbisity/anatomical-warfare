@@ -50,6 +50,9 @@ namespace Hacs.Story
             return LeftHead + LastSave.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}\n" + LastSave + Save();
         }
 
+        /// <summary>The save was of the place as it was before the game changed it: the night goes on at his last fire, with what he knows and carries (Load).</summary>
+        public bool Remade;
+
         /// <summary>The run a save holds; with a stage, its world is loaded and bound again.</summary>
         public static StoryRun Load(StoryLevel level, string text, StoryStage stage = null)
         {
@@ -64,13 +67,22 @@ namespace Hacs.Story
             StorySave save = StorySave.Of(text);
             if (save.Level != level.Id) throw new FormatException("the save is of " + save.Level + ", not of " + level.Id);
             var run = new StoryRun(level, stage) { Facts = save.Facts, LastSave = last };
-            stage?.Load(save, run.Facts);
+            // (a world made of another state of the place is not stood on: its men are others and its ground is not what is drawn. What he knows and carries he keeps, at the last fire.)
+            if (stage != null && save.World != null && save.Place != stage.Place.Stamp)
+            {
+                stage.Make(run.Facts, null, run.Facts.Bells);
+                if (run.Facts.Fire != null && stage.FireAt(run.Facts.Fire) is double[] fire) { run.Facts.Area = run.Facts.Fire; stage.Make(run.Facts, fire, run.Facts.Bells); }
+                else run.Facts.Area = level.Settings.Start;
+                run.LastSave = run.Save();
+                run.Remade = true;
+            }
+            else stage?.Load(save, run.Facts);
             run.ReadEnding();
             return run;
         }
 
         /// <summary>The run as a save's text, now.</summary>
-        public string Save() => new StorySave { Level = Level.Id, Facts = Facts, Minds = Stage?.Minds?.ToJson(Stage.World), World = Stage?.WorldJson() }.ToText();
+        public string Save() => new StorySave { Level = Level.Id, Facts = Facts, Place = Stage?.Place.Stamp, Minds = Stage?.Minds?.ToJson(Stage.World), World = Stage?.WorldJson() }.ToText();
 
         /// <summary>Every move there is now (StoryRules.Moves).</summary>
         public List<StoryMove> Moves() => Ended != null ? new List<StoryMove>() : StoryRules.Moves(Level, Facts);

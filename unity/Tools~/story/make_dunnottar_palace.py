@@ -314,7 +314,7 @@ man("clerk", "silver", G_, 187.1, UP, -1.4, W, "scotsBuff", 2, "Master Hay, cler
 man("lieutenant", "greatchamber", G_, 205, UP, 46, W, "scotsHarness", 0, "The Lieutenant", "armingSword", [[205, 46], [191, 46]])
 # (The six stand in the west half, round the hearth and at the gallery's door, their faces to the King's door; the Lieutenant alone paces between them and it. Nobody stands on the head of the
 # service stair or within three metres of the way from it to that door: a man in the coat can reach it while the Lieutenant's back is turned, and nobody else can.)
-for i, (x, z, o, d, n, st) in enumerate([(197.6, 42.6, "scotsPike", 0, "Geordie Tait", "halberd"), (193.8, 42.4, "scotsPike", 2, "Sandy Leith", "halberd"), (195.8, 44.6, "scotsGarrison", 2, "Robin Cargill", None), (192.0, 44.6, "scotsPike", 1, "Mungo Scott", "pike"),
+for i, (x, z, o, d, n, st) in enumerate([(197.6, 42.6, "scotsPike", 0, "Geordie Tait", "halberd"), (193.8, 42.4, "scotsPike", 2, "Sandy Leith", "halberd"), (195.5, 43.4, "scotsGarrison", 2, "Robin Cargill", None), (191.8, 43.4, "scotsPike", 1, "Mungo Scott", "pike"),
                                          (190, 42.2, "scotsGarrison", 3, "Johnnie Weir", None), (189.4, 47.2, "scotsPike", 3, "Peter Innes", "pike")]):
     man("great-%d" % (i + 1), "greatchamber", K_ if o == "scotsGarrison" else S_, x, UP, z, W if x > 200 else E, o, d, n, st)
 man("sergeant", "eastrange", G_, 217.5, QY, 20, W, "scotsBuff", 1, "Sergeant Gordon", "armingSword"); man("ropes-end", "eastrange", G_, 215.4, QY, 12, W, "scotsBuff", 0, "Corporal Bisset", "halberd"); man("brewhouse-1", "eastrange", S_, 216, QY, 5, W, "scotsPike", 2, "Eck Paterson", "pike")
