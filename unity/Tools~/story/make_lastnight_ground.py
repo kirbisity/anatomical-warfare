@@ -11,13 +11,14 @@
 # hall (boards on posts, 0.8 up: a man on his belly goes under it), store (earth floor). One number each for what the play depends on.
 import json, math, sys, os, hashlib
 
-FLOOR = 0.8        # a room's floor over the ground
-UNDER = 0.7        # the underside of boards on posts (maru, hall): the crawl height, lane C's measure pending
+FLOOR = 0.85       # a room's floor over the ground, and its veranda's (both solid: a footing of stone and earth)
+UNDER = 1.2        # the least clear height a man creeps under (lane C's measure: on hands and knees he is 0.86 to 0.94 high and needs 1.2)
+LOFTY = 1.27       # the top of a raised hall's boards (numaru): 0.07 of boards over UNDER, one step of 0.42 up from a room
 WALL = 0.2         # a house wall's thickness (wattle and clay between posts)
 ROOM = 2.2         # clear height of a room
 TOP = FLOOR + ROOM # wall plate
 DOOR = (0.9, 1.85) # width, height over its floor
-LOW = (0.8, 1.1)   # a kitchen hatch, a hole burnt through: stooped or on hands and knees
+LOW = (0.9, 1.25)  # a kitchen hatch, a hole burnt through, a hole in a yard wall: on hands and knees
 MARU = 1.2         # the veranda's depth
 STEP = 0.4         # the most one step rises (the simulation walks up 0.45)
 YARD = 2.1         # a yard wall's height
@@ -33,7 +34,7 @@ def box(kind, id, x0, x1, z0, z1, bottom, top, style=None, **more):
     s.update(more); ground.append(s)
 def slab(id, x0, x1, z0, z1, bottom, top, style=None): box("slab", id, x0, x1, z0, z1, bottom, top, style)
 def wall(id, x0, x1, z0, z1, bottom, top, style=None): box("wall", id, x0, x1, z0, z1, bottom, top, style)
-def ceiling(id, x0, x1, z0, z1, bottom, top): box("ceiling", id, x0, x1, z0, z1, bottom, top)
+def ceiling(id, x0, x1, z0, z1, bottom, top): box("slab", id, x0, x1, z0, z1, bottom, top, "over")   # what lies over a creeping man: a slab he cannot rise through
 def ramp(id, x0, x1, z0, z1, low, high, bottom, style=None, south=False):
     # the slope runs along x from x0 (low) to x1 (high); `south`: along z, by a quarter turn (the one turn the drawing takes)
     s = {"kind": "ramp", "id": id, "at": [r((x0 + x1) / 2), r((z0 + z1) / 2)], "size": [r(x1 - x0), r(z1 - z0)] if not south else [r(z1 - z0), r(x1 - x0)],
@@ -127,19 +128,21 @@ class House:
         for k, (kind, width, o) in enumerate(self.rooms):
             u0, u1 = spans[k]; burnt = bool(o.get("burnt")); burnt_any |= burnt; whole_any |= not burnt
             raised = kind in ("room", "hall")
-            floor = self.raised if raised else 0.0
-            base = 0.0 if kind != "hall" else (floor if o.get("under") else 0.0)
+            lofty = kind == "hall" and bool(o.get("under"))
+            floor = (LOFTY if lofty else self.raised) if raised else 0.0
+            base = floor if lofty else 0.0
             name = o.get("name", f"{kind}{k}")
             a0, a1 = u0 + (WALL if k == 0 else WALL / 2), u1 - (WALL if k == len(self.rooms) - 1 else WALL / 2)
             # the floor
             if kind == "room": self.s(f"{name}-floor", u0, u1, MARU, D, 0, floor, "ash" if burnt else "ondol")
-            elif kind == "hall":
-                self.s(f"{name}-boards", u0, u1, MARU, D, UNDER, floor, "boards"); self.c(f"{name}-under", u0, u1, MARU, D, UNDER, floor)
-                hides.append({"id": f"{id}-{name}-under", "house": id, "kind": "maru", "at": self.mid(u0, u1, MARU, D), "size": self.size(u1 - u0, D - MARU), "y": [0, UNDER], "from": self.P((u0 + u1) / 2, -0.6)})
+            elif lofty:
+                self.s(f"{name}-boards", u0, u1, 0, D, UNDER, floor, "boards")
+                hides.append({"id": f"{id}-{name}-under", "house": id, "kind": "maru", "at": self.mid(u0, u1, 0, D), "size": self.size(u1 - u0, D), "y": [0, UNDER], "from": self.P((u0 + u1) / 2, -0.8)})
+            elif kind == "hall": self.s(f"{name}-boards", u0, u1, MARU, D, 0, floor, "boards")
             elif burnt: self.s(f"{name}-ash", u0, u1, MARU, D, -0.2, 0.02, "ash")
             # the veranda before a raised room, its stepping stone before the door
-            if raised:
-                self.s(f"{name}-maru", u0, u1, 0, MARU, UNDER, floor, "boards" if not burnt else "burnt"); self.c(f"{name}-maru-under", u0, u1, 0, MARU, UNDER, floor)
+            if raised and not lofty:
+                self.s(f"{name}-maru", u0, u1, 0, MARU, 0, floor, "boards" if not burnt else "burnt")
                 steps = max(1, math.ceil(floor / STEP - 1e-6) - 1)   # stepping stones up to it, none over STEP
                 for n in range(steps): self.s(f"{name}-stone{n}", (u0 + u1) / 2 - 0.5, (u0 + u1) / 2 + 0.5, -0.5 * (steps - n), -0.5 * (steps - n - 1), -0.3, floor * (n + 1) / (steps + 1), "stone")
             # front, back
@@ -147,22 +150,31 @@ class House:
             if f != "open": self.line(f"{name}-front", True, a0 - WALL / 2 if k else u0, a1 + WALL / 2 if k < len(self.rooms) - 1 else u1, MARU, MARU + WALL, base, floor, f, burnt, o.get("foff", 0))
             else: self.openings.append({"id": f"{id}-{name}-front", "at": self.P((u0 + u1) / 2, MARU), "y": r(floor), "width": r(u1 - u0), "high": None, "kind": "open"})
             self.line(f"{name}-back", True, u0, u1, D - WALL, D, base, floor, b, burnt, o.get("boff", 0))
-            if kind == "hall" and o.get("under"): self.openings.append({"id": f"{id}-{name}-crawl", "at": self.P((u0 + u1) / 2, D), "y": 0, "width": r(u1 - u0), "high": UNDER, "kind": "crawl"})
-            if b in ("door", "low", "hole") and raised and not burnt: self.s(f"{name}-backstone", (u0 + u1) / 2 + o.get("boff", 0) - 0.5, (u0 + u1) / 2 + o.get("boff", 0) + 0.5, D, D + 0.5, -0.3, floor / 2, "stone")
+            if lofty: self.openings.append({"id": f"{id}-{name}-crawl", "at": self.P((u0 + u1) / 2, D), "y": 0, "width": r(u1 - u0), "high": UNDER, "kind": "crawl"})
+            if b in ("door", "low", "hole") and raised and not burnt:
+                n = max(1, math.ceil(floor / STEP - 1e-6) - 1)
+                for q in range(n): self.s(f"{name}-backstone{q}", (u0 + u1) / 2 + o.get("boff", 0) - 0.5, (u0 + u1) / 2 + o.get("boff", 0) + 0.5, D + 0.4 * (n - 1 - q), D + 0.4 * (n - q), -0.3, floor * (q + 1) / (n + 1), "stone")
             # the ends, and the partition to the next room (its floor the higher of the two; a step where they differ)
             if k == 0: self.line(f"{name}-end", False, MARU + WALL, D - WALL, u0, u0 + WALL, 0.0 if not raised else base, floor, o.get("e"), burnt)
             if k == len(self.rooms) - 1: self.line(f"{name}-end", False, MARU + WALL, D - WALL, u1 - WALL, u1, 0.0 if not raised else base, floor, o.get("e"), burnt)
             else:
                 nkind, _, no = self.rooms[k + 1]; nraised = nkind in ("room", "hall")
-                pf = max(floor, self.raised if nraised else 0.0)
-                pbase = min(base, (self.raised if no.get("under") else 0.0) if nkind == "hall" else 0.0) if (kind == "hall" and nkind == "hall") else 0.0
+                pf = max(floor, ((LOFTY if nkind == "hall" and no.get("under") else self.raised) if nraised else 0.0))
+                pbase = 0.0
                 self.line(f"{name}-part", False, MARU + WALL, D - WALL, u1 - WALL / 2, u1 + WALL / 2, pbase, pf, o.get("p"), burnt and bool(no.get("burnt")), o.get("poff", 0))
                 if o.get("p") in ("door", "low", "hole") and raised != nraised:
-                    mid = (MARU + D) / 2 + o.get("poff", 0); lowside = (u1 + WALL / 2, u1 + 0.6) if raised else (u1 - 0.6, u1 - WALL / 2)
-                    self.s(f"{name}-partstone", lowside[0], lowside[1], mid - 0.5, mid + 0.5, -0.3, pf / 2, "stone")
+                    mid = (MARU + D) / 2 + o.get("poff", 0); n = max(1, math.ceil(pf / STEP - 1e-6) - 1)
+                    for q in range(n):
+                        lowside = (u1 + WALL / 2 + 0.45 * (n - 1 - q), u1 + WALL / 2 + 0.45 * (n - q)) if raised else (u1 - WALL / 2 - 0.45 * (n - q), u1 - WALL / 2 - 0.45 * (n - 1 - q))
+                        self.s(f"{name}-partstone{q}", lowside[0], lowside[1], mid - 0.5, mid + 0.5, -0.3, pf * (q + 1) / (n + 1), "stone")
             # the loft over a whole room (what a man's head and a sentry's eye meet), and what the snow does not reach
-            if not burnt:
-                self.s(f"{name}-loft", u0, u1, 0 if raised else MARU, D, TOP, TOP + 0.15, "loft")
+            holed = o.get("roof") == "holed"
+            if holed:   # the roof burnt through over it: its walls stand, snow comes in, what fell still glows and dies
+                gx, gz = self.mid(u0 + 0.5, u1 - 0.5, MARU + 0.8, D - 0.6)
+                piece("embers", f"{id}-{name}-glow", at=[gx, gz], y=r(floor + 0.1), size=[1.0, 0.8], reek=0.3, dying=True, house=id)
+            if o.get("scorched"): piece("scorch", f"{id}-{name}-scorch", at=self.mid(u0, u1, MARU, D), size=self.size(u1 - u0, D - MARU), y=[0, TOP], house=id)
+            if not burnt and not holed:
+                self.s(f"{name}-loft", u0, u1, 0 if raised else MARU, D, TOP + (LOFTY - FLOOR if lofty else 0), TOP + 0.15 + (LOFTY - FLOOR if lofty else 0), "loft")
                 x0, x1, z0, z1 = self.X(u0, u1, 0 if raised else MARU, D); covered.append({"at": [r((x0 + x1) / 2), r((z0 + z1) / 2)], "size": [r(x1 - x0), r(z1 - z0)], "y": [0, TOP]})
             if kind == "hall" and not burnt: x0, x1, z0, z1 = self.X(u0, u1, MARU, D); noise.append({"name": "floorboards", "at": [r((x0 + x1) / 2), r((z0 + z1) / 2)], "size": [r(x1 - x0), r(z1 - z0)], "y": [floor - 0.1, TOP], "loud": 1.5})
             # what a man gets into or behind, as the room's opts say: (kind, u0, u1, v0, v1, high) in the room's own metres from its first front corner
@@ -173,7 +185,8 @@ class House:
                 piece(hk, f"{id}-{name}-{hk}", at=[r((x0 + x1) / 2), r((z0 + z1) / 2)], size=[r(x1 - x0), r(z1 - z0)], y=[r(floor), r(floor + hh)], house=id)
             for t in o.get("things", []): tk, tu, tv = t[:3]; piece(tk, f"{id}-{name}-{tk}", at=self.P(u0 + tu, MARU + tv), y=r(floor), house=id, **(t[3] if len(t) > 3 else {}))
         x0, x1, z0, z1 = self.extent()
-        state = "ruin" if not whole_any else "half" if burnt_any else "whole"
+        touched = any(o.get("roof") == "holed" or o.get("scorched") for _, _, o in self.rooms)
+        state = "ruin" if not whole_any else "half" if burnt_any else "touched" if touched else "whole"
         self.state = state
         # the roof, for the drawing: one ridge along the house, each room's share whole, slid (down over the veranda) or fallen (into the room)
         piece("roof", f"{id}-roof", at=[r((x0 + x1) / 2), r((z0 + z1) / 2)], size=[r(x1 - x0), r(z1 - z0)], axis="x" if self.front in "ns" else "z", front=self.front, eave=EAVE, ridge=RIDGE, house=id,
@@ -196,7 +209,7 @@ YARDS = {  # name: (x0, x1, z0, z1) the walls' middle lines, thickness 0.5
     "M1": (15.3, 30.7, 43.3, 63.7), "M2": (35.3, 50.9, 43.3, 63.7), "M3": (71.1, 87.7, 43.3, 63.7),
     "L1a": (15.3, 30.7, 68.3, 82.2), "L1b": (15.3, 30.7, 82.8, 96.7), "L2a": (35.3, 50.9, 68.3, 82.2), "L2b": (35.3, 50.9, 82.8, 96.7),
     "L3a": (71.1, 87.7, 68.3, 82.2), "L3b": (71.1, 87.7, 82.8, 96.7),
-    "R1": (15.3, 30.7, 101.3, 120.7), "R3": (71.1, 87.7, 101.3, 120.7),
+    "R1": (15.3, 30.7, 101.3, 120.7), "R2": (35.3, 50.9, 101.3, 120.7), "R3": (71.1, 87.7, 101.3, 120.7),
 }
 WAYS = []   # every opening in a yard wall, for the plan and for lane C
 def yard(name, n=(), s=(), w=(), e=()):
@@ -206,14 +219,14 @@ def yard(name, n=(), s=(), w=(), e=()):
     for side, gaps, axis, a0, a1, c in (("n", n, "x", x0 - h, x1 + h, z0), ("s", s, "x", x0 - h, x1 + h, z1), ("w", w, "z", z0 + h, z1 - h, x0), ("e", e, "z", z0 + h, z1 - h, x1)):
         cut = []
         for k, (g0, g1, kind) in enumerate(gaps):
-            sill, lintel = {"gate": (None, None), "breach": (None, None), "crawl": (None, 0.8), "low": (0.8, None)}[kind]
+            if kind == "crawl": g0, g1 = (g0 + g1) / 2 - LOW[0] / 2, (g0 + g1) / 2 + LOW[0] / 2
+            sill, lintel = {"gate": (None, None), "breach": (None, None), "crawl": (None, LOW[1]), "low": (0.8, None)}[kind]
             cut.append((g0, g1, sill, lintel))
             at = [r((g0 + g1) / 2), r(c)] if axis == "x" else [r(c), r((g0 + g1) / 2)]
             WAYS.append({"id": f"{name.lower()}-{side}-{kind}{k}", "yard": name, "at": at, "width": r(g1 - g0), "kind": kind})
             bx = (g0, g1, c - 0.6, c + 0.6) if axis == "x" else (c - 0.6, c + 0.6, g0, g1)
             if kind == "breach":
                 slab(f"{name.lower()}-{side}-rubble{k}", *bx, -0.3, 0.3, "rubble"); noise.append({"name": "rubble", "at": [r((bx[0] + bx[1]) / 2), r((bx[2] + bx[3]) / 2)], "size": [r(bx[1] - bx[0]), r(bx[3] - bx[2])], "loud": 1.4})
-            if kind == "crawl": ceiling(f"{name.lower()}-{side}-crawl{k}", *((g0, g1, c - h, c + h) if axis == "x" else (c - h, c + h, g0, g1)), 0.8, YARD)
         run(f"{name.lower()}-wall-{side}", axis, a0, a1, c - h, c + h, -1, YARD, cut, "yardwall")
 
 # ---- stretch 1: the burnt quarter ----------------------------------------------------------------------------------------------------
@@ -226,16 +239,16 @@ N1 = House("n1", "N1", "n", 17.4, 25.4, name="the family's house", rooms=[
     ("room", 3.5, {"name": "east", "burnt": True, "f": "gone", "e": "gap", "b": None, "things": [("loom", 1.2, 2.6, {"burnt": True})]}),
 ])
 # (the east room's wall to the yard is a gap one sees the lane through: line()'s burnt 'gap'.) The roof's north slope over the room one
-# wakes in has slid down over the veranda and stands on its eave in the yard: under it the veranda is a tunnel 0.75 high, shut at its east
+# wakes in has slid down over the veranda and stands on its eave in the yard: under it the veranda is a tunnel 1.2 high, shut at its east
 # end by the ridge beam and the coals under it, open at the west by the kitchen door. The ridge beam lies across the room's door.
 _x0, _x1, _z0, _z1 = N1.X(2.8, 6.1, 0, MARU)
-ceiling("n1-slid-roof", _x0, _x1, _z0 - 0.5, _z1, FLOOR + 0.75, FLOOR + 0.95)
-wall("n1-slid-eave", _x0 + 0.9, _x1 + 3.5, _z0 - 0.75, _z0 - 0.5, 0, 1.2, "burnt")     # the slid slope's foot in the yard: no way out north from under it
-wall("n1-beam-east", _x1 - 0.1, _x1 + 0.2, _z0 - 0.5, _z1, 0, FLOOR + 0.6, "burnt")
+ceiling("n1-slid-roof", _x0, _x1, _z0 - 0.5, _z1, FLOOR + UNDER, FLOOR + UNDER + 0.2)
+wall("n1-slid-eave", _x0 + 1.0, _x1 + 3.5, _z0 - 0.75, _z0 - 0.5, 0, FLOOR + 0.7, "burnt")     # the slid slope's foot in the yard: no way out north from under it
+wall("n1-beam-east", _x1 - 0.1, _x1 + 0.2, _z0 - 0.5, _z1, 0, FLOOR + 1.0, "burnt")
 _p = N1.X(6.1 - 0.25, 6.1 + 0.25, MARU + WALL + 0.3, N1.D - WALL - 0.3)
-ceiling("n1-beam-partition", *_p, FLOOR + 0.75, FLOOR + 1.1)                             # the ridge beam lies across the way into the east room: under it on the belly    # the east end shut: the fallen ridge beam and what lies on it
+ceiling("n1-beam-partition", *_p, FLOOR + UNDER, FLOOR + UNDER + 0.3)                             # the ridge beam lies across the way into the east room: under it on the belly    # the east end shut: the fallen ridge beam and what lies on it
 piece("slidroof", "n1-slid", at=[r((_x0 + _x1) / 2 + 1.7), r(_z0 + 0.1)], size=[r(_x1 - _x0 + 3.4), 2.4], y=[0, EAVE], house="n1")
-piece("beam", "n1-ridge-beam", points=[[_x0 + 1.2, FLOOR + 0.8, _z1 + 0.4], [_x1 + 2.6, 0.5, _z0 - 0.3]], thick=0.24, glow=0.5, house="n1")
+piece("beam", "n1-ridge-beam", points=[[_x1 + 0.05, FLOOR + UNDER + 0.15, _z1 + 3.2], [_x1 + 0.05, FLOOR + UNDER + 0.15, _z1 + 0.3], [_x1 + 2.6, 0.5, _z0 - 0.3]], thick=0.24, glow=0.5, house="n1")
 embers("n1-east-bed", *N1.mid(6.1, 9.6, MARU, N1.D), FLOOR + 0.25, [2.4, 2.0], reach=5.0, lit=0.5)
 embers("n1-maru-bed", _x1 + 0.8, _z0 + 0.5, FLOOR + 0.1, [1.2, 0.8], reach=3.0, lit=0.35, reek=0.5)
 piece("snowfall", "n1-east-snow", at=N1.mid(6.1, 9.6, MARU, N1.D), size=[3.5, 3.6], y=[FLOOR, RIDGE], house="n1")   # snow through the open roof onto warm ash: it melts, steams
@@ -262,17 +275,16 @@ N2H = House("n2h", "N2", "w", 45.85, 20.6, name="the whole house by the gate", r
 ])
 # (the store's end wall stands against the yard's south wall; its low door and the wall's crawl hole are one way: the 'crawl' above)
 
-# The drain under the city's south wall, 0.8 wide and 0.9 high, from the lane at z 33 to the lane at z 42: the second way past the wall.
-DRAIN = (23.6, 24.4)
+# The drain under the city's south wall, 0.9 wide and 1.2 high, from the lane at z 33 to the lane at z 42: the second way past the wall.
+DRAIN = (23.55, 24.45)
 replaces.append({"at": [22.02, 38.1], "size": [4.9, 3.9], "what": "the south wall's length x 19.56..24.48 (its walk and its parapet), written again here with the drain through it"})
 slab("southwall-walk-a", 19.56, DRAIN[0], 36.2, 39.1, -2, 4.5, "citywall"); slab("southwall-walk-b", DRAIN[1], 24.48, 36.2, 39.1, -2, 4.5, "citywall")
-slab("southwall-walk-over", DRAIN[0], DRAIN[1], 36.2, 39.1, 0.9, 4.5, "citywall")
+slab("southwall-walk-over", DRAIN[0], DRAIN[1], 36.2, 39.1, UNDER, 4.5, "citywall")
 wall("southwall-face-a", 19.54, DRAIN[0], 39.1, 40.0, -2, 5.6, "citywall"); wall("southwall-face-b", DRAIN[1], 24.51, 39.1, 40.0, -2, 5.6, "citywall")
-wall("southwall-face-over", DRAIN[0], DRAIN[1], 39.1, 40.0, 0.9, 5.6, "citywall")
-ceiling("drain-roof", DRAIN[0], DRAIN[1], 36.2, 40.0, 0.9, 1.2)
+wall("southwall-face-over", DRAIN[0], DRAIN[1], 39.1, 40.0, UNDER, 5.6, "citywall")
 slab("drain-bed", DRAIN[0], DRAIN[1], 35.6, 40.6, -0.3, 0.02, "ice")      # a film of black water frozen at the rims: no depth
-piece("culvert", "drain", at=[24.0, 38.1], size=[0.8, 3.8], y=[0, 0.9])
-WAYS.append({"id": "drain", "yard": "south wall", "at": [24.0, 38.1], "width": 0.8, "kind": "crawl"})
+piece("culvert", "drain", at=[24.0, 38.1], size=[0.9, 3.8], y=[0, UNDER])
+WAYS.append({"id": "drain", "yard": "south wall", "at": [24.0, 38.1], "width": 0.9, "kind": "crawl"})
 
 # N3, the great house of two wings: a warren. The north wing's hall is crawled under to the strip behind it; the east wing's store has the
 # grain bin under its boards (a pit cannot be dug in the simulation's ground: the bin stands in the footing, 0.7 deep, under a lid).
@@ -282,13 +294,13 @@ N3A = House("n3a", "N3", "s", 72.4, 11.6, name="the great house, north wing", ro
     ("room", 3.0, {"f": "door", "p": "door", "things": [("chest", 0.5, 3.0), ("loom", 1.8, 2.4)]}),
     ("hall", 3.6, {"under": "through", "p": "door", "things": [("table", 1.8, 1.4, {"laid": True})]}),
     ("room", 3.0, {"f": "paper", "p": "low", "hides": [("screen", 0.25, 2.4, 2.7, 3.3, 1.5)], "things": [("bedding", 1.4, 1.5)]}),
-    ("kitchen", 2.6, {"f": "door", "e": "low", "things": [("hearth", 1.3, 2.9), ("brokenbar", 1.3, 0.1)]}),
+    ("kitchen", 2.6, {"f": "door", "e": "low", "roof": "holed", "things": [("hearth", 1.3, 2.9), ("brokenbar", 1.3, 0.1)]}),
 ])
 N3B = House("n3b", "N3", "w", 82.6, 18.0, name="the great house, east wing", rooms=[
     ("room", 3.2, {"f": "door", "p": "door", "things": [("bedding", 1.6, 1.6)]}),
     ("room", 3.2, {"f": "paper", "p": "low", "hides": [("quilts", 0.3, 1.9, 2.3, 3.3, 0.5)]}),
     ("hall", 3.2, {"under": "through", "p": "door"}),
-    ("store", 3.0, {"f": "door", "hides": [("pit", 0.5, 2.3, 1.4, 3.0, 0.7)], "things": [("sacks", 2.5, 0.6)]}),
+    ("store", 3.0, {"f": "door", "scorched": True, "hides": [("sacks", 0.4, 2.4, 1.6, 3.2, 1.0)]}),
 ])
 
 # ---- stretch 2: the market -------------------------------------------------------------------------------------------------------------
@@ -297,8 +309,8 @@ N3B = House("n3b", "N3", "w", 82.6, 18.0, name="the great house, east wing", roo
 # wall to the lane at z 66: the way that never touches the market street.
 yard("M1", n=[(22.71, 25.61, "gate")], s=[(15.6, 16.4, "crawl"), (26.9, 27.7, "crawl")], e=[(55.0, 56.5, "breach")])
 M1A = House("m1a", "M1", "e", 16.45, 45.6, name="the west wing", rooms=[
-    ("kitchen", 2.6, {"f": "door", "p": "low", "things": [("hearth", 1.3, 2.9)]}),
-    ("hall", 3.4, {"under": "through", "p": "door"}),
+    ("kitchen", 2.6, {"f": "door", "p": "low", "roof": "holed", "things": [("hearth", 1.3, 2.9)]}),
+    ("hall", 3.4, {"under": "through", "p": "door", "scorched": True}),
     ("room", 3.0, {"f": "paper", "hides": [("quilts", 0.3, 1.9, 2.3, 3.3, 0.5)], "things": [("chest", 2.5, 3.0)]}),
 ])
 M1B = House("m1b", "M1", "n", 19.6, 58.65, name="the south wing", rooms=[
@@ -312,29 +324,28 @@ M1B = House("m1b", "M1", "n", 19.6, 58.65, name="the south wing", rooms=[
 # yard's south side, its store's low door through the yard's wall to the lane at z 66.
 yard("M2", n=[(37.53, 40.43, "gate")], s=[(46.3, 47.1, "crawl")], w=[(47.0, 48.4, "breach")])
 CELL = (46.5, 49.5, 46.5, 49.5)   # the cellar's inside
-M2R = House("m2r", "M2", "n", 41.2, 45.0, raised=1.2, name="the burnt house with the cellar", rooms=[
+M2R = House("m2r", "M2", "n", 41.2, 45.0, raised=UNDER + 0.1, name="the burnt house with the cellar", rooms=[
     ("kitchen", 2.4, {"burnt": True, "f": "gone", "b": "gone"}),
     ("room", 2.6, {"burnt": True, "f": "gone", "p": "gone"}),
     ("room", 3.6, {"name": "over", "burnt": True, "f": "gone"}),
 ])
 # (the room over the cellar: its solid floor is taken out again and laid as the cellar's walls and its lid)
 ground[:] = [g for g in ground if g["id"] != "m2r-over-floor"]
-_x0, _x1, _z0, _z1 = M2R.room(2)
-TRAP = (CELL[1] - 1.0, CELL[1], CELL[2] + 1.0, CELL[3])   # the trap in the floor, in the cellar's south-east corner
-for n, (a0, a1, b0, b1) in enumerate(((_x0, _x1, _z0, TRAP[2]), (_x0, TRAP[0], TRAP[2], _z1), (TRAP[1], _x1, TRAP[2], _z1))):
-    slab(f"m2r-cellar-lid{n}", a0, a1, b0, b1, 1.1, 1.2, "ash"); ceiling(f"m2r-cellar-roof{n}", a0, a1, b0, b1, 1.1, 1.2)
-wall("m2r-cellar-w", _x0, CELL[0], _z0, _z1, 0, 1.1, "footing"); wall("m2r-cellar-n", CELL[0], _x1, _z0, CELL[2], 0, 1.1, "footing")
-wall("m2r-cellar-s", CELL[0], _x1, CELL[3], _z1, 0, 1.1, "footing")
-run("m2r-cellar-e", "z", CELL[2], CELL[3], CELL[1], _x1, 0, 1.1, [(46.7, 47.5, None, 0.7)], "footing")       # the vent: 0.8 wide, 0.7 high
-for k in range(2): slab(f"m2r-cellar-step{k}", TRAP[0], TRAP[1], CELL[3] - 0.5 * (k + 1), CELL[3] - 0.5 * k, 0, 0.8 - 0.4 * k, "stone")
-hides.append({"id": "hide1", "house": "m2r", "kind": "cellar", "rest": True, "at": [r((CELL[0] + CELL[1]) / 2), r((CELL[2] + CELL[3]) / 2)], "size": [r(CELL[1] - CELL[0]), r(CELL[3] - CELL[2])], "y": [0, 1.1], "from": [r(CELL[1] - 0.5), r(CELL[3] - 0.75)]})
-M2R.openings += [{"id": "m2r-trap", "at": [r(CELL[1] - 0.5), r(CELL[3] - 0.75)], "y": 1.2, "width": 1.0, "high": None, "kind": "pit"}, {"id": "m2r-vent", "at": [r(_x1), 47.1], "y": 0, "width": 0.8, "high": 0.7, "kind": "crawl"}]
-embers("m2r-bed-a", *M2R.mid(2.4, 5.0, MARU, M2R.D), 1.4, [2.2, 2.4], reach=6.0, lit=0.5)       # the coals over the cellar's west wall keep the cold off it
+_x0, _x1, _z0, _z1 = M2R.room(2); _lid = UNDER + 0.1
+TRAP = (CELL[1] - 1.0, CELL[1], CELL[2] + 0.9, CELL[3])   # the trap in the floor, in the cellar's south-east corner
+for n, (a0, a1, b0, b1) in enumerate(((_x0, _x1, _z0, TRAP[2]), (_x0, TRAP[0], TRAP[2], _z1), (TRAP[1], _x1, TRAP[2], _z1))): slab(f"m2r-cellar-lid{n}", a0, a1, b0, b1, UNDER, _lid, "ash")
+wall("m2r-cellar-w", _x0, CELL[0], _z0, _z1, 0, UNDER, "footing"); wall("m2r-cellar-n", CELL[0], _x1, _z0, CELL[2], 0, UNDER, "footing")
+wall("m2r-cellar-s", CELL[0], _x1, CELL[3], _z1, 0, UNDER, "footing")
+run("m2r-cellar-e", "z", CELL[2], CELL[3], CELL[1], _x1, 0, UNDER, [(46.65, 47.55, None, None)], "footing")       # its door low in the footing's east side: 0.9 wide, the cellar's height
+for k in range(2): slab(f"m2r-cellar-step{k}", TRAP[0], TRAP[1], CELL[3] - 0.7 * (k + 1), CELL[3] - 0.7 * k, 0, _lid * (2 - k) / 3, "stone")
+hides.append({"id": "hide1", "house": "m2r", "kind": "cellar", "rest": True, "at": [r((CELL[0] + CELL[1]) / 2), r((CELL[2] + CELL[3]) / 2)], "size": [r(CELL[1] - CELL[0]), r(CELL[3] - CELL[2])], "y": [0, UNDER], "from": [r(CELL[1] - 0.5), r(CELL[3] - 0.75)]})
+M2R.openings += [{"id": "m2r-trap", "at": [r(CELL[1] - 0.5), r(CELL[3] - 1.0)], "y": _lid, "width": 1.0, "high": None, "kind": "pit"}, {"id": "m2r-door", "at": [r(_x1), 47.1], "y": 0, "width": 0.9, "high": UNDER, "kind": "crawl"}]
+embers("m2r-bed-a", *M2R.mid(2.4, 5.0, MARU, M2R.D), UNDER + 0.3, [2.2, 2.4], reach=6.0, lit=0.5)       # the coals over the cellar's west wall keep the cold off it
 embers("m2r-bed-b", *M2R.mid(0.2, 2.2, MARU + 0.4, M2R.D - 0.4), 0.2, [1.6, 2.0], reach=4.5, lit=0.4)
 M2H = House("m2h", "M2", "n", 36.4, 58.65, name="the south wing", rooms=[
     ("kitchen", 2.6, {"f": "door", "p": "low", "things": [("hearth", 1.3, 2.9)]}),
     ("room", 3.0, {"f": "door", "p": "door", "hides": [("quilts", 0.3, 1.9, 2.3, 3.3, 0.5)]}),
-    ("hall", 3.4, {"under": None, "p": "door"}),
+    ("hall", 3.4, {"under": None, "p": "door", "roof": "holed"}),
     ("store", 2.6, {"f": "door", "b": "low", "hides": [("jars", 0.3, 2.2, 1.9, 3.3, 1.1)]}),
 ])
 
@@ -344,7 +355,8 @@ M3R = House("m3r", "M3", "w", 82.6, 45.0, name="the burnt house", rooms=[("room"
 embers("m3r-bed", *M3R.mid(0.4, 5.6, MARU, M3R.D), FLOOR + 0.2, [3.0, 4.6], reach=6.5, lit=0.5)
 M3H = House("m3h", "M3", "n", 72.4, 58.65, name="the house", rooms=[
     ("kitchen", 2.6, {"f": "door", "p": "low"}), ("room", 3.0, {"f": "paper", "p": "door", "hides": [("screen", 0.25, 2.4, 2.7, 3.3, 1.5)]}),
-    ("hall", 3.2, {"under": None, "p": "door"}), ("store", 2.6, {"f": "door", "b": "low", "hides": [("straw", 0.3, 2.2, 1.9, 3.3, 0.9)]})])
+    ("hall", 3.2, {"under": None, "p": "door", "scorched": True}), ("store", 2.6, {"burnt": True, "f": "gone", "b": "low"})])
+embers("m3h-store-bed", *M3H.mid(9.0, 11.2, MARU + 0.4, M3H.D - 0.4), 0.2, [1.6, 2.2], reach=4.0, lit=0.4)
 
 # L1: two yards back to back. From the lane at z 66 into the north one by M1's way; over the jar terrace where the two back walls are down
 # to 0.8 into the south one, whose house was not touched: dark, a table still laid; out by its gate onto the lane at z 99.
@@ -355,7 +367,7 @@ slab("l1a-jar-terrace", 25.6, 29.4, 80.2, 81.95, -0.3, 0.4, "stone"); slab("l1b-
 piece("jars", "l1a-jars", at=[27.5, 81.0], size=[3.6, 1.5], y=0.4, count=11, broken=2)
 hides.append({"id": "l1a-jars", "house": "l1a", "kind": "jars", "at": [26.0, 81.0], "size": [0.8, 1.5], "y": [0.4, 1.5], "from": [27.4, 79.6]})
 L1A = House("l1a", "L1a", "n", 17.0, 73.4, name="the house with the jar terrace", rooms=[
-    ("kitchen", 2.6, {"f": "door", "p": "low", "b": "low"}), ("hall", 3.4, {"under": "through", "p": "door"}), ("room", 3.0, {"f": "door", "hides": [("quilts", 0.3, 1.9, 2.3, 3.3, 0.5)]})])
+    ("kitchen", 2.6, {"f": "door", "p": "low", "b": "low"}), ("hall", 3.4, {"under": "through", "p": "door"}), ("room", 3.0, {"f": "door", "roof": "holed", "hides": [("quilts", 0.3, 1.9, 2.3, 3.3, 0.5)]})])
 L1B = House("l1b", "L1b", "s", 16.6, 84.6, name="the untouched house", rooms=[
     ("room", 3.0, {"f": "paper", "p": "door", "things": [("bedding", 1.5, 1.6), ("childshoes", 2.4, 0.4)]}),
     ("hall", 3.4, {"under": None, "p": "door", "things": [("table", 1.7, 1.3, {"laid": True}), ("loom", 2.6, 2.6)]}),
@@ -385,7 +397,7 @@ WAYS.append({"id": "l2-roof", "yard": "L2a-L2b", "at": [44.7, 82.5], "width": 3.
 yard("L3a", n=[(82.91, 84.61, "gate")], w=[(75.0, 76.4, "breach")], s=[(73.0, 75.0, "low")])
 yard("L3b", n=[(73.0, 75.0, "low")], s=[(72.58, 74.28, "gate")])
 slab("l3-wall-low", 73.0, 75.0, 81.95, 83.05, -1, 0.8, "rubble"); slab("l3a-rubble", 72.8, 75.2, 81.0, 81.95, -0.3, 0.4, "rubble"); slab("l3b-rubble", 72.8, 75.2, 83.05, 84.0, -0.3, 0.4, "rubble")
-L3A = House("l3a", "L3a", "w", 82.6, 70.0, name="the house", rooms=[("kitchen", 2.6, {"f": "door", "p": "low"}), ("room", 3.0, {"f": "door", "p": "door", "hides": [("quilts", 0.3, 1.9, 2.3, 3.3, 0.5)]}), ("hall", 3.2, {"under": "through"})])
+L3A = House("l3a", "L3a", "w", 82.6, 70.0, name="the house", rooms=[("kitchen", 2.6, {"burnt": True, "f": "gone", "p": "low"}), ("room", 3.0, {"f": "door", "p": "door", "hides": [("quilts", 0.3, 1.9, 2.3, 3.3, 0.5)]}), ("hall", 3.2, {"under": "through"})])
 L3B = House("l3b", "L3b", "n", 76.5, 90.0, name="the burnt house", rooms=[("room", 3.0, {"burnt": True, "f": "gone", "p": "gone"}), ("room", 3.0, {"burnt": True, "f": "gone", "p": "gone"}), ("kitchen", 2.6, {"burnt": True, "f": "gone", "b": "gone"})])
 embers("l3b-bed", *L3B.mid(0.4, 5.6, MARU, L3B.D), FLOOR + 0.2, [4.6, 2.8], reach=6.5, lit=0.5)
 
@@ -398,9 +410,83 @@ yard("R1", n=[(23.31, 25.01, "gate")], w=[(110.0, 111.4, "breach")], s=[(19.4, 2
 R1 = House("r1", "R1", "n", 18.4, 114.6, name="the house by the alley", rooms=[
     ("kitchen", 2.8, {"f": "door", "p": "low", "b": "low", "things": [("hearth", 1.4, 2.9)]}),
     ("room", 3.0, {"f": "door", "p": "door", "hides": [("quilts", 0.3, 1.9, 2.3, 3.3, 0.5)]}),
-    ("hall", 3.6, {"under": "through", "things": [("table", 1.8, 1.4, {"laid": True})]})])
+    ("hall", 3.6, {"under": "through", "roof": "holed", "scorched": True, "things": [("table", 1.8, 1.4, {"laid": True})]})])
 yard("R3", n=[(84.34, 86.04, "gate")], w=[(108.0, 109.4, "breach")])
-R3 = House("r3", "R3", "n", 74.0, 114.6, name="the house", rooms=[("kitchen", 2.6, {"f": "door", "p": "low"}), ("hall", 3.4, {"under": None, "p": "door"}), ("room", 3.0, {"f": "paper", "hides": [("screen", 0.25, 2.4, 2.7, 3.3, 1.5)]})])
+R3 = House("r3", "R3", "n", 74.0, 114.6, name="the house", rooms=[("kitchen", 2.6, {"f": "door", "p": "low"}), ("hall", 3.4, {"under": None, "p": "door"}), ("room", 3.0, {"burnt": True, "f": "gone"})])
+embers("r3-room-bed", *R3.mid(6.4, 8.6, MARU + 0.4, R3.D - 0.4), FLOOR + 0.2, [1.8, 2.4], reach=4.5, lit=0.4)
+
+# R2, the river pavilion: on posts, its dark floor 1.5 over the ground, ice under it (the second hiding place). The town's own stands on a
+# solid terrace and goes out with its yard; this one's floor is boards on sixteen posts, its stair on the north, the yard as it was.
+yard("R2", n=[(39.51, 41.21, "gate")], w=[(116.0, 117.4, "breach")])
+PAV = (37.0, 48.4, 107.8, 118.6); PAVH = 1.5
+slab("r2-pavilion-floor", *PAV, PAVH, PAVH + 0.15, "boards")
+slab("r2-pavilion-ice", PAV[0] + 0.3, PAV[1] - 0.3, PAV[2] + 0.3, PAV[3] - 0.3, -0.3, 0.02, "ice")
+for i in range(4):
+    for j in range(4):
+        px, pz = PAV[0] + 0.3 + (PAV[1] - PAV[0] - 0.6) * i / 3, PAV[2] + 0.3 + (PAV[3] - PAV[2] - 0.6) * j / 3
+        wall(f"r2-pavilion-post{i}{j}", px - 0.18, px + 0.18, pz - 0.18, pz + 0.18, 0, PAVH + 3.2, "post")
+for k in range(3): slab(f"r2-pavilion-step{k}", 39.6, 41.2, PAV[2] - 0.45 * (3 - k), PAV[2] - 0.45 * (2 - k), -0.3, PAVH * (k + 1) / 4, "stone")
+slab("r2-pavilion-loft", *PAV, PAVH + 3.2, PAVH + 3.35, "loft")
+piece("pavilion", "r2-pavilion", at=[r((PAV[0] + PAV[1]) / 2), r((PAV[2] + PAV[3]) / 2)], size=[r(PAV[1] - PAV[0]), r(PAV[3] - PAV[2])], y=[PAVH, PAVH + 3.2])
+hides.append({"id": "hide2", "house": "r2", "kind": "maru", "rest": True, "at": [r((PAV[0] + PAV[1]) / 2), r((PAV[2] + PAV[3]) / 2)], "size": [r(PAV[1] - PAV[0]), r(PAV[3] - PAV[2])], "y": [0, PAVH], "from": [40.4, 106.5]})
+noise.append({"name": "ice", "at": [r((PAV[0] + PAV[1]) / 2), r((PAV[2] + PAV[3]) / 2)], "size": [r(PAV[1] - PAV[0]), r(PAV[3] - PAV[2])], "y": [-0.5, PAVH], "loud": 1.3})
+houses.append({"id": "r2", "name": "the river pavilion", "yard": "R2", "state": "whole", "front": "n", "at": [r((PAV[0] + PAV[1]) / 2), r((PAV[2] + PAV[3]) / 2)], "size": [r(PAV[1] - PAV[0]), r(PAV[3] - PAV[2])], "floor": PAVH,
+               "openings": [{"id": "r2-under", "at": [r((PAV[0] + PAV[1]) / 2), PAV[2]], "y": 0, "width": r(PAV[1] - PAV[0]), "high": PAVH, "kind": "crawl"}, {"id": "r2-stair", "at": [40.4, PAV[2]], "y": PAVH, "width": 1.6, "high": None, "kind": "open"}]})
+
+# ---- what stands in the yards and lies in the lanes: so that the way across is a choice --------------------------------------------------
+
+def thing(kind, id, x, z, sx, sz, high, style, solid="wall", **more):
+    """A thing in a yard as the simulation has it (a block to go round, or steps to go over) and as it is drawn (a dress piece of its kind)."""
+    if solid == "wall": wall(id, x - sx / 2, x + sx / 2, z - sz / 2, z + sz / 2, -0.3, high, style)
+    elif solid == "slab": slab(id, x - sx / 2, x + sx / 2, z - sz / 2, z + sz / 2, -0.3, high, style)
+    piece(kind, id, at=[r(x), r(z)], size=[sx, sz], y=[0, high], **more)
+def woodpile(id, x, z, along="x", n=2):   # split logs stacked: two steps of 0.4, to sit behind or step up
+    for k in range(n):
+        dx, dz = (0.7 * k, 0) if along == "x" else (0, 0.7 * k)
+        slab(f"{id}-{k}", x + dx - 0.35 - (0.6 if along == "z" else 0), x + dx + 0.35 + (0.6 if along == "z" else 0), z + dz - 0.35 - (0.6 if along == "x" else 0), z + dz + 0.35 + (0.6 if along == "x" else 0), -0.3, 0.4 * (k + 1), "wood")
+    piece("woodpile", id, at=[r(x), r(z)], along=along, steps=n)
+def terrace(id, x, z, sx, sz, count, broken=0):
+    slab(id, x - sx / 2, x + sx / 2, z - sz / 2, z + sz / 2, -0.3, 0.4, "stone"); piece("jars", id + "-jars", at=[r(x), r(z)], size=[sx - 0.4, sz - 0.4], y=0.4, count=count, broken=broken)
+    hides.append({"id": id, "house": id.split("-")[0], "kind": "jars", "at": [r(x), r(z)], "size": [sx, sz], "y": [0.4, 1.5], "from": [r(x), r(z - sz / 2 - 1.2)]})
+def drift(id, x, z, sx, sz): slab(id, x - sx / 2, x + sx / 2, z - sz / 2, z + sz / 2, -0.3, 0.3, "snow"); piece("drift", id, at=[r(x), r(z)], size=[sx, sz], y=[0, 0.3])
+def block(id, x0, x1, z0, z1, high, what):
+    """A lane shut: a wall fallen across it and what burned there. Nobody climbs it (its face is over a step), so the way is through a house."""
+    wall(id, x0, x1, z0, z1, -0.3, high, "rubble"); piece("fallenwall", id, at=[r((x0 + x1) / 2), r((z0 + z1) / 2)], size=[r(x1 - x0), r(z1 - z0)], y=[0, high], what=what)
+    noise.append({"name": "rubble", "at": [r((x0 + x1) / 2), r((z0 + z1) / 2)], "size": [r(x1 - x0 + 1.5), r(z1 - z0 + 1.5)], "loud": 1.4})
+    WAYS.append({"id": id, "yard": "lane", "at": [r((x0 + x1) / 2), r((z0 + z1) / 2)], "width": 0, "kind": "shut"})
+
+# N1
+thing("well", "n1-well", 19.2, 14.5, 1.3, 1.3, 0.8, "stone"); woodpile("n1-wood", 16.4, 22.5, "z"); thing("tree", "n1-tree", 27.5, 14.0, 0.45, 0.45, 5.0, "trunk", burnt="east")
+thing("rack", "n1-rack", 21.0, 19.5, 3.2, 0.15, 1.7, "rack"); drift("n1-drift", 16.3, 12.0, 1.4, 2.6); thing("cart", "n1-cart", 27.6, 18.6, 1.3, 2.6, 1.0, "wood", burnt=True)
+# N2
+terrace("n2-jarterrace", 38.2, 13.0, 3.6, 2.2, 9, 4); thing("shed", "n2-shed", 43.0, 29.4, 3.4, 2.2, 1.1, "burnt", fallen=True); thing("dung", "n2-dung", 36.9, 30.2, 2.0, 1.6, 0.4, "earth", "slab")
+thing("tree", "n2-tree", 44.2, 12.6, 0.5, 0.5, 6.0, "trunk", burnt="south"); woodpile("n2-wood", 44.6, 26.6, "x"); drift("n2-drift", 49.8, 13.5, 1.6, 4.0)
+# N3
+thing("well", "n3-well", 76.5, 22.0, 1.3, 1.3, 0.8, "stone"); terrace("n3-jarterrace", 73.6, 27.5, 3.0, 4.0, 14, 2); thing("rack", "n3-rack", 78.5, 26.0, 0.15, 3.6, 1.7, "rack"); thing("cart", "n3-cart", 79.2, 18.6, 2.6, 1.3, 1.0, "wood"); woodpile("n3-wood", 80.6, 30.4, "x")
+# M1, M2, M3
+thing("well", "m1-well", 26.5, 47.5, 1.3, 1.3, 0.8, "stone"); terrace("m1-jarterrace", 28.4, 52.0, 2.6, 3.2, 8); thing("rack", "m1-rack", 24.5, 54.0, 3.0, 0.15, 1.7, "rack"); woodpile("m1-wood", 16.5, 59.5, "z"); drift("m1-drift", 29.6, 45.0, 1.6, 2.4)
+thing("cart", "m2-cart", 38.6, 50.0, 1.3, 2.6, 1.0, "wood", burnt=True); thing("tree", "m2-tree", 37.4, 55.4, 0.5, 0.5, 5.5, "trunk", burnt="north"); thing("shed", "m2-shed", 48.6, 55.2, 3.0, 2.4, 1.1, "burnt", fallen=True); terrace("m2-jarterrace", 40.4, 56.6, 3.0, 2.0, 7, 3)
+thing("well", "m3-well", 76.0, 51.0, 1.3, 1.3, 0.8, "stone"); woodpile("m3-wood", 73.0, 56.0, "z"); thing("rack", "m3-rack", 79.0, 48.0, 0.15, 3.4, 1.7, "rack"); drift("m3-drift", 72.2, 45.2, 1.6, 3.0)
+# L1, L2, L3
+thing("well", "l1a-well", 27.6, 71.2, 1.3, 1.3, 0.8, "stone"); woodpile("l1a-wood", 16.4, 70.6, "z"); thing("tree", "l1b-tree", 28.2, 92.0, 0.5, 0.5, 6.0, "trunk"); thing("rack", "l1b-rack", 21.0, 91.6, 3.4, 0.15, 1.7, "rack"); terrace("l1b-jarterrace", 17.2, 93.6, 2.4, 3.0, 9)
+thing("cart", "l2a-cart", 46.0, 71.4, 2.6, 1.3, 1.0, "wood"); terrace("l2a-jarterrace", 49.2, 74.4, 2.2, 3.0, 8, 1); thing("dung", "l2b-dung", 49.4, 94.6, 2.0, 2.0, 0.4, "earth", "slab"); thing("well", "l2b-well", 38.0, 92.6, 1.3, 1.3, 0.8, "stone"); drift("l2b-drift", 36.3, 89.5, 1.4, 3.6)
+thing("tree", "l3a-tree", 74.6, 72.0, 0.5, 0.5, 5.5, "trunk", burnt="south"); woodpile("l3a-wood", 79.6, 80.4, "x"); thing("cart", "l3b-cart", 73.6, 93.0, 1.3, 2.6, 1.0, "wood", burnt=True); thing("well", "l3b-well", 85.0, 86.0, 1.3, 1.3, 0.8, "stone")
+# R1, R2, R3
+thing("rack", "r1-rack", 22.0, 108.0, 3.6, 0.15, 1.7, "rack"); terrace("r1-jarterrace", 28.6, 110.0, 2.6, 3.4, 10, 2); woodpile("r1-wood", 16.4, 105.0, "z"); thing("boat", "r1-boat", 20.0, 112.4, 4.2, 1.3, 0.6, "wood"); drift("r1-drift", 29.8, 103.0, 1.4, 2.6)
+thing("tree", "r2-tree", 49.4, 104.0, 0.55, 0.55, 7.0, "trunk"); thing("tree", "r2-tree-b", 36.6, 119.4, 0.5, 0.5, 6.0, "trunk"); drift("r2-drift", 44.0, 119.9, 5.0, 1.2)
+thing("well", "r3-well", 80.0, 106.0, 1.3, 1.3, 0.8, "stone"); woodpile("r3-wood", 72.2, 110.0, "z"); thing("rack", "r3-rack", 77.0, 110.0, 3.4, 0.15, 1.7, "rack")
+
+# The grid broken. The lane under the south wall is shut east of the drain where N2's wall and a cart burned and fell: to Hamgumun from the
+# west one goes through N2 (the breach, the yard, the whole house, its store's low door, which opens east of the fall) or round by the
+# broad street. The lane at x 33 is shut between M1 and M2: south from the lane at z 42 one goes through a yard.
+block("lane-z33-fall", 41.0, 43.2, 31.95, 36.2, 1.6, "yard wall, cart, roof timbers"); embers("lane-z33-fall-bed", 42.1, 33.8, 0.5, [1.4, 1.6], reach=3.5, lit=0.35, reek=0.6)
+block("lane-x33-fall", 30.95, 35.05, 51.0, 53.0, 1.6, "two yard walls leaning on each other")
+block("lane-z66-fall", 57.0, 58.6, 63.95, 68.05, 1.5, "a shop front down across the lane's mouth")   # the lane at z 66 does not open on the market street's fire
+
+# Beyond the quarter: the glow of other burnt blocks under the pall, to the horizon (no flame seen; for the air's maker)
+# (bearing: degrees from +x toward +z, the town's own; width degrees; strength 0..1)
+for k, (bearing, width, strength) in enumerate(((20, 20, 0.6), (75, 25, 1.0), (110, 18, 0.5), (160, 26, 0.8), (300, 18, 0.4))):
+    piece("farglow", f"farglow{k}", bearing=bearing, width=width, strength=strength)
 
 # ---- the smoke: low between the walls, over every bed and down the wind from it (the town's wind blows to the south-east) ---------------
 
