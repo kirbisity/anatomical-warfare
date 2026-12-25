@@ -1,6 +1,6 @@
 """The Ming and the Qing men's pictures in the portrait sheets, from the player's own drawing (12-23: the sheets were baked through the web page, whose Ming dress is the old one).
 
-python ming-cards.py STILLS [--sheet OUT.jpg] [--write]
+python ming-cards.py STILLS [--sheet OUT.jpg] [--write] [--light 0.8] [--skip NAME,NAME]
 STILLS: the folder of a player run with -hacsWalk cards at 2560x1440 (card-NAME-plain.png). Without --write nothing in the project changes; --sheet draws old beside new.
 A rank of an army has only a small cell: it takes the picture of the roster man or set in the same dress (RANKS).
 """
@@ -20,12 +20,12 @@ RANKS = {'rank:ming/elite': 'mingGuandao', 'rank:ming/brigandine': 'mingBrigSpea
          'rank:banners/banner': 'bannerSpear', 'rank:banners/bayaraFoot': 'rank-bayaraFoot'}
 
 # the field's low sun burns a man alone against the dark: his light brought down (linear), and the ground behind him the sheets' own
-LIGHT, GROUND = 0.42, np.array([26, 31, 44]) / 255
+LIGHT, GROUND = float(sys.argv[sys.argv.index('--light') + 1]) if '--light' in sys.argv else 0.8, np.array([26, 31, 44]) / 255
 
 def toned(im):
     c = np.asarray(im).astype(float) / 255
     behind = np.median(np.concatenate([c[:, 900:940], c[:, 1620:1660]]).reshape(-1, 3), axis=0)   # (either side of him, inside the picture's edges)
-    man = np.clip((np.abs(c - behind).max(axis=2, keepdims=True) - 0.03) / 0.09, 0, 1)
+    man = np.clip((np.abs(c - behind).max(axis=2, keepdims=True) - 0.018) / 0.03, 0, 1)
     low = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4) * LIGHT
     c = np.where(low <= 0.0031308, low * 12.92, 1.055 * np.maximum(low, 1e-9) ** (1 / 2.4) - 0.055)
     return Image.fromarray((np.clip(c * man + GROUND * (1 - man), 0, 1) * 255).round().astype('uint8'))
@@ -43,7 +43,9 @@ sets = json.load(open(os.path.join(HERE, 'sets.json'), encoding='utf8'))
 jobs = [(m, m) for m in MEN] + [('set:' + s, 'set-' + s.replace('/', '-')) for s in SETS] + list(RANKS.items())
 sheets = {n: (Image.open(os.path.join(HERE, n + '.png')), i) for n, i in (('small', index['small']), ('card', index['card']), ('sets', sets))}
 pairs = []
+skip = sys.argv[sys.argv.index('--skip') + 1].split(',') if '--skip' in sys.argv else []   # (men whose old picture stays)
 for key, name in jobs:
+    if name in skip: continue
     new = picture(name)
     for n, (sheet, i) in sheets.items():
         if key not in i['keys']: continue
