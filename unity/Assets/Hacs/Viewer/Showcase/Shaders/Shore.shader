@@ -5,9 +5,13 @@
 // What stands in the band and is thin (a shin, a spear, a post under half a metre: the frame's depth falls away on both sides of it) is wet and
 // dark as the rest but carries no foam and no mirror. The face read from the depth is lvl over each triangle of a low rock: it is broken by a grain
 // of the rock's size before any light is reckoned, and the mirror shows only where the ground is near level (sand, a ledge); steep rock has a dull sheen.
+// Foam (HacsFoam.hlsl, the sea's own) is a net reckoned by the water's height over the ground, never by the ground's slope (a triangle's slope cut it
+// in straight steps): a rim at the front, a lace behind it whose holes open as the wave drains; none on what is steeper than some forty degrees
+// (a rock's side, a hull, a wall: wet, not white). Where the sea has its map (PlaceSea) the swash is the breaker's own wave, arriving with its crest.
 //   _Shore: x the still water's level (world y, m), y the biggest wave's run-up (m), z the swell's clock (periods gone by), w its period (s)
 //   _Shore2: x the wet line (world y), y the sea's wind (0 calm .. 1 storm), z the damp band over the wet line (m), w how far from the eye it is drawn (m)
-//   _Shore3: x, y how much of its light wet sand and wet rock lose, z the rain falling (0..1)
+//   _Shore3: x, y how much of its light wet sand and wet rock lose, z the rain falling (0..1), w how much of a mirror the film is here (sand 1, rock less)
+//   _ShoreWay: xy the wind's way over the ground (the foam is drawn out along it)
 Shader "Hacs/Showcase/Shore"
 {
     Properties
@@ -43,7 +47,10 @@ Shader "Hacs/Showcase/Shore"
             float4 _Shore;
             float4 _Shore2;
             float4 _Shore3;
+            float4 _ShoreWay;
             CBUFFER_END
+
+            #include "HacsFoam.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; };
@@ -115,48 +122,56 @@ Shader "Hacs/Showcase/Shore"
                 float gapB = LinearEyeDepth(SampleSceneDepth(uv - aside), _ZBufferParams) - eyeDepth;
                 float thin = smoothstep(0.12, 0.3, min(gapA, gapB));
 
-                // the wave at this stretch of shore (ShoreRules.Phase, Amplitude)
+                // the wave at this stretch of shore: the sea's own where it has a map (the crest's arrival at the water before this ground), else ShoreRules.Phase, Amplitude
+                float wind = saturate(_Shore2.y);
                 float phase = _Shore.z + 0.35 * sin(at.x * 0.031 + at.z * 0.017) + 0.25 * sin(at.x * -0.013 + at.z * 0.027 + 1.7);
+                float mapped = step(0.5, _SeaMapAt.w);
+                if (mapped > 0.5)
+                    phase = _SeaClock.x - SAMPLE_TEXTURE2D_LOD(_SeaMap, sampler_SeaMap, (at.xz - _SeaMapAt.xy) * _SeaMapAt.z + 0.5, 0).r / max(_SeaClock.w, 0.1);
                 float wave = floor(phase), through = phase - wave;
-                float amplitude = 0.62 + 0.38 * sin(wave * 2.4 + at.x * 0.011 + at.z * 0.007);
+                float amplitude = mapped > 0.5 ? SeaShare(wave) : 0.62 + 0.38 * sin(wave * 2.4 + at.x * 0.011 + at.z * 0.007);
                 float reach = max(_Shore.y * amplitude, 1e-3);
-                // (its front ragged: tongues a metre or two wide, each wave its own, and a finer fray)
-                float rag = (Noise(at.xz * 0.6 + wave * 7.3) - 0.5) * 0.5 + (Noise(at.xz * 3.1 + wave * 1.9) - 0.5) * 0.14;
+                // (its front in lobes half a metre to two metres wide, each wave its own; a storm's front is straighter)
+                float2 lobes = FoamTurn(at.xz, 0.7);
+                float rag = (FoamNoise(lobes * 0.55 + float2(wave * 7.3, 0.0)) * 0.55 + FoamNoise(lobes * 1.7 + float2(-wave * 1.9, 4.0)) * 0.22) * (1.0 - 0.45 * wind);
                 float level = ShoreLevel(through);
                 float now = reach * saturate(level * (1.0 + rag));
                 float under = now - h;
-                float covered = step(0.0, under) * step(0.004, now);
-                // how far behind the front along the ground (m)
-                float run = max(under, 0.0) / max(steep, 0.03);
-                float wind = saturate(_Shore2.y);
+                float covered = smoothstep(0.0, 0.006, under) * step(0.004, now);
                 float back = saturate((through - SHORE_UPRUSH) / (1.0 - SHORE_UPRUSH));
-                float rising = step(through, SHORE_UPRUSH);
 
-                // foam: a line at the front, 5 to 20 cm of it, that breaks up soon after the wave turns; behind it a lace whose holes grow as it thins
-                float thick = 0.05 + 0.15 * wind;
-                float fray = Noise(at.xz * 7.0 + wave * 3.0);
-                float front = covered * (1.0 - smoothstep(thick * 0.4, thick * (0.8 + 0.6 * fray), run)) * lerp(saturate(1.0 - back * 3.0) * smoothstep(0.25 + back, 0.5 + back, fray + 0.3), 1.0, rising);
-                float web = Noise(at.xz * 2.1 + float2(0.0, _Shore.z * 0.7)) * 0.6 + Noise(at.xz * 6.3 - _Shore.z * 0.5) * 0.4;
-                float behind = saturate(1.0 - run / (1.2 + 3.5 * wind));
-                float lace = covered * smoothstep(0.42 + 0.4 * back, 0.6 + 0.4 * back, web + 0.3 * behind) * (1.0 - back * back) * (0.45 + 0.55 * wind + 0.3 * behind);
-                // (on a wall the water is thrown and runs down in white streaks; no lace hangs there)
-                float foam = saturate(max(front, lace * lerp(0.5, 1.0, saturate(up * 2.0)))) * (1.0 - thin);
+                // foam: a rim at the front, a hand to a forearm of ground wide, breaking up soon after the wave turns; behind it a lace that thins with the
+                // water's depth over the ground and with the time since the wave turned
+                float rimHigh = (0.012 + 0.03 * wind) * (1.0 + 0.6 * rag);
+                float rim = (1.0 - smoothstep(rimHigh * 0.5, rimHigh * 1.6, under)) * (1.0 - 0.75 * smoothstep(0.15, 0.7, back));
+                float behind = exp(-max(under, 0.0) / (0.07 + 0.18 * wind));
+                float fullness = max(rim, (0.34 + 0.3 * wind) * behind * pow(1.0 - back, 0.7) + 0.12 * wind);
+                float2 way = dot(_ShoreWay.xy, _ShoreWay.xy) > 1e-4 ? normalize(_ShoreWay.xy) : float2(0.8, 0.6);
+                float foam = 0.0;
+                // (none on what is steeper than some forty degrees, none on a thin thing; never a closed white: grey-white and thin, more of it in a storm)
+                float lies = covered * smoothstep(0.70, 0.82, up) * (1.0 - thin);
+                if (lies > 0.01)
+                {
+                    float net = FoamLace(at.xz, way, 1.0 + 0.5 * wind, _Shore.z * _Shore.w * 0.25, fullness, 0.45);
+                    foam = saturate(max(net, rim * 0.55 * (1.0 - back))) * lies * (0.62 + 0.3 * wind);
+                }
 
                 // wet: to the wet line and fading out over the damp band above it, its edge ragged
-                float edge = (Noise(at.xz * 1.3 + 11.0) - 0.5) * 0.3 + (Noise(at.xz * 5.7 + 3.0) - 0.5) * 0.08;
-                float wet = 1.0 - smoothstep(markH - 0.04 + edge, markH + max(_Shore2.z, 0.05) + edge, h);
+                float edge = FoamNoise(at.xz * 0.9 + float2(11.0, 0.0)) * 0.05 + FoamNoise(at.xz * 4.1 + float2(3.0, 0.0)) * 0.016;
+                float wet = 1.0 - smoothstep(markH - 0.01 + edge, markH + max(_Shore2.z, 0.035) + edge, h);
                 // the film: under the swash, and for some seconds on what it has just left (a mirror, then dark and dull); rain keeps a film everywhere
                 float hn = saturate(h / reach);
                 float left = SHORE_UPRUSH + (1.0 - SHORE_UPRUSH) * (1.0 - pow(hn, 0.6667));
                 float since = (through > left ? through - left : through + 1.0 - left) * _Shore.w;
                 since = h > reach ? 30.0 : since;
-                float film = max(covered, wet * exp(-since / 3.5) * saturate(1.5 - steep));
+                float film = max(covered * lvl, wet * exp(-since / 3.5) * saturate(1.5 - steep));
                 film = max(film, wet * 0.5 * saturate(_Shore3.z * 2.0));
 
                 // what it does to the light: the wet ground loses a share of its own (sand little, rock half), the film mirrors sky and sun, the foam is white in the day's light
                 float dark = wet * lerp(_Shore3.x, _Shore3.y, saturate(faceSteep * 0.7)) * (1.0 - 0.3 * film * lvl);
                 float nv = saturate(dot(face, v));
-                float fresnel = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
+                // (the face is read from the depth: looked along it is not to be trusted, and a low rock lay under white plates. No more than 0.6, and none at the very graze)
+                float fresnel = min(0.02 + 0.98 * pow(1.0 - nv, 5.0), 0.6) * smoothstep(0.04, 0.22, nv);
                 float3 r = reflect(-v, face);
                 // (level and under a film: a mirror; steep rock: rough, a sheen)
                 float rough = lerp(lerp(0.75, 0.5, film), lerp(0.35, 0.06, film), lvl);
@@ -166,8 +181,8 @@ Shader "Hacs/Showcase/Shore"
                 half shade = sun.shadowAttenuation * sun.distanceAttenuation;
                 float3 halfway = normalize(sun.direction + v);
                 float glint = pow(saturate(dot(face, halfway)), lerp(lerp(10.0, 48.0, film), lerp(40.0, 400.0, film), lvl)) * lerp(lerp(0.15, 0.7, film), lerp(0.4, 6.0, film), lvl);
-                half3 mirror = (sky * fresnel + sun.color * (shade * glint * (0.04 + fresnel))) * max(film * lerp(0.35, 1.0, lvl), wet * 0.3) * (1.0 - 0.8 * thin);
-                half3 foamLit = _ShoreFoam.rgb * (SampleSH(half3(0, 1, 0)) + sun.color * (saturate(dot(face, sun.direction) * 0.8 + 0.2) * shade));
+                half3 mirror = (sky * fresnel + sun.color * (shade * glint * (0.04 + fresnel))) * max(film * lerp(0.35, 1.0, lvl), wet * 0.3) * (1.0 - 0.8 * thin) * _Shore3.w;
+                half3 foamLit = FoamLight(_ShoreFoam.rgb, SampleSH(half3(0, 1, 0)) + sun.color * (saturate(sun.direction.y * 0.8 + 0.2) * shade));
 
                 float take = 1.0 - (1.0 - dark) * (1.0 - foam);
                 half3 add = mirror * (1.0 - foam) + foamLit * foam;

@@ -46,6 +46,12 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The spray: the wind it starts at, bursts a second at a full storm, how high it is thrown (m/s), its size (m), its light (the foam's white times this), on or off.</summary>
         public static float SprayFrom = 0.4f, SprayRate = 2.6f, SprayUp = 9f, SpraySize = 1.3f, SprayLight = 1f, SprayNear = 75f;
         public static bool Spray = true;
+        /// <summary>The breakers (Fx.SeaMap, HacsFoam.hlsl): long crests that rise with the floor, break where they are too tall for their water and leave foam
+        /// that ages; off: the sea as it was, the shore's swash by its own clock. The map's size (m) and points a side; how far from the place's middle
+        /// the sheet's corners stand <see cref="FineStep"/> m apart, so the sheet itself rises with a crest there. By eye, unseen.</summary>
+        public static bool Breakers = true;
+        public static float MapSize = 768f, Fine = 160f, FineStep = 2f;
+        public static int MapPoints = 256;
 
         /// <summary>
         /// The sea's wind (0 calm .. 1 storm) under a weather: from its wind and gusts and the gloom of its sky. A clear day 0.07, a fair one 0.18, an overcast 0.4, the storm breaking
@@ -60,7 +66,9 @@ namespace Hacs.Viewer.Showcase.Places
 
         private GameObject _root;
         private Material _material, _bedMaterial, _sprayMaterial;
-        private Mesh _mesh;
+        private Mesh _mesh, _bedMesh;
+        private Texture2D _mapTexture;
+        private SeaMap _map;
         private ParticleSystem _spray, _wash;
         // (the water against the shore: the swash, its foam and the wet line; the waves that strike the rocks are its waves)
         private PlaceShore _shore;
@@ -71,6 +79,7 @@ namespace Hacs.Viewer.Showcase.Places
         private int _frame = -1, _seed = 1;
         private readonly List<Vector3> _rocks = new List<Vector3>();
         private static readonly int WindId = Shader.PropertyToID("_SeaWind"), WayId = Shader.PropertyToID("_SeaWay"), RainId = Shader.PropertyToID("_HacsRain");
+        private static readonly int MapId = Shader.PropertyToID("_SeaMap"), MapAtId = Shader.PropertyToID("_SeaMapAt"), ClockId = Shader.PropertyToID("_SeaClock"), FineId = Shader.PropertyToID("_SeaFine");
 
         public static PlaceSea Stand(CoastPlace coast, Transform parent)
         {
@@ -80,24 +89,49 @@ namespace Hacs.Viewer.Showcase.Places
             const float reach = 4000f;
             const int cells = 40;
             var sea = new PlaceSea { _material = material, _key = coast.Key, _least = look.WindLeast, _wind = look.WindLeast };
-            // (in cells, finer toward the middle, so the fog and the sun's glint are carried by near corners)
-            var points = new Vector3[(cells + 1) * (cells + 1)];
-            var normals = new Vector3[points.Length];
-            var uv = new Vector2[points.Length];
-            var triangles = new int[cells * cells * 6];
+            // (in cells, finer toward the middle, so the fog and the sun's glint are carried by near corners; with breakers the middle in corners 2 m apart,
+            // which the shader lifts with the crests, and the bed under it on the coarse sheet as before)
             float At(int i) { float t = 2f * i / cells - 1f; return Mathf.Sign(t) * t * t * reach; }
-            for (int j = 0, k = 0; j <= cells; j++)
-                for (int i = 0; i <= cells; i++, k++) { points[k] = new Vector3(At(i), (float)coast.Coast.Sea, At(j)); normals[k] = Vector3.up; uv[k] = new Vector2(points[k].x / 8f, points[k].z / 8f); }
-            for (int j = 0, k = 0; j < cells; j++)
-                for (int i = 0; i < cells; i++)
-                {
-                    int a = j * (cells + 1) + i, b = a + cells + 1;
-                    triangles[k++] = a; triangles[k++] = b; triangles[k++] = b + 1;
-                    triangles[k++] = a; triangles[k++] = b + 1; triangles[k++] = a + 1;
-                }
-            sea._mesh = new Mesh { name = "Place sea " + coast.Key, hideFlags = HideFlags.DontSave, vertices = points, normals = normals, uv = uv, triangles = triangles };
-            sea._mesh.RecalculateBounds();
-            sea._mesh.RecalculateTangents();
+            var coarse = new List<float>();
+            for (int i = 0; i <= cells; i++) coarse.Add(At(i));
+            bool breakers = Breakers && Fine > 0f && FineStep > 0.2f;
+            var lines = new List<float>();
+            if (breakers)
+            {
+                foreach (float c in coarse) if (c < -Fine - FineStep) lines.Add(c);
+                for (float c = -Fine; c <= Fine + 0.01f; c += FineStep) lines.Add(c);
+                foreach (float c in coarse) if (c > Fine + FineStep) lines.Add(c);
+            }
+            else lines = coarse;
+            Mesh Sheet(List<float> at, string name)
+            {
+                int n = at.Count;
+                var points = new Vector3[n * n];
+                var normals = new Vector3[points.Length];
+                var uv = new Vector2[points.Length];
+                var triangles = new int[(n - 1) * (n - 1) * 6];
+                for (int j = 0, k = 0; j < n; j++)
+                    for (int i = 0; i < n; i++, k++) { points[k] = new Vector3(at[i], (float)coast.Coast.Sea, at[j]); normals[k] = Vector3.up; uv[k] = new Vector2(points[k].x / 8f, points[k].z / 8f); }
+                for (int j = 0, k = 0; j < n - 1; j++)
+                    for (int i = 0; i < n - 1; i++)
+                    {
+                        int a = j * n + i, b = a + n;
+                        triangles[k++] = a; triangles[k++] = b; triangles[k++] = b + 1;
+                        triangles[k++] = a; triangles[k++] = b + 1; triangles[k++] = a + 1;
+                    }
+                var mesh = new Mesh { name = name, hideFlags = HideFlags.DontSave, indexFormat = points.Length > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16, vertices = points, normals = normals, uv = uv, triangles = triangles };
+                mesh.RecalculateBounds();
+                // (the crests lift it: no corner is culled for standing above the still sheet)
+                Bounds bounds = mesh.bounds;
+                bounds.Expand(new Vector3(0f, 12f, 0f));
+                mesh.bounds = bounds;
+                mesh.RecalculateTangents();
+                return mesh;
+            }
+            sea._mesh = Sheet(lines, "Place sea " + coast.Key);
+            sea._bedMesh = breakers ? Sheet(coarse, "Place sea bed " + coast.Key) : sea._mesh;
+            material.SetFloat(FineId, breakers ? Fine : 0f);
+            if (breakers) sea.MakeMap(coast);
             sea._root = new GameObject("Place sea " + coast.Key) { hideFlags = HideFlags.DontSave };
             sea._root.transform.SetParent(parent, false);
             sea._root.AddComponent<MeshFilter>().sharedMesh = sea._mesh;
@@ -115,6 +149,20 @@ namespace Hacs.Viewer.Showcase.Places
             return sea;
         }
 
+        // (the sea as its waves find it, once: the floor's depth, a wave's time of travel to each point and the way it goes there, as a texture for the sheet and the shore)
+        private void MakeMap(CoastPlace coast)
+        {
+            if (!SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat)) { Debug.LogWarning("[places] no float texture here: the sea has no breakers"); return; }
+            int n = Mathf.Clamp(MapPoints, 32, 512);
+            double sea = coast.Coast.Sea;
+            _map = new SeaMap((x, z) => sea - coast.GroundAt(x, z), 0f, 0f, MapSize, n, WayX, WayZ);
+            var pixels = new Color[n * n];
+            for (int k = 0; k < pixels.Length; k++) pixels[k] = new Color(_map.Time[k], _map.Depth[k], _map.RiseX[k], _map.RiseZ[k]);
+            _mapTexture = new Texture2D(n, n, TextureFormat.RGBAFloat, false, true) { name = "Place sea map " + coast.Key, hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            _mapTexture.SetPixels(pixels);
+            _mapTexture.Apply(false, true);
+        }
+
         // (the bed under the deep: the same sheet 7.4 m down, where CoastGround's own bed lies, opaque and dark, so the far water past the Terrain's end has a depth behind it)
         private void MakeBed(CoastPlace coast, PlaceLandscapeStage.WaterLook look)
         {
@@ -130,7 +178,7 @@ namespace Hacs.Viewer.Showcase.Places
             var bed = new GameObject("Place sea bed " + coast.Key) { hideFlags = HideFlags.DontSave };
             bed.transform.SetParent(_root.transform, false);
             bed.transform.localPosition = new Vector3(0f, -7.4f, 0f);
-            bed.AddComponent<MeshFilter>().sharedMesh = _mesh;
+            bed.AddComponent<MeshFilter>().sharedMesh = _bedMesh;
             var renderer = bed.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = _bedMaterial;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -184,6 +232,14 @@ namespace Hacs.Viewer.Showcase.Places
             // (the still water where the sheet now lies: a tide that moves the sea moves the shore with it)
             float level = _still + (_root != null ? _root.transform.position.y : 0f);
             _shore?.Drive(level, _wind, Shader.GetGlobalFloat(RainId), dt, camera != null ? camera.transform.position : Vector3.zero);
+            // (the breakers' clock is the shore's: the swash arrives with the crest)
+            bool mapped = Breakers && _map != null && _mapTexture != null && _shore != null;
+            if (mapped)
+            {
+                Shader.SetGlobalTexture(MapId, _mapTexture);
+                Shader.SetGlobalVector(ClockId, new Vector4(_shore.Clock, ShoreRules.Period(_wind), SeaMap.Height(_wind), SeaMap.Spacing));
+            }
+            Shader.SetGlobalVector(MapAtId, mapped ? new Vector4(_map.CentreX, _map.CentreZ, 1f / _map.Size, 1f) : Vector4.zero);
             if (_spray == null) return;
             float storm = Spray ? Mathf.Clamp01((_wind - SprayFrom) / Mathf.Max(0.01f, 1f - SprayFrom)) : 0f;
             if (storm > 0f && dt > 0f && camera != null && _shore != null && PlaceShore.On)
@@ -193,7 +249,11 @@ namespace Hacs.Viewer.Showcase.Places
                 for (int k = 0; k < _rocks.Count; k++)
                 {
                     Vector3 rock = _rocks[k];
-                    if ((rock - eye).sqrMagnitude > 150f * 150f || !ShoreRules.Peaks(_shore.Before, _shore.Clock, rock.x, rock.z, out float high) || high < 1f - 0.5f * storm) continue;
+                    if ((rock - eye).sqrMagnitude > 150f * 150f) continue;
+                    // (with the breakers: when the crest comes to the rock)
+                    float high;
+                    if (mapped ? !_map.Arrives(_shore.Before, _shore.Clock, rock.x, rock.z, out high) : !ShoreRules.Peaks(_shore.Before, _shore.Clock, rock.x, rock.z, out high)) continue;
+                    if (high < 1f - 0.5f * storm) continue;
                     Strike(new Vector3(rock.x, level, rock.z));
                 }
             }
@@ -285,6 +345,10 @@ namespace Hacs.Viewer.Showcase.Places
             RenderPipelineManager.beginCameraRendering -= Drive;
             _shore?.Dispose();
             _shore = null;
+            Shader.SetGlobalVector(MapAtId, Vector4.zero);
+            if (_mapTexture != null) UnityEngine.Object.DestroyImmediate(_mapTexture);
+            if (_bedMesh != null && _bedMesh != _mesh) UnityEngine.Object.DestroyImmediate(_bedMesh);
+            _mapTexture = null; _bedMesh = null; _map = null;
             if (_root != null) UnityEngine.Object.DestroyImmediate(_root);
             if (_mesh != null) UnityEngine.Object.DestroyImmediate(_mesh);
             if (_material != null) UnityEngine.Object.DestroyImmediate(_material);

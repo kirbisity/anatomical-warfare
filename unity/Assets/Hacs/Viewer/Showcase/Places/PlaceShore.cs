@@ -18,8 +18,10 @@ namespace Hacs.Viewer.Showcase.Places
         public static bool On = true;
         /// <summary>How far from the eye it is drawn (m); how dark wet sand and wet rock are (the share of their light lost; sand loses little, rock half: the notes); the run-up times this (a knob).</summary>
         public static float Far = 220f, DarkSand = 0.22f, DarkRock = 0.5f, Gain = 1f;
+        /// <summary>How much of a mirror the water's film is on a rock coast (sand: 1). By eye.</summary>
+        public static float MirrorRock = 0.4f;
 
-        private static readonly int ShoreId = Shader.PropertyToID("_Shore"), Shore2Id = Shader.PropertyToID("_Shore2"), Shore3Id = Shader.PropertyToID("_Shore3"), FoamId = Shader.PropertyToID("_ShoreFoam");
+        private static readonly int ShoreId = Shader.PropertyToID("_Shore"), Shore2Id = Shader.PropertyToID("_Shore2"), Shore3Id = Shader.PropertyToID("_Shore3"), WayId = Shader.PropertyToID("_ShoreWay"), FoamId = Shader.PropertyToID("_ShoreFoam");
 
         private GameObject _root;
         private Material _material;
@@ -85,7 +87,8 @@ namespace Hacs.Viewer.Showcase.Places
             t.localScale = new Vector3(2f * Far / Mathf.Max(parent.x, 1e-3f), (high - low) / Mathf.Max(parent.y, 1e-3f), 2f * Far / Mathf.Max(parent.z, 1e-3f));
             _material.SetVector(ShoreId, new Vector4(level, RunUp, Clock, period));
             _material.SetVector(Shore2Id, new Vector4(_mark, wind, damp, Far));
-            _material.SetVector(Shore3Id, new Vector4(DarkSand, DarkRock, rain, 0f));
+            _material.SetVector(Shore3Id, new Vector4(DarkSand, DarkRock, rain, _sand ? 1f : MirrorRock));
+            _material.SetVector(WayId, new Vector4(PlaceSea.WayX, PlaceSea.WayZ, 0f, 0f));
         }
 
         public void Dispose()
