@@ -433,10 +433,13 @@ namespace Hacs.Viewer
                 // (a thick cap, curls, wants more layers to read as a volume)
                 bool thick = _shape.Round != null || _shape.Crown > 0.15;
                 Layers(Thinned(4, 0.4), cover, ShellNear + (thick ? 2 : 0), 0, true, false, kind, (v, p, nrm, du, row) =>
-                    (Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) * EdgeTaper(cover[v]), CombAt(p, nrm)));
+                    ((Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) + SagNear * _r) * EdgeTaper(cover[v]), CombAt(p, nrm)));
                 Layers(Thinned(8, 0.6), cover, ShellFar, 0.3, false, true, kind, (v, p, nrm, du, row) =>
-                    (Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) * EdgeTaper(cover[v]), CombAt(p, nrm)));
+                    ((Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) + SagFar * _r) * EdgeTaper(cover[v]), CombAt(p, nrm)));
             }
+
+            // (the thinned lattice's faces are flat: midway between two of its corners they cut that much into the round of the skull (head radii), and a close cap let the painted scalp out in grey patches)
+            private const double SagNear = 0.034, SagFar = 0.045;
 
             /// <summary>(lane hair 2) The cap thins to the skin at the hairline, so its edge is not a lip standing off the forehead.</summary>
             private static double EdgeTaper(double cover) => 0.15 + 0.85 * Smooth(0, 0.8, cover);
