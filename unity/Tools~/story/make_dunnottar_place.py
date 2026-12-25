@@ -158,7 +158,7 @@ place["men"] = [
     O(id="gunner-3", area="benholm", preset="dunnottarMatchlock", post=[32.2, floors[2], 9.5], facing=W),
     # The guardroom: two at the brazier in the corner behind the stair's cheek, their backs to the room; the corporal's round goes up the second
     # pend and down again with the lantern. The windlass stands in the far corner, in the dark while he is up the stair.
-    O(id="pend-1", area="pends", preset="dunnottarSoldier", post=[78.8, 36, -4.1], facing=W), O(id="pend-2", area="pends", preset="dunnottarSoldier", post=[77.0, 36, -2.3], facing=-W / 2),
+    O(id="pend-1", area="pends", preset="dunnottarSoldier", post=[78.8, 36, -4.1], facing=W), O(id="pend-2", area="pends", preset="dunnottarSoldier", post=[77.2, 36, -3.2], facing=-W / 2),
     O(id="pend-3", area="pends", preset="dunnottarGuard", post=[81, 36, 0], facing=W / 2, lantern=[7, 0.8], patrol=[[81, 0], [81, 6], [81, 28], [81, 6]]), O(id="pend-4", area="pends", preset="dunnottarSoldier", post=[81, 44, 33], facing=W / 2, patrol=[[81, 33], [76, 33]])]
 # The clothes of 1652 (tables/outfits.json: kind, design) and the weapon each carries, over the old cast's bodies: musketeers at the gate,
 # gunners at the loops, pikes in the Pends, the corporals in buff with halberds.
