@@ -110,6 +110,8 @@ namespace Hacs.Viewer
             { "samuraiTosei/2@pyongyang", "SamuraiTosei" },
             { "samuraiTosei/2@byeokjegwan", "SamuraiTosei" },
             { "samuraiTosei/2@sekigahara", "SamuraiTosei" },
+            // (all black, under buffalo horns and a snarling mask: The Last Night's big men, demonOdachi and torchSamurai)
+            { "samuraiTosei/9", "NightPatrol" },
             // (russet, under the same bowl, which has no crest)
             { "samuraiTosei/1@pyongyang", "SamuraiTosei-helmet.crest" },
             { "samuraiTosei/1@byeokjegwan", "SamuraiTosei-helmet.crest" },
@@ -139,6 +141,7 @@ namespace Hacs.Viewer
             { "KnightGothic", new[] { "top", "top", "corner", "armor" } },
             // (his main cloth is the lacing of his lames; the white is his helmet's hair, his sash and cords)
             { "SamuraiTosei", new[] { "lace", "top", "cloth2", "armor" } },
+            { "NightPatrol", new[] { "lace", "top", "cloth2", "armor" } },
             // (the jupon in his side's colour and, in its shade, the arming cotte; the jupon's sleeves; his belt)
             { "KnightBascinet", new[] { "cloth", "cloth2", "leather", "armor" } },
         };
@@ -146,7 +149,7 @@ namespace Hacs.Viewer
         /// The kits whose hands are whole and closed, and what the game's own jointed ones wear in their place (HandForm.HandWear) on a man it draws those of: the gauntlets of the kit's
         /// harness, whichever his outfit's design has.
         /// </summary>
-        private static readonly Dictionary<string, string> Hands = new Dictionary<string, string> { { "KnightGothic", "gothic" }, { "SamuraiTosei", "tekko" }, { "KnightBascinet", "hourglass" } };
+        private static readonly Dictionary<string, string> Hands = new Dictionary<string, string> { { "KnightGothic", "gothic" }, { "SamuraiTosei", "tekko" }, { "NightPatrol", "tekko" }, { "KnightBascinet", "hourglass" } };
         public static string HandsOf(string kit) => Hands.TryGetValue(kit, out string worn) ? worn : null;
 
         /// <summary>
@@ -158,6 +161,7 @@ namespace Hacs.Viewer
             { "KnightGothic", new[] { Round(Rig.Pelvis, 0.24, 0.45), Round(Rig.LThigh, -0.4, -0.08), Round(Rig.RThigh, -0.4, -0.08) } },
             // (the nape beside his spine rides the collar bones, and stood out through the under-dress's collar)
             { "SamuraiTosei", new[] { Round(Rig.LClavicle, -0.6, 0.4), Round(Rig.RClavicle, -0.6, 0.4) } },
+            { "NightPatrol", new[] { Round(Rig.LClavicle, -0.6, 0.4), Round(Rig.RClavicle, -0.6, 0.4) } },
         };
         // (the family's, the officer's and all: a coat closed at the collar, and bare wrists inside the sleeves' ends)
         private static readonly KitCover[] FamilyHidden = { Round(Rig.LClavicle, 0.12, 0.45), Round(Rig.RClavicle, 0.12, 0.45), Behind(Rig.Chest, 0.8, 0.97) };
@@ -386,7 +390,7 @@ namespace Hacs.Viewer
             var bones = new List<Vector4>(n);
             var weights = new List<Vector4>(n);
             var zones = new KitZone[kit.Zones.Length * kit.Parts.Length];
-            for (int z = 0; z < zones.Length; z++) zones[z] = coarse ? KitZone.Coarse(kit.Kit, kit.Parts[z / kit.Zones.Length], kit.Zones[z % kit.Zones.Length]) : KitZone.Named(kit.Zones[z % kit.Zones.Length]);
+            for (int z = 0; z < zones.Length; z++) zones[z] = coarse ? KitZone.Coarse(kit.Kit, kit.Parts[z / kit.Zones.Length], kit.Zones[z % kit.Zones.Length]) : KitZone.Of(kit.Kit, kit.Zones[z % kit.Zones.Length]);
             for (int v = 0; v < n; v++)
             {
                 KitZone zone = zones[partOf[v] * kit.Zones.Length + zoneOf[v]];

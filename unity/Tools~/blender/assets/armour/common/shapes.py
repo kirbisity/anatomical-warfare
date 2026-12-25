@@ -339,6 +339,13 @@ class Limb:
             c = np.repeat(self.c, cols, 0)
             r = ray_out(v, src.f, np.stack([c[:, 0], y, c[:, 1]], 1), d).reshape(rows, cols)
             good = (~np.isnan(r)).mean(1) > .7
+            if step == 0 and good.mean() < .5:
+                # (a starved limb, beside its bone's own line altogether: begin from its flesh's middle)
+                for i, h in enumerate(self.ys):
+                    q = v[np.argsort(np.abs(v[:, 1] - h))[:24]][:, [0, 2]]
+                    self.c[i] = (q.min(0) + q.max(0)) / 2
+                self.c = gaussian_filter(self.c, (2.2, 0), mode='nearest')
+                continue
             for i in np.nonzero(good)[0]:
                 bad = np.isnan(r[i])
                 r[i] = np.interp(np.arange(cols), np.arange(-cols, 2 * cols)[np.tile(~bad, 3)], np.tile(r[i], 3)[np.tile(~bad, 3)])
