@@ -67,6 +67,7 @@ namespace Hacs.Menu
             parts.RemoveAll(p => p.Count <= 0);
             if (parts.Count == 0) return null;
             parts.Sort((a, b) => b.Count.CompareTo(a.Count));
+            if (n.ToOther > 0) parts.Add((n.ToOther, "felled.other"));
             var said = new System.Collections.Generic.List<string>();
             foreach ((int count, string key) in parts) said.Add(HudWords.Of(lang, key).Replace("{n}", count.ToString()));
             return lang == Lang.Zh ? side + "：" + string.Join("，", said) + "。" : side + ": " + string.Join(", ", said) + ".";

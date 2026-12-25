@@ -176,7 +176,7 @@ namespace Hacs.Viewer.Showcase
             if (at >= 0) QualitySettings.SetQualityLevel(at, true);
             // (lane 5: the player's quality step, read again for each showcase; Low draws with the iPhone's URP asset and caps)
             global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choose();
-            if (global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice.Quality == global::Hacs.Viewer.Showcase.Fx.LookQuality.Low) Places.PlaceLookApplier.Tier = Places.PlaceTier.Phone;
+            Places.PlaceLookApplier.TierForPicture(global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice.Quality == global::Hacs.Viewer.Showcase.Fx.LookQuality.Low);
             // (L0: the tier's URP asset, the iPhone's when the tier is the phone's)
             if (pipeline != null) QualitySettings.renderPipeline = Places.PlaceLookApplier.PipelineFor(pipeline);
             // (lane 5, round 5: the recorded shaders and pipeline states made now, at the scene's build, not in the first frames that draw them)

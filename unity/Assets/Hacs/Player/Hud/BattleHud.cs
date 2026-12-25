@@ -358,7 +358,7 @@ namespace Hacs.Player
         private SideNumbers Numbers(BattleCount c) => new SideNumbers
         {
             Start = c.Start, Fit = c.Fit, Hurt = c.Hurt, Dead = c.Dead, Fled = c.Fled, Broke = c.Broke, Taken = c.Taken, Rallied = c.Rallied,
-            ToShot = c.ToShot, ToGuns = c.ToGuns, ToHorse = c.ToHorse, ToHand = c.ToHand,
+            ToShot = c.ToShot, ToGuns = c.ToGuns, ToHorse = c.ToHorse, ToHand = c.ToHand, ToOther = c.ToOther,
             General = c.General == null ? null : ShortOf(c.General), GeneralFell = c.GeneralFell,
         };
 

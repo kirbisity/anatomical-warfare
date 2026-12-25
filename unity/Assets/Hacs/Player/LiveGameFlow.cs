@@ -86,10 +86,11 @@ namespace Hacs.Player
             GameSession session = GameSession.Current;
             if (_leaving) return;
             // (Esc and the pad's Menu are the battle screen's once a fight stands on it; before that, and when none ever will, they lead back to the menu)
+            // (a story that plays has a screen of its own, and asks before it is left)
             // (the moment between two bouts is not one of them: "Fight again", and Esc a little early)
             bool stands = BattleHud.Running != null && BattleHud.Running.Standing;
             if (stands) _stood = Time.realtimeSinceStartup;
-            if (!stands && (session.Phase == GamePhase.Loading || Time.realtimeSinceStartup - _stood > 1.5f) && LeaveAsked()) { Debug.Log("[game] left before the fight stood"); BackToMenu(); return; }
+            if (!stands && (session.Phase == GamePhase.Loading || session.Request?.Mode != GameModeKeys.Story && Time.realtimeSinceStartup - _stood > 1.5f) && LeaveAsked(session.Phase == GamePhase.Loading)) { Debug.Log("[game] left before the fight stood"); BackToMenu(); return; }
             if (_watch == null) _watch = FindAnyObjectByType<LiveWatch>();
             string wrong = _watch != null ? _watch.Failure : null;
             if (_card != null)
@@ -147,7 +148,7 @@ namespace Hacs.Player
 
         /// <summary>Seconds a load may stand at one stage without going on before it counts as failed. (What is thrown out of the loading itself is the watch's Failure at once; any other
         /// error is the log's alone.)</summary>
-        public const float StillFor = 60f;
+        public const float StillFor = 180f;
 
         /// <summary>How far the loading is: 0 the scene, 1 the fight made, 2 its men dressed and its ground laid, 3 the first picture.</summary>
         private int StageNow() => _watch == null ? 0 : _watch.Shown == null ? 1 : _watch.Shown.Status == null ? 2 : 3;
@@ -162,14 +163,14 @@ namespace Hacs.Player
             return _still > StillFor ? "no progress for " + StillFor + " s at stage " + stage + " of the loading" : null;
         }
 
-        private static bool LeaveAsked()
+        private static bool LeaveAsked(bool loading)
         {
 #if ENABLE_INPUT_SYSTEM
             if (!LiveKeyboard.Focused()) return false;
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) return true;
 #endif
             PadDevice.Poll();
-            return PadDevice.Present && (PadDevice.Reader.Pressed(PadKey.Menu) || PadDevice.Reader.Pressed(PadKey.B));
+            return PadDevice.Present && (PadDevice.Reader.Pressed(PadKey.Menu) || loading && PadDevice.Reader.Pressed(PadKey.B));
         }
 
         /// <summary>The fight is decided: a duel's banner with its words, or a battle's (whose words are its summary's, so none on the banner).</summary>

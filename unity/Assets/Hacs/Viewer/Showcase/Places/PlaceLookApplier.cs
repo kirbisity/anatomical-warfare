@@ -20,7 +20,17 @@ namespace Hacs.Viewer.Showcase.Places
         public static PlaceTier Tier
         {
             get => _tier ??= TierFromCommandLine();
-            set { _tier = value; Forget(); }
+            set { _tier = value; LoweredForPicture = false; Forget(); }
+        }
+
+        /// <summary>The phone's tier is in force only because the picture is set to Low on a PC: no phone, and taken back when a scene begins at another picture.</summary>
+        public static bool LoweredForPicture { get; private set; }
+
+        /// <summary>At a scene's beginning: a Low picture draws at the phone's tier, any other at the tier there was.</summary>
+        public static void TierForPicture(bool low)
+        {
+            if (low && Tier != PlaceTier.Phone) { Tier = PlaceTier.Phone; LoweredForPicture = true; }
+            else if (!low && LoweredForPicture) Tier = PlaceTier.Pc;
         }
 
         /// <summary>A level whose weather its place is shown under (a SCENARIOS key; null: each place under its own weather). The contact sheet and a level's loader set it.</summary>
