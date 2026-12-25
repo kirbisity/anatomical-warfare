@@ -151,6 +151,19 @@
       "sets": "gate_open"
     },
     {
+      "id": "let_out",
+      "at": "whigs",
+      "needs": {
+        "items": [
+          "ring"
+        ]
+      },
+      "sets": "held_out",
+      "say": "say.let_out",
+      "aside": true,
+      "unlocks": "eastrange-whigs"
+    },
+    {
       "id": "kill",
       "at": "sump",
       "needs": {
@@ -242,6 +255,12 @@
           "say": "card.no_bread"
         },
         {
+          "say": "card.ate",
+          "marks": [
+            "did.let_out"
+          ]
+        },
+        {
           "say": "card.fell",
           "fell": true
         },
@@ -290,6 +309,12 @@
           "say": "card.bread"
         },
         {
+          "say": "card.ate",
+          "marks": [
+            "did.let_out"
+          ]
+        },
+        {
           "say": "card.fell",
           "fell": true
         },
@@ -332,6 +357,12 @@
         },
         {
           "say": "card.neither"
+        },
+        {
+          "say": "card.ate",
+          "marks": [
+            "did.let_out"
+          ]
         },
         {
           "say": "card.fell",

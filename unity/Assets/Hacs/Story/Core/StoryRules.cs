@@ -69,7 +69,7 @@ namespace Hacs.Story
             for (int i = 0; i < level.Actions.Count; i++)
             {
                 StoryAction action = level.Actions[i];
-                if (action.At == facts.Area && !facts.Flags.Contains(action.Sets) && action.Needs.Met(facts, tide)) moves.Add(new StoryMove { Kind = StoryMoveKind.Act, Id = action.Id });
+                if (!action.Aside && action.At == facts.Area && !facts.Flags.Contains(action.Sets) && action.Needs.Met(facts, tide)) moves.Add(new StoryMove { Kind = StoryMoveKind.Act, Id = action.Id });
             }
             if (level.Area(facts.Area).Fire) moves.Add(new StoryMove { Kind = StoryMoveKind.Rest, Id = facts.Area });
             IReadOnlyList<StoryLink> links = level.LinksAt(facts.Area);
@@ -129,6 +129,7 @@ namespace Hacs.Story
         private static void Done(StoryAction deed, StoryFacts facts)
         {
             facts.Flags.Add(deed.Sets);
+            if (deed.Unlocks != null) facts.Marks.Add("unlocked." + deed.Unlocks);
             if (deed.Clears != null) facts.Flags.Remove(deed.Clears);
         }
 
@@ -224,6 +225,9 @@ namespace Hacs.Story
                 for (int i = 0; i < level.Looks.Count; i++)
                     if (level.Looks[i].Of == null && !facts.Marks.Contains("seen." + level.Looks[i].Id) && level.Looks[i].Needs.Met(facts, StoryClock.Tide(level, facts)))
                         moves.Add(new StoryMove { Kind = StoryMoveKind.Look, Id = level.Looks[i].Id });
+            if (atHand != null)
+                foreach (StoryAction deed in level.Actions)
+                    if (deed.Aside && deed.At == facts.Area && !facts.Flags.Contains(deed.Sets) && deed.Needs.Met(facts, StoryClock.Tide(level, facts))) moves.Add(new StoryMove { Kind = StoryMoveKind.Act, Id = deed.Id });
             List<string> order = level.Settings.Context;
             for (int k = 0; k < order.Count; k++)
             {

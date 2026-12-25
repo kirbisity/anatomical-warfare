@@ -39,6 +39,10 @@
       "en": "Raise the portcullis from the guardroom windlass.",
       "zh": "在门房的绞盘上升起吊闸。"
     },
+    "act.let_out": {
+      "en": "Let them out.",
+      "zh": "放他们出去。"
+    },
     "act.kill": {
       "en": "Kill the man in the branks.",
       "zh": "杀死戴铁口枷的人。"
@@ -78,6 +82,10 @@
     "card.no_bread": {
       "en": "The captain has turned his horse before you finish. There is no bread.",
       "zh": "你话没说完，上尉已经拨转马头。没有粮。"
+    },
+    "card.ate": {
+      "en": "Six men who had stood watch for nothing ate that night.",
+      "zh": "那一夜，六个白白守过城的人吃上了饭。"
     },
     "card.fell": {
       "en": "Times you fell before the night was lived once: {n}.",
@@ -128,8 +136,8 @@
       "zh": "五月，箱子打开了。没有人说得出，它是从哪条路，什么时候，经谁的手走的。"
     },
     "card.buried": {
-      "en": "In May the chest is opened. The garrison counts its dead of one night in March, and asks who came for it.",
-      "zh": "五月，箱子打开了。守军数着三月里一夜的死者，追问那晚来的是谁。"
+      "en": "In May the chest is opened. There was blood on these stones one night in March, and they ask whose hand it was.",
+      "zh": "五月，箱子打开了。三月里有一夜，这些石头上见过血。他们追问，那是谁的手。"
     },
     "end.notrace": {
       "en": "No Trace",
@@ -320,16 +328,16 @@
       "zh": "角楼的门"
     },
     "look.muster": {
-      "en": "Forty-three names, nine months unpaid. Each month the sum is carried over in the same careful hand, and nobody has signed for it.",
-      "zh": "四十三个名字，九个月没有发饷。每个月的数目都用同一笔工整的字结转下去，没有一个人签收。"
+      "en": "Forty-three names of July 1651, eleven more in other inks, six struck out. Nine months unpaid: each month the sum is carried over, and nobody has signed for it.",
+      "zh": "一六五一年七月的名字四十三个，后来用别的墨添了十一个，划掉六个。九个月没有发饷：数目月月结转，没有一个人签收。"
     },
     "look.muster.name": {
       "en": "The muster roll",
       "zh": "名册与饷账"
     },
     "look.order": {
-      "en": "“Receive the Honours of the kingdom, and keep them from the enemy.” It does not say for how long, or with what bread.",
-      "zh": "“收存王国之器，勿使落入敌手。”没有说要守多久，也没有说拿什么吃。"
+      "en": "An order of June 1651. The Honours of the kingdom are to be received here and kept from the enemy. It does not say for how long, or with what bread.",
+      "zh": "一六五一年六月的一道命令：王国之器要收存在这里，不可落入敌手。没有说要守多久，也没有说拿什么吃。"
     },
     "look.order.name": {
       "en": "An order, June 1651",
@@ -456,8 +464,8 @@
       "zh": "潮水回头了。脚下的石头正一块块露出来。"
     },
     "say.rest": {
-      "en": "You sit by the fire. A bell goes by; the watch is relieved.",
-      "zh": "你在火边坐下。一声钟过去，岗哨换了班。"
+      "en": "You sit by the fire. A bell goes by; the watch is relieved, and its gaps are filled.",
+      "zh": "你在火边坐下。一声钟过去，岗哨换了班，空缺也补上了。"
     },
     "say.death": {
       "en": "You wake by the last fire.",
@@ -710,6 +718,10 @@
     "area.deep": {
       "en": "St Ninian's Cell",
       "zh": "圣尼尼安窟"
+    },
+    "say.let_out": {
+      "en": "They do not thank you. They go toward the smell of bread, and they are not quiet.",
+      "zh": "他们没有道谢，循着饼香去了，脚步可不轻。"
     },
     "say.older_night": {
       "en": "The castle has changed. You wake at your last fire, with all you had and knew.",

@@ -184,7 +184,13 @@ namespace Hacs.Story
                 bool open = facts.Marks.Contains(mark), relief = World.Time <= link.LetInFor && facts.Bells > 0;
                 if (open && apart > Clears && (facts.Area != link.LetInAt || !relief)) facts.Marks.Remove(mark);
                 else if (!open && relief && facts.Area == link.LetInAt && apart <= Knocks && me.State == "up" && StoryMinds.CoatWorks(Minds.Signs(World, facts)) && !Minds.AnyAlert()
-                    && link.Needs.Met(facts, StoryClock.Tide(Level, facts))) facts.Marks.Add(mark);
+                    && link.Needs.Met(facts, StoryClock.Tide(Level, facts)))
+                {
+                    facts.Marks.Add(mark);
+                    // (those who open it have let him in: they are the ones who know that coat)
+                    string within = link.Other(link.LetInAt);
+                    for (int k = 0; k < Place.Men.Count; k++) if (Place.Men[k].Area == within && Place.Men[k].Kind == "guard") Minds.Minds[k].Expected = true;
+                }
             }
         }
 

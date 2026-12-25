@@ -149,6 +149,9 @@ namespace Hacs.Story
         /// <summary>What does it: the player's hand, or that man's death by any hand (in a world it is never offered then; it comes true when he dies).</summary>
         public string By = Hand;
         public const string Hand = "hand", Death = "death";
+        /// <summary>Beside the story: no door and no ending asks for it. It is offered in a world alone; the graph's proof knows nothing of it. And the locked way it opens (a link's key), or null.</summary>
+        public bool Aside;
+        public string Unlocks;
         /// <summary>The fact it undoes (a freed man killed is not free).</summary>
         public string Clears;
         /// <summary>Done, that man comes along with the player.</summary>
@@ -380,7 +383,7 @@ namespace Hacs.Story
                 {
                     DataNode ac = root["actions"][i];
                     level.Actions.Add(new StoryAction { Id = ac["id"].Text(), At = ac["at"].Text(), Needs = StoryNeeds.Of(ac.Has("needs") ? ac["needs"] : null), Sets = ac["sets"].Text(), Of = ac.Has("of") ? ac["of"].Text() : null, By = ac.Has("by") ? ac["by"].Text() : StoryAction.Hand,
-                        Clears = ac.Has("clears") ? ac["clears"].Text() : null, Follows = ac.Has("follows") && ac["follows"].Bool(), Say = ac.Has("say") ? ac["say"].Text() : null });
+                        Clears = ac.Has("clears") ? ac["clears"].Text() : null, Follows = ac.Has("follows") && ac["follows"].Bool(), Say = ac.Has("say") ? ac["say"].Text() : null, Aside = ac.Has("aside") && ac["aside"].Bool(), Unlocks = ac.Has("unlocks") ? ac["unlocks"].Text() : null });
                 }
             if (root.Has("ends"))
                 for (int i = 0; i < root["ends"].Count; i++)
@@ -488,7 +491,8 @@ namespace Hacs.Story
             for (int i = 0; i < Actions.Count; i++)
             {
                 if (!HasArea(Actions[i].At)) faults.Add("action " + Actions[i].Id + " is at " + Actions[i].At + ", no area");
-                flags.Add(Actions[i].Sets);
+                if (!Actions[i].Aside) flags.Add(Actions[i].Sets);
+                if (Actions[i].Unlocks != null && !Links.Exists(l => l.Key == Actions[i].Unlocks)) faults.Add("action " + Actions[i].Id + " unlocks " + Actions[i].Unlocks + ", no way");
                 Actions[i].Needs.Names(items, flags, tides);
             }
             for (int i = 0; i < Ends.Count; i++)

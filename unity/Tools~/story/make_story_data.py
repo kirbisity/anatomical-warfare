@@ -21,7 +21,7 @@ WHY = {
  "ring": ("The Sergeant's keys: the Long Cellar's, the King's Chamber's, and one small key that fits no door.", "军士的钥匙：长窖的，国王寝室的，还有一把小钥匙，哪扇门也不配。"),
  "bowl": ("The bowl that goes down at the feeding bell. The man in the Hole does not rise for a bare head, the bowl and no steel in the hand.", "喂食钟响时端下去的碗。坑里的人，不会为一个光着头、端着碗、手中无铁的人起身。"),
  "sack": ("A wool sack, slit. The Honours came into Dunnottar in such sacks. Its grease still holds the print of a crown's arches.", "一只割开的羊毛袋。王权之器就是藏在这样的袋里进的邓诺特。油脂上还留着王冠拱梁的印子。")}
-ZH_ACT = {"windlass": "在门房的绞盘上升起吊闸。", "kill": "杀死戴铁口枷的人。", "free": "把小钥匙插进铁口枷的锁里转动。",
+ZH_ACT = {"let_out": "放他们出去。", "windlass": "在门房的绞盘上升起吊闸。", "kill": "杀死戴铁口枷的人。", "free": "把小钥匙插进铁口枷的锁里转动。",
           "leave_branks": "锁上空的铁口枷，照原样留在稻草里。"}
 ZH_LABEL = {"portcullis: coat, or raised inside": "吊闸：穿外衣，或从里面升起", "bricked arch: falls in from the stair side": "砖封的拱门：从楼梯一侧推倒",
             "yett: barred inside": "铁栅门：里面上闩", "low water": "低潮", "ring": "钥匙环", "trap: bolted above": "活板门：上面闩着",
@@ -90,7 +90,7 @@ level["minds"] = collections.OrderedDict(glare=0.6, slow_deed=0.35, soft=2.2, fl
 # Who carries a thing, and whom a deed is done to: men of the place (place-*.json), found by the hand wherever they are. The graph (routes.json) knows their rooms only.
 CARRIER = {"ring": "sergeant"}
 WEARS = {"coat": ["scotsGarrison", 9]}      # the drowned deserter's hodden grey and his bonnet
-DEED = {"kill": dict(of="brother", by="death", clears="brother_free", say="say.killed"), "free": dict(of="brother", follows=True, say="say.freed")}
+DEED = {"let_out": dict(say="say.let_out"), "kill": dict(of="brother", by="death", clears="brother_free", say="say.killed"), "free": dict(of="brother", follows=True, say="say.freed")}
 level["items"] = []
 for it in D["items"]:
     level["items"].append(collections.OrderedDict(id=it["id"], at=it["at"], gates=it["gates"]))
@@ -101,6 +101,8 @@ level["flags"] = D["flags"]
 level["actions"] = []
 for ac in D["actions"]:
     level["actions"].append(collections.OrderedDict(id=ac["id"], at=ac["at"], needs=ac["needs"], sets=ac["sets"], **DEED.get(ac["id"], {})))
+    for k in ("aside", "unlocks"):
+        if k in ac: level["actions"][-1][k] = ac[k]
     word("act." + ac["id"], ac["text"], ZH_ACT[ac["id"]])
 # What an ending's card says, line by line, each only where it is true. No line judges, and none names what the player did not learn.
 def line(key, en, zh, **when):
@@ -110,6 +112,7 @@ SHORE = ("two", "Two men come down to the boat, and they have one face.", "两�
 FELL = ("fell", "Times you fell before the night was lived once: {n}.", "这一夜，先死过 {n} 回，才活过一回。")
 # Who leaves without having stood in the room they all guard is told what he did not learn (the short way is right, and it leaves this).
 WINDOW = (("window", "The window was still lit when you left. You never learned what it lights.", "你走的时候，那扇窗还亮着。你始终不知道，它照的是什么。"), dict(not_marks=["fired.hear_hole"]))
+ATE = (("ate", "Six men who had stood watch for nothing ate that night.", "那一夜，六个白白守过城的人吃上了饭。"), dict(marks=["did.let_out"]))
 SERVED = ("served", "Among the dead were some who only carried water and lit fires.", "死者之中，有人不过是挑水生火的。")
 CARDS = {
  "branks": [("alone", "You leave the rock alone.", "你独自离开礁岩。"),
@@ -117,15 +120,15 @@ CARDS = {
             (("knew", "Under the iron was your brother.", "铁面之下，是你的兄弟。"), dict(marks=["seen.his_face"])),
             (("knew_not", "The man under the iron never gave a name. You had not asked why the iron was on him.", "铁面下的人始终没有说出名字。你也没有问过，那铁为什么在他头上。"), dict(not_marks=["seen.his_face", "did.free"])),
             (("not_mine", "It was not your hand that did it. That is no use to anyone.", "不是死在你手上的。这话对谁都没有用。"), dict(not_marks=["by_hand.brother"])),
-            (SERVED, dict(served=True)), ("no_bread", "The captain has turned his horse before you finish. There is no bread.", "你话没说完，上尉已经拨转马头。没有粮。"), (FELL, dict(fell=True)), WINDOW,
+            (SERVED, dict(served=True)), ("no_bread", "The captain has turned his horse before you finish. There is no bread.", "你话没说完，上尉已经拨转马头。没有粮。"), ATE, (FELL, dict(fell=True)), WINDOW,
             ("may", "In May the castle yields. The chest is opened, and it is empty.", "五月，城堡降了。箱子打开，是空的。")],
  "brother": [SHORE, ("four_words", "He does not speak. For the captain he writes four words: they are not there.", "他不说话。他只给上尉写了四个字：早已不在。"), (SERVED, dict(served=True)),
-             ("bread", "Your bairns eat. Nobody asks him what he saw.", "你的孩子有饭吃了。没有人问他看见过什么。"), (FELL, dict(fell=True)), WINDOW,
+             ("bread", "Your bairns eat. Nobody asks him what he saw.", "你的孩子有饭吃了。没有人问他看见过什么。"), ATE, (FELL, dict(fell=True)), WINDOW,
              ("sought", "In May the castle yields, and they begin to look for who carried it away.", "五月，城堡降了。他们开始追查，是谁把东西带走的。")],
  "notrace": [SHORE, ("as_it_lay", "Behind you the iron lies locked in its straw, and the lamp burns in the window.", "在你们身后，铁口枷锁着躺在草里，窗上的灯还亮着。"), (SERVED, dict(served=True)),
-             ("neither", "Neither army has anything from either of you.", "两边的军队，谁也没有从你们这里得到什么。"), (FELL, dict(fell=True)),
+             ("neither", "Neither army has anything from either of you.", "两边的军队，谁也没有从你们这里得到什么。"), ATE, (FELL, dict(fell=True)),
              (("nobody", "In May the chest is opened. Nobody can say which way it went, or when, or in whose hands.", "五月，箱子打开了。没有人说得出，它是从哪条路，什么时候，经谁的手走的。"), dict(killed=False)),
-             (("buried", "In May the chest is opened. The garrison counts its dead of one night in March, and asks who came for it.", "五月，箱子打开了。守军数着三月里一夜的死者，追问那晚来的是谁。"), dict(killed=True))]}
+             (("buried", "In May the chest is opened. There was blood on these stones one night in March, and they ask whose hand it was.", "五月，箱子打开了。三月里有一夜，这些石头上见过血。他们追问，那是谁的手。"), dict(killed=True))]}
 level["ends"] = []
 for e in D["ends"]:
     row = collections.OrderedDict(id=e["id"], at=e["at"], needs=e["needs"])
@@ -145,7 +148,7 @@ word("say.hear_hole", "A chest. A lamp. A groan comes up the chute.", "一只箱
 word("say.read_cell", "A cave, and the sea in it. Somebody has worked here by candlelight, and gone.", "一个洞，海在里面。有人在这里点着蜡烛做过活，已经走了。")
 word("say.empty_branks", "The branks lie in the straw as they lay.", "铁口枷照原样躺在稻草里。")
 word("say.ebb", "The sea has turned. The stones under you are coming up out of it.", "潮水回头了。脚下的石头正一块块露出来。")
-word("say.rest", "You sit by the fire. A bell goes by; the watch is relieved.", "你在火边坐下。一声钟过去，岗哨换了班。")
+word("say.rest", "You sit by the fire. A bell goes by; the watch is relieved, and its gaps are filled.", "你在火边坐下。一声钟过去，岗哨换了班，空缺也补上了。")
 word("say.death", "You wake by the last fire.", "你在上一堆火旁醒来。")
 word("say.locked", "It does not open from this side.", "从这一侧打不开。")
 word("say.locked_key", "Locked. There is a keyhole, and no key in it.", "锁着。有锁孔，没有钥匙。")
@@ -170,6 +173,7 @@ for a in D["areas"]:
 # What gives a hidden door away: from that side the hand finds it only once this was looked at (dunnottar_looks.py). And the gate the watch itself opens: for one of theirs, for so long after a bell.
 SIGNS = {"lionden-masonstair": ("lionden", "bones"), "masonstair-keepcellar": ("masonstair", "new_brick"), "lowvault-drain": ("lowvault", "last_stall"), "chapel-crypt": ("chapel", "crosses"), "graveyard-crypt": ("graveyard", "grave")}
 LET_IN = {"fiddle-gate": collections.OrderedDict([("at", "fiddle"), ("for", 300)])}
+word("say.let_out", "They do not thank you. They go toward the smell of bread, and they are not quiet.", "他们没有道谢，循着饼香去了，脚步可不轻。")
 word("say.older_night", "The castle has changed. You wake at your last fire, with all you had and knew.", "城堡变了样。你在上一堆火旁醒来，拿到的和知道的都还在。")
 word("say.let_in", "Shut. No hand moves it from here. It goes up for the relief, when the bell has rung.", "关着。从这边没有人推得动。钟响过后，换岗时它才升起。")
 for i, (n, zh) in enumerate([("once", "一"), ("twice", "两"), ("three times", "三"), ("four times", "四"), ("five times", "五"), ("six times", "六"), ("seven times", "七"), ("eight times", "八")]):
