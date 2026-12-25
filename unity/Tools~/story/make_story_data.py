@@ -68,6 +68,8 @@ level["settings"] = collections.OrderedDict([
     ("player", "forgerTobin"),          # Ewan's body: the cast's plain man with a short sword, until the kit of 1651 is made
     ("player_name", "Ewan Mill"),
     ("player_outfit", ["scotsFolk", 0]),  # Ewan Mill the fisher, in the clothes of 1652 (tables/outfits.json)
+    ("player_age", 30),                   # his face and hair: a man of thirty, brown, weathered by the sea, a short beard
+    ("player_look", collections.OrderedDict(skinColor="#85593f", hairColor="#2c1d13", facialHair="beard", eyeColor="grey")),
     ("rain", True),                      # the first night is wet: the world's own rule (a matchlock fails most pulls, as in a battle in rain)
     ("place", "hospitallerFort"),             # the place the viewer dresses round the story's own ground
     ("start_say", "say.begin"),         # the one line of the opening scene

@@ -179,6 +179,9 @@ namespace Hacs.Story
         public string Player = "forger";
         /// <summary>The player's own clothes over that body's (an outfit's kind and design); null: the preset's.</summary>
         public string PlayerOutfit, PlayerName;
+        /// <summary>His own age and looks over the preset's (skinColor, hairColor, facialHair, eyeColor...); null: the preset's.</summary>
+        public double? PlayerAge;
+        public readonly List<KeyValuePair<string, string>> PlayerLook = new List<KeyValuePair<string, string>>();
         public int PlayerDesign;
         /// <summary>The place the viewer dresses round the story's own ground (its key); null for the story's id.</summary>
         public string Place;
@@ -257,6 +260,8 @@ namespace Hacs.Story
             if (s.Has("start_say")) set.StartSay = s["start_say"].Text();
             if (s.Has("player")) set.Player = s["player"].Text();
             if (s.Has("player_name")) set.PlayerName = s["player_name"].Text();
+            if (s.Has("player_age")) set.PlayerAge = s["player_age"].Number();
+            if (s.Has("player_look")) foreach (KeyValuePair<string, DataNode> look in s["player_look"].Members) set.PlayerLook.Add(new KeyValuePair<string, string>(look.Key, look.Value.Text()));
             if (s.Has("player_outfit")) { set.PlayerOutfit = s["player_outfit"][0].Text(); set.PlayerDesign = (int)s["player_outfit"][1].Number(); }
             if (s.Has("rain")) set.Rain = s["rain"].Bool();
             if (s.Has("place")) set.Place = s["place"].Text();

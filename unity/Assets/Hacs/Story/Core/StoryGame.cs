@@ -102,7 +102,7 @@ namespace Hacs.Story
                 string id = stage["story"].Text();
                 StoryLevel level = StoryLevel.Load(_content, id);
                 StoryPlace place = StoryPlace.Load(_content, id);
-                var world = new StoryStage(_tables, level, place, StoryCast.Dressed(LevelPresets.Preset(_tables, level.Settings.Player), level.Settings.PlayerOutfit, level.Settings.PlayerDesign, null, level.Settings.PlayerName), (uint)Math.Max(1, Math.Min(seed, uint.MaxValue)));
+                var world = new StoryStage(_tables, level, place, StoryCast.Player(_tables, level.Settings), (uint)Math.Max(1, Math.Min(seed, uint.MaxValue)));
                 string save = stage.Has("save") && !stage["save"].IsNull ? stage["save"].Text() : null;
                 _run = save != null ? StoryRun.Load(level, save, world) : StoryRun.Begin(level, world);
                 _link.TakeActs();
