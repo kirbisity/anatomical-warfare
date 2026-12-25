@@ -176,7 +176,7 @@ namespace Hacs.Viewer
         /// </summary>
         private static float[] Shaped(BodyRecord body, BaseRig rig, float[] placed, D3[] skinJoints)
         {
-            if (!BodyForm.On || body.KitShape || rig.Crowd || rig.BuildCoords.Length == 0) return placed;
+            if (!BodyForm.On || body.KitShape || (rig.Crowd ? !BodyForm.Crowd : rig.BuildCoords.Length == 0)) return placed;
             var shaped = (float[])placed.Clone();
             BodyForm.Mend(shaped, rig, skinJoints, body.HeightM, body.SkinRadius(BodyRecord.LUpperArmSegment));
             // (the neck to the man's own girth: on the points as drawn, below where the neck's top is run up into the head, which stays as placed)

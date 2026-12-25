@@ -15,8 +15,7 @@ namespace Hacs.Viewer
     /// height, let out by <see cref="WaistMost"/> at most, the belly and the small of the back more than the flanks;</para>
     /// <para>the leg: the modelled thigh eased into the sim's thin ring above the knee (34 cm round there, a real 40), which read as a step: the lower thigh,
     /// the knee and the top of the calf are filled, so the leg runs as one line.</para>
-    /// The neck is drawn in to the man's own girth (<see cref="Neck"/>), below where it runs up into the head; the forearm from its middle down, the wrist and
-    /// the hand's end are not touched.
+    /// The neck (but for the prototype <see cref="Neck"/>, off), the forearm from its middle down, the wrist and the hand's end are not touched.
     /// A man under a kit modelled on the unmended body keeps it (<see cref="BodyRecord.KitShape"/>).
     /// </summary>
     public static class BodyForm
@@ -24,8 +23,16 @@ namespace Hacs.Viewer
         /// <summary>The switch (off: the page's body, bit for bit). A run started with <c>-bodyFormOff</c> draws the old body (before-and-after sheets).</summary>
         public static bool On = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-bodyFormOff") < 0;
 
-        /// <summary>The neck drawn in to the man's own neck girth, with the rest (BaseBody.SlimNeck; <c>-neckWide</c>: left as the builds blend it).</summary>
-        public static bool Neck = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-neckWide") < 0;
+        /// <summary>NOT YET SEEN, off: the crowd's base mesh mended with the same three measures. On for a run started with <c>-bodyFormCrowd</c>.</summary>
+        public static bool Crowd = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-bodyFormCrowd") >= 0;
+
+        /// <summary>NOT YET SEEN, off: the clothes cut to the mended body (FitCloth: the sleeve's head closed on the shoulder's cap, the cloth drawn in under a belt).
+        /// On for a run started with <c>-bodyFormCut</c>.</summary>
+        public static bool Cut = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-bodyFormCut") >= 0;
+
+        /// <summary>PROTOTYPE, off until it has been seen (collars are lofted from the record, not drawn in with it): the neck drawn in to the man's own neck girth
+        /// on the drawn points (BaseBody.SlimNeck), under where it runs up into the head. On for a run started with <c>-neckDrawn</c>.</summary>
+        public static bool Neck = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-neckDrawn") >= 0;
 
         /// <summary>The shoulder joint's middle to the deltoid's side, less the upper arm's radius, over the reference height: the humeral head's half and the muscle's thickness over the arm's own.</summary>
         public const double DeltoidOverJoint = 0.022;
@@ -62,12 +69,12 @@ namespace Hacs.Viewer
                 double arm = (own ? 1 - blend : 0) + (other ? blend : 0);
                 notArm[v] = 1 - arm;
             }
-            Shoulders(placed, n, joints, s, armRadius);
+            Shoulders(placed, n, notArm, joints, s, armRadius);
             Waist(placed, n, notArm, height, s);
-            Legs(placed, n, joints, s);
+            Legs(placed, rig, joints);
         }
 
-        private static void Shoulders(float[] placed, int n, D3[] joints, double s, double armRadius)
+        private static void Shoulders(float[] placed, int n, double[] notArm, D3[] joints, double s, double armRadius)
         {
             for (int side = 0; side < 2; side++)
             {
@@ -91,7 +98,9 @@ namespace Hacs.Viewer
                     if (Math.Abs(placed[v * 3] - joint.X) >= near) continue;
                     double l = sign * (placed[v * 3 + 2] - joint.Z), u = placed[v * 3 + 1] - joint.Y;
                     if (l <= 0) continue;
-                    double w = Smooth(-CapDown * s, -CapFull * s, u);
+                    // (eased out before and behind, and under the joint the arm's own points only: on a very broad trunk the flank lies out past the joint)
+                    double own = (1 - Smooth(0.09 * s, near, Math.Abs(placed[v * 3] - joint.X))) * (1 - notArm[v] * (1 - Smooth(-CapFull * s, 0, u)));
+                    double w = Smooth(-CapDown * s, -CapFull * s, u) * own;
                     l *= 1 - w * (1 - keep);
                     if (u > 0)
                     {
@@ -101,7 +110,7 @@ namespace Hacs.Viewer
                         {
                             double c = a / r, d = b / r;
                             double round = Math.Sqrt(Math.Sqrt(c * c * c * c + d * d * d * d));
-                            double g = 1 - (1 - round) * Smooth(0.3, 0.7, r);
+                            double g = 1 - (1 - round) * Smooth(0.3, 0.7, r) * own;
                             l *= g;
                             u *= g;
                         }
@@ -179,35 +188,43 @@ namespace Hacs.Viewer
             return girth;
         }
 
-        private static void Legs(float[] placed, int n, D3[] joints, double s)
+        private static void Legs(float[] placed, BaseRig rig, D3[] joints)
         {
             for (int side = 0; side < 2; side++)
             {
                 D3 hip = joints[side == 0 ? P.LHip : P.RHip], knee = joints[side == 0 ? P.LKnee : P.RKnee], foot = joints[side == 0 ? P.LFoot : P.RFoot];
-                Swell(placed, n, hip, knee, s, true, side == 0 ? 1 : -1);
-                Swell(placed, n, knee, foot, s, false, side == 0 ? 1 : -1);
+                int upper = side == 0 ? BaseRig.LThigh : BaseRig.RThigh, lower = side == 0 ? BaseRig.LShin : BaseRig.RShin;
+                Swell(placed, rig, upper, lower, hip, knee, true);
+                Swell(placed, rig, upper, lower, knee, foot, false);
             }
         }
 
-        private static void Swell(float[] placed, int n, in D3 from, in D3 to, double s, bool thigh, double sign)
+        /// <summary>How much of a point is this leg's (its thigh's and its shin's parts): the swell is the leg's own, however thick it is, and never the other leg's.</summary>
+        private static double OfLeg(BaseRig rig, int v, int upper, int lower)
         {
+            bool own = rig.Part[v] == upper || rig.Part[v] == lower, other = rig.Part2[v] == upper || rig.Part2[v] == lower;
+            double blend = rig.Part2[v] != rig.Part[v] ? Math.Min(1, Math.Max(0, rig.Blend[v])) : 0;
+            return (own ? 1 - blend : 0) + (other ? blend : 0);
+        }
+
+        private static void Swell(float[] placed, BaseRig rig, int upper, int lower, in D3 from, in D3 to, bool thigh)
+        {
+            int n = rig.Sources;
             D3 axis = D3.Sub(to, from);
             double length = D3.Length(axis);
             if (length <= 0) return;
             axis = D3.Scale(axis, 1 / length);
-            double reach = 0.13 * s;
             for (int v = 0; v < n; v++)
             {
-                // (his own leg's points: the other leg's inner side lies within reach of this one's axis)
-                if (placed[v * 3 + 2] * sign <= 0) continue;
+                double share = OfLeg(rig, v, upper, lower);
+                if (share <= 0) continue;
                 var rel = new D3(placed[v * 3] - from.X, placed[v * 3 + 1] - from.Y, placed[v * 3 + 2] - from.Z);
                 double along = D3.Dot(rel, axis), t = along / length;
                 if (thigh ? t <= 0.5 || t >= 1 : t < 0 || t >= 0.25) continue;
                 D3 radial = D3.Sub(rel, D3.Scale(axis, along));
-                if (D3.Length(radial) >= reach) continue;
-                double swell = thigh
+                double swell = share * (thigh
                     ? ThighSwell * Smooth(0.58, 0.84, t) * (1 - (1 - KneeKeeps) * Smooth(0.86, 1.0, t))
-                    : CalfSwell * (1 - Smooth(-0.02, 0.2, t));
+                    : CalfSwell * (1 - Smooth(-0.02, 0.2, t)));
                 placed[v * 3] = (float)(placed[v * 3] + radial.X * swell);
                 placed[v * 3 + 1] = (float)(placed[v * 3 + 1] + radial.Y * swell);
                 placed[v * 3 + 2] = (float)(placed[v * 3 + 2] + radial.Z * swell);

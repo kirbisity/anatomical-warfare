@@ -24,6 +24,7 @@ namespace Hacs.Viewer
             double[] neckShares = new double[0], neckNormals = new double[0];
             float[] weightPoints = placedPositions;
             float[] placed = placedPositions ?? BaseBody.DrawnForLoft(body, rig, out neckSources, out neckShares, out neckNormals, out weightPoints);
+            mesh.Mended = BodyForm.Cut && !ReferenceEquals(placed, weightPoints);
             float[] uvs = textured ? BaseBodyUvs(rig) : null;
             int start = mesh.Count;
             int render = rig.Render;

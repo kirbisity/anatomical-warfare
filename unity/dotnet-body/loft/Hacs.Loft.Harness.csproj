@@ -3,8 +3,8 @@
   <!-- Runs the C# loft itself (ArmourPipeline: the clothes built, fitted to the skin and finished) outside Unity, on the viewer's assembly compiled against
        Unity's libraries without the editor (the lanes' compile.sh): nothing of Unity's is called, its reads (Resources) are put in by reflection.
        A proof tool, not a test suite: it needs that compile's folder.
-         dotnet run -p:ViewerBin=<folder holding Hacs.Viewer/bin/..., Hacs.Sim/bin/...> -p:UnityManaged=<Unity's Editor/Data/Managed/UnityEngine>
-             -- <unity/Assets> <dressed.json> <out dir>            (HACS_UNITY_DLLS: the folders Unity's and the game's assemblies are found in, ; between) -->
+         dotnet run -p:ViewerBin=(folder holding Hacs.Viewer/bin/..., Hacs.Sim/bin/...) -p:UnityManaged=(Unity's Editor/Data/Managed/UnityEngine)
+             then the program's own: unity/Assets, dressed.json, out dir, poses.json            (HACS_UNITY_DLLS: the folders Unity's and the game's assemblies are found in, ; between) -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>

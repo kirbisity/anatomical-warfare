@@ -48,6 +48,7 @@ public static class LoftHarness
         MethodInfo dressOf = typeof(ArmourPipeline).GetMethod("DressOf", Hidden, null, new[] { typeof(DressInputs), typeof(Hacs.Sim.Engine.Tables), typeof(Hacs.Sim.Engine.MemoTables) }, null);
 
         using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(dressed));
+        var bare = new HashSet<string>();
         // (the poses to show him in: dump_body.mjs's, bodies.<build>.poses.<pose>, the 17 bones' frames; none given: standing only)
         using JsonDocument poses = args.Length > 3 ? JsonDocument.Parse(File.ReadAllText(args[3])) : null;
         foreach (JsonProperty man in doc.RootElement.EnumerateObject())
@@ -76,10 +77,26 @@ public static class LoftHarness
             Numbers("crowdRings").CopyTo(crowdBody.Base.Rings, 0);
             crowdBody.CrowdBase = crowdBody.Base;
             int female = body.Has(BodyRecord.Female) ? 1 : 0;
+            // (the bare skins, once a build: his own, the crowd's base mesh, and the plain low loft)
+            string build = man.Name.Split(':')[2];
+            if (bare.Add(build))
+                foreach (string kind in new[] { "near", "crowd", "plain" })
+                foreach (bool mended in new[] { false, true })
+                {
+                    BodyForm.On = BodyForm.Crowd = BodyForm.Cut = mended;
+                    LoftMesh m = kind == "near" ? BaseBody.Build(body, rigs[female], null, true) : kind == "crowd" ? BaseBody.BuildCrowd(crowdBody, crowdRigs[female], null, true) : LoftBody.Build(body, true);
+                    var regions = new string[m.Vertices];
+                    Array.Fill(regions, "skin");
+                    var skin = new FitFinal { Vertices = m.Vertices, Positions = m.Positions, Indices = m.Indices, Regions = regions, SkinIndex = m.SkinIndex, SkinWeight = m.SkinWeight };
+                    var shown = new Dictionary<string, double[]>();
+                    if (poses != null && poses.RootElement.GetProperty("bodies").TryGetProperty(build, out JsonElement its))
+                        foreach (JsonProperty pose in its.GetProperty("poses").EnumerateObject()) shown[pose.Name] = Posed(skin, m.BindFrames, Frames(pose.Value));
+                    Write(Path.Combine(outDir, "bare-" + build + "-" + kind + (mended ? "-mended" : "-old") + ".json"), skin, m.BindFrames, shown);
+                }
             foreach (bool crowd in new[] { false, true })
             foreach (bool mended in new[] { false, true })
             {
-                BodyForm.On = mended;
+                BodyForm.On = BodyForm.Crowd = BodyForm.Cut = mended;
                 string name = file + (crowd ? "-crowd" : "") + (mended ? "-mended" : "-old");
                 try
                 {
