@@ -141,6 +141,11 @@ namespace Hacs.Sim.Engine
         /// </summary>
         public Func<string, PlaceLie> PlaceLie;
         /// <summary>
+        /// (duel-sight) The content's measure of the opening of what a man wears on his head: how far to each side, up and down he sees through it
+        /// (rad; tables/helmetheights.json sightAcross, sightUp, sightDown), null for an open face or a piece not measured. Null: not given, every face open.
+        /// </summary>
+        public Func<BodyInputs, double[]> HelmetSight;
+        /// <summary>
         /// T0 (DESIGN-TERRAIN.md): the place's height field (a .hland: Content/Places/PlaceLandTables.Of), which arenaOnItsGround lays under an
         /// open-air floor in place of the lie's. Null (the default, and every harness and golden): not asked for, and the world is as it was.
         /// A function that answers null for a place has no land there, and the lie is taken.

@@ -103,7 +103,11 @@ namespace Hacs.Game.Control
                 if (striker != null && orders.Guard && Deflect.DeflectsWith(fighter))
                 {
                     Punch blow = striker.Punch;
-                    if (fighter.SeenPunch != blow)
+                    // (duel-sight: through his head piece's opening, as anyone's: a blow begun outside it is seen when its hand comes into it,
+                    // Physics/Sight.cs, and his body's reaction counts from then.)
+                    bool unseen = fighter.SeenPunch != blow && blow.Spec.Couched == null && !Sight.SeesBlow(world, fighter, striker, blow);
+                    if (unseen) blow.WatchedFrom = blow.Age;
+                    else if (fighter.SeenPunch != blow)
                     {
                         fighter.SeenPunch = blow;
                         fighter.JsSet("seenPunch");
@@ -112,13 +116,13 @@ namespace Hacs.Game.Control
                         fighter.Reacted = false;
                         fighter.JsSet("reacted");
                     }
-                    if (fighter.Reacted != true && blow.Age >= fighter.ReactAt)
+                    if (!unseen && fighter.Reacted != true && blow.Age - (blow.Spec.Couched == null ? blow.WatchedFrom ?? 0 : 0) >= fighter.ReactAt)
                     {
                         fighter.Reacted = true;
                         fighter.JsSet("reacted");
                     }
                     // (Whole and past its deflect window: guardHold is 1 up to the window's end, deflect.js.)
-                    if (fighter.Reacted == true && fighter.GuardUp == true)
+                    if (!unseen && fighter.Reacted == true && fighter.GuardUp == true)
                     {
                         double whole = world.Time - Deflect.DeflectWindow(world, fighter) - 1e-6;
                         if (whole > (fighter.GuardSince ?? double.NegativeInfinity)) fighter.GuardSince = whole;

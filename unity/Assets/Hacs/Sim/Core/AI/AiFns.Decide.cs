@@ -596,6 +596,14 @@ namespace Hacs.Sim.AI
                 }
             }
             Punch incoming = striker?.Punch;
+            // (The port's own, duel-sight.) A blow not yet seen, begun outside the opening of his head piece (Physics/Sight.cs), is not there
+            // for him until its hand comes into the opening; his reaction then counts from that moment (the clock a couched point's watch
+            // already keeps, punch.watchedFrom), not from the blow's beginning.
+            if (incoming != null && fighter.SeenPunch != incoming && incoming.Spec.Couched == null && !Sight.SeesBlow(world, fighter, striker, incoming))
+            {
+                incoming.WatchedFrom = incoming.Age;
+                incoming = null;
+            }
             if (incoming != null && fighter.SeenPunch != incoming)
             {
                 fighter.SeenPunch = incoming;
@@ -607,7 +615,7 @@ namespace Hacs.Sim.AI
             }
             // :4985 Seen from when it starts to move, loading included; not while committed.
             // (`incoming?.age ?? incoming?.t`: a Punch's `age` is always a number here, so the `?? t` never reads; undefined is NaN.)
-            double seenFor = incoming != null ? incoming.Age : double.NaN;
+            double seenFor = incoming != null ? incoming.Age - (incoming.Spec.Couched == null ? incoming.WatchedFrom ?? 0 : 0) : double.NaN;
             // A couched point levelled at him and coming: he does not walk onto it (AI.offLine).
             if (incoming != null && incoming.Spec.Couched != null && fighter.Defence == null && fighter.Move > 0) fighter.Move = 0;
             if (incoming != null && incoming.Spec.Couched != null)

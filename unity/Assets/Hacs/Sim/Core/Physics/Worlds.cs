@@ -228,6 +228,7 @@ namespace Hacs.Sim.Physics
                 Clashing = new OrderedSet<string>(), Rules = rules, Standards = standards, Horses = new List<Horse>(),
                 Climate = climate, Place = place, Screened = 0,
             };
+            world.HelmetSight = options.HelmetSight;
             // (A side whose flag another man bears: its general named here, for the standard's leader is the bearer.)
             if (bearers != null)
             {
