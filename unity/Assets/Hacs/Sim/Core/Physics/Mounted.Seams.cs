@@ -144,13 +144,13 @@ namespace Hacs.Sim.Physics
 
         /// <summary>
         /// crowdgrid.js:133 `crowdNear(world, [[x, z, radius]])` (C4b's CrowdGridFns.CrowdNear over the World as ICrowdWorld, since A8a): the men the
-        /// live grid has near (x, z), in index order; null with no grid live (the caller walks world.fighters).
+        /// live grid has near (x, z), in index order; null with no grid live (the caller walks world.fighters). In <paramref name="men"/>, emptied first.
         /// </summary>
-        private static List<Fighter> CrowdNear(World world, double x, double z, double radius)
+        private static List<Fighter> CrowdNear(World world, double x, double z, double radius, List<Fighter> men)
         {
-            List<ICrowdFighter> near = CrowdGridFns.CrowdNear(world, new[] { new[] { x, z, radius } });
-            if (near == null) return null;
-            var men = new List<Fighter>(near.Count);
+            List<ICrowdFighter> near = world.Engine.Physics.HorseCrowd;
+            if (!CrowdGridFns.CrowdNearPointInto(world, x, z, radius, near)) return null;
+            men.Clear();
             for (int i = 0; i < near.Count; i += 1) men.Add((Fighter)near[i]);
             return men;
         }

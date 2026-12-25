@@ -50,6 +50,27 @@ namespace Hacs.Sim.Engine
             return _limitSlots[at];
         }
 
+        // In the saddle, what carries him, how fast his root goes and where it is, made at every substep (Mounted.SeatRider): one of two of each, never the one he holds.
+        private double[] _carrierA, _carrierB, _seatedVelocityA, _seatedVelocityB, _seatedRootA, _seatedRootB;
+
+        internal double[] NextCarrier()
+        {
+            if (_carrierA == null) { _carrierA = new double[3]; _carrierB = new double[3]; }
+            return ReferenceEquals(Carrier, _carrierA) ? _carrierB : _carrierA;
+        }
+
+        internal double[] NextSeatedVelocity(double x, double z) => Two(ref _seatedVelocityA, ref _seatedVelocityB, RootVelocity, x, z);
+        internal double[] NextSeatedRoot(double x, double z) => Two(ref _seatedRootA, ref _seatedRootB, Root, x, z);
+
+        private static double[] Two(ref double[] a, ref double[] b, double[] held, double x, double z)
+        {
+            if (a == null) { a = new double[2]; b = new double[2]; }
+            double[] into = ReferenceEquals(held, a) ? b : a;
+            into[0] = x;
+            into[1] = z;
+            return into;
+        }
+
         // What his steps sound of (SoundLog.ArmourOf), and the kit it was read of: read again when any of it is another object.
         private bool _armourHeard;
         private string _armourSound;
