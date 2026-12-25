@@ -92,7 +92,12 @@ namespace Hacs.Player
                 ScotsPlace.Build(mesh, partFile, Hacs.Sim.SimSpace.Z, style, Deep, id => id.StartsWith("leaguer-") || id.StartsWith("roof-mass"));
                 _kit.Lay("story " + part, mesh);
                 // (a part's moors: the game's own grass, bracken and heather stood where its file says)
-                var moor = new ScotsMoor(ScotsPlace.Plants(partFile), Hacs.Sim.SimSpace.Z, grounds.Count == 0);
+                List<ScotsPlant> plants = ScotsPlace.Plants(partFile);
+                // (bracken and heather on a moor drawn as Terrain stand on its ground, not on the kit's heave)
+                for (int i = 0; i < plants.Count; i++)
+                    foreach (ScotsMoorGround ground in grounds)
+                        if (ground.Holds(plants[i].X, plants[i].Z)) { ScotsPlant p = plants[i]; p.Y = ground.High(p.X, p.Z) - 0.02; plants[i] = p; }
+                var moor = new ScotsMoor(plants, Hacs.Sim.SimSpace.Z, grounds.Count == 0);
                 if (moor.Plants > 0) _moors.Add(moor); else moor.Dispose();
             }
             DataNode file = content.Parse("stories/" + Story + "/place.json");

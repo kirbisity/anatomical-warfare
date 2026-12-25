@@ -24,11 +24,11 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(moors.Count, Is.EqualTo(1));
             ScotsMoorGround moor = moors[0];
             Assert.That(moor.Ways.Count, Is.EqualTo(1), "the hill's way, and not the road down the neck");
-            Assert.That(new List<string>(moor.Draws()), Is.EquivalentTo(new[] { "hill-moor", "hill-way" }));
+            Assert.That(new List<string>(moor.Draws()), Is.EquivalentTo(new[] { "hill-moor", "hill-way", "top:hill" }));
         }
 
         [Test]
-        public void TheDrawnGroundIsNeverUnderTheFloorNorFarOverIt()
+        public void TheDrawnGroundIsNeverOverAMansSolesAndNotAtAllOnTheWay()
         {
             ScotsMoorGround moor = ScotsMoorGround.Of(File())[0];
             var cover = new float[ScotsMoorGround.Covers];
@@ -37,8 +37,10 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             for (double x = moor.X0; x <= moor.X1; x += 0.37)
                 for (double z = moor.Z0; z <= moor.Z1; z += 0.41, n++)
                 {
+                    // the men stand on the floor: at most 2 cm of drawn ground over it anywhere, none on the worn way; its shape goes down
                     double high = moor.High(x, z) - moor.Y;
-                    Assert.That(high, Is.InRange(0.005, 0.16), "at " + x + ", " + z);
+                    Assert.That(high, Is.InRange(-0.09, 0.02), "at " + x + ", " + z);
+                    if (moor.At(x, z).Worn > 0.95) Assert.That(high, Is.LessThanOrEqualTo(0.005), "on the way at " + x + ", " + z);
                     moor.Cover(x, z, cover);
                     float sum = 0;
                     for (int k = 0; k < cover.Length; k++) { Assert.That(cover[k], Is.InRange(0f, 1f)); sum += cover[k]; shares[k] += cover[k]; }

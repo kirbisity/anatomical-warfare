@@ -10,15 +10,13 @@ namespace Hacs.Viewer.Showcase.Places
     /// in the splat's order: heath (the dark litter under heather), rough grass, wet peaty earth (the trodden ways and the hollows) and standing
     /// water (the bog pools in the hollows' middles, there in any weather; the rain's puddles in the ruts are the weather's: <see cref="Lows"/>). The ways are the place file's "path" pieces that run over the stretch: no ribbon laid
     /// on the turf but the ground itself worn bare, its edge broken, two ruts in it with a grown crown between them where it is broad enough.
-    /// Nothing here is a solid: the men walk the flat floor (<see cref="Y"/>), and the drawn ground is never under it nor more than a hand and a
-    /// half over it (<see cref="Lift"/> and ScotsKit.MoorHeave's 0.12 m). The same on every machine.
+    /// Nothing here is a solid: the men walk the flat floor (<see cref="Y"/>), and the drawn ground is never more than <see cref="Over"/>
+    /// over it (<see cref="High"/>); the floor's own top face under it is left undrawn (<see cref="Draws"/>). The same on every machine.
     /// </summary>
     public sealed class ScotsMoorGround
     {
         /// <summary>The covers, in the splat's order.</summary>
         public const int Heath = 0, Grass = 1, Earth = 2, Water = 3, Covers = 4;
-        /// <summary>The drawn ground over the floor where nothing heaves it (m): clear of the floor's own top face, which lies under it.</summary>
-        public const double Lift = 0.03;
 
         /// <summary>A trodden way over the stretch: its corners ([east, north] by turns) and its breadth (m).</summary>
         public sealed class Way { public string Id; public double[] Points; public double Width; }
@@ -30,6 +28,8 @@ namespace Hacs.Viewer.Showcase.Places
         public double[] Keep;
         public double Clear;
         public readonly List<Way> Ways = new List<Way>();
+        /// <summary>The ids of the ground's solids the moor lies on (their tops at its floor's height, the moor's middle on them).</summary>
+        public readonly List<string> Under = new List<string>();
 
         /// <summary>The moors of a place file, each with the ways that run over it. A way belongs to a moor when its middle corner lies on it.</summary>
         public static List<ScotsMoorGround> Of(DataNode file)
@@ -47,6 +47,18 @@ namespace Hacs.Viewer.Showcase.Places
                     Y = p.Y != null && p.Y.Length > 0 ? p.Y[0] : 0, Keep = p.Points, Clear = p.Width,
                 });
             }
+            if (file.Has("ground"))
+                foreach (DataNode g in file["ground"].Items)
+                {
+                    if (!g.Has("id") || !g.Has("top") || g["kind"].Text() != "slab") continue;
+                    double[] at = { g["at"][0].Number(), g["at"][1].Number() }, size = { g["size"][0].Number(), g["size"][1].Number() };
+                    foreach (ScotsMoorGround moor in moors)
+                    {
+                        double mx = (moor.X0 + moor.X1) / 2, mz = (moor.Z0 + moor.Z1) / 2;
+                        if (Math.Abs(g["top"].Number() - moor.Y) < 1e-6 && Math.Abs(mx - at[0]) <= size[0] / 2 && Math.Abs(mz - at[1]) <= size[1] / 2 && !moor.Under.Contains(g["id"].Text()))
+                            moor.Under.Add(g["id"].Text());
+                    }
+                }
             foreach (DataNode n in file["dress"].Items)
             {
                 if (n["kind"].Text() != "path") continue;
@@ -66,6 +78,8 @@ namespace Hacs.Viewer.Showcase.Places
         public IEnumerable<string> Draws()
         {
             if (Id != null) yield return Id;
+            // (the turf's top face of the solid the moor lies on: the drawn ground dips under the floor, and the face would show through it)
+            foreach (string under in Under) yield return "top:" + under;
             foreach (Way way in Ways) if (way.Id != null) yield return way.Id;
         }
 
@@ -145,21 +159,30 @@ namespace Hacs.Viewer.Showcase.Places
             return s;
         }
 
-        /// <summary>The drawn ground's height at a plan point (m): the floor, lifted clear of it, heaved as the kit's moor heaves, sunk a little in a
-        /// hollow and a rut. Never under the floor.</summary>
+        /// <summary>
+        /// The drawn ground's height at a plan point (m). The men stand on the floor and the whole moor is walked, so the drawn ground is never more
+        /// than <see cref="Over"/> over it (a barefoot man's soles, his prints, blood, a dropped thing, the fire's foot stay in sight), and on a worn
+        /// way not over it at all; its shape goes DOWNWARD: the ruts, the hollows, the dips between the humps. The moor's roughness is the scans'
+        /// relief and the tussocks'. (The first cut heaved it to 15 cm over the floor: a man waded in the ground to over his ankles.)
+        /// </summary>
         public double High(double x, double z)
         {
             Spot s = At(x, z);
-            double heave = ScotsKit.MoorHeave(X0, X1, Z0, Z1, Keep, Clear, x, z) * (1 - s.Worn);
-            // (where men walk, the worn way, the ground lies at half the lift: their soles and their wet prints are at the floor's own height)
-            double high = Lift * (1 - 0.5 * s.Worn) + heave * (1 - 0.8 * s.Hollow) + 0.02 * s.Crown - 0.022 * s.Rut - 0.012 * s.Hollow;
+            // (the kit's heave, 0 to 0.12, as a share: the humps' tops at the bound, the dips between them under the floor)
+            double heave = ScotsKit.MoorHeave(X0, X1, Z0, Z1, Keep, Clear, x, z) / 0.12;
+            double open = Over - Dip * (1 - heave) * Math.Min(1, s.Verge > 0 ? 1 - s.Verge : 1) - 0.03 * s.Hollow;
+            double way = 0.004 * s.Crown - 0.02 * s.Rut;
+            double high = open + (way - open) * s.Worn;
             // (a pool lies level)
             if (s.Water > 0.5) high = PoolLevel;
-            return Y + Math.Max(0.006, high);
+            return Y + Math.Min(Over, high);
         }
 
+        /// <summary>The most the drawn ground stands over the floor anywhere (m), and how deep the dips between the humps go under the humps' tops.</summary>
+        public const double Over = 0.018, Dip = 0.05;
+
         /// <summary>A bog pool's surface over the floor (m): a man standing in one has it over his soles.</summary>
-        public const double PoolLevel = 0.022;
+        public const double PoolLevel = 0.016;
 
         /// <summary>The height of the water's surface at a plan point where a bog pool stands, negative infinity where none does (for what wets
         /// a man standing in it: the viewer's wet book).</summary>

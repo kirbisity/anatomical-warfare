@@ -167,7 +167,8 @@ namespace Hacs.Viewer.Showcase.Places
             // and a shade apart, so no two walls that meet carry the same rows)
             if (kind == "wall" && stone == "rubble" && z1 - z0 > x1 - x0) surface = st.RubbleAcross;
             Box(l, skin ? st.Rock : surface, x0, x1, y0, skin ? y1 - 0.02 : y1, z0, z1, foot, !skin, kind != "wall" && y0 > 0.5);
-            if (skin) Top(l, surface, x0, x1, y1, z0, z1);
+            // (a moor drawn as Terrain lies on this floor and dips under it: its turf's face is left out, ScotsStyle.Skip "top:id")
+            if (skin && !(st.Skip != null && id != null && st.Skip.Contains("top:" + id))) Top(l, surface, x0, x1, y1, z0, z1);
         }
 
         /// <summary>

@@ -60,13 +60,13 @@ namespace Hacs.Viewer.Showcase.Places
             int n = Samples;
             var heights = new float[n, n];
             float sx = (float)(moor.X1 - moor.X0), sz = (float)(zHigh - zLow);
-            // (a metre of height over the floor holds every heave; the heightmap's sixteen bits give 15 micrometres a step)
-            const float range = 1f;
+            // (the Terrain's foot a quarter of a metre under the floor: the drawn ground dips under it; a metre of height, 15 micrometres a step)
+            const float range = 1f, under = 0.25f;
             for (int j = 0; j < n; j++)
                 for (int i = 0; i < n; i++)
                 {
                     double x = moor.X0 + sx * i / (double)(n - 1), z = north(zLow + sz * j / (double)(n - 1));
-                    heights[j, i] = Mathf.Clamp01((float)(moor.High(x, z) - moor.Y) / range);
+                    heights[j, i] = Mathf.Clamp01(((float)(moor.High(x, z) - moor.Y) + under) / range);
                 }
             var data = new TerrainData { name = "moor " + moor.Id, hideFlags = HideFlags.DontSave, heightmapResolution = n, alphamapResolution = Splat, baseMapResolution = 1024 };
             stood._owned.Add(data);
@@ -86,7 +86,7 @@ namespace Hacs.Viewer.Showcase.Places
 
             var go = new GameObject("story moor " + moor.Id) { hideFlags = HideFlags.DontSave };
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3((float)moor.X0, (float)moor.Y, (float)zLow);
+            go.transform.localPosition = new Vector3((float)moor.X0, (float)moor.Y - under, (float)zLow);
             stood._owned.Add(go);
             Terrain terrain = go.AddComponent<Terrain>();
             terrain.terrainData = data;
