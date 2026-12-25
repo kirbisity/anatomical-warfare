@@ -24,6 +24,49 @@ namespace Hacs.Story.Tests
             return StoryRun.Begin(Level, stage);
         }
 
+        [Test]
+        public void NobodyRestsWhileHeIsHuntedAndWhatTheDeadCarriedIsNotLost()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            StorySpot fire = stage.Place.Spots.Find(s => s.Kind == "rest" && s.Id == "moor");
+            Fighters.PlaceOnFloor(stage.World.Fighters[0], fire.At[0] + 0.8, fire.At[1], 48, 0);
+            Advance(run, 0.3);
+            Assert.That(run.Context()?.Kind, Is.EqualTo(StoryMoveKind.Rest));
+            stage.Minds.Rise(stage.World, "gate-1");
+            Assert.That(run.Context()?.Kind, Is.Not.EqualTo(StoryMoveKind.Rest));
+            // The Sergeant thrown off the rock: after a waking he lies at his post with his keys.
+            run = Night(out stage);
+            run.Facts.Dead.Add("sergeant");
+            double[] off = StorySpace.Ground(150, 90);
+            run.Facts.Fell["sergeant"] = new[] { off[0], -3, off[1] };
+            run.Die();
+            double[] post = stage.Place.Men.Find(m => m.Id == "sergeant").Post;
+            Assert.That(Math.Abs(stage.Man("sergeant").X[P.Pelvis * 3] - post[0]) + Math.Abs(stage.Man("sergeant").X[P.Pelvis * 3 + 2] - post[2]), Is.LessThan(1.5));
+            // A save whose room is no more.
+            string save = run.Save().Replace("\"area\": \"" + run.Facts.Area + "\"", "\"area\": \"no_such_room\"");
+            Assert.That(save, Does.Contain("no_such_room"));
+            Assert.That(StoryRun.Load(Level, save, stage).Facts.Area, Is.EqualTo(Level.Settings.Start));
+        }
+
+        [Test]
+        public void NobodyIsStoodThroughAnotherAsTheNightBegins()
+        {
+            StoryRun run = Night(out StoryStage stage);
+            var men = stage.World.Fighters;
+            var close = new List<string>();
+            for (int i = 0; i < men.Count; i++)
+                for (int j = i + 1; j < men.Count; j++)
+                {
+                    double dx = men[i].X[P.Pelvis * 3] - men[j].X[P.Pelvis * 3], dy = men[i].X[P.Pelvis * 3 + 1] - men[j].X[P.Pelvis * 3 + 1], dz = men[i].X[P.Pelvis * 3 + 2] - men[j].X[P.Pelvis * 3 + 2];
+                    if (Math.Abs(dy) < 1.2 && Math.Sqrt(dx * dx + dz * dz) < 0.5) close.Add(i + " and " + j + " at " + men[i].X[P.Pelvis * 3].ToString("0.0") + ", " + men[i].X[P.Pelvis * 3 + 2].ToString("0.0"));
+                }
+            Assert.That(close, Is.Empty, "two men in one place stagger apart and drop what they hold");
+            Advance(run, 4);
+            var shaken = new List<string>();
+            for (int i = 0; i < men.Count; i++) if (men[i].Stagger > 0.01) shaken.Add(i + " staggers");
+            Assert.That(shaken, Is.Empty, "nobody has touched anybody yet");
+        }
+
         private static void Advance(StoryRun run, double seconds) => Hacs.Sim.Engine.Sim.Advance(run.Stage.World, seconds, run.Stage.Thinker(run, null));
 
         private static void Put(StoryRun run, double east, double floor, double north, double yaw = 0)

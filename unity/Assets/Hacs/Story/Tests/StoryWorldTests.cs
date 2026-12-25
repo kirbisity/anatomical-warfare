@@ -277,9 +277,9 @@ namespace Hacs.Story.Tests
             Put(stage, null, 0.5, -5, East);
             stage.Step(run);
             World before = stage.World;
-            // (nobody rests while he is hunted: whoever saw him put there is calm again)
-            foreach (StoryMind mind in stage.Minds.Minds) if (mind.State == "alert") mind.State = "post";
-            Assert.That(run.Context().ToString(), Is.EqualTo("!raise").Or.EqualTo("rest"));
+            // (the fire is offered where nobody is after him; with the yard's watch risen at once it is not, and the rest below is the rules' own move)
+            if (stage.Minds.AnyAlert()) Assert.That(run.Context()?.Kind, Is.Not.EqualTo(StoryMoveKind.Rest), "nobody sits down by a fire while a man is after him");
+            else Assert.That(run.Context().ToString(), Is.EqualTo("!raise").Or.EqualTo("rest"));
             run.Do(run.Moves().Find(m => m.Kind == StoryMoveKind.Rest));
             Assert.That(stage.World, Is.Not.SameAs(before), "the watch relieved: the world made anew");
             Fighter me = stage.World.Fighters[0];

@@ -187,7 +187,17 @@ namespace Hacs.Player
                 HacsAudio.Steps = null;
                 BattleHud.PadTakes = null;
                 ShowcaseDirector.PlaceCameraWorld = null;
+                // (nothing of the story outlives it: its ground, lights, screen, air and water are kept from the scene's save and so from its unloading; a battle after it would stand in them)
+                Clear();
+                Wire.Publish(null);
+                CSharpSim.Data.Stage = null;
             }
+        }
+
+        private static void Clear()
+        {
+            foreach (GameObject old in Resources.FindObjectsOfTypeAll<GameObject>())
+                if (old != null && old.name == "Anatomical Warfare story" && old.transform.parent == null) UnityEngine.Object.Destroy(old);
         }
 
         // Dunnottar's ground under the coastal fort's key: dark wet turf on the mainland, the rock's own brown-red pudding stone, no sand.

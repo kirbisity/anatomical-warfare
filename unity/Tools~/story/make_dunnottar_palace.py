@@ -279,8 +279,8 @@ place["spots"] = [spot("rest", "kitchen", 195.4, 45.6, KY), spot("take", "bowl",
                   spot("open", "greatchamber-litroom", 213.2, 47.8, UP, area="greatchamber"), spot("open", "greatchamber-litroom", 213.2, 50.4, UP, area="litroom"), spot("open", "lowvault-drain", 215.4, 29.25, 39, area="lowvault")]
 # (the ring hangs at the Sergeant's belt, the lock is on the man in the Hole: level.json names them, the hand finds them)
 # How it sounds under a foot. The household's boards talk, the gallery's most of all, but for a strip along its joists' ends; straw and turf keep quiet.
-# (under the ground a step rings in the vault and down the passages to it: the round is heard coming, and so is he)
-place["noise"] = [box(185.8, 202, -11.3, -5.8, 41.5, 43.8, name="flagstones under the vault", loud=2.2), box(195.8, 197.4, -6, 14.7, 41.5, 44, name="stone passage", loud=2.0), box(197.3, 208.2, 12.5, 20.2, 40.5, 44, name="stone passage", loud=2.0),
+# (under the ground a step rings in the vault, and a long narrow passage carries it like a pipe: the round is heard coming, and so is he)
+place["noise"] = [box(185.8, 202, -11.3, -5.8, 41.5, 43.8, name="flagstones under the vault", loud=2.2), box(195.8, 197.4, -6, 14.7, 41.5, 44, name="stone passage", loud=4.5), box(197.3, 208.2, 12.5, 20.2, 40.5, 44, name="stone passage", loud=4.5),
                   box(186.2, 213, -3, 40, 44.5, 46.5, name="wet cobble stone", loud=1.2), box(158, 178.5, 4, 50, 46, 48.5, name="lawn grass", loud=0.6),
                   box(179.4, 185.3, 2.9, 39.1, 49.7, 51, name="gallery boards", loud=2.0), box(179.4, 180.3, 2.9, 39.1, 49.7, 51, name="gallery boards over the wall's head", loud=0.9),
                   box(179.4, 185.3, 2.9, 39.1, 44.5, 46, name="soft straw", loud=0.6), box(187, 209.6, 41, 48, 49.7, 51, name="boards", loud=1.4), box(191, 209.6, 41, 48, 43.5, 45, name="kitchen flags stone", loud=1.0),
