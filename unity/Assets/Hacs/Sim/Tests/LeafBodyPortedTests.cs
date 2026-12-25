@@ -150,7 +150,7 @@ namespace Hacs.Sim.Tests
             Assert.That(manifest["tables"][0].Text(), Is.EqualTo("ARMOR_KINDS"));
             string text = SimFiles.Read("Data", "armourkinds.json");
             Assert.That(System.Text.Encoding.UTF8.GetByteCount(text.Replace("\r\n", "\n")), Is.EqualTo(manifest["bytes"].Int()), "the file's size is the manifest's");
-            Assert.That(T.LeafBody.ArmorKinds.Count, Is.EqualTo(79));
+            Assert.That(T.LeafBody.ArmorKinds.Count, Is.EqualTo(80));
             Assert.That(T.LeafBody.ArmorKinds.Kind("toseiDo"), Is.Not.Null);
             Assert.That(T.LeafBody.ArmorKinds.Kind("nonesuch"), Is.Null);
         }

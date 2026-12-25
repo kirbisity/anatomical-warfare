@@ -52,7 +52,7 @@ def cuff(kit, t, zone, y0, y1):
     g = []
     for i, v in enumerate(y):
         L, at, r = sleeve_r(kit, t, U.length + v * k, az)
-        r = L.radius(at, az, wide=.012) + OUT + kit.pick(.0035, .008, .010) + (.001 + .008 * smooth(y1, y0, v) ** 1.5 if not wound else 0)
+        r = L.radius(at, az, wide=.012) + OUT + kit.pick(.0052, .008, .010) + (.001 + .008 * smooth(y1, y0, v) ** 1.5 if not wound else 0)
         if kit.near and wound:                 # (each turn lies over the last)
             r = r + .0022 * (i % 2) + .0012 * np.sin(az + i)
         g.append(L.world(at, az, r))

@@ -92,8 +92,11 @@ namespace Hacs.Sim.Tests
             {
                 if (kind == "knightBascinet" || kind == "knightJupon") continue;
                 ArmourCover cover = Coverage.CoverageOf(T, kind);
+                // (the brigandines of the Ming and the Qing wear thinner plates on the arm than on the trunk, 12-25: thinned, on no side)
+                bool sleeved = kind == "mingBrigandine" || kind == "mingEliteInfantry" || kind == "bannerCoat" || kind == "bayaraCoat";
                 foreach (List<CoverPiece> pieces in new[] { cover.Trunk, cover.UpperArm, cover.Forearm, cover.Thigh, cover.Shank }) // js-for-of
-                    foreach (CoverPiece piece in pieces) Assert.That(piece.Reach, Is.Null, kind); // js-for-of
+                    foreach (CoverPiece piece in pieces) // js-for-of
+                        if (piece.Reach != null) Assert.That(sleeved && piece.Reach.Round == null && piece.Reach.Open == null && piece.Reach.Thick <= 1 && (pieces == cover.UpperArm || pieces == cover.Forearm), kind);
             }
             for (int i = 0; i < T.Outfits.Outfits.Count; i++) Assert.That(T.Outfits.Outfits.ValueAt(i).Gaps?.Wide, Is.Null, T.Outfits.Outfits.KeyAt(i));
             Assert.That(T.Outfits.ArmourMetals["iron"].Proof, Is.EqualTo(1));

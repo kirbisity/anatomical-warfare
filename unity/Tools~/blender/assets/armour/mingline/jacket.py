@@ -7,6 +7,7 @@ import skirt
 import sleeves
 from bodyline import s_at, surface
 from coat import armhole, neckline
+from lattice import Sheet, Torso, flat
 from core import B, Mesh, smooth, unit, weights
 from shapes import ball, clip, face_out, loops, resample, sheet, studs, tube
 
@@ -15,8 +16,16 @@ ROBE = .425                      # the robe's hem (m on the 1.742 m man)
 HIPS = .800                      # the coat's
 
 
-DENSE = {'gap': .034, 'row': .0285, 'r': .0050}
-PLAIN = {'gap': .047, 'row': .037, 'r': .0064}
+# how each make is riveted (lattice.py), and how far its heads keep from the front's edge and the other bound ones: the ochre coats staggered (photographs 35, 38), the others in boxes (40 to 42)
+OCHRE = {'step': .042, 'row': .0425, 'r': .0062, 'edge': .056, 'staggered': True}
+BOXED = {'step': .032, 'row': .0365, 'r': .0052, 'edge': .030, 'staggered': False}
+OFFICER = {'step': .030, 'row': .0345, 'r': .0050, 'edge': .022, 'staggered': False}
+CURTAIN = {'step': .0215, 'row': .0235, 'r': .0037, 'edge': .012, 'staggered': False}
+DENSE = {'step': .0275, 'row': .0315, 'r': .0047, 'edge': .026, 'staggered': False}
+
+
+def trunk_lattice(kit, style, surface_=None, low=1.056):
+    return Torso(kit, surface_ or surface, style['step'], style['row'], low, style['edge'], style['staggered'])
 
 
 def dimpled(kit, p, n, at, deep=.0042, wide=.0125):
@@ -26,18 +35,22 @@ def dimpled(kit, p, n, at, deep=.0042, wide=.0125):
     return p + n * (deep * (1 - np.exp(-(d / (wide * kit.k)) ** 2)) - deep * .55)[:, None]
 
 
-def body(kit, plain, cut, set_=None):
+def body(kit, plain, cut, set_=None, name=None, trim=None):
     """The coat's trunk. `cut`: its armholes open (no sleeves on it)."""
     T = kit.trunk
     low = T.s_of_y(.965 * kit.k)
-    rows, cols = kit.pick((27, 100) if plain else (34, 82) if set_ is PLAIN else (27, 56), (8, 14), (5, 8))
+    rows, cols = kit.pick((27, 100) if plain else (34, 82) if set_ in (OCHRE, BOXED) else (27, 56), (8, 14), (5, 8))
     phi = np.arange(cols) * 2 * np.pi / cols
     t = np.linspace(0, 1, rows)
     S = low + (neckline(kit, phi)[None] - low) * t[:, None]
     P = np.tile(phi, (rows, 1))
     p = surface(kit, S, P, puff(kit, S, P, plain)).reshape(-1, 3)
-    if set_ is PLAIN and kit.near:
-        p = dimpled(kit, p, T.normal(S, P).reshape(-1, 3), places(kit, True)[0])
+    if set_ and kit.near:
+        L = trunk_lattice(kit, set_)
+        at, way = L.studs(clear(kit, cut, set_))
+        kit.rivets[name] = (L, at, way, set_['r'])
+        if set_ is not DENSE:
+            p = dimpled(kit, p, T.normal(S, P).reshape(-1, 3), at)
     zone = ('cloth' if plain else 'hemp') if kit.near else ('cloth' if plain else 'riveted')
     whole = face_out(sheet(p, rows, cols, T.weigh(p, kit.bones), zone, wrap=True), T.normal(S, P).reshape(-1, 3))
     hole = armhole(kit, whole.v)
@@ -53,7 +66,7 @@ def body(kit, plain, cut, set_=None):
         for path, closed in loops(cut_):
             if len(path) >= 6 and cut:
                 q, w, nn = resample(shell.v[path], 44, closed, (shell.W[path], n[path]))
-                parts.append(tube(q - nn * .002, .0052, w, zone, 5, closed, up=nn))
+                parts.append(tube(q - nn * .002, .0072 if trim else .0052, w, trim or zone, 5, closed, up=nn, squash=.7 if trim else 1))
         # the broad flat band at the neck, stitched down
         a = np.linspace(0, 2 * np.pi, 48, endpoint=False)
         q = surface(kit, neckline(kit, a), a, -.001)
@@ -73,7 +86,7 @@ def puff(kit, s, phi, plain):
     if not kit.near:
         return 0.0
     y = surface(kit, s, phi)[..., 1] / kit.k
-    row = .0011 * np.cos(2 * np.pi * (y - 1.063) / .037 + np.pi) if not plain else 0
+    row = 0
     # (the quilted one in upright seams)
     seam = quilt(phi) if plain else 0
     slack = .0030 * np.sin(phi * 7 + y * 19) * np.sin(y * 31 + 2 * np.sin(phi * 2)) * smooth(1.02, 1.08, y) * smooth(1.40, 1.30, y)
@@ -114,39 +127,20 @@ def opening(kit, plain):
     return parts
 
 
-def places(kit, short, set_=PLAIN, bare=True):
-    """The rivets on the trunk: rows a finger's breadth apart, each half a step on from the last."""
-    T, k = kit.trunk, kit.k
-    P, N = [], []
-    fine = np.linspace(-np.pi, np.pi, 241)
-    for i, y in enumerate(np.arange(1.063, 1.42, set_['row']) * k):
-        s = s_at(kit, y, fine)
-        p = surface(kit, s, fine)
-        ok = np.abs(p[:, 1] - y) < .004
-        step = np.linalg.norm(np.diff(p, axis=0), axis=1) * (ok[1:] & ok[:-1])
-        along = np.concatenate([[0], np.cumsum(step)])
-        n = max(4, int(along[-1] / set_['gap'] / k))
-        a = np.interp((np.arange(n) + (.5 if i % 2 else 0)) * along[-1] / n, along + np.arange(len(along)) * 1e-9, fine)
-        a = a + .014 * np.sin(a * 7 + i * 2.3)
-        s = s_at(kit, y, a)
-        p = surface(kit, s, a, .0012)
-        fold = np.abs((a + np.pi) % (2 * np.pi) - np.pi)
-        keep = (armhole(kit, p) > (-.02 if short else .16)) & (s < neckline(kit, a) - .070) & (fold > .24) & (np.abs(p[:, 1] - y) < .006) & (np.hypot(p[:, 1] - PATCH[0] * k, p[:, 2]) * (p[:, 0] < 0) + 9 * (p[:, 0] > 0) > (PATCH[1] + .014) * k * bare)
-        P.append(p[keep])
-        N.append(T.normal(s, a)[keep])
-    P, N = np.concatenate(P), np.concatenate(N)
-    return P, N
+def clear(kit, cut, set_):
+    """Where a head may stand on the trunk: off the armholes (or, under a sleeve sewn on, to its seam), the neck's band, and the patch."""
+    k = kit.k
 
-
-def heads(kit, short, set_=PLAIN, bare=True):
-    P, N = places(kit, short, set_, bare)
-    return [studs(P, N, set_['r'] * kit.k, kit.trunk.weigh(P, kit.bones), rings=1)]
+    def keep(p, s, a):
+        ok = (armhole(kit, p) > (.16 if cut else .0)) & (s < neckline(kit, a) - .066)
+        return ok & ((p[:, 0] > 0) | (np.hypot(p[:, 1] - PATCH[0] * k, p[:, 2]) > (PATCH[1] + .012) * k) | (set_ is DENSE))
+    return keep
 
 
 PATCH = (1.215, .066)             # the round patch on the back: its middle's height, its radius
 
 
-def arm(kit, t, set_=PLAIN, long=.165):
+def arm(kit, t, set_=OCHRE, long=.165, name=None):
     """A short sleeve: set into the armhole, wide, straight down to the middle of the upper arm."""
     k, U = kit.k, kit.of(t + 'UpperArm')
     out = -1 if t == 'l' else 1            # (the arm's own frame has its across to the body's side)
@@ -166,7 +160,7 @@ def arm(kit, t, set_=PLAIN, long=.165):
         r = r - .013 * k * smooth(.090, -.005, v / k) * cap + (.037 if set_ else .020) * k * smooth(.075, -.03, v / k) * inn
         if kit.near:
             drag = (1 - np.abs(np.sin(az * 1.5 - v / k * 13 * out + .5))) ** 3 * (.35 + .65 * inn)
-            r = r + (.0075 * drag - .002) * smooth(.0, .05, v / k) * smooth(long + .01, long - .05, v / k) + (.0010 * np.cos(2 * np.pi * v / (.036 * k)) if set_ else quilt(az * .7))
+            r = r + (.0075 * drag - .002) * smooth(.0, .05, v / k) * smooth(long + .01, long - .05, v / k) + (0 if set_ else quilt(az * .7))
         G.append(U.world(at, az, r))
     G = np.array(G)
     way = unit(G - G.mean(1, keepdims=True))
@@ -185,24 +179,11 @@ def arm(kit, t, set_=PLAIN, long=.165):
     # the stitched line over its hem
     j = int(np.argmin(np.abs(y - (long - .017) * k)))
     parts.append(tube(G[j] + way[j] * .0006, .0015, W[j * cols:(j + 1) * cols], 'cloth_dark', 3, True, up=way[j]))
-    if not set_:
-        return parts
-    P, N, V = [], [], []
-    for i_, v in enumerate(np.arange(.012, .14, set_['row']) * k):
-        n = round(10 * PLAIN['gap'] / set_['gap'])
-        a = (np.arange(n) + (.5 if i_ % 2 else 0)) * 2 * np.pi / n
-        lo = min(int(np.searchsorted(y, v)) - 1, len(y) - 2)
-        f = lo + (v - y[lo]) / (y[lo + 1] - y[lo])
-        g = G[lo] * (1 - f + lo) + G[lo + 1] * (f - lo)
-        w = way[lo] * (1 - f + lo) + way[lo + 1] * (f - lo)
-        x = a / (2 * np.pi) * cols
-        c0 = np.floor(x).astype(int) % cols
-        q = (x - np.floor(x))[:, None]
-        p = g[c0] * (1 - q) + g[(c0 + 1) % cols] * q
-        ok = np.sin(a) * out > (-.35 if v > .04 * k else .1)
-        P.append(p[ok]); N.append(unit(w[c0])[ok]); V.append(np.full(ok.sum(), v))
-    P, N, V = np.concatenate(P), np.concatenate(N), np.concatenate(V)
-    parts.append(studs(P, N, set_['r'] * k, weigh_arm(kit, t, V, 1)))
+    if set_:
+        n = 2 * round((2 * np.pi * .078 * k) / set_['step'] / 2)
+        L = Sheet(G, way, np.arange(cols + 1) / cols * n, (y - .010 * k) / (set_['row'] * k), True, set_['staggered'])
+        ok = lambda c, r, p: (np.sin(c / n * 2 * np.pi) * out > np.where(r > 1, -.45, .15)) & (r * set_['row'] < long - (.034 if set_ is OCHRE else .026) - .010) & (r >= 0)
+        kit.rivets[name] = (L, *L.studs(ok), set_['r'])
     return parts
 
 
@@ -350,7 +331,7 @@ def robe_top(kit, y, a):
 HEM_OUT = .0135                   # the coat's hem over the robe
 
 
-def hem(kit, plain):
+def hem(kit, plain, set_=None, name=None):
     """The coat below the belt: from edge to edge of its front opening, the corners rounded off."""
     k = kit.k
     n = kit.pick(101 if plain else 67, 13, 7)
@@ -366,21 +347,22 @@ def hem(kit, plain):
     # the two fronts part towards the hem
     part = lo + r_(13) * smooth(.98 * k, HIPS * k, Y)
     A = np.where(phi <= np.pi, part + (phi - lo) * (np.pi - part) / (np.pi - lo), 2 * np.pi - (part + (2 * np.pi - phi - lo) * (np.pi - part) / (np.pi - lo)))
-    slack = .0032 * np.sin(A * 9 + 1) * smooth(.98 * k, .86 * k, Y) + (.0010 * np.cos(2 * np.pi * Y / (.037 * k)) if not plain else quilt(A) * smooth(1.01 * k, .97 * k, Y)) if kit.near else 0
+    slack = .0032 * np.sin(A * 9 + 1) * smooth(.98 * k, .86 * k, Y) + (0 if not plain else quilt(A) * smooth(1.01 * k, .97 * k, Y)) if kit.near else 0
     put = lambda y, a, o=0.0: skirt.ring(kit, y, a, off(kit, y, a) + HEM_OUT + robe_top(kit, y, a) + .009 * smooth(1.01 * k, .90 * k, y) * (1 - aside(a)) - .0085 * aside(a) * smooth(1.0 * k, .93 * k, y) + (.010 if kit.far else .004 if kit.crowd else 0) + o)
     p, nn = put(Y, A, slack)
-    if kit.near and not plain:
-        P, N, F = [], [], []
-        for i, h in enumerate((.945, .908, .871, .834)):
-            c = 23
-            a = (np.arange(c) + (.5 if i % 2 else 0)) * 2 * np.pi / c
-            a = a + .02 * np.sin(a * 5 + i)
+    if kit.near and set_:
+        # (its rows level, as if its corners were square; a head only where there is cloth)
+        flat_, fn = put(top + (HIPS * k - top) * t, lo + r_(6) + (phi - lo) * (np.pi - lo - r_(6)) / (np.pi - lo) * 1.0)
+        side = set_['edge'] - .012
+        L = flat(flat_, fn, set_['step'], set_['row'], (side, side, .026, .040 if set_ is OCHRE else .020), set_['staggered'])
+
+        def ok(c, r, p):
+            a = np.arctan2(p[:, 2], p[:, 0] - kit.trunk.x0) % (2 * np.pi)
             b = np.minimum(a, 2 * np.pi - a)
-            ok = (b > r_(27)) & (h > HIPS + .070 * np.clip(1 - (b - lo) / r_(20), 0, 1) ** 2.2 + .018)
-            x, y3 = put(np.full(ok.sum(), h * k), a[ok], .0012)
-            P.append(x); N.append(y3); F.append(a[ok])
-        P, N, F = np.concatenate(P), np.concatenate(N), np.concatenate(F)
-        p = dimpled(kit, p.reshape(-1, 3), nn.reshape(-1, 3), P).reshape(p.shape)
+            return (p[:, 1] > (HIPS + .070 * np.clip(1 - (b - lo) / r_(20), 0, 1) ** 2.2 + .018) * k) & (b > lo + r_(13) * smooth(.98 * k, HIPS * k, p[:, 1]) + (.05 if set_ is not OCHRE else .20)) & (p[:, 1] < .975 * k)
+        at, way = L.studs(ok)
+        kit.rivets[name] = (L, at, way, set_['r'])
+        p = dimpled(kit, p.reshape(-1, 3), nn.reshape(-1, 3), at).reshape(p.shape)
     q, m3 = p.reshape(-1, 3), nn.reshape(-1, 3)
     zone = 'cloth' if plain else kit.pick('hemp', 'riveted', 'riveted')
     W = weigh(kit, q, A)
@@ -398,9 +380,6 @@ def hem(kit, plain):
     wq, wn = resample(inn(p), 80, False, (inn(nn),))
     a = np.arctan2(wq[:, 2], wq[:, 0] - kit.trunk.x0)
     parts.append(tube(wq + unit(wn) * .0006, .0015, weigh(kit, wq, a), 'cloth_dark', 3, up=unit(wn), sway=skirt.sway_at(kit, wq[:, 1])))
-    if plain:
-        return parts
-    parts.append(studs(P, N, .0064 * k, weigh(kit, P, F), sway=skirt.sway_at(kit, P[:, 1])))
     return parts
 
 

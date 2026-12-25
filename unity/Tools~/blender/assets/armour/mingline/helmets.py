@@ -6,6 +6,8 @@ and what the Qing curtain has more than the Ming's: the collar closed at the thr
 import numpy as np
 import helmet
 from bodyline import s_at, surface
+from jacket import CURTAIN
+from lattice import flat
 from coat import neckline
 from core import B, Mesh, keyed, smooth, unit, weights
 from helmet import HEAD, lathe, place, turnway
@@ -46,13 +48,33 @@ def plumed(kit):
     return Mesh.join([b, t, tuft(kit, 'tuft_red', .258, .050, .013, kit.pick(12, 3, 2))])
 
 
+def mane(kit):
+    """The long black horsehair that falls from the top of a banner man's helmet over its bowl, thinner before the face."""
+    k = kit.body.head_r / .1025
+    n = kit.pick(30, 8, 4)
+    parts = []
+    line = np.array([(.386, .004), (.340, .022), (.290, .040), (.240, .057), (.190, .080), (.145, .103), (.100, .121), (.055, .131)])        # (height, how far out)
+    for i in range(n):
+        a = i * 2 * np.pi / n + (.09 * np.sin(i * 2.4) if kit.near else 0)
+        long = 5.2 + (1.4 if abs(np.cos(a / 2)) < .75 else 0) + .5 * np.sin(i * 1.7)      # (longer behind)
+        t = np.linspace(0, min(long, 6.99) if kit.near else 5.6, kit.pick(8, 4, 2))
+        y, r = np.interp(t, np.arange(8), line[:, 0]) * k, (np.interp(t, np.arange(8), line[:, 1]) + (.004 * np.sin(i * 3.1 + t) if kit.near else 0)) * k
+        d, s = np.array([np.cos(a), 0, np.sin(a)]), np.array([-np.sin(a), 0, np.cos(a)])
+        mid = d * r[:, None] + np.stack([0 * t, y, 0 * t], 1)
+        w = (np.minimum(r * 2 * np.pi / n * kit.pick(1.05, 1.15, 1.2), .034 * k) * np.interp(t / t[-1], [0, .6, 1], [1, 1, .3] if kit.near else [1, 1, .8]))[:, None]
+        g = np.stack([mid - s * w / 2, mid + d * .0022 * k, mid + s * w / 2], 1)
+        parts.append(face_out(sheet(place(kit, g), len(t), 3, weights(3 * len(t), HEAD, kit.bones), 'hair_black', sway=np.repeat(t / 7 * .6, 3)), turnway(kit, np.tile(d, (3 * len(t), 1)))))
+    return Mesh.join(parts)
+
+
 def banner(kit):
     b = recoloured(helmet.bowl(kit), {'steel': 'lacquer_black', 'stud': 'gilt', 'cloth_dark': 'gilt'})
     t = top(kit, ((.166, .037), (.174, .041), (.186, .040), (.194, .030), (.206, .026), (.216, .027), (.222, .018), (.226, .016)) if kit.near else ((.166, .037), (.186, .038), (.226, .016)), 'gilt')
     # the horsehair cone
     c = top(kit, ((.224, .030), (.236, .034), (.262, .029), (.300, .021), (.340, .0135), (.372, .0065), (.384, .0005)) if kit.near else ((.222, .030), (.250, .031), (.384, .0005)), 'hair_black')
     c.sway = smooth(.24, .38, (c.v[:, 1] - c.v[:, 1].min()) / max(1e-6, np.ptp(c.v[:, 1])) * .16 + .224) * .3
-    return Mesh.join([b, t, c])
+    fall_ = mane(kit)
+    return Mesh.join([b, t, c, fall_])
 
 
 def bayara(kit):
@@ -72,16 +94,17 @@ def bayara(kit):
 def collar(kit):
     """The Qing curtain's lower half: a studded band round the throat under the chin, buttoned before, bound in the coat's border."""
     k = kit.k
-    rows, cols = kit.pick((6, 31), (2, 9), (2, 5))
+    rows, cols = kit.pick((8, 41), (3, 9), (2, 5))
     a = np.linspace(-np.pi * .60, np.pi * .60, cols)      # (behind it the curtain hangs)
     s0 = neckline(kit, a)
-    base = surface(kit, s0 - .030, a, .010)
+    base = surface(kit, s0 - .062 - .020 * np.cos(a) ** 2 * (np.cos(a) > 0), a, .012)
     neck = kit.body.bind[B['neck']][:3, 3]
     out = unit((base - neck) * [1, 0, 1])
     c = np.cos(a)
-    tall = (.062 + .016 * smooth(.3, -1, c)) * k
+    top_ = (1.398 + .034 * smooth(.3, -1, c)) * k + .050 * k
+    tall = top_ - base[:, 1]
     t = np.linspace(0, 1, rows)
-    G = np.array([base + np.stack([0 * a, tall * q, 0 * a], 1) + out * (.012 * np.sin(np.pi * q) - .004 * q) * k for q in t])
+    G = np.array([base + np.stack([0 * a, tall * q, 0 * a], 1) + (out * (.010 * np.sin(np.pi * q)) * k) + (np.stack([neck[0] + out[:, 0] * .083 * k, base[:, 1], neck[2] + out[:, 2] * .083 * k], 1) - base) * smooth(.15, 1, q) for q in t])
     N = np.tile(out, (rows, 1))
     turn = np.repeat(.55 * t, cols)
     W = weights(rows * cols, {'chest': 1 - turn, 'neck': turn}, kit.bones)
@@ -93,16 +116,19 @@ def collar(kit):
     q, n = resample(rim(G), 90, True, (rim(N.reshape(rows, cols, 3)),))
     tq = np.clip((q[:, 1] - q[:, 1].min()) / np.ptp(q[:, 1]), 0, 1) * .55
     parts.append(tube(q, .0055, weights(90, {'chest': 1 - tq, 'neck': tq}, kit.bones), 'trim', 5, True, up=unit(n)))
-    P, NN = [], []
-    for i, h in enumerate((1.4, 3.4)):
-        for x in np.arange(1.5 + (i % 2) * .8, cols - 1.6, 1.6):
-            j = int(x)
-            f = x - j
-            r = int(h)
-            g = (G[r] * (1 - h + r) + G[r + 1] * (h - r))
-            P.append(g[j] * (1 - f) + g[j + 1] * f)
-            NN.append(unit(out[j] * (1 - f) + out[j + 1] * f))
-    P, NN = np.array(P), np.array(NN)
-    tq = np.clip((P[:, 1] - G[..., 1].min()) / np.ptp(G[..., 1]), 0, 1) * .55
-    parts.append(studs(P, NN, .0050 * k, weights(len(P), {'chest': 1 - tq, 'neck': tq}, kit.bones)))
+    # its border, and the strip where it closes
+    ring_ = lambda g: np.concatenate([g[-1], g[0, ::-1]])
+    for row, d in ((0, 1), (-1, -1)):
+        o, i_ = G[row], G[row + d]
+        w_ = unit(i_ - o)
+        n_ = N.reshape(rows, cols, 3)[row]
+        b = np.array([o + w_ * x + n_ * h for x, h in ((0, .0004), (.001, .0034), (.0135, .0034), (.0145, .0004))])
+        tq = np.clip(np.full(cols, 0 if row == 0 else 1.0), 0, 1) * .55
+        parts.append(face_out(sheet(b, 4, cols, np.tile(weights(cols, {'chest': 1 - tq, 'neck': tq}, kit.bones), (4, 1)), 'trim'), np.tile(n_, (4, 1))))
+    mid = cols // 2
+    f = np.interp(np.array([-.014, -.0128, .0128, .014]), G[rows // 2, mid - 3:mid + 4, 2], np.arange(-3, 4)) if G[rows // 2, mid + 3, 2] > G[rows // 2, mid - 3, 2] else np.array([-1, -.9, .9, 1])
+    line = np.array([[G[r, mid] + np.array([0, 0, z]) + N.reshape(rows, cols, 3)[r, mid] * h for z, h in ((-.014, .0004), (-.0128, .0044), (.0128, .0044), (.014, .0004))] for r in range(rows)])
+    parts.append(face_out(sheet(line, rows, 4, np.repeat(W[mid::cols], 4, 0), 'trim'), np.repeat(N.reshape(rows, cols, 3)[:, mid], 4, 0)))
+    L = flat(G, N.reshape(rows, cols, 3), CURTAIN['step'], CURTAIN['row'], (.020, .020, .024, .024))
+    kit.rivets['collar'] = (L, *L.studs(lambda c, r, p: np.abs(p[:, 2]) > .024 * k), CURTAIN['r'])
     return Mesh.join(parts)

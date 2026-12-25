@@ -35,7 +35,7 @@ namespace Hacs.Viewer.Tests
         [Test]
         public void ARecipeIsAWholeKitWithinTheBudgets([ValueSource(nameof(Names))] string name)
         {
-            int[] triangles = { 38000, 1500, 400 };
+            int[] triangles = { 41000, 1500, 440 };
             for (int l = 0; l < 3; l++)
             {
                 KitFile kit = Whole(Levels[l]).Only(name, KitRecipes.All[name].Parts);
@@ -66,16 +66,20 @@ namespace Hacs.Viewer.Tests
                 }
         }
 
-        /// <summary>The elite as shipped 12-24: the owner likes him. His points, counted and summed.</summary>
-        [TestCase("near", 37000, 41656, 36)]
-        [TestCase("crowd", 1432, 1867, 14)]
-        [TestCase("far", 381, 657, 0)]
-        public void TheOfficerIsAsHeWas(string level, int triangles, int points, int bones)
+        /// <summary>The elite as shipped 12-24: the owner likes him.</summary>
+        [TestCase("near", 36)]
+        [TestCase("crowd", 14)]
+        [TestCase("far", 0)]
+        public void TheOfficerIsAsHeWas(string level, int bones)
         {
             KitFile kit = Whole(level).Only("MingOfficer", KitRecipes.All["MingOfficer"].Parts);
-            Assert.That(kit.Triangles, Is.EqualTo(triangles));
-            Assert.That(kit.Vertices, Is.EqualTo(points));
             Assert.That(kit.Bones.Length, Is.EqualTo(bones));
+            // (his steel, his helmet, his belt and boots: by the triangle, as they came from his own file; his coat and skirts have new heads, the owner's word 12-25)
+            foreach ((string part, int near) in new[] { ("helmet.bowl", 2550), ("lShoulder", 1510), ("lArm", 2970), ("rHand", 514), ("gorget", 1256), ("mirror", 634), ("belt", 880), ("lBoot", 1168), ("sleeves", 1600), ("skirt.lining", 712) })
+            {
+                int at = Array.IndexOf(kit.Parts, part);
+                if (level == "near") Assert.That(Enumerable.Range(0, kit.Triangles).Count(t => kit.Part[kit.Index[t * 3]] == at), Is.EqualTo(near), part);
+            }
         }
 
         [Test]
@@ -87,11 +91,29 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
-        public void ABrigandinesPlatesAreInside([Values("MingBrigandine", "MingMusketeer", "MingEliteFoot", "MingOfficer", "GreenStandard", "BannerArmour", "Bayara")] string name)
+        public void ABrigandinesPlatesAreInside([Values("MingBrigandine", "MingBrigandineOchre", "MingMusketeer", "MingEliteFoot", "MingOfficer", "GreenStandard", "BannerArmour", "Bayara")] string name)
         {
             KitFile kit = Whole("near").Only(name, KitRecipes.All[name].Parts);
             int plates = Enumerable.Range(0, kit.Triangles).Count(t => kit.Zones[kit.Zone[kit.Index[t * 3]]] == "plates");
             Assert.That(plates, Is.GreaterThan(300));
+        }
+
+        /// <summary>The heads draw the plates: on a coarse level the uv counts them, a step 32 mm and a row 36 mm, so over a coat's chest a metre of cloth is some 30 steps across, and the plates inside are two steps wide.</summary>
+        [Test]
+        public void TheCoarseLevelsHeadsStandAsTheNearOnesDo([Values("MingOfficer", "MingEliteFoot", "BannerArmour")] string name)
+        {
+            KitFile kit = Whole("crowd").Only(name, KitRecipes.All[name].Parts);
+            int zone = Array.IndexOf(kit.Zones, "riveted_boxed"), seen = 0;
+            for (int t = 0; t < kit.Triangles; t++)
+            {
+                int a = kit.Index[t * 3], b = kit.Index[t * 3 + 1];
+                if (kit.Zone[a] != zone) continue;
+                seen++;
+                double metres = Math.Sqrt(Enumerable.Range(0, 3).Sum(c => Math.Pow(kit.Position[a * 3 + c] - kit.Position[b * 3 + c], 2)));
+                double cloth = Math.Sqrt(Enumerable.Range(0, 2).Sum(c => Math.Pow(kit.Uv[a * 2 + c] - kit.Uv[b * 2 + c], 2)));
+                if (metres > 0.05) Assert.That(cloth / metres, Is.InRange(0.45, 2.4), kit.Parts[kit.Part[a]]);
+            }
+            Assert.That(seen, Is.GreaterThan(100));
         }
     }
 }

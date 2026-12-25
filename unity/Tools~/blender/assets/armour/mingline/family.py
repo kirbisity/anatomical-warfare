@@ -18,13 +18,16 @@ import numpy as np
 import hat
 import helmets
 import jacket
+import lattice
 import limbs
 import long_coat
 import ming_set
+import officer_rivets
 import qing
 import scarf
 import waist
-from core import BONES, Mesh, load_bodies
+from core import BONES, Mesh, load_bodies, nearest_on
+from drape import four
 from kitfile import ZONES, corners, read
 
 NAME = 'BrigandineFamily'
@@ -53,21 +56,25 @@ def made(kit):
     put('scarf', scarf.cowl(kit), scarf.corner(kit) if not kit.far else None)
     if not kit.far:
         put('scarf.ends', scarf.ends(kit))
-    # the coat in its three makes
+    # the coat: padded; the soldiers' in the ochre coats' rivets and in the boxes of the blue; the elite foot's, close riveted; the Qing's sleeveless one
     put('coat.padded', jacket.body(kit, True, False), jacket.opening(kit, True) if n else None)
     put('hem.padded', jacket.hem(kit, True))
-    put('coat.plain', jacket.body(kit, False, False, jacket.PLAIN), jacket.opening(kit, False) + jacket.heads(kit, True) if n else None)
-    put('hem.plain', jacket.hem(kit, False))
-    dense = jacket.body(kit, False, False) + (jacket.opening(kit, False) + jacket.heads(kit, True, jacket.DENSE, False) if n else [])
-    put('coat.dense', smooth_cloth(J(dense)))
+    for make, style in (('plain', jacket.OCHRE), ('boxed', jacket.BOXED)):
+        put('coat.' + make, jacket.body(kit, False, False, style, 'coat.' + make), jacket.opening(kit, False) if n else None)
+        put('hem.' + make, jacket.hem(kit, False, style, 'hem.' + make))
+    put('coat.dense', smooth_cloth(J(jacket.body(kit, False, False, jacket.DENSE, 'coat.dense') + (jacket.opening(kit, False) if n else []))))
+    put('coat.vest', smooth_cloth(J(qing.vest(kit))))
+    put('coat.border', qing.borders(kit))
+    put('skirt.border', qing.skirt_borders(kit))
     if not kit.far:
         put('patch', jacket.patch(kit))
-    put('coat.border', qing.border(kit))
-    for t in 'lr':
+    for side, t in ((1, 'l'), (-1, 'r')):
         put(t + 'Sleeve.padded', jacket.arm(kit, t, None, .285))
-        put(t + 'Sleeve.plain', jacket.arm(kit, t))
-        put(t + 'Sleeve.dense', smooth_cloth(J(jacket.arm(kit, t, jacket.DENSE))))
+        put(t + 'Sleeve.plain', jacket.arm(kit, t, jacket.OCHRE, name=t + 'Sleeve.plain'))
+        put(t + 'Sleeve.boxed', jacket.arm(kit, t, jacket.BOXED, name=t + 'Sleeve.boxed'))
+        put(t + 'Sleeve.dense', smooth_cloth(J(jacket.arm(kit, t, jacket.DENSE, name=t + 'Sleeve.dense'))))
         put(t + 'Sleeve.long', smooth_cloth(J(qing.sleeve(kit, t))))
+        put(t + 'Board', qing.board(kit, side, t))
     put('apron', qing.apron(kit))
     for k, m in long_coat.panels(kit).items():
         out['long.' + k] = m
@@ -91,7 +98,6 @@ def made(kit):
 def smooth_cloth(m):
     """(the dense coat is the officer's own close cloth, not the soldier's hemp)"""
     m.zone[m.zone.astype(str) == 'hemp'] = 'cloth'
-    m.zone[m.zone.astype(str) == 'riveted'] = 'riveted_dense'
     return m
 
 
@@ -102,9 +108,10 @@ THIGHS = [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c
 
 
 def covers():
-    out = {c: TRUNK for c in ('coat', 'coat.padded', 'coat.plain', 'coat.dense')}
+    out = {c: TRUNK for c in ('coat', 'coat.padded', 'coat.plain', 'coat.boxed', 'coat.dense', 'coat.vest')}
     out.update({'sleeves': ARMS, 'robe.sleeves': ARMS, 'robe': [dict(zip(('bone', 'from', 'to', 'arcFrom', 'arcTo', 'hide'), c)) for c in (('lThigh', -.2, .88, -45, 140, 'all'), ('rThigh', -.2, .88, -140, 45, 'all'))], 'skirt.lining': THIGHS})
     for t in 'lr':
+        out[t + 'Sleeve.long'] = [c for c in ARMS if c['bone'][0] == t]
         out[t + 'Boot'] = R_((t + 'Shin', .34, 1.05), (t + 'Foot', -.4, 1.4))
         out[t + 'Leg'] = R_((t + 'Shin', .18, 1.05), (t + 'Foot', -.4, 1.4))
     return out
@@ -162,7 +169,7 @@ def lifted(path, kit):
         q.update({k: a[k][used].ravel().copy() for k in ('zone', 'sway', 'side')})
         q['bones'], q['zone'] = to[q['bones']], zone[q['zone']]
         if head['level'] != 'near':        # (what KitZones.cs made of his cloth on the coarse levels, now said in the file)
-            q['zone'][q['zone'] == ZONES.index('cloth')] = ZONES.index('riveted_close' if name == 'helmet.nape' else 'riveted')
+            q['zone'][q['zone'] == ZONES.index('cloth')] = ZONES.index('riveted')
         elif name in CURTAIN + SKIRTS[:4]:      # (their bindings take the border's colour: on him the coat's own in shade, on a banner's man his banner's)
             q['zone'][(q['zone'] == ZONES.index('cloth_dark')) & (q['side'] == 0)] = ZONES.index('trim')
         q['index'] = inv.reshape(-1, 3).astype('u4')
@@ -170,20 +177,48 @@ def lifted(path, kit):
     return out
 
 
-def boards(q):
-    """The Bayara's shoulder boards: the officer's shoulder caps in gilt scale work."""
-    out = {k: v.copy() for k, v in q.items()}
-    out['zone'][out['zone'] == ZONES.index('steel')] = ZONES.index('gilt_dull')
-    return out
+def joined(a, b):
+    n = len(a['position'])
+    return {k: np.concatenate([a[k], b[k] + n]).astype('u4') if k == 'index' else np.concatenate([a[k], b[k]]) for k in a}
+
+
+def riveted(name, a, rivets, kit, near):
+    """A part with the lattice's heads on it (near) and its plates and its coarse levels' drawn heads laid by the same lattice."""
+    L, P, N, r = rivets
+    if near:
+        i = a['index'].astype(int)
+        on = i[(a['zone'][i[:, 0]] != ZONES.index('stud')) & (a['side'][i[:, 0]] == 0)]
+        a = dict(a, index=a['index'][a['zone'][i[:, 0]] != ZONES.index('stud')])
+        t, _, bary = nearest_on(a['position'].astype(float), on, P, 12)
+        W = np.zeros((len(P), kit.bones))
+        sway = np.zeros(len(P))
+        for c in range(3):
+            v = on[t][:, c]
+            for s in range(4):
+                np.add.at(W, (np.arange(len(P)), a['bones'][v, s]), a['weights'][v, s] * bary[:, c])
+            sway += a['sway'][v] * bary[:, c]
+        a = joined(a, arrays_of(lattice.heads(P, N, four(W / W.sum(1, keepdims=True)), r, sway), name))
+    lone = [ZONES.index(z) for z in ('riveted', 'riveted_boxed')]
+    if not L.staggered:
+        a['zone'][a['zone'] == lone[0]] = lone[1]
+    return lattice.laid(a, L, lone, ZONES.index('plates'))
+
+
+LAID = {}                         # (the near level's lattices, for the coarse ones too)
 
 
 def build(body, level, officer):
     P, kit = ming_set.build(body, level)      # (for its bones; its shapes are taken from the file)
+    kit.rivets = {}
     new = {n: arrays_of(m, n) for n, m in made(kit).items()}
     out = lifted(os.path.join(officer, 'MingOfficer.%s.kit.bytes' % level), kit)
-    for t in 'lr':
-        out[t + 'Board'] = boards(out[t + 'Shoulder'])
+    if kit.near:
+        officer_rivets.lattices(kit)
+        LAID.update(kit.rivets)
     out.update(new)
+    for n in out:
+        if n in LAID:
+            out[n] = riveted(n, out[n], LAID[n], kit, kit.near)
     return out, kit
 
 
@@ -216,22 +251,28 @@ CURTAIN = ['helmet.nape', 'helmet.lCheek', 'helmet.rCheek']
 SKIRTS = ['skirt.lFront', 'skirt.rFront', 'skirt.lBack', 'skirt.rBack', 'skirt.lining']
 LEGS, WRAPS, SCARF = ['lLeg', 'rLeg'], ['lWrap', 'rWrap'], ['scarf', 'scarf.ends']
 SOLDIER = ['robe', 'robe.sleeves', 'girdle'] + LEGS
-MID = ['helmet.kettle', 'helmet.cloth'] + SCARF + ['coat.plain', 'hem.plain', 'lSleeve.plain', 'rSleeve.plain', 'strap'] + WRAPS + SOLDIER
-QING = ['waistband', 'lBoot', 'rBoot', 'robe.sleeves', 'coat.dense', 'coat.border', 'apron', 'collar'] + CURTAIN + SKIRTS
+SHORT = lambda make: ['coat.' + make, 'hem.' + make, 'lSleeve.' + make, 'rSleeve.' + make]
+MID = lambda make: ['helmet.kettle', 'helmet.cloth'] + SCARF + SHORT(make) + ['strap'] + WRAPS + SOLDIER
+QING = ['lBoot', 'rBoot', 'coat.vest', 'coat.border', 'skirt.border', 'apron', 'collar', 'lBoard', 'rBoard'] + CURTAIN + SKIRTS
+GEAR = ['patch', 'gear.gourd', 'gear.tally', 'gear.bag']
 OUTFITS = {
     'low': ['hat.wrap', 'coat.padded', 'hem.padded', 'lSleeve.padded', 'rSleeve.padded', 'gear.bag'] + SCARF + SOLDIER,
-    'mid': MID + ['patch', 'gear.gourd', 'gear.tally', 'gear.bag'],
+    'mid': MID('plain') + GEAR,
+    'mid.boxed': MID('boxed') + GEAR,
     'musketeer': ['helmet.lacquer', 'helmet.cloth', 'coat', 'long.lFront', 'long.rFront', 'long.lBack', 'long.rBack', 'skirt.lining', 'lGuard', 'rGuard', 'robe.sleeves', 'strap', 'girdle', 'gear.pouch'] + LEGS + SCARF,
     'high': ['helmet.plumed', 'coat.dense', 'lSleeve.dense', 'rSleeve.dense', 'waistband', 'robe.sleeves'] + CURTAIN + SKIRTS + WRAPS + LEGS,
     'top': ELITE,
-    'qing.mid': [p for p in MID if p not in LEGS] + ['lBoot', 'rBoot', 'gear.pouch'],
-    'qing.high': ['helmet.banner', 'lSleeve.dense', 'rSleeve.dense'] + WRAPS + QING,
-    'qing.top': ['helmet.bayara', 'lSleeve.long', 'rSleeve.long', 'lBoard', 'rBoard', 'mirror'] + QING,
+    'qing.mid': [p for p in MID('boxed') if p not in LEGS] + ['lBoot', 'rBoot', 'gear.pouch'],
+    'qing.high': ['helmet.banner', 'robe.sleeves'] + WRAPS + QING,
+    'qing.top': ['helmet.bayara', 'lSleeve.long', 'rSleeve.long', 'mirror'] + QING,
 }
 
 if __name__ == '__main__':
+    show = len(sys.argv) > 4
     bodies = load_bodies(sys.argv[1])[1]
     for level in ('near', 'crowd', 'far'):
         parts, kit = build(bodies['standard'], level, sys.argv[2])
         head = write('%s/%s.%s.kit.bytes' % (sys.argv[3], NAME, level), parts, kit)
         print(level, head['triangles'], 'triangles', len(kit.own), 'bones', len(parts), 'parts', {o: sum(len(parts[p]['index']) for p in ps if p in parts) for o, ps in OUTFITS.items()}, flush=True)
+        if show:
+            print({n: len(q['index']) for n, q in parts.items()})

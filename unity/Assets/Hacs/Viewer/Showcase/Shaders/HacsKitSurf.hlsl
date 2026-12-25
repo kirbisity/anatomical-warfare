@@ -25,10 +25,20 @@ float KitDots(float2 uv, float2 gap, float r, float pixel)
     return (1.0 - smoothstep(wide - 0.5 * pixel, wide + 0.5 * pixel, length(off))) * share * (1.0 - away) + 3.1416 * r * r / (gap.x * gap.y) * away;
 }
 
+// A brigandine's heads as the plates behind them have it: a full row, a head at every step (32 mm of uv); 36 mm under it a half row, a head at every second step, straight under. One plate, one box,
+// two steps wide and two rows high. uv counts the steps from the piece's own first column and row, so what is drawn here stands where the near level's modelled heads do. Drawn no finer than a pixel
+// and as faint as it is small, and their mean before they would crowd.
+float KitBoxes(float2 uv, float r, float pixel)
+{
+    float2 cell = float2(0.032, 0.036), at = uv / cell, node = floor(at + 0.5), odd = step(0.25, frac(node * 0.5));
+    float here = 1.0 - odd.x * odd.y, wide = max(r, 0.5 * pixel), share = min(1.0, r * r / (wide * wide + 0.05 * pixel * pixel) * (wide > r ? 1.0 : 1.2)), away = smoothstep(cell.x * 0.42, cell.x * 0.80, pixel);
+    return here * (1.0 - smoothstep(wide - 0.5 * pixel, wide + 0.5 * pixel, length((at - node) * cell))) * share * (1.0 - away) + 0.75 * 3.1416 * r * r / (cell.x * cell.y) * away;
+}
+
 // From 0 to 1 over the edge at `at`, no sharper than `soft`.
 float KitStep(float at, float soft, float x) { return smoothstep(at - 0.5 * soft, at + 0.5 * soft, x); }
 
-// The inside of a brigandine: its iron plates, 50 mm wide and 55 mm of each seen, row over row like tiles (uv.y runs down), a thin raised frame round each, the rivet hammered flat in its middle.
+// The inside of a brigandine: its iron plates, 50 mm wide and 55 mm of each seen, row over row like tiles (uv.y runs down), a thin raised frame round each, the rivets' ends round it.
 // Munition iron, dull, each plate of its own tone and lie, a little rust where the edges sweat.
 void KitPlates(float2 uv, float pixel, inout HacsSurf s, inout float3 normal)
 {
@@ -41,8 +51,11 @@ void KitPlates(float2 uv, float pixel, inout HacsSurf s, inout float3 normal)
     float gap = 0.45 * (1.0 - smoothstep(0.0, soft + 0.0004, in2.x)) * near, lower = (1.0 - f.y) * size.y;
     float lip = (1.0 - smoothstep(0.0, soft + 0.0014, lower)) * near;
     float under = exp(-f.y * size.y / 0.0055) * near;
-    float2 mid = (f - float2(0.5, 0.52)) * size;
-    float head = (1.0 - smoothstep(0.0042 - soft, 0.0042 + soft, length(mid))) * near;
+    // (the rivets' ends, hammered flat: at the plate's corners and the middles of its sides, where the heads stand outside)
+    float2 node = floor(at * 2.0 + 0.5), odd = step(0.25, frac(node * 0.5)), mid = (at - node * 0.5) * size;
+    float head = (1.0 - smoothstep(0.0040 - soft, 0.0040 + soft, length(mid))) * near * (1.0 - odd.x * odd.y);
+    gap *= 1.0 - head;
+    under *= 1.0 - head;
     normal.xy = float2(lie * 0.22, 0.10 + lean * 0.20) * near;
     float2 way = in2.x < in2.y ? float2(f.x < 0.5 ? -1.0 : 1.0, 0.0) : float2(0.0, f.y < 0.5 ? -1.0 : 1.0);
     normal.xy += way * frame * sign(edge - 0.0036) * 0.30 + mid * head * 110.0;
@@ -65,9 +78,10 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     s.smoothness = half(1.0 - i.uv.w);
     float3 normal = float3(0, 0, 1);
     // (10: the plates inside, on faces of their own; on the coarse levels, a single skin, the riveted cloth's own back)
-    if (finish == 10 || finish == 6 && s.facing < 0)
+    if (finish == 10 || (finish == 6 || finish == 13) && s.facing < 0)
     {
-        KitPlates(uv, pixel, s, normal);
+        // (the boxes' uv in steps, a plate two of them)
+        KitPlates(finish == 13 ? uv * float2(0.050 / 0.064, 0.055 / 0.072) : uv, pixel, s, normal);
         // (the coat's cloth turned in over their edge, 14 mm of it)
         float hem = 1.0 - KitStep(0.014, max(0.0012, pixel), i.color.a * (finish == 10 ? 0.2 : 0.1));
         s.albedo = half3(lerp(s.albedo, _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3].rgb * 0.45, hem));
@@ -173,10 +187,10 @@ void HacsSurface(Varyings i, inout HacsSurf s)
         s.smoothness = half(0.6 - 0.12 * dull);
         s.occlusion = half(saturate(0.45 + 1.2 * shine));
     }
-    else if (finish == 6)
+    else if (finish == 6 || finish == 13)
     {
         // a brigandine: the plates' rivet heads in rows on its cloth, every other row half a step on; its edges bound, a line of stitches inside the binding
-        float head = KitDots(uv, float2(0.066, 0.0385), 0.0052, pixel);
+        float head = finish == 13 ? KitBoxes(uv, 0.0050, pixel) : KitDots(uv, float2(0.066, 0.0385), 0.0072, pixel);
         s.albedo = half3(lerp(s.albedo * KitBound(i.color.a, pixel) * (0.92 + 0.16 * HacsNoise(float3(uv * 45.0, 3.0))), lerp(float3(0.52, 0.53, 0.55), float3(0.67, 0.39, 0.06), _Bones[(int)(UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase) + 0.5) * 3].w), head));
         s.metallic = half(0.9 * head);
         s.smoothness = half(lerp(s.smoothness, 0.7, head));

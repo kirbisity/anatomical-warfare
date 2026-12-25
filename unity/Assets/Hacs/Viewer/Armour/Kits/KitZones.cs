@@ -10,6 +10,8 @@ namespace Hacs.Viewer
         public const int Plates = 10;
         /// <summary>A soldier's coarse cloth: hemp, its threads thick and uneven.</summary>
         public const int Hemp = 11;
+        /// <summary>A brigandine's heads as they draw its plates (the owner, 12-25): in full rows and half rows, straight under each other.</summary>
+        public const int Boxed = 13;
         /// <summary>A soldier's iron: black from the forge, rubbed bright on its rims, rusted in patches where rain stands.</summary>
         public const int OldIron = 12;
         /// <summary>The colour a stud takes: gilt, or white metal by the man.</summary>
@@ -23,8 +25,6 @@ namespace Hacs.Viewer
         public float R, G, B;
         public float Metallic, Roughness;
         public int Finish;
-
-        private static KitZone Set(KitZone zone, float closer) { zone.Closer = closer; return zone; }
 
         private static KitZone Of(int tint, float r, float g, float b, float metallic, float roughness, int finish) =>
             new KitZone { Tint = tint, R = r, G = g, B = b, Metallic = metallic, Roughness = roughness, Finish = finish };
@@ -60,9 +60,8 @@ namespace Hacs.Viewer
                 case "sash": return Of(2, 1, 1, 1, 0, 0.75f, Cloth);
                 case "tuft": return Of(2, 1, 1, 1, 0, 0.8f, Tuft);
                 case "riveted": return Of(0, 1, 1, 1, 0, 0.9f, Rivets);
-                // (the officer's neck guard's rivets are set closer than his coat's; the elite foot's coat's too)
-                case "riveted_close": return Set(Named("riveted"), 1.45f);
-                case "riveted_dense": return Set(Named("riveted"), 1.25f);
+                // (a full row, a half row under it: one plate, one box; the family's uv counts the steps, Tools~ mingline/lattice.py)
+                case "riveted_boxed": return Of(0, 1, 1, 1, 0, 0.9f, Boxed);
                 case "laced": return Of(3, 1, 1, 1, 0.1f, 0.3f, Laced);
                 case "laced_wide": return Of(3, 1, 1, 1, 0.1f, 0.3f, LacedWide);
                 case "stitched": return Of(3, 1, 1, 1, 0.1f, 0.3f, Stitched);

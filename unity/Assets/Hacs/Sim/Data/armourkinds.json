@@ -889,16 +889,21 @@
      }
     ],
     "upperArm": [
-     -0.24,
-     0.53,
-     1.26,
+     -0.3,
+     0.62,
+     1.36,
      {
       "studded": 12,
       "base": "cloth",
-      "edge": "cloth2"
+      "edge": "cloth2",
+      "board": {
+       "wide": 0.25,
+       "bow": 0.06,
+       "hem": 0.35
+      }
      },
      {
-      "thick": 0.8
+      "thick": 0.73
      }
     ]
    },
@@ -965,16 +970,15 @@
      ],
      [
       -0.3,
-      0.5,
-      1.6,
+      0.62,
+      1.4,
       {
-       "rows": [
-        "gold",
-        "gold"
-       ]
+       "studded": 12,
+       "base": "cloth",
+       "edge": "cloth2"
       },
       {
-       "thick": 0.73
+       "thick": 1
       }
      ]
     ],
